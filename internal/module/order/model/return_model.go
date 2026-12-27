@@ -32,13 +32,14 @@ var ReturnActiveStatuses = []string{
 var ReturnedStatuses = []string{ReturnStatusReceived, ReturnStatusCompleted}
 
 type ReturnEntity struct {
-	ID        uint64 `gorm:"column:id;primaryKey"`
-	ProjectID string `gorm:"column:project_id"`
-	OrderID   uint64 `gorm:"column:order_id"`
-	OrderNo   string `gorm:"column:order_no"`
-	ReturnNo  string `gorm:"column:return_no"`
-	Status    string `gorm:"column:status"`
-	Reason    string `gorm:"column:reason"`
+	TaxRefundAmount int64  `gorm:"column:tax_refund_amount"`
+	ID              uint64 `gorm:"column:id;primaryKey"`
+	ProjectID       string `gorm:"column:project_id"`
+	OrderID         uint64 `gorm:"column:order_id"`
+	OrderNo         string `gorm:"column:order_no"`
+	ReturnNo        string `gorm:"column:return_no"`
+	Status          string `gorm:"column:status"`
+	Reason          string `gorm:"column:reason"`
 
 	ServiceType        string          `gorm:"column:service_type;default:return_refund"`
 	OrderStage         string          `gorm:"column:order_stage;default:pre_complete"`
@@ -68,16 +69,17 @@ type ReturnEntity struct {
 func (ReturnEntity) TableName() string { return "order_returns" }
 
 type ReturnItemEntity struct {
-	ID           uint64 `gorm:"column:id;primaryKey"`
-	ReturnID     uint64 `gorm:"column:return_id"`
-	OrderItemID  uint64 `gorm:"column:order_item_id"`
-	ProductID    string `gorm:"column:product_id"`
-	VariantID    string `gorm:"column:variant_id"`
-	ProductName  string `gorm:"column:product_name"`
-	VariantLabel string `gorm:"column:variant_label"`
-	SKU          string `gorm:"column:sku"`
-	UnitPrice    int64  `gorm:"column:unit_price"`
-	Quantity     int    `gorm:"column:quantity"`
+	TaxRefundAmount int64  `gorm:"column:tax_refund_amount"`
+	ID              uint64 `gorm:"column:id;primaryKey"`
+	ReturnID        uint64 `gorm:"column:return_id"`
+	OrderItemID     uint64 `gorm:"column:order_item_id"`
+	ProductID       string `gorm:"column:product_id"`
+	VariantID       string `gorm:"column:variant_id"`
+	ProductName     string `gorm:"column:product_name"`
+	VariantLabel    string `gorm:"column:variant_label"`
+	SKU             string `gorm:"column:sku"`
+	UnitPrice       int64  `gorm:"column:unit_price"`
+	Quantity        int    `gorm:"column:quantity"`
 
 	ReceivedQuantity int       `gorm:"column:received_quantity"`
 	RefundAmount     int64     `gorm:"column:refund_amount"`

@@ -3,6 +3,7 @@ package orderhttp
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	"go_wp/internal/middleware/builtin"
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -256,7 +257,7 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (*orderdto.OrderListPageR
 	}
 
 	page, limit := orderservice.ListPageParams(query.Page, query.Limit, query.Offset)
-	filter := orderservice.OrderListFilter(query)
+	filter, defaultDateWindow, allDates := orderservice.ResolveOrderListFilter(query, time.Now())
 	var ids []uint64
 	if mineOnly {
 		var idsErr error
@@ -299,18 +300,20 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (*orderdto.OrderListPageR
 
 		MineOnly: mineOnly,
 
-		FilterKeyword:   filter.Keyword,
-		FilterPayment:   filter.PaymentMethod,
-		FilterFrom:      filter.From,
-		FilterTo:        filter.To,
-		FilterProductID: filter.ProductID,
+		FilterKeyword:     filter.Keyword,
+		FilterPayment:     filter.PaymentMethod,
+		FilterFrom:        filter.From,
+		FilterTo:          filter.To,
+		FilterProductID:   filter.ProductID,
+		DefaultDateWindow: defaultDateWindow,
+		AllDates:          allDates,
 
 		CountryLabel: countryLabelFunc(c, h.dict),
 		Page:         page,
 		Limit:        limit,
 	}
 	view.ListQuery = query.ListQuery
-	view.HasFilter = orderservice.HasOrderFilter(filter)
+	view.HasFilter = orderservice.HasUserOrderFilter(filter, defaultDateWindow, allDates)
 
 	view.Pagination = data.Pagination
 	return view, nil

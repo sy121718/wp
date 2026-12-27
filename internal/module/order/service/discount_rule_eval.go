@@ -2,6 +2,7 @@ package orderservice
 
 import (
 	"math/big"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -295,7 +296,7 @@ func EvaluateDiscountRules(rules []*ordermodel.DiscountRuleEntity, c *DiscountCo
 					continue
 				}
 				for _, i := range items {
-					d := remaining[i] * a.Value / 100
+					d := mulDivInt64(remaining[i], a.Value, 100)
 					if d > 0 {
 						ad.ItemDiscounts[i] += d
 						ad.Amount += d
@@ -333,7 +334,7 @@ func EvaluateDiscountRules(rules []*ordermodel.DiscountRuleEntity, c *DiscountCo
 					if i == lastIdx {
 						share = amt - left
 					} else {
-						share = amt * remaining[i] / total
+						share = mulDivInt64(amt, remaining[i], total)
 					}
 					if share > remaining[i] {
 						share = remaining[i]
@@ -348,40 +349,7 @@ func EvaluateDiscountRules(rules []*ordermodel.DiscountRuleEntity, c *DiscountCo
 				_ = key
 				ad.FreeShipping = true
 			case "bogo":
-				// 买 X 件后，赠（或打折）Y 件；buy_qty/get_qty/get_percent（默认 100=免费，上限 100）。
-				buy := paramInt(a.Params, "buy_qty")
-				get := paramInt(a.Params, "get_qty")
-				pct := paramInt(a.Params, "get_percent")
-				if buy <= 0 || get <= 0 {
-					continue
-				}
-				if pct <= 0 || pct > 100 {
-					pct = 100
-				}
-				var qty int
-				var minIdx = -1
-				var minUnit int64
-				for _, i := range items {
-					qty += c.Items[i].Quantity
-					if minIdx < 0 || c.Items[i].UnitPrice < minUnit {
-						minIdx, minUnit = i, c.Items[i].UnitPrice
-					}
-				}
-				if qty < int(buy+get) || minIdx < 0 {
-					continue
-				}
-				free := qty / int(buy+get) * int(get)
-				if free > qty {
-					free = qty
-				}
-				// 用命中行里最便宜的单价的定额近似赠品金额，不超过该行剩余应付。
-				d := int64(free) * minUnit * pct / 100
-				if d > remaining[minIdx] {
-					d = remaining[minIdx]
-				}
-				ad.Amount = d
-				ad.ItemDiscounts[minIdx] = d
-				remaining[minIdx] -= d
+				applyBogoDiscount(c, items, remaining, a.Params, &ad)
 			case "cheapest":
 				pct := a.Value
 				if pct < 1 || pct > 100 {
@@ -434,4 +402,56 @@ func EvaluateDiscountRules(rules []*ordermodel.DiscountRuleEntity, c *DiscountCo
 		}
 	}
 	return out
+}
+
+// applyBogoDiscount 按实际赠送件数逐行消耗最低价商品，不把全部赠品挤在一行。
+func applyBogoDiscount(c *DiscountContext, items []int, remaining []int64, params json.RawMessage, ad *AppliedDiscount) {
+	buy, get := paramInt(params, "buy_qty"), paramInt(params, "get_qty")
+	if buy <= 0 || get <= 0 {
+		return
+	}
+	pct := paramInt(params, "get_percent")
+	if pct <= 0 || pct > 100 {
+		pct = 100
+	}
+	eligible := make([]int, 0, len(items))
+	quantity := new(big.Int)
+	for _, i := range items {
+		if c.Items[i].Quantity <= 0 || remaining[i] < 0 {
+			continue
+		}
+		eligible = append(eligible, i)
+		quantity.Add(quantity, big.NewInt(int64(c.Items[i].Quantity)))
+	}
+	group := new(big.Int).Add(big.NewInt(buy), big.NewInt(get))
+	gifts := new(big.Int).Div(quantity, group)
+	gifts.Mul(gifts, big.NewInt(get))
+	if gifts.Sign() == 0 {
+		return
+	}
+	// 保持既有按商品单价选赠品的规则；同价时沿用输入顺序。
+	sort.SliceStable(eligible, func(i, j int) bool {
+		return c.Items[eligible[i]].UnitPrice < c.Items[eligible[j]].UnitPrice
+	})
+	for _, i := range eligible {
+		qty := big.NewInt(int64(c.Items[i].Quantity))
+		take := new(big.Int).Set(qty)
+		if gifts.Cmp(take) < 0 {
+			take.Set(gifts)
+		}
+		// 以前序动作后的行余额为基数，保持折上折；全程整数计算避免乘法溢出。
+		amount := new(big.Int).Mul(big.NewInt(remaining[i]), take)
+		amount.Mul(amount, big.NewInt(pct))
+		amount.Div(amount, new(big.Int).Mul(qty, big.NewInt(100)))
+		discount := amount.Int64() // take <= qty 且 pct <= 100，结果不超过 int64 行余额。
+		if discount > 0 {
+			ad.ItemDiscounts[i] = discount
+			ad.Amount += discount
+			remaining[i] -= discount
+		}
+		gifts.Sub(gifts, take)
+		if gifts.Sign() == 0 {
+			break
+		}
+	}
 }

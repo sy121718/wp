@@ -59,9 +59,27 @@ func (h *CartAdminHandle) RecoveryCoupon(c *web.Ctx) error {
 
 // RecoveryEmail 给一条弃购快照发送挽回邮件。
 func (h *CartAdminHandle) RecoveryEmail(c *web.Ctx) error {
-	form, err := binding.Form[cartdto.CartRecoveryCouponReq](c)
+	form, err := binding.Form[cartdto.CartRecoveryEmailReq](c)
 	if err != nil {
 		return err
 	}
-	return h.svc.SendRecoveryEmailFromForm(c.Context(), form, uint64(builtin.CurrentUserID(c)), h.projectList(c))
+	return h.svc.SendRecoveryEmailFromForm(c.Context(), form, uint64(builtin.CurrentUserID(c)), builtin.OperatorName(c), h.projectList(c))
+}
+
+// RecoveryLogsDrawer 渲染单条弃购快照的挽回动作流水抽屉（Fragment）。
+func (h *CartAdminHandle) RecoveryLogsDrawer(c *web.Ctx) (any, error) {
+	q, err := binding.Query[cartdto.CartRecoveryLogsQuery](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.svc.RecoveryLogsDrawerData(c.Context(), q.Project, q.SnapshotID)
+}
+
+// RecoveryNote 登记一条人工挽回动作（Action 协议，error 处理器）。
+func (h *CartAdminHandle) RecoveryNote(c *web.Ctx) error {
+	form, err := binding.Form[cartdto.CartRecoveryNoteReq](c)
+	if err != nil {
+		return err
+	}
+	return h.svc.AddRecoveryNote(c.Context(), form, uint64(builtin.CurrentUserID(c)), builtin.OperatorName(c))
 }

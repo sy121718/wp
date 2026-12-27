@@ -5,7 +5,9 @@ import (
 	"strings"
 	"time"
 
+	"go_wp/pkg/database"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
@@ -93,8 +95,11 @@ func (e *DiscountRuleEntity) DecodeItems() error {
 func (m *OrderModel) ListDiscountRules(ctx context.Context, projectID string) ([]*DiscountRuleEntity, error) {
 	var rules []*DiscountRuleEntity
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		if err := tx.WithContext(ctx).Where("project_id = ?", projectID).
-			Order("priority ASC, create_time ASC").Find(&rules).Error; err != nil {
+		query := tx.WithContext(ctx).Where("project_id = ?", projectID).Order("priority ASC, create_time ASC")
+		if database.InTx(ctx) {
+			query = query.Clauses(clause.Locking{Strength: "SHARE"})
+		}
+		if err := query.Find(&rules).Error; err != nil {
 			return err
 		}
 		for _, r := range rules {

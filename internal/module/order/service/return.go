@@ -164,6 +164,7 @@ func (s *Service) RequestReturn(ctx context.Context, req *orderdto.ReturnRequest
 			return lerr
 		}
 		var total int64
+		var taxRefund int64
 		items = make([]*ordermodel.ReturnItemEntity, 0, len(req.Items))
 		for _, line := range req.Items {
 			it := byID[line.OrderItemID]
@@ -178,8 +179,10 @@ func (s *Service) RequestReturn(ctx context.Context, req *orderdto.ReturnRequest
 			}
 			amount := cumulativeLineRefundAmount(it, prevQty[it.ID], prevAmt[it.ID], line.Quantity)
 			total += amount
+			taxAmount := mulDivInt64(it.LineTax, int64(prevQty[it.ID]+line.Quantity), int64(it.Quantity)) - mulDivInt64(it.LineTax, int64(prevQty[it.ID]), int64(it.Quantity))
+			taxRefund += taxAmount
 			items = append(items, &ordermodel.ReturnItemEntity{
-				OrderItemID:  it.ID,
+				TaxRefundAmount: taxAmount, OrderItemID: it.ID,
 				ProductID:    it.ProductID,
 				VariantID:    it.VariantID,
 				ProductName:  it.ProductName,
@@ -195,6 +198,7 @@ func (s *Service) RequestReturn(ctx context.Context, req *orderdto.ReturnRequest
 			return err
 		}
 		head.RefundAmount = total
+		head.TaxRefundAmount = taxRefund
 		if cerr := s.returns.CreateTx(ctx, tx, head); cerr != nil {
 			return cerr
 		}
@@ -342,7 +346,7 @@ func cumulativeLineRefundAmount(it *ordermodel.OrderItemEntity, prevQty int, pre
 	if newQty > it.Quantity {
 		newQty = it.Quantity
 	}
-	target := it.LineTotal * int64(newQty) / int64(it.Quantity)
+	target := mulDivInt64(it.LineTotal, int64(newQty), int64(it.Quantity))
 	amount := target - prevAmt
 	if amount < 0 {
 		return 0
@@ -437,7 +441,7 @@ func toReturnResp(e *ordermodel.ReturnEntity, items []*ordermodel.ReturnItemEnti
 			VariantID:   it.VariantID,
 			ProductName: it.ProductName, VariantLabel: it.VariantLabel, SKU: it.SKU,
 			UnitPrice: it.UnitPrice,
-			Quantity: it.Quantity, ReceivedQuantity: it.ReceivedQuantity,
+			Quantity:  it.Quantity, ReceivedQuantity: it.ReceivedQuantity,
 			RefundAmount: it.RefundAmount,
 		}
 		if returnable != nil {

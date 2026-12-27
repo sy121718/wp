@@ -6,9 +6,12 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"github.com/google/uuid"
 	commerceport "go_wp/internal/builder/commerceport"
 	json "go_wp/pkg/jsonx"
 	"net/url"
+	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -18,9 +21,7 @@ import (
 	cartenums "go_wp/internal/module/cart/enums"
 	ordercontract "go_wp/internal/module/order/contract"
 	productcontract "go_wp/internal/module/product/contract"
-	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/i18n"
-	"go_wp/pkg/logger"
 )
 
 func (s *Service) isCatalogMode(ctx context.Context, projectID string) bool {
@@ -52,72 +53,117 @@ func (s *Service) View(ctx context.Context, req *cartdto.CartViewReq) (res *cart
 	return s.snapshotOf(ctx, projectID, p, "", req.UserID)
 }
 
-func (s *Service) Add(ctx context.Context, req *cartdto.CartAddReq) (res *cartdto.CartSnapshot, err error) {
-	if req == nil {
-		return nil, cartenums.Err(cartenums.ErrInvalidParam)
+func (s *Service) Add(ctx context.Context, req *cartdto.CartAddReq) (*cartdto.CartSnapshot, error) {
+	if req == nil || req.Quantity < 1 || req.Quantity > maxLineQuantity {
+		return nil, cartenums.Err(cartenums.ErrQuantityInvalid)
 	}
-	projectID, variantID, err := s.validateLine("", req.ProjectID, req.VariantID)
+	pid, vid, err := s.validateLine("", req.ProjectID, req.VariantID)
 	if err != nil {
 		return nil, err
 	}
-	if req.Quantity <= 0 || req.Quantity > maxLineQuantity {
-		return nil, cartenums.Err(cartenums.ErrQuantityInvalid)
-	}
-	if s.isCatalogMode(ctx, projectID) {
+	if s.isCatalogMode(ctx, pid) {
 		return nil, cartenums.Err(cartenums.ErrInvalidParam)
 	}
-
-	if _, err = s.fetchVariant(ctx, projectID, variantID); err != nil {
+	selections, err := cartSelections(req)
+	if err != nil {
 		return nil, err
 	}
-
 	p, _ := s.codec.decode(req.Cookie)
-	current := p.lineOf(variantID)
-	next := current + req.Quantity
-	if next > maxLineQuantity {
-
-		return nil, cartenums.Err(cartenums.ErrQuantityTooMany)
+	found := -1
+	for i, l := range p.I {
+		if l.VariantID == vid && reflect.DeepEqual(l.Selections, selections) {
+			found = i
+			break
+		}
 	}
-	if current == 0 && len(p.cartLines()) >= maxCartLines {
-		return nil, cartenums.Err(cartenums.ErrCartFull)
+	if found >= 0 {
+		if p.I[found].Quantity > maxLineQuantity-req.Quantity {
+			return nil, cartenums.Err(cartenums.ErrQuantityTooMany)
+		}
+		p.I[found].Quantity += req.Quantity
+	} else {
+		if len(p.I) >= maxCartLines {
+			return nil, cartenums.Err(cartenums.ErrCartFull)
+		}
+		p.I = append(p.I, cartPayloadLine{LineID: uuid.NewString(), VariantID: vid, Quantity: req.Quantity, Selections: selections})
 	}
-
-	if err = s.checkAvailability(ctx, projectID, variantID, next); err != nil {
+	changedID := p.I[len(p.I)-1].LineID
+	if found >= 0 {
+		changedID = p.I[found].LineID
+	}
+	snap, err := s.applyChange(ctx, pid, p, changedID, req.VisitorKey, req.UserID)
+	if err != nil {
 		return nil, err
 	}
-	return s.applyChange(ctx, projectID, p.withLine(variantID, next), req.VisitorKey, req.UserID)
+	return snap, nil
 }
-
-func (s *Service) SetQuantity(ctx context.Context, req *cartdto.CartSetQuantityReq) (res *cartdto.CartSnapshot, err error) {
-	if req == nil || req.Quantity == nil {
+func (s *Service) SetQuantity(ctx context.Context, req *cartdto.CartSetQuantityReq) (*cartdto.CartSnapshot, error) {
+	if req == nil || req.Quantity == nil || uuid.Validate(req.LineID) != nil {
 		return nil, cartenums.Err(cartenums.ErrInvalidParam)
 	}
 	quantity := *req.Quantity
-	projectID, variantID, err := s.validateLine("", req.ProjectID, req.VariantID)
-	if err != nil {
-		return nil, err
-	}
 	if quantity < 0 || quantity > maxLineQuantity {
 		return nil, cartenums.Err(cartenums.ErrQuantityInvalid)
 	}
+	pid := strings.TrimSpace(req.ProjectID)
+	if pid == "" {
+		return nil, cartenums.Err(cartenums.ErrProjectRequired)
+	}
 	p, _ := s.codec.decode(req.Cookie)
-	if p.lineOf(variantID) == 0 && quantity == 0 {
-
-		return s.snapshotOf(ctx, projectID, p, "", req.UserID)
+	found := false
+	for _, l := range p.I {
+		found = found || l.LineID == req.LineID
 	}
-	if quantity == 0 {
-		return s.applyChange(ctx, projectID, p.withLine(variantID, 0), req.VisitorKey, req.UserID)
+	if !found {
+		return nil, cartenums.Err(cartenums.ErrVariantNotFound)
 	}
-	if s.isCatalogMode(ctx, projectID) {
+	if quantity > 0 && s.isCatalogMode(ctx, pid) {
 		return nil, cartenums.Err(cartenums.ErrInvalidParam)
 	}
-	if _, err = s.fetchVariant(ctx, projectID, variantID); err != nil {
+	snap, err := s.applyChange(ctx, pid, p.withLine(req.LineID, quantity), req.LineID, req.VisitorKey, req.UserID)
+	if err != nil {
 		return nil, err
 	}
-	if err = s.checkAvailability(ctx, projectID, variantID, quantity); err != nil {
-		return nil, err
+	return snap, nil
+}
+func cartSelections(req *cartdto.CartAddReq) ([]productcontract.PurchaseSelectionReq, error) {
+	out := append([]productcontract.PurchaseSelectionReq(nil), req.Selections...)
+	if len(req.SelectionItemIDs) > 0 || len(req.SelectionVariantIDs) > 0 || len(req.SelectionQuantities) > 0 {
+		if len(out) > 0 || len(req.SelectionItemIDs) != len(req.SelectionVariantIDs) || len(req.SelectionItemIDs) != len(req.SelectionQuantities) {
+			return nil, cartenums.Err(cartenums.ErrInvalidParam)
+		}
+		for i, id := range req.SelectionItemIDs {
+			n, e := strconv.Atoi(strings.TrimSpace(req.SelectionQuantities[i]))
+			if e != nil || n < 0 {
+				return nil, cartenums.Err(cartenums.ErrInvalidParam)
+			}
+			if n == 0 {
+				continue
+			}
+			out = append(out, productcontract.PurchaseSelectionReq{ItemID: id, VariantID: req.SelectionVariantIDs[i], Quantity: n})
+		}
 	}
-	return s.applyChange(ctx, projectID, p.withLine(variantID, quantity), req.VisitorKey, req.UserID)
+	if len(out) > 50 {
+		return nil, cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].ItemID != out[j].ItemID {
+			return out[i].ItemID < out[j].ItemID
+		}
+		return out[i].VariantID < out[j].VariantID
+	})
+	for i, c := range out {
+		if uuid.Validate(c.ItemID) != nil || uuid.Validate(c.VariantID) != nil || c.Quantity < 1 || c.Quantity > 100000 {
+			return nil, cartenums.Err(cartenums.ErrInvalidParam)
+		}
+		if i > 0 && c.ItemID == out[i-1].ItemID && c.VariantID == out[i-1].VariantID {
+			return nil, cartenums.Err(cartenums.ErrInvalidParam)
+		}
+	}
+	if len(out) == 0 {
+		return nil, nil
+	}
+	return out, nil
 }
 
 func (s *Service) Clear(ctx context.Context, req *cartdto.CartViewReq) (res *cartdto.CartSnapshot, err error) {
@@ -128,22 +174,35 @@ func (s *Service) Clear(ctx context.Context, req *cartdto.CartViewReq) (res *car
 	if projectID == "" {
 		return nil, cartenums.Err(cartenums.ErrProjectRequired)
 	}
-	return s.applyChange(ctx, projectID, cartPayload{V: cartCookieVersion}, req.VisitorKey, req.UserID)
+	return s.applyChange(ctx, projectID, cartPayload{V: cartCookieVersion}, "", req.VisitorKey, req.UserID)
 }
 
-func (s *Service) applyChange(ctx context.Context, projectID string, p cartPayload, visitor string, userID *uint64) (res *cartdto.CartSnapshot, err error) {
+func (s *Service) applyChange(ctx context.Context, projectID string, p cartPayload, changedID, visitor string, userID *uint64) (res *cartdto.CartSnapshot, err error) {
 
-	if probe, perr := s.codec.encode(p); perr != nil {
-		return nil, perr
-	} else if len(probe) > maxCookieBytes {
-		return nil, cartenums.Err(cartenums.ErrCartFull)
-	}
 	cookie, err := s.codec.encode(p)
 	if err != nil {
 		return nil, err
 	}
+	if len(cookie) > maxCookieBytes {
+		return nil, cartenums.Err(cartenums.ErrCartFull)
+	}
+
 	snap, serr := s.snapshotOf(ctx, projectID, p, cookie, userID)
 	if serr == nil {
+		for _, line := range snap.Items {
+			if line.LineID != changedID {
+				continue
+			}
+			if line.State == "unavailable" {
+				return nil, cartenums.Err(cartenums.ErrVariantNotFound)
+			}
+			if !line.PriceValid {
+				return nil, cartenums.Err(cartenums.ErrQuantityInvalid)
+			}
+			if line.Available != nil && line.Quantity > *line.Available {
+				return nil, cartenums.Err(cartenums.ErrOutOfStock)
+			}
+		}
 		s.recordCartSnapshot(ctx, projectID, visitor, userID, snap)
 	}
 	return snap, serr
@@ -161,155 +220,106 @@ func (s *Service) validateLine(_ string, projectID, variantID string) (pid, vid 
 	return pid, vid, nil
 }
 
-func (s *Service) fetchVariant(ctx context.Context, projectID, variantID string) (sn *productcontract.VariantSnapshot, err error) {
-	snaps, err := s.product.VariantSnapshots(ctx, []string{variantID}, projectID)
-	if err != nil {
-		return nil, err
+func (s *Service) quoteCartLines(ctx context.Context, projectID string, lines []cartPayloadLine) (*productcontract.PurchaseQuote, error) {
+	input := make([]productcontract.PurchaseLineReq, 0, len(lines))
+	for _, l := range lines {
+		input = append(input, productcontract.PurchaseLineReq{LineID: l.LineID, VariantID: l.VariantID, Quantity: l.Quantity, Selections: l.Selections})
 	}
-	for _, sn := range snaps {
-		if sn == nil || sn.VariantID != variantID {
-			continue
-		}
-
-		if !sn.Enabled || !sn.Published || (sn.ProjectID != "" && sn.ProjectID != projectID) {
-			return nil, cartenums.Err(cartenums.ErrVariantNotFound)
-		}
-		return sn, nil
-	}
-	return nil, cartenums.Err(cartenums.ErrVariantNotFound)
+	return s.product.QuotePurchaseLines(ctx, productcontract.PurchaseScope{ProjectID: projectID, SiteID: SiteScopeFromContext(ctx).SiteID, PublishedOnly: true}, input)
 }
-
-func (s *Service) checkAvailability(ctx context.Context, projectID, variantID string, quantity int) error {
-	availPort, ok := s.product.(productcontract.VariantAvailabilityLookupPort)
-	if !ok || availPort == nil {
-		return nil
-	}
-	avail, err := availPort.VariantAvailabilities(ctx, projectID, []string{variantID})
-	if err != nil {
-
-		return nil
-	}
-	q, known := avail[variantID]
-	if !known {
-		return nil
-	}
-	if q < quantity {
-		return cartenums.Err(cartenums.ErrOutOfStock)
-	}
-	return nil
-}
-
-func (s *Service) snapshotOf(ctx context.Context, projectID string, p cartPayload, cookie string, userID *uint64) (res *cartdto.CartSnapshot, err error) {
+func (s *Service) snapshotOf(ctx context.Context, projectID string, p cartPayload, cookie string, userID *uint64) (*cartdto.CartSnapshot, error) {
 	lines := p.cartLines()
-	res = &cartdto.CartSnapshot{
-		Items:    make([]*cartdto.CartItem, 0, len(lines)),
-		Currency: cartCurrency(),
-		Cookie:   cookie,
-	}
+	res := &cartdto.CartSnapshot{ProjectID: projectID, Items: []*cartdto.CartItem{}, Currency: cartCurrency(), Cookie: cookie, Empty: len(lines) == 0, CanCheckout: len(lines) > 0}
 	if len(lines) == 0 {
-		res.Empty = true
 		return res, nil
 	}
-
-	ids := make([]string, 0, len(lines))
-	for _, l := range lines {
-		ids = append(ids, l.VariantID)
+	input := make([]productcontract.PurchaseLineReq, 0, len(lines))
+	for _, line := range lines {
+		input = append(input, productcontract.PurchaseLineReq{LineID: line.LineID, VariantID: line.VariantID, Quantity: line.Quantity, Selections: line.Selections})
 	}
-	snaps, err := s.product.VariantSnapshots(ctx, ids, projectID)
+	quote, err := s.product.QuotePurchaseLines(ctx, productcontract.PurchaseScope{ProjectID: projectID, SiteID: SiteScopeFromContext(ctx).SiteID, PublishedOnly: true, AllowUnavailable: true}, input)
 	if err != nil {
 		return nil, err
 	}
-	byID := make(map[string]*productcontract.VariantSnapshot, len(snaps))
-	for _, sn := range snaps {
-		if sn != nil {
-			byID[sn.VariantID] = sn
+	res.PricedLines = quote
+	res.Total = quote.Subtotal
+	for i, q := range quote.Lines {
+		if q.State != "purchasable" || !q.PriceValid {
+			res.CanCheckout = false
 		}
-	}
-
-	avail := map[string]int{}
-	if availPort, ok := s.product.(productcontract.VariantAvailabilityLookupPort); ok && availPort != nil {
-		if m, aerr := availPort.VariantAvailabilities(ctx, projectID, ids); aerr == nil && m != nil {
-			avail = m
+		sn := q.Variant
+		line := lines[i]
+		item := &cartdto.CartItem{State: q.State, PriceValid: q.PriceValid, AvailabilityKnown: q.AvailabilityKnown, CanChangeQuantity: q.CanChangeQuantity, CanDelete: true, LineID: line.LineID, VariantID: line.VariantID, Quantity: line.Quantity, Selections: line.Selections, Purchase: q.Snapshot, MinimumQuantity: q.Snapshot.MinimumQuantity, ProductID: sn.ProductID, ProductName: sn.ProductName, VariantLabel: sn.VariantLabel, SKU: sn.SKU, UnitPrice: q.UnitPrice, LineTotal: q.LineTotal, Available: q.Available, MaxQuantity: maxLineQuantity}
+		if q.State == "unavailable" {
+			item.VariantID = ""
+			item.Selections = nil
 		}
-	}
-
-	for _, l := range lines {
-		item := &cartdto.CartItem{
-			VariantID:   l.VariantID,
-			Quantity:    l.Quantity,
-			MaxQuantity: maxLineQuantity,
+		if q.Available != nil {
+			item.HasAvailabilityBound = true
+			item.AvailabilityBound = *q.Available
 		}
-		sn := byID[l.VariantID]
-		if sn == nil || !sn.Enabled || !sn.Published || (sn.ProjectID != "" && sn.ProjectID != projectID) {
-
-			item.Missing = true
-			item.MaxQuantity = 0
-			res.Items = append(res.Items, item)
-			continue
+		if q.Available != nil && *q.Available < item.MaxQuantity {
+			item.MaxQuantity = *q.Available
 		}
-
-		item.ProductID = sn.ProductID
-		item.ProductName = sn.ProductName
-		item.VariantLabel = sn.VariantLabel
-		item.SKU = sn.SKU
-		item.UnitPrice = sn.Price
-		item.LineTotal = sn.Price * int64(l.Quantity)
-
-		if q, known := avail[l.VariantID]; known {
-			available := q
-			item.Available = &available
-			if q <= 0 {
-				item.MaxQuantity = 0
-			} else if q < item.MaxQuantity {
-				item.MaxQuantity = q
-			}
-		}
-
 		res.Items = append(res.Items, item)
-		res.ItemCount += l.Quantity
-		res.Total += item.LineTotal
+		res.ItemCount += line.Quantity
 	}
 	res.LineCount = len(res.Items)
-	res.Empty = res.LineCount == 0
 	res.PayableTotal = res.Total
-	s.fillRuleDiscount(ctx, projectID, userID, p, res)
+	if err = s.fillRuleDiscount(ctx, projectID, userID, p, res); err != nil {
+		return nil, err
+	}
 	return res, nil
 }
 
-// fillRuleDiscount 用订单模块的同一评估器试算购物车可享的折扣规则（失败静默，不影响购物车）。
-// 仅传入有效且未标记 Missing 的商品行，避免失效/下架规格污染试算结果。
-func (s *Service) fillRuleDiscount(ctx context.Context, projectID string, userID *uint64, _ cartPayload, res *cartdto.CartSnapshot) {
+// fillRuleDiscount 用订单模块的同一评估器试算有效价格行；读取失败必须传播。
+// 失效行保留在列表中，但不得进入合计与优惠计算。
+func (s *Service) fillRuleDiscount(ctx context.Context, projectID string, userID *uint64, _ cartPayload, res *cartdto.CartSnapshot) error {
 	if res == nil {
-		return
+		return nil
 	}
 	res.PayableTotal = res.Total
 	if s == nil || s.orders == nil || len(res.Items) == 0 {
-		return
+		return nil
 	}
 	items := make([]ordercontract.OrderItemReq, 0, len(res.Items))
 	for _, it := range res.Items {
-		if it == nil || it.Missing || it.Quantity <= 0 {
+		if it == nil || !it.PriceValid || it.Quantity <= 0 {
 			continue
 		}
-		items = append(items, ordercontract.OrderItemReq{VariantID: it.VariantID, Quantity: it.Quantity})
+		items = append(items, ordercontract.OrderItemReq{LineID: it.LineID, VariantID: it.VariantID, Quantity: it.Quantity, Selections: it.Selections})
 	}
 	if len(items) == 0 {
-		return
+		return nil
 	}
-	quote, err := s.orders.QuoteDiscountRules(ctx, &ordercontract.DiscountQuoteReq{ProjectID: projectID, UserID: userID, Items: items})
-	if err != nil || quote == nil {
-		return
+	priced := &productcontract.PurchaseQuote{}
+	if res.PricedLines != nil {
+		for _, q := range res.PricedLines.Lines {
+			if q.PriceValid {
+				priced.Lines = append(priced.Lines, q)
+				priced.Subtotal += q.LineTotal
+			}
+		}
 	}
-	res.RuleDiscount = quote.Amount
+	quote, err := s.orders.QuoteCartPricing(ctx, &ordercontract.CartPricingReq{ProjectID: projectID, SiteID: SiteScopeFromContext(ctx).SiteID, UserID: userID, Items: items, PurchaseQuote: priced})
+	if err != nil {
+		return err
+	}
+	if quote == nil {
+		return nil
+	}
+	res.CouponName = quote.CouponName
+	res.AutomaticCoupon = quote.AutomaticCoupon
+	res.CouponDiscount = quote.CouponDiscount
+	res.MembershipDiscount = quote.MembershipDiscount
+	res.RuleDiscount = quote.RulesDiscount
 	res.FreeShipping = quote.FreeShipping
-	res.PayableTotal = res.Total - quote.Amount
-	if res.PayableTotal < 0 {
-		res.PayableTotal = 0
-	}
+	res.PayableTotal = quote.Total
+	return nil
 }
 
 const (
-	cartCookieVersion = 2
+	cartCookieVersion = 3
 
 	maxCartLines = 20
 
@@ -325,8 +335,10 @@ type cartPayload struct {
 }
 
 type cartPayloadLine struct {
-	VariantID string `json:"v"`
-	Quantity  int    `json:"q"`
+	LineID     string                                 `json:"id"`
+	Selections []productcontract.PurchaseSelectionReq `json:"s,omitempty"`
+	VariantID  string                                 `json:"v"`
+	Quantity   int                                    `json:"q"`
 }
 
 type cookieCodec struct {
@@ -339,6 +351,11 @@ func (c cookieCodec) encode(p cartPayload) (string, error) {
 	}
 	if p.T == 0 {
 		p.T = time.Now().Unix()
+	}
+	for i := range p.I {
+		if p.I[i].LineID == "" {
+			p.I[i].LineID = uuid.NewString()
+		}
 	}
 	b, err := json.Marshal(p)
 	if err != nil {
@@ -389,6 +406,13 @@ func (c cookieCodec) decode(raw string) (p cartPayload, ok bool) {
 	if now < decoded.T || now-decoded.T > int64(cartcontract.CartCookieMaxAgeSeconds) {
 		return empty, false
 	}
+	seen := map[string]bool{}
+	for _, line := range decoded.I {
+		if uuid.Validate(line.LineID) != nil || seen[line.LineID] {
+			return empty, false
+		}
+		seen[line.LineID] = true
+	}
 	lines := normalizeLines(decoded.I)
 	if len(lines) > maxCartLines {
 
@@ -398,60 +422,35 @@ func (c cookieCodec) decode(raw string) (p cartPayload, ok bool) {
 }
 
 func normalizeLines(in []cartPayloadLine) []cartPayloadLine {
-	if len(in) == 0 {
-		return nil
-	}
 	out := make([]cartPayloadLine, 0, len(in))
-	seen := make(map[string]int, len(in))
 	for _, l := range in {
-		id := strings.TrimSpace(l.VariantID)
-		if id == "" || l.Quantity <= 0 || l.Quantity > maxLineQuantity {
+		if l.VariantID == "" || l.Quantity < 1 || l.Quantity > maxLineQuantity {
 			continue
 		}
-		if idx, dup := seen[id]; dup {
-			merged := out[idx].Quantity + l.Quantity
-			if merged > maxLineQuantity {
-				merged = maxLineQuantity
-			}
-			out[idx].Quantity = merged
-			continue
-		}
-		seen[id] = len(out)
-		out = append(out, cartPayloadLine{VariantID: id, Quantity: l.Quantity})
+		out = append(out, l)
 	}
 	if len(out) == 0 {
 		return nil
 	}
 	return out
 }
-
-func (p cartPayload) cartLines() []cartPayloadLine {
-	return normalizeLines(p.I)
-}
-
-func (p cartPayload) withLine(variantID string, quantity int) cartPayload {
-	lines := p.cartLines()
-	out := make([]cartPayloadLine, 0, len(lines)+1)
-	replaced := false
-	for _, l := range lines {
-		if l.VariantID != variantID {
-			out = append(out, l)
-			continue
+func (p cartPayload) cartLines() []cartPayloadLine { return normalizeLines(p.I) }
+func (p cartPayload) withLine(lineID string, quantity int) cartPayload {
+	out := make([]cartPayloadLine, 0, len(p.I))
+	for _, l := range p.I {
+		if l.LineID == lineID {
+			if quantity == 0 {
+				continue
+			}
+			l.Quantity = quantity
 		}
-		if quantity > 0 {
-			out = append(out, cartPayloadLine{VariantID: variantID, Quantity: quantity})
-		}
-		replaced = true
-	}
-	if !replaced && quantity > 0 {
-		out = append(out, cartPayloadLine{VariantID: variantID, Quantity: quantity})
+		out = append(out, l)
 	}
 	return cartPayload{V: cartCookieVersion, T: p.T, I: out}
 }
-
-func (p cartPayload) lineOf(variantID string) int {
-	for _, l := range p.cartLines() {
-		if l.VariantID == variantID {
+func (p cartPayload) lineOf(lineID string) int {
+	for _, l := range p.I {
+		if l.LineID == lineID {
 			return l.Quantity
 		}
 	}
@@ -640,85 +639,21 @@ func atoi64Safe(s string) int64 {
 	return n
 }
 
-func (s *Service) shippingPolicyOf(ctx context.Context, projectID string) projectcontract.ShippingPolicy {
-	if s.shippingPolicy == nil || strings.TrimSpace(projectID) == "" {
-		return projectcontract.ShippingPolicy{}
+func (s *Service) Quote(ctx context.Context, req *cartdto.CartAddReq) (*cartdto.CartQuoteResp, error) {
+	if req == nil {
+		return nil, cartenums.Err(cartenums.ErrInvalidParam)
 	}
-	policy, err := s.shippingPolicy.ShippingPolicyOf(ctx, projectID)
+	pid, vid, err := s.validateLine("", req.ProjectID, req.VariantID)
 	if err != nil {
-		logger.Scene("cart").With("projectId", projectID).Error(err,
-			"读站点运费规则失败，本单按不收运费结算（不拒单）")
-		return projectcontract.ShippingPolicy{}
+		return nil, err
 	}
-	return policy
-}
-
-func (s *Service) cartSubtotalOf(ctx context.Context, projectID string, lines []cartPayloadLine) int64 {
-	if s.product == nil || len(lines) == 0 {
-		return 0
-	}
-	ids := make([]string, 0, len(lines))
-	for _, l := range lines {
-		ids = append(ids, l.VariantID)
-	}
-	snaps, err := s.product.VariantSnapshots(ctx, ids, projectID)
+	selections, err := cartSelections(req)
 	if err != nil {
-		return 0
+		return nil, err
 	}
-	byID := make(map[string]*productcontract.VariantSnapshot, len(snaps))
-	for _, sn := range snaps {
-		if sn != nil {
-			byID[sn.VariantID] = sn
-		}
-	}
-	var subtotal int64
-	for _, l := range lines {
-		if l.Quantity <= 0 {
-			continue
-		}
-		sn := byID[l.VariantID]
-
-		if sn == nil || !sn.Enabled || !sn.Published || sn.Price <= 0 {
-			continue
-		}
-		if sn.ProjectID != "" && sn.ProjectID != projectID {
-			continue
-		}
-		subtotal += sn.Price * int64(l.Quantity)
-	}
-	return subtotal
-}
-
-func (s *Service) shippingTotalOf(
-	ctx context.Context,
-	projectID string,
-	userID *uint64,
-	subtotal int64,
-	policy projectcontract.ShippingPolicy,
-) int64 {
-	base := policy.BaseFeeCents
-	if base <= 0 {
-		return 0
-	}
-
-	if policy.FreeThresholdCents > 0 && subtotal >= policy.FreeThresholdCents {
-		return 0
-	}
-	if s.membership == nil || userID == nil || *userID == 0 {
-		return base
-	}
-	if strings.TrimSpace(projectID) == "" {
-		return base
-	}
-	member, err := s.membership.Resolve(ctx, projectID, *userID)
+	quote, err := s.quoteCartLines(ctx, pid, []cartPayloadLine{{VariantID: vid, Quantity: req.Quantity, Selections: selections}})
 	if err != nil {
-		logger.Scene("cart").
-			With("projectId", projectID).With("userId", *userID).
-			Warn("会员身份解析失败，本单按基准运费结算（不免运费，也不拒单）")
-		return base
+		return nil, err
 	}
-	if member == nil || !member.FreeShipping {
-		return base
-	}
-	return 0
+	return &cartdto.CartQuoteResp{PurchaseLineQuote: quote.Lines[0], Currency: cartCurrency()}, nil
 }

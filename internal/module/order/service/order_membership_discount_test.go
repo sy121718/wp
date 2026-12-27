@@ -114,60 +114,37 @@ func (s *stubMembershipReader) Resolve(context.Context, string, uint64) (*member
 
 var _ membershipcontract.Reader = (*stubMembershipReader)(nil)
 
-func TestResolveMembershipDiscountSkipsQueryWithoutUser(t *testing.T) {
-	reader := &stubMembershipReader{res: &membershipcontract.Membership{DiscountPercent: 50}}
+func TestApplyLineMoneyMembershipFailuresRemainDistinctFromUnconfigured(t *testing.T) {
+	uid := uint64(7)
+	for _, tc := range []struct {
+		name      string
+		err       error
+		wantError bool
+	}{{"存储读取失败", errors.New("db down"), true}, {"明确未配置", errors.New(membershipcontract.ErrNotConfigured), false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			reader := &stubMembershipReader{err: tc.err}
+			svc := &Service{membership: reader}
+			d := &orderDraft{projectID: "p-1", head: &ordermodel.OrderEntity{}, subtotal: 10000}
+			err := svc.applyLineMoney(t.Context(), d, &uid)
+			if (err != nil) != tc.wantError {
+				t.Fatalf("err=%v", err)
+			}
+			if !tc.wantError && (d.head.MembershipDiscountTotal != 0 || d.head.Total != 10000) {
+				t.Fatalf("无配置应按原价: %+v", d.head)
+			}
+		})
+	}
+	reader := &stubMembershipReader{res: &membershipcontract.Membership{DiscountPercent: 20}}
 	svc := &Service{membership: reader}
-
-	if got := svc.resolveMembershipDiscount(context.Background(), "p-1", nil, 10000, 0); got != 0 {
-		t.Fatalf("无账号应为 0 折扣，实际 %d", got)
-	}
-	zero := uint64(0)
-	if got := svc.resolveMembershipDiscount(context.Background(), "p-1", &zero, 10000, 0); got != 0 {
-		t.Fatalf("userID=0 应为 0 折扣，实际 %d", got)
-	}
-	if reader.calls != 0 {
-		t.Fatalf("无账号时不应调会员端口，实际调了 %d 次", reader.calls)
+	d := &orderDraft{projectID: "p-1", head: &ordermodel.OrderEntity{}, subtotal: 10000, couponDiscount: 9000}
+	if err := svc.applyLineMoney(t.Context(), d, &uid); err != nil || d.head.MembershipDiscountTotal != 1000 || d.head.Total != 0 {
+		t.Fatalf("会员金额必须受券后余额限制: %+v %v", d.head, err)
 	}
 }
 
-func TestResolveMembershipDiscountDegradesOnError(t *testing.T) {
-	reader := &stubMembershipReader{err: errors.New("db down")}
-	svc := &Service{membership: reader}
-	uid := uint64(7)
-
-	if got := svc.resolveMembershipDiscount(context.Background(), "p-1", &uid, 10000, 0); got != 0 {
-		t.Fatalf("端口报错时应降级为 0 折扣，实际 %d", got)
-	}
-	if reader.calls != 1 {
-		t.Fatalf("应尝试解析一次，实际 %d 次", reader.calls)
-	}
-}
-
-func TestResolveMembershipDiscountWithoutPortIsZero(t *testing.T) {
+func TestPurchaseStatsByUserRejectsEmptyProject(t *testing.T) {
 	svc := &Service{}
-	uid := uint64(7)
-	if got := svc.resolveMembershipDiscount(context.Background(), "p-1", &uid, 10000, 0); got != 0 {
-		t.Fatalf("未注入端口应为 0 折扣，实际 %d", got)
-	}
-}
-
-func TestResolveMembershipDiscountAppliesBenefit(t *testing.T) {
-	uid := uint64(7)
-	svc := &Service{membership: &stubMembershipReader{res: &membershipcontract.Membership{
-		UserID: uid, TierID: 3, TierName: "黄金", DiscountPercent: 20,
-	}}}
-	if got := svc.resolveMembershipDiscount(context.Background(), "p-1", &uid, 10000, 0); got != 2000 {
-		t.Fatalf("20%% 折扣应为 2000，实际 %d", got)
-	}
-
-	if got := svc.resolveMembershipDiscount(context.Background(), "p-1", &uid, 10000, 9000); got != 1000 {
-		t.Fatalf("受券后余额约束应为 1000，实际 %d", got)
-	}
-}
-
-func TestSpentTotalsByUserRejectsEmptyProject(t *testing.T) {
-	svc := &Service{}
-	if _, err := svc.SpentTotalsByUserTx(context.Background(), nil, "   "); err == nil || err.Error() != orderenums.ErrProjectRequired {
+	if _, err := svc.PurchaseStatsByUserTx(context.Background(), nil, "   ", membershipcontract.PurchaseStatsQuery{}); err == nil || err.Error() != orderenums.ErrProjectRequired {
 		t.Fatalf("空工程应返回 %s，实际 %v", orderenums.ErrProjectRequired, err)
 	}
 }

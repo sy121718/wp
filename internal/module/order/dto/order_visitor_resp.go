@@ -1,6 +1,9 @@
 package orderdto
 
-import "go_wp/pkg/utils"
+import (
+	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
+)
 
 type VisitorOrderResp struct {
 	ID                 uint64          `json:"id,string"`
@@ -52,8 +55,9 @@ type VisitorOrderDetailResp struct {
 }
 
 type VisitorOrderListResp struct {
-	List  []*VisitorOrderResp `json:"list"`
-	Total int64               `json:"total"`
+	Pagination pagination.Page     `json:"pagination"`
+	List       []*VisitorOrderResp `json:"list"`
+	Total      int64               `json:"total"`
 }
 
 type VisitorReturnResp struct {

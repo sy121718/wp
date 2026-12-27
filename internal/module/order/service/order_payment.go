@@ -156,7 +156,7 @@ func (s *Service) payOrderTx(ctx context.Context, tx *gorm.DB, projectID string,
 		TransactionID: txnID,
 		PaidAt:        now,
 	}
-	return nil
+	return s.syncBenefitFactTx(ctx, tx, e.ProjectID, e.ID)
 }
 
 // ApplyPaymentTx 复用订单状态机，在支付事务中核对金额并落账。

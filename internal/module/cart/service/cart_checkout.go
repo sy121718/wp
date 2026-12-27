@@ -13,7 +13,8 @@ import (
 	"go_wp/pkg/web/safepath"
 )
 
-func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (res *cartdto.CheckoutResp, err error) {
+// checkoutOrderRequest 统一正式结算与只读试算的校验及输入构造，不创建客户、记录弃购或改变购物车。
+func (s *Service) checkoutOrderRequest(ctx context.Context, req *cartdto.CartCheckoutReq) (*ordercontract.CreateOrderReq, error) {
 	if req == nil {
 		return nil, cartenums.Err(cartenums.ErrInvalidParam)
 	}
@@ -31,7 +32,6 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 	if !strings.Contains(email, "@") || len(email) < 3 {
 		return nil, cartenums.Err(cartenums.ErrEmailInvalid)
 	}
-	s.rememberCartEmail(ctx, projectID, req.Tracking.Visitor, email)
 	name := strings.TrimSpace(req.Name)
 	if name == "" {
 		return nil, cartenums.Err(cartenums.ErrNameRequired)
@@ -59,60 +59,26 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 
 	items := make([]ordercontract.OrderItemReq, 0, len(lines))
 	for _, l := range lines {
-		items = append(items, ordercontract.OrderItemReq{VariantID: l.VariantID, Quantity: l.Quantity})
+		items = append(items, ordercontract.OrderItemReq{LineID: l.LineID, VariantID: l.VariantID, Quantity: l.Quantity, Selections: l.Selections})
 	}
 
 	now := time.Now()
 
-	policy := s.shippingPolicyOf(ctx, projectID)
-	subtotal := int64(0)
-	ruleFreeShipping := false
-	if policy.BaseFeeCents > 0 && policy.FreeThresholdCents > 0 {
-		subtotal = s.cartSubtotalOf(ctx, projectID, lines)
-		if s.orders != nil && subtotal > 0 {
-			var discount int64
-			if code := strings.TrimSpace(req.CouponCode); code != "" {
-				var uid uint64
-				if req.UserID != nil {
-					uid = *req.UserID
-				}
-				if cv, cerr := s.orders.ValidateCoupon(ctx, &ordercontract.CouponValidateReq{
-					ProjectID: projectID, Code: code, Subtotal: subtotal, UserID: uid,
-				}); cerr == nil && cv != nil && cv.Usable && cv.DiscountAmount > 0 {
-					discount += cv.DiscountAmount
-				}
-			}
-			if quote, qerr := s.orders.QuoteDiscountRules(ctx, &ordercontract.DiscountQuoteReq{
-				ProjectID: projectID, CustomerEmail: email, PaymentMethod: strings.TrimSpace(req.PaymentMethod),
-				UserID: req.UserID, Items: items,
-			}); qerr == nil && quote != nil {
-				if quote.Amount > 0 {
-					discount += quote.Amount
-				}
-				ruleFreeShipping = quote.FreeShipping
-			}
-			subtotal -= discount
-			if subtotal < 0 {
-				subtotal = 0
-			}
-		}
-	}
-	shippingTotal := int64(0)
-	if !ruleFreeShipping {
-		shippingTotal = s.shippingTotalOf(ctx, projectID, req.UserID, subtotal, policy)
-	}
 	siteScope := SiteScopeFromContext(ctx)
-	created, err := s.orders.CreateOrder(ctx, &ordercontract.CreateOrderReq{
-		ProjectID:     projectID,
-		SourceSiteID:  siteScope.SiteID,
-		SourceDomain:  siteScope.Domain,
-		CustomerEmail: email,
-		CustomerName:  name,
-		CustomerPhone: phone,
-		Items:         items,
-		Shipping:      shipping,
-		Billing:       billingOrShipping(req.Billing, shipping),
-		ShippingTotal: shippingTotal,
+	createReq := &ordercontract.CreateOrderReq{
+		AuthenticatedUserID: req.UserID,
+		AcquisitionID:       req.AcquisitionID,
+		AcquisitionActorKey: req.AcquisitionActorKey,
+		CheckoutActorKey:    req.CheckoutActorKey,
+		ProjectID:           projectID,
+		SourceSiteID:        siteScope.SiteID,
+		SourceDomain:        siteScope.Domain,
+		CustomerEmail:       email,
+		CustomerName:        name,
+		CustomerPhone:       phone,
+		Items:               items,
+		Shipping:            shipping,
+		Billing:             billingOrShipping(req.Billing, shipping),
 
 		PaymentMethod: strings.TrimSpace(req.PaymentMethod),
 		Remark:        strings.TrimSpace(req.Remark),
@@ -125,10 +91,39 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 		UserID:      req.UserID,
 		IPAddress:   req.IPAddress,
 		UserAgent:   req.UserAgent,
-	})
+	}
+	return createReq, nil
+}
+
+func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (res *cartdto.CheckoutResp, err error) {
+	createReq, err := s.checkoutOrderRequest(ctx, req)
 	if err != nil {
 		return nil, err
 	}
+	projectID, email := createReq.ProjectID, createReq.CustomerEmail
+	name, phone, shipping := createReq.CustomerName, createReq.CustomerPhone, createReq.Shipping
+	siteScope := SiteScopeFromContext(ctx)
+	expected, err := s.orders.QuoteCheckout(ctx, createReq)
+	if err != nil {
+		return nil, err
+	}
+	if expected == nil {
+		return nil, cartenums.Err(cartenums.ErrInternal)
+	}
+	if expected.ExistingOrderID == 0 && req.QuoteToken != "" {
+		if err := s.verifyCheckoutQuoteToken(req, createReq.SourceSiteID, expected); err != nil {
+			return nil, err
+		}
+	}
+	s.rememberCartEmail(ctx, projectID, req.Tracking.Visitor, email, req.UserID)
+	createReq.ExpectedCheckout = expected
+	created, err := s.orders.CreateOrder(ctx, createReq)
+	if err != nil {
+		return nil, err
+	}
+
+	// 建单即完成本次购物车转化。支付发起失败仍已有真实订单，不再进入弃购发送。
+	s.markCartCompleted(ctx, projectID, req.Tracking.Visitor, req.UserID, created.ID)
 
 	res = &cartdto.CheckoutResp{
 		OrderID:       created.ID,
@@ -156,7 +151,6 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 		res.Paid = true
 		res.Cookie = s.emptyCookie()
 		res.Status = paid.Status
-		s.markCartCompleted(ctx, projectID, req.Tracking.Visitor)
 		return res, nil
 	}
 
@@ -197,7 +191,6 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 		res.Status, res.Paid = current.Status, current.PaidAt != nil
 	}
 	res.Action, res.Cookie = action, s.emptyCookie()
-	s.markCartCompleted(ctx, projectID, req.Tracking.Visitor)
 	return res, nil
 }
 

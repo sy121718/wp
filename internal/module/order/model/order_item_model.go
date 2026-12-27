@@ -12,26 +12,35 @@ import (
 )
 
 type OrderItemEntity struct {
-	ID           uint64 `gorm:"column:id;primaryKey"`
-	OrderID      uint64 `gorm:"column:order_id"`
-	ProductID    string `gorm:"column:product_id"`
-	VariantID    string `gorm:"column:variant_id"`
-	ProductName  string `gorm:"column:product_name"`
-	VariantLabel string `gorm:"column:variant_label"`
-	SKU          string `gorm:"column:sku"`
-	UnitPrice    int64  `gorm:"column:unit_price"`
-	Quantity     int    `gorm:"column:quantity"`
-	LineSubtotal int64  `gorm:"column:line_subtotal"`
-	LineDiscount int64  `gorm:"column:line_discount"`
-	LineTax      int64  `gorm:"column:line_tax"`
-	LineTotal    int64  `gorm:"column:line_total"`
+	TaxSnapshot        json.RawMessage `gorm:"column:tax_snapshot"`
+	MembershipDiscount int64           `gorm:"column:membership_discount"`
+	RuleDiscount       int64           `gorm:"column:rule_discount"`
+	DiscountSnapshot   json.RawMessage `gorm:"column:discount_snapshot"`
+	CouponDiscount     int64           `gorm:"column:coupon_discount"`
+	CouponSnapshot     json.RawMessage `gorm:"column:coupon_snapshot"`
+	PurchaseSnapshot   json.RawMessage `gorm:"column:purchase_snapshot"`
+	ID                 uint64          `gorm:"column:id;primaryKey"`
+	OrderID            uint64          `gorm:"column:order_id"`
+	ProductID          string          `gorm:"column:product_id"`
+	VariantID          string          `gorm:"column:variant_id"`
+	ProductName        string          `gorm:"column:product_name"`
+	VariantLabel       string          `gorm:"column:variant_label"`
+	SKU                string          `gorm:"column:sku"`
+	UnitPrice          int64           `gorm:"column:unit_price"`
+	Quantity           int             `gorm:"column:quantity"`
+	LineSubtotal       int64           `gorm:"column:line_subtotal"`
+	LineDiscount       int64           `gorm:"column:line_discount"`
+	LineTax            int64           `gorm:"column:line_tax"`
+	LineTotal          int64           `gorm:"column:line_total"`
 
-	CategorySnapshot json.RawMessage `gorm:"column:category_snapshot;type:jsonb;not null"`
-	BrandSnapshot    string          `gorm:"column:brand_snapshot;not null"`
-	ImageURL         string          `gorm:"column:image_url;not null"`
-	ParentItemID     *uint64         `gorm:"column:parent_item_id"`
-	IsBundle         bool            `gorm:"column:is_bundle;not null"`
-	SKULines         json.RawMessage `gorm:"column:sku_lines;type:jsonb;not null"`
+	CategorySnapshot   json.RawMessage `gorm:"column:category_snapshot;type:jsonb;not null"`
+	BrandSnapshot      string          `gorm:"column:brand_snapshot;not null"`
+	ImageURL           string          `gorm:"column:image_url;not null"`
+	ParentItemID       *uint64         `gorm:"column:parent_item_id"`
+	IsBundle           bool            `gorm:"column:is_bundle;not null"`
+	SKULines           json.RawMessage `gorm:"column:sku_lines;type:jsonb;not null"`
+	IsReship           bool            `gorm:"column:is_reship;not null;default:false"`
+	ReshipSourceItemID *uint64         `gorm:"column:reship_source_item_id"`
 
 	CreateTime time.Time `gorm:"column:create_time"`
 }
@@ -40,6 +49,18 @@ func (OrderItemEntity) TableName() string { return "order_items" }
 
 // BeforeCreate 补齐快照类 NOT NULL 默认值（调用方没填时给空快照）。
 func (e *OrderItemEntity) BeforeCreate(tx *gorm.DB) error {
+	if len(e.TaxSnapshot) == 0 {
+		e.TaxSnapshot = json.RawMessage("{}")
+	}
+	if len(e.DiscountSnapshot) == 0 {
+		e.DiscountSnapshot = json.RawMessage("{}")
+	}
+	if len(e.CouponSnapshot) == 0 {
+		e.CouponSnapshot = json.RawMessage("{}")
+	}
+	if len(e.PurchaseSnapshot) == 0 {
+		e.PurchaseSnapshot = json.RawMessage("{}")
+	}
 	if len(e.CategorySnapshot) == 0 {
 		e.CategorySnapshot = json.RawMessage("[]")
 	}
@@ -163,6 +184,14 @@ func EncodeSKULines(lines []SKULine) json.RawMessage {
 // UpdateFieldsTx 在事务内按需更新订单行字段（换品同步展示名用）。
 func (m *OrderItemModel) UpdateFieldsTx(ctx context.Context, tx *gorm.DB, id uint64, fields map[string]any) error {
 	return tx.WithContext(ctx).Model(&OrderItemEntity{}).Where("id = ?", id).Updates(fields).Error
+}
+
+// DeleteByIDsTx 在事务内按订单与行 ID 批量删除完全未出库的订单行。
+func (m *OrderItemModel) DeleteByIDsTx(ctx context.Context, tx *gorm.DB, orderID uint64, ids []uint64) error {
+	if orderID == 0 || len(ids) == 0 {
+		return nil
+	}
+	return tx.WithContext(ctx).Where("order_id = ? AND id IN ?", orderID, ids).Delete(&OrderItemEntity{}).Error
 }
 
 // SettledProductRank 按冻结订单的顶层商品快照汇总商品，不展开套装子件。

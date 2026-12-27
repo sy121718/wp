@@ -10,6 +10,7 @@ import (
 
 	fxcontract "go_wp/internal/module/fx/contract"
 	mailcontract "go_wp/internal/module/mail/contract"
+	mediacontract "go_wp/internal/module/media/contract"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
@@ -128,7 +129,10 @@ type OrderProjectPort interface {
 // OrderDeps 是 order 模块构造与挂载入口所需的全部依赖。
 type OrderDeps struct {
 	Platform *platform.Platform
-	Projects projectcontract.ProjectReader
+	Projects interface {
+		projectcontract.ProjectReader
+		projectcontract.ShippingPolicyReader
+	}
 	// Sites 供订单列表页下拉筛选来源站点（未注入时仍支持「全部站点 / 无来源」筛选）。
 	Sites projectcontract.SiteReader
 
@@ -154,6 +158,9 @@ type OrderDeps struct {
 	// Mail 是订单状态通知（确认/处理中/发货/完成/取消）的发送端口。
 	Mail mailcontract.MailService
 
+	// Media 是媒体库只读端口（Excel 批量导入订单从媒体库读取已入库表格附件）。
+	Media mediacontract.MediaService
+
 	// Corrections 是冻结单据版本化更正框架（完结订单只走白名单更正）。
 	Corrections correctioncontract.Service
 }
@@ -177,7 +184,7 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 	if d.Inventory == nil {
 		panic("order.NewOrderModule 缺少 Inventory：订货模式建单必须有库存预占端口")
 	}
-	svc := orderservice.NewService(orderservice.ServiceDeps{
+	svc := orderservice.NewService(orderservice.ServiceDeps{Sites: d.Sites,
 		DB:        d.Platform.DB,
 		Product:   d.Product,
 		Inventory: d.Inventory,
@@ -189,6 +196,7 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 		Membership: d.Membership,
 		FX:         d.FX,
 		Mail:       d.Mail,
+		Media:      d.Media,
 	})
 	d.LinkMembership(svc)
 	return &OrderModule{Service: svc, Deps: d, tasks: ordertasks.Tasks(svc)}
@@ -222,6 +230,13 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 
 	orderPages := NewHandle(svc, OrderPagePorts{Projects: projects, Sites: sites, Dict: dict,
 		Assignments: store, Assignables: assignables})
+	pages.GET("/order-taxes", mw.PageAuthz("/admin/order-taxes"), orderPages.TaxRulesPage).Page("admin/order/taxes.html")
+	pages.POST("/order-taxes/save", mw.CasbinMiddlewareForPath("/admin/order-taxes/save"), orderPages.SaveTaxRule)
+	pages.POST("/order-taxes/delete", mw.CasbinMiddlewareForPath("/admin/order-taxes/delete"), orderPages.DeleteTaxRule)
+	pages.GET("/coupons/batches", mw.PageAuthz("/admin/coupons/batches"), orderPages.CouponBatchesPage).Page("admin/order/coupon_batches.html")
+	pages.POST("/coupons/batches/create", mw.CasbinMiddlewareForPath("/admin/coupons/batches/create"), orderPages.CreateCouponBatch).Fragment("admin/order/components/coupon_batch_detail.html")
+	pages.GET("/coupons/batches/detail", mw.PageAuthz("/admin/coupons/batches"), orderPages.CouponBatchDetail).Fragment("admin/order/components/coupon_batch_detail.html")
+	pages.GET("/coupons/batches/export", web.NoStore, mw.PageAuthz("/admin/coupons/batches/export"), orderPages.ExportCouponBatch)
 	pages.GET("/orders",
 		mw.PageAuthz("/admin/orders"),
 		orderPages.OrdersPage).Name("admin.order.index")
@@ -247,12 +262,32 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 
 	fulfil := &orderFulfilHandle{svc: svc}
 	pages.POST("/orders/dispatch", mw.CasbinMiddlewareForPath("/api/order/update"), fulfil.DispatchPackages).Name("admin.order.dispatch")
+	pages.POST("/orders/replace-item/custom", mw.CasbinMiddlewareForPath("/api/order/update"), mw.CasbinMiddlewareForPath("/admin/orders/replace-item/custom"), fulfil.ReplaceOrderItemCustom)
 	pages.POST("/orders/replace-item", mw.CasbinMiddlewareForPath("/api/order/update"), fulfil.ReplaceOrderItem).Name("admin.order.replaceItem")
 	pages.POST("/orders/finish", mw.CasbinMiddlewareForPath("/api/order/update"), fulfil.FinishOrder).Name("admin.order.finish")
 	pages.POST("/orders/post-adjustment", mw.CasbinMiddlewareForPath("/admin/orders/post-adjustment"), fulfil.CreatePostAdjustment).Name("admin.order.postAdjustment")
 	pages.GET("/orders/finish-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), orderPages.OrderFinishForm).Fragment().Name("admin.order.finishForm")
 	pages.GET("/orders/dispatch-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), orderPages.OrderDispatchForm).Fragment().Name("admin.order.dispatchForm")
 	pages.GET("/orders/post-adjustment-form", mw.PageAuthzAs("/admin/orders/post-adjustment", http.MethodPost), orderPages.OrderPostAdjustmentForm).Fragment().Name("admin.order.postAdjustmentForm")
+	pages.GET("/orders/reserve-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), orderPages.OrderReserveDrawer).Fragment().Name("admin.order.reserveForm")
+	pages.POST("/orders/retry-reserve", mw.CasbinMiddlewareForPath("/api/order/update"), orderPages.RetryOrderReserve).Name("admin.order.retryReserve")
+
+	// 共享异步选品器（凭证换品 / 改单新增商品 / 售后补发换品共用）
+	variantLookup := NewOrderVariantLookupHandle(svc)
+	pages.JSON().GET("/orders/variant-lookup", AllowOrderVariantLookup, variantLookup.OrderVariantLookup).Name("admin.order.variantLookup")
+
+	// 待发货 / 部分发货订单商品明细编辑（改量 / 删未出库行 / 新增商品）
+	itemsAdjust := NewOrderItemsAdjustHandle(svc)
+	pages.GET("/orders/items-adjust-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), itemsAdjust.OrderItemsAdjustForm).Fragment().Name("admin.order.itemsAdjustForm")
+	pages.POST("/orders/items/adjust/custom", mw.CasbinMiddlewareForPath("/api/order/update"), mw.CasbinMiddlewareForPath("/admin/orders/items/adjust/custom"), itemsAdjust.AdjustOrderItemsCustom)
+	pages.POST("/orders/items-adjust", mw.CasbinMiddlewareForPath("/api/order/update"), itemsAdjust.AdjustOrderItems).Name("admin.order.itemsAdjust")
+
+	// 显式成本调整与已发包发货冲销
+	costAdj := NewOrderCostAdjustHandle(svc)
+	pages.GET("/orders/cost-adjust-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), costAdj.OrderCostAdjustForm).Fragment().Name("admin.order.costAdjustForm")
+	pages.GET("/orders/cost-adjustments", mw.PageAuthz("/admin/orders"), costAdj.OrderCostAdjustHistory).Fragment().Name("admin.order.costAdjustments")
+	pages.POST("/orders/cost-adjust", mw.CasbinMiddlewareForPath("/api/order/update"), costAdj.CreateOrderCostAdjustment).Name("admin.order.costAdjust")
+	pages.POST("/orders/outbound-reverse", mw.CasbinMiddlewareForPath("/api/order/update"), costAdj.ReverseOrderOutbound).Name("admin.order.outboundReverse")
 	pages.GET("/orders/replace-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), orderPages.OrderReplaceItemForm).Fragment().Name("admin.order.replaceForm")
 
 	// 订单概览（阶段 E 报表替换旧销售概览，不做双轨）：/admin/orders/overview 只此一处。
@@ -280,6 +315,21 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.Fragment().POST("/orders/create",
 		mw.CasbinMiddlewareForPath("/api/order/create"),
 		orderCreate.OrderCreateSubmit).Name("admin.order.create")
+
+	orderImport := &orderImportHandle{svc: svc, projects: projects, catalog: product}
+	pages.GET("/orders/import/new",
+		mw.PageAuthzAs("/api/order/create", http.MethodPost),
+		orderImport.OrderImportForm).Fragment().Name("admin.order.importNew")
+	pages.Stream().GET("/orders/import/template",
+		web.NoStore,
+		mw.PageAuthzAs("/api/order/create", http.MethodPost),
+		orderImport.OrderImportTemplate).Name("admin.order.importTemplate")
+	pages.GET("/orders/import/preview",
+		mw.PageAuthzAs("/api/order/create", http.MethodPost),
+		orderImport.OrderImportPreview).Fragment().Name("admin.order.importPreview")
+	pages.POST("/orders/import/commit",
+		mw.CasbinMiddlewareForPath("/api/order/create"),
+		orderImport.OrderImportCommit).Fragment().Name("admin.order.importCommit")
 
 	returnPages := NewHandle(svc, OrderPagePorts{Projects: projects, Inventory: inventory, Dict: dict})
 	pages.GET("/returns/detail",
@@ -375,6 +425,7 @@ func setupOrderWorkbenchPages(pages *web.Router, h *WorkbenchHandle) {
 	pages.GET("/returns", mw.PageAuthz("/admin/returns"), h.AftersaleWorkbench).Name("admin.order.returns")
 	pages.JSON().GET("/returns/order-lookup", mw.CasbinMiddlewareForPath("/admin/returns/order-lookup"), h.WorkbenchOrderLookup).Name("admin.order.returnOrderLookup")
 	pages.GET("/returns/new", mw.PageAuthz("/admin/returns/new"), h.AftersaleDrawer).Fragment().Name("admin.order.returnNew")
+	pages.POST("/returns/create/custom", mw.CasbinMiddlewareForPath("/admin/returns/create"), mw.CasbinMiddlewareForPath("/admin/returns/create/custom"), h.CreateAftersaleCustom)
 	pages.POST("/returns/create", mw.CasbinMiddlewareForPath("/admin/returns/create"), h.CreateAftersale).Name("admin.order.returnCreate")
 	pages.POST("/returns/refund", mw.CasbinMiddlewareForPath("/admin/returns/refund"), h.ConfirmAftersaleRefund).Name("admin.order.returnRefund")
 	pages.POST("/returns/cancel", mw.CasbinMiddlewareForPath("/admin/returns/cancel"), h.CancelAftersale).Name("admin.order.returnCancel")

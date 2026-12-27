@@ -379,14 +379,24 @@ func (s *Service) CreatePostAdjustment(ctx context.Context, req *orderdto.PostAd
 				return err
 			}
 		}
-		return s.orders.InsertPostAdjustmentTx(ctx, tx, &ordermodel.PostAdjustmentEntity{
-			ID: uuid.NewString(), ProjectID: pid, OrderID: e.ID, Kind: kind,
+		id := uuid.NewString()
+		if err := s.orders.InsertPostAdjustmentTx(ctx, tx, &ordermodel.PostAdjustmentEntity{
+			ID: id, ProjectID: pid, OrderID: e.ID, Kind: kind,
 			Currency: e.Currency,
 			Amount:   amount, BaseAmount: convertCents(amount, rate),
 			Reason: req.Reason, VoucherAttachments: attachmentJSON(req.AttachmentIDs),
 			AdjustDay: day, OperatorID: operatorIDText(req.OperatorID), OperatorName: req.OperatorName,
 			CreateTime: now,
-		})
+		}); err != nil {
+			return err
+		}
+		if kind == "refund" {
+			if err := s.recordTaxRefundTx(ctx, tx, e, amount, id, "", now); err != nil {
+				return err
+			}
+			return s.syncBenefitFactTx(ctx, tx, pid, e.ID)
+		}
+		return nil
 	})
 }
 

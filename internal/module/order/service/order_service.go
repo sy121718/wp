@@ -12,6 +12,7 @@ import (
 	fxcontract "go_wp/internal/module/fx/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	mailcontract "go_wp/internal/module/mail/contract"
+	mediacontract "go_wp/internal/module/media/contract"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
@@ -28,6 +29,11 @@ import (
 
 const orderSettingsCacheTTL = 15 * time.Second
 
+type ProjectPort interface {
+	projectcontract.ProjectIDs
+	projectcontract.ShippingPolicyReader
+}
+
 type Service struct {
 	refunds   ordercontract.RefundPort
 	orders    *ordermodel.OrderModel
@@ -42,7 +48,8 @@ type Service struct {
 
 	webhooks webhookcontract.Dispatcher
 
-	projects projectcontract.ProjectIDs
+	sites    projectcontract.SiteReader
+	projects ProjectPort
 
 	membership membershipcontract.Reader
 
@@ -62,6 +69,9 @@ type Service struct {
 
 	// mail 是订单状态通知邮件端口（未接入时只跳过通知，不影响订单流程）。
 	mail mailcontract.MailService
+
+	// media 是媒体库只读契约（订单 Excel 批量导入从媒体库读取已入库表格附件）。
+	media mediacontract.MediaService
 
 	customers CustomerReader
 
@@ -124,19 +134,21 @@ type ServiceDeps struct {
 	Customers   CustomerReader
 	Corrections correctioncontract.Service
 	Webhooks    webhookcontract.Dispatcher
-	Projects    projectcontract.ProjectIDs
+	Sites       projectcontract.SiteReader
+	Projects    ProjectPort
 	Dict        sysconfigcontract.DictReader
 
 	// FX 是汇率只读契约（基础层 fx）；由启动层注入。
 	FX         fxcontract.Service
 	Membership membershipcontract.Reader
 	Mail       mailcontract.MailService
+	Media      mediacontract.MediaService
 }
 
 // NewService 交出订单服务：库表在内部组合，跨模块端口与平台能力全部是构造实参。
 func NewService(d ServiceDeps) *Service {
 	return &Service{
-		orders:  ordermodel.NewOrderModel(d.DB),
+		sites: d.Sites, orders: ordermodel.NewOrderModel(d.DB),
 		items:   ordermodel.NewOrderItemModel(d.DB),
 		logs:    ordermodel.NewOrderStatusLogModel(d.DB),
 		coupons: ordermodel.NewCouponModel(d.DB),
@@ -149,7 +161,7 @@ func NewService(d ServiceDeps) *Service {
 		customers: d.Customers, corrections: d.Corrections,
 		webhooks: d.Webhooks, projects: d.Projects,
 		dict: d.Dict, membership: d.Membership, fx: d.FX,
-		mail: d.Mail,
+		mail: d.Mail, media: d.Media,
 	}
 }
 

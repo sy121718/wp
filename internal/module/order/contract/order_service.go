@@ -37,7 +37,21 @@ type OverviewReader interface {
 	SoldQuantityByRange(ctx context.Context, req *OrderSoldQuantityReq) (res *OrderSoldQuantityResp, err error)
 }
 
+type CheckoutQuote = orderdto.CheckoutQuote
+
+type CartPricingReq = orderdto.CartPricingReq
+type CartPricingResp = orderdto.CartPricingResp
+
 type OrderService interface {
+	TaxRules(context.Context, *orderdto.TaxScopeReq) (*orderdto.TaxRulesResp, error)
+	SaveTaxRule(context.Context, *orderdto.TaxRuleSaveReq) error
+	DeleteTaxRule(context.Context, *orderdto.TaxRuleDeleteReq) error
+	CreateCouponBatch(context.Context, *orderdto.CouponBatchCreateReq) (*orderdto.CouponBatchResp, error)
+	ListCouponBatches(context.Context, *orderdto.CouponBatchQueryReq) (*orderdto.CouponBatchesResp, error)
+	GetCouponBatch(context.Context, *orderdto.CouponBatchQueryReq) (*orderdto.CouponBatchResp, error)
+	ExportCouponBatch(context.Context, *orderdto.CouponBatchQueryReq) ([]byte, error)
+	QuoteCartPricing(context.Context, *orderdto.CartPricingReq) (*orderdto.CartPricingResp, error)
+	QuoteCheckout(context.Context, *orderdto.CreateOrderReq) (*orderdto.CheckoutQuote, error)
 	BasicOrderReader
 
 	VisitorOrderPort

@@ -1,6 +1,9 @@
 package orderdto
 
-import "strings"
+import (
+	productcontract "go_wp/internal/module/product/contract"
+	"strings"
+)
 
 func NormalizeCountryCode(raw string) string {
 	v := strings.TrimSpace(raw)
@@ -17,8 +20,10 @@ func NormalizeCountryCode(raw string) string {
 }
 
 type OrderItemReq struct {
-	VariantID string `json:"variantId" form:"variantId"`
-	Quantity  int    `json:"quantity" form:"quantity"`
+	LineID     string                                 `json:"lineId" form:"lineId"`
+	Selections []productcontract.PurchaseSelectionReq `json:"selections,omitempty" form:"-"`
+	VariantID  string                                 `json:"variantId" form:"variantId"`
+	Quantity   int                                    `json:"quantity" form:"quantity"`
 
 	WarehouseID string `json:"warehouseId" form:"warehouseId"`
 }
@@ -36,17 +41,27 @@ type OrderAddress struct {
 }
 
 type CreateOrderReq struct {
-	ProjectID          string         `json:"projectId" form:"projectId"`
-	SourceSiteID       string         `json:"sourceSiteId" form:"sourceSiteId"`
-	SourceDomain       string         `json:"sourceDomain" form:"sourceDomain"`
-	CustomerEmail      string         `json:"customerEmail" form:"customerEmail"`
-	CustomerName       string         `json:"customerName" form:"customerName"`
-	CustomerPhone      string         `json:"customerPhone" form:"customerPhone"`
-	Items              []OrderItemReq `json:"items" form:"items"`
-	Shipping           OrderAddress   `json:"shipping" form:"shipping"`
-	Billing            OrderAddress   `json:"billing" form:"billing"`
-	PaymentMethod      string         `json:"paymentMethod" form:"paymentMethod"`
-	PaymentMethodTitle string         `json:"paymentMethodTitle" form:"paymentMethodTitle"`
+	AuthenticatedUserID   *uint64        `json:"-" form:"-"`
+	AcquisitionID         string         `json:"-" form:"-"`
+	AcquisitionActorKey   string         `json:"-" form:"-"`
+	DeferTax              bool           `json:"-" form:"-"`
+	CheckoutActorKey      string         `json:"-" form:"-"`
+	AutomaticShipping     bool           `json:"-" form:"-"`
+	ExpectedCheckout      *CheckoutQuote `json:"-" form:"-"`
+	PricingIdentityFrozen bool           `json:"-" form:"-"`
+	PricingUserID         *uint64        `json:"-" form:"-"`
+	RequirePublished      bool           `json:"-" form:"-"`
+	ProjectID             string         `json:"projectId" form:"projectId"`
+	SourceSiteID          string         `json:"sourceSiteId" form:"sourceSiteId"`
+	SourceDomain          string         `json:"sourceDomain" form:"sourceDomain"`
+	CustomerEmail         string         `json:"customerEmail" form:"customerEmail"`
+	CustomerName          string         `json:"customerName" form:"customerName"`
+	CustomerPhone         string         `json:"customerPhone" form:"customerPhone"`
+	Items                 []OrderItemReq `json:"items" form:"items"`
+	Shipping              OrderAddress   `json:"shipping" form:"shipping"`
+	Billing               OrderAddress   `json:"billing" form:"billing"`
+	PaymentMethod         string         `json:"paymentMethod" form:"paymentMethod"`
+	PaymentMethodTitle    string         `json:"paymentMethodTitle" form:"paymentMethodTitle"`
 
 	Currency string `json:"currency" form:"currency"`
 
@@ -173,7 +188,9 @@ type GetOrderByNoReq struct {
 }
 
 type CouponSaveReq struct {
-	ID uint64 `form:"id" json:"id"`
+	CouponEligibility
+	AutoApply bool   `json:"autoApply" form:"autoApply,checkbox=1"`
+	ID        uint64 `form:"id" json:"id"`
 
 	ProjectID string `form:"projectId" json:"projectId"`
 
@@ -220,8 +237,14 @@ type CouponAssignFormReq struct {
 }
 
 type CouponValidateReq struct {
-	ProjectID string `form:"projectId" json:"projectId"`
-	Code      string `form:"code" json:"code"`
+	Country       string         `json:"country" form:"country"`
+	Province      string         `json:"province" form:"province"`
+	SiteID        string         `json:"siteId" form:"siteId"`
+	Items         []OrderItemReq `json:"items" form:"-"`
+	CustomerEmail string         `json:"customerEmail" form:"customerEmail"`
+	Currency      string         `json:"currency" form:"currency"`
+	ProjectID     string         `form:"projectId" json:"projectId"`
+	Code          string         `form:"code" json:"code"`
 
 	Subtotal int64 `form:"subtotal" json:"subtotal"`
 

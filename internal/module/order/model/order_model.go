@@ -45,21 +45,32 @@ const (
 	OperatorTypeCustomer = "customer"
 )
 
+const (
+	ReserveStatusReserved = "reserved"
+	ReserveStatusFailed   = "failed"
+	ReserveStatusNone     = "none"
+)
+
 type OrderEntity struct {
-	OriginalRefundRef string  `gorm:"column:original_refund_ref"`
-	ID                uint64  `gorm:"column:id;primaryKey"`
-	ProjectID         string  `gorm:"column:project_id"`
-	SourceSiteID      *string `gorm:"column:source_site_id"`
-	SourceDomain      string  `gorm:"column:source_domain"`
-	OrderNo           string  `gorm:"column:order_no"`
-	Status            string  `gorm:"column:status"`
-	UserID            *uint64 `gorm:"column:user_id"`
-	CustomerEmail     string  `gorm:"column:customer_email"`
-	CustomerName      string  `gorm:"column:customer_name"`
-	CustomerPhone     string  `gorm:"column:customer_phone"`
-	Currency          string  `gorm:"column:currency"`
-	Subtotal          int64   `gorm:"column:subtotal"`
-	DiscountTotal     int64   `gorm:"column:discount_total"`
+	TaxSnapshot       json.RawMessage `gorm:"column:tax_snapshot;default:'{}'"`
+	TaxAddedTotal     int64           `gorm:"column:tax_added_total"`
+	PricesIncludeTax  bool            `gorm:"column:prices_include_tax"`
+	NetSubtotal       int64           `gorm:"column:net_subtotal"`
+	OriginalRefundRef string          `gorm:"column:original_refund_ref"`
+	ID                uint64          `gorm:"column:id;primaryKey"`
+	ProjectID         string          `gorm:"column:project_id"`
+	CheckoutActorHash string          `gorm:"column:checkout_actor_hash"`
+	SourceSiteID      *string         `gorm:"column:source_site_id"`
+	SourceDomain      string          `gorm:"column:source_domain"`
+	OrderNo           string          `gorm:"column:order_no"`
+	Status            string          `gorm:"column:status"`
+	UserID            *uint64         `gorm:"column:user_id"`
+	CustomerEmail     string          `gorm:"column:customer_email"`
+	CustomerName      string          `gorm:"column:customer_name"`
+	CustomerPhone     string          `gorm:"column:customer_phone"`
+	Currency          string          `gorm:"column:currency"`
+	Subtotal          int64           `gorm:"column:subtotal"`
+	DiscountTotal     int64           `gorm:"column:discount_total"`
 
 	MembershipDiscountTotal int64 `gorm:"column:membership_discount_total"`
 	ShippingTotal           int64 `gorm:"column:shipping_total"`
@@ -124,6 +135,9 @@ type OrderEntity struct {
 	CarrierName string     `gorm:"column:carrier_name"`
 	TrackingNo  string     `gorm:"column:tracking_no"`
 	ShippedAt   *time.Time `gorm:"column:shipped_at"`
+
+	ReserveStatus string `gorm:"column:reserve_status;default:reserved"`
+	FulfillError  string `gorm:"column:fulfill_error"`
 }
 
 func (OrderEntity) TableName() string { return "orders" }
@@ -174,8 +188,14 @@ func ensureOrderJSONDefaults(e *OrderEntity) {
 	if len(e.Attribution) == 0 {
 		e.Attribution = json.RawMessage("{}")
 	}
+	if len(e.TaxSnapshot) == 0 {
+		e.TaxSnapshot = json.RawMessage("{}")
+	}
 	if len(e.DiscountDetails) == 0 {
 		e.DiscountDetails = json.RawMessage("[]")
+	}
+	if strings.TrimSpace(e.ReserveStatus) == "" {
+		e.ReserveStatus = ReserveStatusReserved
 	}
 }
 

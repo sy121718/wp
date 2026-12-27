@@ -146,9 +146,16 @@ func (s *Service) DispatchOrderRefunded(ctx context.Context, projectID string, o
 func (s *Service) recordRefundFeeTx(ctx context.Context, tx *gorm.DB, row *ordermodel.OrderEntity, amount int64, reason string, operatorID uint64, operatorName string, at time.Time) error {
 	rate := s.orderBaseRate(row)
 	fxRate, _ := rate.Float64()
-	return s.orders.InsertFeeTx(ctx, tx, &ordermodel.FeeEntity{
-		ID: uuid.NewString(), ProjectID: row.ProjectID, OrderID: row.ID, Kind: "refund", Currency: row.Currency,
+	id := uuid.NewString()
+	if err := s.recordTaxRefundTx(ctx, tx, row, amount, id, reason, at); err != nil {
+		return err
+	}
+	if err := s.orders.InsertFeeTx(ctx, tx, &ordermodel.FeeEntity{
+		ID: id, ProjectID: row.ProjectID, OrderID: row.ID, Kind: "refund", Currency: row.Currency,
 		Amount: amount, BaseAmount: convertCents(amount, rate), FXRate: &fxRate, FXRateID: row.FXRateID, Reason: reason,
 		OperatorID: operatorIDText(operatorID), OperatorName: operatorName, CreateTime: at,
-	})
+	}); err != nil {
+		return err
+	}
+	return s.syncBenefitFactTx(ctx, tx, row.ProjectID, row.ID)
 }

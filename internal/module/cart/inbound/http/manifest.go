@@ -9,6 +9,8 @@ func Manifest() modulekit.Manifest {
 		Name: "cart",
 		Tables: []string{
 			"cart_snapshots",
+			"cart_recovery_runs", "cart_recovery_steps", "cart_recovery_attempts",
+			"cart_recovery_logs",
 		},
 		I18nShards: []string{"cart"},
 	}

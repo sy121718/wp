@@ -9,7 +9,6 @@ import (
 	cartcontract "go_wp/internal/module/cart/contract"
 	cartmodel "go_wp/internal/module/cart/model"
 	mailcontract "go_wp/internal/module/mail/contract"
-	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	paymentcontract "go_wp/internal/module/payment/contract"
 	productcontract "go_wp/internal/module/product/contract"
@@ -18,13 +17,10 @@ import (
 
 type Service struct {
 	orders  ordercontract.OrderService
-	product productcontract.VariantSnapshotPort
+	product productcontract.PurchaseProductPort
 
 	pay paymentcontract.CheckoutPort
 
-	membership membershipcontract.Reader
-
-	shippingPolicy projectcontract.ShippingPolicyReader
 	moduleSettings projectcontract.ModuleSettingsPort
 	siteDomain     func(ctx context.Context, projectID, siteID string) (string, error)
 
@@ -39,25 +35,21 @@ type Service struct {
 
 func NewService(
 	orders ordercontract.OrderService,
-	product productcontract.VariantSnapshotPort,
+	product productcontract.PurchaseProductPort,
 	pay paymentcontract.CheckoutPort,
 	secret string,
-	membership membershipcontract.Reader,
-	shippingPolicy projectcontract.ShippingPolicyReader,
+	settings projectcontract.ModuleSettingsPort,
 	db *gorm.DB,
 	mail mailcontract.MailService,
 ) *Service {
 	svc := &Service{
-		orders:         orders,
-		product:        product,
-		pay:            pay,
-		membership:     membership,
-		shippingPolicy: shippingPolicy,
-		codec:          cookieCodec{secret: []byte(secret)},
+		orders:  orders,
+		product: product,
+		pay:     pay,
+		codec:   cookieCodec{secret: []byte(secret)},
 	}
-	if ms, ok := shippingPolicy.(projectcontract.ModuleSettingsPort); ok && ms != nil {
-		svc.moduleSettings = ms
-	}
+	svc.moduleSettings = settings
+
 	if db != nil {
 		svc.snapshots = cartmodel.NewModel(db)
 	}

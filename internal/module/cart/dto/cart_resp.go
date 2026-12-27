@@ -1,33 +1,58 @@
 package cartdto
 
-import paymentcontract "go_wp/internal/module/payment/contract"
+import (
+	paymentcontract "go_wp/internal/module/payment/contract"
+	productcontract "go_wp/internal/module/product/contract"
+)
 
 // CartChangedResp 是购物车变化的访客片段数据：Receipt 决定回执文案。
+type CartQuoteResp struct {
+	*productcontract.PurchaseLineQuote
+	Currency string
+}
+
 type CartChangedResp struct {
 	Receipt string
 }
 
 type CartItem struct {
-	VariantID    string `json:"variantId"`
-	ProductID    string `json:"productId"`
-	ProductName  string `json:"productName"`
-	VariantLabel string `json:"variantLabel"`
-	SKU          string `json:"sku"`
-	UnitPrice    int64  `json:"unitPrice"`
-	Quantity     int    `json:"quantity"`
-	LineTotal    int64  `json:"lineTotal"`
+	LineID          string                                 `json:"lineId"`
+	Selections      []productcontract.PurchaseSelectionReq `json:"selections,omitempty"`
+	Purchase        productcontract.PurchaseSnapshot       `json:"purchase"`
+	MinimumQuantity int                                    `json:"minimumQuantity"`
+	VariantID       string                                 `json:"variantId"`
+	ProductID       string                                 `json:"productId"`
+	ProductName     string                                 `json:"productName"`
+	VariantLabel    string                                 `json:"variantLabel"`
+	SKU             string                                 `json:"sku"`
+	UnitPrice       int64                                  `json:"unitPrice"`
+	Quantity        int                                    `json:"quantity"`
+	LineTotal       int64                                  `json:"lineTotal"`
 
-	Available   *int `json:"available"`
-	Missing     bool `json:"missing"`
-	MaxQuantity int  `json:"maxQuantity"`
+	HasAvailabilityBound bool   `json:"hasAvailabilityBound"`
+	AvailabilityBound    int    `json:"availabilityBound"`
+	AvailabilityKnown    bool   `json:"availabilityKnown"`
+	Available            *int   `json:"available"`
+	State                string `json:"state"`
+	PriceValid           bool   `json:"priceValid"`
+	CanChangeQuantity    bool   `json:"canChangeQuantity"`
+	CanDelete            bool   `json:"canDelete"`
+	MaxQuantity          int    `json:"maxQuantity"`
 }
 
 type CartSnapshot struct {
-	Items     []*CartItem `json:"items"`
-	LineCount int         `json:"lineCount"`
-	ItemCount int         `json:"itemCount"`
-	Total     int64       `json:"total"`
-	Currency  string      `json:"currency"`
+	CouponName         string                         `json:"couponName"`
+	AutomaticCoupon    bool                           `json:"automaticCoupon"`
+	CouponDiscount     int64                          `json:"couponDiscount"`
+	MembershipDiscount int64                          `json:"membershipDiscount"`
+	CanCheckout        bool                           `json:"canCheckout"`
+	ProjectID          string                         `json:"-"`
+	PricedLines        *productcontract.PurchaseQuote `json:"-"`
+	Items              []*CartItem                    `json:"items"`
+	LineCount          int                            `json:"lineCount"`
+	ItemCount          int                            `json:"itemCount"`
+	Total              int64                          `json:"total"`
+	Currency           string                         `json:"currency"`
 
 	// RuleDiscount / FreeShipping / PayableTotal 是折扣规则试算结果（下单时以订单实际算价为准）。
 	RuleDiscount int64  `json:"ruleDiscount"`

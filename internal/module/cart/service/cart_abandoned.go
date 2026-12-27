@@ -4,18 +4,17 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"fmt"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	cartdto "go_wp/internal/module/cart/dto"
 	cartenums "go_wp/internal/module/cart/enums"
 	cartmodel "go_wp/internal/module/cart/model"
-	mailcontract "go_wp/internal/module/mail/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/database"
@@ -36,15 +35,17 @@ const (
 )
 
 type cartModuleSettingsPayload struct {
-	TrackingEnabled          bool   `json:"tracking_enabled"`
-	AbandonAfterMinutes      int    `json:"abandon_after_minutes"`
-	RecoveryEnabled          bool   `json:"recovery_enabled"`
-	RecoveryCouponEnabled    bool   `json:"recovery_coupon_enabled"`
-	RecoveryCouponType       string `json:"recovery_coupon_type"`
-	RecoveryCouponAmount     int    `json:"recovery_coupon_amount"`
-	RecoveryCouponExpireDays int    `json:"recovery_coupon_expire_days"`
-	RecoveryEmailEnabled     bool   `json:"recovery_email_enabled"`
-	RecoveryEmailTemplateKey string `json:"recovery_email_template_key"`
+	TrackingEnabled          bool                         `json:"tracking_enabled"`
+	AbandonAfterMinutes      int                          `json:"abandon_after_minutes"`
+	RecoveryEnabled          bool                         `json:"recovery_enabled"`
+	RecoveryCouponEnabled    bool                         `json:"recovery_coupon_enabled"`
+	RecoveryCouponType       string                       `json:"recovery_coupon_type"`
+	RecoveryCouponAmount     int                          `json:"recovery_coupon_amount"`
+	RecoveryCouponExpireDays int                          `json:"recovery_coupon_expire_days"`
+	RecoveryEmailEnabled     bool                         `json:"recovery_email_enabled"`
+	RecoverySteps            []cartdto.RecoveryStepConfig `json:"recovery_steps"`
+	RecoverySequenceEnabled  bool                         `json:"recovery_sequence_enabled"`
+	RecoverySequenceSince    *time.Time                   `json:"recovery_sequence_since"`
 }
 
 // GetCartSettings 从 projects.settings.modules.cart 读购物车/弃购设置；未配置或无端口时回落默认值（开启追踪、60 分钟判定）。
@@ -52,7 +53,7 @@ func (s *Service) GetCartSettings(ctx context.Context, projectID string) (*cartd
 	out := &cartdto.CartSettingsResp{
 		TrackingEnabled: true, AbandonAfterMinutes: defaultAbandonAfterMinutes,
 		RecoveryCouponType: "fixed", RecoveryCouponExpireDays: 7,
-		RecoveryEmailTemplateKey: "cart_abandoned",
+		RecoverySteps: defaultRecoverySteps(),
 	}
 	projectID = strings.TrimSpace(projectID)
 	if s == nil || s.moduleSettings == nil || projectID == "" {
@@ -67,7 +68,7 @@ func (s *Service) GetCartSettings(ctx context.Context, projectID string) (*cartd
 	}
 	var row cartModuleSettingsPayload
 	if err := json.Unmarshal(raw, &row); err != nil {
-		return out, nil
+		return nil, err
 	}
 	out.TrackingEnabled = row.TrackingEnabled
 	if row.AbandonAfterMinutes >= minAbandonAfterMinutes && row.AbandonAfterMinutes <= maxAbandonAfterMinutes {
@@ -85,8 +86,10 @@ func (s *Service) GetCartSettings(ctx context.Context, projectID string) (*cartd
 		out.RecoveryCouponExpireDays = row.RecoveryCouponExpireDays
 	}
 	out.RecoveryEmailEnabled = row.RecoveryEmailEnabled
-	if k := strings.TrimSpace(row.RecoveryEmailTemplateKey); k != "" {
-		out.RecoveryEmailTemplateKey = k
+	out.RecoverySequenceEnabled = row.RecoverySequenceEnabled && row.RecoverySequenceSince != nil
+	out.RecoverySequenceSince = row.RecoverySequenceSince
+	if len(row.RecoverySteps) > 0 {
+		out.RecoverySteps = row.RecoverySteps
 	}
 	return out, nil
 }
@@ -97,7 +100,7 @@ func recoveryActions(row *cartdto.AbandonedCartRow, snap *cartmodel.SnapshotEnti
 	row.CanCreateCoupon = active && settings.RecoveryCouponEnabled && strings.TrimSpace(snap.RecoveryCouponCode) == ""
 	row.EmailRecoveryEnabled = active && settings.RecoveryEmailEnabled
 	// 人工入口只提供首次发送，已有发送记录继续展示发送时间。
-	row.CanSendEmail = row.EmailRecoveryEnabled && snap.RecoveryEmailSentAt == nil && strings.TrimSpace(snap.Email) != ""
+	row.CanSendEmail = row.EmailRecoveryEnabled && (snap.RecoveryEmailSentAt == nil || time.Since(*snap.RecoveryEmailSentAt) >= 24*time.Hour) && strings.TrimSpace(snap.Email) != ""
 }
 
 func (s *Service) listAbandonedCarts(ctx context.Context, projectID, status string, page, limit int, settings *cartdto.CartSettingsResp, cutoff time.Time) (*cartdto.AbandonedCartListResp, error) {
@@ -118,31 +121,61 @@ func (s *Service) listAbandonedCarts(ctx context.Context, projectID, status stri
 	}
 	page = pagination.ClampPage(page, limit, total)
 	out.Total, out.Page, out.Limit, out.Status = total, page, limit, status
+	snapIDs := make([]string, 0, len(rows))
+	for _, r := range rows {
+		if r != nil && r.ID != "" {
+			snapIDs = append(snapIDs, r.ID)
+		}
+	}
+	logCounts, lerr := s.snapshots.CountRecoveryLogsBySnapshots(ctx, projectID, snapIDs)
+	if lerr != nil {
+		return nil, lerr
+	}
 	for _, r := range rows {
 		if r == nil {
 			continue
 		}
-		display := r.Status
-		if r.Status == "active" && r.LastActiveAt.Before(cutoff) {
-			display = "abandoned"
-		}
-		var items []*cartdto.CartItem
-		_ = json.Unmarshal(r.Items, &items)
-		row := &cartdto.AbandonedCartRow{
-			ID: r.ID, VisitorKey: r.VisitorKey, Items: items, LineCount: r.LineCount, ItemCount: r.ItemCount,
-			Total: r.Total, Currency: r.Currency, Status: display,
-			LastActiveAt: utils.NewJSONTime(r.LastActiveAt), CreateTime: utils.NewJSONTime(r.CreateTime),
-			Email:              r.Email,
-			RecoveryCouponCode: r.RecoveryCouponCode, RecoveryAttempts: r.RecoveryAttempts,
-		}
-		if r.RecoveryEmailSentAt != nil {
-			t := utils.NewJSONTime(*r.RecoveryEmailSentAt)
-			row.RecoveryEmailSentAt = &t
-		}
-		recoveryActions(row, r, settings)
-		out.Rows = append(out.Rows, row)
+		out.Rows = append(out.Rows, buildAbandonedCartRow(r, settings, cutoff, logCounts[r.ID]))
 	}
 	return out, nil
+}
+
+func buildAbandonedCartRow(r *cartmodel.SnapshotEntity, settings *cartdto.CartSettingsResp, cutoff time.Time, logCount int64) *cartdto.AbandonedCartRow {
+	display := r.Status
+	if r.Status == "active" && r.LastActiveAt.Before(cutoff) {
+		display = "abandoned"
+	}
+	var items []*cartdto.CartItem
+	_ = json.Unmarshal(r.Items, &items)
+	var custID, ordID uint64
+	if r.UserID != nil {
+		custID = *r.UserID
+	}
+	if r.LastOrderID != nil {
+		ordID = *r.LastOrderID
+	}
+	row := &cartdto.AbandonedCartRow{
+		ID: r.ID, VisitorKey: r.VisitorKey, Items: items, LineCount: r.LineCount, ItemCount: r.ItemCount,
+		Total: r.Total, Currency: r.Currency, Status: display,
+		LastActiveAt: utils.NewJSONTime(r.LastActiveAt), CreateTime: utils.NewJSONTime(r.CreateTime),
+		Email:              r.Email,
+		UserID:             r.UserID,
+		CustomerID:         custID,
+		LastOrderID:        r.LastOrderID,
+		OrderID:            ordID,
+		RecoveryCouponCode: r.RecoveryCouponCode, RecoveryAttempts: r.RecoveryAttempts,
+		RecoveryLogCount: logCount,
+	}
+	if r.RecoveryEmailSentAt != nil {
+		t := utils.NewJSONTime(*r.RecoveryEmailSentAt)
+		row.RecoveryEmailSentAt = &t
+	}
+	if r.RecoveredAt != nil {
+		t := utils.NewJSONTime(*r.RecoveredAt)
+		row.RecoveredAt = &t
+	}
+	recoveryActions(row, r, settings)
+	return row
 }
 
 // SaveCartSettings 保存购物车/弃购设置到 projects.settings.modules.cart 并写设置审计。
@@ -169,17 +202,27 @@ func (s *Service) SaveCartSettings(ctx context.Context, projectID string, in *ca
 	if in.RecoveryCouponExpireDays < 1 || in.RecoveryCouponExpireDays > 365 {
 		return cartenums.Err(cartenums.ErrInvalidParam)
 	}
-	tplKey := strings.TrimSpace(in.RecoveryEmailTemplateKey)
-	if tplKey == "" {
-		tplKey = "cart_abandoned"
+	if err := validateRecoverySteps(in.RecoverySteps); err != nil {
+		return err
 	}
-	if len(tplKey) > 64 {
-		return cartenums.Err(cartenums.ErrInvalidParam)
-	}
-	in.RecoveryEmailTemplateKey = tplKey
 	projectID = strings.TrimSpace(projectID)
 	if projectID == "" {
 		return cartenums.Err(cartenums.ErrProjectRequired)
+	}
+	previous, err := s.GetCartSettings(ctx, projectID)
+	if err != nil {
+		return err
+	}
+	in.RecoverySequenceEnabled = in.RecoverySequenceEnabled && in.TrackingEnabled && in.RecoveryEnabled && in.RecoveryEmailEnabled
+	if in.RecoverySequenceEnabled {
+		if previous.RecoverySequenceEnabled && previous.RecoverySequenceSince != nil {
+			in.RecoverySequenceSince = previous.RecoverySequenceSince
+		} else {
+			since := time.Now().UTC()
+			in.RecoverySequenceSince = &since
+		}
+	} else {
+		in.RecoverySequenceSince = nil
 	}
 	raw, err := json.Marshal(cartModuleSettingsPayload{
 		TrackingEnabled:          in.TrackingEnabled,
@@ -190,7 +233,8 @@ func (s *Service) SaveCartSettings(ctx context.Context, projectID string, in *ca
 		RecoveryCouponAmount:     in.RecoveryCouponAmount,
 		RecoveryCouponExpireDays: in.RecoveryCouponExpireDays,
 		RecoveryEmailEnabled:     in.RecoveryEmailEnabled,
-		RecoveryEmailTemplateKey: in.RecoveryEmailTemplateKey,
+		RecoverySteps:            in.RecoverySteps,
+		RecoverySequenceEnabled:  in.RecoverySequenceEnabled, RecoverySequenceSince: in.RecoverySequenceSince,
 	})
 	if err != nil {
 		return err
@@ -199,12 +243,25 @@ func (s *Service) SaveCartSettings(ctx context.Context, projectID string, in *ca
 		return s.moduleSettings.SaveModuleSettings(ctx, projectID, cartSettingsNamespace, raw)
 	}
 	var oldRaw string
-	if prev, gerr := s.moduleSettings.GetModuleSettings(ctx, projectID, cartSettingsNamespace); gerr == nil && len(prev) > 0 {
+	prev, gerr := s.moduleSettings.GetModuleSettings(ctx, projectID, cartSettingsNamespace)
+	if gerr != nil {
+		return gerr
+	}
+	if len(prev) > 0 {
 		oldRaw = string(prev)
 	}
 	now := time.Now().UTC()
 	return s.snapshots.InProjectScopeTx(ctx, projectID, func(tx *gorm.DB) error {
 		txCtx := database.WithTxCtx(ctx, tx, projectID)
+		if !in.TrackingEnabled || !in.RecoveryEnabled || !in.RecoveryEmailEnabled {
+			if err := s.snapshots.CancelRecoveryRunsForSettingsTx(tx, projectID, false, now); err != nil {
+				return err
+			}
+		} else if !in.RecoverySequenceEnabled {
+			if err := s.snapshots.CancelRecoveryRunsForSettingsTx(tx, projectID, true, now); err != nil {
+				return err
+			}
+		}
 		if err := s.moduleSettings.SaveModuleSettings(txCtx, projectID, cartSettingsNamespace, raw); err != nil {
 			return err
 		}
@@ -294,6 +351,22 @@ func (s *Service) createRecoveryCouponFor(ctx context.Context, projectID string,
 		if _, cerr := s.orders.CreateCouponTx(txCtx, tx, req); cerr != nil {
 			return cerr
 		}
+		if lerr := s.snapshots.CreateRecoveryLogTx(txCtx, tx, &cartmodel.RecoveryLogEntity{
+			ID:           uuid.NewString(),
+			ProjectID:    projectID,
+			SnapshotID:   latest.ID,
+			UserID:       latest.UserID,
+			OrderID:      latest.LastOrderID,
+			ActionType:   "coupon",
+			CouponCode:   req.Code,
+			Status:       "sent",
+			Note:         "",
+			OperatorID:   operatorID,
+			OperatorName: strings.TrimSpace(operatorName),
+			CreateTime:   now,
+		}); lerr != nil {
+			return lerr
+		}
 		finalCode = req.Code
 		return nil
 	})
@@ -323,9 +396,12 @@ func recoveryCouponCode(visitorKey string) string {
 	return "RECOVER-" + string(clean) + "-" + strings.ToUpper(hex.EncodeToString(buf))
 }
 
-// SendRecoveryEmail 给弃购快照发送挽回邮件（模板 cart_abandoned）。
-// 要求：已开启挽回与挽回邮件，快照为 active 且有邮箱；发送成功后记录 recovery_email_sent_at。
+// SendRecoveryEmail 保存弃购快照的跟进序列；成功只表示运行已持久化，实际接收结果由步骤记录。
 func (s *Service) SendRecoveryEmail(ctx context.Context, projectID, snapshotID string, operatorID uint64, siteName string) error {
+	return s.sendRecoveryEmailWithOperator(ctx, projectID, snapshotID, operatorID, "", siteName)
+}
+
+func (s *Service) sendRecoveryEmailWithOperator(ctx context.Context, projectID, snapshotID string, operatorID uint64, operatorName, siteName string) error {
 	if s == nil || s.snapshots == nil || s.mail == nil {
 		return cartenums.Err(cartenums.ErrInvalidParam)
 	}
@@ -344,73 +420,12 @@ func (s *Service) SendRecoveryEmail(ctx context.Context, projectID, snapshotID s
 	if gerr != nil || snap == nil {
 		return cartenums.Err(cartenums.ErrInvalidParam)
 	}
-	return s.sendRecoveryEmailFor(ctx, projectID, snap, st, operatorID, siteName)
+	return s.sendRecoveryEmailFor(ctx, projectID, snap, st, operatorID, operatorName, siteName)
 }
 
-// sendRecoveryEmailFor 用已加载的快照与设置发送挽回邮件，避免批量挽回循环内重复查询。
-func (s *Service) sendRecoveryEmailFor(ctx context.Context, projectID string, snap *cartmodel.SnapshotEntity, st *cartdto.CartSettingsResp, operatorID uint64, siteName string) error {
-	if s == nil || s.snapshots == nil || s.mail == nil || snap == nil || st == nil {
-		return cartenums.Err(cartenums.ErrInvalidParam)
-	}
-	if !st.RecoveryEnabled || !st.RecoveryEmailEnabled {
-		return cartenums.Err(cartenums.ErrRecoveryOff)
-	}
-	if snap.Status != "active" {
-		return cartenums.Err(cartenums.ErrInvalidParam)
-	}
-	to := strings.TrimSpace(snap.Email)
-	if to == "" {
-		return cartenums.Err(cartenums.ErrInvalidParam)
-	}
-	// 先原子占位挽回邮件发送资格（加行锁校验状态、邮箱和 24h 冷却，同时累加尝试次数），避免并发重复发信与吞掉 DB 错误。
-	now := time.Now().UTC()
-	claimed, prevSentAt, cerr := s.snapshots.ClaimRecoveryEmail(ctx, projectID, snap.ID, now, now.Add(-24*time.Hour))
-	if cerr != nil {
-		return cerr
-	}
-	if !claimed {
-		if snap.RecoveryEmailSentAt != nil && now.Sub(*snap.RecoveryEmailSentAt) < 24*time.Hour {
-			return cartenums.Err(cartenums.ErrRecoveryCool)
-		}
-		return cartenums.Err(cartenums.ErrRecoveryCool)
-	}
-	var items []*cartdto.CartItem
-	_ = json.Unmarshal(snap.Items, &items)
-	parts := make([]string, 0, len(items))
-	for _, it := range items {
-		if it == nil {
-			continue
-		}
-		name := it.ProductName
-		if name == "" {
-			name = it.VariantID
-		}
-		parts = append(parts, fmt.Sprintf("%s x%d", name, it.Quantity))
-	}
-	tplKey := strings.TrimSpace(st.RecoveryEmailTemplateKey)
-	if tplKey == "" {
-		tplKey = "cart_abandoned"
-	}
-	cartURL := "/cart"
-	if base := s.resolveSiteOrigin(ctx, projectID, snap.SiteID); base != "" {
-		cartURL = base + cartURL
-	}
-	if _, merr := s.mail.SendTemplate(ctx, &mailcontract.SendTemplateReq{
-		TemplateKey: tplKey, To: to, Purpose: "marketing",
-		Vars: map[string]any{
-			"name": "", "site_name": strings.TrimSpace(siteName), "item_summary": strings.Join(parts, "、"),
-			"cart_url": cartURL, "coupon_code": snap.RecoveryCouponCode,
-		},
-		OperatorID: operatorID,
-	}); merr != nil {
-		if rerr := s.snapshots.ReleaseRecoveryEmail(ctx, projectID, snap.ID, prevSentAt, time.Now().UTC()); rerr != nil {
-			logger.Scene("cart").With("project_id", projectID).With("snapshot_id", snap.ID).Error(rerr, "回滚弃购挽回邮件占位失败")
-		}
-		return merr
-	}
-	snap.RecoveryEmailSentAt = &now
-	snap.RecoveryAttempts++
-	return nil
+// sendRecoveryEmailFor 持久启动同一条序列；不会把queued描述成已发送。
+func (s *Service) sendRecoveryEmailFor(ctx context.Context, projectID string, snap *cartmodel.SnapshotEntity, st *cartdto.CartSettingsResp, operatorID uint64, operatorName, siteName string) error {
+	return s.startRecoverySequence(ctx, projectID, snap, st, time.Now().UTC(), false, operatorID)
 }
 
 // AbandonedCartsPageData 组装后台「弃购购物车」页面数据（列表 + 单次三态计数 + 设置 + 邮件模板）。
@@ -422,7 +437,7 @@ func (s *Service) AbandonedCartsPageData(ctx context.Context, projects []project
 	selected := projectcontract.PickSelected(rawProject, projects)
 	settings, serr := s.GetCartSettings(ctx, selected)
 	if serr != nil {
-		settings = &cartdto.CartSettingsResp{TrackingEnabled: true, AbandonAfterMinutes: defaultAbandonAfterMinutes}
+		return nil, serr
 	}
 	cutoff := time.Now().UTC().Add(-time.Duration(settings.AbandonAfterMinutes) * time.Minute)
 	res, err := s.listAbandonedCarts(ctx, selected, status, page, defaultAbandonedPageSize, settings, cutoff)
@@ -471,67 +486,176 @@ func (s *Service) SaveCartSettingsFromForm(ctx context.Context, form *cartdto.Ca
 		RecoveryEnabled: form.RecoveryEnabled == "1", RecoveryCouponEnabled: form.RecoveryCouponEnabled == "1",
 		RecoveryCouponType:   strings.TrimSpace(form.RecoveryCouponType),
 		RecoveryCouponAmount: amount, RecoveryCouponExpireDays: days,
-		RecoveryEmailEnabled:     form.RecoveryEmailEnabled == "1",
-		RecoveryEmailTemplateKey: strings.TrimSpace(form.RecoveryEmailTemplateKey),
+		RecoveryEmailEnabled:    form.RecoveryEmailEnabled == "1",
+		RecoverySteps:           stepsFromRecoveryForm(form),
+		RecoverySequenceEnabled: form.RecoverySequenceEnabled == "1",
 	}, operatorID, operatorName)
 }
 
 // SendRecoveryEmailFromForm 解析表单与站点名，发送弃购挽回邮件。
-func (s *Service) SendRecoveryEmailFromForm(ctx context.Context, form *cartdto.CartRecoveryCouponReq, operatorID uint64, projects []projectcontract.ProjectResp) error {
+func (s *Service) SendRecoveryEmailFromForm(ctx context.Context, form *cartdto.CartRecoveryEmailReq, operatorID uint64, operatorName string, projects []projectcontract.ProjectResp) error {
 	if form == nil {
 		return cartenums.Err(cartenums.ErrInvalidParam)
 	}
 	projectID := strings.TrimSpace(form.ProjectID)
-	siteName := ""
-	for _, p := range projects {
-		if p.ID == projectID {
-			if ss := projectcontract.ParseSiteSettings(p.Settings).SiteName; ss != "" {
-				siteName = ss
-			} else {
-				siteName = p.Name
-			}
+	allowed := false
+	for _, project := range projects {
+		if project.ID == projectID {
+			allowed = true
 			break
 		}
 	}
-	return s.SendRecoveryEmail(ctx, projectID, strings.TrimSpace(form.SnapshotID), operatorID, siteName)
+	if !allowed {
+		return cartenums.SiteForbidden()
+	}
+	if form.RunID != "" {
+		return s.resumeRecoverySequence(ctx, form, operatorID)
+	}
+	siteName := ""
+	return s.sendRecoveryEmailWithOperator(ctx, projectID, strings.TrimSpace(form.SnapshotID), operatorID, operatorName, siteName)
 }
 
-// RunAbandonedRecovery 扫描启用了弃购追踪与自动挽回邮件的工程，批量补发挽回券与挽回邮件。
+// AddRecoveryNote 登记一条人工挽回动作（备注或电话回访），并同步累加快照挽回次数。
+func (s *Service) AddRecoveryNote(ctx context.Context, req *cartdto.CartRecoveryNoteReq, operatorID uint64, operatorName string) error {
+	if s == nil || s.snapshots == nil || req == nil {
+		return cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	projectID := strings.TrimSpace(req.ProjectID)
+	snapshotID := strings.TrimSpace(req.SnapshotID)
+	note := strings.TrimSpace(req.Note)
+	if projectID == "" || snapshotID == "" || note == "" || len([]rune(note)) > 500 {
+		return cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	actionType := strings.TrimSpace(req.ActionType)
+	if actionType == "" {
+		actionType = "note"
+	}
+	if actionType != "note" && actionType != "call" {
+		return cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	status := strings.TrimSpace(req.Status)
+	if status == "" {
+		status = "recorded"
+	}
+	if status != "recorded" && status != "converted" && status != "sent" {
+		return cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	snap, err := s.snapshots.GetSnapshot(ctx, projectID, snapshotID)
+	if err != nil || snap == nil {
+		return cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	now := time.Now().UTC()
+	return s.snapshots.InProjectScopeTx(ctx, projectID, func(tx *gorm.DB) error {
+		txCtx := database.WithTxCtx(ctx, tx, projectID)
+		if err := s.snapshots.CreateRecoveryLogTx(txCtx, tx, &cartmodel.RecoveryLogEntity{
+			ID:           uuid.NewString(),
+			ProjectID:    projectID,
+			SnapshotID:   snap.ID,
+			UserID:       snap.UserID,
+			OrderID:      snap.LastOrderID,
+			ActionType:   actionType,
+			CouponCode:   snap.RecoveryCouponCode,
+			Status:       status,
+			Note:         note,
+			OperatorID:   operatorID,
+			OperatorName: strings.TrimSpace(operatorName),
+			CreateTime:   now,
+		}); err != nil {
+			return err
+		}
+		return s.snapshots.IncrementRecoveryAttemptsTx(txCtx, tx, projectID, snap.ID, now)
+	})
+}
+
+// RecoveryLogsDrawerData 组装单个弃购快照的挽回流水抽屉数据。
+func (s *Service) RecoveryLogsDrawerData(ctx context.Context, projectID, snapshotID string) (*cartdto.CartRecoveryLogsView, error) {
+	if s == nil || s.snapshots == nil {
+		return nil, cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	projectID = strings.TrimSpace(projectID)
+	snapshotID = strings.TrimSpace(snapshotID)
+	if projectID == "" || snapshotID == "" {
+		return nil, cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	snap, err := s.snapshots.GetSnapshot(ctx, projectID, snapshotID)
+	if err != nil || snap == nil {
+		return nil, cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	settings, serr := s.GetCartSettings(ctx, projectID)
+	if serr != nil {
+		return nil, serr
+	}
+	if settings == nil {
+		return nil, cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	cutoff := time.Now().UTC().Add(-time.Duration(settings.AbandonAfterMinutes) * time.Minute)
+	logs, lerr := s.snapshots.ListRecoveryLogs(ctx, projectID, snap.ID, 50)
+	if lerr != nil {
+		return nil, lerr
+	}
+	outLogs := make([]*cartdto.CartRecoveryLogRow, 0, len(logs))
+	for _, l := range logs {
+		if l == nil {
+			continue
+		}
+		outLogs = append(outLogs, &cartdto.CartRecoveryLogRow{
+			ID:           l.ID,
+			SnapshotID:   l.SnapshotID,
+			UserID:       l.UserID,
+			OrderID:      l.OrderID,
+			ActionType:   l.ActionType,
+			CouponCode:   l.CouponCode,
+			Status:       l.Status,
+			Note:         l.Note,
+			OperatorID:   l.OperatorID,
+			OperatorName: l.OperatorName,
+			CreateTime:   utils.NewJSONTime(l.CreateTime),
+		})
+	}
+	runs, rerr := s.recoverySequenceFacts(ctx, projectID, snap, settings)
+	if rerr != nil {
+		return nil, rerr
+	}
+	return &cartdto.CartRecoveryLogsView{
+		Runs:      runs,
+		ProjectID: projectID,
+		Snapshot:  buildAbandonedCartRow(snap, settings, cutoff, int64(len(outLogs))),
+		Logs:      outLogs,
+	}, nil
+}
+
+// RunAbandonedRecovery 复用既有后台循环，保存业务序列并有界派发；发送交给当前队列worker。
 func (s *Service) RunAbandonedRecovery(ctx context.Context, projects []projectcontract.ProjectResp) int {
-	if s == nil || s.snapshots == nil || s.mail == nil || len(projects) == 0 {
+	if s == nil || s.snapshots == nil || s.mail == nil {
 		return 0
 	}
 	now := time.Now().UTC()
-	sent := 0
+	count := 0
 	for _, p := range projects {
 		st, err := s.GetCartSettings(ctx, p.ID)
-		if err != nil || st == nil || !st.TrackingEnabled || !st.RecoveryEnabled || !st.RecoveryEmailEnabled {
-			continue
-		}
-		cutoff := now.Add(-time.Duration(st.AbandonAfterMinutes) * time.Minute)
-		snaps, err := s.snapshots.ListPendingRecovery(ctx, p.ID, cutoff, maxRecoveryAttempts, 50)
 		if err != nil {
+			logger.Scene("cart").Error(err, "读取弃购跟进配置失败")
 			continue
 		}
-		siteName := p.Name
-		if ss := strings.TrimSpace(projectcontract.ParseSiteSettings(p.Settings).SiteName); ss != "" {
-			siteName = ss
-		}
-		for _, snap := range snaps {
-			if snap == nil {
-				continue
-			}
-			if st.RecoveryCouponEnabled && strings.TrimSpace(snap.RecoveryCouponCode) == "" && s.orders != nil {
-				if code, cerr := s.createRecoveryCouponFor(ctx, p.ID, snap, st, 0, "system"); cerr == nil && code != "" {
-					snap.RecoveryCouponCode = code
+		if st.TrackingEnabled && st.RecoveryEnabled && st.RecoveryEmailEnabled && st.RecoverySequenceEnabled && st.RecoverySequenceSince != nil {
+			snaps, err := s.snapshots.ListSequenceCandidates(ctx, p.ID, recoveryRevision(st), *st.RecoverySequenceSince, now.Add(-time.Duration(st.AbandonAfterMinutes)*time.Minute), 50)
+			if err != nil {
+				logger.Scene("cart").Error(err, "读取弃购序列候选失败")
+			} else {
+				for _, snap := range snaps {
+					if err := s.startRecoverySequence(ctx, p.ID, snap, st, now, true, 0); err != nil {
+						logger.Scene("cart").With("snapshot", snap.ID).Error(err, "保存弃购序列失败")
+					}
 				}
 			}
-			if err := s.sendRecoveryEmailFor(ctx, p.ID, snap, st, 0, siteName); err == nil {
-				sent++
-			}
+		}
+		n, err := s.DispatchRecoverySequences(ctx, p.ID, 100)
+		count += n
+		if err != nil {
+			logger.Scene("cart").Error(err, "派发弃购序列失败")
 		}
 	}
-	return sent
+	return count
 }
 
 // RecoveryTemplateOptions 交「可选作召回邮件的模板」清单（来自 mail 模板库，按 key 去重）。

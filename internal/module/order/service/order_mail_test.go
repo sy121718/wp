@@ -62,3 +62,7 @@ func TestOrderMailSiteNameAndAbsoluteURL(t *testing.T) {
 		t.Fatalf("未设 WP_SITE_BASE_URL 时应保持相对路径，实际 %v", varsRel["order_url"])
 	}
 }
+
+func (s *mailProjectStub) ShippingPolicyOf(context.Context, string) (projectcontract.ShippingPolicy, error) {
+	return projectcontract.ShippingPolicy{}, nil
+}

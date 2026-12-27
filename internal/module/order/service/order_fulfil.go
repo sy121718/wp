@@ -15,6 +15,8 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	productcontract "go_wp/internal/module/product/contract"
+	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/utils/money"
 )
@@ -348,18 +350,13 @@ func (s *Service) RefundNoReturn(ctx context.Context, req *orderdto.RefundNoRetu
 		case ordermodel.OrderStatusPending, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded, ordermodel.OrderStatusFailed:
 			return orderenums.Err(orderenums.ErrStatusTransition)
 		}
-		currency := orFallback(e.Currency, "CNY")
 		if err := s.checkRefundLimitTx(ctx, tx, e, amount); err != nil {
 			return err
 		}
-		if ferr := s.orders.InsertFeeTx(ctx, tx, &ordermodel.FeeEntity{
-			ID: uuid.NewString(), ProjectID: pid, OrderID: e.ID, Kind: "refund",
-			Currency: currency, Amount: amount, BaseAmount: convertCents(amount, s.orderBaseRate(e)),
-			Reason: req.Reason, OperatorID: operatorIDText(req.OperatorID), OperatorName: req.OperatorName,
-			CreateTime: now,
-		}); ferr != nil {
-			return ferr
+		if err := s.recordRefundFeeTx(ctx, tx, e, amount, req.Reason, req.OperatorID, req.OperatorName, now); err != nil {
+			return err
 		}
+
 		remark := "退款（不退货）：" + req.Reason
 		return s.orders.PatchTx(ctx, tx, pid, e.ID, map[string]any{
 			"remark": orAppendRemark(e.Remark, remark), "update_time": now,
@@ -383,12 +380,221 @@ func replacementVouchers(values []string) ([]int64, error) {
 	return ids, nil
 }
 
-// ReplaceOrderItem 凭证换品：释放旧预占、预占新品、保留原购记录（追加）。
+// effectiveItemSKULines 返回订单行实际生效的 SKU 构成；无构成快照时退回父 SKU × 1。
+func effectiveItemSKULines(it *ordermodel.OrderItemEntity) []ordermodel.SKULine {
+	if it == nil {
+		return nil
+	}
+	if decoded := ordermodel.DecodeSKULines(it.SKULines); len(decoded) > 0 {
+		out := make([]ordermodel.SKULine, 0, len(decoded))
+		for _, l := range decoded {
+			code := strings.ToUpper(strings.TrimSpace(l.SKUCode))
+			if code == "" || l.Qty <= 0 {
+				continue
+			}
+			out = append(out, ordermodel.SKULine{SKUCode: code, Qty: l.Qty})
+		}
+		if len(out) > 0 {
+			return out
+		}
+	}
+	if code := strings.ToUpper(strings.TrimSpace(it.SKU)); code != "" {
+		return []ordermodel.SKULine{{SKUCode: code, Qty: 1}}
+	}
+	return nil
+}
+
+// snapshotSKULines 从商品变体快照展开默认 SKU 构成。
+func snapshotSKULines(sn *productcontract.VariantSnapshot, fallbackSKU string) []ordermodel.SKULine {
+	if sn != nil && len(sn.SKULines) > 0 {
+		out := make([]ordermodel.SKULine, 0, len(sn.SKULines))
+		for _, l := range sn.SKULines {
+			code := strings.ToUpper(strings.TrimSpace(l.SKUCode))
+			if code == "" || l.Qty <= 0 {
+				continue
+			}
+			out = append(out, ordermodel.SKULine{SKUCode: code, Qty: l.Qty})
+		}
+		if len(out) > 0 {
+			return mergeSKULines(out)
+		}
+	}
+	code := strings.ToUpper(strings.TrimSpace(fallbackSKU))
+	if sn != nil && strings.TrimSpace(sn.SKU) != "" {
+		code = strings.ToUpper(strings.TrimSpace(sn.SKU))
+	}
+	if code == "" {
+		return nil
+	}
+	return []ordermodel.SKULine{{SKUCode: code, Qty: 1}}
+}
+
+// parseCustomSKULines 解析表单或 JSON 传入的自定义套餐组件构成（保留首次出现顺序并合并重复 SKU）。
+func parseCustomSKULines(direct []orderdto.PackageSkuLine, codes, qtys []string) ([]ordermodel.SKULine, bool, error) {
+	if len(direct) > 0 {
+		raw := make([]ordermodel.SKULine, 0, len(direct))
+		for _, l := range direct {
+			code := strings.ToUpper(strings.TrimSpace(l.SKUCode))
+			if code == "" || l.Qty <= 0 {
+				return nil, true, orderenums.Err(orderenums.ErrInvalidParam)
+			}
+			raw = append(raw, ordermodel.SKULine{SKUCode: code, Qty: l.Qty})
+		}
+		return mergeSKULines(raw), true, nil
+	}
+	n := max(len(codes), len(qtys))
+	if n == 0 {
+		return nil, false, nil
+	}
+	raw := make([]ordermodel.SKULine, 0, n)
+	sawAny := false
+	for i := 0; i < n; i++ {
+		var codeRaw, qtyRaw string
+		if i < len(codes) {
+			codeRaw = strings.TrimSpace(codes[i])
+		}
+		if i < len(qtys) {
+			qtyRaw = strings.TrimSpace(qtys[i])
+		}
+		if codeRaw == "" && qtyRaw == "" {
+			continue
+		}
+		sawAny = true
+		if codeRaw == "" || qtyRaw == "" {
+			return nil, true, orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		qty, err := strconv.ParseInt(qtyRaw, 10, 32)
+		if err != nil || qty <= 0 {
+			return nil, true, orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		raw = append(raw, ordermodel.SKULine{SKUCode: strings.ToUpper(codeRaw), Qty: int(qty)})
+	}
+	if !sawAny {
+		return nil, false, nil
+	}
+	return mergeSKULines(raw), true, nil
+}
+
+func mergeSKULines(in []ordermodel.SKULine) []ordermodel.SKULine {
+	out := make([]ordermodel.SKULine, 0, len(in))
+	idxByCode := make(map[string]int, len(in))
+	for _, l := range in {
+		code := strings.ToUpper(strings.TrimSpace(l.SKUCode))
+		if code == "" || l.Qty <= 0 {
+			continue
+		}
+		if idx, ok := idxByCode[code]; ok {
+			out[idx].Qty += l.Qty
+			continue
+		}
+		idxByCode[code] = len(out)
+		out = append(out, ordermodel.SKULine{SKUCode: code, Qty: l.Qty})
+	}
+	return out
+}
+
+// cancelPendingPackagePlansTx 作废订单尚未发包的待发包裹方案及关联未发出库单，不影响已发包（packed）。
+func (s *Service) cancelPendingPackagePlansTx(ctx context.Context, tx *gorm.DB, e *ordermodel.OrderEntity) (cancelled int, hasPacked bool, err error) {
+	plans, err := s.orders.ListPackagePlansTx(ctx, tx, e.ProjectID, e.ID)
+	if err != nil {
+		return 0, false, err
+	}
+	if len(plans) == 0 {
+		return 0, false, nil
+	}
+	refs := make([]string, 0, len(plans))
+	toCancel := make([]*ordermodel.PackagePlanEntity, 0, len(plans))
+	for _, p := range plans {
+		if p.Status == "cancelled" {
+			continue
+		}
+		if p.Status == "packed" {
+			hasPacked = true
+			continue
+		}
+		toCancel = append(toCancel, p)
+		if p.OutboundSourceRef != "" {
+			refs = append(refs, p.OutboundSourceRef)
+		}
+	}
+	if len(refs) > 0 && s.inventory != nil {
+		if err := s.inventory.CancelOutboundDraftsTx(ctx, tx, e.ProjectID, refs); err != nil {
+			return 0, hasPacked, err
+		}
+	}
+	for _, p := range toCancel {
+		if err := s.orders.UpdatePackagePlanStatusTx(ctx, tx, e.ProjectID, p.ID, "cancelled"); err != nil {
+			return 0, hasPacked, err
+		}
+	}
+	return len(toCancel), hasPacked, nil
+}
+
+type replaceOrderItemTxOps struct {
+	runTx                 func(ctx context.Context, fn func(tx *gorm.DB) error) error
+	lockOrder             func(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64) (*ordermodel.OrderEntity, error)
+	listItems             func(ctx context.Context, tx *gorm.DB, orderID uint64) ([]*ordermodel.OrderItemEntity, error)
+	shipmentProgress      func(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64) (shipmentProgress, error)
+	cancelPendingPackages func(ctx context.Context, tx *gorm.DB, e *ordermodel.OrderEntity) (int, bool, error)
+	releaseStock          func(ctx context.Context, tx *gorm.DB, req *inventorycontract.ReserveStockReq) error
+	reserveStock          func(ctx context.Context, tx *gorm.DB, req *inventorycontract.ReserveStockReq) error
+	insertReplacement     func(ctx context.Context, tx *gorm.DB, e *ordermodel.ItemReplacementEntity) error
+	updateItemFields      func(ctx context.Context, tx *gorm.DB, id uint64, fields map[string]any) error
+	patchOrder            func(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64, fields map[string]any) error
+	createLog             func(ctx context.Context, tx *gorm.DB, log *ordermodel.OrderStatusLogEntity) error
+}
+
+func (s *Service) defaultReplaceOrderItemTxOps() replaceOrderItemTxOps {
+	return replaceOrderItemTxOps{
+		runTx:                 s.orders.Transaction,
+		lockOrder:             s.orders.LockByIDTx,
+		listItems:             s.items.ListByOrderIDTx,
+		shipmentProgress:      s.shipmentProgressTx,
+		cancelPendingPackages: s.cancelPendingPackagePlansTx,
+		releaseStock: func(ctx context.Context, tx *gorm.DB, req *inventorycontract.ReserveStockReq) error {
+			if s.inventory == nil {
+				return nil
+			}
+			return s.inventory.ReleaseStockTx(ctx, tx, req)
+		},
+		reserveStock: func(ctx context.Context, tx *gorm.DB, req *inventorycontract.ReserveStockReq) error {
+			if s.inventory == nil {
+				return nil
+			}
+			return s.inventory.ReserveStockTx(ctx, tx, req)
+		},
+		insertReplacement: s.orders.InsertItemReplacementTx,
+		updateItemFields:  s.items.UpdateFieldsTx,
+		patchOrder:        s.orders.PatchTx,
+		createLog:         s.logs.CreateTx,
+	}
+}
+
+// ReplaceOrderItem 凭证换品与套餐组件调整：释放旧预占、预占新组件 SKU、自动作废未发待包方案、追加原购记录与状态审计。
 func (s *Service) ReplaceOrderItem(ctx context.Context, form *orderdto.ReplaceItemForm, operatorID uint64, operatorName string) error {
 	if form == nil || form.OrderID == 0 || form.OrderItemID == 0 {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
+	pid, err := s.resolveOrderProject(ctx, form.OrderID, form.ProjectID)
+	if err != nil {
+		return err
+	}
+	return s.replaceOrderItemWithOps(ctx, pid, form, operatorID, operatorName, s.defaultReplaceOrderItemTxOps())
+}
+
+func (s *Service) replaceOrderItemWithOps(ctx context.Context, pid string, form *orderdto.ReplaceItemForm,
+	operatorID uint64, operatorName string, ops replaceOrderItemTxOps) error {
+	if form == nil || form.OrderID == 0 || form.OrderItemID == 0 || strings.TrimSpace(pid) == "" {
+		return orderenums.Err(orderenums.ErrInvalidParam)
+	}
 	req := *form
+	selections, err := orderSelections(req.Selections, req.SelectionItemIDs, req.SelectionVariantIDs, req.SelectionQuantities)
+	if err != nil {
+		return err
+	}
+	if req.AllowCustomComposition && len(selections) > 0 {
+		return orderenums.Err(orderenums.ErrInvalidParam)
+	}
 	req.Reason = strings.TrimSpace(req.Reason)
 	attachments, err := replacementVouchers(req.VoucherIDs)
 	if err != nil {
@@ -397,28 +603,29 @@ func (s *Service) ReplaceOrderItem(ctx context.Context, form *orderdto.ReplaceIt
 	if len(attachments) == 0 || req.Reason == "" {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	pid, err := s.resolveOrderProject(ctx, req.OrderID, req.ProjectID)
+	customLines, hasCustomLines, err := parseCustomSKULines(req.SkuLines, req.SkuLineCodes, req.SkuLineQtys)
 	if err != nil {
 		return err
 	}
-	if req.Quantity <= 0 {
-		req.Quantity = 1
-	}
 	now := time.Now()
-	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
-		e, lerr := s.orders.LockByIDTx(ctx, tx, pid, req.OrderID)
+	return ops.runTx(ctx, func(tx *gorm.DB) error {
+		ctx = database.WithTxCtx(ctx, tx, pid)
+		e, lerr := ops.lockOrder(ctx, tx, pid, req.OrderID)
 		if lerr != nil || e == nil {
 			return orderenums.Err(orderenums.ErrOrderNotFound)
+		}
+		if e.TaxTotal > 0 {
+			return orderenums.Err(orderenums.ErrTaxFrozen)
 		}
 		if e.FrozenAt != nil {
 			return orderenums.Err(orderenums.ErrOrderFrozen)
 		}
 		switch e.Status {
-		case ordermodel.OrderStatusPaid, orderStatusReadyToShip:
+		case ordermodel.OrderStatusPaid, orderStatusReadyToShip, orderStatusPartialShipped:
 		default:
 			return orderenums.Err(orderenums.ErrStatusTransition)
 		}
-		items, ierr := s.items.ListByOrderIDTx(ctx, tx, e.ID)
+		items, ierr := ops.listItems(ctx, tx, e.ID)
 		if ierr != nil {
 			return ierr
 		}
@@ -429,103 +636,178 @@ func (s *Service) ReplaceOrderItem(ctx context.Context, form *orderdto.ReplaceIt
 				break
 			}
 		}
-		if old == nil {
+		if old == nil || old.IsReship {
 			return orderenums.Err(orderenums.ErrInvalidParam)
 		}
-		// 已分配分包或已发货的订单行禁止整行换品，避免与出库/预占账本失配。
-		progress, perr := s.shipmentProgressTx(ctx, tx, pid, e.ID)
+		progress, perr := ops.shipmentProgress(ctx, tx, pid, e.ID)
 		if perr != nil {
 			return perr
 		}
-		if progress.allocated[old.ID] > 0 || progress.shipped[old.ID] > 0 {
+		// 已发包/直发出库的订单行禁止整行换品，未发待包方案则同事务自动作废。
+		if progress.shipped[old.ID] > 0 {
 			return orderenums.Err(orderenums.ErrStatusTransition)
 		}
+		qty := req.Quantity
+		if qty == 0 {
+			qty = old.Quantity
+		}
+		if qty <= 0 || qty != old.Quantity {
+			return orderenums.Err(orderenums.ErrInvalidParam)
+		}
+
 		newCode := strings.ToUpper(strings.TrimSpace(req.NewSKUCode))
 		newVariantID := strings.TrimSpace(req.NewVariantID)
 		newProductID := strings.TrimSpace(req.NewProductID)
-		// 换品直接改写整行 SKU 与预占：必须提供完整新商品/变体/SKU 且数量与原行一致，防止部分换品破坏预占账。
-		if newCode == "" || newVariantID == "" || newProductID == "" || req.Quantity != old.Quantity {
+		newProductName := old.ProductName
+		newVariantLabel := old.VariantLabel
+		isBundle := old.IsBundle
+
+		if newVariantID == "" && newCode == "" && newProductID == "" {
+			if !hasCustomLines {
+				return orderenums.Err(orderenums.ErrInvalidParam)
+			}
+			// 仅调整原套餐组件（增删组件 SKU 或修改每套件数），沿用原商品/变体标识。
+			newProductID = old.ProductID
+			newVariantID = old.VariantID
+			newCode = strings.ToUpper(strings.TrimSpace(old.SKU))
+		} else if newCode == "" || newVariantID == "" || newProductID == "" {
 			return orderenums.Err(orderenums.ErrInvalidParam)
 		}
-		// 校验新变体快照并按组合商品 SKU 构成展开预占与订单行快照。
-		newSKULines := []ordermodel.SKULine{{SKUCode: newCode, Qty: 1}}
-		if s.product != nil {
-			snaps, serr := s.product.VariantSnapshots(ctx, []string{newVariantID}, pid)
-			if serr != nil {
-				return serr
-			}
-			if len(snaps) == 0 || snaps[0] == nil {
+
+		var snap *productcontract.VariantSnapshot
+		frozen := append(json.RawMessage(nil), old.PurchaseSnapshot...)
+		if req.AllowCustomComposition {
+			if !hasCustomLines {
 				return orderenums.Err(orderenums.ErrInvalidParam)
 			}
-			sn := snaps[0]
-			if sn.ProductID != "" && sn.ProductID != newProductID {
-				return orderenums.Err(orderenums.ErrInvalidParam)
+			if err := s.validateManualComposition(ctx, pid, req.Reason, operatorID, customLines); err != nil {
+				return err
 			}
-			if sn.SKU != "" && !strings.EqualFold(sn.SKU, newCode) {
-				return orderenums.Err(orderenums.ErrInvalidParam)
-			}
-			if len(sn.SKULines) > 0 {
-				expanded := make([]ordermodel.SKULine, 0, len(sn.SKULines))
-				for _, l := range sn.SKULines {
-					if strings.TrimSpace(l.SKUCode) == "" || l.Qty <= 0 {
-						continue
-					}
-					expanded = append(expanded, ordermodel.SKULine{SKUCode: strings.ToUpper(strings.TrimSpace(l.SKUCode)), Qty: l.Qty})
+			if newVariantID != old.VariantID {
+				snaps, err := s.product.VariantSnapshots(ctx, []string{newVariantID}, pid)
+				if err != nil {
+					return err
 				}
-				if len(expanded) > 0 {
-					newSKULines = expanded
+				if len(snaps) != 1 || !snaps[0].Enabled {
+					return orderenums.Err(orderenums.ErrVariantNotFound)
 				}
+				snap = snaps[0]
+			}
+		} else {
+			quoted, err := s.product.QuotePurchaseLinesTx(ctx, tx, productcontract.PurchaseScope{ProjectID: pid}, []productcontract.PurchaseLineReq{{VariantID: newVariantID, Quantity: qty, Selections: selections}})
+			if err != nil {
+				return err
+			}
+			q := quoted.Lines[0]
+			snap = q.Variant
+			q.Snapshot.OverrideUnitPrice = &old.UnitPrice
+			frozen, err = json.Marshal(q.Snapshot)
+			if err != nil {
+				return err
 			}
 		}
-		// 释放旧预占（按旧 SKU 构成，必须带 VariantID）。
-		oldReserveLines := make([]inventorycontract.ReserveStockLine, 0)
-		for _, l := range ordermodel.DecodeSKULines(old.SKULines) {
+		if snap != nil {
+			if snap.ProductID != "" && snap.ProductID != newProductID || snap.SKU != "" && !strings.EqualFold(snap.SKU, newCode) {
+				return orderenums.Err(orderenums.ErrInvalidParam)
+			}
+			newProductName, newVariantLabel, isBundle = snap.ProductName, snap.VariantLabel, snap.IsBundle
+		}
+		newSKULines := effectiveItemSKULines(old)
+		if snap != nil {
+			newSKULines = snapshotSKULines(snap, snap.SKU)
+		}
+		if req.AllowCustomComposition {
+			var err error
+			frozen, err = compositionSnapshot(frozen, newSKULines, customLines, old.UnitPrice, req.Reason, operatorID)
+			if err != nil {
+				return err
+			}
+			newSKULines = customLines
+		} else if hasCustomLines && !equalAdjustSKULines(customLines, newSKULines) {
+			return orderenums.Err(orderenums.ErrActionDenied)
+		}
+
+		if len(newSKULines) == 0 {
+			return orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		if len(newSKULines) > 1 {
+			isBundle = true
+		}
+
+		// 自动作废尚未发包的待发包裹方案及关联未发出库单，不影响已发包。
+		cancelledPlans, hasPacked, cerr := ops.cancelPendingPackages(ctx, tx, e)
+		if cerr != nil {
+			return cerr
+		}
+
+		// 释放旧预占（按旧 SKU 构成，兼容无 sku_lines 快照的历史简单商品行）。
+		oldLines := effectiveItemSKULines(old)
+		oldReserveLines := make([]inventorycontract.ReserveStockLine, 0, len(oldLines))
+		for _, l := range oldLines {
 			oldReserveLines = append(oldReserveLines, inventorycontract.ReserveStockLine{
 				ProductID: old.ProductID, VariantID: old.VariantID,
-				SKUCode: l.SKUCode, Quantity: l.Qty * req.Quantity,
+				SKUCode: l.SKUCode, Quantity: l.Qty * qty,
 			})
 		}
-		if s.inventory != nil && len(oldReserveLines) > 0 {
-			if rerr := s.inventory.ReleaseStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
+		if len(oldReserveLines) > 0 {
+			if rerr := ops.releaseStock(ctx, tx, &inventorycontract.ReserveStockReq{
 				ProjectID: pid, SourceType: "order", SourceRef: e.OrderNo,
 				Remark: "换品释放旧预占", Lines: oldReserveLines,
 			}); rerr != nil {
 				return rerr
 			}
 		}
-		// 预占新品（按展开后的 SKU 构成逐行预占）。
+		// 预占新品或调整后的套餐组件 SKU；库存不足时返回映射错误并回滚整笔事务。
 		newReserveLines := make([]inventorycontract.ReserveStockLine, 0, len(newSKULines))
 		for _, l := range newSKULines {
 			newReserveLines = append(newReserveLines, inventorycontract.ReserveStockLine{
 				ProductID: newProductID, VariantID: newVariantID,
-				SKUCode: l.SKUCode, Quantity: l.Qty * req.Quantity,
+				SKUCode: l.SKUCode, Quantity: l.Qty * qty,
 			})
 		}
-		if s.inventory != nil {
-			if rerr := s.inventory.ReserveStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
-				ProjectID: pid, SourceType: "order", SourceRef: e.OrderNo,
-				Remark: "换品预占新品", Lines: newReserveLines,
-			}); rerr != nil {
-				return rerr
-			}
+		if rerr := ops.reserveStock(ctx, tx, &inventorycontract.ReserveStockReq{
+			ProjectID: pid, SourceType: "order", SourceRef: e.OrderNo,
+			Remark: "换品预占新品", Lines: newReserveLines,
+		}); rerr != nil {
+			return mapStockError(rerr)
 		}
 		// 保留原购记录（追加，不可改删）。
-		if rerr := s.orders.InsertItemReplacementTx(ctx, tx, &ordermodel.ItemReplacementEntity{
+		if rerr := ops.insertReplacement(ctx, tx, &ordermodel.ItemReplacementEntity{
 			ID: uuid.NewString(), ProjectID: pid, OrderID: e.ID, OrderItemID: uint64Ptr(old.ID),
 			OldProductID: stringPtr(old.ProductID), OldVariantID: stringPtr(old.VariantID), OldSKUCode: old.SKU,
 			NewProductID: newProductID, NewVariantID: newVariantID, NewSKUCode: newCode,
-			Quantity: req.Quantity, Reason: req.Reason,
+			Quantity: qty, Reason: req.Reason,
 			VoucherAttachmentIDs: attachmentJSON(attachments),
 			OperatorID:           operatorIDText(operatorID), OperatorName: operatorName, CreateTime: now,
 		}); rerr != nil {
 			return rerr
 		}
-		// 同步当前展示与分包使用的 SKU 构成（原购历史留在 item_replacements 不可删）。
 		updateFields := map[string]any{
 			"sku": newCode, "variant_id": newVariantID, "product_id": newProductID,
-			"sku_lines": ordermodel.EncodeSKULines(newSKULines),
+			"product_name": newProductName, "variant_label": newVariantLabel,
+			"is_bundle": isBundle, "sku_lines": ordermodel.EncodeSKULines(newSKULines), "purchase_snapshot": frozen,
 		}
-		return s.items.UpdateFieldsTx(ctx, tx, old.ID, updateFields)
+		if uerr := ops.updateItemFields(ctx, tx, old.ID, updateFields); uerr != nil {
+			return uerr
+		}
+		nextStatus := e.Status
+		if e.Status == orderStatusReadyToShip && cancelledPlans > 0 && !hasPacked {
+			nextStatus = ordermodel.OrderStatusPaid
+			if perr := ops.patchOrder(ctx, tx, pid, e.ID, map[string]any{
+				"status": nextStatus, "update_time": now,
+			}); perr != nil {
+				return perr
+			}
+		}
+		logRemark := fmt.Sprintf("凭证换品 %s -> %s：%s", old.SKU, newCode, req.Reason)
+		if cancelledPlans > 0 {
+			logRemark = fmt.Sprintf("%s（作废待发包 %d 个）", logRemark, cancelledPlans)
+		}
+		return ops.createLog(ctx, tx, &ordermodel.OrderStatusLogEntity{
+			OrderID: e.ID, FromStatus: e.Status, ToStatus: nextStatus,
+			OperatorType: ordermodel.OperatorTypeAdmin, OperatorID: operatorID,
+			OperatorName: operatorName, Remark: logRemark, CreateTime: now,
+		})
 	})
 }
 
@@ -601,7 +883,8 @@ func (s *Service) allItemsAllocatedTx(ctx context.Context, tx *gorm.DB, e *order
 		return false, err
 	}
 	for _, item := range items {
-		if item.ParentItemID == nil && progress.allocated[item.ID] < item.Quantity {
+		// 售后补发行走独立 AS- 出库单，不计入原单分包推单进度。
+		if item.ParentItemID == nil && !item.IsReship && progress.allocated[item.ID] < item.Quantity {
 			return false, nil
 		}
 	}

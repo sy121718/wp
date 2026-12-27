@@ -215,9 +215,16 @@ func (s *Service) QuoteDiscountRules(ctx context.Context, req *orderdto.Discount
 	now := time.Now()
 	cr := &orderdto.CreateOrderReq{
 		ProjectID: req.ProjectID, CustomerEmail: req.CustomerEmail,
-		PaymentMethod: req.PaymentMethod, Items: req.Items,
+		PaymentMethod: req.PaymentMethod, Shipping: req.Shipping, Items: req.Items,
 	}
-	items, subtotal, err := s.buildOrderItems(ctx, cr, req.ProjectID, now)
+	var items []*ordermodel.OrderItemEntity
+	var subtotal int64
+	var err error
+	if req.PurchaseQuote != nil {
+		items, subtotal, err = orderItemsFromQuote(req.PurchaseQuote, now)
+	} else {
+		items, subtotal, err = s.buildOrderItems(ctx, cr, req.ProjectID, now)
+	}
 	if err != nil {
 		return nil, err
 	}

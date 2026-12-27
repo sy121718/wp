@@ -13,6 +13,8 @@ const (
 )
 
 type CartService interface {
+	CheckoutQuote(context.Context, *cartdto.CartCheckoutReq) (*cartdto.CheckoutQuoteResp, error)
+	Quote(context.Context, *cartdto.CartAddReq) (*cartdto.CartQuoteResp, error)
 	Add(ctx context.Context, req *cartdto.CartAddReq) (res *cartdto.CartSnapshot, err error)
 
 	SetQuantity(ctx context.Context, req *cartdto.CartSetQuantityReq) (res *cartdto.CartSnapshot, err error)

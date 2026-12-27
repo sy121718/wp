@@ -2,13 +2,13 @@ package carthttp
 
 import (
 	"context"
+	"net/http"
 	"strings"
 	"time"
 
 	"go_wp/config"
 	cartservice "go_wp/internal/module/cart/service"
 	mailcontract "go_wp/internal/module/mail/contract"
-	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	paymentcontract "go_wp/internal/module/payment/contract"
 	productcontract "go_wp/internal/module/product/contract"
@@ -42,9 +42,7 @@ type CartDeps struct {
 
 	Orders           ordercontract.OrderService
 	Payments         paymentcontract.CheckoutPort
-	Product          productcontract.VariantSnapshotPort
-	Membership       membershipcontract.Reader
-	ShippingPolicy   projectcontract.ShippingPolicyReader
+	Product          productcontract.PurchaseProductPort
 	ModuleSettings   projectcontract.ModuleSettingsPort
 	Sites            projectcontract.SiteReader
 	Projects         projectcontract.ProjectLister
@@ -73,11 +71,8 @@ func NewCartModule(d CartDeps) *CartModule {
 	cookieSecret := ResolveCookieSecret()
 	svc := cartservice.NewService(
 		d.Orders, d.Product,
-		d.Payments, cookieSecret,
-		d.Membership, d.ShippingPolicy,
-		d.Platform.DB, d.Mail,
-	)
-	svc.LinkModuleSettings(d.ModuleSettings)
+		d.Payments, cookieSecret, d.ModuleSettings,
+		d.Platform.DB, d.Mail)
 	if d.Sites != nil {
 		sites := d.Sites
 		svc.LinkSiteDomain(func(ctx context.Context, projectID, siteID string) (string, error) {
@@ -89,6 +84,7 @@ func NewCartModule(d CartDeps) *CartModule {
 		})
 	}
 	svc.LinkUserEmail(d.UserEmail)
+	svc.RegisterRecoverySequenceHandler()
 	return &CartModule{
 		Service: svc,
 		Deps:    d,
@@ -106,15 +102,21 @@ func (m *CartModule) Setup() {
 	const requestsPerMinute = 90
 	ui := g.Group("/ui").Fragment()
 	data := g.JSON()
+	ui.GET("", web.NoStore, mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View).Fragment("site/cart_rows.html")
+	ui.GET("/count", web.NoStore, mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View).Fragment("site/cart_count.html")
+	ui.GET("/state", web.NoStore, mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View).Fragment("site/cart_state.html")
+	ui.GET("/summary", web.NoStore, mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View).Fragment("site/cart_summary.html")
 	data.GET("", web.NoStore, mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)
 	// 后台「弃购购物车」列表页。
 	if p.AdminPages != nil {
 		ah := &CartAdminHandle{svc: m.Service, projects: m.Deps.Projects}
 		adminPages := p.AdminPages.Scene("cart")
 		adminPages.GET("/cart/abandoned", mw.PageAuthz("/admin/cart/abandoned"), ah.AbandonedCartsPage).Page().Name("admin.cart.abandoned")
+		adminPages.Fragment().GET("/cart/abandoned/logs", mw.CasbinMiddlewareForPathAs("/admin/cart/abandoned", http.MethodGet), ah.RecoveryLogsDrawer).Name("admin.cart.abandonedLogs")
+		adminPages.POST("/cart/abandoned/note", mw.CasbinMiddlewareForPathAs("/admin/cart/abandoned/email", http.MethodPost), ah.RecoveryNote).Name("admin.cart.abandonedNote")
 		adminPages.SuccessFragment().POST("/cart/abandoned/settings/save", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/settings/save"), ah.CartSettingsSave).Name("admin.cart.abandonedSettingsSave")
 		adminPages.SuccessFragment().POST("/cart/abandoned/coupon", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/coupon"), ah.RecoveryCoupon).Name("admin.cart.abandonedCoupon")
-		adminPages.SuccessFragment().POST("/cart/abandoned/email", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/email"), ah.RecoveryEmail).Name("admin.cart.abandonedEmail")
+		adminPages.POST("/cart/abandoned/email", mw.CasbinMiddlewareForPath("/admin/cart/abandoned/email"), mw.CasbinMiddlewareForPathAs("/admin/cart/abandoned", http.MethodGet), ah.RecoveryEmail).Name("admin.cart.abandonedEmail")
 	}
 	// 同一操作的两种响应共用原有每 IP 限额，不因增加界面路径而另开桶。
 	post := func(path string, handler any) {
@@ -122,9 +124,11 @@ func (m *CartModule) Setup() {
 		data.POST(path, limit, handler)
 		ui.POST(path, limit, handler)
 	}
+	ui.POST("/quote", mw.OperationRateLimitMiddleware(requestsPerMinute, time.Minute), h.Quote).Fragment("site/product_purchase_quote.html")
 	post("/add", h.Add)
 	post("/quantity", h.SetQuantity)
 	post("/clear", h.Clear)
+	ui.POST("/checkout/quote", mw.OperationRateLimitMiddleware(requestsPerMinute, time.Minute), h.CheckoutQuote).Fragment("site/checkout_quote.html")
 	post("/checkout", h.Checkout)
 
 }

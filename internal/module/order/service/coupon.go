@@ -12,9 +12,11 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/pkg/database"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
+	"reflect"
 )
 
 func buildCouponEntity(req *orderdto.CouponSaveReq, now time.Time) (*ordermodel.CouponEntity, error) {
@@ -29,7 +31,16 @@ func buildCouponEntity(req *orderdto.CouponSaveReq, now time.Time) (*ordermodel.
 	if eerr != nil {
 		return nil, eerr
 	}
+	rules, err := normalizeCouponEligibility(req.CouponEligibility)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := json.Marshal(rules)
+	if err != nil {
+		return nil, err
+	}
 	e := &ordermodel.CouponEntity{
+		Eligibility: raw, AutoApply: req.AutoApply,
 		ProjectID:     strings.TrimSpace(req.ProjectID),
 		Code:          normalizeCouponCode(req.Code),
 		Name:          strings.TrimSpace(req.Name),
@@ -72,7 +83,7 @@ func (s *Service) CreateCoupon(ctx context.Context, req *orderdto.CouponSaveReq)
 		}
 		return nil, cerr
 	}
-	return toCouponResp(e, now), nil
+	return toCouponResp(e, now)
 }
 
 // CreateCouponTx 在调用方事务内创建优惠券，供弃购召回等跨模块原子写复用。
@@ -98,7 +109,7 @@ func (s *Service) CreateCouponTx(ctx context.Context, tx *gorm.DB, req *orderdto
 		}
 		return nil, cerr
 	}
-	return toCouponResp(e, now), nil
+	return toCouponResp(e, now)
 }
 
 func (s *Service) UpdateCoupon(ctx context.Context, req *orderdto.CouponSaveReq) (res *orderdto.CouponResp, err error) {
@@ -127,7 +138,17 @@ func (s *Service) UpdateCoupon(ctx context.Context, req *orderdto.CouponSaveReq)
 	}
 	now := time.Now()
 
+	rules, err := normalizeCouponEligibility(req.CouponEligibility)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := json.Marshal(rules)
+	if err != nil {
+		return nil, err
+	}
 	next := *existing
+	next.Eligibility = raw
+	next.AutoApply = req.AutoApply
 	next.Name = strings.TrimSpace(req.Name)
 	next.DiscountType = strings.TrimSpace(req.DiscountType)
 	next.DiscountValue = req.DiscountValue
@@ -142,6 +163,7 @@ func (s *Service) UpdateCoupon(ctx context.Context, req *orderdto.CouponSaveReq)
 		return nil, verr
 	}
 	fields := map[string]any{
+		"eligibility": next.Eligibility, "auto_apply": next.AutoApply,
 		"name":           next.Name,
 		"discount_type":  next.DiscountType,
 		"discount_value": next.DiscountValue,
@@ -165,7 +187,7 @@ func (s *Service) UpdateCoupon(ctx context.Context, req *orderdto.CouponSaveReq)
 	if updated == nil {
 		return nil, orderenums.Err(orderenums.ErrCouponNotFound)
 	}
-	return toCouponResp(updated, now), nil
+	return toCouponResp(updated, now)
 }
 
 func (s *Service) GetCoupon(ctx context.Context, couponID uint64) (res *orderdto.CouponResp, err error) {
@@ -183,7 +205,14 @@ func (s *Service) GetCoupon(ctx context.Context, couponID uint64) (res *orderdto
 	if e == nil {
 		return nil, orderenums.Err(orderenums.ErrCouponNotFound)
 	}
-	return toCouponResp(e, time.Now()), nil
+	resp, err := toCouponResp(e, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	if err = s.attachCouponNames(ctx, resp); err != nil {
+		return nil, err
+	}
+	return resp, nil
 }
 
 func (s *Service) ListCoupons(ctx context.Context, req *orderdto.CouponListReq) (res *orderdto.CouponListResp, err error) {
@@ -220,7 +249,11 @@ func (s *Service) ListCoupons(ctx context.Context, req *orderdto.CouponListReq) 
 		res.Page, res.Limit = res.Pagination.Page, limit
 	}
 	for _, e := range list {
-		res.List = append(res.List, toCouponResp(e, now))
+		resp, err := toCouponResp(e, now)
+		if err != nil {
+			return nil, err
+		}
+		res.List = append(res.List, resp)
 	}
 	return res, nil
 }
@@ -284,48 +317,68 @@ func (s *Service) ValidateCoupon(ctx context.Context, req *orderdto.CouponValida
 	if e == nil {
 		return nil, orderenums.Err(orderenums.ErrCouponNotFound)
 	}
-	subtotal := req.Subtotal
-	if subtotal < 0 {
-		subtotal = 0
+	currencyReq := &orderdto.CreateOrderReq{Currency: req.Currency}
+	if err := s.validateOrderCurrency(ctx, currencyReq); err != nil {
+		return nil, err
 	}
-	now := time.Now()
-	res = &orderdto.CouponValidateResp{
-		CouponID: e.ID, Code: e.Code, Name: e.Name,
-		DiscountType: e.DiscountType, DiscountValue: e.DiscountValue,
-		Subtotal: subtotal, Total: subtotal,
+	fx, err := s.orderFXSnapshot(ctx, req.ProjectID, orderCurrencyOf(currencyReq), orderCurrency())
+	if err != nil {
+		return nil, err
 	}
-	if reason := couponRuleCheck(e, subtotal, now); reason != "" {
-		res.Message = reason
+	var rate *big.Rat
+	if fx != nil {
+		if parsed, ok := new(big.Rat).SetString(strings.TrimSpace(fx.Rate)); ok && parsed.Sign() > 0 {
+			rate = new(big.Rat).Inv(parsed)
+		}
+	}
+	subtotal := max(int64(0), req.Subtotal)
+	var items []*ordermodel.OrderItemEntity
+	if len(req.Items) > 0 {
+		create := &orderdto.CreateOrderReq{ProjectID: req.ProjectID, Items: req.Items, RequirePublished: true}
+		items, subtotal, err = s.buildOrderItems(ctx, create, req.ProjectID, time.Now())
+		if err != nil {
+			return nil, err
+		}
+	}
+	assessment, err := assessCoupon(e, couponScope{Country: req.Country, Province: req.Province, SiteID: req.SiteID, AuthenticatedUserID: &req.UserID, Items: items, Subtotal: subtotal, Email: req.CustomerEmail, Authenticated: req.UserID > 0, Rate: rate}, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	res = &orderdto.CouponValidateResp{CouponID: e.ID, Code: e.Code, Name: e.Name, DiscountType: e.DiscountType, DiscountValue: e.DiscountValue, Subtotal: subtotal, Total: subtotal, EligibleSubtotal: assessment.Subtotal, EligibleQuantity: assessment.Quantity}
+	if assessment.Reason != "" {
+		res.Message = assessment.Reason
 		return res, nil
 	}
-	if e.PerUserLimit > 0 && req.UserID != 0 {
-		used, cerr := s.coupons.CountRedemptions(ctx, e.ProjectID, e.ID, &req.UserID)
-		if cerr != nil {
-			return nil, cerr
+	if e.PerUserLimit > 0 && req.UserID > 0 {
+		used, err := s.coupons.CountRedemptions(ctx, e.ProjectID, e.ID, &req.UserID)
+		if err != nil {
+			return nil, err
 		}
 		if used >= int64(e.PerUserLimit) {
 			res.Message = orderenums.ErrCouponUserLimit
 			return res, nil
 		}
 	}
-	d := couponDiscount(e, subtotal)
 	res.Usable = true
-	res.DiscountAmount = d
-	res.Total = subtotal - d
+	res.DiscountAmount = assessment.Discount
+	res.Total = subtotal - assessment.Discount
 	return res, nil
 }
 
-func toCouponResp(e *ordermodel.CouponEntity, now time.Time) *orderdto.CouponResp {
+func toCouponResp(e *ordermodel.CouponEntity, now time.Time) (*orderdto.CouponResp, error) {
 	if e == nil {
-		return nil
+		return nil, nil
 	}
-
+	rules, err := couponEligibilityOf(e)
+	if err != nil {
+		return nil, err
+	}
 	state := couponState(e, now)
 	nextStatus := ordermodel.CouponStatusDisabled
 	if e.Status == ordermodel.CouponStatusDisabled {
 		nextStatus = ordermodel.CouponStatusEnabled
 	}
-	return &orderdto.CouponResp{
+	return &orderdto.CouponResp{CouponEligibility: rules, AutoApply: e.AutoApply, ProductNames: map[string]string{}, VariantNames: map[string]string{},
 		CanToggle:  e.Status == ordermodel.CouponStatusEnabled || e.Status == ordermodel.CouponStatusDisabled,
 		NextStatus: nextStatus,
 		TimeZone:   couponWindowLocation.String(),
@@ -343,7 +396,7 @@ func toCouponResp(e *ordermodel.CouponEntity, now time.Time) *orderdto.CouponRes
 		Remark:       e.Remark,
 		CreateTime:   utils.NewJSONTime(e.CreateTime),
 		UpdateTime:   utils.NewJSONTime(e.UpdateTime),
-	}
+	}, nil
 }
 
 const (
@@ -430,7 +483,7 @@ func couponDiscountWithRate(e *ordermodel.CouponEntity, subtotal int64, toOrderR
 	var d int64
 	switch e.DiscountType {
 	case ordermodel.CouponTypePercent:
-		d = subtotal * e.DiscountValue / 100
+		d = mulDivInt64(subtotal, e.DiscountValue, 100)
 	case ordermodel.CouponTypeFixed:
 		d = e.DiscountValue
 		if toOrderRate != nil && toOrderRate.Sign() > 0 {
@@ -493,10 +546,13 @@ func couponState(e *ordermodel.CouponEntity, now time.Time) string {
 	return orderenums.CouponStateEnabled
 }
 
-func (s *Service) redeemCouponTx(ctx context.Context, tx *gorm.DB, e *ordermodel.CouponEntity, orderID uint64, orderNo string, subtotal, discount int64, userID *uint64, now time.Time, toOrderRate *big.Rat) (err error) {
+func (s *Service) redeemCouponTx(ctx context.Context, tx *gorm.DB, d *orderDraft) error {
+	e := d.appliedCoupon
 	if e == nil {
 		return nil
 	}
+	orderID, orderNo, discount, userID, now := d.head.ID, d.head.OrderNo, d.couponDiscount, d.head.UserID, d.now
+
 	locked, lerr := s.coupons.LockByIDTx(ctx, tx, e.ProjectID, e.ID)
 	if lerr != nil {
 		return lerr
@@ -505,8 +561,15 @@ func (s *Service) redeemCouponTx(ctx context.Context, tx *gorm.DB, e *ordermodel
 		return orderenums.Err(orderenums.ErrCouponNotFound)
 	}
 	e = locked
-	if reason := couponRuleCheckWithRate(e, subtotal, now, toOrderRate); reason != "" {
-		return orderenums.Err(reason)
+	checked, err := assessCoupon(e, d.couponScope, now)
+	if err != nil {
+		return err
+	}
+	if checked.Reason != "" {
+		return orderenums.Err(checked.Reason)
+	}
+	if d.couponAssessment == nil || checked.Discount != discount || !reflect.DeepEqual(checked.Eligible, d.couponAssessment.Eligible) || !reflect.DeepEqual(checked.Rules, d.couponAssessment.Rules) {
+		return orderenums.Err(orderenums.ErrPurchaseChanged)
 	}
 	if e.PerUserLimit > 0 && userID != nil {
 		used, cerr := s.coupons.CountRedemptionsTx(ctx, tx, e.ProjectID, e.ID, userID)

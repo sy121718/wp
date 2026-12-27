@@ -40,11 +40,13 @@ type OrderListPageResp struct {
 	FilterStatus    string
 	FilterKeyword   string
 	FilterPayment   string
-	FilterFrom      string
-	FilterTo        string
-	FilterProductID string
-	ListQuery       string
-	HasFilter       bool
+	FilterFrom        string
+	FilterTo          string
+	FilterProductID   string
+	DefaultDateWindow bool
+	AllDates          bool
+	ListQuery         string
+	HasFilter         bool
 
 	CreatedViaValues []string
 	FilterCreatedVia string

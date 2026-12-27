@@ -64,3 +64,12 @@ func (h *orderFulfilHandle) CreatePostAdjustment(c *web.Ctx) error {
 
 	return h.svc.CreatePostAdjustment(c.Context(), req)
 }
+
+func (h *orderFulfilHandle) ReplaceOrderItemCustom(c *web.Ctx) error {
+	req, err := binding.Form[orderdto.ReplaceItemForm](c)
+	if err != nil {
+		return err
+	}
+	req.AllowCustomComposition = true
+	return h.svc.ReplaceOrderItem(c.Context(), req, builtin.CurrentUserID(c), builtin.OperatorName(c))
+}

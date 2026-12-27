@@ -152,13 +152,15 @@ type OrderFulfilDrawerResp struct {
 
 // OrderSettingsFormReq 是订单设置页的保存表单（与控件逐字一致）。
 type OrderSettingsFormReq struct {
-	ProjectID           string `form:"projectId"`
-	UnpaidCancelMinutes int    `form:"unpaidCancelMinutes"`
-	PendingRemindDays   int    `form:"pendingRemindDays"`
-	ReturnWindowDays    int    `form:"returnWindowDays"`
-	OrderNoPrefix       string `form:"orderNoPrefix"`
-	AutoFinishEnabled   bool   `form:"autoFinishEnabled"`
-	AutoFinishDays      int    `form:"autoFinishDays" binding:"required,min=1,max=365"`
+	ProjectID              string `form:"projectId"`
+	UnpaidCancelMinutes    int    `form:"unpaidCancelMinutes"`
+	PendingRemindDays      int    `form:"pendingRemindDays"`
+	ReturnWindowDays       int    `form:"returnWindowDays"`
+	OrderNoPrefix          string `form:"orderNoPrefix"`
+	AutoFinishEnabled      bool   `form:"autoFinishEnabled"`
+	AutoFinishDays         int    `form:"autoFinishDays" binding:"required,min=1,max=365"`
+	AllowUnreservedOrder   bool   `form:"allowUnreservedOrder"`
+	AutoDispatchOnReserved bool   `form:"autoDispatchOnReserved"`
 }
 
 // OrderSettingsPageResp 是订单设置页的渲染数据。

@@ -1,5 +1,7 @@
 package orderdto
 
+import productcontract "go_wp/internal/module/product/contract"
+
 import projectcontract "go_wp/internal/module/project/contract"
 
 // DiscountRuleConditionReq 是规则的一条条件（kind + values）。
@@ -86,10 +88,12 @@ type DiscountRuleDrawerResp struct {
 
 // DiscountQuoteReq 是购物车/试算时评估折扣规则的最小上下文。
 type DiscountQuoteReq struct {
+	PurchaseQuote *productcontract.PurchaseQuote `json:"-"`
 	ProjectID     string
 	UserID        *uint64
 	CustomerEmail string
 	PaymentMethod string
+	Shipping      OrderAddress
 	Items         []OrderItemReq
 }
 

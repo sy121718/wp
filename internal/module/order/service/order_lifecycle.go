@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/task"
 	"go_wp/pkg/utils"
 )
 
@@ -195,7 +196,7 @@ func (s *Service) CancelOrder(ctx context.Context, req *orderdto.CancelOrderReq)
 	if err != nil {
 		return nil, err
 	}
-	s.notifyOrderStatusMail(ctx, scopeProjectID, req.OrderID, ordermodel.OrderStatusCancelled)
+	s.notifyLifecycleAfterCommit(ctx, scopeProjectID, req.OrderID, ordermodel.OrderStatusCancelled)
 	return &orderdto.CancelOrderResp{}, nil
 }
 
@@ -251,7 +252,7 @@ func (s *Service) cancelOrderTx(ctx context.Context, tx *gorm.DB, scopeProjectID
 				return crerr
 			}
 		}
-		return nil
+		return s.syncBenefitFactTx(ctx, tx, e.ProjectID, e.ID)
 	}
 }
 
@@ -298,7 +299,7 @@ func (s *Service) CancelOrderBatch(ctx context.Context, reqs []*orderdto.CancelO
 		return terr
 	}
 	for _, n := range notices {
-		s.notifyOrderStatusMail(ctx, n.projectID, n.orderID, ordermodel.OrderStatusCancelled)
+		s.notifyLifecycleAfterCommit(ctx, n.projectID, n.orderID, ordermodel.OrderStatusCancelled)
 	}
 	return nil
 }
@@ -323,7 +324,7 @@ func (s *Service) RefundOrder(ctx context.Context, req *orderdto.RefundOrderReq)
 	}); terr != nil {
 		return terr
 	}
-	s.notifyOrderStatusMail(ctx, projectID, req.OrderID, ordermodel.OrderStatusRefunded)
+	s.notifyLifecycleAfterCommit(ctx, projectID, req.OrderID, ordermodel.OrderStatusRefunded)
 	return nil
 }
 
@@ -383,6 +384,9 @@ func (s *Service) refundOrderTx(ctx context.Context, tx *gorm.DB, projectID stri
 			return rerr
 		}
 	}
+	if err := s.syncBenefitFactTx(ctx, tx, e.ProjectID, e.ID); err != nil {
+		return err
+	}
 	return s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{
 		OrderID:      e.ID,
 		FromStatus:   e.Status,
@@ -435,6 +439,9 @@ func (s *Service) cancelOrderOutboundsTx(ctx context.Context, tx *gorm.DB, e *or
 
 func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,
 	e *ordermodel.OrderEntity, remark string) error {
+	if e != nil && (e.ReserveStatus == ordermodel.ReserveStatusFailed || e.ReserveStatus == ordermodel.ReserveStatusNone) {
+		return nil
+	}
 	items, ierr := s.items.ListByOrderIDTx(ctx, tx, e.ID)
 	if ierr != nil {
 		return ierr
@@ -648,12 +655,39 @@ func (s *Service) HasPurchasedProduct(ctx context.Context, projectID string, use
 
 var _ membershipcontract.PurchaseSource = (*Service)(nil)
 
-func (s *Service) SpentTotalsByUserTx(ctx context.Context, tx *gorm.DB, projectID string) (totals map[uint64]int64, err error) {
+func (s *Service) PurchaseStatsByUserTx(ctx context.Context, tx *gorm.DB, projectID string, query membershipcontract.PurchaseStatsQuery) (map[int]map[uint64]membershipcontract.PurchaseStats, error) {
 	pid := strings.TrimSpace(projectID)
 	if pid == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
-	return s.orders.SpentTotalsByProjectTx(ctx, tx, pid)
+	if _, err := uuid.Parse(pid); err != nil || tx == nil || query.AsOf.IsZero() {
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	windows := make([]int, 0, len(query.WindowDays))
+	stats := make(map[int]map[uint64]membershipcontract.PurchaseStats, len(query.WindowDays))
+	for _, days := range query.WindowDays {
+		if days < 0 || days > 36500 {
+			return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		if _, exists := stats[days]; exists {
+			continue
+		}
+		windows = append(windows, days)
+		stats[days] = map[uint64]membershipcontract.PurchaseStats{}
+	}
+	for _, userID := range query.UserIDs {
+		if userID == 0 {
+			return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		}
+	}
+	rows, err := s.orders.MembershipPurchaseStatsTx(ctx, tx, pid, windows, query.AsOf, query.UserIDs)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		stats[row.WindowDays][row.UserID] = membershipcontract.PurchaseStats{Amount: row.Amount, Orders: row.Orders}
+	}
+	return stats, nil
 }
 
 // encodeSnapshotSKULines 把契约快照构成编码为订单行 JSON。
@@ -663,4 +697,20 @@ func encodeSnapshotSKULines(lines []productcontract.SKUVariantLine) json.RawMess
 		out = append(out, ordermodel.SKULine{SKUCode: l.SKUCode, Qty: l.Qty})
 	}
 	return ordermodel.EncodeSKULines(out)
+}
+
+// notifyLifecycleAfterCommit 遵守真实外层事务，提交前不向客户发出取消/退款通知。
+func (s *Service) notifyLifecycleAfterCommit(ctx context.Context, project string, id uint64, status string) {
+	if task.InTxScope(ctx) {
+		after := func() {
+			mailCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			s.notifyOrderStatusMail(mailCtx, project, id, status)
+		}
+		if !task.AfterCommit(ctx, after) {
+			after()
+		}
+		return
+	}
+	s.notifyOrderStatusMail(ctx, project, id, status)
 }

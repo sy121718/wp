@@ -22,37 +22,47 @@ type OrderActions struct {
 }
 
 type OrderResp struct {
-	PartialRefund bool   `json:"-"`
-	PartialReturn bool   `json:"-"`
-	ID            uint64 `json:"id"`
-	ProjectID     string `json:"projectId"`
-	OrderNo       string `json:"orderNo"`
-	Status        string `json:"status"`
+	TaxRefundedTotal int64           `json:"taxRefundedTotal"`
+	TaxSnapshot      json.RawMessage `json:"taxSnapshot"`
+	NetSubtotal      int64           `json:"netSubtotal"`
+	TaxAddedTotal    int64           `json:"taxAddedTotal"`
+	PricesIncludeTax bool            `json:"pricesIncludeTax"`
+	PartialRefund    bool            `json:"-"`
+	PartialReturn    bool            `json:"-"`
+	ID               uint64          `json:"id"`
+	ProjectID        string          `json:"projectId"`
+	OrderNo          string          `json:"orderNo"`
+	Status           string          `json:"status"`
+	ReserveStatus    string          `json:"reserveStatus"`
+	FulfillError     string          `json:"fulfillError,omitempty"`
+	MissingSKUs      []string        `json:"missingSkus,omitempty"`
 
-	ItemQty             int   `json:"itemQty,omitempty"`
-	ShippedQty          int   `json:"shippedQty,omitempty"`
-	PackageCount        int   `json:"packageCount,omitempty"`
-	ShippedPackageCount int   `json:"shippedPackageCount,omitempty"`
-	ReturnedQty         int   `json:"returnedQty,omitempty"`
-	RefundedAmount      int64 `json:"refundedAmount,omitempty"`
+	ItemQty             int      `json:"itemQty,omitempty"`
+	ShippedQty          int      `json:"shippedQty,omitempty"`
+	PackageCount        int      `json:"packageCount,omitempty"`
+	ShippedPackageCount int      `json:"shippedPackageCount,omitempty"`
+	ReturnedQty         int      `json:"returnedQty,omitempty"`
+	RefundedAmount      int64    `json:"refundedAmount,omitempty"`
+	TrackingNos         []string `json:"trackingNos,omitempty"`
 
-	UserID        *uint64 `json:"userId"`
-	CustomerEmail string  `json:"customerEmail"`
-	CustomerName  string  `json:"customerName"`
-	CustomerPhone string  `json:"customerPhone"`
-	Currency      string  `json:"currency"`
-	Subtotal      int64   `json:"subtotal"`
-	DiscountTotal int64   `json:"discountTotal"`
-	ShippingTotal int64   `json:"shippingTotal"`
-	TaxTotal      int64   `json:"taxTotal"`
-	Total         int64   `json:"total"`
-	ShipName      string  `json:"shipName"`
-	ShipPhone     string  `json:"shipPhone"`
-	ShipProvince  string  `json:"shipProvince"`
-	ShipCity      string  `json:"shipCity"`
-	ShipDistrict  string  `json:"shipDistrict"`
-	ShipAddress   string  `json:"shipAddress"`
-	ShipZip       string  `json:"shipZip"`
+	UserID                  *uint64 `json:"userId"`
+	CustomerEmail           string  `json:"customerEmail"`
+	CustomerName            string  `json:"customerName"`
+	CustomerPhone           string  `json:"customerPhone"`
+	Currency                string  `json:"currency"`
+	Subtotal                int64   `json:"subtotal"`
+	DiscountTotal           int64   `json:"discountTotal"`
+	MembershipDiscountTotal int64   `json:"membershipDiscountTotal"`
+	ShippingTotal           int64   `json:"shippingTotal"`
+	TaxTotal                int64   `json:"taxTotal"`
+	Total                   int64   `json:"total"`
+	ShipName                string  `json:"shipName"`
+	ShipPhone               string  `json:"shipPhone"`
+	ShipProvince            string  `json:"shipProvince"`
+	ShipCity                string  `json:"shipCity"`
+	ShipDistrict            string  `json:"shipDistrict"`
+	ShipAddress             string  `json:"shipAddress"`
+	ShipZip                 string  `json:"shipZip"`
 
 	ShipCountry        string          `json:"shipCountry"`
 	BillName           string          `json:"billName"`
@@ -96,26 +106,35 @@ type OrderResp struct {
 }
 
 type OrderItemResp struct {
-	ID           uint64 `json:"id"`
-	ProductID    string `json:"productId"`
-	VariantID    string `json:"variantId"`
-	ProductName  string `json:"productName"`
-	VariantLabel string `json:"variantLabel"`
-	SKU          string `json:"sku"`
-	UnitPrice    int64  `json:"unitPrice"`
-	Quantity     int    `json:"quantity"`
-	LineSubtotal int64  `json:"lineSubtotal"`
-	LineDiscount int64  `json:"lineDiscount"`
-	LineTax      int64  `json:"lineTax"`
-	LineTotal    int64  `json:"lineTotal"`
+	TaxSnapshot        json.RawMessage `json:"taxSnapshot"`
+	MembershipDiscount int64           `json:"membershipDiscount"`
+	RuleDiscount       int64           `json:"ruleDiscount"`
+	DiscountSnapshot   json.RawMessage `json:"discountSnapshot"`
+	CouponDiscount     int64           `json:"couponDiscount"`
+	CouponSnapshot     json.RawMessage `json:"couponSnapshot"`
+	PurchaseSnapshot   json.RawMessage `json:"purchaseSnapshot"`
+	ID                 uint64          `json:"id"`
+	ProductID          string          `json:"productId"`
+	VariantID          string          `json:"variantId"`
+	ProductName        string          `json:"productName"`
+	VariantLabel       string          `json:"variantLabel"`
+	SKU                string          `json:"sku"`
+	UnitPrice          int64           `json:"unitPrice"`
+	Quantity           int             `json:"quantity"`
+	LineSubtotal       int64           `json:"lineSubtotal"`
+	LineDiscount       int64           `json:"lineDiscount"`
+	LineTax            int64           `json:"lineTax"`
+	LineTotal          int64           `json:"lineTotal"`
 
 	// 阶段 E：成本经仓库出库单 source_ref 回读，不再挂在订单行。
-	CostPrice        *int64          `json:"costPrice"`
-	SKULines         json.RawMessage `json:"skuLines"`
-	CategorySnapshot json.RawMessage `json:"categorySnapshot"`
-	BrandSnapshot    string          `json:"brandSnapshot"`
-	ImageURL         string          `json:"imageUrl"`
-	IsBundle         bool            `json:"isBundle"`
+	CostPrice          *int64          `json:"costPrice"`
+	SKULines           json.RawMessage `json:"skuLines"`
+	CategorySnapshot   json.RawMessage `json:"categorySnapshot"`
+	BrandSnapshot      string          `json:"brandSnapshot"`
+	ImageURL           string          `json:"imageUrl"`
+	IsBundle           bool            `json:"isBundle"`
+	IsReship           bool            `json:"isReship,omitempty"`
+	ReshipSourceItemID *uint64         `json:"reshipSourceItemId,omitempty"`
 }
 
 type CancelOrderResp struct{}
@@ -139,13 +158,19 @@ type CreateOrderResp struct {
 	Duplicated bool `json:"duplicated"`
 
 	AccountMailed bool `json:"accountMailed"`
+
+	ReserveStatus string `json:"reserveStatus,omitempty"`
+	FulfillError  string `json:"fulfillError,omitempty"`
 }
 
 type PayOrderResp struct {
-	ID            uint64 `json:"id"`
-	OrderNo       string `json:"orderNo"`
-	Status        string `json:"status"`
-	TransactionID string `json:"transactionId"`
+	ID            uint64   `json:"id"`
+	OrderNo       string   `json:"orderNo"`
+	Status        string   `json:"status"`
+	ReserveStatus string   `json:"reserveStatus"`
+	FulfillError  string   `json:"fulfillError,omitempty"`
+	MissingSKUs   []string `json:"missingSkus,omitempty"`
+	TransactionID string   `json:"transactionId"`
 
 	AlreadyPaid bool `json:"alreadyPaid"`
 
@@ -174,18 +199,22 @@ type OrderListResp struct {
 }
 
 type CouponResp struct {
-	ID            uint64          `json:"id"`
-	ProjectID     string          `json:"projectId"`
-	Code          string          `json:"code"`
-	Name          string          `json:"name"`
-	DiscountType  string          `json:"discountType"`
-	DiscountValue int64           `json:"discountValue"`
-	MinSubtotal   int64           `json:"minSubtotal"`
-	MaxUses       int             `json:"maxUses"`
-	UsedCount     int             `json:"usedCount"`
-	PerUserLimit  int             `json:"perUserLimit"`
-	StartsAt      *utils.JSONTime `json:"startsAt"`
-	EndsAt        *utils.JSONTime `json:"endsAt"`
+	CouponEligibility
+	AutoApply     bool              `json:"autoApply"`
+	ProductNames  map[string]string `json:"productNames"`
+	VariantNames  map[string]string `json:"variantNames"`
+	ID            uint64            `json:"id"`
+	ProjectID     string            `json:"projectId"`
+	Code          string            `json:"code"`
+	Name          string            `json:"name"`
+	DiscountType  string            `json:"discountType"`
+	DiscountValue int64             `json:"discountValue"`
+	MinSubtotal   int64             `json:"minSubtotal"`
+	MaxUses       int               `json:"maxUses"`
+	UsedCount     int               `json:"usedCount"`
+	PerUserLimit  int               `json:"perUserLimit"`
+	StartsAt      *utils.JSONTime   `json:"startsAt"`
+	EndsAt        *utils.JSONTime   `json:"endsAt"`
 
 	TimeZone   string `json:"timeZone"`
 	Status     int    `json:"status"`
@@ -208,13 +237,15 @@ type CouponListResp struct {
 }
 
 type CouponValidateResp struct {
-	CouponID       uint64 `json:"couponId"`
-	Code           string `json:"code"`
-	Name           string `json:"name"`
-	DiscountType   string `json:"discountType"`
-	DiscountValue  int64  `json:"discountValue"`
-	DiscountAmount int64  `json:"discountAmount"`
-	Subtotal       int64  `json:"subtotal"`
+	EligibleSubtotal int64  `json:"eligibleSubtotal"`
+	EligibleQuantity int    `json:"eligibleQuantity"`
+	CouponID         uint64 `json:"couponId"`
+	Code             string `json:"code"`
+	Name             string `json:"name"`
+	DiscountType     string `json:"discountType"`
+	DiscountValue    int64  `json:"discountValue"`
+	DiscountAmount   int64  `json:"discountAmount"`
+	Subtotal         int64  `json:"subtotal"`
 
 	Total int64 `json:"total"`
 

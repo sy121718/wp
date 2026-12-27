@@ -32,6 +32,15 @@ const (
 )
 
 const (
+	ErrTaxRule               = "ErrTaxRule"
+	ErrTaxMode               = "ErrTaxMode"
+	ErrTaxRegion             = "ErrTaxRegion"
+	ErrTaxFrozen             = "ErrTaxFrozen"
+	ErrCouponBatch           = "ErrCpnBatch"
+	ErrDiscountFrozen        = "ErrDiscFrozen"
+	ErrCouponEligibility     = "ErrCpnEligible"
+	ErrCouponContext         = "ErrCpnContext"
+	ErrPurchaseChanged       = "ErrBuyChanged"
 	ErrInvalidParam          = "ErrOrdBadParam"
 	ErrProjectRequired       = "ErrOrdProjNeed"
 	ErrItemsRequired         = "ErrOrdItemsNeed"
@@ -118,6 +127,19 @@ const (
 	ErrFinishAftersale = "owActiveCase"
 )
 
+const (
+	ErrImportFile    = "ErrOrdImpFile"
+	ErrImportSize    = "ErrOrdImpSize"
+	ErrImportType    = "ErrOrdImpType"
+	ErrImportRead    = "ErrOrdImpRead"
+	ErrImportEmpty   = "ErrOrdImpEmpty"
+	ErrImportRows    = "ErrOrdImpRows"
+	ErrImportMode    = "ErrOrdImpMode"
+	ErrImportVariant = "ErrOrdImpVar"
+	ErrImportPrice   = "ErrOrdImpPrice"
+	ErrImportContact = "ErrOrdImpCtct"
+)
+
 const ErrInternal = "ErrOrdInternal"
 
 // ErrOriginalRefundPending 表示存在未确认的原路退款。
@@ -129,11 +151,18 @@ const ErrOriginalRefundFailed = "payRefundFailed"
 func Err(key string) error {
 	err := facing.New(key)
 	switch key {
-	case ErrInvalidParam, BulkCancelReasonRequired, BulkReturnRejectReasonRequired:
+	case ErrTaxRule, ErrTaxMode, ErrTaxRegion, ErrCouponBatch, ErrCouponEligibility, ErrCouponContext:
+		return facing.WithStatus(err, http.StatusUnprocessableEntity)
+	case ErrInvalidParam, BulkCancelReasonRequired, BulkReturnRejectReasonRequired,
+		ErrImportFile, ErrImportType, ErrImportRead, ErrImportEmpty, ErrImportRows, ErrImportMode:
 		return facing.WithStatus(err, http.StatusBadRequest)
+	case ErrImportSize:
+		return facing.WithStatus(err, http.StatusRequestEntityTooLarge)
+	case ErrImportVariant, ErrImportPrice, ErrImportContact:
+		return facing.WithStatus(err, http.StatusUnprocessableEntity)
 	case ErrActionDenied:
 		return facing.WithStatus(err, http.StatusForbidden)
-	case ErrBulkRejected, ErrOriginalRefundPending, ErrReturnRequestConflict, ErrOrderFrozen, ErrStatusTransition:
+	case ErrTaxFrozen, ErrDiscountFrozen, ErrPurchaseChanged, ErrBulkRejected, ErrOriginalRefundPending, ErrReturnRequestConflict, ErrOrderFrozen, ErrStatusTransition:
 		return facing.WithStatus(err, http.StatusConflict)
 	case ErrOriginalRefundFailed:
 		return facing.WithStatus(err, http.StatusBadGateway)
@@ -145,7 +174,7 @@ func Err(key string) error {
 
 var UserFacingMessages = []string{
 	MsgCreateSuccess, MsgStatusChanged, MsgCancelled, MsgRefunded, MsgPaid,
-	ErrInvalidParam, ErrProjectRequired, ErrItemsRequired, ErrItemLimitExceeded,
+	ErrTaxRule, ErrTaxMode, ErrTaxRegion, ErrTaxFrozen, ErrCouponBatch, ErrDiscountFrozen, ErrCouponEligibility, ErrCouponContext, ErrPurchaseChanged, ErrInvalidParam, ErrProjectRequired, ErrItemsRequired, ErrItemLimitExceeded,
 	ErrQuantityInvalid, ErrCustomerEmailRequired, ErrCustomerEmailInvalid,
 	ErrOrderNoInvalid, ErrStatusInvalid,
 
@@ -168,6 +197,8 @@ var UserFacingMessages = []string{
 	MsgReturnRequested, MsgReturnCancelled,
 	ErrReturnItemsRequired, ErrReturnQuantityInvalid, ErrReturnQuantityExceeded,
 	ErrReturnReasonRequired, ErrReturnNotCancellable, ErrReturnOrderNotReturnable, ErrReturnRequestConflict,
+	ErrImportFile, ErrImportSize, ErrImportType, ErrImportRead, ErrImportEmpty,
+	ErrImportRows, ErrImportMode, ErrImportVariant, ErrImportPrice, ErrImportContact,
 	ErrInternal,
 }
 

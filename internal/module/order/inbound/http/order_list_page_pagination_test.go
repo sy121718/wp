@@ -5,6 +5,8 @@ import (
 	"errors"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
+	orderservice "go_wp/internal/module/order/service"
+	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/pagination"
@@ -19,6 +21,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 type orderPaginationService struct {
@@ -168,6 +171,12 @@ func TestOrderListPagesPaginationBaseline(t *testing.T) {
 			q := url.Values{"keyword": {"A+&"}, "project": {"p-1"}, "status": {"pending"}}
 			if kind == "orders" {
 				q.Set("paymentMethod", "paypal")
+				defFrom, defTo := orderservice.DefaultOrderListDateRange(time.Now())
+				if svc.from != defFrom || svc.to != defTo {
+					t.Fatalf("默认近 30 天窗口未透传到服务: got (%q, %q), want (%q, %q)", svc.from, svc.to, defFrom, defTo)
+				}
+				q.Set("from", defFrom)
+				q.Set("to", defTo)
 			}
 			if kind == "returns" {
 				q.Set("orderId", "42")
@@ -396,8 +405,178 @@ func TestOrderListDetailQueryPreservesFilters(t *testing.T) {
 func TestOrderEmptyResetIncludesDateAndProduct(t *testing.T) {
 	for _, query := range []string{"from=2026-10-01", "to=2026-10-05", "productId=11"} {
 		body := orderListPageRaw(t, "?project=p-1&"+query, &orderPaginationService{}, orderPaginationProjects{})
-		if !strings.Contains(body, `class="btn" href="/admin/orders?project=p-1">重置</a>`) {
+		if !strings.Contains(body, `href="/admin/orders?project=p-1&amp;reset=1" data-order-filter-reset>重置</a>`) {
 			t.Errorf("空态缺少重置入口：%s", query)
+		}
+	}
+}
+
+func TestOrderListPageDefault30DaysAndAllDates(t *testing.T) {
+	defFrom, defTo := orderservice.DefaultOrderListDateRange(time.Now())
+	svc := &orderPaginationService{total: 45}
+	body := orderListPageRaw(t, "?project=p-1", svc, orderPaginationProjects{})
+	if svc.from != defFrom || svc.to != defTo {
+		t.Fatalf("直接访问 /admin/orders 应默认筛选近 30 天(UTC): got (%q, %q), want (%q, %q)", svc.from, svc.to, defFrom, defTo)
+	}
+	for _, want := range []string{
+		`data-order-list-prefs`,
+		`查看全部历史`,
+		`allDates=1`,
+		`value="` + defFrom + `"`,
+		`value="` + defTo + `"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("默认近 30 天页面缺少 %q", want)
+		}
+	}
+
+	svcAll := &orderPaginationService{total: 45}
+	bodyAll := orderListPageRaw(t, "?project=p-1&allDates=1", svcAll, orderPaginationProjects{})
+	if svcAll.from != "" || svcAll.to != "" {
+		t.Fatalf("allDates=1 不应限制日期: got (%q, %q)", svcAll.from, svcAll.to)
+	}
+	for _, want := range []string{`当前正在查看全部历史订单`, `回到近 30 天`, `name="allDates" value="1"`} {
+		if !strings.Contains(bodyAll, want) {
+			t.Errorf("全部历史页面缺少 %q", want)
+		}
+	}
+	next := regexp.MustCompile(`href="([^"]*page=2[^"]*)"`).FindStringSubmatch(bodyAll)
+	if next == nil || !strings.Contains(next[1], "allDates=1") {
+		t.Fatalf("全部历史翻页链接未保留 allDates=1：%v", next)
+	}
+}
+
+func TestOrderListPageRendersAllTrackingNumbers(t *testing.T) {
+	svc := &orderPaginationService{
+		total: 1,
+		list: []*orderdto.OrderResp{{
+			ID:          201,
+			OrderNo:     "ORD-MULTI-TRACK",
+			Status:      "shipped",
+			Currency:    "USD",
+			Total:       9900,
+			TrackingNos: []string{"SF-PKG-001", "UPS-PKG-002", "DHL-PKG-003"},
+		}},
+	}
+	body := orderListPageRaw(t, "?project=p-1&allDates=1", svc, orderPaginationProjects{})
+	for _, tn := range []string{"SF-PKG-001", "UPS-PKG-002", "DHL-PKG-003"} {
+		if !strings.Contains(body, "<code>"+tn+"</code>") {
+			t.Errorf("订单列表未渲染全部包裹运单号 %q", tn)
+		}
+	}
+}
+
+type stubImportCatalog struct {
+	productcontract.ProductService
+	opts  []*productcontract.VariantOptionResp
+	snaps []*productcontract.VariantSnapshot
+}
+
+func (c stubImportCatalog) ListVariantOptions(context.Context, *productcontract.ListVariantOptionReq) ([]*productcontract.VariantOptionResp, error) {
+	return c.opts, nil
+}
+
+func (c stubImportCatalog) VariantSnapshots(context.Context, []string, string) ([]*productcontract.VariantSnapshot, error) {
+	return c.snaps, nil
+}
+
+type stubImportSvc struct {
+	commitCalled     bool
+	lastCommit       *orderdto.OrderImportCommitReq
+	lastAttachmentID int64
+	attachmentName   string
+	attachmentBody   []byte
+	real             *orderservice.Service
+}
+
+func (s *stubImportSvc) PreviewOrderImportAttachment(ctx context.Context, projectID, orderMode string,
+	attachmentID int64, variants []orderdto.OrderImportVariantOption) (*orderdto.OrderImportPreviewResp, error) {
+	s.lastAttachmentID = attachmentID
+	return s.real.PreviewOrderImport(ctx, projectID, orderMode, s.attachmentName, s.attachmentBody, variants)
+}
+
+func (s *stubImportSvc) CommitOrderImport(_ context.Context, req *orderdto.OrderImportCommitReq) (*orderdto.OrderImportPreviewResp, error) {
+	s.commitCalled = true
+	s.lastCommit = req
+	return &orderdto.OrderImportPreviewResp{
+		ProjectID:    req.ProjectID,
+		OrderMode:    req.OrderMode,
+		Committed:    true,
+		CreatedCount: len(req.Orders),
+		CreatedOrders: []orderdto.OrderImportCreatedItem{{
+			ID: 501, OrderNo: "GWP20261226IMP1", SheetName: "订单1", CustomerName: "张三", Total: 5980, Currency: "USD", ItemCount: 2,
+		}},
+	}, nil
+}
+
+func TestOrderImportDrawerPreviewAndCommitFlow(t *testing.T) {
+	catalog := stubImportCatalog{
+		opts: []*productcontract.VariantOptionResp{
+			{VariantID: "v-1", SKUCode: "SKU-DEMO-001", ProductName: "示例经典T恤", Enabled: true},
+		},
+		snaps: []*productcontract.VariantSnapshot{
+			{VariantID: "v-1", ProductID: "prod-1", ProjectID: "p-1", SKU: "SKU-DEMO-001", ProductName: "示例经典T恤", VariantLabel: "红色 / L", Price: 3500, Enabled: true},
+		},
+	}
+	impSvc := &stubImportSvc{real: &orderservice.Service{}}
+	h := &orderImportHandle{svc: impSvc, projects: orderPaginationProjects{}, catalog: catalog}
+
+	r := web.New(nil)
+	pageview.InstallOnRouter(r)
+	r.SetRenderer(templates.NewJetHTMLRender(adminTemplatesDir(t), true))
+	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	r.GET("/admin/orders/import/new", h.OrderImportForm).Fragment()
+	r.Stream().GET("/admin/orders/import/template", h.OrderImportTemplate)
+	r.GET("/admin/orders/import/preview", h.OrderImportPreview).Fragment()
+	r.POST("/admin/orders/import/commit", h.OrderImportCommit).Fragment()
+	if err := r.Group("/admin/orders/import").BindViews(); err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. 打开媒体库选表第一步抽屉（不带文件输入）
+	recForm := httptest.NewRecorder()
+	r.ServeHTTP(recForm, httptest.NewRequest(http.MethodGet, "/admin/orders/import/new?project=p-1", nil))
+	formHTML := recForm.Body.String()
+	if recForm.Code != http.StatusOK || !strings.Contains(formHTML, `data-attach-pick`) || !strings.Contains(formHTML, `data-drawer-step`) || strings.Contains(formHTML, `type="file"`) {
+		t.Fatalf("选表表单渲染异常: code=%d body=%s", recForm.Code, formHTML)
+	}
+
+	// 2. 下载模板
+	recTpl := httptest.NewRecorder()
+	r.ServeHTTP(recTpl, httptest.NewRequest(http.MethodGet, "/admin/orders/import/template", nil))
+	if recTpl.Code != http.StatusOK || recTpl.Body.Len() == 0 {
+		t.Fatalf("下载模板失败: code=%d len=%d", recTpl.Code, recTpl.Body.Len())
+	}
+
+	// 3. 按媒体库附件 ID 解析预览（GET + Query）
+	impSvc.attachmentName = "order-import-template.xlsx"
+	impSvc.attachmentBody = recTpl.Body.Bytes()
+	reqPrev := httptest.NewRequest(http.MethodGet, "/admin/orders/import/preview?projectId=p-1&orderMode=dropship&attachmentId=9", nil)
+	recPrev := httptest.NewRecorder()
+	r.ServeHTTP(recPrev, reqPrev)
+	if recPrev.Code != http.StatusOK || impSvc.lastAttachmentID != 9 {
+		t.Fatalf("解析预览失败: code=%d att=%d body=%s", recPrev.Code, impSvc.lastAttachmentID, recPrev.Body.String())
+	}
+	prevHTML := recPrev.Body.String()
+	for _, want := range []string{`data-write-builder="order-import"`, `id="ord-imp-name-0"`, `SKU-DEMO-001`, `精确匹配 100%`, `待人工确认`} {
+		if !strings.Contains(prevHTML, want) {
+			t.Errorf("预览片段缺少 %q", want)
+		}
+	}
+
+	// 4. JSON 整批提交并返回结果片段
+	commitJSON := `{"projectId":"p-1","orderMode":"dropship","orders":[{"sheetName":"订单1","customerName":"张三","customerEmail":"buyer1@example.com","items":[{"variantId":"v-1","quantity":2,"unitPrice":"29.90"}]}]}`
+	reqCommit := httptest.NewRequest(http.MethodPost, "/admin/orders/import/commit", strings.NewReader(commitJSON))
+	reqCommit.Header.Set("Content-Type", "application/json")
+	recCommit := httptest.NewRecorder()
+	r.ServeHTTP(recCommit, reqCommit)
+	if recCommit.Code != http.StatusOK || !impSvc.commitCalled {
+		t.Fatalf("整批提交失败: code=%d called=%v body=%s", recCommit.Code, impSvc.commitCalled, recCommit.Body.String())
+	}
+	commitHTML := recCommit.Body.String()
+	for _, want := range []string{`GWP20261226IMP1`, `/admin/orders/detail?project=p-1&amp;orderId=501`, `/admin/orders/pending?project=p-1`} {
+		if !strings.Contains(commitHTML, want) {
+			t.Errorf("结果片段缺少 %q: %s", want, commitHTML)
 		}
 	}
 }

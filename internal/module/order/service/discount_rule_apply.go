@@ -8,27 +8,21 @@ import (
 
 	orderdto "go_wp/internal/module/order/dto"
 	ordermodel "go_wp/internal/module/order/model"
+	productcontract "go_wp/internal/module/product/contract"
+	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 )
 
-// categoryIDsOf 解析订单行的分类快照（字符串数组）。
+// categoryIDsOf 从购买事实取分类身份；展示快照保留名称，不能把名称当成促销条件的ID。
 func categoryIDsOf(it *ordermodel.OrderItemEntity) []string {
-	if it == nil || len(it.CategorySnapshot) == 0 {
+	if it == nil {
 		return nil
 	}
-	var ids []string
-	if json.Unmarshal(it.CategorySnapshot, &ids) == nil {
-		return ids
+	var fact productcontract.PurchaseSnapshot
+	if json.Unmarshal(it.PurchaseSnapshot, &fact) != nil {
+		return nil
 	}
-	var objs []map[string]any
-	if json.Unmarshal(it.CategorySnapshot, &objs) == nil {
-		for _, o := range objs {
-			if v, ok := o["id"].(string); ok && v != "" {
-				ids = append(ids, v)
-			}
-		}
-	}
-	return ids
+	return fact.CategoryIDs
 }
 
 func (s *Service) listDiscountRulesCached(ctx context.Context, projectID string) ([]*ordermodel.DiscountRuleEntity, error) {
@@ -36,7 +30,7 @@ func (s *Service) listDiscountRulesCached(ctx context.Context, projectID string)
 	if pid == "" {
 		return nil, nil
 	}
-	if rows, ok := s.orderDiscountRulesCache().Get(pid); ok {
+	if rows, ok := s.orderDiscountRulesCache().Get(pid); ok && !database.InTx(ctx) {
 		return rows, nil
 	}
 	rows, err := s.orders.ListDiscountRules(ctx, pid)

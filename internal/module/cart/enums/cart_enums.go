@@ -55,6 +55,9 @@ const (
 
 const ErrInternal = "ErrCartInternal"
 
+const ErrQuoteChanged = "crtPriceChanged"
+const ErrQuoteExisting = "crtQuoteExists"
+
 // ErrRecoveryOff 表示弃购挽回（或召回券）未开启。
 const ErrRecoveryOff = "ErrRecoveryOff"
 
@@ -76,6 +79,8 @@ var UserFacingMessages = []string{
 func Err(key string) error {
 	status := http.StatusBadRequest
 	switch key {
+	case ErrQuoteChanged, ErrQuoteExisting:
+		status = http.StatusConflict
 	case ErrInternal:
 		status = http.StatusInternalServerError
 	case ErrVariantNotFound, ErrCartItemAbsent, ErrCallbackOrderMissing:

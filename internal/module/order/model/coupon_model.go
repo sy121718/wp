@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
 )
 
@@ -25,8 +26,10 @@ const (
 )
 
 type CouponEntity struct {
-	ID        uint64 `gorm:"column:id;primaryKey"`
-	ProjectID string `gorm:"column:project_id"`
+	Eligibility json.RawMessage `gorm:"column:eligibility;type:jsonb;not null;default:'{}'"`
+	AutoApply   bool            `gorm:"column:auto_apply;not null;default:false"`
+	ID          uint64          `gorm:"column:id;primaryKey"`
+	ProjectID   string          `gorm:"column:project_id"`
 
 	Code string `gorm:"column:code"`
 	Name string `gorm:"column:name"`
@@ -518,4 +521,33 @@ func (m *CouponModel) DeleteByIDsTx(ctx context.Context, tx *gorm.DB, projectID 
 		Where("project_id = ? AND id IN ?", projectID, ids).
 		Delete(&CouponEntity{})
 	return res.RowsAffected, res.Error
+}
+
+// AutomaticCandidates 一次取本工程自动券，锁内复核时锁住候选行，禁截断后悄悄换最优结果。
+func (m *CouponModel) AutomaticCandidates(ctx context.Context, projectID string, afterID uint64, limit int, now time.Time) (rows []*CouponEntity, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.WithContext(ctx).Where("project_id=? AND auto_apply AND status=? AND id>?", projectID, CouponStatusEnabled, afterID).Where("(starts_at IS NULL OR starts_at<=?) AND (ends_at IS NULL OR ends_at>=?) AND (max_uses=0 OR used_count<max_uses)", now, now).Order("id").Limit(limit)
+		if database.InTx(ctx) {
+			q = q.Clauses(clause.Locking{Strength: "UPDATE"})
+		}
+		return q.Find(&rows).Error
+	})
+	return
+}
+func (m *CouponModel) RedemptionCountsForUser(ctx context.Context, projectID string, ids []uint64, userID uint64) (map[uint64]int64, error) {
+	out := map[uint64]int64{}
+	if len(ids) == 0 || userID == 0 {
+		return out, nil
+	}
+	var rows []struct {
+		CouponID uint64
+		N        int64
+	}
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&CouponRedemptionEntity{}).Select("coupon_id,COUNT(*) AS n").Where("project_id=? AND coupon_id IN ? AND user_id=?", projectID, ids, userID).Group("coupon_id").Scan(&rows).Error
+	})
+	for _, r := range rows {
+		out[r.CouponID] = r.N
+	}
+	return out, err
 }

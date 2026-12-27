@@ -2,6 +2,7 @@ package orderservice
 
 import (
 	"context"
+	"errors"
 	json "go_wp/pkg/jsonx"
 	"testing"
 
@@ -174,5 +175,29 @@ func TestGuestAccountUsesBillingAddressPreferentially(t *testing.T) {
 	if guest2.lastIn == nil || guest2.lastIn.Country != "CN" || guest2.lastIn.City != "杭州" ||
 		guest2.lastIn.Address != "文三路 88 号" || guest2.lastIn.Postcode != "310000" {
 		t.Fatalf("账单地址留空时应回退收货地址，实际 %+v", guest2.lastIn)
+	}
+}
+
+// 数据库错误不能被当作匿名顾客，从而跳过会员和每人限次。
+type failingGuestLookup struct {
+	usercontract.GuestAccountProvisioner
+	err error
+}
+
+func (f failingGuestLookup) LookupGuestAccount(context.Context, string) (uint64, bool, error) {
+	return 0, false, f.err
+}
+func TestPricingIdentityLookupFailureStopsCheckout(t *testing.T) {
+	cause := errors.New("guest database unavailable")
+	s := &Service{guest: failingGuestLookup{err: cause}}
+	req := &orderdto.CreateOrderReq{ProjectID: "project", CustomerEmail: "buyer@example.com", Items: []orderdto.OrderItemReq{{VariantID: "variant", Quantity: 1}}, Shipping: orderdto.OrderAddress{Name: "Buyer", Address: "Road"}}
+	if _, err := s.QuoteCheckout(t.Context(), req); !errors.Is(err, cause) {
+		t.Fatalf("必须保留查询错误: %v", err)
+	}
+	if req.PricingIdentityFrozen {
+		t.Fatal("查询失败不能冻结匿名身份")
+	}
+	if _, err := s.resolveDraftUserID(t.Context(), req); !errors.Is(err, cause) {
+		t.Fatalf("建单身份错误未传播: %v", err)
 	}
 }

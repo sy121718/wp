@@ -2,6 +2,7 @@ package cartdto
 
 import (
 	ordercontract "go_wp/internal/module/order/contract"
+	productcontract "go_wp/internal/module/product/contract"
 )
 
 type TrackCookies struct {
@@ -14,17 +15,21 @@ type TrackCookies struct {
 }
 
 type CartAddReq struct {
-	ProjectID  string  `json:"projectId" form:"projectId" binding:"required,uuid"`
-	VariantID  string  `json:"variantId" form:"variantId" binding:"required,uuid"`
-	Quantity   int     `json:"quantity" form:"quantity"`
-	Cookie     string  `json:"-" form:"-"`
-	VisitorKey string  `json:"-" form:"-"`
-	UserID     *uint64 `json:"-" form:"-"`
+	Selections          []productcontract.PurchaseSelectionReq `json:"selections" form:"-"`
+	SelectionItemIDs    []string                               `json:"-" form:"selectionItemId"`
+	SelectionVariantIDs []string                               `json:"-" form:"selectionVariantId"`
+	SelectionQuantities []string                               `json:"-" form:"selectionQuantity"`
+	ProjectID           string                                 `json:"projectId" form:"projectId" binding:"required,uuid"`
+	VariantID           string                                 `json:"variantId" form:"variantId" binding:"required,uuid"`
+	Quantity            int                                    `json:"quantity" form:"quantity"`
+	Cookie              string                                 `json:"-" form:"-"`
+	VisitorKey          string                                 `json:"-" form:"-"`
+	UserID              *uint64                                `json:"-" form:"-"`
 }
 
 type CartSetQuantityReq struct {
 	ProjectID  string  `json:"projectId" form:"projectId" binding:"required,uuid"`
-	VariantID  string  `json:"variantId" form:"variantId" binding:"required,uuid"`
+	LineID     string  `json:"lineId" form:"lineId" binding:"required,uuid"`
 	Quantity   *int    `json:"quantity" form:"quantity" binding:"required"`
 	Cookie     string  `json:"-" form:"-"`
 	VisitorKey string  `json:"-" form:"-"`
@@ -39,13 +44,17 @@ type CartViewReq struct {
 }
 
 type CartCheckoutReq struct {
-	PaymentMethod  string `form:"paymentMethod" json:"paymentMethod" binding:"max=40"`
-	PaymentToken   string `form:"paymentToken" json:"paymentToken" binding:"max=4096"`
-	PaymentSession string `form:"paymentSession" json:"paymentSession" binding:"max=512"`
-	ReturnURL      string `form:"returnUrl" json:"returnUrl" binding:"max=1000"`
-	CancelURL      string `form:"cancelUrl" json:"cancelUrl" binding:"max=1000"`
-	ProjectID      string `json:"projectId" form:"projectId" binding:"required,uuid"`
-	Cookie         string `json:"-" form:"-"`
+	AcquisitionID       string `json:"-" form:"-"`
+	AcquisitionActorKey string `json:"-" form:"-"`
+	CheckoutActorKey    string `json:"-" form:"-"`
+	QuoteToken          string `json:"quoteToken" form:"quoteToken" binding:"max=4096"`
+	PaymentMethod       string `form:"paymentMethod" json:"paymentMethod" binding:"max=40"`
+	PaymentToken        string `form:"paymentToken" json:"paymentToken" binding:"max=4096"`
+	PaymentSession      string `form:"paymentSession" json:"paymentSession" binding:"max=512"`
+	ReturnURL           string `form:"returnUrl" json:"returnUrl" binding:"max=1000"`
+	CancelURL           string `form:"cancelUrl" json:"cancelUrl" binding:"max=1000"`
+	ProjectID           string `json:"projectId" form:"projectId" binding:"required,uuid"`
+	Cookie              string `json:"-" form:"-"`
 
 	Email string `json:"email" form:"email"`
 	Name  string `json:"name" form:"name"`

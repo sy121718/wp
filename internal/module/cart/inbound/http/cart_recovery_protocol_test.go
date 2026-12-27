@@ -23,9 +23,11 @@ func TestCartRecoveryFragmentProtocol(t *testing.T) {
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	h := &CartAdminHandle{}
-	g := router.Group("/admin").Fragment()
+	g := router.Group("/admin").Page()
 	g.SuccessFragment().POST("/cart/abandoned/coupon", h.RecoveryCoupon)
-	g.SuccessFragment().POST("/cart/abandoned/email", h.RecoveryEmail)
+	g.POST("/cart/abandoned/email", h.RecoveryEmail)
+	g.POST("/cart/abandoned/note", h.RecoveryNote)
+	g.Fragment().GET("/cart/abandoned/logs", h.RecoveryLogsDrawer)
 	if err := g.BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -41,6 +43,12 @@ func TestCartRecoveryFragmentProtocol(t *testing.T) {
 			if rec.Code != http.StatusBadRequest {
 				t.Fatalf("期望 400，实际 %d，body=%s", rec.Code, rec.Body.String())
 			}
+			if strings.HasSuffix(path, "/email") {
+				if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
+					t.Fatalf("邮件序列操作必须返回Action: %s", rec.Body.String())
+				}
+				return
+			}
 			if rec.Header().Get("X-UI-Action") != "" {
 				t.Fatalf("Fragment 路由不应返回 X-UI-Action，实际 %q", rec.Header().Get("X-UI-Action"))
 			}
@@ -52,4 +60,35 @@ func TestCartRecoveryFragmentProtocol(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("/admin/cart/abandoned/note-action", func(t *testing.T) {
+		form := url.Values{}
+		req := httptest.NewRequest(http.MethodPost, "/admin/cart/abandoned/note", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusUnprocessableEntity && rec.Code != http.StatusBadRequest {
+			t.Fatalf("期望 400/422，实际 %d，body=%s", rec.Code, rec.Body.String())
+		}
+		if rec.Header().Get("X-UI-Action") != "1" {
+			t.Fatalf("Action 路由必须返回 X-UI-Action: 1，实际 %q", rec.Header().Get("X-UI-Action"))
+		}
+		if !strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
+			t.Fatalf("Action 路由期望 application/json，实际 %q", rec.Header().Get("Content-Type"))
+		}
+	})
+
+	t.Run("/admin/cart/abandoned/logs-fragment", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/admin/cart/abandoned/logs", nil)
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("缺参期望 400，实际 %d，body=%s", rec.Code, rec.Body.String())
+		}
+		if !strings.Contains(rec.Header().Get("Content-Type"), "text/html") {
+			t.Fatalf("Fragment 路由期望 text/html，实际 %q", rec.Header().Get("Content-Type"))
+		}
+	})
 }

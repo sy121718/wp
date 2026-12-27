@@ -15,10 +15,11 @@ import (
 
 type stubOrderQuote struct {
 	ordercontract.OrderService
-	lastQuoteReq *ordercontract.DiscountQuoteReq
-	quoteResp    *ordercontract.DiscountQuoteResp
-	couponResp   *ordercontract.CouponValidateResp
-	createdOrder *ordercontract.CreateOrderReq
+	lastQuoteReq  *ordercontract.DiscountQuoteReq
+	quoteResp     *ordercontract.DiscountQuoteResp
+	couponResp    *ordercontract.CouponValidateResp
+	createdOrder  *ordercontract.CreateOrderReq
+	checkoutQuote *ordercontract.CheckoutQuote
 }
 
 func (s *stubOrderQuote) QuoteDiscountRules(_ context.Context, req *ordercontract.DiscountQuoteReq) (*ordercontract.DiscountQuoteResp, error) {
@@ -65,10 +66,11 @@ func TestFillRuleDiscountSkipsMissingItems(t *testing.T) {
 	orders := &stubOrderQuote{quoteResp: &ordercontract.DiscountQuoteResp{Amount: 500, FreeShipping: false}}
 	svc := &Service{orders: orders}
 	res := &cartdto.CartSnapshot{
-		Total: 2000,
+		Total:       2000,
+		PricedLines: &productcontract.PurchaseQuote{Subtotal: 2000, Lines: []*productcontract.PurchaseLineQuote{{PriceValid: true, Quantity: 2, UnitPrice: 1000, LineTotal: 2000, Variant: &productcontract.VariantSnapshot{VariantID: "v-ok"}}}},
 		Items: []*cartdto.CartItem{
-			{VariantID: "v-ok", Quantity: 2, Missing: false},
-			{VariantID: "v-miss", Quantity: 1, Missing: true},
+			{VariantID: "v-ok", Quantity: 2, PriceValid: true},
+			{VariantID: "v-miss", Quantity: 1, PriceValid: false},
 		},
 	}
 	svc.fillRuleDiscount(context.Background(), "p-1", nil, cartPayload{}, res)
@@ -140,34 +142,34 @@ func TestSaveCartSettingsValidationAndFormParsing(t *testing.T) {
 	}
 }
 
-func TestCheckoutFreeShippingUsesPostDiscountSubtotal(t *testing.T) {
+func TestCheckoutPassesAuthoritativeQuoteWithoutRepricing(t *testing.T) {
 	codec := cookieCodec{secret: []byte("secret-key")}
-	cookie, err := codec.encode(cartPayload{V: cartCookieVersion, I: []cartPayloadLine{{VariantID: "v-1", Quantity: 1}}})
+	cookie, err := codec.encode(cartPayload{I: []cartPayloadLine{{VariantID: "v-1", Quantity: 1}}})
 	if err != nil {
-		t.Fatalf("encode cookie: %v", err)
+		t.Fatal(err)
 	}
-	orders := &stubOrderQuote{
-		quoteResp:  &ordercontract.DiscountQuoteResp{Amount: 3000},
-		couponResp: &ordercontract.CouponValidateResp{Usable: true, DiscountAmount: 1000},
+	orders := &stubOrderQuote{checkoutQuote: &ordercontract.CheckoutQuote{Subtotal: 10000, CouponDiscount: 1000, RulesDiscount: 3000, ShippingTotal: 800, Total: 6800}}
+	svc := &Service{codec: codec, orders: orders}
+	if _, err = svc.Checkout(t.Context(), &cartdto.CartCheckoutReq{ProjectID: "p-1", Cookie: cookie, Email: "a@b.com", Name: "张三", Phone: "13800138000", CouponCode: "SAVE10", RequestID: "req-1", Shipping: ordercontract.OrderAddress{Address: "测试地址"}}); err != nil {
+		t.Fatal(err)
 	}
-	product := &stubShippingProduct{snaps: []*productcontract.VariantSnapshot{
-		{VariantID: "v-1", ProjectID: "p-1", Price: 10000, Enabled: true, Published: true},
-	}}
-	svc := &Service{
-		codec:          codec,
-		orders:         orders,
-		product:        product,
-		shippingPolicy: &stubShippingPolicy{policy: shippingPolicyOf(800, 8000)},
+	if orders.createdOrder == nil || orders.createdOrder.ExpectedCheckout != orders.checkoutQuote || orders.createdOrder.ShippingTotal != 0 {
+		t.Fatalf("必须交付订单权威报价，cart不补算运费: %+v", orders.createdOrder)
 	}
-	// 原价 10000 >= 8000，但减规则折扣 3000 与券 1000 后净额 6000 < 8000，应收取运费 800。
-	if _, err := svc.Checkout(context.Background(), &cartdto.CartCheckoutReq{
-		ProjectID: "p-1", Cookie: cookie, Email: "a@b.com", Name: "张三", Phone: "13800138000",
-		CouponCode: "SAVE10", RequestID: "req-1",
-		Shipping: ordercontract.OrderAddress{Address: "测试地址"},
-	}); err != nil {
-		t.Fatalf("Checkout failed: %v", err)
+}
+
+func (s *stubOrderQuote) QuoteCheckout(_ context.Context, _ *ordercontract.CreateOrderReq) (*ordercontract.CheckoutQuote, error) {
+	return s.checkoutQuote, nil
+}
+
+func (s *stubOrderQuote) QuoteCartPricing(_ context.Context, req *ordercontract.CartPricingReq) (*ordercontract.CartPricingResp, error) {
+	s.lastQuoteReq = &ordercontract.DiscountQuoteReq{ProjectID: req.ProjectID, UserID: req.UserID, Items: req.Items, PurchaseQuote: req.PurchaseQuote}
+	total := req.PurchaseQuote.Subtotal
+	out := &ordercontract.CartPricingResp{Total: total}
+	if s.quoteResp != nil {
+		out.RulesDiscount = s.quoteResp.Amount
+		out.FreeShipping = s.quoteResp.FreeShipping
+		out.Total = max(int64(0), total-s.quoteResp.Amount)
 	}
-	if orders.createdOrder == nil || orders.createdOrder.ShippingTotal != 800 {
-		t.Fatalf("折后净额 6000 未达免邮门槛 8000，应收运费 800，实际 %+v", orders.createdOrder)
-	}
+	return out, nil
 }

@@ -244,3 +244,14 @@ func (h *WorkbenchHandle) SaveShippingAddress(c *web.Ctx) error {
 
 	return h.svc.SaveShippingAddress(c.Context(), req)
 }
+
+func (h *WorkbenchHandle) CreateAftersaleCustom(c *web.Ctx) error {
+	req, err := binding.Form[orderdto.AftersaleCreateForm](c)
+	if err != nil {
+		return err
+	}
+	req.AllowCustomComposition = true
+	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
+	_, err = h.svc.CreateAftersale(c.Context(), req)
+	return err
+}

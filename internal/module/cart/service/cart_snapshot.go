@@ -44,23 +44,28 @@ func (s *Service) recordCartSnapshot(ctx context.Context, projectID, visitor str
 		status = "cleared"
 	}
 	now := time.Now().UTC()
+	var uid *uint64
+	if userID != nil && *userID > 0 {
+		v := *userID
+		uid = &v
+	}
 	if err := s.snapshots.UpsertSnapshot(ctx, &cartmodel.SnapshotEntity{
 		ID: uuid.NewString(), ProjectID: projectID, SiteID: siteID, VisitorKey: key, Items: items,
 		LineCount: snap.LineCount, ItemCount: snap.ItemCount, Total: snap.Total, Currency: snap.Currency,
-		Status: status, LastActiveAt: now, CreateTime: now, UpdateTime: now,
+		Status: status, LastActiveAt: now, UserID: uid, CreateTime: now, UpdateTime: now,
 	}); err != nil {
 		logger.Scene("cart").With("project_id", projectID).With("site_id", siteID).Error(err, "写入购物车快照失败")
 	}
-	if status == "active" && userID != nil && *userID > 0 && s.userEmail != nil {
-		if em, uerr := s.userEmail(ctx, *userID); uerr == nil && strings.TrimSpace(em) != "" {
-			s.rememberCartEmail(ctx, projectID, key, em)
+	if status == "active" && uid != nil && s.userEmail != nil {
+		if em, uerr := s.userEmail(ctx, *uid); uerr == nil && strings.TrimSpace(em) != "" {
+			s.rememberCartEmail(ctx, projectID, key, em, uid)
 		}
 	}
 }
 
-// markCartCompleted 在下单成功后把访客快照置为 completed；
+// markCartCompleted 在下单成功后把访客快照置为 completed，并回填 user_id 与 last_order_id；
 // 若此前该快照已进入「弃购」区间（active 且最后活跃早于判定阈值），同时回填 recovered_at。
-func (s *Service) markCartCompleted(ctx context.Context, projectID, visitor string) {
+func (s *Service) markCartCompleted(ctx context.Context, projectID, visitor string, userID *uint64, orderID uint64) {
 	if s == nil || s.snapshots == nil {
 		return
 	}
@@ -81,15 +86,20 @@ func (s *Service) markCartCompleted(ctx context.Context, projectID, visitor stri
 			recoveredAt = &t
 		}
 	}
+	var oid *uint64
+	if orderID > 0 {
+		v := orderID
+		oid = &v
+	}
 	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
-	if err := s.snapshots.MarkCompleted(cleanupCtx, projectID, siteID, key, now, recoveredAt); err != nil {
+	if err := s.snapshots.MarkCompleted(cleanupCtx, projectID, siteID, key, now, recoveredAt, userID, oid); err != nil {
 		logger.Scene("cart").With("project_id", projectID).With("site_id", siteID).Error(err, "标记购物车快照已完成失败")
 	}
 }
 
-// rememberCartEmail 在结算流程里尽力记下访客邮箱（供弃购召回邮件使用；未接线/缺访客键或站点归属时静默跳过）。
-func (s *Service) rememberCartEmail(ctx context.Context, projectID, visitor, email string) {
+// rememberCartEmail 在结算流程里尽力记下访客邮箱与已登录客户 ID（供弃购召回与客户归档使用）。
+func (s *Service) rememberCartEmail(ctx context.Context, projectID, visitor, email string, userID *uint64) {
 	if s == nil || s.snapshots == nil {
 		return
 	}
@@ -98,7 +108,7 @@ func (s *Service) rememberCartEmail(ctx context.Context, projectID, visitor, ema
 	if key == "" || projectID == "" || siteID == "" || em == "" || len(em) > 120 {
 		return
 	}
-	if err := s.snapshots.SetEmail(ctx, projectID, siteID, key, em, time.Now().UTC()); err != nil {
+	if err := s.snapshots.SetEmail(ctx, projectID, siteID, key, em, userID, time.Now().UTC()); err != nil {
 		logger.Scene("cart").With("project_id", projectID).With("site_id", siteID).Warn("更新购物车快照邮箱失败: " + err.Error())
 	}
 }

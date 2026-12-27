@@ -110,6 +110,12 @@ func (s *Service) accountAftersaleWarehouseTx(ctx context.Context, tx *gorm.DB, 
 			}
 			net -= restocked
 		}
+		// 完结后补发若填写了 >0 补发单价，按主币种冲减本次售后净成本（不改冻结原单头）。
+		if rt.ServiceType == afterReship {
+			if addedRev := reshipSnapshotRevenue(rt.ReshipItems); addedRev > 0 {
+				net -= convertCents(addedRev, s.orderBaseRate(order))
+			}
+		}
 		id, err := s.recordAftersaleAdjustmentTx(ctx, tx, rt, "after_sale_cost", i18n.GetDefaultCurrency(), net, net, now)
 		if err != nil {
 			return err
@@ -121,6 +127,32 @@ func (s *Service) accountAftersaleWarehouseTx(ctx context.Context, tx *gorm.DB, 
 		return err
 	}
 	return nil
+}
+
+func reshipSnapshotRevenue(raw []byte) int64 {
+	var total int64
+	for _, rec := range decodeReshipSnapshots(raw) {
+		if rec.LineTotal > 0 {
+			total += rec.LineTotal
+		}
+	}
+	return total
+}
+
+func reshipSnapshotOrderItemIDs(raw []byte) []uint64 {
+	seen := make(map[uint64]struct{})
+	var ids []uint64
+	for _, rec := range decodeReshipSnapshots(raw) {
+		if rec.OrderItemID == 0 {
+			continue
+		}
+		if _, ok := seen[rec.OrderItemID]; ok {
+			continue
+		}
+		seen[rec.OrderItemID] = struct{}{}
+		ids = append(ids, rec.OrderItemID)
+	}
+	return ids
 }
 
 func shipmentCostCents(facts *inventorycontract.OutboundOrderFacts) (cost, shipping int64) {
@@ -227,15 +259,33 @@ func (s *Service) CancelAftersale(ctx context.Context, req *orderdto.AftersaleAc
 		if err := s.inventory.CancelAftersaleDraftsTx(ctx, tx, row.ProjectID, row.OutboundSourceRef, row.ReturnInboundRef); err != nil {
 			return err
 		}
-		_, rt, err := s.lockAftersaleTx(ctx, tx, row)
+		order, rt, err := s.lockAftersaleTx(ctx, tx, row)
 		if err != nil {
 			return err
 		}
 		if rt.Status != ordermodel.ReturnStatusApproved {
 			return orderenums.Err(orderenums.ErrReturnNotCancellable)
 		}
+		now := time.Now().UTC()
+		if rt.ServiceType == afterReship {
+			if itemIDs := reshipSnapshotOrderItemIDs(rt.ReshipItems); len(itemIDs) > 0 {
+				if err := s.items.DeleteByIDsTx(ctx, tx, rt.OrderID, itemIDs); err != nil {
+					return err
+				}
+			}
+			if addedRev := reshipSnapshotRevenue(rt.ReshipItems); addedRev > 0 && order.FrozenAt == nil {
+				sub := max(int64(0), order.Subtotal-addedRev)
+				tot := max(int64(0), order.Total-addedRev)
+				base := max(int64(0), order.BaseTotal-convertCents(addedRev, s.orderBaseRate(order)))
+				if err := s.orders.PatchTx(ctx, tx, order.ProjectID, order.ID, map[string]any{
+					"subtotal": sub, "total": tot, "base_total": base, "update_time": now,
+				}); err != nil {
+					return err
+				}
+			}
+		}
 		return s.returns.UpdateFieldsTx(ctx, tx, rt.ProjectID, rt.ID, map[string]any{
-			"status": ordermodel.ReturnStatusCancelled, "update_time": time.Now().UTC(),
+			"status": ordermodel.ReturnStatusCancelled, "update_time": now,
 		})
 	})
 }

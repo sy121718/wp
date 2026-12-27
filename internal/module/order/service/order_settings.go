@@ -41,6 +41,7 @@ func (s *Service) GetOrderSettings(ctx context.Context, projectID string) (*orde
 			UnpaidCancelMinutes: row.UnpaidCancelMinutes, PendingRemindDays: row.PendingRemindDays,
 			ReturnWindowDays: row.ReturnWindowDays, OrderNoPrefix: row.OrderNoPrefix,
 			AutoFinishEnabled: row.AutoFinishEnabled, AutoFinishDays: row.AutoFinishDays,
+			AllowUnreservedOrder: row.AllowUnreservedOrder, AutoDispatchOnReserved: row.AutoDispatchOnReserved,
 		}
 	}
 	s.orderSettingsCache().Set(pid, *out)
@@ -72,6 +73,7 @@ func (s *Service) SaveOrderSettings(ctx context.Context, projectID string, in *o
 		UnpaidCancelMinutes: in.UnpaidCancelMinutes, PendingRemindDays: in.PendingRemindDays,
 		ReturnWindowDays: in.ReturnWindowDays, OrderNoPrefix: strings.TrimSpace(in.OrderNoPrefix),
 		AutoFinishEnabled: in.AutoFinishEnabled, AutoFinishDays: in.AutoFinishDays,
+		AllowUnreservedOrder: in.AllowUnreservedOrder, AutoDispatchOnReserved: in.AutoDispatchOnReserved,
 		CreateTime: now, UpdateTime: now,
 	}
 	if err := s.orders.Transaction(ctx, func(tx *gorm.DB) error {

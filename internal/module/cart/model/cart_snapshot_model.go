@@ -31,6 +31,8 @@ type SnapshotEntity struct {
 	RecoveredAt         *time.Time `gorm:"column:recovered_at"`
 	RecoveryAttempts    int        `gorm:"column:recovery_attempts;not null"`
 	Email               string     `gorm:"column:email;not null"`
+	UserID              *uint64    `gorm:"column:user_id"`
+	LastOrderID         *uint64    `gorm:"column:last_order_id"`
 	CreateTime          time.Time  `gorm:"column:create_time;not null"`
 	UpdateTime          time.Time  `gorm:"column:update_time;not null"`
 }
@@ -62,6 +64,8 @@ func (m *Model) UpsertSnapshot(ctx context.Context, e *SnapshotEntity) error {
 				"recovery_email_sent_at": gorm.Expr("CASE WHEN " + shouldReset + " THEN NULL ELSE cart_snapshots.recovery_email_sent_at END"),
 				"recovered_at":           gorm.Expr("CASE WHEN " + shouldReset + " THEN NULL ELSE cart_snapshots.recovered_at END"),
 				"recovery_attempts":      gorm.Expr("CASE WHEN " + shouldReset + " THEN 0 ELSE cart_snapshots.recovery_attempts END"),
+				"user_id":                gorm.Expr("COALESCE(EXCLUDED.user_id, cart_snapshots.user_id)"),
+				"last_order_id":          gorm.Expr("CASE WHEN " + shouldReset + " THEN NULL ELSE cart_snapshots.last_order_id END"),
 			}),
 		}).Create(e).Error
 	})
@@ -76,20 +80,52 @@ func (m *Model) MarkStatus(ctx context.Context, projectID, siteID, visitorKey, s
 	})
 }
 
+// SnapshotFilter 描述弃购监控查询的筛选条件。
+type SnapshotFilter struct {
+	ProjectID string
+	Status    string
+	Keyword   string
+	From      *time.Time
+	To        *time.Time
+	Cutoff    time.Time
+}
+
+func applySnapshotFilter(q *gorm.DB, f SnapshotFilter) *gorm.DB {
+	q = q.Where("project_id = ?", f.ProjectID)
+	switch f.Status {
+	case "abandoned":
+		q = q.Where("status = 'active' AND last_active_at < ?", f.Cutoff)
+	case "active":
+		q = q.Where("status = 'active' AND last_active_at >= ?", f.Cutoff)
+	case "completed":
+		q = q.Where("status = 'completed'")
+	default:
+		q = q.Where("status <> 'cleared'")
+	}
+	if f.From != nil {
+		q = q.Where("last_active_at >= ?", *f.From)
+	}
+	if f.To != nil {
+		q = q.Where("last_active_at < ?", *f.To)
+	}
+	if kw := strings.TrimSpace(f.Keyword); kw != "" {
+		like := "%" + kw + "%"
+		q = q.Where("(email ILIKE ? OR visitor_key ILIKE ? OR recovery_coupon_code ILIKE ?)", like, like, like)
+	}
+	return q
+}
+
 // ListSnapshots 按展示状态筛选快照并分页；cutoff 之前仍为 active 的即「已弃购」。
 func (m *Model) ListSnapshots(ctx context.Context, projectID, status string, cutoff time.Time, resolve pagination.Range) (rows []*SnapshotEntity, total int64, err error) {
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.WithContext(ctx).Model(&SnapshotEntity{}).Where("project_id = ?", projectID)
-		switch status {
-		case "abandoned":
-			q = q.Where("status = 'active' AND last_active_at < ?", cutoff)
-		case "active":
-			q = q.Where("status = 'active' AND last_active_at >= ?", cutoff)
-		case "completed":
-			q = q.Where("status = 'completed'")
-		default:
-			q = q.Where("status <> 'cleared'")
-		}
+	return m.ListSnapshotsFiltered(ctx, SnapshotFilter{
+		ProjectID: projectID, Status: status, Cutoff: cutoff,
+	}, resolve)
+}
+
+// ListSnapshotsFiltered 按工程、状态、日期区间与关键词筛选快照并分页。
+func (m *Model) ListSnapshotsFiltered(ctx context.Context, f SnapshotFilter, resolve pagination.Range) (rows []*SnapshotEntity, total int64, err error) {
+	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
+		q := applySnapshotFilter(tx.WithContext(ctx).Model(&SnapshotEntity{}), f)
 		if cerr := q.Count(&total).Error; cerr != nil {
 			return cerr
 		}
@@ -99,26 +135,68 @@ func (m *Model) ListSnapshots(ctx context.Context, projectID, status string, cut
 	return rows, total, err
 }
 
+// ListSnapshotsByCustomer 按已登录客户 ID 或邮箱查询其在本工程内的购物车快照（不含 cleared）。
+func (m *Model) ListSnapshotsByCustomer(ctx context.Context, projectID string, userID uint64, email string, limit int) (rows []*SnapshotEntity, err error) {
+	if strings.TrimSpace(projectID) == "" || (userID == 0 && strings.TrimSpace(email) == "") {
+		return nil, nil
+	}
+	if limit <= 0 || limit > 50 {
+		limit = 10
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.WithContext(ctx).Model(&SnapshotEntity{}).
+			Where("project_id = ? AND status <> 'cleared'", projectID)
+		em := strings.TrimSpace(email)
+		switch {
+		case userID > 0 && em != "":
+			q = q.Where("(user_id = ? OR LOWER(email) = LOWER(?))", userID, em)
+		case userID > 0:
+			q = q.Where("user_id = ?", userID)
+		default:
+			q = q.Where("LOWER(email) = LOWER(?)", em)
+		}
+		return q.Order("last_active_at DESC").Limit(limit).Find(&rows).Error
+	})
+	return rows, err
+}
+
 // CountSnapshotsByStatus 用单次聚合 SQL 返回 active / abandoned / completed 三态快照总数。
 func (m *Model) CountSnapshotsByStatus(ctx context.Context, projectID string, cutoff time.Time) (map[string]int64, error) {
-	out := map[string]int64{"active": 0, "abandoned": 0, "completed": 0}
+	return m.CountSnapshotsFiltered(ctx, projectID, cutoff, nil, nil, "")
+}
+
+// CountSnapshotsFiltered 按日期区间和关键词聚合统计 active / abandoned / completed / recovered 数量。
+func (m *Model) CountSnapshotsFiltered(ctx context.Context, projectID string, cutoff time.Time, from, to *time.Time, keyword string) (map[string]int64, error) {
+	out := map[string]int64{"active": 0, "abandoned": 0, "completed": 0, "recovered": 0}
 	var row struct {
 		Active    int64 `gorm:"column:active"`
 		Abandoned int64 `gorm:"column:abandoned"`
 		Completed int64 `gorm:"column:completed"`
+		Recovered int64 `gorm:"column:recovered"`
 	}
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Table("cart_snapshots").
+		q := tx.WithContext(ctx).Table("cart_snapshots").
 			Select(`COUNT(*) FILTER (WHERE status = 'active' AND last_active_at >= ?) AS active,
 				COUNT(*) FILTER (WHERE status = 'active' AND last_active_at < ?) AS abandoned,
-				COUNT(*) FILTER (WHERE status = 'completed') AS completed`, cutoff, cutoff).
-			Where("project_id = ? AND status <> 'cleared'", projectID).
-			Scan(&row).Error
+				COUNT(*) FILTER (WHERE status = 'completed') AS completed,
+				COUNT(*) FILTER (WHERE status = 'completed' AND recovered_at IS NOT NULL) AS recovered`, cutoff, cutoff).
+			Where("project_id = ? AND status <> 'cleared'", projectID)
+		if from != nil {
+			q = q.Where("last_active_at >= ?", *from)
+		}
+		if to != nil {
+			q = q.Where("last_active_at < ?", *to)
+		}
+		if kw := strings.TrimSpace(keyword); kw != "" {
+			like := "%" + kw + "%"
+			q = q.Where("(email ILIKE ? OR visitor_key ILIKE ? OR recovery_coupon_code ILIKE ?)", like, like, like)
+		}
+		return q.Scan(&row).Error
 	})
 	if err != nil {
 		return out, err
 	}
-	out["active"], out["abandoned"], out["completed"] = row.Active, row.Abandoned, row.Completed
+	out["active"], out["abandoned"], out["completed"], out["recovered"] = row.Active, row.Abandoned, row.Completed, row.Recovered
 	return out, nil
 }
 
@@ -194,58 +272,6 @@ func (m *Model) SetRecoveryCouponIfEmptyTx(ctx context.Context, tx *gorm.DB, pro
 	return false, strings.TrimSpace(cur.RecoveryCouponCode), nil
 }
 
-// ClaimRecoveryEmail 原子占位挽回邮件发送资格（加行锁核验 status / email / 24h 冷却，占位时先写发送时间并累加尝试次数）。
-// 返回 claimed=false 表示不满足发送条件或处于冷却期；发信失败时调用方应通过 ReleaseRecoveryEmail 回滚发送时间（保留 attempts 计数）。
-func (m *Model) ClaimRecoveryEmail(ctx context.Context, projectID, id string, now, coolBefore time.Time) (claimed bool, prevSentAt *time.Time, err error) {
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		var cur struct {
-			ID                  string     `gorm:"column:id"`
-			Status              string     `gorm:"column:status"`
-			Email               string     `gorm:"column:email"`
-			RecoveryEmailSentAt *time.Time `gorm:"column:recovery_email_sent_at"`
-		}
-		q := tx.WithContext(ctx).Table("cart_snapshots").
-			Clauses(clause.Locking{Strength: "UPDATE"}).
-			Select("id, status, email, recovery_email_sent_at").
-			Where("project_id = ? AND id = ?", projectID, id).
-			Limit(1).Scan(&cur)
-		if q.Error != nil {
-			return q.Error
-		}
-		if q.RowsAffected == 0 || cur.ID == "" {
-			return nil
-		}
-		if cur.Status != "active" || strings.TrimSpace(cur.Email) == "" {
-			return nil
-		}
-		if cur.RecoveryEmailSentAt != nil && !cur.RecoveryEmailSentAt.Before(coolBefore) {
-			return nil
-		}
-		if uerr := tx.WithContext(ctx).Model(&SnapshotEntity{}).
-			Where("project_id = ? AND id = ?", projectID, id).
-			Updates(map[string]any{
-				"recovery_email_sent_at": now,
-				"recovery_attempts":      gorm.Expr("recovery_attempts + 1"),
-				"update_time":            now,
-			}).Error; uerr != nil {
-			return uerr
-		}
-		claimed = true
-		prevSentAt = cur.RecoveryEmailSentAt
-		return nil
-	})
-	return claimed, prevSentAt, err
-}
-
-// ReleaseRecoveryEmail 在发信失败后恢复 recovery_email_sent_at（保留已累加的 recovery_attempts，避免永久队头阻塞）。
-func (m *Model) ReleaseRecoveryEmail(ctx context.Context, projectID, id string, prevSentAt *time.Time, at time.Time) error {
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&SnapshotEntity{}).
-			Where("project_id = ? AND id = ?", projectID, id).
-			Updates(map[string]any{"recovery_email_sent_at": prevSentAt, "update_time": at}).Error
-	})
-}
-
 // GetSnapshotByVisitor 按访客键读当前工程与站点的快照（无行返回 gorm.ErrRecordNotFound）。
 func (m *Model) GetSnapshotByVisitor(ctx context.Context, projectID, siteID, visitorKey string) (*SnapshotEntity, error) {
 	e := &SnapshotEntity{}
@@ -256,12 +282,18 @@ func (m *Model) GetSnapshotByVisitor(ctx context.Context, projectID, siteID, vis
 	return e, err
 }
 
-// MarkCompleted 把指定站点访客快照置为 completed；recoveredAt 非空时同时记下弃购后回来下单的时间。
-func (m *Model) MarkCompleted(ctx context.Context, projectID, siteID, visitorKey string, at time.Time, recoveredAt *time.Time) error {
+// MarkCompleted 把指定站点访客快照置为 completed；recoveredAt / userID / orderID 非空时一并回填。
+func (m *Model) MarkCompleted(ctx context.Context, projectID, siteID, visitorKey string, at time.Time, recoveredAt *time.Time, userID, orderID *uint64) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		updates := map[string]any{"status": "completed", "update_time": at, "last_active_at": at}
 		if recoveredAt != nil {
 			updates["recovered_at"] = *recoveredAt
+		}
+		if userID != nil && *userID > 0 {
+			updates["user_id"] = *userID
+		}
+		if orderID != nil && *orderID > 0 {
+			updates["last_order_id"] = *orderID
 		}
 		return tx.WithContext(ctx).Model(&SnapshotEntity{}).
 			Where("project_id = ? AND site_id = ? AND visitor_key = ?", projectID, siteID, visitorKey).
@@ -269,28 +301,15 @@ func (m *Model) MarkCompleted(ctx context.Context, projectID, siteID, visitorKey
 	})
 }
 
-// SetEmail 记下访客在指定站点结算流程里填写的邮箱（已有值会被新值覆盖）。
-func (m *Model) SetEmail(ctx context.Context, projectID, siteID, visitorKey, email string, at time.Time) error {
+// SetEmail 记下访客在指定站点结算流程里填写的邮箱（已有值会被新值覆盖）；userID 非空时同步回填。
+func (m *Model) SetEmail(ctx context.Context, projectID, siteID, visitorKey, email string, userID *uint64, at time.Time) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		updates := map[string]any{"email": email, "update_time": at}
+		if userID != nil && *userID > 0 {
+			updates["user_id"] = *userID
+		}
 		return tx.WithContext(ctx).Model(&SnapshotEntity{}).
 			Where("project_id = ? AND site_id = ? AND visitor_key = ?", projectID, siteID, visitorKey).
-			Updates(map[string]any{"email": email, "update_time": at}).Error
+			Updates(updates).Error
 	})
-}
-
-// ListPendingRecovery 查出已进入弃购区间、尚未发过挽回邮件、未超过最大尝试次数且已留存邮箱的活跃快照（限 limit 条）。
-// 按尝试次数升序排列，避免反复失败的老快照造成永久队头阻塞。
-func (m *Model) ListPendingRecovery(ctx context.Context, projectID string, cutoff time.Time, maxAttempts, limit int) (rows []*SnapshotEntity, err error) {
-	if limit <= 0 {
-		limit = 50
-	}
-	if maxAttempts <= 0 {
-		maxAttempts = 5
-	}
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&SnapshotEntity{}).
-			Where("project_id = ? AND status = 'active' AND last_active_at < ? AND email <> '' AND recovery_email_sent_at IS NULL AND recovery_attempts < ?", projectID, cutoff, maxAttempts).
-			Order("recovery_attempts ASC, update_time ASC, last_active_at ASC").Limit(limit).Find(&rows).Error
-	})
-	return rows, err
 }

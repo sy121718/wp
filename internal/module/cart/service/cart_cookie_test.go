@@ -122,7 +122,7 @@ func TestCartCookieGarbageIsInvalid(t *testing.T) {
 	}
 }
 
-func TestCartCookieNormalizeMergesDuplicateVariants(t *testing.T) {
+func TestCartCookiePreservesDifferentLineIdentities(t *testing.T) {
 	c := newTestCodec()
 	raw, err := c.encode(cartPayload{V: cartCookieVersion, I: []cartPayloadLine{
 		{VariantID: "11111111-1111-1111-1111-111111111111", Quantity: 2},
@@ -135,8 +135,8 @@ func TestCartCookieNormalizeMergesDuplicateVariants(t *testing.T) {
 	if !ok {
 		t.Fatal("应当通过校验")
 	}
-	if len(got.I) != 1 || got.I[0].Quantity != 5 {
-		t.Fatalf("重复变体应合并为 2+3=5，实际 %+v", got.I)
+	if len(got.I) != 2 || got.I[0].LineID == got.I[1].LineID || got.I[0].Quantity != 2 || got.I[1].Quantity != 3 {
+		t.Fatalf("同变体不同配置行不得丢失稳定身份: %+v", got.I)
 	}
 }
 
@@ -186,10 +186,10 @@ func TestCartCookieRejectsTooManyLines(t *testing.T) {
 func TestCartPayloadWithLine(t *testing.T) {
 	a := "11111111-1111-1111-1111-111111111111"
 	b := "22222222-2222-2222-2222-222222222222"
-	base := cartPayload{V: cartCookieVersion, I: []cartPayloadLine{{VariantID: a, Quantity: 1}}}
+	base := cartPayload{V: cartCookieVersion, I: []cartPayloadLine{{LineID: a, VariantID: a, Quantity: 1}}}
 
-	if got := base.withLine(b, 3); len(got.I) != 2 {
-		t.Fatalf("新增一行失败: %+v", got.I)
+	if got := base.withLine(b, 3); len(got.I) != 1 {
+		t.Fatalf("改量不能新增客户端任意身份行: %+v", got.I)
 	}
 	if got := base.withLine(a, 7); len(got.I) != 1 || got.I[0].Quantity != 7 {
 		t.Fatalf("改数量失败: %+v", got.I)

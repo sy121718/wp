@@ -281,6 +281,7 @@ func (s *Service) SaveOrderSettingsPage(ctx context.Context, form *orderdto.Orde
 		UnpaidCancelMinutes: form.UnpaidCancelMinutes, PendingRemindDays: form.PendingRemindDays,
 		ReturnWindowDays: form.ReturnWindowDays, OrderNoPrefix: form.OrderNoPrefix,
 		AutoFinishEnabled: form.AutoFinishEnabled, AutoFinishDays: form.AutoFinishDays,
+		AllowUnreservedOrder: form.AllowUnreservedOrder, AutoDispatchOnReserved: form.AutoDispatchOnReserved,
 	}
 	if err := s.SaveOrderSettings(ctx, form.ProjectID, in, operatorID, operatorName); err != nil {
 		return err

@@ -21,9 +21,11 @@ type SettingsEntity struct {
 	PendingRemindDays   int             `gorm:"column:pending_remind_days;not null"`
 	ReturnWindowDays    int             `gorm:"column:return_window_days;not null"`
 	OrderNoPrefix       string          `gorm:"column:order_no_prefix;not null"`
-	AutoFinishEnabled   bool            `gorm:"column:auto_finish_enabled"`
-	AutoFinishDays      int             `gorm:"column:auto_finish_days"`
-	NotifyTemplates     json.RawMessage `gorm:"column:notify_templates;not null"`
+	AutoFinishEnabled      bool            `gorm:"column:auto_finish_enabled"`
+	AutoFinishDays         int             `gorm:"column:auto_finish_days"`
+	AllowUnreservedOrder   bool            `gorm:"column:allow_unreserved_order;not null"`
+	AutoDispatchOnReserved bool            `gorm:"column:auto_dispatch_on_reserved;not null"`
+	NotifyTemplates        json.RawMessage `gorm:"column:notify_templates;not null"`
 	CreateTime          time.Time       `gorm:"column:create_time;not null"`
 	UpdateTime          time.Time       `gorm:"column:update_time;not null"`
 }
@@ -58,7 +60,8 @@ func (m *OrderModel) UpsertSettingsTx(ctx context.Context, tx *gorm.DB, e *Setti
 	return tx.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: "project_id"}},
 		DoUpdates: clause.AssignmentColumns([]string{"unpaid_cancel_minutes", "pending_remind_days",
-			"return_window_days", "order_no_prefix", "auto_finish_enabled", "auto_finish_days", "update_time"}),
+			"return_window_days", "order_no_prefix", "auto_finish_enabled", "auto_finish_days",
+			"allow_unreserved_order", "auto_dispatch_on_reserved", "update_time"}),
 	}).Create(e).Error
 }
 

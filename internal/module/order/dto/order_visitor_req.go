@@ -3,7 +3,7 @@ package orderdto
 type VisitorOrderListReq struct {
 	ProjectID string `json:"projectId" form:"projectId" binding:"required,uuid"`
 	Status    string `json:"status" form:"status"`
-	Offset    int    `json:"offset" form:"offset" binding:"min=0"`
+	Page      int    `json:"page" form:"page" binding:"min=0"`
 	Limit     int    `json:"limit" form:"limit" binding:"min=0,max=50"`
 	UserID    uint64 `json:"-" form:"-"`
 }

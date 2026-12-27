@@ -1,6 +1,9 @@
 package orderdto
 
-import "time"
+import (
+	productcontract "go_wp/internal/module/product/contract"
+	"time"
+)
 
 // PackagePlanLine 是分包方案里某包裹的订单行 × 件数。
 type PackagePlanLine struct {
@@ -41,17 +44,31 @@ type DispatchPackagesResp struct {
 	PackageCount int
 }
 
-// ReplaceItemForm 是凭证换品抽屉表单（单行：旧订单行 + 新 SKU + 数量 + 凭证）。
+// PackageSkuLine 是套餐或多 SKU 商品的一条组件构成（组件 SKU × 每套件数）。
+type PackageSkuLine struct {
+	SKUCode string `json:"skuCode" form:"skuCode"`
+	Qty     int    `json:"qty" form:"qty"`
+}
+
+// ReplaceItemForm 是凭证换品抽屉表单（单行：旧订单行 + 新商品/变体/SKU + 可选套餐组件 + 数量 + 凭证）。
 type ReplaceItemForm struct {
-	ProjectID    string   `form:"projectId"`
-	OrderID      uint64   `form:"orderId" binding:"required"`
-	OrderItemID  uint64   `form:"orderItemId" binding:"required"`
-	NewProductID string   `form:"newProductId"`
-	NewVariantID string   `form:"newVariantId"`
-	NewSKUCode   string   `form:"newSkuCode" binding:"required"`
-	Quantity     int      `form:"quantity"`
-	Reason       string   `form:"reason" binding:"required"`
-	VoucherIDs   []string `form:"attachmentIds"`
+	AllowCustomComposition bool                                   `form:"-" json:"-"`
+	Selections             []productcontract.PurchaseSelectionReq `form:"-" json:"selections,omitempty"`
+	SelectionItemIDs       []string                               `form:"selectionItemId"`
+	SelectionVariantIDs    []string                               `form:"selectionVariantId"`
+	SelectionQuantities    []string                               `form:"selectionQuantity"`
+	ProjectID              string                                 `form:"projectId"`
+	OrderID                uint64                                 `form:"orderId" binding:"required"`
+	OrderItemID            uint64                                 `form:"orderItemId" binding:"required"`
+	NewProductID           string                                 `form:"newProductId"`
+	NewVariantID           string                                 `form:"newVariantId"`
+	NewSKUCode             string                                 `form:"newSkuCode"`
+	Quantity               int                                    `form:"quantity"`
+	Reason                 string                                 `form:"reason" binding:"required"`
+	VoucherIDs             []string                               `form:"attachmentIds"`
+	SkuLines               []PackageSkuLine                       `json:"skuLines" form:"-"`
+	SkuLineCodes           []string                               `form:"skuLineCode"`
+	SkuLineQtys            []string                               `form:"skuLineQty"`
 }
 
 // RefundNoReturnReq 是退款不退货：金额 + 必填原因。
@@ -93,10 +110,12 @@ type PostAdjustmentReq struct {
 
 // OrderSettingsReq 是订单设置的业务对象（设置页读写共用一个形状）。
 type OrderSettingsReq struct {
-	UnpaidCancelMinutes int
-	PendingRemindDays   int
-	ReturnWindowDays    int
-	OrderNoPrefix       string
-	AutoFinishEnabled   bool
-	AutoFinishDays      int
+	UnpaidCancelMinutes    int
+	PendingRemindDays      int
+	ReturnWindowDays       int
+	OrderNoPrefix          string
+	AutoFinishEnabled      bool
+	AutoFinishDays         int
+	AllowUnreservedOrder   bool
+	AutoDispatchOnReserved bool
 }

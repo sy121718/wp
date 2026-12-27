@@ -15,8 +15,11 @@ type OrderListPageQuery struct {
 	// ProductID 按商品筛选订单（来自商品概览页的带参跳转）。
 	ProductID string `form:"productId"`
 	// From / To 是下单日区间（ISO 日期，含首尾）；与销售概览的筛选同口径。
-	From string `form:"from"`
-	To   string `form:"to"`
+	From     string `form:"from"`
+	To       string `form:"to"`
+	Preset   string `form:"preset"`
+	AllDates string `form:"allDates"`
+	Reset    string `form:"reset"`
 	// OrderID 只用于把旧链接引导到独立详情页，列表本身不再加载详情。
 	OrderID string `form:"orderId"`
 	Page    string `form:"page"`

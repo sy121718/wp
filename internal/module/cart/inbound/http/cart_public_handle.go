@@ -11,6 +11,7 @@ import (
 	cartenums "go_wp/internal/module/cart/enums"
 	cartservice "go_wp/internal/module/cart/service"
 	ordercontract "go_wp/internal/module/order/contract"
+	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -206,6 +207,9 @@ func writeCartCookie(c *web.Ctx, value string) {
 }
 
 func checkoutRequestMetadata(c *web.Ctx, req *cartdto.CartCheckoutReq) {
+	req.AcquisitionID = c.CookieValue("gw_aff")
+	req.AcquisitionActorKey = c.GetString(usercontract.VisitorAcquisitionContextKey)
+	req.CheckoutActorKey = c.GetString(usercontract.VisitorCSRFContextKey)
 	req.Cookie = c.CookieValue(cartcontract.CartCookieName)
 	req.Tracking = cartdto.TrackCookies{Current: c.CookieValue("gw_src"), First: c.CookieValue("gw_first"), Session: c.CookieValue("gw_sess"), Trail: c.CookieValue("gw_trail"), Visitor: c.CookieValue("gw_vis")}
 	req.UserID = nil
@@ -214,4 +218,35 @@ func checkoutRequestMetadata(c *web.Ctx, req *cartdto.CartCheckoutReq) {
 	}
 	req.IPAddress = c.ClientIP()
 	req.UserAgent = c.Request().UserAgent()
+}
+
+func (h *CartPublicHandle) Quote(c *web.Ctx) (any, error) {
+	if isShowcaseOnly(c) {
+		return nil, cartenums.SiteForbidden()
+	}
+	req, err := binding.Form[cartdto.CartAddReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if err := enforceCartSiteProject(c, &req.ProjectID); err != nil {
+		return nil, err
+	}
+	return h.svc.Quote(cartCtx(c), req)
+}
+
+// CheckoutQuote 与正式结算共用编码适配、可信站点和请求元数据，只交固定HTML片段。
+func (h *CartPublicHandle) CheckoutQuote(c *web.Ctx) (any, error) {
+	if isShowcaseOnly(c) {
+		return nil, cartenums.SiteForbidden()
+	}
+	form, err := binding.Form[cartdto.CheckoutFormReq](c)
+	if err != nil {
+		return nil, err
+	}
+	req := checkoutFromForm(form)
+	if err := enforceCartSiteProject(c, &req.ProjectID); err != nil {
+		return nil, err
+	}
+	ctx := checkoutCtxWithMeta(c, req)
+	return h.svc.CheckoutQuote(ctx, req)
 }

@@ -17,7 +17,7 @@ import (
 type zeroPriceCartReader struct{ cartcontract.CartService }
 
 func (zeroPriceCartReader) View(context.Context, *cartdto.CartViewReq) (*cartdto.CartSnapshot, error) {
-	return &cartdto.CartSnapshot{Items: []*cartdto.CartItem{{VariantID: "sku", Quantity: 1, MaxQuantity: 99}}, LineCount: 1, ItemCount: 1, Currency: "CNY"}, nil
+	return &cartdto.CartSnapshot{Items: []*cartdto.CartItem{{LineID: "line", State: "purchasable", PriceValid: true, CanDelete: true, CanChangeQuantity: true, VariantID: "sku", Quantity: 1, MaxQuantity: 99}}, LineCount: 1, ItemCount: 1, Currency: "CNY"}, nil
 }
 
 func TestCartSnapshotHTTPKeepsUnknownStockAndZeroPrice(t *testing.T) {
@@ -36,7 +36,7 @@ func TestCartSnapshotHTTPKeepsUnknownStockAndZeroPrice(t *testing.T) {
 	if err := json.Unmarshal(got.Data["items"], &items); err != nil || len(items) != 1 {
 		t.Fatalf("购物车条目应为数组：%s", got.Data["items"])
 	}
-	if string(got.Data["total"]) != "0" || string(got.Data["empty"]) != "false" || string(items[0]["available"]) != "null" || string(items[0]["unitPrice"]) != "0" || string(items[0]["missing"]) != "false" {
+	if string(got.Data["total"]) != "0" || string(got.Data["empty"]) != "false" || string(items[0]["available"]) != "null" || string(items[0]["unitPrice"]) != "0" || string(items[0]["state"]) != `"purchasable"` || string(items[0]["priceValid"]) != "true" || string(items[0]["availabilityKnown"]) != "false" {
 		t.Fatalf("零值或未知库存被省略或改变：%s", rec.Body)
 	}
 }

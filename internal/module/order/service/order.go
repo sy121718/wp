@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"math"
 	"math/big"
@@ -15,16 +18,20 @@ import (
 	"gorm.io/gorm"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
+	membershipcontract "go_wp/internal/module/membership/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	productcontract "go_wp/internal/module/product/contract"
+	productenums "go_wp/internal/module/product/enums"
 	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/task"
 	"go_wp/pkg/utils"
+	"reflect"
 )
 
 // 订单创建：请求校验、草稿聚合、库存预占与会员/优惠分摊。
@@ -56,18 +63,28 @@ func (s *Service) createOrder(ctx context.Context, req *orderdto.CreateOrderReq,
 		return nil, err
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
+	req.RequirePublished = createdVia == ordermodel.CreatedViaCheckout
 
-	existing, err := s.orderByRequestID(ctx, projectID, req.RequestID)
+	existing, err := s.orderByRequestID(ctx, req)
 	if err != nil {
 		return nil, err
 	}
 	if existing != nil {
 		return existing, nil
 	}
+	if req.ExpectedCheckout != nil && req.ExpectedCheckout.ExistingOrderID > 0 {
+		return nil, orderenums.Err(orderenums.ErrPurchaseChanged)
+	}
 
-	draft, err := s.buildOrderDraft(ctx, req, projectID, createdVia)
+	draft, err := s.buildOrderDraft(ctx, req, projectID, createdVia, nil)
 	if err != nil {
+		if existing, replayErr := s.orderByRequestID(ctx, req); replayErr == nil && existing != nil {
+			return existing, nil
+		}
 		return nil, err
+	}
+	if req.ExpectedCheckout != nil && !reflect.DeepEqual(checkoutQuoteOf(req, draft), req.ExpectedCheckout) {
+		return nil, orderenums.Err(orderenums.ErrPurchaseChanged)
 	}
 
 	var pendingMail *usercontract.GuestAccountMail
@@ -85,40 +102,69 @@ func (s *Service) createOrder(ctx context.Context, req *orderdto.CreateOrderReq,
 			}
 			if !sameUserID(userID, draft.head.UserID) {
 				draft.head.UserID = userID
-				s.applyLineMoney(ctx, draft, userID)
+				if !req.PricingIdentityFrozen {
+					if err := s.applyLineMoney(ctx, draft, userID); err != nil {
+						return err
+					}
+					if err := s.applyTaxes(ctx, draft, req); err != nil {
+						return err
+					}
+				}
 			}
 			pendingMail = mail
 		}
-		if createdVia == ordermodel.CreatedViaCheckout {
-			// 草稿在事务外生成；成交前再按共享锁下的状态核对，不能让旧购物车按旧价或已下架规格成交。
-			current, err := s.product.CheckoutSnapshotsTx(ctx, tx, projectID, variantIDsOf(req))
+		if err := s.verifyPurchaseDraftTx(ctx, tx, req, draft.items); err != nil {
+			return err
+		}
+
+		if req.ExpectedCheckout != nil {
+			fresh, err := s.buildOrderDraft(ctx, req, projectID, createdVia, nil)
 			if err != nil {
 				return err
 			}
-			for _, line := range draft.items {
-				v := current[line.VariantID]
-				if v == nil || v.ProductID != line.ProductID || v.SKU != line.SKU ||
-					v.Price != line.UnitPrice || !bytes.Equal(line.SKULines, encodeSnapshotSKULines(v.SKULines)) {
-					return orderenums.Err(orderenums.ErrVariantNotFound)
-				}
+			if !reflect.DeepEqual(checkoutQuoteOf(req, fresh), req.ExpectedCheckout) {
+				return orderenums.Err(orderenums.ErrPurchaseChanged)
 			}
+			fresh.head.UserID = draft.head.UserID
+			draft = fresh
 		}
-		return s.persistOrderTx(ctx, tx, draft)
+		if err := s.persistOrderTx(ctx, tx, draft); err != nil {
+			return err
+		}
+		return s.createBenefitIdentityTx(ctx, tx, draft.head.ID, req.AuthenticatedUserID, req.AcquisitionActorKey, req.AcquisitionID)
 	}); err != nil {
-
-		if database.IsUniqueViolation(err) {
-			if dup, derr := s.orderByRequestID(ctx, projectID, req.RequestID); derr == nil && dup != nil {
-				return dup, nil
-			}
+		// 已中止事务已回滚后再恢复同身份的首个成功订单；不能在 aborted 连接里查询。
+		if existing, replayErr := s.orderByRequestID(ctx, req); replayErr == nil && existing != nil {
+			return existing, nil
 		}
 		return nil, err
 	}
 
-	if pendingMail != nil && s.guest != nil && s.guest.SendGuestAccountMail(ctx, pendingMail) == nil {
-		draft.accountMailed = true
+	// 跨模块外层事务尚未提交时，通知不能先于订单与其业务期次生效。
+	notify := func(notifyCtx context.Context) {
+		if pendingMail != nil && s.guest != nil {
+			if mailErr := s.guest.SendGuestAccountMail(notifyCtx, pendingMail); mailErr != nil {
+				logger.Scene("order").Error(mailErr, "发送订单访客账号通知失败")
+			} else if !task.InTxScope(ctx) {
+				draft.accountMailed = true
+			}
+		}
+		if draft.head != nil && draft.head.ID > 0 {
+			s.notifyOrderStatusMailHead(notifyCtx, draft.head, ordermodel.OrderStatusPending)
+		}
 	}
-	if draft.head != nil && draft.head.ID > 0 {
-		s.notifyOrderStatusMailHead(ctx, draft.head, ordermodel.OrderStatusPending)
+	if task.InTxScope(ctx) {
+		after := func() {
+			// 已提交连接不能继续用于邮件服务查询，重新建立有界通知上下文。
+			notifyCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			notify(notifyCtx)
+		}
+		if !task.AfterCommit(ctx, after) {
+			after()
+		}
+	} else {
+		notify(ctx)
 	}
 
 	return draft.response(), nil
@@ -161,7 +207,7 @@ func (s *Service) validateOrderCurrency(ctx context.Context, req *orderdto.Creat
 	}
 	codes, err := s.listCurrencyCodes(ctx)
 	if err != nil {
-		return nil
+		return err
 	}
 	if len(codes) == 0 {
 		return nil
@@ -205,22 +251,48 @@ func (s *Service) listCurrencyCodes(ctx context.Context) ([]string, error) {
 	return out, nil
 }
 
-func (s *Service) orderByRequestID(ctx context.Context, projectID, requestID string) (*orderdto.CreateOrderResp, error) {
-	reqID := strings.TrimSpace(requestID)
-	if reqID == "" {
-		return nil, nil
-	}
-	existing, err := s.orders.GetByRequestID(ctx, projectID, reqID)
-	if err != nil {
+func (s *Service) orderByRequestID(ctx context.Context, req *orderdto.CreateOrderReq) (*orderdto.CreateOrderResp, error) {
+	existing, err := s.scopedRequestOrder(ctx, req)
+	if err != nil || existing == nil {
 		return nil, err
 	}
-	if existing == nil {
+	return &orderdto.CreateOrderResp{ID: existing.ID, OrderNo: existing.OrderNo, Status: existing.Status, Total: existing.Total, Currency: existing.Currency, Duplicated: true}, nil
+}
+func checkoutActorHash(key string) string {
+	if key == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(key))
+	return hex.EncodeToString(sum[:])
+}
+
+// scopedRequestOrder 在重新计价之前恢复同一请求；站点、币种与客人归属任一不符均不泄露已有订单。
+func (s *Service) scopedRequestOrder(ctx context.Context, req *orderdto.CreateOrderReq) (*ordermodel.OrderEntity, error) {
+	if req == nil || strings.TrimSpace(req.RequestID) == "" {
 		return nil, nil
 	}
-	return &orderdto.CreateOrderResp{
-		ID: existing.ID, OrderNo: existing.OrderNo, Status: existing.Status,
-		Total: existing.Total, Currency: existing.Currency, Duplicated: true,
-	}, nil
+	existing, err := s.orders.GetByRequestID(ctx, strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.RequestID))
+	if err != nil || existing == nil {
+		return nil, err
+	}
+	if !strings.EqualFold(strings.TrimSpace(existing.CustomerEmail), strings.TrimSpace(req.CustomerEmail)) || ptrString(existing.SourceSiteID) != strings.TrimSpace(req.SourceSiteID) || !strings.EqualFold(existing.Currency, orderCurrencyOf(req)) {
+		return nil, orderenums.Err(orderenums.ErrPurchaseChanged)
+	}
+	if req.UserID != nil && (existing.UserID == nil || *req.UserID != *existing.UserID) {
+		return nil, orderenums.Err(orderenums.ErrPurchaseChanged)
+	}
+	if existing.CheckoutActorHash != "" && existing.CheckoutActorHash != checkoutActorHash(req.CheckoutActorKey) {
+		if req.UserID == nil || existing.UserID == nil || *req.UserID != *existing.UserID {
+			return nil, orderenums.Err(orderenums.ErrPurchaseChanged)
+		}
+	}
+	return existing, nil
+}
+func ptrString(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return strings.TrimSpace(*value)
 }
 
 const orderNoDefaultPrefix = "GWP"
@@ -267,18 +339,26 @@ func marshalAttribution(a *orderdto.Attribution) (json.RawMessage, error) {
 }
 
 type orderDraft struct {
-	projectID     string
-	head          *ordermodel.OrderEntity
-	items         []*ordermodel.OrderItemEntity
-	appliedCoupon *ordermodel.CouponEntity
-	accountMailed bool
-	now           time.Time
+	projectID        string
+	head             *ordermodel.OrderEntity
+	items            []*ordermodel.OrderItemEntity
+	appliedCoupon    *ordermodel.CouponEntity
+	couponAssessment *couponAssessment
+	couponScope      couponScope
+	accountMailed    bool
+	allowUnreserved  bool
+	now              time.Time
 
-	subtotal       int64
-	couponDiscount int64
-	rulesDiscount  int64
-	rulesApplied   []AppliedDiscount
-	shippingTotal  int64
+	subtotal          int64
+	couponDiscount    int64
+	rulesDiscount     int64
+	rulesApplied      []AppliedDiscount
+	shippingTotal     int64
+	shippingBase      int64
+	shippingThreshold int64
+	member            *membershipcontract.Membership
+	couponBasis       json.RawMessage
+	ruleBasis         json.RawMessage
 }
 
 func (d *orderDraft) response() *orderdto.CreateOrderResp {
@@ -286,14 +366,23 @@ func (d *orderDraft) response() *orderdto.CreateOrderResp {
 		ID: d.head.ID, OrderNo: d.head.OrderNo, Status: d.head.Status,
 		Total: d.head.Total, Currency: d.head.Currency, Duplicated: false,
 		AccountMailed: d.accountMailed,
+		ReserveStatus: normalizeReserveStatus(d.head.ReserveStatus),
+		FulfillError:  d.head.FulfillError,
 	}
 }
 
-func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrderReq, projectID, createdVia string) (*orderDraft, error) {
+func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrderReq, projectID, createdVia string, quoted *productcontract.PurchaseQuote) (*orderDraft, error) {
 	now := time.Now()
 	email := strings.TrimSpace(req.CustomerEmail)
 
-	items, subtotal, err := s.buildOrderItems(ctx, req, projectID, now)
+	var items []*ordermodel.OrderItemEntity
+	var subtotal int64
+	var err error
+	if quoted != nil {
+		items, subtotal, err = orderItemsFromQuote(quoted, now)
+	} else {
+		items, subtotal, err = s.buildOrderItems(ctx, req, projectID, now)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -310,11 +399,20 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 		}
 	}
 
-	appliedCoupon, discount, err := s.resolveCoupon(ctx, projectID, req.CouponCode, subtotal, toOrderRate)
+	userID, err := s.resolveDraftUserID(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-
+	assessment, err := s.resolveOrderCoupon(ctx, req, items, subtotal, userID, toOrderRate, createdVia == ordermodel.CreatedViaCheckout)
+	if err != nil {
+		return nil, err
+	}
+	var appliedCoupon *ordermodel.CouponEntity
+	discount := int64(0)
+	if assessment != nil {
+		appliedCoupon = assessment.Coupon
+		discount = assessment.Discount
+	}
 	if discount < 0 {
 		discount = 0
 	}
@@ -325,8 +423,6 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 	if shipping < 0 {
 		shipping = 0
 	}
-
-	userID := s.resolveDraftUserID(ctx, req)
 
 	rulesApplied, rerr := s.evaluateDiscountRules(ctx, projectID, req, items, subtotal, userID, now)
 	if rerr != nil {
@@ -349,8 +445,12 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 		return nil, err
 	}
 	returnWindowDays := 0
-	if st, serr := s.GetOrderSettings(ctx, projectID); serr == nil && st != nil && st.ReturnWindowDays > 0 {
-		returnWindowDays = st.ReturnWindowDays
+	allowUnreserved := false
+	if st, serr := s.GetOrderSettings(ctx, projectID); serr == nil && st != nil {
+		if st.ReturnWindowDays > 0 {
+			returnWindowDays = st.ReturnWindowDays
+		}
+		allowUnreserved = st.AllowUnreservedOrder
 	}
 
 	var sourceSiteID *string
@@ -359,11 +459,13 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 	}
 	sourceDomain := strings.ToLower(strings.TrimSpace(req.SourceDomain))
 	head := &ordermodel.OrderEntity{
+		CheckoutActorHash:        checkoutActorHash(req.CheckoutActorKey),
 		ProjectID:                projectID,
 		SourceSiteID:             sourceSiteID,
 		SourceDomain:             sourceDomain,
 		OrderNo:                  orderNo,
 		Status:                   ordermodel.OrderStatusPending,
+		ReserveStatus:            ordermodel.ReserveStatusReserved,
 		ReturnWindowDaysSnapshot: returnWindowDays,
 
 		UserID:        userID,
@@ -416,35 +518,98 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 	}
 
 	d := &orderDraft{
-		projectID:      projectID,
-		head:           head,
-		items:          items,
-		appliedCoupon:  appliedCoupon,
-		subtotal:       subtotal,
-		couponDiscount: discount,
-		rulesDiscount:  rulesDiscount,
-		rulesApplied:   rulesApplied,
-		shippingTotal:  shipping,
-		now:            now,
+		projectID:        projectID,
+		head:             head,
+		items:            items,
+		appliedCoupon:    appliedCoupon,
+		couponAssessment: assessment,
+		couponScope:      couponScope{Country: req.Shipping.Country, Province: req.Shipping.Province, SiteID: req.SourceSiteID, AuthenticatedUserID: req.AuthenticatedUserID, Items: items, Subtotal: subtotal, Email: req.CustomerEmail, Authenticated: req.AuthenticatedUserID != nil && *req.AuthenticatedUserID > 0, UserID: userID, Rate: toOrderRate},
+		allowUnreserved:  allowUnreserved,
+		subtotal:         subtotal,
+		couponDiscount:   discount,
+		rulesDiscount:    rulesDiscount,
+		rulesApplied:     rulesApplied,
+		shippingTotal:    shipping,
+		now:              now,
 	}
 
-	s.applyLineMoney(ctx, d, userID)
+	if appliedCoupon != nil {
+		basis := *appliedCoupon
+		basis.UsedCount = 0
+		basis.UpdateTime = time.Time{}
+		d.couponBasis, err = json.Marshal(basis)
+		if err != nil {
+			return nil, err
+		}
+	}
+	// 保留实际规则依据，避免同金额换规则或资格变化被忽略。
+	rules, err := s.listDiscountRulesCached(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	d.ruleBasis, err = json.Marshal(rules)
+	if err != nil {
+		return nil, err
+	}
+	if err = s.applyLineMoney(ctx, d, userID); err != nil {
+		return nil, err
+	}
+	if req.AutomaticShipping {
+		if s.projects != nil {
+			policy, err := s.projects.ShippingPolicyOf(ctx, projectID)
+			if err != nil {
+				return nil, err
+			}
+			d.shippingBase, d.shippingThreshold = policy.BaseFeeCents, policy.FreeThresholdCents
+		}
+		d.shippingTotal = d.shippingBase
+		net := d.subtotal - d.head.DiscountAmount
+		if freeShipping || d.member != nil && d.member.FreeShipping || d.shippingThreshold > 0 && net >= d.shippingThreshold {
+			d.shippingTotal = 0
+		}
+		// 运费重算不再次读取会员，也不改变已分配的商品折扣。
+		d.head.ShippingTotal = d.shippingTotal
+		d.head.CustomerShippingFee = d.shippingTotal
+		if d.shippingTotal < 0 || net > math.MaxInt64-d.shippingTotal {
+			return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		d.head.Total = net + d.shippingTotal
+		d.head.BaseTotal = convertCents(d.head.Total, s.orderBaseRate(d.head))
+		d.head.BaseCustomerShippingFee = convertCents(d.shippingTotal, s.orderBaseRate(d.head))
+	}
+	if err := s.applyTaxes(ctx, d, req); err != nil {
+		return nil, err
+	}
 	return d, nil
 }
 
-func (s *Service) applyLineMoney(ctx context.Context, d *orderDraft, userID *uint64) {
+func (s *Service) applyLineMoney(ctx context.Context, d *orderDraft, userID *uint64) error {
 	if d == nil || d.head == nil {
-		return
+		return nil
 	}
-	membership := s.resolveMembershipDiscount(ctx, d.projectID, userID, d.subtotal, d.couponDiscount)
-	rulesDiscount := d.rulesDiscount
-	if total := d.couponDiscount + membership + rulesDiscount; total > d.subtotal {
-		rulesDiscount -= total - d.subtotal
-		if rulesDiscount < 0 {
-			rulesDiscount = 0
+	var member *membershipcontract.Membership
+	if s.membership != nil && userID != nil && *userID > 0 {
+		var err error
+		member, err = s.membership.Resolve(ctx, d.projectID, *userID)
+		if err != nil && facing.KeyOf(err) != membershipcontract.ErrNotConfigured {
+			return err
 		}
 	}
-	allocateLineDiscounts(d.items, d.subtotal, d.couponDiscount+membership+rulesDiscount)
+	d.member = member
+	membership := int64(0)
+	if member != nil {
+		membership = membershipDiscountAmount(d.subtotal, d.subtotal-d.couponDiscount, member.DiscountPercent)
+	}
+	rulesDiscount, err := allocateFrozenOrderDiscounts(d, membership)
+	if err != nil {
+		return err
+	}
+	d.rulesDiscount = rulesDiscount
+	net := d.subtotal - d.couponDiscount - membership - rulesDiscount
+	if net < 0 || d.shippingTotal < 0 || net > math.MaxInt64-d.shippingTotal {
+		return orderenums.Err(orderenums.ErrInvalidParam)
+	}
+
 	d.head.MembershipDiscountTotal = membership
 	d.head.DiscountTotal = d.couponDiscount
 	d.head.Total = d.subtotal - d.couponDiscount - membership - rulesDiscount + d.shippingTotal
@@ -454,100 +619,102 @@ func (s *Service) applyLineMoney(ctx context.Context, d *orderDraft, userID *uin
 	d.head.DiscountAmount = d.couponDiscount + membership + rulesDiscount
 	d.head.BaseTotal = convertCents(d.head.Total, rate)
 	d.head.BaseCustomerShippingFee = convertCents(d.shippingTotal, rate)
-}
-
-func (s *Service) resolveDraftUserID(ctx context.Context, req *orderdto.CreateOrderReq) *uint64 {
-	if req == nil {
-		return nil
-	}
-	if req.UserID != nil || s.guest == nil {
-		return req.UserID
-	}
-	if req.ProvisionGuestAccount != nil && !*req.ProvisionGuestAccount {
-		return nil
-	}
-	if uid, found, err := s.guest.LookupGuestAccount(ctx, strings.TrimSpace(req.CustomerEmail)); err == nil && found && uid != 0 {
-		return &uid
-	}
 	return nil
 }
 
-func (s *Service) buildOrderItems(ctx context.Context, req *orderdto.CreateOrderReq, projectID string, now time.Time) ([]*ordermodel.OrderItemEntity, int64, error) {
-	variantIDs := make([]string, 0, len(req.Items))
-	for _, it := range req.Items {
-		variantIDs = append(variantIDs, strings.TrimSpace(it.VariantID))
+func (s *Service) resolveDraftUserID(ctx context.Context, req *orderdto.CreateOrderReq) (*uint64, error) {
+	if req == nil {
+		return nil, nil
 	}
-
-	snapshots, err := s.resolveOrderSnapshots(ctx, req, projectID)
+	if req.PricingIdentityFrozen {
+		return req.PricingUserID, nil
+	}
+	if req.UserID != nil || s.guest == nil {
+		return req.UserID, nil
+	}
+	if req.ProvisionGuestAccount != nil && !*req.ProvisionGuestAccount {
+		return nil, nil
+	}
+	uid, found, err := s.guest.LookupGuestAccount(ctx, strings.TrimSpace(req.CustomerEmail))
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
-	byID := make(map[string]*productcontract.VariantSnapshot, len(snapshots))
-	for _, sn := range snapshots {
-		byID[sn.VariantID] = sn
+	if found && uid != 0 {
+		return &uid, nil
 	}
-
-	items := make([]*ordermodel.OrderItemEntity, 0, len(req.Items))
-	var subtotal int64
-	for _, it := range req.Items {
-		vid := strings.TrimSpace(it.VariantID)
-		if vid == "" {
-			return nil, 0, orderenums.Err(orderenums.ErrInvalidParam)
-		}
-		if it.Quantity <= 0 || it.Quantity > maxItemQuantity {
-			return nil, 0, orderenums.Err(orderenums.ErrQuantityInvalid)
-		}
-		sn := byID[vid]
-		if sn == nil {
-			return nil, 0, fmt.Errorf("%w: %s", orderenums.Err(orderenums.ErrVariantNotFound), vid)
-		}
-		if sn.ProjectID != "" && sn.ProjectID != projectID {
-
-			return nil, 0, orderenums.Err(orderenums.ErrVariantNotFound)
-		}
-		if !sn.Enabled {
-			return nil, 0, orderenums.Err(orderenums.ErrVariantNotFound)
-		}
-		if sn.Price < 0 {
-			return nil, 0, orderenums.Err(orderenums.ErrInvalidParam)
-		}
-		if sn.Price > 0 && int64(it.Quantity) > math.MaxInt64/sn.Price {
-			return nil, 0, orderenums.Err(orderenums.ErrInvalidParam)
-		}
-		lineSubtotal := sn.Price * int64(it.Quantity)
-		if lineSubtotal > math.MaxInt64-subtotal {
-			return nil, 0, orderenums.Err(orderenums.ErrInvalidParam)
-		}
-		subtotal += lineSubtotal
-		item := &ordermodel.OrderItemEntity{
-			ProductID:    sn.ProductID,
-			VariantID:    sn.VariantID,
-			ProductName:  sn.ProductName,
-			VariantLabel: sn.VariantLabel,
-			SKU:          sn.SKU,
-			UnitPrice:    sn.Price,
-			Quantity:     it.Quantity,
-			LineSubtotal: lineSubtotal,
-			LineDiscount: 0,
-			LineTax:      0,
-			LineTotal:    lineSubtotal,
-
-			CategorySnapshot: json.Or(sn.CategorySnapshot, "[]"),
-			BrandSnapshot:    sn.BrandSnapshot,
-			ImageURL:         sn.ImageURL,
-			IsBundle:         sn.IsBundle,
-			SKULines:         encodeSnapshotSKULines(sn.SKULines),
-			CreateTime:       now,
-		}
-		items = append(items, item)
-	}
-	return items, subtotal, nil
+	return nil, nil
 }
 
-func (s *Service) resolveOrderSnapshots(ctx context.Context, req *orderdto.CreateOrderReq,
-	projectID string) (list []*productcontract.VariantSnapshot, err error) {
-	// 阶段 E：订单域只看 SKU 构成，不再解析发货仓；仓库维度经出库单 source_ref 交互。
-	return s.product.VariantSnapshots(ctx, variantIDsOf(req), projectID)
+func (s *Service) buildOrderItems(ctx context.Context, req *orderdto.CreateOrderReq, projectID string, now time.Time) ([]*ordermodel.OrderItemEntity, int64, error) {
+	quote, err := s.product.QuotePurchaseLines(ctx, productcontract.PurchaseScope{ProjectID: projectID, SiteID: req.SourceSiteID, PublishedOnly: req.RequirePublished}, purchaseLinesOf(req.Items))
+	if err != nil {
+		if facing.KeyOf(err) == productenums.ErrNotFound {
+			return nil, 0, orderenums.Err(orderenums.ErrVariantNotFound)
+		}
+		return nil, 0, err
+	}
+	return orderItemsFromQuote(quote, now)
+}
+func purchaseLinesOf(items []orderdto.OrderItemReq) []productcontract.PurchaseLineReq {
+	out := make([]productcontract.PurchaseLineReq, 0, len(items))
+	for _, it := range items {
+		out = append(out, productcontract.PurchaseLineReq{LineID: it.LineID, VariantID: strings.TrimSpace(it.VariantID), Quantity: it.Quantity, Selections: it.Selections})
+	}
+	return out
+}
+func orderItemsFromQuote(quote *productcontract.PurchaseQuote, now time.Time) ([]*ordermodel.OrderItemEntity, int64, error) {
+	if quote == nil {
+		return nil, 0, orderenums.Err(orderenums.ErrVariantNotFound)
+	}
+	items := make([]*ordermodel.OrderItemEntity, 0, len(quote.Lines))
+	for _, q := range quote.Lines {
+		if q == nil || q.Variant == nil {
+			return nil, 0, orderenums.Err(orderenums.ErrVariantNotFound)
+		}
+		sn := q.Variant
+		frozen, err := json.Marshal(q.Snapshot)
+		if err != nil {
+			return nil, 0, err
+		}
+		items = append(items, &ordermodel.OrderItemEntity{ProductID: sn.ProductID, VariantID: sn.VariantID, ProductName: sn.ProductName, VariantLabel: sn.VariantLabel, SKU: sn.SKU, UnitPrice: q.UnitPrice, Quantity: q.Quantity, LineSubtotal: q.LineTotal, LineTotal: q.LineTotal, CategorySnapshot: json.Or(sn.CategorySnapshot, "[]"), BrandSnapshot: sn.BrandSnapshot, ImageURL: sn.ImageURL, IsBundle: sn.IsBundle, SKULines: encodeSnapshotSKULines(sn.SKULines), PurchaseSnapshot: frozen, CreateTime: now})
+	}
+	return items, quote.Subtotal, nil
+}
+func (s *Service) verifyPurchaseDraftTx(ctx context.Context, tx *gorm.DB, req *orderdto.CreateOrderReq, items []*ordermodel.OrderItemEntity) error {
+	quote, err := s.product.QuotePurchaseLinesTx(ctx, tx, productcontract.PurchaseScope{ProjectID: req.ProjectID, SiteID: req.SourceSiteID, PublishedOnly: req.RequirePublished}, purchaseLinesOf(req.Items))
+	if err != nil {
+		if facing.KeyOf(err) == productenums.ErrNotFound {
+			return orderenums.Err(orderenums.ErrPurchaseChanged)
+		}
+		return err
+	}
+	if len(quote.Lines) != len(items) {
+		return orderenums.Err(orderenums.ErrVariantNotFound)
+	}
+	for i, q := range quote.Lines {
+		line := items[i]
+		var stored productcontract.PurchaseSnapshot
+		if json.Unmarshal(line.PurchaseSnapshot, &stored) != nil {
+			return orderenums.Err(orderenums.ErrPurchaseChanged)
+		}
+		expectedPrice := q.UnitPrice
+		if stored.OverrideUnitPrice != nil {
+			expectedPrice = *stored.OverrideUnitPrice
+		}
+		stored.OverrideUnitPrice = nil
+		original, err := json.Marshal(stored)
+		if err != nil {
+			return err
+		}
+		frozen, err := json.Marshal(q.Snapshot)
+		if err != nil {
+			return err
+		}
+		if q.Variant.ProductID != line.ProductID || q.Variant.SKU != line.SKU || expectedPrice != line.UnitPrice || q.Quantity != line.Quantity || !bytes.Equal(line.SKULines, encodeSnapshotSKULines(q.Variant.SKULines)) || !bytes.Equal(frozen, original) {
+			return orderenums.Err(orderenums.ErrPurchaseChanged)
+		}
+	}
+	return nil
 }
 
 func variantIDsOf(req *orderdto.CreateOrderReq) []string {
@@ -556,24 +723,6 @@ func variantIDsOf(req *orderdto.CreateOrderReq) []string {
 		out = append(out, strings.TrimSpace(it.VariantID))
 	}
 	return out
-}
-
-func (s *Service) resolveCoupon(ctx context.Context, projectID, couponCode string, subtotal int64, toOrderRate *big.Rat) (*ordermodel.CouponEntity, int64, error) {
-	code := normalizeCouponCode(couponCode)
-	if code == "" {
-		return nil, 0, nil
-	}
-	ce, err := s.coupons.GetByCode(ctx, projectID, code)
-	if err != nil {
-		return nil, 0, err
-	}
-	if ce == nil {
-		return nil, 0, orderenums.Err(orderenums.ErrCouponNotFound)
-	}
-	if reason := couponRuleCheckWithRate(ce, subtotal, time.Now(), toOrderRate); reason != "" {
-		return nil, 0, errors.New(reason)
-	}
-	return ce, couponDiscountWithRate(ce, subtotal, toOrderRate), nil
 }
 
 func (s *Service) provisionGuestAccountTx(ctx context.Context, tx *gorm.DB, req *orderdto.CreateOrderReq) (*uint64, *usercontract.GuestAccountMail, error) {
@@ -691,35 +840,18 @@ func (s *Service) persistOrderTx(ctx context.Context, tx *gorm.DB, d *orderDraft
 	}); lerr != nil {
 		return lerr
 	}
-	var toOrderRate *big.Rat
-	if d.head.FXRate != nil {
-		if r := s.orderBaseRate(d.head); r.Sign() > 0 {
-			toOrderRate = new(big.Rat).Inv(r)
-		}
-	}
-	if rerr := s.redeemCouponTx(ctx, tx, d.appliedCoupon, d.head.ID, d.head.OrderNo, d.subtotal, d.couponDiscount, d.head.UserID, d.now, toOrderRate); rerr != nil {
-		return rerr
+	if err := s.redeemCouponTx(ctx, tx, d); err != nil {
+		return err
 	}
 
-	return s.reserveStockTx(ctx, tx, d)
+	return s.reserveOrderDraftTx(ctx, tx, d)
 }
 
 func (s *Service) reserveStockTx(ctx context.Context, tx *gorm.DB, d *orderDraft) error {
 	if s.inventory == nil {
 		return nil
 	}
-	lines := make([]inventorycontract.ReserveStockLine, 0, len(d.items))
-	for _, it := range d.items {
-		// 按冻结的 SKU 构成逐项预占：库存侧按扣减优先级跨仓拆分（订单不指定仓）。
-		for _, l := range ordermodel.DecodeSKULines(it.SKULines) {
-			lines = append(lines, inventorycontract.ReserveStockLine{
-				ProductID: it.ProductID,
-				VariantID: it.VariantID,
-				SKUCode:   l.SKUCode,
-				Quantity:  l.Qty * it.Quantity,
-			})
-		}
-	}
+	lines := buildOrderReserveLines(d.items)
 	if len(lines) == 0 {
 		return nil
 	}
@@ -857,28 +989,4 @@ func membershipDiscountAmount(subtotal, remaining, percent int64) int64 {
 		return 0
 	}
 	return amount
-}
-
-func (s *Service) resolveMembershipDiscount(ctx context.Context, projectID string, userID *uint64, subtotal, couponDiscount int64) (discount int64) {
-	if s.membership == nil || userID == nil || *userID == 0 {
-		return 0
-	}
-	if strings.TrimSpace(projectID) == "" {
-		return 0
-	}
-	member, err := s.membership.Resolve(ctx, projectID, *userID)
-	if err != nil {
-		logger.Scene("order").
-			With("projectId", projectID).With("userId", *userID).
-			Warn("会员身份解析失败，本单按无会员折扣建单（折扣降级为 0，不拒单）")
-		return 0
-	}
-	if member == nil {
-		return 0
-	}
-	remaining := subtotal - couponDiscount
-	if remaining < 0 {
-		remaining = 0
-	}
-	return membershipDiscountAmount(subtotal, remaining, member.DiscountPercent)
 }
