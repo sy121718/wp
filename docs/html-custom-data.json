@@ -93,11 +93,6 @@
           "valueSet": "v"
         },
         {
-          "name": "x-budget-gauge",
-          "description": "/ui/budget_gauge.html · budgetGauge。可选 value、warn、danger、segments、label、sub、class-name",
-          "valueSet": "v"
-        },
-        {
           "name": "x-bulk-bar",
           "description": "/admin/partials/bulk_bar.html · bulkBarOpen。可选 count。默认使用已选数量词条，自定义 count 保留 {n}",
           "valueSet": "v"
@@ -138,18 +133,8 @@
           "valueSet": "v"
         },
         {
-          "name": "x-scan-ring",
-          "description": "/ui/scan_ring.html · scanRing。可选 progress、state、label、class-name",
-          "valueSet": "v"
-        },
-        {
           "name": "x-skeleton",
           "description": "/admin/partials/skeleton.html · skeletonCard。可选 lines",
-          "valueSet": "v"
-        },
-        {
-          "name": "x-spending-donut",
-          "description": "/ui/spending_donut.html · spendingDonutOpen。可选 title、total、class-name",
           "valueSet": "v"
         },
         {
@@ -320,11 +305,6 @@
         {
           "name": "x-badge",
           "description": "/admin/partials/badge_shell.html · badgeOpen。必填 tone。可选 tooltip、hidden。tone 指定外观，正文取词可用 t 配合标签内的兜底文本",
-          "valueSet": "v"
-        },
-        {
-          "name": "x-count-ring",
-          "description": "/ui/count_ring.html · countRing。可选 for-id、max、class-name、aria-label",
           "valueSet": "v"
         },
         {

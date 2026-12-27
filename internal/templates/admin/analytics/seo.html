@@ -3,6 +3,7 @@
    列表页标准骨架（评审规则 admin-ui-logic §7）：页头一行（标题 + ? 悬浮说明 + 工程选择），
    正文零说明文字，主区是标准表格卡；空状态、失败提示用统一形态。 *}
 {{extends "../layout.html"}}
+{{import "/ui/scan_ring.html"}}
 {{block pageTitle()}}{{ t("seoTitle", "SEO 控制台") }}{{end}}
 {{block body()}}
 
@@ -51,7 +52,7 @@
                         {{placeholderTitle := t("seoAuditPh", "运行体检后，此处显示当前产物中的 SEO 问题。")}}
                         {{placeholderDesc := t("seoAuditIntro", "体检读取已激活的 HTML 产物，检查标题、描述、canonical、图片替代文本、内部链接与 hreflang。")}}
                         <p class="form-help" t="auditScope">同时报告可索引页面入链、孤立页和实际发布资源字节；不抓取外部资源。</p>
-                        <div class="action-row"><div x-scan-ring progress="0" state="scanning" t:label="seoAuditTitle|产物 SEO 体检"></div></div>
+                        <div class="action-row">{{yield scanRing(progress="0", state="scanning", label=t("seoAuditTitle", "产物 SEO 体检"))}}</div>
                         <div x-empty><p class="empty-title">{{placeholderTitle}}</p></div>
                     </div>
                 </form>

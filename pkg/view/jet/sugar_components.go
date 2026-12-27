@@ -326,35 +326,6 @@ func adminSugarComponents() []engine.SugarComponent {
 		},
 		// ---- 通用微交互控件 (/ui/*.html) ----
 		// 特殊语义组件：双态按钮（空正文或 t= 走 holdButton，自定义正文走 holdButtonOpen/Close）
-		{
-			Tag: "x-count-ring", Element: "span",
-			Import: "/ui/count_ring.html",
-			Kind:   engine.SugarLeaf,
-			Block:  "countRing",
-			Props:  []string{"forId", "max", "className", "ariaLabel"},
-		},
-		{
-			Tag: "x-budget-gauge", Element: "div",
-			Import: "/ui/budget_gauge.html",
-			Kind:   engine.SugarLeaf,
-			Block:  "budgetGauge",
-			Props:  []string{"value", "warn", "danger", "segments", "label", "sub", "className"},
-		},
-		{
-			Tag: "x-spending-donut", Element: "div",
-			Import:     "/ui/spending_donut.html",
-			Kind:       engine.SugarPair,
-			Block:      "spendingDonutOpen",
-			CloseBlock: "spendingDonutClose",
-			Props:      []string{"title", "total", "className"},
-		},
-		{
-			Tag: "x-scan-ring", Element: "div",
-			Import: "/ui/scan_ring.html",
-			Kind:   engine.SugarLeaf,
-			Block:  "scanRing",
-			Props:  []string{"progress", "state", "label", "className"},
-		},
 		// ---- 按需业务区块外壳 ----
 		{
 			Tag: "x-widget", Element: "div",

@@ -54,7 +54,6 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<div x-alert>` / `<div x-stat-grid>` / `<div x-stat>` | 语义提示、指标网格和指标卡 |
 | `<dl x-data-list>` / `<div x-data-item>` / `<div x-data-item>` | 键值列表、纯文本项和带正文的项 |
 | `<div x-dropdown>` / `<span x-popover>` / `<div x-skeleton>` | 操作菜单、轻浮层和加载骨架 |
-| `<div x-scan-ring>` / `<div x-budget-gauge>` / `<div x-spending-donut>` / `<span x-count-ring>` | 扫描进度、预算、支出和数量图示 |
 | `<input x-filter-field>` / `<select x-filter-field>` / `<textarea x-filter-field>` | 紧凑筛选字段，已有布局内用 `sr-only` 只加读屏标签 |
 | `<td x-row-check>` | 行勾选框，可用 `form` 显式关联表格外的表单 |
 | `<div x-tabs>` / `<div x-tab-list>` / `<button x-tab type="button">` / `<div x-tab-panel>` | 标签页容器、标签栏、切换按钮与内容面板 |

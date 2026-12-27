@@ -1,6 +1,7 @@
 {* @route GET /admin/ai/overview *}
 {* admin/ai/overview.html — AI 用量概览：统计卡 + Token 趋势，点击跳到会话列表并带时间/供应商/模型筛选。 *}
 {{extends "../layout.html"}}
+{{import "/ui/budget_gauge.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
 {{end}}
@@ -34,10 +35,10 @@
 
     <div x-if="u.HitRateReady || u.Tokens > 0" class="grid-split">
         <section x-if="u.HitRateReady" class="card card-body">
-            <div x-budget-gauge :value="u.HitRatePct" warn="95" danger="99" t:label="aiStatHitRate|前缀缓存命中率" t:sub="aiHitRateNote|命中 / 上报缓存的调用输入；健康区间 95–97%"></div>
+            {{yield budgetGauge(value=u.HitRatePct, warn="95", danger="99", label=t("aiStatHitRate", "前缀缓存命中率"), sub=t("aiHitRateNote", "命中 / 上报缓存的调用输入；健康区间 95–97%"))}}
         </section>
         <section x-if="u.Tokens > 0" class="card card-body">
-            <div x-budget-gauge :value="u.CompactCostPct" warn="2" danger="5" t:label="aiStatCtxCost|摘要占用上下文" t:sub="aiCtxCostNote|折叠摘要的 token / 全部事件 token；长期超过 2% 说明压得太频繁"></div>
+            {{yield budgetGauge(value=u.CompactCostPct, warn="2", danger="5", label=t("aiStatCtxCost", "摘要占用上下文"), sub=t("aiCtxCostNote", "折叠摘要的 token / 全部事件 token；长期超过 2% 说明压得太频繁"))}}
         </section>
     </div>
 

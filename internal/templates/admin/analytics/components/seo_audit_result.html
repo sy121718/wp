@@ -1,16 +1,17 @@
 {* @route POST /api/publication/seo-audit *}
 {* 产物 SEO 体检结果：结论档位与行结构都在 Jet 里，前端不再解释 JSON。 *}
+{{import "/ui/scan_ring.html"}}
 {{if .Scanned == 0}}
 <div data-seo-audit-state="empty"><div x-empty><p class="empty-title" t="auditNoPublic">当前站点没有本次可检查的公开 HTML 产物。</p></div></div>
 {{else if .Count == 0}}
 <div class="stack" data-seo-audit-state="clean">
-    <div class="action-row"><div x-scan-ring progress="100" state="done" t:label="auditBasicClean|基础检查未发现问题。"></div></div>
+    <div class="action-row">{{yield scanRing(progress="100", state="done", label=t("auditBasicClean", "基础检查未发现问题。"))}}</div>
     <div x-empty><p class="empty-title" t="auditBasicClean">基础检查未发现问题。</p></div>
 </div>
 {{else}}
 <div class="stack" data-seo-audit-state="issues">
     <div class="action-row">
-        <div x-scan-ring progress="100" state="warn" t:label="seoAuditTitle|产物 SEO 体检"></div>
+        {{yield scanRing(progress="100", state="warn", label=t("seoAuditTitle", "产物 SEO 体检"))}}
         <p role="status">{{t("seoIssues", "已扫描 {scanned} 个产物，发现 {count} 个问题。", map("scanned", .Scanned, "count", .Count))}}</p>
     </div>
     <table x-table>
