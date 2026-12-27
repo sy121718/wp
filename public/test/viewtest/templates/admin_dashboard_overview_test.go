@@ -261,6 +261,9 @@ func TestDashboardWorkflowAndKnowledgeAccess(t *testing.T) {
 				if write && path == save && method == "POST" {
 					return &pageview.Resource{URL: path, Title: "导入文档"}
 				}
+				if strings.HasPrefix(path, "/admin/ai/workbench") {
+					return &pageview.Resource{URL: path, Title: "工作台"}
+				}
 				return nil
 			}
 			out, err := render(t, newAdminTestSet(), "admin/dashboard", data)
@@ -377,6 +380,12 @@ func TestDashboardOperationOpener(t *testing.T) {
 		data["ActiveSiteID"] = "s"
 		data["Overview"] = workbenchdto.OverviewSnapshot{}
 		data["canAccess"] = func(path string, method ...string) bool { return path != "/api/ai/chat" || permitted }
+		data["resource"] = func(path, method string) *pageview.Resource {
+			if strings.HasPrefix(path, "/admin/ai/workbench") {
+				return &pageview.Resource{URL: path, Title: "工作台"}
+			}
+			return nil
+		}
 		out, err := render(t, newAdminTestSet(), "admin/dashboard", data)
 		if err != nil {
 			t.Fatal(err)

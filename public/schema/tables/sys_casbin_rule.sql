@@ -516,7 +516,7 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_casbin_rule VALUES
 	(8410, 'p', '1', '/admin/orders', 'GET', 'order:list', NULL, NULL),
-	(8411, 'p', '1', '/admin/returns/new', 'GET', 'order:aftersale_list', NULL, NULL),
+	(8411, 'p', '1', '/admin/returns/new', 'GET', 'order:return_new', NULL, NULL),
 	(8412, 'p', '1', '/admin/returns/create', 'POST', 'order:aftersale_list', NULL, NULL),
 	(8413, 'p', '1', '/admin/returns/refund', 'POST', 'order:aftersale_list', NULL, NULL),
 	(8414, 'p', '1', '/admin/returns/cancel', 'POST', 'order:aftersale_list', NULL, NULL)
@@ -751,5 +751,11 @@ SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq',(SELECT max(id) FROM pu
 INSERT INTO public.sys_casbin_rule VALUES
 	(19009, 'p', '1', '/api/v1/products/draft-copy', 'POST', 'product:update', NULL, NULL),
 	(19010, 'p', '1', '/api/translations/ai/role-preview', 'POST', 'l10n:ai', NULL, NULL)
+ON CONFLICT DO NOTHING;
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);
+
+-- 订单快捷操作抽屉（GET）的超级管理员默认策略。
+INSERT INTO public.sys_casbin_rule VALUES
+	(19011, 'p', '1', '/admin/orders/quick-action', 'GET', 'order:quick_action', NULL, NULL)
 ON CONFLICT DO NOTHING;
 SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);

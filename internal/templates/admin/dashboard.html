@@ -69,8 +69,8 @@
         {{end}}
         <div x-if="canAI" class="dash-head-ai-actions">
             {{if canAccess("/api/ai/chat","POST")}}
-            <button type="button" class="btn btn-sm dash-ai-new-btn ai-wb-operations" data-op-inbox data-wb-manage="operations" data-drawer-open
-                    :data-drawer-src='queryURL("/admin/ai/workbench/manage/operations","projectId",projID,"siteId",siteID)' t:data-drawer-title="opTitle|经营行动" data-drawer-size="wide">
+            <button type="button" class="btn btn-sm dash-ai-new-btn ai-wb-operations" data-op-inbox data-wb-manage="operations" x-drawer-trigger
+                    :src='queryURL("/admin/ai/workbench/manage/operations","projectId",projID,"siteId",siteID)' t:title="opTitle|经营行动" size="wide">
                 <span class="dash-view-tab-ico" aria-hidden="true">{{icon("chart-no-axes-combined")}}</span>
                 {{t("opInbox","经营待办")}} <span id="wb-operation-count" aria-live="polite"></span>
             </button>
@@ -290,10 +290,10 @@
                         <button type="button" class="btn btn-sm btn-ghost" data-wb-copy t:data-done="wbCopyDone|已复制" t:data-error="wbCopyFailed|复制失败，请手动选择文字。">{{ icon("copy") }} {{ t("wbCopy", "复制") }}</button>
                         <button type="button" class="btn btn-sm btn-ghost" data-wb-download>{{ icon("download") }} {{ t("wbDownloadMd", "导出 Markdown") }}</button>
                         <button type="button" class="btn btn-sm" data-wb-next t:data-seo="wbDraftSeo|根据上面的 SEO 报告，生成一篇可预演的文章草稿。先给我确认卡，不要发布。" t:data-reference="wbDraftPage|根据上面的建站报告，生成可预演的原创页面草稿。先给我确认卡，不要发布。" t:data-continue="wbContinue|回到输入框，核对后发送。">{{ icon("file-text") }} {{ t("wbNextDraft", "准备草稿") }}</button>
-                        <button type="button" class="btn btn-sm" data-wb-manage="schedule" data-drawer-open data-drawer-src="/admin/ai/workbench/manage?panel=daily" t:data-drawer-title="aiManageCreate|创建巡检" data-drawer-size="wide">{{ icon("calendar-clock") }} {{ t("aiManageCreate", "创建巡检") }}</button>
+                        <button type="button" class="btn btn-sm" data-wb-manage="schedule" x-drawer-trigger src="/admin/ai/workbench/manage?panel=daily" t:title="aiManageCreate|创建巡检" size="wide">{{ icon("calendar-clock") }} {{ t("aiManageCreate", "创建巡检") }}</button>
                         <button x-if='canAccess("/api/ai/chat","POST")' type="button" class="btn btn-sm" data-wb-manage="operations"
-                                data-drawer-open :data-drawer-src='queryURL("/admin/ai/workbench/manage/operations","projectId",projID,"siteId",siteID)' t:data-drawer-title="opTitle|经营行动"
-                                data-drawer-size="wide" t="opReport">查看经营行动</button>
+                                x-drawer-trigger :src='queryURL("/admin/ai/workbench/manage/operations","projectId",projID,"siteId",siteID)' t:title="opTitle|经营行动"
+                                size="wide" t="opReport">查看经营行动</button>
                         <button type="button" class="btn btn-sm" data-wb-retry-flow>{{ icon("refresh-cw") }} {{ t("wbTryFlow", "重新准备任务") }}</button>
                         <span role="status" data-wb-action-message t:data-busy="wbKeepDraft|请先处理输入框里尚未发送的内容。"></span>
                     </div>
@@ -638,8 +638,8 @@
                             <label class="ai-wb-auto-role"><input type="checkbox" checked data-wb-auto-role>
                                 <span t="exMatchAuto">自动选角</span>
                             </label>
-                            <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="experts" data-drawer-open
-                                    data-drawer-src="/admin/ai/workbench/manage/experts" t:data-drawer-title="exCenter|角色管理" data-drawer-size="wide" t="exCenter">角色管理</button>
+                            <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="experts" x-drawer-trigger
+                                    src="/admin/ai/workbench/manage/experts" t:title="exCenter|角色管理" size="wide" t="exCenter">角色管理</button>
                             <span class="ai-wb-workflow-help" data-wb-help aria-live="polite"></span>
                             <div class="ai-wb-attached" data-wb-attached></div>
                         </div>
@@ -755,13 +755,13 @@
                         {{if skillOK}}
                         <button type="button" class="btn btn-ghost btn-sm" data-wb-skill-open>{{icon("book-open")}} {{t("skContent", "内容技能")}}</button>
                         {{end}}
-                        <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="daily" data-drawer-open data-drawer-src="/admin/ai/workbench/manage?panel=daily" t:data-drawer-title="aiManageAuto|自动化巡检" data-drawer-size="wide">{{ icon("calendar-clock") }} {{ t("aiManageAuto", "自动化巡检") }}</button>
-                        <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="memory" data-drawer-open data-drawer-src="/admin/ai/workbench/manage?panel=memory" t:data-drawer-title="aiManageMemory|个人记忆" data-drawer-size="wide">{{ icon("notebook-tabs") }} {{ t("aiManageMemory", "个人记忆") }}</button>
-                        <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="tools" data-drawer-open data-drawer-src="/admin/ai/workbench/manage/tools" t:data-drawer-title="aiMyTools|我的工具" data-drawer-size="wide">
+                        <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="daily" x-drawer-trigger src="/admin/ai/workbench/manage?panel=daily" t:title="aiManageAuto|自动化巡检" size="wide">{{ icon("calendar-clock") }} {{ t("aiManageAuto", "自动化巡检") }}</button>
+                        <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="memory" x-drawer-trigger src="/admin/ai/workbench/manage?panel=memory" t:title="aiManageMemory|个人记忆" size="wide">{{ icon("notebook-tabs") }} {{ t("aiManageMemory", "个人记忆") }}</button>
+                        <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="tools" x-drawer-trigger src="/admin/ai/workbench/manage/tools" t:title="aiMyTools|我的工具" size="wide">
                             {{icon("wrench")}} {{t("aiMyTools", "我的工具")}} <span id="wb-tool-count" aria-live="polite"></span>
                         </button>
                         <button hidden type="button" data-wb-tool-count-refresh data-read-src="/admin/ai/workbench/manage/tool-count" data-read-target="#wb-tool-count" data-read-swap="innerHTML" t="aiManageRefresh">刷新</button>
-                        <button type="button" class="btn btn-ghost btn-sm" data-wb-capabilities data-wb-manage="capabilities" data-drawer-open data-drawer-src="/admin/ai/workbench/capabilities" t:data-drawer-title="wbCanDo|我能做什么" data-drawer-size="wide">{{ icon("circle-question-mark") }} {{ t("wbCanDo", "我能做什么") }}</button>
+                        <button type="button" class="btn btn-ghost btn-sm" data-wb-capabilities data-wb-manage="capabilities" x-drawer-trigger src="/admin/ai/workbench/capabilities" t:title="wbCanDo|我能做什么" size="wide">{{ icon("circle-question-mark") }} {{ t("wbCanDo", "我能做什么") }}</button>
                         <details hidden data-wb-suggestions>
                             <summary t="wbSuggLabel">常用提问</summary>
                             <div class="ai-wb-chips"></div>

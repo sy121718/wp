@@ -123,10 +123,10 @@
             </form>
             {{end}}
             <button x-if="canCreate" type="button" class="btn btn-sm"
-                    data-drawer-open
-                    :data-drawer-src='queryURL("/admin/orders/import/new", "project", selectedProject)'
-                    t:data-drawer-title="ordImpTitle|Excel 批量导入订单"
-                    data-drawer-size="wide"
+                    x-drawer-trigger
+                    :src='queryURL("/admin/orders/import/new", "project", selectedProject)'
+                    t:title="ordImpTitle|Excel 批量导入订单"
+                    size="wide"
                     t="ordImpBtn">Excel 导入订单</button>
             <a x-if="canCreate" class="btn btn-sm btn-primary" :href='route("admin.order.new", "project", selectedProject)'>＋ {{t("ordActionCreate", "代客建单")}}</a>
             {* 销售概览入口带着当前工程过去：否则概览页会落回第一个工程。 *}

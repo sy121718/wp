@@ -62,16 +62,16 @@
                         <td class="row-actions" t:data-label="owActions|当前操作">
                             {{if row.Actions.CanPay && .CanPay}}
                             <button type="button" class="btn btn-sm"
-                                    data-drawer-open data-drawer-size="wide"
-                                    data-drawer-src="/admin/orders/quick-action?project={{project}}&amp;orderId={{row.ID}}&amp;action=pay"
-                                    t:data-drawer-title="owConfirmPay|确认付款"
+                                    x-drawer-trigger size="wide"
+                                    :src='queryURL("/admin/orders/quick-action", "project", project, "orderId", row.ID, "action", "pay")'
+                                    t:title="owConfirmPay|确认付款"
                                     t="owConfirmPay">确认付款</button>
                             {{end}}
                             {{if row.Actions.CanCancel && .CanCancel}}
                             <button type="button" class="btn btn-sm"
-                                    data-drawer-open data-drawer-size="wide"
-                                    data-drawer-src="/admin/orders/quick-action?project={{project}}&amp;orderId={{row.ID}}&amp;action=cancel"
-                                    t:data-drawer-title="owCancelOrder|取消订单"
+                                    x-drawer-trigger size="wide"
+                                    :src='queryURL("/admin/orders/quick-action", "project", project, "orderId", row.ID, "action", "cancel")'
+                                    t:title="owCancelOrder|取消订单"
                                     t="owCancelOrder">取消订单</button>
                             {{end}}
                             {{if row.Actions.CanDispatch && .CanDispatch}}
@@ -86,9 +86,9 @@
                             {{end}}
                             {{if row.Actions.CanChangeAddress && .CanAddress}}
                             <button type="button" class="btn btn-sm"
-                                    data-drawer-open data-drawer-size="wide"
-                                    data-drawer-src="/admin/orders/quick-action?project={{project}}&amp;orderId={{row.ID}}&amp;action=address"
-                                    t:data-drawer-title="owEditShip|改收货地址"
+                                    x-drawer-trigger size="wide"
+                                    :src='queryURL("/admin/orders/quick-action", "project", project, "orderId", row.ID, "action", "address")'
+                                    t:title="owEditShip|改收货地址"
                                     t="owEditShip">改收货地址</button>
                             {{end}}
                             {{if row.Actions.CanReplace && .CanReplace}}
@@ -103,9 +103,9 @@
                             {{end}}
                             {{if .CanStartAftersale && row.Actions.CanStartAftersale}}
                             <button type="button" class="btn btn-sm"
-                                    data-drawer-open data-drawer-size="wide"
-                                    data-drawer-src="/admin/returns/new?project={{project}}&amp;orderId={{row.ID}}"
-                                    t:data-drawer-title="owToAftersale|转售后"
+                                    x-drawer-trigger size="wide"
+                                    :src='queryURL("/admin/returns/new", "project", project, "orderId", row.ID)'
+                                    t:title="owToAftersale|转售后"
                                     t="owToAftersale">转售后</button>
                             {{end}}
                             {{if .CanAftersale && row.AftersaleActive}}<a href="{{ route("admin.order.returns", "project", project, "orderId", row.ID) }}" t="owAftersale">售后单</a>{{end}}

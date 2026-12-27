@@ -107,11 +107,11 @@
             <input x-filter-field sr-only t:label="invColAlert|预警阈值" class="form-input" id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" t:aria-label="invColAlert|预警阈值">
             <button x-bulk-btn type="submit" class="btn btn-sm btn-primary" t="skuBulkAlert">批量设置预警</button>
             <button type="button" class="btn btn-sm"
-                    data-drawer-open data-drawer-size="wide"
-                    t:data-drawer-title="skuBulkAdjust|批量库存变动"
+                    x-drawer-trigger size="wide"
+                    t:title="skuBulkAdjust|批量库存变动"
                     data-batch-adjust-trigger
                     :data-batch-adjust-base='queryURL("/admin/inventory/adjust/batch", "project", selectedProject)'
-                    :data-drawer-src='queryURL("/admin/inventory/adjust/batch", "project", selectedProject)'
+                    :src='queryURL("/admin/inventory/adjust/batch", "project", selectedProject)'
                     t="skuBulkAdjust">批量库存变动</button>
         </div>
         {{end}}
