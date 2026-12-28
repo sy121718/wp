@@ -604,7 +604,7 @@
     },
     {
       "key": "bindNoPrev",
-      "value": "Select to preview",
+      "value": "No thumbnail shown here",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "product",
@@ -6199,7 +6199,7 @@
     },
     {
       "key": "tplBindOverflow",
-      "value": "{n} more templates can be set as default after selecting (previews render on demand).",
+      "value": "To reduce loading time, the remaining options show names only ({n}).",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "product",

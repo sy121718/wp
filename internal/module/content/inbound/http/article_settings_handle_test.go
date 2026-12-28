@@ -34,11 +34,9 @@ func TestArticleSettingsPageRendersBindingCard(t *testing.T) {
 	svc := &settingsReader{}
 	h := &Handle{svc: svc}
 	e := articleSettingsBindEngine()
-	old, strict := text.RoutePort()
-	text.SetRoutePort(e.URL, false)
-	t.Cleanup(func() { text.SetRoutePort(old, strict) })
 	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
-		return path == "/api/content/update" && method == http.MethodPost
+		return path == "/api/content/update" && method == http.MethodPost ||
+			path == "/admin/content-templates" && method == http.MethodGet
 	}})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	e.Group("").Scene(articleSettingsErrScene).GET("/admin/articles/settings", h.ArticleSettingsPage)
@@ -60,6 +58,7 @@ func TestArticleSettingsPageRendersBindingCard(t *testing.T) {
 		`name="role" value="archive"`,
 		"暂无模板",
 		"条件分发与全部模板",
+		`href="/admin/content-templates?`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("设置页缺少 %q", want)
