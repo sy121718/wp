@@ -56,7 +56,7 @@
         <button x-drawer-trigger class="btn btn-sm btn-primary"
                 :src="createURL"
                 t:title="redirCreateSend|新增重定向">＋ <span t="redirCreateSend">新增重定向</span></button>
-        <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}" t="redirBack">返回后台</a>
+        <a x-can class="btn btn-sm btn-ghost" :href='route("admin.page.index")' t="redirBack">返回后台</a>
     </template>
         <div class="card-body action-row">
             <span x-badge tone="mute">{{t("redirStatTotal", "重定向")}} {{.Total}}</span>
@@ -141,7 +141,7 @@
                             <button x-drawer-trigger class="btn btn-primary"
                                     :src="createURL"
                                     t:title="redirCreateSend|新增重定向">＋ <span t="redirCreateSend">新增重定向</span></button>
-                            <a class="btn" href="{{ route("admin.page.index") }}" t="redirNilAction">去页面管理改 URL</a>
+                            <a x-can class="btn" :href='route("admin.page.index")' t="redirNilAction">去页面管理改 URL</a>
                         </div>
                     </div>
                 </td></tr>
@@ -178,7 +178,7 @@
         <div x-empty>
             <p class="empty-title" t="redirPickPrjTtl">还没有可管理的站点工程</p>
             <div class="empty-actions">
-                <a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="redirPickPrjAct">去页面管理建工程</a>
+                <a x-can class="btn btn-primary" :href='route("admin.page.index")' t="redirPickPrjAct">去页面管理建工程</a>
             </div>
         </div>
     </section>

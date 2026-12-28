@@ -111,7 +111,7 @@
                 {{range _,plan := a.Contributors}}
                 <span class="aim-tag" :data-plan-by="plan.Expert">
                     {{if plan.TaskID && canReadEvents}}
-                    <a :href='queryURL("/admin","tab","ai","task",plan.TaskID)' target="_blank" rel="noopener">{{yield expertName(code=plan.Expert)}}</a>
+                    {{if canAccess("/admin", "GET")}}<a :href='queryURL("/admin","tab","ai","task",plan.TaskID)' target="_blank" rel="noopener">{{yield expertName(code=plan.Expert)}}</a>{{else}}{{yield expertName(code=plan.Expert)}}{{end}}
                     {{else}}
                     {{yield expertName(code=plan.Expert)}}
                     {{end}}
@@ -142,9 +142,9 @@
                 {{if attempt.Path == "/api/v1/discounts/drafts" && canAccess("/admin/discounts","GET")}}
                 <a :href='queryURL("/admin/discounts","project",.ProjectID)' target="_blank" rel="noopener" t="opDiscounts">查看工程折扣</a>
                 {{else if attempt.Path == "/api/v1/purchase/drafts" && canAccess("/admin/inventory/purchases","GET")}}
-                <a :href='queryURL("/admin/inventory/purchases","project",.ProjectID)' target="_blank" rel="noopener" t="opBuys">查看采购单</a>
+                <a x-can :href='queryURL("/admin/inventory/purchases","project",.ProjectID)' target="_blank" rel="noopener" t="opBuys">查看采购单</a>
                 {{else if attempt.Path == "/api/v1/products/draft-copy" && canAccess("/admin/products","GET")}}
-                <a :href='queryURL("/admin/products","project",.ProjectID)' target="_blank" rel="noopener" t="opProducts">查看商品</a>
+                <a x-can :href='queryURL("/admin/products","project",.ProjectID)' target="_blank" rel="noopener" t="opProducts">查看商品</a>
                 {{end}}
                 {{end}}
                 <a x-if="attempt.TaskID && canReadEvents" :href='queryURL("/admin","tab","ai","task",attempt.TaskID)' target="_blank" rel="noopener" t="opTask">查看任务与确认卡</a>

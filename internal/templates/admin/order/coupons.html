@@ -108,7 +108,7 @@
             </p>
             <div class="empty-actions">
                 {{if !selectedProject}}
-                <a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="cpnNoProjLink">页面管理</a>
+                <a x-can class="btn btn-primary" :href='route("admin.page.index")' t="cpnNoProjLink">页面管理</a>
                 {{else}}
                 {{yield couponCreate(project=selectedProject, cls="btn btn-primary")}}
                 <a x-if=".HasFilter" class="btn btn-ghost" :href="resetURL" t="cpnFilterClear">清掉筛选</a>

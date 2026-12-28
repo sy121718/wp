@@ -22,7 +22,7 @@
         <div x-empty>
             <p class="empty-title" t="blkNoProjectTtl">还没有站点工程</p>
             <div class="empty-actions">
-                <a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="uiActionPages">页面管理</a>
+                <a x-can class="btn btn-primary" :href='route("admin.page.index")' t="uiActionPages">页面管理</a>
             </div>
         </div>
     </section>
@@ -44,7 +44,7 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        <a x-if="stale.Available && stale.Total" class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{t("siteUnpublished", "{count} 个页面有更新未发布", map("count", stale.Total))}}</a>
+        <a x-can x-if="stale.Available && stale.Total" class="badge badge-warning" :href='route("admin.page.stale")'>{{t("siteUnpublished", "{count} 个页面有更新未发布", map("count", stale.Total))}}</a>
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/blocks">
             {{yield projectFilter(id="blocks-project", projects=.Projects, selected=selectedProject, srOnly=true, auto=true)}}
         </form>
@@ -71,7 +71,7 @@
                 <tr><td x-empty-cell>
                     <div x-empty>
                         <p class="empty-title" t="blkListEmpty">还没有全局块。</p>
-                        <div x-if="canCreate" class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.block.blocksNew", "project", selectedProject) }}">＋ {{t("blkCreate", "新建并编辑")}}</a></div>
+                        <div x-if="canCreate" class="empty-actions"><a class="btn btn-primary" :href='route("admin.block.blocksNew", "project", selectedProject)'>＋ {{t("blkCreate", "新建并编辑")}}</a></div>
                     </div>
                 </td></tr>
                 {{else}}

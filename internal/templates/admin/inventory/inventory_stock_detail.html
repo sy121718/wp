@@ -24,7 +24,7 @@
             <input x-field filter t:label="skuColCode|SKU 编码" class="form-input" id="stock-sku-lookup" type="text" name="sku" value="" autocomplete="off" t:placeholder="invPhSku|或直接填 SKU 编码" required>
             <div class="filter-actions">
                 <button type="submit" class="btn btn-sm btn-primary" t="invFilterSubmit">筛选</button>
-                <a class="btn btn-sm btn-ghost" :href='queryURL("/admin/inventory/skus", "project", selectedProject)' t="invOvwViewSkus">查看 SKU</a>
+                <a x-can class="btn btn-sm btn-ghost" :href='queryURL("/admin/inventory/skus", "project", selectedProject)' t="invOvwViewSkus">查看 SKU</a>
             </div>
         </form>
     </section>

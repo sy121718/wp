@@ -15,7 +15,7 @@
 {{if len(rows) == 0}}
 <div x-empty>
     <p class="empty-title" t="rolePermEmpty">没有可分配的资源。</p>
-    <div x-can="GET /api/menu/tree" class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.system.menus") }}" t="rolePermNilAct">去资源管理</a></div>
+    <div x-can="GET /api/menu/tree" class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.system.menus")' t="rolePermNilAct">去资源管理</a></div>
 </div>
 {{else}}
 {* 按顶层模块分组：扁平的百来行缩进列表看不出「有哪几类权限」，

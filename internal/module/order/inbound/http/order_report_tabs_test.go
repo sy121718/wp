@@ -108,6 +108,10 @@ func TestOrderOverviewEmptyStatesAreSpecific(t *testing.T) {
 
 // 未选工程时的承运商入口必须是真实路由，不能指向不存在的 /admin/carriers。
 func TestOrderSettingsCarrierHrefExists(t *testing.T) {
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return method == http.MethodGet && (path == "/admin/order-carriers")
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	rec := httptest.NewRecorder()
 	renderer := &orderPaginationRender{delegate: templates.NewJetHTMLRender("../../../../templates", true)}
 	r := web.New(nil)

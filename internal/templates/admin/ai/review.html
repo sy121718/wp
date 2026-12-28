@@ -76,7 +76,7 @@
 
                     {{range _, verdict := .Verdicts}}
                     <tr>
-                        <td t:data-label="aiReviewJob|任务"><a href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", verdict.JobID) }}"><code>{{verdict.JobID}}</code></a></td>
+                        <td t:data-label="aiReviewJob|任务">{{if canAccess("/admin/ai/tasks/detail", "GET")}}<a :href='route("admin.seo.aiTasksDetail", "project", sel, "job_id", verdict.JobID)'><code>{{verdict.JobID}}</code></a>{{else}}<code>{{verdict.JobID}}</code>{{end}}</td>
                         <td t:data-label="aiReviewVerdict|结论">
                             <template x-switch="verdict.Decision">
                                 <span x-case="pass" x-badge tone="success" t="aiVerdictPass">通过</span>

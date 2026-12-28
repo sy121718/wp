@@ -2,7 +2,7 @@
 {{block pageTitle()}}{{t("cpnBatchTitle","批量发券")}}{{end}}
 {{block body()}}
 <section class="stack">
-<a :href='queryURL("/admin/coupons","project",.ProjectID)' t="cpnHeading">优惠码</a>
+<a x-can :href='queryURL("/admin/coupons","project",.ProjectID)' t="cpnHeading">优惠码</a>
 <p t="cpnBatchHelp">从已启用的模板生成独立单次券，保留商品、区域与客户限制，自动应用关闭。可填写每行一个接收邮箱限制每张券，不会发送邮件。同一批次请求标识重试只返回原批次，输入改变会拒绝。最多生成200张。</p>
 {{if len(.Templates) > 0}}
 <form id="coupon-batch-form" x-write method="post" action="/admin/coupons/batches/create" target="#coupon-batch-result" swap="innerHTML" t:saveLabel="cpnBatchCreate|生成本批优惠券" x-can>

@@ -49,13 +49,13 @@
                 <button type="submit" class="btn btn-primary" t="trfSync">同步数据</button>
             </form>
             {{else}}
-            <a class="btn" href="{{ route("admin.seo.systemGoogle") }}" t="trfCfgGoogle">配置 Google 数据源</a>
+            <a x-can class="btn" :href='route("admin.seo.systemGoogle")' t="trfCfgGoogle">配置 Google 数据源</a>
             {{end}}
         </div>
     </header>
 
     <section x-if="len(.Projects) == 0" class="card card-body">
-        <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p><div class="empty-actions"><a class="btn" href="/admin/pages" t="trfGoPages">去页面管理</a></div></div>
+        <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p><div class="empty-actions"><a x-can class="btn" href="/admin/pages" t="trfGoPages">去页面管理</a></div></div>
     </section>
 
     {{if sel != ""}}

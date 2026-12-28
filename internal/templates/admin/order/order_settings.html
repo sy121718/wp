@@ -13,10 +13,10 @@
 <div class="stack settings-page">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ queryURL("/admin/payments/settings", "project", selectedProject) }}" t="paySet">支付设置</a>
-            <a class="btn btn-ghost" href="{{ queryURL("/admin/order-carriers", "project", selectedProject) }}" t="oeSetCarriers">承运商管理</a>
-            <a class="btn btn-ghost" href="{{ queryURL("/admin/coupons", "project", selectedProject) }}" t="oeSetCoupons">优惠码</a>
-            <a class="btn btn-ghost" href="{{ queryURL("/admin/discounts", "project", selectedProject) }}" t="discTitle">折扣规则</a>
+            <a x-can class="btn btn-ghost" :href='queryURL("/admin/payments/settings", "project", selectedProject)' t="paySet">支付设置</a>
+            <a x-can class="btn btn-ghost" :href='queryURL("/admin/order-carriers", "project", selectedProject)' t="oeSetCarriers">承运商管理</a>
+            <a x-can class="btn btn-ghost" :href='queryURL("/admin/coupons", "project", selectedProject)' t="oeSetCoupons">优惠码</a>
+            <a x-can class="btn btn-ghost" :href='queryURL("/admin/discounts", "project", selectedProject)' t="discTitle">折扣规则</a>
         </div>
     </header>
 

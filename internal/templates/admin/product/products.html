@@ -7,6 +7,7 @@
 {{import "../partials/list_export.html"}}
 {{block pageTitle()}}{{if .MineOnly}}{{ t("myProductsTitle", "我的商品") }}{{else}}{{ t("pTitle", "商品") }}{{end}}{{end}}
 {{block body()}}
+{{canViewDetail := canAccess("/admin/products/detail", "GET")}}
 
 {{selectedProject := .Scope.ProjectID}}
 {{base := route("admin.product.index")}}
@@ -149,7 +150,7 @@
                         <div class="list-row-media">
                             {{yield tableThumb(src=pThumb, alt=p.Name)}}
                             <div class="list-row-media-body">
-                                <a class="row-title-link" href="{{ route("admin.product.detail", "project", selectedProject, "product", p.ID) }}"><strong>{{p.Name}}</strong></a>
+                                {{if canViewDetail}}<a class="row-title-link" :href='route("admin.product.detail", "project", selectedProject, "product", p.ID)'><strong>{{p.Name}}</strong></a>{{else}}<strong>{{p.Name}}</strong>{{end}}
                             </div>
                         </div>
                     </td>
@@ -186,7 +187,7 @@
                                         {{end}}
                                     </ul>
                                     <div x-if="p.VariantCount > 12" class="peek-foot">
-                                        <a href="{{ route("admin.product.detail", "project", selectedProject, "product", p.ID) }}">{{ t("pRowDetail", "详情") }} →</a>
+                                        <a x-if="canViewDetail" :href='route("admin.product.detail", "project", selectedProject, "product", p.ID)'>{{ t("pRowDetail", "详情") }} →</a>
                                     </div>
                                 </div>
                             </template>
@@ -278,7 +279,7 @@
                         {{else}}
                         <p class="empty-title" t="pListEmptyTitle">还没有商品</p>
                         <div x-if="canCreate" class="empty-actions">
-                            <a class="btn btn-primary" href="{{ route("admin.product.new", "project", selectedProject) }}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
+                            <a class="btn btn-primary" :href='route("admin.product.new", "project", selectedProject)'>＋ {{ t("pNewSubmit", "新建商品") }}</a>
                         </div>
                         {{end}}
                     </div>

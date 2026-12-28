@@ -1,7 +1,7 @@
 {{canUpdate := canAccess("/api/product/update", "POST")}}
 <section>
 <p class="form-hint" t="buyRuleHelp">阶梯按独立购物车行命中；变体规则完整覆盖商品默认规则。固定单价或减价百分比使用对应输入列。保存后重新载入可查看结果。</p>
-<a class="btn btn-ghost" :href='queryURL("/admin/products/edit", "project", .ProjectID, "product", .ProductID)' t="buyReload">重新载入商品</a>
+<a x-can class="btn btn-ghost" :href='queryURL("/admin/products/edit", "project", .ProjectID, "product", .ProductID)' t="buyReload">重新载入商品</a>
 {{root := .}}
 {{range ri, rule := .Rules}}
 <form x-action method="post" action="/admin/products/purchase-rules/save" reload>

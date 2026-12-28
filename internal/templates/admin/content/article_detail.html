@@ -20,7 +20,7 @@
             <a class="btn" :href="listURL" t="artBackToList">← 返回列表</a>
             <a class="btn" href="{{ queryURL("/admin/articles/edit", "projectId", .ProjectID, "id", form.ID) }}" t="artsEdit">编辑</a>
             <a x-if='.["Published"]' class="btn" href="#article-publication" t="artViewOnline">查看线上</a>
-            <a x-if='.TemplateID != ""' class="btn" href="{{ queryURL("/workbench", "template", .TemplateID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID) }}" t="artEditTemplate">编辑详情页模板</a>
+            <a x-can x-if='.TemplateID != ""' class="btn" :href='queryURL("/workbench", "template", .TemplateID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID)' t="artEditTemplate">编辑详情页模板</a>
             {{if .InstanceExists && canRebuild}}
             <form x-action method="post" action="/admin/articles/rebuild" reload>
                 <input type="hidden" name="projectId" :value=".ProjectID">
@@ -118,7 +118,7 @@
         </form>
         {{else if .ProjectID}}
         <p class="empty-title" t="artNoDetail">这个工程还没有可用的文章详情模板。</p>
-        {{else if len(.Projects)==0}}<a class="btn" href="{{ route("admin.page.index") }}" t="artPickSite">先到页面管理创建工程</a>
+        {{else if len(.Projects)==0}}<a x-can class="btn" :href='route("admin.page.index")' t="artPickSite">先到页面管理创建工程</a>
         {{end}}
         {{else if !.EditUnavailable}}
         <div x-alert tone="warning" live="assertive">{{t(.PublishHint.Key, .PublishHint.Fallback)}}</div>

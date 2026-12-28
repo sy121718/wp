@@ -154,7 +154,7 @@
                         </div>
                         {{else}}
                         <p class="empty-title" t="pgListEmptyTtl">还没有页面</p>
-                        <div x-if="len(.Projects) == 0 && canCreateProject" class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.projectNew") }}" t="pgProjNewSubmit">创建工程</a></div>
+                        <div x-if="len(.Projects) == 0 && canCreateProject" class="empty-actions"><a class="btn btn-primary" :href='route("admin.page.projectNew")' t="pgProjNewSubmit">创建工程</a></div>
                         {{end}}
                     </div>
                 </td></tr>

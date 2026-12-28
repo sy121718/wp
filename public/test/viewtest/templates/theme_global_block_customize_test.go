@@ -13,6 +13,7 @@ import (
 func themeGlobalBlockPageData(t *testing.T) map[string]any {
 	t.Helper()
 	data := siteStructureData()
+	data["canAccess"] = func(path string, method ...string) bool { return strings.Split(path, "?")[0] == "/workbench" }
 	data["ThemeName"] = "春季促销版"
 	data["ProjectID"] = "p1"
 	data["ThemeID"] = "t1"

@@ -270,7 +270,7 @@
                              t:data-stale="opSeoStale|任务或范围已变化，请回到原工程重新打开这份报告。">
                         <div class="ai-wb-seo-head">
                             <strong t="opSeoProposal">商品 SEO 建议</strong>
-                            <a href="/admin/traffic/keywords" target="_blank" rel="noopener" data-wb-seo-report>
+                            <a x-can href="/admin/traffic/keywords" target="_blank" rel="noopener" data-wb-seo-report>
                                 {{t("wbKwSource","关键词研究报告")}} #<bdi data-report-number></bdi>
                             </a>
                         </div>
@@ -462,7 +462,7 @@
                                 {{if skillOK}}
                                 <p class="form-hint" data-wb-skill-empty t:data-pick="aiMySkillEmpty|个人空间还没有可用技能。请在技能目录中启用。" t:data-empty="skUnavailable|当前工程未启用技能。请先在目录中启用，或联系管理员。"></p>
                                 <div class="ai-wb-skill-list" data-wb-skill-list></div>
-                                <a class="btn btn-sm btn-ghost" data-wb-skill-link href="/admin/ai/skills" t="skManage">管理与原生试运行</a>
+                                <a x-can class="btn btn-sm btn-ghost" data-wb-skill-link href="/admin/ai/skills" t="skManage">管理与原生试运行</a>
                                 {{end}}
                             </div>
                             <details class="ai-wb-tools-fold">
@@ -662,7 +662,7 @@
                             <label hidden data-wb-research-number><span t="wbKwNumber">报告编号</span>
                                 <input class="form-input" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,18}" maxlength="19" data-wb-research-id required disabled>
                             </label>
-                            <a href="/admin/traffic/keywords" target="_blank" rel="noopener" data-wb-research-link t="wbKwHistory">查看历史报告</a>
+                            <a x-can href="/admin/traffic/keywords" target="_blank" rel="noopener" data-wb-research-link t="wbKwHistory">查看历史报告</a>
                             <small data-wb-research-info hidden t="wbKwRead">只使用当前工程已保存的报告，不重新拉取数据。发送后将调用模型。</small>
                             <small data-wb-research-help hidden t="wbKwScope">请选择工程、取消站点限制。报告仅适用于普通团队分析或 SEO 任务，不与技能、文件或图片混用。</small>
                             {{end}}
@@ -681,7 +681,7 @@
                             <span data-wb-first-model hidden>
                                 {{if canAccess("/admin/ai/providers","GET")}}
                                 {{ t("wbFirstModel", "请先接入供应商并启用对话模型，再回来刷新。") }}
-                                <a :href='route("admin.ai.aiProviders")' t="wbModelSetup">接入模型</a>
+                                <a x-can :href='route("admin.ai.aiProviders")' t="wbModelSetup">接入模型</a>
                                 {{else}}{{ t("wbAskAdmin", "请联系管理员接入供应商并启用对话模型。") }}{{end}}
                             </span>
                             <button class="btn btn-sm btn-ghost" type="button" data-wb-reload t="wbReload">重新加载</button>

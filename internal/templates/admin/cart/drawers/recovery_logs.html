@@ -19,7 +19,7 @@
             <div x-data-item t:label="crtAdvItems|商品">{{s.LineCount}} {{ t("crtAdvKinds", "种") }} · {{s.ItemCount}} {{ t("crtAdvPieces", "件") }}</div>
             <div x-data-item t:label="crtRcvCustCol|关联客户">
                 {{if s.CustomerID > 0}}
-                <a :href='queryURL("/admin/customers/detail", "id", s.CustomerID, "project", .ProjectID)'>#{{s.CustomerID}}</a>
+                {{if canAccess("/admin/customers/detail", "GET")}}<a :href='queryURL("/admin/customers/detail", "id", s.CustomerID, "project", .ProjectID)'>#{{s.CustomerID}}</a>{{else}}#{{s.CustomerID}}{{end}}
                 {{else}}
                 <span x-badge tone="mute" t="crtRcvGuestTag">弃购未建档</span>
                 {{end}}
@@ -29,7 +29,7 @@
             </div>
             <div x-data-item t:label="crtRcvOrderCol|转化订单">
                 {{if s.OrderID > 0}}
-                <a :href='route("admin.order.index", "project", .ProjectID, "orderId", s.OrderID)'>#{{s.OrderID}}</a>
+                {{if canAccess("/admin/orders", "GET")}}<a :href='route("admin.order.index", "project", .ProjectID, "orderId", s.OrderID)'>#{{s.OrderID}}</a>{{else}}#{{s.OrderID}}{{end}}
                 {{else}}—{{end}}
             </div>
         </dl>

@@ -76,8 +76,8 @@
         </summary>
         <div class="fold-body l10n-io-body">
             <div x-if="canExportL10n" class="l10n-export-bar">
-                <a class="btn btn-sm" href="{{ queryURL("/api/translations/export", "projectId", pid, "type", etype, "entityId", eid, "lang", lang, "format", "json") }}" download t="l10nExpJson">导出 JSON</a>
-                <a class="btn btn-sm" href="{{ queryURL("/api/translations/export", "projectId", pid, "type", etype, "entityId", eid, "lang", lang, "format", "csv") }}" download t="l10nExpCsv">导出 CSV</a>
+                <a x-can class="btn btn-sm" :href='queryURL("/api/translations/export", "projectId", pid, "type", etype, "entityId", eid, "lang", lang, "format", "json")' download t="l10nExpJson">导出 JSON</a>
+                <a x-can class="btn btn-sm" :href='queryURL("/api/translations/export", "projectId", pid, "type", etype, "entityId", eid, "lang", lang, "format", "csv")' download t="l10nExpCsv">导出 CSV</a>
             </div>
             {{if canImportL10n}}
             <form class="form-stack l10n-import-form" method="post" action="/api/translations/import" data-write-target="#l10n-import-result" data-write-swap="innerHTML" data-write="form">

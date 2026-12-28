@@ -98,6 +98,9 @@ func TestPageNewDrawerEmptyStates(t *testing.T) {
 			}
 			out := renderAdminEmptyProbe(t, "admin/page/drawers/page_new.html", map[string]any{
 				"Projects": projects, "SelectedProject": tc.project, "Sites": []map[string]any{},
+				"canAccess": func(path string, method ...string) bool {
+					return path == "/admin/projects/new" || strings.Split(path, "?")[0] == "/admin/sites"
+				},
 			})
 			if !strings.HasPrefix(strings.TrimSpace(out), "<div data-drawer-fragment data-drawer-readonly") ||
 				strings.Count(out, "data-drawer-fragment") != 1 || strings.Contains(out, "<form") || !strings.Contains(out, tc.action) {

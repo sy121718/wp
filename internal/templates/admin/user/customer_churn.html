@@ -4,6 +4,7 @@
 {{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("custChurnTitle", "流失与弃购监控") }}{{end}}
 {{block body()}}
+{{canReadOrder := canAccess("/admin/orders", "GET")}}
 {{selectedProject := .SelectedProject}}
 {{tab := .Tab}}
 {{canLogs := canAccess("/admin/cart/abandoned/logs", "GET")}}
@@ -145,7 +146,7 @@
             {{range _, r := .FailedRows}}
             <tr>
                 <td t:data-label="custChurnOrdNo|订单号">
-                    <a href="{{ route("admin.order.index", "project", selectedProject, "orderId", r.OrderID) }}"><code>{{r.OrderNo}}</code></a>
+                    {{if canReadOrder}}<a :href='route("admin.order.index", "project", selectedProject, "orderId", r.OrderID)'><code>{{r.OrderNo}}</code></a>{{else}}<code>{{r.OrderNo}}</code>{{end}}
                 </td>
                 <td t:data-label="custChnCust|客户">
                     {{if r.HasCustomer}}
@@ -227,7 +228,9 @@
                     <div class="action-row">
                         <code x-if="r.RecoveryCouponCode">{{r.RecoveryCouponCode}}</code>
                         <span x-if="r.RecoveryEmailSentAt" class="hint">{{ t("crtRcvSent", "已发邮件") }}</span>
-                        <a x-if="r.HasOrder" href="{{ route("admin.order.index", "project", selectedProject, "orderId", r.LastOrderID) }}">#{{r.LastOrderID}}</a>
+                        {{if r.HasOrder}}
+                        {{if canReadOrder}}<a :href='route("admin.order.index", "project", selectedProject, "orderId", r.LastOrderID)'>#{{r.LastOrderID}}</a>{{else}}#{{r.LastOrderID}}{{end}}
+                        {{end}}
                         {{if !r.RecoveryCouponCode && !r.RecoveryEmailSentAt && !r.HasOrder}}—{{end}}
                     </div>
                 </td>
@@ -250,5 +253,5 @@
 {{end}}
 
 {{block churnCustomerLink(project, userID, name)}}
-<a :href='queryURL("/admin/customers/detail", "id", userID, "project", project)'>{{textOr(name, sprintf("#%v", userID))}}</a>
+{{if canAccess("/admin/customers/detail", "GET")}}<a :href='queryURL("/admin/customers/detail", "id", userID, "project", project)'>{{textOr(name, sprintf("#%v", userID))}}</a>{{else}}{{textOr(name, sprintf("#%v", userID))}}{{end}}
 {{end}}

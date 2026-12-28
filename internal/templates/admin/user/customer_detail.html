@@ -4,6 +4,7 @@
 {{import "components/customer_badges.html"}}
 {{block pageTitle()}}{{ t("custDtlHeading", "客户详情") }}{{end}}
 {{block body()}}
+{{canReadOrder := canAccess("/admin/orders", "GET")}}
 {{canStatus := canAccess("/api/customer/status", "POST")}}
 {{canUnlock := canAccess("/api/customer/unlock", "POST")}}
 {{canReadCustomer := canAccess("/api/customer/list", "GET")}}
@@ -66,7 +67,7 @@
         {{else if not .HasProjects}}
         <div x-empty>
             <p class="empty-title" t="custOrdNoProj">还没有站点工程</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="custOrdProjLink">页面管理</a></div>
+            <div class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.page.index")' t="custOrdProjLink">页面管理</a></div>
         </div>
         {{else if .HasSummary}}
         <div class="action-row">
@@ -80,7 +81,7 @@
                    不用时间串是否为空 —— 那是展示值。直达链接由模板按 orderId 拼
                    （订单页靠这个参数展开详情，不新开路由）。 *}
                 {{if .HasOrders}}
-                    <a href="{{ route("admin.order.index", "project", .SelectedProject, "orderId", .LastOrderID) }}"><code>{{.LastOrderNo}}</code></a>
+                    {{if canReadOrder}}<a :href='route("admin.order.index", "project", .SelectedProject, "orderId", .LastOrderID)'><code>{{.LastOrderNo}}</code></a>{{else}}<code>{{.LastOrderNo}}</code>{{end}}
                     {{if .LastOrderStatusKey || .LastOrderStatusFallback}}· {{ t(.LastOrderStatusKey, .LastOrderStatusFallback) }}{{end}}
                     · {{dateTime(.LastOrderTime)}}
                 {{else}}
@@ -106,7 +107,7 @@
             {{range _, r := .FailedOrders}}
             <tr>
                 <td t:data-label="custChurnOrdNo|订单号">
-                    <a href="{{ route("admin.order.index", "project", .SelectedProject, "orderId", r.OrderID) }}"><code>{{r.OrderNo}}</code></a>
+                    {{if canReadOrder}}<a :href='route("admin.order.index", "project", .SelectedProject, "orderId", r.OrderID)'><code>{{r.OrderNo}}</code></a>{{else}}<code>{{r.OrderNo}}</code>{{end}}
                 </td>
                 <td t:data-label="custChurnFailSt|订单状态">
                     <template x-switch="r.Status">

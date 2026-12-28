@@ -24,7 +24,7 @@
         {{end}}
         <option x-if="chosen && !matched" :value="chosen" data-unavailable t="thmTplMissing">原绑定不可用，请重新选择或明确解绑</option>
     </select>
-    <div class="form-inline" :data-block-customize="field" :data-entity-type="entity" t:data-customize-empty-title="themeCustEmpty|先选一个模板再自定义">
+    <div x-can="/workbench" class="form-inline" :data-block-customize="field" :data-entity-type="entity" t:data-customize-empty-title="themeCustEmpty|先选一个模板再自定义">
         {{if chosen && matched}}
         <a class="btn btn-sm btn-secondary" :href='queryURL("/workbench", "template", chosen, "entityType", entity, "projectId", .ProjectID)'
            data-block-customize-link t="themeCustomize">自定义</a>

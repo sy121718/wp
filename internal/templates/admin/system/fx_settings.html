@@ -36,7 +36,7 @@
     {* 卡片 1：主币种与自动同步参数 *}
     <section class="card card-body">
         <h2 class="card-title" t="fxCardSync">主币种与自动同步</h2>
-        <p class="page-sub">{{ t("fxBaseCur", "站点主币种：") }}<strong>{{base}}</strong>（{{ t("fxBaseHint", "在「系统设置 → 交易默认值」里修改") }}<a href="/admin/system" t="fxGoSettings">去系统设置</a>）</p>
+        <p class="page-sub">{{ t("fxBaseCur", "站点主币种：") }}<strong>{{base}}</strong>（{{ t("fxBaseHint", "在「系统设置 → 交易默认值」里修改") }}<a x-can href="/admin/system" t="fxGoSettings">去系统设置</a>）</p>
         {* 币对切换器：下拉里的候选来自系统字典，不在模板里硬编码币种清单。 *}
         <form class="form-inline pair-switch" method="get" action="/admin/system/fx">
             <input type="hidden" name="project" :value="selectedProject">

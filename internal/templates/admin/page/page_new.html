@@ -10,7 +10,7 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ route("admin.page.index", "project", selectedProject) }}" t="pgListListHead">页面列表</a>
+            <a x-can class="btn btn-ghost" :href='route("admin.page.index", "project", selectedProject)' t="pgListListHead">页面列表</a>
         </div>
     </header>
 
@@ -18,7 +18,7 @@
     <section class="card list-card">
         <div x-empty>
             <p class="empty-title" t="pgListNoProject">先创建一个站点工程，再新建页面。</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.projectNew") }}" t="pgProjNewSubmit">创建工程</a></div>
+            <div class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.page.projectNew")' t="pgProjNewSubmit">创建工程</a></div>
         </div>
     </section>
     {{else}}

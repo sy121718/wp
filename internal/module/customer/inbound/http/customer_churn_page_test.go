@@ -15,6 +15,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 type fakeChurnMonitorReader struct {
@@ -69,6 +70,10 @@ func (f *fakeChurnUsers) ListAllBasic(_ context.Context, _ usercontract.Customer
 }
 
 func TestCustomerChurnMonitorRendersAllThreeTabs(t *testing.T) {
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return method == http.MethodGet && (path == "/admin/customers/detail" || path == "/admin/orders")
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
 	uid := uint64(42)
 	oid := uint64(900)

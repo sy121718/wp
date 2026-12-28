@@ -21,7 +21,7 @@
             </template>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ route("admin.inventory.transfers", "projectId", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a x-can class="btn btn-ghost" :href='route("admin.inventory.transfers", "projectId", selectedProject)'>← {{ t("pdBack", "返回列表") }}</a>
             {{args := queryArgs("projectId", selectedProject, "id", tr.ID)}}
             {{yield transferActions(actions=tr.Actions, args=args)}}
             <button x-drawer-trigger x-if='tr.Actions.CanReceive' class="btn btn-danger" size="wide"

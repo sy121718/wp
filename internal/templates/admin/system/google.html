@@ -30,7 +30,7 @@
         </p>
 
         <div x-if=".Configured && canSaveGoogle" class="action-row">
-            <a class="btn btn-primary" href="{{ route("admin.seo.systemGoogleConnect") }}" t="seoConnect">连接 Google</a>
+            <a x-can class="btn btn-primary" :href='route("admin.seo.systemGoogleConnect")' t="seoConnect">连接 Google</a>
             <form x-if=".Connected" x-action method="post" action="/admin/system/google/disconnect" reload
                   t:confirm="seoDiscAsk|断开 Google 授权连接？断开后需要重新授权才能同步数据。">
                 <button type="submit" class="btn btn-danger" t="seoDisconnect">断开连接</button>

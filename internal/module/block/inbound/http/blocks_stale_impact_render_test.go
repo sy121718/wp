@@ -32,7 +32,7 @@ func blocksLayoutData(base map[string]any) map[string]any {
 			m = method[0]
 		}
 		switch m + " " + path {
-		case "POST /api/block/create", "POST /api/block/delete", "POST /api/block/bulk-delete":
+		case "GET /admin/pages/stale", "POST /api/block/create", "POST /api/block/delete", "POST /api/block/bulk-delete":
 			return true
 		}
 		return false

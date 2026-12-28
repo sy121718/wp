@@ -87,7 +87,7 @@
                 {{pathsEmptyTitle := t("seoPathsEmpty", "当前站点还没有可展示的访问数据。")}}
                 {{pathsEmptyDesc := t("seoPathEmptyTip", "页面被访问后，这里按浏览量列出前 30 天的路径。")}}
                 {{pathsEmptyLabel := t("trfGoOverview", "去流量总览")}}
-                <div x-empty><p class="empty-title">{{pathsEmptyTitle}}</p><div class="empty-actions"><a class="btn" :href='selectedProject ? queryURL("/admin/traffic", "project", selectedProject) : "/admin/traffic"'>{{pathsEmptyLabel}}</a></div></div>
+                <div x-empty><p class="empty-title">{{pathsEmptyTitle}}</p><div class="empty-actions"><a x-can class="btn" :href='selectedProject ? queryURL("/admin/traffic", "project", selectedProject) : "/admin/traffic"'>{{pathsEmptyLabel}}</a></div></div>
                 {{end}}
             </section>
         </div>

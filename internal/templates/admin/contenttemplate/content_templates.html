@@ -24,7 +24,7 @@
 {{hasActions := canUpdate || canAssign}}
 <div class="stack">
     <div x-if=".ImpactNote && !.ImpactNote.Empty()" x-alert tone="warning" live="assertive">{{if len(.ImpactNote.Args) > 0}}{{t(.ImpactNote.Key, .ImpactNote.Fallback, .ImpactNote.Args)}}{{else}}{{t(.ImpactNote.Key, .ImpactNote.Fallback)}}{{end}}</div>
-    <p x-if="selectedProject" class="stat-note"><a href="{{ route("admin.product.index", "project", selectedProject) }}" t="tplPublishProd">新建或发布商品详情模板</a> · <a href="{{ route("admin.content.index", "project", selectedProject) }}" t="tplPublishArt">发布文章</a></p>
+    <p x-if="selectedProject" class="action-row stat-note"><a x-can :href='route("admin.product.index", "project", selectedProject)' t="tplPublishProd">新建或发布商品详情模板</a> <a x-can :href='route("admin.content.index", "project", selectedProject)' t="tplPublishArt">发布文章</a></p>
     {{cat := .Category ?? ""}}
     <div x-filter-links role="navigation" name="category" :value='cat == "all" ? "" : cat'
          :url='queryURL(base, "project", selectedProject)' t:aria-label="tplHeading|内容模板">
@@ -33,7 +33,7 @@
         <a value="product" t="tplCatProd">商品模板</a>
         <a value="article" t="tplCatArt">文章模板</a>
         <a value="commerce" t="tplCatCom">电商与系统页</a>
-        <a x-if="!.MineOnly" class="btn btn-sm btn-ghost"
+        <a x-can x-if="!.MineOnly" class="btn btn-sm btn-ghost"
            :href='selectedProject ? queryURL("/admin/mail/templates", "project", selectedProject) : "/admin/mail/templates"'
            t="tplMailTab">邮件模板 ↗</a>
     </div>
@@ -136,7 +136,7 @@
                                 <summary class="text-sm">{{t("tplRefPages", "页面")}} {{tpl.RefPageCount}} · {{t("tplRefInstances", "实例")}} {{tpl.RefInstanceCount}}</summary>
                                 <ul class="text-sm">
                                     <li x-for="p in tpl.RefPages">
-                                        <a :href='queryURL("/workbench", "id", p.PageID)'>{{p.Label}}</a>
+                                        {{if canAccess("/workbench", "GET")}}<a :href='queryURL("/workbench", "id", p.PageID)'>{{p.Label}}</a>{{else}}{{p.Label}}{{end}}
                                         {{yield referenceSlots(slots=p.Slots)}}
                                         <code x-if='p.Path != ""'>{{p.Path}}</code>
                                     </li>
@@ -158,7 +158,7 @@
                         {{if tpl.CanPreview}}
                         {{if canUpdate}}
                         <a class="btn btn-sm" :href="editURL" t="tplVisualOpen">可视化编辑</a>
-                        <a class="btn btn-sm btn-ghost" href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", tpl.ProjectID) }}" t="tplEditEntry">编辑入口</a>
+                        <a x-can class="btn btn-sm btn-ghost" :href='route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", tpl.ProjectID)' t="tplEditEntry">编辑入口</a>
                         {{end}}
                         {{else if canUpdate}}
                         <span class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}" t="tplNoVisualEdit">无可视化编辑入口</span>

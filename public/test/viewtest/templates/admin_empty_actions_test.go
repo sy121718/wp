@@ -130,7 +130,8 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/analytics/seo", map[string]any{
 			"Projects":        []any{map[string]any{"ID": "pr1", "Name": "官网"}},
 			"SelectedProject": "pr1", "Paths": []any{}, "HasPaths": false,
-			"Buttons": map[string]any{"seo.audit": true},
+			"canAccess": func(path string, method ...string) bool { return strings.Split(path, "?")[0] == "/admin/traffic" },
+			"Buttons":   map[string]any{"seo.audit": true},
 		})
 
 		assertEmptyActions(t, "seo", out, 1, `href="/admin/traffic?project=pr1"`)
@@ -139,6 +140,7 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 	t.Run("traffic/还没有工程→给去页面管理动作", func(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/traffic/overview.html", map[string]any{
 			"Projects": []any{}, "Selected": "", "Days": 28,
+			"canAccess":  func(path string, method ...string) bool { return path == "/admin/pages" },
 			"TopQueries": []any{}, "Paths": []any{}, "Referrers": []any{},
 			"UAClasses": []any{}, "Langs": []any{},
 		})

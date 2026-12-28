@@ -41,7 +41,7 @@
         <div x-empty>
             <p class="empty-title" t="themeNoProject">请先在「页面」里创建一个站点工程，再管理主题。</p>
             <div class="empty-actions">
-                <a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="thmNoProjAction">去页面管理</a>
+                <a x-can class="btn btn-primary" :href='route("admin.page.index")' t="thmNoProjAction">去页面管理</a>
             </div>
         </div>
     </section>

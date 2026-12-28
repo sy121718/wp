@@ -591,6 +591,10 @@ func (s *stubImportSvc) CommitOrderImport(_ context.Context, req *orderdto.Order
 }
 
 func TestOrderImportDrawerPreviewAndCommitFlow(t *testing.T) {
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return method == http.MethodGet && (path == "/admin/orders" || path == "/admin/orders/pending")
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	catalog := stubImportCatalog{
 		opts: []*productcontract.VariantOptionResp{
 			{VariantID: "v-1", SKUCode: "SKU-DEMO-001", ProductName: "示例经典T恤", Enabled: true},

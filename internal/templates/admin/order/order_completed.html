@@ -33,7 +33,7 @@
     <div class="stack">
         <section x-list-card t:title="owSold|卖了什么货">
     <template x-slot="actions">
-        <a href="{{ route("admin.order.productsOverview", "project", p) }}" class="btn btn-sm" t="owProductStats">商品概览</a>
+        <a x-can :href='route("admin.order.productsOverview", "project", p)' class="btn btn-sm" t="owProductStats">商品概览</a>
     </template>
         <table x-table class="data-table">
 <template x-slot="head">

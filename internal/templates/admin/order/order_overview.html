@@ -22,8 +22,8 @@
 <div class="stack fill-page sales-page">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ queryURL("/admin/orders", "project", selectedProject, "from", .From, "to", .To) }}" t="ordSalesBack">订单列表</a>
-            <a class="btn btn-ghost" href="{{ route("admin.order.productsOverview", "project", selectedProject) }}" t="prdOvTitle">商品概览</a>
+            <a x-can class="btn btn-ghost" :href='queryURL("/admin/orders", "project", selectedProject, "from", .From, "to", .To)' t="ordSalesBack">订单列表</a>
+            <a x-can class="btn btn-ghost" :href='route("admin.order.productsOverview", "project", selectedProject)' t="prdOvTitle">商品概览</a>
         </div>
     </header>
 

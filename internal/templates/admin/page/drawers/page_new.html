@@ -6,14 +6,14 @@
 <div data-drawer-fragment data-drawer-readonly class="stack">
     <div x-empty>
         <p class="empty-title" t="pgListNoProject">先创建一个站点工程，再新建页面。</p>
-        <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.projectNew") }}" t="pgProjNewSubmit">创建工程</a></div>
+        <div class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.page.projectNew")' t="pgProjNewSubmit">创建工程</a></div>
     </div>
 </div>
 {{else if len(.Sites) == 0}}
 <div data-drawer-fragment data-drawer-readonly class="stack">
     <div x-empty>
         <p class="empty-title" t="pgListNoSite">请先创建并启用站点，再新建页面。</p>
-        <div class="empty-actions"><a class="btn btn-primary" :href='queryURL("/admin/sites", "projectId", selectedProject)' t="pgListGoSites">前往站点管理</a></div>
+        <div class="empty-actions"><a x-can class="btn btn-primary" :href='queryURL("/admin/sites", "projectId", selectedProject)' t="pgListGoSites">前往站点管理</a></div>
     </div>
 </div>
 {{else}}

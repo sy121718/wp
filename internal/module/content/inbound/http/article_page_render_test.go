@@ -67,7 +67,7 @@ func articleLayoutData(anyView any) map[string]any {
 		if len(method) > 0 && method[0] != "" {
 			m = method[0]
 		}
-		return m == http.MethodGet && path == "/api/content/list" || allowed(nil, path, m)
+		return m == http.MethodGet && (path == "/api/content/list" || strings.Split(path, "?")[0] == "/workbench") || allowed(nil, path, m)
 	}
 	return base
 }

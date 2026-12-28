@@ -20,11 +20,15 @@
     <section x-if="len(.MissingSKUs) > 0" class="stack">
         <p class="form-hint" t="ordResRestock">请先前往仓库补充以下缺货 SKU 的可用库存，补库后点击下方「重新尝试预占」：</p>
         <div class="action-row">
-            <a x-for="sku in .MissingSKUs" class="btn btn-sm"
+            {{range _, sku := .MissingSKUs}}
+            {{if canAccess("/admin/inventory/skus", "GET")}}
+            <a class="btn btn-sm"
                :href='queryURL("/admin/inventory/skus", "project", .SelectedProject, "keyword", sku)'
                target="_blank" rel="noopener noreferrer">
                 {{t("ordResGoWh", "去仓库补充库存")}}：<code>{{sku}}</code>
             </a>
+            {{else}}<code>{{sku}}</code>{{end}}
+            {{end}}
         </div>
     </section>
     <p x-if='!canRetry && .ReserveStatus == "reserved"' class="hint" t="ordResDone">该订单已完成库存预占，无需重试。</p>

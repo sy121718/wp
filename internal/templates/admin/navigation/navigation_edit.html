@@ -105,7 +105,7 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <button data-requires-js hidden type="submit" class="btn btn-sm" t="navPanelCreate">新建面板块并编辑</button>
         </form>
-        <a x-if='f.PanelBlockID != ""' class="btn btn-sm" :href='queryURL("/workbench/block/preview", "id", f.PanelBlockID, "editor", "1")' target="_blank" rel="noopener" t="navPanelPreview">预览面板</a>
+        <a x-can x-if='f.PanelBlockID != ""' class="btn btn-sm" :href='queryURL("/workbench/block/preview", "id", f.PanelBlockID, "editor", "1")' target="_blank" rel="noopener" t="navPanelPreview">预览面板</a>
     </section>
 </div>
 {{end}}

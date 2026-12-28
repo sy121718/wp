@@ -260,6 +260,10 @@ func TestNavigationEditPostRequiresVersionToken(t *testing.T) {
 }
 
 func TestNavigationPanelCreateJumpsToWorkbench(t *testing.T) {
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return method == http.MethodGet && (path == "/workbench")
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	svc := &editNavigationStub{item: &navigationdto.NavigationResp{ID: "row-1", ProjectID: "project-1", Kind: "header"}}
 	h := editPageHandle(svc, &editBlocksStub{created: &blockcontract.BlockResp{ID: "block-1"}})
 	r := editRouter(t, h)

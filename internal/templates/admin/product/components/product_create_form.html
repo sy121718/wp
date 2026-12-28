@@ -2,7 +2,7 @@
 {{import "product_launch.html"}}
 {{cfProject := .Scope.ProjectID}}
 
-{{cfWarehouses := .["WarehouseOptions"]}}
+{{cfWarehouses := .WarehouseOptions ?? nil}}
 
         <form data-write data-dirty-guard method="post" action="/api/product/create" data-write-target="result" data-write-swap="innerHTML"
               id="product-create-form" class="form-stack"
@@ -52,7 +52,7 @@
                 {{end}}
             </fieldset>
             {{else}}
-            <p class="text-mute text-sm">{{ t("pCreateNoAttr", "这个工程还没有属性组，先建一个（可留空，之后在商品详情页也能挂）。") }} <a href="{{ route("admin.product.attributes", "project", cfProject) }}" t="pAttrLink">商品属性</a></p>
+            <p class="text-mute text-sm">{{ t("pCreateNoAttr", "这个工程还没有属性组，先建一个（可留空，之后在商品详情页也能挂）。") }} <a x-can :href='route("admin.product.attributes", "project", cfProject)' t="pAttrLink">商品属性</a></p>
             {{end}}
             
             {{if len(.Sites) > 0}}

@@ -12,10 +12,10 @@
 <div class="stack article-new-page">
     <header class="page-head page-head--sticky">
         <div class="page-head-nav">
-            <a class="btn btn-ghost" href="{{ route("admin.content.index") }}" t="artBackToList">← 返回列表</a>
+            <a x-can class="btn btn-ghost" :href='route("admin.content.index")' t="artBackToList">← 返回列表</a>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="/admin/articles" t="uiActionCancel">取消</a>
+            <a x-can class="btn btn-ghost" href="/admin/articles" t="uiActionCancel">取消</a>
             <button x-if='.VisualBodyAvailable' x-can="POST /api/block/create" type="submit" form="article-new-form" name="openVisual" value="1" class="btn" t="artNewVisualBtn">保存并用可视化编辑正文</button>
             <button type="submit" form="article-new-form" class="btn btn-primary" data-requires-js hidden disabled t="artNewSubmit">保存并继续编辑</button>
         </div>
@@ -45,7 +45,7 @@
                                 <button x-drawer-trigger class="article-field-action-btn text-sm"
                                         :src='queryURL("/admin/article-categories/new", "projectId", form.ProjectID, "mode", "inline")'
                                         t:title="artCatNewBtn|新建分类">＋ <span t="artCatNewBtn">新建分类</span></button>
-                                <a class="article-field-action-link text-sm" href="{{ queryURL(route("admin.content.categories"), "projectId", form.ProjectID) }}" t="artCatManage">管理分类</a>
+                                <a x-can class="article-field-action-link text-sm" :href='queryURL(route("admin.content.categories"), "projectId", form.ProjectID)' t="artCatManage">管理分类</a>
                             </div>
                         </div>
                         <div id="article-category-select-wrap">

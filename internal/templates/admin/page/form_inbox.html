@@ -47,7 +47,7 @@
     <template x-slot="actions">
         <span class="text-mute text-sm">{{box.ProjectName}}{{if box.PageID != ""}} · <code>{{box.Path}}</code> · {{box.Locale}}{{end}}</span>
         <a x-can class="btn btn-sm btn-ghost" :href='queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "siteId",box.SiteID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status", curStatus)' t="formExportCsv">导出 CSV</a>
-        <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", box.ProjectID) }}" t="pgListListHead">页面列表</a>
+        <a x-can class="btn btn-sm btn-ghost" :href='route("admin.page.index", "project", box.ProjectID)' t="pgListListHead">页面列表</a>
     </template>
         <form id="inbox-bulk-form"{{if canUpdate}} data-write method="post" action="/admin/pages/form-inbox/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload {{end}}>
         {{if canUpdate}}

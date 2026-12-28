@@ -11,7 +11,7 @@
 <div class="stack purchase-page">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ route("admin.purchase.purchases", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a x-can class="btn btn-ghost" :href='route("admin.purchase.purchases", "project", selectedProject)'>← {{ t("pdBack", "返回列表") }}</a>
         </div>
     </header>
 
@@ -19,7 +19,7 @@
     <section class="card card-body">
         <div x-empty>
             <p class="empty-title" t="purNoInnerTitle">还没有启用中的内部货源</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.purchase.sources", "project", selectedProject) }}" t="srcTitle">货源管理</a></div>
+            <div class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.purchase.sources", "project", selectedProject)' t="srcTitle">货源管理</a></div>
         </div>
     </section>
     {{else}}

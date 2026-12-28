@@ -25,7 +25,7 @@
                :href='route("admin.l10n.translationsEdit", "projectId", form.ProjectID, "type", "article", "entityId", form.ID)' t="trEditSaved">翻译已保存内容</a>
             {{if !.IsNew}}
             <a class="btn" href="{{ queryURL("/admin/articles/detail", "projectId", form.ProjectID, "id", form.ID) }}" t="pRowDetail">详情</a>
-            <a class="btn btn-ghost" :href='queryURL("/admin/comments", "project", form.ProjectID, "entityType", "article", "entityId", form.ID)' t="artsComments">评论</a>
+            <a x-can class="btn btn-ghost" :href='queryURL("/admin/comments", "project", form.ProjectID, "entityType", "article", "entityId", form.ID)' t="artsComments">评论</a>
             {{end}}
             <button x-if="canScore" x-drawer-trigger class="btn"
                     :src='queryURL("/admin/articles/seo/drawer", "id", form.ID, "projectId", form.ProjectID)'
@@ -222,7 +222,7 @@
             <li x-for="row in .Rows" class="article-copy-row" :data-article-copy="row.PageID">
                 <p>
                     {{if row.ProjectName}}<span class="text-sm text-mute">{{row.ProjectName}}</span> · {{end}}
-                    <a href="{{ queryURL("/workbench", "id", row.PageID) }}" data-article-copy-open t="artVisualOpen">打开可视化编辑器</a>
+                    <a x-can :href='queryURL("/workbench", "id", row.PageID)' data-article-copy-open t="artVisualOpen">打开可视化编辑器</a>
                 </p>
                 <p class="page-sub">{{t("pgListColPath", "路径")}}：<span class="text-mono">{{row.DraftPath}}</span></p>
                 {{if row.Published}}

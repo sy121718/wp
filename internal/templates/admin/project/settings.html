@@ -25,7 +25,7 @@
                 {{if canCreateProject}}
                 <a class="btn btn-primary" href="{{ route("admin.page.projectNew") }}" t="pgProjNewTitle">新建站点工程</a>
                 {{else}}
-                <a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="cfgEmptyAction">去页面管理</a>
+                <a x-can class="btn btn-primary" :href='route("admin.page.index")' t="cfgEmptyAction">去页面管理</a>
                 {{end}}
             </div>
         </div>
@@ -62,7 +62,7 @@
                 <input type="hidden" name="domain" :value='.Domain ?? ""'>
                 <div class="sites-domain-link-box">
                     <span class="text-mute">{{if .Domain}}<code>{{.Domain}}</code> · {{end}}{{ t("cfgDomMoved", "多站点域名与证书在「站点管理」统一维护") }}</span>
-                    <a class="btn btn-sm" href="{{queryURL("/admin/sites", "projectId", .Selected)}}" t="cfgGoSites">管理域名</a>
+                    <a x-can class="btn btn-sm" :href='queryURL("/admin/sites", "projectId", .Selected)' t="cfgGoSites">管理域名</a>
                 </div>
             </div>
             <input x-field t:label="cfgFieldCtEmail|联系邮箱" class="form-input" type="email" id="set-contact-email" name="contactEmail" :value='.ContactEmail' maxlength="200" placeholder="business@example.com">
