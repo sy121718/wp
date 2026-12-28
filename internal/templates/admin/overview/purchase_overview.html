@@ -7,7 +7,7 @@
 {{st := .Stats}}
 {{selectedProject := .SelectedProject}}
 <div class="stack fill-page">
-    <section class="card card-body">
+    <section x-list-filter>
         <form method="get" action="/admin/inventory/purchases/overview" class="filter-fields" data-auto-filter>
             {{if len(.Projects) > 1}}
             {{yield projectFilter(id="poov-project", projects=.Projects, selected=selectedProject, label=t("payProject", "工程"))}}
@@ -22,10 +22,9 @@
                     <input type="date" class="form-input date-filter-date" id="poov-to" name="to" :value=".To">
                     <label class="sr-only" for="poov-to" t="uiFilterTo">结束日期</label>
                     <input type="hidden" name="preset" value="custom" data-wb-preset-value>
-                    <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
-                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/purchases/overview" t="uiFilterReset">重置</a>
                 </div>
             </div>
+            <a x-filter-reset :href='queryURL("/admin/inventory/purchases/overview", "project", selectedProject)' :active="true"></a>
         </form>
     </section>
     <div x-if="st" x-tabs active="po-ov-stats">
@@ -55,8 +54,7 @@
         </div>
         <p class="page-sub">{{ t("poOvFx", "汇兑差异合计") }}：{{ fixed(st.FXDiffTotal, 2) }}</p>
     </section>
-    <section class="card card-body">
-        <h2 class="card-title" t="poOvSuppliers">供应商采购占比</h2>
+    <section x-list-card t:title="poOvSuppliers|供应商采购占比">
         <table x-table class="data-table">
 <template x-slot="head">
     <th t="supplier">供应商</th>
@@ -75,8 +73,7 @@
                 {{end}}
                 </table>
     </section>
-    <section class="card card-body">
-        <h2 class="card-title" t="poOvSpread">同 SKU 近期采购价波动</h2>
+    <section x-list-card t:title="poOvSpread|同 SKU 近期采购价波动">
         <table x-table class="data-table">
 <template x-slot="head">
     <th t="skuColCode">SKU 编码</th>

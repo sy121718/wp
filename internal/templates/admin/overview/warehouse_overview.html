@@ -12,17 +12,13 @@
 {{currency := currencyPrefix(st.StockCurrency)}}
 {{selectedProject := .SelectedProject}}
 <div class="stack fill-page">
-    <header x-if="len(.Projects) > 1" class="page-head">
-        <div class="page-actions">
-            <form class="page-context form-inline" method="get" action="/admin/inventory/overview">
-                {{yield projectFilter(id="whov-project", projects=.Projects, selected=selectedProject, label=t("payProject", "工程"), srOnly=true, auto=true)}}
-            </form>
-        </div>
-    </header>
-
-    <section class="card card-body">
+    <section x-list-filter>
         <form method="get" action="/admin/inventory/overview" class="filter-fields" data-auto-filter>
-            <input x-if="len(.Projects) > 1" type="hidden" name="project" :value="selectedProject">
+            {{if len(.Projects) > 1}}
+            {{yield projectFilter(id="whov-project", projects=.Projects, selected=selectedProject, label=t("payProject", "工程"))}}
+            {{else}}
+            <input type="hidden" name="project" :value="selectedProject">
+            {{end}}
             <div class="filter-field">
                 <span class="filter-axis-label" t="ovRangeLabel">统计区间</span>
                 <div x-date-range>
@@ -30,10 +26,9 @@
                     <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
                     <input x-field filter sr-only t:label="uiFilterTo|结束日期" type="date" class="form-input date-filter-date" id="whov-to" name="to" :value=".To">
                     <input type="hidden" name="preset" value="custom" data-wb-preset-value>
-                    <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
-                    <a class="btn btn-sm btn-ghost" href="/admin/inventory/overview" t="uiFilterReset">重置</a>
                 </div>
             </div>
+            <a x-filter-reset :href='queryURL("/admin/inventory/overview", "project", selectedProject)' :active="true"></a>
         </form>
     </section>
 
@@ -106,8 +101,7 @@
         <p><a x-can class="btn btn-sm" :href='route("admin.inventory.alerts", "project", selectedProject)' t="ovGoAlerts">查看预警清单</a></p>
     </section>
 
-    <section class="card card-body">
-        <h2 class="card-title" t="ovWhOutCmp">各仓出库对比</h2>
+    <section x-list-card t:title="ovWhOutCmp|各仓出库对比">
         <table x-table class="data-table">
 <template x-slot="head">
     <th t="ovColWarehouse">仓库</th>
@@ -135,8 +129,7 @@
                 </table>
     </section>
 
-    <section class="card card-body">
-        <h2 class="card-title" t="ovTopSku">出库排行 Top 20</h2>
+    <section x-list-card t:title="ovTopSku|出库排行 Top 20">
         <table x-table class="data-table">
 <template x-slot="head">
     <th t="ovColSku">SKU</th>

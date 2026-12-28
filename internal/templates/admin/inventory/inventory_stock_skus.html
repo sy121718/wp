@@ -17,7 +17,7 @@
             <form method="get" action="/admin/inventory/skus" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" :value="selectedProject">
                 {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
-                <input x-if='filterProduct != ""' type="hidden" name="productId" :value="filterProduct">
+                <input x-if='filterProduct != ""' type="hidden" name="productId" :value="filterProduct" t:data-filter-label="ordColProduct|商品">
                 <select x-multiselect multiple name="warehouseId" :value="(.FilterWarehouses ?? nil)" id="sk-warehouse" t:label="skuColWarehouse|仓库" t:placeholder="invAllWhs|（全部）">
                     {{range _, w := .Warehouses}}
                     <option :value="w.ID">{{sprintf("%v (%v)", w.Name, w.Code)}}</option>
@@ -33,7 +33,7 @@
                 </select>
                 <a x-filter-reset :href='route("admin.inventory.skus", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>
-            <p x-if='filterProduct != ""' class="hint">{{ t("invProdFilterOn", "已按商品筛选") }}：<code>{{filterProduct}}</code></p>
+            <noscript><p x-if='filterProduct != ""' class="hint">{{ t("invProdFilterOn", "已按商品筛选") }}：<code>{{filterProduct}}</code></p></noscript>
     </section>
 
     {{canStockChange := canAccess("/api/inventory/stock/change", "POST")}}

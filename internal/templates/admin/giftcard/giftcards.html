@@ -5,25 +5,24 @@
 {{block body()}}
 {{canChange := canAccess("/admin/giftcards/change","POST")}}
 <div class="stack">
-<div class="action-row">
-    <form method="get" class="filter-fields">
-        {{yield projectFilter(id="gift-project", projects=.Projects, selected=.ProjectID, name="projectId", label=t("bnfProject","工程"))}}
-        <button class="btn" type="submit" t="bnfChoose">选择</button>
+<section x-if="len(.Projects) > 1 || len(.Sites) > 0" x-list-filter>
+    <form x-if="len(.Projects) > 1" method="get" action="/admin/giftcards" class="page-context">
+        {{yield projectFilter(id="gift-project", projects=.Projects, selected=.ProjectID, name="projectId", label=t("bnfProject","工程"), auto=true)}}
+        <noscript><button class="btn" type="submit" t="bnfChoose">选择</button></noscript>
     </form>
-    <form method="get" class="filter-fields" x-if="len(.Sites)>0">
+    <form x-if="len(.Sites)>0" method="get" action="/admin/giftcards" class="filter-fields" data-auto-filter>
         <input type="hidden" name="projectId" :value=".ProjectID">
         <select x-field filter class="form-select" id="gift-site" name="siteId" t:label="bnfSite|站点" :value=".SiteID">
             <option x-for="site in .Sites" :value="site.ID">{{site.Name}}</option>
         </select>
         <input x-field filter class="form-input" id="gift-holder" type="number" min="1" name="userId" t:label="giftUser|收卡用户 ID" value="{{if .UserID>0}}{{.UserID}}{{end}}">
-        <button class="btn" type="submit" t="bnfChoose">选择</button>
+        <a x-filter-reset :href='queryURL("/admin/giftcards", "projectId", .ProjectID, "siteId", .SiteID)' :active='.UserID > 0 || .CardID != ""'></a>
     </form>
-</div>
+</section>
 {{if .SiteID==""}}
 <p t="bnfNoSite">请先为该工程建立站点。</p>
 {{else}}
-<section class="stack" x-if="len(.Summary)>0">
-    <h2 class="card-title" t="giftReport">本站礼品卡汇总</h2>
+<section x-if="len(.Summary)>0" x-list-card t:title="giftReport|本站礼品卡汇总">
     <table x-table class="data-table is-stacked with-labels" :selectable="false" :actions="false">
         <template x-slot="head">
             <th t="giftCurrency">币种</th><th t="giftNumber">卡数</th><th t="giftIssued">发行金额</th><th t="giftFunding">累计充值</th>
@@ -92,7 +91,7 @@
     </details>
 </section>
 <nav x-pagination :page='.Pagination' :path='.["req_path"]'></nav>
-<h3 t="giftHistory">当前列表最近 50 笔流水</h3>
+<section x-list-card t:title="giftHistory|当前列表最近 50 笔流水">
 <table x-table class="data-table is-stacked with-labels" :selectable="false" :actions="false">
     <template x-slot="head">
         <th t="bnfTime">时间</th><th t="giftName">卡名称</th><th t="giftAction">操作</th>
@@ -109,6 +108,7 @@
     </tr>
     <tr x-if="len(.Entries)==0"><td x-empty-cell><div x-empty><p class="empty-title" t="giftNoHistory">暂无流水。</p></div></td></tr>
 </table>
+</section>
 {{end}}
 </div>
 {{end}}
