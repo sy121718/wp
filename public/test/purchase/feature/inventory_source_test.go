@@ -522,6 +522,7 @@ func TestSourceAdminPage(t *testing.T) {
 		"货源管理", "集团内采购中心", "外部供应商甲", "GROUP_CO", "EXT_A",
 		"内部（集团内 / 自家工厂）", "外部供应商", "关联方",
 		"关联方报表区分（类型 × 关联方）", "新建货源",
+		`data-drawer-src="/admin/inventory/sources/new?`, `data-drawer-src="/admin/inventory/sources/edit?`,
 		`name="csrf_token"`, "12.50",
 	} {
 		if !strings.Contains(body, want) {
@@ -756,12 +757,16 @@ func newSourcePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	handle := purchasehttp.NewHandle(f.purchase, purchasehttp.PurchasePagePorts{Projects: f.projects})
+	// 公共布局与货源页共享 support 按真实模块路由装配的反查表，缺失路由时仍应报错。
 	resolve, strict := text.RoutePort()
+	if resolve == nil {
+		t.Fatal("货源页缺少后台命名路由反查表")
+	}
 	t.Cleanup(func() { text.SetRoutePort(resolve, strict) })
-	text.SetRoutePort(engine.URL, true)
-	engine.GET("/admin/inventory/sources", handle.SourcesPage).Name("admin.purchase.sources")
-	engine.GET("/admin/inventory/sources/new", handle.SourceNewPage).Fragment().Name("admin.purchase.sourcesNew")
-	engine.GET("/admin/inventory/sources/edit", handle.SourceEditPage).Fragment().Name("admin.purchase.sourcesEdit")
+	text.SetRoutePort(resolve, true)
+	engine.GET("/admin/inventory/sources", handle.SourcesPage)
+	engine.GET("/admin/inventory/sources/new", handle.SourceNewPage).Fragment()
+	engine.GET("/admin/inventory/sources/edit", handle.SourceEditPage).Fragment()
 	engine.POST("/admin/inventory/sources/create", handle.SourceCreate)
 	engine.POST("/admin/inventory/sources/update", handle.SourceUpdate)
 	engine.POST("/admin/inventory/sources/delete", handle.SourceDelete)
