@@ -77,9 +77,18 @@ func TestThemeSettingsFieldsMatchSharedJetPartial(t *testing.T) {
 	tags := map[string]bool{}
 	for _, field := range reflect.VisibleFields(reflect.TypeOf(projectdto.ThemeSettingsFormReq{})) {
 		key, _, _ := strings.Cut(field.Tag.Get("form"), ",")
-		if key != "" && key != "-" {
-			tags[key] = true
+		// 标识、结构模板、动态字体行和工具栏项目不属于共享主题字段区。
+		switch key {
+		case "", "-", "id", "headerTemplateId", "footerTemplateId", "announcementTemplateId", "popupTemplateId",
+			"customFontsFields", "customFontFamily", "customFontURL", "customFontWeight", "customFontStyle",
+			"mobileToolbar.items", "mobileToolbarFields", "mobileToolbarBuiltin", "mobileToolbarCustomLabel",
+			"mobileToolbarCustomURL", "mobileToolbarCustomIcon":
+			continue
 		}
+		if tags[key] {
+			t.Fatalf("主题 DTO 重复声明提交字段 %q", key)
+		}
+		tags[key] = true
 	}
 	values := map[string]string{"colors.primary": "#123456", "button.hoverBackground": "#abcdef", "typography.heading.fontFamily": `A & B "标题"`}
 	var expected []string
@@ -136,8 +145,10 @@ func TestThemeSettingsFieldsMatchSharedJetPartial(t *testing.T) {
 				}
 			}
 		}
-		if len(names) != 51 {
-			t.Fatalf("%s 应有 51 个主题字段，实际 %d", page.name, len(names))
+		for name := range tags {
+			if !seen[name] {
+				t.Errorf("%s 共享主题字段区域缺少 DTO 字段 %q", page.name, name)
+			}
 		}
 		if page.workbench && !slices.Equal(names, expected) {
 			t.Errorf("工作台与后台主题字段顺序不一致：%q 和 %q", names, expected)
