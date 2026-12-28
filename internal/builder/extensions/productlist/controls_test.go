@@ -96,6 +96,11 @@ func TestFilterSectionsFromOptions(t *testing.T) {
 
 func renderProductList(t *testing.T, view View) string {
 	t.Helper()
+	return renderTranslatedProductList(t, view, func(_, fallback string) string { return fallback })
+}
+
+func renderTranslatedProductList(t *testing.T, view View, translate func(string, string) string) string {
+	t.Helper()
 	set, err := templates.NewEmbeddedComponentSet()
 	if err != nil {
 		t.Fatalf("NewEmbeddedComponentSet: %v", err)
@@ -105,7 +110,7 @@ func renderProductList(t *testing.T, view View) string {
 		t.Fatalf("GetTemplate(product_list): %v", err)
 	}
 	vars := jet.VarMap{}
-	vars.Set("t", func(_, fallback string) string { return fallback })
+	vars.Set("t", translate)
 	var buf strings.Builder
 	if err := tpl.Execute(&buf, vars, core.NodeView{Classes: "sky-c-list1", V: view}); err != nil {
 		t.Fatalf("渲染模板失败: %v", err)
