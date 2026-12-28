@@ -1,6 +1,7 @@
 package templates
 
 import (
+	funnelservice "go_wp/internal/module/funnel/service"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	viewpkg "go_wp/pkg/view"
@@ -239,4 +240,19 @@ func TestPurchaseReturnDrawerTable(t *testing.T) {
 	check(false, `colspan="5"`, "本单还没有已收的 SKU")
 	page.Rows = []purchasedto.PurchaseReturnRow{{SKUCode: "A", ReturnableQty: 3}}
 	check(true, `name="warehouseId" value="wh1"`, `name="skuCode" value="A"`, `name="quantity"`, `max="3"`)
+}
+
+func TestFunnelStatisticsRenderPercentagePoints(t *testing.T) {
+	stats := funnelservice.ConversionStatistics{MainPaidPercent: 12.34, PostPaidPercent: 5}
+	stats.Currency = "USD"
+	stats.MainPaid, stats.Orders, stats.PostOrders, stats.PostPaid = 1234, 10000, 20, 1
+	root := defectDOM(t, "admin/funnel/index.html", defectPageData(funnelservice.View{
+		Statistics: []funnelservice.ConversionStatistics{stats},
+	}))
+	text := peText(root)
+	for _, want := range []string{"1234 / 10000 · 12.34%", "20 / 1 · 5.00%"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("漏斗成交率应保留两位小数，缺少 %q", want)
+		}
+	}
 }

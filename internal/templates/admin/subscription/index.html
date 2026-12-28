@@ -12,7 +12,7 @@
 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
 </select>
 <noscript>
-<button type="submit" t="spChoose">切换</button>
+<button type="submit" class="btn" t="spChoose">切换</button>
 </noscript>
 </form>
 <form class="page-context" method="get" action="/admin/subscriptions">
@@ -21,7 +21,7 @@
 <option x-for="site in .Sites" :value="site.ID">{{site.Name}}</option>
 </select>
 <noscript>
-<button type="submit" t="spChoose">切换</button>
+<button type="submit" class="btn" t="spChoose">切换</button>
 </noscript>
 </form>
 </div>
@@ -79,10 +79,10 @@
 <input type="hidden" name="variantId" :value="p.VariantID" data-vp-variant-id>
 <p data-vp-selected>{{p.VariantID}}</p>
 </div>
-<select x-field :id='sprintf("sub-unit-%s",p.ID)' class="form-select" name="intervalUnit" t:label="subInterval|续费周期">
-<option value="day" :selected='p.IntervalUnit == "day"' t="subDay">天</option>
-<option value="week" :selected='p.IntervalUnit == "week"' t="subWeek">周</option>
-<option value="month" :selected='p.IntervalUnit == "month"' t="subMonth">月</option>
+<select x-field :id='sprintf("sub-unit-%s",p.ID)' class="form-select" name="intervalUnit" :value="p.IntervalUnit" t:label="subInterval|续费周期">
+<option value="day" t="subDay">天</option>
+<option value="week" t="subWeek">周</option>
+<option value="month" t="subMonth">月</option>
 </select>
 <input x-field :id='sprintf("sub-count-%s",p.ID)' class="form-input" name="intervalCount" type="number" min="1" max="36" :value="p.IntervalCount" required t:label="subEvery|周期数量">
 <label class="checkbox">

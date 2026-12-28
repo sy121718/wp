@@ -15,7 +15,7 @@
 {{range _, choice := item.Choices}}
 <label>{{choice.Label}} · {{money(choice.Price, currencyPrefix(currency))}}
 <input type="hidden" name="selectionItemId" value="{{item.ID}}"><input type="hidden" name="selectionVariantId" value="{{choice.VariantID}}">
-<input type="number" name="selectionQuantity" min="0" max="100000" value="{{if choice.Default}}{{item.DefaultQuantity}}{{else}}0{{end}}" required>
+<input class="form-input" type="number" name="selectionQuantity" min="0" max="100000" value="{{if choice.Default}}{{item.DefaultQuantity}}{{else}}0{{end}}" required>
 </label>
 {{end}}</fieldset>{{end}}
 {{end}}

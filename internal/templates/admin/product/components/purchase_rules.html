@@ -8,7 +8,7 @@
 <h3>{{if rule.VariantID}}{{rule.VariantName}}{{else}}{{t("buyDefault", "商品默认规则")}}{{end}}</h3>
 <p x-if="rule.VariantID && !rule.ID" class="form-hint" t="buyInherit">未保存变体规则，当前继承商品默认规则；保存此表单将建立完整覆盖规则。</p>
 <input x-field class="form-input" t:label="buyMin|最少起订量" type="number" name="minimumQuantity" :id='sprintf("buy-rule-%v-minimumQuantity", ri)' min="1" max="100000" value="{{rule.MinimumQuantity}}" required>
-<select x-field class="form-select" t:label="buyPriceKind|阶梯方式" name="kind" :id='sprintf("buy-rule-%v-kind", ri)'><option value="fixed" :selected='rule.Kind == "fixed"' t="buyFixed">固定单价</option><option value="percent" :selected='rule.Kind == "percent"' t="buyPercent">减价百分比</option></select>
+<select x-field class="form-select" t:label="buyPriceKind|阶梯方式" name="kind" :value="rule.Kind" :id='sprintf("buy-rule-%v-kind", ri)'><option value="fixed" t="buyFixed">固定单价</option><option value="percent" t="buyPercent">减价百分比</option></select>
 <div data-purchase-tiers>
 {{range ti, tier := rule.Tiers}}
 <div data-purchase-tier class="form-row"><input x-field class="form-input" t:label="buyThreshold|起始件数" name="tierQuantity" :id='sprintf("buy-rule-%v-tier-%v-tierQuantity", ri, ti)' type="number" min="1" max="100000" value="{{tier.MinimumQuantity}}"><input x-field class="form-input" t:label="buyFixed|固定单价" data-show-if-field="kind" data-show-if-value="fixed" :field-hidden='rule.Kind == "percent"' name="tierPrice" :id='sprintf("buy-rule-%v-tier-%v-tierPrice", ri, ti)' value="{{money(tier.UnitPrice, "")}}"><input x-field class="form-input" t:label="buyPercent|减价百分比" data-show-if-field="kind" data-show-if-value="percent" :field-hidden='rule.Kind != "percent"' name="tierPercent" :id='sprintf("buy-rule-%v-tier-%v-tierPercent", ri, ti)' type="number" min="0" max="100" value="{{tier.PercentOff}}"><button type="button" class="btn btn-ghost" data-purchase-tier-remove t="uiActDel">删除</button></div>
@@ -16,7 +16,7 @@
 <div data-purchase-tier class="form-row"><input x-field class="form-input" t:label="buyThreshold|起始件数" name="tierQuantity" :id='sprintf("buy-rule-%v-new-tierQuantity", ri)' type="number" min="1" max="100000"><input x-field class="form-input" t:label="buyFixed|固定单价" data-show-if-field="kind" data-show-if-value="fixed" :field-hidden='rule.Kind == "percent"' name="tierPrice" :id='sprintf("buy-rule-%v-new-tierPrice", ri)'><input x-field class="form-input" t:label="buyPercent|减价百分比" data-show-if-field="kind" data-show-if-value="percent" :field-hidden='rule.Kind != "percent"' name="tierPercent" :id='sprintf("buy-rule-%v-new-tierPercent", ri)' type="number" min="0" max="100"><button type="button" class="btn btn-ghost" data-purchase-tier-remove t="uiActDel">删除</button></div>
 </div>
 <button type="button" data-purchase-tier-add class="btn btn-ghost" t="buyTierAdd">增加档位</button>
-<label><input type="checkbox" name="delete" value="1"> <span t="buyRuleDelete">删除该级规则并使用默认规则</span></label>
+<label class="checkbox"><input type="checkbox" name="delete" value="1"> <span t="buyRuleDelete">删除该级规则并使用默认规则</span></label>
 <div x-form-actions :allowed='canAccess("/api/product/update", "POST")' t:save-label="uiActSave|保存"></div>
 </form>
 {{end}}
@@ -27,7 +27,7 @@
 <input x-field class="form-input" t:label="buyItemMax|本项最多数量（空为不限）" type="number" name="maximumQuantity" :id='sprintf("buy-item-%v-maximumQuantity", ii)' min="0" max="100000" value="{{if item.MaximumQuantity > 0}}{{item.MaximumQuantity}}{{end}}">
 <input x-field class="form-input" t:label="buyDefaultQty|默认选择数量" type="number" name="defaultQuantity" :id='sprintf("buy-item-%v-defaultQuantity", ii)' min="0" max="100000" value="{{item.DefaultQuantity}}" required>
 <input x-field class="form-input" t:label="buyExtra|每子件加价" name="extraPrice" :id='sprintf("buy-item-%v-extraPrice", ii)' value="{{money(item.ExtraPrice, "")}}" required>
-<fieldset><legend t="buyAllowed">允许的变体（不勾选表示全部）</legend>{{range _, choice := item.Choices}}<label><input type="checkbox" name="allowedVariantId" value="{{choice.VariantID}}" :checked="choice.Allowed"> {{choice.Label}}</label>{{end}}</fieldset>
+<fieldset><legend t="buyAllowed">允许的变体（不勾选表示全部）</legend>{{range _, choice := item.Choices}}<label class="checkbox"><input type="checkbox" name="allowedVariantId" value="{{choice.VariantID}}" :checked="choice.Allowed"> {{choice.Label}}</label>{{end}}</fieldset>
 <select x-field class="form-select" t:label="buyDefaultVar|默认变体" name="defaultVariantId" :id='sprintf("buy-item-%v-defaultVariantId", ii)'><option value="" t="buyAutoVar">自动选择第一项</option>{{range _, choice := item.Choices}}<option value="{{choice.VariantID}}" :selected="choice.Default">{{choice.Label}}</option>{{end}}</select>
 <div x-form-actions :allowed='canAccess("/api/product/update", "POST")' t:save-label="uiActSave|保存"></div>
 </form>{{end}}

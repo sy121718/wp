@@ -20,7 +20,7 @@
 {{if .Version && !.Run}}<form class="sky-user-fields" method="post" action="/api/site/funnel/quote" data-funnel-quote data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
 <input type="hidden" name="campaignId" :value=".Version.CampaignID">
 <input type="hidden" name="version" :value=".Version.Version">
-<label x-if='.Version.BumpName != ""'>
+<label class="checkbox" x-if='.Version.BumpName != ""'>
 <input type="checkbox" name="bumpAccepted" value="true"> {{t("funAddChoice","我选择额外加购")}} {{.Version.BumpName}}</label>
 <label>{{t("funEmail","邮箱")}}<input class="form-input" type="email" name="email" required>
 </label>
@@ -54,7 +54,7 @@
 {{if .Run}}<section data-funnel-run :data-run-id=".Run.ID" :data-state=".Run.State">
 {{if .CanConfirm}}<form class="sky-user-fields" method="post" action="/api/site/funnel/confirm" data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
 <input type="hidden" name="runId" :value=".Run.ID">
-<label>
+<label class="checkbox">
 <input type="checkbox" name="consent" value="true" required>
 <span t="funAgree">我确认本次金额并同意创建待支付订单。</span>
 </label>
@@ -69,7 +69,7 @@
 {{if .CanPostQuote}}<h4>{{.Version.PostName}}</h4>
 <form class="sky-user-fields" method="post" action="/api/site/funnel/post-quote" data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
 <input type="hidden" name="runId" :value=".Run.ID">
-<label>
+<label class="checkbox">
 <input type="checkbox" name="consent" value="true" required>
 <span t="funPostAgree">我愿意查看购后加购报价，确认后将另建订单。</span>
 </label>
@@ -79,7 +79,7 @@
 </form>{{end}}
 {{if .CanConfirmPost}}<form class="sky-user-fields" method="post" action="/api/site/funnel/post-confirm" data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
 <input type="hidden" name="runId" :value=".Run.ID">
-<label>
+<label class="checkbox">
 <input type="checkbox" name="consent" value="true" required>
 <span t="funAgree">我确认本次金额并同意创建待支付订单。</span>
 </label>

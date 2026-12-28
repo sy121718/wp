@@ -12,7 +12,7 @@
 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
 </select>
 <noscript>
-<button type="submit" t="spChoose">切换</button>
+<button type="submit" class="btn" t="spChoose">切换</button>
 </noscript>
 </form>
 <form class="page-context" method="get" action="/admin/funnels">
@@ -21,7 +21,7 @@
 <option x-for="site in .Sites" :value="site.ID">{{site.Name}}</option>
 </select>
 <noscript>
-<button type="submit" t="spChoose">切换</button>
+<button type="submit" class="btn" t="spChoose">切换</button>
 </noscript>
 </form>
 </div>
@@ -140,9 +140,9 @@
 <tr x-for="s in .Statistics">
 <td>{{s.Name}} · {{s.Version}} · {{s.Currency}}</td>
 <td>{{s.Quoted}} / {{s.Orders}}</td>
-<td>{{s.MainPaid}} / {{s.Orders}} · {{sprintf("%.2f%%",s.MainPaidPercent)}}</td>
+<td>{{s.MainPaid}} / {{s.Orders}} · {{fixed(s.MainPaidPercent, 2)}}%</td>
 <td>{{s.BumpOrders}} / {{s.BumpPaid}}</td>
-<td>{{s.PostOrders}} / {{s.PostPaid}} · {{sprintf("%.2f%%",s.PostPaidPercent)}}</td>
+<td>{{s.PostOrders}} / {{s.PostPaid}} · {{fixed(s.PostPaidPercent, 2)}}%</td>
 <td>{{s.MainRefunded}} / {{s.PostRefunded}}</td>
 <td>{{money(s.MainNet,currencyPrefix(s.Currency))}} + {{money(s.PostNet,currencyPrefix(s.Currency))}}</td>
 <td>{{s.Unchecked}}<span x-if="s.FactsAt"> · {{dateTime(s.FactsAt)}}</span>

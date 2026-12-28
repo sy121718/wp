@@ -41,7 +41,7 @@
 <input type="hidden" name="sourceItemId" :value="source.ItemID">
 <label>{{t("subCapLabel","每期授权上限")}} <input class="form-input" name="maximumTotal" type="text" inputmode="decimal" placeholder="0.00" required>
 </label>
-<label>
+<label class="checkbox">
 <input type="checkbox" name="consent" value="true" required> <span t="subAgree">我同意按此周期和金额上限创建续费待支付订单，可随时暂停或取消，不授权自动扣款。</span>
 </label>
 <button type="submit" class="btn btn-primary" t="subAuthorize">同意并开启订阅</button>
