@@ -12,8 +12,8 @@ import (
 
 const docsPointerBudget = 0
 
-// 仓库根相对的 docs/ 路径字面量（含非 Markdown 资源），原有判据不变。
-var docsPointerPattern = regexp.MustCompile("docs/[A-Za-z0-9._/\\-]+\\.(?:md|html|txt|sql)")
+// 只校验完整的仓库 docs 路径。压缩包清单和外部 URL 中的子目录不属于仓库根。
+var docsPointerPattern = regexp.MustCompile(`(?:(?:^|[^\pL\pN._/-])(?:/|(?:\.\.?/)+)|^|[^a-zA-Z0-9._/-])(docs/[A-Za-z0-9._/-]+)`)
 
 // Markdown 行内链接目标：只把链接目标里的无前缀 .md 当相对指针，正文里提到文件名不算。
 var markdownLinkPattern = regexp.MustCompile(`\]\(([^()\s]+)\)`)
@@ -53,10 +53,18 @@ func TestDocsPointerGateCatchesRelativeMarkdown(t *testing.T) {
 	aliveDoc := "docs/" + "alive.md"
 	goneDoc := "docs/" + "gone.md"
 	write("AGENTS.md", "见 "+link("存活", aliveDoc)+" 与 "+link("旧待办", "TODO.md")+"。\n正文提及 MISSING.md 与 "+goneDoc+" 与 AGENTS.md 不完全是链接。\n")
+	write("archive.md", "插件清单 "+strings.Join([]string{
+		"cartflows/" + goneDoc, "插件/" + goneDoc, "my" + goneDoc, "https://example.test/" + goneDoc,
+		goneDoc + ".bak", goneDoc + "/index.js",
+	}, " ")+"\n"+link("实际相对链接", "cartflows/"+goneDoc+"#anchor"))
+	write("roots.md", "/docs/"+"a.md ./docs/"+"b.sql ../docs/"+"c.html ../../docs/"+"d.txt 见docs/"+"e.md。")
 	write(aliveDoc, "见 "+link("根规则", "../AGENTS.md")+" 与 "+link("本目录", "alive.md")+"。\n")
 
 	dangling := scanDanglingDocsPointers(t, root)
-	want := []string{"AGENTS.md: TODO.md", "AGENTS.md: " + goneDoc}
+	want := []string{
+		"AGENTS.md: TODO.md", "AGENTS.md: " + goneDoc, "archive.md: cartflows/" + goneDoc,
+		"roots.md: docs/" + "a.md", "roots.md: docs/" + "b.sql", "roots.md: docs/" + "c.html", "roots.md: docs/" + "d.txt", "roots.md: docs/" + "e.md",
+	}
 	if strings.Join(dangling, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("死指针检出不符：got %q, want %q", dangling, want)
 	}
@@ -89,9 +97,15 @@ func scanDanglingDocsPointers(t *testing.T, root string) []string {
 		}
 		rel, _ := filepath.Rel(root, path)
 		text := string(body)
-		for _, ref := range docsPointerPattern.FindAllString(text, -1) {
-			if _, statErr := os.Stat(filepath.Join(root, filepath.FromSlash(ref))); statErr != nil {
-				dangling = append(dangling, rel+": "+ref)
+		if strings.Contains(text, "docs/") {
+			for _, match := range docsPointerPattern.FindAllStringSubmatch(text, -1) {
+				ref := strings.TrimSuffix(match[1], ".")
+				switch filepath.Ext(ref) {
+				case ".md", ".html", ".txt", ".sql":
+					if _, statErr := os.Stat(filepath.Join(root, filepath.FromSlash(ref))); statErr != nil {
+						dangling = append(dangling, rel+": "+ref)
+					}
+				}
 			}
 		}
 		for _, target := range relativeMarkdownTargets(text) {
