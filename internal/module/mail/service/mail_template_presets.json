@@ -6,34 +6,78 @@
     "body": {
       "schema": 1,
       "root": {
-        "key": "root",
+        "key": "pwlc_root",
         "type": "body",
+        "attrs": {
+          "background-color": "#FAF8F5"
+        },
         "children": [
           {
-            "key": "s1",
-            "type": "section",
+            "key": "pwlc_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#FAF8F5",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
             "children": [
               {
-                "key": "c1",
-                "type": "column",
+                "key": "pwlc_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FFFFFF",
+                  "border": "1px solid #E7E2DA",
+                  "border-radius": "16px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
                 "children": [
                   {
-                    "key": "t1",
-                    "type": "text",
-                    "text": "欢迎加入 {{.site_name}}！"
-                  },
-                  {
-                    "key": "t2",
-                    "type": "text",
-                    "text": "{{.name}}，你好：你的账号已准备好。"
-                  },
-                  {
-                    "key": "b1",
-                    "type": "button",
+                    "key": "pwlc_col",
+                    "type": "column",
                     "attrs": {
-                      "href": "https://example.com"
+                      "width": "100%"
                     },
-                    "text": "开始使用"
+                    "children": [
+                      {
+                        "key": "pwlc_hdr",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#1C1917;border-radius:10px;margin:0 0 20px 0;\"><tr><td style=\"padding:26px 24px;\"><p style=\"margin:0 0 8px 0;font-size:11px;font-weight:700;letter-spacing:2px;color:#D97706;text-transform:uppercase;\">WELCOME</p><h1 style=\"margin:0 0 8px 0;font-size:24px;line-height:1.3;font-weight:700;color:#FAF8F5;\">欢迎加入 {{.site_name}}</h1><p style=\"margin:0;font-size:14px;line-height:1.6;color:#D6D3D1;\">{{.name}}，你好。你的专属账号已准备就绪。</p></td></tr></table>"
+                      },
+                      {
+                        "key": "pwlc_steps",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"border:1px solid #EFEAE2;border-radius:8px;margin:0 0 10px 0;\"><tr><td width=\"44\" style=\"padding:14px 0 14px 14px;vertical-align:top;\"><span style=\"display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:999px;background-color:#FEF3C7;color:#92400E;font-size:12px;font-weight:700;\">01</span></td><td style=\"padding:12px 14px 12px 8px;\"><p style=\"margin:0 0 3px 0;font-size:14px;font-weight:700;color:#1C1917;\">完善个人资料</p><p style=\"margin:0;font-size:13px;line-height:1.55;color:#57534E;\">补充头像与偏好设置，获得更贴合的推荐与通知。</p></td></tr></table><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"border:1px solid #EFEAE2;border-radius:8px;margin:0 0 10px 0;\"><tr><td width=\"44\" style=\"padding:14px 0 14px 14px;vertical-align:top;\"><span style=\"display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:999px;background-color:#FEF3C7;color:#92400E;font-size:12px;font-weight:700;\">02</span></td><td style=\"padding:12px 14px 12px 8px;\"><p style=\"margin:0 0 3px 0;font-size:14px;font-weight:700;color:#1C1917;\">探索精选内容</p><p style=\"margin:0;font-size:13px;line-height:1.55;color:#57534E;\">浏览当季新品、深度指南与常青系列。</p></td></tr></table><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"border:1px solid #EFEAE2;border-radius:8px;margin:0 0 10px 0;\"><tr><td width=\"44\" style=\"padding:14px 0 14px 14px;vertical-align:top;\"><span style=\"display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:999px;background-color:#FEF3C7;color:#92400E;font-size:12px;font-weight:700;\">03</span></td><td style=\"padding:12px 14px 12px 8px;\"><p style=\"margin:0 0 3px 0;font-size:14px;font-weight:700;color:#1C1917;\">随时获取协助</p><p style=\"margin:0;font-size:13px;line-height:1.55;color:#57534E;\">如有任何疑问，欢迎通过帮助中心联系我们。</p></td></tr></table>"
+                      },
+                      {
+                        "key": "pwlc_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#1C1917",
+                          "border-radius": "999px",
+                          "color": "#FAF8F5",
+                          "font-weight": "600",
+                          "href": "https://example.com",
+                          "padding": "12px 26px"
+                        },
+                        "text": "开始探索"
+                      },
+                      {
+                        "key": "pwlc_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #EFEAE2",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#78716C;\">本邮件由 {{.site_name}} 系统自动发送，请勿直接回复。</p>"
+                      }
+                    ]
                   }
                 ]
               }
@@ -50,34 +94,84 @@
     "body": {
       "schema": 1,
       "root": {
-        "key": "root",
+        "key": "pprm_root",
         "type": "body",
+        "attrs": {
+          "background-color": "#F3EFEA"
+        },
         "children": [
           {
-            "key": "s1",
-            "type": "section",
+            "key": "pprm_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#F3EFEA",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
             "children": [
               {
-                "key": "c1",
-                "type": "column",
+                "key": "pprm_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FFFFFF",
+                  "border": "1px solid #E7E2DA",
+                  "border-radius": "16px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
                 "children": [
                   {
-                    "key": "t1",
-                    "type": "text",
-                    "text": "限时特惠"
-                  },
-                  {
-                    "key": "t2",
-                    "type": "text",
-                    "text": "全场好物，错过再等一年。"
-                  },
-                  {
-                    "key": "b1",
-                    "type": "button",
+                    "key": "pprm_col",
+                    "type": "column",
                     "attrs": {
-                      "href": "https://example.com/sale"
+                      "width": "100%"
                     },
-                    "text": "立即选购"
+                    "children": [
+                      {
+                        "key": "pprm_hdr",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#141416;border-radius:10px;margin:0 0 20px 0;\"><tr><td style=\"padding:26px 24px;\"><p style=\"margin:0 0 8px 0;font-size:11px;font-weight:700;letter-spacing:2px;color:#F59E0B;text-transform:uppercase;\">SEASONAL PRIVILEGE</p><h1 style=\"margin:0 0 8px 0;font-size:24px;line-height:1.3;font-weight:700;color:#FFFFFF;\">限时礼遇 · 全场精选 85 折</h1><p style=\"margin:0;font-size:14px;line-height:1.6;color:#A1A1AA;\">活动仅限本周末 48 小时，库存售完即止。</p></td></tr></table>"
+                      },
+                      {
+                        "key": "pprm_body",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0 0 8px 0;font-size:14px;line-height:1.7;color:#44403C;\">我们为订阅会员准备了一年一度的精选礼遇，结算时输入下方礼遇码即可享受折上立减。</p>"
+                      },
+                      {
+                        "key": "pprm_code",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#FFFBEB;border:1px dashed #D97706;border-radius:10px;margin:16px 0;\"><tr><td style=\"padding:18px 20px;text-align:center;\"><p style=\"margin:0 0 6px 0;font-size:12px;color:#92400E;\">专属优惠码</p><p style=\"margin:0;font-size:26px;font-weight:700;letter-spacing:4px;color:#B45309;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;\">SPRING15</p><p style=\"margin:6px 0 0 0;font-size:12px;color:#92400E;\">满 ¥299 可用 · 叠加顺丰包邮</p></td></tr></table>"
+                      },
+                      {
+                        "key": "pprm_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#B45309",
+                          "border-radius": "999px",
+                          "color": "#FFFFFF",
+                          "font-weight": "600",
+                          "href": "https://example.com/sale",
+                          "padding": "12px 26px"
+                        },
+                        "text": "立即前往选购"
+                      },
+                      {
+                        "key": "pprm_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #EFEAE2",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#78716C;\">如不希望继续接收活动邮件，可在偏好中心一键退订。</p>"
+                      }
+                    ]
                   }
                 ]
               }
@@ -94,34 +188,84 @@
     "body": {
       "schema": 1,
       "root": {
-        "key": "root",
+        "key": "pnew_root",
         "type": "body",
+        "attrs": {
+          "background-color": "#F5EFEA"
+        },
         "children": [
           {
-            "key": "s1",
-            "type": "section",
+            "key": "pnew_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#F5EFEA",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
             "children": [
               {
-                "key": "c1",
-                "type": "column",
+                "key": "pnew_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FDFBF9",
+                  "border": "1px solid #EAE2DA",
+                  "border-radius": "16px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
                 "children": [
                   {
-                    "key": "t1",
-                    "type": "text",
-                    "text": "新品上架"
-                  },
-                  {
-                    "key": "t2",
-                    "type": "text",
-                    "text": "本季新品已经到店，先到先得。"
-                  },
-                  {
-                    "key": "b1",
-                    "type": "button",
+                    "key": "pnew_col",
+                    "type": "column",
                     "attrs": {
-                      "href": "https://example.com/new"
+                      "width": "100%"
                     },
-                    "text": "查看新品"
+                    "children": [
+                      {
+                        "key": "pnew_tag",
+                        "type": "raw",
+                        "text": "<span style=\"display:inline-block;padding:4px 10px;border-radius:999px;background-color:#EFE8DF;color:#1E352B;font-size:11px;font-weight:700;letter-spacing:1px;\">NEW ARRIVAL · 2026 春夏</span>"
+                      },
+                      {
+                        "key": "pnew_h",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<h1 style=\"margin:14px 0 8px 0;font-size:24px;line-height:1.3;color:#1E352B;\">以纯净节律，迎接本季新作</h1><p style=\"margin:0 0 14px 0;font-size:14px;line-height:1.75;color:#5B645F;\">历时十八个月打磨的三件日常器物现已到店，限量首批编号发售。</p>"
+                      },
+                      {
+                        "key": "pnew_grid",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#FFFFFF;border:1px solid #EAE2DA;border-radius:8px;margin:14px 0;\"><tr><td style=\"padding:10px 14px;font-size:13px;color:#1E352B;width:36%;\">01 高纯修护精华 30ml</td><td style=\"padding:10px 14px;font-size:13px;font-weight:600;color:#C0846E;text-align:right;\">¥328 · 敏肌舒缓</td></tr><tr><td style=\"border-top:1px solid #EAE2DA;padding:10px 14px;font-size:13px;color:#1E352B;width:36%;\">02 白茶神经酰胺面霜 50g</td><td style=\"border-top:1px solid #EAE2DA;padding:10px 14px;font-size:13px;font-weight:600;color:#C0846E;text-align:right;\">¥288 · 仿生锁水</td></tr><tr><td style=\"border-top:1px solid #EAE2DA;padding:10px 14px;font-size:13px;color:#1E352B;width:36%;\">03 雪松洋甘菊喷雾 120ml</td><td style=\"border-top:1px solid #EAE2DA;padding:10px 14px;font-size:13px;font-weight:600;color:#C0846E;text-align:right;\">¥168 · 随身补水</td></tr></table>"
+                      },
+                      {
+                        "key": "pnew_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#1E352B",
+                          "border-radius": "999px",
+                          "color": "#FDFBF9",
+                          "font-weight": "600",
+                          "href": "https://example.com/new",
+                          "padding": "12px 26px"
+                        },
+                        "text": "探索当季新品"
+                      },
+                      {
+                        "key": "pnew_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #EAE2DA",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#6B726C;\">温柔修护，纯净如初 · 如需肤质建议欢迎联系顾问。</p>"
+                      }
+                    ]
                   }
                 ]
               }
@@ -138,26 +282,84 @@
     "body": {
       "schema": 1,
       "root": {
-        "key": "root",
+        "key": "pord_root",
         "type": "body",
+        "attrs": {
+          "background-color": "#F4F5F7"
+        },
         "children": [
           {
-            "key": "s1",
-            "type": "section",
+            "key": "pord_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#F4F5F7",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
             "children": [
               {
-                "key": "c1",
-                "type": "column",
+                "key": "pord_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FFFFFF",
+                  "border": "1px solid #E5E7EB",
+                  "border-radius": "14px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
                 "children": [
                   {
-                    "key": "t1",
-                    "type": "text",
-                    "text": "订单已确认"
-                  },
-                  {
-                    "key": "t2",
-                    "type": "text",
-                    "text": "{{.name}}，你的订单已收到，我们会尽快发货。"
+                    "key": "pord_col",
+                    "type": "column",
+                    "attrs": {
+                      "width": "100%"
+                    },
+                    "children": [
+                      {
+                        "key": "pord_badge",
+                        "type": "raw",
+                        "text": "<span style=\"display:inline-block;padding:4px 10px;border-radius:999px;background-color:#ECFDF5;color:#047857;font-size:11px;font-weight:700;letter-spacing:1px;\">ORDER CONFIRMED</span>"
+                      },
+                      {
+                        "key": "pord_h",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<h1 style=\"margin:12px 0 6px 0;font-size:22px;color:#111827;\">感谢下单，您的订单已确认</h1><p style=\"margin:0 0 12px 0;font-size:14px;line-height:1.7;color:#4B5563;\">{{.name}}，你好。我们已收到你的订单，正在加紧核验打包。</p>"
+                      },
+                      {
+                        "key": "pord_kv",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px;margin:14px 0;\"><tr><td style=\"padding:10px 14px;font-size:13px;color:#6B7280;width:36%;\">订单编号</td><td style=\"padding:10px 14px;font-size:13px;font-weight:600;color:#111827;text-align:right;\">{{.order_no}}</td></tr><tr><td style=\"border-top:1px solid #E5E7EB;padding:10px 14px;font-size:13px;color:#6B7280;width:36%;\">商品清单</td><td style=\"border-top:1px solid #E5E7EB;padding:10px 14px;font-size:13px;font-weight:600;color:#111827;text-align:right;\">{{.item_summary}}</td></tr><tr><td style=\"border-top:1px solid #E5E7EB;padding:10px 14px;font-size:13px;color:#6B7280;width:36%;\">实付总额</td><td style=\"border-top:1px solid #E5E7EB;padding:10px 14px;font-size:13px;font-weight:600;color:#111827;text-align:right;\">{{.total_amount}}</td></tr></table>"
+                      },
+                      {
+                        "key": "pord_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#111827",
+                          "border-radius": "8px",
+                          "color": "#FFFFFF",
+                          "font-weight": "600",
+                          "href": "https://example.com/orders",
+                          "padding": "12px 26px"
+                        },
+                        "text": "查看订单详情"
+                      },
+                      {
+                        "key": "pord_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #E5E7EB",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#6B7280;\">本邮件作为交易凭证自动发送，请妥善保存。</p>"
+                      }
+                    ]
                   }
                 ]
               }
@@ -174,34 +376,79 @@
     "body": {
       "schema": 1,
       "root": {
-        "key": "root",
+        "key": "pcrt_root",
         "type": "body",
+        "attrs": {
+          "background-color": "#FAF8F5"
+        },
         "children": [
           {
-            "key": "s1",
-            "type": "section",
+            "key": "pcrt_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#FAF8F5",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
             "children": [
               {
-                "key": "c1",
-                "type": "column",
+                "key": "pcrt_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FFFFFF",
+                  "border": "1px solid #E7E2DA",
+                  "border-radius": "16px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
                 "children": [
                   {
-                    "key": "t1",
-                    "type": "text",
-                    "text": "购物车还在等你"
-                  },
-                  {
-                    "key": "t2",
-                    "type": "text",
-                    "text": "你挑选的商品还未结算，别让它溜走。"
-                  },
-                  {
-                    "key": "b1",
-                    "type": "button",
+                    "key": "pcrt_col",
+                    "type": "column",
                     "attrs": {
-                      "href": "https://example.com/cart"
+                      "width": "100%"
                     },
-                    "text": "继续结算"
+                    "children": [
+                      {
+                        "key": "pcrt_h",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:2px;color:#B45309;\">SAVED IN YOUR BAG</p><h1 style=\"margin:0 0 10px 0;font-size:22px;color:#1C1917;\">你心仪的好物仍在购物车等候</h1><p style=\"margin:0 0 10px 0;font-size:14px;line-height:1.7;color:#57534E;\">{{.name}}，你挑选的商品我们仍为你保留，热门规格库存有限，欢迎随时回来结算。</p>"
+                      },
+                      {
+                        "key": "pcrt_box",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#FAF8F5;border:1px dashed #B45309;border-radius:10px;margin:16px 0;\"><tr><td style=\"padding:18px 20px;text-align:center;\"><p style=\"margin:0 0 6px 0;font-size:12px;color:#78716C;\">专属回归礼遇码</p><p style=\"margin:0;font-size:26px;font-weight:700;letter-spacing:4px;color:#1C1917;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;\">BACK10</p><p style=\"margin:6px 0 0 0;font-size:12px;color:#78716C;\">点击结算自动享受 9 折优惠</p></td></tr></table>"
+                      },
+                      {
+                        "key": "pcrt_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#1C1917",
+                          "border-radius": "999px",
+                          "color": "#FAF8F5",
+                          "font-weight": "600",
+                          "href": "https://example.com/cart",
+                          "padding": "12px 26px"
+                        },
+                        "text": "继续完成结算"
+                      },
+                      {
+                        "key": "pcrt_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #EFEAE2",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#78716C;\">如已完成下单，请忽略此封温馨提醒。</p>"
+                      }
+                    ]
                   }
                 ]
               }
@@ -218,26 +465,84 @@
     "body": {
       "schema": 1,
       "root": {
-        "key": "root",
+        "key": "pmon_root",
         "type": "body",
+        "attrs": {
+          "background-color": "#F1F5F9"
+        },
         "children": [
           {
-            "key": "s1",
-            "type": "section",
+            "key": "pmon_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#F1F5F9",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
             "children": [
               {
-                "key": "c1",
-                "type": "column",
+                "key": "pmon_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FFFFFF",
+                  "border": "1px solid #E2E8F0",
+                  "border-radius": "14px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
                 "children": [
                   {
-                    "key": "t1",
-                    "type": "text",
-                    "text": "本月精选"
-                  },
-                  {
-                    "key": "t2",
-                    "type": "text",
-                    "text": "这是为你整理的月度摘要。"
+                    "key": "pmon_col",
+                    "type": "column",
+                    "attrs": {
+                      "width": "100%"
+                    },
+                    "children": [
+                      {
+                        "key": "pmon_hdr",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#0B1020;border-radius:10px;margin:0 0 20px 0;\"><tr><td style=\"padding:26px 24px;\"><p style=\"margin:0 0 8px 0;font-size:11px;font-weight:700;letter-spacing:2px;color:#818CF8;text-transform:uppercase;\">MONTHLY DIGEST</p><h1 style=\"margin:0 0 8px 0;font-size:24px;line-height:1.3;font-weight:700;color:#F8FAFC;\">本月运营数据简报</h1><p style=\"margin:0;font-size:14px;line-height:1.6;color:#CBD5E1;\">一眼掌握你的增长趋势、访问表现与下月建议。</p></td></tr></table>"
+                      },
+                      {
+                        "key": "pmon_m",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"margin:14px 0;\"><tr><td width=\"33%\" style=\"padding-left:0;vertical-align:top;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;\"><tr><td style=\"padding:14px 10px;text-align:center;\"><p style=\"margin:0;font-size:20px;font-weight:700;color:#4F46E5;\">+28%</p><p style=\"margin:4px 0 0 0;font-size:11px;color:#64748B;\">独立访客增长</p></td></tr></table></td><td width=\"33%\" style=\"padding-left:8px;vertical-align:top;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;\"><tr><td style=\"padding:14px 10px;text-align:center;\"><p style=\"margin:0;font-size:20px;font-weight:700;color:#4F46E5;\">99.9%</p><p style=\"margin:4px 0 0 0;font-size:11px;color:#64748B;\">站点可用率</p></td></tr></table></td><td width=\"33%\" style=\"padding-left:8px;vertical-align:top;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;\"><tr><td style=\"padding:14px 10px;text-align:center;\"><p style=\"margin:0;font-size:20px;font-weight:700;color:#4F46E5;\">1,240</p><p style=\"margin:4px 0 0 0;font-size:11px;color:#64748B;\">新增订阅用户</p></td></tr></table></td></tr></table>"
+                      },
+                      {
+                        "key": "pmon_txt",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:12px 0;font-size:14px;line-height:1.7;color:#334155;\">本月最受欢迎的内容与转化渠道已整理在后台报告中，建议重点关注复购率提升与移动端加载优化。</p>"
+                      },
+                      {
+                        "key": "pmon_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#4F46E5",
+                          "border-radius": "8px",
+                          "color": "#FFFFFF",
+                          "font-weight": "600",
+                          "href": "https://example.com/report",
+                          "padding": "12px 26px"
+                        },
+                        "text": "查看完整月报"
+                      },
+                      {
+                        "key": "pmon_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #E2E8F0",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#64748B;\">你可以在通知设置中切换月报接收频率。</p>"
+                      }
+                    ]
                   }
                 ]
               }
@@ -254,34 +559,85 @@
     "body": {
       "schema": 1,
       "root": {
-        "key": "root",
+        "key": "pinv_root",
         "type": "body",
+        "attrs": {
+          "background-color": "#0A0A0B"
+        },
         "children": [
           {
-            "key": "s1",
-            "type": "section",
+            "key": "pinv_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#0A0A0B",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
             "children": [
               {
-                "key": "c1",
-                "type": "column",
+                "key": "pinv_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#141416",
+                  "border": "1px solid #D4AF37",
+                  "border-radius": "12px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
                 "children": [
                   {
-                    "key": "t1",
-                    "type": "text",
-                    "text": "诚邀参加"
-                  },
-                  {
-                    "key": "t2",
-                    "type": "text",
-                    "text": "我们为你保留了一个席位。"
-                  },
-                  {
-                    "key": "b1",
-                    "type": "button",
+                    "key": "pinv_col",
+                    "type": "column",
                     "attrs": {
-                      "href": "https://example.com/rsvp"
+                      "width": "100%"
                     },
-                    "text": "确认参加"
+                    "children": [
+                      {
+                        "key": "pinv_top",
+                        "type": "raw",
+                        "text": "<p style=\"margin:0 0 10px 0;font-size:11px;font-weight:700;letter-spacing:3px;color:#D4AF37;text-align:center;\">PRIVATE INVITATION</p><h1 style=\"margin:0 0 10px 0;font-size:26px;line-height:1.3;color:#FAF7F0;text-align:center;\">诚邀出席 · 年度私人品鉴夜</h1><p style=\"margin:0 0 18px 0;font-size:14px;line-height:1.75;color:#A1A1AA;text-align:center;\">席位有限，我们已为你预留一份专属邀请函。</p>"
+                      },
+                      {
+                        "key": "pinv_kv",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#1C1A16;border:1px solid #2E2A22;border-radius:8px;margin:14px 0;\"><tr><td style=\"padding:10px 14px;font-size:13px;color:#A1A1AA;width:36%;\">活动日期</td><td style=\"padding:10px 14px;font-size:13px;font-weight:600;color:#D4AF37;text-align:right;\">2026 年 12 月 30 日 · 周三</td></tr><tr><td style=\"border-top:1px solid #2E2A22;padding:10px 14px;font-size:13px;color:#A1A1AA;width:36%;\">入场时间</td><td style=\"border-top:1px solid #2E2A22;padding:10px 14px;font-size:13px;font-weight:600;color:#D4AF37;text-align:right;\">19:00 – 21:30</td></tr><tr><td style=\"border-top:1px solid #2E2A22;padding:10px 14px;font-size:13px;color:#A1A1AA;width:36%;\">举办地点</td><td style=\"border-top:1px solid #2E2A22;padding:10px 14px;font-size:13px;font-weight:600;color:#D4AF37;text-align:right;\">上海静安 · 延平路档案展厅</td></tr></table>"
+                      },
+                      {
+                        "key": "pinv_sp",
+                        "type": "spacer",
+                        "attrs": {
+                          "height": "10"
+                        }
+                      },
+                      {
+                        "key": "pinv_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#D4AF37",
+                          "border-radius": "999px",
+                          "color": "#0A0A0B",
+                          "font-weight": "600",
+                          "href": "https://example.com/rsvp",
+                          "padding": "12px 26px"
+                        },
+                        "text": "确认席位 (RSVP)"
+                      },
+                      {
+                        "key": "pinv_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #27272A",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#71717A;\">入场请出示本封确认邮件，如需改期请提前联系。</p>"
+                      }
+                    ]
                   }
                 ]
               }
@@ -298,26 +654,1165 @@
     "body": {
       "schema": 1,
       "root": {
-        "key": "root",
+        "key": "pnot_root",
         "type": "body",
+        "attrs": {
+          "background-color": "#F8FAFC"
+        },
         "children": [
           {
-            "key": "s1",
-            "type": "section",
+            "key": "pnot_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#F8FAFC",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
             "children": [
               {
-                "key": "c1",
-                "type": "column",
+                "key": "pnot_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FFFFFF",
+                  "border": "1px solid #E2E8F0",
+                  "border-radius": "10px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
                 "children": [
                   {
-                    "key": "t1",
-                    "type": "text",
-                    "text": "通知"
-                  },
+                    "key": "pnot_col",
+                    "type": "column",
+                    "attrs": {
+                      "width": "100%"
+                    },
+                    "children": [
+                      {
+                        "key": "pnot_box",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\"><tr><td style=\"border-left:3px solid #2563EB;padding:2px 0 2px 16px;\"><p style=\"margin:0 0 6px 0;font-size:18px;font-weight:700;color:#0F172A;\">系统重要通知</p><p style=\"margin:0;font-size:14px;line-height:1.75;color:#475569;\">{{.name}}，你好。这里有一条与你账号或服务相关的最新通知，请及时查阅。</p></td></tr></table>"
+                      },
+                      {
+                        "key": "pnot_sp",
+                        "type": "spacer",
+                        "attrs": {
+                          "height": "14"
+                        }
+                      },
+                      {
+                        "key": "pnot_txt",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:14px;line-height:1.75;color:#334155;\">如需进一步协助，欢迎直接登录后台提交工单，我们的支持团队会在工作时间内优先为你处理。</p>"
+                      },
+                      {
+                        "key": "pnot_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #E2E8F0",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#64748B;\">此邮件为系统服务通知，请勿直接回复。</p>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "flash_sale_neon",
+    "nameKey": "mailPresetFlash",
+    "category": "marketing",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "pfls_root",
+        "type": "body",
+        "attrs": {
+          "background-color": "#090A0F"
+        },
+        "children": [
+          {
+            "key": "pfls_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#090A0F",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
+            "children": [
+              {
+                "key": "pfls_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#11131C",
+                  "border": "1px solid #38BDF8",
+                  "border-radius": "14px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
+                "children": [
                   {
-                    "key": "t2",
-                    "type": "text",
-                    "text": "{{.name}}，这里有一条新的通知。"
+                    "key": "pfls_col",
+                    "type": "column",
+                    "attrs": {
+                      "width": "100%"
+                    },
+                    "children": [
+                      {
+                        "key": "pfls_badge",
+                        "type": "raw",
+                        "text": "<span style=\"display:inline-block;padding:4px 10px;border-radius:999px;background-color:#0C4A6E;color:#38BDF8;font-size:11px;font-weight:700;letter-spacing:1px;\">FLASH SALE · 24H ONLY</span>"
+                      },
+                      {
+                        "key": "pfls_h",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<h1 style=\"margin:14px 0 6px 0;font-size:32px;line-height:1.2;color:#F8FAFC;\">全场闪购最高立减 <span style=\"color:#38BDF8;\">40%</span></h1><p style=\"margin:0 0 12px 0;font-size:14px;line-height:1.7;color:#94A3B8;\">限时 24 小时解锁极客与桌面精选装备年度最低价，售罄不补。</p>"
+                      },
+                      {
+                        "key": "pfls_code",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#090A0F;border:1px dashed #38BDF8;border-radius:10px;margin:16px 0;\"><tr><td style=\"padding:18px 20px;text-align:center;\"><p style=\"margin:0 0 6px 0;font-size:12px;color:#94A3B8;\">闪购直降码</p><p style=\"margin:0;font-size:26px;font-weight:700;letter-spacing:4px;color:#38BDF8;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;\">FLASH40</p><p style=\"margin:6px 0 0 0;font-size:12px;color:#94A3B8;\">结算输入立享专属折扣</p></td></tr></table>"
+                      },
+                      {
+                        "key": "pfls_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#38BDF8",
+                          "border-radius": "999px",
+                          "color": "#090A0F",
+                          "font-weight": "600",
+                          "href": "https://example.com/flash",
+                          "padding": "12px 26px"
+                        },
+                        "text": "立即抢购"
+                      },
+                      {
+                        "key": "pfls_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #1E293B",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#64748B;\">部分限量联名商品不参与活动，具体以结算页为准。</p>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "editorial_newsletter",
+    "nameKey": "mailPresetEdit",
+    "category": "lifecycle",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "pedi_root",
+        "type": "body",
+        "attrs": {
+          "background-color": "#F3EFE6"
+        },
+        "children": [
+          {
+            "key": "pedi_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#F3EFE6",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
+            "children": [
+              {
+                "key": "pedi_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FBF9F4",
+                  "border": "1px solid #E5E0D5",
+                  "border-radius": "6px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
+                "children": [
+                  {
+                    "key": "pedi_col",
+                    "type": "column",
+                    "attrs": {
+                      "width": "100%"
+                    },
+                    "children": [
+                      {
+                        "key": "pedi_hd",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"border-bottom:2px solid #18181B;margin-bottom:18px;\"><tr><td style=\"padding-bottom:12px;\"><p style=\"margin:0;font-size:11px;font-weight:700;letter-spacing:2px;color:#B91C1C;\">ISSUE 142 · WEEKLY DISPATCH</p><h1 style=\"margin:6px 0 0 0;font-size:24px;color:#18181B;\">慢变量周刊 · 本周长文精选</h1></td></tr></table>"
+                      },
+                      {
+                        "key": "pedi_q",
+                        "type": "raw",
+                        "text": "<blockquote style=\"margin:0 0 16px 0;padding:12px 16px;background-color:#F3EFE6;border-left:3px solid #B91C1C;font-size:15px;line-height:1.7;color:#18181B;\">「在算法加速的年代，慢内容与信任复利反而成了最稀缺的资产。」</blockquote>"
+                      },
+                      {
+                        "key": "pedi_body",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0 0 10px 0;font-size:14px;line-height:1.8;color:#3F3F46;\">本期我们走访了十二家年营收稳健的独立出版室，拆解他们如何在零广告投放的前提下，持续保持超过 70% 的年度续订率。</p>"
+                      },
+                      {
+                        "key": "pedi_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#18181B",
+                          "border-radius": "4px",
+                          "color": "#FBF9F4",
+                          "font-weight": "600",
+                          "href": "https://example.com/articles",
+                          "padding": "12px 26px"
+                        },
+                        "text": "阅读本期封面特稿"
+                      },
+                      {
+                        "key": "pedi_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #D6D1C4",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#71717A;\">每周日上午八点送达 · 零广告独立非虚构出版。</p>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "product_launch_dark",
+    "nameKey": "mailPresetDebut",
+    "category": "marketing",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "plch_root",
+        "type": "body",
+        "attrs": {
+          "background-color": "#07080B"
+        },
+        "children": [
+          {
+            "key": "plch_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#07080B",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
+            "children": [
+              {
+                "key": "plch_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#0F1219",
+                  "border": "1px solid #1E293B",
+                  "border-radius": "14px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
+                "children": [
+                  {
+                    "key": "plch_col",
+                    "type": "column",
+                    "attrs": {
+                      "width": "100%"
+                    },
+                    "children": [
+                      {
+                        "key": "plch_hdr",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#07080B;border-radius:10px;margin:0 0 20px 0;\"><tr><td style=\"padding:26px 24px;\"><p style=\"margin:0 0 8px 0;font-size:11px;font-weight:700;letter-spacing:2px;color:#3B82F6;text-transform:uppercase;\">FLAGSHIP RELEASE</p><h1 style=\"margin:0 0 8px 0;font-size:24px;line-height:1.3;font-weight:700;color:#F8FAFC;\">世界归于静默 · AURALIS ONE</h1><p style=\"margin:0;font-size:14px;line-height:1.6;color:#94A3B8;\">48mm 复合镀铍动圈，首批限量编号版正式开放预订。</p></td></tr></table>"
+                      },
+                      {
+                        "key": "plch_m",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"margin:14px 0;\"><tr><td width=\"33%\" style=\"padding-left:0;vertical-align:top;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#111827;border:1px solid #1E293B;border-radius:8px;\"><tr><td style=\"padding:14px 10px;text-align:center;\"><p style=\"margin:0;font-size:20px;font-weight:700;color:#60A5FA;\">-48dB</p><p style=\"margin:4px 0 0 0;font-size:11px;color:#94A3B8;\">自适应降噪</p></td></tr></table></td><td width=\"33%\" style=\"padding-left:8px;vertical-align:top;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#111827;border:1px solid #1E293B;border-radius:8px;\"><tr><td style=\"padding:14px 10px;text-align:center;\"><p style=\"margin:0;font-size:20px;font-weight:700;color:#60A5FA;\">48 mm</p><p style=\"margin:4px 0 0 0;font-size:11px;color:#94A3B8;\">镀铍振膜</p></td></tr></table></td><td width=\"33%\" style=\"padding-left:8px;vertical-align:top;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#111827;border:1px solid #1E293B;border-radius:8px;\"><tr><td style=\"padding:14px 10px;text-align:center;\"><p style=\"margin:0;font-size:20px;font-weight:700;color:#60A5FA;\">60 h</p><p style=\"margin:4px 0 0 0;font-size:11px;color:#94A3B8;\">连续续航</p></td></tr></table></td></tr></table>"
+                      },
+                      {
+                        "key": "plch_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#3B82F6",
+                          "border-radius": "999px",
+                          "color": "#FFFFFF",
+                          "font-weight": "600",
+                          "href": "https://example.com/launch",
+                          "padding": "12px 26px"
+                        },
+                        "text": "立即锁定首发名额"
+                      },
+                      {
+                        "key": "plch_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #1E293B",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#64748B;\">首发下单赠定制硬壳收纳包与 2 年只换不修延保。</p>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "saas_onboarding",
+    "nameKey": "mailPresetOnb",
+    "category": "lifecycle",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "ponb_root",
+        "type": "body",
+        "attrs": {
+          "background-color": "#EEF2FF"
+        },
+        "children": [
+          {
+            "key": "ponb_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#EEF2FF",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
+            "children": [
+              {
+                "key": "ponb_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FFFFFF",
+                  "border": "1px solid #C7D2FE",
+                  "border-radius": "14px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
+                "children": [
+                  {
+                    "key": "ponb_col",
+                    "type": "column",
+                    "attrs": {
+                      "width": "100%"
+                    },
+                    "children": [
+                      {
+                        "key": "ponb_hdr",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#4F46E5;border-radius:10px;margin:0 0 20px 0;\"><tr><td style=\"padding:26px 24px;\"><p style=\"margin:0 0 8px 0;font-size:11px;font-weight:700;letter-spacing:2px;color:#C7D2FE;text-transform:uppercase;\">GETTING STARTED</p><h1 style=\"margin:0 0 8px 0;font-size:24px;line-height:1.3;font-weight:700;color:#FFFFFF;\">三步开启你的 AI 工作流</h1><p style=\"margin:0;font-size:14px;line-height:1.6;color:#E0E7FF;\">只需 5 分钟，就能把内部知识库接入可审计的自动化流程。</p></td></tr></table>"
+                      },
+                      {
+                        "key": "ponb_s",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"border:1px solid #E2E8F0;border-radius:8px;margin:0 0 10px 0;\"><tr><td width=\"44\" style=\"padding:14px 0 14px 14px;vertical-align:top;\"><span style=\"display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:999px;background-color:#EEF2FF;color:#4F46E5;font-size:12px;font-weight:700;\">01</span></td><td style=\"padding:12px 14px 12px 8px;\"><p style=\"margin:0 0 3px 0;font-size:14px;font-weight:700;color:#0F172A;\">连接数据源</p><p style=\"margin:0;font-size:13px;line-height:1.55;color:#475569;\">上传 PDF / Markdown 或同步企业文档目录。</p></td></tr></table><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"border:1px solid #E2E8F0;border-radius:8px;margin:0 0 10px 0;\"><tr><td width=\"44\" style=\"padding:14px 0 14px 14px;vertical-align:top;\"><span style=\"display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:999px;background-color:#EEF2FF;color:#4F46E5;font-size:12px;font-weight:700;\">02</span></td><td style=\"padding:12px 14px 12px 8px;\"><p style=\"margin:0 0 3px 0;font-size:14px;font-weight:700;color:#0F172A;\">创建首个流程</p><p style=\"margin:0;font-size:13px;line-height:1.55;color:#475569;\">从预置模板一键克隆智能客服或周报整理流。</p></td></tr></table><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"border:1px solid #E2E8F0;border-radius:8px;margin:0 0 10px 0;\"><tr><td width=\"44\" style=\"padding:14px 0 14px 14px;vertical-align:top;\"><span style=\"display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:999px;background-color:#EEF2FF;color:#4F46E5;font-size:12px;font-weight:700;\">03</span></td><td style=\"padding:12px 14px 12px 8px;\"><p style=\"margin:0 0 3px 0;font-size:14px;font-weight:700;color:#0F172A;\">邀请团队协作</p><p style=\"margin:0;font-size:13px;line-height:1.55;color:#475569;\">按部门配置 RLS 数据隔离与调用配额。</p></td></tr></table>"
+                      },
+                      {
+                        "key": "ponb_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#4F46E5",
+                          "border-radius": "8px",
+                          "color": "#FFFFFF",
+                          "font-weight": "600",
+                          "href": "https://example.com/app",
+                          "padding": "12px 26px"
+                        },
+                        "text": "进入工作台配置"
+                      },
+                      {
+                        "key": "ponb_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #E2E8F0",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#64748B;\">需要架构师 1v1 陪跑？随时回复本邮件预约演示。</p>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "winback_vip",
+    "nameKey": "mailPresetWin",
+    "category": "lifecycle",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "pwin_root",
+        "type": "body",
+        "attrs": {
+          "background-color": "#F2EFE8"
+        },
+        "children": [
+          {
+            "key": "pwin_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#F2EFE8",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
+            "children": [
+              {
+                "key": "pwin_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FAF9F6",
+                  "border": "1px solid #DDD6C7",
+                  "border-radius": "14px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
+                "children": [
+                  {
+                    "key": "pwin_col",
+                    "type": "column",
+                    "attrs": {
+                      "width": "100%"
+                    },
+                    "children": [
+                      {
+                        "key": "pwin_badge",
+                        "type": "raw",
+                        "text": "<span style=\"display:inline-block;padding:4px 10px;border-radius:999px;background-color:#E6EFEA;color:#132A23;font-size:11px;font-weight:700;letter-spacing:1px;\">WE MISS YOU · VIP</span>"
+                      },
+                      {
+                        "key": "pwin_h",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<h1 style=\"margin:14px 0 8px 0;font-size:23px;color:#132A23;\">好久不见，老朋友</h1><p style=\"margin:0 0 10px 0;font-size:14px;line-height:1.75;color:#4A524E;\">距上次相逢已有段时间，本季我们上新了十余款常青新品，并为你留出一张回归专属礼遇券。</p>"
+                      },
+                      {
+                        "key": "pwin_box",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#F2EFE8;border:1px dashed #B08D57;border-radius:10px;margin:16px 0;\"><tr><td style=\"padding:18px 20px;text-align:center;\"><p style=\"margin:0 0 6px 0;font-size:12px;color:#6B726D;\">VIP 专属回归券</p><p style=\"margin:0;font-size:26px;font-weight:700;letter-spacing:4px;color:#132A23;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;\">RETURN15</p><p style=\"margin:6px 0 0 0;font-size:12px;color:#6B726D;\">全场正价商品 85 折 · 7 天内有效</p></td></tr></table>"
+                      },
+                      {
+                        "key": "pwin_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#132A23",
+                          "border-radius": "999px",
+                          "color": "#FAF9F6",
+                          "font-weight": "600",
+                          "href": "https://example.com/vip",
+                          "padding": "12px 26px"
+                        },
+                        "text": "回来看看新品"
+                      },
+                      {
+                        "key": "pwin_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #E4DFD4",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#6B726D;\">独立 · 审慎 · 期待与你再次相伴。</p>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "birthday_gift",
+    "nameKey": "mailPresetBday",
+    "category": "lifecycle",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "pbdy_root",
+        "type": "body",
+        "attrs": {
+          "background-color": "#FDFBF9"
+        },
+        "children": [
+          {
+            "key": "pbdy_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#FDFBF9",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
+            "children": [
+              {
+                "key": "pbdy_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FFFFFF",
+                  "border": "1px solid #EAE2DA",
+                  "border-radius": "18px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
+                "children": [
+                  {
+                    "key": "pbdy_col",
+                    "type": "column",
+                    "attrs": {
+                      "width": "100%"
+                    },
+                    "children": [
+                      {
+                        "key": "pbdy_hdr",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#F5EFEA;border-radius:10px;margin:0 0 20px 0;\"><tr><td style=\"padding:26px 24px;\"><p style=\"margin:0 0 8px 0;font-size:11px;font-weight:700;letter-spacing:2px;color:#C0846E;text-transform:uppercase;\">HAPPY BIRTHDAY</p><h1 style=\"margin:0 0 8px 0;font-size:24px;line-height:1.3;font-weight:700;color:#1E352B;\">生日快乐，愿新岁从容明朗</h1><p style=\"margin:0;font-size:14px;line-height:1.6;color:#5B645F;\">谢谢这一年里的相伴，我们为你备好一份生日心意。</p></td></tr></table>"
+                      },
+                      {
+                        "key": "pbdy_box",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#FDFBF9;border:1px dashed #C0846E;border-radius:10px;margin:16px 0;\"><tr><td style=\"padding:18px 20px;text-align:center;\"><p style=\"margin:0 0 6px 0;font-size:12px;color:#6B726C;\">生日专属礼金券</p><p style=\"margin:0;font-size:26px;font-weight:700;letter-spacing:4px;color:#C0846E;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;\">BDAY50</p><p style=\"margin:6px 0 0 0;font-size:12px;color:#6B726C;\">立减 ¥50 · 本月内任意订单可用</p></td></tr></table>"
+                      },
+                      {
+                        "key": "pbdy_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#C0846E",
+                          "border-radius": "999px",
+                          "color": "#FFFFFF",
+                          "font-weight": "600",
+                          "href": "https://example.com/gift",
+                          "padding": "12px 26px"
+                        },
+                        "text": "领取生日礼物"
+                      },
+                      {
+                        "key": "pbdy_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #EAE2DA",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#6B726C;\">愿每一个普通日子，都有温柔器物相伴。</p>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "order_shipped_card",
+    "nameKey": "mailPresetShip",
+    "category": "transactional",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "pshp_root",
+        "type": "body",
+        "attrs": {
+          "background-color": "#EFF6FF"
+        },
+        "children": [
+          {
+            "key": "pshp_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#EFF6FF",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
+            "children": [
+              {
+                "key": "pshp_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FFFFFF",
+                  "border": "1px solid #BFDBFE",
+                  "border-radius": "14px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
+                "children": [
+                  {
+                    "key": "pshp_col",
+                    "type": "column",
+                    "attrs": {
+                      "width": "100%"
+                    },
+                    "children": [
+                      {
+                        "key": "pshp_badge",
+                        "type": "raw",
+                        "text": "<span style=\"display:inline-block;padding:4px 10px;border-radius:999px;background-color:#DBEAFE;color:#1D4ED8;font-size:11px;font-weight:700;letter-spacing:1px;\">IN TRANSIT · 已发货</span>"
+                      },
+                      {
+                        "key": "pshp_h",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<h1 style=\"margin:12px 0 6px 0;font-size:22px;color:#0F172A;\">你的包裹已在途中</h1><p style=\"margin:0 0 14px 0;font-size:14px;color:#475569;\">订单已顺利交接承运商，点击下方按钮实时追踪派送动态。</p>"
+                      },
+                      {
+                        "key": "pshp_bar",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"margin:14px 0;\"><tr><td width=\"33%\" style=\"padding-left:0;vertical-align:top;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#F8FAFC;border:1px solid #BFDBFE;border-radius:8px;\"><tr><td style=\"padding:14px 10px;text-align:center;\"><p style=\"margin:0;font-size:20px;font-weight:700;color:#2563EB;\">✓</p><p style=\"margin:4px 0 0 0;font-size:11px;color:#475569;\">已确认打包</p></td></tr></table></td><td width=\"33%\" style=\"padding-left:8px;vertical-align:top;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#F8FAFC;border:1px solid #BFDBFE;border-radius:8px;\"><tr><td style=\"padding:14px 10px;text-align:center;\"><p style=\"margin:0;font-size:20px;font-weight:700;color:#2563EB;\">●</p><p style=\"margin:4px 0 0 0;font-size:11px;color:#475569;\">运输配送中</p></td></tr></table></td><td width=\"33%\" style=\"padding-left:8px;vertical-align:top;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#F8FAFC;border:1px solid #BFDBFE;border-radius:8px;\"><tr><td style=\"padding:14px 10px;text-align:center;\"><p style=\"margin:0;font-size:20px;font-weight:700;color:#2563EB;\">○</p><p style=\"margin:4px 0 0 0;font-size:11px;color:#475569;\">签收完成</p></td></tr></table></td></tr></table>"
+                      },
+                      {
+                        "key": "pshp_kv",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;margin:14px 0;\"><tr><td style=\"padding:10px 14px;font-size:13px;color:#64748B;width:36%;\">订单编号</td><td style=\"padding:10px 14px;font-size:13px;font-weight:600;color:#0F172A;text-align:right;\">{{.order_no}}</td></tr><tr><td style=\"border-top:1px solid #E2E8F0;padding:10px 14px;font-size:13px;color:#64748B;width:36%;\">承运商</td><td style=\"border-top:1px solid #E2E8F0;padding:10px 14px;font-size:13px;font-weight:600;color:#0F172A;text-align:right;\">{{.carrier}}</td></tr><tr><td style=\"border-top:1px solid #E2E8F0;padding:10px 14px;font-size:13px;color:#64748B;width:36%;\">物流单号</td><td style=\"border-top:1px solid #E2E8F0;padding:10px 14px;font-size:13px;font-weight:600;color:#0F172A;text-align:right;\">{{.tracking_no}}</td></tr></table>"
+                      },
+                      {
+                        "key": "pshp_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#2563EB",
+                          "border-radius": "8px",
+                          "color": "#FFFFFF",
+                          "font-weight": "600",
+                          "href": "https://example.com/track",
+                          "padding": "12px 26px"
+                        },
+                        "text": "实时追踪物流"
+                      },
+                      {
+                        "key": "pshp_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #E2E8F0",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#64748B;\">若物流长时间无更新，请随时联系客服核查。</p>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "feedback_survey",
+    "nameKey": "mailPresetPoll",
+    "category": "lifecycle",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "psrv_root",
+        "type": "body",
+        "attrs": {
+          "background-color": "#F8FAFC"
+        },
+        "children": [
+          {
+            "key": "psrv_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#F8FAFC",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
+            "children": [
+              {
+                "key": "psrv_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FFFFFF",
+                  "border": "1px solid #E2E8F0",
+                  "border-radius": "16px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
+                "children": [
+                  {
+                    "key": "psrv_col",
+                    "type": "column",
+                    "attrs": {
+                      "width": "100%"
+                    },
+                    "children": [
+                      {
+                        "key": "psrv_h",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<h1 style=\"margin:0 0 8px 0;font-size:22px;color:#0F172A;text-align:center;\">这趟体验你满意吗？</h1><p style=\"margin:0 0 16px 0;font-size:14px;line-height:1.7;color:#475569;text-align:center;\">仅需 30 秒，你的真实反馈将直接帮助我们打磨下一版产品。</p>"
+                      },
+                      {
+                        "key": "psrv_score",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"margin:8px 0 18px 0;\"><tr><td align=\"center\" style=\"padding:4px;\"><a href=\"https://example.com/survey?s=1\" style=\"display:inline-block;width:44px;height:44px;line-height:44px;border-radius:10px;border:1px solid #CBD5E1;color:#334155;text-decoration:none;font-weight:700;\">1</a></td><td align=\"center\" style=\"padding:4px;\"><a href=\"https://example.com/survey?s=2\" style=\"display:inline-block;width:44px;height:44px;line-height:44px;border-radius:10px;border:1px solid #CBD5E1;color:#334155;text-decoration:none;font-weight:700;\">2</a></td><td align=\"center\" style=\"padding:4px;\"><a href=\"https://example.com/survey?s=3\" style=\"display:inline-block;width:44px;height:44px;line-height:44px;border-radius:10px;border:1px solid #CBD5E1;color:#334155;text-decoration:none;font-weight:700;\">3</a></td><td align=\"center\" style=\"padding:4px;\"><a href=\"https://example.com/survey?s=4\" style=\"display:inline-block;width:44px;height:44px;line-height:44px;border-radius:10px;border:1px solid #93C5FD;background-color:#EFF6FF;color:#1D4ED8;text-decoration:none;font-weight:700;\">4</a></td><td align=\"center\" style=\"padding:4px;\"><a href=\"https://example.com/survey?s=5\" style=\"display:inline-block;width:44px;height:44px;line-height:44px;border-radius:10px;border:1px solid #2563EB;background-color:#2563EB;color:#FFFFFF;text-decoration:none;font-weight:700;\">5</a></td></tr></table>"
+                      },
+                      {
+                        "key": "psrv_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#0F172A",
+                          "border-radius": "999px",
+                          "color": "#FFFFFF",
+                          "font-weight": "600",
+                          "href": "https://example.com/survey",
+                          "padding": "12px 26px"
+                        },
+                        "text": "填写简短建议"
+                      },
+                      {
+                        "key": "psrv_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #E2E8F0",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#64748B;\">1 = 很不满意，5 = 非常满意。感谢你拨冗参与。</p>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "b2b_rfq_quote",
+    "nameKey": "mailPresetRfq",
+    "category": "transactional",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "prfq_root",
+        "type": "body",
+        "attrs": {
+          "background-color": "#F1F5F9"
+        },
+        "children": [
+          {
+            "key": "prfq_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#F1F5F9",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
+            "children": [
+              {
+                "key": "prfq_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FFFFFF",
+                  "border": "1px solid #CBD5E1",
+                  "border-radius": "10px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
+                "children": [
+                  {
+                    "key": "prfq_col",
+                    "type": "column",
+                    "attrs": {
+                      "width": "100%"
+                    },
+                    "children": [
+                      {
+                        "key": "prfq_hdr",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#0F172A;border-radius:10px;margin:0 0 20px 0;\"><tr><td style=\"padding:26px 24px;\"><p style=\"margin:0 0 8px 0;font-size:11px;font-weight:700;letter-spacing:2px;color:#FB923C;text-transform:uppercase;\">RFQ QUOTATION</p><h1 style=\"margin:0 0 8px 0;font-size:24px;line-height:1.3;font-weight:700;color:#F8FAFC;\">工程评估与正式报价已就绪</h1><p style=\"margin:0;font-size:14px;line-height:1.6;color:#CBD5E1;\">ISO 9001 & AS9100D 精密制造 · 支持 NDA 与全球直达。</p></td></tr></table>"
+                      },
+                      {
+                        "key": "prfq_kv",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;margin:14px 0;\"><tr><td style=\"padding:10px 14px;font-size:13px;color:#475569;width:36%;\">报价编号</td><td style=\"padding:10px 14px;font-size:13px;font-weight:600;color:#0F172A;text-align:right;\">QT-2026-0418</td></tr><tr><td style=\"border-top:1px solid #CBD5E1;padding:10px 14px;font-size:13px;color:#475569;width:36%;\">加工工艺</td><td style=\"border-top:1px solid #CBD5E1;padding:10px 14px;font-size:13px;font-weight:600;color:#0F172A;text-align:right;\">五轴联动 CNC 铣削</td></tr><tr><td style=\"border-top:1px solid #CBD5E1;padding:10px 14px;font-size:13px;color:#475569;width:36%;\">标准公差</td><td style=\"border-top:1px solid #CBD5E1;padding:10px 14px;font-size:13px;font-weight:600;color:#0F172A;text-align:right;\">±0.005 mm (CMM 全检)</td></tr><tr><td style=\"border-top:1px solid #CBD5E1;padding:10px 14px;font-size:13px;color:#475569;width:36%;\">预计交期</td><td style=\"border-top:1px solid #CBD5E1;padding:10px 14px;font-size:13px;font-weight:600;color:#0F172A;text-align:right;\">快速打样 48h / 批产 10 天</td></tr></table>"
+                      },
+                      {
+                        "key": "prfq_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#EA580C",
+                          "border-radius": "6px",
+                          "color": "#FFFFFF",
+                          "font-weight": "600",
+                          "href": "https://example.com/rfq",
+                          "padding": "12px 26px"
+                        },
+                        "text": "查看完整报价单"
+                      },
+                      {
+                        "key": "prfq_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #E2E8F0",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#64748B;\">报价有效期 30 天，如需 DFM 工程修改请直接联系对接工程师。</p>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "security_otp",
+    "nameKey": "mailPresetOtp",
+    "category": "transactional",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "potp_root",
+        "type": "body",
+        "attrs": {
+          "background-color": "#F4F5F7"
+        },
+        "children": [
+          {
+            "key": "potp_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#F4F5F7",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
+            "children": [
+              {
+                "key": "potp_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FFFFFF",
+                  "border": "1px solid #D1D5DB",
+                  "border-radius": "12px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
+                "children": [
+                  {
+                    "key": "potp_col",
+                    "type": "column",
+                    "attrs": {
+                      "width": "100%"
+                    },
+                    "children": [
+                      {
+                        "key": "potp_badge",
+                        "type": "raw",
+                        "text": "<span style=\"display:inline-block;padding:4px 10px;border-radius:999px;background-color:#F3F4F6;color:#111827;font-size:11px;font-weight:700;letter-spacing:1px;\">SECURITY VERIFICATION</span>"
+                      },
+                      {
+                        "key": "potp_h",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<h1 style=\"margin:12px 0 8px 0;font-size:22px;color:#111827;\">你的安全验证码</h1><p style=\"margin:0 0 8px 0;font-size:14px;line-height:1.7;color:#4B5563;\">{{.name}}，请在验证页面输入以下 6 位一次性验证码，切勿泄露给任何人。</p>"
+                      },
+                      {
+                        "key": "potp_code",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#F9FAFB;border:1px dashed #9CA3AF;border-radius:10px;margin:16px 0;\"><tr><td style=\"padding:18px 20px;text-align:center;\"><p style=\"margin:0 0 6px 0;font-size:12px;color:#6B7280;\">一次性验证码</p><p style=\"margin:0;font-size:26px;font-weight:700;letter-spacing:4px;color:#111827;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;\">{{.code}}</p><p style=\"margin:6px 0 0 0;font-size:12px;color:#6B7280;\">有效期 {{.expire_minutes}} 分钟 · 请勿转发</p></td></tr></table>"
+                      },
+                      {
+                        "key": "potp_warn",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:13px;line-height:1.6;color:#6B7280;\">如果不是你本人发起的操作，请直接忽略本邮件——你的账号依然处于安全状态。</p>"
+                      },
+                      {
+                        "key": "potp_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #E5E7EB",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#9CA3AF;\">我们不会通过电话或邮件向你索取此验证码。</p>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "course_lesson",
+    "nameKey": "mailPresetClass",
+    "category": "lifecycle",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "pcrs_root",
+        "type": "body",
+        "attrs": {
+          "background-color": "#F8FAFC"
+        },
+        "children": [
+          {
+            "key": "pcrs_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#F8FAFC",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
+            "children": [
+              {
+                "key": "pcrs_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#FFFFFF",
+                  "border": "1px solid #E2E8F0",
+                  "border-radius": "16px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
+                "children": [
+                  {
+                    "key": "pcrs_col",
+                    "type": "column",
+                    "attrs": {
+                      "width": "100%"
+                    },
+                    "children": [
+                      {
+                        "key": "pcrs_hdr",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#4F46E5;border-radius:10px;margin:0 0 20px 0;\"><tr><td style=\"padding:26px 24px;\"><p style=\"margin:0 0 8px 0;font-size:11px;font-weight:700;letter-spacing:2px;color:#C7D2FE;text-transform:uppercase;\">CRAFT ACADEMY · WEEK 01</p><h1 style=\"margin:0 0 8px 0;font-size:24px;line-height:1.3;font-weight:700;color:#FFFFFF;\">欢迎入营，第 1 课已解锁</h1><p style=\"margin:0;font-size:14px;line-height:1.6;color:#E0E7FF;\">从版式秩序、网格比例与色彩令牌开始，迈出扎实第一步。</p></td></tr></table>"
+                      },
+                      {
+                        "key": "pcrs_list",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;margin:14px 0;\"><tr><td style=\"padding:10px 14px;font-size:13px;color:#475569;width:36%;\">录播精讲 01</td><td style=\"padding:10px 14px;font-size:13px;font-weight:600;color:#0F172A;text-align:right;\">视觉层级与留白呼吸感</td></tr><tr><td style=\"border-top:1px solid #E2E8F0;padding:10px 14px;font-size:13px;color:#475569;width:36%;\">录播精讲 02</td><td style=\"border-top:1px solid #E2E8F0;padding:10px 14px;font-size:13px;font-weight:600;color:#0F172A;text-align:right;\">跨明暗主题色彩令牌</td></tr><tr><td style=\"border-top:1px solid #E2E8F0;padding:10px 14px;font-size:13px;color:#475569;width:36%;\">直播作业评改</td><td style=\"border-top:1px solid #E2E8F0;padding:10px 14px;font-size:13px;font-weight:600;color:#0F172A;text-align:right;\">本周日晚 20:00（附回放）</td></tr></table>"
+                      },
+                      {
+                        "key": "pcrs_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#4F46E5",
+                          "border-radius": "999px",
+                          "color": "#FFFFFF",
+                          "font-weight": "600",
+                          "href": "https://example.com/learn",
+                          "padding": "12px 26px"
+                        },
+                        "text": "进入学习教室"
+                      },
+                      {
+                        "key": "pcrs_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #E2E8F0",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#64748B;\">错过直播也没关系，高清回放与时间戳笔记终身保留。</p>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "bistro_reservation",
+    "nameKey": "mailPresetDine",
+    "category": "transactional",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "pbst_root",
+        "type": "body",
+        "attrs": {
+          "background-color": "#14110F"
+        },
+        "children": [
+          {
+            "key": "pbst_wrap",
+            "type": "wrapper",
+            "attrs": {
+              "background-color": "#14110F",
+              "padding": "24px 12px",
+              "width": "100%"
+            },
+            "children": [
+              {
+                "key": "pbst_sec",
+                "type": "section",
+                "attrs": {
+                  "background-color": "#1E1916",
+                  "border": "1px solid #3A312B",
+                  "border-radius": "14px",
+                  "max-width": "600px",
+                  "padding": "28px 28px",
+                  "width": "100%"
+                },
+                "children": [
+                  {
+                    "key": "pbst_col",
+                    "type": "column",
+                    "attrs": {
+                      "width": "100%"
+                    },
+                    "children": [
+                      {
+                        "key": "pbst_hdr",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#14110F;border-radius:10px;margin:0 0 20px 0;\"><tr><td style=\"padding:26px 24px;\"><p style=\"margin:0 0 8px 0;font-size:11px;font-weight:700;letter-spacing:2px;color:#C27838;text-transform:uppercase;\">RESERVATION CONFIRMED</p><h1 style=\"margin:0 0 8px 0;font-size:24px;line-height:1.3;font-weight:700;color:#FAF6F0;\">暮色已至，席位已为你留好</h1><p style=\"margin:0;font-size:14px;line-height:1.6;color:#B5AAA0;\">BISTRO DUSK 暮色食堂 · 期待今夜与你相遇。</p></td></tr></table>"
+                      },
+                      {
+                        "key": "pbst_kv",
+                        "type": "raw",
+                        "text": "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background-color:#14110F;border:1px solid #2E2722;border-radius:8px;margin:14px 0;\"><tr><td style=\"padding:10px 14px;font-size:13px;color:#B5AAA0;width:36%;\">预约日期</td><td style=\"padding:10px 14px;font-size:13px;font-weight:600;color:#FAF6F0;text-align:right;\">2026 年 12 月 29 日 · 19:00</td></tr><tr><td style=\"border-top:1px solid #2E2722;padding:10px 14px;font-size:13px;color:#B5AAA0;width:36%;\">用餐人数</td><td style=\"border-top:1px solid #2E2722;padding:10px 14px;font-size:13px;font-weight:600;color:#FAF6F0;text-align:right;\">2 位 · 吧台主厨席</td></tr><tr><td style=\"border-top:1px solid #2E2722;padding:10px 14px;font-size:13px;color:#B5AAA0;width:36%;\">门店地址</td><td style=\"border-top:1px solid #2E2722;padding:10px 14px;font-size:13px;font-weight:600;color:#FAF6F0;text-align:right;\">上海市静安区富民路 168 弄 8 号</td></tr><tr><td style=\"border-top:1px solid #2E2722;padding:10px 14px;font-size:13px;color:#B5AAA0;width:36%;\">预约电话</td><td style=\"border-top:1px solid #2E2722;padding:10px 14px;font-size:13px;font-weight:600;color:#FAF6F0;text-align:right;\">021-6288-9012</td></tr></table>"
+                      },
+                      {
+                        "key": "pbst_sp",
+                        "type": "spacer",
+                        "attrs": {
+                          "height": "10"
+                        }
+                      },
+                      {
+                        "key": "pbst_btn",
+                        "type": "button",
+                        "attrs": {
+                          "background-color": "#C27838",
+                          "border-radius": "999px",
+                          "color": "#FAF6F0",
+                          "font-weight": "600",
+                          "href": "https://example.com/reserve",
+                          "padding": "12px 26px"
+                        },
+                        "text": "管理或修改预约"
+                      },
+                      {
+                        "key": "pbst_div",
+                        "type": "divider",
+                        "attrs": {
+                          "border-top": "1px solid #2E2722",
+                          "padding": "14px 0"
+                        }
+                      },
+                      {
+                        "key": "ftr",
+                        "type": "text",
+                        "attrs": {},
+                        "text": "<p style=\"margin:0;font-size:12px;line-height:1.6;color:#8F857B;\">席位保留 20 分钟；如有忌口或纪念日安排请提前致电告知。</p>"
+                      }
+                    ]
                   }
                 ]
               }

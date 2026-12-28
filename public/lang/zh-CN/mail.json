@@ -1142,8 +1142,56 @@
       "remark": "mail M4: 分群/列表/偏好中心"
     },
     {
+      "key": "mailPresetBday",
+      "value": "生日贺卡",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
       "key": "mailPresetCart",
       "value": "弃购提醒",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetClass",
+      "value": "课程开营通知",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetDebut",
+      "value": "硬件旗舰发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetDine",
+      "value": "门店订座凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetEdit",
+      "value": "报刊周刊精选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetFlash",
+      "value": "暗夜限时闪购",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "mail",
@@ -1190,6 +1238,14 @@
       "remark": "mail/service: 模板预设名称"
     },
     {
+      "key": "mailPresetOnb",
+      "value": "三步上手引导",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
       "key": "mailPresetOrder",
       "value": "订单确认",
       "scope": "admin_ui",
@@ -1198,8 +1254,48 @@
       "remark": "mail/service: 模板预设名称"
     },
     {
+      "key": "mailPresetOtp",
+      "value": "安全验证码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetPoll",
+      "value": "五星体验回访",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetRfq",
+      "value": "外贸报价回执",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
       "key": "mailPresetSale",
       "value": "促销活动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetShip",
+      "value": "物流发货进度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetWin",
+      "value": "老客召回礼遇",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "mail",

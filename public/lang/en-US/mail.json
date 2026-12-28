@@ -1142,8 +1142,56 @@
       "remark": "mail M4: 分群/列表/偏好中心"
     },
     {
+      "key": "mailPresetBday",
+      "value": "Birthday gift",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
       "key": "mailPresetCart",
       "value": "Abandoned cart",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetClass",
+      "value": "Course kickoff",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetDebut",
+      "value": "Product launch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetDine",
+      "value": "Dining reservation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetEdit",
+      "value": "Editorial digest",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetFlash",
+      "value": "Neon flash sale",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "mail",
@@ -1190,6 +1238,14 @@
       "remark": "mail/service: 模板预设名称"
     },
     {
+      "key": "mailPresetOnb",
+      "value": "Onboarding guide",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
       "key": "mailPresetOrder",
       "value": "Order confirmation",
       "scope": "admin_ui",
@@ -1198,8 +1254,48 @@
       "remark": "mail/service: 模板预设名称"
     },
     {
+      "key": "mailPresetOtp",
+      "value": "Security OTP",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetPoll",
+      "value": "Feedback survey",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetRfq",
+      "value": "B2B RFQ quote",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
       "key": "mailPresetSale",
       "value": "Promotion",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetShip",
+      "value": "Shipment tracker",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail/service: 模板预设名称"
+    },
+    {
+      "key": "mailPresetWin",
+      "value": "VIP win-back",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "mail",
