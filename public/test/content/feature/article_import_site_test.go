@@ -51,6 +51,7 @@ func TestArticleImportCopiesIntoSelectedSiteOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	pages := pageservice.NewService(db, nil, pubservice.NewService(db), projects, nil, nil, nil, nil)
+	pages.Link(pageservice.PageLinkDeps{Sites: sites})
 	h := contenthttp.NewHandle(contents, nil, contenthttp.ArticlePagePorts{Projects: projects, Sites: sites, Pages: pages})
 	router := web.New(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(router)
