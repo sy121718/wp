@@ -154,7 +154,7 @@ func (a *assembly) attachAdminGroups(w *moduleWiring) {
 	p := w.platform
 	auditMW := adminhttp.AuditMiddleware(admins)
 	if a.authorizedAPI != nil {
-		a.authorizedAPI.Use(auditMW)
+		a.authorizedAPI.Use(adminctx.Navigation(admins), auditMW)
 	}
 	p.AdminPages = a.router.Group("/admin",
 		mw.SessionAuthMiddleware(), builtin.ActorContextMiddleware(), builtin.CSRFMiddleware(),

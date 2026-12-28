@@ -11,9 +11,13 @@ import (
 
 const NavTreeKey = view.NavTreeKey
 
-// Navigation 只为后台完整页面准备当前用户可见的资源，片段直接使用 canAccess。
+// Navigation 为整页与片段按需提供资源名称，仅整页加载导航树。
 func Navigation(authz admincontract.NavigationService) web.Middleware {
 	return func(c *web.Ctx) {
+		if c.Protocol != web.ProtocolHTMLPage && c.Protocol != web.ProtocolHTMLFragment {
+			c.Next()
+			return
+		}
 		if uid := mw.GetUserID(c); uid > 0 && authz != nil {
 			load := sync.OnceValues(func() (map[admincontract.ResourceKey]admincontract.ResourceLabel, error) {
 				labels, err := authz.ResourceLabels(c.Context())

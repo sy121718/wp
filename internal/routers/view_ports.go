@@ -32,10 +32,16 @@ func wireViewPorts(router *web.Router, debug bool) {
 			path = route.Pattern
 			if route.Meta(mw.AdditionalAuthzKey) != nil {
 				target, valid := route.Meta(mw.RouteAuthzMetaKey).(mw.AuthzTarget)
-				if !valid || target.Obj == "" || target.Act == "" {
+				if !valid {
 					return nil
 				}
-				path, method = target.Obj, target.Act
+				// API 组的空目标表示按当前路由自身授权，与 resourceRoutes 的解析一致。
+				if target.Obj != "" {
+					path = target.Obj
+				}
+				if target.Act != "" {
+					method = target.Act
+				}
 			}
 			item, ok := adminctx.ResourceLabel(c, path, method)
 			if !ok {
