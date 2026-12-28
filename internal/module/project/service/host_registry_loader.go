@@ -165,10 +165,13 @@ func SyncDomainCertStatuses(ctx context.Context, db *gorm.DB, certExpiry map[str
 		if cl.CertStatus == wantStatus && sameExp && cl.LastError == wantErr {
 			continue
 		}
-		if err := siteModel.UpdateDomainCertStatus(ctx, cl.Domain, wantStatus, wantExp, wantErr, now); err != nil {
+		changed, err := siteModel.UpdateDomainCertStatus(ctx, cl, wantStatus, wantExp, wantErr, now)
+		if err != nil {
 			return updated, err
 		}
-		updated++
+		if changed {
+			updated++
+		}
 	}
 	return updated, nil
 }

@@ -182,15 +182,6 @@ func (m *SiteModel) CreateDomainClaimTx(ctx context.Context, tx *gorm.DB, claim 
 	return tx.WithContext(ctx).Create(claim).Error
 }
 
-func (m *SiteModel) GetDomainClaim(ctx context.Context, domain string) (*DomainClaimEntity, error) {
-	var c DomainClaimEntity
-	err := database.DB(ctx, m.db).Where("domain = ?", domain).First(&c).Error
-	if err != nil {
-		return nil, err
-	}
-	return &c, nil
-}
-
 func (m *SiteModel) CreateSiteDomainTx(ctx context.Context, tx *gorm.DB, d *SiteDomainEntity) error {
 	return tx.WithContext(ctx).Create(d).Error
 }
@@ -204,15 +195,17 @@ func (m *SiteModel) ClearPrimaryDomainTx(ctx context.Context, tx *gorm.DB, proje
 const siteDomainClaimJoin = "JOIN " + tableNameDomainClaims + " AS dc ON dc.domain = sd.domain AND dc.purpose = sd.purpose AND dc.project_id = sd.project_id AND dc.claim_revision = sd.claim_revision"
 
 type SiteDomainClaim struct {
-	IsPrimary    bool
-	VerifyStatus string
-	ApplyState   string
+	ClaimRevision int64
+	VerifyToken   string
+	IsPrimary     bool
+	VerifyStatus  string
+	ApplyState    string
 }
 
 // LockSiteDomainClaimTx 同时锁住绑定和当前代次的归属，防止验权后、提升前归属状态变化。
 func (m *SiteModel) LockSiteDomainClaimTx(ctx context.Context, tx *gorm.DB, projectID, siteID, domain string) (*SiteDomainClaim, error) {
 	var row SiteDomainClaim
-	err := tx.WithContext(ctx).Table(tableNameSiteDomains+" AS sd").Select("sd.is_primary, dc.verify_status, dc.apply_state").Joins(siteDomainClaimJoin).
+	err := tx.WithContext(ctx).Table(tableNameSiteDomains+" AS sd").Select("sd.is_primary, dc.claim_revision, dc.verify_token, dc.verify_status, dc.apply_state").Joins(siteDomainClaimJoin).
 		Where("sd.project_id = ? AND sd.site_id = ? AND sd.domain = ?", projectID, siteID, domain).
 		Clauses(clause.Locking{Strength: "UPDATE"}).Take(&row).Error
 	if err != nil {
@@ -303,10 +296,12 @@ func (m *SiteModel) DeleteSiteDomainTx(ctx context.Context, tx *gorm.DB, project
 	return res.RowsAffected, res.Error
 }
 
-func (m *SiteModel) DeleteDomainClaimTx(ctx context.Context, tx *gorm.DB, domain, purpose string) error {
-	return tx.WithContext(ctx).
-		Where("domain = ? AND purpose = ?", domain, purpose).
-		Delete(&DomainClaimEntity{}).Error
+func (m *SiteModel) DeleteDomainClaimTx(ctx context.Context, tx *gorm.DB, projectID, domain, purpose string) error {
+	res := tx.WithContext(ctx).Where("domain = ? AND purpose = ? AND project_id = ?", domain, purpose, projectID).Delete(&DomainClaimEntity{})
+	if res.Error == nil && res.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return res.Error
 }
 
 func (m *SiteModel) MarkDomainVerifiedTx(ctx context.Context, tx *gorm.DB, projectID, domain string, claimRevision int64, verifiedAt time.Time) (int64, error) {
@@ -324,9 +319,9 @@ func (m *SiteModel) MarkDomainVerifiedTx(ctx context.Context, tx *gorm.DB, proje
 	return res.RowsAffected, res.Error
 }
 
-func (m *SiteModel) MarkDomainVerificationRetryTx(ctx context.Context, tx *gorm.DB, domain string, claimRevision int64, lastErr string, now time.Time) error {
+func (m *SiteModel) MarkDomainVerificationRetryTx(ctx context.Context, tx *gorm.DB, projectID, domain string, claimRevision int64, lastErr string, now time.Time) error {
 	return tx.WithContext(ctx).Model(&DomainClaimEntity{}).
-		Where("domain = ? AND claim_revision = ? AND verify_status = ? AND apply_state <> ?", domain, claimRevision, "pending", "revoked").
+		Where("domain = ? AND project_id = ? AND claim_revision = ? AND verify_status = ? AND apply_state <> ?", domain, projectID, claimRevision, "pending", "revoked").
 		Updates(map[string]any{
 			"apply_state":      "retry",
 			"applied_revision": claimRevision,
@@ -350,21 +345,20 @@ func (m *SiteModel) ListCertEligibleDomains(ctx context.Context) ([]DomainClaimE
 func (m *SiteModel) ListActiveDomainCertClaims(ctx context.Context) ([]DomainClaimEntity, error) {
 	var claims []DomainClaimEntity
 	err := m.db.WithContext(ctx).
-		Select("domain, verify_status, cert_status, cert_expires_at, last_error").
+		Select("domain, purpose, claim_revision, verify_token, verify_status, cert_status, cert_expires_at, last_error, update_time").
 		Where("revoked_at IS NULL").
 		Find(&claims).Error
 	return claims, err
 }
 
-// UpdateDomainCertStatus 回写域名的证书状态与过期时间。
-func (m *SiteModel) UpdateDomainCertStatus(ctx context.Context, domain, certStatus string, certExpiresAt *time.Time, lastError string, now time.Time) error {
-	return m.db.WithContext(ctx).
-		Model(&DomainClaimEntity{}).
-		Where("domain = ?", domain).
+// UpdateDomainCertStatus 只写扫描时读取的那一次绑定，不覆盖重绑、吊销或新验证结果。
+func (m *SiteModel) UpdateDomainCertStatus(ctx context.Context, claim DomainClaimEntity, certStatus string, certExpiresAt *time.Time, lastError string, now time.Time) (bool, error) {
+	res := m.db.WithContext(ctx).Model(&DomainClaimEntity{}).
+		Where("domain = ? AND purpose = ? AND claim_revision = ? AND verify_token = ?", claim.Domain, claim.Purpose, claim.ClaimRevision, claim.VerifyToken).
+		Where("update_time = ? AND revoked_at IS NULL AND apply_state <> ?", claim.UpdatedAt, "revoked").
 		Updates(map[string]any{
-			"cert_status":     certStatus,
-			"cert_expires_at": certExpiresAt,
-			"last_error":      lastError,
-			"update_time":     now,
-		}).Error
+			"cert_status": certStatus, "cert_expires_at": certExpiresAt,
+			"last_error": lastError, "update_time": now,
+		})
+	return res.RowsAffected == 1, res.Error
 }

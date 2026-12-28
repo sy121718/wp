@@ -619,7 +619,7 @@ func (s *SiteService) DeleteDraftSite(ctx context.Context, projectID, siteID str
 			return projectenums.Err(projectenums.ErrSiteDraft)
 		}
 		for _, d := range domains {
-			if err := s.sites.DeleteDomainClaimTx(txCtx, tx, d.Domain, projectdto.DomainPurposeStorefront); err != nil {
+			if err := s.sites.DeleteDomainClaimTx(txCtx, tx, projectID, d.Domain, projectdto.DomainPurposeStorefront); err != nil {
 				return err
 			}
 		}
@@ -749,93 +749,68 @@ func (s *SiteService) VerifyDomainDNS(
 	if err != nil {
 		return projectenums.Err(projectenums.ErrDomainName)
 	}
-	type domainClaimInfo struct {
-		verified      bool
-		expectedToken string
-		claimRevision int64
+	readClaim := func(tx *gorm.DB) (*projectmodel.SiteDomainClaim, error) {
+		return s.sites.LockSiteDomainClaimTx(tx.Statement.Context, tx, projectID, siteID, domain)
 	}
-	info, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (domainClaimInfo, error) {
-		txCtx := tx.Statement.Context
-		domains, derr := s.sites.ListSiteDomainsWithClaims(txCtx, projectID, siteID)
-		if derr != nil {
-			return domainClaimInfo{}, derr
-		}
-		var rev int64
-		found := false
-		for _, d := range domains {
-			if d.Domain == domain {
-				found = true
-				rev = d.ClaimRevision
-				break
-			}
-		}
-		if !found {
-			return domainClaimInfo{}, enums.Err(enums.ErrNotFound)
-		}
-		claim, cerr := s.sites.GetDomainClaim(txCtx, domain)
-		if cerr != nil {
-			return domainClaimInfo{}, cerr
-		}
-		if claim.ClaimRevision != rev {
-			return domainClaimInfo{}, projectenums.Err(projectenums.ErrDomainStale)
-		}
-		if domainCanServe(claim.VerifyStatus, claim.ApplyState) {
-			return domainClaimInfo{verified: true}, nil
-		}
-		if !domainNeedsVerification(claim.VerifyStatus, claim.ApplyState, claim.VerifyToken) {
-			return domainClaimInfo{}, projectenums.Err(projectenums.ErrDomainStale)
-		}
-		return domainClaimInfo{expectedToken: claim.VerifyToken, claimRevision: rev}, nil
-	})
-	expectedToken, claimRevision := info.expectedToken, info.claimRevision
+	claim, err := rls.InProjectScopeTx(ctx, s.db, projectID, readClaim)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return enums.Err(enums.ErrNotFound)
+	}
 	if err != nil {
 		return err
 	}
-	if info.verified {
+	if domainCanServe(claim.VerifyStatus, claim.ApplyState) {
 		return nil
+	}
+	if !domainNeedsVerification(claim.VerifyStatus, claim.ApplyState, claim.VerifyToken) {
+		return projectenums.Err(projectenums.ErrDomainStale)
 	}
 	if lookupTXT == nil {
 		lookupTXT = net.DefaultResolver.LookupTXT
 	}
 	challengeHost := "_gowp-challenge." + domain
 	records, terr := lookupTXT(ctx, challengeHost)
+	failure := "TXT 记录值不匹配"
 	if terr != nil {
+		failure = "DNS TXT 查询失败"
+	} else {
+		for _, record := range records {
+			if strings.TrimSpace(record) == claim.VerifyToken {
+				failure = ""
+				break
+			}
+		}
+	}
+	// DNS 期间不占数据库连接。域名解绑后重新登记可能复用代次，须在同一把行锁下复核挑战令牌再写回。
+	err = rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
+		current, e := readClaim(tx)
+		if errors.Is(e, gorm.ErrRecordNotFound) {
+			return projectenums.Err(projectenums.ErrDomainStale)
+		}
+		if e != nil {
+			return e
+		}
+		if current.ClaimRevision != claim.ClaimRevision || current.VerifyToken != claim.VerifyToken || !domainNeedsVerification(current.VerifyStatus, current.ApplyState, current.VerifyToken) {
+			return projectenums.Err(projectenums.ErrDomainStale)
+		}
 		now := time.Now().UTC()
-		if _, uerr := database.WithTx(ctx, s.db, func(tx *gorm.DB) (struct{}, error) {
-			return struct{}{}, s.sites.MarkDomainVerificationRetryTx(ctx, tx, domain, claimRevision, "DNS TXT 查询失败", now)
-		}); uerr != nil {
-			logger.Scene("project").With("project", projectID).With("site", siteID).With("domain", domain).Error(uerr, "回写域名 TXT 查询失败重试状态失败")
+		if failure != "" {
+			return s.sites.MarkDomainVerificationRetryTx(tx.Statement.Context, tx, projectID, domain, claim.ClaimRevision, failure, now)
 		}
-		return projectenums.Err(projectenums.ErrDomainTXT)
-	}
-	matched := false
-	for _, rec := range records {
-		if strings.TrimSpace(rec) == expectedToken {
-			matched = true
-			break
+		affected, e := s.sites.MarkDomainVerifiedTx(tx.Statement.Context, tx, projectID, domain, claim.ClaimRevision, now)
+		if e != nil {
+			return e
 		}
-	}
-	if !matched {
-		now := time.Now().UTC()
-		if _, uerr := database.WithTx(ctx, s.db, func(tx *gorm.DB) (struct{}, error) {
-			return struct{}{}, s.sites.MarkDomainVerificationRetryTx(ctx, tx, domain, claimRevision, "TXT 记录值不匹配", now)
-		}); uerr != nil {
-			logger.Scene("project").With("project", projectID).With("site", siteID).With("domain", domain).Error(uerr, "回写域名 TXT 不匹配重试状态失败")
-		}
-		return projectenums.Err(projectenums.ErrDomainTXT)
-	}
-	now := time.Now().UTC()
-	if err := rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
-		affected, merr := s.sites.MarkDomainVerifiedTx(tx.Statement.Context, tx, projectID, domain, claimRevision, now)
-		if merr != nil {
-			return merr
-		}
-		if affected == 0 {
+		if affected != 1 {
 			return projectenums.Err(projectenums.ErrDomainStale)
 		}
 		return nil
-	}); err != nil {
+	})
+	if err != nil {
 		return err
+	}
+	if failure != "" {
+		return projectenums.Err(projectenums.ErrDomainTXT)
 	}
 	if s.onReload != nil {
 		return s.onReload(ctx)
@@ -877,7 +852,7 @@ func (s *SiteService) UnbindDomain(ctx context.Context, projectID, siteID, rawDo
 		}
 		s.registry.Revoke(domain)
 		revoked = true
-		return s.sites.DeleteDomainClaimTx(txCtx, tx, domain, projectdto.DomainPurposeStorefront)
+		return s.sites.DeleteDomainClaimTx(txCtx, tx, projectID, domain, projectdto.DomainPurposeStorefront)
 	})
 	if err != nil {
 		if revoked {

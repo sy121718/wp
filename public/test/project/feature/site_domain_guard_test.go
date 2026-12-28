@@ -343,3 +343,82 @@ func TestDeleteDraftSiteReloadsAndVerifyClearsRetry(t *testing.T) {
 		t.Fatalf("DeleteDraftSite 释放域名后应调用 onReload，期望 %d 次，实得 %d 次", beforeDelete+1, reloads)
 	}
 }
+
+// DNS 查询不能持有数据库锁，期间被解绑并重新登记的同名域名不能继承旧结果。
+func TestDomainVerificationRejectsReassignedClaim(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	ctx := t.Context()
+	projects := projectservice.NewService(db)
+	svc := projectservice.NewSiteService(db, nil)
+	newProject := func(name string) string {
+		p, err := projects.Create(ctx, &projectdto.CreateReq{Name: name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p.ID
+	}
+	a, b := newProject("甲工程"), newProject("乙工程")
+	newSite := func(pid, code string) string {
+		s, err := svc.CreateSite(ctx, &projectdto.SiteCreateReq{ProjectID: pid, Code: code, Name: code, PrimaryDomain: code + "-primary.example.org"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s.ID
+	}
+	origin, other, foreign := newSite(a, "origin"), newSite(a, "other"), newSite(b, "foreign")
+	for _, tc := range []struct {
+		name, host, project, site string
+		match                     bool
+	}{
+		{"同站重绑不沿用旧挑战", "again.example.org", a, origin, true},
+		{"换站不沿用旧挑战", "other.example.org", a, other, true},
+		{"换工程不写入重试", "foreign.example.org", b, foreign, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bind := func(pid, sid string) string {
+				if err := svc.BindDomain(ctx, &projectdto.SiteDomainBindReq{ProjectID: pid, SiteID: sid, Domain: tc.host}); err != nil {
+					t.Fatal(err)
+				}
+				domains, err := svc.ListSiteDomains(ctx, pid, sid)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, r := range domains {
+					if r.Domain == tc.host && r.VerifyToken != "" {
+						return r.VerifyToken
+					}
+				}
+				t.Fatal("未找到新挑战")
+				return ""
+			}
+			old := bind(a, origin)
+			var fresh string
+			err := svc.VerifyDomainDNS(ctx, a, origin, tc.host, func(context.Context, string) ([]string, error) {
+				if err := svc.UnbindDomain(ctx, a, origin, tc.host); err != nil {
+					t.Fatal(err)
+				}
+				fresh = bind(tc.project, tc.site)
+				if tc.match {
+					return []string{old}, nil
+				}
+				return nil, errors.New("DNS 超时")
+			})
+			if err == nil || fresh == old {
+				t.Fatalf("旧结果不应通过 %v", err)
+			}
+			domains, err := svc.ListSiteDomains(ctx, tc.project, tc.site)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, r := range domains {
+				if r.Domain == tc.host {
+					if r.VerifyToken != fresh || r.VerifyStatus != projectdto.DomainVerifyPending || r.ApplyState != projectdto.DomainApplyPending || r.LastError != "" {
+						t.Fatal("新绑定被旧验证结果修改")
+					}
+					return
+				}
+			}
+			t.Fatal("新绑定丢失")
+		})
+	}
+}
