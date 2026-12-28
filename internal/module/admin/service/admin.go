@@ -85,7 +85,7 @@ func (s *Service) ListActiveAdminsBasic(ctx context.Context) ([]admindto.AdminBa
 	return out, nil
 }
 
-func (s *Service) AdminList(ctx context.Context, req *admindto.AdminListReq) (res *admindto.AdminListResp, err error) {
+func (s *Service) AdminList(ctx context.Context, req *admindto.AdminListReq) (*admindto.AdminListResp, error) {
 	// 排序白名单是业务判断：不合法的字段/方向必须给出业务错误，不能悄悄退回默认排序。
 	sortField, sortOrder, err := normalizeAdminSort(req.SortField, req.SortOrder)
 	if err != nil {
@@ -120,12 +120,12 @@ func (s *Service) AdminList(ctx context.Context, req *admindto.AdminListReq) (re
 		}
 	}
 
-	res = &admindto.AdminListResp{Pagination: paging,
-		Total: total,
-		List:  items,
-	}
-
-	return
+	return &admindto.AdminListResp{
+		Rows:        items,
+		Pagination:  paging,
+		FilterName:  filter.Name,
+		FilterEmail: filter.Email,
+	}, nil
 }
 
 // ListAssignableAdmins 返回用于任务/工单分配候选的轻量管理员列表（单次投影查询）。

@@ -19,7 +19,7 @@ func TestNativeTabsFiltersAndBulkBar(t *testing.T) {
     <option value="open" :selected='.Status == "open"'>处理中</option>
   </select>
   <select x-multiselect multiple name="region" label="区域" :options=".Regions" :value=".Selected"></select>
-  {{if canAccess("/api/menu/delete","POST")}}
+  {{if canAccess("/admin/menus/delete","POST")}}
    <div x-bulk-bar count="已选 {n} 项">
     <button x-bulk-btn type="submit" label="删除" confirm="确定删除？" danger></button>
    </div>
@@ -33,7 +33,7 @@ func TestNativeTabsFiltersAndBulkBar(t *testing.T) {
 	for _, allowed := range []bool{true, false} {
 		vars := groupDRenderScope().VarMap()
 		vars.Set("canAccess", func(path, method string) bool {
-			return allowed && ((path == "/api/menu/delete" && method == "POST") || (path == "/api/menu/tree" && method == "GET"))
+			return allowed && ((path == "/admin/menus/delete" && method == "POST") || (path == "/api/menu/tree" && method == "GET"))
 		})
 		var out strings.Builder
 		if err := tpl.Execute(&out, vars, map[string]any{"Status": "open", "Regions": []string{"east", "west", "north"}, "Selected": []string{"east", "north"}}); err != nil {

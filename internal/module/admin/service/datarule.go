@@ -196,10 +196,10 @@ func decodeRuleConfig(config string) (admindto.RuleConfigDTO, error) {
 	return result, nil
 }
 
-func (s *Service) RuleList(ctx context.Context, req *admindto.RuleListReq) (res *admindto.RuleListResp, err error) {
+func (s *Service) RuleList(ctx context.Context, req *admindto.RuleListReq) (*admindto.RuleListResp, error) {
 	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 10, 100)
 	filter := adminmodel.RuleListFilter{
-		Domain: req.Domain,
+		Domain: strings.TrimSpace(req.Domain),
 		Status: req.Status,
 	}
 	rows, total, err := s.drm.ListPage(ctx, filter, pagination.ByPage(page, limit))
@@ -227,13 +227,15 @@ func (s *Service) RuleList(ctx context.Context, req *admindto.RuleListReq) (res 
 		for i := range list {
 			ids = append(ids, list[i].ID)
 		}
-		if counts, cerr := s.dram.CountByRuleIDs(ctx, ids); cerr == nil {
-			for i := range list {
-				list[i].Assigned = counts[list[i].ID]
-			}
+		counts, err := s.dram.CountByRuleIDs(ctx, ids)
+		if err != nil {
+			return nil, err
+		}
+		for i := range list {
+			list[i].Assigned = counts[list[i].ID]
 		}
 	}
-	return &admindto.RuleListResp{Pagination: paging, Total: total, List: list}, nil
+	return &admindto.RuleListResp{Pagination: paging, Rows: list, FilterDomain: filter.Domain}, nil
 }
 
 func (s *Service) RuleSchemaList(ctx context.Context) (res []admindto.RuleDomainItem, err error) {

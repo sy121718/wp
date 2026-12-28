@@ -9,12 +9,11 @@
 {{end}}
 {{block pageTitle()}}{{ t("MsgRolesTitle", "角色管理") }}{{end}}
 {{block body()}}
-{* 首列勾选与批量删除：权限点复用单条删除的 /api/role/delete（页面侧不新增权限点）。 *}
-{{canCreate := canAccess("/api/role/create", "POST")}}
-{{canUpdate := canAccess("/api/role/update", "POST")}}
-{{canDelete := canAccess("/api/role/delete", "POST")}}
+{* 首列勾选与批量删除：权限点复用单条删除的 /admin/roles/delete（页面侧不新增权限点）。 *}
+{{canCreate := canAccess("/admin/roles/create", "POST")}}
+{{canUpdate := canAccess("/admin/roles/update", "POST")}}
+{{canDelete := canAccess("/admin/roles/delete", "POST")}}
 {{canMenuList := canAccess("/api/role/menu/list")}}
-{{canBulk := canDelete}}
 {{hasActions := canMenuList || canUpdate || canDelete}}
 {{fk := .["FilterKeyword"] ?? ""}}
 <div class="stack" data-write-host>
@@ -35,10 +34,10 @@
     </template>
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
-           也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canBulk/hasActions 动态计算），
+           也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canDelete/hasActions 动态计算），
            <form> 依旧包住 <table>（批量动作与勾选框必须同属一个 form：提交时浏览器直接带上
            所有勾中的 ids，不需要在提交前注入隐藏域；admin.js 与 theme.css 也依赖这个结构）。 *}
-        {{if canBulk}}
+        {{if canDelete}}
         <form data-write method="post" action="/admin/roles/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <div data-write-result hidden></div>
@@ -46,7 +45,7 @@
         <div x-if="len(.Rows) > 0" x-bulk-bar>
             <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="roleConfirmDel|确认删除？" danger></button>
         </div>{{end}}
-        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="roleColActions|操作">
+        <table x-table class="data-table" :selectable="canDelete" :actions="hasActions" t:actionsLabel="roleColActions|操作">
 <template x-slot="head">
     <th t="roleColCode">编码</th>
     <th t="roleColName">名称</th>
@@ -99,7 +98,7 @@
                 </tr>
                 {{end}}
         </table>
-        {{if canBulk}}</form>{{end}}
+        {{if canDelete}}</form>{{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>
 

@@ -21,9 +21,9 @@ type RuleItem struct {
 }
 
 type RuleListResp struct {
-	Pagination pagination.Page `json:"-"`
-	Total      int64           `json:"total"`
-	List       []RuleItem      `json:"list"`
+	Rows         []RuleItem
+	Pagination   pagination.Page
+	FilterDomain string
 }
 
 type RuleDetailResp struct {

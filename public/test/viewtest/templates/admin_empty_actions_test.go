@@ -68,7 +68,7 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{
 			"Rows": []any{}, "Parents": []any{},
 			"canAccess": func(path string, method ...string) bool {
-				return path == "/api/menu/create" || path == "/admin/menus/new"
+				return path == "/admin/menus/create" || path == "/admin/menus/new"
 			},
 			"resource": func(u, m string) *view.Resource {
 				if u == "/admin/menus/new" && m == "GET" {

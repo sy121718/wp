@@ -12,6 +12,7 @@ import (
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
+	"go_wp/internal/templates"
 	pkgvalidate "go_wp/pkg/validate"
 	"go_wp/pkg/view"
 	"go_wp/public/test/support"
@@ -96,33 +97,49 @@ func newAdminErrEngine(t *testing.T, svcErr error) *web.Router {
 	}
 	handle := adminhttp.NewHandleWithDeps(&fakeAdminService{err: svcErr}, nil, nil, nil)
 	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	view.InstallOnRouter(engine)
 	api := engine.JSON().Scene("admin")
-	api.POST("/api/admin/create", handle.AdminCreate)
-	api.GET("/api/admin/list", handle.AdminList)
+	pages := engine.Group("/admin", withStubSession()).Scene("admin")
+	pages.POST("/administrators/create", handle.AdministratorsCreate)
+	pages.GET("/administrators", handle.AdministratorsPage).Page()
+	if err := pages.BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	api.GET("/api/admin/detail", handle.AdminDetail)
 	api.GET("/api/admin/profile", withStubSession(), handle.AdminProfile).JSON()
 	return engine
 }
 
-func adminSend(t *testing.T, engine *web.Router, method, path, rawBody string) (*support.StandardResponse, string, int) {
+func adminSend(t *testing.T, engine *web.Router, method, path, rawBody string) (string, string, int) {
 	t.Helper()
 	recorder, err := support.SendRequest(engine, support.RequestOptions{
 		Method:  method,
 		Path:    path,
 		RawBody: []byte(rawBody),
+		Headers: map[string]string{"Content-Type": "application/x-www-form-urlencoded"},
 	})
 	if err != nil {
 		t.Fatalf("请求失败: %v", err)
+	}
+	body := recorder.Body.String()
+	if path == "/admin/administrators" {
+		if !strings.HasPrefix(recorder.Header().Get("Content-Type"), "text/html") || !strings.Contains(body, "data-ui-error") {
+			t.Fatalf("列表失败应渲染完整错误页: %s", body)
+		}
+		return i18nHTMLMessage(t, body), body, recorder.Code
+	}
+	if method == http.MethodPost && recorder.Header().Get("X-UI-Action") != "1" {
+		t.Fatal("管理员写操作应使用 Action")
 	}
 	std, perr := support.ParseStandardResponse(recorder)
 	if perr != nil {
 		t.Fatalf("解析响应失败: %v", perr)
 	}
-	return std, recorder.Body.String(), recorder.Code
+	return std.Message, body, recorder.Code
 }
 
-const adminCreateBody = `{"username":"editor","email":"editor@example.com","password":"secret123"}`
+const adminCreateBody = "username=editor&email=editor@example.com&password=secret123"
 
 func TestAdminInternalEndpointBusinessErrorIsNotSwallowed(t *testing.T) {
 	cases := []struct {
@@ -132,23 +149,23 @@ func TestAdminInternalEndpointBusinessErrorIsNotSwallowed(t *testing.T) {
 		body   string
 		svcErr error
 	}{
-		{"AdminCreate 用户名重名", http.MethodPost, "/api/admin/create", adminCreateBody, errors.New(adminenums.ErrUsernameExists)},
+		{"AdminCreate 用户名重名", http.MethodPost, "/admin/administrators/create", adminCreateBody, errors.New(adminenums.ErrUsernameExists)},
 		{"AdminDetail 目标不存在", http.MethodGet, "/api/admin/detail?id=9", "", errors.New(adminenums.ErrAdminNotFound)},
 		{"AdminProfile 目标不存在", http.MethodGet, "/api/admin/profile", "", errors.New(adminenums.ErrUserNotFound)},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			engine := newAdminErrEngine(t, tc.svcErr)
-			std, body, code := adminSend(t, engine, tc.method, tc.path, tc.body)
+			message, body, code := adminSend(t, engine, tc.method, tc.path, tc.body)
 
 			if code != http.StatusBadRequest {
 				t.Fatalf("业务错误必须 400 + 原样文案（修复前这里是 500 + 通用提示），got %d body=%s", code, body)
 			}
-			if internalCopyForms[std.Message] {
-				t.Fatalf("业务错误被吞成了通用提示：message=%q body=%s", std.Message, body)
+			if internalCopyForms[message] {
+				t.Fatalf("业务错误被吞成了通用提示：message=%q body=%s", message, body)
 			}
-			if !adminBusinessCopyForms[std.Message] {
-				t.Fatalf("业务错误应原样透出 enums 文案，got message=%q body=%s", std.Message, body)
+			if !adminBusinessCopyForms[message] {
+				t.Fatalf("业务错误应原样透出 enums 文案，got message=%q body=%s", message, body)
 			}
 			assertNoLeak(t, tc.name, body)
 		})
@@ -171,16 +188,16 @@ func TestAdminListSortParamErrorIsNowVisible(t *testing.T) {
 	for _, key := range []string{adminenums.ErrSortFieldInvalid, adminenums.ErrSortDirectionInvalid} {
 		t.Run(key, func(t *testing.T) {
 			engine := newAdminErrEngine(t, errors.New(key))
-			std, body, code := adminSend(t, engine, http.MethodGet, "/api/admin/list", "")
+			message, body, code := adminSend(t, engine, http.MethodGet, "/admin/administrators", "")
 
 			if code != http.StatusBadRequest {
 				t.Fatalf("入 enums 后应是 400 + 具体文案（改造前是 500 + 归口），got %d body=%s", code, body)
 			}
-			if internalCopyForms[std.Message] {
-				t.Fatalf("参数错误被吞成了归口文案，调用方不知道该改哪一项：message=%q body=%s", std.Message, body)
+			if internalCopyForms[message] {
+				t.Fatalf("参数错误被吞成了归口文案，调用方不知道该改哪一项：message=%q body=%s", message, body)
 			}
-			if !forms[key][std.Message] {
-				t.Fatalf("应原样透出 %s 的文案，got message=%q body=%s", key, std.Message, body)
+			if !forms[key][message] {
+				t.Fatalf("应原样透出 %s 的文案，got message=%q body=%s", key, message, body)
 			}
 			assertNoLeak(t, "AdminList "+key, body)
 		})
@@ -191,7 +208,7 @@ func TestAdminListSortBridgeIsEnums(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join(support.RepoRoot(t),
 		"internal", "module", "admin", "service", "admin.go"))
 	if err != nil {
-		t.Fatalf("读取 admin_crud.go 失败: %v", err)
+		t.Fatalf("读取 admin.go 失败: %v", err)
 	}
 	src := string(raw)
 
@@ -222,8 +239,8 @@ func TestAdminInternalEndpointInfraErrorStaysCollected(t *testing.T) {
 		path   string
 		body   string
 	}{
-		{"AdminCreate", http.MethodPost, "/api/admin/create", adminCreateBody},
-		{"AdminList", http.MethodGet, "/api/admin/list", ""},
+		{"AdminCreate", http.MethodPost, "/admin/administrators/create", adminCreateBody},
+		{"AdminList", http.MethodGet, "/admin/administrators", ""},
 		{"AdminDetail", http.MethodGet, "/api/admin/detail?id=9", ""},
 		{"AdminProfile", http.MethodGet, "/api/admin/profile", ""},
 	}
@@ -231,13 +248,13 @@ func TestAdminInternalEndpointInfraErrorStaysCollected(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			readLog := withTempLogDir(t)
 			engine := newAdminErrEngine(t, errors.New(dbErrText))
-			std, body, code := adminSend(t, engine, tc.method, tc.path, tc.body)
+			message, body, code := adminSend(t, engine, tc.method, tc.path, tc.body)
 
 			if code != http.StatusInternalServerError {
 				t.Fatalf("内部错误应如实 500，got %d body=%s", code, body)
 			}
-			if !internalCopyForms[std.Message] {
-				t.Fatalf("内部错误应返回归口文案，got %q body=%s", std.Message, body)
+			if !internalCopyForms[message] {
+				t.Fatalf("内部错误应返回归口文案，got %q body=%s", message, body)
 			}
 			assertNoLeak(t, tc.name, body)
 
@@ -249,19 +266,18 @@ func TestAdminInternalEndpointInfraErrorStaysCollected(t *testing.T) {
 	}
 }
 
-// 后台 API 写入口已收窄为 JSON：表单编码必须被拒为 400，不能退回双协议。
-func TestAdminAPIWriteEndpointsRejectFormEncodedInput(t *testing.T) {
+func TestAdministratorFormRejectsJSON(t *testing.T) {
 	engine := newAdminErrEngine(t, nil)
 	recorder, err := support.SendRequest(engine, support.RequestOptions{
 		Method:  http.MethodPost,
-		Path:    "/api/admin/create",
-		RawBody: []byte("username=editor&email=editor@example.com&password=secret123"),
-		Headers: map[string]string{"Content-Type": "application/x-www-form-urlencoded"},
+		Path:    "/admin/administrators/create",
+		RawBody: []byte(`{"username":"editor","email":"editor@example.com","password":"secret123"}`),
+		Headers: map[string]string{"Content-Type": "application/json"},
 	})
 	if err != nil {
 		t.Fatalf("请求失败: %v", err)
 	}
-	if recorder.Code != http.StatusBadRequest {
-		t.Fatalf("表单编码应被拒为 400，实际 %d：%s", recorder.Code, recorder.Body.String())
+	if recorder.Code != http.StatusBadRequest || recorder.Header().Get("X-UI-Action") != "1" {
+		t.Fatalf("JSON 应被拒为 400 Action，实际 %d：%s", recorder.Code, recorder.Body.String())
 	}
 }

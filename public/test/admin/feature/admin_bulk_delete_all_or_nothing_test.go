@@ -222,7 +222,7 @@ func TestAdminBulkDeleteIllegalIDsRejectedWholeBatch(t *testing.T) {
 	h := adminhttp.NewHandleWithDeps(nil, svc, nil, nil)
 
 	engine := web.New(nil)
-	engine.POST("/admin/roles/bulk-delete", h.RolesBulkDelete)
+	engine.POST("/admin/roles/bulk-delete", h.RolesDelete)
 
 	form := url.Values{}
 	form.Add("ids", "abc")

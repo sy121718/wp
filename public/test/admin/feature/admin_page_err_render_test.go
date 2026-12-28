@@ -41,7 +41,7 @@ func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *web.Router
 				c.Next()
 			})
 			e.Scene("admin").GET("/admin/roles", handle.RolesPage).Name("admin.system.roles")
-			e.Scene("admin").GET("/admin/roles/new", mw.PageAuthzAs("/api/role/create", http.MethodPost), handle.RolesNewDrawer).Fragment().Name("admin.system.rolesNew")
+			e.Scene("admin").GET("/admin/roles/new", mw.PageAuthzAs("/admin/roles/create", http.MethodPost), handle.RolesNewDrawer).Fragment().Name("admin.system.rolesNew")
 			if err := e.Group("/admin/roles").BindViews(); err != nil {
 				t.Fatal(err)
 			}
@@ -53,7 +53,7 @@ func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *web.Router
 	}
 	t.Cleanup(func() { _ = cleanup() })
 	installAdminTestAccess(t, engine)
-	if _, err := casbin.GetEnforcer().AddPolicy("99124", "/api/role/create", http.MethodPost, "role:create"); err != nil {
+	if _, err := casbin.GetEnforcer().AddPolicy("99124", "/admin/roles/create", http.MethodPost, "role:create"); err != nil {
 		t.Fatal(err)
 	}
 	return engine
@@ -103,7 +103,7 @@ func TestAdminRolesPageFormActionsStayStatic(t *testing.T) {
 	engine := newAdminRolesPageEngine(t)
 	for _, canDelete := range []bool{false, true} {
 		if canDelete {
-			if _, err := casbin.GetEnforcer().AddPolicy("99124", "/api/role/delete", http.MethodPost, "role:delete"); err != nil {
+			if _, err := casbin.GetEnforcer().AddPolicy("99124", "/admin/roles/delete", http.MethodPost, "role:delete"); err != nil {
 				t.Fatal(err)
 			}
 		}

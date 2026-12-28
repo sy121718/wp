@@ -1,18 +1,17 @@
 {* @route GET /admin/administrators *}
 {* admin/system/administrators.html — 管理员列表：只做筛选与浏览。
-   新建 / 编辑在独立页（/admin/administrators/new、/admin/administrators/edit），角色与菜单分配仍按需读片段。 *}
+   新建 / 编辑在独立抽屉（/admin/administrators/new、/admin/administrators/edit），角色与菜单分配仍按需读片段。 *}
 {{extends "../layout.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/permissions.css")'>
 {{end}}
 {{block pageTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
 {{block body()}}
-{{canCreate := canAccess("/api/admin/create", "POST")}}
-{{canEdit := canAccess("/api/admin/edit", "POST")}}
-{{canDelete := canAccess("/api/admin/delete", "POST")}}
+{{canCreate := canAccess("/admin/administrators/create", "POST")}}
+{{canEdit := canAccess("/admin/administrators/update", "POST")}}
+{{canDelete := canAccess("/admin/administrators/delete", "POST")}}
 {{canRoleList := canAccess("/api/admin/role/list")}}
 {{canMenuList := canAccess("/api/admin/menu/list")}}
-{{canBulk := canDelete}}
 {{hasActions := canRoleList || canMenuList || canEdit || canDelete}}
 {{fn := .["FilterName"] ?? ""}}
 {{fe := .["FilterEmail"] ?? ""}}
@@ -33,14 +32,14 @@
                 t:title="admActionCreate|新建管理员">＋ <span t="admActionCreate">新建管理员</span></button>
     </template>
 
-        {{if canBulk}}
+        {{if canDelete}}
         <form data-write method="post" action="/admin/administrators/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <div data-write-result hidden></div>
         <div x-if="len(.Rows) > 0" x-bulk-bar>
             <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="admConfirmDel|确认删除？" danger></button>
         </div>{{end}}
-        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="admColActions|操作">
+        <table x-table class="data-table" :selectable="canDelete" :actions="hasActions" t:actionsLabel="admColActions|操作">
 <template x-slot="head">
     <th>ID</th>
     <th t="admColUsername">用户名</th>
@@ -101,7 +100,7 @@
                 </tr>
                 {{end}}
         </table>
-        {{if canBulk}}</form>{{end}}
+        {{if canDelete}}</form>{{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>
 

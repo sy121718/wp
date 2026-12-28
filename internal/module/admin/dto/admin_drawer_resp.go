@@ -1,7 +1,5 @@
 package admindto
 
-import "go_wp/pkg/pagination"
-
 // AdministratorFormPageResp 是管理员新建 / 编辑整页的渲染数据：编辑页带账号事实，新建页为空。
 type AdministratorFormPageResp struct {
 	Account *AdminDetailResp
@@ -46,32 +44,6 @@ type AdminMenuTreeRow struct {
 	HasChildren  bool
 	Method, Path string
 	Grantable    bool
-}
-
-type AdminListPageResp struct {
-	Rows        any
-	Total       int64
-	FilterName  string
-	FilterEmail string
-
-	Pagination pagination.Page
-}
-
-type RuleListPageResp struct {
-	Rows         any
-	Total        int64
-	Domains      any
-	FilterDomain string
-
-	Pagination pagination.Page
-}
-
-type RoleListPageResp struct {
-	Rows          any
-	Total         int64
-	FilterKeyword string
-
-	Pagination pagination.Page
 }
 
 // DataruleEditPageResp 是数据规则新建 / 编辑页的数据。

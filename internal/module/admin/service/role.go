@@ -19,9 +19,10 @@ import (
 
 var pureNumericPattern = regexp.MustCompile(`^[0-9]+$`)
 
-func (s *Service) RoleList(ctx context.Context, req *admindto.RoleListReq) (res *admindto.RoleListResp, err error) {
+func (s *Service) RoleList(ctx context.Context, req *admindto.RoleListReq) (*admindto.RoleListResp, error) {
 	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 10, 100)
-	entities, total, err := s.rm.ListPage(ctx, req.Keyword, pagination.ByPage(page, limit))
+	keyword := strings.TrimSpace(req.Keyword)
+	entities, total, err := s.rm.ListPage(ctx, keyword, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, err
 	}
@@ -31,7 +32,7 @@ func (s *Service) RoleList(ctx context.Context, req *admindto.RoleListReq) (res 
 	for _, e := range entities {
 		list = append(list, roleEntityToItem(e))
 	}
-	return &admindto.RoleListResp{Pagination: paging, Total: total, List: list}, nil
+	return &admindto.RoleListResp{Pagination: paging, Rows: list, FilterKeyword: keyword}, nil
 }
 
 // RoleChoices 保留停用项和已不存在的绑定，以免编辑时静默丢失。

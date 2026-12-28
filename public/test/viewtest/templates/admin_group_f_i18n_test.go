@@ -129,7 +129,7 @@ func TestGroupFRangeTranslatePath(t *testing.T) {
 	admins["Total"] = 2
 	admins["canAccess"] = func(path string, method ...string) bool {
 		switch path {
-		case "/api/admin/create", "/api/admin/update", "/api/admin/edit", "/api/admin/delete",
+		case "/admin/administrators/create", "/admin/administrators/update",
 			"/admin/administrators/new", "/admin/administrators/edit", "/admin/administrators/delete":
 			return true
 		default:

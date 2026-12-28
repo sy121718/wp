@@ -6,9 +6,10 @@ import (
 )
 
 type AdminListResp struct {
-	Pagination pagination.Page `json:"-"`
-	Total      int64           `json:"total"`
-	List       []AdminItem     `json:"list"`
+	Rows        []AdminItem
+	Pagination  pagination.Page
+	FilterName  string
+	FilterEmail string
 }
 
 type AdminItem struct {

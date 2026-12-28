@@ -224,19 +224,26 @@ func TestAdministratorRoutesRequireDataRuleContext(t *testing.T) {
 	pages := r.Group("/admin").Page()
 	pages.Use(func(c *web.Ctx) { c.Set("user_id", int64(12345)); c.Next() })
 	adminhttp.SetupRoutes(&platform.Platform{Router: r, BaseAPI: r.Group("/api"), AdminPages: pages}, e.svc, false)
-	cases := [][4]string{
-		{"GET", "", "list", "GET"}, {"GET", "/new", "create", "POST"}, {"GET", "/edit", "edit", "POST"},
-		{"POST", "/create", "create", "POST"}, {"POST", "/update", "edit", "POST"}, {"POST", "/delete", "delete", "POST"}, {"POST", "/bulk-delete", "delete", "POST"},
-		{"GET", "/roles/drawer", "role/list", "GET"}, {"GET", "/menus/drawer", "menu/list", "GET"},
+	const base = "/admin/administrators"
+	cases := []struct{ method, suffix, target, action string }{
+		{"GET", "", base, "GET"},
+		{"GET", "/new", base + "/create", "POST"},
+		{"GET", "/edit", base + "/update", "POST"},
+		{"POST", "/create", base + "/create", "POST"},
+		{"POST", "/update", base + "/update", "POST"},
+		{"POST", "/delete", base + "/delete", "POST"},
+		{"POST", "/bulk-delete", base + "/delete", "POST"},
+		{"GET", "/roles/drawer", "/api/admin/role/list", "GET"},
+		{"GET", "/menus/drawer", "/api/admin/menu/list", "GET"},
 	}
 	for _, c := range cases {
-		if err := pkgcasbin.ReplaceUserPermissions("12345", [][3]string{{"/api/admin/" + c[2], c[3], "probe"}}); err != nil {
+		if err := pkgcasbin.ReplaceUserPermissions("12345", [][3]string{{c.target, c.action, "probe"}}); err != nil {
 			t.Fatal(err)
 		}
 		rec := httptest.NewRecorder()
-		r.ServeHTTP(rec, httptest.NewRequest(c[0], "/admin/administrators"+c[1], nil))
+		r.ServeHTTP(rec, httptest.NewRequest(c.method, base+c.suffix, nil))
 		if rec.Code != 503 {
-			t.Fatalf("%s 缺少会话应拒绝请求，实际 %d %s", c[1], rec.Code, rec.Body.String())
+			t.Fatalf("%s 缺少会话应拒绝请求，实际 %d %s", base+c.suffix, rec.Code, rec.Body.String())
 		}
 	}
 }

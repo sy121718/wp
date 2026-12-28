@@ -108,15 +108,15 @@ func TestRuleListFilters(t *testing.T) {
 	ruleCreate(t, e, "订单规则", "ORDER", 1, admindto.RuleConfigDTO{})
 	ruleCreate(t, e, "管理员规则", "ADMIN", 1, admindto.RuleConfigDTO{})
 
-	res, err := e.svc.RuleList(ctx, &admindto.RuleListReq{Domain: "ORDER"})
+	res, err := e.svc.RuleList(ctx, &admindto.RuleListReq{Domain: " ORDER "})
 	wantErr(t, err, "")
-	if res.Total != 1 {
-		t.Fatalf("domain 筛选不符: total=%d", res.Total)
+	if res.FilterDomain != "ORDER" || res.Pagination.Total != 1 {
+		t.Fatalf("domain 筛选不符: total=%d", res.Pagination.Total)
 	}
 	res, err = e.svc.RuleList(ctx, &admindto.RuleListReq{})
 	wantErr(t, err, "")
-	if res.Total != 2 {
-		t.Fatalf("全量不符: total=%d", res.Total)
+	if res.Pagination.Total != 2 {
+		t.Fatalf("全量不符: total=%d", res.Pagination.Total)
 	}
 }
 

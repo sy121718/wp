@@ -229,7 +229,7 @@ func TestAdminPagesSuperAdminCanOpenRolesPage(t *testing.T) {
 		t.Fatalf("角色列表未渲染出角色编码 %q（body=%s）", adminPagesProbeRoleCode, body)
 	}
 	if strings.Contains(body, "无权限访问") {
-		t.Fatalf("超管被 Casbin 拒绝：/api/role/list 的超管策略缺失（seed 031/050 未生效？）: %s", body)
+		t.Fatalf("超管被 Casbin 拒绝：/admin/roles 的超管策略缺失（seed 031/050 未生效？）: %s", body)
 	}
 }
 
@@ -239,12 +239,12 @@ func TestAdminPagesReadOnlyPageForbiddenWithoutPolicy(t *testing.T) {
 	subject := strconv.FormatInt(env.PlainAdminID, 10)
 	var policyCount int64
 	if err := env.DB.Raw(`SELECT count(*) FROM sys_casbin_rule
-		WHERE ptype = 'p' AND v0 = ? AND v1 = '/api/admin/list'`, subject).
+		WHERE ptype = 'p' AND v0 = ? AND v1 = '/admin/administrators'`, subject).
 		Scan(&policyCount).Error; err != nil {
-		t.Fatalf("查询普通管理员的 /api/admin/list 策略失败: %v", err)
+		t.Fatalf("查询普通管理员的 /admin/administrators 策略失败: %v", err)
 	}
 	if policyCount != 0 {
-		t.Fatalf("反例前提不成立：普通管理员（id=%s）已有 %d 条 /api/admin/list 策略", subject, policyCount)
+		t.Fatalf("反例前提不成立：普通管理员（id=%s）已有 %d 条 /admin/administrators 策略", subject, policyCount)
 	}
 
 	profileRecorder, err := support.SendRequest(env.Engine, support.RequestOptions{
@@ -294,9 +294,9 @@ func TestAdminPagesReadOnlyPageForbiddenWithoutPolicy(t *testing.T) {
 	}
 
 	if err := env.DB.Exec(`INSERT INTO sys_casbin_rule (ptype, v0, v1, v2, v3)
-		VALUES ('p', ?, '/api/admin/list', 'GET', 'admin:list')
+		VALUES ('p', ?, '/admin/administrators', 'GET', 'admin:list')
 		ON CONFLICT (ptype, v0, v1, v2, v3, v4, v5) DO NOTHING`, subject).Error; err != nil {
-		t.Fatalf("补写 /api/admin/list 策略失败: %v", err)
+		t.Fatalf("补写 /admin/administrators 策略失败: %v", err)
 	}
 	if err := pkgcasbin.ReloadPolicy(); err != nil {
 		t.Fatalf("重载 Casbin 策略失败: %v", err)
@@ -315,7 +315,7 @@ func TestAdminPagesReadOnlyPageForbiddenWithoutPolicy(t *testing.T) {
 	}
 	allowedBody := allowed.Body.String()
 	if allowed.Code != http.StatusOK {
-		t.Fatalf("补上 /api/admin/list 策略后应放行（说明 403 由该策略决定）: got=%d body=%s",
+		t.Fatalf("补上 /admin/administrators 策略后应放行（说明 403 由该策略决定）: got=%d body=%s",
 			allowed.Code, allowedBody)
 	}
 	for _, visible := range []string{adminPagesProbeAdminUsername, adminPagesProbeAdminEmail} {
@@ -324,4 +324,38 @@ func TestAdminPagesReadOnlyPageForbiddenWithoutPolicy(t *testing.T) {
 				visible, allowedBody)
 		}
 	}
+
+	// 列表可读不等于能打开写抽屉或提交表单。用同一会话和 CSRF 令牌验证拒绝与放行。
+	check := func(method, path string, status int) {
+		t.Helper()
+		rec, err := support.SendRequest(env.Engine, support.RequestOptions{
+			Method: method, Path: path, Headers: map[string]string{
+				"Cookie": env.PlainAdmin.Cookie, "X-CSRF-Token": env.PlainAdmin.CSRFToken,
+				"Content-Type": "application/x-www-form-urlencoded",
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rec.Code != status || (method == http.MethodPost && rec.Header().Get("X-UI-Action") != "1") {
+			t.Fatalf("%s %s 期望 %d，实际 %d headers=%v body=%s", method, path, status, rec.Code, rec.Header(), rec.Body.String())
+		}
+	}
+	for _, path := range []string{"/admin/administrators/new", "/admin/administrators/edit?id=1", "/api/admin/detail?id=1"} {
+		check(http.MethodGet, path, http.StatusForbidden)
+	}
+	for _, action := range []string{"create", "update", "delete", "bulk-delete"} {
+		check(http.MethodPost, "/admin/administrators/"+action, http.StatusForbidden)
+	}
+	if err := env.DB.Exec(`INSERT INTO sys_casbin_rule (ptype,v0,v1,v2,v3)
+		VALUES ('p', ?, '/admin/administrators/create', 'POST', 'admin:create')`, subject).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := pkgcasbin.ReloadPolicy(); err != nil {
+		t.Fatal(err)
+	}
+	check(http.MethodGet, "/admin/administrators/new", http.StatusOK)
+	// 空表单进入 DTO 校验后才会返回 400，不应再被权限或 CSRF 拦下。
+	check(http.MethodPost, "/admin/administrators/create", http.StatusBadRequest)
+	check(http.MethodPost, "/admin/administrators/bulk-delete", http.StatusForbidden)
 }

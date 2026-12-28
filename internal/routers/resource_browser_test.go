@@ -38,7 +38,7 @@ func TestResourceNavigationHTTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(casbin.InstallEnforcerForTest(e))
-	for _, p := range [][]string{{"11", "/api/menu/tree", "GET", "menu:tree"}, {"11", "/api/menu/create", "POST", "menu:create"}, {"12", "/api/menu/tree", "GET", "menu:tree"}} {
+	for _, p := range [][]string{{"11", "/api/menu/tree", "GET", "menu:tree"}, {"11", "/admin/menus/create", "POST", "menu:create"}, {"12", "/api/menu/tree", "GET", "menu:tree"}} {
 		if _, err := e.AddPolicy(p); err != nil {
 			t.Fatal(err)
 		}

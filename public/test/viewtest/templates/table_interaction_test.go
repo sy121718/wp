@@ -12,7 +12,7 @@ func menuTreeFixture(t *testing.T) string {
 		map[string]any{"ID": "m1", "Title": "站点", "Type": 1, "HasChildren": true, "Depth": 0, "Status": 1, "SortOrder": 1, "Path": "", "Remark": "", "Icon": ""},
 		map[string]any{"ID": "m2", "Title": "首页", "Type": 2, "ParentID": "m1", "Depth": 1, "Hidden": true, "Status": 1, "SortOrder": 2, "Path": "/", "Remark": "", "Icon": "", "Method": "GET"},
 	}
-	return renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{"Rows": rows, "Parents": rows[:1], "canAccess": func(path string, method ...string) bool { return path == "/api/menu/delete" }})
+	return renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{"Rows": rows, "Parents": rows[:1], "canAccess": func(path string, method ...string) bool { return path == "/admin/menus/delete" }})
 }
 
 func tableAncestor(n *html.Node, tag string) *html.Node {

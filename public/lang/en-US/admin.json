@@ -5557,7 +5557,7 @@
     },
     {
       "key": "permPhApiPathEx",
-      "value": "e.g. /api/admin/list",
+      "value": "e.g. /admin/administrators",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

@@ -266,19 +266,19 @@ func TestRoleListPagingAndKeyword(t *testing.T) {
 	createRole(t, e, "role_k2_"+uniq(""), kw+"B")
 	createRole(t, e, "role_other_"+uniq(""), "无关角色")
 
-	res, err := e.svc.RoleList(ctx, &admindto.RoleListReq{Keyword: kw})
+	res, err := e.svc.RoleList(ctx, &admindto.RoleListReq{Keyword: "  " + kw + "  "})
 	wantErr(t, err, "")
-	if res.Total != 2 {
-		t.Fatalf("关键字筛选总数不符: got=%d", res.Total)
+	if res.FilterKeyword != kw || res.Pagination.Total != 2 {
+		t.Fatalf("关键字筛选总数不符: got=%d", res.Pagination.Total)
 	}
 
 	res, err = e.svc.RoleList(ctx, &admindto.RoleListReq{})
 	wantErr(t, err, "")
-	if res.Total != 3 {
-		t.Fatalf("全量总数不符: got=%d", res.Total)
+	if res.Pagination.Total != 3 {
+		t.Fatalf("全量总数不符: got=%d", res.Pagination.Total)
 	}
-	if len(res.List) > 3 {
-		t.Fatalf("默认分页返回过多: %d", len(res.List))
+	if len(res.Rows) > 3 {
+		t.Fatalf("默认分页返回过多: %d", len(res.Rows))
 	}
 }
 

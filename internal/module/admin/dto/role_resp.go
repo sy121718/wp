@@ -13,9 +13,9 @@ type RoleItem struct {
 }
 
 type RoleListResp struct {
-	Pagination pagination.Page `json:"-"`
-	Total      int64           `json:"total"`
-	List       []RoleItem      `json:"list"`
+	Rows          []RoleItem
+	Pagination    pagination.Page
+	FilterKeyword string
 }
 
 type RoleDetailResp = RoleItem

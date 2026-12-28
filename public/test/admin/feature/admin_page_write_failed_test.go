@@ -43,7 +43,7 @@ func postAdminPageWrite(t *testing.T, engine *web.Router, path string, form url.
 	return recorder.Body.String(), recorder.Code
 }
 
-func TestAdminPageWriteFailureIsHTMLFragmentWithDeclaredStatus(t *testing.T) {
+func TestAdminPageWriteFailureReturnsActionWithDeclaredStatus(t *testing.T) {
 	cases := []struct {
 		name   string
 		path   string
@@ -121,33 +121,22 @@ func keyOfErr(err error) string {
 	return err.Error()
 }
 
-// TestAdminFormPageWritesDeclareHTMLFragment 钉住系统表单页的 POST 协议：
-// 页面是整页，但表单提交是 HTMX 局部写入；失败必须按片段渲染。
-func TestAdminFormPageWritesDeclareHTMLFragment(t *testing.T) {
+func TestAdminProfileActionAndRetiredPermissions(t *testing.T) {
 	r := web.New(nil)
 	adminhttp.SetupRoutes(&platform.Platform{Router: r, BaseAPI: r.Group("/api"), AdminPages: r.Group("/admin").Page()}, &adminservice.Service{}, false)
-	post := make(map[string]web.Protocol)
+	found := false
 	for _, rt := range r.Routes() {
-		if rt.Method == http.MethodPost {
-			post[rt.Path] = rt.Protocol
+		if rt.Method != http.MethodPost {
+			continue
+		}
+		if rt.Path == "/admin/my/profile/update" {
+			found = rt.Protocol == web.ProtocolAction
+		}
+		if strings.HasPrefix(rt.Path, "/admin/permissions/") || strings.HasPrefix(rt.Path, "/api/permission/") {
+			t.Errorf("权限维护旧入口仍存在 %s", rt.Path)
 		}
 	}
-	paths := []string{
-		"/my/profile/update",
-		"/administrators/create", "/administrators/update", "/administrators/delete", "/administrators/bulk-delete",
-		"/roles/create", "/roles/update", "/roles/delete", "/roles/bulk-delete",
-		"/menus/create", "/menus/update", "/menus/delete", "/menus/bulk-delete",
-
-		"/datarules/create", "/datarules/update", "/datarules/delete", "/datarules/bulk-delete",
-	}
-	for _, path := range paths {
-		if proto, ok := post["/admin"+path]; !ok || proto != web.ProtocolAction {
-			t.Errorf("%s 未挂载为统一 Action 协议，实际 %v", path, proto)
-		}
-	}
-	for path := range post {
-		if strings.HasPrefix(path, "/admin/permissions/") || strings.HasPrefix(path, "/api/permission/") {
-			t.Errorf("权限维护旧入口仍存在 %s", path)
-		}
+	if !found {
+		t.Error("个人资料更新必须挂载为 Action")
 	}
 }

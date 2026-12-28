@@ -54,10 +54,10 @@ func TestAdminBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	api := engine.Scene("admin")
 	// 上限校验由真实服务执行，超限请求应在读写数据库之前返回。
 	h := adminhttp.NewHandle(adminservice.NewService(nil))
-	api.POST("/admin/administrators/bulk-delete", h.AdministratorsBulkDelete)
-	api.POST("/admin/roles/bulk-delete", h.RolesBulkDelete)
+	api.POST("/admin/administrators/bulk-delete", h.AdministratorsDelete)
+	api.POST("/admin/roles/bulk-delete", h.RolesDelete)
 	api.POST("/admin/menus/bulk-delete", h.MenusDelete)
-	api.POST("/admin/datarules/bulk-delete", h.DatarulesBulkDelete)
+	api.POST("/admin/datarules/bulk-delete", h.DatarulesDelete)
 
 	rawErr := adminBulkProbeRawError(t)
 	if !errors.Is(rawErr, bulkids.ErrTooMany) {

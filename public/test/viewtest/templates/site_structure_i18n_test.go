@@ -207,8 +207,8 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				"Parents": []map[string]any{{"ID": "m0", "Title": "根", "Type": 1, "Indent": ""}},
 				"canAccess": func(path string, method ...string) bool {
 					switch path {
-					case "/api/menu/create", "/api/menu/update", "/api/menu/delete",
-						"/admin/menus/new", "/admin/menus/edit", "/admin/menus/delete":
+					case "/admin/menus/create", "/admin/menus/update", "/admin/menus/delete",
+						"/admin/menus/new", "/admin/menus/edit":
 						return true
 					default:
 						return false

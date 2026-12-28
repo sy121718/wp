@@ -10,17 +10,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// RolesPage 渲染角色列表页。
-
-func (h *Handle) RoleList(c *web.Ctx) (any, error) {
-	req, err := binding.Query[admindto.RoleListReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.role.RoleList(c.Context(), req)
-}
-
 func (h *Handle) RoleDetail(c *web.Ctx) (any, error) {
 	req, err := binding.Query[admindto.RoleDetailReq](c)
 	if err != nil {
@@ -28,30 +17,6 @@ func (h *Handle) RoleDetail(c *web.Ctx) (any, error) {
 	}
 
 	return h.role.RoleDetail(c.Context(), req)
-}
-
-func (h *Handle) RoleCreate(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[admindto.RoleCreateReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return nil, h.role.RoleCreate(c.Context(), req)
-}
-
-func (h *Handle) RoleUpdate(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[admindto.RoleUpdateReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return nil, h.role.RoleUpdate(c.Context(), req)
-}
-
-func (h *Handle) RoleDelete(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[admindto.RoleDeleteReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return nil, h.role.RoleDelete(c.Context(), req)
 }
 
 func (h *Handle) RoleMenuList(c *web.Ctx) (any, error) {
@@ -105,21 +70,7 @@ func (h *Handle) RolesPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-
-	res, err := h.role.RoleList(c.Context(), req)
-	if err != nil {
-		return nil, err
-	}
-
-	keyword := strings.TrimSpace(req.Keyword)
-	data := &admindto.RoleListPageResp{
-		Rows:          res.List,
-		Total:         res.Total,
-		FilterKeyword: keyword,
-	}
-	data.Pagination = res.Pagination
-
-	return data, nil
+	return h.role.RoleList(c.Context(), req)
 }
 
 // RolesNewDrawer 渲染角色新建页：单实体表单，不读列表。
@@ -182,15 +133,6 @@ func (h *Handle) RolesUpdate(c *web.Ctx) error {
 }
 
 func (h *Handle) RolesDelete(c *web.Ctx) error {
-	req, err := binding.Form[admindto.RoleDeleteReq](c)
-	if err != nil {
-		return err
-	}
-
-	return h.role.RoleDelete(c.Context(), req)
-}
-
-func (h *Handle) RolesBulkDelete(c *web.Ctx) error {
 	req, err := binding.Form[admindto.RoleDeleteReq](c)
 	if err != nil {
 		return err

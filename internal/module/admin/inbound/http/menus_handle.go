@@ -24,33 +24,6 @@ func (h *Handle) MenuDetail(c *web.Ctx) (any, error) {
 	return h.menu.MenuDetail(c.Context(), req)
 }
 
-func (h *Handle) MenuCreate(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[admindto.MenuCreateReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return nil, h.menu.MenuCreate(c.Context(), req)
-}
-
-func (h *Handle) MenuUpdate(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[admindto.MenuUpdateReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return nil, h.menu.MenuUpdate(c.Context(), req)
-}
-
-func (h *Handle) MenuDelete(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[admindto.MenuDeleteReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return nil, h.menu.MenuDelete(c.Context(), req)
-}
-
 func (h *Handle) MenusPage(c *web.Ctx) (any, error) {
 
 	req, err := binding.Query[admindto.MenuPageListReq](c)

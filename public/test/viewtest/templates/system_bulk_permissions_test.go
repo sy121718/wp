@@ -10,9 +10,9 @@ import (
 
 func TestSystemBulkDeletePermissionOwnsWholeForm(t *testing.T) {
 	for _, tc := range []struct{ page, guard string }{
-		{"roles", "/api/role/delete"},
-		{"administrators", "/api/admin/delete"},
-		{"datarules", "/api/datarule/delete"},
+		{"roles", "/admin/roles/delete"},
+		{"administrators", "/admin/administrators/delete"},
+		{"datarules", "/admin/datarules/delete"},
 	} {
 		t.Run(tc.page, func(t *testing.T) {
 			path := "/admin/" + tc.page

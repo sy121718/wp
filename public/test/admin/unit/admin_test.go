@@ -556,19 +556,19 @@ func TestAdminListExcludesSuperAdmin(t *testing.T) {
 	// 系统数据已有一个超管（admin），列表必须排除它。
 	res, err := e.svc.AdminList(ctx, &admindto.AdminListReq{})
 	wantErr(t, err, "")
-	if res.Total != 2 {
-		t.Fatalf("列表应排除超管: total=%d", res.Total)
+	if res.Pagination.Total != 2 {
+		t.Fatalf("列表应排除超管: total=%d", res.Pagination.Total)
 	}
-	for _, item := range res.List {
+	for _, item := range res.Rows {
 		if item.Email != nil && strings.Contains(*item.Email, "super") {
 			t.Fatalf("超管不应出现在列表中")
 		}
 	}
 
-	res, err = e.svc.AdminList(ctx, &admindto.AdminListReq{Email: u1})
+	res, err = e.svc.AdminList(ctx, &admindto.AdminListReq{Email: "  " + u1 + "  "})
 	wantErr(t, err, "")
-	if res.Total != 1 || res.List[0].Username != u1 {
-		t.Fatalf("邮箱筛选结果不符: total=%d", res.Total)
+	if res.FilterEmail != u1 || res.Pagination.Total != 1 || len(res.Rows) != 1 || res.Rows[0].Username != u1 {
+		t.Fatalf("邮箱筛选结果不符: %+v", res)
 	}
 }
 

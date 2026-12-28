@@ -1,23 +1,12 @@
 package adminhttp
 
 import (
-	"strings"
-
 	"go_wp/internal/middleware/builtin"
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
-
-func (h *Handle) AdminList(c *web.Ctx) (any, error) {
-	req, err := binding.Query[admindto.AdminListReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.admin.AdminList(c.Context(), req)
-}
 
 func (h *Handle) AdminDetail(c *web.Ctx) (any, error) {
 	req, err := binding.Query[admindto.AdminDetailReq](c)
@@ -26,41 +15,6 @@ func (h *Handle) AdminDetail(c *web.Ctx) (any, error) {
 	}
 
 	return h.admin.AdminDetail(c.Context(), req)
-}
-
-func (h *Handle) AdminCreate(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[admindto.AdminCreateReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	req.OperatorID = builtin.CurrentUserID(c)
-	return h.admin.AdminCreate(c.Context(), req)
-}
-
-func (h *Handle) AdminEdit(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[admindto.AdminEditReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	req.OperatorID = builtin.CurrentUserID(c)
-	return h.admin.AdminEdit(c.Context(), req)
-}
-
-func (h *Handle) AdminDelete(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[admindto.AdminDeleteReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	uid := builtin.CurrentUserID(c)
-	if uid == 0 {
-		return nil, adminenums.Err(adminenums.MsgUnauthorized)
-	}
-
-	req.OperatorID = uid
-	return h.admin.AdminDelete(c.Context(), req)
 }
 
 func (h *Handle) AdminRoleList(c *web.Ctx) (any, error) {
@@ -116,22 +70,7 @@ func (h *Handle) AdministratorsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	res, err := h.admin.AdminList(c.Context(), req)
-	if err != nil {
-		return nil, err
-	}
-
-	name := strings.TrimSpace(req.Name)
-	email := strings.TrimSpace(req.Email)
-	data := &admindto.AdminListPageResp{
-		Rows:        res.List,
-		Total:       res.Total,
-		FilterName:  name,
-		FilterEmail: email,
-	}
-	data.Pagination = res.Pagination
-
-	return data, nil
+	return h.admin.AdminList(c.Context(), req)
 }
 
 // AdministratorsNewDrawer 渲染管理员新建页：单实体表单，不读列表。
@@ -186,17 +125,6 @@ func (h *Handle) AdministratorsUpdate(c *web.Ctx) error {
 }
 
 func (h *Handle) AdministratorsDelete(c *web.Ctx) error {
-	req, err := binding.Form[admindto.AdminDeleteReq](c)
-	if err != nil {
-		return err
-	}
-
-	req.OperatorID = builtin.CurrentUserID(c)
-	_, err = h.admin.AdminDelete(c.Context(), req)
-	return err
-}
-
-func (h *Handle) AdministratorsBulkDelete(c *web.Ctx) error {
 	req, err := binding.Form[admindto.AdminDeleteReq](c)
 	if err != nil {
 		return err

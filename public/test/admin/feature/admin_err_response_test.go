@@ -13,7 +13,9 @@ import (
 	adminenums "go_wp/internal/module/admin/enums"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	"go_wp/pkg/i18n"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
@@ -29,7 +31,7 @@ var businessCopyForms = map[string]bool{
 
 var leakMarkers = []string{
 	"uk_sys_role_code", "SQLSTATE", "23505", "duplicate key", "constraint",
-	"sys_role", "sys_casbin_rule", "pq:", "RoleCreateReq", "sort_order", "cannot unmarshal",
+	"sys_role", "sys_casbin_rule", "pq:", "RoleCreateReq", "RoleFormReq", "cannot unmarshal", "not-an-int", "strconv.",
 }
 
 const dbErrText = `pq: duplicate key value violates unique constraint "uk_sys_role_code" (SQLSTATE 23505): ` +
@@ -116,7 +118,7 @@ func newRoleErrEngine(t *testing.T, svcErr error) *web.Router {
 	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil)
 	engine := web.New(nil)
 	view.InstallOnRouter(engine)
-	engine.JSON().Scene("admin").POST("/api/admin/role/create", handle.RoleCreate).OnSuccess(adminenums.MsgSuccess)
+	engine.Scene("admin").POST("/admin/roles/create", handle.RolesCreate)
 	return engine
 }
 
@@ -124,11 +126,15 @@ func postRoleCreate(t *testing.T, engine *web.Router, rawBody string) (*support.
 	t.Helper()
 	recorder, err := support.SendRequest(engine, support.RequestOptions{
 		Method:  http.MethodPost,
-		Path:    "/api/admin/role/create",
+		Path:    "/admin/roles/create",
 		RawBody: []byte(rawBody),
+		Headers: map[string]string{"Content-Type": "application/x-www-form-urlencoded"},
 	})
 	if err != nil {
 		t.Fatalf("请求失败: %v", err)
+	}
+	if recorder.Header().Get("X-UI-Action") != "1" {
+		t.Fatal("角色操作必须使用 Action")
 	}
 	std, perr := support.ParseStandardResponse(recorder)
 	if perr != nil {
@@ -148,7 +154,7 @@ func assertNoLeak(t *testing.T, step, body string) {
 
 func TestAdminHandlerBusinessErrorExposesEnumsText(t *testing.T) {
 	engine := newRoleErrEngine(t, errors.New(adminenums.ErrRoleCodeExists))
-	std, body, code := postRoleCreate(t, engine, `{"role_code":"editor","role_name":"编辑"}`)
+	std, body, code := postRoleCreate(t, engine, "role_code=editor&role_name=编辑")
 
 	if code != http.StatusBadRequest {
 		t.Fatalf("业务错误应是 400，got %d（body=%s）", code, body)
@@ -162,7 +168,7 @@ func TestAdminHandlerBusinessErrorExposesEnumsText(t *testing.T) {
 func TestAdminHandlerInternalErrorIsCollected(t *testing.T) {
 	readLog := withTempLogDir(t)
 	engine := newRoleErrEngine(t, errors.New(dbErrText))
-	std, body, code := postRoleCreate(t, engine, `{"role_code":"editor","role_name":"编辑"}`)
+	std, body, code := postRoleCreate(t, engine, "role_code=editor&role_name=编辑")
 
 	if code != http.StatusInternalServerError {
 		t.Fatalf("内部错误应是 500（不能沿用调用方的 400，否则监控会把故障当参数问题），got %d（body=%s）", code, body)
@@ -177,25 +183,28 @@ func TestAdminHandlerInternalErrorIsCollected(t *testing.T) {
 	if !strings.Contains(logText, "uk_sys_role_code") || !strings.Contains(logText, "SQLSTATE") {
 		t.Fatalf("内部错误原文必须进日志（响应收口 ≠ 吞掉错误），日志内容=%s", logText)
 	}
-	if !strings.Contains(logText, "handler 内部错误") || !strings.Contains(logText, "/api/admin/role/create") {
+	if !strings.Contains(logText, "handler 内部错误") || !strings.Contains(logText, "/admin/roles/create") {
 		t.Fatalf("日志里应能定位到场景与事件，日志内容=%s", logText)
 	}
 }
 
-func TestAdminHandlerBindErrorDropsFieldDetail(t *testing.T) {
+func TestAdminHandlerBindErrorUsesSafeFieldMessage(t *testing.T) {
 	engine := newRoleErrEngine(t, nil)
 
-	std, body, code := postRoleCreate(t, engine, `{"role_code":"editor","role_name":"编辑","sort_order":"not-an-int"}`)
+	std, body, code := postRoleCreate(t, engine, "role_code=editor&role_name=编辑&sort_order=not-an-int")
 
 	if code != http.StatusBadRequest {
 		t.Fatalf("绑定失败应是 400，got %d（body=%s）", code, body)
 	}
-	if strings.Contains(body, "cannot unmarshal") || strings.Contains(body, "RoleCreateReq") ||
-		strings.Contains(body, "sort_order") {
-		t.Fatalf("绑定失败的响应不应带 Go 结构体 / 字段级原文，body=%s", body)
+	var result response.UIMessage
+	if err := json.Unmarshal(std.Data, &result); err != nil {
+		t.Fatal(err)
 	}
-	if std.Message == "" {
-		t.Fatalf("绑定失败应给一条可翻译的参数错误文案，body=%s", body)
+	if std.Code != code || std.Message == "" || len(result.Fields) != 1 || result.Fields["sort_order"] == "" {
+		t.Fatalf("绑定失败应按表单字段返回安全提示：%s", body)
+	}
+	if strings.Contains(std.Message, "sort_order") || strings.Contains(result.Fields["sort_order"], "sort_order") {
+		t.Fatalf("字段名只能用来定位控件，不应当作文案：%s", body)
 	}
 	assertNoLeak(t, "绑定失败分支", body)
 }

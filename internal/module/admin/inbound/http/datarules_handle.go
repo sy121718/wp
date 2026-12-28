@@ -12,15 +12,6 @@ import (
 	"go_wp/pkg/binding"
 )
 
-func (h *Handle) RuleList(c *web.Ctx) (any, error) {
-	req, err := binding.Query[admindto.RuleListReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.rule.RuleList(c.Context(), req)
-}
-
 func (h *Handle) RuleDetail(c *web.Ctx) (any, error) {
 	req, err := binding.Query[admindto.RuleDetailReq](c)
 	if err != nil {
@@ -28,30 +19,6 @@ func (h *Handle) RuleDetail(c *web.Ctx) (any, error) {
 	}
 
 	return h.rule.RuleDetail(c.Context(), req)
-}
-
-func (h *Handle) RuleCreate(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[admindto.RuleCreateReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return nil, h.rule.RuleCreate(c.Context(), req)
-}
-
-func (h *Handle) RuleUpdate(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[admindto.RuleUpdateReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return nil, h.rule.RuleUpdate(c.Context(), req)
-}
-
-func (h *Handle) RuleDelete(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[admindto.RuleDeleteReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return nil, h.rule.RuleDelete(c.Context(), req)
 }
 
 func (h *Handle) RuleSchemaList(c *web.Ctx) (any, error) {
@@ -98,33 +65,7 @@ func (h *Handle) DatarulesPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-
-	ctx := c.Context()
-
-	res, err := h.rule.RuleList(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	domains, err := h.rule.RuleSchemaList(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	if domains == nil {
-		domains = []admindto.RuleDomainItem{}
-	}
-
-	domain := strings.TrimSpace(req.Domain)
-	data := &admindto.RuleListPageResp{
-		Rows:         res.List,
-		Total:        res.Total,
-		Domains:      domains,
-		FilterDomain: domain,
-	}
-	data.Pagination = res.Pagination
-
-	return data, nil
+	return h.rule.RuleList(c.Context(), req)
 }
 
 // DatarulesNewDrawer 渲染数据规则新建页：只交基础字段与数据域候选。
@@ -248,15 +189,6 @@ func (h *Handle) dataruleConfigFor(c *web.Ctx, req *admindto.RuleUpdateReq) (adm
 }
 
 func (h *Handle) DatarulesDelete(c *web.Ctx) error {
-	req, err := binding.Form[admindto.RuleDeleteReq](c)
-	if err != nil {
-		return err
-	}
-
-	return h.rule.RuleDelete(c.Context(), req)
-}
-
-func (h *Handle) DatarulesBulkDelete(c *web.Ctx) error {
 	req, err := binding.Form[admindto.RuleDeleteReq](c)
 	if err != nil {
 		return err
