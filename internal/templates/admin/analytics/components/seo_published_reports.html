@@ -6,16 +6,27 @@
     <section class="card card-body" data-audit-inbound>
         <h3 t="auditInLinks">可索引页面入链与孤立页</h3>
         <p class="form-help" t="auditLinkScope">只计本站可索引页面的可跟随链接，同一来源页只计一次；跳过自链接并解析本站有效重定向。</p>
-        <table x-table>
-            <template x-slot="head"><th t="seoColPath">路径</th><th t="auditFromPages">来源页数</th><th t="auditLinkState">判定</th><th t="auditSources">来源页面</th></template>
+        <p class="form-help" t="auditClickHint">从任一语言首页出发，按最短路径计算点击数。互链孤岛内的页面可彼此到达，但从首页无法到达。锚点只核对已读取的公开静态页面。</p>
+        <table x-table class="data-table is-stacked with-labels">
+            <template x-slot="head"><th t="seoColPath">路径</th><th t="auditFromPages">来源页数</th><th t="auditDepth">首页最少点击数</th><th t="auditLinkState">判定</th><th t="auditSources">来源页面</th></template>
             {{range _, page := .Inbound}}
             <tr :data-audit-path="page.Path">
                 <td><code>{{page.Path}}</code></td>
                 <td :data-audit-inbound="page.Inbound">{{page.Inbound}}<span x-if="!page.InboundKnown" t="auditObserved">（已观测）</span></td>
                 <td>
+                    {{if page.DepthKnown}}
+                    {{t("auditClicks", "{depth} 次", map("depth", page.Depth))}}
+                    {{else if page.Unreachable}}
+                    <span t="auditNoRoute">首页不可达</span>
+                    {{else}}
+                    <span t="auditUnknown">未知</span>
+                    {{end}}
+                </td>
+                <td>
                     <span x-if="page.Home" x-badge tone="info" t="auditHome">首页</span>
                     <span x-if="page.Orphan" x-badge tone="warn" t="auditOrphan">孤立页</span>
-                    <span x-if="!page.Home && !page.Orphan && page.InboundKnown" x-badge tone="success" t="auditLinked">已有入链</span>
+                    <span x-if="page.Island" x-badge tone="warn" t="auditIsland">互链孤岛</span>
+                    <span x-if="!page.Home && !page.Orphan && !page.Island && page.InboundKnown" x-badge tone="success" t="auditLinked">已有入链</span>
                     <span x-if="!page.InboundKnown" x-badge tone="mute" t="auditUnknown">未知</span>
                 </td>
                 <td><details x-if="len(page.Sources) > 0"><summary t="auditSources">来源页面</summary><ul><li x-for="source in page.Sources"><code>{{source}}</code></li></ul></details></td>

@@ -18,12 +18,12 @@ import (
 const sitemapHTMLLimit = 16 << 20
 
 // sitemapEntriesFromActiveHTML 必须在当前发布根的写锁内调用，避免混读切换中的产物。
-func sitemapEntriesFromActiveHTML(dir, baseURL string, entries []seo.SitemapEntry) ([]seo.SitemapEntry, error) {
+func sitemapEntriesFromActiveHTML(withMedia bool, dir, baseURL string, entries []seo.SitemapEntry) ([]seo.SitemapEntry, error) {
 	out := make([]seo.SitemapEntry, 0, len(entries))
 	indexable := make(map[string]bool, len(entries))
 	for _, entry := range entries {
 		path, ok := strings.CutPrefix(entry.Loc, strings.TrimRight(baseURL, "/"))
-		if !ok {
+		if !ok || !strings.HasPrefix(path, "/") || strings.HasPrefix(path, "//") {
 			return nil, fmt.Errorf("Sitemap 条目不属于当前站点: %s", entry.Loc)
 		}
 		normalized, err := publish.NormalizeURL(path)
@@ -39,21 +39,14 @@ func sitemapEntriesFromActiveHTML(dir, baseURL string, entries []seo.SitemapEntr
 		if err != nil {
 			return nil, fmt.Errorf("读取已激活 Sitemap 产物 %s: %w", normalized, err)
 		}
-		raw, readErr := io.ReadAll(io.LimitReader(f, sitemapHTMLLimit+1))
+		media, readErr := readSitemapHTML(f, entry.Loc, withMedia)
 		if err := errors.Join(readErr, f.Close()); err != nil {
-			return nil, fmt.Errorf("读取已激活 Sitemap 产物 %s: %w", normalized, err)
-		}
-		if len(raw) > sitemapHTMLLimit {
-			return nil, fmt.Errorf("已激活 Sitemap 产物 %s 超过 HTML 解析上限", normalized)
-		}
-		images, noindex, err := sitemapHTMLFacts(string(raw), entry.Loc)
-		if err != nil {
 			return nil, fmt.Errorf("解析已激活 Sitemap 产物 %s: %w", normalized, err)
 		}
-		if noindex {
+		if media.noindex {
 			continue
 		}
-		entry.Images = images
+		entry.Images, entry.Videos = media.images, media.videos
 		out = append(out, entry)
 		indexable[entry.Loc] = true
 	}
@@ -69,47 +62,164 @@ func sitemapEntriesFromActiveHTML(dir, baseURL string, entries []seo.SitemapEntr
 	return out, nil
 }
 
-func sitemapHTMLFacts(document, pageURL string) ([]string, bool, error) {
-	root, err := html.Parse(strings.NewReader(document))
+type sitemapMedia struct {
+	images  []string
+	videos  []seo.SitemapVideo
+	noindex bool
+}
+
+func readSitemapHTML(f *os.File, pageURL string, withMedia bool) (sitemapMedia, error) {
+	info, err := f.Stat()
 	if err != nil {
-		return nil, false, err
+		return sitemapMedia{}, err
 	}
+	if !info.Mode().IsRegular() || info.Size() > sitemapHTMLLimit {
+		return sitemapMedia{}, errors.New("产物不是常规文件或超过 HTML 解析上限")
+	}
+	return sitemapHTMLFacts(withMedia, io.LimitReader(f, sitemapHTMLLimit), pageURL)
+}
+
+func robotsDirectives(content string) (noIndex, noImages bool) {
+	for _, token := range strings.FieldsFunc(strings.ToLower(content), func(r rune) bool {
+		return r == ',' || r == ';' || r == ' ' || r == '\t' || r == '\r' || r == '\n'
+	}) {
+		switch token {
+		case "noindex", "none":
+			noIndex = true
+		case "noimageindex":
+			noImages = true
+		}
+	}
+	return
+}
+
+func sitemapIndexing(reader io.Reader) (sitemapMedia, error) {
+	z := html.NewTokenizer(reader)
+	templateDepth := 0
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			if err := z.Err(); err != io.EOF {
+				return sitemapMedia{}, err
+			}
+			return sitemapMedia{}, nil
+		case html.EndTagToken:
+			tag, _ := z.TagName()
+			if string(tag) == "template" && templateDepth > 0 {
+				templateDepth--
+			}
+			if templateDepth == 0 && string(tag) == "head" {
+				return sitemapMedia{}, nil
+			}
+		case html.StartTagToken, html.SelfClosingTagToken:
+			tag, more := z.TagName()
+			if string(tag) == "template" {
+				templateDepth++
+			}
+			if templateDepth > 0 {
+				continue
+			}
+			switch string(tag) {
+			case "html", "head", "link", "title", "base", "script", "style", "noscript", "noframes", "basefont", "bgsound":
+				continue
+			case "meta":
+				var name, content string
+				var hasName, hasContent bool
+				for more {
+					key, value, next := z.TagAttr()
+					more = next
+					switch string(key) {
+					case "name":
+						if !hasName {
+							name, hasName = strings.TrimSpace(string(value)), true
+						}
+					case "content":
+						if !hasContent {
+							content, hasContent = string(value), true
+						}
+					}
+				}
+				if strings.EqualFold(name, "robots") || strings.EqualFold(name, "googlebot") {
+					if noIndex, _ := robotsDirectives(content); noIndex {
+						return sitemapMedia{noindex: true}, nil
+					}
+				}
+			default:
+				return sitemapMedia{}, nil
+			}
+		}
+	}
+}
+
+func sitemapHTMLFacts(withMedia bool, document io.Reader, pageURL string) (sitemapMedia, error) {
+	var media sitemapMedia
 	base, err := url.Parse(pageURL)
 	if err != nil || !(validSitemapImageURL(base) || (base.Scheme == "" && base.Host == "" && strings.HasPrefix(base.Path, "/"))) {
-		return nil, false, fmt.Errorf("页面 URL 无效")
+		return media, fmt.Errorf("页面 URL 无效")
 	}
-	var sources []string
-	noindex, hasBase := false, false
+	if !withMedia {
+		// 基础地图只读取 head 中的索引指令，跳过正文媒体、结构化数据和 DOM 构建。
+		return sitemapIndexing(document)
+	}
+	root, err := html.Parse(document)
+	if err != nil {
+		return media, err
+	}
+	var title, description string
+	var nodes []*html.Node
+	hasBase, noImages := false, false
 	var walk func(*html.Node, bool)
 	walk = func(node *html.Node, inHead bool) {
 		if node.Type == html.ElementNode {
 			switch node.Data {
-			case "template", "script", "style":
+			case "template", "style", "noscript":
 				return
+			case "script":
+				if strings.EqualFold(sitemapHTMLAttr(node, "type"), "application/ld+json") {
+					nodes = append(nodes, node)
+				}
+				return
+			case "title":
+				if inHead && title == "" {
+					title = strings.TrimSpace(auditNodeText(node))
+				}
 			case "head":
 				inHead = true
 			case "body":
 				inHead = false
 			case "base":
-				if inHead && !hasBase {
-					if target, err := base.Parse(sitemapHTMLAttr(node, "href")); err == nil && validSitemapImageURL(target) {
+				// 基址会复制到每个相对媒体地址，避免畸形长值被成倍放大。
+				if href := sitemapHTMLAttr(node, "href"); inHead && !hasBase && href != "" && len(href) <= 8192 {
+					if target, err := base.Parse(href); err == nil && validSitemapImageURL(target) {
 						base, hasBase = target, true
 					}
 				}
 			case "meta":
 				name := strings.ToLower(sitemapHTMLAttr(node, "name"))
-				if inHead && (name == "robots" || name == "googlebot") {
-					for _, token := range strings.FieldsFunc(strings.ToLower(sitemapHTMLAttr(node, "content")), func(r rune) bool {
-						return r == ',' || r == ';' || r == ' ' || r == '\t' || r == '\r' || r == '\n'
-					}) {
-						if token == "noindex" || token == "none" {
-							noindex = true
-						}
-					}
+				if !inHead {
+					return
 				}
-			case "img":
-				if src := sitemapHTMLAttr(node, "src"); src != "" {
-					sources = append(sources, src)
+				if name == "description" && description == "" {
+					description = sitemapHTMLAttr(node, "content")
+				}
+				switch strings.ToLower(sitemapHTMLAttr(node, "property")) {
+				case "og:image", "og:image:url", "og:image:secure_url":
+					nodes = append(nodes, node)
+				}
+				if name == "robots" || name == "googlebot" {
+					indexOff, imagesOff := robotsDirectives(sitemapHTMLAttr(node, "content"))
+					media.noindex = media.noindex || indexOff
+					noImages = noImages || imagesOff
+				}
+			case "img", "video":
+				nodes = append(nodes, node)
+			case "source":
+				if node.Parent != nil && node.Parent.Data == "picture" {
+					nodes = append(nodes, node)
+				}
+			case "div":
+				if sitemapHTMLAttr(node, "data-video-embed") != "" || sitemapHTMLAttr(node, "data-video-lightbox") != "" {
+					nodes = append(nodes, node)
 				}
 			}
 		}
@@ -118,16 +228,10 @@ func sitemapHTMLFacts(document, pageURL string) ([]string, bool, error) {
 		}
 	}
 	walk(root, false)
-	images := make([]string, 0, len(sources))
-	for _, source := range sources {
-		target, err := base.Parse(source)
-		if err != nil || !validSitemapImageURL(target) {
-			continue
-		}
-		target.Fragment = ""
-		images = append(images, target.String())
+	if !media.noindex && !noImages {
+		media.collect(nodes, base, title, description)
 	}
-	return images, noindex, nil
+	return media, nil
 }
 
 func sitemapHTMLAttr(node *html.Node, key string) string {
@@ -140,5 +244,5 @@ func sitemapHTMLAttr(node *html.Node, key string) string {
 }
 
 func validSitemapImageURL(target *url.URL) bool {
-	return target != nil && (target.Scheme == "http" || target.Scheme == "https") && target.Host != "" && target.User == nil
+	return target != nil && (target.Scheme == "http" || target.Scheme == "https") && target.Hostname() != "" && target.User == nil
 }

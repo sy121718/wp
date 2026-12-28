@@ -63,7 +63,7 @@ func publishedAuditRows(t *testing.T, body, attribute string) map[string]string 
 
 func TestPublishedAuditReportsRenderScopedGraphAndPerformance(t *testing.T) {
 	chain := newSEOAuditChain(t)
-	paths := []string{"/", "/en", "/target", "/isolated", "/hidden", "/guarded", "/reserved", "/disabled"}
+	paths := []string{"/", "/en", "/target", "/isolated", "/isle-a", "/isle-b", "/hidden", "/guarded", "/reserved", "/disabled"}
 	if err := seedSeoAuditRoutes(t, chain.DB, seoAuditProjectA, seoAuditSiteA, paths...); err != nil {
 		t.Fatal(err)
 	}
@@ -98,8 +98,11 @@ func TestPublishedAuditReportsRenderScopedGraphAndPerformance(t *testing.T) {
 	}
 	base := `<html><head><title>Page</title><meta name="description" content="desc"><link rel="canonical" href="/target"></head><body>`
 	writePublishedAuditHTML(t, chain, seoAuditSiteA, seoAuditAPathAbout, base+`<a href="/target">target</a></body></html>`)
-	writePublishedAuditHTML(t, chain, seoAuditSiteA, "/", base+`<a href="/legacy">legacy</a><a href="/isolated" rel="nofollow">skip</a><script defer src="/_assets/js/published.js"></script><img src="https://cdn.example/x.png" alt="x"></body></html>`)
-	for _, path := range []string{"/en", "/target", "/isolated"} {
+	writePublishedAuditHTML(t, chain, seoAuditSiteA, "/", base+`<a href="/legacy#missing">legacy</a><a href="#no-such-anchor">jump</a><a href="/guarded#hidden">private</a><a href="/isolated" rel="nofollow">skip</a><script defer src="/_assets/js/published.js"></script><img src="https://cdn.example/x.png" alt="x"></body></html>`)
+	writePublishedAuditHTML(t, chain, seoAuditSiteA, "/en", base+`<a href="`+seoAuditAPathAbout+`">Info</a></body></html>`)
+	writePublishedAuditHTML(t, chain, seoAuditSiteA, "/isle-a", base+`<a href="/isle-b">Next</a></body></html>`)
+	writePublishedAuditHTML(t, chain, seoAuditSiteA, "/isle-b", base+`<a href="/isle-a">Back</a></body></html>`)
+	for _, path := range []string{"/target", "/isolated"} {
 		writePublishedAuditHTML(t, chain, seoAuditSiteA, path, base+`</body></html>`)
 	}
 	writePublishedAuditHTML(t, chain, seoAuditSiteA, "/hidden", strings.Replace(base, `</head>`, `<meta name="robots" content="noindex"></head>`, 1)+`<a href="/isolated">not public</a></body></html>`)
@@ -126,6 +129,12 @@ func TestPublishedAuditReportsRenderScopedGraphAndPerformance(t *testing.T) {
 		if _, ok := rows[path]; ok {
 			t.Fatalf("范围串入：%s %v", path, rows)
 		}
+	}
+	if !strings.Contains(rows[seoAuditAPathAbout], "1 次") || !strings.Contains(rows["/target"], "1 次") || !strings.Contains(rows["/isle-a"], "互链孤岛") || !strings.Contains(rows["/isle-b"], "首页不可达") || strings.Contains(rows["/isolated"], "互链孤岛") {
+		t.Fatalf("点击深度或互链孤岛不正确 %v", rows)
+	}
+	if strings.Count(res.Body, "目标页面缺少对应锚点") != 2 || !strings.Contains(res.Body, "/target#missing") || !strings.Contains(res.Body, "/#no-such-anchor") || strings.Contains(res.Body, "/guarded#hidden") {
+		t.Fatal("同页、重定向后或受限锚点检查不符")
 	}
 	perf := publishedAuditRows(t, res.Body, "data-perf-path")
 	if !strings.Contains(perf["/"], fmt.Sprint(len(main)+len(child))) || !strings.Contains(perf["/"], "外部资源未读取") {

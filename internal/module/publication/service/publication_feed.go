@@ -370,7 +370,9 @@ func (s *Service) RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir 
 	}
 	entries := sitemapEntriesWithRoutes(baseURL, routes, langs, defaultLang, siteLangMode)
 	if err := publish.WithRootWrite(dir, func() error {
-		entries, err := sitemapEntriesFromActiveHTML(dir, baseURL, entries)
+		siteID := siteIDFromActiveRoot(dir)
+		withMedia := siteID != "" && s.features != nil && s.features.Features(projectID, siteID).Has(projectcontract.FeatureMediaSitemap)
+		entries, err := sitemapEntriesFromActiveHTML(withMedia, dir, baseURL, entries)
 		if err != nil {
 			return err
 		}
@@ -414,6 +416,7 @@ const (
 	AuditCanonicalMissing   = "canonical_missing"
 	AuditImageAltMissing    = "image_alt_missing"
 	AuditInternalLinkBroken = "internal_link_broken"
+	AuditAnchorMissing      = "internal_anchor_missing"
 	AuditHreflangIncomplete = "hreflang_incomplete"
 )
 
@@ -427,57 +430,9 @@ type AuditDocument struct {
 	Hreflangs   []string
 }
 
-func ParseAuditDocument(path string, r io.Reader) (doc AuditDocument, err error) {
-	doc.Path = path
-	z := html.NewTokenizer(r)
-	collectAlt := false
-	var imgSrc string
-	for {
-		tt := z.Next()
-		if tt == html.ErrorToken {
-			if err := z.Err(); err != io.EOF {
-				return AuditDocument{}, err
-			}
-			break
-		}
-		if tt != html.StartTagToken && tt != html.SelfClosingTagToken {
-			continue
-		}
-		tok := z.Token()
-		switch tok.Data {
-		case "title":
-			if z.Next() == html.TextToken {
-				doc.Title = strings.TrimSpace(z.Token().Data)
-			}
-		case "meta":
-			name := attr(tok, "name")
-			if strings.EqualFold(name, "description") {
-				doc.Description = strings.TrimSpace(attr(tok, "content"))
-			}
-		case "link":
-			rel := strings.ToLower(attr(tok, "rel"))
-			switch {
-			case rel == "canonical":
-				doc.Canonical = strings.TrimSpace(attr(tok, "href"))
-			case rel == "alternate":
-				if h := strings.TrimSpace(attr(tok, "hreflang")); h != "" {
-					doc.Hreflangs = append(doc.Hreflangs, h)
-				}
-			}
-		case "img":
-			imgSrc = strings.TrimSpace(attr(tok, "src"))
-			if strings.TrimSpace(attr(tok, "alt")) == "" && imgSrc != "" {
-				doc.ImageSrcs = append(doc.ImageSrcs, imgSrc)
-			}
-			collectAlt = false
-		case "a":
-			if href := strings.TrimSpace(attr(tok, "href")); isInternalLink(href) {
-				doc.Links = append(doc.Links, href)
-			}
-		}
-		_ = collectAlt
-	}
-	return doc, nil
+func ParseAuditDocument(path string, r io.Reader) (AuditDocument, error) {
+	page, err := parseAuditPage(path, "", r)
+	return page.document, err
 }
 
 func attr(tok html.Token, key string) string {
@@ -548,10 +503,11 @@ func linkExists(href string, activePaths map[string]bool) bool {
 	if len(activePaths) == 0 {
 		return true
 	}
-	p := href
-	if i := strings.IndexAny(p, "?#"); i >= 0 {
-		p = p[:i]
+	u, err := url.Parse(href)
+	if err != nil {
+		return true
 	}
+	p := u.Path
 	if p == "" || p == "/" {
 		p = "/"
 	}
@@ -590,23 +546,28 @@ func CollectActiveDocuments(dir string, activePaths []string) (docs []AuditDocum
 	return docs, nil
 }
 
-// SEOAuditService 只审计所选站点自身的激活路由及对应发布空间。
-type SEOAuditService struct {
-	model     *pubmodel.Model
-	sites     projectcontract.SiteReader
-	langModes projectcontract.SiteLangModeReader
+type ProjectPort interface {
+	projectcontract.SiteLangModeReader
+	projectcontract.FeatureReader
 }
 
-func NewSEOAuditService(db *gorm.DB, sites projectcontract.SiteReader, langModes projectcontract.SiteLangModeReader) *SEOAuditService {
-	return &SEOAuditService{model: pubmodel.NewPublicationModel(db), sites: sites, langModes: langModes}
+// SEOAuditService 只审计所选站点自身的激活路由及对应发布空间。
+type SEOAuditService struct {
+	model    *pubmodel.Model
+	sites    projectcontract.SiteReader
+	projects ProjectPort
+}
+
+func NewSEOAuditService(db *gorm.DB, sites projectcontract.SiteReader, projects ProjectPort) *SEOAuditService {
+	return &SEOAuditService{model: pubmodel.NewPublicationModel(db), sites: sites, projects: projects}
 }
 
 func (s *SEOAuditService) RunSEOAudit(ctx context.Context, req *pubdto.SeoAuditReq) (AuditResult, error) {
 	if req == nil || req.Project == "" || req.SiteID == "" {
 		return AuditResult{}, pubenums.Err(pubenums.ErrInvalidParam)
 	}
-	if s.langModes == nil {
-		return AuditResult{}, fmt.Errorf("缺少工程语言 URL 读口")
+	if s.projects == nil || !s.projects.Features(req.Project, req.SiteID).Has(projectcontract.FeatureSEOAudit) {
+		return AuditResult{}, enums.Err(enums.ErrNotFound)
 	}
 	site, err := s.sites.GetSite(ctx, req.Project, req.SiteID)
 	if err != nil {
@@ -631,7 +592,7 @@ func (s *SEOAuditService) RunSEOAudit(ctx context.Context, req *pubdto.SeoAuditR
 			origin = "http://" + origin
 		}
 	}
-	rawMode, err := s.langModes.SiteLangURLMode(ctx, site.ProjectID)
+	rawMode, err := s.projects.SiteLangURLMode(ctx, site.ProjectID)
 	if err != nil {
 		return AuditResult{}, err
 	}

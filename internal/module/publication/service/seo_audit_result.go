@@ -28,6 +28,10 @@ type InboundPage struct {
 	InboundKnown bool     `json:"inboundKnown"`
 	Home         bool     `json:"home"`
 	Orphan       bool     `json:"orphan"`
+	Depth        int      `json:"depth"`
+	DepthKnown   bool     `json:"depthKnown"`
+	Unreachable  bool     `json:"unreachable"`
+	Island       bool     `json:"island"`
 	Sources      []string `json:"sources"`
 }
 

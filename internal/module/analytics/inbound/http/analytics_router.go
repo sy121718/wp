@@ -34,7 +34,6 @@ type AnalyticsModule struct {
 
 	platform         *platform.Platform
 	projects         projectcontract.ProjectReader
-	sites            projectcontract.SiteReader
 	publicMiddleware []web.Middleware
 	tasks            []lifecycle.BackgroundTask
 }
@@ -47,7 +46,6 @@ func NewAnalyticsModule(d AnalyticsDeps) *AnalyticsModule {
 		Service:          svc,
 		platform:         d.Platform,
 		projects:         d.Projects,
-		sites:            d.Sites,
 		publicMiddleware: d.PublicMiddleware,
 		tasks:            analyticstasks.Tasks(svc),
 	}
@@ -59,7 +57,7 @@ func (m *AnalyticsModule) Setup() {
 		return
 	}
 	p := m.platform
-	setupAnalyticsRoutes(p.Router, p.API, p.AdminPages, m.Service, m.projects, m.sites, m.publicMiddleware)
+	setupAnalyticsRoutes(p.Router, p.API, p.AdminPages, m.Service, m.projects, m.publicMiddleware)
 	setupAnalyticsOpenAPI(p.OpenAPI, m.Service)
 }
 
@@ -74,7 +72,7 @@ func setupAnalyticsOpenAPI(api *web.Router, svc analyticscontract.AnalyticsServi
 // setupAnalyticsRoutes 只建 Handle 并注册路由：服务由模块入口构造后传入。
 // 打点盐、后台循环、MCP 工具都由启动层负责，这里不读配置。
 func setupAnalyticsRoutes(engine *web.Router, api *web.Router, adminPages *web.Router,
-	svc analyticscontract.AnalyticsService, projects projectcontract.ProjectLister, sites projectcontract.SiteReader,
+	svc analyticscontract.AnalyticsService, projects projectcontract.ProjectLister,
 	publicMW []web.Middleware) {
 	handle := NewHandle(svc, projects)
 
@@ -89,17 +87,16 @@ func setupAnalyticsRoutes(engine *web.Router, api *web.Router, adminPages *web.R
 		g.GET("/summary", handle.Summary)
 	}
 
-	setupAnalyticsPages(adminPages, svc, projects, sites)
+	setupAnalyticsPages(adminPages, svc, projects)
 }
 
 // setupAnalyticsPages 挂载 SEO 控制台页面；访问统计已并入 /admin/traffic。
 func setupAnalyticsPages(pages *web.Router, analytics analyticscontract.AnalyticsService,
-	projects projectcontract.ProjectLister, sites projectcontract.SiteReader) {
+	projects projectcontract.ProjectLister) {
 	if pages == nil {
 		return
 	}
 	seoPages := NewHandle(analytics, projects)
-	seoPages.sites = sites
 	pages = pages.Scene(analyticsErrScene)
 	pages.GET("/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),

@@ -11,7 +11,7 @@ import (
 type PublicationDeps struct {
 	Platform *platform.Platform
 	Sites    projectcontract.SiteReader
-	Projects projectcontract.SiteLangModeReader
+	Projects pubservice.ProjectPort
 }
 
 // PublicationModule 是 publication 模块的装配结果。
@@ -24,7 +24,9 @@ type PublicationModule struct {
 
 // NewPublicationModule 构造 publication 服务。
 func NewPublicationModule(d PublicationDeps) *PublicationModule {
-	return &PublicationModule{Service: pubservice.NewService(d.Platform.DB), platform: d.Platform, audit: pubservice.NewSEOAuditService(d.Platform.DB, d.Sites, d.Projects)}
+	svc := pubservice.NewService(d.Platform.DB)
+	svc.Link(pubservice.PublicationLinkDeps{Features: d.Projects})
+	return &PublicationModule{Service: svc, platform: d.Platform, audit: pubservice.NewSEOAuditService(d.Platform.DB, d.Sites, d.Projects)}
 }
 
 // Setup 是 publication 模块唯一入口。

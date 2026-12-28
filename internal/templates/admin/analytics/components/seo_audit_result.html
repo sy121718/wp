@@ -39,6 +39,7 @@
                             <template x-case="canonical_missing" t="seoMissCanon">页面没有 canonical</template>
                             <template x-case="image_alt_missing" t="seoMissAlt">图片缺少替代文本</template>
                             <template x-case="internal_link_broken" t="seoBadLink">站内链接指向不存在的路径</template>
+                            <template x-case="internal_anchor_missing" t="auditAnchor">目标页面缺少对应锚点</template>
                             <template x-case="hreflang_incomplete" t="seoHreflang">hreflang 只有一条，缺少互指</template>
                             <template x-default>{{t("seoIssueUnknown", "未识别的检查项：")}}<code>{{issue.Item}}</code></template>
                         </template>

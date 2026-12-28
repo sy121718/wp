@@ -59,6 +59,14 @@
       "remark": "internal/module/publication/enums/publication_enums.go"
     },
     {
+      "key": "auditAnchor",
+      "value": "目标页面缺少对应锚点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_audit_result.html"
+    },
+    {
       "key": "auditBadAsset",
       "value": "资源地址无效",
       "scope": "admin_ui",
@@ -83,6 +91,22 @@
       "remark": "admin/analytics/components/seo_published_reports.html"
     },
     {
+      "key": "auditClickHint",
+      "value": "从任一语言首页出发，按最短路径计算点击数。互链孤岛内的页面可彼此到达，但从首页无法到达。锚点只核对已读取的公开静态页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditClicks",
+      "value": "{depth} 次",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
       "key": "auditCoverage",
       "value": "已检查 {scanned}/{expected} 个已激活内容页，公开可索引 {indexable} 页，访问受限 {restricted} 页。",
       "scope": "admin_ui",
@@ -93,6 +117,14 @@
     {
       "key": "auditDepsPart",
       "value": "部分静态依赖、外部或动态请求无法穷尽；已确认字节不能作为完整资源总量。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditDepth",
+      "value": "首页最少点击数",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -179,6 +211,14 @@
       "remark": "admin/analytics/components/seo_published_reports.html"
     },
     {
+      "key": "auditIsland",
+      "value": "互链孤岛",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
       "key": "auditLinkScope",
       "value": "只计本站可索引页面的可跟随链接，同一来源页只计一次；跳过自链接并解析本站有效重定向。",
       "scope": "admin_ui",
@@ -245,6 +285,14 @@
     {
       "key": "auditNoResource",
       "value": "非本地发布资源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditNoRoute",
+      "value": "首页不可达",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

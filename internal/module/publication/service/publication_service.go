@@ -7,6 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
+	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	pubdto "go_wp/internal/module/publication/dto"
 	pubenums "go_wp/internal/module/publication/enums"
@@ -25,6 +26,7 @@ type PathKindLookup interface {
 type Service struct {
 	model     *pubmodel.Model
 	pageKinds PathKindLookup
+	features  projectcontract.FeatureReader
 
 	siteFilesMu      sync.Mutex
 	siteFilesWg      sync.WaitGroup
@@ -46,14 +48,20 @@ func (s *Service) Model() *pubmodel.Model {
 type PublicationLinkDeps struct {
 	// PagePathKinds 供分组 sitemap 区分文章与普通页面。
 	PagePathKinds PathKindLookup
+	Features      projectcontract.FeatureReader
 }
 
 // Link 接齐发布服务的晚接端口。
 func (s *Service) Link(d PublicationLinkDeps) {
-	if s == nil || d.PagePathKinds == nil {
+	if s == nil {
 		return
 	}
-	s.pageKinds = d.PagePathKinds
+	if d.PagePathKinds != nil {
+		s.pageKinds = d.PagePathKinds
+	}
+	if d.Features != nil {
+		s.features = d.Features
+	}
 }
 
 func normalizePath(raw string) (string, error) {

@@ -87,6 +87,7 @@ func TestSEOPageTemplateRequiresAuditPermissionForAction(t *testing.T) {
 		"lang": lang, "t": templates.TranslateFunc(lang),
 		"langs": templates.LanguageOptions(lang), "lang_redirect": "/admin/seo",
 		"Projects": []projectcontract.ProjectResp{{ID: "p-1"}}, "SelectedProject": "p-1",
+		"Sites": []projectcontract.SiteResp{{ID: "s1"}},
 		"Paths": []analyticscontract.PathCount{}, "HasPaths": false,
 	}
 	for _, granted := range []string{"", "/api/seo/audit", "/api/publication/seo-audit"} {
@@ -149,6 +150,9 @@ func TestSEOPageHandlerUsesAnalyticsContract(t *testing.T) {
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/seo", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("页面请求失败，状态 %d", rec.Code)
+	}
+	if body := rec.Body.String(); strings.Contains(body, "data-seo-audit") || !strings.Contains(body, `id="seo-paths-tab" aria-controls="seo-paths" aria-selected="true"`) {
+		t.Fatal("没有开放的体检站点时应省略体检并展示热门路径")
 	}
 	if body := rec.Body.String(); !strings.Contains(body, "/popular") {
 		t.Fatalf("页面未展示 analytics 契约返回的热门路径：%s", body)

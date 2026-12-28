@@ -59,6 +59,14 @@
       "remark": "internal/module/publication/enums/publication_enums.go: MsgRolledBack had a zh-CN entry but no en-US one"
     },
     {
+      "key": "auditAnchor",
+      "value": "Anchor missing on the target page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_audit_result.html"
+    },
+    {
       "key": "auditBadAsset",
       "value": "Invalid resource URL",
       "scope": "admin_ui",
@@ -83,6 +91,22 @@
       "remark": "admin/analytics/components/seo_published_reports.html"
     },
     {
+      "key": "auditClickHint",
+      "value": "Click depth is the shortest path from any language homepage. An isolated cycle links pages to each other without a path from home. Anchor checks cover scanned public static pages only.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditClicks",
+      "value": "{depth} clicks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
       "key": "auditCoverage",
       "value": "Scanned {scanned}/{expected} active content pages; {indexable} are publicly indexable and {restricted} are access restricted.",
       "scope": "admin_ui",
@@ -93,6 +117,14 @@
     {
       "key": "auditDepsPart",
       "value": "Some static dependencies, external or dynamic requests remain unknown. Confirmed bytes are not a complete resource total.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditDepth",
+      "value": "Fewest clicks from home",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -179,6 +211,14 @@
       "remark": "admin/analytics/components/seo_published_reports.html"
     },
     {
+      "key": "auditIsland",
+      "value": "Isolated link cycle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
       "key": "auditLinkScope",
       "value": "Count followable links from indexable pages on this site once per source page. Exclude self-links and resolve valid redirects on this site.",
       "scope": "admin_ui",
@@ -245,6 +285,14 @@
     {
       "key": "auditNoResource",
       "value": "Not a local published resource",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditNoRoute",
+      "value": "Unreachable from home",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

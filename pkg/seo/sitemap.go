@@ -25,6 +25,7 @@ type SitemapEntry struct {
 
 	Alternates []SitemapAlternate
 	Images     []string
+	Videos     []SitemapVideo
 }
 
 type urlSet struct {
@@ -33,16 +34,18 @@ type urlSet struct {
 
 	XmlnsXhtml string    `xml:"xmlns:xhtml,attr,omitempty"`
 	XmlnsImage string    `xml:"xmlns:image,attr,omitempty"`
+	XmlnsVideo string    `xml:"xmlns:video,attr,omitempty"`
 	URLs       []urlNode `xml:"url"`
 }
 
 type urlNode struct {
-	Loc        string      `xml:"loc"`
-	LastMod    string      `xml:"lastmod,omitempty"`
-	ChangeFreq string      `xml:"changefreq,omitempty"`
-	Priority   string      `xml:"priority,omitempty"`
-	Links      []linkNode  `xml:"xhtml:link,omitempty"`
-	Images     []imageNode `xml:"image:image,omitempty"`
+	Loc        string         `xml:"loc"`
+	LastMod    string         `xml:"lastmod,omitempty"`
+	ChangeFreq string         `xml:"changefreq,omitempty"`
+	Priority   string         `xml:"priority,omitempty"`
+	Links      []linkNode     `xml:"xhtml:link,omitempty"`
+	Images     []imageNode    `xml:"image:image,omitempty"`
+	Videos     []SitemapVideo `xml:"video:video,omitempty"`
 }
 
 type imageNode struct {
@@ -67,6 +70,8 @@ const sitemapNamespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
 const SitemapFileName = "sitemap.xml"
 
 const SitemapShardLimit = 10000
+
+const sitemapMaxBytes = 50 << 20
 
 func SitemapShardName(i int) string {
 	return fmt.Sprintf("sitemap-%d.xml", i)
@@ -113,11 +118,18 @@ func BuildSitemap(entries []SitemapEntry) (string, error) {
 		if len(node.Images) > 0 {
 			set.XmlnsImage = imageNamespace
 		}
+		node.Videos = normalizeSitemapVideos(e.Loc, e.Videos)
+		if len(node.Videos) > 0 {
+			set.XmlnsVideo = videoNamespace
+		}
 		set.URLs = append(set.URLs, node)
 	}
 	body, err := xml.MarshalIndent(set, "", "  ")
 	if err != nil {
 		return "", err
+	}
+	if len(xml.Header)+len(body)+1 > sitemapMaxBytes {
+		return "", fmt.Errorf("Sitemap XML 超过单文件字节上限")
 	}
 	return xml.Header + string(body) + "\n", nil
 }
@@ -126,7 +138,7 @@ func normalizeSitemapImages(images []string) []string {
 	seen := make(map[string]bool, len(images))
 	out := make([]string, 0, len(images))
 	for _, image := range images {
-		image = strings.TrimSpace(image)
+		image = SitemapMediaURL(nil, image)
 		if image != "" && !seen[image] {
 			seen[image] = true
 			out = append(out, image)
@@ -312,14 +324,34 @@ func ShardEntries(entries []SitemapEntry) [][]SitemapEntry {
 		return nil
 	}
 	shards := make([][]SitemapEntry, 0, (len(normalized)+SitemapShardLimit-1)/SitemapShardLimit)
-	for start := 0; start < len(normalized); start += SitemapShardLimit {
-		end := start + SitemapShardLimit
-		if end > len(normalized) {
-			end = len(normalized)
+	// 媒体密集时先触及字节上限，为文档头、命名空间和根标签保留空间。
+	const budget = sitemapMaxBytes - 1024
+	start, size := 0, 0
+	for i, entry := range normalized {
+		n := sitemapEntryBudget(entry)
+		if i > start && (i-start == SitemapShardLimit || size+n > budget) {
+			shards = append(shards, normalized[start:i])
+			start, size = i, 0
 		}
-		shards = append(shards, normalized[start:end])
+		size += n
 	}
-	return shards
+	return append(shards, normalized[start:])
+}
+
+// 按字段原始字节保守预留 XML 转义和 URL 编码开销，不提前构造整个大文档。
+// 固定部分分别覆盖 url、语言链接、图片、视频的标签和缩进。
+func sitemapEntryBudget(e SitemapEntry) int {
+	n := 256 + 6*(len(e.Loc)+len(e.LastMod)+len(e.ChangeFreq)+len(e.Priority))
+	for _, alt := range e.Alternates {
+		n += 96 + 6*(len(alt.Lang)+len(alt.Href))
+	}
+	for _, image := range e.Images {
+		n += 96 + 6*len(image)
+	}
+	for _, v := range e.Videos {
+		n += 384 + 6*(len(v.Thumbnail)+len(v.Title)+len(v.Description)+len(v.ContentURL)+len(v.PlayerURL))
+	}
+	return n
 }
 
 func BuildSitemapIndex(locs []string) (string, error) {

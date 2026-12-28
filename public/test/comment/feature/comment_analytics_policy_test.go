@@ -73,7 +73,7 @@ func TestCommentSettingsSwitchRatingSyncAndAnalyticsExport(t *testing.T) {
 	})
 	contentSvc := contentservice.NewService(db, nil, nil)
 	contentSvc.Link(contentservice.ContentLinkDeps{ModuleSettings: projSvc})
-	userSvc := userservice.NewService(db, nil, "TestShop")
+	userSvc := userservice.NewService(db, nil, "TestShop", nil)
 
 	u1 := &usermodel.UserEntity{ID: 101, Username: "alice_shopper", Email: "alice@example.com", Password: "x", Status: 1}
 	u2 := &usermodel.UserEntity{ID: 102, Username: "张三丰", Email: "zhang@example.com", Password: "x", Status: 1}

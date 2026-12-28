@@ -19,14 +19,15 @@
         </div>
     </header>
 
-    <div x-tabs active="seo-audit">
+    {{hasAudit := len(.Sites) > 0}}
+    <div x-tabs :active='hasAudit ? "seo-audit" : "seo-paths"'>
         <div x-tab-list>
-            <button x-tab type="button" panel="seo-audit">{{ t("seoAuditTitle", "产物 SEO 体检") }}</button>
+            <button x-if="hasAudit" x-tab type="button" panel="seo-audit">{{ t("seoAuditTitle", "产物 SEO 体检") }}</button>
             <button x-tab type="button" panel="seo-paths">{{ t("seoPathsTitle", "热门路径") }}</button>
             <button x-if='selectedProject != ""' x-tab type="button" panel="seo-crawl">{{ t("trfCrawl", "抓取证据") }}</button>
         </div>
 
-        <div x-tab-panel panel="seo-audit">
+        <div x-if="hasAudit" x-tab-panel panel="seo-audit">
             {* ===== 主职能：产物 SEO 体检 ===== *}
             <section class="card card-body" data-seo-audit-scope>
                 <header class="card-header">
@@ -58,7 +59,6 @@
                 {{end}}
             </section>
         </div>
-
         <div x-tab-panel panel="seo-paths">
             {* ===== 热门路径：有数据才成表，没数据就是一个空状态 ===== *}
             <section x-list-card t:title="seoPathsTitle|热门路径">

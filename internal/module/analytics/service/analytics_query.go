@@ -602,7 +602,7 @@ func StartAnalyticsRetentionScheduler(ctx context.Context, svc *Service) func() 
 }
 
 // LoadSEOOverview 按可访问工程确定站点候选和该工程的热门路径，体检时再按所选站点核验归属。
-func LoadSEOOverview(ctx context.Context, requested string, projects projectcontract.ProjectLister, sites projectcontract.SiteReader, traffic analyticscontract.TrafficReader) (*analyticsdto.SEOOverview, error) {
+func LoadSEOOverview(ctx context.Context, requested string, projects projectcontract.ProjectLister, traffic analyticscontract.TrafficReader) (*analyticsdto.SEOOverview, error) {
 	all, err := projects.List(ctx)
 	if err != nil {
 		return nil, err
@@ -611,8 +611,8 @@ func LoadSEOOverview(ctx context.Context, requested string, projects projectcont
 	if out.SelectedProject == "" {
 		return out, nil
 	}
-	if sites != nil {
-		out.Sites, err = sites.ListSites(ctx, out.SelectedProject)
+	if scopes, ok := projects.(projectcontract.FeatureScopes); ok {
+		out.Sites, err = scopes.ListFeatureSites(ctx, out.SelectedProject, projectcontract.FeatureSEOAudit)
 		if err != nil {
 			return nil, err
 		}

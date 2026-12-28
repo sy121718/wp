@@ -22,6 +22,7 @@ const auditDefaultPageLimit = 1000
 type publishedLink struct {
 	href     string
 	nofollow bool
+	dynamic  bool
 }
 type publishedPage struct {
 	document            AuditDocument
@@ -30,6 +31,8 @@ type publishedPage struct {
 	base                *url.URL
 	noindex, nofollow   bool
 	links               []publishedLink
+	anchors             map[string]bool
+	dynamicAnchors      bool
 	resources           []PerformanceAsset
 	inlineJS, inlineCSS []string
 	performance         PerformancePage
@@ -56,11 +59,14 @@ func auditTokens(value string) []string {
 }
 
 func publishedPageFacts(path, origin string, raw []byte) (publishedPage, error) {
-	doc, err := ParseAuditDocument(path, bytes.NewReader(raw))
-	if err != nil {
-		return publishedPage{}, err
-	}
-	root, err := html.Parse(bytes.NewReader(raw))
+	page, err := parseAuditPage(path, origin, bytes.NewReader(raw))
+	page.performance.HTMLBytes = int64(len(raw))
+	return page, err
+}
+
+// 同一棵 DOM 一次收集基础体检、内链、锚点与性能事实，跳过惰性模板。
+func parseAuditPage(path, origin string, input io.Reader) (publishedPage, error) {
+	root, err := html.Parse(input)
 	if err != nil {
 		return publishedPage{}, err
 	}
@@ -68,14 +74,30 @@ func publishedPageFacts(path, origin string, raw []byte) (publishedPage, error) 
 	if err != nil {
 		return publishedPage{}, err
 	}
-	page := publishedPage{document: doc, base: base, performance: PerformancePage{Path: path, HTMLBytes: int64(len(raw)), DependenciesComplete: true}}
+	page := publishedPage{document: AuditDocument{Path: path}, base: base, anchors: map[string]bool{}, performance: PerformancePage{Path: path, DependenciesComplete: true}}
 	hasBase := false
-	var walk func(*html.Node, bool)
-	walk = func(n *html.Node, head bool) {
+	var walk func(*html.Node, bool, bool)
+	walk = func(n *html.Node, head, dynamic bool) {
 		if n.Type == html.ElementNode {
-			switch n.Data {
-			case "template":
+			if n.Data == "template" || n.Data == "noscript" {
 				return
+			}
+			for _, a := range n.Attr {
+				switch a.Key {
+				case "id", "name":
+					if a.Val != "" && (a.Key == "id" || n.Data == "a") {
+						page.anchors[a.Val] = true
+					}
+				case "data-site-read", "data-site-view", "data-site-catalog", "data-dynamic", "data-fragment", "data-widget", "data-read-src", "data-sky-slot":
+					dynamic = true
+					page.dynamicAnchors = true
+				}
+			}
+			switch n.Data {
+			case "title":
+				if head {
+					page.document.Title = strings.TrimSpace(auditNodeText(n))
+				}
 			case "html":
 				page.lang = strings.TrimSpace(sitemapHTMLAttr(n, "lang"))
 			case "head":
@@ -90,15 +112,21 @@ func publishedPageFacts(path, origin string, raw []byte) (publishedPage, error) 
 				}
 			case "meta":
 				name := strings.ToLower(sitemapHTMLAttr(n, "name"))
+				if head && name == "description" {
+					page.document.Description = sitemapHTMLAttr(n, "content")
+				}
 				if head && (name == "robots" || name == "googlebot") {
 					for _, token := range auditTokens(sitemapHTMLAttr(n, "content")) {
 						page.noindex = page.noindex || token == "noindex" || token == "none"
 						page.nofollow = page.nofollow || token == "nofollow" || token == "none"
 					}
 				}
-			case "a":
+			case "a", "area":
 				if href := sitemapHTMLAttr(n, "href"); href != "" {
-					page.links = append(page.links, publishedLink{href, slices.Contains(auditTokens(sitemapHTMLAttr(n, "rel")), "nofollow")})
+					page.links = append(page.links, publishedLink{href: href, nofollow: slices.Contains(auditTokens(sitemapHTMLAttr(n, "rel")), "nofollow"), dynamic: dynamic})
+					if !dynamic && isInternalLink(href) && !strings.ContainsAny(href, "{}") && strings.EqualFold(page.base.Host, base.Host) {
+						page.document.Links = append(page.document.Links, href)
+					}
 				}
 			case "script":
 				typ := strings.ToLower(sitemapHTMLAttr(n, "type"))
@@ -124,6 +152,9 @@ func publishedPageFacts(path, origin string, raw []byte) (publishedPage, error) 
 			case "style":
 				page.inlineCSS = append(page.inlineCSS, auditNodeText(n))
 			case "link":
+				if lang := sitemapHTMLAttr(n, "hreflang"); head && lang != "" && slices.Contains(auditTokens(sitemapHTMLAttr(n, "rel")), "alternate") {
+					page.document.Hreflangs = append(page.document.Hreflangs, lang)
+				}
 				if head && slices.Contains(auditTokens(sitemapHTMLAttr(n, "rel")), "canonical") {
 					page.canonicals = append(page.canonicals, sitemapHTMLAttr(n, "href"))
 				}
@@ -150,6 +181,9 @@ func publishedPageFacts(path, origin string, raw []byte) (publishedPage, error) 
 					page.performance.HighPriorityImages++
 				}
 				if src := sitemapHTMLAttr(n, "src"); src != "" {
+					if sitemapHTMLAttr(n, "alt") == "" {
+						page.document.ImageSrcs = append(page.document.ImageSrcs, src)
+					}
 					page.resources = append(page.resources, PerformanceAsset{URL: src, Kind: "image", Loading: mode})
 				}
 			case "source":
@@ -160,10 +194,10 @@ func publishedPageFacts(path, origin string, raw []byte) (publishedPage, error) 
 			}
 		}
 		for child := n.FirstChild; child != nil; child = child.NextSibling {
-			walk(child, head)
+			walk(child, head, dynamic)
 		}
 	}
-	walk(root, false)
+	walk(root, false, false)
 	page.document.Canonical = ""
 	if len(page.canonicals) > 0 {
 		page.document.Canonical = page.canonicals[0]
@@ -188,89 +222,6 @@ func auditNodeText(n *html.Node) string {
 		}
 	}
 	return out.String()
-}
-
-func auditInternalPath(base *url.URL, href, siteHost string) (string, bool) {
-	if strings.HasPrefix(strings.TrimSpace(href), "#") {
-		return "", false
-	}
-	target, err := base.Parse(href)
-	if err != nil || target.User != nil || target.Scheme != "" && target.Scheme != "http" && target.Scheme != "https" {
-		return "", false
-	}
-	if !strings.EqualFold(target.Host, siteHost) {
-		return "", false
-	}
-	path, err := publish.NormalizeURL(target.Path)
-	return path, err == nil
-}
-
-func resolveAuditRedirect(path string, redirects map[string]string, origin *url.URL) (string, bool) {
-	seen := map[string]bool{}
-	for range 16 {
-		if seen[path] {
-			return "", false
-		}
-		seen[path] = true
-		target, ok := redirects[path]
-		if !ok {
-			return path, true
-		}
-		base := *origin
-		base.Path = path
-		var valid bool
-		path, valid = auditInternalPath(&base, target, origin.Host)
-		if !valid {
-			return "", false
-		}
-	}
-	return "", false
-}
-
-func publishedInbound(pages []publishedPage, redirects map[string]string, origin *url.URL, homes map[string]bool, complete bool) []InboundPage {
-	indexable := map[string]bool{}
-	for _, page := range pages {
-		if !page.noindex {
-			indexable[page.document.Path] = true
-		}
-	}
-	sources := map[string]map[string]bool{}
-	for _, page := range pages {
-		if page.noindex || page.nofollow {
-			continue
-		}
-		for _, link := range page.links {
-			if link.nofollow {
-				continue
-			}
-			path, ok := auditInternalPath(page.base, link.href, origin.Host)
-			if !ok {
-				continue
-			}
-			path, ok = resolveAuditRedirect(path, redirects, origin)
-			if !ok || path == page.document.Path || !indexable[path] {
-				continue
-			}
-			if sources[path] == nil {
-				sources[path] = map[string]bool{}
-			}
-			sources[path][page.document.Path] = true
-		}
-	}
-	out := make([]InboundPage, 0, len(indexable))
-	for _, page := range pages {
-		path := page.document.Path
-		if !indexable[path] {
-			continue
-		}
-		from := make([]string, 0, len(sources[path]))
-		for source := range sources[path] {
-			from = append(from, source)
-		}
-		slices.Sort(from)
-		out = append(out, InboundPage{Path: path, Title: page.document.Title, Inbound: len(from), InboundKnown: complete, Home: homes[path], Orphan: complete && !homes[path] && len(from) == 0, Sources: from})
-	}
-	return out
 }
 
 func collectPublishedAudit(ctx context.Context, dir, origin string, routes []pubmodel.AuditRoute, maxPages int, homes map[string]bool) (AuditResult, error) {
@@ -343,10 +294,11 @@ func collectPublishedAudit(ctx context.Context, dir, origin string, routes []pub
 	if err != nil {
 		return AuditResult{}, err
 	}
-	result := newAuditResult(len(docs), AuditSite(docs, active))
+	inbound, linkIssues := publishedInbound(pages, redirects, base, homes, coverage.Complete)
+	result := newAuditResult(len(docs), append(AuditSite(docs, active), linkIssues...))
 	result.Coverage = coverage
 	result.Routing = publishedRoutingAudit(pages, routes, base, restricted, coverage.Complete)
-	result.Inbound = publishedInbound(pages, redirects, base, homes, coverage.Complete)
+	result.Inbound = inbound
 	publicRoutes := make(map[string]bool, len(pages))
 	for _, page := range pages {
 		publicRoutes[page.document.Path] = true

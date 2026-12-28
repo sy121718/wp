@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	adminservice "go_wp/internal/module/admin/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/view"
 	"io"
@@ -51,6 +52,7 @@ const (
 
 	seoAuditSiteA      = "aaaaaaaa-1111-4111-8111-00000000a001"
 	seoAuditSiteB      = "bbbbbbbb-1111-4111-8111-00000000b001"
+	seoAuditDisabled   = "dddddddd-1111-4111-8111-00000000d001"
 	seoAuditSiteC      = "cccccccc-1111-4111-8111-00000000c001"
 	seoAuditAPathAbout = "/a-about"
 	seoAuditBPathDocs  = "/b-docs"
@@ -94,6 +96,7 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 	artifactRoot := t.TempDir()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", artifactRoot)
 
+	projects := projectservice.NewService(db)
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		UseDefaultRoute: false,
 
@@ -119,7 +122,7 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 			p := &platform.Platform{DB: db, Router: engine, BaseAPI: api, API: authorizedAPI,
 				AdminPages: adminPages}
 			adminhttp.SetupRoutes(p, adminAuthz, false)
-			pubhttp.NewPublicationModule(pubhttp.PublicationDeps{Platform: p, Sites: projectservice.NewSiteService(db, nil), Projects: projectservice.NewService(db)}).Setup()
+			pubhttp.NewPublicationModule(pubhttp.PublicationDeps{Platform: p, Sites: projectservice.NewSiteService(db, nil), Projects: projects}).Setup()
 			if err := engine.Group("/api/publication").BindViews(); err != nil {
 				t.Fatal(err)
 			}
@@ -148,6 +151,19 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 	}
 	if err := seedSeoAuditRoutes(t, db, seoAuditProjectB, seoAuditSiteB, seoAuditBPathDocs); err != nil {
 		t.Fatalf("准备工程 B 激活路由失败: %v", err)
+	}
+
+	if err := seedSeoAuditRoutes(t, db, seoAuditProjectA, seoAuditDisabled); err != nil {
+		t.Fatal(err)
+	}
+	if err := seedSeoAuditRoutes(t, db, seoAuditProjectA, seoAuditSiteC); err != nil {
+		t.Fatal(err)
+	}
+	support.EnableFeatures(t, db, seoAuditProjectA, seoAuditSiteA, projectcontract.FeatureSEOAudit)
+	support.EnableFeatures(t, db, seoAuditProjectA, seoAuditSiteC, projectcontract.FeatureSEOAudit)
+	support.EnableFeatures(t, db, seoAuditProjectB, seoAuditSiteB, projectcontract.FeatureSEOAudit)
+	if err := projects.ReloadFeatures(t.Context()); err != nil {
+		t.Fatal(err)
 	}
 
 	return &seoAuditChain{
@@ -197,7 +213,7 @@ func seedSeoAuditRoutes(t *testing.T, db *gorm.DB, projectID, siteID string, pat
 	t.Helper()
 
 	if err := db.Exec(`INSERT INTO sites(id,project_id,code,name,status,is_default,default_lang,enabled_langs)
-		VALUES(?,?,?,?,'active',?,'zh-CN','{"zh-CN"}') ON CONFLICT(id) DO NOTHING`, siteID, projectID, siteID, siteID, siteID != seoAuditSiteC).Error; err != nil {
+		VALUES(?,?,?,?,'active',?,'zh-CN','{"zh-CN"}') ON CONFLICT(id) DO NOTHING`, siteID, projectID, siteID, siteID, siteID != seoAuditSiteC && siteID != seoAuditDisabled).Error; err != nil {
 		return err
 	}
 	routeDB := db.Model(&pubmodel.RouteEntity{})
@@ -502,6 +518,11 @@ func TestSEOAuditAcceptsFormTransportsAndReturnsFragment(t *testing.T) {
 
 // TestSEOAuditJSONBodyIsRejected 钉子：收窄成标准表单后，JSON 提交必须 400 而不是被静默接受。
 // 页面表单发的是 formdata；JSON 体在这里被显式拒绝。
+func TestSEOAuditDisabledSiteStopsBeforeArtifactRead(t *testing.T) {
+	chain := newSEOAuditChain(t)
+	seoAuditRun(t, chain, "同工程未开启站点", seoAuditProjectA, seoAuditDisabled, http.StatusNotFound)
+}
+
 func TestSEOAuditJSONBodyIsRejected(t *testing.T) {
 	chain := newSEOAuditChain(t)
 
