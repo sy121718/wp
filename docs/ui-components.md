@@ -52,7 +52,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<section x-card>` / `<dialog x-modal>` | 卡片与对话框 |
 | `<span x-badge>` | 徽标 |
 | `<div x-alert>` / `<div x-stat-grid>` / `<div x-stat>` | 语义提示、指标网格和指标卡 |
-| `<dl x-data-list>` / `<div x-data-item>` / `<div x-data-item>` | 键值列表、纯文本项和带正文的项 |
+| `<dl x-data-list>` / `<div x-data-item>` | 键值列表与详情项。纯文本用 `value`，富内容写在正文中 |
 | `<div x-dropdown>` / `<span x-popover>` / `<div x-skeleton>` | 操作菜单、轻浮层和加载骨架 |
 | `<input x-filter-field>` / `<select x-filter-field>` / `<textarea x-filter-field>` | 紧凑筛选字段，已有布局内用 `sr-only` 只加读屏标签 |
 | `<td x-row-check>` | 行勾选框，可用 `form` 显式关联表格外的表单 |
@@ -64,7 +64,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<div x-widget>` | 独立区域按需加载。示例为 `<div x-widget :src=".WidgetURL" trigger="intersect" lines="4" include="#filter"></div>`。默认按 `src` 检查路由权限，也可指定 `authz`，无权限时不输出占位。自带骨架、错误区和重试按钮 |
 | `<input x-checkbox-field type="checkbox">` | 单个复选字段的标签、提示与条件显示，保留原生勾选和提交行为 |
 | `<div x-filter-links>` | 同一路径按一个查询参数切换的原生链接组，示例见第 10 节 |
-| `<input x-search type="search">` / `<select x-segmented>` / `<select x-multiselect multiple>` / `<a x-filter-reset>` | 搜索、分段单选、多选、下拉单选和筛选重置，示例见第 10 节 |
+| `<input x-search type="search">` / `<select x-segmented>` / `<select x-multiselect multiple>` / `<a x-filter-reset>` | 搜索、分段单选、多选和筛选重置，示例见第 10 节 |
 | `:attr="expr"` | 动态属性绑定：`:href` / `:src` / `:action` / `:formaction` 自动包裹 `safeURL((expr))`；`:checked` / `:selected` / `:disabled` / `:hidden` / `:required` 按布尔真假输出属性；其余输出 `attr="{{ expr }}"` |
 | `t="key"` 与 `t:attr="key\|中文兜底"` | `<th t="aiSessColTitle">标题</th>` → `<th>{{ t("aiSessColTitle", "标题") }}</th>`；`t:placeholder="k\|兜底"` → `placeholder="{{ t("k", "兜底") }}"` |
 | `x-if="cond"` 与缺键安全 `??` | `<a x-if="!mineOnly" :href="...">` 自动外包 `{{if (!mineOnly)}}...{{end}}`；`.SessionsAction ?? "/admin/ai/sessions"` 对 `nil` 与 `map` 缺键安全回落 |
@@ -164,11 +164,11 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 ### 在一行内读懂状态和操作
 
-以下示例放在折扣规则的行循环中，`r` 是当前规则。列表没有包住整张表的批量表单。先看时间和状态，再看两个独立的动作。
+在模板顶部写 `{{import "/admin/partials/time_range.html"}}`，再将以下示例放在折扣规则的行循环中。`r` 是当前规则。列表没有包住整张表的批量表单。先看时间和状态，再看两个独立的动作。
 
 ```html
 <td>
-    <span class="hint">{{if r.StartsAt || r.EndsAt}}{{if r.StartsAt}}{{replace(r.StartsAt, "T", " ", 1)}}{{else}}…{{end}} ~ {{if r.EndsAt}}{{replace(r.EndsAt, "T", " ", 1)}}{{else}}…{{end}}{{else}}—{{end}}</span>
+    {{yield timeRange(from=r.StartsAt, to=r.EndsAt)}}
 </td>
 <td>
     <span x-if="r.Status == 1" x-badge tone="success" t="discOn">启用</span>
@@ -189,7 +189,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 </td>
 ```
 
-- 只读时间区间用 `replace` 把 `datetime-local` 字符串首个 `T` 换成空格，不转换时区；任一端为空时显示省略号，两端都为空时显示破折号。时间对象可按所需时区预先选择模板格式函数，日期输入用 `x-date-range`。
+- [只读时间区间块](../pkg/view/ui/templates/admin/partials/time_range.html) `timeRange` 把 `datetime-local` 字符串首个 `T` 换成空格，不转换时区。任一端为空时显示省略号，两端都为空时显示破折号。时间对象可按所需时区预先选择模板格式函数，日期输入用 `x-date-range`。
 - `x-badge` 用 `t` 时正文只放兜底文字。要嵌入图标或动态内容，在内部元素上单独取词。若业务条件和动作需要多层分支，分行写出或放在同一文件下方的具名块中。
 - 抽屉按 GET 资源检查，另行判断保存权限。自定义按钮正文时省去 `label` 和 `icon-name`，用 `t:title` 指定与按钮不同的标题。
 - 操作表单按 POST 资源检查，拒绝时不执行正文。写入原生字段和按钮时不传 `params`、`class`、`label` 或 `icon-name`，把样式和图标放到按钮上。CSRF 与结果区由组件生成。在已有表单内不要再放 `x-action`，可用原生 `form` 属性关联表单外的操作。
@@ -389,6 +389,8 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 </dl>
 ```
 
+`x-data-item` 的 `value` 与非空正文互斥。值来自业务字段时用 `:value`，嵌入徽标、链接等内容时省略 `value`。
+
 ### 1.6 操作菜单 / 轻浮层 / 骨架屏（`dropdown_menu_shell` / `popover_shell` / `skeleton`）
 
 | 部件 | 块与参数（默认值） | 说明 |
@@ -480,16 +482,14 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 两个条件属性成对传给外层 `.form-field`，动态值可用 `:` 绑定。来源为控件的 `name`，没有名称时读取 `data-show-if-key`。多个候选值用逗号分隔，空串只匹配空值。`field-hidden` 或 `:field-hidden` 控制外层初始隐藏，原生 `hidden` 只隐藏输入控件。脚本挂载后按来源值切换，未命中时禁用内部输入，避免隐藏值参与提交。多个控件共用同一条件时，仍可在共同容器上声明一次。
 
-需要在同一个字段内组合多个元素时，显式调用两个块。例如把候选短码列表和输入框放在一起，两个块共用控件的 `id`。手写时要分别指定标签的 `required=true` 和控件的 `required`。
+输入框带候选列表时，原生 `list` 指向同页 `datalist` 的 `id`。由 `x-field` 生成标签、必填标记、提示和错误区。
 
 ```jet
-{{import "../partials/form_field.html"}}
-{{yield fieldOpen(id="wh-code", label=t("invLabelCode", "仓库短码"), required=true, wide=true)}}
-<input class="form-input" id="wh-code" name="code" list="wh-codes" aria-describedby="wh-code-hint" required>
+<input x-field class="form-input" id="wh-code" name="code" list="wh-codes" required wide
+       t:label="invLabelCode|仓库短码" t:help="invPhCode|仓库短码（如 SZ，大写字母数字）">
 <datalist id="wh-codes">
-    {{range _, code := codes}}<option value="{{code}}"></option>{{end}}
+    <option x-for="code in codes" :value="code"></option>
 </datalist>
-{{yield fieldClose(id="wh-code", help=t("invPhCode", "仓库短码（如 SZ，大写字母数字）"))}}
 ```
 
 ### 2.3 表单操作条
@@ -1027,17 +1027,18 @@ node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
 - [上传脚本](../pkg/view/ui/src/js/ui/upload_queue.ts) 按需加载。成功条目的 `wb:upload:settled` 事件在 `detail.data` 中提供回执对象。取消只中止浏览器请求，不能保证服务器已经回滚。
 - [浏览器测试](../internal/templates/static/js/media-admin-upload.test.cjs) 使用真实 Jet 页面与模拟 HTTP 回执。[隔离库测试](../public/test/media/feature/media_queue_test.go) 验证真实文件、分类、CSRF 和撤权后的数据状态。
 
-## 附：x-* 指令收缩记录（2026-12，78 → 51）
+## 附：x-* 指令收缩记录（2026-12，80 → 53）
 
-本轮把 `x-*` 指令从 78 个收到 51 个；删除或合并的指令按下表对应，原块模板均保留在 `pkg/view/ui/templates` 供直接 `import`/`yield`。
+按 [HTML 编辑器数据](html-custom-data.json) 中各标签属性和全局属性的 `x-*` 名称去重，从 80 个减至 53 个。排除授权指令 `x-can` 和 `x-resource` 后，原统计口径为 78 → 51。共删除 25 个指令、合并 2 个。公共块继续由模板通过 `import` 和 `yield` 复用。
 
 ### 删除（25 个）
 
 | 指令 | 去向 |
 |---|---|
-| `x-aspect-lock` `x-dismiss-chip` `x-forecast-band` `x-guarded-switch` `x-hold-btn` `x-inline-edit` `x-private-val` `x-push-range` `x-reset-dot` `x-select` `x-split-btn` `x-stepper` `x-token-search` `x-vernier` | 零使用，从注册表删除 |
-| `x-bind` | 原生 `<textarea>`，保留首行换行保护 |
-| `x-time-range` | 模板内 `replace` 格式化起止时间 |
+| `x-aspect-lock` `x-dismiss-chip` `x-forecast-band` `x-hold-btn` `x-inline-edit` `x-private-val` `x-push-range` `x-reset-dot` `x-select` `x-split-btn` `x-token-search` | 未在实际页面模板中调用，从注册表删除 |
+| `x-stepper` `x-vernier` `x-guarded-switch` | [展示页](../cmd/ui-showcase/templates/demos/)分别调用 `numberStepper`、`vernierRange`、`guardedSwitch`，保留算式求值、游标精调和防误触保护盖 |
+| `x-bind` | 工程简介使用 [nativeTextarea](../pkg/view/ui/templates/ui/textarea.html)，保留首行换行保护 |
+| `x-time-range` | 折扣规则调用 [timeRange](../pkg/view/ui/templates/admin/partials/time_range.html) 显示起止时间 |
 | `x-dot-bars` | `import "/ui/dot_bars.html"` + `yield dotBarsOpen/Close` |
 | `x-budget-gauge` | `import "/ui/budget_gauge.html"` + `yield budgetGauge` |
 | `x-count-ring` | `import "/ui/count_ring.html"` + `yield countRing` |
@@ -1045,7 +1046,7 @@ node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
 | `x-scan-ring` | `import "/ui/scan_ring.html"` + `yield scanRing` |
 | `x-selection-count` | `import "/admin/partials/badge_shell.html"` + `yield badgeSelectionCount` |
 | `x-thumb` | `import "/admin/partials/table_thumb.html"` + `yield tableThumb` |
-| `x-options` / `x-choice` | 原生 `<select :value>` 选中 + 普通 `<option>` |
+| `x-options` / `x-choice` | 导航编辑复用 [nativeSelect 和 selectOption](../pkg/view/ui/templates/ui/select.html)，按 `current` 选中当前项 |
 
 ### 合并（2 个）
 
