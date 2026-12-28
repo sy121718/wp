@@ -49,6 +49,17 @@ func setup() {
     Scene("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx").
     Fragment(tpl.Name).Name("long")
  workbenchPages.GET("/other", h.List).Page().Name("other")
+ previews := pages.Group("", web.NoStore)
+ previews.Stream().GET("/frame", h.Frame).Name("preview")
+ nested := previews.Group("/reports").JSON()
+ nested.GET("/details", h.Detail).Name("nested")
+ nested.GET("", h.List).Name("index")
+ nested.GET(dynamicPath, h.Other).Name("dynamic")
+ {
+  previews := workbenchPages.Group("/private")
+  previews.GET("/secret", h.Private).Name("private")
+ }
+ previews.GET("/after", h.Other).Name("after")
  pages.GET("/noName", h.List).Fragment()
  something.Name("unrelated")
 }
@@ -59,7 +70,7 @@ func setup() {
 	if err := registerNamedRoutesFromFile(r, "/admin", path); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{"full": "/full", "part": "/fragment", "group": "/group/child/list", "plain": "/plain", "partial": "/partial", "save": "/update", "raw": "/raw", "data": "/data", "cancel": "/cancel", "long": "/long"}
+	want := map[string]string{"full": "/full", "part": "/fragment", "group": "/group/child/list", "plain": "/plain", "partial": "/partial", "save": "/update", "raw": "/raw", "data": "/data", "cancel": "/cancel", "long": "/long", "preview": "/frame", "nested": "/reports/details", "after": "/after", "index": "/reports"}
 	if len(r.RouteNames()) != len(want) {
 		t.Errorf("识别了 %v", r.RouteNames())
 	}

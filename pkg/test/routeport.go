@@ -72,7 +72,7 @@ func registerNamedRoutesFromFile(router *web.Router, prefix, file string) error 
 		return err
 	}
 	admin := router.Group(prefix)
-	ast.Inspect(src, func(node ast.Node) bool {
+	ast.PreorderStack(src, nil, func(node ast.Node, stack []ast.Node) bool {
 		call, ok := node.(*ast.CallExpr)
 		if !ok || len(call.Args) != 1 {
 			return true
@@ -81,8 +81,8 @@ func registerNamedRoutesFromFile(router *web.Router, prefix, file string) error 
 		if !ok || sel.Sel.Name != "Name" {
 			return true
 		}
-		if name := routeLiteral(call.Args[0]); name != "" {
-			if route := namedRoute(admin, sel.X); route != nil {
+		if name, ok := routeLiteral(call.Args[0]); ok && name != "" {
+			if route := namedRoute(admin, sel.X, stack); route != nil {
 				route.Name(name)
 			}
 		}
@@ -92,7 +92,7 @@ func registerNamedRoutesFromFile(router *web.Router, prefix, file string) error 
 }
 
 // 只沿 Name 接收者反查本条调用链，避免将前一条未命名路由、注释或参数中的调用串入。
-func namedRoute(router *web.Router, expr ast.Expr) *web.RouteHandle {
+func namedRoute(router *web.Router, expr ast.Expr, stack []ast.Node) *web.RouteHandle {
 	var method, path string
 	var groups []string
 	for {
@@ -107,19 +107,21 @@ func namedRoute(router *web.Router, expr ast.Expr) *web.RouteHandle {
 				if method != "" || len(n.Args) < 2 {
 					return nil
 				}
-				method, path = sel.Sel.Name, routeLiteral(n.Args[0])
-				if path == "" {
+				// 分组首页允许 GET("")。动态表达式不能当作空字面量。
+				literal, ok := routeLiteral(n.Args[0])
+				if !ok {
 					return nil
 				}
+				method, path = sel.Sel.Name, literal
 			case "Group":
 				if method == "" || len(n.Args) == 0 {
 					return nil
 				}
-				group, ok := n.Args[0].(*ast.BasicLit)
-				if !ok || group.Kind != token.STRING {
+				group, ok := routeLiteral(n.Args[0])
+				if !ok {
 					return nil
 				}
-				groups = append(groups, routeLiteral(group))
+				groups = append(groups, group)
 			case "Page", "Fragment", "Action", "JSON", "Stream", "Scene", "SuccessFragment", "OnSuccess", "WithMeta", "Use", "SetMeta", "OpenAPI":
 				// 协议和场景不改变反查路径，参数可以是常量或模板字面量。
 			default:
@@ -129,6 +131,10 @@ func namedRoute(router *web.Router, expr ast.Expr) *web.RouteHandle {
 		case *ast.SelectorExpr:
 			expr = n.Sel
 		case *ast.Ident:
+			if origin := localRouteGroup(n, stack); origin != nil {
+				expr = origin
+				continue
+			}
 			switch n.Name {
 			case "pages", "adminPages", "AdminPages", "g":
 				for _, group := range slices.Backward(groups) {
@@ -148,11 +154,37 @@ func namedRoute(router *web.Router, expr ast.Expr) *web.RouteHandle {
 	}
 }
 
-func routeLiteral(expr ast.Expr) string {
+// localRouteGroup 沿词法作用域回查局部路由组，如 previews := pages.Group("", web.NoStore)。
+// 只跟随使用点之前的声明，确保同名分组不串到相邻代码块，且每次回溯都向前推进。
+func localRouteGroup(id *ast.Ident, stack []ast.Node) ast.Expr {
+	for _, node := range slices.Backward(stack) {
+		block, ok := node.(*ast.BlockStmt)
+		if !ok || block.Pos() >= id.Pos() {
+			continue
+		}
+		for _, stmt := range slices.Backward(block.List) {
+			assign, ok := stmt.(*ast.AssignStmt)
+			if !ok || assign.End() >= id.Pos() || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
+				continue
+			}
+			name, ok := assign.Lhs[0].(*ast.Ident)
+			if !ok || name.Name != id.Name {
+				continue
+			}
+			if assign.Tok != token.DEFINE {
+				return nil
+			}
+			return assign.Rhs[0]
+		}
+	}
+	return nil
+}
+
+func routeLiteral(expr ast.Expr) (string, bool) {
 	lit, ok := expr.(*ast.BasicLit)
 	if !ok || lit.Kind != token.STRING {
-		return ""
+		return "", false
 	}
-	value, _ := strconv.Unquote(lit.Value)
-	return value
+	value, err := strconv.Unquote(lit.Value)
+	return value, err == nil
 }
