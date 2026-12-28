@@ -49,7 +49,7 @@ func TestRedirectAdminPageRenders(t *testing.T) {
 			return method == http.MethodPost && (path == "/api/page/redirect/create" || path == "/api/page/redirect/delete")
 		},
 		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
-			if method != http.MethodGet {
+			if method != http.MethodGet && !(method == http.MethodPost && path == "/api/page/redirect/delete") {
 				return nil
 			}
 			return &pageview.Resource{URL: path, Title: "重定向"}
