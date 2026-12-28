@@ -85,26 +85,49 @@ func assembleRouteDump() ([]string, []string, error) {
 	return lines, append(handlers, delegated...), nil
 }
 
-// 每条代办依赖逐一导出，检查原后台授权对象存在。普通双授权路由仍核对自身策略。
+// 逐条核对后台授权对象。普通代调入口仍须检查直调策略。
 func delegationAuditLines(router *web.Router) ([]string, error) {
 	targets := map[web.APITarget]bool{}
 	for _, r := range resourceRoutes(router) {
 		targets[web.APITarget{Method: r.APIMethod, Path: r.APIPath}] = true
 	}
 	var lines []string
+	// 复合授权单独导出，避免将附加读取权限误判为该动作的主授权。
+	for _, r := range router.Routes() {
+		raw, ok := router.RouteMeta(r.Method, r.Path, mw.AdditionalAuthzKey)
+		if !ok {
+			continue
+		}
+		extras, valid := raw.(*[]mw.AuthzTarget)
+		if !valid || extras == nil || len(*extras) == 0 {
+			return nil, fmt.Errorf("复合授权入口 %s %s 的附加守卫无效", r.Method, r.Path)
+		}
+		for _, target := range *extras {
+			// 非导航复合入口不会进入 resourceRoutes，但可显式要求自身权限。
+			self := target.Act == r.Method && target.Obj == r.Path
+			if !self && !targets[web.APITarget{Method: target.Act, Path: target.Obj}] {
+				return nil, fmt.Errorf("复合授权入口 %s %s 的附加目标 %s %s 不存在", r.Method, r.Path, target.Act, target.Obj)
+			}
+			lines = append(lines, fmt.Sprintf("ADDITIONAL %s %s %s %s", r.Method, r.Path, target.Act, target.Obj))
+		}
+	}
 	for _, r := range router.APIEntries() {
-		if !r.Meta.ActingAsOnly {
+		if !r.Meta.ActingAsOnly && len(r.Meta.ActingAs) == 0 {
 			continue
 		}
 		meta, _ := router.RouteMeta(r.Method, r.Pattern, mw.RouteAuthzMetaKey)
 		if _, ok := meta.(mw.AuthzTarget); !ok || len(r.Meta.ActingAs) == 0 {
 			return nil, fmt.Errorf("代调入口 %s %s 缺少鉴权守卫或目标", r.Method, r.Pattern)
 		}
+		tag := "ACTING_AS"
+		if r.Meta.ActingAsOnly {
+			tag = "DELEGATE"
+		}
 		for _, target := range r.Meta.ActingAs {
 			if !targets[target] || target.Method == r.Method && target.Path == r.Pattern {
 				return nil, fmt.Errorf("代调入口 %s %s 引用了无效的后台鉴权目标 %s %s", r.Method, r.Pattern, target.Method, target.Path)
 			}
-			lines = append(lines, fmt.Sprintf("DELEGATE %s %s %s %s", r.Method, r.Pattern, target.Method, target.Path))
+			lines = append(lines, fmt.Sprintf("%s %s %s %s %s", tag, r.Method, r.Pattern, target.Method, target.Path))
 		}
 	}
 	return lines, nil
@@ -149,9 +172,30 @@ func TestAuditDelegatedRoutes(t *testing.T) {
 			if (err == nil) != tc.valid {
 				t.Fatalf("核验目标 %v %v", lines, err)
 			}
-			if tc.valid && strings.Join(lines, "\n") != "DELEGATE POST /api/v1/changes GET /api/read\nDELEGATE POST /api/v1/changes POST /api/save" {
+			if tc.valid && strings.Join(lines, "\n") != "DELEGATE POST /api/v1/changes GET /api/read\nDELEGATE POST /api/v1/changes POST /api/save\nACTING_AS GET /api/v1/regular GET /api/read" {
 				t.Fatalf("未按顺序导出全部后台权限 %v", lines)
 			}
 		})
+	}
+}
+
+func TestAuditDualAuthorizationAndAdditionalGuards(t *testing.T) {
+	handler := func(c *web.Ctx) {}
+	r := web.New(nil)
+	api := r.Group("/api", mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}).JSON()
+	api.GET("/read", handler)
+	api.POST("/save", handler)
+	r.GET("/admin/drawer", mw.PageAuthzAs("/api/save", "POST"), mw.PageAuthz("/api/read"), handler)
+	lines, err := delegationAuditLines(r)
+	if err != nil || strings.Join(lines, "\n") != "ADDITIONAL GET /admin/drawer GET /api/read" {
+		t.Fatalf("附加读取权限应独立导出，得到 %v %v", lines, err)
+	}
+	api.GET("/v1/example", handler).OpenAPI(web.APIMeta{Domain: "demo", ActingAs: []web.APITarget{{Method: "POST", Path: "/api/read"}}})
+	if _, err := delegationAuditLines(r); err == nil || !strings.Contains(err.Error(), "POST /api/read") {
+		t.Fatalf("普通双授权入口错误方法应被拦截，得到 %v", err)
+	}
+	r.GET("/admin/broken", mw.PageAuthzAs("/api/save", "POST"), mw.PageAuthz("/api/absent"), handler)
+	if _, err := delegationAuditLines(r); err == nil || !strings.Contains(err.Error(), "GET /api/absent") {
+		t.Fatalf("不存在的附加读取目标应被拦截，得到 %v", err)
 	}
 }

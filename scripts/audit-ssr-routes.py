@@ -10,7 +10,7 @@ import sys
 
 def routes(source):
     protocols, handlers, names = {}, {}, {}
-    guards, delegates = defaultdict(set), defaultdict(set)
+    guards, delegates, additional = defaultdict(set), defaultdict(set), defaultdict(set)
     complete = False
     for line in source:
         fields = line.split()
@@ -29,13 +29,16 @@ def routes(source):
         elif tag == "RESOURCE":
             _, method, path, act, obj, _ = fields
             guards[act, obj].add((method, path))
-        elif tag == "DELEGATE":
+        elif tag == "ADDITIONAL":
+            _, method, path, act, obj = fields
+            additional[act, obj].add((method, path))
+        elif tag in {"DELEGATE", "ACTING_AS"}:
             _, method, path, act, obj = fields
             delegates[act, obj].add((method, path))
 
     if not complete or not protocols or handlers.keys() != protocols.keys():
         raise ValueError("请提供完整的 TestDumpRoutesForAudit -v 导出")
-    return protocols, handlers, names, guards, delegates
+    return protocols, handlers, names, guards, delegates, additional
 
 
 def evidence(root, targets, names):
@@ -75,12 +78,12 @@ def main():
     parser.add_argument("dump", type=argparse.FileType("r"), help="完整路由导出日志")
     parser.add_argument("--shared", action="store_true", help="仅列出与后台界面共享授权的 JSON 入口")
     args = parser.parse_args()
-    protocols, handlers, names, guards, delegates = routes(args.dump)
+    protocols, handlers, names, guards, delegates, additional = routes(args.dump)
     json_routes = {key for key, value in protocols.items() if value == "json"}
     shared = {k: {r for r in guards[k] if protocols[r] in {"html_page", "html_fragment", "action"}} for k in json_routes}
     keys = sorted(k for k in json_routes if not args.shared or shared[k])
     refs = evidence(Path(__file__).resolve().parents[1], keys, names)
-    print("JSON 入口\t处理器\t显式引用该授权的界面入口\t代调依赖\t路径或路由名线索\t分类")
+    print("JSON 入口\t处理器\t显式引用该授权的界面入口\t代调依赖\t路径或路由名线索\t分类\t作为附加守卫的入口")
     categories = Counter()
     for key in keys:
         if shared[key]:
@@ -100,7 +103,7 @@ def main():
         print(" ".join(key), handlers[key],
               "; ".join(" ".join(x) for x in sorted(shared[key])),
               "; ".join(" ".join(x) for x in sorted(delegates[key])),
-              "; ".join(sorted(refs[key])), category, sep="\t")
+              "; ".join(sorted(refs[key])), category, "; ".join(" ".join(x) for x in sorted(additional[key])), sep="\t")
     print(dict(categories), file=sys.stderr)
     print(f"协议 {dict(Counter(protocols.values()))}，共享授权的 JSON 入口 {sum(map(bool, shared.values()))}，输出 {len(keys)} 条", file=sys.stderr)
 

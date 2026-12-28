@@ -49,17 +49,19 @@ fi
 # 后者由 resourceRoutes 排除了仅代调入口，代调关系由 delegated_coverage 逐项核验。
 runtime_targets() {
     awk '
+        ($1 == "ADDITIONAL" || $1 == "ACTING_AS") && NF == 5 { print toupper($4) " " $5; next }
         $1 == "RESOURCE" && NF == 6 { print toupper($4) " " $5; next }
         $1 == "AUTHZ" && NF == 5 { print toupper($5) " " $4; next }
         $1 == "AUTHZ" && NF == 4 { print toupper($2) " " $4; next }
-        $1 == "AUTHZ" || $1 == "RESOURCE" { print "无效的授权元数据：" $0 > "/dev/stderr"; exit 1 }
+        $1 == "AUTHZ" || $1 == "RESOURCE" || $1 == "ADDITIONAL" || $1 == "ACTING_AS" { print "无效的授权元数据：" $0 > "/dev/stderr"; exit 1 }
     '
 }
 
 self_targets=$(printf '%s\n' 'RESOURCE GET /admin/list GET /admin/list true' \
     'RESOURCE GET /admin/edit POST /admin/save false' 'AUTHZ POST /admin/remove /admin/delete POST' \
+    'ACTING_AS GET /api/v1/items GET /api/items' 'ADDITIONAL GET /admin/drawer GET /api/read' \
     'DELEGATE POST /api/draft POST /admin/save' | runtime_targets)
-if [[ "$self_targets" != $'GET /admin/list\nPOST /admin/save\nPOST /admin/delete' ]]; then
+if [[ "$self_targets" != $'GET /admin/list\nPOST /admin/save\nPOST /admin/delete\nGET /api/items\nGET /api/read' ]]; then
     echo "权限缺口对账自检失败：组授权、显式授权或代调目标解析错误" >&2
     exit 1
 fi
@@ -143,84 +145,8 @@ grep -E '^[A-Z]+ /api/' "$tmp_routes" \
 psql_q "SELECT DISTINCT upper(v2) || ' ' || v1 FROM sys_casbin_rule
         WHERE ptype = 'p' AND v1 IS NOT NULL AND v2 IS NOT NULL;" | sort -u > "$tmp_policy"
 
-# 页面/写入口可以显式指向别的鉴权对象（CasbinMiddlewareForPath* / PageAuthz*），
-# 那对 (obj, act) 同样必须能通过 Casbin —— 它没有同名 API 路由，但确实是某条真实入口在检查它。
-# 复合守卫的附加目标可能没有独立的 RESOURCE 记录，保留源码核对。
-{
-    runtime_targets < "$tmp_raw" || exit 1
-    python3 - <<'PY'
-import pathlib, re
-
-call_re = re.compile(r'\b(CasbinMiddlewareForPath|PageAuthz)(As)?\(\s*"([^"]+)"(?:\s*,\s*(?:"([A-Z]+)"|http\.Method(Get|Post|Put|Delete|Patch)))?')
-verb_re = re.compile(r'\.(GET|POST|PUT|DELETE|PATCH)\s*\(')
-devmode_re = re.compile(r'\bif\s+mw\.DevMode\(\)\s*\{')
-results = set()
-
-def strip_devmode_blocks(src):
-    """移除仅在 mw.DevMode() 下注册的分支块，避免 release 场景的源码兜底扫描误报开发路由。"""
-    out = []
-    i = 0
-    while True:
-        m = devmode_re.search(src, i)
-        if not m:
-            out.append(src[i:])
-            break
-        out.append(src[i:m.start()])
-        depth = 1
-        j = m.end()
-        in_str = None
-        while j < len(src) and depth > 0:
-            ch = src[j]
-            if in_str:
-                if ch == '\\' and in_str != '`':
-                    j += 2
-                    continue
-                if ch == in_str:
-                    in_str = None
-            elif ch in ('"', "'", '`'):
-                in_str = ch
-            elif ch == '{':
-                depth += 1
-            elif ch == '}':
-                depth -= 1
-            j += 1
-        # 用等量换行保留行号大致结构，避免上下文窗口误跨块。
-        out.append('\n' * src[m.start():j].count('\n'))
-        i = j
-    return ''.join(out)
-
-for path in pathlib.Path("internal").rglob("*.go"):
-    if path.name.endswith("_test.go"):
-        continue
-    raw_text = path.read_text(encoding="utf-8", errors="ignore")
-    text = strip_devmode_blocks(raw_text)
-    for m in call_re.finditer(text):
-        kind, as_suffix, obj, explicit_str, explicit_const = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5)
-        explicit_act = explicit_str or (explicit_const.upper() if explicit_const else "")
-        if explicit_act:
-            results.add(f"{explicit_act.upper()} {obj}")
-            continue
-        if kind == "PageAuthz" and not as_suffix:
-            results.add(f"GET {obj}")
-            continue
-        # 无显式 act 时按所在路由注册方法（.GET/.POST/.PUT/.DELETE/.PATCH）判定，禁止盲目展开为全部 5 种方法。
-        line_start = text.rfind("\n", 0, m.start()) + 1
-        ctx = text[max(0, line_start - 200):m.start()]
-        stmt_start = max(ctx.rfind(";"), ctx.rfind("\n\t"), ctx.rfind("\n"))
-        near = ctx[max(0, stmt_start):] if stmt_start >= 0 else ctx
-        verbs = verb_re.findall(near)
-        if not verbs:
-            verbs = verb_re.findall(ctx)
-        if verbs:
-            results.add(f"{verbs[-1]} {obj}")
-        else:
-            # 确实无法在局部定位 HTTP 动词时（如抽出的通用 helper）保守回落为记录占位注释不制造假阳性。
-            pass
-
-for item in sorted(results):
-    print(item)
-PY
-} | sort -u > "$tmp_forpath"
+# 直接核对实际注册的全部主授权、附加守卫及普通代调目标，避免从源码猜测方法。
+runtime_targets < "$tmp_raw" | sort -u > "$tmp_forpath"
 
 delegated_coverage "$tmp_policy" "$tmp_raw" | sort -u > "$tmp_delegated"
 cat "$tmp_policy" "$tmp_forpath" "$tmp_delegated" | sort -u > "$tmp_covered"
