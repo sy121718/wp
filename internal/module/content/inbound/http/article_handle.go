@@ -190,8 +190,8 @@ func (h *Handle) ArticleDetailPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	data := &contentdto.ArticleDetailPageResp{Form: contentservice.ArticleForm(item, projectID, nil), SelectedSiteID: siteID, SiteID: siteID}
-	if h.publishInstances == nil {
+	data := &contentdto.ArticleDetailPageResp{Form: contentservice.ArticleForm(item, projectID, nil), SelectedSiteID: siteID}
+	if h.publishInstances == nil || siteID == "" {
 		data.ArticlePublishBlockResp = articlePublishUnavailable(facing.Msg{Key: contentenums.PublishErrDepsMissing, Fallback: "发布能力未装配（装配缺陷），本页只显示文章内容。"})
 	} else {
 		data.ArticlePublishBlockResp, err = contentservice.ArticlePublication(ctx, h.publishInstances, h.projects, h.tpl, item, projectID, siteID, projects)

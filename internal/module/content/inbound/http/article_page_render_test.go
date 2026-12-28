@@ -334,7 +334,7 @@ func TestArticleEditPublishStates(t *testing.T) {
 		{
 			name: "已发布",
 			view: contentdto.ArticlePublishBlockResp{PublishConfigured: true, InstanceExists: true, Published: true,
-				URLPath: "/blog/hello-world", Stale: true,
+				URLPath: "/blog/hello-world", Stale: true, HasTemplates: true, Templates: []contentdto.TemplateOptionResp{{ID: "t1", Name: "切换模板", Version: 2}},
 				Publications: []contentdto.ArticlePublicPath{{Lang: "zh-CN", Path: "/blog/hello-world"}}},
 			want: []string{"/blog/hello-world", "内容有更新，产物待重建", "/admin/articles/rebuild",
 				`action="/admin/articles/rebuild"`},
@@ -343,7 +343,7 @@ func TestArticleEditPublishStates(t *testing.T) {
 		},
 		{
 			name: "可发布（有模板）",
-			view: contentdto.ArticlePublishBlockResp{PublishConfigured: true, ProjectID: "p1", Published: false, HasTemplates: true,
+			view: contentdto.ArticlePublishBlockResp{PublishConfigured: true, ProjectID: "p1", ProjectName: "官网", Published: false, HasTemplates: true,
 				DefaultURLPath: "/blog/hello-world",
 				Projects:       []contentdto.OptionResp{{ID: "p1", Name: "官网"}},
 				Templates:      []contentdto.TemplateOptionResp{{ID: "t1", Name: "文章详情", Version: 2}}},
@@ -375,8 +375,11 @@ func TestArticleEditPublishStates(t *testing.T) {
 			data.ArticlePublishBlockResp = tc.view
 			data.SelectedSiteID = "site-b"
 			body := renderAdminTemplate(t, "admin/content/article_detail.html", articleLayoutData(data))
+			if tc.view.HasTemplates && !tc.view.InstanceExists && !strings.Contains(htmltest.PostForm(t, body, "/admin/articles/publish"), `name="siteId" value="site-b"`) {
+				t.Error("发布表单缺少当前站点")
+			}
 			if tc.view.InstanceExists {
-				for _, action := range []string{"/admin/articles/rebuild", "/admin/articles/url"} {
+				for _, action := range []string{"/admin/articles/rebuild", "/admin/articles/url", "/admin/articles/switch-template"} {
 					form := htmltest.PostForm(t, body, action)
 					if !strings.Contains(form, `name="siteId" value="site-b"`) {
 						t.Errorf("%s 缺少当前站点", action)

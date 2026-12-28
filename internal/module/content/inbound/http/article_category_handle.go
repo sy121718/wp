@@ -7,6 +7,7 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	contentservice "go_wp/internal/module/content/service"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
@@ -182,7 +183,7 @@ func (h *Handle) ArticleCategoriesBulkDelete(c *web.Ctx) error {
 }
 
 func (h *Handle) ensureArticleCategoryArchive(ctx context.Context, req *contentdto.ArticleCategoryActionReq) (string, string, error) {
-	siteID, err := contentservice.ArticleSiteID(ctx, h.sites, req.ProjectID, req.SiteID)
+	siteID, err := contentservice.ArticleWriteSiteID(ctx, h.sites, req.ProjectID, req.SiteID)
 	if err != nil {
 		return "", "", err
 	}
@@ -204,7 +205,7 @@ func (h *Handle) ArticleCategoryPublish(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	_, err = h.publishInstances.Rebuild(ctx, &presentationdto.RebuildReq{ProjectID: req.ProjectID, SiteID: siteID, EntityID: req.ID})
+	_, err = h.publishInstances.Rebuild(ctx, &presentationdto.RebuildReq{ProjectID: req.ProjectID, SiteID: siteID, EntityID: req.ID, EntityType: contentcontract.EntityTypeArticleCategory, InstanceRole: contenttemplatecontract.TemplateRoleArchive})
 	return err
 }
 
@@ -226,7 +227,7 @@ func (h *Handle) ArticleCategoryResetArchive(c *web.Ctx) error {
 		return err
 	}
 	ctx := c.Context()
-	siteID, err := contentservice.ArticleSiteID(ctx, h.sites, req.ProjectID, req.SiteID)
+	siteID, err := contentservice.ArticleWriteSiteID(ctx, h.sites, req.ProjectID, req.SiteID)
 	if err != nil {
 		return err
 	}

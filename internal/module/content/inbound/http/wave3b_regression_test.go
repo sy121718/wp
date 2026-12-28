@@ -57,20 +57,10 @@ func (s *wave3bPublishPortStub) ReapplyPreset(_ context.Context, _ *presentation
 	return &presentationdto.InstanceResp{ID: "inst-1"}, nil
 }
 
-func TestWave3BResolveSiteIDFallsBackToDefault(t *testing.T) {
-	h := &Handle{sites: &wave3bDefaultSiteStub{site: &projectcontract.SiteResp{ID: "site-def", IsDefault: true}}}
-	if got := h.resolveSiteID(context.Background(), "p1", ""); got != "site-def" {
-		t.Fatalf("空 siteId 应回退默认站点，实际 %q", got)
-	}
-	if got := h.resolveSiteID(context.Background(), "p1", " site-explicit "); got != "site-explicit" {
-		t.Fatalf("显式 siteId 不应被覆盖，实际 %q", got)
-	}
-}
-
 func TestWave3BArticlePublishUsesDefaultSiteID(t *testing.T) {
 	pub := &wave3bPublishPortStub{}
 	h := &Handle{
-		sites:            &wave3bDefaultSiteStub{site: &projectcontract.SiteResp{ID: "site-def", IsDefault: true}},
+		sites:            &wave3bDefaultSiteStub{site: &projectcontract.SiteResp{ID: "site-def", ProjectID: "p1", IsDefault: true}},
 		publishInstances: pub,
 	}
 	r := web.New(nil)

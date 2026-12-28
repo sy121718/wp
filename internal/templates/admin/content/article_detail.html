@@ -4,11 +4,9 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{.Form.Title}}{{end}}
 {{block body()}}
-{{siteID := textOr(.SelectedSiteID, .SiteID ?? "")}}
 {{form := .Form}}
 {{listURL := route("admin.content.index")}}
-{{canPublish := canAccess("/api/presentation/create", "POST")}}
-{{canRebuild := canAccess("/api/presentation/rebuild", "POST")}}
+{{canPublish := canAccess("/admin/articles/publish", "POST")}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-nav">
@@ -21,10 +19,10 @@
             <a class="btn" href="{{ queryURL("/admin/articles/edit", "projectId", .ProjectID, "id", form.ID) }}" t="artsEdit">编辑</a>
             <a x-if='.["Published"]' class="btn" href="#article-publication" t="artViewOnline">查看线上</a>
             <a x-can x-if='.TemplateID != ""' class="btn" :href='queryURL("/workbench", "template", .TemplateID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID)' t="artEditTemplate">编辑详情页模板</a>
-            {{if .InstanceExists && canRebuild}}
+            {{if .InstanceExists}}
             <form x-action method="post" action="/admin/articles/rebuild" reload>
                 <input type="hidden" name="projectId" :value=".ProjectID">
-                <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
+                <input type="hidden" name="siteId" :value=".SelectedSiteID">
                 <input type="hidden" name="id" :value="form.ID">
                 <button class="btn" type="submit" t="artRepublish">重新发布</button>
             </form>
@@ -49,8 +47,7 @@
         <h2 t="artSourceDetail">原文章详情页</h2>
         <form x-if="len(.Projects) > 1" method="get" action="/admin/articles/detail">
             <input type="hidden" name="id" :value="form.ID">
-            <label class="form-label" for="article-scope" t="artProjectLabel">站点工程</label>
-            <select id="article-scope" name="projectId" class="form-select" required :value=".ProjectID">
+            <select x-field t:label="artProjectLabel|站点工程" id="article-scope" name="projectId" class="form-select" required :value=".ProjectID">
                 <option value="">—</option>
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
@@ -63,16 +60,12 @@
             <span x-if='!.["Stale"]' x-badge tone="success" t="artUpToDate">已是最新</span>
         </p>
         {{if .HasTemplates}}
-        {{curTpl := .CurrentTemplateID}}
         <p class="page-sub">{{if .RenderMode == "document"}}<span x-badge tone="info" t="artDocMode">独立文档</span>{{t("artDocModeHint", "本页已是独立文档：编辑器里的改动只影响这篇文章。")}}{{else}}<span x-badge tone="mute" t="artTplMode">跟随模板</span>{{end}}</p>
-        <form x-if="canRebuild" method="post" action="/admin/articles/switch-template" data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            <div data-write-result></div><div data-write-status role="status" hidden></div>
-            {{csrfField()}}
+        <form x-action method="post" action="/admin/articles/switch-template" reload>
             <input type="hidden" name="id" :value="form.ID">
             <input type="hidden" name="projectId" :value=".ProjectID">
-            <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
-            <label class="form-label" for="article-switch-template" t="artSwitchTpl">详情模板</label>
-            <select class="form-select" id="article-switch-template" name="templateId" :value="curTpl">
+            <input type="hidden" name="siteId" :value=".SelectedSiteID">
+            <select x-field t:label="artSwitchTpl|详情模板" class="form-select" id="article-switch-template" name="templateId" :value=".CurrentTemplateID">
                 <option value="" t="artFollowTpl">跟随默认模板</option>
                 <option x-for="tpl in .Templates" :value="tpl.ID">{{tpl.Name}}（v{{tpl.Version}}）</option>
             </select>
@@ -80,16 +73,11 @@
             <button class="btn" type="submit" t="artSwitchSend">切换模板并重新发布</button>
         </form>
         {{end}}
-        <form x-can method="post" action="/admin/articles/url" data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            <div data-write-result></div><div data-write-status role="status" hidden></div>
+        <form x-action method="post" action="/admin/articles/url" reload>
             <input type="hidden" name="projectId" :value=".ProjectID">
-            <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
-            {{csrfField()}}
+            <input type="hidden" name="siteId" :value=".SelectedSiteID">
             <input type="hidden" name="id" :value="form.ID">
-            <div class="field-label-row">
-                <label class="form-label" for="article-url-path" t="artPathLabel">修改访问路径</label>
-            </div>
-            <input class="form-input" id="article-url-path" type="text" name="newPath" :value='.URLPath' required>
+            <input x-field t:label="artPathLabel|修改访问路径" class="form-input" id="article-url-path" type="text" name="newPath" :value='.URLPath' required>
             <label class="checkbox">
                 <input type="checkbox" name="withRedirect" value="1" :checked=".Published">
                 {{t("artKeepRedirect", "旧链接保留 301 跳转（不勾则旧链接直接失效）")}}
@@ -101,22 +89,18 @@
         {{if .InstanceExists}}<p t="artRetryDetail">已有详情实例，但还没有可访问的产物。请重新发布。</p>
         {{else if .HasTemplates && canPublish}}
         <h3 t="artPublishHead">发布</h3>
-        <form method="post" action="/admin/articles/publish" id="article-publish-form" data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            <div data-write-result></div><div data-write-status role="status" hidden></div>
-            {{csrfField()}}
+        <form x-action method="post" action="/admin/articles/publish" id="article-publish-form" reload>
             <input type="hidden" name="id" :value="form.ID">
             <input type="hidden" name="projectId" :value=".ProjectID">
-            <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
-            {{range _, p := .Projects}}<p x-if="p.ID==.ProjectID" class="form-hint">{{t("artProjectLabel", "站点工程")}}：{{p.Name}}</p>{{end}}
-            <label class="form-label" for="article-publish-url" t="artUrlPathLabel">访问路径</label>
-            <input class="form-input" id="article-publish-url" type="text" name="urlPath" :value='.DefaultURLPath' required>
-            <label class="form-label" for="article-publish-template" t="artTemplateLbl">详情模板</label>
-            <select class="form-select" id="article-publish-template" name="templateId">
+            <input type="hidden" name="siteId" :value=".SelectedSiteID">
+            <p x-if=".ProjectName" class="form-hint"><span t="artProjectLabel">站点工程</span> {{.ProjectName}}</p>
+            <input x-field t:label="artUrlPathLabel|访问路径" class="form-input" id="article-publish-url" type="text" name="urlPath" :value='.DefaultURLPath' required>
+            <select x-field t:label="artTemplateLbl|详情模板" class="form-select" id="article-publish-template" name="templateId">
                 <option x-for="tpl in .Templates" :value="tpl.ID">{{tpl.Name}}（v{{tpl.Version}}）</option>
             </select>
             <button type="submit" class="btn btn-primary" t="artPublishSend">发布</button>
         </form>
-        {{else if .ProjectID}}
+        {{else if !.HasTemplates && .ProjectID}}
         <p class="empty-title" t="artNoDetail">这个工程还没有可用的文章详情模板。</p>
         {{else if len(.Projects)==0}}<a x-can class="btn" :href='route("admin.page.index")' t="artPickSite">先到页面管理创建工程</a>
         {{end}}

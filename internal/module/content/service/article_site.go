@@ -32,3 +32,24 @@ func ArticleSiteID(ctx context.Context, sites projectcontract.SiteReader, projec
 	}
 	return site.ID, nil
 }
+
+// ArticleWriteSiteID 单站工程允许省略站点，多站工程的单项发布必须指明目标，避免误写默认站点。
+func ArticleWriteSiteID(ctx context.Context, sites projectcontract.SiteReader, projectID, siteID string) (string, error) {
+	if projectID == "" {
+		return "", contentenums.Err(contentenums.PublishErrNoProject)
+	}
+	if sites == nil {
+		return "", contentenums.Err(contentenums.PublishErrUnavailable)
+	}
+	if strings.TrimSpace(siteID) != "" {
+		return ArticleSiteID(ctx, sites, projectID, siteID)
+	}
+	list, err := sites.ListSites(ctx, projectID)
+	if err != nil {
+		return "", err
+	}
+	if len(list) != 1 || list[0].ID == "" || list[0].ProjectID != projectID {
+		return "", contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	return list[0].ID, nil
+}

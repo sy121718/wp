@@ -2,64 +2,23 @@ package contenthttp
 
 import (
 	"context"
-	"strings"
 
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	contentservice "go_wp/internal/module/content/service"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
-	presentationenums "go_wp/internal/module/presentation/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
-
-// resolveSiteID 返回显式传入的 siteId；留空时回退为当前工程的默认站点。
-func (h *Handle) resolveSiteID(ctx context.Context, projectID, siteID string) string {
-	if s := strings.TrimSpace(siteID); s != "" {
-		return s
-	}
-	if h == nil || h.sites == nil || strings.TrimSpace(projectID) == "" {
-		return ""
-	}
-	defSite, err := h.sites.GetDefaultSite(ctx, projectID)
-	if err != nil || defSite == nil {
-		return ""
-	}
-	return strings.TrimSpace(defSite.ID)
-}
 
 func (h *Handle) ArticlePublish(c *web.Ctx) error {
 	form, err := binding.Form[contentdto.ArticlePublishReq](c)
 	if err != nil {
 		return err
 	}
-	id, projectID, siteID, urlPath, templateID := form.ID, form.ProjectID, h.resolveSiteID(c.Context(), form.ProjectID, form.SiteID), articleURLPath(form.URLPath), form.TemplateID
-
-	if h.publishInstances == nil {
-		return contentenums.Err(contentenums.PublishErrUnavailable)
-	}
-	if key, missing := articlePublishMissing(projectID, siteID, urlPath); missing {
-		return contentenums.Err(key)
-	}
-	inst, err := h.publishInstances.CreateInstance(c.Context(), &presentationdto.CreateInstanceReq{
-		EntityType: articleEntityType, EntityID: id,
-		URLPath: urlPath, ProjectID: projectID, SiteID: siteID, TemplateID: templateID,
-	})
-	if err != nil {
-		return err
-	}
-	var paths []presentationdto.ActiveInstancePath
-	if inst != nil && len(inst.Publications) != 0 {
-		paths, err = h.publishInstances.ActiveInstancePaths(siteID, inst.Publications)
-		if err != nil {
-			return err
-		}
-	}
-	if len(paths) == 0 {
-		return presentationenums.Err(presentationenums.ErrBuildFailed)
-	}
-	return nil
+	return contentservice.PublishArticle(c.Context(), h.sites, h.publishInstances, form)
 }
 
 func (h *Handle) ArticlesBulkPublish(c *web.Ctx) error {
@@ -99,28 +58,6 @@ func (h *Handle) bulkArticleInputs(ctx context.Context, req *contentdto.ArticleB
 	return h.svc.ArticlePublishInputs(ctx, req)
 }
 
-// articleURLPath 把发布路径归一为站点绝对路径；空串保持空串交由必填校验。
-func articleURLPath(p string) string {
-	if p != "" && !strings.HasPrefix(p, "/") {
-		return "/" + p
-	}
-	return p
-}
-
-// articlePublishMissing 按发布表单的必填顺序给第一条缺项 key；都不缺时 missing=false。
-func articlePublishMissing(projectID, siteID, urlPath string) (key string, missing bool) {
-	if projectID == "" {
-		return contentenums.PublishErrNoProject, true
-	}
-	if siteID == "" {
-		return contentenums.ErrInvalidParam, true
-	}
-	if urlPath == "" {
-		return contentenums.PublishErrNoURLPath, true
-	}
-	return "", false
-}
-
 func (h *Handle) ArticleRebuild(c *web.Ctx) error {
 	form, err := binding.Form[contentdto.ArticleRebuildReq](c)
 	if err != nil {
@@ -129,8 +66,12 @@ func (h *Handle) ArticleRebuild(c *web.Ctx) error {
 	if h.publishInstances == nil {
 		return contentenums.Err(contentenums.PublishErrUnavailable)
 	}
+	siteID, err := contentservice.ArticleWriteSiteID(c.Context(), h.sites, form.ProjectID, form.SiteID)
+	if err != nil {
+		return err
+	}
 	_, err = h.publishInstances.Rebuild(c.Context(), &presentationdto.RebuildReq{
-		EntityID: form.ID, ProjectID: form.ProjectID, SiteID: form.SiteID,
+		EntityID: form.ID, ProjectID: form.ProjectID, SiteID: siteID, EntityType: articleEntityType, InstanceRole: contenttemplatecontract.TemplateRoleDetail,
 	})
 	return err
 }
@@ -144,21 +85,7 @@ func (h *Handle) ArticleSwitchTemplate(c *web.Ctx) error {
 	if h.publishInstances == nil {
 		return contentenums.Err(contentenums.PublishErrUnavailable)
 	}
-	return articleSwitchTemplate(c.Context(), h, form)
-}
-
-// articleSwitchTemplate 找到文章详情实例并按所选模板重新发布。
-func articleSwitchTemplate(ctx context.Context, h *Handle, form *contentdto.ArticleSwitchTemplateReq) error {
-	inst, err := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
-		EntityType: articleEntityType, EntityID: form.ID, ProjectID: form.ProjectID, SiteID: h.resolveSiteID(ctx, form.ProjectID, form.SiteID),
-	})
-	if err != nil || inst == nil {
-		return presentationenums.Err(presentationenums.ErrNotFound)
-	}
-	_, err = h.publishInstances.ReapplyPreset(ctx, &presentationdto.ReapplyPresetReq{
-		InstanceID: inst.ID, ProjectID: form.ProjectID, TemplateID: strings.TrimSpace(form.TemplateID),
-	})
-	return err
+	return contentservice.SwitchArticleTemplate(c.Context(), h.sites, h.publishInstances, form)
 }
 
 func (h *Handle) ArticleUpdateURL(c *web.Ctx) error {
@@ -172,11 +99,15 @@ func (h *Handle) ArticleUpdateURL(c *web.Ctx) error {
 	if form.NewPath == "" {
 		return contentenums.Err(contentenums.PublishErrNewPathRequired)
 	}
+	siteID, err := contentservice.ArticleWriteSiteID(c.Context(), h.sites, form.ProjectID, form.SiteID)
+	if err != nil {
+		return err
+	}
 	_, err = h.publishInstances.UpdateURL(c.Context(), &presentationdto.UpdateURLReq{
 		EntityType:   articleEntityType,
 		EntityID:     form.ID,
 		ProjectID:    form.ProjectID,
-		SiteID:       form.SiteID,
+		SiteID:       siteID,
 		NewPath:      form.NewPath,
 		WithRedirect: form.WithRedirect,
 	})

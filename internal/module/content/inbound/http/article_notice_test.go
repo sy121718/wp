@@ -411,27 +411,103 @@ func TestArticlesBulkCategoryPublishUnpublishAndCategoryDelete(t *testing.T) {
 	}
 }
 
-// 同一篇文章在同工程内可投放到多个站点，表单未选站点时也不能用查询参数补齐。
+type articleWriteSites struct {
+	projectcontract.SiteReader
+	list []projectcontract.SiteResp
+	err  error
+}
+
+func (s articleWriteSites) ListSites(context.Context, string) ([]projectcontract.SiteResp, error) {
+	return s.list, s.err
+}
+func (s articleWriteSites) GetSite(_ context.Context, _, id string) (*projectcontract.SiteResp, error) {
+	for i := range s.list {
+		if s.list[i].ID == id {
+			return &s.list[i], nil
+		}
+	}
+	return &projectcontract.SiteResp{ID: id, ProjectID: "other"}, s.err
+}
+
+type articleSiteWrites struct {
+	articleBulkPublishStub
+	query    *presentationdto.GetByEntityReq
+	switched string
+}
+
+func (p *articleSiteWrites) GetByEntity(_ context.Context, req *presentationdto.GetByEntityReq) (*presentationdto.InstanceResp, error) {
+	p.query = req
+	return &presentationdto.InstanceResp{ID: "inst-" + req.SiteID}, nil
+}
+func (p *articleSiteWrites) ReapplyPreset(_ context.Context, req *presentationdto.ReapplyPresetReq) (*presentationdto.InstanceResp, error) {
+	p.switched = req.InstanceID
+	return nil, nil
+}
+
+// 查询参数不能补齐写入站点，多站工程无目标时不允许触碰任一实例。
 func TestArticlePublishActionsPreserveFormSite(t *testing.T) {
-	for _, site := range []string{"site-a", "site-b", ""} {
-		t.Run("site="+site, func(t *testing.T) {
-			pub := &articleBulkPublishStub{}
-			e := articleBulkPublishTestEngine(&articleBulkDeleteStub{}, pub)
-			form := url.Values{"projectId": {"project-1"}, "id": {"article-1"}}
-			if site != "" {
-				form.Set("siteId", site)
+	const second = "00000000-0000-4000-8000-000000000005"
+	sites := []projectcontract.SiteResp{{ID: importSiteID, ProjectID: importProjectID}, {ID: second, ProjectID: importProjectID}}
+	for _, tc := range []struct {
+		name, site, want string
+		count, code      int
+	}{
+		{"明确第一站", importSiteID, importSiteID, 2, 200},
+		{"明确第二站", second, second, 2, 200},
+		{"单站缺省", "", importSiteID, 1, 200},
+		{"多站缺省", "", "", 2, 400},
+		{"外部站点", importOtherID, "", 2, 404},
+		{"查站失败", "", "", 0, 500},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pub := &articleSiteWrites{}
+			reader := articleWriteSites{list: sites[:tc.count]}
+			if tc.count == 0 {
+				reader.err = errors.New("站点读取失败")
 			}
-			rec := articleBulkPostPath(e, "/admin/articles/rebuild?siteId=query-site", form)
-			rebuild := presentationdto.RebuildReq{EntityID: "article-1", ProjectID: "project-1", SiteID: site}
-			if rec.Code != http.StatusOK || len(pub.rebuilt) != 1 || pub.rebuilt[0] != rebuild {
-				t.Errorf("重建请求未保留表单上下文，状态 %d，请求 %+v", rec.Code, pub.rebuilt)
+			h := &Handle{sites: reader, publishInstances: pub}
+			r := web.New(nil)
+			pageview.InstallOnRouter(r)
+			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+			paths := map[string]func(*web.Ctx) error{
+				"/admin/articles/rebuild":         h.ArticleRebuild,
+				"/admin/articles/url":             h.ArticleUpdateURL,
+				"/admin/articles/switch-template": h.ArticleSwitchTemplate,
 			}
-			form.Set("newPath", "/news/updated")
-			form.Set("withRedirect", "1")
-			rec = articleBulkPostPath(e, "/admin/articles/url?siteId=query-site", form)
-			change := presentationdto.UpdateURLReq{EntityType: "article", EntityID: "article-1", ProjectID: "project-1", SiteID: site, NewPath: "/news/updated", WithRedirect: true}
-			if rec.Code != http.StatusOK || len(pub.changedURLs) != 1 || pub.changedURLs[0] != change {
-				t.Errorf("改址请求未保留表单上下文，状态 %d，请求 %+v", rec.Code, pub.changedURLs)
+			if tc.code != 200 {
+				paths["/admin/articles/publish"] = h.ArticlePublish
+				paths["/admin/article-categories/publish"] = h.ArticleCategoryPublish
+				paths["/admin/article-categories/reset"] = h.ArticleCategoryResetArchive
+			}
+			form := url.Values{"projectId": {importProjectID}, "id": {importArticleID}, "newPath": {"/news/updated"}, "withRedirect": {"1"}, "urlPath": {"/blog/new"}}
+			if tc.site != "" {
+				form.Set("siteId", tc.site)
+			}
+			for path, handler := range paths {
+				r.POST(path, handler)
+			}
+			for path := range paths {
+				rec := articleBulkPostPath(r, path+"?siteId="+importSiteID, form)
+				if rec.Code != tc.code {
+					t.Errorf("%s 状态=%d，期望=%d，响应=%s", path, rec.Code, tc.code, rec.Body.String())
+				}
+			}
+			if tc.code != 200 {
+				if len(pub.rebuilt)+len(pub.changedURLs)+len(pub.created) > 0 || pub.query != nil || pub.switched != "" {
+					t.Fatal("无合法站点时仍读写发布实例")
+				}
+				return
+			}
+			rebuild := presentationdto.RebuildReq{ProjectID: importProjectID, EntityID: importArticleID, SiteID: tc.want, EntityType: "article", InstanceRole: "detail"}
+			if len(pub.rebuilt) != 1 || pub.rebuilt[0] != rebuild {
+				t.Errorf("重建请求未保留表单上下文 %+v", pub.rebuilt)
+			}
+			change := presentationdto.UpdateURLReq{EntityType: "article", EntityID: importArticleID, ProjectID: importProjectID, SiteID: tc.want, NewPath: "/news/updated", WithRedirect: true}
+			if len(pub.changedURLs) != 1 || pub.changedURLs[0] != change {
+				t.Errorf("改址请求未保留表单上下文 %+v", pub.changedURLs)
+			}
+			if pub.query == nil || pub.query.SiteID != tc.want || pub.query.ProjectID != importProjectID || pub.query.EntityID != importArticleID || pub.switched != "inst-"+tc.want {
+				t.Errorf("切换模板未命中目标站点 %+v %s", pub.query, pub.switched)
 			}
 		})
 	}

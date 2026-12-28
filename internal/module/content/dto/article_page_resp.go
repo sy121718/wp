@@ -186,9 +186,8 @@ type ArticleDetailPageResp struct {
 
 	TemplateID string
 
-	// SelectedSiteID / SiteID 供文章详情页发布、重建、切换模板与改 URL 表单透传当前站点。
+	// SelectedSiteID 供文章详情页发布、重建、切换模板与改 URL 表单透传当前站点。
 	SelectedSiteID string
-	SiteID         string
 
 	ArticlePublishBlockResp
 }
@@ -262,6 +261,7 @@ type ArticleCopyPublicPath struct {
 // ArticlePublishBlockResp 是文章详情页发布区块的渲染数据。
 type ArticlePublishBlockResp struct {
 	PublishConfigured bool
+	ProjectName       string
 	ProjectID         string
 	InstanceExists    bool
 	Publications      []ArticlePublicPath
