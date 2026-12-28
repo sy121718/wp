@@ -1,4 +1,5 @@
 {{import "../components/manager_controls.html"}}
+{{canManage := canAccess("/api/ai/chat", "POST")}}
 {{q := .Query}}
 {{page := .Paging}}
 {{base := queryURL("/admin/ai/workbench/manage","panel",q.Panel,"projectId",q.ProjectID,"siteId",q.SiteID,"category",q.Category,"search",q.Search)}}
@@ -36,14 +37,14 @@
             </summary>
             <p class="aim-intro" t="wbBriefScope">仅供本人在上方所选范围使用。工程和各站点分别维护，不会自动共享。</p>
             <p class="aim-intro" t="wbBriefUse">开启自动记忆后，工作台回答会优先参考这条背景，并会发给所选模型。请勿填写个人隐私、密码或密钥。</p>
-            {{yield memoryEditor(item=.Background, backgroundKey=.BackgroundKey)}}
+            {{yield memoryEditor(allowed=canManage, item=.Background, backgroundKey=.BackgroundKey)}}
             {{if .Background}}{{yield forgetMemory(item=.Background)}}{{end}}
         </details>
         {{end}}
         <p class="aim-intro" t="aiRecallGuide">在工作台输入「记住品牌是晴窗」「更新记忆：品牌是初晴」或「忘记品牌」，即可管理当前范围的记忆。</p>
         <details class="aim-new">
             <summary t="aiMemAdd">新增记忆</summary>
-            {{yield memoryEditor()}}
+            {{yield memoryEditor(allowed=canManage)}}
         </details>
         <form method="get" action="/admin/ai/workbench/manage" data-read-target="#ai-manager" data-read-swap="outerHTML" class="aim-search">
             {{yield managerScope()}}
@@ -63,7 +64,7 @@
             <div class="aim-commands">
                 <details>
                     <summary t="aiManageEdit">编辑</summary>
-                    {{yield memoryEditor(item=item)}}
+                    {{yield memoryEditor(allowed=canManage, item=item)}}
                 </details>
                 {{yield forgetMemory(item=item)}}
             </div>
@@ -72,7 +73,7 @@
         <p class="aim-intro" t="aiPlanIntro">按北京时间运行，每次重新校验权限。巡检仅读取数据，结果保存在工作台任务中。</p>
         <details class="aim-new" data-schedule-draft>
             <summary t="aiManageCreate">创建巡检</summary>
-            {{yield planEditor()}}
+            {{yield planEditor(allowed=canManage)}}
         </details>
         <div x-if="!.Schedules" x-empty>{{t("aiPlanNone", "还没有巡检。可以从工作台问题或报告创建第一项。")}}</div>
         <article x-for="item in .Schedules" class="aim-row">
@@ -106,7 +107,7 @@
                 {{if item.CanChange}}
                 <details>
                     <summary t="aiManageEdit">编辑</summary>
-                    {{yield planEditor(item=item)}}
+                    {{yield planEditor(allowed=canManage, item=item)}}
                 </details>
                 {{if item.CanRun}}
                     {{if item.Frequency == "page_live"}}{{yield planAction(item=item,action="run",label=t("aiCheckNew","检查新发布"))}}

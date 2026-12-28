@@ -7,6 +7,7 @@
 {{block pageTitle()}}{{t("skTitle", "技能管理")}}{{end}}
 {{block body()}}
 {{canToggle := canAccess("/admin/ai/skills/toggle", "POST")}}
+{{canManageRepo := canToggle && canAccess("/admin/ai/skills", "GET") && canAccess("/api/project/list", "GET")}}
 {{canRun := canAccess("/admin/ai/skills/run", "POST")}}
 {{sel := .Selected}}
 {{canChat := canAccess("/api/ai/chat", "POST") && canAccess("/admin", "GET")}}
@@ -23,7 +24,7 @@
     </header>
 
     {{if sel}}
-    {{if canToggle && canAccess("/admin/ai/skills", "GET") && canAccess("/api/project/list", "GET")}}
+    {{if canManageRepo}}
     <details class="card card-body skill-repo" data-repo-import>
         <summary class="card-title" t="skRepoTitle">从 GitHub 导入工程技能</summary>
         <form data-write method="post" action="/admin/ai/skills/preview" enctype="multipart/form-data" data-write-target="#skill-review" data-write-swap="innerHTML" class="form-stack">
@@ -101,7 +102,7 @@
                                     <p x-if="!s.Offline" t="skRepoOnline">本次从 GitHub 公开仓库获取。</p>
                                     <code x-if="s.Revision">Git · {{s.Revision}}</code>
                                     <code>SHA-256 · {{s.Hash}}</code>
-                                    {{if canToggle && canAccess("/admin/ai/skills", "GET") && canAccess("/api/project/list", "GET")}}
+                                    {{if canManageRepo}}
                                     <button type="button" class="btn btn-sm" :data-repo-update="s.Repository" :data-repo-entry="s.Entry" t="skRepoUpdate">预览更新</button>
                                     {{range _, version := s.History}}
                                     <form data-write method="post" action="/admin/ai/skills/restore" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-stack" t:data-confirm="skRepoAsk|切换到所选历史版本？启停状态将保留。">

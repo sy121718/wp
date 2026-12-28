@@ -47,7 +47,7 @@ func decodeResearch(projectID string, task *seomodel.ResearchTask) (*seodto.Rese
 			return nil, nil, seoenums.Err(seoenums.ErrResearchFail)
 		}
 	}
-	return &seodto.ResearchResultResp{ProjectID: projectID, Reused: true, Country: p.Country, Language: p.Language, Device: p.Device, ObservedAt: task.StartedAt.UTC().Format(time.RFC3339),
+	return &seodto.ResearchResultResp{CanView: row.CanView, ProjectID: projectID, Reused: true, Country: p.Country, Language: p.Language, Device: p.Device, ObservedAt: task.StartedAt.UTC().Format(time.RFC3339),
 		RunID: row.ID, Action: row.Action, TitleKey: row.TitleKey, TitleFallback: row.TitleFallback, Status: row.Status, Cost: row.Cost, CostKnown: row.CostKnown, Currency: row.Currency, DurationMS: task.DurationMS, Output: output}, keys, nil
 }
 

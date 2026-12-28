@@ -40,7 +40,12 @@ func (s *Service) ReportsPage(ctx context.Context, projectID string) (*seodto.Re
 		Runs: []seodto.ReportRunRow{}, Limit: 20, MinImpr: 100,
 	}
 	for _, card := range resp.Reports {
-		resp.ReportIDs = append(resp.ReportIDs, card.ID)
+		if card.NeedsURL {
+			resp.URLReports = append(resp.URLReports, card.ID)
+		}
+		if card.NeedsSearch {
+			resp.SearchReports = append(resp.SearchReports, card.ID)
+		}
 	}
 	if selected == "" {
 		return resp, nil

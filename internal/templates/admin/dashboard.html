@@ -30,9 +30,12 @@
 {{if canAI && (.ActiveHomeTab ?? "") == "ai"}}{{activeHome = "ai"}}{{end}}
 {{projID := .ActiveProjectID ?? ""}}
 {{siteID := .ActiveSiteID ?? ""}}
+{{canChat := canAI && canAccess("/api/ai/chat", "POST")}}
+{{canResearch := canChat && canAccess("/admin/traffic/keywords", "GET")}}
+{{canSaveKnowledge := canAI && canAccess("/admin/knowledge", "GET") && canAccess("/admin/knowledge/documents/save", "POST")}}
 {{historyOK := canAI && canAccess("/api/ai/session/events", "GET")}}
 {{skillOK := canAI && canAccess("/api/project/list", "GET") && canAccess("/admin/ai/skills", "GET") && canAccess("/admin/ai/skills/run", "POST")}}
-{{replicaOK := canAI && canAccess("/api/ai/chat", "POST") && canAccess("/api/page/create", "POST")}}
+{{replicaOK := canChat && canAccess("/api/page/create", "POST")}}
 {{railOK := historyOK && canAccess("/api/ai/session/list", "GET")}}
 {{initTask := historyOK ? (.InitialTaskID ?? "") : ""}}
 
@@ -68,7 +71,7 @@
         </form>
         {{end}}
         <div x-if="canAI" class="dash-head-ai-actions">
-            {{if canAccess("/api/ai/chat","POST")}}
+            {{if canChat}}
             <button type="button" class="btn btn-sm dash-ai-new-btn ai-wb-operations" data-op-inbox data-wb-manage="operations" x-drawer-trigger
                     :src='queryURL("/admin/ai/workbench/manage/operations","projectId",projID,"siteId",siteID)' t:title="opTitle|经营行动" size="wide">
                 <span class="dash-view-tab-ico" aria-hidden="true">{{icon("chart-no-axes-combined")}}</span>
@@ -205,7 +208,7 @@
                               t:data-empty="wbPEmpty|无数据" t:data-stopped="wbPStopped|已中止"></span>
                     </li>
                 </template>
-                {{if canAccess("/api/ai/chat", "POST")}}
+                {{if canChat}}
                 <dialog class="ai-wb-reader ai-wb-guide" data-wb-guide aria-labelledby="wb-guide-title">
                     <header>
                         <strong id="wb-guide-title" t="guideFind">找功能</strong>
@@ -263,7 +266,7 @@
                         <span role="status"></span>
                     </div>
                 </template>
-                {{if canAccess("/api/ai/chat","POST") && canAccess("/admin/traffic/keywords","GET")}}
+                {{if canResearch}}
                 <template data-wb-seo-template>
                     <section class="ai-wb-seo" data-wb-seo-suggestion
                              t:data-busy="opBusy|请先处理工作台中未发送的内容、附件或正在运行的任务。"
@@ -291,14 +294,14 @@
                         <button type="button" class="btn btn-sm btn-ghost" data-wb-download>{{ icon("download") }} {{ t("wbDownloadMd", "导出 Markdown") }}</button>
                         <button type="button" class="btn btn-sm" data-wb-next t:data-seo="wbDraftSeo|根据上面的 SEO 报告，生成一篇可预演的文章草稿。先给我确认卡，不要发布。" t:data-reference="wbDraftPage|根据上面的建站报告，生成可预演的原创页面草稿。先给我确认卡，不要发布。" t:data-continue="wbContinue|回到输入框，核对后发送。">{{ icon("file-text") }} {{ t("wbNextDraft", "准备草稿") }}</button>
                         <button type="button" class="btn btn-sm" data-wb-manage="schedule" x-drawer-trigger src="/admin/ai/workbench/manage?panel=daily" t:title="aiManageCreate|创建巡检" size="wide">{{ icon("calendar-clock") }} {{ t("aiManageCreate", "创建巡检") }}</button>
-                        <button x-if='canAccess("/api/ai/chat","POST")' type="button" class="btn btn-sm" data-wb-manage="operations"
+                        <button x-if='canChat' type="button" class="btn btn-sm" data-wb-manage="operations"
                                 x-drawer-trigger :src='queryURL("/admin/ai/workbench/manage/operations","projectId",projID,"siteId",siteID)' t:title="opTitle|经营行动"
                                 size="wide" t="opReport">查看经营行动</button>
                         <button type="button" class="btn btn-sm" data-wb-retry-flow>{{ icon("refresh-cw") }} {{ t("wbTryFlow", "重新准备任务") }}</button>
                         <span role="status" data-wb-action-message t:data-busy="wbKeepDraft|请先处理输入框里尚未发送的内容。"></span>
                     </div>
                 </template>
-                <template x-if='canAccess("/admin/knowledge", "GET") && canAccess("/admin/knowledge/documents/save", "POST")' data-wb-save-template>
+                <template x-if='canSaveKnowledge' data-wb-save-template>
                     <section class="ai-wb-save" hidden>
                         <h3>{{ t("wbSaveReport", "存入工程知识库") }} · <span data-wb-save-name></span></h3>
                         <form x-action method="post" action="/admin/knowledge/documents/save" feedback="inline">
@@ -325,7 +328,7 @@
                     <div class="ai-wb-reader-body" tabindex="0"></div>
                     <footer>
                         <div data-wb-reader-tools></div>
-                        {{if canAccess("/admin/knowledge","GET") && canAccess("/admin/knowledge/documents/save","POST")}}
+                        {{if canSaveKnowledge}}
                         <button type="button" class="btn btn-sm" data-wb-save-open hidden>{{ icon("book-open") }} {{ t("wbSaveReport", "存入工程知识库") }}</button>
                         {{end}}
                     </footer>
@@ -432,7 +435,7 @@
                     </button>
                     {{end}}
                     <span class="text-mute text-sm" data-wb-task-note hidden></span>
-                    <button x-if='canAccess("/api/ai/chat","POST")' type="button" class="btn btn-sm" data-operation-return hidden t="opReport">查看经营行动</button>
+                    <button x-if='canChat' type="button" class="btn btn-sm" data-operation-return hidden t="opReport">查看经营行动</button>
                 </div>
                 <div class="ai-wb-stream">
                     <div class="ai-wb-turns" data-wb-turns aria-live="polite"></div>
@@ -619,7 +622,7 @@
                         </button>
                     </div>
                     <div class="ai-wb-composer">
-                        {{if canAccess("/api/ai/chat", "POST")}}{{yield browserPanel(replica=replicaOK)}}{{end}}
+                        {{if canChat}}{{yield browserPanel(replica=replicaOK)}}{{end}}
                         <div class="ai-wb-compose-head">
                             <div class="ai-wb-assist" role="radiogroup" t:aria-label="wbAssist|工作方式">
                                 <button type="button" class="ai-wb-workflow-btn is-active" role="radio" aria-checked="true" data-wb-assist="standard" t="wbAstandard">日常助手</button>
@@ -655,7 +658,7 @@
                         </div>
                         <div class="ai-wb-experts" data-wb-experts hidden
                              t:data-prompt="wbKwPrompt|请分析这份已保存的关键词报告，按搜索意图分组，指出机会和数据缺口，给出可人工核对的商品 SEO 标题和描述草案。">
-                            {{if canAccess("/admin/traffic/keywords","GET")}}
+                            {{if canResearch}}
                             <label><span t="wbKwSource">关键词研究报告</span>
                                 <select class="form-select" data-wb-native data-wb-research>
                                     <option value="" t="wbKwNone">不附加报告</option>
@@ -750,7 +753,7 @@
                         </div>
                     </div>
                     <div class="ai-wb-shortcuts">
-                        <button type="button" class="btn btn-ghost btn-sm" x-if='canAccess("/api/ai/chat", "POST")' data-wb-guide-open>{{icon("search")}} {{t("guideFind", "找功能")}}</button>
+                        <button type="button" class="btn btn-ghost btn-sm" x-if='canChat' data-wb-guide-open>{{icon("search")}} {{t("guideFind", "找功能")}}</button>
                         <button x-if="replicaOK" type="button" class="btn btn-ghost btn-sm" data-wb-replica-open>{{icon("copy")}} {{t("wbReplica", "复刻为草稿")}}</button>
                         {{if skillOK}}
                         <button type="button" class="btn btn-ghost btn-sm" data-wb-skill-open>{{icon("book-open")}} {{t("skContent", "内容技能")}}</button>

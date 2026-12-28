@@ -2,7 +2,8 @@
 {* 可视化编辑器：组件与检查器共用左栏，画布居中，结构树独立浮动。 *}
 
 {{isTemplate := .isTemplate ?? false}}
-{{showAI := !isTemplate && canAccess("/api/ai/chat", "POST")}}
+{{canChat := canAccess("/api/ai/chat", "POST")}}
+{{showAI := !isTemplate && canChat}}
 {{wbTitle := .title ?? ""}}
 {{if !wbTitle}}
     {{subject := .titleSubject ?? ""}}
@@ -144,9 +145,9 @@
                 <input type="search" class="wb-entity-switcher-input form-input form-input--sm" id="wb-entity-switcher-input" t:placeholder="wbSwitchPh|搜索并切换预览实体…" t:aria-label="wbSwitchEnt|预览实体" autocomplete="off">
                 <div class="wb-entity-switcher-list" id="wb-entity-switcher-list" hidden></div>
             </div>
-            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='sprintf("/workbench/template/preview?%s", .previewQS)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
+            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='withQuery("/workbench/template/preview", .previewQS)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
             {{else if not .isBlock}}
-            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='.previewQS ? sprintf("/workbench/preview?%s", .previewQS) : sprintf("/workbench/preview?id=%s", .pageId)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
+            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='.previewQS ? withQuery("/workbench/preview", .previewQS) : queryURL("/workbench/preview", "id", .pageId)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
             <button type="button" class="wb-btn wb-btn-primary" id="wb-publish">{{t("wbActionPublish", "发布")}}</button>
             {{end}}
 
@@ -190,7 +191,7 @@
             <button type="submit" value="save" class="wb-btn wb-btn-primary" t="wbExitSave">保存并返回</button>
         </form>
     </dialog>
-{{if canAccess("/api/ai/chat", "POST")}}
+{{if canChat}}
     {{include "block_assistant.html"}}
     {{end}}
 {{if showAI}}

@@ -16,7 +16,7 @@
         · {{t("kwDuration", "耗时")}} {{result.DurationMS}} ms
         · {{t("kwArtifacts", "原始记录")}} {{result.Artifacts}}
     </p>
-    {{if result.ProjectID && result.RunID && (result.Status == "completed" || result.Status == "partial") && canAccess("/admin/traffic/keywords","GET")}}
+    {{if result.CanView && canAccess("/admin/traffic/keywords","GET")}}
     <div class="action-row">
         {{if canAccess("/admin","GET") && canAccess("/api/ai/chat","POST")}}
         <a class="btn btn-primary btn-sm" data-kw-analyze :href='queryURL("/admin","tab","ai","project",result.ProjectID,"research",result.RunID)' t="kwAnalyze">交给工作台专家分析</a>

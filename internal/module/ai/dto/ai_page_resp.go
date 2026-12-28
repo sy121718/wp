@@ -22,8 +22,6 @@ type McpPageResp struct {
 	HasRevoked bool
 	// HideRevoked 表示当前视图已把已撤销行过滤掉（同一份数据，只是显示口径不同）。
 	HideRevoked bool
-	// PanelURL 是面板自身地址：隐藏开关按它重取整块面板。
-	PanelURL string
 }
 
 // ScopeOption 是 MCP 接入页的权限点选项。

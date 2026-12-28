@@ -154,7 +154,7 @@ func (p *OpenAPIToolProvider) ReviewTool(ctx context.Context, uid int64, req *ai
 		return nil, err
 	}
 	for _, row := range out.Tools {
-		if row.ToolKey == req.ToolKey && row.Version == req.Version && row.State == "enabled" && row.Allowed && row.Metric != "" {
+		if row.ToolKey == req.ToolKey && row.Version == req.Version && row.CanReview {
 			return p.readReview(ctx, out.Scope, row)
 		}
 	}

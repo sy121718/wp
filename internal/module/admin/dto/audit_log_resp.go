@@ -68,6 +68,7 @@ type AuditEntries[T any] struct {
 // AuditReport 保留两个独立分页结果；一侧查询失败时另一侧仍可使用。
 type AuditReport struct {
 	RequestedTab               string
+	OpsFiltered, SetsFiltered  bool
 	Summary                    AuditSummaryResp
 	Ops                        AuditEntries[AuditLogItem]
 	OpsFilter                  AuditLogQuery

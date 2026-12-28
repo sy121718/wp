@@ -81,6 +81,17 @@ func (s *Service) KeywordsPage(ctx context.Context, projectID string, id int64) 
 		Projects: projects, Selected: selected, Actions: researchCatalog,
 		Runs: []seodto.ResearchRunRow{}, Limit: 20, Country: "United States", Language: "en",
 	}
+	for _, a := range resp.Actions {
+		if a.NeedsKeywords {
+			resp.KeywordActions = append(resp.KeywordActions, a.ID)
+		}
+		if a.NeedsTarget {
+			resp.TargetActions = append(resp.TargetActions, a.ID)
+		}
+		if a.NeedsDevice {
+			resp.DeviceActions = append(resp.DeviceActions, a.ID)
+		}
+	}
 	if id != 0 {
 		if id < 0 || selected == "" || selected != projectID {
 			return nil, seoenums.Err(seoenums.ErrResearchInvalid)
@@ -230,6 +241,7 @@ func (s *Service) RunResearch(ctx context.Context, req *seodto.ResearchRunReq) (
 		costText = researchCostText(cost)
 	}
 	return &seodto.ResearchResultResp{
+		CanView:   canViewResearch(task),
 		ProjectID: projectID, Country: params.Country, Language: params.Language, Device: params.Device, ObservedAt: task.StartedAt.UTC().Format(time.RFC3339),
 		RunID: task.ID, Action: params.Action, TitleKey: card.TitleKey,
 		TitleFallback: card.TitleFallback, Status: task.Status, Cost: costText,
@@ -786,10 +798,14 @@ func researchTableSchema(action string) (seodto.ReportTable, []string) {
 	}
 }
 
+func canViewResearch(task *seomodel.ResearchTask) bool {
+	return task.ID > 0 && task.ProjectID != "" && (task.Status == "completed" || task.Status == "partial")
+}
+
 func researchRunRowOf(task *seomodel.ResearchTask) seodto.ResearchRunRow {
 	card, _ := researchCardOf(task.Action)
 	row := seodto.ResearchRunRow{
-		CanView: task.Status == "completed" || task.Status == "partial", ID: task.ID, Action: task.Action, TitleKey: card.TitleKey, TitleFallback: card.TitleFallback,
+		CanView: canViewResearch(task), ID: task.ID, Action: task.Action, TitleKey: card.TitleKey, TitleFallback: card.TitleFallback,
 		Status: task.Status, Currency: task.Currency, StartedAt: task.StartedAt.Format("2006-01-02 15:04"),
 		Error: task.Error,
 	}

@@ -13,10 +13,7 @@
 {{sum := .Summary}}
 {{f := .OpsFilter}}
 {{sf := .SetsFilter}}
-{{opsFiltered := f.Keyword != "" || f.Module != "" || f.Method != "" || f.ActionType != "" || f.Operator != "" || f.Status != "" || f.DateFrom != "" || f.DateTo != ""}}
-{{setsFiltered := sf.Keyword != "" || sf.Module != "" || sf.Operator != "" || sf.DateFrom != "" || sf.DateTo != ""}}
-{{tab := lower(trimSpace(.RequestedTab))}}
-{{isSetTab := tab != "ops" && (tab == "settings" || setsFiltered || sf.Page != "")}}
+{{isSetTab := .RequestedTab != "ops" && (.RequestedTab == "settings" || .SetsFiltered || sf.Page != "")}}
 <div class="stack">
 
     {{yield auditTabs(act=(isSetTab ? "settings" : "ops"))}}
@@ -24,23 +21,23 @@
     <div x-if="!.InvalidProject" class="settings-summary-grid" role="region" t:aria-label="auditSumRegion|审计统计概览">
         <a class="settings-summary-card audit-stat-link" href="/admin/system/audit-logs?tab=ops">
             <span class="settings-summary-kicker" t="auditSumTotal">操作记录总数</span>
-            <span class="settings-summary-value tabular-nums">{{sprintf("%v", sum.Total)}}</span>
+            <span class="settings-summary-value tabular-nums">{{sum.Total}}</span>
             <span class="settings-summary-sub" t="auditTotalSub">全站追加式操作流水</span>
         </a>
         <div class="settings-summary-card">
             <span class="settings-summary-kicker" t="auditSumToday">今日操作</span>
-            <span class="settings-summary-value tabular-nums">{{sprintf("%v", sum.Today)}}</span>
+            <span class="settings-summary-value tabular-nums">{{sum.Today}}</span>
             <span class="settings-summary-sub" t="auditTodaySub">含写操作、导出与登录登出</span>
         </div>
         <a class="settings-summary-card audit-stat-link" href="/admin/system/audit-logs?tab=ops&status=fail">
             <span class="settings-summary-kicker" t="auditSumFail">异常 / 失败</span>
-            <span :class='classList("settings-summary-value tabular-nums", "text-danger", sum.Failed > 0)'>{{sprintf("%v", sum.Failed)}}</span>
+            <span :class='classList("settings-summary-value tabular-nums", "text-danger", sum.Failed > 0)'>{{sum.Failed}}</span>
             <span class="settings-summary-sub" t="auditSumFailSub">HTTP 4xx / 5xx 记录</span>
         </a>
         <a class="settings-summary-card audit-stat-link" href="/admin/system/audit-logs?tab=settings">
             <span class="settings-summary-kicker" t="auditSumOps">活跃操作人</span>
-            <span class="settings-summary-value tabular-nums">{{sprintf("%v", sum.ActiveOperators)}}</span>
-            <span class="settings-summary-sub">{{ t("auditSumSetSub", "设置变更累计") }} {{sprintf("%v", sum.SettingTotal)}} {{ t("auditUnitRow", "条") }}</span>
+            <span class="settings-summary-value tabular-nums">{{sum.ActiveOperators}}</span>
+            <span class="settings-summary-sub">{{ t("auditSumSetSub", "设置变更累计") }} {{sum.SettingTotal}} {{ t("auditUnitRow", "条") }}</span>
         </a>
     </div>
 
@@ -102,14 +99,14 @@
                     <input type="hidden" name="preset" value="custom" data-wb-preset-value>
                 </div>
             </div>
-            <a x-filter-reset :href='"/admin/system/audit-logs?tab=ops"' :active="opsFiltered"></a>
+            <a x-filter-reset href="/admin/system/audit-logs?tab=ops" :active=".OpsFiltered"></a>
         </form>
         </section>
 
         {{if !.InvalidIDs && !.OpsFailed}}
         <section x-list-card>
             <template x-slot="actions">
-                <span x-badge tone="mute">{{ t("auditTotal", "共") }} {{sprintf("%v", .Ops.Page.Total)}}</span>
+                <span x-badge tone="mute">{{ t("auditTotal", "共") }} {{.Ops.Page.Total}}</span>
             </template>
             {{yield listExport(url="/admin/system/audit-logs/export") content}}
                 {{yield exportColumn(name="time", label=t("auditColTime", "时间"))}}
@@ -181,7 +178,7 @@
                             </td>
                             <td class="audit-path-cell text-sm" t:data-label="auditColPath|请求路径" :title="row.Path"><code>{{row.Path}}</code></td>
                             <td class="tabular-nums" t:data-label="auditColRes|状态 / 耗时">
-                                {{if row.StatusCode >= 500}}<span x-badge tone="danger">{{sprintf("%v", row.StatusCode)}}</span>{{else if row.StatusCode >= 400}}<span x-badge tone="warn">{{sprintf("%v", row.StatusCode)}}</span>{{else}}<span x-badge tone="success">{{sprintf("%v", row.StatusCode)}}</span>{{end}}
+                                <span x-badge :tone='row.StatusCode >= 500 ? "danger" : (row.StatusCode >= 400 ? "warn" : "success")'>{{row.StatusCode}}</span>
                                 <span class="text-mute text-sm">{{row.LatencyMs}} ms</span>
                             </td>
                             <td t:data-label="auditColDet|详情" class="peek-cell">
@@ -241,14 +238,14 @@
                     <input type="hidden" name="setPreset" value="custom" data-wb-preset-value>
                 </div>
             </div>
-            <a x-filter-reset :href='"/admin/system/audit-logs?tab=settings"' :active="setsFiltered"></a>
+            <a x-filter-reset :href='sf.ProjectID ? queryURL("/admin/system/audit-logs?tab=settings", "project", sf.ProjectID) : "/admin/system/audit-logs?tab=settings"' :active=".SetsFiltered"></a>
         </form>
         </section>
 
         {{if !.InvalidProject && !.SetsFailed}}
         <section x-list-card>
             <template x-slot="actions">
-                <span x-badge tone="mute">{{ t("auditTotal", "共") }} {{sprintf("%v", .Sets.Page.Total)}}</span>
+                <span x-badge tone="mute">{{ t("auditTotal", "共") }} {{.Sets.Page.Total}}</span>
             </template>
             <table x-table class="data-table">
                 <template x-slot="head">

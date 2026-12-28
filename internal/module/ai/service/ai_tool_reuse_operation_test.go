@@ -110,3 +110,27 @@ func TestReviewToolLiveEvidence(t *testing.T) {
 		}
 	}
 }
+
+func TestManagedToolActionEligibility(t *testing.T) {
+	for _, tc := range []struct {
+		state                           string
+		allowed                         bool
+		metric                          string
+		enable, ignore, disable, review bool
+	}{
+		{"suggested", true, "", true, true, false, false},
+		{"suggested", false, "", false, true, false, false},
+		{"enabled", true, "outOfStock", false, false, true, true},
+		{"enabled", false, "outOfStock", false, false, true, false},
+		{"enabled", true, "", false, false, true, false},
+		{"disabled", true, "", true, false, false, false},
+		{"ignored", true, "", false, false, false, false},
+		{"unknown", true, "", false, false, false, false},
+	} {
+		item := ManagedTool{ReusableTool: aimodel.ReusableTool{State: tc.state}, Allowed: tc.allowed, Metric: tc.metric}
+		item.resolveActions()
+		if item.CanEnable != tc.enable || item.CanIgnore != tc.ignore || item.CanDisable != tc.disable || item.CanReview != tc.review {
+			t.Errorf("工具资格与预期不符，输入 %+v，结果 %+v", tc, item)
+		}
+	}
+}

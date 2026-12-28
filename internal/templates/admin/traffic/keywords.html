@@ -65,22 +65,9 @@
             {{csrfField()}}
             <input type="hidden" name="project" :value="sel">
             <p class="form-hint" data-write-status role="status" hidden></p>
-            {{kwIDs := ""}}{{targetIDs := ""}}{{deviceIDs := ""}}
-            {{firstAction := ""}}
-            {{range _, a := .Actions}}
-            {{if firstAction == ""}}{{firstAction = a.ID}}{{end}}
-            {{if a.NeedsKeywords}}{{kwIDs = kwIDs + a.ID + ","}}{{end}}
-            {{if a.NeedsTarget}}{{targetIDs = targetIDs + a.ID + ","}}{{end}}
-            {{if a.NeedsDevice}}{{deviceIDs = deviceIDs + a.ID + ","}}{{end}}
-            {{end}}
-            {{kwHidden := ""}}{{targetHidden := ""}}{{deviceHidden := ""}}
-            {{range _, a := .Actions}}
-            {{if a.ID == firstAction}}
-            {{if !a.NeedsKeywords}}{{kwHidden = "hidden"}}{{end}}
-            {{if !a.NeedsTarget}}{{targetHidden = "hidden"}}{{end}}
-            {{if !a.NeedsDevice}}{{deviceHidden = "hidden"}}{{end}}
-            {{end}}
-            {{end}}
+            {{kwIDs := join(.KeywordActions, ",")}}
+            {{targetIDs := join(.TargetActions, ",")}}
+            {{deviceIDs := join(.DeviceActions, ",")}}
             {{if !.DataForSEOReady}}
             <div x-alert tone="warning" t:title="kwNoCredT|还没有配置 DataForSEO" live="polite">
                 <p t="kwNoCredB">关键词研究走 DataForSEO 接口；凭据没配好时提交必然失败。</p>
@@ -94,16 +81,16 @@
                 <input x-field t:label="kwCountry|国家/地区" class="form-input" id="kw-country" name="country" :value=".Country" maxlength="100">
                 <input x-field t:label="kwLanguage|语言" class="form-input" id="kw-language" name="language" :value=".Language" maxlength="20">
                 <select x-field t:label="kwDevice|设备" class="form-select" id="kw-device" name="device"
-                        data-show-if-field="action" :data-show-if-value="deviceIDs" :field-hidden='deviceHidden != ""'>
+                        data-show-if-field="action" :data-show-if-value="deviceIDs" :field-hidden='len(.Actions) > 0 && !.Actions[0].NeedsDevice'>
                     <option value="desktop" t="kwDevDesk">桌面端</option>
                     <option value="mobile" t="kwDevMobile">移动端</option>
                 </select>
                 <input x-field t:label="kwLimit|返回条数" class="form-input" type="number" id="kw-limit" name="limit" min="1" max="100" step="1" :value='.Limit'>
                 <input x-field t:label="kwTarget|目标域名/URL" class="form-input" id="kw-target" name="target" maxlength="2000" placeholder="example.com"
-                       data-show-if-field="action" :data-show-if-value="targetIDs" :field-hidden='targetHidden != ""'>
+                       data-show-if-field="action" :data-show-if-value="targetIDs" :field-hidden='len(.Actions) > 0 && !.Actions[0].NeedsTarget'>
             </div>
             <textarea x-field t:label="kwKeywords|关键词" class="form-textarea" id="kw-keywords" name="keywords" rows="4" maxlength="4000" t:placeholder="kwKeywordsPh|每行一个关键词，SERP 最多 5 个"
-                      data-show-if-field="action" :data-show-if-value="kwIDs" :field-hidden='kwHidden != ""'></textarea>
+                      data-show-if-field="action" :data-show-if-value="kwIDs" :field-hidden='len(.Actions) > 0 && !.Actions[0].NeedsKeywords'></textarea>
             {{if .DataForSEOReady}}
             <p class="form-hint" id="kw-cost-note" t="kwReuseRule">相同条件下优先复用 24 小时内的已完成或部分结果。发起新请求会按 DataForSEO 的实际用量收费。</p>
             <label class="checkbox check-line">

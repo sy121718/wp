@@ -29,14 +29,15 @@ type ResearchRunRow struct {
 
 // ResearchPageResp 是关键词研究页的数据。
 type ResearchPageResp struct {
-	Result   *ResearchResultResp
-	Projects []ProjectOption
-	Selected string
-	Actions  []ResearchActionCard
-	Runs     []ResearchRunRow
-	Limit    int
-	Country  string
-	Language string
+	KeywordActions, TargetActions, DeviceActions []string
+	Result                                       *ResearchResultResp
+	Projects                                     []ProjectOption
+	Selected                                     string
+	Actions                                      []ResearchActionCard
+	Runs                                         []ResearchRunRow
+	Limit                                        int
+	Country                                      string
+	Language                                     string
 
 	// DataForSEOReady 表示 DataForSEO 凭据已配置（未配置时拉取必然失败，页面直接引导去配置）。
 	DataForSEOReady bool
@@ -44,6 +45,7 @@ type ResearchPageResp struct {
 
 // ResearchResultResp 是新建或复用批次的结果。
 type ResearchResultResp struct {
+	CanView                               bool
 	ProjectID                             string
 	Reused                                bool
 	Country, Language, Device, ObservedAt string

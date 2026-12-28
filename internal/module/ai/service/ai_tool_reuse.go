@@ -38,11 +38,12 @@ var repositoryToolPattern = regexp.MustCompile(`^repo_[0-9a-f]{24}$`)
 
 type ManagedTool struct {
 	aimodel.ReusableTool
-	Path, Metric, Lesson string
-	operationID          string
-	operationVersion     int64
-	Permissions          []string
-	Allowed              bool
+	Path, Metric, Lesson                        string
+	operationID                                 string
+	operationVersion                            int64
+	Permissions                                 []string
+	Allowed                                     bool
+	CanEnable, CanIgnore, CanDisable, CanReview bool
 }
 type ToolManager struct {
 	Scope                 aimodel.ToolScope
@@ -50,6 +51,14 @@ type ToolManager struct {
 	Pending               int
 	Tools                 []ManagedTool
 	Repository            []aidto.WorkbenchSkillItem
+}
+
+// resolveActions 与提交时共用合法状态迁移。撤权后仍可忽略建议或停用工具。
+func (item *ManagedTool) resolveActions() {
+	item.CanEnable = item.Allowed && reuseDecision(item.State, "enable") != ""
+	item.CanIgnore = reuseDecision(item.State, "ignore") != ""
+	item.CanDisable = reuseDecision(item.State, "disable") != ""
+	item.CanReview = item.Allowed && item.Metric != "" && item.State == "enabled"
 }
 
 func reuseDecision(prior, action string) string {
@@ -171,7 +180,8 @@ func (p *OpenAPIToolProvider) authorizedTools(ctx context.Context, uid int64, sc
 		if item.Metric != "" && !item.Allowed {
 			continue
 		}
-		if row.State == "suggested" && item.Allowed {
+		item.resolveActions()
+		if item.CanIgnore && item.CanEnable {
 			out.Pending++
 		}
 		out.Tools = append(out.Tools, item)

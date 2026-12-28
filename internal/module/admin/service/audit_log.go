@@ -123,7 +123,9 @@ func (s *Service) AuditReport(ctx context.Context, q *admindto.AuditReportQuery)
 	}
 	ops, err := auditOperations(q.AuditLogQuery)
 	report := &admindto.AuditReport{
-		RequestedTab: q.Tab,
+		RequestedTab: strings.ToLower(strings.TrimSpace(q.Tab)),
+		OpsFiltered:  len(ops.IDs) > 0 || ops.Keyword != "" || ops.Module != "" || ops.Method != "" || ops.ActionType != "" || ops.Operator != "" || ops.Status != "" || ops.DateFrom != "" || ops.DateTo != "",
+		SetsFiltered: f.Keyword != "" || f.Module != "" || f.Operator != "" || f.DateFrom != "" || f.DateTo != "",
 		OpsFilter:    ops, SetsFilter: f,
 		InvalidIDs:     err != nil,
 		InvalidProject: f.ProjectID != "" && (len(f.ProjectID) != 36 || uuid.Validate(f.ProjectID) != nil),

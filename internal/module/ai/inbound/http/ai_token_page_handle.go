@@ -42,7 +42,6 @@ func (h *Handle) renderTokens(c *web.Ctx, mineOnly bool) (web.Result, error) {
 			"HasRevoked":  data.HasRevoked,
 			"HideRevoked": data.HideRevoked,
 			"MineOnly":    data.MineOnly,
-			"PanelURL":    data.PanelURL,
 		}), nil
 	}
 	return c.View(TokensPageTemplate, data), nil
@@ -67,7 +66,6 @@ func (h *Handle) tokenPageData(c *web.Ctx, mineOnly, hideRevoked bool) (*aidto.M
 		Tokens:       rows,
 		HasRevoked:   hasRevoked,
 		HideRevoked:  hideRevoked,
-		PanelURL:     c.Request().URL.Path,
 		ScopeOptions: utils.AnySlice(opts),
 		ScopeGroups:  utils.AnySlice(scopeGroupsOf(opts)),
 		MineOnly:     mineOnly,

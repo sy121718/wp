@@ -33,15 +33,15 @@ type ReportRunRow struct {
 
 // ReportsPageResp 是报告目录页的数据。
 type ReportsPageResp struct {
-	Projects       []ProjectOption
-	Sites          []projectcontract.SiteResp
-	Selected       string
-	SelectedSiteID string
-	Reports        []ReportCard
-	Runs           []ReportRunRow
-	Limit          int
-	MinImpr        int
-	ReportIDs      []string
+	Projects                  []ProjectOption
+	Sites                     []projectcontract.SiteResp
+	Selected                  string
+	SelectedSiteID            string
+	Reports                   []ReportCard
+	Runs                      []ReportRunRow
+	Limit                     int
+	MinImpr                   int
+	URLReports, SearchReports []string
 
 	// GoogleBound 表示该工程已绑定 GSC 或 GA4（未绑定时报告只能跑站内信号）。
 	GoogleBound bool

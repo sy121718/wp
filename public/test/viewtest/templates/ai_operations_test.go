@@ -129,7 +129,7 @@ func TestOperationReviewTools(t *testing.T) {
 		ProjectName: "示例商城", Scope: aimodel.ToolScope{ProjectID: "p"},
 		Tools: []aiservice.ManagedTool{{
 			ReusableTool: aimodel.ReusableTool{ToolKey: "my_review_outOfStock", State: "suggested", Version: 2, UseCount: 4, Evidence: 3, LastSeen: time.Date(2026, 1, 17, 9, 30, 0, 0, time.UTC)},
-			Metric:       "outOfStock", Lesson: "核对订单后补货", Path: "/api/v1/inventory/alerts", Allowed: true,
+			Metric:       "outOfStock", Lesson: "核对订单后补货", Path: "/api/v1/inventory/alerts", Allowed: true, CanEnable: true, CanIgnore: true,
 			Permissions: []string{"GET /api/inventory/stock/alert"},
 		}},
 	}
@@ -146,6 +146,8 @@ func TestOperationReviewTools(t *testing.T) {
 		t.Fatal("未启用工具出现复查入口")
 	}
 	tools.Tools[0].State = "enabled"
+	tools.Tools[0].CanEnable, tools.Tools[0].CanIgnore = false, false
+	tools.Tools[0].CanDisable, tools.Tools[0].CanReview = true, true
 	scope := groupDRenderScopeFor("en-US")
 	seed, err := lang.Load()
 	if err != nil {

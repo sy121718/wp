@@ -32,10 +32,10 @@
 {{end}}
 {{end}}
 
-{{block memoryEditor(item=nil, backgroundKey="")}}
+{{block memoryEditor(allowed, item=nil, backgroundKey="")}}
 {{key := item ? item.ID : (backgroundKey != "" ? "background" : "new")}}
 <form x-write method="post" bare :id='sprintf("ai-memory-%s", key)' action="/admin/ai/workbench/manage/memory"
-      t:saveLabel="aiMemSave|保存记忆" :allowed='canAccess("/api/ai/chat", "POST")' data-write-feedback="toast">
+      t:saveLabel="aiMemSave|保存记忆" :allowed="allowed" data-write-feedback="toast">
     {{yield managerScope(item=item)}}
     {{if backgroundKey != ""}}
     <input type="hidden" name="category" value="fact">
@@ -76,7 +76,7 @@
 </template>
 {{end}}
 
-{{block planEditor(item=nil)}}
+{{block planEditor(allowed, item=nil)}}
 {{key := item ? item.ID : "new"}}
 {{frequency := item ? item.Frequency : "daily"}}
 {{workflow := item ? item.Workflow : ""}}
@@ -84,7 +84,7 @@
 {{expert := item && item.ExpertRef != "" ? item.ExpertRef : "none"}}
 {{watch := .CanWatchPages ?? false}}
 <form x-write method="post" bare :id='sprintf("ai-schedule-%s", key)' action="/admin/ai/workbench/manage/schedule"
-      t:saveLabel="aiPlanSave|保存巡检" :allowed='canAccess("/api/ai/chat", "POST")' data-write-feedback="toast">
+      t:saveLabel="aiPlanSave|保存巡检" :allowed="allowed" data-write-feedback="toast">
     {{yield managerScope(item=item)}}
     <input type="hidden" name="providerKey" :value='item.ProviderKey ?? ""'>
     <input type="hidden" name="model" :value='item.ModelID ?? ""'>

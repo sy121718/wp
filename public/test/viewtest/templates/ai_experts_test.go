@@ -9,9 +9,9 @@ import (
 
 func TestSavedKeywordExpert(t *testing.T) {
 	scope := groupDRenderScopeFor("zh-CN")
-	result := &seodto.ResearchResultResp{RunID: 42, ProjectID: "proj", Status: "partial", Reused: true, TitleFallback: "关键词", TitleKey: "kwTitle", Country: "<script>alert(1)</script>"}
+	result := &seodto.ResearchResultResp{CanView: true, RunID: 42, ProjectID: "proj", Status: "partial", Reused: true, TitleFallback: "关键词", TitleKey: "kwTitle", Country: "<script>alert(1)</script>"}
 	page := groupDData(map[string]any{
-		"DataForSEOReady": true, "Country": "US", "Language": "en", "Limit": 10, "Selected": result.ProjectID,
+		"KeywordActions": []string{}, "DeviceActions": []string{}, "TargetActions": []string{}, "DataForSEOReady": true, "Country": "US", "Language": "en", "Limit": 10, "Selected": result.ProjectID,
 		"Result": result, "Actions": []seodto.ResearchActionCard{}, "Projects": []seodto.ProjectOption{},
 		"Runs": []seodto.ResearchRunRow{
 			{ID: 42, Status: "partial", CanView: true, TitleKey: "kwTitle", TitleFallback: "关键词"},

@@ -22,10 +22,10 @@
 
   <section x-list-card>
   <template x-slot="actions">
-      <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.templates") }}" t="mlTplHeading">邮件模板</a>
-      <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automation") }}" t="mlRelAutomation">自动化流程</a>
+      <a class="btn btn-sm btn-ghost" :href='route("admin.mail.templates")' t="mlTplHeading">邮件模板</a>
+      <a class="btn btn-sm btn-ghost" :href='route("admin.mail.automation")' t="mlRelAutomation">自动化流程</a>
       {{if canSaveAccount}}
-      <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.accountsNew") }}">＋ {{ t("mlAccFormNew", "新建发信账号") }}</a>
+      <a class="btn btn-sm btn-primary" :href='route("admin.mail.accountsNew")'>＋ {{ t("mlAccFormNew", "新建发信账号") }}</a>
       {{end}}
   </template>
     {{if canBulk}}
@@ -57,7 +57,7 @@
     <div x-empty>
       <p class="empty-title" t="mlAccEmptyTitle">还没有发信账号</p>
       <div x-if="canSaveAccount" class="empty-actions">
-        <a class="btn btn-primary" href="{{ route("admin.mail.accountsNew") }}">＋ {{ t("mlAccFormNew", "新建发信账号") }}</a>
+        <a class="btn btn-primary" :href='route("admin.mail.accountsNew")'>＋ {{ t("mlAccFormNew", "新建发信账号") }}</a>
       </div>
     </div>
       </td></tr>
@@ -65,7 +65,7 @@
       <tr x-for="a in .Accounts">
         <td x-row-check :value='a.ID'></td>
         <td t:data-label="mlAccColName|名称">
-          {{if canSaveAccount}}<a class="row-title-link" href="{{ route("admin.mail.accountsEdit", "id", a.ID) }}">{{a.Name}}</a>{{else}}{{a.Name}}{{end}}
+          {{if canSaveAccount}}<a class="row-title-link" :href='route("admin.mail.accountsEdit", "id", a.ID)'>{{a.Name}}</a>{{else}}{{a.Name}}{{end}}
           {{if a.IsDefault}} <span x-badge tone="mute" t="mlAccDefBadge">默认</span>{{end}}
         </td>
         <td t:data-label="mlAccColPurpose|用途">{{a.Purpose}}</td>
@@ -77,9 +77,6 @@
           {{else if a.LastCheckAt != ""}}<span class="text-mute text-sm">{{a.LastCheckAt}}</span>{{else}}<span class="text-mute">—</span>{{end}}
         </td>
         <td x-row-actions>
-          {{if canSaveAccount}}
-          <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.accountsEdit", "id", a.ID) }}" t="mlAccActionEdit">编辑</a>
-          {{end}}
           {{if canTestAccount}}
           <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-account-test-{{a.ID}}" :data-drawer-title='sprintf("%s · %s", t("mlAccActionTest", "测试发送"), a.Name)' t="mlAccActionTest">测试发送</button>
           {{end}}

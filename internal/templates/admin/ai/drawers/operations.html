@@ -1,6 +1,7 @@
 {{import "../components/expert_roles.html"}}
 {{import "../components/operation_previews.html"}}
 {{import "../components/operation_signals.html"}}
+{{canReadEvents := canAccess("/api/ai/session/events", "GET")}}
 <section id="ai-operations" data-drawer-fragment data-drawer-readonly data-ai-manager data-wb-operations
          :data-project=".ProjectID" :data-site=".SiteID" class="aim aop"
          t:data-unavailable="opSeoNoTarget|未带入。请检查当前工程是否有可编辑的商品草稿、可跟进的行动及相应权限。"
@@ -114,7 +115,7 @@
                 <span t="opPlanBy">已完成方案</span>
                 {{range _,plan := a.Contributors}}
                 <span class="aim-tag" :data-plan-by="plan.Expert">
-                    {{if plan.TaskID && canAccess("/api/ai/session/events","GET")}}
+                    {{if plan.TaskID && canReadEvents}}
                     <a :href='queryURL("/admin","tab","ai","task",plan.TaskID)' target="_blank" rel="noopener">{{yield expertName(code=plan.Expert)}}</a>
                     {{else}}
                     {{yield expertName(code=plan.Expert)}}
@@ -135,7 +136,7 @@
             {{if a.RecheckAfter}}<div>{{t("opNextAt","最早复查时间")}} {{dateTime(a.RecheckAfter)}}</div>{{end}}
             {{if a.Reason}}<div>{{yield opReason(code=a.Reason)}}</div>{{end}}
             {{if a.Learned}}<p><b t="opLearned">已记录经验</b> {{a.Lesson}}</p>
-            {{if a.State == "reviewed" && canAccess("/admin/ai/workbench/manage/tools","GET")}}
+            {{if row.CanManageReview && canAccess("/admin/ai/workbench/manage/tools","GET")}}
             <div class="aim-top">
                 <button type="button" data-op-tools class="btn btn-sm" t="opOpenTools">去「我的工具」管理复查</button>
                 <span t="opToolNext">确认启用后，可手动只读复查或让助手调用。撤销经验会同时停用工具。</span>
@@ -155,7 +156,7 @@
                 <a :href='queryURL("/admin/products","project",.ProjectID)' target="_blank" rel="noopener" t="opProducts">查看商品</a>
                 {{end}}
                 {{end}}
-                {{if attempt.TaskID && canAccess("/api/ai/session/events","GET")}}
+                {{if attempt.TaskID && canReadEvents}}
                 <a :href='queryURL("/admin","tab","ai","task",attempt.TaskID)' target="_blank" rel="noopener" t="opTask">查看任务与确认卡</a>
                 {{end}}
             </div>

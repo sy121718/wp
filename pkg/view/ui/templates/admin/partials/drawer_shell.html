@@ -11,7 +11,7 @@
 
    用法（远程片段 handler + Jet 片段）：
      {{import "../partials/drawer_shell.html"}}
-     {{yield drawerOpen(id="warehouse-edit-form", action="/admin/inventory/warehouse/update?" + .ListQuery)}}
+     {{yield drawerOpen(id="warehouse-edit-form", action=withQuery("/admin/inventory/warehouse/update", .ListQuery))}}
          <input type="hidden" name="projectId" value="{{selectedProject}}">
          <div class="form-grid">…字段…</div>
      {{yield drawerClose(saveLabel=t("invListSave", "保存仓库"),

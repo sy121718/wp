@@ -87,7 +87,6 @@ func (h *TokenHandle) createFragmentData(c *web.Ctx, body *aidto.TokenCreateReq)
 		"Token":       res.Token,
 		"Tokens":      visible,
 		"MineOnly":    mineOnly,
-		"PanelURL":    panelPath(c, !mineOnly),
 		"HasRevoked":  hasRevoked,
 		"HideRevoked": false,
 	}, nil
@@ -178,14 +177,5 @@ func (h *TokenHandle) purgeFragmentData(c *web.Ctx, body *aidto.TokenPurgeReq) (
 		"HasRevoked":  hasRevoked,
 		"HideRevoked": body.HideRevoked && hasRevoked,
 		"MineOnly":    !body.All,
-		"PanelURL":    panelPath(c, body.All),
 	}, nil
-}
-
-// panelPath 是面板自身地址：本人视图回自己的页，全站视图回接入页。
-func panelPath(c *web.Ctx, all bool) string {
-	if all {
-		return "/admin/ai/tokens"
-	}
-	return "/admin/my/ai-tokens"
 }

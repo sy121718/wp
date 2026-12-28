@@ -8,7 +8,6 @@
 {* 批量动作复用对应单条动作的权限点（路由层用同一个 CasbinMiddlewareForPath），不新增权限点。 *}
 {{canDeleteTemplate := canAccess("/api/mail/template/delete", "POST")}}
 {{canBulk := canDeleteTemplate}}
-{{hasActions := canSaveTemplate || canDeleteTemplate}}
 <div class="stack">
 
   <section x-list-filter>
@@ -31,10 +30,10 @@
 
   <section x-list-card>
   <template x-slot="actions">
-      <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.index") }}" t="mlAccHeading">发信账号</a>
-      <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}" t="mlCampsHeading">群发活动</a>
+      <a class="btn btn-sm btn-ghost" :href='route("admin.mail.index")' t="mlAccHeading">发信账号</a>
+      <a class="btn btn-sm btn-ghost" :href='route("admin.mail.campaigns")' t="mlCampsHeading">群发活动</a>
       {{if canSaveTemplate}}
-      <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.templatesEditor") }}">＋ {{ t("mlTplFormNew", "新建模板") }}</a>
+      <a class="btn btn-sm btn-primary" :href='route("admin.mail.templatesEditor")'>＋ {{ t("mlTplFormNew", "新建模板") }}</a>
       {{end}}
   </template>
     {{if canBulk}}
@@ -50,7 +49,7 @@
       </div>
       {{end}}
     {{end}}
-      <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="mlTplColActions|操作" t:ariaLabel="mlTplHeading|邮件模板">
+      <table x-table class="data-table" :selectable="canBulk" :actions="canDeleteTemplate" t:actionsLabel="mlTplColActions|操作" t:ariaLabel="mlTplHeading|邮件模板">
 <template x-slot="head">
     <th t="mlTplColKey">标识</th>
     <th t="mlTplColLocale">语言</th>
@@ -65,7 +64,7 @@
     <div x-empty>
       <p class="empty-title" t="mlTplEmptyTitle">还没有邮件模板</p>
       <div x-if="canSaveTemplate" class="empty-actions">
-        <a class="btn btn-primary" href="{{ route("admin.mail.templatesEditor") }}">＋ {{ t("mlTplFormNew", "新建模板") }}</a>
+        <a class="btn btn-primary" :href='route("admin.mail.templatesEditor")'>＋ {{ t("mlTplFormNew", "新建模板") }}</a>
       </div>
     </div>
       </td></tr>
@@ -74,7 +73,7 @@
         <td x-row-check :selectable="tp.CanDelete" :value='tp.ID'></td>
         <td t:data-label="mlTplColKey|标识"><code>{{tp.TemplateKey}}</code>{{if tp.IsSystem}} <span x-badge tone="info" t="mlTplSysBadge">系统内置</span>{{end}}</td>
         <td t:data-label="mlTplColLocale|语言">{{if tp.Locale == ""}}{{t("mlTplLocaleCom", "通用")}}{{else}}{{tp.Locale}}{{end}}</td>
-        <td t:data-label="mlTplColName|名称">{{if canSaveTemplate}}<a class="row-title-link" href="{{ route("admin.mail.templatesEditor", "templateKey", tp.TemplateKey, "locale", tp.Locale) }}">{{tp.Name}}</a>{{else}}{{tp.Name}}{{end}}</td>
+        <td t:data-label="mlTplColName|名称">{{if canSaveTemplate}}<a class="row-title-link" :href='route("admin.mail.templatesEditor", "templateKey", tp.TemplateKey, "locale", tp.Locale)'>{{tp.Name}}</a>{{else}}{{tp.Name}}{{end}}</td>
         <td t:data-label="mlTplColSubject|主题">{{tp.Subject}}</td>
         <td t:data-label="mlTplVariables|变量">
           {{if len(tp.Variables) == 0}}
@@ -84,9 +83,6 @@
           {{end}}
         </td>
         <td x-row-actions>
-          {{if canSaveTemplate}}
-          <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.templatesEditor", "templateKey", tp.TemplateKey, "locale", tp.Locale) }}" t="mlAccActionEdit">编辑</a>
-          {{end}}
           {{if canDeleteTemplate && tp.CanDelete}}
           <button data-requires-js hidden type="submit" form="template-del-{{tp.ID}}" class="btn btn-sm btn-danger" t="mlActionDelete">删除</button>
           {{end}}

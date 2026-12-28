@@ -44,7 +44,7 @@ func TestAITemplateContractsWave5A(t *testing.T) {
 		return string(b)
 	}
 
-	// BUG-372/376: mcp.html 复用 mcpTokensPanel()（由上下文直读 HasRevoked/HideRevoked/PanelURL），且 mcp_tokens.html 带 panel=1。
+	// BUG-372/376: mcp.html 复用 mcpTokensPanel()（由上下文直读 HasRevoked/HideRevoked/MineOnly），且 mcp_tokens.html 带 panel=1。
 	mcp := read("../../../../templates/admin/ai/mcp.html")
 	for _, want := range []string{`{{yield mcpTokensPanel()}}`, `maxlength="80"`} {
 		if !strings.Contains(mcp, want) {
@@ -52,7 +52,7 @@ func TestAITemplateContractsWave5A(t *testing.T) {
 		}
 	}
 	tokens := read("../../../../templates/admin/ai/components/mcp_tokens.html")
-	for _, want := range []string{`.HasRevoked`, `.HideRevoked`, `.PanelURL`, `?panel=1&hideRevoked=`} {
+	for _, want := range []string{`.HasRevoked`, `.HideRevoked`, `.MineOnly`, `queryURL(panelURL, "panel", 1, "hideRevoked",`} {
 		if !strings.Contains(tokens, want) {
 			t.Fatalf("mcp_tokens.html 缺少 %q", want)
 		}
@@ -91,7 +91,6 @@ func TestAITemplateContractsWave5A(t *testing.T) {
 			"HasRevoked":  c.QueryValue("empty") != "1",
 			"HideRevoked": true,
 			"MineOnly":    true,
-			"PanelURL":    "/admin/my/ai-tokens",
 			"csrf_token":  "tok",
 			"canAccess":   allowAll,
 		})

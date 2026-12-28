@@ -46,7 +46,7 @@ type OperationPanel struct {
 }
 type OperationRow struct {
 	Notice                                                                                                                    *OperationNotice
-	CanSuggestSEO                                                                                                             bool
+	CanSuggestSEO, CanManageReview                                                                                            bool
 	PreviewKinds                                                                                                              []string
 	Products, Sources, Warehouses                                                                                             []OperationOption
 	Stocks                                                                                                                    []OperationStock
@@ -302,6 +302,7 @@ func (p *OpenAPIToolProvider) Operations(ctx context.Context, uid int64, q *aidt
 		if e != nil {
 			return nil, e
 		}
+		row.CanManageReview = activeReview(k, r)
 		if r != nil && r.NoticeID != nil {
 			row.Notice, e = operationNotice(r)
 			if e != nil {

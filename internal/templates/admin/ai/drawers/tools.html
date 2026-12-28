@@ -39,7 +39,7 @@
             {{else if item.ToolKey == "my_sales"}}{{t("aiToolSales","汇总最近 1 至 31 个完整 UTC 日的订单量、支付订单与净销售额，不读取买家资料。")}}
             {{else if item.ToolKey == "my_traffic"}}{{t("aiToolTraffic","查看最近 1 至 31 个完整 UTC 日的访问量、访客数和每日趋势。")}}{{end}}
         </p>
-        {{if (item.Lesson ?? "") && item.State != "enabled" && item.Allowed}}
+        {{if (item.Lesson ?? "") && item.CanEnable}}
         <p class="aop-history"><b t="opLearned">已记录经验</b> {{item.Lesson}}</p>
         {{end}}
         <div class="aim-meta">
@@ -50,20 +50,20 @@
         </div>
         <p class="aim-meta"><span t="aiToolGrants">所需权限</span>{{range _, p := item.Permissions}}<code>{{p}}</code>{{end}}</p>
         <p x-if="!item.Allowed" class="aim-intro" t="aiToolDenied">权限或范围已变化，此工具暂不可用。</p>
-        <p x-if='item.State == "suggested" && item.Allowed' class="aim-intro" t="aiToolAsk">是否将这些查询设为快捷工具，让助手在后续对话中按需调用？</p>
-        <form x-write method="post" bare :id='sprintf("aim-tool-%s",item.ToolKey)' action="/admin/ai/workbench/manage/tool"
+        <p x-if='item.CanIgnore && item.CanEnable' class="aim-intro" t="aiToolAsk">是否将这些查询设为快捷工具，让助手在后续对话中按需调用？</p>
+        <form x-if="item.CanEnable || item.CanIgnore || item.CanDisable" x-write method="post" bare :id='sprintf("aim-tool-%s",item.ToolKey)' action="/admin/ai/workbench/manage/tool"
               :allowed="false" data-write-feedback="toast" class="aim-tool-form">
             <input type="hidden" name="projectId" :value="q.ProjectID">
             <input type="hidden" name="siteId" :value="q.SiteID">
             <input type="hidden" name="toolKey" :value="item.ToolKey">
             <input type="hidden" name="version" :value="item.Version">
             <div class="aim-tool-buttons">
-                <button x-if='item.State != "enabled" && item.Allowed' type="submit" name="action" value="enable" class="btn btn-primary btn-sm" t="aiToolEnable">确认启用</button>
-                <button x-if='item.State == "suggested"' type="submit" name="action" value="ignore" class="btn btn-sm btn-ghost" t="aiToolIgnore">忽略此建议</button>
-                <button x-if='item.State == "enabled"' type="submit" name="action" value="disable" class="btn btn-sm btn-ghost" t="aiToolDisable">停用</button>
+                <button x-if="item.CanEnable" type="submit" name="action" value="enable" class="btn btn-primary btn-sm" t="aiToolEnable">确认启用</button>
+                <button x-if="item.CanIgnore" type="submit" name="action" value="ignore" class="btn btn-sm btn-ghost" t="aiToolIgnore">忽略此建议</button>
+                <button x-if="item.CanDisable" type="submit" name="action" value="disable" class="btn btn-sm btn-ghost" t="aiToolDisable">停用</button>
             </div>
         </form>
-        {{if (item.Metric ?? "") && item.State == "enabled" && item.Allowed}}
+        {{if item.CanReview}}
         <form method="post" action="/admin/ai/workbench/manage/review" data-write data-write-target="result" data-write-swap="innerHTML" data-tool-review>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="q.ProjectID">
