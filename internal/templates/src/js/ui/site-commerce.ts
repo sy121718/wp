@@ -185,6 +185,11 @@
         function activate(snapshot: CheckoutFact): void {
             ++version; inflight?.abort(); inflight = null;
             preferred = select.value || preferred;
+            // 重新准备支付时立即移除上一轮渠道和 iframe，失败或迟到响应不能将它们恢复。
+            select.replaceChildren();
+            checkoutChannels.delete(form!);
+            card.replaceChildren();
+            loaded = null;
             loadedReady = false;
             paymentReady.delete(form!); approvedCard.delete(form!);
             setCheckoutField(form!, 'paymentToken', ''); setCheckoutField(form!, 'paymentSession', '');
