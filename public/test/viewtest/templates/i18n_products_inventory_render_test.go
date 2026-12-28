@@ -332,7 +332,7 @@ func TestGroupDWarehousesPageRenders(t *testing.T) {
 	out := assertGroupDPage(t, "inventory_warehouses", data,
 		"仓库管理", "苏州仓", "自定义仓库操作", "编辑", "设为默认仓", "删除", "批量删除")
 	for _, want := range []string{
-		`action="/admin/inventory/warehouses/bulk-delete?`,
+		`action="/admin/inventory/warehouses/bulk-delete"`,
 		`name="ids"`, "data-check-all", "data-check-item", "data-bulk-bar",
 		`form="wh-del-w1"`, `id="wh-del-w1"`,
 		`data-drawer-src="/admin/inventory/warehouses/edit?`,
@@ -424,7 +424,7 @@ func TestGroupDSourcesPageRenders(t *testing.T) {
 
 	out := assertGroupDPage(t, "purchase/sources", data,
 		"货源管理", "货源总数", "新建货源", "重置", "编辑", "删除", "批量删除")
-	if !strings.Contains(htmltest.PostForm(t, out, "/admin/inventory/sources/bulk-delete?"), `data-write-target="result"`) {
+	if !strings.Contains(htmltest.PostForm(t, out, "/admin/inventory/sources/bulk-delete"), `data-write-target="result"`) {
 		t.Error("批量删除缺少结果区")
 	}
 	for _, want := range []string{

@@ -230,19 +230,13 @@ func (h *Handle) CouponDetailPage(c *web.Ctx) (any, error) {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	ctx := c.Context()
-	filter := orderdto.CouponPageFilter{
-		Status:  strings.TrimSpace(query.Status),
-		Keyword: strings.TrimSpace(query.Keyword),
-	}
-	listQuery := couponListQuery(projectID, filter, 0, 0)
-
 	view := &orderdto.CouponDetailPageResp{
 		Title:           orderenums.CouponsHeading,
 		SelectedProject: projectID,
 		StateLabels:     couponStateLabelFacts(),
 		RedemptionLimit: couponRedemptionPageSize,
-		ListQuery:       listQuery,
-		ListHref:        couponListHref(listQuery),
+		ListQuery:       query.ListQuery,
+		Origin:          query.Origin,
 	}
 
 	cp, err := h.svc.GetCoupon(ctx, couponID)
@@ -259,10 +253,6 @@ func (h *Handle) CouponDetailPage(c *web.Ctx) (any, error) {
 	}
 	view.Redemptions, view.RedemptionTotal = rl.List, rl.Total
 	return view, nil
-}
-
-func couponListHref(listQuery string) string {
-	return "/admin/coupons?" + listQuery
 }
 
 func couponFilterStatusValue(raw string) (value string, ok bool) {

@@ -101,7 +101,8 @@ func orderActions(status string, frozen, activeReturn bool) orderdto.OrderAction
 	shipping := slices.Contains(shippingWorkbenchStatuses, status)
 	return orderdto.OrderActions{
 		CanPay: pending, CanCancel: pending || paid,
-		CanDispatch: paid, CanChangeAddress: paid, CanReplace: paid,
+		CanAdjustItems: isAdjustItemsAllowedStatus(status),
+		CanDispatch:    paid, CanChangeAddress: paid, CanReplace: paid,
 		CanFinish:         shipped && !activeReturn,
 		CanStartAftersale: paid || shipping || shipped,
 		CanNote:           pending || shipping || shipped,

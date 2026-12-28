@@ -385,3 +385,10 @@ func keysOf(facts map[string]orderdto.StatusLabelFact) []string {
 	}
 	return out
 }
+
+func TestReturnDetailPreservesMultiValueFilters(t *testing.T) {
+	body := renderReturnDetailPage(t, "?project=p-1&returnId=7&keyword=A%26B&serviceType=exchange&serviceType=gift&stage=post_complete&page=3&other=bad", &returnLabelsService{detail: returnStatusSampleDetail("requested", "paid")})
+	if !strings.Contains(body, `href="/admin/returns?keyword=A%26B&amp;page=3&amp;project=p-1&amp;serviceType=exchange&amp;serviceType=gift&amp;stage=post_complete"`) {
+		t.Fatal("返回列表必须仅带回有效筛选、全部售后类型和页码")
+	}
+}

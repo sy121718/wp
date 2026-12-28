@@ -10,13 +10,14 @@
 {{resetURL := queryURL(base, "project", selectedProject)}}
 {{coupons := .Coupons}}
 {{listQuery := .ListQuery}}
+{{detailBase := withQuery("/admin/coupons/detail", listQuery)}}
+{{if .MineOnly}}{{detailBase = queryURL(detailBase, "from", "mine")}}{{end}}
 {{unlimited := t("cpnNoLimitBold", "不限")}}
 {{canCreate := canAccess("/api/order/coupon/create", "POST")}}
 {{canDetail := canAccess("/api/order/coupon/list", "GET")}}
 {{canUpdate := canAccess("/api/order/coupon/update", "POST")}}
 {{canDelete := canAccess("/api/order/coupon/delete", "POST")}}
 {{canBulk := canUpdate || canDelete}}
-{{hasActions := canDetail || canBulk}}
 <div class="stack coupons-page">
     {* 这一次没读出来的原因：与「还没有优惠码」严格分开 —— 后者会让人去建券 / 改筛选，
        而真正的原因就在这一条里。 *}
@@ -53,7 +54,7 @@
         {{end}}
         {{if selectedProject}}{{if canCreate}}
         <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
-                :src='sprintf("/admin/coupons/new?project=%s", selectedProject)'
+                :src='queryURL("/admin/coupons/new", "project", selectedProject)'
                 t:title="cpnCreateSubmit|新建优惠码">＋ <span t="cpnCreateSubmit">新建优惠码</span></button>
         {{end}}{{end}}
     </template>
@@ -89,7 +90,7 @@
             <div id="cp-bulk-result" role="status"></div>
             <noscript><p class="form-hint" t="cpnWriteNoJs">本页的新建、修改、删除与批量动作需要 JavaScript。请开启 JavaScript 后重试。</p></noscript>
             {{end}}
-            <table x-table class="data-table data-table-wide coupons-page-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="cpnColActions|操作" t:ariaLabel="cpnListHeading|优惠码">
+            <table x-table class="data-table data-table-wide coupons-page-table" :selectable="canBulk" :actions="canBulk" t:actionsLabel="cpnColActions|操作" t:ariaLabel="cpnListHeading|优惠码">
             <template x-slot="head">
                 <th t="cpnColCode">券码</th>
                 <th t="cpnColName">名称</th>
@@ -116,7 +117,7 @@
                 {{else}}
                 {{if canCreate}}
                 <button x-drawer-trigger type="button" class="btn btn-primary"
-                        :src='sprintf("/admin/coupons/new?project=%s", selectedProject)'
+                        :src='queryURL("/admin/coupons/new", "project", selectedProject)'
                         t:title="cpnCreateSubmit|新建优惠码">＋ <span t="cpnCreateSubmit">新建优惠码</span></button>
                 {{end}}
                 {{if hasFilter}}
@@ -128,21 +129,11 @@
             </td></tr>
             {{else}}
             {{range _, cp := coupons}}
-            {{detailURL := queryURL(sprintf("/admin/coupons/detail?%s", listQuery), "id", cp.ID)}}
+            {{detailURL := queryURL(detailBase, "id", cp.ID)}}
             <tr>
                 <td x-row-check :value="cp.ID"></td>
-                <td>{{if canDetail}}<a class="row-title-link" :href="detailURL"><code>{{cp.Code}}</code></a>{{else}}<code>{{cp.Code}}</code>{{end}}</td>
-                <td>
-                    {{if canUpdate}}
-                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
-                            :src='queryURL("/admin/coupons/form", "project", selectedProject, "id", cp.ID)'
-                            :title='cp.Name ? cp.Name : cp.Code'>
-                        {{textOr(cp.Name, "—")}}
-                    </button>
-                    {{else}}
-                        {{textOr(cp.Name, "—")}}
-                    {{end}}
-                </td>
+                <td>{{if canDetail}}<a class="row-title-link" :href="detailURL"><code>{{cp.Code}}</code> <span class="sr-only" t="cpnRedemptions">核销记录</span></a>{{else}}<code>{{cp.Code}}</code>{{end}}</td>
+                <td>{{textOr(cp.Name, "—")}}</td>
                 {* 折扣口径：按比例显示「减 20%」，固定金额显示「减 20.00 元」——
                    口径值来自 dto（percent / fixed），文案与数字都在这里拼。 *}
                 <td>{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value} 元"), "value", money(cp.DiscountValue, ""))}}{{end}}</td>
@@ -168,9 +159,6 @@
                     <button x-drawer-trigger type="button" class="btn btn-sm"
                             :src='queryURL("/admin/coupons/form", "project", selectedProject, "id", cp.ID)'
                             :title='cp.Name ? cp.Name : cp.Code' t="cpnActionEdit">修改</button>
-                    {{end}}
-                    {{if canDetail}}
-                    <a class="btn btn-sm btn-ghost" :href="detailURL" t="cpnRedemptions">核销记录</a>
                     {{end}}
                     {{if canUpdate && cp.CanToggle}}
                     {{if cp.NextStatus == 0}}
@@ -200,7 +188,7 @@
             {{csrfField()}}
         </form>
         {{end}}
-        <nav x-pagination :page='.["Pagination"]' :path='sprintf("%s?%s", base, listQuery)'></nav>
+        <nav x-pagination :page='.["Pagination"]' :path='withQuery(base, listQuery)'></nav>
     </section>
 
     {* 表格外的启停表单使用 ids 触发仅更新状态的分支，避免旧页面覆盖其他字段。 *}

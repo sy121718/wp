@@ -6,7 +6,7 @@
 {{block topbarTitle()}}{{t("cpnUseHeading", "核销记录")}}{{if .Coupon}} · {{.Coupon.Code}}{{end}}{{end}}
 {{block body()}}
 
-{{listHref := .ListHref}}
+{{listHref := withQuery(.Origin == "mine" ? "/admin/my/coupons" : "/admin/coupons", .ListQuery)}}
 <div class="stack">
     <header class="page-head">
         <div x-if=".Coupon" class="page-head-nav">

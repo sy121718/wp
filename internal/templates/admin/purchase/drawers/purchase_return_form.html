@@ -14,7 +14,7 @@
         <strong>{{ w.Name }}（{{ w.Code }}）</strong>
         {{else}}
         <button type="button" class="btn btn-sm btn-ghost"
-                data-drawer-src="/admin/inventory/purchases/return-form?projectId={{selectedProject}}&amp;orderId={{orderID}}&amp;warehouseId={{w.ID}}">{{ w.Name }}（{{ w.Code }}）</button>
+                :data-drawer-src='queryURL("/admin/inventory/purchases/return-form", "projectId", selectedProject, "orderId", orderID, "warehouseId", w.ID)' >{{ w.Name }}（{{ w.Code }}）</button>
         {{end}}
         {{end}}
     </div>

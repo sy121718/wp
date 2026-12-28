@@ -9,7 +9,7 @@
 {{block topbarTitle()}}{{if .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
-{{base := textOr(.BasePath, "/admin/inventory/purchases")}}
+{{base := .MineOnly ? "/admin/my/purchases" : "/admin/inventory/purchases"}}
 {{orders := .Orders}}
 {{filterKeyword := .FilterKeyword}}
 <div class="stack purchase-page">
@@ -40,7 +40,7 @@
                     {{end}}
                 </select>
                 <input x-search type="search" class="form-input" id="po-keyword" name="keyword" :value="filterKeyword" t:placeholder="purFltPhKeyword|单号 / 备注" t:label="purFilterLblKw|关键词">
-                <a x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active='(len(.FilterStatuses) > 0) || (len(.FilterSources) > 0) || filterKeyword != ""'></a>
+                <a x-filter-reset :href='queryURL(base, "project", selectedProject)' :active='(len(.FilterStatuses) > 0) || (len(.FilterSources) > 0) || filterKeyword != ""'></a>
             </form>
     </section>
 
@@ -50,8 +50,6 @@
     {{canUpdate := canAccess("/api/inventory/purchase/update", "POST")}}
     {{canViewDetail := canAccess("/api/inventory/purchase/get")}}
     {{canSources := canAccess("/api/inventory/source/list")}}
-    {{canBulk := canUpdate}}
-    {{hasActions := canReceipt}}
     <section x-list-card>
     <template x-slot="actions">
         {{if canCreate}}
@@ -67,7 +65,7 @@
         </form>
     </template>
 
-        {{if canBulk}}
+        {{if canUpdate}}
         <form data-write method="post" action="/admin/inventory/purchases/bulk-cancel"
               data-write-target="result" data-write-swap="innerHTML"
               t:data-confirm="purBulkCanCf|确认批量取消所选采购单？任一单据不可取消时，整批保留原状态。"
@@ -81,7 +79,7 @@
         {{end}}
         {{end}}
 
-        <table x-table class="data-table data-table-wide is-fixed is-stacked with-labels" :selectable='canBulk' :actions='hasActions' t:actionsLabel="uiColActions|操作">
+        <table x-table class="data-table data-table-wide is-fixed is-stacked with-labels" :selectable='canUpdate' :actions='canReceipt' t:actionsLabel="uiColActions|操作">
 <template x-slot="head">
     <th t="purColCode">采购单号</th>
     <th t="purColSource">货源</th>
@@ -110,7 +108,7 @@
             {{else}}
             <tr x-for="o in .Orders">
                 <td x-row-check :value='o.ID'></td>
-                <td t:data-label="purColCode|采购单号">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.purchase.purchasesDetail", "project", selectedProject, "id", o.ID) }}"><code>{{o.Code}}</code></a>{{else}}<code>{{o.Code}}</code>{{end}}</td>
+                <td t:data-label="purColCode|采购单号">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.purchase.purchasesDetail", "project", selectedProject, "id", o.ID) }}"><code>{{o.Code}}</code> <span class="sr-only" t="ordActionView">查看详情</span></a>{{else}}<code>{{o.Code}}</code>{{end}}</td>
                 <td t:data-label="purColSource|货源">{{o.SourceName}}</td>
                 <td t:data-label="srcStatsColType|类型">
                     <template x-switch="o.SourceType">
@@ -135,13 +133,10 @@
                 <td t:data-label="purColProgress|收货进度">
                     <span x-badge tone="mute">{{ t("purColReceived", "已入库") }} {{ o.ReceivedQuantity }} / {{ o.TotalQuantity }}</span>
                     <span x-badge :tone='o.OutstandingQuantity > 0 ? "warn" : "ok"'>{{ t("purOutstanding", "未入库") }} {{ o.OutstandingQuantity }}</span>
-                    <span x-badge tone="mute">{{ sprintf("%v%%", o.ProgressPercent) }}</span>
+                    <span x-badge tone="mute">{{o.ProgressPercent}}%</span>
                 </td>
                 <td t:data-label="purColOrderedAt|下单时间">{{o.OrderedAt}}</td>
                 <td x-row-actions>
-                    {{if canViewDetail}}
-                    <a class="btn btn-sm" href="{{ route("admin.purchase.purchasesDetail", "project", selectedProject, "id", o.ID) }}" t="ordActionView">查看详情</a>
-                    {{end}}
                     {{if canReceipt && o.CanReceipt}}
                     <button x-drawer-trigger type="button" class="btn btn-sm btn-primary" size="wide"
                             :src='queryURL("/admin/inventory/purchases/receipt", "project", selectedProject, "id", o.ID)'
@@ -151,7 +146,7 @@
             </tr>
             {{end}}
         </table>
-        {{if canBulk}}
+        {{if canUpdate}}
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         </form>

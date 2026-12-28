@@ -59,6 +59,7 @@ type OrderWorkbenchCards struct {
 
 // AftersaleWorkbenchQuery 是售后列表查询。
 type AftersaleWorkbenchQuery struct {
+	ListQuery    string   `form:"-" json:"-" listquery:"status,keyword,orderId,productId,stage,serviceType[]"`
 	Project      string   `form:"project"`
 	OrderID      uint64   `form:"orderId"`
 	Status       string   `form:"status"`

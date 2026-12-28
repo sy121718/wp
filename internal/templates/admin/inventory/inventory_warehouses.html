@@ -22,7 +22,7 @@
                 </form>
             </template>
         {{if canBulk}}
-        <form data-write method="post" :action='sprintf("/admin/inventory/warehouses/bulk-delete?%s", .ListQuery)' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form data-write method="post" :action='withQuery("/admin/inventory/warehouses/bulk-delete", .ListQuery)' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{csrfField()}}
@@ -84,14 +84,14 @@
         {{end}}
         {{range _, w := .Warehouses}}
         {{if canUpdate}}
-        <form x-if="w.CanSetDefault" data-write id="wh-default-{{w.ID}}" method="post" :action='sprintf("/admin/inventory/warehouse/default?%s", .ListQuery)' class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="w.CanSetDefault" data-write id="wh-default-{{w.ID}}" method="post" :action='withQuery("/admin/inventory/warehouse/default", .ListQuery)' class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="w.ID">
             <div data-write-result></div>
         </form>
         {{end}}
-        <form x-if="canDelete" data-write id="wh-del-{{w.ID}}" method="post" :action='sprintf("/admin/inventory/warehouse/delete?%s", .ListQuery)' class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canDelete" data-write id="wh-del-{{w.ID}}" method="post" :action='withQuery("/admin/inventory/warehouse/delete", .ListQuery)' class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="w.ID">

@@ -9,7 +9,7 @@
 
 {{returnLabels := .ReturnStatusLabels}}
 {{orderLabels := .OrderStatusLabels}}
-{{listHref := .ListHref}}
+{{listHref := withQuery("/admin/returns", .ListQuery)}}
 <div class="stack">
     <header class="page-head">
         <div x-if=".Detail" class="page-head-nav">
@@ -17,17 +17,18 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" :href="listHref" t="retActionBack">返回列表</a>
-            {{if .Detail}}{{if .Detail.Order}}
-            <a class="btn btn-ghost" href="{{ route("admin.order.detail", "project", .SelectedProject, "orderId", .Detail.Return.OrderID) }}" t="retDtlViewOrder">查看订单</a>
-            {{end}}{{end}}
             {{if .Detail && .Detail.Return}}
             {{rt := .Detail.Return}}
             {{if rt.CanRefund}}{{yield aftersaleAction(id=rt.ID, refund=true)}}{{end}}
             {{if rt.CanCancel}}{{yield aftersaleAction(id=rt.ID, refund=false)}}{{end}}
-            <a x-if='rt.CanApprove && canAccess("/api/order/return/approve", "POST")' class="btn btn-primary" :href=".ApproveURL" t="retActApprove">同意退货</a>
-            <a x-if='rt.CanReject && canAccess("/api/order/return/reject", "POST")' class="btn btn-danger" :href=".RejectURL" t="retActionReject">拒绝申请</a>
-            <a x-if='rt.CanReceive && canAccess("/api/order/return/receive", "POST")' class="btn btn-primary" :href=".ReceiveURL" t="retActReceive">确认收货并退货（先入库、后退款）</a>
-            <a x-if='rt.CanRetryRefund && canAccess("/api/order/return/receive", "POST")' class="btn btn-primary" :href=".RetryRefundURL" t="retActRetryRfd">补退款</a>
+            {{if !rt.Unified && canAccess("/admin/returns/action")}}
+            {{actionBase := queryURL(withQuery("/admin/returns/action", .ListQuery), "returnId", rt.ID)}}
+            {{canReceive := canAccess("/api/order/return/receive", "POST")}}
+            <a x-if='rt.CanApprove && canAccess("/api/order/return/approve", "POST")' class="btn btn-primary" :href='queryURL(actionBase, "action", "approve")'  t="retActApprove">同意退货</a>
+            <a x-if='rt.CanReject && canAccess("/api/order/return/reject", "POST")' class="btn btn-danger" :href='queryURL(actionBase, "action", "reject")'  t="retActionReject">拒绝申请</a>
+            <a x-if='rt.CanReceive && canReceive' class="btn btn-primary" :href='queryURL(actionBase, "action", "receive")'  t="retActReceive">确认收货并退货（先入库、后退款）</a>
+            <a x-if='rt.CanRetryRefund && canReceive' class="btn btn-primary" :href='queryURL(actionBase, "action", "retry-refund")'  t="retActRetryRfd">补退款</a>
+            {{end}}
             {{end}}
         </div>
     </header>
@@ -38,7 +39,11 @@
     <section class="card card-body">
         <dl x-data-list>
             <div x-data-item t:label="retDtlOrder|订单">
-                <a href="{{ route("admin.order.detail", "project", .SelectedProject, "orderId", r.OrderID) }}"><code>{{r.OrderNo}}</code></a>
+                {{if .OrderAllowed}}
+                <a :href='route("admin.order.detail", "project", .SelectedProject, "orderId", r.OrderID)'><code>{{r.OrderNo}}</code> <span class="sr-only" t="retDtlViewOrder">查看订单</span></a>
+                {{else}}
+                <code>{{r.OrderNo}}</code>
+                {{end}}
             </div>
             {{if r.Unified}}
             <div x-data-item t:label="owAsType|售后类型">

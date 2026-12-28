@@ -73,7 +73,7 @@
     </template>
 
         {{if canBulk}}
-        <form data-write method="post" data-write-target="result" :action='sprintf("/admin/inventory/sources/bulk-delete?%s", .ListQuery)' data-write-swap="innerHTML" data-write-reload>
+        <form data-write method="post" data-write-target="result" :action='withQuery("/admin/inventory/sources/bulk-delete", .ListQuery)' data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
         <div data-write-result></div>
@@ -154,7 +154,7 @@
         </form>
         {{end}}
         {{range _, s := .Sources}}
-        <form x-if="canDelete" data-write id="src-del-{{s.ID}}" method="post" class="hidden-form" data-write-target="result" :action='sprintf("/admin/inventory/sources/delete?%s", .ListQuery)' data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canDelete" data-write id="src-del-{{s.ID}}" method="post" class="hidden-form" data-write-target="result" :action='withQuery("/admin/inventory/sources/delete", .ListQuery)' data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="s.ID">

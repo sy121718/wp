@@ -19,6 +19,7 @@ type OrderExportRow struct {
 type OrderActions struct {
 	CanPay, CanCancel, CanDispatch, CanChangeAddress, CanReplace bool
 	CanFinish, CanStartAftersale, CanNote, CanAdjustCompleted    bool
+	CanAdjustItems                                               bool
 }
 
 type OrderResp struct {

@@ -60,7 +60,7 @@
                     <option :value="r.Code">{{t(r.Name, r.Code)}}</option>
                     {{end}}
                 </select>
-                <a x-filter-reset :href='("/admin/inventory/movements?project=" + selectedProject)' :active="(.HasFilter ?? false)"></a>
+                <a x-filter-reset :href='queryURL("/admin/inventory/movements", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>
     </section>
 

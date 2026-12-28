@@ -14,9 +14,10 @@
 {{listHref := .Origin == "mine" ? "/admin/my/orders" : "/admin/orders"}}
 {{if .Origin == "pending"}}{{listHref = "/admin/orders/pending"}}
 {{else if .Origin == "completed"}}{{listHref = "/admin/orders/completed"}}{{end}}
-{{if .ListQuery}}{{listHref = sprintf("%s?%s", listHref, .ListQuery)}}{{end}}
+{{listHref = withQuery(listHref, .ListQuery)}}
 {{if .DateFrom}}{{listHref = queryURL(listHref, "from", .DateFrom)}}{{end}}
 {{selProj := .SelectedProject}}
+{{canOrderUpdate := canAccess("/api/order/update", "POST")}}
 <div class="stack">
     <header class="page-head">
         <div x-if=".Order" class="page-head-nav">
@@ -26,7 +27,6 @@
             <a class="btn btn-ghost" :href="listHref" t="owBack">返回列表</a>
             {{if .Order && .Blocks}}
             {{p := .SelectedProject}}{{id := .Order.Head.ID}}{{actions := .Blocks.Actions}}
-            {{canOrderUpdate := canAccess("/api/order/update", "POST")}}
             {{if actions.CanPay && canAccess("/api/order/status", "POST")}}
             <button type="button" class="btn btn-sm"
                     x-drawer-trigger size="wide"
@@ -63,8 +63,7 @@
                     :src='queryURL("/admin/orders/replace-form", "project", p, "orderId", id)'
                     t:title="owReplace|凭证换品" t="owReplace">凭证换品</button>
             {{end}}
-            {{st := .Order.Head.Status}}
-            {{if !.Blocks.Frozen && (st == "paid" || st == "ready_to_ship" || st == "partial_shipped") && canOrderUpdate}}
+            {{if actions.CanAdjustItems && canOrderUpdate}}
             <button x-drawer-trigger type="button" class="btn btn-sm" size="wide"
                     :src='queryURL("/admin/orders/items-adjust-form", "project", p, "orderId", id)'
                     t:title="odEditItems|编辑商品明细" t="odEditItems">编辑商品明细</button>
@@ -339,8 +338,7 @@
         {{if len(b.Packages) == 0}}
         <p class="hint" t="oePkgEmpty">这一单还没有分包。</p>
         {{else}}
-        {{canReverse := canAccess("/api/order/update", "POST")}}
-        <table x-table :actions="canReverse">
+        <table x-table :actions="canOrderUpdate">
             <template x-slot="head"><th t="odDispatchPkg">包裹序号</th><th t="odColSku">实际出库 SKU</th><th t="odShipping">数量</th><th t="odCarrier">承运商</th><th t="odTracking">运单号</th><th t="odColRef">订单引用</th></template>
             {{range _, p := b.Packages}}
             {{range i, l := p.Lines}}
@@ -352,7 +350,7 @@
                 <td t:data-label="odTracking|运单号">{{p.TrackingNo}}</td>
                 <td t:data-label="odColRef|订单引用"><code>{{p.SourceRef}}</code></td>
                 <td x-row-actions>
-                    <button x-drawer-trigger x-if='i == 0 && p.Status == "packed" && p.SourceRef != ""' type="button" class="btn btn-sm btn-danger" size="wide"
+                    <button x-drawer-trigger x-if='i == 0 && p.CanReverse' type="button" class="btn btn-sm btn-danger" size="wide"
                             :src='queryURL("/admin/orders/cost-adjust-form", "project", selProj, "orderId", head.ID, "mode", "reverse", "sourceRef", p.SourceRef)'
                             t:title="odOutRevBtn|发货冲销" t="odOutRevBtn">发货冲销</button>
                     <span x-if='i == 0 && p.Status == "cancelled"' x-badge tone="mute" t="odPkgCancelled">已作废/冲销</span>

@@ -19,13 +19,6 @@ const (
 	purchaseAssignModule = "purchase"
 )
 
-func purchaseListPath(mineOnly bool) string {
-	if mineOnly {
-		return "/admin/my/purchases"
-	}
-	return purchasesPath
-}
-
 // myPurchaseIDs 返回分配给我或我的角色的采购单 id。
 func (h *Handle) myPurchaseIDs(c *web.Ctx) ([]string, error) {
 	if h.assignments == nil {

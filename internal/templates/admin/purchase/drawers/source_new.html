@@ -1,7 +1,7 @@
 {* @route GET /admin/inventory/sources/new *}
 {* admin/purchase/drawers/source_new.html — 货源新建抽屉（drawer_shell + form_field）。 *}
 {{selectedProject := .SelectedProject}}
-<form x-drawer method="post" id="source-new-form" :action='sprintf("/admin/inventory/sources/create?%s", .ListQuery)' t:saveLabel="srcNewSubmit|新建货源" t:cancelLabel="uiActionCancel|取消">
+<form x-drawer method="post" id="source-new-form" :action='withQuery("/admin/inventory/sources/create", .ListQuery)' t:saveLabel="srcNewSubmit|新建货源" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value="selectedProject">
     <div class="form-grid">
         <input x-field t:label="srcLabelCode|货源编码" class="form-input" id="src-new-code" type="text" name="code" t:placeholder="srcPhCode|如 SZ_SUPPLIER" required autocomplete="off">

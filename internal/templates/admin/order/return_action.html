@@ -14,7 +14,8 @@
 
 {{statusLabels := .ReturnStatusLabels}}
 {{action := .Action}}
-{{detailHref := .ListHref}}
+{{detailHref := withQuery("/admin/returns/detail", .ListQuery)}}
+{{canReceive := canAccess("/api/order/return/receive", "POST")}}
 <div class="stack">
     <header class="page-head">
         <div x-if=".Detail" class="page-head-nav">
@@ -38,7 +39,7 @@
                     <p class="form-hint" data-write-status role="status" hidden></p>
                     <div class="form-grid">
                         <input x-field t:label="retReviewNotePh|审核意见（可选，客户可见）" class="form-input" id="return-approve-remark" type="text" name="remark" autocomplete="off">
-                        {{if canAccess("/api/order/return/receive", "POST")}}
+                        {{if canReceive}}
                         <select x-field t:label="retDtlWarehouse|原发货仓" class="form-select" id="return-approve-warehouse" name="warehouseId">
                                 <option value="" t="retWarehouseDef">入库仓库（默认仓）</option>
                                 <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}}{{if w.Code}}（{{w.Code}}）{{end}}{{if w.IsDefault}}{{t("retFormDefWh", " · 默认仓")}}{{end}}</option>
@@ -81,7 +82,7 @@
             {{end}}
         {{else if action == "receive"}}
             {{if r.CanReceive}}
-                {{if canAccess("/api/order/return/receive", "POST")}}
+                {{if canReceive}}
                 <form data-write data-dirty-guard method="post" action="/api/order/return/receive" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     <input type="hidden" name="returnId" :value="r.ID">
                     <div data-write-result role="status"></div>
@@ -108,7 +109,7 @@
             {{end}}
         {{else}}
             {{if r.CanRetryRefund}}
-                {{if canAccess("/api/order/return/receive", "POST")}}
+                {{if canReceive}}
                 <form data-write data-dirty-guard method="post" action="/api/order/return/receive" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     <input type="hidden" name="returnId" :value="r.ID">
                     <div data-write-result role="status"></div>

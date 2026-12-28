@@ -26,7 +26,7 @@
                 <option value="active" t="crtAdvActive">进行中</option>
                 <option value="completed" t="crtAdvCompleted">已下单</option>
             </select>
-        <a x-filter-reset :href='sprintf("/admin/cart/abandoned?project=%s", selectedProject)' :active='(.Status != "")'></a>
+        <a x-filter-reset :href='queryURL("/admin/cart/abandoned", "project", selectedProject)' :active='(.Status != "")'></a>
     </form>
     </section>
 

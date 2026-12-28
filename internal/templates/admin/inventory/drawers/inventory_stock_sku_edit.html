@@ -2,7 +2,7 @@
 {* admin/inventory/drawers/inventory_stock_sku_edit.html — 仓库 SKU 编辑抽屉片段（drawer_shell + form_field）：编码与所在仓不可改，数量走库存调整。 *}
 {{r := .Row}}
 <form x-drawer method="post" class="perm-drawer" id="stock-sku-edit-form"
-      :action='sprintf("/admin/inventory/stock/update?%s", .ListQuery)'
+      :action='withQuery("/admin/inventory/stock/update", .ListQuery)'
       :allowed='canAccess("/api/inventory/stock/change", "POST")'
       t:saveLabel="uiActionSave|保存" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">

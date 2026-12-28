@@ -3,7 +3,7 @@
    单根元素 + data-drawer-fragment；逐行填本次数量与到货价，选出落仓并上传凭证。
    到岸成本（整单运费/税费/其他费）由服务端按本批件数分摊进库存行成本。 *}
 {{o := .Order}}
-{{receiptAction := sprintf("/admin/inventory/purchases/receipt?%s", .ListQuery)}}
+{{receiptAction := withQuery("/admin/inventory/purchases/receipt", .ListQuery)}}
 {{hasLines := len(o.Lines) > 0}}
 <form x-drawer method="post" id="purchase-receipt-form" :action='receiptAction' t:saveLabel="purRcptSendAll|确认收货" t:cancelLabel="uiActionCancel|取消" :allowed='hasLines'>
     <input type="hidden" name="projectId" :value=".SelectedProject">

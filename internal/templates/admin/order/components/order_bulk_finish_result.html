@@ -11,5 +11,5 @@
             </template>
         </li>
     </ul>
-    <a class="btn btn-sm" :href='sprintf("/admin/orders/pending?project=%s&status=shipped", .ProjectID)' t="owRefresh">刷新列表</a>
+    <a class="btn btn-sm" :href='queryURL("/admin/orders/pending", "project", .ProjectID, "status", "shipped")' t="owRefresh">刷新列表</a>
 </section>

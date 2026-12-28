@@ -64,6 +64,7 @@ type OrderPackageView struct {
 	PackageNo   int
 	Status      string
 	SourceRef   string
+	CanReverse  bool
 	CarrierName string
 	TrackingNo  string
 	Lines       []*OrderPackageLineView

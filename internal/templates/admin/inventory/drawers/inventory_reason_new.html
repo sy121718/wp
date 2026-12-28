@@ -1,7 +1,7 @@
 {* @route GET /admin/inventory/reasons/new *}
 {* admin/inventory/drawers/inventory_reason_new.html — 变动原因新建抽屉（drawer_shell + form_field）。 *}
 {{selectedProject := .SelectedProject}}
-<form x-drawer method="post" id="reason-new-form" :action='sprintf("/admin/inventory/reason/create?%s", .ListQuery)' t:saveLabel="invWhyCreate|新建自定义原因" t:cancelLabel="uiActionCancel|取消">
+<form x-drawer method="post" id="reason-new-form" :action='withQuery("/admin/inventory/reason/create", .ListQuery)' t:saveLabel="invWhyCreate|新建自定义原因" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value="selectedProject">
     <div class="form-grid">
         <input x-field t:label="invWhyLabelCode|原因 code" class="form-input" id="rs-new-code" type="text" name="code" t:placeholder="invWhyPhCode|如 vip_gift_out" required autocomplete="off">

@@ -93,10 +93,10 @@ type CouponFormPageQuery struct {
 
 // CouponDetailPageQuery 是优惠码详情（核销记录）独立页的查询。
 type CouponDetailPageQuery struct {
-	ID      string `form:"id"`
-	Project string `form:"project"`
-	Status  string `form:"status"`
-	Keyword string `form:"keyword"`
+	ID        string `form:"id"`
+	Project   string `form:"project"`
+	Origin    string `form:"from"`
+	ListQuery string `form:"-" json:"-" listquery:"project,status,keyword,page,limit"`
 }
 
 // CarrierFormPageQuery 是承运商新建 / 编辑独立页的查询。
@@ -115,20 +115,16 @@ type ReturnDetailPageQuery struct {
 	Project   string `form:"project"`
 	ReturnID  string `form:"returnId"`
 	Status    string `form:"status"`
-	Keyword   string `form:"keyword"`
-	OrderID   string `form:"orderId"`
-	ProductID string `form:"productId"`
+	ListQuery string `form:"-" json:"-" listquery:"project,status,keyword,orderId,productId,stage,serviceType[],page"`
 }
 
-// ReturnActionPageQuery 是退货处置动作页的查询：退货单身份 + 列表上下文。
+// ReturnActionPageQuery 是退货处置动作页的查询，返回详情需保留退货单身份。
 type ReturnActionPageQuery struct {
 	Project   string `form:"project"`
 	Action    string `form:"action"`
 	ReturnID  string `form:"returnId"`
 	Status    string `form:"status"`
-	Keyword   string `form:"keyword"`
-	OrderID   string `form:"orderId"`
-	ProductID string `form:"productId"`
+	ListQuery string `form:"-" json:"-" listquery:"project,status,keyword,orderId,productId,stage,serviceType[],page,returnId"`
 }
 
 // ReturnGetQuery 是单条退货的查询。
@@ -158,15 +154,4 @@ type CouponPageFilter struct {
 	Status string
 
 	Keyword string
-}
-
-// ReturnPageFilter 是退货列表页的筛选事实。
-type ReturnPageFilter struct {
-	Status string
-
-	Keyword string
-
-	OrderID uint64
-
-	ProductID string
 }

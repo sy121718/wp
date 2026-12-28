@@ -198,3 +198,28 @@ func TestPurchaseOrderReceiptEligibility(t *testing.T) {
 		}
 	}
 }
+
+func TestPurchaseActionsRespectFrozenAndTransitionRules(t *testing.T) {
+	for _, status := range purchaseenums.PurchaseStatuses {
+		for _, frozen := range []bool{false, true} {
+			order := &purchasemodel.PurchaseOrderEntity{Status: status}
+			if frozen {
+				now := time.Now()
+				order.FrozenAt = &now
+			}
+			var d purchasedto.PurchaseDetailPageResp
+			setPurchaseCapabilities(&d, order)
+			for target, got := range map[string]bool{
+				purchaseenums.PurchaseStatusOrdered: d.CanPlace, purchaseenums.PurchaseStatusFinished: d.CanFinish,
+				purchaseenums.PurchaseStatusCancelled: d.CanCancel, purchaseenums.PurchaseStatusException: d.CanException, purchaseTargetResume: d.CanResume,
+			} {
+				if got != (assertPurchaseStatusAction(order, target) == nil) {
+					t.Errorf("%s -> %s，冻结=%v，资格=%v", status, target, frozen, got)
+				}
+			}
+			if d.CanReceipt != (!frozen && purchaseenums.IsReceivableStatus(status)) {
+				t.Errorf("收货资格错误 %s, 冻结=%v", status, frozen)
+			}
+		}
+	}
+}

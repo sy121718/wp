@@ -136,12 +136,12 @@ func TestCouponsPageAuthzAndColumnCounts(t *testing.T) {
 		wantDelete  bool
 		wantActions bool
 	}{
-		{"普通列表只读可进核销记录无写入", "/admin/coupons", map[string]bool{pList: true}, sample, nil, 10, true, false, false, false, true},
+		{"普通列表只读可进核销记录无写入", "/admin/coupons", map[string]bool{pList: true}, sample, nil, 9, true, false, false, false, false},
 		{"我的优惠券无读权限不可进详情", "/admin/my/coupons", map[string]bool{}, sample, nil, 9, false, false, false, false, false},
 		{"我的优惠券仅更新无详情链接", "/admin/my/coupons", map[string]bool{pUpdate: true}, sample, nil, 11, false, true, true, false, true},
 		{"我的优惠券仅删除无详情链接", "/admin/my/coupons", map[string]bool{pDelete: true}, sample, nil, 11, false, true, false, true, true},
 		{"普通列表混合权限全列", "/admin/coupons", map[string]bool{pList: true, pCreate: true, pUpdate: true, pDelete: true}, sample, nil, 11, true, true, true, true, true},
-		{"空表只读列数对齐", "/admin/coupons", map[string]bool{pList: true}, nil, nil, 10, false, false, false, false, true},
+		{"空表只读列数对齐", "/admin/coupons", map[string]bool{pList: true}, nil, nil, 9, false, false, false, false, false},
 		{"空表无权限列数对齐", "/admin/my/coupons", map[string]bool{}, nil, nil, 9, false, false, false, false, false},
 		{"空表读写全开列数对齐", "/admin/coupons", map[string]bool{pList: true, pUpdate: true, pDelete: true}, nil, nil, 11, false, true, true, true, true},
 		{"加载错误不输出业务表格", "/admin/coupons", map[string]bool{pList: true}, nil, errors.New("boom"), 10, false, false, false, false, true},
@@ -210,7 +210,10 @@ func TestCouponsPageAuthzAndColumnCounts(t *testing.T) {
 			if got := strings.Contains(html, "cp-bulk-delete-form"); got != tc.wantDelete {
 				t.Errorf("批量删除表单存在=%v, 期望 %v", got, tc.wantDelete)
 			}
-			if got := strings.Contains(html, `>核销记录</a>`); got != (tc.wantDetail && len(tc.coupons) > 0) {
+			if strings.Count(html, `href="/admin/coupons/detail?`) > 1 || strings.Count(html, `data-drawer-src="/admin/coupons/form?`) > 1 {
+				t.Error("每张券仅保留各一个详情和编辑入口")
+			}
+			if got := strings.Contains(html, `核销记录</span>`); got != (tc.wantDetail && len(tc.coupons) > 0) {
 				t.Errorf("核销记录链接存在=%v, 期望 %v", got, tc.wantDetail && len(tc.coupons) > 0)
 			}
 			if got := strings.Contains(html, `id="cp-inline-write-host"`); got != tc.wantCheck {

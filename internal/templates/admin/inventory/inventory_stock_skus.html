@@ -37,7 +37,7 @@
     {{canStockCreate := canAccess("/api/inventory/stock/ensure", "POST")}}
     {{canStockChange := canAccess("/api/inventory/stock/change", "POST")}}
     {{canTransferCreate := canAccess("/api/inventory/transfer/create", "POST")}}
-    {{canBulk := canStockChange}}
+    {{canListStock := canAccess("/api/inventory/stock/list", "GET")}}
     {{hasActions := canStockChange}}
     <section x-list-card>
             <template x-slot="actions">
@@ -67,7 +67,7 @@
                         :src='queryURL("/admin/inventory/skus/batch-import/new", "project", selectedProject)'
                         t:title="impTitle|Excel 批量更新库存" t="impTitle">Excel 批量更新库存</button>
                 {{end}}
-                {{if canAccess("/api/inventory/stock/list", "GET")}}
+                {{if canListStock}}
                 <a class="btn btn-sm btn-ghost"
                    :href='queryURL("/admin/inventory/reconcile", "project", selectedProject)'
                    t="recTitle">批次对账巡检</a>
@@ -78,7 +78,7 @@
                     </select>
                 </form>
             </template>
-        {{if canAccess("/api/inventory/stock/list", "GET")}}
+        {{if canListStock}}
         {{yield listExport(url="/admin/inventory/skus/export") content}}
             {{yield exportColumn(name="skuCode", label=t("skuColCode", "SKU 编码"))}}
             {{yield exportColumn(name="name", label=t("skuColName", "商品名称"))}}
@@ -97,8 +97,8 @@
             {{yield exportColumn(name="updatedAt", label=t("skuColUpdatedAt", "更新时间"))}}
         {{end}}
         {{end}}
-        {{if canBulk}}
-        <form data-write method="post" :action='sprintf("/admin/inventory/skus/bulk-alert-threshold?%s", .ListQuery)'
+        {{if canStockChange}}
+        <form data-write method="post" :action='withQuery("/admin/inventory/skus/bulk-alert-threshold", .ListQuery)'
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="selectedProject">
@@ -117,7 +117,7 @@
         {{end}}
         {{end}}
 
-        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions">
+        <table x-table class="data-table data-table-wide" :selectable="canStockChange" :actions="hasActions">
             <template x-slot="head">
                 <th t="skuColItem">货品</th>
                 <th t="skuColWarehouse">仓库</th>
@@ -215,7 +215,7 @@
             </tr>
             {{end}}
         </table>
-        {{if canBulk}}
+        {{if canStockChange}}
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
@@ -224,7 +224,7 @@
 
         {{if canStockChange}}
         {{range _, r := rows}}
-        <form x-if='r.NextStatus != ""' data-write id="sk-toggle-{{r.ID}}" method="post" :action='sprintf("/admin/inventory/stock/status?%s", .ListQuery)' class="hidden-form"
+        <form x-if='r.NextStatus != ""' data-write id="sk-toggle-{{r.ID}}" method="post" :action='withQuery("/admin/inventory/stock/status", .ListQuery)' class="hidden-form"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">

@@ -23,7 +23,7 @@
         </div>
     </section>
     {{else}}
-    <form x-write method="post" id="production-form" :action='sprintf("/admin/inventory/purchases/production?%s", .ListQuery)' reload :cancelHref='cancel' t:cancelLabel="uiActionCancel|取消" t:saveLabel="purProdSubmit|登记生产入库">
+    <form x-write method="post" id="production-form" :action='withQuery("/admin/inventory/purchases/production", .ListQuery)' reload :cancelHref='cancel' t:cancelLabel="uiActionCancel|取消" t:saveLabel="purProdSubmit|登记生产入库">
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="requestId" :value=".RequestID">
         <div class="form-grid">

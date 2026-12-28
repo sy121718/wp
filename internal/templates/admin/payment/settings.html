@@ -28,8 +28,9 @@
     {{end}}
 
     {{if selectedProject}}
+    {{canAddDriver := len(.Drivers) > 0 && canAccess("/admin/payments/settings/save", "POST")}}
     <section x-list-card t:title="paySet|支付设置">
-    {{if len(.Drivers) > 0 && canAccess("/admin/payments/settings/save", "POST")}}
+    {{if canAddDriver}}
     <template x-slot="actions">
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-payment-drivers"
                 data-drawer-size="wide" t:data-drawer-title="payAddDriver|可接入的支付方式">＋ {{t("payAddDriver", "可接入的支付方式")}}</button>
@@ -81,7 +82,7 @@
     {{end}}
     </section>
 
-    <template x-if='len(.Drivers) > 0 && canAccess("/admin/payments/settings/save", "POST")' id="tpl-payment-drivers">
+    <template x-if='canAddDriver' id="tpl-payment-drivers">
         <div class="stat-grid payment-driver-grid">
             <article x-for="driver in .Drivers" class="card stat-card payment-driver-card">
                 <header class="payment-channel-head">

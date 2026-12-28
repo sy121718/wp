@@ -3,7 +3,7 @@
 {{selectedVariant := .SelectedVariant}}
 {{selectedWarehouse := .SelectedWarehouse}}
 {{selectedDirection := .SelectedDirection}}
-<form x-drawer method="post" id="inventory-adjust-form" :action='sprintf("/admin/inventory/stock/change?%s", (.ListQuery))' t:saveLabel="invChangeSubmit|提交变动" t:cancelLabel="uiActionCancel|取消">
+<form x-drawer method="post" id="inventory-adjust-form" :action='withQuery("/admin/inventory/stock/change", .ListQuery)' t:saveLabel="invChangeSubmit|提交变动" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <div class="form-grid">
         <select x-field t:label="invChangeLblSku|SKU" class="form-select" id="adj-sku" name="variantId" required :value="selectedVariant">

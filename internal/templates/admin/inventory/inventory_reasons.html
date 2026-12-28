@@ -92,12 +92,12 @@
         {{if canBulk}}
         </form>
         {{end}}
-        <form x-if="canUpdate" id="reasons-bulk-status" class="hidden-form" data-write method="post" :action='sprintf("/admin/inventory/reasons/bulk-status?%s", .ListQuery)'
+        <form x-if="canUpdate" id="reasons-bulk-status" class="hidden-form" data-write method="post" :action='withQuery("/admin/inventory/reasons/bulk-status", .ListQuery)'
               data-write-include="reasons-bulk-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
-        <form x-if="canDelete" id="reasons-bulk-del" class="hidden-form" data-write method="post" :action='sprintf("/admin/inventory/reasons/bulk-delete?%s", .ListQuery)'
+        <form x-if="canDelete" id="reasons-bulk-del" class="hidden-form" data-write method="post" :action='withQuery("/admin/inventory/reasons/bulk-delete", .ListQuery)'
               data-write-include="reasons-bulk-form"
               data-write-target="result" data-write-swap="innerHTML"
               t:data-confirm="invWhyBulkDelCf|确认批量删除所选变动原因？若包含系统内置或已被引用的原因，整批不会删除。"
@@ -107,7 +107,7 @@
         </form>
         {{if canDelete}}
         {{range _, r := .Reasons}}
-        <form x-if="r.CanEdit" data-write id="reason-del-{{r.ID}}" method="post" :action='sprintf("/admin/inventory/reason/delete?%s", .ListQuery)' class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload
+        <form x-if="r.CanEdit" data-write id="reason-del-{{r.ID}}" method="post" :action='withQuery("/admin/inventory/reason/delete", .ListQuery)' class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload
               t:data-confirm="invWhyDelAsk|删除该变动原因？已被库存流水引用的原因会被拒绝。" data-confirm-danger>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
@@ -119,7 +119,7 @@
         <div x-if="canUpdate" data-write-host>
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{range _, r := .Reasons}}
-        <form x-if='r.NextStatus != ""' data-write id="reason-status-{{r.ID}}" method="post" :action='sprintf("/admin/inventory/reason/update?%s", .ListQuery)' hidden data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if='r.NextStatus != ""' data-write id="reason-status-{{r.ID}}" method="post" :action='withQuery("/admin/inventory/reason/update", .ListQuery)' hidden data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}<input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="r.ID"><input type="hidden" name="status" :value="r.NextStatus">
             <div data-write-result></div>

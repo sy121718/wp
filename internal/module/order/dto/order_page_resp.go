@@ -195,7 +195,7 @@ type CouponDetailPageResp struct {
 	StateLabels map[string]StatusLabelFact
 
 	ListQuery string
-	ListHref  string
+	Origin    string
 }
 
 // CouponEditFormView 是优惠码编辑表单片段的渲染数据。
@@ -251,13 +251,8 @@ type ReturnDetailPageResp struct {
 	OrderStatusLabels  map[string]StatusLabelFact
 	CountryLabel       func(string) string
 
-	ListQuery string
-	ListHref  string
-
-	ApproveURL     string
-	RejectURL      string
-	ReceiveURL     string
-	RetryRefundURL string
+	ListQuery    string
+	OrderAllowed bool
 }
 
 // ReturnActionPageResp 是退货动作页的渲染数据（审核 / 拒绝 / 收货 / 补退款）。
@@ -273,7 +268,7 @@ type ReturnActionPageResp struct {
 
 	ReturnStatusLabels map[string]StatusLabelFact
 
-	ListHref string
+	ListQuery string
 }
 
 // SalesTodoResp 是 OrderSalesPageResp.Todo 的字段值，模板按字段名访问。

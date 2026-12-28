@@ -31,13 +31,24 @@ func (s *Service) PurchaseDetailPage(ctx context.Context, id string,
 	d := &purchasedto.PurchaseDetailPageResp{
 		Projects: projects, SelectedProject: order.ProjectID, Order: view, HasOrder: true, ListQuery: listQuery, Match: match, Receipts: receipts,
 	}
-	d.ApplyCapabilities(view.Status)
+	setPurchaseCapabilities(d, order)
 	// 财务明细（账单/付款）与退货记录已迁入非默认页签按需加载（pd-finance / pd-extra），
 	// 主详情页不再同步查询完整账单/付款/退货明细；顶部三单匹配仅走数据库侧轻量 SUM。
 	if cerr := s.fillCorrectionView(ctx, d, resp); cerr != nil {
 		return nil, cerr
 	}
 	return d, nil
+}
+
+// 单据可用动作与持锁写入共用状态机，冻结状态优先于单据状态。
+func setPurchaseCapabilities(d *purchasedto.PurchaseDetailPageResp, order *purchasemodel.PurchaseOrderEntity) {
+	d.CanPlace = assertPurchaseStatusAction(order, purchaseenums.PurchaseStatusOrdered) == nil
+	d.CanFinish = assertPurchaseStatusAction(order, purchaseenums.PurchaseStatusFinished) == nil
+	d.CanCancel = assertPurchaseStatusAction(order, purchaseenums.PurchaseStatusCancelled) == nil
+	d.CanException = assertPurchaseStatusAction(order, purchaseenums.PurchaseStatusException) == nil
+	d.CanResume = assertPurchaseStatusAction(order, purchaseTargetResume) == nil
+	d.CanChangeStatus = d.CanPlace || d.CanFinish || d.CanCancel || d.CanException || d.CanResume
+	d.CanReceipt = order.FrozenAt == nil && purchaseenums.IsReceivableStatus(order.Status)
 }
 
 type batchLookupKey struct {

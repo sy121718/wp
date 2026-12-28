@@ -2,7 +2,6 @@ package purchasedto
 
 import (
 	projectcontract "go_wp/internal/module/project/contract"
-	purchaseenums "go_wp/internal/module/purchase/enums"
 	"go_wp/pkg/pagination"
 )
 
@@ -33,9 +32,8 @@ type PurchasesPageResp struct {
 
 	ListQuery string
 
-	// MineOnly 为真时按「分配给我」取词；BasePath 是筛选/重置的规范路径。
+	// MineOnly 为真时按「分配给我」取词。
 	MineOnly bool
-	BasePath string
 }
 
 // PurchaseCreatePageResp 是采购单新建页的渲染数据。
@@ -59,12 +57,13 @@ type PurchaseDetailPageResp struct {
 	Order    PurchaseOrderViewResp
 	HasOrder bool
 
-	CanPlace     bool
-	CanReceipt   bool
-	CanFinish    bool
-	CanCancel    bool
-	CanException bool
-	CanResume    bool
+	CanChangeStatus bool
+	CanPlace        bool
+	CanReceipt      bool
+	CanFinish       bool
+	CanCancel       bool
+	CanException    bool
+	CanResume       bool
 
 	// Match 是三单对照（订购 / 到货 / 账单）；未取到时为 nil。
 	Match *ThreeWayMatchView
@@ -158,21 +157,6 @@ type OrderReturnsPanelResp struct {
 	OrderID         string
 	Returns         []OrderReturnView
 	AttachmentCount int
-}
-
-// ApplyCapabilities 按单据状态填充可用动作。
-// 收齐或关单后单据已冻结，只允许走更正，因此除 resume 外的动作一律不可用。
-func (d *PurchaseDetailPageResp) ApplyCapabilities(status string) {
-	d.CanPlace = status == purchaseenums.PurchaseStatusDraft
-	d.CanReceipt = purchaseenums.IsReceivableStatus(status)
-	d.CanFinish = status == purchaseenums.PurchaseStatusPartial
-	d.CanCancel = status == purchaseenums.PurchaseStatusDraft ||
-		status == purchaseenums.PurchaseStatusOrdered ||
-		status == purchaseenums.PurchaseStatusPartial ||
-		status == purchaseenums.PurchaseStatusException
-	d.CanException = status == purchaseenums.PurchaseStatusOrdered ||
-		status == purchaseenums.PurchaseStatusPartial
-	d.CanResume = status == purchaseenums.PurchaseStatusException
 }
 
 // PurchaseReceiptPageResp 是采购单登记入库页的渲染数据。

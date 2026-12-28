@@ -14,7 +14,7 @@
 {{else if thirdParty}}
 {{credentialHint = t("whPhCredential", "留空表示不修改；填写后加密存储，页面只回显掩码")}}
 {{end}}
-{{updateAction := sprintf("/admin/inventory/warehouse/update?%s", .ListQuery)}}
+{{updateAction := withQuery("/admin/inventory/warehouse/update", .ListQuery)}}
 <form x-drawer method="post" id="warehouse-edit-form" :action='updateAction' t:saveLabel="invListSave|保存仓库" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="id" :value="w.ID">

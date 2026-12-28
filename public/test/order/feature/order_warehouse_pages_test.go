@@ -3,9 +3,9 @@ package feature
 import (
 	"context"
 	"fmt"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -13,8 +13,10 @@ import (
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
+	"golang.org/x/net/html"
 )
 
 func newWarehousePagesEngine(t *testing.T, f *orderFixture) *web.Router {
@@ -74,15 +76,39 @@ func TestReturnPageShowsWarehouseFacts(t *testing.T) {
 	if listRec.Code != http.StatusOK {
 		t.Fatalf("售后工作台应 200，实际 %d：%s", listRec.Code, listRec.Body.String())
 	}
-	detailHref := fmt.Sprintf("/admin/returns/detail?project=%s&amp;returnId=%d", f.projectID, created.ID)
-	if !strings.Contains(listRec.Body.String(), created.ReturnNo) || !strings.Contains(listRec.Body.String(), detailHref) {
-		t.Fatalf("售后工作台应列出退货单 %s 并链向详情 %s，实际 HTML：%s", created.ReturnNo, detailHref, clipHTML(listRec.Body.String()))
+	doc, err := html.Parse(listRec.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var detailHref string
+	for a := range doc.Descendants() {
+		if a.Type != html.ElementNode || a.Data != "a" || a.FirstChild == nil || strings.TrimSpace(a.FirstChild.Data) != created.ReturnNo {
+			continue
+		}
+		for _, attr := range a.Attr {
+			if attr.Key == "href" {
+				detailHref = attr.Val
+			}
+		}
+	}
+	detailURL, err := url.ParseRequestURI(detailHref)
+	if err != nil || detailURL.Path != "/admin/returns/detail" || detailURL.Host != "" || detailURL.Scheme != "" {
+		t.Fatalf("退货单 %s 应链接到本地详情页，实际 %q，错误 %v", created.ReturnNo, detailHref, err)
+	}
+	params, err := url.ParseQuery(detailURL.RawQuery)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]string{"project": f.projectID, "returnId": fmt.Sprint(created.ID), "page": "1"} {
+		if len(params[key]) != 1 || params.Get(key) != want {
+			t.Fatalf("退货详情地址 %q 的 %s 应为 %q", detailHref, key, want)
+		}
 	}
 
 	// 再验证生产退货详情页展示原发货仓与待入库行数事实。
 	detailRec := httptest.NewRecorder()
 	engine.ServeHTTP(detailRec, httptest.NewRequest(http.MethodGet,
-		fmt.Sprintf("/admin/returns/detail?project=%s&returnId=%d", f.projectID, created.ID), nil))
+		detailHref, nil))
 	if detailRec.Code != http.StatusOK {
 		t.Fatalf("退货详情页应 200，实际 %d：%s", detailRec.Code, detailRec.Body.String())
 	}

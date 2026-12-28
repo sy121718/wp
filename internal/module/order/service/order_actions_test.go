@@ -12,9 +12,9 @@ func TestOrderActionsPerState(t *testing.T) {
 		want           orderdto.OrderActions
 	}{
 		{"pending", false, false, orderdto.OrderActions{CanPay: true, CanCancel: true, CanNote: true}},
-		{"paid", false, false, orderdto.OrderActions{CanCancel: true, CanDispatch: true, CanChangeAddress: true, CanReplace: true, CanStartAftersale: true}},
-		{"ready_to_ship", false, false, orderdto.OrderActions{CanStartAftersale: true, CanNote: true}},
-		{"partial_shipped", false, false, orderdto.OrderActions{CanStartAftersale: true, CanNote: true}},
+		{"paid", false, false, orderdto.OrderActions{CanAdjustItems: true, CanCancel: true, CanDispatch: true, CanChangeAddress: true, CanReplace: true, CanStartAftersale: true}},
+		{"ready_to_ship", false, false, orderdto.OrderActions{CanAdjustItems: true, CanStartAftersale: true, CanNote: true}},
+		{"partial_shipped", false, false, orderdto.OrderActions{CanAdjustItems: true, CanStartAftersale: true, CanNote: true}},
 		{"reshipping", false, false, orderdto.OrderActions{CanStartAftersale: true, CanNote: true}},
 		{"shipped", false, false, orderdto.OrderActions{CanFinish: true, CanStartAftersale: true, CanNote: true}},
 		{"shipped", false, true, orderdto.OrderActions{CanStartAftersale: true, CanNote: true}},

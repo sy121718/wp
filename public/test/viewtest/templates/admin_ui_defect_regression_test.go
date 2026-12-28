@@ -191,7 +191,7 @@ func TestSegmentBuilderSubmitInsideRoot(t *testing.T) {
 }
 
 func TestPurchaseActionsRespectEligibilityAndRoute(t *testing.T) {
-	data := defectPageData(&purchasedto.PurchaseDetailPageResp{SelectedProject: "pr1", HasOrder: true, CanPlace: true, CanCancel: true, Order: purchasedto.PurchaseOrderViewResp{ID: "po1"}})
+	data := defectPageData(&purchasedto.PurchaseDetailPageResp{SelectedProject: "pr1", HasOrder: true, CanChangeStatus: true, CanPlace: true, CanCancel: true, Order: purchasedto.PurchaseOrderViewResp{ID: "po1"}})
 	data["ListQuery"] = "project=pr1&tab=orders"
 	data["resource"] = func(u, m string) *viewpkg.Resource {
 		if m != "POST" || strings.Contains(u, "/cancel?") {

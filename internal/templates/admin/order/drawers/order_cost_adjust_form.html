@@ -2,9 +2,10 @@
 {* @route GET /admin/orders/cost-adjustments block=history *}
 {* admin/order/drawers/order_cost_adjust_form.html — 订单显式成本调整与发货冲销抽屉及历史片段。 *}
 {{block form()}}
+{{canUpdate := canAccess("/api/order/update", "POST")}}
 {{if .Mode == "reverse"}}
 <form x-drawer method="post" id="order-outbound-reverse-form" action="/admin/orders/outbound-reverse" dirtyGuard
-      t:saveLabel="odOutRevSubmit|确认发货冲销" t:cancelLabel="commonCancel|取消" :allowed='canAccess("/api/order/update", "POST")'>
+      t:saveLabel="odOutRevSubmit|确认发货冲销" t:cancelLabel="commonCancel|取消" :allowed='canUpdate'>
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="orderId" :value=".OrderID">
     <input type="hidden" name="outboundId" :value=".OutboundID">
@@ -20,7 +21,7 @@
 </form>
 {{else}}
 <form x-drawer method="post" id="order-cost-adjust-form" action="/admin/orders/cost-adjust" dirtyGuard
-      t:saveLabel="odCostAdjSave|提交成本调整" t:cancelLabel="commonCancel|取消" :allowed='canAccess("/api/order/update", "POST")'>
+      t:saveLabel="odCostAdjSave|提交成本调整" t:cancelLabel="commonCancel|取消" :allowed='canUpdate'>
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="orderId" :value=".OrderID">
     <dl x-data-list>

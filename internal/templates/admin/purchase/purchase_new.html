@@ -12,7 +12,7 @@
 
     <section class="card card-body">
         <form data-write id="purchase-new-form" method="post"
-              :action='sprintf("/admin/inventory/purchases/create?%s", .ListQuery)'
+              :action='withQuery("/admin/inventory/purchases/create", .ListQuery)'
               data-write-target="result" data-write-swap="innerHTML" :data-write-next="cancel">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>

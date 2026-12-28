@@ -11,6 +11,7 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{o := .Order}}
+{{canUpdatePO := canAccess("/api/inventory/purchase/update", "POST")}}
 <div class="stack purchase-page">
     <header class="page-head">
         <div class="page-head-nav">
@@ -27,11 +28,9 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.purchase.purchases", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            {{if canAccess("/admin/inventory/purchases/assign", "POST")}}
             <button x-drawer-trigger type="button" class="btn btn-ghost"
                     :src='queryURL("/admin/inventory/purchases/assign-form", "projectId", selectedProject, "recordId", o.ID)'
                     t:title="asnTitle|分配" t="asnAction">分配</button>
-            {{end}}
         </div>
     </header>
 
@@ -39,9 +38,9 @@
         <div class="page-head">
             <h2 class="card-title" t="purColDoc">单据</h2>
             <div x-if=".Match" class="form-actions" role="group" t:aria-label="threeWay|三单对照">
-                <span x-badge tone="mute">{{ sprintf("%s %s", t("threeOrdered", "订购数"), .Match.OrderedQty) }}</span>
-                <span x-badge tone="info">{{ sprintf("%s %s", t("threeReceived", "到货数"), .Match.ReceivedQty) }}</span>
-                <span x-badge tone="warning">{{ sprintf("%s %s", t("threeBilled", "账单数"), .Match.BilledQty) }}</span>
+                <span x-badge tone="mute">{{t("threeOrdered", "订购数")}} {{.Match.OrderedQty}}</span>
+                <span x-badge tone="info">{{t("threeReceived", "到货数")}} {{.Match.ReceivedQty}}</span>
+                <span x-badge tone="warning">{{t("threeBilled", "账单数")}} {{.Match.BilledQty}}</span>
                 <span x-if=".Match.OverTolerance" x-badge tone="danger" t="threeOverTol">超容差</span>
             </div>
         </div>
@@ -133,16 +132,14 @@
         </table>
     </section>
 
-    <section class="card card-body">
+    {{terminal := !.CanChangeStatus && !.CanReceipt}}
+    <section x-if='terminal || (canUpdatePO && .CanChangeStatus) || (.CanReceipt && canAccess("/admin/inventory/purchases/receipt"))' class="card card-body">
         <h2 class="card-title" t="uiColActions">操作</h2>
-        {{canUpdatePO := canAccess("/api/inventory/purchase/update", "POST")}}
-        {{canReceiptPO := canAccess("/api/inventory/purchase/receipt", "POST")}}
-        {{hasAction := (canUpdatePO && (.CanPlace || .CanFinish || .CanCancel || .CanException || .CanResume)) || (canReceiptPO && .CanReceipt)}}
-        {{if !hasAction}}
+        {{if terminal}}
         <p class="hint" t="purDetailTail">这张单据已进入终态，没有可执行的动作。</p>
         {{else}}
         <div class="form-actions">
-            <form x-action method="post" x-if=".CanPlace" :action='sprintf("/admin/inventory/purchases/place?%s", .ListQuery)'
+            <form x-action method="post" x-if=".CanPlace" :action='withQuery("/admin/inventory/purchases/place", .ListQuery)'
                   t:confirm="purPlaceConfirm|下单？下单后行就锁定，收货按这张单进行。" reload>
                 <input type="hidden" name="projectId" :value="selectedProject">
                 <input type="hidden" name="id" :value="o.ID">
@@ -150,25 +147,25 @@
             </form>
             <button x-drawer-trigger type="button" x-if=".CanReceipt" :src='queryURL("/admin/inventory/purchases/receipt", "project", selectedProject, "id", o.ID)'
                     class="btn btn-primary" size="wide" t:label="purReceiptOpen|登记入库"></button>
-            <form x-action method="post" x-if=".CanResume" :action='sprintf("/admin/inventory/purchases/resume?%s", .ListQuery)'
+            <form x-action method="post" x-if=".CanResume" :action='withQuery("/admin/inventory/purchases/resume", .ListQuery)'
                   t:confirm="purResumeAsk|解除异常？解除后按已到数量重新判定单据状态，收货入口恢复。" reload>
                 <input type="hidden" name="projectId" :value="selectedProject">
                 <input type="hidden" name="id" :value="o.ID">
                 <button type="submit" class="btn" t="purResume">解除异常</button>
             </form>
-            <form x-action method="post" x-if=".CanException" :action='sprintf("/admin/inventory/purchases/exception?%s", .ListQuery)'
+            <form x-action method="post" x-if=".CanException" :action='withQuery("/admin/inventory/purchases/exception", .ListQuery)'
                   t:confirm="purExceptAsk|标记异常？标记后暂停收货，直到解除异常。" reload>
                 <input type="hidden" name="projectId" :value="selectedProject">
                 <input type="hidden" name="id" :value="o.ID">
                 <button type="submit" class="btn btn-ghost" t="purException">标记异常</button>
             </form>
-            <form x-action method="post" x-if=".CanFinish" :action='sprintf("/admin/inventory/purchases/finish?%s", .ListQuery)'
+            <form x-action method="post" x-if=".CanFinish" :action='withQuery("/admin/inventory/purchases/finish", .ListQuery)'
                   t:confirm="purFinishAsk|提前关单？剩下的不再等，单据进入已完成终态。" reload>
                 <input type="hidden" name="projectId" :value="selectedProject">
                 <input type="hidden" name="id" :value="o.ID">
                 <button type="submit" class="btn btn-ghost" t="purFinish">提前关单</button>
             </form>
-            <form x-action method="post" x-if=".CanCancel" :action='sprintf("/admin/inventory/purchases/cancel?%s", .ListQuery)'
+            <form x-action method="post" x-if=".CanCancel" :action='withQuery("/admin/inventory/purchases/cancel", .ListQuery)'
                   t:confirm="purCancelAsk|取消这张采购单？已入库的货仍留在仓库里。" reload>
                 <input type="hidden" name="projectId" :value="selectedProject">
                 <input type="hidden" name="id" :value="o.ID">
@@ -190,7 +187,7 @@
     </div>
 
     {{if .Frozen}}
-    <section x-if='canAccess("/admin/corrections/apply", "POST") && canAccess("/api/inventory/purchase/update", "POST")' class="card card-body">
+    <section x-if='canAccess("/admin/corrections/apply", "POST") && canUpdatePO' class="card card-body">
         <h2 class="card-title" t="corrTitle">更正</h2>
         <p class="page-sub" t="corrFrozenHint">单据已完结冻结，录错请走更正；更正会留版本快照，不改变库存成本。</p>
         <div class="form-actions">

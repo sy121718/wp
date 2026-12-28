@@ -2,7 +2,7 @@
 {* admin/purchase/drawers/source_edit.html — 货源编辑抽屉（drawer_shell + form_field）。 *}
 {{selectedProject := .SelectedProject}}
 {{s := .Row}}
-<form x-drawer method="post" id="source-edit-form" :action='sprintf("/admin/inventory/sources/update?%s", .ListQuery)' t:saveLabel="srcListSave|保存货源" t:cancelLabel="uiActionCancel|取消">
+<form x-drawer method="post" id="source-edit-form" :action='withQuery("/admin/inventory/sources/update", .ListQuery)' t:saveLabel="srcListSave|保存货源" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value="selectedProject">
     <input type="hidden" name="id" :value="s.ID">
     <p x-if='s.Code != ""' class="page-sub"><code>{{s.Code}}</code></p>

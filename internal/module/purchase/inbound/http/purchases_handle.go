@@ -19,10 +19,6 @@ import (
 	"go_wp/pkg/utils"
 )
 
-const (
-	purchasesPath = "/admin/inventory/purchases"
-)
-
 // selectProject 解析工程列表与当前工程：查询参数为空时取第一个工程。
 func (h *Handle) selectProject(c *web.Ctx, projectID string) (projects []projectcontract.ProjectResp, selected string, err error) {
 	projects, err = h.projects.List(c.Context())
@@ -90,7 +86,6 @@ func (h *Handle) purchasesPage(c *web.Ctx, mineOnly bool) (*purchasedto.Purchase
 	}
 	d.Orders, d.Pagination = res.List, res.Pagination
 	d.MineOnly = mineOnly
-	d.BasePath = purchaseListPath(mineOnly)
 	return d, nil
 }
 

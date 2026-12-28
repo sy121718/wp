@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strconv"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -160,6 +161,7 @@ func (s *Service) packageViews(ctx context.Context, projectID string, orderID ui
 			v := &orderdto.OrderPackageView{
 				PackageNo: p.PackageNo, Status: p.Status, SourceRef: p.OutboundSourceRef,
 				CarrierName: p.CarrierName, TrackingNo: p.TrackingNo,
+				CanReverse: p.Status == "packed" && strings.TrimSpace(p.OutboundSourceRef) != "",
 			}
 			for _, l := range linesByPlan[p.ID] {
 				row := &orderdto.OrderPackageLineView{Quantity: l.Quantity}

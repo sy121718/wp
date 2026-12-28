@@ -1,8 +1,6 @@
 package orderhttp
 
 import (
-	"net/url"
-	"strconv"
 	"strings"
 
 	orderdto "go_wp/internal/module/order/dto"
@@ -35,14 +33,6 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 
-	filter := orderdto.ReturnPageFilter{
-		Status:    strings.TrimSpace(query.Status),
-		Keyword:   strings.TrimSpace(query.Keyword),
-		OrderID:   orderQueryID(query.OrderID),
-		ProductID: strings.TrimSpace(query.ProductID),
-	}
-	listQuery := returnFilterQuery(projectID, filter)
-
 	det, loadErr := h.svc.GetReturn(c.Context(), returnID)
 	if loadErr != nil {
 		return nil, loadErr
@@ -55,19 +45,12 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 		Title:              orderenums.ReturnsHeading,
 		SelectedProject:    projectID,
 		Detail:             det,
-		ReturnStatusLabels: returnStatusPageFacts(returnStatusValues, filter.Status, nil, det),
+		ReturnStatusLabels: returnStatusPageFacts(returnStatusValues, query.Status, nil, det),
 		OrderStatusLabels:  orderStatusPageFacts(orderStatusValues, det),
 		CountryLabel:       countryLabelFunc(c, h.dict),
-		ListQuery:          listQuery,
-		ListHref:           returnListHref(listQuery),
+		ListQuery:          query.ListQuery,
+		OrderAllowed:       orderDetailAccess(c).Allows(det.Order),
 	}
-	if det.Return.Unified {
-		return view, nil
-	}
-	view.ApproveURL = returnActionHref("approve", projectID, filter, returnID)
-	view.RejectURL = returnActionHref("reject", projectID, filter, returnID)
-	view.ReceiveURL = returnActionHref("receive", projectID, filter, returnID)
-	view.RetryRefundURL = returnActionHref("retry-refund", projectID, filter, returnID)
 	return view, nil
 }
 
@@ -92,13 +75,6 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 
-	filter := orderdto.ReturnPageFilter{
-		Status:    strings.TrimSpace(query.Status),
-		Keyword:   strings.TrimSpace(query.Keyword),
-		OrderID:   orderQueryID(query.OrderID),
-		ProductID: strings.TrimSpace(query.ProductID),
-	}
-
 	det, loadErr := h.svc.GetReturn(c.Context(), returnID)
 	if loadErr != nil {
 		return nil, loadErr
@@ -116,45 +92,10 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 		Action:             action,
 		SelectedProject:    projectID,
 		Detail:             det,
-		ReturnStatusLabels: returnStatusPageFacts(returnStatusValues, filter.Status, nil, det),
+		ReturnStatusLabels: returnStatusPageFacts(returnStatusValues, query.Status, nil, det),
 		Warehouses:         toReturnWarehouses(h.enabledWarehouses(c.Context(), projectID)),
-		ListHref:           returnDetailHref(projectID, filter, returnID),
+		ListQuery:          query.ListQuery,
 	}
 
 	return view, nil
-}
-
-// returnFilterQuery 把退货列表筛选编成查询串：详情、动作与列表返回共用同一组键。
-func returnFilterQuery(projectID string, filter orderdto.ReturnPageFilter) string {
-	q := url.Values{}
-	set := func(key, value string) {
-		if strings.TrimSpace(value) != "" {
-			q.Set(key, value)
-		}
-	}
-	set("project", projectID)
-	set("status", filter.Status)
-	set("keyword", filter.Keyword)
-	if filter.OrderID > 0 {
-		set("orderId", strconv.FormatUint(filter.OrderID, 10))
-	}
-	set("productId", filter.ProductID)
-	return q.Encode()
-}
-
-func returnListHref(listQuery string) string {
-	if listQuery == "" {
-		return "/admin/returns"
-	}
-	return "/admin/returns?" + listQuery
-}
-
-func returnDetailHref(projectID string, filter orderdto.ReturnPageFilter, returnID uint64) string {
-	href := "/admin/returns/detail?" + returnFilterQuery(projectID, filter)
-	return href + "&returnId=" + strconv.FormatUint(returnID, 10)
-}
-
-func returnActionHref(action, projectID string, filter orderdto.ReturnPageFilter, returnID uint64) string {
-	href := "/admin/returns/action?action=" + url.QueryEscape(action) + "&" + returnFilterQuery(projectID, filter)
-	return href + "&returnId=" + strconv.FormatUint(returnID, 10)
 }
