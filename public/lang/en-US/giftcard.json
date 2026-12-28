@@ -1,0 +1,382 @@
+{
+  "module": "giftcard",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "giftAbout",
+      "value": "At checkout choose a card for this site in the order currency. One card covers the entire order. Refunds go back to that card.",
+      "scope": "site_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftAccount",
+      "value": "My gift cards",
+      "scope": "site_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftAction",
+      "value": "Action",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftActive",
+      "value": "Available",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftAfter",
+      "value": "Balance after",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftAmount",
+      "value": "Amount",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftBalance",
+      "value": "Balance",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftCannotPay",
+      "value": "The gift card is unavailable or has insufficient funds. Refresh the quote.",
+      "scope": "response",
+      "category": "giftcard",
+      "remark": "",
+      "httpCode": 409
+    },
+    {
+      "key": "giftChange",
+      "value": "Manage gift card",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftConfirm",
+      "value": "Have you verified the recipient, amount and reason?",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftConflict",
+      "value": "The card or request has changed. Refresh and try again.",
+      "scope": "response",
+      "category": "giftcard",
+      "remark": "",
+      "httpCode": 409
+    },
+    {
+      "key": "giftCurrency",
+      "value": "Currency",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftDays",
+      "value": "Valid for (days)",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftDelta",
+      "value": "Change",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftDetail",
+      "value": "View card activity",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftDoChange",
+      "value": "Confirm change",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftDoIssue",
+      "value": "Confirm issue",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftEmpty",
+      "value": "Spent",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftExpired",
+      "value": "Expired",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftExpiryHint",
+      "value": "Expired balances can be used after extension. Frozen cards past expiry only count toward expired balances.",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftExtend",
+      "value": "Extend validity",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftExtendDays",
+      "value": "Additional days",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftFreeze",
+      "value": "Freeze",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftFrozen",
+      "value": "Frozen",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftFunding",
+      "value": "Top-ups",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftHeld",
+      "value": "Frozen balance",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftHistory",
+      "value": "Last 50 entries for these cards",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftInvalid",
+      "value": "Check the card, account, amount and validity.",
+      "scope": "response",
+      "category": "giftcard",
+      "remark": "",
+      "httpCode": 400
+    },
+    {
+      "key": "giftIssue",
+      "value": "Issue gift card",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftIssued",
+      "value": "Initial value",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftList",
+      "value": "Gift cards",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftLogin",
+      "value": "Sign in to view gift cards.",
+      "scope": "response",
+      "category": "giftcard",
+      "remark": "",
+      "httpCode": 401
+    },
+    {
+      "key": "giftMissing",
+      "value": "Site or card not found.",
+      "scope": "response",
+      "category": "giftcard",
+      "remark": "",
+      "httpCode": 404
+    },
+    {
+      "key": "giftName",
+      "value": "Card name",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftNoHistory",
+      "value": "No activity yet.",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftNone",
+      "value": "No gift cards yet.",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftNumber",
+      "value": "Cards",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftOperator",
+      "value": "Operator ID",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftOrders",
+      "value": "Order number",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftOverdue",
+      "value": "Expired balance",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftPay",
+      "value": "Gift card payment",
+      "scope": "site_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftPolicy",
+      "value": "Issuing or funding a card increases the customer balance. Verify payment or gift approval first.",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftReason",
+      "value": "Reason",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftRefund",
+      "value": "Refund to card",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftReport",
+      "value": "Gift card totals for this site",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftSpendable",
+      "value": "Available balance",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftSpent",
+      "value": "Order payment",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftThaw",
+      "value": "Unfreeze",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftTitle",
+      "value": "Gift cards",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftTopUp",
+      "value": "Add funds",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftUntil",
+      "value": "Expires",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftUser",
+      "value": "Recipient user ID",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    }
+  ]
+}

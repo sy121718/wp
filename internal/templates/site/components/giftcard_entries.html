@@ -1,0 +1,11 @@
+{{block giftKind(kind)}}
+<template x-switch="kind">
+    <span x-case="issue" t="giftIssue">发行礼品卡</span>
+    <span x-case="top_up" t="giftTopUp">充值</span>
+    <span x-case="charge" t="giftSpent">订单支付</span>
+    <span x-case="refund" t="giftRefund">原卡退回</span>
+    <span x-case="freeze" t="giftFreeze">冻结</span>
+    <span x-case="unfreeze" t="giftThaw">解冻</span>
+    <span x-case="extend" t="giftExtend">延长有效期</span>
+</template>
+{{end}}

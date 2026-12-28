@@ -1,0 +1,114 @@
+{{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
+{{import "../../site/components/giftcard_entries.html"}}
+{{block pageTitle()}}{{t("giftTitle","礼品卡储值")}}{{end}}
+{{block body()}}
+{{canChange := canAccess("/admin/giftcards/change","POST")}}
+<div class="stack">
+<div class="action-row">
+    <form method="get" class="filter-fields">
+        {{yield projectFilter(id="gift-project", projects=.Projects, selected=.ProjectID, name="projectId", label=t("bnfProject","工程"))}}
+        <button class="btn" type="submit" t="bnfChoose">选择</button>
+    </form>
+    <form method="get" class="filter-fields" x-if="len(.Sites)>0">
+        <input type="hidden" name="projectId" :value=".ProjectID">
+        <select x-field filter class="form-select" id="gift-site" name="siteId" t:label="bnfSite|站点" :value=".SiteID">
+            <option x-for="site in .Sites" :value="site.ID">{{site.Name}}</option>
+        </select>
+        <input x-field filter class="form-input" id="gift-holder" type="number" min="1" name="userId" t:label="giftUser|收卡用户 ID" value="{{if .UserID>0}}{{.UserID}}{{end}}">
+        <button class="btn" type="submit" t="bnfChoose">选择</button>
+    </form>
+</div>
+{{if .SiteID==""}}
+<p t="bnfNoSite">请先为该工程建立站点。</p>
+{{else}}
+<section class="stack" x-if="len(.Summary)>0">
+    <h2 class="card-title" t="giftReport">本站礼品卡汇总</h2>
+    <table x-table class="data-table is-stacked with-labels" :selectable="false" :actions="false">
+        <template x-slot="head">
+            <th t="giftCurrency">币种</th><th t="giftNumber">卡数</th><th t="giftIssued">发行金额</th><th t="giftFunding">累计充值</th>
+            <th t="giftBalance">账面余额</th><th t="giftSpendable">可用余额</th><th t="giftHeld">冻结余额</th><th t="giftOverdue">到期余额</th>
+        </template>
+        <tr x-for="r in .Summary">
+            <td>{{r.Currency}}</td><td>{{r.Count}}</td><td>{{money(r.Issued,"")}}</td><td>{{money(r.TopUps,"")}}</td>
+            <td>{{money(r.Balance,"")}}</td><td>{{money(r.Available,"")}}</td><td>{{money(r.Frozen,"")}}</td><td>{{money(r.Expired,"")}}</td>
+        </tr>
+    </table>
+    <p class="hint" t="giftExpiryHint">过期后暂停消费，延长有效期可恢复余额。已过期的冻结卡只计入到期余额。</p>
+</section>
+<section class="card card-body" x-can="POST /admin/giftcards/issue">
+    <h2 class="card-title" t="giftIssue">发行礼品卡</h2>
+    <p class="hint" t="giftPolicy">发卡和充值直接增加用户可消费余额。请先核实收款或赠送依据。</p>
+    <form x-action method="post" action="/admin/giftcards/issue" reload t:confirm="giftConfirm|已核对用户、金额及操作依据？">
+        <input type="hidden" name="projectId" :value=".ProjectID">
+        <input type="hidden" name="siteId" :value=".SiteID">
+        <input type="hidden" name="requestId" :value=".IssueID">
+        <div class="form-grid">
+            <input x-field class="form-input" id="gift-user" type="number" name="userId" min="1" t:label="giftUser|收卡用户 ID" value="{{if .UserID>0}}{{.UserID}}{{end}}" required>
+            <input x-field class="form-input" id="gift-name" name="name" maxlength="60" t:label="giftName|卡名称" required>
+            <select x-field class="form-select" id="gift-currency" name="currency" t:label="giftCurrency|币种" required>
+                <option x-for="code in .Currencies" :value="code">{{code}}</option>
+            </select>
+            <input x-field class="form-input" id="gift-amount" type="text" inputmode="decimal" name="amount" t:label="giftAmount|金额" required>
+            <input x-field class="form-input" id="gift-days" type="number" min="1" max="3650" name="days" value="365" t:label="giftDays|有效天数" required>
+            <input x-field class="form-input" id="gift-reason" name="reason" maxlength="250" t:label="giftReason|操作原因" required>
+        </div>
+        <button type="submit" class="btn btn-primary" t="giftDoIssue">确认发卡</button>
+    </form>
+</section>
+<h2 class="card-title" t="giftList">礼品卡列表</h2>
+<div x-empty x-if="len(.Cards)==0"><p class="empty-title" t="giftNone">暂无礼品卡。</p></div>
+<section class="card card-body stack" x-for="c in .Cards">
+    <div class="action-row">
+        <strong>{{c.Name}} · {{c.Suffix}}</strong>
+        <span>{{c.Currency}} {{money(c.Balance,"")}}</span>
+        <span x-if="c.Frozen" x-badge tone="warning" t="giftFrozen">已冻结</span>
+        <span x-if="c.Expired" x-badge tone="danger" t="giftExpired">已到期</span>
+        <span x-if="c.CanSpend" x-badge tone="success" t="giftActive">可用</span>
+        <span x-if="c.Balance==0" t="giftEmpty">已用完</span>
+        <a class="btn btn-sm" :href='queryURL("/admin/giftcards","projectId",.ProjectID,"siteId",.SiteID,"cardId",c.ID)' t="giftDetail">查看此卡流水</a>
+    </div>
+    <span class="hint">{{t("giftUser","收卡用户 ID")}} {{c.UserID}} · {{t("giftUntil","有效期至")}} {{dateTime(c.ExpiresAt)}}</span>
+    <details x-if="canChange">
+        <summary t="giftChange">调整礼品卡</summary>
+        <form x-action method="post" action="/admin/giftcards/change" reload t:confirm="giftConfirm|已核对用户、金额及操作依据？">
+            <input type="hidden" name="projectId" :value=".ProjectID">
+            <input type="hidden" name="siteId" :value=".SiteID">
+            <input type="hidden" name="requestId" :value="c.ChangeID">
+            <input type="hidden" name="cardId" :value="c.ID">
+            <div class="form-grid">
+                <select x-field class="form-select" :id='"gift-action-"+c.ID' name="action" t:label="giftAction|操作" required>
+                    <option x-if="c.CanTopUp" value="top_up" t="giftTopUp">充值</option>
+                    <option x-if="!c.Frozen" value="freeze" t="giftFreeze">冻结</option>
+                    <option x-if="c.Frozen" value="unfreeze" t="giftThaw">解冻</option>
+                    <option value="extend" t="giftExtend">延长有效期</option>
+                </select>
+                <input x-field class="form-input" :id='"gift-add-"+c.ID' type="text" inputmode="decimal" name="amount" data-show-if-field="action" data-show-if-value="top_up" t:label="giftAmount|金额">
+                <input x-field class="form-input" :id='"gift-extend-"+c.ID' name="days" type="number" min="1" max="3650" data-show-if-field="action" data-show-if-value="extend" field-hidden t:label="giftExtendDays|延长天数">
+                <input x-field class="form-input" :id='"gift-memo-"+c.ID' name="reason" maxlength="250" t:label="giftReason|操作原因" required>
+            </div>
+            <button type="submit" class="btn" t="giftDoChange">确认调整</button>
+        </form>
+    </details>
+</section>
+<nav x-pagination :page='.Pagination' :path='.["req_path"]'></nav>
+<h3 t="giftHistory">当前列表最近 50 笔流水</h3>
+<table x-table class="data-table is-stacked with-labels" :selectable="false" :actions="false">
+    <template x-slot="head">
+        <th t="bnfTime">时间</th><th t="giftName">卡名称</th><th t="giftAction">操作</th>
+        <th t="giftDelta">余额变动</th><th t="giftAfter">变动后余额</th><th t="giftOrders">订单号</th>
+        <th t="giftOperator">操作人 ID</th><th t="giftReason">操作原因</th>
+    </template>
+    <tr x-for="e in .Entries">
+        <td>{{dateTime(e.CreateTime)}}</td><td>{{e.Name}}</td>
+        <td>
+            {{yield giftKind(kind=e.Kind)}}
+        </td>
+        <td>{{e.Currency}} {{money(e.Delta,"")}}</td><td>{{money(e.BalanceAfter,"")}}</td><td>{{e.OrderNo}}</td>
+        <td>{{if e.OperatorID>0}}{{e.OperatorID}}{{end}}</td><td>{{e.Reason}}</td>
+    </tr>
+    <tr x-if="len(.Entries)==0"><td x-empty-cell><div x-empty><p class="empty-title" t="giftNoHistory">暂无流水。</p></div></td></tr>
+</table>
+{{end}}
+</div>
+{{end}}

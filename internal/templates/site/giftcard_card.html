@@ -1,0 +1,23 @@
+{{import "components/giftcard_entries.html"}}
+<section class="stack" data-giftcard-card>
+    <h3 t="giftAccount">我的礼品卡</h3>
+    <p class="hint" t="giftAbout">登录后结账可选本站同币种且余额足够的礼品卡。每单用一张卡全额支付，退款原卡退回。</p>
+    <div x-empty x-if="len(.Cards)==0"><p class="empty-title" t="giftNone">暂无礼品卡。</p></div>
+    <div class="card card-body" x-for="c in .Cards">
+        <strong>{{c.Name}} · {{c.Suffix}}</strong>
+        <p>{{t("giftBalance","账面余额")}} {{c.Currency}} {{money(c.Balance,"")}}</p>
+        <span x-if="c.Expired" t="giftExpired">已到期</span>
+        <span x-if="c.Frozen" t="giftFrozen">已冻结</span>
+        <span x-if="c.CanSpend" t="giftActive">可用</span>
+        <span x-if="c.Balance==0" t="giftEmpty">已用完</span>
+        <p>{{t("giftUntil","有效期至")}} {{dateTime(c.ExpiresAt)}}</p>
+    </div>
+    <h3 t="giftHistory">当前列表最近 50 笔流水</h3>
+    <article class="card card-body" x-for="e in .Entries">
+        <strong>{{yield giftKind(kind=e.Kind)}} · {{e.Currency}} {{money(e.Delta,"")}}</strong>
+        <p>{{e.Name}} · {{t("giftAfter","变动后余额")}} {{money(e.BalanceAfter,"")}}</p>
+        <p x-if='e.OrderNo!=""'>{{t("giftOrders","订单号")}} {{e.OrderNo}}</p>
+        <time>{{dateTime(e.CreateTime)}}</time>
+    </article>
+    <p x-if="len(.Entries)==0" t="giftNoHistory">暂无流水。</p>
+</section>

@@ -1,0 +1,382 @@
+{
+  "module": "giftcard",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "giftAbout",
+      "value": "登录后结账可选本站同币种且余额足够的礼品卡。每单用一张卡全额支付，退款原卡退回。",
+      "scope": "site_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftAccount",
+      "value": "我的礼品卡",
+      "scope": "site_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftAction",
+      "value": "操作",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftActive",
+      "value": "可用",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftAfter",
+      "value": "变动后余额",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftAmount",
+      "value": "金额",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftBalance",
+      "value": "账面余额",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftCannotPay",
+      "value": "礼品卡不可用或余额不足，请重新核价。",
+      "scope": "response",
+      "category": "giftcard",
+      "remark": "",
+      "httpCode": 409
+    },
+    {
+      "key": "giftChange",
+      "value": "调整礼品卡",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftConfirm",
+      "value": "已核对用户、金额及操作依据？",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftConflict",
+      "value": "礼品卡状态或请求已变化，请刷新后重试。",
+      "scope": "response",
+      "category": "giftcard",
+      "remark": "",
+      "httpCode": 409
+    },
+    {
+      "key": "giftCurrency",
+      "value": "币种",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftDays",
+      "value": "有效天数",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftDelta",
+      "value": "余额变动",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftDetail",
+      "value": "查看此卡流水",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftDoChange",
+      "value": "确认调整",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftDoIssue",
+      "value": "确认发卡",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftEmpty",
+      "value": "已用完",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftExpired",
+      "value": "已到期",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftExpiryHint",
+      "value": "过期后暂停消费，延长有效期可恢复余额。已过期的冻结卡只计入到期余额。",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftExtend",
+      "value": "延长有效期",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftExtendDays",
+      "value": "延长天数",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftFreeze",
+      "value": "冻结",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftFrozen",
+      "value": "已冻结",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftFunding",
+      "value": "累计充值",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftHeld",
+      "value": "冻结余额",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftHistory",
+      "value": "当前列表最近 50 笔流水",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftInvalid",
+      "value": "请检查礼品卡、账户、金额和有效期。",
+      "scope": "response",
+      "category": "giftcard",
+      "remark": "",
+      "httpCode": 400
+    },
+    {
+      "key": "giftIssue",
+      "value": "发行礼品卡",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftIssued",
+      "value": "发行金额",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftList",
+      "value": "礼品卡列表",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftLogin",
+      "value": "请先登录查看礼品卡。",
+      "scope": "response",
+      "category": "giftcard",
+      "remark": "",
+      "httpCode": 401
+    },
+    {
+      "key": "giftMissing",
+      "value": "找不到此站点或此卡。",
+      "scope": "response",
+      "category": "giftcard",
+      "remark": "",
+      "httpCode": 404
+    },
+    {
+      "key": "giftName",
+      "value": "卡名称",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftNoHistory",
+      "value": "暂无流水。",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftNone",
+      "value": "暂无礼品卡。",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftNumber",
+      "value": "卡数",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftOperator",
+      "value": "操作人 ID",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftOrders",
+      "value": "订单号",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftOverdue",
+      "value": "到期余额",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftPay",
+      "value": "礼品卡支付",
+      "scope": "site_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftPolicy",
+      "value": "发卡和充值直接增加用户可消费余额。请先核实收款或赠送依据。",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftReason",
+      "value": "操作原因",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftRefund",
+      "value": "原卡退回",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftReport",
+      "value": "本站礼品卡汇总",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftSpendable",
+      "value": "可用余额",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftSpent",
+      "value": "订单支付",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftThaw",
+      "value": "解冻",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftTitle",
+      "value": "礼品卡储值",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftTopUp",
+      "value": "充值",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftUntil",
+      "value": "有效期至",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    },
+    {
+      "key": "giftUser",
+      "value": "收卡用户 ID",
+      "scope": "admin_ui",
+      "category": "giftcard",
+      "remark": ""
+    }
+  ]
+}
