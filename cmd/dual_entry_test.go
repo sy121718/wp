@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"io"
+	"net"
 	"net/http"
 	"testing"
 	"time"
@@ -11,48 +13,52 @@ import (
 )
 
 func TestDualWebEntryParityAndShutdown(t *testing.T) {
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Entry-Test", r.Host)
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("hello:" + r.URL.Path))
-	})
+	handler := func(prefix string) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("X-Entry-Test", r.Host)
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(prefix + ":" + r.URL.Path))
+		})
+	}
 
-	runEntry := func(t *testing.T, useCaddy bool, port int) {
+	start := func(t *testing.T, cfg config.ServerConfig, prefix string) *webEntry {
 		t.Helper()
-		cfg := config.ServerConfig{
+		entry, err := startWebEntry(cfg, handler(prefix), context.Background(), nil)
+		if err != nil {
+			t.Fatalf("启动入口失败 (caddy=%v): %v", cfg.Caddy.Enabled, err)
+		}
+		t.Cleanup(func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if err := entry.shutdown(ctx); err != nil {
+				t.Errorf("清理入口 %s 失败: %v", entry.addr, err)
+			}
+		})
+		return entry
+	}
+	stop := func(t *testing.T, entry *webEntry) {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := entry.shutdown(ctx); err != nil {
+			t.Fatalf("关闭入口 %s 失败: %v", entry.addr, err)
+		}
+	}
+	serverConfig := func(useCaddy bool, port int) config.ServerConfig {
+		return config.ServerConfig{
 			Mode:              "debug",
 			Port:              port,
 			ReadHeaderTimeout: 3 * time.Second,
 			IdleTimeout:       10 * time.Second,
-			Caddy: config.CaddyConfig{
-				Enabled: useCaddy,
-			},
+			Caddy:             config.CaddyConfig{Enabled: useCaddy},
 		}
-		entry, err := startWebEntry(cfg, handler, context.Background(), nil)
-		if err != nil {
-			t.Fatalf("startWebEntry(useCaddy=%v) failed: %v", useCaddy, err)
-		}
-		defer func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-			if serr := entry.shutdown(ctx); serr != nil {
-				t.Errorf("shutdown(useCaddy=%v) error: %v", useCaddy, serr)
-			}
-		}()
-
-		client := &http.Client{Timeout: 3 * time.Second}
-		resp, err := client.Get("http://" + entry.addr + "/health")
-		if err != nil {
-			t.Fatalf("GET failed (useCaddy=%v): %v", useCaddy, err)
-		}
-		defer func() { _ = resp.Body.Close() }()
-		body, _ := io.ReadAll(resp.Body)
-		if resp.StatusCode != http.StatusOK || string(body) != "hello:/health" {
-			t.Fatalf("unexpected response (useCaddy=%v): %d %q", useCaddy, resp.StatusCode, string(body))
-		}
-		if got := resp.Header.Get("X-Entry-Test"); got != entry.addr {
-			t.Fatalf("Host header mismatch (useCaddy=%v): got %q want %q", useCaddy, got, entry.addr)
-		}
+	}
+	runEntry := func(t *testing.T, useCaddy bool, port int) {
+		t.Helper()
+		entry := start(t, serverConfig(useCaddy, port), "hello")
+		waitClosed := probeEntry(t, entry.addr, "/health", "hello:/health")
+		stop(t, entry)
+		waitClosed()
 	}
 
 	t.Run("native", func(t *testing.T) {
@@ -63,63 +69,67 @@ func TestDualWebEntryParityAndShutdown(t *testing.T) {
 			runEntry(t, true, 18089)
 		})
 		t.Run("caddy_reload_and_restart_isolated", func(t *testing.T) {
-			cfg := config.ServerConfig{
-				Mode:              "debug",
-				Port:              18090,
-				ReadHeaderTimeout: 3 * time.Second,
-				IdleTimeout:       10 * time.Second,
-				Caddy: config.CaddyConfig{
-					Enabled: true,
-				},
-			}
-			h1 := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				w.WriteHeader(http.StatusOK)
-				_, _ = w.Write([]byte("h1:" + r.URL.Path))
-			})
-			e1, err := startWebEntry(cfg, h1, context.Background(), nil)
-			if err != nil {
-				t.Fatalf("first startWebEntry(caddy) failed: %v", err)
-			}
-			client := &http.Client{Timeout: 3 * time.Second}
-			checkBody := func(addr, want string) {
-				t.Helper()
-				resp, gerr := client.Get("http://" + addr + "/probe")
-				if gerr != nil {
-					t.Fatalf("GET %s failed: %v", addr, gerr)
-				}
-				defer func() { _ = resp.Body.Close() }()
-				b, _ := io.ReadAll(resp.Body)
-				if resp.StatusCode != http.StatusOK || string(b) != want {
-					t.Fatalf("unexpected response: %d %q, want %q", resp.StatusCode, string(b), want)
-				}
-			}
-			checkBody(e1.addr, "h1:/probe")
+			cfg := serverConfig(true, 18090)
+			e1 := start(t, cfg, "h1")
+			waitReloadClose := probeEntry(t, e1.addr, "/probe", "h1:/probe")
 			if rerr := reloadCaddyDomains(cfg, nil); rerr != nil {
 				t.Fatalf("reloadCaddyDomains failed: %v", rerr)
 			}
-			checkBody(e1.addr, "h1:/probe")
-			if serr := e1.shutdown(context.Background()); serr != nil {
-				t.Fatalf("first shutdown failed: %v", serr)
-			}
+			waitReloadClose()
+			waitRestartClose := probeEntry(t, e1.addr, "/probe", "h1:/probe")
+			stop(t, e1)
+			waitRestartClose()
 			// 重复调用 shutdown 应保持幂等。
-			if serr := e1.shutdown(context.Background()); serr != nil {
-				t.Fatalf("second shutdown should be idempotent, got: %v", serr)
-			}
+			stop(t, e1)
 
-			h2 := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				w.WriteHeader(http.StatusOK)
-				_, _ = w.Write([]byte("h2:" + r.URL.Path))
-			})
-			e2, err := startWebEntry(cfg, h2, context.Background(), nil)
-			if err != nil {
-				t.Fatalf("second startWebEntry(caddy) failed: %v", err)
-			}
-			defer func() {
-				if serr := e2.shutdown(context.Background()); serr != nil {
-					t.Errorf("second shutdown failed: %v", serr)
-				}
-			}()
-			checkBody(e2.addr, "h2:/probe")
+			e2 := start(t, cfg, "h2")
+			waitFinalClose := probeEntry(t, e2.addr, "/probe", "h2:/probe")
+			stop(t, e2)
+			waitFinalClose()
 		})
+	}
+}
+
+// probeEntry 每代只发一次请求。Caddy 重载返回时旧服务可能仍在退出，
+// 等旧服务关闭空闲连接，再验证接替它的监听器，避免复用上一代连接。
+func probeEntry(t *testing.T, addr, path, want string) func() {
+	t.Helper()
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, err := net.DialTimeout("tcp", net.JoinHostPort("127.0.0.1", port), 3*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	if err := conn.SetDeadline(time.Now().Add(3 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	req, err := http.NewRequest(http.MethodGet, "http://"+addr+path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := req.Write(conn); err != nil {
+		t.Fatal(err)
+	}
+	reader := bufio.NewReader(conn)
+	resp, err := http.ReadResponse(reader, req)
+	if err != nil {
+		t.Fatalf("GET %s%s 失败: %v", addr, path, err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil || resp.StatusCode != http.StatusOK || string(body) != want {
+		t.Fatalf("GET %s%s 返回 %d %q，期望 200 %q，读取错误 %v", addr, path, resp.StatusCode, body, want, err)
+	}
+	if got := resp.Header.Get("X-Entry-Test"); got != addr {
+		t.Fatalf("Host 不匹配，实际 %q，期望 %q", got, addr)
+	}
+	return func() {
+		t.Helper()
+		if _, err := reader.ReadByte(); err != io.EOF {
+			t.Fatalf("旧入口 %s 未正常关闭空闲连接: %v", addr, err)
+		}
 	}
 }
