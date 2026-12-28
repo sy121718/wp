@@ -28,9 +28,8 @@
                 <input type="date" class="form-input date-filter-date" id="ai-overview-to" name="to" :value="f.To">
                 <label class="sr-only" for="ai-overview-to" t="uiFilterTo">结束日期</label>
                 <input type="hidden" name="preset" value="custom" data-wb-preset-value>
-                <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
-                <a class="btn btn-sm btn-ghost" href="/admin/ai/overview" t="uiFilterReset">重置</a>
             </div>
+            <a x-filter-reset href="/admin/ai/overview" :active="true"></a>
         </form>
     </section>
 

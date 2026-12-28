@@ -135,13 +135,13 @@
 
 {{block events()}}
 <section x-list-filter>
-    <form class="filter-fields" method="get" action="/admin/security/events">
-        <input class="form-input" x-field filter id="security-requestId" name="requestId" type="search" maxlength="128" :value=".Filter.RequestID" t:label="secRequestID|请求 ID">
-        <input class="form-input" x-field filter id="security-ruleId" name="ruleId" type="number" min="0" max="99999999" :value=".Filter.RuleID" t:label="secRule|规则编号">
+    <form x-can class="filter-fields" method="get" action="/admin/security/events" data-auto-filter>
+        <input class="form-input" x-search id="security-requestId" name="requestId" type="search" maxlength="128" :value=".Filter.RequestID" t:label="secRequestID|请求 ID">
+        <input class="form-input" x-field filter id="security-ruleId" name="ruleId" type="number" min="0" max="99999999" :value='.Filter.RuleID > 0 ? .Filter.RuleID : ""' t:label="secRule|规则编号">
         <select class="form-select" x-field filter id="security-coverage" name="coverage" :value=".Filter.Coverage" t:label="secCoverage|检查范围">
             <option value="" t="secAll">全部</option><option value="full" t="secCovFull">正文已检查</option><option value="none" t="secCovNone">无正文</option><option value="multipart" t="secCovUpload">上传：仅头与查询</option><option value="too_large" t="secCovLarge">正文超过预算</option><option value="unsupported" t="secCovType">正文类型未检查</option><option value="metadata_limit" t="secCovMeta">元信息超过预算</option><option value="read_error" t="secReadError">正文读取异常</option><option value="engine_error" t="secEngineError">检测引擎异常</option>
         </select>
-        <button type="submit" class="btn" t="secFilter">筛选</button><a x-can class="btn" href="/admin/security/events" t="secReset">重置</a>
+        <a x-filter-reset href="/admin/security/events" :active='.Filter.RequestID != "" || .Filter.RuleID > 0 || .Filter.Coverage != ""'></a>
     </form>
 </section>
 <section x-list-card t:title="secTabEvents|防护事件">
