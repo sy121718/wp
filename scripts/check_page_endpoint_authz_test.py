@@ -471,5 +471,72 @@ class NestedGroupInheritanceTest(unittest.TestCase):
         self.assertEqual(stats['site_api'], 0)
 
 
+
+class CurrentWiringTest(unittest.TestCase):
+    def test_success_fragment_preserves_prefix_not_permission(self):
+        rel = 'internal/module/demo/inbound/http/router.go'
+        clean, mask = parse_fixture('''func setup(adminPages, api *web.Router) {
+ api.SuccessFragment().Scene("write").POST("/save", h.Save)
+ adminPages.SuccessFragment().POST("/logout", h.Logout)
+ adminPages.SuccessFragment().POST("/save", h.Save)
+}''')
+        key = ('POST', rel, '/admin/logout')
+        hits, used, stats = authz.scan_source(rel, clean, mask, {key:'退出'}, set())
+        self.assertEqual(used, {key})
+        self.assertEqual([h[3] for h in hits], ['/admin/save'])
+        self.assertEqual(stats['route_group'], 1)
+
+    def test_page_guard_only_counts_matching_write_method(self):
+        clean, mask = parse_fixture('''func setup(pages *web.Router) {
+ pages.POST("/save", mw.PageAuthzAs("/admin/save","POST"), h.Save)
+ pages.POST("/read", mw.PageAuthzAs("/admin/save","GET"), h.Save)
+ pages.DELETE("/wrong", mw.PageAuthzAs("/admin/save","POST"), h.Delete)
+ pages.POST("/empty", mw.PageAuthzAs("", "POST"), h.Save)
+ pages.POST("/other", fake.PageAuthzAs("/admin/save","POST"), h.Save)
+ pages.POST("/nested", wrap(mw.PageAuthzAs("/admin/save","POST")), h.Save)
+}''')
+        hits, _, stats = authz.scan_source('page.go', clean, mask, {}, set())
+        self.assertEqual([h[3] for h in hits], ['/read','/empty','/other','/nested','/wrong'])
+        self.assertEqual(stats['guarded'], 1)
+
+    def test_visitor_groups_and_appended_parameter_follow_only_own_assembly(self):
+        root = '''package routers
+import (
+ a "go_wp/internal/module/a/inbound/http"
+ b "go_wp/internal/module/b/inbound/http"
+ users "go_wp/internal/module/user/inbound/http"
+)
+func install() {
+ shared := []web.Middleware{userSession(), users.VisitorCSRFMiddleware()}
+ a.NewModule(a.Deps{PublicMiddleware: shared})
+ b.NewModule(b.Deps{PublicMiddleware: []web.Middleware{userSession()}})
+}'''
+        module = '''package http
+func (m *Module) Setup() {
+ g := p.Router.Scene("demo").Group("/api/site/demo", m.deps.PublicMiddleware...).Group("", rateLimit()).Fragment()
+ g.POST("/one", h.Add)
+ setup(p.Router,m.deps.PublicMiddleware...)
+}
+func setup(router *web.Router, chain ...web.Middleware) {
+ before := make([]web.Middleware,0,len(chain)+1)
+ before = append(before, web.NoStore)
+ before = append(before, chain...)
+ returns := router.Group("/api/site/demo", before...).JSON().Group("/returns")
+ returns.SuccessFragment().POST("/two", h.Add)
+ chain = nil
+ after := append(before[:0],chain...)
+ missing := router.Group("/api/site/demo", after...)
+ missing.POST("/missing",h.Add)
+}'''
+        sources = [('internal/routers/install.go', *authz.strip_comments(root))]
+        sources += [('internal/module/'+key+'/inbound/http/router.go', *authz.strip_comments(module)) for key in ['a','b']]
+        by_dir = authz.scoped_csrf_names(sources)
+        for rel, clean, mask in sources[1:]:
+            names = by_dir[authz.os.path.dirname(rel)]
+            hits, _, _ = authz.scan_source(rel, clean, mask, {}, names)
+            self.assertEqual([(h[3],h[4]) for h in hits],
+                             [(p,'site-csrf') for p in (['/missing'] if '/a/' in rel else ['/one','/two','/missing'])])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -39,7 +39,7 @@ func scan(name, src string) map[int]string {
 		end token.Pos
 	}
 	var uses []use
-	isGuard := func(expr ast.Expr) bool {
+	isGuard := func(expr ast.Expr, method string) bool {
 		if id, ok := expr.(*ast.Ident); ok {
 			return guards[id.Obj]
 		}
@@ -56,6 +56,19 @@ func scan(name, src string) map[int]string {
 			return false
 		}
 		switch sel.Sel.Name {
+		case "PageAuthzAs":
+			// GET 读权限不能替代写权限，只认可实际中间件位置上方法相同的静态写权限。
+			if method == "" || len(call.Args) != 2 {
+				return false
+			}
+			path, ok := call.Args[0].(*ast.BasicLit)
+			act, valid := call.Args[1].(*ast.BasicLit)
+			if !ok || !valid {
+				return false
+			}
+			obj, _ := strconv.Unquote(path.Value)
+			verb, _ := strconv.Unquote(act.Value)
+			return strings.HasPrefix(obj, "/") && len(obj) > 1 && method == verb
 		case "CasbinMiddleware":
 			return len(call.Args) == 0
 		case "CasbinMiddlewareForPath":
@@ -65,9 +78,9 @@ func scan(name, src string) map[int]string {
 		}
 		return false
 	}
-	protected := func(args []ast.Expr) bool {
+	protected := func(args []ast.Expr, method string) bool {
 		for _, a := range args {
-			if isGuard(a) {
+			if isGuard(a, method) {
 				return true
 			}
 		}
@@ -108,7 +121,7 @@ func scan(name, src string) map[int]string {
 				}
 				switch sel.Sel.Name {
 				case "Group":
-					if len(x.Args) > 1 && protected(x.Args[1:]) {
+					if len(x.Args) > 1 && protected(x.Args[1:], "") {
 						return "guarded"
 					}
 					if len(x.Args) == 0 {
@@ -120,7 +133,7 @@ func scan(name, src string) map[int]string {
 					}
 					sub, _ := strconv.Unquote(part.Value)
 					suffix = sub + suffix
-				case "Scene", "Page", "Fragment", "Action", "JSON", "Stream", "WithMeta":
+				case "Scene", "Page", "Fragment", "SuccessFragment", "Action", "JSON", "Stream", "WithMeta":
 				default:
 					return ""
 				}
@@ -192,13 +205,13 @@ func scan(name, src string) map[int]string {
 					}
 					continue
 				}
-				guards[id.Obj] = isGuard(n.Rhs[i])
+				guards[id.Obj] = isGuard(n.Rhs[i], "")
 				groups[id.Obj] = group(n.Rhs[i])
 			}
 		case *ast.ValueSpec:
 			for i, id := range n.Names {
 				if id.Obj != nil && len(n.Names) == len(n.Values) {
-					guards[id.Obj] = isGuard(n.Values[i])
+					guards[id.Obj] = isGuard(n.Values[i], "")
 					groups[id.Obj] = group(n.Values[i])
 				}
 			}
@@ -217,7 +230,7 @@ func scan(name, src string) map[int]string {
 			switch sel.Sel.Name {
 			case "Use":
 				id, ok := sel.X.(*ast.Ident)
-				if ok && id.Obj != nil && protected(n.Args) && len(stack) >= 3 {
+				if ok && id.Obj != nil && protected(n.Args, "") && len(stack) >= 3 {
 					if block, ok := stack[len(stack)-3].(*ast.BlockStmt); ok {
 						uses = append(uses, use{id.Obj, block.End()})
 					}
@@ -227,7 +240,7 @@ func scan(name, src string) map[int]string {
 					return true
 				}
 				proof := group(sel.X)
-				if (proof == "" || strings.HasPrefix(proof, "/")) && protected(n.Args[1:len(n.Args)-1]) {
+				if (proof == "" || strings.HasPrefix(proof, "/")) && protected(n.Args[1:len(n.Args)-1], sel.Sel.Name) {
 					proof = "guarded"
 				}
 				if proof != "" {
@@ -245,6 +258,12 @@ func main() {
 	var sources map[string]string
 	if err := jsonx.UnmarshalRead(os.Stdin, &sources); err != nil {
 		log.Fatal(err)
+	}
+	if len(os.Args) == 2 && os.Args[1] == "-csrf" {
+		if err := jsonx.MarshalWrite(os.Stdout, csrfBindings(sources)); err != nil {
+			log.Fatal(err)
+		}
+		return
 	}
 	out := map[string]map[int]string{}
 	for name, src := range sources {

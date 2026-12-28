@@ -207,7 +207,7 @@ def receiver_of(clean, index):
 def chained_group_receiver(clean, index):
     """链式注册（`rg.Group("/x").Scene("s").POST(...)`）里那个派生组的来源变量。"""
     scope = clean[max(0, index - 240):index]
-    found = list(re.finditer(r"(\w+)(?:\.RouterGroup)?\.(?:Group|Scene|Page|Fragment|Action|JSON|Stream)\(", scope))
+    found = list(re.finditer(r"(\w+)(?:\.RouterGroup)?\.(?:Group|Scene|Page|Fragment|SuccessFragment|Action|JSON|Stream)\(", scope))
     return found[-1].group(1) if found else ""
 
 
@@ -285,13 +285,29 @@ def _carries_csrf_rhs(rhs, names):
     return False
 
 
-def visitor_csrf_names(sources):
+def scoped_csrf_names(sources):
+    """按模块包隔离组合根字段、函数形参与局部变量，避免跨模块同名链路串权。"""
+    roots = {rel: clean for rel, clean, _ in sources if os.path.dirname(rel) == "internal/routers"}
+    bindings = {}
+    if roots:
+        proc = subprocess.run(["go", "run", "./scripts/pageauthz", "-csrf"], cwd=ROOT,
+                              input=json.dumps(roots, ensure_ascii=False),
+                              stdout=subprocess.PIPE, text=True, check=True)
+        bindings = json.loads(proc.stdout)
+    grouped = {}
+    for rel, clean, _ in sources:
+        grouped.setdefault(os.path.dirname(rel), []).append((rel, clean))
+    return {path: visitor_csrf_names(files, {field for field, ok in bindings.get(path, {}).items() if ok})
+            for path, files in grouped.items() if any(".Group(" in src for _, src in files)}
+
+
+def visitor_csrf_names(sources, injected=()):
     """识别「携带访客 CSRF 中间件」的标识符名：字段/变量赋值与中间件参数调用点的不动点。
 
     只从中间件切片字面量与标识符链传播；不从任意调用表达式实参传播，否则
     `g := router.Group(..., m.Deps.PublicMiddleware...)` 会把 g 误当成访客 CSRF 名。
     """
-    names = {"VisitorCSRFMiddleware"}
+    names = {"VisitorCSRFMiddleware", *injected}
     all_text = "\n".join(clean for _, clean in sources)
     changed = True
     while changed:
@@ -354,8 +370,8 @@ def fragment_guards(clean, mask):
             for method, pos, text in iter_write_calls(handle, quoted):
                 prefix = handle[:pos]
                 suffix = handle[pos + len(method) + len(text) + 3:]
-                if (re.fullmatch(r"[\w.]+(?:\.(?:Group|Scene|Page|Fragment|Action|With)\([^()]*\))*", prefix)
-                        and re.fullmatch(r"(?:\.(?:Name|Scene|Page|Fragment|Action)\([^()]*\))*", suffix)):
+                if (re.fullmatch(r"[\w.]+(?:\.(?:Group|Scene|Page|Fragment|SuccessFragment|Action|With)\([^()]*\))*", prefix)
+                        and re.fullmatch(r"(?:\.(?:Name|Scene|Page|Fragment|SuccessFragment|Action)\([^()]*\))*", suffix)):
                     guarded.add(start + len(name) + body.index(handle) + pos)
     return guarded
 
@@ -393,6 +409,11 @@ def group_has_csrf(args, scope, scope_mask, signature, csrf_names):
             else:
                 carries = _carries_csrf_rhs(rhs, csrf_names)
                 continue
+            # append 把已证明的形参切片复制到本地链，必须按追加前的状态检查其是否被替换。
+            if items and re.fullmatch(r"\w+\s*\.\.\.", items[-1]):
+                source = items[-1].split(".")[0].strip()
+                if source in MW_PARAM_RE.findall(signature) and source in csrf_names and source != name:
+                    carries = carries or group_has_csrf([items[-1]], scope[:write.start()], scope_mask[:write.start()], signature, csrf_names)
             if direct and any(re.fullmatch(r"VisitorCSRFMiddleware\(\s*\)", item) for item in items):
                 carries = True
         if carries:
@@ -401,9 +422,9 @@ def group_has_csrf(args, scope, scope_mask, signature, csrf_names):
 
 
 def strip_chained_modifiers(expr):
-    """剥离表达式末尾连续的 .Scene(...)/.Page()/.Fragment()/.Action()/.JSON()/.Stream()/.WithMeta(...)。"""
+    """剥离表达式末尾连续的 .Scene(...)/.Page()/.Fragment()/.SuccessFragment()/.Action()/.JSON()/.Stream()/.WithMeta(...)。"""
     s = expr.strip()
-    mod_names = ("Scene", "Page", "Fragment", "Action", "JSON", "Stream", "WithMeta")
+    mod_names = ("Scene", "Page", "Fragment", "SuccessFragment", "Action", "JSON", "Stream", "WithMeta")
     while s.endswith(")"):
         depth = 0
         i = len(s) - 1
@@ -478,8 +499,23 @@ def site_chain(clean, mask, start, route, csrf_names):
         scopes[-1][0][name] = path
         scopes[-1][1][name] = has_csrf
 
-    def resolve_base(expr):
+    def resolve_base(expr, offset):
         base = strip_chained_modifiers(expr)
+        # 同一接收者连续 Group 时，内层链的前缀和中间件都被外层继承。
+        if base.endswith(")") and ".Group(" in base:
+            _, quoted = strip_comments(base)
+            for at, body in iter_calls(base, quoted, ".Group("):
+                if at + len(body) + len(".Group()") != len(base):
+                    continue
+                args = split_args(body)
+                if not args or not args[0].startswith(('"', '`')):
+                    return None, False
+                path, guarded = resolve_base(base[:at], offset)
+                if path is None:
+                    return None, False
+                part = first_string_literal(args[0])
+                return (path.rstrip("/") + "/" + part.lstrip("/") if part else path,
+                        guarded or group_has_csrf(args[1:], scope[:offset], scope_mask[:offset], signature, csrf_names))
         if not base:
             return None, False
         path, ok = lookup(base)
@@ -499,7 +535,7 @@ def site_chain(clean, mask, start, route, csrf_names):
     for m in re.finditer(r"(?m)^[ \t]*(\w+)\s*(:?=)\s*([^;\n]+)$", scope):
         # 含 `.Group(` 的赋值已由 group 事件处理；这里处理纯协议/场景派生 `sub := parent.JSON()`。
         rhs = m.group(3).strip()
-        if ".Group(" in rhs or not re.search(r"\.(?:Scene|Page|Fragment|Action|JSON|Stream)\(", rhs):
+        if ".Group(" in rhs or not re.search(r"\.(?:Scene|Page|Fragment|SuccessFragment|Action|JSON|Stream)\(", rhs):
             continue
         events.append((m.start(), 2, "alias", (m.group(1), m.group(2), rhs)))
 
@@ -524,7 +560,7 @@ def site_chain(clean, mask, start, route, csrf_names):
             if not assignment:
                 continue
             lhs, op, rhs = assignment[1], assignment[2], assignment[3]
-            base, parent_csrf = resolve_base(rhs)
+            base, parent_csrf = resolve_base(rhs, offset)
             if base is None:
                 # 遮蔽或重赋值为非 Router 表达式时，清除本作用域内同名旧记录。
                 if op == ":=" or lookup(lhs)[0] is not None:
@@ -550,7 +586,7 @@ def site_chain(clean, mask, start, route, csrf_names):
             continue
         if kind == "alias":
             lhs, op, rhs = payload
-            base, parent_csrf = resolve_base(rhs)
+            base, parent_csrf = resolve_base(rhs, offset)
             if base is not None:
                 assign(lhs, op, base, parent_csrf)
 
@@ -661,10 +697,11 @@ def main():
             src = fh.read()
         clean, mask = strip_comments(src)
         sources.append((rel, clean, mask))
-    csrf_names = visitor_csrf_names([(rel, clean) for rel, clean, _ in sources])
+    csrf_by_dir = scoped_csrf_names(sources)
 
     proofs = route_proofs(sources)
     for rel, clean, mask in sources:
+        csrf_names = csrf_by_dir.get(os.path.dirname(rel), {"VisitorCSRFMiddleware"})
         file_hits, file_used, file_stats = scan_source(rel, clean, mask, allow, csrf_names, proofs.get(rel, {}))
         hits.extend(file_hits)
         used |= file_used
