@@ -73,6 +73,7 @@ function numberEditor(props = {}) {
     class HTMLInputElement {}
     const context = vm.createContext({
         console, WeakSet, Number, HTMLInputElement,
+        canEditInspectorFields: geometryInspector.canEditInspectorFields,
         geometryField: geometryInspector.geometryField,
         commitGeometryEdit: geometryInspector.commitGeometryEdit,
         document: { getElementById: () => panel }
@@ -256,4 +257,20 @@ test('切换选中节点、面板卸载或节点重新锁定时拒绝旧控件�
     self.findNode = () => ({...node,locked:true});
     edit();
     assert.equal(node.props.width,5);
+});
+
+test('锁定祖先保护普通数值字段，解锁后只记录新的修改', () => {
+    const { wb, panel, node, field } = numberEditor({ pageSize: 8 });
+    const parent = { id: 'container', type: 'core.container', locked: true };
+    wb.findParent = id => id === node.id ? parent : null;
+    const input = field('pageSize', '12');
+    panel.oninput({ target: input });
+    panel.onchange({ target: input });
+    assert.equal(node.props.pageSize, 8);
+    assert.equal(wb.history.length, 0);
+    assert.equal(wb.saveState, 'saved');
+    parent.locked = false;
+    panel.oninput({ target: input });
+    assert.equal(node.props.pageSize, 12);
+    assert.equal(wb.history.length, 1);
 });

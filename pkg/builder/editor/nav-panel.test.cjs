@@ -39,6 +39,7 @@ test('navPanel 在副本上编辑并提交后触发快照与 dirty', async () =>
       selectedId: 'nav-1',
       doc: { root: [node] }, saveState: 'saved', undoStack: [], history: [],
       findNode(id) { return this.doc.root.find((n) => n.id === id) || null; },
+      findParent() { return null; },
       snapshot() { this.undoStack.push(JSON.stringify(this.doc)); this.saveState = 'dirty'; },
       applyLinkedFields() { return false; },
       renderTree() {}, renderUI() {}, patchCanvas() {}, refreshCanvas() {}, refreshFieldHints() {}, syncInspector() {},
