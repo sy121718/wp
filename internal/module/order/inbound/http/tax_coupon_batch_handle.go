@@ -3,7 +3,6 @@ package orderhttp
 import (
 	orderdto "go_wp/internal/module/order/dto"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -68,8 +67,5 @@ func (h *Handle) ExportCouponBatch(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	c.Header().Set("Content-Disposition", `attachment; filename="coupons.csv"`)
-	c.PrivateNoStore()
-	c.Bytes(200, "text/csv; charset=utf-8", body)
-	return nil, response.ErrHandled
+	return web.Attachment("coupons.csv", "text/csv; charset=utf-8", body), nil
 }

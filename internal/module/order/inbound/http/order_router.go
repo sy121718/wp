@@ -236,7 +236,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.GET("/coupons/batches", mw.PageAuthz("/admin/coupons/batches"), orderPages.CouponBatchesPage).Page("admin/order/coupon_batches.html")
 	pages.POST("/coupons/batches/create", mw.CasbinMiddlewareForPath("/admin/coupons/batches/create"), orderPages.CreateCouponBatch).Fragment("admin/order/components/coupon_batch_detail.html")
 	pages.GET("/coupons/batches/detail", mw.PageAuthz("/admin/coupons/batches"), orderPages.CouponBatchDetail).Fragment("admin/order/components/coupon_batch_detail.html")
-	pages.GET("/coupons/batches/export", web.NoStore, mw.PageAuthz("/admin/coupons/batches/export"), orderPages.ExportCouponBatch)
+	pages.GET("/coupons/batches/export", web.PrivateNoStore, mw.PageAuthz("/admin/coupons/batches/export"), orderPages.ExportCouponBatch)
 	pages.GET("/orders",
 		mw.PageAuthz("/admin/orders"),
 		orderPages.OrdersPage).Name("admin.order.index")
