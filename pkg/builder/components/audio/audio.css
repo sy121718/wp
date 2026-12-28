@@ -55,7 +55,7 @@
 }
 & .sky-au-cover-art {
   font-size: 40px;
-  color: #fff;
+  color: var(--sky-c-on-primary, #fff);
   line-height: 1;
 }
 & .sky-au-disc {
@@ -66,7 +66,7 @@
   width: min(100%, 100px);
   height: 100px;
   border-radius: 50%;
-  background: radial-gradient(circle, #18181b 0 28%, #3f3f46 29% 30%, #111827 31% 100%);
+  background: radial-gradient(circle, var(--sky-c-text, #18181b) 0 28%, var(--sky-c-text-muted, #3f3f46) 29% 30%, var(--sky-c-text, #111827) 31% 100%);
   border: 2px solid var(--sky-c-text, #111827);
   display: flex;
   align-items: center;
@@ -78,7 +78,7 @@
   height: 30px;
   border-radius: 50%;
   background: var(--au-accent);
-  border: 3px solid #fff;
+  border: 3px solid var(--sky-c-surface, #fff);
 }
 &.is-playing .sky-au-disc {
   transform: translateX(46px);
@@ -127,9 +127,9 @@
   flex: 0 0 auto;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--sky-c-warning, #f59e0b);
-  color: #111827;
-  border: 1.5px solid #111827;
+  background: color-mix(in srgb, var(--sky-c-warning, #f59e0b) 24%, var(--sky-c-surface, #fff));
+  color: var(--sky-c-text, #111827);
+  border: 1.5px solid currentColor;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -167,7 +167,7 @@
   border-radius: 50%;
   border: 2px solid var(--sky-c-text, #111827);
   background: var(--au-accent);
-  color: #fff;
+  color: var(--sky-c-on-primary, #fff);
   display: inline-flex;
   align-items: center;
   justify-content: center;
