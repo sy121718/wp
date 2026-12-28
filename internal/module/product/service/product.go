@@ -1170,7 +1170,7 @@ func toVariantResp(v *productmodel.VariantEntity) *productdto.VariantResp {
 		nextEnabled = "0"
 	}
 	lines := variantSKULines(v)
-	binding := productdto.VariantStockBinding{Managed: len(lines) > 0, Composite: len(lines) > 1}
+	binding := productdto.VariantStockBindingResp{Managed: len(lines) > 0, Composite: len(lines) > 1}
 	if len(lines) == 1 {
 		binding.VariantSKULineResp = lines[0]
 	} else if len(lines) == 0 {

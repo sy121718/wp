@@ -95,12 +95,12 @@ type ProductAssignQueryReq struct {
 	RecordID  string `form:"recordId"`
 }
 
-type VariantImportQuery struct {
+type VariantImportReq struct {
 	ProjectID string `form:"project" binding:"required,uuid"`
 	ProductID string `form:"product" binding:"required,uuid"`
 }
 
-type VariantFormQuery struct {
-	VariantImportQuery
+type VariantFormReq struct {
+	VariantImportReq
 	ID string `form:"id" binding:"required,uuid"`
 }

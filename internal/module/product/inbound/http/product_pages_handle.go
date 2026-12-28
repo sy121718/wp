@@ -169,7 +169,7 @@ type productEditView struct {
 }
 
 func (h *ProductHandle) VariantForm(c *web.Ctx) (any, error) {
-	req, err := binding.Query[productdto.VariantFormQuery](c)
+	req, err := binding.Query[productdto.VariantFormReq](c)
 	if err != nil {
 		return nil, err
 	}
@@ -177,7 +177,7 @@ func (h *ProductHandle) VariantForm(c *web.Ctx) (any, error) {
 }
 
 func (h *ProductHandle) VariantImportForm(c *web.Ctx) (any, error) {
-	req, err := binding.Query[productdto.VariantImportQuery](c)
+	req, err := binding.Query[productdto.VariantImportReq](c)
 	if err != nil {
 		return nil, err
 	}

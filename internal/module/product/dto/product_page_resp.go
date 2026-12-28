@@ -77,7 +77,7 @@ type SKUCatalogEntryResp struct {
 	Available int
 }
 
-type VariantFormResult struct {
+type VariantFormResp struct {
 	ProjectID, ProductID string
 	Variant              *VariantResp
 	SKUCatalog           []*SKUCatalogEntryResp

@@ -799,12 +799,12 @@ func MatchProductDetail(product *productdto.ProductResp, boundID, defaultID stri
 }
 
 // VariantForm 按需读取编辑、绑定所需的单行或导入目标。组合扣减不可改绑，不加载目录。
-func (s *Service) VariantForm(ctx context.Context, projectID, productID, variantID string) (*productdto.VariantFormResult, error) {
+func (s *Service) VariantForm(ctx context.Context, projectID, productID, variantID string) (*productdto.VariantFormResp, error) {
 	projectID, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	result := &productdto.VariantFormResult{ProjectID: projectID, ProductID: productID}
+	result := &productdto.VariantFormResp{ProjectID: projectID, ProductID: productID}
 	if variantID == "" {
 		if _, err = s.m.GetRefFacts(ctx, productID, projectID); err != nil {
 			return nil, mapNotFound(err)

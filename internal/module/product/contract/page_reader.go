@@ -27,7 +27,7 @@ type LaunchPublicationRow struct {
 }
 
 type ProductPageReader interface {
-	VariantForm(ctx context.Context, projectID, productID, variantID string) (*productdto.VariantFormResult, error)
+	VariantForm(ctx context.Context, projectID, productID, variantID string) (*productdto.VariantFormResp, error)
 	QueryLaunchPublication(ctx context.Context, projectID, productID string, sites ProductSites) (*LaunchPublication, error)
 	QueryDetailTemplates(context.Context, string) ([]DetailTemplateCandidateView, error)
 	QueryDefaultDetailTemplate(context.Context, string) (string, error)

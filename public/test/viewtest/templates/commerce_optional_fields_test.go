@@ -107,7 +107,7 @@ func TestProductStockLimitZeroAndUnset(t *testing.T) {
 	product := data["Product"].(*productdto.ProductResp)
 	item := product.Variants[0]
 	item.SKULines = []productdto.VariantSKULineResp{{SKUCode: "SKU-A", Qty: 1}}
-	item.StockBinding = productdto.VariantStockBinding{Managed: true, VariantSKULineResp: item.SKULines[0]}
+	item.StockBinding = productdto.VariantStockBindingResp{Managed: true, VariantSKULineResp: item.SKULines[0]}
 	item.WarehouseAvailable = 17
 	for _, limited := range []bool{false, true} {
 		if limited {
@@ -214,7 +214,7 @@ func TestInventoryStockWritePermissions(t *testing.T) {
 func TestProductCompositeStockReadOnly(t *testing.T) {
 	data := productEditPageData()
 	item := data["Product"].(*productdto.ProductResp).Variants[0]
-	item.StockBinding = productdto.VariantStockBinding{Managed: true, Composite: true}
+	item.StockBinding = productdto.VariantStockBindingResp{Managed: true, Composite: true}
 	item.SKULines = []productdto.VariantSKULineResp{{SKUCode: "STOCK-A", Qty: 2}, {SKUCode: "STOCK-B", Qty: 3}}
 	data["Variant"] = item
 	data["ProjectID"] = "pr1"
