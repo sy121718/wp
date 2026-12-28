@@ -3,10 +3,10 @@
    x-field 合并已有 aria-describedby 和实际显示的提示、错误 ID，初始报错时标记 aria-invalid。
    label、help、error 接收已取词的文本，wide 让字段在网格中占满一行。
    条件显示与 field-hidden 作用于容器，原生 hidden 仍只作用于控件。
-   多元素字段可显式调用 fieldOpen 和 fieldClose，把相同的控件 id 传给两个块。
+   共享块输出控件时可用 fieldContainer 和 fieldClose，标签 for、控件和错误区使用同一控件 id。
    用法见 docs/ui-components.md 第 2.2 节。 *}
 
-{{block fieldContainer(wide, dataShowIfField, dataShowIfValue, fieldHidden)}}<div :class='classList("form-field", "form-field--wide", wide)'{{if dataShowIfField != nil}}
+{{block fieldContainer(wide=false, dataShowIfField=nil, dataShowIfValue="", fieldHidden=false)}}<div :class='classList("form-field", "form-field--wide", wide)'{{if dataShowIfField != nil}}
     data-show-if-field="{{dataShowIfField}}" data-show-if-value="{{dataShowIfValue}}"{{end}}{{if fieldHidden}} hidden{{end}}>{{end}}
 
 {{block checkboxField(label, help="", wide=false, dataShowIfField=nil, dataShowIfValue="", fieldHidden=false)}}
