@@ -612,6 +612,7 @@ interface WBUIRuntime {
     /** 日期区间（首次加载 daterange 后可用）。 */
     daterange?: WBDaterangeApi;
     /** 写基座（首次加载 write-base 后可用）。 */
+    readFilter?(source: HTMLElement, committed: () => void): void;
     writeBase?: WBWriteBaseApi;
     morphHTML?(target: Element, html: string): void;
     /** 请求进度（首次加载 request-progress 后可用）。 */

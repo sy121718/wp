@@ -155,7 +155,7 @@
         }, interval));
     }
 
-    async function read(source: HTMLElement, submitter?: HTMLElement | null) {
+    async function read(source: HTMLElement, submitter?: HTMLElement | null, committed?: () => void) {
         const target = targetOf(source);
         if (suspended || !source.isConnected || !target || !ui.writeBase) return;
         let action: string | null = null;
@@ -171,7 +171,7 @@
         target.querySelector(':scope > [data-read-error]')?.remove();
         if (target.matches('a,button') && target.nextElementSibling?.hasAttribute('data-read-error')) target.nextElementSibling.remove();
         const again = () => {
-            if (!(source instanceof HTMLFormElement)) return void read(source);
+            if (!(source instanceof HTMLFormElement)) return void read(source, null, committed);
             if (submitter && (!(submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement)
                 || submitter.form !== source || submitter.matches(':disabled') || !['submit','image'].includes(submitter.type))) return;
             HTMLFormElement.prototype.requestSubmit.call(source, submitter || undefined);
@@ -187,13 +187,14 @@
         pending.set(target, {source, action, controller});
         widget(target, 'loading');
         try {
-            await ui.writeBase.request({
+            const ok = await ui.writeBase.request({
                 method:'GET', action, source, target, swap, signal:controller.signal,
                 isCurrent: () => source.isConnected && targetOf(source) === target && endpoint(source) === address
                     && (source.dataset.readSwap ?? 'innerHTML') === swap && source.dataset.readSelect === select,
                 prepare: fragment => prepare(source, target, fragment),
                 onError: (message, box) => showError(target, box, message, again)
             });
+            if (ok && pending.get(target)?.controller === controller && source.isConnected) committed?.();
         } finally {
             if (pending.get(target)?.controller === controller) {
                 pending.delete(target);
@@ -201,6 +202,8 @@
             }
         }
     }
+
+    ui.readFilter = (source, committed) => { void read(source, null, committed); };
 
     function load(el: HTMLElement) {
         if (paused.has(el) || !visible(el) || started.has(el)) return;

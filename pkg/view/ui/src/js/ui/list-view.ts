@@ -1435,9 +1435,16 @@
                 chips.push({
                     text: groupLabel + '：' + (lblText || inp.value),
                     remove: function () {
-                        inp.checked = false;
-                        inp.dispatchEvent(new Event('change', { bubbles: true }));
-                        submitFilterForm(form);
+                        const reset = type === 'radio'
+                            ? Array.from(form.querySelectorAll<HTMLInputElement>('input[type="radio"]')).find(item =>
+                                item.name === name && item.value === '' && !item.disabled)
+                            : undefined;
+                        if (reset) reset.checked = true;
+                        else inp.checked = false;
+                        // change 由 data-auto-filter 提交一次，不能再提交整页覆盖局部读取。
+                        (reset || inp).dispatchEvent(new Event('change', { bubbles: true }));
+                        // 多选框的原生 change 只更新浮层，点摘要移除与点控件内的 × 一样立即提交。
+                        inp.closest('[data-ui-multiselect]')?.dispatchEvent(new CustomEvent('wb:multiselect:commit', { bubbles: true }));
                     }
                 });
                 return;
@@ -1467,7 +1474,6 @@
                     remove: function () {
                         opt.selected = false;
                         sel.dispatchEvent(new Event('change', { bubbles: true }));
-                        submitFilterForm(form);
                     }
                 });
             });

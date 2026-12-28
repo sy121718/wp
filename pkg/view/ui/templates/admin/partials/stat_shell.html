@@ -48,3 +48,11 @@
     <div class="stat-label">{{label}}</div>
     <div class="stat-value-sm"{{if count}} data-dash-count{{end}}>{{yield content}}</div>
 </div>{{end}}
+
+{* 仅接受业务层给出的实际百分比。相对最大值的条形图不使用该部件。 *}
+{{block shareMeter(percent)}}
+<span class="share-meter">
+    <meter min="0" max="100" :value="percent" aria-hidden="true"></meter>
+    <span>{{fixed(percent, 1)}}%</span>
+</span>
+{{end}}

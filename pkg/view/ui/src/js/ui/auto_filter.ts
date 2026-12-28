@@ -270,6 +270,18 @@
                 return;
             }
             clearMsTimer();
+            // 同一 GET 表单保留完整导航。显式关联本表单的局部筛选仅在交换成功后更新地址。
+            var source = target.closest<HTMLElement>('[data-read-src][data-read-target][data-read-include]');
+            if (source && form.id && source.dataset.readInclude === '#' + form.id && WBUI.readFilter && WBUI.writeBase) {
+                var url = buildFilterURL(form);
+                WBUI.readFilter(source, function () {
+                    if (form.isConnected && url === buildFilterURL(form)) {
+                        global.history.replaceState(global.history.state, '', url);
+                        lastCommittedUrls.set(form, url);
+                    }
+                });
+                return;
+            }
             navigate(form);
         });
 
