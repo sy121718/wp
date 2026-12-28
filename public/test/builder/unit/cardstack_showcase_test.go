@@ -2,6 +2,7 @@ package unit
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,15 +29,17 @@ func (showcaseCollection) ResolveCollection(_ context.Context, source string, _ 
 			{"id": 6, "slug": "deterministic-css", "title": "为什么把组件几何写进静态 CSS", "excerpt": "同输入同字节。", "featuredImage": "https://placehold.co/480x260/00b894/ffffff?text=Determinism"},
 			{"id": 7, "slug": "zero-js", "title": "零 JS 交互的三条路径", "excerpt": ":target / :checked / scroll-driven。", "featuredImage": "https://placehold.co/480x260/f0a37f/3a2a20?text=Zero+JS"},
 		}, nil
+	case "content:article_category":
+		return nil, nil
 	}
-	return nil, nil
+	return nil, fmt.Errorf("未声明的示例集合 %q", source)
 }
 
 func (showcaseCollection) CollectionSchemas(_ context.Context) ([]core.CollectionSchema, error) {
 	return []core.CollectionSchema{
 		{Source: "content:product", Label: "商品列表", Fields: []string{"name", "description", "price", "images"}},
 		{Source: "content:article", Label: "文章列表", Fields: []string{"title", "excerpt", "featuredImage"}},
-		{Source: "content:category", Label: "分类列表", Fields: []string{"name", "description", "image"}},
+		{Source: "content:article_category", Label: "分类列表", Fields: []string{"title", "description", "featuredImage"}},
 	}, nil
 }
 

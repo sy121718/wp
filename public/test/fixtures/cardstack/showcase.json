@@ -1643,7 +1643,7 @@
           "type": "core.cardstack",
           "props": {
             "trigger": "hover",
-            "collectionSource": "content:category",
+            "collectionSource": "content:article_category",
             "collectionEmptyText": "这个分类下还没有内容"
           }
         }
