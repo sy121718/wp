@@ -89,7 +89,15 @@ type ProductWarehouseStockResp struct {
 	CostPrice *float64 `json:"costPrice"`
 }
 
+// VariantStockBinding 描述库存管理方式及单 SKU 绑定初值。组合构成保留在 SKULines。
+type VariantStockBinding struct {
+	Managed   bool
+	Composite bool
+	VariantSKULineResp
+}
+
 type VariantResp struct {
+	StockBinding       VariantStockBinding  `json:"-"`
 	NextEnabled        string               `json:"-"`
 	ID                 string               `json:"id"`
 	ProductID          string               `json:"productId"`

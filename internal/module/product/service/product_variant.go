@@ -79,9 +79,10 @@ func (s *Service) CreateVariant(ctx context.Context, req *productdto.CreateVaria
 // 快捷编辑只更新提交的字段。库存管理开关决定 SKU 构成和上限的变更范围。
 func quickVariantChanges(f *productdto.VariantQuickEditFormReq, operatorID string) *productdto.UpdateVariantReq {
 	req := &productdto.UpdateVariantReq{
-		OperatorID: operatorID,
-		ID:         strings.TrimSpace(f.ID),
-		ProjectID:  strings.TrimSpace(f.ProjectID),
+		SingleSKUOnly: true,
+		OperatorID:    operatorID,
+		ID:            strings.TrimSpace(f.ID),
+		ProjectID:     strings.TrimSpace(f.ProjectID),
 	}
 	if code := strings.TrimSpace(f.SKUCode); code != "" {
 		req.SKUCode = &code
@@ -184,6 +185,10 @@ func (s *Service) UpdateVariant(ctx context.Context, req *productdto.UpdateVaria
 			v.ComparePrice = req.ComparePrice
 		}
 		if req.SKULines != nil {
+			// 快捷表单只能编辑单 SKU。锁内再查，避免旧表单覆盖后来保存的组合。
+			if req.SingleSKUOnly && len(productmodel.DecodeSKULines(v.SKULines)) > 1 {
+				return productenums.Err(productenums.ErrInvalidParam)
+			}
 			v.SKULines = encodeSKULinesReq(req.SKULines)
 		}
 		if req.ClearStockLimit {

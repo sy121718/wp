@@ -107,6 +107,7 @@ func TestProductStockLimitZeroAndUnset(t *testing.T) {
 	product := data["Product"].(*productdto.ProductResp)
 	item := product.Variants[0]
 	item.SKULines = []productdto.VariantSKULineResp{{SKUCode: "SKU-A", Qty: 1}}
+	item.StockBinding = productdto.VariantStockBinding{Managed: true, VariantSKULineResp: item.SKULines[0]}
 	item.WarehouseAvailable = 17
 	for _, limited := range []bool{false, true} {
 		if limited {
@@ -207,5 +208,19 @@ func TestInventoryStockWritePermissions(t *testing.T) {
 				t.Errorf("授权 %q 时表单 %q 可见性错误", grant, path)
 			}
 		}
+	}
+}
+
+func TestProductCompositeStockReadOnly(t *testing.T) {
+	data := productEditPageData()
+	item := data["Product"].(*productdto.ProductResp).Variants[0]
+	item.StockBinding = productdto.VariantStockBinding{Managed: true, Composite: true}
+	item.SKULines = []productdto.VariantSKULineResp{{SKUCode: "STOCK-A", Qty: 2}, {SKUCode: "STOCK-B", Qty: 3}}
+	out, err := render(t, groupDSet(t), "admin/product/product_edit", data, groupDRenderScope())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(out, "STOCK-A × 2") != 2 || strings.Count(out, "STOCK-B × 3") != 2 || strings.Contains(out, "vb-sku-qty-"+item.ID) || strings.Contains(out, "ve-sku-qty-"+item.ID) {
+		t.Fatal("两个抽屉均应展示完整组合，并隐藏单项编辑控件")
 	}
 }

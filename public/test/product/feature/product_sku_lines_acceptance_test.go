@@ -234,3 +234,44 @@ func TestProductInBundleCannotBeDeleted(t *testing.T) {
 		t.Fatalf("被套装引用的商品删除应报 pInBundle，实际 %v", err)
 	}
 }
+
+func TestQuickVariantPreservesCompositeStock(t *testing.T) {
+	f := newAttrFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	price := 12.0
+	p, err := f.svc.Create(ctx, &productdto.CreateReq{ProjectID: f.projectID, Name: "组合库存", Slug: "composite-stock", ProductType: productenums.ProductTypeSimple, DefaultPrice: &price, SimpleSKULines: []productdto.SKULineReq{{SKUCode: "SKU-A", Qty: 2}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := p.Variants[0]
+	if b := v.StockBinding; !b.Managed || b.Composite || b.SKUCode != "SKU-A" || b.Qty != 2 {
+		t.Fatalf("单 SKU 初始化错误 %+v", b)
+	}
+	v, err = f.svc.UpdateVariant(ctx, &productdto.UpdateVariantReq{ID: v.ID, ProjectID: f.projectID, SKULines: []productdto.SKULineReq{{SKUCode: "SKU-A", Qty: 2}, {SKUCode: "SKU-B", Qty: 3}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !v.StockBinding.Composite || !v.StockBinding.Managed || v.StockBinding.SKUCode != "" {
+		t.Fatalf("组合构成不应投影为单项 %+v", v.StockBinding)
+	}
+	price = 18
+	for _, mode := range []string{"0", "1"} {
+		if err = f.svc.QuickUpdateVariant(ctx, &productdto.VariantQuickEditFormReq{ID: v.ID, ProjectID: f.projectID, ManageStock: mode, WarehouseSKU: "SKU-A", Price: &price}, "test"); err == nil || err.Error() != productenums.ErrInvalidParam {
+			t.Fatalf("过期快捷表单应拒绝覆盖组合，实际 %v", err)
+		}
+	}
+	if err = f.svc.QuickUpdateVariant(ctx, &productdto.VariantQuickEditFormReq{ID: v.ID, ProjectID: f.projectID, ManageStock: "1", Price: &price}, "test"); err != nil {
+		t.Fatal(err)
+	}
+	detail, err := f.svc.Get(ctx, &productdto.GetReq{ID: p.ID, ProjectID: f.projectID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := detail.Variants[0]
+	if got.Price != price || len(got.SKULines) != 2 || got.SKULines[0] != v.SKULines[0] || got.SKULines[1] != v.SKULines[1] {
+		t.Fatalf("编辑价格不应损坏组合 %+v", got)
+	}
+}

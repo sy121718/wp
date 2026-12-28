@@ -1169,11 +1169,19 @@ func toVariantResp(v *productmodel.VariantEntity) *productdto.VariantResp {
 	if v.Enabled {
 		nextEnabled = "0"
 	}
+	lines := variantSKULines(v)
+	binding := productdto.VariantStockBinding{Managed: len(lines) > 0, Composite: len(lines) > 1}
+	if len(lines) == 1 {
+		binding.VariantSKULineResp = lines[0]
+	} else if len(lines) == 0 {
+		binding.Qty = 1
+	}
 	return &productdto.VariantResp{
-		ID: v.ID, ProductID: v.ProductID, SKUCode: v.SKUCode, Barcode: v.Barcode,
+		StockBinding: binding,
+		ID:           v.ID, ProductID: v.ProductID, SKUCode: v.SKUCode, Barcode: v.Barcode,
 		Price: v.Price, ComparePrice: v.ComparePrice,
 		Image: v.Image, OptionValues: json.Or(v.OptionValues, "{}"),
-		SKULines:   variantSKULines(v),
+		SKULines:   lines,
 		StockLimit: v.StockLimit,
 		Enabled:    v.Enabled, NextEnabled: nextEnabled, Sort: v.Sort,
 		CreatedAt: utils.NewJSONTime(v.CreatedAt), UpdatedAt: utils.NewJSONTime(v.UpdatedAt),

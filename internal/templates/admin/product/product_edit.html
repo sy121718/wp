@@ -442,22 +442,23 @@
         <form x-drawer method="post" :id='sprintf("variant-bind-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消">
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="v.ID">
-            {{managesStock := len(v.SKULines) > 0}}
-            {{curSKU := ""}}{{curQty := 1}}
-            {{if managesStock}}{{curSKU = v.SKULines[0].SKUCode}}{{curQty = v.SKULines[0].Qty}}{{end}}
+            <div x-if="v.StockBinding.Composite" class="stack">
+                <input type="hidden" name="manageStock" value="1">
+                <span x-for="line in v.SKULines">{{line.SKUCode}} × {{line.Qty}}</span>
+            </div>
             <div class="form-grid">
-                <select x-field t:label="pVarStockMgmt|库存管理" class="form-select" :id='sprintf("vb-manage-stock-%s", v.ID)' name="manageStock" :value="managesStock ? 1 : 0">
+                <select x-if="!v.StockBinding.Composite" x-field t:label="pVarStockMgmt|库存管理" class="form-select" :id='sprintf("vb-manage-stock-%s", v.ID)' name="manageStock" :value="v.StockBinding.Managed ? 1 : 0">
                     <option value="0" t="pStockModeOff">不管理库存（无上限）</option>
                     <option value="1" t="pStockModeOn">管理库存（关联仓库 SKU）</option>
                 </select>
                 <input x-field t:label="pStockLimit|可售上限（留空按仓库库存）" class="form-input" :id='sprintf("vb-stock-limit-%s", v.ID)' type="number" name="stockLimit" min="0" step="1"
                        :value='v.StockLimit ?? ""' t:placeholder="pStockLimitPh|不能超过所选仓库可用库存">
             </div>
-            <div class="form-stack sku-picker" data-sku-picker data-filter-group data-show-if-field="manageStock" data-show-if-value="1" :hidden="!managesStock">
+            <div x-if="!v.StockBinding.Composite" class="form-stack sku-picker" data-sku-picker data-filter-group data-show-if-field="manageStock" data-show-if-value="1" :hidden="!v.StockBinding.Managed">
                 <div class="form-grid">
                     <input x-field t:label="pPickSkuSearch|搜索仓库 SKU" class="form-input" :id='sprintf("vb-sku-search-%s", v.ID)' type="search" data-filter-input
                                t:placeholder="pPickSkuSrchPh|输入 SKU 编码或名称筛选…" autocomplete="off">
-                    <input x-field t:label="pSkuDeductQty|每件扣减数量" class="form-input" :id='sprintf("vb-sku-qty-%s", v.ID)' type="number" name="skuQty" min="1" step="1" :value="curQty">
+                    <input x-field t:label="pSkuDeductQty|每件扣减数量" class="form-input" :id='sprintf("vb-sku-qty-%s", v.ID)' type="number" name="skuQty" min="1" step="1" :value="v.StockBinding.Qty">
                 </div>
                 {{if len(.SKUCatalog) == 0}}
                 <p class="text-mute text-sm" t="pSynthNoSKU">SKU 目录为空，请先在库存 SKU 主档建档。</p>
@@ -472,7 +473,7 @@
                     </template>
                     <tr x-for="sku in .SKUCatalog" class="sku-picker-row" data-sku-picker-row data-filter-text="{{sku.SKUCode}} {{sku.Name}} {{sku.SpecValue}}">
                         <td class="col-check">
-                            <input type="radio" name="warehouseSku" :value="sku.SKUCode" :checked="sku.SKUCode == curSKU" :aria-label="sku.SKUCode">
+                            <input type="radio" name="warehouseSku" :value="sku.SKUCode" :checked="sku.SKUCode == v.StockBinding.SKUCode" :aria-label="sku.SKUCode">
                         </td>
                         <td t:data-label="skuColCode|SKU 编码"><code>{{sku.SKUCode}}</code></td>
                         <td t:data-label="skuColName|名称">{{sku.Name}}</td>
@@ -503,21 +504,22 @@
                 <input x-field t:label="pPrice|折扣价" class="form-input" :id='sprintf("ve-price-%s", v.ID)' type="number" name="price" step="0.01" min="0" :value="v.Price" required>
                 <input x-field t:label="pComparePrice|售价" class="form-input" :id='sprintf("ve-compare-%s", v.ID)' type="number" name="comparePrice" step="0.01" min="0" :value='v.ComparePrice ?? ""' t:placeholder="pCompareHint|原售价，留空按折扣价展示">
             </div>
-            {{managesStock := len(v.SKULines) > 0}}
-            {{curSKU := ""}}{{curQty := 1}}
-            {{if managesStock}}{{curSKU = v.SKULines[0].SKUCode}}{{curQty = v.SKULines[0].Qty}}{{end}}
+            <div x-if="v.StockBinding.Composite" class="stack">
+                <input type="hidden" name="manageStock" value="1">
+                <span x-for="line in v.SKULines">{{line.SKUCode}} × {{line.Qty}}</span>
+            </div>
             <div class="form-grid">
-                <select x-field t:label="pVarStockMgmt|库存管理" class="form-select" :id='sprintf("ve-manage-stock-%s", v.ID)' name="manageStock" :value="managesStock ? 1 : 0">
+                <select x-if="!v.StockBinding.Composite" x-field t:label="pVarStockMgmt|库存管理" class="form-select" :id='sprintf("ve-manage-stock-%s", v.ID)' name="manageStock" :value="v.StockBinding.Managed ? 1 : 0">
                     <option value="0" t="pStockModeOff">不管理库存（无上限）</option>
                     <option value="1" t="pStockModeOn">管理库存（关联仓库 SKU）</option>
                 </select>
             </div>
-            <div class="form-grid" data-show-if-field="manageStock" data-show-if-value="1" :hidden="!managesStock">
-                <select x-field t:label="pWarehouseSku|对应仓库 SKU" class="form-select" :id='sprintf("ve-wh-sku-%s", v.ID)' name="warehouseSku" :value="curSKU">
+            <div x-if="!v.StockBinding.Composite" class="form-grid" data-show-if-field="manageStock" data-show-if-value="1" :hidden="!v.StockBinding.Managed">
+                <select x-field t:label="pWarehouseSku|对应仓库 SKU" class="form-select" :id='sprintf("ve-wh-sku-%s", v.ID)' name="warehouseSku" :value="v.StockBinding.SKUCode">
                     <option value="" t="pPickSkuPh">请选择仓库 SKU</option>
                     <option x-for="sku in .SKUCatalog" :value="sku.SKUCode">{{sku.SKUCode}} · {{sku.Name}}（{{ t("ovColAvail", "可售") }} {{sku.Available}}）</option>
                 </select>
-                <input x-field t:label="pSkuDeductQty|每件扣减数量" class="form-input" :id='sprintf("ve-sku-qty-%s", v.ID)' type="number" name="skuQty" min="1" step="1" :value="curQty">
+                <input x-field t:label="pSkuDeductQty|每件扣减数量" class="form-input" :id='sprintf("ve-sku-qty-%s", v.ID)' type="number" name="skuQty" min="1" step="1" :value="v.StockBinding.Qty">
             </div>
         </form>
     </template>
@@ -648,7 +650,7 @@
             </td>
             <td t:data-label="pCostPrice|成本价">{{textOr(amount(v.CostPrice), "—")}}</td>
             <td t:data-label="ovColAvail|可用库存">
-                {{if len(v.SKULines) == 0}}
+                {{if !v.StockBinding.Managed}}
                 <span class="text-mute" t="pStockUnlim">不限</span>
                 {{else}}
                 <span>{{v.Available}}</span>

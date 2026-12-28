@@ -161,7 +161,8 @@ type CreateVariantReq struct {
 }
 
 type UpdateVariantReq struct {
-	ID string `json:"id" form:"id" binding:"required"`
+	SingleSKUOnly bool   `json:"-" form:"-"`
+	ID            string `json:"id" form:"id" binding:"required"`
 
 	ProjectID    string   `json:"projectId" form:"projectId"`
 	SKUCode      *string  `json:"skuCode" form:"skuCode"`
