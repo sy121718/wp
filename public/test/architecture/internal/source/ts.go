@@ -16,6 +16,7 @@ func TSCode(src string, comment func(line int, text string)) (string, error) {
 	var code strings.Builder
 	line := 1
 	prev := ""
+	var prevKind js.TokenType
 	for {
 		kind, b := lexer.Next()
 		if kind == js.DivToken || kind == js.DivEqToken {
@@ -40,7 +41,10 @@ func TSCode(src string, comment func(line int, text string)) (string, error) {
 			code.WriteString(strings.Repeat("\n", n))
 		default:
 			if kind != js.WhitespaceToken && kind != js.LineTerminatorToken {
-				prev = string(b)
+				// 非空断言是后缀运算符。保留左操作数，防止把后续除号误读成正则。
+				if kind != js.NotToken || !(js.IsIdentifier(prevKind) || prevKind == js.CloseBracketToken || prevKind == js.CloseParenToken) {
+					prev, prevKind = string(b), kind
+				}
 			}
 			code.Write(b)
 		}

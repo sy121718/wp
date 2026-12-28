@@ -24,7 +24,7 @@ var (
 	uiPageAttrs   = regexp.MustCompile(`(?i)\sdata-(?:(?:catalog|loop)-page|page|pick-(?:prev|next))(?:[=\s>])`)
 	uiAction      = regexp.MustCompile(`(?i)(?:^|[-_\s])(?:submit|save|cancel|confirm|apply|reset|checkout|buy|delete|remove|send|upload|download|add|create|edit|update|primary|secondary)(?:$|[-_\s])`)
 	uiWord        = regexp.MustCompile(`[[:alnum:]_-]+`)
-	uiParts       = regexp.MustCompile(`\sx-(?:bulk-btn|hold-btn|reset-dot|dropdown-item|pagination|row-check|row-check-for|checkbox-field|search|segmented|select|multiselect|tab)(?:[\s=>])`)
+	uiParts       = regexp.MustCompile(`\sx-(?:bulk-btn|dropdown-item|pagination|row-check|checkbox-field|search|segmented|multiselect|tab)(?:[\s=>])`)
 	uiTheme       = regexp.MustCompile(`\{\{\s*yield\s+themeControl\(\s*(?:className="(form-input|form-select)")?\s*\)\s*\}\}`)
 	uiNative      = regexp.MustCompile(`(?s)\{\{\s*yield\s+native(Checkbox|Radio|Select|Textarea)\((.*?)\)\s*\}\}`)
 	uiNativeClass = regexp.MustCompile(`(?:className|labelClass)\s*=\s*["']([^"']+)["']`)
@@ -313,6 +313,7 @@ func TestPublicUIReuseExamples(t *testing.T) {
 		{`<div class="pagination-pages"><a class="pagination-btn"></a><span class="pagination-btn is-active"></span></div>`, 0},
 		{`{{yield nativeSelect(name="type", className="local")}}{{yield nativeTextarea(name="description")}}`, 2},
 		{`{{yield nativeCheckbox(labelClass="checkbox")}}{{yield nativeTextarea(className="form-textarea")}}`, 0},
+		{`<select x-select></select><button type="submit" x-hold-btn></button><button x-reset-dot></button>`, 3},
 		{`<select {{yield themeControl()}}></select>`, 1},
 		{`{{block themeControl(className="form-select")}}class="{{classList(className, "form-input--sm", true)}}"{{end}}<select {{yield themeControl()}}></select>`, 0},
 		{`{{block themeControl(className="form-select")}}class="local"{{end}}<select {{yield themeControl()}}></select>`, 1},

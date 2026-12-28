@@ -43,7 +43,11 @@ test('真实Jet页面按需加载世界地图与趋势，重复扫描不重复�
     assert.equal(requests.filter(value => value.endsWith('security-world.svg')).length, 0);
     await page.goto('http://app.test/admin/security', { waitUntil: 'networkidle0' });
     await page.waitForSelector('[data-waf-map] svg path[data-country="CN"][data-waf-level]');
-    assert.equal(await page.$$eval('[data-waf-chart] svg polyline', values => values.length), 3);
+    assert.deepEqual(await page.$$eval('[data-waf-chart] svg polyline', lines => lines.map(line => line.getAttribute('class'))), [
+        'waf-chart-line waf-chart-line--events',
+        'waf-chart-line waf-chart-line--matched',
+        'waf-chart-line waf-chart-line--limited',
+    ]);
     const overviewLayout = await page.evaluate(() => {
         const world = document.querySelector('[data-waf-world]').getBoundingClientRect();
         const trend = document.querySelector('[data-waf-trend]').getBoundingClientRect();

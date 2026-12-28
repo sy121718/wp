@@ -1,7 +1,6 @@
 /* WAF 管理：业务计数由服务交付，视觉分档与图表布局留在前端。 */
 .waf-shell { gap: 16px; }
 .waf-header { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; }
-.waf-header h1 { margin:3px 0 7px; font-size:24px; letter-spacing:-.035em; }
 .waf-header p { margin:0; max-width:850px; }
 .waf-eyebrow { color:var(--sky-c-text-faint); font-size:11px; font-weight:600; letter-spacing:.045em; }
 .waf-muted { color:var(--sky-c-text-mute); font-size:12px; line-height:1.6; }

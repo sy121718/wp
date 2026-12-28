@@ -2,6 +2,7 @@ package viewtest
 
 import (
 	"bytes"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -56,7 +57,7 @@ func securityData(path string) map[string]any {
 	return map[string]any{"Settings": securitymodel.SettingsEntity{Version: 3, Enabled: true, BodyLimit: 1048576, ParanoiaLevel: 1}, "Runtime": waf.Status{Config: waf.DefaultConfig(), EngineVersion: "test-engine", CRSVersion: "test-crs", Requests: 1038, Matched: 22, Skipped: 17, Errors: 2}, "Statistics": stats, "GeoIP": geoip.Status{Enabled: true, Ready: true, DatabaseType: "Country test fixture", BuildTime: at},
 		"Filter": securitydto.EventQuery{}, "QueueSize": 1, "Dropped": uint64(2), "PersistFailures": uint64(3), "CleanupFailures": uint64(4), "SyncFailures": uint64(5), "SyncHealthy": false, "RuntimeVersion": int64(3),
 		"Events": pagination.NewResult([]securitymodel.EventEntity{{RequestID: "<script>secret</script>", Route: "/api/example/{id}", Method: "POST", ClientIP: "192.0.2.10", CountryCode: "CN", BodyInspection: waf.BodyInspectionMultipart, Matches: []waf.Match{{ID: 942100, Severity: 2}}, CreateTime: at}}, int64(41), 1, 20),
-		"lang":   "zh-CN", "csrf_token": "security-csrf", "HasSubnav": false, "SidebarPinned": false, "NavCurrentPath": path}
+		"lang":   "zh-CN", "csrf_token": "security-csrf", "HasSubnav": false, "SidebarPinned": false, "NavCurrentPath": path, "req_path": path}
 }
 
 func renderSecurity(t *testing.T, tmpl *engine.Template, vars engine.VarMap, data map[string]any) string {
@@ -152,6 +153,39 @@ func TestSecuritySectionsRenderRealFactsAndNavigation(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestSecurityEventLinksPreserveRuleAndFilters(t *testing.T) {
+	tmpl, vars := securityTemplate(t)
+	overview := renderSecurity(t, tmpl, vars, securityData("/admin/security"))
+	if !strings.Contains(overview, `href="/admin/security/events?ruleId=942100"`) {
+		t.Error("规则排行必须链接到对应的数字编号")
+	}
+	data := securityData("/admin/security/events")
+	data["Filter"] = securitydto.EventQuery{RequestID: "a&b", RuleID: 942100, Coverage: "multipart"}
+	data["req_path"] = "/admin/security/events?requestId=a%26b&ruleId=942100&coverage=multipart&page=1&limit=20"
+	doc, err := html.Parse(strings.NewReader(renderSecurity(t, tmpl, vars, data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var links int
+	for n := range doc.Descendants() {
+		if n.Data != "a" || attribute(n, "class") != "pagination-btn" {
+			continue
+		}
+		u, err := url.Parse(attribute(n, "href"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		q := u.Query()
+		if u.Path != "/admin/security/events" || q.Get("requestId") != "a&b" || q.Get("ruleId") != "942100" || q.Get("coverage") != "multipart" || len(q["page"]) != 1 || q.Get("page") == "1" || q.Get("limit") != "20" {
+			t.Errorf("翻页未保留筛选或页码错误：%s", u)
+		}
+		links++
+	}
+	if links == 0 {
+		t.Fatal("缺少分页链接")
 	}
 }
 

@@ -32,10 +32,14 @@
                 line.setAttribute('x1', String(left)); line.setAttribute('x2', String(right)); line.setAttribute('y1', String(y)); line.setAttribute('y2', String(y)); line.setAttribute('class', 'waf-chart-grid'); svg.appendChild(line);
                 const label = node('text'); label.setAttribute('x', String(left - 8)); label.setAttribute('y', String(y + 3)); label.setAttribute('text-anchor', 'end'); label.setAttribute('class', 'waf-chart-label'); label.textContent = String(Math.round(maximum * (1 - tick / 4))); svg.appendChild(label);
             }
-            const keys = ['events', 'matched', 'limited'] as const;
-            keys.forEach(key => {
+            const series = [
+                ['events', 'waf-chart-line--events'],
+                ['matched', 'waf-chart-line--matched'],
+                ['limited', 'waf-chart-line--limited'],
+            ] as const;
+            series.forEach(([key, className]) => {
                 const line = node('polyline');
-                line.setAttribute('class', `waf-chart-line waf-chart-line--${key}`);
+                line.setAttribute('class', `waf-chart-line ${className}`);
                 line.setAttribute('points', facts.map((fact, index) => `${facts.length === 1 ? (left + right) / 2 : left + (right - left) * index / (facts.length - 1)},${bottom - (bottom - top) * fact[key]! / maximum}`).join(' '));
                 svg.appendChild(line);
             });
