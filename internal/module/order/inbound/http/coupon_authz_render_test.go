@@ -53,7 +53,16 @@ func renderCouponsForAuthz(t *testing.T, path string, allow map[string]bool, svc
 	t.Helper()
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, p, m string) bool {
+			switch m + " " + p {
+			case "GET /admin/coupons/new":
+				return allow["POST /api/order/coupon/create"]
+			case "GET /admin/coupons/form":
+				return allow["POST /api/order/coupon/update"]
+			}
 			return allow[m+" "+p]
+		},
+		Resource: func(_ *web.Ctx, p, _ string) *pageview.Resource {
+			return &pageview.Resource{Title: p}
 		},
 		CSRFToken: func(_ *web.Ctx) string { return "tok-page-123" },
 	})
@@ -149,6 +158,12 @@ func TestCouponsPageAuthzAndColumnCounts(t *testing.T) {
 					t.Fatal("加载失败仍输出优惠码表格或批量操作")
 				}
 				return
+			}
+			if got := strings.Contains(html, `data-drawer-src="/admin/coupons/new?project=p-1"`); got != tc.allow[pCreate] {
+				t.Errorf("新建抽屉的工程参数或授权不符，入口存在=%v", got)
+			}
+			if got := strings.Contains(html, `data-drawer-src="/admin/coupons/form?project=p-1&amp;id=101"`); got != (tc.wantUpdate && len(tc.coupons) != 0) {
+				t.Errorf("编辑抽屉的工程、优惠码 ID 或授权不符，入口存在=%v", got)
 			}
 			thCount := len(reTH.FindAllString(html, -1))
 			if thCount != tc.wantCols {

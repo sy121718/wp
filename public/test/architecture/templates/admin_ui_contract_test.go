@@ -114,8 +114,7 @@ func TestListShellPagesUseShellBlocks(t *testing.T) {
 	}
 }
 
-// TestEntityFormsLeftListPages 钉住最后两个实体 CRUD 抽屉的拆分结果：
-// 列表页只保留关系分配 / 工作流动作抽屉，新建与编辑走独立页。
+// 优惠码的新建与编辑使用远程抽屉，内容模板新建走独立页。
 func TestEntityFormsLeftListPages(t *testing.T) {
 	coupons := adminTemplateSource(t, "coupons.html")
 	for _, gone := range []string{"tpl-coupon-create", "/admin/coupons/edit-form"} {
@@ -123,8 +122,7 @@ func TestEntityFormsLeftListPages(t *testing.T) {
 			t.Errorf("优惠码列表仍引用已拆掉的抽屉 %q", gone)
 		}
 	}
-	// 新建与编辑都改成右抽屉：入口是带 data-drawer-src 的按钮，不再有整页跳转。
-	for _, want := range []string{`/admin/coupons/new?project=`, `/admin/coupons/form?project=`} {
+	for _, want := range []string{`/admin/coupons/new?project=`, `queryURL("/admin/coupons/form", "project", selectedProject, "id", cp.ID)`} {
 		if !strings.Contains(coupons, want) {
 			t.Errorf("优惠码列表缺少抽屉入口 %q", want)
 		}
