@@ -1,6 +1,8 @@
-{* 只读时间区间，接受 datetime-local 字符串，保留输入精度和时区。 *}
-{{block timeBound(value)}}{{if value}}{{replace(value, "T", " ", 1)}}{{else}}…{{end}}{{end}}
+{* 两端传格式化文本或 datetime-local 字符串。单端缺失显示 missing，两端缺失只显示一次 empty。 *}
+{{block timeBound(value, missing="…")}}{{if value}}{{replace(value, "T", " ", 1)}}{{else}}{{missing}}{{end}}{{end}}
+
+{{block timeRangeText(from="", to="", missing="…", empty="—")}}{{if from || to}}{{yield timeBound(value=from, missing=missing)}} ~ {{yield timeBound(value=to, missing=missing)}}{{else}}{{empty}}{{end}}{{end}}
 
 {{block timeRange(from="", to="")}}
-<span class="hint">{{if from || to}}{{yield timeBound(value=from)}} ~ {{yield timeBound(value=to)}}{{else}}—{{end}}</span>
+<span class="hint">{{yield timeRangeText(from=from, to=to)}}</span>
 {{end}}

@@ -12,14 +12,14 @@
 {{block drawerTriggerClose()}}</button>{{end}}
 
 {* @component x-action resourceAction +on:form +method:post *}
-{{block resourceAction(action, label="", iconName="", className="btn btn-sm", params=nil, confirm="", danger=false, reload=false, target="result", id="", swap="innerHTML", hidden=false, hostStatus=false, dirtyGuard=false, feedback="")}}
-{{yield resourceActionOpen(action=action,confirm=confirm,danger=danger,reload=reload,target=target,id=id,swap=swap,hidden=hidden,dirtyGuard=dirtyGuard,feedback=feedback)}}
+{{block resourceAction(action, label="", iconName="", className="btn btn-sm", params=nil, confirm="", danger=false, reload=false, target="result", id="", swap="innerHTML", hidden=false, hostStatus=false, dirtyGuard=false, feedback="", dataWriteInclude="")}}
+{{yield resourceActionOpen(action=action,confirm=confirm,danger=danger,reload=reload,target=target,id=id,swap=swap,hidden=hidden,dirtyGuard=dirtyGuard,feedback=feedback,dataWriteInclude=dataWriteInclude)}}
     {{if params}}{{range key, value := params}}<input type="hidden" name="{{key}}" value="{{value}}">{{end}}{{end}}
-    <button type="submit" class="{{className}}">{{yield resourceLabel(item=action,label=label,iconName=iconName)}}</button>
+    <button x-if="!hidden" type="submit" class="{{className}}">{{yield resourceLabel(item=action,label=label,iconName=iconName)}}</button>
 {{yield resourceActionClose(target=target,hidden=hidden,hostStatus=hostStatus)}}
 {{end}}
 
-{{block resourceActionOpen(action, confirm="", danger=false, reload=false, target="result", id="", swap="innerHTML", hidden=false, dirtyGuard=false, feedback="")}}
+{{block resourceActionOpen(action, confirm="", danger=false, reload=false, target="result", id="", swap="innerHTML", hidden=false, dirtyGuard=false, feedback="", dataWriteInclude="")}}
 {{confirmText := trim(confirm)}}
 {{if !confirmText && danger}}
     {{confirmText = t("uiDangerAsk", "此操作具有风险且不可恢复，确定继续吗？")}}
@@ -27,6 +27,7 @@
 <form data-write method="post" :action="action.URL"
       {{if id}}id="{{id}}"{{end}}{{if hidden}} class="hidden-form"{{end}}
       data-write-target="{{target}}" data-write-swap="{{swap}}"
+      {{if dataWriteInclude}}data-write-include="{{dataWriteInclude}}"{{end}}
       {{if confirmText}}data-confirm="{{confirmText}}"{{end}}
       {{if danger}}data-confirm-danger{{end}}
       {{if dirtyGuard}}data-dirty-guard{{end}}

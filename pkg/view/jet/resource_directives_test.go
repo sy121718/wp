@@ -443,6 +443,7 @@ func TestResourceActionRejectsInvalidSwap(t *testing.T) {
 func TestResourceActionA0ScenariosAndDiagnostics(t *testing.T) {
 	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}))
 	tpl, err := set.Parse("a0.html", `
+<form x-action method="post" id="list-change" action="/batch" data-write-include="list:ids note:remark" hidden reload></form>
 <form x-action method="post" action="/kb/del" confirm="确认删除？" reload><button type="submit">删除</button></form>
 <button type="submit" form="bot-del-7">删机器人</button>
 <form x-action method="post" id="bot-del-7" action="/bot/del" hidden reload><input type="hidden" name="id" value="7"></form>
@@ -473,6 +474,12 @@ func TestResourceActionA0ScenariosAndDiagnostics(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := out.String()
+	// 批量条已有外置按钮，空正文的隐藏表单不再生成默认提交按钮。
+	_, rest, ok := strings.Cut(got, `id="list-change"`)
+	batch, _, closed := strings.Cut(rest, `</form>`)
+	if !ok || !closed || !strings.Contains(batch, `data-write-include="list:ids note:remark"`) || !strings.Contains(batch, "data-write-reload") || strings.Contains(batch, "<button") || strings.Count(batch, `name="csrf_token"`) != 1 {
+		t.Fatalf("外置操作表单字段关联或按钮错误 %s", batch)
+	}
 	// 无权表单零输出
 	if strings.Contains(got, "denied-3") || strings.Contains(got, "/denied") {
 		t.Fatalf("无权 x-action 不应输出表单或端点：%s", got)
