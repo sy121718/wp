@@ -164,6 +164,8 @@ func describe(spec engine.SugarComponent) string {
 	add("必填插槽 ", requiredSlots)
 	add("插槽 ", slots)
 	switch spec.Tag {
+	case "x-data-item":
+		parts = append(parts, "value 与正文互斥。纯文本用 value，徽标或链接写在正文中")
 	case "x-tabs":
 		parts = append(parts, "active 填初始面板 ID，按钮与面板共用这一选择")
 	case "x-tab":
@@ -195,7 +197,7 @@ func describe(spec engine.SugarComponent) string {
 	case "x-row-actions":
 		parts = append(parts, "仅用于 x-table 内，单个按钮的条件写在格内")
 	case "x-row-check":
-		parts = append(parts, "继承 x-table 的勾选列，行级 selectable 为假时保留空格。name 默认为 ids，需用静态字段名，disabled 保留禁用框")
+		parts = append(parts, "继承 x-table 的勾选列，行级 selectable 为假时保留空格。外部表单的 form 与表格 check-form 指向同一静态 ID。name 默认为 ids，需用静态字段名，disabled 保留禁用框")
 	case "x-empty-cell", "x-empty-row":
 		parts = append(parts, "在 x-table 内自动跨列，独立使用时需指定 cols")
 	}

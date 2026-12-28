@@ -41,7 +41,7 @@ func scanTemplateLegacyViolations(relPath, content string, resolveBlocks func(im
 		errs = append(errs, slash+": 后台模板禁止手工引入 trix.umd.min.js，已由 lazy-controls.ts 按 [data-rich-editor] 按需加载")
 	}
 	if strings.HasPrefix(slash, "internal/templates/admin/") && reHandwrittenDataList.MatchString(content) {
-		errs = append(errs, slash+": 后台模板禁止手写 dl.kv / .kv-item，请改用 <dl x-data-list>、<div x-data-item>、<div x-data-item>")
+		errs = append(errs, slash+": 后台模板禁止手写 dl.kv / .kv-item，请改用 <dl x-data-list>、<div x-data-item>（传 value 或写正文）")
 	}
 	for _, prefix := range []string{"internal/templates/", "pkg/view/ui/templates/", "pkg/builder/editor/templates/", "internal/builder/"} {
 		if !strings.HasPrefix(slash, prefix) {

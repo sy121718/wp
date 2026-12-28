@@ -57,6 +57,8 @@ func TestNativeAttributes(t *testing.T) {
 	}
 	for _, tc := range []struct{ host, name, term string }{
 		{"div", "x-tabs", "面板 ID"},
+		{"div", "x-data-item", "value 与正文互斥"},
+		{"td", "x-row-check", "check-form"},
 		{"button", "x-tab", "正文"},
 		{"div", "x-tab-panel", "x-tabs"},
 		{"div", "x-date-range", "日期输入"},

@@ -70,6 +70,7 @@ func AdminSugarRegistry() *engine.SugarRegistry {
 			case "x-data-item":
 				defs[i].DualMode = true
 				defs[i].OpenBlock = "dataListItemOpen"
+				defs[i].LeafOnlyProps = []string{"value"}
 				defs[i].CloseBlock = "dataListItemClose"
 			case "x-empty-cell", "x-empty-row":
 				defs[i].InScope = bindEmptySpan

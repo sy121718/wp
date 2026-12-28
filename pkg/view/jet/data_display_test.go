@@ -173,3 +173,30 @@ func TestDataDisplayAndTableFourPermissionCombos(t *testing.T) {
 		})
 	}
 }
+
+func TestDataItemValueAndBody(t *testing.T) {
+	for _, attr := range []string{`value="101"`, `:value=".ID"`, `t:value="itemText|文本"`} {
+		src := "<dl x-data-list>\n" + `<div x-data-item label="ID" ` + attr + `><b>202</b></div></dl>`
+		_, err := viewjet.ExpandAdminSugar("item.html", src)
+		if err == nil || !strings.Contains(err.Error(), "不能同时声明 value 与正文") || !strings.Contains(err.Error(), "item.html:2") {
+			t.Errorf("%s 与正文冲突时应定位到第二行：%v", attr, err)
+		}
+	}
+	set := viewjet.NewJetSetFromLoader(viewjet.NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/data_list_shell.html"}))
+	tpl, err := set.Parse("item.html", `<dl x-data-list>
+<div x-data-item label="ID" :value=".ID">  </div>
+<div x-data-item label="状态" wide><b>已发布</b></div>
+</dl>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := tpl.Execute(&out, nil, map[string]string{"ID": "<101>"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`<dt>ID</dt>`, `<dd>&lt;101&gt;</dd>`, `class="kv-item kv-item--wide"`, `<dt>状态</dt>`, `<dd><b>已发布</b></dd>`} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("渲染结果缺少 %s：%s", want, out.String())
+		}
+	}
+}

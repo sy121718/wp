@@ -99,7 +99,7 @@
         },
         {
           "name": "x-data-item",
-          "description": "/admin/partials/data_list_shell.html · dataListItem。必填 label。可选 value、wide",
+          "description": "/admin/partials/data_list_shell.html · dataListItem。必填 label。可选 value、wide。value 与正文互斥。纯文本用 value，徽标或链接写在正文中",
           "valueSet": "v"
         },
         {
@@ -324,7 +324,7 @@
         },
         {
           "name": "x-row-check",
-          "description": "/admin/partials/table_shell.html · tableRowCheck。必填 value。可选 selectable、name、disabled、form。继承 x-table 的勾选列，行级 selectable 为假时保留空格。name 默认为 ids，需用静态字段名，disabled 保留禁用框",
+          "description": "/admin/partials/table_shell.html · tableRowCheck。必填 value。可选 selectable、name、disabled、form。继承 x-table 的勾选列，行级 selectable 为假时保留空格。外部表单的 form 与表格 check-form 指向同一静态 ID。name 默认为 ids，需用静态字段名，disabled 保留禁用框",
           "valueSet": "v"
         }
       ]
