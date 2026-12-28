@@ -122,7 +122,7 @@ func TestEntityFormsLeftListPages(t *testing.T) {
 			t.Errorf("优惠码列表仍引用已拆掉的抽屉 %q", gone)
 		}
 	}
-	for _, want := range []string{`queryURL("/admin/coupons/new", "project", selectedProject)`, `queryURL("/admin/coupons/form", "project", selectedProject, "id", cp.ID)`} {
+	for _, want := range []string{`yield couponCreate(project=selectedProject`, `queryURL("/admin/coupons/new", "project", project)`, `queryURL("/admin/coupons/form", "project", selectedProject, "id", cp.ID)`} {
 		if !strings.Contains(coupons, want) {
 			t.Errorf("优惠码列表缺少抽屉入口 %q", want)
 		}
