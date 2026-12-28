@@ -2,6 +2,7 @@ package rlstest
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -69,15 +70,34 @@ func seedStockQty(t *testing.T, db *gorm.DB, projectID, productID, variantID, wa
 	}
 }
 
-func seedBuiltinReason(t *testing.T, db *gorm.DB, code, direction string) {
-	t.Helper()
-	err := inventorymodel.NewModel(db).CreateReason(context.Background(), &inventorymodel.ReasonEntity{
-		ProjectID: nil, Code: code, Name: "护栏原因 " + code, Direction: direction,
-		IsBuiltin: true, Status: "active", Sort: 0,
-		CreateTime: time.Now(), UpdatedAt: time.Now(),
-	})
-	if err != nil {
-		t.Fatalf("写入内置变动原因失败: %v", err)
+func TestRLS_InventoryScope_Reasons(t *testing.T) {
+	f := newInvScope(t)
+	ctx := t.Context()
+	shared := inventorymodel.ReasonEntity{
+		Code: "guard_shared", Name: "内置原因", Direction: inventoryenums.DirectionIn, IsBuiltin: true, Status: "active",
+	}
+	custom := inventorymodel.ReasonEntity{
+		Code: "guard_custom", Name: "工程原因", Direction: inventoryenums.DirectionIn, ProjectID: &f.pA, Status: "active",
+	}
+	if err := rls.InProjectScope(ctx, f.db, f.pA, func(tx *gorm.DB) error {
+		if err := f.im.CreateReasonTx(ctx, tx, &shared); err != nil {
+			return err
+		}
+		return f.im.CreateReasonTx(ctx, tx, &custom)
+	}); err != nil {
+		t.Fatalf("在工程 A 创建变动原因失败: %v", err)
+	}
+
+	// 按主键直接查询，不加工程筛选，避免业务层条件掩盖 RLS 失效。
+	ids := []int64{shared.ID, custom.ID}
+	for project, want := range map[string][]int64{f.pA: ids, f.pB: {shared.ID}} {
+		var got []int64
+		err := rls.InProjectScope(ctx, f.db, project, func(tx *gorm.DB) error {
+			return tx.Model(&inventorymodel.ReasonEntity{}).Where("id IN ?", ids).Order("id").Pluck("id", &got).Error
+		})
+		if err != nil || !slices.Equal(got, want) {
+			t.Fatalf("工程 %s 应可见原因 %v，实际 %v，err=%v", project, want, got, err)
+		}
 	}
 }
 
