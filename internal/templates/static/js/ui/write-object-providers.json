@@ -44,7 +44,7 @@
     "dto": "go_wp/internal/module/order/dto.AdjustOrderItemsReq",
     "provider": "order-items-adjust",
     "source": "internal/templates/static/js/ui/order_items_adjust.js",
-    "sourceHash": "af988a0b5f134704",
+    "sourceHash": "c3ccc7ae136e44b8",
     "fields": [
       "projectId",
       "orderId",
@@ -78,7 +78,7 @@
     "dto": "go_wp/internal/module/order/dto.AdjustOrderItemsReq",
     "provider": "order-items-adjust",
     "source": "internal/templates/static/js/ui/order_items_adjust.js",
-    "sourceHash": "af988a0b5f134704",
+    "sourceHash": "c3ccc7ae136e44b8",
     "fields": [
       "projectId",
       "orderId",
