@@ -30,18 +30,20 @@ func resourceRoutes(router *web.Router) []admincontract.ResourceRoute {
 		if !ok {
 			continue
 		}
-		// 复合守卫的各个目标分别授权，不能将一个入口授予为任意单项。
-		if _, multiple := router.RouteMeta(r.Method, r.Path, mw.AdditionalAuthzKey); multiple && t.Obj != "" {
-			continue
-		}
 		if t.Obj == "" {
 			t.Obj = r.Path
 		}
 		if t.Act == "" {
 			t.Act = r.Method
 		}
-		out = append(out, admincontract.ResourceRoute{Path: r.Path, Method: r.Method, APIPath: t.Obj, APIMethod: t.Act,
-			Navigable: r.Protocol == web.ProtocolHTMLPage && r.Method == http.MethodGet && !strings.ContainsAny(r.Path, "{*:")})
+		navigable := r.Protocol == web.ProtocolHTMLPage && r.Method == http.MethodGet && !strings.ContainsAny(r.Path, "{*:")
+		// 复合入口仅登记以自身为主权限的固定页面。代理入口仍由各目标分别授权。
+		// 导航与实际请求都会校验全部附加权限，单独授予页面读取不能绕过它们。
+		if _, multiple := router.RouteMeta(r.Method, r.Path, mw.AdditionalAuthzKey); multiple &&
+			(!navigable || t.Obj != r.Path || t.Act != r.Method) {
+			continue
+		}
+		out = append(out, admincontract.ResourceRoute{Path: r.Path, Method: r.Method, APIPath: t.Obj, APIMethod: t.Act, Navigable: navigable})
 	}
 	return out
 }

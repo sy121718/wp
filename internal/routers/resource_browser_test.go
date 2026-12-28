@@ -5,6 +5,9 @@ import (
 	"go_wp/internal/middleware/builtin"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	adminservice "go_wp/internal/module/admin/service"
+	projectdto "go_wp/internal/module/project/dto"
+	projectservice "go_wp/internal/module/project/service"
+	skillhttp "go_wp/internal/module/skill/inbound/http"
 	"go_wp/internal/routers"
 	"go_wp/internal/templates"
 	"go_wp/pkg/auth"
@@ -62,6 +65,11 @@ func TestResourceNavigationHTTP(t *testing.T) {
 	})
 	p := &platform.Platform{DB: db, Router: r, BaseAPI: r.Group("/api"), AdminPages: r.Group("/admin", builtin.CSRFMiddleware(), adminctx.Navigation(svc)).Page()}
 	adminhttp.SetupRoutes(p, svc, false)
+	projects := projectservice.NewService(db)
+	skillhttp.NewSkillModule(skillhttp.SkillDeps{Platform: p, Projects: projects}).Setup()
+	if err := r.Group("/admin/ai/skills").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	if err := r.Group("/admin/menus").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -114,6 +122,55 @@ func TestResourceNavigationHTTP(t *testing.T) {
 			t.Fatalf("无权用户直接请求 %s 得到 %d", path, rec.Code)
 		}
 	}
+	t.Run("SkillsMenu", func(t *testing.T) {
+		project, err := projects.Create(t.Context(), &projectdto.CreateReq{Name: "技能授权测试"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		const skills = "/admin/ai/skills"
+		check := func(allowed bool) {
+			t.Helper()
+			get := func(path string) *httptest.ResponseRecorder {
+				rec := httptest.NewRecorder()
+				r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+				return rec
+			}
+			menus := get("/admin/menus")
+			_, commands, ok := strings.Cut(menus.Body.String(), `id="admin-command-data">`)
+			commands, _, _ = strings.Cut(commands, "</script>")
+			if !ok || strings.Contains(commands, skills) != allowed || strings.Contains(menus.Body.String(), `href="/admin/ai/skills"`) != allowed {
+				t.Fatalf("技能菜单与授权不符，预期可见 %v", allowed)
+			}
+			rec := get(skills)
+			if !allowed {
+				if rec.Code != http.StatusForbidden || strings.Contains(rec.Body.String(), project.ID) {
+					t.Fatalf("技能或工程读取权限缺失时响应 %d", rec.Code)
+				}
+				return
+			}
+			if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), project.ID) || strings.Contains(rec.Body.String(), `action="/admin/ai/skills/toggle"`) {
+				t.Fatalf("技能页面授权异常 %d", rec.Code)
+			}
+		}
+		change := func(grant bool, path, code string) {
+			t.Helper()
+			action := e.AddPolicy
+			if !grant {
+				action = e.RemovePolicy
+			}
+			if ok, err := action("11", path, "GET", code); err != nil || !ok {
+				t.Fatalf("修改测试角色失败 %v", err)
+			}
+		}
+		check(false)
+		change(true, skills, "ai:skill_read")
+		check(false)
+		change(true, "/api/project/list", "project:list")
+		check(true)
+		change(false, skills, "ai:skill_read")
+		check(false)
+		change(false, "/api/project/list", "project:list")
+	})
 	if os.Getenv("GOWP_HTML_UI_BROWSER") == "1" {
 		srv := httptest.NewServer(r)
 		defer srv.Close()

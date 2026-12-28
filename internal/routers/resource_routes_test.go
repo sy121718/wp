@@ -31,3 +31,19 @@ func TestResourceRoutesUseRegisteredGuards(t *testing.T) {
 
 var WireResourceViewForTest = wireViewPorts
 var ResourceRoutesForTest = resourceRoutes
+
+func TestCompositePageResourceRequiresOwnReadTarget(t *testing.T) {
+	r := web.New(nil)
+	h := func(c *web.Ctx) {}
+	additional := mw.PageAuthz("/api/project/list")
+	r.Page().GET("/admin/catalog", mw.PageAuthz("/admin/catalog"), additional, h)
+	r.Page().GET("/admin/alias", mw.PageAuthz("/admin/catalog"), additional, h)
+	r.Page().GET("/admin/action", mw.PageAuthzAs("/admin/action", "POST"), additional, h)
+	r.Page().GET("/admin/{id}", mw.PageAuthz("/admin/{id}"), additional, h)
+	r.Fragment().GET("/admin/widget", mw.PageAuthz("/admin/widget"), additional, h)
+	r.POST("/admin/change", mw.CasbinMiddlewareForPath("/admin/change"), additional, h)
+	routes := resourceRoutes(r)
+	if len(routes) != 1 || !routes[0].Navigable || routes[0].Path != "/admin/catalog" || routes[0].APIPath != routes[0].Path || routes[0].APIMethod != "GET" {
+		t.Fatalf("复合资源识别错误 %+v", routes)
+	}
+}
