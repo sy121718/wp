@@ -302,7 +302,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.POST("/orders/settings/save", mw.CasbinMiddlewareForPath("/api/order/update"), ePages.OrderSettingsSave).Name("admin.order.settingsSave")
 	pages.POST("/orders/settings/notify/save", mw.CasbinMiddlewareForPath("/admin/orders/settings/notify/save"), ePages.OrderNotifySettingsSave).Name("admin.order.settingsNotifySave")
 	pages.GET("/discounts", mw.PageAuthz("/admin/discounts"), ePages.DiscountRulesPage).Name("admin.order.discounts")
-	pages.GET("/discounts/drawer", mw.PageAuthz("/admin/discounts"), ePages.DiscountRuleDrawer).Fragment().Name("admin.order.discountsDrawer")
+	pages.GET("/discounts/drawer", mw.PageAuthzAs("/admin/discounts/save", http.MethodPost), mw.PageAuthz("/admin/discounts"), ePages.DiscountRuleDrawer).Fragment().Name("admin.order.discountsDrawer")
 	pages.POST("/discounts/save", mw.CasbinMiddlewareForPath("/admin/discounts/save"), ePages.DiscountRuleSave).Name("admin.order.discountsSave")
 	pages.POST("/discounts/delete", mw.CasbinMiddlewareForPath("/admin/discounts/delete"), ePages.DiscountRuleDelete).Name("admin.order.discountsDelete")
 	pages.GET("/products/overview", mw.PageAuthz("/admin/products/overview"), ePages.ProductOverview).Name("admin.order.productsOverview")

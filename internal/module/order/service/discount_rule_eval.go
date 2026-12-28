@@ -232,22 +232,28 @@ func itemMatchesFilter(it DiscountItem, products, categories, skus []string) boo
 	return false
 }
 
-func paramInt(raw json.RawMessage, key string) int64 {
-	if len(raw) == 0 {
-		return 0
+// 买赠件数可能超过浮点数能精确表示的范围，兼容存量字符串整数。
+func discountGiftParams(raw json.RawMessage) (buy, get, pct int64, valid bool) {
+	var params map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &params); err != nil {
+		return 0, 0, 0, false
 	}
-	var m map[string]any
-	if json.Unmarshal(raw, &m) != nil {
-		return 0
+	parse := func(value json.RawMessage) (int64, error) {
+		text := string(value)
+		if len(value) > 0 && value[0] == '"' {
+			if err := json.Unmarshal(value, &text); err != nil {
+				return 0, err
+			}
+		}
+		return strconv.ParseInt(strings.TrimSpace(text), 10, 64)
 	}
-	switch v := m[key].(type) {
-	case float64:
-		return int64(v)
-	case string:
-		n, _ := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
-		return n
+	buy, buyErr := parse(params["buy_qty"])
+	get, getErr := parse(params["get_qty"])
+	var pctErr error
+	if value, ok := params["get_percent"]; ok {
+		pct, pctErr = parse(value)
 	}
-	return 0
+	return buy, get, pct, buyErr == nil && getErr == nil && pctErr == nil && buy > 0 && get > 0 && pct >= 0
 }
 
 func discountRuleActive(r *ordermodel.DiscountRuleEntity, now time.Time) bool {
@@ -406,14 +412,11 @@ func EvaluateDiscountRules(rules []*ordermodel.DiscountRuleEntity, c *DiscountCo
 
 // applyBogoDiscount 按实际赠送件数逐行消耗最低价商品，不把全部赠品挤在一行。
 func applyBogoDiscount(c *DiscountContext, items []int, remaining []int64, params json.RawMessage, ad *AppliedDiscount) {
-	buy, get := paramInt(params, "buy_qty"), paramInt(params, "get_qty")
-	if buy <= 0 || get <= 0 {
+	buy, get, rawPct, valid := discountGiftParams(params)
+	if !valid {
 		return
 	}
-	pct := paramInt(params, "get_percent")
-	if pct <= 0 || pct > 100 {
-		pct = 100
-	}
+	pct := discountGiftPercent(rawPct)
 	eligible := make([]int, 0, len(items))
 	quantity := new(big.Int)
 	for _, i := range items {
@@ -454,4 +457,12 @@ func applyBogoDiscount(c *DiscountContext, items []int, remaining []int64, param
 			break
 		}
 	}
+}
+
+// 未指定比例时赠品全免。BUG-443 要求仅对存量超限值封顶，新增和修改仍拒绝超过 100。
+func discountGiftPercent(pct int64) int64 {
+	if pct == 0 || pct > 100 {
+		return 100
+	}
+	return pct
 }

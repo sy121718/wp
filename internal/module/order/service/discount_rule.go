@@ -17,16 +17,10 @@ import (
 	"go_wp/pkg/utils/money"
 )
 
-var discountConditionKinds = map[string]bool{
-	"products": true, "categories": true, "skus": true, "user_roles": true, "logged_in": true,
-	"first_order": true, "min_orders": true, "min_spent": true, "min_subtotal": true, "min_items": true,
-	"payment_method": true, "shipping_country": true, "shipping_province": true,
-	"weekday": true, "date_range": true, "time_range": true,
-}
-
-var discountActionKinds = map[string]bool{
-	"percent": true, "fixed": true, "free_shipping": true, "bogo": true, "cheapest": true, "set_price": true,
-}
+var (
+	discountConditions = discountOptionMap(discountCondOptions())
+	discountActions    = discountOptionMap(discountActOptions())
+)
 
 // ListDiscountRules 取工程折扣规则（按 priority 升序）。
 func (s *Service) ListDiscountRules(ctx context.Context, projectID string) ([]*orderdto.DiscountRuleResp, error) {
@@ -55,13 +49,24 @@ func (s *Service) ListDiscountRules(ctx context.Context, projectID string) ([]*o
 				vals = nil
 			}
 			item.Conditions = append(item.Conditions, orderdto.DiscountRuleConditionReq{
-				Kind: c.Kind, Values: vals, Amount: discountConditionAmount(c.Kind, vals),
+				Kind: c.Kind, Option: discountConditions[c.Kind], Values: vals, Amount: discountConditionAmount(c.Kind, vals),
 			})
 		}
 		for _, a := range r.Actions {
 			act := orderdto.DiscountRuleActionReq{
-				Kind: a.Kind, Value: a.Value,
-				BuyQty: paramInt(a.Params, "buy_qty"), GetQty: paramInt(a.Params, "get_qty"), GetPct: paramInt(a.Params, "get_percent"),
+				Kind: a.Kind, Option: discountActions[a.Kind], Value: a.Value,
+			}
+			if act.Kind == "bogo" {
+				var valid bool
+				act.BuyQty, act.GetQty, act.GetPct, valid = discountGiftParams(a.Params)
+				act.Invalid = !valid
+				if valid {
+					act.EffectiveGetPct = discountGiftPercent(act.GetPct)
+				} else {
+					act.EffectiveGetPct = act.GetPct
+				}
+			} else {
+				act.Invalid = !validDiscountAction(act.Option, act)
 			}
 			item.Actions = append(item.Actions, act)
 		}
@@ -123,7 +128,7 @@ func (s *Service) SaveDiscountRule(ctx context.Context, in *orderdto.DiscountRul
 	}
 	for _, c := range in.Conditions {
 		kind := strings.TrimSpace(c.Kind)
-		if !discountConditionKinds[kind] {
+		if discountConditions[kind].Value == "" {
 			return orderenums.Err(orderenums.ErrInvalidParam)
 		}
 		if amount := discountConditionAmount(kind, c.Values); amount != nil && !amount.Valid {
@@ -139,16 +144,7 @@ func (s *Service) SaveDiscountRule(ctx context.Context, in *orderdto.DiscountRul
 	}
 	for _, a := range in.Actions {
 		kind := strings.TrimSpace(a.Kind)
-		if !discountActionKinds[kind] {
-			return orderenums.Err(orderenums.ErrInvalidParam)
-		}
-		if kind == "percent" && (a.Value < 1 || a.Value > 100) {
-			return orderenums.Err(orderenums.ErrInvalidParam)
-		}
-		if (kind == "fixed" || kind == "set_price") && a.Value < 0 {
-			return orderenums.Err(orderenums.ErrInvalidParam)
-		}
-		if kind == "bogo" && (a.BuyQty <= 0 || a.GetQty <= 0 || a.GetPct < 0 || a.GetPct > 100) {
+		if !validDiscountAction(discountActions[kind], a) {
 			return orderenums.Err(orderenums.ErrInvalidParam)
 		}
 		params := map[string]any{}
@@ -246,19 +242,18 @@ func (s *Service) QuoteDiscountRules(ctx context.Context, req *orderdto.Discount
 	return out, nil
 }
 
-// BuildDiscountRulesPage 组装折扣规则管理页的渲染数据（规则列表 + 中英文选项元数据映射）。
+// BuildDiscountRulesPage 组装折扣规则列表与计价基准币种。
 func (s *Service) BuildDiscountRulesPage(ctx context.Context, projects []projectcontract.ProjectResp, q *orderdto.DiscountPageQuery) (*orderdto.DiscountRulesPageResp, error) {
 	projectArg := ""
 	if q != nil {
 		projectArg = q.Project
 	}
 	selected := projectcontract.PickSelected(projectArg, projects)
-	condOpts, actOpts := discountCondOptions(), discountActOptions()
+
 	view := &orderdto.DiscountRulesPageResp{
 		Projects:        projects,
 		SelectedProject: selected,
-		CondLabels:      discountOptionMap(condOpts),
-		ActLabels:       discountOptionMap(actOpts),
+		BaseCurrency:    orderCurrency(),
 	}
 	if selected == "" {
 		return view, nil
@@ -271,7 +266,7 @@ func (s *Service) BuildDiscountRulesPage(ctx context.Context, projects []project
 	return view, nil
 }
 
-// BuildDiscountRuleDrawer 组装新建/编辑折扣规则抽屉的数据（金额字段自动由分转为元回显）。
+// BuildDiscountRuleDrawer 组装新建/编辑折扣规则抽屉的数据（金额由分换算为基准币种主单位）。
 func (s *Service) BuildDiscountRuleDrawer(ctx context.Context, projectID, editID string) (*orderdto.DiscountRuleDrawerResp, error) {
 	projectID = strings.TrimSpace(projectID)
 	editID = strings.TrimSpace(editID)
@@ -279,9 +274,10 @@ func (s *Service) BuildDiscountRuleDrawer(ctx context.Context, projectID, editID
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
 	view := &orderdto.DiscountRuleDrawerResp{
-		ProjectID:   projectID,
-		CondOptions: discountCondOptions(),
-		ActOptions:  discountActOptions(),
+		ProjectID:    projectID,
+		BaseCurrency: orderCurrency(),
+		CondOptions:  discountCondOptions(),
+		ActOptions:   discountActOptions(),
 	}
 	if editID != "" {
 		rules, err := s.ListDiscountRules(ctx, projectID)
@@ -302,18 +298,21 @@ func (s *Service) BuildDiscountRuleDrawer(ctx context.Context, projectID, editID
 			if cn.Amount != nil && cn.Amount.Valid {
 				vals = []string{money.CentsToYuanText(cn.Amount.Cents)}
 			}
-			view.CondRows = append(view.CondRows, orderdto.DiscountCondRowResp{Kind: cn.Kind, Values: strings.Join(vals, ",")})
+			view.CondRows = append(view.CondRows, orderdto.DiscountCondRowResp{Kind: cn.Kind, Unknown: cn.Option.Value == "", Values: strings.Join(vals, ",")})
 		}
 		for _, a := range view.Editing.Actions {
 			valText := strconv.FormatInt(a.Value, 10)
-			if isMoneyActionKind(a.Kind) {
+			if a.Option.ValueKind == "amount" {
 				valText = money.CentsToYuanText(a.Value)
 			}
-			row := orderdto.DiscountActRowResp{Kind: a.Kind, Value: valText}
+			row := orderdto.DiscountActRowResp{Kind: a.Kind, Unknown: a.Option.Value == "", Value: valText}
 			if a.Kind == "bogo" {
 				row.BuyQty = strconv.FormatInt(a.BuyQty, 10)
 				row.GetQty = strconv.FormatInt(a.GetQty, 10)
 				row.GetPct = strconv.FormatInt(a.GetPct, 10)
+				if a.GetPct == 0 && !a.Invalid {
+					row.GetPct = strconv.FormatInt(a.EffectiveGetPct, 10)
+				}
 			}
 			view.ActRows = append(view.ActRows, row)
 		}
@@ -327,7 +326,7 @@ func (s *Service) BuildDiscountRuleDrawer(ctx context.Context, projectID, editID
 	return view, nil
 }
 
-// SaveDiscountRuleFromForm 解析管理页抽屉表单（元→分）并保存折扣规则。
+// SaveDiscountRuleFromForm 解析管理页抽屉表单（基准币种主单位转分）并保存折扣规则。
 func (s *Service) SaveDiscountRuleFromForm(ctx context.Context, form *orderdto.DiscountRuleFormReq) error {
 	if form == nil {
 		return orderenums.Err(orderenums.ErrInvalidParam)
@@ -364,7 +363,7 @@ func (s *Service) SaveDiscountRuleFromForm(ctx context.Context, form *orderdto.D
 }
 
 func isMoneyConditionKind(kind string) bool {
-	return kind == "min_subtotal" || kind == "min_spent"
+	return discountConditions[kind].ValueKind == "amount"
 }
 
 func discountConditionAmount(kind string, values []string) *orderdto.DiscountConditionAmount {
@@ -380,8 +379,17 @@ func discountConditionAmount(kind string, values []string) *orderdto.DiscountCon
 	return &orderdto.DiscountConditionAmount{}
 }
 
-func isMoneyActionKind(kind string) bool {
-	return kind == "fixed" || kind == "set_price"
+func validDiscountAction(option orderdto.DiscountOptionResp, a orderdto.DiscountRuleActionReq) bool {
+	switch option.ValueKind {
+	case "percent":
+		return a.Value >= 1 && a.Value <= 100
+	case "amount":
+		return a.Value >= 0
+	case "bogo":
+		return a.BuyQty > 0 && a.GetQty > 0 && a.GetPct >= 0 && a.GetPct <= 100
+	default:
+		return option.Value == "free_shipping"
+	}
 }
 
 func parseDiscountFormConditions(kinds, values []string) ([]orderdto.DiscountRuleConditionReq, error) {
@@ -416,37 +424,44 @@ func parseDiscountFormConditions(kinds, values []string) ([]orderdto.DiscountRul
 
 func parseDiscountFormActions(kinds, vals, buys, gets, pcts []string) ([]orderdto.DiscountRuleActionReq, error) {
 	out := make([]orderdto.DiscountRuleActionReq, 0, len(kinds))
+	// 动态表单保留隐藏字段占位。按原行号只读当前动作需要的字段，避免切换类型后沿用旧值。
+	field := func(values []string, i int) string {
+		if i >= len(values) {
+			return ""
+		}
+		return strings.TrimSpace(values[i])
+	}
 	for i, kind := range kinds {
 		kind = strings.TrimSpace(kind)
 		if kind == "" {
 			continue
 		}
 		act := orderdto.DiscountRuleActionReq{Kind: kind}
-		rawVal := ""
-		if i < len(vals) {
-			rawVal = strings.TrimSpace(vals[i])
-		}
-		if isMoneyActionKind(kind) {
-			cents, ok := money.ParseYuanToCents(rawVal)
+		option := discountActions[kind]
+		var err error
+		switch option.ValueKind {
+		case "amount":
+			var ok bool
+			act.Value, ok = money.ParseYuanToCents(field(vals, i))
 			if !ok {
 				return nil, orderenums.Err(orderenums.ErrInvalidParam)
 			}
-			act.Value = cents
-		} else if rawVal != "" {
-			v, err := strconv.ParseInt(rawVal, 10, 64)
-			if err != nil {
-				return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		case "percent":
+			act.Value, err = strconv.ParseInt(field(vals, i), 10, 64)
+		case "bogo":
+			act.BuyQty, err = strconv.ParseInt(field(buys, i), 10, 64)
+			if err == nil {
+				act.GetQty, err = strconv.ParseInt(field(gets, i), 10, 64)
 			}
-			act.Value = v
+			if pct := field(pcts, i); err == nil && pct != "" {
+				act.GetPct, err = strconv.ParseInt(pct, 10, 64)
+				if act.GetPct == 0 {
+					return nil, orderenums.Err(orderenums.ErrInvalidParam)
+				}
+			}
 		}
-		if i < len(buys) && strings.TrimSpace(buys[i]) != "" {
-			act.BuyQty, _ = strconv.ParseInt(strings.TrimSpace(buys[i]), 10, 64)
-		}
-		if i < len(gets) && strings.TrimSpace(gets[i]) != "" {
-			act.GetQty, _ = strconv.ParseInt(strings.TrimSpace(gets[i]), 10, 64)
-		}
-		if i < len(pcts) && strings.TrimSpace(pcts[i]) != "" {
-			act.GetPct, _ = strconv.ParseInt(strings.TrimSpace(pcts[i]), 10, 64)
+		if err != nil || !validDiscountAction(option, act) {
+			return nil, orderenums.Err(orderenums.ErrInvalidParam)
 		}
 		out = append(out, act)
 	}
@@ -463,7 +478,7 @@ func discountOptionMap(opts []orderdto.DiscountOptionResp) map[string]orderdto.D
 
 func discountCondOptions() []orderdto.DiscountOptionResp {
 	return []orderdto.DiscountOptionResp{
-		{Value: "min_subtotal", LabelKey: "drCondSub", LabelFallback: "订单金额满（元）", PlaceholderKey: "drPhYuan", PlaceholderText: "如 199 或 99.5"},
+		{Value: "min_subtotal", ValueKind: "amount", LabelKey: "drCondSub", LabelFallback: "订单金额满", PlaceholderKey: "drPhYuan", PlaceholderText: "如 199 或 99.5"},
 		{Value: "min_items", LabelKey: "drCondItems", LabelFallback: "商品总件数满", PlaceholderKey: "drPhInt", PlaceholderText: "整数，如 3"},
 		{Value: "products", LabelKey: "drCondProd", LabelFallback: "指定商品", PlaceholderKey: "drPhIDs", PlaceholderText: "商品 ID，多个逗号分隔"},
 		{Value: "categories", LabelKey: "drCondCat", LabelFallback: "指定分类", PlaceholderKey: "drPhIDs", PlaceholderText: "分类 ID，多个逗号分隔"},
@@ -472,7 +487,7 @@ func discountCondOptions() []orderdto.DiscountOptionResp {
 		{Value: "logged_in", LabelKey: "drCondLogin", LabelFallback: "是否登录", PlaceholderKey: "drPhBool", PlaceholderText: "填 1（已登录）或 0（游客）"},
 		{Value: "first_order", LabelKey: "drCondFirst", LabelFallback: "首单专享", PlaceholderKey: "drPhBool", PlaceholderText: "填 1（仅首单）或 0"},
 		{Value: "min_orders", LabelKey: "drCondOrders", LabelFallback: "历史最少订单数", PlaceholderKey: "drPhInt", PlaceholderText: "整数，如 2"},
-		{Value: "min_spent", LabelKey: "drCondSpent", LabelFallback: "历史消费满（元）", PlaceholderKey: "drPhYuan", PlaceholderText: "如 500 或 199.5"},
+		{Value: "min_spent", ValueKind: "amount", LabelKey: "drCondSpent", LabelFallback: "历史消费满", PlaceholderKey: "drPhYuan", PlaceholderText: "如 500 或 199.5"},
 		{Value: "payment_method", LabelKey: "drCondPay", LabelFallback: "支付方式", PlaceholderKey: "drPhPay", PlaceholderText: "如 stripe / wechat / mock"},
 		{Value: "shipping_country", LabelKey: "drCondCntry", LabelFallback: "收货国家/地区", PlaceholderKey: "drPhCntry", PlaceholderText: "2 位国家码，如 CN / US"},
 		{Value: "shipping_province", LabelKey: "drCondProv", LabelFallback: "收货省/州", PlaceholderKey: "drPhProv", PlaceholderText: "省份名或代码，多个逗号分隔"},
@@ -484,11 +499,11 @@ func discountCondOptions() []orderdto.DiscountOptionResp {
 
 func discountActOptions() []orderdto.DiscountOptionResp {
 	return []orderdto.DiscountOptionResp{
-		{Value: "percent", LabelKey: "drActPct", LabelFallback: "百分比减免（%）", PlaceholderKey: "drPhPct", PlaceholderText: "1–100（填 10 即减 10%）"},
-		{Value: "fixed", LabelKey: "drActFixed", LabelFallback: "固定立减（元）", PlaceholderKey: "drPhYuan", PlaceholderText: "减免金额（元），如 20 或 9.9"},
+		{Value: "percent", ValueKind: "percent", LabelKey: "drActPct", LabelFallback: "百分比减免（%）", PlaceholderKey: "drPhPct", PlaceholderText: "1–100（填 10 即减 10%）"},
+		{Value: "fixed", ValueKind: "amount", LabelKey: "drActFixed", LabelFallback: "固定立减", PlaceholderKey: "drPhYuan", PlaceholderText: "减免金额，如 20 或 9.9"},
 		{Value: "free_shipping", LabelKey: "drActFreeShip", LabelFallback: "免运费", PlaceholderKey: "drPhNone", PlaceholderText: "无需填写数值"},
-		{Value: "bogo", LabelKey: "drActBogo", LabelFallback: "买赠 / 第N件折", PlaceholderKey: "drPhBogo", PlaceholderText: "填写右侧买量、赠量及折扣%"},
-		{Value: "cheapest", LabelKey: "drActCheap", LabelFallback: "最低价商品折扣（%）", PlaceholderKey: "drPhPct", PlaceholderText: "1–100（对最低价行打折）"},
-		{Value: "set_price", LabelKey: "drActPrice", LabelFallback: "一口价（元）", PlaceholderKey: "drPhYuan", PlaceholderText: "封顶单价（元），如 99"},
+		{Value: "bogo", ValueKind: "bogo", LabelKey: "drActBogo", LabelFallback: "买赠 / 第N件折", PlaceholderKey: "drPhBogo", PlaceholderText: "填写右侧买量、赠量及折扣%"},
+		{Value: "cheapest", ValueKind: "percent", LabelKey: "drActCheap", LabelFallback: "最低价商品折扣（%）", PlaceholderKey: "drPhPct", PlaceholderText: "1–100（对最低价行打折）"},
+		{Value: "set_price", ValueKind: "amount", LabelKey: "drActPrice", LabelFallback: "一口价", PlaceholderKey: "drPhYuan", PlaceholderText: "封顶单价，如 99"},
 	}
 }

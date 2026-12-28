@@ -131,12 +131,11 @@ func TestMigrationReviewF01I18nLongTextAndResourceTitles(t *testing.T) {
 		data := reviewBaseData("en-US")
 		data["SelectedProject"] = "p1"
 		data["Projects"] = []map[string]any{{"ID": "p1", "Name": "Main Store"}}
-		data["CondLabels"] = map[string]any{}
-		data["ActLabels"] = map[string]any{}
+		data["BaseCurrency"] = "USD"
 		data["Rules"] = []map[string]any{
 			{
 				"ID": "r1", "Name": longTitle, "Priority": 10, "StartsAt": "2026-01-01", "EndsAt": "2026-12-31",
-				"Stackable": true, "StopFurther": false, "Status": 1,
+				"Stackable": true, "StopFurther": false, "Enabled": true,
 				"Conditions": []map[string]any{}, "Actions": []map[string]any{},
 			},
 		}
@@ -209,13 +208,12 @@ func TestMigrationReviewRenderFixtures(t *testing.T) {
 	discData := reviewBaseData("zh-CN")
 	discData["SelectedProject"] = "p1"
 	discData["Projects"] = []map[string]any{{"ID": "p1", "Name": "主站点"}}
-	discData["CondLabels"] = map[string]any{}
-	discData["ActLabels"] = map[string]any{}
+	discData["BaseCurrency"] = "CNY"
 	discData["Rules"] = []map[string]any{
 		{
 			"ID": "rule-101", "Name": "满百减十活动", "Priority": 10,
 			"StartsAt": "2026-01-01", "EndsAt": "2026-12-31",
-			"Stackable": true, "StopFurther": false, "Status": 1,
+			"Stackable": true, "StopFurther": false, "Enabled": true,
 			"Conditions": []map[string]any{}, "Actions": []map[string]any{},
 		},
 	}

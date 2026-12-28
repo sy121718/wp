@@ -9,6 +9,7 @@ type DiscountRuleConditionReq struct {
 	Kind   string   `json:"kind"`
 	Values []string `json:"values"`
 	// 仅由读取服务填充，写入时只校验原始 Values。非金额条件为 nil。
+	Option DiscountOptionResp       `json:"-" form:"-"`
 	Amount *DiscountConditionAmount `json:"-" form:"-"`
 }
 
@@ -25,6 +26,10 @@ type DiscountRuleActionReq struct {
 	BuyQty int64  `json:"buyQty,omitempty"`
 	GetQty int64  `json:"getQty,omitempty"`
 	GetPct int64  `json:"getPercent,omitempty"`
+	// 以下字段仅供读取，原始参数保留用于接口往返。
+	Option          DiscountOptionResp `json:"-" form:"-"`
+	Invalid         bool               `json:"-" form:"-"`
+	EffectiveGetPct int64              `json:"-" form:"-"`
 }
 
 // DiscountRuleResp 是一条折扣规则的响应视图（也用于编辑回显）。
@@ -46,6 +51,7 @@ type DiscountRuleResp struct {
 // DiscountOptionResp 描述折扣条件或动作的界面选项元数据（值与词条 key 事实）。
 type DiscountOptionResp struct {
 	Value           string
+	ValueKind       string
 	LabelKey        string
 	LabelFallback   string
 	PlaceholderKey  string
@@ -54,17 +60,19 @@ type DiscountOptionResp struct {
 
 // DiscountCondRowResp 是折扣规则编辑表单中的一行条件回显。
 type DiscountCondRowResp struct {
-	Kind   string
-	Values string
+	Kind    string
+	Unknown bool
+	Values  string
 }
 
 // DiscountActRowResp 是折扣规则编辑表单中的一行动作回显。
 type DiscountActRowResp struct {
-	Kind   string
-	Value  string
-	BuyQty string
-	GetQty string
-	GetPct string
+	Kind    string
+	Unknown bool
+	Value   string
+	BuyQty  string
+	GetQty  string
+	GetPct  string
 }
 
 // DiscountRulesPageResp 是折扣规则管理页的完整渲染数据。
@@ -72,18 +80,18 @@ type DiscountRulesPageResp struct {
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 	Rules           []*DiscountRuleResp
-	CondLabels      map[string]DiscountOptionResp
-	ActLabels       map[string]DiscountOptionResp
+	BaseCurrency    string
 }
 
 // DiscountRuleDrawerResp 是新建/编辑折扣规则抽屉片段的渲染数据。
 type DiscountRuleDrawerResp struct {
-	ProjectID   string
-	Editing     *DiscountRuleResp
-	CondRows    []DiscountCondRowResp
-	ActRows     []DiscountActRowResp
-	CondOptions []DiscountOptionResp
-	ActOptions  []DiscountOptionResp
+	BaseCurrency string
+	ProjectID    string
+	Editing      *DiscountRuleResp
+	CondRows     []DiscountCondRowResp
+	ActRows      []DiscountActRowResp
+	CondOptions  []DiscountOptionResp
+	ActOptions   []DiscountOptionResp
 }
 
 // DiscountQuoteReq 是购物车/试算时评估折扣规则的最小上下文。

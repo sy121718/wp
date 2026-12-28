@@ -81,7 +81,7 @@ func TestDiscountsPageTimeRangePermissionsAndColumns(t *testing.T) {
 
 	rules := []*orderdto.DiscountRuleResp{
 		{
-			ID: "r-both", Name: "双端时间规则", Status: 1, Priority: 1, Stackable: true, StopFurther: true,
+			ID: "r-both", Name: "双端时间规则", Status: 1, Enabled: true, Priority: 1, Stackable: true, StopFurther: true,
 			StartsAt: "2026-12-01T09:30", EndsAt: "2026-12-31T23:59",
 			Conditions: []orderdto.DiscountRuleConditionReq{
 				{Kind: "min_subtotal", Values: []string{"10000"}, Amount: &orderdto.DiscountConditionAmount{Cents: 10000, Valid: true}},
@@ -89,15 +89,15 @@ func TestDiscountsPageTimeRangePermissionsAndColumns(t *testing.T) {
 				{Kind: "custom_cond", Values: []string{"X"}},
 			},
 			Actions: []orderdto.DiscountRuleActionReq{
-				{Kind: "fixed", Value: 500},
-				{Kind: "percent", Value: 15},
-				{Kind: "bogo", BuyQty: 2, GetQty: 1, GetPct: 100},
+				{Kind: "fixed", Value: 500, Option: orderdto.DiscountOptionResp{LabelKey: "drActFixed", LabelFallback: "固定立减", ValueKind: "amount"}},
+				{Kind: "percent", Value: 15, Option: orderdto.DiscountOptionResp{ValueKind: "percent"}},
+				{Kind: "bogo", Option: orderdto.DiscountOptionResp{ValueKind: "bogo"}, EffectiveGetPct: 100, BuyQty: 2, GetQty: 1, GetPct: 100},
 				{Kind: "custom_act"},
 			},
 		},
 		{ID: "r-start", Name: "仅开始时间", Status: 0, Priority: 2, StartsAt: "2026-12-05T08:00"},
 		{ID: "r-end", Name: "仅结束时间", Status: 0, Priority: 3, EndsAt: "2026-12-20T18:00"},
-		{ID: "r-none", Name: "无时间限制", Status: 1, Priority: 4},
+		{ID: "r-none", Name: "无时间限制", Status: 1, Enabled: true, Priority: 4},
 	}
 
 	baseData := func(proj string, rs []*orderdto.DiscountRuleResp) *orderdto.DiscountRulesPageResp {
@@ -105,15 +105,7 @@ func TestDiscountsPageTimeRangePermissionsAndColumns(t *testing.T) {
 			Projects:        []projectcontract.ProjectResp{{ID: "p-1", Name: "主站"}},
 			SelectedProject: proj,
 			Rules:           rs,
-			CondLabels: map[string]orderdto.DiscountOptionResp{
-				"min_subtotal": {LabelKey: "discMinSub", LabelFallback: "满额"},
-				"sku":          {LabelKey: "discSku", LabelFallback: "指定 SKU"},
-			},
-			ActLabels: map[string]orderdto.DiscountOptionResp{
-				"fixed":   {LabelKey: "discFixed", LabelFallback: "立减"},
-				"percent": {LabelKey: "discPct", LabelFallback: "打折"},
-				"bogo":    {LabelKey: "discBogo", LabelFallback: "买赠"},
-			},
+			BaseCurrency:    "USD",
 		}
 	}
 
@@ -127,12 +119,12 @@ func TestDiscountsPageTimeRangePermissionsAndColumns(t *testing.T) {
 		wantEdit bool
 		wantDel  bool
 	}{
-		{"只读有规则含双端时间", map[string]bool{pDrawer: true}, "p-1", rules, 7, false, false, false},
+		{"只读有规则含双端时间", map[string]bool{}, "p-1", rules, 7, false, false, false},
 		{"仅保存", map[string]bool{pDrawer: true, pSave: true}, "p-1", rules, 8, true, true, false},
-		{"仅删除", map[string]bool{pDrawer: true, pDel: true}, "p-1", rules, 8, false, false, true},
+		{"仅删除", map[string]bool{pDel: true}, "p-1", rules, 8, false, false, true},
 		{"全权限", map[string]bool{pDrawer: true, pSave: true, pDel: true}, "p-1", rules, 8, true, true, true},
 		{"空工程无新建按钮", map[string]bool{pDrawer: true, pSave: true, pDel: true}, "", nil, 8, false, false, false},
-		{"空列表只读", map[string]bool{pDrawer: true}, "p-1", nil, 7, false, false, false},
+		{"空列表只读", map[string]bool{}, "p-1", nil, 7, false, false, false},
 		{"空列表全权限", map[string]bool{pDrawer: true, pSave: true, pDel: true}, "p-1", nil, 8, true, false, false},
 	}
 
@@ -170,7 +162,7 @@ func TestDiscountsPageTimeRangePermissionsAndColumns(t *testing.T) {
 					"2026-12-01 09:30", "2026-12-31 23:59",
 					"2026-12-05 08:00 ~ …", "… ~ 2026-12-20 18:00", ">—<",
 					"全场通用", "A1, B2", "custom_cond", "2→1（100%）", "custom_act",
-					"终止后续",
+					"终止后续", "USD 100.00", "USD 5.00", "固定立减", "15%",
 				} {
 					if !strings.Contains(html, want) {
 						t.Errorf("页面缺少预期内容 %q", want)

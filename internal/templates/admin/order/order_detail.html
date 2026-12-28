@@ -133,11 +133,11 @@
                         <td t:data-label="odDiscKind|类型">
                             <template x-switch="dd.Kind">
                                 <template x-case="percent" t="drActPct">百分比减免（%）</template>
-                                <template x-case="fixed" t="drActFixed">固定立减（元）</template>
+                                <template x-case="fixed" t="drActFixed">固定立减</template>
                                 <template x-case="free_shipping" t="drActFreeShip">免运费</template>
                                 <template x-case="bogo" t="drActBogo">买赠 / 第N件折</template>
                                 <template x-case="cheapest" t="drActCheap">最低价商品折扣（%）</template>
-                                <template x-case="set_price" t="drActPrice">一口价（元）</template>
+                                <template x-case="set_price" t="drActPrice">一口价</template>
                                 <template x-default>{{dd.Kind}}</template>
                             </template>
                         </td>

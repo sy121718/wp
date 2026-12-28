@@ -2147,7 +2147,7 @@
     },
     {
       "key": "drActFixed",
-      "value": "固定立减（元）",
+      "value": "固定立减",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2171,7 +2171,7 @@
     },
     {
       "key": "drActPrice",
-      "value": "一口价（元）",
+      "value": "一口价",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2275,7 +2275,7 @@
     },
     {
       "key": "drCondSpent",
-      "value": "历史消费满（元）",
+      "value": "历史消费满",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2283,7 +2283,7 @@
     },
     {
       "key": "drCondSub",
-      "value": "订单金额满（元）",
+      "value": "订单金额满",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2307,7 +2307,7 @@
     },
     {
       "key": "drPhActVal",
-      "value": "折扣% / 金额（元）",
+      "value": "折扣% / 金额",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2459,7 +2459,7 @@
     },
     {
       "key": "drPhYuan",
-      "value": "金额（元），如 99 或 9.9",
+      "value": "金额，如 99 或 9.9",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

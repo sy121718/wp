@@ -7,6 +7,7 @@
 <div class="stack" data-dr-editor>
     <input type="hidden" name="projectId" :value=".ProjectID">
     <input type="hidden" name="id" :value='e.ID ?? ""'>
+    <p class="hint"><span t="fxPairBase">基准币种</span> {{.BaseCurrency}}</p>
     <div class="form-grid">
         <input x-field t:label="discName|名称" wide class="form-input" id="disc-name" type="text" name="name" :value='e.Name ?? ""' maxlength="120" required>
         <input x-field t:label="discPriority|优先级" t:help="discPrioHint|数字越小越先匹配（默认 100）。" class="form-input" id="disc-priority" type="number" name="priority" min="1" max="100000" :value='e.Priority ?? "100"'>
@@ -31,6 +32,7 @@
             <div x-for="c in .CondRows" class="form-row" data-dr-row="cond">
                 <select class="form-select" name="condKind" data-dr-kind="cond" :value="c.Kind">
                     <option value="" t="discNone">（不用）</option>
+                    <option x-if="c.Unknown" :value="c.Kind">{{c.Kind}}</option>
                     <option x-for="o in condOpts" :value="o.Value" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}">{{ t(o.LabelKey, o.LabelFallback) }}</option>
                 </select>
                 <input class="form-input" type="text" name="condValues" data-dr-val :value='c.Values' t:placeholder="drPhDefault|选择条件类型后按提示填写">
@@ -58,9 +60,10 @@
             <div x-for="a in .ActRows" class="form-row" data-dr-row="act">
                 <select class="form-select" name="actKind" data-dr-kind="act" :value="a.Kind">
                     <option value="" t="discNone">（不用）</option>
+                    <option x-if="a.Unknown" :value="a.Kind">{{a.Kind}}</option>
                     <option x-for="o in actOpts" :value="o.Value" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}">{{ t(o.LabelKey, o.LabelFallback) }}</option>
                 </select>
-                <input class="form-input" type="text" name="actValue" data-dr-val :value='a.Value' t:placeholder="drPhActVal|折扣% / 金额（元）">
+                <input class="form-input" type="text" name="actValue" data-dr-val :value='a.Value' t:placeholder="drPhActVal|折扣% / 金额">
                 <span class="action-row" data-dr-bogo hidden>
                     <input class="form-input" type="number" name="actBuy" min="1" :value='a.BuyQty' t:placeholder="drPhBuy|买几件">
                     <input class="form-input" type="number" name="actGet" min="1" :value='a.GetQty' t:placeholder="drPhGet|赠几件">
@@ -75,7 +78,7 @@
                     <option value="" t="discNone">（不用）</option>
                     <option x-for="o in actOpts" :value="o.Value" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}">{{ t(o.LabelKey, o.LabelFallback) }}</option>
                 </select>
-                <input class="form-input" type="text" name="actValue" data-dr-val value="" t:placeholder="drPhActVal|折扣% / 金额（元）" disabled>
+                <input class="form-input" type="text" name="actValue" data-dr-val value="" t:placeholder="drPhActVal|折扣% / 金额" disabled>
                 <span class="action-row" data-dr-bogo hidden>
                     <input class="form-input" type="number" name="actBuy" min="1" value="" t:placeholder="drPhBuy|买几件" disabled>
                     <input class="form-input" type="number" name="actGet" min="1" value="" t:placeholder="drPhGet|赠几件" disabled>

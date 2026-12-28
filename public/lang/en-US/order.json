@@ -2147,7 +2147,7 @@
     },
     {
       "key": "drActFixed",
-      "value": "Fixed amount (CNY)",
+      "value": "Fixed amount",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2171,7 +2171,7 @@
     },
     {
       "key": "drActPrice",
-      "value": "Set price (CNY)",
+      "value": "Set price",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2275,7 +2275,7 @@
     },
     {
       "key": "drCondSpent",
-      "value": "Min total spent (CNY)",
+      "value": "Min total spent",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2283,7 +2283,7 @@
     },
     {
       "key": "drCondSub",
-      "value": "Min subtotal (CNY)",
+      "value": "Min subtotal",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2307,7 +2307,7 @@
     },
     {
       "key": "drPhActVal",
-      "value": "Percent / Amount (CNY)",
+      "value": "Percent / Amount",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2459,7 +2459,7 @@
     },
     {
       "key": "drPhYuan",
-      "value": "Amount in CNY, e.g. 99 or 9.9",
+      "value": "Amount, e.g. 99 or 9.9",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

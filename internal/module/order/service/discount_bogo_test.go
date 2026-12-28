@@ -19,6 +19,9 @@ func TestBogoAllocatesActualGiftQuantities(t *testing.T) {
 		want       int64
 		lines      map[int]int64
 	}{
+		{name: "合法零比例按默认全免", items: []DiscountItem{{Quantity: 2, UnitPrice: 100, LineTotal: 200}}, params: `{"buy_qty":1,"get_qty":1,"get_percent":0}`, want: 100, lines: map[int]int64{0: 100}},
+		{name: "负比例不能全免", items: []DiscountItem{{Quantity: 2, UnitPrice: 100, LineTotal: 200}}, params: `{"buy_qty":1,"get_qty":1,"get_percent":-1}`},
+		{name: "损坏的比例不能全免", items: []DiscountItem{{Quantity: 2, UnitPrice: 100, LineTotal: 200}}, params: `{"buy_qty":1,"get_qty":1,"get_percent":"1x"}`},
 		{name: "最低价行数量不足时继续选择下一行", items: []DiscountItem{{Quantity: 1, UnitPrice: 100, LineTotal: 100}, {Quantity: 2, UnitPrice: 200, LineTotal: 400}}, params: `{"buy_qty":1,"get_qty":2}`, want: 300, lines: map[int]int64{0: 100, 1: 200}},
 		{name: "同价多行多轮", items: []DiscountItem{{Quantity: 1, UnitPrice: 100, LineTotal: 100}, {Quantity: 3, UnitPrice: 100, LineTotal: 300}}, params: `{"buy_qty":1,"get_qty":1}`, want: 200, lines: map[int]int64{0: 100, 1: 100}},
 		{name: "按单价而非行总额选赠品", items: []DiscountItem{{Quantity: 4, UnitPrice: 100, LineTotal: 400}, {Quantity: 2, UnitPrice: 200, LineTotal: 400}}, params: `{"buy_qty":1,"get_qty":1}`, want: 300, lines: map[int]int64{0: 300}},

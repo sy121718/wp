@@ -1,9 +1,12 @@
 package orderservice
 
 import (
+	"context"
 	"testing"
 
 	orderdto "go_wp/internal/module/order/dto"
+	"go_wp/pkg/i18n"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/utils/money"
 )
 
@@ -138,6 +141,53 @@ func TestSaveDiscountRuleRejectsInvalidThreshold(t *testing.T) {
 			if err == nil {
 				t.Errorf("%s 写入应拒绝 %q", kind, values)
 			}
+		}
+	}
+}
+
+func TestDiscountActionFields(t *testing.T) {
+	for _, tc := range []struct{ kind, value, buy, get, pct string }{
+		{"bogo", "", "1x", "2", ""}, {"bogo", "", "1", "9223372036854775808", ""}, {"bogo", "", "1", "2", "1x"}, {"bogo", "", "1", "2", "0"}, {"bogo", "", "1", "2", "101"},
+		{"percent", "0", "", "", ""}, {"cheapest", "0", "", "", ""}, {"cheapest", "101", "", "", ""}, {"unknown", "1", "", "", ""},
+	} {
+		if _, err := parseDiscountFormActions([]string{tc.kind}, []string{tc.value}, []string{tc.buy}, []string{tc.get}, []string{tc.pct}); err == nil {
+			t.Errorf("非法动作被接受 %+v", tc)
+		}
+	}
+	rows, err := parseDiscountFormActions([]string{"", "free_shipping", "bogo", "set_price", "cheapest"}, []string{"", "9.90", "9.90", "0", "100"}, []string{"", "x", "3"}, []string{"", "x", "2"}, []string{"", "x", ""})
+	if err != nil || len(rows) != 4 || rows[0].Value != 0 || rows[1].BuyQty != 3 || rows[1].GetQty != 2 || discountGiftPercent(rows[1].GetPct) != 100 || rows[2].Value != 0 || rows[3].Value != 100 {
+		t.Fatalf("切换动作后读错字段 %+v %v", rows, err)
+	}
+}
+
+func TestDiscountViewFacts(t *testing.T) {
+	i18n.SetValueLoader(func(context.Context) (i18n.RuntimeValues, error) {
+		return i18n.RuntimeValues{DefaultCurrency: "USD"}, nil
+	})
+	t.Cleanup(func() {
+		i18n.SetValueLoader(func(context.Context) (i18n.RuntimeValues, error) { return i18n.RuntimeValues{}, nil })
+	})
+	svc := &Service{}
+	list, err := svc.BuildDiscountRulesPage(t.Context(), nil, nil)
+	if err != nil || list.BaseCurrency != "USD" {
+		t.Fatalf("列表币种 %+v %v", list, err)
+	}
+	drawer, err := svc.BuildDiscountRuleDrawer(t.Context(), "p", "")
+	if err != nil || drawer.BaseCurrency != "USD" {
+		t.Fatalf("抽屉币种 %+v %v", drawer, err)
+	}
+	act := orderdto.DiscountRuleActionReq{Kind: "bogo", Option: discountActions["bogo"], EffectiveGetPct: 100, BuyQty: 2, GetQty: 1}
+	data, err := json.MarshalCompat(act)
+	if err != nil || string(data) != `{"kind":"bogo","value":0,"buyQty":2,"getQty":1}` {
+		t.Fatalf("折扣展示字段污染 JSON %s %v", data, err)
+	}
+	buy, get, pct, ok := discountGiftParams(json.RawMessage(`{"buy_qty":9007199254740993,"get_qty":"9223372036854775807","get_percent":"25"}`))
+	if !ok || buy != 9007199254740993 || get != 9223372036854775807 || pct != 25 {
+		t.Fatalf("买赠数量失真 %d %d %d %v", buy, get, pct, ok)
+	}
+	for _, raw := range []string{`{"buy_qty":1,"get_qty":2,"get_percent":"1x"}`, `{"buy_qty":1.2,"get_qty":2}`, `{"buy_qty":"9223372036854775808","get_qty":1}`} {
+		if _, _, _, valid := discountGiftParams(json.RawMessage(raw)); valid {
+			t.Fatalf("错误的买赠参数 %s", raw)
 		}
 	}
 }

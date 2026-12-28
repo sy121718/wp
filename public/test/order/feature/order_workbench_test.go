@@ -714,3 +714,50 @@ func TestOrderQuickActionGuards(t *testing.T) {
 		}
 	}
 }
+
+func TestDiscountRuleDrawerGuards(t *testing.T) {
+	f := newOrderFixture(t)
+	rule := &orderdto.DiscountRuleResp{ProjectID: f.projectID, Name: "精确回显", Priority: 1,
+		Conditions: []orderdto.DiscountRuleConditionReq{{Kind: "min_subtotal", Values: []string{"9007199254740993"}}},
+		Actions:    []orderdto.DiscountRuleActionReq{{Kind: "fixed", Value: 1}, {Kind: "bogo", BuyQty: 2, GetQty: 1}}}
+	if err := f.orders.SaveDiscountRule(t.Context(), rule); err != nil {
+		t.Fatal(err)
+	}
+	user := int64(940)
+	e := workbenchEngine(t, f, &user)
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(c *web.Ctx, path, method string) bool {
+		ok, err := mw.EnforceForUser(mw.GetUserID(c), path, method)
+		return err == nil && ok
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+	for _, tc := range []struct {
+		read, save bool
+		want       int
+	}{
+		{false, false, http.StatusForbidden}, {true, false, http.StatusForbidden}, {false, true, http.StatusForbidden}, {true, true, http.StatusOK},
+	} {
+		user++
+		grant := func(path, method, code string) {
+			ok, err := casbin.GetEnforcer().AddPolicy(strconv.FormatInt(user, 10), path, method, code)
+			if err != nil || !ok {
+				t.Fatalf("授予 %s 失败 %v", path, err)
+			}
+		}
+		if tc.read {
+			grant("/admin/discounts", "GET", "order:discount_list")
+		}
+		if tc.save {
+			grant("/admin/discounts/save", "POST", "order:discount_save")
+		}
+		path := "/admin/discounts/drawer?project=" + f.projectID
+		workbenchGet(t, e, path, tc.want)
+		body := workbenchGet(t, e, path+"&id="+rule.ID, tc.want)
+		if tc.want == http.StatusOK {
+			for _, want := range []string{`action="/admin/discounts/save"`, `value="90071992547409.93"`, `value="0.01"`, `value="100"`, `精确回显`} {
+				if !strings.Contains(body, want) {
+					t.Errorf("编辑抽屉缺少 %q", want)
+				}
+			}
+		}
+	}
+}

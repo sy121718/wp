@@ -2,34 +2,33 @@
 {* admin/order/discounts.html — 折扣规则列表：标准化 list_shell + .data-table，新建/编辑走右侧抽屉。 *}
 {{extends "../layout.html"}}
 {{import "/admin/partials/time_range.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("discTitle", "折扣规则") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
-{{canSave := canAccess("/admin/discounts/save", "POST")}}
-{{canDelete := canAccess("/admin/discounts/delete", "POST")}}
-{{hasActions := canSave || canDelete}}
+{{args := queryArgs("project", selectedProject)}}
+{{cur := currencyPrefix(.BaseCurrency)}}
+{{hasActions := canAccess("/admin/discounts/drawer", "GET") || canAccess("/admin/discounts/delete", "POST")}}
 <div class="stack">
     <header class="page-head">
         <p class="page-sub" t="discScopeTip">按优先级升序评估（数字越小越优先）；与优惠码、会员折扣各自独立扣减。</p>
         <div class="page-actions">
-            <a class="btn btn-ghost" href='{{ queryURL("/admin/coupons", "project", selectedProject) }}' t="oeSetCoupons">优惠码</a>
-            <a class="btn btn-ghost" href='{{ queryURL("/admin/orders/settings", "project", selectedProject) }}' t="oeSetTitle">订单设置</a>
+            <a x-can class="btn btn-ghost" :href='queryURL("/admin/coupons", args)' t="oeSetCoupons">优惠码</a>
+            <a x-can class="btn btn-ghost" :href='queryURL("/admin/orders/settings", args)' t="oeSetTitle">订单设置</a>
         </div>
     </header>
 
     <section x-if="len(.Projects) > 1" x-list-filter>
         <form class="filter-fields" method="get" action="/admin/discounts" data-auto-filter>
-            <select x-field filter t:label="discProject|站点工程" class="form-select" id="disc-project" name="project" :value="selectedProject">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+            {{yield projectFilter(id="disc-project", projects=.Projects, selected=selectedProject, label=t("discProject", "站点工程"))}}
         </form>
     </section>
 
     <section x-list-card>
         <template x-slot="actions">
-            <button x-drawer-trigger x-if="selectedProject && canSave" size="wide"
+            <button x-drawer-trigger x-if="selectedProject" size="wide"
                     class="btn btn-sm btn-primary"
-                    :src='queryURL("/admin/discounts/drawer", "project", selectedProject)'
+                    :src='queryURL("/admin/discounts/drawer", args)'
                     t:title="discNew|新建规则">
                 ＋ <span t="discNew">新建规则</span>
             </button>
@@ -45,10 +44,8 @@
                 <th t="discAct">动作</th>
                 <th t="discStatus">状态</th>
             </template>
-            {{if len(.Rules) == 0}}
-            <tr x-empty-row t:title="discEmpty|还没有折扣规则"></tr>
-            {{else}}
-            <tr x-for="r in .Rules">
+            {{range _, r := .Rules}}
+            <tr>
                 <td><strong>{{r.Name}}</strong></td>
                 <td>{{r.Priority}}</td>
                 <td>
@@ -60,48 +57,46 @@
                     <span x-if="r.StopFurther" x-badge tone="warn" t="discStopTag">终止后续</span>
                 </td>
                 <td>
-                    {{if len(r.Conditions) == 0}}
-                    <span class="hint" t="discAllOrd">全场通用</span>
-                    {{else}}
                     {{range i, cn := r.Conditions}}
                         <br x-if="i > 0">
-                        {{label := .CondLabels[cn.Kind] ?? nil}}
-                        {{if label && label.LabelKey}}{{ t(label.LabelKey, label.LabelFallback) }}{{else}}{{cn.Kind}}{{end}}
+                        {{yield discountLabel(item=cn)}}
                         {{if cn.Amount}}：
                             {{if cn.Amount.Valid}}
-                                {{money(cn.Amount.Cents, "¥")}}
+                                {{money(cn.Amount.Cents, cur)}}
                             {{else}}
                                 <span class="hint" t="fmsginvalid">参数不合法</span>
                             {{end}}
                         {{else if len(cn.Values) > 0}}：
                             {{join(cn.Values, ", ")}}
                         {{end}}
-                    {{end}}
+                    {{else}}
+                        <span class="hint" t="discAllOrd">全场通用</span>
                     {{end}}
                 </td>
                 <td>
                     {{range i, a := r.Actions}}
                         <br x-if="i > 0">
-                        {{label := .ActLabels[a.Kind] ?? nil}}
-                        {{if label && label.LabelKey}}{{ t(label.LabelKey, label.LabelFallback) }}{{else}}{{a.Kind}}{{end}}
-                        <template x-switch="a.Kind">
-                            <template x-case="fixed">：{{money(a.Value, "¥")}}</template>
-                            <template x-case="set_price">：{{money(a.Value, "¥")}}</template>
-                            <template x-case="percent">：{{a.Value}}%</template>
-                            <template x-case="cheapest">：{{a.Value}}%</template>
-                            <template x-case="bogo">：{{a.BuyQty}}→{{a.GetQty}}（{{a.GetPct}}%）</template>
-                        </template>
+                        {{yield discountLabel(item=a)}}
+                        {{if a.Invalid}}
+                            <span class="hint" t="fmsginvalid">参数不合法</span>
+                        {{else}}
+                            <template x-switch="a.Option.ValueKind">
+                                <template x-case="amount">：{{money(a.Value, cur)}}</template>
+                                <template x-case="percent">：{{a.Value}}%</template>
+                                <template x-case="bogo">：{{a.BuyQty}}→{{a.GetQty}}（{{a.EffectiveGetPct}}%）</template>
+                            </template>
+                        {{end}}
                     {{end}}
                 </td>
                 <td>
-                    <span x-if="r.Status == 1" x-badge tone="success" t="discOn">启用</span>
-                    <span x-if="r.Status != 1" x-badge tone="mute" t="discOff">停用</span>
+                    <span x-if="r.Enabled" x-badge tone="success" t="discOn">启用</span>
+                    <span x-if="!r.Enabled" x-badge tone="mute" t="discOff">停用</span>
                 </td>
                 <td x-row-actions>
                     <div class="action-row">
-                        <button x-drawer-trigger x-if="canSave" size="wide"
+                        <button x-drawer-trigger size="wide"
                                 class="btn btn-sm btn-ghost"
-                                :src='queryURL("/admin/discounts/drawer", "project", selectedProject, "id", r.ID)'
+                                :src='queryURL("/admin/discounts/drawer", args, "id", r.ID)'
                                 t:title="discEditTitle|编辑规则">
                             <span t="discEdit">编辑</span>
                         </button>
@@ -114,8 +109,15 @@
                     </div>
                 </td>
             </tr>
+            {{else}}
+            <tr x-empty-row t:title="discEmpty|还没有折扣规则"></tr>
             {{end}}
         </table>
     </section>
 </div>
+{{end}}
+
+
+{{block discountLabel(item)}}
+    {{if item.Option.LabelKey}}{{ t(item.Option.LabelKey, item.Option.LabelFallback) }}{{else}}{{item.Kind}}{{end}}
 {{end}}
