@@ -1,6 +1,6 @@
 {* @route GET /admin *}
 {{extends "layout.html"}}
-{{import "partials/report_tab.html"}}
+{{import "/admin/partials/stat_shell.html"}}
 {{import "partials/stat_delta.html"}}
 {{import "ai/components/skill_fields.html"}}
 {{import "ai/components/replica.html"}}
@@ -865,112 +865,52 @@
     {* 四张经营全景卡：销售额 / 履约待办 / 下单客户 / 流量与内容（均带副指标、迷你趋势与快捷跳转，对齐概览视觉节奏）。 *}
     <div class="stat-grid">
         {{if .Overview.OrdersReady}}
-        <div class="card stat-card">
-            <div class="stat-head">
-                <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("shopping-bag") }}</span>{{ t("dashKpiSales", "销售额") }}</div>
-                <a class="hint" href="{{ queryURL("/admin/orders", "from", .Overview.Range.From, "to", .Overview.Range.To, "project", project) }}" t="dashSeeAll">查看全部 →</a>
-            </div>
-            <div class="stat-main">
-                <div class="stat-value">
-                    <span data-dash-count>{{ money(.Overview.KPI.RangeSalesCents, .Overview.CurrencySymbol) }}</span>
+        {{yield statFrame(label=t("dashKpiSales", "销售额"), iconName="shopping-bag", tone="c1", moreHref=queryURL("/admin/orders", "from", .Overview.Range.From, "to", .Overview.Range.To, "project", project), moreLabel=t("dashSeeAll", "查看全部 →")) content}}
+            {{yield statMain(series=.Overview.Trend, field="NetSales", tone="c1") content}}
+                <span data-dash-count>{{ money(.Overview.KPI.RangeSalesCents, .Overview.CurrencySymbol) }}</span>
                     {{yield statDelta(change=.Overview.KPI.SalesChg, title=t("dashVsPrev", "较上一周期"))}}
-                </div>
-                {{ statSpark(.Overview.Trend, "NetSales", "c1") }}
-            </div>
+            {{end}}
             <div class="stat-inline-row">
-                <div class="stat-card-inline">
-                    <div class="stat-label" t="dashKpiOrders">订单数</div>
-                    <div class="stat-value-sm" data-dash-count>{{.Overview.KPI.RangeOrders}}</div>
-                </div>
-                <div class="stat-card-inline">
-                    <div class="stat-label" t="dashKpiAov">客单价</div>
-                    <div class="stat-value-sm">{{if .Overview.KPI.RangeOrders > 0}}{{ money(.Overview.KPI.AOVCents, .Overview.CurrencySymbol) }}{{else}}—{{end}}</div>
-                </div>
-                <div class="stat-card-inline">
-                    <div class="stat-label" t="dashKpiItems">售出件数</div>
-                    <div class="stat-value-sm" data-dash-count>{{.Overview.KPI.RangeItems}}</div>
-                </div>
+                {{yield statInline(label=t("dashKpiOrders", "订单数"), count=true) content}}{{.Overview.KPI.RangeOrders}}{{end}}
+                {{yield statInline(label=t("dashKpiAov", "客单价")) content}}{{if .Overview.KPI.RangeOrders > 0}}{{ money(.Overview.KPI.AOVCents, .Overview.CurrencySymbol) }}{{else}}—{{end}}{{end}}
+                {{yield statInline(label=t("dashKpiItems", "售出件数"), count=true) content}}{{.Overview.KPI.RangeItems}}{{end}}
             </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-head">
-                <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("truck") }}</span>{{ t("dashKpiFulfill", "履约待办") }}</div>
-                <a class="hint" href="{{queryURL("/admin/orders","status","paid","project",project)}}" t="dashSeeAll">查看全部 →</a>
-            </div>
-            <div class="stat-main">
-                <div class="stat-value"><span data-dash-count>{{.Overview.KPI.ShipPendingCount}}</span> <span class="stat-note" t="dashKpiShipPend">待发货</span></div>
-                {{ statSpark(.Overview.Trend, "Orders", "c3") }}
-            </div>
-            <div class="stat-inline-row">
-                <div class="stat-card-inline">
-                    <div class="stat-label" t="dashKpiPayPend">待付款</div>
-                    <div class="stat-value-sm" data-dash-count>{{.Overview.KPI.PendingCount}}</div>
-                </div>
-                <div class="stat-card-inline">
-                    <div class="stat-label" t="dashKpiPaid">已付款</div>
-                    <div class="stat-value-sm" data-dash-count>{{.Overview.KPI.PaidOrders}}</div>
-                </div>
-                <div class="stat-card-inline">
-                    <div class="stat-label" t="dashKpiTotalOrd">历史总单</div>
-                    <div class="stat-value-sm" data-dash-count>{{.Overview.KPI.TotalOrders}}</div>
-                </div>
-            </div>
-        </div>
         {{end}}
-        <div x-if=".Overview.CustomersReady" class="card stat-card">
-            <div class="stat-head">
-                <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("users") }}</span>{{ t("dashKpiCusts", "下单客户") }}</div>
-                <a class="hint" href="{{ route("admin.user.customersOverview", "range", .Overview.Range.Key, "project", project, "from", .Overview.Range.From, "to", .Overview.Range.To) }}" t="dashSeeAll">查看全部 →</a>
+        {{yield statFrame(label=t("dashKpiFulfill", "履约待办"), iconName="truck", tone="c3", moreHref=queryURL("/admin/orders","status","paid","project",project), moreLabel=t("dashSeeAll", "查看全部 →")) content}}
+            {{yield statMain(series=.Overview.Trend, field="Orders", tone="c3") content}}<span data-dash-count>{{.Overview.KPI.ShipPendingCount}}</span> <span class="stat-note" t="dashKpiShipPend">待发货</span>{{end}}
+            <div class="stat-inline-row">
+                {{yield statInline(label=t("dashKpiPayPend", "待付款"), count=true) content}}{{.Overview.KPI.PendingCount}}{{end}}
+                {{yield statInline(label=t("dashKpiPaid", "已付款"), count=true) content}}{{.Overview.KPI.PaidOrders}}{{end}}
+                {{yield statInline(label=t("dashKpiTotalOrd", "历史总单"), count=true) content}}{{.Overview.KPI.TotalOrders}}{{end}}
             </div>
-            <div class="stat-main">
-                <div class="stat-value">
-                    <span data-dash-count>{{.Overview.KPI.OrderingCustomers}}</span>
+        {{end}}
+        {{end}}
+        {{if .Overview.CustomersReady}}
+        {{yield statFrame(label=t("dashKpiCusts", "下单客户"), iconName="users", tone="c2", moreHref=route("admin.user.customersOverview", "range", .Overview.Range.Key, "project", project, "from", .Overview.Range.From, "to", .Overview.Range.To), moreLabel=t("dashSeeAll", "查看全部 →")) content}}
+            {{yield statMain(series=.Overview.CustomerTrend, field="", tone="c2") content}}
+                <span data-dash-count>{{.Overview.KPI.OrderingCustomers}}</span>
                     {{yield statDelta(change=.Overview.KPI.CustomersChg, title=t("dashVsPrev", "较上一周期"))}}
-                </div>
-                {{ statSpark(.Overview.CustomerTrend, "", "c2") }}
-            </div>
+            {{end}}
             <div class="stat-inline-row">
-                <div class="stat-card-inline">
-                    <div class="stat-label" t="dashKpiNewCusts">新客户</div>
-                    <div class="stat-value-sm" data-dash-count>{{.Overview.KPI.NewCustomers}}</div>
-                </div>
-                <div class="stat-card-inline">
-                    <div class="stat-label" t="dashKpiReturn">回头客</div>
-                    <div class="stat-value-sm" data-dash-count>{{.Overview.KPI.ReturningCustomers}}</div>
-                </div>
-                <div class="stat-card-inline">
-                    <div class="stat-label" t="dashKpiRepRate">复购率</div>
-                    <div class="stat-value-sm">{{ fixed(.Overview.KPI.RepurchaseRatePct, 1) }}%</div>
-                </div>
+                {{yield statInline(label=t("dashKpiNewCusts", "新客户"), count=true) content}}{{.Overview.KPI.NewCustomers}}{{end}}
+                {{yield statInline(label=t("dashKpiReturn", "回头客"), count=true) content}}{{.Overview.KPI.ReturningCustomers}}{{end}}
+                {{yield statInline(label=t("dashKpiRepRate", "复购率")) content}}{{ fixed(.Overview.KPI.RepurchaseRatePct, 1) }}%{{end}}
             </div>
-        </div>
-        <div x-if=".Overview.AnalyticsReady" class="card stat-card">
-            <div class="stat-head">
-                <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("chart-no-axes-column") }}</span>{{ t("dashKpiTraffic", "流量与内容") }}</div>
-                <a class="hint" href="{{queryURL("/admin/traffic","project",project)}}" t="dashSeeAll">查看全部 →</a>
-            </div>
-            <div class="stat-main">
-                <div class="stat-value">
-                    <span data-dash-count>{{.Overview.KPI.PageViews}}</span>
+        {{end}}
+        {{end}}
+        {{if .Overview.AnalyticsReady}}
+        {{yield statFrame(label=t("dashKpiTraffic", "流量与内容"), iconName="chart-no-axes-column", tone="c5", moreHref=queryURL("/admin/traffic","project",project), moreLabel=t("dashSeeAll", "查看全部 →")) content}}
+            {{yield statMain(series=.Overview.Trend, field="Views", tone="c5") content}}
+                <span data-dash-count>{{.Overview.KPI.PageViews}}</span>
                     {{yield statDelta(change=.Overview.KPI.ViewsChg, title=t("dashVsPrev", "较上一周期"))}}
-                </div>
-                {{ statSpark(.Overview.Trend, "Views", "c5") }}
-            </div>
+            {{end}}
             <div class="stat-inline-row">
-                <div class="stat-card-inline">
-                    <div class="stat-label" t="dashKpiUv">独立访客</div>
-                    <div class="stat-value-sm" data-dash-count>{{.Overview.KPI.UniqueVisitors}}</div>
-                </div>
-                <div class="stat-card-inline">
-                    <div class="stat-label" t="dashKpiArtViews">文章浏览</div>
-                    <div class="stat-value-sm" data-dash-count>{{.Overview.KPI.ArticleViews}}</div>
-                </div>
-                <div class="stat-card-inline">
-                    <div class="stat-label" t="dashKpiConv">访客转化</div>
-                    <div class="stat-value-sm">{{if .Overview.OrdersReady && .Overview.KPI.UniqueVisitors > 0}}{{ fixed(.Overview.KPI.ConversionRatePct, 1) }}%{{else}}—{{end}}</div>
-                </div>
+                {{yield statInline(label=t("dashKpiUv", "独立访客"), count=true) content}}{{.Overview.KPI.UniqueVisitors}}{{end}}
+                {{yield statInline(label=t("dashKpiArtViews", "文章浏览"), count=true) content}}{{.Overview.KPI.ArticleViews}}{{end}}
+                {{yield statInline(label=t("dashKpiConv", "访客转化")) content}}{{if .Overview.OrdersReady && .Overview.KPI.UniqueVisitors > 0}}{{ fixed(.Overview.KPI.ConversionRatePct, 1) }}%{{else}}—{{end}}{{end}}
             </div>
-        </div>
+        {{end}}
+        {{end}}
     </div>
 
     {{if .Overview.OrdersReady || .Overview.AnalyticsReady}}
@@ -1012,16 +952,12 @@
                 {{else}}
                 {* 两个维度共用同一组时间轴数据，由 ui/compare-chart.js 按真实像素 1:1 渲染双 Y 轴交互折线图
                    与上期对比虚线；面板均由服务端写好数据项，切 Tab 零请求并由 ResizeObserver 重绘。 *}
-                <div class="tabs" data-tabs>
-                    <div class="tab-list" role="tablist" t:aria-label="dashChartTabs|图表维度">
-                        {{if .Overview.OrdersReady}}
-                            {{yield reportTab(prefix="dash", name="sales", active=true, label=t("dashTabSales", "销售额与订单"))}}
-                        {{end}}
-                        {{if .Overview.AnalyticsReady}}
-                            {{yield reportTab(prefix="dash", name="views", active=!.Overview.OrdersReady, label=t("dashTabViews", "页面浏览"))}}
-                        {{end}}
+                <div x-tabs :active='.Overview.OrdersReady ? "dash-panel-sales" : "dash-panel-views"'>
+                    <div x-tab-list t:ariaLabel="dashChartTabs|图表维度">
+                        <button x-if=".Overview.OrdersReady" x-tab panel="dash-panel-sales" t="dashTabSales">销售额与订单</button>
+                        <button x-if=".Overview.AnalyticsReady" x-tab panel="dash-panel-views" t="dashTabViews">页面浏览</button>
                     </div>
-                    <div x-if=".Overview.OrdersReady" class="tab-panel" id="dash-panel-sales" role="tabpanel" aria-labelledby="dash-tab-sales">
+                    <div x-if=".Overview.OrdersReady" x-tab-panel panel="dash-panel-sales">
                         <div class="compare-chart" data-compare-chart data-compare-order="time" data-compare-prev="1" data-max-items="400"
                              :data-currency=".Overview.CurrencySymbol"
                              t:data-label-sales="dashKpiSales|销售额"
@@ -1053,7 +989,7 @@
                             </ul>
                         </div>
                         <p class="form-hint" t="dashPrevHint">虚线为上一等长周期同位置的值。</p>
-                    </div><div x-if=".Overview.AnalyticsReady" class="tab-panel" id="dash-panel-views" role="tabpanel" aria-labelledby="dash-tab-views" :hidden=".Overview.OrdersReady">
+                    </div><div x-if=".Overview.AnalyticsReady" x-tab-panel panel="dash-panel-views">
                         <div class="compare-chart" data-compare-chart data-compare-order="time" data-compare-prev="1" data-max-items="400"
                              t:data-label-units="dashKpiPgViews|页面浏览"
                              data-label-margin="">
@@ -1084,22 +1020,18 @@
             </div>
         </section>
 
-        <section class="card">
+        <section class="card" data-table-labels-only>
             <div class="card-header">
                 <span class="card-title" t="dashTopTitle">排行榜（当前区间）</span>
             </div>
             {* 与趋势图同一套 Tab 契约（data-tabs + aria-controls + 面板 hidden）。
                两张表是不同的事实（卖了多少件 / 哪些地址被看得最多），服务端两份都渲染好。 *}
-            <div class="tabs" data-tabs data-table-labels-only>
-                <div class="tab-list" role="tablist" t:aria-label="dashRankTabs|排行维度">
-                    {{if .Overview.OrdersReady}}
-                        {{yield reportTab(prefix="dash", name="topprod", active=true, label=t("dashRankProds", "热销商品"))}}
-                    {{end}}
-                    {{if .Overview.AnalyticsReady}}
-                        {{yield reportTab(prefix="dash", name="toppage", active=!.Overview.OrdersReady, label=t("dashRankTabPgs", "热门页面"))}}
-                    {{end}}
+            <div x-tabs :active='.Overview.OrdersReady ? "dash-panel-topprod" : "dash-panel-toppage"'>
+                <div x-tab-list t:ariaLabel="dashRankTabs|排行维度">
+                    <button x-if=".Overview.OrdersReady" x-tab panel="dash-panel-topprod" t="dashRankProds">热销商品</button>
+                    <button x-if=".Overview.AnalyticsReady" x-tab panel="dash-panel-toppage" t="dashRankTabPgs">热门页面</button>
                 </div>
-                <div x-if=".Overview.OrdersReady" class="tab-panel" id="dash-panel-topprod" role="tabpanel" aria-labelledby="dash-tab-topprod">
+                <div x-if=".Overview.OrdersReady" x-tab-panel panel="dash-panel-topprod">
                     <table x-table class="data-table dash-rank-table" t:ariaLabel="dashRankProds|热销商品">
 <template x-slot="head">
     <th class="col-num" t="dashTopColRank">名次</th>
@@ -1124,7 +1056,7 @@
                             </tr>
                             {{end}}
                             </table>
-                </div>{{if .Overview.AnalyticsReady}}<div class="tab-panel" id="dash-panel-toppage" role="tabpanel" aria-labelledby="dash-tab-toppage" :hidden=".Overview.OrdersReady">
+                </div>{{if .Overview.AnalyticsReady}}<div x-tab-panel panel="dash-panel-toppage">
                     <table x-table class="data-table dash-rank-table" t:ariaLabel="dashRankTabPgs|热门页面">
 <template x-slot="head">
     <th class="col-num" t="dashTopColRank">名次</th>

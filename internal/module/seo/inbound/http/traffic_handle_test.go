@@ -73,13 +73,13 @@ func TestTrafficOverviewStandaloneSiteModeVsGoogleBoundMode(t *testing.T) {
 		if strings.Contains(body, `/admin/traffic/pages-compare`) {
 			t.Fatal("未绑定 Google 时不应重复渲染跨源页面对照卡片")
 		}
-		if strings.Contains(body, `id="trf-tab-queries"`) {
+		if strings.Contains(body, `id="trf-panel-queries-tab"`) {
 			t.Fatal("未绑定 GSC 且无查询数据时不应渲染空的热门查询标签")
 		}
 		for _, want := range []string{
 			`href="/admin/system/google"`,
 			`/products/x`, `88`, `41`,
-			`id="trf-tab-paths"`, `aria-selected="true"`,
+			`id="trf-panel-paths-tab"`, `aria-selected="true"`,
 			`view=paths`, `保留期`,
 		} {
 			if !strings.Contains(body, want) {
@@ -148,7 +148,7 @@ func TestTrafficOverviewStandaloneSiteModeVsGoogleBoundMode(t *testing.T) {
 			`id="traffic-project"`,
 			`method="post" action="/admin/traffic/sync"`,
 			`页面流量对照`,
-			`id="trf-tab-queries"`,
+			`id="trf-panel-queries-tab"`,
 		} {
 			if !strings.Contains(body, want) {
 				t.Errorf("绑定 Google 后应展开双源入口 %q", want)

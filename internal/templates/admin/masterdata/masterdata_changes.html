@@ -6,7 +6,6 @@
      · 标签切换是纯前端行为，两张表都由服务端渲染好（URL 的 view 参数只决定初始选中）。 *}
 {* 只读页面：没有任何写表单 —— 记录由业务模块在写操作里追加，后台不提供「补一条」的口子。 *}
 {{extends "../layout.html"}}
-{{import "../partials/report_tab.html"}}
 {{import "../system/components/audit_tabs.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/masterdata.css")'>
@@ -68,14 +67,14 @@
         </form>
     </template>
 
-        <div class="tabs" data-tabs>
-            <div class="tab-list" role="tablist" t:aria-label="mdViewLabel|视图">
-                {{yield reportTab(prefix="md", name="records", active=!showEntities, label=t("mdViewRecords", "逐条记录"))}}
-                {{yield reportTab(prefix="md", name="entities", active=showEntities, label=t("mdViewEntities", "按实体汇总"))}}
+        <div x-tabs :active='showEntities ? "md-panel-entities" : "md-panel-records"'>
+            <div x-tab-list t:ariaLabel="mdViewLabel|视图">
+                <button x-tab panel="md-panel-records" t="mdViewRecords">逐条记录</button>
+                <button x-tab panel="md-panel-entities" t="mdViewEntities">按实体汇总</button>
             </div>
 
             {* ===== 面板一：逐条记录（默认） ===== *}
-            <div class="tab-panel" role="tabpanel" id="md-panel-records" aria-labelledby="md-tab-records" :hidden="showEntities">
+            <div x-tab-panel panel="md-panel-records">
                 <table x-table class="data-table data-table-wide is-fixed is-stacked with-labels" t:ariaLabel="mdRowsAria|字段级变更记录">
 <template x-slot="head">
     <th t="mdColTime">时间</th>
@@ -132,7 +131,7 @@
             </div>
 
             {* ===== 面板二：按实体汇总（谁被改得最多 → 点进去看它的时间线） ===== *}
-            <div class="tab-panel" role="tabpanel" id="md-panel-entities" aria-labelledby="md-tab-entities" :hidden="!showEntities">
+            <div x-tab-panel panel="md-panel-entities">
                 <table x-table class="data-table data-table-wide is-fixed is-stacked with-labels" t:ariaLabel="mdEntitiesAria|按实体汇总">
 <template x-slot="head">
     <th t="mdColEntity">实体</th>

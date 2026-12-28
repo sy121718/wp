@@ -5,7 +5,7 @@
 {{prefix := plan ? plan.ID : "sub-new"}}
 {{variant := plan ? plan.VariantID : ""}}
 {{searchID := sprintf("%s-variantId", prefix)}}
-<form x-action method="post" action="/admin/subscriptions/plans/save" reload>
+<form x-write x-can bare :id='sprintf("%s-plan", prefix)' method="post" action="/admin/subscriptions/plans/save" reload>
     <input type="hidden" name="projectId" :value="project">
     <input type="hidden" name="siteId" :value="site">
     {{if plan}}
@@ -29,9 +29,6 @@
     </select>
     <input x-field :id='sprintf("%s-count", prefix)' class="form-input" name="intervalCount" type="number" min="1" max="36" :value="plan ? plan.IntervalCount : 1" required t:label="subEvery|周期数量">
     <input x-field :id='sprintf("%s-enabled", prefix)' type="checkbox" name="enabled" value="true" :checked="!plan || plan.Enabled" t:label="subEnabled|启用计划">
-    <div class="form-actions">
-        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled data-shortcut="ctrl+s" t="uiActionSave">保存</button>
-    </div>
 </form>
 {{end}}
 

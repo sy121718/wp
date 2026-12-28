@@ -15,8 +15,6 @@
 {{onlyCustomized := .OnlyCustomized}}
 {{scopeFilter := .ScopeFilter ?? ""}}
 {{canManage := canAccess("/api/i18n/save", "POST")}}
-{* 列数 = key / 作用域 / 分类 / 更新时间 + 每语言一列。 *}
-{{colCount := len(langs) + 4}}
 {* 编辑页按 (key, lang) 精确进入：列表里用首列语言作为默认入口。 *}
 {{firstLang := ""}}
 {{if len(langs) > 0}}{{firstLang = langs[0]}}{{end}}
@@ -62,72 +60,66 @@
         <div x-if="canManage && len(rows) > 0" x-bulk-bar>
             <button x-bulk-btn type="submit" form="i18n-bulk" class="btn btn-sm btn-danger" t="uiBulkDelete">批量删除</button>
         </div>
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th><label x-if="canManage" class="checkbox"><input type="checkbox" data-check-all t:aria-label="uiSelectAllRows|全选"></label>key</th>
-                        <th t="lngLblScope">作用域</th>
-                        <th t="lngLblCategory">分类</th>
-                        <th x-for="l in langs">{{l}}</th>
-                        <th t="lngLblUpdatedAt">更新时间</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {{if len(rows) == 0}}
-                    <tr><td colspan="{{colCount}}" class="cell-wrap">
-                        <div x-empty>
-                            <p class="empty-title" t="lngListEmptyTtl">没有匹配的词条</p>
-                            <div x-if=".HasFilter" class="empty-actions"><a class="btn" href="/admin/i18n" t="uiActionReset">重置</a></div>
-                        </div>
-                    </td></tr>
+        <table x-table class="data-table">
+            <template x-slot="head">
+                <th><label x-if="canManage" class="checkbox"><input type="checkbox" data-check-all t:aria-label="uiSelectAllRows|全选"></label>key</th>
+                <th t="lngLblScope">作用域</th>
+                <th t="lngLblCategory">分类</th>
+                <th x-for="l in langs">{{l}}</th>
+                <th t="lngLblUpdatedAt">更新时间</th>
+            </template>
+            {{if len(rows) == 0}}
+            <tr><td x-empty-cell>
+                <div x-empty>
+                    <p class="empty-title" t="lngListEmptyTtl">没有匹配的词条</p>
+                    <div x-if=".HasFilter" class="empty-actions"><a class="btn" href="/admin/i18n" t="uiActionReset">重置</a></div>
+                </div>
+            </td></tr>
+            {{else}}
+            {{range i, row := rows}}
+            {{editLang := firstLang}}{{foundLang := false}}
+            {{range _, cell := row.Cells}}
+                {{if !foundLang && !cell.Missing}}
+                    {{editLang = cell.Lang}}
+                    {{foundLang = true}}
+                {{end}}
+            {{end}}
+            <tr>
+                <td class="col-check">
+                    {{if canManage}}
+                    <a class="row-title-link" href="{{ queryURL("/admin/i18n/edit", "key", row.Key, "lang", editLang) }}"><code>{{row.Key}}</code></a>
                     {{else}}
-                    {{range i, row := rows}}
-                    {{editLang := firstLang}}{{foundLang := false}}
-                    {{range _, cell := row.Cells}}
-                        {{if !foundLang && !cell.Missing}}
-                            {{editLang = cell.Lang}}
-                            {{foundLang = true}}
-                        {{end}}
+                    <code>{{row.Key}}</code>
                     {{end}}
-                    <tr>
-                        <td class="col-check">
-                            {{if canManage}}
-                            <a class="row-title-link" href="{{ queryURL("/admin/i18n/edit", "key", row.Key, "lang", editLang) }}"><code>{{row.Key}}</code></a>
-                            {{else}}
-                            <code>{{row.Key}}</code>
-                            {{end}}
-                            {{if row.Customized}} <span x-badge tone="warn" t="lngEditedTag">已改</span>{{end}}
-                        </td>
-                        <td t:data-label="lngLblScope|作用域"><code>{{row.Scope}}</code></td>
-                        <td t:data-label="lngLblCategory|分类">{{row.Category}}</td>
-                        <td x-for="j, cell in row.Cells" class="cell-wrap">
-                            <div class="cell-head">
-                                <label x-if="canManage && !cell.Missing" class="checkbox"><input type="checkbox" form="i18n-bulk" name="ids" value="{{row.Key}}|{{cell.Lang}}" data-check-item t:aria-label="uiSelectListRow|选择该行"></label>
-                                <span x-if="cell.Missing" x-badge tone="warn" t="lngCellMissing">缺译</span>
-                                <span x-if='cell.Customized && cell.HasDefault' x-badge tone="info" t="lngEditedTag">已改</span>
-                            </div>
-                            {{if canManage}}
-                            <form method="post" action="/api/i18n/save" data-write-target="#i18n-write-result" data-write-swap="innerHTML"
-                                  data-write="save" data-write-reload>
-                                <input type="hidden" name="action" :value='cell.Missing ? "create" : "update"'>
-                                <input type="hidden" name="key" :value="row.Key">
-                                <input type="hidden" name="lang" :value="cell.Lang">
-                                <input type="text" class="form-input" name="value" :value="cell.Value" :placeholder="cell.DefaultValue" autocomplete="off" aria-label="{{row.Key}} {{cell.Lang}}">
-                                <button type="submit" class="btn btn-sm" t="uiActionSave">保存</button>
-                            </form>
-                            <button x-if="cell.Customized && cell.HasDefault" data-requires-js hidden type="submit" form="i18n-restore-{{i}}-{{j}}" class="btn btn-sm btn-ghost" t="lngRestore">恢复默认</button>
-                            {{else}}
-                            <span>{{textOr(cell.Value, cell.DefaultValue)}}</span>
-                            {{end}}
-                        </td>
-                        <td t:data-label="lngLblUpdatedAt|更新时间">{{row.UpdateTime}}</td>
-                    </tr>
+                    {{if row.Customized}} <span x-badge tone="warn" t="lngEditedTag">已改</span>{{end}}
+                </td>
+                <td t:data-label="lngLblScope|作用域"><code>{{row.Scope}}</code></td>
+                <td t:data-label="lngLblCategory|分类">{{row.Category}}</td>
+                <td x-for="j, cell in row.Cells" class="cell-wrap">
+                    <div class="cell-head">
+                        <label x-if="canManage && !cell.Missing" class="checkbox"><input type="checkbox" form="i18n-bulk" name="ids" value="{{row.Key}}|{{cell.Lang}}" data-check-item t:aria-label="uiSelectListRow|选择该行"></label>
+                        <span x-if="cell.Missing" x-badge tone="warn" t="lngCellMissing">缺译</span>
+                        <span x-if='cell.Customized && cell.HasDefault' x-badge tone="info" t="lngEditedTag">已改</span>
+                    </div>
+                    {{if canManage}}
+                    <form method="post" action="/api/i18n/save" data-write-target="#i18n-write-result" data-write-swap="innerHTML"
+                          data-write="save" data-write-reload>
+                        <input type="hidden" name="action" :value='cell.Missing ? "create" : "update"'>
+                        <input type="hidden" name="key" :value="row.Key">
+                        <input type="hidden" name="lang" :value="cell.Lang">
+                        <input type="text" class="form-input" name="value" :value="cell.Value" :placeholder="cell.DefaultValue" autocomplete="off" aria-label="{{row.Key}} {{cell.Lang}}">
+                        <button type="submit" class="btn btn-sm" t="uiActionSave">保存</button>
+                    </form>
+                    <button x-if="cell.Customized && cell.HasDefault" data-requires-js hidden type="submit" form="i18n-restore-{{i}}-{{j}}" class="btn btn-sm btn-ghost" t="lngRestore">恢复默认</button>
+                    {{else}}
+                    <span>{{textOr(cell.Value, cell.DefaultValue)}}</span>
                     {{end}}
-                    {{end}}
-                </tbody>
-            </table>
-        </div>
+                </td>
+                <td t:data-label="lngLblUpdatedAt|更新时间">{{row.UpdateTime}}</td>
+            </tr>
+            {{end}}
+            {{end}}
+        </table>
         </div>
         {* 恢复默认的表单在表格外，通过 form 属性关联单元格按钮。 *}
         {{if canManage}}{{if len(rows) > 0}}

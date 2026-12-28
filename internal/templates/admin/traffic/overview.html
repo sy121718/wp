@@ -1,6 +1,5 @@
 {* @route GET /admin/traffic *}
 {{extends "../layout.html"}}
-{{import "../partials/report_tab.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
 {{end}}
@@ -17,12 +16,6 @@
 {{viewMode := "paths"}}
 {{if (.ViewMode ?? "") != ""}}{{viewMode = .ViewMode}}{{end}}
 {{if viewMode == "queries" && !showQueriesTab}}{{viewMode = "paths"}}{{end}}
-{{isTrails := viewMode == "trails"}}
-{{isPaths := viewMode == "paths"}}
-{{isReferrers := viewMode == "referrers"}}
-{{isUA := viewMode == "ua"}}
-{{isLangs := viewMode == "langs"}}
-{{isQueries := viewMode == "queries"}}
 {{paths := .Paths}}
 {{referrers := .Referrers}}
 {{uaClasses := .UAClasses}}
@@ -80,19 +73,17 @@
 
     <section class="card list-card">
         <div class="card-header"><span class="card-title" t="trfDimTitle">搜索词与访问维度明细</span></div>
-        <div class="tabs" data-tabs>
-            <div class="tab-list" role="tablist" t:aria-label="trfDimTitle|搜索词与访问维度明细">
-                {{yield reportTab(prefix="trf", name="paths", active=isPaths, label=t("trfTabPaths", "全部路径"))}}
-                {{yield reportTab(prefix="trf", name="trails", active=isTrails, label=t("trfTabTrails", "最近浏览轨迹"))}}
-                {{yield reportTab(prefix="trf", name="referrers", active=isReferrers, label=t("trfTabRef", "来源域"))}}
-                {{yield reportTab(prefix="trf", name="ua", active=isUA, label=t("trfTabUA", "设备分类"))}}
-                {{yield reportTab(prefix="trf", name="langs", active=isLangs, label=t("trfTabLang", "语言"))}}
-                {{if showQueriesTab}}
-                {{yield reportTab(prefix="trf", name="queries", active=isQueries, label=t("trfTopQ", "热门查询"))}}
-                {{end}}
+        <div x-tabs :active='sprintf("trf-panel-%s", viewMode)'>
+            <div x-tab-list t:ariaLabel="trfDimTitle|搜索词与访问维度明细">
+                <button x-tab panel="trf-panel-paths" t="trfTabPaths">全部路径</button>
+                <button x-tab panel="trf-panel-trails" t="trfTabTrails">最近浏览轨迹</button>
+                <button x-tab panel="trf-panel-referrers" t="trfTabRef">来源域</button>
+                <button x-tab panel="trf-panel-ua" t="trfTabUA">设备分类</button>
+                <button x-tab panel="trf-panel-langs" t="trfTabLang">语言</button>
+                <button x-if="showQueriesTab" x-tab panel="trf-panel-queries" t="trfTopQ">热门查询</button>
             </div>
 
-            <div class="tab-panel" role="tabpanel" id="trf-panel-paths" aria-labelledby="trf-tab-paths" :hidden="!isPaths">
+            <div x-tab-panel panel="trf-panel-paths">
                 <table x-table class="data-table">
 <template x-slot="head">
     <th t="trfColPath">页面路径</th>
@@ -112,7 +103,7 @@
                 <nav x-if=".Pagination" x-pagination :page=".Pagination" :path='queryURL(pageBase(pgPath, "page", "limit", "view"), "view", "paths")'></nav>
             </div>
 
-            <div class="tab-panel" role="tabpanel" id="trf-panel-trails" aria-labelledby="trf-tab-trails" :hidden="!isTrails">
+            <div x-tab-panel panel="trf-panel-trails">
                 <table x-table class="data-table">
 <template x-slot="head">
     <th t="trfTrailLast">最后浏览时间</th>
@@ -131,7 +122,7 @@
                         {{end}}
                         </table>
             </div>
-            <div class="tab-panel" role="tabpanel" id="trf-panel-referrers" aria-labelledby="trf-tab-referrers" :hidden="!isReferrers">
+            <div x-tab-panel panel="trf-panel-referrers">
                 <table x-table class="data-table">
 <template x-slot="head">
     <th t="trfTabRef">来源域</th>
@@ -153,7 +144,7 @@
                         </table>
             </div>
 
-            <div class="tab-panel" role="tabpanel" id="trf-panel-ua" aria-labelledby="trf-tab-ua" :hidden="!isUA">
+            <div x-tab-panel panel="trf-panel-ua">
                 <table x-table class="data-table">
 <template x-slot="head">
     <th t="trfTabUA">设备分类</th>
@@ -171,7 +162,7 @@
                         </table>
             </div>
 
-            <div class="tab-panel" role="tabpanel" id="trf-panel-langs" aria-labelledby="trf-tab-langs" :hidden="!isLangs">
+            <div x-tab-panel panel="trf-panel-langs">
                 <table x-table class="data-table">
 <template x-slot="head">
     <th t="trfTabLang">语言</th>
@@ -193,7 +184,7 @@
                         </table>
             </div>
 
-            <div x-if="showQueriesTab" class="tab-panel" role="tabpanel" id="trf-panel-queries" aria-labelledby="trf-tab-queries" :hidden="!isQueries">
+            <div x-if="showQueriesTab" x-tab-panel panel="trf-panel-queries">
                 <table x-table class="data-table">
 <template x-slot="head">
     <th t="trfColQuery">搜索词</th>

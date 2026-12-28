@@ -14,7 +14,7 @@
    · 具名插槽 header（落在 label 旁）与 footer（落在卡底），须写在 {{yield statCard(...)}} 紧邻之前。 *}
 {* @component x-stat statCard +on:div *}
 {{block statCard(label, value, note="", delta="", deltaTone="flat", href="")}}{{- if deltaTone != "up" && deltaTone != "down" && deltaTone != "flat" }}{{ deltaTone = "flat" }}{{- end -}}
-{{if href != ""}}<a class="card stat-card stat-card-link" :href="href">{{else}}<div class="card stat-card">{{end}}
+{{yield statFrame(label=label, href=href) content}}
     <div class="stat-label"><span>{{label}}</span>{{if hasSlot("header")}}{{yieldSlot("header")}}{{end}}</div>
     <div class="stat-value-row">
         <div class="stat-value">{{value}}</div>
@@ -22,4 +22,27 @@
     </div>
     <div x-if='note != ""' class="stat-note">{{note}}</div>
     <div x-if='hasSlot("footer")' class="stat-footer">{{yieldSlot("footer")}}</div>
+{{end}}{{end}}
+
+{* 普通指标与经营概览共用卡片和标题，整卡链接与标题右侧入口互斥。 *}
+{{block statFrame(label, href="", iconName="", tone="", source="", moreHref="", moreLabel="")}}
+{{if href != ""}}<a class="card stat-card stat-card-link" :href="href">{{else}}<div class="card stat-card">{{end}}
+    {{if iconName}}
+        {{if !href && moreHref}}<div class="stat-head">{{end}}
+        <div class="stat-label"><span class="stat-icon" data-tone="{{tone}}" aria-hidden="true">{{icon(iconName)}}</span>{{if source}}{{source}} {{end}}{{label}}</div>
+        {{if !href && moreHref}}<a class="hint" :href="moreHref">{{moreLabel}}</a></div>{{end}}
+    {{end}}
+    {{yield content}}
 {{if href != ""}}</a>{{else}}</div>{{end}}{{end}}
+
+{{block statMain(series=nil, field="", tone="")}}
+<div class="stat-main">
+    <div class="stat-value">{{yield content}}</div>
+    {{if series}}{{statSpark(series, field, tone)}}{{end}}
+</div>{{end}}
+
+{{block statInline(label, count=false)}}
+<div class="stat-card-inline">
+    <div class="stat-label">{{label}}</div>
+    <div class="stat-value-sm"{{if count}} data-dash-count{{end}}>{{yield content}}</div>
+</div>{{end}}

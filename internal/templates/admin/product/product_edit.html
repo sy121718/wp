@@ -522,28 +522,24 @@
                 {{if len(.SKUCatalog) == 0}}
                 <p class="text-mute text-sm" t="pSynthNoSKU">SKU 目录为空，请先在库存 SKU 主档建档。</p>
                 {{else}}
-                <div class="table-wrap table-scroll table-scroll-320" tabindex="0">
-                    <table class="data-table sku-picker-table">
-                        <thead><tr>
-                            <th class="col-check" t="uiBulkSelect">选择</th>
-                            <th t="skuColCode">SKU 编码</th>
-                            <th t="skuColName">名称</th>
-                            <th t="skuColSpec">规格</th>
-                            <th t="ovColAvail">可售</th>
-                        </tr></thead>
-                        <tbody>
-                        <tr x-for="sku in .SKUCatalog" class="sku-picker-row" data-sku-picker-row data-filter-text="{{sku.SKUCode}} {{sku.Name}} {{sku.SpecValue}}">
-                            <td class="col-check">
-                                <input type="radio" name="warehouseSku" :value="sku.SKUCode" :checked="sku.SKUCode == curSKU" :aria-label="sku.SKUCode">
-                            </td>
-                            <td t:data-label="skuColCode|SKU 编码"><code>{{sku.SKUCode}}</code></td>
-                            <td t:data-label="skuColName|名称">{{sku.Name}}</td>
-                            <td t:data-label="skuColSpec|规格">{{sku.SpecValue}}</td>
-                            <td t:data-label="ovColAvail|可售">{{sku.Available}}</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <table x-table class="data-table sku-picker-table" wrapCls="table-wrap table-scroll table-scroll-320">
+                    <template x-slot="head">
+                        <th class="col-check" t="uiBulkSelect">选择</th>
+                        <th t="skuColCode">SKU 编码</th>
+                        <th t="skuColName">名称</th>
+                        <th t="skuColSpec">规格</th>
+                        <th t="ovColAvail">可售</th>
+                    </template>
+                    <tr x-for="sku in .SKUCatalog" class="sku-picker-row" data-sku-picker-row data-filter-text="{{sku.SKUCode}} {{sku.Name}} {{sku.SpecValue}}">
+                        <td class="col-check">
+                            <input type="radio" name="warehouseSku" :value="sku.SKUCode" :checked="sku.SKUCode == curSKU" :aria-label="sku.SKUCode">
+                        </td>
+                        <td t:data-label="skuColCode|SKU 编码"><code>{{sku.SKUCode}}</code></td>
+                        <td t:data-label="skuColName|名称">{{sku.Name}}</td>
+                        <td t:data-label="skuColSpec|规格">{{sku.SpecValue}}</td>
+                        <td t:data-label="ovColAvail|可售">{{sku.Available}}</td>
+                    </tr>
+                </table>
                 {{end}}
             </div>
         </form>
@@ -592,18 +588,16 @@
             <input type="hidden" name="productId" :value="p.ID">
             <div class="form-field">
                 <label class="form-label" t="pBulkPricePick">勾选要改价的变量</label>
-                <div class="table-wrap table-scroll table-scroll-260" tabindex="0">
-                    <table class="data-table">
-                        <thead><tr><th class="col-check" t="uiBulkSelect">选择</th><th t="skuColCode">SKU 编码</th><th t="pPrice">折扣价</th></tr></thead>
-                        <tbody>
-                        <tr x-for="v in p.Variants">
-                            <td class="col-check"><input type="checkbox" name="variantIds" :value="v.ID" t:aria-label="uiBulkSelectRow|选择该行"></td>
-                            <td t:data-label="skuColCode|SKU 编码"><code>{{ v.SKUCode }}</code></td>
-                            <td t:data-label="pPrice|折扣价">{{ amount(v.Price) }}</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <table x-table class="data-table" wrapCls="table-wrap table-scroll table-scroll-260">
+                    <template x-slot="head">
+                        <th class="col-check" t="uiBulkSelect">选择</th><th t="skuColCode">SKU 编码</th><th t="pPrice">折扣价</th>
+                    </template>
+                    <tr x-for="v in p.Variants">
+                        <td class="col-check"><input type="checkbox" name="variantIds" :value="v.ID" t:aria-label="uiBulkSelectRow|选择该行"></td>
+                        <td t:data-label="skuColCode|SKU 编码"><code>{{ v.SKUCode }}</code></td>
+                        <td t:data-label="pPrice|折扣价">{{ amount(v.Price) }}</td>
+                    </tr>
+                </table>
             </div>
             <div class="form-grid">
                 <input x-field t:label="pPrice|折扣价" class="form-input" id="bulk-price" type="number" name="price" step="0.01" min="0" required>
@@ -622,26 +616,22 @@
                 {{if len(.SKUCatalog) == 0}}
                 <p class="text-mute text-sm" t="pSynthNoSKU">SKU 目录为空，请先在库存 SKU 主档建档。</p>
                 {{else}}
-                <div class="table-wrap table-scroll table-scroll-320" tabindex="0">
-                    <table class="data-table">
-                        <thead><tr>
-                            <th class="col-check" t="uiBulkSelect">选择</th>
-                            <th t="skuColCode">SKU 编码</th>
-                            <th t="skuColName">名称</th>
-                            <th t="skuColSpec">规格</th>
-                            <th t="ovColAvail">可售</th>
-                        </tr></thead>
-                        <tbody>
-                        <tr x-for="sku in .SKUCatalog">
-                            <td class="col-check"><input type="checkbox" name="skuCodes" :value="sku.SKUCode" t:aria-label="uiBulkSelectRow|选择该行"></td>
-                            <td t:data-label="skuColCode|SKU 编码"><code>{{ sku.SKUCode }}</code></td>
-                            <td t:data-label="skuColName|名称">{{ sku.Name }}</td>
-                            <td t:data-label="skuColSpec|规格">{{ sku.SpecValue }}</td>
-                            <td t:data-label="ovColAvail|可售">{{ sku.Available }}</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <table x-table class="data-table" wrapCls="table-wrap table-scroll table-scroll-320">
+                    <template x-slot="head">
+                        <th class="col-check" t="uiBulkSelect">选择</th>
+                        <th t="skuColCode">SKU 编码</th>
+                        <th t="skuColName">名称</th>
+                        <th t="skuColSpec">规格</th>
+                        <th t="ovColAvail">可售</th>
+                    </template>
+                    <tr x-for="sku in .SKUCatalog">
+                        <td class="col-check"><input type="checkbox" name="skuCodes" :value="sku.SKUCode" t:aria-label="uiBulkSelectRow|选择该行"></td>
+                        <td t:data-label="skuColCode|SKU 编码"><code>{{ sku.SKUCode }}</code></td>
+                        <td t:data-label="skuColName|名称">{{ sku.Name }}</td>
+                        <td t:data-label="skuColSpec|规格">{{ sku.SpecValue }}</td>
+                        <td t:data-label="ovColAvail|可售">{{ sku.Available }}</td>
+                    </tr>
+                </table>
                 {{end}}
             </div>
         </form>

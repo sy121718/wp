@@ -12,6 +12,7 @@
    每个区块标题行的「查看全部」都是菜单里已有页面的正向入口，不做反向高亮或联动。
    整页只读：筛选、时间快捷、排行维度与维度切换都是普通 GET 表单/链接。 *}
 {{extends "../layout.html"}}
+{{import "/admin/partials/stat_shell.html"}}
 {{import "../partials/stat_delta.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
@@ -57,67 +58,37 @@
 
     {* ===== KPI：商品销量视角的四块数字卡（金额与利润在订单概览） ===== *}
     <section class="stat-grid">
-        <div class="card stat-card">
-            <div class="stat-head">
-                <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("shopping-bag") }}</span>{{ t("poKpiUnits", "销量（件）") }}</div>
-                <a class="hint" href="{{ queryURL(route("admin.order.index", "project", selectedProject), "from", .From, "to", .To) }}" t="poSeeAll">查看全部 →</a>
-            </div>
-            <div class="stat-main">
-                <div class="stat-value">
-                    {{ .Units }}
+        {{yield statFrame(label=t("poKpiUnits", "销量（件）"), iconName="shopping-bag", tone="c1", moreHref=queryURL(route("admin.order.index", "project", selectedProject), "from", .From, "to", .To), moreLabel=t("poSeeAll", "查看全部 →")) content}}
+            {{yield statMain(series=.TrendPoints, field="Units", tone="c1") content}}
+                {{ .Units }}
                     {{yield statDelta(change=.UnitsChg, title=t("poVsPrev", "较上一周期"))}}
-                </div>
-                {{ statSpark(.TrendPoints, "Units", "c1") }}
-            </div>
+            {{end}}
             <div class="stat-inline-row">
-                <div class="stat-card-inline"><div class="stat-label" t="poAvgDaily">日均销量</div><div class="stat-value-sm">{{ fixed(.AvgDailyUnits, 1) }}</div></div>
-                <div class="stat-card-inline"><div class="stat-label" t="poOvReturned">退货</div><div class="stat-value-sm">{{ .ReturnedUnits }}</div></div>
+                {{yield statInline(label=t("poAvgDaily", "日均销量")) content}}{{ fixed(.AvgDailyUnits, 1) }}{{end}}
+                {{yield statInline(label=t("poOvReturned", "退货")) content}}{{ .ReturnedUnits }}{{end}}
             </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-head">
-                <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("trending-up") }}</span>{{ t("poKpiSold", "动销商品") }}</div>
-                <a class="hint" href="{{ route("admin.product.index", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
-            </div>
-            <div class="stat-main">
-                <div class="stat-value">{{ .SoldProducts }}</div>
-            </div>
+        {{end}}
+        {{yield statFrame(label=t("poKpiSold", "动销商品"), iconName="trending-up", tone="c3", moreHref=route("admin.product.index", "project", selectedProject), moreLabel=t("poSeeAll", "查看全部 →")) content}}
+            {{yield statMain() content}}{{ .SoldProducts }}{{end}}
             <div class="stat-inline-row">
-                <div class="stat-card-inline"><div class="stat-label" t="poKpiSoldRate">动销率</div><div class="stat-value-sm">{{ fixed(.SoldRatePct, 1) }}%</div></div>
-                <div class="stat-card-inline"><div class="stat-label" t="poKpiOnSale">在售商品</div><div class="stat-value-sm">{{ .ActiveProducts }}</div></div>
+                {{yield statInline(label=t("poKpiSoldRate", "动销率")) content}}{{ fixed(.SoldRatePct, 1) }}%{{end}}
+                {{yield statInline(label=t("poKpiOnSale", "在售商品")) content}}{{ .ActiveProducts }}{{end}}
             </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-head">
-                <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("boxes") }}</span>{{ t("poKpiStock", "商品与库存") }}</div>
-                <a class="hint" href="{{ route("admin.inventory.skus", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
-            </div>
-            <div class="stat-main">
-                <div class="stat-value">{{ .ActiveProducts }} / {{ .TotalProducts }}</div>
-            </div>
+        {{end}}
+        {{yield statFrame(label=t("poKpiStock", "商品与库存"), iconName="boxes", tone="c2", moreHref=route("admin.inventory.skus", "project", selectedProject), moreLabel=t("poSeeAll", "查看全部 →")) content}}
+            {{yield statMain() content}}{{ .ActiveProducts }} / {{ .TotalProducts }}{{end}}
             <div class="stat-inline-row">
-                <div class="stat-card-inline"><div class="stat-label" t="poStockTotal">可售库存</div><div class="stat-value-sm">{{ .StockTotal }}</div></div>
-                <div class="stat-card-inline"><div class="stat-label" t="poOutOfStock">缺货商品</div><div class="stat-value-sm">{{ .OutOfStockCount }}</div></div>
+                {{yield statInline(label=t("poStockTotal", "可售库存")) content}}{{ .StockTotal }}{{end}}
+                {{yield statInline(label=t("poOutOfStock", "缺货商品")) content}}{{ .OutOfStockCount }}{{end}}
             </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-head">
-                <div class="stat-label"><span class="stat-icon" data-tone="c4" aria-hidden="true">{{ icon("rotate-ccw") }}</span>{{ t("poKpiReturn", "退货") }}</div>
-                <a class="hint" href="{{ route("admin.order.returns", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
-            </div>
-            <div class="stat-main">
-                <div class="stat-value">{{ .ReturnedUnits }}</div>
-            </div>
+        {{end}}
+        {{yield statFrame(label=t("poKpiReturn", "退货"), iconName="rotate-ccw", tone="c4", moreHref=route("admin.order.returns", "project", selectedProject), moreLabel=t("poSeeAll", "查看全部 →")) content}}
+            {{yield statMain() content}}{{ .ReturnedUnits }}{{end}}
             <div class="stat-inline-row">
-                <div class="stat-card-inline">
-                    <div class="stat-label" t="poOvReturnRate">退货率</div>
-                    <div class="stat-value-sm">
-                        {{ fixed(.ReturnRatePct, 1) }}%
-                        {{yield statDelta(change=.ReturnRateChg, title=t("poVsPrev", "较上一周期"), unit="pp")}}
-                    </div>
-                </div>
+                {{yield statInline(label=t("poOvReturnRate", "退货率")) content}}{{ fixed(.ReturnRatePct, 1) }}%
+                        {{yield statDelta(change=.ReturnRateChg, title=t("poVsPrev", "较上一周期"), unit="pp")}}{{end}}
             </div>
-        </div>
+        {{end}}
     </section>
     <p class="hint" t="poCalNote">这里只统计件数：销量取已付款及以上订单行（含未完结）；退货率 = 已收货退货件数 ÷ 销量。金额与利润看订单概览。</p>
 

@@ -119,7 +119,7 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 		`/admin/orders?from=2026-09-29`, `/admin/orders?status=paid`,
 		`/admin/customers/overview?`, `/admin/traffic`,
 
-		`data-tabs`, `role="tablist"`, "dash-tab-sales", "dash-tab-views",
+		`data-tabs`, `role="tablist"`, "dash-panel-sales-tab", "dash-panel-views-tab",
 		`id="dash-panel-sales"`, `id="dash-panel-views"`,
 		"销售额与订单", "页面浏览", "排行维度", "热销商品", "热门页面",
 
@@ -146,17 +146,17 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(out, `id="dash-panel-views" role="tabpanel" aria-labelledby="dash-tab-views" hidden`) {
+	if !strings.Contains(out, `id="dash-panel-views" role="tabpanel" aria-labelledby="dash-panel-views-tab" hidden`) {
 		t.Error("浏览量面板初始应带 hidden（选中态由 data-tabs 的那套 aria 属性表达）")
 	}
-	if strings.Contains(out, `id="dash-panel-sales" role="tabpanel" aria-labelledby="dash-tab-sales" hidden`) {
+	if strings.Contains(out, `id="dash-panel-sales" role="tabpanel" aria-labelledby="dash-panel-sales-tab" hidden`) {
 		t.Error("销售额面板是默认选中的那个，不该带 hidden")
 	}
 
-	if !strings.Contains(out, `id="dash-panel-toppage" role="tabpanel" aria-labelledby="dash-tab-toppage" hidden`) {
+	if !strings.Contains(out, `id="dash-panel-toppage" role="tabpanel" aria-labelledby="dash-panel-toppage-tab" hidden`) {
 		t.Error("页面榜面板初始应带 hidden")
 	}
-	if strings.Contains(out, `id="dash-panel-topprod" role="tabpanel" aria-labelledby="dash-tab-topprod" hidden`) {
+	if strings.Contains(out, `id="dash-panel-topprod" role="tabpanel" aria-labelledby="dash-panel-topprod-tab" hidden`) {
 		t.Error("热销商品面板是默认选中的那个，不该带 hidden")
 	}
 

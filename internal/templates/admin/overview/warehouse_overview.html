@@ -1,6 +1,7 @@
 {* @route GET /admin/inventory/overview *}
 {* admin/overview/warehouse_overview.html — 仓库概览：核心卡 + 各仓出库对比 + SKU 排行 + 实时预警。 *}
 {{extends "../layout.html"}}
+{{import "/admin/partials/stat_shell.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
 {{end}}
@@ -37,33 +38,20 @@
     </section>
 
     <section class="stat-grid">
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("warehouse") }}</span>{{ t("ovWhCount", "启用仓") }}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{ st.EnabledWarehouses }}</div>
-            </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("wallet") }}</span>{{ t("ovStockValue", "库存总货值") }}</div>
-            <div class="stat-main">
-                <div class="stat-value">¥{{ fixed(st.StockValue, 2) }}</div>
-            </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("boxes") }}</span>{{ t("ovOnHand", "总在库 / 可售") }}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{ st.TotalOnHand }} / {{ st.TotalAvailable }}</div>
-            </div>
+        {{yield statFrame(label=t("ovWhCount", "启用仓"), iconName="warehouse", tone="c1") content}}
+            {{yield statMain() content}}{{ st.EnabledWarehouses }}{{end}}
+        {{end}}
+        {{yield statFrame(label=t("ovStockValue", "库存总货值"), iconName="wallet", tone="c3") content}}
+            {{yield statMain() content}}¥{{ fixed(st.StockValue, 2) }}{{end}}
+        {{end}}
+        {{yield statFrame(label=t("ovOnHand", "总在库 / 可售"), iconName="boxes", tone="c5") content}}
+            {{yield statMain() content}}{{ st.TotalOnHand }} / {{ st.TotalAvailable }}{{end}}
             <div class="stat-note">{{ t("ovReserved", "预留") }} {{ st.TotalReserved }} · {{ t("ovInTransit", "在途") }} {{ st.InTransit }}</div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("truck") }}</span>{{ t("ovPeriodOut", "周期出库件数") }}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{ st.PeriodOutQty }}</div>
-                {{ statSpark(st.Trend, "Out", "c2") }}
-            </div>
+        {{end}}
+        {{yield statFrame(label=t("ovPeriodOut", "周期出库件数"), iconName="truck", tone="c2") content}}
+            {{yield statMain(series=st.Trend, field="Out", tone="c2") content}}{{ st.PeriodOutQty }}{{end}}
             <div class="stat-note">{{ .From }} ~ {{ .To }}</div>
-        </div>
+        {{end}}
     </section>
 
 

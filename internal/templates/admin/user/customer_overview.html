@@ -3,6 +3,7 @@
 {* 四个数全部由订单模块的聚合算好，本页不做自己的算术 —— 口径解释权在拥有 orders 表的那个模块。 *}
 {* Jet 方言：range 用 `range _, x := .List` 形式时 `.` 仍指向根作用域，元素走绑定变量。 *}
 {{extends "../layout.html"}}
+{{import "/admin/partials/stat_shell.html"}}
 {{import "../partials/stat_delta.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
@@ -34,46 +35,31 @@
     {{end}}
     {{if .Growth}}
     <section class="stat-grid">
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("users") }}</span>{{ t("custOvOrdering", "区间下单客户") }}</div>
-            <div class="stat-main">
-                <div class="stat-value">
-                    {{.Growth.OrderingCustomers}}
+        {{yield statFrame(label=t("custOvOrdering", "区间下单客户"), iconName="users", tone="c1") content}}
+            {{yield statMain(series=.TrendPoints, field="OrderingCustomers", tone="c1") content}}
+                {{.Growth.OrderingCustomers}}
                     {{yield statDelta(change=.OrderingChg, title=t("custVsPrev", "较上一周期"))}}
-                </div>
-                {{ statSpark(.TrendPoints, "OrderingCustomers", "c1") }}
-            </div>
+            {{end}}
             <div class="stat-note" t="custBuyersNote">这段时间里有已付款订单的人数</div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("user-plus") }}</span>{{ t("custOvNew", "新客") }}</div>
-            <div class="stat-main">
-                <div class="stat-value">
-                    {{.Growth.NewCustomers}}
+        {{end}}
+        {{yield statFrame(label=t("custOvNew", "新客"), iconName="user-plus", tone="c3") content}}
+            {{yield statMain(series=.TrendPoints, field="NewCustomers", tone="c3") content}}
+                {{.Growth.NewCustomers}}
                     {{yield statDelta(change=.NewChg, title=t("custVsPrev", "较上一周期"))}}
-                </div>
-                {{ statSpark(.TrendPoints, "NewCustomers", "c3") }}
-            </div>
+            {{end}}
             <div class="stat-note">{{ t("custOvNewNote", "首次下单落在这段时间") }} · {{ fixed(.Growth.NewSharePct, 1) }}%</div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("user-check") }}</span>{{ t("custOvReturning", "回头客") }}</div>
-            <div class="stat-main">
-                <div class="stat-value">
-                    {{.Growth.ReturningCustomers}}
+        {{end}}
+        {{yield statFrame(label=t("custOvReturning", "回头客"), iconName="user-check", tone="c2") content}}
+            {{yield statMain(series=.TrendPoints, field="ReturningCustomers", tone="c2") content}}
+                {{.Growth.ReturningCustomers}}
                     {{yield statDelta(change=.ReturningChg, title=t("custVsPrev", "较上一周期"))}}
-                </div>
-                {{ statSpark(.TrendPoints, "ReturningCustomers", "c2") }}
-            </div>
+            {{end}}
             <div class="stat-note">{{ t("custReturnNote", "首单在这段时间之前") }} · {{ fixed(.Growth.ReturningSharePct, 1) }}%</div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("repeat") }}</span>{{ t("custOvRebuyers", "复购客户") }}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{.Growth.Repurchasers}}</div>
-            </div>
+        {{end}}
+        {{yield statFrame(label=t("custOvRebuyers", "复购客户"), iconName="repeat", tone="c5") content}}
+            {{yield statMain() content}}{{.Growth.Repurchasers}}{{end}}
             <div class="stat-note">{{t("custNewRebuyers", "其中新客：{count}", map("count", .Growth.NewRepurchasers))}} · {{ t("custOvRebuyRate", "复购率") }} {{ fixed(.Growth.RepurchaseRatePct, 1) }}%</div>
-        </div>
+        {{end}}
     </section>
     <p class="hint" t="custCalNote">口径：下单客户 = 区间内有已付款订单的人数；新客 = 首单落在这段区间；回头客 = 首单早于区间；复购客户 = 区间内下单 ≥ 2 单（复购率 =（新客中复购 + 回头客）÷ 下单客户）。</p>
 

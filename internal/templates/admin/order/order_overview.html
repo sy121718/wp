@@ -7,6 +7,7 @@
      · 更正差额与完结后调整单单列，不回写原订单利润（见订单详情）。
    整页只读：筛选是普通 GET 表单，趋势是服务端 SVG。 *}
 {{extends "../layout.html"}}
+{{import "/admin/partials/stat_shell.html"}}
 {{import "../partials/stat_delta.html"}}
 {{import "components/order_settlement_filter.html"}}
 {{block pageStyles()}}
@@ -35,48 +36,31 @@
 
     {* ===== 两组口径：左右并排，中间有分隔，绝不相加 ===== *}
     <section class="stat-grid">
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("circle-check") }}</span>{{ t("oeOvSettled", "已结算（完结 · 冻结利润）") }}</div>
-            <div class="stat-main">
-                <div class="stat-value">
-                    {{ money(.SettledRevenue, cur) }}
+        {{yield statFrame(label=t("oeOvSettled", "已结算（完结 · 冻结利润）"), iconName="circle-check", tone="c1") content}}
+            {{yield statMain(series=.TrendPoints, field="Sales", tone="c1") content}}
+                {{ money(.SettledRevenue, cur) }}
                     {{yield statDelta(change=.SettledRevenueChg, title=t("poVsPrev", "较上一周期"))}}
-                </div>
-                {{ statSpark(.TrendPoints, "Sales", "c1") }}
-            </div>
+            {{end}}
             <div class="stat-inline-row">
-                <div class="stat-card-inline">
-                    <div class="stat-label" t="oeOvOrders">订单数</div>
-                    <div class="stat-value-sm">
-                        {{ .SettledOrderCount }}
-                        {{yield statDelta(change=.SettledOrderCountChg, title=t("poVsPrev", "较上一周期"))}}
-                    </div>
-                </div>
-                <div class="stat-card-inline">
-                    <div class="stat-label" t="oeOvProfit">利润</div>
-                    <div class="stat-value-sm">
-                        {{ money(.SettledProfit, cur) }}
-                        {{yield statDelta(change=.SettledProfitChg, title=t("poVsPrev", "较上一周期"))}}
-                    </div>
-                </div>
-                <div class="stat-card-inline"><div class="stat-label" t="oeOvMargin">毛利率</div><div class="stat-value-sm">{{ fixed(.MarginPct, 1) }}%</div></div>
-                <div class="stat-card-inline"><div class="stat-label" t="poOvUnits">销量</div><div class="stat-value-sm">{{ .SettledUnits }}</div></div>
+                {{yield statInline(label=t("oeOvOrders", "订单数")) content}}{{ .SettledOrderCount }}
+                        {{yield statDelta(change=.SettledOrderCountChg, title=t("poVsPrev", "较上一周期"))}}{{end}}
+                {{yield statInline(label=t("oeOvProfit", "利润")) content}}{{ money(.SettledProfit, cur) }}
+                        {{yield statDelta(change=.SettledProfitChg, title=t("poVsPrev", "较上一周期"))}}{{end}}
+                {{yield statInline(label=t("oeOvMargin", "毛利率")) content}}{{ fixed(.MarginPct, 1) }}%{{end}}
+                {{yield statInline(label=t("poOvUnits", "销量")) content}}{{ .SettledUnits }}{{end}}
             </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("clock") }}</span>{{ t("oeOvEstimated", "预估（未完结 · 不相加）") }}</div>
-            <div class="stat-main">
-                <div class="stat-value">
-                    {{ money(.EstimatedRevenue, cur) }}
+        {{end}}
+        {{yield statFrame(label=t("oeOvEstimated", "预估（未完结 · 不相加）"), iconName="clock", tone="c2") content}}
+            {{yield statMain() content}}
+                {{ money(.EstimatedRevenue, cur) }}
                     {{yield statDelta(change=.EstimatedRevenueChg, title=t("poVsPrev", "较上一周期"))}}
-                </div>
-            </div>
+            {{end}}
             <div class="stat-inline-row">
-                <div class="stat-card-inline"><div class="stat-label" t="oeOvOrders">订单数</div><div class="stat-value-sm">{{ .EstimatedOrderCount }}</div></div>
-                <div class="stat-card-inline"><div class="stat-label" t="oeOvEstProfit">预估利润</div><div class="stat-value-sm">{{ money(.EstimatedProfit, cur) }}</div></div>
-                <div class="stat-card-inline"><div class="stat-label" t="poOvUnits">销量</div><div class="stat-value-sm">{{ .EstimatedUnits }}</div></div>
+                {{yield statInline(label=t("oeOvOrders", "订单数")) content}}{{ .EstimatedOrderCount }}{{end}}
+                {{yield statInline(label=t("oeOvEstProfit", "预估利润")) content}}{{ money(.EstimatedProfit, cur) }}{{end}}
+                {{yield statInline(label=t("poOvUnits", "销量")) content}}{{ .EstimatedUnits }}{{end}}
             </div>
-        </div>
+        {{end}}
     </section>
 
     <section x-if="len(.TrendPoints) > 0" class="card card-body">

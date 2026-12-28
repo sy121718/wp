@@ -375,10 +375,10 @@ test('后台模板迁移复验：真实生产渲染 + 真实浏览器行为（D0
 
         // 1. 打开 provider_create 抽屉，方向键切换至 custom 页签
         await p.click('#open-prov');
-        await p.waitForSelector('aside[data-drawer]:not([hidden]) #ai-tab-preset', { timeout: 6000 });
-        await p.focus('aside[data-drawer] #ai-tab-preset');
+        await p.waitForSelector('aside[data-drawer]:not([hidden]) #ai-panel-preset-tab', { timeout: 6000 });
+        await p.focus('aside[data-drawer] #ai-panel-preset-tab');
         await p.keyboard.press('ArrowRight');
-        await p.waitForFunction(() => document.getElementById('ai-tab-custom')?.getAttribute('aria-selected') === 'true', { timeout: 6000 });
+        await p.waitForFunction(() => document.getElementById('ai-panel-custom-tab')?.getAttribute('aria-selected') === 'true', { timeout: 6000 });
 
         // 2. 连续 Tab，断言焦点逐一落在可见、可操作、非隐藏祖先内的预期控件
         const visited = [];

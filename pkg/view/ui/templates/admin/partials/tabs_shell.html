@@ -6,8 +6,8 @@
 {{block tabsOpen(id="", persist=false)}}<div class="tabs" data-tabs{{if persist}} data-tabs-persist{{end}} data-slot="tabs"{{if id != ""}} id="{{id}}"{{end}}>{{end}}
 
 {* @component x-tab-list tabListOpen tabListClose +on:div *}
-{{block tabListOpen()}}
-    <div class="tab-list" role="tablist" data-slot="tabs-list">{{end}}
+{{block tabListOpen(ariaLabel="")}}
+    <div class="tab-list" role="tablist" data-slot="tabs-list"{{if ariaLabel}} aria-label="{{ariaLabel}}"{{end}}>{{end}}
 
 {* @component x-tab tabButton +on:button +type:button *}
 {{block tabButton(panel, label="", active=false)}}{{yield tabButtonOpen(panel=panel, active=active)}}{{label}}{{yield tabButtonClose()}}{{end}}

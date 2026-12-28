@@ -260,7 +260,7 @@ func TestOverviewTitlesUseDistinctBilingualSeeds(t *testing.T) {
 				data["SelectedProject"] = ""
 				data["Currency"], data["From"], data["To"] = "USD", "", ""
 				// 商品概览的必需键按新契约给齐（KPI 两组口径 + 排行 + 维度表现）。
-				for _, name := range []string{"Projects", "TopProducts", "DimGroups"} {
+				for _, name := range []string{"Projects", "TopProducts", "DimGroups", "TrendPoints"} {
 					data[name] = []any{}
 				}
 				data["Dim"] = ""

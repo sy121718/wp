@@ -162,7 +162,11 @@ func TestAdminTabsBaseAndUsageStayInSync(t *testing.T) {
 
 	files := adminTemplateFiles(t)
 	for _, p := range files {
-		for _, token := range classTokens(readUIOwnershipFile(t, p)) {
+		src := readUIOwnershipFile(t, p)
+		if strings.Contains(src, "<div x-tabs") {
+			found = append(found, p+" → x-tabs")
+		}
+		for _, token := range classTokens(src) {
 			if tabTokens[token] {
 				found = append(found, p+" → "+token)
 			}

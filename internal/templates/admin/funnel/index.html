@@ -15,7 +15,7 @@
 
 {{block campaignForm(project, site, campaign=nil, variants=nil)}}
 {{prefix := campaign ? campaign.ID : "fun-new"}}
-<form x-action method="post" action="/admin/funnels/save" reload>
+<form x-write x-can bare :id='sprintf("%s-campaign", prefix)' method="post" action="/admin/funnels/save" reload>
     <input type="hidden" name="projectId" :value="project">
     <input type="hidden" name="siteId" :value="site">
     {{if campaign}}
@@ -36,9 +36,6 @@
         <input type="hidden" name="postVariantId" :value="post" data-vp-variant-id>
     {{end}}
     <input x-field :id='sprintf("%s-enabled", prefix)' type="checkbox" name="enabled" value="true" :checked="!campaign || campaign.Enabled" t:label="funEnabled|启用活动">
-    <div class="form-actions">
-        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled data-shortcut="ctrl+s" t="uiActionSave">保存</button>
-    </div>
 </form>
 {{end}}
 

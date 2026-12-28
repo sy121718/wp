@@ -72,8 +72,8 @@ def buy(width):
     from density import wait_for_catalog
     wait_for_catalog(page)
     check(page, 'catalog')
-    check_grid(page, 'catalog', '.sky-c-catalog-section', '.sky-product-list-item',
-               {375: 1, 768: 2, 1440: 3}[width], 'img[data-catalog-image]')
+    check_grid(page, 'catalog', '.sky-product-list-items', '.sky-product-list-item',
+               {375: 1, 768: 2, 1440: 3}[width], 'img.sky-product-list-img-main')
     visit(page, link.tap if width == 375 else link.click)
     expect(page.locator('h1').first).to_contain_text('棉质口袋短袖')
     page.wait_for_function("document.querySelector('[data-pg-main]')?.complete")
@@ -86,13 +86,17 @@ def buy(width):
         page.locator(f'[data-variant-group="{dim}"] label').filter(has=page.locator(f'input[value="{val}"]')).first.click()
     add = page.locator('.sky-c-pdc-atc')
     expect(add.locator('[name=variantId]')).to_have_value(sku)
-    add.locator('button[type=submit]').first.click()
+    add.locator('[data-cart-add]').click()
     expect(add.locator('[data-cart-receipt=add]')).to_be_visible()
     form = page.locator('[data-component-instance="commerce-checkout"]')
     for key, value in {'email': f'buyer{width}@example.invalid', 'name': '测试访客', 'phone': '13800000000', 'address': '测试地址'}.items():
         form.locator(f'[name={key}]').fill(value)
     expect(form.locator('[name=requestId]')).not_to_have_value('')
-    form.locator('button[type=submit]').click()
+    form.locator("[data-cart-checkout-quote]").click()
+    expect(form.locator("[data-checkout-quote]")).to_have_attribute("data-quote-total","1234")
+    form.locator("[data-cart-payment-start]").click()
+    expect(form.locator("[name=paymentMethod]")).to_have_value("shop_test")
+    form.locator("[data-cart-order]").click()
     expect(form.locator('[data-checkout-title]')).to_have_text('已付款')
     expect(form.locator('[data-checkout-total]')).to_contain_text('12.34')
     orders.append(form.locator('[data-checkout-order]').inner_text())
@@ -131,13 +135,8 @@ def admin(width):
     navigate('inventory/skus', 'SKU-棉质口袋短袖')
     row = page.locator('tbody tr').filter(has_text='SKU-棉质口袋短袖').first
     expect(row).to_contain_text('深圳仓')
-    expect(row).to_contain_text(f'预占 {reserved}')
-    expect(row).to_contain_text(f'可售 {available}')
-    navigate('inventory/skus-catalog', 'SKU-棉质口袋短袖')
-    row = page.locator('tbody tr').filter(has_text='SKU-棉质口袋短袖').first
-    expect(row.locator('td[data-label="在库"]')).to_have_text(str(reserved + available))
-    expect(row.locator('td[data-label="可售"]')).to_have_text(str(available))
-    expect(row.locator('td[data-label="预占"]')).to_have_text(str(reserved))
+    quantity = row.locator('td[data-label="数量"]')
+    expect(quantity).to_have_text(f'{reserved + available} 预占 {reserved} · 可售 {available}')
     navigate('payments/transactions', orders[0])
     for order in orders:
         expect(page.locator('body')).to_contain_text(order)
@@ -146,7 +145,7 @@ def admin(width):
         return
     navigate('traffic', '/shop')
     expect(page.locator('#trf-panel-paths tbody td')).to_have_text(['/shop', '6', '3', '/products/item-1', '5', '3'])
-    page.locator('#trf-tab-trails').click()
+    page.locator('#trf-panel-trails-tab').click()
     trails = page.locator('#trf-panel-trails tbody tr')
     expect(trails).to_have_count(4)
     expect(trails.last.locator('code')).to_have_text(['1. /shop', '2. /products/item-1', '3. /shop', '4. /products/item-1'])

@@ -23,9 +23,7 @@
 <div class="form-grid">
 <input type="hidden" name="projectId" :value=".ProjectID">
 <input type="hidden" name="siteId" :value=".SiteID">
-<label class="checkbox form-field form-field--wide">
-<input type="checkbox" name="enabled" value="1" :checked=".Program.Enabled"> <span t="affEnable">启用推广计划</span>
-</label>
+<input x-field t:label="affEnable|启用推广计划" wide type="checkbox" name="enabled" value="1" :checked=".Program.Enabled">
 <input x-field class="form-input" id="aff-rate" type="number" name="rateBP" min="0" max="10000" :value=".Program.RateBP" t:label="affRate|佣金万分比" required>
 <input x-field class="form-input" id="aff-hold" type="number" name="holdDays" min="0" max="365" :value=".Program.HoldDays" t:label="affHold|支付后确认天数" required>
 <input x-field class="form-input" id="aff-window" type="number" name="windowDays" min="1" max="365" :value=".Program.WindowDays" t:label="affWindow|首次归因有效天数" required>

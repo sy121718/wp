@@ -79,6 +79,7 @@ func newEmptyStorefront(t *testing.T) *storefront {
 	}
 	t.Setenv("GOWP_ENV", "test")
 	t.Setenv("GOWP_SERVER_MODE", "debug")
+	t.Setenv("GOWP_ENABLE_DEV_LOGIN", "1")
 	t.Setenv("GOWP_REQUIRE_PG", "1")
 	t.Setenv("GOWP_REQUIRE_REDIS", "1")
 	t.Setenv("GOWP_APP_SECRET", rand.Text()+rand.Text())
@@ -116,10 +117,12 @@ func newEmptyStorefront(t *testing.T) *storefront {
 	payment := newShopPayment(t, f, engine)
 	// 只为购物车注入本地支付和邮件端口。会话、商品、支付通知、发布和后台仍由完整应用处理。
 	cart := web.New(nil)
+	view.InstallOnRouter(cart)
 	cart.SetRenderer(templates.NewJetHTMLRender("", false))
-	cart.Use(view.FailureMiddleware(view.RenderFailure), func(c *web.Ctx) { view.AttachScope(c); c.Next() })
-	mod := carthttp.NewCartModule(carthttp.CartDeps{Platform: &platform.Platform{Router: cart}, Orders: f.orders, Payments: payment, Product: f.products, ModuleSettings: f.projects, PublicMiddleware: []web.Middleware{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}})
+	cart.Use(routers.HostContextMiddleware(assembly.HostResolver()), view.FailureMiddleware(view.RenderFailure), func(c *web.Ctx) { view.AttachScope(c); c.Next() })
+	mod := carthttp.NewCartModule(carthttp.CartDeps{Platform: &platform.Platform{Router: cart, DB: db}, Orders: f.orders, Payments: payment, Product: f.products, ModuleSettings: f.projects, PublicMiddleware: []web.Middleware{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}})
 	mod.Setup()
+	shopCheck(t, cart.Group("/api/site").BindViews())
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/storage/blue.svg", "/storage/red.svg", "/storage/wide.svg", "/storage/tall.svg":
@@ -141,11 +144,11 @@ func newEmptyStorefront(t *testing.T) *storefront {
 <path fill="#fff" opacity=".84" d="M334 216h49v39l-24 12-25-12z"/></svg>`, width, height, color)
 			return
 		}
+		r.Host = domain
 		if strings.HasPrefix(r.URL.Path, "/api/site/cart") {
 			cart.ServeHTTP(w, r)
 			return
 		}
-		r.Host = domain
 		engine.ServeHTTP(w, r)
 	}))
 	t.Cleanup(server.Close)
@@ -198,7 +201,10 @@ func (f *storefront) publish(t *testing.T, catalog json.RawMessage, ids ...strin
 	_, err = tpl.Activate(ctx, &templatedto.ActivateReq{ID: tmpl.ID})
 	shopCheck(t, err)
 	sites := projectservice.NewSiteService(f.db, nil)
+	targets := presentationservice.NewPublishTargetService(f.db)
 	for i, id := range ids {
+		_, err = targets.SetTarget(ctx, f.projectID, f.siteID, "product", id, true, nil)
+		shopCheck(t, err)
 		_, err = pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{ProjectID: f.projectID, SiteID: f.siteID, TemplateID: tmpl.ID, EntityType: "product", EntityID: id, URLPath: fmt.Sprintf("/products/item-%d", i+1)})
 		shopCheck(t, err)
 	}

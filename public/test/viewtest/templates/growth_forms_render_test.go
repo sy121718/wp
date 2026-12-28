@@ -3,10 +3,11 @@ package templates
 import (
 	funnelmodel "go_wp/internal/module/funnel/model"
 	funnelservice "go_wp/internal/module/funnel/service"
+	loyaltymodel "go_wp/internal/module/loyalty/model"
+	loyaltyservice "go_wp/internal/module/loyalty/service"
 	orderdto "go_wp/internal/module/order/dto"
 	submodel "go_wp/internal/module/subscription/model"
 	subservice "go_wp/internal/module/subscription/service"
-	view "go_wp/pkg/view"
 	"golang.org/x/net/html"
 	"testing"
 )
@@ -34,6 +35,11 @@ func TestGrowthFormsCreateAndEdit(t *testing.T) {
 			}
 			ids := map[string]bool{}
 			for i, form := range forms {
+				id := peAttr(form, "id")
+				if id == "" || ids[id] {
+					t.Fatalf("表单编号为空或重复 %q", id)
+				}
+				ids[id] = true
 				values := map[string]string{}
 				for _, n := range peAll(form, func(n *html.Node) bool { return n.Data == "input" || n.Data == "select" }) {
 					if id := peAttr(n, "id"); id != "" {
@@ -72,17 +78,20 @@ func TestGrowthFormsCreateAndEdit(t *testing.T) {
 
 func TestTradeActionSaveUsesAuthorizedForm(t *testing.T) {
 	for _, tc := range []struct {
-		path, action string
-		data         any
+		path, action, label string
+		data                any
 	}{
-		{"funnel/index", "/admin/funnels/save", funnelservice.View{ProjectID: "p", SiteID: "s"}},
-		{"subscription/index", "/admin/subscriptions/plans/save", subservice.View{ProjectID: "p", SiteID: "s"}},
-		{"order/taxes", "/admin/order-taxes/save", orderdto.TaxAdminResp{Taxes: &orderdto.TaxRulesResp{ProjectID: "p"}}},
+		{"funnel/index", "/admin/funnels/save", "保存", funnelservice.View{ProjectID: "p", SiteID: "s"}},
+		{"subscription/index", "/admin/subscriptions/plans/save", "保存", subservice.View{ProjectID: "p", SiteID: "s"}},
+		{"loyalty/loyalty", "/admin/loyalty/settings", "保存规则", loyaltyservice.Workspace{ProjectID: "p", SiteID: "s", Policy: &loyaltymodel.Policy{}}},
+		{"order/taxes", "/admin/order-taxes/save", "保存", orderdto.TaxAdminResp{Taxes: &orderdto.TaxRulesResp{ProjectID: "p"}}},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
 			data := defectPageData(tc.data)
-			// 仅由 x-action 获得当前 POST 授权，按钮不再独立查询。
-			data["canAccess"] = func(path string, methods ...string) bool { return false }
+			// 只给当前表单的 POST 路由授权。
+			data["canAccess"] = func(path string, methods ...string) bool {
+				return path == tc.action && len(methods) == 1 && methods[0] == "POST"
+			}
 			renderForm := func() []*html.Node {
 				root := defectDOM(t, "admin/"+tc.path+".html", data)
 				return peAll(root, func(n *html.Node) bool { return n.Data == "form" && peAttr(n, "action") == tc.action })
@@ -92,10 +101,10 @@ func TestTradeActionSaveUsesAuthorizedForm(t *testing.T) {
 				t.Fatal("应有一个保存后重载的授权表单")
 			}
 			buttons := peAll(forms[0], func(n *html.Node) bool { return n.Data == "button" && peAttr(n, "type") == "submit" })
-			if len(buttons) != 1 || !peClass(buttons[0], "btn-primary") || peAttr(buttons[0], "data-shortcut") != "ctrl+s" || !peHasAttr(buttons[0], "data-requires-js") || !peHasAttr(buttons[0], "hidden") || !peHasAttr(buttons[0], "disabled") || peText(buttons[0]) != "保存" {
+			if len(buttons) != 1 || !peClass(buttons[0], "btn-primary") || peAttr(buttons[0], "data-shortcut") != "ctrl+s" || !peHasAttr(buttons[0], "data-requires-js") || !peHasAttr(buttons[0], "hidden") || !peHasAttr(buttons[0], "disabled") || peText(buttons[0]) != tc.label {
 				t.Error("保存按钮应保留原样式、文案、快捷键和脚本就绪保护")
 			}
-			data["resource"] = func(string, string) *view.Resource { return nil }
+			data["canAccess"] = func(string, ...string) bool { return false }
 			if len(renderForm()) != 0 {
 				t.Error("无写权限时不应输出保存表单")
 			}

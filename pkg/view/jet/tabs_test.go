@@ -11,7 +11,7 @@ func TestTabsInitialSelection(t *testing.T) {
 	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/tabs_shell.html"}))
 	tpl, err := set.Parse("tabs.html", `
 <div x-tabs :active="initial()">
- <div><div x-tab-list>
+ <div><div x-tab-list t:ariaLabel="tabLabel|报表与明细">
   <button x-tab panel="a" t="testTab">概览</button>
   <button x-tab panel="b"><span>{{.Title}}</span></button>
  </div></div>
@@ -38,9 +38,17 @@ func TestTabsInitialSelection(t *testing.T) {
 	if calls != 1 {
 		t.Fatalf("父级选择求值 %d 次", calls)
 	}
-	for _, want := range []string{`aria-controls="a" aria-selected="false" tabindex="-1">概览`, `aria-controls="b" aria-selected="true"><span>&lt;详情&gt;</span>`, `aria-controls="sub" aria-selected="true">明细`, `aria-labelledby="a-tab" hidden>`, `aria-labelledby="b-tab">`, `aria-labelledby="sub-tab">`, `aria-labelledby="c-tab" data-lazy-panel hidden>`} {
+	for _, want := range []string{`role="tablist" data-slot="tabs-list" aria-label="报表与明细"`, `aria-controls="a" aria-selected="false" tabindex="-1">概览`, `aria-controls="b" aria-selected="true"><span>&lt;详情&gt;</span>`, `aria-controls="sub" aria-selected="true">明细`, `aria-labelledby="a-tab" hidden>`, `aria-labelledby="b-tab">`, `aria-labelledby="sub-tab">`, `aria-labelledby="c-tab" data-lazy-panel hidden>`} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("未渲染 %s，得到 %s", want, out.String())
+		}
+	}
+}
+
+func TestTabsProtectOwnedAttributes(t *testing.T) {
+	for _, src := range []string{`<div x-tab-list role="tablist"></div>`, `<div x-tab-list class="local"></div>`, `<div x-tabs data-tabs></div>`, `<div x-tabs data-slot="tabs"></div>`} {
+		if _, err := ExpandAdminSugar("tabs.html", src); err == nil {
+			t.Errorf("不应允许覆盖页签受管属性 %s", src)
 		}
 	}
 }

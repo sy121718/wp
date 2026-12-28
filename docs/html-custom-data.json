@@ -109,7 +109,7 @@
         },
         {
           "name": "x-tab-list",
-          "description": "/admin/partials/tabs_shell.html · tabListOpen",
+          "description": "/admin/partials/tabs_shell.html · tabListOpen。可选 aria-label",
           "valueSet": "v"
         },
         {

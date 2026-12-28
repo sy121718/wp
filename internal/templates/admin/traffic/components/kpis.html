@@ -1,4 +1,5 @@
 {* @route GET /admin/traffic/kpis *}
+{{import "/admin/partials/stat_shell.html"}}
 {{import "../../partials/stat_delta.html"}}
 {{m := .Metrics}}
 {{h := .Health}}
@@ -39,33 +40,21 @@
 
     <h2 t="trfSecSite">本站检测访问</h2>
     <div class="stat-grid">
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("eye") }}</span>{{t("trfSitePV", "总浏览数")}}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{m.SiteViews}}{{yield metricDelta(change=m.SiteViewsDelta)}}</div>
-                {{ statSpark(.Spark.SiteViews, "", "c1") }}
-            </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("users") }}</span>{{t("trfSiteUV", "独立访客")}}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{m.SiteVisitors}}{{yield metricDelta(change=m.SiteVisitorsDelta)}}</div>
-                {{ statSpark(.Spark.SiteVisitors, "", "c3") }}
-            </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("layers") }}</span>{{t("trfSitePaths", "受访路径数")}}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{m.SitePathTotal}}</div>
-            </div>
-        </div>
-        <div x-if="m.HasRecent" class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("activity") }}</span>{{t("trfSiteRecent", "最新实时增量")}}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{m.RecentViews}} <span class="stat-note">PV / {{m.RecentUV}} UV</span></div>
-            </div>
+        {{yield statFrame(label=t("trfSitePV", "总浏览数"), iconName="eye", tone="c1") content}}
+            {{yield statMain(series=.Spark.SiteViews, field="", tone="c1") content}}{{m.SiteViews}}{{yield metricDelta(change=m.SiteViewsDelta)}}{{end}}
+        {{end}}
+        {{yield statFrame(label=t("trfSiteUV", "独立访客"), iconName="users", tone="c3") content}}
+            {{yield statMain(series=.Spark.SiteVisitors, field="", tone="c3") content}}{{m.SiteVisitors}}{{yield metricDelta(change=m.SiteVisitorsDelta)}}{{end}}
+        {{end}}
+        {{yield statFrame(label=t("trfSitePaths", "受访路径数"), iconName="layers", tone="c5") content}}
+            {{yield statMain() content}}{{m.SitePathTotal}}{{end}}
+        {{end}}
+        {{if m.HasRecent}}
+        {{yield statFrame(label=t("trfSiteRecent", "最新实时增量"), iconName="activity", tone="c2") content}}
+            {{yield statMain() content}}{{m.RecentViews}} <span class="stat-note">PV / {{m.RecentUV}} UV</span>{{end}}
             <div class="stat-note">{{m.RecentStart}} — {{m.RecentEnd}}</div>
-        </div>
+        {{end}}
+        {{end}}
     </div>
 
     {{if googleBound}}
@@ -73,67 +62,36 @@
     {{if m.HasGSC || m.HasGA4}}
     <div class="stat-grid">
         {{if m.HasGSC}}
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("mouse-pointer-click") }}</span>GSC {{t("trfClicks", "点击")}}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GSCClicks, 0)}}{{yield metricDelta(change=m.GSCClicksDelta)}}</div>
-                {{ statSpark(.Spark.GSCClicks, "", "c1") }}
-            </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("search") }}</span>GSC {{t("trfImpr", "曝光")}}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GSCImpressions, 0)}}{{yield metricDelta(change=m.GSCImprDelta)}}</div>
-                {{ statSpark(.Spark.GSCImpressions, "", "c5") }}
-            </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("trending-up") }}</span>GSC {{t("trfCtr", "点击率")}}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{ratioPercent(m.GSCCTR, 1)}}{{yield metricDelta(change=m.GSCCTRDelta)}}</div>
-            </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("chart-column") }}</span>GSC {{t("trfPos", "平均排名")}}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GSCPosition, 1)}}{{yield metricDelta(change=m.GSCPositionDelta, rank=true)}}</div>
-            </div>
-        </div>
+        {{yield statFrame(label=t("trfClicks", "点击"), iconName="mouse-pointer-click", tone="c1", source="GSC") content}}
+            {{yield statMain(series=.Spark.GSCClicks, field="", tone="c1") content}}{{fixed(m.GSCClicks, 0)}}{{yield metricDelta(change=m.GSCClicksDelta)}}{{end}}
+        {{end}}
+        {{yield statFrame(label=t("trfImpr", "曝光"), iconName="search", tone="c5", source="GSC") content}}
+            {{yield statMain(series=.Spark.GSCImpressions, field="", tone="c5") content}}{{fixed(m.GSCImpressions, 0)}}{{yield metricDelta(change=m.GSCImprDelta)}}{{end}}
+        {{end}}
+        {{yield statFrame(label=t("trfCtr", "点击率"), iconName="trending-up", tone="c3", source="GSC") content}}
+            {{yield statMain() content}}{{ratioPercent(m.GSCCTR, 1)}}{{yield metricDelta(change=m.GSCCTRDelta)}}{{end}}
+        {{end}}
+        {{yield statFrame(label=t("trfPos", "平均排名"), iconName="chart-column", tone="c2", source="GSC") content}}
+            {{yield statMain() content}}{{fixed(m.GSCPosition, 1)}}{{yield metricDelta(change=m.GSCPositionDelta, rank=true)}}{{end}}
+        {{end}}
         {{end}}
 
         {{if m.HasGA4}}
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("globe") }}</span>GA4 {{t("trfSessions", "会话")}}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GA4Sessions, 0)}}{{yield metricDelta(change=m.GA4SessionsDelta)}}</div>
-                {{ statSpark(.Spark.GA4Sessions, "", "c1") }}
-            </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("users") }}</span>GA4 {{t("trfUsers", "日均用户")}}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GA4Users, 0)}}{{yield metricDelta(change=m.GA4UsersDelta)}}</div>
-                {{ statSpark(.Spark.GA4Users, "", "c3") }}
-            </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("eye") }}</span>GA4 {{t("trfViews", "浏览量")}}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GA4Views, 0)}}</div>
-            </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("activity") }}</span>GA4 {{t("trfEngaged", "互动会话")}}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GA4Engaged, 0)}}</div>
-            </div>
-        </div>
-        <div class="card stat-card">
-            <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("circle-check") }}</span>GA4 {{t("trfKeyEvents", "关键事件")}}</div>
-            <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GA4KeyEvents, 0)}}</div>
-            </div>
-        </div>
+        {{yield statFrame(label=t("trfSessions", "会话"), iconName="globe", tone="c1", source="GA4") content}}
+            {{yield statMain(series=.Spark.GA4Sessions, field="", tone="c1") content}}{{fixed(m.GA4Sessions, 0)}}{{yield metricDelta(change=m.GA4SessionsDelta)}}{{end}}
+        {{end}}
+        {{yield statFrame(label=t("trfUsers", "日均用户"), iconName="users", tone="c3", source="GA4") content}}
+            {{yield statMain(series=.Spark.GA4Users, field="", tone="c3") content}}{{fixed(m.GA4Users, 0)}}{{yield metricDelta(change=m.GA4UsersDelta)}}{{end}}
+        {{end}}
+        {{yield statFrame(label=t("trfViews", "浏览量"), iconName="eye", tone="c5", source="GA4") content}}
+            {{yield statMain() content}}{{fixed(m.GA4Views, 0)}}{{end}}
+        {{end}}
+        {{yield statFrame(label=t("trfEngaged", "互动会话"), iconName="activity", tone="c2", source="GA4") content}}
+            {{yield statMain() content}}{{fixed(m.GA4Engaged, 0)}}{{end}}
+        {{end}}
+        {{yield statFrame(label=t("trfKeyEvents", "关键事件"), iconName="circle-check", tone="c3", source="GA4") content}}
+            {{yield statMain() content}}{{fixed(m.GA4KeyEvents, 0)}}{{end}}
+        {{end}}
         {{end}}
     </div>
     {{else}}
