@@ -2,41 +2,27 @@ package unit
 
 import (
 	"context"
+	"errors"
 	"testing"
 
-	"github.com/google/uuid"
-	"gorm.io/gorm"
+	"github.com/jackc/pgx/v5/pgconn"
 
-	artifactcontract "go_wp/internal/module/artifact/contract"
-	artifactservice "go_wp/internal/module/artifact/service"
-	blockservice "go_wp/internal/module/block/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
-	pageservice "go_wp/internal/module/page/service"
-	projectdto "go_wp/internal/module/project/dto"
-	projectservice "go_wp/internal/module/project/service"
-	pubservice "go_wp/internal/module/publication/service"
-
-	"go_wp/public/test/support"
 )
 
-type bogusArtifactRow struct {
-	artifactcontract.ArtifactService
-}
-
-func (bogusArtifactRow) Record(context.Context, *artifactcontract.RecordReq) (*artifactcontract.ArtifactResp, error) {
-	return &artifactcontract.ArtifactResp{ID: uuid.NewString()}, nil
-}
-
 func TestBuildFailsWhenDependencyWriteFails(t *testing.T) {
-	db, svc, projectID := newPageServiceWithArtifact(t, func(real artifactcontract.ArtifactService) artifactcontract.ArtifactService {
-		return bogusArtifactRow{ArtifactService: real}
-	})
+	db, svc, _, projectID := newPageService(t)
 	ctx := context.Background()
 	page := createPage(t, svc, projectID, "/deps-fail", headingDocument)
 
-	if _, err := svc.Build(ctx, &pagedto.BuildReq{ID: page.ID}); err == nil {
-		t.Fatal("依赖记录写失败应让构建返回错误（修复前是只记日志、构建成功）")
+	// 使用真实产物通过归属校验，仅在当前测试库写入依赖行时制造失败。
+	if err := db.Exec(`ALTER TABLE page_dependencies ADD CONSTRAINT reject_test_dependency CHECK (false) NOT VALID`).Error; err != nil {
+		t.Fatalf("注入依赖写入故障失败: %v", err)
+	}
+	_, err := svc.Build(ctx, &pagedto.BuildReq{ID: page.ID})
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.ConstraintName != "reject_test_dependency" {
+		t.Fatalf("构建应返回依赖表写入错误，实际: %v", err)
 	}
 
 	var staged int64
@@ -46,26 +32,4 @@ func TestBuildFailsWhenDependencyWriteFails(t *testing.T) {
 	if staged != 0 {
 		t.Fatalf("构建失败时暂存指针不应落库，实际 %d 行", staged)
 	}
-}
-
-func newPageServiceWithArtifact(t *testing.T, wrap func(artifactcontract.ArtifactService) artifactcontract.ArtifactService) (*gorm.DB, pagecontract.PageService, string) {
-	t.Helper()
-	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	db := support.NewMigratedPGTestDB(t)
-	projects := projectservice.NewService(db)
-	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "测试工程"})
-	if err != nil {
-		t.Fatalf("创建测试工程失败: %v", err)
-	}
-	recordDefaultSite(t, db, project.ID)
-	if derr := db.Exec(`DELETE FROM themes WHERE project_id = ?`, project.ID).Error; derr != nil {
-		t.Fatalf("清理默认主题失败: %v", derr)
-	}
-	var artifacts artifactcontract.ArtifactService = artifactservice.NewService(db)
-	if wrap != nil {
-		artifacts = wrap(artifacts)
-	}
-	pubRoutes := pubservice.NewService(db)
-	blocks := blockservice.NewService(db, projects, nil)
-	return db, pageservice.NewService(db, artifacts, pubRoutes, projects, blocks, nil, nil, nil), project.ID
 }

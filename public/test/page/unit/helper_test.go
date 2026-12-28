@@ -161,6 +161,7 @@ func newPageServiceWithNavigationWrite(t *testing.T) (*gorm.DB, pagecontract.Pag
 	pages := pageservice.NewService(db,
 		artifactservice.NewService(db),
 		routes, projects, blocks, nil, navSvc, nil)
+	pages.Link(pageservice.PageLinkDeps{Sites: projectservice.NewSiteService(db, nil)})
 
 	instances := presentationservice.NewService(db, nil, nil, projects, blocks, routes)
 	queue := buildservice.NewService(db)
