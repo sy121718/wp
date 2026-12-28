@@ -19,37 +19,35 @@
 {{uaClasses := .UAClasses}}
 {{langs := .Langs}}
 <div class="stack">
-    <header x-if='sel != ""' class="page-head">
-        <div class="page-actions">
-            <form class="page-context" method="get" action="/admin/traffic" data-auto-filter>
-                <input type="hidden" name="view" :value="viewMode" data-view-input>
-                {{if len(.Projects) > 1}}
-                {{yield projectFilter(id="traffic-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"), srOnly=true)}}
-                {{else}}
-                <input type="hidden" name="project" :value="sel">
-                {{end}}
-                <select x-if="len(.Sites) > 0" x-field filter sr-only t:label="siteFilterLabel|站点" class="form-select" id="traffic-site" name="siteId" :value="selectedSiteID">
-                    <option value="" t="siteFilterAll">全部站点</option>
-                    <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
-                </select>
-                <select x-segmented name="days" :value="days" t:ariaLabel="trfDays|天数">
-                    <option value="7" t="trfDays7">近 7 天</option>
-                    <option value="28" t="trfDays28">近 28 天</option>
-                    <option value="90" t="trfDays90">近 90 天</option>
-                </select>
-                <noscript><button class="btn" type="submit" t="trfApply">查看</button></noscript>
-            </form>
-            {{if googleBound}}
-            <form x-action method="post" action="/admin/traffic/sync" reload>
-                <input type="hidden" name="project" :value="sel">
-                <input type="hidden" name="days" :value="days">
-                <button type="submit" class="btn btn-primary" t="trfSync">同步数据</button>
-            </form>
+    <section x-if='sel != ""' x-list-filter>
+        <form class="filter-fields" method="get" action="/admin/traffic" data-auto-filter data-filter-scope="project" data-filter-dependent="siteId">
+            <input type="hidden" name="view" :value="viewMode" data-view-input>
+            {{if len(.Projects) > 1}}
+            {{yield projectFilter(id="traffic-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"))}}
             {{else}}
-            <a x-can class="btn" :href='route("admin.seo.systemGoogle")' t="trfCfgGoogle">配置 Google 数据源</a>
+            <input type="hidden" name="project" :value="sel">
             {{end}}
-        </div>
-    </header>
+            <select x-if="len(.Sites) > 0" x-field filter t:label="siteFilterLabel|站点" class="form-select" id="traffic-site" name="siteId" :value="selectedSiteID">
+                <option value="" t="siteFilterAll">全部站点</option>
+                <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
+            </select>
+            <select x-segmented name="days" :value='days == 28 ? "" : days' t:label="trfDays|天数">
+                <option value="7" t="trfDays7">近 7 天</option>
+                <option value="" t="trfDays28">近 28 天</option>
+                <option value="90" t="trfDays90">近 90 天</option>
+            </select>
+            <a x-filter-reset :href='queryURL("/admin/traffic", "project", sel, "siteId", selectedSiteID, "view", viewMode)' :active="days != 28"></a>
+        </form>
+        {{if googleBound}}
+        <form x-action method="post" action="/admin/traffic/sync" reload>
+            <input type="hidden" name="project" :value="sel">
+            <input type="hidden" name="days" :value="days">
+            <button type="submit" class="btn btn-primary" t="trfSync">同步数据</button>
+        </form>
+        {{else}}
+        <a x-can class="btn" :href='route("admin.seo.systemGoogle")' t="trfCfgGoogle">配置 Google 数据源</a>
+        {{end}}
+    </section>
 
     <section x-if="len(.Projects) == 0" class="card card-body">
         <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p><div class="empty-actions"><a x-can class="btn" href="/admin/pages" t="trfGoPages">去页面管理</a></div></div>
@@ -67,7 +65,7 @@
     {{rankEmptyTitle = t("trfRetainHint", "该时间段的访问明细已过保留期并被清理，维度分布暂不可用；按天与路径汇总仍然有效。")}}
     {{end}}
 
-    <section class="card list-card">
+    <section class="card">
         <div class="card-header"><span class="card-title" t="trfDimTitle">搜索词与访问维度明细</span></div>
         <div x-tabs :active='sprintf("trf-panel-%s", viewMode)'>
             <div x-tab-list t:ariaLabel="trfDimTitle|搜索词与访问维度明细">
@@ -80,120 +78,132 @@
             </div>
 
             <div x-tab-panel panel="trf-panel-paths">
-                <table x-table class="data-table">
-<template x-slot="head">
-    <th t="trfColPath">页面路径</th>
-    <th t="trfSitePV">总浏览数</th>
-    <th t="trfSiteUV">独立访客</th>
-</template>
+                <section x-list-card>
+                    <table x-table class="data-table">
+    <template x-slot="head">
+        <th t="trfColPath">页面路径</th>
+        <th t="trfSitePV">总浏览数</th>
+        <th t="trfSiteUV">独立访客</th>
+    </template>
 
-                            {{range _, p := paths}}
-                            <tr><td t:data-label="trfColPath|页面路径"><code>{{p.Path}}</code></td><td t:data-label="trfSitePV|总浏览数">{{p.Views}}</td><td t:data-label="trfSiteUV|独立访客">{{p.Visitors}}</td></tr>
-                            {{else}}
-                            <tr x-empty-row t:title="trfEmpty|暂无数据"></tr>
-                            {{end}}
-                        </table>
-                {{pgPath := .["req_path"] ?? "/admin/traffic"}}
-                <nav x-if=".Pagination" x-pagination :page=".Pagination" :path='queryURL(pageBase(pgPath, "page", "limit", "view"), "view", "paths")'></nav>
+                                {{range _, p := paths}}
+                                <tr><td t:data-label="trfColPath|页面路径"><code>{{p.Path}}</code></td><td t:data-label="trfSitePV|总浏览数">{{p.Views}}</td><td t:data-label="trfSiteUV|独立访客">{{p.Visitors}}</td></tr>
+                                {{else}}
+                                <tr x-empty-row t:title="trfEmpty|暂无数据"></tr>
+                                {{end}}
+                            </table>
+                    {{pgPath := .["req_path"] ?? "/admin/traffic"}}
+                    <nav x-if=".Pagination" x-pagination :page=".Pagination" :path='queryURL(pageBase(pgPath, "page", "limit", "view"), "view", "paths")'></nav>
+                </section>
             </div>
 
             <div x-tab-panel panel="trf-panel-trails">
-                <table x-table class="data-table">
-<template x-slot="head">
-    <th t="trfTrailLast">最后浏览时间</th>
-    <th t="trfTrailPages">浏览顺序（最近 8 页）</th>
-</template>
+                <section x-list-card>
+                    <table x-table class="data-table">
+    <template x-slot="head">
+        <th t="trfTrailLast">最后浏览时间</th>
+        <th t="trfTrailPages">浏览顺序（最近 8 页）</th>
+    </template>
 
-                        {{range _, trail := .Trails}}
-                        <tr>
-                            <td t:data-label="trfTrailLast|最后浏览时间">{{dateTimeSecond(trail.LastView)}}</td>
-                            <td class="cell-wrap" t:data-label="trfTrailPages|浏览顺序（最近 8 页）">
-                                {{range i, path := trail.Paths}}{{if i > 0}}&nbsp; {{end}}<code>{{i + 1}}. {{path}}</code>{{end}}
-                            </td>
-                        </tr>
-                        {{else}}
-                        <tr x-empty-row :title="rankEmptyTitle"></tr>
-                        {{end}}
-                        </table>
-            </div>
-            <div x-tab-panel panel="trf-panel-referrers">
-                <table x-table class="data-table">
-<template x-slot="head">
-    <th t="trfTabRef">来源域</th>
-    <th t="trfSitePV">总浏览数</th>
-    <th t="trfSiteUV">独立访客</th>
-</template>
-
-                            {{range _, r := referrers}}
+                            {{range _, trail := .Trails}}
                             <tr>
-                                <td t:data-label="trfTabRef|来源域">{{if r.Value == ""}}<span class="muted" t="trfRefNone">直接访问 / 无来源</span>{{else}}<code>{{r.Value}}</code>{{end}}</td>
-                                <td t:data-label="trfSitePV|总浏览数">{{r.Views}}</td>
-                                <td t:data-label="trfSiteUV|独立访客">{{r.Visitors}}</td>
+                                <td t:data-label="trfTrailLast|最后浏览时间">{{dateTimeSecond(trail.LastView)}}</td>
+                                <td class="cell-wrap" t:data-label="trfTrailPages|浏览顺序（最近 8 页）">
+                                    {{range i, path := trail.Paths}}{{if i > 0}}&nbsp; {{end}}<code>{{i + 1}}. {{path}}</code>{{end}}
+                                </td>
                             </tr>
                             {{else}}
                             <tr x-empty-row :title="rankEmptyTitle"></tr>
                             {{end}}
-                        </table>
+                            </table>
+                </section>
+            </div>
+            <div x-tab-panel panel="trf-panel-referrers">
+                <section x-list-card>
+                    <table x-table class="data-table">
+    <template x-slot="head">
+        <th t="trfTabRef">来源域</th>
+        <th t="trfSitePV">总浏览数</th>
+        <th t="trfSiteUV">独立访客</th>
+    </template>
+
+                                {{range _, r := referrers}}
+                                <tr>
+                                    <td t:data-label="trfTabRef|来源域">{{if r.Value == ""}}<span class="muted" t="trfRefNone">直接访问 / 无来源</span>{{else}}<code>{{r.Value}}</code>{{end}}</td>
+                                    <td t:data-label="trfSitePV|总浏览数">{{r.Views}}</td>
+                                    <td t:data-label="trfSiteUV|独立访客">{{r.Visitors}}</td>
+                                </tr>
+                                {{else}}
+                                <tr x-empty-row :title="rankEmptyTitle"></tr>
+                                {{end}}
+                            </table>
+                </section>
             </div>
 
             <div x-tab-panel panel="trf-panel-ua">
-                <table x-table class="data-table">
-<template x-slot="head">
-    <th t="trfTabUA">设备分类</th>
-    <th t="trfSitePV">总浏览数</th>
-    <th t="trfSiteUV">独立访客</th>
-</template>
+                <section x-list-card>
+                    <table x-table class="data-table">
+    <template x-slot="head">
+        <th t="trfTabUA">设备分类</th>
+        <th t="trfSitePV">总浏览数</th>
+        <th t="trfSiteUV">独立访客</th>
+    </template>
 
-                            {{range _, r := uaClasses}}
-                            <tr><td t:data-label="trfTabUA|设备分类"><code>{{r.Value}}</code></td><td t:data-label="trfSitePV|总浏览数">{{r.Views}}</td><td t:data-label="trfSiteUV|独立访客">{{r.Visitors}}</td></tr>
-                            {{else}}
-                            <tr x-empty-row :title="rankEmptyTitle"></tr>
-                            {{end}}
-                        </table>
+                                {{range _, r := uaClasses}}
+                                <tr><td t:data-label="trfTabUA|设备分类"><code>{{r.Value}}</code></td><td t:data-label="trfSitePV|总浏览数">{{r.Views}}</td><td t:data-label="trfSiteUV|独立访客">{{r.Visitors}}</td></tr>
+                                {{else}}
+                                <tr x-empty-row :title="rankEmptyTitle"></tr>
+                                {{end}}
+                            </table>
+                </section>
             </div>
 
             <div x-tab-panel panel="trf-panel-langs">
-                <table x-table class="data-table">
-<template x-slot="head">
-    <th t="trfTabLang">语言</th>
-    <th t="trfSitePV">总浏览数</th>
-    <th t="trfSiteUV">独立访客</th>
-</template>
+                <section x-list-card>
+                    <table x-table class="data-table">
+    <template x-slot="head">
+        <th t="trfTabLang">语言</th>
+        <th t="trfSitePV">总浏览数</th>
+        <th t="trfSiteUV">独立访客</th>
+    </template>
 
-                            {{range _, r := langs}}
-                            <tr>
-                                <td t:data-label="trfTabLang|语言">{{if r.Value == ""}}<span class="muted" t="trfLangNone">未上报</span>{{else}}<code>{{r.Value}}</code>{{end}}</td>
-                                <td t:data-label="trfSitePV|总浏览数">{{r.Views}}</td>
-                                <td t:data-label="trfSiteUV|独立访客">{{r.Visitors}}</td>
-                            </tr>
-                            {{else}}
-                            <tr x-empty-row :title="rankEmptyTitle"></tr>
-                            {{end}}
-                        </table>
+                                {{range _, r := langs}}
+                                <tr>
+                                    <td t:data-label="trfTabLang|语言">{{if r.Value == ""}}<span class="muted" t="trfLangNone">未上报</span>{{else}}<code>{{r.Value}}</code>{{end}}</td>
+                                    <td t:data-label="trfSitePV|总浏览数">{{r.Views}}</td>
+                                    <td t:data-label="trfSiteUV|独立访客">{{r.Visitors}}</td>
+                                </tr>
+                                {{else}}
+                                <tr x-empty-row :title="rankEmptyTitle"></tr>
+                                {{end}}
+                            </table>
+                </section>
             </div>
 
             <div x-if="showQueriesTab" x-tab-panel panel="trf-panel-queries">
-                <table x-table class="data-table">
-<template x-slot="head">
-    <th t="trfColQuery">搜索词</th>
-    <th t="trfClicks">点击</th>
-    <th t="trfImpr">曝光</th>
-    <th t="trfCtr">点击率</th>
-    <th t="trfPos">平均排名</th>
-</template>
+                <section x-list-card>
+                    <table x-table class="data-table">
+    <template x-slot="head">
+        <th t="trfColQuery">搜索词</th>
+        <th t="trfClicks">点击</th>
+        <th t="trfImpr">曝光</th>
+        <th t="trfCtr">点击率</th>
+        <th t="trfPos">平均排名</th>
+    </template>
 
-                            {{range _, q := topQueries}}
-                            <tr>
-                                <td t:data-label="trfColQuery|搜索词">{{q.Key}}</td>
-                                <td t:data-label="trfClicks|点击">{{fixed(q.Clicks, 0)}}</td>
-                                <td t:data-label="trfImpr|曝光">{{fixed(q.Impressions, 0)}}</td>
-                                <td t:data-label="trfCtr|点击率">{{ratioPercent(q.CTR, 1)}}</td>
-                                <td t:data-label="trfPos|平均排名">{{fixed(q.Position, 1)}}</td>
-                            </tr>
-                            {{else}}
-                            <tr x-empty-row t:title="trfEmpty|暂无数据"></tr>
-                            {{end}}
-                        </table>
+                                {{range _, q := topQueries}}
+                                <tr>
+                                    <td t:data-label="trfColQuery|搜索词">{{q.Key}}</td>
+                                    <td t:data-label="trfClicks|点击">{{fixed(q.Clicks, 0)}}</td>
+                                    <td t:data-label="trfImpr|曝光">{{fixed(q.Impressions, 0)}}</td>
+                                    <td t:data-label="trfCtr|点击率">{{ratioPercent(q.CTR, 1)}}</td>
+                                    <td t:data-label="trfPos|平均排名">{{fixed(q.Position, 1)}}</td>
+                                </tr>
+                                {{else}}
+                                <tr x-empty-row t:title="trfEmpty|暂无数据"></tr>
+                                {{end}}
+                            </table>
+                </section>
             </div>
         </div>
     </section>

@@ -12,7 +12,7 @@
     {* 页头常驻：手上有工程时，切换器与两个写入口不该随数据块一起消失。 *}
     <header class="page-head">
         <div class="page-actions">
-            <form x-if="len(.Projects) > 1 || hasSites" class="page-context" method="get" action="/admin/traffic/indexing">
+            <form x-if="len(.Projects) > 1 || hasSites" class="page-context" method="get" action="/admin/traffic/indexing" data-auto-filter data-filter-scope="project" data-filter-dependent="siteId">
                 {{if len(.Projects) > 1}}
                 {{yield projectFilter(id="index-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"), srOnly=true)}}
                 {{else}}
@@ -22,7 +22,7 @@
                     <option value="" t="siteFilterAll">全部站点</option>
                     <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
                 </select>
-                <button class="btn" type="submit" t="trfApply">查看</button>
+                <noscript><button class="btn" type="submit" t="trfApply">查看</button></noscript>
             </form>
             <button x-drawer-trigger
                     :src='route("admin.seo.trafficIndexSnapshotForm", "project", sel)' t="trfIdxImport">导入收录快照</button>
