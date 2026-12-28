@@ -1026,3 +1026,36 @@ node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
 - 媒体页使用 `serial=true`、`retry=false`、`requireId=true`。选取或拖入文件时记录同一队列内带有 `data-uq-field-value` 的具名字段。更改分类只影响之后选取的文件，未分类不发送 `category_id`。
 - [上传脚本](../pkg/view/ui/src/js/ui/upload_queue.ts) 按需加载。成功条目的 `wb:upload:settled` 事件在 `detail.data` 中提供回执对象。取消只中止浏览器请求，不能保证服务器已经回滚。
 - [浏览器测试](../internal/templates/static/js/media-admin-upload.test.cjs) 使用真实 Jet 页面与模拟 HTTP 回执。[隔离库测试](../public/test/media/feature/media_queue_test.go) 验证真实文件、分类、CSRF 和撤权后的数据状态。
+
+## 附：x-* 指令收缩记录（2026-12，78 → 51）
+
+本轮把 `x-*` 指令从 78 个收到 51 个；删除或合并的指令按下表对应，原块模板均保留在 `pkg/view/ui/templates` 供直接 `import`/`yield`。
+
+### 删除（25 个）
+
+| 指令 | 去向 |
+|---|---|
+| `x-aspect-lock` `x-dismiss-chip` `x-forecast-band` `x-guarded-switch` `x-hold-btn` `x-inline-edit` `x-private-val` `x-push-range` `x-reset-dot` `x-select` `x-split-btn` `x-stepper` `x-token-search` `x-vernier` | 零使用，从注册表删除 |
+| `x-bind` | 原生 `<textarea>`，保留首行换行保护 |
+| `x-time-range` | 模板内 `replace` 格式化起止时间 |
+| `x-dot-bars` | `import "/ui/dot_bars.html"` + `yield dotBarsOpen/Close` |
+| `x-budget-gauge` | `import "/ui/budget_gauge.html"` + `yield budgetGauge` |
+| `x-count-ring` | `import "/ui/count_ring.html"` + `yield countRing` |
+| `x-spending-donut` | `import "/ui/spending_donut.html"` + `yield spendingDonutOpen/Close` |
+| `x-scan-ring` | `import "/ui/scan_ring.html"` + `yield scanRing` |
+| `x-selection-count` | `import "/admin/partials/badge_shell.html"` + `yield badgeSelectionCount` |
+| `x-thumb` | `import "/admin/partials/table_thumb.html"` + `yield tableThumb` |
+| `x-options` / `x-choice` | 原生 `<select :value>` 选中 + 普通 `<option>` |
+
+### 合并（2 个）
+
+| 原指令 | 合并到 |
+|---|---|
+| `x-row-check-for` | `x-row-check`（新增 `form` 参数） |
+| `x-data-cell` | `x-data-item`（双形态：叶子 `value` 或容器正文） |
+
+### 同期写法统一
+
+- 属性取词统一 `t:attr="key|兜底"`（动态 key/条件分支除外）；旧写法门禁扩围到 `pkg/view/ui/templates`、`pkg/builder/editor/templates`、`internal/builder`。
+- 远程抽屉触发器统一 `x-drawer-trigger`（含补登记 `order:quick_action`、`order:return_new` 资源与策略）；本地 `<template>` 抽屉保留 `data-drawer-open="#id"`。
+- 剩余可选收口：ui_kit/showcase 专用的 `x-dropdown` 族 / `x-popover` / `x-modal` / `x-skeleton`；`data-write`（约 992 处）向 `x-write` / `x-drawer` / `x-action` 的写表单唯一化迁移。
