@@ -98,7 +98,7 @@ func (m *Model) ListAttributesByIDs(ctx context.Context, ids []string, projectID
 		return nil, nil
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductAttributeEntity{}).Where("id IN ?", ids).Find(&list).Error
+		return tx.WithContext(ctx).Model(&ProductAttributeEntity{}).Where("project_id = ? AND id IN ?", projectID, ids).Find(&list).Error
 	})
 	return list, err
 }

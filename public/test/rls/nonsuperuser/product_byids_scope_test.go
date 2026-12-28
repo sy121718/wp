@@ -42,33 +42,46 @@ func assertOwnOnly[T any](t *testing.T, rows []T, err error, wantID, wantProject
 
 func TestListByIDsMethods_AreProjectScoped(t *testing.T) {
 	f := newFixture(t)
+	checkListByIDsScope(t, f.admin, f.app)
+}
+
+// 管理连接也要只读本工程，避免 RLS 掩盖查询漏掉的工程条件。
+func TestListByIDsMethods_FilterEvenIfRoleBypassesRLS(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	checkListByIDsScope(t, db, db)
+}
+
+func checkListByIDsScope(t *testing.T, admin, reader *gorm.DB) {
+	t.Helper()
+	m := productmodel.NewModel(reader)
 	ctx := context.Background()
 	pA, pB := uuid.NewString(), uuid.NewString()
-	support.SeedProjectRow(t, f.admin, pA, "工程 A")
-	support.SeedProjectRow(t, f.admin, pB, "工程 B")
-	m := productmodel.NewModel(f.app)
+	support.SeedProjectRow(t, admin, pA, "工程 A")
+	support.SeedProjectRow(t, admin, pB, "工程 B")
 
 	catA, catB := uuid.NewString(), uuid.NewString()
-	seedRow(t, f.admin, "INSERT INTO product_categories (id, project_id, name, slug) VALUES (?,?,?,?)", catA, pA, "A 分类", "a-cat")
-	seedRow(t, f.admin, "INSERT INTO product_categories (id, project_id, name, slug) VALUES (?,?,?,?)", catB, pB, "B 分类", "b-cat")
+	seedRow(t, admin, "INSERT INTO product_categories (id, project_id, name, slug) VALUES (?,?,?,?)", catA, pA, "A 分类", "a-cat")
+	seedRow(t, admin, "INSERT INTO product_categories (id, project_id, name, slug) VALUES (?,?,?,?)", catB, pB, "B 分类", "b-cat")
 	tagA, tagB := uuid.NewString(), uuid.NewString()
-	seedRow(t, f.admin, "INSERT INTO product_tags (id, project_id, name, slug) VALUES (?,?,?,?)", tagA, pA, "A 标签", "a-tag")
-	seedRow(t, f.admin, "INSERT INTO product_tags (id, project_id, name, slug) VALUES (?,?,?,?)", tagB, pB, "B 标签", "b-tag")
+	seedRow(t, admin, "INSERT INTO product_tags (id, project_id, name, slug) VALUES (?,?,?,?)", tagA, pA, "A 标签", "a-tag")
+	seedRow(t, admin, "INSERT INTO product_tags (id, project_id, name, slug) VALUES (?,?,?,?)", tagB, pB, "B 标签", "b-tag")
 	brandA, brandB := uuid.NewString(), uuid.NewString()
-	seedRow(t, f.admin, "INSERT INTO product_brands (id, project_id, name, slug) VALUES (?,?,?,?)", brandA, pA, "A 品牌", "a-brand2")
-	seedRow(t, f.admin, "INSERT INTO product_brands (id, project_id, name, slug) VALUES (?,?,?,?)", brandB, pB, "B 品牌", "b-brand2")
+	seedRow(t, admin, "INSERT INTO product_brands (id, project_id, name, slug) VALUES (?,?,?,?)", brandA, pA, "A 品牌", "a-brand2")
+	seedRow(t, admin, "INSERT INTO product_brands (id, project_id, name, slug) VALUES (?,?,?,?)", brandB, pB, "B 品牌", "b-brand2")
 	attrA, attrB := uuid.NewString(), uuid.NewString()
-	seedRow(t, f.admin, "INSERT INTO product_attributes (id, project_id, key, name) VALUES (?,?,?,?)", attrA, pA, "a-color", "A 颜色")
-	seedRow(t, f.admin, "INSERT INTO product_attributes (id, project_id, key, name) VALUES (?,?,?,?)", attrB, pB, "b-color", "B 颜色")
+	seedRow(t, admin, "INSERT INTO product_attributes (id, project_id, key, name) VALUES (?,?,?,?)", attrA, pA, "a-color", "A 颜色")
+	seedRow(t, admin, "INSERT INTO product_attributes (id, project_id, key, name) VALUES (?,?,?,?)", attrB, pB, "b-color", "B 颜色")
 	prodA, prodB := uuid.NewString(), uuid.NewString()
-	seedRow(t, f.admin, "INSERT INTO products (id, project_id, name, slug) VALUES (?,?,?,?)", prodA, pA, "A 商品", "a-prod")
-	seedRow(t, f.admin, "INSERT INTO products (id, project_id, name, slug) VALUES (?,?,?,?)", prodB, pB, "B 商品", "b-prod")
+	seedRow(t, admin, "INSERT INTO products (id, project_id, name, slug) VALUES (?,?,?,?)", prodA, pA, "A 商品", "a-prod")
+	seedRow(t, admin, "INSERT INTO products (id, project_id, name, slug) VALUES (?,?,?,?)", prodB, pB, "B 商品", "b-prod")
 	varA, varB := uuid.NewString(), uuid.NewString()
-	seedRow(t, f.admin, "INSERT INTO product_variants (id, product_id, sku_code) VALUES (?,?,?)", varA, prodA, "SKU-A")
-	seedRow(t, f.admin, "INSERT INTO product_variants (id, product_id, sku_code) VALUES (?,?,?)", varB, prodB, "SKU-B")
+	seedRow(t, admin, "INSERT INTO product_variants (id, product_id, sku_code) VALUES (?,?,?)", varA, prodA, "SKU-A")
+	seedRow(t, admin, "INSERT INTO product_variants (id, product_id, sku_code) VALUES (?,?,?)", varB, prodB, "SKU-B")
 
 	both := func(idA, idB string) []string { return []string{idA, idB} }
 
+	pOther := uuid.NewString()
+	support.SeedProjectRow(t, admin, pOther, "工程 C")
 	t.Run("ListCategoriesByIDs", func(t *testing.T) {
 		rows, err := m.ListCategoriesByIDs(ctx, both(catA, catB), pA)
 		assertOwnOnly(t, rows, err, catA, pA, "作用域 A",
@@ -114,26 +127,24 @@ func TestListByIDsMethods_AreProjectScoped(t *testing.T) {
 	})
 
 	t.Run("ListVariantsByIDs", func(t *testing.T) {
-
-		rows, err := m.ListVariantsByIDs(ctx, both(varA, varB), pA)
-		if err != nil {
-			t.Fatalf("读变体失败：%v", err)
-		}
-		if len(rows) != 2 {
-			t.Fatalf("变体表当前无策略、作用域对它不构成过滤（应返回 2 行），实际 %d 行", len(rows))
-		}
-
-		owners, err := m.ListProductsByIDs(ctx, []string{prodA, prodB}, pA)
-		if err != nil {
-			t.Fatalf("解析变体归属商品失败：%v", err)
-		}
-		if len(owners) != 1 || owners[0].ID != prodA {
-			t.Fatalf("作用域 A 下按归属商品解析应只拿到工程 A 的商品，实际 %+v", owners)
+		for _, tc := range []struct{ project, variant, product string }{{pA, varA, prodA}, {pB, varB, prodB}} {
+			rows, err := m.ListVariantsByIDs(ctx, both(varA, varB), tc.project)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(rows) != 1 || rows[0].ID != tc.variant || rows[0].ProductID != tc.product {
+				t.Fatalf("工程 %s 只能读到变体 %s 及其所属商品 %s，实际 %+v", tc.project, tc.variant, tc.product, rows)
+			}
+			owners, err := m.ListProductsByIDs(ctx, both(prodA, prodB), tc.project)
+			assertOwnOnly(t, owners, err, tc.product, tc.project, "所属商品", func(p *productmodel.ProductEntity) string { return p.ID }, func(p *productmodel.ProductEntity) string { return p.ProjectID })
 		}
 	})
-
-	pOther := uuid.NewString()
-	support.SeedProjectRow(t, f.admin, pOther, "工程 C")
+	if rows, err := m.ListVariantsByIDs(ctx, both(varA, varB), pOther); err != nil || len(rows) != 0 {
+		t.Fatalf("工程 C 读变体应为 0 行，实际 %d 行（err=%v）", len(rows), err)
+	}
+	if rows, err := m.ListProductsByIDs(ctx, both(prodA, prodB), pOther); err != nil || len(rows) != 0 {
+		t.Fatalf("工程 C 读商品应为 0 行，实际 %d 行（err=%v）", len(rows), err)
+	}
 	if rows, err := m.ListCategoriesByIDs(ctx, both(catA, catB), pOther); err != nil || len(rows) != 0 {
 		t.Fatalf("作用域 C 读分类应 0 行，实际 %d 行（err=%v）", len(rows), err)
 	}
@@ -262,6 +273,9 @@ func TestListByIDsMethods_RejectEmptyProject(t *testing.T) {
 		t.Fatalf("空工程 id 应返回 rls.ErrInvalidProjectID，实际 %v", err)
 	}
 	if _, err := m.ListAttributesByIDs(ctx, ids, ""); !errorsIsInvalidProjectID(err) {
+		t.Fatalf("空工程 id 应返回 rls.ErrInvalidProjectID，实际 %v", err)
+	}
+	if _, err := m.ListProductsByIDs(ctx, ids, ""); !errorsIsInvalidProjectID(err) {
 		t.Fatalf("空工程 id 应返回 rls.ErrInvalidProjectID，实际 %v", err)
 	}
 	if _, err := m.ListVariantsByIDs(ctx, ids, ""); !errorsIsInvalidProjectID(err) {

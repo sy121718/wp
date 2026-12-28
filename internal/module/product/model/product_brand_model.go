@@ -104,7 +104,7 @@ func (m *Model) ListBrandsByIDs(ctx context.Context, ids []string, projectID str
 		return nil, nil
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductBrandEntity{}).Where("id IN ?", ids).Find(&list).Error
+		return tx.WithContext(ctx).Model(&ProductBrandEntity{}).Where("project_id = ? AND id IN ?", projectID, ids).Find(&list).Error
 	})
 	return list, err
 }

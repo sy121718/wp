@@ -154,7 +154,7 @@ func (m *Model) ListTagsByIDs(ctx context.Context, ids []string, projectID strin
 		return nil, nil
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductTagEntity{}).Where("id IN ?", ids).Find(&list).Error
+		return tx.WithContext(ctx).Model(&ProductTagEntity{}).Where("project_id = ? AND id IN ?", projectID, ids).Find(&list).Error
 	})
 	return list, err
 }
@@ -335,7 +335,7 @@ func (m *Model) ListProductsByIDs(ctx context.Context, ids []string, projectID s
 		return nil, nil
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductEntity{}).Where("id IN ?", ids).Find(&list).Error
+		return tx.WithContext(ctx).Model(&ProductEntity{}).Where("project_id = ? AND id IN ?", projectID, ids).Find(&list).Error
 	})
 	return list, err
 }
