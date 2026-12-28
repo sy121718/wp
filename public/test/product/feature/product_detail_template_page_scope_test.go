@@ -18,6 +18,7 @@ import (
 	producthttp "go_wp/internal/module/product/inbound/http"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
+	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -59,7 +60,7 @@ func newTemplateScopePageEngine(t *testing.T) (*web.Router, *projectScopeFixture
 	api := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, DetailDeps: productservice.DetailTemplateDeps{
 		Templates: base.templates, Instances: base.pres, Products: base.products, Projects: base.projects,
 	}})
-	engine.Page().GET("/admin/products/template", handle.ProductDetailTemplatePageWithSites(nil))
+	engine.Page().GET("/admin/products/template", handle.ProductDetailTemplatePageWithSites(projectservice.NewSiteService(base.db, nil)))
 	if err := engine.Group("/admin/products/template").BindViews(); err != nil {
 		t.Fatal(err)
 	}

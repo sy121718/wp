@@ -8,6 +8,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	publish "go_wp/pkg/publish"
@@ -264,6 +265,47 @@ func (s *Service) QueryPublishRecords(ctx context.Context, req *productdto.Produ
 	return result, nil
 }
 
+// MatchPublishRecordSites 每个详情站点只交付一次；同商品的其他角色不提供详情重发操作。
+func MatchPublishRecordSites(ctx context.Context, sites projectcontract.SiteReader, projectID string, rows []productdto.PublishRecordRowResp) error {
+	hasDetail := false
+	for i := range rows {
+		rows[i].DetailSites = nil
+		for _, lang := range rows[i].Langs {
+			if lang.InstanceRole == "detail" && lang.SiteID != "" {
+				hasDetail = true
+				break
+			}
+		}
+	}
+	if sites == nil || !hasDetail {
+		return nil
+	}
+	list, err := sites.ListSites(ctx, projectID)
+	if err != nil {
+		return err
+	}
+	byID := make(map[string]productdto.PublishRecordSiteResp, len(list))
+	for _, site := range list {
+		if site.ID != "" && site.ProjectID == projectID {
+			byID[site.ID] = productdto.PublishRecordSiteResp{ID: site.ID, Name: site.Name, Code: site.Code}
+		}
+	}
+	for i := range rows {
+		row := &rows[i]
+		seen := make(map[string]bool)
+		for _, lang := range row.Langs {
+			if lang.InstanceRole != "detail" || seen[lang.SiteID] {
+				continue
+			}
+			if site, ok := byID[lang.SiteID]; ok {
+				seen[site.ID] = true
+				row.DetailSites = append(row.DetailSites, site)
+			}
+		}
+	}
+	return nil
+}
+
 // publishRowsOf 把读模型的行还原成发布记录行：明细在 SQL 里已经按
 // 「实例新→旧、语言升序」排好，这里逐语言再稳一遍，与页面显示的旧口径一致。
 func publishRowsOf(rows []productmodel.PublishRecordPageRow) []productdto.PublishRecordRowResp {
@@ -278,6 +320,7 @@ func publishRowsOf(rows []productmodel.PublishRecordPageRow) []productdto.Publis
 		}
 		for _, f := range r.Facts {
 			row.Langs = append(row.Langs, productdto.PublishRecordLangResp{
+				SiteID: f.SiteID, InstanceRole: f.InstanceRole,
 				Lang:            f.Lang,
 				OnlinePath:      f.ActivePath,
 				Online:          f.Active,

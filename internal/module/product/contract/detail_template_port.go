@@ -10,7 +10,8 @@ type DetailTemplateCandidateView struct {
 }
 
 type BoundTemplateView struct {
-	Exists bool
+	RequiresSite bool
+	Exists       bool
 
 	TemplateID string
 

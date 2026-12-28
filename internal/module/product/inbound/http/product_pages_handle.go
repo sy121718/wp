@@ -348,6 +348,9 @@ func (h *ProductHandle) ProductPublishRecordPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := productservice.MatchPublishRecordSites(ctx, h.sites, scope.ProjectID, result.Records); err != nil {
+		return nil, err
+	}
 	return web.Data{
 		"Scope": scope, "Query": req, "Records": result}, nil
 }

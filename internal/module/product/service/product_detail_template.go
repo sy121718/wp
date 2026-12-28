@@ -121,9 +121,9 @@ func PublishDetailTemplate(ctx context.Context, deps DetailTemplateDeps, project
 }
 
 func UpdateDetailTemplateURL(ctx context.Context, instances DetailTemplateInstancePort,
-	projectID, productID, newPath string, withRedirect bool) error {
-	projectID, productID, newPath = strings.TrimSpace(projectID), strings.TrimSpace(productID), strings.TrimSpace(newPath)
-	if productID == "" {
+	projectID, siteID, productID, newPath string, withRedirect bool) error {
+	projectID, siteID, productID, newPath = strings.TrimSpace(projectID), strings.TrimSpace(siteID), strings.TrimSpace(productID), strings.TrimSpace(newPath)
+	if siteID == "" || productID == "" {
 		return productenums.Err(productenums.ErrInvalidParam)
 	}
 	if newPath == "" {
@@ -133,9 +133,9 @@ func UpdateDetailTemplateURL(ctx context.Context, instances DetailTemplateInstan
 		return productenums.Err(productenums.ErrDetailTemplateUnavailable)
 	}
 	_, err := instances.UpdateURL(ctx, &presentationcontract.UpdateURLReq{
-		EntityType:   productcontract.EntityTypeProduct,
-		EntityID:     productID,
-		ProjectID:    projectID,
+		EntityType: productcontract.EntityTypeProduct,
+		EntityID:   productID,
+		ProjectID:  projectID, SiteID: siteID,
 		NewPath:      newPath,
 		WithRedirect: withRedirect,
 	})
@@ -143,16 +143,16 @@ func UpdateDetailTemplateURL(ctx context.Context, instances DetailTemplateInstan
 }
 
 func ApplyDetailTemplate(ctx context.Context, instances DetailTemplateInstancePort,
-	projectID, productID, templateID string) error {
-	projectID, productID, templateID = strings.TrimSpace(projectID), strings.TrimSpace(productID), strings.TrimSpace(templateID)
-	if productID == "" {
+	projectID, siteID, productID, templateID string) error {
+	projectID, siteID, productID, templateID = strings.TrimSpace(projectID), strings.TrimSpace(siteID), strings.TrimSpace(productID), strings.TrimSpace(templateID)
+	if siteID == "" || productID == "" {
 		return productenums.Err(productenums.ErrInvalidParam)
 	}
 	if instances == nil {
 		return productenums.Err(productenums.ErrDetailTemplateUnavailable)
 	}
 	_, err := instances.Rebuild(ctx, &presentationcontract.RebuildReq{
-		EntityID: productID, ProjectID: projectID, TemplateID: templateID,
+		EntityType: productcontract.EntityTypeProduct, EntityID: productID, ProjectID: projectID, SiteID: siteID, TemplateID: templateID,
 	})
 	return err
 }
@@ -350,13 +350,51 @@ func (s *Service) QueryDetailTemplatePicker(ctx context.Context, projectID strin
 	return candidates, defaultID, nil
 }
 
+// QueryDetailPublication 在站点选定后才读取该站商品实例，禁止把其他站的实例当作本次操作对象。
+func (s *Service) QueryDetailPublication(ctx context.Context, projectID, productID, siteID string, sites projectcontract.SiteReader) (*productcontract.DetailPublication, error) {
+	list, selected, err := TemplateSites(ctx, sites, projectID, siteID, true)
+	if err != nil {
+		return nil, err
+	}
+	out := &productcontract.DetailPublication{Sites: list, SiteID: selected, Available: s.presentations != nil && s.settingsTemplates != nil}
+	if !out.Available || selected == "" {
+		return out, nil
+	}
+	out.Templates, out.DefaultTemplateID, err = s.QueryDetailTemplatePicker(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	out.Bound, err = s.boundDetailTemplate(ctx, projectID, productID, selected)
+	if err != nil {
+		return nil, err
+	}
+	out.Online = out.Bound.Exists && (out.Bound.Status == "active" || out.Bound.Status == "published")
+	if out.Bound.TemplateID != "" {
+		for _, tpl := range out.Templates {
+			if tpl.ID == out.Bound.TemplateID {
+				out.TemplateName = tpl.Name
+				break
+			}
+		}
+	}
+	return out, nil
+}
+
 func (s *Service) QueryBoundDetailTemplate(ctx context.Context, projectID, productID string) (productcontract.BoundTemplateView, error) {
+	return s.boundDetailTemplate(ctx, projectID, productID, "")
+}
+
+func (s *Service) boundDetailTemplate(ctx context.Context, projectID, productID, siteID string) (productcontract.BoundTemplateView, error) {
 	if s.presentations == nil || productID == "" {
 		return productcontract.BoundTemplateView{}, nil
 	}
 	inst, err := s.presentations.GetByEntity(ctx, &presentationcontract.GetByEntityReq{
+		SiteID:     siteID,
 		EntityType: productcontract.EntityTypeProduct, EntityID: productID, ProjectID: projectID,
 	})
+	if status, ok := facing.StatusOf(err); ok && status == http.StatusConflict && siteID == "" {
+		return productcontract.BoundTemplateView{RequiresSite: true}, nil
+	}
 	if status, ok := facing.StatusOf(err); ok && status == http.StatusNotFound {
 		return productcontract.BoundTemplateView{}, nil
 	}

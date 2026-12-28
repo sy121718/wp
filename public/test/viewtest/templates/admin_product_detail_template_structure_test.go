@@ -1,25 +1,30 @@
 package templates
 
 import (
+	productcontract "go_wp/internal/module/product/contract"
+	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/view"
 	"golang.org/x/net/html"
 	"strings"
 	"testing"
-	"time"
 )
 
 func detailTemplatePageData(published bool) map[string]any {
 	p := groupDProductRow()
 
 	return groupDData(map[string]any{
-		"Scope":     map[string]any{"ProjectID": "pr1", "Projects": groupDProjects()},
-		"Available": true, "Product": p, "DetailPath": "/products/p-one",
+		"Scope":   map[string]any{"ProjectID": "pr1", "Projects": groupDProjects()},
+		"Product": p, "DetailPath": "/products/p-one",
 		"canAccess": func(string, ...string) bool { return true },
-		"Templates": []map[string]any{
-			{"ID": "tpl1", "Name": "活动版式详情页", "DraftVersion": 1, "UpdatedAt": time.Time{}},
-			{"ID": "tpl2", "Name": "极简详情页", "DraftVersion": 3, "UpdatedAt": time.Time{}},
+		"Publication": &productcontract.DetailPublication{
+			Available: true, Sites: []projectcontract.SiteResp{{ID: "site-b", Name: "乙站", Code: "B"}}, SiteID: "site-b", Online: published,
+			Templates: []productcontract.DetailTemplateCandidateView{
+				{ID: "tpl1", Name: "活动版式详情页", DraftVersion: 1},
+				{ID: "tpl2", Name: "极简详情页", DraftVersion: 3},
+			},
+			Bound:             productcontract.BoundTemplateView{Exists: published, URLPath: "/products/p-one", Status: "active", TemplateID: "tpl1", RenderMode: "template"},
+			DefaultTemplateID: "tpl1", TemplateName: "活动版式详情页",
 		},
-		"Bound":             map[string]any{"Exists": published, "URLPath": "/products/p-one", "Status": "active", "TemplateID": "tpl1"},
-		"DefaultTemplateID": "tpl1",
 	})
 }
 
@@ -70,8 +75,8 @@ func TestDetailTemplateWritesUseHTMLForms(t *testing.T) {
 
 		if n := len(peAll(f, func(m *html.Node) bool {
 			return peEl(m, "input") && peAttr(m, "name") == "csrf_token"
-		})); n != 0 {
-			t.Fatalf("%s 表单里仍有 csrf_token 隐藏域 %d 个（基座发 X-CSRF-Token 头）", api, n)
+		})); n != 1 {
+			t.Fatalf("%s 公共表单应有一个 csrf_token，实际 %d", api, n)
 		}
 
 		btn := peAll(f, func(m *html.Node) bool { return peEl(m, "button") && peAttr(m, "type") == "submit" })
@@ -81,7 +86,7 @@ func TestDetailTemplateWritesUseHTMLForms(t *testing.T) {
 		if !peHasAttr(btn[0], "data-requires-js") || !peHasAttr(btn[0], "hidden") || !peHasAttr(btn[0], "disabled") {
 			t.Fatalf("%s 的提交按钮缺少 data-requires-js/hidden/disabled 三者之一", api)
 		}
-		if n := len(peAll(f, func(m *html.Node) bool { return peEl(m, "p") && peHasAttr(m, "data-write-status") })); n != 1 {
+		if n := len(peAll(f, func(m *html.Node) bool { return peHasAttr(m, "data-write-status") && peAttr(m, "role") == "status" })); n != 1 {
 			t.Fatalf("%s 表单应有 1 个 data-write-status 结论行，实际 %d", api, n)
 		}
 	}
@@ -122,5 +127,45 @@ func TestDetailTemplateUnpublishedShowsPublishOnly(t *testing.T) {
 	}
 	if !strings.Contains(out, "发布详情页") {
 		t.Fatal("未发布态应给出首次发布入口")
+	}
+}
+
+func TestDetailTemplateRequiresSelectedSiteAndCapability(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		available bool
+		site      string
+		write     bool
+	}{
+		{"无站点", true, "", true}, {"能力未装配", false, "site-b", true}, {"只读", true, "site-b", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data := detailTemplatePageData(true)
+			pub := data["Publication"].(*productcontract.DetailPublication)
+			pub.Available = tc.available
+			pub.SiteID = tc.site
+			data["canAccess"] = func(_ string, method ...string) bool { return len(method) == 0 || method[0] != "POST" || tc.write }
+			if !tc.write {
+				data["resource"] = func(string, string) *view.Resource { return nil }
+			}
+			out := assertGroupDPage(t, "product_detail_template", data, "detail-template-site")
+			if strings.Contains(out, `action="/api/product/detail-template/`) {
+				t.Fatal("不可写时不应输出发布表单")
+			}
+		})
+	}
+}
+func TestDetailTemplateBindsEveryWriteToSelectedSite(t *testing.T) {
+	for _, published := range []bool{true, false} {
+		root, _ := renderDetailTemplatePage(t, published)
+		for api, form := range detailTemplateWriteForms(root) {
+			if !strings.HasPrefix(api, "/api/product/detail-template/") {
+				continue
+			}
+			fields := peAll(form, func(n *html.Node) bool { return peAttr(n, "name") == "siteId" })
+			if len(fields) != 1 || peAttr(fields[0], "value") != "site-b" {
+				t.Fatalf("%s 未绑定目标站点", api)
+			}
+		}
 	}
 }

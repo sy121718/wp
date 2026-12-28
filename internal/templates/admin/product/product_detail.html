@@ -63,6 +63,9 @@
 
     <section class="card card-body">
         <h2 class="card-title" t="pdPublishTitle">发布与模板</h2>
+        {{if .TplPanel?.Bound?.RequiresSite ?? false}}
+        <p class="text-mute" t="siteSelectReq">请选择站点</p>
+        {{else}}
         <dl x-data-list>
             <div x-data-item t:label="pdPublishStatus|发布状态">
                 {{if boundExists}}
@@ -89,6 +92,7 @@
                 {{end}}
             </div>
         </dl>
+        {{end}}
         <div class="action-row">
             <a x-can class="btn btn-ghost" :href='route("admin.product.template", "project", selectedProject, "product", p.ID)' t="pdManageTpl">发布设置与模板</a>
             <a x-can class="btn btn-ghost" :href='queryURL("/admin/content-templates", "project", selectedProject, "entityType", "product")' t="pdManageTplList">管理模板</a>

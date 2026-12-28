@@ -26,7 +26,19 @@ type LaunchPublicationRow struct {
 	SiteName, SiteCode, Lang, State, Path string
 }
 
+type DetailPublication struct {
+	Sites             []projectcontract.SiteResp
+	SiteID            string
+	Available         bool
+	Templates         []DetailTemplateCandidateView
+	DefaultTemplateID string
+	Bound             BoundTemplateView
+	TemplateName      string
+	Online            bool
+}
+
 type ProductPageReader interface {
+	QueryDetailPublication(ctx context.Context, projectID, productID, siteID string, sites projectcontract.SiteReader) (*DetailPublication, error)
 	VariantForm(ctx context.Context, projectID, productID, variantID string) (*productdto.VariantFormResp, error)
 	QueryLaunchPublication(ctx context.Context, projectID, productID string, sites ProductSites) (*LaunchPublication, error)
 	QueryDetailTemplates(context.Context, string) ([]DetailTemplateCandidateView, error)

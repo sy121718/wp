@@ -25,6 +25,12 @@ func publishRecordRequest(t *testing.T, h *ProductHandle, target string) *httpte
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(engine)
 	pageview.SetAdminPort(pageview.AdminPort{
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if method == http.MethodPost && path == "/api/product/detail-template/apply" {
+				return &pageview.Resource{URL: path, Title: path}
+			}
+			return nil
+		},
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
 			return method == http.MethodPost && path == "/api/product/detail-template/apply"
 		},
@@ -53,20 +59,27 @@ func TestProductPublishRecordPageRendersStates(t *testing.T) {
 				HasInstance: true, Online: true, Stale: true,
 				PublishedAt: published, ArtifactVersion: 7, ArtifactHash: "abc123",
 				Langs: []productdto.PublishRecordLangResp{{
-					Lang: "zh-CN", Online: true, OnlinePath: "/products/live",
+					SiteID: "s1", InstanceRole: "detail", Lang: "zh-CN", Online: true, OnlinePath: "/products/live",
 					PublishedAt: published, ArtifactVersion: 7, ArtifactHash: "abc123",
 				}},
 			},
 			{
 				ProductID: "prod-2", ProductName: "有实例没上线", ProductSlug: "draft",
 				HasInstance: true,
-				Langs:       []productdto.PublishRecordLangResp{{Lang: "zh-CN"}},
+				Langs: []productdto.PublishRecordLangResp{
+					{SiteID: "s1", InstanceRole: "detail", Lang: "zh-CN"},
+					{SiteID: "s2", InstanceRole: "detail", Lang: "zh-CN"},
+					{SiteID: "s1", InstanceRole: "detail", Lang: "en-US"},
+					{SiteID: "s3", InstanceRole: "archive"},
+				},
 			},
 			{ProductID: "prod-3", ProductName: "没建实例", ProductSlug: "none"},
 		}
 	})
 	reader := &publicationReaderStub{publishView: view}
-	h := &ProductHandle{svc: reader, reader: reader}
+	h := &ProductHandle{svc: reader, reader: reader, sites: &wave2dSiteReaderStub{sites: []projectdto.SiteResp{
+		{ID: "s1", ProjectID: "p1", Name: "甲站", Code: "A"}, {ID: "s2", ProjectID: "p1", Name: "乙站", Code: "B"}, {ID: "s3", ProjectID: "p1", Name: "归档站", Code: "C"},
+	}}}
 
 	rec := publishRecordRequest(t, h, "/admin/products/publish-records?project=p1&status=active&keyword=%E5%95%86")
 	body := rec.Body.String()
@@ -88,6 +101,9 @@ func TestProductPublishRecordPageRendersStates(t *testing.T) {
 
 	if n := strings.Count(body, "/api/product/detail-template/apply"); n != 2 {
 		t.Fatalf("「重新发布」应只出现在两行有实例的记录上，实际 %d 处", n)
+	}
+	if !strings.Contains(body, `name="siteId" value="s1"`) || strings.Count(body, `value="s1"`) != 2 || strings.Count(body, `value="s2"`) != 1 || strings.Contains(body, "归档站") || !strings.Contains(body, "请选择站点") {
+		t.Fatal("单站重发应提交隐藏站点，多站必须选择，排除归档实例并按站点去重")
 	}
 	if len(reader.publishReqs) != 1 {
 		t.Fatalf("发布记录应只查一次，实际 %d 次", len(reader.publishReqs))
@@ -142,4 +158,21 @@ func publishRecordListStub(change func(*productcontract.PublishRecordList)) *pro
 	r := &productcontract.PublishRecordList{Records: []productdto.PublishRecordRowResp{}, Page: 1, Limit: 20}
 	change(r)
 	return r
+}
+
+func TestProductPublishRecordsWithoutSiteReaderAreReadOnly(t *testing.T) {
+	view := publishRecordListStub(func(v *productcontract.PublishRecordList) {
+		v.Total = 1
+		v.Records = []productdto.PublishRecordRowResp{{
+			ProductID: "p1", ProductName: "已有实例", HasInstance: true,
+			Langs:       []productdto.PublishRecordLangResp{{SiteID: "s1", InstanceRole: "detail"}},
+			DetailSites: []productdto.PublishRecordSiteResp{{ID: "s1", Name: "旧站点"}},
+		}}
+	})
+	reader := &publicationReaderStub{publishView: view}
+	rec := publishRecordRequest(t, &ProductHandle{svc: reader, reader: reader}, "/admin/products/publish-records?project=p1")
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(body, "已有实例") || strings.Contains(body, "旧站点") || strings.Contains(body, "/api/product/detail-template/apply") {
+		t.Fatal("缺少站点读取能力时应保留记录，不应用旧站点重发")
+	}
 }

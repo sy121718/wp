@@ -34,7 +34,9 @@ type PublishRecordPageRow struct {
 
 // PublishRecordFactRow 是一条「实例 × 语言」发布事实的最小投影（一商品内多实例/多语言各自一行）。
 type PublishRecordFactRow struct {
-	Lang string
+	SiteID       string
+	InstanceRole string
+	Lang         string
 
 	ActivePath string
 
@@ -115,6 +117,7 @@ const publishRecordPageSQL = "WITH %[1]s AS (?), " +
 	"LIMIT ?::bigint OFFSET (SELECT p.page_index * ?::bigint FROM page_no p)) " +
 	"SELECT pg.id AS product_id, pg.name AS product_name, pg.slug AS product_slug, " +
 	"COALESCE(jsonb_agg(jsonb_build_object(" +
+	"'SiteID', d.site_id, 'InstanceRole', d.instance_role, " +
 	"'Lang', CASE WHEN d.presentation_id IS NULL THEN '' ELSE COALESCE(d.lang, '') END, " +
 	"'ActivePath', COALESCE(d.active_path, ''), " +
 	"'ArtifactVersion', COALESCE(d.version, 0), " +
@@ -131,7 +134,7 @@ const publishRecordPageSQL = "WITH %[1]s AS (?), " +
 	"capped.total AS total_count, page_no.page_index + 1 AS page " +
 	"FROM capped CROSS JOIN page_no LEFT JOIN page pg ON TRUE " +
 	"LEFT JOIN LATERAL (" +
-	"SELECT i.id, i.update_time, i.stale, " +
+	"SELECT i.id, i.site_id, i.instance_role, i.update_time, i.stale, " +
 	"(i.active_artifact_id IS NOT NULL) AS active, " +
 	"pp.presentation_id, pp.lang, pp.active_path, " +
 	"pp.artifact_id AS publication_artifact_id, pp.artifact_hash AS publication_hash, " +

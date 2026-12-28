@@ -23,7 +23,7 @@ func TestDetailTemplateWriteValidatesBeforeUsingDependencies(t *testing.T) {
 			return productservice.CreateDetailTemplate(context.Background(), productservice.DetailTemplateDeps{}, "p", "  ", "")
 		}, productenums.ErrDetailTemplateNameRequired},
 		{"空白路径", func() error {
-			return productservice.UpdateDetailTemplateURL(context.Background(), nil, "p", "id", "  ", true)
+			return productservice.UpdateDetailTemplateURL(context.Background(), nil, "p", "site-1", "id", "  ", true)
 		}, productenums.ErrDetailTemplatePathRequired},
 		{"空白实例", func() error {
 			return productservice.ReapplyDetailTemplatePreset(context.Background(), nil, &productdto.DetailTemplateModeReapplyReq{InstanceID: " "})

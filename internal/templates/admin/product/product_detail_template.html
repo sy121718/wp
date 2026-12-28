@@ -1,165 +1,115 @@
 {* @route GET /admin/products/template *}
-{* 商品发布设置：只读发布事实 + 首次发布 / 切换模板 / 改 URL。命名模板的列表与新建在内容模板页。 *}
 {{extends "../layout.html"}}
-{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{.Product.Name}}{{end}}
-{{block topbarTitle()}}{{ t("tplTitle", "商品详情页模板") }}{{if .Product && .Product.Name != ""}}：{{.Product.Name}}{{end}}{{end}}
+{{block topbarTitle()}}{{ t("tplTitle", "商品详情页模板") }} · {{.Product.Name}}{{end}}
 {{block body()}}
-
-{{selectedProject := .Scope.ProjectID}}
-{{selectedSiteID := .SelectedSiteID ?? ""}}
-{{if selectedSiteID == ""}}{{selectedSiteID = .SiteID ?? ""}}{{end}}
-{{hasSites := len(.Sites) > 0}}
-{{boundExists := .Bound?.Exists ?? false}}
-{{boundID := .Bound?.TemplateID ?? ""}}
-{{boundStatus := .Bound?.Status ?? ""}}
-{{boundURL := .Bound?.URLPath ?? ""}}
-{{boundMode := .Bound?.RenderMode ?? ""}}
-{{defaultID := .DefaultTemplateID ?? ""}}
-{{detailPath := .DetailPath ?? ""}}
-{{boundName := ""}}{{defaultName := ""}}
-{{range _, tpl := .Templates}}
-    {{if tpl.ID == boundID}}{{boundName = tpl.Name}}{{end}}
-    {{if tpl.ID == defaultID}}{{defaultName = tpl.Name}}{{end}}
-{{end}}
+{{project := .Scope.ProjectID}}
+{{pub := .Publication}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-nav">
-            {{if boundExists}}
-                {{if boundStatus == "active" || boundStatus == "published"}}
-                    <span x-badge tone="success" t="pPubActive">已上线</span>
-                {{else}}
-                    <span x-badge tone="warning" t="pPubStatusDraft">有实例未上线</span>
-                {{end}}
-            {{else}}
-                <span x-badge tone="mute" t="pPubStatusNone">未建实例</span>
-            {{end}}
+            <a x-can class="btn btn-ghost" :href='route("admin.product.detail", "project", project, "product", .Product.ID)' t="pdBackDetail">返回商品详情</a>
         </div>
-        <div class="page-actions">
-            <a x-can class="btn btn-ghost" :href='route("admin.product.detail", "project", selectedProject, "product", .Product.ID)'>← {{ t("pdBackDetail", "返回商品详情") }}</a>
-            <form x-if="len(.Scope.Projects) > 1" class="page-context" method="get" action="/admin/products/template">
-                <input type="hidden" name="product" :value=".Product.ID">
-                {{yield projectFilter(id="detail-template-project", projects=.Scope.Projects, selected=selectedProject, label=t("uiFieldProj", "站点工程"), srOnly=true, auto=true)}}
-            </form>
-        </div>
+        <form class="page-context" method="get" action="/admin/products/template">
+            <input type="hidden" name="project" :value="project">
+            <input type="hidden" name="product" :value=".Product.ID">
+            <select x-field filter id="detail-template-site" class="form-select" name="siteId" t:label="siteFilterLabel|站点"
+                    data-auto-submit required :value="pub.SiteID">
+                <option x-if='pub.SiteID == ""' value="" t="siteSelectReq">请选择站点</option>
+                <option x-for="site in pub.Sites" :value="site.ID">{{site.Name}} ({{site.Code}})</option>
+            </select>
+        </form>
     </header>
-
-    <section x-if="not .Available" class="card card-body">
-        <div x-alert tone="warning">{{ t("tplDepsMiss", "详情页模板能力未装配（缺少内容模板或自动发布契约）") }}</div>
-    </section>
-
-    <p class="form-hint badge" role="status" hidden></p>
-
     <section class="card card-body">
         <h2 class="card-title" t="tplPublishTitle">发布详情</h2>
+        {{if not pub.Available}}
+            <div x-alert tone="warning">{{t("tplDepsMiss", "详情页模板能力未装配（缺少内容模板或自动发布契约）")}}</div>
+        {{else if pub.SiteID == ""}}
+            <div x-empty>{{t("siteSelectReq", "请选择站点")}}</div>
+        {{else}}
         <dl x-data-list>
             <div x-data-item t:label="pdPublishStatus|发布状态">
-                {{if boundExists}}
-                    {{if boundStatus == "active" || boundStatus == "published"}}
-                        <span x-badge tone="success" t="pPubActive">已上线</span>
-                    {{else}}
-                        <span x-badge tone="warning" t="pPubStatusDraft">有实例未上线</span>
-                    {{end}}
+                {{if pub.Online}}
+                    <span x-badge tone="success" t="pPubActive">已上线</span>
+                {{else if pub.Bound.Exists}}
+                    <span x-badge tone="warning" t="pPubStatusDraft">有实例未上线</span>
                 {{else}}
                     <span x-badge tone="mute" t="pPubStatusNone">未建实例</span>
                 {{end}}
             </div>
             <div x-data-item t:label="pdOnlineURL|线上地址">
-                {{if boundExists}}
-                    {{if boundURL}}<a :href="boundURL" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>
-                    {{else}}<span class="text-mute" t="pPubPathUnknown">线上路径未登记</span>{{end}}
+                {{if not pub.Bound.Exists}}
+                    <code>{{.DetailPath}}</code>
+                {{else if pub.Bound.URLPath}}
+                    <code>{{pub.Bound.URLPath}}</code>
                 {{else}}
-                    <code>{{detailPath}}</code>
+                    <span class="text-mute" t="pPubPathUnknown">线上路径未登记</span>
                 {{end}}
             </div>
             <div x-data-item t:label="pdTplNow|当前模板">
-                {{if boundName != ""}}{{boundName}}
-                {{else if defaultName != ""}}{{t("pdCurTplDefault", "类型默认模板")}}
-                {{else}}<span class="text-mute">—</span>{{end}}
+                {{if pub.TemplateName}}{{pub.TemplateName}}
+                {{else if !pub.Bound.TemplateID && pub.DefaultTemplateID}}<span t="pdCurTplDefault">类型默认模板</span>
+                {{else}}—{{end}}
             </div>
             <div x-data-item t:label="pdRenderMode|渲染方式">
-                {{if boundExists}}
-                    {{if boundMode == "document"}}<span x-badge tone="info" t="pdDocumentMode">独立文档</span>
-                    {{else}}<span x-badge tone="mute" t="pdTplModeTpl">跟随模板</span>{{end}}
-                {{else}}
-                    <span class="text-mute">—</span>
-                {{end}}
+                {{if not pub.Bound.Exists}}—
+                {{else if pub.Bound.RenderMode == "document"}}<span x-badge tone="info" t="pdDocumentMode">独立文档</span>
+                {{else}}<span x-badge tone="mute" t="pdTplModeTpl">跟随模板</span>{{end}}
             </div>
         </dl>
+        {{end}}
         <div class="action-row">
-            <a x-can class="btn btn-ghost" :href='route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "product")' t="tplManageList">管理模板</a>
-            <a x-can class="btn btn-ghost" :href='route("admin.product.templatesNew", "project", selectedProject, "product", .Product.ID)'>＋ {{ t("tplNamedNew", "新建命名模板") }}</a>
-            <a x-can class="btn btn-ghost" :href='route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug)' t="pPubTitle">发布记录</a>
+            <a x-can class="btn btn-ghost" :href='route("admin.contenttemplate.contentTemplates", "project", project, "entityType", "product")' t="tplManageList">管理模板</a>
+            <a x-can class="btn btn-ghost" :href='route("admin.product.templatesNew", "project", project, "product", .Product.ID)' t="tplNamedNew">新建命名模板</a>
+            <a x-can class="btn btn-ghost" :href='route("admin.product.publishRecords", "project", project, "keyword", .Product.Slug)' t="pPubTitle">发布记录</a>
         </div>
     </section>
-
-    <section class="card card-body">
-        <h2 class="card-title" t="tplActionsTitle">发布动作</h2>
-        {{if boundExists}}
-        <form x-can data-write data-dirty-guard method="post" action="/api/product/detail-template/apply" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
-            <div data-write-result></div>
-            <input type="hidden" name="projectId" :value="selectedProject">
-            <input x-if='selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
-            <input type="hidden" name="productId" :value=".Product.ID">
-            <label>{{ t("tplUseTpl", "使用模板") }}
-                <select class="form-select" name="templateId" t:aria-label="tplUseTpl|使用模板" :value="boundID">
-                    <option x-for="tpl in .Templates" :value="tpl.ID">
-                        {{if tpl.ID == defaultID}}
-                            {{t("pdTplOptionDef", "{name}（v{version}） · 类型默认", map("name", tpl.Name, "version", tpl.DraftVersion))}}
-                        {{else}}
-                            {{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}
-                        {{end}}
-                    </option>
-                </select>
-            </label>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="tplApplySubmit">切换模板并重新发布</button>
+    {{if pub.Available && pub.SiteID}}
+        {{if pub.Bound.Exists}}
+        <form x-if="len(pub.Templates) > 0" x-action method="post" action="/api/product/detail-template/apply" dirty-guard reload>
+            {{yield publicationTarget(project=project, site=pub.SiteID, product=.Product.ID)}}
+            <div class="form-inline">
+                {{yield templatePicker(pub=pub, selected=pub.Bound.TemplateID)}}
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="tplApplySubmit">切换模板并重新发布</button>
+            </div>
         </form>
-
-        <form x-can data-write data-dirty-guard method="post" action="/api/product/detail-template/update-url" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
-            <div data-write-result></div>
-            <input type="hidden" name="projectId" :value="selectedProject">
-            <input x-if='selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
-            <input type="hidden" name="productId" :value=".Product.ID">
-            <label>{{ t("tplEditUrl", "改 URL") }}
-                <input class="form-input" type="text" name="newPath" :value='boundURL' required>
-            </label>
-            <label class="checkbox"><input type="checkbox" name="withRedirect" value="1" :checked='boundStatus == "active" || boundStatus == "published"'> {{ t("tplKeepRedirect", "旧链接 301") }}</label>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <button class="btn" type="submit" data-requires-js hidden disabled t="tplUrlSubmit">改 URL</button>
+        <form x-action method="post" action="/api/product/detail-template/update-url" dirty-guard reload>
+            {{yield publicationTarget(project=project, site=pub.SiteID, product=.Product.ID)}}
+            <div class="form-inline">
+                <input x-field class="form-input" id="detail-url" name="newPath" type="text" t:label="tplEditUrl|改 URL" :value="pub.Bound.URLPath" required>
+                <input x-field id="detail-redirect" name="withRedirect" type="checkbox" value="1" :checked="pub.Online" t:label="tplKeepRedirect|旧链接 301">
+                <button class="btn" type="submit" data-requires-js hidden disabled t="tplUrlSubmit">改 URL</button>
+            </div>
         </form>
         {{else}}
-        <form x-can data-write data-dirty-guard method="post" action="/api/product/detail-template/publish" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-stack">
-            <div data-write-result></div>
-            <input type="hidden" name="projectId" :value="selectedProject">
-            <input x-if='!hasSites && selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
-            <input type="hidden" name="productId" :value=".Product.ID">
+        <form x-if="len(pub.Templates) > 0" x-action method="post" action="/api/product/detail-template/publish" dirty-guard reload>
+            {{yield publicationTarget(project=project, site=pub.SiteID, product=.Product.ID)}}
             <div class="form-inline">
-                <label x-if="hasSites">{{ t("siteFilterLabel", "站点") }}
-                    <select class="form-select" name="siteId" t:aria-label="siteFilterLabel|站点" required :value="selectedSiteID">
-                        <option x-if='selectedSiteID == ""' value="" t="siteSelectReq">请选择站点</option>
-                        <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
-                    </select>
-                </label>
-                <label>{{ t("tplUseTpl", "使用模板") }}
-                    <select class="form-select" name="templateId" t:aria-label="tplUseTpl|使用模板" :value="defaultID">
-                        <option x-for="tpl in .Templates" :value="tpl.ID">
-                            {{if tpl.ID == defaultID}}
-                                {{t("pdTplOptionDef", "{name}（v{version}） · 类型默认", map("name", tpl.Name, "version", tpl.DraftVersion))}}
-                            {{else}}
-                                {{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}
-                            {{end}}
-                        </option>
-                    </select>
-                </label>
-                <input type="text" class="form-input" name="urlPath" :placeholder='t("pdPublishURLPh", "发布 URL（留空按商品 slug 生成 {path}）", map("path", detailPath))'>
-            </div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="action-row">
+                {{yield templatePicker(pub=pub, selected=pub.DefaultTemplateID)}}
+                <input x-field type="text" id="detail-path" class="form-input" name="urlPath" t:label="pdOnlineURL|线上地址"
+                       :placeholder='t("pdPublishURLPh", "发布 URL（留空按商品 slug 生成 {path}）", map("path", .DetailPath))'>
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="tplPubSubmit">发布详情页</button>
             </div>
         </form>
         {{end}}
-    </section>
+    {{end}}
 </div>
+{{end}}
+
+{{block publicationTarget(project, site, product)}}
+    <input type="hidden" name="projectId" :value="project">
+    <input type="hidden" name="siteId" :value="site">
+    <input type="hidden" name="productId" :value="product">
+{{end}}
+
+{{block templatePicker(pub, selected)}}
+    <select x-field id="detail-template" class="form-select" name="templateId" t:label="tplUseTpl|使用模板" :value="selected" required>
+        <option x-for="tpl in pub.Templates" :value="tpl.ID">
+            {{if tpl.ID == pub.DefaultTemplateID}}
+                {{t("pdTplOptionDef", "{name}（v{version}） · 类型默认", map("name", tpl.Name, "version", tpl.DraftVersion))}}
+            {{else}}
+                {{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}
+            {{end}}
+        </option>
+    </select>
 {{end}}

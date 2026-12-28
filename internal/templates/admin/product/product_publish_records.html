@@ -1,26 +1,11 @@
 {* @route GET /admin/products/publish-records *}
-{* admin/product/product_publish_records.html — 商品发布记录（B9）
-
-   页面定位：**我的商品现在发布成什么样**。三个维度：发布到哪个站点路径、什么时候、
-   是不是最新的（stale）。一行一个商品，多语言的明细折在行内第二层（分页单位与
-   「共 N 条」的口径一致 —— 按语言分行会让同一商品重复出现 N 次）。
-
-   历史压在行内（迁移 673 的 presentation_publish_attempts）：点行内「发布历史」按需展开，
-   默认 10 条 + 「加载更多」。全记 —— 手动发布、换模板、改 URL、回滚、自动重建都留一行，
-   失败也留（含原因原文），因为「昨晚发了三次为什么线上还是旧版」只有台账能答。
-
-   「重新发布」不新开接口：复用 /api/product/detail-template/apply（已有的权限点与写入口，
-   模板 ID 留空 = 沿用实例当前绑定，语义就是「按现在的模板再发一次」）。给同一个动作
-   第二条路由等于给同一个能力两个权限点。
-
-   只读页：本文件里唯一的写入口是那一行「重新发布」表单（data-write + data-write-reload）。 *}
+{* 每行一个商品。详情重发按显式站点定位，模板 ID 留空沿用该站当前绑定。 *}
 {{extends "../layout.html"}}
 {{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("pPubTitle", "发布记录") }}{{end}}
 {{block body()}}
 
 {{selectedProject := .Scope.ProjectID}}
-{{siteName := ""}}{{range _, p := .Scope.Projects}}{{if p.ID == selectedProject}}{{siteName = p.Name}}{{end}}{{end}}
 {{records := .Records.Records}}
 {{total := .Records.Total}}
 {{canApply := canAccess("/api/product/detail-template/apply", "POST")}}
@@ -75,7 +60,11 @@
                         <code>{{r.ProductSlug}}</code>
                     </div>
                 </td>
-                <td t:data-label="pPubSite|站点">{{textOr(siteName, "—")}}</td>
+                <td t:data-label="pPubSite|站点">
+                    {{range _, site := r.DetailSites}}
+                        <div>{{site.Name}} ({{site.Code}})</div>
+                    {{else}}—{{end}}
+                </td>
                 <td t:data-label="pPubOnline|发布状态">
                     <div class="cell-stack">
                     {{if !r.HasInstance}}
@@ -110,17 +99,19 @@
                     </div>
                 </td>
                 <td x-row-actions>
-                    {{if canApply && r.HasInstance}}
-                    {* 重新发布 = 按当前绑定再发一次（templateId 留空即沿用实例绑定）。
-                       走写基座：结论就近显示，成功整页刷新（状态列由服务端重算）。 *}
-                    <form data-write data-dirty-guard method="post" action="/api/product/detail-template/apply" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
-                        <div data-write-result></div>
+                    <form x-if="len(r.DetailSites) > 0" x-action method="post" action="/api/product/detail-template/apply" reload dirty-guard>
                         <input type="hidden" name="projectId" :value="selectedProject">
                         <input type="hidden" name="productId" :value="r.ProductID">
-                        <p class="form-hint" data-write-status role="status" hidden></p>
+                        {{if len(r.DetailSites) == 1}}
+                            <input type="hidden" name="siteId" :value="r.DetailSites[0].ID">
+                        {{else}}
+                            <select x-field filter sr-only :id='sprintf("republish-site-%s", r.ProductID)' class="form-select" name="siteId" required t:label="siteFilterLabel|站点">
+                                <option value="" t="siteSelectReq">请选择站点</option>
+                                <option x-for="site in r.DetailSites" :value="site.ID">{{site.Name}} ({{site.Code}})</option>
+                            </select>
+                        {{end}}
                         <button type="submit" class="btn btn-sm" data-requires-js hidden disabled t="pPubRepublish">重新发布</button>
                     </form>
-                    {{end}}
                     {* 发布历史：本行展开，按页返回 Jet 片段；共用同一份行模板。
                        可见性由菜单按钮 product.publish_attempts 决定（迁移 673c）。 *}
                     {{if canHistory}}

@@ -77,7 +77,7 @@ func (h *ProductHandle) ApplyDetailTemplate(c *web.Ctx) error {
 		return err
 	}
 
-	return productservice.ApplyDetailTemplate(c.Context(), h.templateDeps.Instances, req.ProjectID, req.ProductID, req.TemplateID)
+	return productservice.ApplyDetailTemplate(c.Context(), h.templateDeps.Instances, req.ProjectID, req.SiteID, req.ProductID, req.TemplateID)
 }
 
 // UpdateDetailTemplateURL 改写商品详情页路径。
@@ -87,7 +87,7 @@ func (h *ProductHandle) UpdateDetailTemplateURL(c *web.Ctx) error {
 		return err
 	}
 
-	return productservice.UpdateDetailTemplateURL(c.Context(), h.templateDeps.Instances, req.ProjectID, req.ProductID, req.NewPath, req.WithRedirect)
+	return productservice.UpdateDetailTemplateURL(c.Context(), h.templateDeps.Instances, req.ProjectID, req.SiteID, req.ProductID, req.NewPath, req.WithRedirect)
 }
 
 // ProductDetailTemplatePageWithSites 返回注入工程站点读口的商品详情页模板管理页处理器。
@@ -111,27 +111,11 @@ func (h *ProductHandle) renderProductDetailTemplatePage(c *web.Ctx, sites projec
 	if err != nil {
 		return nil, err
 	}
-	candidates, defaultID, err := h.svc.QueryDetailTemplatePicker(ctx, scope.ProjectID)
+	publication, err := h.reader.QueryDetailPublication(ctx, scope.ProjectID, product.ID, req.SiteID, sites)
 	if err != nil {
 		return nil, err
 	}
-	bound, err := h.reader.QueryBoundDetailTemplate(ctx, scope.ProjectID, product.ID)
-	if err != nil {
-		return nil, err
-	}
-	path := h.reader.ProductDetailPath(ctx, scope.ProjectID, product)
-	siteList, selectedSiteID, err := productservice.TemplateSites(ctx, sites, scope.ProjectID, req.SiteID, false)
-	if err != nil {
-		return nil, err
-	}
-	return web.Data{
-		"Scope": scope, "Product": product,
-		"Templates": candidates, "DefaultTemplateID": defaultID,
-		"Bound": bound, "DetailPath": path,
-		"Available":      h.templates != nil && h.instances != nil,
-		"Sites":          siteList,
-		"SelectedSiteID": selectedSiteID,
-	}, nil
+	return web.Data{"Scope": scope, "Product": product, "Publication": publication, "DetailPath": h.reader.ProductDetailPath(ctx, scope.ProjectID, product)}, nil
 }
 
 // ProductDetailTemplateNewPage 渲染命名模板的独立新建页：模板清单与新建不再内嵌在商品发布页。

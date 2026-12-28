@@ -20,11 +20,20 @@ type PublishRecordRowResp struct {
 	ArtifactVersion int64
 	ArtifactHash    string
 
-	Langs []PublishRecordLangResp
+	Langs       []PublishRecordLangResp
+	DetailSites []PublishRecordSiteResp
+}
+
+type PublishRecordSiteResp struct {
+	ID   string
+	Name string
+	Code string
 }
 
 type PublishRecordLangResp struct {
-	Lang string
+	SiteID       string
+	InstanceRole string
+	Lang         string
 
 	OnlinePath string
 

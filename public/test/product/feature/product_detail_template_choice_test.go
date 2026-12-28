@@ -28,8 +28,10 @@ import (
 	presentationenums "go_wp/internal/module/presentation/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	productservice "go_wp/internal/module/product/service"
+	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
+	"go_wp/pkg/facing"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
 
@@ -460,6 +462,12 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	pageview.InstallOnRouter(engine)
 	pageview.SetAdminPort(pageview.AdminPort{
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if _, ok := engine.LookupRoute(method, path); !ok {
+				return nil
+			}
+			return &pageview.Resource{URL: path, Title: path}
+		},
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
 			if route, ok := engine.LookupRoute(method, path); ok {
 				if target, ok := route.Meta(mw.RouteAuthzMetaKey).(mw.AuthzTarget); ok {
@@ -505,6 +513,7 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 	engine.Group("").Scene("product").POST("/api/product/detail-template/create", api.CreateDetailTemplate)
 	engine.Group("").Scene("product").POST("/api/product/detail-template/publish", api.PublishDetailTemplate)
 	engine.Group("").Scene("product").POST("/api/product/detail-template/apply", api.ApplyDetailTemplate)
+	engine.Group("").Scene("product").POST("/api/product/detail-template/update-url", api.UpdateDetailTemplateURL)
 	return engine, f
 }
 
@@ -529,7 +538,7 @@ func TestProductDetailTemplatePageFlow(t *testing.T) {
 		"商品详情页模板", "夏季衬衫",
 		"活动版式详情页", "极简详情页", "商品详情页",
 		"v1", "新建命名模板", `href="/admin/products/templates/new?`, "发布详情页",
-		`name="siteId"`, "required", f.siteID, "请选择站点",
+		`name="siteId"`, f.siteID, `action="/api/product/detail-template/publish"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("详情模板页缺少 %q；body=%s", want, headOfBody(body))
@@ -726,4 +735,103 @@ func countDetailRole(list []*contenttemplatedto.TemplateResp) int {
 		}
 	}
 	return n
+}
+
+// 两站共用工程和商品，只有站点能区分两份实例。
+func TestProductDetailTemplateSameProductTwoSites(t *testing.T) {
+	engine, f := newDetailTemplatePageEngine(t)
+	if engine == nil {
+		return
+	}
+	ctx := context.Background()
+	other, err := projectservice.NewSiteService(f.db, nil).CreateSite(ctx, &projectdto.SiteCreateReq{
+		ProjectID: f.projectID, Code: "second", Name: "第二站点", PrimaryDomain: "second.example.test", DefaultLang: "zh-CN", EnabledLangs: []string{"zh-CN"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid := f.createProduct(t, "双站商品", "dual-site", "纯棉", 99, 99)
+	first := createNamedTemplate(t, f, "常规版", "常规标记")
+	second := createNamedTemplate(t, f, "活动版", "活动标记")
+	get := func(site string) string {
+		t.Helper()
+		w := httptest.NewRecorder()
+		engine.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/admin/products/template?project="+f.projectID+"&product="+pid+"&siteId="+site, nil))
+		if w.Code != 200 {
+			t.Fatalf("站点 %q 页面 HTTP %d %s", site, w.Code, headOfBody(w.Body.String()))
+		}
+		return w.Body.String()
+	}
+	write := func(action, site, path, tpl string) *httptest.ResponseRecorder {
+		v := url.Values{"projectId": {f.projectID}, "productId": {pid}}
+		if site != "" {
+			v.Set("siteId", site)
+		}
+		if action == "update-url" {
+			v.Set("newPath", path)
+		} else {
+			v.Set("templateId", tpl)
+		}
+		if action == "publish" {
+			v.Set("urlPath", path)
+		}
+		return postForm(engine, "/api/product/detail-template/"+action, v)
+	}
+	foreign, err := f.projects.Create(ctx, &projectdto.CreateReq{Name: "外部工程"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	remote, err := projectservice.NewSiteService(f.db, nil).GetDefaultSite(ctx, foreign.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w := write("publish", remote.ID, "/wrong", first.ID); w.Code < 400 || w.Code >= 500 {
+		t.Fatalf("跨工程首次发布应被拒绝，实际 %d", w.Code)
+	}
+	if activeSiteFileExists(t, remote.ID, "/wrong") {
+		t.Fatal("跨工程请求生成了产物")
+	}
+	assertHTMLSuccess(t, write("publish", f.siteID, "/first-only", first.ID), "首站发布")
+	if b := get(other.ID); strings.Contains(b, "/first-only") || !strings.Contains(b, `action="/api/product/detail-template/publish"`) {
+		t.Fatal("未发布的第二站误用了首站实例或缺少发布表单")
+	}
+	assertHTMLSuccess(t, write("publish", other.ID, "/second-only", first.ID), "次站发布")
+	for _, site := range []string{"", remote.ID, "invalid-site"} {
+		b := get(site)
+		if strings.Contains(b, "/first-only") || strings.Contains(b, "/second-only") || strings.Contains(b, `action="/api/product/detail-template/`) || !strings.Contains(b, "请选择站点") {
+			t.Errorf("不确定站点 %q 时不得展示某站发布状态或动作", site)
+		}
+		for _, action := range []string{"apply", "update-url"} {
+			if w := write(action, site, "/wrong", second.ID); w.Code < 400 || w.Code >= 500 {
+				t.Errorf("无效站点 %q %s 应被拒绝，实际 %d", site, action, w.Code)
+			}
+		}
+	}
+	_, err = f.pres.GetByEntity(ctx, &presentationdto.GetByEntityReq{ProjectID: f.projectID, EntityType: "product", EntityID: pid})
+	if code, _ := facing.StatusOf(err); code != 409 {
+		t.Fatalf("未指定站点的歧义读取应返回冲突 %v", err)
+	}
+	_, err = f.pres.Rebuild(ctx, &presentationdto.RebuildReq{ProjectID: f.projectID, EntityID: pid, TemplateID: second.ID})
+	if code, _ := facing.StatusOf(err); code != 409 {
+		t.Fatalf("未指定站点的歧义重建应返回冲突 %v", err)
+	}
+	_, err = f.pres.UpdateURL(ctx, &presentationdto.UpdateURLReq{ProjectID: f.projectID, EntityType: "product", EntityID: pid, NewPath: "/wrong"})
+	if code, _ := facing.StatusOf(err); code != 409 {
+		t.Fatalf("未指定站点的歧义改址应返回冲突 %v", err)
+	}
+	before := activeSiteHTML(t, f.siteID, "/first-only")
+	if b := get(other.ID); !strings.Contains(b, "/second-only") || strings.Contains(b, "/first-only") {
+		t.Fatal("第二站未显示本地实例")
+	}
+	assertHTMLSuccess(t, write("apply", other.ID, "", second.ID), "次站切换模板")
+	assertHTMLSuccess(t, write("update-url", other.ID, "/second-new", ""), "次站改址")
+	for _, c := range []struct{ site, path, template string }{{f.siteID, "/first-only", first.ID}, {other.ID, "/second-new", second.ID}} {
+		inst, err := f.pres.GetByEntity(ctx, &presentationdto.GetByEntityReq{ProjectID: f.projectID, SiteID: c.site, EntityType: "product", EntityID: pid})
+		if err != nil || inst.SiteID != c.site || inst.URLPath != c.path || inst.TemplateID != c.template {
+			t.Fatalf("发布结果错误 %+v %v", inst, err)
+		}
+	}
+	if activeSiteHTML(t, f.siteID, "/first-only") != before || !strings.Contains(activeSiteHTML(t, other.ID, "/second-new"), "活动标记") {
+		t.Fatal("两站静态产物发生串写")
+	}
 }

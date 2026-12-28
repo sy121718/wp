@@ -525,7 +525,7 @@ func TestUpdateDetailTemplateURLPassesFieldsThrough(t *testing.T) {
 	const newPath = "/shop/tee-shirt"
 
 	if err := productservice.UpdateDetailTemplateURL(context.Background(), instances,
-		detailTemplateTestProjectID, detailTemplateTestProductID, newPath, true); err != nil {
+		detailTemplateTestProjectID, "site-2", detailTemplateTestProductID, newPath, true); err != nil {
 		t.Fatalf("UpdateDetailTemplateURL 报错：%v", err)
 	}
 	if len(instances.updateURLReqs) != 1 {
@@ -537,6 +537,9 @@ func TestUpdateDetailTemplateURLPassesFieldsThrough(t *testing.T) {
 	}
 	if req.EntityID != detailTemplateTestProductID {
 		t.Fatalf("UpdateURLReq.EntityID = %q，want %q", req.EntityID, detailTemplateTestProductID)
+	}
+	if req.SiteID != "site-2" {
+		t.Fatalf("实际写入站点 %q", req.SiteID)
 	}
 	if req.ProjectID != detailTemplateTestProjectID {
 		t.Fatalf("UpdateURLReq.ProjectID = %q，want %q（工程作用域靠调用方传入，漏传会落到别的工程）",
@@ -554,7 +557,7 @@ func TestUpdateDetailTemplateURLPropagatesFailure(t *testing.T) {
 	instances := &fakeDetailInstances{updateURLErr: errDetailTemplateUpdateURL}
 
 	err := productservice.UpdateDetailTemplateURL(context.Background(), instances,
-		detailTemplateTestProjectID, detailTemplateTestProductID, "/shop/tee-shirt", false)
+		detailTemplateTestProjectID, "site-2", detailTemplateTestProductID, "/shop/tee-shirt", false)
 	if !errors.Is(err, errDetailTemplateUpdateURL) {
 		t.Fatalf("err = %v，want %v", err, errDetailTemplateUpdateURL)
 	}
@@ -567,7 +570,7 @@ func TestUpdateDetailTemplateURLPassesEmptyProjectIDThrough(t *testing.T) {
 	instances := &fakeDetailInstances{}
 
 	if err := productservice.UpdateDetailTemplateURL(context.Background(), instances,
-		"", detailTemplateTestProductID, "/shop/tee-shirt", false); err != nil {
+		"", "site-2", detailTemplateTestProductID, "/shop/tee-shirt", false); err != nil {
 		t.Fatalf("UpdateDetailTemplateURL 报错：%v", err)
 	}
 	if len(instances.updateURLReqs) != 1 {
@@ -582,13 +585,16 @@ func TestApplyDetailTemplatePassesEntityAndTemplate(t *testing.T) {
 	instances := &fakeDetailInstances{}
 
 	if err := productservice.ApplyDetailTemplate(context.Background(), instances,
-		detailTemplateTestProjectID, detailTemplateTestProductID, detailTemplateTestTemplateID); err != nil {
+		detailTemplateTestProjectID, "site-2", detailTemplateTestProductID, detailTemplateTestTemplateID); err != nil {
 		t.Fatalf("ApplyDetailTemplate 报错：%v", err)
 	}
 	if len(instances.rebuildReqs) != 1 {
 		t.Fatalf("Rebuild 被调用 %d 次，want 1", len(instances.rebuildReqs))
 	}
 	req := instances.rebuildReqs[0]
+	if req.SiteID != "site-2" {
+		t.Fatalf("实际写入站点 %q", req.SiteID)
+	}
 	if req.ProjectID != detailTemplateTestProjectID {
 		t.Fatalf("RebuildReq.ProjectID = %q，want %q（工程作用域靠调用方传入，漏传会落到别的工程）",
 			req.ProjectID, detailTemplateTestProjectID)
@@ -605,7 +611,7 @@ func TestApplyDetailTemplatePropagatesFailure(t *testing.T) {
 	instances := &fakeDetailInstances{rebuildErr: errDetailTemplateRebuild}
 
 	err := productservice.ApplyDetailTemplate(context.Background(), instances,
-		detailTemplateTestProjectID, detailTemplateTestProductID, detailTemplateTestTemplateID)
+		detailTemplateTestProjectID, "site-2", detailTemplateTestProductID, detailTemplateTestTemplateID)
 	if !errors.Is(err, errDetailTemplateRebuild) {
 		t.Fatalf("err = %v，want %v", err, errDetailTemplateRebuild)
 	}
@@ -615,7 +621,7 @@ func TestApplyDetailTemplatePassesEmptyProjectIDThrough(t *testing.T) {
 	instances := &fakeDetailInstances{}
 
 	if err := productservice.ApplyDetailTemplate(context.Background(), instances,
-		"", detailTemplateTestProductID, detailTemplateTestTemplateID); err != nil {
+		"", "site-2", detailTemplateTestProductID, detailTemplateTestTemplateID); err != nil {
 		t.Fatalf("ApplyDetailTemplate 报错：%v", err)
 	}
 	if len(instances.rebuildReqs) != 1 {
@@ -623,6 +629,14 @@ func TestApplyDetailTemplatePassesEmptyProjectIDThrough(t *testing.T) {
 	}
 	if got := instances.rebuildReqs[0].ProjectID; got != "" {
 		t.Fatalf("RebuildReq.ProjectID = %q，want \"\"：service 只透传，不替调用方解析工程", got)
+	}
+}
+
+func TestDetailTemplateWritesRejectMissingSite(t *testing.T) {
+	inst := &fakeDetailInstances{}
+	ctx := context.Background()
+	if productservice.UpdateDetailTemplateURL(ctx, inst, "p", "  ", "prod", "/path", false) == nil || productservice.ApplyDetailTemplate(ctx, inst, "p", "", "prod", "tpl") == nil || len(inst.updateURLReqs)+len(inst.rebuildReqs) != 0 {
+		t.Fatal("缺少站点必须在写入前失败")
 	}
 }
 

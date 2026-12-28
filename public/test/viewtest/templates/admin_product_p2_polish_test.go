@@ -1,6 +1,7 @@
 package templates
 
 import (
+	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	"golang.org/x/net/html"
 	"strings"
@@ -136,7 +137,8 @@ func TestProductP2SEOFieldsHaveCounters(t *testing.T) {
 
 func TestProductP2DetailTemplateKeepsActionIDsWithoutDisplayingThem(t *testing.T) {
 	data := detailTemplatePageData(true)
-	data["Templates"] = data["Templates"].([]map[string]any)[:1]
+	pub := data["Publication"].(*productcontract.DetailPublication)
+	pub.Templates = pub.Templates[:1]
 	out := assertGroupDPage(t, "product_detail_template", data, "活动版式详情页", "类型默认")
 	root, err := html.Parse(strings.NewReader(out))
 	if err != nil {
