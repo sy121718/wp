@@ -1,0 +1,165 @@
+{
+  "settings": {
+    "layout": { "mode": "full" }
+  },
+  "root": [
+    {
+      "id": "hdr-wrap",
+      "type": "core.container",
+      "props": {
+        "tag": "header",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": { "desktop": "rgba(250, 248, 245, 0.96)" },
+          "border": {
+            "side": "bottom",
+            "width": "1px",
+            "style": "solid",
+            "color": "#E7E2DA"
+          },
+          "position": { "desktop": "sticky" },
+          "offsetYDir": { "desktop": "top" },
+          "offsetY": { "desktop": "0px" },
+          "zIndex": 40
+        }
+      },
+      "children": [
+        {
+          "id": "hdr-inner",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "align": "center",
+                "justify": "space-between",
+                "gap": "1.5rem"
+              }
+            },
+            "advanced": {
+              "width": { "desktop": "100%" },
+              "maxWidth": { "desktop": "1240px" },
+              "margin": {
+                "desktop": { "top": "0", "right": "auto", "bottom": "0", "left": "auto" }
+              },
+              "padding": {
+                "desktop": { "top": "16px", "right": "32px", "bottom": "16px", "left": "32px" },
+                "tablet": { "top": "14px", "right": "24px", "bottom": "14px", "left": "24px" },
+                "mobile": { "top": "12px", "right": "16px", "bottom": "12px", "left": "16px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "hdr-brand",
+              "type": "core.brandlogo",
+              "props": {
+                "mode": "text",
+                "text": "SUWU STUDIO",
+                "subtitle": "素物器所",
+                "href": "/",
+                "textSize": 20,
+                "fontWeight": "600",
+                "letterSpacing": "0.14em",
+                "textColor": "#1C1917",
+                "subtitleColor": "#78716C"
+              }
+            },
+            {
+              "id": "hdr-nav",
+              "type": "core.nav",
+              "props": {
+                "orientation": "horizontal",
+                "gap": { "desktop": "28px" },
+                "align": { "desktop": "center" },
+                "color": "#44403C",
+                "hoverColor": "#B45309",
+                "activeColor": "#1C1917",
+                "fontSize": { "desktop": "15px" },
+                "fontWeight": "500",
+                "itemPadding": { "desktop": "8px 0" },
+                "submenuBg": "#FFFFFF",
+                "submenuWidth": "180px",
+                "mobileCollapse": true,
+                "collapseAt": "tablet",
+                "mobileMode": "drawer-left",
+                "advanced": {
+                  "order": { "tablet": "-1", "mobile": "-1" }
+                },
+                "items": [
+                  { "label": "首页", "url": "/" },
+                  {
+                    "label": "全部商品",
+                    "url": "/shop",
+                    "children": [
+                      { "label": "手冲器具", "url": "/shop" },
+                      { "label": "陶瓷器皿", "url": "/shop" },
+                      { "label": "家居香氛", "url": "/shop" }
+                    ]
+                  },
+                  { "label": "生活志", "url": "/blog" },
+                  { "label": "关于我们", "url": "/about" },
+                  { "label": "联系我们", "url": "/contact" }
+                ]
+              }
+            },
+            {
+              "id": "hdr-tools",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "align": "center",
+                    "gap": "14px"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "hdr-search",
+                  "type": "core.searchResults",
+                  "props": {
+                    "mode": "modal",
+                    "triggerLabel": "搜索",
+                    "placeholder": "搜索器物、系列或生活志…",
+                    "limit": 8,
+                    "inputBg": "#FAF8F5",
+                    "borderColor": "#E7E2DA",
+                    "radius": "999px",
+                    "btnBg": "#1C1917",
+                    "btnColor": "#FAF8F5"
+                  }
+                },
+                {
+                  "id": "hdr-cart",
+                  "type": "core.cartIcon",
+                  "props": {
+                    "mode": "drawer",
+                    "drawerSide": "right",
+                    "showCount": true,
+                    "showShippingProgress": true,
+                    "color": "#1C1917",
+                    "badgeBg": "#B45309",
+                    "badgeColor": "#FFFFFF",
+                    "drawerAccent": "#1C1917"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

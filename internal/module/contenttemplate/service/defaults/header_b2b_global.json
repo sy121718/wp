@@ -1,0 +1,303 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "hbg",
+      "type": "core.container",
+      "props": {
+        "tag": "header",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "#FFFFFF"
+          },
+          "border": {
+            "width": "1px",
+            "style": "solid",
+            "color": "#E2E8F0",
+            "side": "bottom"
+          },
+          "position": {
+            "desktop": "sticky"
+          },
+          "offsetYDir": {
+            "desktop": "top"
+          },
+          "offsetY": {
+            "desktop": "0px"
+          },
+          "zIndex": 40
+        }
+      },
+      "children": [
+        {
+          "id": "hbg-top",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "gap": "0px",
+                "justify": "space-between",
+                "align": "center",
+                "wrap": "wrap"
+              }
+            },
+            "advanced": {
+              "backgroundColor": {
+                "desktop": "#0F172A"
+              },
+              "width": {
+                "desktop": "100%"
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "hbg-top-in",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "16px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "wrap"
+                  }
+                },
+                "advanced": {
+                  "width": {
+                    "desktop": "100%"
+                  },
+                  "maxWidth": {
+                    "desktop": "1240px"
+                  },
+                  "margin": {
+                    "desktop": {
+                      "top": "0",
+                      "right": "auto",
+                      "bottom": "0",
+                      "left": "auto"
+                    }
+                  },
+                  "padding": {
+                    "desktop": {
+                      "top": "8px",
+                      "right": "32px",
+                      "bottom": "8px",
+                      "left": "32px"
+                    },
+                    "mobile": {
+                      "top": "6px",
+                      "right": "16px",
+                      "bottom": "6px",
+                      "left": "16px"
+                    }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "hbg-info",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "ISO 9001 & AS9100D 认证 · export@vanguard-precision.com · +86 21 5888 9000",
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#CBD5E1"
+                      },
+                      "fontSize": {
+                        "desktop": "12px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.7"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "hbg-lang",
+                  "type": "core.languages",
+                  "props": {
+                    "preset": "dropdown",
+                    "showCode": true,
+                    "color": "#E2E8F0",
+                    "hoverColor": "#FFFFFF",
+                    "currentColor": "#FB923C",
+                    "accentColor": "#EA580C",
+                    "fontSize": "12px"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hbg-main",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "gap": "20px",
+                "justify": "space-between",
+                "align": "center",
+                "wrap": "wrap"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1240px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "14px",
+                  "right": "32px",
+                  "bottom": "14px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "12px",
+                  "right": "16px",
+                  "bottom": "12px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "hbg-logo",
+              "type": "core.brandlogo",
+              "props": {
+                "mode": "text",
+                "text": "VANGUARD PRECISION",
+                "href": "/",
+                "textSize": 18,
+                "fontWeight": "700",
+                "letterSpacing": "0.1em",
+                "textColor": "#0F172A",
+                "subtitle": "精工智造",
+                "subtitleColor": "#64748B"
+              }
+            },
+            {
+              "id": "hbg-nav",
+              "type": "core.nav",
+              "props": {
+                "orientation": "horizontal",
+                "gap": {
+                  "desktop": "24px"
+                },
+                "color": "#334155",
+                "hoverColor": "#EA580C",
+                "fontSize": {
+                  "desktop": "14px"
+                },
+                "fontWeight": "500",
+                "itemPadding": {
+                  "desktop": "6px 0"
+                },
+                "items": [
+                  {
+                    "label": "首页",
+                    "url": "/"
+                  },
+                  {
+                    "label": "工艺设备",
+                    "url": "/capabilities"
+                  },
+                  {
+                    "label": "质量检测",
+                    "url": "/quality"
+                  },
+                  {
+                    "label": "关于工厂",
+                    "url": "/about"
+                  }
+                ],
+                "activeColor": "#0F172A",
+                "submenuBg": "#FFFFFF",
+                "submenuWidth": "180px",
+                "mobileCollapse": true,
+                "collapseAt": "tablet",
+                "mobileMode": "drawer-left"
+              }
+            },
+            {
+              "id": "hbg-cta",
+              "type": "core.button",
+              "props": {
+                "text": "获取 RFQ 报价",
+                "action": "internal",
+                "value": "/rfq",
+                "size": "sm",
+                "variant": "solid",
+                "advanced": {
+                  "radius": {
+                    "desktop": {
+                      "topLeft": "8px",
+                      "topRight": "8px",
+                      "bottomRight": "8px",
+                      "bottomLeft": "8px"
+                    }
+                  },
+                  "color": {
+                    "desktop": "#FFFFFF"
+                  },
+                  "fontWeight": {
+                    "desktop": "600"
+                  },
+                  "backgroundColor": {
+                    "desktop": "#EA580C"
+                  }
+                },
+                "hoverBg": "#C2410C",
+                "icon": {
+                  "source": "builtin",
+                  "name": "arrow-right",
+                  "position": "suffix",
+                  "spacing": "8px"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

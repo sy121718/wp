@@ -1,0 +1,277 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "fgc",
+      "type": "core.container",
+      "props": {
+        "tag": "footer",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "#EEF2F6"
+          },
+          "padding": {
+            "desktop": {
+              "top": "56px",
+              "right": "24px",
+              "bottom": "56px",
+              "left": "24px"
+            },
+            "mobile": {
+              "top": "32px",
+              "right": "16px",
+              "bottom": "32px",
+              "left": "16px"
+            }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "fgc-card",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "22px",
+                "align": "center"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1060px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "backgroundColor": {
+                "desktop": "rgba(255,255,255,0.72)"
+              },
+              "border": {
+                "width": "1px",
+                "style": "solid",
+                "color": "rgba(255,255,255,0.8)"
+              },
+              "radius": {
+                "desktop": {
+                  "topLeft": "28px",
+                  "topRight": "28px",
+                  "bottomRight": "28px",
+                  "bottomLeft": "28px"
+                }
+              },
+              "surface": "glass",
+              "padding": {
+                "desktop": {
+                  "top": "52px",
+                  "right": "32px",
+                  "bottom": "44px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "36px",
+                  "right": "20px",
+                  "bottom": "32px",
+                  "left": "20px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "fgc-logo",
+              "type": "core.brandlogo",
+              "props": {
+                "mode": "text",
+                "text": "AURA STUDIO",
+                "href": "/",
+                "textSize": 20,
+                "fontWeight": "700",
+                "letterSpacing": "0.14em",
+                "textColor": "#0F172A",
+                "subtitle": "光影与交互",
+                "subtitleColor": "#64748B"
+              }
+            },
+            {
+              "id": "fgc-nav",
+              "type": "core.nav",
+              "props": {
+                "orientation": "horizontal",
+                "gap": {
+                  "desktop": "24px"
+                },
+                "color": "#334155",
+                "hoverColor": "#4F46E5",
+                "fontSize": {
+                  "desktop": "14px"
+                },
+                "fontWeight": "500",
+                "itemPadding": {
+                  "desktop": "6px 0"
+                },
+                "items": [
+                  {
+                    "label": "首页",
+                    "url": "/"
+                  },
+                  {
+                    "label": "产品",
+                    "url": "/shop"
+                  },
+                  {
+                    "label": "案例",
+                    "url": "/cases"
+                  },
+                  {
+                    "label": "关于",
+                    "url": "/about"
+                  },
+                  {
+                    "label": "联系",
+                    "url": "/contact"
+                  }
+                ],
+                "align": {
+                  "desktop": "center"
+                },
+                "submenuBg": "#FFFFFF",
+                "submenuWidth": "180px",
+                "mobileCollapse": false
+              }
+            },
+            {
+              "id": "fgc-form-w",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "0px",
+                    "align": "stretch"
+                  }
+                },
+                "advanced": {
+                  "width": {
+                    "desktop": "100%"
+                  },
+                  "maxWidth": {
+                    "desktop": "420px"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fgc-form",
+                  "type": "core.form",
+                  "props": {
+                    "inlineSubmit": true,
+                    "labelStyle": "hidden",
+                    "submitLabel": "加入",
+                    "inputBg": "rgba(255,255,255,0.85)",
+                    "inputTextColor": "#0F172A",
+                    "inputBorderColor": "#CBD5E1",
+                    "inputFocusColor": "#4F46E5",
+                    "inputRadius": "999px",
+                    "btnBg": "#0F172A",
+                    "btnTextColor": "#FFFFFF",
+                    "btnRadius": "999px",
+                    "fields": [
+                      {
+                        "type": "email",
+                        "label": "邮箱",
+                        "name": "glass_footer_email",
+                        "required": true,
+                        "placeholder": "订阅灵感月刊…"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "fgc-soc",
+              "type": "core.social_buttons",
+              "props": {
+                "color": "custom",
+                "variant": "outline",
+                "customColor": "#475569",
+                "size": "34px",
+                "gap": "10px",
+                "shape": "circle",
+                "orientation": "horizontal",
+                "align": "center",
+                "items": [
+                  {
+                    "platform": "wechat",
+                    "url": "https://example.com/wechat"
+                  },
+                  {
+                    "platform": "xiaohongshu",
+                    "url": "https://example.com/xiaohongshu"
+                  },
+                  {
+                    "platform": "instagram",
+                    "url": "https://instagram.com"
+                  },
+                  {
+                    "platform": "email",
+                    "url": "https://example.com/contact"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "fgc-copy",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "© 2026 AURA STUDIO · Crafted with calm glass",
+                "align": {
+                  "desktop": "center"
+                },
+                "advanced": {
+                  "color": {
+                    "desktop": "#64748B"
+                  },
+                  "fontSize": {
+                    "desktop": "12px"
+                  },
+                  "lineHeight": {
+                    "desktop": "1.7"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

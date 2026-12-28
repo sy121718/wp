@@ -1,0 +1,208 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "hmin",
+      "type": "core.container",
+      "props": {
+        "tag": "header",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "rgba(255,255,255,0.96)"
+          },
+          "border": {
+            "width": "1px",
+            "style": "solid",
+            "color": "#E5E7EB",
+            "side": "bottom"
+          },
+          "position": {
+            "desktop": "sticky"
+          },
+          "offsetYDir": {
+            "desktop": "top"
+          },
+          "offsetY": {
+            "desktop": "0px"
+          },
+          "zIndex": 40
+        }
+      },
+      "children": [
+        {
+          "id": "hmin-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "gap": "20px",
+                "justify": "space-between",
+                "align": "center",
+                "wrap": "wrap"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1240px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "14px",
+                  "right": "32px",
+                  "bottom": "14px",
+                  "left": "32px"
+                },
+                "tablet": {
+                  "top": "14px",
+                  "right": "24px",
+                  "bottom": "14px",
+                  "left": "24px"
+                },
+                "mobile": {
+                  "top": "12px",
+                  "right": "16px",
+                  "bottom": "12px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "hmin-logo",
+              "type": "core.brandlogo",
+              "props": {
+                "mode": "text",
+                "text": "MONO STUDIO",
+                "href": "/",
+                "textSize": 18,
+                "fontWeight": "700",
+                "letterSpacing": "0.14em",
+                "textColor": "#111827"
+              }
+            },
+            {
+              "id": "hmin-r",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "24px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "nowrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "hmin-nav",
+                  "type": "core.nav",
+                  "props": {
+                    "orientation": "horizontal",
+                    "gap": {
+                      "desktop": "26px"
+                    },
+                    "color": "#4B5563",
+                    "hoverColor": "#111827",
+                    "fontSize": {
+                      "desktop": "14px"
+                    },
+                    "fontWeight": "500",
+                    "itemPadding": {
+                      "desktop": "6px 0"
+                    },
+                    "items": [
+                      {
+                        "label": "首页",
+                        "url": "/"
+                      },
+                      {
+                        "label": "产品",
+                        "url": "/shop"
+                      },
+                      {
+                        "label": "案例",
+                        "url": "/cases"
+                      },
+                      {
+                        "label": "关于",
+                        "url": "/about"
+                      }
+                    ],
+                    "activeColor": "#111827",
+                    "submenuBg": "#FFFFFF",
+                    "submenuWidth": "180px",
+                    "mobileCollapse": true,
+                    "collapseAt": "tablet",
+                    "mobileMode": "drawer-left"
+                  }
+                },
+                {
+                  "id": "hmin-cta",
+                  "type": "core.button",
+                  "props": {
+                    "text": "联系我们",
+                    "action": "internal",
+                    "value": "/contact",
+                    "size": "sm",
+                    "variant": "solid",
+                    "advanced": {
+                      "radius": {
+                        "desktop": {
+                          "topLeft": "999px",
+                          "topRight": "999px",
+                          "bottomRight": "999px",
+                          "bottomLeft": "999px"
+                        }
+                      },
+                      "color": {
+                        "desktop": "#FFFFFF"
+                      },
+                      "fontWeight": {
+                        "desktop": "600"
+                      },
+                      "backgroundColor": {
+                        "desktop": "#111827"
+                      }
+                    },
+                    "hoverBg": "#374151"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,593 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "fcm",
+      "type": "core.container",
+      "props": {
+        "tag": "footer",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "#1C1917"
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "fcm-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "40px",
+                "align": "stretch"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1240px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "56px",
+                  "right": "32px",
+                  "bottom": "36px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "40px",
+                  "right": "16px",
+                  "bottom": "28px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "fcm-trust",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "grid",
+                  "grid": {
+                    "columns": {
+                      "desktop": 4,
+                      "tablet": 2,
+                      "mobile": 1
+                    },
+                    "columnGap": {
+                      "desktop": "16px"
+                    },
+                    "rowGap": {
+                      "desktop": "16px"
+                    },
+                    "align": {
+                      "desktop": "start"
+                    }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fcm-i1",
+                  "type": "core.infobox",
+                  "props": {
+                    "icon": "truck",
+                    "title": "24h 极速发货",
+                    "titleTag": "h3",
+                    "text": "满 ¥299 顺丰包邮直达。",
+                    "align": "center",
+                    "background": "#292524",
+                    "borderColor": "#44403C",
+                    "radius": "14px",
+                    "padding": "20px 16px",
+                    "iconColor": "#D97706",
+                    "titleColor": "#FAF8F5",
+                    "textColor": "#A8A29E"
+                  }
+                },
+                {
+                  "id": "fcm-i2",
+                  "type": "core.infobox",
+                  "props": {
+                    "icon": "shield",
+                    "title": "破损包赔保障",
+                    "titleTag": "h3",
+                    "text": "签收 48h 内免费补发。",
+                    "align": "center",
+                    "background": "#292524",
+                    "borderColor": "#44403C",
+                    "radius": "14px",
+                    "padding": "20px 16px",
+                    "iconColor": "#D97706",
+                    "titleColor": "#FAF8F5",
+                    "textColor": "#A8A29E"
+                  }
+                },
+                {
+                  "id": "fcm-i3",
+                  "type": "core.infobox",
+                  "props": {
+                    "icon": "check",
+                    "title": "7 天无忧退换",
+                    "titleTag": "h3",
+                    "text": "未拆封支持极速退货。",
+                    "align": "center",
+                    "background": "#292524",
+                    "borderColor": "#44403C",
+                    "radius": "14px",
+                    "padding": "20px 16px",
+                    "iconColor": "#D97706",
+                    "titleColor": "#FAF8F5",
+                    "textColor": "#A8A29E"
+                  }
+                },
+                {
+                  "id": "fcm-i4",
+                  "type": "core.infobox",
+                  "props": {
+                    "icon": "phone",
+                    "title": "专属顾问客服",
+                    "titleTag": "h3",
+                    "text": "周一至周日 9:30–20:30。",
+                    "align": "center",
+                    "background": "#292524",
+                    "borderColor": "#44403C",
+                    "radius": "14px",
+                    "padding": "20px 16px",
+                    "iconColor": "#D97706",
+                    "titleColor": "#FAF8F5",
+                    "textColor": "#A8A29E"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "fcm-cols",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "grid",
+                  "grid": {
+                    "columns": {
+                      "desktop": 4,
+                      "tablet": 2,
+                      "mobile": 1
+                    },
+                    "columnGap": {
+                      "desktop": "32px"
+                    },
+                    "rowGap": {
+                      "desktop": "32px"
+                    },
+                    "align": {
+                      "desktop": "start"
+                    }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fcm-c1",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fcm-logo",
+                      "type": "core.brandlogo",
+                      "props": {
+                        "mode": "text",
+                        "text": "SUWU STUDIO",
+                        "href": "/",
+                        "textSize": 18,
+                        "fontWeight": "600",
+                        "letterSpacing": "0.14em",
+                        "textColor": "#FAF8F5",
+                        "subtitle": "素物器所",
+                        "subtitleColor": "#A8A29E"
+                      }
+                    },
+                    {
+                      "id": "fcm-bio",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "以温润克制的器物，陪伴每一天的晨间冲煮与晚间灯火。",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#A8A29E"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.7"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fcm-c2",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fcm-t2",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "商城分类",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#FAF8F5"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.3"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fcm-n2",
+                      "type": "core.nav",
+                      "props": {
+                        "orientation": "vertical",
+                        "gap": {
+                          "desktop": "8px"
+                        },
+                        "color": "#A8A29E",
+                        "hoverColor": "#FAF8F5",
+                        "fontSize": {
+                          "desktop": "14px"
+                        },
+                        "fontWeight": "500",
+                        "itemPadding": {
+                          "desktop": "6px 0"
+                        },
+                        "items": [
+                          {
+                            "label": "全部器物",
+                            "url": "/shop"
+                          },
+                          {
+                            "label": "手冲咖啡器具",
+                            "url": "/shop"
+                          },
+                          {
+                            "label": "日常陶瓷器皿",
+                            "url": "/shop"
+                          },
+                          {
+                            "label": "家居香氛氛围",
+                            "url": "/shop"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fcm-c3",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fcm-t3",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "帮助与政策",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#FAF8F5"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.3"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fcm-n3",
+                      "type": "core.nav",
+                      "props": {
+                        "orientation": "vertical",
+                        "gap": {
+                          "desktop": "8px"
+                        },
+                        "color": "#A8A29E",
+                        "hoverColor": "#FAF8F5",
+                        "fontSize": {
+                          "desktop": "14px"
+                        },
+                        "fontWeight": "500",
+                        "itemPadding": {
+                          "desktop": "6px 0"
+                        },
+                        "items": [
+                          {
+                            "label": "常见问题",
+                            "url": "/faq"
+                          },
+                          {
+                            "label": "配送与退换",
+                            "url": "/policy"
+                          },
+                          {
+                            "label": "隐私条款",
+                            "url": "/policy"
+                          },
+                          {
+                            "label": "联系我们",
+                            "url": "/contact"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fcm-c4",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fcm-t4",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "首单 9 折礼遇",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#FAF8F5"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.3"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fcm-nd",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "订阅上新通知与季节养护手记。",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#A8A29E"
+                          },
+                          "fontSize": {
+                            "desktop": "13px"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.7"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fcm-news",
+                      "type": "core.form",
+                      "props": {
+                        "inlineSubmit": true,
+                        "labelStyle": "hidden",
+                        "submitLabel": "订阅",
+                        "inputBg": "#292524",
+                        "inputTextColor": "#FAF8F5",
+                        "inputBorderColor": "#44403C",
+                        "inputFocusColor": "#D97706",
+                        "inputRadius": "999px",
+                        "btnBg": "#B45309",
+                        "btnTextColor": "#FAF8F5",
+                        "btnRadius": "999px",
+                        "fields": [
+                          {
+                            "type": "email",
+                            "label": "邮箱",
+                            "name": "shop_footer_email",
+                            "required": true,
+                            "placeholder": "输入邮箱领首单码"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "fcm-div",
+              "type": "core.divider",
+              "props": {
+                "style": "solid",
+                "weight": "1px",
+                "color": "#292524"
+              }
+            },
+            {
+              "id": "fcm-bot",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "16px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "wrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fcm-copy",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "© 2026 SUWU STUDIO 素物器所 · 保留所有权利",
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#78716C"
+                      },
+                      "fontSize": {
+                        "desktop": "13px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.7"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "fcm-soc",
+                  "type": "core.social_buttons",
+                  "props": {
+                    "color": "custom",
+                    "variant": "outline",
+                    "customColor": "#D6D3D1",
+                    "size": "32px",
+                    "gap": "10px",
+                    "shape": "circle",
+                    "orientation": "horizontal",
+                    "align": "right",
+                    "items": [
+                      {
+                        "platform": "wechat",
+                        "url": "https://example.com/wechat"
+                      },
+                      {
+                        "platform": "xiaohongshu",
+                        "url": "https://example.com/xiaohongshu"
+                      },
+                      {
+                        "platform": "instagram",
+                        "url": "https://instagram.com"
+                      },
+                      {
+                        "platform": "email",
+                        "url": "https://example.com/contact"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

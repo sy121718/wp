@@ -1,0 +1,226 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "hctr",
+      "type": "core.container",
+      "props": {
+        "tag": "header",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "rgba(255,255,255,0.96)"
+          },
+          "border": {
+            "width": "1px",
+            "style": "solid",
+            "color": "#E4E4E7",
+            "side": "bottom"
+          },
+          "position": {
+            "desktop": "sticky"
+          },
+          "offsetYDir": {
+            "desktop": "top"
+          },
+          "offsetY": {
+            "desktop": "0px"
+          },
+          "zIndex": 40
+        }
+      },
+      "children": [
+        {
+          "id": "hctr-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "grid",
+              "grid": {
+                "columns": {
+                  "desktop": 3,
+                  "tablet": 3,
+                  "mobile": 1
+                },
+                "columnGap": {
+                  "desktop": "16px"
+                },
+                "rowGap": {
+                  "desktop": "16px"
+                },
+                "align": {
+                  "desktop": "center"
+                }
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1240px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "16px",
+                  "right": "32px",
+                  "bottom": "16px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "12px",
+                  "right": "16px",
+                  "bottom": "12px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "hctr-nav",
+              "type": "core.nav",
+              "props": {
+                "orientation": "horizontal",
+                "gap": {
+                  "desktop": "22px"
+                },
+                "color": "#3F3F46",
+                "hoverColor": "#0B0B0C",
+                "fontSize": {
+                  "desktop": "14px"
+                },
+                "fontWeight": "500",
+                "itemPadding": {
+                  "desktop": "6px 0"
+                },
+                "items": [
+                  {
+                    "label": "系列",
+                    "url": "/shop"
+                  },
+                  {
+                    "label": "画册",
+                    "url": "/lookbook"
+                  },
+                  {
+                    "label": "门店",
+                    "url": "/about"
+                  }
+                ],
+                "activeColor": "#0B0B0C",
+                "submenuBg": "#FFFFFF",
+                "submenuWidth": "180px",
+                "mobileCollapse": true,
+                "collapseAt": "tablet",
+                "mobileMode": "drawer-left"
+              }
+            },
+            {
+              "id": "hctr-mid",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "0px",
+                    "justify": "center",
+                    "align": "center",
+                    "wrap": "wrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "hctr-logo",
+                  "type": "core.brandlogo",
+                  "props": {
+                    "mode": "text",
+                    "text": "KOKU ARCHIVE",
+                    "href": "/",
+                    "textSize": 20,
+                    "fontWeight": "700",
+                    "letterSpacing": "0.18em",
+                    "textColor": "#0B0B0C",
+                    "subtitle": "廓形档案",
+                    "subtitleColor": "#71717A"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "hctr-tools",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "14px",
+                    "justify": "flex-end",
+                    "align": "center",
+                    "wrap": "nowrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "hctr-search",
+                  "type": "core.searchResults",
+                  "props": {
+                    "mode": "modal",
+                    "triggerLabel": "搜索",
+                    "placeholder": "搜索单品或系列…",
+                    "limit": 8,
+                    "inputBg": "#F4F4F5",
+                    "borderColor": "#E4E4E7",
+                    "radius": "999px",
+                    "btnBg": "#0B0B0C",
+                    "btnColor": "#FFFFFF"
+                  }
+                },
+                {
+                  "id": "hctr-cart",
+                  "type": "core.cartIcon",
+                  "props": {
+                    "mode": "drawer",
+                    "drawerSide": "right",
+                    "showCount": true,
+                    "showShippingProgress": true,
+                    "color": "#0B0B0C",
+                    "badgeBg": "#DC2626",
+                    "badgeColor": "#FFFFFF",
+                    "drawerAccent": "#0B0B0C"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

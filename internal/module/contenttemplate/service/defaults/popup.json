@@ -1,0 +1,100 @@
+{
+  "settings": {
+    "layout": { "mode": "full" }
+  },
+  "root": [
+    {
+      "id": "pop-dialog",
+      "type": "core.dialog",
+      "props": {
+        "modalId": "sitePromoPopup",
+        "title": "欢迎来到素物器所",
+        "content": "新客首单立享 9 折礼遇，与你一起发现每日相伴的温润器物。",
+        "hideTrigger": true,
+        "triggerMode": "delay",
+        "triggerDelaySec": 5,
+        "frequencyMode": "session",
+        "overlay": true,
+        "closeText": "稍后再看",
+        "width": "min(100%, 480px)",
+        "panelBg": "#FAF8F5",
+        "titleColor": "#1C1917",
+        "textColor": "#57534E"
+      },
+      "children": [
+        {
+          "id": "pop-body",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": { "direction": "column", "gap": "16px", "align": "center" }
+            }
+          },
+          "children": [
+            {
+              "id": "pop-img",
+              "type": "core.image",
+              "props": {
+                "src": { "desktop": "/static/img/store/prod-pour-over.webp" },
+                "alt": "素物器所手冲咖啡礼盒套装",
+                "objectFit": "cover",
+                "borderRadius": "14px",
+                "advanced": {
+                  "width": { "desktop": "100%" },
+                  "aspectRatio": { "desktop": "4 / 3" }
+                }
+              }
+            },
+            {
+              "id": "pop-badge",
+              "type": "core.badge",
+              "props": {
+                "text": "首单优惠码：SUWU10",
+                "variant": "soft",
+                "color": "#B45309",
+                "radius": "999px"
+              }
+            },
+            {
+              "id": "pop-desc",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "结算时输入礼遇码即可享受全站正价器物 9 折，订单满 ¥299 顺丰直达。",
+                "align": { "desktop": "center" },
+                "advanced": {
+                  "color": { "desktop": "#57534E" },
+                  "fontSize": { "desktop": "14px" },
+                  "lineHeight": { "desktop": "1.7" }
+                }
+              }
+            },
+            {
+              "id": "pop-cta",
+              "type": "core.button",
+              "props": {
+                "text": "探索精选商店",
+                "action": "internal",
+                "value": "/shop",
+                "size": "lg",
+                "hoverBg": "#92400E",
+                "icon": { "source": "builtin", "name": "arrow-right", "position": "suffix", "spacing": "8px" },
+                "block": { "desktop": true },
+                "advanced": {
+                  "backgroundColor": { "desktop": "#1C1917" },
+                  "color": { "desktop": "#FAF8F5" },
+                  "radius": {
+                    "desktop": { "topLeft": "999px", "topRight": "999px", "bottomRight": "999px", "bottomLeft": "999px" }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

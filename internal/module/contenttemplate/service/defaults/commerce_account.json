@@ -1,0 +1,118 @@
+{
+  "settings": {
+    "layout": { "mode": "full" },
+    "base": { "backgroundColor": "#FAF8F5" }
+  },
+  "root": [
+    {
+      "id": "acc-wrap",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "28px" } },
+        "advanced": {
+          "width": { "desktop": "100%" },
+          "maxWidth": { "desktop": "1120px" },
+          "margin": { "desktop": { "top": "0", "right": "auto", "bottom": "0", "left": "auto" } },
+          "padding": {
+            "desktop": { "top": "48px", "right": "32px", "bottom": "80px", "left": "32px" },
+            "mobile": { "top": "28px", "right": "16px", "bottom": "56px", "left": "16px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "acc-head",
+          "type": "core.container",
+          "props": {
+            "tag": "header",
+            "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "10px" } }
+          },
+          "children": [
+            {
+              "id": "acc-eyebrow",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "MEMBER CLUB",
+                "advanced": { "color": { "desktop": "#B45309" }, "fontSize": { "desktop": "12px" }, "fontWeight": { "desktop": "600" }, "letterSpacing": "0.14em" }
+              }
+            },
+            {
+              "id": "acc-title",
+              "type": "core.heading",
+              "props": {
+                "text": "会员中心",
+                "tag": "h1",
+                "advanced": { "color": { "desktop": "#1C1917" }, "fontSize": { "desktop": "34px", "mobile": "26px" }, "fontWeight": { "desktop": "600" } }
+              }
+            },
+            {
+              "id": "acc-sub",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "管理个人资料、偏好设置、登录设备与历史订单。",
+                "advanced": { "color": { "desktop": "#57534E" }, "fontSize": { "desktop": "15px" } }
+              }
+            }
+          ]
+        },
+        {
+          "id": "acc-card-user",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": { "engine": "flex", "flex": { "direction": "column" } },
+            "advanced": {
+              "backgroundColor": { "desktop": "#FFFFFF" },
+              "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+              "radius": {
+                "desktop": { "topLeft": "20px", "topRight": "20px", "bottomRight": "20px", "bottomLeft": "20px" }
+              },
+              "padding": {
+                "desktop": { "top": "32px", "right": "32px", "bottom": "32px", "left": "32px" },
+                "mobile": { "top": "20px", "right": "16px", "bottom": "20px", "left": "16px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "acc-main",
+              "type": "core.userForms",
+              "props": { "mode": "account", "title": "账号资料", "showTitle": true, "color": "#1C1917" }
+            }
+          ]
+        },
+        {
+          "id": "acc-card-orders",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": { "engine": "flex", "flex": { "direction": "column" } },
+            "advanced": {
+              "backgroundColor": { "desktop": "#FFFFFF" },
+              "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+              "radius": {
+                "desktop": { "topLeft": "20px", "topRight": "20px", "bottomRight": "20px", "bottomLeft": "20px" }
+              },
+              "padding": {
+                "desktop": { "top": "32px", "right": "32px", "bottom": "32px", "left": "32px" },
+                "mobile": { "top": "20px", "right": "16px", "bottom": "20px", "left": "16px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "acc-orders",
+              "type": "core.orderList",
+              "props": { "title": "最近订单", "showTitle": true }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

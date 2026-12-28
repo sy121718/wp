@@ -1,0 +1,454 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "fgb",
+      "type": "core.container",
+      "props": {
+        "tag": "footer",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "#0B0B0C"
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "fgb-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "40px",
+                "align": "stretch"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1240px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "72px",
+                  "right": "32px",
+                  "bottom": "40px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "48px",
+                  "right": "20px",
+                  "bottom": "32px",
+                  "left": "20px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "fgb-top",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "grid",
+                  "grid": {
+                    "columns": {
+                      "desktop": 3,
+                      "tablet": 3,
+                      "mobile": 1
+                    },
+                    "columnGap": {
+                      "desktop": "36px"
+                    },
+                    "rowGap": {
+                      "desktop": "36px"
+                    },
+                    "align": {
+                      "desktop": "start"
+                    }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fgb-c1",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fgb-ey1",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "探索",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#71717A"
+                          },
+                          "fontSize": {
+                            "desktop": "12px"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.7"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fgb-n1",
+                      "type": "core.nav",
+                      "props": {
+                        "orientation": "vertical",
+                        "gap": {
+                          "desktop": "10px"
+                        },
+                        "color": "#D4D4D8",
+                        "hoverColor": "#FFFFFF",
+                        "fontSize": {
+                          "desktop": "14px"
+                        },
+                        "fontWeight": "500",
+                        "itemPadding": {
+                          "desktop": "6px 0"
+                        },
+                        "items": [
+                          {
+                            "label": "精选作品",
+                            "url": "/work"
+                          },
+                          {
+                            "label": "服务流程",
+                            "url": "/services"
+                          },
+                          {
+                            "label": "工作室",
+                            "url": "/studio"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fgb-c2",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "10px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fgb-ey2",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "联系",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#71717A"
+                          },
+                          "fontSize": {
+                            "desktop": "12px"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.7"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fgb-mail",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "hello@daylight.studio",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#F4F4F5"
+                          },
+                          "fontSize": {
+                            "desktop": "15px"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.7"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fgb-loc",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "上海市徐汇区安福路 · 周一至周五",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#A1A1AA"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.7"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fgb-c3",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fgb-ey3",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "关注我们",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#71717A"
+                          },
+                          "fontSize": {
+                            "desktop": "12px"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.7"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fgb-soc",
+                      "type": "core.social_buttons",
+                      "props": {
+                        "color": "custom",
+                        "variant": "outline",
+                        "customColor": "#D4D4D8",
+                        "size": "36px",
+                        "gap": "10px",
+                        "shape": "circle",
+                        "orientation": "horizontal",
+                        "align": "left",
+                        "items": [
+                          {
+                            "platform": "instagram",
+                            "url": "https://instagram.com"
+                          },
+                          {
+                            "platform": "dribbble",
+                            "url": "https://dribbble.com"
+                          },
+                          {
+                            "platform": "behance",
+                            "url": "https://behance.net"
+                          },
+                          {
+                            "platform": "email",
+                            "url": "https://example.com/contact"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "fgb-div",
+              "type": "core.divider",
+              "props": {
+                "style": "solid",
+                "weight": "1px",
+                "color": "#27272A"
+              }
+            },
+            {
+              "id": "fgb-giant",
+              "type": "core.heading",
+              "props": {
+                "tag": "div",
+                "text": "DAYLIGHT STUDIO",
+                "align": {
+                  "desktop": "center"
+                },
+                "advanced": {
+                  "color": {
+                    "desktop": "#FAF7F0"
+                  },
+                  "fontSize": {
+                    "desktop": "88px",
+                    "mobile": "42px"
+                  },
+                  "fontWeight": {
+                    "desktop": "700"
+                  },
+                  "lineHeight": {
+                    "desktop": "1.0"
+                  },
+                  "letterSpacing": "-0.03em"
+                }
+              }
+            },
+            {
+              "id": "fgb-bot",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "16px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "wrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fgb-copy",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "© 2026 DAYLIGHT STUDIO 白昼造物 · 瑞士理性与当代温度",
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#71717A"
+                      },
+                      "fontSize": {
+                        "desktop": "13px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.7"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "fgb-home",
+                  "type": "core.button",
+                  "props": {
+                    "text": "回到首页",
+                    "action": "internal",
+                    "value": "/",
+                    "size": "sm",
+                    "variant": "outline",
+                    "advanced": {
+                      "radius": {
+                        "desktop": {
+                          "topLeft": "999px",
+                          "topRight": "999px",
+                          "bottomRight": "999px",
+                          "bottomLeft": "999px"
+                        }
+                      },
+                      "color": {
+                        "desktop": "#F4F4F5"
+                      },
+                      "fontWeight": {
+                        "desktop": "600"
+                      },
+                      "border": {
+                        "width": "1px",
+                        "style": "solid",
+                        "color": "#3F3F46"
+                      }
+                    },
+                    "hoverBg": "rgba(128,128,128,0.12)",
+                    "icon": {
+                      "source": "builtin",
+                      "name": "arrow-right",
+                      "position": "suffix",
+                      "spacing": "8px"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

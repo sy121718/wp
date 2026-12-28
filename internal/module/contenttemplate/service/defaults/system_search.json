@@ -1,0 +1,101 @@
+{
+  "settings": {
+    "layout": { "mode": "full" },
+    "base": { "backgroundColor": "#FAF8F5" }
+  },
+  "root": [
+    {
+      "id": "sch-hero",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": { "engine": "flex", "flex": { "direction": "column", "align": "center", "gap": "10px" } },
+        "advanced": {
+          "backgroundColor": { "desktop": "#F3EFEA" },
+          "border": { "side": "bottom", "width": "1px", "style": "solid", "color": "#E7E2DA" },
+          "padding": {
+            "desktop": { "top": "64px", "right": "32px", "bottom": "56px", "left": "32px" },
+            "mobile": { "top": "40px", "right": "20px", "bottom": "36px", "left": "20px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "sch-eyebrow",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "SEARCH",
+            "align": { "desktop": "center" },
+            "advanced": { "color": { "desktop": "#B45309" }, "fontSize": { "desktop": "12px" }, "fontWeight": { "desktop": "600" }, "letterSpacing": "0.16em" }
+          }
+        },
+        {
+          "id": "sch-title",
+          "type": "core.heading",
+          "props": {
+            "text": "搜索器物与生活志",
+            "tag": "h1",
+            "align": { "desktop": "center" },
+            "advanced": { "color": { "desktop": "#1C1917" }, "fontSize": { "desktop": "36px", "mobile": "28px" }, "fontWeight": { "desktop": "600" } }
+          }
+        }
+      ]
+    },
+    {
+      "id": "sch-wrap",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": { "engine": "flex", "flex": { "direction": "column" } },
+        "advanced": {
+          "width": { "desktop": "100%" },
+          "maxWidth": { "desktop": "1040px" },
+          "margin": { "desktop": { "top": "0", "right": "auto", "bottom": "0", "left": "auto" } },
+          "padding": {
+            "desktop": { "top": "40px", "right": "32px", "bottom": "80px", "left": "32px" },
+            "mobile": { "top": "24px", "right": "16px", "bottom": "56px", "left": "16px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "sch-card",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": { "engine": "flex", "flex": { "direction": "column" } },
+            "advanced": {
+              "backgroundColor": { "desktop": "#FFFFFF" },
+              "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+              "radius": {
+                "desktop": { "topLeft": "20px", "topRight": "20px", "bottomRight": "20px", "bottomLeft": "20px" }
+              },
+              "padding": {
+                "desktop": { "top": "32px", "right": "32px", "bottom": "32px", "left": "32px" },
+                "mobile": { "top": "20px", "right": "16px", "bottom": "20px", "left": "16px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "sch-main",
+              "type": "core.searchResults",
+              "props": {
+                "mode": "inline",
+                "placeholder": "搜索手冲壶、马克杯、咖啡豆或冲煮指南…",
+                "limit": 12,
+                "inputBg": "#FAF8F5",
+                "borderColor": "#E7E2DA",
+                "radius": "999px",
+                "btnBg": "#1C1917",
+                "btnColor": "#FAF8F5"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -65,6 +65,42 @@ var commerceGoodsCardV1 []byte
 //go:embed content-post-card.v1.json
 var contentPostCardV1 []byte
 
+//go:embed layout-header-minimal.v1.json
+var layoutHeaderMinimalV1 []byte
+
+//go:embed layout-header-centered.v1.json
+var layoutHeaderCenteredV1 []byte
+
+//go:embed layout-header-floating-glass.v1.json
+var layoutHeaderFloatingGlassV1 []byte
+
+//go:embed layout-header-dark-geek.v1.json
+var layoutHeaderDarkGeekV1 []byte
+
+//go:embed layout-header-fullscreen.v1.json
+var layoutHeaderFullscreenV1 []byte
+
+//go:embed layout-header-commerce-mega.v1.json
+var layoutHeaderCommerceMegaV1 []byte
+
+//go:embed layout-footer-minimal.v1.json
+var layoutFooterMinimalV1 []byte
+
+//go:embed layout-footer-giant-brand.v1.json
+var layoutFooterGiantBrandV1 []byte
+
+//go:embed layout-footer-marquee.v1.json
+var layoutFooterMarqueeV1 []byte
+
+//go:embed layout-footer-cta-banded.v1.json
+var layoutFooterCtaBandedV1 []byte
+
+//go:embed layout-footer-commerce-trust.v1.json
+var layoutFooterCommerceTrustV1 []byte
+
+//go:embed layout-footer-floating-dock.v1.json
+var layoutFooterFloatingDockV1 []byte
+
 type businessPresetEntry struct {
 	meta     BusinessPreset
 	document []byte
@@ -121,6 +157,66 @@ var businessPresetEntries = []businessPresetEntry{{
 		Label: "文章卡片", Description: "封面 + 分类 + 标题 + 摘要的文章卡片，适合文章集合循环。",
 		Category: "content", Kind: PresetKindBlock},
 	document: contentPostCardV1,
+}, {
+	meta: BusinessPreset{PresetKey: "layout.header-minimal", PresetVersion: 1,
+		Label: "页眉 · 极简纯白单行", Description: "纯白留白吸顶单行页眉：左品牌标志，右精简四项导航与圆角主按钮。",
+		Category: "header", Kind: "header"},
+	document: layoutHeaderMinimalV1,
+}, {
+	meta: BusinessPreset{PresetKey: "layout.header-centered", PresetVersion: 1,
+		Label: "页眉 · 居中标志对称", Description: "经典三栏居中对称页眉：左导航、中大字标志、右搜索与购物袋抽屉。",
+		Category: "header", Kind: "header"},
+	document: layoutHeaderCenteredV1,
+}, {
+	meta: BusinessPreset{PresetKey: "layout.header-floating-glass", PresetVersion: 1,
+		Label: "页眉 · 悬浮液态玻璃胶囊", Description: "炫酷悬浮液态玻璃胶囊吸顶导航，自带磁吸果冻主按钮。",
+		Category: "header", Kind: "header"},
+	document: layoutHeaderFloatingGlassV1,
+}, {
+	meta: BusinessPreset{PresetKey: "layout.header-dark-geek", PresetVersion: 1,
+		Label: "页眉 · 暗夜极客信号栏", Description: "暗夜极客吸顶导航：含呼吸信号状态灯、弹窗搜索与磁吸高亮按钮。",
+		Category: "header", Kind: "header"},
+	document: layoutHeaderDarkGeekV1,
+}, {
+	meta: BusinessPreset{PresetKey: "layout.header-fullscreen", PresetVersion: 1,
+		Label: "页眉 · 全屏大字抽屉", Description: "极简画廊风页眉：常驻品牌标与全屏大字汉堡展开菜单。",
+		Category: "header", Kind: "header"},
+	document: layoutHeaderFullscreenV1,
+}, {
+	meta: BusinessPreset{PresetKey: "layout.header-commerce-mega", PresetVersion: 1,
+		Label: "页眉 · 电商双层全功能", Description: "电商旗舰双层页眉：公告条揭开优惠码 + 内联搜索框 + 账号与购物车抽屉 + 分类导航。",
+		Category: "header", Kind: "header"},
+	document: layoutHeaderCommerceMegaV1,
+}, {
+	meta: BusinessPreset{PresetKey: "layout.footer-minimal", PresetVersion: 1,
+		Label: "页脚 · 极简单行", Description: "浅灰底紧凑单行页脚：左版权、中精简链接、右社交图标圆钮。",
+		Category: "footer", Kind: "footer"},
+	document: layoutFooterMinimalV1,
+}, {
+	meta: BusinessPreset{PresetKey: "layout.footer-giant-brand", PresetVersion: 1,
+		Label: "页脚 · 巨幕品牌大字", Description: "炫酷暗黑画廊风页脚：上方三栏链接，中部巨幕品牌大字标题，底部版权与返回首页。",
+		Category: "footer", Kind: "footer"},
+	document: layoutFooterGiantBrandV1,
+}, {
+	meta: BusinessPreset{PresetKey: "layout.footer-marquee", PresetVersion: 1,
+		Label: "页脚 · 动态跑马灯宣言", Description: "深炭微粒纹理尾栏：无限横向大字跑马灯标语 + 双行动按钮转化带 + 社交与版权。",
+		Category: "footer", Kind: "footer"},
+	document: layoutFooterMarqueeV1,
+}, {
+	meta: BusinessPreset{PresetKey: "layout.footer-cta-banded", PresetVersion: 1,
+		Label: "页脚 · 转化横幅双层", Description: "双层高转化页脚：上层圆角深靛蓝 CTA 卡片 + 下层四列结构化导航。",
+		Category: "footer", Kind: "footer"},
+	document: layoutFooterCtaBandedV1,
+}, {
+	meta: BusinessPreset{PresetKey: "layout.footer-commerce-trust", PresetVersion: 1,
+		Label: "页脚 · 电商服务保障五栏", Description: "电商高信任度页脚：顶部 4 列履约保障图标卡 + 商城导航与内联优惠订阅表单。",
+		Category: "footer", Kind: "footer"},
+	document: layoutFooterCommerceTrustV1,
+}, {
+	meta: BusinessPreset{PresetKey: "layout.footer-floating-dock", PresetVersion: 1,
+		Label: "页脚 · 极客悬浮 Dock 尾栏", Description: "暗夜极客尾栏（预留底部安全留白）+ 底部居中固定悬停放大的 macOS 风格 Dock 导航栏。",
+		Category: "footer", Kind: "footer"},
+	document: layoutFooterFloatingDockV1,
 }}
 
 func BusinessPresets() []BusinessPreset {

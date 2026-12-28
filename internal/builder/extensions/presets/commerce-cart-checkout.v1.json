@@ -5,7 +5,7 @@
       "mode": "full"
     },
     "base": {
-      "backgroundColor": "#f5f5f6"
+      "backgroundColor": "#FAF8F5"
     }
   },
   "root": [
@@ -62,11 +62,15 @@
             "text": "01 商品确认　·　02 收货与结算　·　03 订单结果",
             "advanced": {
               "color": {
-                "desktop": "#73747a"
+                "desktop": "#B45309"
               },
               "fontSize": {
                 "desktop": "12px"
-              }
+              },
+              "fontWeight": {
+                "desktop": "600"
+              },
+              "letterSpacing": "0.08em"
             }
           }
         },
@@ -79,7 +83,7 @@
             "text": "每一件心意，都值得认真对待。",
             "advanced": {
               "color": {
-                "desktop": "#202124"
+                "desktop": "#1C1917"
               },
               "fontWeight": {
                 "desktop": "600"
@@ -104,7 +108,7 @@
             "text": "先确认商品，再填写收货信息。数量与金额会按最新购物车更新。",
             "advanced": {
               "color": {
-                "desktop": "#73747a"
+                "desktop": "#78716C"
               }
             }
           }
@@ -197,6 +201,11 @@
                   "bottom": "20px",
                   "left": "20px"
                 }
+              },
+              "border": {
+                "width": "1px",
+                "style": "solid",
+                "color": "#E7E2DA"
               }
             }
           },
@@ -209,7 +218,10 @@
                 "mode": "inline",
                 "label": "购物车",
                 "showCount": true,
-                "color": "#202124"
+                "color": "#1C1917",
+                "badgeBg": "#B45309",
+                "badgeColor": "#FFFFFF",
+                "showShippingProgress": true
               },
               "actions": {
                 "checkout": {
@@ -259,6 +271,11 @@
                   "bottom": "20px",
                   "left": "20px"
                 }
+              },
+              "border": {
+                "width": "1px",
+                "style": "solid",
+                "color": "#E7E2DA"
               }
             }
           },
@@ -272,7 +289,7 @@
                 "text": "收货与结算",
                 "advanced": {
                   "color": {
-                    "desktop": "#202124"
+                    "desktop": "#1C1917"
                   },
                   "fontWeight": {
                     "desktop": "600"

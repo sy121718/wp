@@ -1,0 +1,170 @@
+{
+  "settings": {
+    "layout": { "mode": "full" },
+    "base": { "backgroundColor": "#FAF8F5" }
+  },
+  "root": [
+    {
+      "id": "cart-wrap",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "28px" } },
+        "advanced": {
+          "width": { "desktop": "100%" },
+          "maxWidth": { "desktop": "1120px" },
+          "margin": { "desktop": { "top": "0", "right": "auto", "bottom": "0", "left": "auto" } },
+          "padding": {
+            "desktop": { "top": "48px", "right": "32px", "bottom": "80px", "left": "32px" },
+            "mobile": { "top": "28px", "right": "16px", "bottom": "56px", "left": "16px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "cart-head",
+          "type": "core.container",
+          "props": {
+            "tag": "header",
+            "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "10px" } }
+          },
+          "children": [
+            {
+              "id": "cart-steps",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "01 确认购物袋　·　02 填写收货与支付　·　03 订单完成",
+                "advanced": { "color": { "desktop": "#B45309" }, "fontSize": { "desktop": "12px" }, "fontWeight": { "desktop": "600" }, "letterSpacing": "0.08em" }
+              }
+            },
+            {
+              "id": "cart-title",
+              "type": "core.heading",
+              "props": {
+                "text": "我的购物袋",
+                "tag": "h1",
+                "advanced": { "color": { "desktop": "#1C1917" }, "fontSize": { "desktop": "34px", "mobile": "26px" }, "fontWeight": { "desktop": "600" } }
+              }
+            },
+            {
+              "id": "cart-sub",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "核对已选器物与数量，订单满 ¥299 享顺丰包邮与双重防震礼盒包装。",
+                "advanced": { "color": { "desktop": "#57534E" }, "fontSize": { "desktop": "15px" } }
+              }
+            }
+          ]
+        },
+        {
+          "id": "cart-card",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "16px" } },
+            "advanced": {
+              "backgroundColor": { "desktop": "#FFFFFF" },
+              "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+              "radius": {
+                "desktop": { "topLeft": "20px", "topRight": "20px", "bottomRight": "20px", "bottomLeft": "20px" }
+              },
+              "padding": {
+                "desktop": { "top": "32px", "right": "32px", "bottom": "32px", "left": "32px" },
+                "mobile": { "top": "20px", "right": "16px", "bottom": "20px", "left": "16px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "cart-main",
+              "type": "core.cartIcon",
+              "props": {
+                "mode": "inline",
+                "label": "购物袋",
+                "showLabel": true,
+                "showCount": true,
+                "showShippingProgress": true,
+                "showRecentlyViewed": true,
+                "color": "#1C1917",
+                "badgeBg": "#B45309",
+                "badgeColor": "#FFFFFF"
+              }
+            }
+          ]
+        },
+        {
+          "id": "cart-assure",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "grid",
+              "grid": {
+                "columns": { "desktop": 3, "tablet": 3, "mobile": 1 },
+                "columnGap": { "desktop": "20px" },
+                "rowGap": { "desktop": "16px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "cart-as-1",
+              "type": "core.infobox",
+              "props": {
+                "icon": "truck",
+                "title": "24h 现货闪发",
+                "text": "每日 16:00 前订单当日发出。",
+                "align": "center",
+                "background": "#F3EFEA",
+                "borderColor": "#E7E2DA",
+                "radius": "14px",
+                "padding": "20px",
+                "iconColor": "#B45309",
+                "titleColor": "#1C1917",
+                "textColor": "#57534E"
+              }
+            },
+            {
+              "id": "cart-as-2",
+              "type": "core.infobox",
+              "props": {
+                "icon": "shield",
+                "title": "破损免费补发",
+                "text": "签收 48 小时内拍照即可极速补寄。",
+                "align": "center",
+                "background": "#F3EFEA",
+                "borderColor": "#E7E2DA",
+                "radius": "14px",
+                "padding": "20px",
+                "iconColor": "#B45309",
+                "titleColor": "#1C1917",
+                "textColor": "#57534E"
+              }
+            },
+            {
+              "id": "cart-as-3",
+              "type": "core.infobox",
+              "props": {
+                "icon": "check",
+                "title": "安心退换服务",
+                "text": "支持 7 天无理由退换，售后无忧。",
+                "align": "center",
+                "background": "#F3EFEA",
+                "borderColor": "#E7E2DA",
+                "radius": "14px",
+                "padding": "20px",
+                "iconColor": "#B45309",
+                "titleColor": "#1C1917",
+                "textColor": "#57534E"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,344 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "hcm-ann",
+      "type": "core.announcementbar",
+      "props": {
+        "text": "当季满 ¥299 顺丰包邮 · 新客首单享 9 折礼遇",
+        "linkUrl": "/shop",
+        "linkText": "去选购",
+        "couponCode": "HELLO10",
+        "couponHint": "点我领券",
+        "dismissible": true,
+        "bgColor": "#1C1917",
+        "textColor": "#FAF8F5",
+        "height": 38,
+        "fontSize": 13
+      }
+    },
+    {
+      "id": "hcm-wrap",
+      "type": "core.container",
+      "props": {
+        "tag": "header",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "#FFFFFF"
+          },
+          "border": {
+            "width": "1px",
+            "style": "solid",
+            "color": "#E7E2DA",
+            "side": "bottom"
+          },
+          "position": {
+            "desktop": "sticky"
+          },
+          "offsetYDir": {
+            "desktop": "top"
+          },
+          "offsetY": {
+            "desktop": "0px"
+          },
+          "zIndex": 40
+        }
+      },
+      "children": [
+        {
+          "id": "hcm-top",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "gap": "20px",
+                "justify": "space-between",
+                "align": "center",
+                "wrap": "wrap"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1240px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "14px",
+                  "right": "32px",
+                  "bottom": "12px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "12px",
+                  "right": "16px",
+                  "bottom": "10px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "hcm-logo",
+              "type": "core.brandlogo",
+              "props": {
+                "mode": "text",
+                "text": "SUWU STUDIO",
+                "href": "/",
+                "textSize": 19,
+                "fontWeight": "700",
+                "letterSpacing": "0.14em",
+                "textColor": "#1C1917",
+                "subtitle": "素物器所",
+                "subtitleColor": "#78716C"
+              }
+            },
+            {
+              "id": "hcm-search-box",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "0px",
+                    "align": "stretch"
+                  }
+                },
+                "advanced": {
+                  "width": {
+                    "desktop": "100%"
+                  },
+                  "maxWidth": {
+                    "desktop": "420px"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "hcm-search",
+                  "type": "core.searchResults",
+                  "props": {
+                    "mode": "inline",
+                    "placeholder": "搜索手冲壶、陶瓷杯、香氛…",
+                    "limit": 8,
+                    "inputBg": "#FAF8F5",
+                    "borderColor": "#D6D3D1",
+                    "radius": "999px",
+                    "btnBg": "#1C1917",
+                    "btnColor": "#FAF8F5"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "hcm-tools",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "12px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "nowrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "hcm-acc",
+                  "type": "core.button",
+                  "props": {
+                    "text": "我的账号",
+                    "action": "internal",
+                    "value": "/account",
+                    "size": "sm",
+                    "variant": "outline",
+                    "advanced": {
+                      "radius": {
+                        "desktop": {
+                          "topLeft": "999px",
+                          "topRight": "999px",
+                          "bottomRight": "999px",
+                          "bottomLeft": "999px"
+                        }
+                      },
+                      "color": {
+                        "desktop": "#1C1917"
+                      },
+                      "fontWeight": {
+                        "desktop": "600"
+                      },
+                      "border": {
+                        "width": "1px",
+                        "style": "solid",
+                        "color": "#D6D3D1"
+                      }
+                    },
+                    "hoverBg": "rgba(128,128,128,0.12)"
+                  }
+                },
+                {
+                  "id": "hcm-cart",
+                  "type": "core.cartIcon",
+                  "props": {
+                    "mode": "drawer",
+                    "drawerSide": "right",
+                    "showCount": true,
+                    "showShippingProgress": true,
+                    "color": "#1C1917",
+                    "badgeBg": "#B45309",
+                    "badgeColor": "#FFFFFF",
+                    "drawerAccent": "#1C1917"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hcm-bot",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "gap": "0px",
+                "justify": "center",
+                "align": "center",
+                "wrap": "wrap"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "border": {
+                "width": "1px",
+                "style": "solid",
+                "color": "#EFEAE2",
+                "side": "top"
+              },
+              "padding": {
+                "desktop": {
+                  "top": "8px",
+                  "right": "32px",
+                  "bottom": "8px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "8px",
+                  "right": "16px",
+                  "bottom": "8px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "hcm-nav",
+              "type": "core.nav",
+              "props": {
+                "orientation": "horizontal",
+                "gap": {
+                  "desktop": "28px"
+                },
+                "color": "#44403C",
+                "hoverColor": "#B45309",
+                "fontSize": {
+                  "desktop": "14px"
+                },
+                "fontWeight": "500",
+                "itemPadding": {
+                  "desktop": "6px 0"
+                },
+                "items": [
+                  {
+                    "label": "首页",
+                    "url": "/"
+                  },
+                  {
+                    "label": "全部商品",
+                    "url": "/shop",
+                    "children": [
+                      {
+                        "label": "手冲咖啡器具",
+                        "url": "/shop"
+                      },
+                      {
+                        "label": "日常陶瓷器皿",
+                        "url": "/shop"
+                      },
+                      {
+                        "label": "家居香氛氛围",
+                        "url": "/shop"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "人气礼盒",
+                    "url": "/shop"
+                  },
+                  {
+                    "label": "生活志",
+                    "url": "/blog"
+                  },
+                  {
+                    "label": "关于我们",
+                    "url": "/about"
+                  },
+                  {
+                    "label": "常见问题",
+                    "url": "/faq"
+                  }
+                ],
+                "activeColor": "#1C1917",
+                "align": {
+                  "desktop": "center"
+                },
+                "submenuBg": "#FFFFFF",
+                "submenuWidth": "180px",
+                "mobileCollapse": true,
+                "collapseAt": "tablet",
+                "mobileMode": "drawer-left"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

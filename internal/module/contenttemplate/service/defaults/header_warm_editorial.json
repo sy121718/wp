@@ -1,0 +1,222 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "hwe",
+      "type": "core.container",
+      "props": {
+        "tag": "header",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "rgba(248,246,240,0.96)"
+          },
+          "border": {
+            "width": "1px",
+            "style": "solid",
+            "color": "#E3DDD2",
+            "side": "bottom"
+          },
+          "position": {
+            "desktop": "sticky"
+          },
+          "offsetYDir": {
+            "desktop": "top"
+          },
+          "offsetY": {
+            "desktop": "0px"
+          },
+          "zIndex": 40
+        }
+      },
+      "children": [
+        {
+          "id": "hwe-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "gap": "20px",
+                "justify": "space-between",
+                "align": "center",
+                "wrap": "wrap"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1240px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "14px",
+                  "right": "32px",
+                  "bottom": "14px",
+                  "left": "32px"
+                },
+                "tablet": {
+                  "top": "14px",
+                  "right": "24px",
+                  "bottom": "14px",
+                  "left": "24px"
+                },
+                "mobile": {
+                  "top": "12px",
+                  "right": "16px",
+                  "bottom": "12px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "hwe-logo",
+              "type": "core.brandlogo",
+              "props": {
+                "mode": "text",
+                "text": "SHANYE TEA",
+                "href": "/",
+                "textSize": 18,
+                "fontWeight": "600",
+                "letterSpacing": "0.14em",
+                "textColor": "#233329",
+                "subtitle": "山野茶事",
+                "subtitleColor": "#6E756F"
+              }
+            },
+            {
+              "id": "hwe-nav",
+              "type": "core.nav",
+              "props": {
+                "orientation": "horizontal",
+                "gap": {
+                  "desktop": "28px"
+                },
+                "color": "#3B4A40",
+                "hoverColor": "#8C6239",
+                "fontSize": {
+                  "desktop": "14px"
+                },
+                "fontWeight": "500",
+                "itemPadding": {
+                  "desktop": "6px 0"
+                },
+                "items": [
+                  {
+                    "label": "首页",
+                    "url": "/"
+                  },
+                  {
+                    "label": "茶礼商店",
+                    "url": "/tea-shop"
+                  },
+                  {
+                    "label": "产地冲泡",
+                    "url": "/origin"
+                  },
+                  {
+                    "label": "企业定制",
+                    "url": "/gifting"
+                  }
+                ],
+                "activeColor": "#233329",
+                "submenuBg": "#FFFFFF",
+                "submenuWidth": "180px",
+                "mobileCollapse": true,
+                "collapseAt": "tablet",
+                "mobileMode": "drawer-left"
+              }
+            },
+            {
+              "id": "hwe-r",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "16px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "nowrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "hwe-lang",
+                  "type": "core.languages",
+                  "props": {
+                    "preset": "slash",
+                    "showCode": true,
+                    "color": "#6E756F",
+                    "hoverColor": "#233329",
+                    "currentColor": "#8C6239",
+                    "fontSize": "12px"
+                  }
+                },
+                {
+                  "id": "hwe-cta",
+                  "type": "core.button",
+                  "props": {
+                    "text": "预约品鉴",
+                    "action": "internal",
+                    "value": "/gifting",
+                    "size": "sm",
+                    "variant": "solid",
+                    "advanced": {
+                      "radius": {
+                        "desktop": {
+                          "topLeft": "999px",
+                          "topRight": "999px",
+                          "bottomRight": "999px",
+                          "bottomLeft": "999px"
+                        }
+                      },
+                      "color": {
+                        "desktop": "#F8F6F0"
+                      },
+                      "fontWeight": {
+                        "desktop": "600"
+                      },
+                      "backgroundColor": {
+                        "desktop": "#233329"
+                      }
+                    },
+                    "hoverBg": "#8C6239"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

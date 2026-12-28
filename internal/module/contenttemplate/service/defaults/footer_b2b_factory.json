@@ -1,0 +1,414 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "fbb",
+      "type": "core.container",
+      "props": {
+        "tag": "footer",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "#0F172A"
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "fbb-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "36px",
+                "align": "stretch"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1240px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "60px",
+                  "right": "32px",
+                  "bottom": "36px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "44px",
+                  "right": "16px",
+                  "bottom": "28px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "fbb-grid",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "grid",
+                  "grid": {
+                    "columns": {
+                      "desktop": 3,
+                      "tablet": 2,
+                      "mobile": 1
+                    },
+                    "columnGap": {
+                      "desktop": "36px"
+                    },
+                    "rowGap": {
+                      "desktop": "36px"
+                    },
+                    "align": {
+                      "desktop": "start"
+                    }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fbb-c1",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "14px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fbb-logo",
+                      "type": "core.brandlogo",
+                      "props": {
+                        "mode": "text",
+                        "text": "VANGUARD PRECISION",
+                        "href": "/",
+                        "textSize": 18,
+                        "fontWeight": "700",
+                        "letterSpacing": "0.1em",
+                        "textColor": "#F8FAFC",
+                        "subtitle": "精工智造",
+                        "subtitleColor": "#94A3B8"
+                      }
+                    },
+                    {
+                      "id": "fbb-bdg",
+                      "type": "core.badge",
+                      "props": {
+                        "text": "ISO 9001 & AS9100D",
+                        "variant": "soft",
+                        "color": "#FB923C",
+                        "radius": "6px"
+                      }
+                    },
+                    {
+                      "id": "fbb-list",
+                      "type": "core.list",
+                      "props": {
+                        "style": "icon",
+                        "items": [
+                          {
+                            "icon": "phone",
+                            "text": "+86 21 5888 9000"
+                          },
+                          {
+                            "icon": "mail",
+                            "text": "export@vanguard-precision.com"
+                          },
+                          {
+                            "icon": "map-pin",
+                            "text": "上海市嘉定区精密制造园区 12 号"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fbb-c2",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fbb-t2",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "能力与质检",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#F8FAFC"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.3"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fbb-n2",
+                      "type": "core.nav",
+                      "props": {
+                        "orientation": "vertical",
+                        "gap": {
+                          "desktop": "10px"
+                        },
+                        "color": "#94A3B8",
+                        "hoverColor": "#FB923C",
+                        "fontSize": {
+                          "desktop": "14px"
+                        },
+                        "fontWeight": "500",
+                        "itemPadding": {
+                          "desktop": "6px 0"
+                        },
+                        "items": [
+                          {
+                            "label": "五轴 CNC 加工",
+                            "url": "/capabilities"
+                          },
+                          {
+                            "label": "车铣复合与打样",
+                            "url": "/capabilities"
+                          },
+                          {
+                            "label": "CMM 检测实验室",
+                            "url": "/quality"
+                          },
+                          {
+                            "label": "提交 RFQ 报价",
+                            "url": "/rfq"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fbb-c3",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "14px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fbb-t3",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "24 小时工程报价",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#F8FAFC"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.3"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fbb-p3",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "支持签署 NDA 保密协议，最快 48 小时完成快速打样评估。",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#94A3B8"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.7"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fbb-rfq",
+                      "type": "core.button",
+                      "props": {
+                        "text": "前往 RFQ 询盘",
+                        "action": "internal",
+                        "value": "/rfq",
+                        "size": "sm",
+                        "variant": "solid",
+                        "advanced": {
+                          "radius": {
+                            "desktop": {
+                              "topLeft": "8px",
+                              "topRight": "8px",
+                              "bottomRight": "8px",
+                              "bottomLeft": "8px"
+                            }
+                          },
+                          "color": {
+                            "desktop": "#FFFFFF"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "backgroundColor": {
+                            "desktop": "#EA580C"
+                          }
+                        },
+                        "hoverBg": "#C2410C",
+                        "icon": {
+                          "source": "builtin",
+                          "name": "arrow-right",
+                          "position": "suffix",
+                          "spacing": "8px"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "fbb-div",
+              "type": "core.divider",
+              "props": {
+                "style": "solid",
+                "weight": "1px",
+                "color": "rgba(255,255,255,0.1)"
+              }
+            },
+            {
+              "id": "fbb-bot",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "16px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "wrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fbb-copy",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "© 2026 VANGUARD PRECISION 精工智造 · Global CNC Manufacturing",
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#64748B"
+                      },
+                      "fontSize": {
+                        "desktop": "13px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.7"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "fbb-lang",
+                  "type": "core.languages",
+                  "props": {
+                    "preset": "dropdown",
+                    "showCode": true,
+                    "color": "#CBD5E1",
+                    "hoverColor": "#FFFFFF",
+                    "currentColor": "#FB923C",
+                    "accentColor": "#EA580C",
+                    "fontSize": "12px"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

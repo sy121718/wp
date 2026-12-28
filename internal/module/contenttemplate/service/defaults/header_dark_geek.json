@@ -1,0 +1,201 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "hdk",
+      "type": "core.container",
+      "props": {
+        "tag": "header",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "rgba(9,10,15,0.92)"
+          },
+          "border": {
+            "width": "1px",
+            "style": "solid",
+            "color": "rgba(255,255,255,0.08)",
+            "side": "bottom"
+          },
+          "position": {
+            "desktop": "sticky"
+          },
+          "offsetYDir": {
+            "desktop": "top"
+          },
+          "offsetY": {
+            "desktop": "0px"
+          },
+          "zIndex": 40
+        }
+      },
+      "children": [
+        {
+          "id": "hdk-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "gap": "20px",
+                "justify": "space-between",
+                "align": "center",
+                "wrap": "wrap"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1240px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "14px",
+                  "right": "32px",
+                  "bottom": "14px",
+                  "left": "32px"
+                },
+                "tablet": {
+                  "top": "14px",
+                  "right": "24px",
+                  "bottom": "14px",
+                  "left": "24px"
+                },
+                "mobile": {
+                  "top": "12px",
+                  "right": "16px",
+                  "bottom": "12px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "hdk-logo",
+              "type": "core.brandlogo",
+              "props": {
+                "mode": "text",
+                "text": "LINSHEN.LOG",
+                "href": "/",
+                "textSize": 17,
+                "fontWeight": "700",
+                "letterSpacing": "0.14em",
+                "textColor": "#F4F4F5",
+                "subtitle": "数字花园",
+                "subtitleColor": "#71717A"
+              }
+            },
+            {
+              "id": "hdk-status",
+              "type": "core.statusbadgefx",
+              "props": {
+                "variant": "signal",
+                "label": "正在构思新实验",
+                "subLabel": "上海 · 开源与写作中",
+                "active": true,
+                "accentColor": "#38BDF8"
+              }
+            },
+            {
+              "id": "hdk-tools",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "12px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "nowrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "hdk-search",
+                  "type": "core.searchResults",
+                  "props": {
+                    "mode": "modal",
+                    "triggerLabel": "搜索",
+                    "placeholder": "搜索随笔、实验或笔记…",
+                    "limit": 8,
+                    "inputBg": "#12141C",
+                    "borderColor": "#27272A",
+                    "radius": "999px",
+                    "btnBg": "#38BDF8",
+                    "btnColor": "#090A0F"
+                  }
+                },
+                {
+                  "id": "hdk-cta",
+                  "type": "core.button",
+                  "props": {
+                    "text": "订阅来信",
+                    "action": "internal",
+                    "value": "/subscribe",
+                    "size": "sm",
+                    "variant": "solid",
+                    "advanced": {
+                      "radius": {
+                        "desktop": {
+                          "topLeft": "999px",
+                          "topRight": "999px",
+                          "bottomRight": "999px",
+                          "bottomLeft": "999px"
+                        }
+                      },
+                      "color": {
+                        "desktop": "#090A0F"
+                      },
+                      "fontWeight": {
+                        "desktop": "600"
+                      },
+                      "backgroundColor": {
+                        "desktop": "#F4F4F5"
+                      }
+                    },
+                    "hoverBg": "#38BDF8",
+                    "icon": {
+                      "source": "builtin",
+                      "name": "mail",
+                      "position": "suffix",
+                      "spacing": "8px"
+                    },
+                    "magnetic": true,
+                    "pressEffect": "jelly"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

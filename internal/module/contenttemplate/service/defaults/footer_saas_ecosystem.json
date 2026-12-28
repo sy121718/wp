@@ -1,0 +1,489 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "fse",
+      "type": "core.container",
+      "props": {
+        "tag": "footer",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "#0B1020"
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "fse-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "36px",
+                "align": "stretch"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1240px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "64px",
+                  "right": "32px",
+                  "bottom": "36px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "44px",
+                  "right": "16px",
+                  "bottom": "28px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "fse-grid",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "grid",
+                  "grid": {
+                    "columns": {
+                      "desktop": 4,
+                      "tablet": 2,
+                      "mobile": 1
+                    },
+                    "columnGap": {
+                      "desktop": "32px"
+                    },
+                    "rowGap": {
+                      "desktop": "32px"
+                    },
+                    "align": {
+                      "desktop": "start"
+                    }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fse-c1",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "16px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fse-logo",
+                      "type": "core.brandlogo",
+                      "props": {
+                        "mode": "text",
+                        "text": "NEXUS CLOUD",
+                        "href": "/",
+                        "textSize": 18,
+                        "fontWeight": "700",
+                        "letterSpacing": "0.1em",
+                        "textColor": "#F8FAFC",
+                        "subtitle": "星枢智算",
+                        "subtitleColor": "#94A3B8"
+                      }
+                    },
+                    {
+                      "id": "fse-status",
+                      "type": "core.statusbadgefx",
+                      "props": {
+                        "variant": "signal",
+                        "label": "全部服务运行正常",
+                        "subLabel": "SLA 99.99%",
+                        "active": true,
+                        "accentColor": "#22C55E"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fse-c2",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fse-t2",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "平台",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#F8FAFC"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.3"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fse-n2",
+                      "type": "core.nav",
+                      "props": {
+                        "orientation": "vertical",
+                        "gap": {
+                          "desktop": "8px"
+                        },
+                        "color": "#94A3B8",
+                        "hoverColor": "#818CF8",
+                        "fontSize": {
+                          "desktop": "14px"
+                        },
+                        "fontWeight": "500",
+                        "itemPadding": {
+                          "desktop": "6px 0"
+                        },
+                        "items": [
+                          {
+                            "label": "工作流引擎",
+                            "url": "/features"
+                          },
+                          {
+                            "label": "混合知识库",
+                            "url": "/features"
+                          },
+                          {
+                            "label": "权限审计",
+                            "url": "/features"
+                          },
+                          {
+                            "label": "定价方案",
+                            "url": "/pricing"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fse-c3",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fse-t3",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "开发者",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#F8FAFC"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.3"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fse-n3",
+                      "type": "core.nav",
+                      "props": {
+                        "orientation": "vertical",
+                        "gap": {
+                          "desktop": "8px"
+                        },
+                        "color": "#94A3B8",
+                        "hoverColor": "#818CF8",
+                        "fontSize": {
+                          "desktop": "14px"
+                        },
+                        "fontWeight": "500",
+                        "itemPadding": {
+                          "desktop": "6px 0"
+                        },
+                        "items": [
+                          {
+                            "label": "API 参考",
+                            "url": "/docs"
+                          },
+                          {
+                            "label": "客户案例",
+                            "url": "/cases"
+                          },
+                          {
+                            "label": "更新日志",
+                            "url": "/articles"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fse-c4",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fse-t4",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "公司",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#F8FAFC"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.3"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fse-n4",
+                      "type": "core.nav",
+                      "props": {
+                        "orientation": "vertical",
+                        "gap": {
+                          "desktop": "8px"
+                        },
+                        "color": "#94A3B8",
+                        "hoverColor": "#818CF8",
+                        "fontSize": {
+                          "desktop": "14px"
+                        },
+                        "fontWeight": "500",
+                        "itemPadding": {
+                          "desktop": "6px 0"
+                        },
+                        "items": [
+                          {
+                            "label": "关于星枢",
+                            "url": "/about"
+                          },
+                          {
+                            "label": "隐私安全",
+                            "url": "/policy"
+                          },
+                          {
+                            "label": "联系我们",
+                            "url": "/contact"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "fse-div",
+              "type": "core.divider",
+              "props": {
+                "style": "solid",
+                "weight": "1px",
+                "color": "rgba(255,255,255,0.1)"
+              }
+            },
+            {
+              "id": "fse-bot",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "16px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "wrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fse-copy",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "© 2026 NEXUS CLOUD · Enterprise AI Platform",
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#64748B"
+                      },
+                      "fontSize": {
+                        "desktop": "13px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.7"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "fse-r",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "row",
+                        "gap": "16px",
+                        "justify": "space-between",
+                        "align": "center",
+                        "wrap": "wrap"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fse-lang",
+                      "type": "core.languages",
+                      "props": {
+                        "preset": "pill",
+                        "showCode": true,
+                        "color": "#CBD5E1",
+                        "hoverColor": "#FFFFFF",
+                        "currentColor": "#818CF8",
+                        "accentColor": "#6366F1",
+                        "fontSize": "12px"
+                      }
+                    },
+                    {
+                      "id": "fse-soc",
+                      "type": "core.social_buttons",
+                      "props": {
+                        "color": "custom",
+                        "variant": "outline",
+                        "customColor": "#94A3B8",
+                        "size": "32px",
+                        "gap": "10px",
+                        "shape": "circle",
+                        "orientation": "horizontal",
+                        "align": "right",
+                        "items": [
+                          {
+                            "platform": "github",
+                            "url": "https://github.com"
+                          },
+                          {
+                            "platform": "x",
+                            "url": "https://x.com"
+                          },
+                          {
+                            "platform": "discord",
+                            "url": "https://discord.com"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

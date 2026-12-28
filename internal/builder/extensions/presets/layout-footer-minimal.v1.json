@@ -1,0 +1,177 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "fmin",
+      "type": "core.container",
+      "props": {
+        "tag": "footer",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "#F8FAFC"
+          },
+          "border": {
+            "width": "1px",
+            "style": "solid",
+            "color": "#E5E7EB",
+            "side": "top"
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "fmin-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "gap": "20px",
+                "justify": "space-between",
+                "align": "center",
+                "wrap": "wrap"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1240px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "28px",
+                  "right": "32px",
+                  "bottom": "28px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "24px",
+                  "right": "16px",
+                  "bottom": "24px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "fmin-copy",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "© 2026 MONO STUDIO · 保留所有权利",
+                "align": {
+                  "desktop": "left"
+                },
+                "advanced": {
+                  "color": {
+                    "desktop": "#6B7280"
+                  },
+                  "fontSize": {
+                    "desktop": "13px"
+                  },
+                  "lineHeight": {
+                    "desktop": "1.7"
+                  }
+                }
+              }
+            },
+            {
+              "id": "fmin-nav",
+              "type": "core.nav",
+              "props": {
+                "orientation": "horizontal",
+                "gap": {
+                  "desktop": "20px"
+                },
+                "color": "#52525B",
+                "hoverColor": "#111827",
+                "fontSize": {
+                  "desktop": "14px"
+                },
+                "fontWeight": "500",
+                "itemPadding": {
+                  "desktop": "6px 0"
+                },
+                "items": [
+                  {
+                    "label": "关于",
+                    "url": "/about"
+                  },
+                  {
+                    "label": "隐私政策",
+                    "url": "/policy"
+                  },
+                  {
+                    "label": "联系",
+                    "url": "/contact"
+                  }
+                ],
+                "submenuBg": "#FFFFFF",
+                "submenuWidth": "180px",
+                "mobileCollapse": false
+              }
+            },
+            {
+              "id": "fmin-soc",
+              "type": "core.social_buttons",
+              "props": {
+                "color": "custom",
+                "variant": "outline",
+                "customColor": "#52525B",
+                "size": "32px",
+                "gap": "10px",
+                "shape": "circle",
+                "orientation": "horizontal",
+                "align": "right",
+                "items": [
+                  {
+                    "platform": "wechat",
+                    "url": "https://example.com/wechat"
+                  },
+                  {
+                    "platform": "xiaohongshu",
+                    "url": "https://example.com/xiaohongshu"
+                  },
+                  {
+                    "platform": "instagram",
+                    "url": "https://instagram.com"
+                  },
+                  {
+                    "platform": "email",
+                    "url": "https://example.com/contact"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

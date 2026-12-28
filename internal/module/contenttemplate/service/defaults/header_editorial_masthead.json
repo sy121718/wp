@@ -1,0 +1,315 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "hem",
+      "type": "core.container",
+      "props": {
+        "tag": "header",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "#FBF9F4"
+          },
+          "border": {
+            "width": "1px",
+            "style": "solid",
+            "color": "#E5E0D5",
+            "side": "bottom"
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "hem-top",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "grid",
+              "grid": {
+                "columns": {
+                  "desktop": 3,
+                  "tablet": 3,
+                  "mobile": 1
+                },
+                "columnGap": {
+                  "desktop": "16px"
+                },
+                "rowGap": {
+                  "desktop": "16px"
+                },
+                "align": {
+                  "desktop": "center"
+                }
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1200px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "20px",
+                  "right": "32px",
+                  "bottom": "18px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "14px",
+                  "right": "16px",
+                  "bottom": "14px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "hem-issue",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "ISSUE 142 · 每周日出刊 · 独立非虚构评论",
+                "align": {
+                  "desktop": "left"
+                },
+                "advanced": {
+                  "color": {
+                    "desktop": "#71717A"
+                  },
+                  "fontSize": {
+                    "desktop": "12px"
+                  },
+                  "lineHeight": {
+                    "desktop": "1.7"
+                  }
+                }
+              }
+            },
+            {
+              "id": "hem-mid",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "0px",
+                    "justify": "center",
+                    "align": "center",
+                    "wrap": "wrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "hem-logo",
+                  "type": "core.brandlogo",
+                  "props": {
+                    "mode": "text",
+                    "text": "SLOW SIGNAL",
+                    "href": "/",
+                    "textSize": 24,
+                    "fontWeight": "700",
+                    "letterSpacing": "0.14em",
+                    "textColor": "#18181B",
+                    "subtitle": "慢变量周刊",
+                    "subtitleColor": "#71717A"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "hem-r",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "12px",
+                    "justify": "flex-end",
+                    "align": "center",
+                    "wrap": "nowrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "hem-search",
+                  "type": "core.searchResults",
+                  "props": {
+                    "mode": "modal",
+                    "triggerLabel": "检索",
+                    "placeholder": "搜索历期特稿…",
+                    "limit": 8,
+                    "inputBg": "#FBF9F4",
+                    "borderColor": "#D6D1C4",
+                    "radius": "6px",
+                    "btnBg": "#18181B",
+                    "btnColor": "#FBF9F4"
+                  }
+                },
+                {
+                  "id": "hem-sub",
+                  "type": "core.button",
+                  "props": {
+                    "text": "订阅",
+                    "action": "internal",
+                    "value": "/subscribe",
+                    "size": "sm",
+                    "variant": "solid",
+                    "advanced": {
+                      "radius": {
+                        "desktop": {
+                          "topLeft": "4px",
+                          "topRight": "4px",
+                          "bottomRight": "4px",
+                          "bottomLeft": "4px"
+                        }
+                      },
+                      "color": {
+                        "desktop": "#FFFFFF"
+                      },
+                      "fontWeight": {
+                        "desktop": "600"
+                      },
+                      "backgroundColor": {
+                        "desktop": "#B91C1C"
+                      }
+                    },
+                    "hoverBg": "#991B1B"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hem-bar",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "gap": "0px",
+                "justify": "center",
+                "align": "center",
+                "wrap": "wrap"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "border": {
+                "width": "2px",
+                "style": "solid",
+                "color": "#18181B",
+                "side": "top"
+              },
+              "padding": {
+                "desktop": {
+                  "top": "10px",
+                  "right": "32px",
+                  "bottom": "10px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "8px",
+                  "right": "16px",
+                  "bottom": "8px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "hem-nav",
+              "type": "core.nav",
+              "props": {
+                "orientation": "horizontal",
+                "gap": {
+                  "desktop": "28px"
+                },
+                "color": "#18181B",
+                "hoverColor": "#B91C1C",
+                "fontSize": {
+                  "desktop": "14px"
+                },
+                "fontWeight": "500",
+                "itemPadding": {
+                  "desktop": "6px 0"
+                },
+                "items": [
+                  {
+                    "label": "本期封面",
+                    "url": "/"
+                  },
+                  {
+                    "label": "数字工艺",
+                    "url": "/archive"
+                  },
+                  {
+                    "label": "商业手记",
+                    "url": "/archive"
+                  },
+                  {
+                    "label": "生活观察",
+                    "url": "/archive"
+                  },
+                  {
+                    "label": "会员订阅",
+                    "url": "/subscribe"
+                  },
+                  {
+                    "label": "关于与投稿",
+                    "url": "/editorial"
+                  }
+                ],
+                "activeColor": "#B91C1C",
+                "align": {
+                  "desktop": "center"
+                },
+                "submenuBg": "#FFFFFF",
+                "submenuWidth": "180px",
+                "mobileCollapse": true,
+                "collapseAt": "tablet",
+                "mobileMode": "drawer-left"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,85 +1,163 @@
 {
- "settings": {
-  "layout": {
-   "mode": "full"
-  }
- },
- "root": [
-  {
-   "id": "post-card",
-   "type": "core.container",
-   "props": {
-    "tag": "article",
+  "settings": {
     "layout": {
-     "engine": "flex",
-     "flex": {
-      "direction": "column",
-      "gap": "0.75rem"
-     }
+      "mode": "full"
+    },
+    "base": {
+      "backgroundColor": "#FAF8F5"
     }
-   },
-   "children": [
+  },
+  "root": [
     {
-     "id": "post-card-img",
-     "type": "core.image",
-     "props": {
-      "src": {
-       "desktop": "/static/brand/placeholder.png"
+      "id": "post-card",
+      "type": "core.container",
+      "props": {
+        "tag": "article",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "12px"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "#FFFFFF"
+          },
+          "border": {
+            "width": "1px",
+            "style": "solid",
+            "color": "#E7E2DA"
+          },
+          "radius": {
+            "desktop": {
+              "topLeft": "16px",
+              "topRight": "16px",
+              "bottomRight": "16px",
+              "bottomLeft": "16px"
+            }
+          },
+          "padding": {
+            "desktop": {
+              "top": "12px",
+              "right": "12px",
+              "bottom": "20px",
+              "left": "12px"
+            }
+          },
+          "interaction": {
+            "hoverEffect": "lift"
+          }
+        }
       },
-      "alt": "文章封面"
-     },
-     "bindings": {
-      "src": {
-       "field": "article.featuredImage",
-       "hideWhenEmpty": true
-      }
-     }
-    },
-    {
-     "id": "post-card-cat",
-     "type": "core.text",
-     "props": {
-      "mode": "plaintext",
-      "plainTag": "p",
-      "text": "分类"
-     },
-     "bindings": {
-      "text": {
-       "field": "article.category",
-       "hideWhenEmpty": true
-      }
-     }
-    },
-    {
-     "id": "post-card-title",
-     "type": "core.heading",
-     "props": {
-      "text": "文章标题",
-      "tag": "h3"
-     },
-     "bindings": {
-      "text": {
-       "field": "article.title"
-      }
-     }
-    },
-    {
-     "id": "post-card-excerpt",
-     "type": "core.text",
-     "props": {
-      "mode": "plaintext",
-      "plainTag": "p",
-      "text": "摘要",
-      "lineClamp": 3
-     },
-     "bindings": {
-      "text": {
-       "field": "article.excerpt",
-       "hideWhenEmpty": true
-      }
-     }
+      "children": [
+        {
+          "id": "post-card-img",
+          "type": "core.image",
+          "props": {
+            "src": {
+              "desktop": "/static/img/store/blog-tableware-craft.webp"
+            },
+            "alt": "文章封面",
+            "objectFit": "cover",
+            "borderRadius": "12px",
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "aspectRatio": {
+                "desktop": "16 / 9"
+              }
+            }
+          },
+          "bindings": {
+            "src": {
+              "field": "article.featuredImage",
+              "hideWhenEmpty": true
+            }
+          }
+        },
+        {
+          "id": "post-card-cat",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "生活志",
+            "advanced": {
+              "color": {
+                "desktop": "#B45309"
+              },
+              "fontSize": {
+                "desktop": "12px"
+              },
+              "fontWeight": {
+                "desktop": "600"
+              }
+            }
+          },
+          "bindings": {
+            "text": {
+              "field": "article.category",
+              "hideWhenEmpty": true
+            }
+          }
+        },
+        {
+          "id": "post-card-title",
+          "type": "core.heading",
+          "props": {
+            "text": "文章标题",
+            "tag": "h3",
+            "advanced": {
+              "color": {
+                "desktop": "#1C1917"
+              },
+              "fontSize": {
+                "desktop": "18px"
+              },
+              "fontWeight": {
+                "desktop": "600"
+              },
+              "lineHeight": {
+                "desktop": "1.35"
+              }
+            }
+          },
+          "bindings": {
+            "text": {
+              "field": "article.title"
+            }
+          }
+        },
+        {
+          "id": "post-card-excerpt",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "摘要",
+            "lineClamp": 3,
+            "advanced": {
+              "color": {
+                "desktop": "#57534E"
+              },
+              "fontSize": {
+                "desktop": "14px"
+              },
+              "lineHeight": {
+                "desktop": "1.65"
+              }
+            }
+          },
+          "bindings": {
+            "text": {
+              "field": "article.excerpt",
+              "hideWhenEmpty": true
+            }
+          }
+        }
+      ]
     }
-   ]
-  }
- ]
+  ]
 }

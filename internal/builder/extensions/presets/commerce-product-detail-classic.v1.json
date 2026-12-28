@@ -1,418 +1,762 @@
 {
- "settings": {
-  "layout": {
-   "mode": "full"
-  }
- },
- "root": [
-  {
-   "id": "pdc-section",
-   "type": "core.container",
-   "props": {
-    "tag": "section",
+  "settings": {
     "layout": {
-     "engine": "flex",
-     "flex": {
-      "direction": "column",
-      "gap": "2rem"
-     }
-    }
-   },
-   "children": [
-    {
-     "id": "pdc-crumb",
-     "type": "core.breadcrumb",
-     "props": {
-      "homeLabel": "首页",
-      "jsonLd": true
-     }
+      "mode": "full"
     },
+    "base": {
+      "backgroundColor": "#FAF8F5"
+    }
+  },
+  "root": [
     {
-     "id": "pdc-grid",
-     "type": "core.container",
-     "props": {
-      "tag": "div",
-      "layout": {
-       "engine": "grid",
-       "grid": {
-        "columns": {
-         "desktop": 2,
-         "tablet": 2,
-         "mobile": 1
-        },
-        "columnGap": "2.5rem",
-        "rowGap": "2.5rem"
-       }
-      }
-     },
-     "children": [
-      {
-       "id": "pdc-gallery",
-       "type": "core.productGallery",
-       "props": {
-        "dataMode": "current",
-        "thumbPos": "bottom",
-        "mainRatio": "1:1",
-        "enableZoom": true,
-        "enableLightbox": true
-       }
-      },
-      {
-       "id": "pdc-buy",
-       "type": "core.container",
-       "props": {
-        "tag": "div",
+      "id": "pdc-section",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
         "layout": {
-         "engine": "flex",
-         "flex": {
-          "direction": "column",
-          "gap": "1rem",
-          "align": "flex-start"
-         }
-        }
-       },
-       "children": [
-        {
-         "id": "pdc-title",
-         "type": "core.heading",
-         "props": {
-          "text": "商品名称",
-          "tag": "h1"
-         },
-         "bindings": {
-          "text": {
-           "field": "product.name"
-          }
-         }
-        },
-        {
-         "id": "pdc-subtitle",
-         "type": "core.text",
-         "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": ""
-         },
-         "bindings": {
-          "text": {
-           "field": "product.subtitle",
-           "hideWhenEmpty": true
-          }
-         }
-        },
-        {
-         "id": "pdc-price-card",
-         "type": "core.container",
-         "props": {
-          "tag": "div",
-          "layout": {
-           "engine": "flex",
-           "flex": {
+          "engine": "flex",
+          "flex": {
             "direction": "column",
-            "gap": "0.75rem"
-           }
+            "gap": "36px"
           }
-         },
-         "children": [
-          {
-           "id": "pdc-price-row",
-           "type": "core.container",
-           "props": {
+        },
+        "advanced": {
+          "width": {
+            "desktop": "100%"
+          },
+          "maxWidth": {
+            "desktop": "1240px"
+          },
+          "margin": {
+            "desktop": {
+              "top": "0",
+              "right": "auto",
+              "bottom": "0",
+              "left": "auto"
+            }
+          },
+          "padding": {
+            "desktop": {
+              "top": "32px",
+              "right": "32px",
+              "bottom": "80px",
+              "left": "32px"
+            },
+            "mobile": {
+              "top": "20px",
+              "right": "16px",
+              "bottom": "48px",
+              "left": "16px"
+            }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "pdc-crumb",
+          "type": "core.breadcrumb",
+          "props": {
+            "homeLabel": "首页",
+            "jsonLd": true
+          }
+        },
+        {
+          "id": "pdc-grid",
+          "type": "core.container",
+          "props": {
             "tag": "div",
             "layout": {
-             "engine": "flex",
-             "flex": {
-              "direction": "row",
-              "gap": "0.75rem",
-              "wrap": true,
-              "align": "center"
-             }
-            }
-           },
-           "children": [
-            {
-             "id": "pdc-price",
-             "type": "core.text",
-             "props": {
-               "mode": "plaintext",
-               "plainTag": "p",
-               "text": "¥0.00",
-               "advanced": {
-                 "fontSize": {
-                   "desktop": "1.5rem"
-                 }
-               }
-             },
-             "bindings": {
-              "text": {
-               "field": "product.priceRange",
-               "before": "¥"
+              "engine": "grid",
+              "grid": {
+                "columns": {
+                  "desktop": 2,
+                  "tablet": 1,
+                  "mobile": 1
+                },
+                "columnGap": {
+                  "desktop": "40px"
+                },
+                "rowGap": {
+                  "desktop": "28px"
+                },
+                "align": {
+                  "desktop": "start"
+                }
               }
-             }
+            }
+          },
+          "children": [
+            {
+              "id": "pdc-gallery-card",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column"
+                  }
+                },
+                "advanced": {
+                  "backgroundColor": {
+                    "desktop": "#FFFFFF"
+                  },
+                  "border": {
+                    "width": "1px",
+                    "style": "solid",
+                    "color": "#E7E2DA"
+                  },
+                  "radius": {
+                    "desktop": {
+                      "topLeft": "20px",
+                      "topRight": "20px",
+                      "bottomRight": "20px",
+                      "bottomLeft": "20px"
+                    }
+                  },
+                  "padding": {
+                    "desktop": {
+                      "top": "16px",
+                      "right": "16px",
+                      "bottom": "16px",
+                      "left": "16px"
+                    }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "pdc-gallery",
+                  "type": "core.productGallery",
+                  "props": {
+                    "dataMode": "current",
+                    "thumbPos": "bottom",
+                    "mainRatio": "1:1",
+                    "enableZoom": true,
+                    "enableLightbox": true
+                  }
+                }
+              ]
             },
             {
-             "id": "pdc-compare",
-             "type": "core.text",
-             "props": {
-              "mode": "plaintext",
-              "plainTag": "p",
-              "text": ""
-             },
-             "bindings": {
-              "text": {
-               "field": "product.comparePrice",
-               "before": "原价 ¥",
-               "hideWhenEmpty": true
-              }
-             }
+              "id": "pdc-buy",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "18px"
+                  }
+                },
+                "advanced": {
+                  "backgroundColor": {
+                    "desktop": "#FFFFFF"
+                  },
+                  "border": {
+                    "width": "1px",
+                    "style": "solid",
+                    "color": "#E7E2DA"
+                  },
+                  "radius": {
+                    "desktop": {
+                      "topLeft": "20px",
+                      "topRight": "20px",
+                      "bottomRight": "20px",
+                      "bottomLeft": "20px"
+                    }
+                  },
+                  "padding": {
+                    "desktop": {
+                      "top": "32px",
+                      "right": "32px",
+                      "bottom": "32px",
+                      "left": "32px"
+                    },
+                    "mobile": {
+                      "top": "24px",
+                      "right": "20px",
+                      "bottom": "24px",
+                      "left": "20px"
+                    }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "pdc-brand",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "素物器所",
+                    "advanced": {
+                      "color": {
+                        "desktop": "#B45309"
+                      },
+                      "fontSize": {
+                        "desktop": "12px"
+                      },
+                      "fontWeight": {
+                        "desktop": "600"
+                      },
+                      "letterSpacing": "0.1em"
+                    }
+                  },
+                  "bindings": {
+                    "text": {
+                      "field": "product.brandName",
+                      "hideWhenEmpty": true
+                    }
+                  }
+                },
+                {
+                  "id": "pdc-title",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "商品名称",
+                    "tag": "h1",
+                    "advanced": {
+                      "color": {
+                        "desktop": "#1C1917"
+                      },
+                      "fontSize": {
+                        "desktop": "30px",
+                        "mobile": "24px"
+                      },
+                      "fontWeight": {
+                        "desktop": "600"
+                      }
+                    }
+                  },
+                  "bindings": {
+                    "text": {
+                      "field": "product.name"
+                    }
+                  }
+                },
+                {
+                  "id": "pdc-subtitle",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "",
+                    "advanced": {
+                      "color": {
+                        "desktop": "#57534E"
+                      },
+                      "fontSize": {
+                        "desktop": "15px"
+                      }
+                    }
+                  },
+                  "bindings": {
+                    "text": {
+                      "field": "product.subtitle",
+                      "hideWhenEmpty": true
+                    }
+                  }
+                },
+                {
+                  "id": "pdc-price-row",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "row",
+                        "gap": "12px",
+                        "wrap": "wrap",
+                        "align": "baseline"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "pdc-price",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "¥0.00",
+                        "advanced": {
+                          "color": {
+                            "desktop": "#B45309"
+                          },
+                          "fontSize": {
+                            "desktop": "28px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          }
+                        }
+                      },
+                      "bindings": {
+                        "text": {
+                          "field": "product.priceRange",
+                          "before": "¥"
+                        }
+                      }
+                    },
+                    {
+                      "id": "pdc-compare",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "",
+                        "advanced": {
+                          "color": {
+                            "desktop": "#A8A29E"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          }
+                        }
+                      },
+                      "bindings": {
+                        "text": {
+                          "field": "product.comparePrice",
+                          "before": "原价 ¥",
+                          "hideWhenEmpty": true
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "pdc-meta-row",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "row",
+                        "gap": "16px",
+                        "wrap": "wrap",
+                        "align": "center"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "pdc-sku",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "",
+                        "advanced": {
+                          "color": {
+                            "desktop": "#78716C"
+                          },
+                          "fontSize": {
+                            "desktop": "13px"
+                          }
+                        }
+                      },
+                      "bindings": {
+                        "text": {
+                          "field": "product.sku",
+                          "before": "货号 ",
+                          "hideWhenEmpty": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "pdc-category",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "",
+                        "advanced": {
+                          "color": {
+                            "desktop": "#78716C"
+                          },
+                          "fontSize": {
+                            "desktop": "13px"
+                          }
+                        }
+                      },
+                      "bindings": {
+                        "text": {
+                          "field": "product.categoryName",
+                          "before": "分类 ",
+                          "hideWhenEmpty": true
+                        }
+                      }
+                    },
+                    {
+                      "id": "pdc-rating",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "",
+                        "advanced": {
+                          "color": {
+                            "desktop": "#78716C"
+                          },
+                          "fontSize": {
+                            "desktop": "13px"
+                          }
+                        }
+                      },
+                      "bindings": {
+                        "text": {
+                          "field": "product.rating",
+                          "before": "评分 ",
+                          "hideWhenEmpty": true
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "pdc-div",
+                  "type": "core.divider",
+                  "props": {
+                    "style": "solid",
+                    "weight": "1px",
+                    "color": "#EFEAE2"
+                  }
+                },
+                {
+                  "id": "pdc-selector",
+                  "type": "core.productSelector",
+                  "props": {
+                    "productSource": "current",
+                    "swatchStyle": "pill",
+                    "optionsField": "product.options",
+                    "variantsField": "product.variants",
+                    "currency": "¥"
+                  }
+                },
+                {
+                  "id": "pdc-atc",
+                  "type": "core.addToCart",
+                  "props": {
+                    "showQuantity": true,
+                    "showBuyNow": true
+                  }
+                },
+                {
+                  "id": "pdc-ship",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "满 ¥299 顺丰包邮 · 破损免费补发 · 7 天无理由退换",
+                    "advanced": {
+                      "color": {
+                        "desktop": "#78716C"
+                      },
+                      "fontSize": {
+                        "desktop": "13px"
+                      }
+                    }
+                  }
+                }
+              ]
             }
-           ]
-          },
-          {
-           "id": "pdc-meta-row",
-           "type": "core.container",
-           "props": {
-            "tag": "div",
+          ]
+        },
+        {
+          "id": "pdc-detail-card",
+          "type": "core.container",
+          "props": {
+            "tag": "section",
             "layout": {
-             "engine": "flex",
-             "flex": {
-              "direction": "row",
-              "gap": "1rem",
-              "wrap": true,
-              "align": "center"
-             }
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "20px"
+              }
+            },
+            "advanced": {
+              "backgroundColor": {
+                "desktop": "#FFFFFF"
+              },
+              "border": {
+                "width": "1px",
+                "style": "solid",
+                "color": "#E7E2DA"
+              },
+              "radius": {
+                "desktop": {
+                  "topLeft": "20px",
+                  "topRight": "20px",
+                  "bottomRight": "20px",
+                  "bottomLeft": "20px"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "36px",
+                  "right": "40px",
+                  "bottom": "36px",
+                  "left": "40px"
+                },
+                "mobile": {
+                  "top": "24px",
+                  "right": "20px",
+                  "bottom": "24px",
+                  "left": "20px"
+                }
+              }
             }
-           },
-           "children": [
-            {
-             "id": "pdc-sku",
-             "type": "core.text",
-             "props": {
-              "mode": "plaintext",
-              "plainTag": "p",
-              "text": ""
-             },
-             "bindings": {
-              "text": {
-               "field": "product.sku",
-               "before": "SKU ",
-               "hideWhenEmpty": true
-              }
-             }
-            },
-            {
-             "id": "pdc-brand",
-             "type": "core.text",
-             "props": {
-              "mode": "plaintext",
-              "plainTag": "p",
-              "text": ""
-             },
-             "bindings": {
-              "text": {
-               "field": "product.brandName",
-               "before": "品牌 ",
-               "hideWhenEmpty": true
-              }
-             }
-            },
-            {
-             "id": "pdc-category",
-             "type": "core.text",
-             "props": {
-              "mode": "plaintext",
-              "plainTag": "p",
-              "text": ""
-             },
-             "bindings": {
-              "text": {
-               "field": "product.categoryName",
-               "before": "分类 ",
-               "hideWhenEmpty": true
-              }
-             }
-            },
-            {
-             "id": "pdc-rating",
-             "type": "core.text",
-             "props": {
-              "mode": "plaintext",
-              "plainTag": "p",
-              "text": ""
-             },
-             "bindings": {
-              "text": {
-               "field": "product.rating",
-               "before": "评分 ",
-               "hideWhenEmpty": true
-              }
-             }
-            }
-           ]
-          }
-         ]
-        },
-        {
-         "id": "pdc-selector",
-         "type": "core.productSelector",
-         "props": {
-          "productSource": "current",
-          "swatchStyle": "pill",
-          "optionsField": "product.options",
-          "variantsField": "product.variants",
-          "currency": "¥"
-         }
-        },
-        {
-         "id": "pdc-atc",
-         "type": "core.addToCart",
-         "props": {
-          "showQuantity": true,
-          "showBuyNow": true
-         }
-        },
-        {
-         "id": "pdc-ship",
-         "type": "core.text",
-         "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "支持 7 天无理由退换"
-         }
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "pdc-detail-title",
-     "type": "core.heading",
-     "props": {
-      "text": "商品详情",
-      "tag": "h2"
-     }
-    },
-    {
-     "id": "pdc-description",
-     "type": "core.text",
-     "props": {
-      "mode": "richtext",
-      "text": ""
-     },
-     "bindings": {
-      "text": {
-       "field": "product.description",
-       "hideWhenEmpty": true
-      }
-     }
-    },
-    {
-     "id": "pdc-specs",
-     "type": "core.productSpecs",
-     "props": {
-      "dataMode": "current",
-      "layout": "table",
-      "emptyText": "暂无参数"
-     }
-    },
-    {
-     "id": "pdc-extra",
-     "type": "core.entityExtraSlot",
-     "props": {}
-    },
-    {
-     "id": "pdc-related-title",
-     "type": "core.heading",
-     "props": {
-      "text": "相关推荐",
-      "tag": "h2"
-     }
-    },
-    {
-     "id": "pdc-related",
-     "type": "core.collectionLoop",
-     "props": {
-      "source": "content:product",
-      "columns": 4,
-      "limit": 4,
-      "pageSize": 0,
-      "emptyMode": "hide",
-      "emptyText": "暂无相关内容",
-      "filter": {
-       "relatedTo": "current"
-      }
-     },
-     "children": [
-      {
-       "id": "goods-card",
-       "type": "core.container",
-       "props": {
-        "tag": "div",
-        "layout": {
-         "engine": "flex",
-         "flex": {
-          "direction": "column",
-          "gap": "0.75rem"
-         }
-        }
-       },
-       "children": [
-        {
-         "id": "goods-card-img",
-         "type": "core.image",
-         "props": {
-          "src": {
-           "desktop": "/static/brand/placeholder.png"
           },
-          "alt": "商品图"
-         },
-         "bindings": {
-          "src": {
-           "field": "product.defaultImage",
-           "hideWhenEmpty": true
-          }
-         }
+          "children": [
+            {
+              "id": "pdc-detail-title",
+              "type": "core.heading",
+              "props": {
+                "text": "器物详情",
+                "tag": "h2",
+                "advanced": {
+                  "color": {
+                    "desktop": "#1C1917"
+                  },
+                  "fontSize": {
+                    "desktop": "24px"
+                  },
+                  "fontWeight": {
+                    "desktop": "600"
+                  }
+                }
+              }
+            },
+            {
+              "id": "pdc-description",
+              "type": "core.text",
+              "props": {
+                "mode": "richtext",
+                "text": "",
+                "advanced": {
+                  "color": {
+                    "desktop": "#44403C"
+                  },
+                  "lineHeight": {
+                    "desktop": "1.8"
+                  }
+                }
+              },
+              "bindings": {
+                "text": {
+                  "field": "product.description",
+                  "hideWhenEmpty": true
+                }
+              }
+            },
+            {
+              "id": "pdc-specs",
+              "type": "core.productSpecs",
+              "props": {
+                "dataMode": "current",
+                "layout": "table",
+                "emptyText": "暂无规格参数"
+              }
+            }
+          ]
         },
         {
-         "id": "goods-card-title",
-         "type": "core.heading",
-         "props": {
-          "text": "商品名称",
-          "tag": "h3"
-         },
-         "bindings": {
-          "text": {
-           "field": "product.name"
-          }
-         }
+          "id": "pdc-extra",
+          "type": "core.entityExtraSlot",
+          "props": {}
         },
         {
-         "id": "goods-card-price",
-         "type": "core.text",
-         "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "¥0.00"
-         },
-         "bindings": {
-          "text": {
-           "field": "product.priceRange",
-           "before": "¥"
+          "id": "pdc-related-title",
+          "type": "core.heading",
+          "props": {
+            "text": "搭配推荐",
+            "tag": "h2",
+            "advanced": {
+              "color": {
+                "desktop": "#1C1917"
+              },
+              "fontSize": {
+                "desktop": "24px"
+              },
+              "fontWeight": {
+                "desktop": "600"
+              }
+            }
           }
-         }
+        },
+        {
+          "id": "pdc-related",
+          "type": "core.collectionLoop",
+          "props": {
+            "source": "content:product",
+            "columns": 4,
+            "limit": 4,
+            "pageSize": 0,
+            "emptyMode": "hide",
+            "emptyText": "暂无相关内容",
+            "filter": {
+              "relatedTo": "current"
+            }
+          },
+          "children": [
+            {
+              "id": "pdc-card",
+              "type": "core.container",
+              "props": {
+                "tag": "article",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "column",
+                    "gap": "12px"
+                  }
+                },
+                "advanced": {
+                  "backgroundColor": {
+                    "desktop": "#FFFFFF"
+                  },
+                  "border": {
+                    "width": "1px",
+                    "style": "solid",
+                    "color": "#E7E2DA"
+                  },
+                  "radius": {
+                    "desktop": {
+                      "topLeft": "16px",
+                      "topRight": "16px",
+                      "bottomRight": "16px",
+                      "bottomLeft": "16px"
+                    }
+                  },
+                  "padding": {
+                    "desktop": {
+                      "top": "12px",
+                      "right": "12px",
+                      "bottom": "18px",
+                      "left": "12px"
+                    }
+                  },
+                  "interaction": {
+                    "hoverEffect": "lift"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "pdc-card-img",
+                  "type": "core.image",
+                  "props": {
+                    "src": {
+                      "desktop": "/static/img/store/prod-pour-over.webp"
+                    },
+                    "alt": "商品图",
+                    "objectFit": "cover",
+                    "borderRadius": "12px",
+                    "advanced": {
+                      "width": {
+                        "desktop": "100%"
+                      },
+                      "aspectRatio": {
+                        "desktop": "4 / 3"
+                      }
+                    }
+                  },
+                  "bindings": {
+                    "src": {
+                      "field": "product.defaultImage",
+                      "hideWhenEmpty": true
+                    }
+                  }
+                },
+                {
+                  "id": "pdc-card-cat",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "",
+                    "advanced": {
+                      "color": {
+                        "desktop": "#78716C"
+                      },
+                      "fontSize": {
+                        "desktop": "12px"
+                      }
+                    }
+                  },
+                  "bindings": {
+                    "text": {
+                      "field": "product.categoryName",
+                      "hideWhenEmpty": true
+                    }
+                  }
+                },
+                {
+                  "id": "pdc-card-title",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "商品名称",
+                    "tag": "h3",
+                    "advanced": {
+                      "color": {
+                        "desktop": "#1C1917"
+                      },
+                      "fontSize": {
+                        "desktop": "16px"
+                      },
+                      "fontWeight": {
+                        "desktop": "500"
+                      }
+                    }
+                  },
+                  "bindings": {
+                    "text": {
+                      "field": "product.name"
+                    }
+                  }
+                },
+                {
+                  "id": "pdc-card-price",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "¥0.00",
+                    "advanced": {
+                      "color": {
+                        "desktop": "#B45309"
+                      },
+                      "fontSize": {
+                        "desktop": "15px"
+                      },
+                      "fontWeight": {
+                        "desktop": "600"
+                      }
+                    }
+                  },
+                  "bindings": {
+                    "text": {
+                      "field": "product.priceRange",
+                      "before": "¥"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pdc-comments",
+          "type": "core.entityComments",
+          "props": {
+            "dataMode": "current"
+          }
         }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "pdc-comments",
-     "type": "core.entityComments",
-     "props": {
-      "dataMode": "current"
-     }
+      ]
     }
-   ]
-  }
- ]
+  ]
 }

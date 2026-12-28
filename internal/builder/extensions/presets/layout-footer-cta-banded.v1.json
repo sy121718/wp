@@ -1,0 +1,625 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "fct",
+      "type": "core.container",
+      "props": {
+        "tag": "footer",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "#F8FAFC"
+          },
+          "border": {
+            "width": "1px",
+            "style": "solid",
+            "color": "#E2E8F0",
+            "side": "top"
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "fct-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "44px",
+                "align": "stretch"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1240px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "56px",
+                  "right": "32px",
+                  "bottom": "36px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "40px",
+                  "right": "16px",
+                  "bottom": "28px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "fct-banner",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "24px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "wrap"
+                  }
+                },
+                "advanced": {
+                  "backgroundColor": {
+                    "desktop": "#0F172A"
+                  },
+                  "radius": {
+                    "desktop": {
+                      "topLeft": "24px",
+                      "topRight": "24px",
+                      "bottomRight": "24px",
+                      "bottomLeft": "24px"
+                    }
+                  },
+                  "padding": {
+                    "desktop": {
+                      "top": "40px",
+                      "right": "40px",
+                      "bottom": "40px",
+                      "left": "40px"
+                    },
+                    "mobile": {
+                      "top": "28px",
+                      "right": "24px",
+                      "bottom": "28px",
+                      "left": "24px"
+                    }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fct-bl",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "8px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fct-bh",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h2",
+                        "text": "开启高效且可控的数字化体验",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#FFFFFF"
+                          },
+                          "fontSize": {
+                            "desktop": "28px",
+                            "mobile": "22px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.3"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fct-bp",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "14 天免费体验完整功能，无需绑定信用卡。",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#CBD5E1"
+                          },
+                          "fontSize": {
+                            "desktop": "15px"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.7"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fct-br",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "row",
+                        "gap": "12px",
+                        "justify": "space-between",
+                        "align": "center",
+                        "wrap": "wrap"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fct-b1",
+                      "type": "core.button",
+                      "props": {
+                        "text": "免费开始试用",
+                        "action": "internal",
+                        "value": "/cases",
+                        "size": "lg",
+                        "variant": "solid",
+                        "advanced": {
+                          "radius": {
+                            "desktop": {
+                              "topLeft": "999px",
+                              "topRight": "999px",
+                              "bottomRight": "999px",
+                              "bottomLeft": "999px"
+                            }
+                          },
+                          "color": {
+                            "desktop": "#FFFFFF"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "backgroundColor": {
+                            "desktop": "#6366F1"
+                          }
+                        },
+                        "hoverBg": "#4F46E5",
+                        "icon": {
+                          "source": "builtin",
+                          "name": "arrow-right",
+                          "position": "suffix",
+                          "spacing": "8px"
+                        }
+                      }
+                    },
+                    {
+                      "id": "fct-b2",
+                      "type": "core.button",
+                      "props": {
+                        "text": "预约演示",
+                        "action": "internal",
+                        "value": "/contact",
+                        "size": "lg",
+                        "variant": "outline",
+                        "advanced": {
+                          "radius": {
+                            "desktop": {
+                              "topLeft": "999px",
+                              "topRight": "999px",
+                              "bottomRight": "999px",
+                              "bottomLeft": "999px"
+                            }
+                          },
+                          "color": {
+                            "desktop": "#FFFFFF"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "border": {
+                            "width": "1px",
+                            "style": "solid",
+                            "color": "rgba(255,255,255,0.28)"
+                          }
+                        },
+                        "hoverBg": "rgba(128,128,128,0.12)"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "fct-grid",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "grid",
+                  "grid": {
+                    "columns": {
+                      "desktop": 4,
+                      "tablet": 2,
+                      "mobile": 1
+                    },
+                    "columnGap": {
+                      "desktop": "32px"
+                    },
+                    "rowGap": {
+                      "desktop": "32px"
+                    },
+                    "align": {
+                      "desktop": "start"
+                    }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fct-c1",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fct-logo",
+                      "type": "core.brandlogo",
+                      "props": {
+                        "mode": "text",
+                        "text": "NEXUS CLOUD",
+                        "href": "/",
+                        "textSize": 18,
+                        "fontWeight": "700",
+                        "letterSpacing": "0.1em",
+                        "textColor": "#0F172A",
+                        "subtitle": "星枢智算",
+                        "subtitleColor": "#64748B"
+                      }
+                    },
+                    {
+                      "id": "fct-bio",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "为企业构建可审计、可回滚的 AI 生产力底座。",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#64748B"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.7"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fct-c2",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fct-t2",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "产品",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#0F172A"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.3"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fct-n2",
+                      "type": "core.nav",
+                      "props": {
+                        "orientation": "vertical",
+                        "gap": {
+                          "desktop": "8px"
+                        },
+                        "color": "#475569",
+                        "hoverColor": "#4F46E5",
+                        "fontSize": {
+                          "desktop": "14px"
+                        },
+                        "fontWeight": "500",
+                        "itemPadding": {
+                          "desktop": "6px 0"
+                        },
+                        "items": [
+                          {
+                            "label": "智能体编排",
+                            "url": "/features"
+                          },
+                          {
+                            "label": "知识检索",
+                            "url": "/features"
+                          },
+                          {
+                            "label": "定价方案",
+                            "url": "/pricing"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fct-c3",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fct-t3",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "资源",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#0F172A"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.3"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fct-n3",
+                      "type": "core.nav",
+                      "props": {
+                        "orientation": "vertical",
+                        "gap": {
+                          "desktop": "8px"
+                        },
+                        "color": "#475569",
+                        "hoverColor": "#4F46E5",
+                        "fontSize": {
+                          "desktop": "14px"
+                        },
+                        "fontWeight": "500",
+                        "itemPadding": {
+                          "desktop": "6px 0"
+                        },
+                        "items": [
+                          {
+                            "label": "客户案例",
+                            "url": "/cases"
+                          },
+                          {
+                            "label": "常见问题",
+                            "url": "/faq"
+                          },
+                          {
+                            "label": "更新日志",
+                            "url": "/articles"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fct-c4",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fct-t4",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "公司",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#0F172A"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.3"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fct-n4",
+                      "type": "core.nav",
+                      "props": {
+                        "orientation": "vertical",
+                        "gap": {
+                          "desktop": "8px"
+                        },
+                        "color": "#475569",
+                        "hoverColor": "#4F46E5",
+                        "fontSize": {
+                          "desktop": "14px"
+                        },
+                        "fontWeight": "500",
+                        "itemPadding": {
+                          "desktop": "6px 0"
+                        },
+                        "items": [
+                          {
+                            "label": "关于我们",
+                            "url": "/about"
+                          },
+                          {
+                            "label": "隐私政策",
+                            "url": "/policy"
+                          },
+                          {
+                            "label": "联系商务",
+                            "url": "/contact"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "fct-div",
+              "type": "core.divider",
+              "props": {
+                "style": "solid",
+                "weight": "1px",
+                "color": "#E2E8F0"
+              }
+            },
+            {
+              "id": "fct-copy",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "© 2026 NEXUS CLOUD 星枢智算 · 保留所有权利",
+                "align": {
+                  "desktop": "center"
+                },
+                "advanced": {
+                  "color": {
+                    "desktop": "#64748B"
+                  },
+                  "fontSize": {
+                    "desktop": "13px"
+                  },
+                  "lineHeight": {
+                    "desktop": "1.7"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

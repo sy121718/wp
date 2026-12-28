@@ -1,0 +1,458 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "fed",
+      "type": "core.container",
+      "props": {
+        "tag": "footer",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "#FBF9F4"
+          },
+          "border": {
+            "width": "2px",
+            "style": "solid",
+            "color": "#18181B",
+            "side": "top"
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "fed-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "36px",
+                "align": "stretch"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1200px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "60px",
+                  "right": "32px",
+                  "bottom": "36px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "44px",
+                  "right": "16px",
+                  "bottom": "28px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "fed-grid",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "grid",
+                  "grid": {
+                    "columns": {
+                      "desktop": 2,
+                      "tablet": 1,
+                      "mobile": 1
+                    },
+                    "columnGap": {
+                      "desktop": "44px"
+                    },
+                    "rowGap": {
+                      "desktop": "44px"
+                    },
+                    "align": {
+                      "desktop": "start"
+                    }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fed-l",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "14px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fed-logo",
+                      "type": "core.brandlogo",
+                      "props": {
+                        "mode": "text",
+                        "text": "SLOW SIGNAL",
+                        "href": "/",
+                        "textSize": 20,
+                        "fontWeight": "700",
+                        "letterSpacing": "0.14em",
+                        "textColor": "#18181B",
+                        "subtitle": "慢变量周刊",
+                        "subtitleColor": "#71717A"
+                      }
+                    },
+                    {
+                      "id": "fed-desc",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "每周日上午八点送达收件箱：无广告、无算法投喂的深度商业、设计与数字文化观察。",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#3F3F46"
+                          },
+                          "fontSize": {
+                            "desktop": "15px"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.7"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fed-form",
+                      "type": "core.form",
+                      "props": {
+                        "inlineSubmit": true,
+                        "labelStyle": "hidden",
+                        "submitLabel": "免费订阅",
+                        "inputBg": "#FFFFFF",
+                        "inputTextColor": "#18181B",
+                        "inputBorderColor": "#D6D1C4",
+                        "inputFocusColor": "#B91C1C",
+                        "inputRadius": "999px",
+                        "btnBg": "#B91C1C",
+                        "btnTextColor": "#FFFFFF",
+                        "btnRadius": "999px",
+                        "fields": [
+                          {
+                            "type": "email",
+                            "label": "邮箱",
+                            "name": "editorial_email",
+                            "required": true,
+                            "placeholder": "输入您的邮箱订阅周刊"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fed-r",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "grid",
+                      "grid": {
+                        "columns": {
+                          "desktop": 2,
+                          "tablet": 2,
+                          "mobile": 2
+                        },
+                        "columnGap": {
+                          "desktop": "24px"
+                        },
+                        "rowGap": {
+                          "desktop": "24px"
+                        },
+                        "align": {
+                          "desktop": "start"
+                        }
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fed-c1",
+                      "type": "core.container",
+                      "props": {
+                        "tag": "div",
+                        "layout": {
+                          "engine": "flex",
+                          "flex": {
+                            "direction": "column",
+                            "gap": "12px",
+                            "align": "stretch"
+                          }
+                        }
+                      },
+                      "children": [
+                        {
+                          "id": "fed-t1",
+                          "type": "core.heading",
+                          "props": {
+                            "tag": "h3",
+                            "text": "栏目导航",
+                            "align": {
+                              "desktop": "left"
+                            },
+                            "advanced": {
+                              "color": {
+                                "desktop": "#18181B"
+                              },
+                              "fontSize": {
+                                "desktop": "14px"
+                              },
+                              "fontWeight": {
+                                "desktop": "600"
+                              },
+                              "lineHeight": {
+                                "desktop": "1.3"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "id": "fed-n1",
+                          "type": "core.nav",
+                          "props": {
+                            "orientation": "vertical",
+                            "gap": {
+                              "desktop": "8px"
+                            },
+                            "color": "#52525B",
+                            "hoverColor": "#B91C1C",
+                            "fontSize": {
+                              "desktop": "14px"
+                            },
+                            "fontWeight": "500",
+                            "itemPadding": {
+                              "desktop": "6px 0"
+                            },
+                            "items": [
+                              {
+                                "label": "本期封面",
+                                "url": "/"
+                              },
+                              {
+                                "label": "数字工艺",
+                                "url": "/archive"
+                              },
+                              {
+                                "label": "商业手记",
+                                "url": "/archive"
+                              },
+                              {
+                                "label": "生活观察",
+                                "url": "/archive"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "fed-c2",
+                      "type": "core.container",
+                      "props": {
+                        "tag": "div",
+                        "layout": {
+                          "engine": "flex",
+                          "flex": {
+                            "direction": "column",
+                            "gap": "12px",
+                            "align": "stretch"
+                          }
+                        }
+                      },
+                      "children": [
+                        {
+                          "id": "fed-t2",
+                          "type": "core.heading",
+                          "props": {
+                            "tag": "h3",
+                            "text": "编辑部",
+                            "align": {
+                              "desktop": "left"
+                            },
+                            "advanced": {
+                              "color": {
+                                "desktop": "#18181B"
+                              },
+                              "fontSize": {
+                                "desktop": "14px"
+                              },
+                              "fontWeight": {
+                                "desktop": "600"
+                              },
+                              "lineHeight": {
+                                "desktop": "1.3"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "id": "fed-n2",
+                          "type": "core.nav",
+                          "props": {
+                            "orientation": "vertical",
+                            "gap": {
+                              "desktop": "8px"
+                            },
+                            "color": "#52525B",
+                            "hoverColor": "#B91C1C",
+                            "fontSize": {
+                              "desktop": "14px"
+                            },
+                            "fontWeight": "500",
+                            "itemPadding": {
+                              "desktop": "6px 0"
+                            },
+                            "items": [
+                              {
+                                "label": "会员订阅",
+                                "url": "/subscribe"
+                              },
+                              {
+                                "label": "投稿与来信",
+                                "url": "/editorial"
+                              },
+                              {
+                                "label": "隐私声明",
+                                "url": "/policy"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "fed-div",
+              "type": "core.divider",
+              "props": {
+                "style": "solid",
+                "weight": "1px",
+                "color": "#D6D1C4"
+              }
+            },
+            {
+              "id": "fed-bot",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "16px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "wrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fed-copy",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "© 2026 SLOW SIGNAL 慢变量周刊 · 独立非虚构出版",
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#71717A"
+                      },
+                      "fontSize": {
+                        "desktop": "13px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.7"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "fed-soc",
+                  "type": "core.social_buttons",
+                  "props": {
+                    "color": "custom",
+                    "variant": "outline",
+                    "customColor": "#52525B",
+                    "size": "32px",
+                    "gap": "10px",
+                    "shape": "circle",
+                    "orientation": "horizontal",
+                    "align": "right",
+                    "items": [
+                      {
+                        "platform": "wechat",
+                        "url": "https://example.com/wechat"
+                      },
+                      {
+                        "platform": "xiaohongshu",
+                        "url": "https://example.com/xiaohongshu"
+                      },
+                      {
+                        "platform": "instagram",
+                        "url": "https://instagram.com"
+                      },
+                      {
+                        "platform": "email",
+                        "url": "https://example.com/contact"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

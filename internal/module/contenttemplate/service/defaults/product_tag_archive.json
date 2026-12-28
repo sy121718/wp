@@ -1,0 +1,160 @@
+{
+  "settings": {
+    "layout": { "mode": "full" },
+    "base": { "backgroundColor": "#FAF8F5" }
+  },
+  "root": [
+    {
+      "id": "pt-wrap",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "36px" } },
+        "advanced": {
+          "width": { "desktop": "100%" },
+          "maxWidth": { "desktop": "1240px" },
+          "margin": { "desktop": { "top": "0", "right": "auto", "bottom": "0", "left": "auto" } },
+          "padding": {
+            "desktop": { "top": "32px", "right": "32px", "bottom": "80px", "left": "32px" },
+            "mobile": { "top": "20px", "right": "16px", "bottom": "56px", "left": "16px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "pt-crumb",
+          "type": "core.breadcrumb",
+          "props": { "homeLabel": "首页", "jsonLd": true }
+        },
+        {
+          "id": "pt-head",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "10px" } },
+            "advanced": {
+              "backgroundColor": { "desktop": "#F3EFEA" },
+              "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+              "radius": {
+                "desktop": { "topLeft": "20px", "topRight": "20px", "bottomRight": "20px", "bottomLeft": "20px" }
+              },
+              "padding": {
+                "desktop": { "top": "36px", "right": "36px", "bottom": "36px", "left": "36px" },
+                "mobile": { "top": "24px", "right": "20px", "bottom": "24px", "left": "20px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "pt-eyebrow",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "TAG · 精选专题",
+                "advanced": {
+                  "color": { "desktop": "#B45309" },
+                  "fontSize": { "desktop": "12px" },
+                  "fontWeight": { "desktop": "600" },
+                  "letterSpacing": "0.14em"
+                }
+              }
+            },
+            {
+              "id": "pt-title",
+              "type": "core.heading",
+              "props": {
+                "text": "商品标签",
+                "tag": "h1",
+                "advanced": {
+                  "color": { "desktop": "#1C1917" },
+                  "fontSize": { "desktop": "34px", "mobile": "26px" },
+                  "fontWeight": { "desktop": "600" }
+                }
+              },
+              "bindings": { "text": { "field": "product_tag.name" } }
+            }
+          ]
+        },
+        {
+          "id": "pt-loop",
+          "type": "core.collectionLoop",
+          "props": {
+            "source": "content:product",
+            "columns": 4,
+            "limit": 24,
+            "pageSize": 12,
+            "emptyText": "该标签下暂无商品",
+            "emptyMode": "text",
+            "sortBy": "createdAt",
+            "sortDir": "desc"
+          },
+          "children": [
+            {
+              "id": "pt-card",
+              "type": "core.container",
+              "props": {
+                "tag": "article",
+                "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "12px" } },
+                "advanced": {
+                  "backgroundColor": { "desktop": "#FFFFFF" },
+                  "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+                  "radius": {
+                    "desktop": { "topLeft": "16px", "topRight": "16px", "bottomRight": "16px", "bottomLeft": "16px" }
+                  },
+                  "padding": {
+                    "desktop": { "top": "12px", "right": "12px", "bottom": "18px", "left": "12px" }
+                  },
+                  "interaction": { "hoverEffect": "lift" }
+                }
+              },
+              "children": [
+                {
+                  "id": "pt-card-img",
+                  "type": "core.image",
+                  "props": {
+                    "src": { "desktop": "/static/img/store/prod-ceramic-mug.webp" },
+                    "alt": "商品图",
+                    "objectFit": "cover",
+                    "borderRadius": "12px",
+                    "advanced": { "width": { "desktop": "100%" }, "aspectRatio": { "desktop": "4 / 3" } }
+                  },
+                  "bindings": { "src": { "field": "product.defaultImage", "hideWhenEmpty": true } }
+                },
+                {
+                  "id": "pt-card-title",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "商品名称",
+                    "tag": "h3",
+                    "advanced": {
+                      "color": { "desktop": "#1C1917" },
+                      "fontSize": { "desktop": "16px" },
+                      "fontWeight": { "desktop": "500" }
+                    }
+                  },
+                  "bindings": { "text": { "field": "product.name" } }
+                },
+                {
+                  "id": "pt-card-price",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "¥0.00",
+                    "advanced": {
+                      "color": { "desktop": "#B45309" },
+                      "fontSize": { "desktop": "15px" },
+                      "fontWeight": { "desktop": "600" }
+                    }
+                  },
+                  "bindings": { "text": { "field": "product.priceRange", "before": "¥" } }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

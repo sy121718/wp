@@ -3,6 +3,9 @@
   "settings": {
     "layout": {
       "mode": "full"
+    },
+    "base": {
+      "backgroundColor": "#FAF8F5"
     }
   },
   "root": [
@@ -56,7 +59,39 @@
           "props": {
             "mode": "account",
             "title": "我的账号",
-            "showTitle": true
+            "showTitle": true,
+            "advanced": {
+              "backgroundColor": {
+                "desktop": "#FFFFFF"
+              },
+              "border": {
+                "width": "1px",
+                "style": "solid",
+                "color": "#E7E2DA"
+              },
+              "radius": {
+                "desktop": {
+                  "topLeft": "20px",
+                  "topRight": "20px",
+                  "bottomRight": "20px",
+                  "bottomLeft": "20px"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "28px",
+                  "right": "28px",
+                  "bottom": "28px",
+                  "left": "28px"
+                },
+                "mobile": {
+                  "top": "20px",
+                  "right": "16px",
+                  "bottom": "20px",
+                  "left": "16px"
+                }
+              }
+            }
           },
           "actions": {
             "authenticated": {
@@ -72,7 +107,39 @@
           "props": {
             "title": "订单与售后",
             "showTitle": true,
-            "pageSize": 10
+            "pageSize": 10,
+            "advanced": {
+              "backgroundColor": {
+                "desktop": "#FFFFFF"
+              },
+              "border": {
+                "width": "1px",
+                "style": "solid",
+                "color": "#E7E2DA"
+              },
+              "radius": {
+                "desktop": {
+                  "topLeft": "20px",
+                  "topRight": "20px",
+                  "bottomRight": "20px",
+                  "bottomLeft": "20px"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "28px",
+                  "right": "28px",
+                  "bottom": "28px",
+                  "left": "28px"
+                },
+                "mobile": {
+                  "top": "20px",
+                  "right": "16px",
+                  "bottom": "20px",
+                  "left": "16px"
+                }
+              }
+            }
           },
           "actions": {
             "login": {

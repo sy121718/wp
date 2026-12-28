@@ -5,7 +5,7 @@
       "mode": "full"
     },
     "base": {
-      "backgroundColor": "#f7f7f8"
+      "backgroundColor": "#FAF8F5"
     }
   },
   "root": [
@@ -104,12 +104,15 @@
                 "text": "ACCOUNT",
                 "advanced": {
                   "color": {
-                    "desktop": "#737373"
+                    "desktop": "#B45309"
                   },
                   "fontSize": {
                     "desktop": "12px"
                   },
-                  "letterSpacing": "2px"
+                  "letterSpacing": "2px",
+                  "fontWeight": {
+                    "desktop": "600"
+                  }
                 }
               }
             },
@@ -122,7 +125,7 @@
                 "text": "你的账号，都在这里。",
                 "advanced": {
                   "color": {
-                    "desktop": "#171717"
+                    "desktop": "#1C1917"
                   },
                   "fontWeight": {
                     "desktop": "600"
@@ -147,7 +150,7 @@
                 "text": "登录或创建账号，在一个地方管理个人资料、偏好与登录设备。忘记密码时，也可以从这里找回。",
                 "advanced": {
                   "color": {
-                    "desktop": "#737373"
+                    "desktop": "#57534E"
                   },
                   "fontSize": {
                     "desktop": "16px"
@@ -169,7 +172,39 @@
             "title": "",
             "showTitle": true,
             "description": "登录后可查看并更新个人信息。",
-            "color": "#171717"
+            "color": "#1C1917",
+            "advanced": {
+              "backgroundColor": {
+                "desktop": "#FFFFFF"
+              },
+              "border": {
+                "width": "1px",
+                "style": "solid",
+                "color": "#E7E2DA"
+              },
+              "radius": {
+                "desktop": {
+                  "topLeft": "20px",
+                  "topRight": "20px",
+                  "bottomRight": "20px",
+                  "bottomLeft": "20px"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "32px",
+                  "right": "32px",
+                  "bottom": "32px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "20px",
+                  "right": "16px",
+                  "bottom": "20px",
+                  "left": "16px"
+                }
+              }
+            }
           },
           "actions": {
             "authenticated": {

@@ -1,0 +1,183 @@
+{
+  "settings": {
+    "layout": { "mode": "full" },
+    "base": { "backgroundColor": "#FAF8F5" }
+  },
+  "root": [
+    {
+      "id": "ac-wrap",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "36px" } },
+        "advanced": {
+          "width": { "desktop": "100%" },
+          "maxWidth": { "desktop": "1240px" },
+          "margin": { "desktop": { "top": "0", "right": "auto", "bottom": "0", "left": "auto" } },
+          "padding": {
+            "desktop": { "top": "32px", "right": "32px", "bottom": "80px", "left": "32px" },
+            "mobile": { "top": "20px", "right": "16px", "bottom": "56px", "left": "16px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "ac-crumb",
+          "type": "core.breadcrumb",
+          "props": { "homeLabel": "首页", "jsonLd": true }
+        },
+        {
+          "id": "ac-hero",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "grid",
+              "grid": {
+                "columns": { "desktop": 2, "tablet": 1, "mobile": 1 },
+                "columnGap": { "desktop": "36px" },
+                "rowGap": { "desktop": "24px" },
+                "align": { "desktop": "center" }
+              }
+            },
+            "advanced": {
+              "backgroundColor": { "desktop": "#F3EFEA" },
+              "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+              "radius": {
+                "desktop": { "topLeft": "20px", "topRight": "20px", "bottomRight": "20px", "bottomLeft": "20px" }
+              },
+              "padding": {
+                "desktop": { "top": "32px", "right": "32px", "bottom": "32px", "left": "32px" },
+                "mobile": { "top": "24px", "right": "20px", "bottom": "24px", "left": "20px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "ac-hero-text",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "12px" } }
+              },
+              "children": [
+                {
+                  "id": "ac-eyebrow",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "JOURNAL COLUMN",
+                    "advanced": { "color": { "desktop": "#B45309" }, "fontSize": { "desktop": "12px" }, "fontWeight": { "desktop": "600" }, "letterSpacing": "0.14em" }
+                  }
+                },
+                {
+                  "id": "ac-title",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "文章分类",
+                    "tag": "h1",
+                    "advanced": { "color": { "desktop": "#1C1917" }, "fontSize": { "desktop": "36px", "mobile": "28px" }, "fontWeight": { "desktop": "600" } }
+                  },
+                  "bindings": { "text": { "field": "article_category.title" } }
+                },
+                {
+                  "id": "ac-desc",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "",
+                    "advanced": { "color": { "desktop": "#57534E" }, "fontSize": { "desktop": "15px" }, "lineHeight": { "desktop": "1.75" } }
+                  },
+                  "bindings": { "text": { "field": "article_category.description", "hideWhenEmpty": true } }
+                }
+              ]
+            },
+            {
+              "id": "ac-cover",
+              "type": "core.image",
+              "props": {
+                "src": { "desktop": "/static/img/store/blog-tableware-craft.webp" },
+                "alt": "分类封面",
+                "objectFit": "cover",
+                "borderRadius": "14px",
+                "advanced": { "width": { "desktop": "100%" }, "aspectRatio": { "desktop": "16 / 9" } }
+              },
+              "bindings": { "src": { "field": "article_category.featuredImage", "hideWhenEmpty": true } }
+            }
+          ]
+        },
+        {
+          "id": "ac-loop",
+          "type": "core.collectionLoop",
+          "props": {
+            "source": "content:article",
+            "columns": 3,
+            "limit": 18,
+            "pageSize": 9,
+            "emptyText": "该分类下暂无文章",
+            "emptyMode": "text",
+            "sortBy": "publishedAt",
+            "sortDir": "desc"
+          },
+          "children": [
+            {
+              "id": "ac-card",
+              "type": "core.container",
+              "props": {
+                "tag": "article",
+                "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "12px" } },
+                "advanced": {
+                  "backgroundColor": { "desktop": "#FFFFFF" },
+                  "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+                  "radius": {
+                    "desktop": { "topLeft": "16px", "topRight": "16px", "bottomRight": "16px", "bottomLeft": "16px" }
+                  },
+                  "padding": { "desktop": { "top": "12px", "right": "12px", "bottom": "20px", "left": "12px" } },
+                  "interaction": { "hoverEffect": "lift" }
+                }
+              },
+              "children": [
+                {
+                  "id": "ac-card-img",
+                  "type": "core.image",
+                  "props": {
+                    "src": { "desktop": "/static/img/store/blog-pour-over-guide.webp" },
+                    "alt": "文章封面",
+                    "objectFit": "cover",
+                    "borderRadius": "12px",
+                    "advanced": { "width": { "desktop": "100%" }, "aspectRatio": { "desktop": "16 / 9" } }
+                  },
+                  "bindings": { "src": { "field": "article.featuredImage", "hideWhenEmpty": true } }
+                },
+                {
+                  "id": "ac-card-title",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "文章标题",
+                    "tag": "h3",
+                    "advanced": { "color": { "desktop": "#1C1917" }, "fontSize": { "desktop": "18px" }, "fontWeight": { "desktop": "600" } }
+                  },
+                  "bindings": { "text": { "field": "article.title" } }
+                },
+                {
+                  "id": "ac-card-excerpt",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "摘要",
+                    "lineClamp": 3,
+                    "advanced": { "color": { "desktop": "#57534E" }, "fontSize": { "desktop": "14px" }, "lineHeight": { "desktop": "1.65" } }
+                  },
+                  "bindings": { "text": { "field": "article.excerpt", "hideWhenEmpty": true } }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

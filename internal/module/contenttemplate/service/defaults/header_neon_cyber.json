@@ -1,0 +1,275 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "hnc",
+      "type": "core.container",
+      "props": {
+        "tag": "header",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "rgba(10,12,24,0.78)"
+          },
+          "border": {
+            "width": "1px",
+            "style": "solid",
+            "color": "rgba(99,102,241,0.45)",
+            "side": "bottom"
+          },
+          "position": {
+            "desktop": "sticky"
+          },
+          "offsetYDir": {
+            "desktop": "top"
+          },
+          "offsetY": {
+            "desktop": "0px"
+          },
+          "zIndex": 40,
+          "surface": "glass"
+        }
+      },
+      "children": [
+        {
+          "id": "hnc-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "gap": "20px",
+                "justify": "space-between",
+                "align": "center",
+                "wrap": "wrap"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1240px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "14px",
+                  "right": "32px",
+                  "bottom": "14px",
+                  "left": "32px"
+                },
+                "tablet": {
+                  "top": "14px",
+                  "right": "24px",
+                  "bottom": "14px",
+                  "left": "24px"
+                },
+                "mobile": {
+                  "top": "12px",
+                  "right": "16px",
+                  "bottom": "12px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "hnc-l",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "14px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "nowrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "hnc-logo",
+                  "type": "core.brandlogo",
+                  "props": {
+                    "mode": "text",
+                    "text": "PRISM.OS",
+                    "href": "/",
+                    "textSize": 18,
+                    "fontWeight": "700",
+                    "letterSpacing": "0.16em",
+                    "textColor": "#F8FAFC",
+                    "subtitle": "NEXT",
+                    "subtitleColor": "#818CF8"
+                  }
+                },
+                {
+                  "id": "hnc-status",
+                  "type": "core.statusbadgefx",
+                  "props": {
+                    "variant": "signal",
+                    "label": "在线",
+                    "active": true,
+                    "accentColor": "#22D3EE"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "hnc-nav",
+              "type": "core.nav",
+              "props": {
+                "orientation": "horizontal",
+                "gap": {
+                  "desktop": "24px"
+                },
+                "color": "#CBD5E1",
+                "hoverColor": "#22D3EE",
+                "fontSize": {
+                  "desktop": "14px"
+                },
+                "fontWeight": "500",
+                "itemPadding": {
+                  "desktop": "6px 0"
+                },
+                "items": [
+                  {
+                    "label": "概览",
+                    "url": "/"
+                  },
+                  {
+                    "label": "引擎",
+                    "url": "/features"
+                  },
+                  {
+                    "label": "价格",
+                    "url": "/pricing"
+                  },
+                  {
+                    "label": "案例",
+                    "url": "/cases"
+                  }
+                ],
+                "activeColor": "#818CF8",
+                "submenuBg": "#FFFFFF",
+                "submenuWidth": "180px",
+                "mobileCollapse": true,
+                "collapseAt": "tablet",
+                "mobileMode": "drawer-left"
+              }
+            },
+            {
+              "id": "hnc-r",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "10px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "nowrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "hnc-login",
+                  "type": "core.button",
+                  "props": {
+                    "text": "登录",
+                    "action": "internal",
+                    "value": "/account",
+                    "size": "sm",
+                    "variant": "outline",
+                    "advanced": {
+                      "radius": {
+                        "desktop": {
+                          "topLeft": "999px",
+                          "topRight": "999px",
+                          "bottomRight": "999px",
+                          "bottomLeft": "999px"
+                        }
+                      },
+                      "color": {
+                        "desktop": "#F8FAFC"
+                      },
+                      "fontWeight": {
+                        "desktop": "600"
+                      },
+                      "border": {
+                        "width": "1px",
+                        "style": "solid",
+                        "color": "rgba(148,163,184,0.4)"
+                      }
+                    },
+                    "hoverBg": "rgba(128,128,128,0.12)"
+                  }
+                },
+                {
+                  "id": "hnc-go",
+                  "type": "core.button",
+                  "props": {
+                    "text": "立即启动",
+                    "action": "internal",
+                    "value": "/cases",
+                    "size": "sm",
+                    "variant": "solid",
+                    "advanced": {
+                      "radius": {
+                        "desktop": {
+                          "topLeft": "999px",
+                          "topRight": "999px",
+                          "bottomRight": "999px",
+                          "bottomLeft": "999px"
+                        }
+                      },
+                      "color": {
+                        "desktop": "#FFFFFF"
+                      },
+                      "fontWeight": {
+                        "desktop": "600"
+                      },
+                      "backgroundColor": {
+                        "desktop": "#6366F1"
+                      }
+                    },
+                    "hoverBg": "#22D3EE",
+                    "magnetic": true,
+                    "pressEffect": "jelly"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

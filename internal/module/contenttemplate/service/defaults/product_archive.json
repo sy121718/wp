@@ -1,0 +1,247 @@
+{
+  "settings": {
+    "layout": { "mode": "full" },
+    "base": { "backgroundColor": "#FAF8F5" }
+  },
+  "root": [
+    {
+      "id": "pa-hero",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": { "engine": "flex", "flex": { "direction": "column", "align": "center", "gap": "12px" } },
+        "advanced": {
+          "backgroundColor": { "desktop": "#F3EFEA" },
+          "border": { "side": "bottom", "width": "1px", "style": "solid", "color": "#E7E2DA" },
+          "padding": {
+            "desktop": { "top": "72px", "right": "32px", "bottom": "64px", "left": "32px" },
+            "mobile": { "top": "48px", "right": "20px", "bottom": "44px", "left": "20px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "pa-eyebrow",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "CURATED STORE",
+            "align": { "desktop": "center" },
+            "advanced": {
+              "color": { "desktop": "#B45309" },
+              "fontSize": { "desktop": "12px" },
+              "fontWeight": { "desktop": "600" },
+              "letterSpacing": "0.16em"
+            }
+          }
+        },
+        {
+          "id": "pa-title",
+          "type": "core.heading",
+          "props": {
+            "text": "精选器物商店",
+            "tag": "h1",
+            "align": { "desktop": "center" },
+            "advanced": {
+              "color": { "desktop": "#1C1917" },
+              "fontSize": { "desktop": "40px", "mobile": "30px" },
+              "fontWeight": { "desktop": "600" }
+            }
+          }
+        },
+        {
+          "id": "pa-intro",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "汇聚手冲咖啡器具、窑变日常陶瓷与家居香氛，按需挑选陪伴四季的器物。",
+            "align": { "desktop": "center" },
+            "advanced": {
+              "color": { "desktop": "#57534E" },
+              "fontSize": { "desktop": "16px" },
+              "maxWidth": { "desktop": "640px" }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "pa-body",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "48px" } },
+        "advanced": {
+          "width": { "desktop": "100%" },
+          "maxWidth": { "desktop": "1240px" },
+          "margin": { "desktop": { "top": "0", "right": "auto", "bottom": "0", "left": "auto" } },
+          "padding": {
+            "desktop": { "top": "56px", "right": "32px", "bottom": "80px", "left": "32px" },
+            "mobile": { "top": "36px", "right": "16px", "bottom": "56px", "left": "16px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "pa-loop",
+          "type": "core.collectionLoop",
+          "props": {
+            "source": "content:product",
+            "columns": 4,
+            "limit": 24,
+            "pageSize": 12,
+            "emptyText": "暂无商品上新，敬请期待",
+            "emptyMode": "text",
+            "sortBy": "createdAt",
+            "sortDir": "desc"
+          },
+          "children": [
+            {
+              "id": "pa-card",
+              "type": "core.container",
+              "props": {
+                "tag": "article",
+                "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "12px" } },
+                "advanced": {
+                  "backgroundColor": { "desktop": "#FFFFFF" },
+                  "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+                  "radius": {
+                    "desktop": { "topLeft": "16px", "topRight": "16px", "bottomRight": "16px", "bottomLeft": "16px" }
+                  },
+                  "padding": {
+                    "desktop": { "top": "12px", "right": "12px", "bottom": "18px", "left": "12px" }
+                  },
+                  "interaction": { "hoverEffect": "lift" }
+                }
+              },
+              "children": [
+                {
+                  "id": "pa-card-img",
+                  "type": "core.image",
+                  "props": {
+                    "src": { "desktop": "/static/img/store/prod-ceramic-mug.webp" },
+                    "alt": "商品图",
+                    "objectFit": "cover",
+                    "borderRadius": "12px",
+                    "advanced": { "width": { "desktop": "100%" }, "aspectRatio": { "desktop": "4 / 3" } }
+                  },
+                  "bindings": { "src": { "field": "product.defaultImage", "hideWhenEmpty": true } }
+                },
+                {
+                  "id": "pa-card-cat",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "",
+                    "advanced": { "color": { "desktop": "#78716C" }, "fontSize": { "desktop": "12px" } }
+                  },
+                  "bindings": { "text": { "field": "product.categoryName", "hideWhenEmpty": true } }
+                },
+                {
+                  "id": "pa-card-title",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "商品名称",
+                    "tag": "h3",
+                    "advanced": {
+                      "color": { "desktop": "#1C1917" },
+                      "fontSize": { "desktop": "16px" },
+                      "fontWeight": { "desktop": "500" }
+                    }
+                  },
+                  "bindings": { "text": { "field": "product.name" } }
+                },
+                {
+                  "id": "pa-card-price",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "¥0.00",
+                    "advanced": {
+                      "color": { "desktop": "#B45309" },
+                      "fontSize": { "desktop": "15px" },
+                      "fontWeight": { "desktop": "600" }
+                    }
+                  },
+                  "bindings": { "text": { "field": "product.priceRange", "before": "¥" } }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pa-assurances",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "grid",
+              "grid": {
+                "columns": { "desktop": 3, "tablet": 3, "mobile": 1 },
+                "columnGap": { "desktop": "24px" },
+                "rowGap": { "desktop": "20px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "pa-as-1",
+              "type": "core.infobox",
+              "props": {
+                "icon": "truck",
+                "title": "满 ¥299 顺丰包邮",
+                "text": "现货订单 24 小时内发出，双重防震礼盒包装。",
+                "align": "center",
+                "background": "#FFFFFF",
+                "borderColor": "#E7E2DA",
+                "radius": "16px",
+                "padding": "24px",
+                "iconColor": "#B45309",
+                "titleColor": "#1C1917",
+                "textColor": "#57534E"
+              }
+            },
+            {
+              "id": "pa-as-2",
+              "type": "core.infobox",
+              "props": {
+                "icon": "shield",
+                "title": "运输破损包赔",
+                "text": "签收 48 小时内拍照登记，无须寄回免费补寄新件。",
+                "align": "center",
+                "background": "#FFFFFF",
+                "borderColor": "#E7E2DA",
+                "radius": "16px",
+                "padding": "24px",
+                "iconColor": "#B45309",
+                "titleColor": "#1C1917",
+                "textColor": "#57534E"
+              }
+            },
+            {
+              "id": "pa-as-3",
+              "type": "core.infobox",
+              "props": {
+                "icon": "check",
+                "title": "7 天无理由退换",
+                "text": "未使用且保留原装礼盒，联系客服即可快速办理。",
+                "align": "center",
+                "background": "#FFFFFF",
+                "borderColor": "#E7E2DA",
+                "radius": "16px",
+                "padding": "24px",
+                "iconColor": "#B45309",
+                "titleColor": "#1C1917",
+                "textColor": "#57534E"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

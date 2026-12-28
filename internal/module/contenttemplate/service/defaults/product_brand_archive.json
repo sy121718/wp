@@ -1,0 +1,176 @@
+{
+  "settings": {
+    "layout": { "mode": "full" },
+    "base": { "backgroundColor": "#FAF8F5" }
+  },
+  "root": [
+    {
+      "id": "pb-wrap",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "36px" } },
+        "advanced": {
+          "width": { "desktop": "100%" },
+          "maxWidth": { "desktop": "1240px" },
+          "margin": { "desktop": { "top": "0", "right": "auto", "bottom": "0", "left": "auto" } },
+          "padding": {
+            "desktop": { "top": "32px", "right": "32px", "bottom": "80px", "left": "32px" },
+            "mobile": { "top": "20px", "right": "16px", "bottom": "56px", "left": "16px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "pb-crumb",
+          "type": "core.breadcrumb",
+          "props": { "homeLabel": "首页", "jsonLd": true }
+        },
+        {
+          "id": "pb-head-card",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": { "direction": "column", "align": "center", "gap": "16px" }
+            },
+            "advanced": {
+              "backgroundColor": { "desktop": "#FFFFFF" },
+              "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+              "radius": {
+                "desktop": { "topLeft": "20px", "topRight": "20px", "bottomRight": "20px", "bottomLeft": "20px" }
+              },
+              "padding": {
+                "desktop": { "top": "48px", "right": "32px", "bottom": "48px", "left": "32px" },
+                "mobile": { "top": "32px", "right": "20px", "bottom": "32px", "left": "20px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "pb-logo",
+              "type": "core.image",
+              "props": {
+                "src": { "desktop": "/static/img/store/about-atelier.webp" },
+                "alt": "品牌形象",
+                "objectFit": "cover",
+                "borderRadius": "16px",
+                "advanced": { "width": { "desktop": "120px" }, "aspectRatio": { "desktop": "4 / 3" } }
+              },
+              "bindings": { "src": { "field": "product_brand.logo", "hideWhenEmpty": true } }
+            },
+            {
+              "id": "pb-title",
+              "type": "core.heading",
+              "props": {
+                "text": "商品品牌",
+                "tag": "h1",
+                "align": { "desktop": "center" },
+                "advanced": {
+                  "color": { "desktop": "#1C1917" },
+                  "fontSize": { "desktop": "36px", "mobile": "28px" },
+                  "fontWeight": { "desktop": "600" }
+                }
+              },
+              "bindings": { "text": { "field": "product_brand.name" } }
+            },
+            {
+              "id": "pb-desc",
+              "type": "core.text",
+              "props": {
+                "mode": "richtext",
+                "text": "",
+                "align": { "desktop": "center" },
+                "advanced": {
+                  "color": { "desktop": "#57534E" },
+                  "maxWidth": { "desktop": "680px" },
+                  "lineHeight": { "desktop": "1.75" }
+                }
+              },
+              "bindings": { "text": { "field": "product_brand.description", "hideWhenEmpty": true } }
+            }
+          ]
+        },
+        {
+          "id": "pb-loop",
+          "type": "core.collectionLoop",
+          "props": {
+            "source": "content:product",
+            "columns": 4,
+            "limit": 24,
+            "pageSize": 12,
+            "emptyText": "该品牌下暂无商品",
+            "emptyMode": "text",
+            "sortBy": "createdAt",
+            "sortDir": "desc"
+          },
+          "children": [
+            {
+              "id": "pb-card",
+              "type": "core.container",
+              "props": {
+                "tag": "article",
+                "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "12px" } },
+                "advanced": {
+                  "backgroundColor": { "desktop": "#FFFFFF" },
+                  "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+                  "radius": {
+                    "desktop": { "topLeft": "16px", "topRight": "16px", "bottomRight": "16px", "bottomLeft": "16px" }
+                  },
+                  "padding": {
+                    "desktop": { "top": "12px", "right": "12px", "bottom": "18px", "left": "12px" }
+                  },
+                  "interaction": { "hoverEffect": "lift" }
+                }
+              },
+              "children": [
+                {
+                  "id": "pb-card-img",
+                  "type": "core.image",
+                  "props": {
+                    "src": { "desktop": "/static/img/store/prod-pour-over.webp" },
+                    "alt": "商品图",
+                    "objectFit": "cover",
+                    "borderRadius": "12px",
+                    "advanced": { "width": { "desktop": "100%" }, "aspectRatio": { "desktop": "4 / 3" } }
+                  },
+                  "bindings": { "src": { "field": "product.defaultImage", "hideWhenEmpty": true } }
+                },
+                {
+                  "id": "pb-card-title",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "商品名称",
+                    "tag": "h3",
+                    "advanced": {
+                      "color": { "desktop": "#1C1917" },
+                      "fontSize": { "desktop": "16px" },
+                      "fontWeight": { "desktop": "500" }
+                    }
+                  },
+                  "bindings": { "text": { "field": "product.name" } }
+                },
+                {
+                  "id": "pb-card-price",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "¥0.00",
+                    "advanced": {
+                      "color": { "desktop": "#B45309" },
+                      "fontSize": { "desktop": "15px" },
+                      "fontWeight": { "desktop": "600" }
+                    }
+                  },
+                  "bindings": { "text": { "field": "product.priceRange", "before": "¥" } }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "settings": {
+    "layout": { "mode": "full" },
+    "base": { "backgroundColor": "#FAF8F5" }
+  },
+  "root": [
+    {
+      "id": "nf-wrap",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": { "engine": "flex", "flex": { "direction": "column", "align": "center", "justify": "center" } },
+        "advanced": {
+          "width": { "desktop": "100%" },
+          "maxWidth": { "desktop": "720px" },
+          "minHeight": { "desktop": "520px" },
+          "margin": { "desktop": { "top": "0", "right": "auto", "bottom": "0", "left": "auto" } },
+          "padding": {
+            "desktop": { "top": "80px", "right": "32px", "bottom": "80px", "left": "32px" },
+            "mobile": { "top": "56px", "right": "16px", "bottom": "56px", "left": "16px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "nf-card",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": { "engine": "flex", "flex": { "direction": "column", "align": "center", "gap": "20px" } },
+            "advanced": {
+              "width": { "desktop": "100%" },
+              "backgroundColor": { "desktop": "#FFFFFF" },
+              "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+              "radius": {
+                "desktop": { "topLeft": "24px", "topRight": "24px", "bottomRight": "24px", "bottomLeft": "24px" }
+              },
+              "padding": {
+                "desktop": { "top": "64px", "right": "40px", "bottom": "64px", "left": "40px" },
+                "mobile": { "top": "44px", "right": "24px", "bottom": "44px", "left": "24px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "nf-code",
+              "type": "core.heading",
+              "props": {
+                "text": "404",
+                "tag": "div",
+                "align": { "desktop": "center" },
+                "advanced": {
+                  "color": { "desktop": "#B45309" },
+                  "fontSize": { "desktop": "84px", "mobile": "64px" },
+                  "fontWeight": { "desktop": "600" },
+                  "letterSpacing": "0.06em",
+                  "lineHeight": { "desktop": "1" }
+                }
+              }
+            },
+            {
+              "id": "nf-title",
+              "type": "core.heading",
+              "props": {
+                "text": "这件器物似乎搬了新家",
+                "tag": "h1",
+                "align": { "desktop": "center" },
+                "advanced": { "color": { "desktop": "#1C1917" }, "fontSize": { "desktop": "28px", "mobile": "22px" }, "fontWeight": { "desktop": "600" } }
+              }
+            },
+            {
+              "id": "nf-desc",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "抱歉，您访问的页面可能已下架、移动或地址输入有误。不妨回到首页或去商店里逛逛。",
+                "align": { "desktop": "center" },
+                "advanced": { "color": { "desktop": "#57534E" }, "fontSize": { "desktop": "15px" }, "lineHeight": { "desktop": "1.75" }, "maxWidth": { "desktop": "460px" } }
+              }
+            },
+            {
+              "id": "nf-actions",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": { "engine": "flex", "flex": { "direction": "row", "gap": "12px", "wrap": "wrap", "justify": "center" } }
+              },
+              "children": [
+                {
+                  "id": "nf-home-btn",
+                  "type": "core.button",
+                  "props": {
+                    "text": "返回首页",
+                    "action": "internal",
+                    "value": "/",
+                    "size": "lg",
+                    "hoverBg": "#92400E",
+                    "advanced": {
+                      "backgroundColor": { "desktop": "#1C1917" },
+                      "color": { "desktop": "#FAF8F5" },
+                      "radius": { "desktop": { "topLeft": "999px", "topRight": "999px", "bottomRight": "999px", "bottomLeft": "999px" } }
+                    }
+                  }
+                },
+                {
+                  "id": "nf-shop-btn",
+                  "type": "core.button",
+                  "props": {
+                    "text": "逛逛商店",
+                    "action": "internal",
+                    "value": "/shop",
+                    "size": "lg",
+                    "variant": "outline",
+                    "advanced": {
+                      "color": { "desktop": "#1C1917" },
+                      "border": { "width": "1px", "style": "solid", "color": "#D6D3D1" },
+                      "radius": { "desktop": { "topLeft": "999px", "topRight": "999px", "bottomRight": "999px", "bottomLeft": "999px" } }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

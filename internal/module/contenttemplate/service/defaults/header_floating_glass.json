@@ -1,0 +1,215 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "hfg",
+      "type": "core.container",
+      "props": {
+        "tag": "header",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "position": {
+            "desktop": "sticky"
+          },
+          "offsetYDir": {
+            "desktop": "top"
+          },
+          "offsetY": {
+            "desktop": "14px"
+          },
+          "zIndex": 45,
+          "padding": {
+            "desktop": {
+              "top": "12px",
+              "right": "24px",
+              "bottom": "12px",
+              "left": "24px"
+            },
+            "mobile": {
+              "top": "10px",
+              "right": "12px",
+              "bottom": "10px",
+              "left": "12px"
+            }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "hfg-pill",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "gap": "20px",
+                "justify": "space-between",
+                "align": "center",
+                "wrap": "wrap"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1040px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "backgroundColor": {
+                "desktop": "rgba(255,255,255,0.72)"
+              },
+              "border": {
+                "width": "1px",
+                "style": "solid",
+                "color": "rgba(255,255,255,0.65)"
+              },
+              "radius": {
+                "desktop": {
+                  "topLeft": "999px",
+                  "topRight": "999px",
+                  "bottomRight": "999px",
+                  "bottomLeft": "999px"
+                }
+              },
+              "surface": "liquid",
+              "padding": {
+                "desktop": {
+                  "top": "10px",
+                  "right": "20px",
+                  "bottom": "10px",
+                  "left": "24px"
+                },
+                "mobile": {
+                  "top": "10px",
+                  "right": "14px",
+                  "bottom": "10px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "hfg-logo",
+              "type": "core.brandlogo",
+              "props": {
+                "mode": "text",
+                "text": "AURORA",
+                "href": "/",
+                "textSize": 17,
+                "fontWeight": "700",
+                "letterSpacing": "0.14em",
+                "textColor": "#0F172A",
+                "subtitle": "液态玻璃",
+                "subtitleColor": "#64748B"
+              }
+            },
+            {
+              "id": "hfg-nav",
+              "type": "core.nav",
+              "props": {
+                "orientation": "horizontal",
+                "gap": {
+                  "desktop": "24px"
+                },
+                "color": "#334155",
+                "hoverColor": "#4F46E5",
+                "fontSize": {
+                  "desktop": "14px"
+                },
+                "fontWeight": "500",
+                "itemPadding": {
+                  "desktop": "6px 0"
+                },
+                "items": [
+                  {
+                    "label": "探索",
+                    "url": "/"
+                  },
+                  {
+                    "label": "产品",
+                    "url": "/features"
+                  },
+                  {
+                    "label": "定价",
+                    "url": "/pricing"
+                  },
+                  {
+                    "label": "动态",
+                    "url": "/articles"
+                  }
+                ],
+                "activeColor": "#4F46E5",
+                "submenuBg": "#FFFFFF",
+                "submenuWidth": "180px",
+                "mobileCollapse": true,
+                "collapseAt": "tablet",
+                "mobileMode": "drawer-left"
+              }
+            },
+            {
+              "id": "hfg-cta",
+              "type": "core.button",
+              "props": {
+                "text": "立即体验",
+                "action": "internal",
+                "value": "/signup",
+                "size": "sm",
+                "variant": "solid",
+                "advanced": {
+                  "radius": {
+                    "desktop": {
+                      "topLeft": "999px",
+                      "topRight": "999px",
+                      "bottomRight": "999px",
+                      "bottomLeft": "999px"
+                    }
+                  },
+                  "color": {
+                    "desktop": "#FFFFFF"
+                  },
+                  "fontWeight": {
+                    "desktop": "600"
+                  },
+                  "backgroundColor": {
+                    "desktop": "#0F172A"
+                  }
+                },
+                "hoverBg": "#4F46E5",
+                "icon": {
+                  "source": "builtin",
+                  "name": "arrow-right",
+                  "position": "suffix",
+                  "spacing": "8px"
+                },
+                "magnetic": true,
+                "pressEffect": "jelly"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "settings": {
+    "layout": { "mode": "full" }
+  },
+  "root": [
+    {
+      "id": "ann-bar",
+      "type": "core.announcementbar",
+      "props": {
+        "text": "春夏器物季 · 满 ¥299 顺丰包邮 · 新客首单享 9 折礼遇",
+        "linkUrl": "/shop",
+        "linkText": "立即选购",
+        "couponCode": "SUWU10",
+        "couponHint": "点击领首单码",
+        "dismissible": true,
+        "bgColor": "#1C1917",
+        "textColor": "#FAF8F5",
+        "height": 40,
+        "fontSize": 13,
+        "marquee": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,431 @@
+{
+  "settings": {
+    "layout": { "mode": "full" },
+    "base": { "backgroundColor": "#FAF8F5" }
+  },
+  "root": [
+    {
+      "id": "art-section",
+      "type": "core.container",
+      "props": {
+        "tag": "article",
+        "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "36px" } },
+        "advanced": {
+          "width": { "desktop": "100%" },
+          "maxWidth": { "desktop": "1160px" },
+          "margin": { "desktop": { "top": "0", "right": "auto", "bottom": "0", "left": "auto" } },
+          "padding": {
+            "desktop": { "top": "32px", "right": "32px", "bottom": "80px", "left": "32px" },
+            "mobile": { "top": "20px", "right": "16px", "bottom": "56px", "left": "16px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "art-crumb",
+          "type": "core.breadcrumb",
+          "props": { "homeLabel": "首页", "jsonLd": true }
+        },
+        {
+          "id": "art-header",
+          "type": "core.container",
+          "props": {
+            "tag": "header",
+            "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "16px", "align": "center" } },
+            "advanced": {
+              "width": { "desktop": "100%" },
+              "maxWidth": { "desktop": "820px" },
+              "margin": { "desktop": { "top": "0", "right": "auto", "bottom": "0", "left": "auto" } }
+            }
+          },
+          "children": [
+            {
+              "id": "art-cat",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "生活志",
+                "align": { "desktop": "center" },
+                "advanced": {
+                  "color": { "desktop": "#B45309" },
+                  "fontSize": { "desktop": "12px" },
+                  "fontWeight": { "desktop": "600" },
+                  "letterSpacing": "0.14em"
+                }
+              },
+              "bindings": { "text": { "field": "article.category", "hideWhenEmpty": true } }
+            },
+            {
+              "id": "art-title",
+              "type": "core.heading",
+              "props": {
+                "text": "文章标题",
+                "tag": "h1",
+                "align": { "desktop": "center" },
+                "advanced": {
+                  "color": { "desktop": "#1C1917" },
+                  "fontSize": { "desktop": "38px", "mobile": "28px" },
+                  "fontWeight": { "desktop": "600" },
+                  "lineHeight": { "desktop": "1.28" }
+                }
+              },
+              "bindings": { "text": { "field": "article.title" } }
+            },
+            {
+              "id": "art-excerpt",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "",
+                "align": { "desktop": "center" },
+                "advanced": {
+                  "color": { "desktop": "#57534E" },
+                  "fontSize": { "desktop": "17px" },
+                  "lineHeight": { "desktop": "1.7" }
+                }
+              },
+              "bindings": { "text": { "field": "article.excerpt", "hideWhenEmpty": true } }
+            },
+            {
+              "id": "art-meta-row",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": { "engine": "flex", "flex": { "direction": "row", "gap": "18px", "wrap": "wrap", "align": "center", "justify": "center" } }
+              },
+              "children": [
+                {
+                  "id": "art-author",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "",
+                    "advanced": { "color": { "desktop": "#78716C" }, "fontSize": { "desktop": "14px" } }
+                  },
+                  "bindings": { "text": { "field": "article.author", "before": "作者 ", "hideWhenEmpty": true } }
+                },
+                {
+                  "id": "art-date",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "",
+                    "advanced": { "color": { "desktop": "#78716C" }, "fontSize": { "desktop": "14px" } }
+                  },
+                  "bindings": { "text": { "field": "article.publishedAt", "hideWhenEmpty": true } }
+                },
+                {
+                  "id": "art-reading",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "",
+                    "advanced": { "color": { "desktop": "#78716C" }, "fontSize": { "desktop": "14px" } }
+                  },
+                  "bindings": { "text": { "field": "article.readingMinutes", "before": "阅读 ", "after": " 分钟", "hideWhenEmpty": true } }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "art-cover",
+          "type": "core.image",
+          "props": {
+            "src": { "desktop": "/static/img/store/blog-pour-over-guide.webp" },
+            "alt": "文章封面图",
+            "objectFit": "cover",
+            "borderRadius": "20px",
+            "advanced": { "width": { "desktop": "100%" }, "aspectRatio": { "desktop": "16 / 9" } }
+          },
+          "bindings": { "src": { "field": "article.featuredImage", "hideWhenEmpty": true } }
+        },
+        {
+          "id": "art-body-grid",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "grid",
+              "grid": {
+                "preset": { "desktop": "sidebar-right" },
+                "columnGap": { "desktop": "32px" },
+                "rowGap": { "desktop": "24px" },
+                "align": { "desktop": "start" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "art-content-card",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "24px" } },
+                "advanced": {
+                  "backgroundColor": { "desktop": "#FFFFFF" },
+                  "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+                  "radius": {
+                    "desktop": { "topLeft": "20px", "topRight": "20px", "bottomRight": "20px", "bottomLeft": "20px" }
+                  },
+                  "padding": {
+                    "desktop": { "top": "40px", "right": "40px", "bottom": "40px", "left": "40px" },
+                    "mobile": { "top": "24px", "right": "20px", "bottom": "24px", "left": "20px" }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "art-content",
+                  "type": "core.articleContent",
+                  "props": { "dataMode": "current", "showReadingBar": true }
+                },
+                {
+                  "id": "art-tags",
+                  "type": "core.articleTags",
+                  "props": { "dataMode": "current" }
+                }
+              ]
+            },
+            {
+              "id": "art-toc-card",
+              "type": "core.container",
+              "props": {
+                "tag": "aside",
+                "layout": { "engine": "flex", "flex": { "direction": "column" } },
+                "advanced": {
+                  "backgroundColor": { "desktop": "#F3EFEA" },
+                  "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+                  "radius": {
+                    "desktop": { "topLeft": "16px", "topRight": "16px", "bottomRight": "16px", "bottomLeft": "16px" }
+                  },
+                  "padding": {
+                    "desktop": { "top": "20px", "right": "20px", "bottom": "20px", "left": "20px" }
+                  },
+                  "position": { "desktop": "sticky" },
+                  "offsetYDir": { "desktop": "top" },
+                  "offsetY": { "desktop": "96px" }
+                }
+              },
+              "children": [
+                {
+                  "id": "art-toc",
+                  "type": "core.articleToc",
+                  "props": { "dataMode": "current", "sticky": true, "maxDepth": 3 }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "art-postnav",
+          "type": "core.postNav",
+          "props": { "dataMode": "current", "showThumb": true }
+        },
+        {
+          "id": "art-author-divider",
+          "type": "core.divider",
+          "props": {
+            "style": "solid",
+            "weight": "1px",
+            "color": "#E7E2DA",
+            "inset": { "kind": "text", "text": "关于作者", "color": "#78716C", "fontSize": "13px" }
+          }
+        },
+        {
+          "id": "art-author-box",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": { "engine": "flex", "flex": { "direction": "row", "gap": "20px", "align": "center", "wrap": "wrap" } },
+            "advanced": {
+              "backgroundColor": { "desktop": "#F3EFEA" },
+              "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+              "radius": {
+                "desktop": { "topLeft": "16px", "topRight": "16px", "bottomRight": "16px", "bottomLeft": "16px" }
+              },
+              "padding": {
+                "desktop": { "top": "24px", "right": "28px", "bottom": "24px", "left": "28px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "art-author-avatar",
+              "type": "core.image",
+              "props": {
+                "src": { "desktop": "/static/img/store/about-atelier.webp" },
+                "alt": "作者头像",
+                "objectFit": "cover",
+                "borderRadius": "999px",
+                "advanced": { "width": { "desktop": "64px" }, "height": { "desktop": "64px" }, "aspectRatio": { "desktop": "1 / 1" } }
+              },
+              "bindings": { "src": { "field": "article.authorAvatar", "hideWhenEmpty": true } }
+            },
+            {
+              "id": "art-author-info",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "6px" } },
+                "advanced": { "flexGrow": "1" }
+              },
+              "children": [
+                {
+                  "id": "art-author-name",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "素物编辑部",
+                    "advanced": { "color": { "desktop": "#1C1917" }, "fontSize": { "desktop": "16px" }, "fontWeight": { "desktop": "600" } }
+                  },
+                  "bindings": { "text": { "field": "article.author", "hideWhenEmpty": true } }
+                },
+                {
+                  "id": "art-author-bio",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "richtext",
+                    "text": "",
+                    "advanced": { "color": { "desktop": "#57534E" }, "fontSize": { "desktop": "14px" }, "lineHeight": { "desktop": "1.65" } }
+                  },
+                  "bindings": { "text": { "field": "article.authorBio", "hideWhenEmpty": true } }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "art-related-wrap",
+          "type": "core.container",
+          "props": {
+            "tag": "section",
+            "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "20px" } }
+          },
+          "children": [
+            {
+              "id": "art-related-title",
+              "type": "core.heading",
+              "props": {
+                "text": "延伸阅读",
+                "tag": "h2",
+                "advanced": { "color": { "desktop": "#1C1917" }, "fontSize": { "desktop": "24px" }, "fontWeight": { "desktop": "600" } }
+              }
+            },
+            {
+              "id": "art-related",
+              "type": "core.collectionLoop",
+              "props": {
+                "source": "content:article",
+                "columns": 3,
+                "limit": 3,
+                "emptyMode": "hide",
+                "emptyText": "暂无相关文章",
+                "filter": { "category": "current" },
+                "pageSize": 0
+              },
+              "children": [
+                {
+                  "id": "art-rel-card",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "article",
+                    "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "12px" } },
+                    "advanced": {
+                      "backgroundColor": { "desktop": "#FFFFFF" },
+                      "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+                      "radius": {
+                        "desktop": { "topLeft": "16px", "topRight": "16px", "bottomRight": "16px", "bottomLeft": "16px" }
+                      },
+                      "padding": { "desktop": { "top": "12px", "right": "12px", "bottom": "20px", "left": "12px" } },
+                      "interaction": { "hoverEffect": "lift" }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "art-rel-img",
+                      "type": "core.image",
+                      "props": {
+                        "src": { "desktop": "/static/img/store/blog-tableware-craft.webp" },
+                        "alt": "文章封面",
+                        "objectFit": "cover",
+                        "borderRadius": "12px",
+                        "advanced": { "width": { "desktop": "100%" }, "aspectRatio": { "desktop": "16 / 9" } }
+                      },
+                      "bindings": { "src": { "field": "article.featuredImage", "hideWhenEmpty": true } }
+                    },
+                    {
+                      "id": "art-rel-cat",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "分类",
+                        "advanced": { "color": { "desktop": "#B45309" }, "fontSize": { "desktop": "12px" }, "fontWeight": { "desktop": "600" } }
+                      },
+                      "bindings": { "text": { "field": "article.category", "hideWhenEmpty": true } }
+                    },
+                    {
+                      "id": "art-rel-title",
+                      "type": "core.heading",
+                      "props": {
+                        "text": "文章标题",
+                        "tag": "h3",
+                        "advanced": { "color": { "desktop": "#1C1917" }, "fontSize": { "desktop": "17px" }, "fontWeight": { "desktop": "600" } }
+                      },
+                      "bindings": { "text": { "field": "article.title" } }
+                    },
+                    {
+                      "id": "art-rel-excerpt",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "摘要",
+                        "lineClamp": 2,
+                        "advanced": { "color": { "desktop": "#57534E" }, "fontSize": { "desktop": "14px" }, "lineHeight": { "desktop": "1.65" } }
+                      },
+                      "bindings": { "text": { "field": "article.excerpt", "hideWhenEmpty": true } }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "art-comments-card",
+          "type": "core.container",
+          "props": {
+            "tag": "section",
+            "layout": { "engine": "flex", "flex": { "direction": "column" } },
+            "advanced": {
+              "backgroundColor": { "desktop": "#FFFFFF" },
+              "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+              "radius": {
+                "desktop": { "topLeft": "20px", "topRight": "20px", "bottomRight": "20px", "bottomLeft": "20px" }
+              },
+              "padding": {
+                "desktop": { "top": "32px", "right": "32px", "bottom": "32px", "left": "32px" },
+                "mobile": { "top": "20px", "right": "16px", "bottom": "20px", "left": "16px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "art-comments",
+              "type": "core.entityComments",
+              "props": { "dataMode": "current" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

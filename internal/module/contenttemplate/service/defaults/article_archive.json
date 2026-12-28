@@ -1,0 +1,166 @@
+{
+  "settings": {
+    "layout": { "mode": "full" },
+    "base": { "backgroundColor": "#FAF8F5" }
+  },
+  "root": [
+    {
+      "id": "aa-hero",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": { "engine": "flex", "flex": { "direction": "column", "align": "center", "gap": "12px" } },
+        "advanced": {
+          "backgroundColor": { "desktop": "#F3EFEA" },
+          "border": { "side": "bottom", "width": "1px", "style": "solid", "color": "#E7E2DA" },
+          "padding": {
+            "desktop": { "top": "72px", "right": "32px", "bottom": "64px", "left": "32px" },
+            "mobile": { "top": "48px", "right": "20px", "bottom": "44px", "left": "20px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "aa-eyebrow",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "JOURNAL · 生活志",
+            "align": { "desktop": "center" },
+            "advanced": {
+              "color": { "desktop": "#B45309" },
+              "fontSize": { "desktop": "12px" },
+              "fontWeight": { "desktop": "600" },
+              "letterSpacing": "0.16em"
+            }
+          }
+        },
+        {
+          "id": "aa-title",
+          "type": "core.heading",
+          "props": {
+            "text": "器物与日常手记",
+            "tag": "h1",
+            "align": { "desktop": "center" },
+            "advanced": {
+              "color": { "desktop": "#1C1917" },
+              "fontSize": { "desktop": "40px", "mobile": "30px" },
+              "fontWeight": { "desktop": "600" }
+            }
+          }
+        },
+        {
+          "id": "aa-intro",
+          "type": "core.text",
+          "props": {
+            "mode": "plaintext",
+            "plainTag": "p",
+            "text": "记录手冲萃取实验、窑变釉色故事、器物养护指南与缓慢生活灵感。",
+            "align": { "desktop": "center" },
+            "advanced": { "color": { "desktop": "#57534E" }, "fontSize": { "desktop": "16px" }, "maxWidth": { "desktop": "640px" } }
+          }
+        }
+      ]
+    },
+    {
+      "id": "aa-wrap",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "32px" } },
+        "advanced": {
+          "width": { "desktop": "100%" },
+          "maxWidth": { "desktop": "1240px" },
+          "margin": { "desktop": { "top": "0", "right": "auto", "bottom": "0", "left": "auto" } },
+          "padding": {
+            "desktop": { "top": "56px", "right": "32px", "bottom": "80px", "left": "32px" },
+            "mobile": { "top": "36px", "right": "16px", "bottom": "56px", "left": "16px" }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "aa-loop",
+          "type": "core.collectionLoop",
+          "props": {
+            "source": "content:article",
+            "columns": 3,
+            "limit": 18,
+            "pageSize": 9,
+            "emptyText": "暂无文章发布",
+            "emptyMode": "text",
+            "sortBy": "publishedAt",
+            "sortDir": "desc"
+          },
+          "children": [
+            {
+              "id": "aa-card",
+              "type": "core.container",
+              "props": {
+                "tag": "article",
+                "layout": { "engine": "flex", "flex": { "direction": "column", "gap": "12px" } },
+                "advanced": {
+                  "backgroundColor": { "desktop": "#FFFFFF" },
+                  "border": { "width": "1px", "style": "solid", "color": "#E7E2DA" },
+                  "radius": {
+                    "desktop": { "topLeft": "16px", "topRight": "16px", "bottomRight": "16px", "bottomLeft": "16px" }
+                  },
+                  "padding": { "desktop": { "top": "12px", "right": "12px", "bottom": "20px", "left": "12px" } },
+                  "interaction": { "hoverEffect": "lift" }
+                }
+              },
+              "children": [
+                {
+                  "id": "aa-card-img",
+                  "type": "core.image",
+                  "props": {
+                    "src": { "desktop": "/static/img/store/blog-pour-over-guide.webp" },
+                    "alt": "文章封面",
+                    "objectFit": "cover",
+                    "borderRadius": "12px",
+                    "advanced": { "width": { "desktop": "100%" }, "aspectRatio": { "desktop": "16 / 9" } }
+                  },
+                  "bindings": { "src": { "field": "article.featuredImage", "hideWhenEmpty": true } }
+                },
+                {
+                  "id": "aa-card-cat",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "分类",
+                    "advanced": { "color": { "desktop": "#B45309" }, "fontSize": { "desktop": "12px" }, "fontWeight": { "desktop": "600" } }
+                  },
+                  "bindings": { "text": { "field": "article.category", "hideWhenEmpty": true } }
+                },
+                {
+                  "id": "aa-card-title",
+                  "type": "core.heading",
+                  "props": {
+                    "text": "文章标题",
+                    "tag": "h3",
+                    "advanced": { "color": { "desktop": "#1C1917" }, "fontSize": { "desktop": "18px" }, "fontWeight": { "desktop": "600" }, "lineHeight": { "desktop": "1.35" } }
+                  },
+                  "bindings": { "text": { "field": "article.title" } }
+                },
+                {
+                  "id": "aa-card-excerpt",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "摘要",
+                    "lineClamp": 3,
+                    "advanced": { "color": { "desktop": "#57534E" }, "fontSize": { "desktop": "14px" }, "lineHeight": { "desktop": "1.65" } }
+                  },
+                  "bindings": { "text": { "field": "article.excerpt", "hideWhenEmpty": true } }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

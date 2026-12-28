@@ -1,16 +1,150 @@
 {
-  "settings": {"layout": {"mode": "full"}},
-  "root": [{
-    "id": "catalog-section", "type": "core.container",
-    "props": {"tag": "section", "layout": {"engine": "flex", "flex": {"direction": "column", "gap": "2rem"}}},
-    "style": {"padding": "2rem"},
-    "children": [
-      {"id": "catalog-title", "type": "core.heading", "props": {"text": "商品中心", "tag": "h1"}},
-      {"id": "catalog-grid", "type": "core.productList", "props": {
-        "dataMode": "collection", "collectionSource": "content:product", "filterStatus": "published",
-        "layout": "pagedGrid", "columns": "3", "columnsTablet": "2", "columnsMobile": "1", "pageSize": 12,
-        "titleField": "item.name", "imageField": "item.images", "priceField": "item.priceRange", "linkField": "item.url"
-      }}
-    ]
-  }]
+  "settings": {
+    "layout": {
+      "mode": "full"
+    },
+    "base": {
+      "backgroundColor": "#FAF8F5"
+    }
+  },
+  "root": [
+    {
+      "id": "catalog-section",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "28px"
+          }
+        },
+        "advanced": {
+          "width": {
+            "desktop": "100%"
+          },
+          "maxWidth": {
+            "desktop": "1240px"
+          },
+          "margin": {
+            "desktop": {
+              "top": "0",
+              "right": "auto",
+              "bottom": "0",
+              "left": "auto"
+            }
+          },
+          "padding": {
+            "desktop": {
+              "top": "56px",
+              "right": "32px",
+              "bottom": "72px",
+              "left": "32px"
+            },
+            "mobile": {
+              "top": "36px",
+              "right": "16px",
+              "bottom": "48px",
+              "left": "16px"
+            }
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "catalog-head",
+          "type": "core.container",
+          "props": {
+            "tag": "header",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "10px"
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "catalog-eyebrow",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "CURATED STORE",
+                "advanced": {
+                  "color": {
+                    "desktop": "#B45309"
+                  },
+                  "fontSize": {
+                    "desktop": "12px"
+                  },
+                  "fontWeight": {
+                    "desktop": "600"
+                  },
+                  "letterSpacing": "0.14em"
+                }
+              }
+            },
+            {
+              "id": "catalog-title",
+              "type": "core.heading",
+              "props": {
+                "text": "精选器物中心",
+                "tag": "h1",
+                "advanced": {
+                  "color": {
+                    "desktop": "#1C1917"
+                  },
+                  "fontSize": {
+                    "desktop": "36px",
+                    "mobile": "28px"
+                  },
+                  "fontWeight": {
+                    "desktop": "600"
+                  }
+                }
+              }
+            },
+            {
+              "id": "catalog-desc",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "浏览当前站点全部已发布器物，支持按分类、价格与上新顺序筛选。",
+                "advanced": {
+                  "color": {
+                    "desktop": "#57534E"
+                  },
+                  "fontSize": {
+                    "desktop": "15px"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "catalog-grid",
+          "type": "core.productList",
+          "props": {
+            "dataMode": "collection",
+            "collectionSource": "content:product",
+            "filterStatus": "published",
+            "layout": "pagedGrid",
+            "columns": "3",
+            "columnsTablet": "2",
+            "columnsMobile": "1",
+            "pageSize": 12,
+            "titleField": "item.name",
+            "imageField": "item.images",
+            "priceField": "item.priceRange",
+            "linkField": "item.url"
+          }
+        }
+      ]
+    }
+  ]
 }

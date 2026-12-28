@@ -1,0 +1,369 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "fbh",
+      "type": "core.container",
+      "props": {
+        "tag": "footer",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "#14110F"
+          },
+          "border": {
+            "width": "1px",
+            "style": "solid",
+            "color": "#2E2722",
+            "side": "top"
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "fbh-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "36px",
+                "align": "stretch"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1200px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "60px",
+                  "right": "32px",
+                  "bottom": "36px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "44px",
+                  "right": "16px",
+                  "bottom": "28px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "fbh-grid",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "grid",
+                  "grid": {
+                    "columns": {
+                      "desktop": 3,
+                      "tablet": 2,
+                      "mobile": 1
+                    },
+                    "columnGap": {
+                      "desktop": "36px"
+                    },
+                    "rowGap": {
+                      "desktop": "36px"
+                    },
+                    "align": {
+                      "desktop": "start"
+                    }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fbh-c1",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fbh-logo",
+                      "type": "core.brandlogo",
+                      "props": {
+                        "mode": "text",
+                        "text": "BISTRO DUSK",
+                        "href": "/",
+                        "textSize": 19,
+                        "fontWeight": "600",
+                        "letterSpacing": "0.14em",
+                        "textColor": "#FAF6F0",
+                        "subtitle": "暮色食堂",
+                        "subtitleColor": "#B5AAA0"
+                      }
+                    },
+                    {
+                      "id": "fbh-bio",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "每日仅接待 28 位食客，以炭火时令食材与小农自然酒陪伴温暖的暮色夜晚。",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#B5AAA0"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.7"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fbh-c2",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "12px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fbh-t2",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "营业时间与地址",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#C27838"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.3"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fbh-list",
+                      "type": "core.list",
+                      "props": {
+                        "style": "icon",
+                        "items": [
+                          {
+                            "icon": "clock",
+                            "text": "周二至周日 17:30–23:00（周一公休）"
+                          },
+                          {
+                            "icon": "map-pin",
+                            "text": "上海市静安区富民路 168 弄 8 号"
+                          },
+                          {
+                            "icon": "phone",
+                            "text": "021-6288-9012"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fbh-c3",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "14px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fbh-t3",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "预约晚餐与包场",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#C27838"
+                          },
+                          "fontSize": {
+                            "desktop": "14px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.3"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fbh-btn",
+                      "type": "core.button",
+                      "props": {
+                        "text": "在线订座",
+                        "action": "internal",
+                        "value": "/reserve",
+                        "size": "sm",
+                        "variant": "solid",
+                        "advanced": {
+                          "radius": {
+                            "desktop": {
+                              "topLeft": "999px",
+                              "topRight": "999px",
+                              "bottomRight": "999px",
+                              "bottomLeft": "999px"
+                            }
+                          },
+                          "color": {
+                            "desktop": "#FAF6F0"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "backgroundColor": {
+                            "desktop": "#C27838"
+                          }
+                        },
+                        "hoverBg": "#D98B45",
+                        "icon": {
+                          "source": "builtin",
+                          "name": "arrow-right",
+                          "position": "suffix",
+                          "spacing": "8px"
+                        }
+                      }
+                    },
+                    {
+                      "id": "fbh-soc",
+                      "type": "core.social_buttons",
+                      "props": {
+                        "color": "custom",
+                        "variant": "outline",
+                        "customColor": "#B5AAA0",
+                        "size": "32px",
+                        "gap": "10px",
+                        "shape": "circle",
+                        "orientation": "horizontal",
+                        "align": "left",
+                        "items": [
+                          {
+                            "platform": "instagram",
+                            "url": "https://instagram.com"
+                          },
+                          {
+                            "platform": "xiaohongshu",
+                            "url": "https://example.com/xhs"
+                          },
+                          {
+                            "platform": "wechat",
+                            "url": "https://example.com/wechat"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "fbh-div",
+              "type": "core.divider",
+              "props": {
+                "style": "solid",
+                "weight": "1px",
+                "color": "#2E2722"
+              }
+            },
+            {
+              "id": "fbh-copy",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "© 2026 BISTRO DUSK 暮色食堂 · 建议提前 3 天预约",
+                "align": {
+                  "desktop": "center"
+                },
+                "advanced": {
+                  "color": {
+                    "desktop": "#8F857B"
+                  },
+                  "fontSize": {
+                    "desktop": "13px"
+                  },
+                  "lineHeight": {
+                    "desktop": "1.7"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

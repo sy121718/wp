@@ -1,0 +1,220 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "ffd",
+      "type": "core.container",
+      "props": {
+        "tag": "footer",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "#090A0F"
+          },
+          "border": {
+            "width": "1px",
+            "style": "solid",
+            "color": "rgba(255,255,255,0.08)",
+            "side": "top"
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "ffd-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "24px",
+                "align": "stretch"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1160px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "44px",
+                  "right": "32px",
+                  "bottom": "132px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "36px",
+                  "right": "16px",
+                  "bottom": "124px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "ffd-top",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "16px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "wrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "ffd-logo",
+                  "type": "core.brandlogo",
+                  "props": {
+                    "mode": "text",
+                    "text": "LINSHEN.LOG",
+                    "href": "/",
+                    "textSize": 17,
+                    "fontWeight": "700",
+                    "letterSpacing": "0.14em",
+                    "textColor": "#F4F4F5",
+                    "subtitle": "数字花园 · 2026",
+                    "subtitleColor": "#71717A"
+                  }
+                },
+                {
+                  "id": "ffd-soc",
+                  "type": "core.social_buttons",
+                  "props": {
+                    "color": "custom",
+                    "variant": "outline",
+                    "customColor": "#A1A1AA",
+                    "size": "34px",
+                    "gap": "10px",
+                    "shape": "circle",
+                    "orientation": "horizontal",
+                    "align": "right",
+                    "items": [
+                      {
+                        "platform": "github",
+                        "url": "https://github.com"
+                      },
+                      {
+                        "platform": "x",
+                        "url": "https://x.com"
+                      },
+                      {
+                        "platform": "email",
+                        "url": "https://example.com/contact"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ffd-div",
+              "type": "core.divider",
+              "props": {
+                "style": "solid",
+                "weight": "1px",
+                "color": "rgba(255,255,255,0.08)"
+              }
+            },
+            {
+              "id": "ffd-copy",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "© 2026 LINSHEN.LOG · 写给好奇心与慢时间 · 点击下方悬浮 Dock 快速漫游",
+                "align": {
+                  "desktop": "center"
+                },
+                "advanced": {
+                  "color": {
+                    "desktop": "#71717A"
+                  },
+                  "fontSize": {
+                    "desktop": "13px"
+                  },
+                  "lineHeight": {
+                    "desktop": "1.7"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "ffd-dock",
+          "type": "core.dockmenu",
+          "props": {
+            "stickyBottom": true,
+            "align": "center",
+            "size": "44px",
+            "gap": "10px",
+            "magnify": 1.4,
+            "neighborMagnify": 1.18,
+            "showLabels": true,
+            "iconColor": "#F4F4F5",
+            "bgColor": "rgba(24,24,27,0.86)",
+            "items": [
+              {
+                "label": "首页",
+                "icon": "house",
+                "url": "/"
+              },
+              {
+                "label": "随笔",
+                "icon": "book-open",
+                "url": "/articles"
+              },
+              {
+                "label": "实验",
+                "icon": "code",
+                "url": "/work"
+              },
+              {
+                "label": "影像",
+                "icon": "camera",
+                "url": "/gallery"
+              },
+              {
+                "label": "订阅",
+                "icon": "mail",
+                "url": "/contact"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

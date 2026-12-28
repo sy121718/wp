@@ -1,0 +1,286 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "hss",
+      "type": "core.container",
+      "props": {
+        "tag": "header",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "rgba(255,255,255,0.96)"
+          },
+          "border": {
+            "width": "1px",
+            "style": "solid",
+            "color": "#E2E8F0",
+            "side": "bottom"
+          },
+          "position": {
+            "desktop": "sticky"
+          },
+          "offsetYDir": {
+            "desktop": "top"
+          },
+          "offsetY": {
+            "desktop": "0px"
+          },
+          "zIndex": 40
+        }
+      },
+      "children": [
+        {
+          "id": "hss-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "row",
+                "gap": "20px",
+                "justify": "space-between",
+                "align": "center",
+                "wrap": "wrap"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1240px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "14px",
+                  "right": "32px",
+                  "bottom": "14px",
+                  "left": "32px"
+                },
+                "tablet": {
+                  "top": "14px",
+                  "right": "24px",
+                  "bottom": "14px",
+                  "left": "24px"
+                },
+                "mobile": {
+                  "top": "12px",
+                  "right": "16px",
+                  "bottom": "12px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "hss-l",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "10px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "nowrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "hss-logo",
+                  "type": "core.brandlogo",
+                  "props": {
+                    "mode": "text",
+                    "text": "NEXUS CLOUD",
+                    "href": "/",
+                    "textSize": 18,
+                    "fontWeight": "700",
+                    "letterSpacing": "0.1em",
+                    "textColor": "#0F172A"
+                  }
+                },
+                {
+                  "id": "hss-bdg",
+                  "type": "core.badge",
+                  "props": {
+                    "text": "3.0",
+                    "variant": "soft",
+                    "color": "#4F46E5",
+                    "radius": "999px"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "hss-nav",
+              "type": "core.nav",
+              "props": {
+                "orientation": "horizontal",
+                "gap": {
+                  "desktop": "24px"
+                },
+                "color": "#475569",
+                "hoverColor": "#4F46E5",
+                "fontSize": {
+                  "desktop": "14px"
+                },
+                "fontWeight": "500",
+                "itemPadding": {
+                  "desktop": "6px 0"
+                },
+                "items": [
+                  {
+                    "label": "产品能力",
+                    "url": "/features",
+                    "children": [
+                      {
+                        "label": "智能体编排",
+                        "url": "/features"
+                      },
+                      {
+                        "label": "私有知识检索",
+                        "url": "/features"
+                      },
+                      {
+                        "label": "安全与审计",
+                        "url": "/features"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "定价方案",
+                    "url": "/pricing"
+                  },
+                  {
+                    "label": "客户案例",
+                    "url": "/cases"
+                  },
+                  {
+                    "label": "文档",
+                    "url": "/docs"
+                  }
+                ],
+                "activeColor": "#0F172A",
+                "submenuBg": "#FFFFFF",
+                "submenuWidth": "180px",
+                "mobileCollapse": true,
+                "collapseAt": "tablet",
+                "mobileMode": "drawer-left"
+              }
+            },
+            {
+              "id": "hss-r",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "10px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "nowrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "hss-login",
+                  "type": "core.button",
+                  "props": {
+                    "text": "登录",
+                    "action": "internal",
+                    "value": "/account",
+                    "size": "sm",
+                    "variant": "outline",
+                    "advanced": {
+                      "radius": {
+                        "desktop": {
+                          "topLeft": "999px",
+                          "topRight": "999px",
+                          "bottomRight": "999px",
+                          "bottomLeft": "999px"
+                        }
+                      },
+                      "color": {
+                        "desktop": "#0F172A"
+                      },
+                      "fontWeight": {
+                        "desktop": "600"
+                      },
+                      "border": {
+                        "width": "1px",
+                        "style": "solid",
+                        "color": "#CBD5E1"
+                      }
+                    },
+                    "hoverBg": "rgba(128,128,128,0.12)"
+                  }
+                },
+                {
+                  "id": "hss-try",
+                  "type": "core.button",
+                  "props": {
+                    "text": "免费试用",
+                    "action": "internal",
+                    "value": "/cases",
+                    "size": "sm",
+                    "variant": "solid",
+                    "advanced": {
+                      "radius": {
+                        "desktop": {
+                          "topLeft": "999px",
+                          "topRight": "999px",
+                          "bottomRight": "999px",
+                          "bottomLeft": "999px"
+                        }
+                      },
+                      "color": {
+                        "desktop": "#FFFFFF"
+                      },
+                      "fontWeight": {
+                        "desktop": "600"
+                      },
+                      "backgroundColor": {
+                        "desktop": "#4F46E5"
+                      }
+                    },
+                    "hoverBg": "#4338CA",
+                    "magnetic": true,
+                    "pressEffect": "jelly"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

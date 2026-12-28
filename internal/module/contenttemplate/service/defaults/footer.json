@@ -1,0 +1,346 @@
+{
+  "settings": {
+    "layout": { "mode": "full" }
+  },
+  "root": [
+    {
+      "id": "ftr-wrap",
+      "type": "core.container",
+      "props": {
+        "tag": "footer",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": { "desktop": "#1C1917" },
+          "color": { "desktop": "#D6D3D1" }
+        }
+      },
+      "children": [
+        {
+          "id": "ftr-inner",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "40px"
+              }
+            },
+            "advanced": {
+              "width": { "desktop": "100%" },
+              "maxWidth": { "desktop": "1240px" },
+              "margin": {
+                "desktop": { "top": "0", "right": "auto", "bottom": "0", "left": "auto" }
+              },
+              "padding": {
+                "desktop": { "top": "72px", "right": "32px", "bottom": "40px", "left": "32px" },
+                "tablet": { "top": "56px", "right": "24px", "bottom": "36px", "left": "24px" },
+                "mobile": { "top": "48px", "right": "20px", "bottom": "32px", "left": "20px" }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "ftr-grid",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "grid",
+                  "grid": {
+                    "columns": { "desktop": 4, "tablet": 2, "mobile": 1 },
+                    "columnGap": { "desktop": "40px" },
+                    "rowGap": { "desktop": "36px" }
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "ftr-col-brand",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": { "direction": "column", "gap": "16px" }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "ftr-logo",
+                      "type": "core.brandlogo",
+                      "props": {
+                        "mode": "text",
+                        "text": "SUWU STUDIO",
+                        "subtitle": "素物器所",
+                        "href": "/",
+                        "textSize": 19,
+                        "fontWeight": "600",
+                        "letterSpacing": "0.14em",
+                        "textColor": "#FAF8F5",
+                        "subtitleColor": "#A8A29E"
+                      }
+                    },
+                    {
+                      "id": "ftr-bio",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "以克制的器型与温润的自然材质，陪伴每一次手冲、餐叙与安静独处。让日常里的每件小物，都经得起长久相伴。",
+                        "advanced": {
+                          "color": { "desktop": "#A8A29E" },
+                          "fontSize": { "desktop": "14px" },
+                          "lineHeight": { "desktop": "1.75" }
+                        }
+                      }
+                    },
+                    {
+                      "id": "ftr-social",
+                      "type": "core.social_buttons",
+                      "props": {
+                        "color": "custom",
+                        "variant": "outline",
+                        "customColor": "#D6D3D1",
+                        "size": "36px",
+                        "gap": "10px",
+                        "shape": "circle",
+                        "orientation": "horizontal",
+                        "align": "left",
+                        "items": [
+                          { "platform": "wechat", "url": "https://example.com/wechat" },
+                          { "platform": "xiaohongshu", "url": "https://example.com/xiaohongshu" },
+                          { "platform": "instagram", "url": "https://instagram.com" },
+                          { "platform": "email", "url": "https://example.com/contact" }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "ftr-col-shop",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": { "direction": "column", "gap": "14px" }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "ftr-shop-title",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "探索商店",
+                        "advanced": {
+                          "color": { "desktop": "#FAF8F5" },
+                          "fontSize": { "desktop": "15px" },
+                          "fontWeight": { "desktop": "600" },
+                          "letterSpacing": "0.06em"
+                        }
+                      }
+                    },
+                    {
+                      "id": "ftr-shop-nav",
+                      "type": "core.nav",
+                      "props": {
+                        "orientation": "vertical",
+                        "gap": { "desktop": "10px" },
+                        "color": "#A8A29E",
+                        "hoverColor": "#FAF8F5",
+                        "fontSize": { "desktop": "14px" },
+                        "itemPadding": { "desktop": "2px 0" },
+                        "items": [
+                          { "label": "全部器物", "url": "/shop" },
+                          { "label": "手冲咖啡器具", "url": "/shop" },
+                          { "label": "日常陶瓷器皿", "url": "/shop" },
+                          { "label": "家居香氛氛围", "url": "/shop" },
+                          { "label": "器物生活志", "url": "/blog" }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "ftr-col-help",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": { "direction": "column", "gap": "14px" }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "ftr-help-title",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "客户服务",
+                        "advanced": {
+                          "color": { "desktop": "#FAF8F5" },
+                          "fontSize": { "desktop": "15px" },
+                          "fontWeight": { "desktop": "600" },
+                          "letterSpacing": "0.06em"
+                        }
+                      }
+                    },
+                    {
+                      "id": "ftr-help-nav",
+                      "type": "core.nav",
+                      "props": {
+                        "orientation": "vertical",
+                        "gap": { "desktop": "10px" },
+                        "color": "#A8A29E",
+                        "hoverColor": "#FAF8F5",
+                        "fontSize": { "desktop": "14px" },
+                        "itemPadding": { "desktop": "2px 0" },
+                        "items": [
+                          { "label": "关于我们", "url": "/about" },
+                          { "label": "常见问题", "url": "/faq" },
+                          { "label": "配送与退换政策", "url": "/policy" },
+                          { "label": "联系我们", "url": "/contact" }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "ftr-col-news",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": { "direction": "column", "gap": "14px" }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "ftr-news-title",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h3",
+                        "text": "订阅生活志",
+                        "advanced": {
+                          "color": { "desktop": "#FAF8F5" },
+                          "fontSize": { "desktop": "15px" },
+                          "fontWeight": { "desktop": "600" },
+                          "letterSpacing": "0.06em"
+                        }
+                      }
+                    },
+                    {
+                      "id": "ftr-news-desc",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "每月一封慢节奏信件：新品预览、器物养护与首单 9 折礼遇。",
+                        "advanced": {
+                          "color": { "desktop": "#A8A29E" },
+                          "fontSize": { "desktop": "14px" },
+                          "lineHeight": { "desktop": "1.7" }
+                        }
+                      }
+                    },
+                    {
+                      "id": "ftr-news-form",
+                      "type": "core.form",
+                      "props": {
+                        "inlineSubmit": true,
+                        "labelStyle": "hidden",
+                        "submitLabel": "订阅",
+                        "inputBg": "#292524",
+                        "inputTextColor": "#FAF8F5",
+                        "inputBorderColor": "#44403C",
+                        "inputFocusColor": "#D97706",
+                        "inputRadius": "999px",
+                        "btnBg": "#B45309",
+                        "btnTextColor": "#FAF8F5",
+                        "btnRadius": "999px",
+                        "fields": [
+                          {
+                            "type": "email",
+                            "label": "订阅邮箱",
+                            "name": "newsletter_email",
+                            "required": true,
+                            "placeholder": "输入您的邮箱地址"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "ftr-divider",
+              "type": "core.divider",
+              "props": {
+                "style": "solid",
+                "weight": "1px",
+                "color": "#292524"
+              }
+            },
+            {
+              "id": "ftr-bottom",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": { "desktop": "row", "mobile": "column" },
+                    "justify": { "desktop": "space-between", "mobile": "center" },
+                    "align": { "desktop": "center", "mobile": "flex-start" },
+                    "gap": "12px",
+                    "wrap": "wrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "ftr-copy",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "© 2026 SUWU STUDIO 素物器所 · 保留所有权利",
+                    "advanced": {
+                      "color": { "desktop": "#78716C" },
+                      "fontSize": { "desktop": "13px" }
+                    }
+                  }
+                },
+                {
+                  "id": "ftr-service",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "客服专线 400-820-6688 · 周一至周日 9:30–20:30 · hello@suwustudio.cn",
+                    "advanced": {
+                      "color": { "desktop": "#78716C" },
+                      "fontSize": { "desktop": "13px" }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

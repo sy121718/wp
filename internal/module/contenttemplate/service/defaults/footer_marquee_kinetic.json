@@ -1,0 +1,495 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    }
+  },
+  "root": [
+    {
+      "id": "fmq",
+      "type": "core.container",
+      "props": {
+        "tag": "footer",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "0px",
+            "align": "stretch"
+          }
+        },
+        "advanced": {
+          "backgroundColor": {
+            "desktop": "#111216"
+          },
+          "surface": "grain"
+        }
+      },
+      "children": [
+        {
+          "id": "fmq-band",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "0px",
+                "align": "stretch"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "border": {
+                "width": "1px",
+                "style": "solid",
+                "color": "#27272A",
+                "side": "bottom"
+              },
+              "padding": {
+                "desktop": {
+                  "top": "28px",
+                  "right": "0px",
+                  "bottom": "28px",
+                  "left": "0px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "fmq-track",
+              "type": "core.marquee",
+              "props": {
+                "speed": 20,
+                "direction": "left",
+                "pauseOnHover": true,
+                "edgeFade": true,
+                "gap": "28px"
+              },
+              "children": [
+                {
+                  "id": "fmq-t1",
+                  "type": "core.heading",
+                  "props": {
+                    "tag": "div",
+                    "text": "BUILD WITH INTENTION",
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#F4F4F5"
+                      },
+                      "fontSize": {
+                        "desktop": "36px",
+                        "mobile": "24px"
+                      },
+                      "fontWeight": {
+                        "desktop": "700"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.3"
+                      },
+                      "letterSpacing": "0.06em"
+                    }
+                  }
+                },
+                {
+                  "id": "fmq-t2",
+                  "type": "core.heading",
+                  "props": {
+                    "tag": "div",
+                    "text": "CRAFT WITH INTENTION",
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#38BDF8"
+                      },
+                      "fontSize": {
+                        "desktop": "36px",
+                        "mobile": "24px"
+                      },
+                      "fontWeight": {
+                        "desktop": "700"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.3"
+                      },
+                      "letterSpacing": "0.06em"
+                    }
+                  }
+                },
+                {
+                  "id": "fmq-t3",
+                  "type": "core.heading",
+                  "props": {
+                    "tag": "div",
+                    "text": "SHIP FAST, STAY SHARP",
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#F4F4F5"
+                      },
+                      "fontSize": {
+                        "desktop": "36px",
+                        "mobile": "24px"
+                      },
+                      "fontWeight": {
+                        "desktop": "700"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.3"
+                      },
+                      "letterSpacing": "0.06em"
+                    }
+                  }
+                },
+                {
+                  "id": "fmq-t4",
+                  "type": "core.heading",
+                  "props": {
+                    "tag": "div",
+                    "text": "DESIGN & ENGINEERING",
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#A78BFA"
+                      },
+                      "fontSize": {
+                        "desktop": "36px",
+                        "mobile": "24px"
+                      },
+                      "fontWeight": {
+                        "desktop": "700"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.3"
+                      },
+                      "letterSpacing": "0.06em"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fmq-in",
+          "type": "core.container",
+          "props": {
+            "tag": "div",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "36px",
+                "align": "stretch"
+              }
+            },
+            "advanced": {
+              "width": {
+                "desktop": "100%"
+              },
+              "maxWidth": {
+                "desktop": "1240px"
+              },
+              "margin": {
+                "desktop": {
+                  "top": "0",
+                  "right": "auto",
+                  "bottom": "0",
+                  "left": "auto"
+                }
+              },
+              "padding": {
+                "desktop": {
+                  "top": "52px",
+                  "right": "32px",
+                  "bottom": "36px",
+                  "left": "32px"
+                },
+                "mobile": {
+                  "top": "36px",
+                  "right": "20px",
+                  "bottom": "28px",
+                  "left": "20px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "fmq-cta-row",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "24px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "wrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fmq-l",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "column",
+                        "gap": "8px",
+                        "align": "stretch"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fmq-h",
+                      "type": "core.heading",
+                      "props": {
+                        "tag": "h2",
+                        "text": "准备好启动你的下一件作品了吗？",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#FFFFFF"
+                          },
+                          "fontSize": {
+                            "desktop": "30px",
+                            "mobile": "22px"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.3"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "fmq-p",
+                      "type": "core.text",
+                      "props": {
+                        "mode": "plaintext",
+                        "plainTag": "p",
+                        "text": "欢迎发送项目简报或邮件交流合作可能。",
+                        "align": {
+                          "desktop": "left"
+                        },
+                        "advanced": {
+                          "color": {
+                            "desktop": "#A1A1AA"
+                          },
+                          "fontSize": {
+                            "desktop": "15px"
+                          },
+                          "lineHeight": {
+                            "desktop": "1.7"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "fmq-btns",
+                  "type": "core.container",
+                  "props": {
+                    "tag": "div",
+                    "layout": {
+                      "engine": "flex",
+                      "flex": {
+                        "direction": "row",
+                        "gap": "12px",
+                        "justify": "space-between",
+                        "align": "center",
+                        "wrap": "wrap"
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "id": "fmq-b1",
+                      "type": "core.button",
+                      "props": {
+                        "text": "发起合作",
+                        "action": "internal",
+                        "value": "/contact",
+                        "size": "lg",
+                        "variant": "solid",
+                        "advanced": {
+                          "radius": {
+                            "desktop": {
+                              "topLeft": "999px",
+                              "topRight": "999px",
+                              "bottomRight": "999px",
+                              "bottomLeft": "999px"
+                            }
+                          },
+                          "color": {
+                            "desktop": "#0B0B0C"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "backgroundColor": {
+                            "desktop": "#FFFFFF"
+                          }
+                        },
+                        "hoverBg": "#38BDF8",
+                        "icon": {
+                          "source": "builtin",
+                          "name": "arrow-right",
+                          "position": "suffix",
+                          "spacing": "8px"
+                        },
+                        "magnetic": true,
+                        "pressEffect": "jelly"
+                      }
+                    },
+                    {
+                      "id": "fmq-b2",
+                      "type": "core.button",
+                      "props": {
+                        "text": "浏览案例",
+                        "action": "internal",
+                        "value": "/work",
+                        "size": "lg",
+                        "variant": "outline",
+                        "advanced": {
+                          "radius": {
+                            "desktop": {
+                              "topLeft": "999px",
+                              "topRight": "999px",
+                              "bottomRight": "999px",
+                              "bottomLeft": "999px"
+                            }
+                          },
+                          "color": {
+                            "desktop": "#FFFFFF"
+                          },
+                          "fontWeight": {
+                            "desktop": "600"
+                          },
+                          "border": {
+                            "width": "1px",
+                            "style": "solid",
+                            "color": "#3F3F46"
+                          }
+                        },
+                        "hoverBg": "rgba(128,128,128,0.12)"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "fmq-div",
+              "type": "core.divider",
+              "props": {
+                "style": "solid",
+                "weight": "1px",
+                "color": "#27272A"
+              }
+            },
+            {
+              "id": "fmq-bot",
+              "type": "core.container",
+              "props": {
+                "tag": "div",
+                "layout": {
+                  "engine": "flex",
+                  "flex": {
+                    "direction": "row",
+                    "gap": "16px",
+                    "justify": "space-between",
+                    "align": "center",
+                    "wrap": "wrap"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "id": "fmq-copy",
+                  "type": "core.text",
+                  "props": {
+                    "mode": "plaintext",
+                    "plainTag": "p",
+                    "text": "© 2026 KINETIC LAB · All rights reserved.",
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#71717A"
+                      },
+                      "fontSize": {
+                        "desktop": "13px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.7"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "fmq-soc",
+                  "type": "core.social_buttons",
+                  "props": {
+                    "color": "custom",
+                    "variant": "outline",
+                    "customColor": "#A1A1AA",
+                    "size": "32px",
+                    "gap": "10px",
+                    "shape": "circle",
+                    "orientation": "horizontal",
+                    "align": "right",
+                    "items": [
+                      {
+                        "platform": "github",
+                        "url": "https://github.com"
+                      },
+                      {
+                        "platform": "x",
+                        "url": "https://x.com"
+                      },
+                      {
+                        "platform": "dribbble",
+                        "url": "https://dribbble.com"
+                      },
+                      {
+                        "platform": "email",
+                        "url": "https://example.com/contact"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
