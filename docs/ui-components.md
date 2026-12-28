@@ -994,6 +994,26 @@ Jet 按照 [筛选部件](../pkg/view/ui/templates/admin/partials/filter_control
   - 配合 `<form data-auto-filter>` 使用时，行内分段与单选点击即刷新；
   - 多选下拉支持「**停顿 800ms 局部刷新 + 点空白关闭立即合并提交**」（`debounce="800"`）：勾选期间弹层不闪关、多次勾选/连续点 `×` 合并为 1 次局部刷新并用 `AbortController` 中止在途旧请求，关闭弹层时若已通过局部防抖同步则不重复发请求。
 
+### 同一筛选栏中组合整页和局部刷新
+
+[商品概览](../internal/templates/admin/product/product_overview.html)在 `section x-list-filter` 内使用一个带 `id="po-filter"` 和 `data-auto-filter` 的 GET 表单。工程和日期会影响整页指标，放在局部容器外。仅影响排行和维度的字段放在同一个容器内。
+
+```html
+<div class="filter-split" data-read-src="/admin/products/overview/split"
+     data-read-include="#po-filter" data-read-target="#po-split" data-read-swap="outerHTML">
+    <select x-segmented name="dim" :value='dimKey == "attr" ? "" : dimKey' t:label="poDim|维度表现">
+        <option value="" t="poDimAttr">属性</option>
+        <option value="category" t="poDimCat">分类</option>
+        <option value="brand" t="poDimBrand">品牌</option>
+        <option value="tag" t="poDimTag">标签</option>
+    </select>
+</div>
+```
+
+`data-read-include` 指向当前表单，局部请求带齐工程、日期等条件。交换成功后才更新整页地址。返回的[片段](../internal/templates/admin/product/components/product_overview_split.html)保留目标 ID，方便连续切换。只需整页筛选时可省略这个容器。
+
+分段控件用空值表示默认项，移除已选标签时会选回该项。公共摘要的清空链接沿用表单内的 `<a x-filter-reset :href='queryURL(base, "project", selectedProject)' :active="true"></a>`，需要保留的工程或站点由模板写入重置地址。
+
 ## 11. 设计系统尺寸档位、新增原生控件块与离线展示页
 
 ### 11.1 三档控件高度与交互边框令牌
