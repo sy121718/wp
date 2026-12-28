@@ -70,7 +70,7 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 			return &pageview.Resource{URL: path, Title: "通知恢复"}
 		},
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			return (method == http.MethodGet && (path == "/admin/pages/form-inbox" || path == "/api/page/form-inbox/export")) ||
+			return (method == http.MethodGet && (path == "/admin/pages/form-inbox" || path == "/admin/pages/form-inbox/export")) ||
 				(method == http.MethodPost && ((canNotify && path == "/admin/pages/form-inbox/notification-retry") || (canUpdate && path == "/admin/pages/form-inbox/status") || path == "/api/page/delete" || path == "/admin/pages/form-inbox/bulk-delete"))
 		},
 	})
@@ -95,7 +95,7 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 	}
 	body := recPage.Body.String()
 	for _, want := range []string{
-		`data-check-all`,
+		`data-check-all`, `href="/admin/pages/form-inbox/export?`,
 		`method="post" action="/admin/pages/form-inbox/status"`,
 		`form="inbox-st-12"`, `id="inbox-st-12"`, `name="status" value="read"`,
 		`name="status" value="handled"`,
