@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
+	"unicode"
 
 	"gorm.io/gorm"
 
@@ -38,8 +40,10 @@ func normalizeFormInboxStatus(raw string, allowEmpty bool) (string, bool) {
 	switch s {
 	case "":
 		return "", allowEmpty
-	case "unread", "read", "handled":
+	case "unread", "read", "handled", "spam":
 		return s, true
+	case "restore":
+		return s, !allowEmpty
 	default:
 		return "", false
 	}
@@ -47,16 +51,103 @@ func normalizeFormInboxStatus(raw string, allowEmpty bool) (string, bool) {
 
 // FormInbox 通过可见页面或工程作用域读取表单收件，支持状态筛选与整站查看。
 func (s *Service) FormInbox(ctx context.Context, req *presentationdto.SiteFormInboxQuery) (*presentationcontract.SiteFormInbox, error) {
+	return s.readFormInbox(ctx, req, false)
+}
+
+func (s *Service) readFormInbox(ctx context.Context, req *presentationdto.SiteFormInboxQuery, export bool) (*presentationcontract.SiteFormInbox, error) {
 	if req == nil {
 		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
 	}
 	status, ok := normalizeFormInboxStatus(req.Status, true)
-	if !ok {
+	if !ok || strings.ContainsRune(req.Keyword, 0) {
 		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
 	}
+	var inbox *presentationcontract.SiteFormInbox
+	var err error
 	if strings.TrimSpace(req.PageID) == "" {
-		return s.projectFormInbox(ctx, req, status)
+		inbox, err = s.projectFormInbox(ctx, req, status)
+	} else {
+		inbox, err = s.pageFormInbox(ctx, req, status)
 	}
+	if err != nil {
+		return nil, err
+	}
+	inbox.Keyword = strings.TrimSpace(req.Keyword)
+	if inbox.ProjectID == "" || inbox.PageID != "" && len(inbox.Forms) == 0 {
+		return inbox, nil
+	}
+	filter := presentationmodel.FormSubmissionFilter{
+		Source: presentationmodel.FormSubmissionSource{ProjectID: inbox.ProjectID, Locale: inbox.Locale},
+		SiteID: inbox.SiteID, Instance: inbox.Instance, Keyword: inbox.Keyword, Status: status,
+	}
+	if inbox.PageID != "" {
+		filter.Source.SourceType = publish.SourceTypePage
+		filter.Source.SourceID = inbox.PageID
+	}
+	sites := inbox.Sites
+	if inbox.SiteID != "" {
+		sites = []presentationcontract.SiteFormProjectOption{{ID: inbox.SiteID}}
+	}
+	for _, site := range sites {
+		flags := s.formFeatures(inbox.ProjectID, site.ID)
+		if flags.Has(projectcontract.FeatureFormNotify) {
+			inbox.NotifyEnabled = true
+		}
+		if flags.Has(projectcontract.FeatureFormSpam) {
+			inbox.SpamEnabled = true
+			filter.SpamSites = append(filter.SpamSites, site.ID)
+		}
+	}
+	if status == "spam" {
+		if !inbox.SpamEnabled {
+			return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
+		}
+		filter.IsSpam = true
+		filter.Status = ""
+	}
+	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
+	resolve := pagination.ByPage(page, limit)
+	if export {
+		page, limit = 1, formInboxExportMaxRows
+		filter.CheckExportBytes = checkFormExportBytes
+		resolve = func(total int64) (int, int) {
+			if total > formInboxExportMaxRows {
+				return 0, 0
+			}
+			return 0, formInboxExportMaxRows
+		}
+	}
+	rows, total, err := s.m.ListFormSubmissions(ctx, filter, resolve)
+	if err != nil {
+		return nil, err
+	}
+	if export && total > formInboxExportMaxRows {
+		return nil, presentationenums.Err(presentationenums.ErrFormExportLimit)
+	}
+	inbox.Pagination = pagination.NewPage(total, page, limit)
+	inbox.Rows, err = decodeSubmissionRows(rows)
+	if err != nil {
+		return nil, err
+	}
+	for i, row := range rows {
+		var flags projectcontract.FeatureSet
+		if row.SourceSiteID != nil {
+			flags = s.formFeatures(inbox.ProjectID, *row.SourceSiteID)
+		}
+		inbox.Rows[i].NotifyEnabled = flags.Has(projectcontract.FeatureFormNotify)
+		if !flags.Has(projectcontract.FeatureFormSpam) {
+			inbox.Rows[i].StatusTargets = slices.DeleteFunc(inbox.Rows[i].StatusTargets, func(v string) bool { return v == "spam" || v == "restore" })
+		}
+	}
+	if !export && inbox.NotifyEnabled {
+		if err := s.fillFormNotificationFacts(ctx, inbox); err != nil {
+			return nil, err
+		}
+	}
+	return inbox, nil
+}
+
+func (s *Service) pageFormInbox(ctx context.Context, req *presentationdto.SiteFormInboxQuery, status string) (*presentationcontract.SiteFormInbox, error) {
 	projectID, err := s.actionPages.ProjectOfPage(ctx, req.PageID)
 	if err != nil {
 		return nil, err
@@ -83,7 +174,7 @@ func (s *Service) FormInbox(ctx context.Context, req *presentationdto.SiteFormIn
 	if err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(siteID) == "" {
+	if strings.TrimSpace(siteID) == "" || req.SiteID != "" && req.SiteID != siteID || req.Project != "" && req.Project != projectID {
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
 	scopedPub, perr := publish.PublicationStoreForSpace(publish.ActiveRoot(), siteID)
@@ -115,19 +206,6 @@ func (s *Service) FormInbox(ctx context.Context, req *presentationdto.SiteFormIn
 	} else if !slices.Contains(inbox.Forms, inbox.Instance) {
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
-	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
-	rows, total, err := s.m.ListFormSubmissions(ctx, formSubmissionSource(&art.Manifest), siteID, inbox.Instance, status, pagination.ByPage(page, limit))
-	if err != nil {
-		return nil, err
-	}
-	inbox.Pagination = pagination.NewPage(total, page, limit)
-	inbox.Rows, err = decodeSubmissionRows(rows)
-	if err != nil {
-		return nil, err
-	}
-	if err := s.fillFormNotificationFacts(ctx, inbox); err != nil {
-		return nil, err
-	}
 	return inbox, nil
 }
 
@@ -139,10 +217,12 @@ func (s *Service) projectFormInbox(ctx context.Context, req *presentationdto.Sit
 	pid := projectcontract.PickSelected(req.Project, projects)
 	opts := make([]presentationcontract.SiteFormProjectOption, 0, len(projects))
 	pname := ""
+	selected := false
 	for _, p := range projects {
 		opts = append(opts, presentationcontract.SiteFormProjectOption{ID: p.ID, Name: p.Name})
 		if p.ID == pid {
 			pname = p.Name
+			selected = true
 		}
 	}
 	inbox := &presentationcontract.SiteFormInbox{
@@ -152,6 +232,9 @@ func (s *Service) projectFormInbox(ctx context.Context, req *presentationdto.Sit
 	}
 	if pid == "" {
 		return inbox, nil
+	}
+	if !selected {
+		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
 	if s.sites != nil {
 		sites, err := s.sites.ListSites(ctx, pid)
@@ -173,20 +256,6 @@ func (s *Service) projectFormInbox(ctx context.Context, req *presentationdto.Sit
 	} else if inbox.SiteID != "" {
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
-	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
-	src := presentationmodel.FormSubmissionSource{ProjectID: pid, Locale: inbox.Locale}
-	rows, total, err := s.m.ListFormSubmissions(ctx, src, strings.TrimSpace(req.SiteID), inbox.Instance, status, pagination.ByPage(page, limit))
-	if err != nil {
-		return nil, err
-	}
-	inbox.Pagination = pagination.NewPage(total, page, limit)
-	inbox.Rows, err = decodeSubmissionRows(rows)
-	if err != nil {
-		return nil, err
-	}
-	if err := s.fillFormNotificationFacts(ctx, inbox); err != nil {
-		return nil, err
-	}
 	return inbox, nil
 }
 
@@ -202,6 +271,7 @@ func decodeSubmissionRows(rows []*presentationmodel.FormSubmissionEntity) ([]pre
 			PagePath:  row.PagePath,
 			Instance:  row.FormNodeID,
 			Status:    st,
+			IsSpam:    row.IsSpam,
 			CreatedAt: row.CreateTime,
 		}
 		switch st {
@@ -212,6 +282,11 @@ func decodeSubmissionRows(rows []*presentationmodel.FormSubmissionEntity) ([]pre
 		case "handled":
 			receipt.StatusTargets = []string{"unread"}
 		}
+		if row.IsSpam {
+			receipt.StatusTargets = []string{"restore"}
+		} else {
+			receipt.StatusTargets = append(receipt.StatusTargets, "spam")
+		}
 		if err := json.Unmarshal(row.Payload, &receipt.Fields); err != nil {
 			return nil, err
 		}
@@ -220,26 +295,12 @@ func decodeSubmissionRows(rows []*presentationmodel.FormSubmissionEntity) ([]pre
 	return out, nil
 }
 
-// UpdateFormSubmissionStatus 更新站点表单收件的处理状态（unread / read / handled）。
+// UpdateFormSubmissionStatus 更新站点表单收件的处理状态或隔离标记。
 func (s *Service) UpdateFormSubmissionStatus(ctx context.Context, req *presentationdto.SiteFormInboxStatusFormReq) error {
 	if req == nil || req.ID <= 0 || strings.TrimSpace(req.ProjectID) == "" {
 		return presentationenums.Err(presentationenums.ErrInvalidParam)
 	}
-	status, ok := normalizeFormInboxStatus(req.Status, false)
-	if !ok {
-		return presentationenums.Err(presentationenums.ErrInvalidParam)
-	}
-	if _, err := s.project.Detail(ctx, &projectcontract.DetailReq{ID: req.ProjectID}); err != nil {
-		return err
-	}
-	updated, err := s.m.UpdateSubmissionStatus(ctx, req.ProjectID, req.ID, status)
-	if err != nil {
-		return err
-	}
-	if !updated {
-		return presentationenums.Err(presentationenums.ErrNotFound)
-	}
-	return nil
+	return s.changeFormInboxStatus(ctx, req.ProjectID, []int64{req.ID}, req.Status)
 }
 
 func parseFormInboxBulkIDs(raw []string) ([]int64, error) {
@@ -266,19 +327,51 @@ func (s *Service) BulkUpdateFormSubmissionStatus(ctx context.Context, req *prese
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
 		return presentationenums.Err(presentationenums.ErrInvalidParam)
 	}
-	status, ok := normalizeFormInboxStatus(req.Status, false)
-	if !ok {
-		return presentationenums.Err(presentationenums.ErrInvalidParam)
-	}
 	ids, err := parseFormInboxBulkIDs(req.IDs)
 	if err != nil {
 		return err
 	}
-	if _, err := s.project.Detail(ctx, &projectcontract.DetailReq{ID: req.ProjectID}); err != nil {
+	return s.changeFormInboxStatus(ctx, req.ProjectID, ids, req.Status)
+}
+
+func (s *Service) changeFormInboxStatus(ctx context.Context, projectID string, ids []int64, raw string) error {
+	status, ok := normalizeFormInboxStatus(raw, false)
+	if !ok {
+		return presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
+	if _, err := s.project.Detail(ctx, &projectcontract.DetailReq{ID: projectID}); err != nil {
 		return err
 	}
-	return s.writeFormSubmissions(ctx, req.ProjectID, ids, func(tx *gorm.DB) (int64, error) {
-		return s.m.UpdateSubmissionStatusesTx(tx, req.ProjectID, ids, status)
+	return s.writeFormSubmissions(ctx, projectID, ids, func(tx *gorm.DB, found []presentationmodel.LockedFormSubmission) (int64, error) {
+		for _, row := range found {
+			if (status == "spam" || status == "restore") && !s.formFeatures(projectID, row.SourceSiteID).Has(projectcontract.FeatureFormSpam) {
+				return 0, presentationenums.Err(presentationenums.ErrInvalidParam)
+			}
+			if row.IsSpam != (status == "restore") {
+				return 0, presentationenums.Err(presentationenums.ErrFormSpamChanged)
+			}
+		}
+		switch status {
+		case "spam":
+			notices, err := s.m.LockFormNotificationsBySubmissionsTx(tx, projectID, ids)
+			if err != nil {
+				return 0, err
+			}
+			for _, notice := range notices {
+				if notice.State == "sending" {
+					return 0, facing.WithStatus(presentationenums.Err(presentationenums.ErrFormNoticeChanged), 409)
+				}
+			}
+			if err := s.m.BlockQueuedFormNotificationsTx(tx, projectID, ids, "spam_review", time.Now().UTC()); err != nil {
+				return 0, err
+			}
+			return s.m.SetSubmissionsSpamTx(tx, projectID, ids, true)
+		case "restore":
+			// 仅解除隔离。人工核对后才能重试，避免旧任务或误触恢复造成重复投递。
+			return s.m.SetSubmissionsSpamTx(tx, projectID, ids, false)
+		default:
+			return s.m.UpdateSubmissionStatusesTx(tx, projectID, ids, status)
+		}
 	})
 }
 
@@ -294,7 +387,7 @@ func (s *Service) BulkDeleteFormSubmissions(ctx context.Context, req *presentati
 	if _, err := s.project.Detail(ctx, &projectcontract.DetailReq{ID: req.ProjectID}); err != nil {
 		return err
 	}
-	return s.writeFormSubmissions(ctx, req.ProjectID, ids, func(tx *gorm.DB) (int64, error) {
+	return s.writeFormSubmissions(ctx, req.ProjectID, ids, func(tx *gorm.DB, _ []presentationmodel.LockedFormSubmission) (int64, error) {
 		notices, err := s.m.LockFormNotificationsBySubmissionsTx(tx, req.ProjectID, ids)
 		if err != nil {
 			return 0, err
@@ -308,16 +401,16 @@ func (s *Service) BulkDeleteFormSubmissions(ctx context.Context, req *presentati
 	})
 }
 
-func (s *Service) writeFormSubmissions(ctx context.Context, projectID string, ids []int64, write func(*gorm.DB) (int64, error)) error {
+func (s *Service) writeFormSubmissions(ctx context.Context, projectID string, ids []int64, write func(*gorm.DB, []presentationmodel.LockedFormSubmission) (int64, error)) error {
 	return s.m.FormSubmissionsTx(ctx, projectID, func(tx *gorm.DB) error {
-		found, err := s.m.LockSubmissionIDsTx(tx, projectID, ids)
+		found, err := s.m.LockSubmissionsTx(tx, projectID, ids)
 		if err != nil {
 			return err
 		}
 		if len(found) != len(ids) {
 			present := make(map[int64]bool, len(found))
-			for _, id := range found {
-				present[id] = true
+			for _, row := range found {
+				present[row.ID] = true
 			}
 			var blocked []facing.BlockedItem
 			for _, id := range ids {
@@ -327,7 +420,7 @@ func (s *Service) writeFormSubmissions(ctx context.Context, projectID string, id
 			}
 			return facing.WithBlockedItems(presentationenums.Err(presentationenums.ErrNotFound), blocked)
 		}
-		affected, err := write(tx)
+		affected, err := write(tx, found)
 		if err != nil {
 			return err
 		}
@@ -338,54 +431,52 @@ func (s *Service) writeFormSubmissions(ctx context.Context, projectID string, id
 	})
 }
 
-// formInboxExportMaxRows 是导出上限：超过的收件请先缩小筛选（状态 / 表单 / 页面）。
-const formInboxExportMaxRows = 5000
+// 分别限制数据库读取量、异构字段的并集以及最终 CSV 大小。
+const (
+	formInboxExportMaxRows   = 5000
+	formInboxExportMaxFields = 128
+	formInboxExportMaxBytes  = 16 << 20
+)
 
-// FormInboxExport 按当前筛选逐页取全部收件（上限 formInboxExportMaxRows），组装成 CSV 字节。
-// 列 = 收件时间 / 来源页面 / 表单实例 / 状态 + 各收件字段名并集（字典序）；带 UTF-8 BOM。
-func (s *Service) FormInboxExport(ctx context.Context, req *presentationdto.SiteFormInboxQuery) ([]byte, error) {
-	if req == nil {
-		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
+func checkFormExportBytes(size int64) error {
+	if size > formInboxExportMaxBytes {
+		return presentationenums.Err(presentationenums.ErrFormExportLimit)
 	}
-	const pageSize = 100
-	rows := make([]presentationcontract.SiteFormReceipt, 0, pageSize)
-	for page := 1; len(rows) < formInboxExportMaxRows; page++ {
-		scoped := *req
-		scoped.Page, scoped.Limit = page, pageSize
-		inbox, err := s.FormInbox(ctx, &scoped)
-		if err != nil {
-			return nil, err
+	return nil
+}
+
+// FormInboxExport 与列表共用归属和筛选，一次快照导出，超量拒绝以免遗漏。
+func (s *Service) FormInboxExport(ctx context.Context, req *presentationdto.SiteFormInboxQuery) ([]byte, error) {
+	inbox, err := s.readFormInbox(ctx, req, true)
+	if err != nil {
+		return nil, err
+	}
+	return formInboxCSV(inbox.Rows)
+}
+
+// safeCSVCell 防止表格软件忽略前导空白或不可见字符后将访客文本当作公式。
+func safeCSVCell(v string) string {
+	for _, r := range v {
+		switch r {
+		case '=', '+', '-', '@', '\t', '\r', '\n', '＝', '＋', '－', '＠':
+			return "'" + v
 		}
-		rows = append(rows, inbox.Rows...)
-		if len(inbox.Rows) == 0 || len(inbox.Rows) < pageSize || int64(len(rows)) >= inbox.Pagination.Total {
+		if !unicode.IsSpace(r) && !unicode.IsControl(r) && !unicode.Is(unicode.Cf, r) {
 			break
 		}
 	}
-	if len(rows) > formInboxExportMaxRows {
-		rows = rows[:formInboxExportMaxRows]
-	}
-	return formInboxCSV(rows), nil
-}
-
-// safeCSVCell 阻止 CSV 公式注入：访客可控文本以公式引导符开头时前置单引号。
-func safeCSVCell(v string) string {
-	if v == "" {
-		return ""
-	}
-	switch v[0] {
-	case '=', '+', '-', '@', '\t', '\r':
-		return "'" + v
-	default:
-		return v
-	}
+	return v
 }
 
 // formInboxCSV 把收件列表写进 CSV：列 = 固定头 + 全部出现过的字段名并集（字典序）。
-func formInboxCSV(rows []presentationcontract.SiteFormReceipt) []byte {
+func formInboxCSV(rows []presentationcontract.SiteFormReceipt) ([]byte, error) {
 	seen := make(map[string]struct{}, 8)
 	for _, row := range rows {
 		for name := range row.Fields {
 			seen[name] = struct{}{}
+			if len(seen) > formInboxExportMaxFields {
+				return nil, presentationenums.Err(presentationenums.ErrFormExportLimit)
+			}
 		}
 	}
 	fields := make([]string, 0, len(seen))
@@ -394,28 +485,45 @@ func formInboxCSV(rows []presentationcontract.SiteFormReceipt) []byte {
 	}
 	sort.Strings(fields)
 
-	var buf bytes.Buffer
-	writer := csv.NewWriter(&buf)
+	// 前置 BOM 使电子表格按 UTF-8 打开。
+	buf := bytes.NewBufferString("\ufeff")
+	writer := csv.NewWriter(buf)
 	headers := make([]string, 0, 4+len(fields))
 	headers = append(headers, "收件时间", "来源页面", "表单实例", "状态")
 	for _, name := range fields {
 		headers = append(headers, safeCSVCell(name))
 	}
-	_ = writer.Write(headers)
+	if err := writer.Write(headers); err != nil {
+		return nil, err
+	}
 	for _, row := range rows {
+		status := row.Status
+		if row.IsSpam {
+			status = "spam"
+		}
 		line := make([]string, 0, 4+len(fields))
 		line = append(line,
 			row.CreatedAt.Local().Format("2006-01-02 15:04:05"),
 			safeCSVCell(row.PagePath),
 			safeCSVCell(row.Instance),
-			safeCSVCell(row.Status),
+			safeCSVCell(status),
 		)
 		for _, name := range fields {
 			line = append(line, safeCSVCell(row.Fields[name]))
 		}
-		_ = writer.Write(line)
+		if err := writer.Write(line); err != nil {
+			return nil, err
+		}
+		if err := checkFormExportBytes(int64(buf.Len())); err != nil {
+			return nil, err
+		}
 	}
 	writer.Flush()
-	// 前置 BOM 让 Excel 按 UTF-8 打开，否则中文列名会变乱码。
-	return append([]byte("\ufeff"), buf.Bytes()...)
+	if err := writer.Error(); err != nil {
+		return nil, err
+	}
+	if err := checkFormExportBytes(int64(buf.Len())); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }

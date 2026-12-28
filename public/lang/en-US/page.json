@@ -539,6 +539,27 @@
       "remark": "admin/page/form_inbox.html"
     },
     {
+      "key": "formExportLimit",
+      "value": "Narrow your filters. Exports allow up to 5,000 submissions and 128 form fields, with 16 MiB each for data and file size.",
+      "scope": "response",
+      "category": "page",
+      "httpCode": 422
+    },
+    {
+      "key": "formFind",
+      "value": "Search submissions",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formFindHint",
+      "value": "Submitted text, page path or form instance",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
       "key": "formInboxSt",
       "value": "Status",
       "scope": "admin_ui",
@@ -597,6 +618,27 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formMarkSpam",
+      "value": "Move to spam",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoMatches",
+      "value": "No matching submissions",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNormal",
+      "value": "Inbox",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
     },
     {
       "key": "formNoteAccept",
@@ -754,12 +796,54 @@
       "httpCode": 200
     },
     {
+      "key": "formRestore",
+      "value": "Move to inbox",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formRestoreAsk",
+      "value": "Restore the previous status? Notifications will not be sent automatically.",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
       "key": "formSourceCol",
       "value": "Source page",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formSpam",
+      "value": "Spam",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formSpamAsk",
+      "value": "Move to spam and stop pending notifications?",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formSpamChanged",
+      "value": "These submissions have moved into or out of spam. Refresh and try again.",
+      "scope": "response",
+      "category": "page",
+      "httpCode": 409
+    },
+    {
+      "key": "formSpamHeld",
+      "value": "Stopped. Review before retrying.",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
     },
     {
       "key": "formStAll",

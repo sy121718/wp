@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -48,6 +49,10 @@ func (s *Service) handleFormNotice(ctx context.Context, raw []byte) error {
 	if payload.Round < 1 {
 		return errors.New("通知轮次无效")
 	}
+	// 延迟队列中可能仍有关闭前的任务。保留通知意图，重新启用后由派发器恢复。
+	if !s.formFeatures(payload.ProjectID, payload.SiteID).Has(projectcontract.FeatureFormNotify) {
+		return nil
+	}
 	var notification *presentationmodel.FormNotification
 	var submission *presentationmodel.FormSubmissionEntity
 	var attemptID string
@@ -79,6 +84,9 @@ func (s *Service) handleFormNotice(ctx context.Context, raw []byte) error {
 		if err != nil {
 			return err
 		}
+		if submission.IsSpam {
+			return s.m.BlockQueuedFormNotificationsTx(tx, row.ProjectID, []int64{row.SubmissionID}, "spam_review", now)
+		}
 		attemptID = uuid.NewString()
 		attempt := &presentationmodel.FormNotificationAttempt{ID: attemptID, NotificationID: row.ID, ProjectID: row.ProjectID, SiteID: row.SiteID, Round: row.Round, State: "sending", StartedAt: now}
 		if err := s.m.BeginFormNotificationAttemptTx(tx, row, attempt); err != nil {
@@ -99,7 +107,9 @@ func (s *Service) handleFormNotice(ctx context.Context, raw []byte) error {
 	}
 	input, outcome, sendErr := s.prepareFormNotice(ctx, notification, submission)
 	if sendErr == nil && outcome.State == "" {
-		if s.formNoticeSender == nil {
+		if !s.formFeatures(payload.ProjectID, payload.SiteID).Has(projectcontract.FeatureFormNotify) {
+			outcome = presentationcontract.NoticeOutcome{State: "blocked", FailureKind: "feature_disabled"}
+		} else if s.formNoticeSender == nil {
 			outcome = presentationcontract.NoticeOutcome{State: "failed", FailureKind: "sender_unavailable"}
 		} else {
 			outcome, sendErr = s.formNoticeSender.SendFormNoticeOnce(ctx, input)
@@ -184,6 +194,9 @@ func (s *Service) RetryFormNotification(ctx context.Context, req *presentationdt
 	if req == nil || s.project == nil || s.sites == nil {
 		return presentationenums.Err(presentationenums.ErrInvalidParam)
 	}
+	if !s.formFeatures(req.ProjectID, req.SiteID).Has(projectcontract.FeatureFormNotify) {
+		return presentationenums.Err(presentationenums.ErrNotFound)
+	}
 	if _, err := s.project.Detail(ctx, &projectcontract.DetailReq{ID: req.ProjectID}); err != nil {
 		return err
 	}
@@ -201,6 +214,13 @@ func (s *Service) RetryFormNotification(ctx context.Context, req *presentationdt
 		}
 		if err != nil {
 			return err
+		}
+		submission, err := s.m.GetFormSubmissionTx(tx, row.ProjectID, row.SiteID, row.SubmissionID)
+		if err != nil {
+			return err
+		}
+		if submission.IsSpam {
+			return presentationenums.Err(presentationenums.ErrFormSpamChanged)
 		}
 		if row.Round != req.Round {
 			return facing.WithStatus(presentationenums.Err(presentationenums.ErrFormNoticeChanged), 409)
@@ -246,7 +266,12 @@ func (s *Service) RetryFormNotification(ctx context.Context, req *presentationdt
 func (s *Service) fillFormNotificationFacts(ctx context.Context, inbox *presentationcontract.SiteFormInbox) error {
 	ids := make([]int64, 0, len(inbox.Rows))
 	for _, row := range inbox.Rows {
-		ids = append(ids, row.ID)
+		if row.NotifyEnabled {
+			ids = append(ids, row.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
 	}
 	rows, err := s.m.FormNotifications(ctx, inbox.ProjectID, ids)
 	if err != nil {
@@ -258,7 +283,16 @@ func (s *Service) fillFormNotificationFacts(ctx context.Context, inbox *presenta
 		byID[row.SubmissionID] = &presentationcontract.FormNotificationStatus{ID: row.ID, SiteID: row.SiteID, State: row.State, Round: row.Round, Attempts: row.Attempts, Recipient: row.Recipient, FailureKind: row.FailureKind, ProviderMessageID: row.ProviderMessageID, UpdatedAt: row.UpdatedAt, CanRetry: row.State == "failed" || row.State == "blocked" || row.State == "unknown" || stale || (row.State == "queued" && row.FailureKind == "queue_unavailable"), NeedsReview: row.State == "unknown" || stale}
 	}
 	for i := range inbox.Rows {
-		inbox.Rows[i].Notification = byID[inbox.Rows[i].ID]
+		receipt := &inbox.Rows[i]
+		receipt.Notification = byID[receipt.ID]
+		if note := receipt.Notification; note != nil {
+			if receipt.IsSpam {
+				note.CanRetry = false
+			}
+			if note.State == "sending" {
+				receipt.StatusTargets = slices.DeleteFunc(receipt.StatusTargets, func(target string) bool { return target == "spam" })
+			}
+		}
 	}
 	return nil
 }
@@ -271,21 +305,26 @@ func (s *Service) DispatchFormNotifications(ctx context.Context, limit int) (int
 	if limit <= 0 || limit > 100 {
 		limit = 100
 	}
-	projects, err := s.project.List(ctx)
-	if err != nil {
-		return 0, err
+	reader, ok := s.project.(projectcontract.FeatureReader)
+	if !ok {
+		return 0, nil
 	}
+	projects := reader.FeatureProjects(projectcontract.FeatureFormNotify)
 	sent := 0
 	var failures []error
 	for _, project := range projects {
 		if limit <= 0 {
 			break
 		}
+		sites := reader.FeatureSites(project, projectcontract.FeatureFormNotify)
+		if len(sites) == 0 {
+			continue
+		}
 		var rows []presentationmodel.FormNotification
-		err := s.m.FormSubmissionsTx(ctx, project.ID, func(tx *gorm.DB) error {
+		err := s.m.FormSubmissionsTx(ctx, project, func(tx *gorm.DB) error {
 			var err error
 			now := time.Now().UTC()
-			expired, err := s.m.LockExpiredFormNotificationsTx(tx, project.ID, now.Add(-formNoticeSendingTTL), limit)
+			expired, err := s.m.LockExpiredFormNotificationsTx(tx, project, sites, now.Add(-formNoticeSendingTTL), limit)
 			if err != nil {
 				return err
 			}
@@ -296,7 +335,7 @@ func (s *Service) DispatchFormNotifications(ctx context.Context, limit int) (int
 					}
 				}
 			}
-			rows, err = s.m.ClaimFormNotificationDispatchesTx(tx, project.ID, now, limit)
+			rows, err = s.m.ClaimFormNotificationDispatchesTx(tx, project, sites, now, limit)
 			return err
 		})
 		if err != nil {
@@ -304,6 +343,9 @@ func (s *Service) DispatchFormNotifications(ctx context.Context, limit int) (int
 		}
 		limit -= len(rows)
 		for _, row := range rows {
+			if !s.formFeatures(row.ProjectID, row.SiteID).Has(projectcontract.FeatureFormNotify) {
+				continue
+			}
 			payload := formNoticePayload{row.ProjectID, row.SiteID, row.ID, row.Round}
 			qerr := queue.Enqueue(formNoticeTask, payload, queue.WithTaskID(fmt.Sprintf("form-notice:%s:%d", row.ID, row.Round)), queue.WithMaxRetry(8), queue.WithTimeout(2*time.Minute))
 			if errors.Is(qerr, queue.ErrTaskAlreadyExists) {

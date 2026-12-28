@@ -12,6 +12,7 @@ import (
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationmodel "go_wp/internal/module/presentation/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/enums"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/publish"
@@ -23,6 +24,14 @@ const (
 	siteFormValueMaxLen = 2000
 	siteFormMaxFields   = 40
 )
+
+func (s *Service) formFeatures(project, site string) projectcontract.FeatureSet {
+	reader, ok := s.project.(projectcontract.FeatureReader)
+	if !ok || project == "" || site == "" {
+		return 0
+	}
+	return reader.Features(project, site)
+}
 
 // SubmitSiteForm 按实际激活的发布版本收件，与发布/回滚共用同一路径锁直到写入完成。
 func (s *Service) SubmitSiteForm(ctx context.Context, req *presentationdto.SiteFormSubmitReq, allows func(*publish.GuardMeta, string) bool) error {
@@ -83,6 +92,9 @@ func (s *Service) SubmitSiteForm(ctx context.Context, req *presentationdto.SiteF
 			}
 			if !written {
 				return presentationenums.SiteFormRateLimited()
+			}
+			if !s.formFeatures(req.ProjectID, siteID).Has(projectcontract.FeatureFormNotify) {
+				return nil
 			}
 			notice := &presentationmodel.FormNotification{ID: uuid.NewString(), ProjectID: req.ProjectID, SiteID: siteID, SubmissionID: submission.ID, State: "queued", Round: 1, DispatchAfter: now, CreatedAt: now, UpdatedAt: now}
 			if err := s.m.CreateFormNotificationTx(tx, notice); err != nil {

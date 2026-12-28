@@ -539,6 +539,27 @@
       "remark": "admin/page/form_inbox.html"
     },
     {
+      "key": "formExportLimit",
+      "value": "请缩小筛选范围。最多导出 5000 条收件、128 个表单字段，数据与文件各限 16 MiB。",
+      "scope": "response",
+      "category": "page",
+      "httpCode": 422
+    },
+    {
+      "key": "formFind",
+      "value": "搜索收件",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formFindHint",
+      "value": "提交内容、来源路径或表单实例",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
       "key": "formInboxSt",
       "value": "状态",
       "scope": "admin_ui",
@@ -597,6 +618,27 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formMarkSpam",
+      "value": "移入垃圾箱",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoMatches",
+      "value": "没有符合条件的收件",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNormal",
+      "value": "收件箱",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
     },
     {
       "key": "formNoteAccept",
@@ -754,12 +796,54 @@
       "httpCode": 200
     },
     {
+      "key": "formRestore",
+      "value": "移回收件箱",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formRestoreAsk",
+      "value": "恢复原处理状态？系统不会自动补发通知。",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
       "key": "formSourceCol",
       "value": "来源页面",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formSpam",
+      "value": "垃圾箱",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formSpamAsk",
+      "value": "移入垃圾箱并停止待发送的通知？",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formSpamChanged",
+      "value": "收件已被隔离或恢复，请刷新后再操作。",
+      "scope": "response",
+      "category": "page",
+      "httpCode": 409
+    },
+    {
+      "key": "formSpamHeld",
+      "value": "已停止，需人工核对后重试",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
     },
     {
       "key": "formStAll",

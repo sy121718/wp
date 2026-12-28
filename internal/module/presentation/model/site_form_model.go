@@ -34,6 +34,7 @@ type FormSubmissionEntity struct {
 	VisitorIPHash        string          `gorm:"column:visitor_ip_hash"`
 	CreateTime           time.Time       `gorm:"column:create_time"`
 	Status               string          `gorm:"column:status;default:unread"`
+	IsSpam               bool            `gorm:"column:is_spam"`
 	ReadAt               *time.Time      `gorm:"column:read_at"`
 }
 
@@ -59,16 +60,25 @@ func (m *Model) CreateFormSubmissionTx(ctx context.Context, tx *gorm.DB, row *Fo
 	return true, nil
 }
 
-// ListFormSubmissions 在工程作用域内读取表单收件，支持按来源页面、表单实例与处理状态过滤。
-func (m *Model) ListFormSubmissions(ctx context.Context, src FormSubmissionSource, siteID, instance, status string, resolve pagination.Range) (list []*FormSubmissionEntity, total int64, err error) {
+type FormSubmissionFilter struct {
+	SpamSites                         []string
+	Source                            FormSubmissionSource
+	SiteID, Instance, Status, Keyword string
+	IsSpam                            bool
+	CheckExportBytes                  func(int64) error
+}
+
+// ListFormSubmissions 使用相同的查询条件和快照读取列表或导出。
+func (m *Model) ListFormSubmissions(ctx context.Context, f FormSubmissionFilter, resolve pagination.Range) (list []*FormSubmissionEntity, total int64, err error) {
 	// 同一表单可能在运营翻页时继续收件；总数、夹页和明细共用一次只读快照。
+	src := f.Source
 	err = m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := rls.ScopeTx(tx, src.ProjectID); err != nil {
 			return err
 		}
 		q := tx.Model(&FormSubmissionEntity{}).Where("project_id = ?", src.ProjectID)
-		if siteID != "" {
-			q = q.Where("source_site_id = ?", siteID)
+		if f.SiteID != "" {
+			q = q.Where("source_site_id = ?", f.SiteID)
 		}
 		if src.SourceType != "" {
 			q = q.Where("source_type = ?", src.SourceType)
@@ -79,16 +89,39 @@ func (m *Model) ListFormSubmissions(ctx context.Context, src FormSubmissionSourc
 		if src.Locale != "" {
 			q = q.Where("locale = ?", src.Locale)
 		}
-		if instance != "" {
-			q = q.Where("form_node_id = ?", instance)
+		if f.Instance != "" {
+			q = q.Where("form_node_id = ?", f.Instance)
 		}
-		if status != "" {
-			q = q.Where("status = ?", status)
+		if f.Status != "" {
+			q = q.Where("status = ?", f.Status)
+		}
+		if f.IsSpam {
+			q = q.Where("source_site_id IN ?", f.SpamSites)
+		}
+		q = q.Where("is_spam = ?", f.IsSpam)
+		if f.Keyword != "" {
+			// 按原始字段值查找，避免把通配符或 JSON 转义符当作查询语法。
+			q = q.Where(`(strpos(lower(page_path),lower(?)) > 0 OR strpos(lower(form_node_id),lower(?)) > 0
+                OR EXISTS (SELECT 1 FROM jsonb_each_text(payload) AS answer WHERE strpos(lower(answer.value),lower(?)) > 0))`,
+				f.Keyword, f.Keyword, f.Keyword)
 		}
 		if err := q.Count(&total).Error; err != nil {
 			return err
 		}
 		offset, limit := resolve(total)
+		if limit <= 0 || total == 0 {
+			return nil
+		}
+		if f.CheckExportBytes != nil {
+			// 先统计原始大小，避免宽表单在导出校验前整批加载到内存。
+			var size int64
+			if err := q.Session(&gorm.Session{}).Select("COALESCE(SUM(octet_length(payload::text)+octet_length(page_path)+octet_length(form_node_id)),0)").Scan(&size).Error; err != nil {
+				return err
+			}
+			if err := f.CheckExportBytes(size); err != nil {
+				return err
+			}
+		}
 		return q.Omit("VisitorIPHash").Order("create_time DESC, id DESC").Limit(limit).Offset(offset).Find(&list).Error
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	return list, total, err
@@ -104,30 +137,28 @@ func submissionStatusUpdates(status string) map[string]any {
 	return updates
 }
 
-// UpdateSubmissionStatus 更新站点表单收件的处理状态。
-func (m *Model) UpdateSubmissionStatus(ctx context.Context, projectID string, id int64, status string) (updated bool, err error) {
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		res := tx.Model(&FormSubmissionEntity{}).Where("project_id = ? AND id = ?", projectID, id).Updates(submissionStatusUpdates(status))
-		if res.Error != nil {
-			return res.Error
-		}
-		updated = res.RowsAffected > 0
-		return nil
-	})
-	return updated, err
-}
-
 // FormSubmissionsTx 在指定工程的事务中执行收件操作。
 func (m *Model) FormSubmissionsTx(ctx context.Context, projectID string, fn func(*gorm.DB) error) error {
 	return rls.InProjectScope(ctx, m.db, projectID, fn)
 }
 
-// LockSubmissionIDsTx 按固定顺序锁定已存在的目标收件。
-func (m *Model) LockSubmissionIDsTx(tx *gorm.DB, projectID string, ids []int64) ([]int64, error) {
-	var found []int64
+type LockedFormSubmission struct {
+	SourceSiteID string `gorm:"column:source_site_id"`
+	ID           int64  `gorm:"column:id"`
+	IsSpam       bool   `gorm:"column:is_spam"`
+}
+
+// LockSubmissionsTx 只读写操作所需的标识与隔离标记，并按固定顺序锁定。
+func (m *Model) LockSubmissionsTx(tx *gorm.DB, projectID string, ids []int64) ([]LockedFormSubmission, error) {
+	var found []LockedFormSubmission
 	err := tx.Model(&FormSubmissionEntity{}).Where("project_id = ? AND id IN ?", projectID, ids).
-		Order("id").Clauses(clause.Locking{Strength: "UPDATE"}).Pluck("id", &found).Error
+		Order("id").Clauses(clause.Locking{Strength: "UPDATE"}).Select("id", "is_spam", "source_site_id").Find(&found).Error
 	return found, err
+}
+
+func (m *Model) SetSubmissionsSpamTx(tx *gorm.DB, projectID string, ids []int64, spam bool) (int64, error) {
+	res := tx.Model(&FormSubmissionEntity{}).Where("project_id = ? AND id IN ?", projectID, ids).Update("is_spam", spam)
+	return res.RowsAffected, res.Error
 }
 
 // UpdateSubmissionStatusesTx 在已有事务内更新已锁定收件的状态。

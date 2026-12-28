@@ -29,12 +29,13 @@ type SiteFormInboxQuery struct {
 	PageID   string `form:"pageId" binding:"omitempty,uuid"`
 	Locale   string `form:"locale" binding:"max=35"`
 	Instance string `form:"instance" binding:"max=500"`
+	Keyword  string `form:"keyword" binding:"max=120"`
 	Status   string `form:"status" binding:"max=20"`
 	Page     int    `form:"page"`
 	Limit    int    `form:"limit"`
 }
 
-// SiteFormInboxStatusFormReq 是标记站点表单收件状态（已读/已处理/未读）的提交参数。
+// SiteFormInboxStatusFormReq 是标记站点表单收件状态、隔离或恢复的提交参数。
 type SiteFormInboxStatusFormReq struct {
 	ID        int64  `form:"id" binding:"required,min=1"`
 	ProjectID string `form:"projectId" binding:"required,uuid"`

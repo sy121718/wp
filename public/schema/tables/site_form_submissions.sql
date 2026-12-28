@@ -24,6 +24,7 @@ CREATE TABLE public.site_form_submissions (
     create_time timestamp with time zone DEFAULT now() NOT NULL,
     status character varying(20) DEFAULT 'unread'::character varying NOT NULL,
     read_at timestamp with time zone,
+    is_spam boolean DEFAULT false NOT NULL,
     CONSTRAINT ck_site_form_submissions_page_path_len CHECK ((char_length(page_path) <= 500 AND form_node_id <> '')),
     CONSTRAINT ck_site_form_submissions_payload_is_object CHECK ((jsonb_typeof(payload) = 'object'::text)),
     CONSTRAINT ck_site_form_submissions_status CHECK (((status)::text = ANY (ARRAY['unread'::text, 'read'::text, 'handled'::text])))
@@ -65,6 +66,8 @@ ALTER TABLE ONLY public.site_form_submissions
 COMMENT ON TABLE public.site_form_submissions IS '站点表单提交（core.form 收件箱）：可视化表单的访客提交统一落这里，后台按工程/页面查看；project_id 受 RLS 隔离';
 
 COMMENT ON COLUMN public.site_form_submissions.id IS '纯内部流水主键，不对外暴露';
+
+COMMENT ON COLUMN public.site_form_submissions.is_spam IS '垃圾隔离标记，与原处理状态分离；恢复不自动补发通知';
 
 COMMENT ON COLUMN public.site_form_submissions.source_type IS '激活产物来源：手工页 page 或呈现实例 presentation';
 

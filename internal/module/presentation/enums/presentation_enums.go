@@ -26,6 +26,8 @@ const (
 	ErrEntityMissing = "ErrEntityMiss"
 	ErrBuildFailed   = "ErrBuildFailed"
 
+	ErrFormSpamChanged       = "formSpamChanged"
+	ErrFormExportLimit       = "formExportLimit"
 	ErrFormNoticeChanged     = "formNoteChanged"
 	ErrFormNoticeReview      = "formNoteReview"
 	ErrSiteFormRateLimited   = "ErrFormRate"
@@ -64,6 +66,10 @@ const (
 func Err(key string) error {
 	err := facing.New(key)
 	switch key {
+	case ErrFormSpamChanged:
+		return facing.WithStatus(err, http.StatusConflict)
+	case ErrFormExportLimit:
+		return facing.WithStatus(err, http.StatusUnprocessableEntity)
 	case ErrNotFound:
 		return facing.WithStatus(err, http.StatusNotFound)
 	case ErrInvalidParam:

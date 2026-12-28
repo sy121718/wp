@@ -32,21 +32,23 @@
             <option value="" t="formNoteAllSite">全部站点</option>
             <option x-for="site in box.Sites" :value="site.ID">{{site.Name}}</option>
         </select>
+        <input class="form-input" x-field filter id="inbox-keyword" type="search" name="keyword" maxlength="120" :value="box.Keyword" t:label="formFind|搜索收件" t:placeholder="formFindHint|提交内容、来源路径或表单实例">
         <select x-segmented name="status" :value="curStatus" t:label="formInboxSt|状态">
-            <option value="" t="formStAll">全部状态</option>
+            <option value="" t="formNormal">收件箱</option>
             <option value="unread" t="formStUnread">未读</option>
             <option value="read" t="formStRead">已读</option>
             <option value="handled" t="formStHandled">已处理</option>
+            <option x-if="box.SpamEnabled" value="spam" t="formSpam">垃圾箱</option>
         </select>
         {{resetHref := "/admin/pages/form-inbox"}}{{if box.PageID != ""}}{{resetHref = queryURL("/admin/pages/form-inbox", "pageId", box.PageID, "locale", box.Locale)}}{{end}}
-        <a x-filter-reset :href="resetHref" :active='curStatus != ""'></a>
+        <a x-filter-reset :href="resetHref" :active='curStatus != "" || box.Keyword != "" || (box.PageID == "" && box.SiteID != "")'></a>
     </form>
     </section>
 
     <section x-list-card>
     <template x-slot="actions">
         <span class="text-mute text-sm">{{box.ProjectName}}{{if box.PageID != ""}} · <code>{{box.Path}}</code> · {{box.Locale}}{{end}}</span>
-        <a x-can class="btn btn-sm btn-ghost" :href='queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "siteId",box.SiteID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status", curStatus)' t="formExportCsv">导出 CSV</a>
+        <a x-can class="btn btn-sm btn-ghost" :href='queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "siteId",box.SiteID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status",curStatus, "keyword",box.Keyword)' t="formExportCsv">导出 CSV</a>
         <a x-can class="btn btn-sm btn-ghost" :href='route("admin.page.index", "project", box.ProjectID)' t="pgListListHead">页面列表</a>
     </template>
         <form id="inbox-bulk-form"{{if canUpdate}} data-write method="post" action="/admin/pages/form-inbox/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload {{end}}>
@@ -59,8 +61,13 @@
         </form>
         <div x-if="canBulk && len(box.Rows) > 0" x-bulk-bar>
             {{if canUpdate}}
+            {{if curStatus == "spam"}}
+            <button x-bulk-btn type="submit" form="inbox-bulk-form" name="status" value="restore" class="btn btn-sm btn-primary" t:confirm="formRestoreAsk|恢复原处理状态？系统不会自动补发通知。" t="formRestore">移回收件箱</button>
+            {{else}}
             <button x-bulk-btn type="submit" form="inbox-bulk-form" name="status" value="handled" class="btn btn-sm btn-primary" t:confirm="formBulkDoneAsk|把选中的表单收件标记为已处理？" t="formBulkDone">标记已处理</button>
             <button x-bulk-btn type="submit" form="inbox-bulk-form" name="status" value="read" class="btn btn-sm" t:confirm="formBulkReadAsk|把选中的表单收件标记为已读？" t="formBulkRead">标记已读</button>
+            <button x-if="box.SpamEnabled" x-bulk-btn type="submit" form="inbox-bulk-form" name="status" value="spam" class="btn btn-sm" t:confirm="formSpamAsk|移入垃圾箱并停止待发送的通知？" t="formMarkSpam">移入垃圾箱</button>
+            {{end}}
             {{end}}
             <button x-if="canDelete" x-bulk-btn type="submit" form="inbox-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDelete">批量删除</button>
         </div>
@@ -70,7 +77,7 @@
     <th t="formReceivedAt">收件时间</th>
     <th t="formAnswers">提交内容</th>
     <th t="formInboxSt">状态</th>
-    <th t="formNoteTitle">通知投递</th>
+    <th x-if="box.NotifyEnabled" t="formNoteTitle">通知投递</th>
 </template>
                 {{range _, row := box.Rows}}
                     <tr>
@@ -79,20 +86,27 @@
                         <td>{{dateTime(row.CreatedAt)}}</td>
                         <td class="cell-wrap"><dl>{{range name, value := row.Fields}}<dt>{{name}}</dt><dd>{{value}}</dd>{{end}}</dl></td>
                         <td>
+                            <span x-if="row.IsSpam" x-badge tone="danger" t="formSpam">垃圾箱</span>
                             <template x-switch="row.Status">
                                 <span x-case="handled" x-badge tone="success" t="formStHandled">已处理</span>
                                 <span x-case="read" x-badge tone="info" t="formStRead">已读</span>
                                 <span x-default x-badge tone="warn" t="formStUnread">未读</span>
                             </template>
                         </td>
-                        <td class="cell-wrap">
+                        <td x-if="box.NotifyEnabled" class="cell-wrap">
                             {{note := row.Notification}}
                             {{if note}}
                             <template x-switch="note.State">
                                 <span x-case="queued" x-badge tone="info" t="formNoteQueued">待执行器发送</span>
                                 <span x-case="sending" x-badge tone="info" t="formNoteSending">正在发送</span>
                                 <span x-case="accepted" x-badge tone="success" t="formNoteAccept">提供方已接收</span>
-                                <span x-case="blocked" x-badge tone="warn" t="formNoteBlocked">缺少可用配置</span>
+                                <template x-case="blocked">
+                                    {{if note.FailureKind == "spam_review"}}
+                                    <span x-badge tone="warn" t="formSpamHeld">已停止，需人工核对后重试</span>
+                                    {{else}}
+                                    <span x-badge tone="warn" t="formNoteBlocked">缺少可用配置</span>
+                                    {{end}}
+                                </template>
                                 <span x-case="suppressed" x-badge tone="warn" t="formNoteMuted">收件人已被抑制</span>
                                 <span x-case="unknown" x-badge tone="warn" t="formNoteUnknown">结果未知，待核对</span>
                                 <span x-default x-badge tone="danger" t="formNoteFailed">发送失败</span>
@@ -115,11 +129,13 @@
                                 <textarea class="form-textarea" x-field :id='sprintf("inbox-review-%s-accepted",note.ID)' name="reviewNote" rows="2" maxlength="500" required t:label="formNoteBasis|核对依据"></textarea>
                                 <button type="submit" class="btn btn-sm" t="formNoteConfirm">确认提供方已接收</button>
                             </form>
-                            {{else}}<span class="text-mute" t="formNoteLegacy">无通知记录</span>{{end}}
+                            {{else if row.NotifyEnabled}}<span class="text-mute" t="formNoteLegacy">无通知记录</span>{{end}}
                         </td>
                         <td x-row-actions>
                             {{range _, target := row.StatusTargets}}
                             <template x-switch="target">
+                                <button x-case="spam" type="submit" :form='sprintf("inbox-st-%v", row.ID)' name="status" :value="target" class="btn btn-sm btn-ghost" t:data-confirm="formSpamAsk|移入垃圾箱并停止待发送的通知？" t="formMarkSpam">移入垃圾箱</button>
+                                <button x-case="restore" type="submit" :form='sprintf("inbox-st-%v", row.ID)' name="status" :value="target" class="btn btn-sm" t:data-confirm="formRestoreAsk|恢复原处理状态？系统不会自动补发通知。" t="formRestore">移回收件箱</button>
                                 <button x-case="read" type="submit" :form='sprintf("inbox-st-%v", row.ID)' name="status" :value="target" class="btn btn-sm" t="formMarkRead">标为已读</button>
                                 <button x-case="handled" type="submit" :form='sprintf("inbox-st-%v", row.ID)' name="status" :value="target" class="btn btn-sm btn-primary" t="formMarkDone">已处理</button>
                                 <button x-case="unread" type="submit" :form='sprintf("inbox-st-%v", row.ID)' name="status" :value="target" class="btn btn-sm btn-ghost" t="formMarkNew">重标未读</button>
@@ -128,7 +144,7 @@
                         </td>
                     </tr>
                 {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title">{{if box.PageID != "" && len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p></div></td></tr>
+                    <tr><td x-empty-cell><div x-empty><p class="empty-title">{{if box.PageID != "" && len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else if curStatus != "" || box.Keyword != ""}}{{t("formNoMatches","没有符合条件的收件")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p></div></td></tr>
                 {{end}}
         </table>
         <nav x-pagination :page='box.Pagination' :path='.["req_path"]'></nav>

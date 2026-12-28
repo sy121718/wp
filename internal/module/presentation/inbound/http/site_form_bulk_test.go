@@ -51,10 +51,14 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 	proj := "11111111-1111-1111-1111-111111111111"
 	stub := &siteFormBulkSvcStub{
 		inbox: &presentationcontract.SiteFormInbox{
-			ProjectID:   proj,
-			ProjectName: "测试工程",
+			ProjectID:     proj,
+			SpamEnabled:   true,
+			NotifyEnabled: true,
+			ProjectName:   "测试工程",
+			Projects:      []presentationcontract.SiteFormProjectOption{{ID: proj, Name: "测试工程"}},
+			Keyword:       "hello",
 			Rows: []presentationcontract.SiteFormReceipt{
-				{ID: 12, PagePath: "/contact", Instance: "form-1", Status: "unread", StatusTargets: []string{"read", "handled"}, Fields: map[string]string{"name": "张三"}},
+				{ID: 12, NotifyEnabled: true, PagePath: "/contact", Instance: "form-1", Status: "unread", StatusTargets: []string{"read", "handled", "spam"}, Fields: map[string]string{"name": "张三"}},
 			},
 		},
 	}
@@ -96,6 +100,7 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 	body := recPage.Body.String()
 	for _, want := range []string{
 		`data-check-all`, `href="/admin/pages/form-inbox/export?`,
+		`name="keyword"`, `keyword=hello`, `form="inbox-st-12" name="status" value="spam"`,
 		`method="post" action="/admin/pages/form-inbox/status"`,
 		`form="inbox-st-12"`, `id="inbox-st-12"`, `name="status" value="read"`,
 		`name="status" value="handled"`,
@@ -109,6 +114,13 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 		}
 	}
 
+	stub.inbox.NotifyEnabled, stub.inbox.SpamEnabled = false, false
+	closed := httptest.NewRecorder()
+	e.ServeHTTP(closed, httptest.NewRequest(http.MethodGet, "/admin/pages/form-inbox?project="+proj, nil))
+	if closed.Code != 200 || strings.Contains(closed.Body.String(), "通知投递") || strings.Contains(closed.Body.String(), ">垃圾箱<") {
+		t.Fatal("功能关闭时收件箱仍显示通知或垃圾箱")
+	}
+	stub.inbox.NotifyEnabled, stub.inbox.SpamEnabled = true, true
 	stub.inbox.Rows[0].Notification = &presentationcontract.FormNotificationStatus{ID: "22222222-2222-2222-2222-222222222222", SiteID: "33333333-3333-3333-3333-333333333333", State: "unknown", Round: 2, Attempts: 1, CanRetry: true, NeedsReview: true}
 	recNotice := httptest.NewRecorder()
 	e.ServeHTTP(recNotice, httptest.NewRequest(http.MethodGet, "/admin/pages/form-inbox?project="+proj, nil))
@@ -165,6 +177,22 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 	if depth != 0 || forms < 3 || checks != 1 {
 		t.Fatalf("表单结构或原生勾选语义错误: depth=%d forms=%d checks=%d", depth, forms, checks)
 	}
+	stub.inbox.Status = "spam"
+	stub.inbox.Rows[0].IsSpam = true
+	stub.inbox.Rows[0].StatusTargets = []string{"restore"}
+	stub.inbox.Rows[0].Notification = &presentationcontract.FormNotificationStatus{State: "blocked", FailureKind: "spam_review"}
+	recSpam := httptest.NewRecorder()
+	e.ServeHTTP(recSpam, httptest.NewRequest(http.MethodGet, "/admin/pages/form-inbox?status=spam&project="+proj, nil))
+	spamBody := recSpam.Body.String()
+	for _, want := range []string{`form="inbox-st-12" name="status" value="restore"`, `status=spam`, `keyword=hello`, "已停止，需人工核对后重试"} {
+		if recSpam.Code != http.StatusOK || !strings.Contains(spamBody, want) {
+			t.Errorf("隔离视图遗漏 %q，HTTP %d", want, recSpam.Code)
+		}
+	}
+	if strings.Contains(spamBody, `form="inbox-st-12" name="status" value="handled"`) || strings.Contains(spamBody, "标记已处理") || strings.Contains(spamBody, `action="/admin/pages/form-inbox/notification-retry"`) {
+		t.Fatal("隔离视图发出了常规处理或重试操作")
+	}
+	stub.inbox.Rows[0].Notification.CanRetry = true
 	canNotify = false
 	recNoNotify := httptest.NewRecorder()
 	e.ServeHTTP(recNoNotify, httptest.NewRequest(http.MethodGet, "/admin/pages/form-inbox?project="+proj, nil))

@@ -84,6 +84,13 @@ func (m *Model) FinishFormNotificationAttemptTx(tx *gorm.DB, row *FormNotificati
 	result = tx.Model(&FormNotification{}).Where("id = ? AND round = ? AND attempt_id = ? AND state IN ?", row.ID, row.Round, attemptID, states).Updates(map[string]any{"state": state, "failure_kind": kind, "recipient": recipient, "provider_message_id": messageID, "update_time": at, "dispatch_after": at})
 	return result.RowsAffected == 1, result.Error
 }
+
+// BlockQueuedFormNotificationsTx 使已投递到队列的旧轮次失效，保留发送历史。
+func (m *Model) BlockQueuedFormNotificationsTx(tx *gorm.DB, projectID string, ids []int64, kind string, at time.Time) error {
+	return tx.Model(&FormNotification{}).Where("project_id = ? AND submission_id IN ? AND state = ?", projectID, ids, "queued").
+		Updates(map[string]any{"state": "blocked", "failure_kind": kind, "round": gorm.Expr("round + 1"), "update_time": at}).Error
+}
+
 func (m *Model) RequeueFormNotificationTx(tx *gorm.DB, row *FormNotification, manual bool, at time.Time) error {
 	updates := map[string]any{"state": "queued", "attempt_id": nil, "started_at": nil, "failure_kind": "", "update_time": at, "dispatch_after": at, "dispatched_at": nil}
 	updates["round"] = row.Round + 1
@@ -117,9 +124,9 @@ func (m *Model) FormNotifications(ctx context.Context, projectID string, submiss
 }
 
 // ClaimFormNotificationDispatchesTx 给待派发意图短租约；队列投递之前崩溃会在下一窗口恢复。
-func (m *Model) ClaimFormNotificationDispatchesTx(tx *gorm.DB, projectID string, now time.Time, limit int) ([]FormNotification, error) {
+func (m *Model) ClaimFormNotificationDispatchesTx(tx *gorm.DB, projectID string, sites []string, now time.Time, limit int) ([]FormNotification, error) {
 	rows := []FormNotification{}
-	if err := tx.Where("project_id = ? AND state = ? AND dispatch_after <= ?", projectID, "queued", now).Order("dispatch_after,id").Limit(limit).Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).Find(&rows).Error; err != nil {
+	if err := tx.Where("site_id IN ?", sites).Where("project_id = ? AND state = ? AND dispatch_after <= ?", projectID, "queued", now).Order("dispatch_after,id").Limit(limit).Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	for _, row := range rows {
@@ -140,9 +147,9 @@ func (m *Model) RecordFormNotificationDispatchTx(tx *gorm.DB, row *FormNotificat
 	return tx.Model(&FormNotification{}).Where("id = ? AND round = ? AND state = ?", row.ID, row.Round, "queued").Updates(updates).Error
 }
 
-func (m *Model) LockExpiredFormNotificationsTx(tx *gorm.DB, projectID string, before time.Time, limit int) ([]FormNotification, error) {
+func (m *Model) LockExpiredFormNotificationsTx(tx *gorm.DB, projectID string, sites []string, before time.Time, limit int) ([]FormNotification, error) {
 	rows := []FormNotification{}
-	err := tx.Where("project_id = ? AND state = ? AND started_at <= ?", projectID, "sending", before).Order("started_at,id").Limit(limit).Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).Find(&rows).Error
+	err := tx.Where("site_id IN ?", sites).Where("project_id = ? AND state = ? AND started_at <= ?", projectID, "sending", before).Order("started_at,id").Limit(limit).Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).Find(&rows).Error
 	return rows, err
 }
 

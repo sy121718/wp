@@ -11,6 +11,7 @@ import (
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationmodel "go_wp/internal/module/presentation/model"
 	presentationservice "go_wp/internal/module/presentation/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/queue"
@@ -35,6 +36,7 @@ func (q unavailableNoticeQueue) Enqueue(string, any, ...queue.Option) error {
 }
 
 type noticeFixture struct {
+	features                *projectservice.Service
 	db                      *gorm.DB
 	svc                     *presentationservice.Service
 	sender                  *noticeSender
@@ -53,6 +55,13 @@ func newNoticeFixture(t *testing.T) *noticeFixture {
 		t.Fatal(err)
 	}
 	projects := projectservice.NewService(db)
+	if err := db.Table("sites").Where("id=?", site).Update("status", "active").Error; err != nil {
+		t.Fatal(err)
+	}
+	support.EnableFeatures(t, db, p, site, projectcontract.FeatureFormNotify|projectcontract.FeatureFormSpam)
+	if err := projects.ReloadFeatures(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	sites := projectservice.NewSiteService(db, nil)
 	sender := &noticeSender{send: func(_ context.Context, in *mailcontract.FormNoticeInput) (mailcontract.NoticeOutcome, error) {
 		if in.To != "ops@example.com" || in.Fields["note"] != "hello" || in.Locale != "en-US" {
@@ -85,7 +94,7 @@ func newNoticeFixture(t *testing.T) *noticeFixture {
 	if err = pub.Activate("/contact", loc); err != nil {
 		t.Fatal(err)
 	}
-	return &noticeFixture{db, svc, sender, q, p, site, key}
+	return &noticeFixture{projects, db, svc, sender, q, p, site, key}
 }
 func (f *noticeFixture) submit(t *testing.T) {
 	t.Helper()
@@ -382,5 +391,45 @@ func TestFormNotificationExistingQueueTaskIsDispatched(t *testing.T) {
 	f.drain(t)
 	if f.sender.calls.Load() != 1 {
 		t.Fatal("重复派发重复发送")
+	}
+}
+
+func TestFormFeaturesOffKeepsBaseInbox(t *testing.T) {
+	f := newNoticeFixture(t)
+	ctx := t.Context()
+	f.submit(t)
+	f.dispatch(t)
+	if len(f.q.Records()) != 1 {
+		t.Fatal("未派发测试通知")
+	}
+	if err := f.db.Table("sites").Where("id=?", f.site).Update("feature_mask", 0).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.features.ReloadFeatures(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.db.Exec("ALTER TABLE site_form_notifications RENAME TO disabled_notifications").Error; err != nil {
+		t.Fatal(err)
+	}
+	f.drain(t)
+	f.submit(t)
+	f.dispatch(t)
+	if f.sender.calls.Load() != 0 {
+		t.Fatal("关闭后仍发送通知")
+	}
+	query := &presentationdto.SiteFormInboxQuery{Project: f.project, SiteID: f.site}
+	box, err := f.svc.FormInbox(ctx, query)
+	if err != nil || len(box.Rows) != 2 || box.NotifyEnabled || box.SpamEnabled {
+		t.Fatalf("关闭后收件失效或仍在读取通知 %+v %v", box, err)
+	}
+	query.Status = "spam"
+	if _, err := f.svc.FormInbox(ctx, query); err == nil {
+		t.Fatal("关闭后仍可查看垃圾箱")
+	}
+	if err := f.svc.UpdateFormSubmissionStatus(ctx, &presentationdto.SiteFormInboxStatusFormReq{ProjectID: f.project, ID: box.Rows[0].ID, Status: "spam"}); err == nil {
+		t.Fatal("关闭后仍可标记垃圾邮件")
+	}
+	if err := f.svc.UpdateFormSubmissionStatus(ctx, &presentationdto.SiteFormInboxStatusFormReq{ProjectID: f.project, ID: box.Rows[0].ID, Status: "read"}); err != nil {
+		t.Fatal(err)
 	}
 }
