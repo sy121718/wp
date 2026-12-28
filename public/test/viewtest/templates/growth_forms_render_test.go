@@ -20,8 +20,7 @@ func TestGrowthFormsCreateAndEdit(t *testing.T) {
 	}{
 		{"funnel", "/admin/funnels/save", funnelservice.View{
 			ProjectID: "p", SiteID: "s",
-			Campaigns: []funnelmodel.Campaign{{ID: "existing", ProjectID: "p", SiteID: "s", Name: "活动", Version: 3}},
-			Versions:  map[string]funnelservice.CampaignVersion{"existing": {MainVariantID: "a", BumpVariantID: "b", PostVariantID: "c"}},
+			Campaigns: []funnelservice.Campaign{{Campaign: funnelmodel.Campaign{ID: "existing", ProjectID: "p", SiteID: "s", Name: "活动", Version: 3}, Variants: &funnelservice.CampaignVersion{MainVariantID: "a", BumpVariantID: "b", PostVariantID: "c"}}},
 		}, map[string]string{"mainVariantId": "a", "bumpVariantId": "b", "postVariantId": "c"}},
 		{"subscription", "/admin/subscriptions/plans/save", subservice.View{
 			ProjectID: "p", SiteID: "s", Plans: []submodel.Plan{{ID: "existing", ProjectID: "p", SiteID: "s", Name: "计划", Version: 3, VariantID: "d", IntervalCount: 2, IntervalUnit: "week"}},

@@ -181,6 +181,9 @@ func TestFunnelVersionExplicitAddsAndSeparatePostOrder(t *testing.T) {
 	admin, err := svc.Admin(ctx, &funneldto.ListReq{ProjectID: f.projectID, SiteID: site})
 	growthCheck(t, err)
 	campaign := admin.Campaigns[0]
+	if campaign.Variants == nil || campaign.Variants.MainVariantID != v || campaign.Variants.BumpVariantID != b || campaign.Variants.PostVariantID != p {
+		t.Fatalf("活动行未绑定当前版本商品 %+v", campaign)
+	}
 	scope := funneldto.Scope{ProjectID: f.projectID, SiteID: site, UserID: user, Domain: "growth.example.test"}
 	req := &funneldto.QuoteReq{Scope: scope, CampaignID: campaign.ID, Version: campaign.Version, Email: "subscriber@example.invalid", Name: "活动本人", Country: "CN", Address: "隔离测试地址"}
 	plain, err := svc.Quote(ctx, req)

@@ -73,7 +73,7 @@
 </div>
 <details x-for="c in .Campaigns">
 <summary>{{c.Name}} · {{c.Version}}</summary>
-{{yield campaignForm(project=c.ProjectID, site=c.SiteID, campaign=c, variants=.Versions[c.ID])}}
+{{yield campaignForm(project=c.ProjectID, site=c.SiteID, campaign=c, variants=c.Variants)}}
 </details>
 </section>
 <section class="card card-body">

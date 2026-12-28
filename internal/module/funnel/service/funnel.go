@@ -45,15 +45,20 @@ type ConversionStatistics struct {
 
 type CampaignVersion struct{ MainVariantID, BumpVariantID, PostVariantID, MainName, BumpName, PostName string }
 
+type Campaign struct {
+	model.Campaign
+	Variants *CampaignVersion
+}
+
 type View struct {
-	Payment, PostPayment                                 *paymentcontract.ManualPaymentInstructions
-	OrderNeedsPayment, PostNeedsPayment                  bool
-	Versions                                             map[string]CampaignVersion
+	Payment, PostPayment                *paymentcontract.ManualPaymentInstructions
+	OrderNeedsPayment, PostNeedsPayment bool
+
 	Statistics                                           []ConversionStatistics
 	Projects                                             []projectcontract.ProjectResp
 	Sites                                                []projectcontract.SiteResp
 	ProjectID, SiteID                                    string
-	Campaigns                                            []model.Campaign
+	Campaigns                                            []Campaign
 	Runs                                                 []model.Run
 	Version                                              *model.Version
 	Run                                                  *model.Run
@@ -119,7 +124,7 @@ func (s *Service) Admin(ctx context.Context, r *dto.ListReq) (*View, error) {
 	err = rls.InProjectScope(ctx, s.db, project, func(tx *gorm.DB) error {
 		ctx := tx.Statement.Context
 		var err error
-		v.Campaigns, err = s.model.Campaigns(ctx, project, site)
+		campaigns, err := s.model.Campaigns(ctx, project, site)
 		if err != nil {
 			return err
 		}
@@ -127,7 +132,7 @@ func (s *Service) Admin(ctx context.Context, r *dto.ListReq) (*View, error) {
 		if err != nil {
 			return err
 		}
-		v.Versions = map[string]CampaignVersion{}
+		byCampaign := make(map[string]*CampaignVersion, len(versions))
 		for _, row := range versions {
 			fact := CampaignVersion{MainVariantID: row.MainVariantID, MainName: row.MainName, BumpName: row.BumpName, PostName: row.PostName}
 			if row.BumpVariantID != nil {
@@ -136,7 +141,10 @@ func (s *Service) Admin(ctx context.Context, r *dto.ListReq) (*View, error) {
 			if row.PostVariantID != nil {
 				fact.PostVariantID = *row.PostVariantID
 			}
-			v.Versions[row.CampaignID] = fact
+			byCampaign[row.CampaignID] = &fact
+		}
+		for _, campaign := range campaigns {
+			v.Campaigns = append(v.Campaigns, Campaign{Campaign: campaign, Variants: byCampaign[campaign.ID]})
 		}
 		v.Runs, err = s.model.Runs(ctx, project, site, 0)
 		if err != nil {
@@ -247,10 +255,10 @@ func (s *Service) View(ctx context.Context, r *dto.ViewReq) (*View, error) {
 			if err != nil {
 				return nil, err
 			}
-			enabled := []model.Campaign{}
+			enabled := []Campaign{}
 			for _, c := range campaigns {
 				if c.Enabled {
-					enabled = append(enabled, c)
+					enabled = append(enabled, Campaign{Campaign: c})
 				}
 			}
 			runs, err := s.model.Runs(ctx, r.ProjectID, r.SiteID, r.UserID)
