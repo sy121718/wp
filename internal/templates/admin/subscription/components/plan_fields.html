@@ -9,7 +9,7 @@
     <input type="hidden" name="version" :value="plan.Version">
     {{end}}
     <input x-field :id='sprintf("%s-name", prefix)' class="form-input" name="name" :value='plan ? plan.Name : ""' required maxlength="120" t:label="subPlanName|计划名称">
-    <div class="form-field" data-variant-picker :data-project-id="project">
+    <div class="form-field" data-variant-picker :data-project-id="project" :data-vp-site="site">
         <label :for="searchID" class="form-label" t="subVariant">订阅商品规格</label>
         <div class="customer-pick">
             <input type="search" class="form-input" :id="searchID" data-vp-search autocomplete="off" t:placeholder="odVpSearch|搜索商品 / SKU / 规格">

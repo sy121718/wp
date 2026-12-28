@@ -161,6 +161,7 @@ type CreateVariantReq struct {
 }
 
 type UpdateVariantReq struct {
+	KeepComposite bool   `json:"-" form:"-"`
 	SingleSKUOnly bool   `json:"-" form:"-"`
 	ID            string `json:"id" form:"id" binding:"required"`
 

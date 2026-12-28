@@ -38,6 +38,11 @@ type VariantSnapshot struct {
 // SKUVariantLine 是变量的 SKU 构成一项（下单冻结到订单行）；契约=dto 类型别名，结构只保留一份。
 type SKUVariantLine = productdto.SKULineReq
 
+// VariantScopeReader 无站点时仅核对工程归属，指定站点时还要求启用且已在本站发布。
+type VariantScopeReader interface {
+	VariantInScope(ctx context.Context, projectID, siteID, variantID string) (bool, error)
+}
+
 type VariantSnapshotPort interface {
 	VariantSnapshots(ctx context.Context, variantIDs []string, projectID string) (list []*VariantSnapshot, err error)
 	VariantSKUCodes(ctx context.Context, projectID string, variantIDs []string) (byVariant map[string]string, err error)

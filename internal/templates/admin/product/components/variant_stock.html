@@ -8,3 +8,18 @@
     <option value="1" t="pStockModeOn">管理库存（关联仓库 SKU）</option>
 </select>
 {{end}}
+
+{{block stockCatalogHead()}}
+<th class="col-check" t="uiBulkSelect">选择</th>
+<th t="skuColCode">SKU 编码</th>
+<th t="skuColName">名称</th>
+<th t="skuColSpec">规格</th>
+<th t="ovColAvail">可售</th>
+{{end}}
+
+{{block stockCatalogCells(sku)}}
+<td t:data-label="skuColCode|SKU 编码"><code>{{sku.SKUCode}}</code></td>
+<td t:data-label="skuColName|名称">{{sku.Name}}</td>
+<td t:data-label="skuColSpec|规格">{{sku.SpecValue}}</td>
+<td t:data-label="ovColAvail|可售">{{sku.Available}}</td>
+{{end}}

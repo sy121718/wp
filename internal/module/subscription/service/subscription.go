@@ -24,7 +24,7 @@ import (
 type ProjectPort = projectcontract.FeatureScopes
 
 type Service struct {
-	products productcontract.VariantSnapshotPort
+	products productcontract.VariantScopeReader
 	payments paymentcontract.ManualPaymentReader
 	db       *gorm.DB
 	model    *model.Model
@@ -33,7 +33,7 @@ type Service struct {
 	projects ProjectPort
 }
 
-func NewService(db *gorm.DB, orders ordercontract.LifecycleOrderPort, sites projectcontract.SiteReader, projects ProjectPort, payments paymentcontract.ManualPaymentReader, products productcontract.VariantSnapshotPort) *Service {
+func NewService(db *gorm.DB, orders ordercontract.LifecycleOrderPort, sites projectcontract.SiteReader, projects ProjectPort, payments paymentcontract.ManualPaymentReader, products productcontract.VariantScopeReader) *Service {
 	return &Service{db: db, model: model.NewModel(db), orders: orders, sites: sites, projects: projects, payments: payments, products: products}
 }
 
@@ -149,11 +149,16 @@ func (s *Service) SavePlan(ctx context.Context, r *dto.PlanSaveReq) error {
 	if r.IntervalCount < 1 || r.IntervalCount > 36 || !validUnit(r.IntervalUnit) || strings.TrimSpace(r.Name) == "" {
 		return enums.Err(enums.ErrConsent)
 	}
-	variants, err := s.products.VariantSnapshots(ctx, []string{r.VariantID}, r.ProjectID)
+	// 停用时允许保留本工程已下架的规格。启用时必须在当前站点有有效发布。
+	siteID := ""
+	if r.Enabled {
+		siteID = r.SiteID
+	}
+	valid, err := s.products.VariantInScope(ctx, r.ProjectID, siteID, r.VariantID)
 	if err != nil {
 		return err
 	}
-	if len(variants) != 1 || variants[0].VariantID != r.VariantID || variants[0].ProjectID != r.ProjectID || r.Enabled && (!variants[0].Enabled || !variants[0].Published) {
+	if !valid {
 		return enums.Err(enums.ErrMissing)
 	}
 	if r.Enabled {

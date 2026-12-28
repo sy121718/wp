@@ -3,6 +3,7 @@ package orderdto
 // OrderVariantLookupQuery 绑定异步选品器查询参数。
 type OrderVariantLookupQuery struct {
 	Project string `form:"project" binding:"required,uuid"`
+	SiteID  string `form:"siteId" binding:"omitempty,uuid"`
 	Keyword string `form:"q" binding:"max=100"`
 	Limit   int    `form:"limit" binding:"omitempty,min=1,max=50"`
 }

@@ -29,8 +29,9 @@ type rankedVariantSnap struct {
 }
 
 // LookupOrderVariants 按工程与关键词异步检索启用商品变体，返回套餐组件构成与可售库存。
-func (s *Service) LookupOrderVariants(ctx context.Context, projectID, keyword string, limit int) ([]orderdto.OrderVariantLookupItem, error) {
-	pid := strings.TrimSpace(projectID)
+func (s *Service) LookupOrderVariants(ctx context.Context, query *orderdto.OrderVariantLookupQuery) ([]orderdto.OrderVariantLookupItem, error) {
+	pid := strings.TrimSpace(query.Project)
+	limit, keyword := query.Limit, query.Keyword
 	if pid == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
@@ -48,7 +49,7 @@ func (s *Service) LookupOrderVariants(ctx context.Context, projectID, keyword st
 		return []orderdto.OrderVariantLookupItem{}, nil
 	}
 	// 不向商品表下推 keyword：商品表筛选不覆盖多变体独立 SKU 与规格文案，统一拉取本工程启用变体后在服务层匹配排序。
-	opts, err := lister.ListVariantOptions(ctx, &productcontract.ListVariantOptionReq{ProjectID: pid})
+	opts, err := lister.ListVariantOptions(ctx, &productcontract.ListVariantOptionReq{ProjectID: pid, SiteID: query.SiteID})
 	if err != nil {
 		return nil, err
 	}

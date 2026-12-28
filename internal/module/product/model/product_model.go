@@ -293,16 +293,17 @@ func (m *Model) SKUCodeExists(ctx context.Context, projectID, skuCode, excludeID
 // 列表页、状态 Tab 计数与我的商品共用同一份条件构造，避免各写一遍 WHERE 之后
 // 出现「列表里有、计数里没有」的口径分叉。
 type ProductListFilter struct {
-	ProjectID   string
-	Keyword     string
-	Status      string
-	Statuses    []string
-	CategoryID  string
-	CategoryIDs []string
-	BrandID     string
-	BrandIDs    []string
-	TagID       string
-	TagIDs      []string
+	PublishedSiteID string
+	ProjectID       string
+	Keyword         string
+	Status          string
+	Statuses        []string
+	CategoryID      string
+	CategoryIDs     []string
+	BrandID         string
+	BrandIDs        []string
+	TagID           string
+	TagIDs          []string
 	// AttrKey / AttrValue 按变体选项筛商品（product_variants.option_values 的 key → value）。
 	AttrKey   string
 	AttrValue string
@@ -311,6 +312,10 @@ type ProductListFilter struct {
 
 // apply 把过滤条件落到查询上；IDs 为 nil 表示不限范围，非 nil 的空切片表示范围为空。
 func (f ProductListFilter) apply(q *gorm.DB) *gorm.DB {
+	if f.PublishedSiteID != "" {
+		available := sitePublicProductQuery(q.Session(&gorm.Session{NewDB: true}), f.ProjectID, f.PublishedSiteID)
+		q = q.Where("id IN (?)", available.Select("i.entity_id"))
+	}
 	q = productKeywordFilter(q, f.Keyword)
 	if len(f.Statuses) > 0 {
 		q = q.Where("status IN ?", f.Statuses)

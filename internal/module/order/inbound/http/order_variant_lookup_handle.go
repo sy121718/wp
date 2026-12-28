@@ -11,7 +11,7 @@ import (
 )
 
 type orderVariantLookupService interface {
-	LookupOrderVariants(ctx context.Context, projectID, keyword string, limit int) ([]orderdto.OrderVariantLookupItem, error)
+	LookupOrderVariants(ctx context.Context, query *orderdto.OrderVariantLookupQuery) ([]orderdto.OrderVariantLookupItem, error)
 }
 
 // OrderVariantLookupHandle 提供后台订单域共享的异步商品变体检索 JSON 接口。
@@ -45,5 +45,5 @@ func (h *OrderVariantLookupHandle) OrderVariantLookup(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.LookupOrderVariants(c.Context(), q.Project, q.Keyword, q.Limit)
+	return h.svc.LookupOrderVariants(c.Context(), q)
 }

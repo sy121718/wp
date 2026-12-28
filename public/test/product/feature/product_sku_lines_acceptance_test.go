@@ -250,6 +250,9 @@ func TestQuickVariantPreservesCompositeStock(t *testing.T) {
 	if b := v.StockBinding; !b.Managed || b.Composite || b.SKUCode != "SKU-A" || b.Qty != 2 {
 		t.Fatalf("单 SKU 初始化错误 %+v", b)
 	}
+	if err = f.svc.QuickUpdateVariant(ctx, &productdto.VariantQuickEditFormReq{ID: v.ID, ProjectID: f.projectID, ManageStock: "1"}, "test"); err == nil || err.Error() != productenums.ErrInvalidParam {
+		t.Fatalf("非组合变体开启库存时不得遗漏仓库 SKU，实际 %v", err)
+	}
 	v, err = f.svc.UpdateVariant(ctx, &productdto.UpdateVariantReq{ID: v.ID, ProjectID: f.projectID, SKULines: []productdto.SKULineReq{{SKUCode: "SKU-A", Qty: 2}, {SKUCode: "SKU-B", Qty: 3}}})
 	if err != nil {
 		t.Fatal(err)

@@ -22,7 +22,7 @@ import (
 )
 
 type SubscriptionDeps struct {
-	Products         productcontract.VariantSnapshotPort
+	Products         productcontract.VariantScopeReader
 	Payments         paymentcontract.ManualPaymentReader
 	Platform         *platform.Platform
 	Orders           ordercontract.LifecycleOrderPort

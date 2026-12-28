@@ -9,6 +9,7 @@ import (
 )
 
 type ListVariantOptionReq struct {
+	SiteID    string `form:"siteId" binding:"omitempty,uuid"`
 	ProjectID string `form:"projectId"`
 	Keyword   string `form:"keyword"`
 }

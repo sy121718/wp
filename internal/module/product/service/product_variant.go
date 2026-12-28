@@ -110,6 +110,8 @@ func quickVariantChanges(f *productdto.VariantQuickEditFormReq, operatorID strin
 				qty = *f.SKUQty
 			}
 			req.SKULines = []productdto.SKULineReq{{SKUCode: sku, Qty: qty}}
+		} else {
+			req.KeepComposite = true
 		}
 		// 仅当表单实际提交了 stockLimit 时才更新或清空，避免未包含该字段的编辑表单误清空上限。
 		req.StockLimit = f.StockLimit
@@ -183,6 +185,10 @@ func (s *Service) UpdateVariant(ctx context.Context, req *productdto.UpdateVaria
 			v.ComparePrice = nil
 		} else if req.ComparePrice != nil {
 			v.ComparePrice = req.ComparePrice
+		}
+		// 只有组合扣减无需选仓库 SKU。锁内重验，避免开启库存却没有实际绑定。
+		if req.KeepComposite && len(productmodel.DecodeSKULines(v.SKULines)) < 2 {
+			return productenums.Err(productenums.ErrInvalidParam)
 		}
 		if req.SKULines != nil {
 			// 快捷表单只能编辑单 SKU。锁内再查，避免旧表单覆盖后来保存的组合。
@@ -640,7 +646,11 @@ func (s *Service) ListVariantOptions(ctx context.Context, req *productdto.ListVa
 	if perr != nil {
 		return nil, perr
 	}
-	products, lerr := s.m.List(ctx, productmodel.ProductListFilter{ProjectID: projectID, Keyword: strings.TrimSpace(req.Keyword)}, maxPageSize, 0)
+	filter := productmodel.ProductListFilter{ProjectID: projectID, Keyword: strings.TrimSpace(req.Keyword)}
+	if req.SiteID != "" {
+		filter.PublishedSiteID, filter.Status = req.SiteID, productenums.StatusPublished
+	}
+	products, lerr := s.m.List(ctx, filter, maxPageSize, 0)
 	if lerr != nil {
 		return nil, lerr
 	}
@@ -802,4 +812,23 @@ func (s *Service) VariantIDsBySKUCode(ctx context.Context, projectID, skuCode st
 // VariantIDsBySKUCodes 批量反查多个 SKU 编码各自关联的变体 id（一次批量 SQL）。
 func (s *Service) VariantIDsBySKUCodes(ctx context.Context, projectID string, skuCodes []string) (map[string][]string, error) {
 	return s.m.VariantIDsBySKUCodes(ctx, projectID, skuCodes)
+}
+
+// VariantInScope 保留停用配置所需的工程归属检查，启用时要求站点有实际投放和发布产物。
+func (s *Service) VariantInScope(ctx context.Context, projectID, siteID, variantID string) (bool, error) {
+	if projectID == "" || variantID == "" {
+		return false, nil
+	}
+	rows, err := s.m.ListVariantPublicFacts(ctx, []string{variantID}, projectID)
+	if err != nil || len(rows) != 1 {
+		return false, err
+	}
+	if siteID == "" {
+		return true, nil
+	}
+	if !rows[0].Enabled {
+		return false, nil
+	}
+	count, err := s.m.Count(ctx, productmodel.ProductListFilter{ProjectID: projectID, IDs: []string{rows[0].ProductID}, PublishedSiteID: siteID, Status: productenums.StatusPublished})
+	return count == 1, err
 }

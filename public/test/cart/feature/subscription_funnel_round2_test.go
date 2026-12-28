@@ -11,6 +11,7 @@ import (
 	paymentdto "go_wp/internal/module/payment/dto"
 	"go_wp/internal/module/payment/outbound/drivers"
 	paymentservice "go_wp/internal/module/payment/service"
+	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	subscriptiondto "go_wp/internal/module/subscription/dto"
 	subscriptionservice "go_wp/internal/module/subscription/service"
@@ -378,5 +379,59 @@ func TestSubscriptionRenewalRollbackAndExplicitRecovery(t *testing.T) {
 	growthCheck(t, err)
 	if len(out.Periods) != 1 || out.Periods[0].PeriodNumber != 1 || out.Periods[0].OrderNo == "" {
 		t.Fatal("显式恢复未创建首个真实期次")
+	}
+}
+
+func TestSubscriptionPlanSiteSelection(t *testing.T) {
+	f := newCartFixture(t)
+	p, v := f.addProduct(t, "site-a-only", 12, 10)
+	_, other := f.addProduct(t, "project-only", 14, 10)
+	site := f.publishCartProducts(t, "plan-a.example.test", p)
+	ctx := t.Context()
+	const domain = "plan-b.example.test"
+	sites := projectservice.NewSiteService(f.db, nil)
+	b, err := sites.CreateSite(ctx, &projectdto.SiteCreateReq{ProjectID: f.projectID, Code: "planb", Name: "计划二站", PrimaryDomain: domain, DefaultLang: "zh-CN", EnabledLangs: []string{"zh-CN"}})
+	growthCheck(t, err)
+	otherSite := b.ID
+	domains, err := sites.ListSiteDomains(ctx, f.projectID, otherSite)
+	growthCheck(t, err)
+	growthCheck(t, sites.VerifyDomainDNS(ctx, f.projectID, otherSite, domain, func(context.Context, string) ([]string, error) { return []string{domains[0].VerifyToken}, nil }))
+	growthCheck(t, sites.ActivateSite(ctx, f.projectID, otherSite))
+	f.enableCommerce(t, otherSite)
+	svc := subscriptionservice.NewService(f.db, f.orders, projectservice.NewSiteService(f.db, nil), f.projects, growthPayments(t, f), f.products)
+	req := &subscriptiondto.PlanSaveReq{ProjectID: f.projectID, SiteID: otherSite, Name: "测试站点范围", VariantID: v, IntervalUnit: "month", IntervalCount: 1, Enabled: true}
+	if err := svc.SavePlan(ctx, req); err == nil {
+		t.Fatal("不应启用其他站点独有的商品")
+	}
+	req.Enabled = false
+	growthCheck(t, svc.SavePlan(ctx, req))
+	admin, err := svc.Admin(ctx, &subscriptiondto.ListReq{ProjectID: f.projectID, SiteID: otherSite})
+	growthCheck(t, err)
+	if len(admin.Plans) != 1 || admin.Plans[0].Enabled {
+		t.Fatal("应允许保留停用计划")
+	}
+	req.ID, req.Version, req.Enabled = admin.Plans[0].ID, admin.Plans[0].Version, true
+	if err := svc.SavePlan(ctx, req); err == nil {
+		t.Fatal("编辑重新启用时也应检查投放")
+	}
+	for _, tc := range []struct {
+		site string
+		want map[string]bool
+	}{
+		{site, map[string]bool{v: true}},
+		{otherSite, map[string]bool{}},
+		{"", map[string]bool{v: true, other: true}},
+	} {
+		rows, err := f.orders.LookupOrderVariants(ctx, &orderdto.OrderVariantLookupQuery{Project: f.projectID, SiteID: tc.site})
+		growthCheck(t, err)
+		for _, r := range rows {
+			if !tc.want[r.VariantID] {
+				t.Fatalf("站点 %q 出现范围外的规格 %s", tc.site, r.VariantID)
+			}
+			delete(tc.want, r.VariantID)
+		}
+		if len(tc.want) > 0 {
+			t.Fatalf("站点 %q 缺少候选 %v", tc.site, tc.want)
+		}
 	}
 }

@@ -303,6 +303,7 @@
         const limit = parseInt(root.getAttribute('data-vp-limit') || '', 10) || DEFAULT_LIMIT;
         const url = base
             + '?project=' + encodeURIComponent(projectId)
+            + (root.dataset.vpSite ? '&siteId=' + encodeURIComponent(root.dataset.vpSite) : '')
             + '&q=' + encodeURIComponent(keyword)
             + '&limit=' + encodeURIComponent(String(limit));
 

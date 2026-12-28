@@ -337,6 +337,15 @@ func TestProductEditVariantDrawers(t *testing.T) {
 		rec := httptest.NewRecorder()
 		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, base+test.name+query+test.extra, nil))
 		body := rec.Body.String()
+		if test.name == "bind" || test.name == "import" {
+			want, forbidden := "warehouseSku", "skuCodes"
+			if test.name == "import" {
+				want, forbidden = forbidden, want
+			}
+			if !strings.Contains(body, `name="`+want+`"`) || strings.Contains(body, `name="`+forbidden+`"`) || !strings.Contains(body, `aria-label="ONLY-IN-CATALOG"`) {
+				t.Fatalf("%s 目录选项应只使用 %s 并读出 SKU，状态 %d", test.name, want, rec.Code)
+			}
+		}
 		if test.name != "import" && !strings.Contains(body, `value="`+got.Variants[0].StockBinding.SKUCode+`"`) {
 			t.Fatalf("%s 丢失目录外的原始绑定", test.name)
 		}

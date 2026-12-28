@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
+	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	productcontract "go_wp/internal/module/product/contract"
 	"go_wp/pkg/facing"
@@ -115,13 +116,13 @@ func TestLookupOrderVariantsSearchAndBundleAvailability(t *testing.T) {
 	svc := &Service{product: prod}
 
 	t.Run("缺工程报错", func(t *testing.T) {
-		if _, err := svc.LookupOrderVariants(context.Background(), "", "tee", 10); facing.KeyOf(err) != orderenums.ErrProjectRequired {
+		if _, err := svc.LookupOrderVariants(context.Background(), &orderdto.OrderVariantLookupQuery{Project: "", Keyword: "tee", Limit: 10}); facing.KeyOf(err) != orderenums.ErrProjectRequired {
 			t.Fatalf("期望 %s，实际 %v", orderenums.ErrProjectRequired, err)
 		}
 	})
 
 	t.Run("精确 SKU 排序优先且过滤停用项", func(t *testing.T) {
-		items, err := svc.LookupOrderVariants(context.Background(), "proj-1", "tee-blk-l", 10)
+		items, err := svc.LookupOrderVariants(context.Background(), &orderdto.OrderVariantLookupQuery{Project: "proj-1", Keyword: "tee-blk-l", Limit: 10})
 		if err != nil {
 			t.Fatalf("检索失败: %v", err)
 		}
@@ -131,7 +132,7 @@ func TestLookupOrderVariantsSearchAndBundleAvailability(t *testing.T) {
 	})
 
 	t.Run("按套餐组件 SKU 命中并带出 sku_lines 与可售库存", func(t *testing.T) {
-		items, err := svc.LookupOrderVariants(context.Background(), "proj-1", "comp-a", 10)
+		items, err := svc.LookupOrderVariants(context.Background(), &orderdto.OrderVariantLookupQuery{Project: "proj-1", Keyword: "comp-a", Limit: 10})
 		if err != nil {
 			t.Fatalf("检索失败: %v", err)
 		}
@@ -145,7 +146,7 @@ func TestLookupOrderVariantsSearchAndBundleAvailability(t *testing.T) {
 			product:   &stubLookupProductNoAvail{stubLookupProduct: prod},
 			inventory: &stubLookupInventory{bySKU: map[string]int{"COMP-A": 7, "COMP-B": 10}}, // floor(7/2)=3, floor(10/1)=10 => 3
 		}
-		items, err := fallbackSvc.LookupOrderVariants(context.Background(), "proj-1", "KIT-PRO", 10)
+		items, err := fallbackSvc.LookupOrderVariants(context.Background(), &orderdto.OrderVariantLookupQuery{Project: "proj-1", Keyword: "KIT-PRO", Limit: 10})
 		if err != nil {
 			t.Fatalf("检索失败: %v", err)
 		}

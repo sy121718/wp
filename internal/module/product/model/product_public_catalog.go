@@ -85,6 +85,17 @@ func (m *Model) CountPublicCatalog(ctx context.Context, f CollectionFilter, lang
 	return n, err
 }
 
+// 选品和购买使用相同的本站有效发布条件，先过滤再分页。
+func sitePublicProductQuery(tx *gorm.DB, projectID, siteID string) *gorm.DB {
+	return tx.Table(publicCatalogPublicationTable+" AS i").
+		Joins("JOIN presentation_publications AS pp ON pp.presentation_id = i.id").
+		Joins("JOIN site_publish_targets AS spt ON spt.site_id = i.site_id AND spt.entity_type = i.entity_type AND spt.entity_id = i.entity_id AND spt.enabled = true").
+		Where("i.project_id = ? AND i.site_id = ? AND i.deleted_at IS NULL AND i.entity_type = ?", projectID, siteID, productcontract.EntityTypeProduct).
+		Where("pp.artifact_id IS NOT NULL AND NOT pp.path_pending").
+		Where("btrim(pp.active_path, ?) <> ''", publicCatalogPathTrimSet).
+		Group("i.entity_id")
+}
+
 // SitePublicProductPaths 返回目标站点上已启用投放、未软删且拥有有效发布产物的商品详情路径。
 func (m *Model) SitePublicProductPaths(ctx context.Context, projectID, siteID string, productIDs []string) (map[string]string, error) {
 	out := make(map[string]string, len(productIDs))
@@ -93,15 +104,9 @@ func (m *Model) SitePublicProductPaths(ctx context.Context, projectID, siteID st
 	}
 	var allowed []struct{ EntityID, ActivePath string }
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Table(publicCatalogPublicationTable+" AS i").
+		return sitePublicProductQuery(tx, projectID, siteID).
 			Select("i.entity_id, MIN(pp.active_path) AS active_path").
-			Joins("JOIN presentation_publications AS pp ON pp.presentation_id = i.id").
-			Joins("JOIN site_publish_targets AS spt ON spt.site_id = i.site_id AND spt.entity_type = i.entity_type AND spt.entity_id = i.entity_id AND spt.enabled = true").
-			Where("i.project_id = ? AND i.site_id = ? AND i.deleted_at IS NULL AND i.entity_type = ?", projectID, siteID, productcontract.EntityTypeProduct).
-			Where("i.entity_id IN ?", productIDs).
-			Where("pp.artifact_id IS NOT NULL AND NOT pp.path_pending").
-			Where("btrim(pp.active_path, ?) <> ''", publicCatalogPathTrimSet).
-			Group("i.entity_id").Scan(&allowed).Error
+			Where("i.entity_id IN ?", productIDs).Scan(&allowed).Error
 	})
 	if err != nil {
 		return nil, err
