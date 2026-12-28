@@ -19,7 +19,7 @@ const { launch } = require('./puppeteer.cjs');
  async function select() {
   await page.evaluate(()=>window.__wb.select('articles'));
   if(await page.evaluate(()=>window.__wb.tab!=='content')) await page.click('[data-tab="content"]');
-  await page.waitForSelector('.wb-ap input[type=search]');
+  await page.waitForSelector('#inspector-panel:not([aria-busy]) details[open][data-wb-section="content"] .wb-ap input[type=search]');
   assert.equal(await page.$eval('.wb-ap input[type=search]',el=>el.closest('details[open]')?.dataset.wbSection),'content');
   await page.$eval('.wb-ap input[type=search]',el=>{
    el.scrollIntoView({block:'center'});

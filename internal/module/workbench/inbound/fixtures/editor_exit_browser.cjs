@@ -28,7 +28,7 @@ const choice = value => modal + ' [value="' + value + '"]';
         req.continue();
     });
     async function open(mode, width = 1440) {
-        if (page.url() === origin + "/admin") await page.waitForNetworkIdle();
+        if (page.url() === origin + "/admin") await page.waitForFunction(() => document.readyState === "complete");
         await page.setViewport({width, height:900});
         await page.goto(origin + '/' + mode);
         await page.waitForFunction(() => !!window.__wb?.doc);

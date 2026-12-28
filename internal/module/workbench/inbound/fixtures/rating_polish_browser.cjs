@@ -1,6 +1,7 @@
 'use strict';
 // 评分验收：半星门槛（4.2 → 4 满 + 1 空）、同页两实例的 clipPath id 唯一且引用自洽。
 const {assert, openSession, editor, dump} = require('./basic_polish_common.cjs');
+const {canvasFrame} = require('./canvas-frame.cjs');
 
 const OUT = process.env.GOWP_POLISH_SHOTS || '/home/sky/project/go/wp/tmp/polish-rating-20261128/shots';
 
@@ -108,6 +109,8 @@ const PAGE_ENV = () => ({
     await ed.switchDevice('mobile', 'before-value-edit');
     const props = await ed.editField('评分值', '4.2', 'content');
     assert.equal(props.value, 4.2, '评分值未写进文档: ' + JSON.stringify(props));
+    // 重做后整页预览异步重建，旧画布里的星级组件仍然存在。
+    await (await canvasFrame(page)).waitForSelector('.sky-c-editable.sky-rating[aria-label*="4.2"]');
     const after = await ed.frameEval(readRating, '.sky-c-editable.sky-rating');
     records.push({label: 'after-value-edit-mobile', ...after});
     assert.deepEqual(after.forms, ['full', 'full', 'full', 'full', 'empty'], '4.2 仍被画成半星: ' + JSON.stringify(after.forms));

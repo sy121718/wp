@@ -410,6 +410,7 @@ const { launch } = require('./puppeteer.cjs');
       const response = page.waitForResponse((r) => r.url().endsWith('/api/page/draft/save'));
       await page.click('#wb-save-draft');
       assert.equal((await response).status(), 200, '保存草稿未返回 200');
+      await page.waitForFunction(() => !window.__wb.busy && window.__wb.saveState === "saved");
       await page.reload();
       await settled();
       assert.equal(await page.evaluate(() => JSON.stringify(window.__wb.doc)), saved, device + ' 保存重开后文档不一致');

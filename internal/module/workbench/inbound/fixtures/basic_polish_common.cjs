@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { launch } = require('./puppeteer.cjs');
 
-const DEVICE_WIDTH = {desktop: 1096, tablet: 768, mobile: 375};
+const { canvasReady, desktopWidth, deviceState, revealControl } = require('./canvas-frame.cjs');
+const DEVICE_WIDTH = {tablet: 768, mobile: 375};
 const FRAME = '#wb-canvas';
 
 async function openSession(base) {
@@ -19,7 +20,7 @@ async function openSession(base) {
   const network = [];
   const records = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.location().url + ': ' + m.text()); });
   page.on('requestfailed', (r) => network.push(r.url() + ': ' + ((r.failure() && r.failure().errorText) || '')));
   page.on('response', (r) => { if (r.status() >= 400) network.push(r.status() + ' ' + r.url()); });
   await page.setViewport({width: 1440, height: 1000});
@@ -33,11 +34,7 @@ function editor(page, cfg) {
   let activeDevice = 'desktop';
 
   const settled = async () => {
-    await page.waitForFunction((sel) => {
-      const frame = document.querySelector('#wb-canvas');
-      const doc = frame && frame.contentDocument;
-      return !!doc && !!doc.querySelector(sel) && !frame.dataset.geometryValidating && !window.__wb._geometryPendingPatch;
-    }, {}, rootSelector);
+    await canvasReady(page, rootSelector);
     try {
       await page.waitForNetworkIdle({idleTime: 180, timeout: 3000}).catch(()=>{});
     } catch (e) {
@@ -46,9 +43,8 @@ function editor(page, cfg) {
   };
 
   const checkDevice = async (label) => {
-    const width = DEVICE_WIDTH[activeDevice];
-    await page.waitForFunction((device, w) => window.__wb && window.__wb.device === device && document.querySelector('#wb-canvas').contentWindow.innerWidth === w, {}, activeDevice, width);
-    const actual = await page.evaluate(() => ({device: window.__wb.device, width: document.querySelector('#wb-canvas').contentWindow.innerWidth, shell: innerWidth}));
+    const width = activeDevice === 'desktop' ? await desktopWidth(page) : DEVICE_WIDTH[activeDevice];
+    const actual = await deviceState(page, activeDevice, width);
     assert.deepEqual(actual, {device: activeDevice, width, shell: 1440}, label + ' 真实设备与外壳');
     records.push({label, actual});
   };
@@ -100,6 +96,7 @@ function editor(page, cfg) {
     const tab = await tabWithField(label);
     const before = await state();
     const el = await fieldHandle(label);
+    await revealControl(el);
     await el.click();
     await page.keyboard.down('Control');
     await page.keyboard.press('A');
@@ -126,6 +123,7 @@ function editor(page, cfg) {
     const response = page.waitForResponse((r) => r.url().endsWith('/api/page/draft/save'));
     await page.click('#wb-save-draft');
     assert.equal((await response).status(), 200, '保存草稿未返回 200');
+    await page.waitForFunction(() => !window.__wb.busy && window.__wb.saveState === "saved");
     await page.reload();
     await settled();
     assert.equal(await page.evaluate(() => JSON.stringify(window.__wb.doc)), saved, label + ' 保存重开后文档不一致');
