@@ -50,7 +50,7 @@
 
     {* 关键词由服务端先筛选再分页；清除只移除筛选，保留每页条数与工程上下文。 *}
     <section x-list-filter>
-    <form class="filter-fields" method="get" action="/admin/articles" data-auto-filter>
+    <form class="filter-fields" method="get" action="/admin/articles" data-auto-filter data-filter-scope="projectId" data-filter-dependent="categoryId">
         <input type="hidden" name="limit" :value="limit">
         {{if len(projects) > 1}}
         {{yield projectFilter(id="article-filter-project", projects=projects, selected=projectID, name="projectId", label=t("artsProject", "工程"))}}

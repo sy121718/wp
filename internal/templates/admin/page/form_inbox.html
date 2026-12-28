@@ -16,7 +16,7 @@
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
     <section x-if='hasProjects || hasForms || box.PageID != ""' x-list-filter>
-    <form class="filter-fields" action="/admin/pages/form-inbox" method="get" data-auto-filter>
+    <form class="filter-fields" action="/admin/pages/form-inbox" method="get" data-auto-filter data-filter-scope="project" data-filter-dependent="siteId">
         {{if box.PageID != ""}}
             <input type="hidden" name="pageId" :value="box.PageID">
             <input type="hidden" name="locale" :value="box.Locale">
@@ -32,7 +32,7 @@
             <option value="" t="formNoteAllSite">全部站点</option>
             <option x-for="site in box.Sites" :value="site.ID">{{site.Name}}</option>
         </select>
-        <input class="form-input" x-field filter id="inbox-keyword" type="search" name="keyword" maxlength="120" :value="box.Keyword" t:label="formFind|搜索收件" t:placeholder="formFindHint|提交内容、来源路径或表单实例">
+        <input class="form-input" x-search id="inbox-keyword" type="search" name="keyword" maxlength="120" :value="box.Keyword" t:label="formFind|搜索收件" t:placeholder="formFindHint|提交内容、来源路径或表单实例">
         <select x-segmented name="status" :value="curStatus" t:label="formInboxSt|状态">
             <option value="" t="formNormal">收件箱</option>
             <option value="unread" t="formStUnread">未读</option>
@@ -40,8 +40,11 @@
             <option value="handled" t="formStHandled">已处理</option>
             <option x-if="box.SpamEnabled" value="spam" t="formSpam">垃圾箱</option>
         </select>
-        {{resetHref := "/admin/pages/form-inbox"}}{{if box.PageID != ""}}{{resetHref = queryURL("/admin/pages/form-inbox", "pageId", box.PageID, "locale", box.Locale)}}{{end}}
-        <a x-filter-reset :href="resetHref" :active='curStatus != "" || box.Keyword != "" || (box.PageID == "" && box.SiteID != "")'></a>
+        {{resetHref := queryURL("/admin/pages/form-inbox", "project", box.ProjectID, "siteId", box.SiteID)}}
+        {{if box.PageID != ""}}
+            {{resetHref = queryURL("/admin/pages/form-inbox", "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance)}}
+        {{end}}
+        <a x-filter-reset :href="resetHref" :active='curStatus != "" || box.Keyword != ""'></a>
     </form>
     </section>
 

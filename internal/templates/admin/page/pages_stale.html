@@ -22,7 +22,7 @@
             <input type="hidden" name="project" :value="selectedProj">
             {{end}}
             <input x-search type="search" class="form-input" id="stale-keyword-filter" name="keyword" :value="filterKW" t:placeholder="pgStaleKwPh|路径 / 工程" t:label="pgFilterKwLbl|路径关键字">
-            <a x-filter-reset :href='route("admin.page.stale")' :active='(selectedProj != "" || filterKW != "")'></a>
+            <a x-filter-reset :href='route("admin.page.stale", "project", selectedProj)' :active='filterKW != ""'></a>
         </form>
     </section>
 

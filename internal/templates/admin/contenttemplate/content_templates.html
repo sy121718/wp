@@ -66,6 +66,7 @@
                 </optgroup>
             </select>
         <input x-field filter t:label="tplFltKw|关键词" type="search" class="form-input filter-search" id="ct-filter-keyword" data-filter-input t:placeholder="tplFltKwPh|模板名称 / 实体类型" autocomplete="off">
+        <a x-filter-reset :href='queryURL(base, "project", selectedProject, "category", cat)' :active='.EntityType != ""'></a>
     </form>
     </section>
 

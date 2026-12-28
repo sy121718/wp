@@ -18,6 +18,7 @@
 {{hasActions := canEdit || canReadInbox || canTranslate || canDelete}}
 {{selectedProject := .["SelectedProject"]}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
+{{resetHref := route("admin.page.index", "project", selectedProject, "siteId", selectedSiteID)}}
 {{selectedLang := .SelectedLang ?? ""}}
 {{filterKeyword := .FilterKeyword ?? ""}}
 {{langFilter := len(.LangOptions) > 1}}
@@ -65,7 +66,7 @@
                         <option value="excluded" t="pgLangsExcl">已排除（不产出）</option>
                     </select>
                 {{end}}
-                <a x-filter-reset :href='route("admin.page.index", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
+                <a x-filter-reset :href="resetHref" :active="(.HasFilter ?? false)"></a>
             </form>
         </section>
 
@@ -149,7 +150,7 @@
                         <p class="empty-title" t="pgListNilPrjTtl">这个站点工程还没有页面</p>
                         <div class="empty-actions">
                             <a x-can class="btn btn-primary" :href='route("admin.page.new", "project", selectedProject)'>＋ {{t("pgCreateHeading", "新建页面")}}</a>
-                            <a class="btn" href="{{ route("admin.page.index") }}" t="pgListFltReset">重置</a>
+                            <a class="btn" :href="resetHref" t="pgListFltReset">重置</a>
                         </div>
                         {{else}}
                         <p class="empty-title" t="pgListEmptyTtl">还没有页面</p>

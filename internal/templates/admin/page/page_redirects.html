@@ -26,7 +26,7 @@
 
     {{if selectedProject != ""}}
     <section x-list-filter>
-        <form class="filter-fields" method="get" action="/admin/page-redirects" data-auto-filter>
+        <form class="filter-fields" method="get" action="/admin/page-redirects" data-auto-filter data-filter-scope="project" data-filter-dependent="siteId">
             {{if len(projects) > 1}}
             {{yield projectFilter(id="project-select", projects=projects, selected=selectedProject, label=t("redirLblProject", "站点"))}}
             {{else}}
@@ -47,7 +47,7 @@
                 <option value="enabled" t="redirStateOn">启用</option>
                 <option value="disabled" t="redirStateOff">停用</option>
             </select>
-            <a x-filter-reset :href='route("admin.page.redirects", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
+            <a x-filter-reset :href='route("admin.page.redirects", "project", selectedProject, "siteId", selectedSiteID)' :active="(.HasFilter ?? false)"></a>
         </form>
     </section>
 
