@@ -1,10 +1,13 @@
 package templates
 
 import (
+	"errors"
 	"io/fs"
+	"net/http"
 	"os"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	jetpkg "go_wp/pkg/view/jet"
 	"go_wp/pkg/view/jet/jettest"
@@ -186,12 +189,25 @@ func TestEmbeddedStaticFSRejectsDirListing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("构建 embed 静态文件系统失败: %v", err)
 	}
-	dir, err := fsys.Open("/css")
-	if err != nil {
-		t.Skipf("embed 中没有 css 目录条目，跳过: %v", err)
-	}
-	defer func() { _ = dir.Close() }()
-	if _, err := dir.Readdir(0); err == nil {
-		t.Error("目录列表未被禁用：与 http.Dir(dir) 的语义不一致")
+	// 发布索引可以只暴露文件；同时用确实有目录的文件系统验证包装器。
+	withDir := noDirListFS{inner: http.FS(fstest.MapFS{"css/test.css": {Data: []byte("body{}")}})}
+	for _, tc := range []struct {
+		name         string
+		files        http.FileSystem
+		allowMissing bool
+	}{{"发布资源", fsys, true}, {"有目录的包装器", withDir, false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir, err := tc.files.Open("/css")
+			if tc.allowMissing && errors.Is(err, fs.ErrNotExist) {
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer dir.Close()
+			if entries, err := dir.Readdir(0); err == nil || len(entries) != 0 {
+				t.Fatalf("目录列表不可用时不应返回条目，得到 %v，err=%v", entries, err)
+			}
+		})
 	}
 }
