@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"golang.org/x/net/html"
 )
 
 // mediaGateSource 是本门禁自身在报告白名单过期时使用的路径。
@@ -105,9 +107,9 @@ var mediaBands = []mediaBandRule{
 		reason:    "富文本附件必须走媒体库：本文件不得自建上传请求",
 	},
 	{
-		path:      regexp.MustCompile(`^internal/module/ai/(?:dto/ai_workbench_resources_req|inbound/http/ai_workbench_resources_handle|service/ai_workbench_files)\.go$`),
+		path:      regexp.MustCompile(`^internal/module/(?:ai/(?:dto/ai_workbench_resources_req|inbound/http/ai_workbench_resources_handle|service/(?:ai_workbench_files|ai_replica))|skill/(?:dto/skill_req|inbound/http/skill_handle|service/skill_repository)|order/(?:dto/order_tracking_req|inbound/http/order_shipment_handle|service/order_tracking))\.go$`),
 		forbidden: regexp.MustCompile(`\b(?:os\.(?:Create|CreateTemp|OpenFile|WriteFile)|ioutil\.(?:WriteFile|TempFile)|\w+\.(?:SaveUploadedFile|Upload|PutObject|Save|SaveAs|WriteFile))\s*\(`),
-		reason:    "工作台文档导入仅限量读取并提取文本，不得落盘或上传",
+		reason:    "临时文档导入仅限量读取并解析，原文件不得落盘或上传",
 	},
 }
 
@@ -153,16 +155,63 @@ func mediaRegexHits(src string, rx *regexp.Regexp) []mediaViolation {
 	return out
 }
 
-const workbenchImportDTO = "internal/module/ai/dto/ai_workbench_resources_req.go"
+const (
+	trackingImportDTO    = "internal/module/order/dto/order_tracking_req.go"
+	trackingImportForm   = "internal/templates/admin/order/orders.html"
+	workbenchImportDTO   = "internal/module/ai/dto/ai_workbench_resources_req.go"
+	replicaImportService = "internal/module/ai/service/ai_replica.go"
+	skillImportDTO       = "internal/module/skill/dto/skill_req.go"
+	replicaImportForm    = "internal/templates/admin/ai/components/replica.html"
+	skillImportForm      = "internal/templates/admin/ai/skills.html"
+)
 
-// 工作台导入只读取一份临时文档。仅忽略已审计的字段类型，保留同行及其余源码检查。
-func maskWorkbenchImportHeader(src string) string {
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, workbenchImportDTO, src, parser.SkipObjectResolution)
-	if err != nil || file.Name.Name != "aidto" {
+// 只匹配当前导入协议中限一份的临时文档。保留同行其他类型、读取和上传调用。
+func maskDocumentHeaders(path, src string) string {
+	headerType := "[]*multipart.FileHeader"
+	var pkg string
+	var fields map[string]string
+	switch path {
+	case workbenchImportDTO:
+		pkg = "aidto"
+		fields = map[string]string{
+			"WorkbenchFileImportReq.Files":       `form:"file" binding:"required,len=1"`,
+			"WorkbenchReplicaReq.Snapshot":       `form:"snapshot" binding:"max=1"`,
+			"WorkbenchReplicaReq.MobileSnapshot": `form:"mobileSnapshot" binding:"max=1"`,
+		}
+	case trackingImportDTO:
+		pkg = "orderdto"
+		headerType = "*multipart.FileHeader"
+		fields = map[string]string{"TrackingUploadReq.File": `form:"file"`}
+	case skillImportDTO:
+		pkg = "skilldto"
+		fields = map[string]string{"RepositoryPreviewReq.Archive": `form:"archive" binding:"max=1"`}
+	case replicaImportService:
+		pkg = "aiservice"
+	default:
 		return src
 	}
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, path, src, parser.SkipObjectResolution)
+	if err != nil || file.Name.Name != pkg {
+		return src
+	}
+	out := []byte(src)
+	mask := func(position ast.Expr) {
+		start, end := fset.PositionFor(position.Pos(), false).Offset, fset.PositionFor(position.End(), false).Offset
+		if src[start:end] == headerType {
+			for i := start; i < end; i++ {
+				out[i] = ' '
+			}
+		}
+	}
 	for _, decl := range file.Decls {
+		if fn, ok := decl.(*ast.FuncDecl); ok && path == replicaImportService && fn.Recv == nil && fn.Name.Name == "readReplicaFile" && fn.Body != nil {
+			start, end := fset.PositionFor(fn.Pos(), false).Offset, fset.PositionFor(fn.Body.Pos(), false).Offset
+			if strings.TrimSpace(src[start:end]) == "func readReplicaFile(files []*multipart.FileHeader, remaining int) ([]byte, error)" {
+				mask(fn.Type.Params.List[0].Type)
+			}
+			continue
+		}
 		group, ok := decl.(*ast.GenDecl)
 		if !ok || group.Tok != token.TYPE {
 			continue
@@ -170,29 +219,94 @@ func maskWorkbenchImportHeader(src string) string {
 		for _, spec := range group.Specs {
 			typ := spec.(*ast.TypeSpec)
 			st, ok := typ.Type.(*ast.StructType)
-			if !ok || typ.Name.Name != "WorkbenchFileImportReq" || len(st.Fields.List) != 1 {
+			if !ok || typ.Name.Name == "WorkbenchFileImportReq" && len(st.Fields.List) != 1 {
 				continue
 			}
-			field := st.Fields.List[0]
-			if len(field.Names) != 1 || field.Names[0].Name != "Files" || field.Tag == nil ||
-				field.Tag.Value != "`form:\"file\" binding:\"required,len=1\"`" {
-				continue
-			}
-			start, end := fset.PositionFor(field.Type.Pos(), false).Offset, fset.PositionFor(field.Type.End(), false).Offset
-			if src[start:end] == "[]*multipart.FileHeader" {
-				return src[:start] + src[end:]
+			for _, field := range st.Fields.List {
+				if len(field.Names) != 1 || field.Tag == nil {
+					continue
+				}
+				key := typ.Name.Name + "." + field.Names[0].Name
+				if tag, ok := fields[key]; ok && field.Tag.Value == "`"+tag+"`" {
+					mask(field.Type)
+					delete(fields, key)
+				}
 			}
 		}
 	}
-	return src
+	return string(out)
+}
+
+// 文件输入必须属于指定的文档预览表单，不能多选、改绑表单或把 MIME 范围放宽到媒体。
+func maskDocumentInputs(path, src string) string {
+	var action string
+	var accept map[string]string
+	switch path {
+	case replicaImportForm:
+		action = "/admin/ai/workbench/replica"
+		accept = map[string]string{"snapshot": ".mhtml,.mht,.html,.htm", "mobileSnapshot": ".mhtml,.mht"}
+	case trackingImportForm:
+		action = "/admin/orders/tracking/preview"
+		accept = map[string]string{"file": ".csv,text/csv"}
+	case skillImportForm:
+		action = "/admin/ai/skills/preview"
+		accept = map[string]string{"archive": ".zip,application/zip"}
+	default:
+		return src
+	}
+	out := []byte(src)
+	z := html.NewTokenizer(strings.NewReader(src))
+	inForm := false
+	var offset int
+	for {
+		kind := z.Next()
+		if kind == html.ErrorToken {
+			break
+		}
+		start := offset
+		offset += len(z.Raw())
+		if kind != html.StartTagToken && kind != html.SelfClosingTagToken && kind != html.EndTagToken {
+			continue
+		}
+		tag := z.Token()
+		if tag.Data != "form" && tag.Data != "input" {
+			continue
+		}
+		attrs := map[string]string{}
+		valid := true
+		for _, attr := range tag.Attr {
+			if _, dup := attrs[attr.Key]; dup || strings.HasPrefix(attr.Key, ":") || attr.Key == "multiple" || attr.Key == "form" {
+				valid = false
+			}
+			attrs[attr.Key] = attr.Val
+		}
+		if tag.Data == "form" {
+			inForm = kind == html.StartTagToken && valid && attrs["method"] == "post" && attrs["action"] == action && attrs["enctype"] == "multipart/form-data"
+			continue
+		}
+		name := attrs["name"]
+		if !inForm || !valid || attrs["type"] != "file" || accept[name] == "" || attrs["accept"] != accept[name] {
+			continue
+		}
+		if hits := mediaFileInputRe.FindAllIndex(out[start:offset], 2); len(hits) == 1 {
+			for i := hits[0][0]; i < hits[0][1]; i++ {
+				out[start+i] = ' '
+			}
+			delete(accept, name)
+		}
+	}
+	return string(out)
 }
 
 // evaluateMediaSource 判定单个文件：返回违规与命中的白名单下标（未命中为 -1）。
 func evaluateMediaSource(relPath, ext, raw string, whitelist []mediaWhitelistEntry, bands []mediaBandRule) ([]mediaViolation, int) {
-	if relPath == workbenchImportDTO {
-		raw = maskWorkbenchImportHeader(raw)
+	if ext == ".go" {
+		raw = maskDocumentHeaders(relPath, raw)
 	}
 	src := stripMediaComments(raw, ext)
+	if ext == ".html" {
+		src = maskDocumentInputs(relPath, src)
+	}
 
 	whitelistHit := -1
 	for i, entry := range whitelist {
@@ -643,6 +757,49 @@ func TestMediaSingleSourceWorkbenchImportOnly(t *testing.T) {
 		{"internal/module/ai/inbound/http/ai_workbench_resources_handle.go", "c.SaveUploadedFile(file, path)", 1},
 	} {
 		got, hit := evaluateMediaSource(tc.path, ".go", tc.src, mediaWhitelist, mediaBands)
+		if hit >= 0 || len(got) != tc.want {
+			t.Errorf("%s %q 应检出 %d 处，实际 %+v，文件级豁免 %d", tc.path, tc.src, tc.want, got, hit)
+		}
+	}
+}
+
+func TestMediaSingleSourceTemporaryDocuments(t *testing.T) {
+	const tracking = "package orderdto\ntype TrackingUploadReq struct{ File *multipart.FileHeader `form:\"file\"` }"
+	const csvForm = `<form method="post" action="/admin/orders/tracking/preview" enctype="multipart/form-data"><input type="file" name="file" accept=".csv,text/csv">`
+	const replica = "package aidto\ntype WorkbenchReplicaReq struct{ Snapshot []*multipart.FileHeader `form:\"snapshot\" binding:\"max=1\"` }"
+	const archive = "package skilldto\ntype RepositoryPreviewReq struct{ Archive []*multipart.FileHeader `form:\"archive\" binding:\"max=1\"` }"
+	const reader = "package aiservice\nfunc readReplicaFile(files []*multipart.FileHeader, remaining int) ([]byte, error) {return io.ReadAll(io.LimitReader(reader, int64(remaining)+1))}"
+	const form = `<form method="post" action="/admin/ai/skills/preview" enctype="multipart/form-data">`
+	const input = `<input type="file" name="archive" accept=".zip,application/zip">`
+	for _, tc := range []struct {
+		path, src string
+		want      int
+	}{
+		{trackingImportDTO, tracking, 0},
+		{trackingImportDTO, strings.Replace(tracking, "*multipart", "[]*multipart", 1), 1},
+		{trackingImportForm, csvForm, 0},
+		{trackingImportForm, strings.Replace(csvForm, ".csv,text/csv", "image/png", 1), 1},
+		{trackingImportForm, strings.Replace(csvForm, "/preview", "/apply", 1), 1},
+		{"internal/module/order/service/order_tracking.go", "store.PutObject(file)", 1},
+		{workbenchImportDTO, replica, 0},
+		{skillImportDTO, archive, 0},
+		{skillImportDTO, strings.Replace(archive, "max=1", "max=2", 1), 1},
+		{workbenchImportDTO, strings.Replace(replica, "snapshot", "image", 1), 1},
+		{replicaImportService, reader, 0},
+		{replicaImportService, strings.Replace(reader, "readReplicaFile", "upload", 1), 1},
+		{replicaImportService, reader + "\nfunc f(){ store.Upload(body) }", 1},
+		{"internal/module/skill/service/skill_repository.go", "os.WriteFile(path,raw,0600)", 1},
+		{skillImportForm, form + input, 0},
+		{skillImportForm, form + input + input, 1},
+		{skillImportForm, form + "</form>" + input, 1},
+		{skillImportForm, form + strings.Replace(input, ".zip,application/zip", "image/*", 1), 1},
+		{skillImportForm, form + strings.Replace(input, "type=", "multiple type=", 1), 1},
+		{skillImportForm, form + strings.Replace(input, "type=", `form="other" type=`, 1), 1},
+		{skillImportForm, strings.Replace(form, "/preview", "/upload", 1) + input, 1},
+		{skillImportForm, form + input + "/api/media/upload", 1},
+		{replicaImportForm, form + input, 1},
+	} {
+		got, hit := evaluateMediaSource(tc.path, filepath.Ext(tc.path), tc.src, mediaWhitelist, mediaBands)
 		if hit >= 0 || len(got) != tc.want {
 			t.Errorf("%s %q 应检出 %d 处，实际 %+v，文件级豁免 %d", tc.path, tc.src, tc.want, got, hit)
 		}

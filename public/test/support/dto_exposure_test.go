@@ -18,6 +18,16 @@ func TestCredentialExposureRejectsDisguisedTokens(t *testing.T) {
 		{"other", "type SessionTelemetryResp struct{ TotalTokens int64 `json:\"totalTokens\"` }", false},
 		{"project", "type SiteDomainResp struct{ VerifyToken string `json:\"verifyToken\"` }", true},
 		{"project", "type SiteDomainResp struct{ VerifyToken string `json:\"apiToken\"` }", false},
+		{"ai", "type BrowserJobResp struct{ Token string `json:\"token\"` }", true},
+		{"other", "type BrowserJobResp struct{ Token string `json:\"token\"` }", false},
+		{"ai", "type BrowserJobResp struct{ Token string `json:\"apiToken\"` }", false},
+		{"ai", "type BrowserJobResp struct{ Token int `json:\"token\"` }", false},
+		{"ai", "type BrowserJobResp struct{ AccessToken string `json:\"token\"` }", false},
+		{"cart", "type CheckoutQuoteResp struct{ QuoteToken string `json:\"quoteToken\"` }", true},
+		{"other", "type CheckoutQuoteResp struct{ QuoteToken string `json:\"quoteToken\"` }", false},
+		{"cart", "type CheckoutQuoteResp struct{ QuoteToken string `json:\"apiToken\"` }", false},
+		{"cart", "type CheckoutQuoteResp struct{ QuoteToken int `json:\"quoteToken\"` }", false},
+		{"cart", "type CheckoutQuoteResp struct{ AccessToken string `json:\"quoteToken\"` }", false},
 		// 视图仍可按字段名映射 JSON 忽略的导出字段。
 		{"sysconfig", "type CDNSettings struct{ CFAPIToken string `json:\"-\"` }", false},
 	} {

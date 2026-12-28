@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -147,7 +148,45 @@ var allowedPkgDirs = map[string]struct{}{
 	"web":        {}, // T56 HTTP 底座（标准库 net/http，见 web_base_test.go）
 	"ratelimit":  {}, // T70 限流桶存储（无业务语义、无页面语义，从 pkg/middleware 下沉）
 	"csp":        {}, // CSP 策略拼装与请求级 nonce 传递（安全头与视图渲染共享，无业务语义）
+	"geoip":      {}, // 本地 MMDB 国家查询
+	"waf":        {}, // Coraza 与 CRS 请求观察引擎
+	"skillrepo":  {}, // 公开技能仓库归档解析及文本读取
 	"im":         {}, // IM 长连接与开放平台消息协议驱动（飞书/钉钉/企微智能机器人，无业务语义）
+}
+
+// 纯请求观察、地理定位和归档解析不负责页面或模板渲染。
+func pageRendererImport(path string) bool {
+	for _, base := range []string{"html/template", "go_wp/pkg/view", "go_wp/internal/templates"} {
+		if path == base || strings.HasPrefix(path, base+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+func TestInfrastructurePackagesDoNotRenderPages(t *testing.T) {
+	for _, path := range []string{"html/template", "go_wp/pkg/view/jet", "go_wp/internal/templates"} {
+		if !pageRendererImport(path) {
+			t.Errorf("未识别页面渲染依赖 %q", path)
+		}
+	}
+	for _, dir := range []string{"geoip", "waf", "skillrepo"} {
+		for _, file := range goFilesUnder(t, filepath.Join(repoRoot(t), "pkg", dir), func(path string) bool { return !strings.HasSuffix(path, "_test.go") }) {
+			f, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ImportsOnly)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, imp := range f.Imports {
+				path, err := strconv.Unquote(imp.Path.Value)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if pageRendererImport(path) {
+					t.Errorf("%s 不应依赖页面渲染包 %s", file, path)
+				}
+			}
+		}
+	}
 }
 
 func TestPkgHasNoPageHelperPackages(t *testing.T) {

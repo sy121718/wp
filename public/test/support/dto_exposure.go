@@ -79,8 +79,12 @@ var defaultDTOExposureAllow = map[string]string{
 	"AvailableChannel.ClientToken": "卡组件前端 SDK 初始化用的一次性客户端令牌（如 wintopay_card 经 /v3/merchants/token 实时换取的短效 iframe 挂载令牌），专供结账页浏览器初始化卡输入框，不含商户私钥或 API 凭据",
 }
 
-// 只识别实际输出的数值计量和域名 TXT 挑战。字段类型、所属包或 JSON 名改变均须重新检查。
+// 识别计量、公开挑战和限定用途的客户端回传值。字段类型、所属包或 JSON 名改变均须重新检查。
 func isPublicTokenFact(pkg, key, kind, jsonName string) bool {
+	if pkg == "internal/module/cart/dto" {
+		// 报价确认回传签名，结账时重校验工程、站点、下单人、价格和有效期。
+		return key == "CheckoutQuoteResp.QuoteToken" && kind == "string" && jsonName == "quoteToken"
+	}
 	if pkg == "internal/module/project/dto" {
 		// 绑定域名时，站点管理员必须把这个公开值写到 DNS。
 		return key == "SiteDomainResp.VerifyToken" && kind == "string" && jsonName == "verifyToken"
@@ -93,6 +97,9 @@ func isPublicTokenFact(pkg, key, kind, jsonName string) bool {
 		return false
 	}
 	switch key {
+	case "BrowserJobResp.Token":
+		// 浏览器只为已认领的单次任务回传随机值，提交还需校验操作者与页面范围。
+		return kind == "string"
 	case "SessionContextStatusResp.SystemToolsTokens", "SessionContextStatusResp.ConversationTokens",
 		"SessionContextStatusResp.UsedTokens", "SessionContextStatusResp.AvailableTokens", "WorkbenchCompactResp.SavedTokens",
 		"SessionTelemetryResp.UncachedTokens", "SessionTelemetryResp.TotalInputTokens", "SessionTelemetryResp.TotalOutputTokens",
