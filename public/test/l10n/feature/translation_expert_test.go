@@ -57,7 +57,7 @@ func TestTranslationExpertUsesOnlyCurrentProjectAndActor(t *testing.T) {
 	req := l10ndto.RolePreviewReq{ProjectID: pid, EntityType: l10n.EntityPage, EntityID: page, Lang: "en-US", SlotPath: "node/hd1/text"}
 	tr := &stubTranslator{text: map[string]string{req.SlotPath: "About our team"}}
 	svc := newAISvc(t, db, reg, tr, &spyInvalidator{}, pid)
-	svc.SetTranslator(tr, ai)
+	svc.SetTranslator(tr, aicontract.MarketRoleKeys, ai)
 	save := func(base, site string) aidto.ExpertProfile {
 		t.Helper()
 		p := aidto.ExpertProfile{Name: base, Instructions: "统一使用产品名称", Background: "品牌名为晴窗", Base: base, Enabled: true}

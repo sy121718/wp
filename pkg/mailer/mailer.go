@@ -100,3 +100,11 @@ func Send(ctx context.Context, s Sender, msg *Message) (*Result, error) {
 	}
 	return s.Send(ctx, msg)
 }
+
+// NoticeOutcome 区分提供方接收、明确未发送和结果未知；accepted不代表最终送达。
+type NoticeOutcome struct {
+	State             string
+	FailureKind       string
+	ProviderMessageID string
+	Retryable         bool
+}

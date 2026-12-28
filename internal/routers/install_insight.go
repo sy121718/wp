@@ -209,7 +209,7 @@ func (a *assembly) installInsight(w *moduleWiring) {
 	// 将 IM 机器人未命中管理员命令前的入站消息先交由在线客服匹配访客会话与坐席上下线指令。
 	w.imbot.Service.SetSecondaryInboundHandler(w.livechat.Service.HandleIMInbound)
 	// l10n 是基础层，不能 import ai；由组合根把 AI 侧实现的槽位翻译端口接上。
-	w.l10n.SetTranslator(l10ntranslator.New(w.ai.Service), w.ai.Service)
+	w.l10n.SetTranslator(l10ntranslator.New(w.ai.Service), aicontract.MarketRoleKeys, w.ai.Service)
 	w.workbench = workbenchhttp.NewWorkbenchModule(workbenchhttp.WorkbenchDeps{
 		Platform: w.platform,
 		Pages:    w.pageSvc, Blocks: w.blocks.Service, Templates: w.templates.Service,

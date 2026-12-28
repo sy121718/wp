@@ -121,7 +121,7 @@ func (s *Service) entityDetail(ctx context.Context, projectID, entityType, entit
 				return detail, err
 			}
 			editor.AIReady = true
-			prepareRoleChoices(editor, slots)
+			s.prepareRoleChoices(editor, slots)
 			editor.AIBatchLimit = setting.BatchLimit
 			editor.AIEligible = plan.byLang[lang]
 			editor.AIEligibleAll = plan.total

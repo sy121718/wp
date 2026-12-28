@@ -9,7 +9,6 @@ import (
 
 	"gorm.io/gorm"
 
-	aicontract "go_wp/internal/module/ai/contract"
 	l10ndto "go_wp/internal/module/l10n/dto"
 	l10nenums "go_wp/internal/module/l10n/enums"
 	"go_wp/pkg/l10n"
@@ -40,11 +39,11 @@ func previewableSlot(slot l10n.SourceSlot) bool {
 	return false
 }
 
-func prepareRoleChoices(editor *l10ndto.EditorFacts, slots []l10n.SourceSlot) {
-	if !editor.AILangEnabled {
+func (s *Service) prepareRoleChoices(editor *l10ndto.EditorFacts, slots []l10n.SourceSlot) {
+	if !editor.AILangEnabled || s.roleKeys == nil {
 		return
 	}
-	editor.AIRoles = aicontract.MarketRoleKeys(editor.Lang)
+	editor.AIRoles = s.roleKeys(editor.Lang)
 	editor.AIRoleMaxRunes = roleSourceLimit
 	for _, slot := range slots {
 		if previewableSlot(slot) {
@@ -56,12 +55,12 @@ func prepareRoleChoices(editor *l10ndto.EditorFacts, slots []l10n.SourceSlot) {
 
 // PreviewRole 复用工作台的市场角色。只在短事务内读取原文和工程模型配置，事务外请求模型。
 func (s *Service) PreviewRole(ctx context.Context, req l10ndto.RolePreviewReq) (*RolePreview, error) {
-	if !s.TranslatorReady() {
+	if !s.TranslatorReady() || s.roleKeys == nil {
 		return nil, l10nenums.Err(l10nenums.ErrNoAI)
 	}
 	personal := strings.HasPrefix(req.Role, "expert:")
 	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityID) == "" ||
-		personal && s.experts == nil || !personal && !slices.Contains(aicontract.MarketRoleKeys(req.Lang), req.Role) {
+		personal && s.experts == nil || !personal && !slices.Contains(s.roleKeys(req.Lang), req.Role) {
 		return nil, l10nenums.BadRequest()
 	}
 	targets, err := s.translationLangs(ctx, req.ProjectID)
@@ -101,7 +100,7 @@ func (s *Service) PreviewRole(ctx context.Context, req l10ndto.RolePreviewReq) (
 		if e != nil {
 			return nil, e
 		}
-		if option.Ref != req.Role || preferences == "" || !slices.Contains(aicontract.MarketRoleKeys(in.Lang), option.Base) {
+		if option.Ref != req.Role || preferences == "" || !slices.Contains(s.roleKeys(in.Lang), option.Base) {
 			return nil, l10nenums.BadRequest()
 		}
 		in.Role, in.RolePreferences, expertName = option.Base, preferences, option.Name

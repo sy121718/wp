@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	mailcontract "go_wp/internal/module/mail/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
@@ -101,13 +100,13 @@ func (s *Service) handleFormNotice(ctx context.Context, raw []byte) error {
 	input, outcome, sendErr := s.prepareFormNotice(ctx, notification, submission)
 	if sendErr == nil && outcome.State == "" {
 		if s.formNoticeSender == nil {
-			outcome = mailcontract.NoticeOutcome{State: "failed", FailureKind: "sender_unavailable"}
+			outcome = presentationcontract.NoticeOutcome{State: "failed", FailureKind: "sender_unavailable"}
 		} else {
 			outcome, sendErr = s.formNoticeSender.SendFormNoticeOnce(ctx, input)
 		}
 	}
 	if outcome.State == "" {
-		outcome = mailcontract.NoticeOutcome{State: "unknown", FailureKind: "delivery_unknown"}
+		outcome = presentationcontract.NoticeOutcome{State: "unknown", FailureKind: "delivery_unknown"}
 	}
 	if sendErr != nil {
 		logger.Scene("presentation.form-notice").With("notification", payload.ID).With("attempt", attemptID).Error(sendErr, "表单通知尝试未完成接收确认")
@@ -138,9 +137,9 @@ func (s *Service) handleFormNotice(ctx context.Context, raw []byte) error {
 	}
 	return nil
 }
-func (s *Service) prepareFormNotice(ctx context.Context, row *presentationmodel.FormNotification, submission *presentationmodel.FormSubmissionEntity) (*mailcontract.FormNoticeInput, mailcontract.NoticeOutcome, error) {
-	input := &mailcontract.FormNoticeInput{Identity: row.ID, Locale: submission.Locale, PagePath: submission.PagePath, Instance: submission.FormNodeID, SubmissionID: submission.ID}
-	failed := mailcontract.NoticeOutcome{State: "failed", FailureKind: "settings_unavailable", Retryable: true}
+func (s *Service) prepareFormNotice(ctx context.Context, row *presentationmodel.FormNotification, submission *presentationmodel.FormSubmissionEntity) (*presentationcontract.FormNoticeInput, presentationcontract.NoticeOutcome, error) {
+	input := &presentationcontract.FormNoticeInput{Identity: row.ID, Locale: submission.Locale, PagePath: submission.PagePath, Instance: submission.FormNodeID, SubmissionID: submission.ID}
+	failed := presentationcontract.NoticeOutcome{State: "failed", FailureKind: "settings_unavailable", Retryable: true}
 	if s.project == nil || s.sites == nil {
 		return input, failed, errors.New("通知工程或站点端口未接线")
 	}
@@ -172,12 +171,12 @@ func (s *Service) prepareFormNotice(ctx context.Context, row *presentationmodel.
 		input.To = strings.TrimSpace(projectSettings.ContactEmail)
 	}
 	if input.To == "" {
-		return input, mailcontract.NoticeOutcome{State: "blocked", FailureKind: "recipient_missing"}, nil
+		return input, presentationcontract.NoticeOutcome{State: "blocked", FailureKind: "recipient_missing"}, nil
 	}
 	if err := json.Unmarshal(submission.Payload, &input.Fields); err != nil {
-		return input, mailcontract.NoticeOutcome{State: "failed", FailureKind: "payload_invalid"}, err
+		return input, presentationcontract.NoticeOutcome{State: "failed", FailureKind: "payload_invalid"}, err
 	}
-	return input, mailcontract.NoticeOutcome{}, nil
+	return input, presentationcontract.NoticeOutcome{}, nil
 }
 
 // RetryFormNotification 只重排通知，绝不重复收件；unknown必须先由运营明确核对。

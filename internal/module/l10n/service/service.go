@@ -8,7 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
-	aicontract "go_wp/internal/module/ai/contract"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	l10nenums "go_wp/internal/module/l10n/enums"
 	l10nmodel "go_wp/internal/module/l10n/model"
 	"go_wp/pkg/cache"
@@ -70,7 +70,8 @@ type Service struct {
 	locales     func(ctx context.Context, projectID string) (langs []string, defaultLang string, err error)
 
 	translator     l10n.SlotTranslator
-	experts        aicontract.MarketExperts
+	roleKeys       func(string) []string
+	experts        l10ncontract.MarketExperts
 	jobs           *l10nmodel.JobModel
 	settings       *l10nmodel.SettingModel
 	projectIDs     func(ctx context.Context) ([]string, error)
@@ -144,11 +145,12 @@ func (s *Service) invalidateEntity(ctx context.Context, entityType, entityID str
 func (s *Service) TranslatorReady() bool { return s != nil && s.translator != nil }
 
 // SetTranslator 由组合根在 AI 模块装配完成后注入（装配期一次写入，worker 启动在其后）。
-func (s *Service) SetTranslator(t l10n.SlotTranslator, experts aicontract.MarketExperts) {
+func (s *Service) SetTranslator(t l10n.SlotTranslator, roleKeys func(string) []string, experts l10ncontract.MarketExperts) {
 	if s == nil {
 		return
 	}
 	s.translator = t
+	s.roleKeys = roleKeys
 	s.experts = experts
 }
 

@@ -38,6 +38,7 @@ func TestRolePreviewGuardsAndPreservesDraft(t *testing.T) {
 	tr := &stubTranslator{text: map[string]string{req.SlotPath: "About us"}}
 	inv := &spyInvalidator{}
 	svc := newAISvc(t, db, reg, tr, inv, pid)
+	svc.SetTranslator(tr, aicontract.MarketRoleKeys, nil)
 	if _, err := svc.SaveSettings(ctx, l10nservice.SettingsInput{ProjectID: pid, ProviderKey: "site-provider", Model: "site-model"}); err != nil {
 		t.Fatal(err)
 	}

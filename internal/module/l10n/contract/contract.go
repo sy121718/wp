@@ -84,3 +84,11 @@ type EditFacts struct {
 type EditReader interface {
 	EditFacts(ctx context.Context, projectID, entityType, entityID, lang string) (EditFacts, error)
 }
+
+type ExpertOption = l10ndto.ExpertOption
+
+// MarketExperts 在翻译原文的工程内检查当前账号。仅单次试写需要读取已隔离的角色偏好。
+type MarketExperts interface {
+	TranslationExperts(ctx context.Context, projectID, siteID, lang string) ([]ExpertOption, error)
+	TranslationExpert(ctx context.Context, projectID, siteID, lang, ref string) (ExpertOption, string, error)
+}
