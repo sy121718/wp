@@ -81,11 +81,7 @@ func assertCheckboxDOM(t *testing.T, markup, name, label, action string, stock b
 			t.Errorf("%s 的提交值或默认勾选态错误：%v", name, n.Attr)
 		}
 		caption := n.Parent
-		class := "sky-user-check"
-		if stock {
-			class = "checkbox"
-		}
-		if caption.DataAtom != atom.Label || present(caption, "for") || !has(caption, "class", class) || caption.LastChild.Type != html.TextNode || strings.TrimSpace(caption.LastChild.Data) != label {
+		if caption.DataAtom != atom.Label || present(caption, "for") || !has(caption, "class", "checkbox") || caption.LastChild.Type != html.TextNode || strings.TrimSpace(caption.LastChild.Data) != label {
 			t.Errorf("%s 的包裹标签或文案错误：%v", name, caption)
 		}
 		var owner, protected, drawer bool
