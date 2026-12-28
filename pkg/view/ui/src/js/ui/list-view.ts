@@ -1361,6 +1361,11 @@
         }
         for (var j = mobileFilterCleanups.length - 1; j >= 0; j--) {
             var item = mobileFilterCleanups[j];
+            // 防抖搜索保留筛选卡，换掉了带入口的列表卡。复用原抽屉及其中的表单。
+            if (item.card.isConnected && !item.button.isConnected) {
+                const actions = item.card.nextElementSibling?.querySelector(':scope.list-card .list-card-actions');
+                actions?.prepend(item.button);
+            }
             if (!item.card.isConnected || !item.button.isConnected) {
                 item.cleanup();
                 mobileFilterCleanups.splice(j, 1);
@@ -1379,6 +1384,8 @@
             var lbl = form.querySelector('label[for="' + id + '"]');
             if (lbl && lbl.textContent) { return lbl.textContent.trim(); }
         }
+        const aria = el.getAttribute('aria-label') || el.closest('[role="radiogroup"]')?.getAttribute('aria-label');
+        if (aria) return aria;
         var box = typeof el.closest === 'function' ? el.closest('.filter-field') : null;
         if (box) {
             var lbl2 = box.querySelector('label, .filter-axis-label');
@@ -1395,6 +1402,8 @@
         }
     }
 
+    const filterSummaries = new WeakMap<HTMLFormElement, HTMLElement>();
+
     function renderFilterSummary(form: HTMLFormElement) {
         if (typeof document.createElement !== 'function') { return; }
         var bar = typeof form.closest === 'function' ? form.closest('.filter-bar') : null;
@@ -1404,7 +1413,7 @@
         // 普通文本 / 搜索 / 日期输入
         Array.prototype.forEach.call(form.querySelectorAll<HTMLInputElement>('input[name]'), function (inp: HTMLInputElement) {
             var name = inp.name;
-            if (!name || (FILTER_SCOPE_KEYS as Record<string, boolean>)[name]) { return; }
+            if (inp.matches(':disabled') || !name || (FILTER_SCOPE_KEYS as Record<string, boolean>)[name]) { return; }
             var type = (inp.type || 'text').toLowerCase();
             if (type === 'hidden') {
                 // 仅展示带 data-filter-label 的显式业务隐藏筛选（如 attrKey/attrValue）。
@@ -1465,23 +1474,25 @@
         // 原生 select（单选/多选）
         Array.prototype.forEach.call(form.querySelectorAll<HTMLSelectElement>('select[name]'), function (sel: HTMLSelectElement) {
             var name = sel.name;
-            if (!name || (FILTER_SCOPE_KEYS as Record<string, boolean>)[name]) { return; }
+            if (sel.matches(':disabled') || !name || (FILTER_SCOPE_KEYS as Record<string, boolean>)[name]) { return; }
+            if (!sel.multiple && !Array.from(sel.options).some(option => !option.value && !option.disabled)) return;
             var label = filterFieldLabel(form, sel, name);
             Array.prototype.forEach.call(sel.selectedOptions || [], function (opt: HTMLOptionElement) {
                 if (!opt.value) { return; }
                 chips.push({
                     text: label + '：' + (opt.textContent || opt.value).trim(),
                     remove: function () {
-                        opt.selected = false;
+                        if (sel.multiple) opt.selected = false;
+                        else sel.value = '';
                         sel.dispatchEvent(new Event('change', { bubbles: true }));
                     }
                 });
             });
         });
 
-        var host = bar.querySelector<HTMLElement>('[data-filter-summary]');
+        var host = filterSummaries.get(form);
         if (chips.length === 0) {
-            if (host) { host.remove(); }
+            if (host) { host.remove(); filterSummaries.delete(form); }
             return;
         }
         if (!host) {
@@ -1490,6 +1501,7 @@
             host.setAttribute('data-filter-summary', '');
             host.setAttribute('role', 'status');
             host.setAttribute('aria-live', 'polite');
+            filterSummaries.set(form, host);
             bar.appendChild(host);
         }
         host.innerHTML = '';
@@ -1527,7 +1539,7 @@
     const ui = window.WBUI as WBUIRuntime;
     ui.register(scope => {
         if (scope instanceof Element) {
-            const selector = '.list-card, .filter-card, .filter-card form[data-auto-filter], table.data-table:not([data-table-labels-only] *)';
+            const selector = '.list-card, .filter-card, .filter-card form[data-auto-filter], .mobile-filter-body form[data-auto-filter], table.data-table:not([data-table-labels-only] *)';
             if (!scope.matches(selector) && !scope.querySelector(selector)) return;
         }
         pruneDetachedStates();
@@ -1537,7 +1549,7 @@
             if (filter instanceof HTMLElement && filter.matches('.filter-card')) setupMobileFilter(filter);
         });
         ui.eachInScope(scope, '.filter-card', setupMobileFilter);
-        ui.eachInScope<HTMLFormElement>(scope, '.filter-card form[data-auto-filter]', form => {
+        ui.eachInScope<HTMLFormElement>(scope, '.filter-card form[data-auto-filter], .mobile-filter-body form[data-auto-filter]', form => {
             renderFilterSummary(form);
             if (!form.hasAttribute('data-filter-summary-bound')) {
                 form.setAttribute('data-filter-summary-bound', '1');

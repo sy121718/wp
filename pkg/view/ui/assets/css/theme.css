@@ -1127,24 +1127,24 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     display: flex; flex-wrap: wrap; align-items: center;
     min-width: 0; gap: inherit;
 }
-.filter-panel .wb-seg { min-width: 0; flex-wrap: wrap; }
-.filter-panel .wb-seg-item > span { white-space: normal; overflow-wrap: anywhere; }
-.filter-panel ~ .filter-summary {
+.filter-fields .wb-seg { min-width: 0; flex-wrap: wrap; }
+.filter-fields .wb-seg-item > span { white-space: normal; overflow-wrap: anywhere; }
+.filter-fields ~ .filter-summary {
     flex: 1 1 100%; min-width: 0; padding: var(--ui-sp-sm) 0 0;
 }
-.filter-panel ~ .filter-summary .filter-chip { overflow-wrap: anywhere; }
-.filter-panel ~ .filter-summary .filter-chip-remove { flex: none; }
-.filter-panel ~ .filter-summary :is(.filter-chip-remove, .filter-summary-clear):focus-visible {
+.filter-fields ~ .filter-summary .filter-chip { overflow-wrap: anywhere; }
+.filter-fields ~ .filter-summary .filter-chip-remove { flex: none; }
+.filter-fields ~ .filter-summary :is(.filter-chip-remove, .filter-summary-clear):focus-visible {
     outline: 2px solid var(--sky-c-primary); outline-offset: 2px;
 }
 @media (max-width: 720px) {
     .filter-panel .filter-split {
         width: 100%; flex-direction: column; align-items: stretch;
     }
-    .filter-panel .filter-field { flex-wrap: wrap; }
-    .filter-panel .wb-seg { flex: 1 1 auto; }
-    .filter-panel .wb-seg-item { flex: 1 1 auto; min-height: 34px; }
-    .filter-panel ~ .filter-summary .filter-chip-remove { width: 26px; height: 26px; }
+    .filter-fields .filter-field { flex-wrap: wrap; }
+    .filter-fields .wb-seg { flex: 1 1 auto; }
+    .filter-fields .wb-seg-item { flex: 1 1 auto; min-height: 34px; }
+    .filter-fields ~ .filter-summary .filter-chip-remove { width: 26px; height: 26px; }
 }
 /* 第四轮修正（2026-09-23 实测，前一轮的写法会溢出重叠）：
    `.filter-field` 是 shrink-to-fit 的 flex item，而内部控件原先写的是 `width: min(100%, 200px)`
@@ -2692,14 +2692,6 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
     .ai-fab { right: var(--sp-md); bottom: var(--sp-md); }
 }
 
-/* 筛选条：生效区间回显。放在 .filter-bar 之内、表单之外，
-   因为它描述的是「服务端实际用了什么」，不是可编辑的输入。 */
-.filter-hint {
-    margin: var(--ui-sp-xs) 0 0;
-    font-size: 0.8125rem;
-    color: var(--sky-c-text-mute);
-    font-variant-numeric: tabular-nums;
-}
 /* AI 访问令牌：权限点默认折叠并按模块网格排列，避免一屏铺满上百个勾选框。 */
 .scope-picker { margin: 2px 0 12px; }
 .scope-picker > summary { cursor: pointer; font-size: 0.8125rem; font-weight: 600; }

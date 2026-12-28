@@ -312,3 +312,54 @@ test('只读表格、动态列表和首次导出分开加载，退出卡片视�
     assert.equal(await page.evaluate(() => window.signal.aborted), true);
     assert.equal(await page.$$eval('.list-card tbody tr', rows => rows.length), 1);
 });
+
+test('嵌套列表在移动抽屉搜索后保留入口、条件摘要及工程级联', async () => {
+    const auto = fs.readFileSync(path.join(repoRoot, 'pkg/view/ui/assets/js/ui/auto_filter.js'), 'utf8');
+    const requests = [];
+    const server = http.createServer((req, res) => {
+        const url = new URL(req.url, 'http://localhost');
+        if (url.pathname === '/items') requests.push(url.searchParams);
+        res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'});
+        res.end(`<!doctype html><style>${themeCss}\n${uiCss}</style>
+        <main id="adminMainContent"><div class="stack">
+          <div class="stack"><div class="filter-card"></div><div id="other">独立区域</div></div>
+          <div class="stack"><section class="filter-card"><div class="filter-bar">
+            <form action="/items" data-auto-filter class="filter-fields" data-filter-scope="project" data-filter-dependent="siteId tag">
+              <select name="project"><option>A</option><option>B</option></select>
+              <input type="hidden" name="siteId" value="s1"><input type="hidden" name="tag" value="t1">
+              <div data-wb-search data-debounce="40"><input type="search" name="q" aria-label="关键词"></div>
+              <input disabled name="hiddenField" value="禁用">
+              <select name="status" data-wb-search="auto" aria-label="状态">
+                <option value="ready" selected>可用</option><option value="">全部</option>
+              </select>
+              <a data-filter-reset href="/items?project=A&siteId=s1">重置</a>
+            </form></div></section>
+            <section class="list-card"><div class="list-card-actions"></div><p id="result">${url.searchParams.has('q') ? '已刷新' : '初始'}</p></section>
+          </div></div></main><script>${listJs + '\n' + auto}</script>`);
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const browser = await puppeteer.launch({executablePath:chromePath, headless:true, args:['--no-sandbox']});
+    try {
+        const page = await browser.newPage();
+        await page.setViewport({width:375,height:800});
+        const href = 'http://127.0.0.1:' + server.address().port + '/items';
+        await page.goto(href);
+        await page.click('[data-mobile-filter-toggle]');
+        await page.evaluate(() => { document.querySelector('#other').dataset.keep = '1'; });
+        await page.type('[name=q]', 'cup');
+        await page.waitForFunction(() => document.querySelector('#result')?.textContent === '已刷新', {timeout:4000});
+        assert.equal(await page.$eval('#other', el => el.dataset.keep), '1');
+        assert.deepEqual(await page.$$eval('.filter-chip', els => els.map(el => el.firstChild.textContent)), ['关键词：cup','状态：可用']);
+        await page.click('[data-mobile-filter-close]');
+        await page.click('[data-mobile-filter-toggle]');
+        await Promise.all([page.waitForNavigation({timeout:4000}),page.click('.filter-chip:last-of-type button')]);
+        assert.deepEqual(Object.fromEntries(requests.at(-1)), {project:'A',siteId:'s1',tag:'t1',q:'cup'});
+        await page.click('[data-mobile-filter-toggle]');
+        await Promise.all([page.waitForNavigation({timeout:4000}),page.select('[name=project]', 'B')]);
+        assert.deepEqual(Object.fromEntries(requests.at(-1)), {project:'B',status:'ready'});
+        assert.equal(requests.length,4);
+    } finally {
+        await browser.close();
+        server.close();
+    }
+});

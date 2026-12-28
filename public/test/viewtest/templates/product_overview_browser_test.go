@@ -91,7 +91,7 @@ func TestProductOverviewFiltersBrowser(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	wait := func(expr string) { t.Helper(); must(s.WaitFor(expr, 5*time.Second)) }
+	wait := func(expr string) { t.Helper(); must(s.WaitFor("Boolean("+expr+")", 5*time.Second)) }
 	click := func(sel string) { t.Helper(); must(s.Click(sel, 4*time.Second)) }
 	must(s.Navigate(start))
 	wait(`!!document.querySelector("#po-filter .wbd-trigger")`)

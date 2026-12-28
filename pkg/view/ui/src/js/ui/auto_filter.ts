@@ -18,6 +18,9 @@
     var refreshSeq = new WeakMap<HTMLFormElement, number>();
     var lastCommittedUrls = new WeakMap<HTMLFormElement, string>();
 
+    // 移动端会把筛选栏移入抽屉，保留原卡片以定位对应列表。
+    const filterCards = new WeakMap<HTMLFormElement, HTMLElement>();
+
     function emptyPresetNames(form: HTMLFormElement): Set<string> {
         var skip = new Set<string>();
         var ranges = form.querySelectorAll<HTMLElement>('[data-wb-daterange]');
@@ -65,10 +68,14 @@
 
     function navigate(form: HTMLFormElement, submitter?: HTMLElement | null): void {
         var url = buildFilterURL(form, submitter);
+        if (!form.reportValidity()) return;
+        refreshSeq.set(form, (refreshSeq.get(form) || 0) + 1);
+        pendingControllers.get(form)?.abort();
         if (global.location) { global.location.assign(url); }
     }
 
     function liveRefresh(form: HTMLFormElement): void {
+        if (!form.isConnected || !form.reportValidity()) return;
         var url = buildFilterURL(form);
         if (typeof fetch !== 'function' || typeof DOMParser !== 'function') {
             navigate(form);
@@ -90,15 +97,22 @@
             return resp.text();
         }).then(function (html) {
             // 旧响应晚到时（即便运行时未中止 fetch）也不得覆盖最新筛选结果。
-            if (refreshSeq.get(form) !== seq) { return; }
+            if (!form.isConnected || refreshSeq.get(form) !== seq) { return; }
             var doc = new DOMParser().parseFromString(html, 'text/html');
             var curMain = document.getElementById('adminMainContent');
             var nextMain = doc.getElementById('adminMainContent');
-            var curStack = curMain ? curMain.querySelector<HTMLElement>('.stack') : null;
-            var nextStack = nextMain ? nextMain.querySelector<HTMLElement>('.stack') : null;
-            var curFilterCard = curStack ? curStack.querySelector<HTMLElement>('.filter-card') : null;
-            var nextFilterCard = nextStack ? nextStack.querySelector<HTMLElement>('.filter-card') : null;
-            if (!curStack || !nextStack || !curFilterCard || !nextFilterCard) {
+            const curFilterCard = filterCards.get(form) || form.closest<HTMLElement>('.filter-card');
+            const cards = Array.from(curMain?.querySelectorAll('.filter-card') || []);
+            const index = curFilterCard ? cards.indexOf(curFilterCard) : -1;
+            const nextCards = nextMain?.querySelectorAll<HTMLElement>('.filter-card');
+            const nextFilterCard = nextCards?.[index];
+            const curStack = curFilterCard?.parentElement;
+            const nextStack = nextFilterCard?.parentElement;
+            // 只交换当前筛选卡的直接兄弟。嵌套面板或响应结构不匹配时交给整页导航。
+            if (!curFilterCard || !nextFilterCard || cards.length !== nextCards?.length ||
+                !curStack?.matches('.stack') || !nextStack?.matches('.stack') ||
+                curStack.querySelectorAll(':scope > .filter-card').length !== 1 ||
+                nextStack.querySelectorAll(':scope > .filter-card').length !== 1) {
                 navigate(form);
                 return;
             }
@@ -123,7 +137,7 @@
                 }
             });
 
-            var curReset = curFilterCard.querySelector<HTMLElement>('[data-filter-reset]');
+            var curReset = form.querySelector<HTMLElement>('[data-filter-reset]');
             var nextReset = nextFilterCard.querySelector<HTMLElement>('[data-filter-reset]');
             if (curReset && nextReset) {
                 curReset.hidden = nextReset.hidden;
@@ -134,9 +148,9 @@
             if (global.history && typeof global.history.replaceState === 'function') {
                 global.history.replaceState(null, '', url);
             }
-            document.dispatchEvent(new CustomEvent('wb:rescan'));
+            document.dispatchEvent(new CustomEvent('wb:rescan', { detail: { el: form } }));
         }).catch(function (err: unknown) {
-            if (refreshSeq.get(form) !== seq) { return; }
+            if (!form.isConnected || refreshSeq.get(form) !== seq) { return; }
             if (err && (err as { name?: string }).name === 'AbortError') { return; }
             navigate(form);
         });
@@ -209,7 +223,7 @@
             scheduleDebounce();
         });
         input.addEventListener('keydown', function (e: KeyboardEvent) {
-            if (e.key === 'Enter') {
+            if (e.key === 'Enter' && !composing && !e.isComposing) {
                 e.preventDefault();
                 commitNow(false);
             }
@@ -237,6 +251,17 @@
 
     function setupAutoFilter(form: HTMLFormElement): void {
         if (!WBUI.markOnce(form, 'AutoFilter')) { return; }
+        const card = form.closest<HTMLElement>('.filter-card');
+        if (card) filterCards.set(form, card);
+        const scope = form.dataset.filterScope;
+        const dependent = form.dataset.filterDependent;
+        if (scope && dependent) {
+            const initial = new FormData(form).get(scope);
+            form.addEventListener('formdata', ({ formData }) => {
+                if (formData.get(scope) === initial) return;
+                for (const name of dependent.split(/\s+/)) formData.delete(name);
+            });
+        }
         lastCommittedUrls.set(form, buildFilterURL(form));
 
         var msTimer: number | undefined;
@@ -265,7 +290,7 @@
             if (!target) { return; }
             if (target.closest('[data-ui-multiselect]') ||
                 target.closest('[data-wb-daterange]') ||
-                target.closest('[data-wb-search]') ||
+                target.closest('[data-wb-search]:not(select)') ||
                 target.closest('[data-customer-pick]')) {
                 return;
             }
@@ -324,6 +349,6 @@
 
     WBUI.register(function (scope) {
         eachInScope<HTMLFormElement>(scope, 'form[data-auto-filter]', setupAutoFilter);
-        eachInScope<HTMLElement>(scope, '[data-wb-search]', setupSearch);
+        eachInScope<HTMLElement>(scope, '[data-wb-search]:not(select):not([data-ui-multiselect])', setupSearch);
     });
 })(window as WBUIGlobalHost);
