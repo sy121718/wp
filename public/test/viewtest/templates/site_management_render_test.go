@@ -9,7 +9,7 @@ import (
 )
 
 func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
-	data := pageview.ViewMap(&projectdto.SiteManagePageResp{
+	data := pageview.ViewMap(&projectdto.SiteManagePageResp{CanActivate: true, CanSetDefault: true, CanDeleteDraft: true,
 		SelectedProjectID: "project-a",
 		Sites: []projectdto.SiteResp{{
 			ID: "site-a", ProjectID: "project-a", Name: "演示站", Status: "draft", DefaultLang: "zh-CN",
@@ -65,12 +65,12 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 			t.Fatal("可写成员应能从列表页打开新建站点抽屉和域名管理抽屉")
 		}
 		if len(forms) != 3 {
-			t.Fatalf("草稿站点列表行应有 3 个行内动作表单（启用/设为默认/删除），实际 %d", len(forms))
+			t.Fatalf("草稿站点列表行应有 3 个共享动作表单（启用/设为默认/删除），实际 %d", len(forms))
 		}
 		for _, form := range forms {
 			if !strings.Contains(form[0], `data-write-target="#sites-page" data-write-swap="outerHTML"`) ||
 				!strings.Contains(form[0], `name="projectId" value="project-a"`) ||
-				!strings.Contains(form[0], `name="siteId" value="site-a"`) {
+				!strings.Contains(fragment, `form="site-`+strings.TrimPrefix(form[1], "/admin/sites/")+`" name="siteId" value="site-a"`) {
 				t.Fatalf("站点行内操作未指向当前区域、工程或站点：%s", form[1])
 			}
 		}
@@ -81,10 +81,9 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 	if !strings.Contains(newDrawer, `action="/admin/sites/create"`) || !strings.Contains(newDrawer, `name="primaryDomain"`) {
 		t.Fatal("新建站点抽屉缺少提交入口或主域名字段")
 	}
-	editData := pageview.ViewMap(map[string]any{
-		"Site":             data["Sites"].([]projectdto.SiteResp)[0],
-		"EnabledLangsText": "zh-CN,en-US",
-	})
+	site := data["Sites"].([]projectdto.SiteResp)[0]
+	site.EnabledLangs = []string{"zh-CN", "en-US"}
+	editData := pageview.ViewMap(&site)
 	for _, writable := range []bool{false, true} {
 		canAccess := func(path string, verb ...string) bool {
 			return len(verb) == 1 && (path == "/api/sites/{id}" && verb[0] == "GET" ||
@@ -108,7 +107,7 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{"data-drawer-fragment", `action="/admin/sites/update"`, `name="siteDesc"`, `name="name"`, `value="演示站"`} {
+		for _, want := range []string{"data-drawer-fragment", `action="/admin/sites/update"`, `name="siteDesc"`, `name="name"`, `value="演示站"`, `value="zh-CN,en-US"`} {
 			if !strings.Contains(editOut, want) {
 				t.Fatalf("编辑站点抽屉缺少 %q", want)
 			}
@@ -137,7 +136,7 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 			t.Fatalf("域名管理抽屉缺少 %q", want)
 		}
 	}
-	site := domData["Site"].(projectdto.SiteResp)
+	site = domData["Site"].(projectdto.SiteResp)
 	site.Domains[0].CanVerify = false
 	verified, err := render(t, set, "admin/project/drawers/site_domains.html", domData)
 	if err != nil || strings.Contains(verified, `action="/admin/sites/domains/verify"`) || strings.Contains(verified, "dns-test") || !strings.Contains(verified, `action="/admin/sites/domains/check"`) {
@@ -157,10 +156,11 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 }
 
 func TestSiteDisableRequiresEligibilityAndPermission(t *testing.T) {
-	data := pageview.ViewMap(&projectdto.SiteManagePageResp{
+	data := pageview.ViewMap(&projectdto.SiteManagePageResp{CanDisable: true,
 		SelectedProjectID: "p",
 		Sites: []projectdto.SiteResp{
 			{ID: "default", ProjectID: "p", Status: "active", IsDefault: true},
+			{ID: "third", ProjectID: "p", CanDisable: true},
 			{ID: "secondary", ProjectID: "p", Status: "active", CanDisable: true},
 		},
 	})
@@ -176,7 +176,8 @@ func TestSiteDisableRequiresEligibilityAndPermission(t *testing.T) {
 			t.Fatal(err)
 		}
 		forms := regexp.MustCompile(`(?s)<form\b[^>]*action="/admin/sites/disable".*?</form>`).FindAllString(out, -1)
-		if !allowed && len(forms) != 0 || allowed && (len(forms) != 1 || !strings.Contains(forms[0], `name="siteId" value="secondary"`)) {
+		buttons := regexp.MustCompile(`form="site-disable" name="siteId" value="([^"]+)"`).FindAllStringSubmatch(out, -1)
+		if !allowed && (len(forms) != 0 || len(buttons) != 0) || allowed && (len(forms) != 1 || len(buttons) != 2 || buttons[0][1] != "third" || buttons[1][1] != "secondary") {
 			t.Fatalf("停用权限 %v，表单不符合站点资格：%v", allowed, forms)
 		}
 	}

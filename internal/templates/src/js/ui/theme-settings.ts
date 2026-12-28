@@ -19,9 +19,9 @@
             }
             return (cur == null) ? '' : String(cur);
         }
-        var formEl = document.getElementById('theme-settings-form') as HTMLFormElement | null;
+        var formEl = document.getElementById('theme-settings-form');
         if (!formEl) return;
-        var form: HTMLFormElement = formEl;
+        var form: HTMLElement = formEl;
         // 四个结构模板槽位：name 对应 headerTemplateId / footerTemplateId / announcementTemplateId / popupTemplateId。
         var templateSlots = ['headerTemplateId', 'footerTemplateId', 'announcementTemplateId', 'popupTemplateId'];
         var fields = form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input[name*="."], select[name*="."], select[name="headerTemplateId"], select[name="footerTemplateId"], select[name="announcementTemplateId"], select[name="popupTemplateId"]');
@@ -161,7 +161,7 @@
         }
 
         // 若公共守卫先于本脚本初始化，回显完成后同步一次未编辑初始基线。
-        if (form.getAttribute('data-dirty') !== '1' && window.WBUI && window.WBUI.dirty && typeof window.WBUI.dirty.clear === 'function') {
+        if (form.getAttribute('data-dirty') !== '1' && window.WBUI && window.WBUI.dirty && typeof window.WBUI.dirty.clear === 'function' && form instanceof HTMLFormElement) {
             window.WBUI.dirty.clear(form);
         }
         var baselineSnap = snapshotForm();

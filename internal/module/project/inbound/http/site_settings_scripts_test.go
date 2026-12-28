@@ -109,7 +109,9 @@ func TestSiteSettingsTemplateRendersSiteScriptsEcho(t *testing.T) {
 }
 
 func TestSiteSettingsWriteFailuresStayInSubmittingForm(t *testing.T) {
-	out := renderSiteSettings(t, siteSettingsScriptsData())
+	data := siteSettingsScriptsData()
+	data["canAccess"] = func(string, ...string) bool { return true }
+	out := renderSiteSettings(t, data)
 	for _, path := range []string{"/admin/settings/scripts/save", "/admin/settings/locales/save"} {
 		_, tail, found := strings.Cut(out, path)
 		form, _, closed := strings.Cut(tail, "</form>")
@@ -138,5 +140,13 @@ func TestSiteSettingsTemplateHidesScriptsFormWithoutPermission(t *testing.T) {
 	}
 	if !strings.Contains(out, "</html>") {
 		t.Fatalf("隐藏脚本表单后页面应完整渲染")
+	}
+}
+
+func TestSettingsIndependentWriteScopes(t *testing.T) {
+	data := siteSettingsScriptsData()
+	out := renderSiteSettings(t, data)
+	if !strings.Contains(out, "/admin/settings/scripts/save") || strings.Contains(out, "/admin/settings/locales/save") || strings.Contains(out, "/admin/settings/save") || !strings.Contains(out, "<fieldset disabled") {
+		t.Fatal("脚本写权限不应开放工程或语言编辑")
 	}
 }

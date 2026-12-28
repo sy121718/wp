@@ -11,7 +11,7 @@
     <header class="page-head">
         <div class="page-actions">
             <a x-if='(.ReturnURL ?? "") != ""' class="btn btn-ghost" :href=".ReturnURL">← {{ t("uiBackPrev", "返回上一页") }}</a>
-            <a class="btn btn-ghost" :href="cancelHref">{{if (.ReturnURL ?? "") != ""}}{{ t("invBackList", "库存列表") }}{{else}}← {{ t("pdBack", "返回列表") }}{{end}}</a>
+            <a x-can class="btn btn-ghost" :href="cancelHref">{{if (.ReturnURL ?? "") != ""}}{{ t("invBackList", "库存列表") }}{{else}}← {{ t("pdBack", "返回列表") }}{{end}}</a>
             <button x-if='sku != ""' x-drawer-trigger class="btn btn-primary" size="wide"
                     :src='queryURL("/admin/inventory/adjust", "project", selectedProject, "sku", sku)' t="adjActionLabel">库存调整（盘点 / 报损）</button>
         </div>

@@ -111,8 +111,8 @@ type menuPageNode struct {
 	subtreeMatched bool
 }
 
-func (n *menuPageNode) TreeID() uint64                     { return n.row.ID }
-func (n *menuPageNode) TreeParentID() uint64               { return n.row.ParentID }
+func (n *menuPageNode) TreeID() uint64                        { return n.row.ID }
+func (n *menuPageNode) TreeParentID() uint64                  { return n.row.ParentID }
 func (n *menuPageNode) SetTreeChildren(c []tree.Node[uint64]) { n.children = c }
 
 func buildMenuPageForest(rows []adminmodel.MenuPageRow, matched map[uint64]bool) []*menuPageNode {
@@ -687,4 +687,32 @@ func (s *Service) invalidateMenuCache() {
 	if s.roleCache != nil {
 		s.roleCache.Clear()
 	}
+}
+
+// MenuGrantGroups 保留菜单树顺序。直接授权与角色授权重叠时仍可撤销直接授权。
+func MenuGrantGroups(roots []admindto.MenuTreeNode, directIDs, effectiveIDs []uint64) []admindto.MenuGrantGroup {
+	direct, effective := make(map[uint64]bool, len(directIDs)), make(map[uint64]bool, len(effectiveIDs))
+	for _, id := range directIDs {
+		direct[id] = true
+	}
+	for _, id := range effectiveIDs {
+		effective[id] = true
+	}
+	var visit func(*admindto.MenuGrantGroup, *admindto.MenuTreeNode, int)
+	visit = func(group *admindto.MenuGrantGroup, n *admindto.MenuTreeNode, depth int) {
+		group.Rows = append(group.Rows, admindto.PermTreeRow{
+			ID: n.ID, Title: n.Title, Type: n.Type, Depth: depth, ParentID: n.ParentID,
+			Checked: direct[n.ID] || effective[n.ID], Inherited: !direct[n.ID] && effective[n.ID],
+			HasChildren: len(n.Children) > 0, Method: n.Method, Path: n.Path, Grantable: n.Grantable,
+		})
+		for i := range n.Children {
+			visit(group, &n.Children[i], depth+1)
+		}
+	}
+	groups := make([]admindto.MenuGrantGroup, len(roots))
+	for i := range roots {
+		groups[i] = admindto.MenuGrantGroup{ID: roots[i].ID, Title: roots[i].Title}
+		visit(&groups[i], &roots[i], 1)
+	}
+	return groups
 }

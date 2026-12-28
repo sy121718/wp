@@ -16,7 +16,7 @@ type AdministratorRolesDrawerView struct {
 // AdministratorMenusDrawerView 是管理员菜单授权抽屉的数据。
 type AdministratorMenusDrawerView struct {
 	Account *AdminDetailResp
-	Rows    []AdminMenuTreeRow
+	Groups  []MenuGrantGroup
 }
 
 // AdminRoleChoice 是角色分配候选：缺失标记表示绑定了不存在的角色。
@@ -30,8 +30,14 @@ type AdminRoleChoice struct {
 	Checked bool
 }
 
-// AdminMenuTreeRow 是管理员菜单授权树的扁平行，含继承事实。
-type AdminMenuTreeRow struct {
+// MenuGrantGroup 按实际授权树的根资源分组，Rows 包含根及其全部后代。
+type MenuGrantGroup struct {
+	ID    uint64
+	Title string
+	Rows  []PermTreeRow
+}
+
+type PermTreeRow struct {
 	ID       uint64
 	Title    string
 	Type     int

@@ -11,6 +11,7 @@
         {* 用途写在最上面：这一页要填的是第三方凭据，「它是干什么的、花不花钱」比字段更该先看到。 *}
         <p class="hint" t="seoDfsUse">DataForSEO 提供关键词搜索量、SERP 与竞品数据；令牌签发里的「关键词研究」全部走它，按调用计费。</p>
         <p class="form-hint">{{if .Configured}}{{t("seoConfigured", "已配置")}}{{else}}{{t("seoUnset", "未配置")}}{{end}}</p>
+        {{if canSaveDfs}}
         <form x-write method="post" id="seo-dfs-form" action="/admin/system/dataforseo/save" reload bare t:saveLabel="uiActSave|保存">
 
             <div class="form-grid">
@@ -24,7 +25,10 @@
                 </div>
             </div>
 
-            </form>
+        </form>
+        {{else}}
+        <p><span t="seoApiLogin">API 登录名</span> <code>{{.Login}}</code></p>
+        {{end}}
 
         {{if canSaveDfs}}
         {* 自检只读：拿库里已保存的凭据打零成本接口（v3/appendix/user_data），不产生费用。

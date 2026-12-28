@@ -15,6 +15,11 @@ import (
 // 壳只有 block，没有调用点就什么都不输出，所以必须带调用点一起验。
 func renderShell(t *testing.T, partialPath, caller string) string {
 	t.Helper()
+	return renderShellWithAccess(t, partialPath, caller, nil)
+}
+
+func renderShellWithAccess(t *testing.T, partialPath, caller string, access func(string, ...string) bool) string {
+	t.Helper()
 	loader := jet.NewInMemLoader()
 	loader.Set("shell.html", layeredTemplateSource(t, partialPath))
 	loader.Set("caller.html", caller)
@@ -29,7 +34,11 @@ func renderShell(t *testing.T, partialPath, caller string) string {
 		t.Fatalf("取模板失败：%v", err)
 	}
 	var buf bytes.Buffer
-	if err := tmpl.Execute(&buf, groupDRenderScope().VarMap(), map[string]any{}); err != nil {
+	vars := groupDRenderScope().VarMap()
+	if access != nil {
+		vars.Set("canAccess", access)
+	}
+	if err := tmpl.Execute(&buf, vars, map[string]any{}); err != nil {
 		t.Fatalf("渲染失败：%v", err)
 	}
 	return buf.String()
@@ -535,7 +544,7 @@ func TestStatShellRendersGridDeltaLinkAndSlots(t *testing.T) {
 		`{{yield statCard(label="异常", value="3", delta="-2%", deltaTone="down", href="/admin/orders")}}` +
 		`{{yield statCard(label="恶意链接", value="0", href="javascript:alert(1)")}}` +
 		`</div>`
-	html := renderShell(t, "admin/partials/stat_shell.html", caller)
+	html := renderShellWithAccess(t, "admin/partials/stat_shell.html", caller, func(string, ...string) bool { return true })
 	assertContainsAll(t, "stat_shell", html, []string{
 		`<div class="stat-grid stat-grid-three">`,
 		`<div class="card stat-card">`,
@@ -789,5 +798,17 @@ func TestNativeComponentHostsRender(t *testing.T) {
 	})
 	if strings.Count(got, `name="csrf_token"`) != 1 || strings.Contains(got, "javascript:") || strings.Contains(got, "<编辑>") || strings.Count(got, "<td") != 4 {
 		t.Fatalf("原生宿主重复或转义错误：%s", got)
+	}
+}
+
+func TestStatLinksRespectReadAccess(t *testing.T) {
+	const caller = `{{import "shell.html"}}{{yield statCard(label="统计",value="123",href="/admin/orders")}}{{yield statFrame(label="趋势",iconName="truck",moreHref="/admin/orders?page=2",moreLabel="详情") content}}456{{end}}`
+	for _, allow := range []bool{true, false} {
+		out := renderShellWithAccess(t, "admin/partials/stat_shell.html", caller, func(path string, methods ...string) bool {
+			return allow && strings.HasPrefix(path, "/admin/orders") && len(methods) == 1 && methods[0] == "GET"
+		})
+		if !strings.Contains(out, "123") || !strings.Contains(out, "456") || strings.Contains(out, `href="/admin/orders"`) != allow || strings.Contains(out, `href="/admin/orders?page=2"`) != allow {
+			t.Fatalf("指标卡片应保留内容并按目标权限展示链接 %s", out)
+		}
 	}
 }

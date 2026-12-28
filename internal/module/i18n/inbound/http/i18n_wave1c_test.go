@@ -67,7 +67,7 @@ func TestI18nListEditLinkUsesFirstNonMissingLang(t *testing.T) {
 			Langs: []string{"zh-CN", "en-US"},
 			Rows: []i18n.KeyRow{
 				{
-					Key: "onlyEnKey",
+					FirstExistingLang: "en-US", Key: "onlyEnKey",
 					Cells: []i18n.KeyCell{
 						{Lang: "zh-CN", Missing: true},
 						{Lang: "en-US", Value: "Hello", Missing: false},

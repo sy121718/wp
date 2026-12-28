@@ -11,7 +11,7 @@
 {* @component x-form-actions formActions +on:div *}
 {{block formActions(form="", cancelHref="", cancelLabel="", saveLabel="", allowed=false)}}
 <div class="form-actions">
-    <a x-if="cancelHref" class="btn btn-ghost" :href="cancelHref">{{textOr(cancelLabel, t("uiActionCancel", "取消"))}}</a>
+    <a x-if="cancelHref" x-can class="btn btn-ghost" :href="cancelHref">{{textOr(cancelLabel, t("uiActionCancel", "取消"))}}</a>
     <button x-if="allowed" type="submit"{{if form}} form="{{form}}"{{end}} class="btn btn-primary"
             data-requires-js hidden disabled data-shortcut="ctrl+s">{{textOr(saveLabel, t("uiActionSave", "保存"))}}</button>
 </div>

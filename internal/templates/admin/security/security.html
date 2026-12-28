@@ -66,8 +66,9 @@
         <template x-slot="head">
             <th t="secRule">规则编号</th><th t="secHitEvents">命中事件数</th><th t="secRuleMatches">规则命中次数</th>
         </template>
+        {{canReadEvents := canAccess("/admin/security/events", "GET")}}
         {{range _, rule := stats.TopRules}}
-        <tr><td>{{if canAccess("/admin/security/events", "GET")}}<a :href='queryURL("/admin/security/events", "ruleId", rule.RuleID)'><code>{{rule.RuleID}}</code></a>{{else}}<code>{{rule.RuleID}}</code>{{end}}</td><td>{{rule.Events}}</td><td>{{rule.Matches}}</td></tr>
+        <tr><td>{{if canReadEvents}}<a :href='queryURL("/admin/security/events", "ruleId", rule.RuleID)'><code>{{rule.RuleID}}</code></a>{{else}}<code>{{rule.RuleID}}</code>{{end}}</td><td>{{rule.Events}}</td><td>{{rule.Matches}}</td></tr>
         {{else}}
         <tr><td x-empty-cell><div x-empty><span t="secNoRuleHits">当前期间没有已保存的规则命中</span></div></td></tr>
         {{end}}

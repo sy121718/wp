@@ -84,7 +84,22 @@ func (s *Service) TrafficBindings(ctx context.Context, projectID string, withCan
 			facts.GA4Property = row.Property
 		}
 	}
+	facts.GSCOptions = preserveBinding(facts.GSCOptions, facts.GSCProperty)
+	facts.GA4Options = preserveBinding(facts.GA4Options, facts.GA4Property)
 	return facts, nil
+}
+
+// Google 列表可能只覆盖当前账号可见资源。缺少原绑定时退回可手填模式，避免保存另一项时误解绑。
+func preserveBinding(options []seodto.PropertyOption, current string) []seodto.PropertyOption {
+	if current == "" {
+		return options
+	}
+	for _, option := range options {
+		if option.ID == current {
+			return options
+		}
+	}
+	return nil
 }
 
 // SaveBindings 在同一个工程事务里保存 GSC/GA4 属性；空值表示未绑定。

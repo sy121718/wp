@@ -49,6 +49,7 @@
             </select>
             <button type="submit" class="btn btn-sm" t="fxPairApply">切换币对</button>
         </form>
+        {{if canSaveSettings}}
         <form data-write method="post" action="/admin/system/fx/settings"
               data-write-target="result"
               data-write-swap="innerHTML"
@@ -57,15 +58,13 @@
             <input type="hidden" name="projectId" :value="selectedProject">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="form-grid">
-                <input x-field t:label="fxAutoSync|启用每日自动同步" t:help="fxAutoHint|每天定时拉取一次汇率并写入汇率历史；关闭后只能手工录入。" type="checkbox" name="autoSyncEnabled" value="1" :checked="st.AutoSyncEnabled">
-                <input x-field t:label="fxProvider|汇率提供方" t:help="fxProvHint|自动同步使用的汇率来源；当前内置 ecb（欧洲央行）。" class="form-input" id="fx-provider" type="text" name="provider" :value='st.Provider' autocomplete="off" maxlength="32">
-                <input x-field t:label="fxDeviation|偏离阈值（%）" t:help="fxDevHint|新汇率相对上一条偏离超过该值时暂不入表，转待人工确认。" class="form-input" id="fx-dev" type="number" name="deviationThresholdPct" :value='st.DeviationThresholdPct' min="1" max="100" step="1">
-                <input x-field t:label="fxStaleDays|过期告警天数" t:help="fxStaleHint|最新汇率生效超过该天数视为过期并提示；0 表示不提示。" class="form-input" id="fx-stale" type="number" name="staleAlertDays" :value='st.StaleAlertDays' min="0" max="3650" step="1">
-                <input x-field t:label="fxBlockStale|过期时阻断使用" t:help="fxBlockHint|开启后，汇率过期时下单/结算直接拒绝，而不是按过期汇率计算。" type="checkbox" name="blockOnStale" value="1" :checked="st.BlockOnStale">
-            </div>
-            <div x-form-actions :allowed="canSaveSettings" t:saveLabel="commonSave|保存"></div>
+            {{yield fxSettingsFields()}}
         </form>
+        {{else}}
+        <fieldset disabled class="form-stack">
+            {{yield fxSettingsFields()}}
+        </fieldset>
+        {{end}}
     </section>
 
     </div>
@@ -163,4 +162,15 @@
     </div>
     </div>
 </div>
+{{end}}
+
+{{block fxSettingsFields()}}
+            <div class="form-grid">
+                <input x-field t:label="fxAutoSync|启用每日自动同步" t:help="fxAutoHint|每天定时拉取一次汇率并写入汇率历史；关闭后只能手工录入。" type="checkbox" name="autoSyncEnabled" value="1" :checked="st.AutoSyncEnabled">
+                <input x-field t:label="fxProvider|汇率提供方" t:help="fxProvHint|自动同步使用的汇率来源；当前内置 ecb（欧洲央行）。" class="form-input" id="fx-provider" type="text" name="provider" :value='st.Provider' autocomplete="off" maxlength="32">
+                <input x-field t:label="fxDeviation|偏离阈值（%）" t:help="fxDevHint|新汇率相对上一条偏离超过该值时暂不入表，转待人工确认。" class="form-input" id="fx-dev" type="number" name="deviationThresholdPct" :value='st.DeviationThresholdPct' min="1" max="100" step="1">
+                <input x-field t:label="fxStaleDays|过期告警天数" t:help="fxStaleHint|最新汇率生效超过该天数视为过期并提示；0 表示不提示。" class="form-input" id="fx-stale" type="number" name="staleAlertDays" :value='st.StaleAlertDays' min="0" max="3650" step="1">
+                <input x-field t:label="fxBlockStale|过期时阻断使用" t:help="fxBlockHint|开启后，汇率过期时下单/结算直接拒绝，而不是按过期汇率计算。" type="checkbox" name="blockOnStale" value="1" :checked="st.BlockOnStale">
+            </div>
+            <div x-form-actions :allowed="canSaveSettings" t:saveLabel="commonSave|保存"></div>
 {{end}}

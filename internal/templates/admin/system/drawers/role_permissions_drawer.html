@@ -1,15 +1,14 @@
 {* @route GET /admin/roles/permissions/drawer *}
 {{import "../components/grant_menu_tree.html"}}
-<form data-drawer-fragment class="perm-drawer" method="post" action="/api/role/menu/save" data-write-target="result" data-write-swap="innerHTML"
-      data-write="update" data-write-close="[data-drawer]" data-write-reload>
-    {{csrfField()}}
-    <p data-write-status role="status" aria-live="polite" hidden></p>
-    <div data-write-result hidden></div>
+{{if canAccess("/api/role/menu/save", "POST")}}
+<form x-drawer id="role-permissions-form" class="perm-drawer" method="post" action="/api/role/menu/save"
+      t:saveLabel="rolePermActSave|保存权限" t:cancelLabel="uiActionCancel|取消" :allowed='len(.Groups) > 0'>
     <input type="hidden" name="role_id" :value=".Role.RoleID">
     <p class="perm-intro" t="rolePermIntro">只授予勾选的资源。保存后将替换该角色的全部授权。</p>
-    {{yield grantMenuTree(showInherited=false)}}
-    <div class="perm-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
-        <button x-if='len(.Rows) > 0' x-can="POST /api/role/menu/save" data-requires-js hidden type="submit" class="btn btn-primary" t="rolePermActSave">保存权限</button>
-    </div>
+    {{yield grantMenuTree(writable=true)}}
 </form>
+{{else}}
+<div data-drawer-fragment data-drawer-readonly class="perm-drawer">
+    {{yield grantMenuTree(writable=false)}}
+</div>
+{{end}}

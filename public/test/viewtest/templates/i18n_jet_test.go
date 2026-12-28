@@ -357,7 +357,7 @@ func TestI18nEntriesPageRenders(t *testing.T) {
 		"Keyword":   "", "CatFilter": "", "ScopeFilter": "", "MissingLang": "", "OnlyCustomized": false,
 		"Langs": []string{"zh-CN", "en-US"},
 		"Rows": []i18n.KeyRow{{
-			Key: "siteGalleryPrev", Scope: "site_ui", Category: "ui", Customized: true,
+			FirstExistingLang: "zh-CN", Key: "siteGalleryPrev", Scope: "site_ui", Category: "ui", Customized: true,
 			UpdateTime: "2026-09-14 10:00",
 			Cells: []i18n.KeyCell{
 				{Lang: "zh-CN", Value: "上一张", Customized: true, HasDefault: true, DefaultValue: "上一张"},

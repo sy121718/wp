@@ -1,7 +1,6 @@
 package projecthttp
 
 import (
-	"context"
 	"strings"
 
 	"go_wp/config"
@@ -9,7 +8,6 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/binding"
-	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
 )
 
@@ -18,40 +16,12 @@ type siteAdminHandle struct {
 	sites    *projectservice.SiteService
 }
 
-func (h *siteAdminHandle) sitesData(c *web.Ctx, projectID string) (*projectdto.SiteManagePageResp, error) {
-	ctx := c.Context()
-	data := &projectdto.SiteManagePageResp{
-		CaddyBuiltIn: config.CaddyBuiltIn,
-	}
-	projects, err := h.projects.List(ctx)
-	if err != nil {
-		return nil, err
-	}
-	data.Projects = projects
-	selected := projectcontract.PickSelected(projectID, data.Projects)
-	data.SelectedProjectID = selected
-	data.NoProjectEmpty = len(data.Projects) == 0
-	if selected != "" {
-		sites, serr := h.sites.ListSites(ctx, selected)
-		if serr != nil {
-			return nil, serr
-		}
-		themes, terr := h.projects.ListThemes(ctx, selected)
-		if terr != nil {
-			return nil, terr
-		}
-		data.Sites = sites
-		data.Themes = themes
-	}
-	return data, nil
-}
-
 func (h *siteAdminHandle) SiteListPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[projectdto.SiteQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	return h.sitesData(c, strings.TrimSpace(q.ProjectID))
+	return h.sites.SiteManagement(c.Context(), h.projects, strings.TrimSpace(q.ProjectID))
 }
 
 func (h *siteAdminHandle) NewSiteDrawer(c *web.Ctx) (any, error) {
@@ -59,38 +29,11 @@ func (h *siteAdminHandle) NewSiteDrawer(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.buildNewSiteDrawerData(c.Context(), strings.TrimSpace(q.ProjectID))
-}
-
-func (h *siteAdminHandle) buildNewSiteDrawerData(ctx context.Context, projectID string) (*projectdto.SiteManagePageResp, error) {
-	data := &projectdto.SiteManagePageResp{CaddyBuiltIn: config.CaddyBuiltIn}
-	projects, err := h.projects.List(ctx)
-	if err != nil {
-		return nil, err
-	}
-	data.Projects = projects
-	selected := projectcontract.PickSelected(projectID, data.Projects)
-	data.SelectedProjectID = selected
-	if selected != "" {
-		themes, terr := h.projects.ListThemes(ctx, selected)
-		if terr != nil {
-			return nil, terr
-		}
-		data.Themes = themes
-	}
-	return data, nil
+	return projectservice.SiteCreation(c.Context(), h.projects, q.ProjectID)
 }
 
 func (h *siteAdminHandle) EditSiteDrawer(c *web.Ctx) (any, error) {
-	site, err := h.loadSiteFromQuery(c)
-	if err != nil {
-		return nil, err
-	}
-
-	return map[string]any{
-		"Site":             site,
-		"EnabledLangsText": strings.Join(site.EnabledLangs, ","),
-	}, nil
+	return h.loadSiteFromQuery(c)
 }
 
 func (h *siteAdminHandle) loadSiteFromQuery(c *web.Ctx) (*projectdto.SiteResp, error) {
@@ -118,23 +61,7 @@ func (h *siteAdminHandle) UpdateSite(c *web.Ctx) error {
 		return err
 	}
 
-	rawSettings, merr := json.Marshal(map[string]any{
-		"siteDesc": strings.TrimSpace(form.SiteDesc),
-	})
-	if merr != nil {
-		return projectParamErr()
-	}
-
-	_, uerr := h.sites.UpdateSite(c.Context(), &projectdto.SiteUpdateReq{
-		ID:              strings.TrimSpace(form.SiteID),
-		ProjectID:       strings.TrimSpace(form.ProjectID),
-		Name:            strings.TrimSpace(form.Name),
-		DefaultLang:     strings.TrimSpace(form.DefaultLang),
-		EnabledLangs:    splitLangsCSV(form.EnabledLangs),
-		Settings:        rawSettings,
-		ExpectedVersion: form.ExpectedVersion,
-	})
-	return uerr
+	return h.sites.UpdateSiteForm(c.Context(), form)
 }
 
 func (h *siteAdminHandle) SiteDomainsDrawer(c *web.Ctx) (any, error) {
@@ -149,31 +76,16 @@ func (h *siteAdminHandle) SiteDomainsDrawer(c *web.Ctx) (any, error) {
 	}, nil
 }
 
-func splitLangsCSV(raw string) []string {
-	var out []string
-	for _, p := range strings.Split(raw, ",") {
-		if s := strings.TrimSpace(p); s != "" {
-			out = append(out, s)
-		}
-	}
-	return out
-}
-
 func (h *siteAdminHandle) CreateSite(c *web.Ctx) (any, error) {
 	form, err := binding.Form[projectdto.SiteCreateForm](c)
 	if err != nil {
 		return nil, err
 	}
-	_, cerr := h.sites.CreateSite(c.Context(), &projectdto.SiteCreateReq{
-		ProjectID: strings.TrimSpace(form.ProjectID), Code: strings.TrimSpace(form.Code),
-		Name: strings.TrimSpace(form.Name), PrimaryDomain: strings.TrimSpace(form.PrimaryDomain),
-		ThemeID: strings.TrimSpace(form.ThemeID), DefaultLang: strings.TrimSpace(form.DefaultLang),
-		EnabledLangs: splitLangsCSV(form.EnabledLangs),
-	})
+	cerr := h.sites.CreateSiteForm(c.Context(), form)
 	if cerr != nil {
 		return nil, cerr
 	}
-	return h.sitesData(c, form.ProjectID)
+	return h.sites.SiteManagement(c.Context(), h.projects, form.ProjectID)
 }
 
 func (h *siteAdminHandle) ActivateSite(c *web.Ctx) (any, error) {
@@ -184,7 +96,7 @@ func (h *siteAdminHandle) ActivateSite(c *web.Ctx) (any, error) {
 	if aerr := h.sites.ActivateSite(c.Context(), form.ProjectID, form.SiteID); aerr != nil {
 		return nil, aerr
 	}
-	return h.sitesData(c, form.ProjectID)
+	return h.sites.SiteManagement(c.Context(), h.projects, form.ProjectID)
 }
 
 func (h *siteAdminHandle) DisableSite(c *web.Ctx) (any, error) {
@@ -195,7 +107,7 @@ func (h *siteAdminHandle) DisableSite(c *web.Ctx) (any, error) {
 	if derr := h.sites.DisableSite(c.Context(), form.ProjectID, form.SiteID); derr != nil {
 		return nil, derr
 	}
-	return h.sitesData(c, form.ProjectID)
+	return h.sites.SiteManagement(c.Context(), h.projects, form.ProjectID)
 }
 
 func (h *siteAdminHandle) SetDefaultSite(c *web.Ctx) (any, error) {
@@ -206,7 +118,7 @@ func (h *siteAdminHandle) SetDefaultSite(c *web.Ctx) (any, error) {
 	if derr := h.sites.SetDefaultSite(c.Context(), form.ProjectID, form.SiteID); derr != nil {
 		return nil, derr
 	}
-	return h.sitesData(c, form.ProjectID)
+	return h.sites.SiteManagement(c.Context(), h.projects, form.ProjectID)
 }
 
 func (h *siteAdminHandle) DeleteDraftSite(c *web.Ctx) (any, error) {
@@ -217,7 +129,7 @@ func (h *siteAdminHandle) DeleteDraftSite(c *web.Ctx) (any, error) {
 	if derr := h.sites.DeleteDraftSite(c.Context(), form.ProjectID, form.SiteID); derr != nil {
 		return nil, derr
 	}
-	return h.sitesData(c, form.ProjectID)
+	return h.sites.SiteManagement(c.Context(), h.projects, form.ProjectID)
 }
 
 func (h *siteAdminHandle) BindDomain(c *web.Ctx) (any, error) {
@@ -232,7 +144,7 @@ func (h *siteAdminHandle) BindDomain(c *web.Ctx) (any, error) {
 	}); berr != nil {
 		return nil, berr
 	}
-	return h.sitesData(c, form.ProjectID)
+	return h.sites.SiteManagement(c.Context(), h.projects, form.ProjectID)
 }
 
 func (h *siteAdminHandle) CheckDomain(c *web.Ctx) (any, error) {
@@ -257,7 +169,7 @@ func (h *siteAdminHandle) VerifyDomain(c *web.Ctx) (any, error) {
 	if verr := h.sites.VerifyDomainDNS(c.Context(), form.ProjectID, form.SiteID, form.Domain, nil); verr != nil {
 		return nil, verr
 	}
-	return h.sitesData(c, form.ProjectID)
+	return h.sites.SiteManagement(c.Context(), h.projects, form.ProjectID)
 }
 
 func (h *siteAdminHandle) UnbindDomain(c *web.Ctx) (any, error) {
@@ -268,7 +180,7 @@ func (h *siteAdminHandle) UnbindDomain(c *web.Ctx) (any, error) {
 	if uerr := h.sites.UnbindDomain(c.Context(), form.ProjectID, form.SiteID, form.Domain); uerr != nil {
 		return nil, uerr
 	}
-	return h.sitesData(c, form.ProjectID)
+	return h.sites.SiteManagement(c.Context(), h.projects, form.ProjectID)
 }
 
 func (h *siteAdminHandle) ApplyAppearance(c *web.Ctx) (any, error) {
@@ -282,5 +194,5 @@ func (h *siteAdminHandle) ApplyAppearance(c *web.Ctx) (any, error) {
 	}); aerr != nil {
 		return nil, aerr
 	}
-	return h.sitesData(c, form.ProjectID)
+	return h.sites.SiteManagement(c.Context(), h.projects, form.ProjectID)
 }

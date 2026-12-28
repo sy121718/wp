@@ -57,7 +57,7 @@
     .perm-title { white-space: normal; }
 }
 
-.perm-drawer .perm-actions {
+.perm-drawer > .form-actions {
     position: sticky;
     bottom: calc(-1 * var(--ui-sp-xl, 24px));
     /* 浮层背景必须不透明：动作条下方是仍在滚动的权限树，透明度会让两层文字叠在一起。

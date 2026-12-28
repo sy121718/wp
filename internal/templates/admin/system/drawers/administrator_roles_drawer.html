@@ -1,24 +1,14 @@
 {* @route GET /admin/administrators/roles/drawer *}
+{{import "../components/grant_menu_tree.html"}}
+{{if canAccess("/api/admin/role/save", "POST")}}
 <form x-drawer method="post" id="admin-roles-drawer-form" class="perm-drawer" action="/api/admin/role/save"
-      t:saveLabel="admRoleSave|保存角色" t:cancelLabel="uiActionCancel|取消" :allowed='len(.Rows) > 0 && canAccess("/api/admin/role/save", "POST")'>
+      t:saveLabel="admRoleSave|保存角色" t:cancelLabel="uiActionCancel|取消" :allowed='len(.Rows) > 0'>
     <input type="hidden" name="user_id" :value=".Account.ID">
     <p class="perm-intro" t="admRoleIntro">勾选该管理员拥有的角色。保存按当前勾选做全量替换：没勾的会被解除绑定。角色带来的权限在「资源授权」抽屉里显示为「来自角色」且不可在那里取消。</p>
-    {{if len(.Rows) == 0}}
-    <div x-empty>
-        <p class="empty-title" t="admRoleEmpty">还没有可分配的角色，先去「角色管理」建一个。</p>
-        <div class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.system.roles")' t="admRoleEmptyAct">去角色管理</a></div>
-    </div>
-    {{else}}
-    <div class="role-pick">
-        {{range _, r := .Rows}}
-        <label class="checkbox role-pick-row">
-            <input type="checkbox" class="perm-box" name="role_codes" :value="r.Code" :checked="r.Checked">
-            <code class="perm-code">{{r.Code}}</code>
-            <span class="perm-picker-name">{{r.Name}}</span>
-            <span x-if="r.Missing" x-badge tone="warn" t="admRoleMissing">未知角色</span>
-            <span x-if="r.Status == 0" x-badge tone="mute" t="roleStatusOff">禁用</span>
-        </label>
-        {{end}}
-    </div>
-    {{end}}
+    {{yield roleChoices(writable=true)}}
 </form>
+{{else}}
+<div data-drawer-fragment data-drawer-readonly class="perm-drawer">
+    {{yield roleChoices(writable=false)}}
+</div>
+{{end}}

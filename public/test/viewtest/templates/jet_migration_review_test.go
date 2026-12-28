@@ -204,7 +204,7 @@ func TestReviewXActionAndHiddenFormsDOM(t *testing.T) {
 	})
 
 	t.Run("sites_panel_inline_x_action_single_nodes", func(t *testing.T) {
-		data := pageview.ViewMap(&projectdto.SiteManagePageResp{
+		data := pageview.ViewMap(&projectdto.SiteManagePageResp{CanActivate: true, CanSetDefault: true, CanDeleteDraft: true,
 			SelectedProjectID: "project-a",
 			Sites: []projectdto.SiteResp{{
 				ID: "site-a", ProjectID: "project-a", Name: "演示站", Status: "draft", DefaultLang: "zh-CN",

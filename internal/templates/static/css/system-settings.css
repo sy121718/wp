@@ -200,3 +200,5 @@ button.settings-summary-card:hover {
 @media (max-width: 900px) {
     .appearance-grid { grid-template-columns: 1fr; }
 }
+
+.settings-fields { min-inline-size: 0; margin: 0; padding: 0; border: 0; }

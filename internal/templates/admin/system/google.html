@@ -36,6 +36,7 @@
                 <button type="submit" class="btn btn-danger" t="seoDisconnect">断开连接</button>
             </form>
         </div>
+        {{if canSaveGoogle}}
         <form x-write method="post" id="seo-google-form" action="/admin/system/google/save" reload bare t:saveLabel="uiActSave|保存">
 
             <div class="form-grid">
@@ -49,7 +50,10 @@
                 </div>
             </div>
 
-            </form>
+        </form>
+        {{else}}
+        <p><span t="seoClientID">客户端 ID</span> <code>{{.ClientID}}</code></p>
+        {{end}}
 
         <div x-if="canSaveGoogle" class="conn-test">
             <form x-action method="post" action="/admin/system/google/test" target="#seo-google-test-result">

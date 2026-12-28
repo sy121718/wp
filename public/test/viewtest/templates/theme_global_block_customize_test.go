@@ -18,6 +18,7 @@ func themeGlobalBlockPageData(t *testing.T) map[string]any {
 	data["ProjectID"] = "p1"
 	data["ThemeID"] = "t1"
 	data["ThemeSettings"] = "{}"
+	data["TemplateMatched"] = map[string]bool{}
 	data["HeaderTemplateID"] = ""
 	data["FooterTemplateID"] = ""
 	data["AnnouncementTemplateID"] = ""
@@ -85,9 +86,13 @@ func themeSelectedOption(t *testing.T, out, slot string) string {
 func TestThemeGlobalBlockCustomizeFollowsRealFields(t *testing.T) {
 	data := themeGlobalBlockPageData(t)
 	data["HeaderTemplateID"] = "tpl-h"
+	data["TemplateMatched"].(map[string]bool)["header"] = true
 	data["FooterTemplateID"] = "tpl-f"
+	data["TemplateMatched"].(map[string]bool)["footer"] = true
 	data["AnnouncementTemplateID"] = "tpl-a"
+	data["TemplateMatched"].(map[string]bool)["announcement"] = true
 	data["PopupTemplateID"] = "tpl-p"
+	data["TemplateMatched"].(map[string]bool)["popup"] = true
 
 	out := renderThemeGlobalBlockPage(t, data)
 
@@ -141,6 +146,7 @@ func TestThemeGlobalBlockCustomizeDisabledWithoutCandidate(t *testing.T) {
 			name: "仅页脚选中",
 			patch: func(m map[string]any) {
 				m["FooterTemplateID"] = "tpl-f"
+				m["TemplateMatched"].(map[string]bool)["footer"] = true
 			},
 			linked: map[string][2]string{"footerTemplateId": {"tpl-f", "footer"}},
 		},
@@ -192,6 +198,7 @@ func TestThemeGlobalBlockCustomizeScriptSyncsHref(t *testing.T) {
 
 	data := themeGlobalBlockPageData(t)
 	data["HeaderTemplateID"] = "tpl-h"
+	data["TemplateMatched"].(map[string]bool)["header"] = true
 
 	out := renderThemeGlobalBlockPage(t, data)
 	script := themePageScript(t, out)

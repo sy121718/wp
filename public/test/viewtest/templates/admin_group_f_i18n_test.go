@@ -196,7 +196,7 @@ func TestGroupFRangeTranslatePath(t *testing.T) {
 	i18nData["Categories"] = []string{"ui", "shell"}
 	i18nData["Langs"] = []string{"zh-CN", "en-US"}
 	i18nData["Rows"] = []i18n.KeyRow{{
-		Key: "siteGalleryPrev", Scope: "site_ui", Category: "ui", UpdateTime: "2026-09-14 10:00",
+		FirstExistingLang: "zh-CN", Key: "siteGalleryPrev", Scope: "site_ui", Category: "ui", UpdateTime: "2026-09-14 10:00",
 		Cells: []i18n.KeyCell{
 			{Lang: "zh-CN", Value: "上一张"},
 			{Lang: "en-US", Value: "Previous"},

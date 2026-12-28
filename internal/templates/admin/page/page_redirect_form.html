@@ -7,13 +7,13 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" :href="cancel">← {{ t("pdBack", "返回列表") }}</a>
+            <a x-can class="btn btn-ghost" :href="cancel">← {{ t("pdBack", "返回列表") }}</a>
         </div>
     </header>
 
     <section class="card card-body">
         <form data-write id="redirect-form" method="post" action="/admin/page-redirects/create"
-              data-write-target="result" data-write-swap="innerHTML" :data-write-next="cancel">
+              data-write-target="result" data-write-swap="innerHTML" :data-write-next='canAccess(cancel, "GET") ? cancel : ""'>
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{csrfField()}}

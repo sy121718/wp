@@ -3,12 +3,9 @@
 <div x-if="len(.Sites) > 0" class="ui-card ui-mt-3" data-publish-targets>
   <h4 class="ui-card-title" t="pubTargets">投放站点</h4>
   <div class="ui-flex ui-gap-3 ui-flex-wrap">
-    {{range _, s := .Sites}}
-      {{checked := root.TargetSites[s.ID] || has(root.TargetSiteIDs ?? nil, s.ID)}}
-      <label class="checkbox">
-        <input type="checkbox" name="targetSiteIds" :value="s.ID" :checked="checked">
-        <span>{{s.Name}} ({{s.Code}})</span>
-      </label>
-    {{end}}
+    <label x-for="s in root.Sites" class="checkbox">
+      <input type="checkbox" name="targetSiteIds" :value="s.ID" :checked="root.TargetSites[s.ID]">
+      <span>{{s.Name}} ({{s.Code}})</span>
+    </label>
   </div>
 </div>

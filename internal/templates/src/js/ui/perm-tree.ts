@@ -5,7 +5,7 @@
     const WBUI = global.WBUI as WBUIRuntime;
 
     WBUI.registerControl('[data-perm-tree]', 'PermTree', (tree, signal) => {
-        var form = tree.closest('form');
+        var form = tree.closest<HTMLElement>('.perm-drawer');
         if (!form) { return; }
 
         var rows = Array.prototype.slice.call(tree.querySelectorAll<HTMLTableRowElement>('[data-perm-row]')) as HTMLTableRowElement[];

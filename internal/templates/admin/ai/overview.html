@@ -10,12 +10,13 @@
 {{u := .Usage}}
 {{f := .Filter}}
 {{sessionsHref := queryURL("/admin/ai/sessions", "from", .Trend.From, "to", .Trend.To)}}
+{{canReadSessions := canAccess(sessionsHref, "GET")}}
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
             <a x-if='canAccess("/api/ai/chat", "POST")' class="btn btn-primary btn-sm" href="/admin?tab=ai" t="dashTabAiWb">AI 工作台</a>
             <a x-can class="btn btn-sm" href="/admin/ai/providers" t="aiProviderTitle">模型供应商</a>
-            <a class="btn btn-sm" :href="sessionsHref" t="aiSessListTitle">会话列表</a>
+            <a x-if="canReadSessions" class="btn btn-sm" :href="sessionsHref" t="aiSessListTitle">会话列表</a>
         </div>
     </header>
 
@@ -65,7 +66,11 @@
             {{range i, s := .Trend.Series}}
             <li class="chart-trend-legend-item" :data-trend-series="i"
                 :data-values='join(s.Values, " ")'>
+                {{if canReadSessions}}
                 <a class="chart-trend-legend-link" :href='s.ProviderKey != "" ? (queryURL(sessionsHref, "provider", s.ProviderKey, "model", s.ModelID)) : (sessionsHref)'>
+                {{else}}
+                <span class="chart-trend-legend-link">
+                {{end}}
                     <span class="chart-trend-swatch" data-tone="{{tone(i)}}"></span>
                     <span class="chart-trend-legend-label">
                         {{if s.OtherCount > 0}}{{t("aiTrendOther", "其他")}}（{{s.OtherCount}}）
@@ -73,7 +78,7 @@
                         {{else}}{{s.ProviderKey}}{{if s.ModelID != ""}} / {{s.ModelID}}{{end}}{{end}}
                     </span>
                     <span class="chart-trend-legend-value">{{tokens(s.Total)}}</span>
-                </a>
+                {{if canReadSessions}}</a>{{else}}</span>{{end}}
             </li>
             {{end}}
         </ul>

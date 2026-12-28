@@ -29,6 +29,10 @@ import (
 func newDrawerEngine(t *testing.T, db *gorm.DB) *web.Router {
 	t.Helper()
 	initAdminPolicyTest(t, db)
+	view.SetAdminPort(view.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return method == "POST" && (path == "/api/admin/role/save" || path == "/api/admin/menu/save" || path == "/api/role/menu/save")
+	}})
+	t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
 	var words []struct{ ItemKey, Lang, ItemValue string }
 	if err := db.Table("sys_i18n").Where("status = ?", 1).Find(&words).Error; err != nil {
 		t.Fatal(err)
@@ -153,6 +157,7 @@ func TestAdminDrawerGetReturnsHTMLForms(t *testing.T) {
 func TestAdminDrawerGetFollowsRequestLanguage(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	engine := newDrawerEngine(t, db)
+	view.SetAdminPort(view.AdminPort{})
 	role := &adminmodel.RoleEntity{RoleCode: "dr_role_lang", RoleName: "语言角色", IsSystem: 0}
 	menu := drawerResource("语言菜单", "dr.perm.lang", "/dr/lang")
 	for _, entity := range []any{role, &menu} {
@@ -170,11 +175,11 @@ func TestAdminDrawerGetFollowsRequestLanguage(t *testing.T) {
 	var first []byte
 	for _, lang := range []string{"zh-CN", "en-US", "zh-CN"} {
 		var want string
-		if err := db.Table("sys_i18n").Select("item_value").Where("item_key = ? AND lang = ?", "rolePermIntro", lang).Scan(&want).Error; err != nil {
+		if err := db.Table("sys_i18n").Select("item_value").Where("item_key = ? AND lang = ?", "rolePermPhFind", lang).Scan(&want).Error; err != nil {
 			t.Fatal(err)
 		}
 		code, body := fetchDrawer(t, engine, path, lang)
-		if code != http.StatusOK || want == "" || !strings.Contains(string(body), want) || strings.Contains(string(body), `type="submit"`) {
+		if code != http.StatusOK || want == "" || !strings.Contains(string(body), want) || strings.Contains(string(body), "<form") || !strings.Contains(string(body), "data-drawer-readonly") {
 			t.Fatalf("lang=%s status=%d want=%q body=%s", lang, code, want, body)
 		}
 		if !drawerCheckboxChecked(t, string(body), "menu_ids", itoa(menu.ID)) || !strings.Contains(string(body), menu.Title) || strings.Contains(string(body), *menu.PermissionCode) || !strings.Contains(string(body), menu.Path) {

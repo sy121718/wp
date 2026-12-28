@@ -15,9 +15,6 @@
 {{onlyCustomized := .OnlyCustomized}}
 {{scopeFilter := .ScopeFilter ?? ""}}
 {{canManage := canAccess("/api/i18n/save", "POST")}}
-{* 编辑页按 (key, lang) 精确进入：列表里用首列语言作为默认入口。 *}
-{{firstLang := ""}}
-{{if len(langs) > 0}}{{firstLang = langs[0]}}{{end}}
 <div class="stack">
     <section x-list-filter>
     <form method="get" action="/admin/i18n" class="filter-fields" data-auto-filter>
@@ -68,18 +65,11 @@
                 <th x-for="l in langs">{{l}}</th>
                 <th t="lngLblUpdatedAt">更新时间</th>
             </template>
-            {{range i, row := rows}}
-            {{editLang := firstLang}}{{foundLang := false}}
-            {{range _, cell := row.Cells}}
-                {{if !foundLang && !cell.Missing}}
-                    {{editLang = cell.Lang}}
-                    {{foundLang = true}}
-                {{end}}
-            {{end}}
+            {{range _, row := rows}}
             <tr>
                 <td class="col-check">
-                    {{if canManage}}
-                    <a class="row-title-link" href="{{ queryURL("/admin/i18n/edit", "key", row.Key, "lang", editLang) }}"><code>{{row.Key}}</code></a>
+                    {{if canManage && row.FirstExistingLang}}
+                    <a class="row-title-link" href="{{ queryURL("/admin/i18n/edit", "key", row.Key, "lang", row.FirstExistingLang) }}"><code>{{row.Key}}</code></a>
                     {{else}}
                     <code>{{row.Key}}</code>
                     {{end}}
@@ -87,7 +77,7 @@
                 </td>
                 <td t:data-label="lngLblScope|作用域"><code>{{row.Scope}}</code></td>
                 <td t:data-label="lngLblCategory|分类">{{row.Category}}</td>
-                <td x-for="j, cell in row.Cells" class="cell-wrap">
+                <td x-for="cell in row.Cells" class="cell-wrap">
                     <div class="cell-head">
                         <label x-if="canManage && !cell.Missing" class="checkbox"><input type="checkbox" form="i18n-bulk" name="ids" value="{{row.Key}}|{{cell.Lang}}" data-check-item t:aria-label="uiSelectListRow|选择该行"></label>
                         <span x-if="cell.Missing" x-badge tone="warn" t="lngCellMissing">缺译</span>
@@ -102,7 +92,14 @@
                         <input type="text" class="form-input" name="value" :value="cell.Value" :placeholder="cell.DefaultValue" autocomplete="off" aria-label="{{row.Key}} {{cell.Lang}}">
                         <button type="submit" class="btn btn-sm" t="uiActionSave">保存</button>
                     </form>
-                    <button x-if="cell.Customized && cell.HasDefault" data-requires-js hidden type="submit" form="i18n-restore-{{i}}-{{j}}" class="btn btn-sm btn-ghost" t="lngRestore">恢复默认</button>
+                    <form x-if="cell.Customized && cell.HasDefault" method="post" action="/api/i18n/save"
+                          data-write-target="#i18n-write-result" data-write-swap="innerHTML" data-write="restore" data-write-reload
+                          t:data-confirm="lngRestoreAsk|恢复为该词条的出厂译文？运营改动会丢失。">
+                        <input type="hidden" name="action" value="restoreDefault">
+                        <input type="hidden" name="key" :value="row.Key">
+                        <input type="hidden" name="lang" :value="cell.Lang">
+                        <button data-requires-js hidden type="submit" class="btn btn-sm btn-ghost" t="lngRestore">恢复默认</button>
+                    </form>
                     {{else}}
                     <span>{{textOr(cell.Value, cell.DefaultValue)}}</span>
                     {{end}}
@@ -119,19 +116,7 @@
             {{end}}
         </table>
         </div>
-        {* 恢复默认的表单在表格外，通过 form 属性关联单元格按钮。 *}
-        {{if canManage}}{{range i, row := rows}}
-{{range j, cell := row.Cells}}
-<form x-if="cell.Customized && cell.HasDefault" id="i18n-restore-{{i}}-{{j}}" class="hidden-form" method="post" action="/api/i18n/save"
-      data-write-target="#i18n-write-result" data-write-swap="innerHTML"
-      t:data-confirm="lngRestoreAsk|恢复为该词条的出厂译文？运营改动会丢失。" data-write="restore" data-write-reload>
-    <input type="hidden" name="action" value="restoreDefault">
-    <input type="hidden" name="key" :value="row.Key">
-    <input type="hidden" name="lang" :value="cell.Lang">
-</form>{{end}}
-{{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
-        {{end}}
     </section>
 
 </div>

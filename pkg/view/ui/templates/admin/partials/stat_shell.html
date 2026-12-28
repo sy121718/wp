@@ -26,14 +26,16 @@
 
 {* 普通指标与经营概览共用卡片和标题，整卡链接与标题右侧入口互斥。 *}
 {{block statFrame(label, href="", iconName="", tone="", source="", moreHref="", moreLabel="")}}
-{{if href != ""}}<a class="card stat-card stat-card-link" :href="href">{{else}}<div class="card stat-card">{{end}}
+{{linked := href && canAccess(href, "GET")}}
+{{more := !href && moreHref && canAccess(moreHref, "GET")}}
+{{if linked}}<a class="card stat-card stat-card-link" :href="href">{{else}}<div class="card stat-card">{{end}}
     {{if iconName}}
-        {{if !href && moreHref}}<div class="stat-head">{{end}}
+        {{if more}}<div class="stat-head">{{end}}
         <div class="stat-label"><span class="stat-icon" data-tone="{{tone}}" aria-hidden="true">{{icon(iconName)}}</span>{{if source}}{{source}} {{end}}{{label}}</div>
-        {{if !href && moreHref}}<a class="hint" :href="moreHref">{{moreLabel}}</a></div>{{end}}
+        {{if more}}<a class="hint" :href="moreHref">{{moreLabel}}</a></div>{{end}}
     {{end}}
     {{yield content}}
-{{if href != ""}}</a>{{else}}</div>{{end}}{{end}}
+{{if linked}}</a>{{else}}</div>{{end}}{{end}}
 
 {{block statMain(series=nil, field="", tone="")}}
 <div class="stat-main">

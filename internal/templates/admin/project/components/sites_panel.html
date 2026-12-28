@@ -21,6 +21,18 @@
             <div x-empty><p class="empty-title" t="sitesNoProj">请先创建工程</p></div>
         </section>
     {{else}}
+        <form x-if=".CanActivate && canActivateSite" x-action id="site-activate" method="post" action="/admin/sites/activate" target="#sites-page" swap="outerHTML">
+            <input type="hidden" name="projectId" :value=".SelectedProjectID">
+        </form>
+        <form x-if=".CanDisable && canDisableSite" x-action id="site-disable" method="post" action="/admin/sites/disable" target="#sites-page" swap="outerHTML">
+            <input type="hidden" name="projectId" :value=".SelectedProjectID">
+        </form>
+        <form x-if=".CanSetDefault && canDefaultSite" x-action id="site-default" method="post" action="/admin/sites/default" target="#sites-page" swap="outerHTML">
+            <input type="hidden" name="projectId" :value=".SelectedProjectID">
+        </form>
+        <form x-if=".CanDeleteDraft && canDeleteSite" x-action id="site-delete" method="post" action="/admin/sites/delete" target="#sites-page" swap="outerHTML">
+            <input type="hidden" name="projectId" :value=".SelectedProjectID">
+        </form>
         <section x-list-card>
             <template x-slot="actions">
                 <button x-drawer-trigger class="btn btn-sm btn-primary"
@@ -95,29 +107,10 @@
                                                 :src='queryURL("/admin/sites/domains", "projectId", s.ProjectID, "siteId", s.ID)'
                                                 :title='t("siteDomainsOf", "域名与证书：{name}", map("name", s.Name))'
                                                 t="sitesManageDom">域名</button>
-                                        {{if s.CanActivate && canActivateSite}}
-                                            <form x-action method="post" action="/admin/sites/activate" target="#sites-page" swap="outerHTML">
-                                                <input type="hidden" name="projectId" :value="s.ProjectID">
-                                                <input type="hidden" name="siteId" :value="s.ID">
-                                                <button class="btn btn-sm btn-primary" type="submit" t="sitesEnable">启用</button>
-                                            </form>
-                                        {{else if s.CanDisable && canDisableSite}}
-                                            <form x-action method="post" action="/admin/sites/disable" target="#sites-page" swap="outerHTML">
-                                                <input type="hidden" name="projectId" :value="s.ProjectID">
-                                                <input type="hidden" name="siteId" :value="s.ID">
-                                                <button class="btn btn-sm" type="submit" t="sitesDisable">停用</button>
-                                            </form>
-                                        {{end}}
-                                        <form x-if="s.CanSetDefault && canDefaultSite" x-action method="post" action="/admin/sites/default" target="#sites-page" swap="outerHTML">
-                                                <input type="hidden" name="projectId" :value="s.ProjectID">
-                                                <input type="hidden" name="siteId" :value="s.ID">
-                                                <button class="btn btn-sm btn-ghost" type="submit" t="sitesSetDef">设为默认</button>
-                                            </form>
-                                        <form x-if="s.CanDeleteDraft && canDeleteSite" x-action method="post" action="/admin/sites/delete" target="#sites-page" swap="outerHTML">
-                                                <input type="hidden" name="projectId" :value="s.ProjectID">
-                                                <input type="hidden" name="siteId" :value="s.ID">
-                                                <button class="btn btn-sm btn-danger" type="submit" t="sitesDel">删除</button>
-                                            </form>
+                                        <button x-if="s.CanActivate && canActivateSite" form="site-activate" name="siteId" :value="s.ID" class="btn btn-sm btn-primary" type="submit" t="sitesEnable">启用</button>
+                                        <button x-if="s.CanDisable && canDisableSite" form="site-disable" name="siteId" :value="s.ID" class="btn btn-sm" type="submit" t="sitesDisable">停用</button>
+                                        <button x-if="s.CanSetDefault && canDefaultSite" form="site-default" name="siteId" :value="s.ID" class="btn btn-sm btn-ghost" type="submit" t="sitesSetDef">设为默认</button>
+                                        <button x-if="s.CanDeleteDraft && canDeleteSite" form="site-delete" name="siteId" :value="s.ID" class="btn btn-sm btn-danger" type="submit" t="sitesDel">删除</button>
                                     </div>
                                 </td>
                         </tr>

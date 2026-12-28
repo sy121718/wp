@@ -15,13 +15,10 @@
 {{block structureTemplate(field, entity, label, options, chosen)}}
 <div class="form-field">
     <label class="form-label" for="tsf-{{field}}">{{label}}</label>
-    {{matched := false}}
+    {{matched := .TemplateMatched && .TemplateMatched[entity]}}
     <select id="tsf-{{field}}" :name="field" class="form-select" :value="chosen">
         <option value="" t="themeStructNone">（未绑定）</option>
-        {{range _, o := options}}
-            {{if o.ID == chosen}}{{matched = true}}{{end}}
-            <option :value="o.ID">{{o.Name}}{{if o.IsDefault}}{{t("thmCurStruct", "（当前生效）")}}{{end}}</option>
-        {{end}}
+        <option x-for="o in options" :value="o.ID">{{o.Name}}{{if o.IsDefault}}{{t("thmCurStruct", "（当前生效）")}}{{end}}</option>
         <option x-if="chosen && !matched" :value="chosen" data-unavailable t="thmTplMissing">原绑定不可用，请重新选择或明确解绑</option>
     </select>
     <div x-can="/workbench" class="form-inline" :data-block-customize="field" :data-entity-type="entity" t:data-customize-empty-title="themeCustEmpty|先选一个模板再自定义">
@@ -134,12 +131,55 @@
         {* 完整 ThemeSettings JSON 供前端按点分键回显（11 色 + typography + button + surface + motion）。
            用 jsonScript 转义 < / > / & / U+2028 / U+2029，防止 script 块注入。 *}
         <script type="application/json" id="theme-settings-json">{{ .ThemeSettings | jsonScript }}</script>
+        {{if canUpdateTheme}}
         <form data-write data-dirty-guard method="post" :action='queryURL("/admin/themes/settings/save", "id", .ThemeID)' data-write-target="result" data-write-swap="innerHTML" class="theme-form form-stack" id="theme-settings-form" :data-project-id=".ProjectID">
             <input x-csrf type="hidden">
             <input type="hidden" name="id" :value=".ThemeID">
             <div data-write-status role="alert" hidden></div>
             <div data-write-result hidden></div>
 
+                {{yield themeSettingsFields()}}
+            </form>
+            {{else}}
+        <fieldset disabled id="theme-settings-form" class="theme-form form-stack" :data-project-id=".ProjectID">
+                {{yield themeSettingsFields()}}
+            </fieldset>
+            {{end}}
+
+        <details x-if="canImportTheme || canCopyTheme" class="section-fold" open>
+            <summary><span class="fold-title" t="thmExchange">导入 / 复制主题</span></summary>
+            <div class="fold-body stack">
+                <form x-if="canImportTheme" data-write method="post" action="/admin/themes/import" data-write-target="result" data-write-swap="innerHTML">
+                    <input x-csrf type="hidden">
+                    <input type="hidden" name="id" :value=".ThemeID">
+                    <label class="form-label" for="theme-import-json" t="thmImport">导入主题 JSON</label>
+                    <textarea id="theme-import-json" name="settings" class="form-textarea" rows="4" t:placeholder="thmImportPh|粘贴导出的主题 JSON"></textarea>
+                    <p class="form-hint" data-write-status role="status" hidden></p>
+                    <div data-write-result hidden></div>
+                    <button type="submit" class="btn btn-secondary" t="thmImportBtn">导入覆盖</button>
+                </form>
+                <form x-if="canCopyTheme" data-write method="post" action="/admin/themes/copy" data-write-target="result" data-write-swap="innerHTML">
+                    <input x-csrf type="hidden">
+                    <input type="hidden" name="projectId" :value=".ProjectID">
+                    <label class="form-label" for="theme-copy-source" t="thmCopy">从其他工程复制主题</label>
+                    <select id="theme-copy-source" name="sourceId" class="form-select">
+                        <option value="" t="thmCopyPick">选择源主题</option>
+                        <option x-for="src in .CopySources" :value="src.ThemeID">{{src.ProjectName}} · {{src.ThemeName}}</option>
+                    </select>
+                    <input type="text" name="name" class="form-input" t:placeholder="thmCopyName|新主题名称（可留空沿用）" maxlength="100">
+                    <p class="form-hint" data-write-status role="status" hidden></p>
+                    <div data-write-result hidden></div>
+                    <button type="submit" class="btn btn-secondary" t="thmCopyBtn">复制到当前工程</button>
+                </form>
+            </div>
+        </details>
+    </section>
+</div>
+<script :src='assetURL("/static/js/ui/theme-settings.js")' defer></script>
+
+{{end}}
+
+{{block themeSettingsFields()}}
             {* 与编辑器复用主题字段，颜色留空时沿用默认值。 *}
             {{values := .Values ?? map()}}
             {{yield themeFields(values=values, workbench=false)}}
@@ -221,37 +261,4 @@
             <div x-if="canUpdateTheme" class="form-inline theme-actions">
                 <button type="submit" class="btn btn-primary" t="themeSave">保存并应用到该主题页面</button>
             </div>
-        </form>
-
-        <details x-if="canImportTheme || canCopyTheme" class="section-fold" open>
-            <summary><span class="fold-title" t="thmExchange">导入 / 复制主题</span></summary>
-            <div class="fold-body stack">
-                <form x-if="canImportTheme" data-write method="post" action="/admin/themes/import" data-write-target="result" data-write-swap="innerHTML">
-                    <input x-csrf type="hidden">
-                    <input type="hidden" name="id" :value=".ThemeID">
-                    <label class="form-label" for="theme-import-json" t="thmImport">导入主题 JSON</label>
-                    <textarea id="theme-import-json" name="settings" class="form-textarea" rows="4" t:placeholder="thmImportPh|粘贴导出的主题 JSON"></textarea>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
-                    <div data-write-result hidden></div>
-                    <button type="submit" class="btn btn-secondary" t="thmImportBtn">导入覆盖</button>
-                </form>
-                <form x-if="canCopyTheme" data-write method="post" action="/admin/themes/copy" data-write-target="result" data-write-swap="innerHTML">
-                    <input x-csrf type="hidden">
-                    <input type="hidden" name="projectId" :value=".ProjectID">
-                    <label class="form-label" for="theme-copy-source" t="thmCopy">从其他工程复制主题</label>
-                    <select id="theme-copy-source" name="sourceId" class="form-select">
-                        <option value="" t="thmCopyPick">选择源主题</option>
-                        <option x-for="src in .CopySources" :value="src.ThemeID">{{src.ProjectName}} · {{src.ThemeName}}</option>
-                    </select>
-                    <input type="text" name="name" class="form-input" t:placeholder="thmCopyName|新主题名称（可留空沿用）" maxlength="100">
-                    <p class="form-hint" data-write-status role="status" hidden></p>
-                    <div data-write-result hidden></div>
-                    <button type="submit" class="btn btn-secondary" t="thmCopyBtn">复制到当前工程</button>
-                </form>
-            </div>
-        </details>
-    </section>
-</div>
-<script :src='assetURL("/static/js/ui/theme-settings.js")' defer></script>
-
 {{end}}

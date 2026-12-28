@@ -24,13 +24,14 @@ type KeyCell struct {
 
 // KeyRow 是按 item_key 聚合的一行：同一词条的各语言译文并排对照。
 type KeyRow struct {
-	Key        string    `gorm:"column:item_key" json:"key"`
-	Scope      string    `gorm:"column:scope" json:"scope"`
-	Category   string    `gorm:"column:category" json:"category"`
-	Remark     string    `gorm:"column:remark" json:"remark"`
-	Customized bool      `gorm:"column:customized" json:"customized"`
-	UpdateTime string    `gorm:"column:update_time" json:"updateTime"`
-	Cells      []KeyCell `gorm:"-" json:"cells"`
+	Key               string    `gorm:"column:item_key" json:"key"`
+	Scope             string    `gorm:"column:scope" json:"scope"`
+	Category          string    `gorm:"column:category" json:"category"`
+	Remark            string    `gorm:"column:remark" json:"remark"`
+	Customized        bool      `gorm:"column:customized" json:"customized"`
+	UpdateTime        string    `gorm:"column:update_time" json:"updateTime"`
+	FirstExistingLang string    `gorm:"-" json:"-"`
+	Cells             []KeyCell `gorm:"-" json:"cells"`
 }
 
 // KeyFilter 是聚合对照视图的筛选条件：
@@ -201,6 +202,7 @@ func fillKeyCells(ctx context.Context, db *gorm.DB, rows []KeyRow, langs []strin
 	}
 	seed, _ := requireSeed()
 	for i := range rows {
+		rows[i].FirstExistingLang = ""
 		cells := make([]KeyCell, 0, len(langs))
 		for _, langCode := range langs {
 			cell := KeyCell{Lang: langCode, Missing: true}
@@ -211,6 +213,9 @@ func fillKeyCells(ctx context.Context, db *gorm.DB, rows []KeyRow, langs []strin
 				}
 			}
 			if e, ok := byKey[rows[i].Key][langCode]; ok {
+				if rows[i].FirstExistingLang == "" {
+					rows[i].FirstExistingLang = langCode
+				}
 				cell.Missing = false
 				cell.Value = e.Value
 				cell.Customized = e.Customized

@@ -33,6 +33,10 @@ func TestThemeSettingsBindingLifecycle(t *testing.T) {
 		t.Fatalf("工作台未拒绝缺失的候选：%v", err)
 	}
 	repo.err = nil
+	settings, err := ThemeSettings(ctx, repo, "theme")
+	if err != nil || !settings.TemplateMatched["header"] || settings.TemplateMatched["popup"] || settings.TemplateMatched["footer"] {
+		t.Fatalf("主题候选匹配错误 %v %v", settings, err)
+	}
 	v, err := WorkbenchSettings(ctx, repo, req)
 	if err != nil || v.Settings.ThemeHeaderName != "当前" {
 		t.Fatalf("工作台应展示实际绑定：%+v %v", v, err)

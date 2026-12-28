@@ -43,12 +43,88 @@
 
     {{if .Selected != ""}}
     {* 基础站点信息编辑（走 project Update，保存 SiteSettings）。 *}
+    {{if canUpdateProject}}
     <form data-write method="post" :action='queryURL("/admin/settings/save", "project", .Selected)' data-write-target="result" data-write-swap="innerHTML" class="card card-body">
         {{csrfField()}}
         <input type="hidden" name="projectId" :value=".Selected">
         <div data-write-status role="alert" hidden></div>
         <div data-write-result hidden></div>
 
+        {{yield projectSettingsFields()}}
+    </form>
+    {{else}}
+    <fieldset disabled class="card card-body">
+        {{yield projectSettingsFields()}}
+    </fieldset>
+    {{end}}
+
+    {* 自定义代码注入（PIPE-8）：管理员配置的第三方统计与营销片段，构建期原样注入
+        </head> 之前与 </body> 之前（各独占一行，不进任何属性或 JSON 上下文）。
+        这两项**没有**字符集白名单 —— 第三方片段（GA4 / Pixel / Clarity / Hotjar /
+        客服浮窗）无法穷举形状，白名单必漏、转义则让脚本失效。安全责任在信任边界：
+        写入使用独立高权限码 project:script_update（普通项目更新权限不可写），
+        公开面没有写入路径。保存时只卡「不超长（16 KiB）+ 不含结构性标签
+        （<!DOCTYPE>/<html>/<head>/<body>）」。留空 = 产物里一个字节都不多。 *}
+    <form x-can data-write method="post" :action='queryURL("/admin/settings/scripts/save", "project", .Selected)' data-write-target="result" data-write-swap="innerHTML" class="card card-body">
+        {{csrfField()}}
+        <input type="hidden" name="projectId" :value=".Selected">
+        <div data-write-status role="alert" hidden></div>
+        <div data-write-result hidden></div>
+        <h2 t="cfgScriptsSec">自定义脚本（高级）</h2>
+        <div class="form-grid">
+            <textarea x-field t:label="cfgHeadScripts|自定义 Head 代码（高级）" wide class="form-textarea" id="set-head-scripts" name="headScripts" rows="5" maxlength="16384" spellcheck="false" t:placeholder="cfgHeadCodeHint|留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/tag.js&#34; async&gt;&lt;/script&gt;">{{.HeadScripts ?? ""}}</textarea>
+            <textarea x-field t:label="cfgBodyScripts|自定义 Body 代码（高级）" wide class="form-textarea" id="set-body-scripts" name="bodyScripts" rows="5" maxlength="16384" spellcheck="false" t:placeholder="cfgBodyCodeHint|留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/chat.js&#34; async&gt;&lt;/script&gt;">{{.BodyScripts ?? ""}}</textarea>
+        </div>
+        <div class="action-row">
+            <button type="submit" class="btn btn-primary" t="cfgSaveScripts">保存脚本</button>
+        </div>
+    </form>
+
+    {* 语言分组（多语言 P3）：站点语言清单真源 project_locales，经 project 契约读写。
+        行片段由服务端渲染（增/删一行即时回显），整表提交落库。
+
+        **默认展开**：这是功能区（增删语言清单）而不是口径说明。折叠策略针对的是说明文字，
+        把编辑入口一并折起来会让「站点现在有哪几种语言、去哪儿加」无处可寻 —— 实际表现是
+        「多语言页面里只有中文，也找不到添加语言的地方」（清单为空时 EnabledLangs 会兜底成
+        默认语言，页面不会报错，只是没有别的语言可选）。 *}
+    <details class="section-fold card" open>
+        <summary>
+            <span class="fold-title" t="cfgLocalesTitle">语言</span>
+            <span class="fold-note" t="cfgLocalesNote">站点语言清单与访问路径方案</span>
+        </summary>
+        <div class="fold-body">
+        <div x-if=".LangURLOffWarning" x-alert tone="warning" live="assertive"><p t="langUrlOffWarn">当前多语言访问路径方案为 off：各语言映射到同一路径，语言切换器不会渲染；如需多语言独立 URL，请在下方「多语言访问路径方案」切换为 default_plain 或 all_prefix 并保存</p></div>
+        {{if canUpdateProject}}
+        <form id="locale-form" data-write method="post" :action='queryURL("/admin/settings/locales/save", "project", .Selected)' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
+            {{csrfField()}}
+            <input type="hidden" name="projectId" :value=".Selected">
+            <div data-write-status role="alert" hidden></div>
+            <div data-write-result hidden></div>
+            {{yield projectLocaleFields()}}
+        </form>
+        {{else}}
+        <fieldset disabled class="form-inline">
+            {{yield projectLocaleFields()}}
+        </fieldset>
+        {{end}}
+        <form x-if="canUpdateProject" id="locale-remove" method="post" action="/admin/settings/locales/rows" data-write
+              data-write-target="#locale-rows" data-write-swap="innerHTML" data-write-include="locale-form">
+            {{csrfField()}}
+            <input type="hidden" name="action" value="remove">
+            <div data-write-status role="alert" hidden></div>
+        </form>
+        </div>
+    </details>
+    {{end}}
+    {{end}}
+
+    <div x-widget x-if='.Selected != ""'
+              :src='queryURL("/admin/system/traffic-bindings", "project", .Selected)'
+              class="card card-body" swap="innerHTML"></div>
+</div>
+{{end}}
+
+{{block projectSettingsFields()}}
         <h2 t="cfgSectionSite">工程信息</h2>
         <div class="form-grid">
             <input x-field t:label="cfgFieldName|工程名称" class="form-input" type="text" id="set-name" name="name" :value='.Name' maxlength="200" required>
@@ -148,49 +224,9 @@
         <div x-if="canUpdateProject" class="action-row">
             <button type="submit" class="btn btn-primary" t="cfgActionSave">保存设置</button>
         </div>
-    </form>
+{{end}}
 
-    {* 自定义代码注入（PIPE-8）：管理员配置的第三方统计与营销片段，构建期原样注入
-        </head> 之前与 </body> 之前（各独占一行，不进任何属性或 JSON 上下文）。
-        这两项**没有**字符集白名单 —— 第三方片段（GA4 / Pixel / Clarity / Hotjar /
-        客服浮窗）无法穷举形状，白名单必漏、转义则让脚本失效。安全责任在信任边界：
-        写入使用独立高权限码 project:script_update（普通项目更新权限不可写），
-        公开面没有写入路径。保存时只卡「不超长（16 KiB）+ 不含结构性标签
-        （<!DOCTYPE>/<html>/<head>/<body>）」。留空 = 产物里一个字节都不多。 *}
-    <form x-can data-write method="post" :action='queryURL("/admin/settings/scripts/save", "project", .Selected)' data-write-target="result" data-write-swap="innerHTML" class="card card-body">
-        {{csrfField()}}
-        <input type="hidden" name="projectId" :value=".Selected">
-        <div data-write-status role="alert" hidden></div>
-        <div data-write-result hidden></div>
-        <h2 t="cfgScriptsSec">自定义脚本（高级）</h2>
-        <div class="form-grid">
-            <textarea x-field t:label="cfgHeadScripts|自定义 Head 代码（高级）" wide class="form-textarea" id="set-head-scripts" name="headScripts" rows="5" maxlength="16384" spellcheck="false" t:placeholder="cfgHeadCodeHint|留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/tag.js&#34; async&gt;&lt;/script&gt;">{{.HeadScripts ?? ""}}</textarea>
-            <textarea x-field t:label="cfgBodyScripts|自定义 Body 代码（高级）" wide class="form-textarea" id="set-body-scripts" name="bodyScripts" rows="5" maxlength="16384" spellcheck="false" t:placeholder="cfgBodyCodeHint|留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/chat.js&#34; async&gt;&lt;/script&gt;">{{.BodyScripts ?? ""}}</textarea>
-        </div>
-        <div class="action-row">
-            <button type="submit" class="btn btn-primary" t="cfgSaveScripts">保存脚本</button>
-        </div>
-    </form>
-
-    {* 语言分组（多语言 P3）：站点语言清单真源 project_locales，经 project 契约读写。
-        行片段由服务端渲染（增/删一行即时回显），整表提交落库。
-
-        **默认展开**：这是功能区（增删语言清单）而不是口径说明。折叠策略针对的是说明文字，
-        把编辑入口一并折起来会让「站点现在有哪几种语言、去哪儿加」无处可寻 —— 实际表现是
-        「多语言页面里只有中文，也找不到添加语言的地方」（清单为空时 EnabledLangs 会兜底成
-        默认语言，页面不会报错，只是没有别的语言可选）。 *}
-    <details class="section-fold card" open>
-        <summary>
-            <span class="fold-title" t="cfgLocalesTitle">语言</span>
-            <span class="fold-note" t="cfgLocalesNote">站点语言清单与访问路径方案</span>
-        </summary>
-        <div class="fold-body">
-        <div x-if=".LangURLOffWarning" x-alert tone="warning" live="assertive"><p t="langUrlOffWarn">当前多语言访问路径方案为 off：各语言映射到同一路径，语言切换器不会渲染；如需多语言独立 URL，请在下方「多语言访问路径方案」切换为 default_plain 或 all_prefix 并保存</p></div>
-        <form id="locale-form" data-write method="post" :action='queryURL("/admin/settings/locales/save", "project", .Selected)' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
-            {{csrfField()}}
-            <input type="hidden" name="projectId" :value=".Selected">
-            <div data-write-status role="alert" hidden></div>
-            <div data-write-result hidden></div>
+{{block projectLocaleFields()}}
             <div id="locale-rows">
                 {{include "../partials/locale_rows.html"}}
             </div>
@@ -223,20 +259,4 @@
             <span class="field-label-row">{{ t("cfgLocaleRules", "清单规则") }}
                             </span>
             <button x-if="canUpdateProject" type="submit" class="btn btn-primary" t="cfgSaveLocales">保存语言清单</button>
-        </form>
-        <form x-if="canUpdateProject" id="locale-remove" method="post" action="/admin/settings/locales/rows" data-write
-              data-write-target="#locale-rows" data-write-swap="innerHTML" data-write-include="locale-form">
-            {{csrfField()}}
-            <input type="hidden" name="action" value="remove">
-            <div data-write-status role="alert" hidden></div>
-        </form>
-        </div>
-    </details>
-    {{end}}
-    {{end}}
-
-    <div x-widget x-if='.Selected != ""'
-              :src='queryURL("/admin/system/traffic-bindings", "project", .Selected)'
-              class="card card-body" swap="innerHTML"></div>
-</div>
 {{end}}

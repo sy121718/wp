@@ -49,6 +49,7 @@ type ThemeSettingsPageResp struct {
 	AnnouncementTemplateID string
 	PopupTemplateID        string
 
+	TemplateMatched             map[string]bool
 	HeaderTemplateOptions       []StructureTemplateOptionResp
 	FooterTemplateOptions       []StructureTemplateOptionResp
 	AnnouncementTemplateOptions []StructureTemplateOptionResp

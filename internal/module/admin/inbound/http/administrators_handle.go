@@ -4,6 +4,7 @@ import (
 	"go_wp/internal/middleware/builtin"
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
+	adminservice "go_wp/internal/module/admin/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
@@ -154,10 +155,7 @@ func (h *Handle) AdministratorMenusDrawer(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.administratorMenusDrawerData(c, req.UserID, nil)
-}
-
-func (h *Handle) administratorMenusDrawerData(c *web.Ctx, userID uint64, directOverride []uint64) (*admindto.AdministratorMenusDrawerView, error) {
+	userID := req.UserID
 	ctx := c.Context()
 	account, err := h.admin.AdminDetail(ctx, &admindto.AdminDetailReq{Id: userID})
 	if err != nil {
@@ -176,49 +174,5 @@ func (h *Handle) administratorMenusDrawerData(c *web.Ctx, userID uint64, directO
 		return nil, err
 	}
 
-	direct := idSet(granted.DirectMenuIDs)
-	effective := idSet(granted.EffectiveMenuIDs)
-	roleOnly := make(map[uint64]struct{}, len(effective))
-	for id := range effective {
-		if _, ok := direct[id]; !ok {
-			roleOnly[id] = struct{}{}
-		}
-	}
-	if directOverride != nil {
-		direct = idSet(directOverride)
-	}
-	for id := range direct {
-		effective[id] = struct{}{}
-	}
-	for id := range roleOnly {
-		effective[id] = struct{}{}
-	}
-
-	rows := make([]admindto.AdminMenuTreeRow, 0, 128)
-	flattenGrantMenuTree(trees, 1, direct, effective, &rows)
-	return &admindto.AdministratorMenusDrawerView{Account: account, Rows: rows}, nil
-}
-
-func idSet(ids []uint64) map[uint64]struct{} {
-	out := make(map[uint64]struct{}, len(ids))
-	for _, id := range ids {
-		out[id] = struct{}{}
-	}
-	return out
-}
-
-func flattenGrantMenuTree(nodes []admindto.MenuTreeNode, depth int, direct, effective map[uint64]struct{}, out *[]admindto.AdminMenuTreeRow) {
-	for _, n := range nodes {
-		_, isDirect := direct[n.ID]
-		_, isEffective := effective[n.ID]
-		*out = append(*out, admindto.AdminMenuTreeRow{
-			ID: n.ID, Title: n.Title, Type: n.Type,
-			Depth: depth, ParentID: n.ParentID,
-			Checked: isDirect || isEffective, Inherited: !isDirect && isEffective,
-			HasChildren: len(n.Children) > 0, Method: n.Method, Path: n.Path, Grantable: n.Grantable,
-		})
-		if len(n.Children) > 0 {
-			flattenGrantMenuTree(n.Children, depth+1, direct, effective, out)
-		}
-	}
+	return &admindto.AdministratorMenusDrawerView{Account: account, Groups: adminservice.MenuGrantGroups(trees, granted.DirectMenuIDs, granted.EffectiveMenuIDs)}, nil
 }

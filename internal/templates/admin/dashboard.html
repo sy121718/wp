@@ -231,7 +231,7 @@
                         <button class="btn btn-secondary" type="button" data-wb-guide-model t="guideAskModel">仍交给模型提问</button>
                     </footer>
                 </dialog>
-                <dialog class="ai-wb-reader" data-wb-search-dialog aria-labelledby="wb-web-title">
+                <dialog x-if="canChat" class="ai-wb-reader" data-wb-search-dialog aria-labelledby="wb-web-title">
                     <header>
                         <strong id="wb-web-title" t="wbWebSearch">联网检索</strong>
                         <button type="button" class="btn btn-ghost" data-wb-search-close t:aria-label="navActClose|关闭">{{ icon("x") }}</button>
@@ -447,7 +447,7 @@
                         <div class="wb-popover-body ai-wb-pop-body">
                             <p class="form-hint" t="wbFileHint">XLSX、DOCX、PDF 选中后上传到本站提取文本，点击发送后交给模型。支持单张工作表，不读取扫描件。</p>
                             <button x-if="replicaOK" type="button" class="btn btn-sm" data-wb-replica-open t="wbReplica">复刻为草稿</button>
-                            <button class="btn btn-sm" type="button" data-wb-search-open t="wbWebSearch">联网检索</button>
+                            <button x-if="canChat" class="btn btn-sm" type="button" data-wb-search-open t="wbWebSearch">联网检索</button>
                             <select class="form-select ai-wb-pop-select" data-wb-project-select data-wb-native t:aria-label="wbScopeProject|工程">
                                 <option value="" t="aiMyScope">个人空间（未选工程）</option>
                             </select>
@@ -755,7 +755,7 @@
                         <button class="btn btn-ghost btn-sm" data-wb-manage="tools" x-drawer-trigger src="/admin/ai/workbench/manage/tools" t:title="aiMyTools|我的工具" size="wide">
                             {{icon("wrench")}} {{t("aiMyTools", "我的工具")}} <span id="wb-tool-count" aria-live="polite"></span>
                         </button>
-                        <button hidden type="button" data-wb-tool-count-refresh data-read-src="/admin/ai/workbench/manage/tool-count" data-read-target="#wb-tool-count" data-read-swap="innerHTML" t="aiManageRefresh">刷新</button>
+                        <button x-if="canChat" hidden type="button" data-wb-tool-count-refresh data-read-src="/admin/ai/workbench/manage/tool-count" data-read-target="#wb-tool-count" data-read-swap="innerHTML" t="aiManageRefresh">刷新</button>
                         <button class="btn btn-ghost btn-sm" data-wb-capabilities data-wb-manage="capabilities" x-drawer-trigger src="/admin/ai/workbench/capabilities" t:title="wbCanDo|我能做什么" size="wide">{{ icon("circle-question-mark") }} {{ t("wbCanDo", "我能做什么") }}</button>
                         <details hidden data-wb-suggestions>
                             <summary t="wbSuggLabel">常用提问</summary>

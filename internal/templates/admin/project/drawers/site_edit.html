@@ -1,6 +1,6 @@
 {* @route GET /admin/sites/edit *}
 {* admin/project/drawers/site_edit.html — 编辑站点抽屉（名称、简介、默认语言、启用语言）。 *}
-{{s := .Site}}
+{{s := .}}
 <form x-drawer method="post" id="site-edit-form" action="/admin/sites/update" reload close="[data-drawer]" t:saveLabel="uiActionSave|保存" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value="s.ProjectID">
     <input type="hidden" name="siteId" :value="s.ID">
@@ -10,6 +10,6 @@
         <input x-field t:label="sitesName|站点显示名" class="form-input" id="site-edit-name" type="text" name="name" :value='s.Name' required maxlength="120" autocomplete="off">
         <textarea x-field t:label="cfgSiteDesc|站点简介" wide class="form-textarea" id="site-edit-desc" name="siteDesc" rows="2" maxlength="500" t:placeholder="cfgPhSiteDesc|一句话描述站点">{{s.SiteDesc ?? ""}}</textarea>
         <input x-field t:label="sitesDefLang|默认语言" class="form-input" id="site-edit-deflang" type="text" name="defaultLang" :value='s.DefaultLang' placeholder="zh-CN" autocomplete="off">
-        <input x-field t:label="sitesLangs|启用语言（逗号分隔）" class="form-input" id="site-edit-langs" type="text" name="enabledLangs" :value='.EnabledLangsText ?? ""' placeholder="zh-CN,en-US" autocomplete="off">
+        <input x-field t:label="sitesLangs|启用语言（逗号分隔）" class="form-input" id="site-edit-langs" type="text" name="enabledLangs" :value='join(s.EnabledLangs, ",")' placeholder="zh-CN,en-US" autocomplete="off">
     </div>
 </form>

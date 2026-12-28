@@ -1,62 +1,68 @@
 {{import "/admin/partials/badge_shell.html"}}
 {* 管理员菜单与角色权限共用树结构；只有管理员授权展示继承禁用态。 *}
-{{block grantMenuTree(showInherited=((.ShowInherited ?? false)))}}
-{{rows := .Rows ?? nil}}
+{{block grantMenuTree(writable)}}
 <div class="action-row gap-sm perm-toolbar">
-    <input class="form-input" type="search" data-perm-search autocomplete="off" t:placeholder="rolePermPhFind|搜索资源名称或路径" t:aria-label="rolePermPhFind|搜索资源名称或路径">
+    <input x-field sr-only id="perm-search" t:label="rolePermPhFind|搜索资源名称或路径" class="form-input" type="search" data-perm-search autocomplete="off" t:placeholder="rolePermPhFind|搜索资源名称或路径">
     <div class="action-row">
-        <button type="button" class="btn btn-sm btn-ghost" data-perm-all t="rolePermActAll">全选</button>
-        <button type="button" class="btn btn-sm btn-ghost" data-perm-none t="rolePermActNone">清空</button>
+        <button x-if="writable" type="button" class="btn btn-sm btn-ghost" data-perm-all t="rolePermActAll">全选</button>
+        <button x-if="writable" type="button" class="btn btn-sm btn-ghost" data-perm-none t="rolePermActNone">清空</button>
         <button type="button" class="btn btn-sm btn-ghost" data-perm-expand t="rolePermExpand">展开全部</button>
         <button type="button" class="btn btn-sm btn-ghost" data-perm-collapse t="rolePermFold">折叠全部</button>
-        {{yield badgeSelectionCount(label=t("uiBulkSelected", "已选 {n} 项"))}}
+        {{if writable}}{{yield badgeSelectionCount(label=t("uiBulkSelected", "已选 {n} 项"))}}{{end}}
     </div>
 </div>
-{{if len(rows) == 0}}
+{{if len(.Groups) == 0}}
 <div x-empty>
     <p class="empty-title" t="rolePermEmpty">没有可分配的资源。</p>
     <div x-can="GET /api/menu/tree" class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.system.menus")' t="rolePermNilAct">去资源管理</a></div>
 </div>
 {{else}}
-{* 按顶层模块分组：扁平的百来行缩进列表看不出「有哪几类权限」，
-   分组卡片 + 组内计数 + 组全选让「我只想给内容模块的编辑权」变成一次点击。
-   分组边界由 DFS 展平的 depth 决定：depth 等于最小 depth 的行就是一组目录。 *}
-{{topDepth := 99}}
-{{range _, n := rows}}{{if n.Depth < topDepth}}{{topDepth = n.Depth}}{{end}}{{end}}
 <div class="perm-tree" data-perm-tree t:data-perm-group-count-template="rolePermGrpCnt|已选 {sel}/{total}">
-    {{curGroup := 0}}
-    {{range _, n := rows}}
-    {{if n.Depth == topDepth}}
-    {{if curGroup != 0}}</section>{{end}}
-    {{curGroup = n.ID}}
-    <section class="perm-group" :data-perm-group="n.ID">
+    <section x-for="group in .Groups" class="perm-group" :data-perm-group="group.ID">
         <header class="perm-group-head">
-            <span class="perm-group-title">{{n.Title}}</span>
-            <span class="perm-group-count text-mute" data-perm-group-count aria-live="polite"></span>
-            <button type="button" class="btn btn-sm btn-ghost" data-perm-group-all t="rolePermGrpAll">本组全选</button>
-            <button type="button" class="btn btn-sm btn-ghost" data-perm-group-none t="rolePermGrpNone">本组清空</button>
+            <span class="perm-group-title">{{group.Title}}</span>
+            <span x-if="writable" class="perm-group-count text-mute" data-perm-group-count aria-live="polite"></span>
+            <button x-if="writable" type="button" class="btn btn-sm btn-ghost" data-perm-group-all t="rolePermGrpAll">本组全选</button>
+            <button x-if="writable" type="button" class="btn btn-sm btn-ghost" data-perm-group-none t="rolePermGrpNone">本组清空</button>
         </header>
-    {{end}}
-    <div class="perm-node" :data-perm-row="n.ID" :data-depth="n.Depth" :data-parent="n.ParentID">
-        {{if n.HasChildren}}<button type="button" class="perm-toggle" data-perm-toggle aria-expanded="true" t:aria-label="rolePermToggle|展开 / 收起子项"><span class="caret"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}
-        <label class="checkbox perm-label">
-            <input x-if="n.Grantable" type="checkbox" class="perm-box" name="menu_ids" :value="n.ID"
-                   data-perm-node :data-id="n.ID" :data-parent="n.ParentID" :data-depth="n.Depth"
-                   :checked="n.Checked"
-                   :disabled="showInherited && n.Inherited">
-            <span class="perm-title">{{n.Title}}</span>
-            <code x-if="n.Grantable" class="perm-code">{{n.Method}} {{n.Path}}</code>
-            <span class="perm-type">
-                {{if n.Type == 1}}{{t("menuTypeDir", "目录")}}
-                {{else if n.Type == 2}}{{t("menuTypeMenu", "内部路由")}}
-                {{else if n.Type == 5}}{{t("menuTypeLink", "外链")}}
-                {{else}}{{t("menuTypeUnknown", "未知")}}{{end}}
-            </span>
-            <span x-if="showInherited && n.Inherited" x-badge tone="mute" t="admMenuInherit">来自角色</span>
+        <div x-for="n in group.Rows" class="perm-node" :data-perm-row="n.ID" :data-depth="n.Depth" :data-parent="n.ParentID">
+            {{if n.HasChildren}}<button type="button" class="perm-toggle" data-perm-toggle aria-expanded="true" t:aria-label="rolePermToggle|展开 / 收起子项"><span class="caret"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}
+            <label class="checkbox perm-label">
+                <input x-if="n.Grantable" type="checkbox" class="perm-box" name="menu_ids" :value="n.ID"
+                       data-perm-node :data-id="n.ID" :data-parent="n.ParentID" :data-depth="n.Depth"
+                       :checked="n.Checked"
+                       :disabled="!writable || n.Inherited">
+                <span class="perm-title">{{n.Title}}</span>
+                <code x-if="n.Grantable" class="perm-code">{{n.Method}} {{n.Path}}</code>
+                <span class="perm-type">
+                    {{if n.Type == 1}}{{t("menuTypeDir", "目录")}}
+                    {{else if n.Type == 2}}{{t("menuTypeMenu", "内部路由")}}
+                    {{else if n.Type == 5}}{{t("menuTypeLink", "外链")}}
+                    {{else}}{{t("menuTypeUnknown", "未知")}}{{end}}
+                </span>
+                <span x-if="n.Inherited" x-badge tone="mute" t="admMenuInherit">来自角色</span>
+            </label>
+        </div>
+    </section>
+</div>
+{{end}}
+{{end}}
+
+{{block roleChoices(writable)}}
+    {{if len(.Rows) == 0}}
+    <div x-empty>
+        <p class="empty-title" t="admRoleEmpty">还没有可分配的角色，先去「角色管理」建一个。</p>
+        <div class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.system.roles")' t="admRoleEmptyAct">去角色管理</a></div>
+    </div>
+    {{else}}
+    <div class="role-pick">
+        <label x-for="r in .Rows" class="checkbox role-pick-row">
+            <input type="checkbox" class="perm-box" name="role_codes" :value="r.Code" :checked="r.Checked" :disabled="!writable">
+            <code class="perm-code">{{r.Code}}</code>
+            <span class="perm-picker-name">{{r.Name}}</span>
+            <span x-if="r.Missing" x-badge tone="warn" t="admRoleMissing">未知角色</span>
+            <span x-if="r.Status == 0" x-badge tone="mute" t="roleStatusOff">禁用</span>
         </label>
     </div>
     {{end}}
-    {{if curGroup != 0}}</section>{{end}}
-</div>
-{{end}}
 {{end}}

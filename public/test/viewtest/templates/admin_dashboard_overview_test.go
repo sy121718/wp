@@ -24,6 +24,10 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
 	data := adminShellData()
+	data["canAccess"] = func(path string, method ...string) bool {
+		base, _, _ := strings.Cut(path, "?")
+		return len(method) == 1 && method[0] == "GET" && (base == "/admin/orders" || base == "/admin/customers/overview" || base == "/admin/traffic")
+	}
 	data["ProjectCount"] = 1
 	data["PageTotal"] = 42
 	data["PagePublished"] = 40

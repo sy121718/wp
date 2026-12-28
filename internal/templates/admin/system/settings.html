@@ -67,6 +67,7 @@
     </div>
 
     {{canSaveSys := canAccess("/api/sysconfig/system/save", "POST")}}
+    {{if canSaveSys}}
     <form data-write data-write-reload method="post" action="/api/sysconfig/system/save" data-write-target="result" data-write-swap="innerHTML" class="stack">
         <div data-write-result></div>
         <p data-write-status role="status" aria-live="polite" hidden></p>
@@ -77,6 +78,17 @@
         <input x-if=".Appearance" type="hidden" name="appearanceVersion" :value=".Appearance.Version">
         <input x-if=".CDN" type="hidden" name="cdnVersion" :value=".CDN.Version">
 
+        {{yield systemSettingsFields()}}
+    </form>
+    {{else}}
+    <div class="stack">
+        {{yield systemSettingsFields()}}
+    </div>
+    {{end}}
+</div>
+{{end}}
+
+{{block systemSettingsFields()}}
         <div x-tabs id="system-settings-tabs" persist active="sys-locale">
         <div x-tab-list>
         <button x-tab type="button" panel="sys-locale" t="sysTabLocale">语言</button>
@@ -86,6 +98,7 @@
         </div>
 
         <div x-tab-panel panel="sys-locale">
+        <fieldset class="settings-fields" :disabled="!canSaveSys">
         <div class="settings-panel-split">
             <section class="card card-body">
                 <h2 t="sysLocaleSec">语言</h2>
@@ -116,9 +129,11 @@
                 </div>
             </aside>
         </div>
+        </fieldset>
         </div>
 
         <div x-tab-panel panel="sys-trade">
+        <fieldset class="settings-fields" :disabled="!canSaveSys">
         <div class="settings-panel-split">
             <section class="card card-body">
                 <h2 t="sysSectionTrade">交易默认值</h2>
@@ -148,9 +163,11 @@
                 </div>
             </aside>
         </div>
+        </fieldset>
         </div>
 
         <div x-tab-panel panel="sys-appearance" lazy>
+        <fieldset class="settings-fields" :disabled="!canSaveSys">
         <section class="card card-body" data-appearance-panel>
             <h2 t="sysAppearSec">外观与登录页</h2>
             <p class="page-sub" t="sysAppearDesc">全局控制后台品牌主色、新设备默认明暗模式以及登录页预设图案；点选即可实时预览，保存后全站生效。</p>
@@ -246,9 +263,11 @@
             <div x-form-actions :allowed="canSaveSys" t:saveLabel="sysSubmit|保存"></div>
             <noscript><p role="alert" t="sysWriteNoJs">保存设置需要启用 JavaScript。</p></noscript>
         </section>
+        </fieldset>
         </div>
 
         <div x-tab-panel panel="sys-cdn">
+        <fieldset class="settings-fields" :disabled="!canSaveSys">
         <div class="settings-panel-split">
             <section class="card card-body">
                 <h2 t="sysCdnSec">边缘缓存与 Cloudflare CDN</h2>
@@ -299,8 +318,7 @@
                 </div>
             </aside>
         </div>
+        </fieldset>
         </div>
         </div>
-    </form>
-</div>
 {{end}}

@@ -11,6 +11,7 @@ import (
 )
 
 type structureGroup struct {
+	matched bool
 	name    string
 	options []projectdto.StructureTemplateOptionResp
 }
@@ -21,7 +22,8 @@ func structureChoices(opts []projectcontract.StructureTemplateOption, bindings b
 	groups := make(map[string]structureGroup, 4)
 	for _, o := range opts {
 		group := groups[o.EntityType]
-		if o.ID == ids[o.EntityType] {
+		if o.ID != "" && o.ID == ids[o.EntityType] {
+			group.matched = true
 			group.name = o.Name
 		}
 		group.options = append(group.options, projectdto.StructureTemplateOptionResp{ID: o.ID, Name: o.Name, IsDefault: o.IsDefault})
@@ -69,6 +71,7 @@ func ThemeSettings(ctx context.Context, projects themeReader, themeID string) (*
 		ThemeID: theme.ID, ThemeName: theme.Name, ProjectID: theme.ProjectID, CopySources: sources,
 		PColor: ts.Colors.Primary, TColor: ts.Colors.Text, BgColor: ts.Colors.Background, SColor: ts.Colors.Surface, BdColor: ts.Colors.Border, FontFamily: ts.Typography.Body.FontFamily,
 		ContrastWarnings: themeContrastWarnings(ts), ThemeSettingsJSON: string(encoded), Values: raw,
+		TemplateMatched:  map[string]bool{"header": groups["header"].matched, "footer": groups["footer"].matched, "announcement": groups["announcement"].matched, "popup": groups["popup"].matched},
 		HeaderTemplateID: b.HeaderTemplateID, FooterTemplateID: b.FooterTemplateID,
 		AnnouncementTemplateID: b.SlotTemplates["announcement"], PopupTemplateID: b.SlotTemplates["popup"],
 		HeaderTemplateOptions: groups["header"].options, FooterTemplateOptions: groups["footer"].options,

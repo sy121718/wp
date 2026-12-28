@@ -1,15 +1,14 @@
 {* @route GET /admin/administrators/menus/drawer *}
 {{import "../components/grant_menu_tree.html"}}
-<form data-drawer-fragment class="perm-drawer" method="post" action="/api/admin/menu/save" data-write-target="result" data-write-swap="innerHTML"
-      data-write="update" data-write-close="[data-drawer]" data-write-reload>
-    {{csrfField()}}
-    <p data-write-status role="status" aria-live="polite" hidden></p>
-    <div data-write-result hidden></div>
+{{if canAccess("/api/admin/menu/save", "POST")}}
+<form x-drawer id="admin-permissions-form" class="perm-drawer" method="post" action="/api/admin/menu/save"
+      t:saveLabel="admMenuSave|保存资源授权" t:cancelLabel="uiActionCancel|取消" :allowed='len(.Groups) > 0'>
     <input type="hidden" name="user_id" :value=".Account.ID">
     <p class="perm-intro" t="admMenuIntro">勾选额外授权的资源。继承的权限需在对应角色中修改。</p>
-    {{yield grantMenuTree(showInherited=true)}}
-    <div class="perm-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
-        <button x-if='len(.Rows) > 0' x-can="POST /api/admin/menu/save" data-requires-js hidden type="submit" class="btn btn-primary" t="admMenuSave">保存资源授权</button>
-    </div>
+    {{yield grantMenuTree(writable=true)}}
 </form>
+{{else}}
+<div data-drawer-fragment data-drawer-readonly class="perm-drawer">
+    {{yield grantMenuTree(writable=false)}}
+</div>
+{{end}}

@@ -36,12 +36,14 @@ func (p *jetSetForShell) render(t *testing.T, data map[string]any) string {
 	return out
 }
 
+func canReadCancelTarget(path, method string) bool { return path == "/admin/back" && method == "GET" }
+
 func TestFormShellRendersStandardWriteContract(t *testing.T) {
 	page := `{{import "partials/form_shell.html"}}` +
 		`{{yield formOpen(id="probe-form", action="/admin/probe/save", next="/admin/back")}}` +
 		`BODY-IN-FORM` +
 		`{{yield formClose(cancelHref="/admin/back", cancelLabel="Cancel", saveLabel="Save", allowed=true)}}`
-	out := shellProbeSet(t, page).render(t, map[string]any{"csrf_token": "tok-1"})
+	out := shellProbeSet(t, page).render(t, map[string]any{"csrf_token": "tok-1", "canAccess": canReadCancelTarget})
 
 	for _, want := range []string{
 		`<form data-write id="probe-form"`,
@@ -80,7 +82,12 @@ func TestFormShellOptionalSuccessActions(t *testing.T) {
 	page := `{{import "partials/form_shell.html"}}` +
 		`{{yield formOpen(id="f1", action="/admin/x/save", reload=true)}}` +
 		`{{yield formClose(cancelHref="/admin/back", cancelLabel="Cancel", saveLabel="Save", allowed=false)}}`
-	out := shellProbeSet(t, page).render(t, map[string]any{})
+	probe := shellProbeSet(t, page)
+	denied := probe.render(t, map[string]any{"canAccess": func(string, string) bool { return false }})
+	if strings.Contains(denied, "/admin/back") {
+		t.Fatal("不得生成无权读取的返回地址")
+	}
+	out := probe.render(t, map[string]any{"canAccess": canReadCancelTarget})
 	if !strings.Contains(out, "data-write-reload") {
 		t.Fatalf("reload=true 应渲染裸属性 data-write-reload：\n%s", out)
 	}
@@ -91,7 +98,7 @@ func TestFormShellOptionalSuccessActions(t *testing.T) {
 		t.Fatalf("allowed=false 时不应渲染保存按钮：\n%s", out)
 	}
 	if !strings.Contains(out, `class="btn btn-ghost"`) {
-		t.Fatalf("取消按钮应始终可用（无 JS 也能返回）：\n%s", out)
+		t.Fatalf("有列表读取权时取消按钮应可用（无 JS 也能返回）：\n%s", out)
 	}
 }
 

@@ -6,6 +6,7 @@ import (
 	"go_wp/internal/middleware/builtin"
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
+	adminservice "go_wp/internal/module/admin/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
@@ -132,41 +133,15 @@ func (h *Handle) RolesDelete(c *web.Ctx) error {
 	return h.role.RoleDelete(c.Context(), req)
 }
 
-func flattenPermissionTree(nodes []admindto.MenuTreeNode, depth int, checked map[uint64]struct{}, out *[]admindto.PermTreeRow) {
-	for _, n := range nodes {
-		_, ok := checked[n.ID]
-		*out = append(*out, admindto.PermTreeRow{
-			ID: n.ID, Title: n.Title, Type: n.Type,
-			Depth:    depth,
-			ParentID: n.ParentID, Method: n.Method, Path: n.Path, Grantable: n.Grantable,
-			Status: n.Status, Checked: ok, HasChildren: len(n.Children) > 0,
-		})
-		if len(n.Children) > 0 {
-			flattenPermissionTree(n.Children, depth+1, checked, out)
-		}
-	}
-}
-
-func (h *Handle) rolePermissionsDrawerData(c *web.Ctx, roleID uint64) (*admindto.RolePermissionsDrawerView, error) {
-	tree, err := h.role.RolePermissionTree(c.Context(), roleID)
-	if err != nil {
-		return nil, err
-	}
-	checkedIDs := tree.MenuIDs
-	checked := make(map[uint64]struct{}, len(checkedIDs))
-	for _, id := range checkedIDs {
-		checked[id] = struct{}{}
-	}
-	rows := make([]admindto.PermTreeRow, 0, len(checked)+64)
-	flattenPermissionTree(tree.Tree, 1, checked, &rows)
-	return &admindto.RolePermissionsDrawerView{Role: tree, Rows: rows}, nil
-}
-
 // RolePermissionsDrawer 返回角色权限树的 Jet 表单。
 func (h *Handle) RolePermissionsDrawer(c *web.Ctx) (any, error) {
 	req, err := binding.Query[admindto.RoleMenuListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	return h.rolePermissionsDrawerData(c, req.RoleID)
+	tree, err := h.role.RolePermissionTree(c.Context(), req.RoleID)
+	if err != nil {
+		return nil, err
+	}
+	return &admindto.RolePermissionsDrawerView{Role: tree, Groups: adminservice.MenuGrantGroups(tree.Tree, tree.MenuIDs, nil)}, nil
 }
