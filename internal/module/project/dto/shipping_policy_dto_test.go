@@ -1,6 +1,7 @@
 package projectdto
 
 import (
+	"fmt"
 	"testing"
 )
 
@@ -127,12 +128,15 @@ func TestNormalizeShippingPolicy(t *testing.T) {
 	}
 }
 
+// 逐分验证十进制运费输入，覆盖 0.29、1.15 等转浮点后乘百再截断可能少一分的值。
 func TestFloatMultiplyDrifts(t *testing.T) {
-	got := int64(0.29 * 100)
-	if got == 29 {
-		t.Skip("本平台 0.29*100 恰好为 29：浮点漂移未复现")
-	}
-	if got != 28 {
-		t.Fatalf("预期的漂移形态变了：int64(0.29*100) = %d", got)
+	for _, yuan := range []int64{0, 1, 19, 9999} {
+		for fraction := int64(0); fraction < 100; fraction++ {
+			raw := fmt.Sprintf("%d.%02d", yuan, fraction)
+			want := yuan*100 + fraction
+			if got, err := ParseYuanToCents(raw); err != nil || got != want {
+				t.Fatalf("运费 %q 解析为 %d 分，期望 %d 分，err=%v", raw, got, want, err)
+			}
+		}
 	}
 }
