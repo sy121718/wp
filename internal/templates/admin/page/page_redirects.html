@@ -127,10 +127,10 @@
                         {{if canUpdate}}
                         <button x-drawer-trigger
                                 :src='queryURL("/admin/page-redirects/form", "project", selectedProject, "path", it.SourcePath, "siteId", it.SiteID)' t="redirActEdit">编辑</button>
-                        <button x-if='it.NextEnabled != ""' type="submit" form="redirect-toggle-{{i}}" class="btn btn-sm btn-ghost">{{if it.NextEnabled == "1"}}{{t("redirActEnable", "启用")}}{{else}}{{t("redirActDisable", "停用")}}{{end}}</button>
+                        <button x-if='it.NextEnabled != ""' type="submit" :form='sprintf("redirect-toggle-%v", i)' class="btn btn-sm btn-ghost">{{if it.NextEnabled == "1"}}{{t("redirActEnable", "启用")}}{{else}}{{t("redirActDisable", "停用")}}{{end}}</button>
                         {{end}}
                         <button x-if="canMerge && it.MultiHop" type="submit" form="redirect-merge-{{i}}" class="btn btn-sm btn-ghost" t="redirActMerge">合并</button>
-                        <button x-if="canDelete" type="submit" form="redirect-del-{{i}}" class="btn btn-sm btn-danger" t="redirActDelete">删除</button>
+                        <button x-if="canDelete" type="submit" :form='sprintf("redirect-del-%v", i)' class="btn btn-sm btn-danger" t="redirActDelete">删除</button>
                     </td>
                 </tr>
                 {{else}}
@@ -157,14 +157,12 @@
         <input x-if="it.SiteID" type="hidden" name="siteId" :value="it.SiteID">
         <input type="hidden" name="path" :value="it.SourcePath">
     </form>
-    <form x-if='canUpdate && it.NextEnabled != ""' data-write id="redirect-toggle-{{i}}" class="hidden-form" method="post" :action='queryURL("/admin/page-redirects/toggle", "project", selectedProject)'
-          data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-        {{csrfField()}}
+    <form x-if='canUpdate && it.NextEnabled != ""' x-action method="post" :action='queryURL("/admin/page-redirects/toggle", "project", selectedProject)' :id='sprintf("redirect-toggle-%v", i)'
+          hidden reload>
         <input type="hidden" name="project" :value="selectedProject">
         <input x-if="it.SiteID" type="hidden" name="siteId" :value="it.SiteID">
         <input type="hidden" name="path" :value="it.SourcePath">
         <input type="hidden" name="enabled" :value="it.NextEnabled">
-        <div data-write-result hidden></div>
     </form>
     <form x-if="canMerge && it.MultiHop" data-write id="redirect-merge-{{i}}" class="hidden-form" method="post" :action='queryURL("/api/page/redirect/merge", "project", selectedProject)'
           data-write-target="result" data-write-swap="innerHTML" data-write-reload>

@@ -172,7 +172,7 @@
                         <a x-if="canUpdate" class="btn btn-sm btn-ghost" href="{{ route("admin.content.edit", "id", r.ID, "projectId", r.ProjectID) }}" t="artsEdit">编辑</a>
                         <a x-if="canComments" class="btn btn-sm btn-ghost" :href='queryURL("/admin/comments", "project", projectID, "entityType", "article", "entityId", r.ID)' t="artsComments">评论</a>
                         <a x-if="r.Published" class="btn btn-sm btn-ghost" :href="r.PublicURL" target="_blank" rel="noopener" t="artsOnline">线上</a>
-                        <button x-if="canDelete" type="submit" form="article-del-{{r.ID}}" class="btn btn-sm btn-danger" t="artsDelete">删除</button>
+                        <button x-if="canDelete" type="submit" :form='sprintf("article-del-%v", r.ID)' class="btn btn-sm btn-danger" t="artsDelete">删除</button>
                     </td>
                 </tr>
                 {{end}}
@@ -187,23 +187,15 @@
 
     </section>
 
-    <form x-if="!.Empty && canBulkUnpublish" data-write id="articles-bulk-unpublish" class="hidden-form" method="post" action="/admin/articles/bulk-unpublish"
-          data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
-          data-write-include="articles-bulk-ids" data-write-reload>{{csrfField()}}</form>
-    <form x-if="!.Empty && canBulkPublish" data-write id="articles-bulk-publish" class="hidden-form" method="post" action="/admin/articles/bulk-publish"
-          data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
-          data-write-include="articles-bulk-ids" data-write-reload>{{csrfField()}}</form>
-    <form x-if="!.Empty && canDelete" data-write id="articles-bulk-delete" class="hidden-form" method="post" :action='withQuery("/admin/articles/bulk-delete", .FilterQuery ?? "")'
-          data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
-          data-write-include="articles-bulk-ids" data-write-reload>{{csrfField()}}</form>
-    <form x-if="!.Empty && canUpdate" data-write id="articles-bulk-cat" class="hidden-form" method="post"
-          :action='withQuery("/admin/articles/bulk-category", .FilterQuery ?? "")'
-          data-write-target="result" data-write-swap="innerHTML"
-          data-write-include="articles-bulk-ids:ids" data-write-reload
-          t:data-confirm="artBulkCatAsk|把选中的文章改为所选分类？">
-        {{csrfField()}}
+    <form x-if="!.Empty && canBulkUnpublish" x-action method="post" action="/admin/articles/bulk-unpublish" id="articles-bulk-unpublish"
+          hidden reload target="#articles-bulk-result" data-write-include="articles-bulk-ids"></form>
+    <form x-if="!.Empty && canBulkPublish" x-action method="post" action="/admin/articles/bulk-publish" id="articles-bulk-publish"
+          hidden reload target="#articles-bulk-result" data-write-include="articles-bulk-ids"></form>
+    <form x-if="!.Empty && canDelete" x-action method="post" :action='withQuery("/admin/articles/bulk-delete", .FilterQuery ?? "")' id="articles-bulk-delete"
+          hidden reload target="#articles-bulk-result" data-write-include="articles-bulk-ids"></form>
+    <form x-if="!.Empty && canUpdate" x-action method="post" :action='withQuery("/admin/articles/bulk-category", .FilterQuery ?? "")' id="articles-bulk-cat"
+          hidden reload data-write-include="articles-bulk-ids:ids" t:confirm="artBulkCatAsk|把选中的文章改为所选分类？">
         <input type="hidden" name="projectId" :value="projectID">
-        <div data-write-result></div>
     </form>
 
     {* 行内删除表单放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。 *}

@@ -241,6 +241,7 @@ func TestReadOnlyAndPublishOnlyBulkForms(t *testing.T) {
 		t.Fatal("只读文章列表应保留数据并移除批量表单")
 	}
 	data["canAccess"] = func(path string, _ ...string) bool { return path == "/api/presentation/create" }
+	data["resource"] = postResources("/admin/articles/bulk-publish")
 	body = renderAdminEmptyProbe(t, "admin/content/articles", data)
 	for _, want := range []string{`form="articles-bulk-publish"`, `id="articles-bulk-publish"`, `action="/admin/articles/bulk-publish"`, `data-write-include="articles-bulk-ids"`, `name="ids"`} {
 		if !strings.Contains(body, want) {

@@ -71,7 +71,7 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 		},
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
 			return (method == http.MethodGet && (path == "/admin/pages/form-inbox" || path == "/api/page/form-inbox/export")) ||
-				(method == http.MethodPost && ((canNotify && path == "/admin/pages/form-inbox/notification-retry") || (canUpdate && path == "/admin/pages/form-inbox/status") || path == "/api/page/delete"))
+				(method == http.MethodPost && ((canNotify && path == "/admin/pages/form-inbox/notification-retry") || (canUpdate && path == "/admin/pages/form-inbox/status") || path == "/api/page/delete" || path == "/admin/pages/form-inbox/bulk-delete"))
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
@@ -97,8 +97,8 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 	for _, want := range []string{
 		`data-check-all`,
 		`method="post" action="/admin/pages/form-inbox/status"`,
-		`form="inbox-st-12-read"`, `id="inbox-st-12-read"`, `name="status" value="read"`,
-		`form="inbox-st-12-handled"`, `id="inbox-st-12-handled"`, `name="status" value="handled"`,
+		`form="inbox-st-12"`, `id="inbox-st-12"`, `name="status" value="read"`,
+		`name="status" value="handled"`,
 		`method="post" action="/admin/pages/form-inbox/bulk-status"`,
 		`method="post" action="/admin/pages/form-inbox/bulk-delete"`, `data-write-include="inbox-bulk-form:ids"`,
 		`标记已处理`,

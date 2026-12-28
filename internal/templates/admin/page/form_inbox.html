@@ -120,9 +120,9 @@
                         <td x-row-actions>
                             {{range _, target := row.StatusTargets}}
                             <template x-switch="target">
-                                <button x-case="read" type="submit" form="inbox-st-{{row.ID}}-{{target}}" class="btn btn-sm" t="formMarkRead">标为已读</button>
-                                <button x-case="handled" type="submit" form="inbox-st-{{row.ID}}-{{target}}" class="btn btn-sm btn-primary" t="formMarkDone">已处理</button>
-                                <button x-case="unread" type="submit" form="inbox-st-{{row.ID}}-{{target}}" class="btn btn-sm btn-ghost" t="formMarkNew">重标未读</button>
+                                <button x-case="read" type="submit" :form='sprintf("inbox-st-%v", row.ID)' name="status" :value="target" class="btn btn-sm" t="formMarkRead">标为已读</button>
+                                <button x-case="handled" type="submit" :form='sprintf("inbox-st-%v", row.ID)' name="status" :value="target" class="btn btn-sm btn-primary" t="formMarkDone">已处理</button>
+                                <button x-case="unread" type="submit" :form='sprintf("inbox-st-%v", row.ID)' name="status" :value="target" class="btn btn-sm btn-ghost" t="formMarkNew">重标未读</button>
                             </template>
                             {{end}}
                         </td>
@@ -134,21 +134,18 @@
         <nav x-pagination :page='box.Pagination' :path='.["req_path"]'></nav>
     </section>
 
-    <form x-if="canDelete && len(box.Rows) > 0" id="inbox-bulk-del" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-include="inbox-bulk-form:ids" data-write-reload
-          t:data-confirm="formBulkDelAsk|删除选中的表单提交记录？此操作不可恢复。">
-        {{csrfField()}}
+    <form x-if="canDelete && len(box.Rows) > 0" x-action method="post" action="/admin/pages/form-inbox/bulk-delete" id="inbox-bulk-del"
+          hidden reload data-write-include="inbox-bulk-form:ids"
+          t:confirm="formBulkDelAsk|删除选中的表单提交记录？此操作不可恢复。">
         <input type="hidden" name="projectId" :value="box.ProjectID">
-        <div data-write-result></div>
     </form>
 
     {{if hasActions}}
     {{range _, row := box.Rows}}
-        <form x-for="target in row.StatusTargets" id="inbox-st-{{row.ID}}-{{target}}" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            {{csrfField()}}
+        <form x-if="len(row.StatusTargets) > 0" x-action method="post" action="/admin/pages/form-inbox/status" :id='sprintf("inbox-st-%v", row.ID)'
+              hidden reload>
             <input type="hidden" name="projectId" :value="box.ProjectID">
             <input type="hidden" name="id" :value="row.ID">
-            <input type="hidden" name="status" :value="target">
-            <div data-write-result hidden></div>
         </form>
     {{end}}
     {{end}}

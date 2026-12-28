@@ -3,9 +3,6 @@ package contenthttp
 import (
 	"context"
 	"fmt"
-	contentservice "go_wp/internal/module/content/service"
-	pageview "go_wp/pkg/view"
-	"go_wp/public/test/support/htmltest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -16,12 +13,44 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
+	contentservice "go_wp/internal/module/content/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/facing"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/pagination"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
+	"go_wp/public/test/support/htmltest"
 )
+
+// 表单按实际提交地址检查权限。用生产路由解析写入目标，避免夹具维护第二份页面到 API 的映射。
+func articleRenderWriteAccess() func(*web.Ctx, string, string) bool {
+	router := web.New(nil)
+	registerContentPages(router.Group("/admin"), nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	return func(_ *web.Ctx, path, method string) bool {
+		if method != http.MethodPost {
+			return false
+		}
+		path, _, _ = strings.Cut(path, "?")
+		if target, ok := router.RouteMeta(method, path, mw.RouteAuthzMetaKey); ok {
+			if _, extra := router.RouteMeta(method, path, mw.AdditionalAuthzKey); extra {
+				return false
+			}
+			grant, typed := target.(mw.AuthzTarget)
+			if !typed || grant.Act != http.MethodPost {
+				return false
+			}
+			path = grant.Obj
+		}
+		switch path {
+		case "/api/content/create", "/api/content/update", "/api/content/delete",
+			"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url":
+			return true
+		}
+		return false
+	}
+}
 
 func articleLayoutData(anyView any) map[string]any {
 	lang := "zh-CN"
@@ -32,17 +61,13 @@ func articleLayoutData(anyView any) map[string]any {
 	base["langs"] = templates.LanguageOptions(lang)
 	base["lang_redirect"] = "/admin/articles"
 
+	allowed := articleRenderWriteAccess()
 	base["canAccess"] = func(path string, method ...string) bool {
 		m := "GET"
 		if len(method) > 0 && method[0] != "" {
 			m = method[0]
 		}
-		switch m + " " + path {
-		case "GET /api/content/list", "POST /api/content/create", "POST /api/content/update", "POST /api/content/delete",
-			"POST /api/presentation/create", "POST /api/presentation/rebuild", "POST /api/presentation/update-url":
-			return true
-		}
-		return false
+		return m == http.MethodGet && path == "/api/content/list" || allowed(nil, path, m)
 	}
 	return base
 }
@@ -54,6 +79,7 @@ func renderAdminTemplate(t *testing.T, name string, data map[string]any) string 
 
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
+	allowed := articleRenderWriteAccess()
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
 			if method == http.MethodGet {
@@ -63,18 +89,8 @@ func renderAdminTemplate(t *testing.T, name string, data map[string]any) string 
 				}
 				return false
 			}
-			if method != http.MethodPost {
-				return false
-			}
-			switch path {
-			case "/api/content/create", "/api/content/update", "/api/content/delete",
-				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url",
-				"/admin/articles/rebuild", "/admin/articles/import-preview",
-				"/admin/articles/delete",
-				"/admin/article-categories/create", "/admin/article-categories/update", "/admin/article-categories/delete":
-				return true
-			}
-			return false
+			// 预览是按 GET /api/content/list 授权的只读 POST。
+			return method == http.MethodPost && path == "/admin/articles/import-preview" || allowed(nil, path, method)
 		},
 		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
 			return &pageview.Resource{URL: path, Title: "资源"}
@@ -159,18 +175,7 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	pageview.SetAdminPort(pageview.AdminPort{
-		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			if method != http.MethodPost {
-				return false
-			}
-			switch path {
-			case "/api/content/create", "/api/content/update", "/api/content/delete",
-				"/admin/articles/delete",
-				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url":
-				return true
-			}
-			return false
-		},
+		CanAccess: articleRenderWriteAccess(),
 		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
 			return &pageview.Resource{URL: path, Title: "资源"}
 		},
@@ -214,18 +219,7 @@ func TestArticlesPageKeywordNoMatches(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.SetAdminPort(pageview.AdminPort{
-		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			if method != http.MethodPost {
-				return false
-			}
-			switch path {
-			case "/api/content/create", "/api/content/update", "/api/content/delete",
-				"/admin/articles/delete",
-				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url":
-				return true
-			}
-			return false
-		},
+		CanAccess: articleRenderWriteAccess(),
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) {
@@ -383,7 +377,7 @@ func TestArticleEditPublishStates(t *testing.T) {
 			body := renderAdminTemplate(t, "admin/content/article_detail.html", articleLayoutData(data))
 			if tc.view.InstanceExists {
 				for _, action := range []string{"/admin/articles/rebuild", "/admin/articles/url"} {
-					form := articleSection(t, body, `method="post" action="`+action+`"`, "</form>")
+					form := htmltest.PostForm(t, body, action)
 					if !strings.Contains(form, `name="siteId" value="site-b"`) {
 						t.Errorf("%s 缺少当前站点", action)
 					}
@@ -443,18 +437,7 @@ func TestArticleScorePanelRendersFragment(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.SetAdminPort(pageview.AdminPort{
-		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			if method != http.MethodPost {
-				return false
-			}
-			switch path {
-			case "/api/content/create", "/api/content/update", "/api/content/delete",
-				"/admin/articles/delete",
-				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url":
-				return true
-			}
-			return false
-		},
+		CanAccess: articleRenderWriteAccess(),
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) {
@@ -580,18 +563,7 @@ func TestArticlesPageStatusFilterInForm(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.SetAdminPort(pageview.AdminPort{
-		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			if method != http.MethodPost {
-				return false
-			}
-			switch path {
-			case "/api/content/create", "/api/content/update", "/api/content/delete",
-				"/admin/articles/delete",
-				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url":
-				return true
-			}
-			return false
-		},
+		CanAccess: articleRenderWriteAccess(),
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) {
