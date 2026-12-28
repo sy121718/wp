@@ -662,9 +662,16 @@ func (s *Service) Rebuild(ctx context.Context, req *presentationdto.RebuildReq) 
 		return nil, err
 	}
 
-	inst, err := s.findByEntityIDForSite(ctx, projectID, req.SiteID, req.EntityID)
+	role, kind := strings.TrimSpace(req.InstanceRole), strings.TrimSpace(req.EntityType)
+	if role == "" && kind != "" {
+		role = presentationmodel.InstanceRoleDetail
+	}
+	if role != "" && !presentationmodel.IsValidInstanceRole(role) {
+		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
+	inst, err := s.m.UniqueInstance(ctx, projectID, strings.TrimSpace(req.SiteID), kind, req.EntityID, role)
 	if err != nil {
-		return nil, presentationenums.Err(presentationenums.ErrNotFound)
+		return nil, instanceLookupError(err)
 	}
 
 	switching := strings.TrimSpace(req.TemplateID) != ""

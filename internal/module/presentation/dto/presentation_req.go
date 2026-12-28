@@ -30,7 +30,9 @@ type EnsureArchiveReq struct {
 }
 
 type RebuildReq struct {
-	EntityID string `json:"entityId" form:"entityId" binding:"required"`
+	EntityType   string `json:"entityType" form:"entityType"`
+	InstanceRole string `json:"instanceRole" form:"instanceRole"`
+	EntityID     string `json:"entityId" form:"entityId" binding:"required"`
 
 	ProjectID string `json:"projectId" form:"projectId"`
 	SiteID    string `json:"siteId" form:"siteId"`

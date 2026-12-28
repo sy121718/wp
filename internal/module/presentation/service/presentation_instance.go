@@ -70,6 +70,16 @@ func (s *Service) CreateInstance(ctx context.Context, req *presentationdto.Creat
 			return gerr
 		}
 
+		// 首发还没有可校验归属的实例，在创建路径、编译和落库前核对站点。
+		if s.sites != nil {
+			site, err := s.sites.GetSite(ctx, projectID, siteID)
+			if err != nil {
+				return err
+			}
+			if site == nil || site.ID != siteID || site.ProjectID != projectID {
+				return presentationenums.Err(presentationenums.ErrNotFound)
+			}
+		}
 		tpl, rerr := s.resolveTemplateForSite(ctx, projectID, siteID, req.EntityType, role, req.EntityID, req.TemplateID)
 		if rerr != nil {
 			return rerr
@@ -131,10 +141,7 @@ func (s *Service) GetByEntity(ctx context.Context, req *presentationdto.GetByEnt
 		inst, err = s.m.GetInstanceByEntityRole(ctx, projectID, req.EntityType, req.EntityID, req.InstanceRole)
 	}
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, presentationenums.Err(presentationenums.ErrNotFound)
-		}
-		return nil, err
+		return nil, instanceLookupError(err)
 	}
 	return s.toResp(ctx, inst)
 }
@@ -304,13 +311,20 @@ func (s *Service) instanceActivePaths(ctx context.Context, inst *presentationmod
 	return utils.MergeTrimmed("", append(paths, extra...))
 }
 
-func (s *Service) findByEntityIDForSite(ctx context.Context, projectID, siteID, entityID string) (*presentationmodel.InstanceEntity, error) {
-	return s.m.GetInstanceByEntityForSite(ctx, projectID, siteID, entityID)
+func instanceLookupError(err error) error {
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		return presentationenums.Err(presentationenums.ErrNotFound)
+	case errors.Is(err, presentationmodel.ErrAmbiguousInstance):
+		return presentationenums.Err(presentationenums.ErrAmbiguousInstance)
+	default:
+		return err
+	}
 }
 
 func (s *Service) toResp(ctx context.Context, e *presentationmodel.InstanceEntity) (resp *presentationdto.InstanceResp, err error) {
 	resp = &presentationdto.InstanceResp{
-		InstanceRole: e.InstanceRole,
+		SiteID: e.SiteID, InstanceRole: e.InstanceRole,
 		DraftVersion: e.DraftVersion,
 		ID:           e.ID, ProjectID: e.ProjectID, EntityType: e.EntityType, EntityID: e.EntityID,
 		URLPath: e.URLPath, TemplateID: e.TemplateID, Stale: e.Stale,
@@ -618,7 +632,7 @@ func (s *Service) UpdateURL(ctx context.Context, req *presentationdto.UpdateURLR
 func (s *Service) locateInstance(ctx context.Context, projectID string, req *presentationdto.UpdateURLReq) (*presentationmodel.InstanceEntity, error) {
 	if id := strings.TrimSpace(req.ID); id != "" {
 		inst, err := s.m.GetInstance(ctx, projectID, id)
-		if err != nil || inst.DeletedAt != nil {
+		if err != nil || inst.DeletedAt != nil || (strings.TrimSpace(req.SiteID) != "" && inst.SiteID != strings.TrimSpace(req.SiteID)) {
 			if err == nil || errors.Is(err, gorm.ErrRecordNotFound) {
 				return nil, presentationenums.Err(presentationenums.ErrNotFound)
 			}
@@ -640,10 +654,7 @@ func (s *Service) locateInstance(ctx context.Context, projectID string, req *pre
 		inst, err = s.m.GetInstanceByEntity(ctx, projectID, entityType, entityID)
 	}
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, presentationenums.Err(presentationenums.ErrNotFound)
-		}
-		return nil, err
+		return nil, instanceLookupError(err)
 	}
 	return inst, nil
 }

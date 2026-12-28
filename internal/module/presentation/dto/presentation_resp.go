@@ -49,6 +49,7 @@ type InstancePublicationResp struct {
 }
 
 type InstanceResp struct {
+	SiteID       string                    `json:"siteId"`
 	Publications []InstancePublicationResp `json:"publications,omitempty"`
 	ID           string                    `json:"id"`
 	ProjectID    string                    `json:"projectId"`

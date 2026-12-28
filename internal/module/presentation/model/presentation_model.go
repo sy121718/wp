@@ -224,21 +224,43 @@ func (m *Model) FindInstanceBySitePath(ctx context.Context, projectID, siteID, u
 	return &row, nil
 }
 
-func (m *Model) GetInstanceByEntityRole(ctx context.Context, projectID, entityType, entityID, role string) (e *InstanceEntity, err error) {
+// ErrAmbiguousInstance 表示查询条件不能唯一确定发布实例。
+var ErrAmbiguousInstance = errors.New("发布实例不唯一")
+
+func (m *Model) GetInstanceByEntityRole(ctx context.Context, projectID, entityType, entityID, role string) (*InstanceEntity, error) {
 	if role == "" {
-		role = "detail"
+		role = InstanceRoleDetail
 	}
-	var row InstanceEntity
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&InstanceEntity{}).
-			Where("project_id = ? AND entity_type = ? AND entity_id = ? AND instance_role = ? AND deleted_at IS NULL",
-				projectID, entityType, entityID, role).
-			First(&row).Error
+	return m.UniqueInstance(ctx, projectID, "", entityType, entityID, role)
+}
+
+// UniqueInstance 在未指定站点或实体类型时也必须唯一命中，最多读取两条。
+func (m *Model) UniqueInstance(ctx context.Context, projectID, siteID, entityType, entityID, role string) (*InstanceEntity, error) {
+	var rows []*InstanceEntity
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.Where("project_id = ? AND entity_id = ? AND deleted_at IS NULL", projectID, entityID)
+		if siteID != "" {
+			q = q.Where("site_id = ?", siteID)
+		}
+		if entityType != "" {
+			q = q.Where("entity_type = ?", entityType)
+		}
+		if role != "" {
+			q = q.Where("instance_role = ?", role)
+		}
+		return q.Limit(2).Find(&rows).Error
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &row, nil
+	switch len(rows) {
+	case 0:
+		return nil, gorm.ErrRecordNotFound
+	case 1:
+		return rows[0], nil
+	default:
+		return nil, ErrAmbiguousInstance
+	}
 }
 
 func (m *Model) ListInstances(ctx context.Context, projectID, entityType string) (list []*InstanceEntity, err error) {
@@ -259,24 +281,6 @@ func (m *Model) ListInstancesBySite(ctx context.Context, projectID, siteID, enti
 		return q.Find(&list).Error
 	})
 	return list, err
-}
-
-// GetInstanceByEntityForSite 按工程、可选站点与实体 ID 索引点查首条未退役展示实例。
-func (m *Model) GetInstanceByEntityForSite(ctx context.Context, projectID, siteID, entityID string) (*InstanceEntity, error) {
-	var row InstanceEntity
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.Model(&InstanceEntity{}).
-			Where("project_id = ? AND entity_id = ? AND deleted_at IS NULL", projectID, entityID).
-			Order("update_time DESC, id DESC")
-		if sid := strings.TrimSpace(siteID); sid != "" {
-			q = q.Where("site_id = ?", sid)
-		}
-		return q.First(&row).Error
-	})
-	if err != nil {
-		return nil, err
-	}
-	return &row, nil
 }
 
 const payloadStateAvailable = "available"

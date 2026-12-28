@@ -57,7 +57,8 @@ const (
 
 	ErrSnapshotMismatch = "ErrPresSnapDiff"
 
-	ErrAccessPending = "ErrPresPending"
+	ErrAmbiguousInstance = "ErrPresNeedSite"
+	ErrAccessPending     = "ErrPresPending"
 )
 
 func Err(key string) error {
@@ -67,6 +68,8 @@ func Err(key string) error {
 		return facing.WithStatus(err, http.StatusNotFound)
 	case ErrInvalidParam:
 		return facing.WithStatus(err, http.StatusBadRequest)
+	case ErrAmbiguousInstance:
+		return facing.WithStatus(err, http.StatusConflict)
 	case ErrAccessPending:
 		return facing.WithStatus(err, http.StatusServiceUnavailable)
 	}

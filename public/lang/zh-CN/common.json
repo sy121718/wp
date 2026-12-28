@@ -307,6 +307,14 @@
       "remark": "internal/module/presentation/enums/presentation_enums.go"
     },
     {
+      "key": "ErrPresNeedSite",
+      "value": "匹配到多个发布实例，请指定站点和实例类型。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
       "key": "ErrPresPending",
       "value": "本批变更已提交，部分访问路径尚未同步，系统将自动重试",
       "scope": "response",

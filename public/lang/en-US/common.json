@@ -307,6 +307,14 @@
       "remark": "internal/module/presentation/enums/presentation_enums.go"
     },
     {
+      "key": "ErrPresNeedSite",
+      "value": "Multiple publishing instances match. Specify the site and instance type.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/presentation/enums/presentation_enums.go"
+    },
+    {
       "key": "ErrPresPending",
       "value": "The batch was committed. Some public paths are not yet in sync and will be retried automatically.",
       "scope": "response",
