@@ -46,7 +46,12 @@ const { launch } = require('./puppeteer.cjs');
   }
   await page.screenshot({path:out+'/'+label+'.png',fullPage:true});
  }
- const settled=async()=>{await canvasReady(page,'.sky-c-editable');await page.evaluate(()=>new Promise(requestAnimationFrame));};
+ // 旧帧仍可命中选择器，等合并刷新提交且新帧桥接就绪后再撤销、重做或离开。
+ const settled=async()=>{
+  await page.waitForFunction(()=>window.__wb?._canvasBridgeAlive && !window.__wb._canvasTimer);
+  await canvasReady(page,'.sky-c-editable');
+  await page.evaluate(()=>new Promise(requestAnimationFrame));
+ };
  const state=()=>page.evaluate(()=>structuredClone(window.__wb.findNode('editable')));
  async function select(){await page.evaluate(()=>window.__wb.select('editable'));await settled();await page.waitForSelector('#wb-inspector input');}
  async function history(before,after,name){assert.notDeepEqual(after,before,name+' 有变化');assert.equal(await page.evaluate(()=>window.__wb.saveDraft()),true);await settled();await page.click('#wb-undo');await settled();assert.deepEqual(await state(),before,name+' undo');await page.click('#wb-redo');await settled();assert.deepEqual(await state(),after,name+' redo');console.log('HISTORY-OK '+name);}
