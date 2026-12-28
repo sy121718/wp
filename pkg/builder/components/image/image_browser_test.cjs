@@ -85,7 +85,10 @@ test('真实 image 编译产物三端 Chromium 回归', async (t) => {
       assert.equal(await page.$eval(':focus', e => e.hasAttribute('data-sky-lightbox-close')), true);
       await page.keyboard.press('Escape');
       assert.equal(await page.evaluate(() => location.hash), '#section');
-      await page.click('.sky-c-action a');
+      await Promise.all([
+        page.waitForNavigation(),
+        page.click('.sky-c-action a'),
+      ]);
       assert.equal(new URL(page.url()).pathname, '/linked');
       await page.goto(origin + '/none', { waitUntil: 'networkidle0' });
       assert.equal(await page.$('.sky-c-action a'), null);
