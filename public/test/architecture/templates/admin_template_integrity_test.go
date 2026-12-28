@@ -2,11 +2,14 @@ package templates
 
 import (
 	"fmt"
-	viewjet "go_wp/pkg/view/jet"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
+
+	viewjet "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -235,6 +238,54 @@ func TestTemplateTrimMarkersPreserveBlockBalance(t *testing.T) {
 	for _, broken := range []string{strings.TrimSuffix(valid, "{{- end}}"), valid + "{{- end}}"} {
 		if !strings.Contains(strings.Join(templateProblems(broken), " "), "控制块不配平") {
 			t.Errorf("未发现未配平控制块：%s", broken)
+		}
+	}
+}
+
+// 只比较生产解析器认识的文件头。移除导入行后才出现的声明在装配时会丢失。
+// 解析仍在正文或普通注释处停止，不把正文中的代码示例当成路由。
+var viewImportLine = regexp.MustCompile(`(?m)^[ \t]*\{\{-?\s*import\s+"[^"\r\n]+"\s*-?\}\}[ \t]*\r?$`)
+
+func checkViewImports(name, src string) error {
+	if !strings.Contains(src, "@route") {
+		return nil
+	}
+	actual := make(map[string]web.ViewBinding)
+	if err := viewjet.ReadViewHeader(strings.NewReader(src), name, actual); err != nil {
+		return err
+	}
+	expected := make(map[string]web.ViewBinding)
+	if err := viewjet.ReadViewHeader(strings.NewReader(viewImportLine.ReplaceAllString(src, "")), name, expected); err != nil {
+		return err
+	}
+	for key := range expected {
+		if _, ok := actual[key]; !ok {
+			return fmt.Errorf("%s：%s 被 import 遮挡，请将所有 @route 连续放在文件头的 import 之前", name, key)
+		}
+	}
+	return nil
+}
+
+func TestViewImportsPreserveRouteHeaders(t *testing.T) {
+	for _, name := range pageTemplateFiles(t) {
+		if err := checkViewImports(name, layeredTemplateSource(t, name)); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+func TestViewImportHeaderExamples(t *testing.T) {
+	const route = "{* @route GET /admin/rows block=rows *}\n"
+	const other = "{* @route POST /admin/other bare *}\n"
+	const use = "{{import \"/ui/example.html\"}}\n"
+	for _, src := range []string{use + route, other + use + "\n" + route} {
+		if err := checkViewImports("demo.html", src); err == nil || !strings.Contains(err.Error(), "GET /admin/rows") {
+			t.Errorf("未定位被遮挡的声明：%v", err)
+		}
+	}
+	for _, src := range []string{"\n" + route + "\n" + other + use, use + "{* 普通说明 *}", use + "<pre>\n" + route + "</pre>", "{* 示例\n" + use + route} {
+		if err := checkViewImports("demo.html", src); err != nil {
+			t.Error(err)
 		}
 	}
 }
