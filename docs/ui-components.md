@@ -988,6 +988,8 @@ Jet 按照 [筛选部件](../pkg/view/ui/templates/admin/partials/filter_control
 - [单选与多选增强](../pkg/view/ui/src/js/ui/select.ts)读取控件上的搜索设置。[筛选部件](../pkg/view/ui/templates/admin/partials/filter_controls.html)的 `selectFilterOpen` 和 `multiFilterOpen` 支持以下参数。
   - `searchable="auto" | "always" | "none"`（对应 `data-wb-search`），默认 `"auto"`；
   - `threshold="4"`（对应 `data-wb-search-threshold`），选项数量达到阈值时自动显示搜索框（默认 4 项即出搜索，少于 4 项保持简洁）。
+- 重复明细行共享大目录时，在同一表单内输出一份 `<datalist id="line-options">`，每行使用 `<select name="sku" data-options-from="line-options">`。占位、服务端预选值和逐行推荐仍是原生 `option`，无需打开即可提交。公共单选控件在展开时合并同值项，优先使用行内选项，收起时保留当前值。仅用于已依赖脚本的增强单选，原生直用及多选仍保留完整选项。
+- 脚本回填用 `WBUI.select.setValue(select, value)`，值不在目录内时返回 `false`，不派发变更事件。换目录时整体替换 `datalist` 并重置对应行。跨表单、跨工程不得共用目录。逐行表单抽屉用 `x-drawer-trigger` 加载受保护的片段，简单同类写入可用提交按钮的 `name`、`value` 配合外置表单。
 - **筛选栏专用部件与 800ms 防抖**：[filter_controls.html](../pkg/view/ui/templates/admin/partials/filter_controls.html) 提供 `searchField`、`segmentedOpen/Opt/Close`、`selectFilterOpen/Opt/Close`、`multiFilterOpen/Opt/Close`、`filterReset`：
   - 配合 `<form data-auto-filter>` 使用时，行内分段与单选点击即刷新；
   - 多选下拉支持「**停顿 800ms 局部刷新 + 点空白关闭立即合并提交**」（`debounce="800"`）：勾选期间弹层不闪关、多次勾选/连续点 `×` 合并为 1 次局部刷新并用 `AbortController` 中止在途旧请求，关闭弹层时若已通过局部防抖同步则不重复发请求。
