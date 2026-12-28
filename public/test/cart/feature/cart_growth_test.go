@@ -12,6 +12,7 @@ import (
 	loyaltyservice "go_wp/internal/module/loyalty/service"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
+	projectcontract "go_wp/internal/module/project/contract"
 	projectservice "go_wp/internal/module/project/service"
 	subscriptiondto "go_wp/internal/module/subscription/dto"
 	subscriptionservice "go_wp/internal/module/subscription/service"
@@ -254,6 +255,7 @@ func TestCartTaxLoyaltySubscriptionAndFunnelPG(t *testing.T) {
 	if q.CouponDiscount != 200 {
 		t.Fatalf("本人用券金额=%d", q.CouponDiscount)
 	}
+	reconcileOldOrder(t, f, member.OrderID, projectcontract.FeatureLoyalty)
 	check(f.orders.RefundOrder(ctx, &orderdto.RefundOrderReq{OrderID: member.OrderID, Reason: "会员退单"}))
 	syncFacts()
 	out = read()
@@ -317,6 +319,8 @@ func TestCartRegionalCouponBatchAtomicityPG(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
+	support.EnableFeatures(t, f.db, f.projectID, "", projectcontract.FeatureCouponBatch)
+	check(f.projects.ReloadFeatures(ctx))
 	_, v := f.addProduct(t, "区域券测试", 10.00, 20)
 	snap := f.addToCart(t, v, 1, "")
 	template, err := f.orders.CreateCoupon(ctx, &orderdto.CouponSaveReq{ProjectID: f.projectID, Code: "PARENT", Name: "地区样券", DiscountType: "fixed", DiscountValue: 301, MaxUses: 1, Status: 1, CouponEligibility: orderdto.CouponEligibility{Countries: []string{"US"}, Provinces: []string{"US:CA"}, ExcludedEmails: []string{"z@example.com"}}})
@@ -452,7 +456,7 @@ func TestCartTaxAffiliateSettlementAndRefundPG(t *testing.T) {
 		t.Fatal("缺购买者")
 	}
 	buyer = &bid
-	place("unrelated@example.com", "other-session", visit.ID)
+	other := place("unrelated@example.com", "other-session", visit.ID)
 	first := place("customer@example.com", "other-visitor", visit.ID)
 	syncFacts := func() {
 		t.Helper()
@@ -475,6 +479,9 @@ func TestCartTaxAffiliateSettlementAndRefundPG(t *testing.T) {
 	if len(w.Settlements) != 1 || w.Settlements[0].Amount != 200 {
 		t.Fatalf("对账不符 %+v", w.Settlements)
 	}
+	// 即便旧单已有消费游标，若没有对应佣金或积分流水也不能得到补发资格。
+	reconcileOldOrder(t, f, other.OrderID, 0)
+	reconcileOldOrder(t, f, first.OrderID, projectcontract.FeatureAffiliate)
 	check(f.orders.RefundOrder(ctx, &orderdto.RefundOrderReq{OrderID: first.OrderID, Reason: "推广退款"}))
 	syncFacts()
 	w = read()

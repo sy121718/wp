@@ -44,7 +44,7 @@ func newUserHTTPEnv(t *testing.T) *userHTTPEnv {
 
 	mail := &fakeMail{}
 	// 访客会话存储、登录探针与访客面路由都从 user 模块入口装配。
-	users := userservice.NewService(db, mail, "go_wp")
+	users := userservice.NewService(db, mail, "go_wp", nil)
 	userhttp.SetVisitorLoginProbe(users)
 	p := &platform.Platform{Router: router, API: router.Group("/api")}
 	userMod := userhttp.NewUserModule(userhttp.UserDeps{

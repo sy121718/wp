@@ -39,9 +39,9 @@ with sync_playwright() as pw:
     assert '/api/site/product/variants' in reads
     spec = page.locator('.sky-c-spec')
     expect(page.locator('.sky-c-detail')).to_contain_text('浏览器购物车商品')
-    copy, copy_buy = page.locator('.sky-c-copy-spec'), page.locator('.sky-c-copy-buy [name=variantId]')
+    copy, copy_buy = page.locator('.sky-c-copy-spec'), page.locator('.sky-c-copy-buy form[data-cart-operation=add] [name=variantId]')
     other_spec = page.locator('.sky-c-other-spec')
-    selected = add.locator('[name=variantId]')
+    selected = add.locator('form[data-cart-operation=add] [name=variantId]')
 
     def submit(button, op, status=200):
         path = '/api/site/cart/ui/' + op
@@ -58,8 +58,8 @@ with sync_playwright() as pw:
         return r
 
     def panel():
-        if not header.locator('details').evaluate('(el) => el.open'):
-            header.locator('summary').click()
+        if not header.locator('details[data-cart-icon-panel]').evaluate('(el) => el.open'):
+            header.locator('summary.sky-cart-icon-trigger').click()
 
     def pick(host, color, size):
         for dimension, value in [('color',color), ('size',size)]:
@@ -71,9 +71,9 @@ with sync_playwright() as pw:
         expect(spec.locator('[data-variant-row]:visible')).to_have_attribute('data-variant-row', variant)
 
     def buy(qty):
-        if header.locator('details').evaluate('(el) => el.open'):
+        if header.locator('details[data-cart-icon-panel]').evaluate('(el) => el.open'):
             page.keyboard.press('Escape')
-            expect(header.locator('details')).not_to_have_attribute('open', '')
+            expect(header.locator('details[data-cart-icon-panel]')).not_to_have_attribute('open', '')
         choose_variant()
         add.locator('[name=quantity]').fill(str(qty))
         submit(add.locator('[data-cart-add]'), 'add')
@@ -122,15 +122,15 @@ with sync_playwright() as pw:
         expect(other.locator('[data-write-status]')).to_be_hidden()
         expect(badge).to_have_text('0')
         buy(1)
-        expect(add.locator('[data-write-status]')).to_be_hidden()
+        expect(add.locator('form[data-cart-operation=add] [data-write-status]')).to_be_hidden()
         panel()
         for width in [768, 375, 1440]:
             page.set_viewport_size({'width':width, 'height':1000})
             box = header.locator('.sky-cart-icon-panel').bounding_box()
             assert box and -1 <= box['x'] and box['x'] + box['width'] <= width + 1, (width, box)
             page.mouse.wheel(0, 40)
-        header.locator('summary').tap()
-        header.locator('summary').tap()
+        header.locator('summary.sky-cart-icon-trigger').tap()
+        header.locator('summary.sky-cart-icon-trigger').tap()
         row = cart.locator('[data-cart-items] > li')
         expect(row).to_have_count(1)
         expect(row.locator('[data-cart-name]')).to_have_text('浏览器购物车商品')
@@ -171,7 +171,7 @@ with sync_playwright() as pw:
         row.locator('.sky-cart-qty-input').fill('3')
         submit(row.locator('[data-cart-update] button'),'quantity')
         expect(row).to_have_attribute('data-cart-line-state','purchasable')
-        project = add.locator('[name=projectId]').input_value()
+        project = add.locator('form[data-cart-operation=add] [name=projectId]').input_value()
         token = ctx.request.get(origin+'/api/site/user/session').headers['x-csrf-token']
         added = ctx.request.post(origin+'/api/site/cart/add',form={'projectId':project,'variantId':other_blue,'quantity':'1'},headers={'X-CSRF-Token':token})
         assert added.ok, added.text()
@@ -243,7 +243,7 @@ with sync_playwright() as pw:
         header.locator('.sky-cart-icon-panel').screenshot(path=os.path.join(shots,'cart.png'))
     header.locator('[data-cart-checkout]').click()
     expect(pay.locator('[data-component-part=checkout]')).to_be_focused()
-    expect(header.locator('details')).not_to_have_attribute('open', '')
+    expect(header.locator('details[data-cart-icon-panel]')).not_to_have_attribute('open', '')
     request_id = pay.locator('[name=requestId]').input_value()
     assert request_id and request_id != other.locator('[name=requestId]').input_value()
     fill_checkout()

@@ -48,15 +48,19 @@ func newSequenceFixture(t *testing.T) *sequenceFixture {
 	db := support.NewMigratedPGTestDB(t)
 	pid := uuid.NewString()
 	support.SeedProjectRow(t, db, pid, "跟进测试")
-	sid := support.SeedDefaultSiteRow(t, db, pid)
+	sid := support.ActivateBrowserSite(t, db, pid, "shop.example.test")
 	projects := projectservice.NewService(db)
+	support.EnableFeatures(t, db, pid, sid, projectcontract.FeatureRecovery)
+	if err := projects.ReloadFeatures(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	mail := &sequenceMail{send: func(_ context.Context, in *mailcontract.RecoveryMailInput) (mailcontract.NoticeOutcome, error) {
 		if in.Request.Purpose != "marketing" || in.Request.To != "buyer@example.com" || in.Request.Vars["cart_url"] != "https://shop.example.test/cart" {
 			t.Errorf("营销邮件业务事实错误: %+v", in)
 		}
 		return mailcontract.NoticeOutcome{State: "accepted", ProviderMessageID: "fake-accepted"}, nil
 	}}
-	svc := cartservice.NewService(nil, nil, nil, "isolated-secret", nil, db, mail)
+	svc := cartservice.NewService(nil, nil, nil, "isolated-secret", nil, db, mail, projects)
 	svc.LinkModuleSettings(projects)
 	svc.LinkSiteDomain(func(context.Context, string, string) (string, error) { return "https://shop.example.test", nil })
 	q := queue.UseMemory(t)
@@ -337,7 +341,7 @@ func TestRecoverySequenceUnknownSurvivesConfigurationRevision(t *testing.T) {
 	f.mail.send = func(context.Context, *mailcontract.RecoveryMailInput) (mailcontract.NoticeOutcome, error) {
 		return mailcontract.NoticeOutcome{State: "unknown", FailureKind: "delivery_unknown"}, errors.New("fake EOF after DATA")
 	}
-	projects, err := f.projects.List(ctx)
+	projects, err := f.projects.ListProjectIDs(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -366,15 +370,15 @@ func TestRecoverySequenceUnknownSurvivesConfigurationRevision(t *testing.T) {
 		t.Fatalf("配置修订越过未知结果: count=%d calls=%d run=%+v", count, f.mail.calls.Load(), current)
 	}
 	req := &cartdto.CartRecoveryEmailReq{ProjectID: f.project, SnapshotID: f.snapshot, RunID: original.ID, StepID: first.ID, Round: first.Round, Decision: "accepted", Confirmed: true, ReviewNote: "提供方已确认"}
-	if err = f.svc.SendRecoveryEmailFromForm(ctx, req, 0, "forged", projects); err == nil {
+	if err = f.svc.SendRecoveryEmailFromForm(ctx, req, 0, "forged", []projectcontract.ProjectResp{{ID: f.project}}); err == nil {
 		t.Fatal("缺操作人可确认未知结果")
 	}
 	req.ReviewNote = ""
-	if err = f.svc.SendRecoveryEmailFromForm(ctx, req, 1, "operator", projects); err == nil {
+	if err = f.svc.SendRecoveryEmailFromForm(ctx, req, 1, "operator", []projectcontract.ProjectResp{{ID: f.project}}); err == nil {
 		t.Fatal("缺核对依据可确认未知结果")
 	}
 	req.ReviewNote = "提供方消息记录已核对"
-	if err = f.svc.SendRecoveryEmailFromForm(ctx, req, 1, "operator", projects); err != nil {
+	if err = f.svc.SendRecoveryEmailFromForm(ctx, req, 1, "operator", []projectcontract.ProjectResp{{ID: f.project}}); err != nil {
 		t.Fatal(err)
 	}
 	f.svc.RunAbandonedRecovery(ctx, projects)
@@ -400,7 +404,7 @@ func TestRecoverySequenceLegacyConfigurationDoesNotSendHistoricalCarts(t *testin
 	if err := f.db.Exec(`UPDATE cart_snapshots SET last_active_at=now()-interval '45 days' WHERE id=?`, f.snapshot).Error; err != nil {
 		t.Fatal(err)
 	}
-	projects, err := f.projects.List(ctx)
+	projects, err := f.projects.ListProjectIDs(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -470,7 +474,7 @@ func TestRecoverySequenceBacklogSpacingAndDisableReopen(t *testing.T) {
 				t.Fatal(err)
 			}
 			f.drain(t)
-			projects, err := f.projects.List(ctx)
+			projects, err := f.projects.ListProjectIDs(ctx)
 			if err != nil {
 				t.Fatal(err)
 			}

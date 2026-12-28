@@ -18,6 +18,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	mailmodel "go_wp/internal/module/mail/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	usermodel "go_wp/internal/module/user/model"
 	"go_wp/internal/routers"
 	"go_wp/pkg/database"
@@ -102,10 +103,11 @@ func TestPublishedAccountBrowser(t *testing.T) {
 	}
 	const host = "account.example.test"
 	siteID := support.ActivateBrowserSite(t, db, projectID, host)
+	support.EnableFeatures(t, db, projectID, siteID, projectcontract.FeatureLoyalty|projectcontract.FeatureAffiliate|projectcontract.FeatureSubscription|projectcontract.FeatureFunnel)
 	if _, err := assembly.ReloadHosts(t.Context(), false); err != nil {
 		t.Fatal(err)
 	}
-	pageID, accountPath := publishAccountTestPage(t, engine, admin, projectID, siteID, "/member", "home", `[{"id":"entry","type":"core.userForms","props":{"mode":"login"}},{"id":"neighbor","type":"core.userForms","props":{"mode":"preference"}}]`)
+	pageID, accountPath := publishAccountTestPage(t, engine, admin, projectID, siteID, "/member", "home", `[{"id":"entry","type":"core.userForms","props":{"mode":"login","showLoyalty":true,"showAffiliate":true,"showSubscription":true,"showFunnel":true}},{"id":"neighbor","type":"core.userForms","props":{"mode":"preference","showLoyalty":true}}]`)
 	_, plainPath := publishAccountTestPage(t, engine, admin, projectID, siteID, "/plain", "archive", `[{"id":"title","type":"core.heading","props":{"text":"普通页面正文"}}]`)
 	var hold atomic.Bool
 	entered, release := make(chan struct{}, 1), make(chan struct{}, 1)

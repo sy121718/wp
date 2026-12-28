@@ -46,6 +46,7 @@ import (
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
+	"go_wp/pkg/cache"
 	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
@@ -60,6 +61,35 @@ import (
 )
 
 // TestPublishedCartBrowser 使用克隆库、站内会话、可激活的本地产物和不出网的支付/邮件夹具。
+func startCartBrowserRedis(t *testing.T) string {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := listener.Addr().(*net.TCPAddr).Port
+	_ = listener.Close()
+	redis := exec.Command("redis-server", "--bind", "127.0.0.1", "--port", strconv.Itoa(port), "--save", "", "--appendonly", "no", "--dir", t.TempDir())
+	if err = redis.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = redis.Process.Kill(); _ = redis.Wait() })
+	address := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		conn, e := net.DialTimeout("tcp", address, 100*time.Millisecond)
+		if e == nil {
+			_ = conn.Close()
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal(e)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	return address
+}
+
 func TestPublishedCartBrowser(t *testing.T) {
 	if os.Getenv("GOWP_CART_BROWSER") != "1" {
 		t.Skip("设置 GOWP_CART_BROWSER=1 运行本机 Chromium 购物车验收")
@@ -67,6 +97,10 @@ func TestPublishedCartBrowser(t *testing.T) {
 	if err := logger.Init(logger.Config{BaseDir: "/tmp/gowp-cart-browser-logs", Level: "debug"}); err != nil {
 		t.Fatal(err)
 	}
+	if err := cache.Init(cache.Config{Addrs: []string{startCartBrowserRedis(t)}}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = cache.Close() })
 	if err := auth.Init(auth.Config{SessionSecret: rand.Text() + rand.Text()}); err != nil {
 		t.Fatal(err)
 	}
@@ -84,6 +118,7 @@ func TestPublishedCartBrowser(t *testing.T) {
 			t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 			const domain = "cart-browser.example.test"
 			siteID := support.ActivateBrowserSite(t, f.db, f.projectID, domain)
+			f.enableCommerce(t, siteID)
 			registry := projectservice.NewHostRegistry()
 			if err := registry.Reload(t.Context(), func(ctx context.Context) (map[string]projectcontract.HostBinding, error) {
 				return projectservice.LoadHostBindings(ctx, f.db, false)
@@ -127,6 +162,7 @@ func TestPublishedCartBrowser(t *testing.T) {
 			mod := &carthttp.CartModule{
 				Service: f.cart,
 				Deps: carthttp.CartDeps{
+					Features: f.projects, SavedLists: f.users, Product: f.products,
 					Platform: core,
 					PublicMiddleware: []web.Middleware{
 						userhttp.VisitorIdentityMiddleware(users.Service),
@@ -207,6 +243,10 @@ func TestPublishedCartBrowser(t *testing.T) {
 			t.Cleanup(server.Close)
 			ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
 			defer cancel()
+			if tc.name == "bank-transfer" {
+				runRecentBrowser(t, server.URL)
+				runSavedBrowser(t, f, server.URL, current)
+			}
 			cmd := exec.CommandContext(ctx, "python3", "testdata/cart_browser.py", server.URL, tc.name, current.blue, current.red, other.blue)
 			var stderr bytes.Buffer
 			cmd.Stderr = &stderr
@@ -291,13 +331,13 @@ func cartBrowserProducts(t *testing.T, f *cartFixture, first, second string) (br
 func publishCartBrowserPage(t *testing.T, f *cartFixture, siteID, product, other, path string, engine *web.Router) {
 	t.Helper()
 	doc := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[
-		{"id":"header-cart","type":"core.cartIcon","props":{"mode":"dropdown","showCount":true},"actions":{"checkout":{"kind":"instance","nodeId":"pay","partKey":"checkout"}}},
+		{"id":"header-cart","type":"core.cartIcon","props":{"showRecentlyViewed":true,"showShippingProgress":true,"showWishlist":true,"showCompare":true,"mode":"dropdown","showCount":true},"actions":{"checkout":{"kind":"instance","nodeId":"pay","partKey":"checkout"}}},
 		{"id":"option-column","type":"core.container","props":{},"children":[{"id":"spec","type":"core.productSelector","props":{}}]},
 		{"id":"detail","type":"core.heading","props":{"text":"商品标题"},"bindings":{"text":{"field":"product.name"}}},
 		{"id":"other-spec","type":"core.productSelector","props":{"productSource":"specific","productId":"` + other + `"}},
 		{"id":"replica","type":"core.container","props":{},"children":[{"id":"copy-spec","type":"core.productSelector","props":{}},{"id":"copy-buy","type":"core.addToCart","props":{}}]},
-		{"id":"buy","type":"core.addToCart","props":{"showQuantity":true}},
-		{"id":"pay","type":"core.checkoutForm","props":{},"actions":{"success":{"kind":"local","partKey":"result"}}},
+		{"id":"buy","type":"core.addToCart","props":{"showRecentlyViewed":true,"showShippingProgress":true,"showWishlist":true,"showCompare":true,"showQuantity":true}},
+		{"id":"pay","type":"core.checkoutForm","props":{"showShippingProgress":true},"actions":{"success":{"kind":"local","partKey":"result"}}},
 		{"id":"neighbor","type":"core.checkoutForm","props":{}}
 	]}`)
 	set, err := templates.NewEmbeddedComponentSet()
@@ -313,7 +353,7 @@ func publishCartBrowserPage(t *testing.T, f *cartFixture, siteID, product, other
 		if err != nil {
 			return nil, err
 		}
-		opts := append(pipeline.ClientAssetOptions(), builder.WithContext(ctx), builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithProjectID(f.projectID), builder.WithCurrentPath(path), builder.WithLanguage("zh-CN"), builder.WithContentResolver(resolver), builder.WithRenderAttachment(commerceport.ProductOption(f.products)), builder.WithArchiveEntity("product", product), builder.WithRenderAttachment(commerceport.CheckoutOption([]commerceport.CheckoutCountry{{Code: "CN", Label: "中国"}})))
+		opts := append(pipeline.ClientAssetOptions(), builder.WithRenderAttachment(commerceport.FeatureOption(projectcontract.FeatureAll)), builder.WithContext(ctx), builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithProjectID(f.projectID), builder.WithCurrentPath(path), builder.WithLanguage("zh-CN"), builder.WithContentResolver(resolver), builder.WithRenderAttachment(commerceport.ProductOption(f.products)), builder.WithArchiveEntity("product", product), builder.WithRenderAttachment(commerceport.CheckoutOption([]commerceport.CheckoutCountry{{Code: "CN", Label: "中国"}})))
 		compiled, err := builder.Compile(page, opts...)
 		if err != nil {
 			return nil, err
@@ -418,31 +458,7 @@ func TestPublishedPurchaseAdminBrowser(t *testing.T) {
 	if os.Getenv("GOWP_CART_ADMIN_BROWSER") != "1" {
 		t.Skip("设置 GOWP_CART_ADMIN_BROWSER=1 运行后台交易浏览器验收")
 	}
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	port := listener.Addr().(*net.TCPAddr).Port
-	_ = listener.Close()
-	redis := exec.Command("redis-server", "--bind", "127.0.0.1", "--port", strconv.Itoa(port), "--save", "", "--appendonly", "no", "--dir", t.TempDir())
-	if err = redis.Start(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = redis.Process.Kill(); _ = redis.Wait() })
-	address := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
-	deadline := time.Now().Add(5 * time.Second)
-	for {
-		conn, e := net.DialTimeout("tcp", address, 100*time.Millisecond)
-		if e == nil {
-			_ = conn.Close()
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal(e)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	t.Setenv("TEST_REDIS_ADDR", address)
+	t.Setenv("TEST_REDIS_ADDR", startCartBrowserRedis(t))
 	t.Setenv("GOWP_ENV", "test")
 	t.Setenv("GOWP_SERVER_MODE", "debug")
 	t.Setenv("GOWP_APP_SECRET", rand.Text()+rand.Text())
@@ -488,6 +504,14 @@ func TestPublishedPurchaseAdminBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := cartFixtureOnDB(t, db, offlineGateway{})
+	sites, err := projectservice.NewSiteService(db, nil).ListSites(t.Context(), f.projectID)
+	if err != nil || len(sites) == 0 {
+		t.Fatalf("测试站点不可用 %v", err)
+	}
+	f.enableCommerce(t, sites[0].ID)
+	if _, err := assembly.ReloadHosts(t.Context(), false); err != nil {
+		t.Fatal(err)
+	}
 	current, _ := cartBrowserProducts(t, f, "浏览器购物车商品", "后台对照商品")
 	browserBundleProduct(t, f, current)
 	created, err := f.orders.CreateOrder(t.Context(), &orderdto.CreateOrderReq{ProjectID: f.projectID, CustomerEmail: "admin-purchase@example.invalid", CustomerName: "界面验收客户", Currency: "CNY", Items: []orderdto.OrderItemReq{{VariantID: current.blue, Quantity: 1, WarehouseID: f.warehouse}}, Shipping: orderdto.OrderAddress{Name: "界面验收客户", Phone: "13800000000", Country: "CN", Address: "隔离测试地址"}})
@@ -557,31 +581,7 @@ func TestPublishedSubscriptionFunnelBrowser(t *testing.T) {
 	if os.Getenv("GOWP_GROWTH_BROWSER") != "1" {
 		t.Skip("设置 GOWP_GROWTH_BROWSER=1 运行后台交易浏览器验收")
 	}
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	port := listener.Addr().(*net.TCPAddr).Port
-	_ = listener.Close()
-	redis := exec.Command("redis-server", "--bind", "127.0.0.1", "--port", strconv.Itoa(port), "--save", "", "--appendonly", "no", "--dir", t.TempDir())
-	if err = redis.Start(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = redis.Process.Kill(); _ = redis.Wait() })
-	address := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
-	deadline := time.Now().Add(5 * time.Second)
-	for {
-		conn, e := net.DialTimeout("tcp", address, 100*time.Millisecond)
-		if e == nil {
-			_ = conn.Close()
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal(e)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	t.Setenv("TEST_REDIS_ADDR", address)
+	t.Setenv("TEST_REDIS_ADDR", startCartBrowserRedis(t))
 	t.Setenv("GOWP_ENV", "test")
 	t.Setenv("GOWP_SERVER_MODE", "debug")
 	t.Setenv("GOWP_APP_SECRET", rand.Text()+rand.Text())
@@ -638,7 +638,7 @@ func TestPublishedSubscriptionFunnelBrowser(t *testing.T) {
 	growthCheck(t, err)
 	growthPaidSource(t, f, t.Context(), site, customer.CustomerID, v)
 	// 账号页同样由真实编译、内容寻址资源和激活指针生成，HTTP仅返回已激活字节。
-	doc := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"account-growth","type":"core.userForms","props":{"mode":"account","showTitle":true}},{"id":"account-peer","type":"core.userForms","props":{"mode":"account","showTitle":true}}]}`)
+	doc := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"account-growth","type":"core.userForms","props":{"showGiftCard":true,"showMemberContent":true,"showSubscription":true,"showLoyalty":true,"showAffiliate":true,"showFunnel":true,"mode":"account","showTitle":true}},{"id":"account-peer","type":"core.userForms","props":{"showGiftCard":true,"showMemberContent":true,"showSubscription":true,"showLoyalty":true,"showAffiliate":true,"showFunnel":true,"mode":"account","showTitle":true}}]}`)
 	set, err := templates.NewEmbeddedComponentSet()
 	growthCheck(t, err)
 	active, err := publish.PublicationStoreForSpace(publish.ActiveRoot(), site)
@@ -648,7 +648,7 @@ func TestPublishedSubscriptionFunnelBrowser(t *testing.T) {
 		if err != nil {
 			return nil, err
 		}
-		options := append(pipeline.ClientAssetOptions(), builder.WithContext(ctx), builder.WithComponentSet(set), builder.WithCompileMode(builder.CompileModePublish), builder.WithProjectID(f.projectID), builder.WithCurrentPath("/growth-account"), builder.WithLanguage("zh-CN"))
+		options := append(pipeline.ClientAssetOptions(), builder.WithRenderAttachment(commerceport.FeatureOption(projectcontract.FeatureAll)), builder.WithContext(ctx), builder.WithComponentSet(set), builder.WithCompileMode(builder.CompileModePublish), builder.WithProjectID(f.projectID), builder.WithCurrentPath("/growth-account"), builder.WithLanguage("zh-CN"))
 		compiled, err := builder.Compile(page, options...)
 		if err != nil {
 			return nil, err

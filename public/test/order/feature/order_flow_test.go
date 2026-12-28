@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"testing"
@@ -95,9 +96,17 @@ func newOrderFixtureWithStock(t *testing.T, stock inventorycontract.InventorySer
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
+	defaultSite, err := projectservice.NewSiteService(db, nil).GetDefaultSite(ctx, project.ID)
+	if err != nil || defaultSite == nil {
+		t.Fatalf("测试站点缺失 %v", err)
+	}
+	support.EnableFeatures(t, db, project.ID, defaultSite.ID, projectcontract.FeaturePricing|projectcontract.FeatureBundle|projectcontract.FeatureBogo|projectcontract.FeatureTax|projectcontract.FeatureCouponBatch|projectcontract.FeatureTracking)
+	if err := projects.ReloadFeatures(ctx); err != nil {
+		t.Fatal(err)
+	}
 	inv := inventoryservice.NewService(db, projects, "", mediaservice.NewService(db, mediarender.Renderer{}))
 	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
-	products.Link(productservice.ProductLinkDeps{Inventory: inv})
+	products.Link(productservice.ProductLinkDeps{Inventory: inv, Features: projects})
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
 	wh, err := inv.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
@@ -108,7 +117,7 @@ func newOrderFixtureWithStock(t *testing.T, stock inventorycontract.InventorySer
 	}
 	mail := &fakeMail{}
 	users := userservice.NewService(db,
-		mail, "测试站",
+		mail, "测试站", nil,
 	)
 	if stock == nil {
 		stock = inv
@@ -119,7 +128,7 @@ func newOrderFixtureWithStock(t *testing.T, stock inventorycontract.InventorySer
 	couponModel := ordermodel.NewCouponModel(db)
 	returnModel := ordermodel.NewReturnModel(db)
 	fxSvc := fxservice.NewService(fxservice.Deps{DB: db, Projects: projects})
-	orders := orderservice.NewService(orderservice.ServiceDeps{
+	orders := orderservice.NewService(orderservice.ServiceDeps{Features: projects,
 		Sites:     projectservice.NewSiteService(db, nil),
 		DB:        db,
 		Product:   products,
@@ -140,7 +149,7 @@ func newOrderFixtureWithStock(t *testing.T, stock inventorycontract.InventorySer
 }
 
 func (f *orderFixture) serviceWithStock(stock inventorycontract.InventoryService) *orderservice.Service {
-	svc := orderservice.NewService(orderservice.ServiceDeps{
+	svc := orderservice.NewService(orderservice.ServiceDeps{Features: f.projects,
 		DB:        f.db,
 		Product:   f.products,
 		Inventory: stock,

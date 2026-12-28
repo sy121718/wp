@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"errors"
+	projectcontract "go_wp/internal/module/project/contract"
 	json "go_wp/pkg/jsonx"
 	"sync"
 	"testing"
@@ -11,6 +12,7 @@ import (
 
 	cartdto "go_wp/internal/module/cart/dto"
 	cartservice "go_wp/internal/module/cart/service"
+	giftcardservice "go_wp/internal/module/giftcard/service"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	mailcontract "go_wp/internal/module/mail/contract"
@@ -106,9 +108,17 @@ func cartFixtureOnDB(t *testing.T, db *gorm.DB, gateway paymentcontract.Checkout
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
+	defaultSite, err := projectservice.NewSiteService(db, nil).GetDefaultSite(ctx, project.ID)
+	if err != nil || defaultSite == nil {
+		t.Fatalf("测试站点缺失 %v", err)
+	}
+	support.EnableFeatures(t, db, project.ID, defaultSite.ID, projectcontract.FeaturePricing|projectcontract.FeatureBundle|projectcontract.FeatureBogo)
+	if err := projects.ReloadFeatures(ctx); err != nil {
+		t.Fatal(err)
+	}
 	inv := inventoryservice.NewService(db, projects, "", nil)
 	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
-	products.Link(productservice.ProductLinkDeps{Inventory: inv})
+	products.Link(productservice.ProductLinkDeps{Inventory: inv, Features: projects})
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
 	products.Link(productservice.ProductLinkDeps{Availability: inv})
@@ -121,9 +131,10 @@ func cartFixtureOnDB(t *testing.T, db *gorm.DB, gateway paymentcontract.Checkout
 	}
 	mail := &fakeMail{}
 	users := userservice.NewService(db,
-		mail, "测试站",
+		mail, "测试站", projects,
 	)
-	orders := orderservice.NewService(orderservice.ServiceDeps{Sites: projectservice.NewSiteService(db, nil),
+	orders := orderservice.NewService(orderservice.ServiceDeps{Features: projects, Sites: projectservice.NewSiteService(db, nil),
+		GiftCards:  giftcardservice.NewService(db, projects, projectservice.NewSiteService(db, nil), users),
 		DB:         db,
 		Product:    products,
 		Inventory:  inv,
@@ -131,7 +142,7 @@ func cartFixtureOnDB(t *testing.T, db *gorm.DB, gateway paymentcontract.Checkout
 		Membership: membershipservice.NewService(db, projects, users),
 		Projects:   projects,
 	})
-	cart := cartservice.NewService(orders, products, gateway, cartTestSecret, projects, db, nil)
+	cart := cartservice.NewService(orders, products, gateway, cartTestSecret, projects, db, nil, projects)
 
 	return &cartFixture{
 		cart: cart, orders: orders, products: products, inventory: inv, users: users,
@@ -139,6 +150,13 @@ func cartFixtureOnDB(t *testing.T, db *gorm.DB, gateway paymentcontract.Checkout
 	}
 }
 
+func (f *cartFixture) enableCommerce(t *testing.T, site string) {
+	t.Helper()
+	support.EnableFeatures(t, f.db, f.projectID, site, projectcontract.FeatureAll)
+	if err := f.projects.ReloadFeatures(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+}
 func (f *cartFixture) setShippingPolicy(t *testing.T, baseCents, thresholdCents int64) {
 	t.Helper()
 	ctx := context.Background()

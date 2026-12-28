@@ -55,7 +55,7 @@ func TestCartCheckoutFreeShippingChangesOrderShipping(t *testing.T) {
 	f.setShippingPolicy(t, 800, 0)
 
 	member := membershipservice.NewService(f.db, f.projects, f.users)
-	f.cart = cartservice.NewService(f.orders, f.products, offlineGateway{}, cartTestSecret, f.projects, f.db, nil)
+	f.cart = cartservice.NewService(f.orders, f.products, offlineGateway{}, cartTestSecret, f.projects, f.db, nil, f.projects)
 
 	guestSnap := f.addToCart(t, variantID, 1, "")
 	guestReq := f.checkoutReq(guestSnap.Cookie)

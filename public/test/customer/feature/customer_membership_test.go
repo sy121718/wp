@@ -39,7 +39,7 @@ func TestCustomerMembershipExclusionsKeepPaginationAndCountAligned(t *testing.T)
 	if db == nil {
 		return
 	}
-	users := userservice.NewService(db, nil, "会员筛选测试")
+	users := userservice.NewService(db, nil, "会员筛选测试", nil)
 	model := usermodel.NewUserModel(db)
 	at := time.Now()
 	ids := make([]int64, 3)
@@ -93,7 +93,7 @@ func TestCustomerMembershipHTTPAssignmentAndImmediateAutomaticRestore(t *testing
 	env.engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	env.engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	ctx := context.Background()
-	users := userservice.NewService(env.db, nil, "客户会员链路")
+	users := userservice.NewService(env.db, nil, "客户会员链路", nil)
 	projects := projectservice.NewService(env.db)
 	customer := env.mkE2ECustomer(t, "membership-flow", "membership-flow@example.com", "会员测试客户", usermodel.UserStatusActive)
 	enforcer, err := casbin.NewMemoryEnforcerForTest()
@@ -111,7 +111,7 @@ func TestCustomerMembershipHTTPAssignmentAndImmediateAutomaticRestore(t *testing
 	p := &platform.Platform{DB: env.db, Router: env.engine, API: env.engine.Group("/api", mw.CasbinMiddleware()), AdminPages: env.engine.Group("/admin")}
 	module := membershiphttp.NewMembershipModule(membershiphttp.MembershipDeps{Platform: p, Projects: projects, Users: users})
 	orders := orderservice.NewService(orderservice.ServiceDeps{DB: env.db, Customers: users, Membership: module.Service})
-	module.LinkPurchaseSource()(orders)
+	module.LinkPurchaseSource(projectservice.NewSiteService(env.db, nil), nil)(orders)
 	module.Setup()
 	customers := customerhttp.NewCustomerModule(customerhttp.CustomerDeps{Platform: p, Users: users, Projects: projects, Orders: orders, Membership: module.Service, MembershipAdmin: module.Service, MembershipTiers: module.Service})
 	customers.Setup()

@@ -3,6 +3,15 @@ package feature
 import (
 	"bytes"
 	"context"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"golang.org/x/crypto/bcrypt"
+
 	affiliatedto "go_wp/internal/module/affiliate/dto"
 	affiliateservice "go_wp/internal/module/affiliate/service"
 	orderdto "go_wp/internal/module/order/dto"
@@ -13,13 +22,6 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
-	"golang.org/x/crypto/bcrypt"
-	"net/http"
-	"os"
-	"os/exec"
-	"path/filepath"
-	"testing"
-	"time"
 )
 
 func TestAffiliateGuestReferralSurvivesLoginBrowser(t *testing.T) {
@@ -30,37 +32,12 @@ func TestAffiliateGuestReferralSurvivesLoginBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("GOWP_SERVER_MODE", "test")
-	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	cfg := support.NewComponentTestConfig(t)
-	t.Chdir(t.TempDir())
-	var assembly *routers.Assembly
-	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, RouteRegistrar: func(r *web.Router) {
-		var e error
-		assembly, e = routers.BuildAssembly(t.Context(), r, nil)
-		if e != nil {
-			assembly.Stop()
-			t.Fatal(e)
-		}
-	}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		assembly.Stop()
-		if err := cleanup(); err != nil {
-			t.Error(err)
-		}
-	})
-	// 正式购物车/订单与测试服务共享同一隔离库，支付完成只调用本地人工记账，不外连。
-	db, err := database.GetDB()
-	if err != nil {
-		t.Fatal(err)
-	}
-	f := cartFixtureOnDB(t, db, offlineGateway{})
+	f, engine, assembly := newStorefrontOrderBrowser(t)
+	db := f.db
 	product, variant := f.addProduct(t, "推荐来源登录商品", 10, 20)
 	const host = "referral.example.test"
 	site := support.ActivateBrowserSite(t, db, f.projectID, host)
+	f.enableCommerce(t, site)
 	if _, err := assembly.ReloadHosts(t.Context(), false); err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +85,7 @@ func TestAffiliateGuestReferralSurvivesLoginBrowser(t *testing.T) {
 			t.Fatalf("页面%s失败: %v %s", op, e, rec.Body)
 		}
 	}
-	created, e := support.SendRequest(engine, support.RequestOptions{Method: http.MethodPost, Path: "/api/page/create", Headers: map[string]string{"Cookie": admin.Cookie, "X-CSRF-Token": admin.CSRFToken}, Body: map[string]any{"projectId": f.projectID, "siteId": site, "kind": "home", "contentTargetType": "none", "draftPath": "/affiliate-login", "draftDocument": map[string]any{"settings": map[string]any{"layout": map[string]string{"mode": "full"}}, "root": json.RawMessage(`[{"id":"login","type":"core.userForms","props":{"mode":"login"}}]`)}}})
+	created, e := support.SendRequest(engine, support.RequestOptions{Method: http.MethodPost, Path: "/api/page/create", Headers: map[string]string{"Cookie": admin.Cookie, "X-CSRF-Token": admin.CSRFToken}, Body: map[string]any{"projectId": f.projectID, "siteId": site, "kind": "home", "contentTargetType": "none", "draftPath": "/affiliate-login", "draftDocument": map[string]any{"settings": map[string]any{"layout": map[string]string{"mode": "full"}}, "root": json.RawMessage(`[{"id":"login","type":"core.userForms","props":{"mode":"login","showAffiliate":true}}]`)}}})
 	if e != nil || created.Code != 200 {
 		t.Fatalf("创建登录产物: %v %s", e, created.Body)
 	}
@@ -151,4 +128,36 @@ func TestAffiliateGuestReferralSurvivesLoginBrowser(t *testing.T) {
 		t.Fatalf("匿名推荐登录后应计佣，复制会话和自购不可计佣: %+v", view.Commissions)
 	}
 	t.Log("匿名推荐后CSRF真实轮换仍保留归因；不同签名会话复制ID和本人购买均未计佣")
+}
+
+func newStorefrontOrderBrowser(t *testing.T) (*cartFixture, *web.Router, *routers.Assembly) {
+	t.Helper()
+	t.Setenv("GOWP_SERVER_MODE", "test")
+	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
+	cfg := support.NewComponentTestConfig(t)
+	t.Chdir(t.TempDir())
+	var assembly *routers.Assembly
+	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, RouteRegistrar: func(r *web.Router) {
+		var e error
+		assembly, e = routers.BuildAssembly(t.Context(), r, nil)
+		if e != nil {
+			assembly.Stop()
+			t.Fatal(e)
+		}
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		assembly.Stop()
+		if err := cleanup(); err != nil {
+			t.Error(err)
+		}
+	})
+	// 正式购物车/订单与测试服务共享同一隔离库，支付完成只调用本地人工记账，不外连。
+	db, err := database.GetDB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cartFixtureOnDB(t, db, offlineGateway{}), engine, assembly
 }

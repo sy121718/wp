@@ -51,7 +51,7 @@ func newCustomerE2EEnv(t *testing.T) *customerE2EEnv {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
 
-	users := userservice.NewService(db, nil, "测试站")
+	users := userservice.NewService(db, nil, "测试站", nil)
 
 	orders := orderservice.NewService(orderservice.ServiceDeps{DB: db, Customers: users})
 

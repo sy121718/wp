@@ -8,6 +8,7 @@ import (
 	loyaltyservice "go_wp/internal/module/loyalty/service"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderservice "go_wp/internal/module/order/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	usermodel "go_wp/internal/module/user/model"
@@ -65,8 +66,15 @@ func newFixture(t *testing.T) *fixture {
 	if err := db.Create(&user).Error; err != nil {
 		t.Fatal(err)
 	}
-	orders := orderservice.NewService(orderservice.ServiceDeps{DB: db, Projects: projects})
+	orders := orderservice.NewService(orderservice.ServiceDeps{Features: projects, DB: db, Projects: projects})
 	source := &rewardSource{RewardOrderPort: orders, facts: map[uint64]ordercontract.BenefitOrderFact{}}
+	if err := db.Table("sites").Where("project_id=? AND id=?", p.ID, list[0].ID).Update("status", projectdto.SiteStatusActive).Error; err != nil {
+		t.Fatal(err)
+	}
+	support.EnableFeatures(t, db, p.ID, list[0].ID, projectcontract.FeatureLoyalty)
+	if err := projects.ReloadFeatures(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	svc := loyaltyservice.NewService(db, source, projects, sites)
 	policy := &loyaltydto.PolicyReq{ScopeReq: loyaltydto.ScopeReq{ProjectID: p.ID, SiteID: list[0].ID}, Enabled: true, Currency: "CNY", EarnPer100: 10, MaxOrderPoints: 1000, MaxBalance: 1000, ExpiryDays: 30, RedeemMin: 1, RedeemMax: 1000, CentsPerPoint: 1, CouponDays: 30}
 	if err := svc.SavePolicy(t.Context(), policy); err != nil {
@@ -76,7 +84,7 @@ func newFixture(t *testing.T) *fixture {
 }
 func (f *fixture) fact(id uint64, basis int64) ordercontract.BenefitOrderFact {
 	now := time.Now().UTC()
-	return ordercontract.BenefitOrderFact{ProjectID: f.project, SourceSiteID: f.site, OrderID: id, AuthenticatedUserID: f.user, Currency: "CNY", Basis: basis, Total: basis, PaidAt: &now, Revision: 1, Status: "paid", CreateTime: now}
+	return ordercontract.BenefitOrderFact{ConsumerMask: int64(projectcontract.FeatureLoyalty), ProjectID: f.project, SourceSiteID: f.site, OrderID: id, AuthenticatedUserID: f.user, Currency: "CNY", Basis: basis, Total: basis, PaidAt: &now, Revision: 1, Status: "paid", CreateTime: now}
 }
 
 // 用显式假订单读口隔离积分域的事务与失败注入；正式订单读口另由跨域151单回归验证。
@@ -230,5 +238,63 @@ func TestLoyaltyCapRefundDebtExpiryAndReplayPG(t *testing.T) {
 	}
 	if got := f.balance(t); got != 0 {
 		t.Fatal("旧封顶单重新获奖")
+	}
+}
+
+// 同工程启停不能让停用站点进入到期批次，也不能在开启后补发停用期间订单。
+func TestLoyaltySiteOptOutAndReactivationPG(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	other, err := f.sites.CreateSite(ctx, &projectdto.SiteCreateReq{ProjectID: f.project, Code: "optional", Name: "同工程分站", PrimaryDomain: "optional.example.test"})
+	check(err)
+	check(f.db.Table("sites").Where("project_id=? AND id=?", f.project, other.ID).Update("status", projectdto.SiteStatusActive).Error)
+	support.EnableFeatures(t, f.db, f.project, other.ID, projectcontract.FeatureLoyalty)
+	check(f.projects.ReloadFeatures(ctx))
+	policy := *f.policy
+	policy.SiteID = other.ID
+	check(f.svc.SavePolicy(ctx, &policy))
+	first, second := f.fact(10, 100), f.fact(11, 100)
+	second.SourceSiteID = other.ID
+	check(f.apply(ctx, first))
+	check(f.apply(ctx, second))
+	check(f.db.Table("loyalty_lots").Where("project_id=?", f.project).Update("expires_at", time.Now().Add(-time.Hour)).Error)
+	check(f.db.Table("sites").Where("project_id=? AND id=?", f.project, other.ID).Update("feature_mask", 0).Error)
+	check(f.projects.ReloadFeatures(ctx))
+	if err := f.svc.SavePolicy(ctx, &policy); err == nil {
+		t.Fatal("站点关闭后不得修改积分策略")
+	}
+	if _, err := f.svc.Workspace(ctx, &policy.ScopeReq, f.user, false); err == nil {
+		t.Fatal("站点关闭后不得访问积分明细")
+	}
+	admin, err := f.svc.Workspace(ctx, &loyaltydto.ScopeReq{}, 0, true)
+	check(err)
+	if len(admin.Sites) != 1 || admin.Sites[0].ID != f.site || !admin.Sites[0].IsDefault {
+		t.Fatalf("积分管理页范围 %v", admin.Sites)
+	}
+	check(f.svc.ExpireDue(ctx, f.project))
+	if f.balance(t) != 0 {
+		t.Fatal("启用站点的积分必须正常到期")
+	}
+	support.EnableFeatures(t, f.db, f.project, other.ID, projectcontract.FeatureLoyalty)
+	check(f.projects.ReloadFeatures(ctx))
+	skipped := f.fact(12, 200)
+	skipped.SourceSiteID, skipped.ConsumerMask = other.ID, int64(projectcontract.FeatureGiftCard)
+	check(f.apply(ctx, skipped))
+	view, err := f.svc.Workspace(ctx, &policy.ScopeReq, f.user, false)
+	check(err)
+	if view.Account.Balance != 10 {
+		t.Fatalf("停用期错误发分或扣分，当前余额 %d", view.Account.Balance)
+	}
+	check(f.svc.ExpireDue(ctx, f.project))
+	view, err = f.svc.Workspace(ctx, &policy.ScopeReq, f.user, false)
+	check(err)
+	if view.Account.Balance != 0 {
+		t.Fatal("恢复启用后未继续到期处理")
 	}
 }

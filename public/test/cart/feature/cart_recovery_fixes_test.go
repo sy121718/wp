@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"errors"
+	projectcontract "go_wp/internal/module/project/contract"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -58,6 +59,10 @@ func newCartRecoveryFixture(t *testing.T) (*gorm.DB, *cartmodel.Model, *projects
 	}); err != nil || siteID == "" {
 		t.Fatalf("read default site: id=%q err=%v", siteID, err)
 	}
+	support.EnableFeatures(t, db, p.ID, siteID, projectcontract.FeatureRecovery)
+	if err := projects.ReloadFeatures(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	return db, cartmodel.NewModel(db), projects, p.ID, siteID
 }
 
@@ -102,7 +107,7 @@ func TestCartRecoveryCouponConditionalAndConcurrency(t *testing.T) {
 	db, m, projects, pid, sid := newCartRecoveryFixture(t)
 	ctx := context.Background()
 	orders := &recoveryOrders{OrderService: orderservice.NewService(orderservice.ServiceDeps{DB: db})}
-	svc := cartservice.NewService(orders, nil, nil, "secret", nil, db, nil)
+	svc := cartservice.NewService(orders, nil, nil, "secret", nil, db, nil, projects)
 	svc.LinkModuleSettings(projects)
 
 	if err := svc.SaveCartSettings(ctx, pid, &cartdto.CartSettingsResp{
@@ -175,7 +180,7 @@ func TestCartRecoveryCouponConditionalAndConcurrency(t *testing.T) {
 func TestCartSettingsSaveAtomicWithAudit(t *testing.T) {
 	db, _, projects, pid, _ := newCartRecoveryFixture(t)
 	ctx := context.Background()
-	svc := cartservice.NewService(nil, nil, nil, "secret", nil, db, nil)
+	svc := cartservice.NewService(nil, nil, nil, "secret", nil, db, nil, projects)
 	svc.LinkModuleSettings(projects)
 
 	if err := svc.SaveCartSettings(ctx, pid, &cartdto.CartSettingsResp{

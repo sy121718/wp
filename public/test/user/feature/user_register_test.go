@@ -66,7 +66,7 @@ func newUserFixture(t *testing.T) *userFixture {
 	fm := &fakeMail{}
 	return &userFixture{
 		db:    db,
-		svc:   userservice.NewService(db, fm, "测试站"),
+		svc:   userservice.NewService(db, fm, "测试站", nil),
 		m:     m,
 		pm:    pm,
 		prefm: prefm,
@@ -211,7 +211,7 @@ func TestRegisterWithoutMailConfirmationKeepsPendingAccount(t *testing.T) {
 		mail usercontract.MailSender
 	}{{"noport", nil}, {"noresult", &fakeMail{noResult: true}}} {
 		t.Run(tc.name, func(t *testing.T) {
-			svc := userservice.NewService(db, tc.mail, "测试站")
+			svc := userservice.NewService(db, tc.mail, "测试站", nil)
 			res, err := svc.Register(t.Context(), &userdto.RegisterReq{
 				Username: tc.name, Email: tc.name + "@example.invalid", Password: rand.Text(),
 			})

@@ -43,7 +43,7 @@ func newCustomerLeakEnv(t *testing.T) (*web.Router, *userservice.Service, *gorm.
 		return nil, nil, nil
 	}
 	projects := projectservice.NewService(db)
-	users := userservice.NewService(db, nil, "测试站")
+	users := userservice.NewService(db, nil, "测试站", nil)
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))

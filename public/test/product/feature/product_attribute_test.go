@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	projectcontract "go_wp/internal/module/project/contract"
 	"strings"
 	"testing"
 
@@ -74,7 +75,13 @@ func newAttrFixture(t *testing.T) *attrFixture {
 	}
 	svc := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), l10nservice.New(l10nservice.Deps{DB: db}))
 	inv := inventoryservice.NewService(db, projects, "", nil)
-	svc.Link(productservice.ProductLinkDeps{Inventory: inv})
+	if err := db.Table("projects").Where("id=?", project.ID).Update("feature_mask", projectcontract.FeaturePricing|projectcontract.FeatureBundle).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := projects.ReloadFeatures(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	svc.Link(productservice.ProductLinkDeps{Inventory: inv, Features: projects})
 	if _, werr := inv.CreateWarehouse(context.Background(), &inventorydto.CreateWarehouseReq{
 		ProjectID: project.ID, Code: "WH", Name: "测试仓", Sellable: support.BoolPtr(true),
 	}); werr != nil {

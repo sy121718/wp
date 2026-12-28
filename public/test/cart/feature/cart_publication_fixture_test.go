@@ -21,6 +21,7 @@ func (f *cartFixture) publishCartProducts(t *testing.T, domain string, products 
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	ctx := t.Context()
 	siteID := support.ActivateBrowserSite(t, f.db, f.projectID, domain)
+	f.enableCommerce(t, siteID)
 	entities, collections := core.NewEntitySourceRegistry(), core.NewCollectionRegistry()
 	producthttp.RegisterProductSources(entities, collections, f.products)
 	templates := templateservice.NewService(f.db, f.projects, entities)

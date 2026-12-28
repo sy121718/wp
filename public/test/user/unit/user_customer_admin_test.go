@@ -27,7 +27,7 @@ func newCustomerFixture(t *testing.T) (*usermodel.UserModel, *userservice.Servic
 	}
 	m := usermodel.NewUserModel(db)
 
-	svc := userservice.NewService(db, nil, "测试站点")
+	svc := userservice.NewService(db, nil, "测试站点", nil)
 	return m, svc
 }
 

@@ -6,8 +6,10 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	ordermodel "go_wp/internal/module/order/model"
 	orderservice "go_wp/internal/module/order/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
+	"go_wp/public/test/support"
 	"strings"
 	"sync"
 	"testing"
@@ -96,9 +98,14 @@ func TestTaxRegionSiteIsolationAndDefaultNoTaxPG(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	support.EnableFeatures(t, f.db, f.projectID, a.ID, projectcontract.FeatureTax)
+	support.EnableFeatures(t, f.db, f.projectID, b.ID, projectcontract.FeatureTax)
+	if err := f.projects.ReloadFeatures(ctx); err != nil {
+		t.Fatal(err)
+	}
 	publishTaxProducts(t, f, a.ID, product)
 	publishTaxProducts(t, f, b.ID, product)
-	f.orders = orderservice.NewService(orderservice.ServiceDeps{DB: f.db, Projects: f.projects, Sites: sites, Product: f.products, Inventory: f.inventory, Guest: f.users})
+	f.orders = orderservice.NewService(orderservice.ServiceDeps{DB: f.db, Features: f.projects, Projects: f.projects, Sites: sites, Product: f.products, Inventory: f.inventory, Guest: f.users})
 	for _, r := range []orderdto.TaxRuleSaveReq{{TaxScopeReq: orderdto.TaxScopeReq{ProjectID: f.projectID}, Name: "工程国家税", Country: "CN", Rate: "5", Enabled: true}, {TaxScopeReq: orderdto.TaxScopeReq{ProjectID: f.projectID, SiteID: a.ID}, Name: "本站省税", Country: "CN", Province: "GD", Rate: "10", Enabled: true}} {
 		if err := f.orders.SaveTaxRule(ctx, &r); err != nil {
 			t.Fatal(err)

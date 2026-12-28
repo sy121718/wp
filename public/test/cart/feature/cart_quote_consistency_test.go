@@ -66,7 +66,7 @@ func TestCheckoutPriceAndPolicyChangesConflictWithoutSideEffectsPG(t *testing.T)
 					}
 				}
 			}}
-			f.cart = cartservice.NewService(port, f.products, offlineGateway{}, cartTestSecret, f.projects, f.db, nil)
+			f.cart = cartservice.NewService(port, f.products, offlineGateway{}, cartTestSecret, f.projects, f.db, nil, f.projects)
 			req := f.checkoutReq(snap.Cookie)
 			req.CheckoutActorKey = "same-verified-visitor"
 			if _, err := f.cart.Checkout(ctx, req); facing.KeyOf(err) != orderenums.ErrPurchaseChanged {
@@ -142,7 +142,7 @@ func TestCheckoutPolicyAndCouponReadFailuresStopBeforeCreatePG(t *testing.T) {
 			failure := errors.New("运费策略读取失败")
 			if kind == "shipping" {
 				f.orders = orderservice.NewService(orderservice.ServiceDeps{DB: f.db, Product: f.products, Inventory: f.inventory, Projects: failedShippingProject{Service: f.projects, failure: failure}, Guest: f.users})
-				f.cart = cartservice.NewService(f.orders, f.products, offlineGateway{}, cartTestSecret, f.projects, f.db, nil)
+				f.cart = cartservice.NewService(f.orders, f.products, offlineGateway{}, cartTestSecret, f.projects, f.db, nil, f.projects)
 			} else {
 				// 仅隔离测试库制造存储读取失败，业务服务不能把它当作无券继续建单。
 				if err := f.db.Exec("ALTER TABLE coupons RENAME TO coupons_read_failure").Error; err != nil {

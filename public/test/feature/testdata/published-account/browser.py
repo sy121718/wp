@@ -128,6 +128,9 @@ def published(page, requests):
     info = facts(api.get(origin + user_api + 'account'))
     assert info['username'] == fixture['username'] and info['nickname'] == fixture['nickname'], '登录后的界面与本人资料不符'
     print('访客会话 200，登录校验 HTML 401 不导航且保留输入，真实原生表单登录 HTML 200 并显示本人账号', flush=True)
+    expect(account.locator('[data-user-business-load]')).to_have_count(4)
+    expect(neighbor.locator('[data-user-business-load]')).to_have_count(1)
+    expect(neighbor.locator('[data-user-business-load]')).to_have_attribute('data-read-src', '/api/site/loyalty/card')
     for domain in ('loyalty','affiliate','subscription','funnel'):
         with page.expect_response(origin+'/api/site/'+domain+'/card') as card:
             account.locator('[data-user-business-load][data-read-src="/api/site/'+domain+'/card"]').click()

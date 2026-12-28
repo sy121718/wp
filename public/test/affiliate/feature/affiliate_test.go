@@ -7,6 +7,7 @@ import (
 	affiliateservice "go_wp/internal/module/affiliate/service"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderservice "go_wp/internal/module/order/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	usermodel "go_wp/internal/module/user/model"
@@ -67,7 +68,14 @@ func newFixture(t *testing.T) *fixture {
 	if err := db.Create(&buyer).Error; err != nil {
 		t.Fatal(err)
 	}
-	source := &benefitSource{BenefitConsumerPort: orderservice.NewService(orderservice.ServiceDeps{DB: db}), facts: map[uint64]ordercontract.BenefitOrderFact{}}
+	source := &benefitSource{BenefitConsumerPort: orderservice.NewService(orderservice.ServiceDeps{Features: projects, DB: db}), facts: map[uint64]ordercontract.BenefitOrderFact{}}
+	if err := db.Table("sites").Where("project_id=? AND id=?", p.ID, list[0].ID).Update("status", projectdto.SiteStatusActive).Error; err != nil {
+		t.Fatal(err)
+	}
+	support.EnableFeatures(t, db, p.ID, list[0].ID, projectcontract.FeatureAffiliate)
+	if err := projects.ReloadFeatures(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	svc := affiliateservice.NewService(db, source, projects, sites)
 	req := &affiliatedto.ProgramReq{ScopeReq: affiliatedto.ScopeReq{ProjectID: p.ID, SiteID: list[0].ID}, Enabled: true, RateBP: 1000, HoldDays: 0, WindowDays: 30}
 	if err := svc.SaveProgram(t.Context(), req); err != nil {
@@ -93,7 +101,7 @@ func (f *fixture) fact(t *testing.T, id uint64, actorKey string) ordercontract.B
 		t.Fatal(err)
 	}
 	now := time.Now().UTC()
-	return ordercontract.BenefitOrderFact{OrderID: id, OrderNo: "AFF-" + uuid.NewString(), ProjectID: f.project, SourceSiteID: f.site, AuthenticatedUserID: f.buyer, AcquisitionID: visit.ID, ActorHash: visit.ActorHash, PaidAt: &now, CreateTime: now, Currency: "CNY", Basis: 10000, Total: 11000, Revision: 1, Status: "paid"}
+	return ordercontract.BenefitOrderFact{ConsumerMask: int64(projectcontract.FeatureAffiliate), OrderID: id, OrderNo: "AFF-" + uuid.NewString(), ProjectID: f.project, SourceSiteID: f.site, AuthenticatedUserID: f.buyer, AcquisitionID: visit.ID, ActorHash: visit.ActorHash, PaidAt: &now, CreateTime: now, Currency: "CNY", Basis: 10000, Total: 11000, Revision: 1, Status: "paid"}
 }
 
 // 订单读口是假事实源，佣金/调整/结算均真实落隔离PG；跨域回归另走正式订单。
@@ -238,6 +246,13 @@ func TestAffiliateAttributionIsolationHoldAndSelfPurchasePG(t *testing.T) {
 	}
 	other, err := f.sites.CreateSite(ctx, &projectdto.SiteCreateReq{ProjectID: f.project, Code: "other", Name: "推广另站", PrimaryDomain: "affiliate-other.example.test"})
 	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.Track(ctx, f.project, other.ID, "other", f.code, f.buyer); err == nil {
+		t.Fatal("未开启推广的站点不应记录归因")
+	}
+	support.EnableFeatures(t, f.db, f.project, other.ID, projectcontract.FeatureAffiliate)
+	if err := f.projects.ReloadFeatures(ctx); err != nil {
 		t.Fatal(err)
 	}
 	cross := fact

@@ -39,7 +39,7 @@ func TestCartPublicDataProtocol(t *testing.T) {
 	t.Cleanup(func() { _ = auth.Close() })
 	router := web.New(nil)
 	view.InstallOnRouter(router)
-	users := userservice.NewService(f.db, f.mail, "go_wp")
+	users := userservice.NewService(f.db, f.mail, "go_wp", nil)
 	p := &platform.Platform{DB: f.db, Router: router, API: router.Group("/api")}
 	userMod := userhttp.NewUserModule(userhttp.UserDeps{
 		Platform: p,
@@ -237,7 +237,7 @@ func TestCartPublicSetupProtocolsAndScopeRejection(t *testing.T) {
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	view.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	users := userservice.NewService(f.db, f.mail, "go_wp")
+	users := userservice.NewService(f.db, f.mail, "go_wp", nil)
 	p := &platform.Platform{DB: f.db, Router: router, API: router.Group("/api")}
 	userMod := userhttp.NewUserModule(userhttp.UserDeps{Platform: p, Mail: f.mail, SiteName: "go_wp"})
 	if err := userMod.Setup(); err != nil {

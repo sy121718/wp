@@ -112,6 +112,7 @@ func newEmptyStorefront(t *testing.T) *storefront {
 	f := cartFixtureOnDB(t, db, nil)
 	const domain = "shop.example.test"
 	siteID := support.ActivateBrowserSite(t, db, f.projectID, domain)
+	f.enableCommerce(t, siteID)
 	_, err = assembly.ReloadHosts(t.Context(), false)
 	shopCheck(t, err)
 	payment := newShopPayment(t, f, engine)
@@ -120,7 +121,7 @@ func newEmptyStorefront(t *testing.T) *storefront {
 	view.InstallOnRouter(cart)
 	cart.SetRenderer(templates.NewJetHTMLRender("", false))
 	cart.Use(routers.HostContextMiddleware(assembly.HostResolver()), view.FailureMiddleware(view.RenderFailure), func(c *web.Ctx) { view.AttachScope(c); c.Next() })
-	mod := carthttp.NewCartModule(carthttp.CartDeps{Platform: &platform.Platform{Router: cart, DB: db}, Orders: f.orders, Payments: payment, Product: f.products, ModuleSettings: f.projects, PublicMiddleware: []web.Middleware{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}})
+	mod := carthttp.NewCartModule(carthttp.CartDeps{Features: f.projects, Platform: &platform.Platform{Router: cart, DB: db}, Orders: f.orders, Payments: payment, Product: f.products, ModuleSettings: f.projects, PublicMiddleware: []web.Middleware{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}})
 	mod.Setup()
 	shopCheck(t, cart.Group("/api/site").BindViews())
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

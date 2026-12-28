@@ -3,6 +3,7 @@ package feature
 import (
 	"bytes"
 	"context"
+	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/routers"
@@ -31,7 +32,27 @@ func TestBenefitAdminWritesBrowser(t *testing.T) {
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	t.Chdir(t.TempDir())
 	var assembly *routers.Assembly
+	var projectID, siteID string
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, RouteRegistrar: func(r *web.Router) {
+		db, err := database.GetDB()
+		if err != nil {
+			t.Fatal(err)
+		}
+		projects := projectservice.NewService(db)
+		p, err := projects.Create(t.Context(), &projectdto.CreateReq{Name: "权益界面验收工程"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		sites := projectservice.NewSiteService(db, nil)
+		rows, err := sites.ListSites(t.Context(), p.ID)
+		if err != nil || len(rows) == 0 {
+			t.Fatal(err)
+		}
+		projectID, siteID = p.ID, rows[0].ID
+		if err := db.Table("sites").Where("project_id=? AND id=?", projectID, siteID).Update("status", projectdto.SiteStatusActive).Error; err != nil {
+			t.Fatal(err)
+		}
+		support.EnableFeatures(t, db, projectID, siteID, projectcontract.FeatureAffiliate|projectcontract.FeatureLoyalty)
 		var e error
 		assembly, e = routers.BuildAssembly(t.Context(), r, nil)
 		if e != nil {
@@ -52,16 +73,6 @@ func TestBenefitAdminWritesBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	projects := projectservice.NewService(db)
-	p, err := projects.Create(t.Context(), &projectdto.CreateReq{Name: "权益界面验收工程"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	sites := projectservice.NewSiteService(db, nil)
-	rows, err := sites.ListSites(t.Context(), p.ID)
-	if err != nil || len(rows) == 0 {
-		t.Fatal(err)
-	}
 	if err := support.SeedTestAdmin(t, db, support.TestAdminUsername, support.TestAdminPassword); err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +82,7 @@ func TestBenefitAdminWritesBrowser(t *testing.T) {
 	}
 	server := httptest.NewServer(engine)
 	t.Cleanup(server.Close)
-	raw, err := json.Marshal(map[string]string{"origin": server.URL, "cookie": admin.Cookie, "project": p.ID, "site": rows[0].ID, "screenshots": "/home/sky/.codex/visualizations/2026/12/27/01a2b726-3ffb-70d3-a7ec-29df5db7396a/round2"})
+	raw, err := json.Marshal(map[string]string{"origin": server.URL, "cookie": admin.Cookie, "project": projectID, "site": siteID, "screenshots": t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,11 +95,11 @@ func TestBenefitAdminWritesBrowser(t *testing.T) {
 		t.Fatalf("权益表单浏览器失败: %v\n%s", err, output)
 	}
 	var earn int64
-	if err := db.Table("loyalty_policies").Select("earn_per_100").Where("project_id=? AND site_id=?", p.ID, rows[0].ID).Scan(&earn).Error; err != nil || earn != 7 {
+	if err := db.Table("loyalty_policies").Select("earn_per_100").Where("project_id=? AND site_id=?", projectID, siteID).Scan(&earn).Error; err != nil || earn != 7 {
 		t.Fatalf("真实积分表单保存不一致: %d %v", earn, err)
 	}
 	var rate int
-	if err := db.Table("affiliate_programs").Select("rate_bp").Where("project_id=? AND site_id=?", p.ID, rows[0].ID).Scan(&rate).Error; err != nil || rate != 750 {
+	if err := db.Table("affiliate_programs").Select("rate_bp").Where("project_id=? AND site_id=?", projectID, siteID).Scan(&rate).Error; err != nil || rate != 750 {
 		t.Fatalf("真实推广表单保存不一致: %d %v", rate, err)
 	}
 	t.Log(string(output))
