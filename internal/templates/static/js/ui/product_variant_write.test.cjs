@@ -91,3 +91,121 @@ test('多行顺序按 DOM 顺序，不去重不排序', () => {
     });
     assert.deepEqual(plain(payload.rows.map((r) => r.variantId)), ['b', 'a']);
 });
+
+// 从生成按钮走实际委托、对话框、请求与回执。请求在测试修改清单后才返回。
+async function generate(mode, patch = {}, beforeReply = () => {}) {
+    let click, reply, save;
+    class Element {}
+    class HTMLDialogElement extends Element {
+        showModal() { this.open = true; }
+        close() { this.open = false; }
+    }
+    const dialog = new HTMLDialogElement();
+    const box = {
+        dataset: {}, isConnected: true,
+        getAttribute: key => ({'data-product': 'p', 'data-project': 'pr', 'data-preview-url': '/preview'})[key],
+        querySelectorAll: () => []
+    };
+    const trigger = Object.assign(new Element(), {
+        hasAttribute: () => true,
+        closest: selector => selector === '[data-variant-generate]' ? box : selector.includes('[data-generate-all]') ? trigger : null
+    });
+    const action = Object.assign(new Element(), {
+        closest: selector => selector === '[data-gen-mode]' ? action : dialog,
+        getAttribute: () => mode
+    });
+    function row(code, size) {
+        const sku = {value: code}, price = {value: '13.50'};
+        const attrs = {'data-option-values': JSON.stringify({size})};
+        return {
+            sku, price,
+            getAttribute: name => attrs[name],
+            setAttribute(name, value) { attrs[name] = value; },
+            querySelector: selector => ({'[data-variant-sku]': sku, '[data-variant-price]': price, '[data-cell-spec]': {}})[selector],
+            querySelectorAll: () => [sku, price],
+            remove() { rows.splice(rows.indexOf(this), 1); }
+        };
+    }
+    const rows = [row('edited', 's'), row('obsolete', 'l')];
+    const originals = rows.slice();
+    const body = {appendChild: fragment => rows.push(...fragment.items), querySelector: () => null};
+    const template = {content: {cloneNode() {
+        const tr = row('', '');
+        return {querySelector: () => tr};
+    }}};
+    const document = {
+        addEventListener(name, fn) { if (name === 'click') click = fn; },
+        querySelectorAll: selector => selector === '[data-variant-row]' ? rows : [],
+        querySelector: selector => ({
+            '[data-variant-list] > tbody': body, '[data-variant-gen-dialog]': dialog, '[data-variant-row-tpl]': template
+        })[selector],
+        createDocumentFragment: () => ({items: [], appendChild(fragment) { this.items.push(fragment.querySelector('tr')); }})
+    };
+    const window = {document, WBUI: {writeBase: {
+        registerPayloadBuilder(name, fn) { save = fn; },
+        readJSON: res => res.json()
+    }}};
+    function fetch(url, {body}) {
+        assert.equal(url, '/preview');
+        assert.equal(body.get('mode'), mode);
+        assert.deepEqual(body.getAll('skuCode'), ['edited', 'obsolete']);
+        assert.deepEqual(body.getAll('optionValues'), ['{"size":"s"}', '{"size":"l"}']);
+        return new Promise(resolve => { reply = resolve; });
+    }
+    vm.runInNewContext(fs.readFileSync(__dirname + '/product_variant_write.js', 'utf8'), {
+        window, Element, HTMLDialogElement, FormData, fetch
+    });
+    click({target: trigger});
+    assert.equal(dialog.open, true);
+    click({target: action});
+    beforeReply({rows, box, save, template});
+    const data = {
+        productId: 'p', mode, total: 2, skipped: 1, removeIndices: [1],
+        rows: [{variantId: '', skuCode: 'new', optionValues: {size: 'm'}}], ...patch
+    };
+    reply({ok: true, status: 200, json: async () => ({code: 200, data})});
+    await new Promise(setImmediate);
+    assert.equal(box.dataset.genBusy, undefined);
+    return {rows, originals};
+}
+
+const resetPlan = {
+    skipped: 0, removeIndices: [0, 1],
+    rows: [{variantId: 'existing-s', skuCode: 'one', optionValues: {size: 's'}}, {variantId: '', skuCode: 'two', optionValues: {size: 'm'}}]
+};
+
+test('同步复用保留行的编辑值，追加不删行，重置整批替换', async () => {
+    const {rows, originals} = await generate('sync');
+    assert.equal(rows[0], originals[0]);
+    assert.equal(rows[0].price.value, '13.50');
+    assert.deepEqual(rows.map(r => r.sku.value), ['edited', 'new']);
+    const append = await generate('append', {removeIndices: []});
+    assert.deepEqual(append.rows.map(r => r.sku.value), ['edited', 'obsolete', 'new']);
+    const reset = await generate('reset', resetPlan);
+    assert.equal(reset.rows[0].getAttribute('data-variant-id'), 'existing-s');
+    assert.deepEqual(reset.rows.map(r => r.sku.value), ['one', 'two']);
+});
+
+test('无效重置回执、克隆失败和过期响应不清空原行', async () => {
+    for (const patch of [
+        {rows: [], total: 0}, {rows: [resetPlan.rows[0], null]}, {rows: [resetPlan.rows[0], {variantId: '', skuCode: 'x', optionValues: {}}]},
+        {productId: 'other'}, {mode: 'sync'}, {removeIndices: [1, 1]}, {removeIndices: [0, 2]}
+    ]) {
+        const {rows, originals} = await generate('reset', {...resetPlan, ...patch});
+        assert.deepEqual(rows, originals);
+    }
+    for (const change of [
+        ({rows}) => { rows[1].price.value = '29'; },
+        ({rows}) => { rows[0].sku.value = 'late-edit'; },
+        ({box}) => { box.isConnected = false; },
+        ({save}) => save(),
+        ({template}) => {
+            const clone = template.content.cloneNode;
+            let calls = 0;
+            template.content.cloneNode = () => ++calls === 2 ? {querySelector: () => null} : clone();
+        }
+    ]) {
+        const {rows, originals} = await generate('reset', resetPlan, change);
+        assert.deepEqual(rows, originals);
+    }
+});

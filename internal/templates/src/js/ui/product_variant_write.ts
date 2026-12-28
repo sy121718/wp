@@ -22,7 +22,8 @@ type VariantRowPayload = Omit<VariantWriteRowReq, VariantPatchKeys> & Partial<Pi
 type VariantPreviewRow = import('./browser-contracts.generated.d.ts').VariantPreviewResp;
 
 /** 预览接口的 JSON 回执（只读取本表消费的字段）。 */
-type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').PreviewVariantResp>;
+type PreviewResponse = import('./browser-contracts.generated.d.ts').PreviewVariantResp;
+type PreviewPlan = PreviewResponse & {rows: VariantPreviewRow[]; removeIndices: number[]};
 
 (function (global: WBUITemplatesHost) {
     'use strict';
@@ -31,21 +32,11 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
     var ui = global.WBUI as WBUIRuntime | undefined;
 
     function variantListBody(): Element | null {
-        return global.document.querySelector('[data-variant-list]');
+        return global.document.querySelector('[data-variant-list] > tbody');
     }
 
     function variantRowEls(): HTMLElement[] {
         return Array.from(global.document.querySelectorAll<HTMLElement>('[data-variant-row]'));
-    }
-
-    // 清单里每行的 option_values（规范化 JSON 文本）：原样回传给预览接口做去重判据。
-    function variantListOptionValues(): string[] {
-        var out: string[] = [];
-        variantRowEls().forEach(function (tr) {
-            var raw = tr.getAttribute('data-option-values');
-            if (raw) { out.push(raw); }
-        });
-        return out;
     }
 
     // 清单顺序即提交顺序。已有行携带变体 ID，新行携带生成的规格值。
@@ -84,27 +75,29 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
         return rows;
     }
 
-    function appendVariantRows(rows: Array<VariantPreviewRow | null>): void {
-        // const 声明让判空收窄在回调里继续成立（var 不会跨闭包保留收窄）。
-        const body = variantListBody();
+    // 整批行准备成功后再修改清单。保留行直接复用原节点，未保存的价格和 SKU 不会被重置。
+    function applyPreview(body: Element, current: HTMLElement[], plan: PreviewPlan): boolean {
+        const staged = global.document.createDocumentFragment();
         const tpl = global.document.querySelector<HTMLTemplateElement>('[data-variant-row-tpl]');
-        if (!body || !tpl) { return; }
-        rows.forEach(function (row) {
-            if (!row) return;
-            var frag = tpl.content.cloneNode(true) as DocumentFragment;
-            var tr = frag.querySelector('tr');
-            if (!tr) { return; }
-            var options = row.optionValues;
-            var values = options && typeof options === 'object' ? Object.fromEntries(Object.entries(options).filter((pair): pair is [string, string] => typeof pair[1] === 'string')) : {};
+        for (const row of plan.rows) {
+            if (!tpl) return false;
+            const frag = tpl.content.cloneNode(true) as DocumentFragment;
+            const tr = frag.querySelector('tr');
+            const sku = tr?.querySelector<HTMLInputElement>('[data-variant-sku]');
+            const spec = tr?.querySelector('[data-cell-spec]');
+            if (!tr || !sku || !spec) return false;
+            const values = row.optionValues as Record<string, string>;
+            tr.setAttribute('data-variant-id', row.variantId);
             tr.setAttribute('data-option-values', JSON.stringify(values));
-            var spec = tr.querySelector('[data-cell-spec]');
-            var display = global.WBProductDisplay;
-            if (spec && display) { spec.textContent = display.formatSpec(values, display.attributes); }
-            var sku = tr.querySelector<HTMLInputElement>('[data-variant-sku]');
-            if (sku) { sku.value = row.skuCode || ''; }
-            body.appendChild(frag);
-        });
+            const display = global.WBProductDisplay;
+            if (display) spec.textContent = display.formatSpec(values, display.attributes);
+            sku.value = row.skuCode;
+            staged.appendChild(frag);
+        }
+        body.appendChild(staged);
+        for (const i of plan.removeIndices) current[i]!.remove();
         hideVariantEmptyRow();
+        return true;
     }
 
     // 空态行：有行时隐藏。hidden 之外再给一次行内 display —— 页面样式里若给行设过
@@ -124,14 +117,29 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
         }
     }
 
-    function optionKeyOf(raw: unknown): string {
-        var obj: Record<string, unknown> = {};
-        if (typeof raw === 'string') {
-            try { obj = JSON.parse(raw || '{}') || {}; } catch (err) { obj = {}; }
-        } else if (raw && typeof raw === 'object') {
-            obj = raw as Record<string, unknown>;
+    // 只核验回执的形状、范围与完整性。哪些组合匹配、哪些行要删除均由预览服务决定。
+    function validPlan(raw: unknown, mode: GenMode, product: string, count: number): raw is PreviewPlan {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+        const plan = raw as PreviewResponse;
+        const {rows, removeIndices, total, skipped} = plan;
+        if (plan.productId !== product || plan.mode !== mode || !Array.isArray(rows) || !Array.isArray(removeIndices)
+            || !Number.isSafeInteger(total) || total <= 0 || !Number.isSafeInteger(skipped) || skipped < 0
+            || rows.length + skipped !== total) return false;
+        let previous = -1;
+        for (const index of removeIndices) {
+            if (!Number.isSafeInteger(index) || index <= previous || index >= count) return false;
+            previous = index;
         }
-        return Object.keys(obj).sort().map(function (k) { return k + '=' + String(obj[k]); }).join('|');
+        if (mode === 'append' && removeIndices.length !== 0) return false;
+        if (mode === 'reset' && (removeIndices.length !== count || skipped !== 0)) return false;
+        if (mode === 'sync' && count - removeIndices.length !== skipped) return false;
+        return rows.every(row => {
+            if (!row || typeof row.variantId !== 'string' || typeof row.skuCode !== 'string' || !row.skuCode.trim()) return false;
+            const options = row.optionValues;
+            if (!options || typeof options !== 'object' || Array.isArray(options)) return false;
+            const entries = Object.entries(options);
+            return entries.length > 0 && entries.every(([key, value]) => !!key.trim() && typeof value === 'string' && !!value.trim());
+        });
     }
 
     function setGenerateStatus(text: string, tone?: 'success' | 'info' | 'error'): void {
@@ -145,32 +153,48 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
 
     type GenMode = 'append' | 'sync' | 'reset';
 
-    function runGenerate(box: HTMLElement, mode: GenMode, generateAll: boolean): void {
-        if (box.dataset.genBusy === '1') { return; }
-        box.dataset.genBusy = '1';
-        var genBtns = box.querySelectorAll<HTMLButtonElement>('[data-generate-selected], [data-generate-all]');
-        genBtns.forEach(function (b) { b.disabled = true; });
-        var fd = new FormData();
+    let revision = 0;
+
+    function previewRequest(box: HTMLElement, mode: GenMode, all: boolean, rows: HTMLElement[]) {
+        const fd = new FormData();
         fd.append('projectId', box.getAttribute('data-project') || '');
         fd.append('productId', box.getAttribute('data-product') || '');
-        var warehouse = box.querySelector<HTMLInputElement>('[data-generate-warehouse]');
-        fd.append('warehouseId', warehouse ? warehouse.value : '');
-        if (!generateAll) {
-            box.querySelectorAll<HTMLInputElement>('input[type=checkbox][data-attr-val]:checked').forEach(function (cb) {
-                var attrID = cb.getAttribute('data-attr-val') || '';
-                if (!attrID) { return; }
-                var groupBox = box.querySelector<HTMLInputElement>('input[type=checkbox][name="attributeIds"][value="' + attrID + '"]');
-                if (groupBox && !groupBox.checked) { return; }
-                fd.append('attr:' + attrID, cb.value);
+        fd.append('mode', mode);
+        if (!all) {
+            box.querySelectorAll<HTMLInputElement>('input[type=checkbox][data-attr-val]:checked').forEach(cb => {
+                const id = cb.getAttribute('data-attr-val');
+                if (!id) return;
+                const group = box.querySelector<HTMLInputElement>('input[type=checkbox][name="attributeIds"][value="' + id + '"]');
+                if (!group || group.checked) fd.append('attr:' + id, cb.value);
             });
         }
-        if (mode === 'append') {
-            variantListOptionValues().forEach(function (raw) { fd.append('optionValues', raw); });
-        } else {
-            fd.append('ignoreExisting', '1');
-        }
+        const fields = rows.map(tr => {
+            fd.append('optionValues', tr.getAttribute('data-option-values') || '');
+            fd.append('skuCode', tr.querySelector<HTMLInputElement>('[data-variant-sku]')?.value || '');
+            return Array.from(tr.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input,select'), el => el.value);
+        });
+        const snapshot = JSON.stringify([revision, Array.from(fd.entries()), fields]);
+        return {fd, snapshot};
+    }
+
+    function runGenerate(box: HTMLElement, mode: GenMode, generateAll: boolean): void {
+        const body = variantListBody();
+        const product = box.getAttribute('data-product');
+        const endpoint = box.getAttribute('data-preview-url');
+        if (!body || !product || !endpoint || box.dataset.genBusy === '1') return;
+        const current = variantRowEls();
+        const {fd, snapshot} = previewRequest(box, mode, generateAll, current);
+        const unchanged = () => {
+            if (!box.isConnected || variantListBody() !== body) return false;
+            const now = variantRowEls();
+            return now.length === current.length && now.every((row, i) => row === current[i])
+                && snapshot === previewRequest(box, mode, generateAll, now).snapshot;
+        };
+        box.dataset.genBusy = '1';
+        const genBtns = box.querySelectorAll<HTMLButtonElement>('[data-generate-selected], [data-generate-all]');
+        genBtns.forEach(b => { b.disabled = true; });
         setGenerateStatus('');
-        fetch(box.getAttribute('data-preview-url') || '', {
+        fetch(endpoint, {
             method: 'POST',
             redirect: 'error',
             headers: { Accept: 'application/json', 'X-CSRF-Token': (window.WBUI && typeof window.WBUI.pageToken === 'function' ? window.WBUI.pageToken() : '') || box.getAttribute('data-csrf') || '' },
@@ -179,60 +203,25 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
             var reader = window.WBUI && window.WBUI.writeBase;
             if (!reader) return Promise.resolve({ ok: false, env: null });
             return reader.readJSON(res)
-                .then(function (env) { return { ok: res.ok, env: env }; })
+                .then(function (env) { return { ok: res.ok && res.status === 200, env: env }; })
                 .catch(function () { return { ok: false, env: null }; });
         }).then(function (result) {
-            var payload = result.env && result.env.data && typeof result.env.data === 'object' && !Array.isArray(result.env.data)
-                ? (result.env.data as Record<string, unknown>)
-                : null;
-            if (!result.ok || !result.env || result.env.code !== 200 || !payload || (payload['rows'] !== null && payload['rows'] !== undefined && !Array.isArray(payload['rows']))) {
-                var reason = result.env && result.env.message ? result.env.message : '';
-                setGenerateStatus((box.getAttribute('data-msg-failed') || '') + reason, 'error');
+            if (!unchanged()) return;
+            const plan: unknown = result.env?.data;
+            if (!result.ok || result.env?.code !== 200 || !validPlan(plan, mode, product, current.length)
+                || !applyPreview(body, current, plan)) {
+                setGenerateStatus((box.getAttribute('data-msg-failed') || '') + (result.env?.code === 200 ? '' : result.env?.message || ''), 'error');
                 return;
             }
-            var rows = Array.isArray(payload['rows']) ? (payload['rows'] as VariantPreviewRow[]) : [];
-            if (mode === 'reset') {
-                variantRowEls().forEach(function (tr) { tr.remove(); });
-                appendVariantRows(rows);
-                hideVariantEmptyRow();
-                setGenerateStatus((box.getAttribute('data-msg-reset') || '已清空并重新生成 %d 行（未保存）').replace('%d', String(rows.length)), 'success');
-                return;
-            }
-            if (mode === 'sync') {
-                var validKeys = new Set<string>();
-                rows.forEach(function (r) { if (r) { validKeys.add(optionKeyOf(r.optionValues)); } });
-                var removed = 0;
-                var keptKeys = new Set<string>();
-                variantRowEls().forEach(function (tr) {
-                    var k = optionKeyOf(tr.getAttribute('data-option-values') || '{}');
-                    if (!validKeys.has(k)) {
-                        tr.remove();
-                        removed++;
-                    } else {
-                        keptKeys.add(k);
-                    }
-                });
-                var missing = rows.filter(function (r) { return !!r && !keptKeys.has(optionKeyOf(r.optionValues)); });
-                appendVariantRows(missing);
-                hideVariantEmptyRow();
-                if (missing.length || removed) {
-                    var msg = (box.getAttribute('data-msg-synced') || '已补全 %d 行、移除 %d 行（未保存）')
-                        .replace('%d', String(missing.length))
-                        .replace('%d', String(removed));
-                    setGenerateStatus(msg, 'success');
-                } else {
-                    setGenerateStatus(box.getAttribute('data-msg-none') || '', 'info');
-                }
-                return;
-            }
-            appendVariantRows(rows);
-            if (rows.length) {
-                setGenerateStatus((box.getAttribute('data-msg-added') || '').replace('%d', String(rows.length)), 'success');
-            } else {
+            if (!plan.rows.length && !plan.removeIndices.length) {
                 setGenerateStatus(box.getAttribute('data-msg-none') || '', 'info');
+                return;
             }
+            const key = mode === 'reset' ? 'reset' : mode === 'sync' ? 'synced' : 'added';
+            setGenerateStatus((box.getAttribute('data-msg-' + key) || '')
+                .replace('%d', String(plan.rows.length)).replace('%d', String(plan.removeIndices.length)), 'success');
         }).catch(function () {
-            setGenerateStatus(box.getAttribute('data-msg-failed') || '', 'error');
+            if (unchanged()) setGenerateStatus(box.getAttribute('data-msg-failed') || '', 'error');
         }).finally(function () {
             delete box.dataset.genBusy;
             genBtns.forEach(function (b) { b.disabled = false; });
@@ -290,6 +279,7 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
 
     // 宿主提供商品与工程，变体行由清单 DOM 组装，发送交给写基座。
     ui?.writeBase?.registerPayloadBuilder('product-variant-rows', function (form: HTMLFormElement) {
+        revision++; // 保存已取走清单快照，较早发起的预览不能再改行。
         var fields = new FormData(form);
         return {
             projectId: String(fields.get('projectId') || ''),

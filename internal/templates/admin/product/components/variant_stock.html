@@ -1,0 +1,10 @@
+{{block stockMode(v)}}
+<div x-if="v.StockBinding.Composite" class="stack">
+    <input type="hidden" name="manageStock" value="1">
+    <span x-for="line in v.SKULines">{{line.SKUCode}} × {{line.Qty}}</span>
+</div>
+<select x-if="!v.StockBinding.Composite" x-field t:label="pVarStockMgmt|库存管理" class="form-select" :id='sprintf("variant-manage-stock-%s", v.ID)' name="manageStock" :value="v.StockBinding.Managed ? 1 : 0">
+    <option value="0" t="pStockModeOff">不管理库存（无上限）</option>
+    <option value="1" t="pStockModeOn">管理库存（关联仓库 SKU）</option>
+</select>
+{{end}}

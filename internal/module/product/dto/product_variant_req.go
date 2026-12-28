@@ -13,15 +13,14 @@ type ListVariantOptionReq struct {
 	Keyword   string `form:"keyword"`
 }
 
+// PreviewVariantReq 按清单行序传递规格与当前 SKU。只有预览会使用这些未保存的值。
 type PreviewVariantReq struct {
-	ProductID  string                `json:"productId" form:"productId" binding:"required"`
-	ProjectID  string                `json:"projectId" form:"projectId"`
-	Selections []VariantSelectionReq `json:"selections" form:"selections"`
-
-	WarehouseID string `json:"warehouseId" form:"warehouseId"`
-
-	ExistingOptionValues []json.RawMessage `json:"existingOptionValues" form:"existingOptionValues"`
-	IgnoreExisting       bool              `json:"ignoreExisting" form:"ignoreExisting"`
+	ProductID    string              `form:"productId" binding:"required"`
+	ProjectID    string              `form:"projectId"`
+	Mode         string              `form:"mode"`
+	OptionValues []string            `form:"optionValues"`
+	SKUCodes     []string            `form:"skuCode"`
+	Attributes   map[string][]string `form:"-" formPrefix:"attr:"`
 }
 
 // VariantWriteRowReq 是变体清单整批保存的单行请求。

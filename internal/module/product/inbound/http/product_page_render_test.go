@@ -3,6 +3,7 @@ package producthttp
 import (
 	"context"
 	"errors"
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
@@ -11,6 +12,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -313,6 +315,7 @@ func productPageRequest(t *testing.T, h *ProductHandle, target string) *httptest
 	engine.Group("").Scene("product").GET("/admin/products", h.ProductsPage)
 	engine.Group("").Scene("product").GET("/admin/products/new", h.ProductNewPage)
 	engine.Group("").Scene("product").GET("/admin/products/detail", h.ProductDetailPage)
+	engine.Group("").Scene("product").GET("/admin/products/edit", h.ProductEditPage)
 	if err := engine.Group("/admin/products").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -512,7 +515,45 @@ func (s *productPageReaderStub) ProductEditPageResp(_ context.Context, projectID
 	if facts.Attributes, err = s.CatalogAttributes(context.Background(), projectID); err != nil {
 		return nil, err
 	}
-	panel, _ := s.QueryDetailTemplatePanel(context.Background(), projectID, productID)
-	facts.TplPanel = panel
 	return facts, nil
+}
+
+type failedProductEditReader struct{}
+
+func (failedProductEditReader) EditFacts(context.Context, string, string, string, string) (l10ncontract.EditFacts, error) {
+	return l10ncontract.EditFacts{}, errors.New("pq: locales unavailable")
+}
+
+func TestProductEditCannotFallBackToDefaultLanguageOnFailure(t *testing.T) {
+	productPageErrWords(t)
+	for _, reader := range []l10ncontract.EditReader{nil, failedProductEditReader{}} {
+		s := &productPageReaderStub{product: productRowForRender()}
+		rec := productPageRequest(t, &ProductHandle{svc: s, reader: s, l10n: reader}, "/admin/products/edit?project=p1&product=prod-1&lang=en")
+		assertProductHTMLFailure(t, "语种读取失败", rec, http.StatusInternalServerError)
+		if strings.Contains(rec.Body.String(), "product-edit-main") {
+			t.Fatal("读取语种失败不能返回可编辑的主表单")
+		}
+	}
+}
+
+func TestProductEditDrawerRouteGuards(t *testing.T) {
+	r := web.New(nil)
+	registerProductListPages(r.Group("/admin").Page(), &ProductHandle{})
+	registered := make(map[string]web.RouteInfo)
+	for _, route := range r.Routes() {
+		if route.Method == http.MethodGet {
+			registered[route.Path] = route
+		}
+	}
+	for _, suffix := range []string{"edit", "bind", "import"} {
+		path := "/admin/products/variants/" + suffix
+		route, ok := registered[path]
+		if !ok || route.Protocol != web.ProtocolHTMLFragment {
+			t.Errorf("%s 应为 HTML 片段，实际 %+v", path, route)
+		}
+		want := mw.AuthzTarget{Obj: "/api/product/update", Act: http.MethodPost}
+		if target, ok := r.RouteMeta(http.MethodGet, path, mw.RouteAuthzMetaKey); !ok || target != want {
+			t.Errorf("%s 授权目标 %+v，应是 %+v", path, target, want)
+		}
+	}
 }

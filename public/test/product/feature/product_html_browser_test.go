@@ -97,6 +97,9 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 	f.svc.Link(productservice.ProductLinkDeps{Inventory: inventory})
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
 	engine.GET("/admin/products/edit", handle.ProductEditPage)
+	engine.GET("/admin/products/variants/edit", handle.VariantForm)
+	engine.GET("/admin/products/variants/bind", handle.VariantForm)
+	engine.GET("/admin/products/variants/import", handle.VariantImportForm)
 	engine.GET("/admin/products/rating", handle.ProductInspectionPage)
 	if err := engine.Group("/admin/products").BindViews(); err != nil {
 		t.Fatal(err)

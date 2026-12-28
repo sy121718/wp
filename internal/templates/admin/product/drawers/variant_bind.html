@@ -1,0 +1,45 @@
+{* @route GET /admin/products/variants/bind *}
+{{import "../components/variant_stock.html"}}
+{{v := .Variant}}
+<form x-drawer method="post" :id='sprintf("variant-bind-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消">
+    <input type="hidden" name="projectId" :value=".ProjectID">
+    <input type="hidden" name="id" :value="v.ID">
+    <div class="form-grid">
+        {{yield stockMode(v=v)}}
+        <input x-field t:label="pStockLimit|可售上限（留空按仓库库存）" class="form-input" :id='sprintf("vb-stock-limit-%s", v.ID)' type="number" name="stockLimit" min="0" step="1"
+               :value='v.StockLimit ?? ""' t:placeholder="pStockLimitPh|不能超过所选仓库可用库存">
+    </div>
+    <div x-if="!v.StockBinding.Composite" class="form-stack sku-picker" data-sku-picker data-filter-group data-show-if-field="manageStock" data-show-if-value="1" :hidden="!v.StockBinding.Managed">
+        <div class="form-grid">
+            <input x-field t:label="pPickSkuSearch|搜索仓库 SKU" class="form-input" :id='sprintf("vb-sku-search-%s", v.ID)' type="search" data-filter-input
+                       t:placeholder="pPickSkuSrchPh|输入 SKU 编码或名称筛选…" autocomplete="off">
+            <input x-field t:label="pSkuDeductQty|每件扣减数量" class="form-input" :id='sprintf("vb-sku-qty-%s", v.ID)' type="number" name="skuQty" min="1" step="1" :value="v.StockBinding.Qty">
+        </div>
+        <label x-if=".BoundOutsideCatalog" class="radio">
+            <input type="radio" name="warehouseSku" :value=".BoundOutsideCatalog" checked>
+            <code>{{.BoundOutsideCatalog}}</code>
+        </label>
+        {{if len(.SKUCatalog) == 0}}
+        <p class="text-mute text-sm" t="pSynthNoSKU">SKU 目录为空，请先在库存 SKU 主档建档。</p>
+        {{else}}
+        <table x-table class="data-table sku-picker-table" wrapCls="table-wrap table-scroll table-scroll-320">
+            <template x-slot="head">
+                <th class="col-check" t="uiBulkSelect">选择</th>
+                <th t="skuColCode">SKU 编码</th>
+                <th t="skuColName">名称</th>
+                <th t="skuColSpec">规格</th>
+                <th t="ovColAvail">可售</th>
+            </template>
+            <tr x-for="sku in .SKUCatalog" class="sku-picker-row" data-sku-picker-row data-filter-text="{{sku.SKUCode}} {{sku.Name}} {{sku.SpecValue}}">
+                <td class="col-check">
+                    <input type="radio" name="warehouseSku" :value="sku.SKUCode" :checked="sku.SKUCode == v.StockBinding.SKUCode" :aria-label="sku.SKUCode">
+                </td>
+                <td t:data-label="skuColCode|SKU 编码"><code>{{sku.SKUCode}}</code></td>
+                <td t:data-label="skuColName|名称">{{sku.Name}}</td>
+                <td t:data-label="skuColSpec|规格">{{sku.SpecValue}}</td>
+                <td t:data-label="ovColAvail|可售">{{sku.Available}}</td>
+            </tr>
+        </table>
+        {{end}}
+    </div>
+</form>

@@ -35,22 +35,17 @@ type EntityTemplateOptionResp struct {
 	Name string
 }
 
-// EditPageFacts 是商品编辑页所需的全部业务事实（聚合取数在 service 完成，控制器只出口）。
+// EditPageResp 包含商品编辑页首屏事实。
 type EditPageResp struct {
 	// ActiveSKUCodes 为本商品启用变体引用的 SKU 核对结果，nil 表示未查证。
-	ActiveSKUCodes      map[string]bool
-	Product             *ProductResp
-	Categories          []*CategoryResp
-	Brands              []*BrandResp
-	Tags                []*TagResp
-	Attributes          []*AttributeResp
-	WarehouseOptions    []WarehouseOptionResp
-	WarehouseSKUOptions []WarehouseSKUGroupResp
-	TplPanel            any
-	BundleItems         []*BundleItemResp
-	BundleCandidates    []*BundleCandidateResp
-	SKUCatalog          []*SKUCatalogEntryResp
-	BundleRows          []*BundleRowResp
+	ActiveSKUCodes map[string]bool
+	Product        *ProductResp
+	Categories     []*CategoryResp
+	Brands         []*BrandResp
+	Tags           []*TagResp
+	Attributes     []*AttributeResp
+	BundleItems    []*BundleItemResp
+	BundleRows     []*BundleRowResp
 
 	// BundleLayout 是套装配置表单的展示样式初值：商品自身已存的 layout 优先，
 	// 否则取工程设置里的「套装默认样式」，两者都没有时由界面回退 list。
@@ -80,4 +75,12 @@ type SKUCatalogEntryResp struct {
 	Name      string
 	SpecValue string
 	Available int
+}
+
+type VariantFormResult struct {
+	ProjectID, ProductID string
+	Variant              *VariantResp
+	SKUCatalog           []*SKUCatalogEntryResp
+	// 当前绑定可能不在前 500 个活跃 SKU 中，保留原始编码，不虚构可售数。
+	BoundOutsideCatalog string
 }

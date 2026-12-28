@@ -239,9 +239,11 @@ export interface TagProductsListResp {
 
 export interface PreviewVariantResp {
     productId: string;
+    mode: string;
     total: number;
     skipped: number;
-    rows: Array<VariantPreviewResp | null> | null;
+    removeIndices: Array<number> | null;
+    rows: Array<VariantPreviewResp> | null;
 }
 
 export interface RuleDomainDetail {
@@ -707,8 +709,8 @@ export interface TagProductResp {
 }
 
 export interface VariantPreviewResp {
+    variantId: string;
     optionValues: unknown;
-    optionKey: string;
     skuCode: string;
 }
 

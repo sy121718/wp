@@ -4,6 +4,13 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"hash/fnv"
+	"maps"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
 	productdto "go_wp/internal/module/product/dto"
@@ -11,12 +18,8 @@ import (
 	productmodel "go_wp/internal/module/product/model"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
+
 	"gorm.io/gorm"
-	"hash/fnv"
-	"slices"
-	"strconv"
-	"strings"
-	"time"
 )
 
 const (
@@ -322,16 +325,8 @@ func optionKey(pairs []optionPair) string {
 	sorted := make([]optionPair, len(pairs))
 	copy(sorted, pairs)
 	slices.SortFunc(sorted, func(a, b optionPair) int { return cmp.Compare(a.Key, b.Key) })
-	var b strings.Builder
-	for i, p := range sorted {
-		if i > 0 {
-			b.WriteByte('&')
-		}
-		b.WriteString(p.Key)
-		b.WriteByte('=')
-		b.WriteString(p.Value)
-	}
-	return b.String()
+	// 属性名和值可以包含分隔符，结构化编码避免不同规格撞键。
+	return string(encodeOptionPairs(sorted))
 }
 
 func encodeOptionPairs(pairs []optionPair) json.RawMessage {
@@ -459,6 +454,17 @@ func (s *Service) PreviewVariantCombinations(ctx context.Context, req *productdt
 	if req == nil || strings.TrimSpace(req.ProductID) == "" {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
+	mode := strings.TrimSpace(req.Mode)
+	if mode == "" {
+		mode = "append"
+	}
+	if (mode != "append" && mode != "sync" && mode != "reset") || len(req.OptionValues) != len(req.SKUCodes) {
+		return nil, productenums.Err(productenums.ErrInvalidParam)
+	}
+	selections := make([]productdto.VariantSelectionReq, 0, len(req.Attributes))
+	for _, id := range slices.Sorted(maps.Keys(req.Attributes)) {
+		selections = append(selections, productdto.VariantSelectionReq{AttributeID: id, ValueIDs: req.Attributes[id]})
+	}
 	projectID, gerr := s.resolveProjectID(ctx, req.ProjectID)
 	if gerr != nil {
 		return nil, gerr
@@ -471,7 +477,7 @@ func (s *Service) PreviewVariantCombinations(ctx context.Context, req *productdt
 	if aerr != nil {
 		return nil, aerr
 	}
-	dims, derr := buildVariationDimensions(p, attrs, req.Selections)
+	dims, derr := buildVariationDimensions(p, attrs, selections)
 	if derr != nil {
 		return nil, derr
 	}
@@ -491,39 +497,70 @@ func (s *Service) PreviewVariantCombinations(ctx context.Context, req *productdt
 	}
 	groupOrder := attributeGroupOrder(p, attrs)
 
-	taken := make(map[string]bool, len(existing))
+	return planVariantPreview(req, mode, expandCombinations(dims), existing, container, groupOrder)
+}
+
+func planVariantPreview(req *productdto.PreviewVariantReq, mode string, combinations [][]optionPair, existing []*productmodel.VariantEntity, container string, groupOrder map[string]int) (*productdto.PreviewVariantResp, error) {
+	result := &productdto.PreviewVariantResp{ProductID: req.ProductID, Mode: mode, Total: len(combinations), Rows: []productdto.VariantPreviewResp{}, RemoveIndices: []int{}}
+	desired := make(map[string]bool, len(combinations))
+	for _, pairs := range combinations {
+		desired[optionKey(pairs)] = true
+	}
 	seen := map[string]bool{}
-	if !req.IgnoreExisting {
-		for _, v := range existing {
-			if code := strings.TrimSpace(v.SKUCode); code != "" {
-				taken[code] = true
-			}
-			seen[optionKey(decodeOptionPairs(v.OptionValues))] = true
-		}
-		for _, raw := range req.ExistingOptionValues {
-			if len(raw) == 0 {
-				continue
-			}
-			seen[optionKey(decodeOptionPairs(raw))] = true
+	taken := map[string]bool{}
+	// 重建编辑清单不能重建同规格的持久化实体，否则会丢失价格、库存和购买规则关联。
+	saved := make(map[string]*productmodel.VariantEntity, len(existing))
+	for _, v := range existing {
+		taken[strings.TrimSpace(v.SKUCode)] = true
+		key := optionKey(decodeOptionPairs(v.OptionValues))
+		saved[key] = v
+		if mode == "append" {
+			seen[key] = true
 		}
 	}
-	res = &productdto.PreviewVariantResp{ProductID: p.ID, Total: total, Rows: []*productdto.VariantPreviewResp{}}
-	for _, pairs := range expandCombinations(dims) {
+	for i, raw := range req.OptionValues {
+		var values map[string]*string
+		if err := json.Unmarshal([]byte(raw), &values); err != nil || values == nil {
+			return nil, productenums.Err(productenums.ErrInvalidParam)
+		}
+		pairs := make([]optionPair, 0, len(values))
+		for k, v := range values {
+			if strings.TrimSpace(k) == "" || v == nil || strings.TrimSpace(*v) == "" {
+				return nil, productenums.Err(productenums.ErrInvalidParam)
+			}
+			pairs = append(pairs, optionPair{Key: k, Value: *v})
+		}
+		key := optionKey(pairs)
+		if mode == "reset" || (mode == "sync" && !desired[key]) {
+			result.RemoveIndices = append(result.RemoveIndices, i)
+			continue
+		}
+		if mode == "sync" && seen[key] {
+			return nil, productenums.Err(productenums.ErrVariantListDuplicated)
+		}
+		seen[key] = true
+		taken[normalizeVariantSKU(req.SKUCodes[i])] = true
+	}
+	for _, pairs := range combinations {
 		key := optionKey(pairs)
 		if seen[key] {
-
-			res.Skipped++
+			result.Skipped++
 			continue
 		}
 		seen[key] = true
+		if v := saved[key]; v != nil {
+			result.Rows = append(result.Rows, productdto.VariantPreviewResp{VariantID: v.ID, OptionValues: v.OptionValues, SKUCode: v.SKUCode})
+			continue
+		}
 		raw := encodeOptionPairs(pairs)
 		code := uniqueVariantSKU(variantSKUCode(container, raw, groupOrder), taken)
+		if taken[code] {
+			return nil, productenums.Err(productenums.ErrSkuTaken)
+		}
 		taken[code] = true
-		res.Rows = append(res.Rows, &productdto.VariantPreviewResp{
-			OptionValues: raw, OptionKey: key, SKUCode: code,
-		})
+		result.Rows = append(result.Rows, productdto.VariantPreviewResp{OptionValues: raw, SKUCode: code})
 	}
-	return res, nil
+	return result, nil
 }
 
 // SynthesizeVariantsFromSKUs 从 SKU 目录多选合成变量：
@@ -544,13 +581,12 @@ func (s *Service) SynthesizeVariantsFromSKUs(ctx context.Context, req *productdt
 	if attrName == "" {
 		attrName = "SKU"
 	}
-	// 规格值优先取自 SKU 主档 spec_value（合成变量时默认带入）。
-	specOf := map[string]string{}
+	// 直接按提交编码读取，不能用选择器的目录首屏代替。未建档草稿仍可使用编码，读取失败则停止。
+	var specOf map[string]string
 	if s.invSvc != nil {
-		if entries, serr := s.invSvc.SKUCatalogEntries(ctx, pid); serr == nil {
-			for _, e := range entries {
-				specOf[strings.ToUpper(e.SKUCode)] = e.SpecValue
-			}
+		specOf, err = s.invSvc.ActiveSKUSpecs(ctx, pid, req.SKUCodes)
+		if err != nil {
+			return nil, err
 		}
 	}
 	existing, lerr := s.m.ListVariants(ctx, p.ID)

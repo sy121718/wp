@@ -177,12 +177,13 @@ func (s *Service) QueryDetailTemplatePanel(ctx context.Context, projectID, produ
 	return out, nil
 }
 
-// ProductEditPageResp 一次取齐编辑页全部事实（含套装明细与候选、SKU 候选）。
+// ProductEditPageResp 读取编辑页首屏事实。库存目录由变体抽屉按需加载。
 func (s *Service) ProductEditPageResp(ctx context.Context, projectID, productID string, checkStock bool) (*productdto.EditPageResp, error) {
 	product, err := s.Get(ctx, &productdto.GetReq{ProjectID: projectID, ID: productID})
 	if err != nil {
 		return nil, err
 	}
+	MarkBelowCostVariants(s.BelowCostWarning(ctx, projectID, product.Variants), product)
 	facts := &productdto.EditPageResp{Product: product}
 	if checkStock {
 		facts.ActiveSKUCodes = s.activeVariantSKUs(ctx, product)
@@ -199,33 +200,15 @@ func (s *Service) ProductEditPageResp(ctx context.Context, projectID, productID 
 	if facts.Attributes, err = s.CatalogAttributes(ctx, projectID); err != nil {
 		return nil, err
 	}
-	if facts.WarehouseOptions, err = s.CatalogWarehouses(ctx, projectID); err != nil {
-		return nil, err
-	}
-	if facts.WarehouseSKUOptions, err = s.CatalogWarehouseSKUs(ctx, projectID, facts.WarehouseOptions); err != nil {
-		return nil, err
-	}
-	if facts.TplPanel, err = s.QueryDetailTemplatePanel(ctx, projectID, product.ID); err != nil {
-		return nil, err
-	}
-	if s.invSvc != nil {
-		entries, serr := s.invSvc.SKUCatalogEntries(ctx, projectID)
-		if serr == nil {
-			for _, e := range entries {
-				facts.SKUCatalog = append(facts.SKUCatalog, &productdto.SKUCatalogEntryResp{
-					SKUCode: e.SKUCode, Name: e.Name, SpecValue: e.SpecValue, Available: e.Available,
-				})
-			}
-		}
-	}
 	if product.ProductType == "bundle" {
 		if facts.BundleItems, err = s.BundleItems(ctx, projectID, product.ID); err != nil {
 			return nil, err
 		}
-		if facts.BundleCandidates, err = s.BundleCandidates(ctx, projectID, product.ID); err != nil {
+		candidates, err := s.BundleCandidates(ctx, projectID, product.ID)
+		if err != nil {
 			return nil, err
 		}
-		facts.BundleRows = mergeBundleRows(facts.BundleCandidates, facts.BundleItems)
+		facts.BundleRows = mergeBundleRows(candidates, facts.BundleItems)
 		facts.BundleLayout = s.bundleLayoutOf(ctx, projectID, product)
 		var cfg struct {
 			Pricing      string `json:"pricing"`
@@ -813,4 +796,47 @@ func MatchProductDetail(product *productdto.ProductResp, boundID, defaultID stri
 		}
 	}
 	return out
+}
+
+// VariantForm 按需读取编辑、绑定所需的单行或导入目标。组合扣减不可改绑，不加载目录。
+func (s *Service) VariantForm(ctx context.Context, projectID, productID, variantID string) (*productdto.VariantFormResult, error) {
+	projectID, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	result := &productdto.VariantFormResult{ProjectID: projectID, ProductID: productID}
+	if variantID == "" {
+		if _, err = s.m.GetRefFacts(ctx, productID, projectID); err != nil {
+			return nil, mapNotFound(err)
+		}
+	} else {
+		variant, err := s.m.GetVariantScoped(ctx, variantID, projectID)
+		if err != nil {
+			return nil, mapNotFound(err)
+		}
+		if variant.ProductID != productID {
+			return nil, productenums.Err(productenums.ErrNotFound)
+		}
+		result.Variant = toVariantResp(variant)
+		if result.Variant.StockBinding.Composite {
+			return result, nil
+		}
+		result.BoundOutsideCatalog = result.Variant.StockBinding.SKUCode
+	}
+	if s.invSvc == nil {
+		return nil, fmt.Errorf("读取仓库 SKU 目录失败，库存服务未装配")
+	}
+	entries, err := s.invSvc.SKUCatalogEntries(ctx, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("读取仓库 SKU 目录失败: %w", err)
+	}
+	for _, e := range entries {
+		if e.SKUCode == result.BoundOutsideCatalog {
+			result.BoundOutsideCatalog = ""
+		}
+		result.SKUCatalog = append(result.SKUCatalog, &productdto.SKUCatalogEntryResp{
+			SKUCode: e.SKUCode, Name: e.Name, SpecValue: e.SpecValue, Available: e.Available,
+		})
+	}
+	return result, nil
 }

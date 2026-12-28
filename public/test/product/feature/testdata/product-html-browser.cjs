@@ -114,6 +114,30 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 await page.goto(`${origin}/admin/products/edit?project=${project}&product=${editIDs[width]}`, { waitUntil: 'networkidle0' });
                 const editForm = '#product-edit-main';
                 const editSubmit = 'button[form="product-edit-main"]';
+                stage = '变体抽屉按需加载并核对商品与行归属';
+                const currentVariant = await page.$eval('tr[data-variant-row]', tr => tr.dataset.variantId);
+                assert.ok(currentVariant);
+                assert.equal(await page.$$eval('template[id^="tpl-variant-edit-"],template[id^="tpl-variant-bind-"]', nodes => nodes.length), 0);
+                for (const kind of ['edit', 'bind', 'import']) {
+                    const endpoint = '/admin/products/variants/' + kind;
+                    const trigger = '[data-drawer-src^="' + endpoint + '?"]';
+                    const form = '[data-drawer-body] form[id^="variant-' + (kind === 'import' ? 'synth' : kind) + '-form"]';
+                    const response = page.waitForResponse(res => new URL(res.url()).pathname === endpoint);
+                    await page.$eval(trigger, node => node.click());
+                    const res = await response;
+                    assert.equal(res.status(), 200);
+                    const params = new URL(res.url()).searchParams;
+                    assert.equal(params.get('project'), project);
+                    assert.equal(params.get('product'), editIDs[width]);
+                    await page.waitForSelector(form, {visible:true});
+                    if (kind !== 'import') {
+                        assert.equal(params.get('id'), currentVariant);
+                        assert.equal(await page.$eval(form + ' input[name="id"]', el => el.value), currentVariant);
+                    }
+                    await page.keyboard.press('Escape');
+                    await page.waitForSelector(form, {hidden:true});
+                }
+                stage = '主体编辑：富文本、图库与未保存变体';
                 await page.waitForSelector(`${editSubmit}:not([disabled]):not([hidden])`);
                 await page.waitForFunction(() => !!document.querySelector('trix-editor')?.editor);
                 assert.deepEqual(await page.$$eval(`${editForm} [data-gallery-alt]`, nodes => nodes.map(node => node.value)), ['', '第二张']);

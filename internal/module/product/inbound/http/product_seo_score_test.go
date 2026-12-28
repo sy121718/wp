@@ -123,7 +123,7 @@ func TestProductEditRendersMediaGallery(t *testing.T) {
 		"Scope": &productcontract.CatalogScope{ProjectID: "proj-1"}, "Attributes": []*productdto.AttributeResp{}, "Categories": []*productdto.CategoryResp{}, "Brands": []*productdto.BrandResp{}, "Tags": []*productdto.TagResp{},
 		"WarehouseOptions": []map[string]any{}, "Err": "",
 		"HasProduct": true, "ProductID": "p1", "BackURL": "/admin/products",
-		"SKUCatalog": []*productdto.SKUCatalogEntryResp{}, "BundleItems": []*productdto.BundleItemResp{}, "BundleCandidates": []*productdto.BundleCandidateResp{}, "BundleRows": []*productdto.BundleRowResp{},
+		"BundleItems": []*productdto.BundleItemResp{}, "BundleRows": []*productdto.BundleRowResp{},
 		"Product":         product,
 		"Statuses":        []map[string]any{{"Value": "draft", "LabelKey": "admin.products.status.draft", "LabelFallback": "草稿", "Selected": true}},
 		"AttributeChecks": []map[string]any{},

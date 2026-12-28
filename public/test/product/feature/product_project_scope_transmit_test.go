@@ -51,7 +51,7 @@ func newScopeTransmitEngine(t *testing.T) (*web.Router, *scopeTransmitFixture) {
 	grantProductPerms(engine)
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, Reader: base.products})
 	engine.GET("/admin/products/detail", handle.ProductDetailPage)
-	engine.JSON().POST("/admin/products/variant/preview", handle.PreviewVariant)
+	engine.JSON().POST("/api/product/variant/preview", handle.PreviewVariant)
 	if err := engine.Group("/admin/products").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -122,10 +122,10 @@ func TestVariantPreviewTransmitsProjectScope(t *testing.T) {
 	valueID := scopeTransmitValueID(t, attr, "red")
 	p := f.scopeTransmitProduct(t, "作用域预览商品", "scope-transmit-preview", []string{attr.ID})
 
-	rec := postForm(engine, "/admin/products/variant/preview", url.Values{
+	rec := postForm(engine, "/api/product/variant/preview", url.Values{
 		"projectId":       {f.projectID},
 		"productId":       {p.ID},
-		"warehouseId":     {f.warehouse.ID},
+		"mode":            {"append"},
 		"attr:" + attr.ID: {valueID},
 	})
 	if rec.Code != http.StatusOK {
@@ -162,8 +162,7 @@ func (f *scopeTransmitFixture) generateCombosFor(t *testing.T, productID, attrib
 	t.Helper()
 	ctx := context.Background()
 	pv, err := f.products.PreviewVariantCombinations(ctx, &productdto.PreviewVariantReq{
-		ProductID: productID, ProjectID: f.projectID, WarehouseID: f.warehouse.ID,
-		Selections: []productdto.VariantSelectionReq{{AttributeID: attributeID, ValueIDs: []string{valueID}}},
+		ProductID: productID, ProjectID: f.projectID, Mode: "append", Attributes: map[string][]string{attributeID: {valueID}},
 	})
 	if err != nil {
 		t.Fatalf("预览组合失败: %v", err)

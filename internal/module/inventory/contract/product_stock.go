@@ -97,6 +97,9 @@ type ProductStockPort interface {
 	// StockFactsByVariants 按变体取库存事实（库存行自带 variant_id 线索列），供发货探测按变体+仓判别可发。
 	StockFactsByVariants(ctx context.Context, projectID string, variantIDs []string) ([]*StockFact, error)
 
+	// ActiveSKUSpecs 按编码批量取启用 SKU 的规格，返回大写编码，空规格也保留。
+	ActiveSKUSpecs(ctx context.Context, projectID string, skuCodes []string) (map[string]string, error)
+
 	// ActiveSKUCodes 返回给定 SKU 编码中存在于 SKU 主档且为启用状态的那些（用于商品上架校验）。
 	ActiveSKUCodes(ctx context.Context, projectID string, skuCodes []string) (map[string]bool, error)
 

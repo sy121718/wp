@@ -13,21 +13,19 @@ type VariantOptionResp struct {
 }
 
 type VariantPreviewResp struct {
+	VariantID    string          `json:"variantId"`
 	OptionValues json.RawMessage `json:"optionValues"`
-
-	OptionKey string `json:"optionKey"`
-
-	SKUCode string `json:"skuCode"`
+	SKUCode      string          `json:"skuCode"`
 }
 
+// PreviewVariantResp 的移除位置基于请求快照，从零开始；Rows 只含应追加的组合。
 type PreviewVariantResp struct {
-	ProductID string `json:"productId"`
-
-	Total int `json:"total"`
-
-	Skipped int `json:"skipped"`
-
-	Rows []*VariantPreviewResp `json:"rows"`
+	ProductID     string               `json:"productId"`
+	Mode          string               `json:"mode"`
+	Total         int                  `json:"total"`
+	Skipped       int                  `json:"skipped"`
+	RemoveIndices []int                `json:"removeIndices"`
+	Rows          []VariantPreviewResp `json:"rows"`
 }
 
 type SaveVariantListResp struct {

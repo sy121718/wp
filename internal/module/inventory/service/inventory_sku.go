@@ -381,23 +381,31 @@ func (s *Service) upsertSKUMasterTx(ctx context.Context, tx *gorm.DB, projectID,
 
 // ActiveSKUCodes 返回给定 SKU 编码中存在于主档且为启用的那些，供商品上架校验。
 func (s *Service) ActiveSKUCodes(ctx context.Context, projectID string, skuCodes []string) (map[string]bool, error) {
+	specs, err := s.ActiveSKUSpecs(ctx, projectID, skuCodes)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]bool, len(specs))
+	for code := range specs {
+		out[code] = true
+	}
+	return out, nil
+}
+
+// ActiveSKUSpecs 不走有上限的展示目录。合成变体时按提交编码直接核验启用状态和规格。
+func (s *Service) ActiveSKUSpecs(ctx context.Context, projectID string, skuCodes []string) (map[string]string, error) {
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	// 主档按大写编码入库，商品构成允许保留原始大小写。
-	codes := make([]string, len(skuCodes))
-	for i, code := range skuCodes {
-		codes[i] = strings.ToUpper(strings.TrimSpace(code))
-	}
-	rows, err := s.m.ListSKUsByCodes(ctx, pid, codes)
+	rows, err := s.m.ListSKUsByCodes(ctx, pid, normalizeSKUCodes(skuCodes))
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[string]bool, len(rows))
+	out := make(map[string]string, len(rows))
 	for code, row := range rows {
 		if row.Status == "active" {
-			out[code] = true
+			out[code] = row.SpecValue
 		}
 	}
 	return out, nil
@@ -417,12 +425,17 @@ func (s *Service) SKUCatalogEntries(ctx context.Context, projectID string) ([]*i
 	for _, r := range rows {
 		codes = append(codes, r.SKUCode)
 	}
-	avail := map[string]int{}
-	if facts, aerr := s.AvailableBySKU(ctx, pid, codes); aerr == nil {
-		for _, f := range facts {
-			if f != nil {
-				avail[strings.ToUpper(f.SKUCode)] = f.Available
-			}
+	if len(codes) == 0 {
+		return []*inventorycontract.SKUCatalogEntry{}, nil
+	}
+	facts, err := s.AvailableBySKU(ctx, pid, codes)
+	if err != nil {
+		return nil, fmt.Errorf("读取仓库 SKU 可售数量失败: %w", err)
+	}
+	avail := make(map[string]int, len(facts))
+	for _, fact := range facts {
+		if fact != nil {
+			avail[strings.ToUpper(fact.SKUCode)] = fact.Available
 		}
 	}
 	out := make([]*inventorycontract.SKUCatalogEntry, 0, len(rows))

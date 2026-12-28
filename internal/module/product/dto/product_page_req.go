@@ -95,13 +95,12 @@ type ProductAssignQueryReq struct {
 	RecordID  string `form:"recordId"`
 }
 
-type VariantPreviewFormReq struct {
-	ProductID   string `json:"productId" form:"productId"`
-	ProjectID   string `json:"projectId" form:"projectId"`
-	WarehouseID string `json:"warehouseId" form:"warehouseId"`
+type VariantImportQuery struct {
+	ProjectID string `form:"project" binding:"required,uuid"`
+	ProductID string `form:"product" binding:"required,uuid"`
+}
 
-	OptionValues   []string `json:"optionValues" form:"optionValues"`
-	IgnoreExisting bool     `json:"ignoreExisting" form:"ignoreExisting"`
-
-	Attributes map[string][]string `form:"-" formPrefix:"attr:"`
+type VariantFormQuery struct {
+	VariantImportQuery
+	ID string `form:"id" binding:"required,uuid"`
 }

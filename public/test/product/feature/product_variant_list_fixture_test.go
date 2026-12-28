@@ -3,8 +3,11 @@ package feature
 import (
 	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -115,18 +118,6 @@ func (f *variantListFixture) addStock(t *testing.T, v *productdto.VariantResp, q
 	if err != nil {
 		t.Fatalf("入库 %d 件失败: %v", qty, err)
 	}
-}
-
-func (f *variantListFixture) previewAll(t *testing.T, productID string, existing ...json.RawMessage) *productdto.PreviewVariantResp {
-	t.Helper()
-	res, err := f.products.PreviewVariantCombinations(context.Background(), &productdto.PreviewVariantReq{
-		ProductID: productID, ProjectID: f.projectID, WarehouseID: f.warehouse.ID,
-		ExistingOptionValues: existing,
-	})
-	if err != nil {
-		t.Fatalf("预览组合失败: %v", err)
-	}
-	return res
 }
 
 func (f *variantListFixture) save(t *testing.T, productID string, rows []productdto.VariantWriteRowReq) *productdto.SaveVariantListResp {
@@ -276,5 +267,129 @@ func TestVariantListCompositionAndPricingGuard(t *testing.T) {
 	_, err := f.products.SaveVariantList(ctx, &productdto.SaveVariantListReq{ProductID: p.ID, ProjectID: f.projectID, Rows: []productdto.VariantWriteRowReq{{VariantID: items[0].ID, SKUCode: items[0].SKUCode}}})
 	if err == nil || web.ErrorStatus(err) != 409 || len(f.variantsOf(t, p.ID)) != 2 {
 		t.Fatalf("应拒绝删除已调价变体: %v", err)
+	}
+}
+
+func TestVariantPreviewModesAndSave(t *testing.T) {
+	f := newVariantListFixture(t)
+	attr := f.mkAttr(t, "规格", "size", []string{"s", "m"})
+	p := f.mkProduct(t, "规格商品", "sized", []string{attr.ID})
+	req := &productdto.PreviewVariantReq{ProjectID: f.projectID, ProductID: p.ID}
+	preview := func(mode string, added, skipped int, removed ...int) *productdto.PreviewVariantResp {
+		t.Helper()
+		req.Mode = mode
+		plan, err := f.products.PreviewVariantCombinations(context.Background(), req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if plan.ProductID != p.ID || plan.Mode != mode || plan.Total != 2 || plan.Skipped != skipped || len(plan.Rows) != added || !slices.Equal(plan.RemoveIndices, removed) {
+			t.Fatalf("预览结果不符 %s: %+v", mode, plan)
+		}
+		return plan
+	}
+	before := f.variantsOf(t, p.ID)
+	first := preview("reset", 2, 0)
+	req.OptionValues = []string{string(first.Rows[0].OptionValues), `{"size":"obsolete"}`}
+	req.SKUCodes = []string{first.Rows[1].SKUCode, "CUSTOM"}
+	for _, plan := range []*productdto.PreviewVariantResp{preview("append", 1, 1), preview("sync", 1, 1, 1)} {
+		if plan.Rows[0].SKUCode == req.SKUCodes[0] || !bytes.Equal(plan.Rows[0].OptionValues, first.Rows[1].OptionValues) {
+			t.Fatalf("未避开已编辑 SKU 或补错组合: %+v", plan)
+		}
+	}
+	preview("reset", 2, 0, 0, 1)
+	if got := f.variantsOf(t, p.ID); !slices.EqualFunc(before, got, func(a, b *productdto.VariantResp) bool {
+		return a.ID == b.ID && a.SKUCode == b.SKUCode && bytes.Equal(a.OptionValues, b.OptionValues)
+	}) {
+		t.Fatalf("预览写入变体: %+v", got)
+	}
+	save := func(plan *productdto.PreviewVariantResp) {
+		t.Helper()
+		var rows []productdto.VariantWriteRowReq
+		for _, r := range plan.Rows {
+			row := productdto.VariantWriteRowReq{VariantID: r.VariantID, SKUCode: r.SKUCode, OptionValues: r.OptionValues}
+			if r.VariantID == "" {
+				price := 31.5
+				row.Price = &price
+			}
+			rows = append(rows, row)
+		}
+		f.save(t, p.ID, rows)
+		if got := f.variantsOf(t, p.ID); len(got) != 2 {
+			t.Fatalf("保存后读取变体数 %d", len(got))
+		}
+	}
+	save(first)
+	req.SKUCodes = nil
+	req.OptionValues = nil
+	preview("append", 0, 2)
+	original := f.variantsOf(t, p.ID)
+	f.addStock(t, original[0], 2)
+	for _, mode := range []string{"sync", "reset"} {
+		plan := preview(mode, 2, 0)
+		for _, r := range plan.Rows {
+			old := variantByOption(t, f, p.ID, r.OptionValues)
+			if r.VariantID != old.ID || r.SKUCode != old.SKUCode {
+				t.Fatalf("%s 未复用已有变体 %+v", mode, r)
+			}
+		}
+		save(plan)
+		for _, v := range original {
+			got := variantByOption(t, f, p.ID, v.OptionValues)
+			if got.ID != v.ID || got.Price != 31.5 || got.SKUCode != v.SKUCode {
+				t.Fatalf("%s 丢失变体身份或原价 %+v", mode, got)
+			}
+		}
+	}
+	for _, raw := range []string{"", "null", "[]", `{"size":null}`, `{"size":3}`} {
+		req.OptionValues = []string{raw}
+		req.SKUCodes = []string{"CUSTOM"}
+		if _, err := f.products.PreviewVariantCombinations(context.Background(), req); err == nil {
+			t.Fatalf("非法行未拒绝 %q", raw)
+		}
+	}
+}
+
+func TestSynthesizeVariantsReadsRequestedSKUs(t *testing.T) {
+	f := newVariantListFixture(t)
+	p := f.mkProduct(t, "多规格", "many-options", nil)
+	// 被选中的第 501 项不会出现在目录首屏。
+	rows := make([]map[string]any, 501)
+	for i := range rows {
+		rows[i] = map[string]any{"project_id": f.projectID, "sku_code": fmt.Sprintf("SKU%03d", i), "name": "示例", "spec_value": fmt.Sprintf("颜色%d", i)}
+	}
+	if err := f.db.Table("inventory_skus").CreateInBatches(rows, 100).Error; err != nil {
+		t.Fatal(err)
+	}
+	req := &productdto.SynthesizeVariantsReq{ProjectID: f.projectID, ProductID: p.ID, AttributeName: "颜色", SKUCodes: []string{"sku500"}}
+	before := f.variantsOf(t, p.ID)
+	t.Run("读取失败不写入", func(t *testing.T) {
+		const name = "test:fail_read_variant_skus"
+		failure := errors.New("读取规格失败")
+		callbacks := f.db.Callback().Query()
+		if err := callbacks.Before("gorm:query").Register(name, func(tx *gorm.DB) {
+			if tx.Statement.Table == "inventory_skus" {
+				tx.AddError(failure)
+			}
+		}); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if err := callbacks.Remove(name); err != nil {
+				t.Error(err)
+			}
+		})
+		if _, err := f.products.SynthesizeVariantsFromSKUs(t.Context(), req); !errors.Is(err, failure) {
+			t.Fatalf("目录读取失败未返回原错 %v", err)
+		}
+	})
+	if got := f.variantsOf(t, p.ID); !slices.EqualFunc(before, got, func(a, b *productdto.VariantResp) bool { return a.ID == b.ID && a.Enabled == b.Enabled }) {
+		t.Fatal("读取失败后变体被写入或停用")
+	}
+	res, err := f.products.SynthesizeVariantsFromSKUs(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Created != 1 || variantByOption(t, f, p.ID, json.RawMessage(`{"颜色":"颜色500"}`)).SKUCode != "SKU500" {
+		t.Fatalf("目录首屏以外的规格未被合成 %+v", res)
 	}
 }

@@ -1,0 +1,29 @@
+{* @route GET /admin/products/variants/import *}
+<form x-drawer method="post" id="variant-synth-form" action="/admin/products/variants/synthesize" reload close="[data-drawer]" dirtyGuard t:saveLabel="pSynthSubmit|导入为变体" t:cancelLabel="uiActCancel|取消">
+    <input type="hidden" name="projectId" :value=".ProjectID">
+    <input type="hidden" name="productId" :value=".ProductID">
+    <input x-field t:label="pSynthAttr|属性名" class="form-input" id="synth-attr" type="text" name="attributeName" t:value="pSynthAttrDef|SKU" autocomplete="off" maxlength="40">
+    <div class="form-field">
+        <label class="form-label" t="pSynthSkus">从 SKU 目录勾选（每项生成一个变量，构成自引用）</label>
+        {{if len(.SKUCatalog) == 0}}
+        <p class="text-mute text-sm" t="pSynthNoSKU">SKU 目录为空，请先在库存 SKU 主档建档。</p>
+        {{else}}
+        <table x-table class="data-table" wrapCls="table-wrap table-scroll table-scroll-320">
+            <template x-slot="head">
+                <th class="col-check" t="uiBulkSelect">选择</th>
+                <th t="skuColCode">SKU 编码</th>
+                <th t="skuColName">名称</th>
+                <th t="skuColSpec">规格</th>
+                <th t="ovColAvail">可售</th>
+            </template>
+            <tr x-for="sku in .SKUCatalog">
+                <td class="col-check"><input type="checkbox" name="skuCodes" :value="sku.SKUCode" t:aria-label="uiBulkSelectRow|选择该行"></td>
+                <td t:data-label="skuColCode|SKU 编码"><code>{{ sku.SKUCode }}</code></td>
+                <td t:data-label="skuColName|名称">{{ sku.Name }}</td>
+                <td t:data-label="skuColSpec|规格">{{ sku.SpecValue }}</td>
+                <td t:data-label="ovColAvail|可售">{{ sku.Available }}</td>
+            </tr>
+        </table>
+        {{end}}
+    </div>
+</form>

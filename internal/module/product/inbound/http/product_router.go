@@ -202,6 +202,9 @@ func registerProductListPages(pages *web.Router, h *ProductHandle) {
 	pages.GET("/products/detail", mw.PageAuthz("/admin/products"), h.ProductDetailPage).Name("admin.product.detail")
 	pages.GET("/my/products", mw.PageAuthz("/admin/my/products"), h.MyProductsPage).Name("admin.product.mine")
 	pages.GET("/products/edit", mw.PageAuthzAs("/api/product/update", http.MethodPost), h.ProductEditPage).Name("admin.product.edit")
+	pages.GET("/products/variants/import", web.NoStore, mw.PageAuthzAs("/api/product/update", http.MethodPost), h.VariantImportForm).Fragment("admin/product/drawers/variant_import.html").Name("admin.product.variantsImport")
+	pages.GET("/products/variants/bind", web.NoStore, mw.PageAuthzAs("/api/product/update", http.MethodPost), h.VariantForm).Fragment("admin/product/drawers/variant_bind.html").Name("admin.product.variantsBind")
+	pages.GET("/products/variants/edit", web.NoStore, mw.PageAuthzAs("/api/product/update", http.MethodPost), h.VariantForm).Fragment("admin/product/drawers/variant_edit.html").Name("admin.product.variantsEdit")
 	pages.GET("/products/launch-publication", web.NoStore,
 		mw.PageAuthzAs("/api/product/update", http.MethodPost), mw.PageAuthz("/admin/products"),
 		mw.PageAuthzAs("/api/ai/chat", http.MethodPost), h.ProductLaunchPublication).

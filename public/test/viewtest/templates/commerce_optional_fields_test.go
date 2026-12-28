@@ -216,11 +216,16 @@ func TestProductCompositeStockReadOnly(t *testing.T) {
 	item := data["Product"].(*productdto.ProductResp).Variants[0]
 	item.StockBinding = productdto.VariantStockBinding{Managed: true, Composite: true}
 	item.SKULines = []productdto.VariantSKULineResp{{SKUCode: "STOCK-A", Qty: 2}, {SKUCode: "STOCK-B", Qty: 3}}
-	out, err := render(t, groupDSet(t), "admin/product/product_edit", data, groupDRenderScope())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Count(out, "STOCK-A × 2") != 2 || strings.Count(out, "STOCK-B × 3") != 2 || strings.Contains(out, "vb-sku-qty-"+item.ID) || strings.Contains(out, "ve-sku-qty-"+item.ID) {
-		t.Fatal("两个抽屉均应展示完整组合，并隐藏单项编辑控件")
+	data["Variant"] = item
+	data["ProjectID"] = "pr1"
+	data["ProductID"] = item.ProductID
+	for _, name := range []string{"bind", "edit"} {
+		out, err := render(t, groupDSet(t), "admin/product/drawers/variant_"+name, data, groupDRenderScope())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Count(out, "STOCK-A × 2") != 1 || strings.Count(out, "STOCK-B × 3") != 1 || strings.Contains(out, `name="skuQty"`) || strings.Contains(out, `name="warehouseSku"`) {
+			t.Fatalf("%s 抽屉应展示完整组合，并隐藏单项编辑控件", name)
+		}
 	}
 }

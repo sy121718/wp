@@ -1,0 +1,34 @@
+{* @route GET /admin/products/variants/edit *}
+{{import "../../partials/media_field.html"}}
+{{import "../components/variant_stock.html"}}
+{{v := .Variant}}
+<form x-drawer method="post" :id='sprintf("variant-edit-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消">
+    <input type="hidden" name="projectId" :value=".ProjectID">
+    <input type="hidden" name="id" :value="v.ID">
+    <div class="form-field">
+        <label class="form-label" t="pVarImage">变体图片</label>
+        {{yield mediaField(field="image", value=v.Image,
+            pickLabel=t("uiMediaPick", "媒体库"),
+            clearLabel=t("uiMediaClear", "清除"))}}
+    </div>
+    <div class="form-grid">
+        <input x-field t:label="skuColCode|SKU 编码" class="form-input" :id='sprintf("ve-sku-%s", v.ID)' type="text" name="skuCode" :value="v.SKUCode" required>
+        <select x-field t:label="pOn|启用" class="form-select" :id='sprintf("ve-enabled-%s", v.ID)' name="enabled" :value="v.Enabled ? 1 : 0">
+            <option value="1" t="pVarOn">启用</option>
+            <option value="0" t="pVarOff">停用</option>
+        </select>
+        <input x-field t:label="pPrice|折扣价" class="form-input" :id='sprintf("ve-price-%s", v.ID)' type="number" name="price" step="0.01" min="0" :value="v.Price" required>
+        <input x-field t:label="pComparePrice|售价" class="form-input" :id='sprintf("ve-compare-%s", v.ID)' type="number" name="comparePrice" step="0.01" min="0" :value='v.ComparePrice ?? ""' t:placeholder="pCompareHint|原售价，留空按折扣价展示">
+    </div>
+    <div class="form-grid">
+        {{yield stockMode(v=v)}}
+    </div>
+    <div x-if="!v.StockBinding.Composite" class="form-grid" data-show-if-field="manageStock" data-show-if-value="1" :hidden="!v.StockBinding.Managed">
+        <select x-field t:label="pWarehouseSku|对应仓库 SKU" class="form-select" :id='sprintf("ve-wh-sku-%s", v.ID)' name="warehouseSku" :value="v.StockBinding.SKUCode">
+            <option value="" t="pPickSkuPh">请选择仓库 SKU</option>
+            <option x-if=".BoundOutsideCatalog" :value=".BoundOutsideCatalog">{{.BoundOutsideCatalog}}</option>
+            <option x-for="sku in .SKUCatalog" :value="sku.SKUCode">{{sku.SKUCode}} · {{sku.Name}}（{{ t("ovColAvail", "可售") }} {{sku.Available}}）</option>
+        </select>
+        <input x-field t:label="pSkuDeductQty|每件扣减数量" class="form-input" :id='sprintf("ve-sku-qty-%s", v.ID)' type="number" name="skuQty" min="1" step="1" :value="v.StockBinding.Qty">
+    </div>
+</form>

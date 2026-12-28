@@ -1,15 +1,14 @@
 package producthttp
 
 import (
-	"context"
-	json "go_wp/pkg/jsonx"
-	"sort"
-	"strings"
+	"errors"
 
 	"go_wp/internal/middleware/builtin"
 	l10ncontract "go_wp/internal/module/l10n/contract"
+	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/l10n"
 	pageview "go_wp/pkg/view"
@@ -142,32 +141,47 @@ func (h *ProductHandle) ProductEditPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	productservice.MarkBelowCostVariants(h.svc.BelowCostWarning(ctx, scope.ProjectID, facts.Product.Variants), facts.Product)
-	editFacts := h.editFactsOf(ctx, scope.ProjectID, facts.Product.ID, req.Lang)
+	var editFacts l10ncontract.EditFacts
+	if h.l10n != nil {
+		editFacts, err = h.l10n.EditFacts(ctx, scope.ProjectID, l10n.EntityProduct, facts.Product.ID, req.Lang)
+		if err != nil {
+			return nil, err
+		}
+	} else if req.Lang != "" {
+		return nil, errors.New("商品编辑页指定了编辑语种，但未装配本地化读服务")
+	}
 	sites := productservice.ReadProductSites(ctx, h.sites, h.targets, scope.ProjectID, facts.Product.ID)
-	return web.Data{"Scope": scope, "Product": facts.Product,
-		"Sites": sites.Sites, "TargetSiteIDs": sites.TargetIDs, "TargetSites": sites.Targets,
-		"Launch": productservice.CheckProductLaunch(facts, sites, editFacts),
-		"L10n":   editFacts, "Categories": facts.Categories,
-		"Brands": facts.Brands, "Tags": facts.Tags, "Attributes": facts.Attributes,
-		"WarehouseOptions": facts.WarehouseOptions, "WarehouseSKUOptions": facts.WarehouseSKUOptions, "TplPanel": facts.TplPanel,
-		"BundleItems": facts.BundleItems, "BundleCandidates": facts.BundleCandidates,
-		"SKUCatalog": facts.SKUCatalog, "BundleRows": facts.BundleRows,
-		"BundleLayout": facts.BundleLayout, "BundlePricing": facts.BundlePricing,
-		"BundleDiscount": facts.BundleDiscount, "BundleMinimum": facts.BundleMinimum, "BundleMaximum": facts.BundleMaximum,
-		"BundleShowThumb": facts.BundleShowThumb, "BundleShowQuantity": facts.BundleShowQuantity}, nil
+	return productEditView{
+		EditPageResp: facts, Scope: scope, L10n: editFacts,
+		Sites: sites.Sites, TargetSites: sites.Targets, TargetSiteIDs: sites.TargetIDs,
+		Launch: productservice.CheckProductLaunch(facts, sites, editFacts),
+	}, nil
 }
 
-// editFactsOf 取该商品在当前语种下的本地化槽位事实；未装配或读取失败时给空事实。
-func (h *ProductHandle) editFactsOf(ctx context.Context, projectID, productID, lang string) l10ncontract.EditFacts {
-	if h.l10n == nil {
-		return l10ncontract.EditFacts{}
-	}
-	facts, err := h.l10n.EditFacts(ctx, projectID, l10n.EntityProduct, productID, lang)
+type productEditView struct {
+	*productdto.EditPageResp
+	Scope         *productcontract.CatalogScope
+	Sites         []projectcontract.SiteResp
+	TargetSites   map[string]bool
+	TargetSiteIDs []string
+	Launch        productservice.ProductLaunch
+	L10n          l10ncontract.EditFacts
+}
+
+func (h *ProductHandle) VariantForm(c *web.Ctx) (any, error) {
+	req, err := binding.Query[productdto.VariantFormQuery](c)
 	if err != nil {
-		return l10ncontract.EditFacts{}
+		return nil, err
 	}
-	return facts
+	return h.reader.VariantForm(c.Context(), req.ProjectID, req.ProductID, req.ID)
+}
+
+func (h *ProductHandle) VariantImportForm(c *web.Ctx) (any, error) {
+	req, err := binding.Query[productdto.VariantImportQuery](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.reader.VariantForm(c.Context(), req.ProjectID, req.ProductID, "")
 }
 
 // ProductDetailPage 渲染商品详情页。
@@ -251,37 +265,12 @@ func (h *ProductHandle) ProductInspectionPage(c *web.Ctx) (any, error) {
 	return web.Data{"Scope": scope, "Product": product}, nil
 }
 
-func previewFromForm(r *productdto.VariantPreviewFormReq) *productdto.PreviewVariantReq {
-	req := &productdto.PreviewVariantReq{
-		ProductID:   r.ProductID,
-		ProjectID:   r.ProjectID,
-		WarehouseID: r.WarehouseID,
-
-		IgnoreExisting: r.IgnoreExisting,
-	}
-	keys := make([]string, 0, len(r.Attributes))
-	for key := range r.Attributes {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		req.Selections = append(req.Selections, productdto.VariantSelectionReq{AttributeID: key, ValueIDs: r.Attributes[key]})
-	}
-	for _, raw := range r.OptionValues {
-		if trimmed := strings.TrimSpace(raw); trimmed != "" {
-			req.ExistingOptionValues = append(req.ExistingOptionValues, json.RawMessage(trimmed))
-		}
-	}
-	return req
-}
-
-// PreviewVariant 按属性 ID 排序，保留每个属性重复选项的提交顺序。
 func (h *ProductHandle) PreviewVariant(c *web.Ctx) (any, error) {
-	form, err := binding.Form[productdto.VariantPreviewFormReq](c)
+	form, err := binding.Form[productdto.PreviewVariantReq](c)
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.PreviewVariantCombinations(c.Context(), previewFromForm(form))
+	return h.svc.PreviewVariantCombinations(c.Context(), form)
 }
 
 // ProductPreviewFrame 渲染已保存商品的预览帧。
