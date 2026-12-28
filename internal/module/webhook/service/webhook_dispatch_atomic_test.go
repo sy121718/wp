@@ -1,9 +1,8 @@
 package webhookservice
 
 import (
+	"cmp"
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -11,80 +10,34 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
-	"go_wp/config"
 	webhookmodel "go_wp/internal/module/webhook/model"
 	"go_wp/pkg/queue"
 	queueprovider "go_wp/pkg/queue/provider"
+	"go_wp/pkg/test/testenv"
 	"go_wp/public/schema"
 )
 
-func buildWebhookTestDSN(host, port, user, pass, dbname string) string {
-	parts := []string{"host=" + host, "port=" + port, "user=" + user, "dbname=" + dbname, "sslmode=disable"}
-	if pass != "" {
-		parts = append(parts, "password="+pass)
-	}
-	return strings.Join(parts, " ")
-}
-
+// 本包需访问投递内部状态，不能引入会装配 Webhook 路由的应用层测试包。
 func openIsolatedWebhookDB(t *testing.T) *gorm.DB {
 	t.Helper()
-	raw, err := os.ReadFile("../../../../config.yaml")
+	ep := testenv.PGEndpoint{
+		Host:     cmp.Or(os.Getenv("PGHOST"), "127.0.0.1"),
+		Port:     cmp.Or(os.Getenv("PGPORT"), "5432"),
+		User:     cmp.Or(os.Getenv("PGUSER"), "root"),
+		Password: cmp.Or(os.Getenv("PGPASSWORD"), "root"),
+		Database: cmp.Or(os.Getenv("PGDATABASE"), "wp_test"),
+	}
+	db, err := testenv.PostgresDatabase(t, ep, "", "public,ext_shared", false)
+	if errors.Is(err, testenv.ErrPGUnavailable) && os.Getenv("GOWP_REQUIRE_PG") != "1" {
+		t.Skipf("测试 PostgreSQL 不可用：%v", err)
+	}
 	if err != nil {
-		t.Skipf("读取 config.yaml 失败，跳过隔离 PG 测试: %v", err)
-	}
-	cfg, err := config.LoadBytes(raw)
-	if err != nil {
-		t.Fatalf("解析 config.yaml 失败: %v", err)
-	}
-	host := cfg.Database.Host
-	if v := strings.TrimSpace(os.Getenv("GOWP_DATABASE_HOST")); v != "" {
-		host = v
-	}
-	port := fmt.Sprintf("%d", cfg.Database.Port)
-	if v := strings.TrimSpace(os.Getenv("GOWP_DATABASE_PORT")); v != "" {
-		port = v
-	}
-	user := cfg.Database.User
-	if v := strings.TrimSpace(os.Getenv("GOWP_DATABASE_USER")); v != "" {
-		user = v
-	}
-	pass := cfg.Database.Password
-	if v, ok := os.LookupEnv("GOWP_DATABASE_PASSWORD"); ok {
-		pass = v
-	}
-	adminDSN := buildWebhookTestDSN(host, port, user, pass, "postgres")
-	admin, err := gorm.Open(postgres.Open(adminDSN), &gorm.Config{})
-	if err != nil {
-		t.Skipf("本地 PostgreSQL 不可用，跳过测试: %v", err)
-	}
-	adminSQL, _ := admin.DB()
-	t.Cleanup(func() { _ = adminSQL.Close() })
-
-	var b [4]byte
-	_, _ = rand.Read(b[:])
-	dbName := "fw015_webhook_" + hex.EncodeToString(b[:])
-	if err := admin.Exec(fmt.Sprintf(`CREATE DATABASE "%s"`, dbName)).Error; err != nil {
-		t.Fatalf("建临时库失败: %v", err)
-	}
-	t.Cleanup(func() {
-		_ = admin.Exec(fmt.Sprintf(`DROP DATABASE IF EXISTS "%s" WITH (FORCE)`, dbName)).Error
-	})
-	dsn := buildWebhookTestDSN(host, port, user, pass, dbName)
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
-	if err != nil {
-		t.Fatalf("连接临时库失败: %v", err)
-	}
-	dbSQL, _ := db.DB()
-	t.Cleanup(func() { _ = dbSQL.Close() })
-
-	if err := db.Exec("CREATE SCHEMA IF NOT EXISTS ext_shared").Error; err != nil {
-		t.Fatalf("创建 ext_shared 失败: %v", err)
+		t.Fatal(err)
 	}
 	if err := schema.Apply(db); err != nil {
-		t.Fatalf("载入 schema 失败: %v", err)
+		t.Fatalf("载入 schema 失败：%v", err)
 	}
 	return db
 }
