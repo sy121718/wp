@@ -47,8 +47,10 @@
     margin-inline-start: 6px; padding: 0 4px; border: 0; background: transparent;
     color: var(--sky-c-text-mute, #6b7280); font-size: 11.5px; cursor: pointer;
 }
-.theme-field-reset:hover,
-.theme-field-reset:focus-visible { color: var(--sky-c-danger, #b91c1c); text-decoration: underline; }
+.theme-field-reset:is(:active, :focus-visible) { color: var(--sky-c-danger, #b91c1c); text-decoration: underline; }
+@media (hover: hover) {
+    .theme-field-reset:hover { color: var(--sky-c-danger, #b91c1c); text-decoration: underline; }
+}
 
 /* ===== 主题设置页 ===== */
 .theme-color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }

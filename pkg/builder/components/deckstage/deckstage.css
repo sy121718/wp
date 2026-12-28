@@ -10,6 +10,7 @@
   --ds-mute: var(--sky-c-text-mute, #6b7280);
   --ds-border: var(--sky-c-border, #e5e7eb);
   position: relative;
+  isolation: isolate;
   width: 100%;
   container-type: inline-size;
   overflow-x: clip;
@@ -120,6 +121,10 @@
   box-shadow: 0 28px 60px -18px rgba(15, 23, 42, 0.26);
 }
 
+@active &:not(.is-dragging) .sky-ds-card[data-ds-side="next"]:not(.is-filtered-out):active {
+  filter: brightness(0.92);
+}
+
 & .sky-ds-media {
   position: relative;
   width: 100%;
@@ -223,6 +228,10 @@
 @hover & .sky-ds-arrow:not(:disabled):hover {
   background: #ffffff;
   transform: translateY(-1px);
+}
+
+@active & .sky-ds-arrow:not(:disabled):active {
+  transform: scale(0.95);
 }
 
 & .sky-ds-arrow-icon {
@@ -377,6 +386,10 @@
   opacity: 0.92;
 }
 
+@active & .sky-ds-btn:active {
+  opacity: 0.82;
+}
+
 /* 底部分类筛选条 */
 & .sky-ds-filters {
   display: flex;
@@ -413,6 +426,10 @@
 @hover & .sky-ds-filter:not(.is-active):hover {
   background: rgba(15, 23, 42, 0.05);
   color: var(--ds-text);
+}
+
+@active & .sky-ds-filter:not(.is-active):active {
+  background: var(--sky-c-surface-muted, #f3f4f6);
 }
 
 /* 窄容器 / 移动端响应式 */

@@ -76,7 +76,7 @@
     padding: 8px; border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
     background: var(--sky-c-bg-soft, #f4f5f6);
 }
-.perm-picker-tools .form-input { flex-basis: 160px; }
+.perm-picker-tools .form-input { flex-basis: min(100%, 160px); min-width: 0; }
 .perm-picker-list { max-height: 260px; overflow: auto; padding: 4px 0; }
 .perm-picker-group-head {
     position: sticky; top: 0; z-index: 1;

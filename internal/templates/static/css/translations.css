@@ -106,7 +106,7 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack.l10n-workbench:not(.d
     overflow: hidden;
     background: var(--sky-c-border, #e5e7eb);
 }
-.l10n-meter { width: 88px; }
+.l10n-meter { width: min(100%, 88px); }
 .l10n-list-meter { width: 64px; }
 .l10n-meter::-webkit-progress-bar,
 .l10n-list-meter::-webkit-progress-bar {

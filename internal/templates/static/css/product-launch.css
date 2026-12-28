@@ -54,9 +54,12 @@
     cursor: pointer;
     justify-content: space-between;
 }
-.product-launch-panel [data-launch-pick]:is(:hover, :focus-visible, [aria-expanded=true]) {
+.product-launch-panel [data-launch-pick]:is(:active, :focus-visible, [aria-expanded=true]) {
     color: var(--sky-c-primary);
     font-weight: 600;
+}
+@media (hover: hover) {
+    .product-launch-panel [data-launch-pick]:hover { color: var(--sky-c-primary); font-weight: 600; }
 }
 .product-launch-panel [data-launch-help] {
     padding: 0 var(--sp-sm) var(--sp-sm);

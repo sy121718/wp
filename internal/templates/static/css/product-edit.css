@@ -99,9 +99,12 @@
     cursor: pointer;
     transition: border-color var(--ui-motion-fast, 120ms), background-color var(--ui-motion-fast, 120ms), box-shadow var(--ui-motion-fast, 120ms);
 }
-.variant-gen-option:hover {
+.variant-gen-option:active {
     border-color: var(--sky-c-primary, #3d444f);
     background: var(--sky-c-bg-hover, #f4f5f7);
+}
+@media (hover: hover) {
+    .variant-gen-option:hover { border-color: var(--sky-c-primary, #3d444f); background: var(--sky-c-bg-hover, #f4f5f7); }
 }
 .variant-gen-option:focus-visible {
     outline: 2px solid var(--sky-c-primary, #3d444f);
@@ -111,9 +114,12 @@
     border-color: var(--sky-c-primary, #3d444f);
     background: var(--sky-c-primary-bg, #f3f5f8);
 }
-.variant-gen-option--danger:hover {
+.variant-gen-option--danger:active {
     border-color: var(--sky-c-danger, #dc2626);
     background: var(--sky-c-danger-bg);
+}
+@media (hover: hover) {
+    .variant-gen-option--danger:hover { border-color: var(--sky-c-danger, #dc2626); background: var(--sky-c-danger-bg); }
 }
 .variant-gen-option--danger .variant-gen-option-title {
     color: var(--sky-c-danger, #dc2626);
@@ -150,7 +156,7 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    min-width: 160px;
+    min-width: min(100%, 160px);
     max-width: 280px;
     margin: 0 auto;
     text-align: start;
@@ -173,7 +179,7 @@
     line-height: 1.4;
 }
 .variant-num-input {
-    min-width: 78px;
+    min-width: min(100%, 78px);
     max-width: 110px;
 }
 .variant-status-btn {

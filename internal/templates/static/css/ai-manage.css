@@ -101,7 +101,10 @@
     border-radius: var(--r-md);
     border: 1px solid var(--sky-c-border);
 }
-.aim-tile:is(:hover,:focus-visible) { border-color: var(--sky-c-primary); color: var(--sky-c-primary); }
+.aim-tile:is(:active,:focus-visible) { border-color: var(--sky-c-primary); color: var(--sky-c-primary); }
+@media (hover: hover) {
+    .aim-tile:hover { border-color: var(--sky-c-primary); color: var(--sky-c-primary); }
+}
 .aim-tile small { color: var(--sky-c-text-mute); }
 .aim-action {
     display: flex;

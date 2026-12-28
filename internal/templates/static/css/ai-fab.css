@@ -307,7 +307,10 @@
     overflow-wrap: anywhere;
 }
 .ai-guide [data-guide-link] span { margin-inline-start: auto; }
-.ai-guide [data-guide-link]:is(:hover,:focus-visible) { border-color: var(--sky-c-primary); }
+.ai-guide [data-guide-link]:is(:active,:focus-visible) { border-color: var(--sky-c-primary); }
+@media (hover: hover) {
+    .ai-guide [data-guide-link]:hover { border-color: var(--sky-c-primary); }
+}
 .ai-fab-panel:has(:is([data-guide-tour], [data-guide-finder], [data-guide-product-panel]):not([hidden])) {
     max-height: min(calc(100dvh - 108px), 740px);
     overflow-y: auto;

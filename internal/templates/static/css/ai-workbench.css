@@ -706,7 +706,10 @@
 }
 .dash-page .ai-wb-stage[data-wb-has-task="1"] .ai-wb-composer-foot { padding-block: 4px 7px; }
 .dash-page [data-wb-tel-cache] { color: inherit; font: inherit; background: none; border: 0; padding: 2px; cursor: pointer; text-underline-offset: 3px; }
-.dash-page [data-wb-tel-cache]:is(:hover, :focus-visible) { text-decoration: underline; }
+.dash-page [data-wb-tel-cache]:is(:active, :focus-visible) { text-decoration: underline; }
+@media (hover: hover) {
+    .dash-page [data-wb-tel-cache]:hover { text-decoration: underline; }
+}
 .dash-page .ai-wb-composer-foot {
     display: flex;
     align-items: center;
@@ -1127,9 +1130,12 @@
     cursor: pointer;
     transition: color .15s ease, background .15s ease, border-color .15s ease;
 }
-.dash-page .ai-wb-workflow-btn:hover:not(:disabled) {
+.dash-page .ai-wb-workflow-btn:is(:active, :focus-visible):not(:disabled) {
     color: var(--dash-text);
     background: var(--dash-bg);
+}
+@media (hover: hover) {
+    .dash-page .ai-wb-workflow-btn:hover:not(:disabled) { color: var(--dash-text); background: var(--dash-bg); }
 }
 .dash-page .ai-wb-workflow-btn.is-active {
     background: var(--dash-bg);
@@ -1182,7 +1188,10 @@
     cursor: pointer;
 }
 .dash-page .ai-wb-role-example:disabled { display: none; }
-.dash-page .ai-wb-role-example:hover { background: var(--dash-accent-soft); }
+.dash-page .ai-wb-role-example:is(:active, :focus-visible) { background: var(--dash-accent-soft); }
+@media (hover: hover) {
+    .dash-page .ai-wb-role-example:hover { background: var(--dash-accent-soft); }
+}
 .dash-page .ai-wb-role-example span:first-child { color: var(--dash-muted); margin-inline-end: 6px; }
 .dash-page .ai-wb-experts:not([hidden]) {
     display: flex;
@@ -1208,7 +1217,10 @@
 .dash-page .ai-wb-note { white-space: pre-wrap; overflow-wrap: anywhere; }
 .dash-page .ai-wb-jump:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; }
 .dash-page .ai-wb-jump a { font-size: 12px; padding: 3px 10px; border: 1px solid var(--dash-line); border-radius: 20px; color: var(--dash-text); }
-.dash-page .ai-wb-jump a:hover { background: var(--dash-accent-soft); }
+.dash-page .ai-wb-jump a:is(:active, :focus-visible) { background: var(--dash-accent-soft); }
+@media (hover: hover) {
+    .dash-page .ai-wb-jump a:hover { background: var(--dash-accent-soft); }
+}
 
 /* 工作台批量预演：标题和操作区不随明细滚动。 */
 .dash-page .ai-wb-confirm-card.ai-wb-batch {
@@ -1313,9 +1325,12 @@
 }
 .dash-page [data-wb-workflow="seo"] { --flow-color: #7059b5; }
 .dash-page [data-wb-workflow="reference"] { --flow-color: #b25b29; }
-.dash-page .ai-wb-flow:is(:hover, [aria-pressed="true"]) {
+.dash-page .ai-wb-flow:is(:active, :focus-visible, [aria-pressed="true"]) {
     border-color: color-mix(in srgb, var(--flow-color) 63%, var(--dash-line));
     background: color-mix(in srgb, var(--flow-color) 5%, var(--dash-panel));
+}
+@media (hover: hover) {
+    .dash-page .ai-wb-flow:hover { border-color: color-mix(in srgb, var(--flow-color) 63%, var(--dash-line)); background: color-mix(in srgb, var(--flow-color) 5%, var(--dash-panel)); }
 }
 .dash-page .ai-wb-flow-icon {
     grid-row: span 2;
@@ -1631,7 +1646,10 @@
     text-decoration: none;
     overflow-wrap: anywhere;
 }
-.dash-page .ai-wb-guide [data-guide-link]:is(:hover, :focus-visible) { background: var(--dash-accent-soft); }
+.dash-page .ai-wb-guide [data-guide-link]:is(:active, :focus-visible) { background: var(--dash-accent-soft); }
+@media (hover: hover) {
+    .dash-page .ai-wb-guide [data-guide-link]:hover { background: var(--dash-accent-soft); }
+}
 .dash-page .ai-wb-guide [data-guide-link] small { max-width: 12em; }
 .dash-page .ai-wb-guide footer[hidden] { display: none; }
 .dash-page .ai-wb-guide [data-wb-guide-question] { flex: 1 1 140px; overflow-wrap: anywhere; font-size: 13px; }

@@ -10,7 +10,7 @@
 .waf-tabs .system-hub-tab { flex-shrink:0; }
 .waf-period-bar { justify-content:space-between; flex-wrap:wrap; }
 .waf-period-form { font-size:12px; }
-.waf-period-form .form-select { width:125px; min-height:32px; }
+.waf-period-form .form-select { width:min(100%, 125px); min-height:32px; }
 .waf-data-note { margin:0; padding:10px 14px; border:1px solid var(--sky-c-border); border-radius:10px; background:var(--sky-c-bg-soft); color:var(--sky-c-text-mute); font-size:12px; line-height:1.65; }
 .waf-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
 .waf-metric { display:flex; flex-direction:column; gap:8px; padding:16px 18px; border:1px solid var(--sky-c-border); border-radius:12px; background:var(--sky-c-surface); }

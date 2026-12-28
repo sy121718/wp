@@ -217,6 +217,6 @@ body.login-page {
 }
 .login-foot .login-lang { margin: 0; }
 
-.login-remember { user-select: none; }
+.login-remember { -webkit-user-select: none; user-select: none; }
 
 .login-dev-note { margin-top: 14px; text-align: center; line-height: 1.7; }

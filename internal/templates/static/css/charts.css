@@ -109,7 +109,7 @@
 .compare-chart-hit { fill: transparent; cursor: crosshair; }
 .compare-chart-tooltip {
     position: absolute; z-index: 20; pointer-events: none;
-    min-width: 170px; max-width: 260px;
+    min-width: min(100%, 170px); max-width: min(100%, 260px);
     padding: 8px 10px;
     background: var(--sky-c-surface, #fff);
     border: 1px solid var(--sky-c-border, #e5e7eb);
