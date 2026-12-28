@@ -421,10 +421,8 @@
         }
     }
 
-    // rebootTries / scheduleReboot：模块比 Trix 先执行完时的自愈路径。
-    // 「等下一次补启动」只对**在文末又引了一次 index.js** 的调用方成立（partial 注释里的推荐做法），
-    // 而并非每个调用方都引 —— 商品编辑页就没有，于是它的富文本一直是 Trix 默认工具条。
-    // 这里自己把模块重跑一遍（模块都幂等），最多 3 次，间隔递增。
+    // 后台由 rich-editor-boot 在 Trix 加载完成后启动扩展。若单个模块未就绪，
+    // 最多再尝试 3 次，间隔递增。
     var rebootTries = 0;
     var rebootPending = false;
     var rebootFailed = false;

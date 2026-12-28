@@ -39,7 +39,7 @@ func TestArticleNewTemplateRenders(t *testing.T) {
 		`name="excerpt"`, `name="featuredImage"`, `name="featuredImageAlt"`,
 
 		`data-rich-editor="body"`, "trix-editor", `name="body"`,
-		"/static/js/rich-editor/index.js",
+		"/static/js/ui/admin-ui.bundle.min.js",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("新建页渲染结果缺少 %q", want)

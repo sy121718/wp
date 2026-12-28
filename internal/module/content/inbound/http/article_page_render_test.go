@@ -282,7 +282,7 @@ func TestArticleEditTemplateRendersAutoSEOResultEntry(t *testing.T) {
 		"/storage/image/cover.webp",
 
 		"trix-editor", `rich-body-article`, `data-rich-editor="body"`, `name="body"`,
-		"/static/js/rich-editor/index.js", "/static/css/rich-editor.css",
+		"/static/js/ui/admin-ui.bundle.min.js",
 		"/admin/articles/update",
 
 		"SEO 评测", "保存",

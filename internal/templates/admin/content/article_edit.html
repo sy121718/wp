@@ -14,7 +14,6 @@
 {{form := .Form}}
 {{canScore := !.IsNew && !.EditUnavailable && canAccess("/api/content/list", "GET")}}
 {{listURL := route("admin.content.index")}}
-<link rel="stylesheet" :href='assetURL("/static/css/rich-editor.css")'>
 <div class="stack article-edit-page">
     <header class="page-head page-head--sticky">
         <div class="page-head-nav">
@@ -240,5 +239,4 @@
         </div>
     </div>
 </template>
-<script :src='assetURL("/static/js/rich-editor/index.js")' defer></script>
 {{end}}

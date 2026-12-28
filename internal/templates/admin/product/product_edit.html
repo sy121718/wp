@@ -29,7 +29,6 @@
 {{canRating := canRead && (canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST"))}}
 {{hasVariantActions := canUpdate || canVariantSave}}
 {{variantCols := 7 + (hasVariantActions ? 1 : 0)}}
-<link rel="stylesheet" :href='assetURL("/static/css/rich-editor.css")'>
 {{typeKey := p.ProductType}}
 <nav class="page-anchor-nav" t:aria-label="pEditNav|页面导航">
     <span x-badge tone="mute">
@@ -671,5 +670,4 @@
     </div>
 </dialog>
 <script type="application/json" id="product-display-data">{{writeJson(p)}}</script>
-<script :src='assetURL("/static/js/rich-editor/index.js")' defer></script>
 {{end}}

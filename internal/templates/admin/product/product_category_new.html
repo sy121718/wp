@@ -6,7 +6,6 @@
 {{include "../partials/rich_words.html"}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.categories", "project", selectedProject)}}
-<link rel="stylesheet" :href='assetURL("/static/css/rich-editor.css")'>
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
@@ -18,5 +17,4 @@
         {{yield productCategoryForm(drawer=false, cancelHref=cancel)}}
     </section>
 </div>
-<script :src='assetURL("/static/js/rich-editor/index.js")' defer></script>
 {{end}}

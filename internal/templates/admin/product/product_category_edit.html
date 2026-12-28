@@ -11,7 +11,6 @@
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.categories", "project", selectedProject)}}
 {{canSEO := canAccess("/api/product/category/seo-score", "POST")}}
-<link rel="stylesheet" :href='assetURL("/static/css/rich-editor.css")'>
 <div class="stack">
     <header class="page-head">
         <div x-if='cat.Slug != ""' class="page-head-nav">
@@ -38,5 +37,4 @@
     {{yield taxonomyLandingCard(editPath="/admin/product-categories/edit")}}
     {{end}}
 </div>
-<script :src='assetURL("/static/js/rich-editor/index.js")' defer></script>
 {{end}}

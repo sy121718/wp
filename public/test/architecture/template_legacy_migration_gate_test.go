@@ -10,6 +10,7 @@ import (
 )
 
 var (
+	reRichEditorAsset       = regexp.MustCompile(`trix\.umd(?:\.min)?\.js|trix\.css|rich-editor\.css|rich-editor-boot\.js|rich-editor/[\w.-]+\.js`)
 	reJetComment            = regexp.MustCompile(`(?s)\{\*.*?\*\}`)
 	reLegacyPagerBar        = regexp.MustCompile(`\bpagerBar\s*\(`)
 	reRetiredTemplateFuncs  = regexp.MustCompile(`\b(?:formValue|formChecked|percentChangeDir|navOpen|amountDash|formatTime)\s*\(`)
@@ -43,8 +44,8 @@ func scanTemplateLegacyViolations(relPath, content string, resolveBlocks func(im
 	if reLegacyFieldOpen.MatchString(content) {
 		errs = append(errs, slash+": 已退役的 {{yield fieldOpen(...)}}，请改用原生 <input/select x-field>")
 	}
-	if strings.HasPrefix(slash, "internal/templates/admin/") && strings.Contains(content, "trix.umd.min.js") {
-		errs = append(errs, slash+": 后台模板禁止手工引入 trix.umd.min.js，已由 lazy-controls.ts 按 [data-rich-editor] 按需加载")
+	if (strings.HasPrefix(slash, "internal/templates/admin/") || strings.HasPrefix(slash, "pkg/view/ui/templates/admin/")) && reRichEditorAsset.MatchString(content) {
+		errs = append(errs, slash+": 后台模板禁止手工引入 Trix 和富文本扩展资源，已由 lazy-controls.ts 按 [data-rich-editor] 按需加载")
 	}
 	if strings.HasPrefix(slash, "internal/templates/admin/") && reHandwrittenDataList.MatchString(content) {
 		errs = append(errs, slash+": 后台模板禁止手写 dl.kv / .kv-item，请改用 <dl x-data-list>、<div x-data-item>（传 value 或写正文）")
@@ -191,6 +192,10 @@ func TestTemplateLegacyMigrationGateSamples(t *testing.T) {
 		{"退役 amountDash 拦截", "internal/templates/admin/demo.html", `{{amountDash(.Price)}}`, true},
 		{"fieldOpen 拦截", "internal/templates/admin/demo.html", `{{yield fieldOpen(id="a", label="b")}}`, true},
 		{"后台手工引入 trix 拦截", "internal/templates/admin/demo.html", `<script src="/static/vendor/trix/trix.umd.min.js"></script>`, true},
+		{"后台提前启动扩展拦截", "internal/templates/admin/demo.html", `<script :src='assetURL("/static/js/rich-editor/index.js")' defer></script>`, true},
+		{"公共部件提前加载扩展拦截", "pkg/view/ui/templates/admin/demo.html", `<script src="/static/js/ui/rich-editor-boot.js"></script>`, true},
+		{"后台直引扩展样式拦截", "internal/templates/admin/demo.html", `<link rel="stylesheet" href="/static/css/rich-editor.css">`, true},
+		{"后台声明富文本字段放行", "internal/templates/admin/demo.html", `<div data-rich-editor="body"><trix-editor input="content"></trix-editor></div>`, false},
 		{"后台 Jet 注释提及 trix 放行", "internal/templates/admin/demo.html", `{* 文档说明 trix.umd.min.js 由 boot 加载 *}`, false},
 		{"后台手写 dl.kv 拦截", "internal/templates/admin/demo.html", `<dl class="kv"><div class="kv-item"><dt>a</dt><dd>b</dd></div></dl>`, true},
 		{"后台 x-data-list 放行", "internal/templates/admin/demo.html", `<dl x-data-list><div x-data-item label="a" value="b"></div></dl>`, false},

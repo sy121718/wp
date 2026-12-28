@@ -21,7 +21,7 @@
  *     会把带 <script> 的整份片段判为无效）。四个资源统一由 ui/rich-editor-boot.js 在
  *     [data-rich-editor] 出现后装配（trix.css / rich-editor.css / trix.umd.min.js /
  *     rich-editor/index.js），列表页等从未引过 vendor 的页面因此也能在抽屉里用编辑器。
- *     页面自己提前引 vendor 与 index.js 仍然可以（boot 会等 vendor 就绪、入口幂等补扫）。
+ *     整页也复用同一入口，确保 Trix 加载完成后再启动扩展。
  *
  * 本片段不含任何中文文案：可见的字段标题由调用点自己用 t() 取词渲染 ——
  * 片段只收结构，不抢调用点的文案（与 bulk_bar.html 的分工一致）。 *}

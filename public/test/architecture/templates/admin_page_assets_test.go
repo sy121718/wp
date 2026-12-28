@@ -34,7 +34,7 @@ func TestAdminPageAssetOwnership(t *testing.T) {
 		}
 	}
 	controls := read("../../pkg/view/ui/src/js/ui/lazy-controls.ts")
-	for _, name := range []string{"priority_toolbar", "preview-thumb", "preview-zoom", "tree-table", "token_search", "sse_zone"} {
+	for _, name := range []string{"priority_toolbar", "preview-thumb", "preview-zoom", "tree-table", "token_search", "sse_zone", "rich-editor-boot"} {
 		if strings.Contains(bundle, "/"+name+".ts") || !strings.Contains(controls, "/static/js/ui/"+name+".js") {
 			t.Errorf("%s 应由基础控件按需加载", name)
 		}

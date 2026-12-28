@@ -59,6 +59,37 @@ type freshE2ETelemetry struct {
 	consoleErrs  []string
 }
 
+// 只记录公开的控件诊断和脚本位置，避免把对象内容、请求参数或页面数据写入测试日志。
+var freshConsoleDiagnostic = regexp.MustCompile(`^\[(?:rich-editor|WBUI|media-pick)\] (?:Trix 或扩展模块在重试后仍未就绪|模块加载失败：[a-z-]+\.js|懒加载模块失败|控件初始化失败|控件销毁失败|启动失败|分类树渲染失败|分类树加载失败)`)
+
+func freshConsoleError(e *runtime.EventConsoleAPICalled) string {
+	var parts []string
+	for _, arg := range e.Args {
+		if arg == nil {
+			continue
+		}
+		var text string
+		if json.Unmarshal(arg.Value, &text) == nil {
+			if diagnostic := freshConsoleDiagnostic.FindString(text); diagnostic != "" {
+				parts = append(parts, diagnostic)
+				continue
+			}
+		}
+		if arg.Subtype != "" {
+			parts = append(parts, string(arg.Subtype))
+		} else {
+			parts = append(parts, string(arg.Type))
+		}
+	}
+	if e.StackTrace != nil && len(e.StackTrace.CallFrames) > 0 {
+		frame := e.StackTrace.CallFrames[0]
+		if u, err := url.Parse(frame.URL); err == nil && strings.HasPrefix(u.Path, "/static/") {
+			parts = append(parts, fmt.Sprintf("%s:%d:%d", u.EscapedPath(), frame.LineNumber+1, frame.ColumnNumber+1))
+		}
+	}
+	return strings.Join(parts, " ")
+}
+
 func (ft *freshE2ETelemetry) reset() {
 	ft.mu.Lock()
 	defer ft.mu.Unlock()
@@ -825,7 +856,7 @@ func TestMultiStorefrontFreshInstallE2E(t *testing.T) {
 		case *runtime.EventConsoleAPICalled:
 			if e.Type == runtime.ConsoleAPICalledTypeError {
 				tel.mu.Lock()
-				tel.consoleErrs = append(tel.consoleErrs, fmt.Sprintf("%v", e.Args))
+				tel.consoleErrs = append(tel.consoleErrs, freshConsoleError(e))
 				tel.mu.Unlock()
 			}
 		}
@@ -878,12 +909,21 @@ func TestMultiStorefrontFreshInstallE2E(t *testing.T) {
 	assertTelemetryClean("/admin/sites")
 
 	// 打开真实商品编辑页 /admin/products/edit?project=...&product=... 验证多站点投放勾选回显。
-	tel.reset()
-	if _, err := chromedp.Run(runCtx,
-		chromedp.Navigate(fmt.Sprintf("%s/admin/products/edit?project=%s&product=%s", srv.URL, projectID, productID)),
-	); err != nil {
-		t.Fatalf("浏览器打开商品编辑页失败: %v", err)
+	openProduct := func() {
+		t.Helper()
+		tel.reset()
+		if _, err := chromedp.Run(runCtx, chromedp.Navigate(fmt.Sprintf("%s/admin/products/edit?project=%s&product=%s", srv.URL, projectID, productID))); err != nil {
+			t.Fatalf("浏览器打开商品编辑页失败: %v", err)
+		}
+		// 同时等到 Trix 和扩展工具栏可用，防止仅检查到服务端输出的空编辑器。
+		_, err := chromedp.Run(runCtx, chromedp.Poll[bool](`Boolean(document.querySelector('[data-rich-editor="descriptionHtml"] trix-editor')?.editor &&
+			document.querySelector('[data-rich-editor="descriptionHtml"] [data-sre-insert="table"]'))`))
+		assertTelemetryClean("/admin/products/edit")
+		if err != nil {
+			t.Fatalf("商品描述编辑器或扩展工具栏未就绪: %v", err)
+		}
 	}
+	openProduct()
 	prodChecked, err := chromedp.Run(runCtx, chromedp.Evaluate[[]string](`Array.from(document.querySelectorAll('input[name="targetSiteIds"]:checked')).map(el => el.value)`))
 	if err != nil {
 		t.Fatalf("读取 checked targetSiteIds 失败: %v", err)
@@ -892,7 +932,6 @@ func TestMultiStorefrontFreshInstallE2E(t *testing.T) {
 	if err != nil {
 		t.Fatalf("读取 unchecked targetSiteIds 失败: %v", err)
 	}
-	assertTelemetryClean("/admin/products/edit")
 	if !containsStr(prodChecked, siteB.ID) || containsStr(prodChecked, siteA.ID) || !containsStr(prodUnchecked, siteA.ID) {
 		t.Fatalf("商品编辑页投放复选框回显错误: checked=%v unchecked=%v wantChecked=%s wantUnchecked=%s", prodChecked, prodUnchecked, siteB.ID, siteA.ID)
 	}
@@ -924,9 +963,7 @@ func TestMultiStorefrontFreshInstallE2E(t *testing.T) {
 			}
 			time.Sleep(150 * time.Millisecond)
 		}
-		if _, rerr := chromedp.Run(runCtx, chromedp.Navigate(fmt.Sprintf("%s/admin/products/edit?project=%s&product=%s", srv.URL, projectID, productID))); rerr != nil {
-			t.Fatalf("保存后刷新商品编辑页失败: %v", rerr)
-		}
+		openProduct()
 		gotChecked, cerr := chromedp.Run(runCtx, chromedp.Evaluate[[]string](`Array.from(document.querySelectorAll('input[name="targetSiteIds"]:checked')).map(el => el.value)`))
 		if cerr != nil {
 			t.Fatalf("刷新后读取 checked 失败: %v", cerr)
