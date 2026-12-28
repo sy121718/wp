@@ -22,6 +22,12 @@
 - 摘要不符或已有表但没有水位：**拒绝执行**，提示走 `scripts/schema-adopt.sh`。历史结构不可可靠回退，不能在存量库上重放。
 - 现有库接入：`bash scripts/schema-adopt.sh --db <库> [--refresh] --apply`，默认只核验（混库、结构、必需业务键）。
 
+## 既有订单权益核对
+
+已有 `order_benefit_facts` 的库先备份、停写，在副本完成结构同步后，用能核验全部行的管理连接执行一次 `psql -X -v ON_ERROR_STOP=1 -d <库> -f scripts/reconcile-order-benefits.sql`。
+新增的 `orders.has_benefit_fact` 列对尚未核对的旧订单保留 NULL。脚本只处理这些旧订单，以原卡扣款、实际积分批次、已归因的佣金和登录者购买的对应文库商品确认资格，不为缺少凭证的订单补发权益。核对异常整批回滚，重复执行不会覆盖新订单的开关记录。
+核对前后检查退款、积分、佣金与文库访问，再按上节核验水位。脚本不会开启工程或站点功能。
+
 ## 后台资源合并
 
 旧库先备份、停写并在副本上运行 `psql -X -d <库> -f scripts/merge-admin-resources.sql`。
