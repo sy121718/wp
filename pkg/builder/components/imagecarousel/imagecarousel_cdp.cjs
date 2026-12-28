@@ -29,26 +29,51 @@ async function main() {
     await call('Page.navigate',{url});
     const evaluate = async expression => { const out = await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true}); if(out.exceptionDetails) throw new Error(JSON.stringify(out.exceptionDetails)); return out.result.value; };
     await evaluate('new Promise(resolve=>{function check(){if(document.querySelector("[data-imgcarousel][data-ready]"))resolve(true);else setTimeout(check,20)}check()})');
-    await evaluate('document.querySelector("[data-next]").click()');
-    await evaluate('new Promise(resolve=>setTimeout(resolve,200))');
     const sample = '(()=>{var r=document.querySelector("[data-imgcarousel]"),v=r.querySelector(".sky-ifc-viewport"),ss=[...r.querySelectorAll(".sky-ifc-slide")],b=v.getBoundingClientRect();var rb=r.getBoundingClientRect(),f0=ss[0].querySelector(".sky-imgcarousel-frame").getBoundingClientRect(),f1=ss[1].querySelector(".sky-imgcarousel-frame").getBoundingClientRect();return {layout:{documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,rootLeft:rb.left,rootRight:rb.right,rootWidth:rb.width,viewportLeft:b.left,viewportRight:b.right,viewportWidth:b.width,gap:f1.left-f0.right},viewport:innerWidth,pv:parseInt(getComputedStyle(r).getPropertyValue("--sky-ifc-pv")),page:r.dataset.page,scroll:v.scrollLeft,width:ss[0].offsetWidth,states:ss.map(s=>({index:s.dataset.index,hidden:s.getAttribute("aria-hidden"),tab:s.tabIndex})),active:ss.filter(s=>s.classList.contains("is-active")).map(s=>s.dataset.index).join(","),visible:ss.filter(s=>{var a=s.getBoundingClientRect();return a.right>b.left+2&&a.left<b.right-2}).map(s=>s.dataset.index).join(",")}})()';
-    const beforeWheel = await evaluate(sample);
-    const rect = await evaluate('(()=>{var b=document.querySelector(".sky-ifc-viewport").getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2}})()');
-    await call('Input.dispatchMouseEvent',{type:'mouseWheel',x:rect.x,y:rect.y,deltaX:-10000,deltaY:0});
-    await evaluate('new Promise(resolve=>setTimeout(resolve,350))');
-    const afterWheel = await evaluate(sample);
-    await call('Input.dispatchMouseEvent',{type:'mouseWheel',x:rect.x,y:rect.y,deltaX:afterWheel.width,deltaY:0});
-    await evaluate('new Promise(resolve=>setTimeout(resolve,500))');
-    const afterOne = await evaluate(sample);
+    // 原生滚动结束和组件更新 active/无障碍状态是两步。每次只发一次输入，
+    // 先等浏览器完成滚动，再等组件与可见项同步，精确落点仍交给 Go 断言。
+    async function settled(label, viewport, scrolling = false) {
+      return evaluate(`new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>reject(new Error(${JSON.stringify(label)}+' 未同步: '+JSON.stringify(${sample}))),5000);
+        function check() {
+          const state=${sample};
+          if ((!${scrolling} || window.scrollFinished) && state.viewport===${viewport} && state.active===state.visible &&
+              state.visible.split(',').length===state.pv) {
+            clearTimeout(timeout);
+            resolve(state);
+          } else requestAnimationFrame(check);
+        }
+        requestAnimationFrame(check);
+      })`);
+    }
+    async function scroll(deltaX) {
+      const point = await evaluate(`(()=>{
+        const v=document.querySelector('.sky-ifc-viewport');
+        window.scrollFinished=false;
+        const initial=v.scrollLeft;
+        v.addEventListener('scrollend',()=>{window.scrollFinished=v.scrollLeft!==initial;},{once:true});
+        const b=v.getBoundingClientRect();
+        // 取第一张图内部，避开平板双列正中的接缝。
+        return {x:b.left+b.width/4,y:b.top+b.height/2};
+      })()`);
+      if (deltaX === undefined) await evaluate('document.querySelector("[data-next]").click()');
+      else await call('Input.dispatchMouseEvent',{type:'mouseWheel',...point,deltaX,deltaY:0});
+      return settled(deltaX === undefined ? '箭头' : 'wheel '+deltaX,Number(width),true);
+    }
+    const beforeWheel = await scroll();
+    const afterWheel = await scroll(-10000);
+    const afterOne = await scroll(afterWheel.width);
     const resizedWidth = Number(width) === 375 ? 1440 : 375;
     await call('Emulation.setDeviceMetricsOverride',{width:resizedWidth,height:800,deviceScaleFactor:1,mobile:false});
-    await evaluate('new Promise(resolve=>setTimeout(resolve,350))');
-    const afterResize = await evaluate(sample);
+    const afterResize = await settled('窗口缩放',resizedWidth);
     await call('Emulation.setDeviceMetricsOverride',{width:Number(width),height:800,deviceScaleFactor:1,mobile:false});
-    await evaluate('new Promise(resolve=>setTimeout(resolve,350))');
+    await settled('恢复窗口',Number(width));
     const png = await call('Page.captureScreenshot',{format:'png'}); fs.writeFileSync(screenshot,Buffer.from(png.data,'base64'));
     console.log(JSON.stringify({beforeWheel,afterWheel,afterOne,afterResize}));
     await send('Browser.close');
+  } catch (err) {
+    chrome.kill();
+    throw err;
   } finally { if(ws) ws.close(); setTimeout(()=>{try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:50});}catch{}},100); }
 }
 main().catch(err=>{console.error(err);process.exitCode=1;});
