@@ -1,9 +1,7 @@
 {* @route GET /admin/sites/domains *}
 {* admin/project/drawers/site_domains.html — 站点域名与证书管理抽屉（绑定 / DNS 解析检测 / 验证 / 解绑）。 *}
 {{s := .Site}}
-{{canBindDomain := canAccess("/admin/sites/domains/bind", "POST")}}
 {{canVerifyDomain := canAccess("/admin/sites/domains/verify", "POST")}}
-{{canUnbindDomain := canAccess("/admin/sites/domains/unbind", "POST")}}
 <div class="stack" data-drawer-fragment data-write-host>
     <div data-write-status role="alert" hidden></div>
 
@@ -53,7 +51,7 @@
                         <button class="btn btn-sm btn-primary" type="submit" t="sitesVerifyDns">验证 DNS</button>
                     </form>
                     {{end}}
-                    <form x-if="canUnbindDomain" x-action method="post" action="/admin/sites/domains/unbind" reload>
+                    <form x-action method="post" action="/admin/sites/domains/unbind" reload>
                         <input type="hidden" name="projectId" :value="d.ProjectID">
                         <input type="hidden" name="siteId" :value="d.SiteID">
                         <input type="hidden" name="domain" :value="d.Domain">
@@ -83,7 +81,7 @@
         {{end}}
     </div>
 
-    <form x-if="canBindDomain" data-write class="stack sites-drawer-bind" method="post" action="/admin/sites/domains/bind" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+    <form x-can data-write class="stack sites-drawer-bind" method="post" action="/admin/sites/domains/bind" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         <input type="hidden" name="projectId" :value="s.ProjectID">
         <input type="hidden" name="siteId" :value="s.ID">
         {{csrfField()}}

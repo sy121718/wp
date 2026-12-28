@@ -1,5 +1,6 @@
 {* admin/livechat/conversations.html — 营销→在线客服工作台（后台回复与 IM 销售池双端实时同步）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "components/conversation_status.html"}}
 {{block presenceAction(value, label, selectedClass="btn-primary")}}
     <form data-write method="post" action="/api/livechat/presence" class="form-inline"
@@ -29,9 +30,7 @@
                 {{yield presenceAction(value="offline", label=t("lcAgentOff", "下线"), selectedClass="btn-danger")}}
                 {{end}}
                 <form x-if="len(.Projects) > 1" class="form-inline" method="get" action="/admin/livechat/conversations">
-                    <select class="form-select" name="projectId" data-auto-submit :value="pid">
-                        <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                    </select>
+                    {{yield projectFilter(id="livechat-conversations-project", projects=.Projects, selected=pid, name="projectId", srOnly=true, auto=true)}}
                 </form>
             </div>
         </header>
@@ -50,10 +49,8 @@
             <table x-table class="data-table" :selectable='false'>
 <template x-slot="head"><th t="lcVisitor">访客</th>
                 <th t="lcAssignTo">负责客服</th></template>
-                {{if len(.Conversations.Items) == 0}}
-                <tr x-empty-row t:title="lcEmptyList|暂无客户咨询记录"></tr>
-                {{else}}
-                <tr x-for="c in .Conversations.Items">
+                {{range _, c := .Conversations.Items}}
+                <tr>
                     <td t:data-label="lcVisitor|访客">
                         <a :href='queryURL("/admin/livechat/conversations", "projectId", pid, "status", .StatusFilter, "id", c.ID)'
                            :data-read-src='queryURL("/api/livechat/conversations/detail", "projectId", pid, "id", c.ID)'
@@ -67,6 +64,8 @@
                         <div x-if='c.AssignedAdminName != ""' class="form-hint">{{c.AssignedAdminName}}</div>
                     </td>
                 </tr>
+                {{else}}
+                <tr x-empty-row t:title="lcEmptyList|暂无客户咨询记录"></tr>
                 {{end}}
             </table>
         </section>

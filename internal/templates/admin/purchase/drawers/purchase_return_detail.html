@@ -47,10 +47,8 @@
                 <th t="retColCost">原成本</th>
                 <th t="retColAmt">退货金额</th>
             </template>
-            <tr x-if="len(.Items) == 0">
-                <td x-empty-cell>{{t("retNoItems", "暂无退货行明细")}}</td>
-            </tr>
-            <tr x-for="it in .Items">
+            {{range _, it := .Items}}
+            <tr>
                 <td data-label="SKU"><code>{{it.SKUCode}}</code></td>
                 <td t:data-label="retColQty|退货数量">{{it.Quantity}}</td>
                 <td t:data-label="retRcptLine|原收货行">{{if it.ReceiptItemID}}<code>{{it.ReceiptItemID}}</code>{{else}}—{{end}}</td>
@@ -66,6 +64,11 @@
                 <td t:data-label="retColCost|原成本">{{textOr(it.UnitCost, "—")}}</td>
                 <td t:data-label="retColAmt|退货金额">{{it.BaseAmount}}</td>
             </tr>
+            {{else}}
+            <tr>
+                <td x-empty-cell>{{t("retNoItems", "暂无退货行明细")}}</td>
+            </tr>
+            {{end}}
         </table>
     </section>
 </div>

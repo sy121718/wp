@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
@@ -460,6 +461,11 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 	pageview.InstallOnRouter(engine)
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			if route, ok := engine.LookupRoute(method, path); ok {
+				if target, ok := route.Meta(mw.RouteAuthzMetaKey).(mw.AuthzTarget); ok {
+					path, method = target.Obj, target.Act
+				}
+			}
 			if method != http.MethodPost {
 				return false
 			}
@@ -486,6 +492,10 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 	api := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, DetailDeps: productservice.DetailTemplateDeps{
 		Templates: f.templates, Instances: f.pres, Products: f.products, Projects: f.projects,
 	}})
+	engine.Page().GET("/admin/products/templates/new", mw.PageAuthzAs("/api/product/detail-template/create", http.MethodPost), handle.ProductDetailTemplateNewPage).Name("admin.product.templatesNew")
+	prev, strict := text.RoutePort()
+	text.SetRoutePort(engine.URL, false)
+	t.Cleanup(func() { text.SetRoutePort(prev, strict) })
 	engine.Page().GET("/admin/products/template", handle.ProductDetailTemplatePageWithSites(projectservice.NewSiteService(f.db, nil)))
 	if err := engine.Group("/admin/products/template").BindViews(); err != nil {
 		t.Fatal(err)
@@ -518,7 +528,7 @@ func TestProductDetailTemplatePageFlow(t *testing.T) {
 	for _, want := range []string{
 		"商品详情页模板", "夏季衬衫",
 		"活动版式详情页", "极简详情页", "商品详情页",
-		"v1", "新建命名模板", "发布详情页",
+		"v1", "新建命名模板", `href="/admin/products/templates/new?`, "发布详情页",
 		`name="siteId"`, "required", f.siteID, "请选择站点",
 	} {
 		if !strings.Contains(body, want) {

@@ -1,0 +1,7 @@
+{* 仅渲染工程筛选字段。表单地址、单工程时是否隐藏和附加筛选参数由页面决定。 *}
+{{block projectFilter(id, projects, selected, label=t("uiFieldProject", "站点工程"), srOnly=false, auto=false, emptyLabel="", name="project")}}
+<select x-field filter :sr-only="srOnly" :label="label" class="form-select" :id="id" :name="name" :value="selected"{{if auto}} data-auto-submit{{end}}>
+    <option x-if="emptyLabel" value="">{{emptyLabel}}</option>
+    <option x-for="project in projects" :value="project.ID">{{project.Name}}</option>
+</select>
+{{end}}

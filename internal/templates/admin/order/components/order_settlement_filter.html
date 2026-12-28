@@ -1,10 +1,9 @@
+{{import "../../partials/project_filter.html"}}
 {{block orderSettlementFilter(path, overview=false)}}
 <div class="card-body">
 <form method="get" :action="path" class="filter-fields" data-auto-filter>
     {{if len(.Projects) > 1}}
-        <select x-field filter t:label="owProject|站点工程" id="settlement-project" name="project" class="form-select" :value=".SelectedProject">
-            <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-        </select>
+        {{yield projectFilter(id="settlement-project", projects=.Projects, selected=.SelectedProject, label=t("owProject", "站点工程"))}}
     {{else}}
         <input type="hidden" name="project" :value=".SelectedProject">
     {{end}}

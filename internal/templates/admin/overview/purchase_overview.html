@@ -1,6 +1,7 @@
 {* @route GET /admin/inventory/purchases/overview *}
 {* admin/overview/purchase_overview.html — 采购概览：概览统计 + 未结与逾期账单两个页签，账单行可直达登记付款。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("poOvTitle", "采购概览") }}{{end}}
 {{block body()}}
 {{st := .Stats}}
@@ -9,9 +10,7 @@
     <section class="card card-body">
         <form method="get" action="/admin/inventory/purchases/overview" class="filter-fields" data-auto-filter>
             {{if len(.Projects) > 1}}
-            <select x-field filter t:label="payProject|工程" class="form-select" id="poov-project" name="project" :value="selectedProject">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+            {{yield projectFilter(id="poov-project", projects=.Projects, selected=selectedProject, label=t("payProject", "工程"))}}
             {{else}}
             <input type="hidden" name="project" :value="selectedProject">
             {{end}}
@@ -65,14 +64,14 @@
     <th t="ovColShare">占比</th>
 </template>
 
-                {{if len(st.SupplierShares) == 0}}
-                <tr><td x-empty-cell>{{ t("poOvNoSupplier", "本周期还没有采购单。") }}</td></tr>
-                {{else}}
-                <tr x-for="s in st.SupplierShares">
+                {{range _, s := st.SupplierShares}}
+                <tr>
                     <td t:data-label="supplier|供应商">{{ s.SupplierName }}</td>
                     <td t:data-label="billAmount|金额">{{ fixed(s.Amount, 2) }}</td>
                     <td t:data-label="ovColShare|占比"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(s.SharePct, 1) }}" height="8" rx="4"/></svg><span>{{ fixed(s.SharePct, 1) }}%</span></span></td>
                 </tr>
+                {{else}}
+                <tr><td x-empty-cell>{{ t("poOvNoSupplier", "本周期还没有采购单。") }}</td></tr>
                 {{end}}
                 </table>
     </section>
@@ -86,15 +85,15 @@
     <th t="poOvLast">最近价</th>
 </template>
 
-                {{if len(st.SKUPriceSpread) == 0}}
-                <tr><td x-empty-cell>{{ t("poOvNoSpread", "本周期还没有可比的采购价。") }}</td></tr>
-                {{else}}
-                <tr x-for="r in st.SKUPriceSpread">
+                {{range _, r := st.SKUPriceSpread}}
+                <tr>
                     <td t:data-label="skuColCode|SKU 编码"><code>{{ r.SKUCode }}</code></td>
                     <td t:data-label="poOvMin|最低价">{{ fixed(r.MinPrice, 2) }}</td>
                     <td t:data-label="poOvMax|最高价">{{ fixed(r.MaxPrice, 2) }}</td>
                     <td t:data-label="poOvLast|最近价">{{ fixed(r.LastPrice, 2) }}</td>
                 </tr>
+                {{else}}
+                <tr><td x-empty-cell>{{ t("poOvNoSpread", "本周期还没有可比的采购价。") }}</td></tr>
                 {{end}}
                 </table>
     </section>

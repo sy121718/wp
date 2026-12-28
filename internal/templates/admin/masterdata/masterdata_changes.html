@@ -6,6 +6,7 @@
      · 标签切换是纯前端行为，两张表都由服务端渲染好（URL 的 view 参数只决定初始选中）。 *}
 {* 只读页面：没有任何写表单 —— 记录由业务模块在写操作里追加，后台不提供「补一条」的口子。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "../system/components/audit_tabs.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/masterdata.css")'>
@@ -61,9 +62,7 @@
     <section x-list-card>
     <template x-slot="actions">
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/masterdata/changes">
-            <select x-field filter sr-only t:label="uiFieldProject|站点工程" class="form-select" id="md-project" name="project" data-auto-submit :value="selectedProject">
-                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+            {{yield projectFilter(id="md-project", projects=.Projects, selected=selectedProject, srOnly=true, auto=true)}}
         </form>
     </template>
 
@@ -89,15 +88,8 @@
 
                         {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 8：
                            时间 / 实体 / 动作 / 字段 / 旧值 / 新值 / 来源 / 操作人）。 *}
-                        {{if len(.Rows) == 0}}
-                        <tr><td x-empty-cell>
-                <div x-empty>
-                    <p class="empty-title" t="mdNoChanges">没有符合条件的变更记录</p>
-                    <div class="empty-actions"><a class="btn" :href="resetHref" t="mdActionReset">重置</a></div>
-                </div>
-                        </td></tr>
-                        {{else}}
-                        <tr x-for="r in .Rows">
+                        {{range _, r := .Rows}}
+                        <tr>
                             <td t:data-label="mdColTime|时间">{{r.Time}}</td>
                             <td t:data-label="mdColEntity|实体">
                                 {{t(r.EntityTypeKey, r.EntityTypeFallback)}}
@@ -125,6 +117,13 @@
                             </td>
                             <td t:data-label="mdColOperator|操作人">{{r.OperatorID}}</td>
                         </tr>
+                        {{else}}
+                        <tr><td x-empty-cell>
+                <div x-empty>
+                    <p class="empty-title" t="mdNoChanges">没有符合条件的变更记录</p>
+                    <div class="empty-actions"><a class="btn" :href="resetHref" t="mdActionReset">重置</a></div>
+                </div>
+                        </td></tr>
                         {{end}}
                         </table>
                 <nav x-pagination :page=".Pagination" :path='.["req_path"]'></nav>
@@ -144,12 +143,8 @@
 
                         {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 6：
                            实体 / 变更条数 / 最后一次动作 / 最后变更字段 / 最后变更时间 / 最后操作人）。 *}
-                        {{if len(.Entities) == 0}}
-                        <tr><td x-empty-cell>
-                <div x-empty><p class="empty-title" t="mdNoEntities">没有任何变更记录</p></div>
-                        </td></tr>
-                        {{else}}
-                        <tr x-for="e in .Entities">
+                        {{range _, e := .Entities}}
+                        <tr>
                             <td t:data-label="mdColEntity|实体">
                                 {{t(e.EntityTypeKey, e.EntityTypeFallback)}}
                                 · <a class="row-title-link" :href="e.URL" t:title="mdActionHistory|查看历史"><strong>{{e.EntityLabel}}</strong></a>
@@ -161,6 +156,8 @@
                             <td t:data-label="mdCol2LastTime|最后变更时间">{{e.LastAt}}</td>
                             <td t:data-label="md2LastOperator|最后操作人">{{e.LastOperatorID}}</td>
                         </tr>
+                        {{else}}
+                        <tr x-empty-row t:title="mdNoEntities|没有任何变更记录"></tr>
                         {{end}}
                         </table>
                 <p x-if=".EntityTruncated" class="hint">{{t("mdEntityRange", "共 {total} 个实体，本页列出前 {shown} 个 —— 用上面的筛选条件收窄范围。", map("total", .EntityTotal, "shown", .EntityShown))}}</p>

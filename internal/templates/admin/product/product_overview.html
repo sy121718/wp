@@ -12,6 +12,7 @@
    每个区块标题行的「查看全部」都是菜单里已有页面的正向入口，不做反向高亮或联动。
    整页只读：筛选、时间快捷、排行维度与维度切换都是普通 GET 表单/链接。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "/admin/partials/stat_shell.html"}}
 {{import "../partials/stat_delta.html"}}
 {{block pageStyles()}}
@@ -32,9 +33,7 @@
     <section class="card card-body">
         <form method="get" :action="base" class="filter-fields" data-auto-filter>
             {{if len(.Projects) > 1}}
-            <select x-field filter t:label="ordFieldProject|站点工程" class="form-select" id="po-ov-project" name="project" :value="selectedProject">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+            {{yield projectFilter(id="po-ov-project", projects=.Projects, selected=selectedProject, label=t("ordFieldProject", "站点工程"))}}
             {{else}}
             <input type="hidden" name="project" :value="selectedProject">
             {{end}}

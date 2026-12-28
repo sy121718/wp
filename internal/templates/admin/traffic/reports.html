@@ -1,5 +1,6 @@
 {* @route GET /admin/traffic/reports *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "components/seo_opps_tabs.html"}}
 {{block pageTitle()}}{{t("rptReports", "报告与机会")}}{{end}}
 {{block body()}}
@@ -15,9 +16,7 @@
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/traffic/reports">
                 {{if len(.Projects) > 1}}
-                <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="report-project" name="project" :value="sel">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="report-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"), srOnly=true)}}
                 {{else}}
                 <input type="hidden" name="project" :value="sel">
                 {{end}}
@@ -74,7 +73,7 @@
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="rptNoRuns">还没有报告运行</p></div></td></tr>
+                    <tr x-empty-row t:title="rptNoRuns|还没有报告运行"></tr>
                     {{end}}
             </table>
     </section>

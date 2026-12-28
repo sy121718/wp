@@ -1,5 +1,6 @@
 {* @route GET /admin/traffic/indexing *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{t("trfIdxTitle", "索引与收录")}}{{end}}
 {{block body()}}
 {{sel := .Selected}}
@@ -15,9 +16,7 @@
         <div class="page-actions">
             <form x-if="len(.Projects) > 1 || hasSites" class="page-context" method="get" action="/admin/traffic/indexing">
                 {{if len(.Projects) > 1}}
-                <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="index-project" name="project" :value="sel">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="index-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"), srOnly=true)}}
                 {{else}}
                 <input type="hidden" name="project" :value="sel">
                 {{end}}

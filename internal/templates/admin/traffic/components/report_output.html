@@ -20,7 +20,7 @@
             {{end}}
         </tr>
         {{else}}
-        <tr><td x-empty-cell><div x-empty><p class="empty-title">{{emptyMessage}}</p></div></td></tr>
+        <tr x-empty-row :title="emptyMessage"></tr>
         {{end}}
     </table>
     {{end}}

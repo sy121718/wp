@@ -18,8 +18,8 @@
     <th t="pRatingsTime">时间</th>
 </template>
 
-            <tr x-if="len(rating.Items) == 0"><td x-empty-cell><span class="text-mute text-sm" t="pRatingsEmpty">这个商品还没有评分。</span></td></tr>
-            <tr x-for="r in rating.Items">
+            {{range _, r := rating.Items}}
+            <tr>
                 <td t:data-label="pRating|评分"><span :data-product-rating="r.Score">{{amount(r.Score)}}</span></td>
                 <td t:data-label="pRatingsSrc|来源">{{r.Source}}</td>
                 <td t:data-label="pRatingsTime|时间">{{dateTime(r.CreatedAt)}}</td>
@@ -33,6 +33,9 @@
                     </form>
                 </td>
             </tr>
+            {{else}}
+            <tr><td x-empty-cell><span class="text-mute text-sm" t="pRatingsEmpty">这个商品还没有评分。</span></td></tr>
+            {{end}}
             </table>
     <template x-if="canAdd" id="tpl-rating-add-{{rating.ProductID}}">
         <form data-write data-dirty-guard method="post" action="/api/product/rating/add" data-write-target="#product-ratings-{{rating.ProductID}}" data-write-swap="outerHTML" data-write-close="[data-drawer]" class="form-stack">

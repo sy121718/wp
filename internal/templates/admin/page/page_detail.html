@@ -12,9 +12,9 @@
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.page.index", "project", selectedProject) }}" t="pgListListHead">页面列表</a>
             <a class="btn" :href='queryURL("/workbench", "id", .ID)' t="pgListActEdit">编辑</a>
-            <a x-if='canAccess("/api/page/draft/save", "POST")' class="btn btn-ghost" :href='queryURL("/workbench/preview", "id", .ID)' target="_blank" rel="noopener" t:title="pgListDraft|草稿" t="wbActionPreview">预览</a>
+            <a x-can class="btn btn-ghost" :href='queryURL("/workbench/preview", "id", .ID)' target="_blank" rel="noopener" t:title="pgListDraft|草稿" t="wbActionPreview">预览</a>
             <a x-if='.ActivePath != ""' class="btn btn-ghost" :href=".ActivePath" target="_blank" rel="noopener" t:title="pgListActLive|线上" t="pgListActOpen">打开页面</a>
-            <a x-if='canAccess("/admin/translations", "GET")' class="btn btn-ghost" data-translate-entity="page" target="_blank" rel="noopener noreferrer" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "page", "entityId", .ID) }}" t="pgListActionTrs">多语言</a>
+            <a x-can class="btn btn-ghost" data-translate-entity="page" target="_blank" rel="noopener noreferrer" :href='route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "page", "entityId", .ID)' t="pgListActionTrs">多语言</a>
         </div>
     </header>
 
@@ -56,10 +56,8 @@
     <th t="pgLangsColNote">说明</th>
 </template>
 
-                {{if len(.LangStates) == 0}}
-                <tr><td x-empty-cell><div x-empty><p class="empty-title" t="pgLangsEmpty">这个页面还没有可展示的语言（站点语言清单为空）。</p></div></td></tr>
-                {{else}}
-                <tr x-for="r in .LangStates">
+                {{range _, r := .LangStates}}
+                <tr>
                     <td class="text-mono" t:data-label="pgLangsColLang|语言">{{r.Lang}}</td>
                     <td t:data-label="pgLangsStatus|状态">
                         {{langTone := "mute"}}{{if r.Excluded}}{{langTone = "warn"}}{{else if r.Published}}{{langTone = "ok"}}{{end}}
@@ -67,6 +65,8 @@
                     </td>
                     <td class="text-sm" t:data-label="pgLangsColNote|说明">{{if r.NoteKey != "" || r.NoteFallback != ""}}{{t(r.NoteKey, r.NoteFallback)}}{{else}}—{{end}}</td>
                 </tr>
+                {{else}}
+                <tr x-empty-row t:title="pgLangsEmpty|这个页面还没有可展示的语言（站点语言清单为空）。"></tr>
                 {{end}}
                 </table>
     </section>
@@ -79,13 +79,13 @@
     <th t="pgListColPath">路径</th>
 </template>
 
-                {{if len(.Publications) == 0}}
-                <tr><td x-empty-cell><div x-empty><p class="empty-title" t="pgImpactUnpub">未上线</p></div></td></tr>
-                {{else}}
-                <tr x-for="pub in .Publications">
+                {{range _, pub := .Publications}}
+                <tr>
                     <td class="text-mono" t:data-label="pgLangsColLang|语言">{{pub.Lang}}</td>
                     <td t:data-label="pgListColPath|路径">{{if pub.ActivePath != ""}}<a class="text-mono" :href="pub.ActivePath" target="_blank" rel="noopener">{{pub.ActivePath}}</a>{{else}}—{{end}}</td>
                 </tr>
+                {{else}}
+                <tr x-empty-row t:title="pgImpactUnpub|未上线"></tr>
                 {{end}}
                 </table>
     </section>

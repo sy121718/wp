@@ -1,6 +1,7 @@
 {* @route GET /admin/inventory/warehouses *}
 {* admin/inventory/inventory_warehouses.html — 仓库列表：新建 / 编辑开远程抽屉，行内保留设为默认仓 / 删除。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("whTitle", "仓库管理") }}{{end}}
 {{block body()}}
 
@@ -16,9 +17,7 @@
             <template x-slot="actions">
                 <button x-drawer-trigger :src='queryURL("/admin/inventory/warehouses/new", "project", selectedProject)' class="btn btn-sm btn-primary" size="wide"></button>
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/warehouses">
-                    <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="wh-project" name="project" data-auto-submit :value="selectedProject">
-                        <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                    </select>
+                    {{yield projectFilter(id="wh-project", projects=.Projects, selected=selectedProject, label=t("invFieldProject", "站点工程"), srOnly=true, auto=true)}}
                 </form>
             </template>
         <form x-if="canBulk" id="inventory-warehouses-bulk-form" data-write method="post" :action='withQuery("/admin/inventory/warehouses/bulk-delete", .ListQuery)' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
@@ -35,10 +34,8 @@
                 <th data-col-key="name" t="invLabelName">仓库名称</th>
                 <th data-col-key="code" t="invLabelCode">短码</th>
             </template>
-            {{if len(.Warehouses) == 0}}
-            <tr x-empty-row t:title="invEmptyHeading|还没有仓库"></tr>
-            {{else}}
-            <tr x-for="w in .Warehouses">
+            {{range _, w := .Warehouses}}
+            <tr>
                 <td x-row-check form="inventory-warehouses-bulk-form" :value="w.ID"></td>
                 {* 名称 + 短码 + 默认徽标排一行；类型 / 状态 / 优先级排第二行的紧凑单元格。 *}
                 <td>
@@ -70,6 +67,8 @@
                             t:data-confirm="invDelConfirm|删除该仓库？默认仓或仓内仍有非零库存时会被拒绝。" data-confirm-danger t="invActionDelete">删除</button>
                 </td>
             </tr>
+            {{else}}
+            <tr x-empty-row t:title="invEmptyHeading|还没有仓库"></tr>
             {{end}}
         </table>
         {{range _, w := .Warehouses}}
@@ -79,11 +78,10 @@
             <input type="hidden" name="id" :value="w.ID">
             <div data-write-result></div>
         </form>
-        <form x-if="canDelete" data-write id="wh-del-{{w.ID}}" method="post" :action='withQuery("/admin/inventory/warehouse/delete", .ListQuery)' class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            {{csrfField()}}
+        <form x-if="canDelete" x-action method="post" :id='sprintf("wh-del-%v", w.ID)' :action='withQuery("/admin/inventory/warehouse/delete", .ListQuery)'
+              hidden reload>
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="w.ID">
-            <div data-write-result></div>
         </form>
         {{end}}
     </section>

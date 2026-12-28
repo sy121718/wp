@@ -131,11 +131,6 @@
                     <th t="auditColRes">状态 / 耗时</th>
                     <th t="auditColDet">详情</th>
                 </template>
-                        {{if len(.Ops.Rows) == 0}}
-                        <tr><td x-empty-cell>
-                            <div x-empty><p class="empty-title" t="auditOpsEmpty">没有匹配的操作记录</p></div>
-                        </td></tr>
-                        {{else}}
                         {{range _, row := .Ops.Rows}}
                         {{actLabel := row.ActionKind}}
                         {{if row.ActionKind == "login"}}{{actLabel = t("auditActLogin", "登录")}}
@@ -203,7 +198,8 @@
                                 </span>
                             </td>
                         </tr>
-                        {{end}}
+                        {{else}}
+                        <tr x-empty-row t:title="auditOpsEmpty|没有匹配的操作记录"></tr>
                         {{end}}
             </table>
             <nav x-if="len(.Ops.Rows) > 0" x-pagination :page='.Ops.Page' :path='.["req_path"]'></nav>
@@ -250,12 +246,8 @@
                     <th t="auditColKey">设置键</th>
                     <th t="auditColDiff">变更内容（旧值 → 新值）</th>
                 </template>
-                        {{if len(.Sets.Rows) == 0}}
-                        <tr><td x-empty-cell>
-                            <div x-empty><p class="empty-title" t="auditSetEmpty">没有匹配的设置变更记录</p></div>
-                        </td></tr>
-                        {{else}}
-                        <tr x-for="row in .Sets.Rows">
+                        {{range _, row := .Sets.Rows}}
+                        <tr>
                             <td class="text-mute text-sm tabular-nums" t:data-label="auditColTime|时间">{{dateTimeSecond(row.CreateTime)}}</td>
                             <td t:data-label="auditColOp|操作人">{{if row.OperatorName}}{{row.OperatorName}}{{else if row.OperatorID}}#{{row.OperatorID}}{{else}}-{{end}}</td>
                             <td t:data-label="auditColMod|模块">{{yield auditModBadge(mod=row.Module)}}</td>
@@ -267,6 +259,8 @@
                                 </div>
                             </td>
                         </tr>
+                        {{else}}
+                        <tr x-empty-row t:title="auditSetEmpty|没有匹配的设置变更记录"></tr>
                         {{end}}
             </table>
             <nav x-if="len(.Sets.Rows) > 0" x-pagination :page='.Sets.Page' :path='.["req_path"]' page-param="setPage" limit-param=""></nav>

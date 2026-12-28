@@ -7,6 +7,7 @@
        金额区间；密钥一律不出现（ChannelView 已是脱敏投影，密钥只显示掩码）。
      · 配置进右抽屉（GET /admin/payments/settings/form），测试连接是卡内的独立写表单。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/payment-channels.css")'>
 {{end}}
@@ -16,9 +17,7 @@
 <div class="stack" data-list-custom-view>
     <section x-if="len(.Projects) > 1" x-list-filter>
     <form method="get" action="/admin/payments/settings" class="filter-fields" data-auto-filter>
-        <select x-field filter t:label="payProject|工程" class="form-select" id="payment-settings-project" name="project" :value="selectedProject">
-                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+        {{yield projectFilter(id="payment-settings-project", projects=.Projects, selected=selectedProject, label=t("payProject", "工程"))}}
         <noscript><div class="filter-actions">
             <button class="btn btn-sm" type="submit" t="payFilter">筛选</button>
         </div></noscript>

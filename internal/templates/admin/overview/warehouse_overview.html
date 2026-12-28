@@ -1,6 +1,7 @@
 {* @route GET /admin/inventory/overview *}
 {* admin/overview/warehouse_overview.html — 仓库概览：核心卡 + 各仓出库对比 + SKU 排行 + 实时预警。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "/admin/partials/stat_shell.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
@@ -13,9 +14,7 @@
     <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context form-inline" method="get" action="/admin/inventory/overview">
-                <select x-field filter sr-only t:label="payProject|工程" class="form-select" id="whov-project" name="project" data-auto-submit :value="selectedProject">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="whov-project", projects=.Projects, selected=selectedProject, label=t("payProject", "工程"), srOnly=true, auto=true)}}
             </form>
         </div>
     </header>
@@ -119,10 +118,8 @@
     <th t="ovColShare">占比</th>
 </template>
 
-                {{if len(st.Warehouses) == 0}}
-                <tr><td x-empty-cell>{{ t("ovNoWarehouses", "还没有启用的仓库") }}</td></tr>
-                {{else}}
-                <tr x-for="w in st.Warehouses">
+                {{range _, w := st.Warehouses}}
+                <tr>
                     <td t:data-label="ovColWarehouse|仓库">{{ w.WarehouseName }} <code>{{ w.WarehouseCode }}</code></td>
                     <td t:data-label="ovColSkuCount|SKU 数">{{ w.SKUCount }}</td>
                     <td t:data-label="ovColOnHand|在库">{{ w.OnHand }}</td>
@@ -131,6 +128,8 @@
                     <td t:data-label="ovColPeriodOut|周期出库">{{ w.PeriodOut }}</td>
                     <td t:data-label="ovColShare|占比"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(w.OutSharePct, 1) }}" height="8" rx="4"/></svg><span>{{ fixed(w.OutSharePct, 1) }}%</span></span></td>
                 </tr>
+                {{else}}
+                <tr><td x-empty-cell>{{ t("ovNoWarehouses", "还没有启用的仓库") }}</td></tr>
                 {{end}}
                 </table>
     </section>
@@ -147,10 +146,8 @@
     <th t="ovColDos">预计可售天数</th>
 </template>
 
-                {{if len(st.TopSkus) == 0}}
-                <tr><td x-empty-cell>{{ t("ovNoOut", "本周期还没有出库记录") }}</td></tr>
-                {{else}}
-                <tr x-for="k in st.TopSkus">
+                {{range _, k := st.TopSkus}}
+                <tr>
                     <td t:data-label="ovColSku|SKU"><code>{{ k.SKUCode }}</code></td>
                     <td t:data-label="ovColName|名称">{{ k.Name }}</td>
                     <td t:data-label="ovColPeriodOut|周期出库"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(k.SharePct, 1) }}" height="8" rx="4"/></svg><span>{{ k.PeriodOut }}</span></span></td>
@@ -158,6 +155,8 @@
                     <td t:data-label="ovColAvail|可售">{{ k.Available }}</td>
                     <td t:data-label="ovColDos|预计可售天数">{{ fixed(k.DOS, 1) }}</td>
                 </tr>
+                {{else}}
+                <tr><td x-empty-cell>{{ t("ovNoOut", "本周期还没有出库记录") }}</td></tr>
                 {{end}}
                 </table>
     </section>

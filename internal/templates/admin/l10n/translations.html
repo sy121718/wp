@@ -1,6 +1,7 @@
 {* @route GET /admin/translations *}
 {* admin/l10n/translations.html — 统一翻译中心：首屏直出内容实体列表，AI 预译设置与进度收起至列表下方。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/translations.css")'>
 {{end}}
@@ -17,9 +18,7 @@
 <div class="stack">
     <section x-list-filter>
     <form method="get" action="/admin/translations" class="filter-fields" data-auto-filter>
-        <select name="projectId" class="form-select" t:aria-label="l10nLblProject|工程" :value="pid">
-            <option x-for="p in projects" :value="p.ID">{{p.Name}}</option>
-        </select>
+        {{yield projectFilter(id="l10n-translations-project", projects=projects, selected=pid, name="projectId", label=t("l10nLblProject", "工程"), srOnly=true)}}
         <select name="type" class="form-select" t:aria-label="l10nLblType|内容类型" :value="etype">
             <option x-for="t2 in types" :value="t2">
                 <template x-switch="t2">
@@ -67,8 +66,8 @@
     <th></th>
 </template>
 
-                    <tr x-if="len(rows) == 0"><td x-empty-cell><div x-empty><p class="empty-title" t="l10nEmpty">没有匹配的内容实体</p></div></td></tr>
-                    <tr x-for="r in rows">
+                    {{range _, r := rows}}
+                    <tr>
                         <td class="cell-wrap" t:data-label="l10nColEntity|实体"><strong>{{r.Title}}</strong></td>
                         <td class="cell-wrap" t:data-label="l10nColPath|路径">{{r.Path}}</td>
                         <td t:data-label="l10nColSlots|槽位">{{r.Slots}}</td>
@@ -92,6 +91,9 @@
                             <a class="btn btn-sm" href="{{ route("admin.l10n.translationsEdit", "projectId", pid, "type", etype, "entityId", r.ID, "lang", lang) }}" t="l10nActionEdit">去翻译</a>
                         </td>
                     </tr>
+                    {{else}}
+                    <tr x-empty-row t:title="l10nEmpty|没有匹配的内容实体"></tr>
+                    {{end}}
                 </table>
         <nav x-pagination :page=".Pagination" :path=".ReqPath"></nav>
     </section>

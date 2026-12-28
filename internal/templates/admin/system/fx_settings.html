@@ -1,6 +1,7 @@
 {* @route GET /admin/system/fx *}
 {* admin/system/fx_settings.html — 「币种与汇率」设置页：三张卡片（同步参数 / 汇率历史 / 同步日志与待确认）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "components/system_tabs.html"}}
 {{block pageTitle()}}{{ t("fxTitle", "币种与汇率") }}{{end}}
 {{block body()}}
@@ -16,9 +17,7 @@
     <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context form-inline" method="get" action="/admin/system/fx">
-                <select class="form-select" name="project" data-auto-submit :value="selectedProject">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="fx-project", projects=.Projects, selected=selectedProject, srOnly=true, auto=true)}}
             </form>
         </div>
     </header>
@@ -86,14 +85,14 @@
     <th t="fxColSource">来源</th>
 </template>
 
-                {{if len(.Rates) == 0}}
-                <tr><td x-empty-cell>{{ t("fxNoRates", "还没有该币对的汇率记录") }}</td></tr>
-                {{else}}
-                <tr x-for="r in .Rates">
+                {{range _, r := .Rates}}
+                <tr>
                     <td t:data-label="fxColAt|生效时间">{{ r.EffectiveAt }}</td>
                     <td t:data-label="fxColRate|汇率"><code>{{ r.Rate }}</code></td>
                     <td t:data-label="fxColSource|来源">{{if r.Source == "auto"}}{{ t("fxSrcAuto", "自动同步") }}{{else}}{{ t("fxSrcManual", "手工录入") }}{{end}}</td>
                 </tr>
+                {{else}}
+                <tr><td x-empty-cell>{{ t("fxNoRates", "还没有该币对的汇率记录") }}</td></tr>
                 {{end}}
                 </table>
     </section>
@@ -112,10 +111,8 @@
     <th t="fxColStatus">状态</th>
 </template>
 
-                {{if len(.SyncLogs) == 0}}
-                <tr><td x-empty-cell>{{ t("fxNoLogs", "还没有同步记录") }}</td></tr>
-                {{else}}
-                <tr x-for="l in .SyncLogs">
+                {{range _, l := .SyncLogs}}
+                <tr>
                     <td t:data-label="fxColDay|同步日">{{ l.SyncDay }}</td>
                     <td t:data-label="fxColPair|币对"><code>{{ l.BaseCode }}/{{ l.QuoteCode }}</code></td>
                     <td t:data-label="fxColRate|汇率">{{if l.Rate}}{{ l.Rate }}{{else}}—{{end}}</td>
@@ -136,6 +133,8 @@
                         {{else}}—{{end}}
                     </td>
                 </tr>
+                {{else}}
+                <tr><td x-empty-cell>{{ t("fxNoLogs", "还没有同步记录") }}</td></tr>
                 {{end}}
                 </table>
         {{if hasLogActions}}

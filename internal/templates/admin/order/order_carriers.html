@@ -12,6 +12,7 @@
    跟踪页模板里只允许 {tracking_no} 一个占位符 —— 别的占位符会让页面上原样显示
    `{order_no}`，比「没有跟踪页」更让人困惑。前端给一行预览（填运单号后的样子）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("carrierTitle", "承运商") }}{{end}}
 {{block body()}}
 
@@ -25,9 +26,7 @@
                 :src='queryURL("/admin/order-carriers/new", "project", selectedProject)'
                 t:title="carrierCreate|新建承运商">＋ <span t="carrierCreate">新建承运商</span></button>
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/order-carriers">
-            <select x-field filter sr-only t:label="uiFieldProject|站点工程" class="form-select" id="carrier-project" name="project" data-auto-submit :value="selectedProject">
-                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+            {{yield projectFilter(id="carrier-project", projects=.Projects, selected=selectedProject, srOnly=true, auto=true)}}
         </form>
     </template>
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明。 *}
@@ -50,10 +49,8 @@
                 <th t="carrierTrackUrl">跟踪页模板</th>
                 <th t="carrierColSort">排序</th>
             </template>
-            {{if len(carriers) == 0}}
-            <tr x-empty-row t:title="carrierNilHead|还没有承运商"></tr>
-            {{else}}
-            <tr x-for="c in carriers">
+            {{range _, c := carriers}}
+            <tr>
                 {{disabled := c.Status == "disabled"}}
                 <td x-row-check form="carriers-bulk-form" :value='c.ID'></td>
                 <td t:data-label="carrierColName|名称">
@@ -88,6 +85,8 @@
                     <button type="submit" form="carrier-del-{{c.ID}}" class="btn btn-sm btn-danger" t="uiActionDelete">删除</button>
                 </td>
             </tr>
+            {{else}}
+            <tr x-empty-row t:title="carrierNilHead|还没有承运商"></tr>
             {{end}}
         </table>
     </section>
@@ -113,10 +112,8 @@
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="ids" :value="c.ID">
     </form>
-    <form data-dirty-guard id="carrier-del-{{c.ID}}" class="hidden-form" data-write
-          method="post" action="/admin/order-carriers/delete" data-write-target="#carrier-write-result" data-write-swap="innerHTML" data-write-reload
-          t:data-confirm="carrierDelAsk|删除这家承运商？有历史发货单引用时会被拒绝，请改用停用。">
-        {{csrfField()}}
+    <form x-action method="post" :id='sprintf("carrier-del-%v", c.ID)' action="/admin/order-carriers/delete"
+          hidden dirty-guard target="#carrier-write-result" reload t:confirm="carrierDelAsk|删除这家承运商？有历史发货单引用时会被拒绝，请改用停用。">
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="id" :value="c.ID">
     </form>

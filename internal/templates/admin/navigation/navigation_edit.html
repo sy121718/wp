@@ -93,7 +93,7 @@
                     </select>
             </div>
             </form>
-        <form x-if='canAccess("/api/block/create", "POST")' id="nav-edit-panel-create" data-write method="post" action="/admin/navigations/panel/create"
+        <form x-can id="nav-edit-panel-create" data-write method="post" action="/admin/navigations/panel/create"
               data-write-target="result" data-write-swap="innerHTML" data-write-nav="[data-nav-next]">
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="f.ProjectID">

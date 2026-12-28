@@ -1,6 +1,7 @@
 {* @route GET /admin/article-categories *}
 {* admin/content/article_categories.html — 文章分类列表页：顶栏新建走右抽屉，行内编辑直达完整编辑页（含落地页模板、可视化画布与发布）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("artCatHeading", "文章分类") }}{{end}}
 {{block body()}}
 
@@ -21,9 +22,7 @@
     <section x-list-filter>
     <div class="filter-fields">
         <form x-if="len(projects) > 1" method="get" action="/admin/article-categories" data-auto-filter>
-            <select x-field filter t:label="artsProject|工程" class="form-select" id="artcat-filter-project" name="projectId" :value="projectID">
-                <option x-for="p in projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+            {{yield projectFilter(id="artcat-filter-project", projects=projects, selected=projectID, name="projectId", label=t("artsProject", "工程"))}}
             <input type="hidden" name="keyword" :value="keyword">
         </form>
         <form class="filter-fields" method="get" action="/admin/article-categories" data-auto-filter>
@@ -60,10 +59,8 @@
                 <th t="artCatColMode">落地页形态</th>
                 <th t="artsColState">状态</th>
             </template>
-                {{if len(rows) == 0}}
-                <tr x-empty-row t:title="artCatEmpty|还没有文章分类，点右上角新建分类。"></tr>
-                {{else}}
-                <tr x-for="r in rows">
+                {{range _, r := rows}}
+                <tr>
                     <td x-row-check form="article-categories-bulk-form" :value='r.ID'></td>
                     <td>
                         <span class="tree-cell-label" :data-depth="r.Depth"><strong>{{r.Title}}</strong></span>
@@ -85,6 +82,8 @@
                         <button x-if="canDelete" type="submit" form="artcat-del-{{r.ID}}" class="btn btn-sm btn-danger" t="artsDelete">删除</button>
                     </td>
                 </tr>
+                {{else}}
+                <tr x-empty-row t:title="artCatEmpty|还没有文章分类，点右上角新建分类。"></tr>
                 {{end}}
         </table>
     </section>

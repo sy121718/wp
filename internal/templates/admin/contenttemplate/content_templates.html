@@ -4,6 +4,7 @@
    工程 / 实体类型筛选、设为生效、批量删除、引用影响面都在本页；列表里不再混排创建抽屉。
    商品模板的创建入口只保留链接与权限说明，不跨模块调用商品接口。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{if .MineOnly}}{{ t("myTplsTitle", "我的内容模板") }}{{else}}{{ t("tplHeading", "内容模板") }}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("tplHeading", "内容模板") }}{{end}}
 {{block referenceSlots(slots)}}
@@ -40,9 +41,7 @@
     <form method="get" :action="base" class="filter-fields" data-auto-filter>
         <input x-if='cat != ""' type="hidden" name="category" :value="cat">
         {{if len(.Projects) > 1}}
-        <select x-field filter t:label="tplProjectLabel|工程" class="form-select" id="ct-project" name="project" :value="selectedProject">
-                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+        {{yield projectFilter(id="ct-project", projects=.Projects, selected=selectedProject, label=t("tplProjectLabel", "工程"))}}
         {{else}}
         <input type="hidden" name="project" :value="selectedProject">
         {{end}}
@@ -94,11 +93,7 @@
 </template>
 
                 {{if .TemplateCount == 0}}
-                <tr><td x-empty-cell>
-                    <div x-empty>
-                        <p class="empty-title" t="tplEmptyTitle">还没有内容模板</p>
-                    </div>
-                </td></tr>
+                <tr x-empty-row t:title="tplEmptyTitle|还没有内容模板"></tr>
                 {{else}}
                 <tr x-for="tpl in .Templates" data-filter-text="{{tpl.Name}} {{tpl.EntityType}}">
                     <td x-row-check form="ct-bulk-form" :value='tpl.ID'></td>

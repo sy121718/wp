@@ -1,6 +1,7 @@
 {* @route GET /admin/inventory/transfers *}
 {* admin/inventory/inventory_transfers.html — 调拨单列表：发起与状态动作开远程抽屉，明细在独立详情路由。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "components/transfer_actions.html"}}
 {{block pageTitle()}}{{ t("invTrTitle", "调拨单") }}{{end}}
 {{block body()}}
@@ -42,9 +43,7 @@
                         :src='queryURL("/admin/inventory/transfers/new", "projectId", selectedProject)'
                         t:title="invTrCreate|发起调拨申请">＋ <span t="invTrCreate">发起调拨申请</span></button>
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/transfers">
-                    <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="tr-project" name="projectId" data-auto-submit :value="selectedProject">
-                        <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                    </select>
+                    {{yield projectFilter(id="tr-project", projects=.Projects, selected=selectedProject, name="projectId", label=t("invFieldProject", "站点工程"), srOnly=true, auto=true)}}
                 </form>
             </template>
         <form x-if="canBulk" id="transfers-bulk-form" data-list-bulk method="post">
@@ -65,10 +64,8 @@
                 <th t="invTrCreatedAt">创建时间</th>
                 <th t="invTrColReject">驳回原因</th>
             </template>
-            {{if len(rows) == 0}}
-            <tr x-empty-row t:title="invTrNilHeading|还没有调拨单"></tr>
-            {{else}}
-            <tr x-for="r in rows">
+            {{range _, r := rows}}
+            <tr>
                 <td x-row-check form="transfers-bulk-form" :selectable="(canApprove && r.Actions.CanReview) || (canCancel && r.Actions.CanCancel)" :value="r.ID"></td>
                 <td t:data-label="invTrColNo|单号">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.inventory.transfersDetail", "projectId", selectedProject, "id", r.ID) }}"><code>{{r.TransferNo}}</code> <span class="sr-only" t="ordActionView">查看详情</span></a>{{else}}<code>{{r.TransferNo}}</code>{{end}}</td>
                 <td t:data-label="invTrColRoute|仓库">
@@ -93,6 +90,8 @@
                     {{yield transferActions(actions=r.Actions, args=queryArgs("projectId", selectedProject, "id", r.ID), compact=true)}}
                 </td>
             </tr>
+            {{else}}
+            <tr x-empty-row t:title="invTrNilHeading|还没有调拨单"></tr>
             {{end}}
         </table>
         <form x-if="canApprove" id="transfers-bulk-approve" class="hidden-form" data-write method="post" action="/admin/inventory/transfers/bulk-approve"

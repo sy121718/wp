@@ -3,6 +3,7 @@
    列表页标准部件：list_shell（筛选/卡头/工具栏）+ bulk_bar（批量条）+ emptyState（空态）。
    新建页与编辑页是 form_shell + form_field 的黄金样板。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "components/inventory_settings_tabs.html"}}
 {{block pageTitle()}}{{ t("invWhyTitle", "变动原因字典") }}{{end}}
 {{block body()}}
@@ -23,9 +24,7 @@
                         t:title="invWhyCreate|新建自定义原因"
                         :src='route("admin.inventory.reasonsNew", "project", selectedProject, "drawer", "1")'>＋ <span t="invWhyCreate">新建自定义原因</span></button>
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/reasons">
-                    <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="rs-project" name="project" data-auto-submit :value="selectedProject">
-                        <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                    </select>
+                    {{yield projectFilter(id="rs-project", projects=.Projects, selected=selectedProject, label=t("invFieldProject", "站点工程"), srOnly=true, auto=true)}}
                 </form>
             </template>
         <form x-if="canBulk" id="reasons-bulk-form" data-list-bulk method="post">
@@ -47,10 +46,8 @@
                 <th t="invWhyColState">状态</th>
                 <th t="invPhSort">排序</th>
             </template>
-            {{if len(.Reasons) == 0}}
-            <tr x-empty-row t:title="invWhyEmptyHead|还没有变动原因"></tr>
-            {{else}}
-            <tr x-for="r in .Reasons">
+            {{range _, r := .Reasons}}
+            <tr>
                 <td x-row-check form="reasons-bulk-form" :value="r.ID" :selectable="r.CanEdit"></td>
                 <td>
                     <template x-switch="r.Direction">
@@ -78,6 +75,8 @@
                     <button x-if="canDelete && r.CanEdit" data-requires-js hidden type="submit" form="reason-del-{{r.ID}}" class="btn btn-sm btn-danger" t="invActionDelete">删除</button>
                 </td>
             </tr>
+            {{else}}
+            <tr x-empty-row t:title="invWhyEmptyHead|还没有变动原因"></tr>
             {{end}}
         </table>
         <form x-if="canUpdate" id="reasons-bulk-status" class="hidden-form" data-write method="post" :action='withQuery("/admin/inventory/reasons/bulk-status", .ListQuery)'
@@ -95,12 +94,10 @@
         </form>
         {{if canDelete}}
         {{range _, r := .Reasons}}
-        <form x-if="r.CanEdit" data-write id="reason-del-{{r.ID}}" method="post" :action='withQuery("/admin/inventory/reason/delete", .ListQuery)' class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload
-              t:data-confirm="invWhyDelAsk|删除该变动原因？已被库存流水引用的原因会被拒绝。" data-confirm-danger>
-            {{csrfField()}}
+        <form x-if="r.CanEdit" x-action method="post" :id='sprintf("reason-del-%v", r.ID)' :action='withQuery("/admin/inventory/reason/delete", .ListQuery)'
+              hidden reload t:confirm="invWhyDelAsk|删除该变动原因？已被库存流水引用的原因会被拒绝。" danger>
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="r.ID">
-            <div data-write-result></div>
         </form>
         {{end}}
         {{end}}

@@ -2,6 +2,7 @@
 {* admin/navigation/navigations.html — 前台导航菜单列表：树结构、排序、打开方式。
    新建 / 编辑各走独立页；列表页只做浏览、排序、批量与删除。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{t("navHeading", "导航菜单")}}{{end}}
 {{block body()}}
 
@@ -42,9 +43,7 @@
         {{end}}
         <form class="page-context" method="get" action="/admin/navigations">
             {{if len(.Projects) > 1}}
-            <select x-field filter sr-only t:label="uiFieldProject|站点工程" class="form-select" id="nav-project" name="project" data-auto-submit :value="selectedProject">
-                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+            {{yield projectFilter(id="nav-project", projects=.Projects, selected=selectedProject, srOnly=true, auto=true)}}
             {{else}}
             <input type="hidden" name="project" :value="selectedProject">
             {{end}}
@@ -76,11 +75,6 @@
     <th t="navColSort">排序</th>
 </template>
 
-                {{if len(.Rows) == 0}}
-                <tr><td x-empty-cell>
-                    <div x-empty><p class="empty-title" t="navEmpty">这个位置还没有菜单项。</p></div>
-                </td></tr>
-                {{else}}
                 {{range _, r := .Rows}}
                 {{targetLabel := t("navTargetSelf", "当前窗口")}}
                 {{if r.Target == "blank"}}{{targetLabel = t("navTargetBlank", "新标签页")}}{{end}}
@@ -109,7 +103,8 @@
                         <button x-if="canDelete" type="submit" form="nav-del-{{r.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden t="navActionDelete">删除</button>
                     </td>
                 </tr>
-                {{end}}
+                {{else}}
+                <tr x-empty-row t:title="navEmpty|这个位置还没有菜单项。"></tr>
                 {{end}}
                 </table>
         <p class="form-hint" data-filter-empty hidden t="navFilterEmpty">没有匹配的菜单项。</p>
@@ -133,10 +128,8 @@
             <input type="hidden" name="dir" value="down">
         </form>
     </div>
-    <form x-if="canDelete" id="nav-del-{{r.ID}}" class="hidden-form" data-write
-          method="post" action="/api/navigation/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload
-          :data-confirm='t("navDeleteAsk", "确定删除「{title}」？它的子菜单项会一并删除。", map("title", r.Title))'>
-        <div data-write-result></div>
+    <form x-if="canDelete" x-action method="post" :id='sprintf("nav-del-%v", r.ID)' action="/api/navigation/delete"
+          hidden reload :confirm='t("navDeleteAsk", "确定删除「{title}」？它的子菜单项会一并删除。", map("title", r.Title))'>
         <input type="hidden" name="id" :value="r.ID">
     </form>
     {{end}}

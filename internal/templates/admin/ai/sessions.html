@@ -135,11 +135,7 @@
                         <td t:data-label="aiSessUpdated|最后更新">{{r.UpdateTime}}</td>
                     </tr>
                     {{else}}
-                    <tr>
-                        <td x-empty-cell>
-                            <div x-empty><p class="empty-title" t="aiSessEmpty">还没有任何会话。</p></div>
-                        </td>
-                    </tr>
+                    <tr x-empty-row t:title="aiSessEmpty|还没有任何会话。"></tr>
                     {{end}}
             </table>
         </section>

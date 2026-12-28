@@ -2,6 +2,7 @@
 {* admin/order/order_settings.html — 订单设置：按主题分组的页签（交易与超时 / 售后与完结 / 订单编号 / 订单通知模板）。
    基础设置前三组共用同一保存表单，通知模板独立表单（避免 HTML 嵌套 form）；每个字段带影响说明。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("oeSetTitle", "订单设置") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -20,9 +21,7 @@
     </header>
 
     <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/orders/settings">
-        <select x-field filter sr-only t:label="ordFieldProject|站点工程" class="form-select" id="oe-set-project" name="project" data-auto-submit :value="selectedProject">
-            <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-        </select>
+        {{yield projectFilter(id="oe-set-project", projects=.Projects, selected=selectedProject, label=t("ordFieldProject", "站点工程"), srOnly=true, auto=true)}}
     </form>
 
     <div x-tabs id="order-settings-tabs" active="os-trade">

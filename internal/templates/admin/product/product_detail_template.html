@@ -1,6 +1,7 @@
 {* @route GET /admin/products/template *}
 {* 商品发布设置：只读发布事实 + 首次发布 / 切换模板 / 改 URL。命名模板的列表与新建在内容模板页。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{.Product.Name}}{{end}}
 {{block topbarTitle()}}{{ t("tplTitle", "商品详情页模板") }}{{if .Product && .Product.Name != ""}}：{{.Product.Name}}{{end}}{{end}}
 {{block body()}}
@@ -9,10 +10,6 @@
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{if selectedSiteID == ""}}{{selectedSiteID = .SiteID ?? ""}}{{end}}
 {{hasSites := len(.Sites) > 0}}
-{{canCreateTemplate := canAccess("/api/product/detail-template/create", "POST")}}
-{{canPublish := canAccess("/api/product/detail-template/publish", "POST")}}
-{{canApply := canAccess("/api/product/detail-template/apply", "POST")}}
-{{canUpdateURL := canAccess("/api/product/detail-template/update-url", "POST")}}
 {{boundExists := .Bound?.Exists ?? false}}
 {{boundID := .Bound?.TemplateID ?? ""}}
 {{boundStatus := .Bound?.Status ?? ""}}
@@ -42,9 +39,7 @@
             <a class="btn btn-ghost" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
             <form x-if="len(.Scope.Projects) > 1" class="page-context" method="get" action="/admin/products/template">
                 <input type="hidden" name="product" :value=".Product.ID">
-                <select x-field filter sr-only t:label="uiFieldProj|站点工程" class="form-select" id="detail-template-project" name="project" data-auto-submit :value="selectedProject">
-                    <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="detail-template-project", projects=.Scope.Projects, selected=selectedProject, label=t("uiFieldProj", "站点工程"), srOnly=true, auto=true)}}
             </form>
         </div>
     </header>
@@ -93,7 +88,7 @@
         </dl>
         <div class="action-row">
             <a class="btn btn-ghost" href="{{ route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "product") }}" t="tplManageList">管理模板</a>
-            <a x-if="canCreateTemplate" class="btn btn-ghost" href="{{ route("admin.product.templatesNew", "project", selectedProject, "product", .Product.ID) }}">＋ {{ t("tplNamedNew", "新建命名模板") }}</a>
+            <a x-can class="btn btn-ghost" :href='route("admin.product.templatesNew", "project", selectedProject, "product", .Product.ID)'>＋ {{ t("tplNamedNew", "新建命名模板") }}</a>
             <a class="btn btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug) }}" t="pPubTitle">发布记录</a>
         </div>
     </section>
@@ -101,7 +96,7 @@
     <section class="card card-body">
         <h2 class="card-title" t="tplActionsTitle">发布动作</h2>
         {{if boundExists}}
-        <form x-if="canApply" data-write data-dirty-guard method="post" action="/api/product/detail-template/apply" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
+        <form x-can data-write data-dirty-guard method="post" action="/api/product/detail-template/apply" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
             <div data-write-result></div>
             <input type="hidden" name="projectId" :value="selectedProject">
             <input x-if='selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
@@ -121,7 +116,7 @@
             <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="tplApplySubmit">切换模板并重新发布</button>
         </form>
 
-        <form x-if="canUpdateURL" data-write data-dirty-guard method="post" action="/api/product/detail-template/update-url" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
+        <form x-can data-write data-dirty-guard method="post" action="/api/product/detail-template/update-url" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
             <div data-write-result></div>
             <input type="hidden" name="projectId" :value="selectedProject">
             <input x-if='selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
@@ -134,7 +129,7 @@
             <button class="btn" type="submit" data-requires-js hidden disabled t="tplUrlSubmit">改 URL</button>
         </form>
         {{else}}
-        <form x-if="canPublish" data-write data-dirty-guard method="post" action="/api/product/detail-template/publish" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-stack">
+        <form x-can data-write data-dirty-guard method="post" action="/api/product/detail-template/publish" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-stack">
             <div data-write-result></div>
             <input type="hidden" name="projectId" :value="selectedProject">
             <input x-if='!hasSites && selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">

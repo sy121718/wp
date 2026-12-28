@@ -18,12 +18,8 @@
         <th>GA4 {{t("trfKeyEvents", "关键事件")}}</th>
         {{end}}
     </template>
-    {{if len(.Rows) == 0}}
-    <tr><td x-empty-cell>
-        <div x-empty><p class="empty-title" t="trfEmpty">暂无数据</p></div>
-    </td></tr>
-    {{else}}
-    <tr x-for="r in .Rows">
+    {{range _, r := .Rows}}
+    <tr>
         <td t:data-label="trfColPath|页面路径"><code>{{r.Path}}</code></td>
         <td t:data-label="trfSitePV|总浏览数">{{if r.HasSite}}{{r.SiteViews}}{{else}}—{{end}}</td>
         <td t:data-label="trfSiteUV|独立访客">{{if r.HasSite}}{{r.SiteVisitors}}{{else}}—{{end}}</td>
@@ -38,5 +34,7 @@
         <td t:data-label="trfKeyEvents|关键事件">{{if r.HasGA4}}{{fixed(r.GA4KeyEvents, 0)}}{{else}}—{{end}}</td>
         {{end}}
     </tr>
+    {{else}}
+    <tr x-empty-row t:title="trfEmpty|暂无数据"></tr>
     {{end}}
 </table>

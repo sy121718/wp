@@ -20,8 +20,8 @@
     <th t="prResult">结果</th>
 </template>
 
-            <tr x-if="len(preview.Lines) == 0"><td x-empty-cell>{{t("prPreviewEmpty", "没有变体落在这次试算范围内。")}}</td></tr>
-            <tr x-for="line in preview.Lines">
+            {{range _, line := preview.Lines}}
+            <tr>
                 <td t:data-label="prProd|商品">{{line.ProductName}}</td>
                 <td data-label="SKU"><code>{{line.SKUCode}}</code></td>
                 <td t:data-label="prCostPrice|成本价">{{textOr(amount(line.CostPrice), "—")}}</td>
@@ -35,5 +35,8 @@
                     <span class="hint">{{line.Reason}}</span>
                 </td>
             </tr>
+            {{else}}
+            <tr><td x-empty-cell>{{t("prPreviewEmpty", "没有变体落在这次试算范围内。")}}</td></tr>
+            {{end}}
     </table>
 </section>

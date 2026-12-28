@@ -7,7 +7,6 @@
    删除直接把这张卡从页面删掉；失败由写基座放进卡片里的 data-write-status 区。 *}
 
 {{p := .Provider}}
-{{canSave := canAccess("/api/ai/provider/save", "POST")}}
 {{canToggle := canAccess("/api/ai/provider/status", "POST") && p.NextStatus >= 0}}
 {{canDelete := canAccess("/api/ai/provider/delete", "POST")}}
 <div id="ai-provider-{{p.ID}}" :data-ai-provider="p.ID">
@@ -25,7 +24,7 @@
 
     <div class="stack ai-provider-body">
 
-        <form x-if="canSave" method="post" action="/api/ai/provider/save" data-write-target="#ai-provider-{{p.ID}}" data-write-swap="outerHTML" data-write>
+        <form x-can method="post" action="/api/ai/provider/save" data-write-target="#ai-provider-{{p.ID}}" data-write-swap="outerHTML" data-write>
             {{csrfField()}}
             {* 字段名必须与 SaveProviderReq.ID 的 form tag（id）一致：服务端靠 req.ID == 0
                区分新建与更新，名字对不上会把一次编辑当成新建。 *}
@@ -73,9 +72,8 @@
 {{end}}
 {{if canDelete}}
 {* 删除成功后这张卡从页面消失：delete 交换直接摘掉目标节点。 *}
-<form id="ai-del-{{p.ID}}" class="hidden-form" data-write
-      method="post" action="/api/ai/provider/delete" data-write-target="#ai-provider-{{p.ID}}" data-write-swap="delete">
-    {{csrfField()}}
+<form x-action method="post" :id='sprintf("ai-del-%v", p.ID)' action="/api/ai/provider/delete"
+      hidden :target='sprintf("#ai-provider-%v", p.ID)' swap="delete">
     <input type="hidden" name="id" :value="p.ID">
 </form>
 {{end}}

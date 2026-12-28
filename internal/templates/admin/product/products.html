@@ -1,6 +1,7 @@
 {* @route GET /admin/products *}
 {* @route GET /admin/my/products *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "/admin/partials/table_thumb.html"}}
 {{import "components/product_status.html"}}
 {{import "../partials/list_export.html"}}
@@ -66,9 +67,7 @@
     <section x-list-card>
     <template x-slot="actions">
         <form x-if="len(.Scope.Projects) > 1" class="page-context" method="get" :action="base">
-            <select x-field filter sr-only t:label="uiFieldProj|站点工程" class="form-select" id="products-project" name="project" data-auto-submit :value="selectedProject">
-                <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+            {{yield projectFilter(id="products-project", projects=.Scope.Projects, selected=selectedProject, label=t("uiFieldProj", "站点工程"), srOnly=true, auto=true)}}
         </form>
         <a x-if="canCreate" class="btn btn-sm btn-primary" href="{{ route("admin.product.new", "project", selectedProject) }}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
     </template>
@@ -141,20 +140,6 @@
     <th data-col-key="views" t="pViewsCol">浏览（30 天）</th>
 </template>
 
-                {{if len(.Result.Items) == 0}}
-                <tr><td x-empty-cell>
-                    <div x-empty>
-                        {{if .Result.HasFilter}}
-                        <p class="empty-title" t="pNoMatchesTitle">没有符合条件的商品</p>
-                        {{else}}
-                        <p class="empty-title" t="pListEmptyTitle">还没有商品</p>
-                        <div x-if="canCreate" class="empty-actions">
-                            <a class="btn btn-primary" href="{{ route("admin.product.new", "project", selectedProject) }}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
-                        </div>
-                        {{end}}
-                    </div>
-                </td></tr>
-                {{else}}
                 {{range _, p := .Result.Items}}
                 <tr>
                     <td x-row-check :value='p.ID'></td>
@@ -287,7 +272,19 @@
                                 t:data-confirm="pRowDelConfirm|删除该商品及其全部变体？" data-confirm-danger t="uiActDel">删除</button>
                     </td>
                 </tr>
-                {{end}}
+                {{else}}
+                <tr><td x-empty-cell>
+                    <div x-empty>
+                        {{if .Result.HasFilter}}
+                        <p class="empty-title" t="pNoMatchesTitle">没有符合条件的商品</p>
+                        {{else}}
+                        <p class="empty-title" t="pListEmptyTitle">还没有商品</p>
+                        <div x-if="canCreate" class="empty-actions">
+                            <a class="btn btn-primary" href="{{ route("admin.product.new", "project", selectedProject) }}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
+                        </div>
+                        {{end}}
+                    </div>
+                </td></tr>
                 {{end}}
                 </table>
         </form>
@@ -317,12 +314,10 @@
             <input type="hidden" name="id" :value="p.ID">
             <input type="hidden" name="status" :value="p.NextStatus">
         </form>
-        <form x-if="canDelete" data-dirty-guard id="product-del-{{p.ID}}" data-write class="hidden-form" method="post" action="/api/product/delete"
-              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            {{csrfField()}}
+        <form x-if="canDelete" x-action method="post" :id='sprintf("product-del-%v", p.ID)' action="/api/product/delete"
+              hidden dirty-guard reload>
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="p.ID">
-            <div data-write-result></div>
         </form>
     </div>
     {{end}}

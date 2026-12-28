@@ -1,5 +1,6 @@
 {* @route GET /admin/knowledge *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "components/nav.html"}}
 {{block pageTitle()}}{{t("kbTitle", "知识库")}}{{end}}
 {{block body()}}
@@ -13,10 +14,7 @@
     <header x-if="len(.Projects) > 0 || canSaveDoc || canPublish" class="page-head">
         <div class="page-actions">
             <form x-if="len(.Projects) > 0" class="page-context" method="get" action="/admin/knowledge">
-                <select x-field filter sr-only t:label="kbScope|知识范围" class="form-select" id="kb-project" name="project" data-auto-submit :value="sel">
-                    <option value="" t="kbPersonalAll">个人与平台</option>
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="kb-project", projects=.Projects, selected=sel, label=t("kbScope", "知识范围"), srOnly=true, auto=true, emptyLabel=t("kbPersonalAll", "个人与平台"))}}
             </form>
             <button x-if="canPublish" type="button" class="btn btn-ghost" data-drawer-open="#tpl-kb-public" t:data-drawer-title="kbPublish|发布平台文档" t="kbPublish">发布平台文档</button>
             <button x-if="canSaveDoc" type="button" class="btn btn-primary" data-drawer-open="#tpl-kb-import" :data-drawer-title='sel ? t("kbImport", "导入文档") : t("kbAddPersonal", "导入个人文档")'>{{sel ? t("kbImport", "导入文档") : t("kbAddPersonal", "导入个人文档")}}</button>
@@ -59,7 +57,7 @@
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="kbNoDocs">还没有文档</p></div></td></tr>
+                    <tr x-empty-row t:title="kbNoDocs|还没有文档"></tr>
                     {{end}}
                 </table>
     </section>

@@ -3,6 +3,7 @@
    列表页标准骨架（评审规则 admin-ui-logic §7）：页头一行（标题 + ? 悬浮说明 + 工程选择），
    正文零说明文字，主区是标准表格卡；空状态、失败提示用统一形态。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "/ui/scan_ring.html"}}
 {{block pageTitle()}}{{ t("seoTitle", "SEO 控制台") }}{{end}}
 {{block body()}}
@@ -13,9 +14,7 @@
     <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/seo">
-                <select x-field filter sr-only t:label="seoLabelProject|站点" id="seo-project" name="project" class="form-select" data-auto-submit :value="selectedProject">
-                    <option x-for="project in .Projects" :value="project.ID">{{project.Name}}</option>
-                </select>
+                {{yield projectFilter(id="seo-project", projects=.Projects, selected=selectedProject, label=t("seoLabelProject", "站点"), srOnly=true, auto=true)}}
             </form>
         </div>
     </header>

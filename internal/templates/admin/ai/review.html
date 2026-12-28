@@ -1,5 +1,6 @@
 {* @route GET /admin/ai/review *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{t("aiReviewTitle", "审核")}}{{end}}
 {{block body()}}
 {{canDecideApproval := canAccess("/admin/ai/review/approval", "POST")}}
@@ -9,9 +10,7 @@
     <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/ai/review">
-                <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="review-project" name="project" :value="sel">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="review-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"), srOnly=true)}}
                 <button class="btn" type="submit" t="trfApply">查看</button>
             </form>
         </div>
@@ -58,7 +57,7 @@
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiApprovalsNone">没有待审批写动作</p></div></td></tr>
+                    <tr x-empty-row t:title="aiApprovalsNone|没有待审批写动作"></tr>
                     {{end}}
                 </table>
             </section>
@@ -90,7 +89,7 @@
                         <td t:data-label="aiTaskCreatedAt|创建">{{verdict.CreatedAt}}</td>
                     </tr>
                     {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiVerdictsNone">还没有复核结论</p></div></td></tr>
+                    <tr x-empty-row t:title="aiVerdictsNone|还没有复核结论"></tr>
                     {{end}}
                 </table>
             </section>
@@ -131,7 +130,7 @@
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiReviewEmpty">没有待审核任务</p></div></td></tr>
+                    <tr x-empty-row t:title="aiReviewEmpty|没有待审核任务"></tr>
                     {{end}}
                 </table>
             </section>

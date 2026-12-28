@@ -61,17 +61,8 @@
 
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 6：
          邮箱 / 状态 / 当前 · 下一节点 / 下次继续 / 触发 / 说明；详情入口置于邮箱列）。 *}
-      {{if len(.Items) == 0}}
-      <tr><td x-empty-cell>
-    <div x-empty>
-      <p class="empty-title" t="mlAutoRunsEmpty">还没有实例</p>
-      <div x-if='.FilterID != "" || (len(.FilterRuns) > 0)' class="empty-actions">
-        <a class="btn btn-ghost" href="{{ route("admin.mail.automationRuns") }}" t="uiActionReset">重置</a>
-      </div>
-    </div>
-      </td></tr>
-      {{else}}
-      <tr x-for="ri in .Items">
+      {{range _, ri := .Items}}
+      <tr>
         <td t:data-label="mlAutoColEmail|邮箱">
           {{if canViewRun}}
             <a class="row-title-link" href="{{ route("admin.mail.automationRun", "id", ri.ID) }}">{{if ri.Email != ""}}{{ri.Email}}{{else}}#{{ri.ID}}{{end}}</a>
@@ -97,6 +88,15 @@
           {{end}}
         </td>
       </tr>
+      {{else}}
+      <tr><td x-empty-cell>
+    <div x-empty>
+      <p class="empty-title" t="mlAutoRunsEmpty">还没有实例</p>
+      <div x-if='.FilterID != "" || (len(.FilterRuns) > 0)' class="empty-actions">
+        <a class="btn btn-ghost" href="{{ route("admin.mail.automationRuns") }}" t="uiActionReset">重置</a>
+      </div>
+    </div>
+      </td></tr>
       {{end}}
       </table>
     <div class="card-header"><span class="text-mute text-sm">{{t("mlRunCount", "共 {count} 个实例。", map("count", .Total))}}</span></div>

@@ -11,13 +11,12 @@
         <span class="hint">{{ t("ordImpDoneMsg", "已成功创建订单") }}：<strong>{{ .CreatedCount }}</strong></span>
     </div>
 
-    <table x-table class="data-table data-table-wide" wrap-cls="table-wrap">
+    <table x-table actions t:actionsLabel="ordColActions|操作" class="data-table data-table-wide" wrap-cls="table-wrap">
         <template x-slot="head">
             <th t="ordColOrderNo">订单号</th>
             <th t="ordImpRecip">收件人</th>
             <th t="ordImpQtyCol">数量</th>
             <th t="ordColAmount">金额</th>
-            <th t="ordColActions">操作</th>
         </template>
         <tr x-for="co in .CreatedOrders">
             <td t:data-label="ordColOrderNo|订单号">
@@ -29,7 +28,7 @@
             <td t:data-label="ordImpRecip|收件人">{{ textOr(co.CustomerName, "—") }}</td>
             <td t:data-label="ordImpQtyCol|数量">{{ co.ItemCount }}</td>
             <td t:data-label="ordColAmount|金额"><strong>{{ money(co.Total, currencyPrefix(co.Currency)) }}</strong></td>
-            <td t:data-label="ordColActions|操作">
+            <td x-row-actions>
                 <a class="btn btn-sm" :href='queryURL("/admin/orders/detail", "project", .ProjectID, "orderId", co.ID)' t="ordActionView">查看详情</a>
             </td>
         </tr>

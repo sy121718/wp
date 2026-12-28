@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
-	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -21,11 +19,6 @@ import (
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 	bulkids "go_wp/pkg/web/bulkids"
-)
-
-var (
-	couponFormRe  = regexp.MustCompile(`(?s)<form\b[^>]*>.*?</form>`)
-	couponInputRe = regexp.MustCompile(`<input\b[^>]*>`)
 )
 
 // couponWriteEngine 复刻生产接线：失败出口、请求取词与 HTML 渲染都必须在场。
@@ -328,84 +321,74 @@ func TestOrderCouponBulkShapeViolationsHaveNoSideEffects(t *testing.T) {
 }
 
 func TestOrderCouponTemplatesDeclareWriteForms(t *testing.T) {
-	const dir = "../../../../internal/templates/admin/order/"
-	cases := []struct {
-		file string
-
-		formIDPrefix string
-		path         string
-		// drawer 为真时表单根由 drawer_shell 产出（模板里没有字面 <form>），
-		// 断言对象变成 drawerOpen 的 action 与抽屉壳本身。
-		drawer bool
-	}{
-		{"coupons.html", "coupon-toggle-", "/api/order/coupon/update", false},
-		{"coupons.html", "coupon-del-", "/api/order/coupon/delete", false},
-		{"drawers/coupon_form.html", "", "/api/order/coupon/create", true},
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, _, _ string) bool { return true },
+		Resource:  func(_ *web.Ctx, path, _ string) *pageview.Resource { return &pageview.Resource{URL: path, Title: path} },
+		CSRFToken: func(_ *web.Ctx) string { return "coupon-csrf" },
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(engine)
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.GET("/admin/coupons", func(c *web.Ctx) (any, error) {
+		return &orderdto.CouponListPageResp{SelectedProject: "p1", Coupons: []*orderdto.CouponResp{{ID: 101, Code: "SAVE", CanToggle: true, Status: 1, DiscountType: "fixed"}}}, nil
+	}).Page("admin/order/coupons.html")
+	engine.GET("/admin/coupons/new", func(c *web.Ctx) (any, error) {
+		return map[string]any{"SelectedProject": "p1", "HasCoupon": false}, nil
+	}).Fragment("admin/order/drawers/coupon_form.html")
+	if err := engine.Group("/admin/coupons").BindViews(); err != nil {
+		t.Fatal(err)
 	}
-	for _, tc := range cases {
-		raw, err := os.ReadFile(dir + tc.file)
-		if err != nil {
-			t.Fatalf("读模板失败: %v", err)
+	list := workbenchGet(t, engine, "/admin/coupons", http.StatusOK)
+	drawer := workbenchGet(t, engine, "/admin/coupons/new", http.StatusOK)
+	if !strings.Contains(drawer, "data-drawer-fragment") {
+		t.Fatal("新建表单缺少抽屉壳")
+	}
+	for _, tc := range []struct {
+		body, id, action string
+		bulk             bool
+	}{
+		{list, "coupon-toggle-101", "/api/order/coupon/update", false},
+		{list, "coupon-del-101", "/api/order/coupon/delete", false},
+		{drawer, "coupon-drawer-form", "/api/order/coupon/create", false},
+		{list, "cp-bulk-toggle-form", "/api/order/coupon/update", true},
+		{list, "cp-bulk-delete-form", "/api/order/coupon/delete", true},
+	} {
+		block := orderFormBlock(t, tc.body, tc.id)
+		attrs := orderAttrsOf(orderFormTagRe.FindString(block))
+		if got := strings.Count(block, `name="csrf_token" value="coupon-csrf"`); got != 1 {
+			t.Errorf("%s 防伪令牌数量 %d，期望 1", tc.id, got)
 		}
-		if tc.drawer {
-			body := string(raw)
-			for _, want := range []string{"<form x-drawer", `:action='action'`, "</form>"} {
-				if !strings.Contains(body, want) {
-					t.Errorf("%s：抽屉片段缺少 %s", tc.file, want)
-				}
-			}
-			if !strings.Contains(body, `"/api/order/coupon/create"`) {
-				t.Errorf("%s：抽屉片段未声明新建写端点", tc.file)
-			}
-			continue
-		}
-		block, ok := couponFormBlock(string(raw), tc.formIDPrefix)
-		if !ok {
-			t.Errorf("%s：找不到目标表单（id 前缀 %q）", tc.file, tc.formIDPrefix)
-			continue
-		}
-		for _, want := range []string{
-			`data-write`,
-			`method="post" action="` + tc.path + `"`,
-			`data-write-target="result"`,
-			`data-write-swap="innerHTML"`,
-		} {
-			if !strings.Contains(block, want) {
-				t.Errorf("%s：表单缺少 %s", tc.file, want)
+		target := "result"
+		if tc.bulk {
+			target = "#cp-bulk-result"
+			if attrs["data-write-include"] != "cp-list-form" {
+				t.Errorf("%s 未包含勾选行", tc.id)
 			}
 		}
-		// 退役属性不得回流。
+		if tc.id != "coupon-drawer-form" && !strings.Contains(list, `form="`+tc.id+`"`) {
+			t.Errorf("%s 缺少对应按钮", tc.id)
+		}
+		for key, want := range map[string]string{"id": tc.id, "method": "post", "action": tc.action, "data-write": "", "data-write-target": target, "data-write-swap": "innerHTML"} {
+			if got, ok := attrs[key]; !ok || got != want {
+				t.Errorf("%s 缺少 %s=%q，表单 %s", tc.id, key, want, orderFormTagRe.FindString(block))
+			}
+		}
 		for _, retired := range []string{"hx-post=", "hx-sync=", "data-write-url", "data-write-outcome", "data-write-extra", "data-msg-failed"} {
 			if strings.Contains(block, retired) {
-				t.Errorf("%s：表单仍带已退役属性 %s", tc.file, retired)
+				t.Errorf("%s 仍带已退役属性 %s", tc.id, retired)
 			}
 		}
 	}
-
-	bulk, err := os.ReadFile(dir + "coupons.html")
-	if err != nil {
-		t.Fatalf("读 coupons.html 失败: %v", err)
+	if strings.Count(list, `data-requires-js hidden type="submit" form="coupon-`) != 2 {
+		t.Errorf("单行启停和删除按钮在 JS 启用前必须隐藏")
 	}
-	for _, want := range []string{
-		`method="post" action="/api/order/coupon/update"`,
-		`method="post" action="/api/order/coupon/delete"`,
-		`data-write-include="cp-list-form"`, `form="cp-bulk-toggle-form"`, `form="cp-bulk-delete-form"`,
-		`data-confirm=`,
-		`data-requires-js hidden`,
-	} {
-		if !strings.Contains(string(bulk), want) {
-			t.Errorf("coupons.html 的批量条缺少 %s", want)
+	for _, want := range []string{`data-confirm=`, `data-bulk-bar hidden`} {
+		if !strings.Contains(orderFormBlock(t, list, "cp-list-form"), want) {
+			t.Errorf("批量条缺少 %s", want)
 		}
 	}
-}
-
-func couponFormBlock(body, idPrefix string) (string, bool) {
-	for _, m := range couponFormRe.FindAllString(body, -1) {
-		if idPrefix == "" || strings.Contains(m, `id="`+idPrefix) {
-			return m, true
-		}
-	}
-	return "", false
 }
 
 func TestOrderCouponSingleUpdateNormalizesTimeFormats(t *testing.T) {

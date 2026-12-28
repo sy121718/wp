@@ -61,18 +61,16 @@
     <th t="invTrDiffWhy">差异原因</th>
 </template>
 
-                {{if len(tr.Items) == 0}}
-                <tr><td x-empty-cell>
-                    <div x-empty><p class="empty-title" t="invTrLinesEmpty">这个仓里没有可调的货（可售为 0）</p></div>
-                </td></tr>
-                {{else}}
-                <tr x-for="it in tr.Items">
+                {{range _, it := tr.Items}}
+                <tr>
                     <td data-label="SKU"><code>{{it.SKUCode}}</code> {{it.ProductName}}<span x-if='it.VariantLabel != ""' class="move-meta">{{it.VariantLabel}}</span></td>
                     <td t:data-label="invTrShipQty|应发数量">{{it.Quantity}}</td>
                     <td t:data-label="invTrRecvQty|实收数量">{{if tr.Status == "completed"}}{{it.ReceivedQuantity}}{{else}}—{{end}}</td>
                     <td t:data-label="invTrDiffQty|差异数量">{{if tr.Status == "completed"}}{{it.DiscrepancyQuantity}}{{else}}—{{end}}</td>
                     <td t:data-label="invTrDiffWhy|差异原因">{{if it.DiscrepancyReason != ""}}{{it.DiscrepancyReason}}{{else}}—{{end}}</td>
                 </tr>
+                {{else}}
+                <tr x-empty-row t:title="invTrLinesEmpty|这个仓里没有可调的货（可售为 0）"></tr>
                 {{end}}
                 </table>
     </section>

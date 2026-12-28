@@ -30,10 +30,8 @@
   <th t="mailSegName">名称</th>
   <th t="mailSegCount">人数</th>
 </template>
-      {{if len(.Items) == 0}}
-      <tr><td x-empty-cell><div x-empty><p class="empty-title" t="mailSegEmpty">还没有分群</p></div></td></tr>
-      {{else}}
-      <tr x-for="sg in .Items">
+      {{range _, sg := .Items}}
+      <tr>
         <td x-row-check form="mail-segments-bulk-form" :value='sg.ID'></td>
         <td>{{sg.Name}}</td>
         <td>{{sg.MemberCount}}</td>
@@ -45,6 +43,8 @@
           <button x-if="canSegDelete" type="submit" form="seg-del-{{sg.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden t="mlActionDelete">删除</button>
         </td>
       </tr>
+      {{else}}
+      <tr x-empty-row t:title="mailSegEmpty|还没有分群"></tr>
       {{end}}
     </table>
     {* 行内表单移到表格外（HTML 不允许 form 嵌套，塞进 td 会被解析器提前闭合表格）：

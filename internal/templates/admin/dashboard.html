@@ -415,7 +415,7 @@
                 <template data-wb-decision>
                     <div class="ai-wb-confirm-actions">
                         <span role="status" class="text-mute text-sm" t:data-executed="wbExecuted|已执行" t:data-cancelled="aiTaskCancelled|已取消"></span>
-                        <a x-if='canAccess("/api/page/list", "GET")' class="btn btn-sm" data-wb-open-draft href="/workbench" hidden t="wbRepEdit">打开草稿编辑器</a>
+                        <a x-can class="btn btn-sm" data-wb-open-draft href="/workbench" hidden t="wbRepEdit">打开草稿编辑器</a>
                         <button type="button" class="btn btn-sm btn-ghost" data-cancel t="commonCancel">取消</button>
                         <button type="button" class="btn btn-sm btn-primary" data-ok t="wbConfirmNow">确认执行</button>
                     </div>
@@ -1040,12 +1040,8 @@
     <th class="col-num" t="dashTopAmount">销售额</th>
 </template>
 
-                            {{if len(.Overview.Top) == 0}}
+                            {{range _, it := .Overview.Top}}
                             <tr>
-                                <td x-empty-cell>{{ emptyState(t("dashEmptyProds", "当前区间暂无商品成交")) }}</td>
-                            </tr>
-                            {{else}}
-                            <tr x-for="it in .Overview.Top">
                                 <td class="text-mute" t:data-label="dashTopColRank|名次">{{it.Rank}}</td>
                                 <td t:data-label="dashTopColProd|商品">
                                     <div>{{it.ProductName}}</div>
@@ -1053,6 +1049,10 @@
                                 </td>
                                 <td class="col-num" t:data-label="dashTopQuantity|销量">{{it.Quantity}}</td>
                                 <td class="col-num" t:data-label="dashTopAmount|销售额">{{money(it.Amount,.Overview.CurrencySymbol)}}</td>
+                            </tr>
+                            {{else}}
+                            <tr>
+                                <td x-empty-cell>{{ emptyState(t("dashEmptyProds", "当前区间暂无商品成交")) }}</td>
                             </tr>
                             {{end}}
                             </table>
@@ -1064,12 +1064,8 @@
     <th class="col-num" t="dashPgsColViews">浏览量</th>
 </template>
 
-                            {{if len(.Overview.TopPages) == 0}}
+                            {{range _, it := .Overview.TopPages}}
                             <tr>
-                                <td x-empty-cell>{{ emptyState(t("dashEmptyPages", "当前区间暂无页面访问")) }}</td>
-                            </tr>
-                            {{else}}
-                            <tr x-for="it in .Overview.TopPages">
                                 <td class="text-mute" t:data-label="dashTopColRank|名次">{{it.Rank}}</td>
                                 <td class="cell-path" t:data-label="dashPgsColPath|路径">
                                     <div class="text-mono">{{it.Path}}</div>
@@ -1082,6 +1078,10 @@
                                     <span x-if='it.Kind == "notFound"' x-badge tone="mute" t="dashKindNotSeen">未找到</span>
                                 </td>
                                 <td class="col-num" t:data-label="dashPgsColViews|浏览量">{{it.Views}}</td>
+                            </tr>
+                            {{else}}
+                            <tr>
+                                <td x-empty-cell>{{ emptyState(t("dashEmptyPages", "当前区间暂无页面访问")) }}</td>
                             </tr>
                             {{end}}
                             </table>{{end}}

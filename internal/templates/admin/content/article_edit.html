@@ -190,7 +190,7 @@
             <input type="hidden" name="id" :value="form.ID">
             <button type="submit" class="btn" t="artImportPrev">预览转换结果</button>
         </form>
-        <form x-if='canAccess("/api/page/create", "POST")' method="post" action="/admin/articles/import-page" id="article-import-form" data-write data-write-target="result" data-write-swap="innerHTML" data-write-nav="[data-article-imported-link]">
+        <form x-can method="post" action="/admin/articles/import-page" id="article-import-form" data-write data-write-target="result" data-write-swap="innerHTML" data-write-nav="[data-article-imported-link]">
             {{csrfField()}}
             <input type="hidden" name="id" :value="form.ID">
             <input type="hidden" name="projectId" :value="form.ProjectID">

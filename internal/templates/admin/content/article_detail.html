@@ -9,14 +9,13 @@
 {{listURL := route("admin.content.index")}}
 {{canPublish := canAccess("/api/presentation/create", "POST")}}
 {{canRebuild := canAccess("/api/presentation/rebuild", "POST")}}
-{{canUpdateURL := canAccess("/api/presentation/update-url", "POST")}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-nav">
             <span class="page-sub">{{t("artUpdatedVer", "版本 v{version}，最近更新 {time}", map("version", form.Revision, "time", form.UpdatedAt))}} · <code>{{form.Slug}}</code></span>
         </div>
         <div class="page-actions">
-            <a x-if='canAccess("/admin/translations", "GET")' class="btn btn-ghost" data-translate-entity="article" target="_blank" rel="noopener noreferrer"
+            <a x-can class="btn btn-ghost" data-translate-entity="article" target="_blank" rel="noopener noreferrer"
                :href='route("admin.l10n.translationsEdit", "projectId", .ProjectID, "type", "article", "entityId", form.ID)' t="trEditSaved">翻译已保存内容</a>
             <a class="btn" :href="listURL" t="artBackToList">← 返回列表</a>
             <a class="btn" href="{{ queryURL("/admin/articles/edit", "projectId", .ProjectID, "id", form.ID) }}" t="artsEdit">编辑</a>
@@ -81,7 +80,7 @@
             <button class="btn" type="submit" t="artSwitchSend">切换模板并重新发布</button>
         </form>
         {{end}}
-        <form x-if="canUpdateURL" method="post" action="/admin/articles/url" data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-can method="post" action="/admin/articles/url" data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div><div data-write-status role="status" hidden></div>
             <input type="hidden" name="projectId" :value=".ProjectID">
             <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">

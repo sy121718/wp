@@ -15,6 +15,7 @@
 
    只读页：本文件里唯一的写入口是那一行「重新发布」表单（data-write + data-write-reload）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("pPubTitle", "发布记录") }}{{end}}
 {{block body()}}
 
@@ -47,9 +48,7 @@
     <template x-slot="actions">
         <span x-badge tone="mute">{{sprintf(t("pPubTotalNote", "共 %s 个商品"), total)}}</span>
         <form x-if="len(.Scope.Projects) > 1" class="page-context" method="get" action="/admin/products/publish-records">
-            <select x-field filter sr-only t:label="invFieldProj|站点工程" class="form-select" id="pub-project" name="project" data-auto-submit :value="selectedProject">
-                <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+            {{yield projectFilter(id="pub-project", projects=.Scope.Projects, selected=selectedProject, label=t("invFieldProj", "站点工程"), srOnly=true, auto=true)}}
         </form>
     </template>
 
@@ -64,12 +63,8 @@
     <th t="pPubArtifact">产物版本</th>
 </template>
 
-            {{if len(records) == 0}}
-            <tr><td x-empty-cell>
-                <div x-empty><p class="empty-title" t="pPubEmptyHead">没有符合条件的商品</p></div>
-            </td></tr>
-            {{else}}
-            <tr x-for="r in records">
+            {{range _, r := records}}
+            <tr>
                 <td t:data-label="pPubProd|商品">
                     <div class="cell-stack">
                         {{if canUpdate}}
@@ -136,6 +131,8 @@
                     <a x-if="canUpdate" class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", r.ProductID) }}" t="pRowEdit">编辑</a>
                 </td>
             </tr>
+            {{else}}
+            <tr x-empty-row t:title="pPubEmptyHead|没有符合条件的商品"></tr>
             {{end}}
             </table>
         {* 分页条基址带当前筛选（工程 / 关键词 / 状态）：翻页不丢条件。 *}

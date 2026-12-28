@@ -1,5 +1,6 @@
 {* @route GET /admin/traffic/search *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{t("trfSearch", "搜索表现")}}{{end}}
 {{block body()}}
 {{sel := .Selected}}
@@ -9,9 +10,7 @@
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/traffic/search" data-auto-filter>
                 {{if len(.Projects) > 1}}
-                <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="search-project" name="project" :value="sel">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="search-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"), srOnly=true)}}
                 {{else}}
                 <input type="hidden" name="project" :value="sel">
                 {{end}}

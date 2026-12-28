@@ -1,6 +1,7 @@
 {* @route GET /admin/coupons *}
 {* @route GET /admin/my/coupons *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{t("cpnHeading", "优惠码")}}{{end}}
 {{block body()}}
 
@@ -41,9 +42,7 @@
 <section x-list-card>
     <template x-slot="actions">
         <form x-if="len(.Projects) > 1" class="page-context" method="get" :action="base">
-            <select x-field filter sr-only t:label="uiFieldProject|站点工程" class="form-select" id="coupons-project" name="project" data-auto-submit :value="selectedProject">
-                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+            {{yield projectFilter(id="coupons-project", projects=.Projects, selected=selectedProject, srOnly=true, auto=true)}}
         </form>
         <button x-if="selectedProject" x-drawer-trigger class="btn btn-sm btn-primary"
                 :src='queryURL("/admin/coupons/new", "project", selectedProject)'
@@ -90,28 +89,6 @@
                 <th t="cpnColStatus">状态</th>
                 <th t="cpnColRemark">备注</th>
             </template>
-            {{if len(coupons) == 0}}
-            <tr><td x-empty-cell>
-        <div x-empty>
-            <p class="empty-title">
-                {{if !selectedProject}}{{t("cpnListNilNoPrj", "还没有站点工程")}}
-                {{else if .FilterKeyword}}{{t("cpnNoMatch", "没有匹配「{query}」的优惠码", map("query", .FilterKeyword))}}
-                {{else if .FilterStatus}}{{t("cpnNilByStatus", "这个状态下没有优惠码")}}
-                {{else}}{{t("cpnListEmptyPrj", "这个工程还没有优惠码")}}{{end}}
-            </p>
-            <div class="empty-actions">
-                {{if !selectedProject}}
-                <a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="cpnNoProjLink">页面管理</a>
-                {{else}}
-                <button x-drawer-trigger class="btn btn-primary"
-                        :src='queryURL("/admin/coupons/new", "project", selectedProject)'
-                        t:title="cpnCreateSubmit|新建优惠码">＋ <span t="cpnCreateSubmit">新建优惠码</span></button>
-                <a x-if="hasFilter" class="btn btn-ghost" :href="resetURL" t="cpnFilterClear">清掉筛选</a>
-                {{end}}
-            </div>
-        </div>
-            </td></tr>
-            {{else}}
             {{range _, cp := coupons}}
             {{detailURL := queryURL(detailBase, "id", cp.ID)}}
             <tr>
@@ -154,7 +131,27 @@
                     <button x-if="canDelete" data-requires-js hidden type="submit" form="coupon-del-{{cp.ID}}" class="btn btn-sm btn-danger" t="cpnActionDelete">删除</button>
                 </td>
             </tr>
-            {{end}}
+            {{else}}
+            <tr><td x-empty-cell>
+        <div x-empty>
+            <p class="empty-title">
+                {{if !selectedProject}}{{t("cpnListNilNoPrj", "还没有站点工程")}}
+                {{else if .FilterKeyword}}{{t("cpnNoMatch", "没有匹配「{query}」的优惠码", map("query", .FilterKeyword))}}
+                {{else if .FilterStatus}}{{t("cpnNilByStatus", "这个状态下没有优惠码")}}
+                {{else}}{{t("cpnListEmptyPrj", "这个工程还没有优惠码")}}{{end}}
+            </p>
+            <div class="empty-actions">
+                {{if !selectedProject}}
+                <a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="cpnNoProjLink">页面管理</a>
+                {{else}}
+                <button x-drawer-trigger class="btn btn-primary"
+                        :src='queryURL("/admin/coupons/new", "project", selectedProject)'
+                        t:title="cpnCreateSubmit|新建优惠码">＋ <span t="cpnCreateSubmit">新建优惠码</span></button>
+                <a x-if="hasFilter" class="btn btn-ghost" :href="resetURL" t="cpnFilterClear">清掉筛选</a>
+                {{end}}
+            </div>
+        </div>
+            </td></tr>
             {{end}}
         </table>
         <form x-if="canUpdate" id="cp-bulk-toggle-form" data-write method="post" action="/api/order/coupon/update" data-write-target="#cp-bulk-result" data-write-swap="innerHTML" data-write-include="cp-list-form" hidden>
@@ -177,11 +174,9 @@
         <input type="hidden" name="projectId" :value="selectedProject">
         <div data-write-result></div>
     </form>
-    <form x-if="canDelete" data-dirty-guard id="coupon-del-{{cp.ID}}" class="hidden-form" data-write
-          method="post" action="/api/order/coupon/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload
-          t:data-confirm="cpnDelConfirm|删除该优惠码？有核销记录的券会被拒绝，请改用停用。">
+    <form x-if="canDelete" x-action method="post" :id='sprintf("coupon-del-%v", cp.ID)' action="/api/order/coupon/delete"
+          hidden dirty-guard reload t:confirm="cpnDelConfirm|删除该优惠码？有核销记录的券会被拒绝，请改用停用。">
         <input type="hidden" name="id" :value="cp.ID">
-        <div data-write-result></div>
     </form>
     {{end}}
     </div>

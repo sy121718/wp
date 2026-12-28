@@ -1,20 +1,18 @@
 {* @route GET /admin/ai/tasks *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{t("aiTasksTitle", "任务")}}{{end}}
 {{block body()}}
 {{canReview := canAccess("/admin/ai/review")}}
 {{canCreateJob := canAccess("/admin/ai/tasks/create", "POST")}}
 {{canControlJob := canAccess("/admin/ai/tasks/control", "POST")}}
-{{canSaveBudget := canAccess("/admin/ai/tasks/budget", "POST")}}
 {{canDoneTask := canAccess("/admin/ai/tasks/done", "POST")}}
 {{sel := .Selected}}
 <div class="stack">
     <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/ai/tasks">
-                <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="task-project" name="project" :value="sel">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="task-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"), srOnly=true)}}
                 <button class="btn" type="submit" t="trfApply">查看</button>
             </form>
         </div>
@@ -90,7 +88,7 @@
                             </td>
                         </tr>
                         {{else}}
-                        <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiJobsEmpty">还没有 AI 任务</p></div></td></tr>
+                        <tr x-empty-row t:title="aiJobsEmpty|还没有 AI 任务"></tr>
                         {{end}}
                     </table>
                 </div>
@@ -136,7 +134,7 @@
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiTasksEmpty">还没有任务</p></div></td></tr>
+                    <tr x-empty-row t:title="aiTasksEmpty|还没有任务"></tr>
                     {{end}}
                 </table>
             </section>
@@ -161,7 +159,7 @@
 
     <template id="tpl-ai-job-budget">
         <div class="stack">
-            <form x-if="canSaveBudget" id="ai-job-budget" data-write method="post" action="/admin/ai/tasks/budget"
+            <form x-can id="ai-job-budget" data-write method="post" action="/admin/ai/tasks/budget"
                   data-write-target="result" data-write-swap="innerHTML"
                   data-write-reload class="form-stack">
                 {{csrfField()}}
@@ -192,7 +190,7 @@
                     <td t:data-label="aiBudgetSpent|已花费">{{b.Spent}}</td>
                 </tr>
                 {{else}}
-                <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiBudgetEmpty">还没有预算</p></div></td></tr>
+                <tr x-empty-row t:title="aiBudgetEmpty|还没有预算"></tr>
                 {{end}}
             </table>
         </div>

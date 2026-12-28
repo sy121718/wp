@@ -171,6 +171,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 			name: "admin/navigation/navigations",
 			data: map[string]any{
 				"SelectedProject": "p1", "Kind": "header",
+				"resource":      postResources("/api/navigation/delete"),
 				"canAccess":     func(string, ...string) bool { return true },
 				"Projects":      []map[string]any{{"ID": "p1", "Name": "官网"}},
 				"ParentOptions": []map[string]any{{"ID": "n1", "Title": "商品"}},
@@ -323,6 +324,9 @@ func TestPageDraftPreviewAndPublishedLinks(t *testing.T) {
 				}
 			}
 			data["canAccess"] = func(path string, method ...string) bool {
+				if path == "/workbench/preview?id=pg1" && len(method) == 1 && method[0] == "GET" {
+					return test.canPreview
+				}
 				return path == "/admin/pages/form-inbox" || (test.canPreview && path == "/api/page/draft/save" && len(method) == 1 && method[0] == "POST")
 			}
 			out, err := render(t, set, "admin/page/"+test.template, data, groupDRenderScope())

@@ -1,5 +1,6 @@
 {* @route GET /admin/product-pricing *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "components/pricing_rule_name.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/pricing.css")'>
@@ -13,9 +14,7 @@
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.product.pricingHistory", "project", selectedProject) }}" t="prHistTitle">调价留痕</a>
             <form x-if="len(.Scope.Projects) > 1" class="page-context form-inline" method="get" action="/admin/product-pricing">
-                <select x-field filter sr-only t:label="uiFieldProj|站点工程" class="form-select" id="pricing-project" name="project" data-auto-submit :value="selectedProject">
-                    <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="pricing-project", projects=.Scope.Projects, selected=selectedProject, label=t("uiFieldProj", "站点工程"), srOnly=true, auto=true)}}
             </form>
         </div>
     </header>

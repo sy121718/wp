@@ -3,20 +3,12 @@
 {{import "../../partials/hub_tab.html"}}
 {{block systemTabs(act="")}}
 <nav class="system-hub-tabs" t:aria-label="sysTitle|系统设置">
-    {{if canAccess("/api/sysconfig/get", "GET")}}
     {{yield hubTab(href="/admin/system", label=t("sysTabCore", "通用设置"), active=(act == "settings"))}}
     {{yield hubTab(href="/admin/system/google", label=t("seoGoogle", "Google 授权"), active=(act == "google"))}}
     {{yield hubTab(href="/admin/system/dataforseo", label=t("seoDfs", "DataForSEO"), active=(act == "dataforseo"))}}
     {{yield hubTab(href="/admin/system/extensions", label=t("seoDbExt", "数据库扩展"), active=(act == "extensions"))}}
-    {{end}}
-    {{if canAccess("/api/fx/settings/get", "GET")}}
     {{yield hubTab(href="/admin/system/fx", label=t("fxTitle", "币种与汇率"), active=(act == "fx"))}}
-    {{end}}
-    {{if canAccess("/admin/system/diagnostics", "GET")}}
     {{yield hubTab(href="/admin/system/diagnostics", label=t("diagTitle", "运行诊断"), active=(act == "diagnostics"))}}
-    {{end}}
-    {{if canAccess("/admin/security", "GET")}}
     {{yield hubTab(href="/admin/security", label=t("navSecurity", "WAF 防护"), active=(act == "security"))}}
-    {{end}}
 </nav>
 {{end}}

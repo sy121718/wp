@@ -6,7 +6,7 @@
     {{if len(.Returns) == 0}}
     <div x-empty><p class="empty-title" t="pdReturnsEmpty">这张采购单还没有退货记录。</p></div>
     {{else}}
-    <table x-table class="data-table">
+    <table x-table actions t:actionsLabel="uiColActions|操作" class="data-table">
         <template x-slot="head">
             <th t="retNo">退货单号</th>
             <th t="purColWarehouse">仓库</th>
@@ -14,7 +14,6 @@
             <th t="billAmount">金额</th>
             <th t="purColOperator">操作人</th>
             <th t="retCreatedAt">退货时间</th>
-            <th t="uiColActions">操作</th>
         </template>
         <tr x-for="r in .Returns">
             {{retID := r.ID ?? ""}}
@@ -24,7 +23,7 @@
             <td t:data-label="billAmount|金额">{{textOr(r.BaseCurrency, r.Currency)}} {{ fixed(r.BaseTotal, 2) }}</td>
             <td t:data-label="purColOperator|操作人">{{textOr(r.OperatorName, "—")}}</td>
             <td t:data-label="retCreatedAt|退货时间">{{r.CreateTime}}</td>
-            <td t:data-label="uiColActions|操作">
+            <td x-row-actions>
                 <button x-if="retID" x-drawer-trigger class="btn btn-sm btn-ghost" size="wide"
                         :src='queryURL("/admin/purchases/returns/detail", "project", selectedProject, "id", retID)'
                         t:title="retDetail|退货详情" t="retView">查看详情</button>

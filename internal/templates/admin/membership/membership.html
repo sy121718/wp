@@ -1,5 +1,6 @@
 {* @route GET /admin/membership *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("mbrTtl", "会员等级与权益") }}{{end}}
 {{block body()}}
 
@@ -18,9 +19,7 @@
                 :src='route("admin.membership.tiersNew", "project", selectedProject, "drawer", "1")'
                 t:title="tierCreate|新建等级">＋ <span t="tierCreate">新建等级</span></button>
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/membership">
-            <select x-field filter sr-only t:label="uiFieldProject|站点工程" class="form-select" id="ms-project" name="project" data-auto-submit :value="selectedProject">
-                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+            {{yield projectFilter(id="ms-project", projects=.Projects, selected=selectedProject, srOnly=true, auto=true)}}
         </form>
     </template>
         <table x-table class="data-table data-table-wide" :actions="hasActions" t:actionsLabel="uiColActions|操作">
@@ -71,10 +70,9 @@
             </table>
         <div x-if="canDelete" data-write-host>
         {{range _, r := .Tiers}}
-        <form x-if="r.CanDelete" id="tier-del-{{r.ID}}" data-write method="post" action="/api/membership/tier/delete"
-              data-write-target="#tier-del-result" data-write-swap="innerHTML" data-write-reload
-              t:data-confirm="tierDelConfirm|删除这个等级？等级上还挂着会员归属时无法删除。">
-            {{csrfField()}}
+        <form x-if="r.CanDelete" x-action :id='sprintf("tier-del-%v", r.ID)' method="post" action="/api/membership/tier/delete"
+              target="#tier-del-result" hidden reload
+              t:confirm="tierDelConfirm|删除这个等级？等级上还挂着会员归属时无法删除。">
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="tierId" :value="r.ID">
         </form>

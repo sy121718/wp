@@ -50,9 +50,10 @@
         <template x-slot="head">
             <th>{{title}}</th><th t="secEvents">观察事件</th><th t="secObserveHits">观察命中事件</th>
         </template>
-        {{if len(items) == 0}}<tr><td x-empty-cell><div x-empty><span t="secNoEvents">没有符合条件的观察事件</span></div></td></tr>
+        {{range _, item := items}}
+        <tr><td>{{if kind == "coverage"}}{{yield coverage(value=item.Value)}}{{else}}<code>{{item.Value}}</code>{{end}}</td><td>{{item.Events}}</td><td>{{item.MatchedEvents}}</td></tr>
         {{else}}
-        <tr x-for="item in items"><td>{{if kind == "coverage"}}{{yield coverage(value=item.Value)}}{{else}}<code>{{item.Value}}</code>{{end}}</td><td>{{item.Events}}</td><td>{{item.MatchedEvents}}</td></tr>
+        <tr><td x-empty-cell><div x-empty><span t="secNoEvents">没有符合条件的观察事件</span></div></td></tr>
         {{end}}
     </table>
 </section>
@@ -65,8 +66,11 @@
         <template x-slot="head">
             <th t="secRule">规则编号</th><th t="secHitEvents">命中事件数</th><th t="secRuleMatches">规则命中次数</th>
         </template>
-        {{if len(stats.TopRules) == 0}}<tr><td x-empty-cell><div x-empty><span t="secNoRuleHits">当前期间没有已保存的规则命中</span></div></td></tr>
-        {{else}}<tr x-for="rule in stats.TopRules"><td><a :href='queryURL("/admin/security/events", "ruleId", rule.RuleID)'><code>{{rule.RuleID}}</code></a></td><td>{{rule.Events}}</td><td>{{rule.Matches}}</td></tr>{{end}}
+        {{range _, rule := stats.TopRules}}
+        <tr><td><a :href='queryURL("/admin/security/events", "ruleId", rule.RuleID)'><code>{{rule.RuleID}}</code></a></td><td>{{rule.Events}}</td><td>{{rule.Matches}}</td></tr>
+        {{else}}
+        <tr><td x-empty-cell><div x-empty><span t="secNoRuleHits">当前期间没有已保存的规则命中</span></div></td></tr>
+        {{end}}
     </table>
 </section>
 {{end}}
@@ -83,8 +87,11 @@
             <template x-slot="head">
                 <th t="secCountry">国家代码</th><th t="secEvents">观察事件</th><th t="secObserveHits">观察命中事件</th><th t="secLimited">检查范围受限</th>
             </template>
-            {{if len(stats.Countries) == 0}}<tr><td x-empty-cell><div x-empty><span t="secNoGeo">当前期间没有已定位的观察事件</span></div></td></tr>
-            {{else}}<tr x-for="country in stats.Countries" :data-country="country.CountryCode" :data-events="country.Events"><td><code>{{country.CountryCode}}</code></td><td>{{country.Events}}</td><td>{{country.MatchedEvents}}</td><td>{{country.LimitedEvents}}</td></tr>{{end}}
+            {{range _, country := stats.Countries}}
+            <tr :data-country="country.CountryCode" :data-events="country.Events"><td><code>{{country.CountryCode}}</code></td><td>{{country.Events}}</td><td>{{country.MatchedEvents}}</td><td>{{country.LimitedEvents}}</td></tr>
+            {{else}}
+            <tr><td x-empty-cell><div x-empty><span t="secNoGeo">当前期间没有已定位的观察事件</span></div></td></tr>
+            {{end}}
         </table>
     </details>
 </section>
@@ -140,8 +147,11 @@
     <p class="form-hint" t="secEventHint">仅记录规则命中、检查范围受限和异常；正常且完整检查的请求不逐条保存。命中不等于已确认攻击。</p>
     <table x-table class="data-table">
         <template x-slot="head"><th t="secTime">时间</th><th t="secRequestID">请求 ID</th><th t="secRoute">路由模式</th><th t="secMethod">方法</th><th t="secIP">客户端 IP</th><th t="secCountry">国家代码</th><th t="secCoverage">检查范围</th><th t="secRules">规则与严重度</th></template>
-        {{if len(.Events.Items) == 0}}<tr><td x-empty-cell><div x-empty><span t="secNoEvents">没有符合条件的观察事件</span></div></td></tr>
-        {{else}}<tr x-for="event in .Events.Items"><td>{{dateTimeSecond(event.CreateTime)}}</td><td><code>{{event.RequestID}}</code></td><td><code>{{event.Route}}</code></td><td>{{event.Method}}</td><td>{{event.ClientIP}}</td><td>{{event.CountryCode}}</td><td>{{yield coverage(value=event.BodyInspection)}}</td><td><span x-for="match in event.Matches" class="badge">{{match.ID}} / {{match.Severity}}</span></td></tr>{{end}}
+        {{range _, event := .Events.Items}}
+        <tr><td>{{dateTimeSecond(event.CreateTime)}}</td><td><code>{{event.RequestID}}</code></td><td><code>{{event.Route}}</code></td><td>{{event.Method}}</td><td>{{event.ClientIP}}</td><td>{{event.CountryCode}}</td><td>{{yield coverage(value=event.BodyInspection)}}</td><td><span x-for="match in event.Matches" class="badge">{{match.ID}} / {{match.Severity}}</span></td></tr>
+        {{else}}
+        <tr><td x-empty-cell><div x-empty><span t="secNoEvents">没有符合条件的观察事件</span></div></td></tr>
+        {{end}}
     </table>
     <nav x-pagination :page=".Events.PageFacts" :path='.["req_path"]'></nav>
 </section>

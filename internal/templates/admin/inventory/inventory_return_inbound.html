@@ -36,12 +36,8 @@
                 <th t="odColRef">订单引用</th>
                 <th t="odColStatus">状态</th>
             </template>
-            {{if len(.List) == 0}}
-            <tr><td x-empty-cell>
-                <div x-empty><p class="empty-title" t="odRetEmpty">没有待退货入库单。</p></div>
-            </td></tr>
-            {{else}}
-            <tr x-for="e in .List">
+            {{range _, e := .List}}
+            <tr>
                 <td t:data-label="odColCode|入库单号"><code>{{e.Code}}</code></td>
                 <td t:data-label="odColRef|订单引用">{{e.SourceRef}}</td>
                 <td t:data-label="odColStatus|状态">
@@ -58,6 +54,8 @@
                     {{end}}
                 </td>
             </tr>
+            {{else}}
+            <tr x-empty-row t:title="odRetEmpty|没有待退货入库单。"></tr>
             {{end}}
         </table>
     </section>

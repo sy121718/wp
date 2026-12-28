@@ -27,7 +27,7 @@
             </li>
         </ol>
     </details>
-    <form x-if='canAccess("/admin/ai/skills/toggle", "POST") && canAccess("/admin/ai/skills", "GET") && (.Project == "" || canAccess("/api/project/list", "GET"))'
+    <form x-can x-if='.Project == "" || canAccess("/api/project/list", "GET")'
           data-write method="post" action="/admin/ai/skills/install" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-stack">
         {{csrfField()}}
         <input type="hidden" name="project" :value=".Project">

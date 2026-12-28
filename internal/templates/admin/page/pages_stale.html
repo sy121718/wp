@@ -1,6 +1,7 @@
 {* @route GET /admin/pages/stale *}
 {* admin/page/pages_stale.html — 全站待重建清单整页：列表页只留入口徽章，清单在这里，支持筛选与重建。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{t("pgImpactHeading", "全站待重建")}}{{end}}
 {{block body()}}
 {{canPublish := canAccess("/api/page/publish", "POST")}}
@@ -16,10 +17,7 @@
     <section x-if="len(.Projects) > 0" x-list-filter>
         <form class="filter-fields" method="get" action="/admin/pages/stale" data-auto-filter>
             {{if len(.Projects) > 1}}
-            <select x-field filter t:label="pgListFilterPrj|站点工程" class="form-select" id="stale-project-filter" name="project" :value="selectedProj">
-                    <option value="" t="pgStaleAllPrj">全部工程</option>
-                    <option x-for="prj in .Projects" :value="prj.ID">{{prj.Name}}</option>
-                </select>
+            {{yield projectFilter(id="stale-project-filter", projects=.Projects, selected=selectedProj, label=t("pgListFilterPrj", "站点工程"), emptyLabel=t("pgStaleAllPrj", "全部工程"))}}
             {{else}}
             <input type="hidden" name="project" :value="selectedProj">
             {{end}}
@@ -46,12 +44,8 @@
     <th t="pgListColStatus">状态</th>
 </template>
 
-                {{if len(.Rows) == 0}}
-                <tr><td x-empty-cell>
-                    <div x-empty><p class="empty-title" t="pgImpactNone">当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。</p></div>
-                </td></tr>
-                {{else}}
-                <tr x-for="p in .Rows">
+                {{range _, p := .Rows}}
+                <tr>
                     <td x-row-check :value='p.ID'></td>
                     <td t:data-label="pgListColPath|路径">{{if canViewDetail && (p.ProjectID ?? "") != ""}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}"><code>{{p.Path}}</code></a>{{else}}<code>{{p.Path}}</code>{{end}}</td>
                     <td class="text-mute" t:data-label="dashColProject|所属工程">{{p.ProjectName}}</td>
@@ -65,6 +59,8 @@
                         <a x-if="canEdit" class="btn btn-sm" :href='queryURL("/workbench", "id", p.ID)' t="pgListActEdit">编辑</a>
                     </td>
                 </tr>
+                {{else}}
+                <tr x-empty-row t:title="pgImpactNone|当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。"></tr>
                 {{end}}
                 </table>
         </form>

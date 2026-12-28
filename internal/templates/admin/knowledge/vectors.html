@@ -1,5 +1,6 @@
 {* @route GET /admin/knowledge/vectors *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "components/nav.html"}}
 {{block pageTitle()}}{{t("kbVector", "向量空间")}}{{end}}
 {{block body()}}
@@ -11,9 +12,7 @@
     <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/knowledge/vectors">
-                <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="kb-vectors-project" name="project" data-auto-submit :value="sel">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="kb-vectors-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"), srOnly=true, auto=true)}}
             </form>
         </div>
     </header>
@@ -58,7 +57,7 @@
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="kbNoSpaces">还没有向量空间</p></div></td></tr>
+                    <tr x-empty-row t:title="kbNoSpaces|还没有向量空间"></tr>
                     {{end}}
                 </table>
         {{else}}

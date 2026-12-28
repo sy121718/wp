@@ -68,14 +68,6 @@
                 <th x-for="l in langs">{{l}}</th>
                 <th t="lngLblUpdatedAt">更新时间</th>
             </template>
-            {{if len(rows) == 0}}
-            <tr><td x-empty-cell>
-                <div x-empty>
-                    <p class="empty-title" t="lngListEmptyTtl">没有匹配的词条</p>
-                    <div x-if=".HasFilter" class="empty-actions"><a class="btn" href="/admin/i18n" t="uiActionReset">重置</a></div>
-                </div>
-            </td></tr>
-            {{else}}
             {{range i, row := rows}}
             {{editLang := firstLang}}{{foundLang := false}}
             {{range _, cell := row.Cells}}
@@ -117,22 +109,27 @@
                 </td>
                 <td t:data-label="lngLblUpdatedAt|更新时间">{{row.UpdateTime}}</td>
             </tr>
-            {{end}}
+            {{else}}
+            <tr><td x-empty-cell>
+                <div x-empty>
+                    <p class="empty-title" t="lngListEmptyTtl">没有匹配的词条</p>
+                    <div x-if=".HasFilter" class="empty-actions"><a class="btn" href="/admin/i18n" t="uiActionReset">重置</a></div>
+                </div>
+            </td></tr>
             {{end}}
         </table>
         </div>
         {* 恢复默认的表单在表格外，通过 form 属性关联单元格按钮。 *}
-        {{if canManage}}{{if len(rows) > 0}}
-        {{range i, row := rows}}
-        {{range j, cell := row.Cells}}
-        <form x-if="cell.Customized && cell.HasDefault" id="i18n-restore-{{i}}-{{j}}" class="hidden-form" method="post" action="/api/i18n/save"
-              data-write-target="#i18n-write-result" data-write-swap="innerHTML"
-              t:data-confirm="lngRestoreAsk|恢复为该词条的出厂译文？运营改动会丢失。" data-write="restore" data-write-reload>
-            <input type="hidden" name="action" value="restoreDefault">
-            <input type="hidden" name="key" :value="row.Key">
-            <input type="hidden" name="lang" :value="cell.Lang">
-        </form>{{end}}
-        {{end}}{{end}}
+        {{if canManage}}{{range i, row := rows}}
+{{range j, cell := row.Cells}}
+<form x-if="cell.Customized && cell.HasDefault" id="i18n-restore-{{i}}-{{j}}" class="hidden-form" method="post" action="/api/i18n/save"
+      data-write-target="#i18n-write-result" data-write-swap="innerHTML"
+      t:data-confirm="lngRestoreAsk|恢复为该词条的出厂译文？运营改动会丢失。" data-write="restore" data-write-reload>
+    <input type="hidden" name="action" value="restoreDefault">
+    <input type="hidden" name="key" :value="row.Key">
+    <input type="hidden" name="lang" :value="cell.Lang">
+</form>{{end}}
+{{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
         {{end}}
     </section>

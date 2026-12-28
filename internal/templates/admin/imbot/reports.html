@@ -1,5 +1,6 @@
 {* admin/imbot/reports.html — 定时数据汇报与投递日志页。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("imRptTitle", "数据汇报") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -19,9 +20,7 @@
                             :src='route("admin.imbot.reportNew", "project", selectedProject)'
                             t:title="imRptNew|新建汇报任务">＋ <span t="imRptNew">新建汇报任务</span></button>
                     <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/imbot/reports">
-                        <select x-field filter sr-only t:label="imRptProject|所属站点" class="form-select" id="imbot-report-project" name="project" data-auto-submit :value="selectedProject">
-                            <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                        </select>
+                        {{yield projectFilter(id="imbot-report-project", projects=.Projects, selected=selectedProject, label=t("imRptProject", "所属站点"), srOnly=true, auto=true)}}
                     </form>
                 </template>
 
@@ -34,10 +33,8 @@
     <th t="imAiSummary">AI 经营简评</th>
     <th t="imRptLastRun">最近执行</th>
 </template>
-                    {{if len(.Jobs) == 0}}
-                    <tr x-empty-row t:title="imRptEmpty|还没有配置任何数据汇报任务。"></tr>
-                    {{else}}
-                    <tr x-for="j in .Jobs">
+                    {{range _, j := .Jobs}}
+                    <tr>
                         <td t:data-label="imRptName|任务名称">
                             <strong>{{j.Name}}</strong>
                             <div>{{if j.Status == 1}}<span x-badge tone="success" t="imStatOn">已启用</span>{{else}}<span x-badge tone="mute" t="imStatOff">已停用</span>{{end}}</div>
@@ -68,6 +65,8 @@
                             <button x-if="canDel" data-requires-js hidden type="submit" form="report-del-{{j.ID}}" class="btn btn-sm btn-danger" t="imActDel">删除</button>
                         </td>
                     </tr>
+                    {{else}}
+                    <tr x-empty-row t:title="imRptEmpty|还没有配置任何数据汇报任务。"></tr>
                     {{end}}
                 </table>
 
@@ -83,13 +82,10 @@
                 {{end}}
 
                 {{if canDel}}
-                <form x-for="j in .Jobs" data-write id="report-del-{{j.ID}}" method="post" action="/api/imbot/report/delete" class="hidden-form"
-                      data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                    {{csrfField()}}
+                <form x-for="j in .Jobs" x-action method="post" :id='sprintf("report-del-%v", j.ID)' action="/api/imbot/report/delete"
+                      hidden reload>
                     <input type="hidden" name="projectId" :value="selectedProject">
                     <input type="hidden" name="id" :value="j.ID">
-                    <div data-write-result hidden></div>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
                 </form>
                 {{end}}
             </section>
@@ -105,10 +101,8 @@
                     <th t="imLogColTit">标题</th>
                     <th t="imLogColStat">投递结果</th>
                     <th t="imLogColErr">失败原因</th></template>
-                    {{if len(.Logs) == 0}}
-                    <tr x-empty-row t:title="imLogEmpty|暂无投递记录。"></tr>
-                    {{else}}
-                    <tr x-for="l in .Logs">
+                    {{range _, l := .Logs}}
+                    <tr>
                         <td class="text-mute text-sm" t:data-label="imLogColTime|发送时间">{{dateTime(l.CreatedAt)}}</td>
                         <td t:data-label="imLogColType|业务类型">
                             <template x-switch="l.BizType">
@@ -125,6 +119,8 @@
                         </td>
                         <td class="text-mute text-sm" t:data-label="imLogColErr|失败原因">{{textOr(l.ErrorMsg, "—")}}</td>
                     </tr>
+                    {{else}}
+                    <tr x-empty-row t:title="imLogEmpty|暂无投递记录。"></tr>
                     {{end}}
                 </table>
                 {{if .Total > 0}}

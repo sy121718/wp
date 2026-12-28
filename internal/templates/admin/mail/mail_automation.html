@@ -35,17 +35,8 @@
 </template>
 
         {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 按权限列动态计算）。 *}
-        {{if len(.Items) == 0}}
-        <tr><td x-empty-cell>
-      <div x-empty>
-        <p class="empty-title" t="mlAutoEmptyHead">还没有流程</p>
-        <div x-if="canSaveAutomation" class="empty-actions">
-          <a class="btn btn-primary" href="{{ route("admin.mail.automationCanvas") }}">＋ {{ t("mlAutoNewLink", "新建流程") }}</a>
-        </div>
-      </div>
-        </td></tr>
-        {{else}}
-        <tr x-for="a in .Items">
+        {{range _, a := .Items}}
+        <tr>
           <td x-row-check form="automation-bulk-form" :value='a.ID'></td>
           <td t:data-label="mlAutoColName|名称">
             {{a.Name}}
@@ -78,6 +69,15 @@
             <button x-if="canDeleteAutomation" data-requires-js hidden type="submit" form="automation-del-{{a.ID}}" class="btn btn-sm btn-danger" t="mlAutoDelete">删除</button>
           </td>
         </tr>
+        {{else}}
+        <tr><td x-empty-cell>
+      <div x-empty>
+        <p class="empty-title" t="mlAutoEmptyHead">还没有流程</p>
+        <div x-if="canSaveAutomation" class="empty-actions">
+          <a class="btn btn-primary" href="{{ route("admin.mail.automationCanvas") }}">＋ {{ t("mlAutoNewLink", "新建流程") }}</a>
+        </div>
+      </div>
+        </td></tr>
         {{end}}
         </table>
   </section>
@@ -91,11 +91,8 @@
     <input type="hidden" name="id" :value="a.ID">
     <input type="hidden" name="status" :value="a.NextStatus">
   </form>
-  <form x-if="canDeleteAutomation" data-dirty-guard id="automation-del-{{a.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/automation/delete"
-        data-write-target="result" data-write-swap="innerHTML" data-write-reload
-        t:data-confirm="mlAutoAskDelete|删除流程？进行中的实例会先停止。">
-    <div data-write-result></div>
-    {{csrfField()}}
+  <form x-if="canDeleteAutomation" x-action method="post" :id='sprintf("automation-del-%v", a.ID)' action="/admin/mail/automation/delete"
+        hidden dirty-guard reload t:confirm="mlAutoAskDelete|删除流程？进行中的实例会先停止。">
     <input type="hidden" name="id" :value="a.ID">
   </form>
   {{end}}

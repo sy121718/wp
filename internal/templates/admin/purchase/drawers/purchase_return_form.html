@@ -27,10 +27,8 @@
             <th t="retColCost">原成本</th>
             <th t="retColQty">退货数量</th>
         </template>
-        <tr x-if="len(.Rows) == 0">
-            <td x-empty-cell>{{t("retEmpty", "本单还没有已收的 SKU")}}</td>
-        </tr>
-        <tr x-for="r in .Rows">
+        {{range _, r := .Rows}}
+        <tr>
             <td t:data-label="skuColCode|SKU 编码"><code>{{ r.SKUCode }}</code>
                 <input type="hidden" name="skuCode" :value="r.SKUCode">
                 <input type="hidden" name="receiptItemId" :value="r.ReceiptItemID">
@@ -42,6 +40,11 @@
             <td t:data-label="retColCost|原成本">{{ r.BaseUnitCost }}</td>
             <td t:data-label="retColQty|退货数量"><input class="form-input" type="number" name="quantity" value="0" min="0" :max='r.ReturnableQty' step="1"></td>
         </tr>
+        {{else}}
+        <tr>
+            <td x-empty-cell>{{t("retEmpty", "本单还没有已收的 SKU")}}</td>
+        </tr>
+        {{end}}
     </table>
     <select x-field t:label="retReasonType|常见退货原因" class="form-select" id="ret-reason-code" name="reasonCode">
         <option value="" t="retReasonPick">请选择或下方手填原因</option>

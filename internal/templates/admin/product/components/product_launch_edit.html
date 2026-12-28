@@ -49,7 +49,7 @@
         {{else if step.Key == "preview"}}
             {{yield launchStep(key=step.Key, state=step.State, title=t("pLaunchPreview", "预览已保存商品")) content}}
                 <p t="pLaunchLook">预览只读取保存后的内容。请检查主图、价格和规格，预览成功也要单独核对线上页面。</p>
-                <a x-if='canAccess("/api/presentation/preview", "POST")' class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.product.previewFrame", "project", projectID, "productId", item.ID) }}" t="pLaunchPreview">预览已保存商品</a>
+                <a x-can class="btn btn-sm" target="_blank" rel="noopener noreferrer" :href='route("admin.product.previewFrame", "project", projectID, "productId", item.ID)' t="pLaunchPreview">预览已保存商品</a>
             {{end}}
         {{else if step.Key == "status"}}
             {{yield launchStep(key=step.Key, state=step.State, title=t("pLaunchStatus", "上架状态"), target="#product-edit-status") content}}

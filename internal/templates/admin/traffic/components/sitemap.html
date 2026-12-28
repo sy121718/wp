@@ -37,7 +37,7 @@
             {{range _, r := .URLs}}
             <tr><td data-label="URL"><code>{{r.URL}}</code></td><td t:data-label="trfSitemapDate|最后修改">{{textOr(r.Lastmod, "—")}}</td></tr>
             {{else}}
-            <tr><td x-empty-cell><div x-empty><p class="empty-title" t="trfSitemapEmpty">Sitemap 为空</p></div></td></tr>
+            <tr x-empty-row t:title="trfSitemapEmpty|Sitemap 为空"></tr>
             {{end}}
         </table>
 <p x-if=".URLCount > .Shown" class="form-hint">{{.Shown}} / {{.URLCount}}</p>

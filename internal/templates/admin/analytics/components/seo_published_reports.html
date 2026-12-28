@@ -8,7 +8,8 @@
         <p class="form-help" t="auditLinkScope">只计本站可索引页面的可跟随链接，同一来源页只计一次；跳过自链接并解析本站有效重定向。</p>
         <table x-table>
             <template x-slot="head"><th t="seoColPath">路径</th><th t="auditFromPages">来源页数</th><th t="auditLinkState">判定</th><th t="auditSources">来源页面</th></template>
-            <tr x-for="page in .Inbound" :data-audit-path="page.Path">
+            {{range _, page := .Inbound}}
+            <tr :data-audit-path="page.Path">
                 <td><code>{{page.Path}}</code></td>
                 <td :data-audit-inbound="page.Inbound">{{page.Inbound}}<span x-if="!page.InboundKnown" t="auditObserved">（已观测）</span></td>
                 <td>
@@ -19,7 +20,9 @@
                 </td>
                 <td><details x-if="len(page.Sources) > 0"><summary t="auditSources">来源页面</summary><ul><li x-for="source in page.Sources"><code>{{source}}</code></li></ul></details></td>
             </tr>
-            <tr x-if="len(.Inbound) == 0" x-empty-row t:title="auditNoIndex|本次未读到可索引内容页。"></tr>
+            {{else}}
+            <tr x-empty-row t:title="auditNoIndex|本次未读到可索引内容页。"></tr>
+            {{end}}
         </table>
     </section>
     <section class="card card-body" data-audit-performance>
@@ -30,7 +33,8 @@
         <p x-if="!.Performance.DependenciesComplete" class="form-help" t="auditDepsPart">部分静态依赖、外部或动态请求无法穷尽；已确认字节不能作为完整资源总量。</p>
         <table x-table>
             <template x-slot="head"><th t="seoColPath">路径</th><th t="auditPageBytes">HTML / JS / CSS / 独立图片（字节）</th><th t="auditFirstPaint">首屏与延后声明</th><th t="auditResources">实际引用资源</th></template>
-            <tr x-for="page in .Performance.Pages" :data-perf-path="page.Path">
+            {{range _, page := .Performance.Pages}}
+            <tr :data-perf-path="page.Path">
                 <td><code>{{page.Path}}</code></td>
                 <td>{{page.HTMLBytes}} / {{page.JSBytes}} / {{page.CSSBytes}} / {{page.ImageBytes}}<p x-if="page.Unknown > 0">{{t("auditUnknownN", "另有 {count} 项资源字节未知。", map("count", page.Unknown))}}</p></td>
                 <td>{{t("auditLoadFacts", "阻塞脚本 {blocking}，defer/async/module {deferred}；图片 eager {eager}、lazy {lazy}、高优先级 {high}；字面量动态导入 {dynamic}。", map("blocking", page.BlockingScripts, "deferred", page.DeferredScripts, "eager", page.EagerImages, "lazy", page.LazyImages, "high", page.HighPriorityImages, "dynamic", page.DynamicImports))}}
@@ -58,7 +62,9 @@
                     </li></ul>
                 </details></td>
             </tr>
-            <tr x-if="len(.Performance.Pages) == 0" x-empty-row t:title="seoNoArtifacts|当前站点还没有可检查的产物。"></tr>
+            {{else}}
+            <tr x-empty-row t:title="seoNoArtifacts|当前站点还没有可检查的产物。"></tr>
+            {{end}}
         </table>
     </section>
 </div>

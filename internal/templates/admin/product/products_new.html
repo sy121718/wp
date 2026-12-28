@@ -10,7 +10,7 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
-            <a x-if='canAccess("/admin/products", "GET")' class="btn btn-ghost" href="{{ route("admin.product.index", "project", selectedProject) }}">← {{ t("tplBackToList", "返回商品列表") }}</a>
+            <a x-can class="btn btn-ghost" :href='route("admin.product.index", "project", selectedProject)'>← {{ t("tplBackToList", "返回商品列表") }}</a>
             {{if selectedProject != "" && canAccess("/api/ai/chat", "POST") && canAccess("/api/product/create", "POST")}}
             {{include "components/product_launch_new.html"}}
             {{end}}

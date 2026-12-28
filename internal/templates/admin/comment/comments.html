@@ -2,6 +2,7 @@
 {* 评论审核。批量提交 ids 和 status，单项提交 rows=id:status，优先于勾选项。
    服务允许重复审核，单项按钮仅为方便选择而隐藏当前值。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "../partials/list_export.html"}}
 
 {{block pageTitle()}}{{ t("cmtMenu", "评论审核") }}{{end}}
@@ -63,9 +64,7 @@
         {{end}}
         {{end}}
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/comments">
-            <select x-field filter t:label="uiFieldProject|站点工程" class="form-select" id="cm-project" name="project" data-auto-submit :value="selectedProject">
-                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+            {{yield projectFilter(id="cm-project", projects=.Projects, selected=selectedProject, auto=true)}}
         </form>
     </template>
         <form x-if="canBulk" id="comments-bulk-form" data-write method="post" action="/api/comment/review" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
@@ -88,8 +87,8 @@
     <th t="cmtColTime">提交时间</th>
 </template>
 
-                <tr x-if="len(.Rows) == 0" x-empty-row t:title="cmtNoComments|没有符合条件的评论。"></tr>
-                <tr x-for="r in .Rows">
+                {{range _, r := .Rows}}
+                <tr>
                     <td x-row-check form="comments-bulk-form" :value='r.ID'></td>
                     <td class="cell-wrap" t:data-label="cmtColBody|内容">
                         <span x-if="r.IsReply" x-badge tone="mute" t="cmtReplyBadge">回复</span>
@@ -121,6 +120,9 @@
                         <span x-if='r.ReviewedAt' class="form-hint">{{dateTime(r.ReviewedAt)}}{{if r.ReviewerID}} · #{{r.ReviewerID}}{{end}}</span>
                     </td>
                 </tr>
+                {{else}}
+                <tr x-empty-row t:title="cmtNoComments|没有符合条件的评论。"></tr>
+                {{end}}
                 </table>
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>

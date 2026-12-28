@@ -52,17 +52,8 @@
 </template>
 
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 按权限列动态计算）。 *}
-      {{if len(.Campaigns) == 0}}
-      <tr><td x-empty-cell>
-    <div x-empty>
-      <p class="empty-title" t="mlCampsEmpty">还没有活动</p>
-      <div x-if="canSaveCampaign" class="empty-actions">
-        <a class="btn btn-primary" :href='route("admin.mail.campaignsNew")'>＋ {{ t("mlCampNewHead", "新建活动") }}</a>
-      </div>
-    </div>
-      </td></tr>
-      {{else}}
-      <tr x-for="cp in .Campaigns">
+      {{range _, cp := .Campaigns}}
+      <tr>
         <td x-row-check form="campaign-bulk-form" :selectable="cp.CanDelete" :value="cp.ID"></td>
         <td t:data-label="mlCampsColName|名称"><a class="row-title-link" :href='route("admin.mail.campaign", "id", cp.ID)'>{{cp.Name}}</a></td>
         <td t:data-label="mlCampsColSt|状态">
@@ -97,6 +88,15 @@
           <button x-if="canDeleteCampaign && cp.CanDelete" data-requires-js hidden type="submit" form="campaign-del-{{cp.ID}}" class="btn btn-sm btn-danger" t="mlActionDelete">删除</button>
         </td>
       </tr>
+      {{else}}
+      <tr><td x-empty-cell>
+    <div x-empty>
+      <p class="empty-title" t="mlCampsEmpty">还没有活动</p>
+      <div x-if="canSaveCampaign" class="empty-actions">
+        <a class="btn btn-primary" :href='route("admin.mail.campaignsNew")'>＋ {{ t("mlCampNewHead", "新建活动") }}</a>
+      </div>
+    </div>
+      </td></tr>
       {{end}}
     </table>
     <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
@@ -112,11 +112,8 @@
     {{csrfField()}}
     <input type="hidden" name="id" :value="cp.ID">
   </form>
-  <form x-if="canDeleteCampaign && cp.CanDelete" data-dirty-guard id="campaign-del-{{cp.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/campaign/delete"
-        data-write-target="result" data-write-swap="innerHTML" data-write-reload
-        t:data-confirm="mlCampsDelAsk|删除该活动？投递记录与报表会一并消失。">
-    <div data-write-result></div>
-    {{csrfField()}}
+  <form x-if="canDeleteCampaign && cp.CanDelete" x-action method="post" :id='sprintf("campaign-del-%v", cp.ID)' action="/admin/mail/campaign/delete"
+        hidden dirty-guard reload t:confirm="mlCampsDelAsk|删除该活动？投递记录与报表会一并消失。">
     <input type="hidden" name="id" :value="cp.ID">
   </form>
   {{end}}

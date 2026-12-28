@@ -1,5 +1,6 @@
 {* @route GET /admin/orders/pending *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "components/order_actions.html"}}
 {{block pageTitle()}}{{t("owPending", "待处理订单")}}{{end}}
 {{block body()}}
@@ -8,9 +9,7 @@
     <section x-list-filter>
         <form x-if="len(.Projects) > 1" action="/admin/orders/pending" method="get" class="filter-fields" data-auto-filter>
             <input type="hidden" name="status" :value=".Status">
-            <select x-field filter t:label="owProject|站点工程" id="pending-project" name="project" :value="project" class="form-select">
-                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+            {{yield projectFilter(id="pending-project", projects=.Projects, selected=project, label=t("owProject", "站点工程"))}}
             <noscript><div class="filter-actions">
                 <button class="btn btn-sm" type="submit" t="owFilter">筛选</button>
             </div></noscript>

@@ -1,5 +1,6 @@
 {* @route GET /admin/customers/detail *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "components/customer_badges.html"}}
 {{block pageTitle()}}{{ t("custDtlHeading", "客户详情") }}{{end}}
 {{block body()}}
@@ -54,9 +55,7 @@
         {{if len(.Projects) > 1}}
         <form method="get" action="/admin/customers/detail" class="page-context">
             <input type="hidden" name="id" :value=".ID">
-            <select x-field filter sr-only t:label="uiFieldProject|站点工程" class="form-select" id="customer-detail-project" name="project" data-auto-submit :value=".SelectedProject">
-                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+            {{yield projectFilter(id="customer-detail-project", projects=.Projects, selected=.SelectedProject, srOnly=true, auto=true)}}
         </form>
         {{else}}
         <p><span x-badge tone="mute">{{range _, p := .Projects}}{{p.Name}}{{end}}</span></p>

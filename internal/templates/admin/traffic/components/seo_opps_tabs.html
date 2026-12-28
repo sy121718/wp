@@ -5,11 +5,7 @@
 {{rptHref := "/admin/traffic/reports"}}{{if proj != ""}}{{rptHref = queryURL("/admin/traffic/reports", "project", proj)}}{{end}}
 {{kwHref := "/admin/traffic/keywords"}}{{if proj != ""}}{{kwHref = queryURL("/admin/traffic/keywords", "project", proj)}}{{end}}
 <nav class="system-hub-tabs" t:aria-label="rptReports|报告与机会">
-    {{if canAccess("/api/analytics/summary", "GET")}}
     {{yield hubTab(href=rptHref, label=t("rptReports", "报告与机会"), active=(act == "reports"))}}
-    {{end}}
-    {{if canAccess("/admin/traffic/keywords", "GET")}}
     {{yield hubTab(href=kwHref, label=t("kwTitle", "关键词与机会"), active=(act == "keywords"))}}
-    {{end}}
 </nav>
 {{end}}

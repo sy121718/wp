@@ -105,7 +105,6 @@
                 <th t="crtRcvLogDetail">详情</th>
                 <th t="crtRcvLogOp">操作人</th>
             </template>
-            {{if len(.Logs) > 0}}
             {{range _, l := .Logs}}
             <tr>
                 <td t:data-label="crtRcvLogTime|时间">{{dateTime(l.CreateTime)}}</td>
@@ -132,7 +131,6 @@
                 </td>
                 <td t:data-label="crtRcvLogOp|操作人">{{textOr(l.OperatorName, "system")}}</td>
             </tr>
-            {{end}}
             {{else}}
             <tr x-empty-row t:title="crtRcvLogsEmpty|还没有挽回动作记录。"></tr>
             {{end}}

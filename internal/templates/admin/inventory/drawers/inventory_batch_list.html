@@ -25,10 +25,8 @@
                 <th t="batColBase">主币成本</th>
                 <th t="invColStatus">状态</th>
             </template>
-            {{if len(.Batches) == 0}}
-            <tr x-empty-row t:title="batEmpty|暂无批次记录"></tr>
-            {{else}}
-            <tr x-for="b in .Batches">
+            {{range _, b := .Batches}}
+            <tr>
                 <td t:data-label="batColNo|批次号"><code>{{b.BatchNo}}</code></td>
                 <td t:data-label="batColSrc|来源">
                     <template x-switch="b.SourceType">
@@ -53,6 +51,8 @@
                     </template>
                 </td>
             </tr>
+            {{else}}
+            <tr x-empty-row t:title="batEmpty|暂无批次记录"></tr>
             {{end}}
         </table>
     </section>
@@ -70,10 +70,8 @@
                 <th t="batColTotal">小计成本</th>
                 <th t="invChangeRemark">备注</th>
             </template>
-            {{if len(.Allocations) == 0}}
-            <tr x-empty-row t:title="batAllocEmpty|暂无批次追溯流水"></tr>
-            {{else}}
-            <tr x-for="al in .Allocations">
+            {{range _, al := .Allocations}}
+            <tr>
                 <td t:data-label="invTrCreatedAt|创建时间">{{dateTime(al.CreateTime)}}</td>
                 <td t:data-label="batColNo|批次号"><code>{{al.BatchNo}}</code></td>
                 <td t:data-label="batColAction|动作">
@@ -95,6 +93,8 @@
                 <td t:data-label="batColTotal|小计成本">{{fixed(al.TotalBaseCost, 4)}}</td>
                 <td t:data-label="invChangeRemark|备注">{{if al.Remark}}{{al.Remark}}{{else}}—{{end}}</td>
             </tr>
+            {{else}}
+            <tr x-empty-row t:title="batAllocEmpty|暂无批次追溯流水"></tr>
             {{end}}
         </table>
     </section>

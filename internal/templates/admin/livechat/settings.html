@@ -1,5 +1,6 @@
 {* admin/livechat/settings.html — 营销→客服设置（站点悬浮球外观、销售角色路由与超时AI兜底策略）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("lcSetTitle", "在线客服设置") }}{{end}}
 {{block body()}}
 {{st := .Settings}}
@@ -11,9 +12,7 @@
                 <p class="form-hint" t="lcSetSub">配置站点悬浮球开关与外观、销售角色池路由及超时自动兜底策略</p>
             </div>
             <form x-if="len(.Projects) > 1" class="form-inline" method="get" action="/admin/livechat/settings">
-                <select class="form-select" name="projectId" data-auto-submit :value=".ProjectID">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="livechat-settings-project", projects=.Projects, selected=.ProjectID, name="projectId", srOnly=true, auto=true)}}
             </form>
         </header>
         <p class="form-hint" t="lcPublishTip">首次开启或关闭悬浮球后，请重新发布站点页面使静态页面生效</p>

@@ -62,20 +62,8 @@
         <th t="mlRunUIResult">结果</th>
         <th t="mlRunUIDetail">详情</th>
       </template>
-      {{if len(.D.Timeline) == 0}}
-      <tr><td x-empty-cell>
-    <div x-empty>
-      <p class="empty-title" t="mlRunTimeEmpty">还没有执行记录</p>
-      {* 空态动作：这个空态只有一种成因（任务还没跑到 / 挂起中），用户能做的就是等一下再看，
-         所以给「刷新」而不是「返回列表」——返回是页头已有的动作，重复它等于没给下一步。
-         href="" 由浏览器解析为当前文档 URL（含 ?id=），即原地重载，不需要任何 JS。 *}
-      <div class="empty-actions">
-        <a class="btn" href="" t="mlRunTimeTry">刷新</a>
-      </div>
-    </div>
-      </td></tr>
-      {{else}}
-      <tr x-for="l in .D.Timeline">
+      {{range _, l := .D.Timeline}}
+      <tr>
         <td class="text-mute text-sm" t:data-label="mlRunUIColTime|时间">{{l.CreateTime}}</td>
         <td t:data-label="mlRunUIColNode|节点">{{l.NodeKey}}</td>
         <td class="text-sm" t:data-label="mlRunUIColType|类型">{{l.NodeType}}</td>
@@ -94,6 +82,18 @@
           {{end}}
         </td>
       </tr>
+      {{else}}
+      <tr><td x-empty-cell>
+    <div x-empty>
+      <p class="empty-title" t="mlRunTimeEmpty">还没有执行记录</p>
+      {* 空态动作：这个空态只有一种成因（任务还没跑到 / 挂起中），用户能做的就是等一下再看，
+         所以给「刷新」而不是「返回列表」——返回是页头已有的动作，重复它等于没给下一步。
+         href="" 由浏览器解析为当前文档 URL（含 ?id=），即原地重载，不需要任何 JS。 *}
+      <div class="empty-actions">
+        <a class="btn" href="" t="mlRunTimeTry">刷新</a>
+      </div>
+    </div>
+      </td></tr>
       {{end}}
     </table>
   </section>

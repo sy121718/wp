@@ -112,7 +112,13 @@ func TestRepositoryPreviewEscapeAndHistory(t *testing.T) {
 			}
 		}
 		for _, denied := range []string{"/admin/ai/skills/toggle", "/admin/ai/skills", "/api/project/list"} {
-			data["canAccess"] = func(path string, _ ...string) bool { return path != denied }
+			data["canAccess"] = func(path string, method ...string) bool {
+				if path == "/admin/ai/skills/install" {
+					// 安装路由同时要求技能启停和列表读取。
+					return len(method) == 1 && method[0] == "POST" && denied != "/admin/ai/skills/toggle" && denied != "/admin/ai/skills"
+				}
+				return path != denied
+			}
 			locked, err := render(t, reviewSet(t), "admin/ai/components/skill_preview.html", data)
 			if err != nil || strings.Contains(locked, `action="/admin/ai/skills/install"`) {
 				t.Error("撤权后仍有确认入口", denied, err)

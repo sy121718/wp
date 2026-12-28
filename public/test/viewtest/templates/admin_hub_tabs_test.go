@@ -24,7 +24,16 @@ func TestAdminRouteTabsKeepPermissionsAndCurrentLink(t *testing.T) {
 				t.Fatal(err)
 			}
 			vars := groupDRenderScope().VarMap()
-			vars.Set("canAccess", func(path, method string) bool { return method == "GET" && path == tc.grant })
+			vars.Set("canAccess", func(rawURL, method string) bool {
+				path, _, _ := strings.Cut(rawURL, "?")
+				switch path {
+				case "/admin/system", "/admin/system/google", "/admin/system/dataforseo", "/admin/system/extensions":
+					path = "/api/sysconfig/get"
+				case "/admin/inventory/reasons":
+					path = "/api/inventory/reason/list"
+				}
+				return method == "GET" && path == tc.grant
+			})
 			var buf strings.Builder
 			if err := tpl.Execute(&buf, vars, nil); err != nil {
 				t.Fatal(err)

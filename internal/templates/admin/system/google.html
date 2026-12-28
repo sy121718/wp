@@ -1,5 +1,6 @@
 {* @route GET /admin/system/google *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "components/system_tabs.html"}}
 {{block pageTitle()}}{{t("seoGoogle", "Google 授权")}}{{end}}
 {{block body()}}
@@ -10,9 +11,7 @@
     <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/system/google">
-                <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="google-project" name="project" data-auto-submit :value="sel">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="google-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"), srOnly=true, auto=true)}}
             </form>
         </div>
     </header>

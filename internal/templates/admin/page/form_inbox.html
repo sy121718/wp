@@ -1,12 +1,12 @@
 {* @route GET /admin/pages/form-inbox *}
 {* admin/page/form_inbox.html — 表单收件箱：支持单页实例查看与整站按工程/状态处理收件。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{t("formInbox", "表单收件")}}{{end}}
 {{block body()}}
 {{canNotify := canAccess("/admin/pages/form-inbox/notification-retry", "POST") && canAccess("/admin/pages/form-inbox", "GET")}}
 {{canUpdate := canAccess("/admin/pages/form-inbox/status", "POST")}}
 {{canDelete := canAccess("/api/page/delete", "POST")}}
-{{canExport := canAccess("/api/page/form-inbox/export", "GET")}}
 {{canBulk := canUpdate || canDelete}}
 {{hasActions := canUpdate}}
 {{box := .Inbox}}
@@ -23,9 +23,7 @@
             <select x-if="hasForms" x-field filter t:label="formInstance|发布表单实例" id="inbox-form" class="form-select" name="instance" :value="box.Instance"><option x-for="instance in box.Forms" :value="instance">{{instance}}</option></select>
         {{else if hasProjects}}
             {{if len(box.Projects) > 1}}
-            <select x-field filter t:label="pgListFilterPrj|站点工程" id="inbox-project" class="form-select" name="project" :value="box.ProjectID">
-                    <option x-for="prj in box.Projects" :value="prj.ID">{{prj.Name}}</option>
-                </select>
+            {{yield projectFilter(id="inbox-project", projects=box.Projects, selected=box.ProjectID, label=t("pgListFilterPrj", "站点工程"))}}
             {{else}}
             <input type="hidden" name="project" :value="box.ProjectID">
             {{end}}
@@ -48,7 +46,7 @@
     <section x-list-card>
     <template x-slot="actions">
         <span class="text-mute text-sm">{{box.ProjectName}}{{if box.PageID != ""}} · <code>{{box.Path}}</code> · {{box.Locale}}{{end}}</span>
-        <a x-if="canExport" class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "siteId",box.SiteID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status", curStatus) }}" t="formExportCsv">导出 CSV</a>
+        <a x-can class="btn btn-sm btn-ghost" :href='queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "siteId",box.SiteID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status", curStatus)' t="formExportCsv">导出 CSV</a>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", box.ProjectID) }}" t="pgListListHead">页面列表</a>
     </template>
         <form id="inbox-bulk-form"{{if canUpdate}} data-write method="post" action="/admin/pages/form-inbox/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload {{end}}>

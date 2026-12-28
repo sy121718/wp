@@ -3,6 +3,7 @@
    口径：语言可用、但页面内容还没译 —— 逐条处理（补译文，或把这一页从该语言撤下）。
    缺失数只给条数、不给百分比：misses 是渲染期取词未命中次数，candidates 是去重后的字段数。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{t("pgMissTitle", "内容缺译报告")}}{{end}}
 {{block body()}}
 {{projectID := .SelectedProject}}
@@ -15,9 +16,7 @@
 
     <section x-if="len(.Projects) > 1" x-list-filter>
         <form class="filter-fields" method="get" action="/admin/page-translation-misses" data-auto-filter>
-            <select x-field filter t:label="pgMissFilterPrj|站点工程" class="form-select" id="miss-project" name="project" :value="projectID">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+            {{yield projectFilter(id="miss-project", projects=.Projects, selected=projectID, label=t("pgMissFilterPrj", "站点工程"))}}
             <noscript><div class="filter-actions">
                 <button type="submit" class="btn btn-sm btn-primary" t="pgMissFltSubmit">查询</button>
             </div></noscript>
@@ -36,11 +35,9 @@
 </template>
 
                 {{if !projectID}}
-                <tr><td x-empty-cell><div x-empty><p class="empty-title" t="MsgTrProjNeeded">请先选择站点工程：缺译报告按工程统计</p></div></td></tr>
+                <tr x-empty-row t:title="MsgTrProjNeeded|请先选择站点工程：缺译报告按工程统计"></tr>
                 {{else if len(.Rows) == 0}}
-                <tr>
-                    <td x-empty-cell><div x-empty><p class="empty-title" t="pgMissEmpty">没有缺译的页面：所有已产出的语言都取到了译文。</p></div></td>
-                </tr>
+                <tr x-empty-row t:title="pgMissEmpty|没有缺译的页面：所有已产出的语言都取到了译文。"></tr>
                 {{else}}
                 <tr x-for="r in .Rows">
                     <td class="text-mono" t:data-label="pgMissColPage|页面">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", projectID, "id", r.PageID) }}">{{r.DraftPath}}</a>{{else}}{{r.DraftPath}}{{end}}</td>

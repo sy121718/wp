@@ -1,5 +1,5 @@
-{* 跨页面导航保留各自的路由和权限，只共享链接与当前项的呈现。 *}
+{* 跨页面标签按目标 GET 路由鉴权，调用页只提供链接、文案和当前项。 *}
 {{block hubTab(href, label, active)}}
-    <a :href="href" :class='classList("system-hub-tab", "is-active", active)'
+    <a x-if='canAccess(href, "GET")' :href="href" :class='classList("system-hub-tab", "is-active", active)'
        {{if active}}aria-current="page"{{end}}>{{label}}</a>
 {{end}}

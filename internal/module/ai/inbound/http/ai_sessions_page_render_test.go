@@ -163,6 +163,12 @@ func newAISessionsPageTestRouterWithAccess(t *testing.T, svc sessionServicePort,
 			}
 			return tok
 		},
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if method == "POST" && path == "/api/ai/provider/delete" {
+				return &pageview.Resource{Title: "删除供应商"}
+			}
+			return nil
+		},
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
 			return allowed[method+" "+path]
 		},
@@ -409,6 +415,7 @@ func TestAISessionsPageProviderCardExposesWriteControls(t *testing.T) {
 		`method="post" action="/api/ai/provider/save"`,
 		`method="post" action="/api/ai/provider/status"`,
 		`method="post" action="/api/ai/provider/delete"`, `data-write-swap="delete"`,
+		`id="ai-del-11"`, `form="ai-del-11"`, `data-write-target="#ai-provider-11"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("卡片缺少已授权写控件 %q", want)

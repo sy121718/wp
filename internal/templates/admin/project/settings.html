@@ -6,6 +6,7 @@
      · 短字段两列排布（.form-grid），长文本与次要能力进折叠区（.section-fold）；
      · 工程选择器只在多工程时渲染（唯一选项的下拉是纯占位）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "/ui/textarea.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/site-domains.css")'>
@@ -34,9 +35,7 @@
     <header x-if="hasSwitcher || canCreateProject" class="page-head">
         <div class="page-actions">
             <form x-if="hasSwitcher" class="page-context" method="get" action="/admin/settings">
-                <select x-field filter sr-only t:label="cfgFieldProject|站点工程" class="form-select" id="settings-project" name="project" data-auto-submit :value=".Selected">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="settings-project", projects=.Projects, selected=.Selected, label=t("cfgFieldProject", "站点工程"), srOnly=true, auto=true)}}
             </form>
             <a x-if="canCreateProject" class="btn btn-sm btn-primary" href="{{ route("admin.page.projectNew") }}" t="pgProjNewTitle">新建站点工程</a>
         </div>

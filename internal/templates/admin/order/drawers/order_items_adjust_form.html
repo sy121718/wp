@@ -15,13 +15,12 @@
 
     <p class="hint" t="odAdjHint">仅未出库行可修改数量或删除，已出库行自动锁定；未发待包方案将自动作废，收货地址与客户运费不变。</p>
 
-    <table x-table class="data-table data-table-wide" wrap-cls="table-wrap" data-oia-table>
+    <table x-table actions t:actionsLabel="ordColActions|操作" class="data-table data-table-wide" wrap-cls="table-wrap" data-oia-table>
         <template x-slot="head">
             <th t="ordColProduct">商品</th>
             <th t="ordColUnitPrice">单价</th>
             <th t="ordColQuantity">数量</th>
             <th t="odAdjShipped">已出库</th>
-            <th t="ordColActions">操作</th>
         </template>
         <tr x-for="row in .Rows"
                 data-oia-row
@@ -54,7 +53,7 @@
                            :aria-label='t("ordItemQty", "数量 {name}", map("name", row.ProductName))'>
                 </td>
                 <td t:data-label="odAdjShipped|已出库">{{row.ShippedQty}}</td>
-                <td t:data-label="ordColActions|操作">
+                <td x-row-actions>
                     {{if row.CanDelete}}
                     <button type="button" class="btn btn-sm btn-ghost" data-oia-remove t="odAdjRemove">移除</button>
                     {{else}}

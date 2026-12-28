@@ -1,5 +1,6 @@
 {* @route GET /admin/traffic *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
 {{end}}
@@ -26,9 +27,7 @@
             <form class="page-context" method="get" action="/admin/traffic" data-auto-filter>
                 <input type="hidden" name="view" :value="viewMode" data-view-input>
                 {{if len(.Projects) > 1}}
-                <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="traffic-project" name="project" :value="sel">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="traffic-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"), srOnly=true)}}
                 {{else}}
                 <input type="hidden" name="project" :value="sel">
                 {{end}}
@@ -91,12 +90,10 @@
     <th t="trfSiteUV">独立访客</th>
 </template>
 
-                            {{if len(paths) == 0}}
-                            <tr><td x-empty-cell>
-                                <div x-empty><p class="empty-title" t="trfEmpty">暂无数据</p></div>
-                            </td></tr>
+                            {{range _, p := paths}}
+                            <tr><td t:data-label="trfColPath|页面路径"><code>{{p.Path}}</code></td><td t:data-label="trfSitePV|总浏览数">{{p.Views}}</td><td t:data-label="trfSiteUV|独立访客">{{p.Visitors}}</td></tr>
                             {{else}}
-                            <tr x-for="p in paths"><td t:data-label="trfColPath|页面路径"><code>{{p.Path}}</code></td><td t:data-label="trfSitePV|总浏览数">{{p.Views}}</td><td t:data-label="trfSiteUV|独立访客">{{p.Visitors}}</td></tr>
+                            <tr x-empty-row t:title="trfEmpty|暂无数据"></tr>
                             {{end}}
                         </table>
                 {{pgPath := .["req_path"] ?? "/admin/traffic"}}
@@ -110,15 +107,15 @@
     <th t="trfTrailPages">浏览顺序（最近 8 页）</th>
 </template>
 
-                        {{if len(.Trails) == 0}}
-                            <tr><td x-empty-cell><div x-empty><p class="empty-title">{{rankEmptyTitle}}</p></div></td></tr>
+                        {{range _, trail := .Trails}}
+                        <tr>
+                            <td t:data-label="trfTrailLast|最后浏览时间">{{dateTimeSecond(trail.LastView)}}</td>
+                            <td class="cell-wrap" t:data-label="trfTrailPages|浏览顺序（最近 8 页）">
+                                {{range i, path := trail.Paths}}{{if i > 0}}&nbsp; {{end}}<code>{{i + 1}}. {{path}}</code>{{end}}
+                            </td>
+                        </tr>
                         {{else}}
-                            <tr x-for="trail in .Trails">
-                                <td t:data-label="trfTrailLast|最后浏览时间">{{dateTimeSecond(trail.LastView)}}</td>
-                                <td class="cell-wrap" t:data-label="trfTrailPages|浏览顺序（最近 8 页）">
-                                    {{range i, path := trail.Paths}}{{if i > 0}}&nbsp; {{end}}<code>{{i + 1}}. {{path}}</code>{{end}}
-                                </td>
-                            </tr>
+                        <tr x-empty-row :title="rankEmptyTitle"></tr>
                         {{end}}
                         </table>
             </div>
@@ -130,16 +127,14 @@
     <th t="trfSiteUV">独立访客</th>
 </template>
 
-                            {{if len(referrers) == 0}}
-                            <tr><td x-empty-cell>
-                                <div x-empty><p class="empty-title">{{rankEmptyTitle}}</p></div>
-                            </td></tr>
-                            {{else}}
-                            <tr x-for="r in referrers">
+                            {{range _, r := referrers}}
+                            <tr>
                                 <td t:data-label="trfTabRef|来源域">{{if r.Value == ""}}<span class="muted" t="trfRefNone">直接访问 / 无来源</span>{{else}}<code>{{r.Value}}</code>{{end}}</td>
                                 <td t:data-label="trfSitePV|总浏览数">{{r.Views}}</td>
                                 <td t:data-label="trfSiteUV|独立访客">{{r.Visitors}}</td>
                             </tr>
+                            {{else}}
+                            <tr x-empty-row :title="rankEmptyTitle"></tr>
                             {{end}}
                         </table>
             </div>
@@ -152,12 +147,10 @@
     <th t="trfSiteUV">独立访客</th>
 </template>
 
-                            {{if len(uaClasses) == 0}}
-                            <tr><td x-empty-cell>
-                                <div x-empty><p class="empty-title">{{rankEmptyTitle}}</p></div>
-                            </td></tr>
+                            {{range _, r := uaClasses}}
+                            <tr><td t:data-label="trfTabUA|设备分类"><code>{{r.Value}}</code></td><td t:data-label="trfSitePV|总浏览数">{{r.Views}}</td><td t:data-label="trfSiteUV|独立访客">{{r.Visitors}}</td></tr>
                             {{else}}
-                            <tr x-for="r in uaClasses"><td t:data-label="trfTabUA|设备分类"><code>{{r.Value}}</code></td><td t:data-label="trfSitePV|总浏览数">{{r.Views}}</td><td t:data-label="trfSiteUV|独立访客">{{r.Visitors}}</td></tr>
+                            <tr x-empty-row :title="rankEmptyTitle"></tr>
                             {{end}}
                         </table>
             </div>
@@ -170,16 +163,14 @@
     <th t="trfSiteUV">独立访客</th>
 </template>
 
-                            {{if len(langs) == 0}}
-                            <tr><td x-empty-cell>
-                                <div x-empty><p class="empty-title">{{rankEmptyTitle}}</p></div>
-                            </td></tr>
-                            {{else}}
-                            <tr x-for="r in langs">
+                            {{range _, r := langs}}
+                            <tr>
                                 <td t:data-label="trfTabLang|语言">{{if r.Value == ""}}<span class="muted" t="trfLangNone">未上报</span>{{else}}<code>{{r.Value}}</code>{{end}}</td>
                                 <td t:data-label="trfSitePV|总浏览数">{{r.Views}}</td>
                                 <td t:data-label="trfSiteUV|独立访客">{{r.Visitors}}</td>
                             </tr>
+                            {{else}}
+                            <tr x-empty-row :title="rankEmptyTitle"></tr>
                             {{end}}
                         </table>
             </div>
@@ -194,18 +185,16 @@
     <th t="trfPos">平均排名</th>
 </template>
 
-                            {{if len(topQueries) == 0}}
-                            <tr><td x-empty-cell>
-                                <div x-empty><p class="empty-title" t="trfEmpty">暂无数据</p></div>
-                            </td></tr>
-                            {{else}}
-                            <tr x-for="q in topQueries">
+                            {{range _, q := topQueries}}
+                            <tr>
                                 <td t:data-label="trfColQuery|搜索词">{{q.Key}}</td>
                                 <td t:data-label="trfClicks|点击">{{fixed(q.Clicks, 0)}}</td>
                                 <td t:data-label="trfImpr|曝光">{{fixed(q.Impressions, 0)}}</td>
                                 <td t:data-label="trfCtr|点击率">{{ratioPercent(q.CTR, 1)}}</td>
                                 <td t:data-label="trfPos|平均排名">{{fixed(q.Position, 1)}}</td>
                             </tr>
+                            {{else}}
+                            <tr x-empty-row t:title="trfEmpty|暂无数据"></tr>
                             {{end}}
                         </table>
             </div>

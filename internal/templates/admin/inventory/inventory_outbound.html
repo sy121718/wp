@@ -38,12 +38,8 @@
                 <th t="odColAddress">收货地址</th>
                 <th t="odColStatus">状态</th>
             </template>
-            {{if len(.List) == 0}}
-            <tr><td x-empty-cell>
-                <div x-empty><p class="empty-title" t="odOutEmpty">没有待出库单。</p></div>
-            </td></tr>
-            {{else}}
-            <tr x-for="e in .List">
+            {{range _, e := .List}}
+            <tr>
                 <td t:data-label="odColCode|出库单号"><code>{{e.Code}}</code></td>
                 <td t:data-label="odColRef|订单引用">{{e.SourceRef}}</td>
                 <td t:data-label="odColReceiver|收件人">{{e.ReceiverName}} {{e.ReceiverPhone}}</td>
@@ -62,6 +58,8 @@
                     {{end}}
                 </td>
             </tr>
+            {{else}}
+            <tr x-empty-row t:title="odOutEmpty|没有待出库单。"></tr>
             {{end}}
         </table>
     </section>

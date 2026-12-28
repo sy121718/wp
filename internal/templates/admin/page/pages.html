@@ -3,10 +3,10 @@
    新建页面 / 新建工程 / 全站待重建都是独立页，列表页不再承载任何表单。 *}
 {* Jet 方言：range 用 range 关键字；extends 相对本目录；range 内取词先把 t 存成变量。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{t("pgListListHead", "页面列表")}}{{end}}
 {{block body()}}
 
-{{canCreatePage := canAccess("/api/page/create", "POST")}}
 {{canCreateProject := canAccess("/api/project/create", "POST")}}
 {{canDelete := canAccess("/api/page/delete", "POST")}}
 {{canPublish := canAccess("/api/page/publish", "POST")}}
@@ -40,9 +40,7 @@
         <section x-if="len(.Projects) > 0" x-list-filter>
             <form class="filter-fields" method="get" action="/admin/pages" data-auto-filter>
                 {{if len(.Projects) > 1}}
-                <select x-field filter t:label="pgListFilterPrj|站点工程" class="form-select" id="project-filter" name="project" :value="selectedProject">
-                        <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                    </select>
+                {{yield projectFilter(id="project-filter", projects=.Projects, selected=selectedProject, label=t("pgListFilterPrj", "站点工程"))}}
                 {{else}}
                 <input type="hidden" name="project" :value="selectedProject">
                 {{end}}
@@ -101,25 +99,8 @@
     <th t="pgListUpdatedAt">更新时间</th>
 </template>
 
-                {{if len(.Pages) == 0}}
-                <tr><td x-empty-cell>
-                    <div x-empty>
-                        {{if .FilteredLang}}
-                        <p class="empty-title" t="pgNoLangTitle">这个语言下没有符合状态的页面</p>
-                        {{else if .FilteredProject}}
-                        <p class="empty-title" t="pgListNilPrjTtl">这个站点工程还没有页面</p>
-                        <div class="empty-actions">
-                            <a x-if="canCreatePage" class="btn btn-primary" href="{{ route("admin.page.new", "project", selectedProject) }}">＋ {{t("pgCreateHeading", "新建页面")}}</a>
-                            <a class="btn" href="{{ route("admin.page.index") }}" t="pgListFltReset">重置</a>
-                        </div>
-                        {{else}}
-                        <p class="empty-title" t="pgListEmptyTtl">还没有页面</p>
-                        <div x-if="len(.Projects) == 0 && canCreateProject" class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.projectNew") }}" t="pgProjNewSubmit">创建工程</a></div>
-                        {{end}}
-                    </div>
-                </td></tr>
-                {{else}}
-                <tr x-for="p in .Pages">
+                {{range _, p := .Pages}}
+                <tr>
                     <td x-row-check form="page-bulk-form" :value='p.ID'></td>
                     <td class="text-mono" t:data-label="pgListColPath|路径">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}">{{p.DraftPath}}</a>{{else}}{{p.DraftPath}}{{end}}</td>
                     <td t:data-label="pgListColKind|类型">
@@ -160,17 +141,32 @@
                         <button x-if="canDelete" type="submit" form="page-del-{{p.ID}}" class="btn btn-sm btn-danger" t="uiActionDelete">删除</button>
                     </td>
                 </tr>
+                {{else}}
+                <tr><td x-empty-cell>
+                    <div x-empty>
+                        {{if .FilteredLang}}
+                        <p class="empty-title" t="pgNoLangTitle">这个语言下没有符合状态的页面</p>
+                        {{else if .FilteredProject}}
+                        <p class="empty-title" t="pgListNilPrjTtl">这个站点工程还没有页面</p>
+                        <div class="empty-actions">
+                            <a x-can class="btn btn-primary" :href='route("admin.page.new", "project", selectedProject)'>＋ {{t("pgCreateHeading", "新建页面")}}</a>
+                            <a class="btn" href="{{ route("admin.page.index") }}" t="pgListFltReset">重置</a>
+                        </div>
+                        {{else}}
+                        <p class="empty-title" t="pgListEmptyTtl">还没有页面</p>
+                        <div x-if="len(.Projects) == 0 && canCreateProject" class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.projectNew") }}" t="pgProjNewSubmit">创建工程</a></div>
+                        {{end}}
+                    </div>
+                </td></tr>
                 {{end}}
                 </table>
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>
 
     {{range _, p := .Pages}}
-    <form x-if="canDelete" data-write id="page-del-{{p.ID}}" class="hidden-form" method="post" :action='queryURL("/admin/pages/delete", "project", selectedProject)' data-write-target="result" data-write-swap="innerHTML" data-write-reload
-          :data-confirm='t("pgDeleteAsk", "确定删除页面「{path}」？已发布的路径会从线上下线（旧链接直接 404）。", map("path", p.DraftPath))'>
-        {{csrfField()}}
+    <form x-if="canDelete" x-action method="post" :id='sprintf("page-del-%v", p.ID)' :action='queryURL("/admin/pages/delete", "project", selectedProject)'
+          hidden reload :confirm='t("pgDeleteAsk", "确定删除页面「{path}」？已发布的路径会从线上下线（旧链接直接 404）。", map("path", p.DraftPath))'>
         <input type="hidden" name="id" :value="p.ID">
-        <div data-write-result hidden></div>
     </form>
     {{end}}
 </div>

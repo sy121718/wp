@@ -1,4 +1,5 @@
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "../../site/components/growth_labels.html"}}
 
 {{block planForm(project, site, plan=nil)}}
@@ -38,9 +39,7 @@
 {{block body()}}<div class="stack">
 <div class="action-row">
 <form class="page-context" method="get" action="/admin/subscriptions">
-<select x-field filter t:label="uiFieldProject|站点工程" class="form-select" id="sub-project" name="projectId" data-auto-submit :value=".ProjectID">
-<option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-</select>
+{{yield projectFilter(id="sub-project", projects=.Projects, selected=.ProjectID, name="projectId", auto=true)}}
 <noscript>
 <button type="submit" class="btn" t="spChoose">切换</button>
 </noscript>

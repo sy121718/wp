@@ -1,5 +1,6 @@
 {* @route GET /admin/ai/skills *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "components/skill_fields.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/ai-skill.css")'>
@@ -20,10 +21,7 @@
         {{end}}
         <div x-if="len(.Projects) > 0" class="page-actions">
             <form class="page-context" method="get" action="/admin/ai/skills">
-                <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="skill-project" name="project" :value="sel">
-                    <option value="" t="skPersonal">个人空间</option>
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="skill-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"), srOnly=true, emptyLabel=t("skPersonal", "个人空间"))}}
                 <button class="btn" type="submit" t="trfApply">查看</button>
             </form>
         </div>
@@ -140,7 +138,7 @@
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="skNoSkills">还没有技能</p></div></td></tr>
+                    <tr x-empty-row t:title="skNoSkills|还没有技能"></tr>
                     {{end}}
                 </table>
             </section>
@@ -170,7 +168,7 @@
                         <td t:data-label="skColError|错误">{{if run.Error}}{{t("skRunFailed", "运行失败，请核对资料与权限后重试。")}}{{end}}</td>
                     </tr>
                     {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="skNoRuns">还没有运行记录</p></div></td></tr>
+                    <tr x-empty-row t:title="skNoRuns|还没有运行记录"></tr>
                     {{end}}
                 </table>
             </section>

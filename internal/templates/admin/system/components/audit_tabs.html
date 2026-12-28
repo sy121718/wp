@@ -3,15 +3,9 @@
 {{import "../../partials/hub_tab.html"}}
 {{block auditTabs(act="")}}
 <nav class="system-hub-tabs" t:aria-label="auditLogTitle|操作日志">
-    {{if canAccess("/admin/system/audit-logs", "GET")}}
     {{yield hubTab(href="/admin/system/audit-logs?tab=ops", label=t("auditTabOps", "操作日志"), active=(act == "ops"))}}
     {{yield hubTab(href="/admin/system/audit-logs?tab=settings", label=t("auditTabSet", "设置变更"), active=(act == "settings"))}}
-    {{end}}
-    {{if canAccess("/api/masterdata/change/list", "GET")}}
     {{yield hubTab(href="/admin/masterdata/changes", label=t("auditTabMd", "商品变更"), active=(act == "masterdata"))}}
-    {{end}}
-    {{if canAccess("/admin/payments/webhooks", "GET")}}
     {{yield hubTab(href="/admin/payments/webhooks", label=t("auditTabPay", "支付回调"), active=(act == "webhooks"))}}
-    {{end}}
 </nav>
 {{end}}

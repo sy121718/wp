@@ -1,6 +1,7 @@
 {* @route GET /admin/orders *}
 {* @route GET /admin/my/orders *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "../partials/enum_badge_class.html"}}
 {{import "components/order_status.html"}}
 {{block body()}}
@@ -84,9 +85,7 @@
     <section x-list-card>
         <template x-slot="actions">
             <form x-if="len(.Projects) > 1" class="page-context" method="get" :action="base">
-                <select x-field filter sr-only t:label="ordFieldProject|站点工程" class="form-select" id="orders-project" name="project" data-auto-submit :value="selectedProject">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="orders-project", projects=.Projects, selected=selectedProject, label=t("ordFieldProject", "站点工程"), srOnly=true, auto=true)}}
             </form>
             <button x-drawer-trigger
                     :src='queryURL("/admin/orders/import/new", "project", selectedProject)'
@@ -148,25 +147,8 @@
                     <th t="ordColCreatedAt">下单时间</th>
                 </template>
 
-                {{if len(.Orders) == 0}}
-                <tr><td x-empty-cell>
-                    {{if len(.Projects) == 0}}
-                    <div x-empty>
-                        <p class="empty-title" t="ordNoPrjHeading">还没有站点工程</p>
-                        <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="ordNoProjLink">页面管理</a></div>
-                    </div>
-                    {{else}}
-                    <div x-empty>
-                        <p class="empty-title">{{if selectedProject}}{{t("ordListEmptyPrj", "这个工程还没有订单")}}{{else}}{{t("ordListNilNoPrj", "还没有站点工程")}}{{end}}</p>
-                        <div class="empty-actions">
-                            <a x-can class="btn btn-primary" :href='route("admin.order.new", "project", selectedProject)'>＋ {{t("ordActionCreate", "代客建单")}}</a>
-                            <a x-if=".HasFilter" class="btn" :href="resetURL" data-order-filter-reset t="ordFilterReset">重置</a>
-                        </div>
-                    </div>
-                    {{end}}
-                </td></tr>
-                {{else}}
-                <tr x-for="o in .Orders">
+                {{range _, o := .Orders}}
+                <tr>
                     <td x-row-check form="ord-list-form" :value='o.ID'></td>
                     <td>
                         {{if .DetailAllowed[o.ID]}}
@@ -210,6 +192,23 @@
                     </td>
                     <td>{{dateTime(o.CreateTime)}}</td>
                 </tr>
+                {{else}}
+                <tr><td x-empty-cell>
+                    {{if len(.Projects) == 0}}
+                    <div x-empty>
+                        <p class="empty-title" t="ordNoPrjHeading">还没有站点工程</p>
+                        <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="ordNoProjLink">页面管理</a></div>
+                    </div>
+                    {{else}}
+                    <div x-empty>
+                        <p class="empty-title">{{if selectedProject}}{{t("ordListEmptyPrj", "这个工程还没有订单")}}{{else}}{{t("ordListNilNoPrj", "还没有站点工程")}}{{end}}</p>
+                        <div class="empty-actions">
+                            <a x-can class="btn btn-primary" :href='route("admin.order.new", "project", selectedProject)'>＋ {{t("ordActionCreate", "代客建单")}}</a>
+                            <a x-if=".HasFilter" class="btn" :href="resetURL" data-order-filter-reset t="ordFilterReset">重置</a>
+                        </div>
+                    </div>
+                    {{end}}
+                </td></tr>
                 {{end}}
         </table>
         <form x-if="canBulkStatus" id="ord-bulk-status-form" data-write method="post" action="/api/order/status"

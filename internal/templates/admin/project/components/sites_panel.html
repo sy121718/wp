@@ -37,94 +37,92 @@
     <th t="sitesColVer">版本</th>
 </template>
 
-                        {{if len(.Sites) == 0}}
-                            <tr><td x-empty-cell>
-                                <div x-empty><p class="empty-title" t="sitesEmpty">还没有站点</p></div>
-                            </td></tr>
-                        {{else}}
-                                <tr x-for="s in .Sites">
-                                    <td t:data-label="sitesColSite|站点">
-                                        <div class="sites-site-cell">
-                                            <div class="sites-site-title">
-                                                <strong>{{s.Name}}</strong>
-                                                <span x-if="s.IsDefault" x-badge tone="info" t="sitesDefMark">默认站</span>
+                        {{range _, s := .Sites}}
+                        <tr>
+                            <td t:data-label="sitesColSite|站点">
+                                <div class="sites-site-cell">
+                                    <div class="sites-site-title">
+                                        <strong>{{s.Name}}</strong>
+                                        <span x-if="s.IsDefault" x-badge tone="info" t="sitesDefMark">默认站</span>
+                                    </div>
+                                    <code x-if='s.Code != "default"' class="sites-site-code">{{s.Code}}</code>
+                                </div>
+                            </td>
+                            <td t:data-label="sitesColStat|状态">
+                                <template x-switch="s.Status">
+                                    <span x-case="active" x-badge tone="success" t="sitesStatAct">已启用</span>
+                                    <span x-case="draft" x-badge tone="warn" t="sitesStatDraft">草稿</span>
+                                    <span x-case="disabled" x-badge tone="mute" t="sitesStatDis">已停用</span>
+                                    <span x-default x-badge tone="mute">{{s.Status}}</span>
+                                </template>
+                            </td>
+                            <td t:data-label="sitesColDom|域名与证书" class="cell-wrap">
+                                {{if len(s.Domains) == 0}}
+                                    <span class="text-mute text-sm" t="sitesNoDom">未绑定域名</span>
+                                {{else}}
+                                    <div class="sites-domain-summary">
+                                            <div x-for="d in s.Domains" class="sites-domain-chip">
+                                                <code>{{d.Domain}}</code>
+                                                <span x-if="d.IsPrimary" x-badge tone="info" t="sitesPri">主域</span>
+                                                <template x-switch="d.VerifyStatus">
+                                                    <span x-case="verified" x-badge tone="success" t="sitesDnsOk">DNS 已验证</span>
+                                                    <span x-case="pending" x-badge tone="warn" t="sitesDnsPend">待验证 DNS</span>
+                                                    <span x-case="disabled" x-badge tone="mute" t="sitesDnsDis">已停用</span>
+                                                </template>
+                                                <template x-switch="d.CertStatus">
+                                                    <span x-case="ready" x-badge tone="success" t="sitesCertReady">证书有效</span>
+                                                    <span x-case="pending" x-badge tone="warn" t="sitesCertPend">签发中</span>
+                                                    <span x-case="error" x-badge tone="danger" t="sitesCertErr">证书异常</span>
+                                                    <span x-case="external" x-badge tone="info" t="sitesCertExt">外部托管</span>
+                                                </template>
+                                                <span x-if="d.CertExpiresAt" class="text-mute text-sm">{{dateTimeSecond(d.CertExpiresAt)}}</span>
                                             </div>
-                                            <code x-if='s.Code != "default"' class="sites-site-code">{{s.Code}}</code>
-                                        </div>
-                                    </td>
-                                    <td t:data-label="sitesColStat|状态">
-                                        <template x-switch="s.Status">
-                                            <span x-case="active" x-badge tone="success" t="sitesStatAct">已启用</span>
-                                            <span x-case="draft" x-badge tone="warn" t="sitesStatDraft">草稿</span>
-                                            <span x-case="disabled" x-badge tone="mute" t="sitesStatDis">已停用</span>
-                                            <span x-default x-badge tone="mute">{{s.Status}}</span>
-                                        </template>
-                                    </td>
-                                    <td t:data-label="sitesColDom|域名与证书" class="cell-wrap">
-                                        {{if len(s.Domains) == 0}}
-                                            <span class="text-mute text-sm" t="sitesNoDom">未绑定域名</span>
-                                        {{else}}
-                                            <div class="sites-domain-summary">
-                                                    <div x-for="d in s.Domains" class="sites-domain-chip">
-                                                        <code>{{d.Domain}}</code>
-                                                        <span x-if="d.IsPrimary" x-badge tone="info" t="sitesPri">主域</span>
-                                                        <template x-switch="d.VerifyStatus">
-                                                            <span x-case="verified" x-badge tone="success" t="sitesDnsOk">DNS 已验证</span>
-                                                            <span x-case="pending" x-badge tone="warn" t="sitesDnsPend">待验证 DNS</span>
-                                                            <span x-case="disabled" x-badge tone="mute" t="sitesDnsDis">已停用</span>
-                                                        </template>
-                                                        <template x-switch="d.CertStatus">
-                                                            <span x-case="ready" x-badge tone="success" t="sitesCertReady">证书有效</span>
-                                                            <span x-case="pending" x-badge tone="warn" t="sitesCertPend">签发中</span>
-                                                            <span x-case="error" x-badge tone="danger" t="sitesCertErr">证书异常</span>
-                                                            <span x-case="external" x-badge tone="info" t="sitesCertExt">外部托管</span>
-                                                        </template>
-                                                        <span x-if="d.CertExpiresAt" class="text-mute text-sm">{{dateTimeSecond(d.CertExpiresAt)}}</span>
-                                                    </div>
-                                            </div>
+                                    </div>
+                                {{end}}
+                            </td>
+                            <td t:data-label="sitesColLang|语言" class="tabular-nums">
+                                <span>{{textOr(s.DefaultLang, "-")}}</span>
+                                <span x-if="len(s.EnabledLangs) > 0" class="text-mute text-sm"> ({{len(s.EnabledLangs)}})</span>
+                            </td>
+                            <td t:data-label="sitesColVer|版本" class="text-mute tabular-nums">v{{s.ConfigVersion}}</td>
+                            <td x-row-actions>
+                                    <div class="sites-row-actions">
+                                        <button x-drawer-trigger x-can="POST /admin/sites/update" class="btn btn-sm btn-ghost"
+                                                :src='queryURL("/admin/sites/edit", "projectId", s.ProjectID, "siteId", s.ID)'
+                                                :title='t("siteEditNamed", "编辑站点：{name}", map("name", s.Name))'
+                                                t="uiActionEdit">编辑</button>
+                                        <button x-drawer-trigger class="btn btn-sm btn-ghost"
+                                                :src='queryURL("/admin/sites/domains", "projectId", s.ProjectID, "siteId", s.ID)'
+                                                :title='t("siteDomainsOf", "域名与证书：{name}", map("name", s.Name))'
+                                                t="sitesManageDom">域名</button>
+                                        {{if s.CanActivate && canActivateSite}}
+                                            <form x-action method="post" action="/admin/sites/activate" target="#sites-page" swap="outerHTML">
+                                                <input type="hidden" name="projectId" :value="s.ProjectID">
+                                                <input type="hidden" name="siteId" :value="s.ID">
+                                                <button class="btn btn-sm btn-primary" type="submit" t="sitesEnable">启用</button>
+                                            </form>
+                                        {{else if s.CanDisable && canDisableSite}}
+                                            <form x-action method="post" action="/admin/sites/disable" target="#sites-page" swap="outerHTML">
+                                                <input type="hidden" name="projectId" :value="s.ProjectID">
+                                                <input type="hidden" name="siteId" :value="s.ID">
+                                                <button class="btn btn-sm" type="submit" t="sitesDisable">停用</button>
+                                            </form>
                                         {{end}}
-                                    </td>
-                                    <td t:data-label="sitesColLang|语言" class="tabular-nums">
-                                        <span>{{textOr(s.DefaultLang, "-")}}</span>
-                                        <span x-if="len(s.EnabledLangs) > 0" class="text-mute text-sm"> ({{len(s.EnabledLangs)}})</span>
-                                    </td>
-                                    <td t:data-label="sitesColVer|版本" class="text-mute tabular-nums">v{{s.ConfigVersion}}</td>
-                                    <td x-row-actions>
-                                            <div class="sites-row-actions">
-                                                <button x-drawer-trigger x-can="POST /admin/sites/update" class="btn btn-sm btn-ghost"
-                                                        :src='queryURL("/admin/sites/edit", "projectId", s.ProjectID, "siteId", s.ID)'
-                                                        :title='t("siteEditNamed", "编辑站点：{name}", map("name", s.Name))'
-                                                        t="uiActionEdit">编辑</button>
-                                                <button x-drawer-trigger class="btn btn-sm btn-ghost"
-                                                        :src='queryURL("/admin/sites/domains", "projectId", s.ProjectID, "siteId", s.ID)'
-                                                        :title='t("siteDomainsOf", "域名与证书：{name}", map("name", s.Name))'
-                                                        t="sitesManageDom">域名</button>
-                                                {{if s.CanActivate && canActivateSite}}
-                                                    <form x-action method="post" action="/admin/sites/activate" target="#sites-page" swap="outerHTML">
-                                                        <input type="hidden" name="projectId" :value="s.ProjectID">
-                                                        <input type="hidden" name="siteId" :value="s.ID">
-                                                        <button class="btn btn-sm btn-primary" type="submit" t="sitesEnable">启用</button>
-                                                    </form>
-                                                {{else if s.CanDisable && canDisableSite}}
-                                                    <form x-action method="post" action="/admin/sites/disable" target="#sites-page" swap="outerHTML">
-                                                        <input type="hidden" name="projectId" :value="s.ProjectID">
-                                                        <input type="hidden" name="siteId" :value="s.ID">
-                                                        <button class="btn btn-sm" type="submit" t="sitesDisable">停用</button>
-                                                    </form>
-                                                {{end}}
-                                                <form x-if="s.CanSetDefault && canDefaultSite" x-action method="post" action="/admin/sites/default" target="#sites-page" swap="outerHTML">
-                                                        <input type="hidden" name="projectId" :value="s.ProjectID">
-                                                        <input type="hidden" name="siteId" :value="s.ID">
-                                                        <button class="btn btn-sm btn-ghost" type="submit" t="sitesSetDef">设为默认</button>
-                                                    </form>
-                                                <form x-if="s.CanDeleteDraft && canDeleteSite" x-action method="post" action="/admin/sites/delete" target="#sites-page" swap="outerHTML">
-                                                        <input type="hidden" name="projectId" :value="s.ProjectID">
-                                                        <input type="hidden" name="siteId" :value="s.ID">
-                                                        <button class="btn btn-sm btn-danger" type="submit" t="sitesDel">删除</button>
-                                                    </form>
-                                            </div>
-                                        </td>
-                                </tr>
+                                        <form x-if="s.CanSetDefault && canDefaultSite" x-action method="post" action="/admin/sites/default" target="#sites-page" swap="outerHTML">
+                                                <input type="hidden" name="projectId" :value="s.ProjectID">
+                                                <input type="hidden" name="siteId" :value="s.ID">
+                                                <button class="btn btn-sm btn-ghost" type="submit" t="sitesSetDef">设为默认</button>
+                                            </form>
+                                        <form x-if="s.CanDeleteDraft && canDeleteSite" x-action method="post" action="/admin/sites/delete" target="#sites-page" swap="outerHTML">
+                                                <input type="hidden" name="projectId" :value="s.ProjectID">
+                                                <input type="hidden" name="siteId" :value="s.ID">
+                                                <button class="btn btn-sm btn-danger" type="submit" t="sitesDel">删除</button>
+                                            </form>
+                                    </div>
+                                </td>
+                        </tr>
+                        {{else}}
+                        <tr x-empty-row t:title="sitesEmpty|还没有站点"></tr>
                         {{end}}
                     </table>
         </section>

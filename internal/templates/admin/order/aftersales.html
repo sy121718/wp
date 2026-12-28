@@ -1,5 +1,6 @@
 {* @route GET /admin/returns *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "components/aftersale_action.html"}}
 {{block pageTitle()}}{{t("owAftersale", "售后单")}}{{end}}
 {{block body()}}
@@ -10,7 +11,7 @@
     <section x-list-filter>
     <form id="as-filters" method="get" action="/admin/returns" class="filter-fields" data-auto-filter>
         {{if len(.Projects) > 1}}
-        <select x-field filter t:label="owProject|站点工程" id="as-project" name="project" class="form-select" :value="p"><option x-for="project in .Projects" :value="project.ID">{{project.Name}}</option></select>
+        {{yield projectFilter(id="as-project", projects=.Projects, selected=p, label=t("owProject", "站点工程"))}}
         {{else}}
         <input type="hidden" name="project" :value="p">
         {{end}}
@@ -50,7 +51,7 @@
             x-drawer-trigger size="wide"
             :src='queryURL("/admin/returns/new", "project", p)' t="owCreateAs">新建售后单</button>
 </template>
-    <table x-table class="data-table">
+    <table x-table actions t:actionsLabel="owActions|当前操作" class="data-table">
 <template x-slot="head">
     <th t="owAftersale">售后单</th>
     <th t="owOrderNo">订单号</th>
@@ -58,7 +59,6 @@
     <th t="owAsType">售后类型</th>
     <th t="owAsStage">来源阶段</th>
     <th t="owStatus">状态</th>
-    <th t="owActions">当前操作</th>
 </template>
 {{range _, row := .Rows}}
             <tr><td t:data-label="owAftersale|售后单"><a :href='queryURL(detailBase, "returnId", row.ID)' >{{row.ReturnNo}}</a></td><td t:data-label="owOrderNo|订单号">{{row.OrderNo}}</td><td t:data-label="owCustomer|客户 / 收件人">{{row.CustomerName}}</td>
@@ -74,7 +74,7 @@
                     <template x-default t="owRejected">已拒绝</template>
                 </template>
             </td>
-            <td class="row-actions" t:data-label="owActions|当前操作">
+            <td x-row-actions>
                 {{if row.CanRefund}}{{yield aftersaleAction(id=row.ID, refund=true)}}{{end}}
                 {{if row.CanCancel}}{{yield aftersaleAction(id=row.ID, refund=false)}}{{end}}
             </td></tr>

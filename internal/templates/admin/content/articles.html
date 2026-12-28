@@ -6,6 +6,7 @@
 {* Jet 方言：extends 相对本目录；range 用 range 关键字；map 取值用 ["key"]； *}
 {* range 内访问外层值先在 block 顶部存变量（Jet 的 dot 会被 range 改写）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "../partials/list_export.html"}}
 {{block pageTitle()}}{{ t("artsHeading", "文章") }}{{end}}
 {{block body()}}
@@ -52,9 +53,7 @@
     <form class="filter-fields" method="get" action="/admin/articles" data-auto-filter>
         <input type="hidden" name="limit" :value="limit">
         {{if len(projects) > 1}}
-        <select x-field filter t:label="artsProject|工程" class="form-select" id="article-filter-project" name="projectId" :value="projectID">
-                <option x-for="p in projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+        {{yield projectFilter(id="article-filter-project", projects=projects, selected=projectID, name="projectId", label=t("artsProject", "工程"))}}
         {{else}}
         <input type="hidden" name="projectId" :value="projectID">
         {{end}}
@@ -209,12 +208,10 @@
 
     {* 行内删除表单放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。 *}
     {{if !.Empty && canDelete}}
-    <form x-for="r in rows" data-write id="article-del-{{r.ID}}" class="hidden-form" method="post" :action='withQuery("/admin/articles/delete", .FilterQuery ?? "")' data-write-target="result" data-write-swap="innerHTML" data-write-reload
-          t:data-confirm="artsDelConfirm|删除这篇文章？引用它的页面会在下次构建时失去内容。">
-        {{csrfField()}}
+    <form x-for="r in rows" x-action method="post" :id='sprintf("article-del-%v", r.ID)' :action='withQuery("/admin/articles/delete", .FilterQuery ?? "")'
+          hidden reload t:confirm="artsDelConfirm|删除这篇文章？引用它的页面会在下次构建时失去内容。">
         <input type="hidden" name="projectId" :value="r.ProjectID">
         <input type="hidden" name="id" :value="r.ID">
-        <div data-write-result hidden></div>
     </form>
     {{end}}
 

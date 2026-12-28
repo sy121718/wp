@@ -19,10 +19,8 @@
     <th t="poBillState">状态</th>
 </template>
 
-            {{if len(.UnpaidBills) == 0}}
-            <tr><td x-empty-cell>{{ t("poBillEmpty", "没有未结账单。") }}</td></tr>
-            {{else}}
-            <tr x-for="b in .UnpaidBills">
+            {{range _, b := .UnpaidBills}}
+            <tr>
                 <td t:data-label="poBillNo|账单号"><code>{{ b.BillNo }}</code></td>
                 <td t:data-label="supplier|供应商">{{textOr(b.SourceName, "—")}}</td>
                 <td t:data-label="purchaseOrderNo|采购单号">{{textOr(b.OrderID, "—")}}</td>
@@ -44,6 +42,8 @@
                             :src='queryURL("/admin/inventory/purchases/payment-form", "project", selectedProject, "sourceId", b.SourceID, "billId", b.ID, "orderId", b.OrderID)' t="poPayDrawer">登记付款</button>
                 </td>
             </tr>
+            {{else}}
+            <tr><td x-empty-cell>{{ t("poBillEmpty", "没有未结账单。") }}</td></tr>
             {{end}}
             </table>
 </section>

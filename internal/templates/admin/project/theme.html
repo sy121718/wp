@@ -7,6 +7,7 @@
 {* Jet 方言：range 用 range 关键字；方法调用圆括号；extends 相对本目录。
    文案走 t(key, 中文兜底)：range 内取词先用块顶变量 tr，避免依赖 range 的上下文行为。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("themeHeading", "主题管理") }}{{end}}
 {{block body()}}
 
@@ -25,9 +26,7 @@
     <header x-if="len(.Projects) > 1 || (len(.Projects) > 0 && canCreate)" class="page-head">
         <div class="page-actions">
             <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/themes">
-                <select x-field filter sr-only t:label="uiFieldProject|站点工程" class="form-select" id="themes-project" name="project" data-auto-submit :value="selectedProject">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="themes-project", projects=.Projects, selected=selectedProject, srOnly=true, auto=true)}}
             </form>
             {* 新建走右侧抽屉：表单本体在页面底部的 <template>（layout 提供抽屉外壳、drawer.js 克隆内容）。
                原生表单自带 csrf_token 隐藏域。 *}
@@ -58,7 +57,20 @@
 </template>
 
                 {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 随 hasActions 动态计算）。 *}
-                {{if len(.Themes) == 0}}
+                {{range _, theme := .Themes}}
+                <tr>
+                    <td t:data-label="themeColName|名称"><a class="row-title-link" t:title="themeActionCfg|设置" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}"><strong>{{theme.Name}}</strong></a></td>
+                    <td t:data-label="themeColStatus|状态">
+                        <span x-badge tone="mute" t="themeSkinPreset">皮肤样板</span>
+                    </td>
+                    <td class="text-mute text-sm" t:data-label="themeCreatedAt|创建时间">{{theme.CreatedAt}}</td>
+                    <td class="text-mute text-sm" t:data-label="themeUpdatedAt|更新时间">{{theme.UpdatedAt}}</td>
+                    <td x-row-actions>
+                        <a x-if="canListSites" class="btn btn-sm" :href='queryURL("/admin/sites", "projectId", theme.ProjectID)' t="themeUseForSite">用作本站外观</a>
+                        <button x-if="canDelete" type="submit" form="theme-del-{{theme.ID}}" class="btn btn-sm btn-danger" t="themeActDelete">删除</button>
+                    </td>
+                </tr>
+                {{else}}
                 <tr><td x-empty-cell>
         <div x-empty>
             {* 空态三段（02-O theme 任务 3）：title 只说「缺什么」，desc 说「主题是什么、首个主题会怎样」，
@@ -72,31 +84,16 @@
             </div>
         </div>
                 </td></tr>
-                {{else}}
-                <tr x-for="theme in .Themes">
-                    <td t:data-label="themeColName|名称"><a class="row-title-link" t:title="themeActionCfg|设置" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}"><strong>{{theme.Name}}</strong></a></td>
-                    <td t:data-label="themeColStatus|状态">
-                        <span x-badge tone="mute" t="themeSkinPreset">皮肤样板</span>
-                    </td>
-                    <td class="text-mute text-sm" t:data-label="themeCreatedAt|创建时间">{{theme.CreatedAt}}</td>
-                    <td class="text-mute text-sm" t:data-label="themeUpdatedAt|更新时间">{{theme.UpdatedAt}}</td>
-                    <td x-row-actions>
-                        <a x-if="canListSites" class="btn btn-sm" :href='queryURL("/admin/sites", "projectId", theme.ProjectID)' t="themeUseForSite">用作本站外观</a>
-                        <button x-if="canDelete" type="submit" form="theme-del-{{theme.ID}}" class="btn btn-sm btn-danger" t="themeActDelete">删除</button>
-                    </td>
-                </tr>
                 {{end}}
                 </table>
     </section>
 
     {* 行内表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套在 <td> 里）。 *}
     {{if canDelete}}
-    <form x-for="theme in .Themes" data-write id="theme-del-{{theme.ID}}" method="post" :action='queryURL("/admin/themes/delete", "project", theme.ProjectID)' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
-          :data-confirm='t("skinDeleteAsk", "确定删除皮肤「{name}」？删除皮肤样板不会影响已经拷贝该外观的站点。", map("name", theme.Name))'>
-        {{csrfField()}}
+    <form x-for="theme in .Themes" x-action method="post" :id='sprintf("theme-del-%v", theme.ID)' :action='queryURL("/admin/themes/delete", "project", theme.ProjectID)'
+          hidden reload :confirm='t("skinDeleteAsk", "确定删除皮肤「{name}」？删除皮肤样板不会影响已经拷贝该外观的站点。", map("name", theme.Name))'>
         <input type="hidden" name="id" :value="theme.ID">
         <input type="hidden" name="projectId" :value="theme.ProjectID">
-        <div data-write-result hidden></div>
     </form>
     {{end}}
     {{end}}

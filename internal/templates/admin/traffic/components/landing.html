@@ -9,17 +9,15 @@
     <th t="trfKeyEvents">关键事件</th>
 </template>
 
-            {{if len(.Rows) == 0}}
-            <tr><td x-empty-cell>
-                <div x-empty><p class="empty-title" t="trfEmpty">暂无数据</p></div>
-            </td></tr>
-            {{else}}
-            <tr x-for="r in .Rows">
+            {{range _, r := .Rows}}
+            <tr>
                 <td t:data-label="trfColPath|页面路径">{{r.Key}}</td>
                 <td t:data-label="trfSessions|会话">{{fixed(r.Sessions, 0)}}</td>
                 <td t:data-label="trfUsers|日均用户">{{fixed(r.Users, 0)}}</td>
                 <td t:data-label="trfEngaged|互动会话">{{fixed(r.Engaged, 0)}}</td>
                 <td t:data-label="trfKeyEvents|关键事件">{{fixed(r.KeyEvents, 0)}}</td>
             </tr>
+            {{else}}
+            <tr x-empty-row t:title="trfEmpty|暂无数据"></tr>
             {{end}}
         </table>

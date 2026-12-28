@@ -16,6 +16,7 @@
      · **失败不重渲整页**：原生写表单提交失败经 `pkg/view` 的失败出口落进
        `[data-write-status]` / `[data-write-result]`，页面顶部只保留一条装载失败提示。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("ordNewHeading", "代客建单") }}{{end}}
 {{block body()}}
 
@@ -26,9 +27,7 @@
     <header class="page-head">
         <div class="page-actions">
             <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/orders/new">
-                <select x-field filter sr-only t:label="uiFieldProject|站点工程" class="form-select" id="order-new-project" name="project" data-auto-submit>
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="order-new-project", projects=.Projects, selected=selectedProject, srOnly=true, auto=true)}}
             </form>
             <a class="btn btn-ghost" href="{{ route("admin.order.index", "project", selectedProject) }}" t="ordNewActBack">返回订单列表</a>
         </div>

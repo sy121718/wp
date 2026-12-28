@@ -1,6 +1,7 @@
 {* @route GET /admin/customers/churn *}
 {* admin/user/customer_churn.html — 客户流失与弃购监控工作台：流失明细 / 下单失败取消 / 弃购与挽回追踪。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("custChurnTitle", "流失与弃购监控") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -17,9 +18,7 @@
         <form class="filter-fields" method="get" action="/admin/customers/churn" data-auto-filter>
             <input type="hidden" name="tab" :value="tab">
             {{if len(.Projects) > 1}}
-            <select x-field filter t:label="crtAdvProject|站点工程" class="form-select" id="cc-project" name="project" :value="selectedProject">
-                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+            {{yield projectFilter(id="cc-project", projects=.Projects, selected=selectedProject, label=t("crtAdvProject", "站点工程"))}}
             {{else}}
             <input type="hidden" name="project" :value="selectedProject">
             {{end}}
@@ -91,7 +90,6 @@
                 <th class="col-num" t="custChurnColCnt">历史成交单数</th>
                 <th class="col-num" t="custChurnColAmt">历史成交总额</th>
             </template>
-            {{if len(.ChurnRows) > 0}}
             {{range _, r := .ChurnRows}}
             <tr>
                 <td t:data-label="custChnCust|客户">
@@ -115,7 +113,6 @@
                 <td class="col-num" t:data-label="custChurnColCnt|历史成交单数">{{r.HistoryOrderCount}}</td>
                 <td class="col-num" t:data-label="custChurnColAmt|历史成交总额">{{money(r.HistoryAmount, currencyPrefix(r.Currency))}}</td>
             </tr>
-            {{end}}
             {{else}}
             <tr x-empty-row t:title="custChurnEmpty|当前区间没有符合条件的流失客户。"></tr>
             {{end}}
@@ -145,7 +142,6 @@
                 <th class="col-num" t="crtAdvTotal">金额</th>
                 <th t="custChurnOrdAt">下单时间</th>
             </template>
-            {{if len(.FailedRows) > 0}}
             {{range _, r := .FailedRows}}
             <tr>
                 <td t:data-label="custChurnOrdNo|订单号">
@@ -172,7 +168,6 @@
                 <td class="col-num" t:data-label="crtAdvTotal|金额">{{money(r.Total, currencyPrefix(r.Currency))}}</td>
                 <td t:data-label="custChurnOrdAt|下单时间">{{dateTime(r.CreatedAt)}}</td>
             </tr>
-            {{end}}
             {{else}}
             <tr x-empty-row t:title="custChnFailEmp|当前条件下没有下单失败或已取消订单。"></tr>
             {{end}}
@@ -207,7 +202,6 @@
                 <th t="custChnProg">挽回进展</th>
                 <th t="crtAdvLast">最后活跃</th>
             </template>
-            {{if len(.AbandonedRows) > 0}}
             {{range _, r := .AbandonedRows}}
             <tr>
                 <td t:data-label="custChnCust|客户">
@@ -244,7 +238,6 @@
                             t:title="crtRcvLogsTitle|挽回记录">{{ t("crtRcvLogsBtn", "挽回记录") }}{{if r.RecoveryLogCount > 0}} ({{r.RecoveryLogCount}}){{end}}</button>
                 </td>
             </tr>
-            {{end}}
             {{else}}
             <tr x-empty-row t:title="custChnAbdEmp|当前条件下没有弃购记录。"></tr>
             {{end}}

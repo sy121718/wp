@@ -22,7 +22,7 @@
             {{yield productStatus(status=p.Status)}}
         </div>
         <div class="page-actions">
-            <a x-if='canAccess("/admin/translations", "GET")' class="btn btn-ghost" data-translate-entity="product" target="_blank" rel="noopener noreferrer"
+            <a x-can class="btn btn-ghost" data-translate-entity="product" target="_blank" rel="noopener noreferrer"
                :href='route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", p.ID)' t="trEditSaved">翻译已保存内容</a>
             <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
             <button x-drawer-trigger class="btn btn-ghost"
@@ -42,23 +42,19 @@
             <div x-data-item t:label="pVars|变体数" :value="p.VariantCount"></div>
             <div x-data-item t:label="pPriceRange|价格区间">{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</div>
             <div x-data-item t:label="pAttrsTitle|属性引用">
-                {{if len(p.Attributes) == 0}}
-                <span class="text-mute">—</span>
-                {{else}}
                 {{range _, a := p.Attributes}}
                 <span x-badge :tone='(a.IsVariation) ? "info" : "mute"'>
                     {{if a.IsVariation}}{{t("pAttrVarBadge", "{name}（参与变体） × {count}", map("name", a.Name, "count", a.ValueCount))}}{{else}}{{t("pAttrBadge", "{name} × {count}", map("name", a.Name, "count", a.ValueCount))}}{{end}}
                 </span>
-                {{end}}
+                {{else}}
+                <span class="text-mute">—</span>
                 {{end}}
             </div>
             <div x-data-item t:label="pCats|分类">
-                {{if len(p.Categories) > 0}}
-                    {{range i, c := p.Categories}}
-                        {{if i > 0}}、{{end}}{{c.Name}}
-                    {{end}}
+                {{range i, c := p.Categories}}
+                    {{if i > 0}}、{{end}}{{c.Name}}
                 {{else}}
-                    —
+                —
                 {{end}}
             </div>
             <div x-data-item t:label="pBrand|品牌" :value='p.Brand.Name ?? "—"'></div>
@@ -141,8 +137,8 @@
     <th t="pStock">库存</th>
 </template>
 
-                <tr x-if="len(p.Variants) == 0"><td x-empty-cell><span class="text-mute text-sm" t="pVarsEmpty">这个商品还没有变体。</span></td></tr>
-                <tr x-for="v in p.Variants">
+                {{range _, v := p.Variants}}
+                <tr>
                     <td data-label="SKU"><code>{{v.SKUCode}}</code></td>
                     <td t:data-label="pSpec|规格"><span :data-product-spec="v.ID"></span></td>
                     <td t:data-label="pPrice|折扣价">{{amount(v.Price)}}{{if v.BelowCost}} <span x-badge tone="warning" t="pBelowCostBadge">低于成本</span>{{end}}</td>
@@ -154,6 +150,9 @@
                         <a x-if="canViewStock" class="btn btn-sm" href="{{ queryURL(route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode), "returnUrl", queryURL("/admin/products/detail", "project", selectedProject, "product", p.ID)) }}" t="pVarStockLink">各仓库存</a>
                     </td>
                 </tr>
+                {{else}}
+                <tr><td x-empty-cell><span class="text-mute text-sm" t="pVarsEmpty">这个商品还没有变体。</span></td></tr>
+                {{end}}
                 </table>
     </section>
 
@@ -173,12 +172,15 @@
     <th t="pRatingsTime">时间</th>
 </template>
 
-                <tr x-if="len(p.Rating.Items) == 0"><td x-empty-cell>{{ t("pRatingsEmpty", "这个商品还没有评分。") }}</td></tr>
-                <tr x-for="r in p.Rating.Items">
+                {{range _, r := p.Rating.Items}}
+                <tr>
                     <td t:data-label="pRating|评分"><span :data-product-rating="r.Score">{{amount(r.Score)}}</span></td>
                     <td t:data-label="pRatingsSrc|来源">{{r.Source}}</td>
                     <td t:data-label="pRatingsTime|时间">{{dateTime(r.CreatedAt)}}</td>
                 </tr>
+                {{else}}
+                <tr><td x-empty-cell>{{ t("pRatingsEmpty", "这个商品还没有评分。") }}</td></tr>
+                {{end}}
                 </table>
     </section>
 

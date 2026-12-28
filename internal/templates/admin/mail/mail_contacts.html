@@ -72,7 +72,31 @@
     <th t="mlMktCtConsSrc">同意来源</th>
 </template>
 
-      {{if len(.Contacts) == 0}}
+      {{range _, c := .Contacts}}
+      <tr>
+        <td x-row-check form="contacts-ids" :value='c.ID'></td>
+        <td t:data-label="mlMktCtColEmail|邮箱">{{c.Email}}</td>
+        <td t:data-label="mlMktCtColName|姓名">{{if c.Name == ""}}<span class="text-mute">—</span>{{else}}{{c.Name}}{{end}}</td>
+        <td t:data-label="mlMktCtColSt|状态">
+          <template x-switch="c.Status">
+            <span x-case="subscribed" x-badge tone="success" t="mlMktStatusSub">已订阅</span>
+            <span x-case="pending" x-badge tone="mute" t="mlMktStatusPend">待确认</span>
+            <span x-case="unsubscribed" x-badge tone="mute" t="mlMktStUnsub">已退订</span>
+            <span x-default x-badge tone="warning">{{c.Status}}</span>
+          </template>
+        </td>
+        <td t:data-label="mlMktCtColTags|标签">{{range _, tg := c.Tags}}<span x-badge tone="mute">{{tg}}</span>
+{{else}}
+<span class="text-mute">—</span>
+{{end}}</td>
+        <td class="text-mute text-sm" t:data-label="mlMktCtColSrc|来源">{{if c.Source == ""}}—{{else}}{{c.Source}}{{end}}</td>
+        <td class="text-sm" t:data-label="mlMktCtConsSrc|同意来源">{{if c.ConsentSource == ""}}<span class="text-mute">—</span>{{else}}{{c.ConsentSource}}{{end}}</td>
+        <td x-row-actions>
+          <a x-if="canSaveContact" class="btn btn-sm btn-ghost" href="{{ route("admin.mail.contactsEdit", "id", c.ID) }}" t="mlCtFormEdit">编辑</a>
+          <button x-if="canDeleteContact" type="submit" form="contact-del-{{c.ID}}" class="btn btn-sm btn-ghost" data-requires-js hidden t="mlActionDelete">删除</button>
+        </td>
+      </tr>
+      {{else}}
       <tr><td x-empty-cell>
     <div x-empty>
       {{if .HasFilter}}
@@ -89,27 +113,6 @@
       {{end}}
     </div>
       </td></tr>
-      {{else}}
-      <tr x-for="c in .Contacts">
-        <td x-row-check form="contacts-ids" :value='c.ID'></td>
-        <td t:data-label="mlMktCtColEmail|邮箱">{{c.Email}}</td>
-        <td t:data-label="mlMktCtColName|姓名">{{if c.Name == ""}}<span class="text-mute">—</span>{{else}}{{c.Name}}{{end}}</td>
-        <td t:data-label="mlMktCtColSt|状态">
-          <template x-switch="c.Status">
-            <span x-case="subscribed" x-badge tone="success" t="mlMktStatusSub">已订阅</span>
-            <span x-case="pending" x-badge tone="mute" t="mlMktStatusPend">待确认</span>
-            <span x-case="unsubscribed" x-badge tone="mute" t="mlMktStUnsub">已退订</span>
-            <span x-default x-badge tone="warning">{{c.Status}}</span>
-          </template>
-        </td>
-        <td t:data-label="mlMktCtColTags|标签">{{if len(c.Tags) == 0}}<span class="text-mute">—</span>{{else}}{{range _, tg := c.Tags}}<span x-badge tone="mute">{{tg}}</span> {{end}}{{end}}</td>
-        <td class="text-mute text-sm" t:data-label="mlMktCtColSrc|来源">{{if c.Source == ""}}—{{else}}{{c.Source}}{{end}}</td>
-        <td class="text-sm" t:data-label="mlMktCtConsSrc|同意来源">{{if c.ConsentSource == ""}}<span class="text-mute">—</span>{{else}}{{c.ConsentSource}}{{end}}</td>
-        <td x-row-actions>
-          <a x-if="canSaveContact" class="btn btn-sm btn-ghost" href="{{ route("admin.mail.contactsEdit", "id", c.ID) }}" t="mlCtFormEdit">编辑</a>
-          <button x-if="canDeleteContact" type="submit" form="contact-del-{{c.ID}}" class="btn btn-sm btn-ghost" data-requires-js hidden t="mlActionDelete">删除</button>
-        </td>
-      </tr>
       {{end}}
       </table>
     <div x-if="canBulk" data-write-host>
@@ -126,11 +129,8 @@
   </section>
 
   {{range _, c := .Contacts}}
-  <form x-if="canDeleteContact" data-dirty-guard id="contact-del-{{c.ID}}" class="hidden-form" data-write method="post" action="/api/mail/contact/delete"
-        data-write-target="result" data-write-swap="innerHTML" data-write-reload
-        t:data-confirm="mlCtDelAsk|删除该联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。">
-    <div data-write-result></div>
-    {{csrfField()}}
+  <form x-if="canDeleteContact" x-action method="post" :id='sprintf("contact-del-%v", c.ID)' action="/api/mail/contact/delete"
+        hidden dirty-guard reload t:confirm="mlCtDelAsk|删除该联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。">
     <input type="hidden" name="id" :value="c.ID">
   </form>
   {{end}}

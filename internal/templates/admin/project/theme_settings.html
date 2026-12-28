@@ -92,8 +92,7 @@
 
 <div class="stack theme-settings-page">
     {{canUpdateTheme := canAccess("/api/theme/update", "POST")}}
-    {{canExportTheme := canAccess("/admin/themes/export", "GET")}}
-    {{canImportTheme := canAccess("/admin/themes/import", "POST")}}
+        {{canImportTheme := canAccess("/admin/themes/import", "POST")}}
     {{canCopyTheme := canAccess("/admin/themes/copy", "POST")}}
     <header class="page-head">
         <div class="page-actions">
@@ -103,7 +102,7 @@
                用 form="theme-settings-form" 把页头这个按钮挂到下方表单上（HTML 不允许 form 嵌套，
                而页头在 <form> 之外）：零 JS，点击即提交，csrf_token 与全部字段一并带上。
                样板：system/roles.html 的行内删除按钮用 form="role-del-<id>" 关联表外表单。 *}
-            <a x-if="canExportTheme" class="btn" :href='queryURL("/admin/themes/export", "id", .ThemeID)' t="thmExport">导出 JSON</a>
+            <a x-can class="btn" :href='queryURL("/admin/themes/export", "id", .ThemeID)' t="thmExport">导出 JSON</a>
             {{if canUpdateTheme}}
             <button type="button" class="btn btn-ghost" data-theme-discard disabled t="themeDiscard">放弃未保存变更</button>
             <button type="submit" class="btn btn-primary" form="theme-settings-form" t="themeSave">保存并应用到该主题页面</button>

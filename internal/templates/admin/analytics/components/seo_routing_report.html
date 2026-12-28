@@ -8,7 +8,8 @@
     <p x-if="!.Complete" class="form-help" t="seoRoutePartial">HTML 覆盖不完整：未读取的目标标为未知，不据此判定正常。</p>
     <table x-table>
         <template x-slot="head"><th t="seoRouteSource">来源 / 语言</th><th t="seoColIssue">问题</th><th t="seoRouteChain">实际声明及异常链</th><th t="seoRouteAdvice">处理建议</th></template>
-        <tr x-for="finding in .Findings" :data-routing-code="finding.Code">
+        {{range _, finding := .Findings}}
+        <tr :data-routing-code="finding.Code">
             <td><code>{{finding.Source}}</code><p>{{textOr(finding.Lang,"—")}}</p></td>
             <td>
                 <template x-switch="finding.Code">
@@ -38,7 +39,9 @@
                 <span x-default>{{if finding.Unknown}}{{t("seoFixReview","补齐扫描范围或人工核对；未访问的目标不能判定正常。")}}{{else}}{{t("seoFixDest","修正目标，或先发布允许公开索引的正确页面。")}}{{end}}</span>
             </template></td>
         </tr>
-        <tr x-if="len(.Findings) == 0" x-empty-row t:title="seoRouteClean|本次已确认范围内未发现重定向或 canonical 异常。"></tr>
+        {{else}}
+        <tr x-empty-row t:title="seoRouteClean|本次已确认范围内未发现重定向或 canonical 异常。"></tr>
+        {{end}}
     </table>
     {{end}}
 </section>

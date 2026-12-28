@@ -1,6 +1,7 @@
 {* @route GET /admin/cart/abandoned *}
 {* admin/cart/abandoned_carts.html — 后台「弃购购物车」列表：筛选条 / 列表卡 / 抽屉配置 / 标准分页。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("crtAdvTitle", "弃购购物车") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -14,9 +15,7 @@
     <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/cart/abandoned" data-auto-filter>
         {{if len(.Projects) > 1}}
-        <select x-field filter t:label="crtAdvProject|站点工程" class="form-select" id="cart-adv-project" name="project" :value="selectedProject">
-                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+        {{yield projectFilter(id="cart-adv-project", projects=.Projects, selected=selectedProject, label=t("crtAdvProject", "站点工程"))}}
         {{else}}
         <input type="hidden" name="project" :value="selectedProject">
         {{end}}
@@ -48,7 +47,6 @@
     <th t="crtAdvLast">最后活跃</th>
 </template>
 
-            {{if len(.Rows) > 0}}
             {{range _, r := .Rows}}
             <tr>
                 <td t:data-label="crtAdvVisitor|访客"><code>{{r.VisitorKey}}</code></td>
@@ -91,7 +89,6 @@
                     </div>
                 </td>
             </tr>
-            {{end}}
             {{else}}
             <tr x-empty-row t:title="crtAdvEmpty|还没有购物车快照。"></tr>
             {{end}}

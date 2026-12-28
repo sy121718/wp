@@ -72,7 +72,9 @@
 
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 3：
          链接 / 点击人数 / 点击次数）。 *}
-      {{if len(r.Links) == 0}}
+      {{range _, l := r.Links}}
+      <tr><td class="word-break-all" t:data-label="mlCampColLink|链接">{{l.URL}}</td><td t:data-label="mlCampColCts|点击人数">{{l.Contacts}}</td><td t:data-label="mlCampAllClicks|点击次数">{{l.Total}}</td></tr>
+      {{else}}
       <tr><td x-empty-cell>
     <div x-empty>
       <p class="empty-title" t="mlCampNoLinks">还没有点击数据</p>
@@ -84,8 +86,6 @@
       </div>
     </div>
       </td></tr>
-      {{else}}
-      <tr x-for="l in r.Links"><td class="word-break-all" t:data-label="mlCampColLink|链接">{{l.URL}}</td><td t:data-label="mlCampColCts|点击人数">{{l.Contacts}}</td><td t:data-label="mlCampAllClicks|点击次数">{{l.Total}}</td></tr>
       {{end}}
       </table>
   </section>
@@ -104,7 +104,17 @@
 
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 7：
          邮箱 / 姓名 / 状态 / 发送时间 / 打开 / 点击 / 错误）。 *}
-      {{if len(r.Recipients) == 0}}
+      {{range _, p := r.Recipients}}
+      <tr>
+        <td t:data-label="mlCampColEmail|邮箱">{{p.Email}}</td>
+        <td t:data-label="mlCampColName|姓名">{{if p.Name == ""}}<span class="text-mute">—</span>{{else}}{{p.Name}}{{end}}</td>
+        <td t:data-label="mlCampColStatus|状态">{{if p.ErrorKind != ""}}<span x-badge tone="warn">{{p.Status}}</span>{{else}}<span x-badge tone="mute">{{p.Status}}</span>{{end}}</td>
+        <td class="text-mute text-sm" t:data-label="mlCampColSentAt|发送时间">{{if p.SentAt == ""}}—{{else}}{{p.SentAt}}{{end}}</td>
+        <td t:data-label="mlCampColOpened|打开">{{p.Opened}}</td>
+        <td t:data-label="mlCampColClick|点击">{{p.Clicked}}</td>
+        <td class="text-sm" t:data-label="mlCampColError|错误">{{if p.ErrorKind == ""}}<span class="text-mute">—</span>{{else}}{{p.ErrorKind}}{{end}}</td>
+      </tr>
+      {{else}}
       <tr><td x-empty-cell>
     <div x-empty>
       <p class="empty-title" t="mlCampNoRcpts">还没有投递记录</p>
@@ -114,16 +124,6 @@
       </div>
     </div>
       </td></tr>
-      {{else}}
-      <tr x-for="p in r.Recipients">
-        <td t:data-label="mlCampColEmail|邮箱">{{p.Email}}</td>
-        <td t:data-label="mlCampColName|姓名">{{if p.Name == ""}}<span class="text-mute">—</span>{{else}}{{p.Name}}{{end}}</td>
-        <td t:data-label="mlCampColStatus|状态">{{if p.ErrorKind != ""}}<span x-badge tone="warn">{{p.Status}}</span>{{else}}<span x-badge tone="mute">{{p.Status}}</span>{{end}}</td>
-        <td class="text-mute text-sm" t:data-label="mlCampColSentAt|发送时间">{{if p.SentAt == ""}}—{{else}}{{p.SentAt}}{{end}}</td>
-        <td t:data-label="mlCampColOpened|打开">{{p.Opened}}</td>
-        <td t:data-label="mlCampColClick|点击">{{p.Clicked}}</td>
-        <td class="text-sm" t:data-label="mlCampColError|错误">{{if p.ErrorKind == ""}}<span class="text-mute">—</span>{{else}}{{p.ErrorKind}}{{end}}</td>
-      </tr>
       {{end}}
       </table>
     {* 收件人明细分页：此前这里只有一句「第 N 页」文本，**没有任何翻页控件** ——

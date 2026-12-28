@@ -1,6 +1,7 @@
 {* @route GET /admin/page-redirects *}
 {* admin/page/page_redirects.html — 重定向管理：筛选、统计徽标、抽屉新建/编辑、启停开关、合并链与删除。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{t("redirTitle", "重定向管理")}}{{end}}
 {{block body()}}
 {{canCreate := canAccess("/api/page/redirect/create", "POST")}}
@@ -27,9 +28,7 @@
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/page-redirects" data-auto-filter>
             {{if len(projects) > 1}}
-            <select x-field filter t:label="redirLblProject|站点" class="form-select" id="project-select" name="project" :value="selectedProject">
-                    <option x-for="p in projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+            {{yield projectFilter(id="project-select", projects=projects, selected=selectedProject, label=t("redirLblProject", "站点"))}}
             {{else}}
             <input type="hidden" name="project" :value="selectedProject">
             {{end}}
@@ -89,19 +88,6 @@
                 <th t="redirColOwner">归属</th>
                 <th t="redirColUpdated">更新时间</th>
             </template>
-                {{if len(items) == 0}}
-                <tr><td x-empty-cell>
-                    <div x-empty>
-                        <p class="empty-title" t="redirEmptyTitle">还没有重定向</p>
-                        <div class="empty-actions">
-                            <button x-drawer-trigger class="btn btn-primary"
-                                    :src="createURL"
-                                    t:title="redirCreateSend|新增重定向">＋ <span t="redirCreateSend">新增重定向</span></button>
-                            <a class="btn" href="{{ route("admin.page.index") }}" t="redirNilAction">去页面管理改 URL</a>
-                        </div>
-                    </div>
-                </td></tr>
-                {{else}}
                 {{range i, it := items}}
                 {{isExternal := it.External ?? false}}
                 <tr>
@@ -147,21 +133,29 @@
                         <button x-if="canDelete" type="submit" form="redirect-del-{{i}}" class="btn btn-sm btn-danger" t="redirActDelete">删除</button>
                     </td>
                 </tr>
-                {{end}}
+                {{else}}
+                <tr><td x-empty-cell>
+                    <div x-empty>
+                        <p class="empty-title" t="redirEmptyTitle">还没有重定向</p>
+                        <div class="empty-actions">
+                            <button x-drawer-trigger class="btn btn-primary"
+                                    :src="createURL"
+                                    t:title="redirCreateSend|新增重定向">＋ <span t="redirCreateSend">新增重定向</span></button>
+                            <a class="btn" href="{{ route("admin.page.index") }}" t="redirNilAction">去页面管理改 URL</a>
+                        </div>
+                    </div>
+                </td></tr>
                 {{end}}
         </table>
     </section>
 
     {* 行内表单放表格外：HTML 不允许 form 嵌套。 *}
     {{range i, it := items}}
-    <form x-if="canDelete" data-write id="redirect-del-{{i}}" class="hidden-form" method="post" :action='queryURL("/api/page/redirect/delete", "project", selectedProject)'
-          data-write-target="result" data-write-swap="innerHTML" data-write-reload
-          t:data-confirm="MsgDelConfirm|删除这条重定向？旧路径将直接返回 404（可以再手动加回来）。">
-        {{csrfField()}}
+    <form x-if="canDelete" x-action method="post" :id='sprintf("redirect-del-%v", i)' :action='queryURL("/api/page/redirect/delete", "project", selectedProject)'
+          hidden reload t:confirm="MsgDelConfirm|删除这条重定向？旧路径将直接返回 404（可以再手动加回来）。">
         <input type="hidden" name="project" :value="selectedProject">
         <input x-if="it.SiteID" type="hidden" name="siteId" :value="it.SiteID">
         <input type="hidden" name="path" :value="it.SourcePath">
-        <div data-write-result hidden></div>
     </form>
     <form x-if='canUpdate && it.NextEnabled != ""' data-write id="redirect-toggle-{{i}}" class="hidden-form" method="post" :action='queryURL("/admin/page-redirects/toggle", "project", selectedProject)'
           data-write-target="result" data-write-swap="innerHTML" data-write-reload>

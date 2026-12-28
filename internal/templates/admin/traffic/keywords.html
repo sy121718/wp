@@ -1,5 +1,6 @@
 {* @route GET /admin/traffic/keywords *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "components/seo_opps_tabs.html"}}
 {{block pageTitle()}}{{t("kwTitle", "关键词与机会")}}{{end}}
 {{block body()}}
@@ -9,9 +10,7 @@
     <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/traffic/keywords">
-                <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="kw-project" name="project" :value="sel">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="kw-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"), srOnly=true)}}
                 <button class="btn" type="submit" t="trfApply">查看</button>
             </form>
         </div>
@@ -52,7 +51,7 @@
                         </td>
                     </tr>
                     {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="kwNoRuns">还没有拉取记录</p></div></td></tr>
+                    <tr x-empty-row t:title="kwNoRuns|还没有拉取记录"></tr>
                     {{end}}
             </table>
     </section>

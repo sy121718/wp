@@ -18,7 +18,7 @@
             · {{t("aiJobCost", "费用")}} {{job.CostAmount}} {{job.Currency}}
             {{if job.WaitingReason}} · {{t("aiJobWaiting", "等待原因")}} {{job.WaitingReason}}{{end}}
         </p>
-        <form x-if='canAccess("/admin/ai/tasks/control", "POST") && (job.CanStart || job.CanPause || job.CanResume || job.CanCancel)' data-write method="post" action="/admin/ai/tasks/control" data-write-target="result"
+        <form x-can x-if="job.CanStart || job.CanPause || job.CanResume || job.CanCancel" data-write method="post" action="/admin/ai/tasks/control" data-write-target="result"
               data-write-swap="innerHTML" data-write-reload class="action-row">
             {{csrfField()}}
             <input type="hidden" name="project" :value="job.ProjectID">
@@ -66,7 +66,7 @@
                         <td t:data-label="aiTaskCreatedAt|创建">{{node.StartedAt}}<div x-if="node.FinishedAt" class="form-hint">{{node.FinishedAt}}</div></td>
                     </tr>
                     {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiJobNoNodes">没有节点</p></div></td></tr>
+                    <tr x-empty-row t:title="aiJobNoNodes|没有节点"></tr>
                     {{end}}
                 </table>
     </section>
@@ -103,7 +103,7 @@
                         <td t:data-label="aiTaskCreatedAt|创建">{{call.CreatedAt}}</td>
                     </tr>
                     {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiToolNone">没有工具调用</p></div></td></tr>
+                    <tr x-empty-row t:title="aiToolNone|没有工具调用"></tr>
                     {{end}}
                 </table>
     </section>
@@ -126,7 +126,7 @@
                         <td t:data-label="aiTaskCreatedAt|创建">{{event.CreatedAt}}</td>
                     </tr>
                     {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiJobNoEvents">没有事件</p></div></td></tr>
+                    <tr x-empty-row t:title="aiJobNoEvents|没有事件"></tr>
                     {{end}}
                 </table>
     </section>
@@ -158,7 +158,7 @@
                         <td t:data-label="aiReviewNote|审批说明">{{textOr(approval.Note, "—")}}</td>
                     </tr>
                     {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiApprovalNone">没有审批</p></div></td></tr>
+                    <tr x-empty-row t:title="aiApprovalNone|没有审批"></tr>
                     {{end}}
                 </table>
     </section>
@@ -187,7 +187,7 @@
                         <td t:data-label="aiTaskCreatedAt|创建">{{verdict.CreatedAt}}</td>
                     </tr>
                     {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiVerdictsNone">还没有复核结论</p></div></td></tr>
+                    <tr x-empty-row t:title="aiVerdictsNone|还没有复核结论"></tr>
                     {{end}}
                 </table>
     </section>

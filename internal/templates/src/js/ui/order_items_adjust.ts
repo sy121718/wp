@@ -194,6 +194,7 @@
         shippedCell.textContent = '0';
 
         const actCell = document.createElement('td');
+        actCell.className = 'col-actions';
         actCell.setAttribute('data-label', form.getAttribute('data-oia-col-act') || '');
         const delBtn = document.createElement('button');
         delBtn.type = 'button';

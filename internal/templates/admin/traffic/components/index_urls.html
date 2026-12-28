@@ -17,7 +17,7 @@
                 <td t:data-label="trfIdxLastCrawl|最近抓取">{{textOr(r.LastCrawled, "—")}}</td>
             </tr>
             {{else}}
-            <tr><td x-empty-cell><div x-empty><p class="empty-title" t="trfIdxNoURLs">没有导入 URL 证据</p></div></td></tr>
+            <tr x-empty-row t:title="trfIdxNoURLs|没有导入 URL 证据"></tr>
             {{end}}
         </table>
 <p x-if=".Total" class="form-hint">{{len(.Rows)}} / {{.Total}}</p>

@@ -1,6 +1,7 @@
 {* @route GET /admin/product-tags *}
 {* admin/product/product_tags.html — 商品标签列表：顶栏新建走右抽屉，行内编辑直达完整编辑页（含落地页与规则配置）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{import "components/tag_rule_text.html"}}
 {{block pageTitle()}}{{ t("tagTitle", "商品标签") }}{{end}}
 {{block body()}}
@@ -33,9 +34,7 @@
             <section x-list-card>
             <template x-slot="actions">
                 <form x-if="len(.Scope.Projects) > 1" class="page-context form-inline" method="get" action="/admin/product-tags">
-                    <select x-field filter sr-only t:label="tagProjAria|站点工程" class="form-select" id="tags-project" name="project" data-auto-submit :value="selectedProject">
-                        <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
-                    </select>
+                    {{yield projectFilter(id="tags-project", projects=.Scope.Projects, selected=selectedProject, label=t("tagProjAria", "站点工程"), srOnly=true, auto=true)}}
                 </form>
                 <button x-if="canRecalc" data-requires-js hidden type="submit" form="tag-recalc-all" class="btn btn-sm" t="tagRecalcAll">重算本工程全部自动标签</button>
                 <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-tag-rules"
@@ -65,21 +64,8 @@
     <th t="tagRecalcAt">重算时间</th>
 </template>
 
-                            {{if len(.Result.Items) == 0}}
-                            <tr><td x-empty-cell>
-                                <div x-empty>
-                                    {{if .Query.Keyword != ""}}
-                                    <p class="empty-title" t="tagNoMatches">没有匹配的标签</p>
-                                    <div class="empty-actions">
-                                        <a class="btn btn-sm btn-ghost" :href="baseHref" t="uiFltReset">重置</a>
-                                    </div>
-                                    {{else}}
-                                    <p class="empty-title" t="tagEmptyTitle">还没有标签</p>
-                                    {{end}}
-                                </div>
-                            </td></tr>
-                            {{else}}
-                            <tr x-for="tag in .Result.Items">
+                            {{range _, tag := .Result.Items}}
+                            <tr>
                                 <td x-row-check form="product-tags-bulk-form" :value='tag.ID'></td>
                                 <td t:data-label="tagNameCol|标签">{{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-tags", "project", selectedProject, "edit", tag.ID) }}"><strong>{{tag.Name}}</strong></a>{{else}}<strong>{{tag.Name}}</strong>{{end}}</td>
                                 <td t:data-label="tagSlugCol|URL 段">{{if tag.Slug != ""}}<code>{{tag.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
@@ -106,6 +92,19 @@
                                     <button x-if="canDelete" data-requires-js hidden type="submit" form="tag-del-{{tag.ID}}" class="btn btn-sm btn-danger" t="uiActDel">删除</button>
                                 </td>
                             </tr>
+                            {{else}}
+                            <tr><td x-empty-cell>
+                                <div x-empty>
+                                    {{if .Query.Keyword != ""}}
+                                    <p class="empty-title" t="tagNoMatches">没有匹配的标签</p>
+                                    <div class="empty-actions">
+                                        <a class="btn btn-sm btn-ghost" :href="baseHref" t="uiFltReset">重置</a>
+                                    </div>
+                                    {{else}}
+                                    <p class="empty-title" t="tagEmptyTitle">还没有标签</p>
+                                    {{end}}
+                                </div>
+                            </td></tr>
                             {{end}}
                             </table>
 
@@ -151,9 +150,8 @@
         <input type="hidden" name="tagId" :value="tag.ID">
         <div data-write-result></div>
     </form>
-    <form x-if="canDelete" data-write data-dirty-guard method="post" action="/api/product/tag/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="tag-del-{{tag.ID}}" class="hidden-form"
-          t:data-confirm="tagDelConfirm|删除该标签？商品上的这个标签会被一并解绑。">
-        <div data-write-result></div>
+    <form x-if="canDelete" x-action method="post" :id='sprintf("tag-del-%v", tag.ID)' action="/api/product/tag/delete"
+          hidden dirty-guard reload t:confirm="tagDelConfirm|删除该标签？商品上的这个标签会被一并解绑。">
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="id" :value="tag.ID">
     </form>

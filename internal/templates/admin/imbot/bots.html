@@ -4,7 +4,6 @@
 {{block body()}}
 {{canDel := canAccess("/api/imbot/bot/delete", "POST")}}
 {{canStatus := canAccess("/api/imbot/bot/status", "POST")}}
-{{canBindCode := canAccess("/api/imbot/binding/code", "POST")}}
 {{canBindDel := canAccess("/api/imbot/binding/delete", "POST")}}
 <div class="stack">
     <div x-tabs active="imbot-bots">
@@ -30,10 +29,8 @@
     <th t="imBotColStat">状态</th>
     <th t="imBotColUpd">更新时间</th>
 </template>
-                    {{if len(.Bots) == 0}}
-                    <tr x-empty-row t:title="imBotEmpty|还没有配置任何 IM 机器人。"></tr>
-                    {{else}}
-                    <tr x-for="b in .Bots">
+                    {{range _, b := .Bots}}
+                    <tr>
                         <td t:data-label="imBotColName|机器人名称">
                             <strong>{{b.Name}}</strong>
                             <div x-if='b.Remark != ""' class="form-hint">{{b.Remark}}</div>
@@ -80,27 +77,22 @@
                             <button x-if="canDel" data-requires-js hidden type="submit" form="bot-del-{{b.ID}}" class="btn btn-sm btn-danger" t="imActDel">删除</button>
                         </td>
                     </tr>
+                    {{else}}
+                    <tr x-empty-row t:title="imBotEmpty|还没有配置任何 IM 机器人。"></tr>
                     {{end}}
                 </table>
 
                 {{if canStatus}}
-                <form x-for="b in .Bots" data-write id="bot-status-{{b.ID}}" method="post" action="/api/imbot/bot/status" class="hidden-form"
-                      data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                    {{csrfField()}}
+                <form x-for="b in .Bots" x-action method="post" :id='sprintf("bot-status-%v", b.ID)' action="/api/imbot/bot/status" hidden reload>
                     <input type="hidden" name="id" :value="b.ID">
                     <input type="hidden" name="status" :value="b.NextStatus">
-                    <div data-write-result hidden></div>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
                 </form>
                 {{end}}
 
                 {{if canDel}}
-                <form x-for="b in .Bots" data-write id="bot-del-{{b.ID}}" method="post" action="/api/imbot/bot/delete" class="hidden-form"
-                      data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                    {{csrfField()}}
+                <form x-for="b in .Bots" x-action method="post" :id='sprintf("bot-del-%v", b.ID)' action="/api/imbot/bot/delete"
+                      hidden reload>
                     <input type="hidden" name="id" :value="b.ID">
-                    <div data-write-result hidden></div>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
                 </form>
                 {{end}}
             </section>
@@ -109,7 +101,7 @@
         <div x-tab-panel panel="imbot-bindings">
             <section x-list-card t:title="imBindTit|管理员 IM 绑定">
                 <template x-slot="actions">
-                    <form x-if="canBindCode" x-action method="post" action="/api/imbot/binding/code" target="#imbot-bind-code-box">
+                    <form x-action method="post" action="/api/imbot/binding/code" target="#imbot-bind-code-box">
                         <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">＋ {{ t("imBindAdd", "绑定我的 IM") }}</button>
                     </form>
                 </template>
@@ -124,10 +116,8 @@
     <th t="imBindColExt">IM 账号 ID</th>
     <th t="imBindColTim">绑定时间</th>
 </template>
-                    {{if len(.Bindings) == 0}}
-                    <tr x-empty-row t:title="imBindEmpty|还没有任何管理员绑定 IM 账号。"></tr>
-                    {{else}}
-                    <tr x-for="bd in .Bindings">
+                    {{range _, bd := .Bindings}}
+                    <tr>
                         <td t:data-label="imBindColAdm|后台管理员"><strong>{{bd.AdminName}}</strong></td>
                         <td t:data-label="imBindColBot|绑定机器人">{{bd.BotName}}</td>
                         <td t:data-label="imBotColPlat|平台">
@@ -148,16 +138,15 @@
                             <button x-if="canBindDel && bd.CanUnbind" data-requires-js hidden type="submit" form="bind-del-{{bd.ID}}" class="btn btn-sm btn-danger" t="imBindUnbind">解绑</button>
                         </td>
                     </tr>
+                    {{else}}
+                    <tr x-empty-row t:title="imBindEmpty|还没有任何管理员绑定 IM 账号。"></tr>
                     {{end}}
                 </table>
 
                 {{if canBindDel}}
-                <form x-for="bd in .Bindings" x-if="bd.CanUnbind" data-write id="bind-del-{{bd.ID}}" method="post" action="/api/imbot/binding/delete" class="hidden-form"
-                      data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                    {{csrfField()}}
+                <form x-for="bd in .Bindings" x-if="bd.CanUnbind" x-action method="post" :id='sprintf("bind-del-%v", bd.ID)' action="/api/imbot/binding/delete"
+                      hidden reload>
                     <input type="hidden" name="id" :value="bd.ID">
-                    <div data-write-result hidden></div>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
                 </form>
                 {{end}}
             </section>

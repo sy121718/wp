@@ -79,18 +79,16 @@
     <th t="purColUnitPrice">单价</th>
 </template>
 
-                {{if len(o.Lines) == 0}}
-                <tr><td x-empty-cell>
-                    <div x-empty><p class="empty-title" t="purRcptNoLines">这张采购单没有采购行。</p></div>
-                </td></tr>
-                {{else}}
-                <tr x-for="l in o.Lines">
+                {{range _, l := o.Lines}}
+                <tr>
                     <td data-label="SKU"><code>{{l.SKUCode}}</code></td>
                     <td t:data-label="purColQty|采购数量">{{l.Quantity}}</td>
                     <td t:data-label="purColReceived|已入库">{{l.ReceivedQuantity}}</td>
                     <td t:data-label="purOutstanding|未入库"><span x-badge :tone='l.OutstandingQuantity > 0 ? "warn" : "ok"'>{{l.OutstandingQuantity}}</span></td>
                     <td t:data-label="purColUnitPrice|单价">{{fixed(l.UnitPrice, 2)}}</td>
                 </tr>
+                {{else}}
+                <tr x-empty-row t:title="purRcptNoLines|这张采购单没有采购行。"></tr>
                 {{end}}
                 </table>
     </section>

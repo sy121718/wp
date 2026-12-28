@@ -2,6 +2,7 @@
 {* @route GET /admin/my/purchases *}
 {* admin/purchase/purchases.html — 采购单列表：只做筛选与浏览，详情与动作在独立路由。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/purchase.css")'>
 {{end}}
@@ -45,19 +46,16 @@
     </section>
 
         {{canCreate := canAccess("/api/inventory/purchase/create", "POST")}}
-    {{canProduction := canAccess("/api/inventory/purchase/production", "POST")}}
-    {{canReceipt := canAccess("/api/inventory/purchase/receipt", "POST")}}
+        {{canReceipt := canAccess("/api/inventory/purchase/receipt", "POST")}}
     {{canUpdate := canAccess("/api/inventory/purchase/update", "POST")}}
     {{canViewDetail := canAccess("/admin/inventory/purchases/detail")}}
     {{canSources := canAccess("/api/inventory/source/list")}}
     <section x-list-card>
     <template x-slot="actions">
         <a x-if="canCreate" class="btn btn-sm btn-primary" href="{{ route("admin.purchase.purchasesNew", "project", selectedProject) }}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
-        <a x-if="canProduction" class="btn btn-sm" href="{{ route("admin.purchase.purchasesProduction", "project", selectedProject) }}">＋ {{ t("purProdOpen", "生产入库") }}</a>
+        <a x-can class="btn btn-sm" :href='route("admin.purchase.purchasesProduction", "project", selectedProject)'>＋ {{ t("purProdOpen", "生产入库") }}</a>
         <form x-if="len(.Projects) > 1" class="page-context" method="get" :action="base">
-            <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="po-project" name="project" data-auto-submit :value="selectedProject">
-                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
+            {{yield projectFilter(id="po-project", projects=.Projects, selected=selectedProject, label=t("invFieldProject", "站点工程"), srOnly=true, auto=true)}}
         </form>
     </template>
 

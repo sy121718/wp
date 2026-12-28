@@ -298,17 +298,18 @@ func TestReviewHiddenFormErrorHostBrowser(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		// 检查两张表的 30 个隐藏表单：唯一 ID、hidden-form、csrf_token、无重复节点
+		// 检查两张表的 30 个隐藏表单：唯一 ID、CSRF 和单一结果区，隐藏表单不生成不可见的状态区
 		metaOK, err := browser.Eval[string](s, `(() => {
 			const forms = Array.from(document.querySelectorAll('form.hidden-form'));
 			if (forms.length !== 30) return 'forms=' + forms.length;
 			const ids = new Set();
 			for (const f of forms) {
-				if (!f.id || ids.has(f.id)) return 'bad-id=' + f.id;
-				ids.add(f.id);
-				if (f.querySelectorAll('[data-write-result]').length !== 1) return 'res-count=' + f.id;
-				if (f.querySelectorAll('[data-write-status]').length !== 1) return 'st-count=' + f.id;
-				if (!f.querySelector('input[name="csrf_token"]')) return 'no-csrf=' + f.id;
+				const formID = f.getAttribute("id");
+				if (!formID || ids.has(formID)) return 'bad-id=' + formID;
+				ids.add(formID);
+				if (f.querySelectorAll('[data-write-result]').length !== 1) return 'res-count=' + formID;
+				if (f.querySelectorAll('[data-write-status]').length !== 0) return 'st-count=' + formID;
+				if (!f.querySelector('input[name="csrf_token"]')) return 'no-csrf=' + formID;
 			}
 			return '';
 		})()`)
@@ -323,7 +324,7 @@ func TestReviewHiddenFormErrorHostBrowser(t *testing.T) {
 		waitHits(t, &hits, 1)
 		if err := s.WaitFor(`(() => {
 			const toasts = Array.from(document.querySelectorAll('.wb-toast.is-error')).filter(t => t.textContent.includes('无权删除机器人'));
-			const nonEmptyHidden = Array.from(document.querySelectorAll('form.hidden-form [data-write-status]')).filter(el => el.textContent.trim() !== '');
+			const nonEmptyHidden = Array.from(document.querySelectorAll('form.hidden-form [data-write-status],form.hidden-form [data-write-result]')).filter(el => el.textContent.trim() !== '');
 			return toasts.length === 1 && nonEmptyHidden.length === 0;
 		})()`, 5*time.Second); err != nil {
 			t.Fatalf("bot-del 403 未落入唯一 toast（或落入隐藏表单）: %v", err)
@@ -336,7 +337,7 @@ func TestReviewHiddenFormErrorHostBrowser(t *testing.T) {
 		waitHits(t, &hits, 2)
 		if err := s.WaitFor(`(() => {
 			const toasts = Array.from(document.querySelectorAll('.wb-toast.is-error')).filter(t => t.textContent.includes('解绑参数无效'));
-			const nonEmptyHidden = Array.from(document.querySelectorAll('form.hidden-form [data-write-status]')).filter(el => el.textContent.trim() !== '');
+			const nonEmptyHidden = Array.from(document.querySelectorAll('form.hidden-form [data-write-status],form.hidden-form [data-write-result]')).filter(el => el.textContent.trim() !== '');
 			return toasts.length === 1 && nonEmptyHidden.length === 0;
 		})()`, 5*time.Second); err != nil {
 			t.Fatalf("bind-del 422 未落入唯一 toast（或落入隐藏表单）: %v", err)

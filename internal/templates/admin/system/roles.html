@@ -51,21 +51,8 @@
     <th class="col-fill" t="roleColRemark">备注</th>
 </template>
 
-                {{if len(.Rows) == 0}}
-                {* 空态整行：colspan = 5 个业务列（编码 / 名称 / 状态 / 排序 / 备注）
-                   + 操作列（有操作权限时）+ 勾选框列（有删除权限时）。 *}
-                <tr><td x-empty-cell>
-                    <div x-empty>
-                        <p class="empty-title" t="roleEmptyTitle">还没有角色</p>
-                        <div x-if="canCreate" class="empty-actions">
-                            <button x-drawer-trigger class="btn btn-primary"
-                                    :src='route("admin.system.rolesNew")'
-                                    t:title="roleActCreate|新建角色">＋ <span t="roleActCreate">新建角色</span></button>
-                        </div>
-                    </div>
-                </td></tr>
-                {{else}}
-                <tr x-for="r in .Rows" data-filter-text="{{r.RoleCode}} {{r.RoleName}} {{r.Remark}}">
+                {{range _, r := .Rows}}
+                <tr data-filter-text="{{r.RoleCode}} {{r.RoleName}} {{r.Remark}}">
                 <td x-row-check form="roles-bulk-form" :value='r.ID'></td>
                 <td class="text-mute" t:data-label="roleColCode|编码">{{r.RoleCode}}{{if r.IsSystem == 1}} <span x-badge tone="mute" t="roleBadgeSystem">系统</span>{{end}}</td>
                 <td t:data-label="roleColName|名称">
@@ -93,6 +80,19 @@
                     <button x-if="canDelete" type="submit" form="role-del-{{r.ID}}" class="btn btn-sm btn-danger" t="roleActDelete">删除</button>
                 </td>
                 </tr>
+                {{else}}
+                {* 空态整行：colspan = 5 个业务列（编码 / 名称 / 状态 / 排序 / 备注）
+                   + 操作列（有操作权限时）+ 勾选框列（有删除权限时）。 *}
+                <tr><td x-empty-cell>
+                    <div x-empty>
+                        <p class="empty-title" t="roleEmptyTitle">还没有角色</p>
+                        <div x-if="canCreate" class="empty-actions">
+                            <button x-drawer-trigger class="btn btn-primary"
+                                    :src='route("admin.system.rolesNew")'
+                                    t:title="roleActCreate|新建角色">＋ <span t="roleActCreate">新建角色</span></button>
+                        </div>
+                    </div>
+                </td></tr>
                 {{end}}
         </table>
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
@@ -100,11 +100,9 @@
 
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, r := .Rows}}
-    <form x-if="canDelete" data-write id="role-del-{{r.ID}}" method="post" action="/admin/roles/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
-          t:data-confirm="roleConfirmDel|确认删除？">
-        {{csrfField()}}
+    <form x-if="canDelete" x-action method="post" :id='sprintf("role-del-%v", r.ID)' action="/admin/roles/delete"
+          hidden reload t:confirm="roleConfirmDel|确认删除？">
         <input type="hidden" name="id" :value="r.ID">
-        <div data-write-result hidden></div>
     </form>
     {{end}}
 </div>

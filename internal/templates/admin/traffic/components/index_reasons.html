@@ -24,7 +24,7 @@
                 </td>
             </tr>
             {{else}}
-            <tr><td x-empty-cell><div x-empty><p class="empty-title" t="trfIdxNoReason">没有未收录原因</p></div></td></tr>
+            <tr x-empty-row t:title="trfIdxNoReason|没有未收录原因"></tr>
             {{end}}
         </table>
 {{else}}

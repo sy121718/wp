@@ -1,6 +1,7 @@
 {* @route GET /admin/inventory/reconcile *}
 {* admin/inventory/inventory_reconcile.html — 库存批次对账巡检页：比对仓库在库数与活跃批次余量合计，支持一键平账留痕。 *}
 {{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("recTitle", "批次对账巡检") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -10,9 +11,7 @@
         <template x-slot="actions">
             <a class="btn btn-sm btn-ghost" :href='queryURL("/admin/inventory/skus", "project", selectedProject)' t="invBackList">库存列表</a>
             <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/reconcile">
-                <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="rec-project" name="project" data-auto-submit :value="selectedProject">
-                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-                </select>
+                {{yield projectFilter(id="rec-project", projects=.Projects, selected=selectedProject, label=t("invFieldProject", "站点工程"), srOnly=true, auto=true)}}
             </form>
         </template>
         <p class="hint" t="recSub">实时加锁比对仓库在库数与活跃批次余量合计，发现异常可一键平账留痕。</p>
@@ -26,10 +25,8 @@
                 <th t="recColDiff">差异（在库-批次）</th>
                 <th t="recColCost">仓库均价</th>
             </template>
-            {{if len(.Mismatches) == 0}}
-            <tr x-empty-row t:title="recEmpty|全部仓库 SKU 在库量与批次余量完全一致"></tr>
-            {{else}}
-            <tr x-for="m in .Mismatches">
+            {{range _, m := .Mismatches}}
+            <tr>
                 <td t:data-label="skuColWarehouse|仓库">{{m.WarehouseName}}</td>
                 <td t:data-label="skuColCode|SKU 编码"><code>{{m.SKUCode}}</code></td>
                 <td t:data-label="recColStock|仓库在库数">{{m.StockQuantity}}</td>
@@ -46,6 +43,8 @@
                     <button x-if="canRepair" type="submit" form="rec-repair-{{m.StockID}}" class="btn btn-sm btn-primary" t="recRepairBtn">一键平账</button>
                 </td>
             </tr>
+            {{else}}
+            <tr x-empty-row t:title="recEmpty|全部仓库 SKU 在库量与批次余量完全一致"></tr>
             {{end}}
         </table>
 

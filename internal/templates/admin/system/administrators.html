@@ -49,19 +49,8 @@
     <th t="admColStatus">状态</th>
 </template>
 
-                {{if len(.Rows) == 0}}
-                <tr><td x-empty-cell>
-                    <div x-empty>
-                        <p class="empty-title" t="admEmptyTitle">还没有管理员</p>
-                        <div x-if="canCreate" class="empty-actions">
-                            <button x-drawer-trigger class="btn btn-primary"
-                                    :src='route("admin.system.administratorsNew")'
-                                    t:title="admActionCreate|新建管理员">＋ <span t="admActionCreate">新建管理员</span></button>
-                        </div>
-                    </div>
-                </td></tr>
-                {{else}}
-                <tr x-for="a in .Rows" data-filter-text='{{a.ID}} {{a.Username}} {{a.Name ?? ""}} {{a.Email ?? ""}} {{a.Phone ?? ""}}'>
+                {{range _, a := .Rows}}
+                <tr data-filter-text='{{a.ID}} {{a.Username}} {{a.Name ?? ""}} {{a.Email ?? ""}} {{a.Phone ?? ""}}'>
                 <td x-row-check form="administrators-bulk-form" :value='a.ID'></td>
                 <td class="text-mute" data-label="ID">{{a.ID}}</td>
                 <td t:data-label="admColUsername|用户名">
@@ -98,17 +87,26 @@
                     <button x-if="canDelete" type="submit" form="admin-del-{{a.ID}}" class="btn btn-sm btn-danger" t="admActionDelete">删除</button>
                 </td>
                 </tr>
+                {{else}}
+                <tr><td x-empty-cell>
+                    <div x-empty>
+                        <p class="empty-title" t="admEmptyTitle">还没有管理员</p>
+                        <div x-if="canCreate" class="empty-actions">
+                            <button x-drawer-trigger class="btn btn-primary"
+                                    :src='route("admin.system.administratorsNew")'
+                                    t:title="admActionCreate|新建管理员">＋ <span t="admActionCreate">新建管理员</span></button>
+                        </div>
+                    </div>
+                </td></tr>
                 {{end}}
         </table>
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>
 
     {{range _, a := .Rows}}
-    <form x-if="canDelete" data-write id="admin-del-{{a.ID}}" method="post" action="/admin/administrators/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
-          t:data-confirm="admConfirmDel|确认删除？">
-        {{csrfField()}}
+    <form x-if="canDelete" x-action method="post" :id='sprintf("admin-del-%v", a.ID)' action="/admin/administrators/delete"
+          hidden reload t:confirm="admConfirmDel|确认删除？">
         <input type="hidden" name="id" :value="a.ID">
-        <div data-write-result hidden></div>
     </form>
     {{end}}
 </div>
