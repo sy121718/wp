@@ -865,6 +865,34 @@ SAFE_CHOICE = re.compile(
     r'\{\{\s*safeURL\(\s*(\.?[A-Za-z_]\w*)\s*\?\s*"(/[^\s"<>\\{}]*)"\s*:\s*"(/[^\s"<>\\{}]*)"\s*\)\s*\}\}')
 
 
+class BranchControls(HTMLParser):
+    """只在表单地址的确定分支中排除互斥的 x-if 控件。"""
+    def __init__(self, src, cond_name, truthy):
+        super().__init__()
+        self.src = src
+        self.condition = re.compile(r'(!?)\s*' + re.escape(cond_name))
+        self.truthy = truthy
+        self.hidden = []
+        self.lines = [0] + [m.end() for m in re.finditer('\n', src)]
+        # 屏蔽 Jet 内的引号和尖括号，保留原行列位置。
+        self.feed(JET_TAG.sub(lambda m: re.sub(r'[^\n]', '_', m[0]), src))
+
+    def handle_starttag(self, tag, pairs):
+        if tag not in ('input', 'select', 'textarea', 'button'):
+            return
+        conditions = [value for key, value in pairs if key == 'x-if']
+        if len(conditions) != 1 or not conditions[0]:
+            return
+        match = self.condition.fullmatch(conditions[0].strip())
+        if match and self.truthy == bool(match[1]):
+            row, col = self.getpos()
+            start = self.lines[row - 1] + col
+            end = start + len(self.get_starttag_text())
+            # 循环可能重新绑定当前对象或同名变量，无法证明仍是端点条件。
+            if not re.search(r'\bx-for\s*=|\{\{\s*range\b|\{\{[^{}]*:?=(?!=)', self.src[:end]):
+                self.hidden.append((start, end, tag))
+
+
 def _prune_simple_if(src, cond_name, truthy):
     """按端点的确切条件或取反选择字段，保留其它条件的全部内容。"""
     tags = list(JET_TAG.finditer(src))
@@ -893,7 +921,12 @@ def _prune_simple_if(src, cond_name, truthy):
         elif len(boundaries) == 2:
             out.append(src[boundaries[0].end():boundaries[1].start()])
         pos = boundaries[-1].end()
-    return ''.join(out) + src[pos:]
+    result = ''.join(out) + src[pos:]
+    if 'x-if' in result:
+        # 保留标签边界，去掉不可达控件的字段名、独立端点等全部提交属性。
+        for start, end, tag in reversed(BranchControls(result, cond_name, truthy).hidden):
+            result = result[:start] + '<' + tag + ' disabled>' + result[end:]
+    return result
 
 
 def expand_binary_endpoints(src):

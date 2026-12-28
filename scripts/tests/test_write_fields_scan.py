@@ -620,6 +620,29 @@ class WriteFieldsScanTest(unittest.TestCase):
         self.assert_bad(contracts, {'page.html': markup.replace('name="code"', 'name="id"')}, 'code')
         self.assert_bad(contracts, {'page.html': markup.replace('"update"', '.ID')}, '未检查动态或非本站端点')
 
+    def test_bound_action_checks_x_if_controls_for_each_endpoint(self):
+        contracts = {'POST /create': contract('code'), 'POST /update': contract('id')}
+        source = """<form x-drawer :action='item ? "/update" : "/create"'>
+            <input :value='item.ID ?? ""' name="id" x-if="item">
+            <select x-if='!item' name="code"><option>默认</option></select></form>"""
+        self.assert_ok(contracts, {'page.html': source})
+        for field in ('id', 'code'):
+            self.assert_bad(contracts, {'page.html': source.replace('name="' + field + '"', 'name="typo"')}, 'typo')
+        for condition in ('', 'x-if="other"', 'x-if="item || other"', 'x-if="!item"', 'data-x-if="item"',
+                          'x-for="item in items" x-if="item"'):
+            with self.subTest(condition=condition):
+                self.assert_bad(contracts, {'page.html': source.replace('x-if="item"', condition)},
+                                'name="id" 不在 POST /create')
+
+    def test_negated_action_assignment_matches_x_if(self):
+        contracts = {'POST /create': contract('name'), 'POST /update': contract('name', 'oldName')}
+        source = """{{action := "/create"}}{{if !.IsNew}}{{action = "/update"}}{{end}}
+            <form x-drawer :action="action">
+              <input name="name"><input x-if="!.IsNew" type="hidden" name="oldName"></form>"""
+        self.assert_ok(contracts, {'page.html': source})
+        self.assert_bad(contracts, {'page.html': source.replace('x-if="!.IsNew"', 'x-if=".IsNew"')},
+                        'name="oldName" 不在 POST /create')
+
     def test_form_component_builder_selects_json(self):
         for component in ('x-write', 'x-drawer'):
             body = f'<form {component} method="post" action="/save" builder="rows"><input name="id"></form>'
