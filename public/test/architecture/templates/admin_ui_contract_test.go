@@ -309,3 +309,56 @@ func TestAdminTemplatesUseNativeComponentHosts(t *testing.T) {
 		}
 	}
 }
+
+// 只切换工程的上下文表单无需清空。可编辑的列表条件必须有公共重置和无脚本提交入口。
+func TestAdminFilterFormContract(t *testing.T) {
+	forms := regexp.MustCompile(`(?s)<form\b.*?</form>`)
+	fields := regexp.MustCompile(`\bx-(search|segmented|multiselect|date-range)\b`)
+	for _, sample := range []struct {
+		src     string
+		invalid bool
+	}{
+		{`<form class="filter-fields" method="get" data-auto-filter><input x-search></form>`, true},
+		{`<form method="get" data-auto-filter data-filter-scope="project"></form>`, true},
+		{`<form method="get" data-auto-filter><a x-filter-reset></a></form>`, false},
+	} {
+		if badFilterForm(sample.src, fields) != sample.invalid {
+			t.Fatalf("筛选表单判据不符 %s", sample.src)
+		}
+	}
+	err := filepath.WalkDir("admin", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".html") {
+			return nil
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for _, form := range forms.FindAllString(stripJetComments(string(b)), -1) {
+			if badFilterForm(form, fields) {
+				t.Errorf("%s 的自动筛选需采用 GET、成对声明级联属性，并为列表筛选提供 x-filter-reset", path)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func badFilterForm(form string, fields *regexp.Regexp) bool {
+	auto := strings.Contains(form, "data-auto-filter")
+	reset := strings.Contains(form, "x-filter-reset")
+	scope := strings.Contains(form, "data-filter-scope=")
+	dependent := strings.Contains(form, "data-filter-dependent=")
+	if !auto {
+		return reset || scope || dependent
+	}
+	if !strings.Contains(strings.ToLower(form), `method="get"`) || scope != dependent {
+		return true
+	}
+	return strings.Contains(form, "filter-fields") && fields.MatchString(form) && !reset
+}
