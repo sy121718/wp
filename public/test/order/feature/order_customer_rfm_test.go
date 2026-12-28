@@ -100,7 +100,9 @@ func TestCustomerRfmSegmentFilterKeepsSummary(t *testing.T) {
 	if err != nil || len(all.Items) != 5 || last.Total != 5 || last.Pagination.Page != 3 || len(last.Items) != 1 || last.Items[0].UserID != all.Items[4].UserID {
 		t.Fatalf("越界请求应返回末页客户及真实总数: %+v %v", last, err)
 	}
-	if len(all.Segments) != 3 || all.Segments[0].Count != all.Vip || all.Segments[0].SharePct != float64(all.Vip)*20 {
+	if len(all.Segments) != 3 || all.Segments[0].Count != all.Vip || all.Segments[0].SharePct != float64(all.Vip)*20 ||
+		all.Segments[0].PriorSharePct != 0 || all.Segments[1].PriorSharePct != float64(all.Vip)*20 ||
+		all.Segments[2].PriorSharePct != float64(all.Vip+all.Potential)*20 {
 		t.Fatalf("分段统计错误 %+v", all.Segments)
 	}
 	vip, err := svc.CustomerRfmByRange(context.Background(), &orderdto.CustomerRfmReq{

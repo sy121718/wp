@@ -2713,8 +2713,24 @@
       "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
     },
     {
+      "key": "odFifoFailed",
+      "value": "批次方案获取失败，请重新确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
       "key": "odFifoLow",
       "value": "批次余量不足，差额将按仓均价回退",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
+      "key": "odFifoManual",
+      "value": "手工分配，提交时校验；留空按 FIFO 处理",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
@@ -2739,6 +2755,22 @@
     {
       "key": "odFifoPickWh",
       "value": "请先选择实发仓",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
+      "key": "odFifoPlan",
+      "value": "已预填 FIFO 方案",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
+      "key": "odFifoShort",
+      "value": "可用 {available}，缺口 {shortfall}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",

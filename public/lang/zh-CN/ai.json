@@ -4202,14 +4202,6 @@
       "remark": "internal/templates/admin/ai/audit.html: auditTitle"
     },
     {
-      "key": "auditTotal",
-      "value": "共",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/ai/audit.html: auditTotal"
-    },
-    {
       "key": "auditYes",
       "value": "已剪枝",
       "scope": "admin_ui",

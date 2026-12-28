@@ -2713,8 +2713,24 @@
       "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
     },
     {
+      "key": "odFifoFailed",
+      "value": "Could not load batch allocations. Confirm again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
       "key": "odFifoLow",
       "value": "Batch stock insufficient; deficit uses avg cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
+      "key": "odFifoManual",
+      "value": "Manual allocation. Checked on submission. Leave blank for FIFO.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
@@ -2739,6 +2755,22 @@
     {
       "key": "odFifoPickWh",
       "value": "Select warehouse first",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
+      "key": "odFifoPlan",
+      "value": "FIFO allocation prefilled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
+      "key": "odFifoShort",
+      "value": "Available: {available}, shortfall: {shortfall}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",

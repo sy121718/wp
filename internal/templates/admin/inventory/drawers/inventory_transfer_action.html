@@ -56,16 +56,10 @@
       t:saveLabel="invTrRecvSubmit|确认签收" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="id" :value="tr.ID">
-    <select x-field t:label="invTrToWh|目标仓" t:help="trRecvToHint|发起时没定目标仓时，就在这里定：货落到哪个仓，账就记到哪个仓。" class="form-select" id="tr-receive-to" name="toWarehouseId" required>
-            {{if tr.ToCode}}
-            <option :value="tr.ToWarehouseID" selected>{{tr.ToName}} ({{tr.ToCode}})</option>
-            {{else}}
-            <option value="" t="trRecvToPh">选一个落货仓</option>
-            {{end}}
-            {{range _, w := .Warehouses}}
-            <option x-if="w.ID != tr.FromWarehouseID && w.ID != tr.ToWarehouseID" :value="w.ID">{{w.Name}} ({{w.Code}})</option>
-            {{end}}
-        </select>
+    <select x-field t:label="invTrToWh|目标仓" t:help="trRecvToHint|发起时没定目标仓时，就在这里定：货落到哪个仓，账就记到哪个仓。" class="form-select" id="tr-receive-to" name="toWarehouseId" required :value="tr.ToWarehouseID">
+        <option value="" t="trRecvToPh">选一个落货仓</option>
+        <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}} ({{w.Code}})</option>
+    </select>
     <div x-if="len(tr.Items) > 0" class="form-group">
         <label class="form-label" t="invTrRecvLines">逐行签收明细</label>
         <p class="hint" t="invTrRecvHint">默认按应发数量全额签收；如实收少于应发，必须填写差异原因。</p>

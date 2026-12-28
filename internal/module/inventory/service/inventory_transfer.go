@@ -1309,8 +1309,8 @@ func (s *Service) transferResp(ctx context.Context, projectID, id string) (
 	row := &inventorydto.TransferRowResp{
 		Actions: transferActions(e.Status),
 		ID:      e.ID, TransferNo: e.TransferNo, Status: e.Status,
-		Remark:           e.Remark,
-		FromWarehouseID:  e.FromWarehouseID, ToWarehouseID: derefWarehouseID(e.ToWarehouseID),
+		Remark:          e.Remark,
+		FromWarehouseID: e.FromWarehouseID, ToWarehouseID: derefWarehouseID(e.ToWarehouseID),
 		ShippingCurrency: normalizeTransferCurrency(e.ShippingCurrency),
 		ShippingCost:     e.ShippingCost,
 		ReturnedReason:   e.ReturnedReason,
@@ -1515,3 +1515,17 @@ func mapTransferNotFound(err error) error {
 }
 
 var _ inventorycontract.TransferService = (*Service)(nil)
+
+// TransferDestinations 按审批与签收共用的仓库约束筛选候选项，写入仍在事务中复核。
+func TransferDestinations(tr *inventorydto.TransferResp, warehouses []inventorydto.WarehouseRowResp) []inventorydto.WarehouseRowResp {
+	if tr == nil {
+		return nil
+	}
+	out := make([]inventorydto.WarehouseRowResp, 0, len(warehouses))
+	for _, w := range warehouses {
+		if w.Status == inventoryenums.StatusActive && w.ID != tr.FromWarehouseID {
+			out = append(out, w)
+		}
+	}
+	return out
+}

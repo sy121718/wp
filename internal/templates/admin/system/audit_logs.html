@@ -105,7 +105,7 @@
 
         <section x-if="!.InvalidIDs && !.OpsFailed" x-list-card>
             <template x-slot="actions">
-                <span x-badge tone="mute">{{ t("auditTotal", "共") }} {{.Ops.Page.Total}}</span>
+                <span x-badge tone="mute">{{t("wbRepTotal", "共 {count} 项", map("count", .Ops.Page.Total))}}</span>
             </template>
             {{yield listExport(url="/admin/system/audit-logs/export") content}}
                 {{yield exportColumn(name="time", label=t("auditColTime", "时间"))}}
@@ -240,7 +240,7 @@
 
         <section x-if="!.InvalidProject && !.SetsFailed" x-list-card>
             <template x-slot="actions">
-                <span x-badge tone="mute">{{ t("auditTotal", "共") }} {{.Sets.Page.Total}}</span>
+                <span x-badge tone="mute">{{t("wbRepTotal", "共 {count} 项", map("count", .Sets.Page.Total))}}</span>
             </template>
             <table x-table class="data-table">
                 <template x-slot="head">

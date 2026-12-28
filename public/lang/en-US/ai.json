@@ -4202,14 +4202,6 @@
       "remark": "internal/templates/admin/ai/audit.html: auditTitle"
     },
     {
-      "key": "auditTotal",
-      "value": "Total",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/ai/audit.html: auditTotal"
-    },
-    {
       "key": "auditYes",
       "value": "Pruned",
       "scope": "admin_ui",

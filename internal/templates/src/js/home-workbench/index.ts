@@ -810,13 +810,11 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         });
 
         function applyContextStatus(cs: ContextStatus | undefined) {
-            if (!cs) { return; }
-            var pct = typeof cs.usedPct === 'number' ? Math.max(0, Math.min(100, cs.usedPct)) : 0;
-            var win = cs.contextWindow || 128000;
-            var sys = cs.systemToolsTokens || 0;
-            var conv = cs.conversationTokens || 0;
-            var used = cs.usedTokens || (sys + conv);
-            var avail = cs.availableTokens !== undefined ? cs.availableTokens : Math.max(0, win - used);
+            if (!cs) return;
+            const { usedPct: pct, contextWindow: win, systemToolsTokens: sys, conversationTokens: conv,
+                usedTokens: used, availableTokens: avail } = cs;
+            if (![win, sys, conv, used, avail].every(n => Number.isSafeInteger(n) && n >= 0) ||
+                !win || !Number.isFinite(pct) || pct < 0 || pct > 100) return;
 
             if (ctxRing) {
                 ctxRing.style.strokeDasharray = String(RING_CIRCUMFERENCE);

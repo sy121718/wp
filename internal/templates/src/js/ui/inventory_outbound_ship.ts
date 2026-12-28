@@ -30,8 +30,8 @@
     interface BatchPlan {
         batches: BatchOption[];
         totalAvailable: number;
-        picks: BatchPick[];
         shortfall: number;
+        picks: BatchPick[];
         hasEnough: boolean;
     }
 
@@ -71,7 +71,7 @@
             if (!item || typeof item !== 'object') continue;
             const rec = item as Record<string, unknown>;
             const batchId = typeof rec.batchId === 'string' ? rec.batchId.trim() : '';
-            const quantity = typeof rec.quantity === 'number' && Number.isFinite(rec.quantity) ? Math.trunc(rec.quantity) : 0;
+            const quantity = typeof rec.quantity === 'number' && Number.isSafeInteger(rec.quantity) ? rec.quantity : 0;
             if (batchId && quantity > 0) {
                 out.push({ batchId, quantity });
             }
@@ -80,20 +80,24 @@
     }
 
     function parseBatchPlan(payload: unknown): BatchPlan {
-        let obj: unknown = payload;
-        if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
-            obj = (payload as Record<string, unknown>).data ?? payload;
+        if (!payload || typeof payload !== 'object') throw new Error('batch response');
+        const body = payload as Record<string, unknown>;
+        if (body.code !== 200 || !body.data || typeof body.data !== 'object') throw new Error('batch response');
+        const rec = body.data as Record<string, unknown>;
+        const arr = rec.batches;
+        if (!Array.isArray(arr) || !Array.isArray(rec.picks) || typeof rec.hasEnough !== 'boolean' ||
+            typeof rec.totalAvailable !== 'number' || !Number.isSafeInteger(rec.totalAvailable) || rec.totalAvailable < 0 ||
+            typeof rec.shortfall !== 'number' || !Number.isSafeInteger(rec.shortfall) || rec.shortfall < 0) {
+            throw new Error('batch plan');
         }
-        const rec = obj && typeof obj === 'object' && !Array.isArray(obj) ? obj as Record<string, unknown> : {};
-        const arr = Array.isArray(rec.batches) ? rec.batches : [];
         const batches: BatchOption[] = [];
         for (const row of arr) {
             if (!row || typeof row !== 'object') continue;
             const item = row as Record<string, unknown>;
             const id = typeof item.id === 'string' ? item.id.trim() : '';
             const batchNo = typeof item.batchNo === 'string' ? item.batchNo.trim() : '';
-            const remainingQuantity = typeof item.remainingQuantity === 'number' && Number.isFinite(item.remainingQuantity)
-                ? Math.max(0, Math.trunc(item.remainingQuantity))
+            const remainingQuantity = typeof item.remainingQuantity === 'number' && Number.isSafeInteger(item.remainingQuantity)
+                ? item.remainingQuantity
                 : 0;
             const baseUnitCost = typeof item.baseUnitCost === 'number' && Number.isFinite(item.baseUnitCost)
                 ? item.baseUnitCost
@@ -104,9 +108,10 @@
                 batches.push({ id, batchNo: batchNo || id.slice(0, 8), receivedAt, remainingQuantity, baseUnitCost, currency });
             }
         }
-        const totalAvailable = typeof rec.totalAvailable === 'number' && Number.isFinite(rec.totalAvailable) ? rec.totalAvailable : 0;
-        const shortfall = typeof rec.shortfall === 'number' && Number.isFinite(rec.shortfall) ? rec.shortfall : 0;
-        return { batches, totalAvailable, shortfall, hasEnough: rec.hasEnough === true, picks: parsePicks(rec.picks) };
+        const picks = parsePicks(rec.picks);
+        if (arr.length !== batches.length || picks.length !== rec.picks.length ||
+            picks.some(p => !batches.some(b => b.id === p.batchId))) throw new Error('batch allocation');
+        return { batches, hasEnough: rec.hasEnough, totalAvailable: rec.totalAvailable, shortfall: rec.shortfall, picks };
     }
 
     function formatShortDate(iso: string): string {
@@ -375,7 +380,15 @@
         const msgLow = form.getAttribute('data-msg-low') || '批次余量不足，差额将按仓均价回退';
         const msgDone = form.getAttribute('data-msg-done') || '已按 FIFO 确认全部批次';
 
-        const batchCache = new Map<string, BatchPlan>();
+        const msgManual = form.dataset.msgManual || '';
+        const msgPlan = form.dataset.msgPlan || '';
+        const msgFailed = form.dataset.msgFailed || '';
+        let confirmation = 0;
+        const invalidateConfirmation = () => {
+            confirmation++;
+            if (fifoStatus) fifoStatus.hidden = true;
+        };
+
         const rowSeq = new WeakMap<HTMLTableRowElement, number>();
 
         let timer: number | undefined;
@@ -398,11 +411,7 @@
             }, SAVE_DEBOUNCE_MS);
         };
 
-        const fetchBatches = async (warehouseId: string, skuCode: string, need: number, forceRefresh = false): Promise<BatchPlan> => {
-            const cacheKey = warehouseId + '|' + skuCode.toUpperCase() + '|' + String(need);
-            if (!forceRefresh && batchCache.has(cacheKey)) {
-                return batchCache.get(cacheKey) || parseBatchPlan(null);
-            }
+        const fetchBatches = async (warehouseId: string, skuCode: string, need: number): Promise<BatchPlan> => {
             const params = new URLSearchParams({
                 projectId,
                 warehouseId,
@@ -411,61 +420,38 @@
             });
             const resp = await fetch(`${optionsURL}?${params.toString()}`, {
                 method: 'GET',
+                cache: 'no-store',
                 credentials: 'same-origin',
                 headers: { Accept: 'application/json' },
                 signal,
             });
-            if (!resp.ok) {
-                return parseBatchPlan(null);
-            }
+            if (!resp.ok || resp.redirected) throw new Error('batch request');
             const data: unknown = await resp.json();
-            const plan = parseBatchPlan(data);
-            batchCache.set(cacheKey, plan);
-            return plan;
+            return parseBatchPlan(data);
         };
 
-        const syncRowHiddenAndStatus = (tr: HTMLTableRowElement, plan: BatchPlan): void => {
+        const syncRowHiddenAndStatus = (tr: HTMLTableRowElement, plan: BatchPlan, manual: boolean): void => {
             const hidden = tr.querySelector<HTMLInputElement>('[data-outbound-batch-input]');
             const summary = tr.querySelector<HTMLElement>('[data-outbound-batch-summary]');
             const warn = tr.querySelector<HTMLElement>('[data-outbound-batch-warn]');
-            const qtyEl = tr.querySelector<HTMLInputElement>('input[name="itemShipQty"]');
-            const need = Math.max(0, Number.parseInt(qtyEl?.value || '0', 10) || 0);
-
-            if (plan.batches.length === 0) {
-                if (hidden) hidden.value = '';
-                if (summary) summary.textContent = '';
-                if (warn) {
-                    warn.textContent = msgNone;
-                    warn.hidden = false;
-                }
-                return;
-            }
-
             const picks: BatchPick[] = [];
             tr.querySelectorAll<HTMLInputElement>('[data-batch-pick-qty]').forEach(inp => {
                 const bid = (inp.getAttribute('data-batch-id') || '').trim();
-                const q = Math.max(0, Number.parseInt(inp.value || '0', 10) || 0);
-                if (bid && q > 0) {
+                const q = inp.valueAsNumber;
+                if (bid && Number.isSafeInteger(q) && q > 0) {
                     picks.push({ batchId: bid, quantity: q });
                 }
             });
 
-            if (!plan.hasEnough) {
-                // 服务端判定批次总量不足时发空串，由服务端按 FIFO 扣完可用批次、差额回退仓库均价。
-                if (hidden) hidden.value = '';
-                if (summary) summary.textContent = `FIFO ${plan.totalAvailable} / ${need}`;
-                if (warn) {
-                    warn.textContent = `${msgLow} (${plan.totalAvailable}/${need})`;
-                    warn.hidden = false;
-                }
-                return;
+            // 空分配交给服务端按 FIFO 处理，手工输入和草稿都不代表已通过服务端复核。
+            if (hidden) hidden.value = plan.hasEnough && picks.length ? JSON.stringify(picks) : '';
+            if (summary) {
+                summary.textContent = manual ? msgManual : plan.hasEnough ? msgPlan :
+                    (form.dataset.msgShort || '').replace('{available}', String(plan.totalAvailable)).replace('{shortfall}', String(plan.shortfall));
             }
-
-            if (hidden) hidden.value = picks.length > 0 ? JSON.stringify(picks) : '';
-            if (summary) summary.textContent = `FIFO ${need}/${need}`;
             if (warn) {
-                warn.textContent = '';
-                warn.hidden = true;
+                warn.textContent = plan.hasEnough ? '' : msgLow;
+                warn.hidden = plan.hasEnough;
             }
         };
 
@@ -491,7 +477,8 @@
 
             // 预分配由服务端按 FIFO 计算；草稿恢复的分配原样回填，提交时由服务端复核。
             const allocMap = new Map<string, number>();
-            const sourcePicks = initialPicks && initialPicks.length > 0 ? initialPicks : plan.picks;
+            const manual = plan.hasEnough && !!initialPicks?.length;
+            const sourcePicks = manual ? initialPicks : plan.picks;
             for (const p of sourcePicks) {
                 allocMap.set(p.batchId, p.quantity);
             }
@@ -512,13 +499,14 @@
                 qtyInput.min = '0';
                 qtyInput.max = String(b.remainingQuantity);
                 qtyInput.step = '1';
+                qtyInput.disabled = !plan.hasEnough;
                 qtyInput.value = String(allocMap.get(b.id) || 0);
                 qtyInput.setAttribute('data-batch-pick-qty', '');
                 qtyInput.setAttribute('data-batch-id', b.id);
                 qtyInput.setAttribute('aria-label', b.batchNo);
                 qtyInput.addEventListener('input', () => {
-                    syncRowHiddenAndStatus(tr, plan);
-                    if (fifoStatus) fifoStatus.hidden = true;
+                    syncRowHiddenAndStatus(tr, plan, true);
+                    invalidateConfirmation();
                     scheduleSave();
                 }, { signal });
                 rowEl.appendChild(qtyInput);
@@ -526,13 +514,13 @@
                 listBox.appendChild(rowEl);
             }
 
-            syncRowHiddenAndStatus(tr, plan);
+            syncRowHiddenAndStatus(tr, plan, manual);
         };
 
         const loadRowBatches = async (
             tr: HTMLTableRowElement,
-            opts?: { forceRefresh?: boolean; initialPicks?: BatchPick[] },
-        ): Promise<void> => {
+            initialPicks?: BatchPick[],
+        ): Promise<boolean> => {
             const whId = (tr.querySelector<HTMLSelectElement>('select[name="itemWarehouse"]')?.value || '').trim();
             const skuCode = (tr.getAttribute('data-sku-code') || '').trim();
             const listBox = tr.querySelector<HTMLElement>('[data-outbound-batch-list]');
@@ -543,44 +531,45 @@
             const nextSeq = (rowSeq.get(tr) || 0) + 1;
             rowSeq.set(tr, nextSeq);
 
+            // 换仓、改数量和重新确认时，立即撤下上一轮的选择与提示。
+            if (hidden) hidden.value = '';
+            listBox?.replaceChildren();
+            if (summary) summary.textContent = '';
+            if (warn) warn.hidden = true;
             if (!whId || !skuCode) {
-                if (hidden) hidden.value = '';
-                listBox?.replaceChildren();
                 if (summary) summary.textContent = msgPickWh;
-                if (warn) {
-                    warn.textContent = '';
-                    warn.hidden = true;
-                }
-                return;
+                return false;
             }
 
             try {
                 const qtyEl = tr.querySelector<HTMLInputElement>('input[name="itemShipQty"]');
-                const need = Math.max(0, Number.parseInt(qtyEl?.value || '0', 10) || 0);
-                const plan = await fetchBatches(whId, skuCode, need, opts?.forceRefresh === true);
-                if (!form.isConnected || rowSeq.get(tr) !== nextSeq) return;
-                renderRowBatches(tr, plan, opts?.initialPicks);
+                const need = qtyEl?.valueAsNumber;
+                if (!need || !Number.isSafeInteger(need) || need < 0) return false;
+                const plan = await fetchBatches(whId, skuCode, need);
+                if (signal.aborted || !form.isConnected || rowSeq.get(tr) !== nextSeq) return false;
+                if (plan.hasEnough && !plan.picks.length) throw new Error('missing batch allocation');
+                renderRowBatches(tr, plan, initialPicks);
+                return plan.hasEnough;
             } catch {
-                if (!form.isConnected || rowSeq.get(tr) !== nextSeq) return;
+                if (signal.aborted || !form.isConnected || rowSeq.get(tr) !== nextSeq) return false;
                 if (hidden) hidden.value = '';
                 listBox?.replaceChildren();
                 if (summary) summary.textContent = '';
                 if (warn) {
-                    warn.textContent = msgNone;
+                    warn.textContent = msgFailed;
                     warn.hidden = false;
                 }
+                return false;
             }
         };
 
-        const loadAllRowBatches = async (opts?: { forceRefresh?: boolean; initialPicksByItem?: Map<string, BatchPick[]> }): Promise<void> => {
+        const loadAllRowBatches = async (initialPicksByItem?: Map<string, BatchPick[]>): Promise<boolean> => {
             const rows = Array.from(form.querySelectorAll<HTMLTableRowElement>('tr[data-outbound-item-id]'));
-            await Promise.all(rows.map(tr => {
+            const applied = await Promise.all(rows.map(tr => {
                 const itemId = tr.getAttribute('data-outbound-item-id') || '';
-                return loadRowBatches(tr, {
-                    forceRefresh: opts?.forceRefresh,
-                    initialPicks: opts?.initialPicksByItem?.get(itemId),
-                });
+                return loadRowBatches(tr, initialPicksByItem?.get(itemId));
             }));
+            return applied.length > 0 && applied.every(Boolean);
         };
 
         let restoredPicksByItem: Map<string, BatchPick[]> | undefined;
@@ -595,7 +584,7 @@
         }
 
         // 打开抽屉后自动按已选实发仓预填 FIFO 批次分配（若草稿带有有效手动分配则优先恢复）。
-        void loadAllRowBatches({ initialPicksByItem: restoredPicksByItem });
+        void loadAllRowBatches(restoredPicksByItem);
 
         batchWh?.addEventListener('change', () => {
             const whId = batchWh.value;
@@ -603,13 +592,16 @@
             form.querySelectorAll<HTMLSelectElement>('select[name="itemWarehouse"]').forEach(sel => {
                 setSelectIfValid(sel, whId);
             });
-            if (fifoStatus) fifoStatus.hidden = true;
+            invalidateConfirmation();
             void loadAllRowBatches().then(() => scheduleSave());
         }, { signal });
 
         fifoConfirmBtn?.addEventListener('click', () => {
-            void loadAllRowBatches({ forceRefresh: true }).then(() => {
-                if (fifoStatus) {
+            invalidateConfirmation();
+            const version = confirmation;
+            void loadAllRowBatches().then(applied => {
+                if (signal.aborted || !form.isConnected || confirmation !== version) return;
+                if (applied && fifoStatus) {
                     fifoStatus.textContent = msgDone;
                     fifoStatus.hidden = false;
                 }
@@ -624,7 +616,7 @@
             resetFormToInitial(form);
             suppressSave = false;
             if (banner) banner.hidden = true;
-            if (fifoStatus) fifoStatus.hidden = true;
+            invalidateConfirmation();
             void loadAllRowBatches();
         }, { signal });
 
@@ -632,8 +624,9 @@
             const target = ev.target;
             if (!(target instanceof HTMLElement) || !form.contains(target)) return;
             if (target.matches('select[name="itemWarehouse"], input[name="itemShipQty"]')) {
+                if ((target instanceof HTMLSelectElement) !== (ev.type === 'change')) return;
                 const tr = target.closest<HTMLTableRowElement>('tr[data-outbound-item-id]');
-                if (fifoStatus) fifoStatus.hidden = true;
+                invalidateConfirmation();
                 if (tr) {
                     void loadRowBatches(tr).then(() => scheduleSave());
                     return;

@@ -74,8 +74,6 @@ type ToolCallAuditView struct {
 	HasFilter bool
 	Rows      []ToolCallRow
 	Total     int64
-	// TotalText 是 total 的展示文本：Jet 没有整型→字符串的全局函数。
-	TotalText string
 	Page      int
 	PageSize  int
 

@@ -134,7 +134,7 @@ func (h *Handle) transferActionPage(action string) func(*web.Ctx) (any, error) {
 		return &inventorydto.TransferActionPageResp{
 			Projects:        projectOptions(projects),
 			SelectedProject: selected,
-			Warehouses:      warehouses,
+			Warehouses:      inventoryservice.TransferDestinations(detail.Transfer, warehouses),
 			Action:          action,
 			Transfer:        detail.Transfer,
 			HasTransfer:     detail.Transfer != nil,

@@ -56,7 +56,6 @@
 {{block rfmStackedBar(linked=false)}}
 {{rows := .Report.Segments}}
 <svg class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" t:aria-label="custOvTabRfm|RFM 分层">
-    {{x := 0.0}}
     {{range _, seg := rows}}
         {{if seg.SharePct > 0}}
         {{segmentClass := "stacked-seg-0"}}
@@ -64,9 +63,8 @@
             <template x-case="vip">{{segmentClass = "stacked-seg-2"}}</template>
             <template x-case="potential">{{segmentClass = "stacked-seg-1"}}</template>
         </template>
-        <rect :class="segmentClass" :x="fixed(x, 1)" y="0" :width="fixed(seg.SharePct, 1)" height="14" rx="2"/>
+        <rect :class="segmentClass" :x="fixed(seg.PriorSharePct, 1)" y="0" :width="fixed(seg.SharePct, 1)" height="14" rx="2"/>
         {{end}}
-        {{x = x + seg.SharePct}}
     {{end}}
 </svg>
 <div class="stacked-legend">

@@ -35,9 +35,10 @@ type CustomerRfmScoreRow struct {
 }
 
 type CustomerRfmSegment struct {
-	Key      string  `json:"key"`
-	Count    int64   `json:"count"`
-	SharePct float64 `json:"sharePct"`
+	Key           string  `json:"key"`
+	Count         int64   `json:"count"`
+	SharePct      float64 `json:"sharePct"`
+	PriorSharePct float64 `json:"-"` // 当前分层之前的累计客户占比
 }
 
 type CustomerRfmResp struct {

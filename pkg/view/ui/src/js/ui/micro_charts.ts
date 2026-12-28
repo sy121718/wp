@@ -82,15 +82,14 @@
 
             var origLabel = centerLabel ? (centerLabel.textContent || '') : '';
             var origVal = centerVal ? (centerVal.textContent || '') : '';
-            var parsed: Array<{ el: HTMLElement; label: string; value: number; color: string }> = [];
-            var total = 0;
+            const parsed: Array<{ el: HTMLElement; label: string; share: number; color: string }> = [];
 
             items.forEach(function (item, idx) {
-                var val = Math.max(0, parseFloat(item.getAttribute('data-value') || '0') || 0);
+                const share = Number(item.dataset.sharePct);
+                if (!Number.isFinite(share)) return;
                 var label = item.getAttribute('data-label') || (item.textContent || '').trim();
                 var color = item.getAttribute('data-color') || ('var(--chart-c' + ((idx % 8) + 1) + ')');
-                total += val;
-                parsed.push({ el: item, label: label, value: val, color: color });
+                parsed.push({ el: item, label, share, color });
                 var dot = item.querySelector<HTMLElement>('.wb-donut-swatch');
                 if (dot) dot.style.backgroundColor = color;
             });
@@ -109,7 +108,7 @@
                     if (segEls[i]) segEls[i].classList.toggle('is-active', on);
                 });
                 if (idx !== null && parsed[idx]) {
-                    var pct = total > 0 ? ((parsed[idx].value * 100) / total).toFixed(1) + '%' : '0%';
+                    const pct = parsed[idx].share.toFixed(1) + '%';
                     if (centerLabel) centerLabel.textContent = parsed[idx].label;
                     if (centerVal) centerVal.textContent = pct;
                 } else {
@@ -119,7 +118,7 @@
             }
 
             parsed.forEach(function (it, idx) {
-                var frac = total > 0 ? it.value / total : 0;
+                const frac = Math.min(100, Math.max(0, it.share)) / 100;
                 var segLen = Math.max(0, frac * circ - 3);
                 var seg = svgEl('circle');
                 seg.setAttribute('class', 'wb-donut-seg');

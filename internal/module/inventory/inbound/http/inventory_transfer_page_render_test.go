@@ -50,7 +50,7 @@ func (s *transferPageRenderStub) GetTransfer(_ context.Context, req *inventorydt
 	s.selected = req.ProjectID
 	return &inventorydto.TransferDetailResp{Transfer: &inventorydto.TransferResp{
 		TransferRowResp: inventorydto.TransferRowResp{
-			ID: "1", TransferNo: "TR-0001", Status: "requested", Actions: inventorydto.TransferActions{CanReview: true, CanCancel: true}, FromCode: "SZ", ToCode: "SH", TotalQuantity: 2,
+			ID: "1", TransferNo: "TR-0001", Status: "requested", Actions: inventorydto.TransferActions{CanReview: true, CanCancel: true}, FromWarehouseID: "wh-from", ToWarehouseID: "wh-to", FromCode: "SZ", ToCode: "SH", TotalQuantity: 2,
 		},
 	}}, nil
 }
@@ -60,8 +60,9 @@ func warehouseRowLister(_ *web.Ctx, projectID string) ([]inventorydto.WarehouseR
 		return []inventorydto.WarehouseRowResp{}, nil
 	}
 	return []inventorydto.WarehouseRowResp{
-		{ID: "wh-from", Code: "SZ", Name: "苏州仓"},
-		{ID: "wh-to", Code: "SH", Name: "上海仓"},
+		{ID: "wh-from", Status: "active", Code: "SZ", Name: "苏州仓"},
+		{ID: "wh-disabled", Status: "disabled", Code: "BAD", Name: "停用仓"},
+		{ID: "wh-to", Status: "active", Code: "SH", Name: "上海仓"},
 	}, nil
 }
 
@@ -193,10 +194,8 @@ func TestTransferActionPageRendersWarehouses(t *testing.T) {
 	if stub.selected != "project-2" || !strings.Contains(body, `name="projectId" value="project-2"`) {
 		t.Fatalf("调拨审批没有保留非默认工程 %s", stub.selected)
 	}
-	for _, code := range []string{"SZ", "SH"} {
-		if !strings.Contains(body, code) {
-			t.Errorf("同意动作页的目标仓下拉里没有 %q", code)
-		}
+	if strings.Contains(body, "wh-from") || strings.Contains(body, "wh-disabled") || strings.Count(body, "wh-to") != 1 {
+		t.Errorf("调拨审批仅可选择同工程在用的非源仓 %s", body)
 	}
 }
 

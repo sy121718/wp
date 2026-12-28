@@ -2,7 +2,6 @@ package aihttp
 
 import (
 	aiservice "go_wp/internal/module/ai/service"
-	"strconv"
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
@@ -58,10 +57,9 @@ func (h *Handle) auditViewOf(c *web.Ctx, req *aidto.ToolCallListReq,
 		Filter:    filter,
 		HasFilter: hasFilter,
 		Rows:      result.Items, Pagination: result.Paging(),
-		Total:     result.Total,
-		TotalText: strconv.FormatInt(result.Total, 10),
-		Page:      result.Page,
-		PageSize:  result.Limit,
+		Total:    result.Total,
+		Page:     result.Page,
+		PageSize: result.Limit,
 	}
 	return view, nil
 }

@@ -176,8 +176,12 @@ func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.Customer
 		{Key: ordermodel.RfmSegmentLowValue, Count: summary.LowValue},
 	}
 	total := summary.Customers
+	var prior int64
 	for i, seg := range segments {
+		// 先累计人数，再求比例，避免逐段相加已舍入的百分比。
+		segments[i].PriorSharePct = utils.ClampPct(float64(prior), float64(summary.Customers))
 		segments[i].SharePct = utils.ClampPct(float64(seg.Count), float64(summary.Customers))
+		prior += seg.Count
 		if segment == seg.Key {
 			total = seg.Count
 		}

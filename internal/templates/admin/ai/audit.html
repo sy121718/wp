@@ -39,7 +39,7 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        <span x-badge tone="mute">{{t("auditTotal", "共") + " " + .TotalText}}</span>
+        <span x-badge tone="mute">{{t("aiCallCount", "共 {count} 次调用", map("count", .Total))}}</span>
     </template>
 
         <table x-table class="data-table" :ariaLabel='listTitle'>

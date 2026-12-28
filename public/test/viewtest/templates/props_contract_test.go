@@ -293,7 +293,7 @@ func TestPaginationBadgeThroughRealPages(t *testing.T) {
 	data["NavCurrentPath"] = "/admin/ai/audit"
 	data["req_path"] = "/admin/ai/audit?page=2&status=ok"
 	data["Filter"] = map[string]any{"Tool": "search", "Status": "ok", "Session": int64(0), "From": "", "To": ""}
-	data["TotalText"] = "45"
+	data["Total"] = int64(45)
 	data["Rows"] = []any{
 		map[string]any{
 			"CreateTime": time.Date(2026, 11, 18, 10, 0, 0, 0, time.UTC), "ToolName": "search", "SessionID": int64(7),
@@ -308,13 +308,14 @@ func TestPaginationBadgeThroughRealPages(t *testing.T) {
 	}
 	data["Pagination"] = pagination.NewPage(45, 2, 20)
 
-	out, err := render(t, set, "admin/ai/audit.html", data, titleScope(tr, titleLangZh))
+	out, err := render(t, set, "admin/ai/audit.html", data)
 	if err != nil {
 		t.Fatalf("审计页渲染失败: %v", err)
 	}
 	for _, want := range []string{
 		`<nav class="pagination"`,
 		`共 45 条，第 21-40 条`,
+		`共 45 次调用`,
 		`<span class="pagination-btn is-active">2</span>`,
 		`<span class="badge badge-success">成功</span>`,
 		`<span class="badge badge-warning">已剪枝</span>`,
