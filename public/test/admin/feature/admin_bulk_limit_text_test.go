@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	adminhttp "go_wp/internal/module/admin/inbound/http"
+	adminservice "go_wp/internal/module/admin/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
@@ -39,7 +40,7 @@ func adminBulkProbeRawError(t *testing.T) error {
 	_ = probe.Request().ParseForm()
 	_, rawErr := bulkids.Normalize(probe.Request().PostForm["ids"])
 	if rawErr == nil {
-		t.Fatalf("反证失败：ids 超过 %d 条时 shell.BulkIDs 应报错", bulkids.MaxIDs)
+		t.Fatalf("反证失败：ids 超过 %d 条时 bulkids.Normalize 应报错", bulkids.MaxIDs)
 	}
 	return rawErr
 }
@@ -51,7 +52,8 @@ func TestAdminBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	view.InstallOnRouter(engine)
 	api := engine.Scene("admin")
-	h := adminhttp.NewHandleWithDeps(nil, nil, nil, nil)
+	// 上限校验由真实服务执行，超限请求应在读写数据库之前返回。
+	h := adminhttp.NewHandle(adminservice.NewService(nil))
 	api.POST("/admin/administrators/bulk-delete", h.AdministratorsBulkDelete)
 	api.POST("/admin/roles/bulk-delete", h.RolesBulkDelete)
 	api.POST("/admin/menus/bulk-delete", h.MenusDelete)
@@ -80,8 +82,8 @@ func TestAdminBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 		engine.ServeHTTP(rec, req)
 		// 非页面请求只回 JSON：超限不是页面失败，不许渲染整页提示。
 		got := jsonErrMessage(t, rec.Body.String())
-		if rec.Code == http.StatusOK {
-			t.Fatalf("%s 超限不应以 200 交回，body=%s", path, rec.Body.String())
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("%s 超限应返回 400，实际 %d，body=%s", path, rec.Code, rec.Body.String())
 		}
 		if !strings.Contains(got, "一次最多操作") {
 			t.Errorf("%s 应显示受控提示，实际 message=%q", path, got)
