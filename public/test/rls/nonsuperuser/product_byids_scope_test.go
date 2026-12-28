@@ -40,6 +40,19 @@ func assertOwnOnly[T any](t *testing.T, rows []T, err error, wantID, wantProject
 	}
 }
 
+func checkSingleReadScope[T any](t *testing.T, get func(context.Context, string, string) (*T, error), id, own, foreign string) {
+	t.Helper()
+	if row, err := get(t.Context(), id, own); err != nil || row == nil {
+		t.Fatalf("本工程读取 %s 失败 %v", id, err)
+	}
+	if _, err := get(t.Context(), id, foreign); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("跨工程读取 %s 应返回未找到，实际 %v", id, err)
+	}
+	if _, err := get(t.Context(), id, ""); !errors.Is(err, rls.ErrInvalidProjectID) {
+		t.Fatalf("无工程读取 %s 应拒绝，实际 %v", id, err)
+	}
+}
+
 func TestListByIDsMethods_AreProjectScoped(t *testing.T) {
 	f := newFixture(t)
 	checkListByIDsScope(t, f.admin, f.app)
@@ -82,6 +95,13 @@ func checkListByIDsScope(t *testing.T, admin, reader *gorm.DB) {
 
 	pOther := uuid.NewString()
 	support.SeedProjectRow(t, admin, pOther, "工程 C")
+	t.Run("GetByID", func(t *testing.T) {
+		checkSingleReadScope(t, m.Get, prodA, pA, pB)
+		checkSingleReadScope(t, m.GetCategory, catA, pA, pB)
+		checkSingleReadScope(t, m.GetBrand, brandA, pA, pB)
+		checkSingleReadScope(t, m.GetAttribute, attrA, pA, pB)
+		checkSingleReadScope(t, m.GetTag, tagA, pA, pB)
+	})
 	t.Run("ListCategoriesByIDs", func(t *testing.T) {
 		rows, err := m.ListCategoriesByIDs(ctx, both(catA, catB), pA)
 		assertOwnOnly(t, rows, err, catA, pA, "作用域 A",

@@ -5,6 +5,7 @@ import (
 	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,6 +13,7 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 
 	producthttp "go_wp/internal/module/product/inbound/http"
@@ -20,6 +22,14 @@ import (
 
 	"go_wp/public/schema"
 )
+
+// 对外只报告本工程查不到，不能通过不同错误推断其他工程里的记录是否存在。
+func assertReferenceNotFound(t *testing.T, err error, key string) {
+	t.Helper()
+	if status, ok := facing.StatusOf(err); !ok || status != http.StatusNotFound || err.Error() != key {
+		t.Fatalf("期望 404 %s，实际 %d %v", key, status, err)
+	}
+}
 
 func TestCategoryTreeHierarchySortSlugSEO(t *testing.T) {
 	f := newAttrFixture(t)
@@ -204,9 +214,13 @@ func TestCategoryCrossProjectAndCycleGuards(t *testing.T) {
 	if err != nil {
 		t.Fatalf("建他工程分类失败: %v", err)
 	}
-	if _, err = f.svc.UpdateCategory(ctx, &productdto.UpdateCategoryReq{ProjectID: f.projectID, ID: root.ID, ParentID: &foreign.ID}); err == nil ||
-		err.Error() != productenums.ErrCategoryParentMismatch {
-		t.Fatalf("跨工程父级应返回 ErrCategoryParentMismatch，实际 %v", err)
+	for _, id := range []string{foreign.ID, "00000000-0000-0000-0000-000000000000"} {
+		_, err = f.svc.UpdateCategory(ctx, &productdto.UpdateCategoryReq{ProjectID: f.projectID, ID: root.ID, ParentID: &id})
+		assertReferenceNotFound(t, err, productenums.ErrCategoryNotFound)
+	}
+	unchanged, err := f.svc.GetCategory(ctx, &productdto.GetCategoryReq{ProjectID: f.projectID, ID: root.ID})
+	if err != nil || unchanged.ParentID != "" {
+		t.Fatalf("失败后父分类发生变化 %+v %v", unchanged, err)
 	}
 
 	top := ""
@@ -359,30 +373,28 @@ func TestProductCategoryRefsAndInvariant(t *testing.T) {
 		t.Fatalf("只改主分类应把它纳入附属列表: primary=%q ids=%v", upd.PrimaryCategoryID, upd.CategoryIDs)
 	}
 
-	missing := "00000000-0000-0000-0000-000000000000"
-	if _, err = f.svc.Update(ctx, &productdto.UpdateReq{ProjectID: f.projectID, ID: p.ID, CategoryIDs: []string{missing}}); err == nil ||
-		err.Error() != productenums.ErrCategoryNotFound {
-		t.Fatalf("不存在的分类应返回 ErrCategoryNotFound，实际 %v", err)
+	const missing = "00000000-0000-0000-0000-000000000000"
+	foreign, err := f.svc.CreateCategory(ctx, &productdto.CreateCategoryReq{ProjectID: other.ID, Name: "别家", Slug: "foreign"})
+	if err != nil {
+		t.Fatal(err)
 	}
-	foreign, _ := f.svc.CreateCategory(ctx, &productdto.CreateCategoryReq{ProjectID: other.ID, Name: "别家", Slug: "foreign"})
-	if _, err = f.svc.Update(ctx, &productdto.UpdateReq{ProjectID: f.projectID, ID: p.ID, CategoryIDs: []string{foreign.ID}}); err == nil ||
-		err.Error() != productenums.ErrCategoryProjectMismatch {
-		t.Fatalf("跨工程分类应返回 ErrCategoryProjectMismatch，实际 %v", err)
+	foreignBrand, err := f.svc.CreateBrand(ctx, &productdto.CreateBrandReq{ProjectID: other.ID, Name: "别家品牌", Slug: "fb"})
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, err = f.svc.Update(ctx, &productdto.UpdateReq{ProjectID: f.projectID, ID: p.ID, PrimaryCategoryID: &missing}); err == nil ||
-		err.Error() != productenums.ErrCategoryNotFound {
-		t.Fatalf("不存在的主分类应返回 ErrCategoryNotFound，实际 %v", err)
+	for _, id := range []string{foreign.ID, missing} {
+		_, err = f.svc.Update(ctx, &productdto.UpdateReq{ProjectID: f.projectID, ID: p.ID, CategoryIDs: []string{catA.ID, id}})
+		assertReferenceNotFound(t, err, productenums.ErrCategoryNotFound)
+		_, err = f.svc.Update(ctx, &productdto.UpdateReq{ProjectID: f.projectID, ID: p.ID, PrimaryCategoryID: &id})
+		assertReferenceNotFound(t, err, productenums.ErrCategoryNotFound)
 	}
-	brandID := missing
-	if _, err = f.svc.Update(ctx, &productdto.UpdateReq{ProjectID: f.projectID, ID: p.ID, BrandID: &brandID}); err == nil ||
-		err.Error() != productenums.ErrBrandNotFound {
-		t.Fatalf("不存在的品牌应返回 ErrBrandNotFound，实际 %v", err)
+	for _, id := range []string{foreignBrand.ID, missing} {
+		_, err = f.svc.Update(ctx, &productdto.UpdateReq{ProjectID: f.projectID, ID: p.ID, BrandID: &id})
+		assertReferenceNotFound(t, err, productenums.ErrBrandNotFound)
 	}
-	foreignBrand, _ := f.svc.CreateBrand(ctx, &productdto.CreateBrandReq{ProjectID: other.ID, Name: "别家品牌", Slug: "fb"})
-	fb := foreignBrand.ID
-	if _, err = f.svc.Update(ctx, &productdto.UpdateReq{ProjectID: f.projectID, ID: p.ID, BrandID: &fb}); err == nil ||
-		err.Error() != productenums.ErrBrandProjectMismatch {
-		t.Fatalf("跨工程品牌应返回 ErrBrandProjectMismatch，实际 %v", err)
+	got, err := f.svc.Get(ctx, &productdto.GetReq{ProjectID: f.projectID, ID: p.ID})
+	if err != nil || got.BrandID != brand.ID || got.PrimaryCategoryID != catB.ID || len(got.CategoryIDs) != 2 || !slices.Contains(got.CategoryIDs, catA.ID) || !slices.Contains(got.CategoryIDs, catB.ID) {
+		t.Fatalf("拒绝引用后原分类或品牌发生变化 %+v %v", got, err)
 	}
 }
 

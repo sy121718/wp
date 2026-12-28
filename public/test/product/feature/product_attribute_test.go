@@ -335,17 +335,13 @@ func TestAttributeDeleteGuards(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建第二工程属性组失败: %v", err)
 	}
-	if _, err = f.svc.Create(ctx, &productdto.CreateReq{
-		ProjectID: f.projectID, Name: "外套", Slug: "coat-2", AttributeIDs: []string{foreign.ID},
-	}); err == nil || err.Error() != productenums.ErrAttrProjectMismatch {
-		t.Fatalf("跨工程引用应返回 ErrAttrProjectMismatch，实际 %v", err)
+	for _, id := range []string{foreign.ID, "00000000-0000-0000-0000-000000000000"} {
+		_, err = f.svc.Create(ctx, &productdto.CreateReq{ProjectID: f.projectID, Name: "外套", Slug: "coat-2", AttributeIDs: []string{id}})
+		assertReferenceNotFound(t, err, productenums.ErrAttrNotFound)
 	}
-
-	if _, err = f.svc.Create(ctx, &productdto.CreateReq{
-		ProjectID: f.projectID, Name: "外套", Slug: "coat-3",
-		AttributeIDs: []string{"00000000-0000-0000-0000-000000000000"},
-	}); err == nil || err.Error() != productenums.ErrAttrNotFound {
-		t.Fatalf("不存在的属性组应返回 ErrAttrNotFound，实际 %v", err)
+	var count int64
+	if err := f.db.Table("products").Where("project_id=? AND slug=?", f.projectID, "coat-2").Count(&count).Error; err != nil || count != 0 {
+		t.Fatalf("非法引用后仍有商品写入 %d %v", count, err)
 	}
 }
 

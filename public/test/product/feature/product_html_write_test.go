@@ -182,7 +182,8 @@ func TestProductUpdateHTTPRejectsInvalidAndForeign(t *testing.T) {
 		{"默认价清空冲突", map[string]any{"id": p.ID, "name": "不得写入", "defaultPrice": 0, "clearDefaultPrice": true}, http.StatusBadRequest},
 		{"重量清空冲突", map[string]any{"id": p.ID, "name": "不得写入", "weight": 0, "clearWeight": true}, http.StatusBadRequest},
 		{"跨工程商品", map[string]any{"projectId": other.ID, "id": p.ID, "name": "不得写入"}, http.StatusNotFound},
-		{"跨工程分类", map[string]any{"id": p.ID, "name": "不得写入", "categoryIds": []string{foreign.ID}}, http.StatusBadRequest},
+		{"跨工程分类", map[string]any{"id": p.ID, "name": "不得写入", "categoryIds": []string{foreign.ID}}, http.StatusNotFound},
+		{"不存在的分类", map[string]any{"id": p.ID, "name": "不得写入", "categoryIds": []string{"00000000-0000-0000-0000-000000000000"}}, http.StatusNotFound},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if _, ok := tc.body["projectId"]; !ok {

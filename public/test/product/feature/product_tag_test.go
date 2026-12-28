@@ -81,18 +81,17 @@ func TestTagManualAttachAndGuards(t *testing.T) {
 		t.Fatalf("解绑后不应带标签，实际 %v", got.TagIDs)
 	}
 
-	missing := "00000000-0000-0000-0000-000000000000"
-	if _, err = f.svc.Update(ctx, &productdto.UpdateReq{ProjectID: f.projectID, ID: p.ID, TagIDs: []string{missing}}); err == nil ||
-		err.Error() != productenums.ErrTagNotFound {
-		t.Fatalf("不存在的标签应返回 ErrTagNotFound，实际 %v", err)
-	}
 	foreign, err := f.svc.CreateTag(ctx, &productdto.CreateTagReq{ProjectID: other.ID, Name: "别家标签", Slug: "foreign-tag"})
 	if err != nil {
-		t.Fatalf("建他工程标签失败: %v", err)
+		t.Fatal(err)
 	}
-	if _, err = f.svc.Update(ctx, &productdto.UpdateReq{ProjectID: f.projectID, ID: p.ID, TagIDs: []string{foreign.ID}}); err == nil ||
-		err.Error() != productenums.ErrTagProjectMismatch {
-		t.Fatalf("跨工程标签应返回 ErrTagProjectMismatch，实际 %v", err)
+	for _, id := range []string{foreign.ID, "00000000-0000-0000-0000-000000000000"} {
+		_, err = f.svc.Update(ctx, &productdto.UpdateReq{ProjectID: f.projectID, ID: p.ID, TagIDs: []string{manual.ID, id}})
+		assertReferenceNotFound(t, err, productenums.ErrTagNotFound)
+	}
+	got, err = f.svc.Get(ctx, &productdto.GetReq{ProjectID: f.projectID, ID: p.ID})
+	if err != nil || len(got.TagIDs) != 0 {
+		t.Fatalf("拒绝引用后标签发生变化 %+v %v", got, err)
 	}
 	rule, err := f.svc.CreateTag(ctx, &productdto.CreateTagReq{
 		ProjectID: f.projectID, Name: "新品", Kind: productenums.TagKindRule,

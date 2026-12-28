@@ -33,7 +33,7 @@ func (m *Model) AttributeDB(ctx context.Context) *gorm.DB {
 func (m *Model) GetAttribute(ctx context.Context, id, projectID string) (e *ProductAttributeEntity, err error) {
 	e = &ProductAttributeEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductAttributeEntity{}).Where("id = ?", id).First(e).Error
+		return tx.WithContext(ctx).Model(&ProductAttributeEntity{}).Where("project_id = ? AND id = ?", projectID, id).First(e).Error
 	})
 	return e, err
 }

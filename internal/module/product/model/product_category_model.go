@@ -36,7 +36,7 @@ func (m *Model) CategoryDB(ctx context.Context) *gorm.DB {
 func (m *Model) GetCategory(ctx context.Context, id, projectID string) (e *ProductCategoryEntity, err error) {
 	e = &ProductCategoryEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductCategoryEntity{}).Where("id = ?", id).First(e).Error
+		return tx.WithContext(ctx).Model(&ProductCategoryEntity{}).Where("project_id = ? AND id = ?", projectID, id).First(e).Error
 	})
 	return e, err
 }

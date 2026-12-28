@@ -35,7 +35,7 @@ func (m *Model) BrandDB(ctx context.Context) *gorm.DB {
 func (m *Model) GetBrand(ctx context.Context, id, projectID string) (e *ProductBrandEntity, err error) {
 	e = &ProductBrandEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductBrandEntity{}).Where("id = ?", id).First(e).Error
+		return tx.WithContext(ctx).Model(&ProductBrandEntity{}).Where("project_id = ? AND id = ?", projectID, id).First(e).Error
 	})
 	return e, err
 }
