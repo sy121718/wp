@@ -1578,8 +1578,10 @@ test('新对话从授权菜单找功能，保留原问题并支持直接询问�
     assert.deepEqual(await page.$$eval('[data-wb-guide-links] a',a=>a.map(link=>link.getAttribute('href'))),['/admin/products?project=p']);
     assert.equal(state.submissions.length,0);
     await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>!document.querySelector('[data-wb-guide]').open && !document.querySelector('[data-wb-guide-search]').value);
     assert.equal(await page.$eval(input,el=>el.value),'我想添加商品');
     await page.click(send);
+    await page.waitForSelector('[data-wb-guide-model]', {visible:true});
     await page.click('[data-wb-guide-model]');
     await page.waitForFunction(()=>document.querySelector('[data-home-tabs]').dataset.currentTask==='c');
     assert.equal(state.submissions[0].input,'我想添加商品');

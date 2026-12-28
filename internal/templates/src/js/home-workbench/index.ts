@@ -1785,6 +1785,12 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             search.select();
         }
         host.querySelector('[data-wb-guide-open]')?.addEventListener('click', () => findFeature());
+        // 原生搜索框会先消费 Escape 清空搜索词，关闭对话框时保留工作台草稿。
+        finder?.querySelector<HTMLInputElement>('[data-wb-guide-search]')?.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || event.isComposing) return;
+            event.preventDefault();
+            finder.close();
+        });
         finder?.querySelector('[data-wb-guide-close]')?.addEventListener('click', () => finder.close());
 
         async function submitTask(askModel = false) {

@@ -10,6 +10,7 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aiservice "go_wp/internal/module/ai/service"
 	workbenchdto "go_wp/internal/module/workbench/dto"
+	pageview "go_wp/pkg/view"
 	"go_wp/public/lang"
 )
 
@@ -101,6 +102,12 @@ func TestProactiveFixture(t *testing.T) {
 	data["ActiveSiteID"] = ""
 	data["Overview"] = workbenchdto.OverviewSnapshot{}
 	data["canAccess"] = can
+	data["resource"] = func(path, method string) *pageview.Resource {
+		if method == "GET" && strings.HasPrefix(path, "/admin/ai/workbench/") && can(path, method) {
+			return &pageview.Resource{URL: path, Title: "工作台"}
+		}
+		return nil
+	}
 	html, err := render(t, newAdminTestSet(), "admin/dashboard", data)
 	if err != nil {
 		t.Fatal(err)
