@@ -153,7 +153,9 @@ func (h *ProductHandle) ProductEditPage(c *web.Ctx) (any, error) {
 		"WarehouseOptions": facts.WarehouseOptions, "WarehouseSKUOptions": facts.WarehouseSKUOptions, "TplPanel": facts.TplPanel,
 		"BundleItems": facts.BundleItems, "BundleCandidates": facts.BundleCandidates,
 		"SKUCatalog": facts.SKUCatalog, "BundleRows": facts.BundleRows,
-		"BundleLayout": facts.BundleLayout}, nil
+		"BundleLayout": facts.BundleLayout, "BundlePricing": facts.BundlePricing,
+		"BundleDiscount": facts.BundleDiscount, "BundleMinimum": facts.BundleMinimum, "BundleMaximum": facts.BundleMaximum,
+		"BundleShowThumb": facts.BundleShowThumb, "BundleShowQuantity": facts.BundleShowQuantity}, nil
 }
 
 // editFactsOf 取该商品在当前语种下的本地化槽位事实；未装配或读取失败时给空事实。

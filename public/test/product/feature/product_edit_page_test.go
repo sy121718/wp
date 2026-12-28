@@ -282,3 +282,40 @@ func tailOfPage(page string, n int) string {
 	}
 	return "…" + page[len(page)-n:]
 }
+
+func TestProductEditPageReturnsSavedBundleConfig(t *testing.T) {
+	engine, f := newVariantPageEngine(t)
+	if engine == nil {
+		return
+	}
+	ctx := context.Background()
+	price := 99.0
+	bundle, err := f.svc.Create(ctx, &productdto.CreateReq{
+		ProjectID: f.projectID, Name: "套装回填", Slug: "bundle-edit", ProductType: productenums.ProductTypeBundle, DefaultPrice: &price,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := &productdto.BundleConfigFormReq{
+		ProjectID: f.projectID, ProductID: bundle.ID, PricingMode: "discount", DiscountPct: "85",
+		MinTotalQty: "2", MaxTotalQty: "9", Layout: "grid", ShowThumb: true, ShowQty: true,
+	}
+	if err := f.svc.SaveBundleConfig(ctx, config); err != nil {
+		t.Fatal(err)
+	}
+	page := getProductEditPage(engine, f.projectID, bundle.ID)
+	_, section, found := strings.Cut(page, `action="/admin/products/bundle/config"`)
+	form, _, closed := strings.Cut(section, "</form>")
+	if !found || !closed {
+		t.Fatalf("套装配置表单未渲染：%s", tailOfPage(page, 700))
+	}
+	for _, want := range []string{
+		`value="discount" selected`, `value="grid" selected`,
+		`name="discountPct" value="85"`, `name="minTotalQty" value="2"`, `name="maxTotalQty" value="9"`,
+		`name="showThumb" value="1" checked`, `name="showQty" value="1" checked`,
+	} {
+		if !strings.Contains(form, want) {
+			t.Errorf("套装配置缺少回填值 %q：%s", want, form)
+		}
+	}
+}

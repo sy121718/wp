@@ -395,8 +395,10 @@
         </template>
     </section>
 
-    <section class="card card-body"><h2 t="buyRules">购买数量与套餐规则</h2>
-<div id="purchase-rules" :data-read-src='queryURL("/admin/products/purchase-rules", "project", selectedProject, "productId", p.ID)' data-read-trigger="load" data-read-swap="innerHTML" data-read-target="this"></div></section>
+    <section class="card card-body">
+        <h2 class="card-title" t="buyRules">购买数量与套餐规则</h2>
+        <div id="purchase-rules" :data-read-src='queryURL("/admin/products/purchase-rules", "project", selectedProject, "productId", p.ID)' data-read-trigger="load" data-read-swap="innerHTML" data-read-target="this"></div>
+    </section>
     <section x-if='p.ProductType == "bundle"' class="card card-body" id="pd-bundle">
         <h2 class="card-title" t="pBundleTitle">套装明细</h2>
         {{if len(.BundleItems) == 0}}
