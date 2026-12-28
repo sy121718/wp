@@ -10,6 +10,7 @@ import (
 	pkgpartition "go_wp/pkg/database/partition"
 	"go_wp/pkg/database/sqlsplit"
 	"go_wp/public/schema"
+	"go_wp/public/test/support"
 )
 
 func runReconcileSQL(t *testing.T, db *gorm.DB) {
@@ -268,20 +269,30 @@ func TestAuditRLSCoverageWhitelist(t *testing.T) {
 		t.Fatal("受检表数为 0：判据没命中任何表，后面的结论不能算证据")
 	}
 	rawGaps := gapTables(raw)
-	for _, name := range []string{"build_jobs", "product_outbox_events", "ai_access_token"} {
-		if _, ok := rawGaps[name]; !ok {
-			t.Errorf("不带豁免时巡检未报出 %s：巡检没有真正在工作（或该表的 project_id 已不存在）", name)
+	var excluded []string
+	for name := range support.NonProjectRLSTables(t, db) {
+		if rawGaps[name] != "enable,force,policy" {
+			t.Errorf("原始巡检没有识别 %s 的真实状态 %q", name, rawGaps[name])
+		}
+		excluded = append(excluded, name)
+	}
+	gaps, _, err := pkgpartition.AuditRLSCoverage(ctx, db, excluded...)
+	if err != nil || len(gaps) != 0 {
+		t.Fatalf("巡检失败 %v，未隔离表 %v", err, gaps)
+	}
+	t.Logf("受检 %d 张基表，按职责核实 %d 张非工程隔离表", checked, len(excluded))
+
+	// 真正破坏已有策略并添加一张未登记的表，确认两类缺口均会报错。
+	for _, stmt := range []string{"ALTER TABLE build_jobs NO FORCE ROW LEVEL SECURITY", "CREATE TABLE ai_scope_probe (project_id varchar(64), owner_id bigint NOT NULL)"} {
+		if err := db.Exec(stmt).Error; err != nil {
+			t.Fatal(err)
 		}
 	}
-
-	gaps, _, err := pkgpartition.AuditRLSCoverage(ctx, db, "build_jobs", "product_outbox_events", "ai_access_token")
-	if err != nil {
-		t.Fatalf("巡检失败: %v", err)
+	gaps, _, err = pkgpartition.AuditRLSCoverage(ctx, db, excluded...)
+	got := gapTables(gaps)
+	if err != nil || len(gaps) != 2 || got["build_jobs"] != "force" || got["ai_scope_probe"] != "enable,force,policy" {
+		t.Fatalf("未检出部分隔离或新表缺口 %v，错误 %v", gaps, err)
 	}
-	if len(gaps) != 0 {
-		t.Fatalf("豁免名单之外仍有 %d 处 RLS 缺口：%v", len(gaps), gaps)
-	}
-	t.Logf("受检 %d 张带 project_id 的基表，豁免 3 张后缺口 0 处", checked)
 }
 
 func TestEnsureAheadReconcilesArbitraryPolicyShapes(t *testing.T) {

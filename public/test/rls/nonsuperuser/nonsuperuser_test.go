@@ -317,18 +317,68 @@ func TestNonSuperuser_NewPartitionChildCovered(t *testing.T) {
 	}
 }
 
-var exemptTables = map[string]string{
+// 平台域名占用不能因切换工程而重复，平台审计在任何工程内都不能覆写。
+func TestNonSuperuserPlatformScope(t *testing.T) {
+	f := newFixture(t)
+	const domain = "scope-check.example"
+	if err := f.app.Exec("INSERT INTO domain_claims(domain,purpose) VALUES (?, 'admin')", domain).Error; err != nil {
+		t.Fatal(err)
+	}
+	project := uuid.NewString()
+	err := rls.InProjectScope(t.Context(), f.app, project, func(tx *gorm.DB) error {
+		return tx.Exec("INSERT INTO domain_claims(domain,purpose,project_id) VALUES (?, 'storefront', ?)", domain, project).Error
+	})
+	if err == nil || !strings.Contains(err.Error(), "23505") {
+		t.Fatalf("管理域名应全局排他，实际 %v", err)
+	}
+	id := uuid.NewString()
+	if err := f.app.Exec("INSERT INTO sys_audit_logs(id,method,path) VALUES (?, 'POST','/admin/login')", id).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, stmt := range []string{"UPDATE sys_audit_logs SET path='/changed' WHERE id=?", "DELETE FROM sys_audit_logs WHERE id=?"} {
+		err := rls.InProjectScope(t.Context(), f.app, project, func(tx *gorm.DB) error { return tx.Exec(stmt, id).Error })
+		if err == nil || !strings.Contains(err.Error(), "append-only") {
+			t.Fatalf("审计表应只追加，实际 %v", err)
+		}
+	}
+	if countOn(t, f.app, "SELECT count(*) FROM sys_audit_logs WHERE id=? AND path='/admin/login'", id) != 1 {
+		t.Fatal("审计流水发生变化")
+	}
+}
 
-	"build_jobs": "构建任务队列按状态跨工程捞取，纳入 RLS 需先改造队列调度（本票不做）",
-
-	"product_outbox_events": "商品失效事件队列按状态跨工程捞取，纳入 RLS 需先改造消费侧（本票不做）",
-
-	"ai_access_token": "平台级访问令牌：按全局 token_hash 鉴权，project_id 为可选绑定范围（varchar）而非租户归属列",
+func TestNonSuperuserBuildJobScopeAndWorker(t *testing.T) {
+	f := newFixture(t)
+	a, b := uuid.NewString(), uuid.NewString()
+	const insert = "INSERT INTO build_jobs (project_id,source_type,source_id,draft_version,build_input_hash) VALUES (?, 'page', ?, 1, 'scope')"
+	for _, pid := range []string{a, b} {
+		if err := f.admin.Exec(insert, pid, pid).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	const query = "SELECT count(*) FROM build_jobs WHERE source_id IN (?,?)"
+	if countOn(t, f.app, query, a, b) != 0 || countInScope(t, f.app, a, query, a, b) != 1 || countInScope(t, f.app, a, "SELECT count(*) FROM build_jobs WHERE source_id=?", b) != 0 {
+		t.Fatal("构建任务跨工程可见")
+	}
+	err := rls.InProjectScope(t.Context(), f.app, a, func(tx *gorm.DB) error { return tx.Exec(insert, b, uuid.NewString()).Error })
+	if err == nil || !strings.Contains(err.Error(), "42501") {
+		t.Fatalf("工程内写入他人工程应被拒绝，实际 %v", err)
+	}
+	var count int64
+	err = f.app.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("SET LOCAL app.build_worker = 'true'").Error; err != nil {
+			return err
+		}
+		return tx.Raw(query, a, b).Scan(&count).Error
+	})
+	if err != nil || count != 2 || countOn(t, f.app, query, a, b) != 0 {
+		t.Fatalf("构建 worker 跨工程可见范围或事务清理异常 %d %v", count, err)
+	}
 }
 
 func TestNonSuperuser_EveryProjectTableIsCovered(t *testing.T) {
 	f := newFixture(t)
 
+	exemptTables := support.NonProjectRLSTables(t, f.admin)
 	type relRow struct {
 		Relname             string
 		Relrowsecurity      bool
@@ -378,7 +428,7 @@ func TestNonSuperuser_EveryProjectTableIsCovered(t *testing.T) {
 		}
 	}
 
-	for _, name := range []string{"products", "product_brands", "product_categories", "product_tags",
+	for _, name := range []string{"build_jobs", "products", "product_brands", "product_categories", "product_tags",
 		"inventory_stocks", "page_views", "pages", "blocks"} {
 		if !seen[name] {
 			t.Errorf("代表表 %s 未出现在盘点结果里（策略被整体删掉时会这样）", name)

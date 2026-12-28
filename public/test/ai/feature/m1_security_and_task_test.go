@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +16,9 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 type staticAdminStates struct{ active map[uint64]bool }
@@ -225,4 +229,78 @@ func TestM1_SecurityAndTaskEngine(t *testing.T) {
 			t.Fatalf("expected valid epoch writeback accepted, got aff=%d err=%v", okAff, err)
 		}
 	})
+}
+
+// 个人工作台允许本人跨工程汇总，指定工程或站点时列表与计数必须同步收窄。
+func TestWorkbenchTaskScopeAndPendingOwnership(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	ctx := t.Context()
+	tasks := aiservice.NewTaskService(db)
+	pending := aiservice.NewPendingActionService(db, noopActingIssuer{}, nil)
+	type scope struct {
+		uid           int64
+		project, site string
+	}
+	scopes := []scope{{10, "p", "a"}, {10, "p", "b"}, {10, "q", "c"}, {11, "p", "a"}}
+	var ids []string
+	for _, s := range scopes {
+		row, err := tasks.Create(ctx, s.uid, &aidto.TaskCreateReq{ProjectID: s.project, SiteID: s.site, Goal: "核对授权范围", SourceEntry: "products_list"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, row.ID)
+	}
+	for s, want := range map[scope][]string{
+		{10, "", ""}:   ids[:3],
+		{10, "p", ""}:  ids[:2],
+		{10, "p", "a"}: ids[:1],
+		{10, "q", "a"}: nil,
+		{11, "p", "a"}: ids[3:],
+	} {
+		got, err := tasks.ListWithCounts(ctx, s.uid, s.project, s.site, "", "", 20)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got.Tasks) != len(want) || got.Running != int64(len(want)) {
+			t.Fatalf("范围 %+v 列表或计数错误 %+v", s, got)
+		}
+		for _, r := range got.Tasks {
+			if !slices.Contains(want, r.ID) {
+				t.Fatalf("范围 %+v 混入任务 %s", s, r.ID)
+			}
+		}
+	}
+	for _, s := range scopes[1:] {
+		_, err := pending.CreatePending(ctx, aiservice.PendingCreateInput{TaskID: ids[0], UserID: s.uid, ProjectID: s.project, SiteID: s.site, Method: http.MethodPost, Path: "/api/v1/pages"})
+		if code, ok := facing.StatusOf(err); !ok || code != http.StatusForbidden {
+			t.Fatalf("不匹配范围 %+v 应拒绝挂接待确认操作，实际 %v", s, err)
+		}
+	}
+	var count int64
+	if err := db.Model(&aimodel.AIPendingActionEntity{}).Where("task_id = ?", ids[0]).Count(&count).Error; err != nil || count != 0 {
+		t.Fatalf("错误范围留下待确认操作 %d %v", count, err)
+	}
+	action, err := pending.CreatePending(ctx, aiservice.PendingCreateInput{TaskID: ids[0], UserID: 10, Method: http.MethodPost, Path: "/api/v1/pages"})
+	if err != nil || action.ProjectID != "p" || action.SiteID != "a" {
+		t.Fatalf("合法操作未继承任务范围 %+v %v", action, err)
+	}
+	// 决策台账没有独立页面，读取按已定位的任务隔离，并由外键拒绝孤立记录。
+	decisions := aimodel.NewTaskModel(db)
+	entry := aimodel.AITaskDecisionEntity{ID: uuid.NewString(), DecisionUID: uuid.NewString(), TaskID: ids[0], ActorID: 10, ProjectID: "p", SiteID: "a", NormalizedParams: "{}", TargetObjects: "[]", Status: "pending"}
+	add := func() error {
+		return db.Transaction(func(tx *gorm.DB) error { return decisions.CreateDecisionTx(tx, &entry) })
+	}
+	if err := add(); err != nil {
+		t.Fatal(err)
+	}
+	for i, id := range ids {
+		rows, err := decisions.ListDecisions(ctx, id)
+		if err != nil || i == 0 && (len(rows) != 1 || rows[0].DecisionUID != entry.DecisionUID) || i != 0 && len(rows) != 0 {
+			t.Fatalf("任务 %s 的决定范围不符 %+v %v", id, rows, err)
+		}
+	}
+	entry.ID, entry.DecisionUID, entry.TaskID = uuid.NewString(), uuid.NewString(), uuid.NewString()
+	if err := add(); err == nil || !strings.Contains(err.Error(), "23503") {
+		t.Fatalf("孤立决定未触发外键拒绝 %v", err)
+	}
 }

@@ -12,20 +12,9 @@ import (
 	"go_wp/public/test/support"
 )
 
-var noRLSPolicyTables = map[string]string{
-	"product_outbox_events": "商品事件发件箱队列：消费者按状态跨工程领取（迁移 309 的注释已声明不装策略）",
-	// ai_access_token 是平台级访问令牌表：鉴权按全局 token_hash 定位行后再按行上的可选 scope/用户权限判定，
-	// 不在进入任一工程作用域之前使用；project_id 是 varchar(64) 的可选绑定范围（允许为空），不是租户归属列，
-	// 无法套用 uuid 工程策略。因此登记为豁免并说明理由，不把令牌表放进工程 RLS。
-	"ai_access_token": "平台级访问令牌：按全局 token_hash 鉴权，project_id 为可选绑定范围（varchar）而非租户归属列",
-	// domain_claims 是平台级域名全局排他占用表（管理域名与访客域名共用主键裁决并发冲突），project_id 可空。
-	"domain_claims": "平台级域名全局排他占用表：管理域名与访客域名共用主键裁决并发冲突，不开启工程 RLS",
-	// sys_audit_logs 是控制面平台级操作审计日志表，project_id 可空供筛选，不属单一业务工程。
-	"sys_audit_logs": "控制面平台级操作审计日志：记录全局管理员写操作/登录/导出，project_id 可空供筛选",
-}
-
 func TestProjectIDTablesHaveRLSPolicy(t *testing.T) {
 	db := coverageFixture(t)
+	noRLSPolicyTables := support.NonProjectRLSTables(t, db)
 
 	type row struct {
 		TableName  string `gorm:"column:table_name"`
@@ -65,7 +54,7 @@ func TestProjectIDTablesHaveRLSPolicy(t *testing.T) {
 			continue
 		}
 		if !r.RLSEnabled {
-			t.Errorf("表 %s 有 project_id 却没有 ENABLE ROW LEVEL SECURITY（要豁免就在 noRLSPolicyTables 里登记并写理由）", r.TableName)
+			t.Errorf("表 %s 有 project_id 却没有 ENABLE ROW LEVEL SECURITY", r.TableName)
 			continue
 		}
 		if !r.RLSForced {
@@ -79,8 +68,8 @@ func TestProjectIDTablesHaveRLSPolicy(t *testing.T) {
 			t.Errorf("白名单里的 %s 在 schema 里找不到（理由：%s）—— 表被删/改名了？请清理这条豁免", name, reason)
 		}
 	}
-	t.Logf("带 project_id 的基表 %d 张：%d 张有 ENABLE+FORCE，%d 张按白名单豁免（%s）",
-		len(rows), covered, len(noRLSPolicyTables), "build_jobs / product_outbox_events / ai_access_token")
+	t.Logf("带 project_id 的基表 %d 张：%d 张有 ENABLE+FORCE，%d 张按职责单独核验",
+		len(rows), covered, len(noRLSPolicyTables))
 }
 
 func coverageFixture(t *testing.T) *gorm.DB {
