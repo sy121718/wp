@@ -11,23 +11,19 @@
 {{block body()}}
 
 <div class="stack fill-page customers-page">
-    {* 时间筛选条使用原生 x-date-range，与客户概览 / 群组同一套结构。
-       原来那排 .range-bar 胶囊（服务端拼 URL）已删除。 *}
     <section x-list-filter>
-    <form method="get" action="/admin/customers/rfm" data-auto-filter>
-        <input x-if=".SelectedProject" type="hidden" name="project" :value=".SelectedProject">
-        <input x-if=".Segment" type="hidden" name="segment" :value=".Segment">
-        <div x-date-range>
-            <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="rf-from" name="from" :value=".Range.From">
-            <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
-            <input type="date" class="form-input date-filter-date" id="rf-to" name="to" :value=".Range.To">
-            <label class="sr-only" for="rf-to" t="uiFilterTo">结束日期</label>
-            <input type="hidden" name="range" value="custom" data-wb-preset-value>
-            <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
-            <a class="btn btn-sm btn-ghost" :href='queryURL("/admin/customers/rfm", "project", .SelectedProject)' t="uiFilterReset">重置</a>
-        </div>
-        <p class="filter-hint">{{ .Range.From + " ~ " + .Range.To }}</p>
-    </form>
+        <form class="filter-fields" method="get" action="/admin/customers/rfm" data-auto-filter>
+            <input x-if=".SelectedProject" type="hidden" name="project" :value=".SelectedProject">
+            <input x-if=".Segment" type="hidden" name="segment" :value=".Segment">
+            <div x-date-range>
+                <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="rf-from" name="from" :value=".Range.From">
+                <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+                <input type="date" class="form-input date-filter-date" id="rf-to" name="to" :value=".Range.To">
+                <label class="sr-only" for="rf-to" t="uiFilterTo">结束日期</label>
+                <input type="hidden" name="range" value="custom" data-wb-preset-value>
+            </div>
+            <a x-filter-reset :href='queryURL("/admin/customers/rfm", "project", .SelectedProject)' :active="true"></a>
+        </form>
 
     {* 分段徽章既是统计也是筛选：点一下只看那一段。计数为 0 的照样可点（点进去看到空态是合理预期）。 *}
         <div class="filter-row">

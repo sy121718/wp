@@ -40,7 +40,6 @@
                 <option value="red" t="custChurnRed">6 ~ 9 个月</option>
                 <option value="black" t="custChurnBlack">9 个月以上</option>
             </select>
-            <a x-filter-reset :href='queryURL("/admin/customers/churn", "project", selectedProject, "tab", "churn")' :active='(.Tier != "")'></a>
             {{else if tab == "failed"}}
             <select x-segmented name="status" :value=".Status" t:label="custChurnFailSt|订单状态">
                 <option value="" t="crtAdvAll">全部</option>
@@ -49,7 +48,6 @@
             </select>
             <input x-search type="search" id="cc-fail-kw" name="keyword" :value=".Keyword"
                    t:label="custChurnSearch|搜索" t:placeholder="custChurnFailPh|单号、姓名或邮箱">
-            <a x-filter-reset :href='queryURL("/admin/customers/churn", "project", selectedProject, "tab", "failed")' :active='(.Status != "" || .Keyword != "")'></a>
             {{else}}
             <select x-segmented name="status" :value=".Status" t:label="crtAdvStatus|状态">
                 <option value="" t="crtAdvAll">全部</option>
@@ -59,9 +57,8 @@
             </select>
             <input x-search type="search" id="cc-aband-kw" name="keyword" :value=".Keyword"
                    t:label="custChurnSearch|搜索" t:placeholder="custChnAbdPh|邮箱、访客标识或券码">
-            <a x-filter-reset :href='queryURL("/admin/customers/churn", "project", selectedProject, "tab", "abandoned")' :active='(.Status != "" || .Keyword != "")'></a>
             {{end}}
-            <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
+            <a x-filter-reset :href='queryURL("/admin/customers/churn", "project", selectedProject, "tab", tab)' :active="true"></a>
         </form>
     </section>
 

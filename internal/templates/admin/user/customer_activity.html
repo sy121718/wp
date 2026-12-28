@@ -10,18 +10,18 @@
         </div>
     </header>
 
-    <form method="get" action="/admin/customers/activity" data-auto-filter>
-        <div x-date-range>
-            <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ca-from" name="from" :value=".Range.From">
-            <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
-            <input type="date" class="form-input date-filter-date" id="ca-to" name="to" :value=".Range.To">
-            <label class="sr-only" for="ca-to" t="uiFilterTo">结束日期</label>
-            <input type="hidden" name="range" value="custom" data-wb-preset-value>
-            <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
-            <a class="btn btn-sm btn-ghost" href="/admin/customers/activity" t="uiFilterReset">重置</a>
-        </div>
-    </form>
-    <p class="filter-hint">{{ .Range.From + " ~ " + .Range.To }}</p>
+    <section x-list-filter>
+        <form class="filter-fields" method="get" action="/admin/customers/activity" data-auto-filter>
+            <div x-date-range>
+                <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ca-from" name="from" :value=".Range.From">
+                <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+                <input type="date" class="form-input date-filter-date" id="ca-to" name="to" :value=".Range.To">
+                <label class="sr-only" for="ca-to" t="uiFilterTo">结束日期</label>
+                <input type="hidden" name="range" value="custom" data-wb-preset-value>
+            </div>
+            <a x-filter-reset href="/admin/customers/activity" :active="true"></a>
+        </form>
+    </section>
 
     <div x-if="!.Ready" x-empty><p class="empty-title" t="custActEmpty">这段时间里没有可统计的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。</p></div>
 
@@ -36,8 +36,7 @@
     </div>
 
     <div class="grid-split">
-        <section class="card card-body">
-            <h2 class="card-title" t="custActLife">生命周期分层</h2>
+        <section x-list-card t:title="custActLife|生命周期分层">
             <table x-table class="data-table">
                 <template x-slot="head">
                     <th t="custActTier">分层</th>
@@ -63,8 +62,7 @@
             <p class="form-hint">{{ t("custActLifeHint", "按首单至观察点的月数：<1 月 入门、1-5 月 白银、6-11 月 黄金、≥12 月 铂金。") }}</p>
         </section>
 
-        <section class="card card-body">
-            <h2 class="card-title" t="custActChurn">流失分层</h2>
+        <section x-list-card t:title="custActChurn|流失分层">
             <table x-table class="data-table">
                 <template x-slot="head">
                     <th t="custChurnDays">流失时长</th>
@@ -88,8 +86,7 @@
         </section>
     </div>
 
-    <section class="card card-body">
-        <h2 class="card-title" t="custActDist">非活跃客户的订单数分布</h2>
+    <section x-list-card t:title="custActDist|非活跃客户的订单数分布">
         <table x-table class="data-table">
             <template x-slot="head">
                 <th class="col-num" t="custActOrdCnt">订单数</th>

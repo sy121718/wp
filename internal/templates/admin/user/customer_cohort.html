@@ -7,22 +7,17 @@
 {{block body()}}
 {{rows := .Rows}}
 <div class="stack fill-page customers-page">
-    {* 时间筛选条使用原生 x-date-range，与客户概览 / RFM 同一套结构。
-       原来那排 .range-bar 胶囊（服务端拼 URL）已删除。回显行走组件的 hint —— 本页原本没有回显，
-       而群组表是按自然月分列的，看不出实际用了哪个窗口。 *}
     <section x-list-filter>
-    <form method="get" action="/admin/customers/cohort" data-auto-filter>
-        <div x-date-range>
-            <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ch-from" name="from" :value=".Range.From">
-            <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
-            <input type="date" class="form-input date-filter-date" id="ch-to" name="to" :value=".Range.To">
-            <label class="sr-only" for="ch-to" t="uiFilterTo">结束日期</label>
-            <input type="hidden" name="range" value="custom" data-wb-preset-value>
-            <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
-            <a class="btn btn-sm btn-ghost" href="/admin/customers/cohort" t="uiFilterReset">重置</a>
-        </div>
-    </form>
-    <p class="filter-hint">{{ .Range.From + " ~ " + .Range.To }}</p>
+        <form class="filter-fields" method="get" action="/admin/customers/cohort" data-auto-filter>
+            <div x-date-range>
+                <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ch-from" name="from" :value=".Range.From">
+                <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
+                <input type="date" class="form-input date-filter-date" id="ch-to" name="to" :value=".Range.To">
+                <label class="sr-only" for="ch-to" t="uiFilterTo">结束日期</label>
+                <input type="hidden" name="range" value="custom" data-wb-preset-value>
+            </div>
+            <a x-filter-reset href="/admin/customers/cohort" :active="true"></a>
+        </form>
     </section>
 
     <section x-list-card>

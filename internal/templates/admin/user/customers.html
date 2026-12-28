@@ -24,7 +24,8 @@
 {{fRfm := .Filter.RfmSegment}}
 {{fActivity := .Filter.Activity}}
 {{fChurn := .Filter.Churn}}
-{{tabBase := queryURL("/admin/customers", "tier", .FilterTiers)}}
+{{resetHref := .Filter.Project ? queryURL("/admin/customers", "project", .Filter.Project) : "/admin/customers"}}
+{{tabBase := queryURL(resetHref, "tier", .FilterTiers)}}
 {{tiers := .TierOptions}}
 {{advanced := fMinOrders != "" || fRfm != "" || fActivity != "" || fChurn != "" || fSegmentFrom != "" || fSegmentTo != "" || fFrom != "" || fTo != ""}}
 <div class="stack customers-page" data-write-host>
@@ -62,7 +63,7 @@
                     <option :value="tier.ID">{{tier.Name}}</option>
                     {{end}}
                 </select>
-                <a x-filter-reset href="/admin/customers" :active=".FilterActive"></a>
+                <a x-filter-reset :href="resetHref" :active=".FilterActive"></a>
 
                 {* 高级筛选折叠：低频维度（复购次数 / RFM / 下单时间 / 注册时间）默认收起。
                    折叠块里的控件仍属于同一个 GET 表单 —— 收起不等于不提交：
@@ -219,7 +220,7 @@
             {* 主行动只在真的带着筛选时才给：无筛选时「重置」指向本页自己（href == 当前 URL），
                点了 URL 与页面逐字不变 —— 那是死按钮，比没有按钮更让人怀疑页面坏了。
                与上面 desc 的两个分叉同一个判据（handler 算好的 FilterActive）。 *}
-            <div x-if=".FilterActive" class="empty-actions"><a class="btn" href="{{ route("admin.user.customers") }}" t="custFilterReset">重置</a></div>
+            <div x-if=".FilterActive" class="empty-actions"><a class="btn" :href="resetHref" t="custFilterReset">重置</a></div>
         </div>
                 </td></tr>
                 {{end}}
