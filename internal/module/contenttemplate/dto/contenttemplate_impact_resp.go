@@ -4,10 +4,10 @@ import enums "go_wp/internal/module/contenttemplate/enums"
 
 // ContentTemplatePageRef 是模板引用面里的页面引用。
 type ContentTemplatePageRef struct {
-	Label string
-	Path  string
-	Slots []enums.LabelPair
-	URL   string
+	Label  string
+	Path   string
+	Slots  []enums.LabelPair
+	PageID string
 }
 
 // ContentTemplateInstanceRef 是模板引用面里的实例引用。

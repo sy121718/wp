@@ -108,7 +108,7 @@ func TestWave3BContentTemplatesHTMLFixes(t *testing.T) {
 			},
 			"TemplateCount": 1,
 			"Templates": []contenttemplatedto.TemplateListRowResp{
-				{ID: "t1", Name: "无样例模板", EntityType: "product", EditURL: ""},
+				{ID: "t1", Name: "无样例模板", EntityType: "product"},
 			},
 		})
 	})

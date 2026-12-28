@@ -3,6 +3,15 @@ package contenttemplatehttp
 import (
 	"context"
 	"errors"
+	"html"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
@@ -15,14 +24,6 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
-	"html"
-	"net/http"
-	"net/http/httptest"
-	"os"
-	"path/filepath"
-	"strings"
-	"sync"
-	"testing"
 )
 
 const ctProjectListErrText = `pq: relation "projects" does not exist (SQLSTATE 42P01)`
@@ -404,7 +405,9 @@ func ctTestLogHasRawError(t *testing.T, rawErr error) bool {
 func TestContentTemplatesActivateButtonIsNotInsideDeleteForm(t *testing.T) {
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(*web.Ctx, string, string) bool { return true },
-		Resource:  func(_ *web.Ctx, path, _ string) *pageview.Resource { return &pageview.Resource{URL: path, Title: "设为生效"} },
+		Resource: func(_ *web.Ctx, path, _ string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "设为生效"}
+		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	rec := renderContentTemplatesPage(t, ctTemplatesStub{list: []*contenttemplatedto.TemplateResp{
@@ -482,5 +485,29 @@ func TestContentTemplateEditPreservesHTTPFailure(t *testing.T) {
 				t.Fatalf("模板编辑状态 %d，查询样例 %v，响应 %s", rec.Code, called, body)
 			}
 		})
+	}
+}
+
+func TestContentTemplatesSampleLookupPerEntity(t *testing.T) {
+	templates := ctTemplatesStub{list: []*contenttemplatedto.TemplateResp{
+		{ID: "p1", Name: "商品一", EntityType: "product"},
+		{ID: "p2", Name: "商品二", EntityType: "product"},
+		{ID: "a1", Name: "文章一", EntityType: "article"},
+		{ID: "a2", Name: "文章二", EntityType: "article"},
+		{ID: "h1", Name: "结构一", EntityType: "header"},
+	}}
+	product, article := 0, 0
+	rec := renderContentTemplatesPageWithDeps(t, templates, ctOKProjects{}, func(_ context.Context, p string) (string, error) {
+		if p != "project-1" {
+			t.Fatalf("取样工程错误 %q", p)
+		}
+		product++
+		return "p&7", nil
+	}, func(context.Context, string) (string, error) {
+		article++
+		return "", errors.New("secret sample failure")
+	}, "/admin/content-templates?project=project-1")
+	if rec.Code != http.StatusOK || product != 1 || article != 1 || strings.Contains(rec.Body.String(), "secret sample failure") || !strings.Contains(rec.Body.String(), "文章二") {
+		t.Fatalf("样例查询只应执行一次且失败不影响其他行，状态 %d，商品 %d，文章 %d", rec.Code, product, article)
 	}
 }

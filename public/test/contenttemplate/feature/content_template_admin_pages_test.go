@@ -2,13 +2,15 @@ package feature
 
 import (
 	"context"
-	pageview "go_wp/pkg/view"
-	text "go_wp/pkg/view/jet"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+
+	"golang.org/x/net/html"
+	"gorm.io/gorm"
 
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
@@ -19,10 +21,10 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
-	"go_wp/public/test/support"
-
+	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
-	"gorm.io/gorm"
+	"go_wp/public/test/support"
 )
 
 const contentTemplateAdminDoc = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"h1","type":"core.heading","props":{"text":"结构"}}]}`
@@ -129,11 +131,52 @@ func TestContentTemplatesPageShowsStructureStateAndActivate(t *testing.T) {
 		"页脚（结构模板）",
 		"/api/contenttemplate/activate",
 		"引用未知",
-		"/workbench?entityType=header",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("列表页缺少 %q", want)
 		}
+	}
+	found := map[string]bool{}
+	tokens := html.NewTokenizer(strings.NewReader(body))
+	for {
+		switch tokens.Next() {
+		case html.ErrorToken:
+			if tokens.Err() != io.EOF {
+				t.Fatal(tokens.Err())
+			}
+		case html.StartTagToken:
+			tag := tokens.Token()
+			if tag.Data != "a" {
+				continue
+			}
+			for _, attr := range tag.Attr {
+				if attr.Key != "href" {
+					continue
+				}
+				u, err := url.Parse(attr.Val)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if u.Path != "/workbench" {
+					continue
+				}
+				q := u.Query()
+				if q.Get("entityType") != "header" {
+					continue
+				}
+				if q.Get("projectId") != env.projectID || q.Has("entityId") {
+					t.Fatalf("结构模板工程或实体参数错误 %s", u)
+				}
+				found[q.Get("template")] = true
+			}
+			continue
+		default:
+			continue
+		}
+		break
+	}
+	if !found[first.ID] || !found[second.ID] {
+		t.Fatalf("页眉工作台入口缺失 %v", found)
 	}
 	if strings.Contains(body, "无引用") {
 		t.Error("引用能力未装配时不得显示「无引用」（那是「查不出来」而不是「没有引用」）")

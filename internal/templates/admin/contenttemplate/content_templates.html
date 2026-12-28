@@ -96,10 +96,12 @@
                 <tr x-empty-row t:title="tplEmptyTitle|还没有内容模板"></tr>
                 {{else}}
                 <tr x-for="tpl in .Templates" data-filter-text="{{tpl.Name}} {{tpl.EntityType}}">
+                    {{editURL := queryURL("/workbench", "template", tpl.ID, "entityType", tpl.EntityType, "projectId", tpl.ProjectID)}}
+                    {{if tpl.SampleID}}{{editURL = queryURL(editURL, "entityId", tpl.SampleID)}}{{end}}
                     <td x-row-check form="ct-bulk-form" :value='tpl.ID'></td>
                     <td class="col-truncate-280" t:data-label="tplColName|名称">
-                        {{if tpl.EditURL != ""}}
-                            {{editHref := canUpdate ? tpl.EditURL : route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", selectedProject)}}
+                        {{if tpl.CanPreview}}
+                            {{editHref := canUpdate ? editURL : route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", tpl.ProjectID)}}
                             <a class="row-title-link" :href="editHref">{{tpl.Name}}</a>
                         {{else}}
                             {{tpl.Name}}
@@ -134,7 +136,7 @@
                                 <summary class="text-sm">{{t("tplRefPages", "页面")}} {{tpl.RefPageCount}} · {{t("tplRefInstances", "实例")}} {{tpl.RefInstanceCount}}</summary>
                                 <ul class="text-sm">
                                     <li x-for="p in tpl.RefPages">
-                                        <a :href="p.URL">{{p.Label}}</a>
+                                        <a :href='queryURL("/workbench", "id", p.PageID)'>{{p.Label}}</a>
                                         {{yield referenceSlots(slots=p.Slots)}}
                                         <code x-if='p.Path != ""'>{{p.Path}}</code>
                                     </li>
@@ -153,10 +155,10 @@
                     </td>
                     <td class="text-mute text-sm" t:data-label="tplColUpdatedAt|更新时间">{{tpl.UpdatedAt}}</td>
                     <td x-row-actions>
-                        {{if tpl.EditURL != ""}}
+                        {{if tpl.CanPreview}}
                         {{if canUpdate}}
-                        <a class="btn btn-sm" :href="tpl.EditURL" t="tplVisualOpen">可视化编辑</a>
-                        <a class="btn btn-sm btn-ghost" href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", selectedProject) }}" t="tplEditEntry">编辑入口</a>
+                        <a class="btn btn-sm" :href="editURL" t="tplVisualOpen">可视化编辑</a>
+                        <a class="btn btn-sm btn-ghost" href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", tpl.ProjectID) }}" t="tplEditEntry">编辑入口</a>
                         {{end}}
                         {{else if canUpdate}}
                         <span class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}" t="tplNoVisualEdit">无可视化编辑入口</span>

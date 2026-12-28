@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"sort"
 	"strings"
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -14,7 +13,6 @@ import (
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/builder"
 	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -37,17 +35,13 @@ func contentTemplateInternalMsg() contentTemplateMsg {
 	return pageview.InternalMsg()
 }
 
-// sampleErrMsg 把样例实体选取失败折成错误事实：
-// 有原因事实就用它；否则用错误事实（内部错误已归口，不透出原文）。
-func sampleErrMsg(_ *web.Ctx, hint facing.Msg, err error) contentTemplateMsg {
-	if !hint.Empty() {
-		return hint
+func (h *Handle) sampleForList(ctx context.Context, projectID, entityType string) (string, facing.Msg) {
+	id, hint, err := h.sampleEntityID(ctx, projectID, entityType)
+	if err != nil {
+		fact := pageview.PageErrorFactQuiet(nil, contentTemplateErrScene, err)
+		return "", facing.Msg{Key: fact.Key, Fallback: fact.Fallback}
 	}
-	if err == nil {
-		return contentTemplateMsg{}
-	}
-	fact := pageview.PageErrorFactQuiet(nil, contentTemplateErrScene, err)
-	return contentTemplateMsg{Key: fact.Key, Fallback: fact.Fallback}
+	return id, hint
 }
 
 var (
@@ -129,11 +123,11 @@ func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) (*contenttempla
 	}
 	list, err := contenttemplateservice.ListWithImpact(ctx, h.svc, &contenttemplatedto.ListReq{
 		EntityType: view.EntityType, ProjectID: view.SelectedProject, IDs: ids,
-	}, view.Category)
+	}, view.Category, h.sampleForList)
 	if err != nil {
 		return nil, err
 	}
-	view.Templates = h.templateRows(c, list.Templates, contentTemplateRefsByTemplate(list.References), view.SelectedProject)
+	view.Templates = list.Templates
 	view.TemplateCount = len(view.Templates)
 
 	view.ImpactAvailable = list.Impact.Available
@@ -155,62 +149,6 @@ func newContentTemplatesView(req *contenttemplatedto.ContentTemplatesPageQueryRe
 		MineOnly: mineOnly,
 		BasePath: contentTemplateListPath(mineOnly),
 	}
-}
-
-// templateRows 把模板实体与引用面折成列表行：逐行映射归控制器，
-// 但取词只交事实（LabelPair / Msg），成品句由模板按请求语言生成。
-func (h *Handle) templateRows(c *web.Ctx,
-	list []*contenttemplatedto.TemplateResp,
-	refsByTemplate map[string]*contenttemplatedto.ContentTemplateImpactRow, projectID string) []contenttemplatedto.TemplateListRowResp {
-	rows := make([]contenttemplatedto.TemplateListRowResp, 0, len(list))
-	for _, t := range list {
-		isStructure := contenttemplatecontract.IsStructureTemplateType(t.EntityType)
-		isEntityless := contenttemplatecontract.IsEntitylessTemplate(t.EntityType, t.TemplateRole)
-		editURL := ""
-		var sampleNote facing.Msg
-		if isEntityless {
-			editURL = workbenchTemplateURL(t.ID, t.EntityType, "", projectID)
-		} else {
-			sampleID, sampleHint, sampleErr := h.sampleEntityID(c.Context(), projectID, t.EntityType)
-			if sampleErr == nil && strings.TrimSpace(sampleHint.Key) == "" && sampleID != "" {
-				editURL = workbenchTemplateURL(t.ID, t.EntityType, sampleID, projectID)
-			}
-			sampleNote = sampleErrMsg(c, sampleHint, sampleErr)
-		}
-		refs := refsByTemplate[t.ID]
-		if refs == nil {
-			refs = &contenttemplatedto.ContentTemplateImpactRow{Pages: []contenttemplatedto.ContentTemplatePageRef{}, Instances: []contenttemplatedto.ContentTemplateInstanceRef{}}
-		}
-		cond := contenttemplatecontract.ParseTemplateConditions(t.Conditions)
-		rows = append(rows, contenttemplatedto.TemplateListRowResp{
-			ID: t.ID, Name: t.Name, EntityType: t.EntityType,
-			TemplateRole: t.TemplateRole,
-			DraftVersion: t.DraftVersion, UpdatedAt: t.UpdatedAt,
-
-			IsStructure: isStructure,
-			Type:        contenttemplateenums.EntityTypeLabel(t.EntityType),
-			Role:        contenttemplateenums.TemplateRoleLabel(t.TemplateRole),
-			IsDefault:   t.IsDefault,
-
-			Priority:          t.Priority,
-			HasConditions:     !cond.IsEmpty(),
-			CondCategoryCount: len(cond.CategoryIDs),
-			CondBrandCount:    len(cond.BrandIDs),
-			CondTagCount:      len(cond.Tags),
-			CategoryIDsRaw:    strings.Join(cond.CategoryIDs, ", "),
-			BrandIDsRaw:       strings.Join(cond.BrandIDs, ", "),
-			TagsRaw:           strings.Join(cond.Tags, ", "),
-
-			EditURL: editURL, SampleNote: sampleNote,
-
-			RefPages:         refs.Pages,
-			RefInstances:     refs.Instances,
-			RefCount:         refs.Count,
-			RefPageCount:     len(refs.Pages),
-			RefInstanceCount: len(refs.Instances),
-		})
-	}
-	return rows
 }
 
 func (h *Handle) ContentTemplateEditPage(c *web.Ctx) (web.Result, error) {
@@ -276,6 +214,7 @@ func (h *Handle) sampleEntityID(ctx context.Context, projectID, entityType strin
 		if lerr != nil {
 			return "", facing.Msg{}, lerr
 		}
+		sampleID = strings.TrimSpace(sampleID)
 		if sampleID == "" {
 			return "", contentTemplateHintNoProduct, nil
 		}
@@ -288,6 +227,7 @@ func (h *Handle) sampleEntityID(ctx context.Context, projectID, entityType strin
 		if lerr != nil {
 			return "", facing.Msg{}, lerr
 		}
+		sampleID = strings.TrimSpace(sampleID)
 		if sampleID == "" {
 			return "", contentTemplateHintNoArticle, nil
 		}
@@ -295,68 +235,6 @@ func (h *Handle) sampleEntityID(ctx context.Context, projectID, entityType strin
 	default:
 		return "", contentTemplateHintEntityTypeMiss, nil
 	}
-}
-
-func contentTemplateRefsByTemplate(grouped map[string][]contenttemplatedto.TemplateReference) map[string]*contenttemplatedto.ContentTemplateImpactRow {
-	out := make(map[string]*contenttemplatedto.ContentTemplateImpactRow, len(grouped))
-	for id, refs := range grouped {
-		row := &contenttemplatedto.ContentTemplateImpactRow{Pages: []contenttemplatedto.ContentTemplatePageRef{}, Instances: []contenttemplatedto.ContentTemplateInstanceRef{}}
-		out[id] = row
-		for _, ref := range refs {
-			slots := contentTemplateSlotsLabel(ref.Slots)
-			switch ref.Kind {
-			case contenttemplatedto.ReferenceKindPage:
-				label := strings.TrimSpace(ref.PageTitle)
-				if label == "" {
-					label = strings.TrimSpace(ref.PagePath)
-				}
-				if label == "" {
-					label = ref.PageID
-				}
-				row.Pages = append(row.Pages, contenttemplatedto.ContentTemplatePageRef{
-					Label: label, Path: strings.TrimSpace(ref.PagePath), Slots: slots,
-
-					URL: "/workbench?id=" + url.QueryEscape(ref.PageID),
-				})
-			case contenttemplatedto.ReferenceKindInstance:
-				label := strings.TrimSpace(ref.URLPath)
-				if label == "" {
-					label = strings.TrimSpace(ref.EntityType + " " + ref.EntityID)
-				}
-				row.Instances = append(row.Instances, contenttemplatedto.ContentTemplateInstanceRef{
-					Label: label, Entity: strings.TrimSpace(ref.EntityType + " " + ref.EntityID),
-					Path: strings.TrimSpace(ref.URLPath), Slots: slots,
-				})
-			}
-		}
-		row.Count = len(row.Pages) + len(row.Instances)
-	}
-	return out
-}
-
-// contentTemplateSlotsLabel 把槽位名折成 LabelPair 列表：取词归模板，
-// 控制器只交「这是哪个槽位」的事实。未知槽位用原值作兜底。
-func contentTemplateSlotsLabel(slots []string) []contenttemplateenums.LabelPair {
-	if len(slots) == 0 {
-		return nil
-	}
-	out := make([]contenttemplateenums.LabelPair, 0, len(slots))
-	for _, slot := range slots {
-		switch slot {
-		case builder.SlotHeader:
-			out = append(out, contenttemplateenums.LabelSlotHeader)
-		case builder.SlotFooter:
-			out = append(out, contenttemplateenums.LabelSlotFooter)
-		case "announcement":
-			out = append(out, contenttemplateenums.LabelSlotAnnouncement)
-		case "popup":
-			out = append(out, contenttemplateenums.LabelSlotPopup)
-		default:
-			out = append(out, contenttemplateenums.LabelPair{Fallback: slot})
-		}
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Fallback < out[j].Fallback })
-	return out
 }
 
 // contentTemplateImpactNote 返回引用面提示的**事实**（key + 兜底 + 参数）；

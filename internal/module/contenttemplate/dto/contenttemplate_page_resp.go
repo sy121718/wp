@@ -35,7 +35,9 @@ type TemplateListRowResp struct {
 	BrandIDsRaw       string
 	TagsRaw           string
 
-	EditURL string
+	ProjectID  string
+	CanPreview bool
+	SampleID   string
 
 	// SampleNote 是「没有可视化编辑入口」的原因事实（key + 兜底），由模板取词。
 	SampleNote facing.Msg
