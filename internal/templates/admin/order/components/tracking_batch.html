@@ -16,7 +16,7 @@
                 <td>{{r.OrderNo}}<div>{{r.CarrierName}} <code>{{r.TrackingNo}}</code></div></td>
                 <td>
                     {{yield trackingStatus(status=r.Status)}}
-                    {{if r.Issue == "" || r.Issue == "conflict" || r.Issue == "unmatched"}}{{dateTime(r.OccurredAt)}}{{end}}
+                    {{dateTime(r.OccurredAt)}}
                     <div>{{r.Location}} {{r.Detail}}</div>
                 </td>
                 <td>
@@ -37,7 +37,7 @@
         </table>
         {{if .Invalid > 0}}
             <p role="alert" t="trkRejected">尚未写入，请修正错误行后重新预览。</p>
-        {{else if .New > 0}}
+        {{else if .CanApply}}
             <form x-write id="tracking-apply" method="post" action="/admin/orders/tracking/apply" target="#tracking-result" swap="innerHTML" t:saveLabel="trkApply|确认导入以上轨迹" x-can>
                 <input type="hidden" name="projectId" :value=".ProjectID">
                 <input type="hidden" name="revision" :value=".Revision">

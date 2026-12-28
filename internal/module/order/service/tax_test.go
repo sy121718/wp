@@ -1,7 +1,10 @@
 package orderservice
 
 import (
+	"github.com/google/uuid"
+	orderdto "go_wp/internal/module/order/dto"
 	ordermodel "go_wp/internal/module/order/model"
+	projectdto "go_wp/internal/module/project/dto"
 	"math"
 	"testing"
 )
@@ -47,5 +50,22 @@ func TestTaxRegionPrecedenceAndProvinceNames(t *testing.T) {
 	}
 	if _, err := selectTaxRule(rows, "a", "AU", ""); err == nil {
 		t.Fatal("配置省份税区后不能靠空省份规避")
+	}
+}
+
+func TestTaxRejectsUnknownProjectBeforeReadingRules(t *testing.T) {
+	svc := &Service{orders: &ordermodel.OrderModel{}, projects: &mailProjectStub{resp: &projectdto.ProjectResp{ID: uuid.NewString()}}}
+	scope := orderdto.TaxScopeReq{ProjectID: uuid.NewString()}
+	if _, err := svc.TaxRules(t.Context(), &scope); err == nil {
+		t.Fatal("列表读取了未授权工程")
+	}
+	if _, err := svc.TaxRule(t.Context(), &orderdto.TaxRuleQueryReq{TaxScopeReq: scope, ID: uuid.NewString()}); err == nil {
+		t.Fatal("抽屉读取了未授权工程")
+	}
+	if err := svc.SaveTaxRule(t.Context(), &orderdto.TaxRuleSaveReq{TaxScopeReq: scope, Name: "税区", Rate: "5"}); err == nil {
+		t.Fatal("写入了未授权工程")
+	}
+	if err := svc.DeleteTaxRule(t.Context(), &orderdto.TaxRuleDeleteReq{TaxScopeReq: scope, ID: uuid.NewString()}); err == nil {
+		t.Fatal("删除了未授权工程的税区")
 	}
 }

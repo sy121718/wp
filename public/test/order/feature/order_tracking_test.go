@@ -94,11 +94,11 @@ func TestTrackingBatchReplay(t *testing.T) {
 		return resp
 	}
 	bad := preview(data + order.OrderNo + ",WRONG,delivered,2026-01-01T04:20:00Z,,\nBAD\n")
-	if bad.Invalid != 2 || bad.Revision != "" || bad.Rows[2].Issue != "unmatched" || bad.Rows[3].Line != 5 {
+	if bad.CanApply || bad.Invalid != 2 || bad.Revision != "" || bad.Rows[2].Issue != "unmatched" || bad.Rows[3].Line != 5 {
 		t.Fatalf("行错误丢失 %+v", bad)
 	}
 	ok := preview("\ufeff" + data)
-	if ok.New != 2 || ok.Invalid != 0 || ok.Revision == "" {
+	if !ok.CanApply || ok.New != 2 || ok.Invalid != 0 || ok.Revision == "" {
 		t.Fatalf("预览失败 %+v", ok)
 	}
 	apply := orderdto.TrackingApplyReq{ProjectID: f.projectID, CSV: data, Revision: ok.Revision}

@@ -28,4 +28,5 @@ type TrackingBatch struct {
 	Existing  int
 	New       int
 	Applied   bool
+	CanApply  bool
 }

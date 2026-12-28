@@ -1,12 +1,27 @@
 <form x-drawer method="post" id="tax-edit" action="/admin/order-taxes/save" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消">
-    <div class="form-grid">
-        <input type="hidden" name="projectId" :value=".ProjectID"><input type="hidden" name="siteId" :value=".SiteID"><input type="hidden" name="id" :value=".ID">
-        <input class="form-input" x-field t:label="taxName|名称" name="name" :value=".Name" required maxlength="80" id="tax-edit-name">
-        <input class="form-input" x-field t:label="taxCountry|国家 ISO 两位码（* 为所有）" name="country" :value=".Country" required maxlength="2" id="tax-edit-country">
-        <input class="form-input" x-field t:label="taxProvince|省份代码或名称（* 为所有）" name="province" :value=".Province" maxlength="60" id="tax-edit-province">
-        <input class="form-input" x-field t:label="taxRate|税率百分比" name="rate" :value=".Rate" required id="tax-edit-rate">
-        <label class="checkbox"><input type="checkbox" name="pricesIncludeTax" value="1" :checked=".PricesIncludeTax"> <span t="taxIncluded">价格已含税</span></label>
-        <label class="checkbox"><input type="checkbox" name="taxShipping" value="1" :checked=".TaxShipping"> <span t="taxShipping">运费计税</span></label>
-        <label class="checkbox"><input type="checkbox" name="enabled" value="1" :checked=".Enabled"> <span t="cpnFormEnabled">启用</span></label>
-    </div>
+    {{block taxRuleFields(project=.ProjectID, sites=nil, rule=.)}}
+        {{prefix := rule ? "tax-edit" : "tax-new"}}
+        <input type="hidden" name="projectId" :value="project">
+        {{if rule}}
+            <input type="hidden" name="siteId" :value="rule.SiteID">
+            <input type="hidden" name="id" :value="rule.ID">
+        {{end}}
+        <div class="form-grid">
+            <input x-field class="form-input" t:label="taxName|名称" name="name" :value='rule ? rule.Name : ""'
+                   required maxlength="80" :id='sprintf("%s-name", prefix)'>
+            <select x-if="!rule" x-field class="form-select" t:label="taxSite|站点（空为工程通用）" name="siteId" id="tax-new-siteId">
+                <option value="" t="taxProject">工程通用</option>
+                <option x-for="site in sites" :value="site.ID">{{site.Name}}</option>
+            </select>
+            <input x-field class="form-input" t:label="taxCountry|国家 ISO 两位码（* 为所有）" name="country" :value='rule ? rule.Country : "*"'
+                   required maxlength="2" :id='sprintf("%s-country", prefix)'>
+            <input x-field class="form-input" t:label="taxProvince|省份代码或名称（* 为所有）" name="province" :value='rule ? rule.Province : "*"'
+                   maxlength="60" :id='sprintf("%s-province", prefix)'>
+            <input x-field class="form-input" t:label="taxRate|税率百分比" name="rate" inputmode="decimal" :value='rule ? rule.Rate : "0"'
+                   required maxlength="12" :id='sprintf("%s-rate", prefix)'>
+            <input x-field type="checkbox" name="pricesIncludeTax" value="1" :checked="rule && rule.PricesIncludeTax" t:label="taxIncluded|价格已含税">
+            <input x-field type="checkbox" name="taxShipping" value="1" :checked="rule && rule.TaxShipping" t:label="taxShipping|运费计税">
+            <input x-field type="checkbox" name="enabled" value="1" :checked="!rule || rule.Enabled" t:label="cpnFormEnabled|启用">
+        </div>
+    {{end}}
 </form>

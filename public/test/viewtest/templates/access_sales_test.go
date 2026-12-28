@@ -179,7 +179,7 @@ func adminSalesAccessCases() map[string]accessCase {
 	add("order/components/order_workbench_cards", map[string]any{"SelectedProject": project, "WorkbenchCards": &orderdto.OrderWorkbenchCards{Pending: true, PendingCount: 1}})
 	add("order/components/order_write_result", map[string]any{"ProjectID": project, "Order": head})
 	add("order/components/tracking_batch", map[string]any{
-		"ProjectID": project, "CSV": "SO42,T1,in_transit,2026-01-01 12:00:00,上海,运输中", "Revision": "1", "New": 1, "Existing": 0, "Invalid": 0, "Applied": false,
+		"ProjectID": project, "CSV": "SO42,T1,in_transit,2026-01-01 12:00:00,上海,运输中", "Revision": "1", "New": 1, "Existing": 0, "Invalid": 0, "Applied": false, "CanApply": true,
 		"Rows": []map[string]any{{
 			"Line": 1, "OrderNo": head.OrderNo, "CarrierName": "快递", "TrackingNo": "T1", "Status": "in_transit", "Issue": "", "Duplicate": false,
 			"OccurredAt": time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC), "Location": "上海", "Detail": "运输中",
@@ -210,6 +210,6 @@ func adminSalesAccessCases() map[string]accessCase {
 		SelectedProject: project, OrderStatusLabels: labels, Orders: []orderdto.OrderListRow{{OrderResp: head}},
 	}, "/admin/orders/new", "/admin/orders/overview", "/admin/orders/export")
 	add("order/order_settings", &orderdto.OrderSettingsPageResp{SelectedProject: project, Settings: &orderdto.OrderSettingsReq{}, NotifySettings: &orderdto.OrderNotifySettingsResp{}})
-	add("order/taxes", &orderdto.TaxAdminResp{Taxes: &orderdto.TaxRulesResp{}})
+	add("order/taxes", &orderdto.TaxAdminResp{Taxes: &orderdto.TaxRulesResp{ProjectID: project, Rules: []orderdto.TaxRuleResp{{ID: "tax-1", ProjectID: project, SiteID: site, Name: "税区", Rate: "5"}}}}, `action="/admin/order-taxes/save"`, `/admin/order-taxes/edit?`, `action="/admin/order-taxes/delete"`)
 	return cases
 }

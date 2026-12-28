@@ -2,6 +2,7 @@ package pageservice
 
 import (
 	"context"
+	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"strings"
@@ -58,6 +59,22 @@ func ResolvePageScope(ctx context.Context, projects []projectcontract.ProjectRes
 	}
 	if sid != "" && out.SiteID == "" {
 		return PageScope{}, ErrInvalidParam
+	}
+	return out, nil
+}
+
+// NewPageBlueprints 只在已有建页目标时读取公共及本工程私有蓝图，不把草稿内容交给表单。
+func NewPageBlueprints(ctx context.Context, reader blueprintcontract.BlueprintService, scope PageScope) ([]pagedto.BlueprintOption, error) {
+	if reader == nil || scope.ProjectID == "" || scope.SiteID == "" {
+		return nil, nil
+	}
+	list, err := reader.ListVisibleForProject(ctx, scope.ProjectID, "")
+	if err != nil {
+		return nil, err
+	}
+	out := make([]pagedto.BlueprintOption, 0, len(list))
+	for _, b := range list {
+		out = append(out, pagedto.BlueprintOption{ID: b.ID, Name: b.Name})
 	}
 	return out, nil
 }

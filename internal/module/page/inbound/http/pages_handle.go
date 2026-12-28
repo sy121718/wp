@@ -10,7 +10,6 @@ import (
 
 	blockcontract "go_wp/internal/module/block/contract"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
-	blueprintdto "go_wp/internal/module/blueprint/dto"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
@@ -74,22 +73,6 @@ func (h *pagesAdminHandle) projectCreatePort() projectcontract.ProjectCreator {
 	return c
 }
 
-func (h *pagesAdminHandle) blueprintOptions(ctx context.Context) []pagedto.BlueprintOption {
-	if h.blueprints == nil {
-		return nil
-	}
-	list, err := h.blueprints.List(ctx, &blueprintdto.ListReq{})
-	if err != nil {
-		logger.Scene("page").With("err", err).Warn("蓝图列表读取失败，新建页面表单不显示蓝图选项")
-		return nil
-	}
-	out := make([]pagedto.BlueprintOption, 0, len(list))
-	for _, b := range list {
-		out = append(out, pagedto.BlueprintOption{ID: b.ID, Name: b.Name})
-	}
-	return out
-}
-
 func (h *pagesAdminHandle) PagesList(c *web.Ctx) (any, error) {
 	return h.buildPagesData(c)
 }
@@ -114,10 +97,14 @@ func (h *pagesAdminHandle) PageNew(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
+	options, err := pageservice.NewPageBlueprints(ctx, h.blueprints, scope)
+	if err != nil {
+		return nil, err
+	}
 	return &pagedto.PageNewPageResp{
 		Title: pageenums.MsgPagesTitle, Projects: projects, SelectedProject: scope.ProjectID,
 		Sites: scope.Sites, SelectedSiteID: scope.SiteID,
-		Blueprints: h.blueprintOptions(ctx),
+		Blueprints: options,
 	}, nil
 }
 
@@ -356,7 +343,6 @@ func (h *pagesAdminHandle) CreatePage(c *web.Ctx) (any, error) {
 		Kind:              "home",
 		ContentTargetType: "none",
 		DraftPath:         path,
-		DraftDocument:     json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[]}`),
 		BlueprintID:       strings.TrimSpace(req.BlueprintID),
 	})
 	if err != nil {

@@ -2,6 +2,9 @@ package pagehttp
 
 import (
 	"context"
+	"errors"
+	blueprintcontract "go_wp/internal/module/blueprint/contract"
+	blueprintdto "go_wp/internal/module/blueprint/dto"
 	"go_wp/pkg/pagination"
 	"net/http"
 	"net/http/httptest"
@@ -434,9 +437,23 @@ func (filterPageSites) ListSites(context.Context, string) ([]projectcontract.Sit
 	return []projectcontract.SiteResp{{ID: "site-2", Name: "活动站", IsDefault: true}}, nil
 }
 
+type scopedBlueprints struct {
+	blueprintcontract.BlueprintService
+	err error
+}
+
+func (b *scopedBlueprints) ListVisibleForProject(_ context.Context, project, _ string) ([]*blueprintdto.BlueprintResp, error) {
+	if b.err != nil {
+		return nil, b.err
+	}
+	return []*blueprintdto.BlueprintResp{{ID: "bp-" + project, Name: "工程蓝图"}}, nil
+}
+
 func TestPageNewUsesRouteViewAndSelectedProject(t *testing.T) {
 	h, _, _ := newFilterPagesHandle(t, twoProjects())
 	h.sites = filterPageSites{}
+	reader := &scopedBlueprints{}
+	h.blueprints = reader
 	router := web.New(nil)
 	router.SetRenderer(newPageErrTestRender(t))
 	pageview.InstallOnRouter(router)
@@ -459,10 +476,17 @@ func TestPageNewUsesRouteViewAndSelectedProject(t *testing.T) {
 			body := rec.Body.String()
 			if rec.Code != http.StatusOK || strings.Contains(body, "<html") != tc.full ||
 				!strings.Contains(body, `id="`+tc.form+`"`) || !strings.Contains(body, `name="projectId" value="p2"`) || strings.Contains(body, `<select name="projectId"`) ||
-				!strings.Contains(body, `name="siteId" value="site-2"`) {
+				!strings.Contains(body, `value="bp-p2"`) || !strings.Contains(body, `name="siteId" value="site-2"`) {
 				t.Fatalf("新建页面表单或工程选择错误，状态 %d，正文 %s", rec.Code, body)
 			}
 		})
+	}
+
+	reader.err = errors.New("internal blueprint read failure")
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/pages/new-drawer?project=p2", nil))
+	if rec.Code != http.StatusInternalServerError || strings.Contains(rec.Body.String(), reader.err.Error()) {
+		t.Fatalf("蓝图读取失败未正确响应 %d", rec.Code)
 	}
 }
 

@@ -64,9 +64,26 @@ func regionCode(raw string, country bool) (string, error) {
 	}
 	return v, nil
 }
-func (s *Service) validateTaxScope(ctx context.Context, req orderdto.TaxScopeReq) error {
+
+// 仅列表未指定工程时自动选择。编辑与写操作必须给出当前可用工程，不以站点或功能开关替代归属校验。
+func (s *Service) validateTaxScope(ctx context.Context, req *orderdto.TaxScopeReq, allowDefault bool) error {
+	ids, err := s.projectIDs(ctx)
+	if err != nil {
+		return err
+	}
+	if req.ProjectID == "" && allowDefault {
+		for _, id := range ids {
+			if s.enabledFeatures(id, "").Has(projectcontract.FeatureTax) {
+				req.ProjectID = id
+				break
+			}
+		}
+	}
 	if uuid.Validate(req.ProjectID) != nil {
 		return orderenums.Err(orderenums.ErrProjectRequired)
+	}
+	if !slices.Contains(ids, req.ProjectID) {
+		return orderenums.Err(orderenums.ErrActionDenied)
 	}
 	if !s.enabledFeatures(req.ProjectID, req.SiteID).Has(projectcontract.FeatureTax) {
 		return orderenums.Err(orderenums.ErrActionDenied)
@@ -90,19 +107,7 @@ func (s *Service) TaxRules(ctx context.Context, req *orderdto.TaxScopeReq) (*ord
 	if req == nil {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	if req.ProjectID == "" {
-		ids, err := s.projectIDs(ctx)
-		if err != nil {
-			return nil, err
-		}
-		for _, id := range ids {
-			if s.enabledFeatures(id, "").Has(projectcontract.FeatureTax) {
-				req.ProjectID = id
-				break
-			}
-		}
-	}
-	if err := s.validateTaxScope(ctx, *req); err != nil {
+	if err := s.validateTaxScope(ctx, req, true); err != nil {
 		return nil, err
 	}
 	rows, err := s.orders.TaxRules(ctx, req.ProjectID)
@@ -142,7 +147,7 @@ func (s *Service) TaxRule(ctx context.Context, req *orderdto.TaxRuleQueryReq) (*
 	if req == nil || uuid.Validate(req.ID) != nil {
 		return nil, orderenums.Err(orderenums.ErrTaxRule)
 	}
-	if err := s.validateTaxScope(ctx, req.TaxScopeReq); err != nil {
+	if err := s.validateTaxScope(ctx, &req.TaxScopeReq, false); err != nil {
 		return nil, err
 	}
 	rule, err := s.orders.TaxRule(ctx, req.ProjectID, req.SiteID, req.ID)
@@ -159,7 +164,7 @@ func (s *Service) SaveTaxRule(ctx context.Context, req *orderdto.TaxRuleSaveReq)
 	if req == nil {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	if err := s.validateTaxScope(ctx, req.TaxScopeReq); err != nil {
+	if err := s.validateTaxScope(ctx, &req.TaxScopeReq, false); err != nil {
 		return err
 	}
 	if req.Compound || req.TaxClass != "" || req.Postcode != "" {
@@ -226,7 +231,7 @@ func (s *Service) DeleteTaxRule(ctx context.Context, req *orderdto.TaxRuleDelete
 	if req == nil || uuid.Validate(req.ID) != nil {
 		return orderenums.Err(orderenums.ErrTaxRule)
 	}
-	if err := s.validateTaxScope(ctx, req.TaxScopeReq); err != nil {
+	if err := s.validateTaxScope(ctx, &req.TaxScopeReq, false); err != nil {
 		return err
 	}
 	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {

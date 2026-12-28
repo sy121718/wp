@@ -261,6 +261,7 @@ func matchTrackingRows(out *orderdto.TrackingBatch, sources map[trackingPair][]t
 		pending = append(pending, event)
 	}
 	out.New = len(pending)
+	out.CanApply = operator == 0 && out.Invalid == 0 && out.New > 0
 	if out.Invalid == 0 {
 		// 绑定预览的工程、原始输入及真实发运身份，冲销重发后即使沿用运单号也需重新预览。
 		raw, err := json.Marshal(struct {
