@@ -189,6 +189,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 - [只读时间区间块](../pkg/view/ui/templates/admin/partials/time_range.html) `timeRange` 把 `datetime-local` 字符串首个 `T` 换成空格，不转换时区。任一端为空时显示省略号，两端都为空时显示破折号。时间对象可按所需时区预先选择模板格式函数，日期输入用 `x-date-range`。
 - `x-badge` 用 `t` 时正文只放兜底文字。要嵌入图标或动态内容，在内部元素上单独取词。若业务条件和动作需要多层分支，分行写出或放在同一文件下方的具名块中。
+- 同一作用域内，多个入口检查相同路径和方法时，可用 `{{canEdit := canAccess("/api/mail/segment/save", "POST")}}` 保存结果，供按钮和表单复用。读取、保存、删除分别核对各自的路由权限，行级动作资格另看服务返回的字段。
 - 抽屉按 GET 资源检查，另行判断保存权限。自定义按钮正文时省去 `label` 和 `icon-name`，用 `t:title` 指定与按钮不同的标题。
 - 操作表单按 POST 资源检查，拒绝时不执行正文。写入原生字段和按钮时不传 `params`、`class`、`label` 或 `icon-name`，把样式和图标放到按钮上。CSRF 与结果区由组件生成。在已有表单内不要再放 `x-action`，可用原生 `form` 属性关联表单外的操作。
 - `x-action` 的 `id` 或 `:id` 落在实际表单上。需要在表格外放表单时，给行内提交按钮加匹配的 `form` 或 `:form`，同时检查按钮和表单的权限。表单正文中写隐藏字段可以避免生成默认提交按钮。
@@ -445,7 +446,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 ### 2.1 表单壳 `form_shell.html`
 
 ```jet
-<form x-write x-can id="reason-new-form" :action='sprintf("/admin/inventory/reason/create?%s", .ListQuery)'
+<form x-write x-can id="reason-new-form" :action='withQuery("/admin/inventory/reason/create", .ListQuery)'
         :next="cancelHref" :cancel-href="cancelHref" t:save-label="invWhyCreate|新建自定义原因">
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     <input x-field :label='t("invWhyLabelCode", "原因 code")'
@@ -539,7 +540,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 [采购退货抽屉](../internal/templates/admin/purchase/drawers/purchase_return_form.html)使用 `x-table` 和 `x-empty-cell`。表格骨架不引入[缩略图预览](../pkg/view/ui/templates/admin/partials/table_thumb.html)。缩略图块会单独导入含运行时 `<template>` 的预览块，在远程抽屉中展示图片时使用普通 `img`。
 
 ```jet
-<form x-drawer x-can id="warehouse-edit-form" :action='sprintf("/admin/inventory/warehouse/update?%s", .ListQuery)'
+<form x-drawer x-can id="warehouse-edit-form" :action='withQuery("/admin/inventory/warehouse/update", .ListQuery)'
           t:save-label="invListSave|保存仓库">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="id" value="{{w.ID}}">
@@ -892,6 +893,15 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 <input x-field filter id="orders-filter-payment" name="paymentMethod"
        :label='t("ordColPayment", "支付方式")' :value=".Filter.PaymentMethod" class="form-input">
 ```
+
+**查询参数。** 原始键值交给 `queryURL` 编码。用 `withQuery` 追加绑定层按白名单生成的已编码 `ListQuery`，空查询串会保留原地址。两个函数都会把新增参数放在 URL 片段之前。
+
+```jet
+{{detailURL := queryURL("/admin/orders/detail", "project", selectedProject, "orderId", o.ID)}}
+{{saveURL := withQuery("/admin/inventory/warehouse/update", .ListQuery)}}
+```
+
+[售后筛选](../internal/templates/admin/order/aftersales.html)用 `<select multiple name="serviceType">` 提交多个同名值。[请求结构](../internal/module/order/dto/order_page_req.go)的 `ListQuery` 字段用 `listquery:"serviceType[]"` 保留该键的多个非空值。方括号只写在白名单里，例如 `serviceType=gift&serviceType=A%26B` 经 `withQuery` 追加后仍保留两项和原编码。
 
 订单列表将生效筛选参数传给 `queryURL(base, .FilterParams)`，再按入口添加状态、页码和起始日期。参数集合按键排序并转义，后续键值对按传入顺序追加，允许同名键。详情用 `dateFrom` 传起始日期，`from=mine` 表示从我的订单进入。查看全部历史时，详情返回和翻页都要保留 `allDates=1`。
 
