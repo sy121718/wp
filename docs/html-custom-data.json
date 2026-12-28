@@ -324,7 +324,7 @@
         },
         {
           "name": "x-row-check",
-          "description": "/admin/partials/table_shell.html · tableRowCheck。必填 value。可选 selectable、name、disabled、form。继承 x-table 的勾选列，行级 selectable 为假时保留空格。外部表单的 form 与表格 check-form 指向同一静态 ID。name 默认为 ids，需用静态字段名，disabled 保留禁用框",
+          "description": "/admin/partials/table_shell.html · tableRowCheck。必填 value。可选 selectable、name、disabled、form、aria-label。继承 x-table 的勾选列，行级 selectable 为假时保留空格。外部表单的 form 与表格 check-form 指向同一静态 ID。name 默认为 ids，需用静态字段名，disabled 保留禁用框",
           "valueSet": "v"
         }
       ]

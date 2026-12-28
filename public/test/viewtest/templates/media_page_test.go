@@ -4,6 +4,9 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	mediacontract "go_wp/internal/module/media/contract"
+	pageview "go_wp/pkg/view"
 )
 
 func TestMediaPagePermissionMatrixOmitsUnauthorizedControls(t *testing.T) {
@@ -186,6 +189,34 @@ func TestMediaUploadQueuePage(t *testing.T) {
 	if file := os.Getenv("GOWP_MEDIA_UPLOAD_FIXTURE"); file != "" {
 		if err := os.WriteFile(file, []byte(out), 0600); err != nil {
 			t.Fatal(err)
+		}
+	}
+}
+
+func TestMediaOptimizationRowSelection(t *testing.T) {
+	const start = "/admin/media/optimization/start"
+	for _, allowed := range []bool{true, false} {
+		data := adminShellData()
+		data["Attachments"] = []mediacontract.OptimizationAttachment{{ID: 17, Name: "a&b.png", Bytes: 42}}
+		data["Jobs"] = []mediacontract.OptimizationJobInfo{}
+		data["Report"] = (*mediacontract.OptimizationReport)(nil)
+		data["canAccess"] = func(path string, method ...string) bool {
+			return allowed && path == start && len(method) == 1 && method[0] == "POST"
+		}
+		data["resource"] = func(path, method string) *pageview.Resource {
+			if path == start && method == "POST" && allowed {
+				return &pageview.Resource{URL: start, Title: "选择图片开始优化"}
+			}
+			return nil
+		}
+		out, err := render(t, newAdminTestSet(), "admin/media/optimization", data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, marker := range []string{`action="` + start + `"`, `data-check-all`, `name="ids" value="17" data-check-item aria-label="a&amp;b.png"`} {
+			if strings.Contains(out, marker) != allowed {
+				t.Errorf("允许优化=%t，勾选表单标记不符 %s", allowed, marker)
+			}
 		}
 	}
 }

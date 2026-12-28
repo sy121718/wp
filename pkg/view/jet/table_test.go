@@ -90,7 +90,7 @@ func TestRowCheckFieldNamesAndDisabled(t *testing.T) {
 		if locked {
 			ext += " disabled"
 		}
-		for _, want := range []string{`name="ids" value="1" data-check-item aria-label=`, `name="paths" value="2" data-check-item disabled aria-label=`, ext + " aria-label=", `<td class="col-check"></td><td>D</td>`} {
+		for _, want := range []string{`name="ids" value="1" data-check-item aria-label="选择该行"`, `name="paths" value="2" data-check-item disabled aria-label=`, ext + " aria-label=", `<td class="col-check"></td><td>D</td>`} {
 			if !strings.Contains(got, want) {
 				t.Errorf("缺少 %q：%s", want, got)
 			}

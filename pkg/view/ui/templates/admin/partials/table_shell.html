@@ -16,7 +16,7 @@
 
 {* 多选列由表格控制。行级 selectable=false 留空格，disabled 保留禁用的复选框。 *}
 {* @component x-row-check tableRowCheck +on:td *}
-{{block tableRowCheck(value, selectable=true, name="ids", disabled=false, form="")}}<td class="col-check">{{if selectable}}<input type="checkbox" name="{{name}}" value="{{value}}"{{if form}} form="{{form}}"{{end}} data-check-item{{if disabled}} disabled{{end}} t:aria-label="uiSelectListRow|选择该行">{{end}}</td>{{end}}
+{{block tableRowCheck(value, selectable=true, name="ids", disabled=false, form="", ariaLabel="")}}<td class="col-check">{{if selectable}}<input type="checkbox" name="{{name}}" value="{{value}}"{{if form}} form="{{form}}"{{end}} data-check-item{{if disabled}} disabled{{end}} :aria-label='ariaLabel != "" ? ariaLabel : t("uiSelectListRow", "选择该行")'>{{end}}</td>{{end}}
 
 
 {* @component x-row-actions tableRowActions +on:td +content *}
