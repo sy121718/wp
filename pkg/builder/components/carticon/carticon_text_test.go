@@ -90,7 +90,7 @@ func TestCartIconNoticeFromTemplateT(t *testing.T) {
 func TestSiteCartDeclaresHTMLFragmentReader(t *testing.T) {
 	v := BuildView(&Props{}, "proj-1", "zh-CN")
 	html, _ := renderCartIconText(t, v, nil)
-	for _, want := range []string{`data-read-src="/api/site/cart/ui?projectId=proj-1"`, `data-read-target="this"`, `data-cart-refresh`, `data-read-target="#cart-n1"`} {
+	for _, want := range []string{`data-read-src="/api/site/cart/ui?projectId=proj-1&amp;lang=zh-CN"`, `data-read-target="this"`, `data-cart-refresh`, `data-read-target="#cart-n1"`} {
 		if !strings.Contains(html, want) {
 			t.Errorf("片段读取契约缺少 %q", want)
 		}
