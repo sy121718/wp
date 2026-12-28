@@ -12,14 +12,13 @@
 {{end}}
 {{block body()}}
 
-{{statusLabels := .ReturnStatusLabels}}
 {{action := .Action}}
 {{detailHref := withQuery("/admin/returns/detail", .ListQuery)}}
 {{canReceive := canAccess("/api/order/return/receive", "POST")}}
 <div class="stack">
     <header class="page-head">
         <div x-if=".Detail" class="page-head-nav">
-            {{label := statusLabels[.Detail.Return.Status]}}{{enumBadge("returnStatus", .Detail.Return.Status, t(label.Key, label.Fallback))}}
+            {{label := .Detail.ReturnStatusFact}}{{enumBadge("returnStatus", .Detail.Return.Status, t(label.Key, label.Fallback))}}
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" :href="detailHref" t="retBackDetail">返回详情</a>

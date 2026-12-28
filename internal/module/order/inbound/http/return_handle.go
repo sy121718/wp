@@ -15,43 +15,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-var returnStatusValues = []string{
-	"", "requested", "approved", "received", "completed", "rejected", "cancelled",
-}
-
-func statusLabelFacts(values []string, resolve func(string) (string, string)) map[string]orderdto.StatusLabelFact {
-	facts := make(map[string]orderdto.StatusLabelFact, len(values))
-	for _, value := range values {
-		key, fallback := resolve(value)
-		facts[value] = orderdto.StatusLabelFact{Key: key, Fallback: fallback}
-	}
-	return facts
-}
-
-func returnStatusPageFacts(values []string, filterStatus string, returns []*orderdto.ReturnResp, detail *orderdto.ReturnDetailResp) map[string]orderdto.StatusLabelFact {
-	statuses := append([]string(nil), values...)
-	statuses = append(statuses, filterStatus)
-	for _, item := range returns {
-		if item != nil {
-			statuses = append(statuses, item.Status)
-		}
-	}
-	if detail != nil {
-		if detail.Return != nil {
-			statuses = append(statuses, detail.Return.Status)
-		}
-	}
-	return statusLabelFacts(statuses, orderenums.ReturnStatusLabel)
-}
-
-func orderStatusPageFacts(values []string, detail *orderdto.ReturnDetailResp) map[string]orderdto.StatusLabelFact {
-	statuses := append([]string(nil), values...)
-	if detail != nil && detail.Order != nil {
-		statuses = append(statuses, detail.Order.Status)
-	}
-	return statusLabelFacts(statuses, orderenums.OrderStatusLabel)
-}
-
 func (h *Handle) enabledWarehouses(ctx context.Context, projectID string) []*inventorycontract.WarehouseResp {
 	if h.inventory == nil || strings.TrimSpace(projectID) == "" {
 		return nil

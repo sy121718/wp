@@ -19,7 +19,8 @@
 {{selectedProject := .SelectedProject}}
 {{carriers := .Carriers}}
 {{canManage := canAccess("/api/order/carrier/update", "POST")}}
-<div class="stack">
+<div class="stack" data-write-host>
+    <p class="form-hint" data-write-status role="status" hidden></p>
     <section x-list-card>
     <template x-slot="actions">
         <button x-drawer-trigger class="btn btn-sm btn-primary"
@@ -74,15 +75,12 @@
                     <button x-drawer-trigger class="btn btn-sm btn-ghost"
                             :src='queryURL("/admin/order-carriers/form", "project", selectedProject, "id", c.ID)'
                             :title="c.Name" t="uiActionEdit">编辑</button>
-                    {{if c.NextStatus == "active"}}
-                    <button type="submit" form="carrier-toggle-{{c.ID}}" name="status" :value="c.NextStatus" class="btn btn-sm"
-                            t:data-confirm="carrierOnAsk|启用这家承运商？启用后发货表单里就能选到它。" t="carrierEnable">启用</button>
-                    {{else if c.NextStatus == "disabled"}}
-                    <button type="submit" form="carrier-toggle-{{c.ID}}" name="status" :value="c.NextStatus" class="btn btn-sm"
-                            t:data-confirm="carrierOffAsk|停用这家承运商？停用后发货表单里不再出现它，已发出的单不受影响。" t="carrierDisable">停用</button>
-                    {{end}}
+                    <button x-if='c.NextStatus != ""' type="submit" :form='sprintf("carrier-toggle-%v", c.ID)' name="status" :value="c.NextStatus" class="btn btn-sm"
+                            :data-confirm='c.NextStatus == "active" ? t("carrierOnAsk", "启用这家承运商？启用后发货表单里就能选到它。") : t("carrierOffAsk", "停用这家承运商？停用后发货表单里不再出现它，已发出的单不受影响。")'>
+                        {{c.NextStatus == "active" ? t("carrierEnable", "启用") : t("carrierDisable", "停用")}}
+                    </button>
                     {* 删除只对没人用过的承运商可行：有历史发货单引用时 service 会拒绝并提示「改停用」。 *}
-                    <button type="submit" form="carrier-del-{{c.ID}}" class="btn btn-sm btn-danger" t="uiActionDelete">删除</button>
+                    <button type="submit" :form='sprintf("carrier-del-%v", c.ID)' class="btn btn-sm btn-danger" t="uiActionDelete">删除</button>
                 </td>
             </tr>
             {{else}}
@@ -91,12 +89,10 @@
         </table>
     </section>
 
-    <form x-if="canManage && len(carriers) > 0" data-dirty-guard id="carriers-bulk-del" class="hidden-form" data-write method="post"
-          action="/admin/order-carriers/bulk-delete" data-write-target="#carrier-write-result" data-write-swap="innerHTML" data-write-include="carriers-bulk-form:ids" data-write-reload
-          t:data-confirm="carBulkDelAsk|确认删除选中的承运商？任一承运商被历史发货单引用时，整批都不会删除。">
-        {{csrfField()}}
+    <form x-if="canManage && len(carriers) > 0" x-action method="post" action="/admin/order-carriers/bulk-delete" id="carriers-bulk-del"
+          hidden reload dirty-guard target="#carrier-write-result" data-write-include="carriers-bulk-form:ids"
+          t:confirm="carBulkDelAsk|确认删除选中的承运商？任一承运商被历史发货单引用时，整批都不会删除。">
         <input type="hidden" name="projectId" :value="selectedProject">
-        <div data-write-result hidden></div>
     </form>
 
     {{if canManage}}
@@ -105,10 +101,8 @@
 
     {* 停用 / 启用的隐藏表单（表格外，按钮用 form="<id>" 关联）。 *}
     {{range _, c := carriers}}
-    <form x-if='c.NextStatus != ""' data-dirty-guard id="carrier-toggle-{{c.ID}}" class="hidden-form" data-write
-          method="post" action="/admin/order-carriers/bulk-status" data-write-target="#carrier-write-result" data-write-swap="innerHTML" data-write-reload>
-        <div data-write-result role="status"></div>
-        {{csrfField()}}
+    <form x-if='c.NextStatus != ""' x-action method="post" action="/admin/order-carriers/bulk-status" :id='sprintf("carrier-toggle-%v", c.ID)'
+          hidden reload dirty-guard target="#carrier-write-result">
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="ids" :value="c.ID">
     </form>

@@ -416,7 +416,15 @@ func TestOrderListDetailQueryPreservesFilters(t *testing.T) {
 }
 func TestOrderListWritePermissionsAndExport(t *testing.T) {
 	allow := map[string]bool{}
-	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool { return allow[method+" "+path] }})
+	pageview.SetAdminPort(pageview.AdminPort{
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if method == "POST" && path == "/api/order/status" {
+				return &pageview.Resource{Title: "变更订单状态"}
+			}
+			return nil
+		},
+		CanAccess: func(_ *web.Ctx, path, method string) bool { return allow[method+" "+path] },
+	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	svc := &orderPaginationService{total: 1, list: []*orderdto.OrderResp{{ID: 71, OrderNo: "O-71", Status: "pending", Currency: "USD"}}}
 	render := func() string { return orderListPageRaw(t, "?project=p-1", svc, orderPaginationProjects{}) }

@@ -42,14 +42,12 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 	}
 
 	view := &orderdto.ReturnDetailPageResp{
-		Title:              orderenums.ReturnsHeading,
-		SelectedProject:    projectID,
-		Detail:             det,
-		ReturnStatusLabels: returnStatusPageFacts(returnStatusValues, query.Status, nil, det),
-		OrderStatusLabels:  orderStatusPageFacts(orderStatusValues, det),
-		CountryLabel:       countryLabelFunc(c, h.dict),
-		ListQuery:          query.ListQuery,
-		OrderAllowed:       orderDetailAccess(c).Allows(det.Order),
+		Title:           orderenums.ReturnsHeading,
+		SelectedProject: projectID,
+		Detail:          det,
+		CountryLabel:    countryLabelFunc(c, h.dict),
+		ListQuery:       query.ListQuery,
+		OrderAllowed:    orderDetailAccess(c).Allows(det.Order),
 	}
 	return view, nil
 }
@@ -88,13 +86,12 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 	}
 
 	view := &orderdto.ReturnActionPageResp{
-		Title:              titleKey,
-		Action:             action,
-		SelectedProject:    projectID,
-		Detail:             det,
-		ReturnStatusLabels: returnStatusPageFacts(returnStatusValues, query.Status, nil, det),
-		Warehouses:         toReturnWarehouses(h.enabledWarehouses(c.Context(), projectID)),
-		ListQuery:          query.ListQuery,
+		Title:           titleKey,
+		Action:          action,
+		SelectedProject: projectID,
+		Detail:          det,
+		Warehouses:      toReturnWarehouses(h.enabledWarehouses(c.Context(), projectID)),
+		ListQuery:       query.ListQuery,
 	}
 
 	return view, nil

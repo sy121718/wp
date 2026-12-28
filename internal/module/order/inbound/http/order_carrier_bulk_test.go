@@ -72,8 +72,14 @@ func TestOrderCarriersBulkHandlersAndTemplate(t *testing.T) {
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(e)
 	pageview.SetAdminPort(pageview.AdminPort{
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if method == "POST" && (path == "/admin/order-carriers/bulk-delete" || path == "/admin/order-carriers/bulk-status") {
+				return &pageview.Resource{Title: "管理承运商"}
+			}
+			return nil
+		},
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			return method == http.MethodPost && (path == "/api/order/carrier/create" || path == "/api/order/carrier/update")
+			return method == http.MethodPost && (path == "/api/order/carrier/create" || path == "/api/order/carrier/update" || path == "/admin/order-carriers/bulk-delete" || path == "/admin/order-carriers/bulk-status")
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })

@@ -131,6 +131,13 @@ func orderChainEngine(t *testing.T, listPage, detailPage any, routes func(e *web
 			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			pageview.InstallOnRouter(e)
 			pageview.SetAdminPort(pageview.AdminPort{
+				Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+					if method == "POST" && path == "/api/order/status" {
+						return &pageview.Resource{Title: "变更订单状态"}
+					}
+					return nil
+				},
+
 				CanAccess: func(_ *web.Ctx, _, _ string) bool { return true },
 			})
 			t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })

@@ -19,7 +19,8 @@
 {{end}}
 {{if .MineOnly}}{{detailBase = queryURL(detailBase, "from", "mine")}}{{end}}
 {{statusLabels := .OrderStatusLabels}}
-<div class="stack orders-page" data-order-list-prefs :data-project="selectedProject" :data-list-path="base">
+<div class="stack orders-page" data-order-list-prefs :data-project="selectedProject" :data-list-path="base" data-write-host>
+    <p class="form-hint" data-write-status role="status" hidden></p>
 
     {* ===== 筛选工具行 ===== *}
     <section x-list-filter>
@@ -211,14 +212,11 @@
                 </td></tr>
                 {{end}}
         </table>
-        <form x-if="canBulkStatus" id="ord-bulk-status-form" data-write method="post" action="/api/order/status"
-              data-write-target="#ord-bulk-result" data-write-swap="innerHTML"
-              data-write-include="ord-list-form:ids ord-bulk-remark-form:remark" hidden>
-            {{csrfField()}}
-        </form>
+        <form x-if="canBulkStatus" x-action method="post" action="/api/order/status" id="ord-bulk-status-form"
+              hidden reload target="#ord-bulk-result" data-write-include="ord-list-form:ids ord-bulk-remark-form:remark"></form>
         <form x-if="canBulkStatus || canBulkCancel" id="ord-bulk-remark-form" hidden
               {{if canBulkCancel}} data-write method="post" action="/api/order/cancel"
-              data-write-target="#ord-bulk-result" data-write-swap="innerHTML" data-write-include="ord-list-form:ids"{{end}}>
+              data-write-target="#ord-bulk-result" data-write-swap="innerHTML" data-write-include="ord-list-form:ids" data-write-reload{{end}}>
             {{if canBulkCancel}}
             {{csrfField()}}
             {{else}}

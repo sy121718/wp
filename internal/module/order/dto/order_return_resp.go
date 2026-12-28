@@ -59,8 +59,10 @@ type ReturnResp struct {
 }
 
 type ReturnDetailResp struct {
-	Return *ReturnResp `json:"return"`
-	Order  *OrderResp  `json:"order"`
+	ReturnStatusFact StatusLabelFact `json:"-"`
+	OrderStatusFact  StatusLabelFact `json:"-"`
+	Return           *ReturnResp     `json:"return"`
+	Order            *OrderResp      `json:"order"`
 }
 
 type ReturnableItem struct {

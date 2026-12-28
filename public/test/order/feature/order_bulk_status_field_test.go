@@ -38,7 +38,7 @@ func TestOrderBulkTargetFieldMatchesTemplate(t *testing.T) {
 	// 流转表单只额外读取勾选的订单与备注，不得混入其他批量动作的字段。
 	formRe := regexp.MustCompile(`<form[^>]*id="` + regexp.QuoteMeta(ownerForm) + `"[^>]*>`)
 	formTag := formRe.FindString(src)
-	for _, required := range []string{`method="post"`, `action="/api/order/status"`, `data-write-include="ord-list-form:ids ord-bulk-remark-form:remark"`, `data-write-target="#ord-bulk-result"`} {
+	for _, required := range []string{`method="post"`, `action="/api/order/status"`, `data-write-include="ord-list-form:ids ord-bulk-remark-form:remark"`, `x-action`, `target="#ord-bulk-result"`, `reload`} {
 		if !strings.Contains(formTag, required) {
 			t.Errorf("承载表单 #%s 缺少 %s：%s", ownerForm, required, formTag)
 		}

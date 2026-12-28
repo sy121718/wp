@@ -2,15 +2,6 @@ package orderhttp
 
 import (
 	"context"
-	inventorycontract "go_wp/internal/module/inventory/contract"
-	ordercontract "go_wp/internal/module/order/contract"
-	orderdto "go_wp/internal/module/order/dto"
-	orderenums "go_wp/internal/module/order/enums"
-	"go_wp/internal/templates"
-	"go_wp/pkg/i18n"
-	"go_wp/pkg/view"
-	text "go_wp/pkg/view/jet"
-	"go_wp/pkg/web"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -19,6 +10,17 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	inventorycontract "go_wp/internal/module/inventory/contract"
+	ordercontract "go_wp/internal/module/order/contract"
+	orderdto "go_wp/internal/module/order/dto"
+	orderenums "go_wp/internal/module/order/enums"
+	orderservice "go_wp/internal/module/order/service"
+	"go_wp/internal/templates"
+	"go_wp/pkg/i18n"
+	"go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type returnLabelsService struct {
@@ -174,16 +176,14 @@ func tailOf(s string, n int) string {
 }
 
 func returnStatusSampleDetail(returnStatus, orderStatus string) *orderdto.ReturnDetailResp {
-	return &orderdto.ReturnDetailResp{
-		Return: &orderdto.ReturnResp{
-			ID: 7, ProjectID: "p-1", ReturnNo: "R-7", OrderID: 3, OrderNo: "O-3",
-			Status: returnStatus,
-		},
-		Order: &orderdto.OrderResp{
+	return orderservice.NewReturnDetail(&orderdto.ReturnResp{
+		ID: 7, ProjectID: "p-1", ReturnNo: "R-7", OrderID: 3, OrderNo: "O-3",
+		Status: returnStatus,
+	},
+		&orderdto.OrderResp{
 			ID: 3, OrderNo: "O-3", Status: orderStatus,
 			Currency: "CNY", Total: 12345,
-		},
-	}
+		})
 }
 
 func TestReturnStatusFactsMirrorEnumsTruth(t *testing.T) {
@@ -205,11 +205,7 @@ func TestReturnStatusFactsMirrorEnumsTruth(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			facts := returnStatusPageFacts([]string{tc.status}, "", nil, nil)
-			got, ok := facts[tc.status]
-			if !ok {
-				t.Fatalf("map 键必须是**原始**状态值 %q，实际键表 = %v", tc.status, keysOf(facts))
-			}
+			got := orderservice.NewReturnDetail(&orderdto.ReturnResp{Status: tc.status}, nil).ReturnStatusFact
 			key, fallback := orderenums.ReturnStatusLabel(tc.status)
 			if got.Key != key || got.Fallback != fallback {
 				t.Fatalf("事实 (%q, %q) 与枚举真源 (%q, %q) 不一致", got.Key, got.Fallback, key, fallback)
@@ -221,60 +217,11 @@ func TestReturnStatusFactsMirrorEnumsTruth(t *testing.T) {
 func TestOrderStatusFactsMirrorEnumsTruth(t *testing.T) {
 	for _, status := range []string{"pending", "paid", "shipped", "completed", "cancelled", "refunded", "", " \t ", "  shipped  ", " nope "} {
 		t.Run(status, func(t *testing.T) {
-			detail := &orderdto.ReturnDetailResp{Order: &orderdto.OrderResp{Status: status}}
-			got, ok := orderStatusPageFacts(nil, detail)[status]
-			if !ok {
-				t.Fatalf("订单状态 %q 没进事实表", status)
-			}
+			got := orderservice.NewReturnDetail(nil, &orderdto.OrderResp{Status: status}).OrderStatusFact
 			key, fallback := orderenums.OrderStatusLabel(status)
 			if got.Key != key || got.Fallback != fallback {
 				t.Fatalf("事实 (%q, %q) 与枚举真源 (%q, %q) 不一致", got.Key, got.Fallback, key, fallback)
 			}
-		})
-	}
-}
-
-func TestStatusPageFactsCollectEveryRenderedStatus(t *testing.T) {
-	returns := []*orderdto.ReturnResp{
-		nil,
-		{Status: "approved"},
-		{Status: "approved"},
-		{Status: "rejected"},
-	}
-	detail := returnStatusSampleDetail("requested", "paid")
-
-	returnFacts := returnStatusPageFacts(returnStatusValues, "rejected", returns, detail)
-	for _, want := range append(append([]string{}, returnStatusValues...), "approved", "rejected", "requested") {
-		if _, ok := returnFacts[want]; !ok {
-			t.Fatalf("退货事实表缺少 %q，键表 = %v", want, keysOf(returnFacts))
-		}
-	}
-
-	if got := returnFacts[""]; got.Key != "" || got.Fallback != "—" {
-		t.Fatalf("空状态事实 = %+v", got)
-	}
-
-	orderFacts := orderStatusPageFacts(orderStatusValues, detail)
-	for _, want := range append(append([]string{}, orderStatusValues...), "paid") {
-		if _, ok := orderFacts[want]; !ok {
-			t.Fatalf("订单事实表缺少 %q，键表 = %v", want, keysOf(orderFacts))
-		}
-	}
-
-	for _, tc := range []struct {
-		name   string
-		detail *orderdto.ReturnDetailResp
-	}{
-		{"无详情", nil},
-		{"详情里没有退货单", &orderdto.ReturnDetailResp{Order: &orderdto.OrderResp{Status: "paid"}}},
-		{"详情里没有订单", &orderdto.ReturnDetailResp{Return: &orderdto.ReturnResp{Status: "approved"}}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			facts := returnStatusPageFacts(returnStatusValues, "", nil, tc.detail)
-			if len(facts) != len(returnStatusValues) {
-				t.Fatalf("只应含白名单取值（无筛选、无列表、无详情），实际 %v", keysOf(facts))
-			}
-			_ = orderStatusPageFacts(orderStatusValues, tc.detail)
 		})
 	}
 }
@@ -376,14 +323,6 @@ func TestReturnsPageStatusLabelsHandleUnknownAndEmpty(t *testing.T) {
 			t.Fatalf("跨工程退货动作页不得渲染目标页: status=%d template=%s", rec2.Code, cap2.name)
 		}
 	})
-}
-
-func keysOf(facts map[string]orderdto.StatusLabelFact) []string {
-	out := make([]string, 0, len(facts))
-	for k := range facts {
-		out = append(out, k)
-	}
-	return out
 }
 
 func TestReturnDetailPreservesMultiValueFilters(t *testing.T) {

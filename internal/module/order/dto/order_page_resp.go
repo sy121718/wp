@@ -236,9 +236,7 @@ type ReturnDetailPageResp struct {
 
 	Detail *ReturnDetailResp
 
-	ReturnStatusLabels map[string]StatusLabelFact
-	OrderStatusLabels  map[string]StatusLabelFact
-	CountryLabel       func(string) string
+	CountryLabel func(string) string
 
 	ListQuery    string
 	OrderAllowed bool
@@ -254,8 +252,6 @@ type ReturnActionPageResp struct {
 
 	Detail     *ReturnDetailResp
 	Warehouses []ReturnWarehouseResp
-
-	ReturnStatusLabels map[string]StatusLabelFact
 
 	ListQuery string
 }

@@ -613,7 +613,19 @@ func (s *Service) GetReturn(ctx context.Context, returnID uint64) (res *orderdto
 
 	s.attachReturnWarehouses(ctx, e.ProjectID, []*orderdto.ReturnResp{head},
 		map[uint64][]*ordermodel.ReturnItemEntity{e.ID: items})
-	return &orderdto.ReturnDetailResp{Return: head, Order: orderResp}, nil
+	return NewReturnDetail(head, orderResp), nil
+}
+
+// NewReturnDetail 只解析本次详情中的状态，未知值仍由枚举提供回退。
+func NewReturnDetail(head *orderdto.ReturnResp, order *orderdto.OrderResp) *orderdto.ReturnDetailResp {
+	detail := &orderdto.ReturnDetailResp{Return: head, Order: order}
+	if head != nil {
+		detail.ReturnStatusFact.Key, detail.ReturnStatusFact.Fallback = orderenums.ReturnStatusLabel(head.Status)
+	}
+	if order != nil {
+		detail.OrderStatusFact.Key, detail.OrderStatusFact.Fallback = orderenums.OrderStatusLabel(order.Status)
+	}
+	return detail
 }
 
 func (s *Service) ApproveReturn(ctx context.Context, req *orderdto.ReturnReviewReq) (res *orderdto.ReturnResp, err error) {

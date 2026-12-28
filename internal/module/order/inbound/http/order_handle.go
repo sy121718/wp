@@ -18,7 +18,6 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
-
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
@@ -219,8 +218,6 @@ func (h *Handle) UpdateOrderNote(c *web.Ctx) error {
 }
 
 // ---------------------------------------------------------------- 订单列表页
-
-var orderStatusValues = orderservice.OrderStatuses()
 
 // OrdersPage 渲染订单列表页。
 func (h *Handle) OrdersPage(c *web.Ctx) (any, error) {
