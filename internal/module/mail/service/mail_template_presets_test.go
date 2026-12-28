@@ -7,7 +7,10 @@ import (
 
 // TestTemplatePresetsCompile 校验 8 套内置预设都能编译成 HTML，且 key 唯一。
 func TestTemplatePresetsCompile(t *testing.T) {
-	presets := templatePresets()
+	presets, err := templatePresets()
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(presets) != 8 {
 		t.Fatalf("应有 8 套预设，实际 %d", len(presets))
 	}

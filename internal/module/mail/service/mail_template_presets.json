@@ -1,0 +1,330 @@
+[
+  {
+    "key": "welcome",
+    "nameKey": "mailPresetHi",
+    "category": "lifecycle",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "root",
+        "type": "body",
+        "children": [
+          {
+            "key": "s1",
+            "type": "section",
+            "children": [
+              {
+                "key": "c1",
+                "type": "column",
+                "children": [
+                  {
+                    "key": "t1",
+                    "type": "text",
+                    "text": "欢迎加入 {{.site_name}}！"
+                  },
+                  {
+                    "key": "t2",
+                    "type": "text",
+                    "text": "{{.name}}，你好：你的账号已准备好。"
+                  },
+                  {
+                    "key": "b1",
+                    "type": "button",
+                    "attrs": {
+                      "href": "https://example.com"
+                    },
+                    "text": "开始使用"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "promotion",
+    "nameKey": "mailPresetSale",
+    "category": "marketing",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "root",
+        "type": "body",
+        "children": [
+          {
+            "key": "s1",
+            "type": "section",
+            "children": [
+              {
+                "key": "c1",
+                "type": "column",
+                "children": [
+                  {
+                    "key": "t1",
+                    "type": "text",
+                    "text": "限时特惠"
+                  },
+                  {
+                    "key": "t2",
+                    "type": "text",
+                    "text": "全场好物，错过再等一年。"
+                  },
+                  {
+                    "key": "b1",
+                    "type": "button",
+                    "attrs": {
+                      "href": "https://example.com/sale"
+                    },
+                    "text": "立即选购"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "new_arrival",
+    "nameKey": "mailPresetNew",
+    "category": "marketing",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "root",
+        "type": "body",
+        "children": [
+          {
+            "key": "s1",
+            "type": "section",
+            "children": [
+              {
+                "key": "c1",
+                "type": "column",
+                "children": [
+                  {
+                    "key": "t1",
+                    "type": "text",
+                    "text": "新品上架"
+                  },
+                  {
+                    "key": "t2",
+                    "type": "text",
+                    "text": "本季新品已经到店，先到先得。"
+                  },
+                  {
+                    "key": "b1",
+                    "type": "button",
+                    "attrs": {
+                      "href": "https://example.com/new"
+                    },
+                    "text": "查看新品"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "order_confirm",
+    "nameKey": "mailPresetOrder",
+    "category": "transactional",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "root",
+        "type": "body",
+        "children": [
+          {
+            "key": "s1",
+            "type": "section",
+            "children": [
+              {
+                "key": "c1",
+                "type": "column",
+                "children": [
+                  {
+                    "key": "t1",
+                    "type": "text",
+                    "text": "订单已确认"
+                  },
+                  {
+                    "key": "t2",
+                    "type": "text",
+                    "text": "{{.name}}，你的订单已收到，我们会尽快发货。"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "abandon_cart",
+    "nameKey": "mailPresetCart",
+    "category": "marketing",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "root",
+        "type": "body",
+        "children": [
+          {
+            "key": "s1",
+            "type": "section",
+            "children": [
+              {
+                "key": "c1",
+                "type": "column",
+                "children": [
+                  {
+                    "key": "t1",
+                    "type": "text",
+                    "text": "购物车还在等你"
+                  },
+                  {
+                    "key": "t2",
+                    "type": "text",
+                    "text": "你挑选的商品还未结算，别让它溜走。"
+                  },
+                  {
+                    "key": "b1",
+                    "type": "button",
+                    "attrs": {
+                      "href": "https://example.com/cart"
+                    },
+                    "text": "继续结算"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "monthly_report",
+    "nameKey": "mailPresetMon",
+    "category": "lifecycle",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "root",
+        "type": "body",
+        "children": [
+          {
+            "key": "s1",
+            "type": "section",
+            "children": [
+              {
+                "key": "c1",
+                "type": "column",
+                "children": [
+                  {
+                    "key": "t1",
+                    "type": "text",
+                    "text": "本月精选"
+                  },
+                  {
+                    "key": "t2",
+                    "type": "text",
+                    "text": "这是为你整理的月度摘要。"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "event_invite",
+    "nameKey": "mailPresetInv",
+    "category": "marketing",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "root",
+        "type": "body",
+        "children": [
+          {
+            "key": "s1",
+            "type": "section",
+            "children": [
+              {
+                "key": "c1",
+                "type": "column",
+                "children": [
+                  {
+                    "key": "t1",
+                    "type": "text",
+                    "text": "诚邀参加"
+                  },
+                  {
+                    "key": "t2",
+                    "type": "text",
+                    "text": "我们为你保留了一个席位。"
+                  },
+                  {
+                    "key": "b1",
+                    "type": "button",
+                    "attrs": {
+                      "href": "https://example.com/rsvp"
+                    },
+                    "text": "确认参加"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "key": "simple_notice",
+    "nameKey": "mailPresetNote",
+    "category": "transactional",
+    "body": {
+      "schema": 1,
+      "root": {
+        "key": "root",
+        "type": "body",
+        "children": [
+          {
+            "key": "s1",
+            "type": "section",
+            "children": [
+              {
+                "key": "c1",
+                "type": "column",
+                "children": [
+                  {
+                    "key": "t1",
+                    "type": "text",
+                    "text": "通知"
+                  },
+                  {
+                    "key": "t2",
+                    "type": "text",
+                    "text": "{{.name}}，这里有一条新的通知。"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+]
