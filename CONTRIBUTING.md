@@ -7,25 +7,24 @@
 
 | 文件 | 为什么先读 |
 |---|---|
-| [`AGENTS.md`](AGENTS.md) | **唯一规则源**：架构（MVC + Service）、分层判据、响应协议、取词规则、架构不变量、迁移与 seed 纪律、RLS 顺序 |
-| [`internal/module/CLAUDE.md`](internal/module/CLAUDE.md) | 模块目录骨架与落地细节：控制器渲染两种等价写法、service 不取词、service 不得持 `*gorm.DB` |
+| [`AGENTS.md`](AGENTS.md) | 全仓通则、架构不变量、验证流程与任务技能索引 |
+| [`internal/module/CLAUDE.md`](internal/module/CLAUDE.md) | 模块索引、层职责与契约入口。改动前阅读目标模块 README |
 | [模板工作索引](internal/templates/CLAUDE.md) | Jet 部件、原生交互、表单、媒体、画布与多端验收入口 |
 | [`public/test/CLAUDE.md`](public/test/CLAUDE.md) | 测试目录组织、命名约定、测试配置与执行边界 |
 
 ## 1.1 架构一句话
 
-**MVC + Service** 的分工及两种视图出口见 [AGENTS.md](AGENTS.md#响应协议)，后台工作流见 [admin-ui-jet-native](.agents/skills/admin-ui-jet-native/SKILL.md)。
-响应协议（页面 GET 成功回模板，其余回 JSON `{code, message, data}`）与全部分层判据见 [`AGENTS.md`](AGENTS.md)「架构」「响应协议」两节，本文不复制。
+[响应协议](AGENTS.md#响应协议)由路由声明。页面和局部界面使用 HTML，仅需提示的写入使用 Action，数据接口使用 JSON。开发时参照[请求指南](docs/guide/http-and-writes.md)和[后台 Jet 技能](.agents/skills/admin-ui-jet-native/SKILL.md)。
 
 ## 2. 本地起步
 
 ### 2.1 依赖
 
-- **Go 1.27+**（与 `go.mod` 的 `go 1.27.0` 一致）
+- **Go**（按 [go.mod](go.mod) 的 go 指令准备工具链）
 - **GNU Make**
 - **PostgreSQL**（本机实例；本机开发不依赖 Docker）
 - **Redis**（必需组件，不是可选缓存 —— 会话依赖它）
-- **Node.js**（仅 `scripts/check-workbench.sh` 需要；不参与生产资产构建）
+- **Node.js**（工作台与部分浏览器测试需要；不参与生产资产构建）
 
 版本基线：**开发、CI、生产必须同一大版本**。版本号在 `public/test/support/versions.go` 声明一次，
 CI workflow 的 services 镜像与它由 `versions_test.go` 对账，漂移即红。
@@ -42,8 +41,9 @@ CI 的 integration job 必须设。`go.mod` 不表达数据库版本，示例配
 ### 2.2 配置
 
 ```bash
-cp config.yaml.example config.yaml
+test -f config.yaml || cp config.yaml.example config.yaml
 go mod download
+go run ./cmd/assetbuild
 ```
 
 `config.yaml` 的分组见 `config.yaml.example`：`server` / `database` / `redis` / `auth` / `casbin` / `queue` / `log` / `upload` / `analytics` / `cart`。
@@ -61,8 +61,8 @@ go run ./cmd -migrate-only
 
 - `schema.Apply` 是唯一装载入口：空库一次事务内建完并写 `sys_baseline` 水位；已有同摘要水位直接返回；摘要不符**拒绝重放**（历史结构无法可靠回退）。
 - `go run ./cmd -migrate-only` 走同一入口，并补齐月分区；完成后立即退出，不监听端口。它**不受 `database.run_migrations` 约束**，那个开关只管服务启动时是否自动载入。
-- 现有库接入用 `bash scripts/schema-adopt.sh --db <库> [--refresh] --apply`：默认只核验结构、混库与必需业务键，核验通过才写水位。
-- 系统数据只放词条、权限、菜单、字典与默认配置；业务数据不进 `public/schema`。
+- 现有库接入用 `bash scripts/schema-adopt.sh --db <库> [--refresh] --apply`：去掉 `--apply` 时只核验，带该参数时核验通过才写水位。
+- 系统资源、权限、字典和默认配置写到对应表。系统词条维护在 [public/lang](public/lang/)，业务数据不进 `public/schema`。
 - 测试不跑迁移链：`support.NewMigratedPGTestDB` 克隆的模板库由 `public/schema` 建好；要加表或改约束就改表文件。
 
 ### 2.4 起服务
@@ -76,7 +76,7 @@ go run ./cmd          # 直接编译并运行，无热重载
 
 ## 3. 门禁
 
-`bash scripts/check-all.sh` 是本地跑门禁的统一入口，格式、静态检查与测试直接调 Go 工具链：
+日常按[测试通则](AGENTS.md#测试)选择相关用例和单项脚本。仅在用户明确要求整仓验收时执行全量命令。
 
 | 命令 | 覆盖 | 是否依赖数据库 |
 |---|---|---|
@@ -84,7 +84,7 @@ go run ./cmd          # 直接编译并运行，无热重载
 | `bash scripts/check-all.sh --db-only` | 需要 PostgreSQL 的那组（`DB_SCRIPTS`，须先 `go run ./cmd -migrate-only`） | 是 |
 | `bash scripts/check-all.sh --with-db` | 上两组全跑 | 是 |
 | `gofmt -l internal/ pkg/ public/ cmd/ config/` + `go vet ./...` | 格式与静态检查 | 否 |
-| `go test -race -p 4 ./pkg/... ./internal/builder/publish/... ./internal/builder/... ./internal/publication/... ./internal/presentation/...` | 五个核心域的竞态检测，超时 20 分钟 | 否 |
+| `go test -race ./pkg/... ./internal/... -count=1 -timeout 20m` | CI 竞态检测 | 否 |
 | `go test ./... -count=1` | 全量（feature + unit） | 部分用例 |
 | `go test ./pkg/... ./internal/... ./cmd/... ./config/... ./public/schema/... -count=1` | 不依赖数据库的包 | 否 |
 

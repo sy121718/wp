@@ -1,13 +1,5 @@
-# payment 模块
+# payment 模块 · 支付与退款
 
-- 入口：`inbound/http/payment_router.go`（`NewPaymentModule` 装配路由与任务）
-- 主流程：`inbound/http` 绑定请求 → `service` 校验/事务/聚合 → `model` 读写本模块表；跨模块数据只经 `contract` 一次性批量获取。
-- 不变量：service 不取词、不拼界面 HTML、不持有 `*gorm.DB`、不直接生成模板；事务边界与行锁归 service/model；批量写全成或全败；错误 key 与状态码在 `enums` 声明，文案由模板/JSON 出口取词。
+[支付服务](service/payment.go)与[交易记录](service/transaction.go)管理支付过程，回跳查[返回处理](service/return.go)，退款查[退款服务](service/refund.go)。订单状态联动见[订单支付](../order/service/order_payment.go)。
 
-## 文件地图
-- `contract/`：`payment.go`
-- `dto/`：`channel_req.go`、`payment_req.go`、`payment_resp.go`
-- `enums/`：`payment_enums.go`
-- `model/`：`payment_channel_model.go`、`payment_transaction_model.go`、`payment_webhook_log_model.go`、`setting_audit_log_model.go`
-- `service/`：`admin.go`、`mock.go`、`payment.go`、`refund.go`、`return.go`、`transaction.go`
-- `outbound/`：`action.go`、`currency.go`、`gateway.go`
+[HTTP 路由](inbound/http/payment_router.go) · [模块契约](contract/) · [后台模板](../../templates/admin/payment/) · [相关测试](../../../public/test/payment/feature/)

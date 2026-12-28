@@ -1,7 +1,6 @@
 # 支付模块设计任务书（独立模块 · 填入即跑 · 通用外部扩展）
 
-> **执行时机与分支纪律**：建议在「订单工作台与统一售后重构」合入 `main` 后执行，或在**独立 `git worktree` 分支**中开发（合入 `main` 前统一顺延对齐 `sys_menus.sql` / `sys_permission.sql` / `sys_casbin_rule.sql` 主键 ID 与 `public/schema/order.txt` 尾部顺序）。
-> **遵循规则**：全仓唯一规则源 [AGENTS.md](../AGENTS.md)；继续严守并行会话隔离红线（不碰 `pkg/builder/**`、`internal/builder/**`、`mail`、`contenttemplate`、`project_workbench`、`project_theme_settings`）。
+> 历史方案。当时的分支建议、并行会话范围和旧菜单表名仅作背景。当前改动按[全仓流程](../AGENTS.md#流程)执行，代码定位见[支付模块说明](../internal/module/payment/README.md)，资源与授权见[鉴权指南](guide/auth-and-site-face.md)。
 
 ---
 

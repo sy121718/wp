@@ -1,35 +1,79 @@
-# internal/module 开发规范
+# 业务模块索引
 
-架构判据、层边界、响应协议、取词规则**全仓唯一来源是** [AGENTS.md](../../AGENTS.md)。本文件只写本目录的**结构与真实局部约定**；判据不回述，遇到归属问题回根规则查。
+按业务问题找下方模块。每份说明列出请求入口、关键处理步骤和相关测试。架构判据见 [AGENTS.md](../../AGENTS.md)，新增模块、调整依赖与事务时查[模块开发技能](../../.agents/skills/writing-gowp-modules/SKILL.md)。
 
-## 目录
-```text
-<mod>/
-  contract/      对外契约：接口 + 不可变 DTO（别的模块只能 import 这里）
-  dto/           请求绑定与校验；JSON 响应对象（不含后端替界面拼的成品句）
-  enums/         枚举常量、业务错误声明（key + 状态码；HTML 由 Jet 取词，数据 JSON 由共享出口取词）
-  model/         表访问单元：本模块表 CRUD、聚合内原子组合、分页筛选
-  service/       业务规则、校验、事务边界、聚合与查询（交业务事实）
-  inbound/http/  控制器：<mod>_router.go 路由 + <domain>_handle.go 处理器
-  inbound/tasks/ 后台循环：模块入口返回任务描述，启动与停止归组合根
-  outbound/      对外部系统的适配器
-```
+## 沿请求查代码
 
-## 结构豁免（不按六件套补齐）
-- **`i18n`**（只有 dto/enums/inbound）：词条横切查询通道，无自有表、无对外契约消费方 —— 它是被各模块按请求取词的基础设施在 internal 侧的落位。给它补 contract/model/service 会造出假分层，不要补。
-- **`workbench`**（缺 contract/model）：可视化编辑器的应用侧装配聚合器 —— 编辑器机制本体在 `pkg/builder/editor`，这里只做宿主接线与页面出口。无自有表。
-- `inbound/` 下 `http` / `tasks` 按需存在，缺哪个都合法，不是债。
-- 历史：`common/captcha` 单文件模块已删除（零挂载死模块，能力在 `pkg/captcha`），路由挂载在组合根 `installModules`（登录页验证码刷新的生产 404 随之修复）。
+1. 从[应用装配](../routers/assembly.go)定位[基础服务](../routers/install_foundation.go)、[内容](../routers/install_content.go)、[交易](../routers/install_commerce.go)或[分析](../routers/install_insight.go)。跨域端口查[依赖接线](../routers/install_wiring.go)，任务启停查[后台任务](../routers/background_tasks.go)。
+2. 模块内从 `inbound/http/<模块名>_router.go` 查路由、守卫和处理器，沿 `dto/` 查请求校验与返回结构，沿 `enums/` 查状态和业务错误。后台循环入口在 `inbound/tasks/`。
+3. 从 `service/` 查规则、事务和结果计算，从 `model/` 查表读写、聚合与锁。跨模块调用从 `contract/` 的接口与数据类型回查实现和接线，外部适配查 `outbound/`。
+4. 页面与片段见[应用模板](../templates/CLAUDE.md)，接口链路、渲染和架构门禁见[测试目录](../../public/test/CLAUDE.md)。
 
-## 本目录真实局部约定
-- 路由装配看 `<mod>_router.go`，按业务子域组织 `*_handle.go`。同一模块使用主 Handle，入口返回形式按根规则「响应协议」选择。
-- 本模块内部按根规则的单向分层依赖（`inbound/http → service → model`，只往下不往回，model 不 import service）；**跨模块**只经对方的 `contract`，不 import 别人的 model/service，也不直接读别人的表。
-- service 不持有 `*gorm.DB`、不调 model 的 `DB(ctx)`/`RevisionDB(ctx)`（`public/test/architecture/service_db_boundary_gate_test.go`）；事务句柄从 model 下传。
-- 开放 API v1 入口挂在 `internal/module/<mod>/inbound/http` 的 `*_v1_handle.go`（由模块路由器挂到 `p.OpenAPI`）。
-- 控制器不 import 已清退的 `internal/adminui`；页面渲染与取词经 `pkg/view` / `pkg/view/jet`，业务语义仍归 service。
-- 模块内 unit 只测纯逻辑与装配；接口链路走 `public/test/<mod>/feature`（真实 PG）。
-- 反向端口从定义方、具体实现和 `internal/routers` 的实际接线核对。优先由拥有能力的服务直接满足窄契约，真实依赖环按根规则「架构不变量 8/9」处理。
-- 仅持有实体 ID 时，在已授权工程范围内确定归属，再带工程作用域访问。涉及站点时另核对站点属于该工程。查无结果不能放宽范围重查。
-- 存量重构债（控制器侧取词、业务计算留在界面、手工读参、旧转发层等）是**待实施清单，不是许可**。
+目录按实际职责设置。例如 `overview` 直接组合只读契约，`workbench` 负责编辑器接线，`i18n` 通过共享词库提供管理能力。
 
-渲染写法、取词出口、分页归属、错误声明位置、测试判据等一律见 [AGENTS.md](../../AGENTS.md)。
+## 表隔离约定
+
+查表归属可从模块 `inbound/http/` 中的 `Manifest().Tables` 和 [SQL 结构](../../public/schema/) 入手。跨域读取走所属模块的契约。例如[概览处理器](overview/inbound/http/overview_router.go)通过库存与采购各自的 `OverviewStatsReader` 获取统计。跨模块导入与直接查询数据库的检查见[服务层门禁](../../public/test/architecture/service_db_boundary_gate_test.go)。
+
+## 工程、身份与平台
+
+- [project](project/README.md) · 工程与站点
+- [admin](admin/README.md) · 后台账号与授权
+- [user](user/README.md) · 访客账号与会话
+- [security](security/README.md) · 安全设置与事件统计
+- [sysconfig](sysconfig/README.md) · 系统参数与外观
+- [i18n](i18n/README.md) · 界面词条管理
+- [masterdata](masterdata/README.md) · 主数据变更记录
+- [correction](correction/README.md) · 业务更正与冻结
+- [webhook](webhook/README.md) · 事件通知与投递
+
+## 内容与可视化编辑
+
+- [workbench](workbench/README.md) · 可视化编辑器接线
+- [blueprint](blueprint/README.md) · 页面蓝图
+- [block](block/README.md) · 区块与组件接口
+- [page](page/README.md) · 页面文档与发布
+- [content](content/README.md) · 文章与内容来源
+- [contenttemplate](contenttemplate/README.md) · 内容模板与站点绑定
+- [presentation](presentation/README.md) · 展示实例与站点表单
+- [navigation](navigation/README.md) · 导航菜单
+- [media](media/README.md) · 媒体与衍生资源
+- [l10n](l10n/README.md) · 内容翻译与本地化
+- [comment](comment/README.md) · 评论与审核
+
+## 构建、发布与流量
+
+- [build](build/README.md) · 构建队列
+- [artifact](artifact/README.md) · 构建产物与回收
+- [publication](publication/README.md) · 发布路由与站点文件
+- [analytics](analytics/README.md) · 访问采集与分析
+- [seo](seo/README.md) · 搜索优化与报告
+
+## 商品、交易与履约
+
+- [product](product/README.md) · 商品与规格
+- [cart](cart/README.md) · 购物车与结账
+- [order](order/README.md) · 订单与售后
+- [payment](payment/README.md) · 支付与退款
+- [fx](fx/README.md) · 汇率与本位币
+- [subscription](subscription/README.md) · 订阅与续期
+- [funnel](funnel/README.md) · 加购活动与报价
+- [inventory](inventory/README.md) · 仓库与库存
+- [purchase](purchase/README.md) · 采购与收货
+- [overview](overview/README.md) · 库存与采购概览
+
+## 客户与营销
+
+- [customer](customer/README.md) · 客户管理与分析
+- [membership](membership/README.md) · 会员等级与权益
+- [loyalty](loyalty/README.md) · 积分策略与兑换
+- [affiliate](affiliate/README.md) · 推广与佣金
+- [mail](mail/README.md) · 邮件模板与营销
+
+## 智能工作台与沟通
+
+- [ai](ai/README.md) · 智能助手与工作流
+- [skill](skill/README.md) · 内置技能与技能仓库
+- [knowledge](knowledge/README.md) · 知识库与检索
+- [imbot](imbot/README.md) · 即时通信机器人
+- [livechat](livechat/README.md) · 在线客服

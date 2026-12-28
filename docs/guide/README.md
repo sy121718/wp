@@ -2,7 +2,7 @@
 
 本目录是 `go_wp` 的**落地开发手册**：给二开开发者与新会话 AI 使用，按主题给出真实签名、最小可复制模板与验收命令。
 
-**规则源只有一份**：[AGENTS.md](../../AGENTS.md)。本目录只回答「怎么正确写」，不复制、不派生架构判据；判据冲突时以 AGENTS.md 为准。
+全仓通则与任务技能见 [AGENTS.md](../../AGENTS.md)。业务改动从[模块索引](../../internal/module/CLAUDE.md)与目标模块 README 开始，手册提供用法和示例。
 后台模板写法见 [后台 UI 部件手册](../ui-components.md)；首次上手见 [二开快速上手](../quickstart.md)；按调用链查 [框架入口索引](../framework-contracts.md)。
 
 ## 适用角色
@@ -49,7 +49,7 @@ go test ./pkg/binding -run '^TestFormDoesNotMergeQueryString$' -count=1 -v
 | 后台页面开发 | modules → [UI 部件手册](../ui-components.md) → http-and-writes |
 | 组件/发布开发 | builder-and-publishing → database → testing-and-gates |
 | 权限/访客面 | auth-and-site-face → http-and-writes → testing-and-gates |
-| 新会话 AI | 先读 AGENTS.md 的分层表与红线，再按任务读对应主题；写代码前对照真实源码签名 |
+| 新会话 AI | 先读全仓通则，再按任务查技能、目录说明和对应主题；写代码前对照真实源码签名 |
 
 ## 目录速查
 
@@ -86,6 +86,6 @@ bash scripts/check-all.sh        # 全量门禁（明确要求时）
 
 ## 文档维护约定
 
-- 本目录只写「怎么用」：真实签名、最小示例、验收命令；判据只引用 AGENTS.md。
+- 本目录只写「怎么用」：真实签名、最小示例、验收命令；通则链接到根文档，专项约定链接到对应技能。
 - 新增/改名源码符号后同步本目录示例；示例必须能在当前仓库编译或直接粘贴使用。
 - 新增主题文档时先在 README 索引登记，再在 quickstart/README 挂入口；不引用不存在的 `docs/*.md`（门禁 `TestNoDanglingDocsPointers`）。

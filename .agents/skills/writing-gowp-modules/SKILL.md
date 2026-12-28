@@ -9,22 +9,21 @@ description: 新增或拆分 go_wp 业务域、设计模块契约、调整装配
 
 从用户动作找数据的拥有者、决策者和消费者。层归属表写清每处修改承担的职责。能在现有子域表达的变更就近完成，不因增加一个页面或动作拆一套包。
 
-在 `internal/module/` 找同职责实现，沿入口追到 service、model，再回看 `internal/routers/` 的实际构造顺序。旧代码与仓库规则冲突时，以规则确定目标形状。
+查[模块索引](../../../internal/module/CLAUDE.md)和所属模块 README。按业务子域组织控制器和 service。payment、shipping 等独立重域宜单设模块，通常 5k–20k 行，规模只作参考。对照[脚手架](../../../cmd/make-module/main.go)核对真实调用。
 
-拆控制器时逐项问哪一层有权决定结果。换语言或样式就要重算的界面成品由 Jet 生成，用户录入的真实译文仍是业务数据。检查 service 返回时分页、金额、比例和业务允许的动作是否已按需给齐。model 负责实际查询与聚合 SQL。别把整段页面加工搬进 service。
+## 从调用方向逐层检查
 
-多个结果可以各自原样交付时，控制器可直接编排多个服务，无需加一层转发。若必须跨结果匹配、合并计算或共享事务，定位负责该业务的 service，由它统筹。
+- `inbound/http` 共用主 Handle，按[响应与绑定](../binding-and-write-actions/SKILL.md)转交。允许独立调用多个 service，不循环查数、不拼 map、字符串、URL 或加工显示。禁止按页面和 JSON 拆 Handle、直接引入 model、数据库接口或驱动、`pkg/database`、`pkg/rls`、`pkg/casbin`，不造 `run*Write`、`bind*Form` 等转发层。
+- dto 承载请求基础校验和 JSON 响应，不适配表单编码、不引用 service/model。enums 声明枚举与[业务错误](../i18n-and-copy/SKILL.md)。同含义、来源、可见范围与生命周期可复用，脱敏、外部解码或新语义才转换。商品标题、用户译文、存储 HTML 是业务事实，不凭 Title/Text/Label 判层。
+- service 决定校验、事务、结果匹配、筛选排序、金额比例、业务分级与允许动作。提交时重新校验。不得定义 `*PageResp`、取词、引用模板或视图包装。整段页面加工不能搬进 service。视图选择徽标、颜色和布局，不把纯视觉分档改名塞入共享 Go 函数。用户保存的设计配置是构建输入。
+- [model](../database-and-rls/SKILL.md) 管理本模块表。按语义分开 `CreateTx/CreateBatchTx`、`PatchTx/ReplaceTx/UpdateBatchTx` 和 `DeleteTx/DeleteBatchTx`，固定列写入，不暴露任意列更新，不引用 service。禁止泛型 BaseRepository/BaseCRUDService。
+- contract 只含接口和不可变 DTO，优先 `type Xxx = dto.Xxx`，接口不加泛型参数，不依赖其他模块的 service/model 或 builder/core。同一下游首选一个精简接口，`TestServiceDownstreamContractFieldCap` 上限 2。跨模块用 `Basic` 投影的 `ByIDs/BySKUs/ListAllBasic` 等一次批量获取再本地匹配，大表 All 带范围或上限，检查空集、重复和缺失。禁止 N+1 或来回调用。
+- outbound 只适配外部系统或解除真实依赖环。单向契约直连，检查 `TestCrossModuleOutboundAllowlist`。
 
-检查分级字段离开界面后还有什么业务意义。按来源和用途判断，别把视觉分档改名成状态塞进后端或共享 Go 函数。用户保存的主题与设计配置按业务输入处理，构建器按配置编译。
+## 从组合根检查实际依赖
 
-## 用调用关系决定接口
+基础层（project/i18n/media/sysconfig/admin）← 站点引擎（block/contenttemplate ← page/presentation/navigation/publication）← 通用能力（comment/masterdata）← 具体业务。引擎、通用能力的 service 不引用具体业务包。数据源、引用反查、影响面与实体类型由底层定义读口或登记口，上层经组合根登记。回调也按实际调用判断方向。
 
-- 同域数据关联留在本模块。跨域从调用方实际需要的业务事实反推窄契约，优先复用轻量投影和批量读口。核对空集合、重复项与缺失关联的含义。
-- 复用 DTO 前比对字段来源、可见范围、校验和序列化。脱敏、外部解码或生命周期不同就保留转换。
-- 顺着组合根把接口和回调追到实际实现，检查谁依赖谁。已有单向契约能直连时省去适配层。
-
-从[路由视图绑定](../../../pkg/web/view_binding.go)核对固定视图、数据响应与显式结果的出口。独立片段同时核对模板声明、守卫和测试路由的 `BindViews()`。
-
-从[脚手架](../../../cmd/make-module/main.go) 对照新模块的列表页、编辑片段与纯消息写入。检查直接返回 `error` 的操作路由的鉴权、绑定和错误回执，确认无需模板映射，详见[请求指南](../../../docs/guide/http-and-writes.md)。
-
-[AGENTS.md](../../../AGENTS.md) · 分层判据、架构不变量 8/9、流程
+1. `inbound/http/<mod>_router.go` 暴露 `New<Mod>Module` 和 `Setup`。Deps 逐项列 `Platform *platform.Platform` 与窄契约，只读依赖只给读口。service 构造接数据库及契约，内部组合 model，禁止导出接收 `*model.Model` 的 New 构造。Setup 用已注入依赖挂载路由和副作用，路由只接成品服务和实际参数。
+2. [internal/routers](../../../internal/routers/) 按依赖顺序构造、分发共享实例，晚接或真环收成 `Link(Deps)`。用回接函数时由后构造模块的 Config 必传。开放 API 网关先挂载，模块路由完成后收集发现信息。模块提供任务，组合根统一注册、启停和管理生命周期。
+3. `pkg/platform` 只放平台句柄。禁止查找业务服务、反射容器、全局工厂、包级自动装配、进程单例和统一服务参数袋。切片转 `[]any` 用 `utils.AnySlice[T]`。其余平台能力查[包索引](../../../pkg/CLAUDE.md)。

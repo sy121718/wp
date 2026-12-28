@@ -1,5 +1,7 @@
 # public/test 约定
 
+执行范围见[测试通则](../../AGENTS.md#测试)，选用例与门禁见[测试技能](../../.agents/skills/testing-and-arch-gates/SKILL.md)。
+
 ## 结构
 - 一个模块一个目录：`<mod>/feature/*_test.go`；跨模块链路放 `feature/`；基建放 `support/`。
 - 真实浏览器交互放 `ui/`（`//go:build uitest`，需要 debug 模式服务与本机 Chrome），基座是 `pkg/test/browser`；`scripts/ui-gate.sh` 是它的门禁入口。
@@ -21,7 +23,6 @@
 | 两者都要 | 先 `support.NewMigratedPGTestDB(t)` 拿库，再把 `*gorm.DB` 交给业务构造；不要为了拿假时钟去起整套 harness | harness 的数据库由调用方显式注入 |
 
 - `pkg/test` 只供测试使用，生产代码禁止 import（`public/test/architecture/testkit_boundary_test.go` 守死）。
-- **存量不批量迁移**：现有 139 个文件用 `support.NewMigratedPGTestDB`，它们要的正是真 schema，改成 harness 只会降低覆盖。只在「本来就要改某个测试、且它确实需要假时钟或内存队列」时顺手换，不单独开迁移批次。
 
 ## 断言判据
 - 断言**等式**而不是各自的值（两侧之和 == 总量；两种粒度展开后相等）。
@@ -30,6 +31,6 @@
 - 计数类断言要写清口径（哪批行、哪个时间窗）。
 
 ## 执行
-- 全量并发：`go test -p $(nproc) ./...`；并发敏感的包加 `-race`。
-- PG/Redis 不可用时 `t.Skip`；不要用 mock 掩盖缺失的依赖。
+- 默认按包和 `-run` 选本次相关用例。真实 PG feature 每模块收尾整包一次。并发敏感功能加 `-race`。真实浏览器验收见[浏览器技能](../../.agents/skills/browser-e2e/SKILL.md)。
+- 检查 PG、Redis 与浏览器前置条件。记录跳过原因，必需依赖缺失时不能把跳过算作通过。
 - **模板 `route()` 的测试端口由 `public/test/support` 的 `init` 统一装配**（源码路径推出仓库根，解析全仓 `internal/module/*/inbound/http/*_router.go` 的命名路由），页面测试不必逐包 `TestMain`。组合根装配（`routers.StartAssembly`）会把进程级端口改成装配出的 router（debug 下还是严格模式），`support.SetupTestBootstrap` 收尾恢复原端口，避免同包后续测试按残缺路由表求值。断言页面链接时按「渲染出的 HTML」或「模板源的 `route("名", ...)` 调用」写，不写手抄路径。

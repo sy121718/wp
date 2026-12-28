@@ -1,6 +1,6 @@
 # 后台 UI 部件手册
 
-本手册提供后台页面（`internal/templates/admin/**`）的最小用法。项目规则见 [AGENTS.md](../AGENTS.md)。
+本手册提供后台页面（`internal/templates/admin/**`）的最小用法。开发步骤见[后台 Jet 技能](../.agents/skills/admin-ui-jet-native/SKILL.md)。
 
 黄金样板：`internal/templates/admin/ai/sessions.html`（原生控件、筛选栏与列表卡插槽）、`internal/templates/admin/inventory/drawers/inventory_reason_{new,edit}.html`（抽屉表单）。
 
@@ -243,8 +243,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 ```jet
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{ t("admin.orders.title", "订单管理") }}{{end}}
-{{block topbarTitle()}}{{ t("admin.orders.title", "订单管理") }}{{end}}
+{* topbarTitle 默认复用 pageTitle，标题可由路由资源提供。 *}
 {{block body()}}
 <div class="stack">…内容…</div>
 {{end}}
@@ -371,18 +370,18 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 | `data_list_shell.html` | `dataListOpen(density="", bordered=false)` / `dataListClose()`、`dataListItem(label, value="", wide=false)`、`dataListItemOpen(label, wide=false)` / `dataListItemClose()` | 语义 `<dl>` 键值网格；`density="compact"`、`bordered=true`、`wide=true` 占整行；`dataListItemOpen` 内可嵌套 `<span x-badge>` 或链接 |
 
 ```jet
-<div x-alert tone="warning" :title='t("uiKitAlert", "语义提示")' live="polite">
+<div x-alert tone="warning" t:title="uiKitAlert|语义提示" live="polite">
     <p>{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</p>
     <template x-slot="actions"><a class="btn btn-sm" href="/admin/dev/ui-kit">{{t("uiKitTitle", "组件陈列")}}</a></template>
 </div>
 
 <div class="stat-grid stat-grid-three">
-    <div x-stat :label='t("uiKitStat", "指标概览")' value="1,284" delta="+12.4%" deltaTone="up"></div>
+    <div x-stat t:label="uiKitStat|指标概览" value="1,284" delta="+12.4%" deltaTone="up"></div>
 </div>
 
 <dl x-data-list density="compact" bordered>
     <div x-data-item label="ID" value="ORD-1001"></div>
-    <div x-data-item :label='t("uiKitStat", "指标概览")' wide>
+    <div x-data-item t:label="uiKitStat|指标概览" wide>
         <span x-badge tone="success">OK</span>
     </div>
 </dl>
@@ -449,7 +448,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 <form x-write x-can id="reason-new-form" :action='withQuery("/admin/inventory/reason/create", .ListQuery)'
         :next="cancelHref" :cancel-href="cancelHref" t:save-label="invWhyCreate|新建自定义原因">
     <input type="hidden" name="projectId" value="{{selectedProject}}">
-    <input x-field :label='t("invWhyLabelCode", "原因 code")'
+    <input x-field t:label="invWhyLabelCode|原因 code"
            type="text" class="form-input" id="rs-new-code" name="code" required>
 </form>
 ```
@@ -458,14 +457,14 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 单个复选字段用 `<input x-field type="checkbox" name="enabled" value="1" :checked=".Enabled" t:label="discOn|启用">`。静态 `type="checkbox"` 选择复选布局，标签包住输入框，可省略 `id`。支持 `wide`、`t:help` 和普通字段的条件显示属性，不能与 `filter` 同用。多选项共用说明、权限矩阵或标签内含链接时保留原生分组。
 
-给 `input`、`select` 或 `textarea` 加上 `x-field`，在控件上写一次 `id` 和标签。固定文本用 `label="SKU"`，需要翻译时用 `:label='t(...)'`。Jet 自动引入 `form_field.html`，在控件前后分别调用 `fieldOpen` 和 `fieldClose`。
+给 `input`、`select` 或 `textarea` 加上 `x-field`，在控件上写一次 `id` 和标签。固定文本用 `label="SKU"`，需要翻译时用 `t:label="key|中文兜底"`。Jet 自动引入 `form_field.html`，在控件前后分别调用 `fieldOpen` 和 `fieldClose`。
 
 ```jet
-<input x-field :label='t("invLabelName", "仓库名称")' wide
-       :help='t("invPhName", "仓库名称（如 苏州仓）")' :error='nameError'
+<input x-field t:label="invLabelName|仓库名称" wide
+       t:help="invPhName|仓库名称（如 苏州仓）" :error='nameError'
        class="form-input" id="wh-name" name="name" type="text" :value="w.Name"
        required>
-<select x-field :label='t("invMoveColDir", "方向")' class="form-select" id="direction" name="direction">
+<select x-field t:label="invMoveColDir|方向" class="form-select" id="direction" name="direction">
     <option value="in">{{t("invDirectionIn", "入库")}}</option>
     <option value="out">{{t("invDirectionOut", "出库")}}</option>
 </select>
@@ -523,9 +522,9 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 发起按钮声明标题/宽度，片段不重复渲染：
 
 ```html
-<button type="button" class="btn" data-drawer-open data-drawer-size="wide"
-        data-drawer-src="/admin/inventory/warehouses/edit?project={{selectedProject}}&amp;id={{w.ID}}"
-        data-drawer-title="{{ t("admin.common.action.edit", "编辑") }}">{{ t("admin.common.action.edit", "编辑") }}</button>
+<button x-drawer-trigger type="button" x-if="canUpdate"
+        :src='queryURL("/admin/inventory/warehouses/edit", "project", selectedProject, "id", w.ID)'
+        class="btn btn-sm btn-ghost" size="wide" t:label="uiActionEdit|编辑"></button>
 ```
 
 抽屉入口只声明一次站内地址。原生脚本把有效片段放入当前抽屉的 `[data-drawer-body]`，关闭或切换时取消旧加载。入口使用资源的名称和图标时，可直接使用 `<button x-drawer-trigger type="button" src="/admin/menus/new"></button>`。
@@ -544,7 +543,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
           t:save-label="invListSave|保存仓库">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="id" value="{{w.ID}}">
-    <input x-field :label='t("invLabelCode", "仓库短码")'
+    <input x-field t:label="invLabelCode|仓库短码"
            type="text" class="form-input" id="wh-edit-code" name="code" :value="w.Code" required>
 </form>
 ```
@@ -560,7 +559,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 ```jet
 {{import "../../partials/assign_fields.html"}}
 <form x-drawer method="post" id="product-assign-form" action="/admin/products/assign" dirtyGuard
-      :save-label='t("asnSave", "保存分配")'>
+      t:save-label="asnSave|保存分配">
     {{yield projectAssignFields()}}
 </form>
 ```
@@ -885,13 +884,13 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 - **原子交互件**（不做字段碎片化拆解）：`core.productSelector` / `core.addToCart` / `core.productSpecs` / `core.cartIcon` / `core.cartSection` / `core.checkoutForm` / `core.orderList` / `core.userForms` / `core.searchResults` / `core.entityComments` / `core.articleToc` / `core.nav` / `core.entityExtraSlot`。
 - 已下线：`core.product`、`core.productSummary`、`core.productTabsSection`、`core.articleHeader`、`core.authorBox`、`core.productCard`（复用函数留在 `internal/builder/productkit`）。
 
-## 10. 基础选择与自动筛选组件（`select_field.html` / `filter_controls.html`）
+## 10. 基础选择与自动筛选组件
 
 [订单筛选](../internal/templates/admin/order/orders.html)中的 `x-field filter` 使用无值标记 `filter`，要求提供 `id` 和 `label`，在 `input`、`select`、`textarea` 外输出 `div.filter-field` 和关联的 `label`。控件保留原生 `name`、值与交互属性。日期区间、工程切换等已有布局只需读屏标签时，加 `sr-only`，此时不会再生成外层容器。若原布局有额外提示或多控件共享标签，保留相应结构。
 
 ```html
 <input x-field filter id="orders-filter-payment" name="paymentMethod"
-       :label='t("ordColPayment", "支付方式")' :value=".Filter.PaymentMethod" class="form-input">
+       t:label="ordColPayment|支付方式" :value=".Filter.PaymentMethod" class="form-input">
 ```
 
 **查询参数。** 原始键值交给 `queryURL` 编码。用 `withQuery` 追加绑定层按白名单生成的已编码 `ListQuery`，空查询串会保留原地址。两个函数都会把新增参数放在 URL 片段之前。
@@ -942,7 +941,7 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 
 Jet 按照 [筛选部件](../pkg/view/ui/templates/admin/partials/filter_controls.html) 把分段选项展开成同名单选按钮，把多选项展开成同名复选框。实际提交沿用控件的 `name` 和选项值。单选用 `select x-field`，搜索框和重置链接分别用 `input x-search` 与 `a x-filter-reset`。
 
-- **基础选择部件**：[select_field.html](../pkg/view/ui/templates/admin/partials/select_field.html) 提供通用的 `selectOpen / selectOpt / selectClose`（单选 `.wbs`）与 `multiSelectOpen / multiSelectOpt / multiSelectClose`（多选 `.wbms`），支持通过参数控制是否显示选项搜索框：
+- [单选与多选增强](../pkg/view/ui/src/js/ui/select.ts)读取控件上的搜索设置。[筛选部件](../pkg/view/ui/templates/admin/partials/filter_controls.html)的 `selectFilterOpen` 和 `multiFilterOpen` 支持以下参数。
   - `searchable="auto" | "always" | "none"`（对应 `data-wb-search`），默认 `"auto"`；
   - `threshold="4"`（对应 `data-wb-search-threshold`），选项数量达到阈值时自动显示搜索框（默认 4 项即出搜索，少于 4 项保持简洁）。
 - **筛选栏专用部件与 800ms 防抖**：[filter_controls.html](../pkg/view/ui/templates/admin/partials/filter_controls.html) 提供 `searchField`、`segmentedOpen/Opt/Close`、`selectFilterOpen/Opt/Close`、`multiFilterOpen/Opt/Close`、`filterReset`：

@@ -1,13 +1,13 @@
 # 测试分层与门禁排错
 
-判据见 [AGENTS.md](../../AGENTS.md)「测试」「门禁」与 [public/test/CLAUDE.md](../../public/test/CLAUDE.md)。本文给命令与报错定位。
+运行范围遵守[测试通则](../../AGENTS.md#测试)，选用例见[测试与门禁技能](../../.agents/skills/testing-and-arch-gates/SKILL.md)和[测试目录](../../public/test/CLAUDE.md)。
 
 ## 分层
 
 | 层 | 位置 | 依赖 | 用途 |
 |---|---|---|---|
 | 模块单测 | `internal/module/<mod>/...` | 无 PG | 纯逻辑、装配、DTO 校验 |
-| 页面渲染单测 | `internal/templates/...`、`public/test/viewtest` | 无 PG | Jet 真实执行、短标签、失败出口 |
+| 页面渲染单测 | `internal/templates/...`、`public/test/viewtest/...` | 无 PG | Jet 真实执行、短标签、失败出口 |
 | Feature 链路 | `public/test/<mod>/feature/` | 真实 PG（模板库） | 真实 handler → service → DB |
 | 架构门禁 | `public/test/architecture/` | 纯静态 | 分层/形状/契约扫描 |
 
@@ -24,7 +24,7 @@ go test ./public/test/<mod>/feature
 - **不要**随手 `go test ./...`；全量只在用户明确要求时执行。
 - 真实 PG 夹具会复制已载入 `public/schema` 的模板库：`support.NewMigratedPGTestDB(t)`。
 - 禁止手抄 `CREATE TABLE`；`AutoMigrate` 不是简化版建表（列型会分叉）。
-- PG/Redis 不可用时 `t.Skip`，不要用 mock 掩盖缺失依赖。
+- 核对 PG、Redis 依赖和用例实际执行情况。跳过需记录原因，不能据此声称已通过。
 
 ## 断言规则
 

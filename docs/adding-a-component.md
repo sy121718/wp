@@ -1,6 +1,6 @@
 # 新增内置组件指南
 
-组件边界见 [AGENTS.md](../AGENTS.md)。先运行[最小提示组件](../pkg/builder/control_roundtrip_test.go)，它只在测试子进程注册，不改变正式组件目录。
+组件边界见[构建器技能](../.agents/skills/builder-components/SKILL.md)。先运行[最小提示组件](../pkg/builder/control_roundtrip_test.go)，它只在测试子进程注册，不改变正式组件目录。
 
 ```bash
 go test ./pkg/builder -run '^TestRegisteredControlRoundTrip$' -count=1

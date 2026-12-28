@@ -1,11 +1,5 @@
-# workbench 模块
+# workbench 模块 · 可视化编辑器接线
 
-- 入口：`inbound/http/workbench_router.go`（`NewWorkbenchModule` 装配路由与任务）
-- 主流程：`inbound/http` 绑定请求 → `service` 校验/事务/聚合 → `model` 读写本模块表；跨模块数据只经 `contract` 一次性批量获取。
-- 不变量：service 不取词、不拼界面 HTML、不持有 `*gorm.DB`、不直接生成模板；事务边界与行锁归 service/model；批量写全成或全败；错误 key 与状态码在 `enums` 声明，文案由模板/JSON 出口取词。
-- 特例：workbench 是可视化编辑器应用侧装配聚合器，无自有表；编辑器本体在 `pkg/builder/editor`，模板片段输出在 `render/`，模板渲染在前端工具层或 `inbound/http`。
+[编辑器本体](../../../pkg/builder/editor/)提供通用机制，应用侧由[工作台](service/workbench.go)组合数据。[区块预览](service/block_preview.go)、[译文编辑](service/l10n_edit.go)和[片段输出](render/)可分别排查。本模块没有自有表。
 
-## 文件地图
-- `dto/`：`article_search_req.go`、`article_search_resp.go`、`canvas_resp.go`、`dashboard_resp.go`、`diagnostics_req.go`、`draft_req.go` 等 12 个文件
-- `enums/`：`preview_error.go`、`workbench_enums.go`、`workbench_ui_enums.go`
-- `service/`：`block_preview.go`、`dashboard_trend.go`、`l10n_edit.go`、`workbench.go`、`workbench_service.go`
+[HTTP 路由](inbound/http/workbench_router.go) · [相关测试](../../../public/test/workbench/feature/)

@@ -1,12 +1,5 @@
-# cart 模块
+# cart 模块 · 购物车与结账
 
-- 入口：`inbound/http/cart_router.go`（`NewCartModule` 装配路由与任务）
-- 主流程：`inbound/http` 绑定请求 → `service` 校验/事务/聚合 → `model` 读写本模块表；跨模块数据只经 `contract` 一次性批量获取。
-- 不变量：service 不取词、不拼界面 HTML、不持有 `*gorm.DB`、不直接生成模板；事务边界与行锁归 service/model；批量写全成或全败；错误 key 与状态码在 `enums` 声明，文案由模板/JSON 出口取词。
+从[购物车](service/cart.go)查条目，从[结账报价](service/cart_checkout_quote.go)和[结账](service/cart_checkout.go)追踪订单交接。弃购另查[弃购判定](service/cart_abandoned.go)和[召回序列](service/cart_recovery_sequence.go)。
 
-## 文件地图
-- `contract/`：`cart_service.go`
-- `dto/`：`abandoned_cart_resp.go`、`cart_req.go`、`cart_resp.go`
-- `enums/`：`cart_enums.go`
-- `model/`：`cart_snapshot_model.go`
-- `service/`：`cart.go`、`cart_abandoned.go`、`cart_checkout.go`、`cart_service.go`、`cart_snapshot.go`
+[HTTP 路由](inbound/http/cart_router.go) · [模块契约](contract/) · [后台模板](../../templates/admin/cart/) · [相关测试](../../../public/test/cart/feature/)

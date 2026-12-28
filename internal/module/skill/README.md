@@ -1,15 +1,8 @@
-# skill 模块
+# skill 模块 · 内置技能与技能仓库
 
-- 入口：`inbound/http/skill_router.go`（`NewSkillModule` 装配路由与任务）
-- 主流程：`inbound/http` 绑定请求 → `service` 校验/事务/聚合 → `model` 读写本模块表；跨模块数据只经 `contract` 一次性批量获取。
-- 不变量：service 不取词、不拼界面 HTML、不持有 `*gorm.DB`、不直接生成模板；事务边界与行锁归 service/model；批量写全成或全败；错误 key 与状态码在 `enums` 声明，文案由模板/JSON 出口取词。
+[技能服务](service/skill_service.go)管理运行入口，[仓库搜索](service/skill_repository_search.go)提供技能发现。内置分析从[分析入口](service/analysis.go)定位[关键词](service/keyword.go)、[页面](service/page.go)和[编辑审核](service/editorial.go)。
 
-## 文件地图
-- `contract/`：`skill_service.go`
-- `dto/`：`skill_req.go`、`skill_resp.go`
-- `enums/`：`skill_enums.go`
-- `model/`：`skill_model.go`
-- `service/`：`skill_service.go`
+[HTTP 路由](inbound/http/skill_router.go) · [模块契约](contract/) · [相关测试](../../../public/test/skill/feature/)
 
 ## 内置技能
 

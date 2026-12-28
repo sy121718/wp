@@ -13,4 +13,4 @@ description: 只读评估 go_wp 的冗余接口、重复 DTO、转发层与依�
 
 按实际能省去的调用、转换或维护点排序。每项给出证据和可验证的行为边界。
 
-[AGENTS.md](../../../AGENTS.md) · 分层判据、业务一致性、测试
+[AGENTS.md](../../../AGENTS.md) · 分层判据、测试 · [业务一致性](../business-consistency/SKILL.md)

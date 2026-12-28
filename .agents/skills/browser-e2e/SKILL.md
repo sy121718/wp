@@ -21,4 +21,4 @@ description: 为 go_wp 真实用户操作选择或编写浏览器端到端验收
 
 迁移列表后，使用实际 Jet 渲染的父子行点击展开、收起、全选和取消，核对隐藏行勾选状态。外部表单同时检查全选框和行勾选框的 `.form`、计数及 `FormData`。筛选字段检查关联标签和提交参数，尤其是仅供读屏的标签。
 
-[AGENTS.md](../../../AGENTS.md) · 响应协议、写操作、测试
+[AGENTS.md](../../../AGENTS.md) · 响应协议、测试 · [写操作](../binding-and-write-actions/SKILL.md)

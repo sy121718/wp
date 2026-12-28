@@ -1,7 +1,9 @@
 # 订单模块工作台与统一售后重构任务书（一次性落地版）
 
+> 历史方案。下文保留当时的任务范围和文件名。现行资源与授权见[资源表](../public/schema/tables/sys_resource.sql)和[鉴权指南](guide/auth-and-site-face.md)。订单词条见[中文](../public/lang/zh-CN/order.json)与[英文](../public/lang/en-US/order.json)分片。
+
 > **前置条件**：在阶段 E 返工验收通过后的 `main` 基线上执行，一次性改完并交付验收。
-> **遵循规则**：全仓唯一规则源 [AGENTS.md](../AGENTS.md)；继续保持并行会话隔离红线（不碰 `pkg/builder/**`、`internal/builder/**`、`mail`、`contenttemplate`、`project_workbench`、`project_theme_settings`）。
+> **遵循规则**：全仓通则见 [AGENTS.md](../AGENTS.md)；继续保持并行会话隔离红线（不碰 `pkg/builder/**`、`internal/builder/**`、`mail`、`contenttemplate`、`project_workbench`、`project_theme_settings`）。
 
 ---
 
@@ -35,13 +37,13 @@
 > - 三个工作台**绝不共用 `/admin/orders` 同一接口**；各入口在服务端强制覆盖查询范围（客户端传 `?status=completed` 访问 `/admin/orders/pending` 一律忽略）。
 > - 新增独立权限/按钮 **`order:profit_view`**（登记到 `sys_menus` 按钮项 `order.profit_view`、`sys_permission`、`sys_casbin_rule`）：无此权限时，订单详情页**后端不返回成本/利润值、前端不渲染利润卡片**。
 
-### 2.2 必须清理的历史双轨与重复项（[sys_menus.sql](../public/schema/tables/sys_menus.sql) + 路由 + 模板）
+### 2.2 必须清理的历史双轨与重复项（`sys_menus.sql` + 路由 + 模板）
 
 1. **删除重复旧菜单 134**（`销售概览`），只保留唯一 `订单概览`（`/admin/orders/overview`）；清掉旧 `sales_handle.go` / `sales_overview.html` 双轨代码。
 2. **退役旧菜单 265**（`order:pending_ship` / `/admin/orders/pending-ship`）及 `order_pending_ship.html`、`PendingShipPage`。
 3. **升级菜单 108**：名称从「退货入库」改为 **「售后单」**，彻底消除与库存下「退货入库」重名。
 4. **退役旧整页 `order_action.html`（`/admin/orders/action`）**：取消/付款/备注/售后全部收口到各工作台与详情页抽屉。
-5. 四表同步对齐：[sys_menus.sql](../public/schema/tables/sys_menus.sql)、[sys_menu_permission.sql](../public/schema/tables/sys_menu_permission.sql)、[sys_permission.sql](../public/schema/tables/sys_permission.sql)、[sys_casbin_rule.sql](../public/schema/tables/sys_casbin_rule.sql) 及各自序列水位。
+5. 四表同步对齐：`sys_menus.sql`、`sys_menu_permission.sql`、`sys_permission.sql`、[sys_casbin_rule.sql](../public/schema/tables/sys_casbin_rule.sql) 及各自序列水位。
 
 ---
 
@@ -171,7 +173,7 @@
 
 1. 所有新增/修改 Handler 遵守 [控制器分层判据](../AGENTS.md#分层判据)，结构体一律进 `dto/`，**零 `gin.H`**（通过 `TestPageViewDTOGate` 及全部 `public/test/architecture`）。
 2. 所有新建/修改写表单必带 `{{csrfField(.["csrf_token"])}}`，走 `pkg/binding` + `write-base.js`；批量完结与订单设置保存等写契约同步更新 `write-contracts.json`。
-3. 新增 UI 词条一律 **1–15 位扁平 ASCII 字母数字**，中英成对写入 [order.sql](../public/schema/tables/sys_i18n/order.sql) 并更新序列水位。
+3. 新增 UI 词条一律 **1–15 位扁平 ASCII 字母数字**，中英成对写入 `order.sql` 并更新序列水位。
 4. 同步补全 [manifest.go](../internal/module/order/inbound/http/manifest.go) 表清单。
 5. 保持三域解耦：订单不直查库存表，仓库交互一律经 `inventory/contract`。
 6. 新增自动完结后台任务必须接入组合根 `a.tasks`，确保通过 `TestAllModuleBackgroundTasksAreWired`。

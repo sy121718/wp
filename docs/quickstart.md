@@ -1,6 +1,6 @@
 # 二开快速上手（Quickstart）
 
-[AGENTS.md](../AGENTS.md) 是架构与流程的唯一规则源。下文按任务给出起点，相关实现可从 [框架入口索引](framework-contracts.md) 和 [专题手册](guide/README.md) 继续查找。
+[AGENTS.md](../AGENTS.md) 维护架构通则、工作流程和任务技能索引。下文按任务给出起点，相关实现可从 [框架入口索引](framework-contracts.md) 和 [专题手册](guide/README.md) 继续查找。
 
 ## 配方 1：新增一个可视化组件
 

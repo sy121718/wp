@@ -1,5 +1,7 @@
 # `go_wp` Open API v1 与独立 AI 助手实施规格书（一次性切换版）
 
+> 历史方案。下文保留当时的任务范围和文件名。现行资源与授权见[资源表](../public/schema/tables/sys_resource.sql)和[鉴权指南](guide/auth-and-site-face.md)。当前助手入口与工具见 [AI 模块说明](../internal/module/ai/README.md)。
+
 > **执行定位**：本文档是基于已拍板决策形成的**可直接编码实施规格书**：
 > 1. **开发阶段零兼容、一次性切净**：不做过渡双轨，直接落地 Open API v1 与新版 AI 助手。
 > 2. **彻底删除旧 MCP 栈**：一次性删除 15 个模块共 47 个 `inbound/mcp/*.go`、`pkg/mcp/`、`/mcp` 端点、`Platform.{Tools,Idem}` 与 MCP 开关；后续有外部接入需求时，再基于 Open API v1 外挂薄代理或 `gowp` CLI。
@@ -67,7 +69,7 @@ flowchart TB
 
 | 环节 | 现状保留与继承（来自 `ai_session_chat.go` 等） | 本次重构升级点 |
 |---|---|---|
-| **入口与上下文感知** | [ai_fab.html](../internal/templates/admin/partials/ai_fab.html)、[ai-fab.ts](../pkg/view/ui/src/js/ui/ai-fab.ts) 携带 `CtxPath` / `CtxQuery` / `CtxTitle` 请求 `/admin/ai/ask/stream` | 延续既有入口与 `composeFabInput`，额外随请求读取当前用户与 `project` 上下文。 |
+| **入口与上下文感知** | [ai_fab.html](../internal/templates/admin/partials/ai_fab.html)、[ai-fab.ts](../internal/templates/src/js/ui/ai-fab.ts) 携带 `CtxPath` / `CtxQuery` / `CtxTitle` 请求 `/admin/ai/ask/stream` | 延续既有入口与 `composeFabInput`，额外随请求读取当前用户与 `project` 上下文。 |
 | **会话投影与缓存前缀** | `s.project` → `buildChatInput` → `stablePrefix(history, roundImages)` + `rounds`（保障 Prompt Cache 命中） | 100% 原样保留。 |
 | **多轮推理主循环** | `for round := 0; round < maxToolRounds; round++`，最后一轮 `roundSpecs = nil` 强制收敛文字答复 | 100% 原样保留；遇到需人工拍板的写动作时提前挂起本轮并推确认卡片，待用户确认后无缝续跑下一轮。 |
 | **工具列表 (`ToolProvider`)** | 原本是全站 52 个 `pkg/mcp` 工具一次性喂给模型 | 精简为 **3 个固定元工具**：`discover_capabilities`、`call_api`、`get_domain_guide`（大幅降低上下文占用）。 |
@@ -149,7 +151,7 @@ sequenceDiagram
    - 索引：`uq_ai_pending_action_uid(action_uid)`、`idx_ai_pending_action_session(session_id, id DESC)`。
 4. **更新系统数据**：
    - [sys_config.sql](../public/schema/tables/sys_config.sql) 删除 `mcp_enabled` 初始项（保留 `ai` 配置组供后续开放开关按需扩展）。
-   - [sys_menus.sql](../public/schema/tables/sys_menus.sql) 第 148 行菜单 `ai:token_list` 标题从「MCP 与外部访问」更新为「开放 API 令牌」（路径可迁 `/admin/ai/tokens` 或保留 `/admin/ai/mcp` 并改文案，词条同步更新）。
+   - `sys_menus.sql` 第 148 行菜单 `ai:token_list` 标题从「MCP 与外部访问」更新为「开放 API 令牌」（路径可迁 `/admin/ai/tokens` 或保留 `/admin/ai/mcp` 并改文案，词条同步更新）。
 
 ### 3.2 通用 HTTP 中间件与 OpenAPI 3.1 元数据底座
 
@@ -192,14 +194,14 @@ sequenceDiagram
 ### 5.1 删除文件与目录
 1. 删除 15 个模块下的全部 `inbound/mcp/` 目录（共 47 个 Go 文件）：
    `ai`、`analytics`、`block`、`comment`、`content`、`inventory`、`mail`、`media`、`membership`、`navigation`、`order`、`page`、`product`、`project`、`user`。
-2. 保留并迁移领域手册内容：将 [ai_tools.go](../internal/module/ai/inbound/mcp/ai_tools.go) 的 `guide` 能力与 [prompt.go](../internal/module/ai/prompt/prompt.go) 整合为助手内置 `get_domain_guide`；删除原 `ai/inbound/mcp/` 与 `uiRenderTool` 旧代码（新 UI 预览卡片直接走结构化 SSE 事件 + 真实后台/预览渲染，不再由 MCP 工具拼规范）。
+2. 保留并迁移领域手册内容：将 `ai_tools.go` 的 `guide` 能力与 [prompt.go](../internal/module/ai/prompt/prompt.go) 整合为助手内置 `get_domain_guide`；删除原 `ai/inbound/mcp/` 与 `uiRenderTool` 旧代码（新 UI 预览卡片直接走结构化 SSE 事件 + 真实后台/预览渲染，不再由 MCP 工具拼规范）。
 3. 删除整个 `pkg/mcp/` 包（13 个文件）。
 4. 删除旧 MCP HTTP 端点与页面测试：
-   - [ai_mcp_endpoint_handle.go](../internal/module/ai/inbound/http/ai_mcp_endpoint_handle.go)
-   - [ai_mcp_handle.go](../internal/module/ai/inbound/http/ai_mcp_handle.go)（保留或改名为纯 `ai_tokens_page_handle.go` 用于后台开放 API 令牌管理）
-   - [ai_perm_index_handle.go](../internal/module/ai/inbound/http/ai_perm_index_handle.go)（仅保留若 `openapi` 需要复用的 `PermIndex` 索引思路，移除 `mcp.Runner` / `NewToolProvider`）
+   - `ai_mcp_endpoint_handle.go`
+   - `ai_mcp_handle.go`（保留或改名为纯 `ai_tokens_page_handle.go` 用于后台开放 API 令牌管理）
+   - `ai_perm_index_handle.go`（仅保留若 `openapi` 需要复用的 `PermIndex` 索引思路，移除 `mcp.Runner` / `NewToolProvider`）
    - `internal/module/ai/inbound/http/ai_mcp_page_test.go`（按开放 API 令牌页重写）与 `dual_entry_authorization_test.go`（按 Open API v1 与 Acting-As Token 双入口一致性重写）
-   - [mcp_switch_result.html](../internal/templates/admin/ai/components/mcp_switch_result.html)，并简化 [mcp.html](../internal/templates/admin/ai/mcp.html) 去掉 MCP 启用开关区域，同步清理 [template_field_cases_test.go](../public/test/viewtest/templates/template_field_cases_test.go) 与 i18n 词条。
+   - `mcp_switch_result.html`，并简化 [mcp.html](../internal/templates/admin/ai/mcp.html) 去掉 MCP 启用开关区域，同步清理 [template_field_cases_test.go](../public/test/viewtest/templates/template_field_cases_test.go) 与 i18n 词条。
 
 ### 5.2 清理装配层与业务路由器耦合
 1. [pkg/platform/platform.go](../pkg/platform/platform.go)：删除 `Tools *mcp.Registry`、`Idem mcp.IdempotencyStore` 与 `pkg/mcp` import。

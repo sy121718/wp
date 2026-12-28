@@ -21,7 +21,7 @@ description: 为 go_wp 变更选择定向验证、编写回归测试或解释架
 
 按[部件手册](../../../docs/ui-components.md)核对真实渲染。表格切换选择与操作权限，比较表头、行和空态跨度。控件查销毁重挂、表单归属与实际请求。
 
-Jet 指令调整按 [前端层与入口](../../../AGENTS.md#前端层与入口) 同步编辑器数据。运行 `go test -count=1 ./pkg/view/engine ./pkg/view/jet ./cmd/jet-html-data` 与 `bash scripts/check-jetcheck.sh`。用拼错指令、重复属性和用错插槽的模板反查错误位置，再用真实模板验证输出。将 HTML 指令补全和 Jet 编译诊断分开验收。
+Jet 指令调整按 [Jet 技能](../admin-ui-jet-native/SKILL.md) 同步编辑器数据。运行 `go test -count=1 ./pkg/view/engine ./pkg/view/jet ./cmd/jet-html-data` 与 `bash scripts/check-jetcheck.sh`。用拼错指令、重复属性和用错插槽的模板反查错误位置，再用真实模板验证输出。将 HTML 指令补全和 Jet 编译诊断分开验收。
 
 操作消息改动先跑 [Action 用例](../../../pkg/view/action_test.go) 和 [HTML 失败用例](../../../pkg/view/failure_template_test.go)，再验证缺标记、状态不一致、静默模式下失败可见和迟到请求。路由协议变化同步检查 jetcheck、命名路由夹具与鉴权扫描器。
 
@@ -29,4 +29,8 @@ Jet 指令调整按 [前端层与入口](../../../AGENTS.md#前端层与入口) 
 
 抽屉沿 Jet 展开后的引用检查受限标签，验证共享字段、保存权限和片段根，覆盖独立加载与整页复用。
 
-[AGENTS.md](../../../AGENTS.md) · 测试、流程、门禁
+## 范围与成本
+
+- 新边界先让违规样本变红，再修实现。台账双向校验新增与清理，诊断指出修复方向。检查[扫描测试](../../../public/test/architecture/)与[脚本清单](../../../scripts/README.md)，静态扫描集合用 `bash scripts/check-static-scans.sh`。计数只作线索，回读语义，不用整段豁免。
+- 模块重构完成后按新契约统一改测试。纯逻辑用 `go test ./internal/module/<mod>/...`，组件在组件包测。真实链路用 `go test ./public/test/<mod>/feature -run 'TestA|TestB' -count=1`，失败定位具体用例，收尾每个相关模块只跑一次 feature 整包。整仓测试与全门禁仅按用户明确要求执行。
+- 真实 PG 按[测试索引](../../../public/test/CLAUDE.md)用 `support.NewMigratedPGTestDB` 克隆已载入 public/schema 的模板库，词库用例查 [NewI18nTestDB](../../../public/test/support/i18n_db.go)。禁止手写建表、跑迁移链或重放 seed 来搭夹具。使用隔离配置、数据库、Redis 和临时产物目录，避免读取业务 config.yaml 或覆盖真实文件。

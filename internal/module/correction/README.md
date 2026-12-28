@@ -1,12 +1,5 @@
-# correction 模块
+# correction 模块 · 业务更正与冻结
 
-- 入口：`inbound/http/correction_router.go`（`NewCorrectionModule` 装配路由与任务）
-- 主流程：`inbound/http` 绑定请求 → `service` 校验/事务/聚合 → `model` 读写本模块表；跨模块数据只经 `contract` 一次性批量获取。
-- 不变量：service 不取词、不拼界面 HTML、不持有 `*gorm.DB`、不直接生成模板；事务边界与行锁归 service/model；批量写全成或全败；错误 key 与状态码在 `enums` 声明，文案由模板/JSON 出口取词。
+[更正服务](service/correction_service.go)通过 `Register` 接入具体业务，`IsFrozen` 查询冻结状态，`Correct` 与 `History` 处理更正和历史。具体执行见[库存](../inventory/service/inventory_correction.go)与[采购](../purchase/service/purchase_correction.go)。
 
-## 文件地图
-- `contract/`：`correction_service.go`
-- `dto/`：`correction_req.go`
-- `enums/`：`correction_enums.go`
-- `model/`：`correction_model.go`
-- `service/`：`correction_service.go`
+[HTTP 路由](inbound/http/correction_router.go) · [模块契约](contract/) · [相关测试](../../../public/test/correction/feature/)

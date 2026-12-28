@@ -1,6 +1,6 @@
 # 数据库：Schema、RLS、泛型事务与分页
 
-判据见 [AGENTS.md](../../AGENTS.md)「数据库」「写操作」「架构不变量」。本文只给写法与验收。
+操作顺序与隔离要求见[数据库与 RLS 技能](../../.agents/skills/database-and-rls/SKILL.md)。本文列出写法与验收。
 
 ## 结构唯一来源：`public/schema`
 

@@ -1,6 +1,6 @@
 # 应用模板工作索引
 
-架构、职责与验收以 [AGENTS.md](../../AGENTS.md) 为准。开发步骤见[后台 Jet 与原生交互技能](../../.agents/skills/admin-ui-jet-native/SKILL.md)，用例见[部件手册](../../docs/ui-components.md)。
+分层见[全仓通则](../../AGENTS.md#前端层与入口)。开发步骤见[后台 Jet 与原生交互技能](../../.agents/skills/admin-ui-jet-native/SKILL.md)，用例见[部件手册](../../docs/ui-components.md)。
 
 ## 按用途找文件
 
@@ -15,6 +15,12 @@
 | 应用脚本与资产 | [src/js](src/js/) 是 TypeScript 源码，[static](static/) 收纳静态资源、构建产物和浏览器测试。资源合并见 [static_embed.go](static_embed.go)，清单由构建生成 |
 
 [jet_adapter.go](jet_adapter.go) 选择开发或发布模板源，[ui_mount.go](ui_mount.go) 合并公共 UI、编辑器与应用模板并检查冲突。[document_body.go](document_body.go) 用于定位 HTML 文档的正文结束位置。
+
+## 源码与生成物
+
+- `admin/<mod>/` 顶层整页继承 `../layout.html`，独立抽屉片段不套布局。子目录引用应用公共部件用 `../../partials/…`。路由绑定和共享错误出口见[请求指南](../../docs/guide/http-and-writes.md)。
+- 公共控件源码在 [UI](../../pkg/view/ui/src/)，画布通用能力在[编辑器](../../pkg/builder/editor/src/)，应用交互在 [src/js](src/js/)。三层合成同一个 `/static`，逻辑路径重名会报错。改源后运行 `go run ./cmd/assetbuild`，不直接修改生成物。
+- Go 契约生成、TS 未知输入校验、按需加载和浏览器请求验收见[前端契约](../../docs/frontend-typescript.md)。修改 Jet 指令或组件声明后运行 `go run ./cmd/jet-html-data`，同步[编辑器提示](../../docs/html-custom-data.json)，再用 `bash scripts/check-jetcheck.sh` 验证。
 
 ## 从页面定位源码
 

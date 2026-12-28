@@ -1,6 +1,6 @@
 # 模块结构与契约装配
 
-本文给出 `internal/module/<mod>/` 的标准形状、单一 `Deps` 装配，以及模块拆分时的单向依赖与 contract 别名约定。判据见 [AGENTS.md](../../AGENTS.md) 分层表与不变量 8/9。
+从[模块索引](../../internal/module/CLAUDE.md)和模块 README 确认职责与依赖。开发步骤见[编写模块技能](../../.agents/skills/writing-gowp-modules/SKILL.md)，本文给出装配与契约示例。
 
 ## 目录边界
 

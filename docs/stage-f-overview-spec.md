@@ -1,5 +1,7 @@
 # Stage F：经营总览驾驶舱 & 全域五概览零漂移终验 施工任务书
 
+> 历史方案。下文保留当时的任务范围和文件名。现行资源与授权见[资源表](../public/schema/tables/sys_resource.sql)和[鉴权指南](guide/auth-and-site-face.md)。
+
 > **前置状态**：R0、Stage A–E、订单工作台、支付模块、模型层结构治理、后台模板三分层迁移均已签收并合入本地 `main`（`HEAD = 6b03a3e90`），全仓模板与架构门禁已全绿。
 > **架构总则**：严格遵守 [AGENTS.md](../AGENTS.md) 与 [internal/templates/CLAUDE.md](../internal/templates/CLAUDE.md)。不保留兼容层/双轨实现，不放宽任何门禁。
 > **并行隔离红线**：严禁改动 `pkg/builder/**`、`internal/builder/**`、`internal/module/workbench/**`（含 `/admin` 仪表盘与 `admin/dashboard.html`）、`re`、`sys` 及其他无关未提交文件；最终按精确文件清单逐个 `git add` 提交。
@@ -77,7 +79,7 @@
    - **订单待办计数**：`PendingProcessCount`（待分包/待处理订单数，对应 `/admin/orders/pending`）、`PendingFinishCount`（已全部发货、无进行中售后且待人工完结订单数）。
 
 ### 3.4 商品概览（`order` + `product` + `sys_menus`）
-1. **修复菜单词条重名**：[sys_menus.sql](../public/schema/tables/sys_menus.sql) 菜单 `id = 295`（「商品概览」）的 `i18n_key` 当前误写为 `poOvTitle`（采购概览 key），改为独立扁平 key `pdOvTitle`（中「商品概览」/ 英 `Product Overview`），同步修复 [order_overview.html](../internal/templates/admin/order/order_overview.html#L25) 按钮词条。
+1. **修复菜单词条重名**：`sys_menus.sql` 菜单 `id = 295`（「商品概览」）的 `i18n_key` 当前误写为 `poOvTitle`（采购概览 key），改为独立扁平 key `pdOvTitle`（中「商品概览」/ 英 `Product Overview`），同步修复 [order_overview.html](../internal/templates/admin/order/order_overview.html#L25) 按钮词条。
 2. **未配置 SKU 精确总数**：在 `product/contract` 新增或扩展只读方法 `CountUnconfiguredSKU(ctx context.Context, projectID string) (int, error)`（与 `ProductOverviewFacts` 同判定口径：存在启用变体但缺 SKU 构成，不受列表分页 200/20 截断影响），同时供商品概览与经营总览待办条消费，保证零漂移。
 3. **时间窗统一**：商品概览 [product_overview.html](../internal/templates/admin/product/product_overview.html) 补齐统一 `preset`/`from`/`to` 筛选透传，确认按销量/销售额/毛利切换排序、套装按套装本身统计、滞销榜与未配置 SKU 列表均正常工作。
 

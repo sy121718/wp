@@ -21,4 +21,18 @@ description: 设计 go_wp 表结构、模型查询、事务、分页与工程作
 
 按[词库升级流程](../../../docs/i18n-l10n-upgrade.md)操作前，从实际连接读取 `current_database()`，核对环境覆盖和已授权目标。用同一版本先做文件检查和只读对账，确认变化范围后再接受摘要并同步。保留计数、版本和复核结果，分开判断结构水位与词库摘要。
 
-[AGENTS.md](../../../AGENTS.md) · 数据库、写操作、测试
+## 结构与隔离
+
+- [public/schema](../../../public/schema/) 维护终态，base.sql 放全局对象，一表一文件按 `-- @phase pre|ddl|constr|idx|fk|comment|data` 分段，由 `schema.Apply` 排序。权限、菜单、字典与默认配置写 data，装载时关闭用户触发器。每次末尾用 defaults.sql 按工程补齐默认内容模板。业务数据与[系统词条](../i18n-and-copy/SKILL.md)不写入表文件。
+- 空库一次事务建表并写 `sys_baseline`，已有同摘要水位跳过，摘要不同拒绝重放。存量库用 [schema-adopt.sh](../../../scripts/schema-adopt.sh) 默认只核验。启用 RLS 先包 `pkg/rls.InProjectScope`，再换非超级连接角色，最后启用 `require_rls_role=true`。
+- 对外实体用应用生成的 UUID，内部流水与字典用 bigint identity，只增分区流水用 UUIDv7。新表 `create_time/update_time`，业务时刻 `*_at`，软删除 `deleted_at`。用 timestamptz 和 time.Time，外部 JSON 用 `utils.JSONTime` 给 Unix 毫秒。model 不声明列型，裸 SQL 只减不增，JSON 只用 `pkg/jsonx`。
+- 一次用户操作多处持久化必须同事务，service 决定边界，model 的 `…Tx` 接同一 tx 不自开。带返回值用 `rls.InProjectScopeTx[R]` 或 `database.WithTx[R]`。读改写用行锁或原子 SQL。`tx_boundary_scan_test.go` 只作筛查，核对[回滚与外部补偿](../business-consistency/SKILL.md)。
+
+## 查询与分页
+
+同模块 model 可直接 JOIN，轻量 Basic 读口与重列表、聚合 SQL 分开。跨模块走批量契约，只有商品模块两处列表只读例外，不扩展到写入或其他用途。
+
+- [公开目录](../../../internal/module/product/model/product_public_catalog.go) 关联 `presentation_instances` 和 `presentation_publications`，单语句收敛有效发布候选并分页。
+- [发布记录](../../../internal/module/product/model/publish_record_page.go) 另读 `presentation_artifacts`，同一语句快照完成商品筛选、精确 total、越界夹页及多实例多语言明细。
+
+service 归一条件、页码和每页条数，以[共享分页](../../../pkg/pagination/pagination.go) `NewPage` 或 `NewResult` 确定范围并交付总数、总页数、当前范围、前后页、窗口与省略位置、当前项、可用状态和目标参数。model 按相同条件计数与取数。模板给[公共分页](../../../pkg/view/ui/templates/admin/partials/pagination.html)路径和参数名，沿用筛选直接遍历。控制器、DTO 方法、视图与浏览器不重算或补查，不由业务 Go 拼界面链接。

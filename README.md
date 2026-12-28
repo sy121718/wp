@@ -42,7 +42,7 @@ Page 是手工页面；PresentationInstance 是由内容与展示模板生成的
 
 ## 快速开始
 
-准备 Go 1.27+、本机 PostgreSQL 与 Redis。首次运行从 `config.yaml.example` 创建本地 `config.yaml`，配置连接和会话密钥，保留已有配置。以下以新的本地开发库为例。
+按 [go.mod](go.mod) 准备 Go 工具链，并安装本机 PostgreSQL 与 Redis。首次运行从 `config.yaml.example` 创建本地 `config.yaml`，配置连接和会话密钥，保留已有配置。以下以新的本地开发库为例。
 
 ```bash
 go mod download
@@ -146,12 +146,12 @@ GOWP_ADMIN_UI_BROWSER=1 GOWP_ADMIN_UI_BROWSER_DURATION=10m \
 
 ## 阅读入口
 
-[AGENTS.md](AGENTS.md) 是唯一规则源。开发入口按用途选择。
+[AGENTS.md](AGENTS.md) 维护全仓通则并[按任务索引技能](AGENTS.md#按任务阅读)。业务改动先从[模块索引](internal/module/CLAUDE.md)进入对应模块 README，核对职责、契约和测试。
 
 - [贡献指南](CONTRIBUTING.md) 和 [二开速查](docs/quickstart.md) 提供起步方法。
 - [架构概览](architecture.md) 展示部署形态，[专题手册](docs/guide/README.md) 和各目录的 CLAUDE.md 用于定位实现。
-
 - [`docs/seo-traffic.md`](docs/seo-traffic.md)：流量采集、SEO 报告、知识库、技能与 AI 任务工作流的运行口径与验收记录。
+
 ## 许可与贡献
 
 本仓库以 MIT 许可证发布，全文见 [LICENSE](LICENSE)。

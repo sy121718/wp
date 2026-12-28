@@ -1,6 +1,6 @@
 # 后台鉴权、访客面与静态访问守卫
 
-判据见 [AGENTS.md](../../AGENTS.md)「数据库（鉴权）」「架构不变量 1」「响应协议」。真实实现：
+授权目标和访客隔离见[鉴权与访问面技能](../../.agents/skills/auth-and-site-face/SKILL.md)。
 `pkg/middleware/page_authz.go`、`pkg/middleware/casbin.go`、`internal/middleware/builtin/access_guard.go`、`pkg/publish/guard_core.go`。
 
 ## 后台鉴权只读数据库
@@ -22,7 +22,7 @@ pages.Fragment().GET("/inventory/reasons/new",
 	mw.PageAuthzAs("/api/inventory/reason/create", http.MethodPost), h.InventoryReasonNewPage)
 ```
 
-新增独立授权目标时，按 [AGENTS.md](../../AGENTS.md) 在资源和策略种子里登记。旧库升级先备份并停写，在目标库执行 [资源转换脚本](../../scripts/merge-admin-resources.sql)，再按 [结构核验脚本](../../scripts/schema-adopt.sh) 核对摘要和水位。遇到无法转换的旧节点，脚本会回滚整批操作。词库变更另按 [词库升级说明](../i18n-l10n-upgrade.md) 处理。
+新增独立授权目标时，在资源和策略种子里登记。旧库升级先备份并停写，在目标库执行 [资源转换脚本](../../scripts/merge-admin-resources.sql)，再按 [结构核验脚本](../../scripts/schema-adopt.sh) 核对摘要和水位。遇到无法转换的旧节点，脚本会回滚整批操作。词库变更另按 [词库升级说明](../i18n-l10n-upgrade.md) 处理。
 
 - 失败按已声明协议输出：401/403 不跳转，不把登录页塞进局部界面。
 - 访客面与认证/自助端点不挂 Casbin：

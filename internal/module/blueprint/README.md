@@ -1,12 +1,5 @@
-# blueprint 模块
+# blueprint 模块 · 页面蓝图
 
-- 入口：`inbound/http/blueprint_router.go`（`NewBlueprintModule` 装配路由与任务）
-- 主流程：`inbound/http` 绑定请求 → `service` 校验/事务/聚合 → `model` 读写本模块表；跨模块数据只经 `contract` 一次性批量获取。
-- 不变量：service 不取词、不拼界面 HTML、不持有 `*gorm.DB`、不直接生成模板；事务边界与行锁归 service/model；批量写全成或全败；错误 key 与状态码在 `enums` 声明，文案由模板/JSON 出口取词。
+从[蓝图服务](service/blueprint_service.go)的 `CreatePrivateFromPage` 查从页面创建私有蓝图，`ListVisibleForProject` 查工程可见范围，`InitLatestPageDocumentForProject` 查按最新版本初始化页面文档。
 
-## 文件地图
-- `contract/`：`blueprint_service.go`
-- `dto/`：`blueprint_req.go`、`blueprint_resp.go`
-- `enums/`：`blueprint_enums.go`、`permission_codes.go`
-- `model/`：`blueprint_model.go`
-- `service/`：`blueprint_service.go`
+[HTTP 路由](inbound/http/blueprint_router.go) · [模块契约](contract/) · [相关测试](../../../public/test/blueprint/unit/)

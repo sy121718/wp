@@ -1,6 +1,6 @@
 # go_wp 架构概览
 
-**规则与判据只有一处：[AGENTS.md](AGENTS.md)。** 本文件只记 AGENTS.md 没有的**形状**：拓扑、核心概念、部署前提。
+本文记录系统拓扑、核心概念和部署前提。全仓边界见 [AGENTS.md](AGENTS.md)，装配与依赖见[模块索引](internal/module/CLAUDE.md)和[平台包说明](pkg/CLAUDE.md)。
 
 ## 一句话
 

@@ -1,12 +1,5 @@
-# knowledge 模块
+# knowledge 模块 · 知识库与检索
 
-- 入口：`inbound/http/knowledge_router.go`（`NewKnowledgeModule` 装配路由与任务）
-- 主流程：`inbound/http` 绑定请求 → `service` 校验/事务/聚合 → `model` 读写本模块表；跨模块数据只经 `contract` 一次性批量获取。
-- 不变量：service 不取词、不拼界面 HTML、不持有 `*gorm.DB`、不直接生成模板；事务边界与行锁归 service/model；批量写全成或全败；错误 key 与状态码在 `enums` 声明，文案由模板/JSON 出口取词。
+从[知识服务](service/knowledge_service.go)查工程文档与检索，从[账号知识库](service/knowledge_account.go)查个人资料范围。检索在技能运行中的使用方式见[内置技能](../skill/README.md)。
 
-## 文件地图
-- `contract/`：`knowledge_service.go`
-- `dto/`：`knowledge_req.go`、`knowledge_resp.go`
-- `enums/`：`knowledge_enums.go`
-- `model/`：`knowledge_model.go`
-- `service/`：`knowledge_service.go`
+[HTTP 路由](inbound/http/knowledge_router.go) · [模块契约](contract/) · [后台模板](../../templates/admin/knowledge/) · [相关测试](../../../public/test/knowledge/feature/)

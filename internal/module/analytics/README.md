@@ -1,13 +1,5 @@
-# analytics 模块
+# analytics 模块 · 访问采集与分析
 
-- 入口：`inbound/http/analytics_router.go`（`NewAnalyticsModule` 装配路由与任务）
-- 后台任务：`inbound/tasks/`（由组合根统一启停）。
-- 主流程：`inbound/http` 绑定请求 → `service` 校验/事务/聚合 → `model` 读写本模块表；跨模块数据只经 `contract` 一次性批量获取。
-- 不变量：service 不取词、不拼界面 HTML、不持有 `*gorm.DB`、不直接生成模板；事务边界与行锁归 service/model；批量写全成或全败；错误 key 与状态码在 `enums` 声明，文案由模板/JSON 出口取词。
+从[采集](service/analytics_collect.go)到[缓冲](service/analytics_buffer.go)跟踪访问数据写入。统计读取查[查询](service/analytics_query.go)，访问路径查[路径分析](service/analytics_path_views.go)。
 
-## 文件地图
-- `contract/`：`analytics_service.go`
-- `dto/`：`analytics_page_resp.go`、`analytics_req.go`、`analytics_resp.go`
-- `enums/`：`analytics_enums.go`、`permission_codes.go`
-- `model/`：`analytics_dimension_model.go`、`analytics_model.go`、`analytics_rollup_model.go`
-- `service/`：`analytics_buffer.go`、`analytics_collect.go`、`analytics_path_views.go`、`analytics_query.go`、`analytics_service.go`
+[HTTP 路由](inbound/http/analytics_router.go) · [模块契约](contract/) · [后台任务](inbound/tasks/) · [后台模板](../../templates/admin/analytics/) · [相关测试](../../../public/test/analytics/feature/)

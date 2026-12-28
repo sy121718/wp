@@ -4,19 +4,16 @@
 
 ## 构建与发布
 
-模板与静态资产由 `internal/templates/static_embed.go` 的 `go:embed` 打进二进制。
-构建期资产只有一个纯 Go 步骤 `go run ./cmd/assetbuild`：把编辑器 ES 模块打成单文件，
-并生成 Trix / theme / ui 的 min 版本；产物提交进仓库（`go:embed` 需要编译期存在），
-源文件仍是唯一真源。它不进入服务进程，发布仍是 `go build -o app ./cmd`。
-改了编辑器或这些静态源后必须重新生成，`bash scripts/check-assets-fresh.sh` 会拦下过期产物。
-
-当前检查入口：
+首次克隆或改动前端源后，先生成 `go:embed` 所需的资产。公共 UI、编辑器和应用资产由[复合文件系统](../internal/templates/static_embed.go)合并。源码与生成物约定见[前端契约](../docs/frontend-typescript.md)。
 
 ```bash
-go test ./...
-go build ./...
-go vet ./...
-go run ./cmd/assetbuild                 # 改了编辑器/CSS 源后重新生成
+go run ./cmd/assetbuild
+go build -o app ./cmd
+```
+
+按[任务范围](../AGENTS.md#测试)选择检查。整仓测试、vet 与 `bash scripts/check-all.sh` 仅在用户明确要求时执行，后者加 `--with-db` 包含依赖数据库的检查。
+
+```bash
 bash scripts/check-assets-fresh.sh      # 校验产物是否过期（已进 check-all）
 bash scripts/check-workbench.sh
 bash scripts/check-permission-gaps.sh   # 需要本地数据库
@@ -26,11 +23,9 @@ bash scripts/check-permission-gaps.sh   # 需要本地数据库
 
 `check-workbench.sh` 要求开发环境有 Node：检查 Go 生成契约是否漂移、工作台 ESM 能否解析及加载、公共控件资产和实际面板编辑链路。Node 不参与生产资产构建。修改对齐重复项声明后，在仓库根目录运行 `go run ./cmd/workbench-contracts` 更新生成文件。
 
-生产构建用 `go build -o app ./cmd`，后台模板和静态文件须一并交付。
-
 ## 巡检与守卫脚本
 
-CI 与上线前跑的门禁（改了权限点 / service 层数据访问 / 后台文案 / 内部错误出口 / 多端 CSS / 库存 SKU 之后，本地先过一遍再推）：
+按改动选择对应脚本，测试包和定位方法见[门禁指南](../docs/guide/testing-and-gates.md)。
 
 | 脚本 | 拦什么 | 依赖 |
 |---|---|---|

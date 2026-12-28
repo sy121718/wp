@@ -1,12 +1,5 @@
-# block 模块
+# block 模块 · 区块与组件接口
 
-- 入口：`inbound/http/block_router.go`（`NewBlockModule` 装配路由与任务）
-- 主流程：`inbound/http` 绑定请求 → `service` 校验/事务/聚合 → `model` 读写本模块表；跨模块数据只经 `contract` 一次性批量获取。
-- 不变量：service 不取词、不拼界面 HTML、不持有 `*gorm.DB`、不直接生成模板；事务边界与行锁归 service/model；批量写全成或全败；错误 key 与状态码在 `enums` 声明，文案由模板/JSON 出口取词。
+[区块管理](service/block.go)与[组件接口](service/component_interface.go)维护复用内容。修改或删除前的影响范围查[引用关系](service/block_reference_usage.go)和[动作引用](service/block_action_references.go)。
 
-## 文件地图
-- `contract/`：`block_service.go`、`block_usage.go`、`preset.go`
-- `dto/`：`block_req.go`、`block_resp.go`
-- `enums/`：`block_enums.go`、`permission_codes.go`
-- `model/`：`block_model.go`、`l10n_directory_model.go`
-- `service/`：`block.go`、`block_action_references.go`、`block_reference_usage.go`、`block_service.go`、`component_interface.go`、`l10n_directory.go` 等 8 个文件
+[HTTP 路由](inbound/http/block_router.go) · [模块契约](contract/) · [后台模板](../../templates/admin/block/) · [相关测试](../../../public/test/block/feature/)
