@@ -57,7 +57,7 @@ ui.registerControl<HTMLElement>('[data-ai-manager]', 'AIManager', (root, signal)
             form.querySelectorAll<HTMLButtonElement>('[type="submit"]').forEach(b => { b.disabled = false; });
             if (draft.input) {
                 goal.value = draft.input;
-                if (draft.projectId && (draft.workflow === 'operations' || draft.workflow === 'seo' || draft.workflow === 'proactive')) workflow.value = draft.workflow;
+                if (draft.workflow === 'operations' || draft.workflow === 'seo' || draft.projectId && draft.workflow === 'proactive') workflow.value = draft.workflow;
                 const details = form.closest('details');
                 if (details) details.open = true;
                 draft.input = '';

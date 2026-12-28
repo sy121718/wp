@@ -63,7 +63,7 @@ func TestResourceNavigationHTTP(t *testing.T) {
 		c.Set("user_id", uid)
 		c.Next()
 	})
-	p := &platform.Platform{DB: db, Router: r, BaseAPI: r.Group("/api"), AdminPages: r.Group("/admin", builtin.CSRFMiddleware(), adminctx.Navigation(svc)).Page()}
+	p := &platform.Platform{DB: db, Router: r, BaseAPI: r.Group("/api"), AdminPages: r.Group("/admin", builtin.ActorContextMiddleware(), builtin.CSRFMiddleware(), adminctx.Navigation(svc)).Page()}
 	adminhttp.SetupRoutes(p, svc, false)
 	projects := projectservice.NewService(db)
 	skillhttp.NewSkillModule(skillhttp.SkillDeps{Platform: p, Projects: projects}).Setup()
@@ -128,7 +128,7 @@ func TestResourceNavigationHTTP(t *testing.T) {
 			t.Fatal(err)
 		}
 		const skills = "/admin/ai/skills"
-		check := func(allowed bool) {
+		check := func(allowed, canProject bool) {
 			t.Helper()
 			get := func(path string) *httptest.ResponseRecorder {
 				rec := httptest.NewRecorder()
@@ -142,13 +142,21 @@ func TestResourceNavigationHTTP(t *testing.T) {
 				t.Fatalf("技能菜单与授权不符，预期可见 %v", allowed)
 			}
 			rec := get(skills)
+			explicit := get(skills + "?project=" + project.ID)
+			if allowed && canProject {
+				if explicit.Code != http.StatusOK || !strings.Contains(explicit.Body.String(), project.ID) {
+					t.Fatalf("工程技能页错误 %d", explicit.Code)
+				}
+			} else if explicit.Code != http.StatusForbidden || strings.Contains(explicit.Body.String(), project.ID) {
+				t.Fatalf("无权读取工程时技能页错误 %d", explicit.Code)
+			}
 			if !allowed {
 				if rec.Code != http.StatusForbidden || strings.Contains(rec.Body.String(), project.ID) {
 					t.Fatalf("技能或工程读取权限缺失时响应 %d", rec.Code)
 				}
 				return
 			}
-			if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), project.ID) || strings.Contains(rec.Body.String(), `action="/admin/ai/skills/toggle"`) {
+			if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), project.ID) != canProject || !strings.Contains(rec.Body.String(), "content_auditor") && !strings.Contains(rec.Body.String(), "内容审核") || strings.Contains(rec.Body.String(), `action="/admin/ai/skills/toggle"`) {
 				t.Fatalf("技能页面授权异常 %d", rec.Code)
 			}
 		}
@@ -162,13 +170,13 @@ func TestResourceNavigationHTTP(t *testing.T) {
 				t.Fatalf("修改测试角色失败 %v", err)
 			}
 		}
-		check(false)
+		check(false, false)
 		change(true, skills, "ai:skill_read")
-		check(false)
+		check(true, false)
 		change(true, "/api/project/list", "project:list")
-		check(true)
+		check(true, true)
 		change(false, skills, "ai:skill_read")
-		check(false)
+		check(false, true)
 		change(false, "/api/project/list", "project:list")
 	})
 	if os.Getenv("GOWP_HTML_UI_BROWSER") == "1" {

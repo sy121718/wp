@@ -415,6 +415,14 @@ export interface WorkbenchBootstrapResp {
     executionModes: Array<string> | null;
 }
 
+export interface WorkbenchTargetResp {
+    projectId: string;
+    projectName: string;
+    siteId: string;
+    siteName: string;
+    readOnly: boolean;
+}
+
 export interface TaskListCountsResp {
     running: number;
     waitingConfirm: number;

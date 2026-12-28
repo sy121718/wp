@@ -25,7 +25,7 @@ func StatusOf(key string) int {
 	switch key {
 	case ErrExpertInvalid, ErrExpertUnsafe, ErrExpertImport:
 		return http.StatusBadRequest
-	case ErrExpertLimit, ErrExpertTaken:
+	case ErrTargetChoose, ErrTargetLocked, ErrExpertLimit, ErrExpertTaken:
 		return http.StatusConflict
 	case ErrExpertDenied, ErrExpertFetch:
 		return http.StatusBadGateway

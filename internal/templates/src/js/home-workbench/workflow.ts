@@ -1,7 +1,6 @@
 import { isWorkflow, type Workflow } from './reports';
 
 export function bindWorkflows(host: HTMLElement, input: HTMLTextAreaElement | null, project: HTMLSelectElement | null, options: {
-    chooseProject(): void;
     pickImage(): void;
     modeChanged(): void;
 }) {
@@ -11,6 +10,7 @@ export function bindWorkflows(host: HTMLElement, input: HTMLTextAreaElement | nu
     const example = panel?.querySelector<HTMLButtonElement>('[data-wb-example]');
     const screenshot = panel?.querySelector<HTMLButtonElement>('[data-wb-shot]');
     const hint = host.querySelector<HTMLElement>('[data-wb-flow-error]');
+    const info=host.querySelector<HTMLElement>('[data-wb-flow-scope]');
     const placeholder = input?.placeholder || '';
     let current: Workflow | undefined;
     function choice(value?: string) {
@@ -36,25 +36,19 @@ export function bindWorkflows(host: HTMLElement, input: HTMLTextAreaElement | nu
         if (screenshot) screenshot.hidden = current !== 'reference';
         if (input) input.placeholder = active?.dataset.placeholder || placeholder;
         error();
+        explainScope();
         options.modeChanged();
     }
-    function needsProject() {
-        return (current === 'operations' || current === 'seo') && !project?.value;
+    function explainScope() {
+        if (!info) return;
+        info.hidden=!!project?.value || (current!=='operations' && current!=='seo');
+        info.textContent=(project && project.options.length>1 ? info.dataset.project : info.dataset.unavailable)||'';
     }
-    function askProject() {
-        const available = project && project.options.length > 1;
-        error(available ? 'project' : 'unavailable');
-        if (available) options.chooseProject();
-    }
-    choices.forEach(button => button.addEventListener('click', event => {
+    choices.forEach(button => button.addEventListener('click', () => {
         const value = button.dataset.wbWorkflow;
         if (!isWorkflow(value)) return;
         select(value === current ? undefined : value);
-        if (needsProject()) {
-            event.stopPropagation();
-            askProject();
-        }
-        else input?.focus();
+        input?.focus();
     }));
     example?.addEventListener('click', () => {
         if (!input) return;
@@ -72,15 +66,11 @@ export function bindWorkflows(host: HTMLElement, input: HTMLTextAreaElement | nu
         input?.focus();
     });
     input?.addEventListener('input', () => {
-        if (!needsProject()) error();
+        error();
         if (example) example.hidden = !!input.value.trim();
     });
     project?.addEventListener('change', () => error());
     function validate(goal: string, hasImages: boolean) {
-        if (needsProject()) {
-            askProject();
-            return false;
-        }
         if (current === 'reference' && !hasImages && !/https:\/\/\S+/.test(goal)) {
             error('reference');
             input?.focus();
@@ -94,5 +84,5 @@ export function bindWorkflows(host: HTMLElement, input: HTMLTextAreaElement | nu
         error();
         return true;
     }
-    return {name, select, validate, current: () => current};
+    return {name, select, validate, explainScope, current: () => current};
 }

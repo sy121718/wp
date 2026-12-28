@@ -83,3 +83,22 @@ func TestResourceCatalogOwnsNavigationAndAuthorization(t *testing.T) {
 		}
 	}
 }
+
+func TestTableStructureSQL(t *testing.T) {
+	for _, names := range [][]string{nil, {""}, {"../base"}, {"not_in_schema"}, {"ai_task", "ai_task"}, {"ai_task.sql"}} {
+		if text, err := TableStructureSQL(names); err == nil || text != "" {
+			t.Errorf("未拒绝非法结构集合 %q", names)
+		}
+	}
+	ddl, err := TableStructureSQL([]string{"ai_task_event", "ai_task", "sys_resource"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sorted, err := TableStructureSQL([]string{"sys_resource", "ai_task", "ai_task_event"})
+	if err != nil || sorted != ddl {
+		t.Fatal("结构装载顺序依赖调用方入参")
+	}
+	if strings.Contains(ddl, "INSERT INTO") || strings.Contains(ddl, "CREATE TABLE public.projects") || !strings.Contains(ddl, "CREATE TABLE public.ai_task_event") || !strings.Contains(ddl, "REFERENCES public.ai_task") {
+		t.Fatal("结构导出遗漏外键或包含多余的系统数据和工程表")
+	}
+}

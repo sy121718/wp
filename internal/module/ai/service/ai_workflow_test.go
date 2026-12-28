@@ -295,3 +295,21 @@ func TestWorkflowSEOSuggestion(t *testing.T) {
 		t.Fatal("从未授权的正文或元数据恢复建议")
 	}
 }
+
+func TestDirectCopyRequested(t *testing.T) {
+	for _, tc := range []struct {
+		input string
+		want  bool
+	}{
+		{"根据资料写 60 字以内的选购建议", true},
+		{"一句门店商品介绍", true},
+		{"Write a one-sentence summary", true},
+		{"写一篇选购短文，另附编辑简报", false},
+		{"为编辑交付调研简报，并附 50 字产品介绍", false},
+		{"给出一份有证据的完整文章", false},
+	} {
+		if got := directCopyRequested(tc.input); got != tc.want {
+			t.Errorf("交付格式 %q 判断为 %v", tc.input, got)
+		}
+	}
+}

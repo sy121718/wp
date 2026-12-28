@@ -92,17 +92,16 @@
         <div class="aim-grid">
             <select x-field data-wb-native class="form-select" name="workflow" :id='sprintf("aim-kind-%s",key)' t:label="aiPlanKind|巡检内容" :value="workflow">
                 <option value="" t="aiPlanRead">只读问答</option>
-                {{if .Query.ProjectID != ""}}
-                <option value="proactive" t="opActive">主动经营</option>
+                <option x-if='.Query.ProjectID != ""' value="proactive" t="opActive">主动经营</option>
                 <option value="operations" t="aiPlanOps">运营巡检</option>
                 <option value="seo" t="aiPlanSeo">SEO 巡检</option>
-                {{end}}
             </select>
             <div class="aim-model">
                 <span class="form-label" t="aiPlanModel">使用模型</span>
                 <span data-model-label>{{if item}}{{item.ProviderKey}} / {{item.ModelID}}{{else}}{{t("aiPlanNoModel", "请在工作台选择模型后重新打开。")}}{{end}}</span>
             </div>
         </div>
+        <p x-if='.Query.ProjectID == ""' class="aim-intro" t="aiSelfPlan">个人计划只读分析问题和已授权资料，不读取工程经营数据。按所选模型计费。</p>
         <div class="aop-terms" data-plan-terms :hidden='workflow != "proactive"'
              t:data-ask="opActiveAsk|保存主动经营巡检？每个排期会检查当前范围，必要时向所选模型发起最多三次报告请求，可能产生费用。">
             <strong t="opActiveScope">只读分析，业务变更仍需确认</strong>

@@ -9,6 +9,7 @@ export function isWorkflow(value: unknown): value is Workflow {
 
 type ReportOptions = {
     csv: string;
+    hasProjects:()=>boolean;
     project: () => { id: string; name: string; task: string; version: number } | undefined;
     name: (workflow: string) => string;
     prepare: (input: string, retry?: Workflow) => boolean;
@@ -92,7 +93,7 @@ export function bindReports(host: HTMLElement, options: ReportOptions) {
                 const next = controls.querySelector<HTMLButtonElement>('[data-wb-next]')!;
                 const schedule = controls.querySelector<HTMLButtonElement>('[data-wb-manage="schedule"]')!;
                 const operations=controls.querySelector<HTMLButtonElement>('[data-wb-manage="operations"]');
-                if(inReader || !final || (flow !== 'operations' && flow !== 'seo' && workflow !== 'team')) operations?.remove();
+                if(!options.hasProjects() || inReader || !final || (flow !== 'operations' && flow !== 'seo' && workflow !== 'team')) operations?.remove();
                 const again = controls.querySelector<HTMLButtonElement>('[data-wb-retry-flow]')!;
                 read.hidden = inReader || !final;
                 copy.hidden = download.hidden = !final;
@@ -127,6 +128,10 @@ export function bindReports(host: HTMLElement, options: ReportOptions) {
                         const fields = form.querySelector('fieldset')!;
                         editor.querySelector('[data-wb-save-name]')!.textContent = project.name;
                         scope.value = project.id;
+                        const personal=editor.querySelector<HTMLElement>('[data-save-personal]');
+                        const shared=editor.querySelector<HTMLElement>('[data-save-shared]');
+                        if (personal) personal.hidden=!!project.id;
+                        if (shared) shared.hidden=!project.id;
                         name.value = question.slice(0, name.maxLength);
                         text.value = answer;
                         const valid = () => {

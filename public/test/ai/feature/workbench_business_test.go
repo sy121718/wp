@@ -57,6 +57,13 @@ func (b businessScope) ListProjects(context.Context) ([]aicontract.WorkbenchProj
 	return []aicontract.WorkbenchProject{{ID: b.id, Name: "工程"}}, nil
 }
 
+func (b businessScope) ListSites(ctx context.Context, pid string) ([]aicontract.WorkbenchSite, error) {
+	if b.site == "" || pid != b.id {
+		return nil, nil
+	}
+	return []aicontract.WorkbenchSite{{ID: b.site, ProjectID: pid, Name: "本站"}}, nil
+}
+
 func (b businessScope) GetSite(ctx context.Context, pid, id string) (*aicontract.WorkbenchSite, error) {
 	if b.site == id && pid == b.id {
 		return &aicontract.WorkbenchSite{ID: id, ProjectID: pid, Name: "本站"}, nil

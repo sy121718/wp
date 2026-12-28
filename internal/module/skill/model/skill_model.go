@@ -3,13 +3,12 @@ package skillmodel
 import (
 	"context"
 	"database/sql/driver"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-
-	"go_wp/pkg/rls"
 )
 
 // RawJSON 是 jsonb 列的读写形状。
@@ -37,7 +36,7 @@ type packageEntity struct {
 	Name       string    `gorm:"column:name"`
 	Source     string    `gorm:"column:source"`
 	License    string    `gorm:"column:license"`
-	Manifest   RawJSON   `gorm:"column:manifest;type:jsonb"`
+	Manifest   RawJSON   `gorm:"column:manifest"`
 	Status     string    `gorm:"column:status"`
 	CreateTime time.Time `gorm:"column:create_time;autoCreateTime"`
 	UpdateTime time.Time `gorm:"column:update_time;autoUpdateTime"`
@@ -50,7 +49,7 @@ type versionEntity struct {
 	SkillKey      string    `gorm:"column:skill_key"`
 	Version       string    `gorm:"column:version"`
 	ContentSHA256 string    `gorm:"column:content_sha256"`
-	Manifest      RawJSON   `gorm:"column:manifest;type:jsonb"`
+	Manifest      RawJSON   `gorm:"column:manifest"`
 	CreateTime    time.Time `gorm:"column:create_time;autoCreateTime"`
 }
 
@@ -66,9 +65,28 @@ type PackageRow struct {
 	Version  string  `gorm:"column:version"`
 }
 
-// Binding 是工程启停技能。
+// Scope 的两种归属使用不同物理表。工程表仍由数据库 RLS 和项目条件共同保护。
+type Scope struct {
+	ProjectID string
+	OwnerID   int64
+}
+
+// ScopeOwnerTx 仅设置当前事务的账号，所有个人表访问仍显式过滤 owner_id。
+func ScopeOwnerTx(tx *gorm.DB, uid int64) error {
+	var value string
+	return tx.Table("set_config('app.skill_owner_id', ?, true) AS owner_scope(value)", strconv.FormatInt(uid, 10)).Select("value").Row().Scan(&value)
+}
+
+func (k Scope) table(tx *gorm.DB, project, personal string, omit ...string) *gorm.DB {
+	if k.ProjectID != "" {
+		return tx.Table(project).Omit(append(omit, "OwnerID")...).Where("project_id = ?", k.ProjectID)
+	}
+	return tx.Table(personal).Omit(append(omit, "ProjectID")...).Where("owner_id = ?", k.OwnerID)
+}
+
+// Binding 记录指定范围的启停状态。
 type Binding struct {
-	ProjectID  string    `gorm:"column:project_id"`
+	Scope      `gorm:"embedded"`
 	SkillKey   string    `gorm:"column:skill_key"`
 	Enabled    bool      `gorm:"column:enabled"`
 	Config     RawJSON   `gorm:"column:config"`
@@ -80,15 +98,15 @@ func (Binding) TableName() string { return "skill_bindings" }
 
 // Run 是技能运行快照。
 type Run struct {
-	ID           string     `gorm:"column:id;primaryKey"`
-	ProjectID    string     `gorm:"column:project_id"`
+	ID           string `gorm:"column:id;primaryKey"`
+	Scope        `gorm:"embedded"`
 	SkillKey     string     `gorm:"column:skill_key"`
 	SkillVersion string     `gorm:"column:skill_version"`
 	ParamsHash   string     `gorm:"column:params_hash"`
-	Params       RawJSON    `gorm:"column:params;type:jsonb"`
+	Params       RawJSON    `gorm:"column:params"`
 	Status       string     `gorm:"column:status"`
-	Result       RawJSON    `gorm:"column:result;type:jsonb"`
-	Evidence     RawJSON    `gorm:"column:evidence;type:jsonb"`
+	Result       RawJSON    `gorm:"column:result"`
+	Evidence     RawJSON    `gorm:"column:evidence"`
 	Error        string     `gorm:"column:error"`
 	StartedAt    time.Time  `gorm:"column:started_at;autoCreateTime"`
 	FinishedAt   *time.Time `gorm:"column:finished_at"`
@@ -133,73 +151,48 @@ func (m *Model) ListPackages(ctx context.Context) ([]PackageRow, error) {
 	return rows, err
 }
 
-// BindingMap 返回本工程技能启停映射。
-func (m *Model) BindingMap(ctx context.Context, projectID string) (map[string]Binding, error) {
-	out := map[string]Binding{}
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		var rows []Binding
-		if err := tx.Where("project_id = ?", projectID).Find(&rows).Error; err != nil {
-			return err
-		}
-		for _, row := range rows {
-			out[row.SkillKey] = row
-		}
-		return nil
-	})
-	return out, err
+func (m *Model) BindingMapTx(tx *gorm.DB, k Scope) (map[string]Binding, error) {
+	var rows []Binding
+	if err := k.table(tx, "skill_bindings", "skill_personal_bindings").Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := make(map[string]Binding, len(rows))
+	for _, row := range rows {
+		out[row.SkillKey] = row
+	}
+	return out, nil
 }
 
-// SetBinding 幂等写入工程技能启停。
-func (m *Model) SetBinding(ctx context.Context, projectID, skillKey string, enabled bool) error {
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Clauses(clause.OnConflict{
-			Columns: []clause.Column{{Name: "project_id"}, {Name: "skill_key"}},
-			DoUpdates: clause.Assignments(map[string]any{
-				"enabled": enabled, "update_time": time.Now(),
-			}),
-		}).Create(&Binding{ProjectID: projectID, SkillKey: skillKey, Enabled: enabled, Config: RawJSON(`{}`)}).Error
-	})
+func (m *Model) SetBindingTx(tx *gorm.DB, k Scope, key string, enabled bool) error {
+	column := "project_id"
+	if k.ProjectID == "" {
+		column = "owner_id"
+	}
+	return k.table(tx, "skill_bindings", "skill_personal_bindings").Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: column}, {Name: "skill_key"}},
+		DoUpdates: clause.Assignments(map[string]any{"enabled": enabled, "update_time": time.Now()}),
+	}).Create(&Binding{Scope: k, SkillKey: key, Enabled: enabled, Config: RawJSON(`{}`)}).Error
 }
 
-// CreateRun 写入运行快照。
-func (m *Model) CreateRun(ctx context.Context, projectID string, run *Run) error {
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		run.ProjectID = projectID
-		if len(run.Params) == 0 {
-			run.Params = RawJSON(`{}`)
-		}
-		if len(run.Evidence) == 0 {
-			run.Evidence = RawJSON(`{}`)
-		}
-		return tx.Create(run).Error
-	})
+func (m *Model) CreateRunTx(tx *gorm.DB, run *Run) error {
+	return run.Scope.table(tx, "skill_run_snapshots", "skill_personal_run_snapshots").Create(run).Error
 }
 
-// FinishRun 写入运行终态。
-func (m *Model) FinishRun(ctx context.Context, projectID string, run *Run) error {
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.Model(&Run{}).Where("project_id = ? AND id = ? AND status = ?", projectID, run.ID, "running").
-			Updates(map[string]any{
-				"status": run.Status, "result": run.Result, "evidence": run.Evidence,
-				"error": run.Error, "finished_at": run.FinishedAt,
-			})
-		if q.Error != nil {
-			return q.Error
-		}
-		if q.RowsAffected != 1 {
-			return gorm.ErrRecordNotFound
-		}
-		return nil
-	})
+func (m *Model) FinishRunTx(tx *gorm.DB, run *Run) error {
+	q := run.Scope.table(tx, "skill_run_snapshots", "skill_personal_run_snapshots").Where("id = ? AND status = ?", run.ID, "running").
+		Updates(map[string]any{"status": run.Status, "result": run.Result, "evidence": run.Evidence, "error": run.Error, "finished_at": run.FinishedAt})
+	if q.Error != nil {
+		return q.Error
+	}
+	if q.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
-// ListRuns 读取最近运行。
-func (m *Model) ListRuns(ctx context.Context, projectID string, limit int) ([]Run, error) {
+func (m *Model) ListRunsTx(tx *gorm.DB, k Scope, limit int) ([]Run, error) {
 	var rows []Run
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Select("id,skill_key,status,started_at,error").Where("project_id = ?", projectID).
-			Order("started_at DESC, id DESC").Limit(limit).Find(&rows).Error
-	})
+	err := k.table(tx, "skill_run_snapshots", "skill_personal_run_snapshots").Select("id,skill_key,status,started_at,error").Order("started_at DESC,id DESC").Limit(limit).Find(&rows).Error
 	return rows, err
 }
 

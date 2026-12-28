@@ -1,4 +1,5 @@
 <div x-if='canAccess("/api/ai/chat", "POST")' class="ai-fab" data-ai-fab data-ai-fab-url="/admin/ai/ask/stream"
+     {{if canAccess("/api/project/list","GET")}}data-ai-target="/admin/ai/workbench/target"{{end}} t:data-target-confirm="aiAskTarget|请核对本轮操作范围，再次发送以确认。"
      {{if canAccess("/api/ai/session/events", "GET")}}data-ai-fab-history-url="/admin/ai/fab/history"{{end}}
      t:data-ai-fab-multi="wbFabFields|按以下顺序生成多个字段，仅返回 JSON 二维数组。每项为 [字段名,纯文本]。字段名按顺序为"
      t:data-ai-fab-bad-result="wbFabBad|文案结构、长度或格式不符合字段要求，未填入。请调整要求后重试。"

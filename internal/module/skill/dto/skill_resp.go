@@ -1,10 +1,9 @@
 package skilldto
 
+import "time"
+
 // ProjectOption 是工程选择项。
-type ProjectOption struct {
-	ID   string
-	Name string
-}
+type ProjectOption = struct{ ID, Name string }
 
 // SkillRow 是技能目录的一行。
 type SkillRow struct {
@@ -24,7 +23,7 @@ type SkillRunRow struct {
 	ID        string
 	SkillKey  string
 	Status    string
-	StartedAt string
+	StartedAt time.Time
 	Error     string
 }
 
@@ -38,6 +37,7 @@ type SkillPageResp struct {
 
 // SkillHitRow 是知识检索技能的一条引用。
 type SkillHitRow struct {
+	Scope       string `json:"scope"`
 	Title       string
 	DocKey      string
 	VersionNo   int

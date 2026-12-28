@@ -11,6 +11,7 @@ import (
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
 	"go_wp/pkg/enums"
+	"go_wp/pkg/web/actor"
 )
 
 // WorkbenchAccess 来自本次请求的真实路由授权，不接受浏览器或模型传入。
@@ -20,6 +21,7 @@ type WorkbenchAccess struct {
 }
 
 type workbenchScope struct {
+	owner int64
 	WorkbenchAccess
 	projects            []aidto.WorkbenchProjectItem
 	sites               []aidto.WorkbenchSiteItem
@@ -27,9 +29,12 @@ type workbenchScope struct {
 }
 
 func (s *Service) workbenchScope(ctx context.Context, uid int64, project, site string, listSites bool) (workbenchScope, error) {
-	scope := workbenchScope{project: strings.TrimSpace(project), site: strings.TrimSpace(site), projects: []aidto.WorkbenchProjectItem{}, sites: []aidto.WorkbenchSiteItem{}}
+	scope := workbenchScope{owner: uid, project: strings.TrimSpace(project), site: strings.TrimSpace(site), projects: []aidto.WorkbenchProjectItem{}, sites: []aidto.WorkbenchSiteItem{}}
 	if uid <= 0 {
 		return scope, ErrUserRequired
+	}
+	if id := actor.From(ctx).ID; id != 0 && id != uid {
+		return scope, enums.AuthError(enums.ErrPermissionDenied)
 	}
 	if scope.site != "" && scope.project == "" {
 		return scope, ErrInvalidParam
@@ -45,10 +50,13 @@ func (s *Service) workbenchScope(ctx context.Context, uid int64, project, site s
 	if !access.Chat || scope.project != "" && !access.ListProjects || scope.site != "" && !access.ListSites {
 		return scope, enums.AuthError(enums.ErrPermissionDenied)
 	}
-	if !access.ListProjects {
+	if !access.ListProjects || !listSites && scope.project == "" {
 		return scope, nil
 	}
 	if s.pages.Context == nil {
+		if scope.project == "" {
+			return scope, nil
+		}
 		return scope, ErrSessionChatUnavailable
 	}
 	projects, err := s.pages.Context.ListProjects(ctx)
@@ -92,12 +100,20 @@ func (s *Service) workbenchScope(ctx context.Context, uid int64, project, site s
 	return scope, nil
 }
 
+// 账号来自已校验的登录身份或服务端领取的计划，工具参数不能替换请求身份。
+func (scope workbenchScope) acting(ctx context.Context) context.Context {
+	if actor.From(ctx).ID == 0 && scope.owner > 0 {
+		return actor.WithActor(ctx, actor.Actor{ID: scope.owner})
+	}
+	return ctx
+}
+
 func (s *Service) workbenchSkills(ctx context.Context, scope workbenchScope) ([]aidto.WorkbenchSkillItem, error) {
 	out := []aidto.WorkbenchSkillItem{}
-	if scope.project == "" || !scope.ListSkills || !scope.RunSkills {
+	if s.pages.Context == nil || !scope.ListSkills || !scope.RunSkills {
 		return out, nil
 	}
-	rows, err := s.pages.Context.ListSkills(ctx, scope.project)
+	rows, err := s.pages.Context.ListSkills(scope.acting(ctx), scope.project)
 	if err != nil {
 		return nil, err
 	}
@@ -215,7 +231,7 @@ func (s *TaskService) WorkbenchBootstrap(ctx context.Context, uid int64, q *aidt
 		return nil, err
 	}
 	for _, sp := range append(tools.Specs(), personal.specs()...) {
-		if sp.Name == "knowledge_search" && (!scope.ListProjects || !scope.ReadKnowledge) {
+		if sp.Name == "knowledge_search" && !scope.ReadKnowledge {
 			continue
 		}
 		out.Tools = append(out.Tools, aidto.WorkbenchToolItem{Name: sp.Name, Description: sp.Description})
@@ -291,9 +307,15 @@ func (s *Service) WorkbenchInput(ctx context.Context, uid int64, req *aidto.Work
 func (s *Service) workbenchInput(ctx context.Context, uid int64, req *aidto.WorkbenchStreamReq, automatic bool) (WorkbenchTurnInput, error) {
 	var turn WorkbenchTurnInput
 	turn.Goal = strings.TrimSpace(req.Input)
-	scope, err := s.workbenchScope(ctx, uid, req.ProjectID, req.SiteID, false)
+	checkTarget := req.OperationID == "" && req.BrowserKey == "" && req.AssistMode != "canvas" && req.SkillKey == "" && req.SkillInput == ""
+	scope, err := s.workbenchScope(ctx, uid, req.ProjectID, req.SiteID, checkTarget)
 	if err != nil {
 		return WorkbenchTurnInput{}, err
+	}
+	if checkTarget {
+		if err := s.requireTarget(ctx, scope, req.Input); err != nil {
+			return turn, err
+		}
 	}
 	turn.Team = req.AssistMode == "team"
 	if automatic || !req.DisableAutoRole {
@@ -355,7 +377,7 @@ func (s *Service) workbenchInput(ctx context.Context, uid int64, req *aidto.Work
 			fmt.Fprintf(&b, "（本次限定 siteId=%s，禁止扩大到其他站点）\n", scope.site)
 		}
 	} else {
-		b.WriteString("（后台全局管理视角，未限定单一工程或站点，回复正文禁止输出内部 UUID）\n")
+		b.WriteString("（当前为个人空间。可分析用户材料，使用已授权个人技能及个人与平台知识。没有选定业务工程，不得假定工程、臆造经营数据或代选目标。业务查询与写入请先让用户明确工程和站点，回复正文禁止输出内部 UUID）\n")
 	}
 	skill := strings.TrimSpace(req.SkillKey)
 	if automatic && turn.Specialist == "" && !turn.Team && skill == "" && req.Workflow == "" && req.SkillInput == "" && req.FileText == "" && len(req.Images) == 0 && req.AssistMode != "canvas" {
@@ -469,7 +491,11 @@ func (s *Service) FabInput(ctx context.Context, uid int64, form *aidto.FabAskFor
 	if form.Guide || form.Writing {
 		return s.fabAssistedInput(ctx, uid, form, input)
 	}
-	turn, err := s.workbenchInput(ctx, uid, &aidto.WorkbenchStreamReq{ProjectID: form.ProjectID, SiteID: form.SiteID, Input: input, ExecutionMode: ExecModeConfirm, DisableAutoRole: form.DisableAutoRole}, false)
+	mode := ExecModeConfirm
+	if form.ReadOnly {
+		mode = ExecModeReadOnly
+	}
+	turn, err := s.workbenchInput(ctx, uid, &aidto.WorkbenchStreamReq{ProjectID: form.ProjectID, SiteID: form.SiteID, Input: input, ExecutionMode: mode, DisableAutoRole: form.DisableAutoRole}, false)
 	if err != nil {
 		return aidto.SendMessageReq{}, WorkbenchAccess{}, err
 	}

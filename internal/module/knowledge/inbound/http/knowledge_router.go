@@ -2,7 +2,6 @@ package knowledgehttp
 
 import (
 	knowledgeservice "go_wp/internal/module/knowledge/service"
-	projectcontract "go_wp/internal/module/project/contract"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 )
@@ -10,7 +9,7 @@ import (
 // KnowledgeDeps 是知识库模块的依赖。
 type KnowledgeDeps struct {
 	Platform *platform.Platform
-	Projects projectcontract.ProjectReader
+	Projects knowledgeservice.ProjectDirectory
 }
 
 // KnowledgeModule 是知识库装配结果。
@@ -22,8 +21,19 @@ type KnowledgeModule struct {
 
 // NewKnowledgeModule 构造知识库服务。
 func NewKnowledgeModule(d KnowledgeDeps) *KnowledgeModule {
+	svc := knowledgeservice.New(d.Platform.DB, d.Projects)
+	svc.Link(knowledgeservice.KnowledgeLinkDeps{
+		CanListProjects: func(uid int64) (bool, error) { return mw.EnforceForUser(uid, "/api/project/list", "GET") },
+		CanPublish: func(uid int64) (bool, error) {
+			allowed, err := mw.EnforceForUser(uid, "/admin/knowledge", "GET")
+			if err != nil || !allowed {
+				return false, err
+			}
+			return mw.EnforceForUser(uid, "/admin/knowledge/platform/save", "POST")
+		},
+	})
 	return &KnowledgeModule{
-		Service:  knowledgeservice.New(d.Platform.DB, d.Projects),
+		Service:  svc,
 		platform: d.Platform,
 	}
 }
@@ -50,6 +60,8 @@ func (m *KnowledgeModule) Setup() {
 	writes := adminPages.Scene("knowledge.write")
 	writes.POST("/knowledge/documents/save", mw.CasbinMiddlewareForPath("/admin/knowledge/documents/save"), h.Import).Name("admin.knowledge.knowledgeDocumentsSave")
 	writes.POST("/knowledge/documents/delete", mw.CasbinMiddlewareForPath("/admin/knowledge/documents/delete"), h.Delete).Name("admin.knowledge.knowledgeDocumentsDelete")
+	writes.POST("/knowledge/platform/save", mw.CasbinMiddlewareForPath("/admin/knowledge/platform/save"), mw.CasbinMiddlewareForPathAs("/admin/knowledge", "GET"), h.ImportPlatform).Name("admin.knowledge.platformSave")
+	writes.POST("/knowledge/platform/delete", mw.CasbinMiddlewareForPath("/admin/knowledge/platform/save"), mw.CasbinMiddlewareForPathAs("/admin/knowledge", "GET"), h.DeletePlatform).Name("admin.knowledge.platformDelete")
 	writes.POST("/knowledge/spaces/save", mw.CasbinMiddlewareForPath("/admin/knowledge/spaces/save"), h.SaveSpace).Name("admin.knowledge.knowledgeSpacesSave")
 	writes.POST("/knowledge/spaces/build", mw.CasbinMiddlewareForPath("/admin/knowledge/spaces/build"), h.BuildSpace).Name("admin.knowledge.knowledgeSpacesBuild")
 	adminPages.JSON().GET("/knowledge/spaces/build/status", mw.CasbinMiddlewareForPath("/admin/knowledge"), h.BuildSpaceStatus).Name("admin.knowledge.knowledgeSpacesBuildStatus")

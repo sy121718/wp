@@ -21,6 +21,7 @@ import (
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/actor"
 	"go_wp/public/test/support"
 )
 
@@ -122,4 +123,62 @@ func TestBuildSpaceHTTPFragmentAndStatusJSON(t *testing.T) {
 	if err != nil || envelope.Code != http.StatusOK || envelope.Message == "" {
 		t.Fatalf("状态入口应返回标准 JSON 信封：%s err=%v", getRec.Body.String(), err)
 	}
+}
+
+// TestAccountKnowledgeHTTP 验证真实表单绑定和控制器。测试路由直接给出服务器身份，
+// 权限由知识服务的受控端口复核，公开与个人写入不能由请求正文互换。
+func TestAccountKnowledgeHTTP(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	svc := knowledgeservice.New(db, nil)
+	svc.Link(knowledgeservice.KnowledgeLinkDeps{
+		CanListProjects: func(int64) (bool, error) { return false, nil },
+		CanPublish:      func(uid int64) (bool, error) { return uid == 77, nil },
+	})
+	h := knowledgehttp.NewKnowledgeHandle(svc)
+	router := web.New(templates.NewJetHTMLRender("../../../../templates", true))
+	view.InstallOnRouter(router)
+	router.Use(view.FailureMiddleware(view.RenderFailure))
+	router.Use(view.UseSuccess(view.NewSuccessWriter()))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	area := router.Group("/admin/knowledge").Scene("knowledge").Page()
+	area.GET("/search", h.Search).Fragment()
+	writes := area.Scene("knowledge.write")
+	writes.POST("/documents/save", h.Import)
+	writes.POST("/platform/save", h.ImportPlatform)
+	if err := area.BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	request := func(uid int64, path string, form url.Values, status int) string {
+		t.Helper()
+		method := http.MethodPost
+		if form == nil {
+			method = http.MethodGet
+		}
+		ctx := actor.WithActor(context.Background(), actor.Actor{ID: uid})
+		req := httptest.NewRequestWithContext(ctx, method, "/admin/knowledge"+path, strings.NewReader(form.Encode()))
+		if form != nil {
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		if rec.Code != status || (form != nil && rec.Header().Get("X-UI-Action") != "1") {
+			t.Fatalf("%s 期望 %d 实际 %d %s", path, status, rec.Code, rec.Body.String())
+		}
+		return rec.Body.String()
+	}
+	private := url.Values{"project": {""}, "doc_key": {"delivery"}, "title": {"个人快递说明"}, "content": {"仅本人可见的快递条款"}}
+	shared := url.Values{"doc_key": {"delivery"}, "title": {"平台快递说明"}, "content": {"全部读者可见的快递条款"}}
+	request(0, "/documents/save", private, 401)
+	request(88, "/documents/save", private, 200)
+	request(88, "/platform/save", shared, 403)
+	request(77, "/platform/save", shared, 200)
+	find := "/search?q=" + url.QueryEscape("快递")
+	self := request(88, find, nil, 200)
+	other := request(77, find, nil, 200)
+	if !strings.Contains(self, "个人快递说明") || !strings.Contains(self, "平台快递说明") || strings.Contains(other, "个人快递说明") || !strings.Contains(other, "平台快递说明") {
+		t.Fatalf("实际检索片段越界，本人 %s 其他账号 %s", self, other)
+	}
+	forged := find + "&project=" + uuid.NewString()
+	request(88, forged, nil, 403)
+	request(0, forged, nil, 401)
 }

@@ -444,7 +444,7 @@
     },
     {
       "key": "skNativeNote",
-      "value": "Runs in the selected project and records the result. No model calls or business content changes. Do not enter sensitive data.",
+      "value": "Runs locally in this workspace and records a summary. No model requests or business changes. Do not enter sensitive data.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "skill",
@@ -507,8 +507,40 @@
       "remark": "internal/templates/admin/ai/components/skill_fields.html"
     },
     {
+      "key": "skPersonal",
+      "value": "Personal workspace",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skPersonalNote",
+      "value": "Your enabled skills, imported versions, and run history are private to this account.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skPersonalSave",
+      "value": "Only this account can use the skill. A new import is enabled automatically. Updates preserve its status. Matching excerpts go to the selected model provider when used in the workbench. Confirm within 20 minutes.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_preview.html"
+    },
+    {
       "key": "skPick",
       "value": "Choose an enabled skill",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skProjectNote",
+      "value": "Skill settings, imports, and run history are shared with authorized members of this project.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "skill",
@@ -716,7 +748,7 @@
     },
     {
       "key": "skRepoTitle",
-      "value": "Import a project skill from GitHub",
+      "value": "Import a skill from GitHub",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "skill",
@@ -876,7 +908,7 @@
     },
     {
       "key": "skUnavailable",
-      "value": "This project has no enabled skills. Enable one in the catalog or contact an administrator.",
+      "value": "This workspace has no enabled skills. Enable one in the catalog or contact an administrator.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "skill",

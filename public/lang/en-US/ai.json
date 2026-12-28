@@ -531,6 +531,14 @@
       "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
     },
     {
+      "key": "aiAskTarget",
+      "value": "Check the scope for this request. Send again to confirm.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
       "key": "aiBlocksEmpty",
       "value": "No data yet.",
       "scope": "admin_ui",
@@ -809,6 +817,14 @@
       "httpCode": 0,
       "category": "ai",
       "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiCheckTarget",
+      "value": "Check the selected project and site, then send again.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
     },
     {
       "key": "aiCompacts",
@@ -1675,6 +1691,14 @@
       "remark": "internal/templates/admin/ai/tasks.html"
     },
     {
+      "key": "aiKeepPrivate",
+      "value": "I have reviewed the content. Save it only to my personal knowledge base.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
       "key": "aiKindAssistant",
       "value": "Assistant",
       "scope": "response",
@@ -2035,6 +2059,30 @@
       "remark": "admin/ai/provider_models.html: section title"
     },
     {
+      "key": "aiMyScope",
+      "value": "Personal workspace (no project)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
+      "key": "aiMySkillEmpty",
+      "value": "No skills are available in your personal workspace. Enable skills in the catalog.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
+      "key": "aiMySpace",
+      "value": "Personal workspace",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
       "key": "aiMyTools",
       "value": "My tools",
       "scope": "admin_ui",
@@ -2057,6 +2105,14 @@
       "httpCode": 402,
       "category": "ai",
       "remark": "internal/module/ai/enums"
+    },
+    {
+      "key": "aiNoDirectory",
+      "value": "No projects are available. Only your input and authorized knowledge will be used.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
     },
     {
       "key": "aiNoEvents",
@@ -2161,6 +2217,14 @@
       "httpCode": 0,
       "category": "ai",
       "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPersonalTool",
+      "value": "Enabled skills are available here. Select a project for business tool suggestions.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
     },
     {
       "key": "aiPhApiKeyNew",
@@ -2795,6 +2859,22 @@
       "remark": "internal/module/ai/enums"
     },
     {
+      "key": "aiRepoLink",
+      "value": "Preview this GitHub repository in the skills catalog",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
+      "key": "aiRepoLookup",
+      "value": "Only the current question is used to search enabled repository skills. Repository code is never executed.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
       "key": "aiReportTasks",
       "value": "Report tasks",
       "scope": "admin_ui",
@@ -2891,6 +2971,14 @@
       "remark": "internal/module/ai/enums"
     },
     {
+      "key": "aiSaveDocs",
+      "value": "Save to knowledge base",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
       "key": "aiSaveProvider",
       "value": "Save provider",
       "scope": "admin_ui",
@@ -2899,12 +2987,36 @@
       "remark": "admin/ai/provider_card.html: save button"
     },
     {
+      "key": "aiScopeDocs",
+      "value": "Knowledge base",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
+      "key": "aiScopeFlow",
+      "value": "Analyze your own material here. To include business data, name or select a project or site.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
       "key": "aiSectionCustom",
       "value": "Custom settings",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/ai/providers.html: custom section title"
+    },
+    {
+      "key": "aiSelfPlan",
+      "value": "This personal schedule uses only your question and authorized material. It cannot access project metrics. Model charges may apply.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
     },
     {
       "key": "aiSessAllModel",
@@ -3139,6 +3251,22 @@
       "remark": "admin/ai/providers.html: add tabs"
     },
     {
+      "key": "aiTargetChoose",
+      "value": "The scope is unclear. Name a single project and site or select them in the workbench.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
+      "key": "aiTargetLocked",
+      "value": "The requested scope differs from the current selection. Check the project and site, or start a new chat.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
       "key": "aiTaskAction",
       "value": "Action",
       "scope": "admin_ui",
@@ -3201,6 +3329,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskLocked",
+      "value": "This request is bound to the current scope. Start a new chat and select the intended project or site.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
     },
     {
       "key": "aiTaskMarkDone",

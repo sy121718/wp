@@ -11,9 +11,10 @@ import (
 
 type pageTestPort struct {
 	aicontract.WorkbenchContextPort
-	skills []string
-	topic  string
-	read   bool
+	project string
+	skills  []string
+	topic   string
+	read    bool
 }
 
 func (p *pageTestPort) ListProjects(context.Context) ([]aicontract.WorkbenchProject, error) {
@@ -26,7 +27,7 @@ func (p *pageTestPort) ListSkills(context.Context, string) ([]aicontract.Workben
 	return []aicontract.WorkbenchSkill{{Key: "page_design"}, {Key: "on_page_seo_checker"}}, nil
 }
 func (p *pageTestPort) RunSkill(_ context.Context, project, name, params string, actor uint64) (string, error) {
-	if project != "p" || actor != 1 || params != `{"query":"设计一页咖啡菜单"}` {
+	if project != p.project || actor != 1 || params != `{"query":"设计一页咖啡菜单"}` {
 		return "", ErrInvalidParam
 	}
 	p.skills = append(p.skills, name)
@@ -38,7 +39,7 @@ func (p *pageTestPort) RecallDesign(_ context.Context, project, topic, query str
 }
 func TestAutomaticPageSkills(t *testing.T) {
 	for _, read := range []bool{false, true} {
-		p := &pageTestPort{read: read}
+		p := &pageTestPort{read: read, project: ""}
 		s := Service{pages: PageSources{Context: p, Access: p.access}}
 		ctx := context.Background()
 		out, e := s.pageAdvice(ctx, 1, "", "设计一页咖啡菜单", false)
@@ -85,7 +86,7 @@ func (p *repositoryDesignPort) ListSkills(ctx context.Context, project string) (
 	return append(base, aicontract.WorkbenchSkill{Key: "repo_111111111111111111111111", Name: "finance"}, aicontract.WorkbenchSkill{Key: "repo_222222222222222222222222", Name: "ui-ux-pro-max"}), err
 }
 func TestRepositoryDesignAdvice(t *testing.T) {
-	p := &repositoryDesignPort{&pageTestPort{}}
+	p := &repositoryDesignPort{&pageTestPort{project: "p"}}
 	s := Service{pages: PageSources{Context: p, Access: p.access}}
 	out, err := s.pageAdvice(context.Background(), 1, "p", "设计一页咖啡菜单", false)
 	if err != nil || !strings.Contains(out, repositoryGuidance) || !slices.Equal(p.skills, []string{"page_design", "on_page_seo_checker", "repo_222222222222222222222222"}) {
@@ -97,7 +98,7 @@ func TestRepositoryDesignAdvice(t *testing.T) {
 }
 
 func TestRepositoryNamedRequest(t *testing.T) {
-	p := &repositoryDesignPort{&pageTestPort{}}
+	p := &repositoryDesignPort{&pageTestPort{project: "p"}}
 	s := Service{pages: PageSources{Context: p, Access: p.access}}
 	scope := workbenchScope{project: "p", WorkbenchAccess: WorkbenchAccess{ListSkills: true, RunSkills: true, ListProjects: true}}
 	for _, input := range []string{"用 UI UX Pro Max 推荐卡片悬浮动效", "Use ui-ux-pro-max to suggest hover animation"} {
@@ -128,7 +129,7 @@ func (p *repositoryTopicPort) ListSkills(ctx context.Context, project string) ([
 func TestRepositoryTopicRouting(t *testing.T) {
 	const input = "请只调用一次工程仓库中主题为关键词研究的资料工具，检索原文片段「keyword research」，列出两条有依据的步骤，150字内。只分析方法，不做实时搜索，不调用外部 API。"
 	const key = "repo_333333333333333333333333"
-	p := &repositoryTopicPort{repositoryDesignPort: &repositoryDesignPort{&pageTestPort{}}, variants: []aicontract.WorkbenchSkill{{Key: key, Name: "seo-keyword-research"}}}
+	p := &repositoryTopicPort{repositoryDesignPort: &repositoryDesignPort{&pageTestPort{project: "p"}}, variants: []aicontract.WorkbenchSkill{{Key: key, Name: "seo-keyword-research"}}}
 	s := Service{pages: PageSources{Context: p, Access: p.access}}
 	scope := workbenchScope{project: "p", WorkbenchAccess: WorkbenchAccess{ListSkills: true, RunSkills: true, ListProjects: true}}
 	route := func(text string) ([]string, error) {

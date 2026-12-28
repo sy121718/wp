@@ -265,6 +265,7 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 		adminPages.POST("/ai/ask/stream", mw.CasbinMiddlewareForPath("/api/ai/chat"), mw.AllowUploadBody, mw.NoWriteTimeout, wh.FabAskStream).Name("admin.ai.aiAskStream")
 
 		privateData := private.JSON()
+		privateData.POST("/ai/workbench/target", guard, wh.Target).Name("admin.ai.workbenchTarget")
 		privateData.GET("/ai/fab/history", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.FabHistory).Name("admin.ai.aiFabHistory")
 		privateData.GET("/ai/workbench/bootstrap", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.Bootstrap).Name("admin.ai.workbenchBootstrap")
 		wg := adminPages.JSON()

@@ -20,11 +20,11 @@ export function bindSkills(host: HTMLElement, goal: HTMLTextAreaElement | null, 
         if (!intent) return;
         const text = goal?.value || '';
         const url = text.match(/https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/(?:tree|blob)\/[A-Za-z0-9_./-]+)?(?=$|[\s，。！!）)])/i)?.[0];
-        intent.hidden = !currentProject || !url || !/(导入|安装|引入|import|install)/i.test(text) || /(不要|不想|禁止|don't|do not)\s*(导入|安装|引入|import|install)/i.test(text);
+        intent.hidden = !url || !/(导入|安装|引入|import|install)/i.test(text) || /(不要|不想|禁止|don't|do not)\s*(导入|安装|引入|import|install)/i.test(text);
         const dest = new URL(intent.href);
         dest.search = '';
         if (!intent.hidden && url) {
-            dest.searchParams.set('project', currentProject);
+            if (currentProject) dest.searchParams.set('project', currentProject);
             dest.searchParams.set('repository', url);
         }
         intent.href = dest.href;
@@ -102,7 +102,7 @@ export function bindSkills(host: HTMLElement, goal: HTMLTextAreaElement | null, 
             });
             list.append(button);
         });
-        if (requested && project && isAnalysisKey(requested)) {
+        if (requested && (isAnalysisKey(requested) || requested === "knowledge_search")) {
             select(requested,items.find(item => item.key === requested)?.name);
             requested = '';
             const url = new URL(location.href);

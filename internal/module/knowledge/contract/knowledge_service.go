@@ -17,6 +17,7 @@ type SearchReq struct {
 
 // Hit 是可引用的知识片段；版本、站点范围与分块编号用于回溯原文。
 type Hit struct {
+	Scope             string // personal / platform / project / site，依据实际命中范围。
 	DocumentID        string
 	SiteID            string
 	SourceType        string

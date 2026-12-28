@@ -3,14 +3,14 @@
 <section id="ai-tools" class="aim" data-ai-tools data-ai-manager data-drawer-fragment data-drawer-readonly :data-project="q.ProjectID" :data-site="q.SiteID">
     <header class="aim-header">
         <div class="aim-scope">
-            {{if q.ProjectID == ""}}{{t("aiManageGlobal", "全局")}}{{else}}{{.ProjectName}}{{if q.SiteID != ""}} / {{.SiteName}}{{end}}{{end}}
+            {{if q.ProjectID == ""}}{{t("aiMySpace", "个人空间")}}{{else}}{{.ProjectName}}{{if q.SiteID != ""}} / {{.SiteName}}{{end}}{{end}}
         </div>
         <button type="button" class="btn btn-sm btn-ghost" data-manager-refresh
                 :data-read-src='queryURL("/admin/ai/workbench/manage/tools","projectId",q.ProjectID,"siteId",q.SiteID)'
                 data-read-target="#ai-tools" data-read-swap="outerHTML" t="aiManageRefresh">刷新</button>
     </header>
     {{if q.ProjectID == ""}}
-    <div x-empty>{{t("aiToolProject","请先在工作台选择工程。选定站点后，建议和工具仅用于该站点。")}}</div>
+    <p class="aim-intro" t="aiPersonalTool">可在个人空间使用已启用的技能。经营工具建议需要先选择工程。</p>
     {{else}}
     <p class="aim-intro" t="aiToolGuide">同一范围内，三个不同请求成功查询同类数据后，助手会询问是否建立只读工具。仅你可用，每次重验权限，不记住查询词和结果。</p>
     <p class="aim-intro" t="opToolSuggest">记录改善经验后，也可以在这里确认启用对应的经营复查工具。</p>
@@ -75,12 +75,12 @@
             <div data-write-result aria-live="polite"></div>
         </form>
     </article>
+    {{end}}
     {{if .Repository}}
-    <p class="aim-intro" t="aiToolRepo">本工程已启用的仓库技能可按需查询。仅使用本轮问题检索，不执行仓库代码。</p>
+    <p class="aim-intro" t="aiRepoLookup">仅使用本轮问题检索已启用的仓库技能，不执行仓库代码。</p>
     <article x-for="item in .Repository" class="aim-row">
         <strong>{{item.Name}}</strong>
         <p class="aim-meta"><code>{{item.Key}}</code></p>
     </article>
-    {{end}}
     {{end}}
 </section>

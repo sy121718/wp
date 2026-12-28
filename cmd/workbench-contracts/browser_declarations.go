@@ -66,6 +66,7 @@ func browserJSONDeclarations() ([]byte, error) {
 		typeSource{typ: reflect.TypeFor[aidto.FabHistoryResp]()},
 		typeSource{typ: reflect.TypeFor[aidto.WorkbenchTurnsResp]()},
 		typeSource{typ: reflect.TypeFor[aidto.WorkbenchBootstrapResp]()},
+		typeSource{typ: reflect.TypeFor[aidto.WorkbenchTargetResp]()},
 		typeSource{typ: reflect.TypeFor[aidto.TaskListCountsResp]()},
 	)
 }

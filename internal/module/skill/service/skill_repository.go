@@ -16,30 +16,22 @@ import (
 	"go_wp/pkg/database"
 	"go_wp/pkg/enums"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/rls"
 	"go_wp/pkg/skillrepo"
 )
 
-func (s *Service) repositoryAccess(ctx context.Context, project string, uid uint64) error {
-	if uid == 0 || s.projects == nil {
-		return enums.AuthError(enums.ErrPermissionDenied)
-	}
-	projects, err := s.projectOptions(ctx)
-	if err != nil {
-		return err
-	}
-	return validateProject(project, projects)
-}
-
-// PreviewRepository 先验工程授权，下载、解析完成后再短事务保存本人本工程内唯一预览。
+// PreviewRepository 先验当前范围授权，下载、解析完成后再短事务保存本人在当前范围内唯一预览。
 func (s *Service) PreviewRepository(ctx context.Context, req *skilldto.RepositoryPreviewReq, uid uint64) (*skilldto.RepositoryPreview, error) {
 	bad := skillenums.Err(skillenums.ErrRepoInvalid)
 	large := skillenums.Err(skillenums.ErrRepoLarge)
 	if req == nil || len(req.Archive) > 1 {
 		return nil, bad
 	}
-	if err := s.repositoryAccess(ctx, req.Project, uid); err != nil {
+	k, err := s.scope(ctx, req.Project, uid, false)
+	if err != nil {
 		return nil, err
+	}
+	if k.uid == 0 || !k.allowsRepository() {
+		return nil, enums.AuthError(enums.ErrPermissionDenied)
 	}
 	src, err := skillrepo.ParseSource(req.Repository)
 	if err != nil {
@@ -93,14 +85,14 @@ func (s *Service) PreviewRepository(ctx context.Context, req *skilldto.Repositor
 	}
 	key := "repo_" + digest([]byte(src.Repository + "\n" + pack.Entry))[:24]
 	now := time.Now().UTC()
-	row := &skillmodel.RepositoryVersion{ID: uuid.NewString(), ProjectID: req.Project, SkillKey: key, Repository: src.Repository, Entry: pack.Entry, Revision: pack.Commit, Offline: offline, ContentHash: pack.Hash, Name: pack.Name, Description: pack.Description, Records: records, ActorID: uid, ExpiresAt: now.Add(20 * time.Minute)}
-	err = rls.InProjectScope(ctx, s.m.DB(), req.Project, func(tx *gorm.DB) error {
-		current, err := s.m.LockRepositoryTx(tx, req.Project, key)
+	row := &skillmodel.RepositoryVersion{ID: uuid.NewString(), Scope: k.Scope, SkillKey: key, Repository: src.Repository, Entry: pack.Entry, Revision: pack.Commit, Offline: offline, ContentHash: pack.Hash, Name: pack.Name, Description: pack.Description, Records: records, ActorID: k.uid, ExpiresAt: now.Add(20 * time.Minute)}
+	err = s.inScopeTx(ctx, k.Scope, func(tx *gorm.DB) error {
+		current, err := s.m.LockRepositoryTx(tx, k.Scope, key)
 		if err != nil {
 			return err
 		}
 		row.Generation = current.Generation
-		if err = s.m.DeletePreviewsTx(tx, req.Project, uid, now); err != nil {
+		if err = s.m.DeletePreviewsTx(tx, k.Scope, k.uid, now); err != nil {
 			return err
 		}
 		return s.m.CreatePreviewTx(tx, row)
@@ -117,24 +109,28 @@ func (s *Service) PreviewRepository(ctx context.Context, req *skilldto.Repositor
 			samples = append(samples, repositoryFinding(record))
 		}
 	}
-	return &skilldto.RepositoryPreview{Project: req.Project, Skill: key, Version: row.ID, Repository: src.Repository, Entry: pack.Entry, Revision: pack.Commit, Hash: pack.Hash, Name: pack.Name, Description: pack.Description, Offline: offline, Files: pack.Files, Records: len(pack.Records), Omitted: pack.Omitted, Unsupported: pack.Unsupported, Samples: samples}, nil
+	return &skilldto.RepositoryPreview{Project: k.ProjectID, Skill: key, Version: row.ID, Repository: src.Repository, Entry: pack.Entry, Revision: pack.Commit, Hash: pack.Hash, Name: pack.Name, Description: pack.Description, Offline: offline, Files: pack.Files, Records: len(pack.Records), Omitted: pack.Omitted, Unsupported: pack.Unsupported, Samples: samples}, nil
 }
 
-// ActivateRepository 只接受本人的未过期预览，或来自同一工程同一技能的已安装版本。
+// ActivateRepository 只接受本人的未过期预览，或来自同一范围同一技能的已安装版本。
 func (s *Service) ActivateRepository(ctx context.Context, req *skilldto.RepositoryActivateReq, uid uint64, restore bool) error {
 	conflict := skillenums.Err(skillenums.ErrRepoConflict)
 	if req == nil || !strings.HasPrefix(req.Skill, "repo_") || uuid.Validate(req.Version) != nil {
 		return conflict
 	}
-	if err := s.repositoryAccess(ctx, req.Project, uid); err != nil {
+	k, err := s.scope(ctx, req.Project, uid, false)
+	if err != nil {
 		return err
 	}
-	err := rls.InProjectScope(ctx, s.m.DB(), req.Project, func(tx *gorm.DB) error {
-		current, err := s.m.LockRepositoryTx(tx, req.Project, req.Skill)
+	if k.uid == 0 || !k.allowsRepository() {
+		return enums.AuthError(enums.ErrPermissionDenied)
+	}
+	err = s.inScopeTx(ctx, k.Scope, func(tx *gorm.DB) error {
+		current, err := s.m.LockRepositoryTx(tx, k.Scope, req.Skill)
 		if err != nil {
 			return err
 		}
-		target, err := s.m.LockVersionTx(tx, req.Project, req.Skill, req.Version)
+		target, err := s.m.LockVersionTx(tx, k.Scope, req.Skill, req.Version)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return conflict
 		}
@@ -150,13 +146,13 @@ func (s *Service) ActivateRepository(ctx context.Context, req *skilldto.Reposito
 				return conflict
 			}
 		} else {
-			if target.InstalledAt != nil || target.ActorID != uid || !target.ExpiresAt.After(now) || target.Generation != current.Generation || current.ContentHash == target.ContentHash {
+			if target.InstalledAt != nil || target.ActorID != k.uid || !target.ExpiresAt.After(now) || target.Generation != current.Generation || current.ContentHash == target.ContentHash {
 				return conflict
 			}
 			target.InstalledAt = &now
 		}
 		if current.ID != "" {
-			if err = s.m.RetireVersionTx(tx, req.Project, current.ID); err != nil {
+			if err = s.m.RetireVersionTx(tx, k.Scope, current.ID); err != nil {
 				return err
 			}
 		}
@@ -170,8 +166,8 @@ func (s *Service) ActivateRepository(ctx context.Context, req *skilldto.Reposito
 	return err
 }
 
-func (s *Service) repositoryRows(ctx context.Context, project string) ([]skilldto.SkillRow, error) {
-	rows, err := s.m.RepositoryCatalog(ctx, project)
+func (s *Service) repositoryRowsTx(tx *gorm.DB, k skillmodel.Scope) ([]skilldto.SkillRow, error) {
+	rows, err := s.m.RepositoryCatalogTx(tx, k)
 	if err != nil {
 		return nil, err
 	}

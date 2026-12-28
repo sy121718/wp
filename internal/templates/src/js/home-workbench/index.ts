@@ -1,4 +1,5 @@
 import { bindPublicSearch, documentTools, readAttachment, FileReadError } from './resources';
+import { checkTarget } from '../ui/ai-target';
 import { bindSkills } from './skills';
 import { bindWorkflows } from './workflow';
 import { bindReports, type Workflow } from './reports';
@@ -111,6 +112,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         let canSend = !activeTaskID;
         let taskStatus = '';
         let operationTask = false;
+        const inbox=host.querySelector<HTMLButtonElement>('[data-op-inbox]');
         const operationReturn = host.querySelector<HTMLButtonElement>('[data-operation-return]');
         operationReturn?.addEventListener('click', () => {
             host.querySelector<HTMLButtonElement>('[data-wb-manage="operations"]')?.click();
@@ -408,10 +410,6 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         setAssist('standard');
 
         const workflows = bindWorkflows(host, taskInput, projectSelect, {
-            chooseProject: () => {
-                if (openPopover !== 'attach') togglePopover('attach');
-                projectSelect?.focus();
-            },
             pickImage: () => fileInput?.click(),
             modeChanged() { syncControlLabels(); syncSendButton(); },
         });
@@ -428,8 +426,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             },
             choose() {
                 if (openPopover !== 'attach') togglePopover('attach');
-                if (!projectId) projectSelect?.focus();
-                else skillListBox?.querySelector('button')?.focus();
+                skillListBox?.querySelector('button')?.focus();
             },
             closePopovers,
         });
@@ -537,10 +534,11 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
 
         const reports = bindReports(host, {
             csv: labelCsv,
+            hasProjects:()=>!!projectSelect && projectSelect.length>1,
             name: workflows.name,
             schedule: (button, input, workflow) => schedules.set(button, {input, workflow}),
             project: () => {
-                if (!bootstrapLoaded || bootstrapPending || !projectId || siteId || siteSelect?.value || !activeTaskID || projectSelect?.value !== projectId) return;
+                if (!bootstrapLoaded || bootstrapPending || siteId || siteSelect?.value || !activeTaskID || projectSelect?.value !== projectId) return;
                 return {id: projectId, name: projectSelect.selectedOptions[0]?.textContent || projectId, task: activeTaskID, version: taskVersion};
             },
             prepare(input: string, retry?: Workflow) {
@@ -940,6 +938,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                 if (!isBootstrap(data) || (projectId && !data.projects?.some(p => p.id === projectId)) ||
                     (siteId && (!projectId || !data.sites?.some(site => site.id === siteId)))) throw new Error('bootstrap');
                 bootstrapLoaded = true;
+                if(inbox)inbox.hidden=!data.projects?.length;
                 refreshToolCount();
                 refreshOperations({project:projectId,site:siteId});
                 skillNames.clear();
@@ -958,6 +957,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
 
                 renderScope(projectSelect, data.projects || [], projectId);
                 renderScope(siteSelect, data.sites || [], siteId);
+                workflows.explainScope();
                 renderAttachedChips();
 
                 skills.render(data.skills || [], projectId, siteId);
@@ -980,6 +980,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             } catch {
                 if (version !== bootstrapRequest) return;
                 bootstrapLoaded = false;
+                if(inbox)inbox.hidden=true;
                 skillNames.clear();
                 renderPersonalRoles([]);
                 providersData = [];
@@ -1016,7 +1017,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             toolListBox?.replaceChildren();
             if (toolsCountEl) toolsCountEl.textContent = '0';
             renderAttachedChips();
-            void loadBootstrap();
+            return loadBootstrap();
         }
 
         function changeScope(project: string, site: string) {
@@ -1793,7 +1794,9 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         });
         finder?.querySelector('[data-wb-guide-close]')?.addEventListener('click', () => finder.close());
 
+        let checkingTarget=false;
         async function submitTask(askModel = false) {
+            if(checkingTarget)return;
             if (finder?.open) return;
             if (!askModel && !isStreaming && canSend && !taskStreamAbort && !followingRun() &&
                 wantsGuide(taskInput?.value.trim() || '')) {
@@ -1833,6 +1836,33 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             }
             var goal = taskInput.value.trim();
             if (!workflows.validate(goal, attachedImages.length > 0)) return;
+            let inferredRead=false;
+            if(shell?.dataset.aiTarget && projectSelect && projectSelect.length>1 && !skills.key() && !action && !diagnose &&
+                !specialist?.value && !localBrowser.consented() && workflow!=='reference') {
+                const hint=host.querySelector<HTMLElement>('[data-wb-flow-error]');
+                const snapshot=()=>JSON.stringify([taskInput?.value,taskVersion,draftVersion,activeTaskID,selectedProvider,selectedModel,
+                    selectedMode,selectedAssist,specialist?.value,skills.key(),workflows.current(),localBrowser.consented(),operation?.binding.operationId]);
+                const current=snapshot(), before=bootstrapRequest;
+                const valid=()=>host.isConnected && host.dataset.activeTab==='ai' && current===snapshot() && !isStreaming && !followingRun();
+                const explain=(text:string)=>{if(hint){hint.textContent=text;hint.hidden=false;}};
+                checkingTarget=true;
+                try {
+                    const target=await checkTarget(shell,goal,projectId,siteId,workflow);
+                    if(!valid()||before!==bootstrapRequest)return;
+                    if(target){
+                        if(activeTaskID||activeSessionID||attachment||attachedImages.length||ctxNoteInput?.value){
+                            explain(shell.dataset.targetLocked||labelFailed); return;
+                        }
+                        await setScope(target.projectId,target.siteId);
+                        if(!valid()||!bootstrapLoaded||bootstrapPending||!hasModel()||projectId!==target.projectId||siteId!==target.siteId)return;
+                        if(!target.readOnly) {explain(shell.dataset.targetConfirm||labelFailed);return;}
+                        inferredRead=true;
+                    }
+                } catch(err) {
+                    if(valid()&&before===bootstrapRequest)explain(typeof err==='string'?err:labelFailed);
+                    return;
+                } finally {checkingTarget=false;}
+            }
             const skillInput = skills.input(goal, attachment?.content);
             if (skillInput === null) return;
             const controller = new AbortController();
@@ -1908,7 +1938,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                         reasoningEffort: selectedEffort,
                         ...action?.binding,
                         ...expert,
-                        executionMode: action ? 'confirm' : diagnose || workflow || skillInput || assistMode === 'team' || expert.specialist || expert.expertId ? 'readonly' : selectedMode,
+                        executionMode: action ? 'confirm' : inferredRead || diagnose || workflow || skillInput || assistMode === 'team' || expert.specialist || expert.expertId ? 'readonly' : selectedMode,
                         assistMode,
                         workflow,
                         fileText: sentFile?.content || '',

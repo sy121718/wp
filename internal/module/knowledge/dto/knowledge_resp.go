@@ -1,13 +1,14 @@
 package knowledgedto
 
 // ProjectOption 是工程选择项。
-type ProjectOption struct {
+type ProjectOption = struct {
 	ID   string
 	Name string
 }
 
 // DocumentRow 是知识文档列表的一行。
 type DocumentRow struct {
+	Scope      string
 	ID         string
 	DocKey     string
 	Title      string
@@ -64,6 +65,7 @@ type EmbeddingSpaceRow struct {
 
 // SearchHitRow 是一条可引用检索结果。
 type SearchHitRow struct {
+	Scope       string
 	DocumentID  string
 	Title       string
 	DocKey      string

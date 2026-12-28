@@ -325,7 +325,7 @@ func (s *Service) verifiedExpert(ctx context.Context, req aidto.SendMessageReq, 
 	if err != nil {
 		return zero, "", err
 	}
-	raw, err := s.pages.Context.RunSkill(bounded, scope.project, p.SkillKey, string(params), uint64(req.UserID))
+	raw, err := s.pages.Context.RunSkill(scope.acting(bounded), scope.project, p.SkillKey, string(params), uint64(req.UserID))
 	if err != nil {
 		return zero, "", err
 	}

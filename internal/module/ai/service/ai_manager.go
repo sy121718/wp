@@ -236,6 +236,15 @@ func (s *Service) WriteSchedule(ctx context.Context, uid int64, req *aidto.Sched
 	if err != nil {
 		return err
 	}
+	if req.Frequency != "page_live" && req.Workflow != "proactive" {
+		scope, err := s.workbenchScope(ctx, uid, k.ProjectID, k.SiteID, true)
+		if err != nil {
+			return err
+		}
+		if err := s.requireTarget(ctx, scope, req.Goal); err != nil {
+			return err
+		}
+	}
 	if req.Frequency == "page_live" {
 		access, err := s.pages.Access(uid)
 		if err != nil {

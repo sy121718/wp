@@ -129,6 +129,57 @@ func TableDataSQL(table string) string {
 	return strings.Join(dataSectionsOf(table), "\n\n")
 }
 
+// TableStructureSQL 按完整装载器的阶段和顺序导出指定表的结构，不含全局对象、系统数据或水位。
+// 宿主按自身所需的模块清单传入完整表集合，负责准备扩展并核对外键依赖。
+func TableStructureSQL(tables []string) (string, error) {
+	if len(tables) == 0 {
+		return "", errors.New("缺少结构表名")
+	}
+	want := make(map[string]bool, len(tables))
+	for _, name := range tables {
+		if want[name] {
+			return "", fmt.Errorf("重复的结构表名 %q", name)
+		}
+		want[name] = true
+	}
+	files := make([]string, 0, len(tables))
+	for _, name := range TableNames() {
+		if want[name] {
+			files = append(files, "tables/"+name+".sql")
+			delete(want, name)
+		}
+	}
+	for _, name := range tables {
+		if want[name] {
+			return "", fmt.Errorf("未知结构表名 %q", name)
+		}
+	}
+	var out strings.Builder
+	err := walkStructure(files, func(section string) error {
+		out.WriteString(section)
+		out.WriteByte('\n')
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	return out.String(), nil
+}
+
+func walkStructure(files []string, apply func(string) error) error {
+	for _, phase := range []string{"pre", "ddl", "constr", "idx", "fk", "comment"} {
+		for _, name := range files {
+			section := sectionOf(mustRead(name), phase)
+			if section != "" {
+				if err := apply(section); err != nil {
+					return fmt.Errorf("schema %s [%s] 失败: %w", name, phase, err)
+				}
+			}
+		}
+	}
+	return nil
+}
+
 // Apply 在空库上建结构并装载系统数据；已有同摘要水位时跳过。
 func Apply(db *gorm.DB) error {
 	if db.Dialector == nil || db.Dialector.Name() != "postgres" {
@@ -161,16 +212,8 @@ func Apply(db *gorm.DB) error {
 			if err := execSection(tx, mustRead("base.sql")); err != nil {
 				return fmt.Errorf("schema base.sql 失败: %w", err)
 			}
-			for _, phase := range []string{"pre", "ddl", "constr", "idx", "fk", "comment"} {
-				for _, name := range tableFiles() {
-					section := sectionOf(mustRead(name), phase)
-					if section == "" {
-						continue
-					}
-					if err := execSection(tx, section); err != nil {
-						return fmt.Errorf("schema %s [%s] 失败: %w", name, phase, err)
-					}
-				}
+			if err := walkStructure(tableFiles(), func(section string) error { return execSection(tx, section) }); err != nil {
+				return err
 			}
 			// 系统数据是终态快照：装载期关掉用户触发器，避免插入再触发一遍业务写入。
 			// 触发器在数据装载完成后立即恢复（SET LOCAL 随事务结束）。

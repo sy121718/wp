@@ -444,7 +444,7 @@
     },
     {
       "key": "skNativeNote",
-      "value": "在当前工程运行并记录结果，不调用模型，不修改业务内容。请勿填写敏感资料。",
+      "value": "在当前空间运行并记录摘要，不调用模型，不修改业务内容。请勿填写敏感资料。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "skill",
@@ -507,8 +507,40 @@
       "remark": "internal/templates/admin/ai/components/skill_fields.html"
     },
     {
+      "key": "skPersonal",
+      "value": "个人空间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skPersonalNote",
+      "value": "个人空间的启停设置、仓库技能和运行记录仅对当前账号生效。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skPersonalSave",
+      "value": "仅当前账号可用。首次导入会启用，更新会保留启停状态。工作台使用时，相关片段会发给当前模型供应商。请在 20 分钟内确认。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_preview.html"
+    },
+    {
       "key": "skPick",
       "value": "选择已启用的技能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skProjectNote",
+      "value": "当前使用工程技能，启停设置、导入版本和运行记录由工程成员按权限共享。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "skill",
@@ -716,7 +748,7 @@
     },
     {
       "key": "skRepoTitle",
-      "value": "从 GitHub 导入工程技能",
+      "value": "从 GitHub 导入技能",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "skill",
@@ -876,7 +908,7 @@
     },
     {
       "key": "skUnavailable",
-      "value": "当前工程未启用技能。请先在目录中启用，或联系管理员。",
+      "value": "当前空间未启用技能。请先在目录中启用，或联系管理员。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "skill",

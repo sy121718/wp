@@ -3,6 +3,14 @@
   "lang": "en-US",
   "entries": [
     {
+      "key": "kbAddPersonal",
+      "value": "Import personal document",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
       "key": "kbBuild",
       "value": "Build vectors",
       "scope": "admin_ui",
@@ -211,6 +219,38 @@
       "remark": "internal/templates/admin/knowledge/index.html"
     },
     {
+      "key": "kbPersonal",
+      "value": "Personal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbPersonalAll",
+      "value": "Personal and platform",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbPlatform",
+      "value": "Platform",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbProjectOnly",
+      "value": "Project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
       "key": "kbProvider",
       "value": "Provider",
       "scope": "admin_ui",
@@ -219,12 +259,60 @@
       "remark": "internal/templates/admin/knowledge/index.html"
     },
     {
+      "key": "kbPublicAck",
+      "value": "I have reviewed this document and agree to share it with all knowledge base readers.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbPublicManage",
+      "value": "Manage shared platform knowledge",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbPublicWarn",
+      "value": "All knowledge base readers can search platform documents. Remove sensitive information first. Reusing a platform document key adds a version.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbPublish",
+      "value": "Publish platform document",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
       "key": "kbSave",
       "value": "Import",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbScope",
+      "value": "Knowledge scope",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbScopeHint",
+      "value": "Only you can see your personal documents. Everyone with knowledge base read access can search platform documents.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
     },
     {
       "key": "kbSearch",
@@ -243,6 +331,14 @@
       "remark": "internal/templates/admin/knowledge/index.html"
     },
     {
+      "key": "kbSearchMode",
+      "value": "Search mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
       "key": "kbSearchPh",
       "value": "Enter a keyword or phrase",
       "scope": "admin_ui",
@@ -257,6 +353,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSiteOnly",
+      "value": "Site only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
     },
     {
       "key": "kbSnippet",
@@ -323,12 +427,36 @@
       "remark": "internal/templates/admin/knowledge/index.html"
     },
     {
+      "key": "kbVectorScope",
+      "value": "Vector spaces are for projects only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
       "key": "kbVersion",
       "value": "Version",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbWithdraw",
+      "value": "Withdraw",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbWithdrawAsk",
+      "value": "Withdraw this platform document from search for all users?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
     }
   ]
 }

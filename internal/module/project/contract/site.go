@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	ActiveSiteName         = projectdto.ActiveSiteName
 	HostBinding            = projectdto.HostBinding
 	SiteResp               = projectdto.SiteResp
 	SiteDomainResp         = projectdto.SiteDomainResp
@@ -25,6 +26,10 @@ type SiteReader interface {
 	GetDefaultSite(ctx context.Context, projectID string) (*SiteResp, error)
 	ListSites(ctx context.Context, projectID string) ([]SiteResp, error)
 	ListSiteDomains(ctx context.Context, projectID, siteID string) ([]SiteDomainResp, error)
+}
+
+type ActiveSiteDirectory interface {
+	ActiveSiteNames(projectIDs []string) []ActiveSiteName
 }
 
 // HostResolver 是访客入口无锁域名解析端口（仅解析已启用、已验证且未被撤销屏障封禁的域名）。

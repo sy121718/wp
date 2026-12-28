@@ -7,6 +7,19 @@
 <nav class="action-row" t:aria-label="kbTitle|知识库">
     {{yield knowledgeLink(href=route("admin.knowledge.knowledge", "project", project), label=t("kbDocuments", "文档库"), current=(active == "docs"))}}
     {{yield knowledgeLink(href=route("admin.knowledge.knowledgeRetrieval", "project", project), label=t("kbSearch", "检索测试"), current=(active == "retrieval"))}}
+    {{if project}}
     {{yield knowledgeLink(href=route("admin.knowledge.knowledgeVectors", "project", project), label=t("kbVector", "向量空间"), current=(active == "vectors"))}}
+    {{end}}
 </nav>
+<p x-if="!project" class="form-hint" t="kbScopeHint">个人文档仅你可见。平台公共文档对所有拥有知识库阅读权限的用户开放。</p>
+{{end}}
+
+
+{{block knowledgeBadge(scope)}}
+    <template x-switch="scope">
+        <template x-case="personal"><span x-badge tone="mute" t="kbPersonal">个人</span></template>
+        <template x-case="platform"><span x-badge tone="info" t="kbPlatform">平台公共</span></template>
+        <template x-case="site"><span x-badge tone="mute" t="kbSiteOnly">站点专属</span></template>
+        <template x-case="project"><span x-badge tone="mute" t="kbProjectOnly">工程共享</span></template>
+    </template>
 {{end}}

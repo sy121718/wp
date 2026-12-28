@@ -218,3 +218,11 @@ type WorkbenchWorkflowStep struct {
 	Source   string `json:"source"`
 	Status   string `json:"status"`
 }
+
+type WorkbenchTargetResp struct {
+	ProjectID   string `json:"projectId"`
+	ProjectName string `json:"projectName"`
+	SiteID      string `json:"siteId"`
+	SiteName    string `json:"siteName"`
+	ReadOnly    bool   `json:"readOnly"`
+}

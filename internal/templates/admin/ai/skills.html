@@ -7,15 +7,21 @@
 {{block pageTitle()}}{{t("skTitle", "技能管理")}}{{end}}
 {{block body()}}
 {{canToggle := canAccess("/admin/ai/skills/toggle", "POST")}}
-{{canManageRepo := canToggle && canAccess("/admin/ai/skills", "GET") && canAccess("/api/project/list", "GET")}}
+{{canManageRepo := canToggle && canAccess("/admin/ai/skills", "GET") && (.Selected == "" || canAccess("/api/project/list", "GET"))}}
 {{canRun := canAccess("/admin/ai/skills/run", "POST")}}
 {{sel := .Selected}}
 {{canChat := canAccess("/api/ai/chat", "POST") && canAccess("/admin", "GET")}}
 <div class="stack">
-    <header x-if="len(.Projects) > 0" class="page-head">
-        <div class="page-actions">
+    <header class="page-head">
+        {{if sel}}
+        <p class="form-hint" t="skProjectNote">当前使用工程技能，启停设置、导入版本和运行记录由工程成员按权限共享。</p>
+        {{else}}
+        <p class="form-hint" t="skPersonalNote">个人空间的启停设置、仓库技能和运行记录仅对当前账号生效。</p>
+        {{end}}
+        <div x-if="len(.Projects) > 0" class="page-actions">
             <form class="page-context" method="get" action="/admin/ai/skills">
                 <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="skill-project" name="project" :value="sel">
+                    <option value="" t="skPersonal">个人空间</option>
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
                 <button class="btn" type="submit" t="trfApply">查看</button>
@@ -23,9 +29,8 @@
         </div>
     </header>
 
-    {{if sel}}
     <details x-if="canManageRepo" class="card card-body skill-repo" data-repo-import>
-        <summary class="card-title" t="skRepoTitle">从 GitHub 导入工程技能</summary>
+        <summary class="card-title" t="skRepoTitle">从 GitHub 导入技能</summary>
         <form data-write method="post" action="/admin/ai/skills/preview" enctype="multipart/form-data" data-write-target="#skill-review" data-write-swap="innerHTML" class="form-stack">
             {{csrfField()}}
             <input type="hidden" name="project" :value="sel">
@@ -44,7 +49,7 @@
         <header class="skill-run-head">
             <div>
                 <h2 class="card-title" t="skTry">原生技能试运行</h2>
-                <p class="form-hint" t="skNativeNote">在当前工程运行并记录结果，不调用模型，不修改业务内容。请勿填写敏感资料。</p>
+                <p class="form-hint" t="skNativeNote">在当前空间运行并记录摘要，不调用模型，不修改业务内容。请勿填写敏感资料。</p>
             </div>
             <a x-if="canChat" class="btn btn-sm" href="{{queryURL("/admin", "tab", "ai", "project", sel)}}" data-skill-chat t="skModelRun">到工作台使用模型</a>
         </header>
@@ -56,7 +61,7 @@
                 <option value="" t="skPick">选择已启用的技能</option>
                 <option x-for="s in .Skills" :value="s.Key" :disabled="!s.Enabled">{{s.Name}}{{if !s.Enabled}} · {{t("skDisabled", "未启用")}}{{end}}</option>
             </select>
-            <p class="form-hint" data-skill-disabled hidden t="skUnavailable">当前工程未启用技能。请先在目录中启用，或联系管理员。</p>
+            <p class="form-hint" data-skill-disabled hidden t="skUnavailable">当前空间未启用技能。请先在目录中启用，或联系管理员。</p>
             <div hidden data-skill-query>
                 <textarea x-field t:label="skGoal|任务目标或检索词" id="skill-run-goal" class="form-textarea" data-skill-goal rows="2" maxlength="12000"></textarea>
             </div>
@@ -161,7 +166,7 @@
                                 <span x-default x-badge tone="danger" t="trfFailed">失败</span>
                             </template>
                         </td>
-                        <td t:data-label="skColStarted|开始">{{run.StartedAt}}</td>
+                        <td t:data-label="skColStarted|开始">{{dateTime(run.StartedAt)}}</td>
                         <td t:data-label="skColError|错误">{{if run.Error}}{{t("skRunFailed", "运行失败，请核对资料与权限后重试。")}}{{end}}</td>
                     </tr>
                     {{else}}
@@ -172,8 +177,5 @@
         </div>
     </div>
 
-    {{else}}
-    <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
-    {{end}}
 </div>
 {{end}}

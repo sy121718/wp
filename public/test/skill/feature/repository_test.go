@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	projectdto "go_wp/internal/module/project/dto"
 	skillcontract "go_wp/internal/module/skill/contract"
 	skilldto "go_wp/internal/module/skill/dto"
 	skillservice "go_wp/internal/module/skill/service"
@@ -17,9 +16,11 @@ import (
 	"go_wp/public/test/support"
 )
 
-type repositoryProjects []projectdto.ProjectResp
+type repositoryProjects []skilldto.ProjectOption
 
-func (p repositoryProjects) List(context.Context) ([]projectdto.ProjectResp, error) { return p, nil }
+func (p repositoryProjects) ListProjectOptions(context.Context) ([]skilldto.ProjectOption, error) {
+	return p, nil
+}
 
 func repositoryUpload(t *testing.T, duration string) []*multipart.FileHeader {
 	t.Helper()
@@ -110,6 +111,11 @@ func TestRepositoryProjectLifecycle(t *testing.T) {
 		}
 	}
 	run("180ms")
+	for _, denied := range []*skillservice.Service{forbidden, skillservice.New(db, nil, nil)} {
+		if _, err := denied.RunForJob(ctx, skillcontract.RunRequest{ProjectID: a, SkillKey: key, Params: "hover", ActorID: 7}); repoStatus(err) != 403 {
+			t.Fatalf("后台任务不能绕过仓库的工程目录授权 %v", err)
+		}
+	}
 	if _, err = svc.Run(ctx, &skilldto.SkillRunReq{Project: b, Skill: key, Params: "hover"}, 7); repoStatus(err) != 404 {
 		t.Fatal(err)
 	}

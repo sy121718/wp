@@ -67,6 +67,24 @@ func (h *KnowledgeHandle) Delete(c *web.Ctx) error {
 	return h.svc.Delete(c.Context(), req.Project, req.DocumentID)
 }
 
+// ImportPlatform 独立受权的平台资料导入。
+func (h *KnowledgeHandle) ImportPlatform(c *web.Ctx) error {
+	req, err := binding.Form[knowledgedto.KnowledgeImportReq](c)
+	if err != nil {
+		return err
+	}
+	return h.svc.ImportPlatform(c.Context(), req)
+}
+
+// DeletePlatform 撤下平台资料。
+func (h *KnowledgeHandle) DeletePlatform(c *web.Ctx) error {
+	req, err := binding.Form[knowledgedto.KnowledgeDeleteReq](c)
+	if err != nil {
+		return err
+	}
+	return h.svc.DeletePlatform(c.Context(), req.Project, req.DocumentID)
+}
+
 // Search 渲染知识检索结果片段。
 func (h *KnowledgeHandle) Search(c *web.Ctx) (any, error) {
 	query, err := binding.Query[knowledgedto.KnowledgeSearchQuery](c)

@@ -20,8 +20,13 @@ type WorkbenchSite struct {
 
 // WorkbenchKnowledge 只包含检索片段、引用标识和站点归属。
 type WorkbenchKnowledge struct {
-	SiteID, SourceType, DocKey, Title, Snippet string
-	VersionNo, ChunkNo                         int
+	Scope, SiteID, SourceType, DocKey, Title, Snippet string
+	VersionNo, ChunkNo                                int
+}
+
+// ActiveSiteDirectory 只提供已授权工程内的候选名称，实际绑定仍需回查站点。
+type ActiveSiteDirectory interface {
+	ActiveSiteNames(projectIDs []string) []WorkbenchSite
 }
 
 // WorkbenchContextPort 由组合根接线，仅提供工作台所需的上下文。

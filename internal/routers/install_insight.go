@@ -2,7 +2,6 @@ package routers
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	aicontract "go_wp/internal/module/ai/contract"
@@ -13,30 +12,39 @@ import (
 	commenthttp "go_wp/internal/module/comment/inbound/http"
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	imbothttp "go_wp/internal/module/imbot/inbound/http"
-	knowledgecontract "go_wp/internal/module/knowledge/contract"
 	livechathttp "go_wp/internal/module/livechat/inbound/http"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	seohttp "go_wp/internal/module/seo/inbound/http"
-	skillcontract "go_wp/internal/module/skill/contract"
-	skillservice "go_wp/internal/module/skill/service"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
+	"go_wp/internal/routers/aiworkspace"
 	"go_wp/pkg/web"
 )
 
-type aiWorkbenchContextAdapter struct {
+type workbenchDirectory struct {
 	publications pubcontract.PageCommitReader
+	registry     projectcontract.ActiveSiteDirectory
 	projects     projectcontract.ProjectLister
 	sites        projectcontract.SiteReader
-	knowledge    knowledgecontract.SearchService
-	skills       *skillservice.Service
 }
 
-func (a *aiWorkbenchContextAdapter) ListProjects(ctx context.Context) ([]aicontract.WorkbenchProject, error) {
+func (a *workbenchDirectory) ActiveSiteNames(ids []string) []aicontract.WorkbenchSite {
+	if a == nil || a.registry == nil || a.sites == nil {
+		return nil
+	}
+	rows := a.registry.ActiveSiteNames(ids)
+	out := make([]aicontract.WorkbenchSite, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, aicontract.WorkbenchSite(row))
+	}
+	return out
+}
+
+func (a *workbenchDirectory) ListProjects(ctx context.Context) ([]aicontract.WorkbenchProject, error) {
 	if a == nil || a.projects == nil {
-		return nil, errors.New("工作台工程目录未接入")
+		return nil, nil
 	}
 	rows, err := a.projects.List(ctx)
 	if err != nil {
@@ -49,9 +57,9 @@ func (a *aiWorkbenchContextAdapter) ListProjects(ctx context.Context) ([]aicontr
 	return out, nil
 }
 
-func (a *aiWorkbenchContextAdapter) ListSites(ctx context.Context, projectID string) ([]aicontract.WorkbenchSite, error) {
+func (a *workbenchDirectory) ListSites(ctx context.Context, projectID string) ([]aicontract.WorkbenchSite, error) {
 	if a == nil || a.sites == nil {
-		return nil, errors.New("工作台站点目录未接入")
+		return nil, nil
 	}
 	rows, err := a.sites.ListSites(ctx, projectID)
 	if err != nil {
@@ -64,74 +72,15 @@ func (a *aiWorkbenchContextAdapter) ListSites(ctx context.Context, projectID str
 	return out, nil
 }
 
-func (a *aiWorkbenchContextAdapter) GetSite(ctx context.Context, projectID, siteID string) (*aicontract.WorkbenchSite, error) {
+func (a *workbenchDirectory) GetSite(ctx context.Context, projectID, siteID string) (*aicontract.WorkbenchSite, error) {
 	if a == nil || a.sites == nil {
-		return nil, errors.New("工作台站点目录未接入")
+		return nil, nil
 	}
 	row, err := a.sites.GetSite(ctx, projectID, siteID)
 	if err != nil || row == nil {
 		return nil, err
 	}
 	return &aicontract.WorkbenchSite{ID: row.ID, ProjectID: row.ProjectID, Name: row.Name}, nil
-}
-
-func (a *aiWorkbenchContextAdapter) SearchKnowledge(ctx context.Context, projectID, siteID, query string, limit int) ([]aicontract.WorkbenchKnowledge, error) {
-	if a == nil || a.knowledge == nil {
-		return nil, errors.New("工作台知识检索未接入")
-	}
-	hits, err := a.knowledge.Search(ctx, knowledgecontract.SearchReq{ProjectID: projectID, SiteID: siteID, Query: query, Limit: limit, NaturalLanguage: true})
-	if err != nil {
-		return nil, err
-	}
-	out := make([]aicontract.WorkbenchKnowledge, 0, len(hits))
-	for _, h := range hits {
-		out = append(out, aicontract.WorkbenchKnowledge{SiteID: h.SiteID, SourceType: h.SourceType, DocKey: h.DocKey, Title: h.Title, VersionNo: h.VersionNo, ChunkNo: h.ChunkNo, Snippet: h.Snippet})
-	}
-	return out, nil
-}
-
-func (a *aiWorkbenchContextAdapter) ListSkills(ctx context.Context, projectID string) ([]aicontract.WorkbenchSkill, error) {
-	if a == nil || a.skills == nil {
-		return nil, errors.New("工作台技能目录未接入")
-	}
-	page, err := a.skills.Page(ctx, projectID)
-	if err != nil {
-		return nil, err
-	}
-	if page == nil {
-		return nil, errors.New("工作台技能目录缺少响应")
-	}
-	out := make([]aicontract.WorkbenchSkill, 0, len(page.Skills))
-	for _, s := range page.Skills {
-		if !s.Enabled {
-			continue
-		}
-		out = append(out, aicontract.WorkbenchSkill{
-			Key:         s.Key,
-			Name:        s.Name,
-			Description: s.Description,
-		})
-	}
-	return out, nil
-}
-
-func (a *aiWorkbenchContextAdapter) RunSkill(ctx context.Context, projectID, skillKey, params string, actorID uint64) (string, error) {
-	if a == nil || a.skills == nil {
-		return "", errors.New("工作台技能未接入")
-	}
-	res, err := a.skills.RunForJob(ctx, skillcontract.RunRequest{
-		ProjectID: projectID,
-		SkillKey:  skillKey,
-		Params:    params,
-		ActorID:   actorID,
-	})
-	if err != nil {
-		return "", err
-	}
-	if res == nil {
-		return "", errors.New("工作台技能缺少响应")
-	}
-	return string(res.Result), nil
 }
 
 func (a *assembly) installInsight(w *moduleWiring) {
@@ -170,14 +119,15 @@ func (a *assembly) installInsight(w *moduleWiring) {
 		Sites:    w.projects.Sites,
 	})
 	w.seo = seoMod
-	aiContext := &aiWorkbenchContextAdapter{projects: w.projects.Service, skills: w.skill.Service, sites: w.projects.Sites, knowledge: w.knowledge.Service, publications: w.publications.Service}
+	directory := &workbenchDirectory{registry: w.projects.HostRegistry, projects: w.projects.Service, sites: w.projects.Sites, publications: w.publications.Service}
+	aiContext := aiworkspace.New(w.knowledge.Service, w.skill.Service, directory)
 	w.ai = aihttp.NewAIModule(aihttp.AIDeps{
 		Navigation: w.admin.Service, CanAccess: routeAuthorizer(a.router, false),
 		Platform: w.platform, Secret: w.secret, Settings: settings,
 		PermDirectory: w.admin.Service,
 		Admins:        w.admin.Service,
 		AdminStates:   w.admin.Service,
-		WorkbenchCtx:  aiContext, PageEvents: aiContext, DraftPreview: w.pageSvc,
+		WorkbenchCtx:  aiContext, PageEvents: directory, DraftPreview: w.pageSvc,
 	})
 	w.imbot = imbothttp.NewImbotModule(imbothttp.ImbotDeps{
 		Platform:      w.platform,
@@ -223,11 +173,7 @@ func (a *assembly) installInsight(w *moduleWiring) {
 	})
 }
 
-func (a *aiWorkbenchContextAdapter) RecallDesign(ctx context.Context, projectID, topic, query string) (string, error) {
-	return a.skills.RecallDesign(ctx, projectID, topic, query)
-}
-
-func (a *aiWorkbenchContextAdapter) PageCommits(ctx context.Context, project, site string, at time.Time, id int64) ([]aicontract.PageCommit, error) {
+func (a *workbenchDirectory) PageCommits(ctx context.Context, project, site string, at time.Time, id int64) ([]aicontract.PageCommit, error) {
 	rows, err := a.publications.PageCommits(ctx, project, site, at, id)
 	if err != nil {
 		return nil, err

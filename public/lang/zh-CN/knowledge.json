@@ -3,6 +3,14 @@
   "lang": "zh-CN",
   "entries": [
     {
+      "key": "kbAddPersonal",
+      "value": "导入个人文档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
       "key": "kbBuild",
       "value": "构建向量",
       "scope": "admin_ui",
@@ -211,6 +219,38 @@
       "remark": "internal/templates/admin/knowledge/index.html"
     },
     {
+      "key": "kbPersonal",
+      "value": "个人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbPersonalAll",
+      "value": "个人与平台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbPlatform",
+      "value": "平台公共",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbProjectOnly",
+      "value": "工程共享",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
       "key": "kbProvider",
       "value": "供应商",
       "scope": "admin_ui",
@@ -219,12 +259,60 @@
       "remark": "internal/templates/admin/knowledge/index.html"
     },
     {
+      "key": "kbPublicAck",
+      "value": "我已核对内容，确认向所有知识库读者公开。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbPublicManage",
+      "value": "管理平台公共知识",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbPublicWarn",
+      "value": "平台文档可被所有知识库读者检索。请先移除敏感信息，使用已有平台文档键会新增版本。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbPublish",
+      "value": "发布平台文档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
       "key": "kbSave",
       "value": "导入",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbScope",
+      "value": "知识范围",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbScopeHint",
+      "value": "个人文档仅你可见。平台公共文档对所有拥有知识库阅读权限的用户开放。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
     },
     {
       "key": "kbSearch",
@@ -243,6 +331,14 @@
       "remark": "internal/templates/admin/knowledge/index.html"
     },
     {
+      "key": "kbSearchMode",
+      "value": "检索方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
       "key": "kbSearchPh",
       "value": "输入关键词或短语",
       "scope": "admin_ui",
@@ -257,6 +353,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbSiteOnly",
+      "value": "站点专属",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
     },
     {
       "key": "kbSnippet",
@@ -323,12 +427,36 @@
       "remark": "internal/templates/admin/knowledge/index.html"
     },
     {
+      "key": "kbVectorScope",
+      "value": "向量空间仅适用于工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
       "key": "kbVersion",
       "value": "版本",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/knowledge/index.html"
+    },
+    {
+      "key": "kbWithdraw",
+      "value": "撤下",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
+    },
+    {
+      "key": "kbWithdrawAsk",
+      "value": "撤下后所有用户都将无法检索这篇平台文档，确认撤下？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "knowledge"
     }
   ]
 }

@@ -71,3 +71,11 @@ type WorkbenchExportQueryReq struct {
 	SessionID int64  `form:"sessionId"`
 	TaskID    string `form:"taskId" binding:"max=64"`
 }
+
+// WorkbenchTargetReq 仅接收本轮用户问题及显式选择。
+type WorkbenchTargetReq struct {
+	ProjectID string `form:"projectId" binding:"max=64"`
+	SiteID    string `form:"siteId" binding:"max=64"`
+	Input     string `form:"input" binding:"required,max=4096"`
+	Workflow  string `form:"workflow" binding:"omitempty,oneof=operations seo"`
+}

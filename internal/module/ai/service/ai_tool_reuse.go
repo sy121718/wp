@@ -129,7 +129,7 @@ func (p *OpenAPIToolProvider) managedTools(ctx context.Context, uid int64, query
 		return nil, err
 	}
 	var skills []aidto.WorkbenchSkillItem
-	if repository && scope.ListSkills && scope.RunSkills && scope.project != "" {
+	if repository && scope.ListSkills && scope.RunSkills {
 		skills, err = svc.workbenchSkills(ctx, scope)
 		if err != nil {
 			return nil, err
@@ -141,6 +141,24 @@ func (p *OpenAPIToolProvider) managedTools(ctx context.Context, uid int64, query
 func (p *OpenAPIToolProvider) authorizedTools(ctx context.Context, uid int64, scope workbenchScope, skills []aidto.WorkbenchSkillItem) (*ToolManager, error) {
 	svc := p.getAssistant()
 	out := &ToolManager{Scope: aimodel.ToolScope{OwnerID: uid, ProjectID: scope.project, SiteID: scope.site}, ProjectName: scope.name, SiteName: scope.siteName()}
+	if scope.ListSkills && scope.RunSkills {
+		for _, row := range skills {
+			if repositoryToolPattern.MatchString(row.Key) {
+				out.Repository = append(out.Repository, row)
+			}
+		}
+		// 同一组已授权工具始终保持相同顺序，不随提问重排模型前缀。
+		slices.SortFunc(out.Repository, func(a, b aidto.WorkbenchSkillItem) int {
+			knownA, knownB := repositoryTopics[a.Name] != "", repositoryTopics[b.Name] != ""
+			if knownA != knownB {
+				if knownA {
+					return -1
+				}
+				return 1
+			}
+			return strings.Compare(a.Key, b.Key)
+		})
+	}
 	if scope.project == "" || svc == nil || svc.m == nil {
 		return out, nil
 	}
@@ -185,24 +203,6 @@ func (p *OpenAPIToolProvider) authorizedTools(ctx context.Context, uid int64, sc
 			out.Pending++
 		}
 		out.Tools = append(out.Tools, item)
-	}
-	if scope.ListSkills && scope.RunSkills {
-		for _, row := range skills {
-			if repositoryToolPattern.MatchString(row.Key) {
-				out.Repository = append(out.Repository, row)
-			}
-		}
-		// 同一组已授权工具始终保持相同顺序，不随提问重排模型前缀。
-		slices.SortFunc(out.Repository, func(a, b aidto.WorkbenchSkillItem) int {
-			knownA, knownB := repositoryTopics[a.Name] != "", repositoryTopics[b.Name] != ""
-			if knownA != knownB {
-				if knownA {
-					return -1
-				}
-				return 1
-			}
-			return strings.Compare(a.Key, b.Key)
-		})
 	}
 	return out, nil
 }
@@ -277,7 +277,7 @@ func reusableQuery(key, raw string, now time.Time) (map[string]any, bool) {
 
 func (p *OpenAPIToolProvider) personalSpecs(ctx context.Context, uid int64) ([]aidto.ToolSpec, error) {
 	scope, ok := ctx.Value(overviewKey{}).(overviewScope)
-	if !ok || scope.Owner != uid || scope.Project == "" || p.getAssistant() == nil {
+	if !ok || scope.Owner != uid || p.getAssistant() == nil {
 		return nil, nil
 	}
 	m, err := p.managedTools(ctx, uid, aidto.ManagerScope{ProjectID: scope.Project, SiteID: scope.Site}, false, true)
@@ -375,7 +375,7 @@ func (p *OpenAPIToolProvider) runPersonalRead(ctx context.Context, uid int64, na
 	deny := ToolRunResult{Text: "No active permission for this tool in this workspace.", Status: aienums.ToolCallStatusForbidden}
 	invalid := ToolRunResult{Text: "Invalid parameters for the selected read-only tool.", Status: aienums.ToolCallStatusArgsError}
 	repo := repositoryToolPattern.MatchString(name)
-	if _, metric := reviewMetric(name); !ok || scope.Owner != uid || uid <= 0 || scope.Project == "" || !repo && reusableReads[name] == "" && metric == "" {
+	if _, metric := reviewMetric(name); !ok || scope.Owner != uid || uid <= 0 || !repo && scope.Project == "" || !repo && reusableReads[name] == "" && metric == "" {
 		return deny, nil
 	}
 	m, err := p.managedTools(ctx, uid, aidto.ManagerScope{ProjectID: scope.Project, SiteID: scope.Site}, false, repo)
@@ -401,7 +401,7 @@ func (p *OpenAPIToolProvider) runPersonalRead(ctx context.Context, uid int64, na
 		if err != nil {
 			return ToolRunResult{}, err
 		}
-		raw, err := svc.pages.Context.RunSkill(ctx, scope.Project, name, string(params), uint64(uid))
+		raw, err := svc.pages.Context.RunSkill((workbenchScope{owner: uid}).acting(ctx), scope.Project, name, string(params), uint64(uid))
 		if err != nil {
 			return ToolRunResult{}, err
 		}

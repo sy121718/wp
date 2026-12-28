@@ -31,10 +31,11 @@
 {{projID := .ActiveProjectID ?? ""}}
 {{siteID := .ActiveSiteID ?? ""}}
 {{canChat := canAI && canAccess("/api/ai/chat", "POST")}}
+{{canUseProjects := canChat && canAccess("/api/project/list", "GET")}}
 {{canResearch := canChat && canAccess("/admin/traffic/keywords", "GET")}}
 {{canSaveKnowledge := canAI && canAccess("/admin/knowledge", "GET") && canAccess("/admin/knowledge/documents/save", "POST")}}
 {{historyOK := canAI && canAccess("/api/ai/session/events", "GET")}}
-{{skillOK := canAI && canAccess("/api/project/list", "GET") && canAccess("/admin/ai/skills", "GET") && canAccess("/admin/ai/skills/run", "POST")}}
+{{skillOK := canAI && canAccess("/admin/ai/skills", "GET") && canAccess("/admin/ai/skills/run", "POST")}}
 {{replicaOK := canChat && canAccess("/api/page/create", "POST")}}
 {{railOK := historyOK && canAccess("/api/ai/session/list", "GET")}}
 {{initTask := historyOK ? (.InitialTaskID ?? "") : ""}}
@@ -71,8 +72,8 @@
         </form>
         {{end}}
         <div x-if="canAI" class="dash-head-ai-actions">
-            {{if canChat}}
-            <button type="button" class="btn btn-sm dash-ai-new-btn ai-wb-operations" data-op-inbox data-wb-manage="operations" x-drawer-trigger
+            {{if canUseProjects}}
+            <button type="button" hidden class="btn btn-sm dash-ai-new-btn ai-wb-operations" data-op-inbox data-wb-manage="operations" x-drawer-trigger
                     :src='queryURL("/admin/ai/workbench/manage/operations","projectId",projID,"siteId",siteID)' t:title="opTitle|经营行动" size="wide">
                 <span class="dash-view-tab-ico" aria-hidden="true">{{icon("chart-no-axes-combined")}}</span>
                 {{t("opInbox","经营待办")}} <span id="wb-operation-count" aria-live="polite"></span>
@@ -103,6 +104,9 @@
              {{if !historyOK}}data-wb-no-history{{end}}
              {{if !canAccess("/api/ai/session/get", "GET")}}data-wb-no-status{{end}}
              data-wb-bootstrap-url="/admin/ai/workbench/bootstrap"
+             data-ai-target="/admin/ai/workbench/target"
+             t:data-target-confirm="aiCheckTarget|已选中识别到的范围。请核对工程和站点后再次发送。"
+             t:data-target-locked="aiTaskLocked|当前任务范围已锁定。请新建对话并选择目标工程或站点。"
              data-wb-stream-url="/admin/ai/workbench/stream"
              data-wb-context-url="/admin/ai/workbench/context"
              data-wb-compact-url="/admin/ai/workbench/compact"
@@ -195,7 +199,7 @@
                               t:data-seo_serp_geo_analyzer="skGeo|SERP 与可引用性分析"
                               t:data-overview="wbSOverview|经营概览" t:data-orders="wbSOrders|订单列表" t:data-analytics="wbSAnalytics|访问统计"
                               t:data-seo_research="wbKwSource|关键词研究报告" t:data-handoff="wbHandoff|专家交接" t:data-inventory="wbStockStep|库存预警"
-                              t:data-seo="wbSSeo|搜索优化诊断" t:data-pages="wbSPages|站点页面" t:data-knowledge="wbSKnowledge|工程知识库"
+                              t:data-seo="wbSSeo|搜索优化诊断" t:data-pages="wbSPages|站点页面" t:data-knowledge="aiScopeDocs|知识库"
                               t:data-reference="wbSReference|参考网页" t:data-screenshot="wbSScreenshot|用户截图"
                               t:data-audit_report="wbSAudit|独立复核"
                               t:data-planner="wbSPlanner|业务规划" t:data-reviewer="wbSReviewer|质量审核" t:data-report="wbSReport|生成报告"></span>
@@ -286,7 +290,7 @@
                         <button type="button" class="btn btn-sm btn-ghost" data-wb-download>{{ icon("download") }} {{ t("wbDownloadMd", "导出 Markdown") }}</button>
                         <button type="button" class="btn btn-sm" data-wb-next t:data-seo="wbDraftSeo|根据上面的 SEO 报告，生成一篇可预演的文章草稿。先给我确认卡，不要发布。" t:data-reference="wbDraftPage|根据上面的建站报告，生成可预演的原创页面草稿。先给我确认卡，不要发布。" t:data-continue="wbContinue|回到输入框，核对后发送。">{{ icon("file-text") }} {{ t("wbNextDraft", "准备草稿") }}</button>
                         <button type="button" class="btn btn-sm" data-wb-manage="schedule" x-drawer-trigger src="/admin/ai/workbench/manage?panel=daily" t:title="aiManageCreate|创建巡检" size="wide">{{ icon("calendar-clock") }} {{ t("aiManageCreate", "创建巡检") }}</button>
-                        <button x-if='canChat' type="button" class="btn btn-sm" data-wb-manage="operations"
+                        <button x-if='canUseProjects' type="button" class="btn btn-sm" data-wb-manage="operations"
                                 x-drawer-trigger :src='queryURL("/admin/ai/workbench/manage/operations","projectId",projID,"siteId",siteID)' t:title="opTitle|经营行动"
                                 size="wide" t="opReport">查看经营行动</button>
                         <button type="button" class="btn btn-sm" data-wb-retry-flow>{{ icon("refresh-cw") }} {{ t("wbTryFlow", "重新准备任务") }}</button>
@@ -295,7 +299,7 @@
                 </template>
                 <template x-if='canSaveKnowledge' data-wb-save-template>
                     <section class="ai-wb-save" hidden>
-                        <h3>{{ t("wbSaveReport", "存入工程知识库") }} · <span data-wb-save-name></span></h3>
+                        <h3>{{ t("aiSaveDocs", "存入知识库") }} · <span data-wb-save-name></span></h3>
                         <form x-action method="post" action="/admin/knowledge/documents/save" feedback="inline">
                             <input type="hidden" name="project">
                             <fieldset class="form-stack">
@@ -303,7 +307,8 @@
                                 <textarea x-field t:label="kbContent|正文" class="form-textarea" name="content" id="wb-doc-content" rows="12" required></textarea>
                                 <label class="checkbox ai-wb-review">
                                     <input type="checkbox" required>
-                                    <span t="wbKBAccept">我已复核内容，同意向工程成员共享。</span>
+                                    <span hidden data-save-personal t="aiKeepPrivate">我已复核内容，仅保存到我的个人知识库。</span>
+                                    <span data-save-shared t="wbKBAccept">我已复核内容，同意向工程成员共享。</span>
                                 </label>
                                 <button type="submit" class="btn btn-primary" t="wbKBSave">确认新建文档</button>
                             </fieldset>
@@ -320,7 +325,7 @@
                     <div class="ai-wb-reader-body" tabindex="0"></div>
                     <footer>
                         <div data-wb-reader-tools></div>
-                        <button x-if="canSaveKnowledge" type="button" class="btn btn-sm" data-wb-save-open hidden>{{ icon("book-open") }} {{ t("wbSaveReport", "存入工程知识库") }}</button>
+                        <button x-if="canSaveKnowledge" type="button" class="btn btn-sm" data-wb-save-open hidden>{{ icon("book-open") }} {{ t("aiSaveDocs", "存入知识库") }}</button>
                     </footer>
                 </dialog>
                 <template data-wb-draft>
@@ -444,7 +449,7 @@
                             <button x-if="replicaOK" type="button" class="btn btn-sm" data-wb-replica-open t="wbReplica">复刻为草稿</button>
                             <button class="btn btn-sm" type="button" data-wb-search-open t="wbWebSearch">联网检索</button>
                             <select class="form-select ai-wb-pop-select" data-wb-project-select data-wb-native t:aria-label="wbScopeProject|工程">
-                                <option value="" t="wbScopeAll">全局（未指定工程）</option>
+                                <option value="" t="aiMyScope">个人空间（未选工程）</option>
                             </select>
                             <select class="form-select ai-wb-pop-select" data-wb-site-select data-wb-native hidden disabled t:aria-label="wbScopeSite|站点">
                                 <option value="" t="wbScopeNoSite">工程范围（未指定站点）</option>
@@ -455,7 +460,7 @@
                             <div class="ai-wb-pop-sec">
                                 <div class="ai-wb-pop-sec-title" t="wbSkillTitle">技能与工具</div>
                                 {{if skillOK}}
-                                <p class="form-hint" data-wb-skill-empty t:data-pick="skSelectProj|选择工程后查看可用技能。" t:data-empty="skUnavailable|当前工程未启用技能。请先在目录中启用，或联系管理员。"></p>
+                                <p class="form-hint" data-wb-skill-empty t:data-pick="aiMySkillEmpty|个人空间还没有可用技能。请在技能目录中启用。" t:data-empty="skUnavailable|当前工程未启用技能。请先在目录中启用，或联系管理员。"></p>
                                 <div class="ai-wb-skill-list" data-wb-skill-list></div>
                                 <a class="btn btn-sm btn-ghost" data-wb-skill-link href="/admin/ai/skills" t="skManage">管理与原生试运行</a>
                                 {{end}}
@@ -667,7 +672,7 @@
                             <span t="wbFlowOnly">本轮只读</span>
                             <button type="button" class="btn btn-sm" data-wb-skill-edit-btn t="skMaterials">资料与示例</button>
                         </div>
-                        <a x-if='canAccess("/admin/ai/skills/toggle", "POST")' class="btn btn-sm" hidden href="/admin/ai/skills" target="_blank" rel="noopener" data-repo-intent t="skRepoIntent">打开工程技能页，预览此 GitHub 仓库</a>
+                        <a x-if='canAccess("/admin/ai/skills/toggle", "POST")' class="btn btn-sm" hidden href="/admin/ai/skills" target="_blank" rel="noopener" data-repo-intent t="aiRepoLink">打开技能目录，预览此 GitHub 仓库</a>
                         <p hidden class="ai-wb-flow-error" data-wb-skill-error role="alert" t:data-missing="skMissing|所选技能已不可用，请重新选择。" t:data-limit="skInputLimit|技能目标和正文分别最多 12,000 字符，文件正文也受此限制。"></p>
                         {{end}}
                         <div hidden class="ai-wb-load-error text-sm" data-wb-bootstrap-error role="alert">
@@ -702,8 +707,9 @@
                             <button type="button" class="btn btn-sm btn-ghost" data-wb-shot hidden>{{ icon("image") }} {{ t("wbAddShot", "添加截图") }}</button>
                             <button type="button" class="btn btn-sm btn-ghost" data-wb-exit-flow t:aria-label="wbClearFlow|退出只读任务">{{ icon("x") }}</button>
                         </div>
+                        <p hidden class="form-hint" data-wb-flow-scope t:data-project="aiScopeFlow|可直接分析提供的资料。要读取业务数据，请写明工程或站点名称，或手动选择。" t:data-unavailable="aiNoDirectory|未连接工程目录，将仅根据你提供的资料和已授权知识进行分析。"></p>
                         <p hidden role="alert" class="ai-wb-flow-error" data-wb-flow-error
-                           t:data-goal="wbNeedGoal|请填写本轮任务目标。" t:data-project="wbNeedProject|请先选择目标工程。" t:data-unavailable="wbNoProjects|暂无可选工程。请联系管理员开通工程权限，或退出只读任务继续提问。" t:data-reference="wbMissingRef|请在正文中添加一个公开 HTTPS 直达链接，或上传一张截图。"></p>
+                           t:data-goal="wbNeedGoal|请填写本轮任务目标。" t:data-reference="wbMissingRef|请在正文中添加一个公开 HTTPS 直达链接，或上传一张截图。"></p>
                         <p hidden class="text-sm" data-wb-file-error role="alert"></p>
                         <input type="file" class="sr-only" accept="image/*,.txt,.md,.csv,.json,.xlsx,.docx,.pdf" multiple data-wb-file-input t:aria-label="wbAttachCtx|附加上下文">
                         <textarea class="form-textarea ai-wb-input" rows="1" data-wb-task-input
@@ -714,7 +720,7 @@
                                 <button type="button" class="ai-wb-bar-pill ai-wb-scope" data-wb-pop-trigger="attach" aria-expanded="false"
                                         t:title="wbAttachCtx|附加上下文" t:aria-label="wbAttachCtx|附加上下文">
                                     <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("plus") }}</span>
-                                    <span class="ai-wb-pill-label" data-wb-scope-label t:data-choose="wbScopeBtn|选择工程" t="wbScopeBtn">选择工程</span>
+                                    <span class="ai-wb-pill-label" data-wb-scope-label t:data-choose="aiMySpace|个人空间" t="aiMySpace">个人空间</span>
                                 </button>
                                 <button type="button" class="ai-wb-bar-pill" data-wb-pop-trigger="model" aria-expanded="false">
                                     <span class="ai-wb-pill-label" data-wb-model-label t="wbModelEmpty">未配置模型</span>

@@ -531,6 +531,14 @@
       "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
     },
     {
+      "key": "aiAskTarget",
+      "value": "请核对本轮操作范围，再次发送以确认。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
       "key": "aiBlocksEmpty",
       "value": "暂无数据",
       "scope": "admin_ui",
@@ -809,6 +817,14 @@
       "httpCode": 0,
       "category": "ai",
       "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiCheckTarget",
+      "value": "已选中识别到的范围。请核对工程和站点后再次发送。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
     },
     {
       "key": "aiCompacts",
@@ -1675,6 +1691,14 @@
       "remark": "internal/templates/admin/ai/tasks.html"
     },
     {
+      "key": "aiKeepPrivate",
+      "value": "我已复核内容，仅保存到我的个人知识库。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
       "key": "aiKindAssistant",
       "value": "助手",
       "scope": "response",
@@ -2035,6 +2059,30 @@
       "remark": "admin/ai/provider_models.html: 分组标题"
     },
     {
+      "key": "aiMyScope",
+      "value": "个人空间（未选工程）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
+      "key": "aiMySkillEmpty",
+      "value": "个人空间还没有可用技能。请在技能目录中启用。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
+      "key": "aiMySpace",
+      "value": "个人空间",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
       "key": "aiMyTools",
       "value": "我的工具",
       "scope": "admin_ui",
@@ -2057,6 +2105,14 @@
       "httpCode": 402,
       "category": "ai",
       "remark": "internal/module/ai/enums"
+    },
+    {
+      "key": "aiNoDirectory",
+      "value": "未连接工程目录，将仅根据你提供的资料和已授权知识进行分析。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
     },
     {
       "key": "aiNoEvents",
@@ -2161,6 +2217,14 @@
       "httpCode": 0,
       "category": "ai",
       "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPersonalTool",
+      "value": "可在个人空间使用已启用的技能。经营工具建议需要先选择工程。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
     },
     {
       "key": "aiPhApiKeyNew",
@@ -2795,6 +2859,22 @@
       "remark": "internal/module/ai/enums"
     },
     {
+      "key": "aiRepoLink",
+      "value": "打开技能目录，预览此 GitHub 仓库",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
+      "key": "aiRepoLookup",
+      "value": "仅使用本轮问题检索已启用的仓库技能，不执行仓库代码。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
       "key": "aiReportTasks",
       "value": "报告任务",
       "scope": "admin_ui",
@@ -2891,6 +2971,14 @@
       "remark": "internal/module/ai/enums"
     },
     {
+      "key": "aiSaveDocs",
+      "value": "存入知识库",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
       "key": "aiSaveProvider",
       "value": "保存供应商",
       "scope": "admin_ui",
@@ -2899,12 +2987,36 @@
       "remark": "admin/ai/provider_card.html: 保存按钮"
     },
     {
+      "key": "aiScopeDocs",
+      "value": "知识库",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
+      "key": "aiScopeFlow",
+      "value": "可直接分析提供的资料。要读取业务数据，请写明工程或站点名称，或手动选择。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
       "key": "aiSectionCustom",
       "value": "自定义设置",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/ai/providers.html: 自定义分组标题"
+    },
+    {
+      "key": "aiSelfPlan",
+      "value": "个人计划只读分析问题和已授权资料，不读取工程经营数据。按所选模型计费。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
     },
     {
       "key": "aiSessAllModel",
@@ -3139,6 +3251,22 @@
       "remark": "admin/ai/providers.html: 添加区页签"
     },
     {
+      "key": "aiTargetChoose",
+      "value": "目标不明确，请写明一个工程和站点名称，或在工作台手动选择。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
+      "key": "aiTargetLocked",
+      "value": "问题中的目标与当前范围不一致。请核对工程和站点，或新建对话。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "AI 工作台范围"
+    },
+    {
       "key": "aiTaskAction",
       "value": "处理",
       "scope": "admin_ui",
@@ -3201,6 +3329,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/ai/tasks.html"
+    },
+    {
+      "key": "aiTaskLocked",
+      "value": "当前任务范围已锁定。请新建对话并选择目标工程或站点。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "AI 工作台范围"
     },
     {
       "key": "aiTaskMarkDone",

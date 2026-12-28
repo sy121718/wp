@@ -2,8 +2,9 @@ package skillhttp
 
 import (
 	"context"
+	"net/http"
+
 	knowledgecontract "go_wp/internal/module/knowledge/contract"
-	projectcontract "go_wp/internal/module/project/contract"
 	skillservice "go_wp/internal/module/skill/service"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
@@ -14,7 +15,7 @@ import (
 // SkillDeps 是技能模块依赖。
 type SkillDeps struct {
 	Platform  *platform.Platform
-	Projects  projectcontract.ProjectReader
+	Projects  skillservice.ProjectDirectory
 	Knowledge knowledgecontract.SearchService
 }
 
@@ -27,8 +28,17 @@ type SkillModule struct {
 
 // NewSkillModule 构造技能服务。
 func NewSkillModule(d SkillDeps) *SkillModule {
+	svc := skillservice.New(d.Platform.DB, d.Knowledge, d.Projects)
+	svc.Link(func(uid int64) (skillservice.Access, error) {
+		projects, err := mw.EnforceForUser(uid, "/api/project/list", http.MethodGet)
+		if err != nil {
+			return skillservice.Access{}, err
+		}
+		knowledge, err := mw.EnforceForUser(uid, "/admin/knowledge", http.MethodGet)
+		return skillservice.Access{ListProjects: projects, ReadKnowledge: knowledge}, err
+	})
 	return &SkillModule{
-		Service:  skillservice.New(d.Platform.DB, d.Knowledge, d.Projects),
+		Service:  svc,
 		platform: d.Platform,
 	}
 }
@@ -44,15 +54,14 @@ func (m *SkillModule) Setup() {
 	}
 	h := NewSkillHandle(m.Service)
 	adminPages := p.AdminPages.Scene("skill")
-	adminPages.GET("/ai/skills", mw.PageAuthz("/admin/ai/skills"), mw.PageAuthz("/api/project/list"), h.Page)
+	adminPages.GET("/ai/skills", mw.PageAuthz("/admin/ai/skills"), h.Page)
 
 	write := adminPages.Scene("skill.write")
 	manage := mw.CasbinMiddlewareForPathAs("/admin/ai/skills/toggle", "POST")
 	read := mw.CasbinMiddlewareForPathAs("/admin/ai/skills", "GET")
-	projects := mw.CasbinMiddlewareForPathAs("/api/project/list", "GET")
-	write.POST("/ai/skills/toggle", manage, projects, h.Toggle)
-	write.POST("/ai/skills/run", mw.CasbinMiddlewareForPath("/admin/ai/skills/run"), projects, h.Run).Fragment()
-	write.POST("/ai/skills/preview", web.PrivateNoStore, manage, read, projects, mw.AllowUploadBody, mw.NoWriteTimeout, h.PreviewRepository).Fragment()
-	write.POST("/ai/skills/install", manage, read, projects, h.InstallRepository)
-	write.POST("/ai/skills/restore", manage, read, projects, h.RestoreRepository)
+	write.POST("/ai/skills/toggle", manage, h.Toggle)
+	write.POST("/ai/skills/run", mw.CasbinMiddlewareForPath("/admin/ai/skills/run"), h.Run).Fragment()
+	write.POST("/ai/skills/preview", web.PrivateNoStore, manage, read, mw.AllowUploadBody, mw.NoWriteTimeout, h.PreviewRepository).Fragment()
+	write.POST("/ai/skills/install", manage, read, h.InstallRepository)
+	write.POST("/ai/skills/restore", manage, read, h.RestoreRepository)
 }

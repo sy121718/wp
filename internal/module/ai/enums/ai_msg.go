@@ -3,6 +3,8 @@ package aienums
 import "go_wp/pkg/facing"
 
 const (
+	ErrTargetChoose      = "aiTargetChoose"
+	ErrTargetLocked      = "aiTargetLocked"
 	ErrOperationConflict = "aiOpConflict"
 	ErrOperationNoData   = "aiOpNoData"
 	ErrOperationNotReady = "aiOpNotReady"

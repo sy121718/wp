@@ -420,3 +420,11 @@ func workbenchTurnFailure(c *web.Ctx, taskID string, err error) aidto.WorkbenchS
 	}
 	return aidto.WorkbenchStreamChunk{Kind: "error", TaskID: taskID, Text: msg}
 }
+
+func (h *aiWorkbenchHandle) Target(c *web.Ctx) (any, error) {
+	req, err := binding.Form[aidto.WorkbenchTargetReq](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.svc.WorkbenchTarget(c.Context(), userID(c), req)
+}

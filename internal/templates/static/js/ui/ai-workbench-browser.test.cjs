@@ -26,7 +26,7 @@ try {
     guideFields=fs.readFileSync(browserFile+'.guide','utf8');
     seoFields=fs.readFileSync(browserFile+'.seo','utf8');
     draftFields=fs.readFileSync(browserFile+'.draft','utf8');
-    for(const key of ['empty','initial','open','pending','reviewed','tools','review','active-dashboard','active-plan','inbox','inbox-count'])operations[key]=fs.readFileSync(path.join(dir,key+'.html'),'utf8');
+    for(const key of ['empty','initial','open','pending','reviewed','tools','review','active-dashboard','optional-dashboard','personal-dashboard','active-plan','inbox','inbox-count'])operations[key]=fs.readFileSync(path.join(dir,key+'.html'),'utf8');
 } finally {
     fs.rmSync(dir, {recursive:true, force:true});
 }
@@ -91,7 +91,8 @@ ${experts.roleMatch}
 <button data-wb-workflow="seo"><strong>SEO 与知识库</strong></button>
 <button data-wb-workflow="reference"><strong>参考网页建站</strong></button>
 <div data-wb-flow-editor hidden><strong data-wb-flow-caption></strong><button data-wb-example>示例</button><button data-wb-exit-flow>关闭</button></div>
-<p data-wb-flow-error data-reference="缺少链接或截图" data-project="需要工程" hidden></p>
+<p data-wb-flow-error data-reference="缺少链接或截图" hidden></p>
+<p data-wb-flow-scope data-project="可直接分析提供的资料" hidden></p>
 <div data-wb-cache-detail hidden><span data-wb-cache-hit></span><span data-wb-cache-miss></span><span data-wb-cache-empty>暂无统计</span></div>
 <template data-wb-progress><details open><summary data-wb-progress-name></summary><ol></ol></details></template>
 <template data-wb-step><li><span data-step-name data-orders="订单"></span><span data-step-state data-forbidden="无权限" data-success="成功" data-stopped="已中止"></span></li></template>
@@ -152,7 +153,7 @@ async function start(t, chatOnly = false, native = false, inbox = false) {
         const name = path.basename(url.pathname);
         state.seen.push(url.pathname + url.search);
         if (req.isNavigationRequest()) {
-            if(inbox)return req.respond({contentType:'text/html;charset=utf-8',body:operations['active-dashboard']});
+            if(inbox)return req.respond({contentType:'text/html;charset=utf-8',body:operations[(typeof inbox==='string'?inbox:'active')+'-dashboard']});
             const project=url.searchParams.get('project')==='p'?'p':'';
             const doc=fixture.replace('<div data-home-tabs','<div data-project-id="'+project+'" data-home-tabs')
                 .replace('data-drawer-src="/admin/ai/workbench/manage/operations"', 'data-drawer-src="/admin/ai/workbench/manage/operations?projectId='+project+'&amp;siteId="');
@@ -171,6 +172,15 @@ async function start(t, chatOnly = false, native = false, inbox = false) {
         if(name==='ai-manage.css')return req.respond({contentType:'text/css',body:fs.readFileSync(path.join(__dirname,'../../css/ai-manage.css'))});
         if (name.endsWith('.css')) return req.respond({contentType:'text/css', body:''});
         const reply = (data,status=200) => req.respond({status,contentType:'application/json',body:JSON.stringify({code:status,message:'',data})});
+        if(name==='target'){
+            const params=Object.fromEntries(new URLSearchParams(req.postData()));
+            (state.targets||=[]).push(params);
+            const call=()=>state.conflict ? req.respond({status:409,contentType:'application/json;charset=utf-8',body:JSON.stringify({code:409,message:'范围冲突'})}) :
+                reply({projectId:'p',projectName:'晴窗园艺',siteId:'x',siteName:'旧店',readOnly:!state.change});
+            if(!state.holdTarget)return call();
+            state.releaseTarget=call;
+            return;
+        }
         if (name==='experts')return req.respond({contentType:'text/html;charset=utf-8',body:experts.panel});
         if (url.pathname.includes('/manage/experts/')) {
             const data=Object.fromEntries(new URLSearchParams(req.postData()));
@@ -267,6 +277,8 @@ async function start(t, chatOnly = false, native = false, inbox = false) {
                 data.providers[0].displayName='自接模型';
                 data.providers[0].models[0].id='business-chat';
                 data.defaultModel='business-chat';
+                if(inbox==='personal')data.projects=[];
+                if(!project)data.skills=[{key:'knowledge_search',name:'知识库检索'},{key:'content_brief_writer',name:'内容策划与写作'},{key:'repo_111111111111111111111111',name:'界面设计指导'}];
             }
             if (site==='y' && state.holdSite) {
                 state.releaseSite=()=>reply(data);
@@ -284,6 +296,11 @@ async function start(t, chatOnly = false, native = false, inbox = false) {
                 tasks: [a,b].filter(row => !filter || (filter==='active_run' ? row.status==='running' : row.status===filter))});
         }
         if (name==='a') return reply(a);
+        if(inbox && name==='turns' && state.submissions.length){
+            const last=state.submissions.at(-1);
+            return reply({task:{...summary('c','completed'),sessionId:3,goal:last.input,projectId:last.projectId,siteId:last.siteId},canSend:true,sessionId:3,
+                items:[{kind:'user',content:last.input},{kind:'assistant',content:'回复'}]});
+        }
         if (name==='turns') {
             const task = url.pathname.includes('/a/') ? a : b;
             if (state.restoreSeo) return reply({
@@ -458,7 +475,9 @@ test('切换站点清除上下文，迟到的站点响应不会替换新工程�
 test('经营巡检只读，实时来源去重，报告支持导出、人工复核后存入工程并另行配置巡检', async t => {
     const {page,state} = await start(t,true);
     await page.click('[data-wb-workflow="operations"]');
-    await page.waitForSelector('[data-wb-flow-error]:not([hidden])');
+    await page.waitForSelector('[data-wb-flow-scope]:not([hidden])');
+    assert.equal(await page.evaluate(()=>document.activeElement.hasAttribute('data-wb-task-input')),true);
+    assert.equal(await page.$eval('[data-wb-flow-error]',el=>el.hidden),true);
     await page.select('[data-wb-project-select]','p');
     await page.waitForSelector('[data-wb-task-create]:enabled');
     await page.click('[data-wb-example]');
@@ -1703,5 +1722,76 @@ test('主动经营未读随工程切换，切走不拉取明细',async t=>{
     await page.waitForSelector('[data-op-unread-count]',{visible:true});
     assert.equal(state.seen.filter(u=>u.includes('/manage/operations?')).length,0);
     assert.ok(state.seen.some(u=>u.includes('/manage/operation-count?projectId=q')));
+    assert.deepEqual(state.errors,[]);
+});
+
+test('个人空间无工程也能从技能入口检索，不重复请求工程目录', async t=>{
+    const {page,state}=await start(t,false,false,'personal');
+    await page.setViewport({width:1440,height:960});
+    await page.waitForSelector('[data-wb-skill-open]:enabled');
+    await page.click('[data-wb-skill-open]');
+    const skill='[data-skill-key="knowledge_search"]';
+    await page.waitForSelector(skill,{visible:true});
+    assert.equal(await page.evaluate(()=>!document.querySelector('[data-op-inbox]:not([hidden])')),true);
+    if(process.env.GOWP_TARGET_SHOTS){
+        await page.evaluate(async()=>{
+            await document.fonts.ready;
+            await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+            await Promise.allSettled(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished));
+        });
+        await page.screenshot({path:path.join(process.env.GOWP_TARGET_SHOTS,'personal-skills.png')});
+    }
+    await page.click(skill);
+    await page.type('[data-wb-task-input]','帮我查产品特点');
+    await page.click('[data-wb-task-create]');
+    await page.waitForNetworkIdle({idleTime:300});
+    await page.waitForSelector('[data-wb-task-detail][data-status="completed"]');
+    assert.deepEqual(state.submissions.map(v=>[v.projectId,v.siteId,v.skillKey]),[['','','knowledge_search']]);
+    assert.equal(state.seen.filter(s=>s.endsWith('/bootstrap')).length,1);
+    assert.equal(state.targets,undefined);
+    assert.deepEqual(state.errors,[]);
+});
+
+test('个人空间识别只读站点，自动选中后只发送一次', async t=>{
+    const {page,state}=await start(t,false,false,'optional');
+    await page.setViewport({width:1440,height:960});
+    await page.type('[data-wb-task-input]','分析旧店订单');
+    await page.click('[data-wb-task-create]');
+    await page.waitForNetworkIdle({idleTime:300});
+    await page.waitForSelector('[data-wb-task-detail][data-status="completed"]');
+    assert.deepEqual(state.submissions.map(v=>[v.projectId,v.siteId,v.executionMode]),[['p','x','readonly']]);
+    assert.equal(state.targets.length,1);
+    assert.equal(await page.$eval('[data-wb-site-select]',el=>el.value),'x');
+    if(process.env.GOWP_TARGET_SHOTS)await page.screenshot({path:path.join(process.env.GOWP_TARGET_SHOTS,'site-read.png')});
+    assert.deepEqual(state.errors,[]);
+});
+
+test('个人空间冲突、切换期间的迟到响应和变更操作均不主动发送', async t=>{
+    const {page,state}=await start(t,false,false,'optional');
+    const input='[data-wb-task-input]',send='[data-wb-task-create]',scope='[data-wb-project-select]';
+    const goal='更新旧店产品介绍';
+    await page.type(input,goal);
+    state.conflict=true;
+    await page.click(send);
+    await page.waitForFunction(()=>document.querySelector('[data-wb-flow-error]').textContent==='范围冲突');
+    assert.equal(await page.$eval(input,el=>el.value),goal);
+    state.conflict=false;
+    state.holdTarget=true;
+    const pending=page.waitForRequest(r=>r.url().endsWith('/target'));
+    await page.click(send);
+    await pending;
+    await page.select(scope,'q');
+    await page.waitForSelector('[data-wb-site-select] option[value="z"]');
+    await state.releaseTarget();
+    await page.waitForNetworkIdle({idleTime:100});
+    assert.equal(await page.$eval(scope,el=>el.value),'q');
+    await page.select(scope,'');
+    state.holdTarget=false;state.change=true;
+    await page.waitForSelector(send+':enabled');
+    await page.click(send);
+    await page.waitForSelector('[data-wb-site-select] option[value="x"]');
+    await page.waitForFunction(()=>document.querySelector('[data-wb-flow-error]').textContent.includes('再次发送'));
+    assert.equal(await page.$eval(input,el=>el.value),goal);
+    assert.equal(state.submissions.length,0);
     assert.deepEqual(state.errors,[]);
 });

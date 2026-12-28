@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web/actor"
 	"go_wp/pkg/web/safepath"
 )
 
@@ -46,8 +47,8 @@ func nextSchedule(clock, frequency string, weekday int, now time.Time) (time.Tim
 func scheduleFromInput(k aimodel.MemoryScope, req *aidto.ScheduleWriteReq, provider, model string, now time.Time) (*aimodel.Schedule, error) {
 	goal := strings.TrimSpace(req.Goal)
 	if goal == "" || len([]rune(goal)) > 2000 || RedactSensitiveText(goal) != goal || provider == "" || model == "" ||
-		(req.Workflow != "" && (k.ProjectID == "" || (req.Workflow != "operations" && req.Workflow != "seo" && req.Workflow != "proactive"))) ||
-		req.Workflow == "proactive" && (req.Frequency == "page_live" || req.Expert != "" && req.Expert != "none") {
+		(req.Workflow != "" && req.Workflow != "operations" && req.Workflow != "seo" && req.Workflow != "proactive") ||
+		req.Workflow == "proactive" && (k.ProjectID == "" || req.Frequency == "page_live" || req.Expert != "" && req.Expert != "none") {
 		return nil, ErrInvalidParam
 	}
 	day := req.Weekday
@@ -291,6 +292,11 @@ func (r DailyRunner) execute(ctx context.Context, item *aimodel.Schedule, manual
 		state = "denied"
 		return nil
 	}
+	if id := actor.From(ctx).ID; id != 0 && id != uid {
+		state = "denied"
+		return nil
+	}
+	ctx = actor.WithActor(ctx, actor.Actor{ID: uid})
 	active, err := r.States.AdminActive(ctx, uint64(uid))
 	if err != nil {
 		return err
@@ -430,11 +436,18 @@ func (r DailyRunner) execute(ctx context.Context, item *aimodel.Schedule, manual
 	// 经营报告使用工作台相同的流式供应商链路，外层巡检截止时间仍是总上限。
 	var emit func(StreamEvent)
 	var maxOutput int64
-	if item.Workflow == "operations" {
+	if scope.project == "" {
+		input += "\n当前为个人只读巡检。请仅使用用户提供的内容、已授权的个人技能和个人或平台资料，不得自行选择工程，不得编造指标或业务变更。"
+	}
+	if item.Workflow == "operations" && scope.project != "" {
 		// 推理与正文共用输出额度。模型目录仍然是硬上限；不指定推理参数，避免兼容重试。
 		maxOutput = 8192
 		input += "\n经营日报控制在400字以内，不展开思考过程。只列最重要的至多三项异常，合并同一原因的信号。每项写一组关键对照数字、一个可人工执行的建议及复查条件。无证据不推断、不重复列全表。经营行动以 signals 的完整 UTC 七日为准，其他日期范围仅作背景。lowStock 表示预留占满，不能写成低库存。订单、成交、流量变化不能直接归为同一原因，处理后须等次日起七个完整 UTC 日结束再复查。"
 		emit = func(StreamEvent) {}
+	}
+	input += "\n" + evidenceLimits
+	if directCopyRequested(item.Goal) {
+		input += directCopy
 	}
 	res, err := r.Sessions.SendMessageStream(runCtx, aidto.SendMessageReq{Scheduled: true, SessionKey: "wb-task:" + turn.ID, UserID: uid, ProviderKey: item.ProviderKey, Model: item.ModelID, Input: input, UserText: item.Goal, TurnAdvice: roleAdvice + evidence, Workflow: item.Workflow, MaxOutputTokens: maxOutput, ExecutionMode: ExecModeReadOnly}, emit)
 	if err != nil {

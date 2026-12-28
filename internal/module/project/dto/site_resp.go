@@ -29,8 +29,12 @@ const (
 	DomainApplyRevoked = "revoked"
 )
 
+// ActiveSiteName 只用于从已验证站点快照发现候选，不能代替工程内的授权查询。
+type ActiveSiteName struct{ ProjectID, ID, Name string }
+
 // HostBinding 是 Host Registry 快照中的不可变站点解析条目。
 type HostBinding struct {
+	SiteName         string `json:"-"`
 	ProjectID        string
 	SiteID           string
 	PrimaryHost      string

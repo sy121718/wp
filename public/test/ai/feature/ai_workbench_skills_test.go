@@ -511,11 +511,11 @@ func exerciseWorkbenchSkills(t *testing.T, paid bool) {
 	}
 	now := time.Now().UTC()
 	if err := rls.InProjectScope(ctx, db, project.ID, func(tx *gorm.DB) error {
-		return tx.Create(&skillmodel.RepositoryVersion{
-			ID: uuid.NewString(), ProjectID: project.ID, ActorID: 101, SkillKey: reuseRepoKey, Repository: "example/guide", Entry: "SKILL.md", Name: "版式参考", ContentHash: strings.Repeat("a", 64),
+		return skillmodel.New(db).CreatePreviewTx(tx, &skillmodel.RepositoryVersion{
+			ID: uuid.NewString(), Scope: skillmodel.Scope{ProjectID: project.ID}, ActorID: 101, SkillKey: reuseRepoKey, Repository: "example/guide", Entry: "SKILL.md", Name: "版式参考", ContentHash: strings.Repeat("a", 64),
 			Records:     skillmodel.RawJSON(`[{"file":"SKILL.md","line":1,"text":"键盘导览应保留焦点边框-7921"}]`),
 			InstalledAt: &now, ExpiresAt: now.Add(time.Hour), Offline: true, Generation: uuid.NewString(), Active: true, Enabled: true,
-		}).Error
+		})
 	}); err != nil {
 		t.Fatal(err)
 	}

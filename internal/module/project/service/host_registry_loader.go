@@ -90,6 +90,7 @@ func LoadHostBindings(ctx context.Context, db *gorm.DB, siteHTTPS bool) (map[str
 				out[d.Domain] = projectdto.HostBinding{
 					ProjectID:        p.ID,
 					SiteID:           st.ID,
+					SiteName:         st.Name,
 					PrimaryHost:      primary,
 					BaseURL:          scheme + "://" + primary,
 					SalesMode:        salesModeFromSettings(st.Settings),

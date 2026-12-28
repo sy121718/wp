@@ -5,21 +5,24 @@
 {{block body()}}
 {{canSaveDoc := canAccess("/admin/knowledge/documents/save", "POST")}}
 {{canDeleteDoc := canAccess("/admin/knowledge/documents/delete", "POST")}}
-{{hasActions := canDeleteDoc}}
 {{sel := .Selected}}
+{{canPublish := !sel && canAccess("/admin/knowledge/platform/save", "POST")}}
+{{canWithdraw := !sel && canAccess("/admin/knowledge/platform/delete", "POST")}}
+{{hasActions := canDeleteDoc || canWithdraw}}
 <div class="stack">
-    <header x-if="len(.Projects) > 1 || (sel && canSaveDoc)" class="page-head">
+    <header x-if="len(.Projects) > 0 || canSaveDoc || canPublish" class="page-head">
         <div class="page-actions">
-            <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/knowledge">
-                <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="kb-project" name="project" data-auto-submit :value="sel">
+            <form x-if="len(.Projects) > 0" class="page-context" method="get" action="/admin/knowledge">
+                <select x-field filter sr-only t:label="kbScope|知识范围" class="form-select" id="kb-project" name="project" data-auto-submit :value="sel">
+                    <option value="" t="kbPersonalAll">个人与平台</option>
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
-            <button x-if="sel && canSaveDoc" type="button" class="btn btn-primary" data-drawer-open="#tpl-kb-import" t:data-drawer-title="kbImport|导入文档" t="kbImport">导入文档</button>
+            <button x-if="canPublish" type="button" class="btn btn-ghost" data-drawer-open="#tpl-kb-public" t:data-drawer-title="kbPublish|发布平台文档" t="kbPublish">发布平台文档</button>
+            <button x-if="canSaveDoc" type="button" class="btn btn-primary" data-drawer-open="#tpl-kb-import" :data-drawer-title='sel ? t("kbImport", "导入文档") : t("kbAddPersonal", "导入个人文档")'>{{sel ? t("kbImport", "导入文档") : t("kbAddPersonal", "导入个人文档")}}</button>
         </div>
     </header>
 
-    {{if sel}}
     {{yield knowledgeNav(active="docs", project=sel)}}
     <section x-list-card t:title="kbDocuments|文档库">
         <table x-table class="data-table" :actions="hasActions" t:actionsLabel="uiColActions|操作" t:ariaLabel="kbDocuments|文档库">
@@ -34,14 +37,20 @@
 
                     {{range _, d := .Documents}}
                     <tr>
-                        <td t:data-label="kbDocTitle|标题">{{d.Title}}</td>
+                        {{scope := d.Scope ?? ""}}
+                        <td t:data-label="kbDocTitle|标题">{{yield knowledgeBadge(scope=scope)}} {{d.Title}}</td>
                         <td t:data-label="kbDocKey|文档键"><code>{{d.DocKey}}</code></td>
                         <td t:data-label="kbDocType|类型">{{d.DocType}}</td>
                         <td t:data-label="kbVersion|版本">{{d.VersionNo}}</td>
                         <td t:data-label="kbChunks|分块">{{d.ChunkCount}}</td>
                         <td t:data-label="kbUpdated|更新">{{d.UpdatedAt}}</td>
                         <td x-row-actions>
-                            <form x-action method="post" action="/admin/knowledge/documents/delete"
+                            <form x-if='scope == "platform" && canWithdraw' x-action method="post" action="/admin/knowledge/platform/delete"
+                                  t:confirm="kbWithdrawAsk|撤下后所有用户都将无法检索这篇平台文档，确认撤下？" reload>
+                                <input type="hidden" name="document_id" :value="d.ID">
+                                <button type="submit" class="btn btn-ghost" t="kbWithdraw">撤下</button>
+                            </form>
+                            <form x-if='scope != "platform" && canDeleteDoc' x-action method="post" action="/admin/knowledge/documents/delete"
                                   t:confirm="kbDeleteConfirm|删除后检索立即不可见，确认删除？" reload>
                                 <input type="hidden" name="project" :value="sel">
                                 <input type="hidden" name="document_id" :value="d.ID">
@@ -56,27 +65,28 @@
     </section>
 
     <template x-if="canSaveDoc" id="tpl-kb-import">
-        <form data-write method="post" action="/admin/knowledge/documents/save"
-              data-write-target="result" data-write-swap="innerHTML"
-              data-write-close="[data-drawer]" data-write-reload class="form-stack">
-            {{csrfField()}}
+        <form x-drawer method="post" id="kb-doc-form" action="/admin/knowledge/documents/save" reload close="[data-drawer]"
+              t:saveLabel="kbImport|导入文档" t:cancelLabel="uiActCancel|取消">
             <input type="hidden" name="project" :value="sel">
-            <div data-write-result aria-live="polite"></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="form-grid">
-                <input x-field t:label="kbDocKey|文档键" class="form-input" id="kb-doc-key" name="doc_key" maxlength="100" t:placeholder="kbDocKeyPh|留空自动生成；相同键追加版本">
-                <input x-field t:label="kbDocTitle|标题" class="form-input" id="kb-title" name="title" maxlength="200" required>
-                <input x-field t:label="kbSource|来源 URI" class="form-input" id="kb-source" name="source_uri" maxlength="2000" placeholder="https://...">
-            </div>
-            <textarea x-field t:label="kbContent|正文" class="form-textarea" id="kb-content" name="content" rows="10" required></textarea>
-            <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close t="uiActCancel">取消</button>
-                <button type="submit" class="btn btn-primary" t="kbImport">导入文档</button>
-            </div>
+            {{yield knowledgeFields(prefix="kb")}}
         </form>
     </template>
-    {{else}}
-    <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
-    {{end}}
+    <template x-if="canPublish" id="tpl-kb-public">
+        <form x-drawer method="post" id="kb-public-form" action="/admin/knowledge/platform/save" reload close="[data-drawer]"
+              t:saveLabel="kbPublish|发布平台文档" t:cancelLabel="uiActCancel|取消">
+            <p class="form-hint" t="kbPublicWarn">平台文档可被所有知识库读者检索。请先移除敏感信息，使用已有平台文档键会新增版本。</p>
+            {{yield knowledgeFields(prefix="kb-public")}}
+            <label class="form-check"><input type="checkbox" required> <span t="kbPublicAck">我已核对内容，确认向所有知识库读者公开。</span></label>
+        </form>
+    </template>
 </div>
+{{end}}
+
+{{block knowledgeFields(prefix)}}
+    <div class="form-grid">
+        <input x-field t:label="kbDocKey|文档键" class="form-input" :id='prefix + "-doc-key"' name="doc_key" maxlength="100" t:placeholder="kbDocKeyPh|留空自动生成；相同键追加版本">
+        <input x-field t:label="kbDocTitle|标题" class="form-input" :id='prefix + "-title"' name="title" maxlength="200" required>
+        <input x-field t:label="kbSource|来源 URI" class="form-input" :id='prefix + "-source"' name="source_uri" maxlength="2000" placeholder="https://...">
+    </div>
+    <textarea x-field t:label="kbContent|正文" class="form-textarea" :id='prefix + "-content"' name="content" rows="10" required></textarea>
 {{end}}

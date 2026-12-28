@@ -27,13 +27,17 @@
             </li>
         </ol>
     </details>
-    <form x-if='canAccess("/admin/ai/skills/toggle", "POST") && canAccess("/admin/ai/skills", "GET") && canAccess("/api/project/list", "GET")'
+    <form x-if='canAccess("/admin/ai/skills/toggle", "POST") && canAccess("/admin/ai/skills", "GET") && (.Project == "" || canAccess("/api/project/list", "GET"))'
           data-write method="post" action="/admin/ai/skills/install" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-stack">
         {{csrfField()}}
         <input type="hidden" name="project" :value=".Project">
         <input type="hidden" name="skill" :value=".Skill">
         <input type="hidden" name="version" :value=".Version">
+        {{if .Project}}
         <p class="form-hint" t="skRepoConfirm">仅当前工程可用。首次导入会启用，更新会保留启停状态。工作台使用时，相关片段会发给当前模型供应商。请在 20 分钟内确认。</p>
+        {{else}}
+        <p class="form-hint" t="skPersonalSave">仅当前账号可用。首次导入会启用，更新会保留启停状态。工作台使用时，相关片段会发给当前模型供应商。请在 20 分钟内确认。</p>
+        {{end}}
         <button type="submit" class="btn btn-primary" t="skRepoInstall">确认导入此版本</button>
         <p class="form-hint" data-write-status role="status" hidden></p>
         <div data-write-result aria-live="polite"></div>

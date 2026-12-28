@@ -24,12 +24,13 @@ import (
 	knowledgedto "go_wp/internal/module/knowledge/dto"
 	knowledgeenums "go_wp/internal/module/knowledge/enums"
 	knowledgemodel "go_wp/internal/module/knowledge/model"
-	projectcontract "go_wp/internal/module/project/contract"
+
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/queue"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/web/actor"
 )
 
 func validateUUIDParam(raw string) error {
@@ -89,51 +90,67 @@ type EmbeddingAI interface {
 	ListProviders(ctx context.Context) ([]aicontract.Provider, error)
 }
 
-// Service 是工程级知识库。
+// Service 处理个人、平台与工程知识库。
 type Service struct {
-	m        *knowledgemodel.Model
-	projects projectcontract.ProjectLister
-	ai       EmbeddingAI
+	m               *knowledgemodel.Model
+	projects        ProjectDirectory
+	ai              EmbeddingAI
+	canListProjects func(int64) (bool, error)
+	canPublish      func(int64) (bool, error)
 }
 
 // New 构造知识库服务。
-func New(db *gorm.DB, projects projectcontract.ProjectLister) *Service {
+func New(db *gorm.DB, projects ProjectDirectory) *Service {
 	return &Service{m: knowledgemodel.New(db), projects: projects}
 }
 
 // KnowledgeLinkDeps 是知识库的晚接依赖：embedding 端口缺失时走 keyword/trgm。
 type KnowledgeLinkDeps struct {
-	AI EmbeddingAI
+	AI              EmbeddingAI
+	CanListProjects func(int64) (bool, error)
+	CanPublish      func(int64) (bool, error)
 }
 
 // Link 接齐知识库的晚接端口。
 func (s *Service) Link(d KnowledgeLinkDeps) {
-	if s == nil || d.AI == nil {
+	if s == nil {
 		return
 	}
-	s.ai = d.AI
+	if d.AI != nil {
+		s.ai = d.AI
+	}
+	if d.CanListProjects != nil {
+		s.canListProjects = d.CanListProjects
+	}
+	if d.CanPublish != nil {
+		s.canPublish = d.CanPublish
+	}
 }
 
 // Page 返回知识文档库页的工程选择与文档列表。
 func (s *Service) Page(ctx context.Context, projectID string) (*knowledgedto.KnowledgePageResp, error) {
-	projects, err := s.projectOptions(ctx)
+	projects, err := s.projectOptions(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	selected := selectedProject(projects, projectID)
+	selected := strings.TrimSpace(projectID)
 	resp := &knowledgedto.KnowledgePageResp{
 		Projects: projects, Selected: selected, Documents: []knowledgedto.DocumentRow{},
 	}
+	var rows []knowledgemodel.DocumentRow
 	if selected == "" {
-		return resp, nil
+		rows, err = accountTx(ctx, s, false, func(tx *gorm.DB, uid int64) ([]knowledgemodel.DocumentRow, error) {
+			return knowledgemodel.ListAccountTx(tx, uid, 200)
+		})
+	} else {
+		rows, err = s.m.ListDocuments(ctx, selected, 200)
 	}
-	rows, err := s.m.ListDocuments(ctx, selected, 200)
 	if err != nil {
 		return nil, err
 	}
 	for _, row := range rows {
 		resp.Documents = append(resp.Documents, knowledgedto.DocumentRow{
-			ID: row.ID, DocKey: row.DocKey, Title: row.Title, DocType: row.DocType,
+			Scope: knowledgeScope(selected, "", row.OwnerID), ID: row.ID, DocKey: row.DocKey, Title: row.Title, DocType: row.DocType,
 			VersionNo: row.VersionNo, ChunkCount: row.ChunkCount, SourceURI: row.SourceURI,
 			UpdatedAt: row.UpdateTime.Format("2006-01-02 15:04"),
 		})
@@ -143,12 +160,19 @@ func (s *Service) Page(ctx context.Context, projectID string) (*knowledgedto.Kno
 
 // RetrievalPage 返回检索测试页的工程选择与检索能力。
 func (s *Service) RetrievalPage(ctx context.Context, projectID string) (*knowledgedto.KnowledgeRetrievalPageResp, error) {
-	projects, err := s.projectOptions(ctx)
+	projects, err := s.projectOptions(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	selected := selectedProject(projects, projectID)
-	vectorAvailable, _ := s.m.VectorAvailable(ctx)
+	selected := strings.TrimSpace(projectID)
+	var vectorAvailable bool
+	if selected == "" {
+		if _, err := accountIdentity(ctx); err != nil {
+			return nil, err
+		}
+	} else {
+		vectorAvailable, _ = s.m.VectorAvailable(ctx)
+	}
 	return &knowledgedto.KnowledgeRetrievalPageResp{
 		Projects: projects, Selected: selected, VectorAvailable: vectorAvailable,
 	}, nil
@@ -156,7 +180,7 @@ func (s *Service) RetrievalPage(ctx context.Context, projectID string) (*knowled
 
 // VectorsPage 返回向量空间页的工程、空间与供应商。
 func (s *Service) VectorsPage(ctx context.Context, projectID string) (*knowledgedto.KnowledgeVectorsPageResp, error) {
-	projects, err := s.projectOptions(ctx)
+	projects, err := s.projectOptions(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
@@ -207,33 +231,22 @@ func selectedProject(projects []knowledgedto.ProjectOption, projectID string) st
 	return selected
 }
 
-func (s *Service) projectOptions(ctx context.Context) ([]knowledgedto.ProjectOption, error) {
-	if s.projects == nil {
-		return nil, nil
-	}
-	list, err := s.projects.List(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]knowledgedto.ProjectOption, 0, len(list))
-	for _, project := range list {
-		out = append(out, knowledgedto.ProjectOption{ID: project.ID, Name: project.Name})
-	}
-	return out, nil
-}
-
 // Import 导入或追加一个文档版本；相同 doc_key 生成新版本。
 func (s *Service) Import(ctx context.Context, req *knowledgedto.KnowledgeImportReq) error {
+	return s.importDocument(ctx, req, false)
+}
+
+func (s *Service) importDocument(ctx context.Context, req *knowledgedto.KnowledgeImportReq, platform bool) error {
 	if req == nil {
 		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
 	}
 	projectID := strings.TrimSpace(req.Project)
 	title := strings.TrimSpace(req.Title)
 	content := strings.TrimSpace(req.Content)
-	if projectID == "" || title == "" || content == "" || len(content) > documentLimit {
+	if title == "" || content == "" || len(content) > documentLimit {
 		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
 	}
-	if err := validateUUIDParam(projectID); err != nil {
+	if err := s.authorizeProject(ctx, projectID); err != nil {
 		return err
 	}
 	docKey := strings.TrimSpace(req.DocKey)
@@ -245,19 +258,6 @@ func (s *Service) Import(ctx context.Context, req *knowledgedto.KnowledgeImportR
 	}
 	hash := sha256.Sum256([]byte(content))
 	contentHash := hex.EncodeToString(hash[:])
-	existing, err := s.m.DocumentByKey(ctx, projectID, docKey)
-	if err != nil {
-		return err
-	}
-	if existing != nil && existing.DeletedAt == nil {
-		current, err := s.m.CurrentVersion(ctx, projectID, existing.ID)
-		if err != nil {
-			return err
-		}
-		if current != nil && current.ContentSHA256 == contentHash {
-			return nil
-		}
-	}
 	sourceURI := strings.TrimSpace(req.SourceURI)
 	docType := strings.TrimSpace(req.DocType)
 	if docType == "" {
@@ -272,23 +272,39 @@ func (s *Service) Import(ctx context.Context, req *knowledgedto.KnowledgeImportR
 		ContentSHA256: contentHash, SourceURI: sourceURI, ObservedAt: s.now(),
 	}
 	chunks := buildChunks(projectID, content)
-	return s.m.SaveVersion(ctx, projectID, doc, version, chunks)
+	if projectID == "" {
+		return s.saveAccount(ctx, platform, doc, version, chunks)
+	}
+	err := s.m.SaveVersion(ctx, projectID, doc, version, chunks)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeMissing)
+	}
+	return err
 }
 
 // Delete 软删除文档；后续检索立即不可见。
 func (s *Service) Delete(ctx context.Context, projectID, documentID string) error {
+	return s.deleteDocument(ctx, projectID, documentID, false)
+}
+
+func (s *Service) deleteDocument(ctx context.Context, projectID, documentID string, platform bool) error {
 	projectID = strings.TrimSpace(projectID)
 	documentID = strings.TrimSpace(documentID)
-	if projectID == "" || documentID == "" {
-		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
-	}
-	if err := validateUUIDParam(projectID); err != nil {
-		return err
-	}
 	if err := validateUUIDParam(documentID); err != nil {
 		return err
 	}
-	deleted, err := s.m.SoftDelete(ctx, projectID, documentID)
+	var deleted bool
+	var err error
+	if projectID == "" {
+		deleted, err = accountTx(ctx, s, platform, func(tx *gorm.DB, owner int64) (bool, error) {
+			return knowledgemodel.DeleteAccountTx(tx, owner, documentID)
+		})
+	} else {
+		if err := s.authorizeProject(ctx, projectID); err != nil {
+			return err
+		}
+		deleted, err = s.m.SoftDelete(ctx, projectID, documentID)
+	}
 	if err != nil {
 		return mapRLSErr(err)
 	}
@@ -303,10 +319,15 @@ func (s *Service) Search(ctx context.Context, req knowledgecontract.SearchReq) (
 	projectID := strings.TrimSpace(req.ProjectID)
 	siteID := strings.TrimSpace(req.SiteID)
 	query := strings.TrimSpace(req.Query)
-	if projectID == "" || query == "" {
+	if (projectID == "" && siteID != "") || query == "" {
 		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
 	}
-	if err := validateUUIDParam(projectID); err != nil {
+	// 访客客服和工程后台任务由服务端确定工程。仅允许原有非空工程契约，仍按工程 RLS 和站点条件过滤。
+	if projectID != "" && actor.From(ctx).System() && s.projects != nil {
+		if err := validateUUIDParam(projectID); err != nil {
+			return nil, err
+		}
+	} else if err := s.authorizeProject(ctx, projectID); err != nil {
 		return nil, err
 	}
 	if siteID != "" {
@@ -325,7 +346,16 @@ func (s *Service) Search(ctx context.Context, req knowledgecontract.SearchReq) (
 	if req.NaturalLanguage {
 		terms = chinesePhrases(query)
 	}
-	rows, err := s.m.SearchChunksScoped(ctx, projectID, siteID, knowledgemodel.ChunkQuery{Text: query, Limit: limit, IncludeTitle: req.NaturalLanguage, Phrases: terms})
+	search := knowledgemodel.ChunkQuery{Text: query, Limit: limit, IncludeTitle: req.NaturalLanguage, Phrases: terms}
+	var rows []knowledgemodel.SearchHit
+	var err error
+	if projectID == "" {
+		rows, err = accountTx(ctx, s, false, func(tx *gorm.DB, uid int64) ([]knowledgemodel.SearchHit, error) {
+			return knowledgemodel.SearchAccountTx(tx, uid, search)
+		})
+	} else {
+		rows, err = s.m.SearchChunksScoped(ctx, projectID, siteID, search)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -336,7 +366,7 @@ func (s *Service) Search(ctx context.Context, req knowledgecontract.SearchReq) (
 			sid = *row.SiteID
 		}
 		hits = append(hits, knowledgecontract.Hit{
-			DocumentID: row.DocumentID, SiteID: sid, SourceType: row.DocType,
+			Scope: knowledgeScope(projectID, sid, row.OwnerID), DocumentID: row.DocumentID, SiteID: sid, SourceType: row.DocType,
 			DocKey: row.DocKey, Title: row.Title,
 			DocumentVersionID: row.DocumentVersionID, VersionNo: row.VersionNo,
 			ChunkID: row.ChunkID, ChunkNo: row.ChunkNo,
@@ -349,12 +379,17 @@ func (s *Service) Search(ctx context.Context, req knowledgecontract.SearchReq) (
 
 // SearchPage 返回页面检索结果；mode=hybrid 时失败会回退 keyword。
 func (s *Service) SearchPage(ctx context.Context, projectID, query, mode string) (*knowledgedto.KnowledgeSearchResp, error) {
+	if s.canListProjects != nil {
+		if _, err := accountIdentity(ctx); err != nil {
+			return nil, err
+		}
+	}
 	query = strings.TrimSpace(query)
 	keywordHits, err := s.Search(ctx, knowledgecontract.SearchReq{ProjectID: projectID, Query: query, Limit: 20})
 	if err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(mode) == "hybrid" && s.ai != nil {
+	if strings.TrimSpace(projectID) != "" && strings.TrimSpace(mode) == "hybrid" && s.ai != nil {
 		if vectorHits, verr := s.hybridHits(ctx, projectID, query); verr == nil && len(vectorHits) > 0 {
 			keywordHits = mergeKnowledgeHits(vectorHits, keywordHits, 20)
 			mode = "hybrid"
@@ -370,7 +405,7 @@ func (s *Service) SearchPage(ctx context.Context, projectID, query, mode string)
 	}
 	for _, hit := range keywordHits {
 		out.Hits = append(out.Hits, knowledgedto.SearchHitRow{
-			DocumentID: hit.DocumentID, Title: hit.Title, DocKey: hit.DocKey,
+			Scope: hit.Scope, DocumentID: hit.DocumentID, Title: hit.Title, DocKey: hit.DocKey,
 			VersionNo: hit.VersionNo, ChunkNo: hit.ChunkNo, StartOffset: hit.StartOffset,
 			EndOffset: hit.EndOffset, Snippet: hit.Snippet,
 		})
@@ -383,6 +418,9 @@ func (s *Service) SaveSpace(ctx context.Context, req *knowledgedto.EmbeddingSpac
 	if req == nil || strings.TrimSpace(req.Project) == "" || strings.TrimSpace(req.SpaceKey) == "" ||
 		strings.TrimSpace(req.Name) == "" || req.ProviderID <= 0 || strings.TrimSpace(req.Model) == "" {
 		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
+	}
+	if err := s.authorizeProject(ctx, req.Project); err != nil {
+		return err
 	}
 	if s.ai == nil {
 		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)
@@ -409,9 +447,6 @@ func (s *Service) SaveSpace(ctx context.Context, req *knowledgedto.EmbeddingSpac
 		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
 	}
 	projectID := strings.TrimSpace(req.Project)
-	if err := validateUUIDParam(projectID); err != nil {
-		return err
-	}
 	spaceKey := strings.TrimSpace(req.SpaceKey)
 	existing, err := s.m.SpaceByKey(ctx, projectID, spaceKey)
 	if err != nil {
@@ -483,7 +518,7 @@ func (s *Service) EnqueueBuildSpace(ctx context.Context, projectID, spaceID stri
 	if projectID == "" || spaceID == "" {
 		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
 	}
-	if err := validateUUIDParam(projectID); err != nil {
+	if err := s.authorizeProject(ctx, projectID); err != nil {
 		return nil, err
 	}
 	if err := validateUUIDParam(spaceID); err != nil {
@@ -530,7 +565,7 @@ func (s *Service) BuildSpaceStatus(ctx context.Context, projectID, spaceID strin
 	if projectID == "" || spaceID == "" {
 		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
 	}
-	if err := validateUUIDParam(projectID); err != nil {
+	if err := s.authorizeProject(ctx, projectID); err != nil {
 		return nil, err
 	}
 	if err := validateUUIDParam(spaceID); err != nil {
@@ -587,6 +622,9 @@ func (s *Service) markSpaceStatusIfClaimedDetached(ctx context.Context, projectI
 
 // BuildSpace 为当前分块生成 embedding 并经 claimTime 围栏原子写入 HNSW 索引表。
 func (s *Service) BuildSpace(ctx context.Context, projectID, spaceID string) error {
+	if err := s.authorizeProject(ctx, projectID); err != nil {
+		return err
+	}
 	return s.buildSpace(ctx, projectID, spaceID, false)
 }
 
@@ -747,7 +785,7 @@ func (s *Service) hybridHits(ctx context.Context, projectID, query string) ([]kn
 	hits := make([]knowledgecontract.Hit, 0, len(rows))
 	for _, row := range rows {
 		hits = append(hits, knowledgecontract.Hit{
-			DocumentID: row.DocumentID, DocKey: row.DocKey, Title: row.Title,
+			Scope: "project", DocumentID: row.DocumentID, DocKey: row.DocKey, Title: row.Title,
 			DocumentVersionID: row.DocumentVersionID, VersionNo: row.VersionNo,
 			ChunkID: row.ChunkID, ChunkNo: row.ChunkNo, StartOffset: row.StartOffset,
 			EndOffset: row.EndOffset, Snippet: snippetOf(row.Content, query),

@@ -113,4 +113,16 @@ func TestProactiveFixture(t *testing.T) {
 		t.Fatal(err)
 	}
 	save("active-dashboard", html)
+	data["ActiveProjectID"] = ""
+	for _, mode := range []string{"optional", "personal"} {
+		data["canAccess"] = func(path string, method ...string) bool { return mode != "personal" || path != "/api/project/list" }
+		html, err = render(t, newAdminTestSet(), "admin/dashboard", data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(html, "data-wb-skill-list") || !strings.Contains(html, "data-ai-target=") {
+			t.Fatal("个人空间缺失技能或范围预检")
+		}
+		save(mode+"-dashboard", html)
+	}
 }

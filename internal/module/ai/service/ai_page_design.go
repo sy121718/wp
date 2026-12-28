@@ -3,12 +3,11 @@ package aiservice
 import (
 	"context"
 	"fmt"
-	aidto "go_wp/internal/module/ai/dto"
-	"go_wp/pkg/enums"
 	"slices"
 	"strings"
 
-	"go_wp/internal/module/ai/prompt"
+	aidto "go_wp/internal/module/ai/dto"
+	"go_wp/pkg/enums"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -66,13 +65,13 @@ func inferIndustry(text string) industryTopic {
 	return best
 }
 
-// pageAdvice 自动执行工程技能。资料检索只读管理员有权读取的工程级设计文档。
+// pageAdvice 只执行当前范围的技能，不从可见工程列表推断设计资料的来源。
 func (s *Service) pageAdvice(ctx context.Context, uid int64, project, input string, required bool) (string, error) {
 	scope, err := s.workbenchScope(ctx, uid, project, "", false)
 	if err != nil {
 		return "", err
 	}
-	if !scope.ListProjects || !scope.ListSkills || !scope.RunSkills {
+	if s.pages.Context == nil || !scope.ListSkills || !scope.RunSkills {
 		// 普通聊天只给方案时，文本里的设计意图不构成运行技能的授权。
 		if !required {
 			return "", nil
@@ -81,15 +80,6 @@ func (s *Service) pageAdvice(ctx context.Context, uid int64, project, input stri
 	}
 	port := s.pages.Context
 	project = scope.project
-	if project == "" && len(scope.projects) == 1 {
-		project = scope.projects[0].ID
-	}
-	if project == "" {
-		// 尚未定位工程时不读取任何工程知识或写技能快照。
-		guide, _ := prompt.Manual("page_design")
-		return guide + "\n先明确目标工程。SEO 要求首屏匹配意图，单一主标题，填写标题、摘要和焦点词。", nil
-	}
-	scope.project = project
 	available, err := s.workbenchSkills(ctx, scope)
 	if err != nil {
 		return "", err
@@ -118,7 +108,7 @@ func (s *Service) pageAdvice(ctx context.Context, uid int64, project, input stri
 			}
 			continue
 		}
-		raw, err := port.RunSkill(ctx, project, name, string(params), uint64(uid))
+		raw, err := port.RunSkill(scope.acting(ctx), project, name, string(params), uint64(uid))
 		if err != nil {
 			return "", err
 		}
@@ -137,7 +127,7 @@ func (s *Service) pageAdvice(ctx context.Context, uid int64, project, input stri
 	if !scope.ReadKnowledge {
 		return b.String(), nil
 	}
-	snippet, err := port.RecallDesign(ctx, project, topic.key, topic.query)
+	snippet, err := port.RecallDesign(scope.acting(ctx), project, topic.key, topic.query)
 	if err != nil {
 		return "", err
 	}

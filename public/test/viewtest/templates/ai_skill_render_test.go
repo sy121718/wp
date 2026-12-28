@@ -121,5 +121,15 @@ func TestRepositoryPreviewEscapeAndHistory(t *testing.T) {
 		if strings.Contains(out, "<script>unsafe") {
 			t.Fatal("预览包含原始脚本")
 		}
+		data["canAccess"] = func(path string, _ ...string) bool { return path != "/api/project/list" }
+		data["Project"], data["Selected"], data["Projects"] = "", "", []skilldto.ProjectOption{}
+		personal, err := render(t, reviewSet(t), "admin/ai/skills.html", data)
+		if err != nil || strings.Contains(personal, `id="skill-project"`) || !strings.Contains(personal, "data-repo-import") || !strings.Contains(personal, "data-skill-run") {
+			t.Fatal("个人空间不应要求工程列表权限", lang, err)
+		}
+		preview, err := render(t, reviewSet(t), "admin/ai/components/skill_preview.html", data)
+		if err != nil || !strings.Contains(preview, `action="/admin/ai/skills/install"`) {
+			t.Fatal("个人预览缺少确认入口", lang, err)
+		}
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -75,6 +76,22 @@ func repositoryAdvice(slug, query string) string {
 	}
 	return guide
 }
+
+const evidenceLimits = "产品特性只能引用用户本次明确提供或成功检索到的事实。不得用常识、品类惯例或技能示例补充性能、手感、兼容性、安装方式、效果或购买承诺。证据不足时删去相关描述或改为选购时需要核对的问题。"
+
+var shortCopy = regexp.MustCompile(`(?i)(?:[0-9一二三四五六七八九十百两]+\s*(?:个?字|句|行)|一句话|短句|短文|简短|精简|广告语|仅输出正文|只要正文|\b(?:one[- ](?:sentence|line)|short (?:copy|description|blurb)|[0-9]+[- ](?:words?|characters?|sentences?))\b)`)
+
+// 简短要求只约束用户指定的成品，明确要求的配套交付仍需保留。
+func directCopyRequested(text string) bool {
+	goal, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(text)), "\n")
+	if !shortCopy.MatchString(goal) {
+		return false
+	}
+	goal = negativeClause.ReplaceAllString(goal, "")
+	return !mentions(goal, "简报", "详报", "审核意见", "复核意见", "对照表", "大纲", "证据清单", "brief and", "and a brief", "and an outline", "with a brief")
+}
+
+const directCopy = "用户已指定成品格式。只输出用户要求的短文或句子，遵守句数和字数上限，连标点一并计数，输出前自行核减。不要加标题、简报、来源清单、报告、步骤或后续建议。依据不足就缩短，不能凑字。"
 
 func isAnalysisSkill(key string) bool {
 	_, ok := skillGuidance[key]
@@ -306,7 +323,7 @@ func (r *workflowRun) runAnalysis(ctx context.Context) (string, error) {
 			return "", err
 		}
 		bounded, cancel := context.WithTimeout(ctx, 15*time.Second)
-		raw, runErr := assistant.pages.Context.RunSkill(bounded, scope.project, key, params, uint64(r.req.UserID))
+		raw, runErr := assistant.pages.Context.RunSkill(scope.acting(bounded), scope.project, key, params, uint64(r.req.UserID))
 		cancel()
 		var report string
 		if runErr == nil {
@@ -325,6 +342,9 @@ func (r *workflowRun) runAnalysis(ctx context.Context) (string, error) {
 			return "", err
 		}
 		guidance := skillGuidance[key]
+		if key == writerSkill && directCopyRequested(r.req.UserText) {
+			guidance = directCopy
+		}
 		if repositoryToolPattern.MatchString(key) {
 			guidance = repositoryAdvice(available[index].Name, m.Query)
 		}
@@ -332,6 +352,9 @@ func (r *workflowRun) runAnalysis(ctx context.Context) (string, error) {
 			guidance = "将编辑简报的核实项放进素材清单。每个页面区块直接交付面向访客的原创文案，避免重复同一组规格，删去未经证实的主张。访客文案中不含编辑说明、待补项、审核或发布状态。"
 		}
 		contextText.WriteString("\n" + WrapUntrustedData(key, report) + "\n" + guidance + "\n")
+	}
+	if directCopyRequested(r.req.UserText) && r.req.SkillKey != auditSkill {
+		return contextText.String() + "\n" + evidenceLimits + directCopy, nil
 	}
 	contextText.WriteString("\n复用已给出的检测结果，直接给出结论与证据，不重复推导或逐项复述输入。优先处理影响最大的三项，合并重复建议。除非要求完整长文，正文控制在 800 字以内。")
 	return contextText.String(), nil

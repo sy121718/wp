@@ -1,3 +1,4 @@
+import { checkTarget } from './ai-target.js';
 import { isRoleMatch } from './ai-role.js';
 import { bindGuide } from './ai-fab-guide.js';
 import { readModelChoice } from './ai-model-choice.js';
@@ -50,6 +51,8 @@ import { readModelChoice } from './ai-model-choice.js';
         /** 在途请求的取消句柄。 */
         __fabAbort?: AbortController | null;
         __fabScope?: string | null;
+        __checkingTarget?:boolean;
+        __confirmTarget?:string;
         __fabSelection?: { range: Range; url: string };
         __fabQuote?: { text: string; url: string };
     }
@@ -482,6 +485,7 @@ import { readModelChoice } from './ai-model-choice.js';
         if (scope === root.__fabScope) return;
         if (root.__fabScope !== undefined) resetQuote(root);
         root.__fabScope = scope;
+        root.__confirmTarget=undefined;
         root.__fabAbort?.abort();
         turnsOf(root)?.replaceChildren();
         clearImages(root);
@@ -997,7 +1001,7 @@ import { readModelChoice } from './ai-model-choice.js';
         var input = found;
         var text = input.value.trim();
         const endpoint = root.dataset.aiFabUrl;
-        if (!text || !endpoint || root.__fabAbort) return;
+        if (!text || !endpoint || root.__fabAbort || root.__checkingTarget) return;
         const launch = root.__fabGuide?.launch;
         if (launch?.active()) {
             if (!launch.context()) {
@@ -1040,6 +1044,34 @@ import { readModelChoice } from './ai-model-choice.js';
             listTargets(root);
             return;
         }
+        const scope=root.__fabScope;
+        const params=new URLSearchParams(scope);
+        const guide = !targets.length && root.__fabGuide?.context(text);
+        let display=text;
+        if(root.dataset.aiTarget && !guide && !launch?.active() && !targets.length && !root.__fabQuote && !imagesOf(root).length){
+            root.__checkingTarget=true;
+            try{
+                const target=await checkTarget(root,text,params.get('projectId')||'',params.get('siteId')||'');
+                if(!root.isConnected || currentScope()!==scope || input.value.trim()!==text || root.__fabQuote || imagesOf(root).length ||
+                    targetOf(root)?.value || selectedModel(root).changed || launch?.active())return;
+                if(target){
+                    const label=[target.projectName,target.siteName].filter(Boolean).join(' / ');
+                    const key=JSON.stringify([scope,text,target]);
+                    if(!target.readOnly && root.__confirmTarget!==key){
+                        root.__confirmTarget=key;
+                        setState(root,label+' · '+(root.dataset.targetConfirm||''));return;
+                    }
+                    params.set('projectId',target.projectId);
+                    params.set('siteId',target.siteId);
+                    if(target.readOnly)params.set('readOnly','true');
+                    display=label+' · '+text;
+                }
+            } catch(err){
+                if(currentScope()===scope && input.value.trim()===text)setState(root,typeof err==='string'?err:root.dataset.aiFabScopeError||'');
+                return;
+            } finally {root.__checkingTarget=false;}
+        }
+        root.__confirmTarget=undefined;
         var draft = text;
 
         // 图片在**发出去之前**先取快照，且必须取在 beginTurn 之前：
@@ -1049,7 +1081,7 @@ import { readModelChoice } from './ai-model-choice.js';
         var pendingImages = imagesOf(root);
         var imageLabels = pendingImages.map(function (it) { return it.label; });
 
-        var cur = beginTurn(root, draft, imageLabels);
+        var cur = beginTurn(root, display, imageLabels);
         if (!cur) { return; }
         var turn: FabTurn = cur;
         setState(root, root.getAttribute('data-thinking-label') || '');
@@ -1062,9 +1094,7 @@ import { readModelChoice } from './ai-model-choice.js';
         var controller = new AbortController();
         root.__fabAbort = controller;
 
-        const scope = root.__fabScope;
-        var params = new URLSearchParams(scope);
-        const guide = !targets.length && root.__fabGuide?.context(text);
+
         if (targets.length) params.set('writing', 'true');
         if (!targets.length && !guide && root.querySelector<HTMLInputElement>('[data-ai-fab-auto-role]')?.checked === false) {
             params.set('disableAutoRole', 'true');
@@ -1258,7 +1288,7 @@ import { readModelChoice } from './ai-model-choice.js';
                     ask(root);
                 });
                 // 输入框随内容增高（概览页把它压到一行高，长问题要能自己撑开）。
-                input.addEventListener('input', function () { autoGrow(input); });
+                input.addEventListener('input', function () { root.__confirmTarget=undefined; autoGrow(input); });
                 autoGrow(input);
             }
 

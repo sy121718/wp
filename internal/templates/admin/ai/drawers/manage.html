@@ -6,7 +6,7 @@
 <section id="ai-manager" data-drawer-fragment data-ai-manager :data-project="q.ProjectID" :data-site="q.SiteID" class="aim">
     <header class="aim-header">
         <div class="aim-scope">
-            {{if q.ProjectID == ""}}{{t("aiManageGlobal", "全局")}}{{else}}{{.ProjectName}}{{if q.SiteID != ""}} / {{.SiteName}}{{end}}{{end}}
+            {{if q.ProjectID == ""}}{{t("aiMySpace", "个人空间")}}{{else}}{{.ProjectName}}{{if q.SiteID != ""}} / {{.SiteName}}{{end}}{{end}}
         </div>
         <button type="button" class="btn btn-sm btn-ghost" data-manager-refresh
                 :data-read-src='queryURL(base, "page", page.Page)' data-read-target="#ai-manager" data-read-swap="outerHTML" t="aiManageRefresh">刷新</button>

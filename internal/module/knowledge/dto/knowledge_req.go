@@ -7,7 +7,7 @@ type KnowledgePageQuery struct {
 
 // KnowledgeImportReq 是导入/追加知识文档版本的请求。
 type KnowledgeImportReq struct {
-	Project   string `form:"project" binding:"required"`
+	Project   string `form:"project" binding:"omitempty,uuid"`
 	DocKey    string `form:"doc_key" binding:"omitempty,max=100"`
 	Title     string `form:"title" binding:"required,max=200"`
 	DocType   string `form:"doc_type" binding:"omitempty,max=50"`
@@ -17,7 +17,7 @@ type KnowledgeImportReq struct {
 
 // KnowledgeDeleteReq 是软删除文档的请求。
 type KnowledgeDeleteReq struct {
-	Project    string `form:"project" binding:"required"`
+	Project    string `form:"project" binding:"omitempty,uuid"`
 	DocumentID string `form:"document_id" binding:"required"`
 }
 

@@ -4,20 +4,20 @@ import "mime/multipart"
 
 // SkillPageQuery 是 Skills 页的工程查询串。
 type SkillPageQuery struct {
-	Project    string `form:"project"`
+	Project    string `form:"project" binding:"omitempty,uuid"`
 	Repository string `form:"repository" binding:"max=512"`
 }
 
 // SkillToggleReq 是启停技能的请求。
 type SkillToggleReq struct {
-	Project string `form:"project" binding:"required"`
+	Project string `form:"project" binding:"omitempty,uuid"`
 	Skill   string `form:"skill" binding:"required,max=100"`
 	Enabled string `form:"enabled" binding:"required,oneof=true false"`
 }
 
 // SkillRunReq 是运行技能的请求；分析技能也接受纯文本。
 type SkillRunReq struct {
-	Project string `form:"project" binding:"required"`
+	Project string `form:"project" binding:"omitempty,uuid"`
 	Skill   string `form:"skill" binding:"required,max=100"`
 	Params  string `form:"params" binding:"omitempty,max=32000"`
 }
@@ -66,13 +66,13 @@ type AnalysisMetric struct {
 }
 
 type RepositoryPreviewReq struct {
-	Project    string                  `form:"project" binding:"required,uuid"`
+	Project    string                  `form:"project" binding:"omitempty,uuid"`
 	Repository string                  `form:"repository" binding:"required,max=512"`
 	Archive    []*multipart.FileHeader `form:"archive" binding:"max=1"`
 }
 
 type RepositoryActivateReq struct {
-	Project    string `form:"project" binding:"required,uuid"`
+	Project    string `form:"project" binding:"omitempty,uuid"`
 	Skill      string `form:"skill" binding:"required,max=100"`
 	Version    string `form:"version" binding:"required,uuid"`
 	Generation string `form:"generation" binding:"omitempty,uuid"`

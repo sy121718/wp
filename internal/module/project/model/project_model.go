@@ -63,6 +63,13 @@ func (m *Model) CreateTx(ctx context.Context, tx *gorm.DB, e *ProjectEntity) err
 	return tx.WithContext(ctx).Create(e).Error
 }
 
+// ListProjectOptions 仅查询授权范围选择所需的工程标识与名称。
+func (m *Model) ListProjectOptions(ctx context.Context) ([]struct{ ID, Name string }, error) {
+	var rows []struct{ ID, Name string }
+	err := m.DB(ctx).Model(&ProjectEntity{}).Select("id,name").Order("create_time ASC").Find(&rows).Error
+	return rows, err
+}
+
 func (m *Model) ListAll(ctx context.Context) (list []ProjectEntity, err error) {
 	err = m.DB(ctx).Order("create_time ASC").Find(&list).Error
 	return list, err

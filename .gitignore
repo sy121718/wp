@@ -216,6 +216,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/ai-skill.js
 /internal/templates/static/js/ui/ai-skill.js.gz
 /internal/templates/static/js/ui/ai-stream.js
+/internal/templates/static/js/ui/ai-target.js
 /internal/templates/static/js/ui/analytics-view.js
 /internal/templates/static/js/ui/customer_pick.js
 /internal/templates/static/js/ui/dashboard-counters.js

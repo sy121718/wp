@@ -422,6 +422,7 @@ INSERT INTO public.sys_casbin_rule VALUES
 
 INSERT INTO public.sys_casbin_rule VALUES
 	(402, 'p', '1', '/admin/knowledge', 'GET', 'kb:read', NULL, NULL),
+	(19156, 'p', '1', '/admin/knowledge/platform/save', 'POST', 'kb:platform', NULL, NULL),
 	(403, 'p', '1', '/admin/knowledge/documents/save', 'POST', 'kb:write', NULL, NULL),
 	(404, 'p', '1', '/admin/knowledge/documents/delete', 'POST', 'kb:delete', NULL, NULL) ON CONFLICT DO NOTHING;
 

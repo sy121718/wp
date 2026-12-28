@@ -5,26 +5,26 @@
 {{block body()}}
 {{sel := .Selected}}
 <div class="stack">
-    <header x-if="len(.Projects) > 1" class="page-head">
+    <header x-if="len(.Projects) > 0" class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/knowledge/retrieval">
-                <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="kb-retrieval-project" name="project" data-auto-submit :value="sel">
+                <select x-field filter sr-only t:label="kbScope|知识范围" class="form-select" id="kb-retrieval-project" name="project" data-auto-submit :value="sel">
+                    <option value="" t="kbPersonalAll">个人与平台</option>
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
         </div>
     </header>
 
-    {{if sel}}
     {{yield knowledgeNav(active="retrieval", project=sel)}}
     <section class="card card-body">
         <h2 t="kbSearch">检索测试</h2>
         <form method="get" action="/admin/knowledge/search" data-read-target="#knowledge-search" data-read-swap="innerHTML" class="form-inline">
             <input type="hidden" name="project" :value="sel">
-            <input class="form-input" name="q" maxlength="500" t:placeholder="kbSearchPh|输入关键词或短语" required>
-            <select class="form-select" name="mode">
+            <input class="form-input" name="q" t:aria-label="kbSearchPh|输入关键词或短语" maxlength="500" t:placeholder="kbSearchPh|输入关键词或短语" required>
+            <select class="form-select" name="mode" t:aria-label="kbSearchMode|检索方式">
                 <option value="keyword" t="kbModeKeyword">关键词</option>
-                <option value="hybrid" :selected=".VectorAvailable" t="kbModeHybrid">混合检索</option>
+                <option x-if="sel" value="hybrid" :selected=".VectorAvailable" t="kbModeHybrid">混合检索</option>
             </select>
             <button class="btn" type="submit" t="kbSearchAction">检索</button>
         </form>
@@ -32,8 +32,5 @@
             <div x-empty><p class="empty-title" t="kbNoSearch">还没有检索结果</p></div>
         </div>
     </section>
-    {{else}}
-    <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
-    {{end}}
 </div>
 {{end}}

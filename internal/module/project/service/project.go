@@ -420,6 +420,11 @@ func (s *Service) List(ctx context.Context) (res []projectdto.ProjectResp, err e
 	return res, nil
 }
 
+// ListProjectOptions 向可选的工程目录消费者提供轻量列表。
+func (s *Service) ListProjectOptions(ctx context.Context) ([]struct{ ID, Name string }, error) {
+	return s.model.ListProjectOptions(ctx)
+}
+
 // ListProjectIDs 返回全部有效工程 ID 列表。
 func (s *Service) ListProjectIDs(ctx context.Context) ([]string, error) {
 	list, err := s.List(ctx)

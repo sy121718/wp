@@ -35,14 +35,8 @@ func (p *OpenAPIToolProvider) runKnowledgeSearch(ctx context.Context, uid int64,
 		}
 		return ToolRunResult{}, err
 	}
-	if !scope.Chat || !scope.ReadKnowledge || !scope.ListProjects {
+	if !scope.Chat || !scope.ReadKnowledge {
 		return ToolRunResult{Status: aienums.ToolCallStatusForbidden}, nil
-	}
-	if scope.project == "" {
-		if len(scope.projects) != 1 {
-			return ToolRunResult{Status: aienums.ToolCallStatusArgsError, Text: "请用户先选择要检索的工程。"}, nil
-		}
-		scope.project = scope.projects[0].ID
 	}
 	text, sources, err := s.searchKnowledge(ctx, scope, args.Query)
 	if err != nil {
@@ -52,24 +46,24 @@ func (p *OpenAPIToolProvider) runKnowledgeSearch(ctx context.Context, uid int64,
 }
 
 func (s *Service) searchKnowledge(ctx context.Context, scope workbenchScope, query string) (string, []skillSource, error) {
-	if s.pages.Context == nil || scope.project == "" || !scope.ReadKnowledge {
+	if s.pages.Context == nil || !scope.ReadKnowledge {
 		return "", nil, ErrSessionChatUnavailable
 	}
 	const maxHits = 5
-	hits, err := s.pages.Context.SearchKnowledge(ctx, scope.project, scope.site, strings.TrimSpace(query), maxHits)
+	hits, err := s.pages.Context.SearchKnowledge(scope.acting(ctx), scope.project, scope.site, strings.TrimSpace(query), maxHits)
 	if err != nil {
 		return "", nil, err
 	}
 	var result strings.Builder
 	var sources []skillSource
 	for _, h := range hits[:min(len(hits), maxHits)] {
-		if h.SiteID != "" && h.SiteID != scope.site {
+		if h.SiteID != "" && h.SiteID != scope.site || scope.project == "" && (h.Scope == "project" || h.Scope == "site") || h.Scope == "site" && h.SiteID == "" || scope.project != "" && h.Scope == "personal" {
 			return "", nil, fmt.Errorf("知识检索返回了作用域外的记录")
 		}
 		if strings.TrimSpace(h.Title) != "" && strings.TrimSpace(h.Snippet) != "" {
-			sources = append(sources, skillSource{Title: RedactSensitiveText(fmt.Sprintf("%.120s · v%d · #%d", h.Title, h.VersionNo, h.ChunkNo)), Excerpt: RedactSensitiveText(fmt.Sprintf("%.600s", h.Snippet))})
+			sources = append(sources, skillSource{Title: RedactSensitiveText(fmt.Sprintf("[%s] %.120s · v%d · #%d", h.Scope, h.Title, h.VersionNo, h.ChunkNo)), Excerpt: RedactSensitiveText(fmt.Sprintf("%.600s", h.Snippet))})
 		}
-		fmt.Fprintf(&result, "《%.120s》 来源 %.80s / %.100s 版本 %d 片段 %d\n%.600s\n", h.Title, h.SourceType, h.DocKey, h.VersionNo, h.ChunkNo, h.Snippet)
+		fmt.Fprintf(&result, "《%.120s》 来源 [%s] %.80s / %.100s 版本 %d 片段 %d\n%.600s\n", h.Title, h.Scope, h.SourceType, h.DocKey, h.VersionNo, h.ChunkNo, h.Snippet)
 	}
 	if result.Len() == 0 {
 		return "当前范围内没有命中的知识片段。", nil, nil

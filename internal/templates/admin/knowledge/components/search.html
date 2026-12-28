@@ -1,4 +1,5 @@
 {* @route GET /admin/knowledge/search *}
+{{import "nav.html"}}
 <h3>
     {{t("kbSearchResult", "检索结果")}}{{if .Query}} · {{.Query}}{{end}} ·
     <template x-switch=".Mode">
@@ -17,7 +18,7 @@
             <th t="kbSnippet">命中片段</th>
         </template>
             <tr x-for="h in .Hits">
-                <td t:data-label="kbDocTitle|标题">{{h.Title}}<br><code>{{h.DocKey}}</code></td>
+                <td t:data-label="kbDocTitle|标题">{{yield knowledgeBadge(scope=h.Scope)}} {{h.Title}}<br><code>{{h.DocKey}}</code></td>
                 <td t:data-label="kbVersion|版本">{{h.VersionNo}}</td>
                 <td t:data-label="kbChunk|分块">{{h.ChunkNo}}</td>
                 <td t:data-label="kbOffsets|原文位置">{{h.StartOffset}}–{{h.EndOffset}}</td>

@@ -5,6 +5,7 @@ package aidto
 // CtxPath/CtxTitle 由前端随表单提交，服务端只把它们拼进给模型的输入，
 // 不参与鉴权与业务判断。
 type FabAskFormReq struct {
+	ReadOnly        bool   `form:"readOnly"`
 	DisableAutoRole bool   `form:"disableAutoRole"`
 	ProviderKey     string `form:"providerKey" binding:"max=50"`
 	Model           string `form:"model" binding:"max=120"`

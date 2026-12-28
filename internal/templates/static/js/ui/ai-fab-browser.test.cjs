@@ -45,7 +45,7 @@ test('助手按需读取偏好，在用户确认后单次填入原字段，不�
           });
         </script>
         <script src="/static/js/ui/admin-ui.bundle.min.js"></script>`});
-        if (['admin-ui.bundle.min.js','ai-fab.js','ai-role.js','ai-stream.js','ai-fab-guide.js','ai-fab-launch.js','ai-model-choice.js'].includes(name))
+        if (['admin-ui.bundle.min.js','ai-fab.js','ai-role.js','ai-stream.js','ai-fab-guide.js','ai-fab-launch.js','ai-model-choice.js','ai-target.js'].includes(name))
             return req.respond({contentType:'application/javascript',body:fs.readFileSync(path.join(__dirname,name))});
         if (name === 'ai-fab.css') return req.respond({contentType:'text/css',body:fs.readFileSync(path.join(__dirname,'../../css/ai-fab.css'))});
         if (pathname === '/admin/ai/actions/abc/confirm') {
@@ -191,7 +191,7 @@ test('同表单批量生成和逐项复核，拒绝越权字段、失效范围�
         const url=new URL(req.url());
         const file=path.basename(url.pathname);
         if(req.isNavigationRequest())return req.respond({contentType:'text/html;charset=utf-8',body:fixture});
-        if(['admin-ui.bundle.min.js','ai-fab.js','ai-role.js','ai-stream.js','ai-fab-guide.js','ai-fab-launch.js','ai-model-choice.js'].includes(file))return req.respond({contentType:'application/javascript',body:fs.readFileSync(path.join(__dirname,file))});
+        if(['admin-ui.bundle.min.js','ai-fab.js','ai-role.js','ai-stream.js','ai-fab-guide.js','ai-fab-launch.js','ai-model-choice.js','ai-target.js'].includes(file))return req.respond({contentType:'application/javascript',body:fs.readFileSync(path.join(__dirname,file))});
         if(file==='ai-fab.css')return req.respond({contentType:'text/css',body:fs.readFileSync(path.join(__dirname,'../../css/ai-fab.css'))});
         if(url.pathname==='/admin/ai/fab/history')history.push(url.search);
         if(url.pathname==='/admin/ai/ask/stream'){
@@ -296,11 +296,15 @@ test('悬浮助手只推荐已授权后台入口，跳转后分区讲解并只�
             </main>
             ${fab('chat')}<script type="application/json" id="admin-command-data">${JSON.stringify(nav)}</script>
             <script src="/static/js/ui/admin-ui.bundle.min.js"></script></html>`});
-        if(['admin-ui.bundle.min.js','ai-fab.js','ai-role.js','ai-fab-guide.js','ai-fab-launch.js','ai-model-choice.js','ai-stream.js'].includes(name)){
+        if(['admin-ui.bundle.min.js','ai-fab.js','ai-role.js','ai-fab-guide.js','ai-fab-launch.js','ai-model-choice.js','ai-target.js','ai-stream.js'].includes(name)){
             assets.push(name);
             return req.respond({contentType:'application/javascript',body:fs.readFileSync(path.join(__dirname,name))});
         }
         if(name==='ai-fab.css')return req.respond({contentType:'text/css',body:fs.readFileSync(path.join(__dirname,'../../css/ai-fab.css'))});
+        if(pathname==='/admin/ai/workbench/target'){
+            const readOnly=new URLSearchParams(req.postData()).get('input').startsWith('分析');
+            return req.respond({contentType:'application/json',body:JSON.stringify({code:200,data:{projectId:'p',siteId:'x',projectName:'园艺',siteName:'北区店',readOnly}})});
+        }
         if(pathname==='/admin/ai/ask/stream'){
             calls.push(new URLSearchParams(req.postData()));
             return req.respond({contentType:'text/event-stream;charset=utf-8',body:'data: {"kind":"done","answer":"操作说明"}\n\n'});
@@ -343,8 +347,18 @@ test('悬浮助手只推荐已授权后台入口，跳转后分区讲解并只�
     await page.click('[data-guide-next]');
     assert.equal(await page.$eval('[data-guide-focus]',el=>el.className),'filter-bar');
     await page.click('[data-guide-exit]');
-    await ask('分析销售情况');
+    await page.$eval('[data-ai-fab]',el=>el.dataset.aiTarget='/admin/ai/workbench/target');
+    await ask('分析北区店销售情况');
+    await page.waitForNetworkIdle({idleTime:120});
     assert.equal(calls[1].has('guide'),false);
+    assert.equal(calls[1].get('projectId'),'p');
+    assert.equal(calls[1].get('siteId'),'x');
+    assert.equal(calls[1].get('readOnly'),'true');
+    await ask('更新北区店库存');
+    await page.waitForNetworkIdle({idleTime:120});
+    assert.equal(calls.length,2);
+    assert.equal(await page.$eval(prompt,el=>el.value),'更新北区店库存');
+    await page.$eval(prompt,el=>{el.value='';el.dispatchEvent(new Event('input'));});
     await ask('怎么进入用户管理');
     await show('[data-guide-empty]');
     assert.equal(await page.$(link),null);

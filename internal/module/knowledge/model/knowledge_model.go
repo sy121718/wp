@@ -66,6 +66,7 @@ func (Chunk) TableName() string { return "kb_chunks" }
 
 // DocumentRow 是文档列表聚合行。
 type DocumentRow struct {
+	OwnerID    int64
 	ID         string    `gorm:"column:id"`
 	DocKey     string    `gorm:"column:doc_key"`
 	Title      string    `gorm:"column:title"`
@@ -78,6 +79,7 @@ type DocumentRow struct {
 
 // SearchHit 是检索命中的分块与版本事实。
 type SearchHit struct {
+	OwnerID           int64
 	DocumentID        string
 	SiteID            *string
 	DocKey            string
@@ -99,11 +101,13 @@ type Model struct{ db *gorm.DB }
 // New 构造 model。
 func New(db *gorm.DB) *Model { return &Model{db: db} }
 
+func (m *Model) DB() *gorm.DB { return m.db }
+
 // ListDocuments 返回当前工程的文档与 current 版本分块数。
 func (m *Model) ListDocuments(ctx context.Context, projectID string, limit int) ([]DocumentRow, error) {
 	var docs []Document
 	if err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Where("project_id = ? AND deleted_at IS NULL", projectID).
+		return tx.Where("project_id = ? AND site_id IS NULL AND deleted_at IS NULL", projectID).
 			Order("update_time DESC, id DESC").Limit(limit).Find(&docs).Error
 	}); err != nil {
 		return nil, err
@@ -159,41 +163,16 @@ func (m *Model) ListDocuments(ctx context.Context, projectID string, limit int) 
 	return rows, nil
 }
 
-// DocumentByKey 读取文档（包含软删除行，供重新导入时恢复）。
-func (m *Model) DocumentByKey(ctx context.Context, projectID, docKey string) (*Document, error) {
-	var doc Document
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Where("project_id = ? AND doc_key = ?", projectID, docKey).First(&doc).Error
-	})
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &doc, nil
-}
-
-// CurrentVersion 读取文档当前版本。
-func (m *Model) CurrentVersion(ctx context.Context, projectID, documentID string) (*Version, error) {
-	var version Version
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Where("project_id = ? AND document_id = ? AND is_current", projectID, documentID).First(&version).Error
-	})
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &version, nil
+// lockDocumentKeyTx 序列化同一空间的同键首次创建和版本切换。
+func lockDocumentKeyTx(tx *gorm.DB, space, key string) error {
+	return tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", "kb:"+space+":"+key).Error
 }
 
 // SaveVersion 在工程事务内串行化恢复/更新文档、追加版本并写分块。
 func (m *Model) SaveVersion(ctx context.Context, projectID string, doc *Document, version *Version, chunks []Chunk) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		// 按 (project_id, doc_key) 事务级咨询锁串行化创建与版本追加，避免并发 23505 冲突。
-		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", "kb:doc:"+projectID+":"+doc.DocKey).Error; err != nil {
+		if err := lockDocumentKeyTx(tx, "doc:"+projectID, doc.DocKey); err != nil {
 			return err
 		}
 		var existing Document
@@ -207,6 +186,10 @@ func (m *Model) SaveVersion(ctx context.Context, projectID string, doc *Document
 		case err != nil:
 			return err
 		default:
+			// 工程共享写入不能覆盖站点文档，即便键名相同。
+			if existing.SiteID != nil {
+				return gorm.ErrRecordNotFound
+			}
 			doc.ID = existing.ID
 			// 锁内复核当前版本内容哈希：并发重复导入相同内容时直接幂等跳过，不追加重复版本。
 			if existing.DeletedAt == nil {
@@ -264,7 +247,7 @@ func (m *Model) SoftDelete(ctx context.Context, projectID, documentID string) (b
 	var affected int64
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		result := tx.Model(&Document{}).
-			Where("project_id = ? AND id = ? AND deleted_at IS NULL", projectID, documentID).
+			Where("project_id = ? AND id = ? AND site_id IS NULL AND deleted_at IS NULL", projectID, documentID).
 			Updates(map[string]any{"deleted_at": time.Now(), "update_time": time.Now()})
 		affected = result.RowsAffected
 		return result.Error
@@ -282,7 +265,7 @@ type ChunkQuery struct {
 
 // SearchChunksScoped 始终限定当前版本和未删除文档。未选站点只取工程共享资料，否则还可读取本站资料。
 func (m *Model) SearchChunksScoped(ctx context.Context, projectID, siteID string, search ChunkQuery) ([]SearchHit, error) {
-	pattern := "%" + database.EscapeLikePattern(search.Text) + "%"
+
 	const fields = `d.id AS document_id, d.site_id, d.doc_key, d.title, d.doc_type,
  v.id AS document_version_id, v.version_no, v.observed_at,
  c.id AS chunk_id, c.chunk_no, c.content,c.start_offset,c.end_offset`
@@ -297,26 +280,31 @@ func (m *Model) SearchChunksScoped(ctx context.Context, projectID, siteID string
 		} else {
 			q = q.Where("(d.site_id IS NULL OR d.site_id = ?)", siteID)
 		}
-		if !search.IncludeTitle {
-			return q.Select(fields).Where(`(c.content ILIKE ? ESCAPE '\' OR c.tsv @@ websearch_to_tsquery('simple', ?))`, pattern, search.Text).
-				Order("v.version_no DESC, c.chunk_no ASC").Limit(search.Limit).Scan(&rows).Error
-		}
-		// 同一文档仅保留命中最强的一块。整句和全文检索优先，短语按连续长度及标题、正文覆盖加权。
-		ranked := q.Select(`DISTINCT ON (d.id) `+fields+`,
+		return searchChunkHits(tx, q, fields, search, &rows)
+	})
+	return rows, err
+}
+
+func searchChunkHits(tx, q *gorm.DB, fields string, search ChunkQuery, rows *[]SearchHit) error {
+	pattern := "%" + database.EscapeLikePattern(search.Text) + "%"
+	if !search.IncludeTitle {
+		return q.Select(fields).Where(`(c.content ILIKE ? ESCAPE '\' OR c.tsv @@ websearch_to_tsquery('simple', ?))`, pattern, search.Text).
+			Order("version_no DESC, c.chunk_no, c.id").Limit(search.Limit).Scan(rows).Error
+	}
+	// 同一文档仅保留命中最强的一块。整句和全文检索优先，短语按连续长度及标题、正文覆盖加权。
+	ranked := q.Select(`DISTINCT ON (d.id) `+fields+`,
    CASE WHEN c.content ILIKE ? ESCAPE '\' OR d.title ILIKE ? ESCAPE '\' THEN 2
      WHEN c.tsv @@ websearch_to_tsquery('simple', ?) THEN 1 ELSE 0 END AS exact_hit,
    matched.score`, pattern, pattern, search.Text).
-			Joins(`CROSS JOIN LATERAL (
+		Joins(`CROSS JOIN LATERAL (
      SELECT coalesce(sum((length(term)-1) * (
        CASE WHEN strpos(d.title,term)>0 THEN 2 ELSE 0 END +
        CASE WHEN strpos(c.content,term)>0 THEN 1 ELSE 0 END)),0) AS score
      FROM unnest(string_to_array(?,',')) AS phrases(term)
    ) AS matched`, strings.Join(search.Phrases, ",")).
-			Where(`(c.content ILIKE ? ESCAPE '\' OR d.title ILIKE ? ESCAPE '\' OR c.tsv @@ websearch_to_tsquery('simple', ?) OR matched.score>0)`, pattern, pattern, search.Text).
-			Order("d.id, exact_hit DESC, matched.score DESC, c.chunk_no, c.id")
-		return tx.Table("(?) AS hits", ranked).Order("exact_hit DESC, score DESC, version_no DESC, chunk_no, document_id, chunk_id").Limit(search.Limit).Scan(&rows).Error
-	})
-	return rows, err
+		Where(`(c.content ILIKE ? ESCAPE '\' OR d.title ILIKE ? ESCAPE '\' OR c.tsv @@ websearch_to_tsquery('simple', ?) OR matched.score>0)`, pattern, pattern, search.Text).
+		Order("d.id, exact_hit DESC, matched.score DESC, c.chunk_no, c.id")
+	return tx.Table("(?) AS hits", ranked).Order("exact_hit DESC, score DESC, version_no DESC, chunk_no, document_id, chunk_id").Limit(search.Limit).Scan(rows).Error
 }
 
 // EmbeddingSpace 是工程向量空间。
@@ -646,7 +634,7 @@ func (m *Model) ListCurrentChunks(ctx context.Context, projectID string, limit i
 		return tx.Table("kb_chunks AS c").
 			Select("c.id, c.document_id, c.document_version_id, c.chunk_no, c.content, d.title").
 			Joins("JOIN kb_document_versions v ON v.project_id = c.project_id AND v.id = c.document_version_id AND v.is_current").
-			Joins("JOIN kb_documents d ON d.project_id = c.project_id AND d.id = c.document_id AND d.deleted_at IS NULL").
+			Joins("JOIN kb_documents d ON d.project_id = c.project_id AND d.id = c.document_id AND d.site_id IS NULL AND d.deleted_at IS NULL").
 			Where("c.project_id = ?", projectID).
 			Order("c.document_id ASC, c.chunk_no ASC").Limit(limit).Scan(&rows).Error
 	})
@@ -681,7 +669,7 @@ func (m *Model) VectorSearch(ctx context.Context, projectID, spaceID, vector str
 			FROM kb_chunk_embeddings e
 			JOIN kb_chunks c ON c.project_id = e.project_id AND c.id = e.chunk_id
 			JOIN kb_document_versions v ON v.project_id = c.project_id AND v.id = c.document_version_id AND v.is_current
-			JOIN kb_documents d ON d.project_id = c.project_id AND d.id = c.document_id AND d.deleted_at IS NULL
+			JOIN kb_documents d ON d.project_id = c.project_id AND d.id = c.document_id AND d.site_id IS NULL AND d.deleted_at IS NULL
 			WHERE e.project_id = ? AND e.space_id = ?
 			ORDER BY e.embedding <=> ?::vector
 			LIMIT ?`, projectID, spaceID, vector, limit).Scan(&rows).Error

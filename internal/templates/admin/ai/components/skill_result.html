@@ -1,4 +1,5 @@
 {* @route POST /admin/ai/skills/run *}
+{{import "../../knowledge/components/nav.html"}}
 <h3>{{t("skResult", "运行结果")}}{{if .Skill}} · {{.Skill}}{{end}}</h3>
 <article x-if=".Report" class="skill-report stack" data-skill-report>
     <p class="skill-summary">{{.Report.Summary}}</p>
@@ -39,7 +40,7 @@
             <th t="kbSnippet">命中片段</th>
         </template>
             <tr x-for="h in .Hits">
-                <td t:data-label="kbDocTitle|标题">{{h.Title}}<br><code>{{h.DocKey}}</code></td>
+                <td t:data-label="kbDocTitle|标题">{{h.Title}} {{yield knowledgeBadge(scope=h.Scope)}}<br><code>{{h.DocKey}}</code></td>
                 <td t:data-label="kbVersion|版本">{{h.VersionNo}}</td>
                 <td t:data-label="kbChunk|分块">{{h.ChunkNo}}</td>
                 <td t:data-label="kbOffsets|原文位置">{{h.StartOffset}}–{{h.EndOffset}}</td>

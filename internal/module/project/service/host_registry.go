@@ -65,6 +65,7 @@ func (r *HostRegistry) ResolveHost(rawHost string) (projectdto.HostBinding, bool
 		return projectdto.HostBinding{}, false
 	}
 	b, ok := s.bindings[host]
+	b.SiteName = "" // 不向访客侧返回后台站点名称。
 	return b, ok
 }
 
@@ -234,4 +235,35 @@ func (r *HostRegistry) DomainsForSpace(spaceID string) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// ActiveSiteNames 仅投影已授权工程中仍有有效主域名的站点，避免逐工程扫描数据库。
+func (r *HostRegistry) ActiveSiteNames(projectIDs []string) []projectdto.ActiveSiteName {
+	if r == nil || len(projectIDs) == 0 {
+		return nil
+	}
+	s := r.snap.Load()
+	if s == nil {
+		return nil
+	}
+	rev := r.revokedSnapshot.Load()
+	visible := make(map[string]bool, len(projectIDs))
+	for _, id := range projectIDs {
+		if id != "" {
+			visible[id] = true
+		}
+	}
+	var names []projectdto.ActiveSiteName
+	for host, b := range s.bindings {
+		if !visible[b.ProjectID] || b.SiteID == "" || b.SiteName == "" || host != b.PrimaryHost {
+			continue
+		}
+		if rev != nil {
+			if _, blocked := (*rev)[host]; blocked {
+				continue
+			}
+		}
+		names = append(names, projectdto.ActiveSiteName{ProjectID: b.ProjectID, ID: b.SiteID, Name: b.SiteName})
+	}
+	return names
 }

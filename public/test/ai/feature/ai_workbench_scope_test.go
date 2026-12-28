@@ -65,7 +65,7 @@ func (p *scopeProjects) SearchKnowledge(ctx context.Context, projectID, siteID, 
 	}
 	var out []aicontract.WorkbenchKnowledge
 	for _, r := range rows {
-		out = append(out, aicontract.WorkbenchKnowledge{SiteID: r.SiteID, SourceType: r.SourceType, DocKey: r.DocKey, Title: r.Title, VersionNo: r.VersionNo, ChunkNo: r.ChunkNo, Snippet: r.Snippet})
+		out = append(out, aicontract.WorkbenchKnowledge{Scope: r.Scope, SiteID: r.SiteID, SourceType: r.SourceType, DocKey: r.DocKey, Title: r.Title, VersionNo: r.VersionNo, ChunkNo: r.ChunkNo, Snippet: r.Snippet})
 	}
 	return out, nil
 }
@@ -106,8 +106,8 @@ func assertWorkbenchKnowledge(t *testing.T, db *gorm.DB, sites projectcontract.S
 		}
 		return res
 	}
-	if b := bootstrap("", ""); len(b.Sites) != 0 || projects.calls != 0 || len(b.Skills) != 0 {
-		t.Fatalf("全局不应借用工程能力 %+v", b)
+	if b := bootstrap("", ""); len(b.Sites) != 0 || projects.calls != 0 || len(b.Skills) != 1 {
+		t.Fatalf("个人范围应可用知识检索技能，且不枚举工程站点 %+v", b)
 	}
 	if b := bootstrap(project, siteA); len(b.Sites) != 2 || projects.calls != 1 || len(b.Skills) != 1 {
 		t.Fatalf("站点或技能目录异常 %+v", b)
@@ -217,7 +217,9 @@ func assertWorkbenchKnowledge(t *testing.T, db *gorm.DB, sites projectcontract.S
 	check(101, project, uuid.NewString(), args, aienums.ToolCallStatusForbidden)
 	check(101, project, siteA, `{"query":"春日绿植","siteId":"`+siteB+`"}`, aienums.ToolCallStatusArgsError)
 	projects.rows = append(projects.rows, aicontract.WorkbenchProject{ID: uuid.NewString()})
-	check(101, "", "", args, aienums.ToolCallStatusArgsError)
+	if text := check(101, "", "", args, aienums.ToolCallStatusOK); strings.Contains(text, "shared-brand") || strings.Contains(text, "site-") {
+		t.Fatal("个人检索借用了工程知识", text)
+	}
 
 	if ok, err := enforcer.RemovePolicy("role_reader", "/admin/knowledge", "GET", "kb:read"); err != nil || !ok {
 		t.Fatal(ok, err)
@@ -229,8 +231,9 @@ func assertWorkbenchKnowledge(t *testing.T, db *gorm.DB, sites projectcontract.S
 	if ok, err := enforcer.RemovePolicy("role_reader", "/api/sites/list", "GET", "project:site_list"); err != nil || !ok {
 		t.Fatal(ok, err)
 	}
-	if b := bootstrap(project, ""); len(b.Sites) != 0 || len(b.Skills) != 0 || projects.calls != 1 {
-		t.Fatal("撤权后不能再查站点或返回技能")
+	before := projects.calls
+	if b := bootstrap(project, ""); len(b.Sites) != 0 || len(b.Skills) != 0 || projects.calls != before {
+		t.Fatal("撤销知识和站点权限后不能再查站点或返回知识检索技能")
 	}
 	if _, err := module.TaskService.WorkbenchBootstrap(ctx, 101, &aidto.WorkbenchBootstrapQueryReq{ProjectID: project, SiteID: siteA}, module.OpenAPITools); err == nil {
 		t.Fatal("撤销站点权限后仍接受旧选择")

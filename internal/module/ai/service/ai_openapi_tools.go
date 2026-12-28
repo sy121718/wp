@@ -279,7 +279,7 @@ func (p *OpenAPIToolProvider) Specs() []aidto.ToolSpec {
 		},
 	}
 	if _, ok := p.lookupRoute(http.MethodPost, "/api/v1/pages"); ok {
-		specs = append(specs, aidto.ToolSpec{Name: "create_blank_page", Description: "按指定路径创建空白独立页面草稿，不发布。仅在用户明确要求空白页时使用，唯一工程可省略 projectId。", Parameters: json.RawMessage(`{"type":"object","required":["draftPath"],"additionalProperties":false,"properties":{"draftPath":{"type":"string"},"projectId":{"type":"string"}}}`)})
+		specs = append(specs, aidto.ToolSpec{Name: "create_blank_page", Description: "按指定路径创建空白独立页面草稿，不发布。仅在用户明确要求空白页时使用，必须先选择目标工程。", Parameters: json.RawMessage(`{"type":"object","required":["draftPath"],"additionalProperties":false,"properties":{"draftPath":{"type":"string"},"projectId":{"type":"string"}}}`)})
 	}
 	if _, ok := p.lookupRoute(http.MethodPost, draftRoute); ok {
 		specs = append(specs, draftTool())
@@ -297,7 +297,7 @@ func (p *OpenAPIToolProvider) Specs() []aidto.ToolSpec {
 		specs = append(specs,
 			referencePageSpec(),
 			aidto.ToolSpec{
-				Name: "knowledge_search", Description: "按关键词只读检索当前工程共享及本站知识库，引用资料标题、版本和片段编号。未选工程且目标不唯一时请用户先选择工程。",
+				Name: "knowledge_search", Description: "按关键词只读检索当前范围的知识。未选工程时仅检索个人与平台资料。引用来源范围、标题、版本和片段编号。",
 				Parameters: json.RawMessage(`{"type":"object","required":["query"],"additionalProperties":false,"properties":{"query":{"type":"string","maxLength":160}}}`),
 			},
 			aidto.ToolSpec{
@@ -366,8 +366,8 @@ func (p *OpenAPIToolProvider) overview(ctx context.Context, uid int64, args stri
 	if !ok || uid <= 0 || scope.Owner != uid {
 		return ToolRunResult{Status: aienums.ToolCallStatusForbidden, Text: "No dashboard access"}, nil
 	}
-	if scope.Site != "" {
-		return ToolRunResult{Status: aienums.ToolCallStatusArgsError, Text: "Site-specific data unavailable in project overview. Do not widen scope."}, nil
+	if scope.Project == "" || scope.Site != "" {
+		return ToolRunResult{Status: aienums.ToolCallStatusArgsError, Text: "请先选择工程。勿扩大到其他范围。"}, nil
 	}
 	var q struct {
 		Period string `json:"period"`
@@ -690,7 +690,8 @@ func (p *OpenAPIToolProvider) bindWorkspaceScope(scope overviewScope, method, ro
 		}
 	}
 	if scope.Project == "" {
-		return scope.Site == ""
+		// 工作台未选工程时，模型不能借路径、查询条件或请求体自行指定工程。
+		return scope.Site == "" && args.ProjectID == "" && method == http.MethodGet && route == "/api/v1/projects"
 	}
 	if args.ProjectID != "" && args.ProjectID != scope.Project {
 		return false
@@ -1262,17 +1263,8 @@ func (p *OpenAPIToolProvider) submitProjectDraft(ctx context.Context, uid int64,
 	if project == "" {
 		project = scope.Project
 	}
-	if project == "" {
-		code, raw, err := p.dispatchInProcess(ctx, uid, "", http.MethodGet, "/api/v1/projects", nil)
-		var projects struct {
-			Data []struct {
-				ID string `json:"id"`
-			} `json:"data"`
-		}
-		if err != nil || code != http.StatusOK || json.Unmarshal(raw, &projects) != nil || len(projects.Data) != 1 || projects.Data[0].ID == "" {
-			return ToolRunResult{Text: "无法唯一确定目标，请选择工程后再创建。", Status: aienums.ToolCallStatusArgsError}, nil
-		}
-		project = projects.Data[0].ID
+	if project == "" || project != scope.Project {
+		return ToolRunResult{Text: "请先选择要保存草稿的工程。", Status: aienums.ToolCallStatusForbidden}, nil
 	}
 	body["projectId"] = project
 	raw, err := json.Marshal(callAPIArgs{Method: http.MethodPost, Path: route, ProjectID: project, Body: body})

@@ -173,7 +173,7 @@ func (s *Service) routeSkills(ctx context.Context, scope workbenchScope, req *ai
 	if !explicit && len(keys) == 0 && named == "" {
 		return nil, nil
 	}
-	if scope.project == "" || !scope.RunSkills || !scope.ListSkills {
+	if !scope.RunSkills || !scope.ListSkills {
 		if explicit || slices.Contains(keys, auditSkill) {
 			return nil, enums.AuthError(enums.ErrPermissionDenied)
 		}
