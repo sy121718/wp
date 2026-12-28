@@ -566,6 +566,28 @@ class WriteFieldsScanTest(unittest.TestCase):
                 self.assert_bad(contracts, {'page.html': markup.replace('sprintf("/save?q=%s", .Query)', expr)},
                                 '未检查动态或非本站端点')
 
+    def test_query_helpers_require_literal_local_paths_and_validate_fields(self):
+        contracts = {'POST /save': contract('id')}
+        markup = """<form x-drawer method="post" :action='EXPR'><input name="id"></form>"""
+        for expr in ('withQuery("/save", .ListQuery)', 'withQuery("/save", .FilterQuery ?? "")', 'safeURL(withQuery("/save", (.FilterQuery ?? "")))',
+                     'queryURL("/save", "id", .ID, "project", project)'):
+            form = markup.replace('EXPR', expr)
+            self.assert_ok(contracts, {'page.html': form})
+            self.assert_bad(contracts, {'page.html': form.replace('name="id"', 'name="typo"')}, 'typo')
+        for expr in ('withQuery(.URL, .ListQuery)', 'withQuery("//host/save", .ListQuery)',
+                     'withQuery("/save", .ListQuery) + .More', 'queryURL("/save", "id")',
+                     'queryURL("/save" + .Suffix, "id", .ID)', 'withQuery("/save", .ListQuery, .Extra)'):
+            self.assert_bad(contracts, {'page.html': markup.replace('EXPR', expr)}, '未检查动态或非本站端点')
+
+    def test_bound_query_branch_keeps_both_contracts(self):
+        contracts = {'POST /create': contract('name'), 'POST /update': contract('id')}
+        source = """<form data-write method="post"
+          :action='edit ? queryURL("/update", "project", project) : queryURL("/create", "project", project)'>
+          {{if edit}}<input name="id">{{else}}<input name="name">{{end}}</form>"""
+        self.assert_ok(contracts, {'page.html': source})
+        for field in ('id', 'name'):
+            self.assert_bad(contracts, {'page.html': source.replace('name="' + field + '"', 'name="typo"')}, 'typo')
+
     def test_conditional_query_paths_require_two_known_targets(self):
         contracts = {'POST /create': contract('name'), 'POST /update': contract('id')}
         source = """<form data-write method="post"

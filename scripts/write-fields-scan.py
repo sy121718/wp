@@ -12,7 +12,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from write_actions import BOUND_ACTION, CONDITION, expand_bound_actions
+from write_actions import BOUND_ACTION, CONDITION, expand_bound_actions, query_endpoint
 
 if len(sys.argv) < 2:
     sys.exit('字段门禁未检查：缺少写端点契约文件参数（先跑 go run ./cmd/write-contracts）')
@@ -178,6 +178,8 @@ def static_endpoint(expression):
     expr = expression.strip()
     if expr.startswith('safeURL(') and _skip_parens(expr, expr.index('(')) == len(expr):
         expr = expr[len('safeURL('):-1].strip()
+    if expr.startswith(('withQuery(', 'queryURL(')):
+        return query_endpoint(expr)
     if not expr.startswith(('route(', 'sprintf(')) or _skip_parens(expr, expr.index('(')) != len(expr):
         return None
     route = ROUTE_CALL.match(expr)

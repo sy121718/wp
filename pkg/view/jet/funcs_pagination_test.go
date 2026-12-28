@@ -12,7 +12,7 @@ import (
 func TestPaginationGlobalsAreRegisteredByInjectGlobals(t *testing.T) {
 	set := memSet(t, map[string]string{"probe/probe.html": "x"})
 	injectGlobals(set)
-	for _, name := range []string{"sprintf", "queryURL", "paginationProps"} {
+	for _, name := range []string{"sprintf", "queryURL", "withQuery", "paginationProps"} {
 		if _, ok := set.LookupGlobal(name); !ok {
 			t.Fatalf("全局 %q 未被 injectGlobals 注册 —— 模板里会渲染成函数地址而不是调用结果", name)
 		}
@@ -56,6 +56,38 @@ func TestQueryURLSeparatorOrderAndDuplicates(t *testing.T) {
 				t.Fatalf("得到 %q，期望 %q", tc.got, tc.want)
 			}
 		})
+	}
+}
+
+func TestQueryURLFragment(t *testing.T) {
+	for _, test := range []struct{ base, want string }{
+		{"/a#panel?x", "/a?q=A%23B#panel?x"},
+		{"/a?x=1#panel", "/a?x=1&q=A%23B#panel"},
+		{"/a?#panel", "/a?q=A%23B#panel"},
+		{"/a?x=1&#panel", "/a?x=1&q=A%23B#panel"},
+	} {
+		if got := queryURL(test.base, "q", "A#B"); got != test.want {
+			t.Errorf("%q 得到 %q，应为 %q", test.base, got, test.want)
+		}
+	}
+}
+
+func TestWithQueryInTemplate(t *testing.T) {
+	for _, test := range []struct{ base, query, want string }{
+		{"/a#panel", "", "/a#panel"},
+		{"", "q=x", ""},
+		{"/a?x=1#panel", "x=2&x=A%26B&k=%23", "/a?x=1&amp;x=2&amp;x=A%26B&amp;k=%23#panel"},
+		{"javascript:alert(1)", "q=x", "#"},
+		{"//host/", "", "#"},
+		{"/a", "q=x#bad", "#"},
+		{"/a", "q=%GG", "#"},
+		{"/a", "q=x\nInjected=1", "#"},
+		{"/a", "q=\" onload=alert(1)", "#"},
+	} {
+		out, err := p0plusRenderData(t, `<a :href='withQuery(.Base, .Query)'>x</a>`, map[string]any{"Base": test.base, "Query": test.query})
+		if err != nil || out != `<a href="`+test.want+`">x</a>` {
+			t.Errorf("%q + %q 得到 %q, %v", test.base, test.query, out, err)
+		}
 	}
 }
 

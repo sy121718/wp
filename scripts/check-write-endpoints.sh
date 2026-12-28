@@ -20,7 +20,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from scripts.write_actions import expand_bound_actions
+from scripts.write_actions import expand_bound_actions, query_endpoint
 
 methods = ('POST', 'PUT', 'PATCH', 'DELETE')
 routes = set()
@@ -53,6 +53,9 @@ def endpoints(method, value):
     safe = re.fullmatch(r'safeURL\(\s*(.*?)\s*\)', expr, re.S)
     if safe:
         expr = safe[1]
+    path = query_endpoint(expr)
+    if path:
+        return [path]
     name = re.fullmatch(r'route\(\s*"([\w.-]+)"(?:\s*,\s*(?:"[^"\\]*"|[\w.]+))*\s*\)', expr)
     if name:
         return [named.get((method, name[1]), value)]

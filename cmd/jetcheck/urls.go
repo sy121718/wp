@@ -213,6 +213,7 @@ func protectedURLNodes(list *jet.ListNode) bool {
 // 严格校验过的光栅 base64 图片（供验证码 <img> 使用）。
 var selfSafeURLFuncs = map[string]bool{
 	"queryURL":   true,
+	"withQuery":  true,
 	"pageBase":   true,
 	"route":      true,
 	"safeImgSrc": true,

@@ -13,11 +13,7 @@ func QueryURL(base string, kv ...any) string {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString(base)
-	sep := "?"
-	if strings.Contains(base, "?") {
-		sep = "&"
-	}
+	sep := ""
 	if len(kv) > 0 {
 		if filters, ok := kv[0].(map[string]string); ok {
 			kv = kv[1:]
@@ -43,7 +39,42 @@ func QueryURL(base string, kv ...any) string {
 		b.WriteByte('=')
 		b.WriteString(url.QueryEscape(DisplayString(kv[i+1])))
 	}
-	return b.String()
+	return appendQuery(base, b.String())
+}
+
+// WithQuery 仅接收已经编码的查询参数。保留参数原序、重复键和转义字节，禁止片段或未转义的属性内容。
+func WithQuery(base, encoded string) string {
+	if strings.TrimSpace(base) == "" {
+		return ""
+	}
+	for _, c := range encoded {
+		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.ContainsRune("-_.~%&=+", c) {
+			continue
+		}
+		return "#"
+	}
+	if _, err := url.QueryUnescape(encoded); err != nil {
+		return "#"
+	}
+	return appendQuery(base, encoded)
+}
+
+func appendQuery(base, encoded string) string {
+	if encoded == "" {
+		return base
+	}
+	path, fragment, _ := strings.Cut(base, "#")
+	if len(path) != len(base) {
+		fragment = "#" + fragment
+	}
+	sep := "?"
+	if strings.Contains(path, "?") {
+		sep = "&"
+		if strings.HasSuffix(path, "?") || strings.HasSuffix(path, "&") {
+			sep = ""
+		}
+	}
+	return path + sep + encoded + fragment
 }
 
 func PageBase(raw string, drop ...string) string {

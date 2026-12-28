@@ -48,6 +48,7 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("ratioPercent", ratioPercent)
 	set.AddGlobal("sprintf", sprintf)
 	set.AddGlobal("queryURL", queryURL)
+	set.AddGlobal("withQuery", withQuery)
 	set.AddGlobal("pageBase", pageBase)
 	set.AddGlobal("safeURL", safeURL)
 	set.AddGlobal("safeImgSrc", safeImgSrc)
@@ -575,6 +576,10 @@ func assetURL(a jet.Arguments) reflect.Value {
 
 func queryURL(base string, kv ...any) string {
 	return safeURL(pagination.QueryURL(base, kv...))
+}
+
+func withQuery(base, encoded string) string {
+	return safeURL(pagination.WithQuery(base, encoded))
 }
 
 func pageBase(raw string, drop ...string) string {

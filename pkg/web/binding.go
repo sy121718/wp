@@ -187,6 +187,15 @@ func fillStruct(dst any, values url.Values, tagName string) error {
 				selected := url.Values{}
 				for key := range strings.SplitSeq(keys, ",") {
 					key = strings.TrimSpace(key)
+					// 只有显式声明 [] 的多选条件保留全部非空值，普通键仍只取首值。
+					if name, multi := strings.CutSuffix(key, "[]"); multi && name != "" {
+						for _, value := range values[name] {
+							if value = strings.TrimSpace(value); value != "" {
+								selected.Add(name, value)
+							}
+						}
+						continue
+					}
 					if value := strings.TrimSpace(values.Get(key)); key != "" && value != "" {
 						selected.Set(key, value)
 					}

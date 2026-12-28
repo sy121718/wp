@@ -8,6 +8,22 @@ LOCAL_PATH = r'/[^\s"<>\\{}?#%]*'
 CONDITION = r'\.?[A-Za-z_]\w*(?:\.\w+)*(?:\s*!=\s*0)?'
 
 
+# 只接收完整调用、单斜杠开头的静态路径和明确的参数形状，不按前缀推测写入端点。
+QUERY_BASE = r'"(/(?!/)[\w./-]+)"'
+QUERY_FIELD = r'\.?[A-Za-z_]\w*(?:\.\w+)*'
+QUERY_ARG = r'(?:' + QUERY_FIELD + r'|\(' + QUERY_FIELD + r'(?:\s*\?\?\s*"")?\))'
+ENCODED_QUERY = re.compile(r'withQuery\(\s*' + QUERY_BASE + r'\s*,\s*' + QUERY_ARG + r'(?:\s*\?\?\s*"")?\s*\)')
+QUERY_PAIR = r'\s*,\s*"[\w.-]+"\s*,\s*(?:' + QUERY_ARG + r'|"[^"\\{}]*"|\d+)'
+RAW_QUERY = re.compile(r'queryURL\(\s*' + QUERY_BASE + r'(?:' + QUERY_PAIR + r')+\s*\)')
+
+
+def query_endpoint(expr):
+    match = ENCODED_QUERY.fullmatch(expr) or RAW_QUERY.fullmatch(expr)
+    if match and not {'.', '..'}.intersection(match[1].split('/')):
+        return match[1]
+    return None
+
+
 def bound_action(expr, preceding, resolve):
     if re.fullmatch(r'[A-Za-z_]\w*', expr):
         assignments = list(re.finditer(r'\{\{\s*' + re.escape(expr) + r'\s*(:?=)(.*?)\}\}', preceding, re.S))
@@ -32,6 +48,12 @@ def bound_action(expr, preceding, resolve):
         branch = re.fullmatch(r'(' + CONDITION + r')\s*\?\s*' + path + r'\s*:\s*' + path, expr)
         if branch:
             return '{{if ' + branch[1] + '}}' + branch[2] + '{{else}}' + branch[3] + '{{end}}'
+    query_branch = re.fullmatch(r'(' + CONDITION + r')\s*\?\s*(' + RAW_QUERY.pattern + r')\s*:\s*(' + RAW_QUERY.pattern + r')', expr)
+    if query_branch:
+        yes, no = query_endpoint(query_branch[2]), query_endpoint(query_branch[4])
+        if yes and no:
+            return '{{if ' + query_branch[1] + '}}' + yes + '{{else}}' + no + '{{end}}'
+        return None
     literal = re.fullmatch(r'"(' + LOCAL_PATH + r')"', expr)
     if literal:
         return literal[1]

@@ -110,7 +110,8 @@ class EndpointTest(unittest.TestCase):
         self.assertIn('POST /check 没有注册', result.stderr)
 
     def test_static_sprintf_queries_and_safe_url(self):
-        for action in ('safeURL(sprintf("/save?%s", (.ListQuery)))', 'sprintf("/save?p=%s", project)',
+        for action in ('withQuery("/save", .ListQuery)', 'queryURL("/save", "project", project)',
+                       'safeURL(sprintf("/save?%s", (.ListQuery)))', 'sprintf("/save?p=%s", project)',
                        'safeURL(sprintf("/save?%s", (.FilterQuery ?? "")))',
                        'safeURL("/save")'):
             source = '<form method="post" data-write action="{{ ' + action + ' }}">'
@@ -119,7 +120,8 @@ class EndpointTest(unittest.TestCase):
             self.assertIn('POST /save 没有注册', self.scan(source, ['POST /other']).stderr)
 
     def test_unknown_path_is_not_ignored_when_other_routes_exist(self):
-        for action in ('{{safeURL(.Action)}}', '{{sprintf("/save", id)}}', '{{sprintf("/save/%s", id)}}',
+        for action in ('{{withQuery("//host/save", .ListQuery)}}', '{{withQuery("/save", .ListQuery) + .More}}',
+                       '{{queryURL(.URL, "name", value)}}', '{{safeURL(.Action)}}', '{{sprintf("/save", id)}}', '{{sprintf("/save/%s", id)}}',
                        '{{route(name, "project", id)}}', '{{route("admin.save") + suffix}}',
                        '//external/save', '{{if x}}/save{{else}}{{.Other}}{{end}}'):
             source = '<button hx-post="/save"></button><form data-write method="post" action="' + action + '">'

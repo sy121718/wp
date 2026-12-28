@@ -126,6 +126,17 @@ func newContext(method, target, body string) (*web.Ctx, *httptest.ResponseRecord
 	return c, rec
 }
 
+func TestListQueryMultiValue(t *testing.T) {
+	type request struct {
+		ListQuery string `form:"-" listquery:"serviceType[],status"`
+	}
+	c, _ := newContext(http.MethodGet, "/x?serviceType=gift&serviceType=%20&serviceType=A%26B&status=open&status=other&unexpected=x&ListQuery=evil", "")
+	got, err := Query[request](c)
+	if err != nil || got.ListQuery != "serviceType=gift&serviceType=A%26B&status=open" {
+		t.Fatalf("仅保留显式多选字段的全部非空值：%+v %v", got, err)
+	}
+}
+
 func TestListQueryIsDerivedOnlyFromAllowedQueryKeys(t *testing.T) {
 	target := "/x?ListQuery=forged&listQuery=forged&name=+a%26b+&name=other&page=%20&unexpected=x"
 	c, _ := newContext(http.MethodGet, target, "")
