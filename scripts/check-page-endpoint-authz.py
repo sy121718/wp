@@ -716,7 +716,7 @@ def main():
             mark = "  [访客面 /api/site/ 缺访客 CSRF 中间件]" if kind == "site-csrf" else ""
             print(f"    {rel}:{line}  {method} {route}{mark}", file=sys.stderr)
         print(
-            "  修法：后台写端点与相邻端点同形，显式挂 CasbinMiddlewareForPath(\"<对应 API 路径>\")；"
+            "  修法：后台写端点与相邻端点同形，按本路由授权用 RouteAuthz()，共享授权用 CasbinMiddlewareForPath(\"<对应 API 路径>\")；"
             "/api/site/ 访客写端点挂 VisitorCSRFMiddleware（或由组合根 PublicMiddleware / SiteMiddleware 注入）；"
             "确认不需要鉴权（公开端点 / 验签回调 / 只读端点）就登记到 scripts/page-endpoint-authz-allow.txt。",
             file=sys.stderr,

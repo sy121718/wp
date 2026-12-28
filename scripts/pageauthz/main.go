@@ -69,7 +69,7 @@ func scan(name, src string) map[int]string {
 			obj, _ := strconv.Unquote(path.Value)
 			verb, _ := strconv.Unquote(act.Value)
 			return strings.HasPrefix(obj, "/") && len(obj) > 1 && method == verb
-		case "CasbinMiddleware":
+		case "CasbinMiddleware", "RouteAuthz":
 			return len(call.Args) == 0
 		case "CasbinMiddlewareForPath":
 			return len(call.Args) == 1

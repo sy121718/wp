@@ -486,6 +486,18 @@ class CurrentWiringTest(unittest.TestCase):
         self.assertEqual([h[3] for h in hits], ['/admin/save'])
         self.assertEqual(stats['route_group'], 1)
 
+    def test_route_authz_requires_actual_middleware(self):
+        clean, mask = parse_fixture('''func setup(pages *web.Router) {
+ pages.Fragment().POST("/ok", mw.RouteAuthz(), h.Save)
+ pages.POST("/fake", other.RouteAuthz(), h.Save)
+ pages.POST("/nested", wrap(mw.RouteAuthz()), h.Save)
+ pages.POST("/args", mw.RouteAuthz("bad"), h.Save)
+ pages.POST("/missing", h.Save)
+}''')
+        hits, _, stats = authz.scan_source('page.go', clean, mask, {}, set())
+        self.assertEqual({h[3] for h in hits}, {'/fake','/nested','/args','/missing'})
+        self.assertEqual(stats['guarded'], 1)
+
     def test_page_guard_only_counts_matching_write_method(self):
         clean, mask = parse_fixture('''func setup(pages *web.Router) {
  pages.POST("/save", mw.PageAuthzAs("/admin/save","POST"), h.Save)
