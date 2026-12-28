@@ -936,7 +936,7 @@ def report(message):
     violations += 1
 
 
-def visitor_native_form(parser, form, whole=False):
+def visitor_native_form(parser, form, whole=False, checkout=False):
     """发布物证据只适用于访客原生提交。会话启用前禁用的按钮也不能改送别处。"""
     attrs = form['attrs']
     if (attrs.get('method', '').lower() != 'post' or 'data-write' not in attrs
@@ -947,6 +947,21 @@ def visitor_native_form(parser, form, whole=False):
         return False
     prohibited = {'data-write-builder', 'data-write-include', 'formaction', 'formmethod', 'formenctype'}
     fields = [attrs] + [c['attrs'] for c in parser.controls if parser.owner(c) is form]
+    if checkout:
+        # 结算有唯一的先行核价按钮。它在访客会话就绪后启用，由真实发布样本点击并读取令牌。
+        quotes = [field for field in fields if 'data-cart-checkout-quote' in field]
+        if len(quotes) != 1 or attrs.get('data-cart-operation') != 'checkout':
+            return False
+        quote = quotes[0]
+        target = quote.get('data-write-target') or ''
+        if (not any(c['tag'] == 'button' and c['attrs'] is quote for c in parser.controls)
+                or quote.get('type') != 'submit' or 'name' in quote or 'disabled' not in quote
+                or quote.get('formaction') != '/api/site/cart/ui/checkout/quote'
+                or quote.get('data-write-swap') != 'innerHTML' or quote.get('data-write-session') != 'visitor'
+                or not target.startswith('#checkout-quote-')
+                or masked_expressions.get(target.removeprefix('#checkout-quote-')) != '.NodeID'):
+            return False
+        fields = [{k: v for k, v in field.items() if k != 'formaction'} if field is quote else field for field in fields]
     return not any(key in prohibited or key.startswith(('hx-', 'data-hx-')) for field in fields for key in field)
 
 
@@ -955,7 +970,7 @@ def commerce_fields(rel, endpoint, spec, parser, form, source):
     kind, expected = COMMERCE_FORMS[rel]
     path = expected.split(' ', 1)[1]
     attrs = form['attrs']
-    if (expected != endpoint or attrs.get('action') != path or not visitor_native_form(parser, form)
+    if (expected != endpoint or attrs.get('action') != path or not visitor_native_form(parser, form, checkout=kind == 'checkout')
             or spec != contracts.get(expected.replace('/ui/', '/'))
             or spec.get('protocol') != 'form' or spec.get('reason') or spec.get('variants')):
         report(f'{rel}：未检查 {endpoint}：普通表单、原生 action 或真实 handler/binder 与发布证据不符')
@@ -981,6 +996,13 @@ def commerce_fields(rel, endpoint, spec, parser, form, source):
         report(f'{rel}：{endpoint} 原生字段不符：契约缺 {sorted(observed-native)}，发布表单缺 {sorted(native-observed)}，'
                f'未核实声明 {sorted(declared-expanded-observed)}')
         return None
+    if kind == 'checkout':
+        # 核价与下单共享表单及绑定协议，但由不同的控制器方法处理。
+        quote = contracts.get('POST /api/site/cart/ui/checkout/quote', {})
+        if (not spec.get('handler') or not quote.get('handler') or quote['handler'] == spec['handler']
+                or dict(quote, handler=spec['handler']) != spec):
+            report(f'{rel}：核价与下单必须分别绑定处理器并使用相同的表单契约')
+            return None
     print(f'{endpoint}：当前发布物 3 种提交样本、{len(observed)} 个原生字段与真实 binder 已对账。')
     return observed
 

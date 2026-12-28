@@ -791,7 +791,9 @@ class WriteFieldsScanTest(unittest.TestCase):
     def test_checkout_and_returns_require_current_published_field_evidence(self):
         repo = SCANNER.parents[1]
         cases = [
-            ('internal/builder/extensions/checkoutform/checkoutform.html', 'checkout', 'name="{{ f.Key }}"', 'name="{{ f.Label }}"', '作者字段目录'),
+            # 只改备注字段，确保其余必填项能完成核价，再由真实字段目录发现提交偏差。
+            ('internal/builder/extensions/checkoutform/checkoutform.html', 'checkout',
+             'name="{{ f.Key }}"', 'name="{{ if f.Key == "remark" }}unexpectedRemark{{ else }}{{ f.Key }}{{ end }}"', '作者字段目录'),
             ('pkg/builder/components/orderlist/orders_widget.html', 'returns', 'name="quantity"', 'form="neighbor" name="quantity"', '未按所选明细配对绑定'),
         ]
         for rel, case, before, after, why in cases:
@@ -827,13 +829,13 @@ class WriteFieldsScanTest(unittest.TestCase):
 
     def test_cart_remove_form_cannot_borrow_quantity_from_the_neighbor(self):
         repo = SCANNER.parents[1]
-        component = 'pkg/builder/components/carticon/site_cart.html'
+        component = 'internal/templates/site/components/cart_rows.html'
         form = (repo / component).read_text(encoding='utf-8')
         corpus = json.loads((repo / 'internal/templates/static/js/ui/write-contracts.json').read_text(encoding='utf-8'))
         remove = '<input type="hidden" name="quantity" value="0">'
         self.assertIn(remove, form)
-        self.assert_ok(corpus, {'site_cart.html': form})
-        self.assert_bad(corpus, {'site_cart.html': form.replace(remove, '')}, '必填字段 "quantity"')
+        self.assert_ok(corpus, {'cart_rows.html': form})
+        self.assert_bad(corpus, {'cart_rows.html': form.replace(remove, '')}, '必填字段 "quantity"')
 
     def test_commerce_forms_cannot_borrow_evidence_with_different_protocol(self):
         repo = SCANNER.parents[1]
@@ -850,6 +852,40 @@ class WriteFieldsScanTest(unittest.TestCase):
                     self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
                     expected = '参数选择/继承声明：data-write-include' if 'include' in change else '真实 handler/binder 与发布证据不符'
                     self.assertIn(expected, result.stdout + result.stderr)
+
+    def test_checkout_quote_cannot_redirect_or_change_submission(self):
+        repo = SCANNER.parents[1]
+        path = 'internal/builder/extensions/checkoutform/checkoutform.html'
+        source = (repo / path).read_text(encoding='utf-8')
+        contracts = json.loads((repo / 'internal/templates/static/js/ui/write-contracts.json').read_text(encoding='utf-8'))
+        for changed in (source.replace('/ui/checkout/quote', '/ui/checkout'),
+                        source.replace('#checkout-quote-{{ .NodeID }}', '#checkout-quote-other'),
+                        source.replace('data-cart-checkout-quote', 'data-cart-checkout-quote formenctype="multipart/form-data"'),
+                        source.replace('data-cart-checkout-quote', 'data-cart-checkout-quote data-write-builder="other"'),
+                        source.replace('data-cart-checkout-quote', 'data-cart-checkout-quote name="other"'),
+                        source.replace('data-cart-checkout-quote', 'data-cart-checkout-quote formmethod="get"')):
+            self.assertNotEqual(source, changed)
+            result = self.run_fixture(contracts, {path: changed}, from_fixture=True, roots=(str(pathlib.Path(path).parent),))
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('真实 handler/binder 与发布证据不符', result.stdout + result.stderr)
+
+    def test_checkout_quote_requires_its_own_handler_and_same_fields(self):
+        repo = SCANNER.parents[1]
+        for drift in ('handler', 'fields'):
+            with self.subTest(drift=drift), tempfile.TemporaryDirectory() as tmp:
+                corpus = json.loads((repo / 'internal/templates/static/js/ui/write-contracts.json').read_text(encoding='utf-8'))
+                checkout = 'POST /api/site/cart/ui/checkout'
+                quote = corpus[checkout + '/quote']
+                if drift == 'handler':
+                    quote['handler'] = corpus[checkout]['handler']
+                else:
+                    quote['fields'].append({'name': 'onlyAtQuote'})
+                contracts = pathlib.Path(tmp) / 'contracts.json'
+                contracts.write_text(json.dumps(corpus), encoding='utf-8')
+                run = subprocess.run([sys.executable, str(SCANNER), str(contracts), '--module', 'extensions/checkoutform'],
+                                     cwd=repo, text=True, capture_output=True)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn('核价与下单必须分别绑定处理器并使用相同的表单契约', run.stdout + run.stderr)
 
     def test_checkout_contract_cannot_gain_an_unrendered_optional_field(self):
         repo = SCANNER.parents[1]
