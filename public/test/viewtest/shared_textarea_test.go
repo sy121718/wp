@@ -81,7 +81,7 @@ func TestFormAndSiteSettingsRenderSharedTextarea(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		check(t, p.HTML, map[string]string{"id": "sky-form-contact-note", "name": "note", "placeholder": hint, "required": "", "minlength": "2", "maxlength": "80"})
+		check(t, p.HTML, map[string]string{"id": "sky-form-contact-note", "class": "form-textarea", "name": "note", "placeholder": hint, "required": "", "minlength": "2", "maxlength": "80"})
 	})
 	t.Run("settings", func(t *testing.T) {
 		rec := httptest.NewRecorder()

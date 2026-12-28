@@ -1,8 +1,8 @@
 package viewtest
 
 import (
-	jet "go_wp/pkg/view/engine"
 	"go_wp/pkg/view"
+	jet "go_wp/pkg/view/engine"
 	"go_wp/pkg/view/engine/loaders/multi"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/webtest"
@@ -136,10 +136,15 @@ func assertSelectDOM(t *testing.T, markup string, want form.FormField, admin, ma
 	}
 	var controls []*html.Node
 	labels := map[string]string{}
+	var targetErrors int
 	for n := range doc.Descendants() {
 		switch n.DataAtom {
 		case atom.Label:
 			labels[selectAttrs(n)["for"]] = selectText(n)
+		case atom.P:
+			if a := selectAttrs(n); a["id"] == "nav-edit-target-error" && a["role"] == "alert" {
+				targetErrors++
+			}
 		case atom.Select:
 			if selectAttrs(n)["name"] == want.Name {
 				controls = append(controls, n)
@@ -150,8 +155,11 @@ func assertSelectDOM(t *testing.T, markup string, want form.FormField, admin, ma
 		t.Fatalf("应有一个 name=%q 的原生下拉，实际 %d 个", want.Name, len(controls))
 	}
 	a := selectAttrs(controls[0])
-	if a["id"] == "" || labels[a["id"]] != want.Label || slices.Contains(strings.Fields(a["class"]), "form-select") != admin {
-		t.Errorf("%s 的标签关联或后台样式不符：属性 %v，标签 %q", want.Name, a, labels[a["id"]])
+	if a["id"] == "" || labels[a["id"]] != want.Label || !slices.Contains(strings.Fields(a["class"]), "form-select") {
+		t.Errorf("%s 的标签关联或控件样式不符：属性 %v，标签 %q", want.Name, a, labels[a["id"]])
+	}
+	if admin && (a["id"] != "nav-edit-target" || targetErrors != 1) {
+		t.Errorf("导航打开方式应有固定控件 ID 和唯一错误区，实际 %q / %d", a["id"], targetErrors)
 	}
 	for key, expected := range map[string]bool{"data-ui-select": true, "required": want.Required, "disabled": false, selectOrigin: marked} {
 		if _, has := a[key]; has != expected {

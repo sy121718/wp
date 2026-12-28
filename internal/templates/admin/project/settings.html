@@ -6,6 +6,7 @@
      · 短字段两列排布（.form-grid），长文本与次要能力进折叠区（.section-fold）；
      · 工程选择器只在多工程时渲染（唯一选项的下拉是纯占位）。 *}
 {{extends "../layout.html"}}
+{{import "/ui/textarea.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/site-domains.css")'>
 {{end}}
@@ -58,7 +59,7 @@
             <input x-field t:label="cfgSiteName|默认前台站名" class="form-input" type="text" id="set-site-name" name="siteName" :value='.SiteName' maxlength="200" t:placeholder="cfgPhSiteName|前台站名">
             <div class="form-field form-field--wide">
                 <div class="field-label-row"><label for="set-site-desc" t="cfgSiteDesc">工程简介</label></div>
-                <textarea name="siteDesc" id="set-site-desc" class="form-textarea" rows="2" t:placeholder="cfgPhSiteDesc|一句话描述站点">{{if hasPrefix(.SiteDesc, "\n") || hasPrefix(.SiteDesc, "\r")}}{{"\n"}}{{end}}{{.SiteDesc}}</textarea>
+                {{yield nativeTextarea(name="siteDesc", id="set-site-desc", value=.SiteDesc, className="form-textarea", rows=2, placeholder=t("cfgPhSiteDesc", "一句话描述站点"))}}
             </div>
             <div class="form-field">
                 <div class="field-label-row"><span t="cfgDomain">绑定域名</span></div>
