@@ -29,6 +29,20 @@ class WriteFieldsScanTest(unittest.TestCase):
             return subprocess.run([sys.executable, str(SCANNER), str(root / 'contracts.json'), *(str(root / r) for r in roots)],
                                   cwd=root if from_fixture else None, text=True, capture_output=True)
 
+    def test_external_row_submitter_ownership(self):
+        form = """<form x-action method="post" action="/move" :id='sprintf("move-%v", row.ID)'></form>"""
+        button = """<button type="submit" :form='sprintf("move-%v", row.ID)' name="dir" value="up"></button>"""
+        for markup, valid in [
+            ('<template x-switch="v">' + button.replace('<button', '<button x-case="up"') + '</template>' + form, True),
+            ('<template>' + button + '</template>' + form, False),
+            (button.replace('row.ID', 'other.ID') + form, False),
+            (button + form + form, False),
+            (button.replace('name="dir"', 'name="wrong"') + form, False),
+        ]:
+            with self.subTest(markup=markup):
+                result = self.run_fixture({'POST /move': contract('dir')}, {'row.html': markup})
+                self.assertEqual(result.returncode == 0, valid, result.stdout + result.stderr)
+
     def test_named_write_route_with_success_message(self):
         contracts = {'POST /admin/demo/save': contract('id')}
         route = 'internal/module/demo/inbound/http/demo_router.go'

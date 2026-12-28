@@ -644,7 +644,8 @@ class FormParser(HTMLParser):
             fieldset['legend_seen'] = True
         if tag == 'template':
             self.serial += 1
-            self.templates.append(self.serial)
+            # x-switch 是编译分支，浏览器不会收到这一层 template。
+            self.templates.append(None if 'x-switch' in attrs else self.serial)
         uncertain = set()
         for ancestor in self.elements:
             uncertain.update(set(ancestor['attrs']) & {'hx-inherit', 'hx-disinherit'})
@@ -670,7 +671,8 @@ class FormParser(HTMLParser):
                     name = '__JET_ROW_NAME__'
                 checkbox = {'type': 'checkbox', 'name': name}
                 if external:
-                    checkbox['form'] = attrs.get('form', '')
+                    key = ':form' if ':form' in attrs else 'form'
+                    checkbox[key] = attrs[key]
                 if (('disabled' in attrs and attrs['disabled'] != 'false')
                         or (attrs.get(':disabled') or '').strip() == 'true'):
                     checkbox['disabled'] = None
@@ -679,7 +681,7 @@ class FormParser(HTMLParser):
         elif tag == 'input' and 'x-csrf' in attrs and attrs.get('type') == 'hidden':
             attrs = {'type': 'hidden', 'name': 'csrf_token'}
         if tag == 'form':
-            self.form = {'attrs': attrs, 'scope': tuple(self.templates), 'parent': self.form,
+            self.form = {'attrs': attrs, 'scope': tuple(filter(None, self.templates)), 'parent': self.form,
                          'uncertain': uncertain}
             if 'x-action' in attrs and ':params' in attrs:
                 expr = (attrs[':params'] or '').strip()
@@ -690,7 +692,7 @@ class FormParser(HTMLParser):
                     self.form['param_names'] = keys
             self.form['result_count'] = 0
             self.forms.append(self.form)
-        if self.form is not None and 'data-write-result' in attrs and self.form['scope'] == tuple(self.templates):
+        if self.form is not None and 'data-write-result' in attrs and self.form['scope'] == tuple(filter(None, self.templates)):
             self.form['result_count'] += 1
         if tag in ('input', 'select', 'textarea', 'button'):
             # data-requires-js 初始化后会启用这些提交按钮，不能漏查独立 formaction。
@@ -699,7 +701,7 @@ class FormParser(HTMLParser):
                 if ancestor['tag'] == 'fieldset' and 'disabled' in ancestor['attrs']:
                     disabled |= not any(parent.get('exempts') is ancestor for parent in self.elements)
             self.controls.append({'attrs': attrs, 'tag': tag, 'parent': self.form,
-                                  'scope': tuple(self.templates), 'disabled': disabled,
+                                  'scope': tuple(filter(None, self.templates)), 'disabled': disabled,
                                   'uncertain': uncertain})
         if tag not in ('area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'):
             self.elements.append(element)
@@ -716,6 +718,14 @@ class FormParser(HTMLParser):
 
     def owner(self, control):
         attrs = control['attrs']
+        if ':form' in attrs:
+            # 只配对同作用域的相同逐行 ID 表达式，不能把未识别的外置控件归入父表单。
+            expr = (attrs[':form'] or '').strip()
+            if not re.fullmatch(r'sprintf\("[A-Za-z][\w-]*%[vds][\w-]*",\s*\.?[A-Za-z_]\w*(?:\.\w+)*\)', expr):
+                return None
+            matches = [form for form in self.forms if form['scope'] == control['scope']
+                       and (form['attrs'].get(':id') or '').strip() == expr]
+            return matches[0] if len(matches) == 1 else None
         if 'form' not in attrs:
             return control['parent']
         return next((form for form in self.forms if form['attrs'].get('id') == attrs['form']
