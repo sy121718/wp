@@ -291,9 +291,22 @@ func TestDashboardReplicaPermissions(t *testing.T) {
 		data["CanUseAI"] = true
 		data["Overview"] = workbenchdto.OverviewSnapshot{}
 		data["canAccess"] = func(path string, method ...string) bool { return path != denied }
+		const experts = "/admin/ai/workbench/manage/experts"
+		// 角色抽屉的 GET 路由使用 AI 聊天的 POST 授权。
+		data["resource"] = func(path, method string) *pageview.Resource {
+			if path == experts && method == "GET" && denied != "/api/ai/chat" {
+				return &pageview.Resource{URL: path, Title: "角色管理"}
+			}
+			return nil
+		}
 		out, err := render(t, newAdminTestSet(), "admin/dashboard", data)
 		if err != nil {
 			t.Fatal(err)
+		}
+		for _, marker := range []string{`data-wb-manage="experts"`, `data-drawer-src="` + experts + `"`} {
+			if strings.Contains(out, marker) != (denied != "/api/ai/chat") {
+				t.Errorf("拒绝 %q 角色管理入口不符 %s", denied, marker)
+			}
 		}
 		if strings.Contains(out, "data-wb-browser-diagnose") != (denied != "/api/ai/chat") {
 			t.Errorf("拒绝 %q 浏览器诊断权限不符", denied)

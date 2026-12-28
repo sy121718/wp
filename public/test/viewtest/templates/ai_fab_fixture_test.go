@@ -55,14 +55,46 @@ func TestMCPPanelCSRFUsesRequestScope(t *testing.T) {
 	data["canAccess"] = func(path string, method ...string) bool {
 		return path == "/api/ai/token/revoke" || path == "/api/ai/token/purge-revoked"
 	}
+	data["resource"] = postResources("/api/ai/token/revoke")
 	data["HasRevoked"] = true
-	data["Tokens"] = []map[string]any{{"ID": "row", "Name": "test", "Prefix": "prefix", "Scopes": []string{}, "Status": 1, "CanRevoke": true, "LastUsed": nil, "ExpiresAt": nil}}
+	token := map[string]any{"ID": "test-id", "Name": "test", "Prefix": "prefix", "Scopes": []string{}, "Status": 1, "CanRevoke": true, "LastUsed": nil, "ExpiresAt": nil}
+	data["Tokens"] = []map[string]any{token}
 	out, err := render(t, reviewSet(t), "admin/ai/components/mcp_tokens.html", data)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Count(out, `name="csrf_token" value="request-token"`) != 2 {
 		t.Fatalf("清理与撤销各自应提交当前请求令牌 %s", out)
+	}
+	data["resource"] = postResources()
+	denied, err := render(t, reviewSet(t), "admin/ai/components/mcp_tokens.html", data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(denied, "/api/ai/token/revoke") || strings.Count(denied, `name="csrf_token" value="request-token"`) != 1 {
+		t.Fatal("缺少撤销路由权限时仅保留清理表单")
+	}
+	data["resource"] = postResources("/api/ai/token/revoke")
+	data["MineOnly"] = true
+	data["Token"] = "one-time-token"
+	for _, tpl := range []string{"admin/ai/mcp.html", "admin/ai/components/mcp_token_created.html"} {
+		markup, err := render(t, reviewSet(t), tpl, data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Count(markup, `id="mcp-token-panel"`) != 1 || strings.Count(markup, `id="mcp-token-row-test-id"`) != 1 || strings.Contains(markup, `id="mcp-token-panel" data-write-oob="outerHTML"`) != strings.HasSuffix(tpl, "_created.html") {
+			t.Errorf("%s 必须只输出一次面板和令牌行，且仅创建后带区域替换标记", tpl)
+		}
+	}
+	token["CanRevoke"] = false
+	token["Status"] = 0
+	data["Token"] = token
+	row, err := render(t, reviewSet(t), "admin/ai/components/mcp_token_row.html", data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(row, `id="mcp-token-row-test-id"`) != 1 || strings.Contains(row, "/api/ai/token/revoke") || !strings.Contains(row, "已撤销") {
+		t.Fatal("撤销响应应独立返回已撤销行并移除撤销入口")
 	}
 }
 

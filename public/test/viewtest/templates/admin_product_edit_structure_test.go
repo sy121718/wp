@@ -57,7 +57,7 @@ func productEditStack(t *testing.T, root *html.Node) *html.Node {
 	return stacks[0]
 }
 
-func productEditFormByWriteAPI(root *html.Node, api string) []*html.Node {
+func formsByPostAction(root *html.Node, api string) []*html.Node {
 	return peAll(root, func(n *html.Node) bool {
 		return peEl(n, "form") && peAttr(n, "method") == "post" && peAttr(n, "action") == api
 	})
@@ -102,7 +102,7 @@ func TestProductEditSaveButtonLivesInFormActions(t *testing.T) {
 	root, _ := productEditRender(t)
 	stack := productEditStack(t, root)
 
-	form := productEditFormByWriteAPI(root, "/api/product/update")[0]
+	form := formsByPostAction(root, "/api/product/update")[0]
 
 	btns := peAll(stack, func(n *html.Node) bool {
 		return peEl(n, "button") && peAttr(n, "form") == "product-edit-main"

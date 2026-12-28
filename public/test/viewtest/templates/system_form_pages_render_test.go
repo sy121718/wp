@@ -1,6 +1,7 @@
 package templates
 
 import (
+	"golang.org/x/net/html"
 	"os"
 	"strings"
 	"testing"
@@ -141,27 +142,20 @@ func TestSeoConnTestIsWriteForm(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.tpl, func(t *testing.T) {
-			out := renderAdminEmptyProbe(t, tc.tpl, tc.data)
-			for _, want := range []string{
-				`<form data-write method="post" action="` + tc.action + `"`,
-				`data-write-target="` + tc.target + `"`,
-				`name="csrf_token"`,
-			} {
-				if !strings.Contains(out, want) {
-					t.Errorf("%s 缺少 %q（连通性测试必须是带 CSRF 的写表单）", tc.tpl, want)
-				}
+			tc.data["resource"] = postResources(tc.action)
+			root := defectDOM(t, tc.tpl, tc.data)
+			forms := formsByPostAction(root, tc.action)
+			if len(forms) != 1 || !peHasAttr(forms[0], "data-write") || peAttr(forms[0], "data-write-target") != tc.target {
+				t.Fatal("连通性测试必须使用唯一的 POST 写表单，并指向本服务的结果区")
 			}
-			if got := strings.Count(out, `method="post" action="`+tc.action+`"`); got != 1 {
-				t.Fatalf("%s：测试端点应只声明在表单上，实际出现 %d 次", tc.tpl, got)
+			csrf := peAll(forms[0], func(n *html.Node) bool { return peEl(n, "input") && peAttr(n, "name") == "csrf_token" })
+			buttons := peAll(forms[0], func(n *html.Node) bool { return peEl(n, "button") && peAttr(n, "type") == "submit" })
+			if len(csrf) != 1 || peAttr(csrf[0], "value") != "tok" || len(buttons) != 1 || peHasAttr(buttons[0], "formaction") {
+				t.Fatal("测试表单本身必须携带请求令牌和原生提交按钮")
 			}
-			// 反向：写端点不得挂在 <button> 上（那正是 403 的成因）。
-			at := strings.Index(out, `method="post" action="`+tc.action+`"`)
-			open := strings.LastIndex(out[:at], "<")
-			if open < 0 || !strings.HasPrefix(out[open:], "<form") {
-				t.Errorf("%s：测试端点没有挂在 <form> 上，裸写按钮会让请求缺 CSRF", tc.tpl)
-			}
-			if !strings.Contains(out, `type="submit"`) {
-				t.Errorf("%s：测试按钮应是 submit（表单内提交），不再自带 hx-post", tc.tpl)
+			tc.data["resource"] = postResources()
+			if strings.Contains(renderAdminEmptyProbe(t, tc.tpl, tc.data), tc.action) {
+				t.Fatal("缺少测试路由权限时不得输出连通性测试入口")
 			}
 		})
 	}

@@ -1,34 +1,39 @@
+{* 选项组由独立块展开，调用方 select 的 :value 仅绑定同一模板内的选项。 *}
+{{block expertOption(current, code, example, materialsOnly=false)}}
+    <option :value="code" :selected="optMatch(current, code)"{{if materialsOnly}} data-materials-only{{end}} :data-example="example">{{yield expertName(code=code)}}</option>
+{{end}}
+
 {{block expertChoices(current="")}}
 <optgroup t:label="wbGrpMarkets|市场与本地化">
-    <option value="localization" :selected='current == "localization"' t:data-example="wbExLocal|对比同一款商品在两个市场的卖点和搜索用语，标出需要验证的假设。" t="wbSLocal">多市场本地化专家</option>
-    <option value="market_us" :selected='current == "market_us"' t:data-example="wbExUS|面向美国顾客，用美式英语改写商品标题和三条卖点，保留原始规格。" t="wbSUS">美国市场编辑</option>
-    <option value="market_gb" :selected='current == "market_gb"' t:data-example="wbExGB|用英式英语改写商品详情，保留原有单位和价格，不添加配送承诺。" t="wbSGB">英国市场编辑</option>
-    <option value="market_jp" :selected='current == "market_jp"' t:data-example="wbExJP|用自然的日语起草商品标题和常见问答，列出需要核实的术语。" t="wbSJP">日本市场编辑</option>
-    <option value="market_de" :selected='current == "market_de"' t:data-example="wbExDE|用德语整理规格和适用场景，给出简洁的页面标题和摘要。" t="wbSDE">德国市场编辑</option>
+    {{yield expertOption(current=current, code="localization", example=t("wbExLocal", "对比同一款商品在两个市场的卖点和搜索用语，标出需要验证的假设。"))}}
+    {{yield expertOption(current=current, code="market_us", example=t("wbExUS", "面向美国顾客，用美式英语改写商品标题和三条卖点，保留原始规格。"))}}
+    {{yield expertOption(current=current, code="market_gb", example=t("wbExGB", "用英式英语改写商品详情，保留原有单位和价格，不添加配送承诺。"))}}
+    {{yield expertOption(current=current, code="market_jp", example=t("wbExJP", "用自然的日语起草商品标题和常见问答，列出需要核实的术语。"))}}
+    {{yield expertOption(current=current, code="market_de", example=t("wbExDE", "用德语整理规格和适用场景，给出简洁的页面标题和摘要。"))}}
 </optgroup>
 <optgroup t:label="wbGrpSafety|安全与运维">
-    <option value="security" :selected='current == "security"' data-materials-only t:data-example="wbExSecurity|请检查这份已脱敏的权限清单，指出超出岗位需要的权限和复查方法。" t="wbSSecurity">安全审计员</option>
-    <option value="privacy" :selected='current == "privacy"' data-materials-only t:data-example="wbExPrivacy|检查这份表单字段清单，标出可选、可删除或应缩短保存期限的数据。" t="wbSPrivacy">隐私保护专员</option>
-    <option value="sysops" :selected='current == "sysops"' data-materials-only t:data-example="wbExSysOps|根据这份发布计划，列出上线检查、暂停条件和回滚验证步骤。" t="wbSSysOps">系统运维员</option>
-    <option value="incident" :selected='current == "incident"' data-materials-only t:data-example="wbExIncident|根据已脱敏的故障时间线，区分影响范围、已知事实和待核实原因。" t="wbSIncident">事件响应员</option>
+    {{yield expertOption(current=current, code="security", example=t("wbExSecurity", "请检查这份已脱敏的权限清单，指出超出岗位需要的权限和复查方法。"), materialsOnly=true)}}
+    {{yield expertOption(current=current, code="privacy", example=t("wbExPrivacy", "检查这份表单字段清单，标出可选、可删除或应缩短保存期限的数据。"), materialsOnly=true)}}
+    {{yield expertOption(current=current, code="sysops", example=t("wbExSysOps", "根据这份发布计划，列出上线检查、暂停条件和回滚验证步骤。"), materialsOnly=true)}}
+    {{yield expertOption(current=current, code="incident", example=t("wbExIncident", "根据已脱敏的故障时间线，区分影响范围、已知事实和待核实原因。"), materialsOnly=true)}}
 </optgroup>
 <optgroup t:label="wbGrpGrowth|营销与内容">
-    <option value="strategy_seo" :selected='current == "strategy_seo"' t:data-example="wbExStrategy|按搜索意图整理关键词，找出可能互相竞争的页面。" t="wbSStrategy">搜索策略师</option>
-    <option value="editor" :selected='current == "editor"' t:data-example="wbExEditor|依据现有资料，起草一段商品介绍并指出待核实的卖点。" t="wbSEditor">内容编辑</option>
-    <option value="marketing" :selected='current == "marketing"' t:data-example="wbExMarketing|为新品策划一次小规模推广，说明受众、成本上限和停止条件。" t="wbSMarketing">营销顾问</option>
-    <option value="cro" :selected='current == "cro"' t:data-example="wbExCro|找出结账页最可能阻碍下单的步骤，设计一次单变量测试。" t="wbSCro">转化优化师</option>
-    <option value="email" :selected='current == "email"' t:data-example="wbExEmail|设计三封新客欢迎邮件，说明发送条件、退订和停止规则。" t="wbSEmail">邮件运营专员</option>
+    {{yield expertOption(current=current, code="strategy_seo", example=t("wbExStrategy", "按搜索意图整理关键词，找出可能互相竞争的页面。"))}}
+    {{yield expertOption(current=current, code="editor", example=t("wbExEditor", "依据现有资料，起草一段商品介绍并指出待核实的卖点。"))}}
+    {{yield expertOption(current=current, code="marketing", example=t("wbExMarketing", "为新品策划一次小规模推广，说明受众、成本上限和停止条件。"))}}
+    {{yield expertOption(current=current, code="cro", example=t("wbExCro", "找出结账页最可能阻碍下单的步骤，设计一次单变量测试。"))}}
+    {{yield expertOption(current=current, code="email", example=t("wbExEmail", "设计三封新客欢迎邮件，说明发送条件、退订和停止规则。"))}}
 </optgroup>
 <optgroup t:label="wbGrpBusiness|经营与服务">
-    <option value="analyst" :selected='current == "analyst"' t:data-example="wbExAnalyst|比较两个完整周期的订单和流量，标出数据缺口。" t="wbSAnalyst">经营分析师</option>
-    <option value="supply" :selected='current == "supply"' t:data-example="wbExSupply|根据库存和交期，列出需要优先复查的商品及原因。" t="wbSSupply">采购与库存顾问</option>
-    <option value="support" :selected='current == "support"' t:data-example="wbExSupport|根据售后政策起草一份回复，列出需要升级人工处理的事项。" t="wbSSupport">客服专员</option>
+    {{yield expertOption(current=current, code="analyst", example=t("wbExAnalyst", "比较两个完整周期的订单和流量，标出数据缺口。"))}}
+    {{yield expertOption(current=current, code="supply", example=t("wbExSupply", "根据库存和交期，列出需要优先复查的商品及原因。"))}}
+    {{yield expertOption(current=current, code="support", example=t("wbExSupport", "根据售后政策起草一份回复，列出需要升级人工处理的事项。"))}}
 </optgroup>
 <optgroup t:label="wbGrpReview|设计与复核">
-    <option value="designer" :selected='current == "designer"' t:data-example="wbExDesigner|查看这张截图，按影响程度列出移动端布局改进建议。" t="wbSDesigner">页面设计师</option>
-    <option value="accessibility" :selected='current == "accessibility"' t:data-example="wbExAccess|根据页面资料列出键盘操作和读屏检查项，标出必须实测的部分。" t="wbSAccess">无障碍审查员</option>
-    <option value="researcher" :selected='current == "researcher"' t:data-example="wbExResearch|归纳现有资料的结论、出处和相互矛盾之处。" t="wbSResearch">资料研究员</option>
-    <option value="quality" :selected='current == "quality"' t:data-example="wbExQuality|逐条核对文案中的事实，标注缺少依据的说法。" t="wbSQuality">事实核查员</option>
+    {{yield expertOption(current=current, code="designer", example=t("wbExDesigner", "查看这张截图，按影响程度列出移动端布局改进建议。"))}}
+    {{yield expertOption(current=current, code="accessibility", example=t("wbExAccess", "根据页面资料列出键盘操作和读屏检查项，标出必须实测的部分。"))}}
+    {{yield expertOption(current=current, code="researcher", example=t("wbExResearch", "归纳现有资料的结论、出处和相互矛盾之处。"))}}
+    {{yield expertOption(current=current, code="quality", example=t("wbExQuality", "逐条核对文案中的事实，标注缺少依据的说法。"))}}
 </optgroup>
 {{end}}
 

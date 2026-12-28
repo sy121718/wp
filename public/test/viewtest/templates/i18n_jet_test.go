@@ -3,11 +3,13 @@ package templates
 import (
 	"bytes"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/view"
 	jet "go_wp/pkg/view/engine"
 	jetpkg "go_wp/pkg/view/jet"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -46,6 +48,16 @@ func resolveAdminTemplateName(t *testing.T, name string) string {
 		}
 	}
 	return name
+}
+
+// postResources 仅向 x-action 暴露指定的 POST 路由，独立于页面的 canAccess 权限。
+func postResources(paths ...string) func(string, string) *view.Resource {
+	return func(path, method string) *view.Resource {
+		if method != "POST" || !slices.Contains(paths, path) {
+			return nil
+		}
+		return &view.Resource{URL: path}
+	}
 }
 
 func render(t *testing.T, set *jet.Set, name string, data any, scopes ...RenderScope) (string, error) {

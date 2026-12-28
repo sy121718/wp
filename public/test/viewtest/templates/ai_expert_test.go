@@ -9,6 +9,7 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/public/lang"
+	"golang.org/x/net/html"
 )
 
 func TestExpertManagerFixture(t *testing.T) {
@@ -51,6 +52,27 @@ func TestExpertManagerFixture(t *testing.T) {
 			}
 			if tc.name == "panel" && (!strings.Contains(out, "data-drawer-fragment") || !strings.Contains(out, "data-expert-create") || !strings.Contains(out, item.Name) || !strings.Contains(out, item.ID)) {
 				t.Fatal("个人角色或操作缺失")
+			}
+			if tc.name == "panel" {
+				doc, err := html.Parse(strings.NewReader(out))
+				if err != nil {
+					t.Fatal(err)
+				}
+				for name, value := range map[string]string{"base": item.Base, "reviewer": item.Reviewer} {
+					id := "expert-" + name + "-" + item.ID
+					fields := peAll(doc, func(n *html.Node) bool { return peEl(n, "select") && peAttr(n, "id") == id })
+					if len(fields) != 1 {
+						t.Fatalf("%s 需要唯一角色字段", id)
+					}
+					selected := peAll(fields[0], func(n *html.Node) bool { return peEl(n, "option") && peHasAttr(n, "selected") })
+					if len(selected) != 1 || peAttr(selected[0], "value") != value || peAttr(selected[0], "data-example") == "" || strings.TrimSpace(peText(selected[0])) == "" {
+						t.Errorf("%s 应选中 %q 并保留示例与角色名", id, value)
+					}
+					restricted := peAll(fields[0], func(n *html.Node) bool { return peHasAttr(n, "data-materials-only") })
+					if len(restricted) != 4 || peAttr(restricted[0], "value") != "security" {
+						t.Errorf("%s 应保留安全运维组的材料限制", id)
+					}
+				}
 			}
 			if dir := os.Getenv("GOWP_AI_EXPERT_FIXTURE"); dir != "" && code == "zh-CN" {
 				if err := os.WriteFile(filepath.Join(dir, "expert-"+tc.name+".html"), []byte(out), 0600); err != nil {

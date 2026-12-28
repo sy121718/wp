@@ -101,6 +101,7 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 			return len(method) == 1 && map[string]string{"/api/sites/domains": "POST", "/api/sites/{id}/domains/{domain}/verify": "POST", "/api/sites/{id}/domains/{domain}": "DELETE"}[path] == method[0]
 		},
 	})
+	domData["resource"] = postResources("/admin/sites/domains/check", "/admin/sites/domains/verify", "/admin/sites/domains/unbind")
 	domOut, err := render(t, set, "admin/project/drawers/site_domains.html", domData)
 	if err != nil {
 		t.Fatal(err)
@@ -111,6 +112,16 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 	for _, want := range []string{`action="/admin/sites/domains/bind"`, `action="/admin/sites/domains/check"`, `action="/admin/sites/domains/verify"`, `action="/admin/sites/domains/unbind"`, "store.example.com"} {
 		if !strings.Contains(domOut, want) {
 			t.Fatalf("域名管理抽屉缺少 %q", want)
+		}
+	}
+	domData["resource"] = postResources()
+	denied, err := render(t, set, "admin/project/drawers/site_domains.html", domData)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"check", "verify", "unbind"} {
+		if strings.Contains(denied, "/admin/sites/domains/"+path) {
+			t.Fatalf("缺少 %s 路由权限时不应提供操作", path)
 		}
 	}
 }

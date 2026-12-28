@@ -1,10 +1,13 @@
 package templates
 
 import (
+	aidto "go_wp/internal/module/ai/dto"
+	aiservice "go_wp/internal/module/ai/service"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/view"
 	"golang.org/x/net/html"
 	"io/fs"
@@ -361,12 +364,11 @@ func dashName(name string) string {
 }
 
 func TestMemoryCategorySelectionInEditorAndFilter(t *testing.T) {
-	data := groupDData(map[string]any{
-		"Query":        map[string]any{"Panel": "memory", "ProjectID": "", "SiteID": "", "Search": "", "Category": "experience"},
-		"Paging":       map[string]any{"Page": 1, "HasPagination": false},
-		"MemoryAction": "pause",
-		"Memories":     []any{},
-	})
+	data := groupDData(view.ViewMap(&aiservice.WorkbenchManager{
+		Query:        aidto.ManagerQuery{Panel: "memory", Category: "experience"},
+		Paging:       pagination.NewPage(0, 1, 20),
+		MemoryAction: "pause",
+	}))
 	out := renderAdminPage(t, "ai/drawers/manage.html", data)
 	for id, options := range map[string]int{"aim-category-new": 3, "aim-filter-category": 4} {
 		field := regexp.MustCompile(`(?s)<select [^>]*id="` + id + `"[^>]*>.*?</select>`).FindString(out)

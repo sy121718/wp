@@ -245,8 +245,12 @@ func TestNativeFieldImbotDrawers(t *testing.T) {
 			}
 		}
 		ai := peAll(root, func(n *html.Node) bool { return peEl(n, "input") && peAttr(n, "id") == "rpt-ai" })
-		if len(ai) != 1 || !peHasAttr(ai[0], "checked") || len(labelsFor(root, "rpt-ai")) != 1 || peUp(ai[0], func(n *html.Node) bool { return peEl(n, "label") }) != nil {
-			t.Fatal("AI 简评需要一个独立关联的标签并保留已勾选状态")
+		if len(ai) != 1 || peAttr(ai[0], "name") != "aiSummary" || peAttr(ai[0], "type") != "checkbox" || peAttr(ai[0], "value") != "1" || !peHasAttr(ai[0], "checked") {
+			t.Fatal("AI 简评复选框应保留字段名、提交值及已勾选状态")
+		}
+		label := ai[0].Parent
+		if !peEl(label, "label") || strings.TrimSpace(peText(label)) != "AI 经营简评" || len(labelsFor(root, "rpt-ai")) != 0 || len(peAll(label, func(n *html.Node) bool { return peEl(n, "input") })) != 1 {
+			t.Fatal("复选框公共部件应以唯一的可见标签包裹 AI 简评，不重复生成外部标签")
 		}
 	})
 	for _, hasMembers := range []bool{false, true} {
