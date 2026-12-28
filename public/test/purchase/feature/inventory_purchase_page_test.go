@@ -42,6 +42,7 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 				"POST /api/inventory/purchase/update",
 				"POST /api/inventory/purchase/receipt",
 				// PageAuthzAs 将生产页 GET 授权到同一写权限，视图端口接收到的是原始 GET。
+				"GET /admin/inventory/purchases",
 				"GET /admin/inventory/purchases/production",
 				"GET /admin/inventory/purchases/detail",
 				"GET /admin/inventory/purchases/detail/finance",
@@ -529,13 +530,30 @@ func TestPurchaseMultiFilterRoundTrip(t *testing.T) {
 				}
 				params.Del("id")
 			}
-			if params.Encode() == filter {
-				found = true
-				break
+			if params.Encode() != filter {
+				t.Fatalf("采购 %s 链接丢失或夹带条件 %s", path, raw)
+			}
+			found = true
+			if path == "/new" && !strings.Contains(rec.Body.String(), `data-write-next="`+attr[1]+`"`) {
+				t.Fatal("新建成功后应返回同一筛选列表")
 			}
 		}
 		if !found {
 			t.Fatalf("采购 %s 缺少 %s 的筛选 %s，实际 %v", path, wantPath, filter, links)
+		}
+	}
+	// 只授权新建、生产和详情，列表读取是独立授权。
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return method != "GET" || path != "/admin/inventory/purchases"
+	}})
+	for _, path := range []string{"/new?", "/production?", "/detail?id=" + order.ID + "&"} {
+		rec := httptestGet(engine, "/admin/inventory/purchases"+path+"project="+f.projectID+"&"+filter)
+		body := rec.Body.String()
+		if rec.Code != http.StatusOK || strings.Contains(body, `href="/admin/inventory/purchases?`) {
+			t.Fatalf("无列表权限时 %s 不应输出列表链接，状态 %d", path, rec.Code)
+		}
+		if path == "/new?" && (strings.Contains(body, `data-write-next="/admin/inventory/purchases?`) || !strings.Contains(body, "data-write-reload")) {
+			t.Fatal("无列表权限时新建成功应刷新当前页")
 		}
 	}
 }

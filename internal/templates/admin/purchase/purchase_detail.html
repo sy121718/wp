@@ -29,7 +29,7 @@
             </template>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" :href="listHref">← {{ t("pdBack", "返回列表") }}</a>
+            <a x-can class="btn btn-ghost" :href="listHref">← {{ t("pdBack", "返回列表") }}</a>
             <button x-drawer-trigger class="btn btn-ghost"
                     :src='queryURL("/admin/inventory/purchases/assign-form", "projectId", selectedProject, "recordId", o.ID)'
                     t:title="asnTitle|分配" t="asnAction">分配</button>
