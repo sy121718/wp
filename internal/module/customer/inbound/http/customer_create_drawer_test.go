@@ -67,12 +67,10 @@ func TestCustomerCreateTemplatesContract(t *testing.T) {
 		t.Fatalf("读取回执模板：%v", err)
 	}
 	out := string(result)
-	for _, want := range []string{`{{if .Password}}`, `data-copy="#customer-created-password"`, `id="customer-created-password"`} {
-		if !strings.Contains(out, want) {
-			t.Errorf("回执模板缺少 %q", want)
+	// 口令是否回显由 TestCustomerCreateEndpoint 覆盖，这里只核对复制按钮与唯一口令目标。
+	for _, want := range []string{`data-copy="#customer-created-password"`, `id="customer-created-password"`, `{{.Password}}`} {
+		if strings.Count(out, want) != 1 {
+			t.Errorf("回执模板应有唯一的 %q", want)
 		}
-	}
-	if strings.Contains(out, `{{if .Generated}}`) {
-		t.Error("回执只在密码非空时展示口令块：服务端未生成时 .Password 为空，不需要第二个开关")
 	}
 }
