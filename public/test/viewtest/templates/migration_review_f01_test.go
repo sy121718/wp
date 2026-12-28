@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	cartdto "go_wp/internal/module/cart/dto"
 	pageview "go_wp/pkg/view"
 	jet "go_wp/pkg/view/engine"
 	viewjet "go_wp/pkg/view/jet"
@@ -240,15 +241,12 @@ func TestMigrationReviewRenderFixtures(t *testing.T) {
 		}
 		d["TemplateOptions"] = []map[string]any{{"Key": "cart_recover", "Label": "挽回模板"}}
 		d["Pagination"] = nil
-		d["Rows"] = []map[string]any{
-			{
-				"ID": "snap-42", "VisitorKey": "vk-abc", "Email": "buyer@example.com",
-				"Status": "abandoned", "LineCount": 2, "ItemCount": 3,
-				"Total": int64(19900), "Currency": "CNY", "LastActiveAt": nil,
-				"RecoveryCouponCode": "", "RecoveryEmailSentAt": nil,
-				"CanCreateCoupon": true, "CanSendEmail": true, "EmailRecoveryEnabled": true,
-			},
-		}
+		d["Rows"] = []*cartdto.AbandonedCartRow{{
+			ID: "snap-42", VisitorKey: "vk-abc", Email: "buyer@example.com",
+			Status: "abandoned", LineCount: 2, ItemCount: 3,
+			Total: 19900, Currency: "CNY", RecoveryLogCount: 1,
+			CanCreateCoupon: true, CanSendEmail: true, EmailRecoveryEnabled: true,
+		}}
 		d["canAccess"] = func(path string, method ...string) bool {
 			if path == "/admin/cart/abandoned/coupon" {
 				return allowCoupon
