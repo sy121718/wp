@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	artifactservice "go_wp/internal/module/artifact/service"
 	blockservice "go_wp/internal/module/block/service"
@@ -1049,4 +1050,70 @@ func TestEntityRenameRebuildsReferencingProductPages(t *testing.T) {
 			}
 		})
 	}
+}
+
+type failingProjectInvalidator struct {
+	project string
+	err     error
+}
+
+func (r failingProjectInvalidator) InvalidateProjectBatch(_ context.Context, project string, keys []publish.DepKey) error {
+	if len(keys) != 1 || keys[0] != publish.ContentCollectionKey("product") {
+		return errors.New("错误的工程依赖键")
+	}
+	if project == r.project {
+		return r.err
+	}
+	return nil
+}
+
+func TestProductOutboxRetryAndLeaseOwnership(t *testing.T) {
+	f := newOutboxFixture(t)
+	ctx := t.Context()
+	b, err := f.projects.Create(ctx, &projectdto.CreateReq{Name: "另一个工程"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pid := range []string{f.projectID, b.ID} {
+		if err := f.db.Exec("INSERT INTO product_outbox_events(project_id,entity_type,entity_id,entity_revision,dependency_kind,dependency_key) VALUES (?,'product',?,1,'content_collection',?)", pid, pid, productCollectionKey).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	target := failingProjectInvalidator{f.projectID, errors.New("当前工程暂不可用")}
+	f.products.Link(productservice.ProductLinkDeps{DependencyInvalidator: target})
+	if n, err := f.products.DispatchOutbox(ctx, 10); n != 1 || !errors.Is(err, target.err) {
+		t.Fatalf("工程失败不应阻塞另一工程 %d %v", n, err)
+	}
+	m := productmodel.NewModel(f.db)
+	claim := func(expected int) []productmodel.OutboxEventEntity {
+		t.Helper()
+		rows, err := m.ClaimPendingOutbox(ctx, 5*time.Minute, 40*time.Minute, 1)
+		if err != nil || len(rows) != expected || len(rows) > 0 && rows[0].ProjectID != f.projectID {
+			t.Fatalf("错误领取 %v %v", rows, err)
+		}
+		return rows
+	}
+	age := func(minutes int) {
+		t.Helper()
+		result := f.db.Exec("UPDATE product_outbox_events SET claimed_time=now()-?*interval '1 minute' WHERE project_id=? AND processed_time IS NULL", minutes, f.projectID)
+		if result.Error != nil || result.RowsAffected != 1 {
+			t.Fatalf("应仅剩下失败工程的事件 %v", result.Error)
+		}
+	}
+	age(6)
+	old := claim(1)
+	age(6)
+	claim(0)
+	age(11)
+	current := claim(1)
+	if n, err := m.FinishOutbox(ctx, f.projectID, old, ""); err != nil || n != 0 {
+		t.Fatalf("旧租约不应完成 %d %v", n, err)
+	}
+	if n, err := m.FinishOutbox(ctx, b.ID, current, ""); err != nil || n != 0 {
+		t.Fatalf("跨工程不应完成 %d %v", n, err)
+	}
+	if n, err := m.FinishOutbox(ctx, f.projectID, current, ""); err != nil || n != 1 {
+		t.Fatalf("当前工程租约应完成 %d %v", n, err)
+	}
+	claim(0)
 }

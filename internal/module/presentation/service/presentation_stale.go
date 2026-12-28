@@ -24,6 +24,10 @@ import (
 	"go_wp/pkg/seo"
 )
 
+func (s *Service) MarkProjectStaleByDependency(ctx context.Context, projectID, kind, key string) ([]string, error) {
+	return s.m.MarkStaleByDependency(ctx, projectID, kind, key, time.Now().UTC())
+}
+
 func (s *Service) MarkStaleByDependency(ctx context.Context, kind, key string) (ids []string, err error) {
 	if strings.TrimSpace(kind) == "" || strings.TrimSpace(key) == "" {
 		return nil, nil
@@ -295,13 +299,51 @@ func (s *Service) enqueueStaleRebuilds(ctx context.Context, ids []string) error 
 	return nil
 }
 
+func (s *Service) RebuildProjectStale(ctx context.Context, projectID string, ids []string) error {
+	if strings.TrimSpace(projectID) == "" {
+		return presentationenums.Err(presentationenums.ErrProjectRequired)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	if s.buildQueue != nil {
+		hit, err := s.m.InstanceIDsInProject(ctx, projectID, ids)
+		if err != nil {
+			return err
+		}
+		if len(hit) != len(ids) {
+			return presentationenums.Err(presentationenums.ErrNotFound)
+		}
+		items := make([][2]string, 0, len(hit))
+		for _, id := range hit {
+			items = append(items, [2]string{id, projectID})
+		}
+		_, err = s.buildQueue.EnqueuePresentationBuilds(ctx, items)
+		return err
+	}
+	for _, id := range ids {
+		inst, err := s.m.GetInstance(ctx, projectID, id)
+		if err != nil {
+			return err
+		}
+		if err := s.rebuildBoundInstance(ctx, inst); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (s *Service) RebuildInstance(ctx context.Context, instanceID string) error {
 	inst, err := s.findOneInstanceAnyProject(ctx, instanceID)
 	if err != nil {
 		return presentationenums.ErrDetail(presentationenums.ErrNotFound, err.Error())
 	}
 
-	_, err = s.rebuildInstance(ctx, inst, publishIntent{
+	return s.rebuildBoundInstance(ctx, inst)
+}
+
+func (s *Service) rebuildBoundInstance(ctx context.Context, inst *presentationmodel.InstanceEntity) error {
+	_, err := s.rebuildInstance(ctx, inst, publishIntent{
 		resolveDoc: func(ctx context.Context, fresh *presentationmodel.InstanceEntity) (*contenttemplatecontract.ResolvedTemplate, error) {
 			tpl, rerr := s.resolveBoundTemplate(ctx, fresh, "")
 			if rerr != nil {

@@ -174,7 +174,7 @@ func (s *Service) RunPageBuildJob(ctx context.Context, req *pagedto.PageBuildJob
 	return nil
 }
 
-func (s *Service) enqueueOverflowBuildJobs(ctx context.Context, ids []string) error {
+func (s *Service) enqueueOverflowBuildJobs(ctx context.Context, projectID string, ids []string) error {
 	if len(ids) == 0 {
 		return nil
 	}
@@ -186,7 +186,7 @@ func (s *Service) enqueueOverflowBuildJobs(ctx context.Context, ids []string) er
 	reqs := make([]pagecontract.PageBuildTask, 0, len(ids)*2)
 	var errs []error
 	for _, id := range ids {
-		page, err := s.locatePageInProjects(ctx, id)
+		page, err := s.pageForRebuild(ctx, projectID, id)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("超限重建入队：页面 %s 定位失败: %w", id, err))
 			continue

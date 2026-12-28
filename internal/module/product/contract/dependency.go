@@ -7,6 +7,5 @@ import (
 )
 
 type DependencyInvalidator interface {
-	Invalidate(ctx context.Context, kind, key string)
-	InvalidateBatch(ctx context.Context, keys []publish.DepKey)
+	InvalidateProjectBatch(ctx context.Context, projectID string, keys []publish.DepKey) error
 }

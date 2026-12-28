@@ -2,6 +2,7 @@ package publish
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"strings"
 	"sync"
@@ -75,12 +76,17 @@ func NavigationKey(navigationID string) DepKey {
 }
 
 type DependencyTarget interface {
+	MarkProjectStaleByDependency(ctx context.Context, projectID, kind, key string) ([]string, error)
 	MarkStaleByDependency(ctx context.Context, kind, key string) ([]string, error)
 }
 
 type targetEntry struct {
 	sourceType string
 	target     DependencyTarget
+}
+
+type projectStaleRebuilder interface {
+	RebuildProjectStale(ctx context.Context, projectID string, ids []string) error
 }
 
 type StaleRebuilder interface {
@@ -196,9 +202,29 @@ func (f *Fanout) InvalidateBatch(ctx context.Context, keys []DepKey) {
 }
 
 func (f *Fanout) InvalidateKeys(ctx context.Context, keys ...DepKey) map[string][]string {
+	affected, _ := f.invalidateKeys(ctx, "", keys)
+	return affected
+}
+
+// InvalidateProjectBatch 为工程内的直接内容和集合依赖同步提交失效与重建请求。
+// 任一目标失败都返回错误，由事件持有方决定重试。未指定工程时禁止退回全局广播。
+func (f *Fanout) InvalidateProjectBatch(ctx context.Context, projectID string, keys []DepKey) error {
+	if f == nil || strings.TrimSpace(projectID) == "" || len(keys) == 0 {
+		return errors.New("缺少依赖失效工程、目标或键")
+	}
+	for _, key := range keys {
+		if (key.Kind != DepKindDirectContent && key.Kind != DepKindContentCollection) || strings.TrimSpace(key.Key) == "" {
+			return errors.New("无效的工程内容依赖键")
+		}
+	}
+	_, err := f.invalidateKeys(ctx, projectID, keys)
+	return err
+}
+
+func (f *Fanout) invalidateKeys(ctx context.Context, projectID string, keys []DepKey) (map[string][]string, error) {
 	affected := map[string][]string{}
 	if f == nil {
-		return affected
+		return affected, nil
 	}
 	f.mu.RLock()
 	targets := append([]targetEntry(nil), f.targets...)
@@ -209,13 +235,26 @@ func (f *Fanout) InvalidateKeys(ctx context.Context, keys ...DepKey) map[string]
 	syncRebuild := f.syncRebuild
 	f.mu.RUnlock()
 
+	scoped := projectID != ""
+	if scoped && len(targets) == 0 {
+		return nil, errors.New("工程依赖失效目标未注册")
+	}
 	seen := map[string]map[string]bool{}
 	for _, key := range keys {
 		if key.Kind == "" || key.Key == "" || key.Kind == DepKindRuntime {
 			continue
 		}
 		for _, entry := range targets {
-			ids, err := entry.target.MarkStaleByDependency(ctx, key.Kind, key.Key)
+			var ids []string
+			var err error
+			if scoped {
+				ids, err = entry.target.MarkProjectStaleByDependency(ctx, projectID, key.Kind, key.Key)
+				if err != nil {
+					return nil, err
+				}
+			} else {
+				ids, err = entry.target.MarkStaleByDependency(ctx, key.Kind, key.Key)
+			}
 			if err != nil {
 				logger.Scene("dependency").With("kind", key.Kind).With("key", key.Key).
 					With("source", entry.sourceType).Error(err, "依赖失效标记失败（已降级，不影响内容写入）")
@@ -241,6 +280,16 @@ func (f *Fanout) InvalidateKeys(ctx context.Context, keys ...DepKey) map[string]
 	for st, ids := range affected {
 		sort.Strings(ids)
 		r := rebuilders[st]
+		if scoped {
+			strict, ok := r.(projectStaleRebuilder)
+			if !ok {
+				return nil, errors.New("工程依赖重建目标未注册")
+			}
+			if err := strict.RebuildProjectStale(ctx, projectID, ids); err != nil {
+				return nil, err
+			}
+			continue
+		}
 		if r == nil {
 			continue
 		}
@@ -266,5 +315,8 @@ func (f *Fanout) InvalidateKeys(ctx context.Context, keys ...DepKey) map[string]
 			runRebuild()
 		}
 	}
-	return affected
+	if scoped && ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	return affected, nil
 }

@@ -125,6 +125,10 @@ func (b *blockingDepTarget) MarkStaleByDependency(_ context.Context, _, _ string
 	return []string{"page-1"}, nil
 }
 
+func (b *blockingDepTarget) MarkProjectStaleByDependency(context.Context, string, string, string) ([]string, error) {
+	return []string{"page-1"}, nil
+}
+
 func (b *blockingDepTarget) RebuildStale(_ context.Context, _ []string) error {
 	close(b.started)
 	<-b.release

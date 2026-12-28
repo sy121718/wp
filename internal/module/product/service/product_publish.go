@@ -2,6 +2,7 @@ package productservice
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
@@ -19,6 +20,8 @@ import (
 
 const (
 	outboxBatchMax = 200
+	// 重领间隔按尝试次数线性增长，故障恢复后旧事件仍能继续投递。
+	outboxMaxBackoff = 40 * time.Minute
 
 	outboxLease = 5 * time.Minute
 
@@ -114,36 +117,47 @@ func (s *Service) DispatchOutbox(ctx context.Context, limit int) (int, error) {
 	if limit <= 0 || limit > outboxBatchMax {
 		limit = outboxBatchMax
 	}
-	rows, err := s.m.ClaimPendingOutbox(ctx, outboxLease, limit)
+	if s.invalidator == nil {
+		return 0, errors.New("商品依赖失效端口未接入")
+	}
+	rows, err := s.m.ClaimPendingOutbox(ctx, outboxLease, outboxMaxBackoff, limit)
 	if err != nil {
 		return 0, err
 	}
-	if len(rows) == 0 {
-		return 0, nil
-	}
-	if s.invalidator == nil {
-
-		return 0, nil
-	}
-	seen := map[[2]string]bool{}
-	keys := make([]publish.DepKey, 0, len(rows))
-	done := make([]int64, 0, len(rows))
+	groups := make(map[string][]productmodel.OutboxEventEntity)
 	for _, row := range rows {
-		k := [2]string{row.DependencyKind, row.DependencyKey}
-		if !seen[k] {
-			seen[k] = true
-			keys = append(keys, publish.DepKey{Kind: row.DependencyKind, Key: row.DependencyKey})
+		groups[row.ProjectID] = append(groups[row.ProjectID], row)
+	}
+	var failures []error
+	done := 0
+	for projectID, events := range groups {
+		seen := make(map[publish.DepKey]bool)
+		keys := make([]publish.DepKey, 0, len(events))
+		for _, row := range events {
+			k := publish.DepKey{Kind: row.DependencyKind, Key: row.DependencyKey}
+			if !seen[k] {
+				keys = append(keys, k)
+				seen[k] = true
+			}
 		}
-		done = append(done, row.ID)
+		reason := ""
+		if err := s.invalidator.InvalidateProjectBatch(ctx, projectID, keys); err != nil {
+			failures = append(failures, fmt.Errorf("工程 %s 依赖失效失败: %w", projectID, err))
+			reason = "invalidate_failed"
+		}
+		n, err := s.m.FinishOutbox(ctx, projectID, events, reason)
+		if err != nil {
+			failures = append(failures, err)
+			continue
+		}
+		if int(n) != len(events) {
+			failures = append(failures, errors.New("商品事件已由其他消费者重领"))
+		}
+		if reason == "" {
+			done += int(n)
+		}
 	}
-	if len(keys) > 0 {
-		s.invalidator.InvalidateBatch(ctx, keys)
-	}
-	if err := s.m.MarkOutboxProcessed(ctx, done); err != nil {
-
-		return 0, err
-	}
-	return len(rows), nil
+	return done, errors.Join(failures...)
 }
 
 // 返回的 stop 等待在途一轮结束：调用方必须在关闭数据库之前调用它。

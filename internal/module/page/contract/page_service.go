@@ -210,6 +210,7 @@ type PageService interface {
 	// MarkStaleForI18nKeys 按真实命中的词条 key 精准失效（逐 key 依赖）。
 	MarkStaleForI18nKeys(ctx context.Context, keys []string) error
 
+	MarkProjectStaleByDependency(ctx context.Context, projectID, kind, key string) (ids []string, err error)
 	MarkStaleByDependency(ctx context.Context, kind, key string) (ids []string, err error)
 
 	RebuildStale(ctx context.Context, ids []string) error

@@ -51,7 +51,7 @@ func (m *Model) AppendOutboxTx(ctx context.Context, tx *gorm.DB, rows []OutboxEv
 	return tx.WithContext(ctx).CreateInBatches(rows, 200).Error
 }
 
-func (m *Model) ClaimPendingOutbox(ctx context.Context, lease time.Duration, limit int) (rows []OutboxEventEntity, err error) {
+func (m *Model) ClaimPendingOutbox(ctx context.Context, lease, maxBackoff time.Duration, limit int) (rows []OutboxEventEntity, err error) {
 	if limit <= 0 {
 		return nil, nil
 	}
@@ -64,7 +64,7 @@ func (m *Model) ClaimPendingOutbox(ctx context.Context, lease time.Duration, lim
 	candidates := m.db.WithContext(ctx).Model(&OutboxEventEntity{}).
 		Select("id").
 		Where("processed_time IS NULL").
-		Where("claimed_time IS NULL OR claimed_time < now() - (? * interval '1 second')", secs).
+		Where("claimed_time IS NULL OR claimed_time < now() - (LEAST(?::bigint, ?::bigint * GREATEST(attempts, 1)) * interval '1 second')", max(secs, int64(maxBackoff/time.Second)), secs).
 		Order("id").
 		Limit(limit).
 		Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"})
@@ -81,14 +81,23 @@ func (m *Model) ClaimPendingOutbox(ctx context.Context, lease time.Duration, lim
 	return claimed, nil
 }
 
-func (m *Model) MarkOutboxProcessed(ctx context.Context, ids []int64) error {
-	if len(ids) == 0 {
-		return nil
+// FinishOutbox 按本轮领取次数核对租约，迟到的消费者不能覆盖重领后的处理结果。
+func (m *Model) FinishOutbox(ctx context.Context, projectID string, rows []OutboxEventEntity, lastError string) (int64, error) {
+	if len(rows) == 0 {
+		return 0, nil
 	}
-	now := time.Now().UTC()
-	return m.db.WithContext(ctx).Model(&OutboxEventEntity{}).
-		Where("id IN ?", ids).
-		Updates(map[string]any{"processed_time": now, "last_error": ""}).Error
+	claims := make([][]any, 0, len(rows))
+	for _, r := range rows {
+		claims = append(claims, []any{r.ID, r.Attempts})
+	}
+	changes := map[string]any{"last_error": lastError}
+	if lastError == "" {
+		changes["processed_time"] = time.Now().UTC()
+	}
+	res := m.db.WithContext(ctx).Model(&OutboxEventEntity{}).
+		Where("project_id = ? AND processed_time IS NULL AND (id, attempts) IN ?", projectID, claims).
+		Updates(changes)
+	return res.RowsAffected, res.Error
 }
 
 func (m *Model) ListOutboxEvents(ctx context.Context, entityType, entityID string) (rows []OutboxEventEntity, err error) {

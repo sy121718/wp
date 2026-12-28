@@ -9,10 +9,13 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	masterdataservice "go_wp/internal/module/masterdata/service"
 	pagedto "go_wp/internal/module/page/dto"
 	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"
+	productservice "go_wp/internal/module/product/service"
 	projectservice "go_wp/internal/module/project/service"
+	"go_wp/pkg/publish"
 	"go_wp/pkg/rls"
 )
 
@@ -364,3 +367,94 @@ func TestRLS_PageLocateByIdAcrossProjects(t *testing.T) {
 }
 
 func timeNow() time.Time { return time.Now().UTC() }
+
+type scopedRebuild struct {
+	ids     []string
+	project string
+	err     error
+}
+
+func (r *scopedRebuild) RebuildProjectStale(ctx context.Context, projectID string, ids []string) error {
+	if projectID != r.project {
+		return errors.New("重建工程错误")
+	}
+	if r.err != nil {
+		return r.err
+	}
+	return r.RebuildStale(ctx, ids)
+}
+
+type failedDependencyTarget struct{ err error }
+
+func (r *failedDependencyTarget) MarkStaleByDependency(context.Context, string, string) ([]string, error) {
+	return nil, errors.New("不应调用跨工程失效")
+}
+func (r *failedDependencyTarget) MarkProjectStaleByDependency(context.Context, string, string, string) ([]string, error) {
+	return nil, r.err
+}
+
+func (r *scopedRebuild) RebuildStale(_ context.Context, ids []string) error {
+	r.ids = append(r.ids, ids...)
+	return nil
+}
+
+func TestRLS_ProductOutboxCollectionTouchesOnlyOriginProject(t *testing.T) {
+	db, pages, a, b := pageFanoutFixture(t)
+	ctx := t.Context()
+	projects := projectservice.NewService(db)
+	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
+	fanout := publish.NewFanout()
+	rebuild := &scopedRebuild{project: a}
+	fanout.Register(publish.SourceTypePage, pages)
+	failer := &failedDependencyTarget{err: errors.New("第二个目标标记失败")}
+	fanout.Register(publish.SourceTypePresentation, failer)
+	fanout.SetRebuilder(publish.SourceTypePage, rebuild)
+	fanout.SetSyncRebuild(true)
+	products.Link(productservice.ProductLinkDeps{DependencyInvalidator: fanout})
+	var own string
+	key := publish.ContentCollectionKey("product")
+	for _, pid := range []string{a, b} {
+		page := seedPage(t, db, pid, "/shop", `{"settings":{},"root":[]}`)
+		if pid == a {
+			own = page
+		}
+		artifact := seedPageArtifact(t, db, page)
+		if err := rls.InProjectScope(ctx, db, pid, func(tx *gorm.DB) error {
+			return tx.Exec("UPDATE pages SET staged_artifact_id = ? WHERE id = ?", artifact, page).Error
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Exec("INSERT INTO page_dependencies(page_id,artifact_id,dependency_kind,dependency_key,last_checked) VALUES (?,?,?,?,NOW())", page, artifact, key.Kind, key.Key).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Exec("INSERT INTO product_outbox_events(project_id,entity_type,entity_id,entity_revision,dependency_kind,dependency_key) VALUES (?,'product',?,1,?,?)", a, uuid.NewString(), key.Kind, key.Key).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, failure := range []error{failer.err, errors.New("重建失败")} {
+		if failer.err == nil {
+			rebuild.err = failure
+		}
+		if n, err := products.DispatchOutbox(ctx, 10); n != 0 || !errors.Is(err, failure) {
+			t.Fatalf("投递应失败 %d %v", n, err)
+		}
+		if len(rebuild.ids) != 0 || staleCount(t, db, a) != 1 || staleCount(t, db, b) != 0 {
+			t.Fatal("后续步骤失败时仅本工程应过期")
+		}
+		if n, err := products.DispatchOutbox(ctx, 10); n != 0 || err != nil {
+			t.Fatalf("租约内不应重投 %d %v", n, err)
+		}
+		result := db.Exec("UPDATE product_outbox_events SET attempts=20,claimed_time=now()-interval '2 hours' WHERE project_id=? AND processed_time IS NULL AND last_error='invalidate_failed'", a)
+		if result.Error != nil || result.RowsAffected != 1 {
+			t.Fatalf("事件应保留失败状态 %v", result.Error)
+		}
+		failer.err = nil
+	}
+	rebuild.err = nil
+	if n, err := products.DispatchOutbox(ctx, 10); err != nil || n != 1 {
+		t.Fatalf("消费失败 %d %v", n, err)
+	}
+	if len(rebuild.ids) != 1 || rebuild.ids[0] != own || staleCount(t, db, a) != 1 || staleCount(t, db, b) != 0 {
+		t.Fatalf("仅工程 A 的页面应过期并重建，收到 %v", rebuild.ids)
+	}
+}
