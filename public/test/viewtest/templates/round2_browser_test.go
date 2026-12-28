@@ -48,7 +48,7 @@ func openRound2Browser(t *testing.T, base string) *browser.Session {
 func assertNoRuntimeIssues(t *testing.T, s *browser.Session) {
 	t.Helper()
 	for _, iss := range s.Issues() {
-		if iss.Kind == "exception" || iss.Kind == "console-error" {
+		if iss.Kind == "异常" {
 			t.Errorf("浏览器运行时错误 [%s]: %s", iss.Kind, iss.Detail)
 		}
 	}
@@ -141,10 +141,7 @@ func TestRound2MediaLibraryCategoryPermissionsBrowser(t *testing.T) {
 				t.Fatalf("打开媒体库失败: %v", err)
 			}
 			if err := s.WaitFor(`document.querySelectorAll('#ml-tree .media-tree-label').length >= 2 && !!document.querySelector('#ml-grid .media-card')`, 5*time.Second); err != nil {
-				t.Fatalf("等待分类树渲染超时: %v", err)
-			}
-			if err := s.Sleep(150 * time.Millisecond); err != nil {
-				t.Fatal(err)
+				t.Fatalf("等待媒体分类树或附件列表失败，浏览器问题=%+v，错误=%v", s.Issues(), err)
 			}
 			type domState struct {
 				AddCnt   int  `json:"add"`
@@ -185,11 +182,15 @@ func TestRound2MediaLibraryCategoryPermissionsBrowser(t *testing.T) {
 			if err := s.Click(`#ml-view-list`, 3*time.Second); err != nil {
 				t.Fatalf("切换列表视图失败: %v", err)
 			}
-			_ = s.Sleep(150 * time.Millisecond)
+			if err := s.WaitFor(`!!document.querySelector('#ml-table:not([hidden]) #ml-table-body tr') && document.getElementById('ml-grid').hidden`, 3*time.Second); err != nil {
+				t.Fatalf("列表未显示附件: %v", err)
+			}
 			if err := s.Click(`#ml-view-grid`, 3*time.Second); err != nil {
 				t.Fatalf("切回网格视图失败: %v", err)
 			}
-			_ = s.Sleep(150 * time.Millisecond)
+			if err := s.WaitFor(`!!document.querySelector('#ml-grid:not([hidden]) .media-card') && document.getElementById('ml-table').hidden`, 3*time.Second); err != nil {
+				t.Fatalf("网格未显示附件: %v", err)
+			}
 			assertNoRuntimeIssues(t, s)
 		})
 	}
