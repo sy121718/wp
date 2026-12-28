@@ -97,6 +97,8 @@ const { launch } = require('./puppeteer.cjs');
       assert.equal(s.undo.length, 1);
       assert.deepEqual(s.undo[0].root[0], start.node);
       record(type + ": title snapshot before mutation");
+      // 同一字段在合并窗口内连续编辑只产生一步，这里验证独立的第二次修改。
+      await page.waitForFunction(() => Date.now() - (window.__repeater.wb.undoStack.at(-1)?.at || 0) > 500);
       await title("second edit");
       s = await aligned();
       assert.equal(s.undo.length, 2);
@@ -127,7 +129,7 @@ const { launch } = require('./puppeteer.cjs');
       assert.equal(s.undo.length, beforeMove + 1);
       assert.equal(s.node.props[s.key][1][s.field], "second edit");
       record(type + ": reorder preserves child/title pairing");
-      const beforeRemove = JSON.stringify(s.node);
+      const beforeRemove = s.node;
       const history = s.undo.length;
       await action(
         '[data-wb-rep-op="remove"][data-wb-rep-index="1"]',
@@ -135,25 +137,25 @@ const { launch } = require('./puppeteer.cjs');
       );
       s = await aligned();
       assert.equal(s.undo.length, history + 1);
-      const afterRemove = JSON.stringify(s.node);
+      const afterRemove = s.node;
       record(type + ": remove model/DOM synchronized");
       await page.click("#undo");
       await page.waitForFunction(
-        (n) => JSON.stringify(window.__repeater.state().node) === n,
+        (n) => window.__repeater.wb.undoStack.length === n,
         {},
-        beforeRemove,
+        history,
       );
       await ready();
-      await aligned();
+      assert.deepEqual((await aligned()).node, beforeRemove);
       record(type + ": real state undo");
       await page.click("#redo");
       await page.waitForFunction(
-        (n) => JSON.stringify(window.__repeater.state().node) === n,
+        (n) => window.__repeater.wb.undoStack.length === n,
         {},
-        afterRemove,
+        history + 1,
       );
       await ready();
-      await aligned();
+      assert.deepEqual((await aligned()).node, afterRemove);
       record(type + ": real state redo");
       await page.evaluate(() => window.__repeater.lockAncestor());
       const locked = await page.evaluate(() =>
@@ -184,6 +186,11 @@ const { launch } = require('./puppeteer.cjs');
       );
       assert.equal((await state()).undo.length, lockedHistory);
       record(type + ": locked ancestor blocks title mutation");
+      await page.evaluate(() => window.__repeater.wb.toggleLocked("locked-parent"));
+      await title("editable again");
+      const unlocked = await aligned();
+      assert.equal(unlocked.node.props[unlocked.key][0][unlocked.field], "editable again");
+      record(type + ": unlock restores title editing");
       await page.screenshot({
         path: path.join(out, type + ".png"),
         fullPage: true,

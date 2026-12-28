@@ -3,7 +3,7 @@ import { bindCatalogControls } from './catalog-controls.js';
 import { bindStyleLibrary } from './style-library.js';
 import { componentSchemas } from '../../core.js';
 import { wbFormat, wbText } from '../../i18n.js';
-import { geometryField, commitGeometryEdit } from '../../geometry-inspector.js';
+import { canEditInspectorFields, geometryField, commitGeometryEdit } from '../../geometry-inspector.js';
 import { get } from './base.js';
 import { productCardFields } from './card-template.js';
 import { sectionFor } from './misc.js';
@@ -247,9 +247,10 @@ function pathsFor(ctx: ControlContext,key:string,ctl:ControlSchema|undefined):st
 function resetFields(ctx: ControlContext,keys:string[]):void {
     const {self,node,panel}=ctx;
     const target=self.findNode(node.id);
-    if (!target||!panel.isConnected||self.selectedId!==node.id||target.locked||!keys.length) return;
+    if (!target||!panel.isConnected||self.selectedId!==node.id||!keys.length) return;
     const changes:Record<string,undefined>={};
     for(const key of keys) changes['props.'+key]=undefined;
+    if(!canEditInspectorFields(self,target,Object.keys(changes))) return;
     if(Object.keys(changes).some(geometryField)){
         void commitGeometryEdit(self,target,changes);
         return;

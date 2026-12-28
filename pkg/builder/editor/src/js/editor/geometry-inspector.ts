@@ -225,6 +225,28 @@ export function submitGeometryCommit(
     hooks(self, () => presentGeometry(self, frame)),
   );
 }
+// 普通字段和布局字段共用锁定规则。允许直接解锁当前节点，锁定祖先下的子树仍只读。
+export function canEditInspectorFields(
+  self: EditorInstance,
+  current: ComponentNode,
+  paths: string[],
+): boolean {
+  const metadata = paths.every((p) =>
+    ["locked", "name", "hidden"].includes(p),
+  );
+  for (let n: ComponentNode | null = current; n; n = self.findParent(n.id)) {
+    if (
+      n.type === "core.layoutSlot" ||
+      (n.locked && !(n === current && metadata))
+    ) {
+      if (n.locked) self.feedback?.reject('locked');
+      else self.feedback?.fail('layout', wbText('wbLayReject', '无法调整布局，请检查锁定、层级、定位或所选组件。'));
+      return false;
+    }
+  }
+  return true;
+}
+
 export function commitGeometryEdit(
   self: EditorInstance,
   node: ComponentNode,
@@ -238,19 +260,7 @@ export function commitGeometryEdit(
   }
   const current = self.findNode(node.id);
   if (!current) return Promise.resolve();
-  const metadata = Object.keys(changes).every((p) =>
-    ["locked", "name", "hidden"].includes(p),
-  );
-  for (let n: ComponentNode | null = current; n; n = self.findParent(n.id)) {
-    if (
-      n.type === "core.layoutSlot" ||
-      (n.locked && !(n === current && metadata))
-    ) {
-      if (n.locked) self.feedback?.reject('locked');
-      else self.feedback?.fail('layout', wbText('wbLayReject', '无法调整布局，请检查锁定、层级、定位或所选组件。'));
-      return Promise.resolve();
-    }
-  }
+  if (!canEditInspectorFields(self, current, Object.keys(changes))) return Promise.resolve();
   const before = structuredClone(self.doc),
     next = structuredClone(before),
     target = find(next.root, node.id)!;

@@ -1,4 +1,4 @@
-import { geometryField, commitGeometryEdit } from '../../geometry-inspector.js';
+import { canEditInspectorFields, geometryField, commitGeometryEdit } from '../../geometry-inspector.js';
 // editor/methods/controls/base.js — 检查器基础字段原语（从 methods/inspector.js 的 syncInspector 闭包提取）。
 // 约定：所有函数首参为 ctx = { panel, node, self }；ctx.panel 可被临时改写（slot 填充 / 分组挂载）。
 
@@ -188,9 +188,7 @@ export function commit(ctx: ControlContext, path: string, value: unknown, after?
     if (!current || current.type !== ctx.node.type) return;
     // 撤销、重做可能替换文档实例，仍挂载的字段只改当前版本。
     if (current !== ctx.node) ctx = { ...ctx, node: current };
-    // 锁定节点只读：字段在面板里已禁用，闭包控件（取色器/滑块等）也要能挡住程序化写入。
-    // 例外是名字与隐藏/锁定标记本身 —— 解锁入口必须始终可写。
-    if (ctx.node.locked && path !== 'name' && path !== 'locked' && path !== 'hidden') { return; }
+    if (!canEditInspectorFields(ctx.self, current, [path])) return;
     var contract = fieldContract(ctx.node, path, value);
     if (contract.error) { showFieldError(ctx, path, contract.error); return; }
     clearFieldError(ctx, path);

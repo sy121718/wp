@@ -1,7 +1,7 @@
 import { arrangeProperties, bindPropertyTools, updatePropertyTools } from './controls/properties.js';
 import { inputToStore } from './controls/datetime.js';
 import { catalogError } from './controls/catalog-controls.js';
-import { geometryField, commitGeometryEdit } from '../geometry-inspector.js';
+import { canEditInspectorFields, geometryField, commitGeometryEdit } from '../geometry-inspector.js';
 // editor/methods/inspector.js — 检查器面板与事件接线（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 // 控件函数已按功能拆分到 methods/controls/*（base/color/corners/spacing/media/text/repeater/misc）。
@@ -348,7 +348,7 @@ export const inspectorMethods = {
                 }
                 let collectionRevision = 0;
                 function commit(el: FieldElement, numericInput?: boolean, patch?: NonNullable<ReturnType<typeof cardCollectionPatch>>): void {
-                    if (!boundNode || self.selectedId !== boundNode.id || !self.findNode(boundNode.id) || !panel!.contains(el)) return;
+                    if (!boundNode || self.selectedId !== boundNode.id || !panel!.contains(el)) return;
                     if (composing.has(el)) return;
                     // 锁定节点只读：字段已 disabled，这里再兜一层（程序化派发的 change 也要拦住）。
                     if ((el as HTMLInputElement).disabled) return;
@@ -362,6 +362,8 @@ export const inspectorMethods = {
                     }
                     const path = el.getAttribute('data-wb-path');
                     if (!path) return;
+                    const liveNode = self.findNode(boundNode.id);
+                    if (!liveNode || !canEditInspectorFields(self as unknown as EditorInstance, liveNode, ['props.' + path])) return;
                     var kind = el.getAttribute('data-wb-kind') || 'text';
                     var value: unknown;
                     if (el.type === 'checkbox') { value = el.checked; }
@@ -437,7 +439,6 @@ export const inspectorMethods = {
                     // change，同一个值被提交两遍就把一次动作记成两条历史，
                     // 用户要按两次撤销才回到原状。数字字段在上面已判等，
                     // 这里覆盖文本、选择、日期、列表等其余形态。
-                    var liveNode = self.findNode(boundNode.id);
                     const sourceChange = (boundNode.type === 'core.cardstack' || boundNode.type === 'core.deckstage') && path === 'collectionSource'
                         || boundNode.type === 'core.collectionLoop' && path === 'source';
                     if (sourceChange) collectionRevision++;

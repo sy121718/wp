@@ -1,5 +1,7 @@
 import { inspectorMethods } from "/qa-static/js/editor/methods/inspector.js";
+import { treeMethods } from "/qa-static/js/editor/methods/tree.js";
 import { stateMethods } from "/qa-static/js/editor/methods/state.js";
+import { historyChain } from "/qa-static/js/editor/history-patch.js";
 import { bindRepeaterPanel } from "/qa-static/js/editor/methods/controls/repeater.js";
 import {
   paletteItems,
@@ -39,7 +41,9 @@ window.addEventListener("unhandledrejection", (e) => {
   error.textContent = String(e.reason);
 });
 const wb = Object.assign({}, inspectorMethods, {
+  toggleLocked: treeMethods.toggleLocked,
   snapshot: stateMethods.snapshot,
+  commitPendingHistory: stateMethods.commitPendingHistory,
   undo: stateMethods.undo,
   redo: stateMethods.redo,
   undoStack: [],
@@ -88,6 +92,7 @@ const wb = Object.assign({}, inspectorMethods, {
     );
   },
   async patchCanvas() {
+    this.commitPendingHistory();
     this.renderUI();
     const at = ++compileSeq;
     const r = await fetch("/qa/compile", {
@@ -148,8 +153,7 @@ window.__repeater = {
       node: n,
       key: alignKeyOf(n.type),
       field: alignedRepeaters[n.type].field,
-      undo: wb.undoStack.map(JSON.parse),
-      redo: wb.redoStack.map(JSON.parse),
+      undo: historyChain(wb.doc, wb.undoStack).slice(0, -1),
       notice: wb.notice || "",
       inputs: [...document.querySelectorAll("[data-wb-rep-input]")].map(
         (e) => e.value,
