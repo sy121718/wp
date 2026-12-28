@@ -147,7 +147,7 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 	pages.Page().GET("/inventory/reconcile", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryReconcilePage).Name("admin.inventory.reconcile")
 	pages.POST("/inventory/reconcile/repair", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.RepairBatchMismatch).Name("admin.inventory.reconcileRepair")
 	pages.Stream().GET("/inventory/skus/export", web.NoStore, mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryStockSKUsExport).Name("admin.inventory.skusExport")
-	pages.GET("/inventory/skus/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), inventoryPages.InventoryStockSKUNewPage).Fragment().Name("admin.inventory.skusNew")
+	pages.GET("/inventory/skus/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), inventoryPages.InventoryStockForm).Fragment().Name("admin.inventory.skusNew")
 	pages.GET("/inventory/skus/edit", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), inventoryPages.InventoryStockSKUEditPage).Fragment().Name("admin.inventory.skusEdit")
 
 	pages.Page().GET("/inventory/movements", mw.PageAuthz("/api/inventory/movement/list"), inventoryPages.InventoryMovementsPage).Name("admin.inventory.movements")
@@ -166,7 +166,7 @@ func setupInventoryBatchImportPages(pages *web.Router, inventoryPages *Handle) {
 	// 第一步：选目标仓 + 从媒体库选表格（抽屉片段）。
 	pages.GET("/inventory/skus/batch-import/new",
 		mw.PageAuthzAs("/api/inventory/stock/change", "POST"),
-		inventoryPages.InventoryStockImportForm).Fragment().Name("admin.inventory.skusBatchImportNew")
+		inventoryPages.InventoryStockForm).Fragment().Name("admin.inventory.skusBatchImportNew")
 	// 预览只读查询（GET + Query）；提交才写库（POST + JSON）。
 	pages.Stream().GET("/inventory/skus/batch-import/template",
 		web.NoStore,

@@ -96,8 +96,8 @@ func (h *Handle) stockSKUFormPage(c *web.Ctx) (*inventorydto.StockSKUFormPageRes
 	}, selected, strings.TrimSpace(query.ID), whSingle, strings.TrimSpace(query.SKU), nil
 }
 
-// InventoryStockSKUNewPage 渲染仓库 SKU 新建抽屉片段。
-func (h *Handle) InventoryStockSKUNewPage(c *web.Ctx) (any, error) {
+// InventoryStockForm 提供新建仓库 SKU 和批量导入抽屉共用的初始数据。
+func (h *Handle) InventoryStockForm(c *web.Ctx) (any, error) {
 	d, _, _, _, _, err := h.stockSKUFormPage(c)
 	if err != nil {
 		return nil, err

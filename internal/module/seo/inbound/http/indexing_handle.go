@@ -46,17 +46,8 @@ func (h *IndexingHandle) Page(c *web.Ctx) (any, error) {
 	return data, nil
 }
 
-// SnapshotForm 渲染「导入收录快照」抽屉（project 由查询串给出）。
-func (h *IndexingHandle) SnapshotForm(c *web.Ctx) (any, error) {
-	query, err := binding.Query[seodto.IndexingQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	return map[string]any{"ProjectID": query.Project}, nil
-}
-
-// CrawlForm 渲染「抓取体检」抽屉（project 由查询串给出）。
-func (h *IndexingHandle) CrawlForm(c *web.Ctx) (any, error) {
+// IndexingForm 提供收录快照导入和抓取体检抽屉共用的工程范围。
+func (h *IndexingHandle) IndexingForm(c *web.Ctx) (any, error) {
 	query, err := binding.Query[seodto.IndexingQuery](c)
 	if err != nil {
 		return nil, err

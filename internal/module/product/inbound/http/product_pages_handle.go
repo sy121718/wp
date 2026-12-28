@@ -233,26 +233,8 @@ func (h *ProductHandle) ProductPriceHistoryFragment(c *web.Ctx) (any, error) {
 	}, nil
 }
 
-// ProductSEOPage 渲染商品的独立 SEO 检查页（编辑页只保留单实体主表单）。
-func (h *ProductHandle) ProductSEOPage(c *web.Ctx) (any, error) {
-	ctx := c.Context()
-	req, err := binding.Query[productdto.ProductDetailPageReq](c)
-	if err != nil {
-		return nil, err
-	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
-	if err != nil {
-		return nil, err
-	}
-	product, err := h.svc.Get(ctx, &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
-	if err != nil {
-		return nil, err
-	}
-	return web.Data{"Scope": scope, "Product": product}, nil
-}
-
-// ProductRatingPage 渲染商品的独立评分维护页。
-func (h *ProductHandle) ProductRatingPage(c *web.Ctx) (any, error) {
+// ProductInspectionPage 提供 SEO 检查与评分维护共用的商品和目录范围。
+func (h *ProductHandle) ProductInspectionPage(c *web.Ctx) (any, error) {
 	ctx := c.Context()
 	req, err := binding.Query[productdto.ProductDetailPageReq](c)
 	if err != nil {

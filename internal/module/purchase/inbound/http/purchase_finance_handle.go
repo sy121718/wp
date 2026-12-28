@@ -42,18 +42,8 @@ func (h *purchaseFinanceHandle) projectsOf(c *web.Ctx, projectID string) (
 	return list, projectcontract.PickSelected(projectID, list), nil
 }
 
-// PurchaseBillForm 渲染记账单抽屉。
-func (h *purchaseFinanceHandle) PurchaseBillForm(c *web.Ctx) (any, error) {
-	q, err := binding.Query[purchasedto.FinanceDrawerQuery](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.financeDrawerData(c, q)
-}
-
-// PurchasePaymentForm 渲染登记付款抽屉。
-func (h *purchaseFinanceHandle) PurchasePaymentForm(c *web.Ctx) (any, error) {
+// PurchaseFinanceForm 提供记账单和登记付款抽屉共用的采购财务数据。
+func (h *purchaseFinanceHandle) PurchaseFinanceForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[purchasedto.FinanceDrawerQuery](c)
 	if err != nil {
 		return nil, err

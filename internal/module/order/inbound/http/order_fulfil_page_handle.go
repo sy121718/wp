@@ -35,32 +35,8 @@ func (h *Handle) OrderDispatchForm(c *web.Ctx) (any, error) {
 	return data, nil
 }
 
-// OrderFinishForm 人工完结抽屉（展示利润预估、前置校验）。
-func (h *Handle) OrderFinishForm(c *web.Ctx) (any, error) {
-	q, err := binding.Query[orderdto.OrderActionPageQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	if strings.TrimSpace(q.OrderID) == "" {
-		return nil, enums.Err(enums.ErrInvalidParams)
-	}
-	return h.fulfilDrawerData(c, q)
-}
-
-// OrderPostAdjustmentForm 完结后调整单抽屉（晚到退款 / 费用）。
-func (h *Handle) OrderPostAdjustmentForm(c *web.Ctx) (any, error) {
-	q, err := binding.Query[orderdto.OrderActionPageQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	if strings.TrimSpace(q.OrderID) == "" {
-		return nil, enums.Err(enums.ErrInvalidParams)
-	}
-	return h.fulfilDrawerData(c, q)
-}
-
-// OrderReplaceItemForm 凭证换品抽屉：列出订单行供选择、填写新 SKU / 数量 / 凭证。
-func (h *Handle) OrderReplaceItemForm(c *web.Ctx) (any, error) {
+// OrderFulfilForm 提供完结、完结后调整和凭证换品抽屉共用的订单详情。
+func (h *Handle) OrderFulfilForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.OrderActionPageQuery](c)
 	if err != nil {
 		return nil, err

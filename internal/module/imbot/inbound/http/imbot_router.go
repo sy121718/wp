@@ -122,6 +122,6 @@ func setupImbotPages(pages *web.Router, h *Handle) {
 	p.GET("/imbot/bindings/picker", mw.PageAuthzAs("/api/imbot/binding/direct", http.MethodPost), h.DirectBindDrawer).Fragment().Name("admin.imbot.bindPicker")
 
 	p.GET("/imbot/reports", mw.PageAuthz("/api/imbot/report/list"), h.ReportsPage).Page().Name("admin.imbot.reports")
-	p.GET("/imbot/reports/new", mw.PageAuthzAs("/api/imbot/report/save", http.MethodPost), h.ReportNewDrawer).Fragment().Name("admin.imbot.reportNew")
-	p.GET("/imbot/reports/edit", mw.PageAuthzAs("/api/imbot/report/save", http.MethodPost), h.ReportEditDrawer).Fragment().Name("admin.imbot.reportEdit")
+	p.GET("/imbot/reports/new", mw.PageAuthzAs("/api/imbot/report/save", http.MethodPost), h.ReportDrawer).Fragment().Name("admin.imbot.reportNew")
+	p.GET("/imbot/reports/edit", mw.PageAuthzAs("/api/imbot/report/save", http.MethodPost), h.ReportDrawer).Fragment().Name("admin.imbot.reportEdit")
 }

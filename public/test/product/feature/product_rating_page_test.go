@@ -45,7 +45,7 @@ func newProductsPageEngine(t *testing.T) (*web.Router, *detailFixture) {
 
 	engine.GET("/admin/products/detail", handle.ProductDetailPage)
 	engine.GET("/admin/products/edit", handle.ProductEditPage)
-	engine.GET("/admin/products/rating", handle.ProductRatingPage)
+	engine.GET("/admin/products/rating", handle.ProductInspectionPage)
 	engine.Group("").Scene("product").POST("/api/product/rating/add", api.AddRating).Fragment("admin/product/components/product_rating_panel.html")
 	engine.Group("").Scene("product").POST("/api/product/rating/delete", api.DeleteRating).Fragment("admin/product/components/product_rating_panel.html")
 	for _, prefix := range []string{"/admin/products", "/api/product/rating"} {

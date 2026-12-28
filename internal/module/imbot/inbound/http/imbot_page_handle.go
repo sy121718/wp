@@ -45,16 +45,7 @@ func (h *Handle) ReportsPage(c *web.Ctx) (any, error) {
 	return h.svc.ReportsPageData(c.Context(), q)
 }
 
-func (h *Handle) ReportNewDrawer(c *web.Ctx) (any, error) {
-	q, err := binding.Query[imbotdto.ReportListQuery](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.svc.ReportFormPageData(c.Context(), q)
-}
-
-func (h *Handle) ReportEditDrawer(c *web.Ctx) (any, error) {
+func (h *Handle) ReportDrawer(c *web.Ctx) (any, error) {
 	q, err := binding.Query[imbotdto.ReportListQuery](c)
 	if err != nil {
 		return nil, err

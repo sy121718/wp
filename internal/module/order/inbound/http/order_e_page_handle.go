@@ -84,17 +84,8 @@ func (h *Handle) orderOverviewTab(c *web.Ctx, tab string) (*orderdto.OrderOvervi
 	return view, nil
 }
 
-// ProductOverviewPage 渲染商品概览页。
-func (h *Handle) ProductOverviewPage(c *web.Ctx) (any, error) {
-	q, err := binding.Query[orderdto.OverviewQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	return h.productOverviewData(c.Context(), q)
-}
-
-// ProductOverviewSplit 只渲染「商品排行 + 维度表现」两块，供页内排序 / 维度切换的局部刷新用。
-func (h *Handle) ProductOverviewSplit(c *web.Ctx) (any, error) {
+// ProductOverview 提供商品概览整页和排行、维度表现片段共用的数据。
+func (h *Handle) ProductOverview(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.OverviewQuery](c)
 	if err != nil {
 		return nil, err

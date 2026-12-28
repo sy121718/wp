@@ -55,7 +55,7 @@ func (m *Module) Setup() {
 
 	api := p.API.Group("/translations").Scene(translationErrScene)
 
-	api.JSON().GET("/list", h.TranslationsListJSON)
+	api.JSON().GET("/list", h.TranslationsList)
 	api.GET("/export", web.NoStore, h.TranslationsExport)
 	api.Fragment().POST("/save", h.TranslationsWrite)
 	api.Fragment().POST("/save-batch", h.TranslationsBatchWrite)
@@ -79,7 +79,7 @@ func (m *Module) Setup() {
 		return
 	}
 	adminPages := p.AdminPages.Scene(translationErrScene)
-	adminPages.GET("/translations", mw.PageAuthz("/api/translations/list"), h.TranslationsPage).Name("admin.l10n.translations")
-	adminPages.GET("/translations/edit", mw.PageAuthz("/api/translations/list"), h.TranslationsEditorPage).Name("admin.l10n.translationsEdit")
-	adminPages.GET("/translations/slots", mw.PageAuthz("/api/translations/list"), h.TranslationsSlotList).Fragment().Name("admin.l10n.translationsSlots")
+	adminPages.GET("/translations", mw.PageAuthz("/api/translations/list"), h.TranslationsList).Name("admin.l10n.translations")
+	adminPages.GET("/translations/edit", mw.PageAuthz("/api/translations/list"), h.TranslationsEditor).Name("admin.l10n.translationsEdit")
+	adminPages.GET("/translations/slots", mw.PageAuthz("/api/translations/list"), h.TranslationsEditor).Fragment().Name("admin.l10n.translationsSlots")
 }

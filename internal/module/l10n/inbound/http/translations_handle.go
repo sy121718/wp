@@ -34,8 +34,8 @@ type Handle struct {
 	langs    func(ctx context.Context, projectID string) ([]string, error)
 }
 
-// TranslationsPage 渲染实体列表与完成度。
-func (h *Handle) TranslationsPage(c *web.Ctx) (any, error) {
+// TranslationsList 提供实体列表与完成度，页面与 JSON 的出口由路由声明。
+func (h *Handle) TranslationsList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
 		return nil, err
@@ -44,32 +44,8 @@ func (h *Handle) TranslationsPage(c *web.Ctx) (any, error) {
 	return h.listData(c, *req)
 }
 
-// TranslationsListJSON 是列表的数据出口（MCP/外部消费者）。
-func (h *Handle) TranslationsListJSON(c *web.Ctx) (any, error) {
-	req, err := binding.Query[l10ndto.ListReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.listData(c, *req)
-}
-
-// TranslationsEditorPage 渲染某实体某语种的槽位对照工作台。
-func (h *Handle) TranslationsEditorPage(c *web.Ctx) (any, error) {
-	req, err := binding.Query[l10ndto.ListReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityType) == "" || strings.TrimSpace(req.EntityID) == "" {
-		return nil, l10nenums.Err(l10nenums.ErrInvalidParam)
-	}
-
-	return h.editorData(c, *req)
-}
-
-// TranslationsSlotList 是工作台的局部片段出口（保存后原地刷新）。
-func (h *Handle) TranslationsSlotList(c *web.Ctx) (any, error) {
+// TranslationsEditor 提供翻译工作台与保存后局部刷新共用的槽位数据。
+func (h *Handle) TranslationsEditor(c *web.Ctx) (any, error) {
 	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
 		return nil, err

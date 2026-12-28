@@ -266,9 +266,9 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.POST("/orders/replace-item", mw.CasbinMiddlewareForPath("/api/order/update"), fulfil.ReplaceOrderItem).Name("admin.order.replaceItem")
 	pages.POST("/orders/finish", mw.CasbinMiddlewareForPath("/api/order/update"), fulfil.FinishOrder).Name("admin.order.finish")
 	pages.POST("/orders/post-adjustment", mw.CasbinMiddlewareForPath("/admin/orders/post-adjustment"), fulfil.CreatePostAdjustment).Name("admin.order.postAdjustment")
-	pages.GET("/orders/finish-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), orderPages.OrderFinishForm).Fragment().Name("admin.order.finishForm")
+	pages.GET("/orders/finish-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), orderPages.OrderFulfilForm).Fragment().Name("admin.order.finishForm")
 	pages.GET("/orders/dispatch-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), orderPages.OrderDispatchForm).Fragment().Name("admin.order.dispatchForm")
-	pages.GET("/orders/post-adjustment-form", mw.PageAuthzAs("/admin/orders/post-adjustment", http.MethodPost), orderPages.OrderPostAdjustmentForm).Fragment().Name("admin.order.postAdjustmentForm")
+	pages.GET("/orders/post-adjustment-form", mw.PageAuthzAs("/admin/orders/post-adjustment", http.MethodPost), orderPages.OrderFulfilForm).Fragment().Name("admin.order.postAdjustmentForm")
 	pages.GET("/orders/reserve-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), orderPages.OrderReserveDrawer).Fragment().Name("admin.order.reserveForm")
 	pages.POST("/orders/retry-reserve", mw.CasbinMiddlewareForPath("/api/order/update"), orderPages.RetryOrderReserve).Name("admin.order.retryReserve")
 
@@ -288,7 +288,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.GET("/orders/cost-adjustments", mw.PageAuthz("/admin/orders"), costAdj.OrderCostAdjustHistory).Fragment().Name("admin.order.costAdjustments")
 	pages.POST("/orders/cost-adjust", mw.CasbinMiddlewareForPath("/api/order/update"), costAdj.CreateOrderCostAdjustment).Name("admin.order.costAdjust")
 	pages.POST("/orders/outbound-reverse", mw.CasbinMiddlewareForPath("/api/order/update"), costAdj.ReverseOrderOutbound).Name("admin.order.outboundReverse")
-	pages.GET("/orders/replace-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), orderPages.OrderReplaceItemForm).Fragment().Name("admin.order.replaceForm")
+	pages.GET("/orders/replace-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), orderPages.OrderFulfilForm).Fragment().Name("admin.order.replaceForm")
 
 	// 订单概览（阶段 E 报表替换旧销售概览，不做双轨）：/admin/orders/overview 只此一处。
 	ePages := NewHandle(svc, OrderPagePorts{Projects: projects, Settings: svc})
@@ -303,8 +303,8 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.GET("/discounts/drawer", mw.PageAuthz("/admin/discounts"), ePages.DiscountRuleDrawer).Fragment().Name("admin.order.discountsDrawer")
 	pages.POST("/discounts/save", mw.CasbinMiddlewareForPath("/admin/discounts/save"), ePages.DiscountRuleSave).Name("admin.order.discountsSave")
 	pages.POST("/discounts/delete", mw.CasbinMiddlewareForPath("/admin/discounts/delete"), ePages.DiscountRuleDelete).Name("admin.order.discountsDelete")
-	pages.GET("/products/overview", mw.PageAuthz("/admin/products/overview"), ePages.ProductOverviewPage).Name("admin.order.productsOverview")
-	pages.GET("/products/overview/split", mw.PageAuthz("/admin/products/overview"), ePages.ProductOverviewSplit).Fragment().Name("admin.order.productsOverviewSplit")
+	pages.GET("/products/overview", mw.PageAuthz("/admin/products/overview"), ePages.ProductOverview).Name("admin.order.productsOverview")
+	pages.GET("/products/overview/split", mw.PageAuthz("/admin/products/overview"), ePages.ProductOverview).Fragment().Name("admin.order.productsOverviewSplit")
 
 	avail, _ := product.(productcontract.VariantAvailabilityLookupPort)
 	orderCreate := NewHandle(svc, OrderPagePorts{Projects: projects, Catalog: product, Availability: avail, Dict: dict})

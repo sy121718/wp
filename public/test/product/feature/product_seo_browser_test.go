@@ -98,7 +98,7 @@ func TestProductSEORealBrowser(t *testing.T) {
 	}
 
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
-	engine.Group("").GET("/admin/products/seo", handle.ProductSEOPage).Name("admin.product.seo")
+	engine.Group("").GET("/admin/products/seo", handle.ProductInspectionPage).Name("admin.product.seo")
 	engine.Group("").GET("/admin/products/detail", handle.ProductDetailPage).Name("admin.product.detail")
 	engine.Group("").GET("/admin/products/edit", handle.ProductEditPage).Name("admin.product.edit")
 	engine.Group("").GET("/admin/product-categories", handle.ProductCategoriesPage).Name("admin.product.categories")

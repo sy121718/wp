@@ -8,15 +8,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// InventoryStockImportForm 渲染「选目标仓 + 从媒体库选表格」的第一步抽屉。
-func (h *Handle) InventoryStockImportForm(c *web.Ctx) (any, error) {
-	d, _, _, _, _, err := h.stockSKUFormPage(c)
-	if err != nil {
-		return nil, err
-	}
-	return d, nil
-}
-
 // InventoryStockImportTemplate 下载导入模板：列名与解析器认的列一一对应，
 // 让人不必靠猜去拼表头（猜错的表现是「解析出 0 行」而不是报错）。
 func (h *Handle) InventoryStockImportTemplate(c *web.Ctx) (web.Result, error) {

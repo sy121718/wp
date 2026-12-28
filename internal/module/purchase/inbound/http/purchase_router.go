@@ -311,8 +311,8 @@ func setupPurchasePageRoutes(pages *web.Router, h *Handle) {
 func setupPurchaseFinanceRoutes(pages *web.Router, h *purchaseFinanceHandle) {
 	pages.GET("/inventory/purchases/settings", mw.PageAuthz("/api/inventory/purchase/list"), h.PurchaseSettingsPage).Name("admin.purchase.purchasesSettings")
 	pages.POST("/inventory/purchases/settings/save", mw.CasbinMiddlewareForPath("/api/inventory/purchase/update"), h.PurchaseSettingsSave).Name("admin.purchase.purchasesSettingsSave")
-	pages.GET("/inventory/purchases/bill-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), h.PurchaseBillForm).Fragment().Name("admin.purchase.purchasesBillForm")
-	pages.GET("/inventory/purchases/payment-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), h.PurchasePaymentForm).Fragment().Name("admin.purchase.purchasesPaymentForm")
+	pages.GET("/inventory/purchases/bill-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), h.PurchaseFinanceForm).Fragment().Name("admin.purchase.purchasesBillForm")
+	pages.GET("/inventory/purchases/payment-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), h.PurchaseFinanceForm).Fragment().Name("admin.purchase.purchasesPaymentForm")
 	pages.POST("/inventory/purchases/bill", mw.CasbinMiddlewareForPath("/api/inventory/purchase/update"), h.RecordBill).Name("admin.purchase.purchasesBill")
 	pages.POST("/inventory/purchases/payment", mw.CasbinMiddlewareForPath("/api/inventory/purchase/update"), h.RecordPayment).Name("admin.purchase.purchasesPayment")
 }
