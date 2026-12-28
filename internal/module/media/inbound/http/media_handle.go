@@ -35,10 +35,11 @@ func NewHandle(svc mediacontract.MediaService) *Handle {
 }
 
 // MediaPage 渲染媒体库后台页。
-func MediaPage(c *web.Ctx) (any, error) {
+func (h *Handle) MediaPage(c *web.Ctx) (any, error) {
 	return &mediadto.MediaPageResp{
-		Title: mediaenums.Heading,
-		JSVer: mediaLibJsVer(),
+		OptimizationEnabled: h.svc.OptimizationEnabled(),
+		Title:               mediaenums.Heading,
+		JSVer:               mediaLibJsVer(),
 	}, nil
 }
 

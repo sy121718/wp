@@ -3,11 +3,15 @@ package feature
 import (
 	"bytes"
 	"context"
+	"github.com/google/uuid"
 	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
 	mediamodel "go_wp/internal/module/media/model"
 	mediarender "go_wp/internal/module/media/render"
 	mediaservice "go_wp/internal/module/media/service"
+	projectcontract "go_wp/internal/module/project/contract"
+	projectservice "go_wp/internal/module/project/service"
+	"go_wp/public/test/support"
 	"gorm.io/gorm"
 	"os"
 	"path/filepath"
@@ -16,6 +20,8 @@ import (
 )
 
 type optimizationFixture struct {
+	project  string
+	features *projectservice.Service
 	db       *gorm.DB
 	svc      *mediaservice.Service
 	dir      string
@@ -29,11 +35,20 @@ func newOptimizationFixture(t *testing.T) *optimizationFixture {
 	db, svc := newMediaService(t)
 	body := makeStoragePNG(t, dir, "test/optimization.png", 640, 480)
 	id := seedDownloadAttachment(t, db, "optimization.png")
-	return &optimizationFixture{db, svc, dir, id, body}
+	pid := uuid.NewString()
+	support.SeedProjectRow(t, db, pid, "优化测试")
+	site := support.SeedDefaultSiteRow(t, db, pid)
+	support.EnableFeatures(t, db, pid, site, projectcontract.FeatureMediaOptimize)
+	features := projectservice.NewService(db)
+	if err := features.ReloadFeatures(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	svc.Link(mediaservice.MediaLinkDeps{Features: features})
+	return &optimizationFixture{pid, features, db, svc, dir, id, body}
 }
 func (f *optimizationFixture) start(t *testing.T, kind string) mediamodel.OptimizationJob {
 	t.Helper()
-	if err := f.svc.StartOptimization(context.Background(), &mediadto.OptimizationStartReq{IDs: []uint64{f.id, f.id}, VariantType: kind, OperatorID: 1}); err != nil {
+	if err := f.svc.StartOptimization(context.Background(), &mediadto.OptimizationStartReq{ProjectID: f.project, IDs: []uint64{f.id, f.id}, VariantType: kind, OperatorID: 1}); err != nil {
 		t.Fatal(err)
 	}
 	var job mediamodel.OptimizationJob
@@ -119,6 +134,7 @@ func TestMediaOptimizationPauseCancelLeaseAndRestart(t *testing.T) {
 					t.Fatal(err)
 				}
 				f.svc = mediaservice.NewService(f.db, mediarender.Renderer{})
+				f.svc.Link(mediaservice.MediaLinkDeps{Features: f.features})
 				if _, err := f.svc.ProcessOptimizationBatch(ctx, 1); err != nil {
 					t.Fatal(err)
 				}
@@ -212,7 +228,7 @@ func TestMediaOptimizationAtomicStartAndCommitFailure(t *testing.T) {
 	if err := f.db.Exec(`ALTER TABLE media_optimization_items ADD CONSTRAINT isolated_optimization_fault CHECK(false) NOT VALID`).Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := f.svc.StartOptimization(ctx, &mediadto.OptimizationStartReq{IDs: []uint64{f.id}, VariantType: "small", OperatorID: 1}); err == nil {
+	if err := f.svc.StartOptimization(ctx, &mediadto.OptimizationStartReq{ProjectID: f.project, IDs: []uint64{f.id}, VariantType: "small", OperatorID: 1}); err == nil {
 		t.Fatal("冻结输入失败未回滚")
 	}
 	var count int64
@@ -270,5 +286,57 @@ func TestMediaOptimizationWebPAndNegativeSavings(t *testing.T) {
 	r = f.report(t, job.ID)
 	if r.SourceBytes != int64(len(tiny)) || r.SavedBytes >= 0 || r.SavedBytes != r.SourceBytes-r.OutputBytes {
 		t.Fatalf("字节增加被伪装成节省: %+v", r)
+	}
+}
+
+func TestMediaOptimizationOwnerSwitch(t *testing.T) {
+	f := newOptimizationFixture(t)
+	ctx := t.Context()
+	first := f.start(t, "small")
+	held := f.claim(t)
+	if held.ScopeProjectID != f.project {
+		t.Fatal("授权工程未冻结")
+	}
+	second := f.start(t, "medium")
+	other := uuid.NewString()
+	support.SeedProjectRow(t, f.db, other, "另一个工程")
+	site := support.SeedDefaultSiteRow(t, f.db, other)
+	support.EnableFeatures(t, f.db, other, site, projectcontract.FeatureMediaOptimize)
+	if err := f.db.Table("projects").Where("id=?", f.project).Update("feature_mask", 0).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.features.ReloadFeatures(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !f.svc.OptimizationEnabled() {
+		t.Fatal("另一工程仍应具有该能力")
+	}
+	if _, err := f.svc.OptimizationStatus(ctx, &mediadto.OptimizationQuery{JobID: first.ID}); err == nil {
+		t.Fatal("关闭后仍可访问状态")
+	}
+	if err := f.svc.ProcessOptimizationClaim(ctx, held); err == nil {
+		t.Fatal("关闭后仍执行在途任务")
+	}
+	if err := f.svc.ControlOptimization(ctx, &mediadto.OptimizationControlReq{ID: second.ID, Version: 1}, "pause"); err == nil {
+		t.Fatal("关闭后仍可写")
+	}
+	if got, err := f.svc.ClaimOptimizationItems(ctx, 2); err != nil || len(got) != 0 {
+		t.Fatalf("其他工程代领了已停用任务 %v %+v", err, got)
+	}
+	board, err := f.svc.OptimizationBoard(ctx, &mediadto.OptimizationQuery{})
+	if err != nil || len(board.Jobs) != 0 || len(board.Projects) != 1 || board.Projects[0].ID != other {
+		t.Fatalf("列表范围错误 %+v %v", board, err)
+	}
+	if err := f.db.Table("projects").Where("id=?", other).Update("feature_mask", 0).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.features.ReloadFeatures(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.db.Exec("ALTER TABLE media_optimization_jobs RENAME TO disabled_jobs").Error; err != nil {
+		t.Fatal(err)
+	}
+	if n, err := f.svc.ProcessOptimizationBatch(ctx, 2); err != nil || n != 0 {
+		t.Fatalf("关闭后仍读取优化任务 %v", err)
 	}
 }

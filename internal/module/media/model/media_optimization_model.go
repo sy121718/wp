@@ -9,6 +9,7 @@ import (
 )
 
 type OptimizationJob struct {
+	ScopeProjectID         string
 	ID, State, VariantType string
 	Version                int
 	OperatorID             uint64
@@ -59,9 +60,9 @@ func (m *OptimizationModel) LockAttachmentTx(tx *gorm.DB, id uint64) (*Attachmen
 	err := tx.Where("id=?", id).Clauses(clause.Locking{Strength: "UPDATE"}).Take(&row).Error
 	return &row, err
 }
-func (m *OptimizationModel) ListJobs(ctx context.Context) ([]OptimizationJob, error) {
+func (m *OptimizationModel) ListJobs(ctx context.Context, projects []string) ([]OptimizationJob, error) {
 	rows := []OptimizationJob{}
-	err := m.db.WithContext(ctx).Order("create_time DESC,id").Limit(40).Find(&rows).Error
+	err := m.db.WithContext(ctx).Where("scope_project_id IN ?", projects).Order("create_time DESC,id").Limit(40).Find(&rows).Error
 	return rows, err
 }
 func (m *OptimizationModel) Job(ctx context.Context, id string) (*OptimizationJob, error) {
@@ -79,9 +80,9 @@ func (m *OptimizationModel) Candidates(ctx context.Context) ([]AttachmentEntity,
 	err := m.db.WithContext(ctx).Where("status=1 AND storage_type='local' AND file_type='image'").Order("id DESC").Limit(100).Find(&rows).Error
 	return rows, err
 }
-func (m *OptimizationModel) ClaimCandidatesTx(tx *gorm.DB, now time.Time, limit int) ([]OptimizationItem, error) {
+func (m *OptimizationModel) ClaimCandidatesTx(tx *gorm.DB, projects []string, now time.Time, limit int) ([]OptimizationItem, error) {
 	rows := []OptimizationItem{}
-	err := tx.Table("media_optimization_items i").Select("i.*").Joins("JOIN media_optimization_jobs j ON j.id=i.job_id").Where("j.state IN ('queued','running') AND (i.state='pending' OR (i.state='processing' AND i.lease_until<=?))", now).Order("i.create_time,i.id").Limit(limit).Scan(&rows).Error
+	err := tx.Table("media_optimization_items i").Select("i.*").Joins("JOIN media_optimization_jobs j ON j.id=i.job_id").Where("j.scope_project_id IN ?", projects).Where("j.state IN ('queued','running') AND (i.state='pending' OR (i.state='processing' AND i.lease_until<=?))", now).Order("i.create_time,i.id").Limit(limit).Scan(&rows).Error
 	return rows, err
 }
 func (m *OptimizationModel) ClaimItemTx(tx *gorm.DB, row *OptimizationItem, job *OptimizationJob, token string, at time.Time) error {

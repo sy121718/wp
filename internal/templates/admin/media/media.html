@@ -13,7 +13,7 @@
 {{canDelete := canAccess("/api/media/delete", "POST")}}
 {{canBulk := canBatchDl || canDelete}}
 <div class="stack">
- <a x-can class="btn" href="/admin/media/optimization" t="medOptTitle">批量图片优化</a>
+ <a x-if=".OptimizationEnabled" x-can class="btn" href="/admin/media/optimization" t="medOptTitle">批量图片优化</a>
 <div class="media-lib" id="media-lib" data-page="1" data-type="all" data-category="0"
      {{if canBulk}} data-can-bulk="1"{{end}}
      {{if canDelete}} data-can-delete="1"{{end}}

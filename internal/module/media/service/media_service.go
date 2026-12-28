@@ -10,6 +10,7 @@ import (
 
 	mediacontract "go_wp/internal/module/media/contract"
 	mediamodel "go_wp/internal/module/media/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/logger"
 )
 
@@ -22,10 +23,11 @@ type ReadmeRenderer interface {
 }
 
 type Service struct {
-	am *mediamodel.AttachmentModel
-	cm *mediamodel.FileCategoryModel
-	vm *mediamodel.MediaVariantModel
-	om *mediamodel.OptimizationModel
+	features projectcontract.FeatureScopes
+	am       *mediamodel.AttachmentModel
+	cm       *mediamodel.FileCategoryModel
+	vm       *mediamodel.MediaVariantModel
+	om       *mediamodel.OptimizationModel
 
 	staleMarkers map[string]mediacontract.StaleMarker
 
@@ -55,6 +57,7 @@ func NewService(db *gorm.DB, readme ReadmeRenderer) *Service {
 
 // MediaLinkDeps 是媒体换图失效通知的消费方：页面与展示实例各一。
 type MediaLinkDeps struct {
+	Features     projectcontract.FeatureScopes
 	Page         mediacontract.StaleMarker
 	Presentation mediacontract.StaleMarker
 }
@@ -63,6 +66,12 @@ type MediaLinkDeps struct {
 func (s *Service) Link(d MediaLinkDeps) {
 	if s == nil {
 		return
+	}
+	if d.Features != nil {
+		s.features = d.Features
+		if d.Page == nil && d.Presentation == nil {
+			return
+		}
 	}
 	s.setStaleMarkers(d.Page, d.Presentation)
 }

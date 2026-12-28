@@ -12,6 +12,7 @@ import (
 	mediadto "go_wp/internal/module/media/dto"
 	mediaenums "go_wp/internal/module/media/enums"
 	mediamodel "go_wp/internal/module/media/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
@@ -48,9 +49,22 @@ func optimizationSource(key string) ([]byte, string, int, int, error) {
 	digest := sha256.Sum256(data)
 	return data, hex.EncodeToString(digest[:]), width, height, nil
 }
+func (s *Service) OptimizationEnabled() bool {
+	return s.features != nil && len(s.features.FeatureProjects(projectcontract.FeatureMediaOptimize)) > 0
+}
+func (s *Service) canOptimize(project string) bool {
+	return project != "" && s.features != nil && s.features.Features(project, "").Has(projectcontract.FeatureMediaOptimize)
+}
+func optimizationDisabled() error {
+	return facing.WithStatus(mediaenums.Err(mediaenums.MsgBadRequest), 403)
+}
+
 func (s *Service) StartOptimization(ctx context.Context, req *mediadto.OptimizationStartReq) error {
 	if req == nil || req.OperatorID == 0 || len(req.IDs) == 0 || len(req.IDs) > 200 {
 		return mediaenums.Err(mediaenums.MsgBadRequest)
+	}
+	if !s.canOptimize(req.ProjectID) {
+		return optimizationDisabled()
 	}
 	valid := false
 	for _, kind := range mediamodel.VariantTypes() {
@@ -76,7 +90,7 @@ func (s *Service) StartOptimization(ctx context.Context, req *mediadto.Optimizat
 		return mediaenums.Err(mediaenums.ErrAttachmentNotFound)
 	}
 	now := time.Now().UTC()
-	job := &mediamodel.OptimizationJob{ID: uuid.NewString(), State: "queued", Version: 1, VariantType: req.VariantType, OperatorID: req.OperatorID, CreateTime: now, UpdateTime: now}
+	job := &mediamodel.OptimizationJob{ScopeProjectID: req.ProjectID, ID: uuid.NewString(), State: "queued", Version: 1, VariantType: req.VariantType, OperatorID: req.OperatorID, CreateTime: now, UpdateTime: now}
 	items := []mediamodel.OptimizationItem{}
 	for _, att := range attachments {
 		if att.StorageType != "local" || !variantEligible(att.FileType, att.FileName) {
@@ -108,11 +122,17 @@ func (s *Service) StartOptimization(ctx context.Context, req *mediadto.Optimizat
 				return facing.WithStatus(mediaenums.Err(mediaenums.MsgBadRequest), 409)
 			}
 		}
+		if !s.canOptimize(req.ProjectID) {
+			return optimizationDisabled()
+		}
 		return s.om.CreateJobTx(tx, job, items)
 	})
 }
 
 func (s *Service) ControlOptimization(ctx context.Context, req *mediadto.OptimizationControlReq, action string) error {
+	if !s.OptimizationEnabled() {
+		return optimizationDisabled()
+	}
 	if req == nil {
 		return mediaenums.Err(mediaenums.MsgBadRequest)
 	}
@@ -123,6 +143,9 @@ func (s *Service) ControlOptimization(ctx context.Context, req *mediadto.Optimiz
 		}
 		if err != nil {
 			return err
+		}
+		if !s.canOptimize(job.ScopeProjectID) {
+			return optimizationDisabled()
 		}
 		if job.Version != req.Version {
 			return facing.WithStatus(mediaenums.Err(mediaenums.MsgBadRequest), 409)
@@ -157,7 +180,25 @@ func (s *Service) ControlOptimization(ctx context.Context, req *mediadto.Optimiz
 	})
 }
 func (s *Service) OptimizationBoard(ctx context.Context, req *mediadto.OptimizationQuery) (*mediacontract.OptimizationBoard, error) {
-	jobs, err := s.om.ListJobs(ctx)
+	if !s.OptimizationEnabled() {
+		return nil, optimizationDisabled()
+	}
+	projects, err := s.features.ListFeatureProjects(ctx, projectcontract.FeatureMediaOptimize)
+	if err != nil {
+		return nil, err
+	}
+	opts := make([]mediacontract.OptimizationProject, 0, len(projects))
+	ids := make([]string, 0, len(projects))
+	names := make(map[string]string, len(projects))
+	for _, p := range projects {
+		opts = append(opts, mediacontract.OptimizationProject{ID: p.ID, Name: p.Name})
+		ids = append(ids, p.ID)
+		names[p.ID] = p.Name
+	}
+	if len(ids) == 0 {
+		return nil, optimizationDisabled()
+	}
+	jobs, err := s.om.ListJobs(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -165,9 +206,11 @@ func (s *Service) OptimizationBoard(ctx context.Context, req *mediadto.Optimizat
 	if err != nil {
 		return nil, err
 	}
-	out := &mediacontract.OptimizationBoard{Jobs: []mediacontract.OptimizationJobInfo{}, Attachments: []mediacontract.OptimizationAttachment{}}
+	out := &mediacontract.OptimizationBoard{Projects: opts, Jobs: []mediacontract.OptimizationJobInfo{}, Attachments: []mediacontract.OptimizationAttachment{}}
 	for _, job := range jobs {
-		out.Jobs = append(out.Jobs, optimizationJobInfo(job))
+		info := optimizationJobInfo(job)
+		info.ProjectName = names[job.ScopeProjectID]
+		out.Jobs = append(out.Jobs, info)
 	}
 	for _, att := range attachments {
 		if variantEligible(att.FileType, att.FileName) {
@@ -186,9 +229,15 @@ func (s *Service) OptimizationStatus(ctx context.Context, req *mediadto.Optimiza
 	if req == nil || req.JobID == "" {
 		return nil, mediaenums.Err(mediaenums.MsgBadRequest)
 	}
+	if !s.OptimizationEnabled() {
+		return nil, optimizationDisabled()
+	}
 	job, err := s.om.Job(ctx, req.JobID)
 	if err != nil {
 		return nil, err
+	}
+	if !s.canOptimize(job.ScopeProjectID) {
+		return nil, optimizationDisabled()
 	}
 	items, err := s.om.Items(ctx, job.ID)
 	if err != nil {
@@ -228,10 +277,17 @@ func (s *Service) ClaimOptimizationItems(ctx context.Context, limit int) ([]medi
 	if limit <= 0 || limit > 4 {
 		limit = 4
 	}
+	if s.features == nil {
+		return nil, nil
+	}
+	projects := s.features.FeatureProjects(projectcontract.FeatureMediaOptimize)
+	if len(projects) == 0 {
+		return nil, nil
+	}
 	claims := []mediacontract.OptimizationClaim{}
 	now := time.Now().UTC()
 	err := s.om.Transaction(ctx, func(tx *gorm.DB) error {
-		rows, err := s.om.ClaimCandidatesTx(tx, now, limit)
+		rows, err := s.om.ClaimCandidatesTx(tx, projects, now, limit)
 		if err != nil {
 			return err
 		}
@@ -239,6 +295,9 @@ func (s *Service) ClaimOptimizationItems(ctx context.Context, limit int) ([]medi
 			job, err := s.om.LockJobTx(tx, candidate.JobID)
 			if err != nil {
 				return err
+			}
+			if !s.canOptimize(job.ScopeProjectID) {
+				continue
 			}
 			row, err := s.om.LockItemTx(tx, candidate.ID)
 			if err != nil {
@@ -251,7 +310,7 @@ func (s *Service) ClaimOptimizationItems(ctx context.Context, limit int) ([]medi
 			if err := s.om.ClaimItemTx(tx, row, job, token, now); err != nil {
 				return err
 			}
-			claims = append(claims, mediacontract.OptimizationClaim{ID: row.ID, JobID: job.ID, Token: token, VariantType: job.VariantType, Version: job.Version, AttachmentID: row.AttachmentID, SourceGeneration: row.SourceGeneration, SourceKey: row.SourceKey, SourceDigest: row.SourceDigest, SourceBytes: row.SourceBytes, SourceWidth: row.SourceWidth, SourceHeight: row.SourceHeight})
+			claims = append(claims, mediacontract.OptimizationClaim{ScopeProjectID: job.ScopeProjectID, ID: row.ID, JobID: job.ID, Token: token, VariantType: job.VariantType, Version: job.Version, AttachmentID: row.AttachmentID, SourceGeneration: row.SourceGeneration, SourceKey: row.SourceKey, SourceDigest: row.SourceDigest, SourceBytes: row.SourceBytes, SourceWidth: row.SourceWidth, SourceHeight: row.SourceHeight})
 		}
 		return nil
 	})
@@ -260,10 +319,16 @@ func (s *Service) ClaimOptimizationItems(ctx context.Context, limit int) ([]medi
 
 // CompleteOptimizationClaim 在同一事务核对控制版本、领取身份与附件generation后才发布变体及计入统计。
 func (s *Service) CompleteOptimizationClaim(ctx context.Context, claim mediacontract.OptimizationClaim, result mediacontract.OptimizationResult, state, kind string) error {
+	if !s.canOptimize(claim.ScopeProjectID) {
+		return optimizationDisabled()
+	}
 	return s.om.Transaction(ctx, func(tx *gorm.DB) error {
 		job, err := s.om.LockJobTx(tx, claim.JobID)
 		if err != nil {
 			return err
+		}
+		if job.ScopeProjectID != claim.ScopeProjectID || !s.canOptimize(job.ScopeProjectID) {
+			return optimizationDisabled()
 		}
 		if err := s.vm.LockAttachmentTx(ctx, tx, claim.AttachmentID); err != nil {
 			return err
@@ -322,6 +387,9 @@ func (s *Service) CompleteOptimizationClaim(ctx context.Context, claim mediacont
 				return errors.New("优化产物身份或尺寸与编码结果不一致")
 			}
 		}
+		if !s.canOptimize(job.ScopeProjectID) {
+			return optimizationDisabled()
+		}
 		if state == "ready" {
 			ready = mediamodel.VariantReady{FilePath: result.Key, FileSize: result.Bytes, Width: result.Width, Height: result.Height, MimeType: result.Mime, UpdatedAt: time.Now().UTC()}
 			if err := s.om.PublishVariantTx(tx, row, claim.VariantType, ready); err != nil {
@@ -335,6 +403,9 @@ func (s *Service) CompleteOptimizationClaim(ctx context.Context, claim mediacont
 	})
 }
 func (s *Service) ProcessOptimizationClaim(ctx context.Context, claim mediacontract.OptimizationClaim) error {
+	if !s.canOptimize(claim.ScopeProjectID) {
+		return optimizationDisabled()
+	}
 	unlock := s.lockAttachment(claim.AttachmentID)
 	defer unlock()
 	data, digest, _, _, err := optimizationSource(claim.SourceKey)

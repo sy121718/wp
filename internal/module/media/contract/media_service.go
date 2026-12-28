@@ -20,6 +20,7 @@ type SyncRefsInput struct {
 }
 
 type MediaService interface {
+	OptimizationEnabled() bool
 	OptimizationBoard(context.Context, *mediadto.OptimizationQuery) (*OptimizationBoard, error)
 	OptimizationStatus(context.Context, *mediadto.OptimizationQuery) (*OptimizationReport, error)
 	StartOptimization(context.Context, *mediadto.OptimizationStartReq) error

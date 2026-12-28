@@ -7,6 +7,9 @@
     <section class="card card-body">
         <h2 t="medOptStart">选择图片开始优化</h2>
         <form x-action method="post" action="/admin/media/optimization/start" reload>
+            <select x-field class="form-select" id="media-scope" name="projectId" t:label="bnfProject|工程" required>
+                <option x-for="item in .Projects" :value="item.ID">{{item.Name}}</option>
+            </select>
             <select class="form-select" x-field id="media-opt-type" name="variantType" t:label="medOptFormat|目标变体">
                 <option value="webp">WebP</option><option value="full" t="medOptFull">原尺寸 JPEG</option><option value="medium">1280px JPEG</option><option value="small">768px JPEG</option><option value="thumb">320px JPEG</option>
             </select>
@@ -28,7 +31,7 @@
     </section>
     <section class="card card-body">
         <h2 t="medOptJobs">优化批次</h2>
-        <ul><li x-for="job in .Jobs"><a :href='queryURL("/admin/media/optimization","job",job.ID)'>{{dateTime(job.CreateTime)}} · {{job.VariantType}}</a></li></ul>
+        <ul><li x-for="job in .Jobs"><a :href='queryURL("/admin/media/optimization","job",job.ID)'>{{job.ProjectName}} · {{dateTime(job.CreateTime)}} · {{job.VariantType}}</a></li></ul>
     </section>
     {{if .Report}}{{include "components/optimization_status.html" .Report}}{{end}}
 </div>

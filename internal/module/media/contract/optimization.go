@@ -7,12 +7,15 @@ type OptimizationAttachment struct {
 	Name  string
 	Bytes int64
 }
+type OptimizationProject struct{ ID, Name string }
 type OptimizationBoard struct {
+	Projects    []OptimizationProject
 	Attachments []OptimizationAttachment
 	Jobs        []OptimizationJobInfo
 	Report      *OptimizationReport
 }
 type OptimizationJobInfo struct {
+	ProjectName            string
 	ID, State, VariantType string
 	Version                int
 	CreateTime             time.Time
@@ -33,6 +36,7 @@ type OptimizationItemInfo struct {
 }
 
 type OptimizationClaim struct {
+	ScopeProjectID                                         string
 	ID, JobID, Token, VariantType, SourceKey, SourceDigest string
 	AttachmentID                                           uint64
 	Version, SourceGeneration, SourceWidth, SourceHeight   int

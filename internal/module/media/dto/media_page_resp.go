@@ -44,7 +44,8 @@ type MediaEditForm struct {
 }
 
 type MediaPageResp struct {
-	Title string `view:"title"`
+	OptimizationEnabled bool
+	Title               string `view:"title"`
 
 	JSVer string `view:"jsVer"`
 
