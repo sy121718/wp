@@ -4,7 +4,7 @@
    表单原本常驻在收录页底部，把「概览 / 抓取记录」挤到下面看不见。
    字段与校验没变（服务端仍校验守恒关系），只是换了容器。 *}
 <form x-drawer method="post" id="index-snapshot-form" action="/admin/traffic/index/snapshots" reload close="[data-drawer]" t:saveLabel="uiActSave|保存" t:cancelLabel="uiActionCancel|取消">
-    <input type="hidden" name="project" :value=".ProjectID">
+    <input type="hidden" name="project" :value=".Project">
     <div class="form-grid">
         <input x-field t:label="trfIdxRptDate|报表日期" class="form-input" type="date" id="index-report-date" name="report_date" required>
 

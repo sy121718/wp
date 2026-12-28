@@ -117,8 +117,8 @@ func setupTrafficIndexRoutes(pages *web.Router, svc *seoservice.Service, sites p
 	const analyticsSummaryAuthz = "/api/analytics/summary"
 	writes := pages.Scene("seo.write")
 	mw.GuardPage(pages.GET("/traffic/indexing", indexing.Page).Name("admin.seo.trafficIndexing"), analyticsSummaryAuthz)
-	mw.GuardFragment(pages.GET("/traffic/index/snapshot-form", indexing.IndexingForm).Fragment().Name("admin.seo.trafficIndexSnapshotForm"), analyticsSummaryAuthz)
-	mw.GuardFragment(pages.GET("/traffic/index/crawl-form", indexing.IndexingForm).Fragment().Name("admin.seo.trafficIndexCrawlForm"), analyticsSummaryAuthz)
+	pages.GET("/traffic/index/snapshot-form", mw.CasbinMiddlewareForPathAs("/admin/traffic/index/snapshots", "POST"), mw.CasbinMiddlewareForPath(analyticsSummaryAuthz), indexing.IndexingForm).Fragment().Name("admin.seo.trafficIndexSnapshotForm")
+	pages.GET("/traffic/index/crawl-form", mw.CasbinMiddlewareForPathAs("/admin/traffic/index/crawl", "POST"), mw.CasbinMiddlewareForPath(analyticsSummaryAuthz), indexing.IndexingForm).Fragment().Name("admin.seo.trafficIndexCrawlForm")
 	mw.GuardFragment(pages.GET("/traffic/index/summary", indexing.Summary).Fragment().Name("admin.seo.trafficIndexSummary"), analyticsSummaryAuthz)
 	mw.GuardFragment(pages.GET("/traffic/index/reasons", indexing.Reasons).Fragment().Name("admin.seo.trafficIndexReasons"), analyticsSummaryAuthz)
 	mw.GuardFragment(pages.GET("/traffic/index/urls", indexing.URLs).Fragment().Name("admin.seo.trafficIndexUrls"), analyticsSummaryAuthz)

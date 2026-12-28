@@ -92,7 +92,7 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 		}
 		data["canAccess"] = canAccess
 		data["resource"] = func(u, m string) *pageview.Resource {
-			if m == "GET" && (strings.HasPrefix(u, "/admin/sites/edit?") || strings.HasPrefix(u, "/admin/sites/domains?")) {
+			if m == "GET" && (writable && strings.HasPrefix(u, "/admin/sites/edit?") || strings.HasPrefix(u, "/admin/sites/domains?")) {
 				return &pageview.Resource{URL: u, Title: u}
 			}
 			return nil

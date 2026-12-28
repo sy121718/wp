@@ -6,8 +6,6 @@
 {{sel := .Selected}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{hasSites := len(.Sites) > 0}}
-{{canSnapshotWrite := canAccess("/admin/traffic/index/snapshots", "POST")}}
-{{canCrawlWrite := canAccess("/admin/traffic/index/crawl", "POST")}}
 {{canCrawlRead := canAccess("/admin/traffic/index/crawl")}}
 <div class="stack">
     {{if sel}}
@@ -26,9 +24,9 @@
                 </select>
                 <button class="btn" type="submit" t="trfApply">查看</button>
             </form>
-            <button x-if="canSnapshotWrite" x-drawer-trigger
+            <button x-drawer-trigger
                     :src='route("admin.seo.trafficIndexSnapshotForm", "project", sel)' t="trfIdxImport">导入收录快照</button>
-            <button x-if="canCrawlWrite" x-drawer-trigger class="btn btn-sm btn-primary"
+            <button x-drawer-trigger class="btn btn-sm btn-primary"
                     :src='route("admin.seo.trafficIndexCrawlForm", "project", sel)' t="trfCrawl">抓取体检</button>
         </div>
     </header>

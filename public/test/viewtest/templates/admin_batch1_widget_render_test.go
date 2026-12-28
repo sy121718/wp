@@ -4,6 +4,7 @@ import (
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	seodto "go_wp/internal/module/seo/dto"
+	"go_wp/pkg/view"
 	"golang.org/x/net/html"
 	"net/url"
 	"testing"
@@ -342,15 +343,49 @@ func TestBatch1ReadonlyFragmentsStripWriteForms(t *testing.T) {
 			Projects: []seodto.ProjectOption{{ID: "p1", Name: "站点"}},
 			Selected: "p1",
 		})
-		data["canAccess"] = func(string, ...string) bool { return false }
-		root := defectDOM(t, "admin/traffic/indexing.html", data)
-		if tabs := peAll(root, func(n *html.Node) bool { return n.Type == html.ElementNode && peAttr(n, "aria-controls") == "ix-crawl" }); len(tabs) != 0 {
-			t.Fatalf("无抓取读权限时不应留下空页签，实际 %d 个", len(tabs))
-		}
-		if btns := peAll(root, func(n *html.Node) bool {
-			return n.Type == html.ElementNode && n.Data == "button" && peHasAttr(n, "data-drawer-src")
-		}); len(btns) != 0 {
-			t.Fatalf("无写权限时不应输出快照/抓取抽屉按钮，实际 %d 个", len(btns))
+		// 生产端按抽屉 GET 同时检查流量读取与对应的写权限，再返回资源。
+		const crawl = "/admin/traffic/index/crawl"
+		const snapshot = "/admin/traffic/index/snapshots"
+		for _, tc := range []struct {
+			read        bool
+			write, want string
+		}{
+			{false, "", ""}, {false, snapshot, ""}, {true, "", ""},
+			{true, snapshot, "/admin/traffic/index/snapshot-form?project=p1"},
+			{true, crawl, "/admin/traffic/index/crawl-form?project=p1"},
+		} {
+			data["canAccess"] = func(path string, method ...string) bool {
+				if len(method) > 0 && method[0] == "POST" {
+					return tc.write != "" && path == tc.write
+				}
+				return tc.read && path == crawl
+			}
+			data["resource"] = func(raw, method string) *view.Resource {
+				u, err := url.Parse(raw)
+				if err != nil {
+					t.Fatal(err)
+				}
+				write := map[string]string{"/admin/traffic/index/snapshot-form": snapshot, "/admin/traffic/index/crawl-form": crawl}[u.Path]
+				if method != "GET" || !tc.read || write == "" || tc.write != write {
+					return nil
+				}
+				return &view.Resource{URL: raw, Title: write}
+			}
+			root := defectDOM(t, "admin/traffic/indexing.html", data)
+			tabs := peAll(root, func(n *html.Node) bool { return n.Type == html.ElementNode && peAttr(n, "aria-controls") == "ix-crawl" })
+			if !tc.read && len(tabs) != 0 {
+				t.Fatalf("无抓取读权限时不应留下空页签，实际 %d 个", len(tabs))
+			}
+			btns := peAll(root, func(n *html.Node) bool {
+				return n.Type == html.ElementNode && n.Data == "button" && peHasAttr(n, "data-drawer-src")
+			})
+			if tc.want == "" {
+				if len(btns) != 0 {
+					t.Fatalf("权限不足时不应输出快照/抓取抽屉按钮，实际 %d 个", len(btns))
+				}
+			} else if len(btns) != 1 || peAttr(btns[0], "data-drawer-src") != tc.want {
+				t.Fatalf("仅授予 %s 写权限时应只出现 %s，实际 %d 个按钮", tc.write, tc.want, len(btns))
+			}
 		}
 	})
 }

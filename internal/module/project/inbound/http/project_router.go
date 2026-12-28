@@ -139,7 +139,7 @@ func setupSitePages(adminPages *web.Router, svc projectcontract.ProjectService, 
 	sa := &siteAdminHandle{projects: svc, sites: sites}
 	adminPages.Page().GET("/sites", mw.RouteAuthz(), sa.SiteListPage).Name("admin.project.sites")
 	adminPages.GET("/sites/new", mw.PageAuthzAs("/api/sites/create", "POST"), sa.NewSiteDrawer).Fragment().Name("admin.project.sitesNew")
-	adminPages.GET("/sites/edit", mw.PageAuthzAs("/api/sites/{id}", "GET"), sa.EditSiteDrawer).Fragment().Name("admin.project.sitesEdit")
+	adminPages.GET("/sites/edit", mw.PageAuthzAs("/api/project/update", "POST"), mw.PageAuthz("/api/sites/{id}"), sa.EditSiteDrawer).Fragment().Name("admin.project.sitesEdit")
 	adminPages.GET("/sites/domains", mw.PageAuthzAs("/api/sites/{id}", "GET"), sa.SiteDomainsDrawer).Fragment().Name("admin.project.sitesDomains")
 	adminPages.Fragment().POST("/sites/create", mw.CasbinMiddlewareForPathAs("/api/sites/create", "POST"), sa.CreateSite).Name("admin.project.sitesCreate")
 	// 更新站点基本信息与工程更新共用授权目标。

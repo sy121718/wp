@@ -87,7 +87,7 @@
                             <td t:data-label="sitesColVer|版本" class="text-mute tabular-nums">v{{s.ConfigVersion}}</td>
                             <td x-row-actions>
                                     <div class="sites-row-actions">
-                                        <button x-drawer-trigger x-can="POST /admin/sites/update" class="btn btn-sm btn-ghost"
+                                        <button x-drawer-trigger class="btn btn-sm btn-ghost"
                                                 :src='queryURL("/admin/sites/edit", "projectId", s.ProjectID, "siteId", s.ID)'
                                                 :title='t("siteEditNamed", "编辑站点：{name}", map("name", s.Name))'
                                                 t="uiActionEdit">编辑</button>

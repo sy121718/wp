@@ -48,11 +48,7 @@ func (h *IndexingHandle) Page(c *web.Ctx) (any, error) {
 
 // IndexingForm 提供收录快照导入和抓取体检抽屉共用的工程范围。
 func (h *IndexingHandle) IndexingForm(c *web.Ctx) (any, error) {
-	query, err := binding.Query[seodto.IndexingQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	return map[string]any{"ProjectID": query.Project}, nil
+	return binding.Query[seodto.IndexingQuery](c)
 }
 
 // Summary 渲染收录摘要区块。

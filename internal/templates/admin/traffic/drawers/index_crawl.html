@@ -1,7 +1,7 @@
 {* @route GET /admin/traffic/index/crawl-form *}
 {* admin/traffic/drawers/index_crawl.html — 抓取体检抽屉：起始 URL / 页面上限 / 链接深度。 *}
 <form x-drawer method="post" id="crawl-start-form" action="/admin/traffic/index/crawl" reload close="[data-drawer]" t:saveLabel="trfCrawlStart|开始抓取" t:cancelLabel="uiActionCancel|取消">
-    <input type="hidden" name="project" :value=".ProjectID">
+    <input type="hidden" name="project" :value=".Project">
     <input x-field t:label="trfCrawlURL|起始 URL" wide t:help="trfCrlUrlHint|从这一页开始爬，必须与站点主域一致。" class="form-input" type="url" id="crawl-url" name="url" maxlength="2000" required placeholder="https://example.com/">
 
     <div class="form-grid">
