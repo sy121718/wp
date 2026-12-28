@@ -10,7 +10,7 @@
 <div id="l10n-slots">{{include "/admin/l10n/components/slot_list.html" .}}</div>
 {{else}}
 {{range _, s := .Sections}}
-<details class="wb-inspector-group" data-wb-section="{{s.Key}}"{{if s.Open}} open{{end}}>
+<details class="wb-inspector-group" data-wb-section="{{s.Key}}" :open="s.Open">
     <summary class="wb-inspector-section">
         <template x-switch="s.Key">
             <template x-case="content" t="wbInsSectionCnt">内容</template>
@@ -34,14 +34,14 @@
     {{if f.ShowIf}}
     {* 条件显示：包裹层始终在 DOM 里，切换只看 hidden —— 字段值一变就地翻转，
        不需要重新请求整份检查器清单。显隐判据与值由浏览器侧按同一语法求值。 *}
-    <div class="wb-field-cond" data-wb-showif="{{f.ShowIf}}"{{if f.CondHidden}} hidden{{end}}>
+    <div class="wb-field-cond" data-wb-showif="{{f.ShowIf}}" :hidden="f.CondHidden">
     {{end}}
     {{if f.Repeater}}
     <div class="wb-field wb-field-repeater">{{include "repeater_panel.html" f.Repeater}}</div>
     {{else if f.Slot != ""}}
     <div class="wb-field-slot" data-wb-slot="{{f.Key}}" data-wb-enhance="{{f.Slot}}"></div>
     {{else if f.UI == "bool"}}
-    <div class="wb-field wb-field-check"><label><input type="checkbox" data-wb-path="{{f.Key}}" data-wb-kind="bool"{{if f.Bool}} checked{{end}}> {{f.Label}}</label></div>
+    <div class="wb-field wb-field-check"><label><input type="checkbox" data-wb-path="{{f.Key}}" data-wb-kind="bool" :checked="f.Bool"> {{f.Label}}</label></div>
     {{else if f.UI == "columns"}}
     {* 数字和默认模式共用一个保存字段，手机默认一列与显式一列保持可区分。 *}
     <div class="wb-field wb-column-field" :data-prop-key="f.Key"{{if f.PerView}} data-wb-per-view{{end}}>
@@ -176,7 +176,7 @@
         <label>{{f.Label}}</label>
         <div class="wb-checkgrid">
             {{range _, o := f.Options}}
-            <label class="wb-check-cell checkbox"><input type="checkbox" data-wb-ref="{{o.Value}}"{{if o.Selected}} checked{{end}}> <span>{{if o.Group}}{{o.Group}} · {{end}}{{o.Label}}</span></label>
+            <label class="wb-check-cell checkbox"><input type="checkbox" data-wb-ref="{{o.Value}}" :checked="o.Selected"> <span>{{if o.Group}}{{o.Group}} · {{end}}{{o.Label}}</span></label>
             {{end}}
         </div>
     </div>
@@ -282,7 +282,7 @@
         <input type="hidden" data-wb-path="{{f.Key}}" data-wb-kind="ratio" value="{{f.Value}}">
         <div class="wb-ratio-row">
             {{range _, in := f.Inputs}}
-            {{if in.Part == "h"}}<span class="wb-ratio-sep" aria-hidden="true">:</span>{{end}}
+            <span x-if='in.Part == "h"' class="wb-ratio-sep" aria-hidden="true">:</span>
             <input type="number" class="wb-ratio-input form-input form-input--sm" data-wb-ratio-part="{{in.Part}}" value="{{in.Value}}" placeholder="{{in.Placeholder}}" min="1" max="10000" step="1" aria-label="{{if in.Part == "w"}}{{t("wbInsRatioW", "宽")}}{{else}}{{t("wbInsRatioH", "高")}}{{end}}">
             {{end}}
         </div>
@@ -297,12 +297,10 @@
                {{end}} class="form-input form-input--sm">
     </div>
     {{end}}
-    {{if f.ThemeOverride}}
-    <div class="wb-theme-override-hint" role="status">
+    <div x-if="f.ThemeOverride" class="wb-theme-override-hint" role="status">
         <span>{{ t("wbThmOvrHint", "已覆盖全局主题令牌（可一键恢复跟随主题）") }}</span>
         <button type="button" class="wb-btn wb-btn-sm" :data-wb-theme-reset='f.Key'>{{ t("wbThmReset", "恢复跟随主题") }}</button>
     </div>
-    {{end}}
     {{if f.ShowIf}}
     </div>
     {{end}}

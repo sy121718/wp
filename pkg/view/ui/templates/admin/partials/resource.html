@@ -35,6 +35,6 @@
     {{csrfField()}}{{end}}
 
 {{block resourceActionClose(target="result", hidden=false, hostStatus=false)}}
-    {{if target == "result" || (!hidden && !hostStatus)}}<span data-write-result{{if hidden}} hidden{{end}}></span>{{end}}{{if !hidden && !hostStatus}}<span data-write-status role="status" hidden></span>{{end}}
+    <span x-if='target == "result" || (!hidden && !hostStatus)' data-write-result :hidden="hidden"></span><span x-if="!hidden && !hostStatus" data-write-status role="status" hidden></span>
 </form>
 {{end}}

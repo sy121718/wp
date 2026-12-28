@@ -24,8 +24,7 @@
     </header>
 
     {{if sel}}
-    {{if canManageRepo}}
-    <details class="card card-body skill-repo" data-repo-import>
+    <details x-if="canManageRepo" class="card card-body skill-repo" data-repo-import>
         <summary class="card-title" t="skRepoTitle">从 GitHub 导入工程技能</summary>
         <form data-write method="post" action="/admin/ai/skills/preview" enctype="multipart/form-data" data-write-target="#skill-review" data-write-swap="innerHTML" class="form-stack">
             {{csrfField()}}
@@ -41,16 +40,13 @@
         </form>
         <div id="skill-review" data-write-result aria-live="polite" tabindex="-1"></div>
     </details>
-    {{end}}
     <section x-if="canRun" class="card card-body stack skill-runner" data-skill-run>
         <header class="skill-run-head">
             <div>
                 <h2 class="card-title" t="skTry">原生技能试运行</h2>
                 <p class="form-hint" t="skNativeNote">在当前工程运行并记录结果，不调用模型，不修改业务内容。请勿填写敏感资料。</p>
             </div>
-            {{if canChat}}
-            <a class="btn btn-sm" href="{{queryURL("/admin", "tab", "ai", "project", sel)}}" data-skill-chat t="skModelRun">到工作台使用模型</a>
-            {{end}}
+            <a x-if="canChat" class="btn btn-sm" href="{{queryURL("/admin", "tab", "ai", "project", sel)}}" data-skill-chat t="skModelRun">到工作台使用模型</a>
         </header>
         <form data-write method="post" action="/admin/ai/skills/run" data-write-target="result" data-write-swap="innerHTML" class="form-stack">
             {{csrfField()}}
@@ -125,9 +121,7 @@
                         </td>
                         <td t:data-label="skColStatus|启用">{{if s.Enabled}}<span x-badge tone="success" t="skEnabled">已启用</span>{{else}}<span x-badge tone="mute" t="skDisabled">未启用</span>{{end}}</td>
                         <td x-row-actions>
-                            {{if canRun && s.Enabled}}
-                            <button type="button" class="btn btn-sm" :data-skill-pick="s.Key" t="skChoose">试用</button>
-                            {{end}}
+                            <button x-if="canRun && s.Enabled" type="button" class="btn btn-sm" :data-skill-pick="s.Key" t="skChoose">试用</button>
                             <form x-if="canToggle" data-write method="post" action="/admin/ai/skills/toggle" data-write-target="result"
                                   data-write-swap="innerHTML" data-write-reload>
                                 {{csrfField()}}

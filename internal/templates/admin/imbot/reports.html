@@ -16,11 +16,9 @@
         <div x-tab-panel panel="imbot-reports">
             <section x-list-card t:title="imRptListTit|定时汇报任务">
                 <template x-slot="actions">
-                    {{if canSave && selectedProject != ""}}
-                    <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                    <button x-if='canSave && selectedProject != ""' x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                             :src='route("admin.imbot.reportNew", "project", selectedProject)'
                             t:title="imRptNew|新建汇报任务">＋ <span t="imRptNew">新建汇报任务</span></button>
-                    {{end}}
                     <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/imbot/reports">
                         <select x-field filter sr-only t:label="imRptProject|所属站点" class="form-select" id="imbot-report-project" name="project" data-auto-submit :value="selectedProject">
                             <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
@@ -64,17 +62,11 @@
                             <div x-if='j.LastError != ""' class="form-hint">{{j.LastError}}</div>
                         </td>
                         <td x-row-actions>
-                            {{if canRun}}
-                            <button data-requires-js hidden type="submit" form="report-run-{{j.ID}}" class="btn btn-sm" t="imActRunNow">立即发送</button>
-                            {{end}}
-                            {{if canSave}}
-                            <button x-drawer-trigger type="button" class="btn btn-sm"
+                            <button x-if="canRun" data-requires-js hidden type="submit" form="report-run-{{j.ID}}" class="btn btn-sm" t="imActRunNow">立即发送</button>
+                            <button x-if="canSave" x-drawer-trigger type="button" class="btn btn-sm"
                                     :src='route("admin.imbot.reportEdit", "project", selectedProject, "id", j.ID)'
                                     t:title="imRptEdit|编辑汇报任务" t="imActEdit">编辑</button>
-                            {{end}}
-                            {{if canDel}}
-                            <button data-requires-js hidden type="submit" form="report-del-{{j.ID}}" class="btn btn-sm btn-danger" t="imActDel">删除</button>
-                            {{end}}
+                            <button x-if="canDel" data-requires-js hidden type="submit" form="report-del-{{j.ID}}" class="btn btn-sm btn-danger" t="imActDel">删除</button>
                         </td>
                     </tr>
                     {{end}}

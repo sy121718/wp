@@ -43,8 +43,7 @@
             {{else}}
             <span class="form-hint" t="trAIChoose">当前语种不是已启用的目标语言。请选择已启用的语种。</span>
             {{end}}
-            {{if !.AILangEnabled || len(.AITargetLangs) > 1}}
-            <form data-write method="post" action="/api/translations/ai" data-write-target="result" data-write-swap="innerHTML"
+            <form x-if="!.AILangEnabled || len(.AITargetLangs) > 1" data-write method="post" action="/api/translations/ai" data-write-target="result" data-write-swap="innerHTML"
                   t:data-confirm="trAIAllAsk|确认向全部已启用的目标语言提交一批翻译？这可能产生模型费用。">
                 {{csrfField()}}
                 <input type="hidden" name="projectId" :value="pid">
@@ -56,15 +55,13 @@
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <div data-write-result aria-live="polite"></div>
             </form>
-            {{end}}
             <button type="button" class="btn btn-sm btn-ghost" :data-read-src='queryURL("/api/translations/ai/progress", "projectId", pid)'
                     data-read-target="#l10n-project-progress" data-read-swap="innerHTML" t="trAIProgress">查看工程翻译进度</button>
         </div>
         <p x-if=".AIEligibleAll == 0" class="form-hint" t="trAINothing">暂无可排队的条目。请检查已排队的任务或待审草稿。</p>
         <p class="form-hint" t="trAIDetails">数量为打开页面时可排队的条目。完成后请先保存手工修改，再重新打开本页核对草稿。审核通过后译文才会生效。</p>
         <div id="l10n-project-progress" aria-live="polite"></div>
-        {{if len(.AIRoleFields) > 0 && len(.AIRoles) > 0}}
-        <details>
+        <details x-if="len(.AIRoleFields) > 0 && len(.AIRoles) > 0">
             <summary class="card-title" t="trRoleTry">按市场角色试写一个字段</summary>
             <form class="form-stack" data-write method="post" action="/api/translations/ai/role-preview"
                   data-write-target="result" data-write-swap="innerHTML"
@@ -98,6 +95,5 @@
                 <div data-write-result aria-live="polite"></div>
             </form>
         </details>
-        {{end}}
     {{end}}
 </section>

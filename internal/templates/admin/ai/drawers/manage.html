@@ -25,8 +25,7 @@
             <button type="submit" class="btn btn-sm btn-ghost" t="aiRecallStop">暂停自动记忆</button>
             {{end}}
         </form>
-        {{if .BackgroundKey != ""}}
-        <details class="aim-new" data-business-background>
+        <details x-if='.BackgroundKey != ""' class="aim-new" data-business-background>
             <summary>
                 <span t="wbBriefTitle">我的经营背景</span>
                 {{if .Background}}
@@ -40,7 +39,6 @@
             {{yield memoryEditor(allowed=canManage, item=.Background, backgroundKey=.BackgroundKey)}}
             {{if .Background}}{{yield forgetMemory(item=.Background)}}{{end}}
         </details>
-        {{end}}
         <p class="aim-intro" t="aiRecallGuide">在工作台输入「记住品牌是晴窗」「更新记忆：品牌是初晴」或「忘记品牌」，即可管理当前范围的记忆。</p>
         <details class="aim-new">
             <summary t="aiMemAdd">新增记忆</summary>
@@ -118,9 +116,7 @@
                 {{end}}
                 {{yield planAction(item=item,action="delete",label=t("aiManageRemove","删除"))}}
                 {{end}}
-                {{if item.TaskID != "" && canAccess("/api/ai/session/events","GET")}}
-                <a class="btn btn-sm" :href='queryURL("/admin","tab","ai","task",item.TaskID,"project",q.ProjectID,"site",q.SiteID)' t="aiPlanResult">查看结果</a>
-                {{end}}
+                <a x-if='item.TaskID != "" && canAccess("/api/ai/session/events","GET")' class="btn btn-sm" :href='queryURL("/admin","tab","ai","task",item.TaskID,"project",q.ProjectID,"site",q.SiteID)' t="aiPlanResult">查看结果</a>
             </div>
         </article>
     {{end}}

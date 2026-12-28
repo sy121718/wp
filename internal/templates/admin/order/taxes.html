@@ -23,7 +23,7 @@
 </form>
 {{canEdit := canAccess("/admin/order-taxes/save", "POST")}}
 <section x-list-card><table x-table :selectable="false" :actions='canEdit || canAccess("/admin/order-taxes/delete", "POST")'><template x-slot="head"><th t="taxName">名称</th><th t="taxRegion">范围</th><th t="taxRate">税率百分比</th><th t="taxIncluded">价格已含税</th><th t="taxShipping">运费计税</th></template>
-<tr x-for="r in .Taxes.Rules"><td>{{r.Name}} {{if !r.Enabled}}<span t="cpnFormDisabled">停用</span>{{end}}</td><td>{{if r.SiteID == ""}}<span t="taxProject">工程通用</span>{{else}}{{r.SiteName}}{{end}} · {{r.Country}} / {{r.Province}}</td><td>{{r.Rate}}%</td><td>{{if r.PricesIncludeTax}}<span t="commonYes">是</span>{{else}}<span t="commonNo">否</span>{{end}}</td><td>{{if r.TaxShipping}}<span t="commonYes">是</span>{{else}}<span t="commonNo">否</span>{{end}}</td><td x-row-actions>
+<tr x-for="r in .Taxes.Rules"><td>{{r.Name}} <span x-if="!r.Enabled" t="cpnFormDisabled">停用</span></td><td>{{if r.SiteID == ""}}<span t="taxProject">工程通用</span>{{else}}{{r.SiteName}}{{end}} · {{r.Country}} / {{r.Province}}</td><td>{{r.Rate}}%</td><td>{{if r.PricesIncludeTax}}<span t="commonYes">是</span>{{else}}<span t="commonNo">否</span>{{end}}</td><td>{{if r.TaxShipping}}<span t="commonYes">是</span>{{else}}<span t="commonNo">否</span>{{end}}</td><td x-row-actions>
 <details x-if="canEdit"><summary t="uiActionEdit">编辑</summary><form x-action method="post" action="/admin/order-taxes/save" reload>
 <input type="hidden" name="projectId" :value="r.ProjectID"><input type="hidden" name="siteId" :value="r.SiteID"><input type="hidden" name="id" :value="r.ID">
 <input class="form-input" x-field t:label="taxName|名称" name="name" :value="r.Name" required maxlength="80" :id='sprintf("tax-%s-name",r.ID)'>

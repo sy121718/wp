@@ -25,14 +25,12 @@
                     <td t:data-label="trfCrawlPages|页面">{{r.PagesFetched}}</td>
                     <td t:data-label="trfCrawlFind|规则命中">{{r.FindingsCount}}</td>
                     <td x-row-actions>
-                        {{if r.CanCancel}}
-                        <form x-action method="post" action="/admin/traffic/index/crawl/cancel"
+                        <form x-if="r.CanCancel" x-action method="post" action="/admin/traffic/index/crawl/cancel"
                               t:confirm="trfCrawlCnlAsk|中止此次站点抓取任务？已抓取的数据将保留，其余链接不再继续。" reload>
                             <input type="hidden" name="project" :value="pid">
                             <input type="hidden" name="run_id" :value="r.ID">
                             <button type="submit" class="btn btn-ghost" t="trfCrawlCancel">取消</button>
                         </form>
-                        {{end}}
                     </td>
                 </tr>
             </table>

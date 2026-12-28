@@ -1,5 +1,5 @@
 <div class="{{ .Classes }} sky-balancepoll" data-balancepoll data-left-votes="{{ .V.LeftVotes }}" data-right-votes="{{ .V.RightVotes }}">
-  {{ if .V.Question }}<div class="sky-bp-question">{{ .V.Question }}</div>{{ end }}
+  <div x-if=".V.Question" class="sky-bp-question">{{ .V.Question }}</div>
   <div class="sky-bp-stage" aria-hidden="true">
     <div class="sky-bp-base"></div>
     <div class="sky-bp-pillar"></div>
@@ -24,7 +24,7 @@
   <div class="sky-bp-bar" aria-hidden="true">
     <div class="sky-bp-bar-fill"></div>
   </div>
-  <div class="sky-bp-actions" role="group" aria-label="{{ t("bpVoteOpt", "天平投票选项") }}">
+  <div class="sky-bp-actions" role="group" t:aria-label="bpVoteOpt|天平投票选项">
     <button type="button" class="sky-bp-btn sky-bp-btn-left" data-side="left" aria-pressed="false">
       <span class="sky-bp-btn-head">
         <span class="sky-bp-dot sky-bp-dot-left"></span>

@@ -299,14 +299,6 @@
       "remark": "admin/block/block_created.html"
     },
     {
-      "key": "blkDelBoundSfx",
-      "value": "? Pages of the themes that bind it will be rebuilt.",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/blocks.html"
-    },
-    {
       "key": "blkDelDone",
       "value": "Deleted {count} blocks.",
       "scope": "admin_ui",
@@ -331,16 +323,16 @@
       "remark": "admin/block/block_bulk_result.html"
     },
     {
-      "key": "blkDelPrefix",
-      "value": "Delete the block ",
+      "key": "blkDeleteAsk",
+      "value": "Delete the block {name}?",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/blocks.html"
     },
     {
-      "key": "blkDelSuffix",
-      "value": "?",
+      "key": "blkDeleteBound",
+      "value": "Delete the block {name}? Pages of the themes that bind it will be rebuilt.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -409,14 +401,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.blocks.impact.unavailable.projectReadFailed"
-    },
-    {
-      "key": "blkImpactTail",
-      "value": " pages have unpublished changes",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/blocks.html: 页头待重建徽章的计数后缀"
     },
     {
       "key": "blkKindAbout",
@@ -665,6 +649,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.blocks.usage.more"
+    },
+    {
+      "key": "siteUnpublished",
+      "value": "{count} pages have unpublished changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html: 页头待重建徽章的计数后缀"
     }
   ]
 }

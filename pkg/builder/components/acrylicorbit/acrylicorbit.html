@@ -3,11 +3,11 @@
     {{ range .V.Items }}
     <button type="button" class="sky-ao-card" data-ao-card="{{ .Index }}" data-slot="{{ .Slot }}" :aria-current=".Slot == 0">
       <span class="sky-ao-head">
-        {{ if .Tag }}<span class="sky-ao-tag">{{ .Tag }}</span>{{ end }}
-        {{ if .Metric }}<span class="sky-ao-metric">{{ .Metric }}</span>{{ end }}
+        <span x-if=".Tag" class="sky-ao-tag">{{ .Tag }}</span>
+        <span x-if=".Metric" class="sky-ao-metric">{{ .Metric }}</span>
       </span>
       <span class="sky-ao-title">{{ .Title }}</span>
-      {{ if .Desc }}<span class="sky-ao-desc">{{ .Desc }}</span>{{ end }}
+      <span x-if=".Desc" class="sky-ao-desc">{{ .Desc }}</span>
     </button>
     {{ end }}
   </div>
@@ -15,8 +15,8 @@
     <div class="sky-ao-track"><div class="sky-ao-fill"></div></div>
     <span class="sky-ao-readout"><strong data-ao-cur>01</strong> / {{ .V.TotalText }}</span>
     <div class="sky-ao-nav">
-      <button type="button" class="sky-ao-btn" data-ao-prev aria-label="{{ t("aoPrev", "上一张") }}">‹</button>
-      <button type="button" class="sky-ao-btn" data-ao-next aria-label="{{ t("aoNext", "下一张") }}">›</button>
+      <button type="button" class="sky-ao-btn" data-ao-prev t:aria-label="aoPrev|上一张">‹</button>
+      <button type="button" class="sky-ao-btn" data-ao-next t:aria-label="aoNext|下一张">›</button>
     </div>
   </div>
 </div>

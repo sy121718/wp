@@ -15,7 +15,7 @@
     <form x-action method="post" id="sc-xa-shared" :action='sprintf("/showcase/mock-write?lang=%s", .Lang)' target="#sc-xa-res" host-status dirty-guard>
         <input type="hidden" name="mode" value="field-error">
     </form>
-    <form x-action method="post" id="sc-xa-danger" :action='sprintf("/showcase/mock-write?lang=%s", .Lang)' hidden :confirm='t("scXADangerAsk", "确认删除演示条目？（取消零请求）")' danger>
+    <form x-action method="post" id="sc-xa-danger" :action='sprintf("/showcase/mock-write?lang=%s", .Lang)' hidden t:confirm="scXADangerAsk|确认删除演示条目？（取消零请求）" danger>
         <input type="hidden" name="mode" value="ok">
     </form>
     <form x-action method="post" id="sc-xa-denied" action="/showcase/denied" hidden confirm="Never rendered" danger>

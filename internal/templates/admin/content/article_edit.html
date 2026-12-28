@@ -19,9 +19,7 @@
     <header class="page-head page-head--sticky">
         <div class="page-head-nav">
             <a class="btn btn-ghost" :href="listURL" t="artBackToList">← 返回列表</a>
-            {{if !.IsNew}}
-            <span class="page-sub">{{t("artVersionPre", "版本 v")}}{{form.Revision}}{{t("artVerMiddle", "，最近更新 ")}}{{form.UpdatedAt}}</span>
-            {{end}}
+            <span x-if="!.IsNew" class="page-sub">{{t("artUpdatedVer", "版本 v{version}，最近更新 {time}", map("version", form.Revision, "time", form.UpdatedAt))}}</span>
         </div>
         <div class="page-actions">
             <a x-if='!.IsNew && !.EditUnavailable && canAccess("/api/translations/list", "GET")' class="btn btn-ghost" data-translate-entity="article" target="_blank" rel="noopener noreferrer"
@@ -30,19 +28,15 @@
             <a class="btn" href="{{ queryURL("/admin/articles/detail", "projectId", form.ProjectID, "id", form.ID) }}" t="pRowDetail">详情</a>
             <a class="btn btn-ghost" :href='queryURL("/admin/comments", "project", form.ProjectID, "entityType", "article", "entityId", form.ID)' t="artsComments">评论</a>
             {{end}}
-            {{if canScore}}
-            <button x-drawer-trigger type="button" class="btn"
+            <button x-if="canScore" x-drawer-trigger type="button" class="btn"
                     :src='queryURL("/admin/articles/seo/drawer", "id", form.ID, "projectId", form.ProjectID)'
                     t:title="artSeoScoreHead|SEO 评测">{{t("artSeoScoreHead", "SEO 评测")}}{{if .Score.OK}} <span x-badge tone="mute">{{.Score.Total}} {{.Score.Grade}}</span>{{end}}</button>
-            {{end}}
             <a class="btn btn-ghost" :href="listURL" t="uiActionCancel">取消</a>
             <button x-if="!.EditUnavailable" data-requires-js hidden disabled type="submit" form="article-form" class="btn btn-primary" t="artSave">保存</button>
         </div>
     </header>
 
-    {{if .EditUnavailable}}
-    <div x-alert tone="warning" live="assertive">{{t("artUnavailable", "文章信息暂时不可用；以下是本次提交内容，请保留后返回列表重新打开文章。")}}</div>
-    {{end}}
+    <div x-if=".EditUnavailable" x-alert tone="warning" live="assertive">{{t("artUnavailable", "文章信息暂时不可用；以下是本次提交内容，请保留后返回列表重新打开文章。")}}</div>
 
 {{if .L10n.Langs}}
 {{curLang := .L10n.Lang}}
@@ -89,11 +83,9 @@
                         <div class="article-field-head">
                             <label class="form-label" for="article-category" t="medColCategory">分类</label>
                             <div class="article-field-actions">
-                                {{if canAccess("/api/content/create", "POST")}}
-                                <button x-drawer-trigger type="button" class="article-field-action-btn text-sm"
+                                <button x-can="POST /api/content/create" x-drawer-trigger type="button" class="article-field-action-btn text-sm"
                                         :src='queryURL("/admin/article-categories/new", "projectId", form.ProjectID, "mode", "inline")'
                                         t:title="artCatNewBtn|新建分类">＋ <span t="artCatNewBtn">新建分类</span></button>
-                                {{end}}
                                 <a class="article-field-action-link text-sm" href="{{ queryURL(route("admin.content.categories"), "projectId", form.ProjectID) }}" t="artCatManage">管理分类</a>
                             </div>
                         </div>
@@ -136,9 +128,7 @@
         <section class="card card-body">
             <div class="article-body-head">
                 <h2 t="artContentLabel">内容</h2>
-                {{if canVisualBody}}
-                <button type="submit" form="article-visual-body-form" class="btn btn-sm" t="artVisualBtn">用可视化编辑正文</button>
-                {{end}}
+                <button x-if="canVisualBody" type="submit" form="article-visual-body-form" class="btn btn-sm" t="artVisualBtn">用可视化编辑正文</button>
             </div>
             <div id="article-visual-body-feedback" data-write-result></div>
             {{if bodyMode == "visual" && bodyBlockID != ""}}
@@ -195,9 +185,7 @@
 <template x-if="!.IsNew" id="tpl-article-visual">
     <div class="stack">
         {{if .["ImportAvailable"]}}
-        {{if !.ImportHasPublished}}
-        <div x-alert tone="warning" live="assertive">{{t("artImpEmptyBody", "正文还是空的 —— 导入会得到零个组件，先去编辑页写点内容。")}}</div>
-        {{end}}
+        <div x-if="!.ImportHasPublished" x-alert tone="warning" live="assertive">{{t("artImpEmptyBody", "正文还是空的 —— 导入会得到零个组件，先去编辑页写点内容。")}}</div>
         <form x-action method="post" action="/admin/articles/import-preview" target="#article-import-result">
             <input type="hidden" name="projectId" :value="form.ProjectID">
             <input type="hidden" name="id" :value="form.ID">

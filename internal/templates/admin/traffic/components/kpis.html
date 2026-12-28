@@ -6,9 +6,7 @@
 {{googleBound := m.GSCBound || m.GA4Bound}}
 <div class="stack">
     <div class="action-row">
-        {{if m.RangeStart != ""}}
-        <span x-badge tone="mute">{{t("trfWinAlign", "对比窗口")}}: <strong>{{m.RangeStart}}</strong> — <strong>{{m.RangeEnd}}</strong></span>
-        {{end}}
+        <span x-if='m.RangeStart != ""' x-badge tone="mute">{{t("trfWinAlign", "对比窗口")}}: <strong>{{m.RangeStart}}</strong> — <strong>{{m.RangeEnd}}</strong></span>
         {{if h.Known}}
             <template x-switch="h.Grade">
                 <span x-case="excellent" x-badge tone="ok">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthGreat", "优秀")}}</span>
@@ -19,12 +17,8 @@
         {{else}}
             <span x-badge tone="mute" t="trfHlthLack">健康分待积累</span>
         {{end}}
-        {{if cmp.HasSiteVsGA4}}
-        <span x-badge tone="mute">{{t("trfCmpRatio", "本站浏览 / GA4 浏览")}}: <strong>{{fixed(cmp.SiteToGA4Ratio, 2)}}x</strong> ({{if cmp.ViewsDiff > 0}}+{{end}}{{cmp.ViewsDiff}})</span>
-        {{end}}
-        {{if cmp.HasSearchShare}}
-        <span x-badge tone="mute">{{t("trfCmpShare", "GSC 点击 / 本站访客")}}: <strong>{{percent(cmp.ClickVisitorShare, 1)}}</strong></span>
-        {{end}}
+        <span x-if="cmp.HasSiteVsGA4" x-badge tone="mute">{{t("trfCmpRatio", "本站浏览 / GA4 浏览")}}: <strong>{{fixed(cmp.SiteToGA4Ratio, 2)}}x</strong> ({{if cmp.ViewsDiff > 0}}+{{end}}{{cmp.ViewsDiff}})</span>
+        <span x-if="cmp.HasSearchShare" x-badge tone="mute">{{t("trfCmpShare", "GSC 点击 / 本站访客")}}: <strong>{{percent(cmp.ClickVisitorShare, 1)}}</strong></span>
     </div>
 
     <p x-if="h.Known && len(h.Factors) > 0" class="form-hint">

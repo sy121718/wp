@@ -339,20 +339,20 @@
       "remark": ""
     },
     {
-      "key": "custAccNotLock",
-      "value": "This account is not locked",
+      "key": "cohortMonth",
+      "value": "{month}mo",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "admin/customer_detail.html"
+      "remark": "admin/user/customer_cohort.html: 列头「+N月」的后缀"
     },
     {
-      "key": "custActActPct",
-      "value": "of ordering customers",
+      "key": "cohortRange",
+      "value": "Range: {from} ~ {to}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "admin/user/customer_activity.html"
+      "remark": "admin/user/customer_cohort.html: 页脚区间前缀"
     },
     {
       "key": "custActActive",
@@ -1043,28 +1043,12 @@
       "remark": "admin/user/customer_cohort.html: 无数据空态"
     },
     {
-      "key": "custCohMonthSfx",
-      "value": "mo",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/user/customer_cohort.html: 列头「+N月」的后缀"
-    },
-    {
       "key": "custCohNoRows",
       "value": "No new customers in this range: nobody first ordered in it.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/user/customer_cohort.html: 有观测窗但没有群"
-    },
-    {
-      "key": "custCohScope",
-      "value": "Range: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/user/customer_cohort.html: 页脚区间前缀"
     },
     {
       "key": "custCohTitle",
@@ -1153,6 +1137,14 @@
       "httpCode": 0,
       "category": "admin.user",
       "remark": "admin/user/drawers/customer_form.html"
+    },
+    {
+      "key": "custDiscountPct",
+      "value": "Discount {percent}%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/user/customer_detail.html"
     },
     {
       "key": "custDtlAbdEmp",
@@ -1259,14 +1251,6 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
-      "key": "custDtlPeriod",
-      "value": ".",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/customer_detail.html"
-    },
-    {
       "key": "custDtlRegAt",
       "value": "Registered at",
       "scope": "admin_ui",
@@ -1323,16 +1307,8 @@
       "remark": "admin/customers.html: 客户列表空状态标题"
     },
     {
-      "key": "custFailLead",
-      "value": " (but there are still ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/customer_detail.html"
-    },
-    {
-      "key": "custFailTail",
-      "value": " failed attempts not yet cleared: a few more mistakes and the customer will be locked, click Unlock to clear the counter)",
+      "key": "custFailWarn",
+      "value": "This account is not locked, but {count} failed attempts remain on record. More failures could lock the account. Click Unlock to clear the counter.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1539,14 +1515,6 @@
       "remark": "admin/customers.html"
     },
     {
-      "key": "custLockAuto",
-      "value": " (lifts automatically when the time is up)",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/customer_detail.html"
-    },
-    {
       "key": "custLockCleared",
       "value": "Not locked",
       "scope": "admin_ui",
@@ -1563,16 +1531,8 @@
       "remark": "admin/customer_detail.html"
     },
     {
-      "key": "custLockUntil",
-      "value": " until ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/customer_detail.html"
-    },
-    {
-      "key": "custLockedUntil",
-      "value": " until ",
+      "key": "custLockedTo",
+      "value": " until {time}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1621,14 +1581,6 @@
     {
       "key": "custMbrDefTier",
       "value": "Default tier",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/user/customer_detail.html"
-    },
-    {
-      "key": "custMbrDiscount",
-      "value": "Discount",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1819,12 +1771,28 @@
       "remark": "admin/user/customers.html: 次数选项（≥5）"
     },
     {
+      "key": "custNewRebuyers",
+      "value": "Of which new: {count}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_overview.html: KPI 注释（复购中的新客）"
+    },
+    {
       "key": "custNoneSel",
       "value": "Select customers first.",
       "scope": "admin_ui",
       "httpCode": 400,
       "category": "user",
       "remark": "admin/user/customer_bulk_status_result.html"
+    },
+    {
+      "key": "custNotLocked",
+      "value": "This account is not locked.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
     },
     {
       "key": "custOrdHeading",
@@ -1859,30 +1827,6 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
-      "key": "custOrdNumLead",
-      "value": "Orders ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/customer_detail.html"
-    },
-    {
-      "key": "custOrdPaidLead",
-      "value": "Counted ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/customer_detail.html"
-    },
-    {
-      "key": "custOrdPaidTail",
-      "value": " orders",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/customer_detail.html"
-    },
-    {
       "key": "custOrdProjLink",
       "value": "Pages",
       "scope": "admin_ui",
@@ -1907,12 +1851,28 @@
       "remark": "customer detail order summary unavailable"
     },
     {
+      "key": "custOrderShare",
+      "value": "{share}% of customers who placed orders in this period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_activity.html"
+    },
+    {
       "key": "custOrderWindow",
       "value": "Order window",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/user/customers.html"
+    },
+    {
+      "key": "custOrdersNum",
+      "value": "Orders {count}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
     },
     {
       "key": "custOvEmpty",
@@ -2027,6 +1987,14 @@
       "remark": "customer overview"
     },
     {
+      "key": "custPaidOrders",
+      "value": "Counted {count} orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
+    },
+    {
       "key": "custPhKeywShort",
       "value": "Email / username / nickname / display name",
       "scope": "admin_ui",
@@ -2083,14 +2051,6 @@
       "remark": "admin/user/customer_overview.html: KPI 注释（复购率）"
     },
     {
-      "key": "custRebuyersTip",
-      "value": "Of which new: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/user/customer_overview.html: KPI 注释（复购中的新客）"
-    },
-    {
       "key": "custRegWindow",
       "value": "Registered",
       "scope": "admin_ui",
@@ -2145,14 +2105,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/user/customer_rfm.html: 表头（总分）"
-    },
-    {
-      "key": "custRfmDaysAgo",
-      "value": " days ago",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/user/customer_rfm.html: 距今天数后缀"
     },
     {
       "key": "custRfmDist",
@@ -2267,14 +2219,6 @@
       "remark": "admin/user/customer_rfm.html: 表头（距今）"
     },
     {
-      "key": "custRfmScope",
-      "value": "Range: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/user/customer_rfm.html: 区间回显前缀"
-    },
-    {
       "key": "custRfmScore",
       "value": "Score",
       "scope": "admin_ui",
@@ -2321,14 +2265,6 @@
       "httpCode": 503,
       "category": "admin",
       "remark": "Customer RFM detail: data unavailable (user_page.go)"
-    },
-    {
-      "key": "custRfmUnnamed",
-      "value": "Customer #",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/user/customer_rfm.html: 无姓名时的兜底（后接 id）"
     },
     {
       "key": "custRfmVip",
@@ -2379,8 +2315,8 @@
       "remark": "admin/user/customers.html: 分段选项（新客）"
     },
     {
-      "key": "custSpendLead",
-      "value": "Lifetime spend ¥",
+      "key": "custSpent",
+      "value": "Lifetime spend ¥{amount}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2425,6 +2361,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/customers.html"
+    },
+    {
+      "key": "custUnlockTime",
+      "value": " until {time} (lifts automatically when the time is up)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/customer_detail.html"
     },
     {
       "key": "custUserHint",
@@ -2473,6 +2417,30 @@
       "httpCode": 200,
       "category": "user",
       "remark": "站点注册邮件未入队回执"
+    },
+    {
+      "key": "rfmCustomerId",
+      "value": "Customer #{id}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 无姓名时的兜底（后接 id）"
+    },
+    {
+      "key": "rfmRange",
+      "value": "Range: {from} ~ {to}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 区间回显前缀"
+    },
+    {
+      "key": "rfmRecency",
+      "value": "{days} days ago",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_rfm.html: 距今天数后缀"
     },
     {
       "key": "usrRegQueued",

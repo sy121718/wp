@@ -21,12 +21,10 @@
                 {{else}}
                 <input type="hidden" name="project" :value="sel">
                 {{end}}
-                {{if hasSites}}
-                <select x-field filter sr-only t:label="siteFilterLabel|站点" class="form-select" id="report-site" name="siteId" :value="selectedSiteID">
+                <select x-if="hasSites" x-field filter sr-only t:label="siteFilterLabel|站点" class="form-select" id="report-site" name="siteId" :value="selectedSiteID">
                     <option value="" t="siteFilterAll">全部站点</option>
                     <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
                 </select>
-                {{end}}
                 <button class="btn" type="submit" t="trfApply">查看</button>
             </form>
         </div>
@@ -35,12 +33,10 @@
     {{if sel}}
     {{searchIDs := join(.SearchReports, ",")}}
     {{urlIDs := join(.URLReports, ",")}}
-    {{if !.GoogleBound}}
-    <div x-alert tone="info" t:title="rptNoGoogleT|还没有连接 Google 数据源" live="polite">
+    <div x-if="!.GoogleBound" x-alert tone="info" t:title="rptNoGoogleT|还没有连接 Google 数据源" live="polite">
         <p t="rptNoGoogleB">搜索表现类报告依赖 Search Console 或 GA4；现在只能跑站内信号（收录覆盖、单页体检）。</p>
         <template x-slot="actions"><a x-can class="btn btn-sm btn-primary" href="/admin/system/google" t="trfGoGoogle">去连接 Google</a></template>
     </div>
-    {{end}}
     <section x-list-card t:title="rptRecent|最近运行">
         {{if canRun}}
         <template x-slot="actions">
@@ -69,14 +65,12 @@
                             <button x-drawer-trigger type="button" class="btn btn-ghost" size="wide"
                                :src='queryURL("/admin/traffic/report-runs", "project", sel, "run", r.ID)'
                                :title='t(r.TitleKey, r.TitleFallback)' t="trfCrawlView">查看</button>
-                            {{if r.Running && canCancel}}
-                            <form x-action method="post" action="/admin/traffic/report-runs/cancel"
+                            <form x-if="r.Running && canCancel" x-action method="post" action="/admin/traffic/report-runs/cancel"
                                   t:confirm="trfRptCancelAsk|中止正在运行的流量报告生成任务？" reload>
                                 <input type="hidden" name="project" :value="sel">
                                 <input type="hidden" name="run_id" :value="r.ID">
                                 <button type="submit" class="btn btn-ghost" t="trfCrawlCancel">取消</button>
                             </form>
-                            {{end}}
                         </td>
                     </tr>
                     {{else}}

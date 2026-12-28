@@ -1027,6 +1027,22 @@
       "remark": "pkg/builder/components/deckstage/deckstage.html"
     },
     {
+      "key": "ecReviewCount",
+      "value": "%s reviews",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/entitycomments/entity_comments.html"
+    },
+    {
+      "key": "ecStarCount",
+      "value": "%s out of 5 stars",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/entitycomments/entity_comments.html"
+    },
+    {
       "key": "ecaria",
       "value": "Comments",
       "scope": "site_ui",

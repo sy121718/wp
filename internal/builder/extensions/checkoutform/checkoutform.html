@@ -4,7 +4,7 @@
 <div data-site-status role="status"></div>
 <form class="sky-checkout-form" method="post" action="/api/site/cart/ui/checkout" data-cart-operation="checkout" data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <fieldset class="sky-checkout-group sky-checkout-fields" data-component-part="checkout" tabindex="-1">
-<input type="hidden" name="requestId" value=""><input type="hidden" name="projectId" value="{{ .V.ProjectID }}">{{ if .V.Locale }}<input type="hidden" name="locale" value="{{ .V.Locale }}">{{ end }}
+<input type="hidden" name="requestId" value=""><input type="hidden" name="projectId" value="{{ .V.ProjectID }}"><input x-if=".V.Locale" type="hidden" name="locale" value="{{ .V.Locale }}">
 <input type="hidden" name="cancelUrl" value=""><input type="hidden" name="quoteToken" value="">
 <input type="hidden" name="paymentSession" value="">
 <input type="hidden" name="paymentToken" value="">
@@ -12,9 +12,9 @@
 {{ range _, g := .V.Groups }}<fieldset class="sky-checkout-group" data-group="{{ g.Key }}"><legend class="sky-checkout-legend">{{ t(g.TitleKey, g.Title) }}</legend><div class="sky-checkout-grid">
 {{ range _, f := g.Fields }}<div :class='classList("sky-checkout-field", "is-wide", f.Wide)'><label for="sky-checkout-{{ .NodeID }}-{{ f.Key }}">{{ f.Label }}</label>
 {{ if f.Type == "country" -}}
-    <select class="form-select form-select--lg" id="sky-checkout-{{ .NodeID }}-{{ f.Key }}" name="{{ f.Key }}"{{ if f.Required }} required{{ end }}>
+    <select class="form-select form-select--lg" id="sky-checkout-{{ .NodeID }}-{{ f.Key }}" name="{{ f.Key }}" :required="f.Required">
     {{- range _, o := f.Options -}}
-        <option value="{{ o.Code }}"{{ if o.Selected }} selected{{ end }}>{{ o.Label }}</option>
+        <option value="{{ o.Code }}" :selected="o.Selected">{{ o.Label }}</option>
     {{- end -}}
     </select>
 {{ else if f.Type == "textarea" }}<textarea class="form-textarea" id="sky-checkout-{{ .NodeID }}-{{ f.Key }}" name="{{ f.Key }}"
@@ -51,5 +51,5 @@
         <button class="sky-checkout-back btn btn-ghost" type="button" data-component-action="back" data-action-kind="{{ .V.BackAction.Kind }}" data-action-instance="{{ .V.BackAction.InstanceID }}" data-action-part="{{ .V.BackAction.PartKey }}">{{ t("checkoutback", "返回购物车") }}</button>
     {{- end }}
 {{- end }}
-{{ if .V.HasSuccessAction }}<template data-component-action="success" data-action-kind="{{ .V.SuccessAction.Kind }}" data-action-instance="{{ .V.SuccessAction.InstanceID }}" data-action-part="{{ .V.SuccessAction.PartKey }}"></template>{{ end }}
+<template x-if=".V.HasSuccessAction" data-component-action="success" data-action-kind="{{ .V.SuccessAction.Kind }}" data-action-instance="{{ .V.SuccessAction.InstanceID }}" data-action-part="{{ .V.SuccessAction.PartKey }}"></template>
 </div>{{ end }}

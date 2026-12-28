@@ -14,8 +14,7 @@
 {{block body()}}
 {{selectedProject := .Query.ProjectID}}
 <div class="stack" data-list-custom-view>
-    {{if len(.Projects) > 1}}
-    <section x-list-filter>
+    <section x-if="len(.Projects) > 1" x-list-filter>
     <form method="get" action="/admin/payments/settings" class="filter-fields" data-auto-filter>
         <select x-field filter t:label="payProject|工程" class="form-select" id="payment-settings-project" name="project" :value="selectedProject">
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
@@ -25,7 +24,6 @@
         </div></noscript>
     </form>
     </section>
-    {{end}}
 
     {{if selectedProject}}
     {{canAddDriver := len(.Drivers) > 0 && canAccess("/admin/payments/settings/save", "POST")}}

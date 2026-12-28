@@ -3067,6 +3067,14 @@
       "remark": "seo score fragment: total tip"
     },
     {
+      "key": "seoWeightValue",
+      "value": "页型权重：{weight}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "seo score fragment: profile weight prefix"
+    },
+    {
       "key": "sessnotready",
       "value": "会话未就绪，请刷新页面后重试。",
       "scope": "admin_ui",

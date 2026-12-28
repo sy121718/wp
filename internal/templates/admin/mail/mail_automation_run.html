@@ -49,7 +49,7 @@
           {{d.Run.Failure.Fallback}}
         {{end}}
       </div>
-      <div x-data-item t:label="mlRunUIRowProg|进度">{{ t("mlRunProgDone", "已执行") }} {{d.DoneNodes}}{{ t("mlRunProgMid", " / 流程共") }} {{d.TotalNodes}}{{ t("mlRunProgTail", " 个节点") }}</div>
+      <div x-data-item t:label="mlRunUIRowProg|进度">{{t("mlRunProgress", "已执行 {done} / 流程共 {total} 个节点", map("done", d.DoneNodes, "total", d.TotalNodes))}}</div>
     </dl>
   </section>
 

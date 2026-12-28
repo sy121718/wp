@@ -29,11 +29,9 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        {{if canCreate}}
-        <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+        <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                 :src='route("admin.system.rolesNew")'
                 t:title="roleActCreate|新建角色">＋ <span t="roleActCreate">新建角色</span></button>
-        {{end}}
     </template>
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
@@ -45,11 +43,9 @@
         {{csrfField()}}
         <div data-write-result hidden></div>
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
-        {{if len(.Rows) > 0}}
-        <div x-bulk-bar>
+        <div x-if="len(.Rows) > 0" x-bulk-bar>
             <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="roleConfirmDel|确认删除？" danger></button>
-        </div>
-        {{end}}{{end}}
+        </div>{{end}}
         <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="roleColActions|操作">
 <template x-slot="head">
     <th t="roleColCode">编码</th>
@@ -80,7 +76,7 @@
                     {{if canUpdate}}
                     <button x-drawer-trigger type="button" class="row-title-link"
                             :src='route("admin.system.rolesEdit", "id", r.ID)'
-                            :title='sprintf("%s%s", t("roleEditTitle", "编辑角色："), r.RoleName)'>{{r.RoleName}}</button>
+                            :title='t("roleEditNamed", "编辑角色：{name}", map("name", r.RoleName))'>{{r.RoleName}}</button>
                     {{else}}
                     {{r.RoleName}}
                     {{end}}
@@ -90,21 +86,15 @@
                 <td class="col-fill" t:data-label="roleColRemark|备注">{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td x-row-actions>
                     {* 权限分配按需读取 Jet 树片段，不为每行预渲染整棵权限树。 *}
-                    {{if canMenuList}}
-                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    <button x-if="canMenuList" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                             :src='queryURL("/admin/roles/permissions/drawer", "role_id", r.ID)'
-                            :title='sprintf("%s%s", t("rolePermTitle", "权限分配："), r.RoleName)'
+                            :title='t("rolePermitNamed", "权限分配：{name}", map("name", r.RoleName))'
                             t="roleActionPerms">权限分配</button>
-                    {{end}}
-                    {{if canUpdate}}
-                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    <button x-if="canUpdate" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                             :src='route("admin.system.rolesEdit", "id", r.ID)'
-                            :title='sprintf("%s%s", t("roleEditTitle", "编辑角色："), r.RoleName)'
+                            :title='t("roleEditNamed", "编辑角色：{name}", map("name", r.RoleName))'
                             t="roleActionEdit">编辑</button>
-                    {{end}}
-                    {{if canDelete}}
-                    <button type="submit" form="role-del-{{r.ID}}" class="btn btn-sm btn-danger" t="roleActDelete">删除</button>
-                    {{end}}
+                    <button x-if="canDelete" type="submit" form="role-del-{{r.ID}}" class="btn btn-sm btn-danger" t="roleActDelete">删除</button>
                 </td>
                 </tr>
                 {{end}}

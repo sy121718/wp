@@ -499,6 +499,14 @@
       "remark": "admin.media.fieldDescription"
     },
     {
+      "key": "medFileLimit",
+      "value": "Max size: {size}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.upload.maxSize"
+    },
+    {
       "key": "medFileSize",
       "value": "File size",
       "scope": "admin_ui",
@@ -513,6 +521,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media/media.html: search field label"
+    },
+    {
+      "key": "medFormats",
+      "value": "Allowed: {types}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.upload.allowed"
     },
     {
       "key": "medHeading",
@@ -1019,14 +1035,6 @@
       "remark": "admin.media.uncategorized"
     },
     {
-      "key": "medUplAllow",
-      "value": "Allowed: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin.media.upload.allowed"
-    },
-    {
       "key": "medUplAllowAny",
       "value": "Any",
       "scope": "admin_ui",
@@ -1041,14 +1049,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media.html"
-    },
-    {
-      "key": "medUplMaxSize",
-      "value": "Max size: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin.media.upload.maxSize"
     },
     {
       "key": "medUpload",

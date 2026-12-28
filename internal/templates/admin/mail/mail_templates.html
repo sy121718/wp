@@ -32,9 +32,7 @@
   <template x-slot="actions">
       <a class="btn btn-sm btn-ghost" :href='route("admin.mail.index")' t="mlAccHeading">发信账号</a>
       <a class="btn btn-sm btn-ghost" :href='route("admin.mail.campaigns")' t="mlCampsHeading">群发活动</a>
-      {{if canSaveTemplate}}
-      <a class="btn btn-sm btn-primary" :href='route("admin.mail.templatesEditor")'>＋ {{ t("mlTplFormNew", "新建模板") }}</a>
-      {{end}}
+      <a x-if="canSaveTemplate" class="btn btn-sm btn-primary" :href='route("admin.mail.templatesEditor")'>＋ {{ t("mlTplFormNew", "新建模板") }}</a>
   </template>
     {{if canBulk}}
     <form data-write data-dirty-guard method="post" action="/admin/mail/templates/bulk-delete" data-write-target="result"
@@ -43,11 +41,9 @@
       <p class="form-hint" data-write-status role="status" hidden></p>
       {{csrfField()}}
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
-      {{if len(.Templates) > 0}}
-      <div x-bulk-bar>
+      <div x-if="len(.Templates) > 0" x-bulk-bar>
         <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="mlTplBulkDelAsk|删除选中的邮件模板？用到它们的邮件会发不出去。" t="uiBulkDelete">批量删除</button>
       </div>
-      {{end}}
     {{end}}
       <table x-table class="data-table" :selectable="canBulk" :actions="canDeleteTemplate" t:actionsLabel="mlTplColActions|操作" t:ariaLabel="mlTplHeading|邮件模板">
 <template x-slot="head">
@@ -83,9 +79,7 @@
           {{end}}
         </td>
         <td x-row-actions>
-          {{if canDeleteTemplate && tp.CanDelete}}
-          <button data-requires-js hidden type="submit" form="template-del-{{tp.ID}}" class="btn btn-sm btn-danger" t="mlActionDelete">删除</button>
-          {{end}}
+          <button x-if="canDeleteTemplate && tp.CanDelete" data-requires-js hidden type="submit" form="template-del-{{tp.ID}}" class="btn btn-sm btn-danger" t="mlActionDelete">删除</button>
         </td>
       </tr>
       {{end}}

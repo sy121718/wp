@@ -10,13 +10,11 @@
 
 {* 流量指标的变化值已由业务层给出，排名只显示位次差。 *}
 {{block metricDelta(change, rank=false)}}
-    {{if change.Valid}}
-    <span :class='classList("stat-delta", change.Value >= 0 ? "is-up" : "is-down")'>
+    <span x-if="change.Valid" :class='classList("stat-delta", change.Value >= 0 ? "is-up" : "is-down")'>
         {{if rank}}
             {{if change.Value > 0}}+{{end}}{{fixed(change.Value, 1)}}
         {{else}}
             {{percentChange(change.Value, 1)}}
         {{end}}
     </span>
-    {{end}}
 {{end}}

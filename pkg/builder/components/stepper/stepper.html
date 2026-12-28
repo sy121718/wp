@@ -10,6 +10,6 @@
     {{- end -}}
     </span>
 {{- end }}
-{{ if not isLast(i, .V.Steps) }}<span class="sky-step-line" aria-hidden="true"></span>{{ end }}
+<span x-if="not isLast(i, .V.Steps)" class="sky-step-line" aria-hidden="true"></span>
 </li>
 {{ end }}</ol>

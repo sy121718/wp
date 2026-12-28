@@ -67,7 +67,7 @@
                     </template>={{f.Value}}
                 {{end}}
             </p>
-            <p x-if='a.Note != ""' class="hint">{{t("prNoteLabel", "备注：")}}{{a.Note}}</p>
+            <p x-if='a.Note != ""' class="hint">{{t("prNoteValue", "备注：{note}", map("note", a.Note))}}</p>
             {{if len(a.Items) == 0}}
             <p class="hint" t="prHistNoItems">这一批没有逐变体明细。</p>
             {{else}}

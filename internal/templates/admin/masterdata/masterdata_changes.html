@@ -20,10 +20,10 @@
 <div class="stack masterdata-page">
     {{yield auditTabs(act="masterdata")}}
     <p x-if=".FilterSpecific && .Current" class="stat-note">
-        {{t(.Current.EntityTypeKey, .Current.EntityTypeFallback)}}{{ t("mdCurParenOpen", "（") }}{{.Current.EntityType}}{{ t("mdCurParenClose", "）") }}·
+        {{t("mdEntityType", "{label}（{type}）", map("label", t(.Current.EntityTypeKey, .Current.EntityTypeFallback), "type", .Current.EntityType))}}·
         {{ t("mdCurEntityID", "实体 id ") }}<code :title=".Current.EntityID">{{truncateWidth(.Current.EntityID, 8)}}</code> ·
         {{ t("mdCurSnapshot", "名称快照 ") }}<strong>{{.Current.EntityLabel}}</strong> ·
-        {{ t("mdCurTotalPre", "共 ") }}{{.Current.Total}}{{ t("mdCurTotalPost", " 条变更记录") }}
+        {{t("mdChangeCount", "共 {count} 条变更记录", map("count", .Current.Total))}}
     </p>
 
     <section x-list-filter>
@@ -164,7 +164,7 @@
                         </tr>
                         {{end}}
                         </table>
-                <p x-if=".EntityTruncated" class="hint">{{ t("mdTruncatedPre", "共 ") }}{{.EntityTotal}}{{ t("mdTruncatedMid", " 个实体，本页列出前 ") }}{{.EntityShown}}{{ t("mdTruncatedPost", " 个 —— 用上面的筛选条件收窄范围。") }}</p>
+                <p x-if=".EntityTruncated" class="hint">{{t("mdEntityRange", "共 {total} 个实体，本页列出前 {shown} 个 —— 用上面的筛选条件收窄范围。", map("total", .EntityTotal, "shown", .EntityShown))}}</p>
             </div>
         </div>
     </section>

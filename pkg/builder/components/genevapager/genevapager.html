@@ -3,11 +3,11 @@
     {{ range .V.Items }}
     <article :class='classList("sky-gp-card", "is-active", .Index == 0)' data-gp-card="{{ .Index }}">
       <div class="sky-gp-top">
-        {{ if .Subtitle }}<span class="sky-gp-sub">{{ .Subtitle }}</span>{{ end }}
-        {{ if .Metric }}<span class="sky-gp-metric">{{ .Metric }}</span>{{ end }}
+        <span x-if=".Subtitle" class="sky-gp-sub">{{ .Subtitle }}</span>
+        <span x-if=".Metric" class="sky-gp-metric">{{ .Metric }}</span>
       </div>
       <h3 class="sky-gp-title">{{ .Title }}</h3>
-      {{ if .Desc }}<p class="sky-gp-desc">{{ .Desc }}</p>{{ end }}
+      <p x-if=".Desc" class="sky-gp-desc">{{ .Desc }}</p>
     </article>
     {{ end }}
   </div>
@@ -20,14 +20,14 @@
       </svg>
       <span class="sky-gp-readout"><strong data-gp-cur>01</strong> / {{ .V.TotalText }}</span>
     </div>
-    <div class="sky-gp-dots" role="tablist" aria-label="{{ t("gpDots", "选择页卡") }}">
+    <div class="sky-gp-dots" role="tablist" t:aria-label="gpDots|选择页卡">
       {{ range .V.Items }}
       <button type="button" :class='classList("sky-gp-dot", "is-active", .Index == 0)' data-gp-dot="{{ .Index }}" :aria-pressed=".Index == 0"></button>
       {{ end }}
     </div>
     <div class="sky-gp-nav">
-      <button type="button" class="sky-gp-btn" data-gp-prev aria-label="{{ t("gpPrev", "上一页") }}">‹</button>
-      <button type="button" class="sky-gp-btn" data-gp-next aria-label="{{ t("gpNext", "下一页") }}">›</button>
+      <button type="button" class="sky-gp-btn" data-gp-prev t:aria-label="gpPrev|上一页">‹</button>
+      <button type="button" class="sky-gp-btn" data-gp-next t:aria-label="gpNext|下一页">›</button>
     </div>
   </div>
 </div>

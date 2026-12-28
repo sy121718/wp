@@ -295,20 +295,20 @@
       "remark": "internal/templates/admin/comment/comments.html"
     },
     {
-      "key": "cmtEntityChip",
-      "value": "Target: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin.comment.filterEntityChip"
-    },
-    {
       "key": "cmtEntityType",
       "value": "Entity type",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/comment/comments.html"
+    },
+    {
+      "key": "cmtEntityValue",
+      "value": "Target: {id}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.comment.filterEntityChip"
     },
     {
       "key": "cmtFilterAll",

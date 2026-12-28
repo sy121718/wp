@@ -707,8 +707,8 @@
       "remark": "admin/administrators.html"
     },
     {
-      "key": "admEditTitle",
-      "value": "Edit administrator: ",
+      "key": "admEditAccount",
+      "value": "Edit administrator: {name}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -777,6 +777,22 @@
       "remark": ""
     },
     {
+      "key": "admGrantMenu",
+      "value": "Resource grants: {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
+    },
+    {
+      "key": "admGrantRole",
+      "value": "Assign roles: {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
+    },
+    {
       "key": "admGrantsHead",
       "value": "Role and menu grants",
       "scope": "admin_ui",
@@ -831,14 +847,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/system/admin_menu_drawer.html: 提交"
-    },
-    {
-      "key": "admMenuTitle",
-      "value": "Resource grants: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
     },
     {
       "key": "admNamePh",
@@ -918,14 +926,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/system/admin_role_drawer.html: 提交"
-    },
-    {
-      "key": "admRoleTitle",
-      "value": "Assign roles: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
     },
     {
       "key": "admRolesHint",
@@ -1285,6 +1285,12 @@
     {
       "key": "auditAnon",
       "value": "Signed out",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditChanges",
+      "value": "Total settings changes: {count}",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -1695,12 +1701,6 @@
       "category": "ui"
     },
     {
-      "key": "auditSumSetSub",
-      "value": "Total settings changes",
-      "scope": "admin_ui",
-      "category": "ui"
-    },
-    {
       "key": "auditSumToday",
       "value": "Operations today",
       "scope": "admin_ui",
@@ -1757,12 +1757,6 @@
       "category": "ui"
     },
     {
-      "key": "auditUnitRow",
-      "value": "records",
-      "scope": "admin_ui",
-      "category": "ui"
-    },
-    {
       "key": "auditViewDet",
       "value": "View",
       "scope": "admin_ui",
@@ -1807,6 +1801,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "product category parent picker search placeholder"
+    },
+    {
+      "key": "catParentOther",
+      "value": "{id} (other project)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品分类：父级属于别的工程的可见提示（列表行徽章 + 抽屉父级下拉） (en)"
     },
     {
       "key": "catParentScope",
@@ -3439,8 +3441,8 @@
       "remark": "admin/menus.html"
     },
     {
-      "key": "menuEditPrefix",
-      "value": "Edit resource: ",
+      "key": "menuEditItem",
+      "value": "Edit resource: {name}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5002,6 +5004,14 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
+      "key": "pVariantCount",
+      "value": "Variants {count}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
       "key": "pVars",
       "value": "Variants",
       "scope": "admin_ui",
@@ -6138,8 +6148,8 @@
       "remark": "admin/roles.html"
     },
     {
-      "key": "roleEditTitle",
-      "value": "Edit role: ",
+      "key": "roleEditNamed",
+      "value": "Edit role: {name}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -6303,16 +6313,16 @@
       "remark": "internal/templates/admin/role_permissions.html"
     },
     {
-      "key": "rolePermTitle",
-      "value": "Permissions: ",
+      "key": "rolePermToggle",
+      "value": "Expand / collapse children",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/role_permissions.html"
     },
     {
-      "key": "rolePermToggle",
-      "value": "Expand / collapse children",
+      "key": "rolePermitNamed",
+      "value": "Permissions: {name}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -6591,8 +6601,8 @@
       "remark": "admin/partials/datarule_config_editor.html"
     },
     {
-      "key": "ruleEditPageTtl",
-      "value": "Edit data rule #",
+      "key": "ruleEditNumber",
+      "value": "Edit data rule #{id}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -6605,6 +6615,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/datarules.html: 空态标题"
+    },
+    {
+      "key": "ruleFieldCode",
+      "value": "{label} ({code})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
     },
     {
       "key": "ruleFieldDomain",
@@ -7721,6 +7739,14 @@
       "category": "ui"
     },
     {
+      "key": "skinDeleteAsk",
+      "value": "Delete the skin preset “{name}”? This does not affect sites that copied it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
       "key": "stockCount",
       "value": "Total stock",
       "scope": "admin_ui",
@@ -8303,22 +8329,6 @@
     {
       "key": "themeCreatedAt",
       "value": "Created at",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/theme.html"
-    },
-    {
-      "key": "themeDelPrefix",
-      "value": "Delete the theme ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/theme.html"
-    },
-    {
-      "key": "themeDelSuffix",
-      "value": "?",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

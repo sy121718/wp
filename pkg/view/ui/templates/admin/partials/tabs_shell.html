@@ -18,7 +18,7 @@
 {{block tabListClose()}}</div>{{end}}
 
 {* @component x-tab-panel tabPanelOpen tabPanelClose +on:div *}
-{{block tabPanelOpen(panel, active=false, lazy=false)}}{{if (__tabsActive ?? "") != ""}}{{active = __tabsActive == panel}}{{end}}<div class="tab-panel" data-slot="tabs-content" id="{{panel}}" role="tabpanel" aria-labelledby="{{panel}}-tab"{{if lazy}} data-lazy-panel{{end}}{{if !active}} hidden{{end}}>{{end}}
+{{block tabPanelOpen(panel, active=false, lazy=false)}}{{if (__tabsActive ?? "") != ""}}{{active = __tabsActive == panel}}{{end}}<div class="tab-panel" data-slot="tabs-content" id="{{panel}}" role="tabpanel" aria-labelledby="{{panel}}-tab"{{if lazy}} data-lazy-panel{{end}} :hidden="!active">{{end}}
 
 {{block tabPanelClose()}}</div>{{end}}
 

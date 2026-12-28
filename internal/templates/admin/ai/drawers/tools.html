@@ -39,11 +39,9 @@
             {{else if item.ToolKey == "my_sales"}}{{t("aiToolSales","汇总最近 1 至 31 个完整 UTC 日的订单量、支付订单与净销售额，不读取买家资料。")}}
             {{else if item.ToolKey == "my_traffic"}}{{t("aiToolTraffic","查看最近 1 至 31 个完整 UTC 日的访问量、访客数和每日趋势。")}}{{end}}
         </p>
-        {{if (item.Lesson ?? "") && item.CanEnable}}
-        <p class="aop-history"><b t="opLearned">已记录经验</b> {{item.Lesson}}</p>
-        {{end}}
+        <p x-if='(item.Lesson ?? "") && item.CanEnable' class="aop-history"><b t="opLearned">已记录经验</b> {{item.Lesson}}</p>
         <div class="aim-meta">
-            {{if !(item.Metric ?? "")}}<span>{{t("aiToolBasis","成功查询次数")}} {{item.Evidence}}</span>{{end}}
+            <span x-if='!(item.Metric ?? "")'>{{t("aiToolBasis","成功查询次数")}} {{item.Evidence}}</span>
             <span>{{t("aiToolUses","工具调用次数")}} {{item.UseCount}}</span>
             <code>{{item.ToolKey}}</code>
             <code>GET {{item.Path}}</code>
@@ -63,8 +61,7 @@
                 <button x-if="item.CanDisable" type="submit" name="action" value="disable" class="btn btn-sm btn-ghost" t="aiToolDisable">停用</button>
             </div>
         </form>
-        {{if item.CanReview}}
-        <form method="post" action="/admin/ai/workbench/manage/review" data-write data-write-target="result" data-write-swap="innerHTML" data-tool-review>
+        <form x-if="item.CanReview" method="post" action="/admin/ai/workbench/manage/review" data-write data-write-target="result" data-write-swap="innerHTML" data-tool-review>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="q.ProjectID">
             <input type="hidden" name="siteId" :value="q.SiteID">
@@ -77,7 +74,6 @@
             <p role="status" data-write-status hidden></p>
             <div data-write-result aria-live="polite"></div>
         </form>
-        {{end}}
     </article>
     {{if .Repository}}
     <p class="aim-intro" t="aiToolRepo">本工程已启用的仓库技能可按需查询。仅使用本轮问题检索，不执行仓库代码。</p>

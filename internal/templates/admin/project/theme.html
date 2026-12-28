@@ -33,9 +33,7 @@
                原生表单自带 csrf_token 隐藏域。 *}
             {* 新建入口只在有工程时给：主题必须挂在工程下，抽屉表单的 projectId 取的是当前选中工程，
                 无工程时会提交一个空归属；那种情况下空态里的「去页面管理」才是正确的下一步。 *}
-            {{if len(.Projects) > 0}}{{if canCreate}}
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-theme-create" t:data-drawer-title="themeCreate|新建主题">＋ {{ t("themeCreate", "新建主题") }}</button>
-            {{end}}{{end}}
+            <button x-if="len(.Projects) > 0 && canCreate" type="button" class="btn btn-primary" data-drawer-open="#tpl-theme-create" t:data-drawer-title="themeCreate|新建主题">＋ {{ t("themeCreate", "新建主题") }}</button>
         </div>
     </header>
 
@@ -84,7 +82,7 @@
                     <td class="text-mute text-sm" t:data-label="themeUpdatedAt|更新时间">{{theme.UpdatedAt}}</td>
                     <td x-row-actions>
                         <a x-if="canListSites" class="btn btn-sm" :href='queryURL("/admin/sites", "projectId", theme.ProjectID)' t="themeUseForSite">用作本站外观</a>
-                        {{if canDelete}}<button type="submit" form="theme-del-{{theme.ID}}" class="btn btn-sm btn-danger" t="themeActDelete">删除</button>{{end}}
+                        <button x-if="canDelete" type="submit" form="theme-del-{{theme.ID}}" class="btn btn-sm btn-danger" t="themeActDelete">删除</button>
                     </td>
                 </tr>
                 {{end}}
@@ -94,7 +92,7 @@
     {* 行内表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套在 <td> 里）。 *}
     {{if canDelete}}
     <form x-for="theme in .Themes" data-write id="theme-del-{{theme.ID}}" method="post" :action='queryURL("/admin/themes/delete", "project", theme.ProjectID)' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
-          data-confirm="{{t("themeDelPrefix", "确定删除皮肤「")}}{{theme.Name}}{{t("themeDelSuffix", "」？")}}{{t("thmDelSkinNote", "删除皮肤样板不会影响已经拷贝该外观的站点。") }}">
+          :data-confirm='t("skinDeleteAsk", "确定删除皮肤「{name}」？删除皮肤样板不会影响已经拷贝该外观的站点。", map("name", theme.Name))'>
         {{csrfField()}}
         <input type="hidden" name="id" :value="theme.ID">
         <input type="hidden" name="projectId" :value="theme.ProjectID">

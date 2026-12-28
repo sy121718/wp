@@ -307,16 +307,8 @@
       "remark": "admin/navigations.html"
     },
     {
-      "key": "navDelPrefix",
-      "value": "Delete ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/navigations.html"
-    },
-    {
-      "key": "navDelSuffix",
-      "value": "? Its child items are deleted as well.",
+      "key": "navDeleteAsk",
+      "value": "Delete “{title}”? Its child items will also be deleted.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -523,24 +515,16 @@
       "remark": "admin/navigations.html"
     },
     {
-      "key": "navParentPrefix",
-      "value": "Put after ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/navigations.html"
-    },
-    {
-      "key": "navParentSuffix",
-      "value": " (as a child item)",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/navigations.html"
-    },
-    {
       "key": "navPathHint",
       "value": "Link, e.g. /about",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navPlaceUnder",
+      "value": "Place under “{title}”",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

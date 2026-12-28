@@ -1,5 +1,5 @@
 {* product_specs.html — core.productSpecs 商品规格参数表 *}
-<div class="{{ .Classes }} sky-pspec is-{{ .V.Layout }}" role="region" aria-label="{{ t("pspecaria", "商品规格参数") }}">
+<div class="{{ .Classes }} sky-pspec is-{{ .V.Layout }}" role="region" t:aria-label="pspecaria|商品规格参数">
 {{ if .V.Empty }}<p class="sky-pspec-empty">{{ if .V.EmptyText }}{{ .V.EmptyText }}{{ else }}{{ t("pspecempty", "暂无规格参数") }}{{ end }}</p>
 {{ else }}
 <div class="sky-pspec-groups">{{ range _, g := .V.Groups }}

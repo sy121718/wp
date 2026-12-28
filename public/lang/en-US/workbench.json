@@ -1643,6 +1643,24 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbEditBlock",
+      "value": "Edit block: {name}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbEditPage",
+      "value": "Editor · {name}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbEditTemplate",
+      "value": "Edit template: {name}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbEffortAuto",
       "value": "Auto",
       "scope": "admin_ui",
@@ -4303,26 +4321,8 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
-      "key": "wbTitleBlock",
-      "value": "Edit block: ",
-      "scope": "admin_ui",
-      "category": "ui"
-    },
-    {
       "key": "wbTitleInst",
       "value": "Custom product page",
-      "scope": "admin_ui",
-      "category": "ui"
-    },
-    {
-      "key": "wbTitlePagePre",
-      "value": "Editor · ",
-      "scope": "admin_ui",
-      "category": "ui"
-    },
-    {
-      "key": "wbTitleTpl",
-      "value": "Edit template: ",
       "scope": "admin_ui",
       "category": "ui"
     },

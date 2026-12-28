@@ -11,7 +11,7 @@
                 {* 换域时从 schema JSON 接口读取字段事实，本地模板更新选项。 *}
                 <select id="datarule-domain" name="domain" class="form-select"
                         data-datarule-domain :data-current-domain=".Detail.Domain" :value=".Detail.Domain">
-                    <option x-for="dm in .Domains" :value="dm.Domain">{{dm.DomainLabel}}{{t("ruleParenOpen", "（")}}{{dm.Domain}}{{t("ruleParenClose", "）")}}</option>
+                    <option x-for="dm in .Domains" :value="dm.Domain">{{t("ruleFieldCode", "{label}（{code}）", map("label", dm.DomainLabel, "code", dm.Domain))}}</option>
                 </select>
             </div>
             <select x-field t:label="ruleFieldStatus|状态" id="datarule-status" name="status" class="form-select" :value=".Detail.Status">

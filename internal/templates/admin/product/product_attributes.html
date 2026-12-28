@@ -32,18 +32,14 @@
 
         <section x-list-card>
         <template x-slot="actions">
-            {{if len(.Scope.Projects) > 1}}
-            <form class="page-context form-inline" method="get" action="/admin/product-attributes">
+            <form x-if="len(.Scope.Projects) > 1" class="page-context form-inline" method="get" action="/admin/product-attributes">
                 <select x-field filter sr-only t:label="uiFieldProj|站点工程" class="form-select" id="attributes-project" name="project" data-auto-submit :value="selectedProject">
                     <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
-            {{end}}
-            {{if canCreate}}
-            <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+            <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                     :src='route("admin.product.attributesNew", "project", selectedProject, "drawer", "1")'
                     t:title="attrNewSubmit|新建属性组">＋ <span t="attrNewSubmit">新建属性组</span></button>
-            {{end}}
         </template>
 
             {{if canBulk}}
@@ -53,11 +49,9 @@
                 <p class="form-hint" t:data-bulk-none="attrBulkNoneSel|没有勾选任何属性组，列表未改动。" role="status" hidden></p>
                 <p class="form-hint" data-write-status role="status" hidden></p>
 
-                {{if canBulk && len(.Result.Items) > 0}}
-                <div x-bulk-bar>
+                <div x-if="canBulk && len(.Result.Items) > 0" x-bulk-bar>
                     <button x-bulk-btn type="submit" t:confirm="attrBulkConfirm|删除选中的属性组及其全部属性值？任一属性组被商品引用时，整批都不会删除。" class="btn btn-sm btn-danger" t="uiBulkDel">批量删除</button>
                 </div>
-                {{end}}
 
             {{end}}
                 <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="attrActions|操作" t:ariaLabel="attrListTitle|属性组列表">
@@ -95,12 +89,8 @@
                             </td>
                             <td t:data-label="attrValuesCol|属性值">{{a.ValueCount}}</td>
                             <td x-row-actions>
-                                {{if canUpdate}}
-                                <a class="btn btn-sm" href="{{ route("admin.product.attributesEdit", "project", selectedProject, "id", a.ID) }}" t="uiActEdit">编辑</a>
-                                {{end}}
-                                {{if canDelete}}
-                                <button data-requires-js hidden type="submit" form="attr-del-{{a.ID}}" class="btn btn-sm btn-danger" t="uiActDel">删除</button>
-                                {{end}}
+                                <a x-if="canUpdate" class="btn btn-sm" href="{{ route("admin.product.attributesEdit", "project", selectedProject, "id", a.ID) }}" t="uiActEdit">编辑</a>
+                                <button x-if="canDelete" data-requires-js hidden type="submit" form="attr-del-{{a.ID}}" class="btn btn-sm btn-danger" t="uiActDel">删除</button>
                             </td>
                         </tr>
                         {{end}}
@@ -111,8 +101,7 @@
         </section>
 
         {{range _, a := .Result.Items}}
-        {{if canDelete}}
-        <form data-write data-dirty-guard method="post" action="/api/product/attribute/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="attr-del-{{a.ID}}" class="hidden-form"
+        <form x-if="canDelete" data-write data-dirty-guard method="post" action="/api/product/attribute/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="attr-del-{{a.ID}}" class="hidden-form"
               t:data-msg-ok="attrListDeleted|属性组已删除。"
               t:data-msg-failed="uiInternalErr|系统内部错误，请稍后重试"
               t:data-confirm="attrDelConfirm|删除该属性组及其全部属性值？被商品引用时会拒绝删除。">
@@ -120,7 +109,6 @@
             <input type="hidden" name="id" :value="a.ID">
             <div data-write-result></div>
         </form>
-        {{end}}
         {{end}}
 </div>
 {{end}}

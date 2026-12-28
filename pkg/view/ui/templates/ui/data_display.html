@@ -11,7 +11,7 @@
     </span>
     <span class="ui-entity-body">
         <span class="ui-entity-title">{{title}}</span>
-        {{if sub != ""}}<span class="ui-entity-sub">{{sub}}</span>{{end}}
+        <span x-if='sub != ""' class="ui-entity-sub">{{sub}}</span>
     </span>
 </div>
 {{- end}}

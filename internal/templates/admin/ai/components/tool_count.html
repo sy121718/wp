@@ -1,1 +1,1 @@
-<span>{{if .Pending}}<span x-badge tone="info">{{t("aiToolPending", "待确认")}} {{.Pending}}</span>{{end}}</span>
+<span><span x-if=".Pending" x-badge tone="info">{{t("aiToolPending", "待确认")}} {{.Pending}}</span></span>

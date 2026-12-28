@@ -46,12 +46,10 @@
     </section>
     <section x-list-card>
 <template x-slot="actions">
-    {{if p && canAccess("/admin/returns/create", "POST")}}
-    <button type="button" class="btn btn-primary"
+    <button x-if='p' x-can="POST /admin/returns/create" type="button" class="btn btn-primary"
             x-drawer-trigger size="wide"
             :src='queryURL("/admin/returns/new", "project", p)'
             t:title="owCreateAs|新建售后单" t="owCreateAs">新建售后单</button>
-    {{end}}
 </template>
     <table x-table class="data-table">
 <template x-slot="head">

@@ -13,19 +13,15 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-head-nav">
-            <span class="page-sub">{{t("artVersionPre", "版本 v")}}{{form.Revision}}{{t("artVerMiddle", "，最近更新 ")}}{{form.UpdatedAt}} · <code>{{form.Slug}}</code></span>
+            <span class="page-sub">{{t("artUpdatedVer", "版本 v{version}，最近更新 {time}", map("version", form.Revision, "time", form.UpdatedAt))}} · <code>{{form.Slug}}</code></span>
         </div>
         <div class="page-actions">
             <a x-if='canAccess("/api/translations/list", "GET")' class="btn btn-ghost" data-translate-entity="article" target="_blank" rel="noopener noreferrer"
                :href='route("admin.l10n.translationsEdit", "projectId", .ProjectID, "type", "article", "entityId", form.ID)' t="trEditSaved">翻译已保存内容</a>
             <a class="btn" :href="listURL" t="artBackToList">← 返回列表</a>
             <a class="btn" href="{{ queryURL("/admin/articles/edit", "projectId", .ProjectID, "id", form.ID) }}" t="artsEdit">编辑</a>
-            {{if .["Published"]}}
-            <a class="btn" href="#article-publication" t="artViewOnline">查看线上</a>
-            {{end}}
-            {{if .TemplateID != ""}}
-            <a class="btn" href="{{ queryURL("/workbench", "template", .TemplateID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID) }}" t="artEditTemplate">编辑详情页模板</a>
-            {{end}}
+            <a x-if='.["Published"]' class="btn" href="#article-publication" t="artViewOnline">查看线上</a>
+            <a x-if='.TemplateID != ""' class="btn" href="{{ queryURL("/workbench", "template", .TemplateID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID) }}" t="artEditTemplate">编辑详情页模板</a>
             {{if .InstanceExists && canRebuild}}
             <form x-action method="post" action="/admin/articles/rebuild" reload>
                 <input type="hidden" name="projectId" :value=".ProjectID">
@@ -34,9 +30,7 @@
                 <button class="btn" type="submit" t="artRepublish">重新发布</button>
             </form>
             {{else if !.InstanceExists && .["PublishConfigured"] && canPublish}}
-            {{if .["HasTemplates"]}}
-            <button type="submit" form="article-publish-form" class="btn btn-primary" t="artPublishSend">发布</button>
-            {{end}}
+            <button x-if='.["HasTemplates"]' type="submit" form="article-publish-form" class="btn btn-primary" t="artPublishSend">发布</button>
             {{end}}
         </div>
     </header>

@@ -23,8 +23,8 @@
         {{end}}
         {* 限制用一行紧凑事实表达：允许格式 + 单文件上限，不写说明段落。 *}
         <p class="text-mute text-sm uq-hint">
-            {{t("medUplAllow", "允许格式：")}}{{textOr(.allowedExts, t("medUplAllowAny", "不限"))}}
-            {{if .maxSize != ""}} · {{t("medUplMaxSize", "单文件上限：")}}{{ .maxSize }}{{end}}
+            {{t("medFormats", "允许格式：{types}", map("types", textOr(.allowedExts, t("medUplAllowAny", "不限"))))}}
+            {{if .maxSize != ""}} · {{t("medFileLimit", "单文件上限：{size}", map("size", .maxSize))}}{{end}}
         </p>
     </section>
 </div>

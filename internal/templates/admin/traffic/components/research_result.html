@@ -16,14 +16,10 @@
         · {{t("kwDuration", "耗时")}} {{result.DurationMS}} ms
         · {{t("kwArtifacts", "原始记录")}} {{result.Artifacts}}
     </p>
-    {{if result.CanView && canAccess("/admin/traffic/keywords","GET")}}
-    <div class="action-row">
-        {{if canAccess("/admin","GET") && canAccess("/api/ai/chat","POST")}}
-        <a class="btn btn-primary btn-sm" data-kw-analyze :href='queryURL("/admin","tab","ai","project",result.ProjectID,"research",result.RunID)' t="kwAnalyze">交给工作台专家分析</a>
-        {{end}}
+    <div x-if='result.CanView' x-can="GET /admin/traffic/keywords" class="action-row">
+        <a x-if='canAccess("/admin","GET") && canAccess("/api/ai/chat","POST")' class="btn btn-primary btn-sm" data-kw-analyze :href='queryURL("/admin","tab","ai","project",result.ProjectID,"research",result.RunID)' t="kwAnalyze">交给工作台专家分析</a>
         <a class="btn btn-sm" x-if="!result.Reused" :href='queryURL("/admin/traffic/keywords","project",result.ProjectID,"id",result.RunID)' t="kwOpenSaved">打开已保存的报告</a>
     </div>
-    {{end}}
     {{yield reportOutput(output=result.Output, emptyMessage=t("kwNoResults", "没有结果"))}}
     <p class="form-hint">
         {{t("rptProvenance", "数据来源")}} {{result.Output.Provenance.Source}}

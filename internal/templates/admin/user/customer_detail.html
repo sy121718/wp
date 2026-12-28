@@ -15,9 +15,7 @@
         </div>
     </header>
 
-    {{if .HasErr}}
-    <div x-alert tone="warning" live="assertive">{{ t(.ErrKey, .ErrFallback) }}</div>
-    {{end}}
+    <div x-if=".HasErr" x-alert tone="warning" live="assertive">{{ t(.ErrKey, .ErrFallback) }}</div>
 
     <section x-if="not .HasDetail" class="card card-body">
         <div x-empty><p class="empty-title" t="custDtlNoTitle">客户信息读不出来</p></div>
@@ -43,7 +41,7 @@
             <div x-data-item t:label="custDtlLoginIP|最近登录 IP" :value='joinNonEmpty(" · ", .LastLoginIP, .LastLoginLocation)'></div>
             <div x-data-item t:label="custDtlBadLogin|登录失败次数" :value=".LoginFailureCount"></div>
             <div x-data-item t:label="custDtlLockSt|锁定状态">
-                {{if .Locked}}<span x-badge tone="warn" t="custLockLocked">已锁定</span>{{ t("custLockUntil", " 至 ") }}{{dateTime(.LockedUntil)}}{{ t("custLockAuto", "（到时间会自动解除）") }}{{else}}<span x-badge tone="mute" t="custLockCleared">未锁定</span>{{end}}
+                {{if .Locked}}<span x-badge tone="warn" t="custLockLocked">已锁定</span>{{t("custUnlockTime", " 至 {time}（到时间会自动解除）", map("time", dateTime(.LockedUntil)))}}{{else}}<span x-badge tone="mute" t="custLockCleared">未锁定</span>{{end}}
             </div>
         </dl>
         <p x-if=".LockHintKey" class="hint">{{ t(.LockHintKey, .LockHintFallback) }}</p>
@@ -74,9 +72,9 @@
         </div>
         {{else if .HasSummary}}
         <div class="action-row">
-            <span x-badge tone="mute">{{t("custOrdNumLead", "订单数 ")}}{{.OrderCount}}</span>
-            <span x-badge tone="success">{{t("custOrdPaidLead", "计入消费 ")}}{{.PaidOrderCount}}{{t("custOrdPaidTail", " 单")}}</span>
-            <span x-badge tone="info">{{t("custSpendLead", "累计消费 ¥")}}{{.TotalAmountLabel}}</span>
+            <span x-badge tone="mute">{{t("custOrdersNum", "订单数 {count}", map("count", .OrderCount))}}</span>
+            <span x-badge tone="success">{{t("custPaidOrders", "计入消费 {count} 单", map("count", .PaidOrderCount))}}</span>
+            <span x-badge tone="info">{{t("custSpent", "累计消费 ¥{amount}", map("amount", .TotalAmountLabel))}}</span>
         </div>
         <dl x-data-list>
             <div x-data-item t:label="custOrdLastAt|最近一单" wide>
@@ -191,7 +189,7 @@
             <div x-data-item t:label="custMbrUntil|有效至">{{if .MembershipExpiresAt}}{{siteDateTime(.MembershipExpiresAt)}}{{else}}<span t="custMbrForever">长期有效</span>{{end}}</div>
             <div x-data-item t:label="custMbrBenefits|权益">
                 <span x-if=".MembershipFreeShipping" x-badge tone="success" t="custMbrFreeShip">免运费</span>
-                <span x-if=".MembershipDiscountPercent" x-badge tone="info">{{sprintf("%v %v%%", t("custMbrDiscount", "折扣"), .MembershipDiscountPercent)}}</span>
+                <span x-if=".MembershipDiscountPercent" x-badge tone="info">{{t("custDiscountPct", "折扣 {percent}%", map("percent", .MembershipDiscountPercent))}}</span>
                 <span x-if="!.MembershipFreeShipping && !.MembershipDiscountPercent" x-badge tone="mute" t="custMbrNoPerks">该等级没有配置权益</span>
             </div>
         </dl>
@@ -227,12 +225,13 @@
         {{end}}
         {{end}}
         {{if canUnlock}}
-        {{if !.Locked}}
-        <p class="hint">
-            {{ t("custAccNotLock", "该账号当前没有被锁定") }}
-            {{if .LoginFailureCount}}{{ t("custFailLead", "（但还有 ") }}{{.LoginFailureCount}}{{ t("custFailTail", " 次未清零的失败计数：客户再错几次就会进入锁定，可以点「解除锁定」把它清零）") }}{{end}}{{ t("custDtlPeriod", "。") }}
+        <p x-if="!.Locked" class="hint">
+            {{if .LoginFailureCount}}
+                {{t("custFailWarn", "该账号当前没有被锁定，但还有 {count} 次未清零的失败计数。客户再错几次就会进入锁定，可以点「解除锁定」把它清零。", map("count", .LoginFailureCount))}}
+            {{else}}
+                <span t="custNotLocked">该账号当前没有被锁定。</span>
+            {{end}}
         </p>
-        {{end}}
         <form x-if=".CanClearFailures" data-write method="post" action="/api/customer/unlock" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
  <div data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>

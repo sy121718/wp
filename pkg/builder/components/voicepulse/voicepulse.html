@@ -1,5 +1,5 @@
 <div class="{{ .Classes }} sky-voicepulse" data-voicepulse data-active="{{ if .V.AutoActive }}1{{ else }}0{{ end }}" data-active-text="{{ .V.ActiveText }}" data-paused-text="{{ .V.PausedText }}">
-  {{ if .V.Title }}<div class="sky-vp-title">{{ .V.Title }}</div>{{ end }}
+  <div x-if=".V.Title" class="sky-vp-title">{{ .V.Title }}</div>
   <div class="sky-vp-orb-wrap">
     <span class="sky-vp-ring sky-vp-ring-1" aria-hidden="true"></span>
     <span class="sky-vp-ring sky-vp-ring-2" aria-hidden="true"></span>

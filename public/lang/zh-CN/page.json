@@ -954,20 +954,12 @@
       "remark": "admin/pages.html"
     },
     {
-      "key": "pgDelPrefix",
-      "value": "确定删除页面「",
+      "key": "pgDeleteAsk",
+      "value": "确定删除页面「{path}」？已发布的路径会从线上下线（旧链接直接 404）。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page/pages.html: 单页删除确认 ①（前缀）"
-    },
-    {
-      "key": "pgDelSuffix",
-      "value": "」？已发布的路径会从线上下线（旧链接直接 404）。",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/page/pages.html: 单页删除确认 ②（后缀）"
     },
     {
       "key": "pgDepthExceeded",
@@ -1050,6 +1042,14 @@
       "remark": "待重建影响面：失败阶段 build"
     },
     {
+      "key": "pgImpactCount",
+      "value": "全站待重建（{count}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 全站待重建卡标题"
+    },
+    {
       "key": "pgImpactHeading",
       "value": "全站待重建",
       "scope": "admin_ui",
@@ -1058,8 +1058,8 @@
       "remark": "admin/page/pages.html: 全站待重建卡标题"
     },
     {
-      "key": "pgImpactLead",
-      "value": "（清单只列了前 ",
+      "key": "pgImpactLimit",
+      "value": "（清单只列了前 {limit} 条，其余只有计数；重新构建这些页面后新内容才会出现在访问面。）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1082,36 +1082,12 @@
       "remark": "admin/page/pages.html: 无待重建页面时空态"
     },
     {
-      "key": "pgImpactNumTail",
-      "value": " 个页面有更新未发布",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/page/pages.html: 全站待重建计数（拼接段，中英均以空格开头）"
-    },
-    {
       "key": "pgImpactPlan",
       "value": "计划阶段（站点语言清单或旧发布范围读不到）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "待重建影响面：失败阶段 plan"
-    },
-    {
-      "key": "pgImpactRegFail",
-      "value": "最近一次自动重建失败：",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "待重建影响面：失败提示前缀"
-    },
-    {
-      "key": "pgImpactTail",
-      "value": " 条，其余只有计数；重新构建这些页面后新内容才会出现在访问面。）",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/page/pages.html: 截断清单说明 ②（拼接段，中英均以空格开头）"
     },
     {
       "key": "pgImpactUnavail",
@@ -1778,6 +1754,14 @@
       "remark": "admin/pages.html"
     },
     {
+      "key": "pgRebuildFail",
+      "value": "最近一次自动重建失败：{stage}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "待重建影响面：失败提示前缀"
+    },
+    {
       "key": "pgRepubDone",
       "value": "已重新发布该语言：产物已上线，切换器 / hreflang / sitemap 同步恢复",
       "scope": "admin_ui",
@@ -1880,6 +1864,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page/pages_stale.html"
+    },
+    {
+      "key": "pgStaleCount",
+      "value": "全站待重建：{count} 个页面有更新未发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 全站待重建卡标题"
     },
     {
       "key": "pgStaleKwPh",

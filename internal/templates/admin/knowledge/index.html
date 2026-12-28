@@ -15,9 +15,7 @@
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
-            {{if sel && canSaveDoc}}
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-kb-import" t:data-drawer-title="kbImport|导入文档" t="kbImport">导入文档</button>
-            {{end}}
+            <button x-if="sel && canSaveDoc" type="button" class="btn btn-primary" data-drawer-open="#tpl-kb-import" t:data-drawer-title="kbImport|导入文档" t="kbImport">导入文档</button>
         </div>
     </header>
 

@@ -48,7 +48,7 @@
         <tr x-for="r in .Items" data-batch-adjust-row :data-stock-id="r.ID" :data-available="r.AvailableQuantity" :data-reserved="r.ReservedQuantity">
             <td t:data-label="skuColItem|货品">
                 <div class="cell-stack">
-                    {{if r.Name}}<span class="cell-title">{{r.Name}}</span>{{end}}
+                    <span x-if="r.Name" class="cell-title">{{r.Name}}</span>
                     <code>{{r.SKUCode}}</code>
                 </div>
                 <input type="hidden" name="stockId" :value="r.ID">
@@ -56,7 +56,7 @@
             <td t:data-label="skuColWarehouse|仓库">{{r.WarehouseName}} <code>{{r.WarehouseCode}}</code></td>
             <td t:data-label="skuColQty|在库·可售·预占">
                 {{if r.TrackQuantity}}{{r.QuantityText}}{{else}}∞ {{ t("stkUnlimited", "无限") }}{{end}}
-                {{if r.TrackQuantity}}<span class="move-meta">{{ t("skuColReserved", "预占") }} {{r.ReservedQuantity}} · {{ t("skuColAvailable", "可售") }} {{r.AvailableQuantity}}</span>{{end}}
+                <span x-if="r.TrackQuantity" class="move-meta">{{ t("skuColReserved", "预占") }} {{r.ReservedQuantity}} · {{ t("skuColAvailable", "可售") }} {{r.AvailableQuantity}}</span>
             </td>
             <td t:data-label="invChangeLblQty|数量">
                 <input class="form-input" type="number" name="quantity" min="0" step="1" inputmode="numeric" required data-batch-adjust-qty>

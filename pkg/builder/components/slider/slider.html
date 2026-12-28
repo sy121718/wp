@@ -26,11 +26,11 @@
             {{- end }}
         {{- end }}
         {{- if .V.ShowArrows -}}
-            <div class="sky-slider-arrows"><button type="button" class="sky-slider-arrow sky-slider-prev" data-prev="1" aria-label="{{ t("siteSliderPrev", "上一张") }}">
+            <div class="sky-slider-arrows"><button type="button" class="sky-slider-arrow sky-slider-prev" data-prev="1" t:aria-label="siteSliderPrev|上一张">
             {{- if .V.PrevIcon -}}
                 {{ .V.PrevIcon | raw }}
             {{- end -}}
-            </button><button type="button" class="sky-slider-arrow sky-slider-next" data-next="1" aria-label="{{ t("siteSliderNext", "下一张") }}">
+            </button><button type="button" class="sky-slider-arrow sky-slider-next" data-next="1" t:aria-label="siteSliderNext|下一张">
             {{- if .V.NextIcon -}}
                 {{ .V.NextIcon | raw }}
             {{- end -}}
@@ -40,11 +40,11 @@
     {{- end }}
 {{- else }}
     {{- if .V.ShowArrows -}}
-        <button type="button" class="sky-slider-arrow sky-slider-prev" data-prev="1" aria-label="{{ t("siteSliderPrev", "上一张") }}">
+        <button type="button" class="sky-slider-arrow sky-slider-prev" data-prev="1" t:aria-label="siteSliderPrev|上一张">
         {{- if .V.PrevIcon -}}
             {{ .V.PrevIcon | raw }}
         {{- end -}}
-        </button><button type="button" class="sky-slider-arrow sky-slider-next" data-next="1" aria-label="{{ t("siteSliderNext", "下一张") }}">
+        </button><button type="button" class="sky-slider-arrow sky-slider-next" data-next="1" t:aria-label="siteSliderNext|下一张">
         {{- if .V.NextIcon -}}
             {{ .V.NextIcon | raw }}
         {{- end -}}

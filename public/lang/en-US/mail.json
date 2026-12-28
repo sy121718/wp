@@ -659,14 +659,6 @@
       "remark": "admin/mail/mail_account_result.html"
     },
     {
-      "key": "mailAccPaused",
-      "value": "Account paused: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "mail",
-      "remark": "admin/mail/mail_account_form.html: 风控暂停状态"
-    },
-    {
       "key": "mailAccProvider",
       "value": "Delivery method",
       "scope": "admin_ui",
@@ -878,22 +870,6 @@
       "remark": "mail M4: 分群/列表/偏好中心"
     },
     {
-      "key": "mailCampSegCnt",
-      "value": " (~",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "mail",
-      "remark": "mail M4: 分群/列表/偏好中心"
-    },
-    {
-      "key": "mailCampSegCnt2",
-      "value": " people)",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "mail",
-      "remark": "mail M4: 分群/列表/偏好中心"
-    },
-    {
       "key": "mailCampSegCol",
       "value": "Target segment",
       "scope": "admin_ui",
@@ -1094,6 +1070,14 @@
       "remark": "mail M4: 分群/列表/偏好中心"
     },
     {
+      "key": "mailPauseReason",
+      "value": "Account paused: {reason}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: 风控暂停状态"
+    },
+    {
       "key": "mailPrefAll",
       "value": "Unsubscribe all",
       "scope": "admin_ui",
@@ -1285,13 +1269,6 @@
       "remark": ""
     },
     {
-      "key": "mailSegEdit",
-      "value": "Edit segment: ",
-      "scope": "admin_ui",
-      "category": "mail",
-      "remark": ""
-    },
-    {
       "key": "mailSegEmpty",
       "value": "No segments yet",
       "scope": "admin_ui",
@@ -1300,8 +1277,8 @@
       "remark": "mail M4: 分群/列表/偏好中心"
     },
     {
-      "key": "mailSegEst",
-      "value": "Estimated count: ",
+      "key": "mailSegExpected",
+      "value": "Estimated count: {count}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "mail",
@@ -1310,6 +1287,14 @@
     {
       "key": "mailSegHead",
       "value": "Contact segments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegMembers",
+      "value": " (~{count} people)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "mail",
@@ -3021,14 +3006,6 @@
       "remark": "admin/mail.html"
     },
     {
-      "key": "mlAccEditFull",
-      "value": "Edit sending account: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "第四轮后台页面改造新增文案位"
-    },
-    {
       "key": "mlAccEmptyTitle",
       "value": "No sending account yet",
       "scope": "admin_ui",
@@ -3234,6 +3211,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAllowImport",
+      "value": "These contacts have consented to marketing emails. Check to mark them as subscribed and record the source.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
     },
     {
       "key": "mlAutoActionOn",
@@ -4013,13 +3998,6 @@
       "remark": ""
     },
     {
-      "key": "mlCampPlanTtl",
-      "value": "Start campaign: ",
-      "scope": "admin_ui",
-      "category": "mail",
-      "remark": ""
-    },
-    {
       "key": "mlCampRcptsHead",
       "value": "Recipients",
       "scope": "admin_ui",
@@ -4080,14 +4058,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlCampSubjLabel",
-      "value": "Subject: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_campaign.html"
     },
     {
       "key": "mlCampsAllSub",
@@ -4520,6 +4490,21 @@
       "remark": "admin.mail.automation_node.delay.label"
     },
     {
+      "key": "mlEditAccount",
+      "value": "Edit sending account: {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlEditSegment",
+      "value": "Edit segment: {name}",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlEmailLabel",
       "value": "Send email",
       "scope": "admin_ui",
@@ -4581,56 +4566,8 @@
       "remark": "admin/mail.html"
     },
     {
-      "key": "mlImpConsLead",
-      "value": "this list ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
       "key": "mlImpConsSrcPh",
       "value": "e.g. collected at the Sept 2026 trade show, verbal consent given",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlImpConsStrong",
-      "value": "has consented",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlImpConsTail",
-      "value": " to receiving marketing email (ticking it sets them to \"subscribed\" and records the source)",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlImpUpdLead",
-      "value": "Update tags on contacts that already exist (",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlImpUpdStrong",
-      "value": "will not",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlImpUpdTail",
-      "value": " change their consent status)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -4893,24 +4830,8 @@
       "remark": "admin/mail/mail_contacts.html: tag filter placeholder"
     },
     {
-      "key": "mlMktProgFailed",
-      "value": " / Failed ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlMktProgSent",
-      "value": "Sent ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlMktProgTarget",
-      "value": " / Target ",
+      "key": "mlMktProgress",
+      "value": "Sent {sent} / Failed {failed} / Target {total}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5053,16 +4974,8 @@
       "remark": "admin.mail.automation_canvas.palette.head"
     },
     {
-      "key": "mlRcptNumLead",
-      "value": " (",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_campaign.html"
-    },
-    {
-      "key": "mlRcptNumTail",
-      "value": ")",
+      "key": "mlRecipientNum",
+      "value": "Recipients ({count})",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5157,6 +5070,14 @@
       "remark": "mail.run.condUnknown"
     },
     {
+      "key": "mlRunCount",
+      "value": "Total {count} instances.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
       "key": "mlRunCtMissing",
       "value": "Contact not found",
       "scope": "admin_ui",
@@ -5245,22 +5166,6 @@
       "remark": "mail.run.unknownNodeType"
     },
     {
-      "key": "mlRunNumLead",
-      "value": "Total ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_automation.html"
-    },
-    {
-      "key": "mlRunNumTail",
-      "value": " instances.",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_automation.html"
-    },
-    {
       "key": "mlRunOutletMiss",
       "value": "Node {node} has no connection for outlet {outlet}",
       "scope": "admin_ui",
@@ -5269,24 +5174,8 @@
       "remark": "mail.run.outletMissing"
     },
     {
-      "key": "mlRunProgDone",
-      "value": "Executed",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_automation_run.html"
-    },
-    {
-      "key": "mlRunProgMid",
-      "value": " of",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_automation_run.html"
-    },
-    {
-      "key": "mlRunProgTail",
-      "value": " nodes",
+      "key": "mlRunProgress",
+      "value": "Executed {done} of {total} nodes",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5632,12 +5521,43 @@
       "remark": ""
     },
     {
+      "key": "mlStartCampaign",
+      "value": "Start campaign: {name}",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlSubjectValue",
+      "value": "Subject: {subject}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlTagsOnly",
+      "value": "Update tags for existing contacts without changing their consent status.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
       "key": "mlTestCfg",
       "value": "The test email could not be sent (a configuration problem that needs a manual fix). See the server log for details.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "mail test send failed: configuration problem"
+    },
+    {
+      "key": "mlTestFrom",
+      "value": "Send test · {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
     },
     {
       "key": "mlTestMailHtml",

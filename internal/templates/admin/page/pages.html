@@ -26,21 +26,18 @@
     <div data-write-status role="alert" hidden></div>
 
     {* 只在有待收敛回执时提示；正常状态不再占一行。 *}
-    {{if .ReceiptKnown && .ReceiptAlert}}
-    <div x-alert tone="warning" live="polite"><p>
+    <div x-if=".ReceiptKnown && .ReceiptAlert" x-alert tone="warning" live="polite"><p>
         {{t("pgRcptPending", "待收敛发布回执")}}：{{.ReceiptPending ?? ""}}
         {{if .ReceiptOldest}}· {{t("pgRcptOldest", "最老一条已等待")}} {{.ReceiptOldest}}{{end}}
         {{if .ReceiptLastConverge}}· {{t("pgRcptLastSync", "最近一次收敛")}} {{dateTimeSecond(.ReceiptLastConverge)}}{{end}}
         · {{t("pgRcptAction", "收敛例程每分钟兜底一次；持续积压请查服务日志（scene=publication）与线上路径一致性，必要时人工核对后再处理。")}}
     </p></div>
-    {{end}}
 
     <p x-if="stale.Available && stale.Total" class="page-sub">
-        <a class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{t("pgImpactHeading", "全站待重建")}}：{{stale.Total}}{{t("pgImpactNumTail", " 个页面有更新未发布")}}</a>
+        <a class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{t("pgStaleCount", "全站待重建：{count} 个页面有更新未发布", map("count", stale.Total))}}</a>
     </p>
 
-        {{if len(.Projects) > 0}}
-        <section x-list-filter>
+        <section x-if="len(.Projects) > 0" x-list-filter>
             <form class="filter-fields" method="get" action="/admin/pages" data-auto-filter>
                 {{if len(.Projects) > 1}}
                 <select x-field filter t:label="pgListFilterPrj|站点工程" class="form-select" id="project-filter" name="project" :value="selectedProject">
@@ -49,12 +46,10 @@
                 {{else}}
                 <input type="hidden" name="project" :value="selectedProject">
                 {{end}}
-                {{if len(.Sites) > 0}}
-                <select x-field filter t:label="siteFilterLabel|站点" class="form-select" id="site-filter" name="siteId" :value="selectedSiteID">
+                <select x-if="len(.Sites) > 0" x-field filter t:label="siteFilterLabel|站点" class="form-select" id="site-filter" name="siteId" :value="selectedSiteID">
                         <option value="" t="siteFilterAll">全部站点</option>
                         <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
                     </select>
-                {{end}}
                 <input x-search type="search" class="form-input" id="page-keyword-filter" name="keyword" :value="filterKeyword" t:label="pgFilterKwLbl|路径关键字" t:placeholder="pgFilterKwPh|路径 / 类型" t:aria-label="pgFilterKwLbl|路径关键字">
                 <select x-multiselect multiple name="status" :value="(.FilterStatuses ?? nil)" id="page-status-filter" t:label="pgListColStatus|状态" t:placeholder="pgFilterStAll|全部状态">
                     <option value="published" t="pgListStatusPub">已发布</option>
@@ -76,16 +71,13 @@
                 <a x-filter-reset :href='route("admin.page.index", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>
         </section>
-        {{end}}
 
         <section x-list-card>
         <template x-slot="actions">
             {{if len(.Projects) > 0}}
-            {{if canCreatePage}}
-            <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+            <button x-if="canCreatePage" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                     :src='selectedSiteID != "" ? queryURL("/admin/pages/new-drawer", "project", selectedProject, "siteId", selectedSiteID) : queryURL("/admin/pages/new-drawer", "project", selectedProject)'
                     t:title="pgCreateHeading|新建页面">＋ <span t="pgCreateHeading">新建页面</span></button>
-            {{end}}
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.translationMisses", "project", selectedProject) }}" t="pgListTrMisses">缺译报告</a>
             {{end}}
         </template>
@@ -94,18 +86,12 @@
             {{csrfField()}}
             <div id="page-bulk-result" data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            {{if len(.Pages) > 0}}
-            <div x-bulk-bar>
-                {{if canPublish}}
-                <button x-bulk-btn type="submit" class="btn btn-sm btn-primary" data-write-reload
+            <div x-if="len(.Pages) > 0" x-bulk-bar>
+                <button x-if="canPublish" x-bulk-btn type="submit" class="btn btn-sm btn-primary" data-write-reload
                          :formaction='queryURL("/admin/pages/bulk-publish", "project", selectedProject)' data-write-target="#page-bulk-result" data-write-swap="innerHTML"
                         t:confirm="pgBulkPubAsk|发布选中的页面到全部启用语言？" t="pgBulkPub">批量发布</button>
-                {{end}}
-                {{if canDelete}}
-                <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="pgBulkDelAsk|删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。" danger></button>
-                {{end}}
+                <button x-if="canDelete" x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="pgBulkDelAsk|删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。" danger></button>
             </div>
-            {{end}}
         {{end}}
         <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="pgListActions|操作" t:ariaLabel="pgListTableAria|页面列表">
 <template x-slot="head">
@@ -170,15 +156,9 @@
                            t:title="pgListDraft|草稿" t="wbActionPreview">预览</a>
                         {{end}}
                         <a x-if='p.LivePath != ""' class="btn btn-sm btn-ghost" :href="p.LivePath" target="_blank" rel="noopener" t:title="pgListActLive|线上" t="pgListActOpen">打开页面</a>
-                        {{if p.LivePath != "" && canReadInbox}}
-                        <a class="btn btn-sm btn-ghost" :href='queryURL("/admin/pages/form-inbox", "pageId", p.ID, "locale", selectedLang)' t="formInbox">表单收件</a>
-                        {{end}}
-                        {{if canTranslate}}
-                        <a class="btn btn-sm btn-ghost" href="{{ route("admin.l10n.translationsEdit", "projectId", p.ProjectID, "type", "page", "entityId", p.ID) }}" t="pgListActionTrs">多语言</a>
-                        {{end}}
-                        {{if canDelete}}
-                        <button type="submit" form="page-del-{{p.ID}}" class="btn btn-sm btn-danger" t="uiActionDelete">删除</button>
-                        {{end}}
+                        <a x-if='p.LivePath != "" && canReadInbox' class="btn btn-sm btn-ghost" :href='queryURL("/admin/pages/form-inbox", "pageId", p.ID, "locale", selectedLang)' t="formInbox">表单收件</a>
+                        <a x-if="canTranslate" class="btn btn-sm btn-ghost" href="{{ route("admin.l10n.translationsEdit", "projectId", p.ProjectID, "type", "page", "entityId", p.ID) }}" t="pgListActionTrs">多语言</a>
+                        <button x-if="canDelete" type="submit" form="page-del-{{p.ID}}" class="btn btn-sm btn-danger" t="uiActionDelete">删除</button>
                     </td>
                 </tr>
                 {{end}}
@@ -189,7 +169,7 @@
 
     {{range _, p := .Pages}}
     <form x-if="canDelete" data-write id="page-del-{{p.ID}}" class="hidden-form" method="post" :action='queryURL("/admin/pages/delete", "project", selectedProject)' data-write-target="result" data-write-swap="innerHTML" data-write-reload
-          data-confirm="{{t("pgDelPrefix", "确定删除页面「")}}{{p.DraftPath}}{{t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}">
+          :data-confirm='t("pgDeleteAsk", "确定删除页面「{path}」？已发布的路径会从线上下线（旧链接直接 404）。", map("path", p.DraftPath))'>
         {{csrfField()}}
         <input type="hidden" name="id" :value="p.ID">
         <div data-write-result hidden></div>

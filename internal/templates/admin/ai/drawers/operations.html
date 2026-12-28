@@ -54,16 +54,14 @@
     <article class="aim-row aop-card" :data-operation-metric="s.Metric" :data-priority="s.Priority" :data-operation-state='a.State ?? ""' tabindex="-1">
         <div class="aim-top">
             <strong data-operation-name>{{yield opMetric(code=s.Metric)}}</strong>
-            {{if a}}<span class="aim-tag">{{yield opState(code=a.State)}}</span>{{end}}
-            {{if s.HasValue}}
-            <small class="aop-priority">
+            <span x-if="a" class="aim-tag">{{yield opState(code=a.State)}}</span>
+            <small x-if="s.HasValue" class="aop-priority">
                 <template x-switch="s.Priority">
                     <template x-case="high" t="opPriorityHigh">优先处理</template>
                     <template x-case="medium" t="opPriorityMed">需要关注</template>
                     <template x-default t="opPriorityInfo">观察</template>
                 </template>
             </small>
-            {{end}}
         </div>
         {{if s.HasValue}}
         <dl class="aop-data">
@@ -71,15 +69,13 @@
                 <dd data-operation-value>{{yield opValue(signal=s,value=s.Value)}}</dd></div>
             {{if s.HasPrevious}}
             <div><dt t="opBefore">上期</dt><dd>{{yield opValue(signal=s,value=s.Previous)}}</dd></div>
-            {{if s.HasDifference}}
-            <div><dt t="opChange">变化</dt>
+            <div x-if="s.HasDifference"><dt t="opChange">变化</dt>
                 <dd>
                     {{if s.Direction == "up"}}{{t("opRise","上升")}}{{else if s.Direction == "down"}}{{t("opFall","下降")}}{{else}}{{t("opLevel","持平")}}{{end}}
                     {{yield opValue(signal=s,value=s.Difference)}}
-                    {{if s.HasPercent}}<small>{{fixed(s.Percent,2)}}%</small>{{end}}
+                    <small x-if="s.HasPercent">{{fixed(s.Percent,2)}}%</small>
                 </dd>
             </div>
-            {{end}}
             {{else if s.Source == "orders" || s.Source == "analytics"}}
             <div><dt t="opNoBase">暂无可比上期</dt></div>
             {{else if s.From}}
@@ -89,17 +85,17 @@
         {{else}}
         <p class="aim-intro" data-operation-gap>{{yield opStatus(code=s.Status)}}</p>
         {{end}}
-        {{if s.Advice}}<p class="form-hint">{{yield opAdvice(code=s.Advice)}}</p>{{end}}
+        <p x-if="s.Advice" class="form-hint">{{yield opAdvice(code=s.Advice)}}</p>
         <details data-operation-evidence>
             <summary>{{t("opEvidence","查看依据")}} · {{yield opSource(code=s.Source)}}</summary>
             <div class="aop-evidence">
                 {{if s.From && (s.Source == "orders" || s.Source == "analytics")}}
                 <span>{{t("opNow","本次")}} {{s.From}} – {{s.To}}</span>
-                {{if s.PreviousFrom}}<span>{{t("opBefore","上期")}} {{s.PreviousFrom}} – {{s.PreviousTo}}</span>{{end}}
+                <span x-if="s.PreviousFrom">{{t("opBefore","上期")}} {{s.PreviousFrom}} – {{s.PreviousTo}}</span>
                 <span t="opPeriod">统计日期按 UTC 计算。</span>
                 {{end}}
-                {{if s.Source == "seo" && !s.HasValue && s.From}}<span>{{t("opReportDate","报告日期")}} {{s.From}}</span>{{end}}
-                {{if s.HasSample}}<span>{{t("opSample","样本量")}} {{s.Sample}}</span>{{end}}
+                <span x-if='s.Source == "seo" && !s.HasValue && s.From'>{{t("opReportDate","报告日期")}} {{s.From}}</span>
+                <span x-if="s.HasSample">{{t("opSample","样本量")}} {{s.Sample}}</span>
                 <span x-if="s.Partial" t="opPartial">仅检查前 50 件商品，不能代表全部商品。</span>
                 <span x-if='s.Source == "orders"' t="opOrdersBasis">按下单日归集，净销售额为主币成交收入扣除退款。</span>
                 <span x-if='s.Unit == "visitor_days"' t="opVisitorDays">按日累加访客人次，同一人跨天会重复计入。</span>
@@ -107,8 +103,7 @@
                 <span x-if='s.Unit == "stockRows"' t="opStockBasis">按已跟踪库存的仓库和 SKU 组合计数。</span>
             </div>
         </details>
-        {{if a}}
-        <div class="aop-history">
+        <div x-if="a" class="aop-history">
             <div>{{t("opBaseline","立项时")}} <b>{{yield opSample(signal=a.Baseline)}}</b></div>
             <div class="aim-top">
                 {{if a.Contributors}}
@@ -126,22 +121,18 @@
                 <span t="opNoExpert">无专家参与记录</span>
                 {{end}}
             </div>
-            {{if a.HandledAt}}
-            <div>{{if a.HandledBy == "assistant"}}{{t("opByAssistant","助手执行")}}{{else}}{{t("opByManual","人工处理")}}{{end}} · {{t("opHandledAt","处理时间")}} {{dateTime(a.HandledAt)}}</div>
-            {{end}}
-            {{if a.Note}}<p>{{a.Note}}</p>{{end}}
-            {{if a.CheckedAt}}<div>{{t("opCheckedAt","复查时间")}} {{dateTime(a.CheckedAt)}}</div>{{end}}
-            {{if a.Latest}}<div>{{t("opLatest","复查时")}} <b>{{yield opSample(signal=a.Latest)}}</b></div>{{end}}
-            {{if a.Comparison}}<div><b>{{yield opResult(code=a.Comparison)}}</b> {{t("opNoCause","仅比较指标变化，不能据此判断处理效果或因果关系。")}}</div>{{end}}
-            {{if a.RecheckAfter}}<div>{{t("opNextAt","最早复查时间")}} {{dateTime(a.RecheckAfter)}}</div>{{end}}
-            {{if a.Reason}}<div>{{yield opReason(code=a.Reason)}}</div>{{end}}
+            <div x-if="a.HandledAt">{{if a.HandledBy == "assistant"}}{{t("opByAssistant","助手执行")}}{{else}}{{t("opByManual","人工处理")}}{{end}} · {{t("opHandledAt","处理时间")}} {{dateTime(a.HandledAt)}}</div>
+            <p x-if="a.Note">{{a.Note}}</p>
+            <div x-if="a.CheckedAt">{{t("opCheckedAt","复查时间")}} {{dateTime(a.CheckedAt)}}</div>
+            <div x-if="a.Latest">{{t("opLatest","复查时")}} <b>{{yield opSample(signal=a.Latest)}}</b></div>
+            <div x-if="a.Comparison"><b>{{yield opResult(code=a.Comparison)}}</b> {{t("opNoCause","仅比较指标变化，不能据此判断处理效果或因果关系。")}}</div>
+            <div x-if="a.RecheckAfter">{{t("opNextAt","最早复查时间")}} {{dateTime(a.RecheckAfter)}}</div>
+            <div x-if="a.Reason">{{yield opReason(code=a.Reason)}}</div>
             {{if a.Learned}}<p><b t="opLearned">已记录经验</b> {{a.Lesson}}</p>
-            {{if row.CanManageReview && canAccess("/admin/ai/workbench/manage/tools","GET")}}
-            <div class="aim-top">
+            <div x-if='row.CanManageReview' x-can="GET /admin/ai/workbench/manage/tools" class="aim-top">
                 <button type="button" data-op-tools class="btn btn-sm" t="opOpenTools">去「我的工具」管理复查</button>
                 <span t="opToolNext">确认启用后，可手动只读复查或让助手调用。撤销经验会同时停用工具。</span>
             </div>
-            {{end}}
             {{end}}
             {{range _,attempt := row.Pending}}
             <div class="aim-top" :data-operation-attempt="attempt.Status">
@@ -156,13 +147,10 @@
                 <a :href='queryURL("/admin/products","project",.ProjectID)' target="_blank" rel="noopener" t="opProducts">查看商品</a>
                 {{end}}
                 {{end}}
-                {{if attempt.TaskID && canReadEvents}}
-                <a :href='queryURL("/admin","tab","ai","task",attempt.TaskID)' target="_blank" rel="noopener" t="opTask">查看任务与确认卡</a>
-                {{end}}
+                <a x-if="attempt.TaskID && canReadEvents" :href='queryURL("/admin","tab","ai","task",attempt.TaskID)' target="_blank" rel="noopener" t="opTask">查看任务与确认卡</a>
             </div>
             {{end}}
         </div>
-        {{end}}
         <div x-if="row.CanSuggestSEO" hidden class="aop-suggestion" data-op-suggestion role="status">
             <strong>{{t("wbKwSource","关键词研究报告")}} #<bdi data-report-number></bdi></strong>
             {{if row.CanStart}}
@@ -171,8 +159,7 @@
             <p t="opSeoEdit">已带入建议。选好商品后，可在下方修改文案，再单独发起预演。</p>
             {{end}}
         </div>
-        {{if row.CanAssist || row.CanRepeat}}
-        <div class="aop-assist" :data-operation-id="a.ID" :data-operation-version="a.Version">
+        <div x-if="row.CanAssist || row.CanRepeat" class="aop-assist" :data-operation-id="a.ID" :data-operation-version="a.Version">
             {{if row.CanAssist}}
             <label class="aop-expert">
                 <span t="opPlanRole">方案角色</span>
@@ -192,9 +179,7 @@
             {{yield opPreview(row=row,kind=kind)}}
             {{end}}
         </div>
-        {{end}}
-        {{if row.CanStart || row.CanAccept || row.CanDismiss || row.CanReopen || row.CanHandle || row.CanRecheck || row.CanLearn || row.CanForget}}
-        <form x-write method="post" bare :id='sprintf("op-%s",s.Metric)' action="/admin/ai/workbench/manage/operation"
+        <form x-if="row.CanStart || row.CanAccept || row.CanDismiss || row.CanReopen || row.CanHandle || row.CanRecheck || row.CanLearn || row.CanForget" x-write method="post" bare :id='sprintf("op-%s",s.Metric)' action="/admin/ai/workbench/manage/operation"
               :allowed="false" data-write-feedback="toast" class="aop-form">
             <input type="hidden" name="projectId" :value=".ProjectID">
             <input type="hidden" name="siteId" :value=".SiteID">
@@ -211,8 +196,7 @@
                 <button x-if="row.CanDismiss" type="submit" name="action" value="dismiss" class="btn btn-sm btn-ghost" t="opDismiss">搁置</button>
                 <button x-if="row.CanForget" type="submit" name="action" value="forget" class="btn btn-sm btn-ghost"
                         t:data-confirm="opForgetAsk|确定撤销这条经验？以后的方案与巡检将不再引用。" t="opForget">撤销经验</button>
-                {{if row.CanHandle || row.CanLearn}}
-                <details class="aop-note">
+                <details x-if="row.CanHandle || row.CanLearn" class="aop-note">
                     <summary>{{if row.CanLearn}}{{t("opLearn","记录有效经验")}}{{else if row.HasExecuted}}{{t("opAssistant","登记处理结果")}}{{else}}{{t("opManual","登记人工处理")}}{{end}}</summary>
                     <fieldset disabled>
                         {{if row.CanLearn}}
@@ -229,10 +213,8 @@
                         {{end}}
                     </fieldset>
                 </details>
-                {{end}}
             </div>
         </form>
-        {{end}}
     </article>
     {{end}}
     {{end}}

@@ -72,16 +72,14 @@
         <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.AccessType == "members") }}" data-wb-setting="settings.access.type" data-wb-value="members">{{t("wbAccessMembers", "登录可见")}}</button>
     </div>
 </div>
-{{if .Settings.AccessType == "password"}}
-<div class="wb-field">
+<div x-if='.Settings.AccessType == "password"' class="wb-field">
     <label>{{t("wbAccessPassLbl", "访问密码")}}：{{if .Settings.AccessPasswordSet}}{{t("wbAccessPassSet", "已设置")}}{{else}}{{t("wbAccPassUnset", "未设置")}}{{end}}</label>
     <div class="wb-access-row">
         <input type="password" name="wb-access-password" form="wb-settings-password-form" autocomplete="new-password" maxlength="72" t:placeholder="wbAccPasswordPh|输入新密码后点「设置」" class="form-input form-input--sm">
         <button type="button" class="wb-access-apply wb-btn wb-btn-secondary" data-wb-access-set>{{t("wbAccessApply", "设置")}}</button>
     </div>
 </div>
-{{end}}
-{{if .Settings.AccessHash}}<input type="hidden" data-wb-setting="settings.access.passwordHash" data-wb-apply value="{{.Settings.AccessHash}}">{{end}}
+<input x-if=".Settings.AccessHash" type="hidden" data-wb-setting="settings.access.passwordHash" data-wb-apply value="{{.Settings.AccessHash}}">
 {{if .Settings.ShowStructureOverrides}}
 <div class="wb-palette-group">{{t("wbStructGrp", "站点外壳与页眉（本页覆写）")}}</div>
 <div class="wb-field">

@@ -24,18 +24,14 @@
 <div class="stack">
     <section x-list-card>
     <template x-slot="actions">
-        {{if canCreate}}
-        <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+        <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                 :src='queryURL("/admin/order-carriers/new", "project", selectedProject)'
                 t:title="carrierCreate|新建承运商">＋ <span t="carrierCreate">新建承运商</span></button>
-        {{end}}
-        {{if len(.Projects) > 1}}
-        <form class="page-context" method="get" action="/admin/order-carriers">
+        <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/order-carriers">
             <select x-field filter sr-only t:label="uiFieldProject|站点工程" class="form-select" id="carrier-project" name="project" data-auto-submit :value="selectedProject">
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>
-        {{end}}
     </template>
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明。 *}
         <form id="carriers-bulk-form"{{if canBulk}} data-write data-dirty-guard method="post" action="/admin/order-carriers/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload {{end}}>
@@ -44,13 +40,11 @@
         <input type="hidden" name="projectId" :value="selectedProject">
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        {{if len(carriers) > 0}}
-        <div x-bulk-bar>
+        <div x-if="len(carriers) > 0" x-bulk-bar>
             <button x-bulk-btn type="submit" name="status" value="active" class="btn btn-sm" t:confirm="carBulkOnAsk|启用选中的承运商？" t="carrierBulkOn">批量启用</button>
             <button x-bulk-btn type="submit" name="status" value="disabled" class="btn btn-sm" t:confirm="carBulkOffAsk|停用选中的承运商？停用后不会删除历史记录。" t="carrierBulkOff">批量停用</button>
             <button x-bulk-btn type="submit" form="carriers-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDelete">批量删除</button>
         </div>
-        {{end}}
         {{end}}
         <table x-table class="data-table data-table-wide" :selectable='canBulk' :actions='hasActions' t:actionsLabel="uiColActions|操作">
             <template x-slot="head">
@@ -103,15 +97,13 @@
         </form>
     </section>
 
-    {{if canBulk}}{{if len(carriers) > 0}}
-    <form data-dirty-guard id="carriers-bulk-del" class="hidden-form" data-write method="post"
+    <form x-if="canBulk && len(carriers) > 0" data-dirty-guard id="carriers-bulk-del" class="hidden-form" data-write method="post"
           action="/admin/order-carriers/bulk-delete" data-write-target="#carrier-write-result" data-write-swap="innerHTML" data-write-include="carriers-bulk-form:ids" data-write-reload
           t:data-confirm="carBulkDelAsk|确认删除选中的承运商？任一承运商被历史发货单引用时，整批都不会删除。">
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="selectedProject">
         <div data-write-result hidden></div>
     </form>
-    {{end}}{{end}}
 
     {{if canManage}}
     {* 列表内停用 / 启用 / 删除的结果区（隐藏表单不可见，结果必须落在这里）。 *}

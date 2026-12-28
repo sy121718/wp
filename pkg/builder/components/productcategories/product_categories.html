@@ -1,6 +1,6 @@
 {* product_categories.html — core.productCategories 商品分类橱窗 *}
 <section class="{{ .Classes }} sky-pcat is-{{ .V.Style }}" aria-label="{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("pcaria", "商品分类橱窗") }}{{ end }}">
-{{ if .V.Heading }}<h2 class="sky-pcat-heading">{{ .V.Heading }}</h2>{{ end }}
+<h2 x-if=".V.Heading" class="sky-pcat-heading">{{ .V.Heading }}</h2>
 {{ if .V.Empty }}<p class="sky-pcat-empty">{{ t("pcempty", "暂无商品分类") }}</p>
 {{ else }}
 <div class="sky-pcat-list">

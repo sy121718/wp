@@ -17,15 +17,13 @@
         </div>
     </header>
 
-    {{if len(.Projects) > 1}}
-    <section x-list-filter>
+    <section x-if="len(.Projects) > 1" x-list-filter>
         <form class="filter-fields" method="get" action="/admin/discounts" data-auto-filter>
             <select x-field filter t:label="discProject|站点工程" class="form-select" id="disc-project" name="project" :value="selectedProject">
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
         </form>
     </section>
-    {{end}}
 
     <section x-list-card>
         <template x-slot="actions">
@@ -66,7 +64,7 @@
                     <span class="hint" t="discAllOrd">全场通用</span>
                     {{else}}
                     {{range i, cn := r.Conditions}}
-                        {{if i > 0}}<br>{{end}}
+                        <br x-if="i > 0">
                         {{label := .CondLabels[cn.Kind] ?? nil}}
                         {{if label && label.LabelKey}}{{ t(label.LabelKey, label.LabelFallback) }}{{else}}{{cn.Kind}}{{end}}
                         {{if cn.Amount}}：
@@ -83,7 +81,7 @@
                 </td>
                 <td>
                     {{range i, a := r.Actions}}
-                        {{if i > 0}}<br>{{end}}
+                        <br x-if="i > 0">
                         {{label := .ActLabels[a.Kind] ?? nil}}
                         {{if label && label.LabelKey}}{{ t(label.LabelKey, label.LabelFallback) }}{{else}}{{a.Kind}}{{end}}
                         <template x-switch="a.Kind">

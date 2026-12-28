@@ -1,29 +1,29 @@
 <div class="sc-row">
-    <select class="form-select form-select--compact" aria-label='{{t("scSelCompact", "紧凑原生下拉")}}' style="width: 140px;">
+    <select class="form-select form-select--compact" t:aria-label="scSelCompact|紧凑原生下拉" style="width: 140px;">
         <option value="a">{{t("scSelCompactOpt", "紧凑 compact (28px)")}}</option>
         <option value="b">{{t("scOptB", "选项 B")}}</option>
     </select>
-    <select class="form-select form-select--sm" aria-label='{{t("scSelSm", "历史 sm 下拉")}}' style="width: 150px;">
+    <select class="form-select form-select--sm" t:aria-label="scSelSm|历史 sm 下拉" style="width: 150px;">
         <option value="zh">{{t("scSelSmOpt", "顶栏 sm (36px)")}}</option>
         <option value="en">English</option>
     </select>
-    <select class="form-select" aria-label='{{t("scSelMd", "默认原生下拉")}}' style="width: 140px;">
+    <select class="form-select" t:aria-label="scSelMd|默认原生下拉" style="width: 140px;">
         <option value="1">{{t("scSelMdOpt", "默认 md (36px)")}}</option>
         <option value="2">{{t("scSelOpt2", "选项 2")}}</option>
     </select>
-    <select class="form-select form-select--lg" aria-label='{{t("scSelLg", "大号原生下拉")}}' style="width: 140px;">
+    <select class="form-select form-select--lg" t:aria-label="scSelLg|大号原生下拉" style="width: 140px;">
         <option value="1">{{t("scSelLgOpt", "大号 lg (42px)")}}</option>
         <option value="2">{{t("scSelOpt2", "选项 2")}}</option>
     </select>
 </div>
 <div class="sc-row">
-    <select class="form-select" disabled aria-label='{{t("scSelDisabled", "禁用原生下拉")}}' style="width: 160px;">
+    <select class="form-select" disabled t:aria-label="scSelDisabled|禁用原生下拉" style="width: 160px;">
         <option>{{t("scSelDisabledOpt", "禁用选项")}}</option>
     </select>
-    <select class="form-select" aria-invalid="true" aria-label='{{t("scSelInvalid", "非法原生下拉")}}' style="width: 160px;">
+    <select class="form-select" aria-invalid="true" t:aria-label="scSelInvalid|非法原生下拉" style="width: 160px;">
         <option>{{t("scSelInvalidOpt", "非法选择")}}</option>
     </select>
-    <select id="sc-enhanced-select" class="form-select" name="region" data-ui-select data-wb-search aria-label='{{t("scSelEnhanced", "增强可搜索下拉")}}' style="width: 220px;">
+    <select id="sc-enhanced-select" class="form-select" name="region" data-ui-select data-wb-search t:aria-label="scSelEnhanced|增强可搜索下拉" style="width: 220px;">
         <option value="hz">{{t("scSelCityHZ", "杭州（Hangzhou）")}}</option>
         <option value="sh">{{t("scSelCitySH", "上海（Shanghai）")}}</option>
         <option value="bj">{{t("scSelCityBJ", "北京（Beijing）")}}</option>

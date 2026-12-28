@@ -134,9 +134,7 @@
                             :src='queryURL("/api/product/publish-attempts", "project", selectedProject, "productId", r.ProductID, "page", "1", "drawer", "1")'
                             t:title="pPubHistTitle|发布历史" t="pPubHistTitle">发布历史</button>
                     {{end}}
-                    {{if canUpdate}}
-                    <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", r.ProductID) }}" t="pRowEdit">编辑</a>
-                    {{end}}
+                    <a x-if="canUpdate" class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", r.ProductID) }}" t="pRowEdit">编辑</a>
                 </td>
             </tr>
             {{end}}

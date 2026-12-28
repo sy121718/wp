@@ -41,11 +41,9 @@
     {{hasActions := canStockChange}}
     <section x-list-card>
             <template x-slot="actions">
-                {{if canStockCreate}}
-                <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-primary"
+                <button x-if="canStockCreate" x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-primary"
                         :src='queryURL("/admin/inventory/skus/new", "project", selectedProject)'
                         t:title="skuCreate|新建仓库 SKU">＋ <span t="skuCreate">新建仓库 SKU</span></button>
-                {{end}}
                 {{if canStockChange}}
                 <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
                         :src='filterWarehouse ? queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "in", "warehouseId", filterWarehouse) : queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "in")'
@@ -57,21 +55,15 @@
                         :src='filterWarehouse ? queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "adjust", "warehouseId", filterWarehouse) : queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "adjust")'
                         t:title="invActAdjust|盘点调整" t="invActAdjust">盘点调整</button>
                 {{end}}
-                {{if canTransferCreate}}
-                <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                <button x-if="canTransferCreate" x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
                         :src='queryURL("/admin/inventory/transfers/new", "projectId", selectedProject)'
                         t:title="invTrCreate|发起调拨单" t="invTrCreate">发起调拨单</button>
-                {{end}}
-                {{if canStockChange}}
-                <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                <button x-if="canStockChange" x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
                         :src='queryURL("/admin/inventory/skus/batch-import/new", "project", selectedProject)'
                         t:title="impTitle|Excel 批量更新库存" t="impTitle">Excel 批量更新库存</button>
-                {{end}}
-                {{if canListStock}}
-                <a class="btn btn-sm btn-ghost"
+                <a x-if="canListStock" class="btn btn-sm btn-ghost"
                    :href='queryURL("/admin/inventory/reconcile", "project", selectedProject)'
                    t="recTitle">批次对账巡检</a>
-                {{end}}
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/skus">
                     <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="sk-project" name="project" data-auto-submit :value="selectedProject">
                         <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
@@ -102,8 +94,7 @@
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="selectedProject">
-        {{if len(rows) > 0}}
-        <div x-bulk-bar>
+        <div x-if="len(rows) > 0" x-bulk-bar>
             <input x-field filter sr-only t:label="invColAlert|预警阈值" class="form-input" id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" t:aria-label="invColAlert|预警阈值">
             <button x-bulk-btn type="submit" class="btn btn-sm btn-primary" t="skuBulkAlert">批量设置预警</button>
             <button type="button" class="btn btn-sm"
@@ -114,7 +105,6 @@
                     :src='queryURL("/admin/inventory/adjust/batch", "project", selectedProject)'
                     t="skuBulkAdjust">批量库存变动</button>
         </div>
-        {{end}}
         {{end}}
 
         <table x-table class="data-table data-table-wide" :selectable="canStockChange" :actions="hasActions">
@@ -136,10 +126,10 @@
                 <td t:data-label="skuColItem|货品">
                     <div class="cell-stack">
                         <img x-if="r.ImageURL" class="cell-thumb" :src="r.ImageURL" alt="" loading="lazy">
-                        {{if r.Name}}<span class="cell-title">{{r.Name}}</span>{{end}}
+                        <span x-if="r.Name" class="cell-title">{{r.Name}}</span>
                         <code>{{r.SKUCode}}</code>
-                        {{if r.ExternalSKU}}<span class="move-meta">{{ t("skuColExtSku", "外部编码") }} {{r.ExternalSKU}}</span>{{end}}
-                        {{if r.Barcode}}<span class="move-meta">{{r.Barcode}}</span>{{end}}
+                        <span x-if="r.ExternalSKU" class="move-meta">{{ t("skuColExtSku", "外部编码") }} {{r.ExternalSKU}}</span>
+                        <span x-if="r.Barcode" class="move-meta">{{r.Barcode}}</span>
                     </div>
                 </td>
                 <td t:data-label="skuColWarehouse|仓库">
@@ -148,7 +138,7 @@
                 </td>
                 <td t:data-label="skuColQty|在库·可售·预占">
                     {{if r.TrackQuantity}}{{r.QuantityText}}{{else}}∞ {{ t("stkUnlimited", "无限") }}{{end}}
-                    {{if r.TrackQuantity}}<span class="move-meta">{{ t("skuColReserved", "预占") }} {{r.ReservedQuantity}} · {{ t("skuColAvailable", "可售") }} {{r.AvailableQuantity}}</span>{{end}}
+                    <span x-if="r.TrackQuantity" class="move-meta">{{ t("skuColReserved", "预占") }} {{r.ReservedQuantity}} · {{ t("skuColAvailable", "可售") }} {{r.AvailableQuantity}}</span>
                 </td>
                 <td t:data-label="skuColBatch|批次">
                     {{hasBS := .BatchSummaries && isset(.BatchSummaries[r.ID])}}
@@ -163,8 +153,8 @@
                                 :src='queryURL("/admin/inventory/batches/drawer", "project", selectedProject, "stockId", r.ID)'
                                 t:title="batDrawerTtl|批次库存详情">
                             <span class="cell-stack" :title="tip">
-                                {{if bs.LatestBatchNo}}<code>{{bs.LatestBatchNo}}</code>{{end}}
-                                {{if bs.LatestReceivedAt}}<span class="move-meta">{{dateTime(bs.LatestReceivedAt)}}</span>{{end}}
+                                <code x-if="bs.LatestBatchNo">{{bs.LatestBatchNo}}</code>
+                                <span x-if="bs.LatestReceivedAt" class="move-meta">{{dateTime(bs.LatestReceivedAt)}}</span>
                                 {{if bs.ActiveBatchCount > 0}}
                                 <span x-badge tone="info">{{bs.ActiveBatchCount}} {{t("batCountUnit", "批可用")}}</span>
                                 {{else}}
@@ -183,7 +173,7 @@
                 <td t:data-label="invColAlert|预警阈值">{{if r.AlertThreshold}}{{r.AlertThreshold}}{{else}}—{{end}}</td>
                 <td t:data-label="skuColCost|成本 / 运费">
                     {{r.CostText}}
-                    {{if r.CurrencyText}}<span class="move-meta">{{r.CurrencyText}}</span>{{end}}
+                    <span x-if="r.CurrencyText" class="move-meta">{{r.CurrencyText}}</span>
                     <span class="move-meta">{{ t("skuColFreight", "运费") }} {{r.FreightText}}</span>
                     <span x-if='r.FXMissing' x-badge tone="warning" t="skuFxMissing">汇率未固化</span>
                 </td>
@@ -192,7 +182,7 @@
                     <span x-badge tone="mute" t="skuNoVariant">暂无商品引用</span>
                     {{else}}
                     <code x-for="u in r.Variants" class="move-meta">{{u.SKUCode}}</code>
-                    {{if r.VariantCount > len(r.Variants)}}<span class="move-meta">{{ t("skuVariantMore", "等") }} {{r.VariantCount}} {{ t("skuVariantCount", "个变体") }}</span>{{end}}
+                    <span x-if="r.VariantCount > len(r.Variants)" class="move-meta">{{t("skuVariants", "等 {count} 个变体", map("count", r.VariantCount))}}</span>
                     {{end}}
                 </td>
                 <td t:data-label="invColStatus|状态">

@@ -7,21 +7,19 @@
 {{block productSeoForm(kind=(.Kind ?? ""), id=(.ID ?? ""))}}
 {{projectID := .Scope.ProjectID}}
 {{if kind == "category"}}
-<form x-if='canAccess("/api/product/category/seo-score", "POST")' data-write data-dirty-guard method="post" action="/api/product/category/seo-score"
+<form x-can data-write data-dirty-guard method="post" action="/api/product/category/seo-score"
       data-write-target="result" data-write-swap="innerHTML">
     {{yield productSeoFormFields(projectID=projectID, id=id)}}
 </form>
 {{else if kind == "brand"}}
-<form x-if='canAccess("/api/product/brand/seo-score", "POST")' data-write data-dirty-guard method="post" action="/api/product/brand/seo-score"
+<form x-can data-write data-dirty-guard method="post" action="/api/product/brand/seo-score"
       data-write-target="result" data-write-swap="innerHTML">
     {{yield productSeoFormFields(projectID=projectID, id=id)}}
 </form>
 {{else}}
-{{if canAccess("/api/product/seo-score", "POST")}}
-<form data-write data-dirty-guard method="post" action="/api/product/seo-score"
+<form x-if='canAccess("/api/product/seo-score", "POST")' data-write data-dirty-guard method="post" action="/api/product/seo-score"
       data-write-target="result" data-write-swap="innerHTML"{{if kind == "product"}} data-write-auto {{end}}>
     {{yield productSeoFormFields(projectID=projectID, id=id)}}
 </form>
-{{end}}
 {{end}}
 {{end}}

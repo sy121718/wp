@@ -4946,8 +4946,8 @@
       "remark": "product-list-views"
     },
     {
-      "key": "pVisitorsSuffix",
-      "value": "visitors",
+      "key": "pVisitorCount",
+      "value": "{count} visitors",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "product",
@@ -5456,8 +5456,8 @@
       "remark": "admin/product_pricing.html"
     },
     {
-      "key": "prNoteLabel",
-      "value": "Note: ",
+      "key": "prNoteValue",
+      "value": "Note: {note}",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "product",
@@ -5496,32 +5496,8 @@
       "remark": "admin/product_pricing.html"
     },
     {
-      "key": "prPrevSumRound",
-      "value": " · rounding: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/product_pricing.html"
-    },
-    {
-      "key": "prPrevSumRule",
-      "value": "Rule: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/product_pricing.html"
-    },
-    {
       "key": "prPrevSumSame",
       "value": " / unchanged ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/product_pricing.html"
-    },
-    {
-      "key": "prPrevSumScope",
-      "value": " · scope: ",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5600,6 +5576,14 @@
       "remark": "admin/product_pricing.html"
     },
     {
+      "key": "prRoundValue",
+      "value": "Rounding: {rounding}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
       "key": "prRuleAria",
       "value": "Pricing rule type",
       "scope": "admin_ui",
@@ -5638,6 +5622,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.product.pricing.rule.multiple"
+    },
+    {
+      "key": "prRuleValue",
+      "value": "Rule: {rule}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
     },
     {
       "key": "prRulesAria",
@@ -5690,6 +5682,14 @@
     {
       "key": "prScopeProduct",
       "value": "Every variant of one product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prScopeValue",
+      "value": "Scope: {scope}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

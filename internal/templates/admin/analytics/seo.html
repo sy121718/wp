@@ -24,9 +24,7 @@
         <div x-tab-list>
             <button x-tab type="button" panel="seo-audit">{{ t("seoAuditTitle", "产物 SEO 体检") }}</button>
             <button x-tab type="button" panel="seo-paths">{{ t("seoPathsTitle", "热门路径") }}</button>
-            {{if selectedProject != ""}}
-            <button x-tab type="button" panel="seo-crawl">{{ t("trfCrawl", "抓取证据") }}</button>
-            {{end}}
+            <button x-if='selectedProject != ""' x-tab type="button" panel="seo-crawl">{{ t("trfCrawl", "抓取证据") }}</button>
         </div>
 
         <div x-tab-panel panel="seo-audit">
@@ -95,13 +93,11 @@
             </section>
         </div>
 
-        {{if selectedProject != ""}}
-        <div x-tab-panel panel="seo-crawl">
+        <div x-if='selectedProject != ""' x-tab-panel panel="seo-crawl">
             <div x-widget
                  :src='queryURL("/admin/traffic/index/crawl/evidence", "project", selectedProject)'
                  class="card card-body" swap="innerHTML"></div>
         </div>
-        {{end}}
     </div>
 </div>
 {{end}}

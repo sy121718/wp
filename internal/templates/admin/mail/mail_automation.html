@@ -14,9 +14,7 @@
   <section x-list-card>
   <template x-slot="actions">
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automationRuns") }}" t="mlAutoRunsHead">运行实例（排障）</a>
-      {{if canSaveAutomation}}
-      <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.automationCanvas") }}">＋ {{ t("mlAutoNewLink", "新建流程") }}</a>
-      {{end}}
+      <a x-if="canSaveAutomation" class="btn btn-sm btn-primary" href="{{ route("admin.mail.automationCanvas") }}">＋ {{ t("mlAutoNewLink", "新建流程") }}</a>
   </template>
     <form x-if="canBulk" id="automation-bulk-form" data-list-bulk data-write data-dirty-guard method="post" action="/admin/mail/automations/bulk-delete" data-write-target="result"
           data-write-swap="innerHTML" data-write-reload>
@@ -24,11 +22,9 @@
       <p class="form-hint" data-write-status role="status" hidden></p>
       {{csrfField()}}
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
-      {{if len(.Items) > 0}}
-      <div x-bulk-bar>
+      <div x-if="len(.Items) > 0" x-bulk-bar>
         <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="mlAutoBulkDelQ|删除选中的流程？进行中的实例会先停止。" t="uiBulkDelete">批量删除</button>
       </div>
-      {{end}}
     </form>
       <table x-table check-form="automation-bulk-form" class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="mlAutoColActs|操作" t:ariaLabel="mlAutoListHead|流程">
 <template x-slot="head">
@@ -75,15 +71,11 @@
           </td>
           <td t:data-label="mlAutoVersion|版本">v{{a.Version}}</td>
           <td x-row-actions>
-            {{if canSaveAutomation}}
-            <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automationCanvas", "id", a.ID) }}" t="uiActionEdit">编辑</a>
-            {{end}}
+            <a x-if="canSaveAutomation" class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automationCanvas", "id", a.ID) }}" t="uiActionEdit">编辑</a>
             <button x-if='canStatusAutomation && a.NextStatus != ""' data-requires-js hidden type="submit" form="automation-status-{{a.ID}}" class="btn btn-sm">
               {{if a.NextStatus == "paused"}}{{t("mlAutoPause", "暂停")}}{{else}}{{t("mlAutoActionOn", "启用")}}{{end}}
             </button>
-            {{if canDeleteAutomation}}
-            <button data-requires-js hidden type="submit" form="automation-del-{{a.ID}}" class="btn btn-sm btn-danger" t="mlAutoDelete">删除</button>
-            {{end}}
+            <button x-if="canDeleteAutomation" data-requires-js hidden type="submit" form="automation-del-{{a.ID}}" class="btn btn-sm btn-danger" t="mlAutoDelete">删除</button>
           </td>
         </tr>
         {{end}}

@@ -46,12 +46,12 @@
                 <td t:data-label="ordColUnitPrice|单价">
                     <input class="form-input" type="text" inputmode="decimal" autocomplete="off"
                            data-oia-price :value="row.UnitPriceText" :disabled="!row.CanDelete"
-                           :aria-label='sprintf("%s %s", t("ordColUnitPrice", "单价"), row.ProductName)'>
+                           :aria-label='t("ordItemPrice", "单价 {name}", map("name", row.ProductName))'>
                 </td>
                 <td t:data-label="ordColQuantity|数量">
                     <input class="form-input stock-qty" type="number" step="1" :min="row.MinQuantity"
                            data-oia-qty :value="row.Quantity" :disabled="!row.CanDelete" required
-                           :aria-label='sprintf("%s %s", t("ordColQuantity", "数量"), row.ProductName)'>
+                           :aria-label='t("ordItemQty", "数量 {name}", map("name", row.ProductName))'>
                 </td>
                 <td t:data-label="odAdjShipped|已出库">{{row.ShippedQty}}</td>
                 <td t:data-label="ordColActions|操作">
@@ -64,8 +64,7 @@
             </tr>
     </table>
 
-    {{if .CanEdit}}
-    <div class="form-field"
+    <div x-if=".CanEdit" class="form-field"
          data-variant-picker
          data-vp-selection-prefix=""
          data-vp-mode="append"
@@ -85,8 +84,7 @@
         </div>
 <button class="btn btn-secondary" type="button" data-vp-append disabled t="odAdjAddProd">新增商品</button>
     </div>
-    {{end}}
 
-    {{if canAccess("/admin/orders/items/adjust/custom", "POST")}}<label class="checkbox"><input type="checkbox" data-vp-custom-mode data-custom-action="/admin/orders/items/adjust/custom"> <span t="buyManualMode">手工 SKU 构成（独立授权，将记录操作人和原因）</span></label>{{end}}
+    <label x-can="POST /admin/orders/items/adjust/custom" class="checkbox"><input type="checkbox" data-vp-custom-mode data-custom-action="/admin/orders/items/adjust/custom"> <span t="buyManualMode">手工 SKU 构成（独立授权，将记录操作人和原因）</span></label>
     <textarea x-field t:label="odAdjReason|改单说明（可选）" wide class="form-textarea" id="oia-reason" name="reason" rows="2" maxlength="255"></textarea>
 </form>

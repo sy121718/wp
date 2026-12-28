@@ -6,9 +6,7 @@
 {{item := .Product}}
 {{yield launchPanel(project=projectID, product=item.ID, next=summary.Next) content}}
     <p class="form-hint" t="pLaunchSaved">仅检查已保存的内容。商品信息和变体清单需分别保存。</p>
-    {{if .L10n.Localized}}
-        <a class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.product.edit", "project", projectID, "product", item.ID) }}" t="pLaunchMain">在主语言下编辑商品</a>
-    {{end}}
+    <a x-if=".L10n.Localized" class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.product.edit", "project", projectID, "product", item.ID) }}" t="pLaunchMain">在主语言下编辑商品</a>
     {{range _, step := summary.Steps}}
         {{if step.Key == "basic"}}
             {{yield launchStep(key=step.Key, state=step.State, title=t("pdBasicTitle", "基本信息"), target="#product-edit-name") content}}

@@ -8,11 +8,11 @@
 {{if !wbTitle}}
     {{subject := .titleSubject ?? ""}}
     <template x-switch='.titleKind ?? ""'>
-        <template x-case="block">{{wbTitle = sprintf("%s%s", t("wbTitleBlock", "编辑块："), subject)}}</template>
-        <template x-case="template">{{wbTitle = sprintf("%s%s", t("wbTitleTpl", "编辑模板："), subject)}}</template>
+        <template x-case="block">{{wbTitle = t("wbEditBlock", "编辑块：{name}", map("name", subject))}}</template>
+        <template x-case="template">{{wbTitle = t("wbEditTemplate", "编辑模板：{name}", map("name", subject))}}</template>
         <template x-case="instance">{{wbTitle = t("wbTitleInst", "自定义商品页")}}</template>
         <template x-default>
-            {{if subject}}{{wbTitle = sprintf("%s%s", t("wbTitlePagePre", "编辑器 · "), subject)}}
+            {{if subject}}{{wbTitle = t("wbEditPage", "编辑器 · {name}", map("name", subject))}}
             {{else}}{{wbTitle = t("wbTitleEditor", "可视化编辑器")}}{{end}}
         </template>
     </template>
@@ -51,9 +51,9 @@
        [data-request-progress]），面板的局部请求也走这条指示。data-msg-* 是失败提示的三段
        文案，由 ui/request.js 在无具体错误时读取。 *}
     <div class="request-progress" data-request-progress hidden aria-hidden="true"
-         data-msg-error="{{t("hxError", "请求失败，请重试")}}"
-         data-msg-network="{{t("hxNetwork", "网络异常，请求未送达")}}"
-         data-msg-timeout="{{t("hxTimeout", "请求超时，请重试")}}"><span></span></div>
+         t:data-msg-error="hxError|请求失败，请重试"
+         t:data-msg-network="hxNetwork|网络异常，请求未送达"
+         t:data-msg-timeout="hxTimeout|请求超时，请重试"><span></span></div>
 
     {* ===== 顶栏 ===== *}
     <header class="wb-topbar">
@@ -66,10 +66,8 @@
             <details class="wb-document-menu">
                 <summary t:aria-label="wbNavPageMenu|页面菜单"><span class="wb-document-name">{{wbTitle}}</span><span data-wb-icon="chevron-down" aria-hidden="true">{{ icon("chevron-down") }}</span></summary>
                 <div class="wb-document-options">
-                    {{if (.projectId ?? "") != "" && (.pageId ?? "") != "" && (.titleKind == "page" || .titleKind == "block") && canAccess("/api/translations/list", "GET")}}
-                    <a class="wb-btn wb-btn-ghost" target="_blank" rel="noopener noreferrer"
+                    <a x-if='(.projectId ?? "") != "" && (.pageId ?? "") != "" && (.titleKind == "page" || .titleKind == "block") && canAccess("/api/translations/list", "GET")' class="wb-btn wb-btn-ghost" target="_blank" rel="noopener noreferrer"
                        :href='route("admin.l10n.translationsEdit", "projectId", .projectId, "type", .titleKind, "entityId", .pageId)' t="trEditSaved">翻译已保存内容</a>
-                    {{end}}
                     <button type="button" class="wb-btn wb-btn-ghost" data-wb-view="settings"><span data-wb-icon="settings-2" aria-hidden="true">{{ icon("settings-2") }}</span>{{t("wbNavPgSettings", "页面设置")}}</button>
                     <button type="button" class="wb-btn wb-btn-ghost" data-wb-view="global"><span data-wb-icon="palette" aria-hidden="true">{{ icon("palette") }}</span>{{t("wbNavGlobal", "全局设置（主题）")}}</button>
                     <button type="button" class="wb-btn wb-btn-ghost" data-wb-view="history"><span data-wb-icon="rotate-ccw" aria-hidden="true">{{ icon("rotate-ccw") }}</span>{{t("wbNavHistory", "修订历史")}}</button>
@@ -77,9 +75,9 @@
                     {* 另存为云模板收进页面菜单，避免顶栏在 1440px 折成两行。 *}
                     <button type="button" class="wb-btn wb-btn-ghost" id="wb-promote-template"
                             data-promote-endpoint="/api/contenttemplate/create"
-                            data-promote-msg="{{t("wbPromoteDone", "已另存为云模板，可在内容模板页继续编辑。")}}"
-                            data-promote-empty="{{t("wbPromoteEmpty", "当前画布没有内容，无法另存为云模板。")}}"
-                            data-promote-noname="{{t("wbPromoteNoName", "请先填写云模板名称。")}}"><span data-wb-icon="layout-template" aria-hidden="true">{{ icon("layout-template") }}</span>{{t("wbPromote", "另存为云模板")}}</button>
+                            t:data-promote-msg="wbPromoteDone|已另存为云模板，可在内容模板页继续编辑。"
+                            t:data-promote-empty="wbPromoteEmpty|当前画布没有内容，无法另存为云模板。"
+                            t:data-promote-noname="wbPromoteNoName|请先填写云模板名称。"><span data-wb-icon="layout-template" aria-hidden="true">{{ icon("layout-template") }}</span>{{t("wbPromote", "另存为云模板")}}</button>
                     <a href="/admin" data-wb-exit class="wb-btn wb-btn-ghost"><span data-wb-icon="arrow-left" aria-hidden="true">{{ icon("arrow-left") }}</span>{{t("wbNavBack", "返回后台")}}</a>
                 </div>
             </details>
@@ -102,7 +100,7 @@
                     <option value="{{code}}"{{if code == curLang}}{{hasCurrent = true}} selected{{end}}>{{code}}</option>
                 {{end}}
                 {* 直接打开其他编辑语种时如实显示当前值，切换列表仍只提供工程启用项。 *}
-                {{if !hasCurrent && curLang != ""}}<option value="{{curLang}}" selected disabled hidden>{{curLang}}</option>{{end}}
+                <option x-if='!hasCurrent && curLang != ""' value="{{curLang}}" selected disabled hidden>{{curLang}}</option>
             </select>
         </div>
         {{end}}
@@ -130,18 +128,14 @@
             </details>
             {{end}}
             <span class="wb-status" id="wb-status" role="status" aria-live="polite">{{t("wbStatusReady", "就绪")}}</span>
-{{if showAI}}
-            <button type="button" class="wb-btn wb-btn-secondary" id="wb-ai-page" t="wbAiPage">AI 写页面</button>
-            {{end}}
+<button x-if="showAI" type="button" class="wb-btn wb-btn-secondary" id="wb-ai-page" t="wbAiPage">AI 写页面</button>
             <button type="button" class="wb-btn wb-btn-secondary" id="wb-save-draft">{{t("wbActSaveDraft", "存草稿")}}</button>
             {{if isTemplate}}
             {* 结构模板（页眉 / 页脚）没有实体来源：预览不解析字段绑定。这条提示要在编辑器里
                看得见，否则作者会以为「该出现的实体字段没出现」是渲染坏了。多端：纯文本状态条，
                宽度自适应（不写死），触屏与键盘下都只是可读文本，无交互依赖。 *}
-            {{if .isStructureTemplate}}
-            <span class="wb-status" id="wb-template-mode" t:title="wbStructTplHint|结构模板（页眉 / 页脚）不是内容实体：画布按模板文档本身渲染，不解析字段绑定。">{{t("wbStructureTpl", "结构模板")}}</span>
-            {{end}}
-            <div class="wb-entity-switcher" id="wb-entity-switcher" data-empty-text="{{t("wbSwitchEmpty", "暂无匹配结果")}}" hidden>
+            <span x-if=".isStructureTemplate" class="wb-status" id="wb-template-mode" t:title="wbStructTplHint|结构模板（页眉 / 页脚）不是内容实体：画布按模板文档本身渲染，不解析字段绑定。">{{t("wbStructureTpl", "结构模板")}}</span>
+            <div class="wb-entity-switcher" id="wb-entity-switcher" t:data-empty-text="wbSwitchEmpty|暂无匹配结果" hidden>
                 <input type="search" class="wb-entity-switcher-input form-input form-input--sm" id="wb-entity-switcher-input" t:placeholder="wbSwitchPh|搜索并切换预览实体…" t:aria-label="wbSwitchEnt|预览实体" autocomplete="off">
                 <div class="wb-entity-switcher-list" id="wb-entity-switcher-list" hidden></div>
             </div>
@@ -194,9 +188,8 @@
 {{if canChat}}
     {{include "block_assistant.html"}}
     {{end}}
-{{if showAI}}
-    <dialog id="wb-ai-draft" aria-labelledby="wb-ai-title" data-stream="/admin/ai/workbench/stream"
-            data-error="{{t("wbAiRetry","无法生成或画布已变化，请重新生成")}}" data-wait="{{t("wbAiWait","正在生成页面…")}}">
+<dialog x-if="showAI" id="wb-ai-draft" aria-labelledby="wb-ai-title" data-stream="/admin/ai/workbench/stream"
+            t:data-error="wbAiRetry|无法生成或画布已变化，请重新生成" t:data-wait="wbAiWait|正在生成页面…">
         <h2 id="wb-ai-title" t="wbAiPage">AI 写页面</h2>
         <label class="wb-field"><span t="wbAiBrief">描述页面目标、读者和已核实的卖点</span>
             <textarea rows="4" maxlength="3000" class="form-textarea"></textarea>
@@ -208,7 +201,6 @@
         <button type="button" class="wb-btn wb-btn-primary" data-apply disabled t="wbAiApply">追加内容并更新 SEO</button>
         <button type="button" class="wb-btn wb-btn-ghost" data-close t="wbAiExit">关闭预览</button>
     </dialog>
-    {{end}}
 
     {* 顶栏语种切换：选完带 lang 查询参数整页重新进入（源在 src/js/ui/workbench_lang.ts） *}
     <script :src='assetURL("/static/js/ui/workbench_lang.js")'></script>
@@ -291,27 +283,27 @@
     <button type="button" id="wb-sidebar-restore" class="wb-sidebar-restore" hidden t:aria-label="wbRestorePanel|恢复编辑面板">›</button>
 
     <div id="wb-editor-labels" hidden
-        data-destinations="{{t("wbEditorDests", "跳转到")}}"
-        data-heading-link="{{t("pageHeadingLink", "选择本页标题")}}"
-        data-preview-first="{{t("wbPreviewFirst", "画布就绪后可选择目标")}}"
-        data-action-list="{{t("wbEditorActList", "查看全部")}}"
-        data-action-authenticated="{{t("wbActionAuthed", "登录后跳转")}}"
-        data-action-back="{{t("wbEditorActBack", "返回购物车")}}"
-        data-action-checkout="{{t("wbActCheckout", "前往结账")}}"
-        data-action-login="{{t("wbActionLogin", "前往登录")}}"
-        data-default-flow="{{t("wbEditorDefFlow", "默认流程")}}"
-        data-current-flow="{{t("wbCurrentFlow", "当前区块内流程")}}"
-        data-target-unavailable="{{t("wbTargetUnavail", "当前目标不可用，请重新选择")}}"
-        data-target-reselect="{{t("wbTgtReselect", "当前跳转目标不可用，请重新选择已发布目标或恢复默认流程。")}}"
-        data-current-target="{{t("wbCurrentTarget", "当前已选目标")}}"
-        data-targets-loading="{{t("wbTargetsLoad", "正在读取已发布目标…")}}"
-        data-targets-failed="{{t("wbTargetsFailed", "目标读取失败，请重试")}}"
-        data-targets-empty="{{t("wbEditorTgtsNil", "尚无已发布目标，请先发布目标页面")}}"
-        data-targets-partial="{{t("wbTargetsPart", "部分目标无法读取；仍可选择已列出的页面。")}}"
-        data-page="{{t("wbEditorPage", "页面")}}"
-        data-presentation="{{t("wbEditorPres", "展示页")}}"
-        data-retry="{{t("wbEditorRetry", "重试")}}"
-        data-preview-label="{{t("wbEditorPrevLbl", "模拟预览")}}"></div>
+        t:data-destinations="wbEditorDests|跳转到"
+        t:data-heading-link="pageHeadingLink|选择本页标题"
+        t:data-preview-first="wbPreviewFirst|画布就绪后可选择目标"
+        t:data-action-list="wbEditorActList|查看全部"
+        t:data-action-authenticated="wbActionAuthed|登录后跳转"
+        t:data-action-back="wbEditorActBack|返回购物车"
+        t:data-action-checkout="wbActCheckout|前往结账"
+        t:data-action-login="wbActionLogin|前往登录"
+        t:data-default-flow="wbEditorDefFlow|默认流程"
+        t:data-current-flow="wbCurrentFlow|当前区块内流程"
+        t:data-target-unavailable="wbTargetUnavail|当前目标不可用，请重新选择"
+        t:data-target-reselect="wbTgtReselect|当前跳转目标不可用，请重新选择已发布目标或恢复默认流程。"
+        t:data-current-target="wbCurrentTarget|当前已选目标"
+        t:data-targets-loading="wbTargetsLoad|正在读取已发布目标…"
+        t:data-targets-failed="wbTargetsFailed|目标读取失败，请重试"
+        t:data-targets-empty="wbEditorTgtsNil|尚无已发布目标，请先发布目标页面"
+        t:data-targets-partial="wbTargetsPart|部分目标无法读取；仍可选择已列出的页面。"
+        t:data-page="wbEditorPage|页面"
+        t:data-presentation="wbEditorPres|展示页"
+        t:data-retry="wbEditorRetry|重试"
+        t:data-preview-label="wbEditorPrevLbl|模拟预览"></div>
 
     {* 草稿数据岛：workbench.js 读取并初始化前端状态机 *}
     {* 媒体库选择器弹层：左树右库（分类筛选），点选回填，支持直接上传 *}

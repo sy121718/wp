@@ -14,11 +14,9 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" :href="listHref" t="cpnActionBack">返回列表</a>
-            {{if .Coupon}}{{if canAccess("/admin/coupons/assign", "POST")}}
-            <button x-drawer-trigger type="button" class="btn btn-ghost"
+            <button x-if=".Coupon" x-can="POST /admin/coupons/assign" x-drawer-trigger type="button" class="btn btn-ghost"
                     :src='queryURL("/admin/coupons/assign-form", "projectId", .SelectedProject, "recordId", .Coupon.ID)'
                     t:title="asnTitle|分配" t="asnAction">分配</button>
-            {{end}}{{end}}
         </div>
     </header>
 
@@ -73,7 +71,7 @@
         {{if len(.Redemptions) == 0}}
         <p class="hint" t="cpnUseEmpty">这张券还没有被核销过。</p>
         {{else}}
-        <p class="hint">{{t("cpnUseTotalLead", "共 ")}}{{.RedemptionTotal}}{{t("cpnUseTotalMid", " 条，下面列出最近 ")}}{{.RedemptionLimit}}{{t("cpnUseTotalTail", " 条。")}}</p>
+        <p class="hint">{{t("cpnUseRange", "共 {total} 条，下面列出最近 {limit} 条。", map("total", .RedemptionTotal, "limit", .RedemptionLimit))}}</p>
         <table x-table class="data-table data-table-wide coupons-page-table">
             <template x-slot="head"><th t="cpnUseColTime">核销时间</th><th t="cpnUseOrderNo">订单号</th><th t="cpnUseColUser">核销人 userId</th><th t="cpnUseDiscount">抵扣金额</th></template>
             <tr x-for="rd in .Redemptions">

@@ -50,9 +50,7 @@
   </span>
   <span class="sky-sbx-meta">
     <span class="sky-sbx-label">{{ .V.Label }}</span>
-    {{ if .V.SubLabel }}
-    <span class="sky-sbx-sub" data-sbx-sub>{{ .V.SubLabel }}</span>
-    {{ end }}
+    <span x-if=".V.SubLabel" class="sky-sbx-sub" data-sbx-sub>{{ .V.SubLabel }}</span>
   </span>
   <span class="sky-sbx-dot" aria-hidden="true"></span>
 </button>

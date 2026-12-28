@@ -123,6 +123,14 @@
       "remark": "admin.masterdata.action.update"
     },
     {
+      "key": "mdChangeCount",
+      "value": "共 {count} 条变更记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
       "key": "mdCol2Changes",
       "value": "变更条数",
       "scope": "admin_ui",
@@ -227,40 +235,8 @@
       "remark": "admin/masterdata_changes.html"
     },
     {
-      "key": "mdCurParenClose",
-      "value": "）",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/masterdata_changes.html"
-    },
-    {
-      "key": "mdCurParenOpen",
-      "value": "（",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/masterdata_changes.html"
-    },
-    {
       "key": "mdCurSnapshot",
       "value": "名称快照 ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/masterdata_changes.html"
-    },
-    {
-      "key": "mdCurTotalPost",
-      "value": " 条变更记录",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/masterdata_changes.html"
-    },
-    {
-      "key": "mdCurTotalPre",
-      "value": "共 ",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -305,6 +281,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.masterdata.entity.product"
+    },
+    {
+      "key": "mdEntityRange",
+      "value": "共 {total} 个实体，本页列出前 {shown} 个 —— 用上面的筛选条件收窄范围。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdEntityType",
+      "value": "{label}（{type}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
     },
     {
       "key": "mdInvCode",
@@ -565,30 +557,6 @@
     {
       "key": "mdTitle",
       "value": "变更记录",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/masterdata_changes.html"
-    },
-    {
-      "key": "mdTruncatedMid",
-      "value": " 个实体，本页列出前 ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/masterdata_changes.html"
-    },
-    {
-      "key": "mdTruncatedPost",
-      "value": " 个 —— 用上面的筛选条件收窄范围。",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/masterdata_changes.html"
-    },
-    {
-      "key": "mdTruncatedPre",
-      "value": "共 ",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

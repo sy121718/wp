@@ -87,9 +87,7 @@
             <button type="submit" class="btn btn-sm" data-requires-js hidden disabled t="taxPubBtn">发布静态页</button>
         </form>
         {{end}}
-        {{if l.Published && l.PublicURL != ""}}
-        <a class="btn btn-sm btn-ghost" :href="l.PublicURL" target="_blank" rel="noopener" t="artsOnline">线上</a>
-        {{end}}
+        <a x-if='l.Published && l.PublicURL != ""' class="btn btn-sm btn-ghost" :href="l.PublicURL" target="_blank" rel="noopener" t="artsOnline">线上</a>
         <form x-if="l.HasCustomLanding && canRebuildPres" data-write data-dirty-guard method="post" action="/admin/product-taxonomy/reset" data-write-target="result"
               data-write-swap="innerHTML" data-write-reload class="form-inline"
               t:data-confirm="taxResetAsk|恢复为模板默认模式？当前分类的自定义可视化落地页将不再使用。">

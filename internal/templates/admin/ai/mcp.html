@@ -23,10 +23,8 @@
 <div class="stack">
     <section x-list-card t:title="aiTokSection|访问令牌">
     <template x-slot="actions">
-        {{if !mineOnly}}
-        <button type="button" class="btn btn-sm" data-drawer-open="#tpl-mcp-endpoint"
+        <button x-if="!mineOnly" type="button" class="btn btn-sm" data-drawer-open="#tpl-mcp-endpoint"
                 t:data-drawer-title="mcpAccessSet|接入设置" t="mcpAccessSet">接入设置</button>
-        {{end}}
         <button x-can="POST /api/ai/token/create" type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-mcp-token-create"
                 t:data-drawer-title="aiTokNewSection|生成新令牌">＋ {{t("aiTokNewSubmit", "生成令牌")}}</button>
     </template>

@@ -1789,24 +1789,16 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artUpdatedVer",
+      "value": "版本 v{version}，最近更新 {time}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
       "key": "artUrlPathLabel",
       "value": "访问路径",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/article_edit.html"
-    },
-    {
-      "key": "artVerMiddle",
-      "value": "，最近更新 ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/article_edit.html"
-    },
-    {
-      "key": "artVersionPre",
-      "value": "版本 v",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2085,8 +2077,8 @@
       "remark": "admin/content/articles.html: 待重建影响面卡标题"
     },
     {
-      "key": "artsStaleLead",
-      "value": "（清单只列了前 ",
+      "key": "artsStaleLimit",
+      "value": "（清单只列了前 {limit} 条，其余只有计数；完整清单请按页面视图逐个查看。）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2099,14 +2091,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content/articles.html: 无待重建页面时空态"
-    },
-    {
-      "key": "artsStaleTail",
-      "value": " 条，其余只有计数；完整清单请按页面视图逐个查看。）",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/content/articles.html: 截断清单说明 ②（拼接段，中英均以空格开头）"
     },
     {
       "key": "artsTabAria",
@@ -2203,14 +2187,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": ""
-    },
-    {
-      "key": "tplArticlesLink",
-      "value": "文章编辑页",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/content_templates.html"
     },
     {
       "key": "tplColActions",
@@ -2381,30 +2357,6 @@
       "remark": "admin/content_templates.html"
     },
     {
-      "key": "tplFooterLead",
-      "value": "商品详情模板的新建 / 发布仍在",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/content_templates.html"
-    },
-    {
-      "key": "tplFooterMiddle",
-      "value": "；文章发布在",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/content_templates.html"
-    },
-    {
-      "key": "tplFooterTail",
-      "value": "。",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/content_templates.html"
-    },
-    {
       "key": "tplHeading",
       "value": "内容模板",
       "scope": "admin_ui",
@@ -2469,16 +2421,24 @@
       "remark": "admin/content_templates.html"
     },
     {
-      "key": "tplProductsLink",
-      "value": "商品列表 → 详情页模板",
+      "key": "tplProjectLabel",
+      "value": "工程",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content_templates.html"
     },
     {
-      "key": "tplProjectLabel",
-      "value": "工程",
+      "key": "tplPublishArt",
+      "value": "发布文章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplPublishProd",
+      "value": "新建或发布商品详情模板",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

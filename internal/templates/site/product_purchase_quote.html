@@ -1,6 +1,6 @@
 {{currency := .Currency}}
 <section data-purchase-quote role="status">
 <p><span t="buyUnitPrice">实际单价</span> {{money(.UnitPrice, currencyPrefix(currency))}} × {{.Quantity}} = {{money(.LineTotal, currencyPrefix(currency))}}</p>
-{{if .Snapshot.TierMinimumQuantity > 0}}<p><span t="buyTierHit">已命中数量档位</span> {{.Snapshot.TierMinimumQuantity}}</p>{{end}}
+<p x-if=".Snapshot.TierMinimumQuantity > 0"><span t="buyTierHit">已命中数量档位</span> {{.Snapshot.TierMinimumQuantity}}</p>
 <ul>{{range _, selection := .Snapshot.Selections}}<li>{{selection.ProductName}} {{selection.VariantLabel}} × {{selection.Quantity}} · {{money(selection.UnitPrice, currencyPrefix(currency))}} · <span t="buyExtra">加价</span> {{money(selection.ExtraPrice, currencyPrefix(currency))}}</li>{{end}}</ul>
 </section>

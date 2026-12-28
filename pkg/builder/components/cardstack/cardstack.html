@@ -3,12 +3,14 @@
     {{- if .V.Hover }} data-cardstack-hover{{ end }}
     {{- if .V.Flipbook }} data-cardstack-flipbook{{ end }}
     {{- if .V.HoverManual }} data-cardstack-hover-manual{{ end }}
-    {{- if .V.Drag }} data-cardstack-drag tabindex="0" role="group" aria-label="{{ t("stackDragAria", "可拖拽旋转的卡片环（左右方向键也可旋转）") }}"{{ end }}
+    {{- if .V.Drag }} data-cardstack-drag{{ end }}
     {{- if .V.Deck }} data-cardstack-deck="{{ .V.DeckIndex }}"
     {{- if .V.DeckStage }} data-deck-layout="stage"{{ end }}
     {{- if .V.DeckClickNext }} data-deck-click="next"{{ end }}
     {{- if .V.DeckLoop }} data-cardstack-loop="1"{{ end }}
-    {{- if .V.DeckVertical }} data-cardstack-deck-axis="y"{{ end }} tabindex="0" role="group" aria-label="{{ t("stackDeckAria", "可滑动切换的卡片堆叠（左右方向键也可切换）") }}"{{ end }}><div class="sky-cardstack-track" data-cardstack-track{{ if .V.ListSemantics }} role="list"{{ end }}>
+    {{- if .V.DeckVertical }} data-cardstack-deck-axis="y"{{ end }}{{ end }}
+    {{- if .V.Drag || .V.Deck }} tabindex="0" role="group"
+    :aria-label='.V.Drag ? t("stackDragAria", "可拖拽旋转的卡片环（左右方向键也可旋转）") : t("stackDeckAria", "可滑动切换的卡片堆叠（左右方向键也可切换）")'{{ end }}><div class="sky-cardstack-track" data-cardstack-track{{ if .V.ListSemantics }} role="list"{{ end }}>
 {{- if .V.Empty }}
     {{- if not .V.HideEmpty -}}
         <p class="sky-cardstack-empty">
@@ -24,7 +26,7 @@
         {{- range idx, group := .V.CardNodes -}}
             <div class="sky-cardstack-card"{{ if .V.ListSemantics }} role="listitem"{{ end }}>
             {{- if .V.Zoom -}}
-                <input type="radio" class="sky-cardstack-toggle" id="{{ .V.ZoomGroup }}-{{ idx }}" name="{{ .V.ZoomGroup }}" aria-label="{{ t("stackZoomAria", "放大这张卡片") }}"><label class="sky-cardstack-zoom-layer" for="{{ .V.ZoomGroup }}-{{ idx }}" aria-hidden="true"></label>
+                <input type="radio" class="sky-cardstack-toggle" id="{{ .V.ZoomGroup }}-{{ idx }}" name="{{ .V.ZoomGroup }}" t:aria-label="stackZoomAria|放大这张卡片"><label class="sky-cardstack-zoom-layer" for="{{ .V.ZoomGroup }}-{{ idx }}" aria-hidden="true"></label>
             {{- end }}
             {{- if .V.Slide -}}
                 <span class="sky-cardstack-page" data-total="{{ .V.PageTotal }}"></span>
@@ -70,7 +72,7 @@
         {{- range idx, child := .Children -}}
             <div class="sky-cardstack-card"{{ if .V.ListSemantics }} role="listitem"{{ end }}>
             {{- if .V.Zoom -}}
-                <input type="radio" class="sky-cardstack-toggle" id="{{ .V.ZoomGroup }}-{{ idx }}" name="{{ .V.ZoomGroup }}" aria-label="{{ t("stackZoomAria", "放大这张卡片") }}"><label class="sky-cardstack-zoom-layer" for="{{ .V.ZoomGroup }}-{{ idx }}" aria-hidden="true"></label>
+                <input type="radio" class="sky-cardstack-toggle" id="{{ .V.ZoomGroup }}-{{ idx }}" name="{{ .V.ZoomGroup }}" t:aria-label="stackZoomAria|放大这张卡片"><label class="sky-cardstack-zoom-layer" for="{{ .V.ZoomGroup }}-{{ idx }}" aria-hidden="true"></label>
             {{- end }}
             {{- if .V.Slide -}}
                 <span class="sky-cardstack-page" data-total="{{ .V.PageTotal }}"></span>
@@ -92,11 +94,11 @@
     {{- end }}
 {{- end }}
 {{- if .V.DeckArrows -}}
-    <button type="button" class="sky-cardstack-arrow sky-cardstack-arrow--prev" data-cardstack-prev aria-label="{{ t("stackPrev", "上一页") }}">{{ .V.PrevIconSVG | raw }}</button><button type="button" class="sky-cardstack-arrow sky-cardstack-arrow--next" data-cardstack-next aria-label="{{ t("stackNext", "下一页") }}">{{ .V.NextIconSVG | raw }}</button>
+    <button type="button" class="sky-cardstack-arrow sky-cardstack-arrow--prev" data-cardstack-prev t:aria-label="stackPrev|上一页">{{ .V.PrevIconSVG | raw }}</button><button type="button" class="sky-cardstack-arrow sky-cardstack-arrow--next" data-cardstack-next t:aria-label="stackNext|下一页">{{ .V.NextIconSVG | raw }}</button>
 {{- end -}}
 </div>
 {{- if .V.Zoom -}}
-    <label class="sky-cardstack-scrim"><input type="radio" class="sky-cardstack-close" name="{{ .V.ZoomGroup }}" id="sky-cs-close-{{ .NodeID }}" aria-label="{{ t("stackCloseZoom", "关闭放大的卡片") }}"></label><label class="sky-cardstack-close-btn" for="sky-cs-close-{{ .NodeID }}" aria-label="{{ t("stackClose", "关闭") }}">{{ .V.CloseIconSVG | raw }}</label>
+    <label class="sky-cardstack-scrim"><input type="radio" class="sky-cardstack-close" name="{{ .V.ZoomGroup }}" id="sky-cs-close-{{ .NodeID }}" t:aria-label="stackCloseZoom|关闭放大的卡片"></label><label class="sky-cardstack-close-btn" for="sky-cs-close-{{ .NodeID }}" t:aria-label="stackClose|关闭">{{ .V.CloseIconSVG | raw }}</label>
 {{- end }}
 {{- if .V.Collection }}
     {{- if not .V.Slide }}

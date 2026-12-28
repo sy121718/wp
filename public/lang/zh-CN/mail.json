@@ -659,14 +659,6 @@
       "remark": "admin/mail/mail_account_result.html"
     },
     {
-      "key": "mailAccPaused",
-      "value": "账号已暂停：",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "mail",
-      "remark": "admin/mail/mail_account_form.html: 风控暂停状态"
-    },
-    {
       "key": "mailAccProvider",
       "value": "投递方式",
       "scope": "admin_ui",
@@ -878,22 +870,6 @@
       "remark": "mail M4: 分群/列表/偏好中心"
     },
     {
-      "key": "mailCampSegCnt",
-      "value": "（约 ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "mail",
-      "remark": "mail M4: 分群/列表/偏好中心"
-    },
-    {
-      "key": "mailCampSegCnt2",
-      "value": " 人）",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "mail",
-      "remark": "mail M4: 分群/列表/偏好中心"
-    },
-    {
       "key": "mailCampSegCol",
       "value": "目标分群",
       "scope": "admin_ui",
@@ -1094,6 +1070,14 @@
       "remark": "mail M4: 分群/列表/偏好中心"
     },
     {
+      "key": "mailPauseReason",
+      "value": "账号已暂停：{reason}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html: 风控暂停状态"
+    },
+    {
       "key": "mailPrefAll",
       "value": "全部退订",
       "scope": "admin_ui",
@@ -1285,13 +1269,6 @@
       "remark": ""
     },
     {
-      "key": "mailSegEdit",
-      "value": "编辑分群：",
-      "scope": "admin_ui",
-      "category": "mail",
-      "remark": ""
-    },
-    {
       "key": "mailSegEmpty",
       "value": "还没有分群",
       "scope": "admin_ui",
@@ -1300,8 +1277,8 @@
       "remark": "mail M4: 分群/列表/偏好中心"
     },
     {
-      "key": "mailSegEst",
-      "value": "预计人数：",
+      "key": "mailSegExpected",
+      "value": "预计人数：{count}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "mail",
@@ -1310,6 +1287,14 @@
     {
       "key": "mailSegHead",
       "value": "联系人分群",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "mail M4: 分群/列表/偏好中心"
+    },
+    {
+      "key": "mailSegMembers",
+      "value": "（约 {count} 人）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "mail",
@@ -3021,14 +3006,6 @@
       "remark": "admin/mail.html"
     },
     {
-      "key": "mlAccEditFull",
-      "value": "编辑发信账号：",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "第四轮后台页面改造新增文案位"
-    },
-    {
       "key": "mlAccEmptyTitle",
       "value": "还没有发信账号",
       "scope": "admin_ui",
@@ -3234,6 +3211,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail.html"
+    },
+    {
+      "key": "mlAllowImport",
+      "value": "这批人已同意接收营销邮件（勾选后置为「已订阅」并记录来源）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
     },
     {
       "key": "mlAutoActionOn",
@@ -4013,13 +3998,6 @@
       "remark": ""
     },
     {
-      "key": "mlCampPlanTtl",
-      "value": "启动活动：",
-      "scope": "admin_ui",
-      "category": "mail",
-      "remark": ""
-    },
-    {
       "key": "mlCampRcptsHead",
       "value": "收件人明细",
       "scope": "admin_ui",
@@ -4080,14 +4058,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlCampSubjLabel",
-      "value": "主题：",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_campaign.html"
     },
     {
       "key": "mlCampsAllSub",
@@ -4520,6 +4490,21 @@
       "remark": "admin.mail.automation_node.delay.label"
     },
     {
+      "key": "mlEditAccount",
+      "value": "编辑发信账号：{name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "mlEditSegment",
+      "value": "编辑分群：{name}",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mlEmailLabel",
       "value": "发邮件",
       "scope": "admin_ui",
@@ -4581,56 +4566,8 @@
       "remark": "admin/mail.html"
     },
     {
-      "key": "mlImpConsLead",
-      "value": "这批人",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
       "key": "mlImpConsSrcPh",
       "value": "例如：2026-09 线下展会收集，已获口头同意",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlImpConsStrong",
-      "value": "已同意",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlImpConsTail",
-      "value": "接收营销邮件（勾选后置为「已订阅」并记录来源）",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlImpUpdLead",
-      "value": "已存在的联系人更新标签（",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlImpUpdStrong",
-      "value": "不会",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlImpUpdTail",
-      "value": "改动他们的同意状态）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -4893,24 +4830,8 @@
       "remark": "admin/mail/mail_contacts.html: 标签筛选占位符"
     },
     {
-      "key": "mlMktProgFailed",
-      "value": " / 失败 ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlMktProgSent",
-      "value": "成功 ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_marketing.html"
-    },
-    {
-      "key": "mlMktProgTarget",
-      "value": " / 目标 ",
+      "key": "mlMktProgress",
+      "value": "成功 {sent} / 失败 {failed} / 目标 {total}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5053,16 +4974,8 @@
       "remark": "admin.mail.automation_canvas.palette.head"
     },
     {
-      "key": "mlRcptNumLead",
-      "value": "（共 ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_campaign.html"
-    },
-    {
-      "key": "mlRcptNumTail",
-      "value": " 条）",
+      "key": "mlRecipientNum",
+      "value": "收件人明细（共 {count} 条）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5157,6 +5070,14 @@
       "remark": "mail.run.condUnknown"
     },
     {
+      "key": "mlRunCount",
+      "value": "共 {count} 个实例。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_automation.html"
+    },
+    {
       "key": "mlRunCtMissing",
       "value": "联系人不存在",
       "scope": "admin_ui",
@@ -5245,22 +5166,6 @@
       "remark": "mail.run.unknownNodeType"
     },
     {
-      "key": "mlRunNumLead",
-      "value": "共 ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_automation.html"
-    },
-    {
-      "key": "mlRunNumTail",
-      "value": " 个实例。",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_automation.html"
-    },
-    {
       "key": "mlRunOutletMiss",
       "value": "节点 {node} 缺少出口 {outlet}",
       "scope": "admin_ui",
@@ -5269,24 +5174,8 @@
       "remark": "mail.run.outletMissing"
     },
     {
-      "key": "mlRunProgDone",
-      "value": "已执行",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_automation_run.html"
-    },
-    {
-      "key": "mlRunProgMid",
-      "value": " / 流程共",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/mail_automation_run.html"
-    },
-    {
-      "key": "mlRunProgTail",
-      "value": " 个节点",
+      "key": "mlRunProgress",
+      "value": "已执行 {done} / 流程共 {total} 个节点",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5632,12 +5521,43 @@
       "remark": ""
     },
     {
+      "key": "mlStartCampaign",
+      "value": "启动活动：{name}",
+      "scope": "admin_ui",
+      "category": "mail",
+      "remark": ""
+    },
+    {
+      "key": "mlSubjectValue",
+      "value": "主题：{subject}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_campaign.html"
+    },
+    {
+      "key": "mlTagsOnly",
+      "value": "已存在的联系人更新标签（不会改动他们的同意状态）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail_marketing.html"
+    },
+    {
       "key": "mlTestCfg",
       "value": "测试邮件发送失败（配置问题，需人工处理），详情见服务端日志。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "mail test send failed: configuration problem"
+    },
+    {
+      "key": "mlTestFrom",
+      "value": "测试发送 · {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/mail.html"
     },
     {
       "key": "mlTestMailHtml",

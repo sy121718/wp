@@ -23,10 +23,10 @@
         <input x-field t:label="mlImportConsSrc|同意来源" class="form-input" id="mk-import-consent-source" type="text" name="consent_source" t:placeholder="mlImpConsSrcPh|例如：2026-09 线下展会收集，已获口头同意">
       </div>
       <div class="form-field">
-        <label class="checkbox"><input type="checkbox" name="consent_declared" value="1"> {{ t("mlImpConsLead", "这批人") }}<strong t="mlImpConsStrong">已同意</strong>{{ t("mlImpConsTail", "接收营销邮件（勾选后置为「已订阅」并记录来源）") }}</label>
+        <label class="checkbox"><input type="checkbox" name="consent_declared" value="1"> <span t="mlAllowImport">这批人已同意接收营销邮件（勾选后置为「已订阅」并记录来源）</span></label>
       </div>
       <div class="form-field">
-        <label class="checkbox"><input type="checkbox" name="update_existing" value="1"> {{ t("mlImpUpdLead", "已存在的联系人更新标签（") }}<strong t="mlImpUpdStrong">不会</strong>{{ t("mlImpUpdTail", "改动他们的同意状态）") }}</label>
+        <label class="checkbox"><input type="checkbox" name="update_existing" value="1"> <span t="mlTagsOnly">已存在的联系人更新标签（不会改动他们的同意状态）</span></label>
       </div>
       <textarea x-field t:label="mlImportContent|内容" wide class="form-textarea" id="mk-import-content" name="content" rows="10" t:placeholder="mlImportCntPh|a@example.com&#10;b@example.com&#10;或 CSV：email,name,tags"></textarea>
       <div x-form-actions form="contact-import-form" :cancel-href="cancel" :allowed='canAccess("/api/mail/contact/import", "POST")' t:cancel-label="uiActionCancel|取消" t:save-label="mlImportSubmit|导入"></div>

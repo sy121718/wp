@@ -35,15 +35,15 @@
         <span class="sky-selector-variant-compare">{{ vo.ComparePrice }}</span>
     {{- end }}
     {{- if vo.PriceFactsURL -}}
-        <span class="sky-selector-live" data-site-product data-site-view="variantPrice" data-site-read="{{ vo.PriceFactsURL }}" data-variant-id="{{ vo.ID }}" data-price="{{ vo.PriceCents }}" data-currency="{{ .V.Currency }}" data-label-delisted="{{ t("lpxdelisted", "该规格已下架，以结算为准") }}" data-label-updated="{{ t("lpxupdated", "价格已更新为 %s，以结算为准") }}" aria-live="polite"></span>
+        <span class="sky-selector-live" data-site-product data-site-view="variantPrice" data-site-read="{{ vo.PriceFactsURL }}" data-variant-id="{{ vo.ID }}" data-price="{{ vo.PriceCents }}" data-currency="{{ .V.Currency }}" t:data-label-delisted="lpxdelisted|该规格已下架，以结算为准" t:data-label-updated="lpxupdated|价格已更新为 %s，以结算为准" aria-live="polite"></span>
     {{- end }}
     {{- if showStock -}}
         <span class="sky-selector-stock"
-            {{- if vo.StockFactsURL }} data-site-product data-site-view="variantStock" data-site-read="{{ vo.StockFactsURL }}" data-site-poll="60" data-variant-id="{{ vo.ID }}" data-label-unknown="{{ t("stockcheckout", "以结算时库存为准") }}" data-label-out="{{ t("stockout", "暂时缺货") }}" data-label-low="{{ t("stocklow", "仅剩 %d 件") }}" data-label-in="{{ t("stockin", "库存充足") }}" aria-live="polite"{{ end }}>{{ fallback }}</span>
+            {{- if vo.StockFactsURL }} data-site-product data-site-view="variantStock" data-site-read="{{ vo.StockFactsURL }}" data-site-poll="60" data-variant-id="{{ vo.ID }}" t:data-label-unknown="stockcheckout|以结算时库存为准" t:data-label-out="stockout|暂时缺货" t:data-label-low="stocklow|仅剩 %d 件" t:data-label-in="stockin|库存充足" aria-live="polite"{{ end }}>{{ fallback }}</span>
     {{- end -}}
     </div>
 {{- end -}}
 </div>
-<p data-variant-unavailable role="status" data-no-match="{{ t("ErrCartVarMiss", "规格不存在或已下架") }}" data-no-stock="{{ t("stockout", "暂时缺货") }}" hidden></p>
-{{ else }}{{ if .V.HasEmpty }}<p class="sky-selector-empty">{{ .V.EmptyText }}</p>{{ end }}{{ end }}
+<p data-variant-unavailable role="status" t:data-no-match="ErrCartVarMiss|规格不存在或已下架" t:data-no-stock="stockout|暂时缺货" hidden></p>
+{{ else }}<p x-if=".V.HasEmpty" class="sky-selector-empty">{{ .V.EmptyText }}</p>{{ end }}
 </div>

@@ -22,10 +22,8 @@
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canAssign}}
 <div class="stack">
-    {{if .ImpactNote && !.ImpactNote.Empty()}}
-    <div x-alert tone="warning" live="assertive">{{if len(.ImpactNote.Args) > 0}}{{t(.ImpactNote.Key, .ImpactNote.Fallback, .ImpactNote.Args)}}{{else}}{{t(.ImpactNote.Key, .ImpactNote.Fallback)}}{{end}}</div>
-    {{end}}
-    <p x-if="selectedProject" class="stat-note">{{t("tplFooterLead", "商品详情模板的新建 / 发布仍在")}} <a href="{{ route("admin.product.index", "project", selectedProject) }}" t="tplProductsLink">商品列表 → 详情页模板</a>{{t("tplFooterMiddle", "；文章发布在")}} <a href="{{ route("admin.content.index", "project", selectedProject) }}" t="tplArticlesLink">文章编辑页</a>{{t("tplFooterTail", "。")}}</p>
+    <div x-if=".ImpactNote && !.ImpactNote.Empty()" x-alert tone="warning" live="assertive">{{if len(.ImpactNote.Args) > 0}}{{t(.ImpactNote.Key, .ImpactNote.Fallback, .ImpactNote.Args)}}{{else}}{{t(.ImpactNote.Key, .ImpactNote.Fallback)}}{{end}}</div>
+    <p x-if="selectedProject" class="stat-note"><a href="{{ route("admin.product.index", "project", selectedProject) }}" t="tplPublishProd">新建或发布商品详情模板</a> · <a href="{{ route("admin.content.index", "project", selectedProject) }}" t="tplPublishArt">发布文章</a></p>
     {{cat := .Category ?? ""}}
     <div x-filter-links role="navigation" name="category" :value='cat == "all" ? "" : cat'
          :url='queryURL(base, "project", selectedProject)' t:aria-label="tplHeading|内容模板">
@@ -73,9 +71,7 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        {{if selectedProject && canCreate}}
-        <a class="btn btn-sm btn-primary" href="{{ route("admin.contenttemplate.contentTemplatesNew", "project", selectedProject) }}">＋ {{t("tplNewBtn", "新建模板")}}</a>
-        {{end}}
+        <a x-if="selectedProject && canCreate" class="btn btn-sm btn-primary" href="{{ route("admin.contenttemplate.contentTemplatesNew", "project", selectedProject) }}">＋ {{t("tplNewBtn", "新建模板")}}</a>
     </template>
         <form x-if="canBulk" id="ct-bulk-form" data-write method="post" action="/api/contenttemplate/delete"
               data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
@@ -83,11 +79,9 @@
         <p data-write-status role="status" aria-live="polite" hidden></p>
         <noscript><p t="tplWriteNoJs">启用和删除内容模板需要 JavaScript。</p></noscript>
         {{csrfField()}}
-        {{if .TemplateCount > 0}}
-        <div x-bulk-bar>
+        <div x-if=".TemplateCount > 0" x-bulk-bar>
             <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="tplBulkDelAsk|删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。" t="uiBulkDelete">批量删除</button>
         </div>
-        {{end}}
         </form>
         <table x-table check-form="ct-bulk-form" class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions" t:actionsLabel="tplColActions|操作" t:ariaLabel="tplTableAria|内容模板列表">
 <template x-slot="head">
@@ -121,8 +115,8 @@
                         {{if tpl.IsStructure}}<span x-badge tone="info">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
                         <span class="text-mute text-sm">{{t("tplRoleLabel", "角色")}}：{{t(tpl.Role.Key, tpl.Role.Fallback)}}</span>
                         {{if tpl.HasConditions}}
-                        {{condText := joinNonEmpty(" · ", tpl.CondCategoryCount > 0 ? sprintf("%v(%v)", t("tplCondCat", "分类"), tpl.CondCategoryCount) : "", tpl.CondBrandCount > 0 ? sprintf("%v(%v)", t("tplCondBrand", "品牌"), tpl.CondBrandCount) : "", tpl.CondTagCount > 0 ? sprintf("%v(%v)", t("tplCondTags", "标签"), tpl.CondTagCount) : "")}}
-                        <div class="text-sm"><span x-badge tone="mute">{{sprintf("%v %v · P%v", t("tplCondBadge", "条件"), condText, tpl.Priority)}}</span></div>
+                        {{condText := joinNonEmpty(" · ", tpl.CondCategoryCount > 0 ? t("tplCatCount", "分类({count})", map("count", tpl.CondCategoryCount)) : "", tpl.CondBrandCount > 0 ? t("tplBrandCount", "品牌({count})", map("count", tpl.CondBrandCount)) : "", tpl.CondTagCount > 0 ? t("tplTagCount", "标签({count})", map("count", tpl.CondTagCount)) : "")}}
+                        <div class="text-sm"><span x-badge tone="mute">{{t("tplCondPriority", "条件 {conditions} · P{priority}", map("conditions", condText, "priority", tpl.Priority))}}</span></div>
                         {{end}}
                     </td>
                     <td t:data-label="tplColRevision|版本">v{{tpl.DraftVersion}}</td>
@@ -172,16 +166,12 @@
                         {{else if canUpdate}}
                         <span class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}" t="tplNoVisualEdit">无可视化编辑入口</span>
                         {{end}}
-                        {{if canAssign}}
-                        <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                        <button x-if="canAssign" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                                 :src='queryURL("/admin/content-templates/assign-form", "projectId", selectedProject, "recordId", tpl.ID)'
                                 t:title="asnTitle|分配" t="asnAction">分配</button>
-                        {{end}}
-                        {{if canUpdate && !tpl.IsStructure}}
-                        <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                        <button x-if="canUpdate && !tpl.IsStructure" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                                 :src='queryURL("/admin/content-templates/conditions-form", "projectId", selectedProject, "id", tpl.ID)'
                                 t:title="tplCondEdit|分发条件" t="tplCondEdit">分发条件</button>
-                        {{end}}
                     </td>
                 </tr>
                 {{end}}

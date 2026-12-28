@@ -33,7 +33,7 @@
     {{- else -}}
         {{ t("cartlabel", "购物车") }}
     {{- end -}}
-    </h2><button type="button" class="sky-cart-drawer-close btn btn-ghost btn-icon" data-cart-close aria-label="{{ t("navActClose", "关闭") }}">&times;</button></div>
+    </h2><button type="button" class="sky-cart-drawer-close btn btn-ghost btn-icon" data-cart-close t:aria-label="navActClose|关闭">&times;</button></div>
 {{- end }}
 {{- include "site_cart" . -}}
 </div></details>

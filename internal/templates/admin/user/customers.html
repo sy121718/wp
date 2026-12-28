@@ -125,10 +125,8 @@
     <section x-list-card>
  <template x-slot="actions">
  <p data-write-status role="status" aria-live="polite"></p>
-        {{if canCreate}}
-        <button x-drawer-trigger class="btn btn-sm btn-primary" type="button" size="wide"
+        <button x-if="canCreate" x-drawer-trigger class="btn btn-sm btn-primary" type="button" size="wide"
                 src="/admin/customers/new" t:title="custCreate|新建客户">＋ <span t="custCreate">新建客户</span></button>
-        {{end}}
  </template>
         {{if canAccess("/api/user/customer/export", "GET")}}
         {{yield listExport(url="/admin/customers/export") content}}
@@ -158,20 +156,16 @@
  <noscript><p t="custWriteNoJs">修改客户状态和解除锁定需要 JavaScript。</p></noscript>
             {{csrfField()}}
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
-            {{if len(rows) > 0}}
-            <div x-bulk-bar>
+            <div x-if="len(rows) > 0" x-bulk-bar>
                 {* 提交按钮携带目标状态，解除锁定用 formaction 切换端点。 *}
                 {{if canBulkStatus}}
                 <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="1" t:confirm="custBulkOnAsk|批量启用选中的客户？" t="custBulkEnable">批量启用</button>
                 <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="0" t:confirm="custBulkOffAsk|批量停用选中的客户？" t="custBulkDisable">批量停用</button>
                 {{end}}
-                {{if canBulkUnlock}}
-                <button x-bulk-btn type="submit" class="btn btn-sm" data-write-reload
+                <button x-if="canBulkUnlock" x-bulk-btn type="submit" class="btn btn-sm" data-write-reload
                         formaction="/api/customer/bulk-unlock" data-write-target="#customers-bulk-result" data-write-swap="innerHTML"
                         t:confirm="custBulkUnlAsk|批量解除锁定选中的客户？" t="custBulkUnl">批量解除锁定</button>
-                {{end}}
             </div>
-            {{end}}
         {{end}}
             <table x-table class="data-table data-table-wide customers-page-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="custColActions|操作" t:ariaLabel="custListAria|客户列表">
 <template x-slot="head">
@@ -223,7 +217,7 @@
                     {* 状态档与标签在 customer_badges.html 的 customerStatusBadge（详情页同一份）：
                        服务端只给状态值与「标签 key + 兜底」，未知取值落 mute。 *}
                     {{yield customerStatusBadge(status=r.Status, labelKey=r.StatusLabelKey, labelFallback=r.StatusLabelFallback)}}
-                    <div x-if="r.Locked" class="hint"><span x-badge tone="warn" t="custStLocked">已锁定</span>{{t("custLockedUntil", " 至 ")}}{{dateTime(r.LockedUntil)}}</div>
+                    <div x-if="r.Locked" class="hint"><span x-badge tone="warn" t="custStLocked">已锁定</span>{{t("custLockedTo", " 至 {time}", map("time", dateTime(r.LockedUntil)))}}</div>
                 </td>
                 <td t:data-label="custLastLogin|最近登录">
                     {{textOr(dateTime(r.LastLoginTime), "—")}}
@@ -234,12 +228,8 @@
                     <div class="hint">{{r.RegisterIP}}{{if r.RegisterLocation}} · {{r.RegisterLocation}}{{end}}</div>
                 </td>
                 <td x-row-actions>
-                    {{if canStatus && r.Actionable}}
-                    <button data-requires-js hidden type="submit" form="customer-status-{{r.ID}}" class="btn btn-sm">{{if r.NextStatus == 0}}{{t("custActionOff", "停用")}}{{else}}{{t("custActionOn", "启用")}}{{end}}</button>
-                    {{end}}
-                    {{if canUnlock && r.CanUnlock}}
-                    <button data-requires-js hidden type="submit" form="customer-unlock-{{r.ID}}" class="btn btn-sm" t="custUnlock">解除锁定</button>
-                    {{end}}
+                    <button x-if="canStatus && r.Actionable" data-requires-js hidden type="submit" form="customer-status-{{r.ID}}" class="btn btn-sm">{{if r.NextStatus == 0}}{{t("custActionOff", "停用")}}{{else}}{{t("custActionOn", "启用")}}{{end}}</button>
+                    <button x-if="canUnlock && r.CanUnlock" data-requires-js hidden type="submit" form="customer-unlock-{{r.ID}}" class="btn btn-sm" t="custUnlock">解除锁定</button>
                 </td>
             </tr>
             {{end}}
@@ -258,14 +248,12 @@
             <input type="hidden" name="customerId" :value="r.ID">
             <input type="hidden" name="status" :value="r.NextStatus">
         </form>
-        {{if canUnlock && r.CanUnlock}}
-        <form id="customer-unlock-{{r.ID}}" class="hidden-form" data-write method="post" action="/api/customer/unlock"
+        <form x-if="canUnlock && r.CanUnlock" id="customer-unlock-{{r.ID}}" class="hidden-form" data-write method="post" action="/api/customer/unlock"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div>
             {{csrfField()}}
             <input type="hidden" name="customerId" :value="r.ID">
         </form>
-        {{end}}
         {{end}}
         {{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>

@@ -1,5 +1,5 @@
 {{ if .V.HasLinks -}}
-    <nav class="{{ .Classes }} sky-lang" aria-label="{{ t("siteLangsLabel", "语言") }}">
+    <nav class="{{ .Classes }} sky-lang" t:aria-label="siteLangsLabel|语言">
     {{- if .V.IsDropdown -}}
         <details class="sky-lang-dd"><summary class="sky-lang-dd-btn">
         {{- if .V.GlobeIcon -}}

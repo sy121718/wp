@@ -1,10 +1,10 @@
 {{p := .Total}}
 {{cur := currencyPrefix(.Currency)}}
 <div class="stat-grid">
-    <div x-stat t:label="owNetSales|净销售额" :value="money(p.Revenue, cur)" :note='sprintf("%s %v", t("owDoneCount", "完结单数"), p.Orders)'></div>
+    <div x-stat t:label="owNetSales|净销售额" :value="money(p.Revenue, cur)" :note='t("owOrdersDone", "完结单数 {count}", map("count", p.Orders))'></div>
     <div x-stat t:label="owAov|平均客单价" :value="money(p.AOV, cur)"></div>
     <div x-stat t:label="owTotalCost|总成本" :value="money(p.TotalCost, cur)"></div>
-    <div x-stat t:label="owProfit|订单利润" :value="money(p.Profit, cur)" :note='sprintf("%s %s · %s %s", t("owMargin", "毛利率"), percent(p.Margin, 2), t("owCostReturn", "成本回报率"), percent(p.CostReturn, 2))'></div>
+    <div x-stat t:label="owProfit|订单利润" :value="money(p.Profit, cur)" :note='t("owProfitRatios", "毛利率 {margin} · 成本回报率 {return}", map("margin", percent(p.Margin, 2), "return", percent(p.CostReturn, 2)))'></div>
     <div x-stat t:label="owAdjustments|完结后售后调整" :value="money(p.Adjustments, cur)"></div>
     <div x-stat t:label="owNetProfit|真实净利" :value="money(p.NetProfit, cur)"></div>
 </div>

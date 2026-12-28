@@ -18,12 +18,10 @@
 {{baseHref := route("admin.product.tags", "project", selectedProject)}}
 
 <div class="stack">
-    {{if canRecalc}}
-    <form data-write data-dirty-guard method="post" action="/api/product/tag/recalc" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="tag-recalc-all" class="hidden-form">
+    <form x-if="canRecalc" data-write data-dirty-guard method="post" action="/api/product/tag/recalc" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="tag-recalc-all" class="hidden-form">
         <input type="hidden" name="projectId" :value="selectedProject">
         <div data-write-result></div>
     </form>
-    {{end}}
 
     <section x-list-filter>
             <form method="get" action="/admin/product-tags" class="filter-fields" data-auto-filter>
@@ -35,23 +33,17 @@
 
             <section x-list-card>
             <template x-slot="actions">
-                {{if len(.Scope.Projects) > 1}}
-                <form class="page-context form-inline" method="get" action="/admin/product-tags">
+                <form x-if="len(.Scope.Projects) > 1" class="page-context form-inline" method="get" action="/admin/product-tags">
                     <select x-field filter sr-only t:label="tagProjAria|站点工程" class="form-select" id="tags-project" name="project" data-auto-submit :value="selectedProject">
                         <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
                     </select>
                 </form>
-                {{end}}
-                {{if canRecalc}}
-                <button data-requires-js hidden type="submit" form="tag-recalc-all" class="btn btn-sm" t="tagRecalcAll">重算本工程全部自动标签</button>
-                {{end}}
+                <button x-if="canRecalc" data-requires-js hidden type="submit" form="tag-recalc-all" class="btn btn-sm" t="tagRecalcAll">重算本工程全部自动标签</button>
                 <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-tag-rules"
                         data-drawer-size="wide" t:data-drawer-title="tagRulesTitle|内置规则类型" t="tagRulesTitle">内置规则类型</button>
-                {{if canCreate}}
-                <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                         :src='route("admin.product.tagsNew", "project", selectedProject, "drawer", "1")'
                         t:title="tagNewTitle|新建标签">＋ <span t="tagNewTitle">新建标签</span></button>
-                {{end}}
             </template>
 
                 {{if canBulk}}
@@ -61,11 +53,9 @@
                     <p class="form-hint" t:data-bulk-none="tagBulkNoneSel|没有勾选任何标签，列表未改动。" role="status" hidden></p>
                     <p class="form-hint" data-write-status role="status" hidden></p>
 
-                    {{if canBulk && len(.Result.Items) > 0}}
-                    <div x-bulk-bar>
+                    <div x-if="canBulk && len(.Result.Items) > 0" x-bulk-bar>
                         <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="tagBulkConfirm|删除选中的标签？商品上的这些标签会被一并解绑。" t="uiBulkDel">批量删除</button>
                     </div>
-                    {{end}}
 
                 {{end}}
                     <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="tagActions|操作" t:ariaLabel="tagListTitle|标签列表">
@@ -114,15 +104,9 @@
                                 </td>
                                 <td t:data-label="tagRecalcAt|重算时间">{{if tag.RecalcAt.TimeOrZero()}}{{dateTime(tag.RecalcAt)}}{{else}}{{t("tagRecalcNone", "未按规则重算过")}}{{end}}</td>
                                 <td x-row-actions>
-                                    {{if canUpdate}}
-                                    <a class="btn btn-sm" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID) }}" t="uiActEdit">编辑</a>
-                                    {{end}}
-                                    {{if canRecalc && tag.CanRecalc}}
-                                    <button data-requires-js hidden type="submit" form="tag-recalc-{{tag.ID}}" class="btn btn-sm" t="tagListRecalc">重算</button>
-                                    {{end}}
-                                    {{if canDelete}}
-                                    <button data-requires-js hidden type="submit" form="tag-del-{{tag.ID}}" class="btn btn-sm btn-danger" t="uiActDel">删除</button>
-                                    {{end}}
+                                    <a x-if="canUpdate" class="btn btn-sm" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID) }}" t="uiActEdit">编辑</a>
+                                    <button x-if="canRecalc && tag.CanRecalc" data-requires-js hidden type="submit" form="tag-recalc-{{tag.ID}}" class="btn btn-sm" t="tagListRecalc">重算</button>
+                                    <button x-if="canDelete" data-requires-js hidden type="submit" form="tag-del-{{tag.ID}}" class="btn btn-sm btn-danger" t="uiActDel">删除</button>
                                 </td>
                             </tr>
                             {{end}}
@@ -166,21 +150,17 @@
 
     {{if hasActions}}
     {{range _, tag := .Result.Items}}
-    {{if canRecalc && tag.CanRecalc}}
-    <form data-write data-dirty-guard method="post" action="/api/product/tag/recalc" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="tag-recalc-{{tag.ID}}" class="hidden-form">
+    <form x-if="canRecalc && tag.CanRecalc" data-write data-dirty-guard method="post" action="/api/product/tag/recalc" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="tag-recalc-{{tag.ID}}" class="hidden-form">
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="tagId" :value="tag.ID">
         <div data-write-result></div>
     </form>
-    {{end}}
-    {{if canDelete}}
-    <form data-write data-dirty-guard method="post" action="/api/product/tag/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="tag-del-{{tag.ID}}" class="hidden-form"
+    <form x-if="canDelete" data-write data-dirty-guard method="post" action="/api/product/tag/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="tag-del-{{tag.ID}}" class="hidden-form"
           t:data-confirm="tagDelConfirm|删除该标签？商品上的这个标签会被一并解绑。">
         <div data-write-result></div>
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="id" :value="tag.ID">
     </form>
-    {{end}}
     {{end}}
     {{end}}
 </div>

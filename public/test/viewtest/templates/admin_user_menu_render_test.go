@@ -23,6 +23,7 @@ func TestAdminUserMenuRendersThreeAccountEntries(t *testing.T) {
 		"data-user-menu",
 		"admin@example.com",
 		`href="/admin/my/profile"`,
+		`href="/admin/my/ai-tokens"`,
 		`href="/admin/my/password"`,
 		`method="post" action="/admin/logout"`,
 		`data-write-next="/admin/login"`,

@@ -96,6 +96,6 @@
 
 {{block opSample(signal)}}
 {{if signal.HasValue}}{{yield opValue(signal=signal, value=signal.Value)}}{{else}}—{{end}}
-{{if signal.From}}<small>{{signal.From}}{{if signal.To && signal.From != signal.To}} – {{signal.To}}{{end}}</small>{{end}}
-{{if signal.HasSample}}<small>{{t("opSample", "样本量")}} {{signal.Sample}}</small>{{end}}
+<small x-if="signal.From">{{signal.From}}{{if signal.To && signal.From != signal.To}} – {{signal.To}}{{end}}</small>
+<small x-if="signal.HasSample">{{t("opSample", "样本量")}} {{signal.Sample}}</small>
 {{end}}

@@ -307,16 +307,8 @@
       "remark": "admin/navigations.html"
     },
     {
-      "key": "navDelPrefix",
-      "value": "确定删除「",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/navigations.html"
-    },
-    {
-      "key": "navDelSuffix",
-      "value": "」？它的子菜单项会一并删除。",
+      "key": "navDeleteAsk",
+      "value": "确定删除「{title}」？它的子菜单项会一并删除。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -523,24 +515,16 @@
       "remark": "admin/navigations.html"
     },
     {
-      "key": "navParentPrefix",
-      "value": "放到「",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/navigations.html"
-    },
-    {
-      "key": "navParentSuffix",
-      "value": "」下",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/navigations.html"
-    },
-    {
       "key": "navPathHint",
       "value": "链接，如 /about",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/navigations.html"
+    },
+    {
+      "key": "navPlaceUnder",
+      "value": "放到「{title}」下",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

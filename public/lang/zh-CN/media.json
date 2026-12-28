@@ -499,6 +499,14 @@
       "remark": "admin.media.fieldDescription"
     },
     {
+      "key": "medFileLimit",
+      "value": "单文件上限：{size}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.upload.maxSize"
+    },
+    {
       "key": "medFileSize",
       "value": "体积",
       "scope": "admin_ui",
@@ -513,6 +521,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media/media.html: search field label"
+    },
+    {
+      "key": "medFormats",
+      "value": "允许格式：{types}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.media.upload.allowed"
     },
     {
       "key": "medHeading",
@@ -1019,14 +1035,6 @@
       "remark": "admin.media.uncategorized"
     },
     {
-      "key": "medUplAllow",
-      "value": "允许格式：",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin.media.upload.allowed"
-    },
-    {
       "key": "medUplAllowAny",
       "value": "不限",
       "scope": "admin_ui",
@@ -1041,14 +1049,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media.html"
-    },
-    {
-      "key": "medUplMaxSize",
-      "value": "单文件上限：",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin.media.upload.maxSize"
     },
     {
       "key": "medUpload",

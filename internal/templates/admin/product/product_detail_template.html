@@ -93,9 +93,7 @@
         </dl>
         <div class="action-row">
             <a class="btn btn-ghost" href="{{ route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "product") }}" t="tplManageList">管理模板</a>
-            {{if canCreateTemplate}}
-            <a class="btn btn-ghost" href="{{ route("admin.product.templatesNew", "project", selectedProject, "product", .Product.ID) }}">＋ {{ t("tplNamedNew", "新建命名模板") }}</a>
-            {{end}}
+            <a x-if="canCreateTemplate" class="btn btn-ghost" href="{{ route("admin.product.templatesNew", "project", selectedProject, "product", .Product.ID) }}">＋ {{ t("tplNamedNew", "新建命名模板") }}</a>
             <a class="btn btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug) }}" t="pPubTitle">发布记录</a>
         </div>
     </section>
@@ -139,17 +137,15 @@
         <form x-if="canPublish" data-write data-dirty-guard method="post" action="/api/product/detail-template/publish" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-stack">
             <div data-write-result></div>
             <input type="hidden" name="projectId" :value="selectedProject">
-            {{if not hasSites}}<input x-if='selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">{{end}}
+            <input x-if='!hasSites && selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
             <input type="hidden" name="productId" :value=".Product.ID">
             <div class="form-inline">
-                {{if hasSites}}
-                <label>{{ t("siteFilterLabel", "站点") }}
+                <label x-if="hasSites">{{ t("siteFilterLabel", "站点") }}
                     <select class="form-select" name="siteId" t:aria-label="siteFilterLabel|站点" required :value="selectedSiteID">
                         <option x-if='selectedSiteID == ""' value="" t="siteSelectReq">请选择站点</option>
                         <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
                     </select>
                 </label>
-                {{end}}
                 <label>{{ t("tplUseTpl", "使用模板") }}
                     <select class="form-select" name="templateId" t:aria-label="tplUseTpl|使用模板" :value="defaultID">
                         <option x-for="tpl in .Templates" :value="tpl.ID">

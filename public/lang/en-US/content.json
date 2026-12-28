@@ -1789,24 +1789,16 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artUpdatedVer",
+      "value": "Version v{version}, last updated {time}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/article_edit.html"
+    },
+    {
       "key": "artUrlPathLabel",
       "value": "Public path",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/article_edit.html"
-    },
-    {
-      "key": "artVerMiddle",
-      "value": ", last updated ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/article_edit.html"
-    },
-    {
-      "key": "artVersionPre",
-      "value": "Version v",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2085,8 +2077,8 @@
       "remark": "admin/content/articles.html: 待重建影响面卡标题"
     },
     {
-      "key": "artsStaleLead",
-      "value": "(the list shows only the first ",
+      "key": "artsStaleLimit",
+      "value": "(the list shows only the first {limit} items; the rest are counted only. Walk the page list to see the full set.)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2099,14 +2091,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content/articles.html: 无待重建页面时空态"
-    },
-    {
-      "key": "artsStaleTail",
-      "value": " items; the rest are counted only. Walk the page list to see the full set.)",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/content/articles.html: 截断清单说明 ②（拼接段，中英均以空格开头）"
     },
     {
       "key": "artsTabAria",
@@ -2203,14 +2187,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": ""
-    },
-    {
-      "key": "tplArticlesLink",
-      "value": "the article edit page",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/content_templates.html"
     },
     {
       "key": "tplColActions",
@@ -2381,30 +2357,6 @@
       "remark": "admin/content_templates.html"
     },
     {
-      "key": "tplFooterLead",
-      "value": "Product detail templates are still created and published on",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/content_templates.html"
-    },
-    {
-      "key": "tplFooterMiddle",
-      "value": "; articles are published on",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/content_templates.html"
-    },
-    {
-      "key": "tplFooterTail",
-      "value": ".",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/content_templates.html"
-    },
-    {
       "key": "tplHeading",
       "value": "Content templates",
       "scope": "admin_ui",
@@ -2469,16 +2421,24 @@
       "remark": "admin/content_templates.html"
     },
     {
-      "key": "tplProductsLink",
-      "value": "Products → Detail page templates",
+      "key": "tplProjectLabel",
+      "value": "Project",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/content_templates.html"
     },
     {
-      "key": "tplProjectLabel",
-      "value": "Project",
+      "key": "tplPublishArt",
+      "value": "Publish articles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/content_templates.html"
+    },
+    {
+      "key": "tplPublishProd",
+      "value": "Create or publish product detail templates",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

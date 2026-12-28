@@ -36,19 +36,14 @@
   <section x-list-card>
   <template x-slot="actions">
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}" t="mlCampsHeading">群发活动</a>
-      {{if canSaveContact}}
-      <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.contactsNew") }}">＋ {{ t("mlCtFormNew", "新建联系人") }}</a>
-      {{end}}
-      {{if canImportContact}}
-      <a class="btn btn-sm" href="{{ route("admin.mail.contactsImport") }}">＋ {{ t("mlImportHeading", "导入联系人") }}</a>
-      {{end}}
+      <a x-if="canSaveContact" class="btn btn-sm btn-primary" href="{{ route("admin.mail.contactsNew") }}">＋ {{ t("mlCtFormNew", "新建联系人") }}</a>
+      <a x-if="canImportContact" class="btn btn-sm" href="{{ route("admin.mail.contactsImport") }}">＋ {{ t("mlImportHeading", "导入联系人") }}</a>
   </template>
 
     {{if canBulk}}
     <form id="contacts-ids" method="post" data-list-bulk>
       {{csrfField()}}
-      {{if len(.Contacts) > 0}}
-      <div x-bulk-bar>
+      <div x-if="len(.Contacts) > 0" x-bulk-bar>
         {{if canUpdateContact}}
         <select form="contacts-status" class="form-select" name="status" t:aria-label="mlCtStTarget|目标状态" required>
           <option value="" t="mlCtStPick">（选择目标状态）</option>
@@ -58,18 +53,15 @@
         </select>
         <button x-bulk-btn type="submit" form="contacts-status" class="btn btn-sm" t:confirm="mlMktBulkStAsk|把选中的联系人改为所选状态？改成「退订」会同时写入抑制名单，之后不会再被群发到。" t="mlMktBulkStSend">批量改状态</button>
         {{end}}
-        {{if canDeleteContact}}
-        <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" form="contacts-delete"
+        <button x-if="canDeleteContact" x-bulk-btn type="submit" class="btn btn-sm btn-danger" form="contacts-delete"
                 t:confirm="mlMktBulkDelAsk|删除选中的联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。" t="uiBulkDelete">批量删除</button>
-        {{end}}
         {{if canTagContact}}
         <input class="form-input" type="text" form="contacts-tag" name="add" t:aria-label="mlMktBulkTagAdd|加上标签" t:placeholder="mlBulkTagAddPh|加上标签：vip,华南">
         <input class="form-input" type="text" form="contacts-tag" name="remove" t:aria-label="mlMktBulkTagRm|去掉标签" t:placeholder="mlBulkTagDelPh|去掉标签：vip">
         <button x-bulk-btn type="submit" class="btn btn-sm" form="contacts-tag"
                 t:confirm="mlMktBulkTagAsk|给选中的联系人打标签？填在「去掉」里的标签会从他们身上移除。" t="mlBulkTagApply">批量打标签</button>
         {{end}}
-      </div>
-      {{end}}{{end}}
+      </div>{{end}}
       <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="mlMktCtColActs|操作" t:ariaLabel="mlMktCtHeading|联系人">
 <template x-slot="head">
     <th t="mlMktCtColEmail">邮箱</th>
@@ -91,12 +83,8 @@
       {{else}}
       <p class="empty-title" t="mlCtsNoneYet">还没有联系人</p>
       <div x-if="canSaveContact || canImportContact" class="empty-actions">
-        {{if canSaveContact}}
-        <a class="btn btn-primary" href="{{ route("admin.mail.contactsNew") }}" t="mlCtFormNew">新建联系人</a>
-        {{end}}
-        {{if canImportContact}}
-        <a :class='classList("btn", canSaveContact ? "btn-ghost" : "btn-primary")' href="{{ route("admin.mail.contactsImport") }}" t="mlImportHeading">导入联系人</a>
-        {{end}}
+        <a x-if="canSaveContact" class="btn btn-primary" href="{{ route("admin.mail.contactsNew") }}" t="mlCtFormNew">新建联系人</a>
+        <a x-if="canImportContact" :class='classList("btn", canSaveContact ? "btn-ghost" : "btn-primary")' href="{{ route("admin.mail.contactsImport") }}" t="mlImportHeading">导入联系人</a>
       </div>
       {{end}}
     </div>
@@ -118,12 +106,8 @@
         <td class="text-mute text-sm" t:data-label="mlMktCtColSrc|来源">{{if c.Source == ""}}—{{else}}{{c.Source}}{{end}}</td>
         <td class="text-sm" t:data-label="mlMktCtConsSrc|同意来源">{{if c.ConsentSource == ""}}<span class="text-mute">—</span>{{else}}{{c.ConsentSource}}{{end}}</td>
         <td x-row-actions>
-          {{if canSaveContact}}
-          <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.contactsEdit", "id", c.ID) }}" t="mlCtFormEdit">编辑</a>
-          {{end}}
-          {{if canDeleteContact}}
-          <button type="submit" form="contact-del-{{c.ID}}" class="btn btn-sm btn-ghost" data-requires-js hidden t="mlActionDelete">删除</button>
-          {{end}}
+          <a x-if="canSaveContact" class="btn btn-sm btn-ghost" href="{{ route("admin.mail.contactsEdit", "id", c.ID) }}" t="mlCtFormEdit">编辑</a>
+          <button x-if="canDeleteContact" type="submit" form="contact-del-{{c.ID}}" class="btn btn-sm btn-ghost" data-requires-js hidden t="mlActionDelete">删除</button>
         </td>
       </tr>
       {{end}}

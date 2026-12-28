@@ -43,9 +43,7 @@
                     <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
                             :src='queryURL("/admin/inventory/batches/drawer", "project", selectedProject, "stockId", m.StockID)'
                             t:title="batDrawerTtl|批次库存详情" t="commonDetail">详情</button>
-                    {{if canRepair}}
-                    <button type="submit" form="rec-repair-{{m.StockID}}" class="btn btn-sm btn-primary" t="recRepairBtn">一键平账</button>
-                    {{end}}
+                    <button x-if="canRepair" type="submit" form="rec-repair-{{m.StockID}}" class="btn btn-sm btn-primary" t="recRepairBtn">一键平账</button>
                 </td>
             </tr>
             {{end}}

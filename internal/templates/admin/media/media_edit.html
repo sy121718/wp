@@ -23,9 +23,7 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.media.media") }}" t="medHeading">媒体库</a>
-            {{if .URL != ""}}
-            <a class="btn" :href=".URL" target="_blank" rel="noopener" t="medViewOriginal">查看原文件</a>
-            {{end}}
+            <a x-if='.URL != ""' class="btn" :href=".URL" target="_blank" rel="noopener" t="medViewOriginal">查看原文件</a>
         </div>
     </header>
 
@@ -56,7 +54,7 @@
         </div>
     </form>
 
-    <section x-if='canAccess("/api/media/delete", "POST")' class="card card-body">
+    <section x-can="POST /api/media/delete" class="card card-body">
         <p class="text-mute text-sm" t="medDeleteHint">仍被引用的附件无法删除。删除操作不可撤销。</p>
         <form id="media-delete-form" data-write method="post" action="/admin/media/delete"
               data-write-target="result" data-write-swap="innerHTML" data-write-next="/admin/media" class="form-stack">

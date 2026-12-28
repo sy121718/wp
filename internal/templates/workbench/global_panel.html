@@ -16,11 +16,10 @@
 {{else}}
 <form id="wb-global-save" data-write data-write-snapshot method="post" action="/admin/themes/settings/save"
       data-write-target="#wb-global-save-result" data-write-swap="innerHTML"
-      data-msg-failed="{{t("wbCfgSaveFailed", "主题设置未保存，请检查输入值。")}}">
+      t:data-msg-failed="wbCfgSaveFailed|主题设置未保存，请检查输入值。">
     {* 主题 id 由片段给出：它只来自服务端事实，客户端不拼。 *}
     <input type="hidden" name="id" value="{{.ThemeID}}">
-    {{if len(.Presets) > 0}}
-    <div class="wb-field" data-wb-theme-preset-bar="1">
+    <div x-if="len(.Presets) > 0" class="wb-field" data-wb-theme-preset-bar="1">
         <label>{{t("wbThemePreset", "套用主题预设")}}</label>
         <div class="action-row">
             {{range _, p := .Presets}}
@@ -28,7 +27,6 @@
             {{end}}
         </div>
     </div>
-    {{end}}
     <script type="application/json" id="wb-theme-presets">{{ .PresetsJSON | jsonScript }}</script>
     <p class="form-hint" data-write-status role="status" hidden></p>
     <div class="wb-field" data-wb-theme-session="1">

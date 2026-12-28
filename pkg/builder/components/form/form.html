@@ -30,7 +30,7 @@
                         {{- if f.Required }} required{{ end }}><span class="sky-form-switch-track" aria-hidden="true"><span class="sky-form-switch-knob"></span></span><span class="sky-form-switch-text">{{ f.Label }}</span></label>
                 {{ else if f.Type == "radio" }}
                     {{ pill := f.RadioStyle == "pill" }}
-                    {{ if !.V.LabelHidden }}<span class="sky-form-group-label">{{ f.Label }}</span>{{ end }}
+                    <span x-if="!.V.LabelHidden" class="sky-form-group-label">{{ f.Label }}</span>
                     <span :class='classList("sky-form-radios", "sky-form-radios-pill", pill)' role="radiogroup" :aria-label="f.Label">
                         {{ range _, opt := f.Options -}}
                             <label :class='pill ? "sky-form-pill-opt" : "sky-form-check radio"'>

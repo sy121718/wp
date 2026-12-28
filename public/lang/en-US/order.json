@@ -1559,16 +1559,8 @@
       "remark": "admin/coupons.html"
     },
     {
-      "key": "cpnNoMatchLead",
-      "value": "no coupon matches \"",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/coupons.html"
-    },
-    {
-      "key": "cpnNoMatchTail",
-      "value": "\"",
+      "key": "cpnNoMatch",
+      "value": "no coupon matches \"{query}\"",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1779,20 +1771,12 @@
       "remark": "coupon discount type option: percent"
     },
     {
-      "key": "cpnUnknownLead",
-      "value": "(unknown status: ",
+      "key": "cpnUnknownState",
+      "value": "(unknown status: {status})",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/order/coupons.html: 未知状态文案 ①（拼接段，英文以空格结尾）"
-    },
-    {
-      "key": "cpnUnknownTail",
-      "value": ")",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/order/coupons.html: 未知状态文案 ②"
     },
     {
       "key": "cpnUnlimited",
@@ -1851,24 +1835,8 @@
       "remark": "admin/coupons.html"
     },
     {
-      "key": "cpnUseTotalLead",
-      "value": "Total ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/coupons.html"
-    },
-    {
-      "key": "cpnUseTotalMid",
-      "value": " records; the latest ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/coupons.html"
-    },
-    {
-      "key": "cpnUseTotalTail",
-      "value": " are listed below.",
+      "key": "cpnUseRange",
+      "value": "Total {total} records; the latest {limit} are listed below.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -3976,40 +3944,8 @@
       "remark": "B6/B7 订单与退货页新增列与提示"
     },
     {
-      "key": "ordAmtClose",
-      "value": ")",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordAmtDiscount",
-      "value": " · Discount ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordAmtShipping",
-      "value": " · Shipping ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordAmtSubtotal",
-      "value": "(Subtotal ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordAmtTax",
-      "value": " · Tax ",
+      "key": "ordAmountParts",
+      "value": "(Subtotal {subtotal} · Discount {discount} · Shipping {shipping} · Tax {tax})",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -4440,14 +4376,6 @@
       "remark": "order-detail-customer-history"
     },
     {
-      "key": "ordCustCount",
-      "value": "This customer has",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "order",
-      "remark": "order-detail-customer-history"
-    },
-    {
       "key": "ordCustEmpty",
       "value": "No other orders found for this customer.",
       "scope": "admin_ui",
@@ -4472,8 +4400,8 @@
       "remark": "admin/order/order_new.html: 客户姓名输入框占位符"
     },
     {
-      "key": "ordCustUnit",
-      "value": "orders",
+      "key": "ordCustOrders",
+      "value": "This customer has {count} orders",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
@@ -4570,14 +4498,6 @@
     {
       "key": "ordDtlPay",
       "value": "Payment",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordDtlPayTxn",
-      "value": " · Gateway transaction ID ",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5024,6 +4944,30 @@
       "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
     },
     {
+      "key": "ordItemPrice",
+      "value": "Unit price {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordItemQty",
+      "value": "Qty {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordItemRatio",
+      "value": "{count}/{total} items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/enums/order_enums.go"
+    },
+    {
       "key": "ordItemsEmpty",
       "value": "This order has no line items — a normal checkout cannot produce this, please check it manually.",
       "scope": "admin_ui",
@@ -5048,20 +4992,12 @@
       "remark": "admin/orders.html"
     },
     {
-      "key": "ordLineMaxLead",
-      "value": "At most ",
+      "key": "ordLineLimit",
+      "value": "At most {limit} item rows per order; split into separate orders if you need more.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/order/order_new.html: 明细行上限提示 ①（拼接段，中英均以空格结尾）"
-    },
-    {
-      "key": "ordLineMaxTail",
-      "value": " item rows per order; split into separate orders if you need more.",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/order/order_new.html: 明细行上限提示 ②（拼接段，中英均以空格开头）"
     },
     {
       "key": "ordLineMoveDown",
@@ -5680,6 +5616,14 @@
       "remark": "admin/order/order_new.html"
     },
     {
+      "key": "ordPkgRatio",
+      "value": "{count}/{total} packages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/enums/order_enums.go"
+    },
+    {
       "key": "ordPrefsHint",
       "value": "Restored your last filter preferences",
       "scope": "admin_ui",
@@ -5920,20 +5864,12 @@
       "remark": "admin/orders.html"
     },
     {
-      "key": "ordUnitItem",
-      "value": "pcs",
+      "key": "ordTxnValue",
+      "value": " · Gateway transaction ID {id}",
       "scope": "admin_ui",
       "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/order/enums/order_enums.go"
-    },
-    {
-      "key": "ordUnitPkg",
-      "value": "pkg",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/order/enums/order_enums.go"
+      "category": "admin",
+      "remark": "admin/orders.html"
     },
     {
       "key": "ordVerbApproved",
@@ -6312,14 +6248,6 @@
       "remark": ""
     },
     {
-      "key": "owCostReturn",
-      "value": "Return on cost",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "order",
-      "remark": ""
-    },
-    {
       "key": "owCreateAs",
       "value": "New after-sales case",
       "scope": "admin_ui",
@@ -6448,8 +6376,8 @@
       "remark": ""
     },
     {
-      "key": "owMonthRevenue",
-      "value": "Net receipts from orders completed this month",
+      "key": "owMonthValue",
+      "value": "Net receipts from orders completed this month {amount}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
@@ -6522,6 +6450,14 @@
     {
       "key": "owOrderNo",
       "value": "Order number",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owOrdersDone",
+      "value": "Completed orders {count}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
@@ -6624,6 +6560,14 @@
       "remark": ""
     },
     {
+      "key": "owProfitRatios",
+      "value": "Gross margin {margin} · Return on cost {return}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
       "key": "owProfitView",
       "value": "View order profit",
       "scope": "admin_ui",
@@ -6712,6 +6656,14 @@
       "remark": ""
     },
     {
+      "key": "owReshipItem",
+      "value": "Replacement or reship quantity {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
       "key": "owReshipNone",
       "value": "No specific source item",
       "scope": "admin_ui",
@@ -6757,6 +6709,14 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "owReturnItem",
+      "value": "Return quantity {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
       "remark": ""
     },
     {
@@ -6888,6 +6848,14 @@
       "remark": ""
     },
     {
+      "key": "owShippingWork",
+      "value": "Awaiting allocation {unshipped} · Shipped, awaiting completion {shipped}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
       "key": "owSold",
       "value": "Products sold",
       "scope": "admin_ui",
@@ -6994,6 +6962,14 @@
     {
       "key": "owVouchers",
       "value": "Supporting documents",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owWorkPending",
+      "value": "Awaiting warehouse {stock} · Awaiting refund {refund}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",

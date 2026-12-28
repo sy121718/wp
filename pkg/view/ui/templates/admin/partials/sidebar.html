@@ -39,8 +39,7 @@
     {{end}}
 </nav>
 
-{{if hasItems && navHasSubnav(items, currentPath)}}
-<nav class="subnav" id="subnav" t:aria-label="navSub|二级导航">
+<nav x-if="hasItems && navHasSubnav(items, currentPath)" class="subnav" id="subnav" t:aria-label="navSub|二级导航">
     <div class="subnav-pin">
         {* 文案走 sys_i18n（shell.sidebar.*）；data-label-* 供 admin.js 切换固定态时同步文案，
            缺词条时 t 回退模板内中文原文。 *}
@@ -64,4 +63,3 @@
         {{end}}
     </div>
 </nav>
-{{end}}

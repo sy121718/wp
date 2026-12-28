@@ -9,4 +9,4 @@
             <button class="sky-cart-checkout btn btn-primary btn-lg" type="button" data-component-action="checkout" data-action-kind="{{ .V.CheckoutAction.Kind }}" data-action-instance="{{ .V.CheckoutAction.InstanceID }}" data-action-part="{{ .V.CheckoutAction.PartKey }}" data-cart-checkout>{{ t("cartcheckout", "去结算") }}</button>
         {{- end }}
     {{- end }}
-{{end}}{{if not .V.Summary}}<div data-write-status role="status" hidden></div>{{end}}<noscript t="cartnoscript">请启用 JavaScript 后使用购物车。</noscript></section>
+{{end}}<div x-if="not .V.Summary" data-write-status role="status" hidden></div><noscript t="cartnoscript">请启用 JavaScript 后使用购物车。</noscript></section>

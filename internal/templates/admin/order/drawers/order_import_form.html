@@ -30,8 +30,6 @@
 
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
-        {{if canAccess("/api/order/create", "POST")}}
-        <button type="submit" class="btn btn-primary" data-requires-js hidden t="ordImpParse">解析并预览</button>
-        {{end}}
+        <button x-can="POST /api/order/create" type="submit" class="btn btn-primary" data-requires-js hidden t="ordImpParse">解析并预览</button>
     </div>
 </form>

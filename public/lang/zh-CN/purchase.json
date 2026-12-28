@@ -1603,6 +1603,14 @@
       "remark": "internal/templates/admin/purchase/purchases.html"
     },
     {
+      "key": "purItemCost",
+      "value": "（成本{cost}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
       "key": "purKindPurchase",
       "value": "采购收货",
       "scope": "admin_ui",
@@ -1675,28 +1683,12 @@
       "remark": "admin/inventory_purchases.html"
     },
     {
-      "key": "purNoteLead",
-      "value": " · 备注 ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/inventory_purchases.html"
-    },
-    {
       "key": "purOptCostLabel",
       "value": "（成本 {value}）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "purchase variant option cost suffix"
-    },
-    {
-      "key": "purOptCostTail",
-      "value": "）",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "purchase",
-      "remark": "internal/templates/admin/purchase/purchases.html"
     },
     {
       "key": "purOptCostUnset",
@@ -1709,22 +1701,6 @@
     {
       "key": "purOptionAll",
       "value": "（状态：全部）",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/inventory_purchases.html"
-    },
-    {
-      "key": "purOptionCost",
-      "value": "（成本",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "purchase",
-      "remark": "internal/templates/admin/purchase/purchases.html"
-    },
-    {
-      "key": "purOrderedLead",
-      "value": "下单时间 ",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1777,6 +1753,14 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purPlacedAt",
+      "value": "下单时间 {time}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
     },
     {
       "key": "purProdLabelQty",
@@ -1877,6 +1861,14 @@
     {
       "key": "purReceiptFull",
       "value": "已收满",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purReceiptNote",
+      "value": " · 备注 {note}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

@@ -17,7 +17,7 @@
     <span class="form-hint">{{t("scSpinnerHint", "减少动态效果模式下静止显示虚环")}}</span>
 </div>
 {{yield uiSeparator(orientation="horizontal")}}
-<div x-alert tone="warning" :title='t("scAlertTitle", "提示条示例")'>
+<div x-alert tone="warning" t:title="scAlertTitle|提示条示例">
     <p>{{t("scAlertBody", "语义状态同时具备文字说明与边界色，不单靠颜色传递信息。")}}</p>
 </div>
 {{yield skeletonCard(lines=3)}}

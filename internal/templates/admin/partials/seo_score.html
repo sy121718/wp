@@ -21,7 +21,7 @@
     <span class="wb-seo-grade">{{yield seoGrade(color=.Score.Grade)}}</span>
     <span class="wb-seo-tip" t="seoTotalTip">SEO 评分（0-100）</span>
 </div>
-<p x-if='.Score.ProfileReason != ""' class="wb-seo-tip">{{t("seoModeWeight", "页型权重：")}}{{.Score.ProfileType}} · {{.Score.ProfileReason}}</p>
+<p x-if='.Score.ProfileReason != ""' class="wb-seo-tip">{{t("seoWeightValue", "页型权重：{weight}", map("weight", .Score.ProfileType))}} · {{.Score.ProfileReason}}</p>
 <div x-if="len(.Score.Duplicates) > 0" class="wb-seo-dup">
     <p class="badge badge-warning">{{t("seoDupLine", "重复的 title（{title}）出现在 {count} 个页面", map("title", .Score.Title, "count", len(.Score.Duplicates)))}}</p>
     <ul class="wb-seo-issues">

@@ -10,7 +10,7 @@
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/theme-preview.css")'>
 {{end}}
-{{block pageTitle()}}{{ t("themeHead", "主题设置：") }}{{.ThemeName}}{{end}}
+{{block pageTitle()}}{{t("themeSettingsOf", "主题设置：{name}", map("name", .ThemeName))}}{{end}}
 {* 只有候选列表里确实选中的模板才提供自定义入口。 *}
 {{block structureTemplate(field, entity, label, options, chosen)}}
 <div class="form-field">
@@ -103,9 +103,7 @@
                用 form="theme-settings-form" 把页头这个按钮挂到下方表单上（HTML 不允许 form 嵌套，
                而页头在 <form> 之外）：零 JS，点击即提交，csrf_token 与全部字段一并带上。
                样板：system/roles.html 的行内删除按钮用 form="role-del-<id>" 关联表外表单。 *}
-            {{if canExportTheme}}
-            <a class="btn" :href='queryURL("/admin/themes/export", "id", .ThemeID)' t="thmExport">导出 JSON</a>
-            {{end}}
+            <a x-if="canExportTheme" class="btn" :href='queryURL("/admin/themes/export", "id", .ThemeID)' t="thmExport">导出 JSON</a>
             {{if canUpdateTheme}}
             <button type="button" class="btn btn-ghost" data-theme-discard disabled t="themeDiscard">放弃未保存变更</button>
             <button type="submit" class="btn btn-primary" form="theme-settings-form" t="themeSave">保存并应用到该主题页面</button>

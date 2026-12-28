@@ -45,9 +45,7 @@
     <td class="text-mute text-sm">{{dateTime(b.UpdatedAt)}}</td>
     <td class="text-mute text-sm">{{ref}}</td>
     <td x-if="hasActions" class="col-actions">
-        {{if canUpdate}}
-        <a class="btn btn-sm btn-ghost" :href='queryURL("/workbench", "block", b.ID)' t="blkActVisual">可视化编辑</a>
-        {{end}}
+        <a x-if="canUpdate" class="btn btn-sm btn-ghost" :href='queryURL("/workbench", "block", b.ID)' t="blkActVisual">可视化编辑</a>
         {{if canDelete}}
         {* 删除表单在表格外（HTML 不允许 form 嵌套），按钮用 form 属性挂过去。 *}
         <button type="submit" form="block-del-{{b.ID}}" class="btn btn-sm btn-danger" t="blkActionDelete">删除</button>

@@ -51,6 +51,14 @@
       "remark": "admin/i18n.html: 操作列表头"
     },
     {
+      "key": "lngEditKey",
+      "value": "Edit {key}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/i18n.html"
+    },
+    {
       "key": "lngEditedTag",
       "value": "Edited",
       "scope": "admin_ui",

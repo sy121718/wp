@@ -2,11 +2,11 @@
 <div x-if="c && (c.Pending || c.Aftersale || c.Completed)" class="stat-grid">
     <div x-if="c.Pending" x-stat t:label="owPending|待处理订单" :value="c.PendingCount"
          :href='route("admin.order.pending", "project", .SelectedProject)'
-         :note='sprintf("%s %v · %s %v", t("owUnshipped", "未发货 / 待分包"), c.UnshippedCount, t("owAwaitFinish", "已发待完结"), c.AwaitingFinishCount)'></div>
+         :note='t("owShippingWork", "未发货 / 待分包 {unshipped} · 已发待完结 {shipped}", map("unshipped", c.UnshippedCount, "shipped", c.AwaitingFinishCount))'></div>
     <div x-if="c.Aftersale" x-stat t:label="owAftersale|售后单" :value="c.AftersaleCount"
          :href='route("admin.order.returns", "project", .SelectedProject)'
-         :note='sprintf("%s %v · %s %v", t("owAwaitStock", "待仓库处理"), c.AwaitingWarehouseCount, t("owAwaitRefund", "待退款"), c.AwaitingRefundCount)'></div>
+         :note='t("owWorkPending", "待仓库处理 {stock} · 待退款 {refund}", map("stock", c.AwaitingWarehouseCount, "refund", c.AwaitingRefundCount))'></div>
     <div x-if="c.Completed" x-stat t:label="owCompleted|已完结订单" :value="c.CompletedCount"
          :href='route("admin.order.completed", "project", .SelectedProject)'
-         :note='sprintf("%s %s", t("owMonthRevenue", "本月完结净实收"), money(c.CompletedRevenue, currencyPrefix(c.Currency)))'></div>
+         :note='t("owMonthValue", "本月完结净实收 {amount}", map("amount", money(c.CompletedRevenue, currencyPrefix(c.Currency))))'></div>
 </div>

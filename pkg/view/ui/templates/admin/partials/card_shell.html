@@ -20,15 +20,15 @@
      · header / actions → 写在 {{yield cardOpen(...)}} 之前
      · footer           → 写在 {{yield cardClose()}} 之前（content 区里即可）
    插槽内容是字符串：slot() 会转义；只有受信任的本站 HTML 才用 slotRaw()。 *}
-{{block cardOpen(title="", hint="")}}<section class="card" data-slot="card">{{if title != "" || hasSlot("header") || hasSlot("actions")}}
-    <header class="card-header" data-slot="card-header">{{if title != ""}}
-        <h2 class="card-title" data-slot="card-title">{{title}}</h2>{{end}}{{if hint != ""}}
-        <p class="form-hint">{{hint}}</p>{{end}}{{if hasSlot("header")}}
-        <div class="action-row">{{yieldSlot("header")}}</div>{{end}}{{if hasSlot("actions")}}
-        <div class="action-row">{{yieldSlot("actions")}}</div>{{end}}
-    </header>{{end}}
+{{block cardOpen(title="", hint="")}}<section class="card" data-slot="card">
+    <header x-if='title != "" || hasSlot("header") || hasSlot("actions")' class="card-header" data-slot="card-header">
+        <h2 x-if='title != ""' class="card-title" data-slot="card-title">{{title}}</h2>
+        <p x-if='hint != ""' class="form-hint">{{hint}}</p>
+        <div x-if='hasSlot("header")' class="action-row">{{yieldSlot("header")}}</div>
+        <div x-if='hasSlot("actions")' class="action-row">{{yieldSlot("actions")}}</div>
+    </header>
     <div class="card-body" data-slot="card-body">{{end}}
 
-{{block cardClose()}}</div>{{if hasSlot("footer")}}
-    <footer class="action-row" data-slot="card-footer">{{yieldSlot("footer")}}</footer>{{end}}
+{{block cardClose()}}</div>
+    <footer x-if='hasSlot("footer")' class="action-row" data-slot="card-footer">{{yieldSlot("footer")}}</footer>
 </section>{{end}}

@@ -23,9 +23,7 @@
     </svg>
     <div class="trend-ticks" aria-hidden="true">
         <div x-for="b in .TrendBars" class="trend-tick">
-            {{if b.ShowLabel}}
-            <span class="trend-tick-day">{{b.AxisLabel}}</span>
-            {{end}}
+            <span x-if="b.ShowLabel" class="trend-tick-day">{{b.AxisLabel}}</span>
         </div>
     </div>
 </div>

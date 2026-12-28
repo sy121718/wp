@@ -65,7 +65,7 @@
             {{else if item.Auto}}<small t="exMatchAuto">自动选角</small>
             {{else}}<small t="exOn">仅手动</small>{{end}}
         </div>
-        {{if item.Triggers}}<p class="aim-intro">{{item.Triggers}}</p>{{end}}
+        <p x-if="item.Triggers" class="aim-intro">{{item.Triggers}}</p>
         <div class="aim-commands">
             <details>
                 <summary t="exEdit">编辑角色</summary>

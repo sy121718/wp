@@ -72,7 +72,7 @@
             <div class="stat-main">
                 <div class="stat-value">{{.Growth.Repurchasers}}</div>
             </div>
-            <div class="stat-note">{{ t("custRebuyersTip", "其中新客：") }}{{.Growth.NewRepurchasers}} · {{ t("custOvRebuyRate", "复购率") }} {{ fixed(.Growth.RepurchaseRatePct, 1) }}%</div>
+            <div class="stat-note">{{t("custNewRebuyers", "其中新客：{count}", map("count", .Growth.NewRepurchasers))}} · {{ t("custOvRebuyRate", "复购率") }} {{ fixed(.Growth.RepurchaseRatePct, 1) }}%</div>
         </div>
     </section>
     <p class="hint" t="custCalNote">口径：下单客户 = 区间内有已付款订单的人数；新客 = 首单落在这段区间；回头客 = 首单早于区间；复购客户 = 区间内下单 ≥ 2 单（复购率 =（新客中复购 + 回头客）÷ 下单客户）。</p>

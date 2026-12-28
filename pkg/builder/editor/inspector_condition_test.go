@@ -1,6 +1,7 @@
 package editor_test
 
 import (
+	"bytes"
 	"context"
 	"strings"
 	"testing"
@@ -8,6 +9,7 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/editor"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/view/engine"
 )
 
 // 条件显示：字段始终渲染进 DOM（前端要就地翻转 hidden），初始显隐由服务端按生效值算。
@@ -101,20 +103,24 @@ func TestConditionalFieldUsesSchemaDefault(t *testing.T) {
 
 // 模板必须带条件包裹层与 ratio 控件结构：包裹层常驻、显隐只翻 hidden。
 func TestInspectorTemplateRendersConditionAndRatio(t *testing.T) {
-	raw, err := editor.TemplateFile("fragments/inspector_panel.html")
-	if err != nil {
-		t.Fatalf("读取检查器模板失败: %v", err)
-	}
-	tpl := string(raw)
-	for _, want := range []string{
-		"data-wb-showif=" + "\"" + "{{f.ShowIf}}" + "\"",
-		"{{if f.CondHidden}} hidden{{end}}",
-		"f.UI == " + "\"" + "ratio" + "\"",
-		"data-wb-kind=" + "\"" + "ratio" + "\"",
-		"data-wb-ratio-part=" + "\"" + "{{in.Part}}" + "\"",
-	} {
-		if !strings.Contains(tpl, want) {
-			t.Errorf("检查器模板缺少 %q", want)
+	tpl := inspectorTemplate(t)
+	vars := make(engine.VarMap)
+	vars.Set("t", func(_, fallback string, _ ...any) string { return fallback })
+	for _, hidden := range []bool{true, false} {
+		field := editor.InspectorField{Key: "props.ratio", UI: "ratio", Value: "16:9", Label: "比例", ShowIf: "mode:fixed", CondHidden: hidden,
+			Inputs: []editor.InspectorSubInput{{Part: "w", Value: "16"}, {Part: "h", Value: "9"}}}
+		var buf bytes.Buffer
+		if err := tpl.Execute(&buf, vars, map[string]any{"NodeID": "image", "Sections": []editor.InspectorSection{{Key: "style", Open: true, Fields: []editor.InspectorField{field}}}}); err != nil {
+			t.Fatal(err)
+		}
+		cond := `data-wb-showif="mode:fixed"`
+		if hidden {
+			cond += " hidden"
+		}
+		for _, want := range []string{cond + ">", `data-wb-kind="ratio" value="16:9"`, `data-wb-ratio-part="w" value="16"`, `data-wb-ratio-part="h" value="9"`} {
+			if !strings.Contains(buf.String(), want) {
+				t.Errorf("hidden=%t 缺少 %q，实际输出 %s", hidden, want, buf.String())
+			}
 		}
 	}
 }

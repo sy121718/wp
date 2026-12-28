@@ -1,6 +1,6 @@
 {* 公告条：role=status 让读屏器播报；滚动时复制一份文案并标记 inert，
    静态时只渲染一份。动画位移一整条轨道宽度，循环点接缝不跳变。 *}
-<div class="{{ .Classes }} sky-ab" role="status" aria-label="{{ t("announcement", "公告") }}">
+<div class="{{ .Classes }} sky-ab" role="status" t:aria-label="announcement|公告">
 {{- if .V.Dismissible -}}
     <input type="checkbox" class="sky-ab-close-toggle" id="sky-ab-close-{{ .NodeID }}" aria-hidden="true">
 {{- end }}
@@ -23,6 +23,6 @@
     </div>
 {{- end }}
 {{- if .V.Dismissible -}}
-    <label class="sky-ab-close" for="sky-ab-close-{{ .NodeID }}" aria-label="{{ t("dialogclose", "关闭") }}">×</label>
+    <label class="sky-ab-close" for="sky-ab-close-{{ .NodeID }}" t:aria-label="dialogclose|关闭">×</label>
 {{- end -}}
 </div>

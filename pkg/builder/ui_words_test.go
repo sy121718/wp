@@ -34,8 +34,11 @@ func TestSiteWordsFollowRuntimeAndPreview(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if strings.Contains(got, "<img") || (tc.name == "static" && got != "") {
+			if strings.Contains(got, "t:data-") || strings.Contains(got, "<img") || (tc.name == "static" && got != "") {
 				t.Fatalf("不应出现的输出 %s", got)
+			}
+			if tc.name == "controls" && !strings.Contains(got, `data-ui-remove-named="uiRemoveNamed&#34;&gt;&lt;img src=x&gt;"`) {
+				t.Errorf("单项控件词条须展开为转义后的原生属性，实际为 %s", got)
 			}
 			for _, k := range tc.want {
 				if !usage[k] || !strings.Contains(got, k) {

@@ -56,15 +56,11 @@
     {{hasActions := canUpdate || canDelete}}
     <section x-list-card>
     <template x-slot="actions">
-        {{if .HasSummary}}
-        <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-source-stats"
+        <button x-if=".HasSummary" type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-source-stats"
                 data-drawer-size="wide" t:data-drawer-title="srcStatsTitle|关联方报表区分（类型 × 关联方）" t="srcStatsTitle">关联方报表区分（类型 × 关联方）</button>
-        {{end}}
-        {{if canCreate}}
-        <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+        <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                 :src='route("admin.purchase.sourcesNew", "project", selectedProject, "drawer", "1")'
                 t:title="srcNewTitle|新建货源">＋ <span t="srcNewTitle">新建货源</span></button>
-        {{end}}
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/inventory/sources">
             <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="src-project" name="project" data-auto-submit :value="selectedProject">
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
@@ -78,11 +74,9 @@
             <input type="hidden" name="projectId" :value="selectedProject">
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-            {{if len(.Sources) > 0}}
-            <div x-bulk-bar>
+            <div x-if="len(.Sources) > 0" x-bulk-bar>
                 <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="srcBulkDelAsk|删除选中的货源？此操作不可撤销。任一货源删除失败时，整批都不会删除。" danger></button>
             </div>
-            {{end}}
         {{end}}
             <table x-table class="data-table data-table-wide is-fixed is-stacked" :selectable="canBulk" :actions="hasActions" t:actionsLabel="uiColActions|操作">
 <template x-slot="head">
@@ -136,16 +130,12 @@
                 </td>
                 <td t:data-label="srcSettlePrice|结算价">{{if s.HasSettlePrice}}{{s.SettlePrice}}{{else}}—{{end}}</td>
                 <td x-row-actions>
-                    {{if canUpdate}}
-                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    <button x-if="canUpdate" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                             :src='route("admin.purchase.sourcesEdit", "project", selectedProject, "id", s.ID, "drawer", "1")'
                             :title="s.Name"
                             t="uiActionEdit">编辑</button>
-                    {{end}}
-                    {{if canDelete}}
-                    <button data-requires-js hidden type="submit" form="src-del-{{s.ID}}" class="btn btn-sm btn-danger"
+                    <button x-if="canDelete" data-requires-js hidden type="submit" form="src-del-{{s.ID}}" class="btn btn-sm btn-danger"
                             t:data-confirm="srcDelConfirm|删除该货源？此操作不可撤销。" data-confirm-danger t="invActionDelete">删除</button>
-                    {{end}}
                 </td>
             </tr>
             {{end}}
@@ -165,8 +155,7 @@
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>
 
-    {{if .HasSummary}}
-    <template id="tpl-source-stats">
+    <template x-if=".HasSummary" id="tpl-source-stats">
         <div class="stack">
         <div class="source-stats">
             <div class="source-stat"><span class="source-stat-num">{{summary.Total}}</span><span class="source-stat-label" t="srcStatsTotal">货源总数</span></div>
@@ -176,8 +165,7 @@
             <div class="source-stat"><span class="source-stat-num">{{summary.Unrelated}}</span><span class="source-stat-label" t="srcNoRelation">非关联方</span></div>
             <div class="source-stat"><span class="source-stat-num">{{summary.SettlePriced}}</span><span class="source-stat-label" t="srcHasSettle">已设结算价</span></div>
         </div>
-        {{if len(summary.Groups) > 0}}
-        <table x-table class="data-table data-table-wide is-fixed is-stacked">
+        <table x-if="len(summary.Groups) > 0" x-table class="data-table data-table-wide is-fixed is-stacked">
 <template x-slot="head">
     <th t="srcStatsColType">类型</th>
     <th t="srcStatsRelated">关联方</th>
@@ -197,9 +185,7 @@
                 <td t:data-label="srcStatsColNum|数量">{{g.Count}}</td>
             </tr>
         </table>
-        {{end}}
         </div>
     </template>
-    {{end}}
 </div>
 {{end}}

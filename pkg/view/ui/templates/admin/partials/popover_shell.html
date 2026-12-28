@@ -9,11 +9,11 @@
      {{yield popoverClose()}} *}
 {{block popoverOpen(id, label, triggerCls="btn btn-sm btn-ghost", title="", align="start")}}<span class="wb-popover" data-popover data-slot="popover" data-state="closed" data-align="{{align}}">
     <button type="button" class="{{triggerCls}}" data-popover-trigger data-slot="popover-trigger" aria-expanded="false" aria-controls="{{id}}">{{label}}</button>
-    <div id="{{id}}" class="wb-popover-panel" data-popover-panel data-slot="popover-content" data-state="closed" hidden>{{if title != ""}}
-        <div class="wb-popover-head">
+    <div id="{{id}}" class="wb-popover-panel" data-popover-panel data-slot="popover-content" data-state="closed" hidden>
+        <div x-if='title != ""' class="wb-popover-head">
             <strong class="wb-popover-title">{{title}}</strong>
             <button type="button" class="wb-modal-x" data-popover-close t:aria-label="wbActionClose|关闭">×</button>
-        </div>{{end}}
+        </div>
         <div class="wb-popover-body">{{end}}
 
 {{block popoverClose()}}</div>

@@ -1,6 +1,7 @@
 package architecture
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -20,7 +21,12 @@ var (
 	reLegacyTableOpen       = regexp.MustCompile(`<table[^>]*\bx-table\b`)
 	reLegacyTableClose      = regexp.MustCompile(`</table>`)
 	reHandwrittenDataList   = regexp.MustCompile(`<dl[^>]*\bclass="[^"]*\bkv\b|\bclass="[^"]*\bkv-item\b`)
-	rePlainTAttr            = regexp.MustCompile(`\b(?:aria-label|placeholder|title|data-label)="\{\{\s*t\(\s*"[^"]+"\s*,\s*"[^"]+"\s*\)\s*\}\}"`)
+	// 只检查整项静态取词。含参数、条件表达式或拼接的属性无法直接换成 t:attr。
+	translationStart = `\s*t\s*\(\s*"[A-Za-z][A-Za-z0-9]*"\s*,\s*`
+	// 含换行等转义序列的兜底保留 :attr='t(...)'，由 Jet 表达式解码。
+	plainTranslation = translationStart + `"[^"\\]+"\s*\)\s*`
+	rawTranslation   = translationStart + `"(?:[^"\\]|\\.)+"\s*\)\s*`
+	rePlainTAttr     = regexp.MustCompile(`(?:\s|\}\})(?:[a-zA-Z][\w-]*\s*=\s*["']\{\{` + rawTranslation + `\}\}["']|:[a-zA-Z][\w-]*\s*=\s*'` + plainTranslation + `')`)
 )
 
 func scanTemplateLegacyViolations(relPath, content string, resolveBlocks func(importTarget string) []string) []string {
@@ -43,21 +49,9 @@ func scanTemplateLegacyViolations(relPath, content string, resolveBlocks func(im
 	if strings.HasPrefix(slash, "internal/templates/admin/") && reHandwrittenDataList.MatchString(content) {
 		errs = append(errs, slash+": 后台模板禁止手写 dl.kv / .kv-item，请改用 <dl x-data-list>、<div x-data-item>（传 value 或写正文）")
 	}
-	for _, prefix := range []string{"internal/templates/", "pkg/view/ui/templates/", "pkg/builder/editor/templates/", "internal/builder/"} {
-		if !strings.HasPrefix(slash, prefix) {
-			continue
-		}
-		// 跳过开标签内 {{if ...}} 条件属性，仅拦截纯单键 t("k", "fb") 属性插值。
-		for _, line := range strings.Split(content, "\n") {
-			if strings.Contains(line, "{{if ") {
-				continue
-			}
-			if rePlainTAttr.MatchString(line) {
-				errs = append(errs, slash+": 请将 attr=\"{{t(\"key\", \"兜底\")}}\" 改写为 t:attr=\"key|兜底\"")
-				break
-			}
-		}
-		break
+	for _, m := range rePlainTAttr.FindAllStringIndex(content, -1) {
+		line := 1 + strings.Count(content[:m[0]+1], "\n")
+		errs = append(errs, fmt.Sprintf("%s:%d: 静态属性取词请使用 t:attr=\"key|兜底\"，含转义序列时使用 :attr='t(...)'", slash, line))
 	}
 	if strings.Contains(content, "list_tools.html") || strings.Contains(content, "select_field.html") {
 		errs = append(errs, slash+": 引用了已删除的废弃公共部件 list_tools.html / select_field.html")
@@ -135,7 +129,7 @@ func TestTemplateLegacyMigrationGate(t *testing.T) {
 		return names
 	}
 
-	for _, base := range []string{"internal/templates", "pkg/view/ui/templates", "pkg/builder/editor/templates", "internal/builder"} {
+	for _, base := range []string{"internal/templates", "pkg/view/ui/templates", "pkg/builder", "internal/builder", "cmd/ui-showcase/templates"} {
 		err := filepath.WalkDir(filepath.Join(root, base), func(path string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err
@@ -203,7 +197,15 @@ func TestTemplateLegacyMigrationGateSamples(t *testing.T) {
 		{"后台纯单键 placeholder t() 拦截", "internal/templates/admin/demo.html", `<input placeholder="{{ t("k", "兜底") }}">`, true},
 		{"工作台纯单键 aria-label t() 拦截", "internal/templates/workbench/demo.html", `<button aria-label="{{t("k", "兜底")}}"></button>`, true},
 		{"后台 t:placeholder 放行", "internal/templates/admin/demo.html", `<input t:placeholder="k|兜底">`, false},
-		{"后台条件属性 t() 放行", "internal/templates/admin/demo.html", `<li{{if x}} title="{{t("k", "兜底")}}"{{end}}></li>`, false},
+		{"条件内静态属性", "internal/templates/admin/demo.html", `<li{{if x}} title="{{t("k", "兜底")}}"{{end}}></li>`, true},
+		{"跨行 data 属性", "pkg/builder/components/demo/demo.html", `<div
+			data-label-other = '{{ t("k", "文案") }}'></div>`, true},
+		{"静态绑定", "cmd/ui-showcase/templates/demo.html", `<input :label='t("k", "文案")'>`, true},
+		{"动态取词", "internal/templates/admin/demo.html", `<input :title='t(item.Key, item.Fallback)'>`, false},
+		{"换行兜底使用表达式", "internal/templates/admin/demo.html", `<input :data-example='t("k", "一\n二")'>`, false},
+		{"换行兜底旧写法", "internal/templates/admin/demo.html", `<input data-example="{{ t("k", "一\n二") }}">`, true},
+		{"参数插值", "internal/templates/admin/demo.html", `<input title="{{t("k", "{name}", map("name", name))}}">`, false},
+		{"注释中的旧例", "internal/templates/admin/demo.html", `{* <input title="{{t("k", "文案")}}"> *}`, false},
 		{"workbench 引入 trix 放行", "internal/templates/workbench/layout.html", `<script src="/static/vendor/trix/trix.umd.min.js"></script>`, false},
 		{"x-pagination 放行", "internal/templates/admin/demo.html", `<nav x-pagination :page=".Pagination" path="/admin/x"></nav>`, false},
 		{"废弃部件引用拦截", "internal/templates/admin/demo.html", `{{import "../partials/list_tools.html"}}`, true},

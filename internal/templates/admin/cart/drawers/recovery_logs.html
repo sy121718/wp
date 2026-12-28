@@ -35,8 +35,7 @@
         </dl>
     </section>
 
-    {{if canNote}}
-    <section class="card card-body">
+    <section x-if="canNote" class="card card-body">
         <h3 class="card-title" t="crtRcvAddHead">登记人工挽回动作</h3>
         <form x-action method="post" action="/admin/cart/abandoned/note" reload>
             <input type="hidden" name="projectId" :value=".ProjectID">
@@ -57,7 +56,6 @@
             </div>
         </form>
     </section>
-    {{end}}
     {{end}}
 
     <section class="card card-body" x-for="run in .Runs">
@@ -128,8 +126,8 @@
                     </template>
                 </td>
                 <td t:data-label="crtRcvLogDetail|详情">
-                    {{if l.CouponCode}}<code>{{l.CouponCode}}</code>{{end}}
-                    {{if l.Note}}<span>{{l.Note}}</span>{{end}}
+                    <code x-if="l.CouponCode">{{l.CouponCode}}</code>
+                    <span x-if="l.Note">{{l.Note}}</span>
                     {{if !l.CouponCode && !l.Note}}—{{end}}
                 </td>
                 <td t:data-label="crtRcvLogOp|操作人">{{textOr(l.OperatorName, "system")}}</td>

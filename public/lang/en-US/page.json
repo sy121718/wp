@@ -954,20 +954,12 @@
       "remark": "admin/pages.html"
     },
     {
-      "key": "pgDelPrefix",
-      "value": "Delete the page \"",
+      "key": "pgDeleteAsk",
+      "value": "Delete the page \"{path}\"? Its published paths go offline (old links return 404).",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page/pages.html: 单页删除确认 ①（前缀）"
-    },
-    {
-      "key": "pgDelSuffix",
-      "value": "\"? Its published paths go offline (old links return 404).",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/page/pages.html: 单页删除确认 ②（后缀）"
     },
     {
       "key": "pgDepthExceeded",
@@ -1050,6 +1042,14 @@
       "remark": "待重建影响面：失败阶段 build"
     },
     {
+      "key": "pgImpactCount",
+      "value": "Site-wide rebuild ({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 全站待重建卡标题"
+    },
+    {
       "key": "pgImpactHeading",
       "value": "Site-wide rebuild",
       "scope": "admin_ui",
@@ -1058,8 +1058,8 @@
       "remark": "admin/page/pages.html: 全站待重建卡标题"
     },
     {
-      "key": "pgImpactLead",
-      "value": "(the list shows only the first ",
+      "key": "pgImpactLimit",
+      "value": "(the list shows only the first {limit} items; the rest are counted only. Rebuild these pages and the new content appears on the live site.)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1082,36 +1082,12 @@
       "remark": "admin/page/pages.html: 无待重建页面时空态"
     },
     {
-      "key": "pgImpactNumTail",
-      "value": " pages have updates that are not published",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/page/pages.html: 全站待重建计数（拼接段，中英均以空格开头）"
-    },
-    {
       "key": "pgImpactPlan",
       "value": "planning (site language list or previous publish scope unreadable)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "待重建影响面：失败阶段 plan"
-    },
-    {
-      "key": "pgImpactRegFail",
-      "value": "Last automatic rebuild failed: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "待重建影响面：失败提示前缀"
-    },
-    {
-      "key": "pgImpactTail",
-      "value": " items; the rest are counted only. Rebuild these pages and the new content appears on the live site.)",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/page/pages.html: 截断清单说明 ②（拼接段，中英均以空格开头）"
     },
     {
       "key": "pgImpactUnavail",
@@ -1778,6 +1754,14 @@
       "remark": "admin/pages.html"
     },
     {
+      "key": "pgRebuildFail",
+      "value": "Last automatic rebuild failed: {stage}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "待重建影响面：失败提示前缀"
+    },
+    {
       "key": "pgRepubDone",
       "value": "Language republished: artifacts are live again and it is back in the switcher / hreflang / sitemap",
       "scope": "admin_ui",
@@ -1880,6 +1864,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page/pages_stale.html"
+    },
+    {
+      "key": "pgStaleCount",
+      "value": "Site-wide rebuild: {count} pages have updates that are not published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/page/pages.html: 全站待重建卡标题"
     },
     {
       "key": "pgStaleKwPh",

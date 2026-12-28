@@ -5,9 +5,9 @@
     {{packages := o.PackageCount > 0 && (o.Status == "ready_to_ship" || o.Status == "partial_shipped" || o.Status == "reshipping" || (o.Status == "shipped" && o.PackageCount > 1))}}
     {{items := o.Status == "partial_shipped" && o.ItemQty > 0}}
     <span x-if="packages || items" class="hint">
-        {{if packages}}{{o.ShippedPackageCount}}/{{o.PackageCount}}{{t("ordUnitPkg", "包")}}{{end}}
+        {{if packages}}{{t("ordPkgRatio", "{count}/{total}包", map("count", o.ShippedPackageCount, "total", o.PackageCount))}}{{end}}
         {{if packages && items}} · {{end}}
-        {{if items}}{{o.ShippedQty}}/{{o.ItemQty}}{{t("ordUnitItem", "件")}}{{end}}
+        {{if items}}{{t("ordItemRatio", "{count}/{total}件", map("count", o.ShippedQty, "total", o.ItemQty))}}{{end}}
     </span>
     {{if o.ReturnedQty > 0}}
         {{if o.PartialReturn}}
@@ -15,7 +15,7 @@
         {{else}}
             <span x-badge tone="info" t="ordReturned">退货</span>
         {{end}}
-        <span x-if="o.ItemQty > 0" class="hint">{{o.ReturnedQty}}/{{o.ItemQty}}{{t("ordUnitItem", "件")}}</span>
+        <span x-if="o.ItemQty > 0" class="hint">{{t("ordItemRatio", "{count}/{total}件", map("count", o.ReturnedQty, "total", o.ItemQty))}}</span>
     {{end}}
     {{if o.RefundedAmount > 0}}
         {{if o.Status != "refunded"}}

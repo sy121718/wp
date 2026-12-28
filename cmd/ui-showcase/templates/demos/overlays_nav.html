@@ -3,8 +3,8 @@
 {{import "/admin/partials/modal_shell.html"}}
 <div class="sc-row">
     <button type="button" class="btn btn-sm" id="sc-open-modal-btn" data-modal-open="sc-demo-modal">{{t("scOpenModal", "打开 Dialog")}}</button>
-    <button type="button" class="btn btn-sm" id="sc-open-remote-drawer-btn" data-drawer-open data-drawer-title='{{t("scRemoteDrawerTitle", "远程抽屉（含脏改守卫）")}}' data-drawer-src="/showcase/drawer-demo?lang={{.Lang}}">{{t("scOpenRemoteDrawer", "打开远程 Drawer")}}</button>
-    <button type="button" class="btn btn-sm" id="sc-open-local-drawer-btn" data-drawer-open data-drawer-title='{{t("scLocalDrawerTitle", "本地抽屉")}}' data-drawer-tpl="sc-local-drawer">{{t("scOpenLocalDrawer", "打开本地 Drawer")}}</button>
+    <button type="button" class="btn btn-sm" id="sc-open-remote-drawer-btn" data-drawer-open t:data-drawer-title="scRemoteDrawerTitle|远程抽屉（含脏改守卫）" data-drawer-src="/showcase/drawer-demo?lang={{.Lang}}">{{t("scOpenRemoteDrawer", "打开远程 Drawer")}}</button>
+    <button type="button" class="btn btn-sm" id="sc-open-local-drawer-btn" data-drawer-open t:data-drawer-title="scLocalDrawerTitle|本地抽屉" data-drawer-tpl="sc-local-drawer">{{t("scOpenLocalDrawer", "打开本地 Drawer")}}</button>
 
     {{yield dropdownOpen(id="sc-demo-menu", label=t("scMenuLabel", "Dropdown 菜单"), align="start")}}
         {{yield dropdownItem(label=t("scMenuEdit", "编辑条目"))}}
@@ -17,18 +17,18 @@
         <p>{{t("scPopoverBody", "使用 Top-Layer Popover，穿透卡片 overflow:hidden，Esc 可关闭并恢复焦点。")}}</p>
     {{yield popoverClose()}}
 
-    <button type="button" class="btn btn-sm btn-ghost" data-wb-hover='{{t("scTooltipText", "提示：悬停或键盘聚焦显示，Esc 关闭")}}' aria-describedby="sc-hover-desc">{{t("scTooltipTrigger", "Tooltip 触发")}}</button>
+    <button type="button" class="btn btn-sm btn-ghost" t:data-wb-hover="scTooltipText|提示：悬停或键盘聚焦显示，Esc 关闭" aria-describedby="sc-hover-desc">{{t("scTooltipTrigger", "Tooltip 触发")}}</button>
     <span id="sc-hover-desc" class="sr-only">{{t("scTooltipDesc", "悬停或键盘聚焦显示提示")}}</span>
 
-    <button type="button" class="btn btn-sm btn-ghost" data-sc-toast='{{t("scToastOkMsg", "已保存草稿（模拟）")}}' data-sc-toast-type="success">{{t("scToastOkBtn", "Toast 成功")}}</button>
-    <button type="button" class="btn btn-sm btn-ghost" data-sc-toast='{{t("scToastErrMsg", "请检查网络后重试（模拟）")}}' data-sc-toast-type="error">{{t("scToastErrBtn", "Toast 失败")}}</button>
+    <button type="button" class="btn btn-sm btn-ghost" t:data-sc-toast="scToastOkMsg|已保存草稿（模拟）" data-sc-toast-type="success">{{t("scToastOkBtn", "Toast 成功")}}</button>
+    <button type="button" class="btn btn-sm btn-ghost" t:data-sc-toast="scToastErrMsg|请检查网络后重试（模拟）" data-sc-toast-type="error">{{t("scToastErrBtn", "Toast 失败")}}</button>
 </div>
 
 <div x-tabs active="sc-tab-a">
     <div x-tab-list>
-        <button x-tab panel="sc-tab-a" :label='t("scTabOverview", "概览")'></button>
-        <button x-tab panel="sc-tab-b" :label='t("scTabProps", "属性")'></button>
-        <button x-tab panel="sc-tab-c" :label='t("scTabKeyboard", "键盘")'></button>
+        <button x-tab panel="sc-tab-a" t:label="scTabOverview|概览"></button>
+        <button x-tab panel="sc-tab-b" t:label="scTabProps|属性"></button>
+        <button x-tab panel="sc-tab-c" t:label="scTabKeyboard|键盘"></button>
     </div>
     <div x-tab-panel panel="sc-tab-a"><p class="form-hint">{{t("scTabOverviewBody", "Tabs 使用 ←/→/Home/End 切换面板，保留原生 tablist/tab/tabpanel 角色。")}}</p></div>
     <div x-tab-panel panel="sc-tab-b"><p class="form-hint">{{t("scTabPropsBody", "每个面板自动生成 aria-labelledby 与 aria-controls。")}}</p></div>
@@ -55,8 +55,8 @@
 {{yield modalClose()}}
 
 <template id="sc-local-drawer">
-    <form x-drawer id="sc-local-drawer-form" action="/showcase/mock-write?lang={{.Lang}}" target="result" swap="innerHTML" :reload="false" :close='""' dirtyGuard :allowed="true" :saveLabel='t("uiActionSave", "保存")'>
-        <input x-field id="sc-local-title" name="title" :label='t("scLocalTitle", "本地抽屉名称")' :value='t("scLocalTitleVal", "初始名称")'>
+    <form x-drawer id="sc-local-drawer-form" action="/showcase/mock-write?lang={{.Lang}}" target="result" swap="innerHTML" :reload="false" :close='""' dirtyGuard :allowed="true" t:saveLabel="uiActionSave|保存">
+        <input x-field id="sc-local-title" name="title" t:label="scLocalTitle|本地抽屉名称" t:value="scLocalTitleVal|初始名称">
         <button type="button" class="btn btn-sm" id="sc-local-open-modal" data-modal-open="sc-nested-modal">{{t("scLocalOpenModal", "打开嵌套 Dialog")}}</button>
     </form>
 </template>

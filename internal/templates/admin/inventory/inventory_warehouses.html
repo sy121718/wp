@@ -27,11 +27,9 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
-            {{if len(.Warehouses) > 0}}
-            <div x-bulk-bar>
+            <div x-if="len(.Warehouses) > 0" x-bulk-bar>
                 <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t="uiBulkDelete" t:confirm="whBulkDelAsk|删除选中的仓库？只要包含默认仓或仍有非零库存的仓库，整批都不会删除。">批量删除</button>
             </div>
-            {{end}}
         {{end}}
         <table x-table class="data-table data-table-wide" key="warehouses" :selectable="canBulk" :actions="hasActions">
             <template x-slot="head">
@@ -68,13 +66,9 @@
                 <td x-row-actions>
                     <a x-can :href='route("admin.inventory.skus", "project", selectedProject, "warehouseId", w.ID)' class="btn btn-sm btn-ghost" t="invEnterSkus">进入该仓 SKU</a>
                     <button x-drawer-trigger type="button" x-if="canUpdate" :src='queryURL("/admin/inventory/warehouses/edit", "project", selectedProject, "id", w.ID)' class="btn btn-sm btn-ghost" size="wide" t:label="uiActionEdit|编辑"></button>
-                    {{if canUpdate && w.CanSetDefault}}
-                    <button data-requires-js hidden type="submit" form="wh-default-{{w.ID}}" class="btn btn-sm" t="invSetDefault">设为默认仓</button>
-                    {{end}}
-                    {{if canDelete}}
-                    <button data-requires-js hidden type="submit" form="wh-del-{{w.ID}}" class="btn btn-sm btn-danger"
+                    <button x-if="canUpdate && w.CanSetDefault" data-requires-js hidden type="submit" form="wh-default-{{w.ID}}" class="btn btn-sm" t="invSetDefault">设为默认仓</button>
+                    <button x-if="canDelete" data-requires-js hidden type="submit" form="wh-del-{{w.ID}}" class="btn btn-sm btn-danger"
                             t:data-confirm="invDelConfirm|删除该仓库？默认仓或仓内仍有非零库存时会被拒绝。" data-confirm-danger t="invActionDelete">删除</button>
-                    {{end}}
                 </td>
             </tr>
             {{end}}
@@ -83,14 +77,12 @@
         </form>
         {{end}}
         {{range _, w := .Warehouses}}
-        {{if canUpdate}}
-        <form x-if="w.CanSetDefault" data-write id="wh-default-{{w.ID}}" method="post" :action='withQuery("/admin/inventory/warehouse/default", .ListQuery)' class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canUpdate && w.CanSetDefault" data-write id="wh-default-{{w.ID}}" method="post" :action='withQuery("/admin/inventory/warehouse/default", .ListQuery)' class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="w.ID">
             <div data-write-result></div>
         </form>
-        {{end}}
         <form x-if="canDelete" data-write id="wh-del-{{w.ID}}" method="post" :action='withQuery("/admin/inventory/warehouse/delete", .ListQuery)' class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">

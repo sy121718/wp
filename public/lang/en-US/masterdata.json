@@ -123,6 +123,14 @@
       "remark": "admin.masterdata.action.update"
     },
     {
+      "key": "mdChangeCount",
+      "value": "Total {count} change records",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
       "key": "mdCol2Changes",
       "value": "Changes",
       "scope": "admin_ui",
@@ -227,40 +235,8 @@
       "remark": "admin/masterdata_changes.html"
     },
     {
-      "key": "mdCurParenClose",
-      "value": ")",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/masterdata_changes.html"
-    },
-    {
-      "key": "mdCurParenOpen",
-      "value": " (",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/masterdata_changes.html"
-    },
-    {
       "key": "mdCurSnapshot",
       "value": "Name snapshot ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/masterdata_changes.html"
-    },
-    {
-      "key": "mdCurTotalPost",
-      "value": " change records",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/masterdata_changes.html"
-    },
-    {
-      "key": "mdCurTotalPre",
-      "value": "Total ",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -305,6 +281,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.masterdata.entity.product"
+    },
+    {
+      "key": "mdEntityRange",
+      "value": "Total {total} entities, showing the first {shown} on this page; narrow the range with the filters above.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
+    },
+    {
+      "key": "mdEntityType",
+      "value": "{label} ({type})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/masterdata_changes.html"
     },
     {
       "key": "mdInvCode",
@@ -565,30 +557,6 @@
     {
       "key": "mdTitle",
       "value": "Change log",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/masterdata_changes.html"
-    },
-    {
-      "key": "mdTruncatedMid",
-      "value": " entities, showing the first ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/masterdata_changes.html"
-    },
-    {
-      "key": "mdTruncatedPost",
-      "value": " on this page; narrow the range with the filters above.",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/masterdata_changes.html"
-    },
-    {
-      "key": "mdTruncatedPre",
-      "value": "Total ",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

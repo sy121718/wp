@@ -26,15 +26,15 @@
 {{block modalOpen(id, title="", static=false, nokeyboard=false)}}<dialog class="wb-modal" id="{{id}}" data-modal data-slot="dialog"{{if title != ""}} aria-labelledby="{{id}}-title"{{end}}{{if static}} data-modal-static{{end}}{{if nokeyboard}} data-modal-nokeyboard{{end}}>
     <div class="wb-modal-inner" data-slot="dialog-content">
         <header class="wb-modal-head" data-slot="dialog-header">
-            <strong{{if title != ""}} id="{{id}}-title"{{end}}>{{title}}</strong>{{if hasSlot("header")}}
-            <div class="action-row">{{yieldSlot("header")}}</div>{{end}}
+            <strong{{if title != ""}} id="{{id}}-title"{{end}}>{{title}}</strong>
+            <div x-if='hasSlot("header")' class="action-row">{{yieldSlot("header")}}</div>
             <button type="button" class="wb-modal-x" data-modal-close t:aria-label="wbActionClose|关闭"><span aria-hidden="true">×</span></button>
         </header>
         <div class="wb-modal-body" data-slot="dialog-body">{{end}}
 
 {{block modalFoot()}}</div>
-        <footer class="wb-modal-foot" data-slot="dialog-footer">{{if hasSlot("footer")}}
-            <div class="action-row">{{yieldSlot("footer")}}</div>{{end}}{{end}}
+        <footer class="wb-modal-foot" data-slot="dialog-footer">
+            <div x-if='hasSlot("footer")' class="action-row">{{yieldSlot("footer")}}</div>{{end}}
 
 {{block modalClose()}}</footer>
     </div>

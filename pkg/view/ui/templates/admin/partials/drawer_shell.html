@@ -35,13 +35,13 @@
 {{block drawerOpen(id, action, next="", reload=true, close="[data-drawer]", target="result", swap="innerHTML", nav="", builder="", dirtyGuard=false, className="")}}<form data-drawer-fragment data-write{{if dirtyGuard}} data-dirty-guard{{end}} id="{{id}}" method="post" :action="action" data-write-target="{{target}}" data-write-swap="{{swap}}"{{if close != ""}} data-write-close="{{close}}"{{end}}{{if reload}} data-write-reload {{end}}{{if next != ""}} data-write-next="{{next}}"{{end}}{{if nav != ""}} data-write-nav="{{nav}}"{{end}}{{if builder != ""}} data-write-builder="{{builder}}"{{end}} :class='classList("form-stack", className)'{{yield content}}>
     {{yield csrfField()}}
     <div data-write-result></div>
-    <p class="form-hint" data-write-status role="status" hidden></p>{{if hasSlot("header")}}
-    <div class="action-row">{{yieldSlot("header")}}</div>{{end}}{{end}}
+    <p class="form-hint" data-write-status role="status" hidden></p>
+    <div x-if='hasSlot("header")' class="action-row">{{yieldSlot("header")}}</div>{{end}}
 
 {* drawerClose：可选底栏说明 + 底栏动作区（取消 = 关闭抽屉）+ 关闭片段表单。 *}
 {{block drawerClose(saveLabel="", cancelLabel="", allowed=false)}}{{if hasSlot("footer")}}    <div class="action-row">{{yieldSlot("footer")}}</div>{{end}}
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{cancelLabel}}</button>
-        {{if allowed}}{{if saveLabel != ""}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{saveLabel}}</button>{{end}}{{end}}
+        <button x-if='allowed && saveLabel != ""' data-requires-js hidden type="submit" class="btn btn-primary">{{saveLabel}}</button>
     </div>
 </form>{{end}}

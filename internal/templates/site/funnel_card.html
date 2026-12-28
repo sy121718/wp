@@ -17,7 +17,7 @@
 </ul>
 {{if .Version}}<h4>{{.Version.Name}} · {{t("funVersion","版本")}} {{.Version.Version}}</h4>
 <p>{{.Version.MainName}}</p>{{end}}
-{{if .Version && !.Run}}<form class="sky-user-fields" method="post" action="/api/site/funnel/quote" data-funnel-quote data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
+<form x-if=".Version && !.Run" class="sky-user-fields" method="post" action="/api/site/funnel/quote" data-funnel-quote data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
 <input type="hidden" name="campaignId" :value=".Version.CampaignID">
 <input type="hidden" name="version" :value=".Version.Version">
 <label class="checkbox" x-if='.Version.BumpName != ""'>
@@ -41,8 +41,8 @@
 <button type="submit" class="btn btn-secondary" t="funQuote">核价，不创建订单</button>
 <div data-write-status role="status" hidden>
 </div>
-</form>{{end}}
-{{if .Quote}}<section data-funnel-quote-result :data-quote-total=".Quote.Total">
+</form>
+<section x-if=".Quote" data-funnel-quote-result :data-quote-total=".Quote.Total">
 <h4 t="funQuoteTotal">本次订单应付</h4>
 <p>
 <strong>{{money(.Quote.Total,currencyPrefix(.Quote.Currency))}} {{.Quote.Currency}}</strong>
@@ -50,9 +50,9 @@
 <p>{{t("funShip","运费")}} {{money(.Quote.ShippingTotal,currencyPrefix(.Quote.Currency))}}</p>
 <p>{{t("funTax","税额")}} {{money(.Quote.TaxTotal,currencyPrefix(.Quote.Currency))}}</p>
 <p t="funQuoteLife">报价10分钟内有效，确认时重新核对价格、税费、库存和配送。此处不自动发起支付。</p>
-</section>{{end}}
-{{if .Run}}<section data-funnel-run :data-run-id=".Run.ID" :data-state=".Run.State">
-{{if .CanConfirm}}<form class="sky-user-fields" method="post" action="/api/site/funnel/confirm" data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
+</section>
+<section x-if=".Run" data-funnel-run :data-run-id=".Run.ID" :data-state=".Run.State">
+<form x-if=".CanConfirm" class="sky-user-fields" method="post" action="/api/site/funnel/confirm" data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
 <input type="hidden" name="runId" :value=".Run.ID">
 <label class="checkbox">
 <input type="checkbox" name="consent" value="true" required>
@@ -61,7 +61,7 @@
 <button type="submit" class="btn btn-primary" t="funConfirm">确认订单</button>
 <div data-write-status role="status" hidden>
 </div>
-</form>{{end}}
+</form>
 {{if .Order}}<p data-funnel-order>{{.Order.OrderNo}} · {{yield growthState(state=.Order.Status)}} · {{money(.Order.Total,currencyPrefix(.Order.Currency))}} {{.Order.Currency}}</p>{{if .OrderNeedsPayment}}
 {{yield bankInstructions(bank=.Payment)}}
 {{end}}
@@ -77,7 +77,7 @@
 <div data-write-status role="status" hidden>
 </div>
 </form>{{end}}
-{{if .CanConfirmPost}}<form class="sky-user-fields" method="post" action="/api/site/funnel/post-confirm" data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
+<form x-if=".CanConfirmPost" class="sky-user-fields" method="post" action="/api/site/funnel/post-confirm" data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
 <input type="hidden" name="runId" :value=".Run.ID">
 <label class="checkbox">
 <input type="checkbox" name="consent" value="true" required>
@@ -86,15 +86,15 @@
 <button type="submit" class="btn btn-primary" t="funPostConfirm">确认购后独立订单</button>
 <div data-write-status role="status" hidden>
 </div>
-</form>{{end}}
-{{if .CanDecline}}<form class="sky-user-fields" method="post" action="/api/site/funnel/decline" data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
+</form>
+<form x-if=".CanDecline" class="sky-user-fields" method="post" action="/api/site/funnel/decline" data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
 <input type="hidden" name="runId" :value=".Run.ID">
 <button type="submit" class="btn btn-ghost" t="funDecline">不加购，保留原订单</button>
 <div data-write-status role="status" hidden>
 </div>
-</form>{{end}}
+</form>
 {{if .PostOrder}}<p data-funnel-post-order>{{.PostOrder.OrderNo}} · {{yield growthState(state=.PostOrder.Status)}} · {{money(.PostOrder.Total,currencyPrefix(.PostOrder.Currency))}} {{.PostOrder.Currency}}</p>{{if .PostNeedsPayment}}
 {{yield bankInstructions(bank=.PostPayment)}}
 {{end}}
-{{end}}</section>{{end}}
+{{end}}</section>
 </section>

@@ -84,15 +84,11 @@
     <section x-list-card>
     <template x-slot="actions">
         {* 待重建影响面（02-L P1-10）：有 stale 时只留可点的徽章，清单在抽屉里。 *}
-        {{if stale.Available && stale.Total}}
-        <button x-drawer-trigger type="button" class="badge badge-warning badge-btn"
+        <button x-if="stale.Available && stale.Total" x-drawer-trigger type="button" class="badge badge-warning badge-btn"
                 src="/admin/articles/stale/drawer"
-                t:title="artsStaleHead|待重建影响面">{{ stale.Total }}{{ t("blkImpactTail", " 个页面有更新未发布") }}</button>
-        {{end}}
+                t:title="artsStaleHead|待重建影响面">{{t("siteUnpublished", "{count} 个页面有更新未发布", map("count", stale.Total))}}</button>
         <a class="btn btn-sm" href="{{ route("admin.content.settings") }}" t="aSetTitle">文章设置</a>
-        {{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="{{ queryURL(route("admin.content.new"), "projectId", projectID) }}">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
-        {{end}}
+        <a x-if="canCreate" class="btn btn-sm btn-primary" href="{{ queryURL(route("admin.content.new"), "projectId", projectID) }}">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
     </template>
         {{if canExport}}
         {{yield listExport(url="/admin/articles/export") content}}
@@ -125,17 +121,11 @@
             </select>
             <button x-bulk-btn type="submit" form="articles-bulk-cat" class="btn btn-sm" t="pBulkCat">批量改分类</button>
             {{end}}
-            {{if canBulkPublish}}
-            <button x-bulk-btn type="submit" class="btn btn-sm" form="articles-bulk-publish"
+            <button x-if="canBulkPublish" x-bulk-btn type="submit" class="btn btn-sm" form="articles-bulk-publish"
                     t:confirm="artBulkPubAsk|发布选中的文章？已发布的会重新构建上线。" t="artBulkPub">批量发布</button>
-            {{end}}
-            {{if canBulkUnpublish}}
-            <button x-bulk-btn type="submit" class="btn btn-sm" form="articles-bulk-unpublish"
+            <button x-if="canBulkUnpublish" x-bulk-btn type="submit" class="btn btn-sm" form="articles-bulk-unpublish"
                     t:confirm="artBulkDraftAsk|将选中的文章转为草稿并下线其已发布页面？" t="artBulkDraft">批量转草稿</button>
-            {{end}}
-            {{if canDelete}}
-            <button x-bulk-btn type="submit" form="articles-bulk-delete" t:label="uiBulkDelete|批量删除" t:confirm="artsBulkDelAsk|删除选中的文章？引用它们的页面会在下次构建时失去内容。" danger></button>
-            {{end}}
+            <button x-if="canDelete" x-bulk-btn type="submit" form="articles-bulk-delete" t:label="uiBulkDelete|批量删除" t:confirm="artsBulkDelAsk|删除选中的文章？引用它们的页面会在下次构建时失去内容。" danger></button>
         </div>
         {{end}}
         <table x-table class="data-table" :selectable='canBulk' :actions='hasActions' t:actionsLabel="artsColActions|操作" t:ariaLabel="artsTableAria|文章列表">
@@ -182,18 +172,10 @@
                     <td class="text-mute text-sm">{{r.UpdatedAt}}</td>
                     <td x-row-actions>
                         <a class="btn btn-sm" href="{{ route("admin.content.detail", "projectId", projectID, "id", r.ID) }}" t="pRowDetail">详情</a>
-                        {{if canUpdate}}
-                        <a class="btn btn-sm btn-ghost" href="{{ route("admin.content.edit", "id", r.ID, "projectId", r.ProjectID) }}" t="artsEdit">编辑</a>
-                        {{end}}
-                        {{if canComments}}
-                        <a class="btn btn-sm btn-ghost" :href='queryURL("/admin/comments", "project", projectID, "entityType", "article", "entityId", r.ID)' t="artsComments">评论</a>
-                        {{end}}
-                        {{if r.Published}}
-                        <a class="btn btn-sm btn-ghost" :href="r.PublicURL" target="_blank" rel="noopener" t="artsOnline">线上</a>
-                        {{end}}
-                        {{if canDelete}}
-                        <button type="submit" form="article-del-{{r.ID}}" class="btn btn-sm btn-danger" t="artsDelete">删除</button>
-                        {{end}}
+                        <a x-if="canUpdate" class="btn btn-sm btn-ghost" href="{{ route("admin.content.edit", "id", r.ID, "projectId", r.ProjectID) }}" t="artsEdit">编辑</a>
+                        <a x-if="canComments" class="btn btn-sm btn-ghost" :href='queryURL("/admin/comments", "project", projectID, "entityType", "article", "entityId", r.ID)' t="artsComments">评论</a>
+                        <a x-if="r.Published" class="btn btn-sm btn-ghost" :href="r.PublicURL" target="_blank" rel="noopener" t="artsOnline">线上</a>
+                        <button x-if="canDelete" type="submit" form="article-del-{{r.ID}}" class="btn btn-sm btn-danger" t="artsDelete">删除</button>
                     </td>
                 </tr>
                 {{end}}

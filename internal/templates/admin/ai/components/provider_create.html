@@ -13,7 +13,7 @@
    两个页签都是「新建供应商」：标准表单提交 /api/ai/provider/save，成功回一条结论片段；
    新卡片由服务端渲染，页面刷新后出现（同页其它卡片里未保存的密钥与草稿不能被自动刷新吃掉）。 *}
 
-<template x-if='canAccess("/api/ai/provider/save", "POST")' id="tpl-ai-provider-create">
+<template x-can="POST /api/ai/provider/save" id="tpl-ai-provider-create">
     <div class="tabs" data-tabs data-create-scope>
         <div class="tab-list" role="tablist">
             <button type="button" role="tab" id="ai-tab-preset" aria-controls="ai-panel-preset" aria-selected="true" tabindex="0" t="aiTabPreset">第三方模型提供商</button>

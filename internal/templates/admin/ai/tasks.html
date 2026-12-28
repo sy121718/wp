@@ -30,15 +30,11 @@
         <div x-tab-panel panel="ai-tasks-jobs">
             <section x-list-card t:title="aiJobsTitle|任务工作流">
                 <template x-slot="actions">
-                    {{if canReview}}
-                    <a class="btn btn-sm btn-ghost" :href='route("admin.seo.aiReview", "project", sel)'>{{t("aiTasksPending", "待审核")}} {{.Pending}} · {{t("aiReviewTitle", "审核")}}</a>
-                    {{end}}
+                    <a x-if="canReview" class="btn btn-sm btn-ghost" :href='route("admin.seo.aiReview", "project", sel)'>{{t("aiTasksPending", "待审核")}} {{.Pending}} · {{t("aiReviewTitle", "审核")}}</a>
                     <button type="button" class="btn btn-sm" data-drawer-open="#tpl-ai-job-budget"
                             data-drawer-size="wide" t:data-drawer-title="aiBudgetTitle|预算" t="aiBudgetTitle">预算</button>
-                    {{if canCreateJob}}
-                    <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-ai-job-create"
+                    <button x-if="canCreateJob" type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-ai-job-create"
                             t:data-drawer-title="aiJobCreate|新建任务">＋ {{t("aiJobCreate", "新建任务")}}</button>
-                    {{end}}
                 </template>
                 <div class="stack">
                     <div class="action-row">

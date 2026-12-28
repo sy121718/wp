@@ -17,13 +17,9 @@
         <span class="card-title">{{p.DisplayName}}</span>
         <code class="move-meta">{{p.ProviderKey}}</code>
         <span class="ai-provider-actions">
-            {{if canToggle}}
-            <button type="submit" form="ai-toggle-{{p.ID}}" class="btn btn-sm">{{if p.NextStatus == 1}}{{t("aiActionEnable", "启用")}}{{else}}{{t("aiActionDisable", "停用")}}{{end}}</button>
-            {{end}}
-            {{if canDelete}}
-            <button type="submit" form="ai-del-{{p.ID}}" class="btn btn-sm btn-danger"
+            <button x-if="canToggle" type="submit" form="ai-toggle-{{p.ID}}" class="btn btn-sm">{{if p.NextStatus == 1}}{{t("aiActionEnable", "启用")}}{{else}}{{t("aiActionDisable", "停用")}}{{end}}</button>
+            <button x-if="canDelete" type="submit" form="ai-del-{{p.ID}}" class="btn btn-sm btn-danger"
                     t:data-confirm="aiConfirmDelete|删除该供应商？它下面的模型目录会一并删除。" t="uiActionDelete">删除</button>
-            {{end}}
         </span>
     </summary>
 

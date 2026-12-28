@@ -3067,6 +3067,14 @@
       "remark": "seo score fragment: total tip"
     },
     {
+      "key": "seoWeightValue",
+      "value": "Page-type weights: {weight}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "seo score fragment: profile weight prefix"
+    },
+    {
       "key": "sessnotready",
       "value": "Session not ready. Please refresh and try again.",
       "scope": "admin_ui",

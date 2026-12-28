@@ -15,15 +15,12 @@
 {{curStatus := box.Status ?? ""}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
-    {{if hasProjects || hasForms || box.PageID != ""}}
-    <section x-list-filter>
+    <section x-if='hasProjects || hasForms || box.PageID != ""' x-list-filter>
     <form class="filter-fields" action="/admin/pages/form-inbox" method="get" data-auto-filter>
         {{if box.PageID != ""}}
             <input type="hidden" name="pageId" :value="box.PageID">
             <input type="hidden" name="locale" :value="box.Locale">
-            {{if hasForms}}
-            <select x-field filter t:label="formInstance|发布表单实例" id="inbox-form" class="form-select" name="instance" :value="box.Instance"><option x-for="instance in box.Forms" :value="instance">{{instance}}</option></select>
-            {{end}}
+            <select x-if="hasForms" x-field filter t:label="formInstance|发布表单实例" id="inbox-form" class="form-select" name="instance" :value="box.Instance"><option x-for="instance in box.Forms" :value="instance">{{instance}}</option></select>
         {{else if hasProjects}}
             {{if len(box.Projects) > 1}}
             <select x-field filter t:label="pgListFilterPrj|站点工程" id="inbox-project" class="form-select" name="project" :value="box.ProjectID">
@@ -47,14 +44,11 @@
         <a x-filter-reset :href="resetHref" :active='curStatus != ""'></a>
     </form>
     </section>
-    {{end}}
 
     <section x-list-card>
     <template x-slot="actions">
         <span class="text-mute text-sm">{{box.ProjectName}}{{if box.PageID != ""}} · <code>{{box.Path}}</code> · {{box.Locale}}{{end}}</span>
-        {{if canExport}}
-        <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "siteId",box.SiteID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status", curStatus) }}" t="formExportCsv">导出 CSV</a>
-        {{end}}
+        <a x-if="canExport" class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "siteId",box.SiteID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status", curStatus) }}" t="formExportCsv">导出 CSV</a>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", box.ProjectID) }}" t="pgListListHead">页面列表</a>
     </template>
         <form id="inbox-bulk-form"{{if canUpdate}} data-write method="post" action="/admin/pages/form-inbox/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload {{end}}>
@@ -65,17 +59,13 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{end}}
         </form>
-        {{if canBulk && len(box.Rows) > 0}}
-        <div x-bulk-bar>
+        <div x-if="canBulk && len(box.Rows) > 0" x-bulk-bar>
             {{if canUpdate}}
             <button x-bulk-btn type="submit" form="inbox-bulk-form" name="status" value="handled" class="btn btn-sm btn-primary" t:confirm="formBulkDoneAsk|把选中的表单收件标记为已处理？" t="formBulkDone">标记已处理</button>
             <button x-bulk-btn type="submit" form="inbox-bulk-form" name="status" value="read" class="btn btn-sm" t:confirm="formBulkReadAsk|把选中的表单收件标记为已读？" t="formBulkRead">标记已读</button>
             {{end}}
-            {{if canDelete}}
-            <button x-bulk-btn type="submit" form="inbox-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDelete">批量删除</button>
-            {{end}}
+            <button x-if="canDelete" x-bulk-btn type="submit" form="inbox-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDelete">批量删除</button>
         </div>
-        {{end}}
         <table x-table check-form="inbox-bulk-form" class="data-table" :selectable='canBulk' :actions='hasActions' t:actionsLabel="formColAct|操作" t:ariaLabel="formInbox|表单收件">
 <template x-slot="head">
     <th x-if='box.PageID == ""' t="formSourceCol">来源页面</th>

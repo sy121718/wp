@@ -3,7 +3,7 @@
 <label data-purchase-quantity><span t="buyQty">购买数量</span><input class="form-input" type="number" name="quantity" value="{{.MinimumQuantity}}" min="{{.MinimumQuantity}}" max="100000" required></label>
 <p><span t="buyMin">最少起订</span> {{.MinimumQuantity}}</p>
 {{range _, rule := .Rules}}
-{{if len(rule.Tiers) > 0 && rule.VariantName}}<p>{{rule.VariantName}}</p>{{end}}
+<p x-if="len(rule.Tiers) > 0 && rule.VariantName">{{rule.VariantName}}</p>
 <dl>{{range _, tier := rule.Tiers}}<dt>{{tier.MinimumQuantity}} <span t="buyUnits">件起</span></dt><dd>{{if rule.Kind == "percent"}}{{tier.PercentOff}}% <span t="buyOff">折扣</span>{{else}}{{money(tier.UnitPrice, currencyPrefix(currency))}}{{end}}</dd>{{end}}</dl>
 {{end}}
 {{if len(.Items) > 0}}

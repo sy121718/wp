@@ -25,7 +25,7 @@
             <div x-empty><p class="empty-title">{{t("scIvNoMatch", "无匹配筛选结果")}}</p></div>
         </div>
         <div class="ui-refresh-body" data-sc-panel="ready">
-            <table x-table :aria-label='t("scIvDataTableAria", "实体摘要与状态表")'>
+            <table x-table t:aria-label="scIvDataTableAria|实体摘要与状态表">
                 <template x-slot="head">
                     <th>{{t("scIvColEntity", "实体摘要")}}</th>
                     <th>{{t("scIvColProgress", "进度")}}</th>

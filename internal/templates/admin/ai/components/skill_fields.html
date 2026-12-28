@@ -47,7 +47,7 @@
         <label>{{t("skAudience", "目标受众")}}<input class="form-input" data-skill-field="audience" maxlength="120" t:data-example="skReaderDemo|周末徒步爱好者"></label>
     </div>
     <label>{{t("skTerms", "种子词或真实查询，每行一条，最多 60 条")}}
-        <textarea class="form-textarea" data-skill-field="keywords" rows="3" data-example="{{t("skTermsDemo", "轻量旅行杯\n旅行杯怎么选\n旅行杯如何清洗")}}"></textarea>
+        <textarea class="form-textarea" data-skill-field="keywords" rows="3" :data-example='t("skTermsDemo", "轻量旅行杯\n旅行杯怎么选\n旅行杯如何清洗")'></textarea>
     </label>
     <label>{{t("skText", "待分析正文或背景资料，最多 12,000 字符")}}
         <textarea class="form-textarea" data-skill-field="text" rows="5" maxlength="12000"

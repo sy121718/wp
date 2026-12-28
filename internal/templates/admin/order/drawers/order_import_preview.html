@@ -115,14 +115,12 @@
                             </div>
                             <select class="form-select" name="variantId" data-import-variant :value="item.MatchedVariantID" required t:aria-label="ordImpVarCol|匹配商品变体">
                                 <option value="" data-price="" t="ordImpPickVar">请选择商品变体</option>
-                                {{if len(item.Candidates) > 0}}
-                                <optgroup :label='t("ordImpCandGrp", "推荐候选")'>
+                                <optgroup x-if="len(item.Candidates) > 0" t:label="ordImpCandGrp|推荐候选">
                                     <option x-for="cand in item.Candidates" :value="cand.VariantID" :data-price="cand.PriceText">
                                         [{{ cand.Score }}%] {{ cand.ProductName }}{{if cand.VariantLabel}} / {{ cand.VariantLabel }}{{end}} ({{ cand.SKU }}) - {{ cand.PriceText }}
                                     </option>
                                 </optgroup>
-                                {{end}}
-                                <optgroup :label='t("ordImpAllGrp", "工程全部变体")'>
+                                <optgroup t:label="ordImpAllGrp|工程全部变体">
                                     <option x-for="v in .AllVariants" :value="v.VariantID" :data-price="v.PriceText">
                                         {{ v.ProductName }}{{if v.VariantLabel}} / {{ v.VariantLabel }}{{end}} ({{ v.SKU }}) - {{ v.PriceText }}
                                     </option>
@@ -152,9 +150,7 @@
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" :data-drawer-src='queryURL("/admin/orders/import/new", "project", .ProjectID)' t="ordImpReupload">重新上传</button>
         <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
-        {{if canAccess("/api/order/create", "POST")}}
-        <button type="submit" class="btn btn-primary" data-requires-js hidden t="ordImpCommit">确认整批建单</button>
-        {{end}}
+        <button x-can="POST /api/order/create" type="submit" class="btn btn-primary" data-requires-js hidden t="ordImpCommit">确认整批建单</button>
     </div>
 </form>
 {{end}}

@@ -6,20 +6,14 @@
      data-density="{{ .V.Density }}"
      data-speed="{{ .V.Speed }}">
   <canvas class="sky-dbg-canvas" aria-hidden="true"></canvas>
-  {{ if .V.HasCopy || .V.ShowToggle }}
-  <div class="sky-dbg-overlay">
-    {{ if .V.HasCopy }}
-    <div class="sky-dbg-copy">
-      {{ if .V.Caption }}<p class="sky-dbg-caption">{{ .V.Caption }}</p>{{ end }}
-      {{ if .V.Subline }}<p class="sky-dbg-subline">{{ .V.Subline }}</p>{{ end }}
+  <div x-if=".V.HasCopy || .V.ShowToggle" class="sky-dbg-overlay">
+    <div x-if=".V.HasCopy" class="sky-dbg-copy">
+      <p x-if=".V.Caption" class="sky-dbg-caption">{{ .V.Caption }}</p>
+      <p x-if=".V.Subline" class="sky-dbg-subline">{{ .V.Subline }}</p>
     </div>
-    {{ end }}
-    {{ if .V.ShowToggle }}
-    <div class="sky-dbg-toggle" role="group" aria-label="{{ t("dbgToggle", "切换背景风格") }}">
+    <div x-if=".V.ShowToggle" class="sky-dbg-toggle" role="group" t:aria-label="dbgToggle|切换背景风格">
       <button type="button" :class='classList("sky-dbg-pill", "is-active", .V.Style == "dither")' data-dbg-style="dither" :aria-pressed='.V.Style == "dither"'>Dither</button>
       <button type="button" :class='classList("sky-dbg-pill", "is-active", .V.Style == "ascii")' data-dbg-style="ascii" :aria-pressed='.V.Style == "ascii"'>ASCII</button>
     </div>
-    {{ end }}
   </div>
-  {{ end }}
 </div>

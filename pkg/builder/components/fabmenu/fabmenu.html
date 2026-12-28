@@ -2,7 +2,7 @@
    每条操作按点击行为渲染：打开链接/拨打电话/发邮件是真实链接，显示二维码/回到顶部是按钮
    （由增强脚本处理弹层与滚动）。 *}
 <details class="{{ .Classes }} sky-fab" data-fab-menu{{ if .V.ScrollRing }} data-scroll-ring="1"{{ end }}>
-<summary class="sky-fab-main" aria-label="{{ .V.MainLabel }}">{{ if .V.ScrollRing }}<svg class="sky-fab-ring" viewBox="0 0 60 60" aria-hidden="true"><circle class="sky-fab-ring-track" cx="30" cy="30" r="27" fill="none" stroke-width="2.5"/><circle class="sky-fab-ring-fill" cx="30" cy="30" r="27" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg>{{ end }}<span class="sky-fab-plus" aria-hidden="true">+</span></summary>
+<summary class="sky-fab-main" aria-label="{{ .V.MainLabel }}"><svg x-if=".V.ScrollRing" class="sky-fab-ring" viewBox="0 0 60 60" aria-hidden="true"><circle class="sky-fab-ring-track" cx="30" cy="30" r="27" fill="none" stroke-width="2.5"/><circle class="sky-fab-ring-fill" cx="30" cy="30" r="27" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg><span class="sky-fab-plus" aria-hidden="true">+</span></summary>
 <div class="sky-fab-actions">
 {{- range _, a := .V.Actions }}
     {{- if a.Href -}}
@@ -22,7 +22,7 @@
 </div>
 {{ range _, a := .V.Actions }}
     {{- if a.IsQR -}}
-        <div class="sky-fab-qr" data-fab-qr-panel="{{ a.Index }}" role="dialog" aria-label="{{ a.Label }}" hidden><div class="sky-fab-qr-card"><img :src="a.Image" alt="{{ t("fabqrimage", "二维码") }}"><button type="button" class="sky-fab-qr-close" aria-label="{{ t("fabqrclose", "关闭二维码") }}">×</button></div></div>
+        <div class="sky-fab-qr" data-fab-qr-panel="{{ a.Index }}" role="dialog" aria-label="{{ a.Label }}" hidden><div class="sky-fab-qr-card"><img :src="a.Image" t:alt="fabqrimage|二维码"><button type="button" class="sky-fab-qr-close" t:aria-label="fabqrclose|关闭二维码">×</button></div></div>
     {{- end }}
 {{- end }}
 </details>

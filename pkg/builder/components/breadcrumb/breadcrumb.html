@@ -1,4 +1,4 @@
-<nav class="{{ .Classes }} sky-breadcrumb" aria-label="{{ t("crumbLabel", "面包屑导航") }}">
+<nav class="{{ .Classes }} sky-breadcrumb" t:aria-label="crumbLabel|面包屑导航">
 {{- if .V.Visible -}}
     <ol class="sky-breadcrumb-list">
     {{- range _, it := .V.Items -}}

@@ -35,7 +35,8 @@ func (l inspectorLoader) Exists(name string) bool {
 	return true
 }
 
-func TestInspectorPanelFourSharedControlFamiliesAndNoAdminWriteLeak(t *testing.T) {
+func inspectorTemplate(t *testing.T) *engine.Template {
+	t.Helper()
 	edSub, err := fs.Sub(editor.TemplatesFS(), "fragments")
 	if err != nil {
 		t.Fatalf("fs.Sub: %v", err)
@@ -48,6 +49,11 @@ func TestInspectorPanelFourSharedControlFamiliesAndNoAdminWriteLeak(t *testing.T
 		t.Fatalf("compile inspector_panel.html: %v", err)
 	}
 
+	return tpl
+}
+
+func TestInspectorPanelFourSharedControlFamiliesAndNoAdminWriteLeak(t *testing.T) {
+	tpl := inspectorTemplate(t)
 	vars := make(engine.VarMap)
 	vars.Set("t", func(_, fb string, _ ...any) string { return fb })
 

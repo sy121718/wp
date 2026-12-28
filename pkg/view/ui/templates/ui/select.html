@@ -6,4 +6,4 @@
     {{- if ariaDescribedby != ""}} aria-describedby="{{ariaDescribedby}}"{{end}}
     {{- if ariaInvalid != ""}} aria-invalid="{{ariaInvalid}}"{{end}}>{{yield content current}}</select>
 {{end}}
-{{block selectOption(value, label)}}<option value="{{value}}"{{if value == .}} selected{{end}}>{{label}}</option>{{end}}
+{{block selectOption(value, label)}}<option value="{{value}}" :selected="value == .">{{label}}</option>{{end}}

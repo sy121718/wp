@@ -1,5 +1,5 @@
 {* product_hotspot.html — core.productHotspot 场景图热区导购 *}
-<figure class="{{ .Classes }} sky-ph"{{ if !.V.Empty && len(.V.Spots) > 0 }} data-product-hotspot data-ph-trigger="{{ .V.TriggerType }}"{{ end }} aria-label="{{ t("pharia", "场景热区导购") }}">
+<figure class="{{ .Classes }} sky-ph"{{ if !.V.Empty && len(.V.Spots) > 0 }} data-product-hotspot data-ph-trigger="{{ .V.TriggerType }}"{{ end }} t:aria-label="pharia|场景热区导购">
 {{ if .V.Empty }}<div class="sky-ph-empty"><p>{{ t("phempty", "请设置场景主图") }}</p></div>
 {{ else }}
 <div class="sky-ph-stage">
@@ -7,13 +7,13 @@
 {{ range idx, sp := .V.Spots }}
 <div :class='classList("sky-ph-spot", "is-open", sp.Initial)' style="left:{{ sp.X }}%;top:{{ sp.Y }}%;" data-ph-spot>
 <button type="button" class="sky-ph-dot" data-ph-dot :aria-expanded="sp.Initial" aria-controls="ph-pop-{{ .NodeID }}-{{ sp.ID }}" aria-label="{{ sp.Title }}">+</button>
-<div :class='classList("sky-ph-pop", "is-left", sp.FlipLeft, "is-mid", sp.CenterMob, "is-up", sp.FlipUp)' id="ph-pop-{{ .NodeID }}-{{ sp.ID }}" data-ph-pop{{ if !sp.Initial }} hidden{{ end }}>
-<button type="button" class="sky-ph-close" data-ph-close aria-label="{{ t("phclose", "关闭商品浮窗") }}">×</button>
-{{ if sp.Image }}<img class="sky-ph-thumb" :src="sp.Image" alt="{{ sp.Title }}" loading="lazy" decoding="async">{{ end }}
+<div :class='classList("sky-ph-pop", "is-left", sp.FlipLeft, "is-mid", sp.CenterMob, "is-up", sp.FlipUp)' id="ph-pop-{{ .NodeID }}-{{ sp.ID }}" data-ph-pop :hidden="!sp.Initial">
+<button type="button" class="sky-ph-close" data-ph-close t:aria-label="phclose|关闭商品浮窗">×</button>
+<img x-if="sp.Image" class="sky-ph-thumb" :src="sp.Image" alt="{{ sp.Title }}" loading="lazy" decoding="async">
 <div class="sky-ph-info">
-{{ if sp.Badge }}<span class="sky-ph-badge">{{ sp.Badge }}</span>{{ end }}
+<span x-if="sp.Badge" class="sky-ph-badge">{{ sp.Badge }}</span>
 <strong class="sky-ph-title">{{ sp.Title }}</strong>
-{{ if sp.Price }}<span class="sky-ph-price">{{ sp.Price }}</span>{{ end }}
+<span x-if="sp.Price" class="sky-ph-price">{{ sp.Price }}</span>
 <a class="sky-ph-link" :href="sp.Href">{{ t("phview", "立即选购") }} →</a>
 </div>
 </div>

@@ -1,6 +1,6 @@
 {* product_brands.html — core.productBrands 品牌 Logo 墙 *}
 <section class="{{ .Classes }} sky-pbrand is-{{ .V.Layout }}" aria-label="{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("pbaria", "品牌墙") }}{{ end }}">
-{{ if .V.Heading }}<h2 class="sky-pbrand-heading">{{ .V.Heading }}</h2>{{ end }}
+<h2 x-if=".V.Heading" class="sky-pbrand-heading">{{ .V.Heading }}</h2>
 {{ if .V.Empty }}<p class="sky-pbrand-empty">{{ t("pbempty", "暂无合作品牌") }}</p>
 {{ else }}
 <div class="sky-pbrand-list">

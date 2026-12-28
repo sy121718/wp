@@ -25,11 +25,9 @@
         <input type="hidden" name="kind" :value="kind">
         <input x-if='(len(.Sites) == 0) && selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
         <div class="form-grid">
-            {{if len(.Sites) > 0}}
-            <select x-field t:label="siteFilterLabel|站点" id="nav-new-site" name="siteId" class="form-select">
+            <select x-if="len(.Sites) > 0" x-field t:label="siteFilterLabel|站点" id="nav-new-site" name="siteId" class="form-select">
                 <option x-for="s in .Sites" :value="s.ID" :selected='selectedSiteID != "" ? (s.ID == selectedSiteID) : s.IsDefault'>{{s.Name}} ({{s.Code}})</option>
             </select>
-            {{end}}
             <input x-field t:label="navFieldTitle|菜单文字" class="form-input" type="text" id="nav-new-title" name="title" t:placeholder="navTitleHint|菜单文字，如：关于我们" required>
             <input x-field t:label="navFieldPath|链接" class="form-input" type="text" id="nav-new-path" name="path" t:placeholder="navPathHint|链接，如 /about" required>
             <select x-field t:label="navFieldTarget|打开方式" id="nav-new-target" name="target" class="form-select">
@@ -38,7 +36,7 @@
             </select>
             <select x-field t:label="navFieldParent|层级" id="nav-new-parent" name="parentId" class="form-select">
                 <option value="" t="navParentNone">作为顶级项</option>
-                <option x-for="r in .ParentOptions" :value="r.ID">{{t("navParentPrefix", "放到「")}}{{r.Title}}{{t("navParentSuffix", "」下")}}</option>
+                <option x-for="r in .ParentOptions" :value="r.ID">{{t("navPlaceUnder", "放到「{title}」下", map("title", r.Title))}}</option>
             </select>
         </div>
         <noscript><p class="form-hint" t="navWriteNoJs">本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。</p></noscript>
@@ -72,7 +70,7 @@
                     {{if it.URL == ""}}<em t="navNoPublicPath">（暂无公开路径，先发布后再添加）</em>{{else}}<code>{{it.URL}}</code>{{end}}
                 </label>
                 {{end}}
-                <div x-if='canAccess("/api/navigation/sources", "POST")' class="action-row">
+                <div x-can="POST /api/navigation/sources" class="action-row">
                     <button data-requires-js hidden type="submit" class="btn btn-primary"{{if !g.Usable}} disabled t:title="navAddToMenuOff|本组没有可加入的内容：都还没有公开路径，先发布后再添加。"{{end}} t="navAddToMenu">加入菜单</button>
                 </div>
             </form>

@@ -293,6 +293,6 @@
     "wbUnknown", "wbUploadFail", "wbUploadNet", "wbUploadNoURL", "wbUploadRetry", "wbVariantLoad",
     "wbVariantPick", "wbVersionLive", "wbWriterMissing"
 )}}
-{{value := t(key, "")}}{{if value != "" && value != key}}<span data-wb-text="{{key}}">{{value}}</span>{{end}}
+{{value := t(key, "")}}<span x-if='value != "" && value != key' data-wb-text="{{key}}">{{value}}</span>
 {{end}}
 </template>

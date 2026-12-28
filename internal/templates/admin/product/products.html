@@ -60,23 +60,17 @@
         </select>
         <a x-filter-reset :href="reset" :active=".Result.HasFilter"></a>
     </form>
-    {{if .Result.HasAttrFilter}}
-    <p class="hint">{{ t("pAttrFilterOn", "已按属性筛选") }}：<code>{{fAttrKey}}={{fAttrValue}}</code></p>
-    {{end}}
+    <p x-if=".Result.HasAttrFilter" class="hint">{{ t("pAttrFilterOn", "已按属性筛选") }}：<code>{{fAttrKey}}={{fAttrValue}}</code></p>
     </section>
 
     <section x-list-card>
     <template x-slot="actions">
-        {{if len(.Scope.Projects) > 1}}
-        <form class="page-context" method="get" :action="base">
+        <form x-if="len(.Scope.Projects) > 1" class="page-context" method="get" :action="base">
             <select x-field filter sr-only t:label="uiFieldProj|站点工程" class="form-select" id="products-project" name="project" data-auto-submit :value="selectedProject">
                 <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>
-        {{end}}
-        {{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="{{ route("admin.product.new", "project", selectedProject) }}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
-        {{end}}
+        <a x-if="canCreate" class="btn btn-sm btn-primary" href="{{ route("admin.product.new", "project", selectedProject) }}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
     </template>
         {{if canExport}}
         {{yield listExport(url="/admin/products/export") content}}
@@ -108,8 +102,7 @@
         <form method="post" id="products-ids" data-list-bulk>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
-            {{if canBulk && len(.Result.Items) > 0}}
-            <div x-bulk-bar>
+            <div x-if="canBulk && len(.Result.Items) > 0" x-bulk-bar>
                 {{if canUpdate}}
                 <select class="form-select" name="categoryIds" form="products-bulk-cat" t:aria-label="pBulkCatTarget|目标分类">
                     <option value="" t="pBulkCatClear">清空分类</option>
@@ -127,13 +120,10 @@
                         form="products-bulk-cat"
                         t:confirm="pBulkCatAsk|把选中的商品改成上面选中的分类？" t="pBulkCat">批量改分类</button>
                 {{end}}
-                {{if canBulkDelete}}
-                <button x-bulk-btn type="submit" class="btn btn-sm btn-danger"
+                <button x-if="canBulkDelete" x-bulk-btn type="submit" class="btn btn-sm btn-danger"
                         form="products-bulk-del"
                         t:confirm="pBulkDelConfirm|删除选中的商品及其全部变体？" data-confirm-danger t="uiBulkDel">批量删除</button>
-                {{end}}
             </div>
-            {{end}}
             <div id="products-bulk-result" data-write-result role="status"></div>
         <table x-table class="data-table data-table-wide" key="products" :selectable="canBulk" :actions="hasActions" t:actionsLabel="pActions|操作" t:ariaLabel="pListTitle|商品列表">
 <template x-slot="head">
@@ -158,11 +148,9 @@
                         <p class="empty-title" t="pNoMatchesTitle">没有符合条件的商品</p>
                         {{else}}
                         <p class="empty-title" t="pListEmptyTitle">还没有商品</p>
-                        {{if canCreate}}
-                        <div class="empty-actions">
+                        <div x-if="canCreate" class="empty-actions">
                             <a class="btn btn-primary" href="{{ route("admin.product.new", "project", selectedProject) }}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
                         </div>
-                        {{end}}
                         {{end}}
                     </div>
                 </td></tr>
@@ -186,7 +174,7 @@
                         <span x-if='p.ProductType == "bundle"' x-badge tone="info" t="pTypeBundle">套装</span>
                         {{if len(p.Variants) > 0}}
                         <span class="peek-host" data-wb-hover="pin">
-                            <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false" :aria-label='sprintf("%s %v", t("pVars", "变体数"), p.VariantCount)'>{{if p.ProductType == "simple" && p.VariantCount == 1}}{{ t("pTypeSimple", "简单商品") }}{{else}}{{p.VariantCount}}{{end}}</button>
+                            <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false" :aria-label='t("pVariantCount", "变体数 {count}", map("count", p.VariantCount))'>{{if p.ProductType == "simple" && p.VariantCount == 1}}{{ t("pTypeSimple", "简单商品") }}{{else}}{{p.VariantCount}}{{end}}</button>
                             <template class="wb-hover-panel">
                                 <div class="peek-panel peek-panel--variants">
                                     <div class="peek-head">
@@ -196,14 +184,13 @@
                                     </div>
                                     <ul class="peek-list">
                                         {{range idx, v := p.Variants}}
-                                        {{if idx < 12}}
-                                        <li :class='classList("peek-row", "is-muted", !v.Enabled)'>
+                                        <li x-if="idx < 12" :class='classList("peek-row", "is-muted", !v.Enabled)'>
                                             <span class="peek-label">
                                                 <span class="peek-primary"
                                                       data-variant-opts='{{if len(v.OptionValues) > 0}}{{"" + v.OptionValues}}{{else}}{}{{end}}'>
                                                     {{textOr(v.SKUCode, "—")}}
                                                 </span>
-                                                {{if v.SKUCode != "" && len(v.OptionValues) > 2}}<span class="peek-sub text-mono">{{v.SKUCode}}</span>{{end}}
+                                                <span x-if='v.SKUCode != "" && len(v.OptionValues) > 2' class="peek-sub text-mono">{{v.SKUCode}}</span>
                                             </span>
                                             <span class="peek-metrics">
                                                 <span class="peek-price">{{amount(v.Price)}}</span>
@@ -211,13 +198,10 @@
                                             </span>
                                         </li>
                                         {{end}}
-                                        {{end}}
                                     </ul>
-                                    {{if p.VariantCount > 12}}
-                                    <div class="peek-foot">
+                                    <div x-if="p.VariantCount > 12" class="peek-foot">
                                         <a href="{{ route("admin.product.detail", "project", selectedProject, "product", p.ID) }}">{{ t("pRowDetail", "详情") }} →</a>
                                     </div>
-                                    {{end}}
                                 </div>
                             </template>
                         </span>
@@ -269,7 +253,7 @@
                     <td t:data-label="pCats|分类">
                         {{if p.CategoryName != ""}}
                             {{p.CategoryName}}
-                            {{if p.AdditionalCategories > 0}}<span x-badge tone="mute">+{{p.AdditionalCategories}}</span>{{end}}
+                            <span x-if="p.AdditionalCategories > 0" x-badge tone="mute">+{{p.AdditionalCategories}}</span>
                         {{else}}
                             —
                         {{end}}
@@ -286,7 +270,7 @@
                     </td>
                     <td t:data-label="pRating|评分">{{if p.Rating.HasRating}}<span :data-product-rating="p.Rating.Rating">{{amount(p.Rating.Rating)}}</span>{{else}}—{{end}}</td>
                     <td t:data-label="pRatingHeader|评分数">{{p.Rating.RatingCount}}</td>
-                    <td t:data-label="pViewsCol|浏览（30 天）">{{p.PageViews}}{{if p.Visitors}}<span class="hint"> · {{p.Visitors}} {{ t("pVisitorsSuffix", "人") }}</span>{{end}}</td>
+                    <td t:data-label="pViewsCol|浏览（30 天）">{{p.PageViews}}<span x-if="p.Visitors" class="hint"> · {{t("pVisitorCount", "{count} 人", map("count", p.Visitors))}}</span></td>
 
                     <td x-row-actions>
                         {{if canUpdate}}
@@ -299,10 +283,8 @@
                                 t:data-confirm="pRowPubAsk|上架该商品？未配置 SKU 的会被拒绝。" t="pRowPub">上架</button>
                         {{end}}
                         {{end}}
-                        {{if canDelete}}
-                        <button type="submit" form="product-del-{{p.ID}}" class="btn btn-sm btn-danger"
+                        <button x-if="canDelete" type="submit" form="product-del-{{p.ID}}" class="btn btn-sm btn-danger"
                                 t:data-confirm="pRowDelConfirm|删除该商品及其全部变体？" data-confirm-danger t="uiActDel">删除</button>
-                        {{end}}
                     </td>
                 </tr>
                 {{end}}
@@ -315,13 +297,11 @@
         <form id="products-bulk-down" data-write method="post" action="/admin/products/bulk-status" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-include="products-ids" hidden>{{csrfField()}}<input type="hidden" name="status" value="archived"></form>
         <form id="products-bulk-cat" data-write method="post" action="/admin/products/bulk-category" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-include="products-ids:ids" hidden>{{csrfField()}}<input type="hidden" name="projectId" :value="selectedProject"></form>
         {{end}}
-        {{if canBulkDelete}}
-        <form id="products-bulk-del" data-write method="post" action="/api/product/bulk-delete" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-include="products-ids:ids" data-write-reload>
+        <form x-if="canBulkDelete" id="products-bulk-del" data-write method="post" action="/api/product/bulk-delete" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-include="products-ids:ids" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <div data-write-status role="alert" hidden></div>
         </form>
-        {{end}}
         <nav x-pagination :page='.Result.Pagination ?? nil' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
     </section>
 
@@ -331,23 +311,19 @@
        提交时由原生表单脚本处理按钮上的 data-confirm。 *}
     <div data-write-host>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        {{if canUpdate && p.NextStatus != ""}}
-        <form id="product-st-{{p.ID}}" data-write method="post" action="/admin/products/status" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-reload class="hidden-form">
+        <form x-if='canUpdate && p.NextStatus != ""' id="product-st-{{p.ID}}" data-write method="post" action="/admin/products/status" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-reload class="hidden-form">
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="p.ID">
             <input type="hidden" name="status" :value="p.NextStatus">
         </form>
-        {{end}}
-        {{if canDelete}}
-        <form data-dirty-guard id="product-del-{{p.ID}}" data-write class="hidden-form" method="post" action="/api/product/delete"
+        <form x-if="canDelete" data-dirty-guard id="product-del-{{p.ID}}" data-write class="hidden-form" method="post" action="/api/product/delete"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="p.ID">
             <div data-write-result></div>
         </form>
-        {{end}}
     </div>
     {{end}}
     {{end}}

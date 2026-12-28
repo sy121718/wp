@@ -39,12 +39,10 @@
                 {{else}}
                 <input type="hidden" name="project" :value="sel">
                 {{end}}
-                {{if len(.Sites) > 0}}
-                <select x-field filter sr-only t:label="siteFilterLabel|站点" class="form-select" id="traffic-site" name="siteId" :value="selectedSiteID">
+                <select x-if="len(.Sites) > 0" x-field filter sr-only t:label="siteFilterLabel|站点" class="form-select" id="traffic-site" name="siteId" :value="selectedSiteID">
                     <option value="" t="siteFilterAll">全部站点</option>
                     <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
                 </select>
-                {{end}}
                 <select x-segmented name="days" :value="days" t:ariaLabel="trfDays|天数">
                     <option value="7" t="trfDays7">近 7 天</option>
                     <option value="28" t="trfDays28">近 28 天</option>
@@ -195,8 +193,7 @@
                         </table>
             </div>
 
-            {{if showQueriesTab}}
-            <div class="tab-panel" role="tabpanel" id="trf-panel-queries" aria-labelledby="trf-tab-queries" :hidden="!isQueries">
+            <div x-if="showQueriesTab" class="tab-panel" role="tabpanel" id="trf-panel-queries" aria-labelledby="trf-tab-queries" :hidden="!isQueries">
                 <table x-table class="data-table">
 <template x-slot="head">
     <th t="trfColQuery">搜索词</th>
@@ -221,7 +218,6 @@
                             {{end}}
                         </table>
             </div>
-            {{end}}
         </div>
     </section>
     {{end}}

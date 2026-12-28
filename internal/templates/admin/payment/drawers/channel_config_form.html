@@ -54,8 +54,6 @@
         </div>
         {{end}}
 
-        {{if ch.Code}}
-        <input x-field t:label="payWebhook|回调地址" wide t:help="payWebhookHint|把这一地址填到网关后台；工程与通道代号都在路径里。" class="form-input" id="pay-ch-webhook" readonly value="/api/site/payments/webhook/{{selectedProject}}/{{ch.Code}}">
-        {{end}}
+        <input x-if="ch.Code" x-field t:label="payWebhook|回调地址" wide t:help="payWebhookHint|把这一地址填到网关后台；工程与通道代号都在路径里。" class="form-input" id="pay-ch-webhook" readonly value="/api/site/payments/webhook/{{selectedProject}}/{{ch.Code}}">
     </div>
 </form>

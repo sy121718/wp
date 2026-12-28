@@ -16,16 +16,12 @@
     </div>
     {{ end }}
   </div>
-  {{ if .V.Caption || .V.HasMulti }}
-  <div class="sky-md-footer">
-    {{ if .V.Caption }}<span class="sky-md-caption">{{ .V.Caption }}</span>{{ end }}
-    {{ if .V.HasMulti }}
-    <div class="sky-md-dots" role="tablist" aria-label="{{ t("mdSwitch", "切换读数") }}">
+  <div x-if=".V.Caption || .V.HasMulti" class="sky-md-footer">
+    <span x-if=".V.Caption" class="sky-md-caption">{{ .V.Caption }}</span>
+    <div x-if=".V.HasMulti" class="sky-md-dots" role="tablist" t:aria-label="mdSwitch|切换读数">
       {{ range i, _ := .V.Readings }}
       <button type="button" :class='classList("sky-md-pager", "is-active", i == 0)' data-md-idx="{{ i }}" :aria-pressed="i == 0"></button>
       {{ end }}
     </div>
-    {{ end }}
   </div>
-  {{ end }}
 </div>

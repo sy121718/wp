@@ -8,7 +8,7 @@
         {{range _, f := .Editor.Fields}}
             <label class="checkbox checkbox-item" data-datarule-field>
                 <input type="checkbox" name="omit_fields" :value="f.Field" :checked="has(.Detail.Config.OmitFields, f.Field)">
-                <span data-field-label>{{f.Label}}{{t("ruleParenOpen", "（")}}{{f.Field}}{{t("ruleParenClose", "）")}}</span>
+                <span data-field-label>{{t("ruleFieldCode", "{label}（{code}）", map("label", f.Label, "code", f.Field))}}</span>
                 <span data-field-operators hidden><option x-for="op in f.Operators" :value="op">{{op}}</option></span>
             </label>
         {{end}}

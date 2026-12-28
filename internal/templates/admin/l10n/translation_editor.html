@@ -25,9 +25,7 @@
 <div class="stack l10n-workbench">
     <header class="page-head l10n-page-head">
         <div class="page-head-nav l10n-head-identity">
-            {{if backEditURL != ""}}
-            <a class="btn btn-sm btn-ghost" :href="backEditURL">← {{ t("l10nBackEdit", "返回编辑") }}</a>
-            {{end}}
+            <a x-if='backEditURL != ""' class="btn btn-sm btn-ghost" :href="backEditURL">← {{ t("l10nBackEdit", "返回编辑") }}</a>
             <span x-badge tone="mute">
                 <template x-switch="etype">
                     <template x-case="article" t="l10nEntArticle">文章</template>

@@ -26,14 +26,10 @@
             <a x-if='canAccess("/api/translations/list", "GET")' class="btn btn-ghost" data-translate-entity="product" target="_blank" rel="noopener noreferrer"
                :href='route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", p.ID)' t="trEditSaved">翻译已保存内容</a>
             <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            {{if canAssign}}
-            <button x-drawer-trigger type="button" class="btn btn-ghost"
+            <button x-if="canAssign" x-drawer-trigger type="button" class="btn btn-ghost"
                     :src='queryURL("/admin/products/assign-form", "projectId", selectedProject, "recordId", p.ID)'
                     t:title="asnTitle|分配" t="asnAction">分配</button>
-            {{end}}
-            {{if canUpdate}}
-            <a class="btn btn-primary" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}" t="pRowEdit">编辑</a>
-            {{end}}
+            <a x-if="canUpdate" class="btn btn-primary" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}" t="pRowEdit">编辑</a>
         </div>
     </header>
 
@@ -156,9 +152,7 @@
                     <td t:data-label="pOn|启用">{{if v.Enabled}}<span x-badge tone="success" t="pVarOn">启用</span>{{else}}<span x-badge tone="mute" t="pVarOff">停用</span>{{end}}</td>
                     <td t:data-label="pStock|库存">{{v.StockTotal}}</td>
                     <td x-row-actions>
-                        {{if canViewStock}}
-                        <a class="btn btn-sm" href="{{ queryURL(route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode), "returnUrl", queryURL("/admin/products/detail", "project", selectedProject, "product", p.ID)) }}" t="pVarStockLink">各仓库存</a>
-                        {{end}}
+                        <a x-if="canViewStock" class="btn btn-sm" href="{{ queryURL(route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode), "returnUrl", queryURL("/admin/products/detail", "project", selectedProject, "product", p.ID)) }}" t="pVarStockLink">各仓库存</a>
                     </td>
                 </tr>
                 </table>

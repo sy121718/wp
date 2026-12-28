@@ -2,6 +2,9 @@ package feature
 
 import (
 	"context"
+	"go_wp/pkg/i18n"
+	"go_wp/public/lang"
+	"golang.org/x/net/html"
 
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	navigationservice "go_wp/internal/module/navigation/service"
@@ -19,7 +22,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-func renderNavigationsPage(t *testing.T, page func(*web.Ctx) (any, error), projectID string, perms map[string]bool) string {
+func renderNavigationsPage(t *testing.T, page func(*web.Ctx) (any, error), projectID, language string, perms map[string]bool) string {
 	t.Helper()
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, _ string, _ string) bool { return len(perms) > 0 },
@@ -36,6 +39,7 @@ func renderNavigationsPage(t *testing.T, page func(*web.Ctx) (any, error), proje
 
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/navigations?project="+projectID+"&kind=header", nil)
+	req.Header.Set("Accept-Language", language)
 	router.ServeHTTP(recorder, req)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("页面渲染失败，状态码 %d", recorder.Code)
@@ -73,7 +77,7 @@ func TestNavigationsPageRenders(t *testing.T) {
 
 	projects := projectservice.NewService(db)
 	handle := navigationhttp.NewHandle(navSvc, projects, nil)
-	body := renderNavigationsPage(t, handle.NavigationsPage, projectID, map[string]bool{"navigation:update": true})
+	body := renderNavigationsPage(t, handle.NavigationsPage, projectID, "zh-CN", map[string]bool{"navigation:update": true})
 	for _, want := range []string{"导航菜单", "首页", "新品", "/admin/navigations/new"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("页面缺少 %q", want)
@@ -143,7 +147,7 @@ func TestNavigationsPageShowsSourceCandidates(t *testing.T) {
 		t.Error("页面 POST /admin/navigations/add-source 应已退役")
 	}
 
-	withoutUpdate := renderNavigationsPage(t, handle.NavigationsPage, projectID, map[string]bool{})
+	withoutUpdate := renderNavigationsPage(t, handle.NavigationsPage, projectID, "zh-CN", map[string]bool{})
 	if !strings.Contains(withoutUpdate, "导航菜单") {
 		t.Error("无更新权限时页面主体未渲染")
 	}
@@ -163,4 +167,37 @@ func buttonsOf(perms map[string]bool) map[string]bool {
 		out[strings.ReplaceAll(code, ":", ".")] = true
 	}
 	return out
+}
+
+func TestNavigationConfirmationLanguages(t *testing.T) {
+	db, _, navSvc, projectID := newNavigationEnv(t)
+	title := `A "<b>&{title}`
+	addNavItem(t, navSvc, projectID, title, "/sample", nil, "self")
+	handle := navigationhttp.NewHandle(navSvc, projectservice.NewService(db), nil)
+	for language, want := range map[string]string{
+		"zh-CN": "确定删除「" + title + "」？它的子菜单项会一并删除。",
+		"en-US": "Delete “" + title + "”? Its child items will also be deleted.",
+	} {
+		t.Run(language, func(t *testing.T) {
+			entry, ok := lang.MustLoad().Lookup(language, "navDeleteAsk")
+			if !ok {
+				t.Fatal("导航删除确认缺少默认译文")
+			}
+			i18n.InjectForTest(map[string]map[string]string{"navDeleteAsk": {language: entry.Value}}, nil)
+			t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
+			body := renderNavigationsPage(t, handle.NavigationsPage, projectID, language, map[string]bool{"navigation:delete": true})
+			doc, err := html.Parse(strings.NewReader(body))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for node := range doc.Descendants() {
+				for _, a := range node.Attr {
+					if a.Key == "data-confirm" && a.Val == want {
+						return
+					}
+				}
+			}
+			t.Fatalf("删除提示未完整保留标题或语言 %q", want)
+		})
+	}
 }

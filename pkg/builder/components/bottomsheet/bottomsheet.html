@@ -18,7 +18,7 @@
 {{- else -}}
     <p class="sky-bs-content">{{ .V.Content }}</p>
 {{- end -}}
-<button type="button" class="sky-bs-close btn btn-secondary" data-sheet-close aria-label="{{ t("dialogclose", "关闭") }}">
+<button type="button" class="sky-bs-close btn btn-secondary" data-sheet-close t:aria-label="dialogclose|关闭">
 {{- if .V.CloseText -}}
     {{ .V.CloseText }}
 {{- else -}}

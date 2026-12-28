@@ -112,7 +112,7 @@
                     {{if canCreate}}
                     <div class="action-row">
                         <button type="button" class="btn btn-sm" data-order-line-add>＋ {{ t("ordLinesAddRow", "添加明细行") }}</button>
-                        <span class="hint">{{ t("ordLineMaxLead", "一次最多 ") }}{{.MaxRows}}{{ t("ordLineMaxTail", " 行明细，需要更多请分单建立。") }}</span>
+                        <span class="hint">{{t("ordLineLimit", "一次最多 {limit} 行明细，需要更多请分单建立。", map("limit", .MaxRows))}}</span>
                     </div>
                     {* 新增行的模板：与首行同一套下拉选项，克隆即可，不在 JS 里拼 option。 *}
                     <template data-order-line-template>

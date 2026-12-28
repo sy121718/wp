@@ -16,7 +16,7 @@
         {{if issue.Severity == "incomplete"}}<span x-badge tone="warning" t="wbDiagSevIncomp">未完成</span>
         {{else}}<span x-badge tone="danger" t="wbDiagSevBad">严重</span>{{end}}
         <code class="wb-diag-path">{{issue.Path}}</code>
-        {{if issue.NodeType != ""}}<span class="wb-diag-node">{{issue.NodeType}}{{if issue.NodeID}} · {{issue.NodeID}}{{end}}</span>{{end}}
+        <span x-if='issue.NodeType != ""' class="wb-diag-node">{{issue.NodeType}}{{if issue.NodeID}} · {{issue.NodeID}}{{end}}</span>
         <span class="wb-diag-msg">{{issue.Message}}</span>
     </li>
     {{end}}

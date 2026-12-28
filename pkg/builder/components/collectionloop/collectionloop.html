@@ -30,7 +30,7 @@
             {{- end -}}
             </div>
         {{- end -}}
-        <nav class="sky-loop-pager pagination-pages" aria-label="{{ t("loopPager", "集合分页") }}">
+        <nav class="sky-loop-pager pagination-pages" t:aria-label="loopPager|集合分页">
         {{- range _, page := .V.Pages -}}
             <a class="pagination-btn" :href='sprintf("#%s", page.Anchor)'{{ if page.EndpointURL }} data-loop-page="{{ safeURL((page.EndpointURL)) }}"{{ end }}>{{ page.Label }}</a>
         {{- end -}}

@@ -1,9 +1,9 @@
 {* 树状菜单：有子项的项用 details/summary（原生开合），叶子项是链接。
    激活项（按文字匹配）加 is-active 点亮路径。 *}
-<nav class="{{ classList(.Classes, "sky-tm", "has-active", .V.HasActive) }}" aria-label="{{ t("treemenu", "树状菜单") }}"><ul class="sky-tm-list">
+<nav class="{{ classList(.Classes, "sky-tm", "has-active", .V.HasActive) }}" t:aria-label="treemenu|树状菜单"><ul class="sky-tm-list">
 {{- range _, item := .V.Items }}
     {{- if item.HasChild -}}
-        <li><details class="sky-tm-branch"{{ if item.Active }} open{{ end }}><summary class="{{ classList("sky-tm-label", "is-active", item.Active) }}">{{ item.Label }}</summary><ul class="sky-tm-sub">
+        <li><details class="sky-tm-branch" :open="item.Active"><summary class="{{ classList("sky-tm-label", "is-active", item.Active) }}">{{ item.Label }}</summary><ul class="sky-tm-sub">
         {{- range _, child := item.Children -}}
             <li><a class="{{ classList("sky-tm-label", "is-active", child.Active) }}" :href="child.Href"{{ if child.Active }} aria-current="page"{{ end }}{{ if child.Blank }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ child.Label }}</a></li>
 {{ end -}}

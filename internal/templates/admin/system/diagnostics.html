@@ -10,21 +10,17 @@
 <div class="stack">
     {{yield systemTabs(act="diagnostics")}}
 
-    {{if len(.Sections) == 0}}
-    <div x-empty><p class="empty-title" t="diagEmpty">暂无指标</p></div>
-    {{end}}
+    <div x-if="len(.Sections) == 0" x-empty><p class="empty-title" t="diagEmpty">暂无指标</p></div>
 
     <div class="stat-grid">
         <section x-for="s in .Sections" class="card card-body">
             <h2 class="diag-card-title"><span :class='classList("diag-dot", s.Status == "ok" ? "is-ok" : "is-off")' aria-hidden="true"></span><span>{{ s.Title }}</span></h2>
             <p><span x-if='s.Status == "ok"' x-badge tone="success" t="diagOk">正常</span><span x-if='s.Status != "ok"' x-badge tone="mute" t="diagOff">未启用</span></p>
-            {{if len(s.Metrics) > 0}}
-            <dl x-data-list>
+            <dl x-if="len(s.Metrics) > 0" x-data-list>
                 {{range _, m := s.Metrics}}
                 <div x-data-item :label="m.Label" :value="m.Value"></div>
                 {{end}}
             </dl>
-            {{end}}
         </section>
     </div>
 </div>

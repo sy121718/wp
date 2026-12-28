@@ -5,7 +5,7 @@
     {{yield uiButton(label=t("scBtnSecondary", "次操作"), variant="secondary")}}
     {{yield uiButton(label=t("scBtnGhost", "幽灵"), variant="ghost")}}
     {{yield uiButton(label=t("scBtnDanger", "危险操作"), variant="danger")}}
-    <button type="button" class="btn btn-icon" aria-label='{{t("scBtnAddAria", "添加")}}'>+</button>
+    <button type="button" class="btn btn-icon" t:aria-label="scBtnAddAria|添加">+</button>
 </div>
 <div class="sc-row">
     {{yield uiButton(label=t("scBtnSm", "紧凑 sm"), size="sm", variant="secondary")}}

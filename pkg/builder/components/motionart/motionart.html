@@ -79,7 +79,5 @@
     </div>
     {{ end }}
   </div>
-  {{ if .V.Caption }}
-  <div class="sky-ma-caption">{{ .V.Caption }}</div>
-  {{ end }}
+  <div x-if=".V.Caption" class="sky-ma-caption">{{ .V.Caption }}</div>
 </div>

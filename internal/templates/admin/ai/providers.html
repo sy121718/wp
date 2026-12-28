@@ -14,9 +14,7 @@
     <div class="stack">
         <div class="ai-tab-toolbar">
             <h2 class="card-title" t="aiTitle">模型</h2>
-            {{if canManage}}
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-ai-provider-create" t:data-drawer-title="aiCreateTitle|新建供应商">＋ {{t("aiCreateTitle", "新建供应商")}}</button>
-            {{end}}
+            <button x-if="canManage" type="button" class="btn btn-primary" data-drawer-open="#tpl-ai-provider-create" t:data-drawer-title="aiCreateTitle|新建供应商">＋ {{t("aiCreateTitle", "新建供应商")}}</button>
         </div>
 
         {* 保存与启停通过原生表单换回整卡，删除由 data-write-swap="delete"

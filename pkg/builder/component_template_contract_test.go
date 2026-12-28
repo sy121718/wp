@@ -506,7 +506,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "articletoc", typ: "core.articleToc", props: `{"dataMode":"static","demoItems":"第一章\n第二章"}`, want: []string{"data-article-toc", "第一章", "第二章"}},
 	{name: "articlecontent", typ: "core.articleContent", props: `{"dataMode":"static","demoBody":"<h2>章节</h2><p>正文内容</p>"}`, want: []string{"data-article-progress", "正文内容"}},
 	{name: "postnav", typ: "core.postNav", props: `{"dataMode":"static","demoPrevTitle":"前一篇","demoNextTitle":"后一篇"}`, want: []string{"sky-pnav", "前一篇", "后一篇"}},
-	{name: "entitycomments", typ: "core.entityComments", props: `{"dataMode":"static","heading":"读者评论"}`, want: []string{"sky-ec", "读者评论", "陈先生"}},
+	{name: "entitycomments", typ: "core.entityComments", props: `{"dataMode":"static","heading":"读者评论","showRatingSummary":true}`, want: []string{"sky-ec", "读者评论", "陈先生", "36 条评价", "5星", "1星"}, reject: []string{"%!", "%s"}},
 	{name: "producttabs", typ: "core.productTabs", props: `{"dataMode":"static","heading":"推荐好物","tabs":[{"title":"热销","limit":2}]}`, want: []string{"data-product-tabs-showcase", "推荐好物", "热销"}},
 	{name: "productcategories", typ: "core.productCategories", props: `{"dataMode":"static","heading":"按品类选购","items":[{"name":"耳机","slug":"headphones"}]}`, want: []string{"sky-pcat", "按品类选购", "耳机"}},
 	{name: "productbrands", typ: "core.productBrands", props: `{"dataMode":"static","heading":"合作矩阵","items":[{"name":"SONIC","slug":"sonic"}]}`, want: []string{"sky-pbrand", "合作矩阵", "SONIC"}},

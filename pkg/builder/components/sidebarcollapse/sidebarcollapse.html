@@ -1,6 +1,6 @@
 {* 侧栏收合：details/summary 管开合状态（无 JS、键盘可达）。
    展开显示图标+文字，收起只剩图标。菜单项是真实链接。 *}
-<details class="{{ .Classes }} sky-sbc"{{ if .V.DefaultOpen }} open{{ end }}>
+<details class="{{ .Classes }} sky-sbc" :open=".V.DefaultOpen">
 <summary class="sky-sbc-head" aria-label="{{ .V.ToggleText }}"><span class="sky-sbc-title">{{ .V.Title }}</span><span class="sky-sbc-toggle" aria-hidden="true">‹</span></summary>
 <nav class="sky-sbc-nav" aria-label="{{ .V.Title }}"><ul class="sky-sbc-list">
 {{- range _, item := .V.Items -}}

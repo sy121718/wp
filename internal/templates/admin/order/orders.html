@@ -83,13 +83,11 @@
 
     <section x-list-card>
         <template x-slot="actions">
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" :action="base">
+            <form x-if="len(.Projects) > 1" class="page-context" method="get" :action="base">
                 <select x-field filter sr-only t:label="ordFieldProject|站点工程" class="form-select" id="orders-project" name="project" data-auto-submit :value="selectedProject">
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
-            {{end}}
             <button type="button" class="btn btn-sm"
                     x-drawer-trigger
                     :src='queryURL("/admin/orders/import/new", "project", selectedProject)'
@@ -116,8 +114,7 @@
               data-write-target="#ord-bulk-result" data-write-swap="innerHTML"{{end}}>
             {{csrfField()}}
             {* 批量条只在有权限且有数据时渲染：空表或只读用户不出现。 *}
-            {{if canBulk && len(.Orders) > 0}}
-            <div x-bulk-bar>
+            <div x-if="canBulk && len(.Orders) > 0" x-bulk-bar>
                 <select x-if="canBulkStatus" class="form-select" name="toStatus" form="ord-bulk-status-form" t:aria-label="ordBulkTarget|目标状态">
                     {{range _, target := .BulkStatusOptions}}
                     {{label := statusLabels[target]}}
@@ -133,7 +130,6 @@
                         t:confirm="ordBulkVoidAsk|确认取消选中订单？未发货部分的库存将归还，任一订单无法取消时整批都不会变更。" t="ordBulkCancel">批量取消</button>
                 <button x-if="canBulkFinish" x-bulk-btn type="submit" class="btn btn-sm" name="projectId" :value='selectedProject' t:confirm="owBulkConfirm|确认完结选中的订单？" t="owBulkFinish">批量确认完结</button>
             </div>
-            {{end}}
             {{if canBulk}}
             {* 三个动作共用结果区，保留拒绝明细供核对。 *}
             <div id="ord-bulk-result" role="status"></div>

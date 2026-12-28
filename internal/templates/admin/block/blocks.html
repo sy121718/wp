@@ -43,17 +43,13 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        {{if stale.Available && stale.Total}}
-        <a class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{stale.Total}}{{t("blkImpactTail", " 个页面有更新未发布")}}</a>
-        {{end}}
+        <a x-if="stale.Available && stale.Total" class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{t("siteUnpublished", "{count} 个页面有更新未发布", map("count", stale.Total))}}</a>
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/blocks">
             <select x-field filter sr-only t:label="uiFieldProject|站点工程" class="form-select" id="blocks-project" name="project" data-auto-submit :value="selectedProject">
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>
-        {{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="{{ route("admin.block.blocksNew", "project", selectedProject) }}">＋ {{t("blkCreate", "新建并编辑")}}</a>
-        {{end}}
+        <a x-if="canCreate" class="btn btn-sm btn-primary" href="{{ route("admin.block.blocksNew", "project", selectedProject) }}">＋ {{t("blkCreate", "新建并编辑")}}</a>
     </template>
 
     {{if canBulk}}
@@ -94,19 +90,19 @@
     <p class="form-hint" data-write-status role="status" hidden></p>
     <form x-for="b in .Headers" id="block-del-{{b.ID}}" class="hidden-form" data-write method="post" action="/api/block/delete"
           data-write-target="result" data-write-swap="innerHTML" data-write-reload
-          data-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelBoundSfx", "」？绑定了它的主题下页面将重新构建。")}}">
+          :data-confirm='t("blkDeleteBound", "确定删除块「{name}」？绑定了它的主题下页面将重新构建。", map("name", b.Name))'>
         <div data-write-result></div>
         <input type="hidden" name="id" :value="b.ID">
     </form>
     <form x-for="b in .Footers" id="block-del-{{b.ID}}" class="hidden-form" data-write method="post" action="/api/block/delete"
           data-write-target="result" data-write-swap="innerHTML" data-write-reload
-          data-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelBoundSfx", "」？绑定了它的主题下页面将重新构建。")}}">
+          :data-confirm='t("blkDeleteBound", "确定删除块「{name}」？绑定了它的主题下页面将重新构建。", map("name", b.Name))'>
         <div data-write-result></div>
         <input type="hidden" name="id" :value="b.ID">
     </form>
     <form x-for="b in .Blocks" id="block-del-{{b.ID}}" class="hidden-form" data-write method="post" action="/api/block/delete"
           data-write-target="result" data-write-swap="innerHTML" data-write-reload
-          data-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelSuffix", "」？")}}">
+          :data-confirm='t("blkDeleteAsk", "确定删除块「{name}」？", map("name", b.Name))'>
         <div data-write-result></div>
         <input type="hidden" name="id" :value="b.ID">
     </form>

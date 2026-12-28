@@ -33,9 +33,7 @@
     <th t="tierEntitleCol">权益</th>
 </template>
 
-            {{if !.HasTiers}}
-            <tr x-empty-row t:title="tierNilHeading|这个工程还没有等级"></tr>
-            {{end}}
+            <tr x-if="!.HasTiers" x-empty-row t:title="tierNilHeading|这个工程还没有等级"></tr>
             <tr x-for="r in .Tiers">
                 <td t:data-label="tierColName|等级">{{r.Name}}{{if r.Remark != ""}}<br><span class="form-hint">{{r.Remark}}</span>{{end}}</td>
                 <td t:data-label="mbrRules|升级规则">

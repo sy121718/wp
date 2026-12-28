@@ -12,8 +12,7 @@
                 <input type="hidden" name="projectId" :value="selectedProject">
                 <select x-multiselect multiple name="status" :value="(.FilterStatuses ?? nil)" id="tr-status" t:label="invTrColStatus|状态" t:placeholder="invFilterAll|（全部）">
                     {{range _, o := .StatusOptions}}
-                    {{if o.Value != ""}}
-                    <option :value="o.Value">
+                    <option x-if='o.Value != ""' :value="o.Value">
                         <template x-switch="o.Value">
                             <template x-case="requested" t="invTrRequested">待审批</template>
                             <template x-case="pending" t="invTrStatusPend">待出货</template>
@@ -24,7 +23,6 @@
                             <template x-default>{{o.Value}}</template>
                         </template>
                     </option>
-                    {{end}}
                     {{end}}
                 </select>
                 <input x-search type="search" class="form-input" id="tr-keyword" name="keyword" :value=".Keyword" t:label="invFltKeyword|关键词" t:placeholder="invTrFilterKwPh|单号或备注" t:aria-label="invFltKeyword|关键词">
@@ -40,11 +38,9 @@
     {{canBulk := canApprove || canCancel}}
     <section x-list-card>
             <template x-slot="actions">
-                {{if canCreate}}
-                <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-primary"
+                <button x-if="canCreate" x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-primary"
                         :src='queryURL("/admin/inventory/transfers/new", "projectId", selectedProject)'
                         t:title="invTrCreate|发起调拨申请">＋ <span t="invTrCreate">发起调拨申请</span></button>
-                {{end}}
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/transfers">
                     <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="tr-project" name="projectId" data-auto-submit :value="selectedProject">
                         <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
@@ -55,16 +51,10 @@
         <form id="transfers-bulk-form" data-list-bulk method="post">
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="selectedProject">
-        {{if len(rows) > 0}}
-        <div x-bulk-bar>
-            {{if canApprove}}
-            <button x-bulk-btn type="submit" form="transfers-bulk-approve" class="btn btn-sm btn-primary" t="invTrBulkApp">批量审批通过</button>
-            {{end}}
-            {{if canCancel}}
-            <button x-bulk-btn type="submit" form="transfers-bulk-cancel" class="btn btn-sm btn-danger" t="invTrBulkCan">批量取消</button>
-            {{end}}
+        <div x-if="len(rows) > 0" x-bulk-bar>
+            <button x-if="canApprove" x-bulk-btn type="submit" form="transfers-bulk-approve" class="btn btn-sm btn-primary" t="invTrBulkApp">批量审批通过</button>
+            <button x-if="canCancel" x-bulk-btn type="submit" form="transfers-bulk-cancel" class="btn btn-sm btn-danger" t="invTrBulkCan">批量取消</button>
         </div>
-        {{end}}
         {{end}}
 
         <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions">

@@ -6,13 +6,11 @@
             <h3 class="card-title">{{.Bot.Name}}</h3>
             <code>{{.Bot.AppID}}</code>
         </header>
-        {{if .Report}}
-        <div class="action-row">
+        <div x-if=".Report" class="action-row">
             <span>{{ t("imCapsScope", "已开通权限数") }}：<strong>{{.Report.ScopeCount}}</strong></span>
             <span>·</span>
             <span>{{ t("imCapsContacts", "通讯录可见成员数") }}：<strong>{{.Report.ContactScopeCount}}</strong></span>
         </div>
-        {{end}}
     </section>
 
     {{if .Report}}

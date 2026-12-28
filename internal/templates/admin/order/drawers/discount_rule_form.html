@@ -8,14 +8,14 @@
     <input type="hidden" name="projectId" :value=".ProjectID">
     <input type="hidden" name="id" :value='e.ID ?? ""'>
     <div class="form-grid">
-        <input x-field :label='t("discName", "名称")' wide class="form-input" id="disc-name" type="text" name="name" :value='e.Name ?? ""' maxlength="120" required>
-        <input x-field :label='t("discPriority", "优先级")' :help='t("discPrioHint", "数字越小越先匹配（默认 100）。")' class="form-input" id="disc-priority" type="number" name="priority" min="1" max="100000" :value='e.Priority ?? "100"'>
+        <input x-field t:label="discName|名称" wide class="form-input" id="disc-name" type="text" name="name" :value='e.Name ?? ""' maxlength="120" required>
+        <input x-field t:label="discPriority|优先级" t:help="discPrioHint|数字越小越先匹配（默认 100）。" class="form-input" id="disc-priority" type="number" name="priority" min="1" max="100000" :value='e.Priority ?? "100"'>
         <select x-field t:label="discStatus|状态" class="form-select" id="disc-status" name="status" :value="e ? e.Status : 1">
                 <option value="1" t="discOn">启用</option>
                 <option value="0" t="discOff">停用</option>
             </select>
-        <input x-field :label='t("discStart", "开始时间")' class="form-input" id="disc-start" type="datetime-local" name="startsAt" :value='e.StartsAt ?? ""'>
-        <input x-field :label='t("discEnd", "结束时间")' class="form-input" id="disc-end" type="datetime-local" name="endsAt" :value='e.EndsAt ?? ""'>
+        <input x-field t:label="discStart|开始时间" class="form-input" id="disc-start" type="datetime-local" name="startsAt" :value='e.StartsAt ?? ""'>
+        <input x-field t:label="discEnd|结束时间" class="form-input" id="disc-end" type="datetime-local" name="endsAt" :value='e.EndsAt ?? ""'>
         <div class="form-field form-field--wide">
             <label class="checkbox"><input type="checkbox" name="stackable" value="1" :checked="!e || e.Stackable"> {{ t("discStackable", "允许与后续规则叠加") }}</label>
             <label class="checkbox"><input type="checkbox" name="stopFurther" value="1" :checked="e && e.StopFurther"> {{ t("discStop", "命中后停止评估后续规则") }}</label>

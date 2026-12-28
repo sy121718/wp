@@ -363,6 +363,14 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "alertsLowNum",
+      "value": "低库存（{count}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
       "key": "alertsOut",
       "value": "缺货",
       "scope": "admin_ui",
@@ -379,6 +387,14 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "alertsOutNum",
+      "value": "缺货（{count}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
       "key": "alertsOver",
       "value": "积压",
       "scope": "admin_ui",
@@ -389,6 +405,14 @@
     {
       "key": "alertsOverEmpty",
       "value": "没有积压 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsOverNum",
+      "value": "积压（{count}）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
@@ -4057,16 +4081,8 @@
       "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
     },
     {
-      "key": "skuVariantCount",
-      "value": "个变体",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
-    },
-    {
-      "key": "skuVariantMore",
-      "value": "等",
+      "key": "skuVariants",
+      "value": "等 {count} 个变体",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",

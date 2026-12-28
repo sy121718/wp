@@ -4946,8 +4946,8 @@
       "remark": "product-list-views"
     },
     {
-      "key": "pVisitorsSuffix",
-      "value": "人",
+      "key": "pVisitorCount",
+      "value": "{count} 人",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "product",
@@ -5456,8 +5456,8 @@
       "remark": "admin/product_pricing.html"
     },
     {
-      "key": "prNoteLabel",
-      "value": "备注：",
+      "key": "prNoteValue",
+      "value": "备注：{note}",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "product",
@@ -5496,32 +5496,8 @@
       "remark": "admin/product_pricing.html"
     },
     {
-      "key": "prPrevSumRound",
-      "value": " · 尾数：",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/product_pricing.html"
-    },
-    {
-      "key": "prPrevSumRule",
-      "value": "规则：",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/product_pricing.html"
-    },
-    {
       "key": "prPrevSumSame",
       "value": " / 价格不变 ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/product_pricing.html"
-    },
-    {
-      "key": "prPrevSumScope",
-      "value": " · 范围：",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5600,6 +5576,14 @@
       "remark": "admin/product_pricing.html"
     },
     {
+      "key": "prRoundValue",
+      "value": "尾数：{rounding}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
       "key": "prRuleAria",
       "value": "定价规则类型",
       "scope": "admin_ui",
@@ -5638,6 +5622,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.product.pricing.rule.multiple"
+    },
+    {
+      "key": "prRuleValue",
+      "value": "规则：{rule}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
     },
     {
       "key": "prRulesAria",
@@ -5690,6 +5682,14 @@
     {
       "key": "prScopeProduct",
       "value": "单个商品的全部变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product_pricing.html"
+    },
+    {
+      "key": "prScopeValue",
+      "value": "范围：{scope}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

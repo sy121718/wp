@@ -1,6 +1,6 @@
 <div class="{{ .Classes }}">
 {{- range _, item := .V.Items -}}
-    <details class="sky-faq-item"{{ if .V.GroupName }} name="{{ .V.GroupName }}"{{ end }}{{ if item.Open }} open{{ end }}><summary><span class="sky-faq-question">{{ item.Question }}</span>
+    <details class="sky-faq-item"{{ if .V.GroupName }} name="{{ .V.GroupName }}"{{ end }} :open="item.Open"><summary><span class="sky-faq-question">{{ item.Question }}</span>
     {{- if .V.ChevronIcon -}}
         {{ .V.ChevronIcon | raw }}
     {{- end -}}

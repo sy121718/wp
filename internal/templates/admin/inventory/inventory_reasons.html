@@ -19,11 +19,9 @@
 
     <section x-list-card>
             <template x-slot="actions">
-                {{if canCreate}}
-                <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                         t:title="invWhyCreate|新建自定义原因"
                         :src='route("admin.inventory.reasonsNew", "project", selectedProject, "drawer", "1")'>＋ <span t="invWhyCreate">新建自定义原因</span></button>
-                {{end}}
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/reasons">
                     <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="rs-project" name="project" data-auto-submit :value="selectedProject">
                         <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
@@ -33,17 +31,13 @@
         {{if canBulk}}
         <form id="reasons-bulk-form" data-list-bulk method="post">
         {{csrfField()}}<input type="hidden" name="projectId" :value="selectedProject">
-        {{if len(.Reasons) > 0}}
-        <div x-bulk-bar>
+        <div x-if="len(.Reasons) > 0" x-bulk-bar>
             {{if canUpdate}}
             <button x-bulk-btn type="submit" form="reasons-bulk-status" class="btn btn-sm" name="status" value="active" t="invWhyEnable">启用</button>
             <button x-bulk-btn type="submit" form="reasons-bulk-status" class="btn btn-sm" name="status" value="disabled" t="invWhyDisable">停用</button>
             {{end}}
-            {{if canDelete}}
-            <button x-bulk-btn type="submit" form="reasons-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDel">批量删除</button>
-            {{end}}
+            <button x-if="canDelete" x-bulk-btn type="submit" form="reasons-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDel">批量删除</button>
         </div>
-        {{end}}
         {{end}}
         <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions">
             <template x-slot="head">
@@ -82,9 +76,7 @@
                         {{if r.NextStatus == "active"}}{{t("invWhyEnable", "启用")}}{{else}}{{t("invWhyDisable", "停用")}}{{end}}
                     </button>
                     {{end}}
-                    {{if canDelete && r.CanEdit}}
-                    <button data-requires-js hidden type="submit" form="reason-del-{{r.ID}}" class="btn btn-sm btn-danger" t="invActionDelete">删除</button>
-                    {{end}}
+                    <button x-if="canDelete && r.CanEdit" data-requires-js hidden type="submit" form="reason-del-{{r.ID}}" class="btn btn-sm btn-danger" t="invActionDelete">删除</button>
                 </td>
             </tr>
             {{end}}

@@ -1,4 +1,4 @@
-<nav class="{{ .Classes }} sky-nav" aria-label="{{ t("siteNavLabel", "站点导航") }}"{{ if .V.MobileCollapse }} data-nav-collapse{{ end }}>
+<nav class="{{ .Classes }} sky-nav" t:aria-label="siteNavLabel|站点导航"{{ if .V.MobileCollapse }} data-nav-collapse{{ end }}>
 {{- if .V.MobileCollapse -}}
     <input type="checkbox" class="sky-nav-toggle sky-sr-only" id="sky-nav-toggle-{{ .NodeID }}" aria-label="{{ if .V.ToggleLabel }}{{ .V.ToggleLabel }}{{ else }}{{ t("navtoggle", "菜单") }}{{ end }}"><label class="sky-nav-burger" for="sky-nav-toggle-{{ .NodeID }}">
     {{- if .V.ToggleIcon -}}
@@ -20,7 +20,7 @@
     {{- else -}}
         {{ t("navtoggle", "菜单") }}
     {{- end -}}
-    </span><label class="sky-nav-drawer-close" for="sky-nav-toggle-{{ .NodeID }}" aria-label="{{ t("navclose", "关闭菜单") }}">×</label></li>
+    </span><label class="sky-nav-drawer-close" for="sky-nav-toggle-{{ .NodeID }}" t:aria-label="navclose|关闭菜单">×</label></li>
 {{- end }}
 {{- range idx, it := .V.Items -}}
     <li :class='classList("sky-nav-item", "has-children", it.HasChildren, "has-panel", it.HasPanel, "has-panel-full", it.HasPanel && it.PanelFull, "is-current", it.Current)'><a :href="it.URL"
@@ -50,6 +50,6 @@
 {{- end -}}
 </ul>
 {{- if .V.ShowThemeToggle -}}
-    <button type="button" class="sky-nav-theme-toggle" data-sky-theme-toggle aria-label="{{ t("themeSwitch", "切换亮暗主题") }}" title="{{ t("themeSwitch", "切换亮暗主题") }}">◐</button>
+    <button type="button" class="sky-nav-theme-toggle" data-sky-theme-toggle t:aria-label="themeSwitch|切换亮暗主题" t:title="themeSwitch|切换亮暗主题">◐</button>
 {{- end -}}
 </nav>

@@ -10,6 +10,6 @@
     {{yield grantMenuTree(showInherited=true)}}
     <div class="perm-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
-        <button x-if='len(.Rows) > 0 && canAccess("/api/admin/menu/save", "POST")' data-requires-js hidden type="submit" class="btn btn-primary" t="admMenuSave">保存资源授权</button>
+        <button x-if='len(.Rows) > 0' x-can="POST /api/admin/menu/save" data-requires-js hidden type="submit" class="btn btn-primary" t="admMenuSave">保存资源授权</button>
     </div>
 </form>

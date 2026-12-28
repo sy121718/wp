@@ -641,6 +641,18 @@
       "remark": "internal/templates/admin/project/settings.html"
     },
     {
+      "key": "siteDomainsOf",
+      "value": "Domains and certificates: {name}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "siteEditNamed",
+      "value": "Edit site: {name}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "siteFilterAll",
       "value": "All Sites",
       "scope": "admin_ui",
@@ -905,20 +917,8 @@
       "category": "ui"
     },
     {
-      "key": "sitesDomTitle",
-      "value": "Domains and certificates",
-      "scope": "admin_ui",
-      "category": "ui"
-    },
-    {
       "key": "sitesDomain",
       "value": "Primary Domain",
-      "scope": "admin_ui",
-      "category": "ui"
-    },
-    {
-      "key": "sitesEditTitle",
-      "value": "Edit site",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -1129,14 +1129,6 @@
       "remark": "admin/project/theme_settings.html: 字段组折叠卡 summary 的计数单位（N 项）"
     },
     {
-      "key": "themeHead",
-      "value": "Theme settings: ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/theme_settings.html"
-    },
-    {
       "key": "themeHeaderTpl",
       "value": "Header template",
       "scope": "admin_ui",
@@ -1171,6 +1163,14 @@
     {
       "key": "themeSave",
       "value": "Save and apply to the pages of this theme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themeSettingsOf",
+      "value": "Theme settings: {name}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1439,14 +1439,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/project/theme.html: 删除主题确认说明"
-    },
-    {
-      "key": "thmDelSkinNote",
-      "value": "Deleting a skin preset does not affect sites that copied it.",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "project",
-      "remark": "multi-storefront"
     },
     {
       "key": "thmEasing",

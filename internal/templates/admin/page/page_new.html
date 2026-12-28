@@ -39,12 +39,10 @@
             <input type="hidden" name="siteId" :value="selectedSiteID">
             {{end}}
             <input x-field t:label="pgListPathHint|页面路径，如 /about" class="form-input" type="text" id="page-new-path" name="draftPath" placeholder="/about" required>
-            {{if len(.Blueprints) > 0}}
-            <select x-field t:label="pgListBpTitle|从蓝图初始化页面结构" wide class="form-select" id="page-new-blueprint" name="blueprintId">
+            <select x-if="len(.Blueprints) > 0" x-field t:label="pgListBpTitle|从蓝图初始化页面结构" wide class="form-select" id="page-new-blueprint" name="blueprintId">
                 <option value="" t="pgListBlankPage">空白页面</option>
                 <option x-for="b in .Blueprints" :value="b.ID">{{b.Name}}</option>
             </select>
-            {{end}}
         </div>
     </form>
     {{end}}

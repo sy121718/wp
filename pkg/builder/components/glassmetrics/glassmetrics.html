@@ -2,11 +2,11 @@
   {{ range .V.Items }}
   <article class="sky-gm-card">
     <div class="sky-gm-head">
-      {{ if .Title }}<h3 class="sky-gm-title">{{ .Title }}</h3>{{ end }}
-      {{ if .Delta }}<span class="sky-gm-delta {{ .ToneClass }}">{{ .Delta }}</span>{{ end }}
+      <h3 x-if=".Title" class="sky-gm-title">{{ .Title }}</h3>
+      <span x-if=".Delta" class="sky-gm-delta {{ .ToneClass }}">{{ .Delta }}</span>
     </div>
-    {{ if .Value }}<div class="sky-gm-value">{{ .Value }}</div>{{ end }}
-    {{ if .Caption }}<p class="sky-gm-caption">{{ .Caption }}</p>{{ end }}
+    <div x-if=".Value" class="sky-gm-value">{{ .Value }}</div>
+    <p x-if=".Caption" class="sky-gm-caption">{{ .Caption }}</p>
   </article>
   {{ end }}
 </div>

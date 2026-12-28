@@ -32,7 +32,7 @@
                     <tr>
                         <th t="custCohColCoh">首单月份</th>
                         <th class="col-num" t="custCohColSize">人数</th>
-                        <th x-for="month in .MonthIndices" class="col-num">{{if month == 0}}{{ t("custCohColFirst", "首月") }}{{else}}+{{month}}{{ t("custCohMonthSfx", "月") }}{{end}}</th>
+                        <th x-for="month in .MonthIndices" class="col-num">{{if month == 0}}{{ t("custCohColFirst", "首月") }}{{else}}+{{t("cohortMonth", "{month}月", map("month", month))}}{{end}}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -63,6 +63,6 @@
         </div>
     </section>
 
-    <p x-if=".CohortReady" class="text-mute text-sm">{{ t("custCohScope", "区间：") }}{{.Range.From}} ~ {{.Range.To}} · {{ t("custCohTotals", "群数") }} {{.Cohorts}} · {{ t("custCohCustNum", "新客户合计") }} {{.Customers}}</p>
+    <p x-if=".CohortReady" class="text-mute text-sm">{{t("cohortRange", "区间：{from} ~ {to}", map("from", .Range.From, "to", .Range.To))}} · {{ t("custCohTotals", "群数") }} {{.Cohorts}} · {{ t("custCohCustNum", "新客户合计") }} {{.Customers}}</p>
 </div>
 {{end}}

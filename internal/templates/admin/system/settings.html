@@ -267,12 +267,10 @@
                     <div class="form-field">
                         <label for="cdn-cf-token" t="sysCdnCfTok">Cloudflare API Token</label>
                         <input class="form-input" id="cdn-cf-token" name="cdnCfApiToken" type="password" autocomplete="new-password" placeholder="{{if curCfHasTok}}{{ t("sysCdnCfTokSet", "已加密保存，留空保持不变") }}{{else}}Zone.Cache Purge Token{{end}}">
-                        {{if curCfHasTok}}
-                        <label class="checkbox">
+                        <label x-if="curCfHasTok" class="checkbox">
                             <input type="checkbox" name="cdnCfClearToken" value="true">
                             <span t="sysCdnCfTokClr">清空已保存的 API Token</span>
                         </label>
-                        {{end}}
                     </div>
                     <input x-field t:label="sysCdnCfZone|默认 Zone ID" class="form-input" id="cdn-cf-zone" name="cdnCfZoneId" type="text" maxlength="64" :value="curCfZone" placeholder="32 位 Cloudflare Zone ID">
                 </div>

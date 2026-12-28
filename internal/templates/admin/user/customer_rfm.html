@@ -38,15 +38,13 @@
                 {{yield customerRfmSegmentTab(key=seg.Key, href=queryURL(base, "segment", seg.Key), count=seg.Count, active=.Segment == seg.Key)}}
             {{end}}
             {{end}}
-            <span class="text-mute text-sm">{{ t("custRfmScope", "范围：") }}{{.Range.From}} ~ {{.Range.To}}</span>
+            <span class="text-mute text-sm">{{t("rfmRange", "范围：{from} ~ {to}", map("from", .Range.From, "to", .Range.To))}}</span>
         </div>
     </section>
 
-    {{if .Report && .Report.Customers > 0}}
-    <div class="card card-body">
+    <div x-if=".Report && .Report.Customers > 0" class="card card-body">
         {{yield rfmStackedBar()}}
     </div>
-    {{end}}
 
     <section x-if="len(.Report.ScoreRows) > 0" class="card card-body">
         <h2 class="card-title" t="custRfmDist">R / F / M 分段分布</h2>
@@ -87,11 +85,11 @@
                     {{if .Report}}
                     <tr x-for="r in .Report.Items">
                         <td t:data-label="custRfmColCust|客户">
-                            <a href="{{ route("admin.user.customersDetail", "id", r.UserID) }}">{{if r.Name != ""}}{{r.Name}}{{else}}{{ t("custRfmUnnamed", "客户 #") }}{{r.UserID}}{{end}}</a>
+                            <a href="{{ route("admin.user.customersDetail", "id", r.UserID) }}">{{if r.Name != ""}}{{r.Name}}{{else}}{{t("rfmCustomerId", "客户 #{id}", map("id", r.UserID))}}{{end}}</a>
                             <div x-if='r.Email != ""' class="text-mute text-sm">{{r.Email}}</div>
                         </td>
                         <td t:data-label="custRfmLastOrd|最近下单">{{r.LastOrderAt}}</td>
-                        <td t:data-label="custRfmRecency|距今">{{r.RecencyDays}}{{ t("custRfmDaysAgo", " 天前") }}</td>
+                        <td t:data-label="custRfmRecency|距今">{{t("rfmRecency", "{days} 天前", map("days", r.RecencyDays))}}</td>
                         <td class="col-num" t:data-label="custRfmColFreq|区间单数">{{r.Frequency}}</td>
                         <td class="col-num" t:data-label="custRfmMonetary|区间消费">{{ money(r.MonetaryCents, "") }}</td>
                         <td class="col-num" t:data-label="custRfmScores|R / F / M">{{r.RScore}} / {{r.FScore}} / {{r.MScore}}</td>

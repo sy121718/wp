@@ -6,7 +6,7 @@
         <button type="button" role="tab" id="wb-palette-tab" aria-controls="wb-palette" aria-selected="true" tabindex="0">{{ t("wbTabComponents", "组件") }}</button>
         <button type="button" role="tab" id="wb-palette-blocks-tab" aria-controls="wb-palette-blocks" aria-selected="false" tabindex="-1">{{ t("wbLibTabBlocks", "全局块") }}</button>
     </div>
-    <input type="search" class="wb-search wb-library-search form-input form-input--sm" id="wb-library-search" :placeholder='t("wbLibSearchHint", "搜索组件…")'>
+    <input type="search" class="wb-search wb-library-search form-input form-input--sm" id="wb-library-search" t:placeholder="wbLibSearchHint|搜索组件…">
     <div class="wb-library-categories" id="wb-library-categories" role="group" t:aria-label="wbLibCategories|组件分类"></div>
     <p class="wb-library-hint" id="wb-library-hint" hidden></p>
     <div class="wb-inspector-body" id="wb-library-body">

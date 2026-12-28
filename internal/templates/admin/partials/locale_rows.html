@@ -10,7 +10,7 @@
     <label class="radio locale-flag"><input type="radio" name="defaultIndex" :value="i" :checked="l.IsDefault"> {{ t("uiDefault", "默认") }}</label>
     <label class="checkbox locale-flag"><input type="checkbox" name="enabledIndex" :value="i" :checked="l.Enabled"> {{ t("uiLocaleEnabled", "启用") }}</label>
     <span x-if="(l.ActiveRoutes ?? 0) > 0" x-badge tone="warning">{{sprintf(t("cfgActivePath", "已激活路径：%s 条"), l.ActiveRoutes)}}</span>
-    <button x-if='canAccess("/api/project/update", "POST")' type="submit" class="btn btn-sm" form="locale-remove" name="removeIndex" :value="i" t="uiActionDelete">删除</button>
+    <button x-can="POST /api/project/update" type="submit" class="btn btn-sm" form="locale-remove" name="removeIndex" :value="i" t="uiActionDelete">删除</button>
 </div>
 {{else}}
 <p class="hint" t="uiLocaleEmpty">还没有语言清单。至少保留一种语言，且默认语言必须启用。</p>

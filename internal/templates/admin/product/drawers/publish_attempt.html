@@ -29,10 +29,8 @@
     <span class="ph-cost">{{a.DurationMs}} ms{{if a.Attempts > 1}} · {{a.Attempts}}x{{end}}</span>
     <span x-if='a.Outcome != "success"' class="ph-error">{{textOr(a.ErrorText, t("pPubHistFail", "失败"))}}</span>
 </div>
-{{if .Attempts.HasMore}}
-<button type="button" class="btn btn-sm" :data-read-src='queryURL("/api/product/publish-attempts", "project", .ProjectID, "productId", .ProductID, "page", .Attempts.NextPage, "size", .Attempts.Size)'
+<button x-if=".Attempts.HasMore" type="button" class="btn btn-sm" :data-read-src='queryURL("/api/product/publish-attempts", "project", .ProjectID, "productId", .ProductID, "page", .Attempts.NextPage, "size", .Attempts.Size)'
         data-read-target="this" data-read-swap="outerHTML" t="pPubHistMore">加载更多</button>
-{{end}}
 {{end}}
 {{end}}
 </div>

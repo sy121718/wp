@@ -12,30 +12,30 @@
     {{include "navigator.html"}}
 </div>
 
-<button type="button" id="wb-sidebar-restore" class="wb-sidebar-restore" hidden :aria-label='t("wbRestorePanel", "恢复编辑面板")'>›</button>
+<button type="button" id="wb-sidebar-restore" class="wb-sidebar-restore" hidden t:aria-label="wbRestorePanel|恢复编辑面板">›</button>
 
 <div id="wb-editor-labels" hidden
-    data-destinations="{{ t("wbEditorDests", "跳转到") }}"
-    data-heading-link="{{ t("pageHeadingLink", "选择本页标题") }}"
-    data-preview-first="{{ t("wbPreviewFirst", "画布就绪后可选择目标") }}"
-    data-action-list="{{ t("wbEditorActList", "查看全部") }}"
-    data-action-authenticated="{{ t("wbActionAuthed", "登录后跳转") }}"
-    data-action-back="{{ t("wbEditorActBack", "返回购物车") }}"
-    data-action-checkout="{{ t("wbActCheckout", "前往结账") }}"
-    data-action-login="{{ t("wbActionLogin", "前往登录") }}"
-    data-default-flow="{{ t("wbEditorDefFlow", "默认流程") }}"
-    data-current-flow="{{ t("wbCurrentFlow", "当前区块内流程") }}"
-    data-target-unavailable="{{ t("wbTargetUnavail", "当前目标不可用，请重新选择") }}"
-    data-target-reselect="{{ t("wbTgtReselect", "当前跳转目标不可用，请重新选择已发布目标或恢复默认流程。") }}"
-    data-current-target="{{ t("wbCurrentTarget", "当前已选目标") }}"
-    data-targets-loading="{{ t("wbTargetsLoad", "正在读取已发布目标…") }}"
-    data-targets-failed="{{ t("wbTargetsFailed", "目标读取失败，请重试") }}"
-    data-targets-empty="{{ t("wbEditorTgtsNil", "尚无已发布目标，请先发布目标页面") }}"
-    data-targets-partial="{{ t("wbTargetsPart", "部分目标无法读取；仍可选择已列出的页面。") }}"
-    data-page="{{ t("wbEditorPage", "页面") }}"
-    data-presentation="{{ t("wbEditorPres", "展示页") }}"
-    data-retry="{{ t("wbEditorRetry", "重试") }}"
-    data-preview-label="{{ t("wbEditorPrevLbl", "模拟预览") }}"></div>
+    t:data-destinations="wbEditorDests|跳转到"
+    t:data-heading-link="pageHeadingLink|选择本页标题"
+    t:data-preview-first="wbPreviewFirst|画布就绪后可选择目标"
+    t:data-action-list="wbEditorActList|查看全部"
+    t:data-action-authenticated="wbActionAuthed|登录后跳转"
+    t:data-action-back="wbEditorActBack|返回购物车"
+    t:data-action-checkout="wbActCheckout|前往结账"
+    t:data-action-login="wbActionLogin|前往登录"
+    t:data-default-flow="wbEditorDefFlow|默认流程"
+    t:data-current-flow="wbCurrentFlow|当前区块内流程"
+    t:data-target-unavailable="wbTargetUnavail|当前目标不可用，请重新选择"
+    t:data-target-reselect="wbTgtReselect|当前跳转目标不可用，请重新选择已发布目标或恢复默认流程。"
+    t:data-current-target="wbCurrentTarget|当前已选目标"
+    t:data-targets-loading="wbTargetsLoad|正在读取已发布目标…"
+    t:data-targets-failed="wbTargetsFailed|目标读取失败，请重试"
+    t:data-targets-empty="wbEditorTgtsNil|尚无已发布目标，请先发布目标页面"
+    t:data-targets-partial="wbTargetsPart|部分目标无法读取；仍可选择已列出的页面。"
+    t:data-page="wbEditorPage|页面"
+    t:data-presentation="wbEditorPres|展示页"
+    t:data-retry="wbEditorRetry|重试"
+    t:data-preview-label="wbEditorPrevLbl|模拟预览"></div>
 
     {* 编辑器脚本取词源：Jet 按请求语言渲染，前端 wbText 优先读这里，缺项回落调用处兜底。 *}
     <template id="wb-editor-texts" hidden>

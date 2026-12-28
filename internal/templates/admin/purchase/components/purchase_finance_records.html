@@ -17,11 +17,8 @@
                 :src='queryURL("/admin/inventory/purchases/payment-form", "project", selectedProject, "sourceId", sourceID, "orderId", orderID)'
                 t:title="poRecordPay|登记付款" t="poRecordPay">登记付款</button>
     </div>
-    {{if len(.Bills) == 0 && len(.Payments) == 0}}
-    <div x-empty><p class="empty-title" t="poFinanceEmpty">这张采购单还没有账单或付款记录。</p></div>
-    {{end}}
-    {{if len(.Bills) > 0}}
-    <table x-table class="data-table">
+    <div x-if="len(.Bills) == 0 && len(.Payments) == 0" x-empty><p class="empty-title" t="poFinanceEmpty">这张采购单还没有账单或付款记录。</p></div>
+    <table x-if="len(.Bills) > 0" x-table class="data-table">
         <template x-slot="head">
             <th t="billNo">账单号</th>
             <th t="billAmount">金额</th>
@@ -37,9 +34,7 @@
             <td class="cell-wrap" t:data-label="purPhRemark|备注">{{textOr(b.Remark, "—")}}</td>
         </tr>
     </table>
-    {{end}}
-    {{if len(.Payments) > 0}}
-    <table x-table class="data-table">
+    <table x-if="len(.Payments) > 0" x-table class="data-table">
         <template x-slot="head">
             <th t="poPayNo">付款单号</th>
             <th t="payMethod">支付方式</th>
@@ -55,5 +50,4 @@
             <td class="cell-wrap" t:data-label="purPhRemark|备注">{{textOr(p.Remark, "—")}}</td>
         </tr>
     </table>
-    {{end}}
 </section>

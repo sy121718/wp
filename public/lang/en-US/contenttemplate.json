@@ -107,6 +107,14 @@
       "remark": "admin/partials/template_binding.html"
     },
     {
+      "key": "tplBrandCount",
+      "value": "Brands ({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
       "key": "tplBulkDelAsk",
       "value": "Delete the selected templates? Their version history goes with them; templates still referenced by pages, instances or other templates are kept.",
       "scope": "admin_ui",
@@ -139,6 +147,14 @@
       "remark": "internal/templates/admin/contenttemplate/content_templates.html"
     },
     {
+      "key": "tplCatCount",
+      "value": "Categories ({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
       "key": "tplCatProd",
       "value": "Product Templates",
       "scope": "admin_ui",
@@ -149,14 +165,6 @@
     {
       "key": "tplCatStruct",
       "value": "Shell & Popups",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "contenttemplate",
-      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
-    },
-    {
-      "key": "tplCondBadge",
-      "value": "Condition",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "contenttemplate",
@@ -189,6 +197,14 @@
     {
       "key": "tplCondPrio",
       "value": "Priority",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCondPriority",
+      "value": "Condition {conditions} · P{priority}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "contenttemplate",
@@ -385,6 +401,14 @@
       "httpCode": 200,
       "category": "contenttemplate",
       "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplTagCount",
+      "value": "Tags ({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
     },
     {
       "key": "tplTypeLabel",

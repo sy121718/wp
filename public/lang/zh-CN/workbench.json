@@ -1643,6 +1643,24 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbEditBlock",
+      "value": "编辑块：{name}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbEditPage",
+      "value": "编辑器 · {name}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbEditTemplate",
+      "value": "编辑模板：{name}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbEffortAuto",
       "value": "自动",
       "scope": "admin_ui",
@@ -4303,26 +4321,8 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
-      "key": "wbTitleBlock",
-      "value": "编辑块：",
-      "scope": "admin_ui",
-      "category": "ui"
-    },
-    {
       "key": "wbTitleInst",
       "value": "自定义商品页",
-      "scope": "admin_ui",
-      "category": "ui"
-    },
-    {
-      "key": "wbTitlePagePre",
-      "value": "编辑器 · ",
-      "scope": "admin_ui",
-      "category": "ui"
-    },
-    {
-      "key": "wbTitleTpl",
-      "value": "编辑模板：",
       "scope": "admin_ui",
       "category": "ui"
     },

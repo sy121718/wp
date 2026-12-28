@@ -59,7 +59,7 @@
         <div class="chart-trend">
             <svg class="chart-trend-svg" viewBox="0 0 1000 200" preserveAspectRatio="none" role="img"
                  data-trend-svg :data-trend-peak=".Trend.Peak"
-                 :aria-label='sprintf("%s %s – %s", t("aiTrendTitle", "Token 用量趋势"), .Trend.From, .Trend.To)'></svg>
+                 :aria-label='t("aiTrendPeriod", "Token 用量趋势 {from} – {to}", map("from", .Trend.From, "to", .Trend.To))'></svg>
         </div>
         <ul class="chart-trend-legend" data-trend-legend>
             {{range i, s := .Trend.Series}}

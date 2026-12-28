@@ -1071,7 +1071,7 @@ node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
 
 ### 同期写法统一
 
-- 属性取词统一 `t:attr="key|兜底"`（动态 key/条件分支除外）；旧写法门禁扩围到 `pkg/view/ui/templates`、`pkg/builder/editor/templates`、`internal/builder`。
+- 静态属性取词统一用 `t:attr="key|兜底"`，包括 `data-*` 词条与组件参数。需要具名插值、动态 key 或按条件选择不同译文时保留表达式。[旧写法门禁](../public/test/architecture/template_legacy_migration_gate_test.go)覆盖应用模板、公共 UI、编辑器、构建器组件与展示页。
 - 远程抽屉触发器统一 `x-drawer-trigger`（含补登记 `order:quick_action`、`order:return_new` 资源与策略）；本地 `<template>` 抽屉保留 `data-drawer-open="#id"`。
 
 ### 第二轮（53 → 42）

@@ -39,8 +39,7 @@
     <div class="template-bind-slots">
         <div class="template-bind-slot">
             <h3 class="card-title">{{detailLabel}}</h3>
-            {{if previewURL}}
-            <div class="form-field">
+            <div x-if="previewURL" class="form-field">
                 <span class="form-label">{{ t("tplBindPreview", "当前生效模板预览") }}</span>
                 {{if detailDefault}}
                 <div class="preview-thumb" data-preview-thumb data-preview-height="1600"
@@ -53,7 +52,6 @@
                 <p class="empty-title">{{ t("bindNoCur", "还没有设置默认模板") }}</p>
                 {{end}}
             </div>
-            {{end}}
             <form data-write method="post" :action="bindURL"
                   data-write-target="result"
                   data-write-swap="innerHTML" data-write-reload
@@ -88,21 +86,18 @@
                     </li>
                     {{end}}
                 </ul>
-                {{if previewURL}}{{if len(detailOptions) > 8}}
-                <p class="hint">{{ t("tplBindOverflow", "其余 {n} 套模板只在勾选后可设为默认（预览按需生成）。", map("n", len(detailOptions) - 8)) }}</p>
-                {{end}}{{end}}
+                <p x-if="previewURL && len(detailOptions) > 8" class="hint">{{ t("tplBindOverflow", "其余 {n} 套模板只在勾选后可设为默认（预览按需生成）。", map("n", len(detailOptions) - 8)) }}</p>
                 {{end}}
                 <div class="action-row">
-                    {{if allowed}}<button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("tplBindSet", "设为默认") }}</button>{{end}}
-                    {{if detailDefault}}<a class="btn btn-sm btn-ghost" href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", detailDefault.ID) }}">{{ t("tplBindEdit", "编辑该模板") }}</a>{{end}}
+                    <button x-if="allowed" type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("tplBindSet", "设为默认") }}</button>
+                    <a x-if="detailDefault" class="btn btn-sm btn-ghost" href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", detailDefault.ID) }}">{{ t("tplBindEdit", "编辑该模板") }}</a>
                 </div>
             </form>
         </div>
 
         <div class="template-bind-slot">
             <h3 class="card-title">{{archiveLabel}}</h3>
-            {{if previewURL}}
-            <div class="form-field">
+            <div x-if="previewURL" class="form-field">
                 <span class="form-label">{{ t("tplBindPreview", "当前生效模板预览") }}</span>
                 {{if archiveDefault}}
                 <div class="preview-thumb" data-preview-thumb data-preview-height="1600"
@@ -115,7 +110,6 @@
                 <p class="empty-title">{{ t("bindNoCur", "还没有设置默认模板") }}</p>
                 {{end}}
             </div>
-            {{end}}
             <form data-write method="post" :action="bindURL"
                   data-write-target="result"
                   data-write-swap="innerHTML" data-write-reload
@@ -150,13 +144,11 @@
                     </li>
                     {{end}}
                 </ul>
-                {{if previewURL}}{{if len(archiveOptions) > 8}}
-                <p class="hint">{{ t("tplBindOverflow", "其余 {n} 套模板只在勾选后可设为默认（预览按需生成）。", map("n", len(archiveOptions) - 8)) }}</p>
-                {{end}}{{end}}
+                <p x-if="previewURL && len(archiveOptions) > 8" class="hint">{{ t("tplBindOverflow", "其余 {n} 套模板只在勾选后可设为默认（预览按需生成）。", map("n", len(archiveOptions) - 8)) }}</p>
                 {{end}}
                 <div class="action-row">
-                    {{if allowed}}<button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("tplBindSet", "设为默认") }}</button>{{end}}
-                    {{if archiveDefault}}<a class="btn btn-sm btn-ghost" href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", archiveDefault.ID) }}">{{ t("tplBindEdit", "编辑该模板") }}</a>{{end}}
+                    <button x-if="allowed" type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("tplBindSet", "设为默认") }}</button>
+                    <a x-if="archiveDefault" class="btn btn-sm btn-ghost" href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", archiveDefault.ID) }}">{{ t("tplBindEdit", "编辑该模板") }}</a>
                 </div>
             </form>
         </div>

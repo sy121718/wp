@@ -16,11 +16,11 @@
 {* @component x-alert alertOpen alertClose +close:actions +on:div *}
 {{block alertOpen(tone="info", title="", live="")}}{{- if tone != "info" && tone != "success" && tone != "warning" && tone != "danger" }}{{ tone = "info" }}{{- end -}}
 <div class="{{classList("ui-alert", "ui-alert-info", tone == "info", "ui-alert-success", tone == "success", "ui-alert-warning", tone == "warning", "ui-alert-danger", tone == "danger")}}" data-slot="alert"{{if live == "polite"}} role="status"{{else if live == "assertive"}} role="alert"{{end}}>
-    <div class="ui-alert-main">{{if title != ""}}
-        <strong class="ui-alert-title" data-slot="alert-title">{{title}}</strong>{{end}}
+    <div class="ui-alert-main">
+        <strong x-if='title != ""' class="ui-alert-title" data-slot="alert-title">{{title}}</strong>
         <div class="ui-alert-body" data-slot="alert-body">{{end}}
 
 {{block alertClose()}}</div>
-    </div>{{if hasSlot("actions")}}
-    <div class="ui-alert-actions action-row" data-slot="alert-actions">{{yieldSlot("actions")}}</div>{{end}}
+    </div>
+    <div x-if='hasSlot("actions")' class="ui-alert-actions action-row" data-slot="alert-actions">{{yieldSlot("actions")}}</div>
 </div>{{end}}

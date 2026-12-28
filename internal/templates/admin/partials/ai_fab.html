@@ -1,5 +1,4 @@
-{{if canAccess("/api/ai/chat", "POST")}}
-<div class="ai-fab" data-ai-fab data-ai-fab-url="/admin/ai/ask/stream"
+<div x-if='canAccess("/api/ai/chat", "POST")' class="ai-fab" data-ai-fab data-ai-fab-url="/admin/ai/ask/stream"
      {{if canAccess("/api/ai/session/events", "GET")}}data-ai-fab-history-url="/admin/ai/fab/history"{{end}}
      t:data-ai-fab-multi="wbFabFields|按以下顺序生成多个字段，仅返回 JSON 二维数组。每项为 [字段名,纯文本]。字段名按顺序为"
      t:data-ai-fab-bad-result="wbFabBad|文案结构、长度或格式不符合字段要求，未填入。请调整要求后重试。"
@@ -26,9 +25,7 @@
              t:aria-label="aiFabTitle|问 AI（当前页面）">
         <header class="ai-fab-head">
             <span class="ai-fab-title" t="aiFabTitle">问 AI（当前页面）</span>
-            {{if canAccess("/api/ai/session/list", "GET")}}
-            <a class="ai-fab-more" href="/admin/ai/sessions" t="aiFabHistory">全部会话</a>
-            {{end}}
+            <a x-if='canAccess("/api/ai/session/list", "GET")' class="ai-fab-more" href="/admin/ai/sessions" t="aiFabHistory">全部会话</a>
             <a class="ai-fab-more" href="/admin?tab=ai" data-ai-fab-back t="aiFabBackToDash">AI 工作台</a>
             <button type="button" class="ai-fab-close" data-ai-fab-close
                     t:aria-label="navActClose|关闭"
@@ -181,7 +178,7 @@
                   t:data-cancelling="aiFabCancelling|正在取消…"
                   t:data-done="aiFabDone|已执行完成"
                   t:data-cancelled="aiFabCancelled|已取消操作"
-                  data-impact="{{t("aiFabImpact", "影响 {count} 项")}}"
+                  t:data-impact="aiFabImpact|影响 {count} 项"
                   t:data-failed="aiFabActionErr|请求失败，请检查操作状态。"
                   t:data-network="aiFabNetwork|网络异常，请检查操作状态后重试。">
             <div class="ai-action-btns">
@@ -273,4 +270,3 @@
         </form>
     </section>
 </div>
-{{end}}

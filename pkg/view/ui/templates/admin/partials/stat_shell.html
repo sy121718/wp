@@ -17,9 +17,9 @@
 {{if href != ""}}<a class="card stat-card stat-card-link" :href="href">{{else}}<div class="card stat-card">{{end}}
     <div class="stat-label"><span>{{label}}</span>{{if hasSlot("header")}}{{yieldSlot("header")}}{{end}}</div>
     <div class="stat-value-row">
-        <div class="stat-value">{{value}}</div>{{if delta != ""}}
-        <span class="{{classList("stat-delta", "stat-delta-up", deltaTone == "up", "stat-delta-down", deltaTone == "down", "stat-delta-flat", deltaTone == "flat")}}">{{delta}}</span>{{end}}
-    </div>{{if note != ""}}
-    <div class="stat-note">{{note}}</div>{{end}}{{if hasSlot("footer")}}
-    <div class="stat-footer">{{yieldSlot("footer")}}</div>{{end}}
+        <div class="stat-value">{{value}}</div>
+        <span x-if='delta != ""' class="{{classList("stat-delta", "stat-delta-up", deltaTone == "up", "stat-delta-down", deltaTone == "down", "stat-delta-flat", deltaTone == "flat")}}">{{delta}}</span>
+    </div>
+    <div x-if='note != ""' class="stat-note">{{note}}</div>
+    <div x-if='hasSlot("footer")' class="stat-footer">{{yieldSlot("footer")}}</div>
 {{if href != ""}}</a>{{else}}</div>{{end}}{{end}}

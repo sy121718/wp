@@ -4,6 +4,6 @@
     <div class="wb-gauge-dial">
         <svg class="wb-gauge-svg" viewBox="0 0 120 84" aria-hidden="true">
         </svg>
-        <div class="wb-gauge-center"><strong class="wb-gauge-val">{{ value }}%</strong>{{ if label }}<span class="wb-gauge-lbl">{{ label }}</span>{{ end }}</div>
-    </div>{{ if sub }}<div class="wb-gauge-sub">{{ sub }}</div>{{ end }}</div>
+        <div class="wb-gauge-center"><strong class="wb-gauge-val">{{ value }}%</strong><span x-if="label" class="wb-gauge-lbl">{{ label }}</span></div>
+    </div><div x-if="sub" class="wb-gauge-sub">{{ sub }}</div></div>
 {{- end}}

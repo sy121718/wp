@@ -35,8 +35,7 @@
         </tr>
     </table>
 
-    {{if len(.BatchAllocations) > 0}}
-    <section class="stack">
+    <section x-if="len(.BatchAllocations) > 0" class="stack">
         <h4 class="card-title" t="odAllocTtl">批次消耗明细</h4>
         <table x-table class="data-table">
             <template x-slot="head">
@@ -66,10 +65,8 @@
             </tr>
         </table>
     </section>
-    {{end}}
 
-    {{if len(.CostAdjustments) > 0}}
-    <section class="stack">
+    <section x-if="len(.CostAdjustments) > 0" class="stack">
         <h4 class="card-title" t="odAdjTtl">冲销与成本调整记录</h4>
         <table x-table class="data-table">
             <template x-slot="head">
@@ -93,10 +90,8 @@
             </tr>
         </table>
     </section>
-    {{end}}
 
-    {{if .CanReverse && canAccess("/api/inventory/outbound/ship", "POST")}}
-    <section class="card card-body stack">
+    <section x-if='.CanReverse' x-can="POST /api/inventory/outbound/ship" class="card card-body stack">
         <h4 class="card-title" t="odRevBtn">发货冲销</h4>
         <form data-write method="post" action="/admin/inventory/outbound/reverse"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload
@@ -114,5 +109,4 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
     </section>
-    {{end}}
 </div>

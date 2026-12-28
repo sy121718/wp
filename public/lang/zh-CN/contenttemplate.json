@@ -107,6 +107,14 @@
       "remark": "admin/partials/template_binding.html"
     },
     {
+      "key": "tplBrandCount",
+      "value": "品牌({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
       "key": "tplBulkDelAsk",
       "value": "删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。",
       "scope": "admin_ui",
@@ -139,6 +147,14 @@
       "remark": "internal/templates/admin/contenttemplate/content_templates.html"
     },
     {
+      "key": "tplCatCount",
+      "value": "分类({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
       "key": "tplCatProd",
       "value": "商品模板",
       "scope": "admin_ui",
@@ -149,14 +165,6 @@
     {
       "key": "tplCatStruct",
       "value": "外壳与弹窗",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "contenttemplate",
-      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
-    },
-    {
-      "key": "tplCondBadge",
-      "value": "条件",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "contenttemplate",
@@ -189,6 +197,14 @@
     {
       "key": "tplCondPrio",
       "value": "优先级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
+    },
+    {
+      "key": "tplCondPriority",
+      "value": "条件 {conditions} · P{priority}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "contenttemplate",
@@ -385,6 +401,14 @@
       "httpCode": 200,
       "category": "contenttemplate",
       "remark": "internal/module/contenttemplate/enums/contenttemplate_labels.go"
+    },
+    {
+      "key": "tplTagCount",
+      "value": "标签({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "contenttemplate",
+      "remark": "internal/templates/admin/contenttemplate/content_templates.html"
     },
     {
       "key": "tplTypeLabel",

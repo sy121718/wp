@@ -6,15 +6,15 @@
 {{range _, row := .Rows}}
 <div class="wb-repeater-row" data-wb-rep-index="{{row.InputIndex}}" data-wb-rep-path="{{row.Path}}">
 <div class="wb-repeater-mid">
-<div class="wb-rep-fld">{{if row.Label != ""}}<span class="wb-rep-fld-label">{{row.Label}}</span>{{end}}<input type="text" data-wb-rep-input="{{row.InputIndex}}" value="{{row.Value}}" placeholder="{{row.Placeholder}}" aria-label="{{row.Placeholder}}" class="form-input form-input--sm"></div>
+<div class="wb-rep-fld"><span x-if='row.Label != ""' class="wb-rep-fld-label">{{row.Label}}</span><input type="text" data-wb-rep-input="{{row.InputIndex}}" value="{{row.Value}}" placeholder="{{row.Placeholder}}" aria-label="{{row.Placeholder}}" class="form-input form-input--sm"></div>
 {{range _, ex := row.Extras}}
-{{if ex.HasCond}}<div class="wb-rep-extra-fld" data-wb-rep-cond="{{ex.Cond}}"{{if ex.Hidden}} hidden{{end}}>{{end}}
+{{if ex.HasCond}}<div class="wb-rep-extra-fld" data-wb-rep-cond="{{ex.Cond}}" :hidden="ex.Hidden">{{end}}
 {{if ex.Kind == "bool"}}
-<label class="wb-check-field"><input type="checkbox" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}"{{if ex.Checked}} checked{{end}}> {{ex.Label}}</label>
+<label class="wb-check-field"><input type="checkbox" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" :checked="ex.Checked"> {{ex.Label}}</label>
 {{else if ex.Kind == "select"}}
 <div class="wb-rep-fld"><span class="wb-rep-fld-label">{{ex.Label}}</span><select data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="select" aria-label="{{ex.Label}}" class="form-select form-select--compact">
 {{range _, opt := ex.Options}}
-<option value="{{opt.Value}}"{{if opt.Selected}} selected{{end}}>{{opt.Label}}</option>
+<option value="{{opt.Value}}" :selected="opt.Selected">{{opt.Label}}</option>
 {{end}}
 </select></div>
 {{else if ex.Kind == "color"}}
@@ -26,7 +26,7 @@
 {{else if ex.Kind == "datetime"}}
 <div class="wb-rep-fld"><span class="wb-rep-fld-label">{{ex.Label}}</span><input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="datetime" value="{{ex.Value}}" placeholder="{{ex.Label}} (YYYY-MM-DD HH:MM:SS)" aria-label="{{ex.Label}}" class="form-input form-input--sm"></div>
 {{else if ex.Kind == "icon"}}
-<div class="wb-rep-fld"><span class="wb-rep-fld-label">{{ex.Label}}</span><div class="wb-rep-inline"><input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="icon" value="{{ex.Value}}" placeholder="{{ex.Label}}" aria-label="{{ex.Label}}" class="form-input form-input--sm"><button type="button" class="wb-icon-btn wb-icon-pop wb-rep-icon-btn" :data-wb-rep-icon='ex.Index' :data-wb-rep-extra-key='ex.Key' :title='t("wbRepPickIcon", "从图标库选择")' :aria-label='ex.Label'>＋</button></div></div>
+<div class="wb-rep-fld"><span class="wb-rep-fld-label">{{ex.Label}}</span><div class="wb-rep-inline"><input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="icon" value="{{ex.Value}}" placeholder="{{ex.Label}}" aria-label="{{ex.Label}}" class="form-input form-input--sm"><button type="button" class="wb-icon-btn wb-icon-pop wb-rep-icon-btn" :data-wb-rep-icon='ex.Index' :data-wb-rep-extra-key='ex.Key' t:title="wbRepPickIcon|从图标库选择" :aria-label='ex.Label'>＋</button></div></div>
 {{else if ex.Kind == "media"}}
 <div class="wb-rep-fld"><span class="wb-rep-fld-label">{{ex.Label}}</span><div class="wb-rep-inline"><input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="media" value="{{ex.Value}}" placeholder="{{ex.Label}}" aria-label="{{ex.Label}}" class="form-input form-input--sm"><button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" :data-wb-rep-media='ex.Index' :data-wb-rep-extra-key='ex.Key'>{{t("wbRepMediaLib", "媒体库")}}</button></div></div>
 {{else}}
@@ -35,8 +35,8 @@
 {{if ex.HasCond}}</div>{{end}}
 {{end}}
 </div><div class="wb-repeater-acts">
-{{if row.ShowMoveUp}}<button type="button" class="wb-btn wb-btn-sm wb-btn-ghost" data-wb-rep-op="move" :data-wb-rep-index='row.InputIndex' data-wb-rep-to="-1" :title='t("wbRepUp", "上移（面板一起移动）")'>↑</button>{{end}}
-{{if row.ShowMoveDown}}<button type="button" class="wb-btn wb-btn-sm wb-btn-ghost" data-wb-rep-op="move" :data-wb-rep-index='row.InputIndex' data-wb-rep-to="1" :title='t("wbRepDown", "下移（面板一起移动）")'>↓</button>{{end}}
+<button x-if="row.ShowMoveUp" type="button" class="wb-btn wb-btn-sm wb-btn-ghost" data-wb-rep-op="move" :data-wb-rep-index='row.InputIndex' data-wb-rep-to="-1" t:title="wbRepUp|上移（面板一起移动）">↑</button>
+<button x-if="row.ShowMoveDown" type="button" class="wb-btn wb-btn-sm wb-btn-ghost" data-wb-rep-op="move" :data-wb-rep-index='row.InputIndex' data-wb-rep-to="1" t:title="wbRepDown|下移（面板一起移动）">↓</button>
 <button type="button" class="wb-icon-btn" data-wb-rep-op="remove" data-wb-rep-index="{{row.InputIndex}}" title="{{t("wbRepRemove", "删除该{noun}（同时删除对应面板）", map("noun", noun))}}">✕</button>
 </div></div>
 {{end}}

@@ -59,11 +59,9 @@
         </form>
         <p class="form-hint" data-write-status role="alert" hidden></p>
         <div id="i18n-write-result"></div>
-        {{if canManage}}{{if len(rows) > 0}}
-        <div x-bulk-bar>
+        <div x-if="canManage && len(rows) > 0" x-bulk-bar>
             <button x-bulk-btn type="submit" form="i18n-bulk" class="btn btn-sm btn-danger" t="uiBulkDelete">批量删除</button>
         </div>
-        {{end}}{{end}}
         <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table">
                 <thead>
@@ -80,9 +78,7 @@
                     <tr><td colspan="{{colCount}}" class="cell-wrap">
                         <div x-empty>
                             <p class="empty-title" t="lngListEmptyTtl">没有匹配的词条</p>
-                            {{if .HasFilter}}
-                            <div class="empty-actions"><a class="btn" href="/admin/i18n" t="uiActionReset">重置</a></div>
-                            {{end}}
+                            <div x-if=".HasFilter" class="empty-actions"><a class="btn" href="/admin/i18n" t="uiActionReset">重置</a></div>
                         </div>
                     </td></tr>
                     {{else}}
@@ -120,9 +116,7 @@
                                 <input type="text" class="form-input" name="value" :value="cell.Value" :placeholder="cell.DefaultValue" autocomplete="off" aria-label="{{row.Key}} {{cell.Lang}}">
                                 <button type="submit" class="btn btn-sm" t="uiActionSave">保存</button>
                             </form>
-                            {{if cell.Customized}}{{if cell.HasDefault}}
-                            <button data-requires-js hidden type="submit" form="i18n-restore-{{i}}-{{j}}" class="btn btn-sm btn-ghost" t="lngRestore">恢复默认</button>
-                            {{end}}{{end}}
+                            <button x-if="cell.Customized && cell.HasDefault" data-requires-js hidden type="submit" form="i18n-restore-{{i}}-{{j}}" class="btn btn-sm btn-ghost" t="lngRestore">恢复默认</button>
                             {{else}}
                             <span>{{textOr(cell.Value, cell.DefaultValue)}}</span>
                             {{end}}
@@ -138,15 +132,14 @@
         {* 恢复默认的表单在表格外，通过 form 属性关联单元格按钮。 *}
         {{if canManage}}{{if len(rows) > 0}}
         {{range i, row := rows}}
-        {{range j, cell := row.Cells}}{{if cell.Customized}}{{if cell.HasDefault}}
-        <form id="i18n-restore-{{i}}-{{j}}" class="hidden-form" method="post" action="/api/i18n/save"
+        {{range j, cell := row.Cells}}
+        <form x-if="cell.Customized && cell.HasDefault" id="i18n-restore-{{i}}-{{j}}" class="hidden-form" method="post" action="/api/i18n/save"
               data-write-target="#i18n-write-result" data-write-swap="innerHTML"
               t:data-confirm="lngRestoreAsk|恢复为该词条的出厂译文？运营改动会丢失。" data-write="restore" data-write-reload>
             <input type="hidden" name="action" value="restoreDefault">
             <input type="hidden" name="key" :value="row.Key">
             <input type="hidden" name="lang" :value="cell.Lang">
-        </form>
-        {{end}}{{end}}{{end}}
+        </form>{{end}}
         {{end}}{{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
         {{end}}

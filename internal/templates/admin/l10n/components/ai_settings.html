@@ -15,7 +15,7 @@
         <input x-field t:label="l10nConcurrency|并发" class="form-input" id="l10n-ai-concurrency" type="number" name="maxConcurrency" min="1" max="8" :value='.MaxConcurrency'>
         <input x-field t:label="l10nBatchLimit|单批上限" class="form-input" id="l10n-ai-batchlimit" type="number" name="batchLimit" min="1" max="100" :value='.BatchLimit'>
     </div>
-    <div x-if='canAccess("/api/translations/settings", "POST")' class="action-row">
+    <div x-can="POST /api/translations/settings" class="action-row">
         <button type="submit" class="btn btn-sm" t="l10nSaveAI">保存设置</button>
     </div>
 </form>

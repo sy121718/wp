@@ -3,24 +3,22 @@
 {{block outlineNodes(nodes=.Nodes)}}
 <ul>
 {{range _, n := nodes}}
-{{if n.Show}}
-<li>
+<li x-if="n.Show">
 <div :class='classList("wb-node", "is-selected", n.Selected)' role="treeitem" tabindex="0" data-id="{{n.ID}}" data-type="{{n.Type}}" draggable="true">
 <span class="wb-node-drag" t:title="wbOutDragTip|按住拖拽可调整顺序或拖入容器" aria-hidden="true"></span>
 {{if n.HasChildren}}<button type="button" class="wb-caret is-branch" t:title="wbOutToggle|展开/收起" t:aria-label="wbOutToggle|展开/收起" aria-expanded="true"></button>{{else}}<span class="wb-caret is-leaf" aria-hidden="true"></span>{{end}}
 <span class="wb-node-name" data-named="{{if n.Named}}1{{end}}">{{n.Label}}</span>
-{{if n.HasChildren}}<span class="wb-node-count">{{len(n.Children)}}</span>{{end}}
-{{if n.Hidden}}<span class="wb-node-flag" t:title="wbOutHiddenHint|编辑期隐藏">{{t("wbOutHiddenTag", "隐")}}</span>{{end}}
-{{if n.Locked}}<span class="wb-node-flag" t:title="wbOutLockedHint|已锁定">{{t("wbOutLockBadge", "锁")}}</span>{{end}}
+<span x-if="n.HasChildren" class="wb-node-count">{{len(n.Children)}}</span>
+<span x-if="n.Hidden" class="wb-node-flag" t:title="wbOutHiddenHint|编辑期隐藏">{{t("wbOutHiddenTag", "隐")}}</span>
+<span x-if="n.Locked" class="wb-node-flag" t:title="wbOutLockedHint|已锁定">{{t("wbOutLockBadge", "锁")}}</span>
 <span class="wb-node-actions">
-<button type="button" class="wb-node-action" data-wb-op="up" :title='t("wbOutOpUp", "上移")'>↑</button>
-<button type="button" class="wb-node-action" data-wb-op="down" :title='t("wbOutOpDown", "下移")'>↓</button>
-<button type="button" class="wb-node-action" data-wb-op="dup" :title='t("wbOutOpDup", "复制")'>⧉</button>
-<button type="button" class="wb-node-action" data-wb-op="del" :title='t("wbOutOpDel", "删除")'>✕</button>
+<button type="button" class="wb-node-action" data-wb-op="up" t:title="wbOutOpUp|上移">↑</button>
+<button type="button" class="wb-node-action" data-wb-op="down" t:title="wbOutOpDown|下移">↓</button>
+<button type="button" class="wb-node-action" data-wb-op="dup" t:title="wbOutOpDup|复制">⧉</button>
+<button type="button" class="wb-node-action" data-wb-op="del" t:title="wbOutOpDel|删除">✕</button>
 </span></div>
 {{if n.HasChildren}}{{yield outlineNodes(nodes=n.Children)}}{{end}}
 </li>
-{{end}}
 {{end}}
 </ul>
 {{end}}

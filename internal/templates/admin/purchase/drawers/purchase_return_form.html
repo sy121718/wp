@@ -45,12 +45,12 @@
     </table>
     <select x-field t:label="retReasonType|常见退货原因" class="form-select" id="ret-reason-code" name="reasonCode">
         <option value="" t="retReasonPick">请选择或下方手填原因</option>
-        <option :value='t("retRsnQuality", "质量不合格")' t="retRsnQuality">质量不合格</option>
-        <option :value='t("retRsnDamaged", "运输破损")' t="retRsnDamaged">运输破损</option>
-        <option :value='t("retRsnWrong", "发错货/规格不符")' t="retRsnWrong">发错货/规格不符</option>
-        <option :value='t("retRsnExpiry", "临期/效期不符")' t="retRsnExpiry">临期/效期不符</option>
-        <option :value='t("retRsnExcess", "数量超发/多发")' t="retRsnExcess">数量超发/多发</option>
-        <option :value='t("retRsnOther", "其他原因")' t="retRsnOther">其他原因</option>
+        <option t:value="retRsnQuality|质量不合格" t="retRsnQuality">质量不合格</option>
+        <option t:value="retRsnDamaged|运输破损" t="retRsnDamaged">运输破损</option>
+        <option t:value="retRsnWrong|发错货/规格不符" t="retRsnWrong">发错货/规格不符</option>
+        <option t:value="retRsnExpiry|临期/效期不符" t="retRsnExpiry">临期/效期不符</option>
+        <option t:value="retRsnExcess|数量超发/多发" t="retRsnExcess">数量超发/多发</option>
+        <option t:value="retRsnOther|其他原因" t="retRsnOther">其他原因</option>
     </select>
     <textarea x-field t:label="retReasonNote|原因补充说明" class="form-textarea" id="ret-reason" name="reason" rows="3" maxlength="500"></textarea>
     <div class="form-group">

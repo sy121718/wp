@@ -1,17 +1,17 @@
 <div class="{{ .Classes }} sky-video"><div class="sky-video-frame">
 {{- if .V.IsLightbox -}}
-    <div class="sky-video-facade" data-video-lightbox="{{ if .V.IsEmbed }}{{ .V.EmbedPlaySrc }}{{ else }}{{ .V.Src }}{{ end }}" data-close-label="{{ t("uiActClose", "关闭") }}" data-video-lightbox-kind="{{ if .V.IsEmbed }}embed{{ else }}video{{ end }}" data-video-title="{{ t("videoembed", "视频") }}">
+    <div class="sky-video-facade" data-video-lightbox="{{ if .V.IsEmbed }}{{ .V.EmbedPlaySrc }}{{ else }}{{ .V.Src }}{{ end }}" t:data-close-label="uiActClose|关闭" data-video-lightbox-kind="{{ if .V.IsEmbed }}embed{{ else }}video{{ end }}" t:data-video-title="videoembed|视频">
     {{- if .V.Poster -}}
-        <img class="sky-video-poster" :src=".V.Poster" alt="{{ t("videoembed", "视频") }}" loading="lazy" decoding="async">
+        <img class="sky-video-poster" :src=".V.Poster" t:alt="videoembed|视频" loading="lazy" decoding="async">
     {{- else if not .V.IsEmbed -}}
         <video class="sky-video-poster" :src=".V.Src" muted playsinline preload="metadata"></video>
     {{- end -}}
-    <button type="button" class="sky-video-play" aria-label="{{ t("videoplay", "播放视频") }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div>
+    <button type="button" class="sky-video-play" t:aria-label="videoplay|播放视频"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div>
 {{- else if .V.IsEmbed }}
     {{- if .V.IsFacade -}}
-        <div class="sky-video-facade" data-video-embed="{{ .V.EmbedPlaySrc }}" data-video-title="{{ t("videoembed", "视频") }}"><img class="sky-video-poster" :src=".V.Poster" alt="{{ t("videoembed", "视频") }}" loading="lazy" decoding="async"><button type="button" class="sky-video-play" aria-label="{{ t("videoplay", "播放视频") }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div>
+        <div class="sky-video-facade" data-video-embed="{{ .V.EmbedPlaySrc }}" t:data-video-title="videoembed|视频"><img class="sky-video-poster" :src=".V.Poster" t:alt="videoembed|视频" loading="lazy" decoding="async"><button type="button" class="sky-video-play" t:aria-label="videoplay|播放视频"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div>
     {{- else -}}
-        <iframe :src=".V.EmbedSrc" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" title="{{ t("videoembed", "视频") }}"></iframe>
+        <iframe :src=".V.EmbedSrc" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" t:title="videoembed|视频"></iframe>
     {{- end }}
 {{- else -}}
     <video{{ if .V.Poster }} poster="{{ safeURL((.V.Poster)) }}"{{ end }}
@@ -24,7 +24,7 @@
     {{- end -}}
     </video>
     {{- if .V.IsAmbient -}}
-        <button type="button" class="sky-video-ambient-toggle" data-video-ambient-toggle aria-pressed="false" aria-label="{{ t("videopause", "暂停动画") }}" data-pause-label="{{ t("videopause", "暂停动画") }}" data-play-label="{{ t("videoplay", "播放视频") }}"><svg class="sky-video-ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3v14H7zm7 0h3v14h-3z"/></svg><svg class="sky-video-ico-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button>
+        <button type="button" class="sky-video-ambient-toggle" data-video-ambient-toggle aria-pressed="false" t:aria-label="videopause|暂停动画" t:data-pause-label="videopause|暂停动画" t:data-play-label="videoplay|播放视频"><svg class="sky-video-ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3v14H7zm7 0h3v14h-3z"/></svg><svg class="sky-video-ico-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button>
     {{- end }}
 {{- end -}}
 </div></div>

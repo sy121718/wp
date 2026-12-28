@@ -28,11 +28,9 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        {{if canCreate}}
-        <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+        <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                 :src='route("admin.system.datarulesNew")'
                 t:title="ruleActCreate|新建数据规则">＋ <span t="ruleCreateShort">新建规则</span></button>
-        {{end}}
     </template>
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
@@ -44,11 +42,9 @@
         {{csrfField()}}
         <div data-write-result hidden></div>
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
-        {{if len(.Rows) > 0}}
-        <div x-bulk-bar>
+        <div x-if="len(.Rows) > 0" x-bulk-bar>
             <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="ruleConfirmDel|确认删除？" danger></button>
-        </div>
-        {{end}}{{end}}
+        </div>{{end}}
         <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="ruleColActions|操作">
 <template x-slot="head">
     <th t="ruleColName">规则名称</th>
@@ -79,7 +75,7 @@
                     {{if canUpdate}}
                     <button x-drawer-trigger type="button" class="row-title-link"
                             :src='route("admin.system.datarulesEdit", "id", r.ID)'
-                            :title='sprintf("%s%s", t("ruleEditPageTtl", "编辑数据规则 #"), r.ID)'>{{r.RuleName}}</button>
+                            :title='t("ruleEditNumber", "编辑数据规则 #{id}", map("id", r.ID))'>{{r.RuleName}}</button>
                     {{else}}
                     {{r.RuleName}}
                     {{end}}
@@ -90,15 +86,11 @@
                 <td t:data-label="ruleColRemark|备注">{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td class="text-mute" t:data-label="ruleUpdatedAt|更新时间">{{if r.UpdateTime}}{{dateTime(r.UpdateTime)}}{{else}}{{dateTime(r.CreateTime)}}{{end}}</td>
                 <td x-row-actions>
-                    {{if canUpdate}}
-                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    <button x-if="canUpdate" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                             :src='route("admin.system.datarulesEdit", "id", r.ID)'
-                            :title='sprintf("%s%s", t("ruleEditPageTtl", "编辑数据规则 #"), r.ID)'
+                            :title='t("ruleEditNumber", "编辑数据规则 #{id}", map("id", r.ID))'
                             t="ruleActionEdit">编辑</button>
-                    {{end}}
-                    {{if canDelete}}
-                    <button type="submit" form="rule-del-{{r.ID}}" class="btn btn-sm btn-danger" t="ruleActDelete">删除</button>
-                    {{end}}
+                    <button x-if="canDelete" type="submit" form="rule-del-{{r.ID}}" class="btn btn-sm btn-danger" t="ruleActDelete">删除</button>
                 </td>
                 </tr>
                 {{end}}

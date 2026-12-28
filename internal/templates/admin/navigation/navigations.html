@@ -48,12 +48,10 @@
             {{else}}
             <input type="hidden" name="project" :value="selectedProject">
             {{end}}
-            {{if len(.Sites) > 0}}
-            <select x-field filter sr-only t:label="siteFilterLabel|站点" class="form-select" id="nav-site" name="siteId" data-auto-submit :value="selectedSiteID">
+            <select x-if="len(.Sites) > 0" x-field filter sr-only t:label="siteFilterLabel|站点" class="form-select" id="nav-site" name="siteId" data-auto-submit :value="selectedSiteID">
                 <option value="" t="siteFilterAll">全部站点</option>
                 <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
             </select>
-            {{end}}
             <select x-field filter sr-only t:label="navColPosition|导航位置" class="form-select" id="nav-kind" name="kind" data-auto-submit :value="kind">
                 <option value="header" t="navKindHeader">页眉导航（桌面）</option>
                 <option value="header_mobile" t="navMobHeader">页眉导航（移动端）</option>
@@ -109,9 +107,7 @@
                         {{end}}
                     </td>
                     <td x-row-actions>
-                        {{if canDelete}}
-                        <button type="submit" form="nav-del-{{r.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden t="navActionDelete">删除</button>
-                        {{end}}
+                        <button x-if="canDelete" type="submit" form="nav-del-{{r.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden t="navActionDelete">删除</button>
                     </td>
                 </tr>
                 {{end}}
@@ -141,7 +137,7 @@
     </div>
     <form x-if="canDelete" id="nav-del-{{r.ID}}" class="hidden-form" data-write
           method="post" action="/api/navigation/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload
-          data-confirm="{{t("navDelPrefix", "确定删除「")}}{{r.Title}}{{t("navDelSuffix", "」？它的子菜单项会一并删除。")}}">
+          :data-confirm='t("navDeleteAsk", "确定删除「{title}」？它的子菜单项会一并删除。", map("title", r.Title))'>
         <div data-write-result></div>
         <input type="hidden" name="id" :value="r.ID">
     </form>

@@ -10,12 +10,10 @@
         </button>
         <input type="number" class="form-input wb-al-num" name="{{ nameH }}" value="{{ height }}" data-aspect-h>
     </div>
-    {{if presets}}
-    <div class="wb-al-presets">
+    <div x-if="presets" class="wb-al-presets">
         {{range _, p := split(presets, ",")}}
         <button type="button" class="wb-al-preset" data-aspect-preset="{{p}}">{{p}}</button>
         {{end}}
     </div>
-    {{end}}
 </div>
 {{- end}}

@@ -299,14 +299,6 @@
       "remark": "admin/block/block_created.html"
     },
     {
-      "key": "blkDelBoundSfx",
-      "value": "」？绑定了它的主题下页面将重新构建。",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/blocks.html"
-    },
-    {
       "key": "blkDelDone",
       "value": "已删除 {count} 个块。",
       "scope": "admin_ui",
@@ -331,16 +323,16 @@
       "remark": "admin/block/block_bulk_result.html"
     },
     {
-      "key": "blkDelPrefix",
-      "value": "确定删除块「",
+      "key": "blkDeleteAsk",
+      "value": "确定删除块「{name}」？",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/blocks.html"
     },
     {
-      "key": "blkDelSuffix",
-      "value": "」？",
+      "key": "blkDeleteBound",
+      "value": "确定删除块「{name}」？绑定了它的主题下页面将重新构建。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -409,14 +401,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.blocks.impact.unavailable.projectReadFailed"
-    },
-    {
-      "key": "blkImpactTail",
-      "value": " 个页面有更新未发布",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/blocks.html: 页头待重建徽章的计数后缀"
     },
     {
       "key": "blkKindAbout",
@@ -665,6 +649,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.blocks.usage.more"
+    },
+    {
+      "key": "siteUnpublished",
+      "value": "{count} 个页面有更新未发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/blocks.html: 页头待重建徽章的计数后缀"
     }
   ]
 }

@@ -707,8 +707,8 @@
       "remark": "admin/administrators.html"
     },
     {
-      "key": "admEditTitle",
-      "value": "编辑管理员：",
+      "key": "admEditAccount",
+      "value": "编辑管理员：{name}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -777,6 +777,22 @@
       "remark": ""
     },
     {
+      "key": "admGrantMenu",
+      "value": "资源授权：{name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
+    },
+    {
+      "key": "admGrantRole",
+      "value": "分配角色：{name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
+    },
+    {
       "key": "admGrantsHead",
       "value": "角色与菜单授权",
       "scope": "admin_ui",
@@ -831,14 +847,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/system/admin_menu_drawer.html: 提交"
-    },
-    {
-      "key": "admMenuTitle",
-      "value": "资源授权：",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
     },
     {
       "key": "admNamePh",
@@ -918,14 +926,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/system/admin_role_drawer.html: 提交"
-    },
-    {
-      "key": "admRoleTitle",
-      "value": "分配角色：",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/system/administrators.html: 抽屉标题前缀"
     },
     {
       "key": "admRolesHint",
@@ -1285,6 +1285,12 @@
     {
       "key": "auditAnon",
       "value": "未登录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditChanges",
+      "value": "设置变更累计 {count} 条",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -1695,12 +1701,6 @@
       "category": "ui"
     },
     {
-      "key": "auditSumSetSub",
-      "value": "设置变更累计",
-      "scope": "admin_ui",
-      "category": "ui"
-    },
-    {
       "key": "auditSumToday",
       "value": "今日操作",
       "scope": "admin_ui",
@@ -1757,12 +1757,6 @@
       "category": "ui"
     },
     {
-      "key": "auditUnitRow",
-      "value": "条",
-      "scope": "admin_ui",
-      "category": "ui"
-    },
-    {
       "key": "auditViewDet",
       "value": "查看",
       "scope": "admin_ui",
@@ -1807,6 +1801,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "product category parent picker search placeholder"
+    },
+    {
+      "key": "catParentOther",
+      "value": "{id}（不属于本工程）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "商品分类：父级属于别的工程的可见提示（列表行徽章 + 抽屉父级下拉）"
     },
     {
       "key": "catParentScope",
@@ -3439,8 +3441,8 @@
       "remark": "admin/menus.html"
     },
     {
-      "key": "menuEditPrefix",
-      "value": "编辑资源：",
+      "key": "menuEditItem",
+      "value": "编辑资源：{name}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5002,6 +5004,14 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
+      "key": "pVariantCount",
+      "value": "变体数 {count}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
       "key": "pVars",
       "value": "变体",
       "scope": "admin_ui",
@@ -6138,8 +6148,8 @@
       "remark": "admin/roles.html"
     },
     {
-      "key": "roleEditTitle",
-      "value": "编辑角色：",
+      "key": "roleEditNamed",
+      "value": "编辑角色：{name}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -6303,16 +6313,16 @@
       "remark": "internal/templates/admin/role_permissions.html"
     },
     {
-      "key": "rolePermTitle",
-      "value": "权限分配：",
+      "key": "rolePermToggle",
+      "value": "展开 / 收起子项",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/role_permissions.html"
     },
     {
-      "key": "rolePermToggle",
-      "value": "展开 / 收起子项",
+      "key": "rolePermitNamed",
+      "value": "权限分配：{name}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -6591,8 +6601,8 @@
       "remark": "admin/partials/datarule_config_editor.html"
     },
     {
-      "key": "ruleEditPageTtl",
-      "value": "编辑数据规则 #",
+      "key": "ruleEditNumber",
+      "value": "编辑数据规则 #{id}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -6605,6 +6615,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/datarules.html: 空态标题"
+    },
+    {
+      "key": "ruleFieldCode",
+      "value": "{label}（{code}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/datarules.html"
     },
     {
       "key": "ruleFieldDomain",
@@ -7721,6 +7739,14 @@
       "category": "ui"
     },
     {
+      "key": "skinDeleteAsk",
+      "value": "确定删除皮肤「{name}」？删除皮肤样板不会影响已经拷贝该外观的站点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme.html"
+    },
+    {
       "key": "stockCount",
       "value": "库存总数",
       "scope": "admin_ui",
@@ -8303,22 +8329,6 @@
     {
       "key": "themeCreatedAt",
       "value": "创建时间",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/theme.html"
-    },
-    {
-      "key": "themeDelPrefix",
-      "value": "确定删除主题「",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/theme.html"
-    },
-    {
-      "key": "themeDelSuffix",
-      "value": "」？",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

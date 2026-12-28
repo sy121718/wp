@@ -1,7 +1,6 @@
 {* post_nav.html — core.postNav 上下篇导航 *}
-<nav :class='classList(.Classes, "sky-pnav", "is-empty", .V.Empty)' aria-label="{{ t("pnaria", "上下篇导航") }}">
-{{ if !.V.Empty }}
-<div class="sky-pnav-grid">
+<nav :class='classList(.Classes, "sky-pnav", "is-empty", .V.Empty)' t:aria-label="pnaria|上下篇导航">
+<div x-if="!.V.Empty" class="sky-pnav-grid">
 {{ if .V.HasPrev -}}
     <a class="sky-pnav-card is-prev" :href='.V.Prev.Href ? (.V.Prev.Href) : "#"'>
     {{- if .V.Prev.Thumb -}}
@@ -31,5 +30,4 @@
     <span class="sky-pnav-spacer" aria-hidden="true"></span>
 {{- end }}
 </div>
-{{ end }}
 </nav>

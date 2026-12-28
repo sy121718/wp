@@ -34,7 +34,7 @@
                 {{if o.ID == parent}}{{parentPresent = true}}{{end}}
                 <option x-if="o.ID != id" :value="o.ID">{{repeat("　", o.Depth)}}{{o.Name}}</option>
             {{end}}
-            <option x-if="!parentPresent" :value="parent">{{parent}}{{t("catParentScope", "（不属于本工程）")}}</option>
+            <option x-if="!parentPresent" :value="parent">{{t("catParentOther", "{id}（不属于本工程）", map("id", parent))}}</option>
         </select>
         <div data-category-parent-results role="status"></div>
     </div>

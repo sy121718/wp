@@ -12,7 +12,7 @@
             <figure>
         {{- end }}
         {{- if item.IsLightbox -}}
-            <a :href="item.URL" data-lightbox="sky-g-" data-close-label="{{ t("siteCloseImage", "关闭图片预览") }}">
+            <a :href="item.URL" data-lightbox="sky-g-" t:data-close-label="siteCloseImage|关闭图片预览">
         {{- else if item.IsLink -}}
             <a :href="item.Href">
         {{- end -}}
@@ -30,11 +30,11 @@
     {{- if .V.IsCarousel -}}
         </div>
         {{- if .V.Arrows -}}
-            <button class="gallery-prev" aria-label="{{ t("siteGalleryPrev", "上一张") }}" type="button">
+            <button class="gallery-prev" t:aria-label="siteGalleryPrev|上一张" type="button">
             {{- if .V.PrevIcon -}}
                 {{ .V.PrevIcon | raw }}
             {{- end -}}
-            </button><button class="gallery-next" aria-label="{{ t("siteGalleryNext", "下一张") }}" type="button">
+            </button><button class="gallery-next" t:aria-label="siteGalleryNext|下一张" type="button">
             {{- if .V.NextIcon -}}
                 {{ .V.NextIcon | raw }}
             {{- end -}}

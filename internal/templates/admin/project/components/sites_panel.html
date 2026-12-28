@@ -24,11 +24,9 @@
     {{else}}
         <section x-list-card>
             <template x-slot="actions">
-                {{if canCreateSite}}
-                <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                <button x-if="canCreateSite" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                         :src='queryURL("/admin/sites/new", "projectId", .SelectedProjectID)'
                         t:title="sitesCreate|新建站点">＋ <span t="sitesCreate">新建站点</span></button>
-                {{end}}
             </template>
 
             <table x-table class="data-table sites-table" :actions="hasActions" t:actionsLabel="sitesColAct|操作">
@@ -97,11 +95,11 @@
                                                 {{if canGetSite}}
                                                 <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                                                         :src='queryURL("/admin/sites/edit", "projectId", s.ProjectID, "siteId", s.ID)'
-                                                        :title='sprintf("%s：%s", t("sitesEditTitle", "编辑站点"), s.Name)'
+                                                        :title='t("siteEditNamed", "编辑站点：{name}", map("name", s.Name))'
                                                         t="uiActionEdit">编辑</button>
                                                 <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                                                         :src='queryURL("/admin/sites/domains", "projectId", s.ProjectID, "siteId", s.ID)'
-                                                        :title='sprintf("%s：%s", t("sitesDomTitle", "域名与证书"), s.Name)'
+                                                        :title='t("siteDomainsOf", "域名与证书：{name}", map("name", s.Name))'
                                                         t="sitesManageDom">域名</button>
                                                 {{end}}
                                                 {{if s.CanActivate && canActivateSite}}
@@ -117,20 +115,16 @@
                                                         <button class="btn btn-sm" type="submit" t="sitesDisable">停用</button>
                                                     </form>
                                                 {{end}}
-                                                {{if s.CanSetDefault && canDefaultSite}}
-                                                    <form x-action method="post" action="/admin/sites/default" target="#sites-page" swap="outerHTML">
+                                                <form x-if="s.CanSetDefault && canDefaultSite" x-action method="post" action="/admin/sites/default" target="#sites-page" swap="outerHTML">
                                                         <input type="hidden" name="projectId" :value="s.ProjectID">
                                                         <input type="hidden" name="siteId" :value="s.ID">
                                                         <button class="btn btn-sm btn-ghost" type="submit" t="sitesSetDef">设为默认</button>
                                                     </form>
-                                                {{end}}
-                                                {{if s.CanDeleteDraft && canDeleteSite}}
-                                                    <form x-action method="post" action="/admin/sites/delete" target="#sites-page" swap="outerHTML">
+                                                <form x-if="s.CanDeleteDraft && canDeleteSite" x-action method="post" action="/admin/sites/delete" target="#sites-page" swap="outerHTML">
                                                         <input type="hidden" name="projectId" :value="s.ProjectID">
                                                         <input type="hidden" name="siteId" :value="s.ID">
                                                         <button class="btn btn-sm btn-danger" type="submit" t="sitesDel">删除</button>
                                                     </form>
-                                                {{end}}
                                             </div>
                                         </td>
                                 </tr>

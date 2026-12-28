@@ -41,11 +41,11 @@
 {{- end -}}
 </div></div>
 {{- if .V.ShowArrows -}}
-    <button type="button" class="sky-imgcarousel-arrow sky-ifc-prev" data-prev="1" aria-label="{{ t("siteSliderPrev", "上一张") }}">
+    <button type="button" class="sky-imgcarousel-arrow sky-ifc-prev" data-prev="1" t:aria-label="siteSliderPrev|上一张">
     {{- if .V.PrevIcon -}}
         {{ .V.PrevIcon | raw }}
     {{- end -}}
-    </button><button type="button" class="sky-imgcarousel-arrow sky-ifc-next" data-next="1" aria-label="{{ t("siteSliderNext", "下一张") }}">
+    </button><button type="button" class="sky-imgcarousel-arrow sky-ifc-next" data-next="1" t:aria-label="siteSliderNext|下一张">
     {{- if .V.NextIcon -}}
         {{ .V.NextIcon | raw }}
     {{- end -}}

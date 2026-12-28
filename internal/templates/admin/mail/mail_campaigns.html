@@ -31,9 +31,7 @@
   <section x-list-card>
   <template x-slot="actions">
       <a class="btn btn-sm btn-ghost" :href='route("admin.mail.contacts")' t="mlMktCtHeading">联系人</a>
-      {{if canSaveCampaign}}
-      <a class="btn btn-sm btn-primary" :href='route("admin.mail.campaignsNew")'>＋ {{ t("mlCampNewHead", "新建活动") }}</a>
-      {{end}}
+      <a x-if="canSaveCampaign" class="btn btn-sm btn-primary" :href='route("admin.mail.campaignsNew")'>＋ {{ t("mlCampNewHead", "新建活动") }}</a>
   </template>
     <form x-if="canBulk" id="campaign-bulk-form" data-list-bulk data-write data-dirty-guard method="post" action="/admin/mail/campaigns/bulk-delete" data-write-target="result"
           data-write-swap="innerHTML" data-write-reload>
@@ -87,20 +85,16 @@
             #{{cp.SegmentID}}
           {{end}}
         </td>
-        <td class="text-sm" t:data-label="mlCampsColProg|进度">{{t("mlMktProgSent", "成功 ")}}{{cp.SentCount}}{{t("mlMktProgFailed", " / 失败 ")}}{{cp.FailedCount}}{{t("mlMktProgTarget", " / 目标 ")}}{{cp.TotalCount}}</td>
+        <td class="text-sm" t:data-label="mlCampsColProg|进度">{{t("mlMktProgress", "成功 {sent} / 失败 {failed} / 目标 {total}", map("sent", cp.SentCount, "failed", cp.FailedCount, "total", cp.TotalCount))}}</td>
         <td class="text-sm" t:data-label="mailCampAt|定时发送（留空立即发送）">{{if cp.Status == "scheduled"}}<span class="text-mute" t="mailCampSchDone">已排期</span>{{else if canStartCampaign && cp.CanPlan}}
           <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                   :src='route("admin.mail.campaignPlanForm", "id", cp.ID)'
-                  :title='sprintf("%s%s", t("mlCampPlanTtl", "启动活动："), cp.Name)'
+                  :title='t("mlStartCampaign", "启动活动：{name}", map("name", cp.Name))'
                   t="mailCampPlanSet">设定时间 / 立即发送</button>
           {{else}}<span class="text-mute">—</span>{{end}}</td>
         <td x-row-actions>
-          {{if canStartCampaign && cp.CanCancelSchedule}}
-          <button data-requires-js hidden type="submit" form="campaign-cancel-{{cp.ID}}" class="btn btn-sm" t="mailCampCancel">取消定时</button>
-          {{end}}
-          {{if canDeleteCampaign && cp.CanDelete}}
-          <button data-requires-js hidden type="submit" form="campaign-del-{{cp.ID}}" class="btn btn-sm btn-danger" t="mlActionDelete">删除</button>
-          {{end}}
+          <button x-if="canStartCampaign && cp.CanCancelSchedule" data-requires-js hidden type="submit" form="campaign-cancel-{{cp.ID}}" class="btn btn-sm" t="mailCampCancel">取消定时</button>
+          <button x-if="canDeleteCampaign && cp.CanDelete" data-requires-js hidden type="submit" form="campaign-del-{{cp.ID}}" class="btn btn-sm btn-danger" t="mlActionDelete">删除</button>
         </td>
       </tr>
       {{end}}

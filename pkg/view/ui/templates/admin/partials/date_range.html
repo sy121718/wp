@@ -2,9 +2,9 @@
 {* @component x-date-range dateRangeOpen dateRangeClose +on:div *}
 {{block dateRangeOpen()}}<div class="date-filter" data-wb-daterange
      t:data-wb-placeholder="uiFilterHint|选择日期区间"
-     data-wb-sep="{{ t("uiFilterSep", "至") }}"
-     data-wb-clear="{{ t("uiFilterClear", "清除") }}"
-     data-wb-invalid-msg="{{ t("uiRangeInvalid", "开始日期不能晚于结束日期") }}">{{end}}
+     t:data-wb-sep="uiFilterSep|至"
+     t:data-wb-clear="uiFilterClear|清除"
+     t:data-wb-invalid-msg="uiRangeInvalid|开始日期不能晚于结束日期">{{end}}
 
 {{block dateRangeClose()}}
     <div class="wbd-presets" data-wb-presets hidden>

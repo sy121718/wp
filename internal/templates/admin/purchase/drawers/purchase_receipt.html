@@ -12,8 +12,8 @@
 
     <p class="perm-intro">
         <code>{{ o.Code }}</code>
-        {{ t("purOrderedLead", "下单时间 ") }}{{ o.OrderedAt }}
-        {{if o.Remark}} {{ t("purNoteLead", " · 备注 ") }}{{ o.Remark }}{{end}}
+        {{t("purPlacedAt", "下单时间 {time}", map("time", o.OrderedAt))}}
+        {{if o.Remark}} {{t("purReceiptNote", " · 备注 {note}", map("note", o.Remark))}}{{end}}
     </p>
 
     {{if len(o.Lines) == 0}}

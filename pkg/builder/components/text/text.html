@@ -4,7 +4,7 @@
 {{- else }}
     {{- range _, part := .V.RichParts }}
         {{- if part.IsTable -}}
-            <div class="sky-text-table" tabindex="0" role="region" aria-label="{{ t("tablelabel", "表格") }}">{{ unsafe(part.Content) }}</div>
+            <div class="sky-text-table" tabindex="0" role="region" t:aria-label="tablelabel|表格">{{ unsafe(part.Content) }}</div>
         {{- else -}}
             {{ unsafe(part.Content) }}
         {{- end }}

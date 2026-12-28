@@ -24,16 +24,14 @@
           <template x-case="canceled" t="mlCampStCancel">已取消</template>
           <template x-default>{{c.Status}}</template>
         </template>
-        · {{ t("mlCampSubjLabel", "主题：") }}{{c.Subject}}
+        · {{t("mlSubjectValue", "主题：{subject}", map("subject", c.Subject))}}
       </span>
     </div>
     <div class="page-actions">
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}">← {{ t("mlCampBack", "返回群发活动") }}</a>
-      {{if canAccess("/admin/mail-campaigns/assign", "POST")}}
-      <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+      <button x-can="POST /admin/mail-campaigns/assign" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
               :src='queryURL("/admin/mail-campaigns/assign-form", "recordId", c.ID)'
               t:title="asnTitle|分配" t="asnAction">分配</button>
-      {{end}}
     </div>
   </header>
 
@@ -92,7 +90,7 @@
       </table>
   </section>
 
-  <section x-list-card :title='sprintf("%s%s%s%s", t("mlCampRcptsHead", "收件人明细"), t("mlRcptNumLead", "（共 "), r.Total, t("mlRcptNumTail", " 条）"))'>
+  <section x-list-card :title='t("mlRecipientNum", "收件人明细（共 {count} 条）", map("count", r.Total))'>
     <table x-table class="data-table" t:ariaLabel="mlCampRcptsHead|收件人明细">
 <template x-slot="head">
     <th t="mlCampColEmail">邮箱</th>

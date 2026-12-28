@@ -1,28 +1,26 @@
 <form id="sc-ext-bulk-form" class="sc-row" method="post" action="#item-scenario-table-check">
-    <span class="sc-count" data-check-count data-check-count-label='{{t("uiBulkSelected", "已选 {n} 项")}}'>0</span>
+    <span class="sc-count" data-check-count t:data-check-count-label="uiBulkSelected|已选 {n} 项">0</span>
     <button type="submit" class="btn btn-sm btn-primary" id="sc-bulk-submit">{{t("scBulkSubmit", "提交外部批量表单")}}</button>
     <button type="button" class="btn btn-sm btn-ghost" data-tree-expand-all>{{t("scTreeExpandAll", "全部展开")}}</button>
     <button type="button" class="btn btn-sm btn-ghost" data-tree-collapse-all>{{t("scTreeCollapseAll", "全部折叠")}}</button>
 </form>
 
-<table x-table :selectable="true" checkForm="sc-ext-bulk-form" data-tree-table data-swipe-check="1" :ariaLabel='t("scTreeTableAria", "树状批量选择示例")'>
+<table x-table :selectable="true" checkForm="sc-ext-bulk-form" data-tree-table data-swipe-check="1" t:ariaLabel="scTreeTableAria|树状批量选择示例">
     <template x-slot="head">
         <th>{{t("scColName", "名称")}}</th>
         <th>{{t("scColStatus", "状态")}}</th>
     </template>
     {{range _, r := .Rows}}
-    <tr data-tree-id="{{r.ID}}" data-tree-depth="{{r.Depth}}"{{if r.ID == "r5"}} hidden{{end}}>
+    <tr data-tree-id="{{r.ID}}" data-tree-depth="{{r.Depth}}" :hidden='r.ID == "r5"'>
         <td x-row-check :value="r.ID" form="sc-ext-bulk-form" :disabled="r.Locked"></td>
         <td>
-            {{if r.ID == "r1" || r.ID == "r4"}}
-            <button type="button" class="btn btn-sm btn-ghost" data-tree-toggle :aria-expanded="r.Expanded">
+            <button x-if='r.ID == "r1" || r.ID == "r4"' type="button" class="btn btn-sm btn-ghost" data-tree-toggle :aria-expanded="r.Expanded">
             {{- if r.Expanded -}}
                 ▾
             {{- else -}}
                 ▸
             {{- end -}}
             </button>
-            {{end}}
             <span{{if r.Depth > 0}} style="padding-left: 20px;"{{end}}>{{r.Name}}</span>
         </td>
         <td>

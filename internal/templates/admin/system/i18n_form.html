@@ -12,7 +12,7 @@
 {{cancel := "/admin/i18n"}}
 {{e := .Entry}}
 {{formTitle := t("lngTitle", "文案词条")}}
-{{if .Entry}}{{formTitle = sprintf("%s %s", t("lngActionEdit", "编辑"), e.Key)}}{{end}}
+{{if .Entry}}{{formTitle = t("lngEditKey", "编辑 {key}", map("key", e.Key))}}{{end}}
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
@@ -39,9 +39,7 @@
                     <option x-for="o in .LangOptions" :value="o.Code">{{o.Code}}{{if o.UIAvailable}} {{ t("lngOptUiAvail", "（界面已有译文）") }}{{end}}</option>
                 </select>
                 {{end}}
-                {{if .Entry}}
-                <input x-field t:label="lngLblScope|作用域" class="form-input" id="i18n-scope" type="text" :value='e.Scope' readonly>
-                {{end}}
+                <input x-if=".Entry" x-field t:label="lngLblScope|作用域" class="form-input" id="i18n-scope" type="text" :value='e.Scope' readonly>
                 <textarea x-field t:label="lngLabelValue|内容" wide id="i18n-value" name="value" class="form-textarea" rows="3" required>{{if .Entry}}{{e.Value}}{{end}}</textarea>
                 <input x-field t:label="lngLblCategory|分类" id="i18n-category" type="text" class="form-input" name="category" :value='e.Category ?? ""' placeholder="ui / shell / enums …" :readonly=".Entry">
                 <input x-field t:label="lngLabelRemark|备注" id="i18n-remark" type="text" class="form-input" name="remark" :value='e.Remark ?? ""' t:placeholder="lngPhRemark|来源或修改原因" :readonly=".Entry">

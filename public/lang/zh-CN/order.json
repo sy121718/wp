@@ -1559,16 +1559,8 @@
       "remark": "admin/coupons.html"
     },
     {
-      "key": "cpnNoMatchLead",
-      "value": "没有匹配「",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/coupons.html"
-    },
-    {
-      "key": "cpnNoMatchTail",
-      "value": "」的优惠码",
+      "key": "cpnNoMatch",
+      "value": "没有匹配「{query}」的优惠码",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1779,20 +1771,12 @@
       "remark": "coupon discount type option: percent"
     },
     {
-      "key": "cpnUnknownLead",
-      "value": "（未知状态：",
+      "key": "cpnUnknownState",
+      "value": "（未知状态：{status}）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/order/coupons.html: 未知状态文案 ①（拼接段，英文以空格结尾）"
-    },
-    {
-      "key": "cpnUnknownTail",
-      "value": "）",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/order/coupons.html: 未知状态文案 ②"
     },
     {
       "key": "cpnUnlimited",
@@ -1851,24 +1835,8 @@
       "remark": "admin/coupons.html"
     },
     {
-      "key": "cpnUseTotalLead",
-      "value": "共 ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/coupons.html"
-    },
-    {
-      "key": "cpnUseTotalMid",
-      "value": " 条，下面列出最近 ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/coupons.html"
-    },
-    {
-      "key": "cpnUseTotalTail",
-      "value": " 条。",
+      "key": "cpnUseRange",
+      "value": "共 {total} 条，下面列出最近 {limit} 条。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -3976,40 +3944,8 @@
       "remark": "B6/B7 订单与退货页新增列与提示"
     },
     {
-      "key": "ordAmtClose",
-      "value": "）",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordAmtDiscount",
-      "value": " · 优惠 ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordAmtShipping",
-      "value": " · 运费 ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordAmtSubtotal",
-      "value": "（小计 ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordAmtTax",
-      "value": " · 税 ",
+      "key": "ordAmountParts",
+      "value": "（小计 {subtotal} · 优惠 {discount} · 运费 {shipping} · 税 {tax}）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -4440,14 +4376,6 @@
       "remark": "order-detail-customer-history"
     },
     {
-      "key": "ordCustCount",
-      "value": "该客户共",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "order",
-      "remark": "order-detail-customer-history"
-    },
-    {
       "key": "ordCustEmpty",
       "value": "没有找到该客户的其他订单。",
       "scope": "admin_ui",
@@ -4472,8 +4400,8 @@
       "remark": "admin/order/order_new.html: 客户姓名输入框占位符"
     },
     {
-      "key": "ordCustUnit",
-      "value": "单",
+      "key": "ordCustOrders",
+      "value": "该客户共 {count} 单",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
@@ -4570,14 +4498,6 @@
     {
       "key": "ordDtlPay",
       "value": "支付",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordDtlPayTxn",
-      "value": " · 通道流水号 ",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5024,6 +4944,30 @@
       "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
     },
     {
+      "key": "ordItemPrice",
+      "value": "单价 {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordItemQty",
+      "value": "数量 {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordItemRatio",
+      "value": "{count}/{total}件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/enums/order_enums.go"
+    },
+    {
       "key": "ordItemsEmpty",
       "value": "这一单没有订单项 —— 正常下单不会出现这种情况，请人工核查。",
       "scope": "admin_ui",
@@ -5048,20 +4992,12 @@
       "remark": "admin/orders.html"
     },
     {
-      "key": "ordLineMaxLead",
-      "value": "一次最多 ",
+      "key": "ordLineLimit",
+      "value": "一次最多 {limit} 行明细，需要更多请分单建立。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/order/order_new.html: 明细行上限提示 ①（拼接段，中文以空格结尾）"
-    },
-    {
-      "key": "ordLineMaxTail",
-      "value": " 行明细，需要更多请分单建立。",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/order/order_new.html: 明细行上限提示 ②（拼接段，中英均以空格开头）"
     },
     {
       "key": "ordLineMoveDown",
@@ -5680,6 +5616,14 @@
       "remark": "admin/order/order_new.html"
     },
     {
+      "key": "ordPkgRatio",
+      "value": "{count}/{total}包",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/module/order/enums/order_enums.go"
+    },
+    {
       "key": "ordPrefsHint",
       "value": "已自动恢复上次筛选条件",
       "scope": "admin_ui",
@@ -5920,20 +5864,12 @@
       "remark": "admin/orders.html"
     },
     {
-      "key": "ordUnitItem",
-      "value": "件",
+      "key": "ordTxnValue",
+      "value": " · 通道流水号 {id}",
       "scope": "admin_ui",
       "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/order/enums/order_enums.go"
-    },
-    {
-      "key": "ordUnitPkg",
-      "value": "包",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "internal/module/order/enums/order_enums.go"
+      "category": "admin",
+      "remark": "admin/orders.html"
     },
     {
       "key": "ordVerbApproved",
@@ -6312,14 +6248,6 @@
       "remark": ""
     },
     {
-      "key": "owCostReturn",
-      "value": "成本回报率",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "order",
-      "remark": ""
-    },
-    {
       "key": "owCreateAs",
       "value": "新建售后单",
       "scope": "admin_ui",
@@ -6448,8 +6376,8 @@
       "remark": ""
     },
     {
-      "key": "owMonthRevenue",
-      "value": "本月完结净实收",
+      "key": "owMonthValue",
+      "value": "本月完结净实收 {amount}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
@@ -6522,6 +6450,14 @@
     {
       "key": "owOrderNo",
       "value": "订单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owOrdersDone",
+      "value": "完结单数 {count}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
@@ -6624,6 +6560,14 @@
       "remark": ""
     },
     {
+      "key": "owProfitRatios",
+      "value": "毛利率 {margin} · 成本回报率 {return}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
       "key": "owProfitView",
       "value": "查看订单利润",
       "scope": "admin_ui",
@@ -6712,6 +6656,14 @@
       "remark": ""
     },
     {
+      "key": "owReshipItem",
+      "value": "换发 / 补寄数量 {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
       "key": "owReshipNone",
       "value": "不指定原行",
       "scope": "admin_ui",
@@ -6757,6 +6709,14 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "owReturnItem",
+      "value": "退货数量 {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
       "remark": ""
     },
     {
@@ -6888,6 +6848,14 @@
       "remark": ""
     },
     {
+      "key": "owShippingWork",
+      "value": "未发货 / 待分包 {unshipped} · 已发待完结 {shipped}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
       "key": "owSold",
       "value": "卖了什么货",
       "scope": "admin_ui",
@@ -6994,6 +6962,14 @@
     {
       "key": "owVouchers",
       "value": "凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owWorkPending",
+      "value": "待仓库处理 {stock} · 待退款 {refund}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",

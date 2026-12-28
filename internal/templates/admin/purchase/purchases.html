@@ -52,12 +52,8 @@
     {{canSources := canAccess("/api/inventory/source/list")}}
     <section x-list-card>
     <template x-slot="actions">
-        {{if canCreate}}
-        <a class="btn btn-sm btn-primary" href="{{ route("admin.purchase.purchasesNew", "project", selectedProject) }}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
-        {{end}}
-        {{if canProduction}}
-        <a class="btn btn-sm" href="{{ route("admin.purchase.purchasesProduction", "project", selectedProject) }}">＋ {{ t("purProdOpen", "生产入库") }}</a>
-        {{end}}
+        <a x-if="canCreate" class="btn btn-sm btn-primary" href="{{ route("admin.purchase.purchasesNew", "project", selectedProject) }}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
+        <a x-if="canProduction" class="btn btn-sm" href="{{ route("admin.purchase.purchasesProduction", "project", selectedProject) }}">＋ {{ t("purProdOpen", "生产入库") }}</a>
         <form x-if="len(.Projects) > 1" class="page-context" method="get" :action="base">
             <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="po-project" name="project" data-auto-submit :value="selectedProject">
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
@@ -72,11 +68,9 @@
               data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="selectedProject">
-        {{if len(orders) > 0}}
-        <div x-bulk-bar>
+        <div x-if="len(orders) > 0" x-bulk-bar>
             <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t="purBulkCan">批量取消</button>
         </div>
-        {{end}}
         {{end}}
 
         <table x-table class="data-table data-table-wide is-fixed is-stacked with-labels" :selectable='canUpdate' :actions='canReceipt' t:actionsLabel="uiColActions|操作">
@@ -137,11 +131,9 @@
                 </td>
                 <td t:data-label="purColOrderedAt|下单时间">{{o.OrderedAt}}</td>
                 <td x-row-actions>
-                    {{if canReceipt && o.CanReceipt}}
-                    <button x-drawer-trigger type="button" class="btn btn-sm btn-primary" size="wide"
+                    <button x-if="canReceipt && o.CanReceipt" x-drawer-trigger type="button" class="btn btn-sm btn-primary" size="wide"
                             :src='queryURL("/admin/inventory/purchases/receipt", "project", selectedProject, "id", o.ID)'
                             t:title="purReceiptOpen|登记入库" t="purReceiptOpen">登记入库</button>
-                    {{end}}
                 </td>
             </tr>
             {{end}}

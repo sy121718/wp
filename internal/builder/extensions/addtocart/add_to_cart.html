@@ -40,7 +40,7 @@
 {{- end -}}
 </button>
 {{ if .V.ShowBuyNow -}}
-    <a :class='classList("sky-cart-buy-btn btn btn-secondary btn-lg", "is-full", .V.FullWidth)' :href=".V.BuyNowHref" data-atc-buy-now data-session-error="{{ t("cartWait", "访客会话尚未就绪，请刷新页面重试") }}" data-cart-error="{{ t("siteCartFail", "加入购物车失败，请重试。") }}" data-network-error="{{ t("siteNetFail", "网络异常，请稍后重试。") }}">
+    <a :class='classList("sky-cart-buy-btn btn btn-secondary btn-lg", "is-full", .V.FullWidth)' :href=".V.BuyNowHref" data-atc-buy-now t:data-session-error="cartWait|访客会话尚未就绪，请刷新页面重试" t:data-cart-error="siteCartFail|加入购物车失败，请重试。" t:data-network-error="siteNetFail|网络异常，请稍后重试。">
     {{- if .V.BuyNowLabel -}}
         {{ .V.BuyNowLabel }}
     {{- else -}}

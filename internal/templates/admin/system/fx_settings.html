@@ -75,11 +75,9 @@
     <section class="card card-body">
         <div class="list-card-head">
             <h2 class="card-title">{{ t("fxHistory", "汇率历史") }} · {{base}} → {{quote}}</h2>
-            {{if canAddRate}}
-            <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+            <button x-if="canAddRate" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                     :src='queryURL("/admin/system/fx/rate-form", "project", selectedProject, "base", base, "quote", quote)'
                     t:title="fxAddRate|手工新增汇率">＋ <span t="fxAddRate">手工新增汇率</span></button>
-            {{end}}
         </div>
         <p class="page-sub" t="fxHistoryHint">只读：汇率不可编辑或删除，新值只能追加。</p>
         <table x-table class="data-table">

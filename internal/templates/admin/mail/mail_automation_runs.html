@@ -37,9 +37,7 @@
   <section x-list-card t:title="mlAutoRunsHead|运行实例（排障）">
   <template x-slot="actions">
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automation") }}" t="mlAutoHeading">自动化流程</a>
-      {{if canTick}}
-      <button data-requires-js hidden type="submit" form="automation-tick" class="btn btn-sm btn-primary" t="mlAutoTick">补投到点实例</button>
-      {{end}}
+      <button x-if="canTick" data-requires-js hidden type="submit" form="automation-tick" class="btn btn-sm btn-primary" t="mlAutoTick">补投到点实例</button>
   </template>
     <div class="list-toolbar">
       <span class="text-mute text-sm">
@@ -101,7 +99,7 @@
       </tr>
       {{end}}
       </table>
-    <div class="card-header"><span class="text-mute text-sm">{{ t("mlRunNumLead", "共 ") }}{{.Total}}{{ t("mlRunNumTail", " 个实例。") }}</span></div>
+    <div class="card-header"><span class="text-mute text-sm">{{t("mlRunCount", "共 {count} 个实例。", map("count", .Total))}}</span></div>
     {* 实例表的分页条（基地址带上筛选：翻页时不能丢掉「在看哪个流程 / 哪个状态」）。 *}
     <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
   </section>

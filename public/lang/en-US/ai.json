@@ -627,6 +627,14 @@
       "remark": "admin/ai/sessions.html: 分母说明"
     },
     {
+      "key": "aiCallCount",
+      "value": "Total {count} calls",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: total calls prefix"
+    },
+    {
       "key": "aiCallsColLat",
       "value": "Latency",
       "scope": "admin_ui",
@@ -673,22 +681,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/ai/sessions.html: calls column header (per-call usage)"
-    },
-    {
-      "key": "aiCallsTotal",
-      "value": "Total",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/sessions.html: total calls prefix"
-    },
-    {
-      "key": "aiCallsUnit",
-      "value": "calls",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/sessions.html: total calls suffix"
     },
     {
       "key": "aiCanActions",
@@ -3832,6 +3824,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/ai/sessions.html: trend peak"
+    },
+    {
+      "key": "aiTrendPeriod",
+      "value": "Token usage trend {from} – {to}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: trend title"
     },
     {
       "key": "aiTrendTitle",

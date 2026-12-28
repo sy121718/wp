@@ -14,8 +14,8 @@
 <div class="ui-skeleton ui-skeleton-block ui-skeleton-block--{{height}}" data-slot="skeleton" aria-hidden="true"></div>{{end}}
 
 {{block skeletonCard(lines=3)}}<div class="ui-skeleton-card" data-slot="skeleton" aria-hidden="true">
-    <span class="ui-skeleton ui-skeleton-line ui-skeleton-line--md"></span>{{if lines >= 2}}
-    <span class="ui-skeleton ui-skeleton-line ui-skeleton-line--full"></span>{{end}}{{if lines >= 3}}
-    <span class="ui-skeleton ui-skeleton-line ui-skeleton-line--lg"></span>{{end}}{{if lines >= 4}}
-    <span class="ui-skeleton ui-skeleton-line ui-skeleton-line--sm"></span>{{end}}
+    <span class="ui-skeleton ui-skeleton-line ui-skeleton-line--md"></span>
+    <span x-if="lines >= 2" class="ui-skeleton ui-skeleton-line ui-skeleton-line--full"></span>
+    <span x-if="lines >= 3" class="ui-skeleton ui-skeleton-line ui-skeleton-line--lg"></span>
+    <span x-if="lines >= 4" class="ui-skeleton ui-skeleton-line ui-skeleton-line--sm"></span>
 </div>{{end}}

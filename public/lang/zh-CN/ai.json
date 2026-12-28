@@ -627,6 +627,14 @@
       "remark": "admin/ai/sessions.html: 分母说明"
     },
     {
+      "key": "aiCallCount",
+      "value": "共 {count} 次调用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 调用总条数前缀"
+    },
+    {
       "key": "aiCallsColLat",
       "value": "耗时",
       "scope": "admin_ui",
@@ -673,22 +681,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/ai/sessions.html: 调用流水列头（单次调用用量）"
-    },
-    {
-      "key": "aiCallsTotal",
-      "value": "共",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/sessions.html: 调用总条数前缀"
-    },
-    {
-      "key": "aiCallsUnit",
-      "value": "次调用",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/ai/sessions.html: 调用总条数后缀"
     },
     {
       "key": "aiCanActions",
@@ -3832,6 +3824,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/ai/sessions.html: 趋势峰值"
+    },
+    {
+      "key": "aiTrendPeriod",
+      "value": "Token 用量趋势 {from} – {to}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai/sessions.html: 趋势图标题"
     },
     {
       "key": "aiTrendTitle",

@@ -19,11 +19,9 @@
         <div x-tab-panel panel="imbot-bots">
             <section x-list-card t:title="imBotListTit|机器人列表">
                 <template x-slot="actions">
-                    {{if canSave}}
-                    <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                    <button x-if="canSave" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                             :src='route("admin.imbot.botNew")'
                             t:title="imBotNew|新建机器人">＋ <span t="imBotNew">新建机器人</span></button>
-                    {{end}}
                 </template>
 
                 <table x-table class="data-table data-table-wide" :actions="true" t:actionsLabel="uiColActions|操作">
@@ -67,34 +65,22 @@
                         </td>
                         <td class="text-mute text-sm" t:data-label="imBotColUpd|更新时间">{{dateTime(b.UpdatedAt)}}</td>
                         <td x-row-actions>
-                            {{if canSave}}
-                            <button x-drawer-trigger type="button" class="btn btn-sm"
+                            <button x-if="canSave" x-drawer-trigger type="button" class="btn btn-sm"
                                     :src='route("admin.imbot.botEdit", "id", b.ID)'
                                     t:title="imBotEdit|编辑机器人" t="imActEdit">编辑</button>
-                            {{end}}
-                            {{if canTest && b.CanTest}}
-                            <button x-drawer-trigger type="button" class="btn btn-sm"
+                            <button x-if="canTest && b.CanTest" x-drawer-trigger type="button" class="btn btn-sm"
                                     :src='route("admin.imbot.botTest", "id", b.ID)'
                                     t:title="imBotTestTit|测试发送消息" t="imActTest">测试发送</button>
-                            {{end}}
-                            {{if b.CanInspect}}
-                            <button x-drawer-trigger type="button" class="btn btn-sm"
+                            <button x-if="b.CanInspect" x-drawer-trigger type="button" class="btn btn-sm"
                                     :src='route("admin.imbot.botCaps", "id", b.ID)'
                                     t:title="imCapsTit|机器人能力体检" t="imActCaps">能力体检</button>
-                            {{end}}
-                            {{if canBindDirect && b.CanBindDirect}}
-                            <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                            <button x-if="canBindDirect && b.CanBindDirect" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                                     :src='route("admin.imbot.bindPicker", "id", b.ID)'
                                     t:title="imBindPickTit|从通讯录直接绑定" t="imActSyncBind">通讯录绑定</button>
-                            {{end}}
-                            {{if canStatus}}
-                            <button data-requires-js hidden type="submit" form="bot-status-{{b.ID}}" class="btn btn-sm">
+                            <button x-if="canStatus" data-requires-js hidden type="submit" form="bot-status-{{b.ID}}" class="btn btn-sm">
                                 {{if b.NextStatus == 0}}{{ t("imActDisable", "停用") }}{{else}}{{ t("imActEnable", "启用") }}{{end}}
                             </button>
-                            {{end}}
-                            {{if canDel}}
-                            <button data-requires-js hidden type="submit" form="bot-del-{{b.ID}}" class="btn btn-sm btn-danger" t="imActDel">删除</button>
-                            {{end}}
+                            <button x-if="canDel" data-requires-js hidden type="submit" form="bot-del-{{b.ID}}" class="btn btn-sm btn-danger" t="imActDel">删除</button>
                         </td>
                     </tr>
                     {{end}}
@@ -162,9 +148,7 @@
                         </td>
                         <td class="text-mute text-sm" t:data-label="imBindColTim|绑定时间">{{dateTime(bd.CreatedAt)}}</td>
                         <td x-row-actions>
-                            {{if canBindDel && bd.CanUnbind}}
-                            <button data-requires-js hidden type="submit" form="bind-del-{{bd.ID}}" class="btn btn-sm btn-danger" t="imBindUnbind">解绑</button>
-                            {{end}}
+                            <button x-if="canBindDel && bd.CanUnbind" data-requires-js hidden type="submit" form="bind-del-{{bd.ID}}" class="btn btn-sm btn-danger" t="imBindUnbind">解绑</button>
                         </td>
                     </tr>
                     {{end}}

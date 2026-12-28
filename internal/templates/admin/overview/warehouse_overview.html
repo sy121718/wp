@@ -111,9 +111,9 @@
             <span x-badge tone="warning">{{t("ovAlertLow", "低库存")}} {{fixed(st.LowAlertCount, 0)}}</span>
             <span x-badge tone="mute">{{t("ovAlertOver", "积压")}} {{fixed(st.OverAlertCount, 0)}}</span></p>
         <svg x-if="st.OutAlertWidth || st.LowAlertWidth || st.OverAlertWidth" class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" t:aria-label="ovAlerts|实时预警">
-            {{if st.OutAlertWidth > 0}}<rect class="stacked-seg-4" x="0" y="0" width="{{ fixed(st.OutAlertWidth, 1) }}" height="14" rx="2"/>{{end}}
-            {{if st.LowAlertWidth > 0}}<rect class="stacked-seg-3" x="{{ fixed(st.LowAlertX, 1) }}" y="0" width="{{ fixed(st.LowAlertWidth, 1) }}" height="14" rx="2"/>{{end}}
-            {{if st.OverAlertWidth > 0}}<rect class="stacked-seg-0" x="{{ fixed(st.OverAlertX, 1) }}" y="0" width="{{ fixed(st.OverAlertWidth, 1) }}" height="14" rx="2"/>{{end}}
+            <rect x-if="st.OutAlertWidth > 0" class="stacked-seg-4" x="0" y="0" width="{{ fixed(st.OutAlertWidth, 1) }}" height="14" rx="2"/>
+            <rect x-if="st.LowAlertWidth > 0" class="stacked-seg-3" x="{{ fixed(st.LowAlertX, 1) }}" y="0" width="{{ fixed(st.LowAlertWidth, 1) }}" height="14" rx="2"/>
+            <rect x-if="st.OverAlertWidth > 0" class="stacked-seg-0" x="{{ fixed(st.OverAlertX, 1) }}" y="0" width="{{ fixed(st.OverAlertWidth, 1) }}" height="14" rx="2"/>
         </svg>
         <p><a class="btn btn-sm" href="{{ route("admin.inventory.alerts", "project", selectedProject) }}" t="ovGoAlerts">查看预警清单</a></p>
     </section>

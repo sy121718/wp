@@ -10,20 +10,16 @@
         {{ end }}
       </div>
       <div class="sky-av-tip" role="tooltip">
-        <span class="sky-av-tip-name">{{ .Name }}</span>{{ if .Role }}<span class="sky-av-tip-role"> · {{ .Role }}</span>{{ end }}
+        <span class="sky-av-tip-name">{{ .Name }}</span><span x-if=".Role" class="sky-av-tip-role"> · {{ .Role }}</span>
       </div>
     </div>
     {{ end }}
-    {{ if .V.ExtraCount > 0 }}
-    <div class="sky-av-item sky-av-more" role="listitem" aria-label="{{ t("avMore", "更多成员") }}">
+    <div x-if=".V.ExtraCount > 0" class="sky-av-item sky-av-more" role="listitem" t:aria-label="avMore|更多成员">
       <div class="sky-av-circle">+{{ .V.ExtraCount }}</div>
     </div>
-    {{ end }}
   </div>
-  {{ if .V.Caption || .V.ShowLiveDot }}
-  <div class="sky-av-caption">
-    {{ if .V.ShowLiveDot }}<span class="sky-av-live" aria-hidden="true"></span>{{ end }}
-    {{ if .V.Caption }}<span class="sky-av-text">{{ .V.Caption }}</span>{{ end }}
+  <div x-if=".V.Caption || .V.ShowLiveDot" class="sky-av-caption">
+    <span x-if=".V.ShowLiveDot" class="sky-av-live" aria-hidden="true"></span>
+    <span x-if=".V.Caption" class="sky-av-text">{{ .V.Caption }}</span>
   </div>
-  {{ end }}
 </div>

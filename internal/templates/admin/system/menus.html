@@ -23,12 +23,10 @@
         {* 展开 / 折叠全部：列表默认只显示顶级（子行折叠），一次看全树的唯一入口就是这里。
            有数据时才渲染 —— 空表上这两个按钮点了什么都不会发生。
            type=button：它们在 GET 筛选表单里，不能顺手把表单提交掉。 *}
-        {{if len(.Rows) > 0}}
-        <span class="filter-actions">
+        <span x-if="len(.Rows) > 0" class="filter-actions">
             <button type="button" class="btn btn-sm btn-ghost" data-tree-expand-all t="menuExpandAll">展开全部</button>
             <button type="button" class="btn btn-sm btn-ghost" data-tree-collapse-all t="menuFoldAll">折叠全部</button>
         </span>
-        {{end}}
     </form>
     </section>
 
@@ -36,11 +34,9 @@
     <template x-slot="actions">
         {* 标题行右侧的「新建资源」：与空态里那颗是同一份抽屉按钮。
            动作区在 listCardOpen 之后仍未闭合，所以按钮就写在这里；不再为插槽拼 HTML 字符串。 *}
-        {{if canCreate}}
-        <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+        <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                 :src='route("admin.system.menusNew")'
                 t:title="menuNewTitle|新建资源">＋ <span t="menuCreate">新建资源</span></button>
-        {{end}}
     </template>
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，也才能判断
@@ -53,11 +49,9 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{csrfField()}}{{end}}
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
-        {{if canBulk}}{{if len(.Rows) > 0}}
-        <div x-bulk-bar>
+        <div x-if="canBulk && len(.Rows) > 0" x-bulk-bar>
             <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="menuConfirmDel|确认删除？" danger></button>
         </div>
-        {{end}}{{end}}
         <table x-table data-tree-table class="data-table" key="menus" :selectable="canBulk" :actions="hasActions" t:actionsLabel="menuColActions|操作">
 <template x-slot="head">
     <th class="col-icon" data-col-key="icon" t="menuColIcon">图标</th>
@@ -116,7 +110,7 @@
                         {{if canUpdate}}
                         <button x-drawer-trigger type="button" class="row-title-link"
                                 :src='route("admin.system.menusEdit", "id", m.ID)'
-                                :title='sprintf("%s%s", t("menuEditPrefix", "编辑资源："), m.Title)'>{{m.Title}}</button>
+                                :title='t("menuEditItem", "编辑资源：{name}", map("name", m.Title))'>{{m.Title}}</button>
                         {{else}}
                         {{m.Title}}
                         {{end}}
@@ -142,15 +136,11 @@
                 <td t:data-label="menuColStatus|状态"><span x-if="m.Status == 1" x-badge tone="success" t="menuStatusOn">启用</span><span x-if="m.Status != 1" x-badge tone="mute" t="menuStatusOff">禁用</span></td>
                 <td t:data-label="menuColSort|排序">{{m.SortOrder}}</td>
                 <td x-row-actions>
-                    {{if canUpdate}}
-                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    <button x-if="canUpdate" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                             :src='route("admin.system.menusEdit", "id", m.ID)'
-                            :title='sprintf("%s%s", t("menuEditPrefix", "编辑资源："), m.Title)'
+                            :title='t("menuEditItem", "编辑资源：{name}", map("name", m.Title))'
                             t="menuActionEdit">编辑</button>
-                    {{end}}
-                    {{if canDelete}}
-                    <button type="submit" form="menu-del-{{m.ID}}" class="btn btn-sm btn-danger" t="menuActDelete">删除</button>
-                    {{end}}
+                    <button x-if="canDelete" type="submit" form="menu-del-{{m.ID}}" class="btn btn-sm btn-danger" t="menuActDelete">删除</button>
                 </td>
                 </tr>
                 {{end}}

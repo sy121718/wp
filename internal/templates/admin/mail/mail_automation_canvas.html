@@ -111,9 +111,11 @@
       </div>
       <div class="auto-palette-list">
         {{range _, nodeType := .NodeTypes}}
+        {{mailDisabled := nodeType.Value == "email" && !.HasMarketingAccount}}
+        {{nodeHint := t(nodeType.Hint.Key, nodeType.Hint.Fallback)}}
         <button type="button" class="auto-palette-btn auto-palette-btn--{{nodeType.Value}}" data-palette-type="{{nodeType.Value}}"
-                data-hint="{{t(nodeType.Hint.Key, nodeType.Hint.Fallback)}}"
-                {{if nodeType.Value == "email" && !.HasMarketingAccount}}disabled title="{{t("mlCanvasMailOff", "先在「发信账号」里配置一个营销用途的 SMTP，再回来加发信节点")}}"{{else}}title="{{t(nodeType.Hint.Key, nodeType.Hint.Fallback)}}"{{end}}>
+                data-hint="{{nodeHint}}" :disabled="mailDisabled"
+                :title='mailDisabled ? t("mlCanvasMailOff", "先在「发信账号」里配置一个营销用途的 SMTP，再回来加发信节点") : nodeHint'>
           <span class="auto-palette-dot"></span>
           <span class="auto-palette-name">{{t(nodeType.Label.Key, nodeType.Label.Fallback)}}</span>
         </button>

@@ -1,4 +1,4 @@
-<div class="{{ classList(.Classes, "sky-deckstage", "is-empty-hidden", .V.Empty && .V.HideEmpty) }}" data-deckstage{{ if .V.Loop }} data-ds-loop="1"{{ end }} tabindex="0" role="group" aria-label="{{ t("dsDeckAria", "叠卡展台（点击侧卡、拖动或左右方向键切换）") }}">
+<div class="{{ classList(.Classes, "sky-deckstage", "is-empty-hidden", .V.Empty && .V.HideEmpty) }}" data-deckstage{{ if .V.Loop }} data-ds-loop="1"{{ end }} tabindex="0" role="group" t:aria-label="dsDeckAria|叠卡展台（点击侧卡、拖动或左右方向键切换）">
 {{- if .V.Empty }}
     {{- if not .V.HideEmpty }}
     <p class="sky-ds-empty">{{ if .V.EmptyText }}{{ .V.EmptyText }}{{ else }}{{ t("dsEmpty", "暂无展台内容") }}{{ end }}</p>
@@ -32,8 +32,8 @@
             </div>
             {{- if .V.ShowArrows }}
             <div class="sky-ds-nav">
-                <button type="button" class="sky-ds-arrow sky-ds-arrow--prev" data-ds-prev aria-label="{{ t("dsPrev", "上一张") }}">{{ .V.PrevSVG | raw }}</button>
-                <button type="button" class="sky-ds-arrow sky-ds-arrow--next" data-ds-next aria-label="{{ t("dsNext", "下一张") }}">{{ .V.NextSVG | raw }}</button>
+                <button type="button" class="sky-ds-arrow sky-ds-arrow--prev" data-ds-prev t:aria-label="dsPrev|上一张">{{ .V.PrevSVG | raw }}</button>
+                <button type="button" class="sky-ds-arrow sky-ds-arrow--next" data-ds-next t:aria-label="dsNext|下一张">{{ .V.NextSVG | raw }}</button>
             </div>
             {{- end }}
         </div>
@@ -66,7 +66,7 @@
         </div>
     </div>
     {{- if .V.ShowFilter }}
-    <div class="sky-ds-filters" data-ds-filter-bar role="tablist" aria-label="{{ t("dsFilterAria", "按分类筛选展台卡片") }}">
+    <div class="sky-ds-filters" data-ds-filter-bar role="tablist" t:aria-label="dsFilterAria|按分类筛选展台卡片">
         <button type="button" class="sky-ds-filter is-active" data-ds-filter="" role="tab" aria-selected="true">{{ t("dsAll", "全部") }}</button>
         {{- range _, c := .V.Categories }}
         <button type="button" class="sky-ds-filter" data-ds-filter="{{ c.Name }}" role="tab" aria-selected="false">{{ c.Label }}</button>

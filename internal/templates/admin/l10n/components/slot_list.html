@@ -82,10 +82,8 @@
 
             <div class="l10n-row-tools">
                 <button type="button" class="btn btn-sm btn-ghost" :data-l10n-copy-slot='i' t="l10nCopySource">复制原文</button>
-                {{if len(r.Suggestions) > 0}}
-                <button type="button" class="btn btn-sm btn-ghost" :data-l10n-tm-slot='i' :data-l10n-tm-text='r.Suggestions[0].Text' t="l10nActTM">套用记忆</button>
-                {{end}}
-                <form x-if='canAccess("/api/translations/ai", "POST")' class="l10n-inline-form" data-write method="post" action="/api/translations/ai" data-write-target="result" data-write-swap="innerHTML">
+                <button x-if="len(r.Suggestions) > 0" type="button" class="btn btn-sm btn-ghost" :data-l10n-tm-slot='i' :data-l10n-tm-text='r.Suggestions[0].Text' t="l10nActTM">套用记忆</button>
+                <form x-can class="l10n-inline-form" data-write method="post" action="/api/translations/ai" data-write-target="result" data-write-swap="innerHTML">
                     {{csrfField()}}
                     <input type="hidden" name="projectId" :value="pid">
                     <input type="hidden" name="entityType" :value="etype">
@@ -98,7 +96,7 @@
                     <span class="form-hint l10n-inline-status" data-write-status role="status" hidden></span>
                     <div data-write-result></div>
                 </form>
-                <form x-if='canAccess("/api/translations/save", "POST")' class="l10n-inline-form" data-write method="post" action="/api/translations/save" data-write-target="#l10n-slots" data-write-swap="innerHTML"
+                <form x-can class="l10n-inline-form" data-write method="post" action="/api/translations/save" data-write-target="#l10n-slots" data-write-swap="innerHTML"
                       t:data-confirm="l10nAskClear|回退该槽位为主语言原文？">
                     {{csrfField()}}
                     <input type="hidden" name="projectId" :value="pid">
@@ -117,7 +115,7 @@
     {{end}}
     </div>
 
-    <form x-if='canAccess("/api/translations/save-batch", "POST")' id="l10n-batch-form" class="l10n-sheet-foot" data-write method="post" action="/api/translations/save-batch"
+    <form x-can id="l10n-batch-form" class="l10n-sheet-foot" data-write method="post" action="/api/translations/save-batch"
           data-write-target="#l10n-slots" data-write-swap="innerHTML">
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="pid">

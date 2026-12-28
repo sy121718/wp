@@ -132,9 +132,9 @@
                         <span class="user-menu-caret" aria-hidden="true"></span>
                     </button>
                     <div class="user-menu-pop" data-user-menu-pop hidden>
-                        <a x-if='canAccess("/admin/my/profile", "GET")' class="user-menu-item" href="{{ route("admin.system.myProfile") }}">{{ icon("user") }}{{ t("myCenter", "个人中心") }}</a>
-                        <a x-if='canAccess("/admin/my/ai-tokens", "GET")' class="user-menu-item" href="{{ route("admin.ai.myAiTokens") }}">{{ icon("shield") }}{{ t("myAiTokens", "我的访问令牌") }}</a>
-                        <a x-if='canAccess("/admin/my/password", "GET")' class="user-menu-item" href="{{ route("admin.system.myPassword") }}">{{ icon("key-round") }}{{ t("myPassword", "修改密码") }}</a>
+                        <a x-can class="user-menu-item" :href='route("admin.system.myProfile")'>{{ icon("user") }}{{ t("myCenter", "个人中心") }}</a>
+                        <a x-can class="user-menu-item" :href='route("admin.ai.myAiTokens")'>{{ icon("shield") }}{{ t("myAiTokens", "我的访问令牌") }}</a>
+                        <a x-can class="user-menu-item" :href='route("admin.system.myPassword")'>{{ icon("key-round") }}{{ t("myPassword", "修改密码") }}</a>
                         <form class="user-menu-form" data-write method="post" action="/admin/logout"
                               data-write-target="result" data-write-swap="innerHTML"
                               data-write-next="/admin/login">

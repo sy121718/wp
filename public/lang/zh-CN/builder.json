@@ -1027,6 +1027,22 @@
       "remark": "pkg/builder/components/deckstage/deckstage.html"
     },
     {
+      "key": "ecReviewCount",
+      "value": "%s 条评价",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/entitycomments/entity_comments.html"
+    },
+    {
+      "key": "ecStarCount",
+      "value": "%s星",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/entitycomments/entity_comments.html"
+    },
+    {
       "key": "ecaria",
       "value": "评论区",
       "scope": "site_ui",

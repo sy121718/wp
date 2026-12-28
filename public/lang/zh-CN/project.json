@@ -641,6 +641,18 @@
       "remark": "internal/templates/admin/project/settings.html"
     },
     {
+      "key": "siteDomainsOf",
+      "value": "域名与证书：{name}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "siteEditNamed",
+      "value": "编辑站点：{name}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "siteFilterAll",
       "value": "全部站点",
       "scope": "admin_ui",
@@ -905,20 +917,8 @@
       "category": "ui"
     },
     {
-      "key": "sitesDomTitle",
-      "value": "域名与证书",
-      "scope": "admin_ui",
-      "category": "ui"
-    },
-    {
       "key": "sitesDomain",
       "value": "主域名",
-      "scope": "admin_ui",
-      "category": "ui"
-    },
-    {
-      "key": "sitesEditTitle",
-      "value": "编辑站点",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -1129,14 +1129,6 @@
       "remark": "admin/project/theme_settings.html: 字段组折叠卡 summary 的计数单位（N 项）"
     },
     {
-      "key": "themeHead",
-      "value": "主题设置：",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/theme_settings.html"
-    },
-    {
       "key": "themeHeaderTpl",
       "value": "页眉模板",
       "scope": "admin_ui",
@@ -1171,6 +1163,14 @@
     {
       "key": "themeSave",
       "value": "保存并应用到该主题页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "themeSettingsOf",
+      "value": "主题设置：{name}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1439,14 +1439,6 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/project/theme.html: 删除主题确认说明"
-    },
-    {
-      "key": "thmDelSkinNote",
-      "value": "删除皮肤样板不会影响已经拷贝该外观的站点。",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "project",
-      "remark": "multi-storefront"
     },
     {
       "key": "thmEasing",

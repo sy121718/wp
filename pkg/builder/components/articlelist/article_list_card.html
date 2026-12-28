@@ -3,7 +3,7 @@
     {{- range _, child := .Nodes }}{{ include "_nodewrap" child }}{{ end }}
 {{- else }}
 {{- if .ShowImage }}
-<a class="sky-article-list-media"{{ if .HasHref }} :href=".Href"{{ end }} tabindex="-1" aria-hidden="true">{{ if .ShowDateBadge }}<span class="sky-article-list-date-badge">{{ .Date }}</span>{{ end }}<img :src=".Image" alt="{{ .Alt }}" loading="lazy" decoding="async"></a>
+<a class="sky-article-list-media"{{ if .HasHref }} :href=".Href"{{ end }} tabindex="-1" aria-hidden="true"><span x-if=".ShowDateBadge" class="sky-article-list-date-badge">{{ .Date }}</span><img :src=".Image" alt="{{ .Alt }}" loading="lazy" decoding="async"></a>
 {{- end }}
 <div class="sky-article-list-body">
 {{- if .HasMeta }}

@@ -2,7 +2,7 @@
 <section class="{{ .Classes }} sky-ptabs"
     {{- if !.V.Empty }} data-product-tabs-showcase{{ end }} aria-label="{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("ptaria", "商品多页签展示") }}{{ end }}">
 <div class="sky-ptabs-header">
-{{ if .V.Heading }}<h2 class="sky-ptabs-heading">{{ .V.Heading }}</h2>{{ end }}
+<h2 x-if=".V.Heading" class="sky-ptabs-heading">{{ .V.Heading }}</h2>
 {{ if !.V.Empty -}}
     <div class="sky-ptabs-nav" role="tablist" t:aria-label="ptaria|商品多页签展示">
     {{- range idx, tab := .V.Tabs -}}

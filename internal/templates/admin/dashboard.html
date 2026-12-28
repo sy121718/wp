@@ -80,23 +80,19 @@
             <button hidden type="button" data-wb-operation-refresh data-read-src="/admin/ai/workbench/manage/operation-count"
                     data-read-target="#wb-operation-count" data-read-swap="innerHTML" t="aiManageRefresh">刷新</button>
             {{end}}
-            {{if historyOK}}
-            <button type="button" class="btn btn-sm btn-ghost dash-ai-new-btn" data-wb-export-json :hidden='initTask == ""'>
+            <button x-if="historyOK" type="button" class="btn btn-sm btn-ghost dash-ai-new-btn" data-wb-export-json :hidden='initTask == ""'>
                 <span class="dash-view-tab-ico" aria-hidden="true">{{ icon("download") }}</span>
                 <span t="wbExportJson">导出 JSON</span>
             </button>
-            {{end}}
             <button type="button" class="btn btn-sm btn-ghost dash-ai-new-btn" data-wb-new-task :hidden='initTask == ""'>
                 <span class="dash-view-tab-ico" aria-hidden="true">{{ icon("plus") }}</span>
                 <span t="wbNewSession">新建会话</span>
             </button>
-            {{if railOK}}
-            <button type="button" class="btn btn-sm btn-ghost dash-ai-new-btn dash-ai-rail-toggle" data-wb-rail-toggle aria-expanded="false"
+            <button x-if="railOK" type="button" class="btn btn-sm btn-ghost dash-ai-new-btn dash-ai-rail-toggle" data-wb-rail-toggle aria-expanded="false"
                     aria-controls="ai-wb-rail-panel" t:title="wbShowRail|展开会话栏">
                 <span class="dash-view-tab-ico" aria-hidden="true">{{ icon("panel-right-open") }}</span>
                 <span t="wbSessionsTitle">会话</span>
             </button>
-            {{end}}
             <a x-can class="btn btn-sm btn-ghost" :href='route("admin.ai.aiSessions")' t="aiFabHistory">全部会话</a>
         </div>
     </header>
@@ -208,8 +204,7 @@
                               t:data-empty="wbPEmpty|无数据" t:data-stopped="wbPStopped|已中止"></span>
                     </li>
                 </template>
-                {{if canChat}}
-                <dialog class="ai-wb-reader ai-wb-guide" data-wb-guide aria-labelledby="wb-guide-title">
+                <dialog x-if="canChat" class="ai-wb-reader ai-wb-guide" data-wb-guide aria-labelledby="wb-guide-title">
                     <header>
                         <strong id="wb-guide-title" t="guideFind">找功能</strong>
                         <button class="btn btn-ghost" type="button" data-wb-guide-close t:aria-label="navActClose|关闭">{{ icon("x") }}</button>
@@ -232,7 +227,6 @@
                         <button class="btn btn-secondary" type="button" data-wb-guide-model t="guideAskModel">仍交给模型提问</button>
                     </footer>
                 </dialog>
-                {{end}}
                 <dialog class="ai-wb-reader" data-wb-search-dialog aria-labelledby="wb-web-title">
                     <header>
                         <strong id="wb-web-title" t="wbWebSearch">联网检索</strong>
@@ -266,8 +260,7 @@
                         <span role="status"></span>
                     </div>
                 </template>
-                {{if canResearch}}
-                <template data-wb-seo-template>
+                <template x-if="canResearch" data-wb-seo-template>
                     <section class="ai-wb-seo" data-wb-seo-suggestion
                              t:data-busy="opBusy|请先处理工作台中未发送的内容、附件或正在运行的任务。"
                              t:data-stale="opSeoStale|任务或范围已变化，请回到原工程重新打开这份报告。">
@@ -286,7 +279,6 @@
                         <p hidden role="alert" class="form-error" data-wb-seo-error></p>
                     </section>
                 </template>
-                {{end}}
                 <template data-wb-report-tools>
                     <div class="ai-wb-report-tools">
                         <button type="button" class="btn btn-sm btn-ghost" data-wb-read>{{ icon("expand") }} {{ t("wbReadReport", "阅读报告") }}</button>
@@ -328,9 +320,7 @@
                     <div class="ai-wb-reader-body" tabindex="0"></div>
                     <footer>
                         <div data-wb-reader-tools></div>
-                        {{if canSaveKnowledge}}
-                        <button type="button" class="btn btn-sm" data-wb-save-open hidden>{{ icon("book-open") }} {{ t("wbSaveReport", "存入工程知识库") }}</button>
-                        {{end}}
+                        <button x-if="canSaveKnowledge" type="button" class="btn btn-sm" data-wb-save-open hidden>{{ icon("book-open") }} {{ t("wbSaveReport", "存入工程知识库") }}</button>
                     </footer>
                 </dialog>
                 <template data-wb-draft>
@@ -428,12 +418,10 @@
                 <div class="ai-wb-task-detail" data-wb-task-detail tabindex="-1" hidden>
                     <strong data-wb-task-goal></strong>
                     <span class="ai-wb-task-state" data-wb-task-state role="status"></span>
-                    {{if historyOK}}
-                    <button type="button" class="btn btn-ghost btn-sm" data-wb-refresh-task
+                    <button x-if="historyOK" type="button" class="btn btn-ghost btn-sm" data-wb-refresh-task
                             t:title="wbTaskRefresh|刷新任务" t:aria-label="wbTaskRefresh|刷新任务">
                         <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("refresh-cw") }}</span>
                     </button>
-                    {{end}}
                     <span class="text-mute text-sm" data-wb-task-note hidden></span>
                     <button x-if='canChat' type="button" class="btn btn-sm" data-operation-return hidden t="opReport">查看经营行动</button>
                 </div>
@@ -755,9 +743,7 @@
                     <div class="ai-wb-shortcuts">
                         <button type="button" class="btn btn-ghost btn-sm" x-if='canChat' data-wb-guide-open>{{icon("search")}} {{t("guideFind", "找功能")}}</button>
                         <button x-if="replicaOK" type="button" class="btn btn-ghost btn-sm" data-wb-replica-open>{{icon("copy")}} {{t("wbReplica", "复刻为草稿")}}</button>
-                        {{if skillOK}}
-                        <button type="button" class="btn btn-ghost btn-sm" data-wb-skill-open>{{icon("book-open")}} {{t("skContent", "内容技能")}}</button>
-                        {{end}}
+                        <button x-if="skillOK" type="button" class="btn btn-ghost btn-sm" data-wb-skill-open>{{icon("book-open")}} {{t("skContent", "内容技能")}}</button>
                         <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="daily" x-drawer-trigger src="/admin/ai/workbench/manage?panel=daily" t:title="aiManageAuto|自动化巡检" size="wide">{{ icon("calendar-clock") }} {{ t("aiManageAuto", "自动化巡检") }}</button>
                         <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="memory" x-drawer-trigger src="/admin/ai/workbench/manage?panel=memory" t:title="aiManageMemory|个人记忆" size="wide">{{ icon("notebook-tabs") }} {{ t("aiManageMemory", "个人记忆") }}</button>
                         <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="tools" x-drawer-trigger src="/admin/ai/workbench/manage/tools" t:title="aiMyTools|我的工具" size="wide">

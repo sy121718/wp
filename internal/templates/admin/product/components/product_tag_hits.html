@@ -1,7 +1,7 @@
 {* 标签命中视图仅消费 /api/product/tag/products 的分页事实。 *}
 
 <section id="tag-hits-panel" class="card card-body" data-product-tag-panel role="region" aria-live="polite" aria-labelledby="tag-hits-title" hidden
- data-count-text="{{t("tagHitCount", "{count} 个商品")}}" data-hit-text="{{t("tagHitInfo", "命中 {count} 个商品")}}" t:data-page-info="pagerInfo|共 %s 条，第 %s-%s 条" t:data-failed="uiInternalErr|系统内部错误，请稍后重试">
+ t:data-count-text="tagHitCount|{count} 个商品" t:data-hit-text="tagHitInfo|命中 {count} 个商品" t:data-page-info="pagerInfo|共 %s 条，第 %s-%s 条" t:data-failed="uiInternalErr|系统内部错误，请稍后重试">
  <h2 id="tag-hits-title" class="card-title" t="tagListHitTitle">命中的商品</h2>
  <p class="form-hint" data-tag-status role="status" hidden></p>
  <div data-tag-result hidden>

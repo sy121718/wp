@@ -7,7 +7,7 @@
    用法见 docs/ui-components.md 第 2.2 节。 *}
 
 {{block fieldContainer(wide=false, dataShowIfField=nil, dataShowIfValue="", fieldHidden=false)}}<div :class='classList("form-field", "form-field--wide", wide)'{{if dataShowIfField != nil}}
-    data-show-if-field="{{dataShowIfField}}" data-show-if-value="{{dataShowIfValue}}"{{end}}{{if fieldHidden}} hidden{{end}}>{{end}}
+    data-show-if-field="{{dataShowIfField}}" data-show-if-value="{{dataShowIfValue}}"{{end}} :hidden="fieldHidden">{{end}}
 
 {{block checkboxField(label, help="", wide=false, dataShowIfField=nil, dataShowIfValue="", fieldHidden=false)}}
 {{yield fieldContainer(wide=wide, dataShowIfField=dataShowIfField, dataShowIfValue=dataShowIfValue, fieldHidden=fieldHidden)}}
@@ -20,7 +20,7 @@
     <label class="form-label" for="{{id}}">{{label}}{{if required}} <span class="req" aria-hidden="true">*</span>{{end}}</label>{{end}}
 
 {* fieldClose：可选 help 提示 + 错误区（唯一 id，供 aria-describedby 绑定）+ 关闭字段容器。 *}
-{{block fieldClose(help="", error="", id="")}}{{if help != ""}}
-    <p class="hint"{{if id != ""}} id="{{id}}-hint"{{end}}>{{help}}</p>{{end}}
-    <p class="form-error"{{if id != ""}} id="{{id}}-error"{{end}} role="alert"{{if error == ""}} hidden{{end}}>{{error}}</p>
+{{block fieldClose(help="", error="", id="")}}
+    <p x-if='help != ""' class="hint"{{if id != ""}} id="{{id}}-hint"{{end}}>{{help}}</p>
+    <p class="form-error"{{if id != ""}} id="{{id}}-error"{{end}} role="alert" :hidden='error == ""'>{{error}}</p>
 </div>{{end}}

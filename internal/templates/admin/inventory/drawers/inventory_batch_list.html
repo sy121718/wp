@@ -2,8 +2,7 @@
 {* admin/inventory/drawers/inventory_batch_list.html — SKU 批次库存详情抽屉：展示全量批次余量、入库时间、来源单号、单位成本/运费与最近追溯流水。 *}
 {{st := .Stock}}
 <div data-drawer-fragment data-drawer-readonly class="form-stack">
-    {{if st}}
-    <dl x-data-list>
+    <dl x-if="st" x-data-list>
         <div x-data-item t:label="skuColCode|SKU 编码"><code>{{st.SKUCode}}</code></div>
         <div x-data-item t:label="skuColWarehouse|仓库" :value='sprintf("%s (%s)", st.WarehouseName, st.WarehouseCode)'></div>
         <div x-data-item t:label="skuColOnHand|在库数量" :value="st.Quantity"></div>
@@ -12,7 +11,6 @@
             <span x-if=".HasMismatch" x-badge tone="warning" t="batMismatch">在库与批次余量存在差异</span>
         </div>
     </dl>
-    {{end}}
 
     <section class="stack">
         <h4 class="card-title" t="batDrawerTtl">批次库存详情</h4>

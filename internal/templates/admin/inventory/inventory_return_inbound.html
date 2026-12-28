@@ -49,17 +49,13 @@
                 </td>
                 <td x-row-actions>
                     {{if e.CanReceive}}
-                    {{if canReceive}}
-                    <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-primary"
+                    <button x-if="canReceive" x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-primary"
                             :src='queryURL("/admin/inventory/return-inbound/receive-form", "projectId", selectedProject, "id", e.ID)'
                             t:title="odRetReceive|退货验货" t="odRetReceive">退货验货</button>
-                    {{end}}
                     {{else}}
-                    {{if canDetail}}
-                    <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                    <button x-if="canDetail" x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
                             :src='queryURL("/admin/inventory/return-inbound/detail", "projectId", selectedProject, "id", e.ID)'
                             t:title="odRetTitle|退货入库" t="commonDetail">详情</button>
-                    {{end}}
                     {{end}}
                 </td>
             </tr>

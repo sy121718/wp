@@ -39,11 +39,9 @@
     <section x-list-card>
     <template x-slot="actions">
         <a class="btn btn-sm" href="{{ queryURL(route("admin.content.index"), "projectId", projectID) }}" t="artBackToList">← 返回列表</a>
-        {{if canCreate}}
-        <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+        <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                 :src="newDrawerURL"
                 t:title="artCatNewBtn|新建分类">＋ <span t="artCatNewBtn">新建分类</span></button>
-        {{end}}
     </template>
         {{if canDelete}}
         <form data-write method="post" action="/admin/article-categories/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
@@ -51,11 +49,9 @@
         <input type="hidden" name="projectId" :value="projectID">
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        {{if len(rows) > 0}}
-        <div x-bulk-bar>
+        <div x-if="len(rows) > 0" x-bulk-bar>
             <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="artCatDelCf|删除选中的文章分类？未同时选中的下级分类不会受影响，其上级分类会被保留。" t="uiBulkDelete">批量删除</button>
         </div>
-        {{end}}
         {{end}}
         <table x-table class="data-table" :selectable='canBulk' :actions="hasActions" t:actionsLabel="artsColActions|操作" t:ariaLabel="artCatHeading|文章分类">
             <template x-slot="head">
@@ -87,12 +83,8 @@
                         <span x-if="!r.Published" x-badge tone="mute" t="artStateUnpub">未发布</span>
                     </td>
                     <td x-row-actions>
-                        {{if canUpdate}}
-                        <a class="btn btn-sm" href="{{ queryURL("/admin/article-categories/detail", "projectId", r.ProjectID, "id", r.ID, "siteId", siteID) }}" t="artsEdit">编辑</a>
-                        {{end}}
-                        {{if canDelete}}
-                        <button type="submit" form="artcat-del-{{r.ID}}" class="btn btn-sm btn-danger" t="artsDelete">删除</button>
-                        {{end}}
+                        <a x-if="canUpdate" class="btn btn-sm" href="{{ queryURL("/admin/article-categories/detail", "projectId", r.ProjectID, "id", r.ID, "siteId", siteID) }}" t="artsEdit">编辑</a>
+                        <button x-if="canDelete" type="submit" form="artcat-del-{{r.ID}}" class="btn btn-sm btn-danger" t="artsDelete">删除</button>
                     </td>
                 </tr>
                 {{end}}

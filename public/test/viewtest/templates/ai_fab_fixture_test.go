@@ -42,6 +42,9 @@ func TestAISkillFieldsFixture(t *testing.T) {
 	if !strings.Contains(out, `data-goal="`) {
 		t.Fatal("缺少技能示例")
 	}
+	if !strings.Contains(out, "data-example=\"轻量旅行杯\n旅行杯怎么选\n旅行杯如何清洗\"") {
+		t.Fatal("关键词示例需保留实际换行，以便分行填写")
+	}
 	if file := os.Getenv("GOWP_AI_SKILL_FIXTURE"); file != "" {
 		if err := os.WriteFile(file, []byte(out), 0600); err != nil {
 			t.Fatal(err)

@@ -6,7 +6,7 @@
    内容全部可见、可滚动、逐卡可 Tab —— 不依赖脚本也能读完全部内容。 *}
 {{ if .V.Visible -}}
     <div class="{{ .Classes }} sky-ag" data-arcgallery="{{ .V.InstanceID }}" data-ag-count="{{ .V.Total }}" tabindex="0" role="group"
-        {{- if .V.DragLabel }} aria-label="{{ .V.DragLabel }}"{{ else }} aria-label="{{ t("pImages", "图集") }}"{{ end }}
+        :aria-label='.V.DragLabel ? .V.DragLabel : t("pImages", "图集")'
         {{- if .V.Autoplay }} data-ag-autoplay="{{ .V.Autoplay }}"{{ end }}><div class="sky-ag-stage"><ul class="sky-ag-track">
     {{- range _, item := .V.Items -}}
         <li class="sky-ag-item" data-ag-pos="{{ item.Pos }}">
@@ -27,7 +27,7 @@
     {{- end -}}
     </ul>
     {{- if .V.ShowArrows -}}
-        <button type="button" class="sky-ag-arrow sky-ag-prev" data-ag-dir="-1" aria-label="{{ t("agprev", "上一张") }}">‹</button><button type="button" class="sky-ag-arrow sky-ag-next" data-ag-dir="1" aria-label="{{ t("agnext", "下一张") }}">›</button>
+        <button type="button" class="sky-ag-arrow sky-ag-prev" data-ag-dir="-1" t:aria-label="agprev|上一张">‹</button><button type="button" class="sky-ag-arrow sky-ag-next" data-ag-dir="1" t:aria-label="agnext|下一张">›</button>
     {{- end -}}
     </div></div>
 {{- end }}

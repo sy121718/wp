@@ -109,9 +109,7 @@
                     <span class="hint">{{r.DaysSinceLast}} {{ t("custChnDayUnit", "天") }}</span>
                 </td>
                 <td t:data-label="custChnLast|最近成交单">
-                    {{if r.LastOrderID > 0}}
-                    <a href="{{ route("admin.order.index", "project", selectedProject, "orderId", r.LastOrderID) }}"><code>{{textOr(r.LastOrderNo, sprintf("#%v", r.LastOrderID))}}</code></a>
-                    {{end}}
+                    <a x-if="r.LastOrderID > 0" href="{{ route("admin.order.index", "project", selectedProject, "orderId", r.LastOrderID) }}"><code>{{textOr(r.LastOrderNo, sprintf("#%v", r.LastOrderID))}}</code></a>
                     <span class="hint">{{dateTime(r.LastOrderAt)}}</span>
                 </td>
                 <td class="col-num" t:data-label="custChurnColCnt|历史成交单数">{{r.HistoryOrderCount}}</td>
@@ -233,9 +231,9 @@
                 <td class="col-num" t:data-label="crtAdvTotal|金额">{{money(r.Total, currencyPrefix(r.Currency))}}</td>
                 <td t:data-label="custChnProg|挽回进展">
                     <div class="action-row">
-                        {{if r.RecoveryCouponCode}}<code>{{r.RecoveryCouponCode}}</code>{{end}}
-                        {{if r.RecoveryEmailSentAt}}<span class="hint">{{ t("crtRcvSent", "已发邮件") }}</span>{{end}}
-                        {{if r.HasOrder}}<a href="{{ route("admin.order.index", "project", selectedProject, "orderId", r.LastOrderID) }}">#{{r.LastOrderID}}</a>{{end}}
+                        <code x-if="r.RecoveryCouponCode">{{r.RecoveryCouponCode}}</code>
+                        <span x-if="r.RecoveryEmailSentAt" class="hint">{{ t("crtRcvSent", "已发邮件") }}</span>
+                        <a x-if="r.HasOrder" href="{{ route("admin.order.index", "project", selectedProject, "orderId", r.LastOrderID) }}">#{{r.LastOrderID}}</a>
                         {{if !r.RecoveryCouponCode && !r.RecoveryEmailSentAt && !r.HasOrder}}—{{end}}
                     </div>
                 </td>

@@ -363,6 +363,14 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "alertsLowNum",
+      "value": "Low stock ({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
       "key": "alertsOut",
       "value": "Out of stock",
       "scope": "admin_ui",
@@ -379,6 +387,14 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "alertsOutNum",
+      "value": "Out of stock ({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
       "key": "alertsOver",
       "value": "Overstock",
       "scope": "admin_ui",
@@ -389,6 +405,14 @@
     {
       "key": "alertsOverEmpty",
       "value": "No overstock SKUs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "stage-b pages"
+    },
+    {
+      "key": "alertsOverNum",
+      "value": "Overstock ({count})",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
@@ -4057,16 +4081,8 @@
       "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
     },
     {
-      "key": "skuVariantCount",
-      "value": "variants",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "inventory",
-      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
-    },
-    {
-      "key": "skuVariantMore",
-      "value": "and",
+      "key": "skuVariants",
+      "value": "and {count} variants",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",

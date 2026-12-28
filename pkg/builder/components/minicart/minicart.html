@@ -26,7 +26,7 @@
 {{- else -}}
     {{ t("cartlabel", "购物车") }}
 {{- end -}}
-</h2><button type="button" class="sky-minicart-close btn btn-ghost btn-icon" data-cart-close aria-label="{{ t("navActClose", "关闭") }}">&times;</button></div>
+</h2><button type="button" class="sky-minicart-close btn btn-ghost btn-icon" data-cart-close t:aria-label="navActClose|关闭">&times;</button></div>
 <section class="sky-minicart-cart" data-component-part="cart" tabindex="-1" data-site-cart data-write-host data-project-id="{{ .V.ProjectID }}">
 <span hidden data-site-read="/api/site/user/session" data-site-view="visitorSession"></span><div id="cart-{{ .NodeID }}" class="sky-minicart-items" data-cart-read :data-read-src='queryURL("/api/site/cart/ui", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="this"><p data-cart-loading role="status" t="cartloading">正在加载购物车…</p><p data-cart-preview hidden t="buyPreview">预览购物车：实际购买内容在发布站点显示。</p></div>
 <button type="button" hidden data-cart-refresh :data-read-src='queryURL("/api/site/cart/ui", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="#cart-{{ .NodeID }}"></button><div class="sky-minicart-footer">

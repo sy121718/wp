@@ -75,8 +75,8 @@
 <p>
 <code>{{balance.AffiliateID}}
 </code> · {{balance.Currency}} · <span t="affPayable">本轮可对账</span>：{{money(balance.Payable,currencyPrefix(balance.Currency))}}
-</p>{{if balance.CanSettle && canAccess("/admin/affiliate/settle","POST")}}
-<form x-action method="post" action="/admin/affiliate/settle" reload>
+</p>
+<form x-if="balance.CanSettle" x-action method="post" action="/admin/affiliate/settle" reload>
 <input type="hidden" name="projectId" :value=".ProjectID">
 <input type="hidden" name="siteId" :value=".SiteID">
 <input type="hidden" name="affiliateId" :value="balance.AffiliateID">
@@ -87,7 +87,7 @@
 <input type="checkbox" name="confirmed" value="1" required> <span t="affSettleNote">仅登记已核对的佣金，不发起打款；退款负调整将抵扣后续应付。</span>
 </label>
 <button type="submit" class="btn" t="affSettle">登记对账</button>
-</form>{{end}}
+</form>
 </div>
 <h2 t="affOrders">最近200笔佣金</h2>
 <table x-table :selectable="false" :actions="false">

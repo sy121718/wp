@@ -1,7 +1,7 @@
 {{import "expert_roles.html"}}
 <div class="aim-meta" data-expert-match-result>
-    {{if .Name}}<strong>{{.Name}}</strong>{{end}}
-    {{if .Base}}<span class="aim-tag">{{yield expertName(code=.Base)}}</span>{{end}}
+    <strong x-if=".Name">{{.Name}}</strong>
+    <span x-if=".Base" class="aim-tag">{{yield expertName(code=.Base)}}</span>
     <template x-switch=".Reason">
         <span x-case="profile" t="exTrigger">命中个人角色的匹配词</span>
         <span x-case="builtin" t="exBuiltin">按任务意图自动选择</span>
@@ -17,10 +17,8 @@
         <span x-case="solo" t="exPlanSolo">单人回答，不另请顾问</span>
         <span x-case="regular" t="exPlanRegular">沿用原流程，不追加协作</span>
     </template>
-    {{if .SkillKey}}
-    <span><span t="exLinked">关联技能</span> ·
+    <span x-if=".SkillKey"><span t="exLinked">关联技能</span> ·
         {{if .SkillKey == "knowledge_search"}}<span t="exKnowledge">知识检索</span>{{else}}<span t="exRepo">仓库检索</span>{{end}}
     </span>
-    {{end}}
-    {{if .Reviewer}}<span><span t="exReviewBy">复核</span> · {{yield expertName(code=.Reviewer)}}</span>{{end}}
+    <span x-if=".Reviewer"><span t="exReviewBy">复核</span> · {{yield expertName(code=.Reviewer)}}</span>
 </div>

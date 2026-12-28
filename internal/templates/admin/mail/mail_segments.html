@@ -10,11 +10,9 @@
   {{hasActions := canSegSave || canSegDelete}}
   <section x-list-card>
 <template x-slot="actions">
-    {{if canSegSave}}
-    <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+    <button x-if="canSegSave" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
             :src='route("admin.mail.segmentsNew")'
             t:title="mailSegNew|新建分群">＋ <span t="mailSegNew">新建分群</span></button>
-    {{end}}
 </template>
     {{if canBulk}}
     <form data-write data-dirty-guard method="post" action="/admin/mail/segments/bulk-delete"
@@ -22,11 +20,9 @@
           t:data-confirm="mlSegBulkDelCf|确认批量删除所选分群？已发出与进行中的群发活动仍按发送时名单走，不受影响。"
           data-write-reload>
       {{csrfField()}}
-      {{if len(.Items) > 0}}
-      <div x-bulk-bar>
+      <div x-if="len(.Items) > 0" x-bulk-bar>
         <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t="uiBulkDel">批量删除</button>
       </div>
-      {{end}}
     {{end}}
     <table x-table class="data-table" :selectable='canBulk' :actions='hasActions' t:actionsLabel="mlCampsColActs|操作" t:ariaLabel="mailSegHead|联系人分群">
 <template x-slot="head">
@@ -41,15 +37,11 @@
         <td>{{sg.Name}}</td>
         <td>{{sg.MemberCount}}</td>
         <td x-row-actions>
-          {{if canSegSave}}
-          <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+          <button x-if="canSegSave" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                   :src='route("admin.mail.segmentsForm", "id", sg.ID)'
-                  :title='sprintf("%s%s", t("mailSegEdit", "编辑分群："), sg.Name)'
+                  :title='t("mlEditSegment", "编辑分群：{name}", map("name", sg.Name))'
                   t="uiActEdit">编辑</button>
-          {{end}}
-          {{if canSegDelete}}
-          <button type="submit" form="seg-del-{{sg.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden t="mlActionDelete">删除</button>
-          {{end}}
+          <button x-if="canSegDelete" type="submit" form="seg-del-{{sg.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden t="mlActionDelete">删除</button>
         </td>
       </tr>
       {{end}}

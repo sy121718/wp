@@ -12,9 +12,7 @@
             <option value="exchange" t="owExchange">换货</option><option value="reship" t="owReship">补发</option><option value="gift" t="owGift">赠送</option>
         </select>
         <input x-field t:label="owRefundCents|退款金额（原币分）" class="form-input" id="as-refund" name="refundAmount" type="number" min="0" value="0">
-        {{if o.Frozen}}
-        <input x-field t:label="owBookDate|记账日" class="form-input" id="as-date" name="adjustDay" type="date">
-        {{end}}
+        <input x-if="o.Frozen" x-field t:label="owBookDate|记账日" class="form-input" id="as-date" name="adjustDay" type="date">
         <textarea x-field t:label="owReason|原因" class="form-textarea" id="as-reason" name="reason" maxlength="255" required></textarea>
         <div class="form-field"><label t="owVouchers">凭证</label>
             <div class="attach-pick" data-attach-pick>
@@ -60,7 +58,7 @@
                 </div>
                 <p class="form-hint" data-vp-selected hidden></p>
 
-                {{if canAccess("/admin/returns/create/custom", "POST")}}<label class="checkbox"><input type="checkbox" data-vp-custom-mode data-custom-action="/admin/returns/create/custom"> <span t="buyManualMode">手工 SKU 构成（独立授权，将记录操作人和原因）</span></label>{{end}}
+                <label x-can="POST /admin/returns/create/custom" class="checkbox"><input type="checkbox" data-vp-custom-mode data-custom-action="/admin/returns/create/custom"> <span t="buyManualMode">手工 SKU 构成（独立授权，将记录操作人和原因）</span></label>
             <div class="stack" data-vp-sku-lines data-vp-code-name="reshipSkuLineCode" data-vp-qty-name="reshipSkuLineQty" hidden>
                     <div class="action-row">
                         <strong t="odVpSkuLines">套餐组件（SKU × 每套件数）</strong>
@@ -73,13 +71,11 @@
         <p class="hint" t="owReshipHint">默认单价 0 元不增加订单收入；填写大于 0 的单价时按单价 × 数量计入订单总额。补发将同步记入商品销量与实际出库成本。</p>
     </section>
 
-    {{if len(o.Items) > 0}}
-    <table x-table class="data-table">
+    <table x-if="len(o.Items) > 0" x-table class="data-table">
         <template x-slot="head"><th t="owProducts">商品</th><th t="owReturnQty">退货数量</th><th t="owReshipQty">换发 / 补寄数量</th></template><tr x-for="item in o.Items"><th scope="row">{{item.ProductName}} × {{item.Quantity}}</th>
-                <td t:data-label="owReturnQty|退货数量"><input type="hidden" name="returnItemIds" :value="item.ID"><input class="form-input" type="number" name="returnQuantities" value="0" min="0" max="{{item.Quantity}}" :aria-label='sprintf("%s %s", t("owReturnQty", "退货数量"), item.ProductName)'></td>
-                <td t:data-label="owReshipQty|换发 / 补寄数量"><input type="hidden" name="reshipItemIds" :value="item.ID"><input class="form-input" type="number" name="reshipQuantities" value="0" min="0" max="{{item.Quantity}}" :aria-label='sprintf("%s %s", t("owReshipQty", "换发 / 补寄数量"), item.ProductName)'></td></tr>
+                <td t:data-label="owReturnQty|退货数量"><input type="hidden" name="returnItemIds" :value="item.ID"><input class="form-input" type="number" name="returnQuantities" value="0" min="0" max="{{item.Quantity}}" :aria-label='t("owReturnItem", "退货数量 {name}", map("name", item.ProductName))'></td>
+                <td t:data-label="owReshipQty|换发 / 补寄数量"><input type="hidden" name="reshipItemIds" :value="item.ID"><input class="form-input" type="number" name="reshipQuantities" value="0" min="0" max="{{item.Quantity}}" :aria-label='t("owReshipItem", "换发 / 补寄数量 {name}", map("name", item.ProductName))'></td></tr>
     </table>
-    {{end}}
 </form>
 {{else}}
 <div class="form-stack" data-drawer-fragment>
@@ -93,7 +89,7 @@
     <div id="as-lookup-results" class="stack" aria-live="polite">
         {{range _, o := .Matches}}
         <button type="button" class="btn" :data-drawer-src='queryURL("/admin/returns/new", "project", project, "orderId", o.ID)' >{{o.OrderNo}} · {{o.CustomerName}} · {{money(o.Total, currencyPrefix(o.Currency))}}</button>
-        {{else}}{{if .Keyword}}<div x-empty><p class="empty-title" t="owNoOrders">没有符合条件的订单</p></div>{{end}}{{end}}
+        {{else}}<div x-if=".Keyword" x-empty><p class="empty-title" t="owNoOrders">没有符合条件的订单</p></div>{{end}}
     </div>
 </div>
 {{end}}

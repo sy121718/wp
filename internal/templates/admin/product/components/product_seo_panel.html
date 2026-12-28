@@ -42,7 +42,7 @@
         {{else if sec.Percent > 0}}{{color = "red"}}
         {{end}}
         <section>
-            <div class="wb-seo-sec"><span class="wb-seo-dot is-{{color}}"></span><span class="wb-seo-sec-name">{{yield seoSectionName(key=sec.Key)}}</span><span class="wb-seo-sec-val">{{sec.Score}}/{{sec.Max}} · {{t("seoModeWeight", "页型权重：")}}{{ratioPercent(sec.Weight, 2)}}</span></div>
+            <div class="wb-seo-sec"><span class="wb-seo-dot is-{{color}}"></span><span class="wb-seo-sec-name">{{yield seoSectionName(key=sec.Key)}}</span><span class="wb-seo-sec-val">{{sec.Score}}/{{sec.Max}} · {{t("seoWeightValue", "页型权重：{weight}", map("weight", ratioPercent(sec.Weight, 2)))}}</span></div>
             <ul class="wb-seo-issues">
                 <li x-for="check in sec.Issues">{{yield seoIssueLine(key=check.Key, actual=sprintf("%s/%s", check.Score, check.Max))}}</li>
             </ul>

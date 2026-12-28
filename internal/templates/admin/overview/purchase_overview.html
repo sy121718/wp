@@ -29,8 +29,7 @@
             </div>
         </form>
     </section>
-    {{if st}}
-    <div x-tabs active="po-ov-stats">
+    <div x-if="st" x-tabs active="po-ov-stats">
     <div x-tab-list>
     <button x-tab type="button" panel="po-ov-stats" t="poOvTabStats">概览统计</button>
     <button x-tab type="button" panel="po-ov-bills" t="poOvTabBills">未结与逾期账单</button>
@@ -46,9 +45,9 @@
     <section class="card card-body">
         <h2 class="card-title" t="payableBuckets">逾期分档</h2>
         <svg x-if="st.Over30Width || st.Over60Width || st.Over90Width" class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" t:aria-label="payableBuckets|逾期分档">
-            {{if st.Over30Width > 0}}<rect class="stacked-seg-3" x="0" y="0" width="{{ fixed(st.Over30Width, 1) }}" height="14" rx="2"/>{{end}}
-            {{if st.Over60Width > 0}}<rect class="stacked-seg-1" x="{{ fixed(st.Over60X, 1) }}" y="0" width="{{ fixed(st.Over60Width, 1) }}" height="14" rx="2"/>{{end}}
-            {{if st.Over90Width > 0}}<rect class="stacked-seg-4" x="{{ fixed(st.Over90X, 1) }}" y="0" width="{{ fixed(st.Over90Width, 1) }}" height="14" rx="2"/>{{end}}
+            <rect x-if="st.Over30Width > 0" class="stacked-seg-3" x="0" y="0" width="{{ fixed(st.Over30Width, 1) }}" height="14" rx="2"/>
+            <rect x-if="st.Over60Width > 0" class="stacked-seg-1" x="{{ fixed(st.Over60X, 1) }}" y="0" width="{{ fixed(st.Over60Width, 1) }}" height="14" rx="2"/>
+            <rect x-if="st.Over90Width > 0" class="stacked-seg-4" x="{{ fixed(st.Over90X, 1) }}" y="0" width="{{ fixed(st.Over90Width, 1) }}" height="14" rx="2"/>
         </svg>
         <div class="stacked-legend">
             <span><span class="stacked-dot stacked-dot--warn"></span>{{ t("payableB30", "逾期 1–30 天") }}：{{ fixed(st.PayableOver30, 2) }}</span>
@@ -107,6 +106,5 @@
               trigger="tab" swap="innerHTML" authz="/api/inventory/purchase/list" :lines="4"></div>
     </div>
     </div>
-    {{end}}
 </div>
 {{end}}

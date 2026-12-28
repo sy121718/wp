@@ -1603,6 +1603,14 @@
       "remark": "internal/templates/admin/purchase/purchases.html"
     },
     {
+      "key": "purItemCost",
+      "value": " (cost {cost})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
       "key": "purKindPurchase",
       "value": "Purchase receipt",
       "scope": "admin_ui",
@@ -1675,28 +1683,12 @@
       "remark": "admin/inventory_purchases.html"
     },
     {
-      "key": "purNoteLead",
-      "value": " · note ",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/inventory_purchases.html"
-    },
-    {
       "key": "purOptCostLabel",
       "value": " (cost {value})",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "purchase variant option cost suffix"
-    },
-    {
-      "key": "purOptCostTail",
-      "value": ")",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "purchase",
-      "remark": "internal/templates/admin/purchase/purchases.html"
     },
     {
       "key": "purOptCostUnset",
@@ -1709,22 +1701,6 @@
     {
       "key": "purOptionAll",
       "value": "(status: all)",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/inventory_purchases.html"
-    },
-    {
-      "key": "purOptionCost",
-      "value": " (cost",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "purchase",
-      "remark": "internal/templates/admin/purchase/purchases.html"
-    },
-    {
-      "key": "purOrderedLead",
-      "value": "Ordered at ",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1777,6 +1753,14 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "internal/templates/admin/purchase/purchases.html"
+    },
+    {
+      "key": "purPlacedAt",
+      "value": "Ordered at {time}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
     },
     {
       "key": "purProdLabelQty",
@@ -1877,6 +1861,14 @@
     {
       "key": "purReceiptFull",
       "value": "Fully received",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/inventory_purchases.html"
+    },
+    {
+      "key": "purReceiptNote",
+      "value": " · note {note}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

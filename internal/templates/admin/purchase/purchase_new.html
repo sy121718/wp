@@ -45,18 +45,16 @@
 
             <div class="form-inline">
                 <p class="hint" t="purNewLinesHint">采购行（每行一个 SKU；空行会被忽略；同一张单里同一个 SKU 只能出现一次）：</p>
-                {{if canAccess("/api/inventory/stock/ensure", "POST")}}
-                <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost" size="wide"
+                <button x-can="POST /api/inventory/stock/ensure" x-drawer-trigger type="button" class="btn btn-sm btn-ghost" size="wide"
                         :src='queryURL("/admin/inventory/skus/new", "project", selectedProject)'
                         t:title="poQuickSku|快捷新建仓库 SKU">＋ <span t="poQuickSku">快捷新建仓库 SKU</span></button>
-                {{end}}
             </div>
             <div class="stack" data-purchase-lines>
                 <div x-for="row in .DraftLines" class="form-inline" data-po-line>
                     <select class="form-select" name="lineSku" t:aria-label="purCreateOptSku|选择 SKU">
                         <option value="" t="purCreateOptSku">（选择 SKU）</option>
                         <option x-for="o in .VariantOptions" value="{{o.VariantID}}|{{o.ProductID}}|{{o.BareSKU}}" :selected="o.BareSKU == row.PrefillSKU">
-                            {{o.Label}}{{if o.Cost}} {{ t("purOptionCost", "（成本") }}{{o.Cost}}{{ t("purOptCostTail", "）") }}{{else}} {{ t("purOptCostUnset", "（成本未填）") }}{{end}}
+                            {{o.Label}}{{if o.Cost}} {{t("purItemCost", "（成本{cost}）", map("cost", o.Cost))}}{{else}} {{ t("purOptCostUnset", "（成本未填）") }}{{end}}
                         </option>
                     </select>
                     <input class="form-input" type="number" name="lineQuantity" :value='row.PrefillQty' t:placeholder="purPhLineQty|采购数量" inputmode="numeric" step="1" min="1">
@@ -74,7 +72,7 @@
                     <select class="form-select" name="lineSku" t:aria-label="purCreateOptSku|选择 SKU">
                         <option value="" t="purCreateOptSku">（选择 SKU）</option>
                         <option x-for="o in .VariantOptions" value="{{o.VariantID}}|{{o.ProductID}}|{{o.BareSKU}}">
-                            {{o.Label}}{{if o.Cost}} {{ t("purOptionCost", "（成本") }}{{o.Cost}}{{ t("purOptCostTail", "）") }}{{else}} {{ t("purOptCostUnset", "（成本未填）") }}{{end}}
+                            {{o.Label}}{{if o.Cost}} {{t("purItemCost", "（成本{cost}）", map("cost", o.Cost))}}{{else}} {{ t("purOptCostUnset", "（成本未填）") }}{{end}}
                         </option>
                     </select>
                     <input class="form-input" type="number" name="lineQuantity" t:placeholder="purPhLineQty|采购数量" inputmode="numeric" step="1" min="1">
