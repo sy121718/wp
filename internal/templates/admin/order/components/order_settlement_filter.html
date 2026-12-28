@@ -1,7 +1,7 @@
 {{import "../../partials/project_filter.html"}}
 {{block orderSettlementFilter(path, overview=false)}}
-<div class="card-body">
-<form method="get" :action="path" class="filter-fields" data-auto-filter>
+<form method="get" :action="path" class="filter-fields" data-auto-filter
+      {{if overview}}data-filter-scope="project" data-filter-dependent="paymentMethod utmSource"{{end}}>
     {{if len(.Projects) > 1}}
         {{yield projectFilter(id="settlement-project", projects=.Projects, selected=.SelectedProject, label=t("owProject", "站点工程"))}}
     {{else}}
@@ -17,8 +17,8 @@
             <input type="hidden" name="preset" value="custom" data-wb-preset-value>
         </div>
     </div>
-    <select x-segmented name="grain" :value=".Settlement.Grain" t:label="owPeriod|周期">
-        <option value="day" t="owByDay">按日</option>
+    <select x-segmented name="grain" :value='.Settlement.Grain == "day" ? "" : .Settlement.Grain' t:label="owPeriod|周期">
+        <option value="" t="owByDay">按日</option>
         <option value="week" t="owByWeek">按周</option>
         <option value="month" t="owByMonth">按月</option>
     </select>
@@ -32,9 +32,6 @@
             <option x-for="src in .SourceOptions" :value="src">{{src}}</option>
         </select>
     {{end}}
-    <div class="filter-actions">
-        <noscript><button type="submit" class="btn btn-sm btn-primary" t="owFilter">筛选</button></noscript>
-    </div>
+    <a x-filter-reset :href='queryURL(path, "project", .SelectedProject)' :active="true"></a>
 </form>
-</div>
 {{end}}

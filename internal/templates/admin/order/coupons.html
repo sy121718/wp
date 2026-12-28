@@ -22,8 +22,8 @@
     <section x-if="selectedProject" x-list-filter>
         <form method="get" :action="base" class="filter-fields" data-auto-filter>
             <input type="hidden" name="project" :value="selectedProject">
-            <select x-field filter t:label="cpnColStatus|状态" class="form-select" id="coupons-filter-status" name="status" :value=".FilterStatus">
-                <option value="" t="cpnStatusAllOpt">（状态：全部）</option>
+            <select x-segmented t:label="cpnColStatus|状态" name="status" :value=".FilterStatus">
+                <option value="" t="owAll">全部</option>
                 <option x-for="option in .StatusOptions" :value="option.Value">{{t(option.Key, option.Fallback)}}</option>
             </select>
             <input x-search type="search" class="form-input" id="coupons-filter-keyword" name="keyword" :value=".FilterKeyword" t:placeholder="cpnPhKwShort|券码 / 名称" t:label="uiFieldKeyword|关键词">

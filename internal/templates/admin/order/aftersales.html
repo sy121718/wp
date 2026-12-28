@@ -9,7 +9,8 @@
 {{detailBase := queryURL(withQuery("/admin/returns/detail", q.ListQuery), "project", p, "page", .Page.Page)}}
 <div class="stack">
     <section x-list-filter>
-    <form id="as-filters" method="get" action="/admin/returns" class="filter-fields" data-auto-filter>
+    <form id="as-filters" method="get" action="/admin/returns" class="filter-fields" data-auto-filter
+          data-filter-scope="project" data-filter-dependent="productId orderId">
         {{if len(.Projects) > 1}}
         {{yield projectFilter(id="as-project", projects=.Projects, selected=p, label=t("owProject", "站点工程"))}}
         {{else}}
@@ -25,7 +26,7 @@
             <option x-if='.Counts["requested"] > 0 || q.Status == "requested"' value="requested" t="owAwaitReview">待确认</option>
         </select>
         {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
-        <input x-if='q.ProductID != ""' type="hidden" name="productId" :value="q.ProductID">
+        <input x-if='q.ProductID != ""' type="hidden" name="productId" :value="q.ProductID" t:data-filter-label="ordColProduct|商品">
         <select x-multiselect multiple name="serviceType" :value="(q.ServiceTypes ?? nil)" id="as-filter-type" t:label="owAsType|售后类型" t:placeholder="owAll|全部">
             <option value="return_refund" t="owReturnRefund">退货退款</option>
             <option value="refund_only" t="owRefundOnly">仅退款 / 补差价</option>
@@ -39,11 +40,10 @@
             <option value="post_complete" t="owAfterFinish">完结后</option>
         </select>
         <input x-search type="search" class="form-input" id="as-keyword" name="keyword" :value="q.Keyword" t:label="owKeyword|关键词" t:placeholder="owKeyword|关键词" t:aria-label="owKeyword|关键词">
-        <input x-if="q.OrderID" type="hidden" name="orderId" :value="q.OrderID">
+        <input x-if="q.OrderID" type="hidden" name="orderId" :value="q.OrderID" t:data-filter-label="ordNounOrder|订单">
         <a x-filter-reset :href='route("admin.order.returns", "project", p)' :active="(.HasFilter ?? false)"></a>
-        <noscript><button class="btn btn-sm" type="submit" t="owFilter">筛选</button></noscript>
     </form>
-    <p x-if='q.ProductID != ""' class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{q.ProductID}}</code></p>
+    <noscript><p x-if='q.ProductID != ""' class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{q.ProductID}}</code></p></noscript>
     </section>
     <section x-list-card>
 <template x-slot="actions">

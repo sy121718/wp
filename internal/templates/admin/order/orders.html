@@ -54,7 +54,7 @@ ORD001,SF001,in_transit,2026-01-10T14:00:00+08:00,Shanghai,</pre>
             <input type="hidden" name="limit" :value=".Pagination.Limit">
             <input type="hidden" name="status" :value=".Filter.Status">
             {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
-            <input x-if=".Filter.ProductID" type="hidden" name="productId" :value=".Filter.ProductID">
+            <input x-if=".Filter.ProductID" type="hidden" name="productId" :value=".Filter.ProductID" t:data-filter-label="ordColProduct|商品">
             <input x-if=".AllDates" type="hidden" name="allDates" value="1">
             <div class="filter-field">
                 <span class="filter-axis-label" t="oeOvDay">日期</span>
@@ -93,7 +93,7 @@ ORD001,SF001,in_transit,2026-01-10T14:00:00+08:00,Shanghai,</pre>
             · <a class="link-inline" :href="resetURL" data-order-filter-reset t="ordBack30dBtn">回到近 30 天</a>
         </p>
         <p class="hint" data-order-prefs-badge hidden t="ordPrefsHint">已自动恢复上次筛选条件</p>
-        <p x-if=".Filter.ProductID" class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{.Filter.ProductID}}</code></p>
+        <noscript><p x-if=".Filter.ProductID" class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{.Filter.ProductID}}</code></p></noscript>
     </section>
 
     <section x-list-card>

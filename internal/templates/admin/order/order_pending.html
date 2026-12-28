@@ -7,21 +7,21 @@
 {{project := .SelectedProject}}
 <div class="stack">
     <section x-list-filter>
-        <form x-if="len(.Projects) > 1" action="/admin/orders/pending" method="get" class="filter-fields" data-auto-filter>
-            <input type="hidden" name="status" :value=".Status">
-            {{yield projectFilter(id="pending-project", projects=.Projects, selected=project, label=t("owProject", "站点工程"))}}
-            <noscript><div class="filter-actions">
-                <button class="btn btn-sm" type="submit" t="owFilter">筛选</button>
-            </div></noscript>
+        <form action="/admin/orders/pending" method="get" class="filter-fields" data-auto-filter>
+            {{if len(.Projects) > 1}}
+                {{yield projectFilter(id="pending-project", projects=.Projects, selected=project, label=t("owProject", "站点工程"))}}
+            {{else}}
+                <input type="hidden" name="project" :value="project">
+            {{end}}
+            <select x-segmented name="status" :value=".Status" t:label="owStatus|状态">
+                <option value="" t="owPendingAll">全部待处理</option>
+                <option value="pending" t="owUnpaid">待付款</option>
+                <option value="paid" t="owUnshipped">未发货 / 待分包</option>
+                <option value="shipping" t="owShipping">发货中</option>
+                <option value="shipped" t="owAwaitFinish">已发待完结</option>
+            </select>
+            <a x-filter-reset :href='queryURL("/admin/orders/pending", "project", project)' :active='.Status != ""'></a>
         </form>
-        {{pendingURL := queryURL("/admin/orders/pending", "project", project)}}
-        <div x-filter-links name="status" :value=".Status" :url="pendingURL" t:aria-label="owStatus|状态">
-            <a value="" t="owPendingAll">全部待处理</a>
-            <a value="pending" t="owUnpaid">待付款</a>
-            <a value="paid" t="owUnshipped">未发货 / 待分包</a>
-            <a value="shipping" t="owShipping">发货中</a>
-            <a value="shipped" t="owAwaitFinish">已发待完结</a>
-        </div>
     </section>
     <section x-list-card>
     {{canBulk := canAccess("/admin/orders/bulk-finish", "POST")}}

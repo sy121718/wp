@@ -16,7 +16,7 @@ func TestAdminFilterSelectionDeclaredOnce(t *testing.T) {
 			"admin/order/order_pending.html",
 			`queryURL(pendingURL, "status",`,
 			[]string{
-				`x-filter-links name="status"`,
+				`x-segmented name="status"`,
 				`:value=".Status"`,
 			},
 		},
