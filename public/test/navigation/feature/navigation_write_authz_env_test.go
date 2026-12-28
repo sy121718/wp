@@ -4,6 +4,7 @@ import (
 	"context"
 	"go_wp/internal/middleware/adminctx"
 	builtin "go_wp/internal/middleware/builtin"
+	admincontract "go_wp/internal/module/admin/contract"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	adminservice "go_wp/internal/module/admin/service"
 	blockservice "go_wp/internal/module/block/service"
@@ -99,6 +100,13 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 			// 生产装配在基础层挂请求取词与成功出口；缺了它们成功/失败片段都会渲染失败。
 			pageview.SetAdminPort(pageview.AdminPort{
 				CanAccess: func(_ *web.Ctx, _ string, _ string) bool { return true },
+				Resource: func(c *web.Ctx, path, method string) *pageview.Resource {
+					label, ok := adminctx.ResourceLabel(c, path, method)
+					if !ok {
+						return nil
+					}
+					return &pageview.Resource{Title: label.Title, TitleKey: label.TitleKey, Icon: label.Icon}
+				},
 			})
 			t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 			pageview.InstallOnRouter(engine)
@@ -113,7 +121,7 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 				mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
 				adminctx.Navigation(adminAuthz))
 
-			authorizedAPI := api.Group("", mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(), mw.CasbinMiddleware())
+			authorizedAPI := api.Group("", mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(), mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 
 			p := &platform.Platform{Router: engine, BaseAPI: api, API: authorizedAPI,
 				AdminPages: adminPages}
@@ -151,6 +159,15 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 			ng.POST("/delete", navHandle.Delete)
 			ng.POST("/delete-bulk", navHandle.DeleteBulk)
 
+			// 列表的行操作从已注册写路由读取资源名称，和生产装配一样在路由注册完成后建立索引。
+			var routes []admincontract.ResourceRoute
+			for _, path := range []string{"/api/navigation/move", navDeleteAPIPath} {
+				if _, ok := engine.RouteMeta(http.MethodPost, path, mw.RouteAuthzMetaKey); !ok {
+					t.Fatalf("缺少已授权的导航操作 %s", path)
+				}
+				routes = append(routes, admincontract.ResourceRoute{Path: path, Method: http.MethodPost, APIPath: path, APIMethod: http.MethodPost})
+			}
+			adminAuthz.SetResourceRoutes(routes)
 			ports = attachNavWritePorts(t, navImpl, db, projects)
 		},
 	})

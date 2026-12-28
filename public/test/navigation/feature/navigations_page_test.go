@@ -25,6 +25,15 @@ import (
 func renderNavigationsPage(t *testing.T, page func(*web.Ctx) (any, error), projectID, language string, perms map[string]bool) string {
 	t.Helper()
 	pageview.SetAdminPort(pageview.AdminPort{
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if method == "POST" && path == "/api/navigation/delete" {
+				return &pageview.Resource{Title: "删除"}
+			}
+			if method == "POST" && path == "/api/navigation/move" {
+				return &pageview.Resource{Title: "排序"}
+			}
+			return nil
+		},
 		CanAccess: func(_ *web.Ctx, _ string, _ string) bool { return len(perms) > 0 },
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
@@ -87,12 +96,8 @@ func TestNavigationsPageRenders(t *testing.T) {
 	for _, want := range []string{
 		`method="post" action="/api/navigation/move"`,
 		`name="dir" value="up"`,
-		`name="dir" value="up"`,
 		`name="dir" value="down"`,
-		// 按钮属性组合随「提交期间保持禁用」的 keep-disabled 约定演进过；
-		// 这里只钉住真正要守的：独立表单关联（渲染后 ID 已展开）。
-		`form="nav-up-`,
-		`form="nav-down-`,
+		`form="nav-move-`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("排序表单缺少 原生 POST 写声明 %q", want)

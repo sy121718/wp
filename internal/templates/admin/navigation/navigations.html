@@ -93,14 +93,14 @@
                     <td t:data-label="navColTarget|打开方式">{{targetLabel}}</td>
                     <td t:data-label="navColSort|排序">
                         {{if canMove}}
-                        <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-up-{{r.ID}}" class="btn btn-sm btn-icon" :disabled="r.First" t:title="navTitleUp|上移" t:aria-label="navTitleUp|上移">↑</button></span>
-                        <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-down-{{r.ID}}" class="btn btn-sm btn-icon" :disabled="r.Last" t:title="navTitleDown|下移" t:aria-label="navTitleDown|下移">↓</button></span>
+                        <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" :form='sprintf("nav-move-%v", r.ID)' name="dir" value="up" class="btn btn-sm btn-icon" :disabled="r.First" t:title="navTitleUp|上移" t:aria-label="navTitleUp|上移">↑</button></span>
+                        <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" :form='sprintf("nav-move-%v", r.ID)' name="dir" value="down" class="btn btn-sm btn-icon" :disabled="r.Last" t:title="navTitleDown|下移" t:aria-label="navTitleDown|下移">↓</button></span>
                         {{else}}
                         <span class="text-mute">—</span>
                         {{end}}
                     </td>
                     <td x-row-actions>
-                        <button x-if="canDelete" type="submit" form="nav-del-{{r.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden t="navActionDelete">删除</button>
+                        <button x-if="canDelete" type="submit" :form='sprintf("nav-del-%v", r.ID)' class="btn btn-sm btn-danger" data-requires-js hidden t="navActionDelete">删除</button>
                     </td>
                 </tr>
                 {{else}}
@@ -111,27 +111,18 @@
     </section>
 
     {{range _, r := .Rows}}
-    <div x-if="canMove" data-write-host>
+    <div x-if="canMove || canDelete" data-write-host>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        <form id="nav-up-{{r.ID}}" class="hidden-form" data-write
-              method="post" action="/api/navigation/move" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            <div data-write-result></div>
+        <form x-action method="post" action="/api/navigation/move" :id='sprintf("nav-move-%v", r.ID)'
+              hidden reload>
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="r.ID">
-            <input type="hidden" name="dir" value="up">
         </form>
-        <form id="nav-down-{{r.ID}}" class="hidden-form" data-write
-              method="post" action="/api/navigation/move" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            <div data-write-result></div>
-            <input type="hidden" name="projectId" :value="selectedProject">
+        <form x-if="canDelete" x-action method="post" :id='sprintf("nav-del-%v", r.ID)' action="/api/navigation/delete"
+              hidden reload :confirm='t("navDeleteAsk", "确定删除「{title}」？它的子菜单项会一并删除。", map("title", r.Title))'>
             <input type="hidden" name="id" :value="r.ID">
-            <input type="hidden" name="dir" value="down">
         </form>
     </div>
-    <form x-if="canDelete" x-action method="post" :id='sprintf("nav-del-%v", r.ID)' action="/api/navigation/delete"
-          hidden reload :confirm='t("navDeleteAsk", "确定删除「{title}」？它的子菜单项会一并删除。", map("title", r.Title))'>
-        <input type="hidden" name="id" :value="r.ID">
-    </form>
     {{end}}
     {{end}}
 </div>

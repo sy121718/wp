@@ -256,15 +256,9 @@ func TestNavigationUpdateMoveTemplateContract(t *testing.T) {
 	for _, want := range []string{
 		`method="post" action="/api/navigation/move"`,
 		`data-write`,
-		`name="dir"`,
 		`name="dir" value="up"`,
 		`name="dir" value="down"`,
-		`data-write-status`,
-
-		// 按钮用 form 属性驱动表格外的隐藏表单；属性组合随「提交期间保持禁用」的
-		// keep-disabled 约定演进过，这里只钉住真正要守的两件事：独立表单关联 + 原生态提交。
-		`form="nav-up-{{r.ID}}"`,
-		`form="nav-down-{{r.ID}}"`,
+		`:form='sprintf("nav-move-%v", r.ID)'`,
 	} {
 		if !strings.Contains(tpl, want) {
 			t.Fatalf("模板应含 %q", want)
@@ -285,11 +279,11 @@ func TestNavigationUpdateMoveTemplateContract(t *testing.T) {
 	}
 
 	forms := moveTemplateFormRe.FindAllString(tpl, -1)
-	if len(forms) != 2 {
-		t.Fatalf("应恰好两个声明了本端点的行内表单（up / down），实际 %d 个", len(forms))
+	if len(forms) != 1 {
+		t.Fatalf("上下移应共用一个表单，实际 %d 个", len(forms))
 	}
 	want := make([]string, 0, 3)
-	for _, key := range []string{"id", "dir", "projectId"} {
+	for _, key := range []string{"id", "projectId"} {
 		want = append(want, key)
 	}
 	sort.Strings(want)
