@@ -123,8 +123,8 @@
         <p class="form-hint" t="crtSeqTiming">首封从进入弃购起等待；后续每封从上一封实际被提供方接收起等待，不会集中补发。新运行首次发送另受24小时冷却约束。</p>
         {{range _, step := st.RecoverySteps}}{{if step.Key == "reminder"}}
         <fieldset class="form-field form-field--wide"><legend t="crtSeqFirst">首次提醒</legend>
-        <input x-field type="number" id="crt-first-delay" name="firstDelay" min="0" max="43200" :value="step.Minutes" required t:label="crtSeqDelay|发送前等待分钟">
-        <select x-field id="crt-first-template" name="firstTemplate" :value="step.TemplateKey" t:label="crtSetRecTpl|挽回邮件模板">
+        <input class="form-input" x-field type="number" id="crt-first-delay" name="firstDelay" min="0" max="43200" :value="step.Minutes" required t:label="crtSeqDelay|发送前等待分钟">
+        <select class="form-select" x-field id="crt-first-template" name="firstTemplate" :value="step.TemplateKey" t:label="crtSetRecTpl|挽回邮件模板">
             <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
         </select></fieldset>
         {{end}}{{end}}
@@ -132,8 +132,8 @@
         {{range _, step := st.RecoverySteps}}{{if step.Key == "followup"}}
         <fieldset class="form-field form-field--wide"><legend t="crtSeqFollow">再次跟进</legend>
         <input x-checkbox-field type="checkbox" name="followupEnabled" value="1" :checked="step.Enabled" t:label="crtSeqEnable|启用此步骤">
-        <input x-field type="number" id="crt-followup-delay" name="followupDelay" min="0" max="43200" :value="step.Minutes" required t:label="crtSeqDelay|发送前等待分钟">
-        <select x-field id="crt-followup-template" name="followupTemplate" :value="step.TemplateKey" t:label="crtSetRecTpl|挽回邮件模板">
+        <input class="form-input" x-field type="number" id="crt-followup-delay" name="followupDelay" min="0" max="43200" :value="step.Minutes" required t:label="crtSeqDelay|发送前等待分钟">
+        <select class="form-select" x-field id="crt-followup-template" name="followupTemplate" :value="step.TemplateKey" t:label="crtSetRecTpl|挽回邮件模板">
             <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
         </select></fieldset>
         {{end}}{{end}}
@@ -141,8 +141,8 @@
         {{range _, step := st.RecoverySteps}}{{if step.Key == "final"}}
         <fieldset class="form-field form-field--wide"><legend t="crtSeqFinal">最后跟进</legend>
         <input x-checkbox-field type="checkbox" name="finalEnabled" value="1" :checked="step.Enabled" t:label="crtSeqEnable|启用此步骤">
-        <input x-field type="number" id="crt-final-delay" name="finalDelay" min="0" max="43200" :value="step.Minutes" required t:label="crtSeqDelay|发送前等待分钟">
-        <select x-field id="crt-final-template" name="finalTemplate" :value="step.TemplateKey" t:label="crtSetRecTpl|挽回邮件模板">
+        <input class="form-input" x-field type="number" id="crt-final-delay" name="finalDelay" min="0" max="43200" :value="step.Minutes" required t:label="crtSeqDelay|发送前等待分钟">
+        <select class="form-select" x-field id="crt-final-template" name="finalTemplate" :value="step.TemplateKey" t:label="crtSetRecTpl|挽回邮件模板">
             <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
         </select></fieldset>
         {{end}}{{end}}

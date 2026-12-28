@@ -147,9 +147,11 @@
                 const row = document.createElement('div');
                 row.setAttribute('data-oia-sku-row', '');
                 const code = document.createElement('input');
+                code.className = 'form-input';
                 code.setAttribute('data-oia-sku-code', ''); code.value = line.skuCode; code.required = true;
                 code.setAttribute('aria-label', form.dataset.oiaSkuLabel || 'SKU');
                 const quantity = document.createElement('input');
+                quantity.className = 'form-input';
                 quantity.type = 'number'; quantity.min = '1'; quantity.step = '1'; quantity.value = String(line.qty); quantity.required = true;
                 quantity.setAttribute('data-oia-sku-qty', ''); quantity.setAttribute('aria-label', form.dataset.oiaColQty || 'Quantity');
                 code.disabled = !manual; quantity.disabled = !manual;

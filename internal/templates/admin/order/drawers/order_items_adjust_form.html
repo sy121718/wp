@@ -87,6 +87,6 @@
     </div>
     {{end}}
 
-    {{if canAccess("/admin/orders/items/adjust/custom", "POST")}}<label><input type="checkbox" data-vp-custom-mode data-custom-action="/admin/orders/items/adjust/custom"> <span t="buyManualMode">手工 SKU 构成（独立授权，将记录操作人和原因）</span></label>{{end}}
+    {{if canAccess("/admin/orders/items/adjust/custom", "POST")}}<label class="checkbox"><input type="checkbox" data-vp-custom-mode data-custom-action="/admin/orders/items/adjust/custom"> <span t="buyManualMode">手工 SKU 构成（独立授权，将记录操作人和原因）</span></label>{{end}}
     <textarea x-field t:label="odAdjReason|改单说明（可选）" wide class="form-textarea" id="oia-reason" name="reason" rows="2" maxlength="255"></textarea>
 </form>

@@ -60,7 +60,7 @@
                 </div>
                 <p class="form-hint" data-vp-selected hidden></p>
 
-                {{if canAccess("/admin/returns/create/custom", "POST")}}<label><input type="checkbox" data-vp-custom-mode data-custom-action="/admin/returns/create/custom"> <span t="buyManualMode">手工 SKU 构成（独立授权，将记录操作人和原因）</span></label>{{end}}
+                {{if canAccess("/admin/returns/create/custom", "POST")}}<label class="checkbox"><input type="checkbox" data-vp-custom-mode data-custom-action="/admin/returns/create/custom"> <span t="buyManualMode">手工 SKU 构成（独立授权，将记录操作人和原因）</span></label>{{end}}
             <div class="stack" data-vp-sku-lines data-vp-code-name="reshipSkuLineCode" data-vp-qty-name="reshipSkuLineQty" hidden>
                     <div class="action-row">
                         <strong t="odVpSkuLines">套餐组件（SKU × 每套件数）</strong>

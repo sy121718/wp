@@ -23,7 +23,7 @@
 <div class="form-grid">
 <input type="hidden" name="projectId" :value=".ProjectID">
 <input type="hidden" name="siteId" :value=".SiteID">
-<label class="form-field form-field--wide">
+<label class="checkbox form-field form-field--wide">
 <input type="checkbox" name="enabled" value="1" :checked=".Program.Enabled"> <span t="affEnable">启用推广计划</span>
 </label>
 <input x-field class="form-input" id="aff-rate" type="number" name="rateBP" min="0" max="10000" :value=".Program.RateBP" t:label="affRate|佣金万分比" required>
@@ -83,7 +83,7 @@
 <input type="hidden" name="currency" :value="balance.Currency">
 <input type="hidden" name="id" :value="balance.RequestID">
 <input x-field class="form-input" :id='"aff-ref-"+balance.RequestID' name="reference" maxlength="255" t:label="affReference|对账依据" required>
-<label>
+<label class="checkbox">
 <input type="checkbox" name="confirmed" value="1" required> <span t="affSettleNote">仅登记已核对的佣金，不发起打款；退款负调整将抵扣后续应付。</span>
 </label>
 <button type="submit" class="btn" t="affSettle">登记对账</button>

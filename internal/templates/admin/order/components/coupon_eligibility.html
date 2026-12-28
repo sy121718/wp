@@ -24,12 +24,12 @@
 <input x-field class="form-input" t:label="cpnMinQuantity|符合条件的商品最少件数" type="number" :id='sprintf("coupon-%s-min-quantity", prefix)' name="minimumQuantity" min="0" max="100000" step="1" :value="cp == nil ? 0 : cp.MinimumQuantity">
 <textarea x-field class="form-textarea" wide t:label="cpnEmails|可用客户邮箱" t:help="cpnEmailsHelp|每行一个邮箱，或以逗号分隔；留空表示不限制。" :id='sprintf("coupon-%s-emails", prefix)' name="allowedEmails" rows="3" maxlength="20000">{{if cp}}{{join(cp.AllowedEmails, "\n")}}{{end}}</textarea>
 <textarea x-field class="form-textarea" wide t:label="cpnExcludeMail|排除客户邮箱" :id='sprintf("coupon-%s-excluded-emails", prefix)' name="excludedEmails" rows="3" maxlength="20000">{{if cp}}{{join(cp.ExcludedEmails, "\n")}}{{end}}</textarea>
-<textarea x-field t:label="cpnCountries|适用收货国家 ISO 两位码" :id='sprintf("cpn-%s-countries",prefix)' name="countries" rows="2">{{if cp}}{{join(cp.Countries,"\n")}}{{end}}</textarea>
-<textarea x-field t:label="cpnProvinces|适用收货省份（国家码:省份代码或名称）" :id='sprintf("cpn-%s-provinces",prefix)' name="provinces" rows="2">{{if cp}}{{join(cp.Provinces,"\n")}}{{end}}</textarea>
-<textarea x-field t:label="cpnNoCountries|排除收货国家" :id='sprintf("cpn-%s-excludedCountries",prefix)' name="excludedCountries" rows="2">{{if cp}}{{join(cp.ExcludedCountries,"\n")}}{{end}}</textarea>
-<textarea x-field t:label="cpnNoProvinces|排除收货省份（国家码:省份）" :id='sprintf("cpn-%s-excludedProvinces",prefix)' name="excludedProvinces" rows="2">{{if cp}}{{join(cp.ExcludedProvinces,"\n")}}{{end}}</textarea>
-<label :for='sprintf("coupon-%s-registered",prefix)'><input :id='sprintf("coupon-%s-registered",prefix)' type="checkbox" name="registeredOnly" value="1" :checked="cp != nil && cp.RegisteredOnly"> <span t="cpnSignedOnly">仅已登录客户可用</span></label>
-<label :for='sprintf("coupon-%s-auto",prefix)'><input :id='sprintf("coupon-%s-auto",prefix)' type="checkbox" name="autoApply" value="1" :checked="cp != nil && cp.AutoApply"> <span t="cpnAutoApply">自动应用此券</span></label>
+<textarea class="form-textarea" x-field t:label="cpnCountries|适用收货国家 ISO 两位码" :id='sprintf("cpn-%s-countries",prefix)' name="countries" rows="2">{{if cp}}{{join(cp.Countries,"\n")}}{{end}}</textarea>
+<textarea class="form-textarea" x-field t:label="cpnProvinces|适用收货省份（国家码:省份代码或名称）" :id='sprintf("cpn-%s-provinces",prefix)' name="provinces" rows="2">{{if cp}}{{join(cp.Provinces,"\n")}}{{end}}</textarea>
+<textarea class="form-textarea" x-field t:label="cpnNoCountries|排除收货国家" :id='sprintf("cpn-%s-excludedCountries",prefix)' name="excludedCountries" rows="2">{{if cp}}{{join(cp.ExcludedCountries,"\n")}}{{end}}</textarea>
+<textarea class="form-textarea" x-field t:label="cpnNoProvinces|排除收货省份（国家码:省份）" :id='sprintf("cpn-%s-excludedProvinces",prefix)' name="excludedProvinces" rows="2">{{if cp}}{{join(cp.ExcludedProvinces,"\n")}}{{end}}</textarea>
+<label class="checkbox" :for='sprintf("coupon-%s-registered",prefix)'><input :id='sprintf("coupon-%s-registered",prefix)' type="checkbox" name="registeredOnly" value="1" :checked="cp != nil && cp.RegisteredOnly"> <span t="cpnSignedOnly">仅已登录客户可用</span></label>
+<label class="checkbox" :for='sprintf("coupon-%s-auto",prefix)'><input :id='sprintf("coupon-%s-auto",prefix)' type="checkbox" name="autoApply" value="1" :checked="cp != nil && cp.AutoApply"> <span t="cpnAutoApply">自动应用此券</span></label>
 </div>
 <p class="form-hint" t="cpnAutoHelp">未输入优惠码时，系统从符合资格的自动券中选取优惠最多的一张；输入的优惠码优先，同一订单不叠加多张券。</p>
 </section>

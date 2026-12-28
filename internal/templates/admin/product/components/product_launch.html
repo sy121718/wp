@@ -32,7 +32,7 @@
 
 {{block launchStep(key, title, target="", state="")}}
     <div :data-launch-step="key" :data-launch-target="target" :data-launch-state="state">
-        <button type="button" data-launch-pick aria-expanded="false">
+        <button type="button" class="btn" data-launch-pick aria-expanded="false">
             <span data-launch-title>{{title}}</span>
             <template x-switch="state">
                 <span x-case="ready" x-badge tone="success" t="pLaunchReady">已具备</span>

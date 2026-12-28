@@ -25,7 +25,7 @@
 <div class="form-grid">
 <input type="hidden" name="projectId" :value=".ProjectID">
 <input type="hidden" name="siteId" :value=".SiteID">
-<label class="form-field form-field--wide">
+<label class="checkbox form-field form-field--wide">
 <input type="checkbox" name="enabled" value="1" :checked=".Policy.Enabled"> <span t="loyEnable">启用购买奖励与兑换</span>
 </label>
 <input x-field class="form-input" id="loy-currency" name="currency" type="text" :value=".Policy.Currency" t:label="loyCurrency|奖励币种" required>

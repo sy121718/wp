@@ -84,12 +84,12 @@
                 <td x-row-actions>
                     <form x-if="step.CanRetry" x-action method="post" action="/admin/cart/abandoned/email" reload t:confirm="crtSeqRisk|已核对提供方记录？未知结果下再次发送可能产生重复邮件。">
                         <input type="hidden" name="projectId" :value=".ProjectID"><input type="hidden" name="snapshotId" :value="s.ID"><input type="hidden" name="runId" :value="run.ID"><input type="hidden" name="stepId" :value="step.ID"><input type="hidden" name="round" :value="step.Round"><input type="hidden" name="confirmed" value="true"><input type="hidden" name="decision" value="retry">
-                        <textarea x-field :id='sprintf("recovery-review-%s-retry",step.ID)' name="reviewNote" rows="2" maxlength="500" required t:label="crtSeqEvidence|核对依据"></textarea>
+                        <textarea class="form-textarea" x-field :id='sprintf("recovery-review-%s-retry",step.ID)' name="reviewNote" rows="2" maxlength="500" required t:label="crtSeqEvidence|核对依据"></textarea>
  <button type="submit" class="btn btn-sm" t="crtSeqRetry">核对后重试</button>
                     </form>
                     <form x-if="step.CanConfirm" x-action method="post" action="/admin/cart/abandoned/email" reload t:confirm="crtSeqAckAsk|已从提供方记录确认接收这封邮件？本操作不会再次发信。">
                         <input type="hidden" name="projectId" :value=".ProjectID"><input type="hidden" name="snapshotId" :value="s.ID"><input type="hidden" name="runId" :value="run.ID"><input type="hidden" name="stepId" :value="step.ID"><input type="hidden" name="round" :value="step.Round"><input type="hidden" name="confirmed" value="true"><input type="hidden" name="decision" value="accepted">
-                        <textarea x-field :id='sprintf("recovery-review-%s-accepted",step.ID)' name="reviewNote" rows="2" maxlength="500" required t:label="crtSeqEvidence|核对依据"></textarea>
+                        <textarea class="form-textarea" x-field :id='sprintf("recovery-review-%s-accepted",step.ID)' name="reviewNote" rows="2" maxlength="500" required t:label="crtSeqEvidence|核对依据"></textarea>
  <button type="submit" class="btn btn-sm" t="crtSeqConfirm">确认提供方接收</button>
                     </form>
                 </td>
