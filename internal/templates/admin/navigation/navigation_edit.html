@@ -12,14 +12,10 @@
 {{block topbarTitle()}}{{textOr(.Echo.Title, t("navHeading", "导航菜单"))}}{{end}}
 {{block body()}}
 {{f := .Echo}}
-{{siteID := textOr(f.SiteID, .SelectedSiteID ?? "")}}
-{{siteLabel := siteID}}
-{{range _, s := .Sites}}
-    {{if s.ID == siteID}}{{siteLabel = s.Name + " (" + s.Code + ")"}}{{end}}
-{{end}}
-{{backURL := "/admin/navigations?project=" + f.ProjectID + "&kind=" + f.Kind}}
-{{if siteID != ""}}{{backURL = backURL + "&siteId=" + siteID}}{{end}}
-{{updateAction := sprintf("/admin/navigations/update?project=%s&kind=%s&menu=%s", f.ProjectID, f.Kind, f.ID)}}
+{{siteID := f.SiteID}}
+{{backURL := queryURL("/admin/navigations", "project", f.ProjectID, "kind", f.Kind)}}
+{{if siteID != ""}}{{backURL = queryURL(backURL, "siteId", siteID)}}{{end}}
+{{updateAction := queryURL("/admin/navigations/update", "project", f.ProjectID, "kind", f.Kind, "menu", f.ID)}}
 
 <div class="stack">
     <header class="page-head">
@@ -61,7 +57,7 @@
         <div class="form-grid">
             <div x-if='siteID != ""' class="form-field">
                 <span class="form-label" t="siteFilterLabel">站点</span>
-                <p class="form-hint">{{siteLabel}}</p>
+                <p class="form-hint">{{if .Site ?? nil}}{{.Site.Name}} ({{.Site.Code}}){{else}}{{siteID}}{{end}}</p>
             </div>
             <input x-field t:label="navFieldTitle|菜单文字" class="form-input" type="text" id="nav-edit-title" name="title" :value='f.Title' required>
             <input x-field t:label="navFieldPath|链接" class="form-input" type="text" id="nav-edit-path" name="path" :value='f.Path' required>
@@ -77,7 +73,7 @@
 
     <section x-if=".PanelAvail" class="card card-body">
         <h2 t="navPanelLabel">悬浮面板（超级菜单）</h2>
-        <form x-write method="post" id="nav-edit-panel-form" :action='sprintf("/admin/navigations/panel?project=%s&kind=%s&menu=%s", f.ProjectID, f.Kind, f.ID)' reload bare t:saveLabel="navPanelSave|保存面板" :allowed="true">
+        <form x-write method="post" id="nav-edit-panel-form" :action='queryURL("/admin/navigations/panel", "project", f.ProjectID, "kind", f.Kind, "menu", f.ID)' reload bare t:saveLabel="navPanelSave|保存面板" :allowed="true">
             <input type="hidden" name="projectId" :value="f.ProjectID">
             <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
             <input type="hidden" name="kind" :value="f.Kind">
@@ -110,7 +106,7 @@
             <button data-requires-js hidden type="submit" class="btn btn-sm" t="navPanelCreate">新建面板块并编辑</button>
         </form>
         {{if f.PanelBlockID != ""}}
-        <a class="btn btn-sm" :href='sprintf("/workbench/block/preview?id=%s&editor=1", f.PanelBlockID)' target="_blank" rel="noopener" t="navPanelPreview">预览面板</a>
+        <a class="btn btn-sm" :href='queryURL("/workbench/block/preview", "id", f.PanelBlockID, "editor", "1")' target="_blank" rel="noopener" t="navPanelPreview">预览面板</a>
         {{end}}
     </section>
 </div>

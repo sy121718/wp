@@ -301,6 +301,9 @@ func adminItemOf(e *commentmodel.Entity, names map[uint64]string) commentdto.Adm
 		rating = &r
 	}
 	item := commentdto.AdminItem{
+		CanApprove:       e.Status != commentenums.StatusApproved,
+		CanReject:        e.Status != commentenums.StatusRejected,
+		CanMarkSpam:      e.Status != commentenums.StatusSpam,
 		ID:               e.ID,
 		Body:             e.Body,
 		EntityType:       e.EntityType,

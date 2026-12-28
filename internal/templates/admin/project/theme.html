@@ -12,9 +12,9 @@
 
 {{selectedProject := .SelectedProject}}
 {{canCreate := canAccess("/api/theme/create", "POST")}}
-{{canUpdate := canAccess("/api/theme/update", "POST")}}
+{{canListSites := canAccess("/api/sites/list", "GET")}}
 {{canDelete := canAccess("/api/theme/delete", "POST")}}
-{{hasActions := canUpdate || canDelete}}
+{{hasActions := canListSites || canDelete}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
     {* 页头恒渲染（含「还没有工程」时）——「没有工程」是主区的一种状态，不是另一张页面：
@@ -76,15 +76,14 @@
                 </td></tr>
                 {{else}}
                 <tr x-for="theme in .Themes">
-                    <td t:data-label="themeColName|名称"><a class="row-title-link" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}"><strong>{{theme.Name}}</strong></a></td>
+                    <td t:data-label="themeColName|名称"><a class="row-title-link" t:title="themeActionCfg|设置" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}"><strong>{{theme.Name}}</strong></a></td>
                     <td t:data-label="themeColStatus|状态">
                         <span x-badge tone="mute" t="themeSkinPreset">皮肤样板</span>
                     </td>
                     <td class="text-mute text-sm" t:data-label="themeCreatedAt|创建时间">{{theme.CreatedAt}}</td>
                     <td class="text-mute text-sm" t:data-label="themeUpdatedAt|更新时间">{{theme.UpdatedAt}}</td>
                     <td x-row-actions>
-                        <a x-if="canUpdate" class="btn btn-sm" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}" t="themeActionCfg">设置</a>
-                        <a class="btn btn-sm" :href='"/admin/sites?projectId=" + theme.ProjectID' t="themeUseForSite">用作本站外观</a>
+                        <a x-if="canListSites" class="btn btn-sm" :href='queryURL("/admin/sites", "projectId", theme.ProjectID)' t="themeUseForSite">用作本站外观</a>
                         {{if canDelete}}<button type="submit" form="theme-del-{{theme.ID}}" class="btn btn-sm btn-danger" t="themeActDelete">删除</button>{{end}}
                     </td>
                 </tr>
@@ -94,7 +93,7 @@
 
     {* 行内表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套在 <td> 里）。 *}
     {{if canDelete}}
-    <form x-for="theme in .Themes" data-write id="theme-del-{{theme.ID}}" method="post" :action='sprintf("/admin/themes/delete?project=%s", theme.ProjectID)' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
+    <form x-for="theme in .Themes" data-write id="theme-del-{{theme.ID}}" method="post" :action='queryURL("/admin/themes/delete", "project", theme.ProjectID)' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
           data-confirm="{{t("themeDelPrefix", "确定删除皮肤「")}}{{theme.Name}}{{t("themeDelSuffix", "」？")}}{{t("thmDelSkinNote", "删除皮肤样板不会影响已经拷贝该外观的站点。") }}">
         {{csrfField()}}
         <input type="hidden" name="id" :value="theme.ID">
@@ -107,7 +106,7 @@
     {* 抽屉表单：字段容器用通用的 .form-row（等宽自动列数 + 窄屏堆叠），不写页面级 CSS。
         无工程时不渲染：表单的 projectId 会是空值，提交必然失败（入口条件同上）。 *}
     <template id="tpl-theme-create">
-        <form x-drawer method="post" id="theme-create-form" :action='sprintf("/admin/themes/create?project=%s", selectedProject)' t:saveLabel="uiActionSave|保存" t:cancelLabel="uiActionCancel|取消">
+        <form x-drawer method="post" id="theme-create-form" :action='queryURL("/admin/themes/create", "project", selectedProject)' t:saveLabel="uiActionSave|保存" t:cancelLabel="uiActionCancel|取消">
             <input type="hidden" name="projectId" :value="selectedProject">
             <div class="form-row">
                 <input x-field t:label="themeNameLabel|主题名称" class="form-input" id="theme-create-name" type="text" name="name" t:placeholder="themeNameHint|主题名称，如：春季促销版" required>

@@ -46,7 +46,7 @@
                         <input type="hidden" name="domain" :value="d.Domain">
                         <button class="btn btn-sm" type="submit" t="sitesCheckDns">检测解析</button>
                     </form>
-                    <form x-if='d.VerifyStatus != "verified"' x-action method="post" action="/admin/sites/domains/verify" reload>
+                    <form x-if='d.CanVerify' x-action method="post" action="/admin/sites/domains/verify" reload>
                         <input type="hidden" name="projectId" :value="d.ProjectID">
                         <input type="hidden" name="siteId" :value="d.SiteID">
                         <input type="hidden" name="domain" :value="d.Domain">
@@ -61,7 +61,7 @@
                     </form>
                 </div>
             </div>
-            <div x-if='d.VerifyStatus != "verified" && d.VerifyToken' class="sites-dns-guide">
+            <div x-if='d.CanVerify' class="sites-dns-guide">
                 <div class="sites-dns-guide-title" t="sitesTxtGuide">请在 DNS 服务商添加以下 TXT 记录后再点「检测解析」或「验证 DNS」：</div>
                 <div class="sites-dns-row">
                     <span class="sites-dns-label" t="sitesTxtHost">主机记录</span>

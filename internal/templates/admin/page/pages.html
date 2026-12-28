@@ -13,7 +13,7 @@
 {{canEdit := canAccess("/api/page/draft/save", "POST")}}
 {{canViewDetail := canAccess("/api/page/detail")}}
 {{canReadInbox := canAccess("/admin/pages/form-inbox")}}
-{{canTranslate := canAccess("/api/translations/save", "POST")}}
+{{canTranslate := canAccess("/api/translations/save", "POST") && canAccess("/api/translations/list", "GET")}}
 {{canBulk := canDelete || canPublish}}
 {{hasActions := canEdit || canReadInbox || canTranslate || canDelete}}
 {{selectedProject := .["SelectedProject"]}}
@@ -63,12 +63,14 @@
                     <option value="draft" t="pgListDraft">草稿</option>
                 </select>
                 {{if langFilter}}
-                <select x-field filter t:label="pgListFltLang|语言" class="form-select" id="lang-filter" name="lang">
+                <select x-field filter t:label="pgListFltLang|语言" class="form-select" id="lang-filter" name="lang" :value="selectedLang">
                         <option value="" t="pgListLangAll">全部语言</option>
-                        <option x-for="o in .LangOptions" :value="o.Value" :selected="o.Active">{{o.Label}}</option>
+                        <option x-for="lang in .LangOptions" :value="lang">{{lang}}</option>
                     </select>
-                <select x-field filter t:label="pgListLangState|产出状态" class="form-select" id="lang-state-filter" name="state">
-                        <option x-for="o in .LangStateOptions" :value="o.Value" :selected="o.Active">{{t(o.Key, o.Fallback)}}</option>
+                <select x-field filter t:label="pgListLangState|产出状态" class="form-select" id="lang-state-filter" name="state" :value=".SelectedState">
+                        <option value="published" t="pgLangsPub">已发布</option>
+                        <option value="draft" t="pgLangsDraft">未发布</option>
+                        <option value="excluded" t="pgLangsExcl">已排除（不产出）</option>
                     </select>
                 {{end}}
                 <a x-filter-reset :href='route("admin.page.index", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
@@ -88,7 +90,7 @@
             {{end}}
         </template>
         {{if canBulk}}
-        <form data-write method="post" :action='canDelete ? sprintf("/admin/pages/bulk-delete?project=%s", selectedProject) : sprintf("/admin/pages/bulk-publish?project=%s", selectedProject)' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form data-write method="post" :action='canDelete ? queryURL("/admin/pages/bulk-delete", "project", selectedProject) : queryURL("/admin/pages/bulk-publish", "project", selectedProject)' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <div id="page-bulk-result" data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
@@ -96,7 +98,7 @@
             <div x-bulk-bar>
                 {{if canPublish}}
                 <button x-bulk-btn type="submit" class="btn btn-sm btn-primary" data-write-reload
-                         :formaction='sprintf("/admin/pages/bulk-publish?project=%s", selectedProject)' data-write-target="#page-bulk-result" data-write-swap="innerHTML"
+                         :formaction='queryURL("/admin/pages/bulk-publish", "project", selectedProject)' data-write-target="#page-bulk-result" data-write-swap="innerHTML"
                         t:confirm="pgBulkPubAsk|发布选中的页面到全部启用语言？" t="pgBulkPub">批量发布</button>
                 {{end}}
                 {{if canDelete}}
@@ -155,32 +157,24 @@
                         {{else}}<span x-badge tone="mute" t="pgListDraft">草稿</span>{{end}}
                         {{if (p.LangScope ?? "") != ""}}
                         {{langBadge := "mute"}}{{if p.LangScope == "excluded"}}{{langBadge = "warn"}}{{else if p.LangScope == "published"}}{{langBadge = "ok"}}{{end}}
-                        <span x-badge :tone="langBadge">{{selectedLang + " · " + t(p.LangStatusKey, p.LangStatusFb)}}</span>
+                        <span x-badge :tone="langBadge">{{selectedLang}} · {{if p.LangScope == "excluded"}}{{t("pgLangsExcl", "已排除（不产出）")}}{{else if p.LangScope == "published"}}{{t("pgLangsPub", "已发布")}}{{else}}{{t("pgLangsDraft", "未发布")}}{{end}}</span>
                         {{end}}
                     </td>
                     <td t:data-label="pgListColVer|草稿版本">v{{p.Version}}</td>
                     <td class="text-mute text-sm" t:data-label="pgListUpdatedAt|更新时间">{{dateTime(p.UpdatedAt)}}</td>
                     <td x-row-actions>
                         {{if canEdit}}
-                        <a class="btn btn-sm" :href='sprintf("/workbench?id=%s", p.ID)' t="pgListActEdit">编辑</a>
+                        <a class="btn btn-sm" :href='queryURL("/workbench", "id", p.ID)' t="pgListActEdit">编辑</a>
                         <a class="btn btn-sm btn-ghost" target="_blank" rel="noopener"
                            :href='selectedLang != "" ? queryURL("/workbench/preview", "id", p.ID, "lang", selectedLang) : queryURL("/workbench/preview", "id", p.ID)'
                            t:title="pgListDraft|草稿" t="wbActionPreview">预览</a>
                         {{end}}
-                        {{openPath := ""}}
-                        {{if p.Active && p.ActivePath != ""}}{{openPath = p.ActivePath}}{{end}}
-                        {{if selectedLang != ""}}
-                            {{openPath = ""}}
-                            {{range _, pub := p.Publications}}
-                                {{if pub.Lang == selectedLang && pub.ActivePath != ""}}{{openPath = pub.ActivePath}}{{end}}
-                            {{end}}
-                        {{end}}
-                        <a x-if='openPath != ""' class="btn btn-sm btn-ghost" :href="openPath" target="_blank" rel="noopener" t:title="pgListActLive|线上" t="pgListActOpen">打开页面</a>
-                        {{if openPath != "" && canReadInbox}}
-                        <a class="btn btn-sm btn-ghost" :href='sprintf("/admin/pages/form-inbox?pageId=%s&locale=%s", p.ID, selectedLang)' t="formInbox">表单收件</a>
+                        <a x-if='p.LivePath != ""' class="btn btn-sm btn-ghost" :href="p.LivePath" target="_blank" rel="noopener" t:title="pgListActLive|线上" t="pgListActOpen">打开页面</a>
+                        {{if p.LivePath != "" && canReadInbox}}
+                        <a class="btn btn-sm btn-ghost" :href='queryURL("/admin/pages/form-inbox", "pageId", p.ID, "locale", selectedLang)' t="formInbox">表单收件</a>
                         {{end}}
                         {{if canTranslate}}
-                        <a x-if='canAccess("/api/translations/list", "GET")' class="btn btn-sm btn-ghost" href="{{ route("admin.l10n.translationsEdit", "projectId", p.ProjectID, "type", "page", "entityId", p.ID) }}" t="pgListActionTrs">多语言</a>
+                        <a class="btn btn-sm btn-ghost" href="{{ route("admin.l10n.translationsEdit", "projectId", p.ProjectID, "type", "page", "entityId", p.ID) }}" t="pgListActionTrs">多语言</a>
                         {{end}}
                         {{if canDelete}}
                         <button type="submit" form="page-del-{{p.ID}}" class="btn btn-sm btn-danger" t="uiActionDelete">删除</button>
@@ -194,7 +188,7 @@
     </section>
 
     {{range _, p := .Pages}}
-    <form x-if="canDelete" data-write id="page-del-{{p.ID}}" class="hidden-form" method="post" :action='sprintf("/admin/pages/delete?project=%s", selectedProject)' data-write-target="result" data-write-swap="innerHTML" data-write-reload
+    <form x-if="canDelete" data-write id="page-del-{{p.ID}}" class="hidden-form" method="post" :action='queryURL("/admin/pages/delete", "project", selectedProject)' data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{t("pgDelPrefix", "确定删除页面「")}}{{p.DraftPath}}{{t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}">
         {{csrfField()}}
         <input type="hidden" name="id" :value="p.ID">

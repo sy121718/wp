@@ -4,14 +4,14 @@
 {{block body()}}
 {{selectedProject := .Scope.ProjectID}}
 {{defaultID := .DefaultTemplateID}}
-{{cancelHref := "/admin/content-templates?project=" + selectedProject + "&entityType=product"}}
+{{cancelHref := queryURL("/admin/content-templates", "project", selectedProject, "entityType", "product")}}
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
             {{if .Product.ID != ""}}
             <a class="btn btn-ghost" href="{{ route("admin.product.template", "project", selectedProject, "product", .Product.ID) }}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
             {{else}}
-            <a class="btn btn-ghost" :href='sprintf("/admin/content-templates?project=%s&entityType=product", selectedProject)'>← {{ t("tplManageList", "管理模板") }}</a>
+            <a class="btn btn-ghost" :href="cancelHref">← {{ t("tplManageList", "管理模板") }}</a>
             {{end}}
         </div>
     </header>

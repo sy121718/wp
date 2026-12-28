@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"go_wp/internal/builder/publish"
+	pagedto "go_wp/internal/module/page/dto"
 	pagemodel "go_wp/internal/module/page/model"
 )
 
@@ -67,5 +68,19 @@ func TestPlanHasExcludedLang(t *testing.T) {
 	}
 	if planHasExcludedLang(plan, nil) {
 		t.Fatal("没有排除项时不该触发重冻")
+	}
+}
+
+func TestPageListLanguageScope(t *testing.T) {
+	req, filtered := PageListFilter(&pagedto.PageListQueryReq{State: "draft"}, "p", "", "", "")
+	if filtered || req.Lang != "" || req.LangState != "draft" {
+		t.Fatalf("未指定语言时只回显状态，不能过滤页面 %+v", req)
+	}
+	path, id := "/zh/about", "artifact"
+	pages := []pagedto.PageResp{{ActivePath: &path, ActiveArtifactID: &id, Publications: []pagedto.PagePublicationResp{{Lang: "en", ActivePath: "/en/about"}}}}
+	for _, tc := range []struct{ lang, path string }{{"", path}, {"en", "/en/about"}, {"fr", ""}} {
+		if got := PageListRows(pages, tc.lang)[0].LivePath; got != tc.path {
+			t.Errorf("语言 %q 得到 %q，想要 %q", tc.lang, got, tc.path)
+		}
 	}
 }

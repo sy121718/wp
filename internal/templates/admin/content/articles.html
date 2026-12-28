@@ -205,7 +205,7 @@
            单页或空数据时 handler 交出的 Pagination 事实 HasPagination 为假，片段自然不渲染。
            位置抄 product_tags.html：在表格滚动容器与批量表单**之外**、list-card 之内 ——
            放进 .table-scroll 会跟着表格横向滚走，放进 <form> 会被批量勾选一起提交。 *}
-        <nav x-pagination :page='.["Pagination"]' :path='sprintf("/admin/articles?%s", (.FilterQuery ?? ""))'></nav>
+        <nav x-pagination :page='.["Pagination"]' :path='withQuery("/admin/articles", .FilterQuery ?? "")'></nav>
 
     </section>
 
@@ -215,11 +215,11 @@
     <form x-if="!.Empty && canBulkPublish" data-write id="articles-bulk-publish" class="hidden-form" method="post" action="/admin/articles/bulk-publish"
           data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
           data-write-include="articles-bulk-ids" data-write-reload>{{csrfField()}}</form>
-    <form x-if="!.Empty && canDelete" data-write id="articles-bulk-delete" class="hidden-form" method="post" :action='sprintf("/admin/articles/bulk-delete?%s", (.FilterQuery ?? ""))'
+    <form x-if="!.Empty && canDelete" data-write id="articles-bulk-delete" class="hidden-form" method="post" :action='withQuery("/admin/articles/bulk-delete", .FilterQuery ?? "")'
           data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
           data-write-include="articles-bulk-ids" data-write-reload>{{csrfField()}}</form>
     <form x-if="!.Empty && canUpdate" data-write id="articles-bulk-cat" class="hidden-form" method="post"
-          :action='sprintf("/admin/articles/bulk-category?%s", (.FilterQuery ?? ""))'
+          :action='withQuery("/admin/articles/bulk-category", .FilterQuery ?? "")'
           data-write-target="result" data-write-swap="innerHTML"
           data-write-include="articles-bulk-ids:ids" data-write-reload
           t:data-confirm="artBulkCatAsk|把选中的文章改为所选分类？">
@@ -230,7 +230,7 @@
 
     {* 行内删除表单放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。 *}
     {{if !.Empty && canDelete}}
-    <form x-for="r in rows" data-write id="article-del-{{r.ID}}" class="hidden-form" method="post" :action='sprintf("/admin/articles/delete?%s", (.FilterQuery ?? ""))' data-write-target="result" data-write-swap="innerHTML" data-write-reload
+    <form x-for="r in rows" data-write id="article-del-{{r.ID}}" class="hidden-form" method="post" :action='withQuery("/admin/articles/delete", .FilterQuery ?? "")' data-write-target="result" data-write-swap="innerHTML" data-write-reload
           t:data-confirm="artsDelConfirm|删除这篇文章？引用它的页面会在下次构建时失去内容。">
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="r.ProjectID">

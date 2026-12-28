@@ -11,6 +11,7 @@ import (
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
+	navigationservice "go_wp/internal/module/navigation/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
@@ -110,23 +111,13 @@ func (h *Handle) NavigationEditPage(c *web.Ctx) (any, error) {
 		panelID = *item.PanelBlockID
 	}
 	blocks, panelAvail := h.loadPanelBlockOptions(ctx, projectID)
-	projects, err := h.projects.List(ctx)
-	if err != nil {
-		return nil, err
-	}
 	sites, err := h.listProjectSites(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	siteID := strings.TrimSpace(item.SiteID)
-	if siteID == "" {
-		siteID = strings.TrimSpace(query.SiteID)
-	}
-
+	siteID, site := navigationservice.EditSite(projectID, item.SiteID, query.SiteID, sites)
 	return &navigationdto.NavigationEditPageResp{
-		Projects:       projects,
-		Sites:          sites,
-		SelectedSiteID: siteID,
+		Site: site,
 		Echo: navigationdto.NavigationEditEcho{
 			ID: item.ID, ProjectID: projectID, SiteID: siteID, Kind: kind, Title: item.Title,
 			Path: item.Path, Target: item.Target, UpdatedAt: item.UpdatedAt,

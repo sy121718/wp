@@ -7,6 +7,7 @@
 {{end}}
 
 {{block launchPanel(project, product, next)}}
+<link rel="stylesheet" :href='assetURL("/static/css/product-launch.css")'>
 <div data-product-launch :data-project="project" :data-product="product" :data-next="next">
     <button type="button" class="btn btn-sm" data-launch-open aria-controls="ai-fab-panel" t="pLaunchStart">AI 上线向导</button>
     <template data-launch-panel>

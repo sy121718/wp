@@ -68,6 +68,9 @@ type CommentOptionResp struct {
 }
 
 type AdminItem struct {
+	CanApprove       bool `json:"-"`
+	CanReject        bool `json:"-"`
+	CanMarkSpam      bool `json:"-"`
 	ID               int64
 	Body             string
 	EntityType       string

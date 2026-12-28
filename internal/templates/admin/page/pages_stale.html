@@ -71,7 +71,7 @@
                         <button type="submit" form="stale-rebuild-{{p.ID}}" class="btn btn-sm btn-primary" t="pgStaleRowBtn">重新构建</button>
                         {{end}}
                         {{if canEdit}}
-                        <a class="btn btn-sm" :href='sprintf("/workbench?id=%s", p.ID)' t="pgListActEdit">编辑</a>
+                        <a class="btn btn-sm" :href='queryURL("/workbench", "id", p.ID)' t="pgListActEdit">编辑</a>
                         {{end}}
                     </td>
                 </tr>

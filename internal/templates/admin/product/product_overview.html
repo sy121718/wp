@@ -46,7 +46,7 @@
                     <label class="sr-only" for="poOv-to" t="uiFilterTo">结束日期</label>
                     <input type="hidden" name="preset" value="custom" data-wb-preset-value>
                     <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
-                    <a class="btn btn-sm btn-ghost" :href='base + "?project=" + selectedProject' t="uiFilterReset">重置</a>
+                    <a class="btn btn-sm btn-ghost" :href='queryURL(base, "project", selectedProject)' t="uiFilterReset">重置</a>
                 </div>
             </div>
             {* 换时间窗时保留当前维度表现维度与「只看新品」状态。 *}

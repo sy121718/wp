@@ -179,3 +179,16 @@ func TestSiteStateActions(t *testing.T) {
 		}
 	}
 }
+
+func TestDomainVerificationRequired(t *testing.T) {
+	for _, tc := range []struct {
+		status, state, token string
+		want                 bool
+	}{
+		{"pending", "pending", "token", true}, {"pending", "retry", "token", true}, {"verified", "applied", "token", false}, {"pending", "revoked", "token", false}, {"disabled", "pending", "token", false}, {"pending", "pending", "", false},
+	} {
+		if got := domainNeedsVerification(tc.status, tc.state, tc.token); got != tc.want {
+			t.Errorf("域名验证条件 %+v 实际 %t", tc, got)
+		}
+	}
+}

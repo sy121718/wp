@@ -313,7 +313,7 @@ func TestDeleteDraftSiteReloadsAndVerifyClearsRetry(t *testing.T) {
 		t.Fatal("TXT 不匹配应返回错误")
 	}
 	domains, err := svc.ListSiteDomains(ctx, p.ID, site.ID)
-	if err != nil || len(domains) != 1 || domains[0].ApplyState != projectdto.DomainApplyRetry || domains[0].LastError == "" {
+	if err != nil || len(domains) != 1 || !domains[0].CanVerify || domains[0].ApplyState != projectdto.DomainApplyRetry || domains[0].LastError == "" {
 		t.Fatalf("失败后应写入 retry 与 last_error，实得 %+v (%v)", domains, err)
 	}
 	token := domains[0].VerifyToken
@@ -326,7 +326,13 @@ func TestDeleteDraftSiteReloadsAndVerifyClearsRetry(t *testing.T) {
 	if err != nil || len(domains) != 1 {
 		t.Fatalf("读取域名失败: %+v %v", domains, err)
 	}
-	if domains[0].VerifyStatus != projectdto.DomainVerifyVerified || domains[0].ApplyState != projectdto.DomainApplyApplied || domains[0].LastError != "" {
+	if err := svc.VerifyDomainDNS(ctx, p.ID, site.ID, "clean.example.org", func(context.Context, string) ([]string, error) {
+		t.Fatal("已验证的当前归属不应重复查询 DNS")
+		return nil, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if domains[0].CanVerify || domains[0].VerifyStatus != projectdto.DomainVerifyVerified || domains[0].ApplyState != projectdto.DomainApplyApplied || domains[0].LastError != "" {
 		t.Fatalf("验证成功后应清除错误并退出 retry，实得 %+v", domains[0])
 	}
 	beforeDelete := reloads

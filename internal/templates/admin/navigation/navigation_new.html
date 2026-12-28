@@ -10,8 +10,8 @@
 {{selectedProject := .SelectedProject}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{kind := .Kind}}
-{{backURL := "/admin/navigations?project=" + selectedProject + "&kind=" + kind}}
-{{if selectedSiteID != ""}}{{backURL = backURL + "&siteId=" + selectedSiteID}}{{end}}
+{{backURL := queryURL("/admin/navigations", "project", selectedProject, "kind", kind)}}
+{{if selectedSiteID != ""}}{{backURL = queryURL(backURL, "siteId", selectedSiteID)}}{{end}}
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">

@@ -621,7 +621,7 @@ func (s *Service) ListPaged(ctx context.Context, req *pagedto.ListReq) (*paginat
 	}
 	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
 	statuses := utils.MergeTrimmed(req.Status, req.Statuses, utils.Lower())
-	if strings.TrimSpace(req.Lang) != "" || strings.TrimSpace(req.LangState) != "" || req.ActionTargetsOnly {
+	if strings.TrimSpace(req.Lang) != "" || req.ActionTargetsOnly {
 		// 语言与发布范围需要逐行核对。全部条件生效后再切页，不能预先按请求页截断。
 		scope := *req
 		scope.Page, scope.Limit, scope.Keyword = 0, 0, ""
@@ -886,7 +886,7 @@ func previewValidationProblem(page *builder.Page) error {
 // PageListFilter 工程和主题用于限定查询范围，不单独计作列表筛选。
 func PageListFilter(q *pagedto.PageListQueryReq, projectID, siteID, themeID, selectedLang string) (*pagedto.ListReq, bool) {
 	f := &pagedto.ListReq{
-		ProjectID: projectID, SiteID: siteID, ThemeID: themeID, Lang: q.Lang, LangState: q.State,
+		ProjectID: projectID, SiteID: siteID, ThemeID: themeID, Lang: selectedLang, LangState: pageenums.LangStatusParse(q.State, pageenums.LangStatusPublished),
 		Keyword: strings.TrimSpace(q.Keyword), Statuses: utils.MergeTrimmed(q.Status, q.Statuses, utils.Lower()),
 		Page: q.Page, Limit: q.Limit,
 	}
@@ -894,4 +894,44 @@ func PageListFilter(q *pagedto.PageListQueryReq, projectID, siteID, themeID, sel
 		f.Status = f.Statuses[0]
 	}
 	return f, siteID != "" || selectedLang != "" || f.Keyword != "" || len(f.Statuses) > 0
+}
+
+// PageListLanguages 统一回显和实际查询的语言，未启用语言不参与过滤。
+func PageListLanguages(langs []string, raw string) ([]string, string) {
+	langs = utils.MergeTrimmed("", langs)
+	if len(langs) <= 1 {
+		return nil, ""
+	}
+	want := strings.TrimSpace(raw)
+	for _, lang := range langs {
+		if strings.EqualFold(lang, want) {
+			return langs, lang
+		}
+	}
+	return langs, ""
+}
+
+// PageListRows 选择当前语言已发布的路径。缺少对应产物时不可回退到其他语言。
+func PageListRows(pages []pagedto.PageResp, lang string) []pagedto.PageRowResp {
+	rows := make([]pagedto.PageRowResp, len(pages))
+	for i, p := range pages {
+		row := pagedto.PageRowResp{
+			ID: p.ID, ProjectID: p.ProjectID, Kind: p.Kind, DraftPath: p.DraftPath, Active: p.ActiveArtifactID != nil,
+			Staged: p.StagedArtifactID != nil, Stale: p.Stale, Version: p.DraftVersion, UpdatedAt: p.UpdatedAt, LangScope: p.LangStatus,
+		}
+		if lang == "" {
+			if row.Active && p.ActivePath != nil {
+				row.LivePath = *p.ActivePath
+			}
+		} else {
+			for _, pub := range p.Publications {
+				if pub.Lang == lang && pub.ActivePath != "" {
+					row.LivePath = pub.ActivePath
+					break
+				}
+			}
+		}
+		rows[i] = row
+	}
+	return rows
 }

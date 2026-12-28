@@ -67,6 +67,7 @@ type SiteResp struct {
 
 // SiteDomainResp 是站点域名只读响应（附带 domain_claims 实时状态）。
 type SiteDomainResp struct {
+	CanVerify     bool       `json:"-"`
 	Domain        string     `json:"domain"`
 	ProjectID     string     `json:"projectId"`
 	SiteID        string     `json:"siteId"`

@@ -100,7 +100,7 @@
         </dl>
         <div class="action-row">
             <a class="btn btn-ghost" href="{{ route("admin.product.template", "project", selectedProject, "product", p.ID) }}" t="pdManageTpl">发布设置与模板</a>
-            <a class="btn btn-ghost" :href='sprintf("/admin/content-templates?project=%s&entityType=product", selectedProject)' t="pdManageTplList">管理模板</a>
+            <a class="btn btn-ghost" :href='queryURL("/admin/content-templates", "project", selectedProject, "entityType", "product")' t="pdManageTplList">管理模板</a>
             <a class="btn btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", p.Slug) }}" t="pPubTitle">发布记录</a>
         </div>
     </section>

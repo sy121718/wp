@@ -14,7 +14,7 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 		Sites: []projectdto.SiteResp{{
 			ID: "site-a", ProjectID: "project-a", Name: "演示站", Status: "draft", DefaultLang: "zh-CN",
 			CanActivate: true, CanSetDefault: true, CanDeleteDraft: true,
-			Domains: []projectdto.SiteDomainResp{{SiteID: "site-a", ProjectID: "project-a", Domain: "store.example.com"}},
+			Domains: []projectdto.SiteDomainResp{{SiteID: "site-a", ProjectID: "project-a", Domain: "store.example.com", CanVerify: true, VerifyToken: "dns-test"}},
 		}},
 	})
 	set := groupDSet(t)
@@ -114,6 +114,13 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 			t.Fatalf("域名管理抽屉缺少 %q", want)
 		}
 	}
+	site := domData["Site"].(projectdto.SiteResp)
+	site.Domains[0].CanVerify = false
+	verified, err := render(t, set, "admin/project/drawers/site_domains.html", domData)
+	if err != nil || strings.Contains(verified, `action="/admin/sites/domains/verify"`) || strings.Contains(verified, "dns-test") || !strings.Contains(verified, `action="/admin/sites/domains/check"`) {
+		t.Fatalf("无需验证时应仅保留检测与管理动作 %v", err)
+	}
+	site.Domains[0].CanVerify = true
 	domData["resource"] = postResources()
 	denied, err := render(t, set, "admin/project/drawers/site_domains.html", domData)
 	if err != nil {

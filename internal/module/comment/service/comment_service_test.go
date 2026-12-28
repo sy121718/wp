@@ -9,6 +9,7 @@ import (
 	commentcontract "go_wp/internal/module/comment/contract"
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
+	commentmodel "go_wp/internal/module/comment/model"
 	"go_wp/pkg/facing"
 )
 
@@ -255,5 +256,19 @@ func TestNormalizeRatingOnlyAllowedForTopLevelProduct(t *testing.T) {
 	}
 	if _, err := normalizeRating(&r5, "product", &parent); err == nil || err.Error() != commentenums.ErrRatingInvalid {
 		t.Fatalf("回复评论评分必须被拒，实际 err=%v", err)
+	}
+}
+
+func TestReviewActions(t *testing.T) {
+	for _, tc := range []struct {
+		status                string
+		approve, reject, spam bool
+	}{
+		{"pending", true, true, true}, {"approved", false, true, true}, {"rejected", true, false, true}, {"spam", true, true, false},
+	} {
+		item := adminItemOf(&commentmodel.Entity{Status: tc.status}, nil)
+		if item.CanApprove != tc.approve || item.CanReject != tc.reject || item.CanMarkSpam != tc.spam {
+			t.Errorf("状态 %s 的可用审核动作不符 %+v", tc.status, item)
+		}
 	}
 }

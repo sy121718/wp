@@ -39,9 +39,8 @@ type PagesPageResp struct {
 
 	FilteredProject bool
 
-	LangOptions []PageListLangOptionResp
-
-	LangStateOptions []PageListStateOptionResp
+	LangOptions   []string
+	SelectedState string
 
 	SelectedLang string
 
@@ -142,37 +141,18 @@ type StaleOverviewResp struct {
 
 // PageRowResp 是页面列表的一行事实；文案由模板取词。
 type PageRowResp struct {
-	ID           string
-	ProjectID    string
-	Kind         string
-	DraftPath    string
-	ActivePath   string
-	Publications []PagePublicationResp
-	Active       bool
-	Staged       bool
-	Stale        bool
-	Version      int64
-	UpdatedAt    utils.JSONTime
+	ID        string
+	ProjectID string
+	Kind      string
+	DraftPath string
+	LivePath  string
+	Active    bool
+	Staged    bool
+	Stale     bool
+	Version   int64
+	UpdatedAt utils.JSONTime
 
-	LangScope     string
-	LangStatusKey string
-	LangStatusFb  string
-}
-
-// PageListLangOptionResp 是页面列表的语言筛选项。
-type PageListLangOptionResp struct {
-	Value   string
-	Label   string
-	Default bool
-	Active  bool
-}
-
-// PageListStateOptionResp 是页面列表的语言状态筛选项。
-type PageListStateOptionResp struct {
-	Value    string
-	Key      string
-	Fallback string
-	Active   bool
+	LangScope string
 }
 
 // PageHistoryListResp 是工作台修订历史片段的数据。

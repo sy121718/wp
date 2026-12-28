@@ -9,6 +9,7 @@
 {{end}}
 {{block pageTitle()}}{{ t("aSetTitle", "文章设置") }}{{end}}
 {{block body()}}
+{{canUpdate := canAccess("/api/content/update", "POST")}}
 {{selectedProject := .SelectedProject}}
 <div class="stack settings-page">
     <div x-tabs id="article-settings-tabs" active="art-s-tpl">
@@ -23,7 +24,7 @@
     {{yield templateBinding(detailLabel=detailLabel, archiveLabel=archiveLabel,
         bindURL=route("admin.content.settingsSave"),
         dispatchURL=route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "article"),
-        allowed=canAccess("/api/content/update", "POST"))}}
+        allowed=canUpdate)}}
     </div>
 
     <div x-tab-panel panel="art-s-list">
@@ -41,7 +42,7 @@
                 <input x-field t:label="aSetPageSize|每页条数（1–100）" t:help="aSetListHint|文章列表未显式指定每页条数时使用。" class="form-input" id="art-page-size" type="number" name="articlePageSize" min="1" max="100" required :value='.Settings.ArticlePageSize ?? "20"'>
                 <input x-field t:label="aSetAllowCmt|允许文章评论" wide t:help="aSetAllowCmtH|关闭后前台文章详情页隐藏评论表单并拒绝提交新评论；开启后新评论进入审核队列。" type="checkbox" name="allowComments" value="1" :checked="!.Settings || .Settings.AllowComments">
             </div>
-            <div x-form-actions :allowed='canAccess("/api/content/update", "POST")' t:saveLabel="commonSave|保存"></div>
+            <div x-form-actions :allowed='canUpdate' t:saveLabel="commonSave|保存"></div>
         </section>
     </form>
     </div>

@@ -18,7 +18,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 
@@ -301,7 +300,7 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 	filter, projectID, filteredProject, themeID := h.pageListScope(c, projects)
 	sites, selectedSiteID := h.resolveSelectedSite(ctx, projectID, filter)
 
-	langOptions, langStates, selectedLang := pageListLangFilter(h.enabledLangsOf(ctx, projectID), filter.Lang, filter.State)
+	langOptions, selectedLang := pageservice.PageListLanguages(h.enabledLangsOf(ctx, projectID), filter.Lang)
 	req, hasFilter := pageservice.PageListFilter(filter, projectID, selectedSiteID, themeID, selectedLang)
 	result, err := h.pages.ListPaged(ctx, req)
 	if err != nil {
@@ -310,9 +309,9 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 
 	receiptPending, receiptOldest, receiptLast := h.receiptBacklog(ctx)
 	resp := &pagedto.PagesPageResp{
-		Title: pageenums.MsgPagesTitle, Projects: projects, Sites: sites, Pages: h.pageRowsOf(result.Items),
+		Title: pageenums.MsgPagesTitle, Projects: projects, Sites: sites, Pages: pageservice.PageListRows(result.Items, req.Lang),
 		SelectedProject: projectID, SelectedSiteID: selectedSiteID, FilteredProject: filteredProject,
-		LangOptions: langOptions, LangStateOptions: langStates, SelectedLang: selectedLang, FilteredLang: selectedLang != "",
+		LangOptions: langOptions, SelectedState: req.LangState, SelectedLang: selectedLang, FilteredLang: selectedLang != "",
 		FilterKeyword: req.Keyword, FilterStatus: req.Status, FilterStatuses: req.Statuses, HasFilter: hasFilter,
 		Pagination: result.Paging(), Blueprints: h.blueprintOptions(ctx),
 		ReceiptPending: receiptPending, ReceiptOldest: receiptOldest, ReceiptLastConverge: receiptLast,
@@ -398,66 +397,6 @@ func (h *pagesAdminHandle) pageListScope(c *web.Ctx, projects []projectcontract.
 	}
 	projectID, filteredProject := focusProjectID(projects, wantProject)
 	return filter, projectID, filteredProject, ""
-}
-
-func (h *pagesAdminHandle) pageRowsOf(pages []pagedto.PageResp) []pagedto.PageRowResp {
-	rows := make([]pagedto.PageRowResp, 0, len(pages))
-	for _, p := range pages {
-		row := pagedto.PageRowResp{
-			ID: p.ID, ProjectID: p.ProjectID, Kind: p.Kind,
-			DraftPath: p.DraftPath, Publications: p.Publications, Active: p.ActiveArtifactID != nil,
-			Staged: p.StagedArtifactID != nil, Stale: p.Stale,
-			Version: p.DraftVersion, UpdatedAt: p.UpdatedAt,
-		}
-		if p.ActivePath != nil {
-			row.ActivePath = *p.ActivePath
-		}
-
-		if p.LangStatus != "" {
-			row.LangScope = p.LangStatus
-			row.LangStatusKey, row.LangStatusFb = pageenums.LangStatusLabel(p.LangStatus)
-		}
-		rows = append(rows, row)
-	}
-	return rows
-}
-
-func pageListLangFilter(langs []string, wantLang, wantState string) (options []pagedto.PageListLangOptionResp, states []pagedto.PageListStateOptionResp, selected string) {
-	langs = utils.MergeTrimmed("", langs)
-	if len(langs) <= 1 {
-		return nil, nil, ""
-	}
-	defaultLang := i18n.GetDefaultLang()
-
-	wantLang = strings.TrimSpace(wantLang)
-	for i := range langs {
-		if strings.EqualFold(langs[i], wantLang) {
-			selected = langs[i]
-			break
-		}
-	}
-	options = make([]pagedto.PageListLangOptionResp, 0, len(langs))
-	for i := range langs {
-		options = append(options, pagedto.PageListLangOptionResp{
-			Value: langs[i], Label: langs[i],
-			Default: langs[i] == defaultLang, Active: langs[i] == selected,
-		})
-	}
-	states = pageListStateOptions(wantState)
-	return options, states, selected
-}
-
-func pageListStateOptions(want string) []pagedto.PageListStateOptionResp {
-	active := pageenums.LangStatusParse(want, pageenums.LangStatusPublished)
-	order := []string{pageenums.LangStatusPublished, pageenums.LangStatusDraft, pageenums.LangStatusExcluded}
-	out := make([]pagedto.PageListStateOptionResp, 0, len(order))
-	for _, status := range order {
-		key, fallback := pageenums.LangStatusLabel(status)
-		out = append(out, pagedto.PageListStateOptionResp{
-			Value: status, Key: key, Fallback: fallback, Active: status == active,
-		})
-	}
-	return out
 }
 
 func focusProjectID(projects []projectcontract.ProjectResp, want string) (id string, filtered bool) {

@@ -80,9 +80,7 @@ type NavigationsNewPageResp struct {
 
 // NavigationEditPageResp 是编辑菜单项整页的渲染数据。
 type NavigationEditPageResp struct {
-	Projects       []projectcontract.ProjectResp
-	Sites          []projectcontract.SiteResp
-	SelectedSiteID string
+	Site *projectcontract.SiteResp
 
 	Echo NavigationEditEcho
 

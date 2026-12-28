@@ -332,6 +332,7 @@ func (s *SiteService) listDomainsWithClaims(ctx context.Context, projectID, site
 			IsPrimary:     r.IsPrimary,
 			ClaimRevision: r.ClaimRevision,
 			VerifyStatus:  r.VerifyStatus,
+			CanVerify:     domainNeedsVerification(r.VerifyStatus, r.ApplyState, r.VerifyToken),
 			VerifyToken:   r.VerifyToken,
 			CertStatus:    r.CertStatus,
 			CertExpiresAt: r.CertExpiresAt,
@@ -733,6 +734,10 @@ func (s *SiteService) BindDomain(ctx context.Context, req *projectdto.SiteDomain
 	return nil
 }
 
+func domainNeedsVerification(status, state, token string) bool {
+	return status == projectdto.DomainVerifyPending && state != projectdto.DomainApplyRevoked && strings.TrimSpace(token) != ""
+}
+
 // VerifyDomainDNS 通过 DNS TXT 记录校验域名归属控制权（_gowp-challenge.<domain>）。
 // lookupTXT 为 nil 时使用标准库 net.DefaultResolver.LookupTXT；验证结果绑定当前归属代次。
 func (s *SiteService) VerifyDomainDNS(
@@ -745,6 +750,7 @@ func (s *SiteService) VerifyDomainDNS(
 		return projectenums.Err(projectenums.ErrDomainName)
 	}
 	type domainClaimInfo struct {
+		verified      bool
 		expectedToken string
 		claimRevision int64
 	}
@@ -773,11 +779,20 @@ func (s *SiteService) VerifyDomainDNS(
 		if claim.ClaimRevision != rev {
 			return domainClaimInfo{}, projectenums.Err(projectenums.ErrDomainStale)
 		}
+		if domainCanServe(claim.VerifyStatus, claim.ApplyState) {
+			return domainClaimInfo{verified: true}, nil
+		}
+		if !domainNeedsVerification(claim.VerifyStatus, claim.ApplyState, claim.VerifyToken) {
+			return domainClaimInfo{}, projectenums.Err(projectenums.ErrDomainStale)
+		}
 		return domainClaimInfo{expectedToken: claim.VerifyToken, claimRevision: rev}, nil
 	})
 	expectedToken, claimRevision := info.expectedToken, info.claimRevision
 	if err != nil {
 		return err
+	}
+	if info.verified {
+		return nil
 	}
 	if lookupTXT == nil {
 		lookupTXT = net.DefaultResolver.LookupTXT
@@ -787,7 +802,7 @@ func (s *SiteService) VerifyDomainDNS(
 	if terr != nil {
 		now := time.Now().UTC()
 		if _, uerr := database.WithTx(ctx, s.db, func(tx *gorm.DB) (struct{}, error) {
-			return struct{}{}, s.sites.UpdateDomainClaimApplyTx(ctx, tx, domain, claimRevision, projectdto.DomainApplyRetry, "DNS TXT 查询失败", now)
+			return struct{}{}, s.sites.MarkDomainVerificationRetryTx(ctx, tx, domain, claimRevision, "DNS TXT 查询失败", now)
 		}); uerr != nil {
 			logger.Scene("project").With("project", projectID).With("site", siteID).With("domain", domain).Error(uerr, "回写域名 TXT 查询失败重试状态失败")
 		}
@@ -803,7 +818,7 @@ func (s *SiteService) VerifyDomainDNS(
 	if !matched {
 		now := time.Now().UTC()
 		if _, uerr := database.WithTx(ctx, s.db, func(tx *gorm.DB) (struct{}, error) {
-			return struct{}{}, s.sites.UpdateDomainClaimApplyTx(ctx, tx, domain, claimRevision, projectdto.DomainApplyRetry, "TXT 记录值不匹配", now)
+			return struct{}{}, s.sites.MarkDomainVerificationRetryTx(ctx, tx, domain, claimRevision, "TXT 记录值不匹配", now)
 		}); uerr != nil {
 			logger.Scene("project").With("project", projectID).With("site", siteID).With("domain", domain).Error(uerr, "回写域名 TXT 不匹配重试状态失败")
 		}

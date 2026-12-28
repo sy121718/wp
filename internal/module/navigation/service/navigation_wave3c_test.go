@@ -156,3 +156,13 @@ func TestNavigationSiteReadFailureStopsTreeAndWrite(t *testing.T) {
 		t.Fatal("默认站点空结果不应退回全工程")
 	}
 }
+
+func TestMenuEditSite(t *testing.T) {
+	sites := []projectcontract.SiteResp{{ID: "foreign", ProjectID: "q"}, {ID: "a", ProjectID: "p"}, {ID: "b", ProjectID: "p"}}
+	for _, tc := range []struct{ owner, query, want string }{{"a", "b", "a"}, {"", "b", "b"}, {"", "foreign", ""}, {"", "missing", ""}} {
+		id, site := EditSite("p", tc.owner, tc.query, sites)
+		if id != tc.want || (site == nil) != (tc.want == "") || site != nil && site.ID != id {
+			t.Errorf("菜单站点 %+v 得到 %q %+v", tc, id, site)
+		}
+	}
+}

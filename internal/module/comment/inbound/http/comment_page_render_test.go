@@ -108,7 +108,7 @@ func pageFixture() *stubCommentSvc {
 			Total: 1, Page: 1, PageSize: 20,
 			Items: []commentdto.AdminItem{{
 				ID: 12, Body: "这条评论在等审核", EntityType: "article", EntityID: "post-1",
-				UserID: 1024, Status: "pending",
+				UserID: 1024, Status: "pending", CanApprove: true, CanReject: true, CanMarkSpam: true,
 				CreateTime: utils.NewJSONTime(time.Now()),
 			}},
 		},
@@ -263,7 +263,11 @@ func TestCommentReviewRowTargetsAndBulkPermissions(t *testing.T) {
 	projects := stubProjects{list: []projectdto.ProjectResp{{ID: "p-1", Name: "演示站"}}}
 	for _, status := range []string{"pending", "approved", "rejected", "spam"} {
 		fixture := pageFixture()
-		fixture.res.Items[0].Status = status
+		item := &fixture.res.Items[0]
+		item.Status = status
+		item.CanApprove = status != "approved"
+		item.CanReject = status != "rejected"
+		item.CanMarkSpam = status != "spam"
 		body := renderCommentsPage(t, fixture, projects, "", true)
 		for _, target := range []string{"approved", "rejected", "spam"} {
 			if got := strings.Contains(body, `name="rows" value="12:`+target+`"`); got != (target != status) {
@@ -276,6 +280,23 @@ func TestCommentReviewRowTargetsAndBulkPermissions(t *testing.T) {
 		readonly := renderCommentsPage(t, fixture, projects, "", false)
 		if strings.Contains(readonly, `name="rows"`) || strings.Contains(readonly, `action="/api/comment/review"`) {
 			t.Errorf("只读时仍显示审核入口 %s", status)
+		}
+	}
+}
+
+func TestCommentReviewFactsRendered(t *testing.T) {
+	fixture := pageFixture()
+	item := &fixture.res.Items[0]
+	rating, reviewer := 4, uint64(9123)
+	item.Rating = &rating
+	item.ReviewerID = &reviewer
+	item.ReviewedAt = &item.CreateTime
+	for _, write := range []bool{true, false} {
+		body := renderCommentsPage(t, fixture, stubProjects{list: []projectdto.ProjectResp{{ID: "p-1", Name: "演示站"}}}, "", write)
+		for _, fact := range []string{"4★", " · #9123"} {
+			if strings.Count(body, fact) != 1 {
+				t.Errorf("审核权限 %t 应展示一次 %s", write, fact)
+			}
 		}
 	}
 }

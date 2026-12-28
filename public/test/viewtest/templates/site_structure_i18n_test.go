@@ -120,9 +120,8 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 					return nil
 				},
 				"Pages": []map[string]any{{
-					"ID": "pg1", "DraftPath": "/about", "Kind": "page", "Active": true, "ActivePath": "/site/about/",
-					"Publications": []map[string]any{{"Lang": "zh-CN", "ActivePath": "/site/about/"}},
-					"Stale":        true, "Staged": false, "Version": 3, "UpdatedAt": utils.NewJSONTime(time.Date(2026, 1, 2, 0, 0, 0, 0, time.Local)),
+					"ID": "pg1", "DraftPath": "/about", "Kind": "page", "Active": true, "LivePath": "/site/about/",
+					"Stale": true, "Staged": false, "Version": 3, "UpdatedAt": utils.NewJSONTime(time.Date(2026, 1, 2, 0, 0, 0, 0, time.Local)),
 				}},
 			},
 
@@ -316,6 +315,7 @@ func TestPageDraftPreviewAndPublishedLinks(t *testing.T) {
 				row["Publications"] = []map[string]any{{"Lang": "en-US", "ActivePath": "/en/shop"}}
 			}
 			if test.template == "pages" {
+				row["LivePath"] = test.live
 				data["Pages"] = []map[string]any{row}
 				data["SelectedLang"] = test.lang
 			} else {

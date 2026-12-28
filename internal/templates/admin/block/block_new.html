@@ -4,7 +4,7 @@
 {{block pageTitle()}}{{t("blkCreate", "新建并编辑")}}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
-{{backURL := "/admin/blocks?project=" + selectedProject}}
+{{backURL := queryURL("/admin/blocks", "project", selectedProject)}}
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">

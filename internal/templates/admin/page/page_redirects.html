@@ -79,7 +79,7 @@
         {{end}}
 
         {{if canBulk}}
-        <form data-write method="post" :action='sprintf("/admin/page-redirects/bulk-delete?project=%s", selectedProject)'
+        <form data-write method="post" :action='queryURL("/admin/page-redirects/bulk-delete", "project", selectedProject)'
               data-write-target="result" data-write-swap="innerHTML" data-write-reload
               t:data-confirm="redirBulkDelAsk|删除选中的重定向？它们指向的旧路径会直接返回 404（页面与产物不受影响，可以再手动加回来）。">
             {{csrfField()}}
@@ -175,7 +175,7 @@
 
     {* 行内表单放表格外：HTML 不允许 form 嵌套。 *}
     {{range i, it := items}}
-    <form x-if="canDelete" data-write id="redirect-del-{{i}}" class="hidden-form" method="post" :action='sprintf("/api/page/redirect/delete?project=%s", selectedProject)'
+    <form x-if="canDelete" data-write id="redirect-del-{{i}}" class="hidden-form" method="post" :action='queryURL("/api/page/redirect/delete", "project", selectedProject)'
           data-write-target="result" data-write-swap="innerHTML" data-write-reload
           t:data-confirm="MsgDelConfirm|删除这条重定向？旧路径将直接返回 404（可以再手动加回来）。">
         {{csrfField()}}
@@ -184,7 +184,7 @@
         <input type="hidden" name="path" :value="it.SourcePath">
         <div data-write-result hidden></div>
     </form>
-    <form x-if='canUpdate && it.NextEnabled != ""' data-write id="redirect-toggle-{{i}}" class="hidden-form" method="post" :action='sprintf("/admin/page-redirects/toggle?project=%s", selectedProject)'
+    <form x-if='canUpdate && it.NextEnabled != ""' data-write id="redirect-toggle-{{i}}" class="hidden-form" method="post" :action='queryURL("/admin/page-redirects/toggle", "project", selectedProject)'
           data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="project" :value="selectedProject">
@@ -193,7 +193,7 @@
         <input type="hidden" name="enabled" :value="it.NextEnabled">
         <div data-write-result hidden></div>
     </form>
-    <form x-if="canMerge && it.MultiHop" data-write id="redirect-merge-{{i}}" class="hidden-form" method="post" :action='sprintf("/api/page/redirect/merge?project=%s", selectedProject)'
+    <form x-if="canMerge && it.MultiHop" data-write id="redirect-merge-{{i}}" class="hidden-form" method="post" :action='queryURL("/api/page/redirect/merge", "project", selectedProject)'
           data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="project" :value="selectedProject">

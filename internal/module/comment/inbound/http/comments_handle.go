@@ -2,7 +2,6 @@ package commenthttp
 
 import (
 	"context"
-	"strconv"
 	"strings"
 
 	commentcontract "go_wp/internal/module/comment/contract"
@@ -95,62 +94,15 @@ func (h *Handle) listProjects(ctx context.Context) ([]projectdto.ProjectResp, er
 }
 
 type commentRow struct {
-	ID               int64
-	Body             string
-	EntityType       string
-	EntityKey        string
-	EntityLabel      string
-	EntityID         string
-	UserID           uint64
-	AuthorName       string
-	Rating           int
-	VerifiedPurchase bool
-	Locale           string
-	Status           string
-	StatusKey        string
-	StatusFallb      string
-	CreateTime       string
-
-	Reviewed string
-	IsReply  bool
+	commentdto.AdminItem
+	EntityKey, EntityLabel string
+	StatusKey, StatusFallb string
 }
 
-func commentRowOf(entityLabels map[string]commentEntityLabel,
-	item commentdto.AdminItem) commentRow {
+func commentRowOf(entityLabels map[string]commentEntityLabel, item commentdto.AdminItem) commentRow {
 	entity := entityLabels[item.EntityType]
 	pair := commentenums.StatusLabel(item.Status)
-	rating := 0
-	if item.Rating != nil && *item.Rating >= 1 && *item.Rating <= 5 {
-		rating = *item.Rating
-	}
-	row := commentRow{
-		ID:               item.ID,
-		Body:             item.Body,
-		EntityType:       item.EntityType,
-		EntityKey:        entity.Key,
-		EntityLabel:      utils.FirstNonEmpty(entity.Label, item.EntityType),
-		EntityID:         item.EntityID,
-		UserID:           item.UserID,
-		AuthorName:       item.AuthorName,
-		Rating:           rating,
-		VerifiedPurchase: item.VerifiedPurchase,
-		Locale:           item.Locale,
-		Status:           item.Status,
-		StatusKey:        pair.Key,
-		StatusFallb:      pair.Fallback,
-		CreateTime:       item.CreateTime.Time().Format("2006-01-02 15:04"),
-		IsReply:          item.IsReply,
-	}
-	if item.ReviewedAt != nil {
-		when := item.ReviewedAt.Time().Format("2006-01-02 15:04")
-		if item.ReviewerID != nil {
-
-			row.Reviewed = when + " · #" + strconv.FormatUint(*item.ReviewerID, 10)
-		} else {
-			row.Reviewed = when
-		}
-	}
-	return row
+	return commentRow{AdminItem: item, EntityKey: entity.Key, EntityLabel: utils.FirstNonEmpty(entity.Label, item.EntityType), StatusKey: pair.Key, StatusFallb: pair.Fallback}
 }
 
 func pickCommentProject(requested string, projects []projectdto.ProjectResp) string {

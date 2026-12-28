@@ -6,7 +6,7 @@
 
         <form data-write data-dirty-guard method="post" action="/api/product/create" data-write-target="result" data-write-swap="innerHTML"
               id="product-create-form" class="form-stack"
-              {{if canAccess("/api/product/update", "POST")}}data-write-nav="[data-product-created-link]"{{end}}
+              {{if canUpdate}}data-write-nav="[data-product-created-link]"{{end}}
               data-product-create-form>
             <input type="hidden" name="projectId" :value="cfProject">
 

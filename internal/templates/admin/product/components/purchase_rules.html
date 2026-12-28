@@ -1,3 +1,4 @@
+{{canUpdate := canAccess("/api/product/update", "POST")}}
 <section>
 <p class="form-hint" t="buyRuleHelp">阶梯按独立购物车行命中；变体规则完整覆盖商品默认规则。固定单价或减价百分比使用对应输入列。保存后重新载入可查看结果。</p>
 <a class="btn btn-ghost" :href='queryURL("/admin/products/edit", "project", .ProjectID, "product", .ProductID)' t="buyReload">重新载入商品</a>
@@ -17,7 +18,7 @@
 </div>
 <button type="button" data-purchase-tier-add class="btn btn-ghost" t="buyTierAdd">增加档位</button>
 <label class="checkbox"><input type="checkbox" name="delete" value="1"> <span t="buyRuleDelete">删除该级规则并使用默认规则</span></label>
-<div x-form-actions :allowed='canAccess("/api/product/update", "POST")' t:save-label="uiActSave|保存"></div>
+<div x-form-actions :allowed='canUpdate' t:save-label="uiActSave|保存"></div>
 </form>
 {{end}}
 {{range ii, item := .Items}}
@@ -29,6 +30,6 @@
 <input x-field class="form-input" t:label="buyExtra|每子件加价" name="extraPrice" :id='sprintf("buy-item-%v-extraPrice", ii)' value="{{money(item.ExtraPrice, "")}}" required>
 <fieldset><legend t="buyAllowed">允许的变体（不勾选表示全部）</legend>{{range _, choice := item.Choices}}<label class="checkbox"><input type="checkbox" name="allowedVariantId" value="{{choice.VariantID}}" :checked="choice.Allowed"> {{choice.Label}}</label>{{end}}</fieldset>
 <select x-field class="form-select" t:label="buyDefaultVar|默认变体" name="defaultVariantId" :id='sprintf("buy-item-%v-defaultVariantId", ii)'><option value="" t="buyAutoVar">自动选择第一项</option>{{range _, choice := item.Choices}}<option value="{{choice.VariantID}}" :selected="choice.Default">{{choice.Label}}</option>{{end}}</select>
-<div x-form-actions :allowed='canAccess("/api/product/update", "POST")' t:save-label="uiActSave|保存"></div>
+<div x-form-actions :allowed='canUpdate' t:save-label="uiActSave|保存"></div>
 </form>{{end}}
 </section>

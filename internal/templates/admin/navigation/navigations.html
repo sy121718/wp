@@ -14,7 +14,6 @@
 {{canDelete := canAccess("/api/navigation/delete", "POST")}}
 {{canBulkDelete := canAccess("/api/navigation/delete-bulk", "POST")}}
 {{canBulk := canBulkDelete && len(.Rows) > 0}}
-{{hasActions := canUpdate || canDelete}}
 <div class="stack">
     {{if len(.Projects) == 0}}
     <section class="card list-card">
@@ -72,7 +71,7 @@
                 <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="navBulkDelAsk|删除选中的菜单项及其子菜单项？任一菜单项删除失败时，整批都不会删除。" danger></button>
             </div>
         {{end}}
-        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions" t:actionsLabel="navColActions|操作" t:ariaLabel="navStructHead|菜单结构">
+        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="canDelete" t:actionsLabel="navColActions|操作" t:ariaLabel="navStructHead|菜单结构">
 <template x-slot="head">
     <th t="navColItem">菜单项</th>
     <th t="navColLink">链接</th>
@@ -93,7 +92,7 @@
                     <td t:data-label="navColItem|菜单项">
                         <div class="tree-cell" :data-tree-depth="r.Depth">
                             {{if canUpdate}}
-                            <a class="row-title-link" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>
+                            <a class="row-title-link" t:title="uiActionEdit|编辑" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>
                             {{else}}
                             {{if r.Depth > 0}}↳ {{end}}{{r.Title}}
                             {{end}}
@@ -110,9 +109,6 @@
                         {{end}}
                     </td>
                     <td x-row-actions>
-                        {{if canUpdate}}
-                        <a class="btn btn-sm" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}" t="uiActionEdit">编辑</a>
-                        {{end}}
                         {{if canDelete}}
                         <button type="submit" form="nav-del-{{r.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden t="navActionDelete">删除</button>
                         {{end}}

@@ -14,6 +14,6 @@
     {{end}}
     {{yield launchStep(key="save", title=t("pNewSubmit", "新建商品"), target="#create-product-submit") content}}
         <p t="pLaunchSubmit">确认无误后，手动点击表单中的「新建商品」。向导不会替你提交。</p>
-        <p x-if='canAccess("/api/product/update", "POST")' t="pLaunchResume">创建成功后可在编辑页继续检查。</p>
+        <p x-if='canUpdate' t="pLaunchResume">创建成功后可在编辑页继续检查。</p>
     {{end}}
 {{end}}

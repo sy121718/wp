@@ -311,7 +311,7 @@ func (m *SiteModel) DeleteDomainClaimTx(ctx context.Context, tx *gorm.DB, domain
 
 func (m *SiteModel) MarkDomainVerifiedTx(ctx context.Context, tx *gorm.DB, projectID, domain string, claimRevision int64, verifiedAt time.Time) (int64, error) {
 	res := tx.WithContext(ctx).Model(&DomainClaimEntity{}).
-		Where("domain = ? AND project_id = ? AND claim_revision = ?", domain, projectID, claimRevision).
+		Where("domain = ? AND project_id = ? AND claim_revision = ? AND verify_status = ? AND apply_state <> ?", domain, projectID, claimRevision, "pending", "revoked").
 		Updates(map[string]any{
 			"verify_status":    "verified",
 			"verified_at":      verifiedAt,
@@ -324,11 +324,11 @@ func (m *SiteModel) MarkDomainVerifiedTx(ctx context.Context, tx *gorm.DB, proje
 	return res.RowsAffected, res.Error
 }
 
-func (m *SiteModel) UpdateDomainClaimApplyTx(ctx context.Context, tx *gorm.DB, domain string, claimRevision int64, state string, lastErr string, now time.Time) error {
+func (m *SiteModel) MarkDomainVerificationRetryTx(ctx context.Context, tx *gorm.DB, domain string, claimRevision int64, lastErr string, now time.Time) error {
 	return tx.WithContext(ctx).Model(&DomainClaimEntity{}).
-		Where("domain = ? AND claim_revision = ?", domain, claimRevision).
+		Where("domain = ? AND claim_revision = ? AND verify_status = ? AND apply_state <> ?", domain, claimRevision, "pending", "revoked").
 		Updates(map[string]any{
-			"apply_state":      state,
+			"apply_state":      "retry",
 			"applied_revision": claimRevision,
 			"last_error":       lastErr,
 			"update_time":      now,

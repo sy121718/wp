@@ -1,13 +1,11 @@
 {* @route GET /admin/products/new *}
 {{extends "../layout.html"}}
-{{block pageStyles()}}
-<link x-if='canAccess("/api/ai/chat", "POST")' rel="stylesheet" :href='assetURL("/static/css/product-launch.css")'>
-{{end}}
 {{block pageTitle()}}{{ t("pNewSubmit", "新建商品") }}{{end}}
 {{block body()}}
 
 
 {{selectedProject := .Scope.ProjectID}}
+{{canUpdate := canAccess("/api/product/update", "POST")}}
 {{defaultTplID := .TemplateCatalog.DefaultID}}
 <div class="stack">
     <header class="page-head">

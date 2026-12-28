@@ -98,7 +98,7 @@
 
     <template x-if=".AIAvailable" id="tpl-l10n-ai">
         <div class="l10n-ai-panel">
-            <section class="l10n-ai-box" data-sse-zone="/api/translations/ai/progress/stream?projectId={{pid}}" data-sse-event="progress">
+            <section class="l10n-ai-box" :data-sse-zone='queryURL("/api/translations/ai/progress/stream", "projectId", pid)' data-sse-event="progress">
                 <h3 class="l10n-ai-box-title" t="l10nAiProgress">AI 预译进度</h3>
                 <div class="l10n-progress-track" data-sse-progress role="progressbar"
                      aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">

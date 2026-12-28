@@ -104,7 +104,7 @@
                而页头在 <form> 之外）：零 JS，点击即提交，csrf_token 与全部字段一并带上。
                样板：system/roles.html 的行内删除按钮用 form="role-del-<id>" 关联表外表单。 *}
             {{if canExportTheme}}
-            <a class="btn" :href='sprintf("/admin/themes/export?id=%s", .ThemeID)' t="thmExport">导出 JSON</a>
+            <a class="btn" :href='queryURL("/admin/themes/export", "id", .ThemeID)' t="thmExport">导出 JSON</a>
             {{end}}
             {{if canUpdateTheme}}
             <button type="button" class="btn btn-ghost" data-theme-discard disabled t="themeDiscard">放弃未保存变更</button>
@@ -137,7 +137,7 @@
         {* 完整 ThemeSettings JSON 供前端按点分键回显（11 色 + typography + button + surface + motion）。
            用 jsonScript 转义 < / > / & / U+2028 / U+2029，防止 script 块注入。 *}
         <script type="application/json" id="theme-settings-json">{{ .ThemeSettings | jsonScript }}</script>
-        <form data-write data-dirty-guard method="post" :action='sprintf("/admin/themes/settings/save?id=%s", .ThemeID)' data-write-target="result" data-write-swap="innerHTML" class="theme-form form-stack" id="theme-settings-form" :data-project-id=".ProjectID">
+        <form data-write data-dirty-guard method="post" :action='queryURL("/admin/themes/settings/save", "id", .ThemeID)' data-write-target="result" data-write-swap="innerHTML" class="theme-form form-stack" id="theme-settings-form" :data-project-id=".ProjectID">
             <input x-csrf type="hidden">
             <input type="hidden" name="id" :value=".ThemeID">
             <div data-write-status role="alert" hidden></div>

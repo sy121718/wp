@@ -267,11 +267,11 @@ func TestPagesListLangFilter(t *testing.T) {
 		}
 	})
 
-	t.Run("只给语言时状态留空交给 service 取默认", func(t *testing.T) {
+	t.Run("未指定状态时查询已发布", func(t *testing.T) {
 		h, pages := newLangFilterPagesHandle(t, twoLangs)
 		renderPagesList(t, h, "lang=en-US")
-		if pages.got == nil || pages.got.Lang != "en-US" || pages.got.LangState != "" {
-			t.Fatalf("ListReq = %+v，期望 Lang=en-US 且 LangState 留空（默认已发布由 service 判定）", pages.got)
+		if pages.got == nil || pages.got.Lang != "en-US" || pages.got.LangState != "published" {
+			t.Fatalf("ListReq = %+v，期望 Lang=en-US 且 LangState 为 published", pages.got)
 		}
 	})
 
@@ -292,17 +292,17 @@ func TestPagesListLangFilter(t *testing.T) {
 		if !strings.Contains(body, `<option value="published" selected>`) {
 			t.Error("未知状态没有回显到「已发布」：下拉会显示成没有任何一项被选中")
 		}
-		if pages.got == nil || pages.got.LangState != "乱写" {
+		if pages.got == nil || pages.got.LangState != "published" {
 
-			t.Logf("ListReq.LangState = %q（service 负责收敛）", pages.got.LangState)
+			t.Fatalf("未知状态应回退到已发布 %+v", pages.got)
 		}
 	})
 
 	t.Run("不存在于启用清单的语言等于没筛", func(t *testing.T) {
 		h, pages := newLangFilterPagesHandle(t, twoLangs)
 		body := renderPagesList(t, h, "lang=ja-JP").Body.String()
-		if pages.got == nil || pages.got.Lang != "ja-JP" {
-			t.Fatalf("ListReq.Lang = %q，query 应原样下传（收敛不在控制器）", pages.got.Lang)
+		if pages.got == nil || pages.got.Lang != "" {
+			t.Fatalf("不应按未启用语言筛选 %+v", pages.got)
 		}
 		if strings.Contains(body, "这个语言下没有符合状态的页面") {
 			t.Error("未启用的语言被当成一次真筛选：空态会说是「这个语言下没有页面」，而用户筛的语言站点根本没启用")
@@ -463,5 +463,15 @@ func TestPageNewUsesRouteViewAndSelectedProject(t *testing.T) {
 				t.Fatalf("新建页面表单或工程选择错误，状态 %d，正文 %s", rec.Code, body)
 			}
 		})
+	}
+}
+
+func TestPagesLanguageScopeMatchesFilter(t *testing.T) {
+	for _, tc := range []struct{ q, lang string }{{"lang=en-us", "en-US"}, {"lang=ja-JP", ""}} {
+		h, pages := newLangFilterPagesHandle(t, []string{"zh-CN", "en-US"})
+		renderPagesList(t, h, tc.q)
+		if pages.got == nil || pages.got.Lang != tc.lang {
+			t.Errorf("%s 查询与回显语言不一致 %+v", tc.q, pages.got)
+		}
 	}
 }

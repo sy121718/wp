@@ -47,7 +47,7 @@
 
     {{if .Selected != ""}}
     {* 基础站点信息编辑（走 project Update，保存 SiteSettings）。 *}
-    <form data-write method="post" :action='sprintf("/admin/settings/save?project=%s", .Selected)' data-write-target="result" data-write-swap="innerHTML" class="card card-body">
+    <form data-write method="post" :action='queryURL("/admin/settings/save", "project", .Selected)' data-write-target="result" data-write-swap="innerHTML" class="card card-body">
         {{csrfField()}}
         <input type="hidden" name="projectId" :value=".Selected">
         <div data-write-status role="alert" hidden></div>
@@ -164,7 +164,7 @@
     {{if canEditScripts}}
     {{hsErr := .HeadScriptsError ?? ""}}
     {{bsErr := .BodyScriptsError ?? ""}}
-    <form data-write method="post" :action='sprintf("/admin/settings/scripts/save?project=%s", .Selected)' data-write-target="result" data-write-swap="innerHTML" class="card card-body">
+    <form data-write method="post" :action='queryURL("/admin/settings/scripts/save", "project", .Selected)' data-write-target="result" data-write-swap="innerHTML" class="card card-body">
         {{csrfField()}}
         <input type="hidden" name="projectId" :value=".Selected">
         <div data-write-status role="alert" hidden></div>
@@ -203,7 +203,7 @@
         {{if .LangURLOffWarning}}
         <div x-alert tone="warning" live="assertive"><p t="langUrlOffWarn">当前多语言访问路径方案为 off：各语言映射到同一路径，语言切换器不会渲染；如需多语言独立 URL，请在下方「多语言访问路径方案」切换为 default_plain 或 all_prefix 并保存</p></div>
         {{end}}
-        <form id="locale-form" data-write method="post" :action='sprintf("/admin/settings/locales/save?project=%s", .Selected)' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
+        <form id="locale-form" data-write method="post" :action='queryURL("/admin/settings/locales/save", "project", .Selected)' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
             {{csrfField()}}
             <input type="hidden" name="projectId" :value=".Selected">
             <div data-write-status role="alert" hidden></div>

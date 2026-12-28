@@ -463,3 +463,17 @@ func (s *Service) markNavigationStaleInTx(ctx context.Context, tx *gorm.DB, proj
 	}
 	return nil
 }
+
+// EditSite 按菜单实际归属匹配本站信息。只有未指定站点的菜单才采用请求范围。
+func EditSite(projectID, ownerID, requested string, sites []projectcontract.SiteResp) (string, *projectcontract.SiteResp) {
+	id := strings.TrimSpace(ownerID)
+	if id == "" {
+		id = strings.TrimSpace(requested)
+	}
+	for i := range sites {
+		if sites[i].ID == id && sites[i].ProjectID == projectID {
+			return id, &sites[i]
+		}
+	}
+	return strings.TrimSpace(ownerID), nil
+}

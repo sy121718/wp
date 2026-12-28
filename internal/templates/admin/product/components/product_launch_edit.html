@@ -1,5 +1,6 @@
 {{import "product_launch.html"}}
 {{import "product_status.html"}}
+{{block launchEdit(canList, canRead, canTranslate, canSEO)}}
 {{summary := .Launch}}
 {{projectID := .Scope.ProjectID}}
 {{item := .Product}}
@@ -32,12 +33,12 @@
         {{else if step.Key == "seo"}}
             {{yield launchStep(key=step.Key, state=step.State, title="SEO", target="#pd-seo") content}}
                 <p t="pLaunchSEO">搜索标题要能区分同类商品。描述中写出关键规格、用途和购买理由。</p>
-                <a x-if='canAccess("/api/product/seo-score", "POST")' class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.product.seo", "project", projectID, "product", item.ID) }}" t="pRowSeoScore">SEO 评分</a>
+                <a x-if='canSEO' class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.product.seo", "project", projectID, "product", item.ID) }}" t="pRowSeoScore">SEO 评分</a>
             {{end}}
         {{else if step.Key == "language"}}
             {{yield launchStep(key=step.Key, state=step.State, title=t("pRowTrans", "多语言")) content}}
                 <p t="pLaunchLang">按目标站点的语言逐一核对名称、描述和搜索摘要，尤其留意主语言改动后的旧译文。</p>
-                <a x-if='canAccess("/api/translations/list", "GET")' class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.l10n.translationsEdit", "projectId", projectID, "type", "product", "entityId", item.ID) }}" t="pRowTrans">多语言</a>
+                <a x-if='canTranslate' class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.l10n.translationsEdit", "projectId", projectID, "type", "product", "entityId", item.ID) }}" t="pRowTrans">多语言</a>
             {{end}}
         {{else if step.Key == "targets"}}
             {{yield launchStep(key=step.Key, state=step.State, title=t("pubTargets", "投放站点"), target="#pd-targets") content}}
@@ -59,7 +60,7 @@
             {{end}}
         {{else if step.Key == "publication"}}
             {{yield launchStep(key=step.Key, state=step.State, title=t("pLaunchResult", "核对站点发布")) content}}
-                {{if canAccess("/api/product/list", "GET") && canAccess("/api/product/update", "POST") && canAccess("/api/ai/chat", "POST")}}
+                {{if canList}}
                     <p t="pCheckHint">按已保存的投放范围检查当前生效的商品详情页。请另用访客身份确认外网访问、购买和收录情况。</p>
                     <button type="button" class="btn btn-sm btn-primary" data-launch-check
                             :data-read-src='route("admin.product.launchPublication", "project", projectID, "product", item.ID)'
@@ -69,9 +70,10 @@
                 {{else}}
                     <p t="pLaunchVerify">这里尚未确认线上可见性。请逐站核对发布记录，再用访客身份打开对应语言的商品链接。</p>
                 {{end}}
-                <a x-if='canAccess("/api/product/get", "GET") && canAccess("/api/product/detail-template/publish", "POST")' class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.product.template", "project", projectID, "product", item.ID) }}" t="pLaunchPublish">查看发布设置</a>
-                <a x-if='canAccess("/api/product/list", "GET")' class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.product.publishRecords", "project", projectID, "keyword", item.Slug) }}" t="pPubTitle">发布记录</a>
+                <a x-if='canRead && canAccess("/api/product/detail-template/publish", "POST")' class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.product.template", "project", projectID, "product", item.ID) }}" t="pLaunchPublish">查看发布设置</a>
+                <a x-if='canList' class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.product.publishRecords", "project", projectID, "keyword", item.Slug) }}" t="pPubTitle">发布记录</a>
             {{end}}
         {{end}}
     {{end}}
+{{end}}
 {{end}}

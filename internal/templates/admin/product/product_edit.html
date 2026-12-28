@@ -2,12 +2,12 @@
 {{extends "../layout.html"}}
 {{import "/ui/count_ring.html"}}
 {{import "components/product_status.html"}}
+{{import "components/product_launch_edit.html"}}
 {{import "components/tag_rule_text.html"}}
 {{import "../partials/media_gallery.html"}}
 {{import "../partials/media_field.html"}}
 {{import "../partials/rich_editor.html"}}
 {{block pageStyles()}}
-<link x-if='canAccess("/api/ai/chat", "POST")' rel="stylesheet" :href='assetURL("/static/css/product-launch.css")'>
 <link rel="stylesheet" :href='assetURL("/static/css/product-edit.css")'>
 <link rel="stylesheet" :href='assetURL("/static/css/taxonomy-media.css")'>
 <link rel="stylesheet" :href='assetURL("/static/css/translations.css")'>
@@ -23,7 +23,10 @@
 {{canVariantGenerate := canAccess("/api/product/variant/generate", "POST")}}
 {{canVariantSave := canAccess("/api/product/variant/save", "POST")}}
 {{canSEO := canAccess("/api/product/seo-score", "POST")}}
-{{canRating := canAccess("/api/product/get", "GET") && (canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST"))}}
+{{canList := canAccess("/api/product/list", "GET")}}
+{{canRead := canAccess("/api/product/get", "GET")}}
+{{canTranslate := canAccess("/api/translations/list", "GET")}}
+{{canRating := canRead && (canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST"))}}
 {{hasVariantActions := canUpdate || canVariantSave}}
 {{variantCols := 7 + (hasVariantActions ? 1 : 0)}}
 <link rel="stylesheet" :href='assetURL("/static/css/rich-editor.css")'>
@@ -49,21 +52,21 @@
         <div class="page-head-nav">
             {{yield productStatus(status=p.Status)}}
             {{if canUpdate && canAccess("/api/ai/chat", "POST") && .Launch}}
-            {{include "components/product_launch_edit.html"}}
+            {{yield launchEdit(canList=canList, canRead=canRead, canTranslate=canTranslate, canSEO=canSEO)}}
             {{end}}
         </div>
         <div class="page-actions wb-pbar" data-wb-priority-bar>
-            <a x-if='canAccess("/api/product/list", "GET")' class="btn btn-ghost" data-priority="1" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            <a x-if='canAccess("/api/product/list", "GET")' class="btn" data-priority="1" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}" t="pRowDetail">详情</a>
-            <a x-if='canAccess("/api/translations/list", "GET")' class="btn" data-priority="2" data-translate-entity="product" target="_blank" rel="noopener noreferrer" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", .Product.ID) }}" t="pRowTrans">多语言</a>
-            <a x-if='canAccess("/api/product/get", "GET")' class="btn" data-priority="2" href="{{ route("admin.product.template", "project", selectedProject, "product", .Product.ID) }}" t="pRowDetailTpl">详情页模板</a>
+            <a x-if='canList' class="btn btn-ghost" data-priority="1" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a x-if='canList' class="btn" data-priority="1" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}" t="pRowDetail">详情</a>
+            <a x-if='canTranslate' class="btn" data-priority="2" data-translate-entity="product" target="_blank" rel="noopener noreferrer" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", .Product.ID) }}" t="pRowTrans">多语言</a>
+            <a x-if='canRead' class="btn" data-priority="2" href="{{ route("admin.product.template", "project", selectedProject, "product", .Product.ID) }}" t="pRowDetailTpl">详情页模板</a>
             {{if canRating}}
             <a class="btn" data-priority="3" href="{{ route("admin.product.rating", "project", selectedProject, "product", .Product.ID) }}" t="pRating">评分</a>
             {{end}}
             {{if canSEO}}
             <a class="btn" data-priority="3" href="{{ route("admin.product.seo", "project", selectedProject, "product", .Product.ID) }}" t="pRowSeoScore">SEO 评分</a>
             {{end}}
-            <a x-if='canAccess("/api/product/list", "GET")' class="btn btn-ghost" data-priority="4" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug) }}" t="pPubTitle">发布记录</a>
+            <a x-if='canList' class="btn btn-ghost" data-priority="4" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug) }}" t="pPubTitle">发布记录</a>
             <div class="wb-pbar-more-wrap">
                 <button type="button" class="btn btn-sm btn-ghost wb-pbar-more" data-priority-more aria-haspopup="menu" aria-expanded="false" hidden>{{ t("uiActMore", "更多") }} ▾</button>
                 <div class="wb-pbar-menu" data-priority-menu hidden></div>

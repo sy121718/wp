@@ -98,7 +98,7 @@
                     <td x-row-check :value='r.ID'></td>
                     <td class="cell-wrap" t:data-label="cmtColBody|内容">
                         <span x-if="r.IsReply" x-badge tone="mute" t="cmtReplyBadge">回复</span>
-                        <span x-if="r.Rating > 0" x-badge tone="warn">{{sprintf("%v★", r.Rating)}}</span>
+                        <span x-if="r.Rating" x-badge tone="warn">{{r.Rating}}★</span>
                         <span x-if="r.VerifiedPurchase" x-badge tone="success" t="cmtVerified">已购</span>
                         <span x-if='r.Locale != ""' x-badge tone="mute">{{r.Locale}}</span>
                         <div class="cell-body">{{r.Body}}</div>
@@ -116,14 +116,14 @@
                             <span x-case="spam" x-badge tone="danger">{{stLabel}}</span>
                             <span x-default x-badge tone="mute">{{stLabel}}</span>
                         </template>
-                        {{if !hasActions && r.Reviewed != ""}}<div class="form-hint">{{r.Reviewed}}</div>{{end}}
+                        {{if !hasActions && r.ReviewedAt}}<div class="form-hint">{{dateTime(r.ReviewedAt)}}{{if r.ReviewerID}} · #{{r.ReviewerID}}{{end}}</div>{{end}}
                     </td>
-                    <td t:data-label="cmtColTime|提交时间">{{r.CreateTime}}</td>
+                    <td t:data-label="cmtColTime|提交时间">{{dateTime(r.CreateTime)}}</td>
                     <td x-row-actions>
-                        <button x-if='r.Status != "approved"' type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:approved" data-requires-js hidden t="cmtApprove">通过</button>
-                        <button x-if='r.Status != "rejected"' type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:rejected" data-requires-js hidden t="cmtActionReject">驳回</button>
-                        <button x-if='r.Status != "spam"' type="submit" class="btn btn-sm btn-danger" name="rows" value="{{r.ID}}:spam" data-requires-js hidden t="cmtActionSpam">垃圾</button>
-                        <span x-if='r.Reviewed != ""' class="form-hint">{{r.Reviewed}}</span>
+                        <button x-if='r.CanApprove' type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:approved" data-requires-js hidden t="cmtApprove">通过</button>
+                        <button x-if='r.CanReject' type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:rejected" data-requires-js hidden t="cmtActionReject">驳回</button>
+                        <button x-if='r.CanMarkSpam' type="submit" class="btn btn-sm btn-danger" name="rows" value="{{r.ID}}:spam" data-requires-js hidden t="cmtActionSpam">垃圾</button>
+                        <span x-if='r.ReviewedAt' class="form-hint">{{dateTime(r.ReviewedAt)}}{{if r.ReviewerID}} · #{{r.ReviewerID}}{{end}}</span>
                     </td>
                 </tr>
                 </table>
