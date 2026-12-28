@@ -44,7 +44,10 @@ ${skillFields}
 <script src="/static/js/ui/admin-ui.bundle.min.js"></script>`;
 
 const dashboard=fs.readFileSync(path.join(__dirname,'../../../admin/dashboard.html'),'utf8');
-const resources=dashboard.slice(dashboard.indexOf('<dialog class="ai-wb-reader" data-wb-search-dialog'),dashboard.indexOf('<template data-wb-report-tools>'))
+const searchStart = dashboard.search(/<dialog\b[^>]*\bdata-wb-search-dialog\b/);
+const reportStart = dashboard.search(/<template\b[^>]*\bdata-wb-report-tools\b/);
+assert.ok(searchStart >= 0 && reportStart > searchStart, '首页检索与导出控件缺失');
+const resources=dashboard.slice(searchStart, reportStart)
     .replace(/\{\{\s*t\("[^"]+",\s*"([^"]+)"\)\s*\}\}/g,'$1').replace(/\{\{[^}]*\}\}/g,'');
 const fixture = `<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="csrf-token" content="sample">
 <div data-home-tabs data-tabs data-active-tab="ai" data-tasks-url="/tasks">

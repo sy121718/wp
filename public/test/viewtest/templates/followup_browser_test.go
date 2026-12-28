@@ -248,6 +248,9 @@ func TestFollowupWarehouseOverviewBrowser(t *testing.T) {
 		_, _ = w.Write([]byte(enPage))
 	})
 	mux.HandleFunc("GET /admin/inventory/overview", func(w http.ResponseWriter, r *http.Request) {
+		if q := r.URL.Query(); len(q) != 1 || len(q["project"]) != 1 || q.Get("project") != "pr1" {
+			t.Errorf("仓库重置应只保留当前工程，收到 %v", q)
+		}
 		resets.Add(1)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte(page))
@@ -275,9 +278,9 @@ func TestFollowupWarehouseOverviewBrowser(t *testing.T) {
 		t.Fatalf("日期区间/读屏标签校验失败: %q %v", ok, err)
 	}
 
-	// 重置：点「重置」链接跳回不带筛选参数的概览地址。
+	// 重置日期时保留当前工程。
 	issue, err := browser.Eval[string](s, `(() => {
-		const a = document.querySelector('a[href="/admin/inventory/overview"]');
+		const a = document.querySelector('form.filter-fields a[data-filter-reset]');
 		if (!a) return 'missing-reset';
 		a.click();
 		return '';

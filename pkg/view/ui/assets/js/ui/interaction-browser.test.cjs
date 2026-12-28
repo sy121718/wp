@@ -413,7 +413,15 @@ test('后台低频控件按需加载，局部根重挂时清理监听与隐私�
 test('调拨换仓立即清空旧候选，迟到响应和卸载后的响应不能改写明细', {skip:skipReason}, async t => {
     const page = await start(t, `<form>
         <select data-transfer-from><option>A</option><option>B</option><option>C</option></select>
-        <div data-transfer-lines data-transfer-options-url="/stock">
+        <div data-transfer-lines data-transfer-options-url="/stock" data-stock-label="{sku}（可售 {count}）">
+            <datalist id="transfer-stock-options"></datalist>
+            <div data-transfer-line-template hidden>
+                <select class="form-select" disabled data-wb-native data-line-stock data-options-from="transfer-stock-options">
+                    <option value="">选择货品</option>
+                </select>
+                <input type="number" disabled data-line-qty>
+                <button type="button" disabled data-line-remove>删除</button>
+            </div>
             <div data-transfer-lines-body></div>
             <button type="button" data-transfer-line-add>加一行</button>
             <span hidden data-transfer-lines-empty>空仓</span>
@@ -435,10 +443,15 @@ test('调拨换仓立即清空旧候选，迟到响应和卸载后的响应不�
         WBUI.scan(root);
         changeWarehouse('A');
     });
-    const options = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-line-stock]'),
-        el => Array.from(el.options, option => option.value)));
+    const options = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-transfer-line] [data-line-stock]'),
+        el => [...el.options, ...document.getElementById(el.dataset.optionsFrom).options].map(option => option.value)));
     await page.evaluate(() => reply(0, 'A'));
     assert.deepEqual(await options(), [['', 'A']]);
+    assert.equal(await page.evaluate(() => {
+        const select = root.querySelector('[data-transfer-line] [data-line-stock]');
+        WBUI.select.setValue(select, 'A');
+        return select.value;
+    }), 'A');
     await page.evaluate(() => changeWarehouse('B'));
     await page.click('[data-transfer-line-add]');
     assert.deepEqual(await options(), [[''], ['']]);
@@ -459,7 +472,7 @@ test('调拨换仓立即清空旧候选，迟到响应和卸载后的响应不�
 });
 
 test('授权树和令牌选择器复用计数，折叠与禁用项分别按原口径处理', {skip:skipReason}, async t => {
-    const page = await start(t, `<form>
+    const page = await start(t, `<form class="perm-drawer">
       <span data-selected-count data-selected-template="已选 {n}"></span>
       <button type="button" data-perm-all>全选</button>
       <div data-perm-tree><input type="checkbox" data-perm-node checked disabled>

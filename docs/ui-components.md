@@ -948,22 +948,19 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 
 订单列表将生效筛选参数传给 `queryURL(base, .FilterParams)`，再按入口添加状态、页码和起始日期。参数集合按键排序并转义，后续键值对按传入顺序追加，允许同名键。详情用 `dateFrom` 传起始日期，`from=mine` 表示从我的订单进入。查看全部历史时，详情返回和翻页都要保留 `allDates=1`。
 
-**链接筛选。** [待处理订单](../internal/templates/admin/order/order_pending.html)的状态入口可以复制或在新标签页打开。用 `x-filter-links` 声明公共地址、查询参数名、当前值和读屏标签，子链接只写选项值和正文。
+**链接筛选。** [客户流失监控](../internal/templates/admin/user/customer_churn.html)的视角入口可以复制或在新标签页打开。用 `x-filter-links` 声明公共地址、查询参数名、当前值和读屏标签，子链接只写选项值和正文。
 
 ```jet
-{{pendingURL := queryURL("/admin/orders/pending", "project", project)}}
-<div x-filter-links name="status" :value=".Status" :url="pendingURL" t:aria-label="owStatus|状态">
-    <a value="" t="owPendingAll">全部待处理</a>
-    <a value="pending" t="owUnpaid">待付款</a>
-    <a value="paid" t="owUnshipped">未发货 / 待分包</a>
-    <a value="shipping" t="owShipping">发货中</a>
-    <a value="shipped" t="owAwaitFinish">已发待完结</a>
+<div x-filter-links name="tab" :value="tab" :url='queryURL("/admin/customers/churn", "project", selectedProject)' t:aria-label="custChurnTabs|监控视角">
+    <a value="churn" t="custChnTabChn">流失客户明细</a>
+    <a value="failed" t="custChnTabFail">下单失败 / 取消监控</a>
+    <a value="abandoned" t="custChnTabAbd">弃购与挽回追踪</a>
 </div>
 ```
 
-公共地址只带要保留的条件，上例保留工程。筛选项 `a` 用 `value` 或 `:value` 声明一个值。空值生成 `status=`，可回到全部待处理。Jet 输出带 `href` 的普通链接，对当前项同时设置 `btn-primary` 和 `aria-current="page"`。无需脚本。分类导航组可用 `role="navigation"`，此时空值链接直接使用公共地址。并排的独立链接单独写 `href` 或 `:href`，不能再带 `value`。跨页面导航仍要分别声明路径和权限，可参考[审计页导航](../internal/templates/admin/system/components/audit_tabs.html)。
+公共地址只带要保留的条件，上例保留工程。筛选项 `a` 用 `value` 或 `:value` 声明一个值。Jet 输出带 `href` 的普通链接，对当前项同时设置 `btn-primary` 和 `aria-current="page"`。无需脚本。分类导航组可用 `role="navigation"`，此时空值链接直接使用公共地址。并排的独立链接单独写 `href` 或 `:href`，不能再带 `value`。跨页面导航仍要分别声明路径和权限，可参考[审计页导航](../internal/templates/admin/system/components/audit_tabs.html)。
 
-**表单筛选。** 筛选表单使用 `method="get"` 和 `data-auto-filter`。分段单选用 `select x-segmented`，多选用 `select x-multiselect multiple`。在 `select` 上用 `:value` 指定当前值，多选传值列表。手写选项只需给出值和正文。按数据生成选项可用 `:options`。两种写法都要写完整的 `</select>`。
+**表单筛选。** [待处理订单](../internal/templates/admin/order/order_pending.html)使用 `method="get"` 和 `data-auto-filter`。分段单选用 `select x-segmented`，多选用 `select x-multiselect multiple`。在 `select` 上用 `:value` 指定当前值，多选传值列表。手写选项只需给出值和正文。按数据生成选项可用 `:options`。两种写法都要写完整的 `</select>`。
 
 ```jet
 <select x-segmented name="status" :value=".Status" t:label="odColStatus|状态">
@@ -1011,6 +1008,8 @@ Jet 按照 [筛选部件](../pkg/view/ui/templates/admin/partials/filter_control
 ```
 
 `data-read-include` 指向当前表单，局部请求带齐工程、日期等条件。交换成功后才更新整页地址。返回的[片段](../internal/templates/admin/product/components/product_overview_split.html)保留目标 ID，方便连续切换。只需整页筛选时可省略这个容器。
+
+列表筛选卡和移动筛选面板中的 `form[data-auto-filter]` 会启用已选条件摘要。要恢复手动提交，移除该属性并保留提交按钮。`x-search` 独立处理防抖搜索，需要完全手动提交时换成带标签的普通搜索输入框。
 
 分段控件用空值表示默认项，移除已选标签时会选回该项。公共摘要的清空链接沿用表单内的 `<a x-filter-reset :href='queryURL(base, "project", selectedProject)' :active="true"></a>`，需要保留的工程或站点由模板写入重置地址。
 

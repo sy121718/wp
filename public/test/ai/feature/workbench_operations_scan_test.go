@@ -19,6 +19,7 @@ import (
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	orderservice "go_wp/internal/module/order/service"
 	producthttp "go_wp/internal/module/product/inbound/http"
+	projectdto "go_wp/internal/module/project/dto"
 	seohttp "go_wp/internal/module/seo/inbound/http"
 	"go_wp/pkg/casbin"
 	json "go_wp/pkg/jsonx"
@@ -85,7 +86,7 @@ func TestWorkbenchOperationsScan(t *testing.T) {
 	(&orderhttp.OrderModule{Service: orderservice.NewService(orderservice.ServiceDeps{DB: db}), Deps: orderhttp.OrderDeps{Platform: p}}).Setup()
 	analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsDeps{Platform: p, Projects: businessProjects{}, Pepper: "test"}).Setup()
 	inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: p, Projects: businessProjects{}}).Setup()
-	seo := seohttp.NewSeoModule(seohttp.SeoDeps{Platform: p, Projects: businessProjects{}})
+	seo := seohttp.NewSeoModule(seohttp.SeoDeps{Platform: p, Projects: handoffProjectStub{rows: []projectdto.ProjectResp{{ID: pid}}}})
 	seo.Setup()
 	producthttp.NewProductModule(producthttp.ProductDeps{Platform: p, Projects: businessProjects{}, MasterData: handoffChangesStub{}}).Setup()
 	m.LinkOpenAPIRuntime(r, r.APIEntries()...)
@@ -131,11 +132,15 @@ func TestWorkbenchOperationsScan(t *testing.T) {
 	insert(`INSERT INTO inventory_stocks(project_id,warehouse_id,sku_code,quantity,reserved_quantity,track_quantity,remark)
 		VALUES (?,?,'A',0,0,true,'strictly-private'),(?,?,'B',4,4,true,''),(?,?,'C',0,0,false,'')`, pid, wh, pid, wh, pid, wh)
 	rows := scan("")
-	// 同一批过期抓取，OpenAPI 诊断不得触发状态迁移，后台主动查看时仍执行原清理逻辑。
+	// 诊断和后台面板都只读，只有后台任务回收过期抓取。
 	var state string
 	if err := db.Table("seo_crawl_runs").Where("project_id = ?", pid).Select("status").Scan(&state).Error; err != nil || state != "running" {
 		t.Fatalf("只读审计改变抓取状态 %q %v", state, err)
 	}
+	if panel, err := seo.Service.CrawlPanel(t.Context(), pid, 0); err != nil || panel.SelectedRun.Status != "running" {
+		t.Fatalf("只读面板改变抓取状态 %+v %v", panel, err)
+	}
+	seo.Service.ResumeRunningJobs(t.Context())
 	if panel, err := seo.Service.CrawlPanel(t.Context(), pid, 0); err != nil || panel.SelectedRun.Status != "failed" {
 		t.Fatalf("后台未清理过期抓取 %+v %v", panel, err)
 	}

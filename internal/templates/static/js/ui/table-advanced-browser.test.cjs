@@ -346,7 +346,9 @@ test('嵌套列表在移动抽屉搜索后保留入口、条件摘要及工程�
         await page.goto(href);
         await page.click('[data-mobile-filter-toggle]');
         await page.evaluate(() => { document.querySelector('#other').dataset.keep = '1'; });
-        await page.type('[name=q]', 'cup');
+        // 一次粘贴对应一次输入事件，不依赖三个按键能否在防抖时间内完成。
+        await page.focus('[name=q]');
+        await page.keyboard.sendCharacter('cup');
         await page.waitForFunction(() => document.querySelector('#result')?.textContent === '已刷新', {timeout:4000});
         assert.equal(await page.$eval('#other', el => el.dataset.keep), '1');
         assert.deepEqual(await page.$$eval('.filter-chip', els => els.map(el => el.firstChild.textContent)), ['关键词：cup','状态：可用']);

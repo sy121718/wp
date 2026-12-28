@@ -95,15 +95,27 @@ func TestSystemSettingsPageRenders(t *testing.T) {
 		"Done":            "",
 	}
 	// 直接渲染也要按生产装配挂取词作用域：模板的 t 来自执行期 VarMap（ScopeWriter）。
-	rec := httptest.NewRecorder()
-	c := webtest.Context(nil, rec)
-	c.SetRequest(httptest.NewRequest(http.MethodGet, "/", nil))
-	text.AttachScope(c)
-	if err := templates.NewJetHTMLRender("../../../../templates", true).
-		View(c.Writer(), c.Request(), 0, "admin/system/settings", data); err != nil {
-		t.Fatalf("系统设置页渲染失败: %v", err)
+	render := func(allow bool) string {
+		t.Helper()
+		data["canAccess"] = func(path, method string) bool {
+			return allow && path == "/api/sysconfig/system/save" && method == http.MethodPost
+		}
+		rec := httptest.NewRecorder()
+		c := webtest.Context(nil, rec)
+		c.SetRequest(httptest.NewRequest(http.MethodGet, "/", nil))
+		text.AttachScope(c)
+		if err := templates.NewJetHTMLRender("../../../../templates", true).
+			View(c.Writer(), c.Request(), 0, "admin/system/settings", data); err != nil {
+			t.Fatalf("系统设置页渲染失败: %v", err)
+		}
+		return rec.Body.String()
 	}
-	body := rec.Body.String()
+	readOnly := render(false)
+	if !strings.Contains(readOnly, `name="defaultLang"`) || !strings.Contains(readOnly, `class="settings-fields" disabled`) ||
+		strings.Contains(readOnly, `action="/api/sysconfig/system/save"`) || strings.Contains(readOnly, `name="i18nVersion"`) || strings.Contains(readOnly, `name="tradeVersion"`) {
+		t.Fatal("只读设置应显示禁用字段，不输出保存表单和写入版本")
+	}
+	body := render(true)
 	if !strings.HasSuffix(strings.TrimSpace(body), "</html>") {
 		t.Fatalf("整页没有渲染完（缺 </html>）：模板在某一行中断了")
 	}

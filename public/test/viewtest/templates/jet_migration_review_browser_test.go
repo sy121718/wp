@@ -220,7 +220,10 @@ func TestReviewHiddenFormErrorHostBrowser(t *testing.T) {
 			const inner = f.querySelector('[data-write-status]');
 			const host = f.closest('[data-write-host]');
 			const box = Array.from(host.querySelectorAll('[data-write-status]')).find(el => !el.closest('form'));
-			return (!inner || inner.textContent.trim() === '') && !!box && !box.hidden && box.textContent.trim() !== '' && !document.activeElement?.closest('.hidden-form');
+			const button = document.querySelector('button[form="block-del-b20"]');
+			return !!button && !button.disabled && !f.hasAttribute('aria-busy') &&
+				(!inner || inner.textContent.trim() === '') && !!box && !box.hidden && box.textContent.trim() !== '' &&
+				!box.textContent.includes('区块仍被页面引用') && !document.activeElement?.closest('.hidden-form');
 		})()`, 5*time.Second); err != nil {
 			t.Fatalf("网络失败后宿主错误区异常: %v", err)
 		}

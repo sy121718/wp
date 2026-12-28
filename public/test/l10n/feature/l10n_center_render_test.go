@@ -1,8 +1,10 @@
 package feature
 
 import (
+	"golang.org/x/net/html"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -162,6 +164,16 @@ func TestTranslationsListRendersPagination(t *testing.T) {
 // BUG-243: 导航实体的翻译工作台「返回编辑」链接必须带上 kind 参数。
 func TestTranslationEditorNavigationBackLinkIncludesKind(t *testing.T) {
 	router := web.New(nil)
+	const edit = "/admin/navigations/edit"
+	router.GET(edit, func(*web.Ctx) {}).Name("admin.navigation.navigationsEdit")
+	router.GET("/admin/translations", func(*web.Ctx) {}).Name("admin.l10n.translations")
+	resolver, strict := text.RoutePort()
+	text.SetRoutePort(router.URL, false)
+	allow := true
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return allow && method == http.MethodGet && path == edit
+	}})
+	t.Cleanup(func() { text.SetRoutePort(resolver, strict); pageview.SetAdminPort(pageview.AdminPort{}) })
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -173,13 +185,40 @@ func TestTranslationEditorNavigationBackLinkIncludesKind(t *testing.T) {
 				Title: "About",
 			}), nil
 		})
-	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/translations/edit", nil))
-	body := rec.Body.String()
-	if rec.Code != http.StatusOK {
-		t.Fatalf("渲染失败：%d %s", rec.Code, body)
-	}
-	if !strings.Contains(body, "kind=footer") {
-		t.Fatalf("导航返回编辑链接缺少 kind=footer：%s", body)
+	for _, allow = range []bool{true, false} {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/translations/edit", nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("渲染失败 %d", rec.Code)
+		}
+		doc, err := html.Parse(rec.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for el := range doc.Descendants() {
+			if el.Data != "a" {
+				continue
+			}
+			for _, attr := range el.Attr {
+				if attr.Key != "href" {
+					continue
+				}
+				u, err := url.Parse(attr.Val)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if u.Path != edit {
+					continue
+				}
+				found = true
+				if q := u.Query(); q.Get("kind") != "footer" || q.Get("project") != "p1" || q.Get("id") != "nav-1" {
+					t.Fatalf("编辑地址缺少导航范围 %s", u)
+				}
+			}
+		}
+		if found != allow {
+			t.Fatalf("导航编辑权限 %t，返回链接存在 %t", allow, found)
+		}
 	}
 }

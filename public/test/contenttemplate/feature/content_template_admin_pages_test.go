@@ -96,8 +96,11 @@ func (e *contentTemplateAdminEnv) getPage(t *testing.T) string {
 }
 
 func TestContentTemplatesPageShowsStructureStateAndActivate(t *testing.T) {
-	canActivate := true
+	canActivate, canWorkbench := true, true
 	allowed := func(_ *web.Ctx, path, method string) bool {
+		if method == http.MethodGet && path == "/workbench" {
+			return canWorkbench
+		}
 		return method == http.MethodPost && (path == "/api/contenttemplate/update" || (canActivate && path == "/api/contenttemplate/activate"))
 	}
 	pageview.SetAdminPort(pageview.AdminPort{
@@ -189,6 +192,10 @@ func TestContentTemplatesPageShowsStructureStateAndActivate(t *testing.T) {
 		t.Error("结构模板的编辑入口不该带样例实体参数（无实体模式）")
 	}
 
+	canWorkbench = false
+	if restricted := env.getPage(t); strings.Contains(restricted, `href="/workbench?`) || !strings.Contains(restricted, "/api/contenttemplate/activate") {
+		t.Fatal("缺少工作台读取权限时应隐藏可视化入口，保留独立激活操作")
+	}
 	canActivate = false
 	if restricted := env.getPage(t); strings.Contains(restricted, "/api/contenttemplate/activate") || strings.Contains(restricted, "设为生效") || !strings.Contains(restricted, "当前生效") {
 		t.Fatal("仅有更新权限时应显示当前状态并隐藏激活操作")
