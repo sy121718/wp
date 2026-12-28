@@ -55,7 +55,6 @@ func (h *WorkbenchHandle) pendingWorkbenchData(c *web.Ctx, q *orderdto.PendingWo
 		}
 	}
 	data.Projects = projects
-	data.StatusLabels = statusLabelFacts([]string{"pending", "paid", "ready_to_ship", "partial_shipped", "shipped", "reshipping"}, orderenums.OrderStatusLabel)
 	return data, nil
 }
 

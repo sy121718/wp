@@ -205,7 +205,7 @@ func couponPageData() map[string]any {
 
 		"Coupons": []map[string]any{{
 			"ID": uint64(7), "ProjectID": "pr1", "Code": "SAVE20", "Name": "双十一全场券",
-			"DiscountType": "percent", "DiscountValue": int64(20), "MinSubtotal": int64(9900),
+			"BaseCurrency": "USD", "DiscountType": "percent", "DiscountValue": int64(20), "MinSubtotal": int64(9900),
 			"MaxUses": 100, "UsedCount": 3, "PerUserLimit": 1,
 			"StartsAt": &starts, "EndsAt": &ends, "Status": 1, "State": "enabled",
 			"Remark": "国庆活动",
@@ -226,7 +226,7 @@ func couponPageData() map[string]any {
 
 		"Expanded": map[string]any{
 			"ID": uint64(7), "Code": "SAVE20", "Name": "双十一全场券", "State": "enabled",
-			"DiscountType": "percent", "DiscountValue": int64(20), "MinSubtotal": int64(9900),
+			"BaseCurrency": "USD", "DiscountType": "percent", "DiscountValue": int64(20), "MinSubtotal": int64(9900),
 			"MaxUses": 100, "UsedCount": 3, "PerUserLimit": 1, "Status": 1, "Remark": "国庆活动",
 			"StartsAt": &starts, "EndsAt": &ends,
 		},
@@ -255,7 +255,7 @@ func couponEditFragmentData() map[string]any {
 
 		"Coupon": map[string]any{
 			"ID": uint64(7), "ProjectID": "pr1", "Code": "SAVE20", "Name": "双十一全场券",
-			"DiscountType": "percent", "DiscountValue": int64(20), "MinSubtotal": int64(9900),
+			"BaseCurrency": "USD", "DiscountType": "percent", "DiscountValue": int64(20), "MinSubtotal": int64(9900),
 			"MaxUses": 100, "PerUserLimit": 1, "Status": 1, "Remark": "国庆活动",
 			"StartsAt": &starts, "EndsAt": &ends,
 		},
@@ -265,7 +265,7 @@ func couponEditFragmentData() map[string]any {
 
 func TestCouponFormPagesRenderDateTimeControlsWithMatchingLabels(t *testing.T) {
 	list := renderAdminPage(t, "coupons.html", couponPageData())
-	for _, want := range []string{"/admin/coupons/new", "/admin/coupons/form"} {
+	for _, want := range []string{"/admin/coupons/new", "/admin/coupons/form", "USD 99.00"} {
 		if !strings.Contains(list, want) {
 			t.Errorf("优惠码列表缺少抽屉入口 %q", want)
 		}

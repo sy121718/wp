@@ -295,6 +295,7 @@ func (s *Service) ListCouponRedemptions(ctx context.Context, req *orderdto.Coupo
 			ID: e.ID, CouponID: e.CouponID, Code: e.Code,
 			OrderID: e.OrderID, OrderNo: e.OrderNo,
 			DiscountAmount: e.DiscountAmount,
+			Currency:       e.Currency,
 			UserID:         e.UserID,
 			CreateTime:     utils.NewJSONTime(e.CreateTime),
 		})
@@ -379,10 +380,11 @@ func toCouponResp(e *ordermodel.CouponEntity, now time.Time) (*orderdto.CouponRe
 		nextStatus = ordermodel.CouponStatusEnabled
 	}
 	return &orderdto.CouponResp{CouponEligibility: rules, AutoApply: e.AutoApply, ProductNames: map[string]string{}, VariantNames: map[string]string{},
-		CanToggle:  e.Status == ordermodel.CouponStatusEnabled || e.Status == ordermodel.CouponStatusDisabled,
-		NextStatus: nextStatus,
-		TimeZone:   couponWindowLocation.String(),
-		ID:         e.ID, ProjectID: e.ProjectID,
+		BaseCurrency: orderCurrency(),
+		CanToggle:    e.Status == ordermodel.CouponStatusEnabled || e.Status == ordermodel.CouponStatusDisabled,
+		NextStatus:   nextStatus,
+		TimeZone:     couponWindowLocation.String(),
+		ID:           e.ID, ProjectID: e.ProjectID,
 		Code: e.Code, Name: e.Name,
 		DiscountType: e.DiscountType, DiscountValue: e.DiscountValue,
 		MinSubtotal:  e.MinSubtotal,

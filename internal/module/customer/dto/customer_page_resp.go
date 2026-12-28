@@ -196,7 +196,8 @@ type CustomerDetailPageResp struct {
 
 	OrderCount              int64
 	PaidOrderCount          int64
-	TotalAmountLabel        string
+	TotalAmount             int64
+	BaseCurrency            string
 	LastOrderNo             string
 	LastOrderTime           any
 	LastOrderID             uint64

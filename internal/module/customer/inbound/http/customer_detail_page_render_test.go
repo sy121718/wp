@@ -17,7 +17,7 @@ func detailSummary() *ordercontract.CustomerOrderSummaryResp {
 	lastOrder := time.Date(2026, 9, 20, 8, 5, 0, 0, time.Local)
 	return &ordercontract.CustomerOrderSummaryResp{
 		UserID: 42, ProjectID: "p1",
-		OrderCount: 3, PaidOrderCount: 2, TotalAmount: 19800, TotalAmountLabel: "198.00",
+		OrderCount: 3, PaidOrderCount: 2, TotalAmount: 19800, BaseCurrency: "USD",
 		LastOrderID: 900, LastOrderNo: "SO20260920001", LastOrderStatus: "paid",
 		LastOrderTime: utils.NewJSONTimePtr(&lastOrder), HasOrders: true,
 	}
@@ -34,7 +34,7 @@ func TestCustomerDetailTemplateRenders(t *testing.T) {
 
 	for _, want := range []string{
 		"客户详情", "艾丽丝", "alice@example.com", "203.0.113.7", "203.0.113.9",
-		"官网", "订单数 3", "¥198.00", "SO20260920001",
+		"官网", "订单数 3", "USD 198.00", "SO20260920001",
 
 		"2026-09-01 10:30", "2026-09-20 08:05",
 
@@ -136,7 +136,7 @@ func TestCustomerDetailPageHandlerRendersOrderSummary(t *testing.T) {
 	if strings.TrimSpace(body) == "" {
 		t.Fatal("客户详情页响应体为空 —— handler 里的模板名很可能与模板文件对不上")
 	}
-	for _, want := range []string{"SO20260920001", "¥198.00", "alice@example.com"} {
+	for _, want := range []string{"SO20260920001", "USD 198.00", "alice@example.com"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("详情页缺少 %q", want)
 		}

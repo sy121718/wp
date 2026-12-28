@@ -200,6 +200,7 @@ type OrderListResp struct {
 }
 
 type CouponResp struct {
+	BaseCurrency string `json:"-"`
 	CouponEligibility
 	AutoApply     bool              `json:"autoApply"`
 	ProductNames  map[string]string `json:"productNames"`
@@ -255,6 +256,7 @@ type CouponValidateResp struct {
 }
 
 type CouponRedemptionResp struct {
+	Currency       string         `json:"currency"`
 	ID             uint64         `json:"id"`
 	CouponID       uint64         `json:"couponId"`
 	Code           string         `json:"code"`

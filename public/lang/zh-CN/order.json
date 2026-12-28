@@ -1256,14 +1256,6 @@
       "remark": "admin/coupons.html"
     },
     {
-      "key": "cpnDiscountYuan",
-      "value": "{value} 元",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "coupon amount label"
-    },
-    {
       "key": "cpnEditMinHint",
       "value": "使用门槛（分）",
       "scope": "admin_ui",
@@ -1379,7 +1371,7 @@
     },
     {
       "key": "cpnFixedOff",
-      "value": "减 {value} 元",
+      "value": "减 {value}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

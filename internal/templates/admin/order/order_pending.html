@@ -46,7 +46,7 @@
         </template>
 
         {{range _, row := .Orders}}
-            {{label := .StatusLabels[row.Status]}}
+            {{label := row.StatusFact}}
             <tr>
                 <td x-row-check form="pending-bulk-form" :value="row.ID" :selectable='row.Actions.CanFinish'></td>
                 <td t:data-label="owOrderNo|订单号"><a :href='queryURL("/admin/orders/detail", "from", "pending", "project", project, "orderId", row.ID, "status", .Status, "page", .Page)'>{{row.OrderNo}}</a></td>
@@ -54,7 +54,7 @@
                 <td t:data-label="owCustomer|客户 / 收件人">{{joinNonEmpty(" / ", row.CustomerName, row.ReceiverName)}}</td>
                 <td t:data-label="owProducts|商品"><div x-for="item in row.Items">{{item.ProductName}} × {{item.Quantity}}</div></td>
                 <td t:data-label="owPaid|实付金额">{{money(row.Total, currencyPrefix(row.Currency))}}</td>
-                <td t:data-label="owStatus|状态">{{t(label.Key, label.Fallback)}}
+                <td t:data-label="owStatus|状态">{{label.Key ? t(label.Key, label.Fallback) : row.Status}}
                     <div x-if="row.Packages > 0">{{t("owPackageStatus", "包裹进度")}} {{row.ShippedPackages}} / {{row.Packages}}</div>
                     <span x-if="row.Overdue && !row.AftersaleActive" x-badge tone="warn" t="owOverdue">超期可完结</span>
                     <span x-if="row.AftersaleActive" x-badge tone="warn" t="owAsActive">售后中</span>

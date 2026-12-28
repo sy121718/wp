@@ -80,8 +80,10 @@ func (s *Service) workbenchOrderData(ctx context.Context, projectID string, rows
 		if lines == nil {
 			lines = []orderdto.WorkbenchItem{}
 		}
+		key, fallback := orderenums.OrderStatusLabel(row.Status)
 		out = append(out, orderdto.WorkbenchOrder{
-			ID: row.ID, OrderNo: row.OrderNo, Status: row.Status, Frozen: row.Frozen,
+			StatusFact: orderdto.StatusLabelFact{Key: key, Fallback: fallback},
+			ID:         row.ID, OrderNo: row.OrderNo, Status: row.Status, Frozen: row.Frozen,
 			CustomerName: row.CustomerName, ReceiverName: row.ReceiverName, Total: row.Total, Currency: row.Currency,
 			CreateTime: utils.NewJSONTime(row.CreateTime), ShippedAt: utils.NewJSONTimePtr(row.ShippedAt),
 			Actions:         orderActions(row.Status, row.Frozen, row.AftersaleActive),

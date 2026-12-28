@@ -146,8 +146,8 @@ func TestCustomerOrderSummarySingleQuery(t *testing.T) {
 	if !res.HasOrders {
 		t.Errorf("有订单的客户 HasOrders 应为 true")
 	}
-	if res.TotalAmountLabel != "100.00" {
-		t.Errorf("累计消费展示值应为 100.00（只算已付款那 1 单），实得 %s", res.TotalAmountLabel)
+	if res.BaseCurrency != "CNY" {
+		t.Errorf("累计消费应使用默认基准币种，实际 %q", res.BaseCurrency)
 	}
 }
 

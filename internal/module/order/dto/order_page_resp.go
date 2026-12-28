@@ -18,6 +18,13 @@ type StatusLabelFact struct {
 	Fallback string
 }
 
+// OrderListRow 将订单与当前身份对该订单的读取资格一起交付。
+type OrderListRow struct {
+	*OrderResp
+	DetailAllowed   bool
+	CreatedViaLabel StatusLabelFact
+}
+
 // OrderListResult 是订单查询结果，筛选条件与分页均为实际生效值。
 type OrderListResult struct {
 	Title string `view:"title"`
@@ -27,8 +34,7 @@ type OrderListResult struct {
 	Sites           []projectcontract.SiteResp
 	MineOnly        bool
 
-	Orders            []*OrderResp
-	DetailAllowed     map[uint64]bool
+	Orders            []OrderListRow
 	StatusTabs        []StatusTabResp
 	BulkStatusOptions []string
 	OrderStatusLabels map[string]StatusLabelFact
@@ -82,6 +88,7 @@ type OrderNewPageResp struct {
 	CandidateKeyword string
 	Candidates       []SkuOptionResp
 	CandidateCount   int
+	CatalogCurrency  string
 
 	ItemRows []OrderNewItemRowResp
 	MaxRows  int

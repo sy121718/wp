@@ -243,7 +243,8 @@ func customerDetailPageData(listURL string, detail *usercontract.CustomerResp, p
 	if summary != nil {
 		view.OrderCount = summary.OrderCount
 		view.PaidOrderCount = summary.PaidOrderCount
-		view.TotalAmountLabel = summary.TotalAmountLabel
+		view.TotalAmount = summary.TotalAmount
+		view.BaseCurrency = summary.BaseCurrency
 		view.LastOrderNo = summary.LastOrderNo
 
 		view.LastOrderTime = summary.LastOrderTime

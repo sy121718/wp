@@ -22,6 +22,7 @@
 
 {{rows := .ItemRows}}
 {{candidates := .Candidates}}
+{{catalogPrefix := currencyPrefix(.CatalogCurrency)}}
 {{selectedProject := .SelectedProject}}
 <div class="stack order-new-page">
     <header class="page-head">
@@ -89,7 +90,7 @@
                                     <select class="form-select" name="variantId" t:aria-label="ordNewColVar|变体（商品 · SKU）" :value="row.VariantID">
                                         <option value="" t="ordNewOptChoose">请选择 SKU</option>
                                         <option x-for="o in candidates" :value="o.ID">
-                                            {{o.ProductName}} · {{o.SKUCode}} · ¥{{fixed(o.Price, 2)}}
+                                            {{o.ProductName}} · {{o.SKUCode}} · {{catalogPrefix}}{{fixed(o.Price, 2)}}
                                             {{if o.HasAvailable}}（{{t("ordNewOptAvail", "可用 {n}", map("n", o.Available))}}）{{end}}
                                         </option>
                                     </select>
@@ -119,7 +120,7 @@
                             <td t:data-label="ordNewColVar|变体（商品 · SKU）">
                                 <select class="form-select" name="variantId" t:aria-label="ordNewColVar|变体（商品 · SKU）">
                                     <option value="" t="ordNewOptChoose">请选择 SKU</option>
-                                    <option x-for="o in candidates" :value="o.ID">{{o.ProductName}} · {{o.SKUCode}} · ¥{{fixed(o.Price, 2)}}{{if o.HasAvailable}}（{{t("ordNewOptAvail", "可用 {n}", map("n", o.Available))}}）{{end}}</option>
+                                    <option x-for="o in candidates" :value="o.ID">{{o.ProductName}} · {{o.SKUCode}} · {{catalogPrefix}}{{fixed(o.Price, 2)}}{{if o.HasAvailable}}（{{t("ordNewOptAvail", "可用 {n}", map("n", o.Available))}}）{{end}}</option>
                                 </select>
                             </td>
                             <td t:data-label="ordNewColQty|数量">

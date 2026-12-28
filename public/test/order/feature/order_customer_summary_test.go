@@ -83,8 +83,8 @@ func TestCustomerOrderSummaryAggregatesPaidOnly(t *testing.T) {
 	if res.TotalAmount != 10000 {
 		t.Errorf("累计消费应为 10000 分（取消与退款不计），实得 %d", res.TotalAmount)
 	}
-	if res.TotalAmountLabel != "100.00" {
-		t.Errorf("金额展示文本应为 100.00，实得 %q", res.TotalAmountLabel)
+	if res.BaseCurrency != "CNY" {
+		t.Errorf("累计消费应使用默认基准币种，实际 %q", res.BaseCurrency)
 	}
 	if !res.HasOrders {
 		t.Error("有订单时 HasOrders 应为 true")

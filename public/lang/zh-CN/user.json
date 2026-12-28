@@ -2316,7 +2316,7 @@
     },
     {
       "key": "custSpent",
-      "value": "累计消费 ¥{amount}",
+      "value": "累计消费 {amount}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

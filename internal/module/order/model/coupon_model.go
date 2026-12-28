@@ -393,17 +393,23 @@ func (m *CouponModel) IncrementUsedTx(ctx context.Context, tx *gorm.DB, couponID
 	return res.RowsAffected > 0, nil
 }
 
-func (m *CouponModel) ListRedemptions(ctx context.Context, f CouponRedemptionFilter, resolve pagination.Range) (list []*CouponRedemptionEntity, total int64, err error) {
+// 核销金额按原订单币种存储。保留无法关联订单的历史记录，不推测币种。
+type CouponRedemptionRow struct {
+	CouponRedemptionEntity
+	Currency string
+}
+
+func (m *CouponModel) ListRedemptions(ctx context.Context, f CouponRedemptionFilter, resolve pagination.Range) (list []*CouponRedemptionRow, total int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
-		q := tx.Model(&CouponRedemptionEntity{}).Where("project_id = ?", f.ProjectID)
+		q := tx.Model(&CouponRedemptionEntity{}).Where("coupon_redemptions.project_id = ?", f.ProjectID)
 		if f.CouponID != 0 {
-			q = q.Where("coupon_id = ?", f.CouponID)
+			q = q.Where("coupon_redemptions.coupon_id = ?", f.CouponID)
 		}
 		if code := strings.TrimSpace(f.Code); code != "" {
-			q = q.Where("code = ?", code)
+			q = q.Where("coupon_redemptions.code = ?", code)
 		}
 		if f.OrderID != 0 {
-			q = q.Where("order_id = ?", f.OrderID)
+			q = q.Where("coupon_redemptions.order_id = ?", f.OrderID)
 		}
 		if cerr := q.Count(&total).Error; cerr != nil {
 			return cerr
@@ -412,7 +418,9 @@ func (m *CouponModel) ListRedemptions(ctx context.Context, f CouponRedemptionFil
 		if total == 0 || limit <= 0 {
 			return nil
 		}
-		return q.Order("id DESC").Offset(offset).Limit(limit).Find(&list).Error
+		return q.Select("coupon_redemptions.*, o.currency").
+			Joins("LEFT JOIN orders AS o ON o.id = coupon_redemptions.order_id AND o.project_id = coupon_redemptions.project_id").
+			Order("coupon_redemptions.id DESC").Offset(offset).Limit(limit).Find(&list).Error
 	})
 	return list, total, err
 }

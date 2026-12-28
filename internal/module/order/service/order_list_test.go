@@ -56,7 +56,7 @@ func TestQueryOrderListScopeAndEffectiveFilters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.DetailAllowed[123] || !got.HasFilter || got.FilterParams["preset"] != "custom" || got.FilterParams["limit"] != "100" || got.Pagination.Page != 1 {
+	if len(got.Orders) != 1 || got.Orders[0].ID != 123 || got.Orders[0].DetailAllowed || !got.HasFilter || got.FilterParams["preset"] != "custom" || got.FilterParams["limit"] != "100" || got.Pagination.Page != 1 {
 		t.Fatalf("详情或筛选上下文错误：%+v", got)
 	}
 	for _, tab := range got.StatusTabs {

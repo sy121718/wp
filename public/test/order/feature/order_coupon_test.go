@@ -83,6 +83,10 @@ func TestOrderCouponAppliesServerSideDiscount(t *testing.T) {
 		t.Fatalf("总额应为 8000 分（服务端算的折扣），实际 %d", res.Total)
 	}
 
+	redemptions, err := f.orders.ListCouponRedemptions(context.Background(), &orderdto.CouponRedemptionListReq{ProjectID: f.projectID, CouponID: c.ID})
+	if err != nil || len(redemptions.List) != 1 || redemptions.List[0].Currency == "" || redemptions.List[0].Currency != res.Currency {
+		t.Fatalf("核销币种应与订单一致，订单 %q，记录 %+v，错误 %v", res.Currency, redemptions, err)
+	}
 	if n := f.redemptionCount(t, c.ID); n != 1 {
 		t.Fatalf("应有 1 条核销记录，实际 %d", n)
 	}

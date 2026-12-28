@@ -113,6 +113,7 @@ func (h *Handle) orderCreatePageView(c *web.Ctx, form orderdto.OrderNewFormResp)
 		CandidateKeyword: form.CandidateKeyword,
 		Candidates:       candidates,
 		CandidateCount:   len(candidates),
+		CatalogCurrency:  i18n.GetDefaultCurrency(),
 		ItemRows:         toOrderNewItemRows(form.Items),
 		MaxRows:          orderCreateMaxRows,
 

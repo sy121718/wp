@@ -28,9 +28,9 @@
             <div x-data-item t:label="cpnColCode|优惠码"><code>{{cp.Code}}</code></div>
             <div x-data-item t:label="cpnColName|名称" :value='textOr(cp.Name, "—")'></div>
             <div x-data-item t:label="cpnColDiscount|优惠">
-                <strong>{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value} 元"), "value", money(cp.DiscountValue, ""))}}{{end}}</strong>
+                <strong>{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value}"), "value", money(cp.DiscountValue, currencyPrefix(cp.BaseCurrency)))}}{{end}}</strong>
             </div>
-            <div x-data-item t:label="cpnColMinSubtot|最低消费" :value='fill(t("cpnDiscountYuan", "{value} 元"), "value", money(cp.MinSubtotal, ""))'></div>
+            <div x-data-item t:label="cpnColMinSubtot|最低消费" :value='money(cp.MinSubtotal, currencyPrefix(cp.BaseCurrency))'></div>
             <div x-data-item t:label="cpnColUsed|已用 / 上限">{{cp.UsedCount}} / {{cp.MaxUses ? cp.MaxUses : t("cpnUnlimited", "不限")}}</div>
             <div x-data-item t:label="cpnColPerUser|每人限用">{{cp.PerUserLimit ? cp.PerUserLimit : t("cpnUnlimited", "不限")}}</div>
             <div x-data-item t:label="cpnColWindow|有效期">
@@ -78,7 +78,7 @@
                 <td t:data-label="cpnUseColTime|核销时间">{{dateTime(rd.CreateTime)}}</td>
                 <td t:data-label="cpnUseOrderNo|订单号"><code>{{rd.OrderNo}}</code></td>
                 <td t:data-label="cpnUseColUser|核销人 userId">{{rd.UserID ? rd.UserID : t("cpnGuestUse", "匿名访客")}}</td>
-                <td t:data-label="cpnUseDiscount|抵扣金额">{{fill(t("cpnDiscountYuan", "{value} 元"), "value", money(rd.DiscountAmount, ""))}}</td>
+                <td t:data-label="cpnUseDiscount|抵扣金额">{{if rd.Currency}}{{currencyPrefix(rd.Currency)}}{{end}}{{money(rd.DiscountAmount, "")}}</td>
             </tr>
         </table>
         {{end}}

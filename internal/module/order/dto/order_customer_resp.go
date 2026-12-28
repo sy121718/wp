@@ -12,8 +12,8 @@ type CustomerOrderSummaryResp struct {
 
 	PaidOrderCount int64 `json:"paidOrderCount"`
 
-	TotalAmount      int64  `json:"totalAmount"`
-	TotalAmountLabel string `json:"totalAmountLabel"`
+	TotalAmount  int64  `json:"totalAmount"`
+	BaseCurrency string `json:"baseCurrency"`
 
 	LastOrderID       uint64          `json:"lastOrderId"`
 	LastOrderNo       string          `json:"lastOrderNo"`

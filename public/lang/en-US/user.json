@@ -2316,7 +2316,7 @@
     },
     {
       "key": "custSpent",
-      "value": "Lifetime spend ¥{amount}",
+      "value": "Lifetime spend {amount}",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

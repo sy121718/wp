@@ -1256,14 +1256,6 @@
       "remark": "admin/coupons.html"
     },
     {
-      "key": "cpnDiscountYuan",
-      "value": "{value} CNY",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "coupon amount label"
-    },
-    {
       "key": "cpnEditMinHint",
       "value": "Minimum order (cents)",
       "scope": "admin_ui",
@@ -1379,7 +1371,7 @@
     },
     {
       "key": "cpnFixedOff",
-      "value": "{value} CNY off",
+      "value": "{value} off",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

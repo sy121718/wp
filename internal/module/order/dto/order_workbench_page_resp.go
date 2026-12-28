@@ -20,9 +20,9 @@ type PendingWorkbenchView struct {
 	Projects        []projectcontract.ProjectResp
 	Orders          []WorkbenchOrder
 	Status          string
-	StatusLabels    map[string]StatusLabelFact
-	Total           int64
-	Page, Limit     int
+
+	Total       int64
+	Page, Limit int
 }
 
 // BulkFinishForm 接收待处理列表的订单勾选项。

@@ -103,9 +103,10 @@ func QueryOrderList(ctx context.Context, query *orderdto.OrderListPageQuery, sco
 			}
 		}
 	}
-	allowed := make(map[uint64]bool, len(list.List))
-	for _, order := range list.List {
-		allowed[order.ID] = scope.DetailAccess.Allows(order)
+	rows := make([]orderdto.OrderListRow, 0, len(list.List))
+	for _, o := range list.List {
+		viaKey, viaFallback := orderenums.CreatedViaLabel(o.CreatedVia)
+		rows = append(rows, orderdto.OrderListRow{OrderResp: o, DetailAllowed: scope.DetailAccess.Allows(o), CreatedViaLabel: orderdto.StatusLabelFact{Key: viaKey, Fallback: viaFallback}})
 	}
 	var tabs []orderdto.StatusTabResp
 	for _, value := range OrderStatuses() {
@@ -133,7 +134,7 @@ func QueryOrderList(ctx context.Context, query *orderdto.OrderListPageQuery, sco
 	}
 	return &orderdto.OrderListResult{
 		Projects: scope.Projects, SelectedProject: project, Sites: sites, MineOnly: scope.MineOnly,
-		Orders: list.List, DetailAllowed: allowed, Pagination: list.Pagination,
+		Orders: rows, Pagination: list.Pagination,
 		StatusTabs: tabs, OrderStatusLabels: OrderStatusFacts(list.List),
 		// 完结、取消、退款均有独立流程。提交时仍逐单锁定并验证状态机。
 		BulkStatusOptions: []string{ordermodel.OrderStatusPaid, ordermodel.OrderStatusShipped},

@@ -151,7 +151,7 @@
                 <tr>
                     <td x-row-check form="ord-list-form" :value='o.ID'></td>
                     <td>
-                        {{if .DetailAllowed[o.ID]}}
+                        {{if o.DetailAllowed}}
                         <a class="row-title-link" :href='queryURL(detailBase, "orderId", o.ID)'><code>{{o.OrderNo}}</code></a>
                         {{else}}
                         <code>{{o.OrderNo}}</code>
@@ -176,7 +176,7 @@
                         {{else}}—{{end}}
                     </td>
                     <td>
-                        {{cvfact := .CreatedViaLabels[o.CreatedVia]}}
+                        {{cvfact := o.CreatedViaLabel}}
                         {{if cvfact.Key}}{{t(cvfact.Key, cvfact.Fallback)}}{{else if o.CreatedVia}}{{o.CreatedVia}}{{else}}—{{end}}
                     </td>
                     <td>{{o.CustomerName}} <span class="hint">{{o.CustomerEmail}}</span></td>

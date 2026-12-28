@@ -72,7 +72,7 @@
         <div class="action-row">
             <span x-badge tone="mute">{{t("custOrdersNum", "订单数 {count}", map("count", .OrderCount))}}</span>
             <span x-badge tone="success">{{t("custPaidOrders", "计入消费 {count} 单", map("count", .PaidOrderCount))}}</span>
-            <span x-badge tone="info">{{t("custSpent", "累计消费 ¥{amount}", map("amount", .TotalAmountLabel))}}</span>
+            <span x-badge tone="info">{{t("custSpent", "累计消费 {amount}", map("amount", money(.TotalAmount, currencyPrefix(.BaseCurrency))))}}</span>
         </div>
         <dl x-data-list>
             <div x-data-item t:label="custOrdLastAt|最近一单" wide>

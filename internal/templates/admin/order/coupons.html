@@ -95,10 +95,8 @@
                 <td x-row-check form="cp-list-form" :value="cp.ID"></td>
                 <td>{{if canDetail}}<a class="row-title-link" :href="detailURL"><code>{{cp.Code}}</code> <span class="sr-only" t="cpnRedemptions">核销记录</span></a>{{else}}<code>{{cp.Code}}</code>{{end}}</td>
                 <td>{{textOr(cp.Name, "—")}}</td>
-                {* 折扣口径：按比例显示「减 20%」，固定金额显示「减 20.00 元」——
-                   口径值来自 dto（percent / fixed），文案与数字都在这里拼。 *}
-                <td>{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value} 元"), "value", money(cp.DiscountValue, ""))}}{{end}}</td>
-                <td>{{fill(t("cpnDiscountYuan", "{value} 元"), "value", money(cp.MinSubtotal, ""))}}</td>
+                <td>{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value}"), "value", money(cp.DiscountValue, currencyPrefix(cp.BaseCurrency)))}}{{end}}</td>
+                <td>{{money(cp.MinSubtotal, currencyPrefix(cp.BaseCurrency))}}</td>
                 <td>{{cp.UsedCount}} / {{if cp.MaxUses > 0}}{{cp.MaxUses}}{{else}}{{unlimited}}{{end}}</td>
                 <td>{{if cp.PerUserLimit > 0}}{{cp.PerUserLimit}}{{else}}{{unlimited}}{{end}}</td>
                 {* 两端都不限时只说一次「不限」，不做「不限 ~ 不限」这种噪音。 *}
