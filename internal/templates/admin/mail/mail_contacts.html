@@ -36,7 +36,7 @@
 
   <section x-list-card>
   <template x-slot="actions">
-      <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}" t="mlCampsHeading">群发活动</a>
+      <a x-can class="btn btn-sm btn-ghost" :href='route("admin.mail.campaigns")' t="mlCampsHeading">群发活动</a>
       <a x-if="canSaveContact" class="btn btn-sm btn-primary" href="{{ route("admin.mail.contactsNew") }}">＋ {{ t("mlCtFormNew", "新建联系人") }}</a>
       <a x-if="canImportContact" class="btn btn-sm" href="{{ route("admin.mail.contactsImport") }}">＋ {{ t("mlImportHeading", "导入联系人") }}</a>
   </template>

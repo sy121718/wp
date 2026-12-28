@@ -119,6 +119,18 @@ func (h *Handle) MailAccountDefault(c *web.Ctx) error {
 	return h.svc.SetDefaultAccount(c.Context(), mailIDOfText(form.ID))
 }
 
+// MailAccountTestForm 仅在打开抽屉时核实账号，模板只提交该账号的 ID 和收件人。
+func (h *Handle) MailAccountTestForm(c *web.Ctx) (any, error) {
+	query, err := binding.Query[maildto.RequiredIDQuery](c)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = h.svc.GetAccount(c.Context(), query.ID); err != nil {
+		return nil, err
+	}
+	return query, nil
+}
+
 // MailAccountTest 发送测试邮件。
 func (h *Handle) MailAccountTest(c *web.Ctx) error {
 	form, err := binding.Form[maildto.MailAccountTestForm](c)

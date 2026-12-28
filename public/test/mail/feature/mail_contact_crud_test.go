@@ -16,6 +16,9 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
+
+	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 )
 
 var mailCrudLeakTokens = []string{
@@ -35,8 +38,16 @@ func newMailContactCrudRouter(t *testing.T, svc *mailservice.Service, perms map[
 		}
 	})
 	if perms != nil {
-		setMailTestAdminAccess(t, func(*web.Ctx, string, string) bool { return true })
-
+		pageview.SetAdminPort(pageview.AdminPort{
+			CanAccess: func(*web.Ctx, string, string) bool { return true },
+			Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+				if _, ok := router.LookupRoute(method, path); !ok {
+					return nil
+				}
+				return &pageview.Resource{URL: path, Title: path}
+			},
+		})
+		t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	}
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(router)
@@ -716,16 +727,36 @@ func TestMailContactCrudPageRendersEntryPoints(t *testing.T) {
 		t.Fatalf("页面状态码 %d，正文前 300 字：%s", rec.Code, firstN(rec.Body.String(), 300))
 	}
 	body := rec.Body.String()
+	doc, err := html.Parse(strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bulk := map[string]string{"contacts-delete": "/api/mail/contact/delete", "contacts-tag": "/api/mail/contact/tag", "contacts-status": "/admin/mail/contacts/bulk-status"}
+	for node := range doc.Descendants() {
+		if node.DataAtom != atom.Form {
+			continue
+		}
+		attrs := map[string]string{}
+		for _, attr := range node.Attr {
+			attrs[attr.Key] = attr.Val
+		}
+		id := attrs["id"]
+		if action, ok := bulk[id]; ok {
+			if !strings.EqualFold(attrs["method"], "post") || attrs["action"] != action || attrs["class"] != "hidden-form" || attrs["data-write-include"] != "contacts-ids" {
+				t.Errorf("%s 批量表单属性错误 %v", id, attrs)
+			}
+			delete(bulk, id)
+		}
+	}
+	if len(bulk) > 0 {
+		t.Errorf("缺少批量表单 %v", bulk)
+	}
 	for _, want := range []string{
 		`href="/admin/mail/contacts/new"`,
 		`href="/admin/mail/contacts/import"`,
-		`method="post" action="/api/mail/contact/delete"`,
 		`form="contacts-tag"`,
-		`id="contacts-tag" class="hidden-form" method="post" action="/api/mail/contact/tag"`,
 		`data-write-status`,
-		`method="post" action="/admin/mail/contacts/bulk-status"`,
 		`form="contacts-delete"`,
-		`id="contacts-delete" class="hidden-form" method="post" action="/api/mail/contact/delete"`,
 		`form="contacts-status"`,
 		`data-write-include="contacts-ids"`,
 		`id="mk-tag-options"`,

@@ -20,7 +20,7 @@
             <input type="hidden" name="id" value="0">
             <div x-if="len(.Accounts) == 0" x-alert tone="warning" t:title="mlCampNoAccT|还没有发信账号" live="polite">
                 <p t="mlCampNoAccB">活动要靠发信账号才发得出去。先配置一个 SMTP 或 SES 账号，再回来新建活动。</p>
-                <template x-slot="actions"><a class="btn btn-sm btn-primary" href="{{route("admin.mail.accountsNew")}}" t="mlCampNoAccGo">去配置发信账号</a></template>
+                <template x-slot="actions"><a x-can class="btn btn-sm btn-primary" :href='route("admin.mail.accountsNew")' t="mlCampNoAccGo">去配置发信账号</a></template>
             </div>
             <div class="form-grid">
                 <input x-field t:label="mlCampFormName|名称" class="form-input" id="cp-name" type="text" name="name" required autocomplete="off">

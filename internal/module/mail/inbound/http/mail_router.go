@@ -179,6 +179,8 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	adminPages.POST("/mail/account/delete", mailPage.MailAccountDelete).Name("admin.mail.accountDelete")
 	adminPages.POST("/mail/account/default", mailPage.MailAccountDefault).Name("admin.mail.accountDefault")
 	pages.POST("/mail/account/resume", mw.CasbinMiddlewareForPath("/admin/mail/account/save"), mailPage.MailAccountResume).Name("admin.mail.accountResume")
+	editPages.GET("/mail/account/test-form", mw.CasbinMiddlewareForPathAs("/api/mail/account/test", "POST"),
+		mailPage.MailAccountTestForm).Fragment().Name("admin.mail.accountTestForm")
 	pages.POST("/mail/account/test", mw.CasbinMiddlewareForPath("/api/mail/account/test"), mailPage.MailAccountTest).Name("admin.mail.accountTest")
 
 	adminPages.GET("/mail/templates", mailPage.MailTemplatesPage).Name("admin.mail.templates")

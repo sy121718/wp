@@ -30,8 +30,8 @@
 
   <section x-list-card>
   <template x-slot="actions">
-      <a class="btn btn-sm btn-ghost" :href='route("admin.mail.index")' t="mlAccHeading">发信账号</a>
-      <a class="btn btn-sm btn-ghost" :href='route("admin.mail.campaigns")' t="mlCampsHeading">群发活动</a>
+      <a x-can class="btn btn-sm btn-ghost" :href='route("admin.mail.index")' t="mlAccHeading">发信账号</a>
+      <a x-can class="btn btn-sm btn-ghost" :href='route("admin.mail.campaigns")' t="mlCampsHeading">群发活动</a>
       <a x-if="canSaveTemplate" class="btn btn-sm btn-primary" :href='route("admin.mail.templatesEditor")'>＋ {{ t("mlTplFormNew", "新建模板") }}</a>
   </template>
     <form x-if="canBulk" id="mail-templates-bulk-form" data-write data-dirty-guard method="post" action="/admin/mail/templates/bulk-delete" data-write-target="result"
