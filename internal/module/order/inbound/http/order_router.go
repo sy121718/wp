@@ -257,7 +257,10 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 		mw.CasbinMiddlewareForPath("/admin/orders/assign"),
 		orderPages.OrderAssignSave).Name("admin.order.assign")
 	setupOrderWorkbenchPages(pages, NewWorkbenchHandle(svc, projects))
-	pages.GET("/orders/quick-action", orderPages.QuickOrderAction).Fragment().Name("admin.order.quickAction")
+	pages.GET("/orders/pay-form", mw.PageAuthzAs("/api/order/status", http.MethodPost), orderPages.quickOrderAction("pay")).Fragment().Name("admin.order.payForm")
+	pages.GET("/orders/cancel-form", mw.PageAuthzAs("/api/order/cancel", http.MethodPost), orderPages.quickOrderAction("cancel")).Fragment().Name("admin.order.cancelForm")
+	pages.GET("/orders/address-form", mw.PageAuthzAs("/admin/orders/shipping-address", http.MethodPost), orderPages.quickOrderAction("address")).Fragment().Name("admin.order.addressForm")
+	pages.GET("/orders/note-form", mw.PageAuthzAs("/api/order/note", http.MethodPost), orderPages.quickOrderAction("note")).Fragment().Name("admin.order.noteForm")
 
 	fulfil := &orderFulfilHandle{svc: svc}
 	pages.POST("/orders/dispatch", mw.CasbinMiddlewareForPath("/api/order/update"), fulfil.DispatchPackages).Name("admin.order.dispatch")

@@ -1,7 +1,7 @@
 {* @route GET /admin/orders/finish-form *}
 {* admin/order/drawers/order_finish_form.html — 人工完结宽抽屉：前置全包裹已发、无进行中售后；计算利润并冻结。 *}
 {{o := .Order}}{{statusLabels := .OrderStatusLabels}}
-<form x-drawer method="post" id="order-finish-form" action="/admin/orders/finish" dirtyGuard t:saveLabel="odFinishSubmit|完结并冻结" t:cancelLabel="commonCancel|取消" :allowed="true">
+<form x-drawer method="post" id="order-finish-form" action="/admin/orders/finish" dirtyGuard t:saveLabel="odFinishSubmit|完结并冻结" t:cancelLabel="commonCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="orderId" :value="o.Head.ID">
     <dl x-data-list>

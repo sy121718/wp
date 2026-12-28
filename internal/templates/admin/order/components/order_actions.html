@@ -1,0 +1,26 @@
+{* 待处理列表与详情共用。抽屉按 GET 入口授权，转售后还需具备独立的提交权限。 *}
+{{block orderActions(args, actions, canContinue, detail=false)}}
+    <button x-if="actions.CanPay" x-drawer-trigger size="wide"
+            :src='queryURL("/admin/orders/pay-form", args)' t="owConfirmPay">确认付款</button>
+    <button x-if="actions.CanCancel" x-drawer-trigger size="wide"
+            :src='queryURL("/admin/orders/cancel-form", args)' t="owCancelOrder">取消订单</button>
+    <button x-if="actions.CanDispatch" x-drawer-trigger size="wide"
+            :src='queryURL("/admin/orders/dispatch-form", args)' t="owDispatch">分包推仓</button>
+    <button x-if="canContinue" x-drawer-trigger size="wide"
+            :src='queryURL("/admin/orders/dispatch-form", args)' t="owMorePackages">继续分包</button>
+    <button x-if="actions.CanChangeAddress" x-drawer-trigger size="wide"
+            :src='queryURL("/admin/orders/address-form", args)' t="owEditShip">改收货地址</button>
+    <button x-if="actions.CanReplace" x-drawer-trigger size="wide"
+            :src='queryURL("/admin/orders/replace-form", args)' t="owReplace">凭证换品</button>
+    <button x-if="detail && actions.CanAdjustItems" x-drawer-trigger size="wide"
+            :src='queryURL("/admin/orders/items-adjust-form", args)' t="odEditItems">编辑商品明细</button>
+    <button x-if="actions.CanFinish" x-drawer-trigger size="wide"
+            :src='queryURL("/admin/orders/finish-form", args)' t="owFinish">确认完结</button>
+    <button x-if="actions.CanStartAftersale" x-can="POST /admin/returns/create" x-drawer-trigger size="wide"
+            :src='queryURL("/admin/returns/new", args)' t="owToAftersale">转售后</button>
+{{end}}
+
+{{block completedAftersale(args)}}
+    <button x-can="POST /admin/returns/create" x-drawer-trigger size="wide"
+            :src='queryURL("/admin/returns/new", args)' t="owPostAs">发起完结后售后</button>
+{{end}}

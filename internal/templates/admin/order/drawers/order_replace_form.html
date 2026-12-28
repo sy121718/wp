@@ -1,7 +1,7 @@
 {* @route GET /admin/orders/replace-form *}
 {* admin/order/drawers/order_replace_form.html — 凭证换品与套餐组件调整抽屉：接入异步选品器与媒体凭证选择器。 *}
 {{o := .Order}}
-<form x-drawer method="post" id="order-replace-form" action="/admin/orders/replace-item" dirtyGuard t:saveLabel="oeBtnReplace|凭证换品" t:cancelLabel="commonCancel|取消" :allowed='canAccess("/api/order/update", "POST")'>
+<form x-drawer method="post" id="order-replace-form" action="/admin/orders/replace-item" dirtyGuard t:saveLabel="oeBtnReplace|凭证换品" t:cancelLabel="commonCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="orderId" :value="o.Head.ID">
     <div class="form-grid">

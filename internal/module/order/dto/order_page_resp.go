@@ -59,10 +59,7 @@ type OrderDetailPageResp struct {
 	ListQuery string
 	DateFrom  string
 
-	Origin            string
-	AftersaleAllowed  bool
-	AddressAllowed    bool
-	CorrectionAllowed bool
+	Origin string
 
 	// Blocks 是阶段 E 的业务区块（金额拆解 / 利润 / 包裹 / 费用 / 售后 / 更正）。
 	Blocks *OrderEBlockViews

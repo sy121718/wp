@@ -1,4 +1,7 @@
-{* @route GET /admin/orders/quick-action *}
+{* @route GET /admin/orders/pay-form *}
+{* @route GET /admin/orders/cancel-form *}
+{* @route GET /admin/orders/address-form *}
+{* @route GET /admin/orders/note-form *}
 <div data-drawer-fragment class="form-stack">
     <h2>{{.OrderNo}}</h2>
     {{if .Action == "pay"}}

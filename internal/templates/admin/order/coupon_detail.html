@@ -14,7 +14,7 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" :href="listHref" t="cpnActionBack">返回列表</a>
-            <button x-if=".Coupon" x-can="POST /admin/coupons/assign" x-drawer-trigger type="button" class="btn btn-ghost"
+            <button x-if=".Coupon" x-drawer-trigger class="btn btn-ghost"
                     :src='queryURL("/admin/coupons/assign-form", "projectId", .SelectedProject, "recordId", .Coupon.ID)'
                     t:title="asnTitle|分配" t="asnAction">分配</button>
         </div>

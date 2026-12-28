@@ -661,9 +661,8 @@ INSERT INTO public.sys_resource (id,permission_code,title,module,api_path,api_me
 (4224,NULL,'/api/site/affiliate/invite','affiliate','','',0,2,'/api/site/affiliate/invite','GET','','',1,1,1,1,0,now(),now(),NULL);
 SELECT pg_catalog.setval('public.sys_resource_id_seq',(SELECT max(id) FROM public.sys_resource),true);
 
--- 订单快捷操作与新建售后抽屉的自有资源标签（供 x-drawer-trigger 解析授权目标）。
+-- 新建售后抽屉的自有资源标签（供 x-drawer-trigger 解析授权目标）。
 INSERT INTO public.sys_resource (id, permission_code, title, module, api_path, api_method, parent_id, type, path, method, external_url, icon, status, is_hidden, is_public, is_system, sort_order, remark, create_by, create_time, update_by, update_time, deleted_at, title_key) VALUES
-	(19009, 'order:quick_action', '订单快捷操作', 'order', '/admin/orders/quick-action', 'GET', 89, 2, '/admin/orders/quick-action', 'GET', '', '', 1, 1, 0, 1, 0, NULL, 0, now(), 0, now(), NULL, NULL),
 	(19010, 'order:return_new', '新建售后单', 'order', '/admin/returns/new', 'GET', 108, 2, '/admin/returns/new', 'GET', '', '', 1, 1, 0, 1, 0, NULL, 0, now(), 0, now(), NULL, 'owCreateAs')
 ON CONFLICT DO NOTHING;
 SELECT pg_catalog.setval('public.sys_resource_id_seq',(SELECT max(id) FROM public.sys_resource),true);

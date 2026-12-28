@@ -47,8 +47,6 @@ type SettlementOrder struct {
 // CompletedWorkbenchView 是已完结工作台的结算、商品与订单事实。
 type CompletedWorkbenchView struct {
 	Pagination      pagination.Page
-	CanAftersale    bool
-	CanCorrect      bool
 	SelectedProject string
 	Projects        []projectcontract.ProjectResp
 	Settlement      *SettlementSummary

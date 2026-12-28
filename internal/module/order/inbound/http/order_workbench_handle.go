@@ -56,14 +56,6 @@ func (h *WorkbenchHandle) pendingWorkbenchData(c *web.Ctx, q *orderdto.PendingWo
 	}
 	data.Projects = projects
 	data.StatusLabels = statusLabelFacts([]string{"pending", "paid", "ready_to_ship", "partial_shipped", "shipped", "reshipping"}, orderenums.OrderStatusLabel)
-	data.CanFinish = routeAllowed(c, "/api/order/update", http.MethodPost)
-	data.CanDispatch, data.CanReplace = data.CanFinish, data.CanFinish
-	data.CanBulkFinish = routeAllowed(c, "/admin/orders/bulk-finish", http.MethodPost)
-	data.CanAftersale = routeAllowed(c, "/admin/returns", http.MethodGet)
-	data.CanStartAftersale = routeAllowed(c, "/admin/returns/new", http.MethodGet) && routeAllowed(c, "/admin/returns/create", http.MethodPost)
-	data.CanPay = routeAllowed(c, "/api/order/status", http.MethodPost)
-	data.CanCancel = routeAllowed(c, "/api/order/cancel", http.MethodPost)
-	data.CanAddress = routeAllowed(c, "/admin/orders/shipping-address", http.MethodPost)
 	return data, nil
 }
 
@@ -92,8 +84,6 @@ func (h *WorkbenchHandle) completedWorkbenchData(c *web.Ctx, q *orderdto.Overvie
 		}
 	}
 	data.Projects = projects
-	data.CanAftersale = routeAllowed(c, "/admin/returns/new", http.MethodGet) && routeAllowed(c, "/admin/returns/create", http.MethodPost)
-	data.CanCorrect = routeAllowed(c, "/admin/orders/profit", http.MethodGet) && routeAllowed(c, "/admin/corrections/apply", http.MethodPost)
 	return data, nil
 }
 
@@ -208,31 +198,24 @@ func (h *Handle) OrderSettingsSave(c *web.Ctx) error {
 	return h.svc.SaveOrderSettingsPage(c.Context(), req, strconv.FormatUint(builtin.CurrentUserID(c), 10), builtin.OperatorName(c))
 }
 
-// QuickOrderAction 渲染当前状态允许的订单操作抽屉。
-func (h *Handle) QuickOrderAction(c *web.Ctx) (any, error) {
-	q, err := binding.Query[orderdto.OrderActionPageQuery](c)
-	if err != nil {
-		return nil, err
+// quickOrderAction 的动作与写权限由路由一起指定，查询参数只能选择订单。
+func (h *Handle) quickOrderAction(action string) func(*web.Ctx) (any, error) {
+	return func(c *web.Ctx) (any, error) {
+		q, err := binding.Query[orderdto.OrderActionPageQuery](c)
+		if err != nil {
+			return nil, err
+		}
+		id := orderQueryID(q.OrderID)
+		if id == 0 || q.Project == "" {
+			return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		order, err := h.svc.GetOrder(c.Context(), &orderdto.GetOrderReq{ProjectID: q.Project, OrderID: id})
+		if err != nil {
+			return nil, err
+		}
+		return orderservice.QuickOrderAction(order.Head, action)
 	}
-	return h.quickOrderActionData(c, q)
 }
-
-func (h *Handle) quickOrderActionData(c *web.Ctx, q *orderdto.OrderActionPageQuery) (*orderdto.OrderQuickActionView, error) {
-	path, ok := quickOrderActionRoutes[q.Action]
-	if !ok || orderQueryID(q.OrderID) == 0 || q.Project == "" {
-		return nil, orderenums.Err(orderenums.ErrInvalidParam)
-	}
-	if !routeAllowed(c, path, http.MethodPost) {
-		return nil, orderenums.Err(orderenums.ErrActionDenied)
-	}
-	order, err := h.svc.GetOrder(c.Context(), &orderdto.GetOrderReq{ProjectID: q.Project, OrderID: orderQueryID(q.OrderID)})
-	if err != nil {
-		return nil, err
-	}
-	return orderservice.QuickOrderAction(order.Head, q.Action)
-}
-
-var quickOrderActionRoutes = map[string]string{"pay": "/api/order/status", "cancel": "/api/order/cancel", "note": "/api/order/note", "address": "/admin/orders/shipping-address"}
 
 func (h *WorkbenchHandle) SaveShippingAddress(c *web.Ctx) error {
 	req, err := binding.Form[orderdto.OrderShippingAddressForm](c)

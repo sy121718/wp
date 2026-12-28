@@ -11,7 +11,7 @@
 {{selectedProject := .SelectedProject}}
 {{c := .Carrier ?? nil}}
 {{action := c ? "/admin/order-carriers/update" : "/admin/order-carriers/create"}}
-<form x-drawer method="post" id="carrier-drawer-form" :action='action' reload close="[data-drawer]" t:saveLabel="uiActionSave|保存" t:cancelLabel="uiActionCancel|取消" :allowed="true">
+<form x-drawer method="post" id="carrier-drawer-form" :action='action' reload close="[data-drawer]" t:saveLabel="uiActionSave|保存" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value="selectedProject">
     <input x-if="c" type="hidden" name="id" :value="c.ID">
     <div class="form-grid">

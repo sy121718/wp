@@ -64,9 +64,6 @@ func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuer
 	if loadErr != nil {
 		return nil, loadErr
 	}
-	view.AddressAllowed = routeAllowed(c, "/admin/orders/shipping-address", http.MethodPost)
-	view.AftersaleAllowed = routeAllowed(c, "/admin/returns/new", http.MethodGet) && routeAllowed(c, "/admin/returns/create", http.MethodPost)
-	view.CorrectionAllowed = profitAllowed && routeAllowed(c, "/api/order/update", http.MethodPost) && routeAllowed(c, "/admin/corrections/apply", http.MethodPost)
 	return view, nil
 }
 

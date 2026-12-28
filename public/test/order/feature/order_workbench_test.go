@@ -666,3 +666,51 @@ func TestAftersaleDuplicateItemRejectsBeforeWarehouse(t *testing.T) {
 		t.Fatal("同一商品行可重复退换")
 	}
 }
+
+// 快捷抽屉的动作只能来自路由，不能借用别的写权限或靠查询参数切换动作。
+func TestOrderQuickActionGuards(t *testing.T) {
+	f := newOrderFixture(t)
+	_, variant := f.addProduct(t, "抽屉分权", 50, 10)
+	pending, err := f.orders.CreateOrder(t.Context(), f.createBaseReq(variant, 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	paid := f.workbenchOrder(t, variant, false)
+	user := int64(920)
+	e := workbenchEngine(t, f, &user)
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(c *web.Ctx, path, method string) bool {
+		ok, err := mw.EnforceForUser(mw.GetUserID(c), path, method)
+		return err == nil && ok
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+	drawers := []struct {
+		path, target, code, override string
+		orderID                      uint64
+	}{
+		{"/admin/orders/pay-form", "/api/order/status", "order:status", "note", pending.ID},
+		{"/admin/orders/cancel-form", "/api/order/cancel", "order:cancel", "address", paid.ID},
+		{"/admin/orders/address-form", "/admin/orders/shipping-address", "order:shipping_address", "cancel", paid.ID},
+		{"/admin/orders/note-form", "/api/order/note", "order:note", "pay", pending.ID},
+	}
+	for _, granted := range drawers {
+		user++
+		ok, err := casbin.GetEnforcer().AddPolicy(strconv.FormatInt(user, 10), granted.target, "POST", granted.code)
+		if err != nil || !ok {
+			t.Fatalf("授予 %s 失败 %v", granted.target, err)
+		}
+		for _, d := range drawers {
+			query := fmt.Sprintf("?project=%s&orderId=%d&action=%s", f.projectID, d.orderID, d.override)
+			if granted != d {
+				workbenchGet(t, e, d.path+query, http.StatusForbidden)
+				continue
+			}
+			got := workbenchGet(t, e, d.path+query, http.StatusOK)
+			if !strings.Contains(got, "data-drawer-fragment") || !strings.Contains(got, `action="`+d.target+`"`) || strings.Count(got, "<form ") != 1 {
+				t.Fatalf("%s 的表单与授权动作不符：%.500s", d.path, got)
+			}
+		}
+		if granted.target == "/api/order/status" {
+			workbenchGet(t, e, fmt.Sprintf("%s?project=%s&orderId=%d", granted.path, f.projectID, paid.ID), http.StatusConflict)
+		}
+	}
+}

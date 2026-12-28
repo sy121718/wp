@@ -43,18 +43,10 @@ type OrderDetailPageQuery struct {
 	DateFrom  string `form:"dateFrom"`
 }
 
-// OrderActionPageQuery 是订单动作表单页的查询：订单身份 + 列表上下文。
+// OrderActionPageQuery 标识抽屉请求的订单。
 type OrderActionPageQuery struct {
-	Project       string `form:"project"`
-	Action        string `form:"action"`
-	OrderID       string `form:"orderId"`
-	Status        string `form:"status"`
-	Keyword       string `form:"keyword"`
-	PaymentMethod string `form:"paymentMethod"`
-	CreatedVia    string `form:"createdVia"`
-	ProductID     string `form:"productId"`
-	From          string `form:"from"`
-	To            string `form:"to"`
+	Project string `form:"project"`
+	OrderID string `form:"orderId"`
 }
 
 // OrderCreatePageQuery 是代客建单页的查询。

@@ -1,5 +1,6 @@
 {* @route GET /admin/orders/completed *}
 {{extends "../layout.html"}}
+{{import "components/order_actions.html"}}
 {{import "components/order_settlement_filter.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
@@ -49,34 +50,37 @@
     <div x-tab-panel panel="ow-orders">
     <div class="stack">
         <section x-list-card t:title="owCompleted|已完结订单">
-        <table x-table class="data-table data-table-wide">
-<template x-slot="head">
-    <th t="owOrderNo">订单号</th>
-    <th t="owCompletedAt">完结时间</th>
-    <th t="owCustomer">客户 / 收件人</th>
-    <th t="owProducts">商品</th>
-    <th t="owNetSales">净销售额</th>
-    <th t="owNetCost">净出库成本</th>
-    <th t="owShipCost">实际运费</th>
-    <th t="owProfit">订单利润</th>
-    <th t="owMargin">毛利率</th>
-    <th t="owActions">当前操作</th>
-</template>
-{{range _, row := .Orders}}
-                <tr><th scope="row">{{row.OrderNo}}</th><td t:data-label="owCompletedAt|完结时间">{{dateTime(row.CompletedAt)}}</td><td t:data-label="owCustomer|客户 / 收件人">{{row.CustomerName}}</td>
+        {{canCorrect := canAccess("/api/order/update", "POST") && canAccess("/admin/orders/profit", "GET") && canAccess("/admin/corrections/apply", "POST")}}
+        <table x-table actions t:actionsLabel="owActions|当前操作">
+            <template x-slot="head">
+                <th t="owOrderNo">订单号</th>
+                <th t="owCompletedAt">完结时间</th>
+                <th t="owCustomer">客户 / 收件人</th>
+                <th t="owProducts">商品</th>
+                <th t="owNetSales">净销售额</th>
+                <th t="owNetCost">净出库成本</th>
+                <th t="owShipCost">实际运费</th>
+                <th t="owProfit">订单利润</th>
+                <th t="owMargin">毛利率</th>
+            </template>
+            {{range _, row := .Orders}}
+            <tr>
+                <th scope="row">{{row.OrderNo}}</th>
+                <td t:data-label="owCompletedAt|完结时间">{{dateTime(row.CompletedAt)}}</td>
+                <td t:data-label="owCustomer|客户 / 收件人">{{row.CustomerName}}</td>
                 <td t:data-label="owProducts|商品"><div x-for="item in row.Items">{{item.ProductName}} × {{item.Quantity}}</div></td>
                 <td t:data-label="owNetSales|净销售额">{{money(row.Revenue, cur)}}</td>
                 <td t:data-label="owNetCost|净出库成本">{{money(row.OutboundCost, cur)}}</td>
                 <td t:data-label="owShipCost|实际运费">{{money(row.ShippingCost, cur)}}</td>
                 <td t:data-label="owProfit|订单利润">{{money(row.Profit, cur)}}</td>
                 <td t:data-label="owMargin|毛利率">{{percent(row.Margin, 2)}}</td>
-                <td class="row-actions" t:data-label="owActions|当前操作"><a :href='queryURL("/admin/orders/detail", "from", "completed", "project", p, "orderId", row.ID)' t="owViewDetail">查看详情</a>
-                <button x-if=".CanAftersale" type="button" class="btn btn-sm"
-                        x-drawer-trigger size="wide"
-                        :src='queryURL("/admin/returns/new", "project", p, "orderId", row.ID)'
-                        t:title="owPostAs|发起完结后售后"
-                        t="owPostAs">发起完结后售后</button>
-                <a x-if=".CanCorrect" :href='queryURL("/admin/orders/detail#order-correction", "from", "completed", "project", p, "orderId", row.ID)' t="corrTitle">更正</a></td></tr>
+                <td x-row-actions>
+                    {{detailURL := queryURL("/admin/orders/detail", "from", "completed", "project", p, "orderId", row.ID)}}
+                    <a :href="detailURL" t="owViewDetail">查看详情</a>
+                    {{yield completedAftersale(args=queryArgs("project", p, "orderId", row.ID))}}
+                    <a x-if="canCorrect" :href='detailURL + "#order-correction"' t="corrTitle">更正</a>
+                </td>
+            </tr>
             {{else}}<tr x-empty-row t:title="owNoOrders|没有符合条件的订单"></tr>{{end}}</table>
         <nav x-pagination :page=".Pagination" :path='.["req_path"]'></nav>
         </section>

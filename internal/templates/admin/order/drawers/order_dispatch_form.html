@@ -1,7 +1,7 @@
 {* @route GET /admin/orders/dispatch-form *}
 {* admin/order/drawers/order_dispatch_form.html — 分包推单宽抽屉：给每行订单项指定包裹序号与件数，订单转待出库，不扣库存。 *}
 {{o := .Order}}
-<form x-drawer method="post" id="order-dispatch-form" action="/admin/orders/dispatch" dirtyGuard t:saveLabel="odDispatchOK|确认分包" t:cancelLabel="commonCancel|取消" :allowed="true">
+<form x-drawer method="post" id="order-dispatch-form" action="/admin/orders/dispatch" dirtyGuard t:saveLabel="odDispatchOK|确认分包" t:cancelLabel="commonCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="orderId" :value="o.Head.ID">
     <p class="hint" t="odDispatchHint">给每个订单行指定包裹序号（相同的归入同一包）与该包内件数；为每包建一张出库单，订单转待出库。仓库发包时才扣库存。</p>

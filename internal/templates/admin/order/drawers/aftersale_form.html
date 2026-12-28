@@ -1,7 +1,7 @@
 {* @route GET /admin/returns/new *}
 {{if .Order}}
 {{o := .Order}}
-<form x-drawer method="post" id="aftersale-form" action="/admin/returns/create" dirtyGuard t:saveLabel="owCreateAs|新建售后单" t:cancelLabel="commonCancel|取消" :allowed='canAccess("/admin/returns/create", "POST")'>
+<form x-drawer method="post" id="aftersale-form" action="/admin/returns/create" dirtyGuard t:saveLabel="owCreateAs|新建售后单" t:cancelLabel="commonCancel|取消">
     <input type="hidden" name="projectId" :value=".Project">
     <input type="hidden" name="orderId" :value="o.ID">
     <h2>{{o.OrderNo}} · {{o.CustomerName}}</h2>

@@ -88,8 +88,7 @@
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
-            <button type="button" class="btn btn-sm"
-                    x-drawer-trigger
+            <button x-drawer-trigger
                     :src='queryURL("/admin/orders/import/new", "project", selectedProject)'
                     t:title="ordImpTitle|Excel 批量导入订单"
                     size="wide"
@@ -109,7 +108,7 @@
         {{canUpdateOrder := canAccess("/admin/orders/reserve-form", "GET")}}
         {* 勾选行归列表表单。完结只提交勾选项和提交按钮携带的工程；
            流转和取消共享备注，备注与目标状态均不进入原生完结提交。 *}
-        <form method="post" id="ord-list-form"
+        <form method="post" id="ord-list-form" data-list-bulk
               {{if canBulkFinish}} data-write action="/admin/orders/bulk-finish"
               data-write-target="#ord-bulk-result" data-write-swap="innerHTML"{{end}}>
             {{csrfField()}}
@@ -136,7 +135,8 @@
             <div data-write-status role="alert" hidden></div>
             <noscript><p class="form-hint" t="ordWriteNoJs">批量流转、取消和确认完结需要 JavaScript。请开启后重试。</p></noscript>
             {{end}}
-            <table x-table class="data-table data-table-wide orders-page-table" :selectable="canBulk">
+        </form>
+        <table x-table check-form="ord-list-form" class="data-table data-table-wide orders-page-table" :selectable="canBulk">
                 <template x-slot="head">
                     <th t="ordColOrderNo">订单号</th>
                     <th t="ordColStatus">状态</th>
@@ -167,7 +167,7 @@
                 </td></tr>
                 {{else}}
                 <tr x-for="o in .Orders">
-                    <td x-row-check :value='o.ID'></td>
+                    <td x-row-check form="ord-list-form" :value='o.ID'></td>
                     <td>
                         {{if .DetailAllowed[o.ID]}}
                         <a class="row-title-link" :href='queryURL(detailBase, "orderId", o.ID)'><code>{{o.OrderNo}}</code></a>
@@ -178,7 +178,7 @@
                     <td>
                         {{yield orderStatus(o=o, labels=statusLabels)}}
                         <div x-if='o.ReserveStatus == "failed"' class="cell-stack">
-                            <button x-if="canUpdateOrder" type="button" class="btn btn-sm btn-danger"
+                            <button class="btn btn-sm btn-danger"
                                     x-drawer-trigger
                                     :src='queryURL("/admin/orders/reserve-form", "project", selectedProject, "orderId", o.ID)'
                                     t:title="ordResTitle|库存预占异常处理"
@@ -211,8 +211,7 @@
                     <td>{{dateTime(o.CreateTime)}}</td>
                 </tr>
                 {{end}}
-            </table>
-        </form>
+        </table>
         <form x-if="canBulkStatus" id="ord-bulk-status-form" data-write method="post" action="/api/order/status"
               data-write-target="#ord-bulk-result" data-write-swap="innerHTML"
               data-write-include="ord-list-form:ids ord-bulk-remark-form:remark" hidden>

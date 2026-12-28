@@ -2,6 +2,7 @@
 {* admin/order/order_detail.html — 订单详情页：只读事实 / 订单项 / 流转链。
    写动作由各阶段的抽屉承接。 *}
 {{extends "../layout.html"}}
+{{import "components/order_actions.html"}}
 {{import "../partials/correction_drawer.html"}}
 {{import "../partials/correction_history.html"}}
 {{import "components/order_profit.html"}}
@@ -18,6 +19,7 @@
 {{if .DateFrom}}{{listHref = queryURL(listHref, "from", .DateFrom)}}{{end}}
 {{selProj := .SelectedProject}}
 {{canOrderUpdate := canAccess("/api/order/update", "POST")}}
+{{canCorrect := canOrderUpdate && canAccess("/admin/orders/profit", "GET") && canAccess("/admin/corrections/apply", "POST")}}
 <div class="stack">
     <header class="page-head">
         <div x-if=".Order" class="page-head-nav">
@@ -26,60 +28,19 @@
         <div class="page-actions">
             <a class="btn btn-ghost" :href="listHref" t="owBack">返回列表</a>
             {{if .Order && .Blocks}}
-            {{p := .SelectedProject}}{{id := .Order.Head.ID}}{{actions := .Blocks.Actions}}
-            <button x-if='actions.CanPay' x-can="POST /api/order/status" type="button" class="btn btn-sm"
-                    x-drawer-trigger size="wide"
-                    :src='queryURL("/admin/orders/quick-action", "project", p, "orderId", id, "action", "pay")'
-                    t:title="owConfirmPay|确认付款"
-                    t="owConfirmPay">确认付款</button>
-            <button x-if='actions.CanCancel' x-can="POST /api/order/cancel" type="button" class="btn btn-sm"
-                    x-drawer-trigger size="wide"
-                    :src='queryURL("/admin/orders/quick-action", "project", p, "orderId", id, "action", "cancel")'
-                    t:title="owCancelOrder|取消订单"
-                    t="owCancelOrder">取消订单</button>
-            <button x-if="actions.CanDispatch && canOrderUpdate" x-drawer-trigger type="button" class="btn btn-sm" size="wide"
-                    :src='queryURL("/admin/orders/dispatch-form", "project", p, "orderId", id)'
-                    t:title="owDispatch|分包推仓" t="owDispatch">分包推仓</button>
-            <button x-if=".Blocks && .Blocks.CanContinue && canOrderUpdate" x-drawer-trigger type="button" class="btn btn-sm" size="wide"
-                    :src='queryURL("/admin/orders/dispatch-form", "project", p, "orderId", id)'
-                    t:title="owMorePackages|继续分包" t="owMorePackages">继续分包</button>
-            <button x-if="actions.CanChangeAddress && .AddressAllowed" type="button" class="btn btn-sm"
-                    x-drawer-trigger size="wide"
-                    :src='queryURL("/admin/orders/quick-action", "project", p, "orderId", id, "action", "address")'
-                    t:title="owEditShip|改收货地址"
-                    t="owEditShip">改收货地址</button>
-            <button x-if="actions.CanReplace && canOrderUpdate" x-drawer-trigger type="button" class="btn btn-sm" size="wide"
-                    :src='queryURL("/admin/orders/replace-form", "project", p, "orderId", id)'
-                    t:title="owReplace|凭证换品" t="owReplace">凭证换品</button>
-            <button x-if="actions.CanAdjustItems && canOrderUpdate" x-drawer-trigger type="button" class="btn btn-sm" size="wide"
-                    :src='queryURL("/admin/orders/items-adjust-form", "project", p, "orderId", id)'
-                    t:title="odEditItems|编辑商品明细" t="odEditItems">编辑商品明细</button>
-            <button x-if="actions.CanFinish && canOrderUpdate" x-drawer-trigger type="button" class="btn btn-sm" size="wide"
-                    :src='queryURL("/admin/orders/finish-form", "project", p, "orderId", id)'
-                    t:title="owFinish|确认完结" t="owFinish">确认完结</button>
-            <button x-if=".AftersaleAllowed && actions.CanStartAftersale" type="button" class="btn btn-sm"
-                    x-drawer-trigger size="wide"
-                    :src='queryURL("/admin/returns/new", "project", p, "orderId", id)'
-                    t:title="owToAftersale|转售后"
-                    t="owToAftersale">转售后</button>
-            <button x-if='actions.CanNote' x-can="POST /api/order/note" type="button" class="btn btn-sm"
-                    x-drawer-trigger size="wide"
-                    :src='queryURL("/admin/orders/quick-action", "project", p, "orderId", id, "action", "note")'
-                    t:title="owAdminNote|后台备注"
-                    t="owAdminNote">后台备注</button>
-            <button x-if="canOrderUpdate" x-drawer-trigger type="button" class="btn btn-sm" size="wide"
-                    :src='queryURL("/admin/orders/cost-adjust-form", "project", p, "orderId", id)'
-                    t:title="odCostAdjBtn|显式成本调整" t="odCostAdjBtn">显式成本调整</button>
+            {{id := .Order.Head.ID}}
+            {{args := queryArgs("project", selProj, "orderId", id)}}
+            {{actions := .Blocks.Actions}}
+            {{yield orderActions(args=args, actions=actions, canContinue=.Blocks.CanContinue, detail=true)}}
+            <button x-if="actions.CanNote" x-drawer-trigger size="wide"
+                    :src='queryURL("/admin/orders/note-form", args)' t="owAdminNote">后台备注</button>
+            <button x-drawer-trigger size="wide"
+                    :src='queryURL("/admin/orders/cost-adjust-form", args)' t="odCostAdjBtn">显式成本调整</button>
             {{if actions.CanAdjustCompleted}}
-                <button x-if=".AftersaleAllowed" type="button" class="btn btn-sm"
-                        x-drawer-trigger size="wide"
-                        :src='queryURL("/admin/returns/new", "project", p, "orderId", id)'
-                        t:title="owPostAs|发起完结后售后"
-                        t="owPostAs">发起完结后售后</button>
-                <button x-if=".CorrectionAllowed" id="order-correction" type="button" class="btn" data-drawer-open="#tpl-corr-{{id}}" data-drawer-size="wide" t:data-drawer-title="corrTitle|更正" t="corrTitle">更正</button>
-                <button x-if='.Blocks && .Blocks.Profit' x-can="POST /admin/orders/post-adjustment" x-drawer-trigger type="button" class="btn btn-sm" size="wide"
-                        :src='queryURL("/admin/orders/post-adjustment-form", "project", p, "orderId", id)'
-                        t:title="owAddFee|补记通道费" t="owAddFee">补记通道费</button>
+                {{yield completedAftersale(args=args)}}
+                <button x-if="canCorrect" id="order-correction" type="button" class="btn" data-drawer-open="#tpl-corr-{{id}}" data-drawer-size="wide" t:data-drawer-title="corrTitle|更正" t="corrTitle">更正</button>
+                <button x-if=".Blocks.Profit" x-drawer-trigger size="wide"
+                        :src='queryURL("/admin/orders/post-adjustment-form", args)' t="owAddFee">补记通道费</button>
             {{end}}
             {{end}}
         </div>
@@ -321,9 +282,8 @@
                 <td t:data-label="odTracking|运单号">{{p.TrackingNo}}</td>
                 <td t:data-label="odColRef|订单引用"><code>{{p.SourceRef}}</code></td>
                 <td x-row-actions>
-                    <button x-drawer-trigger x-if='i == 0 && p.CanReverse' type="button" class="btn btn-sm btn-danger" size="wide"
-                            :src='queryURL("/admin/orders/cost-adjust-form", "project", selProj, "orderId", head.ID, "mode", "reverse", "sourceRef", p.SourceRef)'
-                            t:title="odOutRevBtn|发货冲销" t="odOutRevBtn">发货冲销</button>
+                    <button x-drawer-trigger x-if='i == 0 && p.CanReverse' class="btn btn-sm btn-danger" size="wide"
+                            :src='queryURL("/admin/orders/cost-adjust-form", "project", selProj, "orderId", head.ID, "mode", "reverse", "sourceRef", p.SourceRef)' t="odOutRevBtn">发货冲销</button>
                     <span x-if='i == 0 && p.Status == "cancelled"' x-badge tone="mute" t="odPkgCancelled">已作废/冲销</span>
                 </td>
             </tr>
@@ -379,7 +339,7 @@
 
     {* ===== 完结冻结：更正（白名单）+ 完结后调整单 ===== *}
     {{if b.Frozen && b.Profit}}
-    {{if .CorrectionAllowed}}
+    {{if canCorrect}}
     {{yield correctionDrawer(docType="order", docID=head.ID, fields=b.CorrectionFields)}}
     {{end}}
     {{yield correctionHistory(versions=b.CorrectionVers)}}

@@ -15,16 +15,14 @@ type PendingWorkbenchQuery struct {
 
 // PendingWorkbenchView 是待处理页面的脱敏数据。
 type PendingWorkbenchView struct {
-	Pagination                                                pagination.Page
-	SelectedProject                                           string
-	Projects                                                  []projectcontract.ProjectResp
-	Orders                                                    []WorkbenchOrder
-	Status                                                    string
-	StatusLabels                                              map[string]StatusLabelFact
-	CanFinish, CanBulkFinish, CanAftersale, CanStartAftersale bool
-	CanDispatch, CanReplace, CanPay, CanCancel, CanAddress    bool
-	Total                                                     int64
-	Page, Limit                                               int
+	Pagination      pagination.Page
+	SelectedProject string
+	Projects        []projectcontract.ProjectResp
+	Orders          []WorkbenchOrder
+	Status          string
+	StatusLabels    map[string]StatusLabelFact
+	Total           int64
+	Page, Limit     int
 }
 
 // BulkFinishForm 接收待处理列表的订单勾选项。
@@ -106,7 +104,7 @@ type AftersaleDrawerView struct {
 	Order   *WorkbenchOrder
 }
 
-// OrderQuickActionView 是付款、取消或备注抽屉的订单摘要。
+// OrderQuickActionView 是付款、取消、地址或备注抽屉的订单摘要。
 type OrderQuickActionView struct {
 	ProjectID                  string
 	Shipping                   OrderAddress

@@ -27,7 +27,7 @@
 
     <section x-list-card>
         <template x-slot="actions">
-            <button x-drawer-trigger type="button" x-if="selectedProject && canSave" size="wide"
+            <button x-drawer-trigger x-if="selectedProject && canSave" size="wide"
                     class="btn btn-sm btn-primary"
                     :src='queryURL("/admin/discounts/drawer", "project", selectedProject)'
                     t:title="discNew|新建规则">
@@ -99,7 +99,7 @@
                 </td>
                 <td x-row-actions>
                     <div class="action-row">
-                        <button x-drawer-trigger type="button" x-if="canSave" size="wide"
+                        <button x-drawer-trigger x-if="canSave" size="wide"
                                 class="btn btn-sm btn-ghost"
                                 :src='queryURL("/admin/discounts/drawer", "project", selectedProject, "id", r.ID)'
                                 t:title="discEditTitle|编辑规则">

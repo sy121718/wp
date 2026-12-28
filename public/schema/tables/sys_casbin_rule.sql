@@ -754,9 +754,3 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(19010, 'p', '1', '/api/translations/ai/role-preview', 'POST', 'l10n:ai', NULL, NULL)
 ON CONFLICT DO NOTHING;
 SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);
-
--- 订单快捷操作抽屉（GET）的超级管理员默认策略。
-INSERT INTO public.sys_casbin_rule VALUES
-	(19011, 'p', '1', '/admin/orders/quick-action', 'GET', 'order:quick_action', NULL, NULL)
-ON CONFLICT DO NOTHING;
-SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);

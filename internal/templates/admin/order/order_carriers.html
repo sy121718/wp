@@ -17,14 +17,11 @@
 
 {{selectedProject := .SelectedProject}}
 {{carriers := .Carriers}}
-{{canCreate := canAccess("/api/order/carrier/create", "POST")}}
 {{canManage := canAccess("/api/order/carrier/update", "POST")}}
-{{canBulk := canManage}}
-{{hasActions := canManage}}
 <div class="stack">
     <section x-list-card>
     <template x-slot="actions">
-        <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+        <button x-drawer-trigger class="btn btn-sm btn-primary"
                 :src='queryURL("/admin/order-carriers/new", "project", selectedProject)'
                 t:title="carrierCreate|新建承运商">＋ <span t="carrierCreate">新建承运商</span></button>
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/order-carriers">
@@ -34,8 +31,7 @@
         </form>
     </template>
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明。 *}
-        <form id="carriers-bulk-form"{{if canBulk}} data-write data-dirty-guard method="post" action="/admin/order-carriers/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload {{end}}>
-        {{if canBulk}}
+        <form x-if="canManage" id="carriers-bulk-form" data-list-bulk data-write data-dirty-guard method="post" action="/admin/order-carriers/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="selectedProject">
         <div data-write-result hidden></div>
@@ -45,8 +41,8 @@
             <button x-bulk-btn type="submit" name="status" value="disabled" class="btn btn-sm" t:confirm="carBulkOffAsk|停用选中的承运商？停用后不会删除历史记录。" t="carrierBulkOff">批量停用</button>
             <button x-bulk-btn type="submit" form="carriers-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDelete">批量删除</button>
         </div>
-        {{end}}
-        <table x-table class="data-table data-table-wide" :selectable='canBulk' :actions='hasActions' t:actionsLabel="uiColActions|操作">
+        </form>
+        <table x-table check-form="carriers-bulk-form" :selectable='canManage' :actions='canManage'>
             <template x-slot="head">
                 <th t="carrierColName">名称</th>
                 <th t="carrierColCode">代码</th>
@@ -59,10 +55,10 @@
             {{else}}
             <tr x-for="c in carriers">
                 {{disabled := c.Status == "disabled"}}
-                <td x-row-check :value='c.ID'></td>
+                <td x-row-check form="carriers-bulk-form" :value='c.ID'></td>
                 <td t:data-label="carrierColName|名称">
                     {{if canManage}}
-                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    <button x-drawer-trigger class="btn btn-sm btn-ghost"
                             :src='queryURL("/admin/order-carriers/form", "project", selectedProject, "id", c.ID)'
                             :title="c.Name">{{c.Name}}</button>
                     {{else}}
@@ -78,7 +74,7 @@
                 <td t:data-label="carrierTrackUrl|跟踪页模板">{{if c.TrackingURLTemplate != ""}}<code>{{c.TrackingURLTemplate}}</code>{{else}}—{{end}}</td>
                 <td t:data-label="carrierColSort|排序">{{c.Sort}}</td>
                 <td x-row-actions>
-                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    <button x-drawer-trigger class="btn btn-sm btn-ghost"
                             :src='queryURL("/admin/order-carriers/form", "project", selectedProject, "id", c.ID)'
                             :title="c.Name" t="uiActionEdit">编辑</button>
                     {{if c.NextStatus == "active"}}
@@ -94,10 +90,9 @@
             </tr>
             {{end}}
         </table>
-        </form>
     </section>
 
-    <form x-if="canBulk && len(carriers) > 0" data-dirty-guard id="carriers-bulk-del" class="hidden-form" data-write method="post"
+    <form x-if="canManage && len(carriers) > 0" data-dirty-guard id="carriers-bulk-del" class="hidden-form" data-write method="post"
           action="/admin/order-carriers/bulk-delete" data-write-target="#carrier-write-result" data-write-swap="innerHTML" data-write-include="carriers-bulk-form:ids" data-write-reload
           t:data-confirm="carBulkDelAsk|确认删除选中的承运商？任一承运商被历史发货单引用时，整批都不会删除。">
         {{csrfField()}}
