@@ -37,6 +37,12 @@ func TestAdminI18nRealBrowser(t *testing.T) {
 			return tok
 		},
 		CanAccess: func(c *web.Ctx, path, method string) bool {
+			// 词条页面的读取与编辑分别映射到列表、保存策略，使用实际挂载的授权目标。
+			if route, found := fix.engine.LookupRoute(method, path); found {
+				if target, ok := route.Meta(mw.RouteAuthzMetaKey).(mw.AuthzTarget); ok && target.Obj != "" {
+					path, method = target.Obj, target.Act
+				}
+			}
 			ok, err := mw.EnforceForUser(mw.GetUserID(c), path, method)
 			return err == nil && ok
 		},
