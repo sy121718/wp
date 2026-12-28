@@ -23,10 +23,10 @@
 21	Context Menu	弹层	暂缓	无独立右键菜单	后台高频操作使用 Dropdown	—	无	无	否	无	无	避免与浏览器原生右键菜单冲突
 22	Data Table	数据展示	统一现有实现	pkg/view/ui/templates/admin/partials/table_shell.html; tree-table.ts; swipe_check.ts	后台高频	admin-ui.bundle.min.js	有	x-table	是	真实页面 + 展示夹具	tree-table.test.cjs; TestMenuTreeTableBrowser; design-system-browser.test.cjs	复用服务端分页，禁引入客户端数据模型
 23	Date Picker	表单	直接复用	原生 input[type=date] + daterange.ts	后台筛选高频	admin-ui.bundle.min.js	有	x-date-range	是	真实页面 + 展示夹具	daterange-browser.test.cjs	与 DateRange 统一 36px 高度
-24	Dialog	弹层	统一现有实现	pkg/view/ui/templates/admin/partials/modal_shell.html; modal.ts	后台高频	admin-ui.bundle.min.js	有	x-modal	是	真实页面 + 展示夹具	design-system-browser.test.cjs	补齐无 id 弹窗唯一 layer ID
+24	Dialog	弹层	统一现有实现	pkg/view/ui/templates/admin/partials/modal_shell.html; modal.ts	后台高频	admin-ui.bundle.min.js	有	modalOpen / modalFoot / modalClose	是	真实页面 + 展示夹具	design-system-browser.test.cjs	补齐无 id 弹窗唯一 layer ID
 25	Direction	无障碍	直接复用	ui.css 逻辑属性（inline-start/end）	局部控件	ui.min.css	部分	CSS逻辑属性	是	部分真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	对应原表 Direction（前表曾误标 Direction / RTL）；新控件 .ui-switch/.wb-split-btn 均采用逻辑属性
 26	Drawer	弹层	统一现有实现	pkg/view/ui/templates/admin/partials/drawer_shell.html; drawer.ts	后台高频	admin-ui.bundle.min.js	有	x-drawer	是	真实页面 + 展示夹具	drawer.test.cjs; drawer-reduced-motion-browser.test.cjs; design-system-browser.test.cjs	修复脏表单取消确认后 Esc 失效问题
-27	Dropdown Menu	弹层	统一现有实现	pkg/view/ui/templates/admin/partials/dropdown_menu_shell.html; dropdown.ts	后台高频	admin-ui.bundle.min.js	有	x-dropdown	是	真实页面 + 展示夹具	design-system-browser.test.cjs	忽略 disabled 项，Tab 关闭非模态菜单
+27	Dropdown Menu	弹层	统一现有实现	pkg/view/ui/templates/admin/partials/dropdown_menu_shell.html; dropdown.ts	后台高频	admin-ui.bundle.min.js	有	dropdownOpen / dropdownClose	是	真实页面 + 展示夹具	design-system-browser.test.cjs	忽略 disabled 项，Tab 关闭非模态菜单
 28	Empty	反馈	直接复用	pkg/view/ui/templates/admin/partials/{empty_state.html,empty_state_shell.html}	后台高频	ui.min.css	有	x-empty	是	真实页面 + 展示夹具	design-system-browser.test.cjs	role=status，无 JS 可读
 29	Field	表单	直接复用	pkg/view/ui/templates/admin/partials/form_field.html	后台高频	ui.min.css	有	x-field	是	真实页面 + 展示夹具	pkg/view/jet	自动关联 label/required/help/aria-invalid
 30	Typography	视觉基础	统一现有实现	pkg/view/ui/assets/css/{theme,ui}.css	全局高频	theme/ui.min.css	有	--ui-fs-*	是	真实页面 + 展示夹具	check-contrast.py	保留既有字号层级，补齐 --ui-sp-xxs/xs 回退对齐（按二期交接要求归入 66 项主表；额外 Form 移至 extra-gowp-controls.tsv）
@@ -44,7 +44,7 @@
 42	Native Select	表单	统一现有实现	pkg/view/ui/assets/css/ui.css; ui/input.html (uiSelectOpen)	全局高频	ui.min.css	有	.form-select	是	真实页面 + 展示夹具	design-system-browser.test.cjs	保留 .form-select--sm=36px 历史契约，补 compact=28px / lg=42px
 43	Navigation Menu	导航	暂缓	pkg/view/ui/templates/admin/partials/{sidebar,nav-nodes}.html	后台布局专用	ui.min.css	有	partial	是	真实页面	TestMenuTreeTableBrowser	不另建顶部 mega menu
 44	Pagination	导航	直接复用	pkg/view/ui/templates/admin/partials/pagination.html	后台高频	ui.min.css	有	include/pagination.Result	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	纯渲染业务层计算结果
-45	Popover	弹层	统一现有实现	pkg/view/ui/templates/admin/partials/popover_shell.html; primitives.ts	后台高频	admin-ui.bundle.min.js	有	x-popover	是	真实页面 + 展示夹具	primitives.test.cjs; design-system-browser.test.cjs	补齐 resize/capture scroll 自动清理与断链裁剪
+45	Popover	弹层	统一现有实现	pkg/view/ui/templates/admin/partials/popover_shell.html; primitives.ts	后台高频	admin-ui.bundle.min.js	有	popoverOpen / popoverClose	是	真实页面 + 展示夹具	primitives.test.cjs; design-system-browser.test.cjs	补齐 resize/capture scroll 自动清理与断链裁剪
 46	Progress	反馈	暂缓	ui/scan_ring.html; .request-progress	真实页2处（seo/seo_audit_result）+全局进度条	ui.min.css	有	x-scan-ring	部分	真实页面	request-progress.test.cjs	已有进度条足够
 47	Questionnaire	AI/表单	暂缓	无独立部件	无多步问卷向导需求	—	无	无	否	无	无	普通表单直接复用 x-write 与 x-field
 48	Radio Group	表单	补齐缺口	pkg/view/ui/assets/css/ui.css (.radio); pkg/view/ui/templates/ui/radio.html	后台表单可用	ui.min.css	有	nativeRadio	是	仅展示夹具	cmd/ui-showcase/main_test.go	本期新增与 .checkbox 对齐的 .radio 样式与 Jet 块
@@ -54,7 +54,7 @@
 52	Separator	布局	补齐缺口	pkg/view/ui/assets/css/ui.css (.ui-separator); ui/separator.html	后台/展示页	ui.min.css	有	uiSeparator	是	仅展示夹具	cmd/ui-showcase/main_test.go	本期新增水平 <hr> 与垂直 role=separator
 53	Sheet	弹层	直接复用	pkg/view/ui/templates/admin/partials/drawer_shell.html	后台高频	admin-ui.bundle.min.js	有	x-drawer	是	真实页面 + 展示夹具	drawer.test.cjs; design-system-browser.test.cjs	Drawer 即本仓 Sheet 等价物
 54	Sidebar	导航	直接复用	pkg/view/ui/templates/admin/partials/sidebar.html	后台布局	ui.min.css	有	partial	是	真实页面	TestFollowupReviewPageBrowser	保持既有后台侧栏结构
-55	Skeleton	反馈	直接复用	pkg/view/ui/templates/admin/partials/skeleton.html	后台高频	ui.min.css	有	x-skeleton	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	aria-hidden=true 占位
+55	Skeleton	反馈	直接复用	pkg/view/ui/templates/admin/partials/skeleton.html	后台高频	ui.min.css	有	skeletonCard	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	aria-hidden=true 占位
 56	Slider	表单	统一现有实现	pkg/view/ui/templates/ui/vernier_range.html; vernier.ts; push_range.ts	0处真实页（仅展示夹具）	admin-ui.bundle.min.js	有	x-vernier	是	仅展示夹具	design-system-browser.test.cjs	补齐 Esc/pointercancel/lostpointercapture 恢复初值
 57	Spinner	反馈	补齐缺口	pkg/view/ui/assets/css/ui.css (.ui-spinner); ui/spinner.html	展示页/按钮忙碌态	ui.min.css	有	uiSpinner	是	仅展示夹具	design-system-browser.test.cjs	本期新增 sm/md/lg，减动效模式静止虚环
 58	Switch	表单	补齐缺口	pkg/view/ui/assets/css/ui.css (.ui-switch); ui/switch.html; guarded_switch.ts	0处真实页（仅展示夹具）	ui.min.css+bundle	有	nativeSwitch/data-wb-opt-switch	是	仅展示夹具	design-system-browser.test.cjs	纯 CSS role=switch；异步态已修复终态一次锁定与无序号拒绝

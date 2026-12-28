@@ -49,12 +49,10 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<nav x-pagination>` / `<div x-empty>` | 渲染分页导航和自定义空态区域 |
 | `<tr x-empty-row>` / `<td x-empty-cell>` | 标准空态行和自定义空态单元格，自动跨越公共表格实际输出的列 |
 | `<input x-field>` / `<select x-field>` / `<textarea x-field>` | 在原生控件外生成标签、必填标记、提示和错误区，见 [字段](#22-字段-form_fieldhtml) |
-| `<section x-card>` / `<dialog x-modal>` | 卡片与对话框 |
 | `<span x-badge>` | 徽标 |
-| `<div x-alert>` / `<div x-stat-grid>` / `<div x-stat>` | 语义提示、指标网格和指标卡 |
+| `<div x-alert>` / `<div x-stat>` | 语义提示和指标卡 |
 | `<dl x-data-list>` / `<div x-data-item>` | 键值列表与详情项。纯文本用 `value`，富内容写在正文中 |
-| `<div x-dropdown>` / `<span x-popover>` / `<div x-skeleton>` | 操作菜单、轻浮层和加载骨架 |
-| `<input x-filter-field>` / `<select x-filter-field>` / `<textarea x-filter-field>` | 紧凑筛选字段，已有布局内用 `sr-only` 只加读屏标签 |
+| `<input x-field filter>` / `<select x-field filter>` / `<textarea x-field filter>` | 紧凑筛选字段，已有布局内用 `sr-only` 只加读屏标签 |
 | `<td x-row-check>` | 行勾选框，可用 `form` 显式关联表格外的表单 |
 | `<div x-tabs>` / `<div x-tab-list>` / `<button x-tab type="button">` / `<div x-tab-panel>` | 标签页容器、标签栏、切换按钮与内容面板 |
 | `<div x-bulk-bar>` / `<button x-bulk-btn type="submit">` | 批量操作栏、选中计数和确认按钮 |
@@ -62,7 +60,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<table x-table>` | 统一列表表头、可选勾选列和操作列、滚动容器 |
 | `<td x-row-actions>` | 行末操作格，由公共表格的 `:actions` 开关控制 |
 | `<div x-widget>` | 独立区域按需加载。示例为 `<div x-widget :src=".WidgetURL" trigger="intersect" lines="4" include="#filter"></div>`。默认按 `src` 检查路由权限，也可指定 `authz`，无权限时不输出占位。自带骨架、错误区和重试按钮 |
-| `<input x-checkbox-field type="checkbox">` | 单个复选字段的标签、提示与条件显示，保留原生勾选和提交行为 |
+| `<input x-field type="checkbox">` | 单个复选字段的标签、提示与条件显示，保留原生勾选和提交行为 |
 | `<div x-filter-links>` | 同一路径按一个查询参数切换的原生链接组，示例见第 10 节 |
 | `<input x-search type="search">` / `<select x-segmented>` / `<select x-multiselect multiple>` / `<a x-filter-reset>` | 搜索、分段单选、多选和筛选重置，示例见第 10 节 |
 | `:attr="expr"` | 动态属性绑定：`:href` / `:src` / `:action` / `:formaction` 自动包裹 `safeURL((expr))`；`:checked` / `:selected` / `:disabled` / `:hidden` / `:required` 按布尔真假输出属性；其余输出 `attr="{{ expr }}"` |
@@ -368,7 +366,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 | 部件 | 块与参数（默认值） | 说明 |
 |---|---|---|
 | `alert_shell.html` | `alertOpen(tone="info", title="", live="")` / `alertClose()` | 常驻语义提示条（`info/success/warning/danger`）；`live` 可选 `""`/`"polite"`（`role="status"`）/`"assertive"`（`role="alert"`）；支持 `actions` 插槽（写在 `alertClose()` 之前） |
-| `stat_shell.html` | `statGridOpen(cols="")` / `statGridClose()`、`statCard(label, value, note="", delta="", deltaTone="flat", href="")` | 指标网格（`cols` 可选 `""`/`"three"`/`"six"`）与 KPI 卡；`deltaTone` 支持 `up/down/flat`；`href` 走 `safeURL`；支持 `header`/`footer` 插槽（写在 `statCard(...)` 之前） |
+| `stat_shell.html` | `statCard(label, value, note="", delta="", deltaTone="flat", href="")` | KPI 卡放在原生 `.stat-grid` 容器内，默认自适应，可追加 `stat-grid-three` 或 `stat-grid-six`。`deltaTone` 支持 `up/down/flat`；`href` 走 `safeURL`；支持 `header`/`footer` 插槽（写在 `statCard(...)` 之前） |
 | `data_list_shell.html` | `dataListOpen(density="", bordered=false)` / `dataListClose()`、`dataListItem(label, value="", wide=false)`、`dataListItemOpen(label, wide=false)` / `dataListItemClose()` | 语义 `<dl>` 键值网格；`density="compact"`、`bordered=true`、`wide=true` 占整行；`dataListItemOpen` 内可嵌套 `<span x-badge>` 或链接 |
 
 ```jet
@@ -377,7 +375,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
     <template x-slot="actions"><a class="btn btn-sm" href="/admin/dev/ui-kit">{{t("uiKitTitle", "组件陈列")}}</a></template>
 </div>
 
-<div x-stat-grid cols="three">
+<div class="stat-grid stat-grid-three">
     <div x-stat :label='t("uiKitStat", "指标概览")' value="1,284" delta="+12.4%" deltaTone="up"></div>
 </div>
 
@@ -399,20 +397,24 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 | `popover_shell.html` | `popoverOpen(id, label, triggerCls="btn btn-sm btn-ghost", title="", align="start")`、`popoverClose()` | 轻浮层（口径说明、行内预览）；走原生 Top-Layer，支持 `data-popover-close` |
 | `skeleton.html` | `skeletonLine(width="full")`、`skeletonBlock(height="md")`、`skeletonCard(lines=3)` | 局部加载占位（统一 `aria-hidden="true"` 与 `data-slot="skeleton"`） |
 
-菜单内的跳转写在 `a x-dropdown-link` 上，`href` 由公共块用 `safeURL` 过滤。点击动作使用 `button x-dropdown-item`，固定 `type="button"`，需要执行的操作由页面接线。分隔线用 `div x-dropdown-separator`。
+跳转项用 `dropdownLink`，公共块通过 `safeURL` 过滤地址。操作项用 `dropdownItem`，固定输出 `type="button"`。分隔线用 `dropdownSep`。
 
 ```jet
-<div x-dropdown id="row-act" :label='t("uiKitDropdown", "操作菜单")'>
-    <a x-dropdown-link href="/admin/dev/ui-kit" :label='t("uiKitParts", "插槽部件")'></a>
-    <div x-dropdown-separator></div>
-    <button x-dropdown-item type="button" :label='t("uiKitTitle", "组件陈列")' danger></button>
-</div>
+{{import "/admin/partials/dropdown_menu_shell.html"}}
+{{import "/admin/partials/popover_shell.html"}}
+{{import "/admin/partials/skeleton.html"}}
 
-<span x-popover id="kpi-help" label="?" :title='t("uiKitPopover", "轻量浮层")'>
-    <span>{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</span>
-</span>
+{{yield dropdownOpen(id="row-act", label=t("uiKitDropdown", "操作菜单"))}}
+    {{yield dropdownLink(href="/admin/dev/ui-kit", label=t("uiKitParts", "插槽部件"))}}
+    {{yield dropdownSep()}}
+    {{yield dropdownItem(label=t("uiKitTitle", "组件陈列"), danger=true)}}
+{{yield dropdownClose()}}
 
-<div x-skeleton :lines="3"></div>
+{{yield popoverOpen(id="kpi-help", label="?", title=t("uiKitPopover", "轻量浮层"))}}
+    <span t="uiKitHint">开发环境专用：部件骨架与微控件的真实渲染示例。</span>
+{{yield popoverClose()}}
+
+{{yield skeletonCard(lines=3)}}
 ```
 
 ---
@@ -453,7 +455,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 ### 2.2 字段 `form_field.html`
 
-单个复选字段用 `<input x-checkbox-field type="checkbox" name="enabled" value="1" :checked=".Enabled" t:label="discOn|启用">`。可加 `wide`、`t:help` 和与 `x-field` 相同的条件显示属性。多选项共用说明、权限矩阵或标签内含链接时保留原生分组。
+单个复选字段用 `<input x-field type="checkbox" name="enabled" value="1" :checked=".Enabled" t:label="discOn|启用">`。静态 `type="checkbox"` 选择复选布局，标签包住输入框，可省略 `id`。支持 `wide`、`t:help` 和普通字段的条件显示属性，不能与 `filter` 同用。多选项共用说明、权限矩阵或标签内含链接时保留原生分组。
 
 给 `input`、`select` 或 `textarea` 加上 `x-field`，在控件上写一次 `id` 和标签。固定文本用 `label="SKU"`，需要翻译时用 `:label='t(...)'`。Jet 自动引入 `form_field.html`，在控件前后分别调用 `fieldOpen` 和 `fieldClose`。
 
@@ -750,17 +752,17 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 调用方把 `template x-slot="名称"` 放在部件内部。Jet 编译时将内容送到对应位置，浏览器只收到展开后的 HTML。插槽中的动态文本沿用 Jet 转义。用普通 `template` 定义浏览器模板时省略 `x-slot`。
 
 - 列表卡接受 `actions`、`toolbar` 和 `footer`。表格用 `head` 放表头单元格。
-- 对话框的 `header` 放标题旁的内容，`footer` 放底栏说明，`foot` 放底栏按钮。
+- 对话框直接调用公共块，`header` 在标题旁显示，`footer` 在底栏按钮前显示。按钮写在 `modalFoot()` 与 `modalClose()` 之间。
 
 ```jet
-<dialog x-modal id="details" :title='t("uiKitParts", "插槽部件")'>
-    <template x-slot="header">{{.Heading}}</template>
+{{import "/admin/partials/modal_shell.html"}}
+{{slot("header", .Heading)}}
+{{yield modalOpen(id="details", title=t("uiKitParts", "插槽部件"))}}
     <p>{{.Content}}</p>
-    <template x-slot="footer">{{.Hint}}</template>
-    <template x-slot="foot">
-        <button type="button" class="btn" data-modal-close>{{t("wbActionClose", "关闭")}}</button>
-    </template>
-</dialog>
+{{slot("footer", .Hint)}}
+{{yield modalFoot()}}
+    <button type="button" class="btn" data-modal-close t="wbActionClose">关闭</button>
+{{yield modalClose()}}
 ```
 
 公共块内部用 `hasSlot(name)` 控制可选容器，用 `yieldSlot(name)` 输出内容。直接调用块时，`slot(name, text)` 紧贴消费它的 `yield` 之前，插入其他块会让插槽被提前取走。只有受信任的本站 HTML 才能传给 `slotRaw(name, html)`。
@@ -884,12 +886,14 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 
 ## 10. 基础选择与自动筛选组件（`select_field.html` / `filter_controls.html`）
 
-[订单筛选](../internal/templates/admin/order/orders.html)中的 `x-filter-field` 在 `input`、`select`、`textarea` 外输出 `div.filter-field` 和关联的 `label`。控件保留原生 `name`、值与交互属性。日期区间、工程切换等已有布局只需读屏标签时，加 `sr-only`，此时不会再生成外层容器。若原布局有额外提示或多控件共享标签，保留相应结构。
+[订单筛选](../internal/templates/admin/order/orders.html)中的 `x-field filter` 使用无值标记 `filter`，要求提供 `id` 和 `label`，在 `input`、`select`、`textarea` 外输出 `div.filter-field` 和关联的 `label`。控件保留原生 `name`、值与交互属性。日期区间、工程切换等已有布局只需读屏标签时，加 `sr-only`，此时不会再生成外层容器。若原布局有额外提示或多控件共享标签，保留相应结构。
 
 ```html
-<input x-filter-field id="orders-filter-payment" name="paymentMethod"
-       :label='t("ordColPayment", "支付方式")' :value=".FilterPayment" class="form-input">
+<input x-field filter id="orders-filter-payment" name="paymentMethod"
+       :label='t("ordColPayment", "支付方式")' :value=".Filter.PaymentMethod" class="form-input">
 ```
+
+订单列表将生效筛选参数传给 `queryURL(base, .FilterParams)`，再按入口添加状态、页码和起始日期。参数集合按键排序并转义，后续键值对按传入顺序追加，允许同名键。详情用 `dateFrom` 传起始日期，`from=mine` 表示从我的订单进入。查看全部历史时，详情返回和翻页都要保留 `allDates=1`。
 
 **链接筛选。** [待处理订单](../internal/templates/admin/order/order_pending.html)的状态入口可以复制或在新标签页打开。用 `x-filter-links` 声明公共地址、查询参数名、当前值和读屏标签，子链接只写选项值和正文。
 
@@ -918,10 +922,10 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
         t:label="aiSessColProv|供应商" t:placeholder="aiSessAllProv|全部"></select>
 ```
 
-原生 `select`、`select x-field`、`select x-filter-field` 同样支持父级 `:value`。Jet 根据每项的 `value` 或 `:value` 输出选中状态。选项有额外条件、需要逐项判断时，省略父级 `:value` 并在选项上写 `selected` 或 `:selected`。
+原生 `select`、`select x-field`、`select x-field filter` 同样支持父级 `:value`。Jet 根据每项的 `value` 或 `:value` 输出选中状态。选项有额外条件、需要逐项判断时，省略父级 `:value` 并在选项上写 `selected` 或 `:selected`。
 
 ```jet
-<select x-filter-field name="project" id="pending-project" t:label="owProject|站点工程" :value=".SelectedProject">
+<select x-field filter name="project" id="pending-project" t:label="owProject|站点工程" :value=".SelectedProject">
     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
 </select>
 ```
@@ -1027,9 +1031,9 @@ node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
 - [上传脚本](../pkg/view/ui/src/js/ui/upload_queue.ts) 按需加载。成功条目的 `wb:upload:settled` 事件在 `detail.data` 中提供回执对象。取消只中止浏览器请求，不能保证服务器已经回滚。
 - [浏览器测试](../internal/templates/static/js/media-admin-upload.test.cjs) 使用真实 Jet 页面与模拟 HTTP 回执。[隔离库测试](../public/test/media/feature/media_queue_test.go) 验证真实文件、分类、CSRF 和撤权后的数据状态。
 
-## 附：x-* 指令收缩记录（2026-12，80 → 53）
+## 附：x-* 指令收缩记录（2026-12，80 → 53 → 42）
 
-按 [HTML 编辑器数据](html-custom-data.json) 中各标签属性和全局属性的 `x-*` 名称去重，从 80 个减至 53 个。排除授权指令 `x-can` 和 `x-resource` 后，原统计口径为 78 → 51。共删除 25 个指令、合并 2 个。公共块继续由模板通过 `import` 和 `yield` 复用。
+按 [HTML 编辑器数据](html-custom-data.json) 中各标签属性和全局属性的 `x-*` 名称去重，首轮从 80 个减至 53 个。排除授权指令 `x-can` 和 `x-resource` 后，原统计口径为 78 → 51。首轮删除 25 个指令、合并 2 个。公共块继续由模板通过 `import` 和 `yield` 复用。
 
 ### 删除（25 个）
 
@@ -1059,4 +1063,16 @@ node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
 
 - 属性取词统一 `t:attr="key|兜底"`（动态 key/条件分支除外）；旧写法门禁扩围到 `pkg/view/ui/templates`、`pkg/builder/editor/templates`、`internal/builder`。
 - 远程抽屉触发器统一 `x-drawer-trigger`（含补登记 `order:quick_action`、`order:return_new` 资源与策略）；本地 `<template>` 抽屉保留 `data-drawer-open="#id"`。
-- 剩余可选收口：ui_kit/showcase 专用的 `x-dropdown` 族 / `x-popover` / `x-modal` / `x-skeleton`；`data-write`（约 992 处）向 `x-write` / `x-drawer` / `x-action` 的写表单唯一化迁移。
+
+### 第二轮（53 → 42）
+
+按包含 `x-can`、`x-resource` 的同一口径，移除 9 个指令，另将 2 个字段指令并入 `x-field`。
+
+| 退役名称 | 现行写法 |
+|---|---|
+| `x-card` | `card_shell.html` 的 `cardOpen`、`cardClose` |
+| `x-modal` | `modal_shell.html` 的 `modalOpen`、`modalFoot`、`modalClose` |
+| `x-dropdown`、`x-dropdown-link`、`x-dropdown-item`、`x-dropdown-separator` | `dropdown_menu_shell.html` 中的菜单起止块、链接、按钮和分隔线 |
+| `x-popover`、`x-skeleton` | `popoverOpen`、`popoverClose` 和 `skeletonCard` |
+| `x-stat-grid` | 原生 `div.stat-grid`，按需追加三列或六列类，保留 `x-stat` |
+| `x-filter-field`、`x-checkbox-field` | `x-field filter` 和 `<input x-field type="checkbox">` |

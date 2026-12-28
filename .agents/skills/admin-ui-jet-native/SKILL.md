@@ -15,7 +15,7 @@ description: 开发或排查 go_wp 后台 Jet 页面、原生 HTML 控件与 Typ
 2. 侧栏核对授权后的资源树。正文资源链接试用 `<a x-resource href="/admin/inventory/warehouses"></a>`，单个动作查 `x-can`，成组内容查 `canAccess`。用受限账号确认无权内容未输出，再直接请求验证服务端拒绝。
 3. 在 [公共模板](../../../pkg/view/ui/templates/admin/partials/) 找可复用骨架。字段从原生 input、select、textarea 上的 `x-field` 开始，命名插槽用 `<template x-slot="actions">`。检查标签关联、必填、空值、取词和特殊字符转义。
    单字段条件显示可按[字段示例](../../../docs/ui-components.md#22-字段-form_fieldhtml)将条件移到控件。切换来源值，核对标签、帮助、错误、已填值与提交键一起变化。多字段分组保留共同容器。
-   紧凑筛选参照[订单页](../../../internal/templates/admin/order/orders.html)核对 `x-filter-field` 的可见标签和 `sr-only` 两种布局。复合控件先查外层元素的事件、分组与标签归属。
+   紧凑筛选参照[订单页](../../../internal/templates/admin/order/orders.html)核对 `x-field filter` 的可见标签和 `sr-only` 两种布局。复合控件先查外层元素的事件、分组与标签归属。
 4. 对照[公共表格示例](../../../docs/ui-components.md#131-公共表格)，先列出批量操作和行内操作各自的可用条件。用只读、只能编辑、可批量操作的账号核对表头、勾选格、操作格和空态。确认不能勾选的行仍对齐，外部表单提交只包含实际选中的 ID。
    对照迁移前的实际 HTML，核对树表的 `data-tree-table` 和逐行开关。外部批量表单同时核对 `check-form` 和 `x-row-check` 的 `form`。
 5. 对照[标签页](../../../pkg/view/ui/templates/admin/partials/tabs_shell.html)核对容器初始面板，在禁用脚本时检查选中、焦点顺序与面板可见性。启用脚本后再测嵌套组、键盘切换与权限隐藏。
