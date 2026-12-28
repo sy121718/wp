@@ -283,6 +283,17 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 </section>
 ```
 
+#### 工程筛选
+
+后台列表复用[工程筛选块](../internal/templates/admin/partials/project_filter.html)。它使用 `x-field filter`，表单的提交地址、额外参数和单工程时的隐藏字段由页面决定。工程列表提供 `ID` 和 `Name`，`selected` 传当前工程 ID。
+
+```jet
+{{import "../partials/project_filter.html"}}
+{{yield projectFilter(id="disc-project", projects=.Projects, selected=selectedProject, label=t("discProject", "站点工程"))}}
+```
+
+查询键默认是 `project`。接口使用 `projectId` 时传 `name="projectId"`。已有 `data-auto-filter` 的表单沿用其交互，单独的工程切换表单可传 `auto=true`。只显示读屏标签时传 `srOnly=true`。传已取词的 `emptyLabel` 可增加一个空值选项，供全部工程或个人空间使用。编辑表单需要必填、错误提示或其他选项时使用相应的原生字段。
+
 ### 1.3 批量条 `bulk_bar.html`
 
 在列表的提交表单内用 `div x-bulk-bar` 包住批量操作。将权限条件同时用于操作栏和表格的 `:selectable`。默认计数使用 `uiBulkSelected`，自定义 `count` 时保留 `{n}`。Jet 只为可操作的用户输出操作栏，初始隐藏。选中行后，列表控件显示操作栏并把文案中的 `{n}` 替换为勾选数量。
@@ -309,6 +320,8 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 表格在表单外时，`x-table` 的 `check-form` 和每行 `x-row-check` 的 `form` 都填批量条所在表单的 ID。`data-bulk-drawer` 指定 URL 的参数名。每次选择变化，公共列表控件按计数所用的可见、可勾选行替换同名参数，保留 `project` 等其他参数。选中两行时追加 `ids=s1&ids=s2`，清空时移除全部 `ids` 并禁用按钮。
 
 ### 1.3.1 公共表格
+
+列表只在有数据时逐行输出、无数据时显示空行，可直接用 `{{range _, row := .Rows}}`、`{{else}}` 和 `{{end}}`。普通空行使用 `<tr x-empty-row t:title="owNoOrders|没有符合条件的订单"></tr>`，带操作或多段说明时使用 `x-empty-cell`。整张表、汇总或分页都取决于集合是否为空时保留外层条件。
 
 [表格骨架](../pkg/view/ui/templates/admin/partials/table_shell.html)把全选框放在首列，把行操作放在末列。两个开关默认关闭。表头插槽只写业务列。下面以联系人分群为例，假设列表位于批量删除表单中。只有编辑权限时，用户仍能打开抽屉，页面不显示勾选框。
 
