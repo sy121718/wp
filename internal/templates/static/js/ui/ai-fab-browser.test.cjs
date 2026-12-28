@@ -418,27 +418,19 @@ test('商品上线向导从菜单到创建、编辑、重读、收起与范围�
     await page.setViewport({width:1280,height:850});
     const errors = [], writes = [], questions = [];
     const edit = '/admin/products/edit', key = 'gowp.ai.guide.v1';
-    // Puppeteer 逐请求拦截时，Chrome 可能在 theme-boot.js 的响应之前就检查换页过渡。
-    // 与生产主题保持一致，将真实主题的跨文档声明在夹具文档头同步提供。
-    const theme = fs.readFileSync(path.resolve(__dirname,'../../../../../pkg/view/ui/assets/css/theme.min.css'),'utf8');
-    const transition = theme.match(/@view-transition\s*\{[^}]+\}/)[0];
     let next = 'seo', reads = 0, failed = true, refuse = false;
-    // 真实后台主题会启用跨文档过渡。上一页完成切换后才继续输入或刷新。
-    await page.evaluateOnNewDocument(() => {
-        addEventListener('pagereveal', event => { window.transitionDone = event.viewTransition?.finished; });
-    });
     const settled = () => page.evaluate(async () => {
         await new Promise(resolve => requestAnimationFrame(resolve));
         await document.fonts.ready;
-        await window.transitionDone;
+        const main = document.getElementById('adminMainContent');
+        await Promise.all(main.getAnimations().map(animation => animation.finished));
     });
     const reload = async () => { await page.reload(); await settled(); };
     page.on('pageerror', e => errors.push(new URL(page.url()).pathname + ' ' + e.message));
     await page.setRequestInterception(true);
     page.on('request', req => {
         const {pathname} = new URL(req.url());
-        const html = (body, status = 200) => req.respond({status, contentType:'text/html;charset=utf-8',
-            body:body.replace('<head>','<head><style>'+transition+'</style>')});
+        const html = (body, status = 200) => req.respond({status, contentType:'text/html;charset=utf-8',body});
         if (pathname.startsWith('/static/') && /^\/static\/(?:[a-zA-Z0-9_-]+\/)+[a-zA-Z0-9_.-]+\.(?:js|css)$/.test(pathname)) {
             const asset = pathname.slice(8);
             for (const base of ['../..','../../../../../pkg/view/ui/assets']) {
@@ -635,4 +627,49 @@ test('翻译这个商品只打开授权入口，整篇与全部语言只在确�
     assert.equal(await page.$eval(field,el=>el.value),'仅保留手工草稿');
     assert.equal(writes.length,2);
     assert.deepEqual(errors,[]);
+});
+
+// 分段送达文档头，模拟浏览器准备首帧时还没收到主题声明的换页。
+test('后台分段导航仅主内容入场，减少动效时直接切换', async t => {
+    const theme = fs.readFileSync(path.resolve(__dirname,'../../../../../pkg/view/ui/assets/css/theme.min.css'),'utf8');
+    const server = require('node:http').createServer((req, res) => {
+        if (req.url === '/theme.css') {
+            res.setHeader('Content-Type', 'text/css');
+            return res.end(theme);
+        }
+        res.setHeader('Content-Type', 'text/html;charset=utf-8');
+        res.write('<!doctype html><head><meta name="description" content="'+'x'.repeat(14000)+'">');
+        setTimeout(() => res.end('<link rel="stylesheet" href="/theme.css"></head>'+
+            '<div class="admin-layout"><main id="adminMainContent" class="admin-content">'+
+            '<a href="'+(req.url === '/list' ? '/edit' : '/list')+'">换页</a></main></div>'), 90);
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    t.after(() => server.close());
+    const browser = await puppeteer.launch({executablePath:process.env.GOWP_CHROME || '/usr/bin/google-chrome', headless:true});
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.evaluateOnNewDocument(() => {
+        window.entries = [];
+        addEventListener('animationstart', event => window.entries.push([event.target.id,event.animationName]));
+    });
+    await page.goto('http://127.0.0.1:'+server.address().port+'/list');
+    for (const preference of ['no-preference','reduce']) {
+        await page.emulateMediaFeatures([{name:'prefers-reduced-motion', value:preference}]);
+        for (const target of ['/edit','/list']) {
+            await Promise.all([page.waitForNavigation(), page.click('a')]);
+            assert.equal(new URL(page.url()).pathname, target);
+            const state = await page.evaluate(async () => {
+                const main = document.querySelector('main');
+                await Promise.all(main.getAnimations().map(animation => animation.finished));
+                await new Promise(resolve => requestAnimationFrame(resolve));
+                return {entries:window.entries, opacity:getComputedStyle(main).opacity};
+            });
+            assert.equal(state.opacity,'1');
+            assert.deepEqual(state.entries, preference === 'reduce' ? [] : [['adminMainContent','admin-content-enter']]);
+            assert.deepEqual(errors,[]);
+        }
+    }
+    assert.doesNotMatch(theme, /@view-transition\b/);
 });
