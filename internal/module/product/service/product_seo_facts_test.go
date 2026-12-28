@@ -128,7 +128,7 @@ func TestSeoScoreInstanceReadUsesProjectAndDistinguishesMissingFromFailure(t *te
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			inst := &seoInstanceStub{err: tc.err}
-			res := SeoScoreInputOf(context.Background(), r, inst, scoring.KindProduct, detail.ID, seoTestProjectID, "zh-CN")
+			res := SeoScoreInputOf(context.Background(), r, inst, scoring.KindProduct, detail.ID, seoTestProjectID, "", "zh-CN")
 			if len(inst.calls) != 1 || inst.calls[0].ProjectID != seoTestProjectID {
 				t.Fatalf("实例读口未收到工程：%+v", inst.calls)
 			}
@@ -147,7 +147,7 @@ func TestSeoScoreRejectsForeignEntityAndPropagatesChildReadFailure(t *testing.T)
 	foreign := seoTestProduct()
 	foreign.ProjectID = "other"
 	r := &seoReadStub{t: t, get: func(context.Context, *productdto.GetReq) (*productdto.ProductResp, error) { return foreign, nil }}
-	res := SeoScoreInputOf(context.Background(), r, nil, scoring.KindProduct, foreign.ID, seoTestProjectID, "zh-CN")
+	res := SeoScoreInputOf(context.Background(), r, nil, scoring.KindProduct, foreign.ID, seoTestProjectID, "", "zh-CN")
 	status, _ := facing.StatusOf(res.Err)
 	if status != 404 || res.Input != nil {
 		t.Fatalf("不得返回其它工程实体：%+v", res)
@@ -159,7 +159,7 @@ func TestSeoScoreRejectsForeignEntityAndPropagatesChildReadFailure(t *testing.T)
 	r.listCats = func(context.Context, *productdto.ListCategoryReq) ([]*productdto.CategoryResp, error) {
 		return nil, boom
 	}
-	res = SeoScoreInputOf(context.Background(), r, nil, scoring.KindCategory, "c1", seoTestProjectID, "zh-CN")
+	res = SeoScoreInputOf(context.Background(), r, nil, scoring.KindCategory, "c1", seoTestProjectID, "", "zh-CN")
 	if !errors.Is(res.Err, boom) || res.Input != nil {
 		t.Fatalf("子分类读取失败不能降低分数后当成功返回：%+v", res)
 	}
@@ -177,7 +177,7 @@ func TestSeoScorePreservesSharedAlgorithmWithoutPresentationFields(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	input := SeoScoreInputOf(context.Background(), r, nil, scoring.KindProduct, detail.ID, seoTestProjectID, "zh-CN")
+	input := SeoScoreInputOf(context.Background(), r, nil, scoring.KindProduct, detail.ID, seoTestProjectID, "", "zh-CN")
 	want := scoring.ScoreEntityPage(input.Input)
 	if out.Total != want.Total || len(out.Sections) != len(want.Sections) || len(out.Duplicates) != 1 {
 		t.Fatalf("共享评分或重复标题事实漂移：%+v", out)
@@ -231,7 +231,7 @@ func TestSeoScoreRequiresPublicationInsteadOfPlannedPathOrStatus(t *testing.T) {
 				ProjectID: seoTestProjectID, URLPath: "/products/water", Status: tc.status,
 				ArtifactID: tc.artifactID, Publications: tc.publications,
 			}}
-			res := SeoScoreInputOf(context.Background(), r, inst, scoring.KindProduct, detail.ID, seoTestProjectID, "zh-CN")
+			res := SeoScoreInputOf(context.Background(), r, inst, scoring.KindProduct, detail.ID, seoTestProjectID, "", "zh-CN")
 			if res.Err != nil || res.Input == nil {
 				t.Fatalf("合法的未发布状态不应报错：%+v", res)
 			}

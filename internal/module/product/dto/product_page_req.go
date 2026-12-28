@@ -1,6 +1,7 @@
 package productdto
 
 type ScorePanelReq struct {
+	SiteID    string `form:"siteId" json:"siteId" binding:"omitempty,uuid"`
 	ProjectID string `form:"projectId" json:"projectId" binding:"required"`
 	ID        string `form:"id" json:"id" binding:"required"`
 }

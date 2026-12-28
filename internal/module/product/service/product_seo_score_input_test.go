@@ -143,7 +143,7 @@ func TestSeoScoreInputOfReadFailureIsNotMissing(t *testing.T) {
 		{scoring.KindBrand, &seoReadStub{t: t, getBrand: func(context.Context, *productdto.GetBrandReq) (*productdto.BrandResp, error) { return nil, boom }}},
 	}
 	for _, tc := range cases {
-		res := SeoScoreInputOf(context.Background(), tc.stub, nil, tc.kind, "e1", seoTestProjectID, "zh-CN")
+		res := SeoScoreInputOf(context.Background(), tc.stub, nil, tc.kind, "e1", seoTestProjectID, "", "zh-CN")
 		if res.Input != nil || !errors.Is(res.Err, boom) || res.SelfID != "" {
 			t.Fatalf("%s 的读取失败必须原样传播，实际 %+v", tc.kind, res)
 		}
@@ -152,11 +152,11 @@ func TestSeoScoreInputOfReadFailureIsNotMissing(t *testing.T) {
 
 func TestSeoScoreInputOfMissingIsAnError(t *testing.T) {
 	for _, kind := range []scoring.PageKind{scoring.KindProduct, scoring.KindCategory, scoring.KindBrand} {
-		missing := SeoScoreInputOf(context.Background(), &seoReadStub{t: t}, nil, kind, "", seoTestProjectID, "zh-CN")
+		missing := SeoScoreInputOf(context.Background(), &seoReadStub{t: t}, nil, kind, "", seoTestProjectID, "", "zh-CN")
 		if missing.Input != nil || missing.Err == nil {
 			t.Fatalf("缺 ID 必须在读库前返回参数错误：%+v", missing)
 		}
-		absent := SeoScoreInputOf(context.Background(), seoStubReturningNil(kind, t), nil, kind, "e1", seoTestProjectID, "zh-CN")
+		absent := SeoScoreInputOf(context.Background(), seoStubReturningNil(kind, t), nil, kind, "e1", seoTestProjectID, "", "zh-CN")
 		status, _ := facing.StatusOf(absent.Err)
 		if absent.Input != nil || status != 404 {
 			t.Fatalf("不存在必须声明404：%+v status=%d", absent, status)
@@ -179,10 +179,10 @@ func seoStubReturningNil(kind scoring.PageKind, t *testing.T) *seoReadStub {
 
 func TestSeoScoreInputOfFillsProductFacts(t *testing.T) {
 	detail := seoTestProduct()
-	insts := &seoInstanceStub{inst: &presentationcontract.InstanceResp{URLPath: "/products/water", Publications: []presentationdto.InstancePublicationResp{{ActivePath: "/products/water", ArtifactHash: "active-product"}}}}
+	insts := &seoInstanceStub{inst: &presentationcontract.InstanceResp{SiteID: "second", URLPath: "/products/water", Publications: []presentationdto.InstancePublicationResp{{ActivePath: "/products/water", ArtifactHash: "active-product"}}}}
 	r := &seoReadStub{t: t, get: func(context.Context, *productdto.GetReq) (*productdto.ProductResp, error) { return detail, nil }}
 
-	res := SeoScoreInputOf(context.Background(), r, insts, scoring.KindProduct, detail.ID, seoTestProjectID, "zh-CN")
+	res := SeoScoreInputOf(context.Background(), r, insts, scoring.KindProduct, detail.ID, seoTestProjectID, "second", "zh-CN")
 	if res.Err != nil || res.Input == nil {
 		t.Fatalf("正常档应给出 Input 且无 Err，实际 Input=%+v Err=%v", res.Input, res.Err)
 	}
@@ -219,7 +219,7 @@ func TestSeoScoreInputOfFillsProductFacts(t *testing.T) {
 	if len(in.Images) != len(want) || in.Images[0] != want[0] || in.Images[1] != want[1] {
 		t.Fatalf("首图 hero、其余 content 且 alt 逐位对应，实际 %+v", in.Images)
 	}
-	if len(insts.calls) != 1 || insts.calls[0].EntityType != productcontract.EntityTypeProduct || insts.calls[0].EntityID != detail.ID {
+	if len(insts.calls) != 1 || insts.calls[0].EntityType != productcontract.EntityTypeProduct || insts.calls[0].EntityID != detail.ID || insts.calls[0].SiteID != "second" || insts.calls[0].InstanceRole != "detail" {
 		t.Fatalf("商品分支必须按 EntityTypeProduct 问实例，实际 %+v", insts.calls)
 	}
 }
@@ -241,7 +241,7 @@ func TestSeoScoreInputOfFillsCategoryFacts(t *testing.T) {
 
 	insts := &seoInstanceStub{}
 
-	res := SeoScoreInputOf(context.Background(), r, insts, scoring.KindCategory, cat.ID, seoTestProjectID, "zh-CN")
+	res := SeoScoreInputOf(context.Background(), r, insts, scoring.KindCategory, cat.ID, seoTestProjectID, "", "zh-CN")
 	if res.Err != nil || res.Input == nil {
 		t.Fatalf("正常档应给出 Input 且无 Err，实际 Input=%+v Err=%v", res.Input, res.Err)
 	}
@@ -265,7 +265,7 @@ func TestSeoScoreInputOfFillsCategoryFacts(t *testing.T) {
 	if res.SelfID != cat.ID {
 		t.Fatalf("SelfID 应是分类 id，实际 %q", res.SelfID)
 	}
-	if len(insts.calls) != 1 || insts.calls[0].EntityType != productcontract.EntityTypeCategory {
+	if len(insts.calls) != 1 || insts.calls[0].InstanceRole != "archive" || insts.calls[0].EntityType != productcontract.EntityTypeCategory {
 		t.Fatalf("分类分支必须按 EntityTypeCategory 问实例，实际 %+v", insts.calls)
 	}
 }
@@ -277,7 +277,7 @@ func TestSeoScoreInputOfFillsBrandFacts(t *testing.T) {
 	r := &seoReadStub{t: t,
 		getBrand: func(context.Context, *productdto.GetBrandReq) (*productdto.BrandResp, error) { return brand, nil }}
 
-	res := SeoScoreInputOf(context.Background(), r, insts, scoring.KindBrand, brand.ID, seoTestProjectID, "zh-CN")
+	res := SeoScoreInputOf(context.Background(), r, insts, scoring.KindBrand, brand.ID, seoTestProjectID, "", "zh-CN")
 	if res.Err != nil || res.Input == nil {
 		t.Fatalf("正常档应给出 Input 且无 Err，实际 Input=%+v Err=%v", res.Input, res.Err)
 	}
@@ -297,7 +297,7 @@ func TestSeoScoreInputOfFillsBrandFacts(t *testing.T) {
 	if len(in.Images) != 1 || in.Images[0] != (scoring.Image{Src: "logo.png", Kind: "hero"}) {
 		t.Fatalf("logo 按单图 hero 进输入，实际 %+v", in.Images)
 	}
-	if res.SelfID != brand.ID || len(insts.calls) != 1 || insts.calls[0].EntityType != productcontract.EntityTypeBrand {
+	if res.SelfID != brand.ID || len(insts.calls) != 1 || insts.calls[0].InstanceRole != "archive" || insts.calls[0].EntityType != productcontract.EntityTypeBrand {
 		t.Fatalf("SelfID 与实例实体类型都要对上品牌，实际 SelfID=%q calls=%+v", res.SelfID, insts.calls)
 	}
 }
@@ -307,7 +307,7 @@ func TestSeoScoreInputOfPassesLangThrough(t *testing.T) {
 	r := &seoReadStub{t: t, get: func(context.Context, *productdto.GetReq) (*productdto.ProductResp, error) { return detail, nil }}
 	for _, lang := range []string{"zh-CN", "en", "JA-jp", ""} {
 		t.Run("lang="+lang, func(t *testing.T) {
-			res := SeoScoreInputOf(context.Background(), r, nil, scoring.KindProduct, detail.ID, seoTestProjectID, lang)
+			res := SeoScoreInputOf(context.Background(), r, nil, scoring.KindProduct, detail.ID, seoTestProjectID, "", lang)
 			if res.Input == nil {
 				t.Fatalf("正常档应给出 Input，实际 Err=%v", res.Err)
 			}
@@ -319,7 +319,7 @@ func TestSeoScoreInputOfPassesLangThrough(t *testing.T) {
 }
 
 func TestSeoScoreInputOfRejectsUnknownKind(t *testing.T) {
-	res := SeoScoreInputOf(context.Background(), &seoReadStub{t: t}, nil, scoring.PageKind("landing"), "e1", seoTestProjectID, "zh-CN")
+	res := SeoScoreInputOf(context.Background(), &seoReadStub{t: t}, nil, scoring.PageKind("landing"), "e1", seoTestProjectID, "", "zh-CN")
 	if res.Input != nil || res.Err == nil {
 		t.Fatalf("未知页型必须在读取前拒绝：%+v", res)
 	}
@@ -514,7 +514,7 @@ func TestSeoScoreInputOfProductScopeReachesReadPort(t *testing.T) {
 		return detail, nil
 	}}
 
-	res := SeoScoreInputOf(context.Background(), r, nil, scoring.KindProduct, detail.ID, seoTestProjectID, "zh-CN")
+	res := SeoScoreInputOf(context.Background(), r, nil, scoring.KindProduct, detail.ID, seoTestProjectID, "", "zh-CN")
 	if res.Input == nil {
 		t.Fatalf("正常档应给出 Input，实际 Err=%v", res.Err)
 	}
@@ -541,7 +541,7 @@ func TestSeoScoreInputOfCategoryScopeReachesReadPort(t *testing.T) {
 		},
 	}
 
-	res := SeoScoreInputOf(context.Background(), r, nil, scoring.KindCategory, node.ID, seoTestProjectID, "zh-CN")
+	res := SeoScoreInputOf(context.Background(), r, nil, scoring.KindCategory, node.ID, seoTestProjectID, "", "zh-CN")
 	if res.Input == nil {
 		t.Fatalf("正常档应给出 Input，实际 Err=%v", res.Err)
 	}
@@ -562,7 +562,7 @@ func TestSeoScoreInputOfBrandScopeReachesReadPort(t *testing.T) {
 		return brand, nil
 	}}
 
-	res := SeoScoreInputOf(context.Background(), r, nil, scoring.KindBrand, brand.ID, seoTestProjectID, "zh-CN")
+	res := SeoScoreInputOf(context.Background(), r, nil, scoring.KindBrand, brand.ID, seoTestProjectID, "", "zh-CN")
 	if res.Input == nil {
 		t.Fatalf("正常档应给出 Input，实际 Err=%v", res.Err)
 	}

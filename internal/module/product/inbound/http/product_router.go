@@ -215,7 +215,7 @@ func registerProductListPages(pages *web.Router, h *ProductHandle) {
 	pages.POST("/products/assign",
 		mw.CasbinMiddlewareForPath("/admin/products/assign"),
 		h.ProductAssignSave).Name("admin.product.assign")
-	pages.GET("/products/seo", mw.PageAuthzAs("/api/product/seo-score", http.MethodPost), h.ProductInspectionPage).Name("admin.product.seo")
+	pages.GET("/products/seo", mw.PageAuthzAs("/api/product/seo-score", http.MethodPost), h.ProductSEOPage).Name("admin.product.seo")
 	pages.GET("/products/rating", mw.PageAuthz("/api/product/get"), h.ProductInspectionPage).Name("admin.product.rating")
 	pages.GET("/products/preview-frame", web.NoStore, mw.PageAuthzAs("/api/presentation/preview", http.MethodPost), h.ProductPreviewFrame).Name("admin.product.previewFrame")
 }

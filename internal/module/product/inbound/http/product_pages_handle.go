@@ -247,8 +247,15 @@ func (h *ProductHandle) ProductPriceHistoryFragment(c *web.Ctx) (any, error) {
 	}, nil
 }
 
-// ProductInspectionPage 提供 SEO 检查与评分维护共用的商品和目录范围。
+func (h *ProductHandle) ProductSEOPage(c *web.Ctx) (any, error) {
+	return h.productInspection(c, h.sites)
+}
+
 func (h *ProductHandle) ProductInspectionPage(c *web.Ctx) (any, error) {
+	return h.productInspection(c, nil)
+}
+
+func (h *ProductHandle) productInspection(c *web.Ctx, reader projectcontract.SiteReader) (any, error) {
 	ctx := c.Context()
 	req, err := binding.Query[productdto.ProductDetailPageReq](c)
 	if err != nil {
@@ -262,7 +269,11 @@ func (h *ProductHandle) ProductInspectionPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return web.Data{"Scope": scope, "Product": product}, nil
+	sites, selected, err := productservice.TemplateSites(ctx, reader, scope.ProjectID, "", true)
+	if err != nil {
+		return nil, err
+	}
+	return web.Data{"Scope": scope, "Product": product, "Sites": sites, "SelectedSiteID": selected}, nil
 }
 
 func (h *ProductHandle) PreviewVariant(c *web.Ctx) (any, error) {

@@ -157,3 +157,27 @@ func TestProductP2DetailTemplateKeepsActionIDsWithoutDisplayingThem(t *testing.T
 		t.Fatal("命名模板新建须指向独立页，而不是页面内抽屉")
 	}
 }
+
+func TestProductSEORequiresSiteWhenSeveralMatch(t *testing.T) {
+	data := productCatalogData(map[string]any{"Sites": []map[string]string{
+		{"ID": "a", "Name": "甲站", "Code": "A"}, {"ID": "b", "Name": "乙站", "Code": "B"},
+	}})
+	root := productP2Render(t, "product_seo", data)
+	forms := peAll(root, func(n *html.Node) bool { return peEl(n, "form") && peAttr(n, "action") == "/api/product/seo-score" })
+	if len(forms) != 1 {
+		t.Fatalf("评分表单数量 %d", len(forms))
+	}
+	for _, a := range forms[0].Attr {
+		if a.Key == "data-write-auto" {
+			t.Fatal("未选择站点时不得自动评分")
+		}
+	}
+	selectors := peAll(forms[0], func(n *html.Node) bool { return peEl(n, "select") && peAttr(n, "name") == "siteId" })
+	if len(selectors) != 1 {
+		t.Fatal("缺少站点选择")
+	}
+	options := peAll(selectors[0], func(n *html.Node) bool { return peEl(n, "option") })
+	if len(options) != 3 || peAttr(options[0], "value") != "" || peAttr(options[1], "value") != "a" || peAttr(options[2], "value") != "b" {
+		t.Fatalf("选项不匹配 %d", len(options))
+	}
+}

@@ -199,15 +199,15 @@ func TestWave2DSeoScoreInputPrefersCustomSEO(t *testing.T) {
 	}
 	insts := &seoInstanceStub{}
 
-	pRes := SeoScoreInputOf(context.Background(), r, insts, scoring.KindProduct, detail.ID, seoTestProjectID, "zh-CN")
+	pRes := SeoScoreInputOf(context.Background(), r, insts, scoring.KindProduct, detail.ID, seoTestProjectID, "", "zh-CN")
 	if pRes.Err != nil || pRes.Input.SEOTitle != "自定义商品标题" || pRes.Input.SEODescription != "自定义商品描述" {
 		t.Fatalf("商品 SEO 评分应优先取自定义 SEO 字段: err=%v input=%+v", pRes.Err, pRes.Input)
 	}
-	cRes := SeoScoreInputOf(context.Background(), r, insts, scoring.KindCategory, cat.ID, seoTestProjectID, "zh-CN")
+	cRes := SeoScoreInputOf(context.Background(), r, insts, scoring.KindCategory, cat.ID, seoTestProjectID, "", "zh-CN")
 	if cRes.Err != nil || cRes.Input.SEOTitle != "自定义分类标题" || cRes.Input.SEODescription != "自定义分类描述" {
 		t.Fatalf("分类 SEO 评分应优先取自定义 SEO 字段: err=%v input=%+v", cRes.Err, cRes.Input)
 	}
-	bRes := SeoScoreInputOf(context.Background(), r, insts, scoring.KindBrand, brand.ID, seoTestProjectID, "zh-CN")
+	bRes := SeoScoreInputOf(context.Background(), r, insts, scoring.KindBrand, brand.ID, seoTestProjectID, "", "zh-CN")
 	if bRes.Err != nil || bRes.Input.SEOTitle != "自定义品牌标题" || bRes.Input.SEODescription != "自定义品牌描述" {
 		t.Fatalf("品牌 SEO 评分应优先取自定义 SEO 字段: err=%v input=%+v", bRes.Err, bRes.Input)
 	}

@@ -58,7 +58,7 @@ func SeoScore(ctx context.Context, r ProductReadPort, insts SeoInstancePathReade
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
-	input := SeoScoreInputOf(ctx, r, insts, kind, req.ID, projectID, lang)
+	input := SeoScoreInputOf(ctx, r, insts, kind, req.ID, projectID, req.SiteID, lang)
 	if input.Err != nil {
 		return nil, input.Err
 	}
@@ -90,7 +90,7 @@ func SeoScore(ctx context.Context, r ProductReadPort, insts SeoInstancePathReade
 }
 
 func SeoScoreInputOf(ctx context.Context, r ProductReadPort, insts SeoInstancePathReader,
-	kind scoring.PageKind, id, projectID, lang string) SeoScoreInputResult {
+	kind scoring.PageKind, id, projectID, siteID, lang string) SeoScoreInputResult {
 	id, projectID = strings.TrimSpace(id), strings.TrimSpace(projectID)
 	if id == "" || projectID == "" {
 		return SeoScoreInputResult{Err: productenums.Err(productenums.ErrInvalidParam)}
@@ -145,7 +145,7 @@ func SeoScoreInputOf(ctx context.Context, r ProductReadPort, insts SeoInstancePa
 	default:
 		return SeoScoreInputResult{Err: productenums.Err(productenums.ErrInvalidParam)}
 	}
-	path, published, err := seoInstancePublicationOf(ctx, insts, projectID, entityType, id)
+	path, published, err := seoInstancePublicationOf(ctx, insts, projectID, strings.TrimSpace(siteID), entityType, id)
 	if err != nil {
 		return SeoScoreInputResult{Err: err}
 	}
@@ -154,11 +154,15 @@ func SeoScoreInputOf(ctx context.Context, r ProductReadPort, insts SeoInstancePa
 	return SeoScoreInputResult{Input: in, SelfID: id}
 }
 
-func seoInstancePublicationOf(ctx context.Context, insts SeoInstancePathReader, projectID, entityType, entityID string) (string, bool, error) {
+func seoInstancePublicationOf(ctx context.Context, insts SeoInstancePathReader, projectID, siteID, entityType, entityID string) (string, bool, error) {
 	if insts == nil {
 		return "", false, nil
 	}
-	inst, err := insts.GetByEntity(ctx, &presentationcontract.GetByEntityReq{ProjectID: projectID, EntityType: entityType, EntityID: entityID})
+	role := "detail"
+	if entityType == productcontract.EntityTypeCategory || entityType == productcontract.EntityTypeBrand {
+		role = "archive"
+	}
+	inst, err := insts.GetByEntity(ctx, &presentationcontract.GetByEntityReq{ProjectID: projectID, SiteID: siteID, EntityType: entityType, EntityID: entityID, InstanceRole: role})
 	if err != nil {
 		if status, ok := facing.StatusOf(err); ok && status == http.StatusNotFound {
 			return "", false, nil
@@ -168,7 +172,7 @@ func seoInstancePublicationOf(ctx context.Context, insts SeoInstancePathReader, 
 	if inst == nil {
 		return "", false, nil
 	}
-	if inst.ProjectID != "" && inst.ProjectID != projectID {
+	if (inst.ProjectID != "" && inst.ProjectID != projectID) || (siteID != "" && inst.SiteID != siteID) {
 		return "", false, productenums.Err(productenums.ErrNotFound)
 	}
 	published := false
