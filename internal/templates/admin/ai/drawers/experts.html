@@ -1,6 +1,7 @@
 {{import "../components/expert_edit.html"}}
 {{import "../components/expert_roles.html"}}
-<section class="aim" id="ai-experts" data-drawer-fragment data-experts :data-project=".Scope.ProjectID" :data-site=".Scope.SiteID">
+{{canManage := canAccess("/api/ai/chat", "POST")}}
+<section x-if="canManage" class="aim" id="ai-experts" data-drawer-fragment data-experts :data-project=".Scope.ProjectID" :data-site=".Scope.SiteID">
     <header class="aim-header">
         <strong class="aim-scope">{{if .Scope.ProjectID == ""}}{{t("aiManageGlobal", "全局")}}{{else}}{{.ProjectName}}{{if .Scope.SiteID != ""}} / {{.SiteName}}{{end}}{{end}}</strong>
         <span class="aim-tag">{{len(.Profiles)}} / {{.Limit}}</span>
@@ -27,7 +28,7 @@
     </form>
     <details class="aim-new" data-expert-create>
         <summary t="exCreate">从内置角色新建</summary>
-        {{yield expertEditor()}}
+        {{yield expertEditor(allowed=canManage)}}
     </details>
     <details class="aim-new" data-expert-import>
         <summary t="exImport">从 GitHub 或 Markdown 导入角色</summary>
@@ -68,7 +69,7 @@
         <div class="aim-commands">
             <details>
                 <summary t="exEdit">编辑角色</summary>
-                {{yield expertEditor(item=item,key=item.ID)}}
+                {{yield expertEditor(allowed=canManage, item=item,key=item.ID)}}
             </details>
             <form method="post" action="/admin/ai/workbench/manage/experts/change" data-write data-write-target="#ai-experts" data-write-swap="outerHTML" data-expert-save>
                 {{csrfField()}}

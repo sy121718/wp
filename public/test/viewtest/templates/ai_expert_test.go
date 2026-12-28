@@ -35,6 +35,10 @@ func TestExpertManagerFixture(t *testing.T) {
 			}
 			return e.Value
 		}
+		set := reviewSet(t)
+		set.AddGlobal("canAccess", func(path, method string) bool {
+			return path == "/api/ai/chat" && method == "POST"
+		})
 		for _, tc := range []struct {
 			name, path string
 			data       any
@@ -43,7 +47,7 @@ func TestExpertManagerFixture(t *testing.T) {
 			{"preview", "components/expert_preview", preview},
 			{"match", "components/expert_match", aidto.RoleMatch{Base: item.Base, Name: item.Name, Source: "auto", Reason: "profile"}},
 		} {
-			out, err := render(t, reviewSet(t), "admin/ai/"+tc.path+".html", tc.data, scope)
+			out, err := render(t, set, "admin/ai/"+tc.path+".html", tc.data, scope)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -77,6 +81,37 @@ func TestExpertManagerFixture(t *testing.T) {
 			if dir := os.Getenv("GOWP_AI_EXPERT_FIXTURE"); dir != "" && code == "zh-CN" {
 				if err := os.WriteFile(filepath.Join(dir, "expert-"+tc.name+".html"), []byte(out), 0600); err != nil {
 					t.Fatal(err)
+				}
+			}
+		}
+	}
+}
+
+func TestExpertWritePermissions(t *testing.T) {
+	item := aidto.ExpertProfile{ID: "p1", Name: "独立角色", Base: "market_jp"}
+	view := aiservice.ExpertManager{Profiles: []aidto.ExpertProfile{item}}
+	for _, tc := range []struct {
+		path    string
+		data    aiservice.ExpertManager
+		actions []string
+	}{
+		{"drawers/experts", view, []string{"save", "change", "match", "preview"}},
+		{"components/expert_preview", aiservice.ExpertManager{Preview: &item}, []string{"save"}},
+		{"components/expert_preview", aiservice.ExpertManager{Files: []aidto.ExpertFile{{Path: "role.md", URL: "https://example.org/role.md"}}}, []string{"preview"}},
+	} {
+		for _, allow := range []bool{false, true} {
+			set := reviewSet(t)
+			set.AddGlobal("canAccess", func(path, method string) bool { return allow && path == "/api/ai/chat" && method == "POST" })
+			out, err := render(t, set, "admin/ai/"+tc.path+".html", tc.data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !allow && (strings.Contains(out, "<form") || strings.Contains(out, "data-expert-create")) {
+				t.Errorf("%s 拒绝聊天权限后仍能操作", tc.path)
+			}
+			for _, action := range tc.actions {
+				if strings.Contains(out, `action="/admin/ai/workbench/manage/experts/`+action+`"`) != allow {
+					t.Errorf("%s %s 权限与入口不一致，允许=%v", tc.path, action, allow)
 				}
 			}
 		}

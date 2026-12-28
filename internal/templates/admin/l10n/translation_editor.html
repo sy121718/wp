@@ -64,9 +64,7 @@
 
     <p x-if='srcLang != "" && lang == srcLang && len(.TargetLangs) > 0' class="l10n-src-notice" role="status" t="l10nSrcNotice">当前选中的是源语言，请切换到目标语种进行翻译。</p>
 
-    {{if canAccess("/api/translations/ai", "POST") && canAccess("/api/translations/list", "GET")}}
-        {{include "components/entity_ai.html" .}}
-    {{end}}
+    {{include "components/entity_ai.html" .}}
     <div id="l10n-slots">
         {{include "components/slot_list.html" .}}
     </div>

@@ -4,8 +4,8 @@
 <input type="hidden" name="siteId" :value=".Scope.SiteID">
 {{end}}
 
-{{block expertEditor(item=nil, key="new")}}
-<form method="post" action="/admin/ai/workbench/manage/experts/save" data-write data-write-target="#ai-experts" data-write-swap="outerHTML"
+{{block expertEditor(allowed, item=nil, key="new")}}
+<form x-if="allowed" method="post" action="/admin/ai/workbench/manage/experts/save" data-write data-write-target="#ai-experts" data-write-swap="outerHTML"
       class="aim-fields" data-expert-save>
     {{csrfField()}}
     {{yield expertScope()}}

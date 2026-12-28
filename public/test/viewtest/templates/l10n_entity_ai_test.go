@@ -52,8 +52,24 @@ func TestL10nEntityAI(t *testing.T) {
 	if out := editor(); strings.Contains(out, `name="mode" value="all"`) || !strings.Contains(out, "当前工程尚未启用其他语言") {
 		t.Error("未启用目标语言时不能排队")
 	}
-	data["canAccess"] = func(path string, _ ...string) bool { return path != "/api/translations/ai" }
-	if strings.Contains(editor(), `action="/api/translations/ai"`) {
-		t.Error("缺少权限仍可排队")
+	data["AILangEnabled"], data["AITargetLangs"] = true, []string{"en-US", "fr"}
+	data["AIRoles"] = []string{"market_jp"}
+	data["AIRoleFields"] = []l10ndto.EditorRow{{Path: "title", Source: "花盆"}}
+	data["AIExperts"], data["AIRoleMaxRunes"] = []any{}, 500
+	for _, rights := range []struct{ read, write bool }{{true, true}, {true, false}, {false, true}, {false, false}} {
+		data["canAccess"] = func(path string, method ...string) bool {
+			return len(method) == 1 && (path == "/api/translations/ai" && method[0] == "POST" && rights.write || path == "/api/translations/list" && method[0] == "GET" && rights.read)
+		}
+		part, err := render(t, set, "admin/l10n/components/entity_ai", data, groupDRenderScope())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, html := range []string{part, editor()} {
+			for _, marker := range []string{`name="mode" value="entity"`, `name="mode" value="all"`, `action="/api/translations/ai/role-preview"`} {
+				if strings.Contains(html, marker) != (rights.read && rights.write) {
+					t.Errorf("读写权限 %+v 与翻译入口 %s 不一致", rights, marker)
+				}
+			}
+		}
 	}
 }
