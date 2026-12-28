@@ -1,12 +1,7 @@
 {* admin/product/components/taxonomy_landing_card.html — 商品分类/品牌/标签通用的「选模板做落地页 + 预览真前台 + 转可视化画布」卡片（静态写端点，符合字段门禁）。 *}
 {{block taxonomyPreview(kind, entityID, className="btn btn-ghost")}}
-    {{projectID := .Scope.ProjectID}}
-    {{siteID := .Landing.SelectedSiteID ?? ""}}
-    {{previewURL := queryURL("/admin/product-taxonomy/preview", "project", projectID)}}
-    {{if siteID != ""}}
-        {{previewURL = queryURL(previewURL, "siteId", siteID)}}
-    {{end}}
-    <a :class="className" :href='queryURL(previewURL, "kind", kind, "id", entityID)'
+    <a x-if='.Landing && .Landing.InstanceID != ""' x-can :class="className"
+       :href='queryURL("/admin/product-taxonomy/preview", "project", .Scope.ProjectID, "siteId", .Landing.SelectedSiteID, "kind", kind, "id", entityID)'
        target="_blank" rel="noopener" t="taxPreview">预览前台</a>
 {{end}}
 
@@ -15,11 +10,17 @@
 {{pid := .Scope.ProjectID}}
 {{sid := l.SelectedSiteID ?? ""}}
 {{sites := .Sites ?? nil}}
-{{if l.Available}}
-{{canCreatePres := canAccess("/api/presentation/create", "POST")}}
-{{canRebuildPres := canAccess("/api/presentation/rebuild", "POST")}}
-<section class="card card-body">
+<section x-if="l.Available" class="card card-body">
     <h2 class="card-title mb-md" t="taxLanding">落地页模板与可视化画布</h2>
+    <form x-if='(len(sites) > 1 || sid == "") && editPath != ""' method="get" :action="editPath" class="form-inline mb-sm">
+        <input type="hidden" name="project" :value="pid">
+        <input type="hidden" name="id" :value="l.EntityID">
+        <select x-field class="form-select" id="tax-landing-site" name="siteId" t:label="uiFieldSite|站点" data-auto-submit :value="sid">
+            <option value="" t="taxPickSite">请选择站点</option>
+            <option x-for="st in sites" :value="st.ID">{{st.Name}}</option>
+        </select>
+    </form>
+    {{if sid != ""}}
     <div class="taxonomy-landing-meta">
         <span class="text-mute text-sm">{{ t("taxArchPath", "归档路径") }}：<code>{{l.ArchivePath}}</code></span>
         {{if l.HasCustomLanding}}
@@ -34,27 +35,12 @@
         {{end}}
     </div>
 
-    <form x-if='len(sites) > 1 && editPath != ""' method="get" :action="editPath" class="form-inline mb-sm">
-        <input type="hidden" name="project" :value="pid">
-        <input type="hidden" name="id" :value="l.EntityID">
-        <label class="form-label" for="tax-landing-site" t="uiFieldSite">站点</label>
-        <select class="form-select" id="tax-landing-site" name="siteId" data-auto-submit :value="sid">
-            <option value="" t="taxPickSite">请选择站点</option>
-            <option x-for="st in sites" :value="st.ID">{{st.Name}}</option>
-        </select>
-    </form>
-
-    <form x-if="canRebuildPres" data-write data-dirty-guard method="post" action="/admin/product-taxonomy/apply-template" data-write-target="result"
-          data-write-swap="innerHTML" data-write-reload class="form-inline">
-        {{csrfField()}}
+    <form x-action method="post" action="/admin/product-taxonomy/apply-template" dirty-guard reload>
         <input type="hidden" name="projectId" :value="pid">
-        <input x-if='sid != ""' type="hidden" name="siteId" :value="sid">
+        <input type="hidden" name="siteId" :value="sid">
         <input type="hidden" name="kind" :value="l.Kind">
         <input type="hidden" name="id" :value="l.EntityID">
-        <div data-write-result></div>
-        <p class="form-hint" data-write-status role="status" hidden></p>
-        <label class="form-label" for="tax-landing-tpl" t="taxTplLabel">落地页模板</label>
-        <select class="form-select" id="tax-landing-tpl" name="templateId" :value="l.TemplateID">
+        <select x-field t:label="taxTplLabel|落地页模板" class="form-select" id="tax-landing-tpl" name="templateId" :value="l.TemplateID">
             <option value="" t="taxTplDefault">跟随类型默认归档模板</option>
             <option x-for="opt in l.Templates" :value="opt.ID">{{opt.Name}}{{if opt.ID == l.DefaultTemplateID}} · {{ t("tplBindCur", "默认") }}{{end}}</option>
         </select>
@@ -63,44 +49,33 @@
 
     <div class="taxonomy-landing-actions">
         {{yield taxonomyPreview(kind=l.Kind, entityID=l.EntityID, className="btn btn-sm")}}
-        {{if canCreatePres}}
-        <form data-write data-dirty-guard method="post" action="/admin/product-taxonomy/visual" data-write-target="result"
+        <form x-can data-write data-dirty-guard method="post" action="/admin/product-taxonomy/visual" data-write-target="result"
               data-write-swap="innerHTML" data-write-nav="[data-taxonomy-visual-link]" class="form-inline">
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="pid">
-            <input x-if='sid != ""' type="hidden" name="siteId" :value="sid">
+            <input type="hidden" name="siteId" :value="sid">
             <input type="hidden" name="kind" :value="l.Kind">
             <input type="hidden" name="id" :value="l.EntityID">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled t="taxVisEdit">转为可视化画布</button>
         </form>
-        <form data-write data-dirty-guard method="post" action="/admin/product-taxonomy/publish" data-write-target="result"
-              data-write-swap="innerHTML" data-write-reload class="form-inline">
-            {{csrfField()}}
+        <form x-action method="post" action="/admin/product-taxonomy/publish" dirty-guard reload>
             <input type="hidden" name="projectId" :value="pid">
-            <input x-if='sid != ""' type="hidden" name="siteId" :value="sid">
+            <input type="hidden" name="siteId" :value="sid">
             <input type="hidden" name="kind" :value="l.Kind">
             <input type="hidden" name="id" :value="l.EntityID">
-            <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
             <button type="submit" class="btn btn-sm" data-requires-js hidden disabled t="taxPubBtn">发布静态页</button>
         </form>
-        {{end}}
         <a x-if='l.Published && l.PublicURL != ""' class="btn btn-sm btn-ghost" :href="l.PublicURL" target="_blank" rel="noopener" t="artsOnline">线上</a>
-        <form x-if="l.HasCustomLanding && canRebuildPres" data-write data-dirty-guard method="post" action="/admin/product-taxonomy/reset" data-write-target="result"
-              data-write-swap="innerHTML" data-write-reload class="form-inline"
-              t:data-confirm="taxResetAsk|恢复为模板默认模式？当前分类的自定义可视化落地页将不再使用。">
-            {{csrfField()}}
+        <form x-action x-if="l.HasCustomLanding" method="post" action="/admin/product-taxonomy/reset" dirty-guard reload t:confirm="taxResetAsk|恢复为模板默认模式？当前分类的自定义可视化落地页将不再使用。">
             <input type="hidden" name="projectId" :value="pid">
-            <input x-if='sid != ""' type="hidden" name="siteId" :value="sid">
+            <input type="hidden" name="siteId" :value="sid">
             <input type="hidden" name="kind" :value="l.Kind">
             <input type="hidden" name="id" :value="l.EntityID">
-            <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
             <button type="submit" class="btn btn-sm btn-ghost" data-requires-js hidden disabled t="taxResetTpl">恢复模板模式</button>
         </form>
     </div>
+    {{end}}
 </section>
-{{end}}
 {{end}}

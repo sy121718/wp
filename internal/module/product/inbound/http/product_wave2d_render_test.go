@@ -43,8 +43,11 @@ type wave2dInstanceStub struct {
 	presentationcontract.PresentationService
 }
 
-func (s *wave2dInstanceStub) GetByEntity(context.Context, *presentationcontract.GetByEntityReq) (*presentationcontract.InstanceResp, error) {
-	return nil, nil
+func (s *wave2dInstanceStub) GetByEntity(_ context.Context, req *presentationcontract.GetByEntityReq) (*presentationcontract.InstanceResp, error) {
+	if req.SiteID == "site-new" {
+		return nil, nil
+	}
+	return &presentationcontract.InstanceResp{ID: "instance-" + req.SiteID, ProjectID: req.ProjectID}, nil
 }
 
 type wave2dAttemptReaderStub struct {
@@ -96,6 +99,7 @@ func TestWave2DTaxonomyEditPagesIncludeSiteID(t *testing.T) {
 	multi := &wave2dSiteReaderStub{sites: []projectcontract.SiteResp{
 		{ID: "site-1", Name: "站点一"},
 		{ID: "site-2", Name: "站点二"},
+		{ID: "site-new", Name: "无实例站点"},
 	}}
 	stub := &wave2dTaxonomyStub{productPageReaderStub: &productPageReaderStub{
 		categories: []*productdto.CategoryResp{{ID: "c1", ProjectID: "p1", Name: "男装", Slug: "men"}},
@@ -166,19 +170,47 @@ func TestWave2DTaxonomyEditPagesIncludeSiteID(t *testing.T) {
 		engine := newProductPageEngine(t)
 		pageview.SetAdminPort(pageview.AdminPort{
 			CanAccess: func(*web.Ctx, string, string) bool { return true },
+			Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+				if method != http.MethodPost || !strings.HasPrefix(path, "/admin/product-taxonomy/") {
+					return nil
+				}
+				return &pageview.Resource{URL: path, Title: path}
+			},
 		})
 		t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 		engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 		engine.Group("").Scene("product").Page().GET("/admin/product-categories/edit", h.ProductCategoryEditPage)
-		rec := httptest.NewRecorder()
-		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/product-categories/edit?project=p1&id=c1", nil))
-		if rec.Code != http.StatusOK {
-			t.Fatalf("多站分类编辑页应 200，实际 %d", rec.Code)
-		}
-		body := rec.Body.String()
-		for _, w := range []string{`id="tax-landing-site"`, `value="site-1"`, `value="site-2"`} {
-			if !strings.Contains(body, w) {
-				t.Fatalf("多站分类编辑页缺少站点选择器 %q", w)
+		for _, id := range []string{"", "other", "site-new", "site-2"} {
+			rec := httptest.NewRecorder()
+			engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/product-categories/edit?project=p1&id=c1&siteId="+id, nil))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("多站分类编辑页应 200，实际 %d", rec.Code)
+			}
+			body := rec.Body.String()
+			for _, w := range []string{`id="tax-landing-site"`, `value="site-1"`, `value="site-2"`} {
+				if !strings.Contains(body, w) {
+					t.Fatalf("多站分类编辑页缺少站点选择器 %q", w)
+				}
+			}
+			if id == "site-new" {
+				if strings.Contains(body, "/admin/product-taxonomy/preview") || !strings.Contains(body, `action="/admin/product-taxonomy/publish"`) {
+					t.Fatal("无实例站点不应展示预览，应保留发布入口")
+				}
+				continue
+			}
+			if id != "site-2" {
+				if strings.Contains(body, "/admin/product-taxonomy/") {
+					t.Fatalf("未选中站点时不应展示预览或操作入口 %q", id)
+				}
+				continue
+			}
+			for _, w := range []string{"siteId=site-2", `action="/admin/product-taxonomy/apply-template"`, `action="/admin/product-taxonomy/publish"`, `action="/admin/product-taxonomy/visual"`} {
+				if !strings.Contains(body, w) {
+					t.Fatalf("多站点操作缺少 %q", w)
+				}
+			}
+			if strings.Count(body, `name="siteId" value="site-2"`) != 3 || strings.Contains(body, `name="siteId" value="site-1"`) {
+				t.Fatal("三个操作表单应只提交当前选中站点")
 			}
 		}
 	})

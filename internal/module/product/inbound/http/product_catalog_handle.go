@@ -406,12 +406,12 @@ func (h *ProductHandle) ProductCategoryEditPage(c *web.Ctx) (web.Result, error) 
 	if req.Drawer {
 		return c.Fragment(ProductCategoryFormDrawer, data), nil
 	}
-	sites, selectedSiteID, err := productservice.TemplateSites(ctx, h.sites, scope.ProjectID, req.SiteID, true)
+	sites, landing, err := productservice.QueryTaxonomyLanding(ctx, h.templateDeps, h.sites, scope.ProjectID, req.SiteID, "category", category.ID, category.Slug)
 	if err != nil {
 		return nil, err
 	}
 	data["Sites"] = sites
-	data["Landing"] = productservice.QueryTaxonomyLandingForSite(ctx, h.templateDeps, scope.ProjectID, selectedSiteID, "category", category.ID, category.Slug)
+	data["Landing"] = landing
 	return c.View(ProductCategoryEditPageTemplate, data), nil
 }
 
@@ -475,11 +475,10 @@ func (h *ProductHandle) ProductBrandEditPage(c *web.Ctx) (web.Result, error) {
 			"Scope": scope, "ProjectID": scope.ProjectID,
 			"Brand": brand, "FormAllowed": true}), nil
 	}
-	sites, selectedSiteID, err := productservice.TemplateSites(ctx, h.sites, scope.ProjectID, req.SiteID, true)
+	sites, landing, err := productservice.QueryTaxonomyLanding(ctx, h.templateDeps, h.sites, scope.ProjectID, req.SiteID, "brand", brand.ID, brand.Slug)
 	if err != nil {
 		return nil, err
 	}
-	landing := productservice.QueryTaxonomyLandingForSite(ctx, h.templateDeps, scope.ProjectID, selectedSiteID, "brand", brand.ID, brand.Slug)
 	return c.View(ProductBrandEditPageTemplate, web.Data{
 		"Scope":   scope,
 		"Brand":   brand,
@@ -610,12 +609,12 @@ func (h *ProductHandle) ProductTagEditPage(c *web.Ctx) (web.Result, error) {
 	if req.Drawer {
 		return c.Fragment(ProductTagFormDrawer, data), nil
 	}
-	sites, selectedSiteID, err := productservice.TemplateSites(ctx, h.sites, scope.ProjectID, req.SiteID, true)
+	sites, landing, err := productservice.QueryTaxonomyLanding(ctx, h.templateDeps, h.sites, scope.ProjectID, req.SiteID, "tag", tag.ID, tag.Slug)
 	if err != nil {
 		return nil, err
 	}
 	data["Sites"] = sites
-	data["Landing"] = productservice.QueryTaxonomyLandingForSite(ctx, h.templateDeps, scope.ProjectID, selectedSiteID, "tag", tag.ID, tag.Slug)
+	data["Landing"] = landing
 	return c.View(ProductTagEditPageTemplate, data), nil
 }
 
