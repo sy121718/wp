@@ -2,11 +2,13 @@ package routers
 
 import (
 	"fmt"
+	"net/http"
 
 	"go_wp/config"
 	securityhttp "go_wp/internal/module/security/inbound/http"
 	"go_wp/pkg/geoip"
 	"go_wp/pkg/waf"
+	"go_wp/pkg/web"
 )
 
 // installSecurityObserver 必须先于 buildPlatform 注册的静态面、探针和业务路由。
@@ -27,7 +29,18 @@ func (a *assembly) installSecurityObserver() error {
 	}
 	a.securityEngine = engine
 	a.securityObserver = securityhttp.NewObserver(engine, locator)
-	a.router.Use(a.securityObserver.Middleware())
+	observe := a.securityObserver.Middleware()
+	a.router.Use(func(c *web.Ctx) {
+		// 缺少数据库时平台仍提供存活和就绪探针。数据库已接通但安全配置装载失败时，继续拒绝所有请求。
+		if !a.dbReady && c.Request().Method == http.MethodGet {
+			switch c.FullPath() {
+			case "/livez", "/readyz":
+				c.Next()
+				return
+			}
+		}
+		observe(c)
+	})
 	return nil
 }
 

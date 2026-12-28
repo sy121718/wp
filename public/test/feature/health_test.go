@@ -3,11 +3,11 @@ package feature
 import (
 	"net/http"
 	"testing"
+
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
-	"go_wp/public/test/support"
-
 	"go_wp/pkg/web"
+	"go_wp/public/test/support"
 )
 
 func TestLivezSuccess(t *testing.T) {
@@ -103,6 +103,38 @@ func TestReadyzReturnsServiceUnavailableWhenComponentsNotInitialized(t *testing.
 
 	if data.Status != "not_ready" {
 		t.Fatalf("响应 data.status 不正确: got=%s want=%s", data.Status, "not_ready")
+	}
+}
+
+func TestUninitializedSecurityAllowsOnlyRegisteredGETProbes(t *testing.T) {
+	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
+		UseDefaultRoute: true,
+		RouteRegistrar: func(engine *web.Router) {
+			engine.GET("/livez/detail", func(c *web.Ctx) { c.WriteHeader(http.StatusOK) })
+			engine.POST("/readyz", func(c *web.Ctx) { c.WriteHeader(http.StatusOK) })
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := cleanup(); err != nil {
+			t.Error(err)
+		}
+	})
+	for _, tc := range []struct{ method, path string }{
+		{http.MethodGet, "/livez/detail"},
+		{http.MethodPost, "/readyz"},
+		{http.MethodHead, "/livez"},
+		{http.MethodGet, "/static/unknown"},
+	} {
+		rec, err := support.SendRequest(engine, support.RequestOptions{Method: tc.method, Path: tc.path})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rec.Code != http.StatusServiceUnavailable {
+			t.Errorf("安全服务未接线时 %s %s 应拒绝，实际 %d", tc.method, tc.path, rec.Code)
+		}
 	}
 }
 
