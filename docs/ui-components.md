@@ -198,12 +198,13 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 </table>
 ```
 
-- [只读时间区间块](../pkg/view/ui/templates/admin/partials/time_range.html) `timeRange` 把 `datetime-local` 字符串首个 `T` 换成空格，不转换时区。任一端为空时显示省略号，两端都为空时显示破折号。时间对象可按所需时区预先选择模板格式函数，日期输入用 `x-date-range`。
+- [只读时间区间块](../pkg/view/ui/templates/admin/partials/time_range.html) `timeRange` 把 `datetime-local` 字符串首个 `T` 换成空格，不转换时区。任一端为空时显示省略号，两端都为空时显示破折号。已有自己的外层样式时用 `timeRangeText`，通过 `missing` 和 `empty` 分别传入单端、两端缺失时的占位文案。时间对象可按所需时区预先选择模板格式函数，日期输入用 `x-date-range`。
 - `x-badge` 用 `t` 时正文只放兜底文字。要嵌入图标或动态内容，在内部元素上单独取词。若业务条件和动作需要多层分支，分行写出或放在同一文件下方的具名块中。
 - 同一作用域内，多个入口检查相同路径和方法时，可用 `{{canEdit := canAccess("/admin/mail/segment/save", "POST")}}` 保存结果，供按钮和表单复用。读取、保存、删除分别核对各自的路由权限，行级动作资格另看服务返回的字段。
 - 抽屉按 GET 资源检查，另行判断保存权限。自定义按钮正文时省去 `label` 和 `icon-name`，用 `t:title` 指定与按钮不同的标题。
 - 操作表单按 POST 资源检查，拒绝时不执行正文。写入原生字段和按钮时不传 `params`、`class`、`label` 或 `icon-name`，把样式和图标放到按钮上。CSRF 与结果区由组件生成。在已有表单内不要再放 `x-action`，可用原生 `form` 属性关联表单外的操作。
-- `x-action` 的 `id` 或 `:id` 落在实际表单上。需要在表格外放表单时，给行内提交按钮加匹配的 `form` 或 `:form`，同时检查按钮和表单的权限。表单正文中写隐藏字段可以避免生成默认提交按钮。
+- `x-action` 的 `id` 或 `:id` 落在实际表单上。需要在表格外放表单时，给行内提交按钮加匹配的 `form` 或 `:form`，同时检查按钮和表单的权限。`hidden` 用于外置隐藏表单，即使正文为空也不生成默认按钮。将它放在带有独立 `data-write-status` 的 `data-write-host` 内，确保失败提示可见。
+- 同一端点的多种动作共用一个表单。提交按钮用 `name` 和 `value` 提供本次操作的值，动态 `:form` 与 `:id` 用同一表达式。批量操作用 `data-write-include="list:ids"` 从列表表单读取勾选行，省略 `:ids` 时读取其全部可提交字段，多个表单按空格分隔。列表数据变更后用 `reload` 在成功时刷新当前页。逐项回执（例如订单批量完结）用独立结果区展示失败详情，由用户选择刷新时机。
 - 默认 `target="result" swap="innerHTML"`。静态 `swap` 可选 `innerHTML`、`outerHTML`、`delete`、`morph`。后三种需指定 `target="this"` 或 `target="#元素ID"`。行内动态目标用 `:target` 生成同样形状，确认真实响应适合更新该目标。
 
 [折扣条件](../internal/templates/admin/order/discounts.html)的 `cn.Amount` 为空时按普通条件展示。金额条件先检查 `cn.Amount.Valid`，有效时用 `{{money(cn.Amount.Cents, "¥")}}`。例如 `9007199254740993` 分显示为 `¥90071992547409.93`。无效时使用 `fmsginvalid`，合法的零门槛显示为 `¥0.00`。精度要求见[分层判据](../AGENTS.md#分层判据)。
