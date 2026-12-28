@@ -1,5 +1,5 @@
 package aicontract
 
-import l10ncontract "go_wp/internal/module/l10n/contract"
+import "go_wp/pkg/l10n"
 
-type ExpertOption = l10ncontract.ExpertOption
+type ExpertOption = l10n.ExpertOption

@@ -3,6 +3,7 @@ package l10ndto
 import (
 	"time"
 
+	"go_wp/pkg/l10n"
 	"go_wp/pkg/pagination"
 )
 
@@ -132,7 +133,7 @@ type EditorFacts struct {
 	AIReady, AILangEnabled                      bool
 	AITargetLangs                               []string
 	AIRoles                                     []string
-	AIExperts                                   []ExpertOption
+	AIExperts                                   []l10n.ExpertOption
 	AIRoleFields                                []RoleField
 	AIRoleMaxRunes                              int
 	AIEligible, AIEligibleAll, AIBatchLimit     int
@@ -145,9 +146,4 @@ type EditorFacts struct {
 // ImportResult 是导入回执：写入的槽位数。
 type ImportResult struct {
 	Count int
-}
-
-// ExpertOption 只公开名称、基础角色与固定版本引用。不得将指令或参考资料送到选择器。
-type ExpertOption struct {
-	Ref, Name, Base string
 }

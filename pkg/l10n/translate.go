@@ -8,6 +8,11 @@ import (
 // ErrTranslatorUnavailable 表示组合根没有装配槽位翻译器。
 var ErrTranslatorUnavailable = errors.New("l10n: translator is not configured")
 
+// ExpertOption 只公开名称、基础角色与固定版本引用。不得将指令或参考资料送到选择器。
+type ExpertOption struct {
+	Ref, Name, Base string
+}
+
 // TranslateInput 是单个槽位的结构化翻译上下文。
 //
 // 只带槽位自身的元数据与主语言原文：AI 适配器不需要知道实体长什么样，
