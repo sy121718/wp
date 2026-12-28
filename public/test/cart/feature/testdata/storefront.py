@@ -61,7 +61,7 @@ def visit(page, action):
     views.append((payload['visitor'][0], payload['session'][0], payload['path'][0]))
 
 
-def buy(width):
+def buy(width, columns):
     page = open_page(width)
     # 把全部首访固定到同一秒，访客和会话不能依赖时间戳去重。
     page.add_init_script("if (location.pathname === '/shop') Date.now = () => 1800000000000")
@@ -78,10 +78,24 @@ def buy(width):
     expect(page.locator('h1').first).to_contain_text('棉质口袋短袖')
     page.wait_for_function("document.querySelector('[data-pg-main]')?.complete")
     check(page, 'detail')
-    cover = page.locator('[data-pg-main]')
+    gallery = page.locator('.sky-c-pdc-grid .sky-c-pdc-gallery')
+    cover = gallery.locator('[data-pg-main]')
     expect(cover).to_be_visible()
     assert cover.evaluate('img => img.naturalWidth > 0 && img.getBoundingClientRect().width >= img.parentElement.clientWidth * .5'), width
-    check_grid(page, 'detail', '.sky-c-pdc-grid', '.sky-c-pdc-gallery, .sky-c-pdc-buy', 1 if width == 375 else 2)
+    # 网格按直接子项检查列宽和换行。画廊在列内还应填满容器扣除边框、内边距后的内容区。
+    check_grid(page, 'detail', '.sky-c-pdc-grid', '.sky-c-pdc-grid > *', columns)
+    sizes = gallery.evaluate("""el => {
+        const sizes = [];
+        while (!el.parentElement.matches('.sky-c-pdc-grid')) {
+            const parent = el.parentElement, style = getComputedStyle(parent);
+            const available = parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            sizes.push([el.getBoundingClientRect().width, available]);
+            el = parent;
+        }
+        return sizes;
+    }""")
+    for actual, available in sizes:
+        assert available > 0 and abs(actual - available) <= 1, (width, '画廊占宽', actual, available)
     for dim, val in [('color', 'blue'), ('size', 'l')]:
         page.locator(f'[data-variant-group="{dim}"] label').filter(has=page.locator(f'input[value="{val}"]')).first.click()
     add = page.locator('.sky-c-pdc-atc')
@@ -167,8 +181,14 @@ with sync_playwright() as pw:
             assert len(set(orders)) == 20
             admin(1440)
         else:
-            for width in (1440, 768, 375):
-                buy(width)
+            # 按夹具激活的预设核对各断点的列数，独立于浏览器最终算出的样式。
+            preset = probes.parents[2] / 'internal/builder/extensions/presets/commerce-product-detail-classic.v1.json'
+            sections = json.loads(preset.read_text(encoding='utf-8'))['root']
+            grid = next(node for section in sections for node in section['children'] if node['id'] == 'pdc-grid')
+            columns = grid['props']['layout']['grid']['columns']
+            assert columns['desktop'] == 2 and columns['mobile'] == 1 and columns['tablet'] in (1, 2), columns
+            for width, device in ((1440, 'desktop'), (768, 'tablet'), (375, 'mobile')):
+                buy(width, columns[device])
             assert len(set(orders)) == 3
             assert len({v[0] for v in views}) == 3 and len({v[1] for v in views}) == 4
             for width in (1440, 768, 375):
