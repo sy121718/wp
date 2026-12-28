@@ -13,8 +13,9 @@
 # 判据：
 #   A. 受保护面（/api 下除访客前缀）每条运行时路由都必须命中策略 (obj, act)，
 #      或由守卫明确指向其他鉴权对象。仅限代调的入口要求每个后台目标同时有策略；
+#      页面及动作还要核验 RESOURCE 解析出的真实目标（含组级自授权）和 AUTHZ 的显式守卫；
 #   B. sys_resource 每条 (api_method, api_path) 必须指向真实运行时路由
-#      （或一个被显式引用的鉴权对象）。
+#      （或一个实际鉴权目标）。
 #   C. 填写了路径的启用内部资源必须有真实入口，具体导航资格由 check-menu-page-binding.sh 核对。
 #
 # 用法：bash scripts/check-permission-gaps.sh
@@ -41,6 +42,25 @@ self_routes=$(printf '%s\n' 'GET /api/a' 'GET /api/b' | sort)
 self_covered=$(printf '%s\n' 'GET /api/a' | sort)
 if [[ "$(gap_of <(printf '%s\n' "$self_routes") <(printf '%s\n' "$self_covered"))" != 'GET /api/b' ]]; then
     echo "权限缺口对账自检失败：未覆盖的路由没有被报出来" >&2
+    exit 1
+fi
+
+# AUTHZ 是 obj act，RESOURCE 是 act obj，并且已将空目标展开为真实路由。
+# 后者由 resourceRoutes 排除了仅代调入口，代调关系由 delegated_coverage 逐项核验。
+runtime_targets() {
+    awk '
+        $1 == "RESOURCE" && NF == 6 { print toupper($4) " " $5; next }
+        $1 == "AUTHZ" && NF == 5 { print toupper($5) " " $4; next }
+        $1 == "AUTHZ" && NF == 4 { print toupper($2) " " $4; next }
+        $1 == "AUTHZ" || $1 == "RESOURCE" { print "无效的授权元数据：" $0 > "/dev/stderr"; exit 1 }
+    '
+}
+
+self_targets=$(printf '%s\n' 'RESOURCE GET /admin/list GET /admin/list true' \
+    'RESOURCE GET /admin/edit POST /admin/save false' 'AUTHZ POST /admin/remove /admin/delete POST' \
+    'DELEGATE POST /api/draft POST /admin/save' | runtime_targets)
+if [[ "$self_targets" != $'GET /admin/list\nPOST /admin/save\nPOST /admin/delete' ]]; then
+    echo "权限缺口对账自检失败：组授权、显式授权或代调目标解析错误" >&2
     exit 1
 fi
 
@@ -113,8 +133,7 @@ if [ ! -s "$tmp_routes" ]; then
     exit 1
 fi
 
-# 受保护面：/api 下除访客前缀。页面组（/admin、/workbench）走菜单权限，
-# 静态与探针不是权限入口，都不在这里。
+# 先列出需检查的 API。页面和动作的实际鉴权对象由下方运行时元数据补齐。
 grep -E '^[A-Z]+ /api/' "$tmp_routes" \
     | grep -Ev "^[A-Z]+ ${VISITOR_PREFIX#^}" \
     | grep -Ev "^[A-Z]+ ${AUTH_SELF_PREFIX#^}" \
@@ -126,11 +145,9 @@ psql_q "SELECT DISTINCT upper(v2) || ' ' || v1 FROM sys_casbin_rule
 
 # 页面/写入口可以显式指向别的鉴权对象（CasbinMiddlewareForPath* / PageAuthz*），
 # 那对 (obj, act) 同样必须能通过 Casbin —— 它没有同名 API 路由，但确实是某条真实入口在检查它。
-# CasbinMiddlewareForPath 未写 act 时按真实请求方法判定，登记全部方法；PageAuthz 未写时默认 GET。
-# 优先从真实运行时路由 dump 读取结构化 AUTHZ 声明（来自 mw.Guard* 的按路由元数据）；
-# 对仍使用旧式 CasbinMiddlewareForPath*/PageAuthz* 的路由，排除 *_test.go 后做源码兜底扫描。
+# 复合守卫的附加目标可能没有独立的 RESOURCE 记录，保留源码核对。
 {
-    awk '$1 == "AUTHZ" && NF >= 5 { print toupper($5) " " $4 }' "$tmp_raw"
+    runtime_targets < "$tmp_raw" || exit 1
     python3 - <<'PY'
 import pathlib, re
 
@@ -208,10 +225,10 @@ PY
 delegated_coverage "$tmp_policy" "$tmp_raw" | sort -u > "$tmp_delegated"
 cat "$tmp_policy" "$tmp_forpath" "$tmp_delegated" | sort -u > "$tmp_covered"
 
-echo "  运行时路由 $(wc -l < "$tmp_routes") 条 / 受保护 $(wc -l < "$tmp_protected") 条 / 策略 $(wc -l < "$tmp_policy") 条 / 显式鉴权对象 $(wc -l < "$tmp_forpath") 条 / 核验仅代调入口 $(wc -l < "$tmp_delegated") 条"
+echo "  运行时路由 $(wc -l < "$tmp_routes") 条 / 受保护 $(wc -l < "$tmp_protected") 条 / 策略 $(wc -l < "$tmp_policy") 条 / 鉴权目标 $(wc -l < "$tmp_forpath") 条 / 核验仅代调入口 $(wc -l < "$tmp_delegated") 条"
 
-# 方向 A1：受保护路由必须命中策略或显式鉴权对象。
-comm -23 "$tmp_protected" "$tmp_covered" > "$tmp_gap" || true
+# 方向 A1：受保护路由必须命中策略或鉴权目标。
+comm -23 "$tmp_protected" "$tmp_covered" > "$tmp_gap"
 if [ -s "$tmp_gap" ]; then
     echo
     echo "✗ 以下入口在 /api 下注册，但数据库里没有对应策略行 —— 任何角色（含超管）访问都是 403："
@@ -223,19 +240,19 @@ if [ -s "$tmp_gap" ]; then
     exit 1
 fi
 
-# 方向 A2：显式引用的鉴权对象本身必须真实存在于 sys_casbin_rule 的 p 策略中。
-comm -23 "$tmp_forpath" "$tmp_policy" > "$tmp_gap" || true
+# 方向 A2：实际鉴权目标本身必须真实存在于 sys_casbin_rule 的 p 策略中。
+comm -23 "$tmp_forpath" "$tmp_policy" > "$tmp_gap"
 if [ -s "$tmp_gap" ]; then
     echo
-    echo "✗ 以下显式引用的鉴权对象在 sys_casbin_rule 中不存在策略行 —— 对应入口对任何角色（含超管）都是 403："
+    echo "✗ 以下实际鉴权目标在 sys_casbin_rule 中不存在策略行 —— 对应入口对任何角色（含超管）都是 403："
     sed "s/^/    /" "$tmp_gap"
     echo
     echo "  修法：为以上 (act, obj) 补齐 sys_casbin_rule p 策略，或修正 CasbinMiddlewareForPath / PageAuthz 引用。"
     exit 1
 fi
-echo "✓ 受保护路由与显式鉴权对象全部有策略行"
+echo "✓ 受保护路由与鉴权目标全部有策略行"
 
-# 方向 B：目录里的权限码必须指向真实端点（或一个被显式引用的鉴权对象）。
+# 方向 B：目录里的权限码必须指向真实端点（或一个实际鉴权目标）。
 #   C. 填写了路径的启用内部资源必须有真实入口，具体导航资格由 check-menu-page-binding.sh 核对。
 psql_q "SELECT DISTINCT upper(api_method) || ' ' || api_path FROM sys_resource
         WHERE type = 2 AND deleted_at IS NULL AND btrim(api_path) <> '';" | sort -u > "$tmp_perm"
@@ -245,7 +262,7 @@ if [ ! -s "$tmp_perm" ]; then
 fi
 # 代调入口不是可独立分配的鉴权对象。
 cat "$tmp_routes" "$tmp_forpath" | sort -u | comm -23 - "$tmp_delegated" > "$tmp_reachable"
-comm -23 "$tmp_perm" "$tmp_reachable" > "$tmp_gap" || true
+comm -23 "$tmp_perm" "$tmp_reachable" > "$tmp_gap"
 if [ -s "$tmp_gap" ]; then
     echo
     echo "✗ 以下权限点指向的路径不在运行时路由表里 —— 授权界面勾了也没用（端点不存在）："
