@@ -63,7 +63,7 @@ type PurchaseAssignFormReq struct {
 }
 
 type PurchaseOrderPageQuery struct {
-	ListQuery string `form:"-" json:"-" listquery:"project,status,sourceId,keyword,page,limit"`
+	ListQuery string `form:"-" json:"-" listquery:"project,status[],sourceId[],keyword,page,limit"`
 	ID        string `form:"id" binding:"required"`
 	ProjectID string `form:"project"`
 }
@@ -139,7 +139,7 @@ type PurchaseStatusReq struct {
 }
 
 type PurchaseListQueryReq struct {
-	ListQuery string   `form:"-" json:"-" listquery:"project,status,sourceId,keyword,page,limit"`
+	ListQuery string   `form:"-" json:"-" listquery:"status[],sourceId[],keyword,page,limit"`
 	ProjectID string   `form:"project"`
 	Status    string   `form:"-"`
 	Statuses  []string `form:"status"`
@@ -152,7 +152,7 @@ type PurchaseListQueryReq struct {
 
 // PurchaseNewQueryReq 是采购新建页的查询参数：从库存预警「去采购」带出首行预填。
 type PurchaseNewQueryReq struct {
-	ListQuery string `form:"-" json:"-" listquery:"project,status,sourceId,keyword,page,limit"`
+	ListQuery string `form:"-" json:"-" listquery:"project,status[],sourceId[],keyword,page,limit"`
 	ProjectID string `form:"project"`
 	SKUCode   string `form:"skuCode"`
 	Qty       string `form:"qty"`

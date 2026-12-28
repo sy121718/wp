@@ -6,7 +6,7 @@
 {{end}}
 {{block pageTitle()}}{{ t("purProdTitle", "生产入库（自家工厂）") }}{{end}}
 {{block body()}}
-{{cancel := route("admin.purchase.purchases", "project", .SelectedProject)}}
+{{cancel := .ListQuery ? withQuery(route("admin.purchase.purchases"), .ListQuery) : route("admin.purchase.purchases", "project", .SelectedProject)}}
 {{selectedProject := .SelectedProject}}
 <div class="stack purchase-page">
     <header class="page-head">

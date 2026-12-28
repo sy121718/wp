@@ -15,9 +15,7 @@ type PurchasesPageResp struct {
 	Warehouses      []WarehouseOptionViewResp
 	VariantOptions  []VariantOptionViewResp
 	Orders          []*PurchaseOrderResp
-	FilterStatus    string
 	FilterStatuses  []string
-	FilterSource    string
 	FilterSources   []string
 	FilterKeyword   string
 

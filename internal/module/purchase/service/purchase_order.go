@@ -526,6 +526,10 @@ func (s *Service) ListPurchaseOrders(ctx context.Context, req *purchasedto.ListP
 	if err != nil {
 		return nil, err
 	}
+	return s.purchaseOrderRows(ctx, filter, page, size)
+}
+
+func (s *Service) purchaseOrderRows(ctx context.Context, filter purchasemodel.PurchaseOrderFilter, page, size int) (list []*purchasedto.PurchaseOrderResp, err error) {
 	rows, err := s.m.ListPurchaseOrderRows(ctx, filter, size, pagination.PageOffset(page, size))
 	if err != nil {
 		return nil, err
@@ -579,29 +583,17 @@ func (s *Service) ListPurchaseOrdersPage(ctx context.Context, req *purchasedto.L
 		return nil, err
 	}
 	pg := pagination.NewPage(total, page, size)
-	page = pg.Page
-	if total == 0 {
-		return &purchasedto.PurchaseOrderPageResp{
-			Pagination: pg,
-			List:       []*purchasedto.PurchaseOrderResp{},
-			Total:      0,
-			Page:       1,
-			Limit:      size,
-		}, nil
+	result := &purchasedto.PurchaseOrderPageResp{
+		Pagination: pg, List: []*purchasedto.PurchaseOrderResp{}, Total: total, Page: pg.Page, Limit: size,
+		FilterStatuses: filter.Statuses, FilterSources: filter.SourceIDs, FilterKeyword: filter.Keyword,
 	}
-	scoped := *req
-	scoped.Page, scoped.Size = page, size
-	list, err := s.ListPurchaseOrders(ctx, &scoped)
-	if err != nil {
-		return nil, err
+	if total > 0 {
+		result.List, err = s.purchaseOrderRows(ctx, filter, pg.Page, size)
+		if err != nil {
+			return nil, err
+		}
 	}
-	return &purchasedto.PurchaseOrderPageResp{
-		Pagination: pg,
-		List:       list,
-		Total:      total,
-		Page:       page,
-		Limit:      size,
-	}, nil
+	return result, nil
 }
 
 func (s *Service) purchaseOrderFilter(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (filter purchasemodel.PurchaseOrderFilter, page, size int, err error) {

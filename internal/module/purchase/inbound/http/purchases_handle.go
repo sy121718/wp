@@ -2,12 +2,10 @@ package purchasehttp
 
 import (
 	"context"
-
 	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
-	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -16,7 +14,7 @@ import (
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	"go_wp/pkg/binding"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/utils"
+	"go_wp/pkg/web"
 )
 
 // selectProject 解析工程列表与当前工程：查询参数为空时取第一个工程。
@@ -47,19 +45,12 @@ func (h *Handle) purchasesPage(c *web.Ctx, mineOnly bool) (*purchasedto.Purchase
 	if err != nil {
 		return nil, err
 	}
-	statuses := utils.MergeTrimmed(q.Status, q.Statuses)
-	sources := utils.MergeTrimmed(q.SourceID, q.SourceIDs)
 	d := &purchasedto.PurchasesPageResp{
 		Title:           purchaseenums.MsgInventoryPurchasesTitle,
 		Projects:        projects,
 		SelectedProject: selected,
 		Sources:         []purchasedto.SourceOptionViewResp{},
 		Orders:          []*purchasedto.PurchaseOrderResp{},
-		FilterStatus:    firstStringOrEmpty(statuses),
-		FilterStatuses:  statuses,
-		FilterSource:    firstStringOrEmpty(sources),
-		FilterSources:   sources,
-		FilterKeyword:   strings.TrimSpace(q.Keyword),
 		StatusOptions:   purchaseStatusOptions(),
 		ListQuery:       q.ListQuery,
 	}
@@ -79,12 +70,13 @@ func (h *Handle) purchasesPage(c *web.Ctx, mineOnly bool) (*purchasedto.Purchase
 		}
 	}
 	res, err := h.svc.ListPurchaseOrdersPage(ctx, &purchasedto.ListPurchaseOrderReq{
-		ProjectID: selected, Statuses: d.FilterStatuses, SourceIDs: d.FilterSources, Keyword: d.FilterKeyword, IDs: ids, Page: q.Page, Size: q.Limit,
+		ProjectID: selected, Status: q.Status, Statuses: q.Statuses, SourceID: q.SourceID, SourceIDs: q.SourceIDs, Keyword: q.Keyword, IDs: ids, Page: q.Page, Size: q.Limit,
 	})
 	if err != nil {
 		return nil, err
 	}
 	d.Orders, d.Pagination = res.List, res.Pagination
+	d.FilterStatuses, d.FilterSources, d.FilterKeyword = res.FilterStatuses, res.FilterSources, res.FilterKeyword
 	d.MineOnly = mineOnly
 	return d, nil
 }
@@ -190,7 +182,7 @@ func (h *Handle) PurchaseReceiptPage(c *web.Ctx) (any, error) {
 }
 
 func (h *Handle) PurchaseProductionPage(c *web.Ctx) (any, error) {
-	q, err := binding.Query[purchasedto.PurchaseListQueryReq](c)
+	q, err := binding.Query[purchasedto.PurchaseNewQueryReq](c)
 	if err != nil {
 		return nil, err
 	}
@@ -456,11 +448,4 @@ func (h *Handle) PurchaseReturn(c *web.Ctx) error {
 	_, err = h.svc.SubmitPurchaseReturn(c.Context(), form,
 		builtin.CurrentUserIDText(c), builtin.OperatorName(c))
 	return err
-}
-
-func firstStringOrEmpty(vals []string) string {
-	if len(vals) > 0 {
-		return vals[0]
-	}
-	return ""
 }

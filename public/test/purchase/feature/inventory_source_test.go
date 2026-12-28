@@ -739,6 +739,9 @@ func newSourcePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 
 	pageview.SetAdminPort(pageview.AdminPort{
 		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if method == http.MethodPost && path == "/admin/inventory/sources/delete" {
+				return &pageview.Resource{URL: path}
+			}
 			if method != "GET" {
 				return nil
 			}

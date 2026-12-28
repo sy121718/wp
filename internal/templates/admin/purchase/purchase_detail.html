@@ -11,6 +11,7 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{o := .Order}}
+{{listHref := .ListQuery ? withQuery(route("admin.purchase.purchases"), .ListQuery) : route("admin.purchase.purchases", "project", selectedProject)}}
 {{purchaseArgs := queryArgs("project", selectedProject, "id", o.ID)}}
 {{canUpdatePO := canAccess("/api/inventory/purchase/update", "POST")}}
 <div class="stack purchase-page">
@@ -28,7 +29,7 @@
             </template>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ route("admin.purchase.purchases", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" :href="listHref">← {{ t("pdBack", "返回列表") }}</a>
             <button x-drawer-trigger class="btn btn-ghost"
                     :src='queryURL("/admin/inventory/purchases/assign-form", "projectId", selectedProject, "recordId", o.ID)'
                     t:title="asnTitle|分配" t="asnAction">分配</button>

@@ -101,9 +101,12 @@ type PurchaseHistoryResp struct {
 }
 
 type PurchaseOrderPageResp struct {
-	Pagination pagination.Page      `json:"-"`
-	List       []*PurchaseOrderResp `json:"list"`
-	Total      int64                `json:"total"`
-	Page       int                  `json:"page"`
-	Limit      int                  `json:"limit"`
+	FilterStatuses []string             `json:"-"`
+	FilterSources  []string             `json:"-"`
+	FilterKeyword  string               `json:"-"`
+	Pagination     pagination.Page      `json:"-"`
+	List           []*PurchaseOrderResp `json:"list"`
+	Total          int64                `json:"total"`
+	Page           int                  `json:"page"`
+	Limit          int                  `json:"limit"`
 }

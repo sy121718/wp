@@ -2,10 +2,12 @@ package feature
 
 import (
 	"context"
+	"html"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -19,9 +21,8 @@ import (
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
-	"go_wp/public/test/support"
-
 	"go_wp/pkg/web"
+	"go_wp/public/test/support"
 )
 
 func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
@@ -40,6 +41,8 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 				"POST /api/inventory/purchase/production",
 				"POST /api/inventory/purchase/update",
 				"POST /api/inventory/purchase/receipt",
+				// PageAuthzAs 将生产页 GET 授权到同一写权限，视图端口接收到的是原始 GET。
+				"GET /admin/inventory/purchases/production",
 				"GET /admin/inventory/purchases/detail",
 				"GET /admin/inventory/purchases/detail/finance",
 				"GET /admin/inventory/purchases/detail/returns":
@@ -463,6 +466,73 @@ func TestPurchaseDetailNonDefaultProject(t *testing.T) {
 		}
 		if code, body := get(original); code != 404 || strings.Contains(body, "PO-CROSS") {
 			t.Errorf("跨工程 %s：%d %.280s", path, code, body)
+		}
+	}
+}
+
+func TestPurchaseMultiFilterRoundTrip(t *testing.T) {
+	engine, f := newPurchasePageEngine(t)
+	if engine == nil {
+		return
+	}
+	wh, ext, factory, p, v := seedPurchasePage(t, f)
+	order := mustPurchaseOrder(t, f, "PO-FILTER", ext.ID, wh.ID, []purchasedto.PurchaseLineReq{purchaseLine(p, v, 3, 4.5)})
+	statuses := []string{" " + strings.ToUpper(order.Status) + " ", "cancelled", order.Status}
+	sources := []string{ext.ID, factory.ID, ext.ID}
+	result, err := f.purchase.ListPurchaseOrdersPage(context.Background(), &purchasedto.ListPurchaseOrderReq{ProjectID: f.projectID, Statuses: statuses, SourceIDs: sources, Keyword: " PO-FILTER "})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.List) != 1 || result.List[0].ID != order.ID || strings.Join(result.FilterStatuses, ",") != order.Status+",cancelled" || strings.Join(result.FilterSources, ",") != ext.ID+","+factory.ID || result.FilterKeyword != "PO-FILTER" {
+		t.Fatalf("查询与回显口径不一致 %+v", result)
+	}
+	query := url.Values{"status": {order.Status, "cancelled"}, "sourceId": {ext.ID, factory.ID}, "keyword": {"PO-FILTER"}, "page": {"1"}, "limit": {"20"}}
+	filter := query.Encode()
+	for _, path := range []string{"", "/detail?id=" + order.ID, "/new", "/production"} {
+		target := "/admin/inventory/purchases" + path
+		if path != "" && strings.Contains(path, "?") {
+			target += "&"
+		} else {
+			target += "?"
+		}
+		rec := httptestGet(engine, target+"project="+f.projectID+"&"+filter+"&ListQuery=bad&other=bad")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("采购 %s 状态 %d", path, rec.Code)
+		}
+		wantPath := "/admin/inventory/purchases"
+		if path == "" {
+			wantPath += "/detail"
+		}
+		found := false
+		var links []string
+		for _, attr := range regexp.MustCompile(`href="(/admin/inventory/purchases[^"]*)"`).FindAllStringSubmatch(rec.Body.String(), -1) {
+			raw := html.UnescapeString(attr[1])
+			links = append(links, raw)
+			link, err := url.Parse(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if link.Path != wantPath {
+				continue
+			}
+			params := link.Query()
+			if params.Get("project") != f.projectID || len(params["project"]) != 1 {
+				continue
+			}
+			params.Del("project")
+			if path == "" {
+				if params.Get("id") != order.ID {
+					continue
+				}
+				params.Del("id")
+			}
+			if params.Encode() == filter {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("采购 %s 缺少 %s 的筛选 %s，实际 %v", path, wantPath, filter, links)
 		}
 	}
 }
