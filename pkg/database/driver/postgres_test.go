@@ -15,17 +15,21 @@ import (
 )
 
 func TestPostgresDSNEmptyPasswordIsNotSwallowedByDBName(t *testing.T) {
+	// DSN 未声明口令时，pgx 会从环境、服务配置或本机口令文件补齐。
+	t.Setenv("PGPASSWORD", "")
+	t.Setenv("PGSERVICE", "")
+	t.Setenv("PGPASSFILE", os.DevNull)
 	dsn := PostgresDSN(Config{Host: "127.0.0.1", Port: 5432, User: "u", Password: "", DBName: "mydb"})
 
 	parsed, err := pgx.ParseConfig(dsn)
 	if err != nil {
-		t.Fatalf("pgx 解析失败（dsn=%q）：%v", dsn, err)
+		t.Fatalf("pgx 解析空口令 DSN 失败：%T", err)
 	}
 	if parsed.Database != "mydb" {
-		t.Errorf("库名解析成了 %q，应为 mydb（dsn=%q）—— 空密码吃掉了 dbname", parsed.Database, dsn)
+		t.Errorf("库名解析成了 %q，应为 mydb", parsed.Database)
 	}
 	if parsed.Password != "" {
-		t.Errorf("密码解析成了 %q，应为空（dsn=%q）—— 空密码吃掉了下一个键", parsed.Password, dsn)
+		t.Error("空口令 DSN 解析出了非空密码")
 	}
 	if parsed.User != "u" {
 		t.Errorf("用户名解析成了 %q，应为 u", parsed.User)
