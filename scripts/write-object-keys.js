@@ -385,6 +385,31 @@ const DRIVERS = {
               expect: { ids: 2 } },
         ],
     },
+    'inventory-batch-adjust': {
+        file: 'internal/templates/static/js/ui/inventory_batch_adjust.js',
+        cases: [
+            { name: '入库保留多行数量并去重附件', endpoint: 'POST /admin/inventory/stock/batch-change',
+              fields: { projectId: 'p1', direction: 'in', reasonCode: 'manual_in', sourceRef: 'IN-1', remark: '补录' },
+              rowSets: {
+                  'input[name="attachmentIds"]': ['17', '17', '0', '32'].map(value => ({ value })),
+                  'tr[data-batch-adjust-row]': [
+                      rowStub({ '@data-stock-id': ' sku-1 ', '[data-batch-adjust-qty]': '3' }),
+                      rowStub({ '@data-stock-id': 'sku-2', '[data-batch-adjust-qty]': '8' }),
+                  ],
+              },
+              expect: { projectId: 'p1', direction: 'in', reasonCode: 'manual_in', sourceRef: 'IN-1', remark: '补录' },
+              exactRows: { items: [{ stockId: 'sku-1', quantity: 3 }, { stockId: 'sku-2', quantity: 8 }], attachmentIds: [17, 32] } },
+            { name: '盘点允许目标零库存且不带附件', endpoint: 'POST /admin/inventory/stock/batch-change',
+              fields: { projectId: 'p1', direction: 'adjust', reasonCode: 'stocktake' },
+              rowSets: {
+                  'tr[data-batch-adjust-row]': [
+                      rowStub({ 'input[name="stockId"]': 'sku-3', '[data-batch-adjust-qty]': '0' }),
+                  ],
+              },
+              expect: { direction: 'adjust', reasonCode: 'stocktake', sourceRef: '', remark: '' },
+              exactRows: { items: [{ stockId: 'sku-3', quantity: 0 }], attachmentIds: [] } },
+        ],
+    },
     'inventory-transfer': {
         file: 'internal/templates/static/js/ui/inventory_transfer.js',
         cases: [

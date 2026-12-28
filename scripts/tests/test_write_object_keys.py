@@ -51,6 +51,17 @@ class WriteObjectKeysTest(ProviderFixture):
         result = self.run_on(load_contracts())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_batch_adjust_requires_stock_quantities_and_deduplicated_attachments(self):
+        for selector, field in (('[data-batch-adjust-qty]', 'items'),
+                                ('input[name="attachmentIds"]', 'attachmentIds')):
+            with self.subTest(field=field):
+                result = self.run_on(load_contracts(), mutate_provider=(
+                    'internal/templates/static/js/ui/inventory_batch_adjust.js',
+                    lambda src: src.replace(selector, '[data-missing]')))
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn('inventory-batch-adjust', result.stderr)
+                self.assertIn(field, result.stderr)
+
     def test_workbench_panel_provider_requires_real_object(self):
         # 工作台面板的 provider 只组装对象；把 accessPassword 去掉后，
         # 密码场景的 expect 断言必须红 —— 证明它真的执行了 provider，而不是只看键名。

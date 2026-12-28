@@ -33,7 +33,7 @@
     ],
     "caseShape": "e62325d6fd6d6706",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "orderMode",
       "orders",
@@ -66,7 +66,7 @@
     ],
     "caseShape": "ca2455f73a9f2f31",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "items",
       "orderId",
@@ -110,7 +110,7 @@
     ],
     "caseShape": "ab344c8c894a30c5",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "items",
       "orderId",
@@ -243,7 +243,7 @@
     ],
     "caseShape": "09923b45ceefc877",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "attributeIds",
       "brandId",
@@ -304,7 +304,7 @@
     ],
     "caseShape": "1a92ea9c6544ecdd",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "kind",
       "name",
@@ -349,7 +349,7 @@
     ],
     "caseShape": "3883cfb7db938b24",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "id",
       "kind",
@@ -397,7 +397,7 @@
     ],
     "caseShape": "8004e7d232b4b513",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "description",
       "image",
@@ -447,7 +447,7 @@
     ],
     "caseShape": "af2e4c710bb33f41",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "description",
       "id",
@@ -508,7 +508,7 @@
     ],
     "caseShape": "31e2f97973c7e033",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "amount",
       "ids",
@@ -518,6 +518,62 @@
       "projectId",
       "rounding",
       "ruleType"
+    ]
+  },
+  "POST /admin/inventory/stock/batch-change": {
+    "dto": "go_wp/internal/module/inventory/dto.BatchChangeStockReq",
+    "provider": "inventory-batch-adjust",
+    "source": "internal/templates/static/js/ui/inventory_batch_adjust.js",
+    "sourceHash": "fd0c18c50defd991",
+    "fields": [
+      "projectId",
+      "direction",
+      "reasonCode",
+      "sourceRef",
+      "remark",
+      "attachmentIds",
+      "items"
+    ],
+    "fieldsHash": "61a3a7dced49d5cf",
+    "cases": [
+      {
+        "name": "入库保留多行数量并去重附件",
+        "keys": [
+          "projectId",
+          "direction",
+          "reasonCode",
+          "sourceRef",
+          "remark",
+          "attachmentIds",
+          "items"
+        ],
+        "endpoint": "POST /admin/inventory/stock/batch-change"
+      },
+      {
+        "name": "盘点允许目标零库存且不带附件",
+        "keys": [
+          "projectId",
+          "direction",
+          "reasonCode",
+          "sourceRef",
+          "remark",
+          "attachmentIds",
+          "items"
+        ],
+        "endpoint": "POST /admin/inventory/stock/batch-change"
+      }
+    ],
+    "caseShape": "4675098f41aaef34",
+    "driver": "scripts/write-object-keys.js",
+    "driverHash": "d3ee9c25a790a61d",
+    "keys": [
+      "attachmentIds",
+      "direction",
+      "items",
+      "projectId",
+      "reasonCode",
+      "remark",
+      "sourceRef"
     ]
   },
   "POST /api/inventory/transfer/create": {
@@ -561,7 +617,7 @@
     ],
     "caseShape": "79a12b341fc3cb70",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "fromWarehouseId",
       "lines",
@@ -606,7 +662,7 @@
     ],
     "caseShape": "587b2988a89a74ff",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "projectId",
       "remark",
@@ -647,7 +703,7 @@
     ],
     "caseShape": "67b6a423dda837cb",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "models",
       "providerId",
@@ -687,7 +743,7 @@
     ],
     "caseShape": "e1345fd2a3e00e61",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "id",
       "projectId",
@@ -724,7 +780,7 @@
     ],
     "caseShape": "af114bc533816705",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "id",
       "isVariation",
@@ -764,7 +820,7 @@
     ],
     "caseShape": "245437113a0b48c8",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "isVariation",
       "key",
@@ -813,7 +869,7 @@
     ],
     "caseShape": "7b7797cc1481a236",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "accessPassword",
       "document",
@@ -844,7 +900,7 @@
     ],
     "caseShape": "3d1c6f031787e9e3",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "document",
       "url"
@@ -870,7 +926,7 @@
     ],
     "caseShape": "0162cf14ecece881",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "document"
     ]
@@ -899,7 +955,7 @@
     ],
     "caseShape": "ad532334c82ddeb4",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "projectId",
       "settings",
@@ -940,7 +996,7 @@
     ],
     "caseShape": "4ee4f8a9cfe9c1c4",
     "driver": "scripts/write-object-keys.js",
-    "driverHash": "c31e711ca768fedd",
+    "driverHash": "d3ee9c25a790a61d",
     "keys": [
       "productId",
       "projectId",
