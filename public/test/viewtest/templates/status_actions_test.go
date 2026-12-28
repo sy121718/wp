@@ -40,9 +40,19 @@ func TestStatusActionsRespectPermissions(t *testing.T) {
 					t.Errorf("%s 存在无权或无效动作 %s", path, forbidden)
 				}
 			}
-			targets := map[string]string{"product-st-draft": "published", "product-st-published": "archived", "product-st-archived": "published", "products-bulk-up": "published", "products-bulk-down": "archived"}
+			targets := map[string]string{"product-st-draft": "published", "product-st-published": "archived", "product-st-archived": "published"}
 			if path == "/admin/mail/automation" {
 				targets = map[string]string{"automation-status-1": "active", "automation-status-2": "active", "automation-status-3": "paused"}
+			}
+			if path == "/admin/products" {
+				if strings.Contains(out, `id="products-bulk-status"`) != write {
+					t.Fatal("批量状态表单权限不一致")
+				}
+				for _, value := range []string{"published", "archived"} {
+					if strings.Contains(out, `form="products-bulk-status" name="status" value="`+value+`"`) != write {
+						t.Errorf("缺少或越权输出批量目标 %s", value)
+					}
+				}
 			}
 			for id, target := range targets {
 				if !write {

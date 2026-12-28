@@ -12,7 +12,8 @@
 {{base := .BaseCurrency}}
 {{quote := .QuoteCurrency}}
 {{st := .Settings}}
-<div class="stack">
+<div class="stack" data-write-host>
+    <p class="form-hint" data-write-status role="status" hidden></p>
     {{yield systemTabs(act="fx")}}
     <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
@@ -128,8 +129,8 @@
                     </td>
                     <td x-row-actions>
                         {{if l.CanResolve}}
-                        <button type="submit" form="fx-approve-{{ l.ID }}" class="btn btn-sm btn-primary" t="fxApprove">确认入表</button>
-                        <button type="submit" form="fx-ignore-{{ l.ID }}" class="btn btn-sm btn-ghost" t="fxIgnore">忽略</button>
+                        <button type="submit" :form='sprintf("fx-pending-%v", l.ID)' name="approve" value="1" class="btn btn-sm btn-primary" t="fxApprove">确认入表</button>
+                        <button type="submit" :form='sprintf("fx-pending-%v", l.ID)' name="approve" value="0" class="btn btn-sm btn-ghost" t="fxIgnore">忽略</button>
                         {{else}}—{{end}}
                     </td>
                 </tr>
@@ -139,24 +140,11 @@
                 </table>
         {{if hasLogActions}}
         {{range _, l := .SyncLogs}}
-        {{if l.CanResolve}}
-        <form data-write id="fx-approve-{{ l.ID }}" method="post" action="/admin/system/fx/pending" class="hidden-form"
-              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            {{csrfField()}}
+        <form x-if="l.CanResolve" x-action method="post" action="/admin/system/fx/pending" :id='sprintf("fx-pending-%v", l.ID)'
+              hidden reload>
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="logId" :value="l.ID">
-            <input type="hidden" name="approve" value="1">
-            <div data-write-result></div>
         </form>
-        <form data-write id="fx-ignore-{{ l.ID }}" method="post" action="/admin/system/fx/pending" class="hidden-form"
-              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            {{csrfField()}}
-            <input type="hidden" name="projectId" :value="selectedProject">
-            <input type="hidden" name="logId" :value="l.ID">
-            <input type="hidden" name="approve" value="0">
-            <div data-write-result></div>
-        </form>
-        {{end}}
         {{end}}
         {{end}}
     </section>

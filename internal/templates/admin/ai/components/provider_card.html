@@ -9,15 +9,16 @@
 {{p := .Provider}}
 {{canToggle := canAccess("/api/ai/provider/status", "POST") && p.NextStatus >= 0}}
 {{canDelete := canAccess("/api/ai/provider/delete", "POST")}}
-<div id="ai-provider-{{p.ID}}" :data-ai-provider="p.ID">
+<div id="ai-provider-{{p.ID}}" :data-ai-provider="p.ID" data-write-host>
+    <p class="form-hint" data-write-status role="status" hidden></p>
 <details class="card ai-provider">
     <summary class="card-header ai-provider-head">
         <span x-badge :tone='(p.Status == 1) ? "ok" : "warn"'>{{if p.Status == 1}}{{t("aiStatusEnabled", "启用")}}{{else}}{{t("aiStDisabled", "停用")}}{{end}}</span>
         <span class="card-title">{{p.DisplayName}}</span>
         <code class="move-meta">{{p.ProviderKey}}</code>
         <span class="ai-provider-actions">
-            <button x-if="canToggle" type="submit" form="ai-toggle-{{p.ID}}" class="btn btn-sm">{{if p.NextStatus == 1}}{{t("aiActionEnable", "启用")}}{{else}}{{t("aiActionDisable", "停用")}}{{end}}</button>
-            <button x-if="canDelete" type="submit" form="ai-del-{{p.ID}}" class="btn btn-sm btn-danger"
+            <button x-if="canToggle" type="submit" :form='sprintf("ai-toggle-%v", p.ID)' class="btn btn-sm">{{if p.NextStatus == 1}}{{t("aiActionEnable", "启用")}}{{else}}{{t("aiActionDisable", "停用")}}{{end}}</button>
+            <button x-if="canDelete" type="submit" :form='sprintf("ai-del-%v", p.ID)' class="btn btn-sm btn-danger"
                     t:data-confirm="aiConfirmDelete|删除该供应商？它下面的模型目录会一并删除。" t="uiActionDelete">删除</button>
         </span>
     </summary>
@@ -61,9 +62,8 @@
 
 {{if canToggle}}
 {* 卡片头按钮的落点表单：使用服务交付的目标状态（服务端对「已是目标状态」幂等返回）。 *}
-<form id="ai-toggle-{{p.ID}}" class="hidden-form" data-write
-      method="post" action="/api/ai/provider/status" data-write-target="#ai-provider-{{p.ID}}" data-write-swap="outerHTML">
-    {{csrfField()}}
+<form x-action method="post" action="/api/ai/provider/status" :id='sprintf("ai-toggle-%v", p.ID)'
+      hidden :target='sprintf("#ai-provider-%v", p.ID)' swap="outerHTML">
     {* SetStatusReq.ID 的 form tag 是 id *}
     <input type="hidden" name="id" :value="p.ID">
     <input type="hidden" id="ai-toggle-version-{{p.ID}}" name="version" :value="p.Version">

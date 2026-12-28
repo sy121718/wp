@@ -208,40 +208,17 @@ func couponPageData() map[string]any {
 			"BaseCurrency": "USD", "DiscountType": "percent", "DiscountValue": int64(20), "MinSubtotal": int64(9900),
 			"MaxUses": 100, "UsedCount": 3, "PerUserLimit": 1,
 			"StartsAt": &starts, "EndsAt": &ends, "Status": 1, "State": "enabled",
-			"Remark": "国庆活动",
+			"Remark": "国庆活动", "StateLabel": map[string]string{"Key": "cpnStatusOn", "Fallback": "生效中"}, "CanToggle": true, "NextStatus": 0,
 		}},
-		"Total": int64(1),
-
-		"StatusValues": []string{"enabled", "disabled", "expired", "exhausted"},
-		"StateLabels": map[string]map[string]any{
-			"enabled":     {"Key": "cpnStatusOn", "Fallback": "生效中"},
-			"disabled":    {"Key": "cpnStatusOff", "Fallback": "已停用"},
-			"expired":     {"Key": "cpnStatusExp", "Fallback": "已过期"},
-			"not_started": {"Key": "cpnNotStarted", "Fallback": "未开始"},
-			"exhausted":   {"Key": "cpnStatusUsedUp", "Fallback": "已用完"},
-		},
-		"FilterStatus": "", "FilterStatusValid": false,
-
-		"ListQuery": "project=pr1", "Echo": url.Values{}, "SubmitErr": "",
-
-		"Expanded": map[string]any{
-			"ID": uint64(7), "Code": "SAVE20", "Name": "双十一全场券", "State": "enabled",
-			"BaseCurrency": "USD", "DiscountType": "percent", "DiscountValue": int64(20), "MinSubtotal": int64(9900),
-			"MaxUses": 100, "UsedCount": 3, "PerUserLimit": 1, "Status": 1, "Remark": "国庆活动",
-			"StartsAt": &starts, "EndsAt": &ends,
-		},
-		"Redemptions": []map[string]any{{
-			"ID": uint64(9), "OrderNo": "SO20260101001", "UserID": uint64(42),
-			"DiscountAmount": int64(2000), "CreateTime": starts,
-		}},
-		"RedemptionTotal": int64(1), "RedemptionLimit": 50,
-
+		"Pagination":    pagination.NewPage(1, 1, 20),
+		"StatusOptions": []map[string]string{{"Value": "enabled", "Key": "cpnStatusOn", "Fallback": "生效中"}},
+		"FilterStatus":  "", "HasFilter": false,
 		"canAccess": func(path string, method ...string) bool {
 			return path == "/api/order/coupon/create" || path == "/api/order/coupon/update"
 		},
 		"resource": func(u, m string) *view.Resource {
 			if m != "GET" {
-				return nil
+				return postResources("/api/order/coupon/update")(u, m)
 			}
 			return &view.Resource{URL: u, Title: "优惠码操作"}
 		},

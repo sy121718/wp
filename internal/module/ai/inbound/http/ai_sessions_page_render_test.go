@@ -164,6 +164,9 @@ func newAISessionsPageTestRouterWithAccess(t *testing.T, svc sessionServicePort,
 			return tok
 		},
 		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if method == "POST" && path == "/api/ai/provider/status" {
+				return &pageview.Resource{Title: "切换状态"}
+			}
 			if method == "POST" && path == "/api/ai/provider/delete" {
 				return &pageview.Resource{Title: "删除供应商"}
 			}

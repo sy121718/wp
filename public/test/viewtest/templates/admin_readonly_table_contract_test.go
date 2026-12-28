@@ -2,6 +2,7 @@ package templates
 
 import (
 	maildto "go_wp/internal/module/mail/dto"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/view"
 	"regexp"
 	"strconv"
@@ -100,19 +101,11 @@ func TestAdminReadonlyTablesHideActionsAndChecksAcrossDomains(t *testing.T) {
 					"SelectedProject": "p1",
 					"Projects":        []any{map[string]any{"ID": "p1", "Name": "官网"}},
 
-					"FilterStatus":      "",
-					"FilterStatusValid": true,
-					"FilterKeyword":     "",
-					"StatusValues":      []string{},
-					"StateLabels":       map[string]any{},
-					"MineOnly":          false,
-					"BackPath":          "",
-					"RenderJump":        false,
-					"ListQuery":         "",
-					"Coupons":           []any{},
-					"Pagination":        nil,
-					"Buttons":           btns,
-					"canAccess":         ca,
+					"FilterStatus":  "",
+					"FilterKeyword": "", "HasFilter": false, "MineOnly": false,
+					"StatusOptions": []any{}, "Coupons": []any{}, "Pagination": pagination.NewPage(0, 1, 20),
+					"Buttons":   btns,
+					"canAccess": ca,
 				}
 			},
 		},

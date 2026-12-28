@@ -35,7 +35,7 @@
 {{if b.ReuseMode == "global"}}
     {{if b.RefCount < 0}}{{ref = t("blkRefCountUnk", "未知")}}
     {{else if b.RefCount == 0}}{{ref = t("blkRefCountNone", "未被页面引用")}}
-    {{else}}{{ref = fill(t("blkRefCountPgs", "{count} 个页面引用"), "count", b.RefCount)}}{{end}}
+    {{else}}{{ref = t("blkRefCountPgs", "{count} 个页面引用", map("count", b.RefCount))}}{{end}}
 {{end}}
 <tr data-filter-text="{{b.Name}} {{kind}} {{reuse}} {{ref}}">
     <td x-row-check form="blocks-bulk-form" :selectable="canBulk" :value="b.ID"></td>

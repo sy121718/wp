@@ -18,8 +18,9 @@ import (
 
 func TestBulkPermissionAndFormOwnershipBrowser(t *testing.T) {
 	articles := articleBulkData()
+	articles["resource"] = postResources("/admin/articles/bulk-publish")
 	articles["canAccess"] = func(path string, _ ...string) bool { return path == "/api/presentation/create" }
-	contacts := map[string]any{"Contacts": []maildto.ContactItem{{ID: 11, Email: "qa@example.invalid", Status: "subscribed"}}, "TagOptions": []string{}, "canAccess": func(string, ...string) bool { return true }}
+	contacts := map[string]any{"resource": postResources("/admin/mail/contacts/bulk-status", "/api/mail/contact/delete", "/api/mail/contact/tag"), "Contacts": []maildto.ContactItem{{ID: 11, Email: "qa@example.invalid", Status: "subscribed"}}, "TagOptions": []string{}, "canAccess": func(string, ...string) bool { return true }}
 	pages := map[string]string{
 		"/articles": renderAdminEmptyProbe(t, "admin/content/articles", articles),
 		"/contacts": renderAdminEmptyProbe(t, "admin/mail/mail_contacts", contacts),

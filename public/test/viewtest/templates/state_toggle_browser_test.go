@@ -30,7 +30,7 @@ func TestStateToggleFormDataBrowser(t *testing.T) {
 		"Reasons": []inventorydto.ReasonResp{{ID: "r1", Status: "active", NextStatus: "disabled", CanEdit: true, Name: "赠品", Code: "gift", Direction: "out"}},
 	})
 	skills := groupDData(map[string]any{"Selected": "pr1", "Projects": []skilldto.ProjectOption{{ID: "pr1", Name: "官网"}}, "Skills": []skilldto.SkillRow{{Key: "content_auditor", Name: "审核", Enabled: true, NextEnabled: false}}, "Runs": []skilldto.SkillRunRow{}, "canAccess": allow})
-	redirects := redirectProbeData(map[string]any{"Items": []pagedto.RedirectItemResp{{SourcePath: "/old", TargetPath: "/new", Enabled: true, NextEnabled: "0", StatusCode: 301}}, "Total": 1})
+	redirects := redirectProbeData(map[string]any{"resource": postResources("/admin/page-redirects/toggle?project=pr1"), "Items": []pagedto.RedirectItemResp{{SourcePath: "/old", TargetPath: "/new", Enabled: true, NextEnabled: "0", StatusCode: 301}}, "Total": 1})
 	cases := []struct {
 		tpl                                       string
 		data                                      map[string]any
