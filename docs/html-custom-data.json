@@ -54,7 +54,7 @@
         },
         {
           "name": "x-drawer-trigger",
-          "description": "/admin/partials/resource.html · drawerTrigger。type=\"button\"。必填 src。可选 label、title、icon-name、class-name、size。别名 class → class-name。正文自定义时省略 label 和 icon-name，抽屉标题可用 t:title 单独设置",
+          "description": "/admin/partials/resource.html · drawerTrigger。type=\"button\" 可省略。必填 src。可选 label、title、icon-name、class-name、size。别名 class → class-name。正文自定义时省略 label 和 icon-name，抽屉标题可用 t:title 单独设置",
           "valueSet": "v"
         },
         {

@@ -182,7 +182,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
             <span x-if="r.Status != 1" x-badge tone="mute" t="discOff">停用</span>
         </td>
         <td x-row-actions>
-            <button x-drawer-trigger type="button" size="wide"
+            <button x-drawer-trigger size="wide"
                     x-if="canSave"
                     :src='queryURL("/admin/discounts/drawer", "project", .SelectedProject, "id", r.ID)'
                     t:title="discEditTitle|编辑规则" t="discEdit">编辑</button>
@@ -214,7 +214,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 <a x-resource href="/admin/inventory/warehouses"></a>
 <a x-resource class="settings-quick-link" :href='queryURL("/admin/sites", "projectId", selectedProject)'></a>
 <a x-can href="/admin/inventory/warehouses">{{t("navWarehouses", "仓库管理")}}</a>
-<button x-drawer-trigger type="button" :src='queryURL("/admin/inventory/warehouses/new", "project", selectedProject)' size="wide"></button>
+<button x-drawer-trigger :src='queryURL("/admin/inventory/warehouses/new", "project", selectedProject)' size="wide"></button>
 <form x-action method="post" x-if=".CanCancel" action="/admin/inventory/purchases/cancel"
           :params='map("projectId", selectedProject, "id", o.ID)'
           t:label="purCancel|取消单据" reload></form>
@@ -298,6 +298,16 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 按钮保留原生 `form`、`formaction`、`formmethod`、`name`、`value` 和 `disabled`。外部表单用 `form` 指定归属，按钮独立改投且用 `x-can` 自动授权时，同时写出目标 `formaction` 和 `formmethod="post"`。需要图标时直接放入按钮正文。空正文用 `label` 传文字。确认提示用 `confirm`，危险确认用 `danger`，无需再写对应的 `data-confirm` 和 `data-confirm-danger`。
 
+[仓库商品 SKU](../internal/templates/admin/inventory/inventory_stock_skus.html) 的批量变动先打开远程抽屉。在批量条中放入下面的按钮，用 `disabled` 声明初始状态。
+
+```jet
+<button x-drawer-trigger size="wide" data-bulk-drawer="ids" disabled
+        :src='queryURL("/admin/inventory/adjust/batch", "project", selectedProject)'
+        t="skuBulkAdjust">批量库存变动</button>
+```
+
+表格在表单外时，`x-table` 的 `check-form` 和每行 `x-row-check` 的 `form` 都填批量条所在表单的 ID。`data-bulk-drawer` 指定 URL 的参数名。每次选择变化，公共列表控件按计数所用的可见、可勾选行替换同名参数，保留 `project` 等其他参数。选中两行时追加 `ids=s1&ids=s2`，清空时移除全部 `ids` 并禁用按钮。
+
 ### 1.3.1 公共表格
 
 [表格骨架](../pkg/view/ui/templates/admin/partials/table_shell.html)把全选框放在首列，把行操作放在末列。两个开关默认关闭。表头插槽只写业务列。下面以联系人分群为例，假设列表位于批量删除表单中。只有编辑权限时，用户仍能打开抽屉，页面不显示勾选框。
@@ -316,7 +326,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
         <td>{{sg.Name}}</td>
         <td>{{sg.MemberCount}}</td>
         <td x-row-actions>
-            <button x-drawer-trigger type="button" class="btn btn-sm"
+            <button x-drawer-trigger
                     :src='route("admin.mail.segmentsForm", "id", sg.ID)'
                     t="uiActEdit">编辑</button>
         </td>
@@ -539,12 +549,12 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 发起按钮声明标题/宽度，片段不重复渲染：
 
 ```html
-<button x-drawer-trigger type="button" x-if="canUpdate"
+<button x-drawer-trigger
         :src='queryURL("/admin/inventory/warehouses/edit", "project", selectedProject, "id", w.ID)'
         class="btn btn-sm btn-ghost" size="wide" t:label="uiActionEdit|编辑"></button>
 ```
 
-抽屉入口只声明一次站内地址。原生脚本把有效片段放入当前抽屉的 `[data-drawer-body]`，关闭或切换时取消旧加载。入口使用资源的名称和图标时，可直接使用 `<button x-drawer-trigger type="button" src="/admin/menus/new"></button>`。
+抽屉入口只声明一次站内地址。组件固定输出 `type="button"`，默认样式为 `btn btn-sm`。使用 `t` 和纯文本正文时，按钮与抽屉标题共用这条译文，保留资源图标。标题需要不同文案时才写 `t:title`。自定义结构正文时，标题默认来自资源。原生脚本把有效片段放入当前抽屉的 `[data-drawer-body]`，关闭或切换时取消旧加载。入口使用资源的名称和图标时，可直接使用 `<button x-drawer-trigger src="/admin/menus/new"></button>`。
 
 - 本地抽屉在 `<template id="tpl-x">` 里放内容，按钮使用 `data-drawer-open="#tpl-x"`。
 - 远程片段可以使用编译期的 `<template x-switch>`、`<template x-if>`、`<template x-slot>`。检查 Jet 展开后的引用闭包和实际响应，远程 HTML 不得留下原生 `<template>`。
@@ -909,10 +919,14 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
        t:label="ordColPayment|支付方式" :value=".Filter.PaymentMethod" class="form-input">
 ```
 
-**查询参数。** 原始键值交给 `queryURL` 编码。用 `withQuery` 追加绑定层按白名单生成的已编码 `ListQuery`，空查询串会保留原地址。两个函数都会把新增参数放在 URL 片段之前。
+**查询参数。** 原始键值交给 `queryURL` 编码。多个地址共用键值时，可用 `queryArgs` 按原顺序一次编码，在各地址后追加独立参数，同名键都会保留。用 `withQuery` 追加绑定层按白名单生成的已编码 `ListQuery`，空查询串会保留原地址。两个函数都会把新增参数放在 URL 片段之前。
 
 ```jet
-{{detailURL := queryURL("/admin/orders/detail", "project", selectedProject, "orderId", o.ID)}}
+{{args := queryArgs("project", selectedProject, "orderId", o.ID)}}
+<button x-if="o.Actions.CanPay" x-drawer-trigger size="wide"
+        :src='queryURL("/admin/orders/pay-form", args)' t="owConfirmPay">确认付款</button>
+<button x-if="o.Actions.CanCancel" x-drawer-trigger size="wide"
+        :src='queryURL("/admin/orders/cancel-form", args)' t="owCancelOrder">取消订单</button>
 {{saveURL := withQuery("/admin/inventory/warehouse/update", .ListQuery)}}
 ```
 
@@ -1089,7 +1103,7 @@ node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
 ### 同期写法统一
 
 - 静态属性取词统一用 `t:attr="key|兜底"`，包括 `data-*` 词条与组件参数。需要具名插值、动态 key 或按条件选择不同译文时保留表达式。[旧写法门禁](../public/test/architecture/template_legacy_migration_gate_test.go)覆盖应用模板、公共 UI、编辑器、构建器组件与展示页。
-- 远程抽屉触发器统一 `x-drawer-trigger`（含补登记 `order:quick_action`、`order:return_new` 资源与策略）；本地 `<template>` 抽屉保留 `data-drawer-open="#id"`。
+- 远程抽屉触发器统一 `x-drawer-trigger`（订单支付、取消、地址、备注已按各自的写入权限拆分抽屉入口）；本地 `<template>` 抽屉保留 `data-drawer-open="#id"`。
 
 ### 第二轮（53 → 42）
 
