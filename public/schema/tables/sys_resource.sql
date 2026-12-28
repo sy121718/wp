@@ -648,6 +648,13 @@ SELECT pg_catalog.setval('public.sys_resource_id_seq', (SELECT MAX(id) FROM publ
 
 -- 积分与推广联盟：独立读写权限，访客入口仅由访客会话和本站归属保护。
 INSERT INTO public.sys_resource (id,permission_code,title,module,api_path,api_method,parent_id,type,path,method,external_url,icon,status,is_hidden,is_public,is_system,sort_order,create_time,update_time,title_key) VALUES
+(4550,'membership:content','会员专享内容','membership','/admin/membership/content','GET',129,2,'/admin/membership/content','GET','','book-open',1,0,0,1,9,now(),now(),'mbrDocTitle'),
+(4551,'membership:content_save','保存会员专享内容','membership','/admin/membership/content/save','POST',4550,2,'/admin/membership/content/save','POST','','',1,1,0,1,9,now(),now(),NULL),
+(4552,NULL,'/api/site/membership/card','membership','','',0,2,'/api/site/membership/card','GET','','',1,1,1,1,0,now(),now(),NULL),
+(4500,'giftcard:view','礼品卡储值','giftcard','/admin/giftcards','GET',129,2,'/admin/giftcards','GET','','coins',1,0,0,1,12,now(),now(),'giftTitle'),
+(4501,'giftcard:issue','发行礼品卡','giftcard','/admin/giftcards/issue','POST',4500,2,'/admin/giftcards/issue','POST','','',1,1,0,1,10,now(),now(),'giftIssue'),
+(4502,'giftcard:change','调整礼品卡','giftcard','/admin/giftcards/change','POST',4500,2,'/admin/giftcards/change','POST','','',1,1,0,1,11,now(),now(),'giftChange'),
+(4503,NULL,'/api/site/giftcards/card','giftcard','','',0,2,'/api/site/giftcards/card','GET','','',1,1,1,1,0,now(),now(),NULL),
 (4200,'loyalty:view','积分与个人券','loyalty','/admin/loyalty','GET',129,2,'/admin/loyalty','GET','','coins',1,0,0,1,10,now(),now(),'loyTitle'),
 (4201,'loyalty:settings','保存积分规则','loyalty','/admin/loyalty/settings','POST',4200,2,'/admin/loyalty/settings','POST','','',1,1,0,1,10,now(),now(),NULL),
 (4210,'affiliate:view','推广联盟','affiliate','/admin/affiliate','GET',129,2,'/admin/affiliate','GET','','users',1,0,0,1,10,now(),now(),'affTitle'),
@@ -664,5 +671,11 @@ SELECT pg_catalog.setval('public.sys_resource_id_seq',(SELECT max(id) FROM publi
 -- 新建售后抽屉的自有资源标签（供 x-drawer-trigger 解析授权目标）。
 INSERT INTO public.sys_resource (id, permission_code, title, module, api_path, api_method, parent_id, type, path, method, external_url, icon, status, is_hidden, is_public, is_system, sort_order, remark, create_by, create_time, update_by, update_time, deleted_at, title_key) VALUES
 	(19010, 'order:return_new', '新建售后单', 'order', '/admin/returns/new', 'GET', 108, 2, '/admin/returns/new', 'GET', '', '', 1, 1, 0, 1, 0, NULL, 0, now(), 0, now(), NULL, 'owCreateAs')
+ON CONFLICT DO NOTHING;
+SELECT pg_catalog.setval('public.sys_resource_id_seq',(SELECT max(id) FROM public.sys_resource),true);
+
+INSERT INTO public.sys_resource (id, permission_code, title, module, api_path, api_method, parent_id, type, path, method, external_url, icon, status, is_hidden, is_public, is_system, sort_order, create_by, create_time, update_by, update_time, title_key) VALUES
+    (19140,'project:features','可选功能','project','/admin/project/features','GET',97,2,'/admin/project/features','GET','','sliders',1,0,0,1,9,0,now(),0,now(),'featSettings'),
+    (19141,'project:features_save','保存可选功能','project','/admin/project/features/save','POST',19140,2,'/admin/project/features/save','POST','','',1,1,0,1,0,0,now(),0,now(),NULL)
 ON CONFLICT DO NOTHING;
 SELECT pg_catalog.setval('public.sys_resource_id_seq',(SELECT max(id) FROM public.sys_resource),true);

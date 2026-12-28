@@ -9,6 +9,7 @@ CREATE TABLE public.sites (
     status text DEFAULT 'draft'::text NOT NULL,
     is_default boolean DEFAULT false NOT NULL,
     appearance jsonb DEFAULT '{}'::jsonb NOT NULL,
+    feature_mask bigint DEFAULT 0 NOT NULL CHECK (feature_mask >= 0),
     settings jsonb DEFAULT '{}'::jsonb NOT NULL,
     default_lang text DEFAULT ''::text NOT NULL,
     enabled_langs text[] DEFAULT '{}'::text[] NOT NULL,
@@ -51,3 +52,5 @@ COMMENT ON TABLE public.sites IS '工程下的独立前台站点：站点不是�
 COMMENT ON COLUMN public.sites.appearance IS '本站完整外观配置副本（选择皮肤时拷贝规范化值，不保留 themeId 或关联外键）';
 COMMENT ON COLUMN public.sites.settings IS '本站独立配置（名称/描述/GA4/脚本/IndexNow/404/Sitemap/URL规则/销售模式等）';
 COMMENT ON COLUMN public.sites.config_version IS '站点配置输入版本：修改外观或站点设置时递增';
+
+COMMENT ON COLUMN public.sites.feature_mask IS '可选功能位集，默认关闭；站点实际生效范围取工程与站点交集';

@@ -1,0 +1,85 @@
+{{extends "../layout.html"}}
+{{import "../partials/project_filter.html"}}
+{{block pageTitle()}}{{t("featSettings","可选功能")}}{{end}}
+{{block body()}}
+{{canSave := canAccess("/admin/project/features/save","POST")}}
+<div class="stack">
+{{if .ProjectID==""}}
+    <div x-empty><p t="featNone">请先创建工程，再设置可选功能。</p></div>
+{{else}}
+    <div class="action-row">
+        <form method="get" class="filter-fields">
+            {{yield projectFilter(id="feature-project", projects=.Projects, selected=.ProjectID, name="projectId", label=t("bnfProject","工程"))}}
+            <button type="submit" class="btn" t="featProject">选择工程</button>
+        </form>
+        <form x-if="len(.Sites)>0" method="get" class="filter-fields">
+            <input type="hidden" name="projectId" :value=".ProjectID">
+            <select x-field filter class="form-select" id="feature-site" name="siteId" :value=".SiteID" t:label="bnfSite|站点">
+                <option x-for="site in .Sites" :value="site.ID">{{site.Name}}</option>
+            </select>
+            <button type="submit" class="btn" t="featSite">选择站点</button>
+        </form>
+    </div>
+    <section class="card card-body stack">
+        <p t="featSummary">先在工程中允许功能，再勾选使用它的站点。前台入口还需在对应组件中启用。批量发券和媒体批量优化由工程统一控制。</p>
+        <p class="hint" t="featImpact">关闭工程开关会暂停所有站点的该功能，保留站点选择与历史记录。保存后请重新发布受影响的页面。</p>
+        <form x-if="canSave" id="feature-save" x-action method="post" action="/admin/project/features/save" reload t:confirm="featSaveAsk|保存工程和所选站点的功能设置？工程开关会影响该工程下的所有站点。">
+            <input type="hidden" name="projectId" :value=".ProjectID">
+            <input type="hidden" name="siteId" :value=".SiteID">
+            <input type="hidden" name="revision" :value=".Revision">
+            <div x-form-actions :allowed="canSave"></div>
+        </form>
+        <table x-table class="data-table is-stacked with-labels" :selectable="false" :actions="false">
+            <template x-slot="head">
+                <th t="featItem">功能</th>
+                <th id="feature-allow" t="featScope">允许使用</th>
+                <th id="feature-local" t="featLocal">本站启用</th>
+                <th t="featCurrent">当前生效</th>
+            </template>
+            <tr x-for="r in .Options">
+                <td id="feature-name-{{r.Bit}}">
+                    {{if r.Bit == 1}}<span t="ofGiftCard">礼品卡储值</span>
+                    {{else if r.Bit == 2}}<span t="ofMemberContent">会员专享内容</span>
+                    {{else if r.Bit == 4}}<span t="ofWishlist">心愿单</span>
+                    {{else if r.Bit == 8}}<span t="ofCompare">商品对比</span>
+                    {{else if r.Bit == 16}}<span t="ofLoyalty">积分与个人券</span>
+                    {{else if r.Bit == 32}}<span t="ofAffiliate">推广联盟</span>
+                    {{else if r.Bit == 64}}<span t="ofSubscription">订阅与续费</span>
+                    {{else if r.Bit == 128}}<span t="ofFunnel">销售活动与漏斗</span>
+                    {{else if r.Bit == 256}}<span t="ofRecovery">弃购挽回</span>
+                    {{else if r.Bit == 512}}<span t="ofTax">订单税区</span>
+                    {{else if r.Bit == 1024}}<span t="ofCouponBatch">批量发券</span>
+                    {{else if r.Bit == 2048}}<span t="ofTracking">物流跟踪导入</span>
+                    {{else if r.Bit == 4096}}<span t="ofPricing">阶梯价格</span>
+                    {{else if r.Bit == 8192}}<span t="ofBundle">可选组合商品</span>
+                    {{else if r.Bit == 16384}}<span t="ofBogo">买赠促销</span>
+                    {{else if r.Bit == 32768}}<span t="ofFormNotify">表单邮件通知</span>
+                    {{else if r.Bit == 65536}}<span t="ofFormSpam">表单垃圾箱</span>
+                    {{else if r.Bit == 131072}}<span t="ofMediaSitemap">媒体站点地图</span>
+                    {{else if r.Bit == 262144}}<span t="ofSEOAudit">SEO 专项诊断</span>
+                    {{else if r.Bit == 524288}}<span t="ofMediaOptimize">媒体批量优化</span>
+                    {{else if r.Bit == 1048576}}<span t="ofOrderTrack">顾客订单轨迹</span>
+                    {{else if r.Bit == 2097152}}<span t="ofReorder">再次购买</span>
+                    {{else if r.Bit == 4194304}}<span t="ofViewed">最近浏览</span>
+                    {{else if r.Bit == 8388608}}<span t="ofShipProgress">免邮进度</span>{{end}}
+                </td>
+                <td><label class="checkbox"><input type="checkbox" name="projectBits" form="feature-save" :value="r.Bit" :checked="r.Project" :disabled="!canSave" aria-labelledby="feature-name-{{r.Bit}} feature-allow"></label></td>
+                <td>
+                    {{if r.ProjectOnly}}
+                    <span class="hint" t="featOnly">工程共用</span>
+                    {{else if .SiteID==""}}
+                    <span class="hint" t="featNoSite">未建站点</span>
+                    {{else}}
+                    <label class="checkbox"><input type="checkbox" name="siteBits" form="feature-save" :value="r.Bit" :checked="r.Site" :disabled="!canSave" aria-labelledby="feature-name-{{r.Bit}} feature-local"></label>
+                    {{end}}
+                </td>
+                <td>
+                    {{if r.Effective}}<span x-badge tone="success" t="featActive">已启用</span>
+                    {{else}}<span class="hint" t="featOff">未启用</span>{{end}}
+                </td>
+            </tr>
+        </table>
+    </section>
+{{end}}
+</div>
+{{end}}

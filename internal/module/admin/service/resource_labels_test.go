@@ -29,3 +29,17 @@ func TestResourceLabelsMatchRegisteredTargets(t *testing.T) {
 		t.Fatal(labels)
 	}
 }
+
+func TestResourceLabelForCombinedPermission(t *testing.T) {
+	var svc Service
+	code := "media:optimize_start"
+	row := adminmodel.MenuEntity{Title: "启动优化", PermissionCode: &code, Path: "/admin/media/optimization/start", Method: "POST", APIPath: "/admin/media/optimization/start", APIMethod: "POST", Status: adminmodel.MenuStatusEnabled, Type: adminmodel.MenuTypeMenu, IsHidden: 1}
+	key := admincontract.ResourceKey{Path: row.Path, Method: row.Method}
+	if labels := svc.indexLabels([]adminmodel.MenuEntity{row}); labels[key].Title != row.Title {
+		t.Fatal("复合动作的主权限名称缺失")
+	}
+	row.PermissionCode = nil
+	if labels := svc.indexLabels([]adminmodel.MenuEntity{row}); len(labels) != 0 {
+		t.Fatal("未注册且无权限码的资源不可见")
+	}
+}

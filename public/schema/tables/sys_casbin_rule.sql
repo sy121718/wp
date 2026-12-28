@@ -740,6 +740,11 @@ ON CONFLICT DO NOTHING;
 SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);
 
 INSERT INTO public.sys_casbin_rule VALUES
+(4550,'p','1','/admin/membership/content','GET','membership:content',NULL,NULL),
+(4551,'p','1','/admin/membership/content/save','POST','membership:content_save',NULL,NULL),
+(4500,'p','1','/admin/giftcards','GET','giftcard:view',NULL,NULL),
+(4501,'p','1','/admin/giftcards/issue','POST','giftcard:issue',NULL,NULL),
+(4502,'p','1','/admin/giftcards/change','POST','giftcard:change',NULL,NULL),
 (4200,'p','1','/admin/loyalty','GET','loyalty:view',NULL,NULL),
 (4201,'p','1','/admin/loyalty/settings','POST','loyalty:settings',NULL,NULL),
 (4210,'p','1','/admin/affiliate','GET','affiliate:view',NULL,NULL),
@@ -754,3 +759,9 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(19010, 'p', '1', '/api/translations/ai/role-preview', 'POST', 'l10n:ai', NULL, NULL)
 ON CONFLICT DO NOTHING;
 SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);
+
+INSERT INTO public.sys_casbin_rule VALUES
+    (19140,'p','1','/admin/project/features','GET','project:features',NULL,NULL),
+    (19141,'p','1','/admin/project/features/save','POST','project:features_save',NULL,NULL)
+ON CONFLICT DO NOTHING;
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq',(SELECT max(id) FROM public.sys_casbin_rule),true);

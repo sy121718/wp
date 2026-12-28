@@ -69,9 +69,12 @@ type ProjectModule struct {
 // NewProjectModule 构造 project 服务与多前台站点/HostRegistry 服务。
 func NewProjectModule(d ProjectDeps) *ProjectModule {
 	registry := projectservice.NewHostRegistry()
+	service := projectservice.NewService(d.Platform.DB)
+	sites := projectservice.NewSiteService(d.Platform.DB, registry)
+	sites.Link(projectservice.SiteLinkDeps{ReloadHook: service.ReloadFeatures})
 	return &ProjectModule{
-		Service:       projectservice.NewService(d.Platform.DB),
-		Sites:         projectservice.NewSiteService(d.Platform.DB, registry),
+		Service:       service,
+		Sites:         sites,
 		HostRegistry:  registry,
 		platform:      d.Platform,
 		pages:         d.Pages,
@@ -111,6 +114,12 @@ func (m *ProjectModule) Setup() {
 	}
 	p := m.platform
 	setupProjectAPI(p.API, m.Service, m.Sites)
+	if p.AdminPages != nil {
+		g := p.AdminPages.Scene(projectErrScene)
+		h := &featureHandle{svc: m.Service}
+		g.GET("/project/features", mw.PageAuthz("/admin/project/features"), h.Settings).Page("admin/project/features.html")
+		g.POST("/project/features/save", mw.PageAuthzAs("/admin/project/features/save", "POST"), h.Save)
+	}
 	setupProjectOpenAPI(p.OpenAPI, m.Service)
 	setupProjectPages(p.AdminPages, p.WorkbenchPages, m.Service, m.Sites, m.pages, m.presentations, m.dict)
 }

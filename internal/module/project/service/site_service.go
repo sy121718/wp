@@ -65,6 +65,16 @@ func (s *SiteService) Link(d SiteLinkDeps) {
 	}
 }
 
+// 状态已提交，需在客户端断开后仍完成域名与功能快照刷新。
+func (s *SiteService) reloadCommitted(ctx context.Context) error {
+	if s.onReload == nil {
+		return nil
+	}
+	refresh, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
+	defer cancel()
+	return s.onReload(refresh)
+}
+
 func (s *SiteService) HostRegistry() *HostRegistry {
 	return s.registry
 }
@@ -430,7 +440,7 @@ func (s *SiteService) UpdateSite(ctx context.Context, req *projectdto.SiteUpdate
 		return nil, err
 	}
 	if isActive && s.onReload != nil {
-		if rerr := s.onReload(ctx); rerr != nil {
+		if rerr := s.reloadCommitted(ctx); rerr != nil {
 			logger.Scene("project").With("project", req.ProjectID).With("site", req.ID).Error(rerr, "站点更新后重载域名路由失败")
 			return nil, rerr
 		}
@@ -543,10 +553,7 @@ func (s *SiteService) ActivateSite(ctx context.Context, projectID, siteID string
 	if err != nil {
 		return err
 	}
-	if s.onReload != nil {
-		return s.onReload(ctx)
-	}
-	return nil
+	return s.reloadCommitted(ctx)
 }
 
 // DisableSite 停用非默认站点：先封禁全部域名，再更新状态并刷新快照；事务失败时撤销封禁。
@@ -588,10 +595,7 @@ func (s *SiteService) DisableSite(ctx context.Context, projectID, siteID string)
 		return err
 	}
 	s.registry.finishRevocation(true, hosts...)
-	if s.onReload != nil {
-		return s.onReload(ctx)
-	}
-	return nil
+	return s.reloadCommitted(ctx)
 }
 
 // DeleteDraftSite 仅允许物理删除非默认的草稿站，并释放其域名占用；事务失败时撤销封禁。
@@ -632,10 +636,7 @@ func (s *SiteService) DeleteDraftSite(ctx context.Context, projectID, siteID str
 		return err
 	}
 	s.registry.finishRevocation(true, hosts...)
-	if s.onReload != nil {
-		return s.onReload(ctx)
-	}
-	return nil
+	return s.reloadCommitted(ctx)
 }
 
 func mapSiteLockError(err error) error {
@@ -728,10 +729,7 @@ func (s *SiteService) BindDomain(ctx context.Context, req *projectdto.SiteDomain
 	if err != nil {
 		return err
 	}
-	if s.onReload != nil {
-		return s.onReload(ctx)
-	}
-	return nil
+	return s.reloadCommitted(ctx)
 }
 
 func domainNeedsVerification(status, state, token string) bool {
@@ -812,10 +810,7 @@ func (s *SiteService) VerifyDomainDNS(
 	if failure != "" {
 		return projectenums.Err(projectenums.ErrDomainTXT)
 	}
-	if s.onReload != nil {
-		return s.onReload(ctx)
-	}
-	return nil
+	return s.reloadCommitted(ctx)
 }
 
 // UnbindDomain 解绑域名：先在事务内确认归属 (projectID, siteID) 并删除记录后再建立实时封禁屏障，
@@ -861,10 +856,7 @@ func (s *SiteService) UnbindDomain(ctx context.Context, projectID, siteID, rawDo
 		return err
 	}
 	s.registry.finishRevocation(true, domain)
-	if s.onReload != nil {
-		return s.onReload(ctx)
-	}
-	return nil
+	return s.reloadCommitted(ctx)
 }
 
 func toSiteResp(e *projectmodel.SiteEntity, domains []projectdto.SiteDomainResp) *projectdto.SiteResp {

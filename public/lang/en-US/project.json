@@ -599,12 +599,324 @@
       "remark": "internal/templates/admin/project/settings.html"
     },
     {
+      "key": "featActive",
+      "value": "On",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featCurrent",
+      "value": "Effective now",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featImpact",
+      "value": "Turning a feature off for the project pauses it on every site. Site selections and history are retained. Republish affected pages after saving.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featItem",
+      "value": "Feature",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featLocal",
+      "value": "Use on this site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featNoSite",
+      "value": "No site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featNone",
+      "value": "Create a project to configure optional features.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featOff",
+      "value": "Off",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featOnly",
+      "value": "Project-wide",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featProject",
+      "value": "Choose project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featSaveAsk",
+      "value": "Save the project and site settings? Project switches affect all sites in this project.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featScope",
+      "value": "Allow in project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featSettings",
+      "value": "Optional features",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featSite",
+      "value": "Choose site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featSummary",
+      "value": "Allow features for the project and select the sites that use them. Enable storefront controls in the corresponding widgets. Bulk coupon issuance and media optimization apply to the entire project.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
       "key": "navSites",
       "value": "Sites",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "nav",
       "remark": "sys_menus.sql sites menu"
+    },
+    {
+      "key": "ofAffiliate",
+      "value": "Affiliates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofBogo",
+      "value": "Buy one, get one promotions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofBundle",
+      "value": "Configurable bundles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofCompare",
+      "value": "Compare products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofCouponBatch",
+      "value": "Coupon batches",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofFormNotify",
+      "value": "Form email notifications",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofFormSpam",
+      "value": "Form spam filtering",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofFunnel",
+      "value": "Campaigns and funnels",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofGiftCard",
+      "value": "Gift card balances",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofLoyalty",
+      "value": "Loyalty points and personal coupons",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofMediaOptimize",
+      "value": "Bulk media optimization",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofMediaSitemap",
+      "value": "Media sitemaps",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofMemberContent",
+      "value": "Member library",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofOrderTrack",
+      "value": "Order tracking for customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofPricing",
+      "value": "Tiered pricing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofRecovery",
+      "value": "Abandoned cart recovery",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofReorder",
+      "value": "Buy again",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofSEOAudit",
+      "value": "Advanced SEO diagnostics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofShipProgress",
+      "value": "Free shipping progress",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofSubscription",
+      "value": "Subscriptions and renewals",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofTax",
+      "value": "Tax regions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofTracking",
+      "value": "Tracking import",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofViewed",
+      "value": "Recently viewed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofWishlist",
+      "value": "Wishlist",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
     },
     {
       "key": "ordSrcSite",

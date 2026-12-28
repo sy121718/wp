@@ -6,6 +6,7 @@ import (
 	admincontract "go_wp/internal/module/admin/contract"
 	admindto "go_wp/internal/module/admin/dto"
 	adminmodel "go_wp/internal/module/admin/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/cache"
 	"go_wp/pkg/datarule"
 
@@ -26,10 +27,11 @@ var (
 )
 
 type Service struct {
-	routes     []admindto.ResourceRoute
-	routeIndex map[string]admindto.ResourceRoute
-	am         *adminmodel.AdminModel
-	rm         *adminmodel.RoleModel
+	activeFeatures func() projectcontract.FeatureSet
+	routes         []admindto.ResourceRoute
+	routeIndex     map[string]admindto.ResourceRoute
+	am             *adminmodel.AdminModel
+	rm             *adminmodel.RoleModel
 
 	mm    *adminmodel.MenuModel
 	drm   *adminmodel.SysRuleModel

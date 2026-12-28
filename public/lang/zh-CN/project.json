@@ -599,12 +599,324 @@
       "remark": "internal/templates/admin/project/settings.html"
     },
     {
+      "key": "featActive",
+      "value": "已启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featCurrent",
+      "value": "当前生效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featImpact",
+      "value": "关闭工程开关会暂停所有站点的该功能，保留站点选择与历史记录。保存后请重新发布受影响的页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featItem",
+      "value": "功能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featLocal",
+      "value": "本站启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featNoSite",
+      "value": "未建站点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featNone",
+      "value": "请先创建工程，再设置可选功能。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featOff",
+      "value": "未启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featOnly",
+      "value": "工程共用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featProject",
+      "value": "选择工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featSaveAsk",
+      "value": "保存工程和所选站点的功能设置？工程开关会影响该工程下的所有站点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featScope",
+      "value": "允许使用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featSettings",
+      "value": "可选功能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featSite",
+      "value": "选择站点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "featSummary",
+      "value": "先在工程中允许功能，再勾选使用它的站点。前台入口还需在对应组件中启用。批量发券和媒体批量优化由工程统一控制。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
       "key": "navSites",
       "value": "站点管理",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "nav",
       "remark": "sys_menus.sql 站点管理菜单"
+    },
+    {
+      "key": "ofAffiliate",
+      "value": "推广联盟",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofBogo",
+      "value": "买赠促销",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofBundle",
+      "value": "可选组合商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofCompare",
+      "value": "商品对比",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofCouponBatch",
+      "value": "批量发券",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofFormNotify",
+      "value": "表单邮件通知",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofFormSpam",
+      "value": "表单垃圾箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofFunnel",
+      "value": "销售活动与漏斗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofGiftCard",
+      "value": "礼品卡储值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofLoyalty",
+      "value": "积分与个人券",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofMediaOptimize",
+      "value": "媒体批量优化",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofMediaSitemap",
+      "value": "媒体站点地图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofMemberContent",
+      "value": "会员专享内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofOrderTrack",
+      "value": "顾客订单轨迹",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofPricing",
+      "value": "阶梯价格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofRecovery",
+      "value": "弃购挽回",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofReorder",
+      "value": "再次购买",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofSEOAudit",
+      "value": "SEO 专项诊断",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofShipProgress",
+      "value": "免邮进度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofSubscription",
+      "value": "订阅与续费",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofTax",
+      "value": "订单税区",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofTracking",
+      "value": "物流跟踪导入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofViewed",
+      "value": "最近浏览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
+    },
+    {
+      "key": "ofWishlist",
+      "value": "心愿单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "可选功能"
     },
     {
       "key": "ordSrcSite",

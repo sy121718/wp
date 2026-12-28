@@ -12,6 +12,7 @@ import (
 	"go_wp/internal/module/admin/dto"
 	"go_wp/internal/module/admin/enums"
 	"go_wp/internal/module/admin/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/cache"
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/pagination"
@@ -569,6 +570,13 @@ func (s *Service) indexLabels(rows []adminmodel.MenuEntity) map[admincontract.Re
 		target := key{Path: r.APIPath, Method: r.APIMethod}
 		if r.PermissionCode != nil {
 			targets[target] = item
+			// 复合守卫不注册为单独的可授予入口。主权限与自身路径相同时，
+			// 仍保留其资源名称，供视图在核验全部权限后使用。
+			if r.Path == target.Path && r.Method == target.Method {
+				if _, exists := entries[target]; !exists {
+					entries[target] = item
+				}
+			}
 		}
 		route, ok := s.routeIndex[r.Method+" "+r.Path]
 		if !ok || route.APIPath != r.APIPath || route.APIMethod != r.APIMethod {
@@ -591,6 +599,22 @@ func (s *Service) indexLabels(rows []adminmodel.MenuEntity) map[admincontract.Re
 	return entries
 }
 
+// Link 接入工程模块的全局功能快照，不参与角色权限、资源配置或历史订单鉴权。
+func (s *Service) Link(activeFeatures func() projectcontract.FeatureSet) {
+	s.activeFeatures = activeFeatures
+}
+
+var menuFeatures = map[string]projectcontract.FeatureSet{
+	"giftcard:view":      projectcontract.FeatureGiftCard,
+	"membership:content": projectcontract.FeatureMemberContent,
+	"loyalty:view":       projectcontract.FeatureLoyalty,
+	"affiliate:view":     projectcontract.FeatureAffiliate,
+	"subscription:view":  projectcontract.FeatureSubscription,
+	"funnel:view":        projectcontract.FeatureFunnel,
+	"coupon:batch_read":  projectcontract.FeatureCouponBatch,
+	"order:tax_read":     projectcontract.FeatureTax,
+}
+
 func (s *Service) BuildAuthorizedTree(ctx context.Context, canAccess func(string, string) bool) ([]admindto.MenuTreeNode, error) {
 	rows, err := s.listEnabledMenusCached(ctx)
 	if err != nil {
@@ -601,8 +625,17 @@ func (s *Service) BuildAuthorizedTree(ctx context.Context, canAccess func(string
 
 // 从根向下过滤，避免隐藏、无权、失效或缺失父项的后代成为独立入口。
 func (s *Service) buildAuthorizedTree(rows []adminmodel.MenuEntity, canAccess func(string, string) bool) []admindto.MenuTreeNode {
+	var active projectcontract.FeatureSet
+	if s.activeFeatures != nil {
+		active = s.activeFeatures()
+	}
 	byParent := make(map[uint64][]adminmodel.MenuEntity)
 	for _, r := range rows {
+		if r.PermissionCode != nil {
+			if mask := menuFeatures[*r.PermissionCode]; mask != 0 && !active.Has(mask) {
+				continue
+			}
+		}
 		if r.Status == adminmodel.MenuStatusEnabled && r.IsHidden == 0 {
 			byParent[r.ParentID] = append(byParent[r.ParentID], r)
 		}
