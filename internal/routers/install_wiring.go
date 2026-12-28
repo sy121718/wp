@@ -45,7 +45,6 @@ import (
 	mediaservice "go_wp/internal/module/media/service"
 	membershiphttp "go_wp/internal/module/membership/inbound/http"
 	navigationcontract "go_wp/internal/module/navigation/contract"
-	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	navigationservice "go_wp/internal/module/navigation/service"
 	orderhttp "go_wp/internal/module/order/inbound/http"
@@ -355,8 +354,8 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		Pages:      pageSvc, Instances: instances,
 		Blocks: blocks,
 		Entities: []navigationcontract.EntitySource{
-			{Type: "article", EntityType: contentcontract.EntityTypeArticle, Title: navigationenums.SourceArticle, Reader: w.content.Service},
-			{Type: "category", EntityType: contentcontract.EntityTypeArticleCategory, Title: navigationenums.SourceCategory, Reader: w.content.Service},
+			{Type: "article", EntityType: contentcontract.EntityTypeArticle, Reader: w.content.Service},
+			{Type: "category", EntityType: contentcontract.EntityTypeArticleCategory, Reader: w.content.Service},
 		},
 		PageStalePort:         pageSvc,
 		PresentationStalePort: instances,
@@ -552,7 +551,7 @@ func (p productNavSourceProvider) ResolveBatch(ctx context.Context, projectID st
 }
 
 func (p productNavSourceProvider) Candidates(ctx context.Context, projectID string) (navigationcontract.SourceGroup, error) {
-	group := navigationcontract.SourceGroup{Type: "product", Title: navigationenums.SourceProduct}
+	group := navigationcontract.SourceGroup{Type: "product"}
 	if p.products == nil || strings.TrimSpace(projectID) == "" {
 		return group, nil
 	}

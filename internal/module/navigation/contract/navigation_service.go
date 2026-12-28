@@ -27,7 +27,6 @@ type EntitySourceReader interface {
 type EntitySource struct {
 	Type       string
 	EntityType string
-	Title      string
 	Reader     EntitySourceReader
 }
 
@@ -42,8 +41,6 @@ type SourceResolver interface {
 
 type SourceGroup struct {
 	Type string
-
-	Title string
 
 	Items []SourceCandidate
 }

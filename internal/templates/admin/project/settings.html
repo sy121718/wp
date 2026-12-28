@@ -159,10 +159,7 @@
         写入使用独立高权限码 project:script_update（普通项目更新权限不可写），
         公开面没有写入路径。保存时只卡「不超长（16 KiB）+ 不含结构性标签
         （<!DOCTYPE>/<html>/<head>/<body>）」。留空 = 产物里一个字节都不多。 *}
-    {{if canEditScripts}}
-    {{hsErr := .HeadScriptsError ?? ""}}
-    {{bsErr := .BodyScriptsError ?? ""}}
-    <form data-write method="post" :action='queryURL("/admin/settings/scripts/save", "project", .Selected)' data-write-target="result" data-write-swap="innerHTML" class="card card-body">
+    <form x-if="canEditScripts" data-write method="post" :action='queryURL("/admin/settings/scripts/save", "project", .Selected)' data-write-target="result" data-write-swap="innerHTML" class="card card-body">
         {{csrfField()}}
         <input type="hidden" name="projectId" :value=".Selected">
         <div data-write-status role="alert" hidden></div>
@@ -170,15 +167,12 @@
         <h2 t="cfgScriptsSec">自定义脚本（高级）</h2>
         <div class="form-grid">
             <textarea x-field t:label="cfgHeadScripts|自定义 Head 代码（高级）" wide class="form-textarea" id="set-head-scripts" name="headScripts" rows="5" maxlength="16384" spellcheck="false" t:placeholder="cfgHeadCodeHint|留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/tag.js&#34; async&gt;&lt;/script&gt;">{{.HeadScripts ?? ""}}</textarea>
-            <p x-if="hsErr" class="badge badge-warning" role="alert">{{ t(hsErr, "自定义 Head 代码不合法：不能包含 <!DOCTYPE> / <html> / <head> / <body> 这类结构性标签，且不超过 16 KiB") }}</p>
             <textarea x-field t:label="cfgBodyScripts|自定义 Body 代码（高级）" wide class="form-textarea" id="set-body-scripts" name="bodyScripts" rows="5" maxlength="16384" spellcheck="false" t:placeholder="cfgBodyCodeHint|留空即不注入。例：&lt;script src=&#34;https://cdn.example.com/chat.js&#34; async&gt;&lt;/script&gt;">{{.BodyScripts ?? ""}}</textarea>
-            <p x-if="bsErr" class="badge badge-warning" role="alert">{{ t(bsErr, "自定义 Body 代码不合法：不能包含 <!DOCTYPE> / <html> / <head> / <body> 这类结构性标签，且不超过 16 KiB") }}</p>
         </div>
         <div class="action-row">
             <button type="submit" class="btn btn-primary" t="cfgSaveScripts">保存脚本</button>
         </div>
     </form>
-    {{end}}
 
     {* 语言分组（多语言 P3）：站点语言清单真源 project_locales，经 project 契约读写。
         行片段由服务端渲染（增/删一行即时回显），整表提交落库。
@@ -193,7 +187,6 @@
             <span class="fold-note" t="cfgLocalesNote">站点语言清单与访问路径方案</span>
         </summary>
         <div class="fold-body">
-        <div x-if=".LocaleError" x-alert tone="warning" live="assertive"><p>{{ t(.LocaleError, "语言清单不合法：至少保留一种语言；至多一个默认语言且必须启用；语言码只能包含字母、数字与连字符") }}</p></div>
         <div x-if=".LangURLOffWarning" x-alert tone="warning" live="assertive"><p t="langUrlOffWarn">当前多语言访问路径方案为 off：各语言映射到同一路径，语言切换器不会渲染；如需多语言独立 URL，请在下方「多语言访问路径方案」切换为 default_plain 或 all_prefix 并保存</p></div>
         <form id="locale-form" data-write method="post" :action='queryURL("/admin/settings/locales/save", "project", .Selected)' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
             {{csrfField()}}

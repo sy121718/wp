@@ -22,7 +22,6 @@ import (
 	"go_wp/pkg/database"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
-	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/utils/sitetz"
@@ -1139,34 +1138,12 @@ func customReasonKey(projectID, code string) string {
 	return reasonI18nPrefix + "custom." + strings.ToLower(strings.TrimSpace(projectID)) + "." + strings.ToLower(code)
 }
 
-const reasonTextCategory = "inventory"
-
-// customReasonLangs 是自定义原因名称写入的语言集合。
-// 原因名称是运营输入的业务事实，不是界面词条：中英两种后台语言都要能读到同一份名称，
-// 否则英文后台会退化成原因 code。
-var customReasonLangs = []string{"zh-CN", "en-US"}
-
-func saveReasonText(ctx context.Context, key, text string) (err error) {
-	for _, lang := range customReasonLangs {
-		if serr := i18n.SaveEntry(ctx, i18n.Entry{
-			Key:      key,
-			Lang:     lang,
-			Value:    text,
-			Category: reasonTextCategory,
-			Remark:   "internal/module/inventory/service/inventory_change.go",
-		}); serr != nil {
-			return serr
-		}
-	}
-	return nil
-}
-
-func writeReasonText(ctx context.Context, key, text string) (ok bool) {
-	if err := saveReasonText(ctx, key, text); err != nil {
-		logger.Scene("inventory").With("key", key).With("err", err).Warn("变动原因文案写入 sys_i18n 失败")
-		return false
-	}
-	return true
+// 自定义原因名称是运营内容，与原因记录同事务保存。两个后台语种均需要直接显示它。
+func saveReasonTextTx(ctx context.Context, tx *gorm.DB, key, text string) error {
+	return i18n.SaveEntriesTx(ctx, tx,
+		i18n.Entry{Key: key, Lang: "zh-CN", Value: text, Category: "inventory"},
+		i18n.Entry{Key: key, Lang: "en-US", Value: text, Category: "inventory"},
+	)
 }
 
 func (s *Service) ListReasons(ctx context.Context, req *inventorydto.ListReasonReq) (list []*inventorydto.ReasonResp, err error) {
@@ -1222,7 +1199,6 @@ func (s *Service) CreateReason(ctx context.Context, req *inventorydto.CreateReas
 	}
 
 	key := customReasonKey(projectID, code)
-	writeReasonText(ctx, key, name)
 	now := time.Now().UTC()
 	pid := projectID
 	e := &inventorymodel.ReasonEntity{
@@ -1230,7 +1206,15 @@ func (s *Service) CreateReason(ctx context.Context, req *inventorydto.CreateReas
 		IsBuiltin: false, Status: inventoryenums.StatusActive, Sort: req.Sort,
 		CreateTime: now, UpdatedAt: now,
 	}
-	if err = s.m.CreateReason(ctx, e); err != nil {
+	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if err := rls.ScopeTx(tx, projectID); err != nil {
+			return err
+		}
+		if err := s.m.CreateReasonTx(ctx, tx, e); err != nil {
+			return err
+		}
+		return saveReasonTextTx(ctx, tx, key, name)
+	}); err != nil {
 		return nil, err
 	}
 	return toReasonResp(e), nil
@@ -1272,12 +1256,12 @@ func (s *Service) UpdateReason(ctx context.Context, req *inventorydto.UpdateReas
 	if err != nil {
 		return nil, err
 	}
+	var name string
 	if req.Name != nil {
-		name := strings.TrimSpace(*req.Name)
+		name = strings.TrimSpace(*req.Name)
 		if name == "" {
 			return nil, inventoryenums.Err(inventoryenums.ErrReasonNameRequired)
 		}
-
 	}
 	if req.Status != nil {
 		status := strings.ToLower(strings.TrimSpace(*req.Status))
@@ -1290,11 +1274,19 @@ func (s *Service) UpdateReason(ctx context.Context, req *inventorydto.UpdateReas
 		e.Sort = *req.Sort
 	}
 	e.UpdatedAt = time.Now().UTC()
-	if err = s.m.UpdateReason(ctx, e, req.Status != nil, req.Sort != nil); err != nil {
-		return nil, mapReasonNotFound(err)
-	}
-	if req.Name != nil {
-		writeReasonText(ctx, e.Name, strings.TrimSpace(*req.Name))
+	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if err := rls.ScopeTx(tx, *e.ProjectID); err != nil {
+			return err
+		}
+		if err := s.m.UpdateReasonTx(ctx, tx, e, req.Status != nil, req.Sort != nil); err != nil {
+			return mapReasonNotFound(err)
+		}
+		if req.Name != nil {
+			return saveReasonTextTx(ctx, tx, e.Name, name)
+		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return toReasonResp(e), nil
 }

@@ -62,14 +62,14 @@ func TestNavigationsPageRowPresentationComesFromTemplate(t *testing.T) {
 			{ID: "row-unknown", Title: "历史项", Path: "/legacy", Target: "_self"},
 		},
 		groups: []navigationcontract.SourceGroup{
-			{Type: "page", Title: "navSourcePage", Items: []navigationcontract.SourceCandidate{
+			{Type: "page", Items: []navigationcontract.SourceCandidate{
 				{ID: "page-1", Title: "关于我们", URL: "/about"},
 			}},
-			{Type: "category", Title: "navSrcCategory", Items: []navigationcontract.SourceCandidate{
+			{Type: "category", Items: []navigationcontract.SourceCandidate{
 				{ID: "cat-1", Title: "新闻", URL: "/news"},
 			}},
 
-			{Type: "block", Title: "admin.navigations.source.block", Items: []navigationcontract.SourceCandidate{
+			{Type: "block", Items: []navigationcontract.SourceCandidate{
 				{ID: "blk-1", Title: "页脚块", URL: "/block/1"},
 			}},
 		},

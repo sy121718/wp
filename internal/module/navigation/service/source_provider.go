@@ -6,7 +6,6 @@ import (
 
 	blockcontract "go_wp/internal/module/block/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
-	navigationenums "go_wp/internal/module/navigation/enums"
 	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 )
@@ -62,7 +61,7 @@ func (p pageSourceProvider) ResolveBatch(ctx context.Context, projectID string, 
 }
 
 func (p pageSourceProvider) Candidates(ctx context.Context, projectID string) (navigationcontract.SourceGroup, error) {
-	group := navigationcontract.SourceGroup{Type: "page", Title: navigationenums.SourcePage}
+	group := navigationcontract.SourceGroup{Type: "page"}
 	titles, err := p.pages.ListPageTitles(ctx, projectID)
 	if err != nil {
 		return group, err
@@ -105,7 +104,7 @@ func (p entitySourceProvider) ResolveBatch(ctx context.Context, projectID string
 }
 
 func (p entitySourceProvider) Candidates(ctx context.Context, projectID string) (navigationcontract.SourceGroup, error) {
-	group := navigationcontract.SourceGroup{Type: p.Type, Title: p.Title}
+	group := navigationcontract.SourceGroup{Type: p.Type}
 	list, err := p.Reader.NavigationOptions(ctx, projectID, p.EntityType, nil)
 	if err != nil || len(list) == 0 {
 		return group, err

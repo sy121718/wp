@@ -192,7 +192,7 @@ func (h *Handle) buildNavigationsData(c *web.Ctx, query *navigationdto.Navigatio
 				break
 			}
 		}
-		sourceGroups = append(sourceGroups, navigationdto.NavigationSourceGroup{Type: g.Type, Title: g.Title, Items: g.Items, Usable: usable})
+		sourceGroups = append(sourceGroups, navigationdto.NavigationSourceGroup{Type: g.Type, Items: g.Items, Usable: usable})
 	}
 
 	parents := make([]navigationdto.NavigationMenuRow, 0, len(rows))

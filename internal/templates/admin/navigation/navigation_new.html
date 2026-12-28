@@ -51,7 +51,6 @@
             <template x-case="article">{{sourceLabel = t("navSrcArticle", "文章")}}</template>
             <template x-case="product">{{sourceLabel = t("navSourceProd", "产品")}}</template>
             <template x-case="category">{{sourceLabel = t("navSrcCategory", "分类")}}</template>
-            <template x-default>{{sourceLabel = t(g.Title, g.Type)}}</template>
         </template>
         <details class="nav-source-group" open>
             <summary class="nav-source-summary">{{sourceLabel}}（{{len(g.Items)}}）</summary>

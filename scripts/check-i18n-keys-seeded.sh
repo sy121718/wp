@@ -4,7 +4,7 @@
 # 结构快照不再承载词条，注释、ConditionSQL 与迁移旧新映射都不当 seed。
 # 静态扫描不代替 PG 终态验证；运营译文、额外语言与恢复默认由真实库测试验证。
 # 缺任一基础语言均失败；
-# 无法静态确定的事实 key 如实输出待核对清单，不声称全覆盖。
+# 运行期事实另列来源。新增的未知表达式、缺词、拼键均阻止通过。
 set -euo pipefail
 
 ROOT="${GOWP_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
@@ -53,8 +53,8 @@ def walk(root, exts):
             if fn.endswith(exts):
                 yield os.path.join(dirpath, fn)
 
-def dynamic_key_argument(src, start):
-    """取词调用的第一个实参里是否含字符串拼接。
+def first_argument(src, start):
+    """截取取词调用的第一个实参及其边界。
 
     只看到第一个实参结束（同层的 , 或 )）为止，按括号配对跳过嵌套调用。
     旧做法取「到下一个换行」再找 +，会把取词结果参与外层拼接（如
@@ -79,19 +79,91 @@ def dynamic_key_argument(src, start):
             depth += 1
         elif ch in ')]}':
             if depth == 0:
-                return False
+                return src[start:i].strip()
             depth -= 1
         elif ch == ',' and depth == 0:
-            return False
-        elif ch == '+' and depth == 0:
-            return True
-    return False
+            return src[start:i].strip()
+    return ''
+
+# 从消费者表达式区分有限映射、运行期消息和业务名称。字段选择只能是静态路径，
+# 自定义库存名称由工程在数据库里维护，不能把运行时可能出现的值当成出厂词条。
+fields = r'TitleKey|LabelKey|StatusKey|EntityKey|PlaceholderKey|HintKey|ErrorKey|ErrKey|NoteKey|LangStatusKey|FailedStageKey|StageKey|SuffixKey|LastActionKey|EntityTypeKey|LockHintKey|LastFieldKey|ActionKey|FieldKey|EmptyKey|SuccessKey|PendingHintKey|TypeKey|LastOrderStatusKey|MembershipNoticeKey'
+fact_path = re.compile(r'(?:\w+(?:\[\w+\])?)?(?:\.\w+(?:\[\w+\])?)*\.(' + fields + r'|Key)')
+def fact_source(relative, src, arg, rest):
+    if relative.endswith('.go'):
+        if arg == 'key' and re.match(r',\s*(?:RunText|DeliveryErr)Fallback\(key\)', rest):
+            return '历史消息载荷'
+        if arg == 'it.Key' and 'range editorBridgeTexts' in src:
+            return '编辑器桥词表'
+        return ''
+    if not relative.endswith('.html'):
+        return ''
+    if re.fullmatch(r'slot(?:Kind)?Key\([.\w]+\)', arg):
+        return '槽位映射'
+    if arg == 'labelKey' and re.search(r'\bblock\s+\w+\([^)]*\blabelKey\b', src):
+        return '块参数标签'
+    if relative.startswith('internal/templates/admin/inventory/'):
+        base, _, field = arg.rpartition('.')
+        # 只有原因字典项或流水的原因字段可以把名称当成词条。仓库和商品名称是原文。
+        if field == 'ReasonName' and re.match(r',\s*' + re.escape(base) + r'\.ReasonCode\b', rest):
+            return '库存原因（含运营名称）'
+        if field == 'Name' and re.fullmatch(r'\w+', base):
+            var = re.escape(base)
+            records = (r'\b' + var + r'\s+(?:in|:=)\s+\.(?:Adjust)?Reasons\b')
+            if re.search(records, src) and re.match(r',\s*' + var + r'\.Code\b', rest):
+                return '库存原因（含运营名称）'
+            if 'inventory/reason/update' in src and re.search(r'\b' + var + r'\s*:=\s*\.Row\b', src) and re.match(r',\s*""\s*\)', rest):
+                return '库存原因（含运营名称）'
+    if re.fullmatch(r'\w+\.RuleID', arg) and relative.startswith('internal/templates/admin/traffic/'):
+        return '抓取规则'
+    if re.fullmatch(r'\w+\.Help', arg) and relative.startswith('internal/templates/admin/payment/'):
+        return '支付驱动说明'
+    if re.fullmatch(r'\w+\.Label', arg) and 'block correctionDrawer(' in src:
+        return '单据更正字段'
+    if re.fullmatch(r'\w+\.PauseReason', arg) and relative.startswith('internal/templates/admin/mail/'):
+        return '账号暂停原因'
+    m = fact_path.fullmatch(arg)
+    if not m:
+        return ''
+    if m[1] == 'Key':
+        # 通用 Key 同时可能是业务标识，只认明确的回退文案或共享消息出口。
+        if re.match(r',\s*' + re.escape(arg[:-3]) + r'Fallback\b', rest):
+            return '具名文案事实'
+        if arg == '.Key' and re.match(r',\s*t\(\s*"uiOpSuccess"', rest):
+            return '操作回执'
+        if arg.endswith('.Reason.Key') and re.match(r',\s*t\(\s*"wbStError"', rest):
+            return '操作回执'
+        return ''
+    return '字段事实 ' + m[1]
+
+def dynamic(relative, src, call, arg, source):
+    line = 1 + src.count('\n', 0, call.start())
+    ref = f'{relative}:{line}: {arg}'
+    if '+' in arg:
+        invalid.append(ref + ': 动态拼接取词 key')
+    elif source:
+        facts.append(source + '\t' + ref)
+        return
+    else:
+        invalid.append(ref + ': 未知动态取词来源，请使用完整字面量或补充生产者检查')
+    unresolved.append(ref)
 
 # 只收真实调用及声明；权限码和写基座标识不是词条。
-used, unresolved, invalid = {}, [], []
+used, unresolved, invalid, facts = {}, [], [], []
 
 scan_roots = [internal, pkg_builder, ui_templates]
 repo_root = os.path.dirname(internal)
+# Go 取词常量按真实模块和标识符解析，未声明的引用不能被误判成已检查。
+constants = {}
+for path in walk(os.path.join(internal, 'module'), ('.go',)):
+    if os.sep + 'enums' + os.sep not in path or path.endswith('_test.go'):
+        continue
+    src = source_without_comments(open(path, encoding='utf-8').read())
+    pkg = re.search(r'\bpackage\s+(\w+)', src)
+    if pkg:
+        for name, value in re.findall(r'^\s*(?:const\s+)?(\w+)\s*=\s*"([^"\n]+)"', src, re.M):
+            constants[pkg[1] + '.' + name] = value
+
 for scan_root in scan_roots:
     for path in walk(scan_root, ('.go', '.html', '.js')):
         if path.endswith('_test.go') or os.sep + 'test' + os.sep in path:
@@ -134,10 +206,12 @@ for scan_root in scan_roots:
                 continue
             literal = LITERAL.match(src, call.end())
             if not literal:
-                expression = src[call.end():].split('\n', 1)[0][:160]
-                unresolved.append(relative + ': ' + expression)
-                if dynamic_key_argument(src, call.end()):
-                    invalid.append(relative + ': 动态拼接取词 key')
+                arg = first_argument(src, call.end())
+                if path.endswith('.go') and arg in constants:
+                    used.setdefault(constants[arg], relative)
+                    continue
+                source = fact_source(relative, src, arg, src[call.end():].lstrip()[len(arg):].lstrip())
+                dynamic(relative, src, call, arg, source)
                 continue
             key = literal.group(2)
             used.setdefault(key, relative)
@@ -162,11 +236,10 @@ for scan_root in scan_roots:
         is_permission_codes = path.endswith(os.sep + 'permission_codes.go')
         # 动态取词需要检查上游声明。只采集有词条语义的字段、枚举和显式键表。
         if path.endswith('.go') and not is_permission_codes:
-            fields = r'TitleKey|LabelKey|StatusKey|EntityKey|PlaceholderKey|HintKey|ErrorKey|ErrKey|NoteKey|LangStatusKey|FailedStageKey|SuffixKey|LastActionKey|EntityTypeKey|LockHintKey|LastFieldKey|ActionKey|FieldKey|EmptyKey|SuccessKey|PendingHintKey|TypeKey|LastOrderStatusKey|MembershipNoticeKey'
             for key in re.findall(r'\b(?:' + fields + r')\s*[:=]\s*"([^"\n]+)"', src):
                 used.setdefault(key, relative)
             if os.sep + 'enums' + os.sep in path:
-                prefixes = r'Err|Msg|RunKey|DeliveryErr(?!Arg)|LabelKey|Key|PanelBlockName|Bridge|Hint|Impact'
+                prefixes = r'Err|Msg|RunKey|DeliveryErr(?!Arg)|LabelKey|Key|PanelBlockName|Bridge|Hint|Impact|ReturnStatusKey|LangNote|VariantStatusMissing'
                 if os.sep + 'product' + os.sep in path:
                     prefixes += r'|Detail|Bulk|VariantSkip|BundleMember|ProductTranslations|ProductsAction'
                 for name, key in re.findall(r'^\s*(?:const\s+)?((?:' + prefixes + r')\w*)\s*=\s*"([^"\n]+)"', src, re.M):
@@ -183,6 +256,30 @@ for scan_root in scan_roots:
                     used.setdefault(key, relative)
             for key in re.findall(r'\b(?:LabelPair|LabelFact)\{\s*"([^"\n]+)"', src):
                 used.setdefault(key, relative)
+
+            # 显式构造函数中的首参是译文键；随后各列的文本值可能是网址或业务内容。
+            if '/seo/service/' in relative:
+                for key in re.findall(r'\b(?:reportMetric|reportColumn|reportKeyCell|reportTable|caveat)\(\s*"([^"]+)"', src):
+                    used.setdefault(key, relative)
+            if 'CorrectionFieldView{' in src:
+                for body in re.findall(r'CorrectionFieldView\{(.*?)\n\s*\}', src, re.S):
+                    for key in re.findall(r'\bLabel:\s*"([^"]+)"', body):
+                        used.setdefault(key, relative)
+            if '/mail/service/' in relative:
+                for key in re.findall(r'\bRiskReasonBounceBreak\s*=\s*"([^"]+)"', src):
+                    used.setdefault(key, relative)
+            if 'func variantStatusFact(' in src:
+                for key in re.findall(r'\breturn\s+"([^"]+)",\s*"[^"]+"', src):
+                    used.setdefault(key, relative)
+
+# 槽位和结账字段按固定映射取词。空返回表示直接显示原始路径。
+for path in [os.path.join(repo_root, 'pkg/view/jet/funcs.go'),
+             os.path.join(internal, 'builder/extensions/checkoutform/jet.go')]:
+    if os.path.isfile(path):
+        src = source_without_comments(open(path, encoding='utf-8').read())
+        for body in re.findall(r'func (?:slotKey|slotKindKey|groupTitleKeyOf)\([^)]*\) string\s*\{(.*?)(?:\n\}|\Z)', src, re.S):
+            for key in re.findall(r'\breturn\s+"([^"]+)"', body):
+                used.setdefault(key, os.path.relpath(path, repo_root))
 
 # 资源标题和内置库存原因的默认键在建表数据中，运营自行录入的名称不属于出厂词库。
 tables = os.path.join(public, 'schema', 'tables')
@@ -213,12 +310,16 @@ def check_editor(editor, dictionary, call_name):
         # 控件按设备或字段选择词条。逐个检查字面量与实际宿主，非字面量调用仍进入核对清单。
         translated = re.compile(r'\b' + re.escape(call_name) + r'\s*\(\s*(\w+)\s*\[')
         tables_used = set(translated.findall(src))
+        checked_tables = set()
         keys = []
         if re.search(r'\b' + re.escape(call_name) + r'\s*\(\s*\w+\.labelKey\b', src):
             keys = re.findall(r"""\blabelKey:\s*['"]([^'"]+)['"]""", src)
+        label_table = bool(keys)
         for name, table in re.findall(r'\b(\w+_KEY)\b[^=;]*=\s*\{([^{}]*)\}', src):
             if name not in tables_used:
                 continue
+            if re.fullmatch(r"""(?:\s*\w+\s*:\s*['"][^'"]+['"]\s*,?)+\s*""", table):
+                checked_tables.add(name)
             keys.extend(re.findall(r""":\s*['"]([^'"]+)['"]""", table))
         for key in keys:
             used.setdefault(key, relative)
@@ -229,9 +330,11 @@ def check_editor(editor, dictionary, call_name):
                 continue
             literal = LITERAL.match(src, call.end())
             if not literal:
-                unresolved.append(relative + ': ' + src[call.end():].split('\n', 1)[0][:160])
-                if dynamic_key_argument(src, call.end()):
-                    invalid.append(relative + ': 动态拼接画布取词 key')
+                arg = first_argument(src, call.end())
+                table = re.fullmatch(r'(\w+)\[[.\w]+\]',arg)
+                if (table and table[1] in checked_tables) or label_table and re.fullmatch(r'\w+\.labelKey',arg):
+                    continue
+                dynamic(relative, src, call, arg, '')
                 continue
             key = literal.group(2)
             used.setdefault(key, relative)
@@ -307,8 +410,13 @@ for lang_dir in lang_dirs:
                 order_violations += 1
                 invalid.append('%s:第 %d 条 key 未严格升序：%s -> %s' % (relative, index, prev_key, key))
             prev_key = key
+            if lang_dir in seeded.get(key, set()):
+                invalid.append(relative + ': 跨词库重复 key ' + key)
             seeded.setdefault(key, set()).add(lang_dir)
 
+for key, path in used.items():
+    if not FLAT.fullmatch(key):
+        invalid.append(path + ': 非法取词声明 ' + repr(key))
 missing = sorted(k for k in used if k not in seeded)
 unpaired = sorted(k for k in used if k in seeded and not PAIR <= seeded[k])
 
@@ -318,6 +426,9 @@ with open(unpaired_path, 'w', encoding='utf-8') as f:
     f.write('\n'.join('%s\t(已有语言: %s)' % (k, ','.join(sorted(seeded[k]))) for k in unpaired) + ('\n' if unpaired else ''))
 with open(out_path + '.unresolved', 'w', encoding='utf-8') as f:
     f.write('\n'.join(sorted(unresolved)) + ('\n' if unresolved else ''))
+with open(out_path + '.facts', 'w', encoding='utf-8') as f:
+    for ref in sorted(facts):
+        print(ref, file=f)
 for entry in invalid:
     print(entry, file=sys.stderr)
 for key in missing + unpaired:
@@ -328,6 +439,7 @@ print(len(invalid))
 print(len(unresolved))
 print(lang_files)
 print(order_violations)
+print(len(facts))
 PYEOF
 )
 
@@ -337,6 +449,8 @@ STRICT=$(printf '%s\n' "$COUNTS" | sed -n '3p')
 UNRESOLVED=$(printf '%s\n' "$COUNTS" | sed -n '4p')
 LANG_FILES=$(printf '%s\n' "$COUNTS" | sed -n '5p')
 ORDER_BAD=$(printf '%s\n' "$COUNTS" | sed -n '6p')
+FACTS=$(printf '%s\n' "$COUNTS" | sed -n '7p')
+echo "运行期事实取词 $FACTS 处（按来源归类，值依赖运行期数据：$LIST_FILE.facts）"
 if [ "$UNRESOLVED" -gt 0 ]; then
   echo "另有 $UNRESOLVED 处动态事实取词无法静态确定，待核对清单：$LIST_FILE.unresolved"
 fi

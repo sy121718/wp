@@ -95,11 +95,6 @@ const (
 	PanelBlockNameFooter       = "navBlockFooter"
 	PanelBlockNameFooterMobile = "navBlkMobFoot"
 	PanelBlockNamePanel        = "navBlockPanel"
-
-	SourcePage     = "navSourcePage"
-	SourceArticle  = "navSrcArticle"
-	SourceProduct  = "navSourceProd"
-	SourceCategory = "navSrcCategory"
 )
 
 // MsgNavMissing 是页面使用的消息词条。

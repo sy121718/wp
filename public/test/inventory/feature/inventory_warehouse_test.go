@@ -70,7 +70,11 @@ func injectInventoryFeatureWords(t *testing.T, db *gorm.DB) {
 
 func newInvFixture(t *testing.T) *invFixture {
 	t.Helper()
-	db := support.NewMigratedPGTestDB(t)
+	return newInvFixtureWithDB(t, support.NewMigratedPGTestDB(t))
+}
+
+func newInvFixtureWithDB(t *testing.T, db *gorm.DB) *invFixture {
+	t.Helper()
 	if db == nil {
 		return nil
 	}

@@ -17,7 +17,6 @@
 
 {{selectedProject := .SelectedProject}}
 {{rows := .Movements}}
-{{reasons := .Reasons}}
 {{filterSKU := .FilterSKU ?? ""}}
 {{filterDirection := .FilterDirection ?? ""}}
 {{filterTimeFrom := .FilterTimeFrom ?? ""}}
@@ -56,7 +55,7 @@
                     {{end}}
                 </select>
                 <select x-multiselect multiple name="reasonCode" :value="(.FilterReasons ?? nil)" id="mv-reason" t:label="invChangeLblWhy|变动原因" t:placeholder="invAllReasons|（全部）">
-                    {{range _, r := reasons}}
+                    {{range _, r := .Reasons}}
                     <option :value="r.Code">{{t(r.Name, r.Code)}}</option>
                     {{end}}
                 </select>

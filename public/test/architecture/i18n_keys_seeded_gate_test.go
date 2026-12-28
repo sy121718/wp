@@ -114,3 +114,40 @@ func keysOfGateList(m map[string]struct{}) []string {
 	}
 	return out
 }
+
+// 动态表达式必须能追到来源。普通取词结果参与文案拼接不应误报成拼 key。
+func TestI18nDynamicSources(t *testing.T) {
+	script := filepath.Join(repoRoot(t), "scripts", "check-i18n-keys-seeded.sh")
+	for _, tc := range []struct{ source, path, problem string }{
+		{`{{ t(row.StatusKey, row.StatusFallback) }}`, "internal/templates/page.html", ""},
+		{`{{t(row.Key, "未知")}}`, "internal/templates/page.html", "未知动态取词来源"},
+		{`{{t(f.Key, f.Fallback)}}`, "internal/templates/page.html", ""},
+		{`{{t(f.Key, other.Fallback)}}`, "internal/templates/page.html", "未知动态取词来源"},
+		{`<option x-for="r in .Reasons">{{t(r.Name, r.Code)}}</option>`, "internal/templates/admin/inventory/list.html", ""},
+		{`<option x-for="r in .Warehouses">{{t(r.Name, r.Code)}}</option>`, "internal/templates/admin/inventory/list.html", "未知动态取词来源"},
+		{`{{ t(row.RawInput, "兜底") }}`, "internal/templates/page.html", "未知动态取词来源"},
+		{`{{ t(sprintf("%s", row.Kind), "") }}`, "internal/templates/page.html", "未知动态取词来源"},
+		{`{{ t(("prefix" + row.Code), "") }}`, "internal/templates/page.html", "动态拼接取词"},
+		{`{{ t("ok", "") + row.Label }}`, "internal/templates/page.html", ""},
+		{`const PanelBlockNameMenu = "newWord"`, "internal/module/navigation/enums/labels.go", "newWord"},
+		{`var c = reportColumn("badColumn","文案")`, "internal/module/seo/service/report_search.go", "badColumn"},
+		{`func slotKey(field string) string { return "badSlot" }`, "pkg/view/jet/funcs.go", "badSlot"},
+		{`const BAD_KEY = { phone: "ok" }; wbText(BAD_KEY[d], label)`, "pkg/builder/editor/src/demo.ts", "宿主词典缺少"},
+		{`wbText(arbitrary, fallback)`, "pkg/builder/editor/src/demo.ts", "未知动态取词来源"},
+	} {
+		t.Run(tc.path+tc.problem, func(t *testing.T) {
+			root := t.TempDir()
+			writeGateFixture(t, filepath.Join(root, "internal", "empty.go"), "package example")
+			writeGateFixture(t, filepath.Join(root, tc.path), tc.source)
+			for _, lang := range []string{"zh-CN", "en-US"} {
+				writeGateFixture(t, filepath.Join(root, "public", "lang", lang, "test.json"), `{"lang":"`+lang+`","entries":[{"key":"ok","value":"OK"}]}`)
+			}
+			cmd := exec.Command("bash", script)
+			cmd.Env = append(os.Environ(), "GOWP_ROOT="+root, "I18N_KEYS_LIST="+filepath.Join(root, "keys"), "I18N_KEYS_UNPAIRED="+filepath.Join(root, "unpaired"))
+			out, err := cmd.CombinedOutput()
+			if (err != nil) != (tc.problem != "") || !strings.Contains(string(out), tc.problem) {
+				t.Fatalf("预期 %q，实际 %v %s", tc.problem, err, out)
+			}
+		})
+	}
+}

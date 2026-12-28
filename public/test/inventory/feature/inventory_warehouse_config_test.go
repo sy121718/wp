@@ -1,8 +1,8 @@
 package feature
 
 import (
-	productservice "go_wp/internal/module/product/service"
 	"context"
+	productservice "go_wp/internal/module/product/service"
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/url"
@@ -14,6 +14,8 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	"go_wp/pkg/crypto"
+	"go_wp/pkg/i18n"
+	"go_wp/public/test/support"
 )
 
 const testCipherSecret = "inventory-test-secret"
@@ -427,4 +429,65 @@ func TestWarehouseDefaultRequiresActivePhysicalWarehouse(t *testing.T) {
 	if w, err := f.inventory.UpdateWarehouse(ctx, req); err != nil || !w.IsDefault {
 		t.Fatalf("合法晋升失败 %v %v", w, err)
 	}
+}
+
+func TestReasonTranslationsRollbackTogether(t *testing.T) {
+	f := newInvFixtureWithDB(t, support.NewI18nTestDB(t))
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	probe := i18n.Entry{Key: "testNoTx", Lang: "zh-CN", Value: "未提交的内容"}
+	if err := i18n.SaveEntriesTx(ctx, nil, probe); err == nil {
+		t.Fatal("空事务应拒绝")
+	}
+	if err := i18n.SaveEntriesTx(ctx, f.db, probe); err == nil {
+		t.Fatal("裸数据库连接应拒绝")
+	}
+	var orphan int64
+	if err := f.db.Table("sys_i18n").Where("item_key = ?", probe.Key).Count(&orphan).Error; err != nil || orphan != 0 {
+		t.Fatalf("拒绝无事务请求前不应落库 %d %v", orphan, err)
+	}
+	if err := f.db.Exec("ALTER TABLE sys_i18n ADD CONSTRAINT test_reject_second_language CHECK (lang <> 'en-US' OR item_value <> '拒绝英文写入')").Error; err != nil {
+		t.Fatal(err)
+	}
+	create := &inventorydto.CreateReasonReq{ProjectID: f.projectID, Code: "rollback_out", Name: "拒绝英文写入", Direction: inventoryenums.DirectionOut}
+	if _, err := f.inventory.CreateReason(ctx, create); err == nil {
+		t.Fatal("英文写入失败时不应创建原因")
+	}
+	var n int64
+	if err := f.db.Table("inventory_change_reasons").Where("code = ?", create.Code).Count(&n).Error; err != nil || n != 0 {
+		t.Fatalf("原因未回滚 %d %v", n, err)
+	}
+	create.Name = "调整出库"
+	item, err := f.inventory.CreateReason(ctx, create)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkCache := func(want string) {
+		t.Helper()
+		for _, lang := range []string{"zh-CN", "en-US"} {
+			if got := i18n.Translate(item.Name, "", lang); got != want {
+				t.Fatalf("%s 名称缓存 %q 期望 %q", lang, got, want)
+			}
+		}
+	}
+	checkCache(create.Name)
+	bad, status := "拒绝英文写入", inventoryenums.StatusDisabled
+	if _, err := f.inventory.UpdateReason(ctx, &inventorydto.UpdateReasonReq{ProjectID: f.projectID, ID: item.ID, Name: &bad, Status: &status}); err == nil {
+		t.Fatal("英文写入失败时不应修改原因")
+	}
+	stored, err := f.inventory.EditableReason(ctx, f.projectID, item.ID)
+	if err != nil || stored.Status != inventoryenums.StatusActive {
+		t.Fatalf("状态未回滚 %+v %v", stored, err)
+	}
+	if err := f.db.Table("sys_i18n").Where("item_key = ? AND lang IN ? AND item_value = ?", item.Name, []string{"zh-CN", "en-US"}, create.Name).Count(&n).Error; err != nil || n != 2 {
+		t.Fatalf("两种译文应保持原值 %d %v", n, err)
+	}
+	checkCache(create.Name)
+	renamed := "正式调拨"
+	if _, err := f.inventory.UpdateReason(ctx, &inventorydto.UpdateReasonReq{ProjectID: f.projectID, ID: item.ID, Name: &renamed}); err != nil {
+		t.Fatal(err)
+	}
+	checkCache(renamed)
 }

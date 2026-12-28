@@ -245,7 +245,6 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				"ShippingBaseFeeYuan":       "",
 				"ShippingFreeThresholdYuan": "",
 				"Locales":                   []map[string]any{},
-				"LocaleError":               "",
 				"LangURLOffWarning":         false,
 			},
 			wants: []string{"新建站点工程", `href="/admin/projects/new"`, "工程设置"},

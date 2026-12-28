@@ -54,7 +54,6 @@ func settingsRenderData(projects []map[string]any, selected string) map[string]a
 		"ShippingFreeThresholdYuan": "",
 		"Locales":                   []map[string]any{},
 
-		"LocaleError":       "",
 		"LangURLOffWarning": false,
 	}
 }

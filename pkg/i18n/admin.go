@@ -11,6 +11,7 @@ import (
 	"go_wp/pkg/database"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/task"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -382,50 +383,68 @@ func SaveEntry(ctx context.Context, e Entry) (err error) {
 	if err != nil {
 		return err
 	}
-	key := strings.TrimSpace(e.Key)
-	lang := strings.TrimSpace(e.Lang)
-	if key == "" {
-		return ErrI18nKeyEmpty
-	}
-	if lang == "" {
-		return ErrI18nLangEmpty
-	}
-	if strings.TrimSpace(e.Value) == "" {
-		return ErrI18nValueEmpty
-	}
-	status := e.Status
-	if status == 0 {
-		status = 1
-	}
-	// 运营新建的词条不是种子行；同 key 已在种子里时由 customized 保护译文不被同步覆盖。
-	row := map[string]any{
-		"item_key":    key,
-		"lang":        lang,
-		"item_value":  e.Value,
-		"category":    strings.TrimSpace(e.Category),
-		"remark":      strings.TrimSpace(e.Remark),
-		"status":      status,
-		"http_code":   200,
-		"scope":       scopeOrDefault(e.Scope),
-		"customized":  true,
-		"seeded":      false,
-		"update_time": time.Now(),
-	}
-
-	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if cerr := tx.Table("sys_i18n").Clauses(clause.OnConflict{
-			Columns:   []clause.Column{{Name: "item_key"}, {Name: "lang"}},
-			DoUpdates: clause.AssignmentColumns([]string{"item_value", "category", "remark", "status", "customized", "update_time"}),
-		}).Create(row).Error; cerr != nil {
-			return cerr
-		}
-		_, berr := bumpRevision(tx)
-		return berr
+	_, err = database.WithTx(ctx, db, func(tx *gorm.DB) (struct{}, error) {
+		return struct{}{}, SaveEntriesTx(ctx, tx, e)
 	})
-	if err != nil {
+	return err
+}
+
+// SaveEntriesTx 与业务记录同事务保存各语言内容，由 database.WithTx 在最外层提交后刷新缓存。
+func SaveEntriesTx(ctx context.Context, tx *gorm.DB, entries ...Entry) error {
+	if len(entries) == 0 {
+		return nil
+	}
+	if tx == nil || tx.Statement == nil || !task.InTxScope(tx.Statement.Context) {
+		return errors.New("词条写入必须位于 database.WithTx 提交作用域")
+	}
+	if _, ok := tx.Statement.ConnPool.(gorm.TxCommitter); !ok {
+		return errors.New("词条写入需要事务连接")
+	}
+	rows := make([]map[string]any, 0, len(entries))
+	now := time.Now()
+	for _, e := range entries {
+		key := strings.TrimSpace(e.Key)
+		lang := strings.TrimSpace(e.Lang)
+		if key == "" {
+			return ErrI18nKeyEmpty
+		}
+		if lang == "" {
+			return ErrI18nLangEmpty
+		}
+		if strings.TrimSpace(e.Value) == "" {
+			return ErrI18nValueEmpty
+		}
+		status := e.Status
+		if status == 0 {
+			status = 1
+		}
+		// 运营新建的词条不是种子行；同 key 已在种子里时由 customized 保护译文不被同步覆盖。
+		rows = append(rows, map[string]any{
+			"item_key":    key,
+			"lang":        lang,
+			"item_value":  e.Value,
+			"category":    strings.TrimSpace(e.Category),
+			"remark":      strings.TrimSpace(e.Remark),
+			"status":      status,
+			"http_code":   200,
+			"scope":       scopeOrDefault(e.Scope),
+			"customized":  true,
+			"seeded":      false,
+			"update_time": now,
+		})
+	}
+	if err := tx.WithContext(ctx).Table("sys_i18n").Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "item_key"}, {Name: "lang"}},
+		DoUpdates: clause.AssignmentColumns([]string{"item_value", "category", "remark", "status", "customized", "update_time"}),
+	}).Create(rows).Error; err != nil {
 		return err
 	}
-	reloadCacheAfterWrite()
+	if _, err := bumpRevision(tx); err != nil {
+		return err
+	}
+	if !task.AfterCommit(tx.Statement.Context, reloadCacheAfterWrite) {
+		return errors.New("词条写入的事务作用域已关闭")
+	}
 	return nil
 }
 

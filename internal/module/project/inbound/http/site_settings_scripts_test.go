@@ -58,7 +58,6 @@ func siteSettingsScriptsData() map[string]any {
 		"ShippingBaseFeeYuan":       "",
 		"ShippingFreeThresholdYuan": "",
 		"Locales":                   []map[string]any{},
-		"LocaleError":               "",
 		"LocaleSaved":               false,
 		"LangURLOffWarning":         false,
 		"LangURLMode":               "off",
@@ -106,25 +105,14 @@ func TestSiteSettingsTemplateRendersSiteScriptsEcho(t *testing.T) {
 	}
 }
 
-func TestSiteSettingsTemplateRendersScriptsErrorSlot(t *testing.T) {
-	data := siteSettingsScriptsData()
-	data["HeadScripts"] = siteSettingsScriptsSample
-	data["BodyScripts"] = ""
-	data["HeadScriptsError"] = "cfgBadHeadCode"
-	out := renderSiteSettings(t, data)
-
-	if !strings.Contains(out, "badge-warning") {
-		t.Errorf("校验失败没有渲染出提示条")
-	}
-
-	if strings.Contains(out, "cfgBadHeadCode") {
-		t.Errorf("页面上出现了裸 i18n key（兜底链失效）")
-	}
-	if !strings.Contains(out, "结构性标签") {
-		t.Errorf("提示文案未渲染（应显示调用点的中文兜底）")
-	}
-	if !strings.Contains(out, "cdn.example.com/tag.js") {
-		t.Errorf("失败回渲染丢了用户输入 —— 他刚贴进去的脚本没了")
+func TestSiteSettingsWriteFailuresStayInSubmittingForm(t *testing.T) {
+	out := renderSiteSettings(t, siteSettingsScriptsData())
+	for _, path := range []string{"/admin/settings/scripts/save", "/admin/settings/locales/save"} {
+		_, tail, found := strings.Cut(out, path)
+		form, _, closed := strings.Cut(tail, "</form>")
+		if !found || !closed || !strings.Contains(form, "data-write-result") || !strings.Contains(form, "data-write-status") {
+			t.Errorf("%s 缺少表单自己的失败承载区域", path)
+		}
 	}
 }
 

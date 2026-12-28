@@ -29,8 +29,6 @@ type NavigationMenuRow struct {
 type NavigationSourceGroup struct {
 	Type string
 
-	Title string
-
 	Items []NavigationSourceItem
 
 	Usable bool

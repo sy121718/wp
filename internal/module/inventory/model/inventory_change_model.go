@@ -398,14 +398,8 @@ func (m *Model) ReasonCodeExists(ctx context.Context, projectID, code string, ex
 	return exists, err
 }
 
-func (m *Model) CreateReason(ctx context.Context, e *ReasonEntity) (err error) {
-
-	if e.ProjectID == nil || strings.TrimSpace(*e.ProjectID) == "" {
-		return m.reasonDB(ctx).Create(e).Error
-	}
-	return rls.InProjectScope(ctx, m.db, *e.ProjectID, func(tx *gorm.DB) error {
-		return tx.Model(&ReasonEntity{}).Create(e).Error
-	})
+func (m *Model) CreateReasonTx(ctx context.Context, tx *gorm.DB, e *ReasonEntity) error {
+	return tx.WithContext(ctx).Create(e).Error
 }
 
 // CountMovementsByReasonTx 数一条变动原因被多少条库存流水引用（删除前的守卫）。
@@ -425,26 +419,25 @@ func (m *Model) DeleteReasonTx(ctx context.Context, tx *gorm.DB, id int64, proje
 	return res.Error
 }
 
-func (m *Model) UpdateReason(ctx context.Context, e *ReasonEntity, updateStatus, updateSort bool) (err error) {
+func (m *Model) UpdateReasonTx(ctx context.Context, tx *gorm.DB, e *ReasonEntity, updateStatus, updateSort bool) (err error) {
 	if e.ProjectID == nil || strings.TrimSpace(*e.ProjectID) == "" {
 		return gorm.ErrRecordNotFound
 	}
-	return rls.InProjectScope(ctx, m.db, *e.ProjectID, func(tx *gorm.DB) error {
-		fields := map[string]any{"update_time": e.UpdatedAt}
-		if updateStatus {
-			fields["status"] = e.Status
-		}
-		if updateSort {
-			fields["sort"] = e.Sort
-		}
-		res := tx.WithContext(ctx).Model(e).
-			Where("id = ? AND project_id = ? AND NOT is_builtin", e.ID, *e.ProjectID).
-			Clauses(clause.Returning{}).Updates(fields)
-		if res.Error == nil && res.RowsAffected != 1 {
-			return gorm.ErrRecordNotFound
-		}
-		return res.Error
-	})
+
+	fields := map[string]any{"update_time": e.UpdatedAt}
+	if updateStatus {
+		fields["status"] = e.Status
+	}
+	if updateSort {
+		fields["sort"] = e.Sort
+	}
+	res := tx.WithContext(ctx).Model(e).
+		Where("id = ? AND project_id = ? AND NOT is_builtin", e.ID, *e.ProjectID).
+		Clauses(clause.Returning{}).Updates(fields)
+	if res.Error == nil && res.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return res.Error
 }
 
 func (m *Model) VariantHasStockMovement(ctx context.Context, projectID, variantID string) (exists bool, err error) {

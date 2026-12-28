@@ -48,12 +48,10 @@
     {{if r.Synced}}{{slotState = "synced"}}
     {{else if r.Stale}}{{slotState = "stale"}}
     {{else if r.Draft != ""}}{{slotState = "draft"}}{{end}}
-    {{slotLabel := slotKey(r.Path)}}
-    {{kindLabel := slotKindKey(r.Kind)}}
     <section class="l10n-row" :data-l10n-state="slotState">
-        <div class="l10n-row-field" :title='t(kindLabel, r.Kind)'>
+        <div class="l10n-row-field" :title='t(slotKindKey(r.Kind), r.Kind)'>
             {* 命中中文显示名时只显示名称；未登记的槽位才退回原始路径，两者不并列。 *}
-            <h2 class="card-title">{{t(slotLabel, r.Path)}}</h2>
+            <h2 class="card-title">{{t(slotKey(r.Path), r.Path)}}</h2>
             <div class="l10n-row-badges">
                 <span x-if="r.Missing" x-badge tone="warn" t="l10nStateMiss">缺译</span>
                 <span x-if="r.Stale" x-badge tone="danger" t="l10nStateStale">原文已改</span>

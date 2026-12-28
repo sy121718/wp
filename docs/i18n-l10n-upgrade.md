@@ -144,7 +144,7 @@ CREATE TABLE public.sys_i18n_seed_state (
 
 | 门禁 | 命令 | 基线（2026-12-04 实测） |
 |---|---|---|
-| 词条 key 形态与种子覆盖 | `bash scripts/check-i18n-keys-seeded.sh` | 退出 0；缺词 0、缺基础语言 0、非法 key 0、动态事实待核对 288 处（清单 `/tmp/i18n-keys-missing.txt.unresolved`） |
+| 词条 key 形态与种子覆盖 | `bash scripts/check-i18n-keys-seeded.sh` | 退出 0；缺词 0、缺基础语言 0、非法 key 0。动态事实的复核结果见下文 |
 | 后台模板未 key 化中文行数 | `bash scripts/check-i18n-coverage.sh` | 退出 0；0 行（admin + fragments 合并），与 `scripts/i18n-coverage-baseline.txt` 一致 |
 | 结构摘要（改动前） | `go run ./cmd/schema-digest` | `a200a3d9cfbbcaa1ecab624fe223cd0b7316e433271ed069f5ba0c7e979726bc` / `schema-a200a3d9` |
 | 结构摘要（本批落地后） | `go run ./cmd/schema-digest` | `234d4d06d203f8a486a5d0d6b61755b894be5df25f14654a574b2b8e26611701` / `schema-234d4d06` |
@@ -154,7 +154,22 @@ CREATE TABLE public.sys_i18n_seed_state (
 
 **key 形态基线**：当前全部 key 满足 `^[A-Za-z][A-Za-z0-9]{0,14}$`，无点分、无超 15 字符。新增 key 由 `check-i18n-keys-seeded.sh` 与 `public/test/architecture/lang_seed_test.go` 双向拦截。
 
-**动态事实清单**：`check-i18n-keys-seeded.sh` 把「取词 key 为运行时变量」的位置写到 `$I18N_KEYS_LIST.unresolved`。这份清单是待核对项，不是通过依据；新增动态取词必须同时给出可静态确定的 key 来源或在此说明。
+### 5.1 动态取词复核（2026-12-28）
+
+以下为 137 个调用点的审查结果。相同表达式出现在不同位置时分别统计。重跑 `bash scripts/check-i18n-keys-seeded.sh` 后，默认在 `/tmp/i18n-keys-missing.txt.facts` 生成按来源、文件、行号、表达式排列的明细。无法识别的表达式写入同目录下的 `i18n-keys-missing.txt.unresolved` 并导致检查失败。
+
+| 调用范围 | 处数 | 核对结果 |
+|---|---:|---|
+| 导航面板名 | 6 | 控制器使用导航模块的完整常量，为新建区块提供初始名称。按常量值核对两种语言。 |
+| 画布设备与结账字段 | 4 | 两张设备键表、结账字段目录的已选和可选两处读取。核对词库及宿主 `editor_texts.html` 的下发列表。 |
+| 工程设置、导航来源 | 4 | 删除未由真实请求提供的三个错误字段及模板插槽，失败在提交表单内显示。导航来源由类型选择静态译名，删除无消费的标题键传递。 |
+| 领域标签、资源标题与消息字段 | 64 | 状态、动作、渠道配置、报表列、页面语言和后台资源等字段，按声明和默认数据核对。运营自定义资源标题仍由运行期提供。 |
+| 具名文案、回执、客户徽标 | 41 | 35 处同对象的 Key 与 Fallback，4 处带统一失败或成功兜底的回执，2 处复用块标签入参。保留状态、提示与参数对应关系。 |
+| 库存变动原因 | 7 | 核对内置原因的 SQL 种子与双语词库。自定义原因是工程内的运营内容，新建、改名与两种语言写入同事务，提交后刷新缓存。 |
+| 翻译槽位 | 4 | 核对路径与类型映射，未登记时返回原始路径或类型。 |
+| 其他业务目录与消息 | 7 | 两处邮件与 Webhook 历史消息、一处画布桥词表、一处暂停原因、一处抓取规则、一处支付驱动说明、一处单据更正字段。 |
+
+其中 10 处可静态核验、4 处删除、123 处保留运行期取词。静态检查能验证源代码中的键和声明，无法枚举历史消息载荷、实际部署库中的自定义名称及额外语种。库存原因的双语写入、读取与回滚可运行 `go test ./public/test/inventory/feature -run TestReasonTranslationsRollbackTogether -count=1` 验证。
 
 ## 6. 未覆盖与待实施
 
