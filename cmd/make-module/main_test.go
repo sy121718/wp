@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"go/parser"
 	"go/token"
 	json "go_wp/pkg/jsonx"
@@ -223,39 +224,50 @@ func TestGeneratedI18nKeysShortAndPaired(t *testing.T) {
 }
 
 func TestScaffoldGeneratedModuleCompiles(t *testing.T) {
-	root, err := repoRoot()
+	repo, err := repoRoot()
 	if err != nil {
 		t.Fatal(err)
 	}
-	modName := "mkmodt"
-	opts := options{name: modName, pascal: "Mkmodt", display: "编译验证"}
-	modDir := filepath.Join(root, "internal", "module", modName)
-	cleanup := []string{
-		modDir,
-		filepath.Join(root, "internal", "templates", "admin", modName),
-		filepath.Join(root, "public", "schema", "tables", modName+"_items.sql"),
-		filepath.Join(root, "public", "lang", "zh-CN", modName+".json"),
-		filepath.Join(root, "public", "lang", "en-US", modName+".json"),
-		filepath.Join(root, "public", "test", modName),
-	}
-	t.Cleanup(func() {
-		for _, p := range cleanup {
-			_ = os.RemoveAll(p)
-		}
-	})
+	root := t.TempDir()
+	opts := options{name: "mkmodt", pascal: "Mkmodt", display: "编译验证"}
 	if err := scaffold(root, opts); err != nil {
 		t.Fatalf("scaffold: %v", err)
 	}
-	cmd := exec.Command("go", "build", "./internal/module/"+modName+"/...")
-	cmd.Dir = root
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("生成模块无法编译: %v\n%s", err, out)
+
+	// 脚手架固定生成 go_wp 下的导入路径。临时工作区把两个生成目录作为独立模块，
+	// 复用仓库的真实依赖和本地替换，避免在源码目录生成、清理同名文件。
+	mod, err := os.ReadFile(filepath.Join(repo, "go.mod"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	testCmd := exec.Command("go", "test", "-c", "-o", filepath.Join(t.TempDir(), "rls.test"), "./public/test/"+modName+"/...")
-	testCmd.Dir = root
-	if out, err := testCmd.CombinedOutput(); err != nil {
-		t.Fatalf("生成的 RLS 测试无法编译: %v\n%s", err, out)
+	version := regexp.MustCompile(`(?m)^go [^\s]+`).FindString(string(mod))
+	if version == "" {
+		t.Fatal("go.mod 缺少 Go 版本")
 	}
+	module := "./internal/module/" + opts.name
+	rls := "./public/test/" + opts.name
+	for _, dir := range []string{module, rls} {
+		body := "module go_wp/" + strings.TrimPrefix(dir, "./") + "\n" + version + "\n"
+		if err := os.WriteFile(filepath.Join(root, dir, "go.mod"), []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	work := filepath.Join(root, "go.work")
+	body := fmt.Sprintf("%s\nuse (\n%q\n%s\n%s\n)\n", version, repo, module, rls)
+	if err := os.WriteFile(work, []byte(body), 0600); err != nil {
+		t.Fatal(err)
+	}
+	run := func(args ...string) {
+		t.Helper()
+		cmd := exec.CommandContext(t.Context(), "go", args...)
+		cmd.Dir = root
+		cmd.Env = append(cmd.Environ(), "GOWORK="+work)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("go %s 失败: %v\n%s", strings.Join(args, " "), err, out)
+		}
+	}
+	run("build", module+"/...")
+	run("test", "-c", "-o", filepath.Join(root, "rls.test"), rls+"/...")
 }
 
 func TestModuleNameValidation(t *testing.T) {
