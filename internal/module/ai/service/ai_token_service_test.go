@@ -207,7 +207,7 @@ func TestTokenVerifyFailsClosed(t *testing.T) {
 	}
 
 	created := createToken(t, svc, "待撤销", []string{"order:list"}, "")
-	if err := svc.Revoke(context.Background(), created.Item.ID, 0); err != nil {
+	if err := svc.Revoke(context.Background(), created.Item.ID, testUserID); err != nil {
 		t.Fatalf("撤销失败：%v", err)
 	}
 	if _, err := svc.Verify(context.Background(), created.Token); err == nil ||
@@ -220,10 +220,10 @@ func TestTokenRevokeIsIdempotentByStatus(t *testing.T) {
 	svc, m := newTokenService(t)
 	created := createToken(t, svc, "撤销两次", []string{"order:list"}, "")
 
-	if err := svc.Revoke(context.Background(), created.Item.ID, 0); err != nil {
+	if err := svc.Revoke(context.Background(), created.Item.ID, testUserID); err != nil {
 		t.Fatalf("首次撤销失败：%v", err)
 	}
-	err := svc.Revoke(context.Background(), created.Item.ID, 0)
+	err := svc.Revoke(context.Background(), created.Item.ID, testUserID)
 	if err == nil || err.Error() != aienums.ErrTokenNotFound {
 		t.Fatalf("重复撤销应为 %q（它已经不是启用的了），实际 %v", aienums.ErrTokenNotFound, err)
 	}
@@ -324,5 +324,51 @@ func TestTokenRowsFilterAndRevokeEligibility(t *testing.T) {
 	rows, has = aiservice.TokenRows(items, true)
 	if !has || len(rows) != 2 || rows[1].ID != 3 {
 		t.Fatalf("隐藏已撤销记录不能丢失清理资格：%+v", rows)
+	}
+}
+
+func TestTokenRevokeOwnerScope(t *testing.T) {
+	svc, _ := newTokenService(t)
+	created := createToken(t, svc, "本人令牌", []string{"order:list"}, "")
+	for _, id := range []int64{0, -1} {
+		if _, err := svc.RevokeWithFact(t.Context(), created.Item.ID, id, true); err == nil || err.Error() != aienums.ErrUserRequired {
+			t.Fatalf("缺失身份不应按超管撤销，实际 %v", err)
+		}
+		if _, err := svc.List(t.Context(), &aidto.TokenListReq{UserID: id, All: true}); err == nil || err.Error() != aienums.ErrUserRequired {
+			t.Fatalf("缺失身份不应查看全站，实际 %v", err)
+		}
+		if _, err := svc.PurgeRevoked(t.Context(), &aidto.TokenPurgeReq{UserID: id, All: true}); err == nil || err.Error() != aienums.ErrUserRequired {
+			t.Fatalf("缺失身份不应清理全站，实际 %v", err)
+		}
+	}
+	if err := svc.Revoke(t.Context(), created.Item.ID, testUserID+1); err == nil || err.Error() != aienums.ErrTokenNotFound {
+		t.Fatalf("非本人令牌应返回未找到，实际 %v", err)
+	}
+	got, err := svc.RevokeWithFact(t.Context(), created.Item.ID, testUserID, false)
+	if err != nil || got.ID != created.Item.ID || got.UserID != testUserID || got.Status != int16(aienums.TokenStatusRevoked) || got.RevokedTime == nil {
+		t.Fatalf("本人撤销失败或未拿到撤销后的状态 %v", err)
+	}
+}
+
+func TestTokenConcurrentRevoke(t *testing.T) {
+	svc, _ := newTokenService(t)
+	created := createToken(t, svc, "并发撤销", []string{"order:list"}, "")
+	results := make(chan error, 2)
+	for _, id := range []int64{testUserID, testUserID + 1} {
+		go func() {
+			_, err := svc.RevokeWithFact(t.Context(), created.Item.ID, id, id != testUserID)
+			results <- err
+		}()
+	}
+	success := 0
+	for range 2 {
+		if err := <-results; err == nil {
+			success++
+		} else if err.Error() != aienums.ErrTokenNotFound {
+			t.Fatal(err)
+		}
+	}
+	if success != 1 {
+		t.Fatalf("并发撤销只能成功一次，实际 %d 次", success)
 	}
 }

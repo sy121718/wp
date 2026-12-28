@@ -398,7 +398,7 @@ func (s *AccessTokenService) Create(ctx context.Context, req *aidto.TokenCreateR
 }
 
 func (s *AccessTokenService) List(ctx context.Context, req *aidto.TokenListReq) ([]aidto.TokenItem, error) {
-	if req == nil {
+	if req == nil || req.UserID <= 0 {
 		return nil, aienums.Err(aienums.ErrUserRequired)
 	}
 	limit := req.Limit
@@ -411,8 +411,6 @@ func (s *AccessTokenService) List(ctx context.Context, req *aidto.TokenListReq) 
 	owner := req.UserID
 	if req.All {
 		owner = 0
-	} else if owner <= 0 {
-		return nil, aienums.Err(aienums.ErrUserRequired)
 	}
 	rows, err := s.tokens.List(ctx, owner, limit)
 	if err != nil {
@@ -450,60 +448,34 @@ func TokenRow(it aidto.TokenItem) aidto.TokenRow {
 }
 
 func (s *AccessTokenService) Revoke(ctx context.Context, id int64, ownerID int64) error {
-	_, err := s.RevokeWithFact(ctx, id, ownerID)
+	_, err := s.RevokeWithFact(ctx, id, ownerID, false)
 	return err
 }
 
-// RevokeWithFact 吊销一把令牌，并把**吊销之后**的事实交回调用方。
-//
-// 页面按 id 就地换掉那一行，需要的是 status / revokedTime；让前端拿旧状态去猜不行。
-// 所以：原子 UPDATE（status=active → revoked，同时写 revoked_time）→ 按 id 精确回读。
-//
-// 为什么回读不翻列表：List(limit) 有上限，被撤销的那把可能排在 limit 之外，
-// 于是页面拿到空 item 却以为撤销成功。按 id 取一次就没有这个悬空。
-// 并发两次撤销时后一次 UPDATE 命中 0 行，仍然按「不存在」打回。
 // PurgeRevoked 清理已撤销令牌：非超管只能清自己的，超管可清全站。
 // 返回实际删除行数，调用方据此给一句「已清理 N 把」。
 func (s *AccessTokenService) PurgeRevoked(ctx context.Context, req *aidto.TokenPurgeReq) (int64, error) {
-	if req == nil {
+	if req == nil || req.UserID <= 0 {
 		return 0, aienums.Err(aienums.ErrUserRequired)
 	}
 	owner := req.UserID
 	if req.All {
 		owner = 0
-	} else if owner <= 0 {
-		return 0, aienums.Err(aienums.ErrUserRequired)
 	}
 	return s.tokens.PurgeRevoked(ctx, owner)
 }
 
-func (s *AccessTokenService) RevokeWithFact(ctx context.Context, id int64, ownerID int64) (aidto.TokenItem, error) {
-	if id <= 0 {
-		return aidto.TokenItem{}, aienums.Err(aienums.ErrTokenNotFound)
+// RevokeWithFact 保留真实操作人，跨账号权限只能由入口核验超管会话后明确传入。
+func (s *AccessTokenService) RevokeWithFact(ctx context.Context, id, actorID int64, all bool) (aidto.TokenItem, error) {
+	if actorID <= 0 {
+		return aidto.TokenItem{}, aienums.Err(aienums.ErrUserRequired)
 	}
-	if ownerID > 0 {
-		row, err := s.tokens.FindByID(ctx, id)
-		if err != nil {
-			return aidto.TokenItem{}, err
-		}
-		if row == nil || row.UserID != ownerID {
-			return aidto.TokenItem{}, aienums.Err(aienums.ErrTokenNotFound)
-		}
-	}
-	n, err := s.tokens.Revoke(ctx, id)
-	if err != nil {
-		return aidto.TokenItem{}, err
-	}
-	if n == 0 {
-		return aidto.TokenItem{}, aienums.Err(aienums.ErrTokenNotFound)
-	}
-	row, err := s.tokens.FindByID(ctx, id)
+	row, err := s.tokens.Revoke(ctx, id, actorID, all)
 	if err != nil {
 		return aidto.TokenItem{}, err
 	}
 	if row == nil {
-		// UPDATE 命中却读不回来：这是数据层异常，不是「已成功」。
-		return aidto.TokenItem{}, aienums.Err(aienums.ErrInternal)
+		return aidto.TokenItem{}, aienums.Err(aienums.ErrTokenNotFound)
 	}
 	return tokenItemOf(row), nil
 }

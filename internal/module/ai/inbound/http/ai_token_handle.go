@@ -112,17 +112,10 @@ func (h *TokenHandle) createWithRows(c *web.Ctx, body *aidto.TokenCreateReq, min
 // 普通管理员只能撤销自己的令牌；超管可撤销任意令牌。共享页能看到全站令牌，
 // 但撤销权仍按「本人 / 超管」收口，避免把查看页变成越权入口。
 func (h *TokenHandle) Revoke(c *web.Ctx) (any, error) {
-	ownerID := userID(c)
-	if ownerID <= 0 {
+	actorID := userID(c)
+	if actorID <= 0 {
 		return nil, aienums.Err(aienums.ErrUserRequired)
 	}
-	if isTokenSuperAdmin(c) {
-		ownerID = 0
-	}
-	return h.revokeWithOwner(c, ownerID)
-}
-
-func (h *TokenHandle) revokeWithOwner(c *web.Ctx, ownerID int64) (any, error) {
 	if h.svc == nil {
 		return nil, aienums.Err(aienums.ErrInternal)
 	}
@@ -130,7 +123,7 @@ func (h *TokenHandle) revokeWithOwner(c *web.Ctx, ownerID int64) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	item, err := h.svc.RevokeWithFact(c.Context(), body.ID, ownerID)
+	item, err := h.svc.RevokeWithFact(c.Context(), body.ID, actorID, isTokenSuperAdmin(c))
 	if err != nil {
 		return nil, err
 	}

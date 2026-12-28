@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 const tableNameAIAccessToken = "ai_access_token"
@@ -127,32 +128,21 @@ func (m *AccessTokenModel) List(ctx context.Context, userID int64, limit int) (r
 	return rows, err
 }
 
-// FindByID 按主键读一把令牌（含已撤销的）。
-//
-// 撤销后要把"吊销之后的事实"交回前端，不能靠 List(limit) 去翻 —— 那把令牌可能
-// 排在第 limit 之外，于是页面拿到空 item 却以为成功。这里按 id 精确取。
-func (m *AccessTokenModel) FindByID(ctx context.Context, id int64) (*AIAccessTokenEntity, error) {
-	if id <= 0 {
+// Revoke 在一次更新中核对归属和当前状态，返回本次真正撤销的行。
+func (m *AccessTokenModel) Revoke(ctx context.Context, id, actorID int64, all bool) (*AIAccessTokenEntity, error) {
+	if id <= 0 || actorID <= 0 {
 		return nil, nil
 	}
 	var row AIAccessTokenEntity
-	err := m.tokens(ctx).Where("id = ?", id).Take(&row).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
+	q := m.db.WithContext(ctx).Model(&row).Where("id = ? AND status = ?", id, tokenStatusActive)
+	if !all {
+		q = q.Where("user_id = ?", actorID)
 	}
-	if err != nil {
-		return nil, err
+	res := q.Clauses(clause.Returning{}).Updates(map[string]any{"status": tokenStatusRevoked, "revoked_time": time.Now()})
+	if res.Error != nil || res.RowsAffected == 0 {
+		return nil, res.Error
 	}
 	return &row, nil
-}
-
-func (m *AccessTokenModel) Revoke(ctx context.Context, id int64) (int64, error) {
-	if id <= 0 {
-		return 0, nil
-	}
-	res := m.tokens(ctx).Where("id = ? AND status = ?", id, tokenStatusActive).
-		Updates(map[string]any{"status": tokenStatusRevoked, "revoked_time": time.Now()})
-	return res.RowsAffected, res.Error
 }
 
 // PurgeRevoked 物理删除已撤销的令牌：撤销行留着的唯一用途是「可审计」，
