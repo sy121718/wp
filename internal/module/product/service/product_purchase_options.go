@@ -57,7 +57,7 @@ func (s *Service) purchaseOptions(ctx context.Context, req *productdto.PurchaseO
 				return productenums.Err(productenums.ErrNotFound)
 			}
 		}
-		out = &productdto.PurchaseOptionsResp{Currency: i18n.GetDefaultCurrency(), ProjectID: req.ProjectID, ProductID: parent.ID, VariantID: req.VariantID, MinimumQuantity: 1, Rules: []productdto.PurchaseRuleFact{}, Items: []productdto.PurchaseItemFact{}}
+		out = &productdto.PurchaseOptionsResp{Currency: i18n.GetDefaultCurrency(), ProjectID: req.ProjectID, ProductID: parent.ID, VariantID: req.VariantID, MinimumQuantity: 1, Rules: []productdto.PurchaseRuleResp{}, Items: []productdto.PurchaseItemResp{}}
 		cfg := purchaseBundleConfig{Pricing: "fixed"}
 		if len(parent.BundleConfig) > 0 && json.Unmarshal(parent.BundleConfig, &cfg) != nil {
 			return productenums.Err(productenums.ErrInvalidParam)
@@ -119,7 +119,7 @@ func (s *Service) purchaseOptions(ctx context.Context, req *productdto.PurchaseO
 			if child == nil || eligible && child.Status != productenums.StatusPublished {
 				return productenums.Err(productenums.ErrBundleItemBad)
 			}
-			fact := productdto.PurchaseItemFact{ID: item.ID, ProductID: child.ID, Name: child.Name, MinimumQuantity: item.MinQty, DefaultQuantity: item.DefaultQty, ExtraPrice: item.ExtraPriceCents}
+			fact := productdto.PurchaseItemResp{ID: item.ID, ProductID: child.ID, Name: child.Name, MinimumQuantity: item.MinQty, DefaultQuantity: item.DefaultQty, ExtraPrice: item.ExtraPriceCents}
 			if item.MaxQty != nil {
 				fact.MaximumQuantity = *item.MaxQty
 			}
@@ -148,7 +148,7 @@ func (s *Service) purchaseOptions(ctx context.Context, req *productdto.PurchaseO
 				if strings.TrimSpace(label) == "" {
 					label = v.ID
 				}
-				fact.Choices = append(fact.Choices, productdto.PurchaseChoiceFact{VariantID: v.ID, Label: label, Price: price, Allowed: containsString(allowed, v.ID), Default: ptrStr(item.DefaultVariantID) == v.ID})
+				fact.Choices = append(fact.Choices, productdto.PurchaseChoiceResp{VariantID: v.ID, Label: label, Price: price, Allowed: containsString(allowed, v.ID), Default: ptrStr(item.DefaultVariantID) == v.ID})
 			}
 			if len(fact.Choices) > 0 && item.DefaultVariantID == nil {
 				fact.Choices[0].Default = true
@@ -159,8 +159,8 @@ func (s *Service) purchaseOptions(ctx context.Context, req *productdto.PurchaseO
 	})
 	return
 }
-func purchaseRuleFact(r *productmodel.PurchaseRuleEntity, v *productmodel.PurchaseVariantRow) (productdto.PurchaseRuleFact, error) {
-	out := productdto.PurchaseRuleFact{MinimumQuantity: 1, Kind: "fixed", Tiers: []productdto.PurchaseTierFact{}}
+func purchaseRuleFact(r *productmodel.PurchaseRuleEntity, v *productmodel.PurchaseVariantRow) (productdto.PurchaseRuleResp, error) {
+	out := productdto.PurchaseRuleResp{MinimumQuantity: 1, Kind: "fixed", Tiers: []productdto.PurchaseTierResp{}}
 	base := int64(0)
 	if v != nil {
 		var ok bool
@@ -184,7 +184,7 @@ func purchaseRuleFact(r *productmodel.PurchaseRuleEntity, v *productmodel.Purcha
 		if e != nil {
 			return out, e
 		}
-		out.Tiers = append(out.Tiers, productdto.PurchaseTierFact{MinimumQuantity: t.MinimumQuantity, UnitPrice: price, PercentOff: t.PercentOff})
+		out.Tiers = append(out.Tiers, productdto.PurchaseTierResp{MinimumQuantity: t.MinimumQuantity, UnitPrice: price, PercentOff: t.PercentOff})
 		out.PercentTiers = append(out.PercentTiers, t.PercentOff)
 	}
 	return out, nil

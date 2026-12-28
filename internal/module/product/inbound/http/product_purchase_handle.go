@@ -7,7 +7,7 @@ import (
 )
 
 func (h *ProductHandle) PurchaseRules(c *web.Ctx) (any, error) {
-	req, err := binding.Query[productdto.PurchaseRuleQuery](c)
+	req, err := binding.Query[productdto.PurchaseRuleQueryReq](c)
 	if err != nil {
 		return nil, err
 	}

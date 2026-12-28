@@ -40,7 +40,7 @@ type PurchaseOptionsReq struct {
 	VariantID string `form:"variantId"`
 }
 
-type PurchaseRuleQuery struct {
+type PurchaseRuleQueryReq struct {
 	ProjectID string `form:"project"`
 	ProductID string `form:"productId" binding:"required,uuid"`
 }

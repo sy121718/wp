@@ -1,23 +1,23 @@
 package productdto
 
-// PurchaseTierFact 是服务端计算好的档位价格，模板只负责显示。
-type PurchaseTierFact struct {
+// PurchaseTierResp 是服务端计算好的档位价格，模板只负责显示。
+type PurchaseTierResp struct {
 	PercentOff      int   `json:"percentOff"`
 	MinimumQuantity int   `json:"minimumQuantity"`
 	UnitPrice       int64 `json:"unitPrice"`
 }
 
-type PurchaseRuleFact struct {
+type PurchaseRuleResp struct {
 	VariantName     string             `json:"variantName"`
 	ID              string             `json:"id"`
 	VariantID       string             `json:"variantId"`
 	MinimumQuantity int                `json:"minimumQuantity"`
 	Kind            string             `json:"kind"`
-	Tiers           []PurchaseTierFact `json:"tiers"`
+	Tiers           []PurchaseTierResp `json:"tiers"`
 	PercentTiers    []int              `json:"percentTiers,omitempty"`
 }
 
-type PurchaseSelectionFact struct {
+type PurchaseSelectionResp struct {
 	ItemID       string `json:"itemId"`
 	ProductID    string `json:"productId"`
 	VariantID    string `json:"variantId"`
@@ -29,8 +29,8 @@ type PurchaseSelectionFact struct {
 	ExtraPrice   int64  `json:"extraPrice"`
 }
 
-// PurchaseSnapshot 在订单行冻结本次实际价格、规则依据与每套选择，售后不回读新配置。
-type PurchaseSnapshot struct {
+// PurchaseSnapshotResp 在订单行冻结本次实际价格、规则依据与每套选择，售后不回读新配置。
+type PurchaseSnapshotResp struct {
 	CategoryIDs           []string                `json:"categoryIds,omitempty"`
 	CompositionSource     string                  `json:"compositionSource,omitempty"`
 	CompositionReason     string                  `json:"compositionReason,omitempty"`
@@ -47,10 +47,10 @@ type PurchaseSnapshot struct {
 	PricingMode           string                  `json:"pricingMode,omitempty"`
 	DiscountPercent       int                     `json:"discountPercent,omitempty"`
 	ExtraPrice            int64                   `json:"extraPrice"`
-	Selections            []PurchaseSelectionFact `json:"selections,omitempty"`
+	Selections            []PurchaseSelectionResp `json:"selections,omitempty"`
 }
 
-type PurchaseChoiceFact struct {
+type PurchaseChoiceResp struct {
 	Allowed   bool
 	VariantID string
 	Label     string
@@ -58,7 +58,7 @@ type PurchaseChoiceFact struct {
 	Default   bool
 }
 
-type PurchaseItemFact struct {
+type PurchaseItemResp struct {
 	ID              string
 	ProductID       string
 	Name            string
@@ -66,7 +66,7 @@ type PurchaseItemFact struct {
 	MaximumQuantity int
 	DefaultQuantity int
 	ExtraPrice      int64
-	Choices         []PurchaseChoiceFact
+	Choices         []PurchaseChoiceResp
 }
 
 type PurchaseOptionsResp struct {
@@ -75,8 +75,8 @@ type PurchaseOptionsResp struct {
 	ProductID            string
 	VariantID            string
 	MinimumQuantity      int
-	Rules                []PurchaseRuleFact
-	Items                []PurchaseItemFact
+	Rules                []PurchaseRuleResp
+	Items                []PurchaseItemResp
 	MinimumTotalQuantity int
 	MaximumTotalQuantity int
 	PricingMode          string

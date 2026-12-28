@@ -519,7 +519,7 @@ func TestPublishedPurchaseAdminBrowser(t *testing.T) {
 	}
 	var standard, manual bool
 	for _, item := range detail.Items {
-		var snapshot productdto.PurchaseSnapshot
+		var snapshot productdto.PurchaseSnapshotResp
 		if err = json.Unmarshal(item.PurchaseSnapshot, &snapshot); err != nil {
 			t.Fatal(err)
 		}

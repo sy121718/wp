@@ -459,7 +459,7 @@ export interface AttachmentResp {
 export interface CartItem {
     lineId: string;
     selections?: Array<PurchaseSelectionReq>;
-    purchase: PurchaseSnapshot;
+    purchase: PurchaseSnapshotResp;
     minimumQuantity: number;
     variantId: string;
     productId: string;
@@ -884,7 +884,7 @@ export interface PurchaseSelectionReq {
     quantity: number;
 }
 
-export interface PurchaseSnapshot {
+export interface PurchaseSnapshotResp {
     categoryIds?: Array<string>;
     compositionSource?: string;
     compositionReason?: string;
@@ -901,7 +901,7 @@ export interface PurchaseSnapshot {
     pricingMode?: string;
     discountPercent?: number;
     extraPrice: number;
-    selections?: Array<PurchaseSelectionFact>;
+    selections?: Array<PurchaseSelectionResp>;
 }
 
 export interface Item {
@@ -1019,7 +1019,7 @@ export interface SKULineReq {
     qty: number;
 }
 
-export interface PurchaseSelectionFact {
+export interface PurchaseSelectionResp {
     itemId: string;
     productId: string;
     variantId: string;

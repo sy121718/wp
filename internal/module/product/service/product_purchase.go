@@ -266,7 +266,7 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 			if err != nil {
 				return nil, err
 			}
-			fact := productdto.PurchaseSnapshot{Version: 1, BaseUnitPrice: base, MinimumQuantity: 1, CategoryIDs: catIDs}
+			fact := productdto.PurchaseSnapshotResp{Version: 1, BaseUnitPrice: base, MinimumQuantity: 1, CategoryIDs: catIDs}
 			cfg := purchaseBundleConfig{Pricing: "fixed"}
 			if len(p.BundleConfig) > 0 && json.Unmarshal(p.BundleConfig, &cfg) != nil {
 				return nil, productenums.Err(productenums.ErrInvalidParam)
@@ -463,7 +463,7 @@ func purchaseTierPrice(base int64, qty int, r *productmodel.PurchaseRuleEntity) 
 }
 
 type bundleQuote struct {
-	facts       []productdto.PurchaseSelectionFact
+	facts       []productdto.PurchaseSelectionResp
 	skus        []productcontract.SKUVariantLine
 	base, extra int64
 }
@@ -545,7 +545,7 @@ func quoteBundleSelections(line productcontract.PurchaseLineReq, items []*produc
 				return out, bad()
 			}
 			out.extra += extra
-			out.facts = append(out.facts, productdto.PurchaseSelectionFact{ItemID: item.ID, ProductID: p.ID, VariantID: v.ID, ProductName: p.Name, VariantLabel: variantOptionLabel(v.OptionValues), SKU: v.SKUCode, Quantity: c.Quantity, UnitPrice: price, ExtraPrice: extra})
+			out.facts = append(out.facts, productdto.PurchaseSelectionResp{ItemID: item.ID, ProductID: p.ID, VariantID: v.ID, ProductName: p.Name, VariantLabel: variantOptionLabel(v.OptionValues), SKU: v.SKUCode, Quantity: c.Quantity, UnitPrice: price, ExtraPrice: extra})
 			skuLines := purchaseSKULines(v)
 			if len(skuLines) == 0 {
 				return out, productenums.Err(productenums.ErrPublishSKUMissing)

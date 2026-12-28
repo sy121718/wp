@@ -8,7 +8,7 @@ import (
 
 type PurchaseSelectionReq = productdto.PurchaseSelectionReq
 type PurchaseLineReq = productdto.PurchaseLineReq
-type PurchaseSnapshot = productdto.PurchaseSnapshot
+type PurchaseSnapshot = productdto.PurchaseSnapshotResp
 
 type PurchaseScope struct {
 	ProjectID        string
