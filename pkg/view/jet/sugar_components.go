@@ -52,6 +52,7 @@ func AdminSugarRegistry() *engine.SugarRegistry {
 				}
 				defs[i].BodyBoundaryAttrs = []string{"data-write-host", "data-widget"}
 			case "x-drawer-trigger":
+				defs[i].ImplicitFixed = true
 				bindResourceControl(&defs[i], "src", "GET", "label", "iconName")
 				for _, name := range []string{"data-drawer-open", "data-drawer-title", "data-drawer-size", "data-drawer-src"} {
 					defs[i].Forbidden[name] = "抽屉属性由组件统一生成"

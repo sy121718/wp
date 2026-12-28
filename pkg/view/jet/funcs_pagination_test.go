@@ -12,7 +12,7 @@ import (
 func TestPaginationGlobalsAreRegisteredByInjectGlobals(t *testing.T) {
 	set := memSet(t, map[string]string{"probe/probe.html": "x"})
 	injectGlobals(set)
-	for _, name := range []string{"sprintf", "queryURL", "withQuery", "paginationProps"} {
+	for _, name := range []string{"sprintf", "queryArgs", "queryURL", "withQuery", "paginationProps"} {
 		if _, ok := set.LookupGlobal(name); !ok {
 			t.Fatalf("全局 %q 未被 injectGlobals 注册 —— 模板里会渲染成函数地址而不是调用结果", name)
 		}
@@ -168,6 +168,24 @@ func TestNoPagingCalculationInJet(t *testing.T) {
 	for _, name := range []string{"pageNumbers", "pager", "catalogPaginationProps"} {
 		if _, ok := set.LookupGlobal(name); ok {
 			t.Fatalf("Jet 不再派生分页 %s", name)
+		}
+	}
+}
+
+func TestQueryArgsReuseInTemplate(t *testing.T) {
+	out, err := p0plusRenderData(t, `{{args := queryArgs("project", .Project, "orderId", .ID)}}
+<a :href='queryURL("/a?x=1#part", args, "project", "B+")'>A</a>
+<a :href='queryURL("/b", args)'>B</a>
+<a :href='queryURL(.Bad, args)'>C</a>`, map[string]any{"Project": "A &/#", "ID": int64(42), "Bad": "javascript:alert(1)"})
+	want := `<a href="/a?x=1&amp;project=A+%26%2F%23&amp;orderId=42&amp;project=B%2B#part">A</a>
+<a href="/b?project=A+%26%2F%23&amp;orderId=42">B</a>
+<a href="#">C</a>`
+	if err != nil || strings.TrimSpace(out) != want {
+		t.Fatalf("参数复用得到 %q %v", out, err)
+	}
+	for _, args := range []string{`"key"`, `1, "v"`, `.Map`} {
+		if _, err := p0plusRenderData(t, `{{queryURL("/a", queryArgs(`+args+`))}}`, map[string]any{"Map": map[string]string{"x": "1"}}); err == nil {
+			t.Errorf("应拒绝 %s", args)
 		}
 	}
 }

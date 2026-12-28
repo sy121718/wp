@@ -736,3 +736,32 @@ func TestResourceActionBodyNestedHostBoundary(t *testing.T) {
 		t.Fatalf("边界结束后的直属重复钩子应精准报第 6 行 data-write-status，实际: %v", err)
 	}
 }
+
+func TestDrawerTriggerDefaults(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}))
+	for _, attrs := range []string{`type="button" class="btn btn-sm" t:title="act|提交"`, `type="button"`, ``} {
+		tpl, err := set.Parse("probe.html", `<button x-drawer-trigger src="/edit" t="act" `+attrs+`>提交</button>`)
+		if err != nil {
+			t.Error(err)
+			continue
+		}
+		vars := engine.VarMap{}
+		vars.Set("resource", func(u, m string) *view.Resource { return &view.Resource{URL: u, Title: "编辑", Icon: "edit"} })
+		vars.Set("t", func(k, f string) string { return f })
+		vars.Set("icon", func(k string) string { return "ICON-" + k })
+		var out strings.Builder
+		if err = tpl.Execute(&out, vars, nil); err != nil {
+			t.Error(err)
+		}
+		want := `<button type="button" class="btn btn-sm" data-drawer-open data-drawer-title="提交" data-drawer-src="/edit">ICON-edit提交</button>`
+		if strings.TrimSpace(out.String()) != want {
+			t.Errorf("额外属性 %q 渲染不符 %s", attrs, out.String())
+		}
+	}
+
+	for _, attr := range []string{`type="submit"`, `type="reset"`, `:type=".Type"`, `type="button" type="button"`, `t:type="act|提交"`} {
+		if _, err := ExpandAdminSugar("bad.html", `<button x-drawer-trigger src="/edit" `+attr+`></button>`); err == nil {
+			t.Errorf("应拒绝 %s", attr)
+		}
+	}
+}

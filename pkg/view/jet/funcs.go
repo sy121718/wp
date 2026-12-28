@@ -47,6 +47,7 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("percentChange", percentChange)
 	set.AddGlobal("ratioPercent", ratioPercent)
 	set.AddGlobal("sprintf", sprintf)
+	set.AddGlobal("queryArgs", pagination.NewQueryArgs)
 	set.AddGlobal("queryURL", queryURL)
 	set.AddGlobal("withQuery", withQuery)
 	set.AddGlobal("pageBase", pageBase)
