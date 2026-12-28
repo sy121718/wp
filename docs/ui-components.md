@@ -1014,6 +1014,12 @@ Jet 按照 [筛选部件](../pkg/view/ui/templates/admin/partials/filter_control
 
 分段控件用空值表示默认项，移除已选标签时会选回该项。公共摘要的清空链接沿用表单内的 `<a x-filter-reset :href='queryURL(base, "project", selectedProject)' :active="true"></a>`，需要保留的工程或站点由模板写入重置地址。
 
+### 切换工程时清除依赖条件
+
+在同一张 GET 表单中，切换工程后，原工程的站点、分类等 ID 可能已经失效。用表单字段名成对声明依赖关系。例如[重定向列表](../internal/templates/admin/page/page_redirects.html)使用 `data-auto-filter data-filter-scope="project" data-filter-dependent="siteId"`。多个依赖字段用空格分隔，见[订单概览](../internal/templates/admin/order/components/order_settlement_filter.html)的 `paymentMethod utmSource`。
+
+公共脚本仅在范围值变化时从提交参数中移除这些字段。保留工程内其他筛选条件时，重置地址由模板显式指定。服务端仍逐次校验工程与站点归属。需要在禁用脚本时也独立切换工程的页面，可像[礼品卡](../internal/templates/admin/giftcard/giftcards.html)一样分开两个 GET 表单。
+
 ## 11. 设计系统尺寸档位、新增原生控件块与离线展示页
 
 ### 11.1 三档控件高度与交互边框令牌
