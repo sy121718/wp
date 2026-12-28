@@ -30,7 +30,16 @@ func newUnitService(t *testing.T) *pubservice.Service {
 	if err := db.Exec("INSERT INTO sites(id,project_id,code,name) VALUES(?,?,'main','主站')", siteID, projectID).Error; err != nil {
 		t.Fatal(err)
 	}
-	return pubservice.NewService(db)
+	svc := pubservice.NewService(db)
+	seedPage(t, svc, pageID, "/draft")
+	return svc
+}
+
+func seedPage(t *testing.T, svc *pubservice.Service, id, path string) {
+	t.Helper()
+	if err := svc.Model().RouteDB(context.Background()).Exec(`INSERT INTO pages(id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time) VALUES (?, ?, ?, 'home', 'none', ?, '{}'::jsonb, 1, false, NOW(), NOW()) ON CONFLICT (id) DO NOTHING`, id, projectID, siteID, path).Error; err != nil {
+		t.Fatal(err)
+	}
 }
 
 var presentationFixtureSeq atomic.Int64
@@ -49,9 +58,9 @@ func seedPresentationInstance(t *testing.T, svc *pubservice.Service) string {
 			t.Fatalf("准备内容模板失败：%v", err)
 		}
 		if err := db.Exec(`INSERT INTO presentation_instances
-			(id, project_id, entity_type, entity_id, url_path, template_id, create_time, update_time)
-			VALUES (?, ?, 'article', '11111111-1111-1111-1111-1111111111ff', '/presentation-fixture', ?, NOW(), NOW())`,
-			instanceID, projectID, templateID).Error; err != nil {
+			(id, project_id, site_id, entity_type, entity_id, url_path, template_id, create_time, update_time)
+			VALUES (?, ?, ?, 'article', '11111111-1111-1111-1111-1111111111ff', '/presentation-fixture', ?, NOW(), NOW())`,
+			instanceID, projectID, siteID, templateID).Error; err != nil {
 			t.Fatalf("准备展示实例失败：%v", err)
 		}
 	}
@@ -64,9 +73,7 @@ func seedRoute(t *testing.T, svc *pubservice.Service, path, kind string, pageID 
 		ProjectID: projectID, SiteID: siteID, Path: path, RouteKind: kind,
 	}
 	if pageID != nil {
-		if err := svc.Model().RouteDB(context.Background()).Exec(`INSERT INTO pages(id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time) VALUES (?, ?, ?, 'home', 'none', ?, '{}'::jsonb, 1, false, NOW(), NOW()) ON CONFLICT (id) DO NOTHING`, *pageID, projectID, siteID, path).Error; err != nil {
-			t.Fatal(err)
-		}
+		seedPage(t, svc, *pageID, path)
 		p := *pageID
 		row.PageID = &p
 	} else {
@@ -103,7 +110,7 @@ func countReceipts(t *testing.T, svc *pubservice.Service, cond string, args ...a
 
 func mustRoute(t *testing.T, svc *pubservice.Service, path string) *pubmodel.RouteEntity {
 	t.Helper()
-	route, err := svc.Model().GetRoute(context.Background(), projectID, path)
+	route, err := svc.Model().GetRouteForSite(context.Background(), projectID, siteID, path)
 	if err != nil {
 		t.Fatalf("查询路由 %s 失败: %v", path, err)
 	}
@@ -112,7 +119,7 @@ func mustRoute(t *testing.T, svc *pubservice.Service, path string) *pubmodel.Rou
 
 func routeMissing(t *testing.T, svc *pubservice.Service, path string) bool {
 	t.Helper()
-	_, err := svc.Model().GetRoute(context.Background(), projectID, path)
+	_, err := svc.Model().GetRouteForSite(context.Background(), projectID, siteID, path)
 	return err == gorm.ErrRecordNotFound
 }
 

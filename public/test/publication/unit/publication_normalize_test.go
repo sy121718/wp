@@ -24,7 +24,7 @@ func TestPublicationNormalizePathInvalid(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := newUnitService(t)
 			_, err := svc.Activate(context.Background(), &pubdto.ActivateReq{
-				ProjectID: projectID, Path: tc.path, PageID: pageID, ArtifactID: artifactUUID,
+				ProjectID: projectID, SiteID: siteID, Path: tc.path, PageID: pageID, ArtifactID: artifactUUID,
 			})
 			containsErr(t, err, pubenums.ErrInvalidParam)
 			if n := countReceipts(t, svc, "1 = 1"); n != 0 {
@@ -41,7 +41,7 @@ func TestPublicationNormalizePathTrailingSlash(t *testing.T) {
 	t.Run("尾斜杠裁剪", func(t *testing.T) {
 		svc := newUnitService(t)
 		_, err := svc.Activate(context.Background(), &pubdto.ActivateReq{
-			ProjectID: projectID, Path: "/about/", PageID: pageID, ArtifactID: artifactUUID,
+			ProjectID: projectID, SiteID: siteID, Path: "/about/", PageID: pageID, ArtifactID: artifactUUID,
 		})
 		if err != nil {
 			t.Fatalf("激活 /about/ 失败: %v", err)
@@ -56,19 +56,18 @@ func TestPublicationNormalizePathTrailingSlash(t *testing.T) {
 	t.Run("重复分隔符被拒绝", func(t *testing.T) {
 		svc := newUnitService(t)
 
-		if _, err := svc.Activate(context.Background(), &pubdto.ActivateReq{
-			ProjectID: projectID, Path: "/a/b//", PageID: pageID, ArtifactID: artifactUUID,
-		}); err == nil {
-			t.Fatal("含重复分隔符的路径应被拒绝，实际成功")
-		}
-		if !routeMissing(t, svc, "/a/b") && !routeMissing(t, svc, "/a/b//") {
+		_, err := svc.Activate(context.Background(), &pubdto.ActivateReq{
+			ProjectID: projectID, SiteID: siteID, Path: "/a/b//", PageID: pageID, ArtifactID: artifactUUID,
+		})
+		containsErr(t, err, pubenums.ErrInvalidParam)
+		if countRoutes(t, svc, "1 = 1") != 0 {
 			t.Fatal("被拒绝的路径不应留下任何路由行")
 		}
 	})
 	t.Run("根路径保持", func(t *testing.T) {
 		svc := newUnitService(t)
 		if _, err := svc.Activate(context.Background(), &pubdto.ActivateReq{
-			ProjectID: projectID, Path: "/", PageID: pageID, ArtifactID: artifactUUID,
+			ProjectID: projectID, SiteID: siteID, Path: "/", PageID: pageID, ArtifactID: artifactUUID,
 		}); err != nil {
 			t.Fatalf("激活根路径失败: %v", err)
 		}
@@ -95,7 +94,7 @@ func TestPublicationNormalizePathRejected(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := newUnitService(t)
 			_, err := svc.Activate(context.Background(), &pubdto.ActivateReq{
-				ProjectID: projectID, Path: tc.path, PageID: pageID, ArtifactID: artifactUUID,
+				ProjectID: projectID, SiteID: siteID, Path: tc.path, PageID: pageID, ArtifactID: artifactUUID,
 			})
 			containsErr(t, err, pubenums.ErrInvalidParam)
 		})
@@ -105,7 +104,7 @@ func TestPublicationNormalizePathRejected(t *testing.T) {
 func TestPublicationNormalizePathChineseAccepted(t *testing.T) {
 	svc := newUnitService(t)
 	route, err := svc.Activate(context.Background(), &pubdto.ActivateReq{
-		ProjectID: projectID, Path: "/关于我们", PageID: pageID, ArtifactID: artifactUUID,
+		ProjectID: projectID, SiteID: siteID, Path: "/关于我们", PageID: pageID, ArtifactID: artifactUUID,
 	})
 	if err != nil {
 		t.Fatalf("中文路径应被接受: %v", err)

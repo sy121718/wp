@@ -3,7 +3,6 @@ package unit
 import (
 	"context"
 	"fmt"
-	"strings"
 	"sync"
 	"testing"
 
@@ -16,7 +15,7 @@ func TestPublicationActivateFirstTime(t *testing.T) {
 	t.Run("无预留直接激活建立占用", func(t *testing.T) {
 		svc := newUnitService(t)
 		route, err := svc.Activate(context.Background(), &pubdto.ActivateReq{
-			ProjectID: projectID, Path: "/home", PageID: pageID, ArtifactID: artifactUUID,
+			ProjectID: projectID, SiteID: siteID, Path: "/home", PageID: pageID, ArtifactID: artifactUUID,
 		})
 		if err != nil {
 			t.Fatalf("首次激活失败: %v", err)
@@ -38,7 +37,7 @@ func TestPublicationActivateFirstTime(t *testing.T) {
 		svc := newUnitService(t)
 		seedRoute(t, svc, "/draft", pubmodel.RouteReserved, strPtr(pageID), nil)
 		route, err := svc.Activate(context.Background(), &pubdto.ActivateReq{
-			ProjectID: projectID, Path: "/draft", PageID: pageID, ArtifactID: artifactUUID,
+			ProjectID: projectID, SiteID: siteID, Path: "/draft", PageID: pageID, ArtifactID: artifactUUID,
 		})
 		if err != nil {
 			t.Fatalf("reserved 升级失败: %v", err)
@@ -58,7 +57,7 @@ func TestPublicationActivateOccupied(t *testing.T) {
 		svc := newUnitService(t)
 		seedRoute(t, svc, "/taken", pubmodel.RouteActive, strPtr(otherPageID), strPtr(artifactUUID))
 		_, err := svc.Activate(context.Background(), &pubdto.ActivateReq{
-			ProjectID: projectID, Path: "/taken", PageID: pageID, ArtifactID: artifactUUID,
+			ProjectID: projectID, SiteID: siteID, Path: "/taken", PageID: pageID, ArtifactID: artifactUUID,
 		})
 		containsErr(t, err, pubenums.ErrRouteOccupied)
 
@@ -72,7 +71,7 @@ func TestPublicationActivateOccupied(t *testing.T) {
 
 		seedRoute(t, svc, "/instance", pubmodel.RouteActive, nil, strPtr(artifactUUID))
 		_, err := svc.Activate(context.Background(), &pubdto.ActivateReq{
-			ProjectID: projectID, Path: "/instance", PageID: pageID, ArtifactID: artifactUUID,
+			ProjectID: projectID, SiteID: siteID, Path: "/instance", PageID: pageID, ArtifactID: artifactUUID,
 		})
 		containsErr(t, err, pubenums.ErrRouteOccupied)
 	})
@@ -80,7 +79,7 @@ func TestPublicationActivateOccupied(t *testing.T) {
 		svc := newUnitService(t)
 		seedRoute(t, svc, "/taken2", pubmodel.RouteActive, strPtr(otherPageID), strPtr(artifactUUID))
 		_, _ = svc.Activate(context.Background(), &pubdto.ActivateReq{
-			ProjectID: projectID, Path: "/taken2", PageID: pageID, ArtifactID: artifactUUID,
+			ProjectID: projectID, SiteID: siteID, Path: "/taken2", PageID: pageID, ArtifactID: artifactUUID,
 		})
 		if n := countReceipts(t, svc, "receipt_state = ?", pubmodel.ReceiptRolledBack); n != 1 {
 			t.Fatalf("失败回执应补偿为 rolled_back: %d", n)
@@ -96,7 +95,7 @@ func TestPublicationActivateRepeat(t *testing.T) {
 	ctx := context.Background()
 	for i := 0; i < 3; i++ {
 		route, err := svc.Activate(ctx, &pubdto.ActivateReq{
-			ProjectID: projectID, Path: "/repeat", PageID: pageID, ArtifactID: artifactUUID,
+			ProjectID: projectID, SiteID: siteID, Path: "/repeat", PageID: pageID, ArtifactID: artifactUUID,
 		})
 		if err != nil {
 			t.Fatalf("第 %d 次重复激活失败: %v", i+1, err)
@@ -117,7 +116,7 @@ func TestPublicationActivateMissingArtifact(t *testing.T) {
 	svc := newUnitService(t)
 	missing := "99999999-9999-9999-9999-999999999999"
 	route, err := svc.Activate(context.Background(), &pubdto.ActivateReq{
-		ProjectID: projectID, Path: "/ghost", PageID: pageID, ArtifactID: missing,
+		ProjectID: projectID, SiteID: siteID, Path: "/ghost", PageID: pageID, ArtifactID: missing,
 	})
 	if err != nil {
 		t.Fatalf("当前实现应接受不存在 artifact: %v", err)
@@ -144,7 +143,7 @@ func TestPublicationActivateConcurrentSamePage(t *testing.T) {
 		go func(idx int) {
 			defer wg.Done()
 			_, errs[idx] = svc.Activate(ctx, &pubdto.ActivateReq{
-				ProjectID: projectID, Path: "/race-self", PageID: pageID, ArtifactID: artifactUUID,
+				ProjectID: projectID, SiteID: siteID, Path: "/race-self", PageID: pageID, ArtifactID: artifactUUID,
 			})
 		}(i)
 	}
@@ -166,54 +165,58 @@ func TestPublicationActivateConcurrentSamePath(t *testing.T) {
 	svc := newUnitService(t)
 	ctx := context.Background()
 	const goroutines = 8
-	var wg sync.WaitGroup
-	errs := make([]error, goroutines)
-	ok := make([]bool, goroutines)
-	for i := 0; i < goroutines; i++ {
-		wg.Add(1)
-		go func(idx int) {
-			defer wg.Done()
-
-			pID := fmt.Sprintf("dddddddd-0000-0000-0000-0000000000%02d", idx+1)
-			_, err := svc.Activate(ctx, &pubdto.ActivateReq{
-				ProjectID: projectID, Path: "/race", PageID: pID, ArtifactID: artifactUUID,
-			})
-			errs[idx] = err
-			ok[idx] = err == nil
-		}(i)
+	var ids [goroutines]string
+	for i := range ids {
+		ids[i] = fmt.Sprintf("dddddddd-0000-0000-0000-0000000000%02d", i+1)
+		seedPage(t, svc, ids[i], "/candidate-"+ids[i])
 	}
+	var wg sync.WaitGroup
+	var errs [goroutines]error
+	start := make(chan struct{})
+	for i := range ids {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, errs[i] = svc.Activate(ctx, &pubdto.ActivateReq{
+				ProjectID: projectID, SiteID: siteID, Path: "/race", PageID: ids[i], ArtifactID: artifactUUID,
+			})
+		}()
+	}
+	close(start)
 	wg.Wait()
 
-	successCount := 0
-	for i := 0; i < goroutines; i++ {
-		if ok[i] {
-			successCount++
+	var winner string
+	for i, err := range errs {
+		if err != nil {
+			containsErr(t, err, pubenums.ErrRouteOccupied)
 			continue
 		}
-		t.Logf("goroutine %d 失败，错误类型: %v", i, errs[i])
+		if winner != "" {
+			t.Fatalf("同一站点路径不应被两个页面同时占用: %s, %s", winner, ids[i])
+		}
+		winner = ids[i]
 	}
-	if successCount != 1 {
-		t.Fatalf("并发激活应恰好 1 个成功，实际 %d 个", successCount)
+	if winner == "" {
+		t.Fatal("并发激活应有一个成功")
 	}
-
+	route := mustRoute(t, svc, "/race")
+	if route.PageID == nil || *route.PageID != winner || route.RouteKind != pubmodel.RouteActive {
+		t.Fatalf("路径应归成功激活的页面 %s 所有，实际 %+v", winner, route)
+	}
 	if n := countRoutes(t, svc, "path = ?", "/race"); n != 1 {
 		t.Fatalf("应恰好 1 行路由: %d", n)
 	}
+}
 
-	bizErr := 0
-	rawErr := 0
-	for i := 0; i < goroutines; i++ {
-		if ok[i] {
-			continue
-		}
-		if strings.Contains(errs[i].Error(), pubenums.ErrRouteOccupied) {
-			bizErr++
-		} else {
-			rawErr++
-		}
-	}
-	t.Logf("并发失败者: %d 个业务错误 ErrRouteTaken，%d 个非业务错误（原始 DB 错误）", bizErr, rawErr)
-	if rawErr > 0 {
-		t.Logf("并发唯一约束竞争已复现：部分失败者拿到原始 DB 错误而非 ErrRouteTaken")
+func TestPublicationWritesRequireSite(t *testing.T) {
+	svc := newUnitService(t)
+	ctx := context.Background()
+	_, err := svc.Activate(ctx, &pubdto.ActivateReq{ProjectID: projectID, Path: "/missing-site", PageID: pageID, ArtifactID: artifactUUID})
+	containsErr(t, err, pubenums.ErrInvalidParam)
+	_, err = svc.Redirect(ctx, &pubdto.RedirectReq{ProjectID: projectID, OldPath: "/missing-site", PageID: pageID, ArtifactID: artifactUUID})
+	containsErr(t, err, pubenums.ErrInvalidParam)
+	if countRoutes(t, svc, "1 = 1") != 0 || countReceipts(t, svc, "1 = 1") != 0 {
+		t.Fatal("未指定站点时不得写入路由或回执")
 	}
 }

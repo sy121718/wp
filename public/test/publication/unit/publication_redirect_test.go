@@ -14,7 +14,7 @@ func TestPublicationRedirectNormal(t *testing.T) {
 	seedRoute(t, svc, "/old", pubmodel.RouteActive, strPtr(pageID), strPtr(artifactUUID))
 
 	route, err := svc.Redirect(context.Background(), &pubdto.RedirectReq{
-		ProjectID: projectID, OldPath: "/old", PageID: pageID, ArtifactID: artifactUUID,
+		ProjectID: projectID, SiteID: siteID, OldPath: "/old", PageID: pageID, ArtifactID: artifactUUID,
 	})
 	if err != nil {
 		t.Fatalf("重定向失败: %v", err)
@@ -33,7 +33,7 @@ func TestPublicationRedirectNormal(t *testing.T) {
 func TestPublicationRedirectMissing(t *testing.T) {
 	svc := newUnitService(t)
 	route, err := svc.Redirect(context.Background(), &pubdto.RedirectReq{
-		ProjectID: projectID, OldPath: "/vanished", PageID: pageID, ArtifactID: artifactUUID,
+		ProjectID: projectID, SiteID: siteID, OldPath: "/vanished", PageID: pageID, ArtifactID: artifactUUID,
 	})
 	if err != nil {
 		t.Fatalf("不存在路径重定向应幂等建立: %v", err)
@@ -51,7 +51,7 @@ func TestPublicationRedirectConflict(t *testing.T) {
 	seedRoute(t, svc, "/other", pubmodel.RouteActive, strPtr(otherPageID), strPtr(artifactUUID))
 
 	_, err := svc.Redirect(context.Background(), &pubdto.RedirectReq{
-		ProjectID: projectID, OldPath: "/other", PageID: pageID, ArtifactID: artifactUUID,
+		ProjectID: projectID, SiteID: siteID, OldPath: "/other", PageID: pageID, ArtifactID: artifactUUID,
 	})
 	containsErr(t, err, pubenums.ErrRouteOccupied)
 	route := mustRoute(t, svc, "/other")
@@ -65,7 +65,7 @@ func TestPublicationRedirectNoArtifact(t *testing.T) {
 	seedRoute(t, svc, "/noart", pubmodel.RouteActive, strPtr(pageID), strPtr(artifactUUID))
 
 	res, err := svc.Redirect(context.Background(), &pubdto.RedirectReq{
-		ProjectID: projectID, OldPath: "/noart", PageID: pageID,
+		ProjectID: projectID, SiteID: siteID, OldPath: "/noart", PageID: pageID,
 	})
 	if err != nil {
 		t.Fatalf("空 ArtifactID 重定向应成功（产物不入库），实际: %v", err)
@@ -91,10 +91,10 @@ func TestPublicationRedirectMalformedArtifact(t *testing.T) {
 	seedRoute(t, svc, "/bad", pubmodel.RouteActive, strPtr(pageID), strPtr(artifactUUID))
 
 	_, err := svc.Redirect(context.Background(), &pubdto.RedirectReq{
-		ProjectID: projectID, OldPath: "/bad", PageID: pageID, ArtifactID: `abc"def`,
+		ProjectID: projectID, SiteID: siteID, OldPath: "/bad", PageID: pageID, ArtifactID: `abc"def`,
 	})
 	if err == nil {
-		t.Fatal("含引号 ArtifactID 应导致失败（jsonb 非法 JSON）")
+		t.Fatal("非法 UUID 不应写入产物回执")
 	}
 	t.Logf("畸形 ArtifactID 错误类型: %v", err)
 

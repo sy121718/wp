@@ -12,7 +12,7 @@ import (
 func TestPublicationReceiptFlow(t *testing.T) {
 	svc := newUnitService(t)
 	_, err := svc.Activate(context.Background(), &pubdto.ActivateReq{
-		ProjectID: projectID, Path: "/flow", PageID: pageID, ArtifactID: artifactUUID,
+		ProjectID: projectID, SiteID: siteID, Path: "/flow", PageID: pageID, ArtifactID: artifactUUID,
 	})
 	if err != nil {
 		t.Fatalf("激活失败: %v", err)
@@ -28,7 +28,7 @@ func TestPublicationReceiptFlow(t *testing.T) {
 func TestPublicationReceiptActionFallback(t *testing.T) {
 	svc := newUnitService(t)
 	_, err := svc.Activate(context.Background(), &pubdto.ActivateReq{
-		ProjectID: projectID, Path: "/fallback", PageID: pageID, ArtifactID: artifactUUID,
+		ProjectID: projectID, SiteID: siteID, Path: "/fallback", PageID: pageID, ArtifactID: artifactUUID,
 	})
 	if err != nil {
 		t.Fatalf("激活失败: %v", err)
@@ -48,7 +48,7 @@ func TestPublicationReceiptActionFallback(t *testing.T) {
 func TestPublicationReceiptDataValid(t *testing.T) {
 	svc := newUnitService(t)
 	_, err := svc.Activate(context.Background(), &pubdto.ActivateReq{
-		ProjectID: projectID, Path: "/json", PageID: pageID, ArtifactID: artifactUUID,
+		ProjectID: projectID, SiteID: siteID, Path: "/json", PageID: pageID, ArtifactID: artifactUUID,
 	})
 	if err != nil {
 		t.Fatalf("激活失败: %v", err)
@@ -71,7 +71,7 @@ func TestPublicationReceiptDataValid(t *testing.T) {
 func TestPublicationReceiptRedirectDataValid(t *testing.T) {
 	svc := newUnitService(t)
 	_, err := svc.Redirect(context.Background(), &pubdto.RedirectReq{
-		ProjectID: projectID, OldPath: "/rd", PageID: pageID, ArtifactID: artifactUUID,
+		ProjectID: projectID, SiteID: siteID, OldPath: "/rd", PageID: pageID, ArtifactID: artifactUUID,
 	})
 	if err != nil {
 		t.Fatalf("重定向失败: %v", err)
