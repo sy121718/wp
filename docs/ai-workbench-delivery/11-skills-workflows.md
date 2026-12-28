@@ -2,11 +2,11 @@
 
 首次配置模型、切换范围和查看报告见[工作台使用手册](08-workbench-usage.md)。以下功能使用本项目的原生技能和管理员配置的供应商接口。无需第三方 CLI，也不读取开发机上的技能文件。
 
-自有资料包可通过[从 GitHub 导入工程技能](15-repository-skills.md)预览、确认和管理版本。
+自有资料包可通过[从 GitHub 导入技能](15-repository-skills.md)预览、确认和管理版本。
 
 ## 从一句话开始
 
-在 `/admin?tab=ai` 选好模型和工程，按需选站点。先保持普通对话，发送下表中的任一请求。下表假定账号已有对应授权、技能已在工程中启用，且供应商正常响应。
+在 `/admin?tab=ai` 选好模型。默认使用个人资料和平台公共资料，需要业务数据时再选择工程和站点。先保持普通对话，发送下表中的任一请求。下表假定账号已有对应授权、技能已在当前范围启用，且供应商正常响应。
 
 | 可直接发送的请求 | 工作台将做什么 | 正常模型调用次数 |
 | --- | --- | --- |
@@ -71,6 +71,6 @@
 ## 权限与部署
 
 - 入口和本人记忆管理复用 `POST /api/ai/chat`。工程、站点范围需要 `GET /api/project/list`、`GET /api/sites/list` 及实际归属。查看工作台任务结果需要 `GET /api/ai/session/events`。
-- 原生技能需要 `GET /admin/ai/skills` 和 `POST /admin/ai/skills/run`，且所选工程启用了相应技能。知识取证需要 `GET /admin/knowledge`，站点模式下仅使用工程共享及本站资料。页面发布订阅另需 `GET /api/page/list`。每次调度检查账号是否有效并重新核验范围和权限。业务接口继续按账号真实权限读取。
+- 原生技能需要 `GET /admin/ai/skills` 和 `POST /admin/ai/skills/run`，且当前范围启用了相应技能。知识取证需要 `GET /admin/knowledge`，个人模式下可查本人与平台资料，站点模式下仅使用工程共享及本站资料。页面发布订阅另需 `GET /api/page/list`。每次调度检查账号是否有效并重新核验范围和权限。业务接口继续按账号真实权限读取。
 - 现有环境升级前先停用旧调度器、确认在途请求并备份。对照 [ai_schedule.sql](../../public/schema/tables/ai_schedule.sql) 核对 `page_live`、`event_after`、`event_cursor` 及约束，保留既有计划。按 [ai_memory_setting.sql](../../public/schema/tables/ai_memory_setting.sql) 增加个人开关，保留 [ai_memory.sql](../../public/schema/tables/ai_memory.sql) 的精确范围唯一性。按 [publication_receipts.sql](../../public/schema/tables/publication_receipts.sql) 补齐用于批量读取成功回执的索引。核对结构与水位后再启用新服务。
 - 同步双语 AI 和工作台词库，重建前端资产并复核工作台声明。确认已登记原生技能且后台调度任务 `ai.daily` 已运行。现有工程主动停用的技能不会因为升级而重新开启。完成隔离环境的试发布、撤权、重试及开关检查后，再按环境的发布流程部署。
