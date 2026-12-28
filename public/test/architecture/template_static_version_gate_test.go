@@ -15,7 +15,7 @@ import (
 var staticRefLiteralRe = regexp.MustCompile(`["'](/static/[^"']*)["']`)
 
 // 只认可属性绑定中的 assetURL 参数，普通 HTML 属性、旧版 sprintf 或相邻的无关调用均不能替代。
-var assetBindingRe = regexp.MustCompile(`(?:^|\s):(?:href|src)\s*=\s*'\s*assetURL\s*\([^']*"/static/[^"']*"\s*\)+\s*'`)
+var assetBindingRe = regexp.MustCompile(`(?:^|\s):(?:href|src|data-[a-z0-9-]+-src)\s*=\s*'\s*assetURL\s*\([^']*"/static/[^"']*"\s*\)+\s*'`)
 
 func assetVersionProblems(src, file string) (int, []string) {
 	var problems []string
@@ -44,6 +44,11 @@ func TestTemplateStaticAssetsRejectUnversionedReferences(t *testing.T) {
 	}{
 		{`<link :href='assetURL("/static/theme.css")'>`, 0},
 		{`<script :src='assetURL(textOr(.editorEntry ?? "", "/static/app.js"))'></script>`, 0},
+		{`<section :data-map-src='assetURL("/static/data/map.svg")'>`, 0},
+		{`<section data-map-src="/static/data/map.svg">`, 1},
+		{`<section data-map-src='assetURL("/static/data/map.svg")'>`, 1},
+		{`<section :data-map-src='assetURL("/static/data/map.svg?v=1")'>`, 1},
+		{`<section :data-caption='assetURL("/static/data/map.svg")'>`, 1},
 		{`<link href="/static/theme.css">`, 1},
 		{`<script src="{{safeURL(sprintf("/static/ui.js?v=%s", .jsVer))}}"></script>`, 1},
 		{`<script :src='assetURL("/static/ui.js?v=1")'></script>`, 1},

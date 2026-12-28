@@ -90,8 +90,28 @@ func TestNativeWriteActionDeclarations(t *testing.T) {
 	}
 }
 
+// 复刻预演消费结构化 JSON，必须由专属脚本接管。共享写基座只处理 HTML 和操作回执。
+func TestReplicaFormUsesJSONConsumer(t *testing.T) {
+	root := repoRoot(t)
+	router := readFile(t, filepath.Join(root, "internal/module/ai/inbound/http/ai_router.go"))
+	if !regexp.MustCompile(`POST\("/ai/workbench/replica",[^\n]*wh\.Replica\)\.JSON\(\)`).MatchString(router) {
+		t.Error("复刻预演必须返回 JSON")
+	}
+	dir := filepath.Join(root, "internal/templates/src/js/home-workbench")
+	if !strings.Contains(readFile(t, filepath.Join(dir, "index.ts")), "bindReplica(host,") {
+		t.Error("工作台未装配复刻预演")
+	}
+	consumer := readFile(t, filepath.Join(dir, "replica.ts"))
+	for _, part := range []string{"form.addEventListener('submit'", "event.preventDefault()", "new FormData(form)", "fetch(form.action", "X-CSRF-Token", "isReplica(result,"} {
+		if !strings.Contains(consumer, part) {
+			t.Errorf("复刻预演缺少专属提交处理 %q", part)
+		}
+	}
+}
+
 // 检查实际写表单。只承载勾选项的无 action 表单、访客整页 POST 和 Jet 短标签不直接挂原生请求脚本。
 func TestAdminFormsDeclareWriteProtocol(t *testing.T) {
+	replicaForms := 0
 	root := repoRoot(t)
 	formTag := regexp.MustCompile(`(?s)<form\b[^>]*>`)
 	mark := regexp.MustCompile(`(?:\s|\}\})data-write(?:\s|=|>|\{\{)`)
@@ -110,6 +130,14 @@ func TestAdminFormsDeclareWriteProtocol(t *testing.T) {
 					continue
 				}
 				actions := nativeActionRe.FindAllStringSubmatch(tag, -1)
+				if strings.Contains(tag, ` id="wb-replica-form"`) {
+					replicaForms++
+					if !post.MatchString(tag) || len(actions) != 1 || actions[0][1]+actions[0][2] != "/admin/ai/workbench/replica" ||
+						!strings.Contains(tag, `enctype="multipart/form-data"`) || strings.Contains(tag, "data-write") {
+						t.Errorf("%s 复刻预演必须独立提交 multipart POST 并由专属脚本消费 JSON，不能混挂共享写协议", path)
+					}
+					continue
+				}
 				siteFragment := dir == "internal/templates/fragments" && strings.HasPrefix(info.Name(), "site_")
 				adminPost := !siteFragment && post.MatchString(tag) && len(actions) > 0
 				if !adminPost && !mark.MatchString(tag) && !target.MatchString(tag) && !swap.MatchString(tag) {
@@ -125,6 +153,9 @@ func TestAdminFormsDeclareWriteProtocol(t *testing.T) {
 		if err != nil {
 			t.Fatalf("遍历模板失败: %v", err)
 		}
+	}
+	if replicaForms != 1 {
+		t.Errorf("工作台应有一个复刻预演表单，实际 %d", replicaForms)
 	}
 }
 

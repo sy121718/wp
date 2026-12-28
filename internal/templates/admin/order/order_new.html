@@ -217,7 +217,7 @@
                 </section>
 
                 <section class="card card-body" id="ord-sec-submit">
-                    <div x-form-actions :allowed="true" :cancelHref='route("admin.order.index", "project", selectedProject)' t:cancelLabel="uiActionCancel|取消" t:saveLabel="ordNewActSubmit|创建订单"></div>
+                    <div x-form-actions :allowed='canAccess("/api/order/create", "POST")' :cancelHref='route("admin.order.index", "project", selectedProject)' t:cancelLabel="uiActionCancel|取消" t:saveLabel="ordNewActSubmit|创建订单"></div>
                 </section>
             </aside>
         </div>

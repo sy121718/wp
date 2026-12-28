@@ -1,5 +1,5 @@
 {* @route GET /admin/customers/membership/edit *}
-<form x-drawer id="customer-membership-form" method="post" action="/api/membership/assign/set" close="[data-drawer]" reload t:saveLabel="custMbrAssign|指定等级" t:cancelLabel="uiActionCancel|取消" :allowed="true">
+<form x-drawer id="customer-membership-form" method="post" action="/api/membership/assign/set" close="[data-drawer]" reload t:saveLabel="custMbrAssign|指定等级" t:cancelLabel="uiActionCancel|取消" :allowed='canAccess("/api/membership/assign/set", "POST")'>
     <input type="hidden" name="projectId" :value=".ProjectID">
     <input type="hidden" name="userId" :value=".Customer.ID">
     <p>{{textOr(.Customer.DisplayName, .Customer.Email)}} · <span t="custMbrTier">当前等级</span>：{{.Membership.TierName}}</p>
