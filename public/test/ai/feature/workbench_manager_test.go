@@ -144,7 +144,7 @@ func TestWorkbenchManagerHTTP(t *testing.T) {
 	if strings.Contains(serve("?panel=memory", nil, 200), "data-business-background") {
 		t.Fatal("全局记忆不应设置工程背景")
 	}
-	for _, path := range []string{"/api/project/list", "/api/sites/list"} {
+	for _, path := range []string{"/api/project/list", "/admin/sites"} {
 		if _, err := enforcer.AddPolicy("1", path, "GET", "project:list"); err != nil {
 			t.Fatal(err)
 		}
@@ -228,7 +228,7 @@ func TestWorkbenchManagerHTTP(t *testing.T) {
 	if strings.Contains(serve("?panel=daily", nil, 200), plan.ID) {
 		t.Fatal("删除后计划仍然存在")
 	}
-	for _, path := range []string{"/api/project/list", "/api/sites/list"} {
+	for _, path := range []string{"/api/project/list", "/admin/sites"} {
 		if _, err = enforcer.AddPolicy("1", path, "GET", "read"); err != nil {
 			t.Fatal(err)
 		}
@@ -515,7 +515,7 @@ func TestWorkbenchManagerCapabilities(t *testing.T) {
 	for _, p := range [][4]string{
 		{"1", "/api/ai/chat", "POST", "ai:chat"},
 		{"1", "/api/project/list", "GET", "project:list"},
-		{"1", "/api/sites/list", "GET", "site:list"},
+		{"1", "/admin/sites", "GET", "site:list"},
 		{"1", "/admin/posts", "GET", "content:list"},
 		{"1", "/api/v1/orders", "GET", "order:list"},
 		{"1", "/api/v1/orders/{id}", "PATCH", "order:edit"},

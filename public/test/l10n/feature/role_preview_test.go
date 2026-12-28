@@ -118,7 +118,7 @@ func TestRolePreviewRendersWithPermissionAndEscapesCopy(t *testing.T) {
 		return rec.Body.String()
 	}
 	const endpoint = `action="/api/translations/ai/role-preview"`
-	access["GET /api/translations/list"] = true
+	access["GET /admin/translations"] = true
 	if strings.Contains(render("/edit"), endpoint) {
 		t.Fatal("只有查看权限不应提供预览")
 	}

@@ -58,7 +58,7 @@ func TestL10nEntityAI(t *testing.T) {
 	data["AIExperts"], data["AIRoleMaxRunes"] = []any{}, 500
 	for _, rights := range []struct{ read, write bool }{{true, true}, {true, false}, {false, true}, {false, false}} {
 		data["canAccess"] = func(path string, method ...string) bool {
-			return len(method) == 1 && (path == "/api/translations/ai" && method[0] == "POST" && rights.write || path == "/api/translations/list" && method[0] == "GET" && rights.read)
+			return len(method) == 1 && (path == "/api/translations/ai" && method[0] == "POST" && rights.write || path == "/admin/translations" && method[0] == "GET" && rights.read)
 		}
 		part, err := render(t, set, "admin/l10n/components/entity_ai", data, groupDRenderScope())
 		if err != nil {

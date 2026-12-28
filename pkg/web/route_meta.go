@@ -13,6 +13,14 @@ func (h *RouteHandle) Method() string {
 	return h.route.method
 }
 
+// Pattern 返回含分组前缀的完整注册模式，参数保留占位符。
+func (h *RouteHandle) Pattern() string {
+	if h == nil || h.route == nil {
+		return ""
+	}
+	return h.route.pattern
+}
+
 // Use 在当前路由挂载期追加前置中间件（位于分组中间件之后、处理器之前）并重编译调用链。
 // 仅供路由装配期调用，不用于请求期动态修改。
 func (h *RouteHandle) Use(mws ...Middleware) *RouteHandle {

@@ -151,9 +151,9 @@ func TestTransferActionPageRendersWarehouses(t *testing.T) {
 	}
 	t.Cleanup(casbin.InstallEnforcerForTest(e))
 	for _, p := range [][]string{
-		{"1", "/api/inventory/transfer/get", "GET", "read"},
+		{"1", "/admin/inventory/transfers/detail", "GET", "read"},
 		{"2", "/api/inventory/transfer/approve", "POST", "approve"},
-		{"3", "/api/inventory/transfer/get", "GET", "read"},
+		{"3", "/admin/inventory/transfers/detail", "GET", "read"},
 		{"3", "/api/inventory/transfer/approve", "POST", "approve"},
 	} {
 		if _, err := e.AddPolicy(p); err != nil {

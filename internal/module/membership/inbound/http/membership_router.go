@@ -25,7 +25,6 @@ func setupMembershipRoutes(api *web.Router, adminPages *web.Router,
 
 	g := api.Group("/membership").Scene(membershipErrScene)
 
-	g.JSON().GET("/tier/list", handle.ListTiers)
 	g.JSON().GET("/tier/get", handle.GetTier)
 	g.POST("/tier/create", handle.CreateTier).OnSuccess(membershipenums.MsgTierCreated, "等级已创建")
 	g.POST("/tier/update", handle.UpdateTier).OnSuccess(membershipenums.MsgTierUpdated, "等级已更新")
@@ -33,7 +32,7 @@ func setupMembershipRoutes(api *web.Router, adminPages *web.Router,
 	g.POST("/entitlement/save", handle.SaveEntitlements).OnSuccess(membershipenums.MsgEntitlementSaved, "权益已保存")
 
 	g.JSON().GET("/assign/list", handle.ListAssignments)
-	g.POST("/assign/set", mw.PageAuthzAs("/api/membership/assign/set", "POST"), mw.PageAuthzAs("/api/customer/list", "GET"), mw.PageAuthzAs("/api/membership/tier/list", "GET"), handle.AssignSet).OnSuccess(membershipenums.MsgAssignSet, "已指定会员等级，未到期前保留手工设置")
+	g.POST("/assign/set", mw.PageAuthzAs("/api/membership/assign/set", "POST"), mw.PageAuthzAs("/api/customer/list", "GET"), mw.PageAuthzAs("/admin/membership", "GET"), handle.AssignSet).OnSuccess(membershipenums.MsgAssignSet, "已指定会员等级，未到期前保留手工设置")
 	g.POST("/assign/unlock", mw.PageAuthzAs("/api/membership/assign/unlock", "POST"), mw.PageAuthzAs("/api/customer/list", "GET"), handle.AssignUnlock).OnSuccess(membershipenums.MsgAssignUnlocked, "已恢复自动定级并重新评估")
 
 	g.JSON().GET("/resolve", handle.Resolve)
@@ -52,7 +51,7 @@ func setupMembershipPages(pages *web.Router, svc membershipcontract.MembershipSe
 	pages = pages.Scene(membershipErrScene)
 	handle := NewHandle(svc, projects)
 	pages.GET("/membership",
-		mw.PageAuthz("/api/membership/tier/list"),
+		mw.RouteAuthz(),
 		handle.MembershipPage).Name("admin.membership.index")
 
 	// 新建/编辑都是右抽屉：渲染片段，写入走 /api/membership/tier/{create,update}。

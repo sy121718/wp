@@ -17,15 +17,6 @@ func (h *Handle) AdminDetail(c *web.Ctx) (any, error) {
 	return h.admin.AdminDetail(c.Context(), req)
 }
 
-func (h *Handle) AdminRoleList(c *web.Ctx) (any, error) {
-	req, err := binding.Query[admindto.AdminRoleListReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.admin.AdminRoleList(c.Context(), req)
-}
-
 // AdminRoleSave 保存管理员角色，返回 Jet 成功或错误片段。
 func (h *Handle) AdminRoleSave(c *web.Ctx) error {
 	req, err := binding.Form[admindto.AdminRoleSaveReq](c)
@@ -38,15 +29,6 @@ func (h *Handle) AdminRoleSave(c *web.Ctx) error {
 	}
 	_, err = h.admin.AdminRoleSave(c.Context(), req)
 	return err
-}
-
-func (h *Handle) AdminMenuList(c *web.Ctx) (any, error) {
-	req, err := binding.Query[admindto.AdminMenuListReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.admin.AdminMenuList(c.Context(), req)
 }
 
 // AdminMenuSave 保存管理员直接菜单授权，返回 Jet 片段。

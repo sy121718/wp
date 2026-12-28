@@ -85,7 +85,7 @@ func TestWorkbenchOperationsLifecycle(t *testing.T) {
 		}
 	}
 	for _, actor := range []string{"51", "52"} {
-		for _, path := range []string{"/api/project/list", "/api/sites/list", "/admin/orders", "/admin/discounts", "/api/ai/session/list", "/api/ai/session/get", "/api/ai/session/events"} {
+		for _, path := range []string{"/api/project/list", "/admin/sites", "/admin/orders", "/admin/discounts", "/admin/ai/sessions", "/api/ai/session/get", "/api/ai/session/events"} {
 			policy(e.AddPolicy(actor, path, "GET", path))
 		}
 		policy(e.AddPolicy(actor, "/api/ai/chat", "POST", "ai:chat"))
@@ -478,7 +478,7 @@ func TestWorkbenchOperationsLifecycle(t *testing.T) {
 	}
 
 	// 同一真实工作台上逐项验收跨模块草稿。模型只决定是否请求预演，不能代填或改写参数。
-	for _, path := range []string{"/api/inventory/stock/alert", "/api/inventory/stock/list", "/api/inventory/warehouse/list", "/api/inventory/source/list", "/api/product/list", "/api/product/get"} {
+	for _, path := range []string{"/api/inventory/stock/alert", "/api/inventory/stock/list", "/admin/inventory/warehouses", "/api/inventory/source/list", "/admin/products", "/api/product/get"} {
 		policy(e.AddPolicy("51", path, "GET", path))
 	}
 	for _, path := range []string{"/api/product/update", "/api/inventory/purchase/create", "/api/seo/audit"} {

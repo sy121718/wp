@@ -43,7 +43,7 @@ func TestWorkbenchHTTPSessionBinding(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(casbin.InstallEnforcerForTest(enforcer))
-	for _, perm := range [][3]string{{"/api/ai/chat", "POST", "ai:chat"}, {"/api/project/list", "GET", "project:list"}, {"/api/sites/list", "GET", "project:site_list"}} {
+	for _, perm := range [][3]string{{"/api/ai/chat", "POST", "ai:chat"}, {"/api/project/list", "GET", "project:list"}, {"/admin/sites", "GET", "project:site_list"}} {
 		if _, err := enforcer.AddPolicy("101", perm[0], perm[1], perm[2]); err != nil {
 			t.Fatal(err)
 		}

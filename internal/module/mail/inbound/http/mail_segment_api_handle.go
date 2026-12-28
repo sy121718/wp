@@ -12,26 +12,6 @@ import (
 	"go_wp/pkg/binding"
 )
 
-// SegmentList 是分群数据接口（/api/mail/segment/list）。
-func (h *Handle) SegmentList(c *web.Ctx) (any, error) {
-	query, err := binding.Query[maildto.PageQuery](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.svc.ListSegmentsPage(c.Context(), "", parseInt(query.Page, 1), 200)
-}
-
-// SegmentSaveAPI 是分群创建/编辑数据接口（JSON 输入）。
-func (h *Handle) SegmentSaveAPI(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[maildto.SaveSegmentReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.svc.SaveSegment(c.Context(), req)
-}
-
 // SegmentPreviewAPI 是分群人数预览接口。
 func (h *Handle) SegmentPreviewAPI(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[maildto.SegmentPreviewReq](c)
@@ -40,21 +20,6 @@ func (h *Handle) SegmentPreviewAPI(c *web.Ctx) (any, error) {
 	}
 
 	return h.svc.PreviewSegment(c.Context(), req)
-}
-
-// SegmentDeleteAPI 是分群删除数据接口。
-func (h *Handle) SegmentDeleteAPI(c *web.Ctx) (any, error) {
-	req, err := binding.Form[maildto.MailIDForm](c)
-	if err != nil {
-		return nil, err
-	}
-
-	derr := h.svc.DeleteSegment(c.Context(), mailIDOfText(req.ID))
-	if derr != nil {
-		return nil, derr
-	}
-
-	return map[string]any{"deleted": true}, nil
 }
 
 // ListListAPI 是订阅列表数据接口。

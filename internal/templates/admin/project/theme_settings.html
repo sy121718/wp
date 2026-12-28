@@ -92,9 +92,9 @@
 
 <div class="stack theme-settings-page">
     {{canUpdateTheme := canAccess("/api/theme/update", "POST")}}
-    {{canExportTheme := canAccess("/api/theme/export", "GET")}}
-    {{canImportTheme := canAccess("/api/theme/import", "POST")}}
-    {{canCopyTheme := canAccess("/api/theme/copy", "POST")}}
+    {{canExportTheme := canAccess("/admin/themes/export", "GET")}}
+    {{canImportTheme := canAccess("/admin/themes/import", "POST")}}
+    {{canCopyTheme := canAccess("/admin/themes/copy", "POST")}}
     <header class="page-head">
         <div class="page-actions">
             <a class="btn" href="{{ route("admin.project.themes", "project", .ProjectID) }}" t="themeBack">返回列表</a>

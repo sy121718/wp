@@ -50,15 +50,6 @@ func (h *ProductHandle) GetCategory(c *web.Ctx) (any, error) {
 	return h.svc.GetCategory(c.Context(), req)
 }
 
-// ListCategories 读取分类列表事实。
-func (h *ProductHandle) ListCategories(c *web.Ctx) (any, error) {
-	req, err := binding.Query[productdto.ListCategoryReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return h.svc.ListCategories(c.Context(), req)
-}
-
 // DeleteCategory 删除单个分类。
 func (h *ProductHandle) DeleteCategory(c *web.Ctx) error {
 	req, err := binding.Form[productdto.DeleteCategoryReq](c)
@@ -102,15 +93,6 @@ func (h *ProductHandle) GetBrand(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	return h.svc.GetBrand(c.Context(), req)
-}
-
-// ListBrands 读取品牌列表事实。
-func (h *ProductHandle) ListBrands(c *web.Ctx) (any, error) {
-	req, err := binding.Query[productdto.ListBrandReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return h.svc.ListBrands(c.Context(), req)
 }
 
 // DeleteBrand 删除单个品牌。
@@ -166,15 +148,6 @@ func (h *ProductHandle) GetAttribute(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	return h.svc.GetAttribute(c.Context(), req)
-}
-
-// ListAttributes 读取属性组列表事实。
-func (h *ProductHandle) ListAttributes(c *web.Ctx) (any, error) {
-	req, err := binding.Query[productdto.ListAttributeReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return h.svc.ListAttributes(c.Context(), req)
 }
 
 // DeleteAttribute 删除单个属性组。

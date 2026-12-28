@@ -260,7 +260,7 @@ func TestSiteJSONPreservesBusinessStatus(t *testing.T) {
 	view.InstallOnRouter(r)
 	sg := r.Group("/api/sites")
 	sg.JSON().POST("/create", h.Create)
-	sg.JSON().POST("/{id}/disable", h.Disable)
+
 	sg.JSON().GET("/{id}", h.Get)
 	for _, tc := range []struct {
 		method, path, body string
@@ -268,7 +268,7 @@ func TestSiteJSONPreservesBusinessStatus(t *testing.T) {
 	}{
 		{"POST", "create", `{"projectId":"` + p.ID + `","name":"名称","code":"code","primaryDomain":"bad/domain"}`, 400},
 		{"GET", uuid.NewString() + "?projectId=" + p.ID, "", 404},
-		{"POST", site.ID + "/disable?projectId=" + p.ID, "", 409},
+		{"POST", "create", `{"projectId":"` + p.ID + `","name":"重复","code":"` + site.Code + `","primaryDomain":"duplicate.example.org"}`, 409},
 	} {
 		req := httptest.NewRequest(tc.method, "/api/sites/"+tc.path, strings.NewReader(tc.body))
 		req.Header.Set("Content-Type", "application/json")

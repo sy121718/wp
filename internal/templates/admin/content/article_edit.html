@@ -21,7 +21,7 @@
             <span x-if="!.IsNew" class="page-sub">{{t("artUpdatedVer", "版本 v{version}，最近更新 {time}", map("version", form.Revision, "time", form.UpdatedAt))}}</span>
         </div>
         <div class="page-actions">
-            <a x-if='!.IsNew && !.EditUnavailable && canAccess("/api/translations/list", "GET")' class="btn btn-ghost" data-translate-entity="article" target="_blank" rel="noopener noreferrer"
+            <a x-if='!.IsNew && !.EditUnavailable && canAccess("/admin/translations", "GET")' class="btn btn-ghost" data-translate-entity="article" target="_blank" rel="noopener noreferrer"
                :href='route("admin.l10n.translationsEdit", "projectId", form.ProjectID, "type", "article", "entityId", form.ID)' t="trEditSaved">翻译已保存内容</a>
             {{if !.IsNew}}
             <a class="btn" href="{{ queryURL("/admin/articles/detail", "projectId", form.ProjectID, "id", form.ID) }}" t="pRowDetail">详情</a>

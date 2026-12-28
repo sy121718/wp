@@ -86,7 +86,7 @@ func assertWorkbenchKnowledge(t *testing.T, db *gorm.DB, sites projectcontract.S
 	for _, policy := range [][3]string{
 		{"/api/ai/chat", "POST", "ai:chat"},
 		{"/api/project/list", "GET", "project:list"},
-		{"/api/sites/list", "GET", "project:site_list"},
+		{"/admin/sites", "GET", "project:site_list"},
 		{"/admin/knowledge", "GET", "kb:read"},
 		{"/admin/ai/skills", "GET", "skill:list"},
 		{"/admin/ai/skills/run", "POST", "skill:run"},
@@ -228,7 +228,7 @@ func assertWorkbenchKnowledge(t *testing.T, db *gorm.DB, sites projectcontract.S
 	if _, err = module.Service.WorkbenchInput(ctx, 101, req); err == nil {
 		t.Fatal("知识权限撤销后仍可显式选择技能")
 	}
-	if ok, err := enforcer.RemovePolicy("role_reader", "/api/sites/list", "GET", "project:site_list"); err != nil || !ok {
+	if ok, err := enforcer.RemovePolicy("role_reader", "/admin/sites", "GET", "project:site_list"); err != nil || !ok {
 		t.Fatal(ok, err)
 	}
 	before := projects.calls

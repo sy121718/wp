@@ -95,10 +95,10 @@ func TestSegmentListUsesDrawersAndTableOutsideForms(t *testing.T) {
 				"req_path":      "/admin/mail/segments",
 				"csrf_token":    "tok-seg",
 				"canAccess": func(path string, method ...string) bool {
-					if path == "/api/mail/segment/save" || strings.HasPrefix(path, "/admin/mail/segments/new") || strings.HasPrefix(path, "/admin/mail/segments/form") {
+					if path == "/admin/mail/segment/save" || strings.HasPrefix(path, "/admin/mail/segments/new") || strings.HasPrefix(path, "/admin/mail/segments/form") {
 						return canSave
 					}
-					if path == "/api/mail/segment/delete" {
+					if path == "/admin/mail/segment/delete" {
 						return canDelete
 					}
 					return false

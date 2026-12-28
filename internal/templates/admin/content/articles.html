@@ -29,7 +29,7 @@
 {{canDelete := canAccess("/api/content/delete", "POST")}}
 {{canBulkPublish := canAccess("/api/presentation/create", "POST")}}
 {{canBulkUnpublish := canAccess("/api/presentation/delete", "POST")}}
-{{canComments := canAccess("/api/comment/list")}}
+{{canComments := canAccess("/admin/comments")}}
 {{canBulk := !.Empty && (canUpdate || canDelete || canBulkPublish || canBulkUnpublish)}}
 {{canExport := canAccess("/api/content/export", "GET")}}
 {{hasActions := canUpdate || canDelete || canComments}}

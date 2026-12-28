@@ -24,14 +24,12 @@ func setupCommentRoutes(api *web.Router, adminPages *web.Router,
 
 	g := api.Group("/comment").Scene("comment")
 
-	g.JSON().GET("/list", handle.AdminList)
-
 	g.Fragment().POST("/review", handle.Review)
 
 	if adminPages != nil {
 		adminPages = adminPages.Scene("comment")
 		adminPages.GET("/comments",
-			mw.PageAuthz("/api/comment/list"),
+			mw.RouteAuthz(),
 			handle.CommentsPage).Name("admin.comment.comments")
 		adminPages.GET("/comments/export",
 			web.NoStore,

@@ -117,7 +117,7 @@ func TestCouponsPageAuthzAndColumnCounts(t *testing.T) {
 	}}
 
 	const (
-		pList   = "GET /api/order/coupon/list"
+		pList   = "GET /admin/coupons"
 		pCreate = "POST /api/order/coupon/create"
 		pUpdate = "POST /api/order/coupon/update"
 		pDelete = "POST /api/order/coupon/delete"

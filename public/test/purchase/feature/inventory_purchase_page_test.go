@@ -40,7 +40,7 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 				"POST /api/inventory/purchase/production",
 				"POST /api/inventory/purchase/update",
 				"POST /api/inventory/purchase/receipt",
-				"GET /api/inventory/purchase/get",
+				"GET /admin/inventory/purchases/detail",
 				"GET /admin/inventory/purchases/detail/finance",
 				"GET /admin/inventory/purchases/detail/returns":
 				return true

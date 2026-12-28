@@ -110,7 +110,7 @@ func TestWorkbenchBusinessConfirmation(t *testing.T) {
 	mailhttp.NewMailModule(mailhttp.MailDeps{Platform: p}).Setup()
 	analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsDeps{Platform: p, Projects: businessProjects{}, Pepper: "test"}).Setup()
 	m.LinkOpenAPIRuntime(r, r.APIEntries()...)
-	for _, path := range []string{"/api/sites/list", "/api/inventory/warehouse/list", "/api/inventory/stock/list", "/api/inventory/stock/alert", "/api/inventory/purchase/list", "/api/inventory/source/list", "/api/mail/account/list", "/api/mail/template/list", "/api/mail/segment/list", "/api/mail/campaign/list", "/admin/orders", "/api/analytics/summary"} {
+	for _, path := range []string{"/admin/sites", "/admin/inventory/warehouses", "/api/inventory/stock/list", "/api/inventory/stock/alert", "/admin/inventory/purchases", "/api/inventory/source/list", "/api/mail/account/list", "/admin/mail/templates", "/admin/mail/segments", "/admin/mail/campaigns", "/admin/orders", "/api/analytics/summary"} {
 		policy(e.AddPolicy("51", path, "GET", path))
 	}
 	for _, path := range []string{"/api/inventory/warehouse/create", "/api/inventory/warehouse/update", "/api/inventory/transfer/create", "/api/inventory/purchase/create", "/api/inventory/purchase/update", "/api/mail/campaign/save"} {
@@ -263,11 +263,11 @@ func TestWorkbenchBusinessConfirmation(t *testing.T) {
 		insert(t, `INSERT INTO mail_templates(id,template_key,name,subject,body_html) VALUES(9912,'weekly-test','营销模板','周报','strictly-private')`)
 		insert(t, `INSERT INTO mail_segments(id,name,condition_json) VALUES(9913,'分群','{}'::jsonb)`)
 		get(t, global, "mail/options", "9911")
-		policy(e.RemovePolicy("51", "/api/mail/template/list", "GET", "/api/mail/template/list"))
+		policy(e.RemovePolicy("51", "/admin/mail/templates", "GET", "/admin/mail/templates"))
 		if r := run(t, global, `{"method":"GET","path":"/api/v1/mail/options"}`); r.Status != aienums.ToolCallStatusForbidden {
 			t.Fatalf("撤权后仍能读取候选 %v", r)
 		}
-		policy(e.AddPolicy("51", "/api/mail/template/list", "GET", "/api/mail/template/list"))
+		policy(e.AddPolicy("51", "/admin/mail/templates", "GET", "/admin/mail/templates"))
 		id := commit(t, global, "mail/drafts", `{"accountId":9911,"templateId":9912,"segmentId":9913,"name":"周报","subject":"本周快讯"}`)
 		get(t, global, "mail/campaigns", "本周快讯")
 		commit(t, global, "mail/drafts/subject", `{"id":`+id+`,"expectedSubject":"本周快讯","subject":"本周精选"}`)

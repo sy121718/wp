@@ -199,7 +199,7 @@ func TestAISessionSendWritesCallLog(t *testing.T) {
 }
 
 func serveSessionsPage(t *testing.T, ph *aihttp.Handle) *httptest.ResponseRecorder {
-	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool { return method == "GET" && path == "/api/ai/session/list" }})
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool { return method == "GET" && path == "/admin/ai/sessions" }})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	t.Helper()
 	engine := web.New(nil)

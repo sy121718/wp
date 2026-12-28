@@ -51,7 +51,7 @@
 
         {{canCreate := canAccess("/api/inventory/source/create", "POST")}}
     {{canUpdate := canAccess("/api/inventory/source/update", "POST")}}
-    {{canDelete := canAccess("/api/inventory/source/delete", "POST")}}
+    {{canDelete := canAccess("/admin/inventory/sources/delete", "POST")}}
     {{canBulk := canDelete}}
     {{hasActions := canUpdate || canDelete}}
     <section x-list-card>

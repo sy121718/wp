@@ -24,8 +24,8 @@ import (
 	text "go_wp/pkg/view/jet"
 )
 
-// 审计页 / 审计 JSON 接口的链路判据：身份只从请求上下文来，筛选条件被服务层归一，
-// 页面失败走共享 HTML 错误出口（不是 JSON），内部原文不出现在响应里。
+// 审计页的链路判据：身份只从请求上下文来，筛选条件被服务层归一，
+// 页面失败走共享 HTML 错误出口，内部原文不出现在响应里。
 
 const (
 	aiToolCallAuditSessionName = "ai-toolcall-audit-test"
@@ -105,8 +105,6 @@ func newAIToolCallAuditRouter(t *testing.T, stub *aiToolCallAuditStub, userID in
 	router.GET("/admin/ai/audit", pageHandle.AuditPage)
 	router.GET("/admin/my/ai-audit", pageHandle.MyAuditPage)
 
-	apiHandle := NewToolCallAuditHandle(svc)
-	router.JSON().GET("/api/ai/toolcall/list", apiHandle.List)
 	if err := router.Group("/admin/ai").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -251,12 +249,12 @@ func TestAIToolCallAuditPageHidesInternalErrorText(t *testing.T) {
 func TestAIToolCallAuditListUsesContextIdentityAndKeepsFilters(t *testing.T) {
 	stub := &aiToolCallAuditStub{rows: []aimodel.AIToolCallLogEntity{aiToolCallAuditRow(3, "content.write", "ok", false)}, total: 41}
 	rec := aiToolCallAuditGet(t, stub, aiToolCallAuditUser,
-		"/api/ai/toolcall/list?user_id=999&status=ok&page=3&size=5&from=2026-11-01&to=2026-11-02")
+		"/admin/ai/audit?user_id=999&status=ok&page=3&size=5&from=2026-11-01&to=2026-11-02")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("列表接口应为 200，实际 %d body=%s", rec.Code, rec.Body.String())
+		t.Fatalf("列表页应为 200，实际 %d body=%s", rec.Code, rec.Body.String())
 	}
 	if stub.gotFilter.UserID != aiToolCallAuditUser {
-		t.Fatalf("共享列表接口按登录身份查询，查询串里的 user_id 不参与：实际 %d", stub.gotFilter.UserID)
+		t.Fatalf("列表页按登录身份查询，查询串里的 user_id 不参与：实际 %d", stub.gotFilter.UserID)
 	}
 	if stub.gotFilter.Status != "ok" {
 		t.Fatalf("状态筛选未透传：%+v", stub.gotFilter)
@@ -272,25 +270,23 @@ func TestAIToolCallAuditListUsesContextIdentityAndKeepsFilters(t *testing.T) {
 		t.Fatalf("分页未按 page/size 计算：offset=%d limit=%d", stub.gotOffset, stub.gotLimit)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"\"total\":41", "\"page\":3", "\"size\":5", "content.write", "\"truncated\":false"} {
-		if !strings.Contains(body, want) {
-			t.Fatalf("JSON 缺少 %q：%s", want, body)
-		}
+	if !strings.Contains(body, "content.write") {
+		t.Fatalf("页面缺少工具调用结果：%s", body)
 	}
 	if strings.Contains(body, "ErrInternal") {
-		t.Fatalf("错误 key 不得进入 JSON：%s", body)
+		t.Fatalf("错误 key 不得进入 HTML：%s", body)
 	}
 }
 
-func TestAIToolCallAuditListRejectsInvalidParamAsJSON(t *testing.T) {
+func TestAIToolCallAuditListRejectsInvalidParamAsHTML(t *testing.T) {
 	stub := &aiToolCallAuditStub{}
-	rec := aiToolCallAuditGet(t, stub, aiToolCallAuditUser, "/api/ai/toolcall/list?session=-3")
+	rec := aiToolCallAuditGet(t, stub, aiToolCallAuditUser, "/admin/ai/audit?session=-3")
 	body := rec.Body.String()
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("非法会话 id 应为 400，实际 %d body=%s", rec.Code, body)
 	}
-	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
-		t.Fatalf("数据接口失败应是 JSON，实际 %q", ct)
+	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+		t.Fatalf("页面失败应是 HTML，实际 %q", ct)
 	}
 	if stub.calls != 0 {
 		t.Fatalf("校验失败不应查库，实际调用 %d 次", stub.calls)
@@ -299,7 +295,7 @@ func TestAIToolCallAuditListRejectsInvalidParamAsJSON(t *testing.T) {
 
 func TestAIToolCallAuditHugePageDoesNotOverflow(t *testing.T) {
 	stub := &aiToolCallAuditStub{total: 201}
-	rec := aiToolCallAuditGet(t, stub, aiToolCallAuditUser, "/api/ai/toolcall/list?page=9223372036854775807&size=100")
+	rec := aiToolCallAuditGet(t, stub, aiToolCallAuditUser, "/admin/ai/audit?page=9223372036854775807&size=100")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("极大页码不应失败，实际 %d body=%s", rec.Code, rec.Body.String())
 	}

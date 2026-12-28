@@ -143,7 +143,7 @@ func (h *Handle) PurchaseDetailPage(c *web.Ctx) (any, error) {
 }
 
 // PurchaseFinanceFragment 渲染采购单「账单与付款」按需片段（pd-finance 页签首次激活时请求）。
-// 仅复用 /api/inventory/purchase/get 读权限；写按钮在片段内单独受 /api/inventory/purchase/update POST 保护。
+// 仅复用 /admin/inventory/purchases/detail 读权限；写按钮在片段内单独受 /api/inventory/purchase/update POST 保护。
 func (h *Handle) PurchaseFinanceFragment(c *web.Ctx) (any, error) {
 	q, err := binding.Query[purchasedto.PurchaseOrderPageQuery](c)
 	if err != nil {

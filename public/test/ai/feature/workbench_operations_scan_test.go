@@ -69,7 +69,7 @@ func TestWorkbenchOperationsScan(t *testing.T) {
 			t.Fatalf("配置角色失败 %v", err)
 		}
 	}
-	for _, path := range []string{"/api/project/list", "/api/sites/list", "/admin/orders", "/api/analytics/summary", "/api/inventory/stock/alert", "/api/product/list"} {
+	for _, path := range []string{"/api/project/list", "/admin/sites", "/admin/orders", "/api/analytics/summary", "/api/inventory/stock/alert", "/admin/products"} {
 		policy(e.AddPolicy("51", path, "GET", path))
 	}
 	policy(e.AddPolicy("51", "/api/ai/chat", "POST", "ai:chat"))

@@ -366,10 +366,15 @@ func newAIProviderEngine(t *testing.T) (*web.Router, *aiservice.Service) {
 	e := web.New(nil)
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们片段渲染为空。
-	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(e)
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool { return method == "GET" && path == "/admin/ai/providers" }})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	h := aihttp.NewHandle(svc)
-	e.JSON().GET("/api/ai/provider/list", h.ListProviders)
+	h := aihttp.NewHandle(svc, aihttp.AIPagePorts{Providers: svc})
+	e.GET("/admin/ai/providers", h.ProvidersPage)
+	if err := e.Group("/admin/ai").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	e.JSON().GET("/api/ai/provider/get", h.GetProvider)
 	e.Group("").Fragment().POST("/api/ai/provider/save", h.SaveProvider)
 	e.Group("").Fragment().POST("/api/ai/provider/delete", h.DeleteProvider)
@@ -439,7 +444,7 @@ func TestAIProviderAPIErrorMapping(t *testing.T) {
 		t.Errorf("取不存在的供应商：期望 404，实际 %d", w.Code)
 	}
 
-	req = httptest.NewRequest(http.MethodGet, "/api/ai/provider/list", nil)
+	req = httptest.NewRequest(http.MethodGet, "/admin/ai/providers", nil)
 	w = httptest.NewRecorder()
 	e.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {

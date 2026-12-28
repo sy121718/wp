@@ -89,13 +89,11 @@ func setupImbotAPI(api *web.Router, h *Handle) {
 	}
 	g := api.Group("/imbot").Scene("imbot")
 
-	g.JSON().GET("/bot/list", h.ListBots)
 	g.SuccessFragment().POST("/bot/save", h.SaveBot).OnSuccess(imbotenums.MsgImBotSaved, "机器人已保存")
 	g.SuccessFragment().POST("/bot/delete", h.DeleteBot).OnSuccess(imbotenums.MsgImBotDel, "机器人已删除")
 	g.SuccessFragment().POST("/bot/status", h.SetBotStatus).OnSuccess(imbotenums.MsgImStatusOk, "状态已更新")
 	g.SuccessFragment().POST("/bot/test", h.TestBotSend).OnSuccess(imbotenums.MsgImTestSent, "测试消息已发送")
 
-	g.JSON().GET("/report/list", h.ListReports)
 	g.SuccessFragment().POST("/report/save", h.SaveReport).OnSuccess(imbotenums.MsgImRptSaved, "汇报任务已保存")
 	g.SuccessFragment().POST("/report/delete", h.DeleteReport).OnSuccess(imbotenums.MsgImRptDel, "汇报任务已删除")
 	g.SuccessFragment().POST("/report/run", h.RunReportNow).OnSuccess(imbotenums.MsgImRptSent, "汇报已发送")
@@ -114,14 +112,14 @@ func setupImbotPages(pages *web.Router, h *Handle) {
 	}
 	p := pages.Scene("imbot")
 
-	p.GET("/imbot/bots", mw.PageAuthz("/api/imbot/bot/list"), h.BotsPage).Page().Name("admin.imbot.bots")
+	p.GET("/imbot/bots", mw.RouteAuthz(), h.BotsPage).Page().Name("admin.imbot.bots")
 	p.GET("/imbot/bots/new", mw.PageAuthzAs("/api/imbot/bot/save", http.MethodPost), h.BotNewDrawer).Fragment().Name("admin.imbot.botNew")
 	p.GET("/imbot/bots/edit", mw.PageAuthzAs("/api/imbot/bot/save", http.MethodPost), h.BotEditDrawer).Fragment().Name("admin.imbot.botEdit")
 	p.GET("/imbot/bots/test", mw.PageAuthzAs("/api/imbot/bot/test", http.MethodPost), h.BotTestDrawer).Fragment().Name("admin.imbot.botTest")
-	p.GET("/imbot/bots/capabilities", mw.PageAuthz("/api/imbot/bot/list"), h.BotCapabilitiesDrawer).Fragment().Name("admin.imbot.botCaps")
+	p.GET("/imbot/bots/capabilities", mw.PageAuthz("/admin/imbot/bots"), h.BotCapabilitiesDrawer).Fragment().Name("admin.imbot.botCaps")
 	p.GET("/imbot/bindings/picker", mw.PageAuthzAs("/api/imbot/binding/direct", http.MethodPost), h.DirectBindDrawer).Fragment().Name("admin.imbot.bindPicker")
 
-	p.GET("/imbot/reports", mw.PageAuthz("/api/imbot/report/list"), h.ReportsPage).Page().Name("admin.imbot.reports")
+	p.GET("/imbot/reports", mw.RouteAuthz(), h.ReportsPage).Page().Name("admin.imbot.reports")
 	p.GET("/imbot/reports/new", mw.PageAuthzAs("/api/imbot/report/save", http.MethodPost), h.ReportDrawer).Fragment().Name("admin.imbot.reportNew")
 	p.GET("/imbot/reports/edit", mw.PageAuthzAs("/api/imbot/report/save", http.MethodPost), h.ReportDrawer).Fragment().Name("admin.imbot.reportEdit")
 }

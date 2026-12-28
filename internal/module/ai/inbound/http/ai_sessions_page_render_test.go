@@ -136,7 +136,7 @@ func newAISessionsPageTestRouterWithProviders(t *testing.T, svc sessionServicePo
 
 // 会话列表、供应商列表和卡片操作均按路由与方法授权。
 var aiSessionsRenderAccess = map[string]bool{
-	"GET /api/ai/session/list": true, "GET /api/ai/provider/list": true,
+	"GET /admin/ai/sessions": true, "GET /admin/ai/providers": true,
 	"POST /api/ai/provider/save": true, "POST /api/ai/provider/status": true, "POST /api/ai/provider/delete": true,
 }
 
@@ -430,7 +430,7 @@ func TestAISessionsPageProviderModelsButtonsGateTheirControls(t *testing.T) {
 		ID: 12, ProviderKey: "openai", DisplayName: "样例供应商", Protocol: "openai", Status: 1, Version: 4,
 	}}
 	buttons := map[string]bool{
-		"GET /api/ai/session/list": true, "GET /api/ai/provider/list": true,
+		"GET /admin/ai/sessions": true, "GET /admin/ai/providers": true,
 		"POST /api/ai/provider/save": true, "POST /api/ai/provider/status": true, "POST /api/ai/provider/delete": true,
 		"POST /api/ai/provider/models/save": true, "POST /api/ai/provider/models/candidates": true,
 	}

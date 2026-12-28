@@ -126,8 +126,8 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
 			switch method + " " + path {
 			case "POST /api/inventory/warehouse/create", "POST /api/inventory/warehouse/update",
-				"POST /api/inventory/warehouse/delete", "GET /api/inventory/stock/list",
-				"POST /api/inventory/reason/create", "POST /api/inventory/reason/update":
+				"POST /admin/inventory/warehouse/delete", "GET /api/inventory/stock/list",
+				"POST /admin/inventory/reason/create", "POST /admin/inventory/reason/update":
 				return true
 			// 抽屉页 GET 路由的授权目标就是对应的保存 POST（与生产路由元数据一致）。
 			case "GET /admin/inventory/warehouses/new", "GET /admin/inventory/warehouses/edit",

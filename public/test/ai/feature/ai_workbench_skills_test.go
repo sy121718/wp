@@ -110,7 +110,7 @@ func exerciseWorkbenchSkills(t *testing.T, paid bool) {
 		t.Fatal(err)
 	}
 	t.Cleanup(casbin.InstallEnforcerForTest(enforcer))
-	for _, p := range [][3]string{{"/api/ai/chat", "POST", "ai:chat"}, {"/api/ai/session/events", "GET", "ai:history"}, {"/api/project/list", "GET", "project:list"}, {"/api/sites/list", "GET", "project:site_list"}, {"/admin/knowledge", "GET", "kb:read"}, {"/admin/ai/skills", "GET", "skill:list"}, {"/admin/ai/skills/run", "POST", "skill:run"}} {
+	for _, p := range [][3]string{{"/api/ai/chat", "POST", "ai:chat"}, {"/api/ai/session/events", "GET", "ai:history"}, {"/api/project/list", "GET", "project:list"}, {"/admin/sites", "GET", "project:site_list"}, {"/admin/knowledge", "GET", "kb:read"}, {"/admin/ai/skills", "GET", "skill:list"}, {"/admin/ai/skills/run", "POST", "skill:run"}} {
 		if _, err := enforcer.AddPolicy("101", p[0], p[1], p[2]); err != nil {
 			t.Fatal(err)
 		}

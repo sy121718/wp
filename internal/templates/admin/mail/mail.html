@@ -4,10 +4,10 @@
 {{block body()}}
 
 
-{{canSaveAccount := canAccess("/api/mail/account/save", "POST")}}
+{{canSaveAccount := canAccess("/admin/mail/account/save", "POST")}}
 {* 批量动作复用对应单条动作的权限点（路由层用同一个 CasbinMiddlewareForPath），不新增权限点。 *}
-{{canDeleteAccount := canAccess("/api/mail/account/delete", "POST")}}
-{{canDefaultAccount := canAccess("/api/mail/account/default", "POST")}}
+{{canDeleteAccount := canAccess("/admin/mail/account/delete", "POST")}}
+{{canDefaultAccount := canAccess("/admin/mail/account/default", "POST")}}
 {{canTestAccount := canAccess("/api/mail/account/test", "POST")}}
 {{canBulk := canDeleteAccount}}
 {{hasActions := canSaveAccount || canTestAccount || canDefaultAccount || canDeleteAccount}}

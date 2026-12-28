@@ -26,10 +26,7 @@ func setupMailRoutes(g *web.Router, svc *mailservice.Service) {
 	handle := NewHandle(svc, nil, nil)
 
 	mail := g.Group("/mail").Scene(mailErrScene)
-	mail.JSON().GET("/segment/list", handle.SegmentList)
-	mail.JSON().POST("/segment/save", handle.SegmentSaveAPI)
 	mail.JSON().POST("/segment/preview", handle.SegmentPreviewAPI)
-	mail.JSON().POST("/segment/delete", handle.SegmentDeleteAPI)
 	mail.JSON().GET("/list/list", handle.ListListAPI)
 	mail.JSON().POST("/list/save", handle.ListSaveAPI)
 	mail.JSON().POST("/list/delete", handle.ListDeleteAPI)
@@ -40,38 +37,27 @@ func setupMailRoutes(g *web.Router, svc *mailservice.Service) {
 	mail.JSON().GET("/contact/export", web.PrivateNoStore, handle.ContactExport)
 	mail.JSON().POST("/contact/erase", handle.ContactErase)
 	mail.JSON().GET("/account/list", handle.AccountList)
-	mail.JSON().POST("/account/save", handle.AccountSave).OnSuccess(mailenums.MsgSaveSuccess)
-	mail.JSON().POST("/account/delete", handle.AccountDelete).OnSuccess(mailenums.MsgDeleteSuccess)
-	mail.JSON().POST("/account/default", handle.AccountSetDefault).OnSuccess(mailenums.MsgSaveSuccess)
 	mail.JSON().POST("/account/test", handle.AccountTestSend).OnSuccess(mailenums.MsgTestSent)
-	mail.JSON().GET("/template/list", handle.TemplateList)
 	mail.JSON().GET("/template/presets", handle.TemplatePresetsAPI)
 	mail.JSON().GET("/template/versions", handle.TemplateVersionsAPI)
 	mail.JSON().POST("/template/rollback", handle.TemplateRollbackAPI)
 	mail.JSON().GET("/template/variables", handle.VariableCatalogAPI)
 	mail.JSON().POST("/template/save", handle.TemplateSave).OnSuccess(mailenums.MsgSaveSuccess)
-	mail.JSON().POST("/template/delete", handle.TemplateDelete).OnSuccess(mailenums.MsgDeleteSuccess)
-	mail.JSON().GET("/contact/list", handle.ContactList)
 	mail.JSON().POST("/contact/import", handle.ContactImport).OnSuccess(mailenums.MsgImportSuccess)
-	mail.JSON().POST("/contact/status", handle.ContactStatus).OnSuccess(mailenums.MsgSaveSuccess)
 
 	mail.POST("/contact/save", handle.ContactSave)
 	mail.POST("/contact/delete", handle.ContactDelete)
 	mail.POST("/contact/tag", handle.ContactTag)
 
-	mail.JSON().GET("/campaign/list", handle.CampaignList)
 	mail.JSON().GET("/campaign/get", handle.CampaignGet)
 	mail.JSON().POST("/campaign/save", handle.CampaignSave).OnSuccess(mailenums.MsgSaveSuccess)
-	mail.JSON().POST("/campaign/delete", handle.CampaignDelete).OnSuccess(mailenums.MsgDeleteSuccess)
 	mail.JSON().POST("/campaign/start", handle.CampaignStart).OnSuccess(mailenums.MsgCampaignStarted)
 
 	mail.JSON().GET("/automation/list", handle.AutomationList)
 	mail.JSON().GET("/automation/get", handle.AutomationGet)
 	mail.JSON().POST("/automation/save", handle.AutomationSave)
-	mail.JSON().POST("/automation/status", handle.AutomationStatus).OnSuccess(mailenums.MsgSaveSuccess)
 
 	mail.JSON().POST("/automation/layout", handle.AutomationLayout).OnSuccess(mailenums.MsgSaveSuccess)
-	mail.JSON().POST("/automation/delete", handle.AutomationDelete).OnSuccess(mailenums.MsgDeleteSuccess)
 	mail.JSON().POST("/automation/start", handle.AutomationStartRun).OnSuccess(mailenums.MsgAutomationStarted)
 	mail.JSON().GET("/automation/run/list", handle.AutomationRunList)
 	mail.JSON().GET("/automation/run/detail", handle.AutomationRunDetail)
@@ -182,46 +168,41 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 		mw.PageAuthz("/api/mail/account/list"),
 		mailPage.MailPage).Name("admin.mail.index")
 	pages.GET("/mail/accounts/new",
-		mw.PageAuthzAs("/api/mail/account/save", "POST"),
+		mw.PageAuthzAs("/admin/mail/account/save", "POST"),
 		mailPage.MailAccountNewPage).Name("admin.mail.accountsNew")
 	editPages := pages.Group("", web.NoStore)
 	editPages.GET("/mail/accounts/edit",
-		mw.PageAuthzAs("/api/mail/account/save", "POST"),
+		mw.PageAuthzAs("/admin/mail/account/save", "POST"),
 		mailPage.MailAccountEditPage).Name("admin.mail.accountsEdit")
-	pages.POST("/mail/account/save", mw.CasbinMiddlewareForPath("/api/mail/account/save"), mailPage.MailAccountSave).Name("admin.mail.accountSave")
-	pages.POST("/mail/account/delete", mw.CasbinMiddlewareForPath("/api/mail/account/delete"), mailPage.MailAccountDelete).Name("admin.mail.accountDelete")
-	pages.POST("/mail/account/default", mw.CasbinMiddlewareForPath("/api/mail/account/default"), mailPage.MailAccountDefault).Name("admin.mail.accountDefault")
-	pages.POST("/mail/account/resume", mw.CasbinMiddlewareForPath("/api/mail/account/save"), mailPage.MailAccountResume).Name("admin.mail.accountResume")
+	adminPages := pages.Group("", mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+	adminPages.POST("/mail/account/save", mailPage.MailAccountSave).Name("admin.mail.accountSave")
+	adminPages.POST("/mail/account/delete", mailPage.MailAccountDelete).Name("admin.mail.accountDelete")
+	adminPages.POST("/mail/account/default", mailPage.MailAccountDefault).Name("admin.mail.accountDefault")
+	pages.POST("/mail/account/resume", mw.CasbinMiddlewareForPath("/admin/mail/account/save"), mailPage.MailAccountResume).Name("admin.mail.accountResume")
 	pages.POST("/mail/account/test", mw.CasbinMiddlewareForPath("/api/mail/account/test"), mailPage.MailAccountTest).Name("admin.mail.accountTest")
 
-	pages.GET("/mail/templates",
-		mw.PageAuthz("/api/mail/template/list"),
-		mailPage.MailTemplatesPage).Name("admin.mail.templates")
+	adminPages.GET("/mail/templates", mailPage.MailTemplatesPage).Name("admin.mail.templates")
 
 	pages.GET("/mail/templates/editor",
-		mw.PageAuthz("/api/mail/template/list"),
+		mw.PageAuthz("/admin/mail/templates"),
 		mailPage.MailTemplateEditor).Name("admin.mail.templatesEditor")
 	pages.POST("/mail/template/save", mw.CasbinMiddlewareForPath("/api/mail/template/save"), mailPage.MailTemplateSave).Name("admin.mail.templateSave")
-	pages.POST("/mail/template/delete", mw.CasbinMiddlewareForPath("/api/mail/template/delete"), mailPage.MailTemplateDelete).Name("admin.mail.templateDelete")
+	adminPages.POST("/mail/template/delete", mailPage.MailTemplateDelete).Name("admin.mail.templateDelete")
 
-	pages.POST("/mail/accounts/bulk-delete", mw.CasbinMiddlewareForPath("/api/mail/account/delete"), mailPage.MailAccountsBulkDelete).Name("admin.mail.accountsBulkDelete")
-	pages.POST("/mail/templates/bulk-delete", mw.CasbinMiddlewareForPath("/api/mail/template/delete"), mailPage.MailTemplatesBulkDelete).Name("admin.mail.templatesBulkDelete")
+	pages.POST("/mail/accounts/bulk-delete", mw.CasbinMiddlewareForPath("/admin/mail/account/delete"), mailPage.MailAccountsBulkDelete).Name("admin.mail.accountsBulkDelete")
+	pages.POST("/mail/templates/bulk-delete", mw.CasbinMiddlewareForPath("/admin/mail/template/delete"), mailPage.MailTemplatesBulkDelete).Name("admin.mail.templatesBulkDelete")
 
-	pages.GET("/mail/contacts",
-		mw.PageAuthz("/api/mail/contact/list"),
-		mailPage.MailContactsPage).Name("admin.mail.contacts")
+	adminPages.GET("/mail/contacts", mailPage.MailContactsPage).Name("admin.mail.contacts")
 
 	pages.GET("/mail/contacts/new", mw.PageAuthzAs("/api/mail/contact/save", "POST"), mailPage.MailContactNewPage).Name("admin.mail.contactsNew")
 	pages.GET("/mail/contacts/edit", mw.PageAuthzAs("/api/mail/contact/save", "POST"), mailPage.MailContactEditPage).Name("admin.mail.contactsEdit")
 	pages.GET("/mail/contacts/import", mw.PageAuthzAs("/api/mail/contact/import", "POST"), mailPage.MailContactImportPage).Name("admin.mail.contactsImport")
 
 	pages.POST("/mail/contact/import", mw.CasbinMiddlewareForPath("/api/mail/contact/import"), mailPage.MailContactImport).Name("admin.mail.contactImport")
-	pages.POST("/mail/contact/status", mw.CasbinMiddlewareForPath("/api/mail/contact/status"), mailPage.MailContactStatus).Name("admin.mail.contactStatus")
-	pages.POST("/mail/contacts/bulk-status", mw.CasbinMiddlewareForPath("/api/mail/contact/status"), mailPage.MailContactsBulkStatus).Name("admin.mail.contactsBulkStatus")
+	adminPages.POST("/mail/contact/status", mailPage.MailContactStatus).Name("admin.mail.contactStatus")
+	pages.POST("/mail/contacts/bulk-status", mw.CasbinMiddlewareForPath("/admin/mail/contact/status"), mailPage.MailContactsBulkStatus).Name("admin.mail.contactsBulkStatus")
 
-	pages.GET("/mail/campaigns",
-		mw.PageAuthz("/api/mail/campaign/list"),
-		mailPage.MailCampaignsPage).Name("admin.mail.campaigns")
+	adminPages.GET("/mail/campaigns", mailPage.MailCampaignsPage).Name("admin.mail.campaigns")
 	pages.GET("/mail/campaigns/new",
 		mw.PageAuthzAs("/api/mail/campaign/save", "POST"),
 		mailPage.MailCampaignNewPage).Name("admin.mail.campaignsNew")
@@ -237,31 +218,29 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	pages.POST("/mail/campaign/save", mw.CasbinMiddlewareForPath("/api/mail/campaign/save"), mailPage.MailCampaignSave).Name("admin.mail.campaignSave")
 	pages.POST("/mail/campaign/start", mw.CasbinMiddlewareForPath("/api/mail/campaign/start"), mailPage.MailCampaignStart).Name("admin.mail.campaignStart")
 	pages.POST("/mail/campaign/cancel-schedule", mw.CasbinMiddlewareForPath("/api/mail/campaign/start"), mailPage.MailCampaignCancelSchedule).Name("admin.mail.campaignCancelSchedule")
-	pages.POST("/mail/campaign/delete", mw.CasbinMiddlewareForPath("/api/mail/campaign/delete"), mailPage.MailCampaignDelete).Name("admin.mail.campaignDelete")
-	pages.POST("/mail/campaigns/bulk-delete", mw.CasbinMiddlewareForPath("/api/mail/campaign/delete"), mailPage.MailCampaignsBulkDelete).Name("admin.mail.campaignsBulkDelete")
+	adminPages.POST("/mail/campaign/delete", mailPage.MailCampaignDelete).Name("admin.mail.campaignDelete")
+	pages.POST("/mail/campaigns/bulk-delete", mw.CasbinMiddlewareForPath("/admin/mail/campaign/delete"), mailPage.MailCampaignsBulkDelete).Name("admin.mail.campaignsBulkDelete")
 
 	pages.GET("/mail/campaign",
-		mw.PageAuthz("/api/mail/campaign/list"),
+		mw.PageAuthz("/admin/mail/campaigns"),
 		mailPage.MailCampaignPage).Name("admin.mail.campaign")
 
 	// 历史入口 /admin/mail/marketing 跳到联系人页：鉴权对象跟目标页一致（联系人列表），
 	// 不能只靠组级会话/CSRF 就留下一条未登记的页面入口。
 	pages.Page().GET("/mail/marketing",
-		mw.PageAuthz("/api/mail/contact/list"),
+		mw.PageAuthz("/admin/mail/contacts"),
 		mailPage.MailMarketingRedirect).Name("admin.mail.marketing")
 
-	pages.GET("/mail/segments",
-		mw.PageAuthz("/api/mail/segment/list"),
-		mailPage.MailSegmentsPage).Name("admin.mail.segments")
+	adminPages.GET("/mail/segments", mailPage.MailSegmentsPage).Name("admin.mail.segments")
 	pages.GET("/mail/campaign/plan-form",
 		mw.PageAuthzAs("/api/mail/campaign/start", http.MethodPost),
 		mailPage.MailCampaignPlanDrawer).Fragment().Name("admin.mail.campaignPlanForm")
-	pages.POST("/mail/segment/save", mw.CasbinMiddlewareForPath("/api/mail/segment/save"), mailPage.MailSegmentSave).Name("admin.mail.segmentSave")
+	adminPages.POST("/mail/segment/save", mailPage.MailSegmentSave).Name("admin.mail.segmentSave")
 	pages.POST("/mail/segment/preview", mw.CasbinMiddlewareForPath("/api/mail/segment/preview"), mailPage.MailSegmentPreview).Fragment().Name("admin.mail.segmentPreview")
-	pages.GET("/mail/segments/new", mw.PageAuthzAs("/api/mail/segment/save", http.MethodPost), mailPage.MailSegmentNewDrawer).Fragment().Name("admin.mail.segmentsNew")
-	editPages.GET("/mail/segments/form", mw.PageAuthzAs("/api/mail/segment/save", http.MethodPost), mailPage.MailSegmentEditDrawer).Fragment().Name("admin.mail.segmentsForm")
-	pages.POST("/mail/segment/delete", mw.CasbinMiddlewareForPath("/api/mail/segment/delete"), mailPage.MailSegmentDelete).Name("admin.mail.segmentDelete")
-	pages.POST("/mail/segments/bulk-delete", mw.CasbinMiddlewareForPath("/api/mail/segment/delete"), mailPage.MailSegmentsBulkDelete).Name("admin.mail.segmentsBulkDelete")
+	pages.GET("/mail/segments/new", mw.PageAuthzAs("/admin/mail/segment/save", http.MethodPost), mailPage.MailSegmentNewDrawer).Fragment().Name("admin.mail.segmentsNew")
+	editPages.GET("/mail/segments/form", mw.PageAuthzAs("/admin/mail/segment/save", http.MethodPost), mailPage.MailSegmentEditDrawer).Fragment().Name("admin.mail.segmentsForm")
+	adminPages.POST("/mail/segment/delete", mailPage.MailSegmentDelete).Name("admin.mail.segmentDelete")
+	pages.POST("/mail/segments/bulk-delete", mw.CasbinMiddlewareForPath("/admin/mail/segment/delete"), mailPage.MailSegmentsBulkDelete).Name("admin.mail.segmentsBulkDelete")
 
 	pages.GET("/mail/automation",
 		mw.PageAuthz("/api/mail/automation/list"),
@@ -277,9 +256,9 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	pages.GET("/mail/automation/canvas",
 		mw.PageAuthz("/api/mail/automation/list"),
 		mailPage.MailAutomationCanvas).Name("admin.mail.automationCanvas")
-	pages.POST("/mail/automation/status", mw.CasbinMiddlewareForPath("/api/mail/automation/status"), mailPage.MailAutomationStatus).Name("admin.mail.automationStatus")
-	pages.POST("/mail/automation/delete", mw.CasbinMiddlewareForPath("/api/mail/automation/delete"), mailPage.MailAutomationDelete).Name("admin.mail.automationDelete")
-	pages.POST("/mail/automations/bulk-delete", mw.CasbinMiddlewareForPath("/api/mail/automation/delete"), mailPage.MailAutomationsBulkDelete).Name("admin.mail.automationsBulkDelete")
+	adminPages.POST("/mail/automation/status", mailPage.MailAutomationStatus).Name("admin.mail.automationStatus")
+	adminPages.POST("/mail/automation/delete", mailPage.MailAutomationDelete).Name("admin.mail.automationDelete")
+	pages.POST("/mail/automations/bulk-delete", mw.CasbinMiddlewareForPath("/admin/mail/automation/delete"), mailPage.MailAutomationsBulkDelete).Name("admin.mail.automationsBulkDelete")
 	pages.POST("/mail/automation/tick", mw.CasbinMiddlewareForPath("/api/mail/automation/tick"), mailPage.MailAutomationTick).Name("admin.mail.automationTick")
 }
 
@@ -302,8 +281,8 @@ func setupMailOpenAPI(api *web.Router, svc *mailservice.Service) {
 	}
 	h := &mailOpenAPIHandle{svc: svc}
 	g := api.Group("/mail")
-	g.GET("/campaigns", h.CampaignCatalog).OpenAPI(web.APIMeta{Domain: "mail", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/mail/campaign/list", Method: "GET"}}, Summary: "查询全局活动状态与投递数，每页 20 条，不含联系人", Query: maildto.CampaignCatalogQuery{}})
-	g.GET("/options", h.CampaignOptions).OpenAPI(web.APIMeta{Domain: "mail", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/mail/account/list", Method: "GET"}, {Path: "/api/mail/template/list", Method: "GET"}, {Path: "/api/mail/segment/list", Method: "GET"}}, Summary: "查询全局可用营销账号、非系统模板和分群 ID，每类每页 20 条", Query: maildto.CampaignCatalogQuery{}})
-	g.POST("/drafts", h.CampaignDraft).OpenAPI(web.APIMeta{Domain: "mail", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/mail/campaign/save", Method: "POST"}, {Path: "/api/mail/account/list", Method: "GET"}, {Path: "/api/mail/template/list", Method: "GET"}, {Path: "/api/mail/segment/list", Method: "GET"}}, Summary: "创建指定分群的全局邮件活动草稿，不排期、不发送", SupportsDryRun: true, RequiresIdem: true, Req: maildto.CampaignDraftReq{}})
-	g.POST("/drafts/subject", h.ReviseCampaignDraft).OpenAPI(web.APIMeta{Domain: "mail", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/mail/campaign/list", Method: "GET"}, {Path: "/api/mail/campaign/save", Method: "POST"}}, Summary: "按原主题与活动 ID 修改邮件活动草稿主题，不排期、不发送", SupportsDryRun: true, RequiresIdem: true, Req: maildto.CampaignSubjectReq{}})
+	g.GET("/campaigns", h.CampaignCatalog).OpenAPI(web.APIMeta{Domain: "mail", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/admin/mail/campaigns", Method: "GET"}}, Summary: "查询全局活动状态与投递数，每页 20 条，不含联系人", Query: maildto.CampaignCatalogQuery{}})
+	g.GET("/options", h.CampaignOptions).OpenAPI(web.APIMeta{Domain: "mail", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/mail/account/list", Method: "GET"}, {Path: "/admin/mail/templates", Method: "GET"}, {Path: "/admin/mail/segments", Method: "GET"}}, Summary: "查询全局可用营销账号、非系统模板和分群 ID，每类每页 20 条", Query: maildto.CampaignCatalogQuery{}})
+	g.POST("/drafts", h.CampaignDraft).OpenAPI(web.APIMeta{Domain: "mail", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/mail/campaign/save", Method: "POST"}, {Path: "/api/mail/account/list", Method: "GET"}, {Path: "/admin/mail/templates", Method: "GET"}, {Path: "/admin/mail/segments", Method: "GET"}}, Summary: "创建指定分群的全局邮件活动草稿，不排期、不发送", SupportsDryRun: true, RequiresIdem: true, Req: maildto.CampaignDraftReq{}})
+	g.POST("/drafts/subject", h.ReviseCampaignDraft).OpenAPI(web.APIMeta{Domain: "mail", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/admin/mail/campaigns", Method: "GET"}, {Path: "/api/mail/campaign/save", Method: "POST"}}, Summary: "按原主题与活动 ID 修改邮件活动草稿主题，不排期、不发送", SupportsDryRun: true, RequiresIdem: true, Req: maildto.CampaignSubjectReq{}})
 }

@@ -97,8 +97,8 @@ func (h *Handle) OverviewPage(c *web.Ctx) (any, error) {
 // ProvidersPage 渲染 AI 模型配置页：供应商与模型目录。
 func (h *Handle) ProvidersPage(c *web.Ctx) (any, error) {
 	view := &aidto.SessionListPageResp{}
-	view.CanViewModels = pageview.CanAccess(c, "/api/ai/provider/list", "GET")
-	view.CanViewSessions = pageview.CanAccess(c, "/api/ai/session/list", "GET")
+	view.CanViewModels = pageview.CanAccess(c, "/admin/ai/providers", "GET")
+	view.CanViewSessions = pageview.CanAccess(c, "/admin/ai/sessions", "GET")
 
 	err := h.attachProviderCards(c.Context(), view)
 	if err != nil {
@@ -184,8 +184,8 @@ func (h *Handle) loadSessionsPage(c *web.Ctx, forcedTab string,
 func (h *Handle) sessionsPageView(c *web.Ctx, req *aidto.SessionListReq,
 	forcedTab string, filter aidto.SessionQuery, result pagination.Result[aidto.Session],
 	ownerID int64, basePath string, mineOnly bool) (*aidto.SessionListPageResp, error) {
-	canModels := pageview.CanAccess(c, "/api/ai/provider/list", "GET")
-	canSessions := pageview.CanAccess(c, "/api/ai/session/list", "GET")
+	canModels := pageview.CanAccess(c, "/admin/ai/providers", "GET")
+	canSessions := pageview.CanAccess(c, "/admin/ai/sessions", "GET")
 	if mineOnly {
 		canModels = false
 		canSessions = true
@@ -415,26 +415,6 @@ type SessionHandle struct{ svc *aiservice.SessionService }
 
 // NewSessionHandle 构造会话 JSON 控制器。
 func NewSessionHandle(svc *aiservice.SessionService) *SessionHandle { return &SessionHandle{svc: svc} }
-
-// List 返回会话列表。
-func (h *SessionHandle) List(c *web.Ctx) (any, error) {
-	ownerID, err := sessionOwnerID(c, false)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := binding.Query[aidto.SessionListReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	result, err := h.svc.ListSessionsFiltered(c.Context(), aiservice.SessionFilter(req, ownerID), req.Page, req.Size)
-	if err != nil {
-		return nil, err
-	}
-
-	return map[string]any{"items": result.Items, "total": result.Total, "page": result.Page, "size": result.Limit}, nil
-}
 
 // sessionOwnerID 仅在会话身份一致且为超管时允许跨账号。缓存读取失败降为本人。
 func sessionOwnerID(c *web.Ctx, mineOnly bool) (int64, error) {

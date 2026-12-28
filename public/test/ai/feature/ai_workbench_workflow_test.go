@@ -131,7 +131,7 @@ func TestWorkbenchWorkflowHTTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(casbin.InstallEnforcerForTest(enforcer))
-	for _, p := range [][4]string{{"101", "/api/ai/chat", "POST", "ai:chat"}, {"101", "/api/ai/session/events", "GET", "ai:history"}, {"102", "/api/ai/session/events", "GET", "ai:history"}, {"101", "/api/project/list", "GET", "project:list"}, {"101", "/api/sites/list", "GET", "project:site_list"}, {"101", "/admin/knowledge", "GET", "kb:read"}} {
+	for _, p := range [][4]string{{"101", "/api/ai/chat", "POST", "ai:chat"}, {"101", "/api/ai/session/events", "GET", "ai:history"}, {"102", "/api/ai/session/events", "GET", "ai:history"}, {"101", "/api/project/list", "GET", "project:list"}, {"101", "/admin/sites", "GET", "project:site_list"}, {"101", "/admin/knowledge", "GET", "kb:read"}} {
 		if _, err := enforcer.AddPolicy(p[0], p[1], p[2], p[3]); err != nil {
 			t.Fatal(err)
 		}

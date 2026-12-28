@@ -26,7 +26,7 @@
              t:aria-label="aiFabTitle|问 AI（当前页面）">
         <header class="ai-fab-head">
             <span class="ai-fab-title" t="aiFabTitle">问 AI（当前页面）</span>
-            <a x-if='canAccess("/api/ai/session/list", "GET")' class="ai-fab-more" href="/admin/ai/sessions" t="aiFabHistory">全部会话</a>
+            <a x-can class="ai-fab-more" href="/admin/ai/sessions" t="aiFabHistory">全部会话</a>
             <a class="ai-fab-more" href="/admin?tab=ai" data-ai-fab-back t="aiFabBackToDash">AI 工作台</a>
             <button type="button" class="ai-fab-close" data-ai-fab-close
                     t:aria-label="navActClose|关闭"

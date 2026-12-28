@@ -77,22 +77,6 @@ func (h *Handle) GetWarehouse(c *web.Ctx) (any, error) {
 	return h.svc.GetWarehouse(c.Context(), req)
 }
 
-func (h *Handle) ListWarehouses(c *web.Ctx) (any, error) {
-	req, err := binding.Query[inventorydto.ListWarehouseReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return h.svc.ListWarehouses(c.Context(), req)
-}
-
-func (h *Handle) DeleteWarehouse(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[inventorydto.DeleteWarehouseReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return nil, h.svc.DeleteWarehouse(c.Context(), req)
-}
-
 func (h *Handle) EnsureStock(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[inventorydto.EnsureStockReq](c)
 	if err != nil {
@@ -157,34 +141,6 @@ func (h *Handle) ListReasons(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	return h.svc.ListReasons(c.Context(), req)
-}
-
-func (h *Handle) CreateReason(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[inventorydto.CreateReasonReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return h.svc.CreateReason(c.Context(), req)
-}
-
-func (h *Handle) UpdateReason(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[inventorydto.UpdateReasonReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return h.svc.UpdateReason(c.Context(), req)
-}
-
-// DeleteReason 删除自定义变动原因（JSON 出口）。
-func (h *Handle) DeleteReason(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[inventorydto.DeleteReasonReq](c)
-	if err != nil {
-		return nil, err
-	}
-	if err := h.svc.DeleteReason(c.Context(), req); err != nil {
-		return nil, err
-	}
-	return web.Data{"id": req.ID}, nil
 }
 
 func projectOptions(in []projectcontract.ProjectResp) []inventorydto.ProjectOptionResp {

@@ -13,7 +13,7 @@ import (
 func statusActionPages(t *testing.T, write bool) map[string]string {
 	t.Helper()
 	access := func(path string, _ ...string) bool {
-		return write && (path == "/api/product/update" || path == "/api/mail/automation/status")
+		return write && (path == "/api/product/update" || path == "/admin/mail/automation/status")
 	}
 	var products []*productdto.ProductResp
 	for _, st := range []string{"draft", "published", "archived", "unexpected"} {

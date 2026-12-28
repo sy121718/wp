@@ -53,7 +53,6 @@ func newMailContactCrudRouter(t *testing.T, svc *mailservice.Service, perms map[
 	api.POST("/contact/save", write.ContactSave)
 	api.POST("/contact/delete", write.ContactDelete)
 	api.POST("/contact/tag", write.ContactTag)
-	api.Group("").Fragment().POST("/contact/status", write.ContactStatus)
 	router.POST("/admin/mail/contact/status", page.MailContactStatus)
 
 	router.POST("/admin/mail/contacts/bulk-status", page.MailContactsBulkStatus)

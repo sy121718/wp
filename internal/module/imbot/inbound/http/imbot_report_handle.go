@@ -9,20 +9,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-func (h *Handle) ListReports(c *web.Ctx) (any, error) {
-	q, err := binding.Query[imbotdto.ReportListQuery](c)
-	if err != nil {
-		return nil, err
-	}
-
-	data, err := h.svc.ReportsPageData(c.Context(), q)
-	if err != nil {
-		return nil, err
-	}
-
-	return data.Jobs, nil
-}
-
 func (h *Handle) SaveReport(c *web.Ctx) error {
 	req, err := binding.Form[imbotdto.ReportJobFormReq](c)
 	if err != nil {

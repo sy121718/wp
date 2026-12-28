@@ -55,7 +55,7 @@ func TestWorkbenchReplicaHTTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(casbin.InstallEnforcerForTest(e))
-	for _, rule := range [][3]string{{"/api/ai/chat", "POST", "ai:chat"}, {"/api/page/create", "POST", "page:create"}, {"/api/project/list", "GET", "project:list"}, {"/api/sites/list", "GET", "sites:list"}} {
+	for _, rule := range [][3]string{{"/api/ai/chat", "POST", "ai:chat"}, {"/api/page/create", "POST", "page:create"}, {"/api/project/list", "GET", "project:list"}, {"/admin/sites", "GET", "sites:list"}} {
 		if _, err := e.AddPolicy("51", rule[0], rule[1], rule[2]); err != nil {
 			t.Fatal(err)
 		}

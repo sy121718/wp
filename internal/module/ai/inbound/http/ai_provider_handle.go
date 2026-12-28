@@ -52,16 +52,6 @@ func NewHandle(svc aicontract.AIService, pages ...AIPagePorts) *Handle {
 	return h
 }
 
-// ListProviders 返回供应商列表。
-func (h *Handle) ListProviders(c *web.Ctx) (any, error) {
-	rows, err := h.svc.ListProviders(c.Context())
-	if err != nil {
-		return nil, err
-	}
-
-	return map[string]any{"list": rows}, nil
-}
-
 // GetProvider 按 id 返回单个供应商。
 func (h *Handle) GetProvider(c *web.Ctx) (any, error) {
 	query, err := binding.Query[aidto.IDQuery](c)

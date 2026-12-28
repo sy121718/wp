@@ -32,7 +32,6 @@ func setupContentTemplateRoutes(api *web.Router, svc contenttemplatecontract.Con
 	g.POST("/activate", handle.Activate)
 	g.POST("/delete", handle.Delete)
 	g.JSON().GET("/get", handle.Get).OnSuccess(contenttemplateenums.MsgDetailSuccess)
-	g.JSON().GET("/list", handle.List).OnSuccess(contenttemplateenums.MsgListSuccess)
 }
 
 // setupSiteTemplateBindingRoutes 挂站点级默认内容模板绑定 API。
@@ -62,7 +61,7 @@ func setupContentTemplatePages(adminPages *web.Router,
 	writeHandle := NewHandle(templates)
 
 	adminPages.GET("/content-templates",
-		mw.PageAuthz("/api/contenttemplate/list"),
+		mw.RouteAuthz(),
 		pageHandle.ContentTemplatesPage).Name("admin.contenttemplate.contentTemplates")
 
 	adminPages.GET("/my/content-templates",
@@ -89,7 +88,7 @@ func setupContentTemplatePages(adminPages *web.Router,
 		mw.CasbinMiddlewareForPath("/api/contenttemplate/update"),
 		writeHandle.UpdateConditionsForm).Name("admin.contenttemplate.contentTemplatesConditions")
 
-	adminPages.Page().GET("/content-templates/edit", mw.PageAuthz("/api/contenttemplate/list"), pageHandle.ContentTemplateEditPage).Name("admin.contenttemplate.contentTemplatesEdit")
+	adminPages.Page().GET("/content-templates/edit", mw.PageAuthz("/admin/content-templates"), pageHandle.ContentTemplateEditPage).Name("admin.contenttemplate.contentTemplatesEdit")
 
 	// 统一模板中心的后台创建入口与既有文章详情模板创建入口，均复用 API 创建权限点。
 	adminPages.POST("/content-templates/create",

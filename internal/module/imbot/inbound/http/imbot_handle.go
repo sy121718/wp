@@ -28,10 +28,6 @@ func (h *Handle) isSuper(c *web.Ctx) bool {
 	return err == nil && ok
 }
 
-func (h *Handle) ListBots(c *web.Ctx) (any, error) {
-	return h.svc.ListBots(c.Context())
-}
-
 func (h *Handle) SaveBot(c *web.Ctx) error {
 	req, err := binding.Form[imbotdto.BotFormReq](c)
 	if err != nil {

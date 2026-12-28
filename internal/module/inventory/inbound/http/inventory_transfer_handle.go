@@ -171,16 +171,6 @@ func (h *Handle) transferPageWarehouses(c *web.Ctx, projectID string) (
 	return projects, selected, warehouses, nil
 }
 
-// InventoryTransferDetail 是 JSON 详情接口：成功即返回详情事实。
-func (h *Handle) InventoryTransferDetail(c *web.Ctx) (any, error) {
-	req, err := binding.Query[inventorydto.GetTransferReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.transfers.GetTransfer(c.Context(), req)
-}
-
 func (h *Handle) CreateTransfer(c *web.Ctx) error {
 	// 明细行是真正的结构化输入：明确 JSON 请求（builder 收集行），输出仍是 Jet 片段。
 	req, err := binding.JSON[inventorydto.CreateTransferReq](c)
@@ -350,13 +340,4 @@ type inventoryTransferContract interface {
 	CancelTransfer(ctx context.Context, req *inventorydto.TransferCancelReq) (*inventorydto.TransferResp, error)
 	BulkApproveTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) error
 	BulkCancelTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) error
-}
-
-func (h *Handle) InventoryTransferListJSON(c *web.Ctx) (any, error) {
-	req, err := binding.Query[inventorydto.ListTransferReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.transfers.ListTransfers(c.Context(), req)
 }

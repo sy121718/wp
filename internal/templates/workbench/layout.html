@@ -66,7 +66,7 @@
             <details class="wb-document-menu">
                 <summary t:aria-label="wbNavPageMenu|页面菜单"><span class="wb-document-name">{{wbTitle}}</span><span data-wb-icon="chevron-down" aria-hidden="true">{{ icon("chevron-down") }}</span></summary>
                 <div class="wb-document-options">
-                    <a x-if='(.projectId ?? "") != "" && (.pageId ?? "") != "" && (.titleKind == "page" || .titleKind == "block") && canAccess("/api/translations/list", "GET")' class="wb-btn wb-btn-ghost" target="_blank" rel="noopener noreferrer"
+                    <a x-if='(.projectId ?? "") != "" && (.pageId ?? "") != "" && (.titleKind == "page" || .titleKind == "block") && canAccess("/admin/translations", "GET")' class="wb-btn wb-btn-ghost" target="_blank" rel="noopener noreferrer"
                        :href='route("admin.l10n.translationsEdit", "projectId", .projectId, "type", .titleKind, "entityId", .pageId)' t="trEditSaved">翻译已保存内容</a>
                     <button type="button" class="wb-btn wb-btn-ghost" data-wb-view="settings"><span data-wb-icon="settings-2" aria-hidden="true">{{ icon("settings-2") }}</span>{{t("wbNavPgSettings", "页面设置")}}</button>
                     <button type="button" class="wb-btn wb-btn-ghost" data-wb-view="global"><span data-wb-icon="palette" aria-hidden="true">{{ icon("palette") }}</span>{{t("wbNavGlobal", "全局设置（主题）")}}</button>

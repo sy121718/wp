@@ -104,15 +104,6 @@ func NewHandle(svc membershipcontract.MembershipService, projects projectcontrac
 	return &Handle{svc: svc, projects: projects}
 }
 
-func (h *Handle) ListTiers(c *web.Ctx) (any, error) {
-	req, err := binding.Query[membershipdto.ListTiersReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.svc.ListTiers(c.Context(), req)
-}
-
 func (h *Handle) GetTier(c *web.Ctx) (any, error) {
 	req, err := binding.Query[membershipdto.GetTierReq](c)
 	if err != nil {

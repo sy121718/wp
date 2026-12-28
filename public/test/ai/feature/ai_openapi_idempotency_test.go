@@ -192,6 +192,9 @@ func TestAISessionPagesTrustAuthenticatedOwner(t *testing.T) {
 	view.InstallOnRouter(r)
 	var uid int64 = 101
 	r.Use(func(c *web.Ctx) { jet.AttachScope(c); c.Set("user_id", uid); c.Next() })
+	view.SetAdminPort(view.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool { return path == "/admin/ai/sessions" && method == "GET" }})
+	t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
+	r.GET("/admin/ai/sessions", h.SessionsPage)
 	r.GET("/admin/ai/sessions/detail", h.SessionDetailPage)
 	r.GET("/admin/my/ai-sessions/detail", h.MySessionDetailPage)
 	if err := r.Group("/admin/ai").BindViews(); err != nil {
@@ -200,7 +203,7 @@ func TestAISessionPagesTrustAuthenticatedOwner(t *testing.T) {
 	if err := r.Group("/admin/my").BindViews(); err != nil {
 		t.Fatal(err)
 	}
-	r.JSON().GET("/api/ai/session/list", api.List)
+
 	r.JSON().GET("/api/ai/session/events", api.Events)
 	r.JSON().GET("/api/ai/session/get", api.Get)
 	get := func(path string, id int64, code int) string {
@@ -222,7 +225,7 @@ func TestAISessionPagesTrustAuthenticatedOwner(t *testing.T) {
 			t.Fatalf("%s 缺本人会话", path)
 		}
 	}
-	list := get("/api/ai/session/list", a.Session.ID, 200)
+	list := get("/admin/ai/sessions", a.Session.ID, 200)
 	if !strings.Contains(list, "session-101") || strings.Contains(list, "session-202") {
 		t.Fatal("会话列表未隔离")
 	}

@@ -6,7 +6,7 @@
 {{canStatus := canAccess("/api/customer/status", "POST")}}
 {{canUnlock := canAccess("/api/customer/unlock", "POST")}}
 {{canReadCustomer := canAccess("/api/customer/list", "GET")}}
-{{canAssignMember := canReadCustomer && canAccess("/api/membership/assign/set", "POST") && canAccess("/api/membership/tier/list", "GET")}}
+{{canAssignMember := canReadCustomer && canAccess("/api/membership/assign/set", "POST") && canAccess("/admin/membership", "GET")}}
 {{canUnlockMember := canReadCustomer && canAccess("/api/membership/assign/unlock", "POST")}}
 <div class="stack customer-detail-page">
     <header class="page-head">

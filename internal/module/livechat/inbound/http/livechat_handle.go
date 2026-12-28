@@ -57,20 +57,6 @@ func (h *Handle) SettingsPage(c *web.Ctx) (any, error) {
 	return h.svc.SettingsPageData(c.Context(), q.ProjectID, perms)
 }
 
-func (h *Handle) ListConversations(c *web.Ctx) (any, error) {
-	q, err := binding.Query[livechatdto.ConvListQuery](c)
-	if err != nil {
-		return nil, err
-	}
-
-	res, _, err := h.svc.ListConversations(c.Context(), q)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
-}
-
 func (h *Handle) ConversationDetailFragment(c *web.Ctx) (any, error) {
 	q, err := binding.Query[livechatdto.ConvDetailQuery](c)
 	if err != nil {

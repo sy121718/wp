@@ -6,7 +6,7 @@
 
 {{canSaveTemplate := canAccess("/api/mail/template/save", "POST")}}
 {* 批量动作复用对应单条动作的权限点（路由层用同一个 CasbinMiddlewareForPath），不新增权限点。 *}
-{{canDeleteTemplate := canAccess("/api/mail/template/delete", "POST")}}
+{{canDeleteTemplate := canAccess("/admin/mail/template/delete", "POST")}}
 {{canBulk := canDeleteTemplate}}
 <div class="stack">
 

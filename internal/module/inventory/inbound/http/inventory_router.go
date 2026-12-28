@@ -31,11 +31,9 @@ func setupInventoryRoutes(api *web.Router, svc inventorycontract.InventoryServic
 
 	g := api.Scene(inventoryErrScene).Group("/inventory")
 
-	g.JSON().GET("/warehouse/list", handle.ListWarehouses).OnSuccess(inventoryenums.MsgListSuccess)
 	g.JSON().GET("/warehouse/get", handle.GetWarehouse).OnSuccess(inventoryenums.MsgDetailSuccess)
 	g.JSON().POST("/warehouse/create", handle.CreateWarehouse).OnSuccess(inventoryenums.MsgCreateSuccess)
 	g.JSON().POST("/warehouse/update", handle.UpdateWarehouse).OnSuccess(inventoryenums.MsgUpdateSuccess)
-	g.JSON().POST("/warehouse/delete", handle.DeleteWarehouse).OnSuccess(inventoryenums.MsgDeleteSuccess)
 
 	g.JSON().GET("/stock/list", handle.ListStocks).OnSuccess(inventoryenums.MsgListSuccess)
 	g.JSON().GET("/stock/sku", handle.ListStocksBySKU).OnSuccess(inventoryenums.MsgListSuccess)
@@ -48,14 +46,9 @@ func setupInventoryRoutes(api *web.Router, svc inventorycontract.InventoryServic
 	g.JSON().POST("/stock/deduct", handle.DeductStock).OnSuccess(inventoryenums.MsgDeductSuccess)
 	g.JSON().GET("/movement/list", handle.ListMovements).OnSuccess(inventoryenums.MsgListSuccess)
 	g.JSON().GET("/reason/list", handle.ListReasons).OnSuccess(inventoryenums.MsgListSuccess)
-	g.JSON().POST("/reason/create", handle.CreateReason).OnSuccess(inventoryenums.MsgCreateSuccess)
-	g.JSON().POST("/reason/update", handle.UpdateReason).OnSuccess(inventoryenums.MsgUpdateSuccess)
-	g.JSON().POST("/reason/delete", handle.DeleteReason).OnSuccess(inventoryenums.MsgDeleteSuccess)
 
 	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project, Transfers: svc.(inventoryTransferContract)})
 	tg := api.Scene(inventoryErrScene).Group("/inventory/transfer")
-	tg.JSON().GET("/list", transferPages.InventoryTransferListJSON)
-	tg.JSON().GET("/get", transferPages.InventoryTransferDetail)
 
 	tg.JSON().GET("/stock-options", transferPages.InventoryTransferStockOptions)
 	tg.SuccessFragment().POST("/create", transferPages.CreateTransfer)
@@ -133,13 +126,13 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 	pages.GET("/inventory/adjust/batch", mw.PageAuthzAs("/api/inventory/stock/change", http.MethodPost), inventoryPages.InventoryBatchAdjustPage).Fragment().Name("admin.inventory.adjustBatch")
 	mw.GuardPageAs(pages.GET("/inventory/stock", inventoryPages.InventoryStockDetailPage).Name("admin.inventory.stock"), "/api/inventory/stock/change", http.MethodPost)
 
-	pages.GET("/inventory/warehouses", mw.PageAuthz("/api/inventory/warehouse/list"), inventoryPages.InventoryWarehousesPage).Name("admin.inventory.warehouses")
+	pages.GET("/inventory/warehouses", mw.RouteAuthz(), inventoryPages.InventoryWarehousesPage).Name("admin.inventory.warehouses")
 	pages.GET("/inventory/warehouses/new", mw.PageAuthzAs("/api/inventory/warehouse/create", "POST"), inventoryPages.InventoryWarehouseNewPage).Fragment().Name("admin.inventory.warehousesNew")
 	pages.GET("/inventory/warehouses/edit", mw.PageAuthzAs("/api/inventory/warehouse/update", "POST"), inventoryPages.InventoryWarehouseEditPage).Fragment().Name("admin.inventory.warehousesEdit")
 
 	pages.GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), inventoryPages.InventoryReasonsPage).Page().Name("admin.inventory.reasons")
-	pages.GET("/inventory/reasons/new", mw.PageAuthzAs("/api/inventory/reason/create", "POST"), inventoryPages.InventoryReasonNewPage).Fragment().Name("admin.inventory.reasonsNew")
-	pages.GET("/inventory/reasons/edit", mw.PageAuthzAs("/api/inventory/reason/update", "POST"), inventoryPages.InventoryReasonEditPage).Fragment().Name("admin.inventory.reasonsEdit")
+	pages.GET("/inventory/reasons/new", mw.PageAuthzAs("/admin/inventory/reason/create", "POST"), inventoryPages.InventoryReasonNewPage).Fragment().Name("admin.inventory.reasonsNew")
+	pages.GET("/inventory/reasons/edit", mw.PageAuthzAs("/admin/inventory/reason/update", "POST"), inventoryPages.InventoryReasonEditPage).Fragment().Name("admin.inventory.reasonsEdit")
 
 	pages.Page().GET("/inventory/skus", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryStockSKUsWithBatchesPage).Name("admin.inventory.skus")
 	pages.JSON().GET("/inventory/batches/options", mw.CasbinMiddlewareForPathAs("/api/inventory/stock/list", http.MethodGet), inventoryPages.BatchOptionsJSON).Name("admin.inventory.batchesOptions")
@@ -186,8 +179,9 @@ func setupInventoryWritePages(pages *web.Router, inventoryPages *Handle) {
 	pages.POST("/inventory/warehouse/create", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/create"), inventoryPages.InventoryWarehouseCreate).Name("admin.inventory.warehouseCreate")
 	pages.POST("/inventory/warehouse/update", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), inventoryPages.InventoryWarehouseUpdate).Name("admin.inventory.warehouseUpdate")
 	pages.POST("/inventory/warehouse/default", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), inventoryPages.InventoryWarehouseDefault).Name("admin.inventory.warehouseDefault")
-	pages.POST("/inventory/warehouse/delete", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/delete"), inventoryPages.InventoryWarehouseDelete).Name("admin.inventory.warehouseDelete")
-	pages.POST("/inventory/warehouses/bulk-delete", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/delete"), inventoryPages.InventoryWarehousesBulkDelete).Name("admin.inventory.warehousesBulkDelete")
+	adminPages := pages.Group("", mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+	adminPages.POST("/inventory/warehouse/delete", inventoryPages.InventoryWarehouseDelete).Name("admin.inventory.warehouseDelete")
+	pages.POST("/inventory/warehouses/bulk-delete", mw.CasbinMiddlewareForPath("/admin/inventory/warehouse/delete"), inventoryPages.InventoryWarehousesBulkDelete).Name("admin.inventory.warehousesBulkDelete")
 
 	pages.POST("/inventory/stock/change", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockChange).Name("admin.inventory.stockChange")
 	pages.POST("/inventory/stock/batch-change", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockBatchChange).Name("admin.inventory.stockBatchChange")
@@ -198,11 +192,11 @@ func setupInventoryWritePages(pages *web.Router, inventoryPages *Handle) {
 	pages.POST("/inventory/stock/status", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockStatus).Name("admin.inventory.stockStatus")
 	pages.POST("/inventory/skus/bulk-alert-threshold", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockBulkAlertThreshold).Name("admin.inventory.skusBulkAlertThreshold")
 
-	pages.POST("/inventory/reason/create", mw.CasbinMiddlewareForPath("/api/inventory/reason/create"), inventoryPages.InventoryReasonCreate).Name("admin.inventory.reasonCreate")
-	pages.POST("/inventory/reason/update", mw.CasbinMiddlewareForPath("/api/inventory/reason/update"), inventoryPages.InventoryReasonUpdate).Name("admin.inventory.reasonUpdate")
-	pages.POST("/inventory/reason/delete", mw.CasbinMiddlewareForPath("/api/inventory/reason/delete"), inventoryPages.InventoryReasonDelete).Name("admin.inventory.reasonDelete")
-	pages.POST("/inventory/reasons/bulk-status", mw.CasbinMiddlewareForPath("/api/inventory/reason/update"), inventoryPages.InventoryReasonsBulkStatus).Name("admin.inventory.reasonsBulkStatus")
-	pages.POST("/inventory/reasons/bulk-delete", mw.CasbinMiddlewareForPath("/api/inventory/reason/delete"), inventoryPages.InventoryReasonsBulkDelete).Name("admin.inventory.reasonsBulkDelete")
+	adminPages.POST("/inventory/reason/create", inventoryPages.InventoryReasonCreate).Name("admin.inventory.reasonCreate")
+	adminPages.POST("/inventory/reason/update", inventoryPages.InventoryReasonUpdate).Name("admin.inventory.reasonUpdate")
+	adminPages.POST("/inventory/reason/delete", inventoryPages.InventoryReasonDelete).Name("admin.inventory.reasonDelete")
+	pages.POST("/inventory/reasons/bulk-status", mw.CasbinMiddlewareForPath("/admin/inventory/reason/update"), inventoryPages.InventoryReasonsBulkStatus).Name("admin.inventory.reasonsBulkStatus")
+	pages.POST("/inventory/reasons/bulk-delete", mw.CasbinMiddlewareForPath("/admin/inventory/reason/delete"), inventoryPages.InventoryReasonsBulkDelete).Name("admin.inventory.reasonsBulkDelete")
 }
 
 // setupInventoryTransferPages 挂调拨、出入库与库存设置页面。
@@ -213,7 +207,7 @@ func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.Invent
 	pages.GET("/inventory/cost-reval/new", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), skuPages.CostRevalForm).Fragment().Name("admin.inventory.costRevalNew")
 	pages.POST("/inventory/cost-reval", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), skuPages.CostRevalSubmit).Name("admin.inventory.costReval")
 	pages.GET("/inventory/alerts", mw.PageAuthz("/api/inventory/stock/list"), skuPages.InventoryAlertsPage).Name("admin.inventory.alerts")
-	pages.GET("/inventory/settings", mw.PageAuthz("/api/inventory/warehouse/list"), skuPages.InventorySettingsPage).Name("admin.inventory.settings")
+	pages.GET("/inventory/settings", mw.PageAuthz("/admin/inventory/warehouses"), skuPages.InventorySettingsPage).Name("admin.inventory.settings")
 	pages.POST("/inventory/settings/save", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), skuPages.InventorySettingsSave).Name("admin.inventory.settingsSave")
 
 	outboundPages := &inventoryOutboundHandle{svc: svc, projects: project}
@@ -228,8 +222,9 @@ func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.Invent
 	pages.GET("/inventory/return-inbound/receive-form", mw.PageAuthzAs("/api/inventory/return-inbound/receive", "POST"), outboundPages.ReturnInboundReceiveForm).Fragment().Name("admin.inventory.returnInboundReceiveForm")
 	pages.POST("/inventory/return-inbound/receive", mw.CasbinMiddlewareForPath("/api/inventory/return-inbound/receive"), outboundPages.ReceiveReturnInbound).Name("admin.inventory.returnInboundReceive")
 
-	pages.Page().GET("/inventory/transfers", mw.PageAuthz("/api/inventory/transfer/list"), transferPages.InventoryTransfersPage).Name("admin.inventory.transfers")
-	pages.GET("/inventory/transfers/detail", mw.PageAuthz("/api/inventory/transfer/get"), transferPages.InventoryTransferDetailPage).Name("admin.inventory.transfersDetail")
+	adminPages := pages.Group("", mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+	adminPages.Page().GET("/inventory/transfers", transferPages.InventoryTransfersPage).Name("admin.inventory.transfers")
+	adminPages.GET("/inventory/transfers/detail", transferPages.InventoryTransferDetailPage).Name("admin.inventory.transfersDetail")
 	pages.GET("/inventory/transfers/new", mw.PageAuthzAs("/api/inventory/transfer/create", "POST"), transferPages.InventoryTransferNewPage).Fragment().Name("admin.inventory.transfersNew")
 	setupTransferActionDrawers(pages, transferPages)
 	pages.POST("/inventory/transfers/bulk-approve", mw.CasbinMiddlewareForPath("/api/inventory/transfer/approve"), transferPages.InventoryTransfersBulkApprove).Name("admin.inventory.transfersBulkApprove")
@@ -238,7 +233,7 @@ func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.Invent
 
 // 每个抽屉按对应动作授权，打开前还必须具备调拨单读取权限。
 func setupTransferActionDrawers(pages *web.Router, h *Handle) {
-	read := mw.CasbinMiddlewareForPathAs("/api/inventory/transfer/get", http.MethodGet)
+	read := mw.CasbinMiddlewareForPathAs("/admin/inventory/transfers/detail", http.MethodGet)
 	pages.GET("/inventory/transfers/action/approve",
 		mw.CasbinMiddlewareForPathAs("/api/inventory/transfer/approve", http.MethodPost), read,
 		h.transferActionPage("approve")).Fragment().Name("admin.inventory.transfers.action.approve")
@@ -303,10 +298,10 @@ func setupInventoryOpenAPI(api *web.Router, svc *inventoryservice.Service) {
 	}
 	h := &inventoryOpenAPIHandle{svc: svc}
 	g := api.Group("/inventory")
-	g.GET("/warehouses", h.WarehouseCatalog).OpenAPI(web.APIMeta{Domain: "inventory", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/warehouse/list", Method: "GET"}}, Summary: "查询工程仓库编码、状态、是否可售及默认仓", Query: inventorydto.WarehouseQuery{}})
+	g.GET("/warehouses", h.WarehouseCatalog).OpenAPI(web.APIMeta{Domain: "inventory", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/admin/inventory/warehouses", Method: "GET"}}, Summary: "查询工程仓库编码、状态、是否可售及默认仓", Query: inventorydto.WarehouseQuery{}})
 	g.GET("/stocks", h.StockCatalog).OpenAPI(web.APIMeta{Domain: "inventory", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/stock/list", Method: "GET"}}, Summary: "按仓库、SKU 分页查询可用、预留和实物数量，每页 30 条", Query: inventorydto.StockQuery{}})
 	g.GET("/alerts", h.StockAlert).OpenAPI(web.APIMeta{Domain: "inventory", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/stock/alert", Method: "GET"}}, Summary: "查询工程库存预警与缺货统计", Query: inventorydto.WarehouseQuery{}})
 	g.POST("/warehouses", h.CreateSelfWarehouse).OpenAPI(web.APIMeta{Domain: "inventory", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/warehouse/create", Method: "POST"}}, Summary: "新建自营可售仓库，首仓自动成为默认仓", SupportsDryRun: true, RequiresIdem: true, Req: inventorydto.WarehouseCreate{}})
-	g.POST("/warehouses/rename", h.RenameWarehouse).OpenAPI(web.APIMeta{Domain: "inventory", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/warehouse/list", Method: "GET"}, {Path: "/api/inventory/warehouse/update", Method: "POST"}}, Summary: "按原名和 ID 修改仓库名称，不变更仓库编码和配置", SupportsDryRun: true, RequiresIdem: true, Req: inventorydto.WarehouseRename{}})
-	g.POST("/transfers", h.RequestTransfer).OpenAPI(web.APIMeta{Domain: "inventory", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/transfer/create", Method: "POST"}, {Path: "/api/inventory/stock/list", Method: "GET"}, {Path: "/api/inventory/warehouse/list", Method: "GET"}}, Summary: "申请单项库存调拨，待审批，不直接扣减库存", SupportsDryRun: true, RequiresIdem: true, Req: inventorydto.TransferRequest{}})
+	g.POST("/warehouses/rename", h.RenameWarehouse).OpenAPI(web.APIMeta{Domain: "inventory", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/admin/inventory/warehouses", Method: "GET"}, {Path: "/api/inventory/warehouse/update", Method: "POST"}}, Summary: "按原名和 ID 修改仓库名称，不变更仓库编码和配置", SupportsDryRun: true, RequiresIdem: true, Req: inventorydto.WarehouseRename{}})
+	g.POST("/transfers", h.RequestTransfer).OpenAPI(web.APIMeta{Domain: "inventory", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/transfer/create", Method: "POST"}, {Path: "/api/inventory/stock/list", Method: "GET"}, {Path: "/admin/inventory/warehouses", Method: "GET"}}, Summary: "申请单项库存调拨，待审批，不直接扣减库存", SupportsDryRun: true, RequiresIdem: true, Req: inventorydto.TransferRequest{}})
 }

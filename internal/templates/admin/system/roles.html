@@ -13,7 +13,7 @@
 {{canCreate := canAccess("/admin/roles/create", "POST")}}
 {{canUpdate := canAccess("/admin/roles/update", "POST")}}
 {{canDelete := canAccess("/admin/roles/delete", "POST")}}
-{{canMenuList := canAccess("/api/role/menu/list")}}
+{{canMenuList := canAccess("/admin/roles/permissions/drawer")}}
 {{hasActions := canMenuList || canUpdate || canDelete}}
 {{fk := .["FilterKeyword"] ?? ""}}
 <div class="stack" data-write-host>

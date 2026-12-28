@@ -102,7 +102,7 @@ func TestCustomerMembershipHTTPAssignmentAndImmediateAutomaticRestore(t *testing
 	}
 	restore := casbin.InstallEnforcerForTest(enforcer)
 	defer restore()
-	for _, permission := range [][2]string{{"/api/customer/list", "GET"}, {"/api/membership/tier/list", "GET"}, {"/api/membership/assign/set", "POST"}, {"/api/membership/assign/unlock", "POST"}} {
+	for _, permission := range [][2]string{{"/api/customer/list", "GET"}, {"/admin/membership", "GET"}, {"/api/membership/assign/set", "POST"}, {"/api/membership/assign/unlock", "POST"}} {
 		if _, err := enforcer.AddPolicy("42", permission[0], permission[1], "customerMembership"); err != nil {
 			t.Fatal(err)
 		}
@@ -117,7 +117,7 @@ func TestCustomerMembershipHTTPAssignmentAndImmediateAutomaticRestore(t *testing
 	customers.Setup()
 	can := func(c *web.Ctx, path, method string) bool {
 		if path == "/admin/customers/membership/edit" {
-			for _, guard := range [][2]string{{"/api/customer/list", "GET"}, {"/api/membership/tier/list", "GET"}, {"/api/membership/assign/set", "POST"}} {
+			for _, guard := range [][2]string{{"/api/customer/list", "GET"}, {"/admin/membership", "GET"}, {"/api/membership/assign/set", "POST"}} {
 				if ok, err := enforcer.Enforce("42", guard[0], guard[1]); err != nil || !ok {
 					return false
 				}
@@ -184,7 +184,7 @@ func TestCustomerMembershipHTTPAssignmentAndImmediateAutomaticRestore(t *testing
 	if drawer.Code != 200 || !strings.Contains(drawer.Body.String(), expiry.Format("2006-01-02T15:04:05")) || strings.Contains(drawer.Body.String(), "<html") || strings.Contains(drawer.Body.String(), "<template") {
 		t.Fatalf("抽屉未保留有效期或泄漏整页壳：HTTP=%d %s", drawer.Code, drawer.Body.String())
 	}
-	for _, guard := range [][2]string{{"/api/customer/list", "GET"}, {"/api/membership/tier/list", "GET"}, {"/api/membership/assign/set", "POST"}} {
+	for _, guard := range [][2]string{{"/api/customer/list", "GET"}, {"/admin/membership", "GET"}, {"/api/membership/assign/set", "POST"}} {
 		if _, err := enforcer.RemovePolicy("42", guard[0], guard[1], "customerMembership"); err != nil {
 			t.Fatal(err)
 		}

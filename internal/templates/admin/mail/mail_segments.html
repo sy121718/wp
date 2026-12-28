@@ -4,8 +4,8 @@
 {{block pageTitle()}}{{ t("mailSegHead", "联系人分群") }}{{end}}
 {{block body()}}
 <div class="stack">
-  {{canSegSave := canAccess("/api/mail/segment/save", "POST")}}
-  {{canSegDelete := canAccess("/api/mail/segment/delete", "POST")}}
+  {{canSegSave := canAccess("/admin/mail/segment/save", "POST")}}
+  {{canSegDelete := canAccess("/admin/mail/segment/delete", "POST")}}
   {{canBulk := canSegDelete}}
   {{hasActions := canSegSave || canSegDelete}}
   <section x-list-card>

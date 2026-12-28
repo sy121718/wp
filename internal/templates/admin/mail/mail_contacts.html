@@ -6,7 +6,7 @@
 {{block body()}}
 
 {{canImportContact := canAccess("/api/mail/contact/import", "POST")}}
-{{canUpdateContact := canAccess("/api/mail/contact/status", "POST")}}
+{{canUpdateContact := canAccess("/admin/mail/contact/status", "POST")}}
 {{canSaveContact := canAccess("/api/mail/contact/save", "POST")}}
 {{canDeleteContact := canAccess("/api/mail/contact/delete", "POST")}}
 {{canTagContact := canAccess("/api/mail/contact/tag", "POST")}}

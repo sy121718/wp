@@ -40,6 +40,7 @@ func TestTransferActionResources(t *testing.T) {
 	routes := routers.ResourceRoutesForTest(r)
 	svc.SetResourceRoutes(routes)
 	const prefix = "/admin/inventory/transfers/action/"
+	const detail = "/admin/inventory/transfers/detail"
 	const api = "/api/inventory/transfer/"
 	for _, rt := range routes {
 		if strings.HasPrefix(rt.Path, prefix) {
@@ -55,14 +56,15 @@ func TestTransferActionResources(t *testing.T) {
 		c.WriteHeader(http.StatusNoContent)
 	})
 	for _, pol := range [][]string{
-		{"1", api + "get", "GET", "read"},
+		{"1", detail, "GET", "read"},
 		{"2", api + "approve", "POST", "approve"},
-		{"3", api + "get", "GET", "read"},
+		{"3", detail, "GET", "read"},
 		{"3", api + "approve", "POST", "approve"},
-		{"4", api + "get", "GET", "read"},
+		{"4", detail, "GET", "read"},
 		{"4", api + "reject", "POST", "reject"},
 		{"4", api + "ship", "POST", "ship"},
 		{"4", api + "receive", "POST", "receive"},
+		{"4", api + "return", "POST", "return"},
 	} {
 		if _, err := e.AddPolicy(pol); err != nil {
 			t.Fatal(err)
@@ -79,6 +81,7 @@ func TestTransferActionResources(t *testing.T) {
 		{4, "reject", "驳回调拨"},
 		{4, "ship", "调拨出货"},
 		{4, "receive", "调拨签收"},
+		{4, "return", "调拨异常退回源仓"},
 		{4, "cancel", ""},
 	} {
 		uid, action, result = tc.user, tc.kind, nil

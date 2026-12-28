@@ -53,7 +53,7 @@ func TestReasonAndSkillFormsUseServiceTargets(t *testing.T) {
 			t.Fatalf("技能目标错误：%s", form)
 		}
 	}
-	onlyDelete := func(path string, methods ...string) bool { return path == "/api/inventory/reason/delete" }
+	onlyDelete := func(path string, methods ...string) bool { return path == "/admin/inventory/reason/delete" }
 	html := renderWithRoutes(t, "/admin/inventory/reasons", "admin/inventory/inventory_reasons.html", map[string]string{"admin.inventory.reasons": "/admin/inventory/reasons"}, map[string]any{
 		"SelectedProject": "p1", "Projects": []any{}, "ListQuery": "project=p1", "Reasons": []map[string]any{
 			{"ID": "7", "Code": "reason", "Name": "自定义", "Sort": 3, "Direction": "in", "Status": "active", "CanEdit": true, "NextStatus": "disabled", "IsBuiltin": false},

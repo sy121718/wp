@@ -34,7 +34,7 @@ type Handle struct {
 	langs    func(ctx context.Context, projectID string) ([]string, error)
 }
 
-// TranslationsList 提供实体列表与完成度，页面与 JSON 的出口由路由声明。
+// TranslationsList 为翻译列表页提供实体与完成度。
 func (h *Handle) TranslationsList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {

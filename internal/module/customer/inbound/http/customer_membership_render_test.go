@@ -144,7 +144,7 @@ func (stubCustomerMembershipTiers) ListTiers(context.Context, *membershipcontrac
 }
 
 func TestCustomerMembershipDrawerRequiresAllPermissions(t *testing.T) {
-	required := [][2]string{{"/api/membership/assign/set", http.MethodPost}, {"/api/customer/list", http.MethodGet}, {"/api/membership/tier/list", http.MethodGet}}
+	required := [][2]string{{"/api/membership/assign/set", http.MethodPost}, {"/api/customer/list", http.MethodGet}, {"/admin/membership", http.MethodGet}}
 	for _, tc := range []struct {
 		name   string
 		allow  []int
@@ -220,8 +220,8 @@ func TestCustomerMembershipActionsRespectReadAndWritePermissions(t *testing.T) {
 		assign, unlock bool
 	}{
 		{"只读", map[string]bool{"/api/customer/list": true}, false, false},
-		{"只有会员写", map[string]bool{"/api/membership/assign/set": true, "/api/membership/assign/unlock": true, "/api/membership/tier/list": true}, false, false},
-		{"可调整", map[string]bool{"/api/customer/list": true, "/api/membership/assign/set": true, "/api/membership/tier/list": true}, true, false},
+		{"只有会员写", map[string]bool{"/api/membership/assign/set": true, "/api/membership/assign/unlock": true, "/admin/membership": true}, false, false},
+		{"可调整", map[string]bool{"/api/customer/list": true, "/api/membership/assign/set": true, "/admin/membership": true}, true, false},
 		{"可恢复", map[string]bool{"/api/customer/list": true, "/api/membership/assign/unlock": true}, false, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

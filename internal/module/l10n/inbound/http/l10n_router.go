@@ -55,7 +55,6 @@ func (m *Module) Setup() {
 
 	api := p.API.Group("/translations").Scene(translationErrScene)
 
-	api.JSON().GET("/list", h.TranslationsList)
 	api.GET("/export", web.NoStore, h.TranslationsExport)
 	api.Fragment().POST("/save", h.TranslationsWrite)
 	api.Fragment().POST("/save-batch", h.TranslationsBatchWrite)
@@ -70,16 +69,16 @@ func (m *Module) Setup() {
 		builtin.CSRFMiddleware(),
 	)
 	private.POST("/ai/role-preview", web.PrivateNoStore, mw.CasbinMiddlewareForPath("/api/translations/ai"),
-		mw.CasbinMiddlewareForPathAs("/api/translations/list", http.MethodGet), h.RolePreview).Fragment()
+		mw.CasbinMiddlewareForPathAs("/admin/translations", http.MethodGet), h.RolePreview).Fragment()
 	ph := newProgressHandle(m.deps.Service, m.deps.ResolveProject, m.deps.Hub)
-	private.GET("/ai/progress", web.NoStore, mw.CasbinMiddlewareForPath("/api/translations/list"), ph.AIProgressPanel).Fragment()
-	private.Stream().GET("/ai/progress/stream", web.PrivateNoStore, mw.CasbinMiddlewareForPath("/api/translations/list"), mw.NoWriteTimeout, ph.AIProgressStream)
+	private.GET("/ai/progress", web.NoStore, mw.CasbinMiddlewareForPath("/admin/translations"), ph.AIProgressPanel).Fragment()
+	private.Stream().GET("/ai/progress/stream", web.PrivateNoStore, mw.CasbinMiddlewareForPath("/admin/translations"), mw.NoWriteTimeout, ph.AIProgressStream)
 
 	if p.AdminPages == nil {
 		return
 	}
 	adminPages := p.AdminPages.Scene(translationErrScene)
-	adminPages.GET("/translations", mw.PageAuthz("/api/translations/list"), h.TranslationsList).Name("admin.l10n.translations")
-	adminPages.GET("/translations/edit", mw.PageAuthz("/api/translations/list"), h.TranslationsEditor).Name("admin.l10n.translationsEdit")
-	adminPages.GET("/translations/slots", mw.PageAuthz("/api/translations/list"), h.TranslationsEditor).Fragment().Name("admin.l10n.translationsSlots")
+	adminPages.GET("/translations", mw.RouteAuthz(), h.TranslationsList).Name("admin.l10n.translations")
+	adminPages.GET("/translations/edit", mw.PageAuthz("/admin/translations"), h.TranslationsEditor).Name("admin.l10n.translationsEdit")
+	adminPages.GET("/translations/slots", mw.PageAuthz("/admin/translations"), h.TranslationsEditor).Fragment().Name("admin.l10n.translationsSlots")
 }

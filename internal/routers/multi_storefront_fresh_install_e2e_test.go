@@ -430,7 +430,7 @@ func TestMultiStorefrontFreshInstallE2E(t *testing.T) {
 		if err := asm.siteSvc.VerifyDomainDNS(ctx, projectID, site.ID, domain, fakeTXT); err != nil {
 			t.Fatalf("VerifyDomainDNS %s 失败: %v", domain, err)
 		}
-		s, b := doJSON(http.MethodPost, "", "/api/sites/"+site.ID+"/activate?projectId="+projectID, nil)
+		s, b := doForm("", "/admin/sites/activate", url.Values{"projectId": {projectID}, "siteId": {site.ID}})
 		if s != http.StatusOK {
 			t.Fatalf("激活站点 %s 失败: %d %s", domain, s, b)
 		}

@@ -19,15 +19,6 @@ func (h *Handle) RoleDetail(c *web.Ctx) (any, error) {
 	return h.role.RoleDetail(c.Context(), req)
 }
 
-func (h *Handle) RoleMenuList(c *web.Ctx) (any, error) {
-	req, err := binding.Query[admindto.RoleMenuListReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.role.RoleMenuList(c.Context(), req)
-}
-
 // RoleMenuSave 保存角色菜单授权，返回 Jet 成功或错误片段。
 func (h *Handle) RoleMenuSave(c *web.Ctx) error {
 	req, err := binding.Form[admindto.RoleMenuSaveReq](c)

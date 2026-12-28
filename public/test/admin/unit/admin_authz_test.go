@@ -233,8 +233,8 @@ func TestAdministratorRoutesRequireDataRuleContext(t *testing.T) {
 		{"POST", "/update", base + "/update", "POST"},
 		{"POST", "/delete", base + "/delete", "POST"},
 		{"POST", "/bulk-delete", base + "/delete", "POST"},
-		{"GET", "/roles/drawer", "/api/admin/role/list", "GET"},
-		{"GET", "/menus/drawer", "/api/admin/menu/list", "GET"},
+		{"GET", "/roles/drawer", "/admin/administrators/roles/drawer", "GET"},
+		{"GET", "/menus/drawer", "/admin/administrators/menus/drawer", "GET"},
 	}
 	for _, c := range cases {
 		if err := pkgcasbin.ReplaceUserPermissions("12345", [][3]string{{c.target, c.action, "probe"}}); err != nil {

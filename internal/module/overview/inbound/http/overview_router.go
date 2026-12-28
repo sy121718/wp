@@ -56,9 +56,9 @@ func (m *OverviewModule) Setup() {
 	adminPages.GET("/inventory/overview",
 		mw.PageAuthz("/api/inventory/overview"), m.handle.WarehouseOverviewPage).Name("admin.overview.inventoryOverview")
 	adminPages.GET("/inventory/purchases/overview",
-		mw.PageAuthz("/api/inventory/purchase/list"), m.handle.PurchaseOverviewPage).Name("admin.overview.inventoryPurchasesOverview")
+		mw.PageAuthz("/admin/inventory/purchases"), m.handle.PurchaseOverviewPage).Name("admin.overview.inventoryPurchasesOverview")
 	adminPages.GET("/inventory/purchases/overview/bills",
-		mw.PageAuthz("/api/inventory/purchase/list"), m.handle.PurchaseOverviewBillsFragment).Fragment().Name("admin.overview.inventoryPurchasesOverviewBills")
+		mw.PageAuthz("/admin/inventory/purchases"), m.handle.PurchaseOverviewBillsFragment).Fragment().Name("admin.overview.inventoryPurchasesOverviewBills")
 }
 
 func (h *overviewHandle) WarehouseOverviewPage(c *web.Ctx) (any, error) {

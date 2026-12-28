@@ -7,9 +7,9 @@
 {{block pageTitle()}}{{ t("invWhyTitle", "变动原因字典") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
-{{canCreate := canAccess("/api/inventory/reason/create", "POST")}}
-{{canUpdate := canAccess("/api/inventory/reason/update", "POST")}}
-{{canDelete := canAccess("/api/inventory/reason/delete", "POST")}}
+{{canCreate := canAccess("/admin/inventory/reason/create", "POST")}}
+{{canUpdate := canAccess("/admin/inventory/reason/update", "POST")}}
+{{canDelete := canAccess("/admin/inventory/reason/delete", "POST")}}
 {{canBulk := canUpdate || canDelete}}
 {{hasActions := canBulk}}
 {{emptyLabel := ""}}

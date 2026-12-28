@@ -54,7 +54,6 @@ func setupOrderRoutes(api *web.Router, svc ordercontract.OrderService) {
 	g.SuccessFragment().POST("/note", h.UpdateOrderNote).OnSuccess(orderenums.OkNoteSaved, "后台备注已保存。")
 
 	cg := g.Group("/coupon")
-	cg.JSON().GET("/list", h.ListCoupons)
 	cg.JSON().GET("/get", h.GetCoupon)
 	cg.JSON().GET("/validate", h.ValidateCoupon)
 	cg.JSON().GET("/redemption/list", h.ListCouponRedemptions)
@@ -373,10 +372,10 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 		mw.PageAuthz("/admin/my/coupons"),
 		couponPages.MyCouponsPage).Name("admin.order.myCoupons")
 	pages.GET("/coupons",
-		mw.PageAuthz("/api/order/coupon/list"),
+		mw.RouteAuthz(),
 		couponPages.CouponsPage).Name("admin.order.coupons")
 	pages.GET("/coupons/detail",
-		mw.PageAuthz("/api/order/coupon/list"),
+		mw.PageAuthz("/admin/coupons"),
 		couponPages.CouponDetailPage).Name("admin.order.couponDetail")
 	pages.GET("/coupons/assign-form",
 		mw.CasbinMiddlewareForPathAs("/admin/coupons/assign", http.MethodPost),

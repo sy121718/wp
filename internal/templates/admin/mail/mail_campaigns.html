@@ -9,7 +9,7 @@
 {{canSaveCampaign := canAccess("/api/mail/campaign/save", "POST")}}
 {{canStartCampaign := canAccess("/api/mail/campaign/start", "POST")}}
 {* 批量动作复用对应单条动作的权限点（路由层用同一个 CasbinMiddlewareForPath），不新增权限点。 *}
-{{canDeleteCampaign := canAccess("/api/mail/campaign/delete", "POST")}}
+{{canDeleteCampaign := canAccess("/admin/mail/campaign/delete", "POST")}}
 {{canBulk := canDeleteCampaign && .HasDeletable}}
 {{hasActions := canStartCampaign || canDeleteCampaign}}
 <div class="stack">

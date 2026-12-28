@@ -42,7 +42,7 @@ const (
 
 	mailSplitRoutesContactsPath = "/admin/mail/contacts"
 
-	mailSplitRoutesAccountSaveAPI = "/api/mail/account/save"
+	mailSplitRoutesAccountSavePath = "/admin/mail/account/save"
 )
 
 type mailSplitRoutesEnv struct {
@@ -330,13 +330,13 @@ func TestMailSplitPageGETRequiresCasbinPolicy(t *testing.T) {
 	subject := strconv.FormatInt(env.PlainID, 10)
 	var policyCount int64
 	if err := env.DB.Raw(`SELECT count(*) FROM sys_casbin_rule
-		WHERE ptype = 'p' AND v0 = ? AND v1 = ?`, subject, mailSplitRoutesAccountSaveAPI).
+		WHERE ptype = 'p' AND v0 = ? AND v1 = ?`, subject, mailSplitRoutesAccountSavePath).
 		Scan(&policyCount).Error; err != nil {
-		t.Fatalf("查询普通管理员的 %s 策略失败: %v", mailSplitRoutesAccountSaveAPI, err)
+		t.Fatalf("查询普通管理员的 %s 策略失败: %v", mailSplitRoutesAccountSavePath, err)
 	}
 	if policyCount != 0 {
 		t.Fatalf("反例前提不成立：普通管理员（id=%s）已有 %d 条 %s 策略",
-			subject, policyCount, mailSplitRoutesAccountSaveAPI)
+			subject, policyCount, mailSplitRoutesAccountSavePath)
 	}
 
 	profile, err := support.SendRequest(env.Engine, support.RequestOptions{
@@ -383,8 +383,8 @@ func TestMailSplitPageGETRequiresCasbinPolicy(t *testing.T) {
 	if err := env.DB.Exec(`INSERT INTO sys_casbin_rule (ptype, v0, v1, v2, v3)
 		VALUES ('p', ?, ?, 'POST', 'mail:account_save')
 		ON CONFLICT (ptype, v0, v1, v2, v3, v4, v5) DO NOTHING`,
-		subject, mailSplitRoutesAccountSaveAPI).Error; err != nil {
-		t.Fatalf("补写 %s 策略失败: %v", mailSplitRoutesAccountSaveAPI, err)
+		subject, mailSplitRoutesAccountSavePath).Error; err != nil {
+		t.Fatalf("补写 %s 策略失败: %v", mailSplitRoutesAccountSavePath, err)
 	}
 	if err := pkgcasbin.ReloadPolicy(); err != nil {
 		t.Fatalf("重载 Casbin 策略失败: %v", err)

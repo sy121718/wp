@@ -270,15 +270,6 @@ func couponFilterStatusValue(raw string) (value string, ok bool) {
 
 // ------------------------------------------------------------ 优惠码数据接口
 
-// ListCoupons 列出优惠码（JSON 数据出口）。
-func (h *Handle) ListCoupons(c *web.Ctx) (any, error) {
-	req, err := binding.Query[orderdto.CouponListReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return h.svc.ListCoupons(c.Context(), req)
-}
-
 // GetCoupon 取一条优惠码（JSON 数据出口）。
 func (h *Handle) GetCoupon(c *web.Ctx) (any, error) {
 	query, err := binding.Query[orderdto.CouponGetQuery](c)

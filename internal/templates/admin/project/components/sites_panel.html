@@ -9,10 +9,10 @@
 {* @route POST /admin/sites/appearance *}
 {{canCreateSite := canAccess("/api/sites/create", "POST")}}
 {{canGetSite := canAccess("/api/sites/{id}", "GET")}}
-{{canActivateSite := canAccess("/api/sites/{id}/activate", "POST")}}
-{{canDisableSite := canAccess("/api/sites/{id}/disable", "POST")}}
-{{canDefaultSite := canAccess("/api/sites/{id}/default", "POST")}}
-{{canDeleteSite := canAccess("/api/sites/{id}", "DELETE")}}
+{{canActivateSite := canAccess("/admin/sites/activate", "POST")}}
+{{canDisableSite := canAccess("/admin/sites/disable", "POST")}}
+{{canDefaultSite := canAccess("/admin/sites/default", "POST")}}
+{{canDeleteSite := canAccess("/admin/sites/delete", "POST")}}
 {{hasActions := canGetSite || canActivateSite || canDisableSite || canDefaultSite || canDeleteSite}}
 <div class="stack" id="sites-page" data-write-host>
     <div data-write-status role="alert" hidden></div>

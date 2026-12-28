@@ -155,25 +155,6 @@ func (h *Handle) AutomationGet(c *web.Ctx) (any, error) {
 	return h.svc.GetAutomation(c.Context(), mailIDOfText(query.ID))
 }
 
-// AutomationStatus 切换自动化流程状态。
-func (h *Handle) AutomationStatus(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[maildto.SetAutomationStatusReq](c)
-	if err != nil {
-		return nil, err
-	}
-	req.OperatorID = builtin.CurrentUserID(c)
-	return nil, h.svc.SetAutomationStatus(c.Context(), req)
-}
-
-// AutomationDelete 删除一条自动化流程。
-func (h *Handle) AutomationDelete(c *web.Ctx) (any, error) {
-	query, err := binding.Query[maildto.MailIDQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	return nil, h.svc.DeleteAutomation(c.Context(), mailIDOfText(query.ID))
-}
-
 // AutomationStartRun 手动触发一次自动化运行。
 func (h *Handle) AutomationStartRun(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[maildto.AutomationRunReq](c)
@@ -250,50 +231,6 @@ func (h *Handle) AccountList(c *web.Ctx) (any, error) {
 	return h.svc.ListAccounts(c.Context(), query.Purpose)
 }
 
-// AccountSave 保存邮件账户。
-func (h *Handle) AccountSave(c *web.Ctx) (any, error) {
-	req, err := binding.Form[maildto.SaveAccountReq](c)
-	if err != nil {
-		return nil, err
-	}
-	var item *maildto.AccountItem
-	if req.ID > 0 {
-		item, err = h.svc.UpdateAccount(c.Context(), req)
-	} else {
-		item, err = h.svc.CreateAccount(c.Context(), req)
-	}
-	if err != nil {
-		return nil, err
-	}
-	return item, nil
-}
-
-// AccountDelete 删除邮件账户。
-func (h *Handle) AccountDelete(c *web.Ctx) (any, error) {
-	query, err := binding.Query[maildto.MailIDQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	id := mailIDOfText(query.ID)
-	if id == 0 {
-		return nil, mailenums.Err(mailenums.ErrInvalidParam)
-	}
-	return nil, h.svc.DeleteAccount(c.Context(), id)
-}
-
-// AccountSetDefault 设置默认邮件账户。
-func (h *Handle) AccountSetDefault(c *web.Ctx) (any, error) {
-	query, err := binding.Query[maildto.MailIDQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	id := mailIDOfText(query.ID)
-	if id == 0 {
-		return nil, mailenums.Err(mailenums.ErrInvalidParam)
-	}
-	return nil, h.svc.SetDefaultAccount(c.Context(), id)
-}
-
 // AccountTestSend 发送一封测试邮件。
 func (h *Handle) AccountTestSend(c *web.Ctx) (any, error) {
 	req, err := binding.Form[maildto.TestSendReq](c)
@@ -302,15 +239,6 @@ func (h *Handle) AccountTestSend(c *web.Ctx) (any, error) {
 	}
 	req.Lang = response.RequestLanguage(c)
 	return h.svc.TestSend(c.Context(), req)
-}
-
-// TemplateList 列出邮件模板。
-func (h *Handle) TemplateList(c *web.Ctx) (any, error) {
-	query, err := binding.Query[maildto.MailTemplateListQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	return h.svc.ListTemplates(c.Context(), query.TemplateKey)
 }
 
 // TemplateSave 保存邮件模板。
@@ -323,33 +251,6 @@ func (h *Handle) TemplateSave(c *web.Ctx) (any, error) {
 	// 乐观锁冲突必须原样返回 409：编辑器据此提示「已被他人修改，请刷新」，
 	// 统一压成 400 会让前端无法区分冲突与参数错误。
 	return h.svc.UpsertTemplate(c.Context(), req)
-}
-
-// TemplateDelete 删除邮件模板。
-func (h *Handle) TemplateDelete(c *web.Ctx) (any, error) {
-	query, err := binding.Query[maildto.MailTemplateKeyQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	return nil, h.svc.DeleteTemplate(c.Context(), query.TemplateKey, query.Locale)
-}
-
-// ContactList 列出联系人。
-func (h *Handle) ContactList(c *web.Ctx) (any, error) {
-	query, err := binding.Query[maildto.MailContactListQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	req := &maildto.ContactFilterReq{
-		Keyword:  query.Keyword,
-		Status:   query.Status,
-		Page:     parseInt(query.Page, 1),
-		PageSize: parseInt(query.PageSize, 20),
-	}
-	if tags := strings.TrimSpace(query.Tags); tags != "" {
-		req.Tags = splitCSV(tags)
-	}
-	return h.svc.ListContacts(c.Context(), req)
 }
 
 // ContactImport 导入联系人。
@@ -376,28 +277,6 @@ func (h *Handle) ContactImport(c *web.Ctx) (any, error) {
 	return h.svc.ImportContacts(c.Context(), req)
 }
 
-// ContactStatus 改单条联系人状态。
-func (h *Handle) ContactStatus(c *web.Ctx) (any, error) {
-	req, err := binding.Form[maildto.UpdateContactStatusReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return nil, h.svc.UpdateContactStatus(c.Context(), req)
-}
-
-// CampaignList 列出群发活动。
-func (h *Handle) CampaignList(c *web.Ctx) (any, error) {
-	query, err := binding.Query[maildto.MailCampaignListQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	return h.svc.ListCampaigns(c.Context(), &maildto.CampaignListReq{
-		Status:   query.Status,
-		Page:     parseInt(query.Page, 1),
-		PageSize: parseInt(query.PageSize, 20),
-	})
-}
-
 // CampaignGet 取一条群发活动。
 func (h *Handle) CampaignGet(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.MailIDQuery](c)
@@ -415,15 +294,6 @@ func (h *Handle) CampaignSave(c *web.Ctx) (any, error) {
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	return h.svc.SaveCampaign(c.Context(), req)
-}
-
-// CampaignDelete 删除群发活动。
-func (h *Handle) CampaignDelete(c *web.Ctx) (any, error) {
-	query, err := binding.Query[maildto.MailIDQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	return nil, h.svc.DeleteCampaign(c.Context(), mailIDOfText(query.ID))
 }
 
 // CampaignStart 启动群发活动。

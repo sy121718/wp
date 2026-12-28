@@ -6,7 +6,7 @@
 
 {{selectedProject := .SelectedProject}}
 {{canUpdate := canAccess("/api/inventory/warehouse/update", "POST")}}
-{{canDelete := canAccess("/api/inventory/warehouse/delete", "POST")}}
+{{canDelete := canAccess("/admin/inventory/warehouse/delete", "POST")}}
 {{canEnterSkus := canAccess("/api/inventory/stock/list")}}
 {{canBulk := canDelete}}
 {{hasActions := canEnterSkus || canUpdate || canDelete}}

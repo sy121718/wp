@@ -22,15 +22,6 @@ func NewHandle(svc commentcontract.CommentService, projects commentProjectLister
 	return &Handle{svc: svc, projects: projects}
 }
 
-func (h *Handle) AdminList(c *web.Ctx) (any, error) {
-	req, err := binding.Query[commentdto.AdminListReq](c)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.svc.AdminList(c.Context(), req)
-}
-
 // Review 接收标准表单，成功后由 Jet 返回完整结果句。
 //
 // 绑定走 binding.Form（只读 body）；失败进入本端点声明的 HTML 失败片段，

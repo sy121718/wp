@@ -654,11 +654,11 @@ func TestSourceAPIChain(t *testing.T) {
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "API_EXT") {
 		t.Fatalf("详情接口异常：%d %s", rec.Code, rec.Body.String())
 	}
-	rec = postSourceJSON(engine, "/api/inventory/source/delete", map[string]interface{}{
-		"id": created.Data.ID,
+	rec = postForm(engine, "/admin/inventory/sources/delete", url.Values{
+		"id": {created.Data.ID}, "projectId": {f.projectID},
 	})
-	if rec.Code != http.StatusOK {
-		t.Fatalf("删除接口应 200，实际 %d：%s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusOK || rec.Header().Get("X-UI-Action") != "1" {
+		t.Fatalf("删除操作应返回 200 和操作回执，实际 %d：%s", rec.Code, rec.Body.String())
 	}
 	rec = httptestGet(engine, "/api/inventory/source/get?id="+created.Data.ID)
 	notFoundText := "货源不存在"
@@ -752,7 +752,7 @@ func newSourcePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 			if method == "GET" {
 				return path == "/admin/inventory/sources/new" || path == "/admin/inventory/sources/edit"
 			}
-			return method == "POST" && (path == "/api/inventory/source/create" || path == "/api/inventory/source/update" || path == "/api/inventory/source/delete")
+			return method == "POST" && (path == "/api/inventory/source/create" || path == "/api/inventory/source/update" || path == "/admin/inventory/sources/delete")
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
@@ -792,7 +792,7 @@ func newSourceAPIEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	api.GET("/api/inventory/source/summary", handle.SourceSummary).JSON().OnSuccess(purchaseenums.MsgListSuccess)
 	api.POST("/api/inventory/source/create", handle.CreateSource).JSON().OnSuccess(purchaseenums.MsgCreateSuccess)
 	api.POST("/api/inventory/source/update", handle.UpdateSource).JSON().OnSuccess(purchaseenums.MsgUpdateSuccess)
-	api.POST("/api/inventory/source/delete", handle.DeleteSource).JSON().OnSuccess(purchaseenums.MsgDeleteSuccess)
+	engine.Scene("purchase").POST("/admin/inventory/sources/delete", handle.SourceDelete)
 	return engine, f
 }
 

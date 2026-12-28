@@ -54,7 +54,7 @@ func TestProactiveSchedule(t *testing.T) {
 					t.Fatal("策略变更", err)
 				}
 			}
-			for _, path := range []string{"/api/project/list", "/api/sites/list", "/admin/orders", "/api/ai/session/list", "/api/ai/session/get", "/api/ai/session/events"} {
+			for _, path := range []string{"/api/project/list", "/admin/sites", "/admin/orders", "/admin/ai/sessions", "/api/ai/session/get", "/api/ai/session/events"} {
 				policy(e.AddPolicy("51", path, "GET", path))
 			}
 			policy(e.AddPolicy("51", "/api/ai/chat", "POST", "ai:chat"))

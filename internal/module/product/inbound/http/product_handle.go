@@ -123,15 +123,6 @@ func (h *ProductHandle) Get(c *web.Ctx) (any, error) {
 	return h.svc.Get(c.Context(), req)
 }
 
-// List 读取商品列表事实。
-func (h *ProductHandle) List(c *web.Ctx) (any, error) {
-	req, err := binding.Query[productdto.ListReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return h.svc.QueryProducts(c.Context(), req)
-}
-
 // Delete 只绑定写入 body，操作人始终取自当前登录态。
 func (h *ProductHandle) Delete(c *web.Ctx) error {
 	req, err := binding.Form[productdto.DeleteReq](c)

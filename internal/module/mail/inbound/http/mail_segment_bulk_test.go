@@ -58,7 +58,7 @@ func TestMailSegmentsBulkDeleteHandlerAndTemplate(t *testing.T) {
 	})
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			return method == http.MethodPost && (path == "/api/mail/segment/save" || path == "/api/mail/segment/delete")
+			return method == http.MethodPost && (path == "/admin/mail/segment/save" || path == "/admin/mail/segment/delete")
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })

@@ -14,7 +14,7 @@
 {{if .MineOnly}}{{detailBase = queryURL(detailBase, "from", "mine")}}{{end}}
 {{unlimited := t("cpnNoLimitBold", "不限")}}
 {{canCreate := canAccess("/api/order/coupon/create", "POST")}}
-{{canDetail := canAccess("/api/order/coupon/list", "GET")}}
+{{canDetail := canAccess("/admin/coupons", "GET")}}
 {{canUpdate := canAccess("/api/order/coupon/update", "POST")}}
 {{canDelete := canAccess("/api/order/coupon/delete", "POST")}}
 {{canBulk := canUpdate || canDelete}}

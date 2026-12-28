@@ -13,7 +13,7 @@
 {{canEdit := canAccess("/api/page/draft/save", "POST")}}
 {{canViewDetail := canAccess("/api/page/detail")}}
 {{canReadInbox := canAccess("/admin/pages/form-inbox")}}
-{{canTranslate := canAccess("/api/translations/save", "POST") && canAccess("/api/translations/list", "GET")}}
+{{canTranslate := canAccess("/api/translations/save", "POST") && canAccess("/admin/translations", "GET")}}
 {{canBulk := canDelete || canPublish}}
 {{hasActions := canEdit || canReadInbox || canTranslate || canDelete}}
 {{selectedProject := .["SelectedProject"]}}

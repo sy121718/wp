@@ -90,9 +90,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 	)
 	{
 		authorized.GET("/detail", h.AdminDetail)
-		authorized.GET("/role/list", h.AdminRoleList)
 		authorized.SuccessFragment().Scene("admin.write").POST("/role/save", h.AdminRoleSave)
-		authorized.GET("/menu/list", h.AdminMenuList)
 		authorized.SuccessFragment().Scene("admin.write").POST("/menu/save", h.AdminMenuSave)
 	}
 
@@ -105,7 +103,6 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 
 	role := protected.Group("/role")
 	role.GET("/detail", h.RoleDetail)
-	role.GET("/menu/list", h.RoleMenuList)
 	role.SuccessFragment().Scene("admin.write").POST("/menu/save", h.RoleMenuSave)
 	role.GET("/user/list", h.RoleUserList)
 	role.POST("/user/save", h.RoleUserSave).OnSuccess(adminenums.MsgSuccess)
@@ -162,10 +159,10 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 		dataScope, h.AdministratorsDelete).Name("admin.system.administratorsBulkDelete")
 
 	privatePages := adminPages.Group("", web.NoStore)
-	privatePages.Fragment().Scene("admin.drawer").GET("/administrators/roles/drawer", mw.CasbinMiddlewareForPath("/api/admin/role/list"),
+	privatePages.Fragment().Scene("admin.drawer").GET("/administrators/roles/drawer", mw.RouteAuthz(),
 		dataScope, h.AdministratorRolesDrawer).Name("admin.system.administratorsRolesDrawer")
 
-	privatePages.Fragment().Scene("admin.drawer").GET("/administrators/menus/drawer", mw.CasbinMiddlewareForPath("/api/admin/menu/list"),
+	privatePages.Fragment().Scene("admin.drawer").GET("/administrators/menus/drawer", mw.RouteAuthz(),
 		dataScope, h.AdministratorMenusDrawer).Name("admin.system.administratorsMenusDrawer")
 
 	roles := protected.Group("/roles")
@@ -180,7 +177,7 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 	adminPages.POST("/roles/bulk-delete", mw.CasbinMiddlewareForPath("/admin/roles/delete"),
 		h.RolesDelete).Name("admin.system.rolesBulkDelete")
 
-	privatePages.Fragment().Scene("admin.rolePermissions").GET("/roles/permissions/drawer", mw.CasbinMiddlewareForPath("/api/role/menu/list"),
+	privatePages.Fragment().Scene("admin.rolePermissions").GET("/roles/permissions/drawer", mw.RouteAuthz(),
 		h.RolePermissionsDrawer).Name("admin.system.rolesPermissionsDrawer")
 
 	mw.GuardPage(privatePages.GET("/menus", h.MenusPage).Page().Name("admin.system.menus"), "/api/menu/tree")

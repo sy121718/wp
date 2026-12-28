@@ -62,12 +62,20 @@ func GuardFragmentAs(h *web.RouteHandle, obj, act string) *web.RouteHandle {
 	return h.SetMeta(RouteAuthzMetaKey, t).Use(CasbinMiddlewareForPathAs(t.Obj, t.Act).Run)
 }
 
+// RouteAuthz 按入口本身的注册模式和请求方法授权，同时登记供导航和渲染使用的目标。
+func RouteAuthz() web.RouteMiddleware {
+	return guarded(CasbinMiddleware(), "", "")
+}
+
 // 多个独立守卫要求同时通过，不能把其中任意一个当成完整授权。
 const AdditionalAuthzKey = "authz.additional"
 
 func guarded(run web.Middleware, obj, act string) web.RouteMiddleware {
 	return web.RouteMiddleware{Run: run, Bind: func(h *web.RouteHandle) {
 		target := normalizeTarget(h.Method(), obj, act)
+		if target.Obj == "" {
+			target.Obj = h.Pattern()
+		}
 		if prior, ok := h.Meta(RouteAuthzMetaKey).(AuthzTarget); ok && prior != target {
 			extra, _ := h.Meta(AdditionalAuthzKey).(*[]AuthzTarget)
 			if extra == nil {

@@ -53,16 +53,6 @@ type ToolCallRow struct {
 	CreateTime utils.JSONTime `json:"createTime"`
 }
 
-// ToolCallListResp 是列表接口的响应形状：items + 同口径 total + 回显分页。
-//
-// 页面视图不用它：页面的 CSRF/权限/分页是模板契约，归 http 层，不混进 JSON 响应对象。
-type ToolCallListResp struct {
-	Items []ToolCallRow `json:"items"`
-	Total int64         `json:"total"`
-	Page  int           `json:"page"`
-	Size  int           `json:"size"`
-}
-
 // ToolCallAuditView 是审计页的装配形状：请求事实 + 一页业务事实 + 分页事实。
 type ToolCallAuditView struct {
 	// MineOnly 为真时页面标题与导语按「我的」口径取词。

@@ -23,9 +23,9 @@
 {{canVariantGenerate := canAccess("/api/product/variant/generate", "POST")}}
 {{canVariantSave := canAccess("/api/product/variant/save", "POST")}}
 {{canSEO := canAccess("/api/product/seo-score", "POST")}}
-{{canList := canAccess("/api/product/list", "GET")}}
+{{canList := canAccess("/admin/products", "GET")}}
 {{canRead := canAccess("/api/product/get", "GET")}}
-{{canTranslate := canAccess("/api/translations/list", "GET")}}
+{{canTranslate := canAccess("/admin/translations", "GET")}}
 {{canRating := canRead && (canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST"))}}
 {{hasVariantActions := canUpdate || canVariantSave}}
 {{variantCols := 7 + (hasVariantActions ? 1 : 0)}}

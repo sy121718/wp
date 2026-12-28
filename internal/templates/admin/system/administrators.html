@@ -10,8 +10,8 @@
 {{canCreate := canAccess("/admin/administrators/create", "POST")}}
 {{canEdit := canAccess("/admin/administrators/update", "POST")}}
 {{canDelete := canAccess("/admin/administrators/delete", "POST")}}
-{{canRoleList := canAccess("/api/admin/role/list")}}
-{{canMenuList := canAccess("/api/admin/menu/list")}}
+{{canRoleList := canAccess("/admin/administrators/roles/drawer")}}
+{{canMenuList := canAccess("/admin/administrators/menus/drawer")}}
 {{hasActions := canRoleList || canMenuList || canEdit || canDelete}}
 {{fn := .["FilterName"] ?? ""}}
 {{fe := .["FilterEmail"] ?? ""}}

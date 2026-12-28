@@ -540,7 +540,7 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 				"GET /admin/inventory/skus/new", "GET /admin/inventory/skus/edit",
 				"GET /admin/inventory/skus/batch-import/new", "GET /admin/inventory/cost-reval/new",
 				"GET /admin/inventory/transfers/new",
-				"POST /admin/inventory/stock/change", "POST /api/inventory/stock/change", "POST /api/inventory/reason/create":
+				"POST /admin/inventory/stock/change", "POST /api/inventory/stock/change", "POST /admin/inventory/reason/create":
 				return true
 			}
 			return false

@@ -31,7 +31,7 @@
     </section>
 
     {{canCreate := canAccess("/api/inventory/transfer/create", "POST")}}
-    {{canViewDetail := canAccess("/api/inventory/transfer/get")}}
+    {{canViewDetail := canAccess("/admin/inventory/transfers/detail")}}
     {{hasActions := canViewDetail && (canAccess("/admin/inventory/transfers/action/approve") || canAccess("/admin/inventory/transfers/action/reject") || canAccess("/admin/inventory/transfers/action/ship") || canAccess("/admin/inventory/transfers/action/receive"))}}
     {{canApprove := canAccess("/api/inventory/transfer/approve", "POST")}}
     {{canCancel := canAccess("/api/inventory/transfer/cancel", "POST")}}

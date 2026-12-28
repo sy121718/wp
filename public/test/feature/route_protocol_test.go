@@ -19,6 +19,7 @@ import (
 // TestAssembledRouteProtocols 通过真实组合根验收方法与响应，不另维护全站路由快照。
 func TestAssembledRouteProtocols(t *testing.T) {
 	// 此配置只指向从测试模板克隆的临时库；路由验收不启动后台任务。
+	_, moves := ssrGrantMoves(t)
 	cfg := support.NewComponentTestConfig(t)
 	t.Chdir(t.TempDir())
 	var assembly *routers.Assembly
@@ -42,6 +43,7 @@ func TestAssembledRouteProtocols(t *testing.T) {
 			t.Error(err)
 		}
 	})
+	assertSSRGrantRoutes(t, engine, moves)
 	db, err := database.GetDB()
 	if err != nil {
 		t.Fatal(err)
@@ -95,11 +97,11 @@ func TestAssembledRouteProtocols(t *testing.T) {
 		{"GET", "/admin/menus/edit", "fragment", true, "", 400, ""},
 		{"GET", "/api/menu/tree", "json", true, "", 200, ""},
 		{"GET", "/admin/livechat/conversations", "page", false, "", 401, ""},
-		{"GET", "/api/livechat/conversations", "json", false, "", 401, ""},
+		{"GET", "/api/livechat/settings", "json", false, "", 401, ""},
 		{"GET", "/admin/livechat/conversations?projectId=" + projectID, "page", true, "", 200, `id="livechat-workbench"`},
 		{"GET", "/admin/livechat/settings?projectId=" + projectID, "page", true, "", 200, `id="livechat-settings-form"`},
 		{"GET", "/api/livechat/settings?projectId=" + projectID, "json", true, "", 200, ""},
-		{"GET", "/api/livechat/conversations?projectId=" + projectID, "json", true, "", 200, conv.SessionID},
+		{"GET", "/admin/livechat/conversations?projectId=" + projectID, "page", true, "", 200, conv.SessionID},
 		{"GET", "/api/livechat/conversations/detail?projectId=" + projectID + "&id=" + conv.SessionID, "fragment", true, "", 200, chatFragment},
 		{"GET", "/api/livechat/conversations/detail", "fragment", true, "", 400, ""},
 		{"POST", "/api/livechat/reply", "fragment", false, "", 401, ""},

@@ -10,6 +10,8 @@ import (
 	"go_wp/internal/middleware/builtin"
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
+	projectdto "go_wp/internal/module/project/dto"
+	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -103,7 +105,11 @@ func TestCommentRouteFailureStatus(t *testing.T) {
 	r := web.New(nil)
 	view.InstallOnRouter(r)
 	api := r.Scene("comment").JSON()
-	api.GET("/admin/list", h.AdminList)
+	r.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	r.Scene("comment").GET("/admin/comments", NewHandle(svc, stubProjects{list: []projectdto.ProjectResp{{ID: "p1"}}}).CommentsPage)
+	if err := r.Group("/admin/comments").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	api.GET("/site/comments", func(c *web.Ctx) {
 		c.Set(builtin.SiteIDKey, "s1")
 		c.Set(builtin.SiteProjectIDKey, "p1")
@@ -113,9 +119,9 @@ func TestCommentRouteFailureStatus(t *testing.T) {
 		path, key string
 		want      int
 	}{
-		{"/admin/list", commentenums.ErrRateLimited, http.StatusTooManyRequests},
-		{"/admin/list", commentenums.ErrUnavailable, http.StatusServiceUnavailable},
-		{"/admin/list", commentenums.ErrInvalidParam, http.StatusBadRequest},
+		{"/admin/comments", commentenums.ErrRateLimited, http.StatusTooManyRequests},
+		{"/admin/comments", commentenums.ErrUnavailable, http.StatusServiceUnavailable},
+		{"/admin/comments", commentenums.ErrInvalidParam, http.StatusBadRequest},
 		{"/site/comments?projectId=p2&entityType=article&entityId=a", "", http.StatusForbidden},
 	} {
 		svc.adminErr = commentenums.Err(tc.key)

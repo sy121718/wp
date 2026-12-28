@@ -117,7 +117,6 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	gJSON := g.JSON()
 	frag := g.Fragment()
 
-	gJSON.GET("/provider/list", handle.ListProviders)
 	gJSON.GET("/provider/get", handle.GetProvider)
 	gJSON.GET("/provider/models/list", handle.ListModels)
 
@@ -132,7 +131,6 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	frag.POST("/provider/models/candidates", handle.ModelCandidates)
 	frag.POST("/provider/models/append", handle.AppendModels)
 
-	gJSON.GET("/session/list", sessionHandle.List)
 	gJSON.GET("/session/get", sessionHandle.Get)
 	gJSON.GET("/session/events", sessionHandle.Events)
 	gJSON.POST("/session/fold/plan", sessionHandle.FoldPlan)
@@ -149,10 +147,6 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	frag.POST("/token/revoke", tokenHandle.Revoke)
 	// 清理已撤销令牌复用 revoke 的策略：能撤销就能收拾自己撤销出来的行，不需要新权限码。
 	frag.POST("/token/purge-revoked", tokenHandle.PurgeRevoked)
-
-	// 工具调用审计：只读出口。/admin/ai/audit 页面与这条 JSON 共用同一个查询。
-	auditHandle := NewToolCallAuditHandle(sessionSvc)
-	gJSON.GET("/toolcall/list", auditHandle.List)
 
 	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, pendingSvc, taskSvc, openAPITools, cfg, dir, states)
 }
@@ -184,14 +178,14 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 
 	// 老地址：532 迁移把「AI 模型」菜单并进了 /admin/ai/sessions?tab=models，
 	// 这条留着只为旧书签不 404，渲染的是同一个页面（不发 302）。
-	adminPages.GET("/ai/providers", mw.PageAuthz("/api/ai/provider/list"), h.ProvidersPage).Name("admin.ai.aiProviders")
-	adminPages.JSON().GET("/ai/provider/models/lookup", mw.CasbinMiddlewareForPathAs("/api/ai/provider/list", http.MethodGet), h.LookupModel).Name("admin.ai.providerModelLookup")
+	adminPages.GET("/ai/providers", mw.RouteAuthz(), h.ProvidersPage).Name("admin.ai.aiProviders")
+	adminPages.JSON().GET("/ai/provider/models/lookup", mw.CasbinMiddlewareForPathAs("/admin/ai/providers", http.MethodGet), h.LookupModel).Name("admin.ai.providerModelLookup")
 
 	// 供应商与模型的写操作只有 /api 一条入口：页面侧不再保留转发路由。
-	adminPages.GET("/ai/sessions", mw.PageAuthz("/api/ai/session/list"), h.SessionsPage).Name("admin.ai.aiSessions")
+	adminPages.GET("/ai/sessions", mw.RouteAuthz(), h.SessionsPage).Name("admin.ai.aiSessions")
 
 	adminPages.GET("/ai/sessions/detail", mw.PageAuthz("/api/ai/session/get"), mw.PageAuthz("/api/ai/session/events"), h.SessionDetailPage).Name("admin.ai.aiSessionsDetail")
-	adminPages.GET("/ai/overview", mw.PageAuthz("/api/ai/session/list"), h.OverviewPage).Name("admin.ai.aiOverview")
+	adminPages.GET("/ai/overview", mw.PageAuthz("/admin/ai/sessions"), h.OverviewPage).Name("admin.ai.aiOverview")
 
 	// 我的 AI 会话：服务端固定 CreateBy，不提供创建人/全部视图。
 	adminPages.GET("/my/ai-sessions", mw.PageAuthz("/admin/my/ai-sessions"), h.MySessionsPage).Name("admin.ai.myAiSessions")
@@ -206,7 +200,7 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 
 	// 工具调用审计是独立页：它读的是当前登录人的流水，与会话列表的聚合口径不同。
 	// `.Page()` 是协议声明：这条路由回整页 HTML，失败也必须是 HTML 错误页。
-	adminPages.GET("/ai/audit", mw.PageAuthz("/api/ai/toolcall/list"), h.AuditPage).Name("admin.ai.aiAudit")
+	adminPages.GET("/ai/audit", mw.RouteAuthz(), h.AuditPage).Name("admin.ai.aiAudit")
 
 	if pendingSvc != nil {
 		ah := &aiActionHandle{pending: pendingSvc}
@@ -218,8 +212,8 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 		th := &aiTaskHandle{tasks: taskSvc}
 		tg := adminPages.JSON()
 		tg.POST("/ai/workbench/tasks", mw.CasbinMiddlewareForPath("/api/ai/chat"), th.Create).Name("admin.ai.workbenchTasksCreate")
-		tg.GET("/ai/workbench/tasks", mw.CasbinMiddlewareForPathAs("/api/ai/session/list", http.MethodGet), th.List).Name("admin.ai.workbenchTasksList")
-		tg.GET("/ai/workbench/tasks/metrics", mw.CasbinMiddlewareForPathAs("/api/ai/session/list", http.MethodGet), th.Metrics).Name("admin.ai.workbenchTasksMetrics")
+		tg.GET("/ai/workbench/tasks", mw.CasbinMiddlewareForPathAs("/admin/ai/sessions", http.MethodGet), th.List).Name("admin.ai.workbenchTasksList")
+		tg.GET("/ai/workbench/tasks/metrics", mw.CasbinMiddlewareForPathAs("/admin/ai/sessions", http.MethodGet), th.Metrics).Name("admin.ai.workbenchTasksMetrics")
 		tg.GET("/ai/workbench/tasks/{id}", mw.CasbinMiddlewareForPathAs("/api/ai/session/get", http.MethodGet), th.Get).Name("admin.ai.workbenchTasksGet")
 		tg.POST("/ai/workbench/tasks/{id}/control", mw.CasbinMiddlewareForPath("/api/ai/chat"), th.Control).Name("admin.ai.workbenchTasksControl")
 		tg.POST("/ai/workbench/tasks/{id}/archive", mw.CasbinMiddlewareForPath("/api/ai/chat"), th.Archive).Name("admin.ai.workbenchTasksArchive")
@@ -295,10 +289,10 @@ func workbenchAccess(uid int64) (aiservice.WorkbenchAccess, error) {
 		path, method string
 		allowed      *bool
 	}{
-		{"/api/ai/session/list", http.MethodGet, &access.ListSessions},
+		{"/admin/ai/sessions", http.MethodGet, &access.ListSessions},
 		{"/api/ai/chat", http.MethodPost, &access.Chat},
 		{"/api/project/list", http.MethodGet, &access.ListProjects},
-		{"/api/sites/list", http.MethodGet, &access.ListSites},
+		{"/admin/sites", http.MethodGet, &access.ListSites},
 		{"/api/page/list", http.MethodGet, &access.ReadPages},
 		{"/admin/ai/skills", http.MethodGet, &access.ListSkills},
 		{"/admin/ai/skills/run", http.MethodPost, &access.RunSkills},

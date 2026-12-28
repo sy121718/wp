@@ -123,7 +123,7 @@ func setupCustomerPages(pages *web.Router, h *CustomerHandle) {
 	pages.GET("/customers/membership/edit",
 		mw.PageAuthzAs("/api/membership/assign/set", http.MethodPost),
 		mw.PageAuthz("/api/customer/list"),
-		mw.PageAuthz("/api/membership/tier/list"),
+		mw.PageAuthz("/admin/membership"),
 		h.CustomerMembershipEditDrawer).Fragment().Name("admin.user.customersMembershipEdit")
 
 	// 新建客户抽屉：绑定建客写权限，与列表页新建按钮一致。

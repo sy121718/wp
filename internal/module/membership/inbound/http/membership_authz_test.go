@@ -14,7 +14,7 @@ func TestMembershipAssignmentKeepsWriteAsPrimaryGuard(t *testing.T) {
 		path  string
 		extra []mw.AuthzTarget
 	}{
-		{"/api/membership/assign/set", []mw.AuthzTarget{{Obj: "/api/customer/list", Act: http.MethodGet}, {Obj: "/api/membership/tier/list", Act: http.MethodGet}}},
+		{"/api/membership/assign/set", []mw.AuthzTarget{{Obj: "/api/customer/list", Act: http.MethodGet}, {Obj: "/admin/membership", Act: http.MethodGet}}},
 		{"/api/membership/assign/unlock", []mw.AuthzTarget{{Obj: "/api/customer/list", Act: http.MethodGet}}},
 	} {
 		raw, ok := r.RouteMeta(http.MethodPost, tc.path, mw.RouteAuthzMetaKey)

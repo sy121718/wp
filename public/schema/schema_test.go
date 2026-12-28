@@ -77,10 +77,22 @@ func TestResourceCatalogOwnsNavigationAndAuthorization(t *testing.T) {
 		t.Error("不再需要菜单关联同步触发器")
 	}
 	rows := TableDataSQL("sys_resource")
-	for _, sample := range []string{"/admin/inventory/warehouses", "/api/inventory/warehouse/list", "/admin/menus"} {
-		if !strings.Contains(rows, sample) {
-			t.Errorf("统一资源种子中缺少 %s", sample)
+	if !strings.Contains(rows, "'/admin/menus'") {
+		t.Error("统一资源种子中缺少 /admin/menus")
+	}
+	for _, tc := range []struct{ code, target, page string }{
+		{"inventory:warehouse_list", "/admin/inventory/warehouses", "/admin/inventory/warehouses"},
+		{"inventory:stock_list", "/api/inventory/stock/list", "/admin/inventory/skus"},
+	} {
+		_, rest, found := strings.Cut(rows, "'"+tc.code+"'")
+		row, _, _ := strings.Cut(rest, "\n")
+		_, navigation, authorized := strings.Cut(row, "'"+tc.target+"', 'GET'")
+		if !found || !authorized || !strings.Contains(navigation, "'"+tc.page+"', 'GET'") {
+			t.Errorf("%s 应以 GET %s 授权并导航到 GET %s", tc.code, tc.target, tc.page)
 		}
+	}
+	if strings.Contains(rows, "'/api/inventory/warehouse/list'") {
+		t.Error("仓库列表已按页面授权，资源种子不得保留旧接口")
 	}
 }
 

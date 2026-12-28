@@ -55,7 +55,7 @@ func TestProactiveStockNotices(t *testing.T) {
 	const permission = "/api/inventory/stock/alert"
 	const uid = int64(51)
 	for _, actor := range []string{"51", "52"} {
-		for _, path := range []string{"/api/project/list", "/api/sites/list", permission, "/api/ai/session/events", "/api/ai/session/get", "/api/ai/session/list"} {
+		for _, path := range []string{"/api/project/list", "/admin/sites", permission, "/api/ai/session/events", "/api/ai/session/get", "/admin/ai/sessions"} {
 			policy(e.AddPolicy(actor, path, "GET", path))
 		}
 		policy(e.AddPolicy(actor, "/api/ai/chat", "POST", "ai:chat"))

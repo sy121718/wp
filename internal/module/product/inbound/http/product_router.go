@@ -65,7 +65,6 @@ func registerProductCoreAPI(g *web.Router, handle *ProductHandle) {
 	gHTML := gBase.Fragment()
 	gJSON := gBase.JSON()
 
-	gJSON.GET("/list", handle.List).OnSuccess(productenums.MsgListSuccess)
 	gJSON.GET("/get", handle.Get).OnSuccess(productenums.MsgDetailSuccess)
 	gJSON.POST("/variant/generate", handle.GenerateVariants).OnSuccess(productenums.MsgVariantGenerateSuccess)
 	gJSON.POST("/variant/update", handle.UpdateVariant).OnSuccess(productenums.MsgUpdateSuccess)
@@ -104,7 +103,6 @@ func registerProductAttributeAPI(g *web.Router, handle *ProductHandle) {
 	gBase := g.Scene(productScene)
 	gJSON := gBase.JSON()
 
-	gJSON.GET("/attribute/list", handle.ListAttributes).OnSuccess(productenums.MsgListSuccess)
 	gJSON.GET("/attribute/get", handle.GetAttribute).OnSuccess(productenums.MsgDetailSuccess)
 
 	gBase.POST("/attribute/create", handle.CreateAttribute)
@@ -118,10 +116,8 @@ func registerProductTaxonomyAPI(g *web.Router, handle *ProductHandle) {
 	gBase := g.Scene(productScene)
 	gJSON := gBase.JSON()
 
-	gJSON.GET("/category/list", handle.ListCategories).OnSuccess(productenums.MsgListSuccess)
 	gJSON.GET("/category/parents", handle.ProductCategoryParents).OnSuccess(productenums.MsgListSuccess)
 	gJSON.GET("/category/get", handle.GetCategory).OnSuccess(productenums.MsgDetailSuccess)
-	gJSON.GET("/brand/list", handle.ListBrands).OnSuccess(productenums.MsgListSuccess)
 	gJSON.GET("/brand/get", handle.GetBrand).OnSuccess(productenums.MsgDetailSuccess)
 
 	gBase.POST("/category/create", handle.CreateCategory)
@@ -189,7 +185,7 @@ func registerProductPages(pages *web.Router, handle *ProductHandle, sites projec
 	registerProductTagPages(pages, handle)
 	registerProductPricingPages(pages, handle)
 	registerProductSettingsPages(pages, handle)
-	pages.GET("/products/publish-records", mw.PageAuthz("/api/product/list"), handle.ProductPublishRecordPage).Name("admin.product.publishRecords")
+	pages.GET("/products/publish-records", mw.PageAuthz("/admin/products"), handle.ProductPublishRecordPage).Name("admin.product.publishRecords")
 	// 列表行内 / 批量写碎片：沿用 /api/product/update 的既有权限码，不另造新权限。
 	pages.POST("/products/status",
 		mw.CasbinMiddlewareForPath("/api/product/update"), handle.ProductStatusUpdate).Name("admin.product.status")
@@ -200,14 +196,14 @@ func registerProductPages(pages *web.Router, handle *ProductHandle, sites projec
 }
 
 func registerProductListPages(pages *web.Router, h *ProductHandle) {
-	pages.GET("/products", mw.PageAuthz("/api/product/list"), h.ProductsPage).Name("admin.product.index")
+	pages.GET("/products", mw.RouteAuthz(), h.ProductsPage).Name("admin.product.index")
 	pages.GET("/products/export", web.NoStore, mw.PageAuthz("/api/product/export"), h.ProductsExport).Name("admin.product.export")
 	pages.GET("/products/new", mw.PageAuthzAs("/api/product/create", http.MethodPost), h.ProductNewPage).Name("admin.product.new")
-	pages.GET("/products/detail", mw.PageAuthz("/api/product/list"), h.ProductDetailPage).Name("admin.product.detail")
+	pages.GET("/products/detail", mw.PageAuthz("/admin/products"), h.ProductDetailPage).Name("admin.product.detail")
 	pages.GET("/my/products", mw.PageAuthz("/admin/my/products"), h.MyProductsPage).Name("admin.product.mine")
 	pages.GET("/products/edit", mw.PageAuthzAs("/api/product/update", http.MethodPost), h.ProductEditPage).Name("admin.product.edit")
 	pages.GET("/products/launch-publication", web.NoStore,
-		mw.PageAuthzAs("/api/product/update", http.MethodPost), mw.PageAuthz("/api/product/list"),
+		mw.PageAuthzAs("/api/product/update", http.MethodPost), mw.PageAuthz("/admin/products"),
 		mw.PageAuthzAs("/api/ai/chat", http.MethodPost), h.ProductLaunchPublication).
 		Fragment("admin/product/components/product_launch_publication.html").Name("admin.product.launchPublication")
 	pages.GET("/products/assign-form",
@@ -228,7 +224,7 @@ func registerProductTemplatePages(pages *web.Router, h *ProductHandle, sites pro
 }
 
 func registerProductAttributePages(pages *web.Router, h *ProductHandle) {
-	pages.GET("/product-attributes", mw.PageAuthz("/api/product/attribute/list"), h.ProductAttributesPage).Name("admin.product.attributes")
+	pages.GET("/product-attributes", mw.RouteAuthz(), h.ProductAttributesPage).Name("admin.product.attributes")
 	pages.GET("/product-attributes/new",
 		mw.PageAuthzAs("/api/product/attribute/create", http.MethodPost), h.ProductAttributeNewPage).Name("admin.product.attributesNew")
 	pages.GET("/product-attributes/edit",
@@ -236,12 +232,13 @@ func registerProductAttributePages(pages *web.Router, h *ProductHandle) {
 }
 
 func registerProductTaxonomyPages(pages *web.Router, h *ProductHandle) {
-	pages.GET("/product-categories", mw.PageAuthz("/api/product/category/list"), h.ProductCategoriesPage).Name("admin.product.categories")
+	adminPages := pages.Group("", mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+	adminPages.GET("/product-categories", h.ProductCategoriesPage).Name("admin.product.categories")
 	pages.GET("/product-categories/new",
 		mw.PageAuthzAs("/api/product/category/create", http.MethodPost), h.ProductCategoryNewPage).Name("admin.product.categoriesNew")
 	pages.GET("/product-categories/edit",
 		mw.PageAuthzAs("/api/product/category/update", http.MethodPost), h.ProductCategoryEditPage).Name("admin.product.categoriesEdit")
-	pages.GET("/product-brands", mw.PageAuthz("/api/product/brand/list"), h.ProductBrandsPage).Name("admin.product.brands")
+	adminPages.GET("/product-brands", h.ProductBrandsPage).Name("admin.product.brands")
 	pages.GET("/product-brands/new",
 		mw.PageAuthzAs("/api/product/brand/create", http.MethodPost), h.ProductBrandNewPage).Name("admin.product.brandsNew")
 	pages.GET("/product-brands/edit",
@@ -267,14 +264,14 @@ func registerProductTagPages(pages *web.Router, h *ProductHandle) {
 }
 
 func registerProductPricingPages(pages *web.Router, h *ProductHandle) {
-	pages.GET("/product-pricing", mw.PageAuthz("/api/product/list"), h.ProductPricingPage).Name("admin.product.pricing")
-	pages.GET("/product-pricing/history", mw.PageAuthz("/api/product/list"), h.ProductPricingHistoryPage).Name("admin.product.pricingHistory")
-	mw.GuardFragment(pages.GET("/products/detail/price-history", h.ProductPriceHistoryFragment).Fragment().Name("admin.product.detailPriceHistory"), "/api/product/list")
+	pages.GET("/product-pricing", mw.PageAuthz("/admin/products"), h.ProductPricingPage).Name("admin.product.pricing")
+	pages.GET("/product-pricing/history", mw.PageAuthz("/admin/products"), h.ProductPricingHistoryPage).Name("admin.product.pricingHistory")
+	mw.GuardFragment(pages.GET("/products/detail/price-history", h.ProductPriceHistoryFragment).Fragment().Name("admin.product.detailPriceHistory"), "/admin/products")
 }
 
 // registerProductSettingsPages 挂商品设置页与三条设置写入口：它们与工程无关，必须无条件注册。
 func registerProductSettingsPages(pages *web.Router, h *ProductHandle) {
-	pages.GET("/products/settings", mw.PageAuthz("/api/product/list"), h.ProductSettingsPage).Name("admin.product.settings")
+	pages.GET("/products/settings", mw.PageAuthz("/admin/products"), h.ProductSettingsPage).Name("admin.product.settings")
 	pages.POST("/products/settings/save",
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.ProductSettingsSave).Name("admin.product.settingsSave")
 	pages.POST("/products/variants/bulk-price",
@@ -482,7 +479,7 @@ func setupProductOpenAPI(api *web.Router, svc productcontract.ProductService) {
 	}
 	h := &productOpenAPIHandle{svc: svc}
 	pg := api.Group("/products")
-	pg.GET("", h.ListProducts).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/list", Method: "GET"}}, Summary: "按工程与筛选条件列出商品", Query: productdto.ListReq{}, Resp: []productdto.ProductResp{}})
+	pg.GET("", h.ListProducts).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/admin/products", Method: "GET"}}, Summary: "按工程与筛选条件列出商品", Query: productdto.ListReq{}, Resp: []productdto.ProductResp{}})
 	pg.GET("/{id}", h.GetProduct).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/get", Method: "GET"}}, Summary: "读取商品详情（含变体 SKU）", Query: productdto.OpenAPIProjectQueryReq{}, Resp: productdto.ProductResp{}})
 	pg.POST("", h.CreateProduct).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/create", Method: "POST"}}, Summary: "创建商品（支持 ?dryRun=true）", Req: productdto.CreateReq{}, Resp: productdto.ProductResp{}, SupportsDryRun: true, RequiresIdem: true})
 	pg.POST("/draft-copy", h.DraftCopy).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/get", Method: "GET"}, {Path: "/api/product/update", Method: "POST"}}, Summary: "按商品详情的 draftRevision 修改草稿副标题或 SEO 标题和描述，不发布", Req: productdto.DraftCopyReq{}, Resp: openapi.Mutation{}, SupportsDryRun: true, RequiresIdem: true})
@@ -491,8 +488,8 @@ func setupProductOpenAPI(api *web.Router, svc productcontract.ProductService) {
 	pg.DELETE("/{id}", h.DeleteProduct).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/delete", Method: "POST"}}, Summary: "删除商品（支持 ?dryRun=true）", Query: productdto.OpenAPIProjectQueryReq{}, SupportsDryRun: true, RequiresIdem: true})
 	pg.POST("/variants/bulk-price", h.BulkPricing).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/pricing/apply", Method: "POST"}}, Summary: "批量调价规则（?dryRun=true 时执行预览计价不写库）", Req: productdto.PricingApplyReq{}, SupportsDryRun: true, RequiresIdem: true})
 
-	api.GET("/product-categories", h.ListProductCategories).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/category/list", Method: "GET"}}, Summary: "列出工程商品分类", Query: productdto.ListCategoryReq{}})
-	api.GET("/product-brands", h.ListProductBrands).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/brand/list", Method: "GET"}}, Summary: "列出工程商品品牌", Query: productdto.ListBrandReq{}})
+	api.GET("/product-categories", h.ListProductCategories).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/admin/product-categories", Method: "GET"}}, Summary: "列出工程商品分类", Query: productdto.ListCategoryReq{}})
+	api.GET("/product-brands", h.ListProductBrands).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/admin/product-brands", Method: "GET"}}, Summary: "列出工程商品品牌", Query: productdto.ListBrandReq{}})
 	api.GET("/product-tags", h.ListProductTags).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/tag/list", Method: "GET"}}, Summary: "列出工程商品标签", Query: productdto.ListTagReq{}})
 }
 

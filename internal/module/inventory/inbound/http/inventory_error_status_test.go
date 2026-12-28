@@ -31,7 +31,7 @@ func (s *warehouseFailure) DeleteWarehouse(context.Context, *inventorydto.Delete
 	return s.err
 }
 
-func TestInventoryJSONServiceErrorStatus(t *testing.T) {
+func TestInventoryServiceErrorStatus(t *testing.T) {
 	raw := errors.New("private warehouse query")
 	for _, tc := range []struct {
 		name, method, path, body string
@@ -41,9 +41,9 @@ func TestInventoryJSONServiceErrorStatus(t *testing.T) {
 		{"绑定缺 ID", "GET", "/warehouse", "", raw, 400, 0},
 		{"查询失败", "GET", "/warehouse?id=1", "", raw, 500, 1},
 		{"仓库不存在", "GET", "/warehouse?id=1", "", inventoryenums.Err(inventoryenums.ErrWarehouseNotFound), 404, 1},
-		{"请求体无效", "POST", "/delete", "{", raw, 400, 0},
-		{"删除失败", "POST", "/delete", `{"id":"1"}`, raw, 500, 1},
-		{"删除默认仓库", "POST", "/delete", `{"id":"1"}`, inventoryenums.Err(inventoryenums.ErrWarehouseIsDefault), 409, 1},
+		{"请求体无效", "POST", "/delete", "id=%zz", raw, 400, 0},
+		{"删除失败", "POST", "/delete", "id=1", raw, 500, 1},
+		{"删除默认仓库", "POST", "/delete", "id=1", inventoryenums.Err(inventoryenums.ErrWarehouseIsDefault), 409, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &warehouseFailure{err: tc.err}
@@ -51,13 +51,16 @@ func TestInventoryJSONServiceErrorStatus(t *testing.T) {
 			r := web.New(nil)
 			view.InstallOnRouter(r)
 			r.Scene(inventoryErrScene).GET("/warehouse", h.GetWarehouse).JSON().OnSuccess(inventoryenums.MsgDetailSuccess)
-			r.Scene(inventoryErrScene).POST("/delete", h.DeleteWarehouse).JSON().OnSuccess(inventoryenums.MsgDeleteSuccess)
+			r.Scene(inventoryErrScene).POST("/delete", h.InventoryWarehouseDelete)
 			req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
 			if tc.method == http.MethodPost {
-				req.Header.Set("Content-Type", "application/json")
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			}
 			rec := httptest.NewRecorder()
 			r.ServeHTTP(rec, req)
+			if tc.method == http.MethodPost && rec.Header().Get("X-UI-Action") != "1" {
+				t.Fatalf("删除失败应返回操作回执，实际 %s", rec.Body.String())
+			}
 			var result struct {
 				Code int `json:"code"`
 			}

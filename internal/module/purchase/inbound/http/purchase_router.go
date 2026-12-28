@@ -88,15 +88,6 @@ func (h *Handle) ListSources(c *web.Ctx) (any, error) {
 	return h.svc.ListSources(c.Context(), req)
 }
 
-func (h *Handle) DeleteSource(c *web.Ctx) (any, error) {
-	req, err := binding.JSON[purchasedto.DeleteSourceReq](c)
-	if err != nil {
-		return nil, err
-	}
-	req.OperatorID = builtin.OperatorName(c)
-	return nil, h.svc.DeleteSource(c.Context(), req)
-}
-
 func (h *Handle) SourceSummary(c *web.Ctx) (any, error) {
 	req, err := binding.Query[purchasedto.SourceSummaryReq](c)
 	if err != nil {
@@ -122,22 +113,6 @@ func (h *Handle) UpdatePurchaseOrder(c *web.Ctx) (any, error) {
 	op := builtin.OperatorName(c)
 	req.OperatorID = &op
 	return h.svc.UpdatePurchaseOrder(c.Context(), req)
-}
-
-func (h *Handle) GetPurchaseOrder(c *web.Ctx) (any, error) {
-	req, err := binding.Query[purchasedto.GetPurchaseOrderReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return h.svc.GetPurchaseOrder(c.Context(), req)
-}
-
-func (h *Handle) ListPurchaseOrders(c *web.Ctx) (any, error) {
-	req, err := binding.Query[purchasedto.ListPurchaseOrderReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return h.svc.ListPurchaseOrders(c.Context(), req)
 }
 
 func (h *Handle) RegisterReceipt(c *web.Ctx) (any, error) {
@@ -174,10 +149,7 @@ func setupPurchaseRoutes(api *web.Router, svc purchasecontract.PurchaseService) 
 	g.JSON().GET("/source/summary", handle.SourceSummary).OnSuccess(purchaseenums.MsgListSuccess)
 	g.JSON().POST("/source/create", handle.CreateSource).OnSuccess(purchaseenums.MsgCreateSuccess)
 	g.JSON().POST("/source/update", handle.UpdateSource).OnSuccess(purchaseenums.MsgUpdateSuccess)
-	g.JSON().POST("/source/delete", handle.DeleteSource).OnSuccess(purchaseenums.MsgDeleteSuccess)
 
-	g.JSON().GET("/purchase/list", handle.ListPurchaseOrders).OnSuccess(purchaseenums.MsgListSuccess)
-	g.JSON().GET("/purchase/get", handle.GetPurchaseOrder).OnSuccess(purchaseenums.MsgDetailSuccess)
 	g.JSON().GET("/purchase/history", handle.ListPurchaseHistory).OnSuccess(purchaseenums.MsgListSuccess)
 	g.JSON().POST("/purchase/create", handle.CreatePurchaseOrder).OnSuccess(purchaseenums.MsgCreateSuccess)
 	g.JSON().POST("/purchase/update", handle.UpdatePurchaseOrder).OnSuccess(purchaseenums.MsgUpdateSuccess)
@@ -283,14 +255,15 @@ func setupSourceRoutes(pages *web.Router, h *Handle) {
 	pages.GET("/inventory/sources/edit", mw.PageAuthzAs("/api/inventory/source/update", "POST"), h.SourceEditPage).Fragment().Name("admin.purchase.sourcesEdit")
 	pages.POST("/inventory/sources/create", mw.CasbinMiddlewareForPath("/api/inventory/source/create"), h.SourceCreate).Name("admin.purchase.sourcesCreate")
 	pages.POST("/inventory/sources/update", mw.CasbinMiddlewareForPath("/api/inventory/source/update"), h.SourceUpdate).Name("admin.purchase.sourcesUpdate")
-	pages.POST("/inventory/sources/delete", mw.CasbinMiddlewareForPath("/api/inventory/source/delete"), h.SourceDelete).Name("admin.purchase.sourcesDelete")
-	pages.POST("/inventory/sources/bulk-delete", mw.CasbinMiddlewareForPath("/api/inventory/source/delete"), h.SourcesBulkDelete).Name("admin.purchase.sourcesBulkDelete")
+	pages.POST("/inventory/sources/delete", mw.RouteAuthz(), h.SourceDelete).Name("admin.purchase.sourcesDelete")
+	pages.POST("/inventory/sources/bulk-delete", mw.CasbinMiddlewareForPath("/admin/inventory/sources/delete"), h.SourcesBulkDelete).Name("admin.purchase.sourcesBulkDelete")
 }
 
 // setupPurchasePageRoutes 挂采购单列表 / 详情 / 新建 / 收货 / 生产入库页面。
 func setupPurchasePageRoutes(pages *web.Router, h *Handle) {
 	pages.GET("/my/purchases", mw.PageAuthz("/admin/my/purchases"), h.MyPurchasesPage).Name("admin.purchase.myPurchases")
-	pages.GET("/inventory/purchases", mw.PageAuthz("/api/inventory/purchase/list"), h.PurchasesPage).Name("admin.purchase.purchases")
+	adminPages := pages.Group("", mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+	adminPages.GET("/inventory/purchases", h.PurchasesPage).Name("admin.purchase.purchases")
 	pages.GET("/inventory/purchases/assign-form",
 		mw.CasbinMiddlewareForPathAs("/admin/inventory/purchases/assign", http.MethodPost),
 		h.PurchaseAssignForm).Fragment().Name("admin.purchase.purchasesAssignForm")
@@ -298,10 +271,10 @@ func setupPurchasePageRoutes(pages *web.Router, h *Handle) {
 		mw.CasbinMiddlewareForPath("/admin/inventory/purchases/assign"),
 		h.PurchaseAssignSave).Name("admin.purchase.purchasesAssign")
 	pages.GET("/inventory/purchases/new", mw.PageAuthzAs("/api/inventory/purchase/create", "POST"), h.PurchaseNewPage).Name("admin.purchase.purchasesNew")
-	pages.GET("/inventory/purchases/detail", mw.PageAuthz("/api/inventory/purchase/get"), h.PurchaseDetailPage).Name("admin.purchase.purchasesDetail")
-	mw.GuardFragment(pages.GET("/inventory/purchases/detail/finance", h.PurchaseFinanceFragment).Fragment().Name("admin.purchase.purchasesDetailFinance"), "/api/inventory/purchase/get")
-	mw.GuardFragment(pages.Scene(purchaseErrScene).GET("/inventory/purchases/detail/returns", h.PurchaseReturnsFragment).Fragment().Name("admin.purchase.purchasesDetailReturns"), "/api/inventory/purchase/get")
-	mw.GuardFragment(pages.GET("/purchases/returns/detail", h.PurchaseReturnDetail).Fragment().Name("admin.purchase.returnsDetail"), "/api/inventory/purchase/get")
+	adminPages.GET("/inventory/purchases/detail", h.PurchaseDetailPage).Name("admin.purchase.purchasesDetail")
+	mw.GuardFragment(pages.GET("/inventory/purchases/detail/finance", h.PurchaseFinanceFragment).Fragment().Name("admin.purchase.purchasesDetailFinance"), "/admin/inventory/purchases/detail")
+	mw.GuardFragment(pages.Scene(purchaseErrScene).GET("/inventory/purchases/detail/returns", h.PurchaseReturnsFragment).Fragment().Name("admin.purchase.purchasesDetailReturns"), "/admin/inventory/purchases/detail")
+	mw.GuardFragment(pages.GET("/purchases/returns/detail", h.PurchaseReturnDetail).Fragment().Name("admin.purchase.returnsDetail"), "/admin/inventory/purchases/detail")
 	pages.GET("/inventory/purchases/receipt", mw.PageAuthzAs("/api/inventory/purchase/receipt", "POST"), h.PurchaseReceiptPage).Fragment().Name("admin.purchase.purchasesReceipt")
 	pages.GET("/inventory/purchases/return-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), h.PurchaseReturnForm).Fragment().Name("admin.purchase.purchasesReturnForm")
 	pages.GET("/inventory/purchases/production", mw.PageAuthzAs("/api/inventory/purchase/production", "POST"), h.PurchaseProductionPage).Name("admin.purchase.purchasesProduction")
@@ -309,7 +282,7 @@ func setupPurchasePageRoutes(pages *web.Router, h *Handle) {
 
 // setupPurchaseFinanceRoutes 挂采购设置 / 应付账龄 / 账单与付款记账。
 func setupPurchaseFinanceRoutes(pages *web.Router, h *purchaseFinanceHandle) {
-	pages.GET("/inventory/purchases/settings", mw.PageAuthz("/api/inventory/purchase/list"), h.PurchaseSettingsPage).Name("admin.purchase.purchasesSettings")
+	pages.GET("/inventory/purchases/settings", mw.PageAuthz("/admin/inventory/purchases"), h.PurchaseSettingsPage).Name("admin.purchase.purchasesSettings")
 	pages.POST("/inventory/purchases/settings/save", mw.CasbinMiddlewareForPath("/api/inventory/purchase/update"), h.PurchaseSettingsSave).Name("admin.purchase.purchasesSettingsSave")
 	pages.GET("/inventory/purchases/bill-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), h.PurchaseFinanceForm).Fragment().Name("admin.purchase.purchasesBillForm")
 	pages.GET("/inventory/purchases/payment-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), h.PurchaseFinanceForm).Fragment().Name("admin.purchase.purchasesPaymentForm")
@@ -350,7 +323,7 @@ func setupPurchaseOpenAPI(api *web.Router, svc *purchaseservice.Service) {
 	h := &purchaseOpenAPIHandle{svc: svc}
 	g := api.Group("/purchase")
 	g.GET("/sources", h.SourceCatalog).OpenAPI(web.APIMeta{Domain: "purchase", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/source/list", Method: "GET"}}, Summary: "按关键词分页列出采购来源 ID、名称、类型和启用状态，每页 30 条", Query: purchasedto.PurchaseCatalogQuery{}})
-	g.GET("", h.OrderCatalog).OpenAPI(web.APIMeta{Domain: "purchase", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/purchase/list", Method: "GET"}}, Summary: "按关键词分页查询采购单进度及草稿备注，每页 30 条", Query: purchasedto.PurchaseCatalogQuery{}})
-	g.POST("/drafts", h.PurchaseDraft).OpenAPI(web.APIMeta{Domain: "purchase", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/purchase/create", Method: "POST"}, {Path: "/api/inventory/source/list", Method: "GET"}, {Path: "/api/inventory/warehouse/list", Method: "GET"}}, Summary: "新建单 SKU 采购草稿，单价 unitPrice 为字符串，币种 currency 必填，不下单不入库", SupportsDryRun: true, RequiresIdem: true, Req: purchasedto.PurchaseDraftReq{}})
-	g.POST("/drafts/remark", h.RevisePurchaseDraft).OpenAPI(web.APIMeta{Domain: "purchase", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/purchase/list", Method: "GET"}, {Path: "/api/inventory/purchase/update", Method: "POST"}}, Summary: "按原备注及 ID 修改采购草稿备注", SupportsDryRun: true, RequiresIdem: true, Req: purchasedto.PurchaseRemarkReq{}})
+	g.GET("", h.OrderCatalog).OpenAPI(web.APIMeta{Domain: "purchase", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/admin/inventory/purchases", Method: "GET"}}, Summary: "按关键词分页查询采购单进度及草稿备注，每页 30 条", Query: purchasedto.PurchaseCatalogQuery{}})
+	g.POST("/drafts", h.PurchaseDraft).OpenAPI(web.APIMeta{Domain: "purchase", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/purchase/create", Method: "POST"}, {Path: "/api/inventory/source/list", Method: "GET"}, {Path: "/admin/inventory/warehouses", Method: "GET"}}, Summary: "新建单 SKU 采购草稿，单价 unitPrice 为字符串，币种 currency 必填，不下单不入库", SupportsDryRun: true, RequiresIdem: true, Req: purchasedto.PurchaseDraftReq{}})
+	g.POST("/drafts/remark", h.RevisePurchaseDraft).OpenAPI(web.APIMeta{Domain: "purchase", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/admin/inventory/purchases", Method: "GET"}, {Path: "/api/inventory/purchase/update", Method: "POST"}}, Summary: "按原备注及 ID 修改采购草稿备注", SupportsDryRun: true, RequiresIdem: true, Req: purchasedto.PurchaseRemarkReq{}})
 }

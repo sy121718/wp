@@ -48,7 +48,7 @@
     {{canProduction := canAccess("/api/inventory/purchase/production", "POST")}}
     {{canReceipt := canAccess("/api/inventory/purchase/receipt", "POST")}}
     {{canUpdate := canAccess("/api/inventory/purchase/update", "POST")}}
-    {{canViewDetail := canAccess("/api/inventory/purchase/get")}}
+    {{canViewDetail := canAccess("/admin/inventory/purchases/detail")}}
     {{canSources := canAccess("/api/inventory/source/list")}}
     <section x-list-card>
     <template x-slot="actions">

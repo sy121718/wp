@@ -12,7 +12,7 @@
 
 {{selectedProject := .SelectedProject}}
 {{canCreate := canAccess("/api/theme/create", "POST")}}
-{{canListSites := canAccess("/api/sites/list", "GET")}}
+{{canListSites := canAccess("/admin/sites", "GET")}}
 {{canDelete := canAccess("/api/theme/delete", "POST")}}
 {{hasActions := canListSites || canDelete}}
 <div class="stack" data-write-host>

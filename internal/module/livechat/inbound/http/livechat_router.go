@@ -111,7 +111,6 @@ func setupLivechatAdminAPI(p *platform.Platform, h *Handle) {
 		return
 	}
 	g := p.API.Group("/livechat").Scene("livechat")
-	g.JSON().GET("/conversations", h.ListConversations)
 	g.GET("/conversations/detail", h.ConversationDetailFragment).Fragment()
 	g.POST("/reply", h.AdminReply).Fragment()
 	g.POST("/takeover", h.AdminTakeover).Fragment()
@@ -129,7 +128,7 @@ func setupLivechatPages(pages *web.Router, h *Handle) {
 		return
 	}
 	g := pages.Scene("livechat")
-	g.GET("/livechat/conversations", mw.PageAuthz("/api/livechat/conversations"), h.ConversationsPage).Page().Name("admin.livechat.conversations")
+	g.GET("/livechat/conversations", mw.RouteAuthz(), h.ConversationsPage).Page().Name("admin.livechat.conversations")
 	g.GET("/livechat/settings", mw.PageAuthz("/api/livechat/settings"), h.SettingsPage).Page().Name("admin.livechat.settings")
 }
 

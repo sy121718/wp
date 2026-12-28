@@ -320,7 +320,7 @@ func TestCampaignListActionsMatchForms(t *testing.T) {
 		bulk := tc.remove && hasDeletable
 		can := func(path string, _ ...string) bool {
 			switch path {
-			case "/api/mail/campaign/delete":
+			case "/admin/mail/campaign/delete":
 				return tc.remove
 			case "/api/mail/campaign/start":
 				return tc.start

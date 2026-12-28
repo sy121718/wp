@@ -3,7 +3,7 @@
 {{etype := .EntityType}}
 {{eid := .EntityID}}
 {{lang := .Lang}}
-<section x-if='canAccess("/api/translations/ai", "POST") && canAccess("/api/translations/list", "GET")' class="card card-body l10n-entity-ai" aria-labelledby="l10n-entity-title">
+<section x-if='canAccess("/api/translations/ai", "POST") && canAccess("/admin/translations", "GET")' class="card card-body l10n-entity-ai" aria-labelledby="l10n-entity-title">
     <h3 class="l10n-ai-box-title" id="l10n-entity-title">
         <template x-switch="etype">
             <template x-case="article" t="trAIArticle">AI 翻译本篇文章</template>

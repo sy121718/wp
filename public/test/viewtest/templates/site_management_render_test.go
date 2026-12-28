@@ -31,8 +31,8 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 	for _, writable := range []bool{false, true} {
 		data["canAccess"] = func(path string, verb ...string) bool {
 			return writable && len(verb) == 1 && map[string]string{
-				"/api/sites/create": "POST", "/api/sites/{id}/activate": "POST", "/api/sites/{id}/default": "POST",
-			}[path] == verb[0] || writable && path == "/api/sites/{id}" && len(verb) == 1 && (verb[0] == "GET" || verb[0] == "DELETE")
+				"/admin/sites/delete": "POST", "/api/sites/create": "POST", "/admin/sites/activate": "POST", "/admin/sites/default": "POST",
+			}[path] == verb[0] || writable && path == "/api/sites/{id}" && len(verb) == 1 && verb[0] == "GET"
 		}
 		data["resource"] = func(u, m string) *pageview.Resource {
 			if writable && (m == "GET" || m == "POST") {
@@ -98,7 +98,7 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 		"Site":         data["Sites"].([]projectdto.SiteResp)[0],
 		"CaddyBuiltIn": true,
 		"canAccess": func(path string, method ...string) bool {
-			return len(method) == 1 && map[string]string{"/api/sites/domains": "POST", "/api/sites/{id}/domains/{domain}/verify": "POST", "/api/sites/{id}/domains/{domain}": "DELETE"}[path] == method[0]
+			return len(method) == 1 && map[string]string{"/admin/sites/domains/bind": "POST", "/admin/sites/domains/verify": "POST", "/admin/sites/domains/unbind": "POST"}[path] == method[0]
 		},
 	})
 	domData["resource"] = postResources("/admin/sites/domains/check", "/admin/sites/domains/verify", "/admin/sites/domains/unbind")
@@ -146,7 +146,7 @@ func TestSiteDisableRequiresEligibilityAndPermission(t *testing.T) {
 	}
 	for _, allowed := range []bool{false, true} {
 		data["canAccess"] = func(path string, method ...string) bool {
-			return allowed && path == "/api/sites/{id}/disable" && len(method) == 1 && method[0] == "POST"
+			return allowed && path == "/admin/sites/disable" && len(method) == 1 && method[0] == "POST"
 		}
 		out, err := render(t, groupDSet(t), "admin/project/components/sites_panel.html", data)
 		if err != nil {

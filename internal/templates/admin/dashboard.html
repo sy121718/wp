@@ -37,7 +37,7 @@
 {{historyOK := canAI && canAccess("/api/ai/session/events", "GET")}}
 {{skillOK := canAI && canAccess("/admin/ai/skills", "GET") && canAccess("/admin/ai/skills/run", "POST")}}
 {{replicaOK := canChat && canAccess("/api/page/create", "POST")}}
-{{railOK := historyOK && canAccess("/api/ai/session/list", "GET")}}
+{{railOK := historyOK && canAccess("/admin/ai/sessions", "GET")}}
 {{initTask := historyOK ? (.InitialTaskID ?? "") : ""}}
 
 <div class="stack dash-page" data-home-tabs data-tabs
@@ -679,7 +679,7 @@
                             <span data-wb-load-failed t="wbBootFailed">未能加载工作台，请重试。</span>
                             <span data-wb-bad-model t="wbBadModel" hidden>当前模型不可用，请在模型菜单中重新选择。</span>
                             <span data-wb-first-model hidden>
-                                {{if canAccess("/api/ai/provider/list","GET")}}
+                                {{if canAccess("/admin/ai/providers","GET")}}
                                 {{ t("wbFirstModel", "请先接入供应商并启用对话模型，再回来刷新。") }}
                                 <a :href='route("admin.ai.aiProviders")' t="wbModelSetup">接入模型</a>
                                 {{else}}{{ t("wbAskAdmin", "请联系管理员接入供应商并启用对话模型。") }}{{end}}

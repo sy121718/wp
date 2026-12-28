@@ -377,7 +377,7 @@ func TestReviewReasonDeleteDangerConfirmBrowser(t *testing.T) {
 		},
 	}
 	allowAll := func(string, ...string) bool { return true }
-	noDel := func(p string, _ ...string) bool { return p != "/api/inventory/reason/delete" }
+	noDel := func(p string, _ ...string) bool { return p != "/admin/inventory/reason/delete" }
 	resAll := func(u, m string) *pageview.Resource { return &pageview.Resource{URL: u, Title: u} }
 
 	page := renderWithRoutes(t, "/admin/inventory/reasons", "admin/inventory/inventory_reasons.html", routes, baseData, allowAll, resAll)

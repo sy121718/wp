@@ -182,11 +182,3 @@ func (h *Handle) Get(c *web.Ctx) (any, error) {
 	}
 	return h.svc.Get(c.Context(), req)
 }
-
-func (h *Handle) List(c *web.Ctx) (any, error) {
-	req, err := binding.Query[contenttemplatedto.ListReq](c)
-	if err != nil {
-		return nil, err
-	}
-	return h.svc.List(c.Context(), req)
-}
