@@ -33,7 +33,7 @@
             <input type="hidden" name="project" :value="box.ProjectID">
             {{end}}
         {{end}}
-        <select x-if='box.PageID == "" && len(box.Sites) > 0' x-filter-field id="inbox-site" name="siteId" :value="box.SiteID" t:label="formNoteSite|站点">
+        <select class="form-select" x-if='box.PageID == "" && len(box.Sites) > 0' x-filter-field id="inbox-site" name="siteId" :value="box.SiteID" t:label="formNoteSite|站点">
             <option value="" t="formNoteAllSite">全部站点</option>
             <option x-for="site in box.Sites" :value="site.ID">{{site.Name}}</option>
         </select>
@@ -119,12 +119,12 @@
                             </details>
                             <form x-if="canNotify && note.CanRetry" x-action method="post" :id='sprintf("inbox-notice-%s-retry", note.ID)' action="/admin/pages/form-inbox/notification-retry" reload t:confirm="formNoteAsk|已核对投递状态并决定此操作？未知结果下重试可能产生重复邮件。">
                                 <input type="hidden" name="id" :value="note.ID"><input type="hidden" name="projectId" :value="box.ProjectID"><input type="hidden" name="siteId" :value="note.SiteID"><input type="hidden" name="round" :value="note.Round"><input type="hidden" name="decision" value="retry"><input type="hidden" name="confirmed" value="true">
-                                <textarea x-field :id='sprintf("inbox-review-%s-retry",note.ID)' name="reviewNote" rows="2" maxlength="500" required t:label="formNoteBasis|核对依据"></textarea>
+                                <textarea class="form-textarea" x-field :id='sprintf("inbox-review-%s-retry",note.ID)' name="reviewNote" rows="2" maxlength="500" required t:label="formNoteBasis|核对依据"></textarea>
                                 <button type="submit" class="btn btn-sm" t="formNoteRetry">核对后重试</button>
                             </form>
                             <form x-if="canNotify && note.CanRetry && note.NeedsReview" x-action method="post" :id='sprintf("inbox-notice-%s-accepted", note.ID)' action="/admin/pages/form-inbox/notification-retry" reload t:confirm="formNoteAsk|已核对投递状态并决定此操作？未知结果下重试可能产生重复邮件。">
                                 <input type="hidden" name="id" :value="note.ID"><input type="hidden" name="projectId" :value="box.ProjectID"><input type="hidden" name="siteId" :value="note.SiteID"><input type="hidden" name="round" :value="note.Round"><input type="hidden" name="decision" value="accepted"><input type="hidden" name="confirmed" value="true">
-                                <textarea x-field :id='sprintf("inbox-review-%s-accepted",note.ID)' name="reviewNote" rows="2" maxlength="500" required t:label="formNoteBasis|核对依据"></textarea>
+                                <textarea class="form-textarea" x-field :id='sprintf("inbox-review-%s-accepted",note.ID)' name="reviewNote" rows="2" maxlength="500" required t:label="formNoteBasis|核对依据"></textarea>
                                 <button type="submit" class="btn btn-sm" t="formNoteConfirm">确认提供方已接收</button>
                             </form>
                             {{else}}<span class="text-mute" t="formNoteLegacy">无通知记录</span>{{end}}
