@@ -139,6 +139,7 @@ test('设计系统与四个微交互真实 Chrome 验收（基于回环模拟展
     assert.equal(await page.$eval('#sc-split-full-wrap [data-split-primary]', el => el.value), 'draft');
 
     // --- 2. 场景② 数值精调与复位 ---
+    assert.equal(await page.$eval('#sc-align-stepper', el => !!el.closest('[data-wb-stepper]')), true, '对齐示例应使用完整步进器');
     await page.focus('#sc-num-val');
     await page.keyboard.press('ArrowUp');
     assert.equal(await page.$eval('#sc-num-val', el => el.value), '42.5');
@@ -175,6 +176,8 @@ test('设计系统与四个微交互真实 Chrome 验收（基于回环模拟展
     assert.equal(await page.$eval('#sc-ext-bulk-form [data-check-count]', el => el.textContent.trim()), '已选 0 项');
     await page.click('#item-scenario-table-check [data-check-all]');
     assert.equal(await page.$eval('#sc-ext-bulk-form [data-check-count]', el => el.textContent.trim()), '已选 3 项', '应排除禁用行 r3 与折叠隐藏行 r5');
+    const bulkIDs = () => page.$eval('#sc-ext-bulk-form', form => new FormData(form).getAll('ids'));
+    assert.deepEqual(await bulkIDs(), ['r1', 'r2', 'r4']);
     await page.click('#sc-bulk-submit');
     assert.match(await page.$eval('#sc-bulk-log', el => el.textContent), /r1, r2, r4/);
 
@@ -185,6 +188,8 @@ test('设计系统与四个微交互真实 Chrome 验收（基于回环模拟展
     await page.click('tr[data-tree-id="r4"] [data-tree-toggle]');
     assert.equal(await page.$eval('#sc-ext-bulk-form [data-check-count]', el => el.textContent.trim()), '已选 3 项');
     assert.equal(await page.$eval('tr[data-tree-id="r5"] input[type="checkbox"]', el => el.checked), false);
+
+    assert.deepEqual(await bulkIDs(), ['r1', 'r2', 'r4'], '折叠后的隐藏行不能进入外部表单');
 
     // 触屏划动不误选
     const touchRes = await page.evaluate(() => {
