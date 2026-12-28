@@ -200,7 +200,6 @@ type StockSKUListPageResp struct {
 	Warehouses      []WarehouseRowResp
 
 	Rows             []StockSKURowResp
-	BatchSummaries   map[string]StockBatchSummary
 	FilterWarehouse  string
 	FilterWarehouses []string
 	FilterKeyword    string

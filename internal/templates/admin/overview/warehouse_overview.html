@@ -9,6 +9,7 @@
 {{block pageTitle()}}{{ t("ovWhTitle", "仓库概览") }}{{end}}
 {{block body()}}
 {{st := .Stats}}
+{{currency := currencyPrefix(st.StockCurrency)}}
 {{selectedProject := .SelectedProject}}
 <div class="stack fill-page">
     <header x-if="len(.Projects) > 1" class="page-head">
@@ -41,7 +42,7 @@
             {{yield statMain() content}}{{ st.EnabledWarehouses }}{{end}}
         {{end}}
         {{yield statFrame(label=t("ovStockValue", "库存总货值"), iconName="wallet", tone="c3") content}}
-            {{yield statMain() content}}¥{{ fixed(st.StockValue, 2) }}{{end}}
+            {{yield statMain() content}}{{currency}}{{ fixed(st.StockValue, 2) }}{{end}}
         {{end}}
         {{yield statFrame(label=t("ovOnHand", "总在库 / 可售"), iconName="boxes", tone="c5") content}}
             {{yield statMain() content}}{{ st.TotalOnHand }} / {{ st.TotalAvailable }}{{end}}
@@ -124,7 +125,7 @@
                     <td t:data-label="ovColSkuCount|SKU 数">{{ w.SKUCount }}</td>
                     <td t:data-label="ovColOnHand|在库">{{ w.OnHand }}</td>
                     <td t:data-label="ovColAvail|可售">{{ w.Available }}</td>
-                    <td t:data-label="ovColValue|货值">¥{{ fixed(w.StockValue, 2) }}</td>
+                    <td t:data-label="ovColValue|货值">{{currency}}{{ fixed(w.StockValue, 2) }}</td>
                     <td t:data-label="ovColPeriodOut|周期出库">{{ w.PeriodOut }}</td>
                     <td t:data-label="ovColShare|占比"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(w.OutSharePct, 1) }}" height="8" rx="4"/></svg><span>{{ fixed(w.OutSharePct, 1) }}%</span></span></td>
                 </tr>

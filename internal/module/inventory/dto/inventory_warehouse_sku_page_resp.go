@@ -8,6 +8,7 @@ type StockVariantUsage struct {
 }
 
 type StockSKURowResp struct {
+	BatchSummary  *StockBatchSummary `json:"-"`
 	ID            string
 	WarehouseID   string
 	WarehouseName string

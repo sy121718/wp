@@ -23,7 +23,7 @@ func (s *Service) WarehouseOverview(ctx context.Context, projectID, from, to str
 	if err != nil {
 		return nil, err
 	}
-	out := &inventorycontract.WarehouseOverviewStats{}
+	out := &inventorycontract.WarehouseOverviewStats{StockCurrency: defaultCostCurrency}
 
 	whRows, err := s.m.WarehouseStockOverviewRows(ctx, pid, fromAt, toAt)
 	if err != nil {

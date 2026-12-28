@@ -24,10 +24,6 @@ func (h *Handle) InventoryStockSKUsPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.stockSKUsData(c, query)
-}
-
-func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) (*inventorydto.StockSKUListPageResp, error) {
 	ctx := c.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {

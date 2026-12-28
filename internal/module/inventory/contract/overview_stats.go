@@ -10,6 +10,7 @@ type WarehouseOverviewStats struct {
 	TotalReserved     int
 	InTransit         int
 	StockValue        float64
+	StockCurrency     string
 	PeriodOutQty      int
 	OutAlertCount     int
 	LowAlertCount     int

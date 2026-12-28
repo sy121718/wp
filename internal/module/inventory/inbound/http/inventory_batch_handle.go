@@ -14,7 +14,6 @@ import (
 type inventoryBatchContract interface {
 	ListActiveBatchesBySKU(ctx context.Context, projectID, warehouseID, skuCode string) ([]inventorydto.InventoryBatchItemResp, error)
 	BatchOptions(ctx context.Context, projectID, warehouseID, skuCode string, need int) (*inventorydto.BatchOptionsResp, error)
-	BatchSummariesByStockIDs(ctx context.Context, projectID string, stockIDs []string) (map[string]inventorydto.StockBatchSummary, error)
 	GetStockBatchDetail(ctx context.Context, projectID, stockID string) (*inventorydto.BatchDrawerResp, error)
 	OutboundBatchDetail(ctx context.Context, projectID, outboundID, status string) (
 		allocs []inventorydto.BatchAllocationItemResp,
@@ -59,44 +58,6 @@ func (h *Handle) InventoryBatchDrawerPage(c *web.Ctx) (any, error) {
 		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 	return bp.GetStockBatchDetail(c.Context(), q.ProjectID, q.StockID)
-}
-
-// InventoryStockSKUsWithBatchesPage 渲染带批次列摘要的仓库商品 SKU 页（零 N+1 批量读取当前页所有 stock_id 批次摘要）。
-func (h *Handle) InventoryStockSKUsWithBatchesPage(c *web.Ctx) (any, error) {
-	query, err := binding.Query[inventorydto.StockSKUPageReq](c)
-	if err != nil {
-		return nil, err
-	}
-	resp, err := h.stockSKUsData(c, query)
-	if err != nil {
-		return nil, err
-	}
-	if err := h.enrichStockSKUBatchSummaries(c.Context(), resp); err != nil {
-		return nil, err
-	}
-	return resp, nil
-}
-
-func (h *Handle) enrichStockSKUBatchSummaries(ctx context.Context, resp *inventorydto.StockSKUListPageResp) error {
-	if resp == nil || resp.SelectedProject == "" || len(resp.Rows) == 0 {
-		return nil
-	}
-	bp := h.batchPort()
-	if bp == nil {
-		return nil
-	}
-	ids := make([]string, 0, len(resp.Rows))
-	for _, r := range resp.Rows {
-		if r.ID != "" {
-			ids = append(ids, r.ID)
-		}
-	}
-	summaries, err := bp.BatchSummariesByStockIDs(ctx, resp.SelectedProject, ids)
-	if err != nil {
-		return err
-	}
-	resp.BatchSummaries = summaries
-	return nil
 }
 
 // InventoryReconcilePage 渲染库存批次对账巡检页。

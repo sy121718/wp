@@ -92,7 +92,7 @@ func warehouseOverviewProbeData() map[string]any {
 		"To":              "2026-01-31",
 		"Projects":        []map[string]any{{"ID": "pr1", "Name": "站点一"}, {"ID": "pr2", "Name": "站点二"}},
 		"Stats": map[string]any{
-			"EnabledWarehouses": 2, "StockValue": 1234.5, "TotalOnHand": 10, "TotalAvailable": 8,
+			"EnabledWarehouses": 2, "StockCurrency": "USD", "StockValue": 1234.5, "TotalOnHand": 10, "TotalAvailable": 8,
 			"TotalReserved": 1, "InTransit": 1, "PeriodOutQty": 5,
 			"OutAlertCount": 1, "LowAlertCount": 2, "OverAlertCount": 0,
 			"OutAlertWidth": 10.0, "LowAlertWidth": 20.0, "OverAlertWidth": 0.0,
@@ -112,7 +112,7 @@ func TestWarehouseOverviewDateRangeUsesCompactFilterLabels(t *testing.T) {
 		`id="whov-to" name="to"`,
 		`name="preset" value="custom"`,
 		`data-wb-sep-toggle`,
-		`苏州仓`, `TEE`,
+		`苏州仓`, `TEE`, `USD 1234.50`, `USD 100.00`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("仓库总览缺少 %q", want)

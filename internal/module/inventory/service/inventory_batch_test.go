@@ -229,6 +229,16 @@ func TestBatchKernel_CreateFIFOAndExplicitPicksAndLegacyFallback(t *testing.T) {
 	if sums[legacy.ID].ActiveBatchCount != 0 || sums[legacy.ID].TotalBatchRemaining != 0 {
 		t.Fatalf("SKU-LEGACY 批次摘要应无活跃批: %+v", sums[legacy.ID])
 	}
+	page, err := svc.ListStockSKURowsPage(ctx, &inventorydto.ListWarehouseSKUReq{ProjectID: projectID, IDs: []string{st.ID, legacy.ID}, Size: 10})
+	if err != nil || len(page.Rows) != 2 {
+		t.Fatalf("仓库 SKU 分页 %v %v", page, err)
+	}
+	for _, row := range page.Rows {
+		want, ok := sums[row.ID]
+		if ok != (row.BatchSummary != nil) || ok && row.BatchSummary.LatestBatchNo != want.LatestBatchNo {
+			t.Fatalf("行与批次不匹配 %s %+v", row.ID, row.BatchSummary)
+		}
+	}
 }
 
 func TestBatchKernel_ReturnToOriginalBatchAndFallback(t *testing.T) {

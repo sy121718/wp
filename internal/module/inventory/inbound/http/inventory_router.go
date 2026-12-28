@@ -134,7 +134,7 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 	pages.GET("/inventory/reasons/new", mw.PageAuthzAs("/admin/inventory/reason/create", "POST"), inventoryPages.InventoryReasonNewPage).Fragment().Name("admin.inventory.reasonsNew")
 	pages.GET("/inventory/reasons/edit", mw.PageAuthzAs("/admin/inventory/reason/update", "POST"), inventoryPages.InventoryReasonEditPage).Fragment().Name("admin.inventory.reasonsEdit")
 
-	pages.Page().GET("/inventory/skus", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryStockSKUsWithBatchesPage).Name("admin.inventory.skus")
+	pages.Page().GET("/inventory/skus", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryStockSKUsPage).Name("admin.inventory.skus")
 	pages.JSON().GET("/inventory/batches/options", mw.CasbinMiddlewareForPathAs("/api/inventory/stock/list", http.MethodGet), inventoryPages.BatchOptionsJSON).Name("admin.inventory.batchesOptions")
 	pages.GET("/inventory/batches/drawer", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryBatchDrawerPage).Fragment().Name("admin.inventory.batchesDrawer")
 	pages.Page().GET("/inventory/reconcile", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryReconcilePage).Name("admin.inventory.reconcile")

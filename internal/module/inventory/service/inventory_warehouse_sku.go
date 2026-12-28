@@ -240,6 +240,19 @@ func (s *Service) ListStockSKURowsPage(ctx context.Context, req *inventorydto.Li
 		if err != nil {
 			return nil, err
 		}
+		ids := make([]string, len(result.Rows))
+		for i := range result.Rows {
+			ids[i] = result.Rows[i].ID
+		}
+		summaries, err := s.BatchSummariesByStockIDs(ctx, filter.ProjectID, ids)
+		if err != nil {
+			return nil, err
+		}
+		for i := range result.Rows {
+			if summary, ok := summaries[result.Rows[i].ID]; ok {
+				result.Rows[i].BatchSummary = &summary
+			}
+		}
 	}
 	return result, nil
 }

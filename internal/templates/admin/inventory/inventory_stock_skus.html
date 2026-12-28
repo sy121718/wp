@@ -126,9 +126,8 @@
                     <span x-if="r.TrackQuantity" class="move-meta">{{ t("skuColReserved", "预占") }} {{r.ReservedQuantity}} · {{ t("skuColAvailable", "可售") }} {{r.AvailableQuantity}}</span>
                 </td>
                 <td t:data-label="skuColBatch|批次">
-                    {{hasBS := .BatchSummaries && isset(.BatchSummaries[r.ID])}}
-                    {{if hasBS}}
-                        {{bs := .BatchSummaries[r.ID]}}
+                    {{if r.BatchSummary}}
+                        {{bs := r.BatchSummary}}
                         {{tip := ""}}
                         {{range i, tb := bs.TopBatches}}
                             {{if i > 0}}{{tip = tip + "\n"}}{{end}}
