@@ -10,7 +10,7 @@ export interface StyleSample {
 // 不让来源的工作流、绑定、锚点、定位、数据源、布局结构或其他行为覆盖目标。
 const appearance = [
     'padding','margin','fontSize','fontFamily','fontWeight','lineHeight','letterSpacing','color','backgroundColor',
-    'overlay','border','radius','shadow','shadowX','shadowY','shadowBlur','shadowSpread','shadowColor','surface','textGradient','opacity','hueRotate'
+    'overlay','border','radius','shadow','shadowX','shadowY','shadowBlur','shadowSpread','shadowColor','surface','textGradient','opacity','rotate','hueRotate'
 ].map(key=>'advanced.'+key);
 const motion = [
     'entrance','entranceDelay','entranceDuration','entranceEasing','scrollReveal','hoverEffect',

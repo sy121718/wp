@@ -1047,6 +1047,31 @@ export const paletteSpec = {
                 "sticky": true
             }
         },
+        "core.audio": {
+            "workflowSwitch": false,
+            "type": "core.audio",
+            "displayName": "音频播放器",
+            "hint": "支持极简播放条与黑胶电台卡片双形态",
+            "category": "media",
+            "icon": "component",
+            "keywords": [
+                "音频",
+                "音乐",
+                "播客",
+                "电台",
+                "黑胶",
+                "audio",
+                "radio",
+                "vinyl",
+                "music"
+            ],
+            "defaultProps": {
+                "loop": true,
+                "subtitle": "CITY POP / LO-FI",
+                "title": "Midnight Radio",
+                "variant": "vinyl"
+            }
+        },
         "core.avatarstack": {
             "workflowSwitch": false,
             "type": "core.avatarstack",

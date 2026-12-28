@@ -189,3 +189,99 @@
   opacity: 1;
 }
 @endif
+
+@if showFilter
+& .sky-gal-filters {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+& .sky-gal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--sky-radius-pill, 9999px);
+  border: 1.5px solid var(--sky-c-border, #e5e7eb);
+  background: var(--sky-c-surface, #fff);
+  color: var(--sky-c-text, #111827);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 160ms ease, background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+& .sky-gal-chip.is-active {
+  background: var(--sky-c-text, #111827);
+  color: var(--sky-c-bg, #fff);
+  box-shadow: 3px 3px 0 var(--sky-c-primary, #2563eb);
+}
+
+& .sky-gal-count {
+  font-size: 11px;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+& [data-gal-cat][hidden] {
+  display: none;
+}
+@endif
+
+@if isPolaroid
+& > figure, & > a {
+  margin: 0;
+  padding: 10px 10px 16px;
+  background: var(--sky-c-surface, #fff);
+  border: 2px solid var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-radius-md, 6px);
+  box-shadow: 5px 6px 0 var(--sky-c-text, #111827);
+  position: relative;
+  overflow: hidden;
+  transition: rotate 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease;
+}
+
+& > figure:nth-of-type(odd), & > a:nth-of-type(odd) {
+  rotate: -1deg;
+}
+
+& > figure:nth-of-type(even), & > a:nth-of-type(even) {
+  rotate: 1deg;
+}
+
+& > figure figcaption {
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sky-c-text, #111827);
+}
+
+@hover & > figure:hover, & > a:hover {
+  rotate: 0deg;
+  transform: translateY(-4px);
+  box-shadow: 8px 10px 0 var(--sky-c-primary, #2563eb);
+}
+@endif
+
+@if isEditorial
+& {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+& [data-gal-span="4"] { grid-column: span 4; }
+& [data-gal-span="5"] { grid-column: span 5; }
+& [data-gal-span="7"] { grid-column: span 7; }
+& [data-gal-span="8"] { grid-column: span 8; }
+
+@media (max-width: 767px) {
+  & {
+    grid-template-columns: 1fr;
+  }
+  & [data-gal-span] {
+    grid-column: span 1;
+  }
+}
+@endif

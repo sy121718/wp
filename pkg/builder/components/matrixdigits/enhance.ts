@@ -77,8 +77,9 @@ function initMatrixDigits(): void {
         const screenEl: HTMLElement = rawScreen;
         const gridEl: HTMLElement = rawGrid;
 
+        var isClock = el.dataset.mdSource === 'clock';
         var readings = parseList(el.dataset.readings);
-        if (readings.length <= 1) return;
+        if (!isClock && readings.length <= 1) return;
 
         var interval = Math.max(1000, Math.min(15000, parseInt(el.dataset.interval || '2800', 10) || 2800));
         var autoPlay = el.dataset.autoplay === '1';
@@ -204,8 +205,44 @@ function initMatrixDigits(): void {
             }
         }
 
+        function formatNow(): string {
+            var fmt = el.dataset.mdFmt || '';
+            var tz = (el.dataset.mdTz || '').trim();
+            var opts: Intl.DateTimeFormatOptions = {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            };
+            if (fmt !== 'hhmm') opts.second = '2-digit';
+            if (tz) opts.timeZone = tz;
+            try {
+                var parts = new Intl.DateTimeFormat('en-GB', opts).formatToParts(new Date());
+                var map: Record<string, string> = {};
+                for (var i = 0; i < parts.length; i++) map[parts[i].type] = parts[i].value;
+                var hh = map.hour === '24' ? '00' : (map.hour || '00');
+                var mm = map.minute || '00';
+                return fmt === 'hhmm' ? (hh + ':' + mm) : (hh + ':' + mm + ':' + (map.second || '00'));
+            } catch {
+                var d = new Date();
+                var p = (n: number) => (n < 10 ? '0' + n : String(n));
+                return fmt === 'hhmm' ? (p(d.getHours()) + ':' + p(d.getMinutes())) : (p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()));
+            }
+        }
+
         function startTimer(): void {
             stopTimer();
+            if (isClock) {
+                if (!visible || document.hidden) return;
+                renderText(formatNow());
+                timerId = window.setInterval(function () {
+                    if (!el.isConnected) {
+                        stopTimer();
+                        return;
+                    }
+                    renderText(formatNow());
+                }, 1000);
+                return;
+            }
             if (!autoPlay || !visible || document.hidden) return;
             timerId = window.setInterval(function () {
                 if (!el.isConnected) {
@@ -221,10 +258,12 @@ function initMatrixDigits(): void {
             else startTimer();
         });
 
-        screenEl.addEventListener('click', function () {
-            go(cur + 1);
-            startTimer();
-        });
+        if (!isClock) {
+            screenEl.addEventListener('click', function () {
+                go(cur + 1);
+                startTimer();
+            });
+        }
 
         pagers.forEach(function (btn) {
             btn.addEventListener('click', function () {

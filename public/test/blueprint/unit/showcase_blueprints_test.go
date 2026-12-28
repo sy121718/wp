@@ -32,6 +32,7 @@ var showcaseBlueprintIDs = []string{
 	"3f1b6a52-7c4d-4a01-9e10-11f0a6b2c304",
 	"3f1b6a52-7c4d-4a01-9e10-11f0a6b2c305",
 	"3f1b6a52-7c4d-4a01-9e10-11f0a6b2c306",
+	"3f1b6a52-7c4d-4a01-9e10-11f0a6b2c357",
 }
 
 type showcaseExpectation struct {
@@ -57,6 +58,10 @@ var showcaseExpectations = []showcaseExpectation{
 	}},
 	{"3f1b6a52-7c4d-4a01-9e10-11f0a6b2c306", []string{
 		"faq-general-list", "<details", "<summary", "faq-billing-list",
+	}},
+	{"3f1b6a52-7c4d-4a01-9e10-11f0a6b2c357", []string{
+		"sky-scroll-progress", "data-nav-scrollspy", `data-scramble-mode="roll"`,
+		"data-ditherbg", `data-md-source="clock"`, "data-audio-player", "data-gallery-filter", "data-wb-wf",
 	}},
 }
 
@@ -146,7 +151,11 @@ func TestShowcaseBlueprintsCompile(t *testing.T) {
 			if err != nil {
 				t.Fatalf("DraftDocument 解析失败: %v", err)
 			}
-			compiled, err := builder.Compile(page, builder.WithComponentSet(set))
+			compileOpts := []builder.CompileOption{builder.WithComponentSet(set)}
+			if page.Settings.Theme != nil {
+				compileOpts = append(compileOpts, builder.WithThemeSettings(page.Settings.Theme))
+			}
+			compiled, err := builder.Compile(page, compileOpts...)
 			if err != nil {
 				t.Fatalf("编译失败: %v", err)
 			}

@@ -453,6 +453,12 @@ function wfRunActions(actions: WfAction[]): void {
                 // 免得有人手改产物里的 JSON。
                 if (wfSafeGoto(action.value || '')) location.assign((action.value || '').trim());
                 break;
+            case 'copy':
+                wfCopyText(action.value || '');
+                break;
+            case 'toast':
+                wfShowToast(action.value || '');
+                break;
             case 'settext': {
                 var textTargets = wfFindNodes(action.target || '');
                 for (var t = 0; t < textTargets.length; t++) {
@@ -589,4 +595,53 @@ function wfDebounce(fn: () => void, wait: number): () => void {
         if (timer) clearTimeout(timer);
         timer = setTimeout(fn, wait) as any;
     };
+}
+
+var wfToastTimer = 0;
+function wfCopyText(text: string): void {
+    var val = String(text || '');
+    if (!val) return;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(val).catch(function () { wfFallbackCopy(val); });
+        return;
+    }
+    wfFallbackCopy(val);
+}
+
+function wfFallbackCopy(val: string): void {
+    try {
+        var ta = document.createElement('textarea');
+        ta.className = 'form-textarea';
+        ta.value = val;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+    } catch (_) { /* ignore clipboard restriction */ }
+}
+
+function wfShowToast(msg: string): void {
+    var text = String(msg || '').trim();
+    if (!text) return;
+    var el = document.querySelector<HTMLElement>('[data-sky-toast]');
+    if (!el) {
+        el = document.createElement('div');
+        el.setAttribute('data-sky-toast', '');
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        el.style.cssText = 'position:fixed;left:50%;bottom:28px;z-index:999;max-width:min(90vw,420px);padding:10px 20px;border-radius:999px;background:var(--sky-c-text,#1a1333);color:var(--sky-c-bg,#fffaf1);border:2px solid var(--sky-c-bg,#fffaf1);box-shadow:4px 5px 0 var(--sky-c-primary,#ff5c8a);font:600 13px/1.4 system-ui,-apple-system,sans-serif;text-align:center;pointer-events:none;opacity:0;transform:translate(-50%,12px);transition:opacity 180ms ease,transform 220ms cubic-bezier(0.22,1,0.36,1);';
+        document.body.appendChild(el);
+    }
+    el.textContent = text;
+    if (wfToastTimer) clearTimeout(wfToastTimer);
+    void el.offsetWidth;
+    el.style.opacity = '1';
+    el.style.transform = 'translate(-50%,0)';
+    wfToastTimer = window.setTimeout(function () {
+        el!.style.opacity = '0';
+        el!.style.transform = 'translate(-50%,12px)';
+        wfToastTimer = 0;
+    }, 2600);
 }

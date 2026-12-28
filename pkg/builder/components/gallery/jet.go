@@ -38,8 +38,17 @@ type View struct {
 
 	Class string
 
-	PrevIcon string
-	NextIcon string
+	PrevIcon   string
+	NextIcon   string
+	ShowFilter bool
+	FilterCats []FilterCat
+	TotalCount int
+	CardStyle  string
+}
+
+type FilterCat struct {
+	Name  string
+	Count int
 }
 
 type DotItem struct {
@@ -76,9 +85,13 @@ type ItemView struct {
 
 	Class string
 
-	FetchHigh bool
-	FetchLow  bool
+	FetchHigh     bool
+	FetchLow      bool
+	Category      string
+	EditorialSpan string
 }
+
+var editorialSpans = []string{"7", "5", "5", "7", "4", "8"}
 
 func BuildView(nodeID string, p *Props, content core.ContentResolver, siteLink func(string) string) (View, error) {
 
@@ -95,17 +108,45 @@ func BuildView(nodeID string, p *Props, content core.ContentResolver, siteLink f
 		return View{}, nil
 	}
 
+	cardStyle := strings.TrimSpace(p.CardStyle)
+	if mode != LayoutGrid {
+		cardStyle = ""
+	}
+	catIndex := map[string]int{}
+	var filterCats []FilterCat
 	views := make([]ItemView, 0, len(items))
 	for i, r := range items {
 		iv := buildItemView(p, r, siteLink, fromAuthor)
 		if mode == LayoutCarousel {
 			iv.AnchorID = "sky-gslide-" + nodeID + "-" + strconv.Itoa(i)
 		}
+		if cardStyle == "polaroid" && r.Caption != "" {
+			iv.HasFigure = true
+		}
+		if cardStyle == "editorial" {
+			iv.EditorialSpan = editorialSpans[i%len(editorialSpans)]
+		}
+		if p.ShowFilter && mode == LayoutGrid {
+			cat := strings.TrimSpace(r.Category)
+			if cat != "" {
+				iv.Category = cat
+				if idx, ok := catIndex[cat]; ok {
+					filterCats[idx].Count++
+				} else {
+					catIndex[cat] = len(filterCats)
+					filterCats = append(filterCats, FilterCat{Name: cat, Count: 1})
+				}
+			}
+		}
 		views = append(views, iv)
 	}
 
 	v := View{Visible: true, IsCarousel: mode == LayoutCarousel, Items: views, Loading: p.Loading,
-		FirstEager: mode == LayoutCarousel && !p.Carousel.FirstEagerOff}
+		FirstEager: mode == LayoutCarousel && !p.Carousel.FirstEagerOff,
+		CardStyle:  cardStyle,
+		ShowFilter: p.ShowFilter && mode == LayoutGrid && len(filterCats) > 0,
+		FilterCats: filterCats,
+		TotalCount: len(views)}
 
 	if mode == LayoutCarousel && p.Carousel.Dots {
 		v.DotItems = make([]DotItem, 0, len(views))
@@ -251,6 +292,9 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	}
 	if v.CarouselAttr != "" {
 		attrs = append(attrs, "data-carousel")
+	}
+	if v.ShowFilter {
+		attrs = append(attrs, "data-gallery-filter")
 	}
 	for _, item := range v.Items {
 		if item.IsLightbox {

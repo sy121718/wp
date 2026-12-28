@@ -15,6 +15,7 @@ type View struct {
 	IntervalMs  int
 	Loop        bool
 	ShowCursor  bool
+	Mode        string
 }
 
 func BuildView(p *Props) View {
@@ -40,6 +41,10 @@ func BuildView(p *Props) View {
 		phrasesJSON = string(rawJSON)
 	}
 
+	mode := strings.TrimSpace(p.Mode)
+	if mode == "scramble" {
+		mode = ""
+	}
 	return View{
 		Tag:         tag,
 		Initial:     phrases[0],
@@ -48,6 +53,7 @@ func BuildView(p *Props) View {
 		IntervalMs:  interval,
 		Loop:        p.Loop,
 		ShowCursor:  p.ShowCursor,
+		Mode:        mode,
 	}
 }
 

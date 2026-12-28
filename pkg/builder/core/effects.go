@@ -10,9 +10,10 @@ const (
 	SurfaceLiquid   = "liquid"
 	SurfaceNeumorph = "neumorph"
 	SurfaceGrain    = "grain"
+	SurfaceBrutal   = "brutal"
 )
 
-var allowedSurface = map[string]bool{"": true, SurfaceGlass: true, SurfaceLiquid: true, SurfaceNeumorph: true, SurfaceGrain: true}
+var allowedSurface = map[string]bool{"": true, SurfaceGlass: true, SurfaceLiquid: true, SurfaceNeumorph: true, SurfaceGrain: true, SurfaceBrutal: true}
 
 func CompileSurface(sel string, surface string, b *CSSBuckets) {
 	whereSel := ":where(" + sel + ")"
@@ -49,6 +50,18 @@ func CompileSurface(sel string, surface string, b *CSSBuckets) {
 		b.AddLocal(BreakpointDesktop, sel, []string{
 			"background-image: radial-gradient(color-mix(in srgb, currentColor 12%, transparent) 1px, transparent 0)",
 			"background-size: 4px 4px",
+		})
+	case SurfaceBrutal:
+		// 硬边拼贴（Neo-Brutalism）：粗描边与底色放在 :where(sel)，允许作者显式背景/边框覆盖。
+		b.AddLocal(BreakpointDesktop, sel, []string{
+			"box-shadow: 5px 6px 0 var(--sky-c-text, #1a1333)",
+		})
+		b.AddLocal(BreakpointDesktop, whereSel, []string{
+			"background: var(--sky-c-surface, #fffaf1)",
+			"border: 2px solid var(--sky-c-border, var(--sky-c-text, #1a1333))",
+		})
+		b.AddLocal(BreakpointMobile, sel, []string{
+			"box-shadow: 3px 4px 0 var(--sky-c-text, #1a1333)",
 		})
 	}
 

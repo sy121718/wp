@@ -783,6 +783,11 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		css = css + "\n\n" + vt
 	}
 
+	if cfg.theme.ScrollProgressEnabled() {
+		pageHTML = `<div class="sky-scroll-progress" aria-hidden="true"></div>` + "\n" + pageHTML
+		css = css + "\n\n" + cfg.theme.ScrollProgressCSS()
+	}
+
 	mbHTML, mbCSS, mbJS, mbBodyCls, mbErr := compileMobileToolbar(cfg, ctx, features)
 	if mbErr != nil {
 		return nil, mbErr

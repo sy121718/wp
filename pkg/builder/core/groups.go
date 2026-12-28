@@ -458,7 +458,9 @@ var (
 		"img-hue": true,
 		// 3D 倾斜（来源 Motion Prompt #1-124 的“指针处有透视差”思路，去掉光标跟随，
 		// 只保留纯 CSS 的固定角度透视，保证无 JS、触屏可降级）。
-		"tilt": true}
+		"tilt": true,
+		// 硬影抬升与悬停回正：配合 SurfaceBrutal 与 AdvancedProps.Rotate。
+		"hard-lift": true, "straighten": true}
 	allowedLoopEffect = map[string]bool{"": true, "pulse": true, "float": true, "drift": true, "shake": true, "jello": true, "heartbeat": true, "blob": true, "flash": true, "rubber-band": true, "swing": true, "tada": true, "wobble": true, "head-shake": true, "bounce": true, "glow": true, "spin": true,
 		// 来源 Motion Prompt #2-039（霓虹闪烁）、#2-006（挤压与拉伸）：只动 opacity / transform。
 		"neon": true, "squash": true}
@@ -753,7 +755,11 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 
 	needTransition := (hover != "" && hover != "underline" && hover != "shine" && hover != "wipe-up" && !strings.HasPrefix(hover, "img-")) || p.ActiveEffect != ""
 	if needTransition {
-		decls = append(decls, "transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)")
+		tr := "transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"
+		if hover == "straighten" {
+			tr += ", rotate var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"
+		}
+		decls = append(decls, "transition: "+tr)
 	}
 	if len(decls) > 0 {
 		b.AddLocal(BreakpointDesktop, sel, decls)
@@ -806,6 +812,15 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 		switch hover {
 		case "card-glow", "card-light":
 			compileCardGlow(sel, p, b)
+		case "hard-lift":
+			tint := "var(--sky-c-primary, #ff5c8a)"
+			if cardTint.MatchString(p.HoverTint) {
+				tint = p.HoverTint
+			}
+			b.AddLocalHover(sel+":hover", []string{
+				"transform: translate(-3px, -3px)",
+				"box-shadow: 9px 11px 0 " + tint,
+			})
 		case "img-zoom":
 			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"})
 			b.motionRule(hoverMotion, sel+":hover img", []string{"transform: scale(1.06)"})
@@ -923,6 +938,8 @@ func hoverTriggerDecls(effect string) []string {
 		return []string{"transform: skewX(-4deg)"}
 	case "tilt":
 		return []string{"transform: perspective(600px) rotateX(4deg) rotateY(-4deg) translateY(-2px)"}
+	case "straighten":
+		return []string{"rotate: 0deg", "transform: translateY(-4px)"}
 	case "underline":
 		return nil
 	}

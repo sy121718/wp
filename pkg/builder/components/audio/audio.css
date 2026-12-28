@@ -1,0 +1,205 @@
+/* audio.css — 音频播放器组件样式（极简播放条 / 黑胶电台卡片双形态）。 */
+& {
+  --au-accent: {{accent}};
+  --au-shadow-active: {{activeShadow}};
+  box-sizing: border-box;
+  position: relative;
+  padding: clamp(14px, 2.2vw, 22px);
+  color: var(--sky-c-text, #111827);
+  background: var(--sky-c-surface, #fff);
+  border: 2px solid var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-radius-xl, 12px);
+  box-shadow: 5px 6px 0 var(--sky-c-text, #111827);
+  transition: box-shadow 240ms ease, transform 240ms ease;
+}
+&.is-playing {
+  box-shadow: 7px 8px 0 var(--au-shadow-active);
+}
+&.is-enhanced .sky-au-native {
+  display: none;
+}
+& .sky-au-native {
+  width: 100%;
+  margin-bottom: 10px;
+}
+& .sky-au-shell {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.5vw, 24px);
+}
+@if isVinyl
+& .sky-au-deck {
+  position: relative;
+  flex: 0 0 112px;
+  width: min(100%, 112px);
+  height: 112px;
+}
+& .sky-au-cover {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 112px);
+  height: 112px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid var(--sky-c-text, #111827);
+  background: linear-gradient(135deg, var(--au-accent), var(--au-shadow-active));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+& .sky-au-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+& .sky-au-cover-art {
+  font-size: 40px;
+  color: #fff;
+  line-height: 1;
+}
+& .sky-au-disc {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  z-index: 1;
+  width: min(100%, 100px);
+  height: 100px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #18181b 0 28%, #3f3f46 29% 30%, #111827 31% 100%);
+  border: 2px solid var(--sky-c-text, #111827);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+& .sky-au-label {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--au-accent);
+  border: 3px solid #fff;
+}
+&.is-playing .sky-au-disc {
+  transform: translateX(46px);
+  animation: sky-au-spin 4s linear infinite;
+}
+@media (max-width: 767px) {
+  & .sky-au-shell {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+@endif
+& .sky-au-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+& .sky-au-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+& .sky-au-meta {
+  min-width: 0;
+}
+& .sky-au-title {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+& .sky-au-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+& .sky-au-badge {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sky-c-warning, #f59e0b);
+  color: #111827;
+  border: 1.5px solid #111827;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+& .sky-au-wave {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+}
+& .sky-au-wave span {
+  flex: 0 0 4px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--au-accent);
+  opacity: 0.65;
+  transition: height 180ms ease;
+}
+&.is-playing .sky-au-wave span {
+  opacity: 1;
+  animation: sky-au-bar 0.9s ease-in-out infinite alternate;
+}
+&.is-playing .sky-au-wave span:nth-child(2n) { animation-delay: 0.18s; }
+&.is-playing .sky-au-wave span:nth-child(3n) { animation-delay: 0.34s; }
+&.is-playing .sky-au-wave span:nth-child(4n) { animation-delay: 0.52s; }
+& .sky-au-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+& .sky-au-toggle {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--sky-c-text, #111827);
+  background: var(--au-accent);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  box-shadow: 2px 3px 0 var(--sky-c-text, #111827);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+@active & .sky-au-toggle:active {
+  transform: translate(1px, 2px);
+  box-shadow: 1px 1px 0 var(--sky-c-text, #111827);
+}
+& .sky-au-icon-pause { display: none; }
+&.is-playing .sky-au-icon-play { display: none; }
+&.is-playing .sky-au-icon-pause { display: inline; }
+& .sky-au-seek {
+  flex: 1 1 auto;
+  min-width: 0;
+  accent-color: var(--au-accent);
+  cursor: pointer;
+}
+& .sky-au-time {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.78;
+}
+@keyframes sky-au-bar {
+  0% { height: 5px; }
+  100% { height: 22px; }
+}
+@keyframes sky-au-spin {
+  from { transform: translateX(46px) rotate(0deg); }
+  to { transform: translateX(46px) rotate(360deg); }
+}

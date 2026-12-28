@@ -351,6 +351,7 @@ export interface ThemeTypography {
     body?: ThemeBodyStyle;
     link?: ThemeLinkStyle;
     scale?: string;
+    accent?: string;
     customFonts?: Array<ThemeCustomFont>;
 }
 
@@ -384,6 +385,7 @@ export interface ThemeMotion {
     viewTransitions?: boolean;
     viewTransitionStyle?: string;
     scrollRevealDefault?: boolean;
+    scrollProgress?: string;
 }
 
 export interface ThemeImages {

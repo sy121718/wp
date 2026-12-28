@@ -51,10 +51,12 @@ function initScramble(): void {
         var speed = Math.max(200, Math.min(4000, parseInt(el.dataset.speed || '700', 10) || 700));
         var interval = Math.max(800, Math.min(15000, parseInt(el.dataset.interval || '2800', 10) || 2800));
         var loop = el.dataset.loop === '1';
+        var mode = el.dataset.scrambleMode || 'scramble';
 
         var idx = 0;
         var rafId = 0;
         var timerId = 0;
+        var swapId = 0;
         var visible = false;
         var hasPlayedOnce = false;
         var tick = 0;
@@ -63,6 +65,10 @@ function initScramble(): void {
             if (rafId) {
                 window.cancelAnimationFrame(rafId);
                 rafId = 0;
+            }
+            if (swapId) {
+                window.clearTimeout(swapId);
+                swapId = 0;
             }
         }
 
@@ -75,7 +81,7 @@ function initScramble(): void {
 
         function scheduleNext(): void {
             clearTimer();
-            if (!visible || phrases.length <= 1) return;
+            if (!visible || document.hidden || phrases.length <= 1) return;
             if (!loop && idx >= phrases.length - 1) return;
             timerId = window.setTimeout(function () {
                 idx = (idx + 1) % phrases.length;
@@ -86,12 +92,32 @@ function initScramble(): void {
         function playPhrase(target: string): void {
             clearRun();
             clearTimer();
-            var chars = Array.from(target);
             if (reduced) {
                 textEl.textContent = target;
                 scheduleNext();
                 return;
             }
+            if (mode === 'roll' || mode === 'fade') {
+                if (textEl.textContent === target && !hasPlayedOnce) {
+                    scheduleNext();
+                    return;
+                }
+                var outCls = mode === 'roll' ? 'is-roll-out' : 'is-fade-out';
+                textEl.classList.add(outCls);
+                swapId = window.setTimeout(function () {
+                    textEl.classList.remove(outCls);
+                    textEl.textContent = target;
+                    if (mode === 'roll') {
+                        textEl.classList.add('is-roll-in');
+                        void textEl.offsetWidth;
+                        textEl.classList.remove('is-roll-in');
+                    }
+                    swapId = 0;
+                    scheduleNext();
+                }, 220);
+                return;
+            }
+            var chars = Array.from(target);
 
             var t0 = 0;
             var lastSwap = 0;
@@ -145,14 +171,20 @@ function initScramble(): void {
             playPhrase(phrases[idx]);
         });
 
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) clearTimer();
+            else if (visible && !rafId && !swapId && !timerId) scheduleNext();
+        });
+
         skyTrackViewport(el, inView => {
             visible = inView;
             if (!visible) {
                 clearTimer();
             } else if (!hasPlayedOnce) {
                 hasPlayedOnce = true;
-                playPhrase(phrases[idx]);
-            } else if (!rafId && !timerId) {
+                if (mode === 'roll' || mode === 'fade') scheduleNext();
+                else playPhrase(phrases[idx]);
+            } else if (!rafId && !swapId && !timerId) {
                 scheduleNext();
             }
         });

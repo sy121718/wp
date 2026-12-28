@@ -1,4 +1,4 @@
-<nav class="{{ .Classes }} sky-nav" t:aria-label="siteNavLabel|站点导航"{{ if .V.MobileCollapse }} data-nav-collapse{{ end }}>
+<nav class="{{ .Classes }} sky-nav" t:aria-label="siteNavLabel|站点导航"{{ if .V.MobileCollapse }} data-nav-collapse{{ end }}{{ if .V.ScrollSpy }} data-nav-scrollspy{{ end }}>
 {{- if .V.MobileCollapse -}}
     <input type="checkbox" class="sky-nav-toggle sky-sr-only" id="sky-nav-toggle-{{ .NodeID }}" aria-label="{{ if .V.ToggleLabel }}{{ .V.ToggleLabel }}{{ else }}{{ t("navtoggle", "菜单") }}{{ end }}"><label class="sky-nav-burger" for="sky-nav-toggle-{{ .NodeID }}">
     {{- if .V.ToggleIcon -}}

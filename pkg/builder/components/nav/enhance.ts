@@ -133,4 +133,50 @@
             });
             window.addEventListener('resize', syncAllOpen, { passive: true });
         }
+
+        document.querySelectorAll<HTMLElement>('[data-nav-scrollspy]').forEach(function (nav) {
+            if (nav.dataset.spyBound === '1') return;
+            nav.dataset.spyBound = '1';
+            var anchors: Array<{ id: string; item: HTMLElement; link: HTMLAnchorElement; target: HTMLElement }> = [];
+            nav.querySelectorAll<HTMLAnchorElement>('.sky-nav-item > a[href^="#"]').forEach(function (link) {
+                var raw = link.getAttribute('href') || '';
+                if (raw.length < 2) return;
+                var id = raw.slice(1);
+                try { id = decodeURIComponent(id); } catch (_) {}
+                var target = document.getElementById(id);
+                var item = link.closest<HTMLElement>('.sky-nav-item');
+                if (target && item) anchors.push({ id: id, item: item, link: link, target: target });
+            });
+            if (!anchors.length) return;
+
+            function setActive(activeId: string): void {
+                anchors.forEach(function (a) {
+                    var on = a.id === activeId;
+                    a.item.classList.toggle('is-spy-active', on);
+                    if (on) a.link.setAttribute('aria-current', 'location');
+                    else if (a.link.getAttribute('aria-current') === 'location') a.link.removeAttribute('aria-current');
+                });
+            }
+
+            if ('IntersectionObserver' in window) {
+                var visible = new Map<string, number>();
+                var io = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        var id = (entry.target as HTMLElement).id;
+                        if (entry.isIntersecting) visible.set(id, entry.intersectionRatio);
+                        else visible.delete(id);
+                    });
+                    if (visible.size > 0) {
+                        for (var i = 0; i < anchors.length; i++) {
+                            if (visible.has(anchors[i].id)) {
+                                setActive(anchors[i].id);
+                                return;
+                            }
+                        }
+                    }
+                }, { rootMargin: '-20% 0px -65% 0px', threshold: [0, 0.25, 0.5, 1] });
+                anchors.forEach(function (a) { io.observe(a.target); });
+            }
+            setActive(anchors[0].id);
+        });
     }

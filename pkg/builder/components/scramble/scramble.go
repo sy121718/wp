@@ -70,6 +70,8 @@ type Props struct {
 
 	ShowCursor bool `json:"showCursor,omitempty" ct:"bool,sec=style,label=显示解码光标"`
 
+	Mode string `json:"mode,omitempty" ct:"select,=字符解码,scramble=字符解码,roll=垂直滚动切换,fade=淡入淡出切换,default=,sec=content,label=切换方式" l10n:"-"`
+
 	FontSize string `json:"fontSize,omitempty" ct:"dimension,maxlen=30,sec=style,label=字号" l10n:"-"`
 
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色" l10n:"-"`
@@ -110,6 +112,11 @@ func validateExtra(p *Props, nodeID string) error {
 	case "", "left", "center", "right":
 	default:
 		return fmt.Errorf("无效的对齐方式: %q", p.Align)
+	}
+	switch strings.TrimSpace(p.Mode) {
+	case "", "scramble", "roll", "fade":
+	default:
+		return fmt.Errorf("无效的切换方式: %q", p.Mode)
 	}
 	return nil
 }

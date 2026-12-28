@@ -46,6 +46,8 @@ const ACTIONS: Array<[string, string]> = [
     ['scrollto', wbText('wbWid104', '滚动到')],
     ['settext', wbText('wbWid105', '替换文字')],
     ['switchIndex', wbText('wbFlowSwitch', '切换组件项')],
+    ['copy', wbText('wbFlowCopy', '复制文本')],
+    ['toast', wbText('wbFlowToast', '弹出轻提示')],
     ['goto', wbText('wbWid106', '跳转链接')],
 ];
 
@@ -94,6 +96,8 @@ const ACTION_NEEDS: Record<string, { target: boolean; value: 'none' | 'text' | '
     removeclass: { target: true, value: 'classes' },
     settext: { target: true, value: 'text' },
     switchIndex: { target: true, value: 'index' },
+    copy: { target: false, value: 'text' },
+    toast: { target: false, value: 'text' },
     goto: { target: false, value: 'url' },
 };
 
@@ -219,7 +223,14 @@ function validateRule(r: WfRule, label: string, nodes: ComponentNode[], dialogs:
                 }
             }
             if (need.value === 'none' && a.value) { errs.push(wbFormat(wbText('wbWid137', '{at}：这个动作不需要填值'), { at: at })); }
-            if (need.value === 'text' && !(a.value || '').trim()) { errs.push(wbFormat(wbText('wbWid138', '{at}：请填写要替换的文字'), { at: at })); }
+            if (need.value === 'text' && !(a.value || '').trim()) {
+                errs.push(wbFormat(
+                    a.type === 'copy' ? wbText('wbFlowNeedCopy', '{at}：请填写要复制的文本') :
+                    a.type === 'toast' ? wbText('wbFlowNeedToast', '{at}：请填写提示文案') :
+                    wbText('wbWid138', '{at}：请填写要替换的文字'),
+                    { at: at }
+                ));
+            }
             if (need.value === 'index' && !/^(?:\d{1,3}|next|prev)$/.test((a.value || '').trim())) { errs.push(wbFormat(wbText('wbFlowBadIndex', '{at}：请填写 0~999 的数字或 next / prev'), { at: at })); }
             if (need.value === 'classes' && !(a.value || '').trim()) { errs.push(wbFormat(wbText('wbWid139', '{at}：请填写类名'), { at: at })); }
             if (need.value === 'url') {
@@ -967,6 +978,8 @@ export function workflowPanel(ctx: ControlContext): void {
                 if (isDialogAction(type) && rule.trigger.type === 'click') rule.trigger.block = true;
                 if (type === 'goto') next.value = old.value && /^(\/|https?:)/i.test(old.value) ? old.value : '/';
                 if (type === 'settext') next.value = old.value || wbText('wbFlowDefTxt', '已更新');
+                if (type === 'copy') next.value = old.value || '';
+                if (type === 'toast') next.value = old.value || wbText('wbFlowDefToast', '已复制');
                 if (type === 'switchIndex') next.value = old.value && /^(?:\d{1,3}|next|prev)$/.test(old.value) ? old.value : 'next';
                 if (ACTION_NEEDS[type].value === 'classes') next.value = 'is-open';
                 list[ai] = next;
@@ -988,8 +1001,16 @@ export function workflowPanel(ctx: ControlContext): void {
             }
         }
         if (need.value !== 'none') {
-            const label = need.value === 'url' ? wbText('wbWid204', '跳转地址') : need.value === 'text' ? wbText('wbWid205', '替换成') : need.value === 'index' ? wbText('wbFlowIdxLbl', '切换目标项') : wbText('wbWid206', '类名');
-            const placeholder = need.value === 'url' ? wbText('wbWid303', '/new-path 或 https://…') : need.value === 'text' ? wbText('wbWid207', '要显示的文字') : need.value === 'index' ? wbText('wbFlowIndexPh', 'next / prev 或 0 起索引') : wbText('wbWid208', '类名，空格分隔多个');
+            const label = need.value === 'url' ? wbText('wbWid204', '跳转地址') :
+                action.type === 'copy' ? wbText('wbFlowCopyLbl', '复制内容') :
+                action.type === 'toast' ? wbText('wbFlowToastLbl', '提示文案') :
+                need.value === 'text' ? wbText('wbWid205', '替换成') :
+                need.value === 'index' ? wbText('wbFlowIdxLbl', '切换目标项') : wbText('wbWid206', '类名');
+            const placeholder = need.value === 'url' ? wbText('wbWid303', '/new-path 或 https://…') :
+                action.type === 'copy' ? wbText('wbFlowCopyPh', '如 #FF5C8A 或邮箱地址') :
+                action.type === 'toast' ? wbText('wbFlowToastPh', '如 已复制到剪贴板') :
+                need.value === 'text' ? wbText('wbWid207', '要显示的文字') :
+                need.value === 'index' ? wbText('wbFlowIndexPh', 'next / prev 或 0 起索引') : wbText('wbWid208', '类名，空格分隔多个');
             if (need.value === 'index') {
                 const idxPairs: Array<[string, string]> = [
                     ['next', wbText('wbFlowNextItem', '下一项')],

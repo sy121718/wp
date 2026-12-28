@@ -104,9 +104,10 @@ type ThemeSettingsFormReq struct {
 	BodyLineHeight string `form:"typography.body.line"`
 	BodyFontFamily string `form:"typography.body.font"`
 
-	LinkColor      string `form:"typography.link.color"`
-	LinkHoverColor string `form:"typography.link.hover"`
-	LinkUnderline  string `form:"typography.link.underline"`
+	LinkColor        string `form:"typography.link.color"`
+	LinkHoverColor   string `form:"typography.link.hover"`
+	LinkUnderline    string `form:"typography.link.underline"`
+	TypographyAccent string `form:"typography.accent"`
 
 	ButtonBackground      string `form:"button.background"`
 	ButtonColor           string `form:"button.color"`
@@ -130,6 +131,7 @@ type ThemeSettingsFormReq struct {
 	MotionEasing              string `form:"motion.easing"`
 	MotionDefaultEntrance     string `form:"motion.entrance"`
 	MotionViewTransitionStyle string `form:"motion.viewTransitionStyle"`
+	MotionScrollProgress      string `form:"motion.scrollProgress"`
 
 	MobileToolbarEnabled     string   `form:"mobileToolbar.enabled"`
 	MobileToolbarAutoHide    string   `form:"mobileToolbar.autoHide"`

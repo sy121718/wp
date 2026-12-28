@@ -67,6 +67,8 @@ const (
 	WorkflowActionOpenDialog  = "openDialog"
 	WorkflowActionCloseDialog = "closeDialog"
 	WorkflowActionSwitchIndex = "switchIndex"
+	WorkflowActionCopy        = "copy"
+	WorkflowActionToast       = "toast"
 )
 
 // 条件组匹配方式。
@@ -101,6 +103,7 @@ var workflowActionTypes = map[string]bool{
 	WorkflowActionScrollTo: true, WorkflowActionSetText: true, WorkflowActionGoto: true,
 	WorkflowActionOpenDialog: true, WorkflowActionCloseDialog: true,
 	WorkflowActionSwitchIndex: true,
+	WorkflowActionCopy: true, WorkflowActionToast: true,
 }
 
 var workflowDevices = map[string]bool{"mobile": true, "tablet": true, "desktop": true}
@@ -532,6 +535,16 @@ func validateWorkflowAction(a Action, path string) error {
 		}
 		if err := ValidateWorkflowGoto(a.Value); err != nil {
 			return fmt.Errorf("%s.value %w", path, err)
+		}
+	case WorkflowActionCopy, WorkflowActionToast:
+		if target != "" {
+			return fmt.Errorf("%s.target 不适用于 %s 动作", path, kind)
+		}
+		if value == "" {
+			return fmt.Errorf("%s.value 必填（要%s的文本）", path, map[string]string{WorkflowActionCopy: "复制", WorkflowActionToast: "提示"}[kind])
+		}
+		if len([]rune(value)) > WorkflowMaxSetTextRunes {
+			return fmt.Errorf("%s.value 超长（上限 %d 字符）", path, WorkflowMaxSetTextRunes)
 		}
 	}
 	return nil

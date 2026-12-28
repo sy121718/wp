@@ -301,10 +301,11 @@ function decorateChoices(row:HTMLElement,key:string):void {
             if(!['solid','dashed','dotted','double'].includes(code))continue;
             sample.style.borderTopStyle=code;
         }else{
-            const scale=['sm','md','lg','xl','neon'].indexOf(code);
+            const scale=['sm','md','lg','xl','neon','hard'].indexOf(code);
             if(scale<0)continue;
             sample.classList.add('is-shadow');
             sample.style.boxShadow=code==='neon'?'0 0 6px var(--sky-c-primary)':
+                code==='hard'?'2px 2px 0 var(--sky-c-text)':
                 '0 2px '+(scale*3+2)+'px color-mix(in srgb,var(--sky-c-text) 40%,transparent)';
         }
         button.prepend(sample);

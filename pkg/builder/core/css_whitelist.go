@@ -63,7 +63,7 @@ func init() {
 		"list-style", "caption-side", "content", "counter-increment", "counter-reset",
 
 		// 动效、变换与交互
-		"transform", "transform-origin", "translate", "scale", "will-change",
+		"transform", "transform-origin", "translate", "scale", "rotate", "will-change",
 		"transition", "transition-property", "transition-duration",
 		"transition-timing-function", "transition-delay", "transition-behavior",
 		"overlay",

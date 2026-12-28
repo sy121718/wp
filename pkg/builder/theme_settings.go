@@ -202,6 +202,9 @@ type ThemeTypography struct {
 	// Scale 是可选排版比例尺（如 1.2 / 1.25），驱动 --sky-fs-* 流体字号。
 	Scale string `json:"scale,omitempty"`
 
+	// Accent 是可选装饰/手写字体族，驱动 --sky-accent-font 令牌。
+	Accent string `json:"accent,omitempty"`
+
 	// CustomFonts 登记自托管 .woff2 字体（family + url），编译期输出 @font-face。
 	CustomFonts []ThemeCustomFont `json:"customFonts,omitempty"`
 }
@@ -270,6 +273,32 @@ type ThemeMotion struct {
 	ViewTransitionStyle string `json:"viewTransitionStyle,omitempty"`
 
 	ScrollRevealDefault *bool `json:"scrollRevealDefault,omitempty"`
+
+	// ScrollProgress 控制全局顶部滚动进度条："" / "off" = 关闭，"top-bar" = 顶部彩虹进度条。
+	ScrollProgress string `json:"scrollProgress,omitempty"`
+}
+
+var allowedScrollProgressModes = map[string]bool{
+	"":        true,
+	"off":     true,
+	"top-bar": true,
+}
+
+func (t *ThemeSettings) ScrollProgressEnabled() bool {
+	return t != nil && strings.TrimSpace(t.Motion.ScrollProgress) == "top-bar"
+}
+
+const scrollProgressCSS = `.sky-scroll-progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:999;pointer-events:none;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--sky-c-primary,#ff5c8a),var(--sky-c-accent,#14b5c7),var(--sky-c-secondary,#ffd05a))}
+@supports (animation-timeline: scroll()){
+  .sky-scroll-progress{animation:sky-scroll-progress-scale linear both;animation-timeline:scroll(root)}
+  @keyframes sky-scroll-progress-scale{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+}`
+
+func (t *ThemeSettings) ScrollProgressCSS() string {
+	if !t.ScrollProgressEnabled() {
+		return ""
+	}
+	return scrollProgressCSS
 }
 
 // surfaceShade 把文字色按 (100-surfacePct)% 混进表面色，得到次级表面。
@@ -390,6 +419,9 @@ func themeVars(t *ThemeSettings) []string {
 	add("body-size", b.FontSize)
 	add("body-line", b.LineHeight)
 	add("body-font", b.FontFamily)
+	if v := strings.TrimSpace(t.Typography.Accent); v != "" && safeFontFamily(v) {
+		out = append(out, fmt.Sprintf("--sky-accent-font: %s", v))
+	}
 
 	l := t.Typography.Link
 	add("link-color", l.Color)
@@ -693,6 +725,9 @@ func ValidateThemeSettings(t *ThemeSettings) (err error) {
 	if b.FontFamily != "" && !safeFontFamily(b.FontFamily) {
 		return fmt.Errorf("主题设置 正文字体 值非法: %q", b.FontFamily)
 	}
+	if t.Typography.Accent != "" && !safeFontFamily(t.Typography.Accent) {
+		return fmt.Errorf("主题设置 装饰字体 值非法: %q", t.Typography.Accent)
+	}
 	if mode := strings.ToLower(strings.TrimSpace(t.Colors.ColorSchemeMode)); mode != "" &&
 		mode != "light" && mode != "dark" && mode != "auto" && mode != "toggle" {
 		return fmt.Errorf("主题设置 色彩模式 值非法: %q", t.Colors.ColorSchemeMode)
@@ -752,6 +787,9 @@ func ValidateThemeSettings(t *ThemeSettings) (err error) {
 	m := t.Motion
 	if !allowedViewTransitionStyles[strings.TrimSpace(m.ViewTransitionStyle)] {
 		return fmt.Errorf("无效的跨页转场预设: %q", m.ViewTransitionStyle)
+	}
+	if !allowedScrollProgressModes[strings.TrimSpace(m.ScrollProgress)] {
+		return fmt.Errorf("无效的滚动进度条预设: %q", m.ScrollProgress)
 	}
 	for k, v := range map[string]string{
 		"过渡时长": m.TransitionDuration, "缓动": m.Easing, "默认入场": m.DefaultEntrance,
@@ -886,7 +924,7 @@ func ThemeFontPreloadLinks(t *ThemeSettings) string {
 	if t == nil || len(t.Typography.CustomFonts) == 0 {
 		return ""
 	}
-	refs := t.Typography.Body.FontFamily + " " + t.Typography.Heading.FontFamily
+	refs := t.Typography.Body.FontFamily + " " + t.Typography.Heading.FontFamily + " " + t.Typography.Accent
 	seen := map[string]bool{}
 	var links []string
 	for _, f := range t.Typography.CustomFonts {

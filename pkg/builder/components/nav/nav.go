@@ -20,7 +20,7 @@ func init() {
 	core.RegisterTemplate("nav", navTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initNavMenus", "skyInitThemeToggle"},
-		Feats:  []string{"data-nav-collapse", "data-sky-theme-toggle"},
+		Feats:  []string{"data-nav-collapse", "data-sky-theme-toggle", "data-nav-scrollspy"},
 		Source: navEnhanceJS,
 	})
 }
@@ -119,6 +119,8 @@ type Props struct {
 	CtaLastItem bool `json:"ctaLastItem,omitempty" ct:"bool,sec=style,label=末项渲染为行动按钮"`
 
 	ShowThemeToggle bool   `json:"showThemeToggle,omitempty" ct:"bool,sec=style,label=显示亮暗主题切换按钮"`
+	ScrollSpy       bool   `json:"scrollSpy,omitempty" ct:"bool,sec=style,label=锚点滚动高亮"`
+	ActiveStyle     string `json:"activeStyle,omitempty" ct:"select,=仅文字变色,pill=胶囊高亮,default=,sec=style,label=当前项形态" l10n:"-"`
 	CtaBg           string `json:"ctaBg,omitempty" ct:"color,maxlen=200,sec=style,label=末项按钮底色,showif=ctaLastItem:true" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
@@ -256,6 +258,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"mobileDrawerRight": core.BoolVar(isDrawerRight),
 		"ctaLast":           core.BoolVar(p.CtaLastItem),
 		"ctaBg":             ctaBg,
+		"scrollSpy":         core.BoolVar(p.ScrollSpy),
+		"activePill":        core.BoolVar(p.ActiveStyle == "pill"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, navCSS, vars); err != nil {
 		core.ReportCSSCompileFailure("nav", err)

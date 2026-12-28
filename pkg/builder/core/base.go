@@ -28,6 +28,7 @@ var ShadowPresets = map[string]string{
 	"xl": "0 20px 48px rgba(0,0,0,0.2)",
 
 	"neon": "0 0 8px rgba(59,130,246,.6), 0 0 24px rgba(59,130,246,.35)",
+	"hard": "5px 6px 0 var(--sky-c-text, #1a1333)",
 }
 
 const negMarginLimit = 300
@@ -168,15 +169,17 @@ var (
 	allowedPosition    = map[string]bool{"static": true, "relative": true, "absolute": true, "fixed": true, "sticky": true}
 	allowedOffsetXDir  = map[string]bool{"left": true, "right": true, "both": true}
 	allowedOffsetYDir  = map[string]bool{"top": true, "bottom": true, "both": true}
-	allowedColSpan     = map[string]bool{"2": true, "3": true, "4": true, "6": true, "8": true, "12": true, "full": true}
+	allowedColSpan     = map[string]bool{"2": true, "3": true, "4": true, "5": true, "6": true, "7": true, "8": true, "9": true, "10": true, "12": true, "full": true}
 	allowedRowSpan     = map[string]bool{"2": true, "3": true, "4": true}
 	allowedChildOrder  = map[string]bool{"-1": true, "0": true, "1": true, "2": true, "3": true, "99": true}
 	allowedFlexGrow    = map[string]bool{"0": true, "1": true, "2": true}
 	allowedFontWeight  = map[string]bool{"100": true, "200": true, "300": true, "400": true, "500": true, "600": true, "700": true, "800": true, "900": true}
 	allowedBorderSide  = map[string]bool{"": true, "all": true, "top": true, "right": true, "bottom": true, "left": true, "x": true, "y": true}
+	rotateAngleRe      = regexp.MustCompile(`^(-?[0-9]+(?:\.[0-9]+)?)(deg|rad|grad|turn)$`)
 	fontFamilyStackMap = map[string]string{
 		"heading": "var(--sky-heading-font, ui-sans-serif, system-ui, -apple-system, sans-serif)",
 		"body":    "var(--sky-body-font, ui-sans-serif, system-ui, -apple-system, sans-serif)",
+		"accent":  "var(--sky-accent-font, var(--sky-heading-font, cursive, serif))",
 		"sans":    "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
 		"serif":   "Georgia, Cambria, Times New Roman, Times, serif",
 		"mono":    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
@@ -201,7 +204,7 @@ type AdvancedProps struct {
 	// 留空不产出任何声明，存量文档与 golden 产物保持不变。
 	FontSize        ResponsiveString `json:"fontSize,omitempty" ct:"rsize,min=0,max=300,sec=style,label=字号"`
 	LineHeight      ResponsiveString `json:"lineHeight,omitempty" ct:"rtext,maxlen=40,sec=style,label=行高,placeholder=1.5"`
-	FontFamily      string           `json:"fontFamily,omitempty" ct:"select,=跟随页面,heading=主题标题体,body=主题正文字体,sans=现代无衬线,serif=经典衬线体,mono=等宽代码体,sec=style,label=字体族" l10n:"-"`
+	FontFamily      string           `json:"fontFamily,omitempty" ct:"select,=跟随页面,heading=主题标题体,body=主题正文字体,accent=主题装饰体,sans=现代无衬线,serif=经典衬线体,mono=等宽代码体,sec=style,label=字体族" l10n:"-"`
 	FontWeight      ResponsiveString `json:"fontWeight,omitempty" ct:"rselect,=沿用字体样式,100=极细100,200=纤细200,300=细体300,400=常规400,500=中等500,600=半粗600,700=粗体700,800=特粗800,900=重黑900,sec=style,label=字重"`
 	LetterSpacing   string           `json:"letterSpacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=字间距" l10n:"-"`
 	Color           ResponsiveString `json:"color,omitempty" ct:"rtext,sec=style,label=文字颜色"`
@@ -209,7 +212,7 @@ type AdvancedProps struct {
 	Overlay         ResponsiveString `json:"overlay,omitempty" ct:"rtext,sec=background,label=覆盖层颜色"`
 
 	AlignSelf string           `json:"alignSelf,omitempty" ct:"select,auto=随父容器,start=起始,center=居中,end=末端,stretch=拉伸,baseline=基线,default=auto,sec=layout,label=自对齐" l10n:"-"`
-	ColSpan   ResponsiveString `json:"colSpan,omitempty" ct:"rselect,=占 1 列,2=跨2列,3=跨3列,4=跨4列,6=跨6列,8=跨8列,12=跨12列,full=占满整行,sec=layout,label=网格跨列"`
+	ColSpan   ResponsiveString `json:"colSpan,omitempty" ct:"rselect,=占 1 列,2=跨2列,3=跨3列,4=跨4列,5=跨5列,6=跨6列,7=跨7列,8=跨8列,9=跨9列,10=跨10列,12=跨12列,full=占满整行,sec=layout,label=网格跨列"`
 	RowSpan   ResponsiveString `json:"rowSpan,omitempty" ct:"rselect,=占 1 行,2=跨2行,3=跨3行,4=跨4行,sec=layout,label=网格跨行"`
 	Order     ResponsiveString `json:"order,omitempty" ct:"rselect,=原顺序,-1=置前(-1),0=标准(0),1=次序1,2=次序2,3=次序3,99=置后(99),sec=layout,label=排列次序"`
 	FlexGrow  string           `json:"flexGrow,omitempty" ct:"select,=不扩展,0=固定不放大(0),1=自适应撑满(1),2=双倍占比(2),sec=layout,label=弹性占比" l10n:"-"`
@@ -232,18 +235,20 @@ type AdvancedProps struct {
 
 	Radius ResponsiveRadius `json:"radius,omitempty" ct:"group"`
 
-	Shadow       string `json:"shadow,omitempty" ct:"select,sm=小,md=中,lg=大,xl=特大,neon=霓虹,custom=自定义,sec=border,label=阴影" l10n:"-"`
+	Shadow       string `json:"shadow,omitempty" ct:"select,sm=小,md=中,lg=大,xl=特大,neon=霓虹,hard=硬边,custom=自定义,sec=border,label=阴影" l10n:"-"`
 	ShadowX      string `json:"shadowX,omitempty" ct:"dimension,maxlen=20,sec=border,label=水平偏移,showif=shadow:custom" l10n:"-"`
 	ShadowY      string `json:"shadowY,omitempty" ct:"dimension,maxlen=20,sec=border,label=垂直偏移,showif=shadow:custom" l10n:"-"`
 	ShadowBlur   string `json:"shadowBlur,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影模糊,showif=shadow:custom" l10n:"-"`
 	ShadowSpread string `json:"shadowSpread,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影扩散,showif=shadow:custom" l10n:"-"`
 	ShadowColor  string `json:"shadowColor,omitempty" ct:"color,maxlen=200,sec=border,label=阴影颜色,showif=shadow:custom" l10n:"-"`
 
-	Surface string `json:"surface,omitempty" ct:"select,=标准,glass=玻璃拟态,liquid=液态玻璃,neumorph=新拟态,grain=微粒纹理,sec=border,label=表面质感" l10n:"-"`
+	Surface string `json:"surface,omitempty" ct:"select,=标准,glass=玻璃拟态,liquid=液态玻璃,neumorph=新拟态,grain=微粒纹理,brutal=硬边拼贴,sec=border,label=表面质感" l10n:"-"`
 
 	TextGradient string `json:"textGradient,omitempty" ct:"safe,maxlen=300,sec=style,label=渐变文字" l10n:"-"`
 
 	Opacity int `json:"opacity,omitempty" ct:"int,min=0,max=100,sec=layout,label=不透明度(%)"`
+
+	Rotate string `json:"rotate,omitempty" ct:"dimension,maxlen=20,sec=layout,label=旋转角度,placeholder=如 -1.5deg" l10n:"-"`
 
 	HueRotate int `json:"hueRotate,omitempty" ct:"int,min=-360,max=360,sec=style,label=色相偏移(deg)"`
 
@@ -457,6 +462,11 @@ func ValidateAdvanced(a *AdvancedProps, nodeID string, ids map[string]bool) (err
 	}
 	if a.Opacity < 0 || a.Opacity > 100 {
 		return fmt.Errorf("节点 %s: 不透明度必须在 0~100 之间: %d", nodeID, a.Opacity)
+	}
+	if a.Rotate != "" {
+		if err = validateRotateAngle(a.Rotate); err != nil {
+			return fmt.Errorf("节点 %s: %w", nodeID, err)
+		}
 	}
 	if a.ZIndex < -zIndexLimit || a.ZIndex > zIndexLimit {
 		return fmt.Errorf("节点 %s: z-index 必须在 [-%d, %d] 之间: %d", nodeID, zIndexLimit, zIndexLimit, a.ZIndex)
@@ -679,7 +689,7 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 			cmp.Or(a.ShadowColor, "rgba(0,0,0,.12)"),
 		}, " "))
 	} else if v, ok := ShadowPresets[a.Shadow]; a.Shadow != "" && ok {
-		if a.Shadow != "neon" {
+		if a.Shadow != "neon" && a.Shadow != "hard" {
 			v = "var(--sky-shadow-" + a.Shadow + ", " + v + ")"
 		}
 		desktop = append(desktop, "box-shadow: "+v)
@@ -692,6 +702,9 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 	}
 	if a.Opacity > 0 && a.Opacity < 100 {
 		desktop = append(desktop, fmt.Sprintf("opacity: %s", strconv.FormatFloat(float64(a.Opacity)/100, 'f', 2, 64)))
+	}
+	if a.Rotate != "" {
+		desktop = append(desktop, "rotate: "+strings.TrimSpace(a.Rotate))
 	}
 
 	if a.HueRotate != 0 {
@@ -746,4 +759,35 @@ func spacingDecls(prop string, s Spacing) (decls []string) {
 		decls = append(decls, prop+"-left: "+s.Left)
 	}
 	return decls
+}
+
+func validateRotateAngle(v string) error {
+	s := strings.TrimSpace(v)
+	m := rotateAngleRe.FindStringSubmatch(s)
+	if m == nil {
+		return fmt.Errorf("无效的旋转角度（示例: -1.5deg / 0.25turn）: %q", v)
+	}
+	n, err := strconv.ParseFloat(m[1], 64)
+	if err != nil {
+		return fmt.Errorf("无效的旋转角度: %q", v)
+	}
+	switch m[2] {
+	case "deg":
+		if n < -360 || n > 360 {
+			return fmt.Errorf("旋转角度须在 -360deg~360deg 之间: %q", v)
+		}
+	case "grad":
+		if n < -400 || n > 400 {
+			return fmt.Errorf("旋转角度须在 -400grad~400grad 之间: %q", v)
+		}
+	case "rad":
+		if n < -6.2832 || n > 6.2832 {
+			return fmt.Errorf("旋转角度须在 -2π~2π rad 之间: %q", v)
+		}
+	case "turn":
+		if n < -1 || n > 1 {
+			return fmt.Errorf("旋转角度须在 -1turn~1turn 之间: %q", v)
+		}
+	}
+	return nil
 }

@@ -1,0 +1,38 @@
+<div :class='classList(.Classes, "sky-audio", "sky-audio--vinyl", .V.IsVinyl, "sky-audio--bar", !.V.IsVinyl)'
+     data-audio-player
+     data-au-loop="{{ if .V.Loop }}1{{ else }}0{{ end }}"
+     data-au-demo="{{ if .V.HasSrc }}0{{ else }}1{{ end }}">
+  <audio x-if=".V.HasSrc" class="sky-au-native" controls preload="metadata"{{ if .V.Loop }} loop{{ end }} :src=".V.Src"></audio>
+  <div class="sky-au-shell">
+    <div x-if=".V.IsVinyl" class="sky-au-deck" aria-hidden="true">
+      <div class="sky-au-disc"><span class="sky-au-label"></span></div>
+      <div class="sky-au-cover">
+        {{ if .V.HasCover }}
+        <img :src=".V.Cover" alt="" decoding="async">
+        {{ else }}
+        <span class="sky-au-cover-art">♪</span>
+        {{ end }}
+      </div>
+    </div>
+    <div class="sky-au-main">
+      <div class="sky-au-head">
+        <div class="sky-au-meta">
+          <div class="sky-au-title">{{ .V.Title }}</div>
+          <div x-if=".V.Subtitle" class="sky-au-sub">{{ .V.Subtitle }}</div>
+        </div>
+        <span x-if=".V.Loop" class="sky-au-badge">LOOP</span>
+      </div>
+      <div class="sky-au-wave" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="sky-au-controls">
+        <button type="button" class="sky-au-toggle" data-au-toggle t:aria-label="auPlay|播放或暂停音频" aria-pressed="false">
+          <span class="sky-au-icon-play" aria-hidden="true">▶</span>
+          <span class="sky-au-icon-pause" aria-hidden="true">❚❚</span>
+        </button>
+        <input type="range" class="sky-au-seek" data-au-seek min="0" max="100" step="0.1" value="0" t:aria-label="auSeek|调整播放进度">
+        <span class="sky-au-time" data-au-time>00:00 / 00:45</span>
+      </div>
+    </div>
+  </div>
+</div>

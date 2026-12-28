@@ -37,6 +37,7 @@ type View struct {
 	ChevronIcon string
 
 	ShowThemeToggle bool
+	ScrollSpy       bool
 }
 
 // BuildView 组织导航展示事实，开关身份由当前模板实例生成。
@@ -47,6 +48,7 @@ func BuildView(p *Props) View {
 		MobileCollapse:  p.MobileCollapse && p.Orientation != "vertical",
 		ToggleLabel:     p.ToggleLabel,
 		ShowThemeToggle: p.ShowThemeToggle,
+		ScrollSpy:       p.ScrollSpy,
 	}
 	if svg, ok := core.IconSVGClass("menu", "sky-nav-burger-icon"); ok {
 		view.ToggleIcon = svg
@@ -118,10 +120,13 @@ func itemViews(items []Item) []ItemView {
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
-	if !v.MobileCollapse {
-		return nil, nil
+	if v.MobileCollapse {
+		attrs = append(attrs, "data-nav-collapse")
 	}
-	return []string{"data-nav-collapse"}, nil
+	if v.ScrollSpy {
+		attrs = append(attrs, "data-nav-scrollspy")
+	}
+	return attrs, nil
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

@@ -515,8 +515,55 @@ function initDitherbg(): void {
             draw();
         }
 
+        function drawStardust(c: CanvasRenderingContext2D, w: number, h: number, t: number): void {
+            c.clearRect(0, 0, w, h);
+            var cs = getComputedStyle(document.documentElement);
+            var colors = [
+                cs.getPropertyValue('--sky-c-primary').trim() || '#ff5c8a',
+                cs.getPropertyValue('--sky-c-accent').trim() || '#14b5c7',
+                cs.getPropertyValue('--sky-c-secondary').trim() || '#ffd05a',
+                cs.getPropertyValue('--sky-c-text').trim() || '#1a1333'
+            ];
+            var count = density === 'fine' ? 42 : density === 'bold' ? 18 : 28;
+            for (var i = 0; i < count; i++) {
+                var seed = (i + 1) * 9301 + 49297;
+                var rx = ((seed * 17) % 1000) / 1000;
+                var ry = ((seed * 31) % 1000) / 1000;
+                var sp = 0.25 + ((seed * 7) % 100) / 180;
+                var x = (rx * w + Math.sin(t * sp + i) * 26 + w) % w;
+                var y = (ry * h + t * (12 + sp * 20) + h) % h;
+                var sz = 3 + ((seed * 11) % 5);
+                var alpha = 0.28 + 0.36 * (0.5 + 0.5 * Math.sin(t * (1.2 + sp) + i * 1.9));
+                c.save();
+                c.translate(x, y);
+                c.rotate(t * 0.5 * (i % 2 === 0 ? 1 : -1) + i);
+                c.globalAlpha = alpha;
+                c.fillStyle = colors[i % colors.length];
+                if (i % 3 === 0) {
+                    c.beginPath();
+                    c.moveTo(0, -sz * 1.5);
+                    c.quadraticCurveTo(0, 0, sz * 1.5, 0);
+                    c.quadraticCurveTo(0, 0, 0, sz * 1.5);
+                    c.quadraticCurveTo(0, 0, -sz * 1.5, 0);
+                    c.quadraticCurveTo(0, 0, 0, -sz * 1.5);
+                    c.fill();
+                } else if (i % 3 === 1) {
+                    c.beginPath();
+                    c.arc(0, 0, sz * 0.65, 0, Math.PI * 2);
+                    c.fill();
+                } else {
+                    c.fillRect(-sz * 0.7, -sz * 0.35, sz * 1.4, sz * 0.7);
+                }
+                c.restore();
+            }
+        }
+
         function draw(): void {
             if (!width || !height) return;
+            if (preset === 'stardust') {
+                drawStardust(ctx!, width, height, time);
+                return;
+            }
             var pal = resolvePalette(tone);
             var dark = isDarkTone(tone);
 

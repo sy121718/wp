@@ -915,6 +915,22 @@
       "remark": "admin product bulk writes"
     },
     {
+      "key": "auPlay",
+      "value": "播放或暂停音频",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/audio/audio.html"
+    },
+    {
+      "key": "auSeek",
+      "value": "调整播放进度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/audio/audio.html"
+    },
+    {
       "key": "bulkIdsTooMany",
       "value": "一次最多操作 %s 项，当前 %s 项，请分批进行",
       "scope": "response",
@@ -1497,6 +1513,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "表单提交时间"
+    },
+    {
+      "key": "galleryAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/gallery/gallery.html"
+    },
+    {
+      "key": "galleryFilter",
+      "value": "画廊分类筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/gallery/gallery.html"
     },
     {
       "key": "gologin",
@@ -3433,6 +3465,22 @@
       "httpCode": 0,
       "category": "",
       "remark": "visitor theme toggle"
+    },
+    {
+      "key": "thmScrollBar",
+      "value": "顶部滚动进度条",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "theme settings"
+    },
+    {
+      "key": "thmScrollTopBar",
+      "value": "顶部渐变细条",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "theme settings"
     },
     {
       "key": "uacEmailNotify",
@@ -8513,8 +8561,40 @@
       "remark": "editor UI text"
     },
     {
+      "key": "wbFlowCopy",
+      "value": "复制文本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowCopyLbl",
+      "value": "复制内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowCopyPh",
+      "value": "如 #FF5C8A 或邮箱地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbFlowCreate",
       "value": "＋ 新建弹窗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowDefToast",
+      "value": "已复制",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -8681,6 +8761,14 @@
       "remark": "editor UI text"
     },
     {
+      "key": "wbFlowNeedCopy",
+      "value": "{at}：请填写要复制的文本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbFlowNeedIf",
       "value": "请先添加条件，再设置否则动作。",
       "scope": "admin_ui",
@@ -8699,6 +8787,14 @@
     {
       "key": "wbFlowNeedText",
       "value": "{at}：请选择标题、纯文本或有文字的按钮",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowNeedToast",
+      "value": "{at}：请填写提示文案",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -8883,6 +8979,30 @@
     {
       "key": "wbFlowTitle",
       "value": "请确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowToast",
+      "value": "弹出轻提示",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowToastLbl",
+      "value": "提示文案",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowToastPh",
+      "value": "如 已复制到剪贴板",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -9679,6 +9799,30 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "history panel: empty state"
+    },
+    {
+      "key": "wbHoverHardLift",
+      "value": "硬影抬升",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbHoverReset",
+      "value": "悬停回正",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbHoverTint",
+      "value": "悬浮光影颜色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbIns001",

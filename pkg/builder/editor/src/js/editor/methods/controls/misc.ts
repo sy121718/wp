@@ -664,8 +664,14 @@ export function interactionPanel(ctx: ControlContext): void {
         ['img-bright', wbText('wbIns155', '图片提亮')], ['img-sepia', wbText('wbIns156', '图片去旧色')],
         ['img-rotate', wbText('wbIns157', '图片轻旋')], ['img-flip', wbText('wbIns158', '图片翻转')], ['img-hue', wbText('wbIns159', '图片色相流动')],
         ['tilt', wbText('wbIns160', '3D 倾斜')],
+        ['hard-lift', wbText('wbHoverHardLift', '硬影抬升')],
+        ['straighten', wbText('wbHoverReset', '悬停回正')],
         ['card-light', wbText('wbCardLight', '卡片光影')], ['card-glow', wbText('wbCardGlow', '卡片光影与图片放大')]
-    ]);
+    ], () => ctx.self.syncInspector());
+    const hoverFx = String(get(ctx, IA + '.hoverEffect') || '');
+    if (hoverFx === 'hard-lift' || hoverFx === 'card-light' || hoverFx === 'card-glow') {
+        colorControl(ctx, wbText('wbHoverTint', '悬浮光影颜色'), IA + '.hoverTint', { key: 'advanced.interaction.hoverTint', kind: 'color' });
+    }
     if (Array.isArray(get(ctx, IA + '.animationTracks'))) {
         checkbox(ctx, wbText('wbPauseTracks', '停用本层动效轨道'), IA + '.tracksDisabled');
     }

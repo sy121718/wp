@@ -69,12 +69,26 @@ type View struct {
 	HasMulti     bool
 	SplitFlap    bool
 	FlapChars    []string
+	IsClock      bool
+	Timezone     string
+	ClockFormat  string
 }
 
 func BuildView(p *Props) View {
-	readings := parseReadings(p.Readings)
-	if len(readings) == 0 {
-		readings = []string{"00"}
+	isClock := strings.TrimSpace(p.Source) == "clock"
+	clockFmt := strings.TrimSpace(p.ClockFormat)
+	var readings []string
+	if isClock {
+		if clockFmt == "hhmm" {
+			readings = []string{"--:--"}
+		} else {
+			readings = []string{"--:--:--"}
+		}
+	} else {
+		readings = parseReadings(p.Readings)
+		if len(readings) == 0 {
+			readings = []string{"00"}
+		}
 	}
 	initial := readings[0]
 	glyphs := make([]GlyphView, 0, len(initial))
@@ -116,10 +130,13 @@ func BuildView(p *Props) View {
 		Glyphs:       glyphs,
 		Caption:      strings.TrimSpace(p.Caption),
 		IntervalMs:   interval,
-		AutoPlay:     p.AutoPlay && len(readings) > 1,
-		HasMulti:     len(readings) > 1,
+		AutoPlay:     !isClock && p.AutoPlay && len(readings) > 1,
+		HasMulti:     !isClock && len(readings) > 1,
 		SplitFlap:    splitFlap,
 		FlapChars:    flapChars,
+		IsClock:      isClock,
+		Timezone:     strings.TrimSpace(p.Timezone),
+		ClockFormat:  clockFmt,
 	}
 }
 

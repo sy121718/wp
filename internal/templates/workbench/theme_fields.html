@@ -146,7 +146,7 @@
         {{yield themeFont(name="typography.body.font", path="typography.body.fontFamily")}}
     {{end}}
 
-    {{yield themeGroup(title=t("thmFontLink", "排版 · 链接"), count=3) content}}
+    {{yield themeGroup(title=t("thmFontLink", "排版 · 链接"), count=4) content}}
         {{yield themeColor(name="typography.link.color", label=t("thmColors", "颜色"))}}
         {{yield themeColor(name="typography.link.hover", path="typography.link.hoverColor", label=t("thmLinkHover", "悬停色"))}}
         {{yield themeField(name="typography.link.underline", label=t("thmUnderline", "下划线")) content}}
@@ -157,6 +157,7 @@
                 <option value="always" t="thmOptULAlways">始终</option>
             </select>
         {{end}}
+        {{yield themeFont(name="typography.accent", path="typography.accent")}}
     {{end}}
 
     {{yield themeGroup(title=t("thmButton", "按钮"), count=12) content}}
@@ -286,7 +287,7 @@
         {{end}}
     {{end}}
 
-    {{yield themeGroup(title=t("thmMotion", "动效"), count=4) content}}
+    {{yield themeGroup(title=t("thmMotion", "动效"), count=5) content}}
         {{yield themeField(name="motion.duration", path="motion.transitionDuration", label=t("thmTransDur", "过渡时长")) content}}
             <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
                 <option value="" t="thmOptDefault">默认</option>
@@ -322,6 +323,12 @@
                 <option value="wipe-left" t="thmVtWipe">幕布横扫</option>
                 <option value="clip-reveal" t="thmVtClip">裁切揭开</option>
                 <option value="scale-fade" t="thmVtScale">缩放淡入</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="motion.scrollProgress", label=t("thmScrollBar", "顶部滚动进度条")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptOff">关闭</option>
+                <option value="top-bar" t="thmScrollTopBar">顶部渐变细条</option>
             </select>
         {{end}}
     {{end}}

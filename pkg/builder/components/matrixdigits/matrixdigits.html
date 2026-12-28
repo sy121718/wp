@@ -1,4 +1,4 @@
-<div :class='classList(.Classes, "sky-matrixdigits", "sky-matrixdigits--flap", .V.SplitFlap)' data-matrixdigits data-md-mode="{{ if .V.SplitFlap }}splitflap{{ else }}led{{ end }}" data-readings="{{ .V.ReadingsJSON }}" data-interval="{{ .V.IntervalMs }}" data-autoplay="{{ if .V.AutoPlay }}1{{ else }}0{{ end }}">
+<div :class='classList(.Classes, "sky-matrixdigits", "sky-matrixdigits--flap", .V.SplitFlap)' data-matrixdigits data-md-mode="{{ if .V.SplitFlap }}splitflap{{ else }}led{{ end }}"{{ if .V.IsClock }} data-md-source="clock"{{ if .V.Timezone }} data-md-tz="{{ .V.Timezone }}"{{ end }}{{ if .V.ClockFormat }} data-md-fmt="{{ .V.ClockFormat }}"{{ end }}{{ end }} data-readings="{{ .V.ReadingsJSON }}" data-interval="{{ .V.IntervalMs }}" data-autoplay="{{ if .V.AutoPlay }}1{{ else }}0{{ end }}">
   <div class="sky-md-screen" role="img" aria-label="{{ .V.Initial }}">
     {{ if .V.SplitFlap }}
     <div class="sky-md-flaps">

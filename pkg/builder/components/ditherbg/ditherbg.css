@@ -12,6 +12,12 @@
   background: var(--dbg-bg);
   color: var(--dbg-ink);
   border: 1px solid var(--sky-c-border, #e5e7eb);
+  @if ambient
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  pointer-events: none;
+  @endif
 }
 & .sky-dbg-canvas {
   position: absolute;

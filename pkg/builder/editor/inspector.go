@@ -546,7 +546,7 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		// 而几个短标签平铺后正好一行。长标签 / 同名选项仍保留下拉。
 		// 有 default= 声明 = 封闭取值域（如「富文本/纯文本」）：作者只能二选一，
 		// 清空没有意义，不再补「（默认）」按钮 —— 那个按钮点下去与选默认项等价。
-		if len(f.Options) <= 6 && (ctl.Key == "advanced.shadow" || ctl.Key == "hoverShadow") {
+		if len(f.Options) <= 7 && (ctl.Key == "advanced.shadow" || ctl.Key == "hoverShadow") {
 			// 阴影以两行小样展示，额外一格留给清除操作。
 			f.UI = "segment"
 		} else if segmentPlan(f.Options, f.SegmentDefault) && !preferSelect(ctl.Key) {

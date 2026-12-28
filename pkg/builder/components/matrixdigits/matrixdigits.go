@@ -58,6 +58,12 @@ func (c *Component) Palette() core.PaletteMeta { return Widget.Palette() }
 type Props struct {
 	Readings string `json:"readings,omitempty" ct:"textarea,maxlen=240,sec=content,label=点阵读数(每行一条，支持数字/字母/:.%+-)" l10n:"-"`
 
+	Source string `json:"source,omitempty" ct:"select,=自定义读数,readings=自定义读数,clock=实时电子钟,default=,sec=content,label=数据来源" l10n:"-"`
+
+	Timezone string `json:"timezone,omitempty" ct:"text,maxlen=60,sec=content,label=时区(IANA),placeholder=如 Asia/Shanghai（留空用访客本地）,showif=source:clock" l10n:"-"`
+
+	ClockFormat string `json:"clockFormat,omitempty" ct:"select,=时:分:秒(24h),hhmm=时:分(24h),default=,sec=content,label=时间格式,showif=source:clock" l10n:"-"`
+
 	Caption string `json:"caption,omitempty" ct:"text,maxlen=80,sec=content,label=底部说明" l10n:"plain"`
 
 	IntervalMs int `json:"intervalMs,omitempty" ct:"int,min=1000,max=15000,sec=content,label=自动切换间隔(ms)"`
@@ -88,16 +94,37 @@ func parseReadings(raw string) []string {
 }
 
 func validateExtra(p *Props, nodeID string) error {
-	readings := parseReadings(p.Readings)
-	if len(readings) == 0 {
-		return fmt.Errorf("%w: 点阵数字屏至少需要 1 条读数", core.ErrIncompleteNode)
+	src := strings.TrimSpace(p.Source)
+	switch src {
+	case "", "readings", "clock":
+	default:
+		return fmt.Errorf("无效的数据来源: %q", p.Source)
 	}
-	if len(readings) > maxReadings {
-		return fmt.Errorf("点阵数字屏最多 %d 条读数", maxReadings)
-	}
-	for i, r := range readings {
-		if len([]rune(r)) > 10 {
-			return fmt.Errorf("第 %d 条读数 %q 超过 10 个字符上限", i+1, r)
+	if src == "clock" {
+		if tz := strings.TrimSpace(p.Timezone); tz != "" {
+			for _, r := range tz {
+				if !(r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '_' || r == '/' || r == '+' || r == '-' || r == '.') {
+					return fmt.Errorf("无效的时区标识: %q", p.Timezone)
+				}
+			}
+		}
+		switch strings.TrimSpace(p.ClockFormat) {
+		case "", "hhmm":
+		default:
+			return fmt.Errorf("无效的时间格式: %q", p.ClockFormat)
+		}
+	} else {
+		readings := parseReadings(p.Readings)
+		if len(readings) == 0 {
+			return fmt.Errorf("%w: 点阵数字屏至少需要 1 条读数", core.ErrIncompleteNode)
+		}
+		if len(readings) > maxReadings {
+			return fmt.Errorf("点阵数字屏最多 %d 条读数", maxReadings)
+		}
+		for i, r := range readings {
+			if len([]rune(r)) > 10 {
+				return fmt.Errorf("第 %d 条读数 %q 超过 10 个字符上限", i+1, r)
+			}
 		}
 	}
 	switch strings.TrimSpace(p.DotSize) {

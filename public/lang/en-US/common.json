@@ -915,6 +915,22 @@
       "remark": "admin product bulk writes"
     },
     {
+      "key": "auPlay",
+      "value": "Play or pause audio",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/audio/audio.html"
+    },
+    {
+      "key": "auSeek",
+      "value": "Seek playback position",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/audio/audio.html"
+    },
+    {
       "key": "bulkIdsTooMany",
       "value": "At most %s items can be operated at once; %s selected, please split into batches.",
       "scope": "response",
@@ -1497,6 +1513,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "表单提交时间"
+    },
+    {
+      "key": "galleryAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/gallery/gallery.html"
+    },
+    {
+      "key": "galleryFilter",
+      "value": "Filter gallery",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/gallery/gallery.html"
     },
     {
       "key": "gologin",
@@ -3433,6 +3465,22 @@
       "httpCode": 0,
       "category": "",
       "remark": "visitor theme toggle"
+    },
+    {
+      "key": "thmScrollBar",
+      "value": "Top scroll progress bar",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "theme settings"
+    },
+    {
+      "key": "thmScrollTopBar",
+      "value": "Top gradient bar",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "theme settings"
     },
     {
       "key": "uacEmailNotify",
@@ -8513,8 +8561,40 @@
       "remark": "editor UI text"
     },
     {
+      "key": "wbFlowCopy",
+      "value": "Copy text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowCopyLbl",
+      "value": "Text to copy",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowCopyPh",
+      "value": "e.g. #FF5C8A or email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbFlowCreate",
       "value": "＋ New dialog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowDefToast",
+      "value": "Copied",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -8681,6 +8761,14 @@
       "remark": "editor UI text"
     },
     {
+      "key": "wbFlowNeedCopy",
+      "value": "{at}: enter text to copy",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbFlowNeedIf",
       "value": "Add a condition before adding an else action.",
       "scope": "admin_ui",
@@ -8699,6 +8787,14 @@
     {
       "key": "wbFlowNeedText",
       "value": "{at}: Choose a heading, plain text, or a button with text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowNeedToast",
+      "value": "{at}: enter toast message",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -8883,6 +8979,30 @@
     {
       "key": "wbFlowTitle",
       "value": "Please confirm",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowToast",
+      "value": "Show toast",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowToastLbl",
+      "value": "Toast message",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowToastPh",
+      "value": "e.g. Copied to clipboard",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -9679,6 +9799,30 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "history panel: empty state"
+    },
+    {
+      "key": "wbHoverHardLift",
+      "value": "Hard shadow lift",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbHoverReset",
+      "value": "Straighten on hover",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbHoverTint",
+      "value": "Hover tint color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbIns001",

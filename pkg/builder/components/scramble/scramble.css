@@ -17,7 +17,23 @@
   cursor: pointer;
 }
 & .sky-scr-text {
-  display: inline;
+  display: inline-block;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
+}
+&[data-scramble-mode="roll"] {
+  overflow: hidden;
+}
+& .sky-scr-text.is-roll-out {
+  opacity: 0;
+  transform: translateY(-75%);
+}
+& .sky-scr-text.is-roll-in {
+  opacity: 0;
+  transform: translateY(75%);
+  transition: none;
+}
+& .sky-scr-text.is-fade-out {
+  opacity: 0;
 }
 & .sky-scr-glyph {
   color: var(--scr-accent);

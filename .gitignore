@@ -292,6 +292,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/components/articlelist/assets/enhance.js
 /pkg/builder/components/articletags/assets/enhance.js
 /pkg/builder/components/articletoc/assets/enhance.js
+/pkg/builder/components/audio/assets/enhance.js
 /pkg/builder/components/balancepoll/assets/enhance.js
 /pkg/builder/components/bottomsheet/assets/enhance.js
 /pkg/builder/components/button/assets/enhance.js
@@ -316,6 +317,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/components/filterchips/assets/enhance.js
 /pkg/builder/components/form/assets/enhance.js
 /pkg/builder/components/gallery/assets/enhance-carousel.js
+/pkg/builder/components/gallery/assets/enhance-filter.js
 /pkg/builder/components/gallery/assets/enhance-lightbox.js
 /pkg/builder/components/genevapager/assets/enhance.js
 /pkg/builder/components/glassmetrics/assets/enhance.js

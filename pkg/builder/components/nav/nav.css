@@ -45,6 +45,24 @@
   color: {{activeColor}};
 }
 
+@if scrollSpy
+& .sky-nav-item.is-spy-active > a {
+  color: {{activeColor}};
+}
+@endif
+
+@if activePill
+& .sky-nav-item > a {
+  border-radius: var(--sky-radius-pill, 9999px);
+  padding: 6px 14px;
+  transition: color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
+}
+& .sky-nav-item.is-current > a, & .sky-nav-item.is-spy-active > a {
+  background: var(--sky-c-text, #111827);
+  color: var(--sky-c-bg, #fff);
+}
+@endif
+
 & .sky-nav-sub-item.is-current > a {
   color: {{activeColor}};
 }

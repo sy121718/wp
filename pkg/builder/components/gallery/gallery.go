@@ -17,6 +17,9 @@ var enhanceCarouselJS string
 //go:embed assets/enhance-lightbox.js
 var enhanceLightboxJS string
 
+//go:embed assets/enhance-filter.js
+var enhanceFilterJS string
+
 const Type = "core.gallery"
 
 const (
@@ -45,9 +48,10 @@ type Item struct {
 	ID string `json:"id,omitempty" l10n:"-"`
 
 	URL     string `json:"url" ct:"media" l10n:"-"`
-	Alt     string `json:"alt,omitempty" l10n:"plain"`
-	Caption string `json:"caption,omitempty" l10n:"plain"`
-	Link    string `json:"link,omitempty" l10n:"-"`
+	Alt      string `json:"alt,omitempty" l10n:"plain"`
+	Caption  string `json:"caption,omitempty" l10n:"plain"`
+	Category string `json:"category,omitempty" ct:"text,maxlen=40,sec=content,label=分类标签" l10n:"plain"`
+	Link     string `json:"link,omitempty" l10n:"-"`
 
 	Loading string `json:"loading,omitempty" ct:"select,=继承组件,on=开启懒加载,off=关闭懒加载,default=,sec=content,label=单图加载" l10n:"-"`
 
@@ -103,6 +107,10 @@ type Props struct {
 	Binding *Binding `json:"binding,omitempty" ct:"group"`
 
 	Mode string `json:"mode,omitempty" ct:"select,grid=网格,carousel=轮播,default=grid,sec=content,label=展示模式" l10n:"-"`
+
+	ShowFilter bool `json:"showFilter,omitempty" ct:"bool,sec=content,label=显示分类筛选栏,showif=mode:grid"`
+
+	CardStyle string `json:"cardStyle,omitempty" ct:"select,=标准,polaroid=拍立得拼贴,editorial=错落拼贴,default=,sec=style,label=画廊风格,showif=mode:grid" l10n:"-"`
 
 	Grid Grid `json:"grid,omitempty" ct:"group"`
 
@@ -217,6 +225,11 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	if p.Hover.Duration != "" && !core.IsSafeCSSValue(p.Hover.Duration) {
 		return fmt.Errorf("无效的过渡时长: %q", p.Hover.Duration)
 	}
+	switch strings.TrimSpace(p.CardStyle) {
+	case "", "polaroid", "editorial":
+	default:
+		return fmt.Errorf("无效的画廊风格: %q", p.CardStyle)
+	}
 	if p.ClickAction == ClickLink && p.DefaultLink == "" {
 		return fmt.Errorf("链接动作必须提供默认链接")
 	}
@@ -314,6 +327,9 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"hasOverlay":   core.BoolVar(p.Hover.Overlay != ""),
 		"overlayColor": overlayColor,
 		"captionHover": core.BoolVar(p.CaptionMode == CaptionHover),
+		"showFilter":   core.BoolVar(p.ShowFilter && p.Mode == LayoutGrid),
+		"isPolaroid":   core.BoolVar(p.Mode == LayoutGrid && p.CardStyle == "polaroid"),
+		"isEditorial":  core.BoolVar(p.Mode == LayoutGrid && p.CardStyle == "editorial"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, galleryCSS, vars); err != nil {
 		core.ReportCSSCompileFailure("gallery", err)
@@ -360,6 +376,13 @@ func init() {
 		Fns:           []string{"initLightboxes"},
 		Feats:         []string{"data-lightbox"},
 		Source:        enhanceLightboxJS,
+		DeferViewport: true,
+	})
+
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:           []string{"initGalleryFilters"},
+		Feats:         []string{"data-gallery-filter"},
+		Source:        enhanceFilterJS,
 		DeferViewport: true,
 	})
 }

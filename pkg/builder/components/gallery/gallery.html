@@ -1,6 +1,14 @@
 {{ import "/ui/image_loading.html" -}}
 {{ if .V.Visible -}}
-    <div class="{{ .Classes }}">
+    <div class="{{ .Classes }}"{{ if .V.CardStyle }} data-gal-style="{{ .V.CardStyle }}"{{ end }}>
+    {{- if .V.ShowFilter -}}
+        <div class="sky-gal-filters" data-gallery-filter role="group" t:aria-label="galleryFilter|画廊分类筛选">
+            <button type="button" class="sky-gal-chip is-active" data-gal-filter-btn="*" aria-pressed="true">{{ t("galleryAll", "全部") }} <span class="sky-gal-count">{{ .V.TotalCount }}</span></button>
+            {{- range _, cat := .V.FilterCats -}}
+                <button type="button" class="sky-gal-chip" data-gal-filter-btn="{{ cat.Name }}" aria-pressed="false">{{ cat.Name }} <span class="sky-gal-count">{{ cat.Count }}</span></button>
+            {{- end -}}
+        </div>
+    {{- end -}}
     {{- if .V.IsCarousel -}}
         <div class="gallery-carousel" {{ unsafe(.V.CarouselAttr) }}><div class="gallery-track">
     {{- end }}
@@ -9,14 +17,14 @@
             <div class="gallery-slide"{{ if item.AnchorID }} id="{{ item.AnchorID }}"{{ end }}>
         {{- end }}
         {{- if item.HasFigure -}}
-            <figure>
+            <figure{{ if item.Category }} data-gal-cat="{{ item.Category }}"{{ end }}{{ if item.EditorialSpan }} data-gal-span="{{ item.EditorialSpan }}"{{ end }}>
         {{- end }}
         {{- if item.IsLightbox -}}
-            <a :href="item.URL" data-lightbox="sky-g-" t:data-close-label="siteCloseImage|关闭图片预览">
+            <a :href="item.URL" data-lightbox="sky-g-" t:data-close-label="siteCloseImage|关闭图片预览"{{ if !item.HasFigure && item.Category }} data-gal-cat="{{ item.Category }}"{{ end }}{{ if !item.HasFigure && item.EditorialSpan }} data-gal-span="{{ item.EditorialSpan }}"{{ end }}>
         {{- else if item.IsLink -}}
-            <a :href="item.Href">
+            <a :href="item.Href"{{ if !item.HasFigure && item.Category }} data-gal-cat="{{ item.Category }}"{{ end }}{{ if !item.HasFigure && item.EditorialSpan }} data-gal-span="{{ item.EditorialSpan }}"{{ end }}>
         {{- end -}}
-        <img class="{{ classList("gi", item.Class) }}" :src="item.URL" {{yield imageLoading(image=item)}} decoding="async" alt="{{ item.Alt }}">
+        <img class="{{ classList("gi", item.Class) }}" :src="item.URL" {{yield imageLoading(image=item)}} decoding="async" alt="{{ item.Alt }}"{{ if !item.HasFigure && !item.IsLightbox && !item.IsLink && item.Category }} data-gal-cat="{{ item.Category }}"{{ end }}{{ if !item.HasFigure && !item.IsLightbox && !item.IsLink && item.EditorialSpan }} data-gal-span="{{ item.EditorialSpan }}"{{ end }}>
         {{- if item.IsLightbox || item.IsLink -}}
             </a>
         {{- end }}

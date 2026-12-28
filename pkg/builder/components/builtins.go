@@ -14,6 +14,7 @@ import (
 	_ "go_wp/pkg/builder/components/articlelist"
 	_ "go_wp/pkg/builder/components/articletags"
 	_ "go_wp/pkg/builder/components/articletoc"
+	_ "go_wp/pkg/builder/components/audio"
 	_ "go_wp/pkg/builder/components/avatarstack"
 	_ "go_wp/pkg/builder/components/badge"
 	_ "go_wp/pkg/builder/components/balancepoll"
