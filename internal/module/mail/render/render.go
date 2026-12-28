@@ -2,6 +2,10 @@
 package mailrender
 
 import (
+	"errors"
+
+	"golang.org/x/net/http/httpguts"
+
 	maildto "go_wp/internal/module/mail/dto"
 	"go_wp/internal/templates"
 )
@@ -46,10 +50,28 @@ func (Renderer) TemplateNodeInner(view maildto.TemplateNodeInnerView) (string, e
 
 // TestMessage 渲染测试邮件的指定分部（subject / text / html）。
 func (Renderer) TestMessage(lang, part string) (string, error) {
-	return templates.RenderFragmentForLang("mail_test_message", lang, struct{ Part string }{part})
+	if part == "html" {
+		return templates.RenderFragmentForLang("mail_test_message.html", lang, nil)
+	}
+	return renderTextPart("mail_test_message.txt", lang, part, struct{ Part string }{part})
 }
 
 // FormNotice 渲染表单收件通知的主题或正文。
 func (Renderer) FormNotice(lang string, view maildto.FormNoticeView) (string, error) {
-	return templates.RenderFragmentForLang("mail_form_notice", lang, view)
+	return renderTextPart("mail_form_notice.txt", lang, view.Part, view)
+}
+
+// 主题是单行邮件头，正文保留用户输入的换行。发送前统一检查已插值的最终主题。
+func renderTextPart(name, lang, part string, data any) (string, error) {
+	if part != "subject" && part != "text" {
+		return "", errors.New("无效的邮件纯文本分部")
+	}
+	body, err := templates.RenderFragmentForLang(name, lang, data)
+	if err != nil {
+		return "", err
+	}
+	if part == "subject" && !httpguts.ValidHeaderFieldValue(body) {
+		return "", errors.New("邮件主题包含非法控制字符")
+	}
+	return body, nil
 }

@@ -1,0 +1,10 @@
+{* 邮件客户端可能移除 style 标签，以下各区块直接在发信时内联完整 CSS 声明。 *}
+{{block mailBody()}}margin:0;padding:0;background-color:#ffffff;{{end}}
+{{block mailAction()}}display:inline-block;padding:12px 24px;border-radius:4px;background-color:#2f6fed;color:#ffffff;text-decoration:none;{{end}}
+{{block mailDivider()}}border-top:1px solid #e3e6ec;font-size:0;line-height:0;{{end}}
+{{block mailFooter()}}padding:16px 24px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:12px;line-height:1.6;color:#8a8f98;border-top:1px solid #eceff3;{{end}}
+{{block mailFooterLink()}}color:#8a8f98;text-decoration:underline;{{end}}
+{{block mailProductCard()}}margin:12px 0;border:1px solid #eceff3;border-radius:10px{{end}}
+{{block mailProductTitle()}}color:#1f2328;font-weight:600;text-decoration:none{{end}}
+{{block mailProductPrice()}}margin-top:6px;color:#c0392b;font-weight:600{{end}}
+{{block mailTestNote()}}color:#888;font-size:13px{{end}}

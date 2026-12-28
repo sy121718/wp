@@ -1,0 +1,5 @@
+{{if .Part == "subject" -}}
+{{ t("mlTestMailSubj", "go_wp 邮件配置测试") }}
+{{- else -}}
+{{ t("mlTestMailText", "邮件配置连通性测试\n\n如果你看到这封邮件，说明发信账号的配置可用：\n- SMTP 连接与认证通过\n- 中文主题编码正常\n- 纯文本正文正常\n\n本邮件由后台「测试发送」触发。") }}
+{{- end -}}

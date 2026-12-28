@@ -44,18 +44,30 @@ func TestReleaseLoaderResolvesTemplateReferences(t *testing.T) {
 	}
 	shell := jettest.New(jetpkg.NewJetSetFromLoader(loader))
 	// 邮件和导航的 Jet 片段走独立加载器，扩展名补全和相对路径都不同。
-	set, err := fragmentTemplateSet()
+	htmlSet, err := fragmentTemplateSet()
 	if err != nil {
 		t.Fatal(err)
 	}
-	fragments := jettest.New(set)
-	standalone, err := fs.Glob(fragmentsFS, "fragments/*.html")
+	textSet, err := textFragmentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fragments, textFragments := jettest.New(htmlSet), jettest.New(textSet)
+	standalone, err := fs.Glob(fragmentsFS, "fragments/*")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, file := range standalone {
-		if err := fragments.Check(strings.TrimPrefix(file, "fragments/"), jettest.Context{}); err != nil {
+		checker, other := fragments, textSet
+		if strings.HasSuffix(file, ".txt") {
+			checker, other = textFragments, htmlSet
+		}
+		name := strings.TrimPrefix(file, "fragments/")
+		if err := checker.Check(name, jettest.Context{}); err != nil {
 			t.Errorf("%s：%v", file, err)
+		}
+		if _, err := other.GetTemplate(name); err == nil {
+			t.Errorf("%s 被错误的渲染器加载", file)
 		}
 	}
 	files := embeddedTemplateKeys(t)

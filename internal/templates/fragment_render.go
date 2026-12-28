@@ -13,43 +13,29 @@ import (
 	jetpkg "go_wp/pkg/view/jet"
 )
 
-//go:embed fragments/*.html
+//go:embed fragments/*.html fragments/*.txt
 var fragmentsFS embed.FS
 
+// 两种片段按扩展名隔离，纯文本引擎不能加载或导入 HTML，正文不经过实体解码。
 var (
-	fragmentSetOnce sync.Once
-	fragmentSet     *jet.Set
-	fragmentSetErr  error
+	fragmentTemplateSet = sync.OnceValues(func() (*jet.Set, error) {
+		return newFragmentSet("*.html")
+	})
+	textFragmentSet = sync.OnceValues(func() (*jet.Set, error) {
+		return newFragmentSet("*.txt", jet.WithSafeWriter(nil))
+	})
 )
 
-func fragmentTemplateSet() (*jet.Set, error) {
-	fragmentSetOnce.Do(func() {
-		loader, err := newFragmentLoader()
-		if err != nil {
-			fragmentSetErr = err
-			return
-		}
-		fragmentSet = jetpkg.NewJetSetFromLoader(loader)
-	})
-	return fragmentSet, fragmentSetErr
-}
-
-func newFragmentLoader() (*jetpkg.FSLoader, error) {
+func newFragmentSet(pattern string, opts ...jet.Option) (*jet.Set, error) {
 	sub, err := fs.Sub(fragmentsFS, "fragments")
 	if err != nil {
 		return nil, err
 	}
-	entries, err := fs.ReadDir(sub, ".")
+	files, err := fs.Glob(sub, pattern)
 	if err != nil {
 		return nil, err
 	}
-	files := make([]string, 0, len(entries))
-	for _, e := range entries {
-		if !e.IsDir() {
-			files = append(files, e.Name())
-		}
-	}
-	return jetpkg.NewFSLoader(sub, files), nil
+	return jetpkg.NewJetSetFromLoader(jetpkg.NewFSLoader(sub, files), opts...), nil
 }
 
 // RenderFragment 渲染不依赖请求语言的独立输出。
@@ -80,7 +66,11 @@ func RenderFragmentForLang(name, lang string, data any) (string, error) {
 }
 
 func renderFragment(name string, data any, vars jet.VarMap) (string, error) {
-	set, err := fragmentTemplateSet()
+	load := fragmentTemplateSet
+	if strings.HasSuffix(name, ".txt") {
+		load = textFragmentSet
+	}
+	set, err := load()
 	if err != nil {
 		return "", err
 	}

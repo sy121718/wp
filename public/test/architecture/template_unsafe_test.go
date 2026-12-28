@@ -27,7 +27,7 @@ func TestTemplateNoUnapprovedUnsafe(t *testing.T) {
 		"internal/templates/fragments/mail_template_block.html":      4,  // 受控邮件块组装 HTML
 		"internal/templates/fragments/mail_template_document.html":   1,  // 受控邮件外框 HTML
 		"internal/templates/fragments/mail_template_node_inner.html": 4,  // 受控邮件节点 HTML
-		"internal/templates/fragments/mail_test_message.html":        3,  // 邮件配置测试纯文本/HTML
+		"internal/templates/fragments/mail_test_message.html":        1,  // 邮件配置测试 HTML
 		"internal/templates/fragments/media_export_readme.html":      10, // ZIP 内纯文本 README
 		"internal/templates/fragments/workbench_editor_bridge.html":  1,  // 服务端转义后 JS 编辑器桥片段
 	}
@@ -49,7 +49,7 @@ func TestTemplateNoUnapprovedUnsafe(t *testing.T) {
 			if d.IsDir() {
 				return nil
 			}
-			if !strings.HasSuffix(path, ".html") {
+			if !strings.HasSuffix(path, ".html") && !strings.HasSuffix(path, ".txt") {
 				return nil
 			}
 			rel, rerr := filepath.Rel(root, path)
