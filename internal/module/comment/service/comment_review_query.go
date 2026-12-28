@@ -66,3 +66,28 @@ func parseCommentInt64IDs(rawIDs []string) ([]int64, error) {
 	}
 	return ids, nil
 }
+
+func ReviewStatuses() []commentdto.CommentOptionResp {
+	statuses := commentenums.Statuses()
+	out := make([]commentdto.CommentOptionResp, 0, len(statuses))
+	for _, status := range statuses {
+		pair := commentenums.StatusLabel(status)
+		out = append(out, commentdto.CommentOptionResp{Value: status, LabelKey: pair.Key, LabelFallb: pair.Fallback})
+	}
+	return out
+}
+
+// ReviewRows 与筛选选项共用一次读取的实体注册表。
+func ReviewRows(types []commentdto.EntityType, items []commentdto.AdminItem) []commentdto.ReviewRow {
+	labels := make(map[string]commentdto.EntityType, len(types))
+	for _, entity := range types {
+		labels[entity.Type] = entity
+	}
+	rows := make([]commentdto.ReviewRow, 0, len(items))
+	for _, item := range items {
+		entity := labels[item.EntityType]
+		pair := commentenums.StatusLabel(item.Status)
+		rows = append(rows, commentdto.ReviewRow{AdminItem: item, EntityKey: entity.Key, EntityLabel: utils.FirstNonEmpty(entity.Fallback, item.EntityType), StatusKey: pair.Key, StatusFallb: pair.Fallback})
+	}
+	return rows
+}

@@ -67,6 +67,12 @@ type CommentOptionResp struct {
 	LabelFallb string
 }
 
+type ReviewRow struct {
+	AdminItem
+	EntityKey, EntityLabel string
+	StatusKey, StatusFallb string
+}
+
 type AdminItem struct {
 	CanApprove       bool `json:"-"`
 	CanReject        bool `json:"-"`
@@ -115,7 +121,6 @@ type EntityType struct {
 
 	// Key 是文案词条 key，Fallback 是缺词兜底。
 	// 后端只交事实，成品译文由调用方（模板）按请求语言取。
-	Key string
-
-	Label string
+	Key      string
+	Fallback string
 }

@@ -87,7 +87,7 @@ func (s *Service) IsRegisteredEntityType(entityType string) bool {
 func (s *Service) EntityTypeLabels() []commentdto.EntityType {
 	out := make([]commentdto.EntityType, 0, len(s.entityTypes))
 	for _, et := range s.entityTypes {
-		out = append(out, commentdto.EntityType{Type: et.Type, Key: et.Label.Key, Label: et.Label.Fallback})
+		out = append(out, commentdto.EntityType{Type: et.Type, Key: et.Label.Key, Fallback: et.Label.Fallback})
 	}
 	return out
 }

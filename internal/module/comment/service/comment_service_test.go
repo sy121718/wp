@@ -240,7 +240,7 @@ func TestEntityTypeLabelsUseOwnerDeclaredLabel(t *testing.T) {
 	if len(labels) != 2 {
 		t.Fatalf("应有两个已注册类型，实际 %d", len(labels))
 	}
-	if labels[0].Type != "article" || labels[0].Key != "artsHeading" || labels[0].Label != "文章" {
+	if labels[0].Type != "article" || labels[0].Key != "artsHeading" || labels[0].Fallback != "文章" {
 		t.Fatalf("第一个类型应返回拥有者声明的词条 key 与兜底，实际 %+v", labels[0])
 	}
 }

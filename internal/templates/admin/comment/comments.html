@@ -26,7 +26,7 @@
         </select>
         <select x-multiselect multiple name="entityType" :value="(.FilterEntityTypes ?? nil)" id="cm-f-entity" t:label="cmtEntityType|实体类型" t:placeholder="cmtFilterAll|全部">
             {{range _, o := .EntityOptions}}
-            <option :value="o.Value">{{o.LabelKey != "" ? t(o.LabelKey, o.LabelFallb) : o.LabelFallb}}</option>
+            <option :value="o.Type">{{t(o.Key, o.Fallback)}}</option>
             {{end}}
         </select>
         <input x-search type="search" class="form-input" id="cm-f-keyword" name="keyword" :value=".FilterKeyword" t:placeholder="cmtFilterKeyw|关键词" t:label="cmtFilterKeyw|关键词">

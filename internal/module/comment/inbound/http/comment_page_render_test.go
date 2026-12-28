@@ -3,8 +3,6 @@ package commenthttp
 import (
 	"context"
 	"errors"
-	pageview "go_wp/pkg/view"
-	text "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -16,13 +14,16 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
 	"go_wp/pkg/utils"
+	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
 
 type stubCommentSvc struct {
-	res   *commentdto.AdminListResp
-	err   error
-	types []commentdto.EntityType
+	labelReads int
+	res        *commentdto.AdminListResp
+	err        error
+	types      []commentdto.EntityType
 }
 
 func (s *stubCommentSvc) ListApproved(context.Context, *commentdto.ListReq) (*commentdto.ListResp, error) {
@@ -42,11 +43,8 @@ func (s *stubCommentSvc) Review(context.Context, *commentdto.ReviewReq) (*commen
 }
 
 func (s *stubCommentSvc) EntityTypeLabels() []commentdto.EntityType {
-	out := make([]commentdto.EntityType, 0, len(s.types))
-	for _, t := range s.types {
-		out = append(out, commentdto.EntityType{Type: t.Type, Key: t.Key, Label: t.Label})
-	}
-	return out
+	s.labelReads++
+	return append([]commentdto.EntityType(nil), s.types...)
 }
 
 func (s *stubCommentSvc) IsRegisteredEntityType(string) bool { return true }
@@ -101,8 +99,8 @@ func thCount(body string) int {
 func pageFixture() *stubCommentSvc {
 	return &stubCommentSvc{
 		types: []commentdto.EntityType{
-			{Type: "article", Key: "artsHeading", Label: "文章"},
-			{Type: "product", Key: "trTypeProd", Label: "商品"},
+			{Type: "article", Key: "artsHeading", Fallback: "文章"},
+			{Type: "product", Key: "trTypeProd", Fallback: "商品"},
 		},
 		res: &commentdto.AdminListResp{
 			Total: 1, Page: 1, PageSize: 20,
@@ -130,7 +128,11 @@ func TestCommentSelectionsFollowQuery(t *testing.T) {
 }
 
 func TestCommentsPageRendersRows(t *testing.T) {
-	body := renderCommentsPage(t, pageFixture(), stubProjects{list: []projectdto.ProjectResp{{ID: "p-1", Name: "演示站"}}}, "", true)
+	svc := pageFixture()
+	body := renderCommentsPage(t, svc, stubProjects{list: []projectdto.ProjectResp{{ID: "p-1", Name: "演示站"}}}, "", true)
+	if svc.labelReads != 1 {
+		t.Fatalf("实体注册表读取 %d 次", svc.labelReads)
+	}
 	if strings.Contains(body, "/admin/comments/review") {
 		t.Fatal("页面仍含旧表单写入口")
 	}
