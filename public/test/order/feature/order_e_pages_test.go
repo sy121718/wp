@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -71,6 +72,72 @@ func TestOrderOverviewKeepsSettledAndEstimatedSeparate(t *testing.T) {
 			t.Fatalf("预估清单只应含未完结订单，出现 %d", row.OrderID)
 		}
 	}
+}
+
+func TestOrderOverviewAppliesFiltersAcrossPeriods(t *testing.T) {
+	f := newOrderFixture(t)
+	ctx := context.Background()
+	_, vid := f.addProduct(t, "概览筛选", 80, 10)
+	// 历史订单跨月完结，结算按完结时间，趋势按下单时间。
+	for _, row := range []struct {
+		pay, attribution, created string
+		settled                   bool
+	}{
+		{"card", `{"utm":{"source":"ad"}}`, "2023-01-31T01:00:00Z", true},
+		{"cash", `{"utm":{"source":"store"}}`, "2023-02-01T01:00:00Z", false},
+	} {
+		order, err := f.orders.CreateOrder(ctx, f.createBaseReq(vid, 1))
+		if err != nil {
+			t.Fatal(err)
+		}
+		updates := map[string]any{"payment_method": row.pay, "attribution": row.attribution, "create_time": row.created, "status": "paid"}
+		if row.settled {
+			updates["status"] = "completed"
+			updates["completed_at"] = "2023-02-01T03:00:00Z"
+			updates["frozen_at"] = "2023-02-01T03:00:00Z"
+		}
+		if err := f.db.Table("orders").Where("id = ?", order.ID).Updates(updates).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []struct {
+		pay, source         string
+		settled, open, prev int64
+	}{
+		{"card", "", 1, 0, 0}, {"", "ad", 1, 0, 0}, {"cash", "store", 0, 1, 0}, {"cash", "ad", 0, 0, 0}, {"", "", 1, 1, 1},
+	} {
+		got, err := f.orders.OrderOverview(ctx, f.projectID, "", "2023-02-01", "day", c.pay, c.source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var trend, prev int64
+		for _, pt := range got.TrendPoints {
+			trend += pt.Units
+			prev += pt.PrevUnits
+		}
+		if got.From != "2023-02-01" || got.SettledUnits != c.settled || got.SettledOrderCount != c.settled || got.EstimatedUnits != c.open || got.EstimatedOrderCount != c.open || trend != c.open || prev != c.prev {
+			t.Fatalf("筛选 %+v，起始日 %s，已结算 %d 单 %d 件，预估 %d 单 %d 件，趋势本期 %d 上期 %d", c, got.From, got.SettledOrderCount, got.SettledUnits, got.EstimatedOrderCount, got.EstimatedUnits, trend, prev)
+		}
+	}
+}
+
+func TestOrderOverviewIncludesAllMatchingOrders(t *testing.T) {
+	f := newOrderFixture(t)
+	rows := make([]map[string]any, 2001)
+	for i := range rows {
+		rows[i] = map[string]any{"project_id": f.projectID, "order_no": fmt.Sprintf("OV-%04d", i), "status": "paid", "base_total": 100, "payment_method": "card", "create_time": "2023-03-01T12:00:00Z"}
+	}
+	if err := f.db.Table("orders").CreateInBatches(&rows, 500).Error; err != nil {
+		t.Fatal(err)
+	}
+	got, err := f.orders.OrderOverview(context.Background(), f.projectID, "2023-03-01", "2023-03-01", "day", "card", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.EstimatedOrderCount != 2001 || got.EstimatedRevenue != 200100 {
+		t.Fatalf("预估被截断，实际 %d 单 %d 分", got.EstimatedOrderCount, got.EstimatedRevenue)
+	}
+
 }
 
 // 阶段 E：商品概览按订单行快照聚合；已结算与未完结两组不相加，四个维度各自出数据。

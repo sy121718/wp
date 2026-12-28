@@ -35,7 +35,9 @@ func overviewRange(fromRaw, toRaw string) (string, string) {
 		toRaw = now.Format("2006-01-02")
 	}
 	if fromRaw == "" {
-		fromRaw = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC).Format("2006-01-02")
+		if end, ok := parseDay(toRaw); ok {
+			fromRaw = end.AddDate(0, 0, 1-end.Day()).Format(utils.LayoutDay)
+		}
 	}
 	return fromRaw, toRaw
 }
@@ -53,7 +55,7 @@ func (s *Service) OrderOverview(ctx context.Context, projectID, fromRaw, toRaw, 
 		return nil, rerr
 	}
 	filter := ordermodel.OrderOverviewFilter{PaymentMethod: paymentMethod, UTMSource: utmSource}
-	open, oerr := s.orders.OverviewOrders(ctx, pid, from, to, false, 2000, filter)
+	open, oerr := s.orders.OverviewOrders(ctx, pid, from, to, false, filter)
 	if oerr != nil {
 		return nil, oerr
 	}
@@ -61,8 +63,9 @@ func (s *Service) OrderOverview(ctx context.Context, projectID, fromRaw, toRaw, 
 		SelectedProject: pid, From: fromRaw, To: toRaw, Currency: orderCurrency(),
 		FilterPayment: strings.TrimSpace(paymentMethod), FilterSource: strings.TrimSpace(utmSource),
 	}
-	if pays, srcs, oerr := s.orders.OverviewFilterOptions(ctx, pid); oerr == nil {
-		out.PaymentOptions, out.SourceOptions = pays, srcs
+	out.PaymentOptions, out.SourceOptions, err = s.orders.OverviewFilterOptions(ctx, pid)
+	if err != nil {
+		return nil, err
 	}
 	out.Settlement, err = s.settlementSummaryWith(ctx, pid, fromRaw, toRaw, grain, filter)
 	if err != nil {
@@ -71,34 +74,39 @@ func (s *Service) OrderOverview(ctx context.Context, projectID, fromRaw, toRaw, 
 	out.SettledOrderCount, out.SettledRevenue, out.SettledProfit = out.Settlement.Total.Orders, out.Settlement.Total.Revenue, out.Settlement.Total.Profit
 	out.MarginPct = percentOf(out.SettledProfit, out.SettledRevenue)
 	// 销量（件）取订单行口径：已结算来自完结冻结单，预估来自其余在途单。
-	if prodRows, perr := s.orders.ProductSalesByRange(ctx, pid, from, to, productOverviewMaxRows); perr == nil {
-		for _, r := range prodRows {
-			out.SettledUnits += r.SettledUnits
-			out.EstimatedUnits += r.OpenUnits
-		}
+	out.SettledUnits, err = s.orders.SettledOverviewUnits(ctx, pid, from, to, filter)
+	if err != nil {
+		return nil, err
 	}
 	// 环比：上一周期是紧邻当前区间、长度相同的前一段；settlementSummaryWith 接收闭区间末日。
 	prevFrom, prevTo := from.Add(-to.Sub(from)), from
-	if prev, perr := s.settlementSummaryWith(ctx, pid, prevFrom.Format(utils.LayoutDay), prevTo.AddDate(0, 0, -1).Format(utils.LayoutDay), grain, filter); perr == nil && prev != nil {
-		out.SettledRevenueChg = overviewChange(out.SettledRevenue, prev.Total.Revenue)
-		out.SettledProfitChg = overviewChange(out.SettledProfit, prev.Total.Profit)
-		out.SettledOrderCountChg = overviewChange(out.SettledOrderCount, prev.Total.Orders)
+	prev, perr := s.settlementSummaryWith(ctx, pid, prevFrom.Format(utils.LayoutDay), prevTo.AddDate(0, 0, -1).Format(utils.LayoutDay), grain, filter)
+	if perr != nil {
+		return nil, perr
 	}
-	s.batchEstimateOverviewProfits(ctx, pid, open)
+	out.SettledRevenueChg = overviewChange(out.SettledRevenue, prev.Total.Revenue)
+	out.SettledProfitChg = overviewChange(out.SettledProfit, prev.Total.Profit)
+	out.SettledOrderCountChg = overviewChange(out.SettledOrderCount, prev.Total.Orders)
+	out.EstimatedUnits, err = s.batchEstimateOverviewProfits(ctx, pid, from, to, filter, open)
+	if err != nil {
+		return nil, err
+	}
 	var estRevenue, estProfit int64
 	for _, r := range open {
 		estRevenue += overviewRowRevenue(r)
 		estProfit += r.ProfitAmount
 	}
 	out.EstimatedOrderCount, out.EstimatedRevenue, out.EstimatedProfit = int64(len(open)), estRevenue, estProfit
-	if prevOpen, perr := s.orders.OverviewOrders(ctx, pid, prevFrom, prevTo, false, 2000, filter); perr == nil {
-		var prevEstimated int64
-		for _, r := range prevOpen {
-			prevEstimated += overviewRowRevenue(r)
-		}
-		out.EstimatedRevenueChg = overviewChange(out.EstimatedRevenue, prevEstimated)
+	prevOpen, perr := s.orders.OverviewOrders(ctx, pid, prevFrom, prevTo, false, filter)
+	if perr != nil {
+		return nil, perr
 	}
-	out.TrendGrain, out.TrendPoints, err = s.overviewTrends(ctx, pid, from, to)
+	var prevEstimated int64
+	for _, r := range prevOpen {
+		prevEstimated += overviewRowRevenue(r)
+	}
+	out.EstimatedRevenueChg = overviewChange(out.EstimatedRevenue, prevEstimated)
+	out.TrendGrain, out.TrendPoints, err = s.overviewTrends(ctx, pid, from, to, filter)
 	if err != nil {
 		return nil, err
 	}
@@ -123,7 +131,7 @@ func (s *Service) OrderOverviewTab(ctx context.Context, tab, projectID, fromRaw,
 	}
 	switch strings.TrimSpace(tab) {
 	case "waterfall":
-		settled, serr := s.orders.OverviewOrders(ctx, pid, from, to, true, 2000, filter)
+		settled, serr := s.orders.OverviewOrders(ctx, pid, from, to, true, filter)
 		if serr != nil {
 			return nil, serr
 		}
@@ -136,19 +144,24 @@ func (s *Service) OrderOverviewTab(ctx context.Context, tab, projectID, fromRaw,
 		out.ByPayment = breakdownBy(settled, func(r *ordermodel.OrderOverviewRow) string { return r.PaymentMethod }, "oePayAll")
 		out.BySource = breakdownBy(settled, func(r *ordermodel.OrderOverviewRow) string { return r.CreatedVia }, "oeSourceAll")
 	case "risk":
-		settled, serr := s.orders.OverviewOrders(ctx, pid, from, to, true, 2000, filter)
+		settled, serr := s.orders.OverviewOrders(ctx, pid, from, to, true, filter)
 		if serr != nil {
 			return nil, serr
 		}
-		open, oerr := s.orders.OverviewOrders(ctx, pid, from, to, false, 2000, filter)
+		open, oerr := s.orders.OverviewOrders(ctx, pid, from, to, false, filter)
 		if oerr != nil {
 			return nil, oerr
 		}
-		s.batchEstimateOverviewProfits(ctx, pid, open)
+		if _, err = s.batchEstimateOverviewProfits(ctx, pid, from, to, filter, open); err != nil {
+			return nil, err
+		}
 		out.EstimatedOrders = rankByProfit(open, 10)
 		out.LossOrders = lossOrders(settled)
 	case "slow":
-		out.SlowProducts = s.slowProducts(ctx, pid, from, to)
+		out.SlowProducts, err = s.slowProducts(ctx, pid, from, to, filter)
+		if err != nil {
+			return nil, err
+		}
 	}
 	return out, nil
 }
@@ -156,12 +169,7 @@ func (s *Service) OrderOverviewTab(ctx context.Context, tab, projectID, fromRaw,
 // 商品概览可切换的维度（走 GET 参数重新渲染）；商品排行固定按销量。
 var productOverviewDims = map[string]bool{"attr": true, "category": true, "brand": true, "tag": true}
 
-const (
-	// productOverviewMaxRows 是订单概览聚合一次取回的有销量商品行上限。
-	productOverviewMaxRows = 2000
-	// productOverviewRankLimit 是「商品排行」展示条数。
-	productOverviewRankLimit = 10
-)
+const productOverviewRankLimit = 10
 
 // 商品概览默认本周，按日边界与订单行聚合统一使用 UTC。
 func productOverviewWindow(fromRaw, toRaw string, now time.Time) (time.Time, time.Time, error) {
@@ -262,7 +270,7 @@ func (s *Service) ProductOverview(ctx context.Context, projects []projectcontrac
 	if err = s.fillProductInventory(ctx, pid, out); err != nil {
 		return nil, err
 	}
-	out.TrendGrain, out.TrendPoints, err = s.overviewTrends(ctx, pid, from, to)
+	out.TrendGrain, out.TrendPoints, err = s.overviewTrends(ctx, pid, from, to, ordermodel.OrderOverviewFilter{})
 	if err != nil {
 		return nil, err
 	}
@@ -303,12 +311,12 @@ func (s *Service) fillOverviewChanges(ctx context.Context, projectID string,
 }
 
 // 两个窗口长度相同，月桶边界可能相差一个，从末尾对齐补上期数据。
-func (s *Service) overviewTrends(ctx context.Context, projectID string, from, to time.Time) (string, []*orderdto.OverviewSalesTrendPoint, error) {
-	grain, points, err := s.productTrendPoints(ctx, projectID, from, to)
+func (s *Service) overviewTrends(ctx context.Context, projectID string, from, to time.Time, filter ordermodel.OrderOverviewFilter) (string, []*orderdto.OverviewSalesTrendPoint, error) {
+	grain, points, err := s.productTrendPoints(ctx, projectID, from, to, filter)
 	if err != nil || len(points) == 0 {
 		return grain, points, err
 	}
-	_, prevPoints, err := s.productTrendPoints(ctx, projectID, from.Add(-to.Sub(from)), from)
+	_, prevPoints, err := s.productTrendPoints(ctx, projectID, from.Add(-to.Sub(from)), from, filter)
 	if err != nil {
 		return "", nil, err
 	}
@@ -372,9 +380,9 @@ func trendBucketLabel(t time.Time, grain string) string {
 // productTrendPoints 组装销售趋势：缺口补零，点按时间升序。
 // 区间内没有任何订单行时返回 nil（模板显示空态），口径与商品排行同源。
 func (s *Service) productTrendPoints(ctx context.Context, projectID string,
-	from, to time.Time) (string, []*orderdto.OverviewSalesTrendPoint, error) {
+	from, to time.Time, filter ordermodel.OrderOverviewFilter) (string, []*orderdto.OverviewSalesTrendPoint, error) {
 	grain := overviewTrendGrain(from, to)
-	rows, err := s.orders.ProductSalesTrendByRange(ctx, projectID, grain, from, to)
+	rows, err := s.orders.ProductSalesTrendByRange(ctx, projectID, grain, from, to, filter)
 	if err != nil || len(rows) == 0 {
 		return grain, nil, err
 	}
@@ -802,21 +810,15 @@ func overviewRowRevenue(r *ordermodel.OrderOverviewRow) int64 {
 }
 
 // batchEstimateOverviewProfits 一次性批量加载在途订单行与 SKU 加权单位成本，避免概览页循环 N+1。
-func (s *Service) batchEstimateOverviewProfits(ctx context.Context, projectID string, open []*ordermodel.OrderOverviewRow) {
+func (s *Service) batchEstimateOverviewProfits(ctx context.Context, projectID string, from, to time.Time, filter ordermodel.OrderOverviewFilter, open []*ordermodel.OrderOverviewRow) (int64, error) {
 	if len(open) == 0 {
-		return
+		return 0, nil
 	}
-	orderIDs := make([]uint64, 0, len(open))
-	for _, r := range open {
-		orderIDs = append(orderIDs, r.OrderID)
-	}
-	allItems, err := s.items.ListByOrderIDs(ctx, orderIDs)
+	allItems, err := s.orders.OpenOverviewItems(ctx, projectID, from, to, filter)
 	if err != nil {
-		for _, r := range open {
-			r.ProfitAmount = overviewRowRevenue(r)
-		}
-		return
+		return 0, err
 	}
+	var units int64
 	itemsByOrder := make(map[uint64][]*ordermodel.OrderItemEntity, len(open))
 	seenSKU := make(map[string]struct{})
 	skuLines := make([]inventorycontract.SKULine, 0, len(allItems))
@@ -835,13 +837,15 @@ func (s *Service) batchEstimateOverviewProfits(ctx context.Context, projectID st
 	}
 	var unitCosts map[string]float64
 	if s.inventory != nil && len(skuLines) > 0 {
-		if m, cerr := s.inventory.EstimateCost(ctx, inventorycontract.Ref{ProjectID: projectID, RefID: "overview"}, skuLines); cerr == nil {
-			unitCosts = m
+		unitCosts, err = s.inventory.EstimateCost(ctx, inventorycontract.Ref{ProjectID: projectID, RefID: "overview"}, skuLines)
+		if err != nil {
+			return 0, err
 		}
 	}
 	for _, r := range open {
 		var cost float64
 		for _, it := range itemsByOrder[r.OrderID] {
+			units += int64(it.Quantity)
 			for _, l := range ordermodel.DecodeSKULines(it.SKULines) {
 				key := strings.ToUpper(strings.TrimSpace(l.SKUCode))
 				if unit, ok := unitCosts[key]; ok {
@@ -853,6 +857,7 @@ func (s *Service) batchEstimateOverviewProfits(ctx context.Context, projectID st
 		}
 		r.ProfitAmount = overviewRowRevenue(r) - int64(math.Round(cost*100))
 	}
+	return units, nil
 }
 
 // rankByProfit 预估利润清单（预估口径）：低利润在前。
@@ -892,10 +897,10 @@ func lossOrders(rows []*ordermodel.OrderOverviewRow) []*orderdto.OverviewRankRow
 }
 
 // slowProducts 滞销榜：区间内有销量的商品之外，当前可售 > 0 且销量最低的商品。
-func (s *Service) slowProducts(ctx context.Context, projectID string, from, to time.Time) []*orderdto.OverviewRankRow {
-	rows, err := s.orders.ProductSalesByRange(ctx, projectID, from, to, 200)
+func (s *Service) slowProducts(ctx context.Context, projectID string, from, to time.Time, filter ordermodel.OrderOverviewFilter) ([]*orderdto.OverviewRankRow, error) {
+	rows, err := s.orders.ProductSalesByRange(ctx, projectID, from, to, 200, filter)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	ranked := make([]*orderdto.OverviewRankRow, 0, len(rows))
 	for _, r := range rows {
@@ -908,7 +913,7 @@ func (s *Service) slowProducts(ctx context.Context, projectID string, from, to t
 	if len(ranked) > 10 {
 		ranked = ranked[:10]
 	}
-	return ranked
+	return ranked, nil
 }
 
 // itoa 非负整数转文本（模板展示用）。

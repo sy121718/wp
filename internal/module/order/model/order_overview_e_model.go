@@ -52,15 +52,12 @@ const orderOverviewOrderSelect = `o.id AS order_id, o.order_no, o.status, o.paym
 
 // OverviewOrders 取一组订单行（已结算 / 预估各一档），供概览页在内存中汇总而不逐单回查。
 func (m *OrderModel) OverviewOrders(ctx context.Context, projectID string, from, to time.Time, settled bool,
-	limit int, f OrderOverviewFilter) ([]*OrderOverviewRow, error) {
+	f OrderOverviewFilter) ([]*OrderOverviewRow, error) {
 	if strings.TrimSpace(projectID) == "" {
 		return nil, ErrProjectRequired
 	}
 	if from.IsZero() || to.IsZero() {
 		return nil, ErrRangeRequired
-	}
-	if limit <= 0 || limit > 2000 {
-		limit = 2000
 	}
 	out := make([]*OrderOverviewRow, 0, 64)
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
@@ -71,9 +68,30 @@ func (m *OrderModel) OverviewOrders(ctx context.Context, projectID string, from,
 			q = orderOverviewOpen(q, projectID, from, to)
 		}
 		q = f.Apply(q)
-		return q.Order("o.id DESC").Limit(limit).Scan(&out).Error
+		return q.Order("o.id DESC").Scan(&out).Error
 	})
 	return out, err
+}
+
+// SettledOverviewUnits 与结算金额共用完结时间、冻结状态和筛选范围。
+func (m *OrderModel) SettledOverviewUnits(ctx context.Context, projectID string, from, to time.Time, f OrderOverviewFilter) (int64, error) {
+	var units int64
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := f.Apply(settledOrders(tx, projectID, OrderStatusCompleted, from, to))
+		return q.Joins("JOIN " + OrderItemEntity{}.TableName() + " AS i ON i.order_id = o.id").
+			Select(orderLineUnitsSelect).Scan(&units).Error
+	})
+	return units, err
+}
+
+// OpenOverviewItems 只读估算所用的订单行字段，避免把完整区间的订单 ID 展开成大量绑定参数。
+func (m *OrderModel) OpenOverviewItems(ctx context.Context, projectID string, from, to time.Time, f OrderOverviewFilter) ([]*OrderItemEntity, error) {
+	var items []*OrderItemEntity
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := f.Apply(orderOverviewOpen(orderSalesItemsJoin(tx), projectID, from, to))
+		return q.Select("i.order_id, i.quantity, i.sku_lines").Order("i.order_id, i.id").Scan(&items).Error
+	})
+	return items, err
 }
 
 // OrderOverviewFilter 是订单概览/结算页的订单下钻条件（支付方式 / UTM 来源）；空串表示不过滤。
@@ -180,7 +198,7 @@ const productSettledSplitSelect = `,
 // 毛利只取**已完结且已冻结**订单的 profit_amount，按本商品行销售额占订单销售额的比例分摊
 // （与利润瀑布同源，未完结订单的预估利润不计入毛利排行）。
 func (m *OrderModel) ProductSalesByRange(ctx context.Context, projectID string, from, to time.Time,
-	limit int) ([]*ProductSalesRow, error) {
+	limit int, f OrderOverviewFilter) ([]*ProductSalesRow, error) {
 	if strings.TrimSpace(projectID) == "" {
 		return nil, ErrProjectRequired
 	}
@@ -193,7 +211,7 @@ func (m *OrderModel) ProductSalesByRange(ctx context.Context, projectID string, 
 	out := make([]*ProductSalesRow, 0, 32)
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		// 毛利分摊：仅已完结且冻结的订单参与；按行销售额占订单销售额比例分摊冻结利润。
-		return orderItemScope(orderSalesItemsJoin(tx), projectID, from, to).
+		return f.Apply(orderItemScope(orderSalesItemsJoin(tx), projectID, from, to)).
 			Select("i.product_id, MAX(i.product_name) AS product_name, "+
 				orderLineMetricsSelect+productSettledSplitSelect,
 				OrderStatusCompleted, OrderStatusCompleted, OrderStatusCompleted,
@@ -331,7 +349,7 @@ type TrendSalesRow struct {
 // ProductSalesTrendByRange 按时间桶聚合销量 / 净销售额 / 毛利。
 // 口径与 ProductSalesByRange 完全一致；grain 只能是 day / week / month（由服务层按区间长度选）。
 func (m *OrderModel) ProductSalesTrendByRange(ctx context.Context, projectID, grain string,
-	from, to time.Time) ([]*TrendSalesRow, error) {
+	from, to time.Time, f OrderOverviewFilter) ([]*TrendSalesRow, error) {
 	if strings.TrimSpace(projectID) == "" {
 		return nil, ErrProjectRequired
 	}
@@ -340,7 +358,7 @@ func (m *OrderModel) ProductSalesTrendByRange(ctx context.Context, projectID, gr
 	}
 	out := make([]*TrendSalesRow, 0, 32)
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return orderItemScope(orderSalesItemsJoin(tx), projectID, from, to).
+		return f.Apply(orderItemScope(orderSalesItemsJoin(tx), projectID, from, to)).
 			Select("date_trunc(?, o.create_time AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS bucket, "+
 				orderLineMetricsSelect, grain, OrderStatusCompleted).
 			Group("bucket").Order("bucket").Scan(&out).Error
