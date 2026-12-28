@@ -15,7 +15,7 @@ function widget(id) {
  const root=node({'data-site-orders':'','data-component-instance':id,'data-site-read':'/api/site/orders?projectId=project&limit=10','data-orders-detail-url':'/api/site/orders/detail?projectId=project','data-orders-returnable-url':'/api/site/orders/returnable?projectId=project','data-orders-returns-url':'/api/site/orders/returns?projectId=project','data-label-paid':'已付款','data-label-empty':'暂无订单','data-label-notfound':'订单不存在'});
  const q=root.selectors, panels={};root.closest=()=>root;
  root.setAttribute('data-orders-list-url',root.getAttribute('data-site-read'));
- root._ordersAuthenticated=true;root._ordersToken='test-session';
+ root._ordersAuthenticated=true;root._ordersToken='test-session';root._ordersSubject='user-a';
  const session=node({'data-orders-session':'','data-site-read':'/api/site/user/session'});session.closest=()=>root;q.set('[data-orders-session]',session);
  for(const s of ['[data-orders-list]','[data-orders-empty]','[data-orders-prev]','[data-orders-next]','[data-orders-count]','[data-orders-pager]','[data-orders-current]','[data-orders-guest]','[data-site-status]','[data-orders-retry]','[data-detail-number]','[data-detail-items]','[data-orders-apply]','[data-orders-no-returnable]'])q.set(s,node());
  q.get('[data-orders-guest]').hidden=true;
@@ -85,8 +85,8 @@ test('未登录隐藏私有面板，服务确认新身份后才读取本人列�
  const e=environment(),a=widget('a'),b=widget('b');e.widgets.push(a,b);prepare(e,b);
  e.events['site:data:error']({target:a.root,detail:{status:401}});assert.equal(a.q.get('[data-orders-guest]').hidden,false);
  assert.ok(Object.values(a.panels).every(p=>p.hidden));
- e.views.ordersSession(a.q.get('[data-orders-session]'),{authenticated:false});await Promise.resolve();assert.equal(a.root.hasAttribute('data-site-read'),false);assert.equal(e.refreshed.length,0);
- e.views.ordersSession(a.q.get('[data-orders-session]'),{authenticated:true});await Promise.resolve();assert.deepEqual(e.refreshed,[a.root]);
+ e.views.ordersSession(a.q.get('[data-orders-session]'),{authenticated:false,subject:''});await Promise.resolve();assert.equal(a.root.hasAttribute('data-site-read'),false);assert.equal(e.refreshed.length,0);
+ e.views.ordersSession(a.q.get('[data-orders-session]'),{authenticated:true,subject:'user-b'});await Promise.resolve();assert.deepEqual(e.refreshed,[a.root]);
  e.views.ordersList(a.root,{list:[],total:0,pagination:singlePage});assert.equal(a.panels.list.hidden,false);assert.equal(a.q.get('[data-orders-empty]').hidden,false);assert.equal(b.panels.return.hidden,false);
  e.events['site:data']({target:{hasAttribute:()=>true},detail:{data:null}});
 });
@@ -96,7 +96,7 @@ test('预览成功使用示例事实，不生成真实请求键或发起私有�
 });
 test('相同认证事实不会反复刷新列表或切走已打开的申请',()=>{
  const e=environment(),a=widget('a'),b=widget('b');e.widgets.push(a,b);prepare(e,b);
- const userRoot=node({'data-user-form':'account','data-site-read':'/api/site/user/session'}),event={target:userRoot,detail:{data:{authenticated:true}}};
+ const userRoot=node({'data-user-form':'account','data-site-read':'/api/site/user/session'}),event={target:userRoot,detail:{data:{authenticated:true,subject:'user-a'}}};
  e.events['site:data'](event);e.events['site:data'](event);
  assert.deepEqual(e.refreshed,[]);assert.equal(b.panels.return.hidden,false);
  assert.equal(a.root.getAttribute('data-orders-active'),null);assert.equal(b.root.getAttribute('data-orders-active'),'return');

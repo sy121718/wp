@@ -268,15 +268,22 @@ test('商品缩略、放大与新窗口均允许脚本但不给同源权限，po
 });
 test('opaque srcdoc加载真实预览基座和购物车模拟控件，不执行真实数据请求',async()=>{
     let fetches=0;
-    const root={...node({'data-site-view':'cartCount','data-site-read':'/api/site/cart'}),isConnected:true,querySelector:()=>null,dispatchEvent(){}};
-    const document={readyState:'loading',baseURI:'https://shop.test/',querySelector:selector=>selector.includes('-mode')?{content:'readonly'}:{content:'default'},querySelectorAll:()=>[],addEventListener(){}};
-    const window={document,location:{href:'about:srcdoc',origin:'null'},WBUI:{writeBase:{registerResultHandler(){}}},fetch:async()=>{fetches++;throw new Error('禁止真实读取');}};
-    const context=vm.createContext({window,URL,Map,Promise,Number,String,CustomEvent:class {constructor(type,options){this.type=type;Object.assign(this,options);}}});
+    const session=Object.assign(node({'data-site-view':'visitorSession','data-site-read':'/api/site/user/session'}),{isConnected:true});
+    const loading=node(), preview=node({hidden:''});
+    const reader=Object.assign(node({'data-read-trigger':'load','data-read-src':'/api/site/cart/ui'}),queries({'[data-cart-loading]':loading,'[data-cart-preview]':preview}));
+    const cart={querySelector:()=>null,querySelectorAll:selector=>selector==='[data-cart-read]'?[reader]:[]};
+    const document={readyState:'loading',baseURI:'https://shop.test/',querySelector:selector=>selector.includes('-mode')?{content:'readonly'}:{content:'default'},querySelectorAll:selector=>selector==='[data-site-cart]'?[cart]:[],addEventListener(){}};
+    const window={document,location:{href:'about:srcdoc',origin:'null'},WBUI:{registerControl(){},register(init){init();}},fetch:async()=>{fetches++;throw new Error('禁止真实读取');}};
+    const context=vm.createContext({...domGlobals,window,document,URL,Map,Promise,Number,String});
     for(const name of ['site-preview','site-data','site-commerce']) vm.runInContext(source(name),context);
-    await window.WPSiteData.refresh(root);
+    await window.WPSiteData.refresh(session);
     assert.equal(window.WPSitePreview.active,true);
-    assert.equal(root.textContent,'2');assert.equal(root.getAttribute('data-site-simulated'),'true');
-    assert.equal(root.getAttribute('data-site-error'),null);assert.equal(fetches,0);
+    assert.equal(session.getAttribute('data-site-simulated'),'true');
+    assert.equal(session.getAttribute('data-site-error'),null);
+    assert.equal(reader.getAttribute('data-read-trigger'),null);
+    assert.equal(loading.getAttribute('hidden'),'');
+    assert.equal(preview.getAttribute('hidden'),null);
+    assert.equal(fetches,0);
 });
 
 test('标签列表拒绝操作回执、HTTP 码冲突、非法分页及错误条目',async()=>{
