@@ -62,6 +62,11 @@ func defaultSiteIDForProject(t *testing.T, db *gorm.DB, projectID string) string
 
 func newMenuFenceFixture(t *testing.T) *menuFenceFixture {
 	t.Helper()
+	return newMenuFenceWithRoutes(t, nil)
+}
+
+func newMenuFenceWithRoutes(t *testing.T, wrap func(pubcontract.PublicationService) pubcontract.PublicationService) *menuFenceFixture {
+	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db, err := support.NewPGTestDB(t)
 	if err != nil {
@@ -86,6 +91,9 @@ func newMenuFenceFixture(t *testing.T) *menuFenceFixture {
 	tplSvc := contenttemplateservice.NewService(db, projects, registry)
 	pubSvc := pubservice.NewService(db)
 	var routes pubcontract.PublicationService = pubSvc
+	if wrap != nil {
+		routes = wrap(routes)
+	}
 	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, routes)
 
 	navSvc := navigationservice.NewService(db, projects)

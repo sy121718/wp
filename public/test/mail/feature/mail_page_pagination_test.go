@@ -109,7 +109,7 @@ func TestMailPageIndependentPagination(t *testing.T) {
 	f.seedAccounts(t, 21)
 	for i := 0; i < 41; i++ {
 		_, err := f.svc.UpsertTemplate(context.Background(), &maildto.SaveTemplateReq{
-			TemplateKey: fmt.Sprintf("list_tpl_%02d", i), Name: "分页模板", Subject: "主题", BodyHTML: "<p>x</p>",
+			TemplateKey: fmt.Sprintf("list_tpl_%02d", i), Name: "独立分页样本", Subject: "主题", BodyHTML: "<p>x</p>",
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -122,8 +122,10 @@ func TestMailPageIndependentPagination(t *testing.T) {
 	if strings.Contains(accountBody, "list_tpl_40") {
 		t.Fatal("账号页不应再渲染模板表（模板已拆到 /admin/mail/templates）")
 	}
-	tplBody := mailGet(t, engine, "/admin/mail/templates?page=3")
-	if !strings.Contains(tplBody, "list_tpl_40") {
+	// 迁移库包含出厂模板。按样本名称筛选，固定本次查询共 41 条。
+	const templatesURL = "/admin/mail/templates?keyword=独立分页样本&page="
+	tplBody := mailGet(t, engine, templatesURL+"3")
+	if !strings.Contains(tplBody, "list_tpl_40") || !strings.Contains(tplBody, "共 41 条，第 41-41 条") {
 		t.Fatalf("模板页第 3 页应显示最后一个模板：%s", mailHead(tplBody))
 	}
 
@@ -133,7 +135,7 @@ func TestMailPageIndependentPagination(t *testing.T) {
 	if got := mailGet(t, engine, "/admin/mail?account_page=999"); !strings.Contains(got, "账号20") {
 		t.Fatal("账号页越界应收敛到末页")
 	}
-	if got := mailGet(t, engine, "/admin/mail/templates?page=999"); !strings.Contains(got, "list_tpl_40") {
+	if got := mailGet(t, engine, templatesURL+"999"); !strings.Contains(got, "list_tpl_40") || !strings.Contains(got, "共 41 条，第 41-41 条") {
 		t.Fatal("模板页越界应收敛到末页")
 	}
 }

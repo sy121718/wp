@@ -398,8 +398,24 @@ func TestRepeatedActivationSameURLIsDistinguishedByReceiptID(t *testing.T) {
 	}
 }
 
+type oldPathLockProbe struct {
+	pubcontract.PublicationService
+	check func(string)
+}
+
+func (p *oldPathLockProbe) DeactivateTx(ctx context.Context, tx *gorm.DB, req *pubcontract.DeactivateReq) error {
+	if p.check != nil {
+		p.check(req.PresentationID)
+	}
+	return p.PublicationService.DeactivateTx(ctx, tx, req)
+}
+
 func TestOldPathDisposalHoldsEntityLockAcrossSideEffects(t *testing.T) {
-	f := newMenuFenceFixture(t)
+	probe := &oldPathLockProbe{}
+	f := newMenuFenceWithRoutes(t, func(routes pubcontract.PublicationService) pubcontract.PublicationService {
+		probe.PublicationService = routes
+		return probe
+	})
 	if f == nil {
 		return
 	}
@@ -418,31 +434,25 @@ func TestOldPathDisposalHoldsEntityLockAcrossSideEffects(t *testing.T) {
 		t.Fatalf("重置回执失败: %v", err)
 	}
 
+	// 在真实停用操作前从事务外探测，避免轮询错过持锁窗口或把连接错误当作锁冲突。
 	var lockBlocked bool
-	stop := make(chan struct{})
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		for {
-			select {
-			case <-stop:
-				return
-			default:
-			}
-			var id string
-			err := f.db.Raw("SELECT id::text FROM presentation_instances WHERE id = ? FOR UPDATE NOWAIT", f.instance).
-				Scan(&id).Error
-			if err != nil {
-				lockBlocked = true
-				return
-			}
+	probe.check = func(id string) {
+		if id != f.instance {
+			t.Errorf("停用目标不符 %s", id)
+			return
 		}
-	}()
+		var got string
+		err := f.db.Raw("SELECT id::text FROM presentation_instances WHERE id = ? FOR UPDATE NOWAIT", id).Scan(&got).Error
+		var pgErr interface{ SQLState() string }
+		if !errors.As(err, &pgErr) || pgErr.SQLState() != "55P03" {
+			t.Errorf("停用旧路径时应收到行锁冲突，实际 %v", err)
+			return
+		}
+		lockBlocked = true
+	}
 	if _, cerr := f.pres.ConvergePendingReceipts(ctx); cerr != nil {
 		t.Fatalf("收敛失败: %v", cerr)
 	}
-	close(stop)
-	<-done
 	if !lockBlocked {
 		t.Fatalf("收敛期间实例行必须被持锁（否则判定与旧路径副作用之间存在解锁窗口）")
 	}
