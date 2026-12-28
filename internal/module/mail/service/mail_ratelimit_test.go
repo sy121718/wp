@@ -1,11 +1,12 @@
 package mailservice
 
 import (
-	"context"
 	"testing"
 	"time"
 
 	"go_wp/pkg/cache"
+
+	"github.com/alicebob/miniredis/v2"
 )
 
 // TestRateLimiterTable 校验令牌桶：60/h 连续取 100 次只有 60 次成功，其余给出等待时长。
@@ -57,22 +58,28 @@ func TestRateLimiterUnlimited(t *testing.T) {
 // TestRateLimitLowRateUsesMinInterval 低速率（<360/h）不得夹底成 1 造成超发：
 // 60/h 应等价「60 秒一个」，而不是每 10 秒 1 封。
 func TestRateLimitLowRateUsesMinInterval(t *testing.T) {
-	if !cache.IsInited() {
-		t.Skip("Redis 未初始化，跳过")
+	store := miniredis.RunT(t)
+	if err := cache.Init(cache.Config{Addrs: []string{store.Addr()}}); err != nil {
+		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		if err := cache.Close(); err != nil {
+			t.Error(err)
+		}
+	})
 	s := NewService(nil, "", testRenderer)
-	ctx := context.Background()
-	now := time.Now()
-	// 第一次放行。
-	if wait, err := s.rateAcquire(ctx, 999001, 60, now); err != nil || wait != 0 {
-		t.Fatalf("首封应放行: wait=%v err=%v", wait, err)
-	}
-	// 5 秒后应被拦（间隔 60 秒）。
-	if wait, err := s.rateAcquire(ctx, 999001, 60, now.Add(5*time.Second)); err != nil || wait == 0 {
-		t.Fatalf("5 秒后应等待: wait=%v err=%v", wait, err)
-	}
-	// 65 秒后放行。
-	if wait, err := s.rateAcquire(ctx, 999001, 60, now.Add(65*time.Second)); err != nil || wait != 0 {
-		t.Fatalf("65 秒后应放行: wait=%v err=%v", wait, err)
+	start := time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)
+	// 调用时间用于计算等待时长，Redis 的独立时钟决定原子占位何时过期。
+	elapsed := time.Duration(0)
+	for _, tc := range []struct{ at, wait time.Duration }{
+		{0, 0}, {5 * time.Second, 55 * time.Second}, {59 * time.Second, time.Second},
+		{time.Minute, 0}, {time.Minute, time.Minute},
+	} {
+		store.FastForward(tc.at - elapsed)
+		elapsed = tc.at
+		wait, err := s.rateAcquire(t.Context(), 999001, 60, start.Add(tc.at))
+		if err != nil || wait != tc.wait {
+			t.Fatalf("经过 %v 后应等待 %v，实际 %v，err=%v", tc.at, tc.wait, wait, err)
+		}
 	}
 }
