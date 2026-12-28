@@ -21,7 +21,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-// TestProductSEORealBrowser 使用 Go/chromedp 验证真实 PostgreSQL、Gin、Jet 与静态资源下的
+// TestProductSEORealBrowser 使用 Go/chromedp 验证真实 PostgreSQL、pkg/web、Jet 与静态资源下的
 // 商品 SEO 独立页（/admin/products/seo）以及分类/品牌编辑页（/admin/product-categories/edit、/admin/product-brands/edit）
 // 上的 SEO 只读评分交互、权限裁剪、错误隔离、CSRF 校验与未保存输入保留。
 func TestProductSEORealBrowser(t *testing.T) {
@@ -172,7 +172,7 @@ func TestProductSEORealBrowser(t *testing.T) {
 						t.Fatalf("等待 SEO 提交按钮失败: %v", err)
 					}
 
-					// 安装最小只读观察计数器（不注入任何业务联动、状态或监听逻辑）。
+					// 商品独立页自动评分，分类与品牌只有手动评分。
 					if tc.autoLoad {
 						if err := s.WaitFor(fmt.Sprintf(`(() => { const f = document.querySelector(%q); return !!f && !!document.querySelector(%q) && !f.hasAttribute('aria-busy') && !document.querySelector(%q).disabled; })()`, formSel, panelSel, btnSel), 12*time.Second); err != nil {
 							t.Fatalf("商品独立 SEO 页应自动评分一次并恢复按钮: %v", err)
@@ -188,10 +188,52 @@ func TestProductSEORealBrowser(t *testing.T) {
 						}
 					}
 
-					// 手动点击提交评分 -> 200 渲染 [data-product-seo-panel]。
-					if err := s.Click(btnSel, 8*time.Second); err != nil {
-						t.Fatalf("点击 SEO 评分失败: %v", err)
+					// 编辑页的富文本工具栏异步挂载，按钮解除 hidden 后仍可能移动。
+					// 跨帧确认中心点可命中，再交给真实指针点击一次。
+					clickScore := func(wantStatus int) {
+						t.Helper()
+						fail := func(err error) {
+							t.Helper()
+							state, diagErr := browser.Eval[string](s, fmt.Sprintf(`(() => {
+								const b = document.querySelector(%q);
+								if (!b) return "找不到评分按钮";
+								const r = b.getBoundingClientRect();
+								const hit = document.elementFromPoint(r.x+r.width/2, r.y+r.height/2);
+								return JSON.stringify({rect:r, hit:hit?.tagName, className:hit?.className,
+									disabled:b.disabled, busy:b.form.getAttribute("aria-busy"),
+									toolbars:document.querySelectorAll(".sre-toolbar-row").length,
+									responses:performance.getEntriesByName(b.form.action).map(e => e.responseStatus)});
+							})()`, btnSel))
+							t.Fatalf("评分请求期望 %d，错误 %v，按钮状态 %s，诊断错误 %v", wantStatus, err, state, diagErr)
+						}
+						if err := s.Do(chromedp.PollFunction[chromedp.Void](`async selector => {
+							const b = document.querySelector(selector);
+							if (!b || b.hidden || b.disabled || b.form.hasAttribute("aria-busy")) return false;
+							const editor = document.querySelector("trix-editor");
+							if (editor && (!editor.editor || !document.querySelector("trix-toolbar .sre-toolbar-row"))) return false;
+							b.scrollIntoView({block:"center", behavior:"instant"});
+							const r = b.getBoundingClientRect();
+							await new Promise(requestAnimationFrame);
+							const next = b.getBoundingClientRect();
+							return r.x === next.x && r.y === next.y && r.width === next.width && r.height === next.height
+								&& b.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
+						}`, chromedp.WithPollingArgs(btnSel), chromedp.WithPollingTimeout(8*time.Second))); err != nil {
+							fail(err)
+						}
+						// 必须收到本次点击的响应，避免旧面板或上一次错误提示造成误判。
+						entries := fmt.Sprintf(`performance.getEntriesByName(document.querySelector(%q).action)`, formSel)
+						n, err := browser.Eval[int](s, entries+".length")
+						if err != nil {
+							fail(err)
+						}
+						if err := s.Click(btnSel, 8*time.Second); err != nil {
+							fail(err)
+						}
+						if err := s.WaitFor(fmt.Sprintf(`%s[%d]?.responseStatus === %d`, entries, n, wantStatus), 8*time.Second); err != nil {
+							fail(err)
+						}
 					}
+					clickScore(200)
 					if err := s.WaitFor(fmt.Sprintf(`(() => { const f = document.querySelector(%q); const b = document.querySelector(%q); return !!f && !!document.querySelector(%q) && !f.hasAttribute('aria-busy') && !b.disabled; })()`, formSel, btnSel, panelSel), 12*time.Second); err != nil {
 						t.Fatalf("等待手动评分结果失败: %v", err)
 					}
@@ -225,9 +267,7 @@ func TestProductSEORealBrowser(t *testing.T) {
 					if _, err := browser.Eval[bool](s, fmt.Sprintf(`(() => { document.querySelector(%q + ' [name="id"]').value = '00000000-0000-4000-8000-000000000000'; return true; })()`, formSel)); err != nil {
 						t.Fatal(err)
 					}
-					if err := s.Click(btnSel, 8*time.Second); err != nil {
-						t.Fatal(err)
-					}
+					clickScore(404)
 					if err := s.WaitFor(fmt.Sprintf(`(() => { const f = document.querySelector(%q); const st = document.querySelector(%q); return !!f && !f.hasAttribute('aria-busy') && !!st && !st.hidden && !!st.querySelector('[role="alert"]'); })()`, formSel, statusSel), 10*time.Second); err != nil {
 						t.Fatalf("404 失败未进入评分错误区: %v", err)
 					}
@@ -245,9 +285,7 @@ func TestProductSEORealBrowser(t *testing.T) {
 					if _, err := browser.Eval[bool](s, fmt.Sprintf(`(() => { document.querySelector(%q + ' [name="id"]').value = %q; document.querySelector(%q + ' [name="csrf_token"]').value = 'invalid-csrf'; return true; })()`, formSel, origID, formSel)); err != nil {
 						t.Fatal(err)
 					}
-					if err := s.Click(btnSel, 8*time.Second); err != nil {
-						t.Fatal(err)
-					}
+					clickScore(403)
 					if err := s.WaitFor(fmt.Sprintf(`(() => { const f = document.querySelector(%q); const st = document.querySelector(%q); return !!f && !f.hasAttribute('aria-busy') && !!st && !st.hidden; })()`, formSel, statusSel), 10*time.Second); err != nil {
 						t.Fatalf("CSRF 403 失败未展示错误反馈: %v", err)
 					}
@@ -282,9 +320,7 @@ func TestProductSEORealBrowser(t *testing.T) {
 						if err != nil || saveCount != 0 {
 							t.Fatalf("readonly=1 不应渲染保存按钮: count=%d err=%v", saveCount, err)
 						}
-						if err := s.Click(btnSel, 8*time.Second); err != nil {
-							t.Fatal(err)
-						}
+						clickScore(200)
 						if err := s.WaitFor(fmt.Sprintf(`!!document.querySelector(%q)`, panelSel), 10*time.Second); err != nil {
 							t.Fatalf("readonly=1 下 SEO 评分提交应成功: %v", err)
 						}
