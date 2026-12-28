@@ -18,7 +18,7 @@ func navigationPreviewSource(t *testing.T) string {
 	root := filepath.Join(filepath.Dir(self), "..", "..", "..", "..")
 	// 断言源码而不是压缩产物：静态文本匹配必须对着可维护的 TS 源，
 	// 否则压缩后变量重命名会让判据失效（行为路径另由浏览器测试覆盖）。
-	p := filepath.Join(root, "pkg", "view", "ui", "src", "js", "ui", "navigation-preview.ts")
+	p := filepath.Join(root, "internal", "templates", "src", "js", "ui", "navigation-preview.ts")
 	src, err := os.ReadFile(p)
 	if err != nil {
 		t.Fatalf("读取 navigation-preview.ts 失败: %v", err)
