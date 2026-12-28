@@ -7,7 +7,10 @@ import (
 	"testing"
 	"time"
 
+	pagedto "go_wp/internal/module/page/dto"
+	pageservice "go_wp/internal/module/page/service"
 	"go_wp/internal/templates"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
@@ -30,32 +33,44 @@ func TestPagesListTemplate(t *testing.T) {
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	now := time.Now()
+	now := utils.JSONTime(time.Now())
+	active, staged, live := "art1", "art2", "/site/demo/"
+	pages := []pagedto.PageResp{
+		{ID: "pg1", ProjectID: "p1", Kind: "home", DraftPath: "/demo", ActivePath: &live, Publications: []pagedto.PagePublicationResp{{Lang: "zh-CN", ActivePath: live}}, ActiveArtifactID: &active, StagedArtifactID: &staged, Stale: true, DraftVersion: 3, UpdatedAt: now},
+		{ID: "pg2", ProjectID: "p1", Kind: "home", DraftPath: "/draft", DraftVersion: 1, UpdatedAt: now},
+	}
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/pages", func(c *web.Ctx) (web.Result, error) {
+		langs, lang := pageservice.PageListLanguages([]string{"zh-CN", "en-US"}, c.Request().URL.Query().Get("lang"))
 		return c.View("admin/page/pages", map[string]any{
 
 			"title": "页面管理", "menu": "pages", "t": templates.TranslateFunc("en-US"),
 
-			"Projects": []map[string]any{{"ID": "p1", "Name": "站点A"}, {"ID": "p2", "Name": "站点B"}},
-			"Pages": []map[string]any{
-				{"ID": "pg1", "ProjectID": "p1", "Kind": "home", "DraftPath": "/demo", "ActivePath": "/site/demo/", "Publications": []map[string]any{{"Lang": "zh-CN", "ActivePath": "/site/demo/"}}, "Active": true, "Staged": true, "Stale": true, "Version": int64(3), "UpdatedAt": now},
-				{"ID": "pg2", "ProjectID": "p1", "Kind": "home", "DraftPath": "/draft", "Active": false, "Staged": false, "Stale": false, "Version": int64(1), "UpdatedAt": now},
-			},
+			"Projects":    []map[string]any{{"ID": "p1", "Name": "站点A"}, {"ID": "p2", "Name": "站点B"}},
+			"Pages":       pageservice.PageListRows(pages, lang),
+			"LangOptions": langs, "SelectedLang": lang, "SelectedState": "",
 		}), nil
 	})
-	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("列表页渲染失败: %d", rec.Code)
-	}
-	body := rec.Body.String()
-	for _, want := range []string{"/demo", "/draft", "已发布", "有更新未发布", "草稿", "/workbench?id=pg1", "/site/demo/", "新建页面", "站点A"} {
-		if !strings.Contains(body, want) {
-			t.Fatalf("列表页缺少 %q", want)
+	for _, tc := range []struct {
+		query string
+		live  bool
+	}{{"", true}, {"?lang=zh-CN", true}, {"?lang=en-US", false}} {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/pages"+tc.query, nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("列表页 %q 渲染失败: %d", tc.query, rec.Code)
+		}
+		body := rec.Body.String()
+		for _, want := range []string{"/demo", "/draft", "已发布", "有更新未发布", "草稿", "/workbench?id=pg1", "新建页面", "站点A"} {
+			if !strings.Contains(body, want) {
+				t.Fatalf("列表页 %q 缺少 %q", tc.query, want)
+			}
+		}
+		if got := strings.Contains(body, `href="/site/demo/"`); got != tc.live {
+			t.Fatalf("列表页 %q 显示线上链接 = %t，期望 %t", tc.query, got, tc.live)
 		}
 	}
 }
