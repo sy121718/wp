@@ -78,6 +78,7 @@ function numberEditor(props = {}) {
         document: { getElementById: () => panel }
     });
     vm.runInContext(stripModuleSyntax(fs.readFileSync(__dirname + '/methods/controls/base.js', 'utf8')), context);
+    vm.runInContext(stripModuleSyntax(fs.readFileSync(__dirname + '/methods/controls/catalog-controls.js', 'utf8')), context);
     vm.runInContext(stripModuleSyntax(fs.readFileSync(__dirname + '/methods/inspector.js', 'utf8')), context);
     const wb = {
         selectedId: node.id, doc: { root: [node] }, history: [], undoStack: [], redoStack: [],

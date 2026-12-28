@@ -116,7 +116,7 @@ function loadModule(tsFile) {
     const raw = fs.readFileSync(tsFile, 'utf8')
         .replace(/\bimport\s*(?:\{[^}]*\}|\*\s*as\s+\w+|\w+(?:\s*,\s*\{[^}]*\})?)?\s*from\s*[\"'][^\"']+[\"']\s*;?/g, '')
         .replace(/export\s*\{[\s\S]*?\}\s*;?/g, '')
-        .replace(/^export\s+function\s/gm, 'function ');
+        .replace(/^export\s+(?=(?:async\s+)?function\s)/gm, '');
     const js = stripTypeScriptTypes(raw);
     const context = vm.createContext({
         console,

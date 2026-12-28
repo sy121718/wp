@@ -66,7 +66,7 @@ function setup(blocks = []) {
         findNode:id=>id==='target' ? {id} : null,
         insertComponent(...args) { state.inserts.push(args); },
         globalRefItem:block=>({type:'core.globalref',props:{blockId:block.id}}),
-        renderPaletteBlocks() { state.renders++; }, showEdit() { state.edits++; }, setNotice:text=>state.notices.push(text)
+        renderPaletteBlocks() { state.renders++; }, showEdit() { state.edits++; }, feedback:{fail:(action,text)=>{ assert.equal(action,'insert'); state.notices.push(text); }}
     };
     const meta = {projectId:'project-A',blocks};
     const preset = {presetKey:'user.account',presetVersion:2,label:'账号中心',category:'general'};

@@ -58,8 +58,10 @@ function treeEvents() {
     const wb = {
         localizeTree() {}, select(id) { calls.push(['select', id]); },
         moveNodeOrder(id, delta) { calls.push(['move', id, delta]); },
-        duplicate() { calls.push(['duplicate', this.selectedId]); },
-        deleteSelected() { calls.push(['delete', this.selectedId]); }
+        handleCanvasCtx(id, operation, value) {
+            assert.equal(value, '');
+            calls.push([operation, id]);
+        }
     };
     context.treeMethods.bindTree.call(wb, root);
     const descendant = (row, operation) => ({

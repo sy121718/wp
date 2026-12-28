@@ -17,6 +17,8 @@ function editor() {
         snapshot() { this.undoStack.push(JSON.stringify(this.doc)); },
         renderTree() { this.renders++; },
         refreshCanvas() { this.renders++; },
+        backupDoc() { this.backup = JSON.stringify(this.doc); },
+        invalidateInspector() { this.invalidated = true; },
         syncInspector() {},
         renderUI() {},
         syncAlignFromChildren(parent, op) { this.aligns = this.aligns || []; this.aligns.push([parent.id, op.op, op.index, op.to]); },
@@ -109,6 +111,8 @@ test('moveNodeOrder：同层上移下移；非结构型父不触发对齐数组'
     assert.equal(wb.doc.root[0].children.map(n => n.id).join(','),
         'box-a2,heading-a1', '下移一位应换位成功');
     assert.equal(wb.undoStack.length, 1, '重排应入栈');
+    assert.equal(wb.backup, JSON.stringify(wb.doc), '重排后备份最新文档');
+    assert.equal(wb.invalidated, true, "重排后检查器应失效");
     assert.equal(wb.doc.root[0].children[1].props, undefined,
         '非结构型父不应被对齐逻辑写入 props');
 

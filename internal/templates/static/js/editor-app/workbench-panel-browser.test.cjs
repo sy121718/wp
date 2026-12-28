@@ -196,7 +196,8 @@ test('工作台面板走共享写基座', async (t) => {
                 assert.equal(sent.headers['x-csrf-token'], 'panel-token', `宽度 ${width}`);
                 assert.match(sent.headers['content-type'], /^application\/json/);
                 const body = JSON.parse(sent.body);
-                assert.deepEqual(Object.keys(body).sort(), ['accessPassword', 'document', 'entityType', 'projectId']);
+                assert.deepEqual(Object.keys(body).sort(), ['accessPassword', 'document', 'entityType', 'projectId', 'themeId']);
+                assert.equal(body.themeId, 'theme-1');
                 assert.equal(body.entityType, 'page');
                 assert.equal(body.projectId, 'project-1');
                 assert.equal(body.accessPassword, '', '普通加载不应提交密码');

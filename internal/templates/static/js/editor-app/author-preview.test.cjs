@@ -93,7 +93,7 @@ function env(responses = {}) {
         return Promise.resolve(null);
     };
     const ctx = vm.createContext({ window: { location: { href: 'https://editor.test/workbench', origin: 'https://editor.test' } }, document, URL, URLSearchParams, Promise, JSON, meta,
-        getHost: () => host, csrfHeaders: x => x, requestCanvas, wbText: (_key, fallback) => fallback || _key });
+        getHost: () => host, csrfHeaders: x => x, requestCanvas, onCanvasMessage() {}, wbText: (_key, fallback) => fallback || _key });
     vm.runInContext(source('actions') + '\n' + source('preview') + '\n' + source('methods/canvas') + '\nthis.previewMethods=previewMethods;this.canvasMethods=canvasMethods;', ctx);
     return { ctx, document, body, panel, frame, elements, requests, host, meta, Element };
 }
