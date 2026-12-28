@@ -267,35 +267,40 @@ func TestTaxonomyFormPageAndDrawerPermissions(t *testing.T) {
 				category:  &productdto.CategoryResp{ID: "id1", Name: "分类"},
 				attribute: &productdto.AttributeResp{ID: "id1", Name: "属性"},
 			})
-			pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
-				return method == http.MethodPost && path == "/api/product/"+kind+"/create"
-			}})
 			collection := map[string]string{"tag": "tags", "attribute": "attributes", "category": "categories"}[kind]
-			for _, action := range []string{"new", "edit"} {
-				for _, drawer := range []bool{false, true} {
-					target := "/admin/product-" + collection + "/" + action + "?project=p1"
-					if action == "edit" {
-						target += "&id=id1"
+			for _, canList := range []bool{true, false} {
+				pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+					if method == http.MethodGet {
+						return canList && path == "/admin/product-"+collection
 					}
-					if drawer {
-						target += "&drawer=1"
-					}
-					rec := httptest.NewRecorder()
-					engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
-					body := rec.Body.String()
-					endpoint := "/api/product/" + kind + "/create"
-					if action == "edit" {
-						endpoint = "/api/product/" + kind + "/update"
-					}
-					if rec.Code != http.StatusOK || strings.Contains(body, "data-drawer-fragment") != drawer {
-						t.Fatalf("%s 应只含一个目标表单并匹配抽屉模式：状态码 %d，%s", target, rec.Code, headOf(body))
-					}
-					form := htmltest.PostForm(t, body, endpoint)
-					if !strings.Contains(form, "data-write") {
-						t.Fatalf("%s 缺少原生写入声明", endpoint)
-					}
-					if strings.Contains(form, `type="submit"`) != (action == "new") || strings.Contains(form, "data-write-close") != drawer || strings.Contains(form, "取消") == drawer {
-						t.Fatalf("%s 保存权限、关闭或取消链接不符合预期：%s", target, form)
+					return method == http.MethodPost && path == "/api/product/"+kind+"/create"
+				}})
+				for _, action := range []string{"new", "edit"} {
+					for _, drawer := range []bool{false, true} {
+						target := "/admin/product-" + collection + "/" + action + "?project=p1"
+						if action == "edit" {
+							target += "&id=id1"
+						}
+						if drawer {
+							target += "&drawer=1"
+						}
+						rec := httptest.NewRecorder()
+						engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
+						body := rec.Body.String()
+						endpoint := "/api/product/" + kind + "/create"
+						if action == "edit" {
+							endpoint = "/api/product/" + kind + "/update"
+						}
+						if rec.Code != http.StatusOK || strings.Contains(body, "data-drawer-fragment") != drawer {
+							t.Fatalf("%s 应只含一个目标表单并匹配抽屉模式：状态码 %d，%s", target, rec.Code, headOf(body))
+						}
+						form := htmltest.PostForm(t, body, endpoint)
+						if !strings.Contains(form, "data-write") {
+							t.Fatalf("%s 缺少原生写入声明", endpoint)
+						}
+						if strings.Contains(form, `type="submit"`) != (action == "new") || strings.Contains(form, "data-write-close") != drawer || strings.Contains(form, "取消") != (!drawer && canList) {
+							t.Fatalf("%s 列表权限 %v 时保存、关闭或取消链接不符合预期：%s", target, canList, form)
+						}
 					}
 				}
 			}
