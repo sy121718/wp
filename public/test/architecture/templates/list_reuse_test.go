@@ -10,6 +10,11 @@ import (
 )
 
 var (
+	listEmptySpan     = regexp.MustCompile(`(?i)<td\b[^>]*\s:?colspan\s*=`)
+	listLoopVar       = regexp.MustCompile(`(?:\{\{\s*range\s+(?:\w+\s*,\s*)?(\w+)\s*:=|\bx-for=["'](\w+)\s+in\s+)`)
+	listLocalDrawer   = regexp.MustCompile(`(?s)<template\b[^>]*\s:?id=["'][^>]*>\s*<form\b[^>]*\b(?:x-drawer|data-write)\b`)
+	listCatalog       = regexp.MustCompile(`(?s)(?:<tr\b[^>]*\bx-for=|\{\{\s*range\b[^{}]*\}\}\s*<(?:tr|div)\b).*?</(?:tr|div)>`)
+	listLargeOption   = regexp.MustCompile(`<option\b[^>]*\bx-for=["']\w+\s+in\s+(?:\.(?:AllVariants|SKUCatalog|Warehouses|VariantOptions|Candidates)|candidates)["']`)
 	listProjectSelect = regexp.MustCompile(`(?s)<select\b[^>]*\bname=["']project(?:Id)?["'][^>]*>`)
 	listEmptyTitle    = regexp.MustCompile(`<tr>\s*<td x-empty-cell>\s*<div x-empty>\s*<p class="empty-title"(?: t="\w+">[^<{]+|>\{\{\s*[.\w]+\s*\}\})</p>\s*</div>\s*</td>\s*</tr>`)
 	listRowDelete     = regexp.MustCompile(`(?s)<form\b[^>]*\bid="[^"]*-del-\{\{[^"]+"[^>]*>`)
@@ -21,6 +26,24 @@ var (
 // 只检查结构等价的写法。保留写表单的必填工程、带额外操作的空态和有专用响应文案的表单。
 func listReuseIssues(src string, report func(int, string)) {
 	src = listComment.ReplaceAllStringFunc(src, func(s string) string { return strings.Repeat(" ", len(s)) })
+	for _, loc := range listEmptySpan.FindAllStringIndex(src, -1) {
+		report(loc[0], "空态请用 x-table 配合 x-empty-cell 或 x-empty-row 自动计算列数")
+	}
+	for _, loc := range listCatalog.FindAllStringIndex(src, -1) {
+		if listLargeOption.MatchString(src[loc[0]:loc[1]]) {
+			report(loc[0], "明细行不要复制整份目录，复用同表单 datalist 和 data-options-from")
+		}
+	}
+	for _, loc := range listLocalDrawer.FindAllStringIndex(src, -1) {
+		tag, _, _ := strings.Cut(src[loc[0]:loc[1]], ">")
+		for _, m := range listLoopVar.FindAllStringSubmatch(src[:loc[1]], -1) {
+			name := m[1] + m[2]
+			if strings.Contains(tag, "{{"+name+".") || strings.Contains(tag, ", "+name+".") {
+				report(loc[0], "不要逐行输出本地表单抽屉，按需加载表单或共用提交按钮")
+				break
+			}
+		}
+	}
 	for _, loc := range listProjectSelect.FindAllStringIndex(src, -1) {
 		tag := src[loc[0]:loc[1]]
 		if strings.Contains(tag, "x-field filter") || strings.Contains(tag, "data-auto-submit") {
@@ -69,6 +92,11 @@ func TestListReuseExamples(t *testing.T) {
 		src  string
 		want int
 	}{
+		{`<tr x-for="r in .Rows"><td><select><option x-for="w in .Warehouses"></option></select></td></tr>`, 1},
+		{`<tr x-for="r in .Rows"><td><select><option x-for="w in r.Warehouses"></option></select></td></tr>`, 0},
+		{`{{range _,a := .Accounts}}<template id="tpl-account-{{a.ID}}"><form data-write></form></template>{{end}}`, 1},
+		{`<template id="tpl-product-{{p.ID}}"><form x-drawer></form></template>`, 0},
+		{`<tr><td colspan="{{cols}}">暂无</td></tr>`, 1},
 		{`<select x-field filter name="projectId"></select><td class="row-actions"></td>`, 2},
 		{`{{if len(.Rows) == 0}}<tr x-empty-row t:title="none|暂无"></tr>{{else}}<tr x-for="row in .Rows"></tr>{{end}}`, 1},
 		{`<tr><td x-empty-cell><div x-empty><p class="empty-title" t="none">暂无</p></div></td></tr>`, 1},
