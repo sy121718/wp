@@ -358,8 +358,7 @@ func (h *ProductHandle) ProductCategoriesPage(c *web.Ctx) (any, error) {
 	}
 	return web.Data{
 		"Scope": scope, "Query": req,
-		"Result":   result,
-		"EditItem": h.taxonomyEditCategory(ctx, scope.ProjectID, req.EditID)}, nil
+		"Result": result}, nil
 }
 
 // ProductCategoryNewPage 渲染独立的分类新建页。
@@ -407,9 +406,12 @@ func (h *ProductHandle) ProductCategoryEditPage(c *web.Ctx) (web.Result, error) 
 	if req.Drawer {
 		return c.Fragment(ProductCategoryFormDrawer, data), nil
 	}
-	sites, selectedSiteID := h.resolveTaxonomyLandingSite(ctx, scope.ProjectID, req.SiteID)
+	sites, selectedSiteID, err := productservice.TemplateSites(ctx, h.sites, scope.ProjectID, req.SiteID, true)
+	if err != nil {
+		return nil, err
+	}
 	data["Sites"] = sites
-	data["Landing"] = h.taxonomyLandingViewForSite(ctx, scope.ProjectID, selectedSiteID, "category", category.ID, category.Slug)
+	data["Landing"] = productservice.QueryTaxonomyLandingForSite(ctx, h.templateDeps, scope.ProjectID, selectedSiteID, "category", category.ID, category.Slug)
 	return c.View(ProductCategoryEditPageTemplate, data), nil
 }
 
@@ -433,8 +435,7 @@ func (h *ProductHandle) ProductBrandsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	return web.Data{
-		"Scope": scope, "Query": req, "Result": result,
-		"EditItem": h.taxonomyEditBrand(ctx, scope.ProjectID, req.EditID)}, nil
+		"Scope": scope, "Query": req, "Result": result}, nil
 }
 
 // ProductBrandNewPage 渲染独立的品牌新建页。
@@ -474,8 +475,11 @@ func (h *ProductHandle) ProductBrandEditPage(c *web.Ctx) (web.Result, error) {
 			"Scope": scope, "ProjectID": scope.ProjectID,
 			"Brand": brand, "FormAllowed": true}), nil
 	}
-	sites, selectedSiteID := h.resolveTaxonomyLandingSite(ctx, scope.ProjectID, req.SiteID)
-	landing := h.taxonomyLandingViewForSite(ctx, scope.ProjectID, selectedSiteID, "brand", brand.ID, brand.Slug)
+	sites, selectedSiteID, err := productservice.TemplateSites(ctx, h.sites, scope.ProjectID, req.SiteID, true)
+	if err != nil {
+		return nil, err
+	}
+	landing := productservice.QueryTaxonomyLandingForSite(ctx, h.templateDeps, scope.ProjectID, selectedSiteID, "brand", brand.ID, brand.Slug)
 	return c.View(ProductBrandEditPageTemplate, web.Data{
 		"Scope":   scope,
 		"Brand":   brand,
@@ -503,8 +507,7 @@ func (h *ProductHandle) ProductAttributesPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	return web.Data{
-		"Scope": scope, "Query": req, "Result": result,
-		"EditItem": h.taxonomyEditAttribute(ctx, scope.ProjectID, req.EditID)}, nil
+		"Scope": scope, "Query": req, "Result": result}, nil
 }
 
 // ProductAttributeNewPage 渲染独立的属性组新建页。
@@ -567,8 +570,7 @@ func (h *ProductHandle) ProductTagsPage(c *web.Ctx) (any, error) {
 	}
 	return web.Data{
 		"Scope": scope, "Query": req,
-		"Result": result, "RuleTypes": h.svc.ListTagRuleTypes(ctx),
-		"EditItem": h.taxonomyEditTag(ctx, scope.ProjectID, req.EditID)}, nil
+		"Result": result, "RuleTypes": h.svc.ListTagRuleTypes(ctx)}, nil
 }
 
 // ProductTagNewPage 渲染独立的标签新建页。
@@ -608,9 +610,12 @@ func (h *ProductHandle) ProductTagEditPage(c *web.Ctx) (web.Result, error) {
 	if req.Drawer {
 		return c.Fragment(ProductTagFormDrawer, data), nil
 	}
-	sites, selectedSiteID := h.resolveTaxonomyLandingSite(ctx, scope.ProjectID, req.SiteID)
+	sites, selectedSiteID, err := productservice.TemplateSites(ctx, h.sites, scope.ProjectID, req.SiteID, true)
+	if err != nil {
+		return nil, err
+	}
 	data["Sites"] = sites
-	data["Landing"] = h.taxonomyLandingViewForSite(ctx, scope.ProjectID, selectedSiteID, "tag", tag.ID, tag.Slug)
+	data["Landing"] = productservice.QueryTaxonomyLandingForSite(ctx, h.templateDeps, scope.ProjectID, selectedSiteID, "tag", tag.ID, tag.Slug)
 	return c.View(ProductTagEditPageTemplate, data), nil
 }
 

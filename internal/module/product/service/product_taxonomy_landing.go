@@ -13,6 +13,7 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/facing"
 )
 
@@ -357,4 +358,30 @@ func ResetTaxonomyLandingTemplate(ctx context.Context, deps DetailTemplateDeps, 
 		InstanceID: inst.ID, ProjectID: inst.ProjectID, TemplateID: "",
 	})
 	return err
+}
+
+// TemplateSites 校验指定站点的工程归属。只有分类归档允许在未指定站点时自动选中唯一站点。
+func TemplateSites(ctx context.Context, reader projectcontract.SiteReader, projectID, siteID string, selectSingle bool) ([]projectcontract.SiteResp, string, error) {
+	projectID, siteID = strings.TrimSpace(projectID), strings.TrimSpace(siteID)
+	var sites []projectcontract.SiteResp
+	if reader != nil && projectID != "" {
+		var err error
+		sites, err = reader.ListSites(ctx, projectID)
+		if err != nil {
+			return nil, "", err
+		}
+	}
+	if siteID == "" {
+		if selectSingle && len(sites) == 1 {
+			siteID = sites[0].ID
+		}
+		return sites, siteID, nil
+	}
+	for _, site := range sites {
+		if site.ID == siteID {
+			return sites, siteID, nil
+		}
+	}
+	// 非本站点按未选择显示，不能替换成默认站点。
+	return sites, "", nil
 }

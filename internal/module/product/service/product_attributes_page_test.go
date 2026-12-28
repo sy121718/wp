@@ -22,8 +22,8 @@ func TestAttributeQueryVariationNormalization(t *testing.T) {
 
 func TestTaxonomyProjectAndPage(t *testing.T) {
 	for _, tc := range []struct{ project, want string }{{" p1 ", "p1"}, {" ", "p2"}} {
-		q := NormalizeTaxonomyQuery(&productdto.CatalogTaxonomyReq{ProjectID: tc.project, ProjectIDParam: " p2 ", Keyword: " foo ", EditID: " e ", Page: -1, Size: 101})
-		if q.ProjectID != tc.want || q.ProjectIDParam != "" || q.Keyword != "foo" || q.EditID != "e" || q.Page != 1 || q.Size != 100 {
+		q := NormalizeTaxonomyQuery(&productdto.CatalogTaxonomyReq{ProjectID: tc.project, ProjectIDParam: " p2 ", Keyword: " foo ", Page: -1, Size: 101})
+		if q.ProjectID != tc.want || q.ProjectIDParam != "" || q.Keyword != "foo" || q.Page != 1 || q.Size != 100 {
 			t.Fatalf("查询归一失败 %+v", q)
 		}
 	}

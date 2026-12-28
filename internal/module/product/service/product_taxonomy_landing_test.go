@@ -13,6 +13,7 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
+	projectcontract "go_wp/internal/module/project/contract"
 )
 
 type fakeTaxTemplates struct {
@@ -210,5 +211,38 @@ func TestTaxonomyLandingAutoEnsuresTagArchiveInstance(t *testing.T) {
 	}
 	if !strings.Contains(wbURL, "/workbench?") || !strings.Contains(wbURL, "entityType=product_tag") {
 		t.Fatalf("返回工作台 URL 异常: %q", wbURL)
+	}
+}
+
+type templateSiteFixture struct {
+	projectcontract.SiteReader
+	list []projectcontract.SiteResp
+	err  error
+}
+
+func (f templateSiteFixture) ListSites(_ context.Context, id string) ([]projectcontract.SiteResp, error) {
+	if id != "pr1" {
+		return nil, errors.New("工程不匹配")
+	}
+	return f.list, f.err
+}
+func TestTemplateSites(t *testing.T) {
+	sites := []projectcontract.SiteResp{{ID: "s1"}, {ID: "s2"}}
+	for _, tc := range []struct {
+		n        int
+		explicit string
+		single   bool
+		want     string
+	}{
+		{1, "", true, "s1"}, {1, "", false, ""}, {2, "", true, ""}, {2, " s2 ", true, "s2"}, {1, "s2", true, ""}, {0, "s2", false, ""},
+	} {
+		list, id, err := productservice.TemplateSites(context.Background(), templateSiteFixture{list: sites[:tc.n]}, "pr1", tc.explicit, tc.single)
+		if err != nil || id != tc.want || len(list) != tc.n {
+			t.Errorf("%+v 返回 %v %s %v", tc, list, id, err)
+		}
+	}
+	expected := errors.New("读取失败")
+	if _, _, err := productservice.TemplateSites(context.Background(), templateSiteFixture{err: expected}, "pr1", "", true); !errors.Is(err, expected) {
+		t.Fatal(err)
 	}
 }

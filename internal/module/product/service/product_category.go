@@ -457,8 +457,8 @@ type categoryTreeItem struct {
 	children []tree.Node[string]
 }
 
-func (n *categoryTreeItem) TreeID() string                     { return n.node.ID }
-func (n *categoryTreeItem) TreeParentID() string               { return n.parentID }
+func (n *categoryTreeItem) TreeID() string                        { return n.node.ID }
+func (n *categoryTreeItem) TreeParentID() string                  { return n.parentID }
 func (n *categoryTreeItem) SetTreeChildren(c []tree.Node[string]) { n.children = c }
 
 func assembleCategoryTree(items []*categoryTreeItem) []*productdto.CategoryResp {
@@ -768,7 +768,6 @@ func NormalizeTaxonomyQuery(query *productdto.CatalogTaxonomyReq) productdto.Cat
 	}
 	q.Keyword = strings.TrimSpace(q.Keyword)
 	q.Variation = strings.TrimSpace(q.Variation)
-	q.EditID = strings.TrimSpace(q.EditID)
 	if q.Variation != "1" && q.Variation != "0" {
 		q.Variation = ""
 	}

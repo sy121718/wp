@@ -2,7 +2,6 @@ package producthttp
 
 import (
 	"context"
-	"strings"
 
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
@@ -10,7 +9,6 @@ import (
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/logger"
 	"go_wp/pkg/web"
 )
 
@@ -122,7 +120,10 @@ func (h *ProductHandle) renderProductDetailTemplatePage(c *web.Ctx, sites projec
 		return nil, err
 	}
 	path := h.reader.ProductDetailPath(ctx, scope.ProjectID, product)
-	siteList, selectedSiteID := resolveTemplatePageSites(ctx, sites, scope.ProjectID, req.SiteID)
+	siteList, selectedSiteID, err := productservice.TemplateSites(ctx, sites, scope.ProjectID, req.SiteID, false)
+	if err != nil {
+		return nil, err
+	}
 	return web.Data{
 		"Scope": scope, "Product": product,
 		"Templates": candidates, "DefaultTemplateID": defaultID,
@@ -131,32 +132,6 @@ func (h *ProductHandle) renderProductDetailTemplatePage(c *web.Ctx, sites projec
 		"Sites":          siteList,
 		"SelectedSiteID": selectedSiteID,
 	}, nil
-}
-
-// resolveTemplatePageSites 读取当前工程的真实站点列表并校验 ?siteId= 归属；绝不自动回退默认站。
-func resolveTemplatePageSites(ctx context.Context, sites projectcontract.SiteReader, projectID, rawSiteID string) ([]projectcontract.SiteResp, string) {
-	want := strings.TrimSpace(rawSiteID)
-	projectID = strings.TrimSpace(projectID)
-	if sites == nil {
-		return nil, want
-	}
-	if projectID == "" {
-		return nil, ""
-	}
-	list, err := sites.ListSites(ctx, projectID)
-	if err != nil {
-		logger.Scene("product").With("projectId", projectID).With("err", err).Warn("站点列表读取失败，详情模板页不预选站点")
-		return nil, ""
-	}
-	if want == "" {
-		return list, ""
-	}
-	for i := range list {
-		if list[i].ID == want {
-			return list, list[i].ID
-		}
-	}
-	return list, ""
 }
 
 // ProductDetailTemplateNewPage 渲染命名模板的独立新建页：模板清单与新建不再内嵌在商品发布页。
