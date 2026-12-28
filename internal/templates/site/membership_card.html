@@ -1,0 +1,23 @@
+<section id="membership-library" class="sky-user-fields" data-membership-card>
+    <h3 t="mbrDocTitle">会员专享内容</h3>
+    <p x-if="len(.Entries)==0" t="mbrDocNone">本站还没有会员内容。</p>
+    <article class="sky-user-fields" x-for="entry in .Entries">
+        <h4>{{entry.Title}}</h4>
+        {{if entry.CanRead}}
+            <p x-if="entry.ExpiresAt"><span t="mbrDocEnd">阅读截止</span> · {{dateTime(entry.ExpiresAt)}}</p>
+            {{if entry.Body!=""}}
+                <div data-member-text>{{entry.Body}}</div>
+            {{else}}
+                <button type="button" class="btn btn-primary" :data-read-src='queryURL("/api/site/membership/card","page",.Pagination.Page,"read",entry.ID)' data-read-target="#membership-library" data-read-swap="outerHTML" t="mbrDocView">阅读正文</button>
+            {{end}}
+        {{else if entry.OpensAt}}
+            <p><span t="mbrDocOpens">开放时间</span> · {{dateTime(entry.OpensAt)}}</p>
+        {{else}}
+            <p class="hint" t="mbrDocLocked">当前账号暂无阅读资格。</p>
+        {{end}}
+    </article>
+    <nav x-if=".Pagination.HasPagination" class="sky-user-nav">
+        <button type="button" x-if=".Pagination.HasPrev" :data-read-src='queryURL("/api/site/membership/card","page",.Pagination.PrevPage)' data-read-target="#membership-library" data-read-swap="outerHTML" class="btn" t="mbrDocPrev">上一页</button>
+        <button type="button" x-if=".Pagination.HasNext" :data-read-src='queryURL("/api/site/membership/card","page",.Pagination.NextPage)' data-read-target="#membership-library" data-read-swap="outerHTML" class="btn" t="mbrDocNext">下一页</button>
+    </nav>
+</section>

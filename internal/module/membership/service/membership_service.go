@@ -15,6 +15,7 @@ import (
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
 	membershipmodel "go_wp/internal/module/membership/model"
+	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/database"
@@ -45,12 +46,16 @@ type MembershipUsers interface {
 }
 
 type Service struct {
-	users MembershipUsers
-	model *membershipmodel.Model
+	features projectcontract.FeatureReader
+	users    MembershipUsers
+	model    *membershipmodel.Model
 
 	projects MembershipProjectPort
 
-	purchases membershipcontract.PurchaseSource
+	purchases     membershipcontract.PurchaseStatsSource
+	contentOrders membershipcontract.ContentSource
+	sites         projectcontract.SiteReader
+	products      productcontract.BasicProductReader
 
 	// recalcMu / recalcStop 归实例持有日结停止句柄：
 	// 重复 Start 返回同一幂等句柄，Stop 只等任务真正退出。
@@ -66,12 +71,21 @@ func NewService(db *gorm.DB, projects MembershipProjectPort, users MembershipUse
 
 // LinkDeps 是会员模块的晚接依赖。
 type LinkDeps struct {
-	Purchases membershipcontract.PurchaseSource
+	Features projectcontract.FeatureReader
+
+	Purchases     membershipcontract.PurchaseStatsSource
+	ContentOrders membershipcontract.ContentSource
+	Sites         projectcontract.SiteReader
+	Products      productcontract.BasicProductReader
 }
 
 // Link 接齐会员的消费额来源；由 order 模块入口在订单构造完成后调用。
 func (s *Service) Link(d LinkDeps) {
+	s.features = d.Features
 	s.purchases = d.Purchases
+	s.contentOrders = d.ContentOrders
+	s.sites = d.Sites
+	s.products = d.Products
 }
 
 var (

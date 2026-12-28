@@ -1,0 +1,50 @@
+{{block savedAction(pid,id,list,op)}}
+<form method="post" action="/api/site/cart/ui/saved" data-saved-action="{{op}}" data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML" data-write-feedback="inline">
+<input type="hidden" name="projectId" :value="pid">
+<input type="hidden" name="list" :value="list">
+<input type="hidden" name="operation" :value="op">
+<input x-if='id != ""' type="hidden" name="variantId" :value="id">
+{{if op == "clear"}}
+<button class="btn btn-ghost btn-sm" type="submit" t:data-confirm="savedClearAsk|清空此清单及候补项？" t="savedClear">清空</button>
+{{else if op == "remove"}}
+<button class="btn btn-ghost btn-sm" type="submit" t="cartremove">移除</button>
+{{else if list == "compare"}}
+<button class="btn btn-secondary btn-sm" type="submit" t="savedToCompare">加入对比</button>
+{{else}}
+<button class="btn btn-secondary btn-sm" type="submit" t="savedToWish">加入心愿单</button>
+{{end}}
+<div data-write-result></div>
+<div data-write-status role="status" hidden></div>
+</form>
+{{end}}
+{{block savedBuy(pid,item)}}
+<form x-if="item.CanAdd" method="post" action="/api/site/cart/ui/add" data-cart-operation="add" data-saved-buy data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
+<input type="hidden" name="projectId" :value="pid">
+<input type="hidden" name="variantId" :value="item.VariantID">
+<input type="hidden" name="quantity" :value="item.Quantity">
+<button class="btn btn-primary btn-sm" type="submit" t="addcartbtn">加入购物车</button>
+<div data-cart-result data-write-result></div><div data-write-status role="status" hidden></div>
+</form>
+{{end}}
+{{block savedName(item)}}
+{{if item.State == "unavailable"}}
+<span t="savedGone">商品已失效</span>
+{{else}}
+{{if item.Path != ""}}<a class="saved-title" :href="item.Path">{{item.Name}}</a>{{else}}<strong class="saved-title">{{item.Name}}</strong>{{end}}
+<small>{{item.Label}}</small>
+{{end}}
+{{end}}
+{{block savedPrice(item,cur)}}
+{{if item.PriceValid}}
+<strong>{{money(item.UnitPrice, cur)}}</strong>
+<span x-if="item.Lowest" class="saved-best" t="savedLowest">最低单价</span>
+<div x-if="item.Quantity > 1">{{t("savedMinimum","至少购买 {count} 件",map("count",item.Quantity))}}</div>
+{{else if item.State == "choose_options"}}
+<span t="savedOptions">请前往商品页选择搭配</span>
+{{else}}—{{end}}
+{{end}}
+{{block savedStock(item)}}
+{{if item.State == "needs_adjustment"}}<span t="savedLow">库存不足</span>
+{{else if item.Known && item.Stock != nil}}<span t="savedInStock">有货</span>
+{{else if item.State == "purchasable"}}<span t="savedCheck">结算时核验</span>{{else}}—{{end}}
+{{end}}

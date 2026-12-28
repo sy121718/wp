@@ -353,6 +353,246 @@
       "remark": "会员规则与生命周期"
     },
     {
+      "key": "mbrDelayHint",
+      "value": "Starts when the tier is assigned or an order is paid. Use 0 for immediate access.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocAuth",
+      "value": "Sign in to view the member library.",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "mbrDocBody",
+      "value": "Private article text (plain text)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocConflict",
+      "value": "This article has changed. Refresh before editing.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "mbrDocDelay",
+      "value": "Delay in days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocDenied",
+      "value": "You do not have access to this article.",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "mbrDocEdit",
+      "value": "Edit article",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocEnable",
+      "value": "Enable in this site’s member library",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocEnd",
+      "value": "Access ends",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocForever",
+      "value": "While eligible",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocHint",
+      "value": "Signed-in visitors can see enabled titles. Only eligible visitors can read the text. Stagger the delays for articles with the same requirement to release them in stages.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocLocked",
+      "value": "Your account does not have access to this article.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocMissing",
+      "value": "The original requirement is unavailable. Choose another.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocName",
+      "value": "Title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocNew",
+      "value": "New article",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocNext",
+      "value": "Next",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocNone",
+      "value": "No articles are available on this site.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocOn",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocOpens",
+      "value": "Available from",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocPeriod",
+      "value": "Days of access",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocPick",
+      "value": "Select a tier or product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocPrev",
+      "value": "Previous",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocProduct",
+      "value": "Product purchase",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocRule",
+      "value": "Access requirement",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocSave",
+      "value": "Save article",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocState",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocTier",
+      "value": "Specific membership tier",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocTitle",
+      "value": "Members-only library",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocView",
+      "value": "Read article",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
       "key": "mbrDowngrade",
       "value": "Downgrade policy",
       "scope": "admin_ui",
@@ -494,6 +734,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrPeriodHint",
+      "value": "Use 0 for access while eligible. A change or expiry ends tier access. Purchases count only when signed in on this site. Cancellation or any refund, including a partial refund, ends access from that order.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
     },
     {
       "key": "mbrPermanent",

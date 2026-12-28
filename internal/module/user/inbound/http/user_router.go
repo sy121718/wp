@@ -1,6 +1,7 @@
 package userhttp
 
 import (
+	projectcontract "go_wp/internal/module/project/contract"
 	"strings"
 	"time"
 
@@ -162,6 +163,8 @@ func visitorLoginProbe(svc usercontract.UserService) func(*web.Ctx) bool {
 
 // UserDeps 是 user 模块唯一的装配依赖声明。
 type UserDeps struct {
+	Features projectcontract.FeatureReader
+
 	Platform *platform.Platform
 
 	Mail             usercontract.MailSender
@@ -178,7 +181,7 @@ type UserModule struct {
 // NewUserModule 构造 user 服务。
 func NewUserModule(d UserDeps) *UserModule {
 	return &UserModule{
-		Service: userservice.NewService(d.Platform.DB, d.Mail, d.SiteName),
+		Service: userservice.NewService(d.Platform.DB, d.Mail, d.SiteName, d.Features),
 		Deps:    d,
 	}
 }

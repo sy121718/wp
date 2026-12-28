@@ -1,11 +1,11 @@
 package membershiphttp
 
 import (
-	membershipenums "go_wp/internal/module/membership/enums"
-
 	membershipcontract "go_wp/internal/module/membership/contract"
+	membershipenums "go_wp/internal/module/membership/enums"
 	membershiptasks "go_wp/internal/module/membership/inbound/tasks"
 	membershipservice "go_wp/internal/module/membership/service"
+	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
@@ -54,6 +54,9 @@ func setupMembershipPages(pages *web.Router, svc membershipcontract.MembershipSe
 		mw.RouteAuthz(),
 		handle.MembershipPage).Name("admin.membership.index")
 
+	pages.GET("/membership/content", mw.PageAuthz("/admin/membership/content"), web.PrivateNoStore, handle.ContentCatalog).Page("admin/membership/content.html")
+	pages.POST("/membership/content/save", mw.PageAuthzAs("/admin/membership/content/save", "POST"), handle.SaveContent)
+
 	// 新建/编辑都是右抽屉：渲染片段，写入走 /api/membership/tier/{create,update}。
 	pages.GET("/membership/tiers/new",
 		mw.PageAuthzAs("/api/membership/tier/create", "POST"),
@@ -67,36 +70,42 @@ func setupMembershipPages(pages *web.Router, svc membershipcontract.MembershipSe
 
 // MembershipDeps 是 membership 模块构造与挂载所需的依赖。
 type MembershipDeps struct {
+	Features projectcontract.FeatureReader
+
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
 
-	Users membershipservice.MembershipUsers
+	Users            membershipservice.MembershipUsers
+	PublicMiddleware []web.Middleware
 }
 
 // MembershipModule 是 membership 模块的装配结果：Service 供其他模块共享。
 type MembershipModule struct {
-	Service *membershipservice.Service
+	features projectcontract.FeatureReader
+	Service  *membershipservice.Service
 
 	platform *platform.Platform
 	projects projectcontract.ProjectReader
 	tasks    []lifecycle.BackgroundTask
+	public   []web.Middleware
 }
 
 // NewMembershipModule 构造 membership 服务；消费额来源由 order 模块入口回接。
 func NewMembershipModule(d MembershipDeps) *MembershipModule {
 	svc := membershipservice.NewService(d.Platform.DB, d.Projects, d.Users)
 	return &MembershipModule{
-		Service:  svc,
+		Service: svc, features: d.Features,
 		platform: d.Platform,
 		projects: d.Projects,
 		tasks:    membershiptasks.Tasks(svc),
+		public:   d.PublicMiddleware,
 	}
 }
 
 // LinkPurchaseSource 交出 membership ↔ order 真环的回边，由 order 模块入口调用。
-func (m *MembershipModule) LinkPurchaseSource() membershipcontract.PurchaseSourceLink {
+func (m *MembershipModule) LinkPurchaseSource(sites projectcontract.SiteReader, products productcontract.BasicProductReader) membershipcontract.PurchaseSourceLink {
 	return func(src membershipcontract.PurchaseSource) {
-		m.Service.Link(membershipservice.LinkDeps{Purchases: src})
+		m.Service.Link(membershipservice.LinkDeps{Features: m.features, Purchases: src, ContentOrders: src, Sites: sites, Products: products})
 	}
 }
 
@@ -107,6 +116,10 @@ func (m *MembershipModule) Setup() {
 	}
 	p := m.platform
 	setupMembershipRoutes(p.API, p.AdminPages, m.Service, m.projects)
+	if p.Router != nil {
+		h := NewHandle(m.Service, m.projects)
+		p.Router.Scene(membershipErrScene).Group("/api/site/membership", m.public...).GET("/card", web.PrivateNoStore, h.Library).Fragment("site/membership_card.html")
+	}
 }
 
 // Tasks 交出 membership 的后台循环，启动与停止仍由应用启动层负责。

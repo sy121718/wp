@@ -2451,6 +2451,14 @@
       "remark": "admin/user/customer_rfm.html: 距今天数后缀"
     },
     {
+      "key": "savedListFull",
+      "value": "清单已满。心愿单最多 60 件，对比最多 4 件，请先移除商品。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "user",
+      "remark": ""
+    },
+    {
       "key": "usrRegQueued",
       "value": "邮件已受理，请稍后查收。",
       "scope": "admin_ui",

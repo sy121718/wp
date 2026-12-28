@@ -18,7 +18,10 @@ const (
 )
 
 const (
-	ErrInvalidParam = "ErrMbrBadParam"
+	ErrContentConflict = "mbrDocConflict"
+	ErrContentAuth     = "mbrDocAuth"
+	ErrContentDenied   = "mbrDocDenied"
+	ErrInvalidParam    = "ErrMbrBadParam"
 
 	ErrNotFound = "ErrMbrNotFound"
 
@@ -64,6 +67,12 @@ var EntitlementKinds = []string{KindFreeShipping, KindDiscount}
 func Err(key string) error {
 	err := facing.New(key)
 	switch key {
+	case ErrContentAuth:
+		return facing.WithStatus(err, http.StatusUnauthorized)
+	case ErrContentDenied:
+		return facing.WithStatus(err, http.StatusForbidden)
+	case ErrContentConflict:
+		return facing.WithStatus(err, http.StatusConflict)
 	case ErrNotFound:
 		return facing.WithStatus(err, http.StatusNotFound)
 	case ErrRecalcUnavailable:

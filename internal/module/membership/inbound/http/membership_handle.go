@@ -2,14 +2,16 @@ package membershiphttp
 
 import (
 	"context"
-	membershipservice "go_wp/internal/module/membership/service"
 
+	"go_wp/internal/middleware/builtin"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
+	membershipservice "go_wp/internal/module/membership/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/actor"
 )
 
 func (h *Handle) listProjects(ctx context.Context) ([]projectcontract.ProjectResp, error) {
@@ -226,4 +228,36 @@ func (h *Handle) Recalc(c *web.Ctx) (any, error) {
 		"Changed": res.Changed,
 		"Skipped": res.Skipped,
 	}, nil
+}
+
+func (h *Handle) ContentCatalog(c *web.Ctx) (any, error) {
+	req, err := binding.Query[membershipdto.ContentQuery](c)
+	if err != nil {
+		return nil, err
+	}
+	projects, err := h.listProjects(c.Context())
+	if err != nil {
+		return nil, err
+	}
+	return h.svc.ContentCatalog(c.Context(), req, projects)
+}
+
+func (h *Handle) SaveContent(c *web.Ctx) error {
+	req, err := binding.Form[membershipdto.ContentSaveReq](c)
+	if err != nil {
+		return err
+	}
+	return h.svc.SaveContent(c.Context(), req)
+}
+
+func (h *Handle) Library(c *web.Ctx) (any, error) {
+	req, err := binding.Query[membershipdto.LibraryQuery](c)
+	if err != nil {
+		return nil, err
+	}
+	project, site, _, _, ok := builtin.SiteScopeFromCtx(c)
+	if !ok {
+		return nil, membershipenums.Err(membershipenums.ErrContentDenied)
+	}
+	return h.svc.Library(c.Context(), project, site, actor.VisitorID(c.Context()), req)
 }

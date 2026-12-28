@@ -13,6 +13,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 
+	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/internal/module/user/dto"
 	"go_wp/internal/module/user/enums"
 	usermodel "go_wp/internal/module/user/model"
@@ -51,9 +52,10 @@ type UserAuthSession struct {
 }
 
 type SessionMeta struct {
-	IP        string
-	UserAgent string
-	Location  string
+	SavedGuest usercontract.SavedOwner
+	IP         string
+	UserAgent  string
+	Location   string
 }
 
 func SessionTTLFor(rememberMe bool) time.Duration {
@@ -164,6 +166,9 @@ func (s *Service) Login(ctx context.Context, req *userdto.LoginReq, meta Session
 		}
 		if uerr := s.m.RecordLoginTx(ctx, tx, fresh.ID, meta.IP, meta.Location, now); uerr != nil {
 			return uerr
+		}
+		if err := s.claimSavedTx(ctx, tx, meta, fresh.ID, now); err != nil {
+			return err
 		}
 		if uerr := indexSession(ctx, fresh.ID, hash, now); uerr != nil {
 			return uerr

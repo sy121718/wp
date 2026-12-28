@@ -2,11 +2,13 @@ package membershipcontract
 
 import (
 	"context"
-	"gorm.io/gorm"
 	"time"
+
+	"gorm.io/gorm"
 
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/utils"
 )
 
@@ -87,8 +89,17 @@ type PurchaseStatsQuery struct {
 	AsOf       time.Time
 	UserIDs    []uint64
 }
-type PurchaseSource interface {
+type PurchaseStatsSource interface {
 	PurchaseStatsByUserTx(ctx context.Context, tx *gorm.DB, projectID string, query PurchaseStatsQuery) (map[int]map[uint64]PurchaseStats, error)
+}
+
+type ContentSource interface {
+	ContentPurchasesTx(ctx context.Context, tx *gorm.DB, projectID, siteID string, userID uint64, products []string, asOf time.Time) (map[string][]time.Time, error)
+}
+
+type PurchaseSource interface {
+	PurchaseStatsSource
+	ContentSource
 }
 
 // PurchaseSourceLink 由 order 模块在构造完成后调用，回接会员的消费额来源。
@@ -103,6 +114,9 @@ type RecalcPort interface {
 }
 
 type MembershipService interface {
+	ContentCatalog(ctx context.Context, req *membershipdto.ContentQuery, projects []projectcontract.ProjectResp) (*membershipdto.ContentCatalog, error)
+	SaveContent(ctx context.Context, req *membershipdto.ContentSaveReq) error
+	Library(ctx context.Context, project, site string, user uint64, req *membershipdto.LibraryQuery) (*membershipdto.Library, error)
 	Reader
 	Assigner
 	AssignmentAdminPort

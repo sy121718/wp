@@ -318,7 +318,8 @@ func (h *Handle) SiteLogin(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.Login(c.Context(), req, userservice.SessionMeta{IP: clientIP(c), UserAgent: c.Request().UserAgent()})
+	project, site, _, _, _ := builtin.SiteScopeFromCtx(c)
+	data, err := h.svc.Login(c.Context(), req, userservice.SessionMeta{SavedGuest: usercontract.SavedOwner{ProjectID: project, SiteID: site, GuestKey: c.GetString(usercontract.VisitorAcquisitionContextKey)}, IP: clientIP(c), UserAgent: c.Request().UserAgent()})
 	if err != nil {
 		return nil, err
 	}

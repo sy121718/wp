@@ -9,6 +9,7 @@ func Manifest() modulekit.Manifest {
 		Name: "membership",
 		Tables: []string{
 			"membership_assignments",
+			"membership_contents",
 			"membership_entitlements",
 			"membership_tiers",
 		},

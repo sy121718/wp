@@ -2,6 +2,7 @@ package userservice
 
 import (
 	"context"
+	projectcontract "go_wp/internal/module/project/contract"
 	"gorm.io/gorm"
 
 	usercontract "go_wp/internal/module/user/contract"
@@ -9,7 +10,8 @@ import (
 )
 
 type Service struct {
-	m *usermodel.UserModel
+	features projectcontract.FeatureReader
+	m        *usermodel.UserModel
 
 	pm    *usermodel.UserProfileModel
 	prefm *usermodel.UserPreferenceModel
@@ -22,7 +24,7 @@ type Service struct {
 func NewService(
 	db *gorm.DB,
 	mail usercontract.MailSender,
-	siteName string,
+	siteName string, features projectcontract.FeatureReader,
 ) *Service {
 	if siteName == "" {
 		siteName = "本站"
@@ -32,7 +34,7 @@ func NewService(
 		pm:       usermodel.NewUserProfileModel(db),
 		prefm:    usermodel.NewUserPreferenceModel(db),
 		mail:     mail,
-		siteName: siteName,
+		siteName: siteName, features: features,
 	}
 }
 

@@ -18,6 +18,7 @@ const (
 )
 
 const (
+	ErrSavedFull         = "savedListFull"
 	ErrInvalidParam      = "ErrUsrBadParam"
 	ErrUsernameRequired  = "ErrUsrUserNeed"
 	ErrUsernameTooShort  = "ErrUsrShortName"
@@ -142,7 +143,7 @@ func Err(key string) error {
 		status = http.StatusForbidden
 	case ErrUserNotFound, ErrSessionNotFound:
 		status = http.StatusNotFound
-	case ErrUsernameTaken, ErrEmailTaken:
+	case ErrSavedFull, ErrUsernameTaken, ErrEmailTaken:
 		status = http.StatusConflict
 	case ErrInternal, ErrMailUnavailable, ErrLogoutFailed:
 		status = http.StatusInternalServerError

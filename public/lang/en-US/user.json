@@ -2451,6 +2451,14 @@
       "remark": "admin/user/customer_rfm.html: 距今天数后缀"
     },
     {
+      "key": "savedListFull",
+      "value": "List full. Remove an item first. Save up to 60 favorites or compare up to 4 items.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "user",
+      "remark": ""
+    },
+    {
       "key": "usrRegQueued",
       "value": "The email is queued; please check your inbox shortly.",
       "scope": "admin_ui",

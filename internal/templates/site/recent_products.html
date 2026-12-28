@@ -1,0 +1,17 @@
+{{if .History}}
+<div data-recent-record="{{.History}}" :data-recent-expires=".ExpiresUnix">
+    {{if len(.Items)>0}}
+    {{currency := currencyPrefix(.Currency)}}
+    <ol>
+        <li x-for="item in .Items">
+            <a :href="item.Path">{{item.Name}}{{if item.Label}} · {{item.Label}}{{end}}</a>
+            <span>{{money(item.UnitPrice,currency)}}</span>
+        </li>
+    </ol>
+    {{else}}
+    <p t="recentNone">暂无可购买的浏览记录。</p>
+    {{end}}
+</div>
+{{else}}
+<p data-recent-ended t="recentEnded">记录已到期或访客已切换。需要时请重新开启。</p>
+{{end}}

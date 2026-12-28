@@ -353,6 +353,246 @@
       "remark": "会员规则与生命周期"
     },
     {
+      "key": "mbrDelayHint",
+      "value": "从获得该等级或支付订单时起算，0 表示立即开放。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocAuth",
+      "value": "请登录后查看会员内容。",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "mbrDocBody",
+      "value": "专享正文（纯文本）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocConflict",
+      "value": "内容已经变更，请刷新后再编辑。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "mbrDocDelay",
+      "value": "延后开放天数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocDenied",
+      "value": "您目前没有该内容的阅读权限。",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "internal/module/membership/enums/membership_enums.go"
+    },
+    {
+      "key": "mbrDocEdit",
+      "value": "编辑内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocEnable",
+      "value": "在本站会员专区开放",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocEnd",
+      "value": "阅读截止",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocForever",
+      "value": "跟随阅读资格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocHint",
+      "value": "启用后，本站登录用户可见标题。正文仅供符合条件的本人阅读。为同一资格设置不同延后天数，可分阶段开放多篇内容。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocLocked",
+      "value": "当前账号暂无阅读资格。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocMissing",
+      "value": "原条件已移除，请重新选择",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocName",
+      "value": "标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocNew",
+      "value": "新建内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocNext",
+      "value": "下一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocNone",
+      "value": "本站还没有会员内容。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocOff",
+      "value": "已停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocOn",
+      "value": "已开放",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocOpens",
+      "value": "开放时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocPeriod",
+      "value": "开放后有效天数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocPick",
+      "value": "选择一个等级或商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocPrev",
+      "value": "上一页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocProduct",
+      "value": "购买指定商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocRule",
+      "value": "阅读资格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocSave",
+      "value": "保存内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocState",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocTier",
+      "value": "指定会员等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocTitle",
+      "value": "会员专享内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
+      "key": "mbrDocView",
+      "value": "阅读正文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
+    },
+    {
       "key": "mbrDowngrade",
       "value": "降级方式",
       "scope": "admin_ui",
@@ -494,6 +734,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrPeriodHint",
+      "value": "0 表示资格有效期间均可阅读。等级变更或过期后失效。购买资格限本站登录下单，订单取消或发生任何退款（含部分退款）后，该笔订单不再授权。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin.membership",
+      "remark": "internal/templates/admin/membership/content.html"
     },
     {
       "key": "mbrPermanent",

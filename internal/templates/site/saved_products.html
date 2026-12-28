@@ -1,0 +1,66 @@
+{{import "components/saved_actions.html"}}
+{{pid := .ProjectID}}
+{{cur := currencyPrefix(.Currency)}}
+<div data-saved-board>
+<p x-if=".Anonymous" class="saved-note" t="savedGuest">清单暂存于本站，登录时会合并到你的账号。</p>
+<p x-if=".Overflow" role="status" t="savedOverflow">合并时清单和候补位已满，保留了账号原有商品，部分访客商品未加入。</p>
+{{wish, compare := .WishlistEnabled, .CompareEnabled}}
+<section x-if="compare" data-saved-list="compare">
+<header class="saved-head">
+<h3><span t="savedCompare">商品对比</span> · {{len(.Compare)}} / 4</h3>
+{{if len(.Compare)>0}}{{yield savedAction(pid=pid,id="",list="compare",op="clear")}}{{end}}
+</header>
+<p x-if=".MoreCompare>0">{{t("savedWaiting","有 {count} 件候补商品，移除后会依次补入。",map("count",.MoreCompare))}}</p>
+{{if len(.Compare)==0}}
+<p class="saved-note" t="savedNoCompare">选择不同规格或商品，横向查看价格、库存和属性。</p>
+{{else}}
+<div class="saved-scroll" tabindex="0" role="region" t:aria-label="savedCompare|商品对比">
+<table>
+<thead><tr><th scope="col" t="savedProduct">商品</th>
+{{range _, item := .Compare}}<th scope="col" :data-saved-variant="item.VariantID">{{yield savedName(item=item)}}</th>{{end}}
+</tr></thead>
+<tbody>
+<tr><th scope="row" t="savedPrice">单价</th>{{range _, item := .Compare}}<td>{{yield savedPrice(item=item,cur=cur)}}</td>{{end}}</tr>
+<tr><th scope="row" t="savedStock">库存</th>{{range _, item := .Compare}}<td>{{yield savedStock(item=item)}}</td>{{end}}</tr>
+<tr><th scope="row" t="savedBrand">品牌</th><td x-for="item in .Compare">{{if item.Brand != ""}}{{item.Brand}}{{else}}—{{end}}</td></tr>
+<tr><th scope="row">SKU</th><td x-for="item in .Compare">{{if item.SKU != ""}}{{item.SKU}}{{else}}—{{end}}</td></tr>
+<tr x-for="attr in .Attributes" :class='classList("saved-attr","saved-diff",attr.Different)'>
+<th scope="row">{{attr.Key}}</th>
+<td x-for="val in attr.Values">{{if val != ""}}{{val}}{{else}}—{{end}}</td>
+</tr>
+<tr><th scope="row" t="savedActions">操作</th>
+{{range _, item := .Compare}}
+<td><div class="saved-actions">
+{{yield savedBuy(pid=pid,item=item)}}
+{{if wish && !item.Saved && item.State != "unavailable"}}{{yield savedAction(pid=pid,id=item.VariantID,list="wishlist",op="add")}}{{end}}
+{{yield savedAction(pid=pid,id=item.VariantID,list="compare",op="remove")}}
+</div></td>
+{{end}}
+</tr>
+</tbody></table>
+</div>
+{{end}}
+</section>
+<section x-if="wish" data-saved-list="wishlist">
+<header class="saved-head">
+<h3><span t="savedWish">心愿单</span> · {{len(.Wishlist)}} / 60</h3>
+{{if len(.Wishlist)>0}}{{yield savedAction(pid=pid,id="",list="wishlist",op="clear")}}{{end}}
+</header>
+<p x-if=".MoreWishlist>0">{{t("savedWaiting","有 {count} 件候补商品，移除后会依次补入。",map("count",.MoreWishlist))}}</p>
+{{if len(.Wishlist)==0}}
+<p class="saved-note" t="savedNoWish">心愿单还没有商品。</p>
+{{else}}
+{{range _, item := .Wishlist}}
+<article class="saved-card" :data-saved-variant="item.VariantID">
+{{yield savedName(item=item)}}
+<div>{{yield savedPrice(item=item,cur=cur)}} {{yield savedStock(item=item)}}</div>
+<div class="saved-actions">
+{{yield savedBuy(pid=pid,item=item)}}
+{{if compare && !item.Compared && item.State != "unavailable"}}{{yield savedAction(pid=pid,id=item.VariantID,list="compare",op="add")}}{{end}}
+{{yield savedAction(pid=pid,id=item.VariantID,list="wishlist",op="remove")}}
+</div>
+</article>
+{{end}}
+{{end}}
+</section>
+</div>
