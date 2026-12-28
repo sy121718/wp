@@ -2,20 +2,22 @@
 # schema-adopt.sh — 把「已按本仓结构建好」的现有库接入 public/schema 水位。
 #
 # 接入的含义：往该库写一行 sys_baseline，登记 public/schema 的内容摘要（与 schema.Apply 的判定同源）。
-# 之后启动或 -migrate-only 时 schema.Apply 命中同摘要水位直接返回，不再重放任何 DDL。
+# 之后启动或 -migrate-only 时 schema.Apply 命中同摘要水位跳过结构与系统数据重放，仍执行 defaults.sql。
 #
-# 安全默认：不加 --apply 只核验、不写库。核验不通过一律不写。
-#   1. 库必须可连，sys_baseline 不存在或只有一行（一行时需 --refresh）；
+# 不加 --apply 只读目标库，仍会创建和清理独立的比对库。核验失败不登记水位。
+#   1. 库必须可连，sys_baseline 最多一行（已有一行时需 --refresh）；
 #   2. 结构与「空库载入 public/schema 再跑 -migrate-only 的临时库」一致
 #      （两侧都是 pg_dump 输出，月分区与 deparse 差异已归一；现有库多出的表会被点名）；
 #   3. 必需业务键齐备：词条 (item_key, lang)、资源 (非空 permission_code)
-#      在仓库系统数据里的每一个键都必须存在于现有库。
+#      以及角色和策略的必需键都必须存在于现有库。
+# 注意 --drop-extra 与 --apply 同用会在核验完成前逐表执行 DROP TABLE CASCADE，
+# 可删除非空表和依赖对象，后续核验失败不会回滚这些操作。
 #
 # 用法：
 #   bash scripts/schema-adopt.sh --db DBNAME                         # 只核验
 #   bash scripts/schema-adopt.sh --db DBNAME --apply                 # 核验通过后写入水位
-#   bash scripts/schema-adopt.sh --db DBNAME --refresh --apply       # 刷新水位（自动清理已退役的 0 行空表）
-#   bash scripts/schema-adopt.sh --db DBNAME --refresh --drop-extra --apply  # 强制清理所有多余表（含非空）后刷新水位
+#   bash scripts/schema-adopt.sh --db DBNAME --refresh --apply       # 刷新水位（遇多余表即拒绝，空表也不删）
+#   bash scripts/schema-adopt.sh --db DBNAME --refresh --drop-extra --apply  # 先删多余表，核验通过才刷新水位
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

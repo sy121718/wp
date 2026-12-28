@@ -17,7 +17,7 @@ description: 为 go_wp 真实用户操作选择或编写浏览器端到端验收
 
 报告实际执行的场景、环境限制和未覆盖的链路。截图、请求和日志只保留必要的脱敏证据。若只验证了模板输出，明确浏览器行为仍未验证。
 
-从 [读取](../../../pkg/view/ui/assets/js/ui/read-browser.test.cjs) 和 [写入](../../../internal/templates/static/js/ui/write-base-browser.test.cjs) 选择相近用例，按夹具核实 GOWP_CHROME 和 GOWP_PUPPETEER_MODULE。结合启用时的 `window.interactionDebug.records()` 与实际网络请求定位失败。画布从 [编辑器测试](../../../pkg/builder/editor/) 查宿主与隔离帧的消息和可见结果。
+[读取夹具](../../../pkg/view/ui/assets/js/ui/read-browser.test.cjs)支持 `GOWP_CHROME` 与 `GOWP_PUPPETEER_MODULE`。[写入夹具](../../../internal/templates/static/js/ui/write-base-browser.test.cjs)直接使用固定路径，运行前核对其浏览器与 puppeteer-core 是否存在。结合启用时的 `window.interactionDebug.records()` 与实际网络请求定位失败。画布从 [编辑器测试](../../../pkg/builder/editor/) 查宿主与隔离帧的消息和可见结果。
 
 迁移列表后，使用实际 Jet 渲染的父子行点击展开、收起、全选和取消，核对隐藏行勾选状态。外部表单同时检查全选框和行勾选框的 `.form`、计数及 `FormData`。筛选字段检查关联标签和提交参数，尤其是仅供读屏的标签。
 

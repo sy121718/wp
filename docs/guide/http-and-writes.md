@@ -26,6 +26,18 @@
 | `form:"-" formBlank:"price"` 配合布尔字段 | 标记该输入是否已提交且为空白，用于区分缺失与清空。 |
 | `form:"-" formPrefix:"attr:"` 配合 `map[string][]string` | 只收集指定前缀且后缀非空的键，去掉前缀并保留重复值。 |
 
+## 同一个库存动作的三个入口
+
+[库存路由](../../internal/module/inventory/inbound/http/inventory_router.go)把读取抽屉、提交表单和数据调用分开。三者共用的授权目标见[鉴权指南](auth-and-site-face.md)。
+
+| 请求 | 输入与处理器 | 成功出口 |
+|---|---|---|
+| GET `/admin/inventory/reasons/new` | [InventoryReasonNewPage](../../internal/module/inventory/inbound/http/inventory_reason_handle.go) 读取表单初值 | [抽屉 HTML](../../internal/templates/admin/inventory/drawers/inventory_reason_new.html) |
+| POST `/admin/inventory/reason/create` | 同文件 InventoryReasonCreate 绑定 `Form[ReasonFormReq]`，用 CreateReq 转交服务 | 返回 error，路由自动选择 Action |
+| POST `/api/inventory/reason/create` | [CreateReason](../../internal/module/inventory/inbound/http/inventory_handle.go) 绑定 `JSON[CreateReasonReq]` | 路由显式指定 JSON，含服务结果 |
+
+需要公共 HTML 成功提示时另有 `.SuccessFragment()`，见[订单路由](../../internal/module/order/inbound/http/order_router.go)的备注操作。它只接收返回 error 的处理器，不能把普通 `.Fragment()` 当成同一个入口。
+
 ## 只需要操作消息
 
 假设受保护的 `g` 已有工程范围和 CSRF 中间件，`guard` 检查本次操作的路由权限。服务返回 `error` 时，控制器可以直接交回错误或 `nil`。
@@ -82,11 +94,11 @@ api.JSON().GET("/list", apiGuard, h.List)
 </main>
 ```
 
-若模板地址由 Go 指定，可在单条路由后写 `pages.GET("/list", readGuard, h.List).Page("admin/demo/list.html")` 或 `.Fragment("admin/demo/components/rows.html")`。无参 `.Page()`、`.Fragment()` 先查模板声明，再按完整路由模式找同名 HTML。仅在组上声明协议不会自动绑定同名文件。所有模块挂载后由组合根调用 [BindViews](../../pkg/web/view_binding.go)。
+若模板地址由 Go 指定，可在单条路由后写 `pages.GET("/list", readGuard, h.List).Page("admin/demo/list.html")` 或 `.Fragment("admin/demo/components/rows.html")`。单路由无参 `.Page()`、`.Fragment()` 先查模板声明，无声明时将静态路由模式去掉首斜杠并补 `.html`。动态路由显式绑定。仅在组上声明协议不会自动绑定同名文件。所有模块挂载后由组合根调用 [BindViews](../../pkg/web/view_binding.go)。
 
 需要根据请求选择不同模板时，使用 `(web.Result, error)`，例如 `return c.View(templateName, data), nil`。局部可用 `c.Fragment` 或 `c.Block`。用[真实 HTTP 用例](../../pkg/view/jet/view_routes_test.go)对照 HTML、JSON 和 Action 出口，特别检查守卫拒绝时未调用服务。
 
 - 错误页与片段使用[公共模板](../../pkg/view/ui/templates/admin/errors/)。排查模板本身失败时对照[内置应急模板](../../pkg/view/ui/fallback.tmpl)和[真实 HTTP 测试](../../pkg/view/failure_template_test.go)，检查原状态、语言、请求 ID 与转义。
 - 共享视图接线看 [InstallOnRouter](../../pkg/view/admin_page.go)、[应用注入端口](../../internal/routers/view_ports.go) 和 [失败出口](../../pkg/view/failure.go)。独立文档或字节流检查何时已开始写入。
 - 浏览器侧从 [共享请求](../../pkg/view/ui/src/js/ui/request.ts) 与 [原生表单](../../pkg/view/ui/src/js/ui/native-form.ts) 核对发起者、目标、错误区和成功动作。分别验证首次成功、拒绝后保留输入和修正重试。
-- 字段对账以方法和路径找到真实处理器。运行 `go run ./cmd/write-contracts -check` 检查漂移，确认输入契约有意变化才重新生成。按目标模块运行 `bash scripts/check-write-fields.sh 模块名`，查看条件控件和未检查分支。
+- 字段对账以方法和路径找到真实处理器。运行 `go run ./cmd/write-contracts -check` 检查漂移，确认输入契约有意变化才重新生成。按模板路径筛选，例如运行 `bash scripts/check-write-fields.sh admin/inventory`，查看条件控件和未检查分支。

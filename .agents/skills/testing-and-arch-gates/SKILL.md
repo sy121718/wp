@@ -13,7 +13,7 @@ description: 为 go_wp 变更选择定向验证、编写回归测试或解释架
 
 ## 让断言指向需求
 
-- 用可独立观察的结果作比较，避免测试复写实现。失败分支同时看对外状态、内容与未发生的副作用。新增边界要能识别反例。
+- 跨层结果直接断言等式，页面核对真实 HTML 片段，避免测试复写实现。失败同时断言状态码、对外文案、内部错误未泄漏及副作用未发生。新增边界要能识别反例。
 - 服务层正确、HTTP 结果异常时，逐项比较测试路由与生产装配的守卫、响应协议、共享出口和视图绑定。
 - 并发或重试用独立事务读回状态与计数。断言故障确实触发、恢复后副作用只发生一次。
 - 门禁失败先区分行为回归、夹具过期与扫描误判。用带压制注释的违规样本与仅含同名字符串的合法样本验证扫描器。检查工具失败时，确认退出码传到上层。
@@ -31,6 +31,6 @@ Jet 指令调整按 [Jet 技能](../admin-ui-jet-native/SKILL.md) 同步编辑�
 
 ## 范围与成本
 
-- 新边界先让违规样本变红，再修实现。台账双向校验新增与清理，诊断指出修复方向。检查[扫描测试](../../../public/test/architecture/)与[脚本清单](../../../scripts/README.md)，静态扫描集合用 `bash scripts/check-static-scans.sh`。计数只作线索，回读语义，不用整段豁免。
+- 新边界先让违规样本变红，再修实现。台账双向校验新增与清理，诊断指出修复方向。检查[扫描测试](../../../public/test/architecture/)与[脚本清单](../../../scripts/README.md)，`bash scripts/check-static-scans.sh` 会运行 security 和 architecture 下全部扫描，日常按需选包和用例。文档改动核对[引用门禁](../../../public/test/architecture/docs_pointer_test.go)及变更链接的目标和锚点。计数只作线索，回读语义，不用整段豁免。
 - 模块重构完成后按新契约统一改测试。纯逻辑用 `go test ./internal/module/<mod>/...`，组件在组件包测。真实链路用 `go test ./public/test/<mod>/feature -run 'TestA|TestB' -count=1`，失败定位具体用例，收尾每个相关模块只跑一次 feature 整包。整仓测试与全门禁仅按用户明确要求执行。
 - 真实 PG 按[测试索引](../../../public/test/CLAUDE.md)用 `support.NewMigratedPGTestDB` 克隆已载入 public/schema 的模板库，词库用例查 [NewI18nTestDB](../../../public/test/support/i18n_db.go)。禁止手写建表、跑迁移链或重放 seed 来搭夹具。使用隔离配置、数据库、Redis 和临时产物目录，避免读取业务 config.yaml 或覆盖真实文件。

@@ -26,16 +26,15 @@
 - **Redis**（必需组件，不是可选缓存 —— 会话依赖它）
 - **Node.js**（工作台与部分浏览器测试需要；不参与生产资产构建）
 
-版本基线：**开发、CI、生产必须同一大版本**。版本号在 `public/test/support/versions.go` 声明一次，
-CI workflow 的 services 镜像与它由 `versions_test.go` 对账，漂移即红。
+版本基线：**开发、CI、生产必须同一大版本**。测试大版本在[版本清单](public/test/support/versions.go)声明。[版本测试](public/test/support/versions_test.go)检查 CI 服务镜像和已声明的生产版本，实际部署环境另行核对。
 
-改动数据库版本时三处同步（漏一处会有测试告诉你）：
+改动数据库版本时三处同步：
 1. `public/test/support/versions.go` 的 `TestPostgresMajor` / `TestRedisMajor`
 2. `.github/workflows/go-test.yml` 的 `services.*.image`
-3. 该文件的 `GOWP_PRODUCTION_VERSIONS`，以及部署机的实际版本
+3. [CI 工作流](.github/workflows/go-test.yml)中的 `GOWP_PRODUCTION_VERSIONS`，以及部署机的实际版本
 
-`GOWP_PRODUCTION_VERSIONS` 是**生产版本的唯一声明处**（形如 `postgres=18,redis=8`）。它为空时
-对账测试会明确报告「生产版本未声明，一致性未经核对」而不是假装对齐；本地开发不设它也没问题，
+`GOWP_PRODUCTION_VERSIONS` 是**生产版本的唯一声明处**（例如 `postgres=16,redis=7`）。它为空时
+对账测试用 `t.Log` 记录未核对，需加 `-v` 查看。本地可不设，
 CI 的 integration job 必须设。`go.mod` 不表达数据库版本，示例配置见 [`config.yaml.example`](config.yaml.example)。
 
 ### 2.2 配置
@@ -46,7 +45,7 @@ go mod download
 go run ./cmd/assetbuild
 ```
 
-`config.yaml` 的分组见 `config.yaml.example`：`server` / `database` / `redis` / `auth` / `casbin` / `queue` / `log` / `upload` / `analytics` / `cart`。
+按[配置示例](config.yaml.example)核对所需分组和环境变量。
 
 - 数据库连接默认读 `database` 段；`GOWP_DATABASE_*` 环境变量会覆盖同名字段。
 - 生产口令不要写进 YAML：`database.password` 推荐用 `GOWP_DATABASE_PASSWORD` 注入，`auth.session_secret` 走 `GOWP_AUTH_SESSION_SECRET`。
@@ -57,11 +56,11 @@ go run ./cmd/assetbuild
 go run ./cmd -migrate-only
 ```
 
-数据库结构的唯一来源是 [`public/schema/`](public/schema/)：一表一文件 `tables/<表>.sql`，外加 `base.sql`（扩展、schema、函数）与 `order.txt`（系统数据装载顺序）。表文件按 `-- @phase pre|ddl|constr|idx|fk|comment|data` 分段，改结构、改系统初始数据都直接改对应段，不再追加逐版本迁移。
+数据库结构的唯一来源是 [`public/schema/`](public/schema/)：一表一文件 `tables/<表>.sql`，外加 `base.sql`（扩展、schema、函数）、`defaults.sql`（启动期默认值）与 `order.txt`（系统数据装载顺序）。表文件按 `-- @phase pre|ddl|constr|idx|fk|comment|data` 分段，改结构、改系统初始数据都直接改对应段，不再追加逐版本迁移。
 
 - `schema.Apply` 是唯一装载入口：空库一次事务内建完并写 `sys_baseline` 水位；已有同摘要水位直接返回；摘要不符**拒绝重放**（历史结构无法可靠回退）。
 - `go run ./cmd -migrate-only` 走同一入口，并补齐月分区；完成后立即退出，不监听端口。它**不受 `database.run_migrations` 约束**，那个开关只管服务启动时是否自动载入。
-- 现有库接入用 `bash scripts/schema-adopt.sh --db <库> [--refresh] --apply`：去掉 `--apply` 时只核验，带该参数时核验通过才写水位。
+- 已完成结构变更的现有库先用 `bash scripts/schema-adopt.sh --db <库>` 核验。已有水位时加 `--refresh`。确认差异、备份与授权后再加 `--apply`，刷新水位时还可能删除已退役空表。详见[接入脚本](scripts/schema-adopt.sh)。
 - 系统资源、权限、字典和默认配置写到对应表。系统词条维护在 [public/lang](public/lang/)，业务数据不进 `public/schema`。
 - 测试不跑迁移链：`support.NewMigratedPGTestDB` 克隆的模板库由 `public/schema` 建好；要加表或改约束就改表文件。
 

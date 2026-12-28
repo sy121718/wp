@@ -16,10 +16,7 @@ go build -o app ./cmd
 ```bash
 bash scripts/check-assets-fresh.sh      # 校验产物是否过期（已进 check-all）
 bash scripts/check-workbench.sh
-bash scripts/check-permission-gaps.sh   # 需要本地数据库
 ```
-
-`check-permission-gaps.sh` 做「运行时路由 ↔ 数据库鉴权策略」双向对账。鉴权只看数据库：`sys_casbin_rule` 的 p 策略用 (路径, 方法) enforce；代码里不写任何权限码。因此方向 A 查「/api 下注册了但没有策略行」的入口（那对任何角色都是 403，含超管），方向 B 查指向已失效内部端点的资源（授权界面勾得上、勾了没用）。唯一的访客前缀是 `/api/site/`，写死在脚本顶部并注明理由。
 
 `check-workbench.sh` 要求开发环境有 Node：检查 Go 生成契约是否漂移、工作台 ESM 能否解析及加载、公共控件资产和实际面板编辑链路。Node 不参与生产资产构建。修改对齐重复项声明后，在仓库根目录运行 `go run ./cmd/workbench-contracts` 更新生成文件。
 
@@ -27,12 +24,18 @@ bash scripts/check-permission-gaps.sh   # 需要本地数据库
 
 按改动选择对应脚本，测试包和定位方法见[门禁指南](../docs/guide/testing-and-gates.md)。
 
+[权限对账](check-permission-gaps.sh)需要可连接的隔离库与 psql，例如 `GOWP_AUDIT_CONFIG=/path/to/test-config.yaml bash scripts/check-permission-gaps.sh`。先确认实际连接，再核对以下范围。
+
+- 受保护的 API 和显式守卫引用的目标需有对应方法和路径的 p 策略。访客 `/api/site/` 与登录、登出、个人资料和验证码等认证自助入口按脚本中的 VISITOR_PREFIX、AUTH_SELF_PREFIX 区分。
+- 仅代调的入口逐个核对其后台目标，代调入口本身不能单独分配权限。
+- 反向核对未删除且带路径的内部资源能否命中有效路由或显式授权目标。可导航页面的资格另查[菜单绑定检查](check-menu-page-binding.sh)。
+
 | 脚本 | 拦什么 | 依赖 |
 |---|---|---|
 | `check-permission-gaps.sh` | 运行时路由与数据库策略不同步：有路由无策略（**含超管全员 403**）、内部资源无端点（勾了没用） | 本地数据库 |
-| `check-i18n-coverage.sh` | 后台模板里的硬编码中文超出基线（基线数值在 `i18n-coverage-baseline.txt`） | 无 |
+| `check-i18n-coverage.sh` | 后台、画布与站点模板里的硬编码中文超出基线（基线数值在 `i18n-coverage-baseline.txt`） | 无 |
 | `check-multidevice-css.sh` | 组件产出里的裸 `:hover`、写死宽度等违反多端硬规则的写法（`SKY_CSS_GUARD=error` 时是硬门禁） | 无 |
-| `check-htmx-api.sh` | 禁止在 Jet、HTML、TypeScript 与组件脚本中重新引入 HTMX 请求属性、事件、调用或运行时文件。 |
+| `check-htmx-api.sh` | 禁止在 Jet、HTML、TypeScript 与组件脚本中重新引入 HTMX 请求属性、事件、调用或运行时文件。 | Python 3 |
 | `check-js-controls.sh` | 前端控件的 `*.test.cjs` 行为测试（逐文件串行，避免 vm 夹具互相干扰） | node |
 | `check-static-scans.sh` | 两组纯静态 Go 扫描：`public/test/security` 与 `public/test/architecture`（后者含 Controller 形状、分层边界、模板与文案域、CSS 前缀成对，以及已从 scripts 迁入的内部错误泄漏/service DB 边界/契约依赖/控制器词条字面量/路由注册落点/媒体单一入口/页面视图 DTO 台账门禁） | 无 |
 | `check-ts-typecheck.sh` | 分别检查全部声明和严格 TS 工程。可显式用 `--trial esbuild latest HEAD` 在临时快照中试切与回退，见[流程](../docs/frontend-typescript.md) | 常规使用锁定的 go tool tsgo，试切另需浏览器环境 |
@@ -41,28 +44,26 @@ bash scripts/check-permission-gaps.sh   # 需要本地数据库
 | `check-assets-fresh.sh` | 构建期资产产物与源文件不一致（编辑器 bundle、Trix/theme/ui 的 min 版本、`.ts` 转译产物） | 无（首次需能取 Go 模块） |
 | `check-viewtest.sh` | 真实 Jet 渲染作用域、失败出口与后台公共上下文的集成回归；真实浏览器用例由 `GOWP_HTML_UI_BROWSER=1` 显式开启 | 无（浏览器用例需 node） |
 
-每个门禁怎么跑、失败意味着什么：
+### 常见失败
 
-- `go test ./public/test/architecture -run TestInternalErrorLeakGate`（无依赖，秒级）。失败 = 某处把内部错误原文写进了响应、重定向 query 或模板数据（门禁见 `public/test/architecture/internal_error_leak_gate_test.go`）。修法是走**统一 JSON 错误出口**（业务错误在声明处给 key + 中文兜底 + 状态码，出口取词产生 `message`，见 [AGENTS.md](../AGENTS.md)「取词与文案」），不把 `err.Error()` 直出给用户。确实受控的写进测试内豁免表（按**文件 + 形态**记账，条目不再命中也会失败）。
-- `go test ./public/test/architecture -run TestServiceDBBoundaryGate`（无外部依赖，秒级）。失败 = ① 非 admin 的 service 出现 `DB(ctx)`/`RevisionDB(ctx)`；①b 它在**事务回调的句柄**上直接拼查询（裸查询全族：`tx.WithContext(ctx).Model(...)` / `tx.Create(...)` / `tx.Where(...)` / `tx.Exec(...)` …）；② 跨模块 import 对方 model/service（门禁见 `public/test/architecture/service_db_boundary_gate_test.go`）。修法都是「给 model 加具名方法」（要落在同一事务里就加 `…Tx` 变体、句柄由 service 透传）。①b 的暂缓条目写进 `public/test/architecture/testdata/service-db-boundary-allow.txt`，**每条必须写理由**，条目不再命中会失败（只增不减等于没有门禁）；**能改成 model 具名方法的一律改，不要拿豁免记账**。**判据 ①b 是启发式**：句柄名只认 tx/txn/trx/session/dbtx/dbx/db/t，且经 model 裸句柄的直查（如 publication 的 `RouteDB(ctx)`）、先取句柄存到局部再用、`.Session(...)` 链式包装仍是同类漏网 —— 门禁绿 ≠ 边界干净。
-- `bash scripts/check-htmx-api.sh` 扫描模板和脚本源文件，禁止旧请求属性和 API，允许拒绝旧属性的安全检查及原生进度条 `data-request-progress`。`bash scripts/check-controls-no-htmx.sh` 复查嵌入控件和合并包。两者均使用 Python 3 标准库。
-运维脚本：
+- [内部错误泄漏](../public/test/architecture/internal_error_leak_gate_test.go)要沿实际协议修复。业务错误在 enums 声明 key 与状态码，文案归词库。HTML、Action 与数据 JSON 经各自共享出口处理，禁止将内部原文交给用户。
+- [Service 数据边界](../public/test/architecture/service_db_boundary_gate_test.go)检查直接查库和跨模块引入 model/service。沿事务句柄查到最终查询，把表操作放回所属 Model，跨模块按契约读取。扫描无法替代事务归属和实际调用链检查。
+- 禁止旧交互回流，另用 `bash scripts/check-controls-no-htmx.sh` 核对嵌入控件和合并包。
 
-- `rls-role-setup.sh <角色> <密码>` —— 建非超级角色并授权（含 `ALTER DEFAULT PRIVILEGES`，让将来新建的表也自动授权）。这是 DB-009 把 `config.yaml` 的 `database.user` 换成非超级用户之前的准备步骤；**顺序不能反**，先换角色会让未包工程作用域的路径静默返回 0 行。
 ### 结构与现有库接入
 
-数据库结构以 [`public/schema/`](../public/schema/) 为唯一来源：一表一文件，改结构直接改表文件；`schema.Apply` 载入后写 `sys_baseline` 水位，同摘要跳过、摘要不符拒绝重放。
+结构来源和装载流程见[数据库指南](../docs/guide/database.md)。用 `bash scripts/tests/test_schema_package.sh` 检查包内用例和摘要稳定性。
 
-- `schema-adopt.sh --db DBNAME [--apply | --refresh --apply]` —— 现有库接入：混库检测（现有库多出的表直接判「不是本仓结构产物库」并点名）→ 与「空库载入 `public/schema` 再跑 `-migrate-only` 的临时库」对称比较结构（月分区与 pg_dump deparse 差异已归一）→ **必需业务键 anti-join**（词条 `(item_key, lang)` / 权限 / 菜单非空 `permission_code`）。水位摘要取自 `cmd/schema-digest`，与 `schema.Apply` 同源。默认只核验不写库；核验期间的 SQL 错误一律拒绝接入，回归用例 `tests/test_schema_adopt_guard.py` 用替身 `psql`/`pg_dump`/`go` 锁住失败面。
-- `tests/test_schema_package.sh` —— `public/schema` 的静态门禁：包内测试（段序 / 切分 / `order.txt` 覆盖）与摘要稳定性，已进 `check-all.sh` 无依赖组。
+- [schema-adopt.sh](schema-adopt.sh) 对照临时库和目标库的结构与系统必需键，覆盖词条、资源、角色和策略。`--db DBNAME` 只核验目标库，已有一行水位时加 `--refresh`。核验本身会创建并清理临时比对库。经授权写入或刷新水位才加 `--apply`。
+- **普通刷新遇多余表会拒绝，空表也不删除。** `--drop-extra` 与 `--apply` 同用会在全部核验完成前逐表执行 DROP TABLE CASCADE，可能删除非空表及依赖对象。后续核验失败不会撤销已执行的删除。回归见[接入保护测试](tests/test_schema_adopt_guard.py)。
+- [rls-role-setup.sh](rls-role-setup.sh) 会创建或更新角色并授权。按[工程隔离顺序](../AGENTS.md#数据库)操作，优先使用受保护的口令文件或环境变量，避免将密码写入命令行。
 
 ### 环境清理
 
-- `cleanup-test-dbs.sh [--probes] [--apply]` —— 列出并（带 `--apply` 时）删除夹具与历轮审计留下的临时库。默认模式匹配随机后缀库（`rls_t_*` / `t_*` / `go_test_*` / `wp_test_tpl_*`）；`--probes` 匹配 `wp_` 前缀的一次性探针库但保留 `wp_test*` 测试主库。两种模式都不碰业务库（`config.yaml` 的 `database.dbname`）、`postgres` 与 `artex` 系列（`artex_mig2` 是本仓的迁移验收库）。默认只列名单与体积。2026-11-15 实测：夹具库 340 个 / 5.7 GB、探针库 13 个 / 274 MB。
+[cleanup-test-dbs.sh](cleanup-test-dbs.sh) 默认只列候选库与体积。`--probes` 调整探针库筛选范围。执行 `--apply` 前逐一核实目标、用途和授权，名称匹配不能证明库已废弃。
 
 ### 备份与恢复
 
-- 备份：`bash scripts/backup.sh` → `.backup/<时间戳>/{db,site,manifest.env,SHA256SUMS}`。内容是数据库 `-Fc` dump + 每表行数快照 + `pg_dump` 日志 + 站点产物与**激活符号链接**（`tar -h` 打包，否则恢复后站点 404）+ 上传资产 + 版本/提交/迁移台账 + 校验和。环境变量 `DB_HOST` `DB_PORT` `DB_USER` `DB_PASSWORD` `DB_NAME`（也接受 `GOWP_` 前缀）、`ARTIFACT_ROOT`、`STORAGE_DIR`、`BACKUP_DIR`。
-- 演练：`bash scripts/restore.sh --drill .backup/<时间戳>` —— 校验和 → 建临时库 → `pg_restore --exit-on-error --single-transaction` → 逐表对账行数 → 删临时库，**全程不碰生产库**。**没跑过 `--drill` 的备份不算备份。**
-- 灾难恢复：先手工 `createdb <新库>`（脚本不替你 DROP 生产库），再 `bash scripts/restore.sh --to <新库> .backup/<时间戳>`、`bash scripts/restore.sh --site .backup/<时间戳>`，最后核对 `manifest.env` 的迁移台账与代码一致；站点资产恢复后逐个检查激活符号链接，悬空即失败。
-- `index-usage-report.sh` —— 索引使用量快照与增量对比（审计 IDX-018）。无参数打印当前快照；`--save <名字>` 建基线、`--diff <名字>` 列出零增量候选、`--list` 列已有快照。**单次快照没有区分度**：空表上连唯一约束索引都是 0 次扫描（本地实测 376 个索引里 206 个零增量），真正有判据的是「生产库上间隔一个完整业务周期的两次快照之差」。增量为零只意味着进入待复核清单，删除前必须逐个确认：没有唯一 / 主键约束语义、没有 EXPLAIN 断言测试依赖它、且有替代索引覆盖同一查询面。快照落在 `public/logs/index-usage/`（已在 `.gitignore` 内）。
+- [backup.sh](backup.sh) 保存 PostgreSQL 自定义格式备份、行数快照、清单和校验和。核对实际数据库、ARTIFACT_ROOT、STORAGE_DIR 和 BACKUP_DIR。站点产物使用 `tar -czf` 保留符号链接本身。检查站点及媒体归档确实存在，查看日志与 manifest.env 的 schema_head。
+- [restore.sh](restore.sh) 用 `--drill <备份目录>` 在临时库演练恢复并逐表核对行数。实际恢复须另核目标，`--to <新库> <备份目录>` 用于已建数据库，`--site <备份目录>` 恢复站点和媒体。核对激活链接、可访问性、代码版本和结构水位。
+- [index-usage-report.sh](index-usage-report.sh) 的 `--save <名字>` 保存基线，`--diff <名字>` 对比增量。选择完整业务周期，再核对约束、执行计划与替代索引。单次零扫描不足以决定删除。

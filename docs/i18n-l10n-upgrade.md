@@ -152,11 +152,11 @@ CREATE TABLE public.sys_i18n_seed_state (
 
 种子摘要随词库内容变化（每次增删改 key 都会变），上表值只用于对照本次落地；**部署判定以实例内嵌二进制的 `--stats` 输出与 `sys_i18n_seed_state.manifest_sha256` 为准**，文档不复刻动态值。
 
-**key 形态基线**：当前全部 key 满足 `^[A-Za-z][A-Za-z0-9]{0,14}$`，无点分、无超 15 字符。新增 key 由 `check-i18n-keys-seeded.sh` 与 `public/test/architecture/lang_seed_test.go` 双向拦截。
+**key 形态基线**：当前全部 key 满足 `^[A-Za-z][A-Za-z0-9]{0,14}$`，无点分、无超 15 字符。[种子加载](../pkg/i18n/seed.go)检查 key 形态和顺序，[词条扫描](../scripts/check-i18n-keys-seeded.sh)核对引用与基础语言覆盖。[门禁回归](../public/test/architecture/i18n_keys_seeded_gate_test.go)用夹具检查扫描器识别能力。
 
 ### 5.1 动态取词复核（2026-12-28）
 
-以下为 137 个调用点的审查结果。相同表达式出现在不同位置时分别统计。重跑 `bash scripts/check-i18n-keys-seeded.sh` 后，默认在 `/tmp/i18n-keys-missing.txt.facts` 生成按来源、文件、行号、表达式排列的明细。无法识别的表达式写入同目录下的 `i18n-keys-missing.txt.unresolved` 并导致检查失败。
+以下 137 个调用点是当次审查快照，当前数量按目标版本重新扫描。相同表达式出现在不同位置时分别统计。重跑 `bash scripts/check-i18n-keys-seeded.sh` 后，默认在 `/tmp/i18n-keys-missing.txt.facts` 生成按来源、文件、行号、表达式排列的明细。无法识别的表达式写入同目录下的 `i18n-keys-missing.txt.unresolved` 并导致检查失败。
 
 | 调用范围 | 处数 | 核对结果 |
 |---|---:|---|
@@ -212,7 +212,7 @@ type Props struct {
 - kind：`plain` `text` `html` `media` `url` `slug`。
 - 所有 `string` 字段必须显式标注（`l10n:"-"` 也算标注），由 `public/test/architecture/l10n_tag_gate_test.go` 的 `TestComponentPropsDeclareL10n` 反射强制。
 - Repeater 元素必须带稳定 `ID string`；槽位路径用它而不是序号。
-- `AtomSpec.Translatable` 与 `pkg/builder/core/translatable_meta.go` 已删除；`TranslatableOf(props)` 由 tag 派生，旧 `Translatable()` 语义保留为派生结果。
+- `AtomSpec.Translatable` 与 `pkg/builder/core/translatable_meta.go` 已删除；[`TranslatableOf(props)`](../pkg/builder/core/translatable.go) 由 tag 派生，旧 `Translatable()` 语义保留为派生结果。
 
 ### 7.3 Repeater 稳定 ID
 
@@ -276,7 +276,7 @@ go run ./cmd/l10n-audit -dsn ... -project <uuid> -json
 - 保留期目录 `pkg/database/retention/catalog.go` 的旧条目改为登记 `sys_localization`（`CleanupNone`，级联删除由 `l10n.PurgeEntity`/`PurgeSlotPrefix` 在同一事务完成，巡检走 `cmd/l10n-audit`）。
 - schema 摘要：删表后 `go run ./cmd/schema-digest` → `schema-304d6a6a`。
 
-清理前的依赖清单（历史记录）：
+以下为清理前的依赖清单，保留已删除文件名供追溯。当前内容译文读写、模块契约和测试见[本地化模块说明](../internal/module/l10n/README.md)。
 
 | 依赖点 | 依赖内容 | 删除前提 |
 |---|---|---|

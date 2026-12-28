@@ -4,7 +4,7 @@
 
 ## 配方 1：新增一个可视化组件
 
-1. 运行脚手架生成组件目录（选项写在组件名之前；加 `-interactive` 可带交互 JS）：
+1. 运行脚手架生成组件目录（选项写在组件名之前；加 `-interactive` 生成 `enhance.ts` 与初始交互产物）：
    ```bash
    go run ./cmd/make-component -interactive mycard
    ```
@@ -26,20 +26,18 @@
 
 ## 配方 3：新增后台管理页面
 
-从所属模块的路由与主 Handle 追到服务读口。先明确页面需要哪些原始事实，区分工程数据和站点范围。通过 `binding.Query[T]` 绑定查询，使用现有契约取得业务结果。页面结果形如 `return c.View(tpl, data), nil`，局部更新用 `c.Fragment` 或 `c.Block` 复用同一区域。详见 [请求绑定与响应](guide/http-and-writes.md)。
+从所属模块的路由与主 Handle 追到服务读口。先明确页面需要哪些原始事实，区分工程数据和站点范围。通过 `binding.Query[T]` 绑定查询，使用现有契约取得业务结果。固定页面的控制器用 `(any, error)` 返回服务结果，在模板头声明 `@route` 或在路由上绑定 `.Page(...)`，例如[知识库控制器](../internal/module/knowledge/inbound/http/knowledge_handle.go)与[对应模板](../internal/templates/admin/knowledge/index.html)。固定局部用 `.Fragment(...)` 或模板声明的块。需要按请求选择视图时，才用 `(web.Result, error)` 返回 `c.View`、`c.Fragment` 或 `c.Block`。详见 [请求绑定与响应](guide/http-and-writes.md)。
 
 在 `internal/templates/admin/` 下参照 [后台部件手册](ui-components.md) 组织模板。回到模块的实际挂载点核对协议、Guard 和授权目标，按需同步数据库策略、权限目录与菜单。用目标角色验证真实 HTML、无权请求及写入后的结果。
 
 ## 配方 4：已有库受控升级（不重放终态 DDL）
 
-`public/schema/` 是一表一文件的终态唯一结构源，已有库摘要不匹配时启动与 `-migrate-only` 都会拒绝重放 DDL。新增字段/索引/回填按四步执行：
+结构终态见 [public/schema](../public/schema/)。已有库水位与当前摘要不符时，启动和 `-migrate-only` 都拒绝重放结构。先备份并在隔离副本演练受控 SQL，核对业务数据、运营配置和系统键，再按[脚本手册](../scripts/README.md#结构与现有库接入)核验目标库。
 
-1. **离线预检**：先阅读 [核验脚本](../scripts/schema-adopt.sh) 对临时库和权限的要求。确认目标后，不带 `--apply` 核验（已有水位加 `--refresh`），确认差异与多余表清单，并在隔离副本演练。
-2. **受控变更 SQL**：在 `BEGIN; ... COMMIT;` 内先取会话咨询锁 `SELECT pg_advisory_xact_lock(hashtextextended(current_database() || ':go_wp_schema', 0));`，再执行幂等 DDL（如 `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` / `CREATE INDEX IF NOT EXISTS`）与数据回填，保留业务记录与运营配置。
-3. **对账并刷新水位**：`bash scripts/schema-adopt.sh --db <DB> --refresh --apply`（核验与空库重放结构一致、必需系统键齐备后更新 `sys_baseline`）。注意：PostgreSQL `ALTER TABLE ... ADD COLUMN` 恒追加到表尾，因此终态表文件里新增列**也应追加到表尾**；若插在表中间，`schema-adopt.sh` 的 `pg_dump` 逐行 diff 会因列顺序不同拒接（语义等价但文本不同）。
-4. **幂等复核**：应用在 `database.run_migrations=false` 下重启时会只读校验 `sys_baseline.manifest_sha256` 是否等于当前 `schema.Digest()`，旧水位/缺表/不可读都会拒绝接流量；再执行一次 `-migrate-only` 应无损幂等通过。
+[接入脚本](../scripts/schema-adopt.sh)默认不写目标库。已有唯一水位时核验需带 `--refresh`，多行水位需先人工核对。核验通过后，新接入用 `--apply` 建立水位，已有水位用 `--refresh --apply` 刷新。普通核验和刷新遇到额外表即使为空也会拒绝。不要把 `--drop-extra` 加进升级流程，它与 `--apply` 同用会在完整核验前对额外表执行 `DROP TABLE ... CASCADE`，即使表内有数据。
 
-> **能力边界说明**：
-> - `go run ./cmd/wp make:event` 生成的 `pkg/event` 监听骨架当前**未在应用组合根全局装配 Bus**；如需持久异步投递，请优先使用 `make:job`（PG 队列支持 `queue.EnqueueTx` 与业务写入同事务提交）。
-> - **知识库向量空间异步重建前置条件**（`knowledge:space:build`）：默认配置 `queue.enabled=false`、`queue.provider=asynq` 不支持事务型入队，调用 `POST /knowledge/spaces/build` 会返回 `503` 并提示所需配置；需显式设置 `queue.enabled: true`、`queue.provider: postgres`，并在消费实例（单实例即为本实例）设置 `queue.run_worker: true`。可用 `wp doctor -config <cfg>` 核对 `queue` 检查项。
-> - **取消语义边界**：持久队列任务当前**没有任务级取消接口**。入队返回 `202` 后，客户端断开 HTTP 请求不会取消已落库的 `sys_jobs` 任务；服务层 `BuildSpace` 对单次执行 `context` 的取消/超时收尾仅作用于当次执行，不能等同为持久任务取消能力。
+## 异步任务与知识库向量重建
+
+- `go run ./cmd/wp make:event` 生成的 `pkg/event` 监听骨架当前**未在应用组合根全局装配 Bus**；如需持久异步投递，请优先使用 `make:job`（PG 队列支持 `queue.EnqueueTx` 与业务写入同事务提交）。
+- [向量重建](../internal/module/knowledge/service/knowledge_service.go)需可用的 AI 服务、向量存储和支持事务入队的持久队列。启用 `queue.enabled=true`、`queue.provider=postgres`，消费实例开启 `queue.run_worker=true`。服务检查到队列未初始化或不支持事务入队时返回 503。
+- [后台路由](../internal/module/knowledge/inbound/http/knowledge_router.go)接收 `POST /admin/knowledge/spaces/build`，表单字段为 `project` 和 `space_id`。成功返回 HTTP 200 的 Action 回执，构建结果另用 `GET /admin/knowledge/spaces/build/status` 携同名查询参数读取 JSON。客户端断开不会取消已提交的持久任务，单次执行的超时或取消也只影响本次执行。

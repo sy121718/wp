@@ -16,15 +16,15 @@ description: 设计 go_wp 表结构、模型查询、事务、分页与工程作
 ## 沿同一连接验证写入
 
 - 从 service 的事务边界追踪每个 model 调用实际收到的句柄，检查嵌套路径是否退回原连接。多行写入比较各入口的锁顺序，并发时按实际更新行核对计数。
-- 结合 `pkg/rls/` 的作用域与角色探针判断测试连接能否绕过策略。跨工程隔离与同工程跨站点筛选分别取证。
+- 用 [ProbeIdentity](../../../pkg/rls/identity.go) 核对实际角色的超级用户和 BYPASSRLS 标记。表属主还要查目标表的 FORCE ROW LEVEL SECURITY，探针只统计属主表数量。跨工程隔离与同工程跨站点筛选分别取证。
 - 用隔离数据库构造会越界的数据和中途失败的写入，另开事务读回最终状态。角色绕过策略时明确哪些行为仍无证据。
 
 按[词库升级流程](../../../docs/i18n-l10n-upgrade.md)操作前，从实际连接读取 `current_database()`，核对环境覆盖和已授权目标。用同一版本先做文件检查和只读对账，确认变化范围后再接受摘要并同步。保留计数、版本和复核结果，分开判断结构水位与词库摘要。
 
 ## 结构与隔离
 
-- [public/schema](../../../public/schema/) 维护终态，base.sql 放全局对象，一表一文件按 `-- @phase pre|ddl|constr|idx|fk|comment|data` 分段，由 `schema.Apply` 排序。权限、菜单、字典与默认配置写 data，装载时关闭用户触发器。每次末尾用 defaults.sql 按工程补齐默认内容模板。业务数据与[系统词条](../i18n-and-copy/SKILL.md)不写入表文件。
-- 空库一次事务建表并写 `sys_baseline`，已有同摘要水位跳过，摘要不同拒绝重放。存量库用 [schema-adopt.sh](../../../scripts/schema-adopt.sh) 默认只核验。启用 RLS 先包 `pkg/rls.InProjectScope`，再换非超级连接角色，最后启用 `require_rls_role=true`。
+- [public/schema](../../../public/schema/schema.go) 维护终态，不新增逐版本迁移链，base.sql 放全局对象，一表一文件按 `-- @phase pre|ddl|constr|idx|fk|comment|data` 分段，由 `schema.Apply` 排序。权限、菜单、字典与默认配置写 data，装载时关闭用户触发器。系统数据按 order.txt 装载，恢复触发器后写水位。每次成功执行末尾用 defaults.sql 按工程补齐默认内容模板。业务数据与[系统词条](../i18n-and-copy/SKILL.md)不写入表文件。
+- 空库一次事务建表并写 `sys_baseline`，已有同摘要水位只跳过建表与系统数据重放，摘要不同拒绝重放。存量库用 [schema-adopt.sh](../../../scripts/schema-adopt.sh) 默认只核验。启用 RLS 先包 `pkg/rls.InProjectScope`，再换非超级且无 BYPASSRLS 的连接角色，最后启用 `require_rls_role=true`。
 - 对外实体用应用生成的 UUID，内部流水与字典用 bigint identity，只增分区流水用 UUIDv7。新表 `create_time/update_time`，业务时刻 `*_at`，软删除 `deleted_at`。用 timestamptz 和 time.Time，外部 JSON 用 `utils.JSONTime` 给 Unix 毫秒。model 不声明列型，裸 SQL 只减不增，JSON 只用 `pkg/jsonx`。
 - 一次用户操作多处持久化必须同事务，service 决定边界，model 的 `…Tx` 接同一 tx 不自开。带返回值用 `rls.InProjectScopeTx[R]` 或 `database.WithTx[R]`。读改写用行锁或原子 SQL。`tx_boundary_scan_test.go` 只作筛查，核对[回滚与外部补偿](../business-consistency/SKILL.md)。
 

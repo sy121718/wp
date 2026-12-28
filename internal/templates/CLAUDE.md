@@ -6,7 +6,7 @@
 
 | 要改的内容 | 从这里开始 |
 |---|---|
-| 后台页面 | [admin](admin/) 下按模块找整页，同模块的抽屉在 `drawers/`，局部内容在 `components/` |
+| 后台页面 | [admin](admin/) 下按页面找整页，先核对路由归属。例如 [user](admin/user/) 的客户页面由 [customer](../module/customer/README.md) 挂载。对应的抽屉在 `drawers/`，局部内容在 `components/` |
 | 应用共享界面 | [admin/partials](admin/partials/) 放跨模块的应用部件，如 SEO 和 AI 助手。通用控件见 [公共 UI](../../pkg/view/ui/templates/admin/partials/) |
 | 画布与工作台 | [workbench](workbench/) 放宿主、面板和主题字段。后台主题页也复用这里的主题字段 |
 | 访客接口响应 | [site](site/) 放购物车、支付、邮件偏好等动态响应和纯文本消息。普通已发布页面走静态发布链路 |
@@ -26,7 +26,7 @@
 
 - 从 [admin](admin/) 的页面、抽屉或局部模板追到 [公共部件](../../pkg/view/ui/templates/admin/partials/) 和 [Jet 接线](../../pkg/view/jet/)。排查缺键时对照正常、空结果和失败三种数据，区分可选键、空值和零值。取词查全局 `t` 与 [默认词库](../../public/lang/)。
 - 表单与局部响应沿 [请求指南](../../docs/guide/http-and-writes.md)、[视图绑定](../../pkg/web/view_binding.go)、[共享交互](../../pkg/view/ui/src/js/ui/) 和 [应用脚本](src/js/) 定位。侧栏和操作入口对照 [资源与授权](../../docs/guide/auth-and-site-face.md)。
-- 画布宿主从 [editor-app](src/js/editor-app/) 查到 [编辑器](../../pkg/builder/editor/)。选图看 [openMediaPicker](src/js/editor-app/methods/media.ts)，富文本附件查 `bindRichAttachmentPicker`。上传入口和边界见 [媒体模块](../module/media/) 与 [媒体门禁](../../public/test/architecture/media_single_source_gate_test.go)。
+- 画布宿主从 [editor-app](src/js/editor-app/) 查到 [编辑器](../../pkg/builder/editor/)。选图看 [openMediaPicker](src/js/editor-app/methods/media.ts)，富文本附件查 [bindRichAttachmentPicker](../../pkg/builder/editor/src/js/editor/methods/controls/text.ts)。上传入口和边界见 [媒体模块](../module/media/) 与 [媒体门禁](../../public/test/architecture/media_single_source_gate_test.go)。
 - 视觉令牌与交互状态查 [ui.css](../../pkg/view/ui/assets/css/ui.css) 和 [theme.css](../../pkg/view/ui/assets/css/theme.css)。排查布局可比较 1440、768、375 像素视口，分别试鼠标、滚轮、触摸与键盘，留意焦点、弹层、滚动和窄屏可达性。
 - 资产合成见 [static_embed.go](static_embed.go)，真实交互用例见 [浏览器测试](static/js/ui/)。按需加载和 `interactionDebug` 调试步骤见上方技能。
 

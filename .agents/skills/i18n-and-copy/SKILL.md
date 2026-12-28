@@ -15,12 +15,12 @@ description: 修改或审查 go_wp 的界面取词、双语词库、业务错误
 
 ## 新增、改名与验证
 
-1. 在 [public/lang](../../../public/lang/) 的 `{zh-CN,en-US}/<module>.json` 维护唯一出厂值，对齐 `modulekit.Manifest.I18nShards`，按 `(item_key, lang)` 唯一。分类写 category。完整语义 key 匹配 `^[A-Za-z][A-Za-z0-9]{0,14}$`，不用层级路径、动态拼接、机械截断、随机号或哈希。限制只针对词条本身，排除 Go 常量名、带参载荷、路由名、业务状态、SEO 检查项、内容字段路径与译文哈希。
+1. 在 [public/lang](../../../public/lang/) 的 `{zh-CN,en-US}/<分片>.json` 维护唯一出厂值，模块分片对齐 [Manifest.I18nShards](../../../pkg/modulekit/modulekit.go) 的无后缀文件名，按 `(item_key, lang)` 唯一。分类写 category。完整语义 key 匹配 `^[A-Za-z][A-Za-z0-9]{0,14}$`，不用层级路径、动态拼接、机械截断、随机号或哈希。限制只针对词条本身，排除 Go 常量名、带参载荷、路由名、业务状态、SEO 检查项、内容字段路径与译文哈希。
 2. 改名同步所有完整字面量、词库与门禁。用中英文真实请求核对命中、占位和转义。追到每处动态取词的事实来源，检查扫描产物 `.facts` 和 `.unresolved`。未识别的引用逐项处理，短 key 不可漏检，未整改项明确记录，禁止加别名或白名单。
 3. 运行 `bash scripts/check-i18n-keys-seeded.sh` 与 `bash scripts/check-i18n-coverage.sh`。改扫描器再跑 `python3 scripts/test-i18n-keys-seeded.py`。
 
 ## 涉及存量库时
 
-遵循[升级与恢复步骤](../../../docs/i18n-l10n-upgrade.md)。结构升级与首次分类完成后提交 `i18n.SyncDefaults`，再装载缓存并就绪。种子取自内嵌 JSON，结构 SQL 不写词条。部署记录接受的 manifest 摘要，实例摘要不符停止同步并阻止写服务就绪。同步、首次分类与运营写入共用 `pg_advisory_xact_lock(hashtextextended('sys_i18n:sync', 0))`。
+遵循[升级与恢复步骤](../../../docs/i18n-l10n-upgrade.md)。非空旧库无分类水位时须先做首次分类，空库由[同步事务](../../../pkg/i18n/sync.go)初始化水位。[首次初始化](../../../pkg/i18n/i18n.go)启用默认同步时，先执行 `SyncDefaults`，成功后才装载缓存。种子取自内嵌 JSON，结构 SQL 不写词条。部署记录接受的 manifest 摘要，实例摘要不符停止同步并阻止写服务就绪。同步、首次分类与运营写入共用 `pg_advisory_xact_lock(hashtextextended('sys_i18n:sync', 0))`。
 
-验证改名冲突整批回滚、重复同步不复活退役 key。`customized` 仅保护运营修改的 `item_value`，`scope/http_code/category/remark` 随种子同步。退出种子只清理 `seeded && !customized` 的受管行，保留自定义译文、额外语言与运营自建 key。恢复默认直接回读内嵌出厂值。
+验证改名冲突整批回滚、重复同步不复活退役 key。`customized` 仅保护运营修改的 `item_value`，`scope/http_code/category/remark` 随种子同步。退出种子只清理 `seeded && !customized` 的受管行，已定制的受管行改为 `seeded=false`，保留自定义译文、额外语言与运营自建 key。恢复默认直接回读内嵌出厂值。

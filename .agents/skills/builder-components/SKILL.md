@@ -7,9 +7,9 @@ description: 新增或调整 go_wp 可视化组件、绑定与编辑器契约，
 
 ## 先决定组件属于哪一层
 
-通用结构与渲染能力查 `pkg/builder/`，依赖应用业务的数据与扩展查 `internal/builder/`。沿同类组件追踪注册、属性、模板、样式和编辑器声明。需要新骨架或生成目录时，从 `cmd/` 查当前生成器及参数，先确认哪些产物由命令自动维护。
+通用结构与渲染能力查 `pkg/builder/`，依赖应用业务的数据与扩展查 `internal/builder/`。沿同类组件追踪注册、属性、模板、样式和编辑器声明。[生成骨架](../../../cmd/make-component/main.go)会自动刷新注册文件。新增后按[组件指南](../../../docs/adding-a-component.md)同步工作台契约与资产，用 `go run ./cmd/gen-components -check` 和 `go run ./cmd/workbench-contracts -check` 对账。
 
-- 从最终输出反推必要属性与绑定。Document 只存白名单 FieldBinding、CollectionSource、MediaBinding，动态数据查构建期契约，避免把查询逻辑写进文档或组件。Blueprint 用完即弃，ContentTemplate 每次构建参与。共享形状放 `pkg/builder/source`，contract 禁止传递依赖 builder/core。
+- 从最终输出反推必要属性与绑定。按[不变量 3、4、7](../../../AGENTS.md#架构不变量)核对模板参与时点、文档绑定白名单及[共享数据源](../../../pkg/builder/source/)的依赖方向。
 - 静态结构先独立成立。确有交互才引入增强，按实际加载方式检查重复挂载、隔离画布通信和资源归属。修改源文件后只刷新对应生成物。
 - 固定文档、站点、语言和资源快照，比较重复编译的字节。对照预览与发布，验证缺失绑定、默认值及交互未加载时仍有合理结果。若变化来自应用数据，回查依赖记录与失效范围。
 

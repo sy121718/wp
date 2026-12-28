@@ -15,7 +15,7 @@ description: 评估 go_wp 数据访问、构建发布或请求性能，以同条
 
 按路径选[路由](../../../pkg/web/route_lookup_test.go)、[整页](../../../public/test/viewtest/templates/admin_page_benchmark_test.go)或[发布](../../../pkg/builder/runtime_assets_test.go)样本，用相同输入跑 `-benchmem`，分开记录延迟与分配。改索引时对照代表性数据下的执行计划、扫描行数和写入成本。单条 SQL 的提升只适用于该样本。
 
-用[浏览器采样脚本](../../../scripts/browser-perf/run.py)传入前后两个提交，保持同机、同浏览器、同样本量。按[指标口径](../../../docs/frontend-typescript.md)分开读冷暖缓存、编辑到预览、重复挂载和编译耗时，保留原始样本。
+[浏览器采样脚本](../../../scripts/browser-perf/run.py)示例为 `python3 scripts/browser-perf/run.py HEAD^ HEAD --out /tmp/gowp-perf-review`。替换为实际对比提交和不存在的输出目录，保持同机、同浏览器、同样本量。按[指标口径](../../../docs/frontend-typescript.md)分开读冷暖缓存、编辑到预览、重复挂载和编译耗时，保留原始样本。
 
 热重载后核对目标端口返回的脚本与本次构建产物，检查是否仍在使用上一次成功构建。对隐藏面板分别记录首次进入、切走、再次进入时的请求与绘制次数，另测滚出视口、减少动态效果和卸载后的行为。
 

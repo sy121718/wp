@@ -16,9 +16,9 @@
 
 | 手册 | 内容 |
 |---|---|
-| [modules.md](modules.md) | 模块目录、单一 `Deps`、`New`/`Link`/`Setup`/`Tasks`、contract = dto 别名、组合根接线、模块职责与粒度 |
+| [modules.md](modules.md) | 模块接线、契约与 DTO 的复用条件、清单和套件、任务与缓存 |
 | [database.md](database.md) | `public/schema` 分段、模块词条分片、model 无列型 tag、`rls` 与泛型事务、`pagination.Result[T]` |
-| [http-and-writes.md](http-and-writes.md) | `pkg/binding` 三对绑定入口、控制器直接返回服务结果、视图绑定、操作回执与错误出口、`cmd/write-contracts` |
+| [http-and-writes.md](http-and-writes.md) | `pkg/binding` 三种绑定入口、控制器直接返回服务结果、视图绑定、操作回执与错误出口、`cmd/write-contracts` |
 | [auth-and-site-face.md](auth-and-site-face.md) | 后台 Casbin 数据库策略、`/api/site/**` 访客面、`guard.json` 访问守卫 |
 | [builder-and-publishing.md](builder-and-publishing.md) | `core.AtomSpec[P]`、`make-component`、`assetbuild`、动态字段、静态发布管线 |
 | [testing-and-gates.md](testing-and-gates.md) | 单测/feature 分层、常用验收命令、高频门禁报错定位 |
@@ -56,14 +56,14 @@ go test ./pkg/binding -run '^TestFormDoesNotMergeQueryString$' -count=1 -v
 ```text
 internal/module/<mod>/   模块（contract/dto/enums/model/service/inbound[/outbound]）
 internal/routers/        组合根：显式 New/Link/Setup、路由注册
-pkg/web/                 请求底座与 Result 出口（Ctx.View/Fragment/Block、OK/Success/Err）
+pkg/web/                 请求底座与 Result 出口（Ctx.View/Fragment/Block、web.OK/SuccessMessage/Err）
 pkg/view/                视图装配（InstallOnRouter）与 Jet 失败出口
 pkg/view/engine/         内化 Jet 引擎
 pkg/view/jet/            应用渲染适配与请求作用域
 pkg/view/ui/             公共后台模板、控件与资产
 pkg/builder/             可视化组件与构建期编译
 pkg/publish/             发布存储、产物、访问守卫元数据
-internal/templates/      Jet 模板与静态资产（前端层）
+internal/templates/      Jet 模板、应用资产与共享渲染适配
 public/schema/           数据库结构唯一来源（一表一文件）
 public/test/             feature 链路与 architecture 门禁
 ```

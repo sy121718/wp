@@ -39,49 +39,47 @@
 
 ## 组件规范 `core.AtomSpec[P]`
 
+[按钮组件](../../pkg/builder/components/button/button.go)的声明如下。这里沿用同文件的 `Type`、`Props` 和 `validateExtra`。
+
 ```go
-// pkg/builder/components/button/button.go
 var Widget = core.Atom[Props]{
 	Spec: core.AtomSpec[Props]{
-		TypeName:        "core.button",
 		DisplayName:     "按钮",
-		Hint:            "基础按钮",
-		PaletteCategory: "基础组件",
-		DefaultProps:    map[string]any{"text": "按钮"},
-		ContentKeys:     []string{"text"},
-		Translatable:    []string{"text"},
-		ValidateExtra:   func(p *Props, nodeID string) error { return nil },
-	},
-}
+		Hint:            "行动按钮",
+		PaletteCategory: core.PaletteCategoryBasic,
+		DefaultProps: map[string]any{
+			"text":   "了解更多",
+			"action": "internal",
+			"value":  "/",
+		},
+		TypeName:    Type,
+		ContentKeys: []string{"text"},
 
-func init() {
-	core.Register(Widget, nodeViewOf)          // 原子组件 + 视图函数
-	core.RegisterTemplate("button", buttonTemplate) // Jet 模板（//go:embed）
+		ValidateExtra: validateExtra,
+	},
 }
 ```
 
-`AtomSpec[P]` 字段：`TypeName`、`ValidateExtra`、`CollectionProp`、`Translatable`、`DisplayName`、`Hint`、
-`PaletteCategory`、`DefaultProps`、`ContentKeys`、`PaletteEntityContext`。
-
+- [AtomSpec](../../pkg/builder/core/atom.go) 配置校验、集合属性、组件面板元数据、默认属性和缓存策略。`ContentKeys` 标记默认值中不能由服务端补入的用户内容。只有输出完全由属性、主题、语言和工程决定时才启用 `Cacheable`。
+- 可翻译字段由 [TranslatableOf](../../pkg/builder/core/translatable.go) 读取 Props 的 `l10n` 标签派生。例如按钮的 `Text` 标记为 `l10n:"plain"`，目标地址 `Value` 标记为 `l10n:"-"`。`Atom.Translatable()` 返回派生结果。
+- 按钮的 `init` 注册组件与 `nodeViewOf`、嵌入的 Jet 模板和按特征启用的交互脚本。视图与样式编译见 [jet.go](../../pkg/builder/components/button/jet.go)。
 - `Props` 是编辑器/文档里的结构化事实；`Validate` 校验节点 id、props 与高级样式。
-- 组件模板负责结构与显示。用 `t(key, 兜底)` 取词，默认译文维护在 `public/lang`。
-- `jet.go` 暴露 `CompileCSS` / `BuildView` 等编译期视图；不要在模板里做业务计算。
+- 组件模板负责结构与显示，不补算业务结果。用 `t(key, 兜底)` 取词，默认译文维护在 `public/lang`。
 
 ## 新建组件
 
 ```bash
-go run ./cmd/make-component [-display "显示名"] [-hint "提示"] [-interactive] <name>
+go run ./cmd/make-component [-display "显示名"] [-hint "提示"] [-interactive] [-ext] <name>
 ```
 
 生成：`<name>.go`、`jet.go`、`<name>.html`、`<name>.css`、`<name>_test.go`；
 `-interactive` 额外生成 `enhance.ts` 与 `assets/enhance.js`。
 
-生成后必须刷新注册与资产：
+[生成器](../../cmd/make-component/main.go)默认写入通用组件目录，`-ext` 写入应用扩展目录，随后自动运行 `gen-components`。手工增删组件目录后用 `go run ./cmd/gen-components` 刷新注册。继续同步工作台契约和嵌入资产。
 
 ```bash
-go run ./cmd/gen-components                       # builtins.go / extensions.go
-go generate ./pkg/builder/... ./internal/builder/...  # 等价的生成入口
-go run ./cmd/assetbuild                           # TS/CSS → 静态资产（go:embed 依赖）
+go run ./cmd/workbench-contracts
+go run ./cmd/assetbuild
 ```
 
 - 组件名规则：小写字母开头、仅小写字母/数字，2–31 字符。
@@ -91,18 +89,13 @@ go run ./cmd/assetbuild                           # TS/CSS → 静态资产（go
 
 ## 动态字段（节点绑定）
 
-文档节点用 `Bindings map[string]PropBinding` 把 props 键绑到实体字段：
+[Node.Bindings](../../pkg/builder/core/component.go) 按属性名保存 `PropBinding`。例如商品详情中将文本组件的 `text` 绑定到当前商品的名称，缺值时隐藏。
 
-```go
-// pkg/builder/core/component.go
-type PropBinding struct {
-	Field         string `json:"field"`
-	EntityType    string `json:"entityType,omitempty"`
-	EntityID      string `json:"entityId,omitempty"`
-	Before        string `json:"before,omitempty"`
-	After         string `json:"after,omitempty"`
-	Fallback      string `json:"fallback,omitempty"`
-	HideWhenEmpty bool   `json:"hideWhenEmpty,omitzero"`
+```json
+{
+  "bindings": {
+    "text": {"field": "product.name", "hideWhenEmpty": true}
+  }
 }
 ```
 
@@ -145,7 +138,7 @@ type PropBinding struct {
 | `field` | 数组字段路径（如 `product.images`）；此时 `source` 留空，数组元素逐项成条目 |
 | `limit` / `columns` | 最多几项 / 网格列数 |
 | `filterKey` + `filterValue` / `filter` | 等值过滤；`filter` 里的值写 `current` 表示当前实体 id —— `{"relatedTo": "current"}` 即「本商品的关联商品」，并自动排除当前项 |
-| `emptyMode` / `emptyText` | 空集合：`text` 给提示句，`hide` 整块省略 |
+| `emptyMode` / `emptyText` | `text` 显示提示句，`hide` 整块省略，`node` 使用[第二个子节点](../../pkg/builder/components/collectionloop/jet.go)展示空态 |
 
 - 每项上下文是 `core.ItemScope`，字段写 `item.` 前缀：`item.name`、`item.url`、`item.price`。
 - 集合项的 `url` 在发布期按工程的 URL 模式与当前语言生成（`PublishedEntityPaths` + `DetailPathForProject`），
@@ -185,16 +178,16 @@ PublicationStore（local provider，URL→文件）
 
 - Page 与 PresentationInstance 共享同一管线（不变量 2）；访客整页只由 PublicationStore 定位静态产物（不变量 1）。
 - 同一输入必须产生相同 Artifact 字节（不变量 5）：不写入构建时刻、随机数、map 遍历顺序。
-- 预览与构建走控制面；访客请求不运行 Jet、不回读页面/区块 AST。
+- 预览与构建走控制面。访客普通静态页面不运行 Jet、不回读页面或区块 AST。已注册的访客业务端点按不变量 1 单独处理。
 - 访问守卫产物（`guard.json` / `guard.html`）由 `internal/builder/publish/guard.go` 的 `BuildGuardEntries` 生成，细节见 [auth-and-site-face.md](auth-and-site-face.md)。
 
 ## 组件验收
 
 ```bash
-go test ./pkg/builder/components/<name>/... ./pkg/builder/...
-bash scripts/check-components-generated.sh
-bash scripts/check-static-scans.sh
 go run ./cmd/assetbuild
+go test ./pkg/builder/components/button ./pkg/builder -count=1  # 按实际组件替换 button 路径
+go run ./cmd/workbench-contracts -check
+bash scripts/check-components-generated.sh
 git status --short   # 生成物应无意外漂移
 ```
 

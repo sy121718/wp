@@ -162,29 +162,40 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 ### 在一行内读懂状态和操作
 
-在模板顶部写 `{{import "/admin/partials/time_range.html"}}`，再将以下示例放在折扣规则的行循环中。`r` 是当前规则。列表没有包住整张表的批量表单。先看时间和状态，再看两个独立的动作。
+下例摘取折扣规则的时间和状态两列，保留表头和行操作所需的表格作用域。
 
 ```html
-<td>
-    {{yield timeRange(from=r.StartsAt, to=r.EndsAt)}}
-</td>
-<td>
-    <span x-if="r.Status == 1" x-badge tone="success" t="discOn">启用</span>
-    <span x-if="r.Status != 1" x-badge tone="mute" t="discOff">停用</span>
-</td>
-<td x-row-actions>
-    <button x-drawer-trigger type="button" size="wide"
-            x-if='canAccess("/admin/discounts/save", "POST")'
-            :src='queryURL("/admin/discounts/drawer", "project", .SelectedProject, "id", r.ID)'
-            t:title="discEditTitle|编辑规则" t="discEdit">编辑</button>
+{{import "/admin/partials/time_range.html"}}
+{{canSave := canAccess("/admin/discounts/save", "POST")}}
+{{canDelete := canAccess("/admin/discounts/delete", "POST")}}
+<table x-table :actions="canSave || canDelete">
+    <template x-slot="head">
+        <th t="discWindow">生效时间</th>
+        <th t="discStatus">状态</th>
+    </template>
+    <tr x-for="r in .Rules">
+        <td>
+            {{yield timeRange(from=r.StartsAt, to=r.EndsAt)}}
+        </td>
+        <td>
+            <span x-if="r.Status == 1" x-badge tone="success" t="discOn">启用</span>
+            <span x-if="r.Status != 1" x-badge tone="mute" t="discOff">停用</span>
+        </td>
+        <td x-row-actions>
+            <button x-drawer-trigger type="button" size="wide"
+                    x-if="canSave"
+                    :src='queryURL("/admin/discounts/drawer", "project", .SelectedProject, "id", r.ID)'
+                    t:title="discEditTitle|编辑规则" t="discEdit">编辑</button>
 
-    <form x-action method="post" action="/admin/discounts/delete"
-          t:confirm="discDelAsk|确定删除这条折扣规则？删除后立即失效，不影响历史订单。" reload>
-        <input type="hidden" name="projectId" :value=".SelectedProject">
-        <input type="hidden" name="id" :value="r.ID">
-        <button type="submit" class="btn btn-sm btn-danger" t="discDel">删除</button>
-    </form>
-</td>
+            <form x-action method="post" action="/admin/discounts/delete"
+                  t:confirm="discDelAsk|确定删除这条折扣规则？删除后立即失效，不影响历史订单。" reload>
+                <input type="hidden" name="projectId" :value=".SelectedProject">
+                <input type="hidden" name="id" :value="r.ID">
+                <button type="submit" class="btn btn-sm btn-danger" t="discDel">删除</button>
+            </form>
+        </td>
+    </tr>
+</table>
 ```
 
 - [只读时间区间块](../pkg/view/ui/templates/admin/partials/time_range.html) `timeRange` 把 `datetime-local` 字符串首个 `T` 换成空格，不转换时区。任一端为空时显示省略号，两端都为空时显示破折号。时间对象可按所需时区预先选择模板格式函数，日期输入用 `x-date-range`。
@@ -305,8 +316,8 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
         <td>{{sg.Name}}</td>
         <td>{{sg.MemberCount}}</td>
         <td x-row-actions>
-            <button type="button" class="btn btn-sm" data-drawer-open
-                    :data-drawer-src='route("admin.mail.segmentsForm", "id", sg.ID)'
+            <button x-drawer-trigger type="button" class="btn btn-sm"
+                    :src='route("admin.mail.segmentsForm", "id", sg.ID)'
                     t="uiActEdit">编辑</button>
         </td>
     </tr>
@@ -329,36 +340,42 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 普通 `<table>` 独立使用空态控件时，必须用 `:cols` 指定除勾选列以外的列数，有勾选列时另传 `:selectable`。独立使用时，`x-row-check` 未指定 `form` 默认关闭、指定 `form` 默认开启，`x-row-actions` 仅可放在 `x-table` 内。
 
-需要自定义空态时，用下面的行替换示例的 `tr x-empty-row`。空态和读取失败使用同一跨列方式，正文分别取词。
+需要自定义空态时，可在 `x-table` 内用下面的行替换示例的 `tr x-empty-row`。空态和读取失败使用同一跨列方式，正文分别取词。
 
 ```html
-<tr>
-    <td x-empty-cell>
-        <div x-empty>
-            <p class="empty-title" t="mailSegEmpty">还没有分群</p>
-        </div>
-    </td>
-</tr>
+<table x-table>
+    <template x-slot="head">
+        <th t="mailSegName">名称</th>
+        <th t="mailSegCount">人数</th>
+    </template>
+    <tr>
+        <td x-empty-cell>
+            <div x-empty>
+                <p class="empty-title" t="mailSegEmpty">还没有分群</p>
+            </div>
+        </td>
+    </tr>
+</table>
 ```
 
-### 1.4 空态 / 分页（全局短标签）
+### 1.4 空态与分页
 
 | 标签 | 参数 | 说明 |
 |---|---|---|
 | `emptyState(title)` | 已取词标题 | 空态容器（`role=status`），不写说明文案 |
 | `emptyState(title, actionHref, actionLabel)` | 已取词 | 带一个自解释动作 |
-| `pagerBar(page, reqPath)` | 已计算的分页事实、请求路径 | 使用 `page` / `limit`，保留其它筛选条件，职责见 [AGENTS.md](../AGENTS.md)「分层判据」 |
+| `<nav x-pagination>` | 已计算的分页事实、请求路径 | 使用 `page` / `limit`，保留其它筛选条件，职责见 [AGENTS.md](../AGENTS.md)「分层判据」 |
 
 ```jet
 {{emptyState(t("invWhyEmptyHead", "还没有变动原因"), emptyHref, emptyLabel)}}
-{{pagerBar(.Pagination, .["req_path"])}}
+<nav x-pagination :page=".Pagination" :path='.["req_path"]'></nav>
 ```
 
-自定义参数名时直接传给同一片段。下例分别使用商品目录的 `size` 和独立页码键 `setPage`，后者不附带页大小。
+自定义参数名时直接传给同一片段。下例分别使用商品目录的 `size` 和[邮件账号列表](../internal/templates/admin/mail/mail.html)的独立页码键 `account_page`，后者不附带页大小。
 
 ```jet
 <nav x-pagination :page=".Result.Pagination" :path='.["req_path"]' limit-param="size"></nav>
-<nav x-pagination :page=".SetsPagination.Paging()" :path='.["req_path"]' page-param="setPage" limit-param=""></nav>
+<nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="account_page" limit-param=""></nav>
 ```
 
 ### 1.5 内联提示 / 指标卡 / 详情键值（`alert_shell` / `stat_shell` / `data_list_shell`）
@@ -613,7 +630,6 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 | `createdLink(message, href, label, link="data-created-link")` | 状态句 / 链接地址 / 文案均已就绪；`link` 是 `a` 上的 data 钩子 | 新建成功的「状态句 + 下一步链接」结论片段 |
 | `csrfField()` | — | 原生表单 CSRF 隐藏域 |
 | `emptyState(...)` | 见 1.4 | 空态 |
-| `pagerBar(...)` | 见 1.4 | 分页条 |
 
 ```jet
 <span x-badge tone="success" t="discOn">启用</span>
@@ -629,13 +645,13 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 新建成功不能发 302 / `HX-Redirect`，也不能在 Go 里拼界面 URL；发起表单用
 `data-write-nav="[data-<x>-created-link]"` 声明「从响应里找 `a[href]` 导航」。
 结论片段统一走 `created_link.html`（短标签 `createdLink`）：状态句、链接地址与文案都由
-调用点 Jet 生成，模块模板只剩一行，不再各写一份裸 HTML。
+调用点 Jet 生成。按权限和业务事实选择下一步，参见[商品创建结果](../internal/templates/admin/product/components/product_created.html)与[文章创建结果](../internal/templates/admin/content/components/article_created.html)。
 迁移存量页面时第四个参数传原钩子（如 `data-product-created-link`），发起表单的选择器不必改。
 
 ```jet
-{{createdLink(t("admin.article.ok.created", "文章已创建。写完正文后记得保存。"),
-    route("admin.content.edit", "id", .ID),
-    t("admin.article.list.edit", "编辑"), "data-article-created-link")}}
+{{createdLink(t("artOkCreated", "文章已创建。写完正文后记得保存。"),
+    route("admin.content.edit", "projectId", .ProjectID, "id", .ID),
+    t("artsEdit", "编辑"), "data-article-created-link")}}
 ```
 
 短标签的实现是「Go 只委托固定 Jet 片段并透传请求级 `t`/`lang`」——新增短标签照
@@ -993,8 +1009,9 @@ node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
 ```jet
 {* 1. 普通内联（默认 1 个 result + 1 个 status） *}
 <form x-action method="post" action="/admin/knowledge/documents/delete" t:confirm="kbDeleteConfirm|确认删除？" reload>
+    <input type="hidden" name="project" :value="sel">
     <input type="hidden" name="document_id" :value="d.ID">
-    <button type="submit" class="btn btn-sm btn-ghost">{{t("kbDelete", "删除")}}</button>
+    <button type="submit" class="btn btn-sm btn-ghost" t="kbDelete">删除</button>
 </form>
 
 {* 2. 外置隐藏（要求 id，省略内部 status，错误走 [data-write-host] 或 toast） *}
@@ -1011,6 +1028,7 @@ node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
 {* 4. 危险确认（danger 必须配合 confirm 或 t:confirm） *}
 <form x-action method="post" :id='sprintf("reason-del-%s", r.ID)' action="/admin/inventory/reason/delete"
       hidden t:confirm="invWhyDelAsk|删除该变动原因？" danger reload>
+    <input type="hidden" name="projectId" :value="selectedProject">
     <input type="hidden" name="id" :value="r.ID">
 </form>
 ```
