@@ -17,7 +17,7 @@
         <form class="filter-fields" method="get" action="/admin/customers/churn" data-auto-filter>
             <input type="hidden" name="tab" :value="tab">
             {{if len(.Projects) > 1}}
-            <select x-filter-field t:label="crtAdvProject|站点工程" class="form-select" id="cc-project" name="project" :value="selectedProject">
+            <select x-field filter t:label="crtAdvProject|站点工程" class="form-select" id="cc-project" name="project" :value="selectedProject">
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
             {{else}}
@@ -25,7 +25,7 @@
             {{end}}
 
             <div x-date-range>
-                <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="cc-from" name="from" :value=".From">
+                <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="cc-from" name="from" :value=".From">
                 <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
                 <input type="date" class="form-input date-filter-date" id="cc-to" name="to" :value=".To">
                 <label class="sr-only" for="cc-to" t="uiFilterTo">结束日期</label>
@@ -70,7 +70,7 @@
         <div x-empty><p class="empty-title" t="custOrdNoProj">还没有站点工程</p></div>
     </section>
     {{else if tab == "churn"}}
-    <div x-stat-grid>
+    <div class="stat-grid">
         <div x-stat t:label="custChurnYellow|60 天 ~ 3 个月" :value='.ChurnTierCounts["yellow"]'></div>
         <div x-stat t:label="custChurnOrange|3 ~ 6 个月" :value='.ChurnTierCounts["orange"]'></div>
         <div x-stat t:label="custChurnRed|6 ~ 9 个月" :value='.ChurnTierCounts["red"]'></div>
@@ -126,7 +126,7 @@
     </section>
 
     {{else if tab == "failed"}}
-    <div x-stat-grid>
+    <div class="stat-grid">
         <div x-stat t:label="custChnFailAll|异常单合计" :value=".FailedAllCount"></div>
         <div x-stat t:label="custChurnStFail|下单失败" :value=".FailedCount"></div>
         <div x-stat t:label="custChnStCan|已取消" :value=".CancelledCount"></div>
@@ -188,7 +188,7 @@
         <div x-empty><p class="empty-title" t="custChnCartOff">弃购监控服务未接线。</p></div>
     </section>
     {{else}}
-    <div x-stat-grid>
+    <div class="stat-grid">
         <div x-stat t:label="crtStatAband|已弃购" :value='.AbandonedStats["abandoned"]'></div>
         <div x-stat t:label="crtStatActive|进行中" :value='.AbandonedStats["active"]'></div>
         <div x-stat t:label="crtStatDone|已下单" :value='.AbandonedStats["completed"]'></div>

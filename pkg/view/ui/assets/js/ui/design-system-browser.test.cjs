@@ -336,6 +336,31 @@ test('设计系统与四个微交互真实 Chrome 验收（基于回环模拟展
     assert.equal(await page.$eval('[data-wb-guarded-switch]', el => el.getAttribute('data-lid')), 'closed');
     assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute('data-switch-lid')), true);
 
+    // 公共块输出的菜单、轻浮层和对话框仍遵守键盘与焦点契约。
+    await page.click('[aria-controls="sc-demo-menu"]');
+    await page.waitForSelector('#sc-demo-menu', { visible: true });
+    assert.equal(await page.evaluate(() => document.activeElement.matches('#sc-demo-menu button[type="button"]')), true);
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.evaluate(() => document.activeElement.matches('#sc-demo-menu a.is-danger')), true, '应跳过禁用菜单项');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#sc-demo-menu', { hidden: true });
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-controls')), 'sc-demo-menu');
+
+    await page.click('[aria-controls="sc-demo-pop"]');
+    await page.waitForSelector('#sc-demo-pop', { visible: true });
+    await page.click('#sc-demo-pop [data-popover-close]');
+    await page.waitForSelector('#sc-demo-pop', { hidden: true });
+
+    await page.click('#sc-open-modal-btn');
+    await page.waitForSelector('#sc-demo-modal[open]', { visible: true });
+    await page.click('#sc-demo-modal [aria-controls="sc-modal-menu"]');
+    await page.waitForSelector('#sc-modal-menu', { visible: true });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#sc-modal-menu', { hidden: true });
+    assert.equal(await page.$eval('#sc-demo-modal', el => el.open), true, '关闭菜单时应保留对话框');
+    await page.click('#sc-demo-modal footer [data-modal-close]');
+    await page.waitForSelector('#sc-demo-modal', { hidden: true });
+
     // --- 5. 弹层嵌套（Drawer -> Modal -> Esc 仅关顶层；脏改取消后 Esc 仍有效）---
     await page.click('#sc-open-remote-drawer-btn');
     await page.waitForSelector('#sc-drawer-open-modal', { visible: true });

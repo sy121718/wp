@@ -68,7 +68,7 @@ func TestReadAccessUsesBoundURL(t *testing.T) {
 }
 
 func TestRejectInvalidElementDirectives(t *testing.T) {
-	for _, src := range []string{`<div x-for="a .Items"></div>`, `<section x-card x-for="a in "></section>`} {
+	for _, src := range []string{`<div x-for="a .Items"></div>`, `<section x-list-card x-for="a in "></section>`} {
 		if _, err := ExpandAdminSugar("bad.html", src); err == nil || !strings.Contains(err.Error(), "x-for") {
 			t.Errorf("应因 x-for 语法拒绝 %s，实际 %v", src, err)
 		}

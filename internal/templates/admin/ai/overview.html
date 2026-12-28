@@ -22,7 +22,7 @@
     <section x-list-filter>
         <form method="get" action="/admin/ai/overview" class="filter-fields" data-auto-filter>
             <div x-date-range>
-                <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ai-overview-from" name="from" :value="f.From">
+                <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ai-overview-from" name="from" :value="f.From">
                 <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
                 <input type="date" class="form-input date-filter-date" id="ai-overview-to" name="to" :value="f.To">
                 <label class="sr-only" for="ai-overview-to" t="uiFilterTo">结束日期</label>
@@ -42,7 +42,7 @@
         </section>
     </div>
 
-    <div x-stat-grid cols="six">
+    <div class="stat-grid stat-grid-six">
         <div x-stat t:label="aiStatSessions|会话数" :value='u.Sessions' :href='sessionsHref'></div>
         <div x-stat t:label="aiStatEvents|事件数" :value='u.Events' :href='sessionsHref'></div>
         <div x-stat t:label="aiStatTokens|累计 token" :value='tokens(u.Tokens)' t:note="aiTokenStatNote|按事件正文估算，非当前上下文" :href='sessionsHref'></div>

@@ -7,7 +7,7 @@
     <section x-list-filter>
         <form x-if="len(.Projects) > 1" action="/admin/orders/pending" method="get" class="filter-fields" data-auto-filter>
             <input type="hidden" name="status" :value=".Status">
-            <select x-filter-field t:label="owProject|站点工程" id="pending-project" name="project" :value="project" class="form-select">
+            <select x-field filter t:label="owProject|站点工程" id="pending-project" name="project" :value="project" class="form-select">
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
             <noscript><div class="filter-actions">

@@ -10,7 +10,7 @@
         <template x-slot="actions">
             <a class="btn btn-sm btn-ghost" :href='queryURL("/admin/inventory/skus", "project", selectedProject)' t="invBackList">库存列表</a>
             <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/reconcile">
-                <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="rec-project" name="project" data-auto-submit :value="selectedProject">
+                <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="rec-project" name="project" data-auto-submit :value="selectedProject">
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>

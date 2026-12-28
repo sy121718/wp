@@ -43,14 +43,14 @@
         <section x-list-filter>
             <form class="filter-fields" method="get" action="/admin/pages" data-auto-filter>
                 {{if len(.Projects) > 1}}
-                <select x-filter-field t:label="pgListFilterPrj|站点工程" class="form-select" id="project-filter" name="project" :value="selectedProject">
+                <select x-field filter t:label="pgListFilterPrj|站点工程" class="form-select" id="project-filter" name="project" :value="selectedProject">
                         <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                     </select>
                 {{else}}
                 <input type="hidden" name="project" :value="selectedProject">
                 {{end}}
                 {{if len(.Sites) > 0}}
-                <select x-filter-field t:label="siteFilterLabel|站点" class="form-select" id="site-filter" name="siteId" :value="selectedSiteID">
+                <select x-field filter t:label="siteFilterLabel|站点" class="form-select" id="site-filter" name="siteId" :value="selectedSiteID">
                         <option value="" t="siteFilterAll">全部站点</option>
                         <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
                     </select>
@@ -63,11 +63,11 @@
                     <option value="draft" t="pgListDraft">草稿</option>
                 </select>
                 {{if langFilter}}
-                <select x-filter-field t:label="pgListFltLang|语言" class="form-select" id="lang-filter" name="lang">
+                <select x-field filter t:label="pgListFltLang|语言" class="form-select" id="lang-filter" name="lang">
                         <option value="" t="pgListLangAll">全部语言</option>
                         <option x-for="o in .LangOptions" :value="o.Value" :selected="o.Active">{{o.Label}}</option>
                     </select>
-                <select x-filter-field t:label="pgListLangState|产出状态" class="form-select" id="lang-state-filter" name="state">
+                <select x-field filter t:label="pgListLangState|产出状态" class="form-select" id="lang-state-filter" name="state">
                         <option x-for="o in .LangStateOptions" :value="o.Value" :selected="o.Active">{{t(o.Key, o.Fallback)}}</option>
                     </select>
                 {{end}}

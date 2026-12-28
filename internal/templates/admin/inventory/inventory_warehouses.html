@@ -16,7 +16,7 @@
             <template x-slot="actions">
                 <button x-drawer-trigger type="button" :src='queryURL("/admin/inventory/warehouses/new", "project", selectedProject)' class="btn btn-sm btn-primary" size="wide"></button>
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/warehouses">
-                    <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="wh-project" name="project" data-auto-submit :value="selectedProject">
+                    <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="wh-project" name="project" data-auto-submit :value="selectedProject">
                         <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                     </select>
                 </form>

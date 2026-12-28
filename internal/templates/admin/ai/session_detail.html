@@ -20,7 +20,7 @@
 
     <section class="card card-body">
         <div class="stack">
-            <div x-stat-grid>
+            <div class="stat-grid">
                 <div x-stat t:label="aiDetailProv|供应商 / 模型" :value='joinNonEmpty(" / ", .Detail.ProviderKey, .Detail.ModelID)'></div>
                 <div x-stat t:label="aiDetailEvents|事件条数" :value=".Detail.EventCount"></div>
                 <div x-stat t:label="aiDetailVisible|当前上下文" :value=".Detail.VisibleTokens"></div>

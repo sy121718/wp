@@ -52,7 +52,7 @@
     <form class="filter-fields" method="get" action="/admin/articles" data-auto-filter>
         <input type="hidden" name="limit" :value="limit">
         {{if len(projects) > 1}}
-        <select x-filter-field t:label="artsProject|工程" class="form-select" id="article-filter-project" name="projectId" :value="projectID">
+        <select x-field filter t:label="artsProject|工程" class="form-select" id="article-filter-project" name="projectId" :value="projectID">
                 <option x-for="p in projects" :value="p.ID">{{p.Name}}</option>
             </select>
         {{else}}
@@ -70,7 +70,7 @@
         <div class="filter-field">
             <span class="filter-axis-label" t="artsUpdatedAt">更新时间</span>
             <div x-date-range>
-                <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="article-filter-from" name="dateFrom" :value="dateFrom">
+                <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="article-filter-from" name="dateFrom" :value="dateFrom">
                 <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
                 <input type="date" class="form-input date-filter-date" id="article-filter-to" name="dateTo" :value="dateTo">
                 <label class="sr-only" for="article-filter-to" t="uiFilterTo">结束日期</label>

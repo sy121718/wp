@@ -22,7 +22,7 @@
 
   <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/mail/automation/runs" data-auto-filter>
-        <input x-filter-field t:label="mlAutoById|流程 id" class="form-input" id="au-filter-id" type="text" name="automationId" :value=".FilterID" size="6" inputmode="numeric">
+        <input x-field filter t:label="mlAutoById|流程 id" class="form-input" id="au-filter-id" type="text" name="automationId" :value=".FilterID" size="6" inputmode="numeric">
         <select x-multiselect multiple name="runStatus" :value="(.FilterRuns ?? nil)" id="au-filter-status" t:label="mlAutoByStatus|状态" t:placeholder="mlAutoFilterAll|全部">
           <option value="running" t="mlAutoNumRun">运行中</option>
           <option value="waiting" t="mlAutoNumWait">等待中</option>

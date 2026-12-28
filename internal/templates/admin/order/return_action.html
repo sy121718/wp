@@ -44,7 +44,7 @@
                                 <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}}{{if w.Code}}（{{w.Code}}）{{end}}{{if w.IsDefault}}{{t("retFormDefWh", " · 默认仓")}}{{end}}</option>
                             </select>
                         <input x-field t:label="retDtlTxn|退款流水号" class="form-input" id="return-approve-txn" type="text" name="transactionId" t:placeholder="retOptTxnHint|退款流水号（可选，留空则沿用原流水号）" autocomplete="off">
-                        <input x-checkbox-field t:label="retAutoRecvMini|同意并立即完成入库 + 退款" type="checkbox" name="autoReceive" value="1">
+                        <input x-field t:label="retAutoRecvMini|同意并立即完成入库 + 退款" type="checkbox" name="autoReceive" value="1">
                         {{end}}
                     </div>
                     <div class="form-actions">

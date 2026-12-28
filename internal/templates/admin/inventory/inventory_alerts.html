@@ -7,7 +7,7 @@
 {{selectedProject := .SelectedProject}}
 <div class="stack">
     {{if .HasAlerts}}
-    <div x-stat-grid cols="three">
+    <div class="stat-grid stat-grid-three">
         <div x-stat t:label="alertsOut|缺货" :value=".OutCount"></div>
         <div x-stat t:label="alertsLow|低库存" :value=".LowCount"></div>
         <div x-stat t:label="alertsOver|积压" :value=".OverCount"></div>

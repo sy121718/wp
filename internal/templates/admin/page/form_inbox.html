@@ -22,18 +22,18 @@
             <input type="hidden" name="pageId" :value="box.PageID">
             <input type="hidden" name="locale" :value="box.Locale">
             {{if hasForms}}
-            <select x-filter-field t:label="formInstance|发布表单实例" id="inbox-form" class="form-select" name="instance" :value="box.Instance"><option x-for="instance in box.Forms" :value="instance">{{instance}}</option></select>
+            <select x-field filter t:label="formInstance|发布表单实例" id="inbox-form" class="form-select" name="instance" :value="box.Instance"><option x-for="instance in box.Forms" :value="instance">{{instance}}</option></select>
             {{end}}
         {{else if hasProjects}}
             {{if len(box.Projects) > 1}}
-            <select x-filter-field t:label="pgListFilterPrj|站点工程" id="inbox-project" class="form-select" name="project" :value="box.ProjectID">
+            <select x-field filter t:label="pgListFilterPrj|站点工程" id="inbox-project" class="form-select" name="project" :value="box.ProjectID">
                     <option x-for="prj in box.Projects" :value="prj.ID">{{prj.Name}}</option>
                 </select>
             {{else}}
             <input type="hidden" name="project" :value="box.ProjectID">
             {{end}}
         {{end}}
-        <select class="form-select" x-if='box.PageID == "" && len(box.Sites) > 0' x-filter-field id="inbox-site" name="siteId" :value="box.SiteID" t:label="formNoteSite|站点">
+        <select class="form-select" x-if='box.PageID == "" && len(box.Sites) > 0' x-field filter id="inbox-site" name="siteId" :value="box.SiteID" t:label="formNoteSite|站点">
             <option value="" t="formNoteAllSite">全部站点</option>
             <option x-for="site in box.Sites" :value="site.ID">{{site.Name}}</option>
         </select>

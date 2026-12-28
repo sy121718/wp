@@ -16,7 +16,7 @@
             <form class="filter-fields" method="get" :action="baseHref" data-auto-filter>
                 <div class="filter-field">
                     <div x-date-range>
-                        <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ai-audit-from" name="from" :value="f.From">
+                        <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ai-audit-from" name="from" :value="f.From">
                         <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
                         <input type="date" class="form-input date-filter-date" id="ai-audit-to" name="to" :value="f.To">
                         <label class="sr-only" for="ai-audit-to" t="uiFilterTo">结束日期</label>
@@ -30,7 +30,7 @@
                     <option value="forbidden" t="statusForbidden">无权限</option>
                     <option value="failed" t="statusFailed">失败</option>
                 </select>
-                <input x-filter-field sr-only t:label="auditSession|会话 ID" id="ai-audit-session" type="number" class="form-input" name="session" min="1" step="1"
+                <input x-field filter sr-only t:label="auditSession|会话 ID" id="ai-audit-session" type="number" class="form-input" name="session" min="1" step="1"
                        :value='f.Session > 0 ? f.Session : ""'
                        t:placeholder="auditSession|会话 ID" t:aria-label="auditSession|会话 ID">
                 <a x-filter-reset :href="baseHref" :active="(.HasFilter ?? false)"></a>

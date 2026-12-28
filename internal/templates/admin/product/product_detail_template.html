@@ -42,7 +42,7 @@
             <a class="btn btn-ghost" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
             <form x-if="len(.Scope.Projects) > 1" class="page-context" method="get" action="/admin/products/template">
                 <input type="hidden" name="product" :value=".Product.ID">
-                <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="detail-template-project" name="project" data-auto-submit :value="selectedProject">
+                <select x-field filter sr-only t:label="uiFieldProj|站点工程" class="form-select" id="detail-template-project" name="project" data-auto-submit :value="selectedProject">
                     <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>

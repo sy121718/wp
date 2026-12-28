@@ -18,7 +18,7 @@
     <section x-list-filter>
             <form method="get" action="/admin/inventory/sources" class="filter-fields form-inline" data-auto-filter>
                 <input type="hidden" name="project" :value="selectedProject">
-                <select x-filter-field t:label="srcFltLabelType|类型" class="form-select" id="src-type" name="type" :value="filterType">
+                <select x-field filter t:label="srcFltLabelType|类型" class="form-select" id="src-type" name="type" :value="filterType">
                         <option value="" t="srcOptionAll">（全部）</option>
                         <option x-for="typeOpt in .TypeOptions" :value="typeOpt.Value">
                             <template x-switch="typeOpt.Value">
@@ -33,7 +33,7 @@
                     <option value="true" t="srcOnlyRelated">仅关联方</option>
                     <option value="false" t="srcOnlyUnlinked">仅非关联方</option>
                 </select>
-                <select x-filter-field t:label="srcFltLblStatus|状态" class="form-select" id="src-status" name="status" :value="filterStatus">
+                <select x-field filter t:label="srcFltLblStatus|状态" class="form-select" id="src-status" name="status" :value="filterStatus">
                         <option value="" t="srcOptionActive">（启用中）</option>
                         <option x-for="s in .StatusOptions" :value="s.Value">
                             <template x-switch="s.Value">
@@ -66,7 +66,7 @@
                 t:title="srcNewTitle|新建货源">＋ <span t="srcNewTitle">新建货源</span></button>
         {{end}}
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/inventory/sources">
-            <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="src-project" name="project" data-auto-submit :value="selectedProject">
+            <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="src-project" name="project" data-auto-submit :value="selectedProject">
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>

@@ -20,7 +20,7 @@
     {{if len(.Projects) > 1}}
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/discounts" data-auto-filter>
-            <select x-filter-field t:label="discProject|站点工程" class="form-select" id="disc-project" name="project" :value="selectedProject">
+            <select x-field filter t:label="discProject|站点工程" class="form-select" id="disc-project" name="project" :value="selectedProject">
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
         </form>

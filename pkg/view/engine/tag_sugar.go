@@ -256,6 +256,12 @@ func (p *sugarParser) transformElements(start, end int, stopCloseTag string, opt
 			if !ok {
 				return "", p.lineErr(a.line, "<%s> 未注册指令 %s", tagName, name)
 			}
+			if len(c.variants) > 0 {
+				c, err = p.selectVariant(c, attrs)
+				if err != nil {
+					return "", err
+				}
+			}
 			if len(c.spec.WrapElements) > 0 {
 				if wrapper != nil || a.hasValue || !slices.Contains(c.spec.WrapElements, lowerTag) {
 					return "", p.lineErr(a.line, "<%s> 不能使用 %s，需要唯一的原生容器指令", tagName, a.rawName)
@@ -844,10 +850,36 @@ func (cc *compiledSugarComponent) bindPairProps(props map[string]string) (openPr
 	return
 }
 
+func (p *sugarParser) selectVariant(base *compiledSugarComponent, attrs []parsedAttr) (*compiledSugarComponent, error) {
+	selected := base
+	for _, a := range attrs {
+		name := strings.ToLower(strings.TrimPrefix(strings.TrimPrefix(a.rawName, ":"), "t:"))
+		v := base.variants[name]
+		if v == nil {
+			continue
+		}
+		if !strings.EqualFold(a.rawName, name) || strings.Contains(a.rawValue, "{{") {
+			return nil, p.lineErr(a.line, "%s 的 %s 需要静态声明", base.spec.Tag, name)
+		}
+		if v.spec.FixedAttr != "" {
+			if !strings.EqualFold(a.rawValue, v.spec.FixedValue) {
+				continue
+			}
+		} else if a.hasValue || a.rawName != name {
+			return nil, p.lineErr(a.line, "%s 的 %s 必须使用无值标记", base.spec.Tag, name)
+		}
+		if selected != base {
+			return nil, p.lineErr(a.line, "%s 的 %s 与 %s 不能重复或同时使用", base.spec.Tag, name, selected.spec.VariantAttr)
+		}
+		selected = v
+	}
+	return selected, nil
+}
+
 // splitWrapperAttrs 只抽取外层块声明的参数，其余属性（含裸 Jet 动作）交还给元素。
 func (p *sugarParser) splitWrapperAttrs(cc *compiledSugarComponent, attrs []parsedAttr) (outer, inner []parsedAttr, err error) {
 	for _, a := range attrs {
-		if a.rawName == cc.spec.Tag {
+		if a.rawName == cc.spec.Tag || (cc.spec.VariantAttr != "" && a.rawName == cc.spec.VariantAttr) {
 			continue
 		}
 		key := strings.TrimPrefix(strings.TrimPrefix(a.rawName, ":"), "t:")
@@ -1254,24 +1286,9 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		bodyStr = body
 		for _, slName := range cc.slotOrder {
 			slSpec := cc.slotMap[slName]
-			entry, exists := slots[slName]
+			content, exists := slots[slName]
 			if slSpec.Required && !exists {
 				return "", 0, p.syntaxErr(tagStart, "%s 缺少必填插槽 %s", tagLabel, slName)
-			}
-			var content string
-			if slSpec.Unwrap {
-				// 先剥离 slotOpen/slotClose 再包裹条件：避免 x-if 挡在 slotOpen 前面导致解包失败、内容被吞入 pendingSlots。
-				var bodyPart string
-				if exists && entry.inner != "" {
-					if entry.xIf != "" {
-						bodyPart = fmt.Sprintf("{{if (%s)}}%s{{end}}", entry.xIf, entry.inner)
-					} else {
-						bodyPart = entry.inner
-					}
-				}
-				content = slSpec.Prefix + bodyPart
-			} else if exists {
-				content = entry.captured
 			}
 			nl := strings.Count(content, "\n")
 			switch slSpec.Placement {
@@ -1298,12 +1315,6 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 	return wrapXIf(openCall + bodyStr + closeCall), closeEnd, nil
 }
 
-type extractedSlot struct {
-	inner    string
-	xIf      string
-	captured string
-}
-
 // templateSlot 仅接管显式标记的 template。普通模板仍走通用 HTML 展开。
 func (p *sugarParser) templateSlot(tag string, attrs []parsedAttr) (string, string, error) {
 	if tag != "template" {
@@ -1326,8 +1337,8 @@ func (p *sugarParser) templateSlot(tag string, attrs []parsedAttr) (string, stri
 
 // extractChildSlots 提取组件直接子级的 `<template x-slot="name">...</template>`，其余内容按正文递归转换。
 // 严格禁止未知插槽、重复插槽以及插槽上的非法属性。
-func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parentTag string, cc *compiledSugarComponent) (map[string]extractedSlot, string, error) {
-	slots := make(map[string]extractedSlot, len(cc.slotOrder))
+func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parentTag string, cc *compiledSugarComponent) (map[string]string, string, error) {
+	slots := make(map[string]string, len(cc.slotOrder))
 	if selfClosing || start >= end {
 		return slots, "", nil
 	}
@@ -1414,11 +1425,7 @@ func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parent
 					if slotXIf != "" {
 						captured = fmt.Sprintf("{{if (%s)}}%s{{end}}", slotXIf, captured)
 					}
-					slots[slotName] = extractedSlot{
-						inner:    alignedInner,
-						xIf:      slotXIf,
-						captured: captured,
-					}
+					slots[slotName] = captured
 					i = slotCloseEnd
 					continue
 				}

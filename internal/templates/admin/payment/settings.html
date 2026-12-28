@@ -17,7 +17,7 @@
     {{if len(.Projects) > 1}}
     <section x-list-filter>
     <form method="get" action="/admin/payments/settings" class="filter-fields" data-auto-filter>
-        <select x-filter-field t:label="payProject|工程" class="form-select" id="payment-settings-project" name="project" :value="selectedProject">
+        <select x-field filter t:label="payProject|工程" class="form-select" id="payment-settings-project" name="project" :value="selectedProject">
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         <noscript><div class="filter-actions">

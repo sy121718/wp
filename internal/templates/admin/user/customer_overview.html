@@ -17,7 +17,7 @@
     <form method="get" action="/admin/customers/overview" data-auto-filter>
         <input x-if=".SelectedProject" type="hidden" name="project" :value=".SelectedProject">
         <div x-date-range>
-            <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="co-from" name="from" :value=".Range.From">
+            <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="co-from" name="from" :value=".Range.From">
             <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
             <input type="date" class="form-input date-filter-date" id="co-to" name="to" :value=".Range.To">
             <label class="sr-only" for="co-to" t="uiFilterTo">结束日期</label>

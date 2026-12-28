@@ -176,10 +176,10 @@ func describe(spec engine.SugarComponent) string {
 		parts = append(parts, "url 提供基础地址，name 指定查询参数，value 指定当前项。直接子级 a 用 value 或 :value 声明选项，可用 t 取词")
 	case "x-segmented", "x-multiselect":
 		parts = append(parts, "用 :value 统一匹配手写 option 或 :options，支持数字与字符串值，多选传值列表")
-	case "x-filter-field":
-		parts = append(parts, "筛选栏使用 filter-field 容器和可见标签。已有容器时用 sr-only 仅生成无障碍标签，保留原生控件")
 	case "x-field":
-		parts = append(parts, "自动将帮助与错误 ID 并入 aria-describedby。data-show-if-field 与 data-show-if-value 成对控制字段容器，field-hidden 控制容器初始隐藏，hidden 仍属于原生控件")
+		parts = append(parts, "加 filter 使用 filter-field 容器和可见标签。已有容器时用 sr-only 仅生成无障碍标签，保留原生控件")
+		parts = append(parts, "input 的静态 type=checkbox 使用单项复选布局，仅 label 必填，不能与 filter 同用")
+		parts = append(parts, "普通字段自动将帮助与错误 ID 并入 aria-describedby。data-show-if-field 与 data-show-if-value 成对控制字段容器，field-hidden 控制容器初始隐藏，hidden 仍属于原生控件")
 	case "x-date-range":
 		parts = append(parts, "按起止顺序放两个原生日期输入，分别保留字段名")
 	case "x-action":

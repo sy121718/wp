@@ -25,7 +25,7 @@
                         :src='route("admin.inventory.reasonsNew", "project", selectedProject, "drawer", "1")'>＋ <span t="invWhyCreate">新建自定义原因</span></button>
                 {{end}}
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/reasons">
-                    <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="rs-project" name="project" data-auto-submit :value="selectedProject">
+                    <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="rs-project" name="project" data-auto-submit :value="selectedProject">
                         <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                     </select>
                 </form>

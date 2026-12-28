@@ -41,8 +41,7 @@ func TestAdminSugarRegistryBuiltins(t *testing.T) {
 		{`<input x-field>`, "id"},
 		{`<input x-field id="f1">`, "label"},
 		{`<input x-field id="" label="名称">`, "id"},
-		{`<dialog x-modal></dialog>`, "id"},
-		{`<dialog x-modal id="   "></dialog>`, "id"},
+		{`<form x-write method="post" id="   "></form>`, "id"},
 		{`<form x-write method="post"></form>`, "id"},
 		{`<form x-write method="post" id="f1"></form>`, "action"},
 		{`<form x-write method="post" id="f1" action=""></form>`, "action"},
@@ -208,6 +207,17 @@ func TestBadgeTranslatedBody(t *testing.T) {
 	for _, body := range []string{"", "{{.Name}}", "<strong>启用</strong>"} {
 		if _, err := ExpandAdminSugar("bad.html", `<span x-badge tone="success" t="discOn">`+body+`</span>`); err == nil {
 			t.Errorf("未拒绝非法取词兜底 %q", body)
+		}
+	}
+}
+
+func TestRetiredShowcaseDirectives(t *testing.T) {
+	for _, tag := range []string{"x-card", "x-dropdown", "x-dropdown-item", "x-dropdown-link", "x-dropdown-separator", "x-popover", "x-modal", "x-skeleton", "x-stat-grid"} {
+		if _, ok := AdminSugarRegistry().Lookup(tag); ok {
+			t.Errorf("已退役指令 %s 仍在注册表", tag)
+		}
+		if _, err := ExpandAdminSugar("admin/probe.html", "<div "+tag+"></div>"); err == nil || !strings.Contains(err.Error(), "未注册指令 "+tag) {
+			t.Errorf("应拒绝已退役指令 %s，实际 %v", tag, err)
 		}
 	}
 }

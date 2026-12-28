@@ -13,7 +13,7 @@
 {{st := .Settings}}
 <div class="stack settings-page">
     <form x-if="len(.Projects) > 1" class="page-context" method="get" action="{{ route("admin.product.settings") }}">
-        <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="set-project" name="project" data-auto-submit :value="selectedProject">
+        <select x-field filter sr-only t:label="uiFieldProj|站点工程" class="form-select" id="set-project" name="project" data-auto-submit :value="selectedProject">
             <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
         </select>
     </form>
@@ -47,7 +47,7 @@
             <h2 class="card-title" t="pSetBehavior">商品行为</h2>
             <p class="page-sub" t="setBehHint">商品行为开关；保存即生效并写设置审计。</p>
             <div class="form-grid">
-                <input x-checkbox-field t:label="pSetWarnCost|售价低于 SKU 构成成本合计时提示（仅提示不拦截）" wide t:help="pSetWarnHint|开启后，检查商品售价时若低于 SKU 构成成本合计会给出提示，但不拦截保存。" type="checkbox" name="warnBelowCost" value="1" :checked="st.WarnBelowCost">
+                <input x-field t:label="pSetWarnCost|售价低于 SKU 构成成本合计时提示（仅提示不拦截）" wide t:help="pSetWarnHint|开启后，检查商品售价时若低于 SKU 构成成本合计会给出提示，但不拦截保存。" type="checkbox" name="warnBelowCost" value="1" :checked="st.WarnBelowCost">
                 <select x-field t:label="pSetBdlLayout|套装默认样式" t:help="pSetLayoutHint|新建套装时的默认展示样式，套装详情页仍可单独改。" class="form-select" id="set-bundle-layout" name="defaultBundleLayout" :value="st.DefaultBundleLayout">
                         <option value="list" t="pSetLayoutList">列表</option>
                         <option value="table" t="pSetLayoutTable">表格</option>
@@ -58,9 +58,9 @@
                         <option value="published" t="setDefPub">直接发布</option>
                     </select>
                 <input x-field t:label="pSetNewBadge|新品标天数（0 关闭）" t:help="setBadgeHint|上架 N 天内前台显示新品标。" class="form-input" id="set-new-badge" type="number" name="newBadgeDays" min="0" max="365" :value='st.NewBadgeDays'>
-                <input x-checkbox-field t:label="pSetAllowCmt|允许商品评论" wide t:help="pSetAllowCmtH|关闭后前台商品详情页隐藏评论表单并拒绝提交新评论；开启后可按下方开关决定是否要求已购买。" type="checkbox" name="allowComments" value="1" :checked="st.AllowComments">
-                <input x-checkbox-field t:label="pSetPurchaseReq|评论要求已购买该商品" wide t:help="setBuyHint|关闭后登录用户即可评论，评论仍需审核。" type="checkbox" name="commentPurchaseRequired" value="1" :checked="st.CommentPurchaseRequired">
-                <input x-checkbox-field t:label="pSetCatalogMode|目录模式：前台隐藏加购与价格，整站降级为纯展示目录" wide t:help="pSetModeHint|开启后前台商品详情与列表隐藏价格和加购入口，整站变为纯展示目录。" type="checkbox" name="catalogMode" value="1" :checked="st.CatalogMode">
+                <input x-field t:label="pSetAllowCmt|允许商品评论" wide t:help="pSetAllowCmtH|关闭后前台商品详情页隐藏评论表单并拒绝提交新评论；开启后可按下方开关决定是否要求已购买。" type="checkbox" name="allowComments" value="1" :checked="st.AllowComments">
+                <input x-field t:label="pSetPurchaseReq|评论要求已购买该商品" wide t:help="setBuyHint|关闭后登录用户即可评论，评论仍需审核。" type="checkbox" name="commentPurchaseRequired" value="1" :checked="st.CommentPurchaseRequired">
+                <input x-field t:label="pSetCatalogMode|目录模式：前台隐藏加购与价格，整站降级为纯展示目录" wide t:help="pSetModeHint|开启后前台商品详情与列表隐藏价格和加购入口，整站变为纯展示目录。" type="checkbox" name="catalogMode" value="1" :checked="st.CatalogMode">
             </div>
             <div x-form-actions :allowed='canAccess("/api/product/update", "POST")' t:saveLabel="commonSave|保存"></div>
         </section>

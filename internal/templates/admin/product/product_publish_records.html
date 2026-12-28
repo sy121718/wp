@@ -47,7 +47,7 @@
     <template x-slot="actions">
         <span x-badge tone="mute">{{sprintf(t("pPubTotalNote", "共 %s 个商品"), total)}}</span>
         <form x-if="len(.Scope.Projects) > 1" class="page-context" method="get" action="/admin/products/publish-records">
-            <select x-filter-field sr-only t:label="invFieldProj|站点工程" class="form-select" id="pub-project" name="project" data-auto-submit :value="selectedProject">
+            <select x-field filter sr-only t:label="invFieldProj|站点工程" class="form-select" id="pub-project" name="project" data-auto-submit :value="selectedProject">
                 <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>

@@ -431,7 +431,7 @@ func TestCreatedLinkShortTagThroughRealLoader(t *testing.T) {
 
 func TestNativeListSlotsAndPaginationRender(t *testing.T) {
 	set := newAdminTestSet()
-	tpl, err := set.Parse("admin/native-list-probe.html", `
+	tpl, err := set.Parse("admin/native-list-probe.html", `{{import "/admin/partials/modal_shell.html"}}
 <section x-list-filter><form method="get" id="filter"></form></section>
 <section x-list-card :title=".Title">
  <template x-slot="actions"><button id="action">{{.Title}}</button></template>
@@ -444,12 +444,13 @@ func TestNativeListSlotsAndPaginationRender(t *testing.T) {
  <template x-slot="footer"><button id="end"></button></template>
 </section>
 <section x-list-card><div x-empty><p id="empty">{{.Title}}</p></div></section>
-<dialog x-modal id="example" title="确认">
- <template x-slot="header"><span id="header"></span></template>
+{{slotOpen("header")}}<span id="header"></span>{{slotClose()}}
+{{yield modalOpen(id="example", title="确认")}}
  <p id="body"></p>
- <template x-slot="footer"><span id="note"></span></template>
- <template x-slot="foot"><button id="close"></button></template>
-</dialog>`)
+ {{slotOpen("footer")}}<span id="note"></span>{{slotClose()}}
+{{yield modalFoot()}}
+ <button id="close"></button>
+{{yield modalClose()}}`)
 	if err != nil {
 		t.Fatal(err)
 	}

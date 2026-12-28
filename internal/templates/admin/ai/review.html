@@ -9,7 +9,7 @@
     <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/ai/review">
-                <select x-filter-field sr-only t:label="trfProject|工程" class="form-select" id="review-project" name="project" :value="sel">
+                <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="review-project" name="project" :value="sel">
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
                 <button class="btn" type="submit" t="trfApply">查看</button>

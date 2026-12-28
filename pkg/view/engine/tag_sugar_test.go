@@ -514,6 +514,30 @@ func TestTagSugarImportDedupUsesRealTopLevelDeclarations(t *testing.T) {
 	})
 }
 
+func TestSugarRegistryVariants(t *testing.T) {
+	base := SugarComponent{Tag: "x-demo", WrapElements: []string{"input"}, Import: "/demo.html", Kind: SugarPair, Block: "open", CloseBlock: "close"}
+	marker := base
+	marker.VariantAttr = "compact"
+	fixed := SugarComponent{Tag: base.Tag, Element: "input", Import: base.Import, Block: "fixed", VariantAttr: "type", FixedAttr: "type", FixedValue: "text"}
+	invalid := fixed
+	invalid.VariantAttr = "name"
+	for _, defs := range [][]SugarComponent{{marker}, {base, marker, marker}, {base, invalid}} {
+		if _, err := NewSugarRegistry(defs); err == nil {
+			t.Errorf("应拒绝形态声明 %+v", defs)
+		}
+	}
+	reg, err := NewSugarRegistry([]SugarComponent{base, marker, fixed})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tags := reg.Tags(); len(tags) != 1 || tags[0] != base.Tag {
+		t.Fatalf("形态不应额外注册标签：%v", tags)
+	}
+	if _, err := ExpandSugar("page.html", "\n"+`<input type="text" compact x-demo>`, reg); err == nil || !strings.Contains(err.Error(), "page.html:2") {
+		t.Fatalf("冲突应定位到属性所在行：%v", err)
+	}
+}
+
 func TestSugarRegistryValidationAndSetIsolation(t *testing.T) {
 	if _, err := NewSugarRegistry([]SugarComponent{
 		{Tag: "x-dup", Import: "/a.html", Kind: SugarLeaf, Block: "a"},
@@ -701,7 +725,7 @@ func TestXWidgetSugarExpansionAndErrors(t *testing.T) {
 	})
 }
 
-func TestConditionalUnwrappedSlotsRenderActualHTML(t *testing.T) {
+func TestConditionalSlotsRenderActualHTML(t *testing.T) {
 	reg, err := NewSugarRegistry([]SugarComponent{
 		{
 			Tag: "x-table", Element: "table",
@@ -712,21 +736,20 @@ func TestConditionalUnwrappedSlotsRenderActualHTML(t *testing.T) {
 			OpenSuffix: "{{yield tableHeadClose()}}",
 			Props:      []string{"id"},
 			Slots: []SugarSlotSpec{
-				{Name: "head", Placement: SlotAfterOpen, Unwrap: true},
+				{Name: "head", Placement: SlotAfterOpen},
 			},
 		},
 		{
-			Tag: "x-modal", Element: "dialog",
-			Import:     "/parts/modal.html",
+			Tag: "x-panel", Element: "section",
+			Import:     "/parts/panel.html",
 			Kind:       SugarPair,
-			Block:      "modalOpen",
-			CloseBlock: "modalClose",
+			Block:      "panelOpen",
+			CloseBlock: "panelClose",
 			Props:      []string{"id"},
 			Required:   []string{"id"},
 			Slots: []SugarSlotSpec{
 				{Name: "header", Placement: SlotBeforeOpen},
 				{Name: "footer", Placement: SlotBeforeClose},
-				{Name: "foot", Placement: SlotBeforeClose, Unwrap: true, Prefix: "{{yield modalFoot()}}"},
 			},
 		},
 	})
@@ -734,12 +757,12 @@ func TestConditionalUnwrappedSlotsRenderActualHTML(t *testing.T) {
 		t.Fatalf("NewSugarRegistry: %v", err)
 	}
 	loader := NewInMemLoader()
-	loader.Set("/parts/table.html", `{{block tableOpen(id="")}}<table id="{{id}}"><thead>{{end}}{{block tableHeadClose()}}</thead><tbody>{{end}}{{block tableClose()}}</tbody></table>{{end}}`)
-	loader.Set("/parts/modal.html", `{{block modalOpen(id)}}<dialog id="{{id}}"><header>{{if hasSlot("header")}}{{yieldSlot("header")}}{{end}}</header><main>{{end}}{{block modalFoot()}}</main><footer>{{if hasSlot("footer")}}{{yieldSlot("footer")}}{{end}}{{end}}{{block modalClose()}}</footer></dialog>{{end}}`)
+	loader.Set("/parts/table.html", `{{block tableOpen(id="")}}<table id="{{id}}"><thead>{{end}}{{block tableHeadClose()}}{{if hasSlot("head")}}{{yieldSlot("head")}}{{end}}</thead><tbody>{{end}}{{block tableClose()}}</tbody></table>{{end}}`)
+	loader.Set("/parts/panel.html", `{{block panelOpen(id)}}<section id="{{id}}"><header>{{if hasSlot("header")}}{{yieldSlot("header")}}{{end}}</header><main>{{end}}{{block panelClose()}}</main><footer>{{if hasSlot("footer")}}{{yieldSlot("footer")}}{{end}}</footer></section>{{end}}`)
 	loader.Set("/page.html", `<table x-table id="t1"><template x-slot='head' x-if="true"><th>HEAD1</th></template><tr><td>R1</td></tr></table>
 <table x-table id="t2"><template x-slot='head' x-if="false"><th>HEAD2</th></template><tr><td>R2</td></tr></table>
 <table x-table id="t3"><template x-slot='head' x-if=".ShowHead"><th>HEAD3</th></template><tr><td>R3</td></tr></table>
-<dialog x-modal id="m1"><template x-slot='header'>H1</template><p>BODY</p><template x-slot='footer'>FNOTE</template><template x-slot='foot' x-if=".ShowFoot"><button>OK</button></template></dialog>`)
+<section x-panel id="m1"><template x-slot='header'>H1</template><p>BODY</p><template x-slot='footer' x-if=".ShowFoot"><button>OK</button></template></section>`)
 
 	set := NewSet(loader, WithSugarRegistry(reg))
 	tpl, err := set.GetTemplate("/page.html")
@@ -770,10 +793,10 @@ func TestConditionalUnwrappedSlotsRenderActualHTML(t *testing.T) {
 				errCh <- fmt.Errorf("idx=%d HEAD3 mismatch (show=%v): %s", idx, show, got)
 			}
 			if strings.Contains(got, `<button>OK</button>`) != show {
-				errCh <- fmt.Errorf("idx=%d modal foot mismatch (show=%v): %s", idx, show, got)
+				errCh <- fmt.Errorf("idx=%d panel foot mismatch (show=%v): %s", idx, show, got)
 			}
-			if !strings.Contains(got, `<header>H1</header><main><p>BODY</p></main><footer>FNOTE`) {
-				errCh <- fmt.Errorf("idx=%d modal body/slots broken: %s", idx, got)
+			if !strings.Contains(got, `<header>H1</header><main><p>BODY</p></main><footer>`) {
+				errCh <- fmt.Errorf("idx=%d panel body/slots broken: %s", idx, got)
 			}
 		}(i)
 	}

@@ -33,14 +33,14 @@
             <form class="page-context" method="get" action="/admin/traffic" data-auto-filter>
                 <input type="hidden" name="view" :value="viewMode" data-view-input>
                 {{if len(.Projects) > 1}}
-                <select x-filter-field sr-only t:label="trfProject|工程" class="form-select" id="traffic-project" name="project" :value="sel">
+                <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="traffic-project" name="project" :value="sel">
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
                 {{else}}
                 <input type="hidden" name="project" :value="sel">
                 {{end}}
                 {{if len(.Sites) > 0}}
-                <select x-filter-field sr-only t:label="siteFilterLabel|站点" class="form-select" id="traffic-site" name="siteId" :value="selectedSiteID">
+                <select x-field filter sr-only t:label="siteFilterLabel|站点" class="form-select" id="traffic-site" name="siteId" :value="selectedSiteID">
                     <option value="" t="siteFilterAll">全部站点</option>
                     <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
                 </select>

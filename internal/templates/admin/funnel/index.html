@@ -8,7 +8,7 @@
 {{block body()}}<div class="stack">
 <div class="action-row">
 <form class="page-context" method="get" action="/admin/funnels">
-<select x-filter-field t:label="uiFieldProject|站点工程" class="form-select" id="fun-project" name="projectId" data-auto-submit :value=".ProjectID">
+<select x-field filter t:label="uiFieldProject|站点工程" class="form-select" id="fun-project" name="projectId" data-auto-submit :value=".ProjectID">
 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
 </select>
 <noscript>
@@ -17,7 +17,7 @@
 </form>
 <form class="page-context" method="get" action="/admin/funnels">
 <input type="hidden" name="projectId" :value=".ProjectID">
-<select x-filter-field t:label="siteFilterLabel|站点" class="form-select" id="fun-site" name="siteId" data-auto-submit :value=".SiteID">
+<select x-field filter t:label="siteFilterLabel|站点" class="form-select" id="fun-site" name="siteId" data-auto-submit :value=".SiteID">
 <option x-for="site in .Sites" :value="site.ID">{{site.Name}}</option>
 </select>
 <noscript>

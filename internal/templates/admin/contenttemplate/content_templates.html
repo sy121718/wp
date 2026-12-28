@@ -42,13 +42,13 @@
     <form method="get" :action="base" class="filter-fields" data-auto-filter>
         <input x-if='cat != ""' type="hidden" name="category" :value="cat">
         {{if len(.Projects) > 1}}
-        <select x-filter-field t:label="tplProjectLabel|工程" class="form-select" id="ct-project" name="project" :value="selectedProject">
+        <select x-field filter t:label="tplProjectLabel|工程" class="form-select" id="ct-project" name="project" :value="selectedProject">
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         {{else}}
         <input type="hidden" name="project" :value="selectedProject">
         {{end}}
-        <select x-filter-field t:label="tplEntityLabel|实体类型" class="form-select" id="ct-entity-type" name="entityType" :value=".EntityType">
+        <select x-field filter t:label="tplEntityLabel|实体类型" class="form-select" id="ct-entity-type" name="entityType" :value=".EntityType">
                 <option value="" t="tplEntityAll">全部</option>
                 <optgroup t:label="tplEntityStruct|结构模板">
                     <option value="header" t="tplEntityHeader">页眉（结构模板）</option>
@@ -67,7 +67,7 @@
                     <option value="system" t="tplEntSys">系统功能页</option>
                 </optgroup>
             </select>
-        <input x-filter-field t:label="tplFltKw|关键词" type="search" class="form-input filter-search" id="ct-filter-keyword" data-filter-input t:placeholder="tplFltKwPh|模板名称 / 实体类型" autocomplete="off">
+        <input x-field filter t:label="tplFltKw|关键词" type="search" class="form-input filter-search" id="ct-filter-keyword" data-filter-input t:placeholder="tplFltKwPh|模板名称 / 实体类型" autocomplete="off">
     </form>
     </section>
 

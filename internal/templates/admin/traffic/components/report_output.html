@@ -1,6 +1,6 @@
 {{block reportOutput(output, emptyMessage)}}
     {{if len(output.Summary) > 0}}
-    <div x-stat-grid>
+    <div class="stat-grid">
         {{range _, m := output.Summary}}
         <div x-stat :label='t(m.LabelKey, m.LabelFallback)' :value='m.Value'></div>
         {{end}}

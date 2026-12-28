@@ -12,7 +12,7 @@
     <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context form-inline" method="get" action="/admin/inventory/overview">
-                <select x-filter-field sr-only t:label="payProject|工程" class="form-select" id="whov-project" name="project" data-auto-submit :value="selectedProject">
+                <select x-field filter sr-only t:label="payProject|工程" class="form-select" id="whov-project" name="project" data-auto-submit :value="selectedProject">
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
@@ -25,9 +25,9 @@
             <div class="filter-field">
                 <span class="filter-axis-label" t="ovRangeLabel">统计区间</span>
                 <div x-date-range>
-                    <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="whov-from" name="from" :value=".From">
+                    <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="whov-from" name="from" :value=".From">
                     <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
-                    <input x-filter-field sr-only t:label="uiFilterTo|结束日期" type="date" class="form-input date-filter-date" id="whov-to" name="to" :value=".To">
+                    <input x-field filter sr-only t:label="uiFilterTo|结束日期" type="date" class="form-input date-filter-date" id="whov-to" name="to" :value=".To">
                     <input type="hidden" name="preset" value="custom" data-wb-preset-value>
                     <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
                     <a class="btn btn-sm btn-ghost" href="/admin/inventory/overview" t="uiFilterReset">重置</a>

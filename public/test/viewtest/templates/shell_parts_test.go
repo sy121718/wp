@@ -388,7 +388,7 @@ func TestUIKitPageRendersSlotDemos(t *testing.T) {
 		`id="uikit-popover" class="wb-popover-panel"`,
 		`<div class="ui-skeleton-card" data-slot="skeleton" aria-hidden="true">`,
 		`<dialog class="wb-modal" id="uikit-modal"`,
-		`<dl class="kv kv--compact kv--bordered">`, `<div class="stat-grid`,
+		`<dl class="kv kv--compact kv--bordered">`, `<div class="stat-grid stat-grid-three">`,
 		// cardShell：actions 落在标题行内，footer 落在卡底
 		`<div class="action-row"><a class="btn btn-sm btn-ghost" href="/admin/dev/ui-kit">`,
 		`<footer class="action-row" data-slot="card-footer"><button type="button" class="btn btn-sm" data-modal-open="uikit-modal">`,
@@ -528,13 +528,13 @@ func TestAlertShellRendersTonesAndLiveRegion(t *testing.T) {
 
 func TestStatShellRendersGridDeltaLinkAndSlots(t *testing.T) {
 	caller := `{{import "shell.html"}}` +
-		`{{yield statGridOpen(cols="three")}}` +
+		`<div class="stat-grid stat-grid-three">` +
 		`{{slot("header", "实时")}}` +
 		`{{slotRaw("footer", "<span>近 7 天</span>")}}` +
 		`{{yield statCard(label="订单", value="128", delta="+12%", deltaTone="up", note="较昨日")}}` +
 		`{{yield statCard(label="异常", value="3", delta="-2%", deltaTone="down", href="/admin/orders")}}` +
 		`{{yield statCard(label="恶意链接", value="0", href="javascript:alert(1)")}}` +
-		`{{yield statGridClose()}}`
+		`</div>`
 	html := renderShell(t, "admin/partials/stat_shell.html", caller)
 	assertContainsAll(t, "stat_shell", html, []string{
 		`<div class="stat-grid stat-grid-three">`,
@@ -751,7 +751,8 @@ func TestCanAccessSupportsOptionalMethodInJet(t *testing.T) {
 }
 
 func TestNativeComponentHostsRender(t *testing.T) {
-	tpl, err := newAdminTestSet().Parse("admin/native-components.html", `{{import "/admin/partials/table_thumb.html"}}{{import "/admin/partials/badge_shell.html"}}
+	tpl, err := newAdminTestSet().Parse("admin/native-components.html", `{{import "/admin/partials/dropdown_menu_shell.html"}}
+{{import "/admin/partials/table_thumb.html"}}{{import "/admin/partials/badge_shell.html"}}
 <form method="post">
  <input x-csrf type="hidden">
  <table><tbody>
@@ -760,12 +761,12 @@ func TestNativeComponentHostsRender(t *testing.T) {
  </tbody></table>
  {{yield badgeSelectionCount(label="已选 {n} 项")}}
 </form>
-<div x-dropdown id="row-menu" label="操作">
- <a x-dropdown-link :href=".Href" :label=".Title"></a>
- <a x-dropdown-link href="javascript:alert(1)" label="恶意"></a>
- <div x-dropdown-separator></div>
- <button x-dropdown-item type="button" danger label="删除"></button>
-</div>`)
+{{yield dropdownOpen(id="row-menu", label="操作")}}
+ {{yield dropdownLink(href=.Href, label=.Title)}}
+ {{yield dropdownLink(href="javascript:alert(1)", label="恶意")}}
+ {{yield dropdownSep()}}
+ {{yield dropdownItem(danger=true, label="删除")}}
+{{yield dropdownClose()}}`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -788,17 +789,5 @@ func TestNativeComponentHostsRender(t *testing.T) {
 	})
 	if strings.Count(got, `name="csrf_token"`) != 1 || strings.Contains(got, "javascript:") || strings.Contains(got, "<编辑>") || strings.Count(got, "<td") != 4 {
 		t.Fatalf("原生宿主重复或转义错误：%s", got)
-	}
-}
-
-func TestDropdownActionAndLinkRejectMixedAttributes(t *testing.T) {
-	for _, src := range []string{
-		`<button x-dropdown-item type="button" label="详情" href="/admin/orders"></button>`,
-		`<button x-dropdown-item type="submit" label="编辑"></button>`,
-		`<a x-dropdown-link label="详情"></a>`,
-	} {
-		if _, err := viewjet.ExpandAdminSugar("admin/menu-probe.html", src); err == nil {
-			t.Errorf("菜单项不应接受无效属性：%s", src)
-		}
 	}
 }

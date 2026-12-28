@@ -11,7 +11,7 @@
     <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/knowledge/vectors">
-                <select x-filter-field sr-only t:label="trfProject|工程" class="form-select" id="kb-vectors-project" name="project" data-auto-submit :value="sel">
+                <select x-field filter sr-only t:label="trfProject|工程" class="form-select" id="kb-vectors-project" name="project" data-auto-submit :value="sel">
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>

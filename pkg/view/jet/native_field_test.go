@@ -188,12 +188,12 @@ func TestNativeFilterField(t *testing.T) {
 	calls := 0
 	set.AddGlobal("filterID", func() string { calls++; return "keyword" })
 	tpl, err := set.Parse("filters.html", `
-<input x-filter-field :id="filterID()" name="q" :label=".Text" :value=".Text" data-filter-input>
-<select x-filter-field sr-only id="project" name="project" label="工程" data-auto-submit><option value="1" selected>商城</option></select>
-<textarea x-filter-field id="memo" name="memo" label="备注" required>{{.Text}}</textarea>
+<input x-field filter :id="filterID()" name="q" :label=".Text" :value=".Text" data-filter-input>
+<select x-field filter sr-only id="project" name="project" label="工程" data-auto-submit><option value="1" selected>商城</option></select>
+<textarea x-field filter id="memo" name="memo" label="备注" required>{{.Text}}</textarea>
 <div x-date-range>
-<input x-filter-field sr-only type="date" t:label="uiFilterFrom|开始" id="start" name="from" :value=".From">
-<input x-filter-field sr-only type="date" t:label="uiFilterTo|结束" id="end" name="to" :value=".To">
+<input x-field filter sr-only type="date" t:label="uiFilterFrom|开始" id="start" name="from" :value=".From">
+<input x-field filter sr-only type="date" t:label="uiFilterTo|结束" id="end" name="to" :value=".To">
 <input type="hidden" name="preset" value="custom" data-wb-preset-value>
 </div>`)
 	if err != nil {
@@ -209,12 +209,26 @@ func TestNativeFilterField(t *testing.T) {
 			t.Errorf("缺少 %s：%s", want, got)
 		}
 	}
-	if calls != 1 || strings.Count(got, `class="filter-field"`) != 2 || strings.Count(got, `class="sr-only"`) != 3 || strings.Contains(got, "form-error") || strings.Contains(got, "x-filter-field") {
+	if calls != 1 || strings.Count(got, `class="filter-field"`) != 2 || strings.Count(got, `class="sr-only"`) != 3 || strings.Contains(got, "form-error") || strings.Contains(got, "x-field") {
 		t.Fatal(got)
 	}
 }
 func TestNativeFilterFieldContract(t *testing.T) {
-	for _, src := range []string{`<input x-filter-field label="名称">`, `<input x-filter-field id="name">`, `<button x-filter-field id="name" label="名称"></button>`, `<input x-filter-field x-field id="name" label="名称">`, `<input x-filter-field id="name" label="名称" sr-only="wrong">`} {
+	for _, src := range []string{
+		`<input x-field filter label="名称">`,
+		`<input x-field filter id="name">`,
+		`<button x-field filter id="name" label="名称"></button>`,
+		`<input x-field filter x-field id="name" label="名称">`,
+		`<input x-field filter id="name" label="名称" sr-only="wrong">`,
+		`<input x-field filter filter id="name" label="名称">`,
+		`<input x-field filter="true" id="name" label="名称">`,
+		`<input x-field :filter=".Filter" id="name" label="名称">`,
+		`<input x-field :type=".Type" id="name" label="名称">`,
+		`<input x-field filter type="checkbox" id="name" label="名称">`,
+		`<select x-field type="checkbox" id="name" label="名称"></select>`,
+		`<input x-filter-field id="name" label="名称">`,
+		`<input x-checkbox-field type="checkbox" label="名称">`,
+	} {
 		if _, err := ExpandAdminSugar("invalid.html", src); err == nil {
 			t.Errorf("应拒绝 %s", src)
 		}

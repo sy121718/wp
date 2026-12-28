@@ -2,7 +2,7 @@
 <div class="card-body">
 <form method="get" :action="path" class="filter-fields" data-auto-filter>
     {{if len(.Projects) > 1}}
-        <select x-filter-field t:label="owProject|站点工程" id="settlement-project" name="project" class="form-select" :value=".SelectedProject">
+        <select x-field filter t:label="owProject|站点工程" id="settlement-project" name="project" class="form-select" :value=".SelectedProject">
             <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
         </select>
     {{else}}
@@ -11,7 +11,7 @@
     <div class="filter-field">
         <span class="filter-axis-label" t="oeOvDay">日期</span>
         <div x-date-range>
-            <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="settlement-from" name="from" :value=".Settlement.From">
+            <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="settlement-from" name="from" :value=".Settlement.From">
             <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
             <input type="date" class="form-input date-filter-date" id="settlement-to" name="to" :value=".Settlement.To">
             <label class="sr-only" for="settlement-to" t="uiFilterTo">结束日期</label>
@@ -24,11 +24,11 @@
         <option value="month" t="owByMonth">按月</option>
     </select>
     {{if overview}}
-        <select x-filter-field t:label="oeOvPay|支付方式" id="settlement-pay" name="paymentMethod" class="form-select" :value=".FilterPayment">
+        <select x-field filter t:label="oeOvPay|支付方式" id="settlement-pay" name="paymentMethod" class="form-select" :value=".FilterPayment">
             <option value="" t="owAll">全部</option>
             <option x-for="payment in .PaymentOptions" :value="payment">{{payment}}</option>
         </select>
-        <select x-filter-field t:label="oeOvUtmSrc|UTM 来源" id="settlement-utm" name="utmSource" class="form-select" :value=".FilterSource">
+        <select x-field filter t:label="oeOvUtmSrc|UTM 来源" id="settlement-utm" name="utmSource" class="form-select" :value=".FilterSource">
             <option value="" t="owAll">全部</option>
             <option x-for="src in .SourceOptions" :value="src">{{src}}</option>
         </select>

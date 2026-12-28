@@ -9,7 +9,7 @@
     <section x-list-filter>
     <form id="as-filters" method="get" action="/admin/returns" class="filter-fields" data-auto-filter>
         {{if len(.Projects) > 1}}
-        <select x-filter-field t:label="owProject|站点工程" id="as-project" name="project" class="form-select" :value="p"><option x-for="project in .Projects" :value="project.ID">{{project.Name}}</option></select>
+        <select x-field filter t:label="owProject|站点工程" id="as-project" name="project" class="form-select" :value="p"><option x-for="project in .Projects" :value="project.ID">{{project.Name}}</option></select>
         {{else}}
         <input type="hidden" name="project" :value="p">
         {{end}}

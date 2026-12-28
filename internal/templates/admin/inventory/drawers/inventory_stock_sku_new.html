@@ -17,7 +17,7 @@
         <input x-field t:label="skuImageUrl|图片地址" class="form-input" id="sku-new-image" type="text" name="imageUrl" autocomplete="off" maxlength="512">
         <input x-field t:label="skuInitialQty|初始数量" class="form-input" id="sku-new-qty" type="number" name="quantity" value="0" inputmode="numeric" step="1" min="0">
         <input x-field t:label="invAlert|预警阈值" t:help="invAlertHint|可售数量降到该值或以下时计入低库存预警；填 0 表示不按阈值预警。" class="form-input" id="sku-new-alert" type="number" name="alertThreshold" value="0" inputmode="numeric" step="1" min="0">
-        <input x-checkbox-field t:label="stkTrack|按数量跟踪（不勾 = 无限库存）" type="checkbox" name="trackQuantity" value="1" checked>
+        <input x-field t:label="stkTrack|按数量跟踪（不勾 = 无限库存）" type="checkbox" name="trackQuantity" value="1" checked>
         <input x-field t:label="skuCost|成本价" class="form-input" id="sku-new-cost" type="text" name="costPrice" inputmode="decimal" autocomplete="off" t:placeholder="skuCostPh|留空 = 尚未核算（不是 0）">
         <input x-field t:label="skuColFreight|运费" class="form-input" id="sku-new-freight" type="text" name="freightPrice" inputmode="decimal" autocomplete="off" placeholder="70">
         <select x-field t:label="invColStatus|状态" class="form-select" id="sku-new-status" name="status">

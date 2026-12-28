@@ -69,7 +69,7 @@
     <template x-slot="actions">
         {{if len(.Scope.Projects) > 1}}
         <form class="page-context" method="get" :action="base">
-            <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="products-project" name="project" data-auto-submit :value="selectedProject">
+            <select x-field filter sr-only t:label="uiFieldProj|站点工程" class="form-select" id="products-project" name="project" data-auto-submit :value="selectedProject">
                 <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>

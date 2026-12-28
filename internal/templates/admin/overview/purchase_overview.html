@@ -9,7 +9,7 @@
     <section class="card card-body">
         <form method="get" action="/admin/inventory/purchases/overview" class="filter-fields" data-auto-filter>
             {{if len(.Projects) > 1}}
-            <select x-filter-field t:label="payProject|工程" class="form-select" id="poov-project" name="project" :value="selectedProject">
+            <select x-field filter t:label="payProject|工程" class="form-select" id="poov-project" name="project" :value="selectedProject">
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             {{else}}
@@ -18,7 +18,7 @@
             <div class="filter-field">
                 <span class="filter-axis-label" t="ovRangeLabel">统计区间</span>
                 <div x-date-range>
-                    <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="poov-from" name="from" :value=".From">
+                    <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="poov-from" name="from" :value=".From">
                     <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
                     <input type="date" class="form-input date-filter-date" id="poov-to" name="to" :value=".To">
                     <label class="sr-only" for="poov-to" t="uiFilterTo">结束日期</label>
@@ -37,7 +37,7 @@
     </div>
 
     <div x-tab-panel panel="po-ov-stats">
-    <div x-stat-grid>
+    <div class="stat-grid">
         <div x-stat t:label="poOvSpend|本期采购额（主币种）" :value="fixed(st.PeriodPurchaseBase, 2)"></div>
         <div x-stat t:label="payableTotal|应付余额" :value="fixed(st.PayableTotal, 2)"></div>
         <div x-stat t:label="payableDueSoon|即将到期" :value="fixed(st.DueSoon, 2)"></div>

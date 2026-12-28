@@ -12,7 +12,7 @@ import (
 	"go_wp/public/test/architecture/internal/source"
 )
 
-// 直接读模板才能定位指令源行。x-field 仅包裹字段，仍要校验其中的原生类。
+// 直接读模板才能定位指令源行。普通与筛选 x-field 仅包裹字段，仍要校验其中的原生类。
 // ExpandAdminSugar 展开后的校验见 TestAdminFormControlBaseCoverageAllMigrated。
 var (
 	uiElement     = regexp.MustCompile(`(?is)<(input|textarea|select|button|a|nav|div|section|ul|span)\b(?:\{\{.*?\}\}|"(?:(?:\{\{.*?\}\})|[^"])*"|'(?:(?:\{\{.*?\}\})|[^'])*'|[^'"><])*?>`)
@@ -24,7 +24,8 @@ var (
 	uiPageAttrs   = regexp.MustCompile(`(?i)\sdata-(?:(?:catalog|loop)-page|page|pick-(?:prev|next))(?:[=\s>])`)
 	uiAction      = regexp.MustCompile(`(?i)(?:^|[-_\s])(?:submit|save|cancel|confirm|apply|reset|checkout|buy|delete|remove|send|upload|download|add|create|edit|update|primary|secondary)(?:$|[-_\s])`)
 	uiWord        = regexp.MustCompile(`[[:alnum:]_-]+`)
-	uiParts       = regexp.MustCompile(`\sx-(?:bulk-btn|dropdown-item|pagination|row-check|checkbox-field|search|segmented|multiselect|tab)(?:[\s=>])`)
+	uiField       = regexp.MustCompile(`\sx-field(?:[\s>])`)
+	uiParts       = regexp.MustCompile(`\sx-(?:bulk-btn|pagination|row-check|search|segmented|multiselect|tab)(?:[\s=>])`)
 	uiTheme       = regexp.MustCompile(`\{\{\s*yield\s+themeControl\(\s*(?:className="(form-input|form-select)")?\s*\)\s*\}\}`)
 	uiNative      = regexp.MustCompile(`(?s)\{\{\s*yield\s+native(Checkbox|Radio|Select|Textarea)\((.*?)\)\s*\}\}`)
 	uiNativeClass = regexp.MustCompile(`(?:className|labelClass)\s*=\s*["']([^"']+)["']`)
@@ -100,7 +101,10 @@ func uiNeed(tag, kind, classes, markup, context string) string {
 	}
 	if kind == "checkbox" || kind == "radio" {
 		if uiHas(classes, "form-checkbox", "form-check-input", "form-check") {
-			return "使用 label.checkbox / label.radio 或 x-checkbox-field"
+			return "使用 label.checkbox / label.radio 或 x-field type=checkbox"
+		}
+		if tag == "input" && kind == "checkbox" && uiField.MatchString(markup) {
+			return ""
 		}
 		label := uiParent(context, "label")
 		if uiHas(uiClassOf(label), kind, "wb-seg-item", "wbms-option") ||
@@ -306,7 +310,9 @@ func TestPublicUIReuseExamples(t *testing.T) {
 		{`<label class="checkbox"><input type="radio"></label><input type="checkbox" data-check-item>`, 2},
 		{`<div class="wb-field-check"><label><input type="checkbox"></label></div>`, 0},
 		{`<input x-field id="name" type="text" class="form-select" t:label="name|名称">`, 1},
-		{`<input x-checkbox-field t:label="one|一"><input x-search name="keyword"><nav x-pagination></nav>`, 0},
+		{`<button x-dropdown-item type="submit"></button><input x-checkbox-field type="checkbox">`, 2},
+		{`<input x-field filter id="q" label="搜索"><input x-field type="radio" label="一">`, 2},
+		{`<input x-field type="checkbox" t:label="one|一"><input x-search name="keyword"><nav x-pagination></nav>`, 0},
 		{`<button type="submit" x-if="enabled" class="local"></button><input type="submit" value="提交">`, 2},
 		{`<nav class="pagination-pages"><a href="/?page=1">1</a><button type="button" class="btn">2</button></nav>`, 2},
 		{`<div class="news-pages"><button class="pagination-btn" type="button"></button></div>`, 1},

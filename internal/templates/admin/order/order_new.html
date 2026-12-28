@@ -26,7 +26,7 @@
     <header class="page-head">
         <div class="page-actions">
             <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/orders/new">
-                <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="order-new-project" name="project" data-auto-submit>
+                <select x-field filter sr-only t:label="uiFieldProject|站点工程" class="form-select" id="order-new-project" name="project" data-auto-submit>
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>

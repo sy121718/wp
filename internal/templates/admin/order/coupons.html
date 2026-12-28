@@ -25,7 +25,7 @@
     <section x-list-filter>
             <form method="get" :action="base" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" :value="selectedProject">
-                <select x-filter-field t:label="cpnColStatus|状态" class="form-select" id="coupons-filter-status" name="status" :value=".FilterStatus">
+                <select x-field filter t:label="cpnColStatus|状态" class="form-select" id="coupons-filter-status" name="status" :value=".FilterStatus">
                         <option value="" t="cpnStatusAllOpt">（状态：全部）</option>
                         {* 白名单外的 status 必须原样回显：service 会以「参数不合法」拒绝这次筛选（页顶有提示），
                            若控件退回「（状态：全部）」而空态写着「这个状态下没有优惠码」，用户既不知道
@@ -46,7 +46,7 @@
     <template x-slot="actions">
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" :action="base">
-            <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="coupons-project" name="project" data-auto-submit :value="selectedProject">
+            <select x-field filter sr-only t:label="uiFieldProject|站点工程" class="form-select" id="coupons-project" name="project" data-auto-submit :value="selectedProject">
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>

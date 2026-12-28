@@ -25,7 +25,7 @@
     <header x-if="len(.Projects) > 1 || (len(.Projects) > 0 && canCreate)" class="page-head">
         <div class="page-actions">
             <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/themes">
-                <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="themes-project" name="project" data-auto-submit :value="selectedProject">
+                <select x-field filter sr-only t:label="uiFieldProject|站点工程" class="form-select" id="themes-project" name="project" data-auto-submit :value="selectedProject">
                     <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>

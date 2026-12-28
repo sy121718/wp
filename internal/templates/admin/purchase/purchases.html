@@ -61,7 +61,7 @@
         <a class="btn btn-sm" href="{{ route("admin.purchase.purchasesProduction", "project", selectedProject) }}">＋ {{ t("purProdOpen", "生产入库") }}</a>
         {{end}}
         <form x-if="len(.Projects) > 1" class="page-context" method="get" :action="base">
-            <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="po-project" name="project" data-auto-submit :value="selectedProject">
+            <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="po-project" name="project" data-auto-submit :value="selectedProject">
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>

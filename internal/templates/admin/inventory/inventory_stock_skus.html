@@ -73,7 +73,7 @@
                    t="recTitle">批次对账巡检</a>
                 {{end}}
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/skus">
-                    <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="sk-project" name="project" data-auto-submit :value="selectedProject">
+                    <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="sk-project" name="project" data-auto-submit :value="selectedProject">
                         <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                     </select>
                 </form>
@@ -104,7 +104,7 @@
         <input type="hidden" name="projectId" :value="selectedProject">
         {{if len(rows) > 0}}
         <div x-bulk-bar>
-            <input x-filter-field sr-only t:label="invColAlert|预警阈值" class="form-input" id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" t:aria-label="invColAlert|预警阈值">
+            <input x-field filter sr-only t:label="invColAlert|预警阈值" class="form-input" id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" t:aria-label="invColAlert|预警阈值">
             <button x-bulk-btn type="submit" class="btn btn-sm btn-primary" t="skuBulkAlert">批量设置预警</button>
             <button type="button" class="btn btn-sm"
                     x-drawer-trigger size="wide"

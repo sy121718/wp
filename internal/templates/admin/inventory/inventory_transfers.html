@@ -45,7 +45,7 @@
                         t:title="invTrCreate|发起调拨申请">＋ <span t="invTrCreate">发起调拨申请</span></button>
                 {{end}}
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/transfers">
-                    <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="tr-project" name="projectId" data-auto-submit :value="selectedProject">
+                    <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="tr-project" name="projectId" data-auto-submit :value="selectedProject">
                         <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                     </select>
                 </form>

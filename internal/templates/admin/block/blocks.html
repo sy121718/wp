@@ -37,7 +37,7 @@
 
     <section x-list-filter>
     <div class="filter-fields">
-        <input x-filter-field t:label="blkFltKeyword|关键词" type="text" class="form-input filter-search" id="block-filter-keyword" data-filter-input t:placeholder="blkFilterHint|名称 / 类型 / 复用方式" autocomplete="off">
+        <input x-field filter t:label="blkFltKeyword|关键词" type="text" class="form-input filter-search" id="block-filter-keyword" data-filter-input t:placeholder="blkFilterHint|名称 / 类型 / 复用方式" autocomplete="off">
     </div>
     </section>
 
@@ -47,7 +47,7 @@
         <a class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{stale.Total}}{{t("blkImpactTail", " 个页面有更新未发布")}}</a>
         {{end}}
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/blocks">
-            <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="blocks-project" name="project" data-auto-submit :value="selectedProject">
+            <select x-field filter sr-only t:label="uiFieldProject|站点工程" class="form-select" id="blocks-project" name="project" data-auto-submit :value="selectedProject">
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>

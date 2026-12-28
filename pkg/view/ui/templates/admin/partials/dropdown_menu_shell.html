@@ -1,18 +1,14 @@
-{* div x-dropdown 生成菜单触发器和面板，align 取 start 或 end。
-   跳转项用 a x-dropdown-link，href 交给 safeURL 过滤。
-   操作项用 button x-dropdown-item type="button"，在表单内也不会提交。 *}
-{* @component x-dropdown dropdownOpen dropdownClose +on:div *}
+{* dropdownOpen 生成菜单触发器和面板，align 取 start 或 end。
+   跳转项用 dropdownLink，href 交给 safeURL 过滤。
+   操作项用 dropdownItem，固定 type="button"，在表单内也不会提交。 *}
 {{block dropdownOpen(id, label, triggerCls="btn btn-sm", align="end")}}<div class="wb-dropdown" data-dropdown data-slot="dropdown" data-state="closed" data-align="{{align}}">
     <button type="button" class="{{triggerCls}}" data-dropdown-trigger data-slot="dropdown-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="{{id}}">{{label}}</button>
     <div id="{{id}}" class="wb-menu-panel" role="menu" data-dropdown-panel data-slot="dropdown-content" data-state="closed" hidden>{{end}}
 
-{* @component x-dropdown-link dropdownLink +on:a *}
 {{block dropdownLink(label, href, danger=false)}}<a class="{{classList("wb-menu-item", "is-danger", danger)}}" role="menuitem" data-slot="dropdown-item" :href="href">{{label}}</a>{{end}}
 
-{* @component x-dropdown-item dropdownItem +on:button +type:button *}
 {{block dropdownItem(label, danger=false)}}<button type="button" class="{{classList("wb-menu-item", "is-danger", danger)}}" role="menuitem" data-slot="dropdown-item">{{label}}</button>{{end}}
 
-{* @component x-dropdown-separator dropdownSep +on:div *}
 {{block dropdownSep()}}<div class="wb-menu-sep" role="separator" data-slot="dropdown-separator"></div>{{end}}
 
 {{block dropdownClose()}}</div>

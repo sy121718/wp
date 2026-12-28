@@ -96,7 +96,7 @@
                        两道关卡各自完整。缺 t/langs 时整块不渲染，不影响页面。 *}
                 <form x-if='.["langs"]' class="lang-switch" method="get" action="/admin/lang">
                     <input type="hidden" name="redirect" value="{{ .["lang_redirect"] }}">
-                    <select x-filter-field sr-only t:label="navLangLabel|语言" class="form-select form-select--sm" id="lang-select" name="lang"
+                    <select x-field filter sr-only t:label="navLangLabel|语言" class="form-select form-select--sm" id="lang-select" name="lang"
                             t:title="navLangLabel|语言"
                             data-auto-submit>
                         {{range _, l := .["langs"]}}

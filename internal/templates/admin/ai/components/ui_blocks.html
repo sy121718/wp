@@ -26,7 +26,7 @@
 
 {{range .Views}}
 {{if .Type == "stat"}}
-<div x-stat-grid>
+<div class="stat-grid">
     {{range .Stat.Items}}
     <div x-stat :label=".Label" :value=".Value" :note=".Delta"></div>
     {{end}}

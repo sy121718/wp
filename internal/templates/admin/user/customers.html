@@ -71,7 +71,7 @@
                 <details class="disclosure filter-disclosure" :open="advanced">
                     <summary class="card-header" t="custFilterMore">高级筛选</summary>
                     <div class="filter-fields">
-                        <select x-filter-field t:label="custMinOrders|复购次数" class="form-select" id="customers-filter-minOrders" name="minOrders" :value="fMinOrders">
+                        <select x-field filter t:label="custMinOrders|复购次数" class="form-select" id="customers-filter-minOrders" name="minOrders" :value="fMinOrders">
                                 <option value="" t="custMinOrdAny">不限次数</option>
                                 <option value="2" t="custMinOrders2">下过 ≥2 单</option>
                                 <option value="3" t="custMinOrders3">下过 ≥3 单</option>
@@ -100,7 +100,7 @@
                         <div class="filter-field">
                             <span class="filter-axis-label" t="custOrderWindow">下单时间</span>
                             <div x-date-range>
-                                <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="seg-from" name="segmentFrom" :value="fSegmentFrom">
+                                <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="seg-from" name="segmentFrom" :value="fSegmentFrom">
                                 <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
                                 <input type="date" class="form-input date-filter-date" id="seg-to" name="segmentTo" :value="fSegmentTo">
                                 <label class="sr-only" for="seg-to" t="uiFilterTo">结束日期</label>
@@ -110,7 +110,7 @@
                         <div class="filter-field">
                             <span class="filter-axis-label" t="custRegWindow">注册时间</span>
                             <div x-date-range>
-                                <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="reg-from" name="registeredFrom" :value="fFrom">
+                                <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="reg-from" name="registeredFrom" :value="fFrom">
                                 <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
                                 <input type="date" class="form-input date-filter-date" id="reg-to" name="registeredTo" :value="fTo">
                                 <label class="sr-only" for="reg-to" t="uiFilterTo">结束日期</label>

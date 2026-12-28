@@ -1,6 +1,6 @@
 {{p := .Total}}
 {{cur := currencyPrefix(.Currency)}}
-<div x-stat-grid>
+<div class="stat-grid">
     <div x-stat t:label="owNetSales|净销售额" :value="money(p.Revenue, cur)" :note='sprintf("%s %v", t("owDoneCount", "完结单数"), p.Orders)'></div>
     <div x-stat t:label="owAov|平均客单价" :value="money(p.AOV, cur)"></div>
     <div x-stat t:label="owTotalCost|总成本" :value="money(p.TotalCost, cur)"></div>

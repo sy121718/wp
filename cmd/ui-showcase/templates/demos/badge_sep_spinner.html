@@ -1,3 +1,4 @@
+{{import "/admin/partials/skeleton.html"}}
 {{import "/ui/separator.html"}}
 {{import "/ui/spinner.html"}}
 <div class="sc-row">
@@ -19,4 +20,4 @@
 <div x-alert tone="warning" :title='t("scAlertTitle", "提示条示例")'>
     <p>{{t("scAlertBody", "语义状态同时具备文字说明与边界色，不单靠颜色传递信息。")}}</p>
 </div>
-<div x-skeleton :lines="3"></div>
+{{yield skeletonCard(lines=3)}}

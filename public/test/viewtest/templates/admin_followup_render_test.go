@@ -118,7 +118,7 @@ func TestWarehouseOverviewDateRangeUsesCompactFilterLabels(t *testing.T) {
 			t.Errorf("仓库总览缺少 %q", want)
 		}
 	}
-	// x-filter-field sr-only 不生成外层 .filter-field 容器（已有容器），只补读屏标签。
+	// x-field filter sr-only 不生成外层 .filter-field 容器（已有容器），只补读屏标签。
 	for _, bad := range []string{`<div class="filter-field"><label class="sr-only" for="whov-from"`, `for="whov-from">开始日期</label><label`} {
 		if strings.Contains(out, bad) {
 			t.Errorf("仓库总览日期标签不应额外包一层：%q", bad)

@@ -1,5 +1,5 @@
 {{c := .WorkbenchCards ?? nil}}
-<div x-if="c && (c.Pending || c.Aftersale || c.Completed)" x-stat-grid>
+<div x-if="c && (c.Pending || c.Aftersale || c.Completed)" class="stat-grid">
     <div x-if="c.Pending" x-stat t:label="owPending|待处理订单" :value="c.PendingCount"
          :href='route("admin.order.pending", "project", .SelectedProject)'
          :note='sprintf("%s %v · %s %v", t("owUnshipped", "未发货 / 待分包"), c.UnshippedCount, t("owAwaitFinish", "已发待完结"), c.AwaitingFinishCount)'></div>

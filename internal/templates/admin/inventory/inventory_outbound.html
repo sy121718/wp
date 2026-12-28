@@ -18,7 +18,7 @@
             <option :value="o.Value">{{sLabel}}</option>
             {{end}}
         </select>
-        <select x-filter-field t:label="invMoveColWh|仓库" class="form-select" id="od-wh" name="warehouseId" :value="filterWh">
+        <select x-field filter t:label="invMoveColWh|仓库" class="form-select" id="od-wh" name="warehouseId" :value="filterWh">
                 <option value="" t="invFilterAll">（全部）</option>
                 <option x-for="w in .Warehouses" :value="w.Value">{{w.Label}}</option>
             </select>

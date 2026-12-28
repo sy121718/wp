@@ -2,7 +2,7 @@
 {{block pageTitle()}}{{t("taxHeading","税区规则")}}{{end}}
 {{block body()}}
 <section class="stack">
-<form method="get" action="/admin/order-taxes" class="filter-fields"><select class="form-select" x-filter-field t:label="uiFieldProject|工程" name="projectId" data-auto-submit :value=".Taxes.ProjectID" id="tax-new-projectId"><option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option></select></form>
+<form method="get" action="/admin/order-taxes" class="filter-fields"><select class="form-select" x-field filter t:label="uiFieldProject|工程" name="projectId" data-auto-submit :value=".Taxes.ProjectID" id="tax-new-projectId"><option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option></select></form>
 <p class="form-hint" t="taxScopeHelp">默认不收税，不提供法定税率。按收货国家与省份匹配；本站规则优先于工程规则，省份规则优先于国家与通配规则。税率最多四位小数，半分向上。省份可使用代码或完整名称，须与收货地址一致。</p>
 <p class="form-hint" t="taxModeHelp">仅支持标准单一非复合税率。商品和运费使用同一含税模式；不支持多税类、复合税或邮编税区。税务订单不允许普通改单与换品，请走冻结售后退款。</p>
 <form x-action method="post" action="/admin/order-taxes/save" reload>

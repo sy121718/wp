@@ -13,7 +13,7 @@
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.product.pricingHistory", "project", selectedProject) }}" t="prHistTitle">调价留痕</a>
             <form x-if="len(.Scope.Projects) > 1" class="page-context form-inline" method="get" action="/admin/product-pricing">
-                <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="pricing-project" name="project" data-auto-submit :value="selectedProject">
+                <select x-field filter sr-only t:label="uiFieldProj|站点工程" class="form-select" id="pricing-project" name="project" data-auto-submit :value="selectedProject">
                     <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>

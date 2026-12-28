@@ -63,7 +63,7 @@
         {{end}}
         {{end}}
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/comments">
-            <select x-filter-field t:label="uiFieldProject|站点工程" class="form-select" id="cm-project" name="project" data-auto-submit :value="selectedProject">
+            <select x-field filter t:label="uiFieldProject|站点工程" class="form-select" id="cm-project" name="project" data-auto-submit :value="selectedProject">
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>

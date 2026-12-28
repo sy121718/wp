@@ -1,3 +1,4 @@
+{{import "/admin/partials/skeleton.html"}}
 {{import "/ui/data_display.html"}}
 <div class="stack">
     <div class="sc-row">
@@ -15,7 +16,7 @@
             <button type="button" class="btn btn-sm" data-sc-list-state="ready">{{t("scIvRetryBtn", "重试")}}</button>
         </div>
         <div data-sc-panel="loading" hidden>
-            <div x-skeleton lines=3></div>
+            {{yield skeletonCard(lines=3)}}
         </div>
         <div data-sc-panel="empty" hidden>
             <div x-empty><p class="empty-title">{{t("scIvEmptyData", "暂无记录")}}</p></div>

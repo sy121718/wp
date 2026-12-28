@@ -33,11 +33,6 @@ type SugarSlotSpec struct {
 	Required  bool
 	Name      string
 	Placement SugarSlotPlacement
-	// Unwrap 为 true 时剥离 slotOpen/slotClose 外壳，将插槽体直接嵌入指定位置
-	// （用于 <thead> 或 modal 底栏等不能包裹在字符串捕获里的结构）。
-	Unwrap bool
-	// Prefix 仅在 Unwrap 为 true 且插槽存在或需固定占位时前置输出（如 {{yield modalFoot()}}）。
-	Prefix string
 }
 
 // WrappedAttr 根据容器参数与原生属性的原值表达式生成可选的属性值表达式。
@@ -69,8 +64,12 @@ type SugarComponent struct {
 	FixedAttr, FixedValue string
 	// ImplicitFixed 允许省略固定属性，守卫仍按组件实际输出的值编译。
 	ImplicitFixed bool
-	// Tag 为组件标签名（必须以 "x-" 开头，且在同一个 Registry 内唯一）。
+	// Tag 为组件标签名（必须以 "x-" 开头，同名组件仅可有一个默认形态）。
 	Tag string
+	// VariantAttr 在同名默认组件之后注册。按固定原生属性值或无值标记选择形态，
+	// 默认形态须为原生容器。原生增强形态以 FixedAttr 作为选择属性名并匹配 FixedValue，
+	// 容器形态仅消费无值标记。每种选择属性在同名组件内只能声明一次。
+	VariantAttr string
 	// Import 为展开后自动补齐的模板路径（按加载器路径语义去重）。
 	Import string
 	// Kind 指定叶子还是配对容器。
@@ -142,6 +141,7 @@ type SugarRegistry struct {
 }
 
 type compiledSugarComponent struct {
+	variants   map[string]*compiledSugarComponent
 	bindProps  []string
 	spec       SugarComponent
 	allowed    map[string]struct{}
@@ -155,7 +155,7 @@ type compiledSugarComponent struct {
 }
 
 // NewSugarRegistry 校验组件定义并构造不可变注册表。
-// 重复标签、空字段、非法插槽或别名目标不在允许列表内均直接返回错误。
+// 重复形态、空字段、非法插槽或别名目标不在允许列表内均直接返回错误。
 func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*SugarRegistry, error) {
 	byTag := make(map[string]*compiledSugarComponent, len(defs))
 	for i := range defs {
@@ -175,7 +175,19 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 		if (d.ImplicitFixed && d.FixedAttr == "") || (d.FixedAttr == "") != (d.FixedValue == "") || (d.Element == "" && d.FixedAttr != "") || (htmlVoidElements[d.Element] && d.Kind == SugarPair) {
 			return nil, fmt.Errorf("无效的原生增强声明 %s", d.Tag)
 		}
-		if _, exists := byTag[d.Tag]; exists {
+		base := byTag[d.Tag]
+		if d.VariantAttr != "" {
+			if base == nil || len(base.spec.WrapElements) == 0 {
+				return nil, fmt.Errorf("组件 %s 必须先注册默认原生容器", d.Tag)
+			}
+			if d.VariantAttr != strings.ToLower(d.VariantAttr) || strings.ContainsAny(d.VariantAttr, " :\t\n") ||
+				(len(d.WrapElements) == 0 && d.FixedAttr != d.VariantAttr) || d.ImplicitFixed {
+				return nil, fmt.Errorf("组件 %s 的形态选择属性 %q 无效", d.Tag, d.VariantAttr)
+			}
+			if base.variants[d.VariantAttr] != nil {
+				return nil, fmt.Errorf("组件 %s 重复注册形态选择属性 %q", d.Tag, d.VariantAttr)
+			}
+		} else if base != nil {
 			return nil, fmt.Errorf("sugar: 重复注册组件标签 <%s>", d.Tag)
 		}
 		if strings.TrimSpace(d.Import) == "" {
@@ -319,7 +331,14 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 			// 闭块与元素可能共用动态值，避免重复执行表达式。
 			cc.bindProps = append(cc.bindProps, d.CloseProps...)
 		}
-		byTag[d.Tag] = cc
+		if base == nil {
+			byTag[d.Tag] = cc
+		} else {
+			if base.variants == nil {
+				base.variants = make(map[string]*compiledSugarComponent)
+			}
+			base.variants[d.VariantAttr] = cc
+		}
 	}
 	ds, err := compileDirectives(directives)
 	if err != nil {
@@ -333,7 +352,7 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 	return &SugarRegistry{byTag: byTag, directives: ds}, nil
 }
 
-// Lookup 返回指定标签的组件定义。
+// Lookup 返回指定标签默认形态的组件定义。
 func (r *SugarRegistry) Lookup(tag string) (SugarComponent, bool) {
 	if r == nil {
 		return SugarComponent{}, false

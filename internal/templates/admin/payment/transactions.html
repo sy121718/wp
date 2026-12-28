@@ -5,13 +5,13 @@
 <section x-list-filter>
 <form method="get" action="/admin/payments/transactions" class="filter-fields" id="payment-filters" data-auto-filter>
     {{if len(.Projects) > 1}}
-    <select x-filter-field t:label="payProject|工程" class="form-select" id="payment-tx-project" name="project" :value=".Query.ProjectID"><option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option></select>
+    <select x-field filter t:label="payProject|工程" class="form-select" id="payment-tx-project" name="project" :value=".Query.ProjectID"><option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option></select>
     {{else}}
     <input type="hidden" name="project" :value=".Query.ProjectID">
     {{end}}
     <input x-search type="search" class="form-input" id="payment-tx-order" name="order" :value=".Query.OrderNo" t:label="payOrder|订单号">
     <input x-search type="search" class="form-input" id="payment-tx-code" name="code" :value=".Query.Code" t:label="payChannel|通道">
-    <select x-filter-field t:label="payStatus|状态" class="form-select" id="payment-tx-status" name="status" :value=".Query.Status">
+    <select x-field filter t:label="payStatus|状态" class="form-select" id="payment-tx-status" name="status" :value=".Query.Status">
             <option value="" t="formStAll">全部状态</option>
             <option value="pending" t="payStPending">处理中</option>
             <option value="requires_action" t="payStAction">待操作</option>

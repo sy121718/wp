@@ -28,7 +28,7 @@ func TestFilterLinkAndOptionRendering(t *testing.T) {
 <select :value="readSelection()">
 	<option x-for="item in .Choices" :value="item.ID" :disabled="item.ID == 1" data-extra="ok">{{item.Label}}</option>
 </select>
-<select x-filter-field id="field-a" name="field-a" label="状态" :value=".Selected">
+<select x-field filter id="field-a" name="field-a" label="状态" :value=".Selected">
 	{{range _, item := .Choices}}<option :value="item.ID" t="two">二</option>{{end}}
 </select>
 <select x-field label="状态" id="field-b" :value=".Selected">
@@ -76,9 +76,9 @@ func TestFilterLinkAndOptionRendering(t *testing.T) {
 
 func TestFilterLinkAndOptionDiagnostics(t *testing.T) {
 	for _, src := range []string{
-		`<input x-checkbox-field type="text" label="发布">`,
-		`<input x-checkbox-field type="checkbox">`,
-		`<input x-checkbox-field type="checkbox" label="发布" data-show-if-field="mode">`,
+		`<input x-field type="text" label="发布">`,
+		`<input x-field type="checkbox">`,
+		`<input x-field type="checkbox" label="发布" data-show-if-field="mode">`,
 		`<select x-filter-links name="status" url="/" aria-label="状态"></select>`,
 		`<div x-filter-links name="status" aria-label="状态"></div>`,
 		`<div x-filter-links name="status" url="/" aria-label="状态"><a>未提供值</a></div>`,
@@ -103,7 +103,7 @@ func TestNavigationLinksAndCheckboxField(t *testing.T) {
 	<a value="product">商品</a>
 	<a x-if=".Extra" :href=".Link">邮件</a>
 </div>
-<input x-checkbox-field type="checkbox" wide name="published" value="1" :checked=".Extra" t:label="publish|发布" t:help="hint|操作提示" data-show-if-field="mode" data-show-if-value="advanced" :field-hidden="!.Extra">`
+<input x-field type="checkbox" wide name="published" value="1" :checked=".Extra" t:label="publish|发布" t:help="hint|操作提示" data-show-if-field="mode" data-show-if-value="advanced" :field-hidden="!.Extra">`
 	tpl, err := set.Parse("navigation.html", src)
 	if err != nil {
 		t.Fatal(err)

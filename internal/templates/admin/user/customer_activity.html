@@ -12,7 +12,7 @@
 
     <form method="get" action="/admin/customers/activity" data-auto-filter>
         <div x-date-range>
-            <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ca-from" name="from" :value=".Range.From">
+            <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ca-from" name="from" :value=".Range.From">
             <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
             <input type="date" class="form-input date-filter-date" id="ca-to" name="to" :value=".Range.To">
             <label class="sr-only" for="ca-to" t="uiFilterTo">结束日期</label>
@@ -30,7 +30,7 @@
     {{if .Ready}}
     <p class="hint">{{ t("custActObs", "观察点") }} {{ .ObservationDate }} · {{ t("custActBuyers", "区间下单客户") }} {{ .TotalBuyers }}</p>
 
-    <div x-stat-grid>
+    <div class="stat-grid">
         <div x-stat t:label="custActActive|活跃客户" :value=".Active.Customers" :note='sprintf("%s %s%%", t("custActActPct", "占区间下单客户"), fixed(.ActivePct, 1))'></div>
         <div x-stat t:label="custActMonthly|月度活跃" :value=".Active.Monthly" t:note="custActMthNote|观察当月与上一自然月都下过单"></div>
         <div x-stat t:label="custActNm|非月度活跃" :value=".Active.NonMonthly" t:note="custActNmNote|60 天内有单，但不是连续两月"></div>
