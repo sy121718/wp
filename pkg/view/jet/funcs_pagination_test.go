@@ -38,6 +38,8 @@ func TestQueryURLSeparatorOrderAndDuplicates(t *testing.T) {
 		got  string
 		want string
 	}{
+		{"有效筛选与重复参数", queryURL("/x?k=1", map[string]string{"q": " A&B", "k": "2"}, "k", 3), "/x?k=1&k=2&q=+A%26B&k=3"},
+		{"空筛选", queryURL("/x", map[string]string{}, "k", 3), "/x?k=3"},
 		{"空 base 回空串", queryURL("", "page", 1), ""},
 		{"全空白 base 回空串", queryURL("   ", "page", 1), ""},
 		{"无查询串用 ?", queryURL("/admin/x", "page", 2), "/admin/x?page=2"},

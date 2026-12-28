@@ -3,7 +3,6 @@ package orderhttp
 import (
 	"strconv"
 	"strings"
-	"time"
 
 	"go_wp/internal/middleware/builtin"
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -22,7 +21,6 @@ import (
 
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/actor"
 )
 
 const orderOperatorTypeAdmin = "admin"
@@ -219,9 +217,7 @@ func (h *Handle) UpdateOrderNote(c *web.Ctx) error {
 
 // ---------------------------------------------------------------- 订单列表页
 
-var orderStatusValues = []string{
-	"", "pending", "paid", "shipped", "completed", "returned", "refunded", "cancelled", "failed",
-}
+var orderStatusValues = orderservice.OrderStatuses()
 
 // OrdersPage 渲染订单列表页。
 func (h *Handle) OrdersPage(c *web.Ctx) (any, error) {
@@ -233,153 +229,29 @@ func (h *Handle) MyOrdersPage(c *web.Ctx) (any, error) {
 	return h.ordersPage(c, true)
 }
 
-func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (*orderdto.OrderListPageResp, error) {
-	ctx := c.Context()
+func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (*orderdto.OrderListResult, error) {
 	query, err := binding.Query[orderdto.OrderListPageQuery](c)
 	if err != nil {
 		return nil, err
 	}
-
-	projects, loadErr := h.projects.List(ctx)
-
-	if loadErr != nil {
-		return nil, loadErr
+	projects, err := h.projects.List(c.Context())
+	if err != nil {
+		return nil, err
 	}
-	selected := projectcontract.PickSelected(query.Project, projects)
-	var sites []projectcontract.SiteResp
-	if selected != "" && h.sites != nil {
-		var serr error
-		sites, serr = h.sites.ListSites(ctx, selected)
-		if serr != nil {
-			logger.Scene(orderErrScene).With("projectId", selected).With("err", serr).Warn("站点列表读取失败，订单列表不显示站点选项")
-			sites = nil
-		}
-	}
-
-	page, limit := orderservice.ListPageParams(query.Page, query.Limit, query.Offset)
-	filter, defaultDateWindow, allDates := orderservice.ResolveOrderListFilter(query, time.Now())
-	var ids []uint64
+	// 普通列表已通过 /admin/orders 读取守卫。我的订单仅有分配可见性，另查详情权限。
+	access := orderservice.OrderDetailAccess{All: true}
 	if mineOnly {
-		var idsErr error
-		ids, idsErr = h.myOrderIDs(c)
-		if idsErr != nil {
-			return nil, idsErr
-		}
+		access = orderDetailAccess(c)
 	}
-	data, err := h.ordersPageData(c, selected, filter, page, limit, ids)
-	if err != nil {
-		return nil, err
-	}
-	// 用回执里的生效区间重建链接：起止只给一端时不把另一端补成空参数，
-	// 分页 / 详情返回也不会丢失用户刚选的时间窗。
-	filter.From, filter.To = data.FilterFrom, data.FilterTo
-	page, limit = data.Pagination.Page, data.Pagination.Limit
-	orders := data.Orders
-
-	view := &orderdto.OrderListPageResp{
-		Title:           orderenums.OrdersHeading,
-		Projects:        projects,
-		SelectedProject: selected,
-		Sites:           sites,
-		SelectedSiteID:  filter.SourceSiteID,
-
-		Orders: orders,
-		Counts: data.Counts,
-		Total:  data.Total,
-
-		StatusTabs: orderStatusTabs(),
-
-		CountsAll: data.CountsAll,
-
-		OrderStatusLabels: orderAllStatusLabelFacts(orders),
-		FilterStatus:      filter.Status,
-
-		CreatedViaValues: createdViaValues,
-		FilterCreatedVia: filter.CreatedVia,
-		CreatedViaLabels: statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
-
-		MineOnly: mineOnly,
-
-		FilterKeyword:     filter.Keyword,
-		FilterPayment:     filter.PaymentMethod,
-		FilterFrom:        filter.From,
-		FilterTo:          filter.To,
-		FilterProductID:   filter.ProductID,
-		DefaultDateWindow: defaultDateWindow,
-		AllDates:          allDates,
-
-		CountryLabel: countryLabelFunc(c, h.dict),
-		Page:         page,
-		Limit:        limit,
-	}
-	view.ListQuery = query.ListQuery
-	view.HasFilter = orderservice.HasUserOrderFilter(filter, defaultDateWindow, allDates)
-
-	view.Pagination = data.Pagination
-	return view, nil
-}
-
-// myOrderIDs 返回分配给我或我的角色的订单 id；能力未装配时按空集合处理。
-func (h *Handle) myOrderIDs(c *web.Ctx) ([]uint64, error) {
-	if h.assignments == nil {
-		return []uint64{}, nil
-	}
-	uid := builtin.CurrentUserID(c)
-	if uid == 0 {
-		return []uint64{}, nil
-	}
-	roles, err := actor.RoleCodes(c.Context(), strconv.FormatUint(uid, 10))
-	if err != nil {
-		return nil, err
-	}
-	keys, err := h.assignments.VisibleRecordIDs(c.Context(), "order", uid, roles)
-	if err != nil {
-		return nil, err
-	}
-	ids := make([]uint64, 0, len(keys))
-	for _, key := range keys {
-		if id, perr := strconv.ParseUint(key, 10, 64); perr == nil && id > 0 {
-			ids = append(ids, id)
-		}
-	}
-	return ids, nil
-}
-
-func (h *Handle) ordersPageData(c *web.Ctx, selected string, filter orderdto.OrderPageFilter,
-	page, limit int, ids []uint64) (*orderdto.OrderListPageResp, error) {
-	out := &orderdto.OrderListPageResp{
-		Counts:     countsFilled(nil, orderStatusValues),
-		FilterFrom: filter.From,
-		FilterTo:   filter.To,
-	}
-	if selected == "" {
-		return out, nil
-	}
-	list, lerr := h.svc.ListOrders(c.Context(), &orderdto.ListOrderReq{
-		ProjectID:     selected,
-		Status:        filter.Status,
-		Keyword:       filter.Keyword,
-		PaymentMethod: filter.PaymentMethod,
-		CreatedVia:    filter.CreatedVia,
-		SourceSiteID:  filter.SourceSiteID,
-		ProductID:     filter.ProductID,
-		From:          filter.From,
-		To:            filter.To,
-		IDs:           ids,
-		Page:          page,
-		Limit:         limit,
+	result, err := orderservice.QueryOrderList(c.Context(), query, orderservice.OrderListScope{
+		Orders: h.svc, Projects: projects, Sites: h.sites, Assignments: h.assignments, UserID: builtin.CurrentUserID(c),
+		MineOnly: mineOnly, DetailAccess: access,
 	})
-	if lerr != nil {
-		return nil, lerr
+	if err != nil {
+		return nil, err
 	}
-
-	// 用服务端收敛后的区间回填：模板与链接只展示生效值。
-	out.FilterFrom, out.FilterTo = list.From, list.To
-	out.Orders, out.Total = list.List, list.Total
-	out.Pagination = list.Pagination
-	out.Counts = countsFilled(list.Counts, orderStatusValues)
-	out.CountsAll = list.CountsAll
-	return out, nil
+	result.Title = orderenums.OrdersHeading
+	return result, nil
 }
 
 func countryLabelFunc(c *web.Ctx, dict sysconfigcontract.DictReader) func(string) string {
@@ -391,43 +263,6 @@ func countryLabelFunc(c *web.Ctx, dict sysconfigcontract.DictReader) func(string
 }
 
 // ------------------------------------------------------------ 共享事实与出口
-
-func countsFilled(counts map[string]int64, keys []string) map[string]int64 {
-	out := make(map[string]int64, len(keys))
-	for _, k := range keys {
-		out[k] = counts[k]
-	}
-	return out
-}
-
-// 筛选标签只交状态取值，文案与颜色均由模板决定。
-func statusTabValues(values []string) []orderdto.StatusTabResp {
-	out := make([]orderdto.StatusTabResp, 0, len(values))
-	for _, v := range values {
-		out = append(out, orderdto.StatusTabResp{Value: v})
-	}
-	return out
-}
-
-func orderStatusTabs() []orderdto.StatusTabResp { return statusTabValues(orderStatusValues) }
-
-var createdViaValues = []string{"", "checkout", "admin", "api"}
-
-var allKnownOrderStatuses = []string{
-	"", "pending", "paid", "ready_to_ship", "partial_shipped", "shipped", "reshipping",
-	"completed", "returned", "refunded", "cancelled", "failed",
-}
-
-func orderAllStatusLabelFacts(orders []*orderdto.OrderResp, extra ...string) map[string]orderdto.StatusLabelFact {
-	statuses := append([]string(nil), allKnownOrderStatuses...)
-	for _, o := range orders {
-		if o != nil && o.Status != "" {
-			statuses = append(statuses, o.Status)
-		}
-	}
-	statuses = append(statuses, extra...)
-	return statusLabelFacts(statuses, orderenums.OrderStatusLabel)
-}
 
 func countryLabelFn(c *web.Ctx, dict sysconfigcontract.DictReader) func(string) string {
 	if c == nil || dict == nil {

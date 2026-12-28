@@ -7,6 +7,7 @@ import (
 	"strings"
 )
 
+// QueryURL 先追加可选的筛选参数集合，再按原顺序追加键值对，保留同名参数。
 func QueryURL(base string, kv ...any) string {
 	if strings.TrimSpace(base) == "" {
 		return ""
@@ -16,6 +17,20 @@ func QueryURL(base string, kv ...any) string {
 	sep := "?"
 	if strings.Contains(base, "?") {
 		sep = "&"
+	}
+	if len(kv) > 0 {
+		if filters, ok := kv[0].(map[string]string); ok {
+			kv = kv[1:]
+			if len(filters) > 0 {
+				values := make(url.Values, len(filters))
+				for key, value := range filters {
+					values.Set(key, value)
+				}
+				b.WriteString(sep)
+				b.WriteString(values.Encode())
+				sep = "&"
+			}
+		}
 	}
 	for i := 0; i+1 < len(kv); i += 2 {
 		key, ok := kv[i].(string)

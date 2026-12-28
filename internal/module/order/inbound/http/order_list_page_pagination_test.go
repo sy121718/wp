@@ -9,6 +9,7 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
+	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -371,7 +372,7 @@ func TestOrderListPagesPaginationWindowAndEmpty(t *testing.T) {
 				if !ok || pg.Total != tc.total || pg.Page != wantPage || pg.Limit != wantLimit || pg.HasPagination {
 					t.Fatalf("单页/空列表事实不一致：%+v", pg)
 				}
-				if fields["Page"] != wantPage || fields["Limit"] != wantLimit {
+				if kind == "coupons" && (fields["Page"] != wantPage || fields["Limit"] != wantLimit) {
 					t.Fatalf("当前页未采用服务结果：%v/%v", fields["Page"], fields["Limit"])
 				}
 
@@ -383,7 +384,7 @@ func TestOrderListPagesPaginationWindowAndEmpty(t *testing.T) {
 func TestOrderListDetailQueryPreservesFilters(t *testing.T) {
 	svc := &orderPaginationService{total: 45, counts: map[string]int64{"paid": 1},
 		list: []*orderdto.OrderResp{{ID: 71, Status: "paid", OrderNo: "O-71", Currency: "USD"}}}
-	body := orderListPageRaw(t, "?project=p-1&status=paid&keyword=A%26B&sourceSiteId=NONE&from=2026-10-01&to=2026-10-05&page=2&limit=20&other=ignore", svc, orderPaginationProjects{})
+	body := orderListPageRaw(t, "?project=p-1&status=paid&keyword=%20A%26B%20&sourceSiteId=NONE&paymentMethod=%20paypal%20&productId=42&createdVia=admin&from=2026-10-01&to=2026-10-05&page=2&limit=20&other=ignore", svc, orderPaginationProjects{})
 	link := regexp.MustCompile(`href="(/admin/orders/detail\?[^"]+)"`).FindStringSubmatch(body)
 	if len(link) != 2 {
 		t.Fatal("未找到订单详情入口")
@@ -393,7 +394,7 @@ func TestOrderListDetailQueryPreservesFilters(t *testing.T) {
 		t.Fatal(err)
 	}
 	q := detail.Query()
-	for k, v := range map[string]string{"project": "p-1", "status": "paid", "keyword": "A&B", "sourceSiteId": "none", "dateFrom": "2026-10-01", "to": "2026-10-05", "page": "2", "limit": "20", "orderId": "71"} {
+	for k, v := range map[string]string{"project": "p-1", "status": "paid", "keyword": "A&B", "paymentMethod": "paypal", "productId": "42", "createdVia": "admin", "sourceSiteId": "none", "dateFrom": "2026-10-01", "to": "2026-10-05", "page": "2", "limit": "20", "orderId": "71"} {
 		if len(q[k]) != 1 || q.Get(k) != v {
 			t.Errorf("详情参数 %s 应为 %q，实际为 %v", k, v, q[k])
 		}
@@ -402,6 +403,67 @@ func TestOrderListDetailQueryPreservesFilters(t *testing.T) {
 		t.Errorf("起始日期与来源冲突或夹带未知参数：%v", q)
 	}
 }
+func TestOrderListWritePermissionsAndExport(t *testing.T) {
+	allow := map[string]bool{}
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool { return allow[method+" "+path] }})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+	svc := &orderPaginationService{total: 1, list: []*orderdto.OrderResp{{ID: 71, OrderNo: "O-71", Status: "pending", Currency: "USD"}}}
+	render := func() string { return orderListPageRaw(t, "?project=p-1", svc, orderPaginationProjects{}) }
+	assert := func(body string, present bool, fragments ...string) {
+		t.Helper()
+		for _, fragment := range fragments {
+			if strings.Contains(body, fragment) != present {
+				t.Errorf("渲染 %q 应为 %v", fragment, present)
+			}
+		}
+	}
+	body := render()
+	assert(body, false, `name="toStatus"`, `name="remark"`, `data-export-url=`, `name="ids"`)
+	allow["POST /api/order/status"] = true
+	allow["GET /admin/orders/export"] = true
+	body = render()
+	assert(body, true, `name="toStatus"`, `name="remark"`, `name="ids"`, `data-export-url="/admin/orders/export"`, `action="/api/order/status"`, `id="ord-bulk-remark-form"`)
+	assert(body, false, `action="/api/order/cancel"`, `action="/admin/orders/bulk-finish"`, `>查看详情</a>`)
+	remark := regexp.MustCompile(`(?s)<form[^>]+id="ord-bulk-remark-form".*?</form>`).FindString(body)
+	assert(remark, true, `<button type="submit" class="btn" disabled hidden>`)
+	assert(remark, false, "data-write", "csrf_token", "action=")
+	if strings.Count(body, `name="exportField"`) != 18 || strings.Count(body, `href="/admin/orders/detail?`) != 1 {
+		t.Fatal("导出字段数或详情入口数有误")
+	}
+	options := regexp.MustCompile(`(?s)<select[^>]*name="toStatus".*?</select>`).FindString(body)
+	assert(options, true, `value="paid"`, `value="shipped"`)
+	if strings.Count(options, "<option") != 2 {
+		t.Errorf("通用批量流转选项有误：%s", options)
+	}
+	delete(allow, "POST /api/order/status")
+	allow["POST /api/order/cancel"] = true
+	allow["POST /admin/orders/bulk-finish"] = true
+	body = render()
+	assert(body, true, `action="/admin/orders/bulk-finish"`, `action="/api/order/cancel"`, `name="remark"`)
+	assert(body, false, `name="toStatus"`, `action="/api/order/status"`)
+}
+
+func TestOrderListAllDatesDetailRoundTrip(t *testing.T) {
+	svc := &orderPaginationService{total: 45, list: []*orderdto.OrderResp{{ID: 71, Status: "paid", OrderNo: "O-71", Currency: "USD"}}}
+	body := orderListPageRaw(t, "?project=p-1&allDates=1&page=2&status=paid", svc, orderPaginationProjects{})
+	links := regexp.MustCompile(`href="(/admin/orders/detail\?[^"]+)"`).FindAllStringSubmatch(body, -1)
+	if len(links) != 1 {
+		t.Fatalf("每单应只有一个详情入口，实际 %d", len(links))
+	}
+	r := web.New(nil)
+	r.GET("/admin/orders/detail", func(c *web.Ctx) {
+		detail, err := binding.Query[orderdto.OrderDetailPageQuery](c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		orderListPageRaw(t, "?"+detail.ListQuery, svc, orderPaginationProjects{})
+	})
+	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, html.UnescapeString(links[0][1]), nil))
+	if svc.calls != 2 || svc.from != "" || svc.to != "" || svc.page != 2 || svc.status != "paid" {
+		t.Fatalf("从详情返回丢失全部历史或筛选：%+v", svc)
+	}
+}
+
 func TestOrderEmptyResetIncludesDateAndProduct(t *testing.T) {
 	for _, query := range []string{"from=2026-10-01", "to=2026-10-05", "productId=11"} {
 		body := orderListPageRaw(t, "?project=p-1&"+query, &orderPaginationService{}, orderPaginationProjects{})

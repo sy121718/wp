@@ -6,6 +6,7 @@ import (
 
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
+	orderservice "go_wp/internal/module/order/service"
 	"go_wp/pkg/binding"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
@@ -29,8 +30,8 @@ func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuer
 
 	view := &orderdto.OrderDetailPageResp{
 		Title: orderenums.OrdersHeading, SelectedProject: projectID, Origin: query.Origin, DateFrom: query.DateFrom,
-		OrderStatusLabels: orderAllStatusLabelFacts(nil),
-		CreatedViaFacts:   statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
+		OrderStatusLabels: orderservice.OrderStatusFacts(nil),
+		CreatedViaFacts:   orderservice.CreatedViaFacts(),
 		CountryLabel:      countryLabelFunc(c, h.dict),
 		ListQuery:         query.ListQuery,
 	}
@@ -45,7 +46,7 @@ func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuer
 	if det == nil || det.Head == nil {
 		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
 	}
-	if !orderDetailAllowed(c, det.Head) {
+	if !orderDetailAccess(c).Allows(det.Head) {
 		return nil, orderenums.Err(orderenums.ErrActionDenied)
 	}
 	view.Order = det
@@ -69,18 +70,13 @@ func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuer
 	return view, nil
 }
 
-func orderDetailAllowed(c *web.Ctx, head *orderdto.OrderResp) bool {
+func orderDetailAccess(c *web.Ctx) orderservice.OrderDetailAccess {
 	if routeAllowed(c, "/admin/orders", http.MethodGet) {
-		return true
+		return orderservice.OrderDetailAccess{All: true}
 	}
-	if head.FrozenAt != nil {
-		return head.Status == "completed" && routeAllowed(c, "/admin/orders/completed", http.MethodGet)
-	}
-	switch head.Status {
-	case "pending", "paid", "ready_to_ship", "partial_shipped", "shipped", "reshipping":
-		return routeAllowed(c, "/admin/orders/pending", http.MethodGet)
-	default:
-		return false
+	return orderservice.OrderDetailAccess{
+		Pending:   routeAllowed(c, "/admin/orders/pending", http.MethodGet),
+		Completed: routeAllowed(c, "/admin/orders/completed", http.MethodGet),
 	}
 }
 
@@ -93,7 +89,8 @@ func clearDetailFinance(data *orderdto.OrderDetailResp) {
 }
 
 func allowOrderDetailPage(c *web.Ctx) {
-	if routeAllowed(c, "/admin/orders", http.MethodGet) || routeAllowed(c, "/admin/orders/pending", http.MethodGet) || routeAllowed(c, "/admin/orders/completed", http.MethodGet) {
+	access := orderDetailAccess(c)
+	if access.All || access.Pending || access.Completed {
 		c.Next()
 		return
 	}
@@ -115,7 +112,7 @@ func (h *Handle) OrderProfitFragment(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !orderDetailAllowed(c, head) {
+	if !orderDetailAccess(c).Allows(head) {
 		return nil, orderenums.Err(orderenums.ErrActionDenied)
 	}
 	return view, nil

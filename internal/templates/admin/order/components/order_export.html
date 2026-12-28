@@ -1,0 +1,21 @@
+{{import "../../partials/list_export.html"}}
+{{yield listExport(url="/admin/orders/export") content}}
+    {{yield exportColumn(name="id", label="ID")}}
+    {{yield exportColumn(name="orderNo", label=t("oeOvOrderNo", "订单号"))}}
+    {{yield exportColumn(name="status", label=t("colStatus", "状态"))}}
+    {{yield exportColumn(name="createdVia", label=t("orderOrigin", "来源"))}}
+    {{yield exportColumn(name="customerName", label=t("ordNewCustName", "客户姓名"))}}
+    {{yield exportColumn(name="customerEmail", label=t("orderEmail", "客户邮箱"))}}
+    {{yield exportColumn(name="customerPhone", label=t("ordNewCustPhone", "客户电话"))}}
+    {{yield exportColumn(name="currency", label=t("orderCurrency", "币种"))}}
+    {{yield exportColumn(name="subtotal", label=t("oeAmtSub", "商品小计"))}}
+    {{yield exportColumn(name="discountTotal", label=t("oeAmtDisc", "优惠"))}}
+    {{yield exportColumn(name="shippingTotal", label=t("ordshipping", "运费"))}}
+    {{yield exportColumn(name="total", label=t("retOrdTotal", "订单总额"))}}
+    {{yield exportColumn(name="paymentMethod", label=t("oeOvPay", "支付方式"))}}
+    {{yield exportColumn(name="shipCountry", label=t("shipCountry", "国家"))}}
+    {{yield exportColumn(name="shipCity", label=t("owShipCity", "城市"))}}
+    {{yield exportColumn(name="itemQty", label=t("orderUnits", "商品件数"))}}
+    {{yield exportColumn(name="shippedQty", label=t("shippedUnits", "已发件数"))}}
+    {{yield exportColumn(name="createTime", label=t("ordColCreatedAt", "下单时间"))}}
+{{end}}

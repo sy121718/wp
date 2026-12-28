@@ -5,10 +5,11 @@ import (
 	"go_wp/pkg/pagination"
 )
 
-// StatusTabResp 是状态筛选标签：只交值与色调，文案由模板取词。
+// StatusTabResp 是同一统计范围内各订单状态的计数及选中状态。
 type StatusTabResp struct {
-	Value string
-	Kind  string
+	Value    string
+	Count    int64
+	Selected bool
 }
 
 // StatusLabelFact 是状态到词条的事实，模板按请求语言取词。
@@ -17,48 +18,29 @@ type StatusLabelFact struct {
 	Fallback string
 }
 
-// OrderListPageResp 是订单列表页的渲染数据。
-type OrderListPageResp struct {
+// OrderListResult 是订单查询结果，筛选条件与分页均为实际生效值。
+type OrderListResult struct {
 	Title string `view:"title"`
 
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 	Sites           []projectcontract.SiteResp
-	SelectedSiteID  string
+	MineOnly        bool
 
-	Orders []*OrderResp
-	Counts map[string]int64
-	Total  int64
-
-	StatusTabs []StatusTabResp
-	CountsAll  int64
-
+	Orders            []*OrderResp
+	DetailAllowed     map[uint64]bool
+	StatusTabs        []StatusTabResp
+	BulkStatusOptions []string
 	OrderStatusLabels map[string]StatusLabelFact
+	CreatedViaValues  []string
+	CreatedViaLabels  map[string]StatusLabelFact
 
-	CountryLabel func(string) string
-
-	FilterStatus    string
-	FilterKeyword   string
-	FilterPayment   string
-	FilterFrom        string
-	FilterTo          string
-	FilterProductID   string
+	Filter            OrderPageFilter
+	FilterParams      map[string]string
 	DefaultDateWindow bool
 	AllDates          bool
-	ListQuery         string
 	HasFilter         bool
-
-	CreatedViaValues []string
-	FilterCreatedVia string
-
-	CreatedViaLabels map[string]StatusLabelFact
-
-	MineOnly bool
-
-	Page  int
-	Limit int
-
-	Pagination pagination.Page
+	Pagination        pagination.Page
 }
 
 // OrderDetailPageResp 是订单详情页的渲染数据：只读事实 + 列表返回上下文。

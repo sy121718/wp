@@ -122,7 +122,7 @@ var releaseViews = []ReleaseFieldViewForTest{
 	{Name: "admin/order/order_detail.html", Data: &orderdto.OrderDetailPageResp{}},
 	{Name: "admin/order/order_new.html", Data: &orderdto.OrderNewPageResp{}},
 	{Name: "admin/order/drawers/order_ship_form.html", Data: &orderdto.ShipFormFragmentResp{}, Bare: true},
-	{Name: "admin/order/orders.html", Data: &orderdto.OrderListPageResp{}},
+	{Name: "admin/order/orders.html", Data: &orderdto.OrderListResult{}},
 	{Name: "admin/order/return_action.html", Data: &orderdto.ReturnActionPageResp{}},
 	{Name: "admin/order/return_detail.html", Data: &orderdto.ReturnDetailPageResp{}},
 	{Name: "admin/page/components/page_created.html", Data: &pagedto.PageCreatedResp{}},

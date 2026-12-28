@@ -5,7 +5,6 @@ const OrderSourceSiteNone = "none"
 
 // OrderListPageQuery 是订单列表页的筛选与分页：键名与页面链接一致。
 type OrderListPageQuery struct {
-	ListQuery     string `form:"-" json:"-" listquery:"keyword,paymentMethod,createdVia,productId"`
 	Project       string `form:"project"`
 	Status        string `form:"status"`
 	Keyword       string `form:"keyword"`
@@ -37,7 +36,7 @@ type OrderExportQuery struct {
 
 // OrderDetailPageQuery 是订单详情页的查询：列表上下文原样带回，便于返回列表。
 type OrderDetailPageQuery struct {
-	ListQuery string `form:"-" json:"-" listquery:"project,keyword,paymentMethod,createdVia,sourceSiteId,status,productId,to,page,limit"`
+	ListQuery string `form:"-" json:"-" listquery:"project,keyword,paymentMethod,createdVia,sourceSiteId,status,productId,to,preset,allDates,page,limit"`
 	Origin    string `form:"from"`
 	Project   string `form:"project"`
 	OrderID   string `form:"orderId"`

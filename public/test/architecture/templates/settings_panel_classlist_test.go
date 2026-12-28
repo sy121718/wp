@@ -31,7 +31,8 @@ func TestAdminFilterSelectionDeclaredOnce(t *testing.T) {
 			"admin/order/orders.html",
 			`class="badge badge-success{{if`,
 			[]string{
-				`enumBadgeClass(statusKind="orderStatus", statusValue=sv, active=`,
+				`enumBadgeClass(statusKind="orderStatus", statusValue=tab.Value, active=tab.Selected)`,
+				`{{if tab.Selected}}aria-current="page"`,
 			},
 		},
 	} {
@@ -40,7 +41,7 @@ func TestAdminFilterSelectionDeclaredOnce(t *testing.T) {
 			if strings.Contains(body, c.stale) {
 				t.Errorf("%s 仍残留重复的筛选声明 %q", c.file, c.stale)
 			}
-			for _, expr := range []string{"r.Granularity == g", "sv == .FilterStatus"} {
+			for _, expr := range []string{"r.Granularity == g", "tab.Value == .Filter.Status"} {
 				if strings.Count(body, expr) > 1 {
 					t.Errorf("%s 多次判断 %q，样式和读屏状态应共用判断结果", c.file, expr)
 				}

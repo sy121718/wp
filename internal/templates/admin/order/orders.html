@@ -1,7 +1,6 @@
 {* @route GET /admin/orders *}
 {* @route GET /admin/my/orders *}
 {{extends "../layout.html"}}
-{{import "../partials/list_export.html"}}
 {{import "../partials/enum_badge_class.html"}}
 {{import "components/order_status.html"}}
 {{block body()}}
@@ -9,83 +8,52 @@
 {{selectedProject := .SelectedProject}}
 {{base := .MineOnly ? "/admin/my/orders" : "/admin/orders"}}
 {{resetURL := queryURL(base, "project", selectedProject, "reset", "1")}}
-{{filterURL := base}}
-{{detailBase := "/admin/orders/detail"}}
-{{if .ListQuery}}
-    {{filterURL = sprintf("%s?%s", base, .ListQuery)}}
-    {{detailBase = sprintf("%s?%s", detailBase, .ListQuery)}}
-{{end}}
-{{filterURL = queryURL(filterURL, "project", selectedProject, "limit", .Limit)}}
-{{detailBase = queryURL(detailBase, "project", selectedProject, "limit", .Limit, "page", .Page, "status", .FilterStatus)}}
-{{if .SelectedSiteID}}
-    {{filterURL = queryURL(filterURL, "sourceSiteId", .SelectedSiteID)}}
-    {{detailBase = queryURL(detailBase, "sourceSiteId", .SelectedSiteID)}}
-{{end}}
-{{allDatesURL := queryURL(filterURL, "status", .FilterStatus, "allDates", "1")}}
-{{if .AllDates}}
-    {{filterURL = queryURL(filterURL, "allDates", "1")}}
-{{else}}
-    {{if .FilterFrom}}
-        {{filterURL = queryURL(filterURL, "from", .FilterFrom)}}
-        {{detailBase = queryURL(detailBase, "dateFrom", .FilterFrom)}}
-    {{end}}
-    {{if .FilterTo}}
-        {{filterURL = queryURL(filterURL, "to", .FilterTo)}}
-        {{detailBase = queryURL(detailBase, "to", .FilterTo)}}
-    {{end}}
+{{filterURL := queryURL(base, .FilterParams)}}
+{{allDatesURL := queryURL(pageBase(filterURL, "to"), "status", .Filter.Status, "allDates", "1")}}
+{{detailBase := queryURL("/admin/orders/detail", .FilterParams, "status", .Filter.Status, "page", .Pagination.Page)}}
+{* 详情的 from 标识来源，起始日期单独传 dateFrom。 *}
+{{if .Filter.From}}
+    {{filterURL = queryURL(filterURL, "from", .Filter.From)}}
+    {{detailBase = queryURL(detailBase, "dateFrom", .Filter.From)}}
 {{end}}
 {{if .MineOnly}}{{detailBase = queryURL(detailBase, "from", "mine")}}{{end}}
 {{statusLabels := .OrderStatusLabels}}
-{{canCreate := canAccess("/api/order/create", "POST")}}
-{{canUpdateOrder := canAccess("/api/order/update", "POST")}}
-{{canBulkStatus := canAccess("/api/order/status", "POST")}}
-{{canBulkCancel := canAccess("/api/order/cancel", "POST")}}
-{{hasActions := canBulkStatus || canBulkCancel || canCreate || canAccess("/api/order/refund", "POST") || canAccess("/api/order/note", "POST")}}
-{{canBulkFinish := canAccess("/admin/orders/bulk-finish", "POST")}}
-{{canBulk := canBulkStatus || canBulkCancel || canBulkFinish}}
 <div class="stack orders-page" data-order-list-prefs :data-project="selectedProject" :data-list-path="base">
 
     {* ===== 筛选工具行 ===== *}
     <section x-list-filter>
-        {* 快捷筛选：点状态即筛（再点「全部」清掉）。计数不受下面的条件筛选影响。
-           状态维度只有这一种入口：徽章本身就是筛选链接（信息与操作合一）。
-           选中项用 ✓ 前缀 + is-active 做形态区分（不只靠颜色深浅），并对读屏标注 aria-current。 *}
         <div class="filter-row">
             <span class="text-mute text-sm" t="ordColStatus">状态</span>
             {{range _, tab := .StatusTabs}}
-            {{sv := tab.Value}}
-            {{current := sv == .FilterStatus}}
-            {{cnt := (sv == "" ? .CountsAll : .Counts[sv])}}
-            {{sl := statusLabels[sv]}}
-            <a class="{{yield enumBadgeClass(statusKind="orderStatus", statusValue=sv, active=current)}}"
-               :href='queryURL(filterURL, "status", sv)'
-               {{if current}}aria-current="page"{{end}}>
-                {{if current}}✓ {{end}}
-                {{if sv == ""}}{{t("ordtaball", "全部")}}{{else if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sv}}{{end}} {{cnt}}
+            {{label := statusLabels[tab.Value]}}
+            <a class="{{yield enumBadgeClass(statusKind="orderStatus", statusValue=tab.Value, active=tab.Selected)}}"
+               :href='queryURL(filterURL, "status", tab.Value)'
+               {{if tab.Selected}}aria-current="page"{{end}}>
+                {{if tab.Selected}}✓ {{end}}
+                {{if tab.Value}}{{t(label.Key, label.Fallback)}}{{else}}{{t("ordtaball", "全部")}}{{end}} {{tab.Count}}
             </a>
             {{end}}
         </div>
         <form method="get" :action="base" class="filter-fields" data-auto-filter>
             <input type="hidden" name="project" :value="selectedProject">
-            {* 状态维度已由上面的徽章表达，这里只把它原样带回：条件筛选（关键词 / 支付方式）
-               提交时若丢掉 status，自动筛选就会被弹回全部状态。 *}
-            <input type="hidden" name="status" :value=".FilterStatus">
+            <input type="hidden" name="limit" :value=".Pagination.Limit">
+            <input type="hidden" name="status" :value=".Filter.Status">
             {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
-            <input x-if=".FilterProductID" type="hidden" name="productId" :value=".FilterProductID">
+            <input x-if=".Filter.ProductID" type="hidden" name="productId" :value=".Filter.ProductID">
             <input x-if=".AllDates" type="hidden" name="allDates" value="1">
             <div class="filter-field">
                 <span class="filter-axis-label" t="oeOvDay">日期</span>
                 <div x-date-range>
-                    <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="orders-from" name="from" :value=".FilterFrom">
+                    <input x-field filter sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="orders-from" name="from" :value=".Filter.From">
                     <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
-                    <input x-field filter sr-only t:label="uiFilterTo|结束日期" type="date" class="form-input date-filter-date" id="orders-to" name="to" :value=".FilterTo">
+                    <input x-field filter sr-only t:label="uiFilterTo|结束日期" type="date" class="form-input date-filter-date" id="orders-to" name="to" :value=".Filter.To">
                     <input type="hidden" name="preset" value="custom" data-wb-preset-value>
                 </div>
             </div>
-            <input x-search type="search" class="form-input" id="orders-filter-keyword" name="keyword" :value=".FilterKeyword" t:label="uiFieldKeyword|关键词" t:placeholder="oeListKeywordPh|订单号 / 客户 / 运单号 / 承运商" t:aria-label="uiFieldKeyword|关键词">
+            <input x-search type="search" class="form-input" id="orders-filter-keyword" name="keyword" :value=".Filter.Keyword" t:label="uiFieldKeyword|关键词" t:placeholder="oeListKeywordPh|订单号 / 客户 / 运单号 / 承运商" t:aria-label="uiFieldKeyword|关键词">
             {* 来源维度（B7）：orders.created_via 与 orders.source_site_id 都是真实列，
                分别筛选下单方式与来源站点（含无来源的后台手工单）。 *}
-            <select x-field filter t:label="ordCreatedVia|来源" class="form-select" id="orders-filter-created-via" name="createdVia" :value=".FilterCreatedVia">
+            <select x-field filter t:label="ordCreatedVia|来源" class="form-select" id="orders-filter-created-via" name="createdVia" :value=".Filter.CreatedVia">
                 {{range _, cv := .CreatedViaValues}}
                 {{cvFact := .CreatedViaLabels[cv]}}
                 <option :value="cv">
@@ -93,12 +61,12 @@
                 </option>
                 {{end}}
             </select>
-            <select x-field filter t:label="ordSrcSite|来源站点" class="form-select" id="orders-filter-source-site" name="sourceSiteId" :value=".SelectedSiteID">
+            <select x-field filter t:label="ordSrcSite|来源站点" class="form-select" id="orders-filter-source-site" name="sourceSiteId" :value=".Filter.SourceSiteID">
                 <option value="" t="siteFilterAll">全部站点</option>
                 <option value="none" t="ordSrcSiteNone">后台手工（无来源）</option>
                 <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
             </select>
-            <input x-field filter t:label="ordColPayment|支付方式" class="form-input" type="text" id="orders-filter-payment" name="paymentMethod" :value='.FilterPayment' t:placeholder="ordPhPayShort|如 paypal" autocomplete="off">
+            <input x-field filter t:label="ordColPayment|支付方式" class="form-input" type="text" id="orders-filter-payment" name="paymentMethod" :value='.Filter.PaymentMethod' t:placeholder="ordPhPayShort|如 paypal" autocomplete="off">
             <a x-filter-reset :href="resetURL" :active=".HasFilter"></a>
         </form>
         <p x-if=".DefaultDateWindow" class="hint">
@@ -110,7 +78,7 @@
             · <a class="link-inline" :href="resetURL" data-order-filter-reset t="ordBack30dBtn">回到近 30 天</a>
         </p>
         <p class="hint" data-order-prefs-badge hidden t="ordPrefsHint">已自动恢复上次筛选条件</p>
-        <p x-if=".FilterProductID" class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{.FilterProductID}}</code></p>
+        <p x-if=".Filter.ProductID" class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{.Filter.ProductID}}</code></p>
     </section>
 
     <section x-list-card>
@@ -122,39 +90,25 @@
                 </select>
             </form>
             {{end}}
-            <button x-if="canCreate" type="button" class="btn btn-sm"
+            <button type="button" class="btn btn-sm"
                     x-drawer-trigger
                     :src='queryURL("/admin/orders/import/new", "project", selectedProject)'
                     t:title="ordImpTitle|Excel 批量导入订单"
                     size="wide"
                     t="ordImpBtn">Excel 导入订单</button>
-            <a x-if="canCreate" class="btn btn-sm btn-primary" :href='route("admin.order.new", "project", selectedProject)'>＋ {{t("ordActionCreate", "代客建单")}}</a>
+            <a x-can class="btn btn-sm btn-primary" :href='route("admin.order.new", "project", selectedProject)'>＋ {{t("ordActionCreate", "代客建单")}}</a>
             {* 销售概览入口带着当前工程过去：否则概览页会落回第一个工程。 *}
             <a x-can class="btn btn-sm btn-ghost" :href='route("admin.order.overview", "project", selectedProject)' t="ordDtlSalesTtl">销售概览</a>
         </template>
-        {{if canAccess("/api/order/export", "GET")}}
-        {{yield listExport(url="/admin/orders/export") content}}
-            {{yield exportColumn(name="id", label="ID")}}
-            {{yield exportColumn(name="orderNo", label=t("oeOvOrderNo", "订单号"))}}
-            {{yield exportColumn(name="status", label=t("colStatus", "状态"))}}
-            {{yield exportColumn(name="createdVia", label=t("orderOrigin", "来源"))}}
-            {{yield exportColumn(name="customerName", label=t("ordNewCustName", "客户姓名"))}}
-            {{yield exportColumn(name="customerEmail", label=t("orderEmail", "客户邮箱"))}}
-            {{yield exportColumn(name="customerPhone", label=t("ordNewCustPhone", "客户电话"))}}
-            {{yield exportColumn(name="currency", label=t("orderCurrency", "币种"))}}
-            {{yield exportColumn(name="subtotal", label=t("oeAmtSub", "商品小计"))}}
-            {{yield exportColumn(name="discountTotal", label=t("oeAmtDisc", "优惠"))}}
-            {{yield exportColumn(name="shippingTotal", label=t("ordshipping", "运费"))}}
-            {{yield exportColumn(name="total", label=t("retOrdTotal", "订单总额"))}}
-            {{yield exportColumn(name="paymentMethod", label=t("oeOvPay", "支付方式"))}}
-            {{yield exportColumn(name="shipCountry", label=t("shipCountry", "国家"))}}
-            {{yield exportColumn(name="shipCity", label=t("owShipCity", "城市"))}}
-            {{yield exportColumn(name="itemQty", label=t("orderUnits", "商品件数"))}}
-            {{yield exportColumn(name="shippedQty", label=t("shippedUnits", "已发件数"))}}
-            {{yield exportColumn(name="createTime", label=t("ordColCreatedAt", "下单时间"))}}
-        {{end}}
+        {{if canAccess("/admin/orders/export", "GET")}}
+            {{include "components/order_export.html"}}
         {{end}}
 
+        {{canBulkStatus := canAccess("/api/order/status", "POST")}}
+        {{canBulkCancel := canAccess("/api/order/cancel", "POST")}}
+        {{canBulkFinish := canAccess("/admin/orders/bulk-finish", "POST")}}
+        {{canBulk := canBulkStatus || canBulkCancel || canBulkFinish}}
+        {{canUpdateOrder := canAccess("/admin/orders/reserve-form", "GET")}}
         {* 勾选行归列表表单。完结只提交勾选项和提交按钮携带的工程；
            流转和取消共享备注，备注与目标状态均不进入原生完结提交。 *}
         <form method="post" id="ord-list-form"
@@ -164,30 +118,20 @@
             {* 批量条只在有权限且有数据时渲染：空表或只读用户不出现。 *}
             {{if canBulk && len(.Orders) > 0}}
             <div x-bulk-bar>
-                {{if canBulkStatus}}
-                <select class="form-select" name="toStatus" form="ord-bulk-status-form" t:aria-label="ordBulkTarget|目标状态">
-                    {* 通用流转不允许完结，取消与退款各有独立用例（走通用入口必被拒绝）。 *}
-                    {{slPaid := statusLabels["paid"]}}{{slShipped := statusLabels["shipped"]}}
-                    <option value="paid">{{t(slPaid.Key, slPaid.Fallback)}}</option>
-                    <option value="shipped">{{t(slShipped.Key, slShipped.Fallback)}}</option>
+                <select x-if="canBulkStatus" class="form-select" name="toStatus" form="ord-bulk-status-form" t:aria-label="ordBulkTarget|目标状态">
+                    {{range _, target := .BulkStatusOptions}}
+                    {{label := statusLabels[target]}}
+                    <option value="{{target}}">{{t(label.Key, label.Fallback)}}</option>
+                    {{end}}
                 </select>
-                {{end}}
-                {{if canBulkStatus || canBulkCancel}}
-                <input class="form-input" type="text" name="remark" form="ord-bulk-remark-form" autocomplete="off" t:placeholder="ordPhBulkRemark|备注（可选；批量取消时作为取消原因，必填）">
-                {{end}}
-                {{if canBulkStatus}}
-                <button x-bulk-btn type="submit" class="btn btn-sm btn-primary"
+                <input x-if="canBulkStatus || canBulkCancel" class="form-input" type="text" name="remark" form="ord-bulk-remark-form" autocomplete="off" t:placeholder="ordPhBulkRemark|备注（可选；批量取消时作为取消原因，必填）">
+                <button x-if="canBulkStatus" x-bulk-btn type="submit" class="btn btn-sm btn-primary"
                         form="ord-bulk-status-form"
                         t:confirm="ordBulkConfirm|确认批量流转订单？任一订单不允许流转时，整批都不会变更。" t="ordBulkStatus">批量流转</button>
-                {{end}}
-                {{if canBulkCancel}}
-                <button x-bulk-btn type="submit" class="btn btn-sm btn-danger"
+                <button x-if="canBulkCancel" x-bulk-btn type="submit" class="btn btn-sm btn-danger"
                         form="ord-bulk-remark-form"
                         t:confirm="ordBulkVoidAsk|确认取消选中订单？未发货部分的库存将归还，任一订单无法取消时整批都不会变更。" t="ordBulkCancel">批量取消</button>
-                {{end}}
-                {{if canBulkFinish}}
-                <button x-bulk-btn type="submit" class="btn btn-sm" name="projectId" :value='selectedProject' t:confirm="owBulkConfirm|确认完结选中的订单？" t="owBulkFinish">批量确认完结</button>
-                {{end}}
+                <button x-if="canBulkFinish" x-bulk-btn type="submit" class="btn btn-sm" name="projectId" :value='selectedProject' t:confirm="owBulkConfirm|确认完结选中的订单？" t="owBulkFinish">批量确认完结</button>
             </div>
             {{end}}
             {{if canBulk}}
@@ -196,7 +140,7 @@
             <div data-write-status role="alert" hidden></div>
             <noscript><p class="form-hint" t="ordWriteNoJs">批量流转、取消和确认完结需要 JavaScript。请开启后重试。</p></noscript>
             {{end}}
-            <table x-table class="data-table data-table-wide orders-page-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="ordColActions|操作">
+            <table x-table class="data-table data-table-wide orders-page-table" :selectable="canBulk">
                 <template x-slot="head">
                     <th t="ordColOrderNo">订单号</th>
                     <th t="ordColStatus">状态</th>
@@ -218,8 +162,8 @@
                     {{else}}
                     <div x-empty>
                         <p class="empty-title">{{if selectedProject}}{{t("ordListEmptyPrj", "这个工程还没有订单")}}{{else}}{{t("ordListNilNoPrj", "还没有站点工程")}}{{end}}</p>
-                        <div x-if="canCreate || .HasFilter" class="empty-actions">
-                            <a x-if="canCreate" class="btn btn-primary" :href='route("admin.order.new", "project", selectedProject)'>＋ {{t("ordActionCreate", "代客建单")}}</a>
+                        <div class="empty-actions">
+                            <a x-can class="btn btn-primary" :href='route("admin.order.new", "project", selectedProject)'>＋ {{t("ordActionCreate", "代客建单")}}</a>
                             <a x-if=".HasFilter" class="btn" :href="resetURL" data-order-filter-reset t="ordFilterReset">重置</a>
                         </div>
                     </div>
@@ -227,9 +171,14 @@
                 </td></tr>
                 {{else}}
                 <tr x-for="o in .Orders">
-                    {{detailURL := queryURL(detailBase, "orderId", o.ID)}}
                     <td x-row-check :value='o.ID'></td>
-                    <td><a class="row-title-link" :href="detailURL"><code>{{o.OrderNo}}</code></a></td>
+                    <td>
+                        {{if .DetailAllowed[o.ID]}}
+                        <a class="row-title-link" :href='queryURL(detailBase, "orderId", o.ID)'><code>{{o.OrderNo}}</code></a>
+                        {{else}}
+                        <code>{{o.OrderNo}}</code>
+                        {{end}}
+                    </td>
                     <td>
                         {{yield orderStatus(o=o, labels=statusLabels)}}
                         <div x-if='o.ReserveStatus == "failed"' class="cell-stack">
@@ -264,20 +213,26 @@
                         {{end}}
                     </td>
                     <td>{{dateTime(o.CreateTime)}}</td>
-                    <td x-row-actions>
-                        <a class="btn btn-sm" :href="detailURL" t="ordActionView">查看详情</a>
-                    </td>
                 </tr>
                 {{end}}
             </table>
         </form>
-        {{if canBulkStatus}}
-        <form id="ord-bulk-status-form" data-write method="post" action="/api/order/status" data-write-target="#ord-bulk-result" data-write-swap="innerHTML" data-write-include="ord-list-form:ids ord-bulk-remark-form:remark" hidden>{{csrfField()}}</form>
-        {{end}}
-        {{if canBulkStatus || canBulkCancel}}
-        <form id="ord-bulk-remark-form"{{if canBulkCancel}} data-write method="post" action="/api/order/cancel" data-write-target="#ord-bulk-result" data-write-swap="innerHTML" data-write-include="ord-list-form:ids"{{end}} hidden>{{csrfField()}}</form>
-        {{end}}
-        <nav x-pagination :page='.["Pagination"]' :path='queryURL(filterURL, "status", .FilterStatus)'></nav>
+        <form x-if="canBulkStatus" id="ord-bulk-status-form" data-write method="post" action="/api/order/status"
+              data-write-target="#ord-bulk-result" data-write-swap="innerHTML"
+              data-write-include="ord-list-form:ids ord-bulk-remark-form:remark" hidden>
+            {{csrfField()}}
+        </form>
+        <form x-if="canBulkStatus || canBulkCancel" id="ord-bulk-remark-form" hidden
+              {{if canBulkCancel}} data-write method="post" action="/api/order/cancel"
+              data-write-target="#ord-bulk-result" data-write-swap="innerHTML" data-write-include="ord-list-form:ids"{{end}}>
+            {{if canBulkCancel}}
+            {{csrfField()}}
+            {{else}}
+            {* 仅供流转读取备注。禁用默认提交按钮，避免回车将备注提交到当前地址。 *}
+            <button type="submit" class="btn" disabled hidden></button>
+            {{end}}
+        </form>
+        <nav x-pagination :page=".Pagination" :path='queryURL(filterURL, "status", .Filter.Status)'></nav>
     </section>
 
 </div>

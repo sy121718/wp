@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	orderdto "go_wp/internal/module/order/dto"
+	orderservice "go_wp/internal/module/order/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/logger"
@@ -94,7 +95,7 @@ func (h *Handle) fulfilDrawerData(c *web.Ctx, q *orderdto.OrderActionPageQuery) 
 	}
 	return &orderdto.OrderFulfilDrawerResp{
 		SelectedProject: projectID, Order: detail, EstimateProfitText: estimateText,
-		OrderStatusLabels: orderAllStatusLabelFacts(nil),
+		OrderStatusLabels: orderservice.OrderStatusFacts(nil),
 	}, nil
 }
 
