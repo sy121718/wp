@@ -169,7 +169,7 @@ def judge(kind, tag, admin=False):
     attrs = attrs_of(kind, tag)
     own = {}
     errors = read_errors(kind, attrs, admin)
-    for directive, host in (('x-csrf', 'input'), ('x-row-check', 'td'), ('x-row-check-for', 'td')):
+    for directive, host in (('x-csrf', 'input'), ('x-row-check', 'td')):
         flags = [(key, value) for key, value in attrs if key.lstrip(':') == directive]
         if kind == directive or flags and (kind != host or flags != [(directive, None)]):
             errors.append(('E8', directive, f'{directive} 必须是 {host} 上的裸指令'))
@@ -218,8 +218,8 @@ def judge(kind, tag, admin=False):
             own.setdefault(key, value)
     if 'x-csrf' in own and own.get('type') != 'hidden':
         errors.append(('E8', 'x-csrf', 'CSRF 控件必须显式使用 type="hidden"'))
-    if 'x-row-check' in own and 'x-row-check-for' in own:
-        errors.append(('E8', 'x-row-check', '行选择控件只能有一个表单归属'))
+    if kind == 'x-row-check-for' or any(name.lstrip(':') == 'x-row-check-for' for name in own):
+        errors.append(('E8', 'x-row-check-for', '外部表单行勾选使用 td 上的 x-row-check 和 form 属性'))
     # 远程入口与抽屉内的步骤均由同一原生控件处理，不能再交给 HTMX。
     if {'data-drawer-open', 'data-drawer-src', ':data-drawer-src', 'data-drawer-step', 'x-drawer-trigger'} & own.keys():
         names = [name.lstrip(':') for name, _ in attrs]

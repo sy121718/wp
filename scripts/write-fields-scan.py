@@ -658,8 +658,8 @@ class FormParser(HTMLParser):
         if vals is not None and not hx_vals_fields(vals):
             uncertain.add('hx-vals')
         # table_shell.html 的行勾选默认提交 ids。动态禁用仍可能提交，只有明确禁用才排除。
-        if tag == 'td' and ('x-row-check' in attrs or 'x-row-check-for' in attrs):
-            external = 'x-row-check-for' in attrs
+        if tag == 'td' and 'x-row-check' in attrs:
+            external = 'form' in attrs or ':form' in attrs
             if self.row_selectable(attrs, external):
                 self.elements.append(element)  # 保留 td 的闭合边界，避免嵌套表格误弹出外层单元格。
                 name = attrs.get('name', 'ids')

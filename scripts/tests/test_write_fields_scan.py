@@ -407,7 +407,7 @@ class WriteFieldsScanTest(unittest.TestCase):
     def test_native_row_check_owner_and_selectable(self):
         form = '<form id="save" method="post" action="/save"><input x-csrf type="hidden">'
         row = '<td x-row-check :value="row.ID" :selectable="canBulk"></td>'
-        other = '<td x-row-check-for form="save" :value="row.ID"></td>'
+        other = '<td x-row-check form="save" :value="row.ID"></td>'
         contracts = {'POST /save': contract('ids')}
         self.assert_ok(contracts, {'list.html': form + row + '</form>'})
         self.assert_ok(contracts, {'list.html': form + '</form>' + other})
@@ -418,10 +418,22 @@ class WriteFieldsScanTest(unittest.TestCase):
                        '<x-row-check :value="row.ID" :selectable="true" />'):
             self.assert_bad(contracts, {'list.html': form + markup + '</form>'}, 'ids')
 
+    def test_external_row_checkbox_supplies_included_ids(self):
+        source = '<form id="inbox"></form>'
+        table = ('<table x-table :selectable="canBulk" check-form="inbox"><tr>'
+                 '<td x-row-check form="inbox" name="ids" :value="row.ID"></td></tr></table>')
+        submit = '<form method="post" action="/remove" data-write-include="inbox:ids"></form>'
+        contracts = {'POST /remove': contract('ids')}
+        self.assert_ok(contracts, {'list.html': source + table + submit})
+        for invalid in (table.replace('x-row-check ', 'x-row-check-for '),
+                        table.replace(' form="inbox"', ' form="elsewhere"'),
+                        table.replace(':selectable="canBulk"', ':selectable="false"')):
+            self.assert_bad(contracts, {'list.html': source + invalid + submit}, 'data-write-include')
+
     def test_row_checkbox_name_and_disabled(self):
         form = '<form id="save" method="post" action="/save">'
         row = '<td x-row-check :value="row.Path" name="paths" selectable></td>'
-        external = '<td x-row-check-for :value="row.Path" name="paths" form="save"></td>'
+        external = '<td x-row-check :value="row.Path" name="paths" form="save"></td>'
         contracts = {'POST /save': contract('paths')}
         for page in (form + row + '</form>', form + '</form>' + external):
             for flags in ('', 'disabled="false"', ':disabled="row.Locked"', ':disabled="false"'):
@@ -440,7 +452,7 @@ class WriteFieldsScanTest(unittest.TestCase):
         contracts = {'POST /save': contract('ids')}
         form = '<form id="save" method="post" action="/save">'
         row = '<td x-row-check :value="row.ID"></td>'
-        other = '<td x-row-check-for form="save" :value="row.ID"></td>'
+        other = '<td x-row-check form="save" :value="row.ID"></td>'
 
         def table(flags, *rows):
             body = ''.join(f'<tr x-for="row in .Rows">{cells}<td>内容</td></tr>' for cells in rows)
@@ -468,7 +480,7 @@ class WriteFieldsScanTest(unittest.TestCase):
                        table(dynamic, '<td>' + table(disabled, row) + '</td>')):
             self.assert_bad(contracts, {'list.html': form + markup + '</form>'}, 'ids')
         for markup in (table(disabled, other), table(dynamic, wrong_owner),
-                       table(dynamic, other.replace('x-row-check-for', 'x-row-check-for :selectable="false"'))):
+                       table(dynamic, other.replace('x-row-check', 'x-row-check :selectable="false"'))):
             self.assert_bad(contracts, {'list.html': form + '</form>' + markup}, 'ids')
 
     def test_shell_parameters_are_checked_at_each_call(self):

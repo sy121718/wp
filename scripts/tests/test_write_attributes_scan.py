@@ -140,7 +140,8 @@ class AttributeTest(unittest.TestCase):
     def test_native_csrf_and_row_hosts(self):
         self.assert_ok('input', '<input x-csrf type="hidden">')
         self.assert_ok('td', '<td x-row-check :value="row.ID" :selectable="canBulk">')
-        self.assert_ok('td', '<td x-row-check-for :value="row.ID" form="external">')
+        self.assert_ok('td', '<td x-row-check :value="row.ID" form="external">')
+        self.assert_bad('td', '<td x-row-check-for :value="row.ID" form="external">', 'E8')
         for kind, tag in [('x-csrf', '<x-csrf />'), ('input', '<input x-csrf>'),
                           ('input', '<input x-csrf type="text">'), ('div', '<div x-csrf type="hidden">'),
                           ('x-row-check', '<x-row-check :value="row.ID" />'),
