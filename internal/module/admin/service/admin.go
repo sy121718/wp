@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"go_wp/pkg/pagination"
-	"net/http"
 	"sort"
 	"strconv"
 	"strings"
@@ -22,7 +21,6 @@ import (
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/crypto"
 	"go_wp/pkg/database"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
@@ -485,14 +483,7 @@ func (s *Service) AdminLogin(ctx context.Context, req *admindto.AdminLoginReq, c
 
 	if entity.IsLocked() {
 		logger.Scene("admin").With("username", req.Username).With("reason", "账号已锁定").Warn("登录失败")
-
-		// 423 Locked 是这条错误自己的事实：账号存在、凭证也许没错，只是此刻被锁住。
-		// 用 fmt.Errorf("%w|%s", adminenums.Err(...), ...) 保留错误事实、HTTP 状态与锁定时长。
-		return nil, facing.WithStatus(
-			fmt.Errorf("%w|%s", adminenums.Err(adminenums.ErrAccountLocked),
-				time.Until(*entity.LockedUntilTime).Round(time.Minute).String()),
-			http.StatusLocked,
-		)
+		return nil, adminenums.AccountLocked(time.Until(*entity.LockedUntilTime).Round(time.Minute))
 	}
 
 	if !entity.IsActive() {

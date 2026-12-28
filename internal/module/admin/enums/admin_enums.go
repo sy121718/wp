@@ -2,6 +2,7 @@ package adminenums
 
 import (
 	"net/http"
+	"time"
 
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
@@ -124,6 +125,11 @@ const (
 	DevLoginSessionFailed = "devSessionFail"
 	DevLoginCSRFFailed    = "devCsrfFailed"
 )
+
+// AccountLocked 把剩余时间作为消息参数交给统一出口，保留账号锁定的错误身份。
+func AccountLocked(remaining time.Duration) error {
+	return facing.WithStatus(facing.New(ErrAccountLocked+"|"+remaining.String()), http.StatusLocked)
+}
 
 func Err(key string) error {
 	err := facing.New(key)
