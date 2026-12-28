@@ -2,7 +2,6 @@ package aimodel
 
 import (
 	"context"
-	"fmt"
 
 	"gorm.io/gorm"
 )
@@ -37,7 +36,7 @@ func (m *Model) ExpertsTx(tx *gorm.DB, k MemoryScope, limit int) ([]ExpertFields
 
 // LockExpertsTx 串行化同范围的新建与触发词修改，包括第一条记录尚不存在的情况。
 func (m *Model) LockExpertsTx(tx *gorm.DB, k MemoryScope) error {
-	return tx.Exec("SELECT pg_advisory_xact_lock(hashtext('ai_expert'), hashtext(?))", fmt.Sprintf("%d:%s:%s", k.OwnerID, k.ProjectID, k.SiteID)).Error
+	return lockUserScopeTx(tx, "ai_expert", k.OwnerID, k.ProjectID, k.SiteID)
 }
 
 func (m *Model) CreateExpertTx(tx *gorm.DB, k MemoryScope, row ExpertFields) error {

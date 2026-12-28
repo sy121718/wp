@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/enums"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/utils"
 )
 
 var (
@@ -101,9 +102,9 @@ func startableSignal(s OperationSignal) bool { return successfulSignal(s) && s.A
 func operationWindow(s OperationSignal) bool { return s.Source == "orders" || s.Source == "analytics" }
 
 func operationPeriod(s OperationSignal) (time.Time, time.Time, bool) {
-	start, e := time.Parse(time.DateOnly, s.From)
-	end, e2 := time.Parse(time.DateOnly, s.To)
-	return start, end, e == nil && e2 == nil && !end.Before(start) && end.Sub(start) <= 31*24*time.Hour
+	start, end, err := utils.ParseDateRangeUTC(s.From, s.To)
+	return start, end, err == nil && len(s.From) == len(time.DateOnly) && len(s.To) == len(time.DateOnly) &&
+		!end.Before(start) && end.Sub(start) <= 31*24*time.Hour
 }
 func recheckAfter(s OperationSignal, handled *time.Time) *time.Time {
 	if handled == nil || !operationWindow(s) {

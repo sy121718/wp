@@ -143,3 +143,22 @@ func TestOperationContributionScopes(t *testing.T) {
 		t.Fatalf("归因或权限范围错误 %+v", got)
 	}
 }
+
+func TestOperationPeriodRequiresCanonicalUTCDate(t *testing.T) {
+	for _, tc := range []struct {
+		from, to string
+		valid    bool
+	}{
+		{"2024-02-29", "2024-03-31", true},
+		{"2024-02-29", "2024-04-01", false},
+		{"2025-02-29", "2025-03-01", false},
+		{"2026-01-02", "2026-01-01", false},
+		{" 2026-01-01", "2026-01-02", false},
+		{"2026-01-01", "2026-01-02 ", false},
+	} {
+		start, end, ok := operationPeriod(OperationSignal{From: tc.from, To: tc.to})
+		if ok != tc.valid || ok && (start.Location() != time.UTC || end.Location() != time.UTC) {
+			t.Errorf("日期区间 %q 至 %q 结果异常 %v %v %v", tc.from, tc.to, start, end, ok)
+		}
+	}
+}

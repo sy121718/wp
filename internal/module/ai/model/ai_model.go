@@ -11,6 +11,15 @@ import (
 	"gorm.io/gorm"
 )
 
+// lockUserScopeTx 锁定逻辑范围，在首条记录落库前即可互斥，事务结束时自动释放。
+// 用集合函数作为单行来源，不依赖已有业务行，也不扩大到同工程的其他用户或站点。
+func lockUserScopeTx(tx *gorm.DB, domain string, owner int64, project, site string) error {
+	key := fmt.Sprintf("%d:%s:%s", owner, project, site)
+	var acquired int
+	return tx.Table("pg_advisory_xact_lock(hashtext(?), hashtext(?)) AS scope_lock", domain, key).
+		Select("1").Row().Scan(&acquired)
+}
+
 type JSONMap map[string]any
 
 func (m JSONMap) Value() (driver.Value, error) {

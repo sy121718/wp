@@ -7,6 +7,7 @@ import (
 	"time"
 
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/utils"
 )
 
 // 工作流只消费网关授权后的统计值。即使后端增加订单明细、来源地址、抓取记录等字段，
@@ -169,8 +170,8 @@ func (w *teamMetricWindow) project(source string, scope overviewScope, res ToolR
 		if len(sales.Points) == 0 {
 			return empty
 		}
-		start, err := time.Parse(time.DateOnly, w.From)
-		if err != nil || len(sales.Points) != 7 {
+		start, err := utils.ParseDateOnlyUTC(w.From)
+		if err != nil || len(w.From) != len(time.DateOnly) || len(sales.Points) != 7 {
 			return failed
 		}
 		type orderDay struct {
@@ -209,7 +210,7 @@ func (w *teamMetricWindow) project(source string, scope overviewScope, res ToolR
 		var total int64
 		seen := make(map[string]bool)
 		for _, d := range visits.Daily {
-			if _, err := time.Parse(time.DateOnly, d.Day); err != nil || d.Day < w.From || d.Day > w.To || seen[d.Day] || d.Views == nil || d.Visitors == nil || *d.Views < 0 || *d.Visitors < 0 || *d.Visitors > *d.Views || total > math.MaxInt64-*d.Views {
+			if _, err := utils.ParseDateOnlyUTC(d.Day); err != nil || len(d.Day) != len(time.DateOnly) || d.Day < w.From || d.Day > w.To || seen[d.Day] || d.Views == nil || d.Visitors == nil || *d.Views < 0 || *d.Visitors < 0 || *d.Visitors > *d.Views || total > math.MaxInt64-*d.Views {
 				return failed
 			}
 			seen[d.Day] = true

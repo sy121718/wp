@@ -1,7 +1,6 @@
 package aimodel
 
 import (
-	"fmt"
 	"time"
 
 	json "go_wp/pkg/jsonx"
@@ -101,7 +100,7 @@ func OperationOutcomesTx(tx *gorm.DB, k ToolScope) ([]OperationOutcome, error) {
 
 // 串行化同一用户和范围内的主动检测，覆盖尚未存在行动行时的并发首次触发。
 func LockOperationScopeTx(tx *gorm.DB, k ToolScope) error {
-	return tx.Exec("SELECT pg_advisory_xact_lock(hashtext('ai_operation'), hashtext(?))", fmt.Sprintf("%d:%s:%s", k.OwnerID, k.ProjectID, k.SiteID)).Error
+	return lockUserScopeTx(tx, "ai_operation", k.OwnerID, k.ProjectID, k.SiteID)
 }
 
 func LockOperationsTx(tx *gorm.DB, k ToolScope) ([]Operation, error) {
@@ -127,20 +126,32 @@ type OperationObservation struct {
 	NoticeData json.RawMessage `json:"notice_data,omitempty"`
 }
 
+// observationRecords 将整批观测作为参数化的 FROM 数据源，保持单语句校验版本和写入。
+type observationRecords struct{ clause.Expr }
+
+func (observationRecords) Name() string                   { return "FROM" }
+func (r observationRecords) MergeClause(c *clause.Clause) { c.Expression = r.Expr }
+
 // 普通观测不覆盖已读标记、现有快照或报告。新提醒更换独立标识，不改变行动版本。
 func ObserveOperationsTx(tx *gorm.DB, k ToolScope, started time.Time, rows []OperationObservation) (int64, error) {
+	if len(rows) == 0 {
+		return 0, nil
+	}
 	raw, err := json.Marshal(rows)
 	if err != nil {
 		return 0, err
 	}
-	q := tx.Exec(`UPDATE ai_operation AS a
- SET observed_at = ?, recovered = r.recovered,
-     notice_id = COALESCE(r.notice_id, a.notice_id),
-     notice_data = COALESCE(r.notice_data, a.notice_data),
-     notice_read = CASE WHEN r.notice_id IS NULL THEN a.notice_read ELSE false END,
-     notice_task_id = CASE WHEN r.notice_id IS NULL THEN a.notice_task_id ELSE NULL END
- FROM jsonb_to_recordset(?::jsonb) AS r(id uuid, version bigint,recovered boolean,notice_id uuid,notice_data jsonb)
- WHERE a.id=r.id AND a.version=r.version AND a.owner_id=? AND a.project_id=? AND a.site_id=? AND a.is_current`, started, string(raw), k.OwnerID, k.ProjectID, k.SiteID)
+	source := observationRecords{gorm.Expr("jsonb_to_recordset(?::jsonb) AS r(id uuid, version bigint, recovered boolean, notice_id uuid, notice_data jsonb)", string(raw))}
+	q := operations(tx, k).Clauses(source).
+		Where("ai_operation.id=r.id AND ai_operation.version=r.version").
+		UpdateColumns(map[string]any{
+			"observed_at":    started,
+			"recovered":      gorm.Expr("r.recovered"),
+			"notice_id":      gorm.Expr("COALESCE(r.notice_id, ai_operation.notice_id)"),
+			"notice_data":    gorm.Expr("COALESCE(r.notice_data, ai_operation.notice_data)"),
+			"notice_read":    gorm.Expr("CASE WHEN r.notice_id IS NULL THEN ai_operation.notice_read ELSE false END"),
+			"notice_task_id": gorm.Expr("CASE WHEN r.notice_id IS NULL THEN ai_operation.notice_task_id ELSE NULL END"),
+		})
 	return q.RowsAffected, q.Error
 }
 

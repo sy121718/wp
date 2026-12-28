@@ -9,6 +9,7 @@ import (
 
 	aienums "go_wp/internal/module/ai/enums"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/utils"
 )
 
 const (
@@ -310,7 +311,7 @@ func (s *OperationSignal) fromIndex(res ToolRunResult, project, today string) {
 		s.Status, s.Advice = "empty", "collectIndex"
 		return
 	}
-	if _, err := time.Parse(time.DateOnly, i.ReportDate); err != nil || i.ReportDate > today || i.Indexed == nil || i.NotIndexed == nil || i.Total == nil ||
+	if _, err := utils.ParseDateOnlyUTC(i.ReportDate); err != nil || len(i.ReportDate) != len(time.DateOnly) || i.ReportDate > today || i.Indexed == nil || i.NotIndexed == nil || i.Total == nil ||
 		*i.Indexed < 0 || *i.NotIndexed < 0 || *i.Indexed > *i.Total || *i.NotIndexed != *i.Total-*i.Indexed {
 		return
 	}
