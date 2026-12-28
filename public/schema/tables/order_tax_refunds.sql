@@ -3,5 +3,3 @@ CREATE TABLE public.order_tax_refunds (id uuid PRIMARY KEY,project_id uuid NOT N
 ALTER TABLE public.order_tax_refunds ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.order_tax_refunds FORCE ROW LEVEL SECURITY;
 CREATE POLICY project_isolation ON public.order_tax_refunds USING (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK (project_id = NULLIF(current_setting('app.project_id',true),'')::uuid);
--- @phase idx
-CREATE INDEX idx_order_tax_refunds_project ON public.order_tax_refunds(project_id);

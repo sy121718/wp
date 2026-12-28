@@ -4,5 +4,3 @@ CREATE TABLE public.affiliate_visitors (project_id uuid NOT NULL, site_id uuid N
 ALTER TABLE public.affiliate_visitors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.affiliate_visitors FORCE ROW LEVEL SECURITY;
 CREATE POLICY project_isolation ON public.affiliate_visitors USING(project_id=NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK(project_id=NULLIF(current_setting('app.project_id',true),'')::uuid);
--- @phase idx
-CREATE INDEX affiliate_visitors_scope ON public.affiliate_visitors(project_id,site_id);
