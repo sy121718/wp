@@ -48,11 +48,6 @@ type MailAccountSaveForm struct {
 	WebhookKey     string  `form:"webhook_key"`
 }
 
-type MailAccountTestForm struct {
-	ID      string `form:"id"`
-	ToEmail string `form:"to_email"`
-}
-
 type MailTemplateSaveForm struct {
 	TemplateKey string `form:"template_key"`
 	Locale      string `form:"locale"`

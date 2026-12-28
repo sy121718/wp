@@ -243,6 +243,20 @@ func (m *MailModel) DefaultAccount(ctx context.Context, purpose string) (e *Mail
 	return e, err
 }
 
+// RecordAccountCheck 只更新本次投递检测结果，账号已删除时不能假报记录成功。
+func (m *MailModel) RecordAccountCheck(ctx context.Context, id uint64, at time.Time, failure *string) error {
+	result := m.tx(ctx).Model(&MailAccountEntity{}).Where("id = ?", id).Updates(map[string]any{
+		"last_check_at": at, "last_check_error": failure, "update_time": at,
+	})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
 func (m *MailModel) UpdateAccountFields(ctx context.Context, id uint64, fields map[string]any) (err error) {
 	if len(fields) == 0 {
 		return nil

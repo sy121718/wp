@@ -1,6 +1,6 @@
 {* @route GET /admin/mail/account/test-form *}
 <form x-drawer method="post" id="account-test" action="/admin/mail/account/test" dirty-guard :reload="false" close=""
       t:save-label="mlAccActionTest|测试发送" t:cancel-label="uiActionCancel|取消">
-    <input type="hidden" name="id" :value=".ID">
-    <input x-field t:label="mlAccPhRcpt|收件人" class="form-input" id="acc-test-recipient" type="email" name="to_email" placeholder="you@example.com" required>
+    <input type="hidden" name="accountId" :value=".ID">
+    <input x-field t:label="mlAccPhRcpt|收件人" class="form-input" id="acc-test-recipient" type="email" name="toEmail" maxlength="254" placeholder="you@example.com" required>
 </form>

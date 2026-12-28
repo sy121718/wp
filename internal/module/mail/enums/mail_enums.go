@@ -17,6 +17,7 @@ const (
 )
 
 const (
+	ErrTestLog          = "ErrMlTestLog"
 	ErrInvalidParam     = "ErrMlBadParam"
 	ErrAccountNotFound  = "ErrMlAccMissing"
 	ErrTemplateNotFound = "ErrMlTplMissing"
@@ -120,6 +121,7 @@ var errStatuses = map[string]int{
 	ErrCipherSecretMissing: http.StatusInternalServerError,
 	ErrCipherUnavailable:   http.StatusInternalServerError,
 	ErrInternal:            http.StatusInternalServerError,
+	ErrTestLog:             http.StatusInternalServerError,
 
 	ErrNoSiteBaseURL:              http.StatusConflict,
 	ErrUnsubscribeOneClickMissing: http.StatusBadRequest,

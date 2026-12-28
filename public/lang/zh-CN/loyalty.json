@@ -10,6 +10,13 @@
       "remark": ""
     },
     {
+      "key": "bnfNoFeature",
+      "value": "当前没有可用站点。请检查工程和站点是否都已启用此功能。",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
       "key": "bnfNoRecords",
       "value": "暂无记录。",
       "scope": "site_ui",

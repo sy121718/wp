@@ -29,8 +29,7 @@ type SaveAccountReq struct {
 }
 
 type TestSendReq struct {
-	AccountID  uint64 `form:"accountId" json:"accountId"`
-	ToEmail    string `form:"toEmail" json:"toEmail"`
-	OperatorID uint64 `form:"-" json:"-"`
-	Lang       string `form:"-" json:"-"`
+	AccountID uint64 `form:"accountId" json:"accountId" binding:"required"`
+	ToEmail   string `form:"toEmail" json:"toEmail" binding:"required,email,max=254"`
+	Lang      string `form:"-" json:"-"`
 }

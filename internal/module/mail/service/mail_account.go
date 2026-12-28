@@ -303,25 +303,18 @@ func (s *Service) TestSend(ctx context.Context, req *maildto.TestSendReq) (res *
 		return nil, err
 	}
 	_, sendErr := sender.Send(ctx, message)
-	res = &maildto.TestSendResp{To: to}
+	res = &maildto.TestSendResp{To: to, OK: sendErr == nil}
+	var failure *string
 	if sendErr != nil {
-		kind, msg := describeSendError(sendErr)
-		res.OK = false
-		res.ErrorKind = kind
-		res.Error = msg
-		_ = s.m.UpdateAccountFields(ctx, account.ID, map[string]any{
-			"last_check_at":    now,
-			"last_check_error": msg,
-			"update_time":      now,
-		})
-		return res, nil
+		res.ErrorKind, res.Error = describeSendError(sendErr)
+		failure = &res.Error
 	}
-	res.OK = true
-	_ = s.m.UpdateAccountFields(ctx, account.ID, map[string]any{
-		"last_check_at":    now,
-		"last_check_error": nil,
-		"update_time":      now,
-	})
+	if recordErr := s.m.RecordAccountCheck(ctx, account.ID, now, failure); recordErr != nil {
+		if sendErr != nil {
+			return nil, errors.Join(mailenums.TestSendFailure(res.ErrorKind), sendErr, recordErr)
+		}
+		return nil, errors.Join(mailenums.Err(mailenums.ErrTestLog), recordErr)
+	}
 	return res, nil
 }
 

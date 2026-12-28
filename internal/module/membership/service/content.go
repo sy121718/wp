@@ -80,21 +80,25 @@ func (s *Service) ContentCatalog(ctx context.Context, req *membershipdto.Content
 	if !slices.ContainsFunc(sites, func(r projectcontract.SiteResp) bool { return r.ID == site && r.ProjectID == p }) {
 		return nil, membershipenums.Err(membershipenums.ErrNotFound)
 	}
-	out.Tiers, err = s.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: p})
+	tierRows, err := s.model.ListTiers(ctx, p)
 	if err != nil {
 		return nil, err
 	}
-	out.Products, err = s.products.ListAllBasic(ctx, p)
+	productRows, err := s.products.ListAllBasic(ctx, p)
 	if err != nil {
 		return nil, err
 	}
-	tiers := map[int64]string{}
-	products := map[string]string{}
-	for _, t := range out.Tiers {
-		tiers[t.ID] = t.Name
+	tiers := make(map[int64]membershipdto.ContentAudience, len(tierRows))
+	products := make(map[string]membershipdto.ContentAudience, len(productRows))
+	for _, t := range tierRows {
+		a := membershipdto.ContentAudience{Audience: "tier:" + strconv.FormatInt(t.ID, 10), Name: t.Name}
+		tiers[t.ID] = a
+		out.Tiers = append(out.Tiers, a)
 	}
-	for _, v := range out.Products {
-		products[v.ID] = v.Name
+	for _, v := range productRows {
+		a := membershipdto.ContentAudience{Audience: "product:" + v.ID, Name: v.Name, SKUCode: v.SKUCode}
+		products[v.ID] = a
+		out.Products = append(out.Products, a)
 	}
 	rows, pg, err := s.contentRows(ctx, p, site, req.Page, false)
 	if err != nil {
@@ -104,10 +108,10 @@ func (s *Service) ContentCatalog(ctx context.Context, req *membershipdto.Content
 	for _, r := range rows {
 		v := membershipdto.ContentSummary{ID: r.ID, Title: r.Title, DelayDays: r.DelayDays, ValidDays: r.ValidDays, Enabled: r.Enabled}
 		if r.TierID != nil {
-			v.TierName = tiers[*r.TierID]
+			v.TierName = tiers[*r.TierID].Name
 		}
 		if r.ProductID != nil {
-			v.ProductName = products[*r.ProductID]
+			v.ProductName = products[*r.ProductID].Name
 		}
 		out.Contents = append(out.Contents, v)
 	}
@@ -119,13 +123,9 @@ func (s *Service) ContentCatalog(ctx context.Context, req *membershipdto.Content
 		}
 		var audience string
 		if r.ProductID != nil {
-			if _, ok := products[*r.ProductID]; ok {
-				audience = "product:" + *r.ProductID
-			}
+			audience = products[*r.ProductID].Audience
 		} else if r.TierID != nil {
-			if _, ok := tiers[*r.TierID]; ok {
-				audience = "tier:" + strconv.FormatInt(*r.TierID, 10)
-			}
+			audience = tiers[*r.TierID].Audience
 		}
 		if audience == "" {
 			audience = "unchanged"

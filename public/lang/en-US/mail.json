@@ -387,6 +387,14 @@
       "remark": ""
     },
     {
+      "key": "ErrMlTestLog",
+      "value": "The test email was sent, but the account check could not be saved. Do not resend.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "ErrMlTplMissing",
       "value": "Email template not found",
       "scope": "response",

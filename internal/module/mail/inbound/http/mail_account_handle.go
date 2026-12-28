@@ -133,16 +133,13 @@ func (h *Handle) MailAccountTestForm(c *web.Ctx) (any, error) {
 
 // MailAccountTest 发送测试邮件。
 func (h *Handle) MailAccountTest(c *web.Ctx) error {
-	form, err := binding.Form[maildto.MailAccountTestForm](c)
+	form, err := binding.Form[maildto.TestSendReq](c)
 	if err != nil {
 		return err
 	}
 
-	res, err := h.svc.TestSend(c.Context(), &maildto.TestSendReq{
-		AccountID: mailIDOfText(form.ID),
-		ToEmail:   form.ToEmail,
-		Lang:      response.RequestLanguage(c),
-	})
+	form.Lang = response.RequestLanguage(c)
+	res, err := h.svc.TestSend(c.Context(), form)
 	if err != nil {
 		return err
 	}

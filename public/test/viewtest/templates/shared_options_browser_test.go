@@ -100,7 +100,7 @@ func TestSharedOptionsBrowser(t *testing.T) {
 func TestMailAccountRowActionsBrowser(t *testing.T) {
 	data := groupDData(map[string]any{"Accounts": []maildto.AccountItem{{ID: 11, Name: "A", CanSetDefault: true}, {ID: 22, Name: "B", CanSetDefault: true, CanResume: true}}})
 	content := renderAdminEmptyProbe(t, "admin/mail/mail", data)
-	if strings.Contains(content, "to_email") || strings.Count(content, `id="account-default"`) != 1 {
+	if strings.Contains(content, "toEmail") || strings.Count(content, `id="account-default"`) != 1 {
 		t.Fatal("测试发送表单不应预加载，默认账号操作只应有一个表单")
 	}
 	drawer := renderAdminEmptyProbe(t, "admin/mail/drawers/mail_account_test", groupDData(map[string]any{"ID": 22}))
@@ -133,10 +133,10 @@ func TestMailAccountRowActionsBrowser(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("行操作归属错误：%v", err)
 	}
-	if err := s.WaitFor(`!!document.querySelector('[data-drawer] form[action="/admin/mail/account/test"] input[name="to_email"]')`, 5*time.Second); err != nil {
+	if err := s.WaitFor(`!!document.querySelector('[data-drawer] form[action="/admin/mail/account/test"] input[name="toEmail"]')`, 5*time.Second); err != nil {
 		t.Fatal(err)
 	}
-	ok, err = browser.Eval[bool](s, `(()=>{const f=document.getElementById('account-test');return new FormData(f).get('id')==='22'&&!f.hasAttribute('data-write-reload')&&!f.hasAttribute('data-write-close')})()`)
+	ok, err = browser.Eval[bool](s, `(()=>{const f=document.getElementById('account-test');return new FormData(f).get('accountId')==='22'&&!f.hasAttribute('data-write-reload')&&!f.hasAttribute('data-write-close')})()`)
 	if err != nil || !ok {
 		t.Fatalf("测试抽屉应保持账号及就地回执：%v", err)
 	}

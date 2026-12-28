@@ -6,7 +6,7 @@
 {{item := .Current}}
 <div class="stack">
     <div class="action-row">
-        <form class="filter-fields" method="get" action="/admin/membership/content">
+        <form x-if="len(.Projects)>1" class="filter-fields" method="get" action="/admin/membership/content">
             {{yield projectFilter(id="library-project", projects=.Projects, selected=.ProjectID, name="projectId", label=t("bnfProject","工程"))}}
             <button type="submit" class="btn" t="bnfChoose">选择</button>
         </form>
@@ -20,7 +20,7 @@
         <a x-can class="btn btn-ghost" :href='queryURL("/admin/membership","project",.ProjectID)' t="mbrTtl">会员等级与权益</a>
     </div>
     {{if .SiteID == ""}}
-    <div x-empty><p t="bnfNoSite">请先为该工程建立站点。</p></div>
+    <div x-empty><p t="bnfNoFeature">当前没有可用站点。请检查工程和站点是否都已启用此功能。</p></div>
     {{else}}
     <section x-list-card>
         <template x-slot="actions">
@@ -76,16 +76,16 @@
                     <option value="" t="mbrDocPick">选择一个等级或商品</option>
                     <option x-if='item.Audience=="unchanged"' value="unchanged" t="mbrDocMissing">原条件已移除，请重新选择</option>
                     <optgroup t:label="mbrDocTier|指定会员等级">
-                        <option x-for="tier in .Tiers" :value='sprintf("tier:%s",tier.ID)'>{{tier.Name}}</option>
+                        <option x-for="tier in .Tiers" :value="tier.Audience">{{tier.Name}}</option>
                     </optgroup>
                     <optgroup t:label="mbrDocProduct|购买指定商品">
-                        <option x-for="product in .Products" :value='sprintf("product:%s",product.ID)'>{{product.Name}} {{product.SKUCode}}</option>
+                        <option x-for="product in .Products" :value="product.Audience">{{product.Name}} {{product.SKUCode}}</option>
                     </optgroup>
                 </select>
                 <input x-field id="library-delay" class="form-input" name="delayDays" type="number" min="0" max="36500" :value="item.DelayDays" t:label="mbrDocDelay|延后开放天数" required t:help="mbrDelayHint|从获得该等级或支付订单时起算，0 表示立即开放。">
                 <input x-field id="library-period" class="form-input" name="validDays" type="number" min="0" max="36500" :value="item.ValidDays" t:label="mbrDocPeriod|开放后有效天数" required t:help="mbrPeriodHint|0 表示资格有效期间均可阅读。等级变更或过期后失效。购买资格限本站登录下单，订单取消或发生任何退款（含部分退款）后，该笔订单不再授权。">
                 <textarea x-field wide class="form-textarea" id="library-body" name="body" rows="7" required maxlength="30000" t:label="mbrDocBody|专享正文（纯文本）">{{item.Body}}</textarea>
-                <label class="checkbox"><input type="checkbox" name="enabled" value="1" :checked="item.Enabled"><span t="mbrDocEnable">在本站会员专区开放</span></label>
+                <input x-field wide type="checkbox" name="enabled" value="1" :checked="item.Enabled" t:label="mbrDocEnable|在本站会员专区开放">
             </div>
             <div x-form-actions :allowed="canSave" t:save-label="mbrDocSave|保存内容"></div>
         </form>

@@ -25,6 +25,20 @@ func TestMemberLibraryPurchaseAndRevocationPG(t *testing.T) {
 	growthCheck(t, f.db.Table("order_items").Where("variant_id=?", v).Limit(1).Pluck("product_id", &product).Error)
 	req := membershipdto.ContentSaveReq{ID: uuid.NewString(), ProjectID: f.projectID, SiteID: site, Title: "组装课程", Body: "本期教程", Audience: "product:" + product, Enabled: true, ValidDays: 3}
 	growthCheck(t, svc.SaveContent(ctx, &req))
+	projects, err := f.projects.List(ctx)
+	growthCheck(t, err)
+	catalog, err := svc.ContentCatalog(ctx, &membershipdto.ContentQuery{ProjectID: f.projectID, SiteID: site, Edit: req.ID}, projects)
+	growthCheck(t, err)
+	matched := false
+	for _, v := range catalog.Products {
+		if v.Audience == req.Audience {
+			matched = true
+			break
+		}
+	}
+	if !matched || catalog.Current.Audience != req.Audience || len(catalog.Contents) != 1 || catalog.Contents[0].ProductName == "" {
+		t.Fatal("商品阅读资格选项、目录和正文回显不一致")
+	}
 	if svc.SaveContent(ctx, &req) == nil {
 		t.Fatal("重放创建不能覆盖原稿")
 	}

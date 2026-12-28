@@ -387,6 +387,14 @@
       "remark": ""
     },
     {
+      "key": "ErrMlTestLog",
+      "value": "测试邮件已发出，但账号检测结果未保存。请勿重复发送。",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "ErrMlTplMissing",
       "value": "邮件模板不存在",
       "scope": "response",

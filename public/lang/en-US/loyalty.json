@@ -10,6 +10,13 @@
       "remark": ""
     },
     {
+      "key": "bnfNoFeature",
+      "value": "No site is available. Check that the feature is enabled for both the project and the site.",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
       "key": "bnfNoRecords",
       "value": "No records yet.",
       "scope": "site_ui",
