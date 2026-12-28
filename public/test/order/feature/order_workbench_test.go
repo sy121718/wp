@@ -191,12 +191,33 @@ func TestWorkbenchWithoutSelectedProjectDoesNotLoadOrders(t *testing.T) {
 	}
 }
 
+// 概览和批量完结需要路由反查与视图授权，沿用本用例的 Casbin 策略。
+func installWorkbenchViewPorts(t *testing.T, e *web.Router) {
+	t.Helper()
+	previous, strict := viewjet.RoutePort()
+	viewjet.SetRoutePort(e.URL, false)
+	t.Cleanup(func() { viewjet.SetRoutePort(previous, strict) })
+	pageview.SetAdminPort(pageview.AdminPort{
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if method == "POST" && path == "/api/order/status" {
+				return &pageview.Resource{Title: "变更订单状态"}
+			}
+			return nil
+		},
+		CanAccess: func(c *web.Ctx, path, method string) bool {
+			ok, err := mw.EnforceForUser(mw.GetUserID(c), path, method)
+			return err == nil && ok
+		}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+}
+
 func TestWorkbenchCards(t *testing.T) {
 	f := newOrderFixture(t)
 	_, variant := f.addProduct(t, "卡片商品", 50, 20)
 	order := f.workbenchOrder(t, variant, true)
 	user := int64(1)
 	e := workbenchEngine(t, f, &user)
+	installWorkbenchViewPorts(t, e)
 	pid := "project=" + f.projectID
 	all := workbenchGet(t, e, "/admin/orders/overview?"+pid, 200)
 	for _, path := range []string{"/admin/orders/pending?", "/admin/returns?", "/admin/orders/completed?"} {
@@ -231,19 +252,8 @@ func TestOrderBulkFinishRequiresOwnPermission(t *testing.T) {
 	f.workbenchOrder(t, variant, true)
 	user := int64(1)
 	e := workbenchEngine(t, f, &user)
+	installWorkbenchViewPorts(t, e)
 	path := "/admin/orders?project=" + f.projectID
-	pageview.SetAdminPort(pageview.AdminPort{
-		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
-			if method == "POST" && path == "/api/order/status" {
-				return &pageview.Resource{Title: "变更订单状态"}
-			}
-			return nil
-		},
-		CanAccess: func(c *web.Ctx, path, method string) bool {
-			ok, err := mw.EnforceForUser(mw.GetUserID(c), path, method)
-			return err == nil && ok
-		}})
-	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	for _, granted := range []bool{true, false} {
 		if !granted {
 			if removed, err := casbin.GetEnforcer().RemovePolicy("1", "/admin/orders/bulk-finish", "POST", "order:bulk_finish"); err != nil || !removed {
