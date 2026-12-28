@@ -24,8 +24,6 @@ type PagesPageResp struct {
 	Sites    []projectcontract.SiteResp
 	Pages    []PageRowResp
 
-	Blueprints []BlueprintOption
-
 	ReceiptPending int64
 	ReceiptOldest  string
 

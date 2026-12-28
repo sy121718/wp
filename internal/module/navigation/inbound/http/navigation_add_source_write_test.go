@@ -50,7 +50,7 @@ func newNavigationAddSourceRouter(t *testing.T, svc navigationcontract.Navigatio
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.POST("/api/navigation/sources", NewHandle(svc, nil, nil).CreateFromSource)
+	engine.POST("/api/navigation/sources", NewHandle(svc).CreateFromSource)
 	return engine
 }
 

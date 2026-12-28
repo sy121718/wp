@@ -171,14 +171,11 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 			name: "admin/navigation/navigations",
 			data: map[string]any{
 				"SelectedProject": "p1", "Kind": "header",
-				"resource":      postResources("/api/navigation/delete"),
-				"canAccess":     func(string, ...string) bool { return true },
-				"Projects":      []map[string]any{{"ID": "p1", "Name": "官网"}},
-				"ParentOptions": []map[string]any{{"ID": "n1", "Title": "商品"}},
-				"SourceGroups": []map[string]any{{
-					"Title": "页面", "Type": "page",
-					"Items": []map[string]any{{"ID": "s1", "Label": "关于我们", "URL": ""}},
-				}},
+				"resource":       postResources("/api/navigation/delete"),
+				"canAccess":      func(string, ...string) bool { return true },
+				"Projects":       []map[string]any{{"ID": "p1", "Name": "官网"}},
+				"SelectedSiteID": "site-1",
+				"Sites":          []map[string]any{{"ID": "site-1", "Name": "主站", "Code": "main"}},
 				"Rows": []map[string]any{{
 					"ID": "n1", "Title": "关于我们", "Path": "/about", "Target": "self",
 					"TargetLabel": "当前窗口", "Indent": "0px", "Depth": 0, "First": true, "Last": true,

@@ -106,7 +106,7 @@ func (h *ProductHandle) ProductNewPage(c *web.Ctx) (any, error) {
 	sites := productservice.ReadProductSites(ctx, h.sites, h.targets, scope.ProjectID, "")
 	return web.Data{"Scope": scope, "WarehouseOptions": warehouses,
 		"DefaultProductStatus": productservice.NewProductStatus(ctx, h.svc, scope.ProjectID),
-		"Sites":                sites.Sites, "TargetSiteIDs": sites.TargetIDs, "TargetSites": sites.Targets,
+		"Sites":                sites.Sites, "TargetSites": sites.Targets,
 		"Attributes": attributes, "WarehouseSKUOptions": skus, "TemplateCatalog": templates}, nil
 }
 
@@ -153,19 +153,18 @@ func (h *ProductHandle) ProductEditPage(c *web.Ctx) (any, error) {
 	sites := productservice.ReadProductSites(ctx, h.sites, h.targets, scope.ProjectID, facts.Product.ID)
 	return productEditView{
 		EditPageResp: facts, Scope: scope, L10n: editFacts,
-		Sites: sites.Sites, TargetSites: sites.Targets, TargetSiteIDs: sites.TargetIDs,
+		Sites: sites.Sites, TargetSites: sites.Targets,
 		Launch: productservice.CheckProductLaunch(facts, sites, editFacts),
 	}, nil
 }
 
 type productEditView struct {
 	*productdto.EditPageResp
-	Scope         *productcontract.CatalogScope
-	Sites         []projectcontract.SiteResp
-	TargetSites   map[string]bool
-	TargetSiteIDs []string
-	Launch        productservice.ProductLaunch
-	L10n          l10ncontract.EditFacts
+	Scope       *productcontract.CatalogScope
+	Sites       []projectcontract.SiteResp
+	TargetSites map[string]bool
+	Launch      productservice.ProductLaunch
+	L10n        l10ncontract.EditFacts
 }
 
 func (h *ProductHandle) VariantForm(c *web.Ctx) (any, error) {

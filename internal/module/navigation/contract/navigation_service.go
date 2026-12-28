@@ -31,12 +31,10 @@ type EntitySource struct {
 }
 
 type SourceResolver interface {
-	ResolveSource(ctx context.Context, projectID, sourceType, sourceID string) (title, url string, err error)
-
 	// ResolveSources 按来源类型分组一次性批量解析导航树中引用的全部来源（消除逐节点 N+1）。
-	ResolveSources(ctx context.Context, projectID string, refs []SourceRef) (map[SourceRef]ResolvedSource, error)
+	ResolveSources(ctx context.Context, projectID, siteID string, refs []SourceRef) (map[SourceRef]ResolvedSource, error)
 
-	Candidates(ctx context.Context, projectID string) (groups []SourceGroup, err error)
+	Candidates(ctx context.Context, projectID, siteID string) (groups []SourceGroup, err error)
 }
 
 type SourceGroup struct {
@@ -75,9 +73,11 @@ type NavigationService interface {
 
 	Tree(ctx context.Context, projectID, kind string) (nodes []*navigationdto.NavigationNode, err error)
 
+	TreeBySite(ctx context.Context, projectID, siteID, kind string) (nodes []*navigationdto.NavigationNode, err error)
+
 	TreeByID(ctx context.Context, projectID, navigationID string) (nodes []*navigationdto.NavigationNode, err error)
 
-	SourceGroups(ctx context.Context, projectID string) (groups []SourceGroup, err error)
+	SourceGroups(ctx context.Context, projectID, siteID string) (groups []SourceGroup, err error)
 
 	SwapMove(ctx context.Context, req *navigationdto.SwapMoveReq) (res *navigationdto.SwapMoveResp, err error)
 

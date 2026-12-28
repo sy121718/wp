@@ -38,12 +38,11 @@
     </p>
 
         <section x-if="len(.Projects) > 0" x-list-filter>
-            <form class="filter-fields" method="get" action="/admin/pages" data-auto-filter>
-                {{if len(.Projects) > 1}}
+            <form x-if="len(.Projects) > 1" class="filter-fields" method="get" action="/admin/pages" data-auto-filter>
                 {{yield projectFilter(id="project-filter", projects=.Projects, selected=selectedProject, label=t("pgListFilterPrj", "站点工程"))}}
-                {{else}}
+            </form>
+            <form class="filter-fields" method="get" action="/admin/pages" data-auto-filter>
                 <input type="hidden" name="project" :value="selectedProject">
-                {{end}}
                 <select x-if="len(.Sites) > 0" x-field filter t:label="siteFilterLabel|站点" class="form-select" id="site-filter" name="siteId" :value="selectedSiteID">
                         <option value="" t="siteFilterAll">全部站点</option>
                         <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>

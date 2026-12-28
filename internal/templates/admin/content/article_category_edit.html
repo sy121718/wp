@@ -17,7 +17,6 @@
             <span class="page-sub"><code>{{f.Slug}}</code></span>
         </div>
         <div class="page-actions">
-            <a x-if='.Landing.InstanceID != "" && canAccess("/api/content/list", "GET")' class="btn btn-ghost" :href='queryURL("/admin/article-categories/preview", "projectId", pid, "id", f.ID, "siteId", .Landing.SelectedSiteID)' target="_blank" rel="noopener" t="taxPreview">预览前台</a>
             <a class="btn btn-ghost" :href="cancel">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>

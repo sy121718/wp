@@ -135,7 +135,7 @@
             <div class="article-visual-card">
                 <p class="text-mute" t="artVisualHint">当前文章正文已启用可视化区块排版，保留原富文本用于 SEO 与检索。</p>
                 <div class="action-row">
-                    <a class="btn btn-primary" href="{{ queryURL("/workbench", "block", bodyBlockID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID, "returnUrl", route("admin.content.edit", "projectId", form.ProjectID, "id", form.ID)) }}" t="artVisualEdit">打开可视化编辑器</a>
+                    <a x-can class="btn btn-primary" :href='queryURL("/workbench", "block", bodyBlockID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID, "returnUrl", route("admin.content.edit", "projectId", form.ProjectID, "id", form.ID))' t="artVisualEdit">打开可视化编辑器</a>
                     <button x-if="canBodyMode" type="submit" form="article-body-mode-rich-form" class="btn btn-ghost" t="artBackRichBtn">切回普通富文本</button>
                 </div>
             </div>

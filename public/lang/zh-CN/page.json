@@ -1891,7 +1891,7 @@
     },
     {
       "key": "pgStaleRebuilt",
-      "value": "已重建 {0} 个页面",
+      "value": "已提交 {0} 个页面的重建任务",
       "scope": "response",
       "httpCode": 200,
       "category": "page",

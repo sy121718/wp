@@ -10,8 +10,8 @@ import (
 // SourceKindProvider 是单一导航来源类型（如 page、article、product、block）的批量解析与候选枚举口。
 // 引擎层通过该中性端口聚合各业务/兄弟来源，不反向 import 具体模块。
 type SourceKindProvider interface {
-	ResolveBatch(ctx context.Context, projectID string, ids []string) (map[string]navigationcontract.ResolvedSource, error)
-	Candidates(ctx context.Context, projectID string) (navigationcontract.SourceGroup, error)
+	ResolveBatch(ctx context.Context, projectID, siteID string, ids []string) (map[string]navigationcontract.ResolvedSource, error)
+	Candidates(ctx context.Context, projectID, siteID string) (navigationcontract.SourceGroup, error)
 }
 
 // SourceRegistry 实现 navigationcontract.SourceResolver，按来源类型分组后一次性批量解析。
@@ -42,21 +42,8 @@ func (r *SourceRegistry) Register(kind string, p SourceKindProvider) {
 	r.providers[k] = p
 }
 
-func (r *SourceRegistry) ResolveSource(ctx context.Context, projectID, sourceType, sourceID string) (title, url string, err error) {
-	ref := navigationcontract.SourceRef{
-		Type: strings.TrimSpace(sourceType),
-		ID:   strings.TrimSpace(sourceID),
-	}
-	res, err := r.ResolveSources(ctx, projectID, []navigationcontract.SourceRef{ref})
-	if err != nil {
-		return "", "", err
-	}
-	hit := res[ref]
-	return hit.Title, hit.URL, nil
-}
-
 // ResolveSources 按来源类型分组一次性批量查齐所有菜单来源的标题与路径。
-func (r *SourceRegistry) ResolveSources(ctx context.Context, projectID string, refs []navigationcontract.SourceRef) (map[navigationcontract.SourceRef]navigationcontract.ResolvedSource, error) {
+func (r *SourceRegistry) ResolveSources(ctx context.Context, projectID, siteID string, refs []navigationcontract.SourceRef) (map[navigationcontract.SourceRef]navigationcontract.ResolvedSource, error) {
 	out := make(map[navigationcontract.SourceRef]navigationcontract.ResolvedSource, len(refs))
 	if r == nil || len(refs) == 0 {
 		return out, nil
@@ -81,9 +68,9 @@ func (r *SourceRegistry) ResolveSources(ctx context.Context, projectID string, r
 		if p == nil || len(ids) == 0 {
 			continue
 		}
-		resolved, err := p.ResolveBatch(ctx, projectID, ids)
+		resolved, err := p.ResolveBatch(ctx, projectID, siteID, ids)
 		if err != nil {
-			continue
+			return nil, err
 		}
 		for id, item := range resolved {
 			out[navigationcontract.SourceRef{Type: st, ID: id}] = item
@@ -92,7 +79,7 @@ func (r *SourceRegistry) ResolveSources(ctx context.Context, projectID string, r
 	return out, nil
 }
 
-func (r *SourceRegistry) Candidates(ctx context.Context, projectID string) ([]navigationcontract.SourceGroup, error) {
+func (r *SourceRegistry) Candidates(ctx context.Context, projectID, siteID string) ([]navigationcontract.SourceGroup, error) {
 	projectID = strings.TrimSpace(projectID)
 	if r == nil || projectID == "" {
 		return nil, nil
@@ -103,8 +90,11 @@ func (r *SourceRegistry) Candidates(ctx context.Context, projectID string) ([]na
 		if p == nil {
 			continue
 		}
-		g, err := p.Candidates(ctx, projectID)
-		if err != nil || len(g.Items) == 0 {
+		g, err := p.Candidates(ctx, projectID, siteID)
+		if err != nil {
+			return nil, err
+		}
+		if len(g.Items) == 0 {
 			continue
 		}
 		out = append(out, g)

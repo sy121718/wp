@@ -123,7 +123,7 @@ func setupNavigationAPI(api *web.Router, svc navigationcontract.NavigationServic
 		return
 	}
 	g := api.Group("/navigation").Scene(navigationErrScene)
-	handle := NewHandle(svc, nil, nil)
+	handle := NewHandle(svc)
 	g.POST("/create", handle.Create)
 	g.POST("/update", handle.Update)
 	g.POST("/move", handle.Move)
@@ -142,8 +142,7 @@ func setupNavigationPages(adminPages *web.Router, navigations navigationcontract
 		return
 	}
 	adminPages = adminPages.Scene(navigationErrScene)
-	pageHandle := NewHandle(navigations, projects, blocks)
-	pageHandle.sites = sites
+	pageHandle := NewPageHandle(navigations, projects, sites, blocks)
 	pageHandle.l10n = l10nEditor
 	adminPages.GET("/navigations",
 		mw.PageAuthz("/api/navigation/list"),

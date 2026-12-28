@@ -49,6 +49,9 @@ func stalePageResponse(t *testing.T, h *pagesAdminHandle, wantStatus int) *httpt
 func TestPagesStaleOverviewRendersWholeSiteList(t *testing.T) {
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(*web.Ctx, string, string) bool { return true },
+		Resource: func(_ *web.Ctx, path, _ string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "资源"}
+		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 
@@ -84,6 +87,7 @@ func TestPagesStaleOverviewRendersWholeSiteList(t *testing.T) {
 		"/workbench?id=pg1",
 		"清单只列了前 8 条",
 		"/admin/pages/stale/rebuild",
+		`name="all" value="1"`, `name="keyword"`,
 		"</html>",
 	} {
 		if !strings.Contains(body, want) {
@@ -141,5 +145,20 @@ func TestPagesStaleOverviewWithoutProjectsIsEmptyNotFailure(t *testing.T) {
 	}
 	if strings.Contains(body, "本次读不到") {
 		t.Error("「没有工程」被当成读取失败")
+	}
+}
+
+func TestPagesStaleReadOnlyHidesRebuild(t *testing.T) {
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, _ string, method string) bool { return method == "GET" },
+		Resource: func(_ *web.Ctx, path, _ string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "资源"}
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+	h, _ := staleOverviewHandle(t, twoProjects(), &pagedto.StalePageListResp{Total: 1, Pages: []pagedto.StalePageResp{{ID: "pg1", ProjectID: "p1", Path: "/read"}}}, nil)
+	body := renderStalePage(t, h).Body.String()
+	if !strings.Contains(body, "/read") || strings.Contains(body, "/admin/pages/stale/rebuild") {
+		t.Fatal("只读清单不可输出重建表单")
 	}
 }

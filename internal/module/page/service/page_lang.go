@@ -1027,7 +1027,7 @@ func (s *Service) UntranslatedPageLangs(ctx context.Context, projectID string) (
 		return nil, ErrInvalidParam
 	}
 
-	titles, err := s.model.ListPageTitles(ctx, pid)
+	titles, err := s.model.ListPageTitles(ctx, pid, "")
 	if err != nil {
 		return nil, err
 	}

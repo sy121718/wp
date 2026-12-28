@@ -62,6 +62,8 @@ type PresentationService interface {
 
 	Get(ctx context.Context, req *presentationdto.GetReq) (res *presentationdto.InstanceResp, err error)
 
+	NavigationPaths(ctx context.Context, projectID, siteID, entityType string) (map[string]string, error)
+
 	List(ctx context.Context, req *presentationdto.ListReq) (list []*presentationdto.InstanceResp, err error)
 
 	Delete(ctx context.Context, req *presentationdto.DeleteReq) (err error)

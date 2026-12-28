@@ -713,7 +713,7 @@ func (s *Service) TreeByID(ctx context.Context, projectID, navigationID string) 
 		return nil, navigationenums.Err(navigationenums.ErrNotFound)
 	}
 	nodes = []*navigationdto.NavigationNode{node}
-	s.resolveSourceTitles(ctx, projectID, nodes)
+	s.resolveSourceTitles(ctx, projectID, item.SiteID, nodes)
 	return nodes, nil
 }
 
@@ -742,7 +742,7 @@ func (s *Service) TreeBySite(ctx context.Context, projectID, siteID, kind string
 		return nil, err
 	}
 	nodes = buildTree(rows)
-	s.resolveSourceTitles(ctx, projectID, nodes)
+	s.resolveSourceTitles(ctx, projectID, siteID, nodes)
 	return nodes, nil
 }
 

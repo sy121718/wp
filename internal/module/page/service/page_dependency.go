@@ -102,7 +102,7 @@ func (s *Service) ListStalePageIDs(ctx context.Context, projectID string) ([]str
 	}
 	pid := strings.TrimSpace(projectID)
 	if pid != "" {
-		return s.model.ListStaleIDs(ctx, pid)
+		return s.model.ListStaleIDs(ctx, pagemodel.StaleFilter{ProjectID: pid})
 	}
 	projectIDs, err := s.fanoutProjectIDs(ctx)
 	if err != nil {
@@ -113,7 +113,7 @@ func (s *Service) ListStalePageIDs(ctx context.Context, projectID string) ([]str
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
-		list, lerr := s.model.ListStaleIDs(ctx, id)
+		list, lerr := s.model.ListStaleIDs(ctx, pagemodel.StaleFilter{ProjectID: id})
 		if lerr != nil {
 			return nil, lerr
 		}
@@ -495,75 +495,113 @@ func (s *Service) ListStalePages(ctx context.Context, req *pagedto.StalePageList
 		return nil, ErrInvalidParam
 	}
 	pagedMode := req.Paged || req.Page > 0 || strings.TrimSpace(req.Keyword) != ""
-	fetchLimit := pagemodel.NormalizeStaleListLimit(req.Limit)
-	if pagedMode {
-		fetchLimit = pagemodel.MaxStaleListLimit
-	}
-
-	projectIDs, names, err := s.staleProjectScope(ctx, req.ProjectID)
+	filters, names, err := s.staleFilters(ctx, req.ProjectID, req.Keyword)
 	if err != nil {
 		return nil, err
 	}
-
-	parts := make([][]pagemodel.StalePageRow, 0, len(projectIDs))
-	total := 0
-	for _, projectID := range projectIDs {
-		if ctx.Err() != nil {
-			return nil, ctx.Err()
+	var total int64
+	for _, filter := range filters {
+		n, err := s.model.CountStale(ctx, filter)
+		if err != nil {
+			return nil, err
 		}
-
-		rows, lerr := s.model.ListStale(ctx, projectID, fetchLimit, orderBy, req.Descending)
-		if lerr != nil {
-			return nil, lerr
+		total += n
+	}
+	page, limit := 1, pagemodel.NormalizeStaleListLimit(req.Limit)
+	if pagedMode {
+		page, limit = pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
+	}
+	pg := pagination.NewPage(total, page, limit)
+	parts := make([][]pagemodel.StalePageRow, 0, len(filters))
+	for _, filter := range filters {
+		rows, err := s.model.ListStale(ctx, filter, pg.End, orderBy, req.Descending)
+		if err != nil {
+			return nil, err
 		}
-		n, cerr := s.model.CountStale(ctx, projectID)
-		if cerr != nil {
-			return nil, cerr
-		}
-		total += int(n)
 		parts = append(parts, rows)
 	}
-
-	merged := mergeStaleRows(parts, fetchLimit, orderBy, req.Descending)
-	pages := make([]pagedto.StalePageResp, 0, len(merged))
+	merged := mergeStaleRows(parts, pg.End, orderBy, req.Descending)
+	if pg.Start > 1 {
+		merged = merged[min(pg.Start-1, len(merged)):]
+	}
+	pages := make([]pagedto.StalePageResp, len(merged))
 	for i := range merged {
-		pages = append(pages, staleRowToDTO(merged[i], names))
+		pages[i] = staleRowToDTO(merged[i], names)
 	}
-	if !pagedMode {
-		return &pagedto.StalePageListResp{
-			Pages:      pages,
-			Total:      total,
-			Limit:      fetchLimit,
-			Truncated:  total > len(pages),
-			Pagination: pagination.NewPage(int64(total), 1, fetchLimit),
-		}, nil
-	}
-	filtered := filterStalePageDTOs(pages, req.Keyword)
-	pg, pageSize := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
-	sliced, clamped := pagination.Slice(filtered, pg, pageSize)
-	truncated := total > fetchLimit
-	return &pagedto.StalePageListResp{
-		Pages:      sliced,
-		Total:      len(filtered),
-		Limit:      fetchLimit,
-		Truncated:  truncated,
-		Pagination: pagination.NewPage(int64(len(filtered)), clamped, pageSize),
-	}, nil
+	return &pagedto.StalePageListResp{Pages: pages, Total: int(total), Limit: limit, Truncated: !pagedMode && int(total) > len(pages), Pagination: pg}, nil
 }
 
-func filterStalePageDTOs(rows []pagedto.StalePageResp, keyword string) []pagedto.StalePageResp {
-	kw := strings.ToLower(strings.TrimSpace(keyword))
-	if kw == "" {
-		return rows
+// staleFilters 为待重建列表、选中重建与按筛选全部重建构造相同的范围。
+func (s *Service) staleFilters(ctx context.Context, projectID, keyword string) ([]pagemodel.StaleFilter, map[string]string, error) {
+	if s == nil || s.project == nil {
+		return nil, nil, ErrProjectRequired
 	}
-	out := make([]pagedto.StalePageResp, 0, len(rows))
-	for i := range rows {
-		if strings.Contains(strings.ToLower(rows[i].Path), kw) ||
-			strings.Contains(strings.ToLower(rows[i].ProjectName), kw) {
-			out = append(out, rows[i])
+	projects, err := s.project.List(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	pid := strings.TrimSpace(projectID)
+	kw := strings.TrimSpace(keyword)
+	names := make(map[string]string, len(projects))
+	filters := make([]pagemodel.StaleFilter, 0, len(projects))
+	for _, p := range projects {
+		if p.ID == "" || pid != "" && pid != p.ID {
+			continue
+		}
+		names[p.ID] = p.Name
+		f := pagemodel.StaleFilter{ProjectID: p.ID}
+		if kw != "" && !strings.Contains(strings.ToLower(p.Name), strings.ToLower(kw)) {
+			f.PathKeyword = kw
+		}
+		filters = append(filters, f)
+	}
+	if pid != "" && len(filters) == 0 {
+		return nil, nil, ErrInvalidParam
+	}
+	return filters, names, nil
+}
+
+// RebuildStaleSelection 在首次写入前拒绝混入其他工程、筛选范围外或已不再待重建的 ID。
+func (s *Service) RebuildStaleSelection(ctx context.Context, req *pagedto.PagesStaleRebuildFormReq) (int, error) {
+	if req == nil {
+		return 0, ErrInvalidParam
+	}
+	selected := &staleIDCollector{}
+	selected.add(req.IDs)
+	ids := selected.list()
+	if req.All == (len(ids) > 0) {
+		return 0, ErrInvalidParam
+	}
+	filters, _, err := s.staleFilters(ctx, req.ProjectID, req.Keyword)
+	if err != nil {
+		return 0, err
+	}
+	type batch struct {
+		projectID string
+		ids       []string
+	}
+	batches := make([]batch, 0, len(filters))
+	total := 0
+	for _, f := range filters {
+		f.IDs = ids
+		hits, err := s.model.ListStaleIDs(ctx, f)
+		if err != nil {
+			return 0, err
+		}
+		if len(hits) > 0 {
+			batches = append(batches, batch{f.ProjectID, hits})
+			total += len(hits)
 		}
 	}
-	return out
+	if !req.All && total != len(ids) {
+		return 0, ErrInvalidParam
+	}
+	for _, b := range batches {
+		if err := s.RebuildProjectStale(ctx, b.projectID, b.ids); err != nil {
+			return 0, err
+		}
+	}
+	return total, nil
 }
 
 func (s *Service) StaleImpactOfIDs(ctx context.Context, ids []string) *pagedto.StaleImpactSummaryResp {

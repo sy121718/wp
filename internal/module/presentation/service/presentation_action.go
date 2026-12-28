@@ -114,3 +114,32 @@ func (s *Service) ArchiveStates(ctx context.Context, projectID, siteID, entityTy
 	}
 	return out, nil
 }
+
+// NavigationPaths 使用该站点实际生效路径，未发布或激活产物缺失时不把配置路径当作可用链接。
+func (s *Service) NavigationPaths(ctx context.Context, projectID, siteID, entityType string) (map[string]string, error) {
+	if uuid.Validate(projectID) != nil || uuid.Validate(siteID) != nil || strings.TrimSpace(entityType) == "" {
+		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
+	rows, err := s.m.NavigationPaths(ctx, projectID, siteID, entityType)
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	pub, err := s.publicationForSite(siteID)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(rows))
+	for _, row := range rows {
+		if out[row.EntityID] != "" {
+			continue
+		}
+		path, err := publish.ActivePublishedPath(pub, s.store, row.ActivePath, row.ArtifactHash)
+		if err != nil {
+			return nil, err
+		}
+		if path != "" {
+			out[row.EntityID] = path
+		}
+	}
+	return out, nil
+}

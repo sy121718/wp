@@ -34,21 +34,14 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        {{if canCreate}}
-        {{if selectedSiteID != ""}}
-        <a class="btn btn-sm btn-primary" :href='route("admin.navigation.navigationsNew", "project", selectedProject, "kind", kind, "siteId", selectedSiteID)'>＋ {{t("navAddHeading", "添加菜单项")}}</a>
-        {{else}}
-        <a class="btn btn-sm btn-primary" :href='route("admin.navigation.navigationsNew", "project", selectedProject, "kind", kind)'>＋ {{t("navAddHeading", "添加菜单项")}}</a>
-        {{end}}
-        {{end}}
-        <form class="page-context" method="get" action="/admin/navigations">
-            {{if len(.Projects) > 1}}
+        <a x-if='canCreate && selectedSiteID != ""' class="btn btn-sm btn-primary" :href='route("admin.navigation.navigationsNew", "project", selectedProject, "kind", kind, "siteId", selectedSiteID)'>＋ {{t("navAddHeading", "添加菜单项")}}</a>
+        <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/navigations">
             {{yield projectFilter(id="nav-project", projects=.Projects, selected=selectedProject, srOnly=true, auto=true)}}
-            {{else}}
+            <input type="hidden" name="kind" :value="kind">
+        </form>
+        <form class="page-context" method="get" action="/admin/navigations">
             <input type="hidden" name="project" :value="selectedProject">
-            {{end}}
             <select x-if="len(.Sites) > 0" x-field filter sr-only t:label="siteFilterLabel|站点" class="form-select" id="nav-site" name="siteId" data-auto-submit :value="selectedSiteID">
-                <option value="" t="siteFilterAll">全部站点</option>
                 <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
             </select>
             <select x-field filter sr-only t:label="navColPosition|导航位置" class="form-select" id="nav-kind" name="kind" data-auto-submit :value="kind">
@@ -83,7 +76,7 @@
                     <td t:data-label="navColItem|菜单项">
                         <div class="tree-cell" :data-tree-depth="r.Depth">
                             {{if canUpdate}}
-                            <a class="row-title-link" t:title="uiActionEdit|编辑" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>
+                            <a class="row-title-link" t:title="uiActionEdit|编辑" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "siteId", selectedSiteID, "kind", kind) }}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>
                             {{else}}
                             {{if r.Depth > 0}}↳ {{end}}{{r.Title}}
                             {{end}}

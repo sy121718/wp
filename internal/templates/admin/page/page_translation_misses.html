@@ -7,7 +7,7 @@
 {{block pageTitle()}}{{t("pgMissTitle", "内容缺译报告")}}{{end}}
 {{block body()}}
 {{projectID := .SelectedProject}}
-{{canTranslate := canAccess("/api/translations/save", "POST")}}
+{{canTranslate := canAccess("/api/translations/save", "POST") && canAccess("/admin/translations", "GET")}}
 {{canCancel := canAccess("/api/page/publish", "POST")}}
 {{canViewDetail := canAccess("/api/page/detail")}}
 {{hasActions := canTranslate || canCancel}}

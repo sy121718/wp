@@ -17,9 +17,6 @@
             <span class="page-sub"><code>{{cat.Slug}}</code></span>
         </div>
         <div class="page-actions">
-            {{if cat.ID != ""}}
-            {{yield taxonomyPreview(kind="category", entityID=cat.ID)}}
-            {{end}}
             <a class="btn btn-ghost" :href="cancel">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
     </header>

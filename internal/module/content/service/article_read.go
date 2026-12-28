@@ -12,6 +12,7 @@ import (
 
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
+	contentenums "go_wp/internal/module/content/enums"
 	pagecontract "go_wp/internal/module/page/contract"
 	pageenums "go_wp/internal/module/page/enums"
 	presentationcontract "go_wp/internal/module/presentation/contract"
@@ -258,41 +259,40 @@ type articleTargetReader interface {
 }
 
 // ArticleSitesAndTargets 读取本工程可投放站点；只对尚未创建的文章预选默认站点。
-func ArticleSitesAndTargets(ctx context.Context, sitesReader projectcontract.SiteReader, targets articleTargetReader, projectID, id string) ([]projectcontract.SiteResp, []string, map[string]bool, error) {
+func ArticleSitesAndTargets(ctx context.Context, sitesReader projectcontract.SiteReader, targets articleTargetReader, projectID, id string) ([]projectcontract.SiteResp, map[string]bool, error) {
 	if sitesReader == nil || projectID == "" {
-		return nil, nil, nil, nil
+		return nil, nil, nil
 	}
 	sites, err := sitesReader.ListSites(ctx, projectID)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
 	if len(sites) == 0 {
-		return sites, nil, nil, nil
+		return sites, nil, nil
 	}
-	var targetIDs []string
+	selected := make(map[string]bool, len(sites))
+	for _, site := range sites {
+		if site.ID == "" || (site.ProjectID != "" && site.ProjectID != projectID) {
+			return nil, nil, contentenums.Err(contentenums.PublishErrUnavailable)
+		}
+		selected[site.ID] = id == "" && site.IsDefault
+	}
 	if id != "" {
-		if targets != nil {
-			ids, err := targets.ListTargetSiteIDs(ctx, projectID, contentcontract.EntityTypeArticle, id)
-			if err != nil {
-				return nil, nil, nil, err
-			}
-			targetIDs = utils.MergeTrimmed("", ids)
+		if targets == nil {
+			return nil, nil, nil
 		}
-	} else {
-		for _, s := range sites {
-			if s.IsDefault && strings.TrimSpace(s.ID) != "" {
-				targetIDs = append(targetIDs, strings.TrimSpace(s.ID))
+		ids, err := targets.ListTargetSiteIDs(ctx, projectID, contentcontract.EntityTypeArticle, id)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, sid := range utils.MergeTrimmed("", ids) {
+			if _, ok := selected[sid]; !ok {
+				return nil, nil, contentenums.Err(contentenums.PublishErrUnavailable)
 			}
+			selected[sid] = true
 		}
 	}
-	if len(targetIDs) == 0 {
-		return sites, nil, nil, nil
-	}
-	selected := make(map[string]bool, len(targetIDs))
-	for _, siteID := range targetIDs {
-		selected[siteID] = true
-	}
-	return sites, targetIDs, selected, nil
+	return sites, selected, nil
 }
 
 func ArticlePreviewURL(categorySlug, slug string) string {

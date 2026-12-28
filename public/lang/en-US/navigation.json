@@ -443,6 +443,14 @@
       "remark": "admin/navigations.html"
     },
     {
+      "key": "navNoSite",
+      "value": "Create a site before adding a menu item.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "新建导航空态"
+    },
+    {
       "key": "navPanelCreate",
       "value": "Create a panel block and edit it",
       "scope": "admin_ui",

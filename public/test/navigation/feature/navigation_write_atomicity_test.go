@@ -328,7 +328,7 @@ type sourceResolverStub struct {
 	groups map[string][]navigationcontract.SourceCandidate
 }
 
-func (s sourceResolverStub) Candidates(_ context.Context, _ string) ([]navigationcontract.SourceGroup, error) {
+func (s sourceResolverStub) Candidates(_ context.Context, _, _ string) ([]navigationcontract.SourceGroup, error) {
 	out := make([]navigationcontract.SourceGroup, 0, len(s.groups))
 	for groupType, items := range s.groups {
 		out = append(out, navigationcontract.SourceGroup{Type: groupType, Items: items})
@@ -336,11 +336,7 @@ func (s sourceResolverStub) Candidates(_ context.Context, _ string) ([]navigatio
 	return out, nil
 }
 
-func (s sourceResolverStub) ResolveSource(_ context.Context, _, _, _ string) (string, string, error) {
-	return "", "", nil
-}
-
-func (s sourceResolverStub) ResolveSources(_ context.Context, _ string, _ []navigationcontract.SourceRef) (map[navigationcontract.SourceRef]navigationcontract.ResolvedSource, error) {
+func (s sourceResolverStub) ResolveSources(_ context.Context, _, _ string, _ []navigationcontract.SourceRef) (map[navigationcontract.SourceRef]navigationcontract.ResolvedSource, error) {
 	return map[navigationcontract.SourceRef]navigationcontract.ResolvedSource{}, nil
 }
 

@@ -9,7 +9,7 @@
 
 {{selectedProject := .["SelectedProject"]}}
 {{canCreate := canAccess("/api/block/create", "POST")}}
-{{canUpdate := canAccess("/api/block/update", "POST")}}
+{{canUpdate := canAccess("/api/block/update", "POST") && canAccess("/workbench", "GET")}}
 {{canDelete := canAccess("/api/block/delete", "POST")}}
 {{canBulkDelete := canAccess("/api/block/bulk-delete", "POST")}}
 {{canViewMeta := canAccess("/api/block/list")}}

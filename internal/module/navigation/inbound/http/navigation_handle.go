@@ -26,10 +26,13 @@ type Handle struct {
 	l10n     l10ncontract.EditReader
 }
 
-// NewHandle 交出导航端点句柄：业务服务由应用启动层构造后传入。
-func NewHandle(svc navigationcontract.NavigationService, projects projectcontract.ProjectLister,
-	blocks BlockPanelPort) *Handle {
-	return &Handle{svc: svc, projects: projects, blocks: blocks}
+func NewHandle(svc navigationcontract.NavigationService) *Handle {
+	return &Handle{svc: svc}
+}
+
+// NewPageHandle 页面选择工程与站点后再取菜单和来源候选。
+func NewPageHandle(svc navigationcontract.NavigationService, projects projectcontract.ProjectLister, sites projectcontract.SiteReader, blocks BlockPanelPort) *Handle {
+	return &Handle{svc: svc, projects: projects, sites: sites, blocks: blocks}
 }
 
 func (h *Handle) Create(c *web.Ctx) error {

@@ -129,3 +129,21 @@ func grepHreflang(html string) []string {
 	}
 	return out
 }
+
+func TestNavigationPathsRequireSiteAndActiveVersion(t *testing.T) {
+	f := newLocalizedSlugFixture(t)
+	ctx := t.Context()
+	paths, err := f.pres.NavigationPaths(ctx, f.projectID, f.siteID, "article")
+	if err != nil || len(paths) != 1 {
+		t.Fatalf("已发布路径缺失 %v %v", paths, err)
+	}
+	for _, path := range paths {
+		if path != "/menu-fence" {
+			t.Fatalf("非默认发布路径 %s", path)
+		}
+	}
+	paths, err = f.pres.NavigationPaths(ctx, f.projectID, "00000000-0000-4000-8000-000000000000", "article")
+	if err != nil || len(paths) != 0 {
+		t.Fatalf("不能返回相邻站点路径 %v %v", paths, err)
+	}
+}

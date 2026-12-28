@@ -153,7 +153,7 @@ func (h *Handle) articleEditData(ctx context.Context, item *contentdto.ContentRe
 		}
 	}
 	data.Score = contentservice.ArticleEditScore(item, form, scoreLang)
-	data.Sites, data.TargetSiteIDs, data.TargetSites, err = contentservice.ArticleSitesAndTargets(ctx, h.sites, h.targets, projectID, form.ID)
+	data.Sites, data.TargetSites, err = contentservice.ArticleSitesAndTargets(ctx, h.sites, h.targets, projectID, form.ID)
 	if err != nil {
 		return nil, err
 	}

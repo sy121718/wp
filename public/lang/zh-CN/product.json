@@ -5592,38 +5592,6 @@
       "remark": "admin/product_pricing.html"
     },
     {
-      "key": "prRuleFixed",
-      "value": "统一售价",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin.product.pricing.rule.fixed"
-    },
-    {
-      "key": "prRuleMargin",
-      "value": "目标毛利",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin.product.pricing.rule.margin"
-    },
-    {
-      "key": "prRuleMarkup",
-      "value": "成本加价",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin.product.pricing.rule.markup"
-    },
-    {
-      "key": "prRuleMultiple",
-      "value": "成本倍数",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin.product.pricing.rule.multiple"
-    },
-    {
       "key": "prRuleValue",
       "value": "规则：{rule}",
       "scope": "admin_ui",

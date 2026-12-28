@@ -714,17 +714,35 @@ func filterPageResps(rows []pagedto.PageResp, keyword string, statuses []string)
 	return out
 }
 
-func (s *Service) ListPageTitles(ctx context.Context, projectID string) (res []pagedto.PageTitleResp, err error) {
+func (s *Service) ListPageTitles(ctx context.Context, projectID, siteID string) (res []pagedto.PageTitleResp, err error) {
 	projectID = strings.TrimSpace(projectID)
 	if err = s.requireProject(ctx, projectID); err != nil {
 		return nil, err
 	}
-	rows, err := s.model.ListPageTitles(ctx, projectID)
+	if uuid.Validate(siteID) != nil {
+		return nil, ErrInvalidParam
+	}
+	rows, err := s.model.ListPageTitles(ctx, projectID, siteID)
 	if err != nil {
 		return nil, err
 	}
 	res = make([]pagedto.PageTitleResp, 0, len(rows))
+	var pub publish.PublicationStore
 	for i := range rows {
+		if rows[i].ActivePath != nil {
+			if pub == nil {
+				pub, err = s.publicationForSite(siteID)
+				if err != nil {
+					return nil, err
+				}
+			}
+			path, err := publish.ActivePublishedPath(pub, s.store, *rows[i].ActivePath, rows[i].ArtifactHash)
+			if err != nil {
+				return nil, err
+			}
+			rows[i].ActivePath = &path
+		}
+
 		res = append(res, pagedto.PageTitleResp{
 			ID:         rows[i].ID,
 			Kind:       rows[i].Kind,

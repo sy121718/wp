@@ -57,10 +57,6 @@ type NavigationsPageResp struct {
 	Kind            string
 	Rows            []NavigationMenuRow
 
-	ParentOptions []NavigationMenuRow
-
-	SourceGroups []NavigationSourceGroup
-
 	MenuID string
 }
 

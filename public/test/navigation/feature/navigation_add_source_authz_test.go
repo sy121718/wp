@@ -27,7 +27,7 @@ const (
 	navSrcArticle   = "33333333-3333-3333-3333-333333333333"
 )
 
-func (navSourceStub) Candidates(_ context.Context, _ string) ([]navigationcontract.SourceGroup, error) {
+func (navSourceStub) Candidates(_ context.Context, _, _ string) ([]navigationcontract.SourceGroup, error) {
 	return []navigationcontract.SourceGroup{
 		{Type: "page", Items: []navigationcontract.SourceCandidate{
 			{ID: navSrcPageOne, Label: "/about", Title: "关于我们", URL: "/about"},
@@ -40,11 +40,7 @@ func (navSourceStub) Candidates(_ context.Context, _ string) ([]navigationcontra
 	}, nil
 }
 
-func (navSourceStub) ResolveSource(_ context.Context, _, _, _ string) (string, string, error) {
-	return "", "", nil
-}
-
-func (navSourceStub) ResolveSources(_ context.Context, _ string, _ []navigationcontract.SourceRef) (map[navigationcontract.SourceRef]navigationcontract.ResolvedSource, error) {
+func (navSourceStub) ResolveSources(_ context.Context, _, _ string, _ []navigationcontract.SourceRef) (map[navigationcontract.SourceRef]navigationcontract.ResolvedSource, error) {
 	return map[navigationcontract.SourceRef]navigationcontract.ResolvedSource{}, nil
 }
 
@@ -310,15 +306,11 @@ func navStaleSpyAttach(t *testing.T, env *navTranslationAuthzEnv, spy *navStaleS
 
 type navSourceErrStub struct{}
 
-func (navSourceErrStub) Candidates(_ context.Context, _ string) ([]navigationcontract.SourceGroup, error) {
+func (navSourceErrStub) Candidates(_ context.Context, _, _ string) ([]navigationcontract.SourceGroup, error) {
 	return nil, errors.New(`relation "pages" does not exist`)
 }
 
-func (navSourceErrStub) ResolveSource(_ context.Context, _, _, _ string) (string, string, error) {
-	return "", "", nil
-}
-
-func (navSourceErrStub) ResolveSources(_ context.Context, _ string, _ []navigationcontract.SourceRef) (map[navigationcontract.SourceRef]navigationcontract.ResolvedSource, error) {
+func (navSourceErrStub) ResolveSources(_ context.Context, _, _ string, _ []navigationcontract.SourceRef) (map[navigationcontract.SourceRef]navigationcontract.ResolvedSource, error) {
 	return map[navigationcontract.SourceRef]navigationcontract.ResolvedSource{}, nil
 }
 

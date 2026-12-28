@@ -25,15 +25,21 @@ import (
 
 type pagePresentationNavigationStub struct {
 	navigationcontract.NavigationService
-	tree   []*navigationdto.NavigationNode
-	groups []navigationcontract.SourceGroup
+	treeSite    string
+	sourceCalls int
+	sourceSite  string
+	tree        []*navigationdto.NavigationNode
+	groups      []navigationcontract.SourceGroup
 }
 
-func (s *pagePresentationNavigationStub) Tree(_ context.Context, _, _ string) ([]*navigationdto.NavigationNode, error) {
+func (s *pagePresentationNavigationStub) TreeBySite(_ context.Context, _, siteID, _ string) ([]*navigationdto.NavigationNode, error) {
+	s.treeSite = siteID
 	return s.tree, nil
 }
 
-func (s *pagePresentationNavigationStub) SourceGroups(_ context.Context, _ string) ([]navigationcontract.SourceGroup, error) {
+func (s *pagePresentationNavigationStub) SourceGroups(_ context.Context, _, siteID string) ([]navigationcontract.SourceGroup, error) {
+	s.sourceCalls++
+	s.sourceSite = siteID
 	return s.groups, nil
 }
 
@@ -150,9 +156,9 @@ func newNavigationsPageTestRouter(t *testing.T,
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	h := NewHandle(nav, projects, nil)
-	h.sites, _ = projects.(projectcontract.SiteReader)
+	h := NewPageHandle(nav, projects, projects.(projectcontract.SiteReader), nil)
 	router.Group("").GET("/admin/navigations", h.NavigationsPage)
+	router.Group("").GET("/admin/navigations/new", h.NavigationNewPage)
 	if err := router.Group("/admin/navigations").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -374,7 +380,7 @@ func optionLabel(t *testing.T, body, value string) string {
 }
 
 func (s *pagePresentationProjectStub) ListSites(context.Context, string) ([]projectcontract.SiteResp, error) {
-	return nil, s.siteErr
+	return []projectcontract.SiteResp{{ID: "site-1", Name: "首页", Code: "a", ProjectID: "project-1", IsDefault: true}, {ID: "site-2", Name: "商城", Code: "b", ProjectID: "project-1"}}, s.siteErr
 }
 
 func TestNavigationSiteFailureDoesNotExpandScope(t *testing.T) {
@@ -385,5 +391,33 @@ func TestNavigationSiteFailureDoesNotExpandScope(t *testing.T) {
 	body := rec.Body.String()
 	if rec.Code != 500 || !strings.Contains(body, "data-ui-error") || strings.Contains(body, "SQLSTATE") || strings.Contains(body, "工程下其他站点的菜单") {
 		t.Fatalf("读取站点失败必须终止列表查询: %d %s", rec.Code, body)
+	}
+}
+
+func TestNavigationSiteAndSourceScope(t *testing.T) {
+	svc := &pagePresentationNavigationStub{}
+	router := newNavigationsPageTestRouter(t, svc, &pagePresentationProjectStub{})
+	for _, tc := range []struct {
+		path  string
+		grant bool
+		want  int
+	}{
+		{"/admin/navigations", true, 0}, {"/admin/navigations/new", false, 0}, {"/admin/navigations/new", true, 1},
+	} {
+		pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, _ string) bool { return tc.grant || path != "/api/navigation/sources" }})
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest("GET", tc.path+"?project=project-1&siteId=site-2", nil))
+		body := rec.Body.String()
+		if rec.Code != 200 || svc.treeSite != "site-2" || svc.sourceCalls != tc.want || tc.want > 0 && svc.sourceSite != "site-2" || !strings.Contains(body, `value="site-2" selected`) {
+			t.Fatalf("站点或候选范围错误：%+v %+v %s", tc, svc, body)
+		}
+	}
+	svc.treeSite = ""
+	for _, q := range []string{"project=project-1&siteId=bad", "project=bad&siteId=site-1"} {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest("GET", "/admin/navigations?"+q, nil))
+		if rec.Code != 400 || svc.treeSite != "" {
+			t.Fatalf("越界参数 %s 不得读取默认站点 %d %q", q, rec.Code, svc.treeSite)
+		}
 	}
 }

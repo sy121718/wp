@@ -2245,14 +2245,6 @@
       "remark": "admin/content_templates.html"
     },
     {
-      "key": "tplEditEntry",
-      "value": "Edit entry",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/content_templates.html"
-    },
-    {
       "key": "tplEmptyTitle",
       "value": "No content templates yet",
       "scope": "admin_ui",

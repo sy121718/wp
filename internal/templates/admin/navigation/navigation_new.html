@@ -19,15 +19,22 @@
         </div>
     </header>
 
+    {{if selectedSiteID == ""}}
+    <div x-empty><p class="empty-title" t="navNoSite">请先创建站点，再添加菜单项。</p></div>
+    {{else}}
+    <form x-if="len(.Sites) > 1" class="page-context" method="get" action="/admin/navigations/new">
+        <input type="hidden" name="project" :value="selectedProject">
+        <input type="hidden" name="kind" :value="kind">
+        <select x-field filter t:label="siteFilterLabel|站点" id="nav-new-site" name="siteId" class="form-select" data-auto-submit :value="selectedSiteID">
+            <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
+        </select>
+    </form>
     <form x-write method="post" id="nav-new-form" action="/api/navigation/create" :next='backURL' :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="navAdd|添加">
         <h2 t="navAddHeading">添加菜单项</h2>
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="kind" :value="kind">
-        <input x-if='(len(.Sites) == 0) && selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
+        <input type="hidden" name="siteId" :value="selectedSiteID">
         <div class="form-grid">
-            <select x-if="len(.Sites) > 0" x-field t:label="siteFilterLabel|站点" id="nav-new-site" name="siteId" class="form-select">
-                <option x-for="s in .Sites" :value="s.ID" :selected='selectedSiteID != "" ? (s.ID == selectedSiteID) : s.IsDefault'>{{s.Name}} ({{s.Code}})</option>
-            </select>
             <input x-field t:label="navFieldTitle|菜单文字" class="form-input" type="text" id="nav-new-title" name="title" t:placeholder="navTitleHint|菜单文字，如：关于我们" required>
             <input x-field t:label="navFieldPath|链接" class="form-input" type="text" id="nav-new-path" name="path" t:placeholder="navPathHint|链接，如 /about" required>
             <select x-field t:label="navFieldTarget|打开方式" id="nav-new-target" name="target" class="form-select">
@@ -57,7 +64,7 @@
             <form id="nav-add-source-{{g.Type}}" method="post" data-write
                   action="/api/navigation/sources" data-write-target="result" data-write-swap="innerHTML" class="form-stack">
                 <input type="hidden" name="projectId" :value="selectedProject">
-                <input x-if='selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
+                <input type="hidden" name="siteId" :value="selectedSiteID">
                 <input type="hidden" name="kind" :value="kind">
                 <input type="hidden" name="sourceType" :value="g.Type">
                 <div data-write-result></div>
@@ -76,5 +83,6 @@
         </details>
         {{end}}
     </section>
+    {{end}}
 </div>
 {{end}}

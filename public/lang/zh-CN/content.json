@@ -2245,14 +2245,6 @@
       "remark": "admin/content_templates.html"
     },
     {
-      "key": "tplEditEntry",
-      "value": "编辑入口",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/content_templates.html"
-    },
-    {
       "key": "tplEmptyTitle",
       "value": "还没有内容模板",
       "scope": "admin_ui",

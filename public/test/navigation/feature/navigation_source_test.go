@@ -25,6 +25,12 @@ func TestNavigationSourcePageResolved(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建页面失败: %v", err)
 	}
+	if _, err := pages.Build(ctx, &pagedto.BuildReq{ID: page.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pages.Publish(ctx, &pagedto.PublishReq{ID: page.ID}); err != nil {
+		t.Fatal(err)
+	}
 	sourceID := page.ID
 	if _, err = navSvc.Create(ctx, &navigationdto.CreateReq{
 		ProjectID: projectID, Title: "占位标题", Path: "/placeholder", Kind: "header",

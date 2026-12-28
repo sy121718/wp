@@ -357,14 +357,14 @@ func (s *Service) staleTitle(ctx context.Context, e *navigationmodel.NavigationE
 	return e.Title
 }
 
-func (s *Service) SourceGroups(ctx context.Context, projectID string) (groups []navigationcontract.SourceGroup, err error) {
+func (s *Service) SourceGroups(ctx context.Context, projectID, siteID string) (groups []navigationcontract.SourceGroup, err error) {
 	if s.sources == nil {
 		return nil, nil
 	}
-	return s.sources.Candidates(ctx, projectID)
+	return s.sources.Candidates(ctx, projectID, siteID)
 }
 
-func (s *Service) resolveSourceTitles(ctx context.Context, projectID string, nodes []*navigationdto.NavigationNode) {
+func (s *Service) resolveSourceTitles(ctx context.Context, projectID, siteID string, nodes []*navigationdto.NavigationNode) {
 	if s.sources == nil || len(nodes) == 0 {
 		return
 	}
@@ -392,7 +392,7 @@ func (s *Service) resolveSourceTitles(ctx context.Context, projectID string, nod
 	if len(refs) == 0 {
 		return
 	}
-	resolved, err := s.sources.ResolveSources(ctx, projectID, refs)
+	resolved, err := s.sources.ResolveSources(ctx, projectID, siteID, refs)
 	if err != nil {
 		logger.Scene("navigation").
 			With("projectId", projectID).With("count", len(refs)).
@@ -476,4 +476,60 @@ func EditSite(projectID, ownerID, requested string, sites []projectcontract.Site
 		}
 	}
 	return strings.TrimSpace(ownerID), nil
+}
+
+func MenuProject(projects []projectcontract.ProjectResp, requested string) (string, error) {
+	id := projectcontract.PickSelected(requested, projects)
+	if id == "" {
+		return "", nil
+	}
+	for _, p := range projects {
+		if p.ID == id {
+			return id, nil
+		}
+	}
+	return "", navigationenums.Err(navigationenums.ErrInvalidParam)
+}
+
+// MenuSite 不指定时与 TreeBySite 的默认站点一致。显式请求未知站点时拒绝，不能改写成其他站点。
+func MenuSite(sites []projectcontract.SiteResp, projectID, requested string) (string, error) {
+	want := strings.TrimSpace(requested)
+	selected := ""
+	for _, site := range sites {
+		if site.ProjectID != "" && site.ProjectID != projectID {
+			return "", navigationenums.Err(navigationenums.ErrInvalidParam)
+		}
+		if site.ID == want || (want == "" && site.IsDefault) {
+			selected = site.ID
+		}
+	}
+	if selected == "" && (want != "" || len(sites) > 0) {
+		return "", navigationenums.Err(navigationenums.ErrInvalidParam)
+	}
+	return selected, nil
+}
+
+func MenuSources(groups []navigationcontract.SourceGroup) []navigationdto.NavigationSourceGroup {
+	sourceGroups := make([]navigationdto.NavigationSourceGroup, 0, len(groups))
+	for _, g := range groups {
+		usable := false
+		for _, it := range g.Items {
+			if strings.TrimSpace(it.URL) != "" {
+				usable = true
+				break
+			}
+		}
+		sourceGroups = append(sourceGroups, navigationdto.NavigationSourceGroup{Type: g.Type, Items: g.Items, Usable: usable})
+	}
+
+	return sourceGroups
+}
+func ParentRows(rows []navigationdto.NavigationMenuRow) []navigationdto.NavigationMenuRow {
+	parents := make([]navigationdto.NavigationMenuRow, 0, len(rows))
+	for _, r := range rows {
+		if r.Depth == 0 {
+			parents = append(parents, r)
+		}
+	}
+	return parents
 }

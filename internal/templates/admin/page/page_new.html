@@ -2,10 +2,10 @@
 {* admin/page/page_new.html — 新建页面整页：单一表单，不放列表与说明长文。
    成功回执由 admin/page/components/page_created.html 就地渲染，下一步链接由 Jet 按实体事实生成。 *}
 {{extends "../layout.html"}}
+{{import "components/page_new_fields.html"}}
 {{block pageTitle()}}{{t("pgCreateHeading", "新建页面")}}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
-{{selectedSiteID := .SelectedSiteID ?? ""}}
 {{backURL := route("admin.page.index", "project", selectedProject)}}
 <div class="stack">
     <header class="page-head">
@@ -14,36 +14,13 @@
         </div>
     </header>
 
-    {{if len(.Projects) == 0}}
+    {{if len(.Projects) == 0 || len(.Sites) == 0}}
     <section class="card list-card">
-        <div x-empty>
-            <p class="empty-title" t="pgListNoProject">先创建一个站点工程，再新建页面。</p>
-            <div class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.page.projectNew")' t="pgProjNewSubmit">创建工程</a></div>
-        </div>
+        {{yield newPageEmpty()}}
     </section>
     {{else}}
     <form x-write method="post" id="page-new-form" action="/admin/pages/create" target="this" swap="outerHTML" :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="pgCreateSubmit|创建页面">
-        <div class="form-grid">
-            {{if len(.Projects) > 1}}
-            <select x-field t:label="pgListColProj|所属工程" class="form-select" id="page-new-project" name="projectId" required :value="selectedProject">
-                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
-            </select>
-            {{else}}
-            <input type="hidden" name="projectId" :value="selectedProject">
-            {{end}}
-            {{if len(.Sites) > 1}}
-            <select x-field t:label="siteFilterLabel|站点" class="form-select" id="page-new-site" name="siteId" required :value="selectedSiteID">
-                <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
-            </select>
-            {{else if selectedSiteID != ""}}
-            <input type="hidden" name="siteId" :value="selectedSiteID">
-            {{end}}
-            <input x-field t:label="pgListPathHint|页面路径，如 /about" class="form-input" type="text" id="page-new-path" name="draftPath" placeholder="/about" required>
-            <select x-if="len(.Blueprints) > 0" x-field t:label="pgListBpTitle|从蓝图初始化页面结构" wide class="form-select" id="page-new-blueprint" name="blueprintId">
-                <option value="" t="pgListBlankPage">空白页面</option>
-                <option x-for="b in .Blueprints" :value="b.ID">{{b.Name}}</option>
-            </select>
-        </div>
+        {{yield newPageFields()}}
     </form>
     {{end}}
 </div>

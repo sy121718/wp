@@ -115,11 +115,13 @@ func insertMissArtifact(t *testing.T, db *gorm.DB, pageID, lang string, version 
 	}
 }
 
-func renderMissPage(t *testing.T, svc *pageservice.Service, query string) *httptest.ResponseRecorder {
+func renderMissPage(t *testing.T, svc *pageservice.Service, query string, deny ...string) *httptest.ResponseRecorder {
 	t.Helper()
 	pageview.SetAdminPort(pageview.AdminPort{
-		CanAccess: func(*web.Ctx, string, string) bool { return true },
-		Resource:  func(_ *web.Ctx, path, _ string) *pageview.Resource { return &pageview.Resource{URL: path, Title: "资源"} },
+		CanAccess: func(_ *web.Ctx, path, _ string) bool { return len(deny) == 0 || deny[0] != path },
+		Resource: func(_ *web.Ctx, path, _ string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "资源"}
+		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	router := web.New(nil)
@@ -147,7 +149,7 @@ func TestTranslationMissesPageRenders(t *testing.T) {
 		t.Fatalf("整页没有渲染完（缺 </html>）：模板在某一行中断了")
 	}
 	for _, want := range []string{
-		"/about", "zh-CN", "48",
+		"/about", "zh-CN", "48", "/admin/translations/edit",
 		`name="csrf_token"`,
 		// 工程上下文只经 action 的 query 串回带（行内表单不再重复一个同名字段）；
 		// 过滤器里的 select 只在有工程列表时渲染，这组夹具没有。
@@ -204,5 +206,15 @@ func TestTranslationMissesPageWithoutProject(t *testing.T) {
 	}
 	if !strings.HasSuffix(strings.TrimSpace(body), "</html>") {
 		t.Fatalf("降级路径也要渲染完整页：%s", body)
+	}
+}
+
+func TestTranslationMissesLinkRequiresEditorAndSave(t *testing.T) {
+	svc, pid, _ := seedMissFixture(t)
+	for _, deny := range []string{"/api/translations/save", "/admin/translations"} {
+		rec := renderMissPage(t, svc, "?project="+pid, deny)
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "/about") || strings.Contains(rec.Body.String(), "/admin/translations/edit") {
+			t.Fatalf("缺少 %s 时仅应隐藏翻译入口", deny)
+		}
 	}
 }

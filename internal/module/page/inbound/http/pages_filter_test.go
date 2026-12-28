@@ -458,7 +458,7 @@ func TestPageNewUsesRouteViewAndSelectedProject(t *testing.T) {
 			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path+"?project=p2", nil))
 			body := rec.Body.String()
 			if rec.Code != http.StatusOK || strings.Contains(body, "<html") != tc.full ||
-				!strings.Contains(body, `id="`+tc.form+`"`) || !strings.Contains(body, `value="p2" selected`) ||
+				!strings.Contains(body, `id="`+tc.form+`"`) || !strings.Contains(body, `name="projectId" value="p2"`) || strings.Contains(body, `<select name="projectId"`) ||
 				!strings.Contains(body, `name="siteId" value="site-2"`) {
 				t.Fatalf("新建页面表单或工程选择错误，状态 %d，正文 %s", rec.Code, body)
 			}

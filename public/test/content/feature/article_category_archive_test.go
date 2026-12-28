@@ -142,7 +142,7 @@ func TestArticleCategoryArchiveReadAndWrite(t *testing.T) {
 	if body := request("list", form, http.StatusOK); !strings.Contains(body, row.ArchivePath) || !strings.Contains(body, "副站专栏") || !strings.Contains(body, "siteId="+second.ID) || !strings.Contains(body, `name="siteId" value="`+second.ID+`"`) || !strings.Contains(body, "artcat-filter-project") {
 		t.Fatalf("副站列表失去路径或站点: %.300s", body)
 	}
-	if body := request("detail", form, http.StatusOK); !strings.Contains(body, preview) || !strings.Contains(body, second.ID) {
+	if body := request("detail", form, http.StatusOK); strings.Count(body, preview) != 1 || !strings.Contains(body, second.ID) {
 		t.Fatal("已有归档未提供本站预览")
 	}
 	if body := request("preview", form, http.StatusOK); !strings.Contains(body, "<html") {

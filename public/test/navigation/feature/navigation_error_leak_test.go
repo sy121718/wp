@@ -61,7 +61,7 @@ func callNavErrRouter(h *navigationhttp.Handle, method, target string, body []by
 func TestNavigationListHidesInternalError(t *testing.T) {
 	injectNavErrorText(t)
 	db, _, navSvc, _ := newNavigationEnv(t)
-	h := navigationhttp.NewHandle(navSvc, nil, nil)
+	h := navigationhttp.NewHandle(navSvc)
 
 	// 客户端非法 UUID 现由 service 明确校验并返回 400（不让驱动 22P02 透出为 500）。
 	bad := callNavErrRouter(h, http.MethodGet, "/api/navigation/list?projectId=not-a-uuid&kind=header", nil)
@@ -96,7 +96,7 @@ func TestNavigationListHidesInternalError(t *testing.T) {
 
 func TestNavigationCreateHidesInternalError(t *testing.T) {
 	_, _, navSvc, _ := newNavigationEnv(t)
-	h := navigationhttp.NewHandle(navSvc, nil, nil)
+	h := navigationhttp.NewHandle(navSvc)
 
 	reqBody, err := json.Marshal(map[string]any{
 		"projectId": "not-a-uuid", "title": "首页", "path": "/", "kind": "header",
@@ -115,7 +115,7 @@ func TestNavigationCreateHidesInternalError(t *testing.T) {
 func TestNavigationBusinessErrorStillExposed(t *testing.T) {
 	injectNavErrorText(t)
 	_, _, navSvc, _ := newNavigationEnv(t)
-	h := navigationhttp.NewHandle(navSvc, nil, nil)
+	h := navigationhttp.NewHandle(navSvc)
 
 	w := callNavErrRouter(h, http.MethodGet, "/api/navigation/get?id=00000000-0000-0000-0000-000000000001", nil)
 

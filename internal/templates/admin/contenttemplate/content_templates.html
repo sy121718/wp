@@ -15,6 +15,7 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{base := textOr(.BasePath, "/admin/content-templates")}}
+{{canWorkbench := canAccess("/workbench", "GET")}}
 {{canCreate := canAccess("/api/contenttemplate/create", "POST")}}
 {{canUpdate := canAccess("/api/contenttemplate/update", "POST")}}
 {{canActivate := canAccess("/api/contenttemplate/activate", "POST")}}
@@ -100,9 +101,8 @@
                     {{if tpl.SampleID}}{{editURL = queryURL(editURL, "entityId", tpl.SampleID)}}{{end}}
                     <td x-row-check form="ct-bulk-form" :value='tpl.ID'></td>
                     <td class="col-truncate-280" t:data-label="tplColName|名称">
-                        {{if tpl.CanPreview}}
-                            {{editHref := canUpdate ? editURL : route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", tpl.ProjectID)}}
-                            <a class="row-title-link" :href="editHref">{{tpl.Name}}</a>
+                        {{if tpl.CanPreview && canWorkbench}}
+                            <a class="row-title-link" :href="editURL">{{tpl.Name}}</a>
                         {{else}}
                             {{tpl.Name}}
                         {{end}}
@@ -136,7 +136,7 @@
                                 <summary class="text-sm">{{t("tplRefPages", "页面")}} {{tpl.RefPageCount}} · {{t("tplRefInstances", "实例")}} {{tpl.RefInstanceCount}}</summary>
                                 <ul class="text-sm">
                                     <li x-for="p in tpl.RefPages">
-                                        {{if canAccess("/workbench", "GET")}}<a :href='queryURL("/workbench", "id", p.PageID)'>{{p.Label}}</a>{{else}}{{p.Label}}{{end}}
+                                        {{if canWorkbench}}<a :href='queryURL("/workbench", "id", p.PageID)'>{{p.Label}}</a>{{else}}{{p.Label}}{{end}}
                                         {{yield referenceSlots(slots=p.Slots)}}
                                         <code x-if='p.Path != ""'>{{p.Path}}</code>
                                     </li>
@@ -155,14 +155,8 @@
                     </td>
                     <td class="text-mute text-sm" t:data-label="tplColUpdatedAt|更新时间">{{tpl.UpdatedAt}}</td>
                     <td x-row-actions>
-                        {{if tpl.CanPreview}}
-                        {{if canUpdate}}
-                        <a class="btn btn-sm" :href="editURL" t="tplVisualOpen">可视化编辑</a>
-                        <a x-can class="btn btn-sm btn-ghost" :href='route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", tpl.ProjectID)' t="tplEditEntry">编辑入口</a>
-                        {{end}}
-                        {{else if canUpdate}}
-                        <span class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}" t="tplNoVisualEdit">无可视化编辑入口</span>
-                        {{end}}
+                        <a x-if="canUpdate && canWorkbench && tpl.CanPreview" class="btn btn-sm" :href="editURL" t="tplVisualOpen">可视化编辑</a>
+                        <span x-if="canUpdate && !tpl.CanPreview" class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}" t="tplNoVisualEdit">无可视化编辑入口</span>
                         <button x-drawer-trigger class="btn btn-sm btn-ghost"
                                 :src='queryURL("/admin/content-templates/assign-form", "projectId", selectedProject, "recordId", tpl.ID)'
                                 t:title="asnTitle|分配" t="asnAction">分配</button>

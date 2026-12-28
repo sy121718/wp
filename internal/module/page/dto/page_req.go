@@ -67,9 +67,10 @@ type PagesStaleQueryReq struct {
 
 // PagesStaleRebuildFormReq 是全站待重建清单的批量/按工程重建表单参数。
 type PagesStaleRebuildFormReq struct {
+	Keyword   string   `form:"keyword"`
 	ProjectID string   `form:"projectId"`
-	All       string   `form:"all"`
-	IDs       []string `form:"ids"`
+	All       bool     `form:"all"`
+	IDs       []string `form:"ids" binding:"omitempty,dive,uuid"`
 }
 
 // PageBulkPublishFormReq 是页面列表批量发布表单的原生绑定参数。

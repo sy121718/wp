@@ -1,5 +1,7 @@
 {* @route GET /admin/products/overview/split *}
 {{selectedProject := .SelectedProject}}
+{{canViewProduct := canAccess("/admin/products/detail", "GET")}}
+{{canViewCatalog := canAccess("/admin/products", "GET")}}
 {{base := "/admin/products/overview"}}
 {{splitBase := "/admin/products/overview/split"}}
 {{dimKey := .Dim ?? ""}}
@@ -43,7 +45,7 @@
 </template>
                     <tr x-for="p in .TopProducts">
                         <td class="col-num" data-label="#">{{p.Rank}}</td>
-                        <td class="cell-wrap" t:data-label="poOvProduct|商品">{{if canAccess("/admin/products/detail", "GET")}}<a class="row-title-link" :href='route("admin.product.detail", "project", selectedProject, "product", p.Sub)'>{{p.Label}}</a>{{else}}{{p.Label}}{{end}}</td>
+                        <td class="cell-wrap" t:data-label="poOvProduct|商品">{{if canViewProduct}}<a class="row-title-link" :href='route("admin.product.detail", "project", selectedProject, "product", p.Sub)'>{{p.Label}}</a>{{else}}{{p.Label}}{{end}}</td>
                         <td class="col-num" t:data-label="poOvUnits|销量">{{p.ValueText}}</td>
                         <td t:data-label="poShare|占比"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(p.SharePct, 1) }}" height="8" rx="4"/></svg></span></td>
                         <td><a x-can class="hint" :href='queryURL(route("admin.order.index", "project", selectedProject), "productId", p.Sub, "from", .From, "to", .To)' t="poOrdersLink">订单 →</a></td>
@@ -80,7 +82,7 @@
                     <tr x-for="r in g.Rows">
                         {* 行可点：带各自的维度 id 进商品列表筛选（属性用 attrKey + attrValue）。 *}
                         <td t:data-label="poDimValue|值">
-                            {{if !canAccess("/admin/products", "GET")}}
+                            {{if !canViewCatalog}}
                             <span>{{r.Label}}</span>
                             {{else if dimKey == "attr"}}
                             <a class="row-title-link" href="{{ queryURL(route("admin.product.index", "project", selectedProject), "attrKey", g.Key, "attrValue", r.Key) }}">{{r.Label}}</a>

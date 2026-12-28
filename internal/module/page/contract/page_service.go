@@ -149,7 +149,7 @@ type PageService interface {
 
 	RestorePageLang(ctx context.Context, pageID, lang string) error
 
-	ListPageTitles(ctx context.Context, projectID string) (res []pagedto.PageTitleResp, err error)
+	ListPageTitles(ctx context.Context, projectID, siteID string) (res []pagedto.PageTitleResp, err error)
 	Detail(ctx context.Context, req *pagedto.DetailReq) (res *pagedto.PageResp, err error)
 
 	ProjectOfPage(ctx context.Context, pageID string) (projectID string, err error)
@@ -216,6 +216,7 @@ type PageService interface {
 	RebuildStale(ctx context.Context, ids []string) error
 
 	RebuildStaleStrict(ctx context.Context, ids []string) error
+	RebuildStaleSelection(ctx context.Context, req *pagedto.PagesStaleRebuildFormReq) (int, error)
 
 	CountBlockReference(ctx context.Context, blockID string) (int64, error)
 

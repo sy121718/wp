@@ -82,3 +82,18 @@ func (m *Model) ListArchiveStates(ctx context.Context, projectID, siteID, entity
 	})
 	return rows, err
 }
+
+type NavigationPathRow struct{ EntityID, ActivePath, ArtifactHash string }
+
+// NavigationPaths 单次查询当前站点实例主版本对应的发布记录，避免取全工程实例及逐项读发布表。
+func (m *Model) NavigationPaths(ctx context.Context, projectID, siteID, entityType string) ([]NavigationPathRow, error) {
+	return rls.InProjectScopeTx(ctx, m.db, projectID, func(tx *gorm.DB) ([]NavigationPathRow, error) {
+		var rows []NavigationPathRow
+		err := tx.Table(tableNamePresentationInstances+" AS i").
+			Select("i.entity_id, pp.active_path, pp.artifact_hash").
+			Joins("JOIN "+tableNamePresentationPublications+" AS pp ON pp.presentation_id = i.id AND pp.artifact_id = i.active_artifact_id").
+			Where("i.project_id = ? AND i.site_id = ? AND i.entity_type = ? AND i.deleted_at IS NULL AND NOT pp.path_pending", projectID, siteID, entityType).
+			Order("i.update_time DESC, i.id DESC").Find(&rows).Error
+		return rows, err
+	})
+}

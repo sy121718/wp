@@ -62,7 +62,8 @@ func TestPageNewFormReplacesWithReceipt(t *testing.T) {
 	out := renderAdminPage(t, "page/page_new.html", groupDData(map[string]any{
 		"Projects":        []map[string]any{{"ID": "pr-new", "Name": "官网"}},
 		"SelectedProject": "pr-new",
-		"Blueprints":      []map[string]any{{"ID": "bp-1", "Name": "首页蓝图"}},
+		"Sites":           []map[string]any{{"ID": "site-1", "Name": "主站"}}, "SelectedSiteID": "site-1",
+		"Blueprints": []map[string]any{{"ID": "bp-1", "Name": "首页蓝图"}},
 	}))
 	assertPageCreateFormReplacesWithReceipt(t, out, `<form data-write id="page-new-form"`)
 }

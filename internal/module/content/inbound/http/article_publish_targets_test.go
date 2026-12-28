@@ -122,9 +122,7 @@ func TestArticleEditPageEchoesPublishTargetsAndDefaultSite(t *testing.T) {
 		}
 		item := &contentdto.ContentResp{ID: "a1", Slug: "hello", Data: map[string]any{"title": "测试文章"}}
 		data := articleEditFixture(t, h, item, "p1")
-		if !reflect.DeepEqual(data.TargetSiteIDs, []string{"site-2"}) {
-			t.Fatalf("TargetSiteIDs = %v, want [site-2]", data.TargetSiteIDs)
-		}
+
 		if !data.TargetSites["site-2"] || data.TargetSites["site-1"] {
 			t.Fatalf("TargetSites = %v, want only site-2 true", data.TargetSites)
 		}
@@ -147,9 +145,7 @@ func TestArticleEditPageEchoesPublishTargetsAndDefaultSite(t *testing.T) {
 			targets: &articleTargetsStub{listed: []string{"site-2"}},
 		}
 		data := articleEditFixture(t, h, nil, "p1")
-		if !reflect.DeepEqual(data.TargetSiteIDs, []string{"site-1"}) {
-			t.Fatalf("新建文章 TargetSiteIDs = %v, want [site-1]", data.TargetSiteIDs)
-		}
+
 		body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
 		if !strings.Contains(body, `name="targetSiteIds" value="site-1" checked`) {
 			t.Errorf("默认站点 site-1 应勾选：\n%s", body)
@@ -256,4 +252,24 @@ func postForm(e *web.Router, target string, form url.Values) *httptest.ResponseR
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)
 	return rec
+}
+
+func TestArticleEditTargetsCannotClearOnIncompleteRead(t *testing.T) {
+	item := &contentdto.ContentResp{ID: "a1", Slug: "test", Data: map[string]any{"title": "投放"}}
+	h := &Handle{svc: &articleCreateUpdateStub{}, sites: &articleSitesStub{sites: []projectcontract.SiteResp{{ID: "site-1", ProjectID: "p1"}}}}
+	data := articleEditFixture(t, h, item, "p1")
+	if strings.Contains(renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data)), `name="targetSitesPresent"`) {
+		t.Fatal("没有读口时不得提交投放替换标记")
+	}
+	for _, v := range []*articleTargetsStub{{listed: []string{"site-2"}}, {listErr: errors.New("read failure")}} {
+		h.targets = v
+		if _, err := h.articleEditData(t.Context(), item, "p1", nil, "", "zh-CN"); err == nil {
+			t.Fatal("读取失败或存在工程外站点时不得生成表单")
+		}
+	}
+	h.sites = &articleSitesStub{sites: []projectcontract.SiteResp{{ID: "site-1", ProjectID: "p2"}}}
+	h.targets = &articleTargetsStub{listed: []string{"site-1"}}
+	if _, err := h.articleEditData(t.Context(), item, "p1", nil, "", "zh-CN"); err == nil {
+		t.Fatal("不能渲染其他工程站点")
+	}
 }

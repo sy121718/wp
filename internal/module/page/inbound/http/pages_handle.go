@@ -109,12 +109,14 @@ func (h *pagesAdminHandle) PageNew(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	selected := projectcontract.PickSelected(query.Project, projects)
-	sites, selectedSiteID := h.resolveSelectedSiteOrDefault(ctx, selected, query)
+	scope, err := pageservice.ResolvePageScope(ctx, projects, h.sites, query, true)
+	if err != nil {
+		return nil, err
+	}
 
 	return &pagedto.PageNewPageResp{
-		Title: pageenums.MsgPagesTitle, Projects: projects, SelectedProject: selected,
-		Sites: sites, SelectedSiteID: selectedSiteID,
+		Title: pageenums.MsgPagesTitle, Projects: projects, SelectedProject: scope.ProjectID,
+		Sites: scope.Sites, SelectedSiteID: scope.SiteID,
 		Blueprints: h.blueprintOptions(ctx),
 	}, nil
 }
@@ -206,8 +208,6 @@ func pageDetailLangRow(st pagedto.PageLangStateResp) pagedto.PageLangResp {
 	return row
 }
 
-const staleFullListLimit = 500
-
 // PagesStalePage 渲染全站待重建清单整页：支持按工程与路径关键字筛选、勾选或一键重建。
 func (h *pagesAdminHandle) PagesStalePage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[pagedto.PagesStaleQueryReq](c)
@@ -240,48 +240,14 @@ func (h *pagesAdminHandle) PagesStaleRebuild(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	msg, rerr := h.rebuildStaleForm(c.Context(), form)
-	if rerr != nil {
-		return nil, rerr
+	count, err := h.pages.RebuildStaleSelection(c.Context(), form)
+	if err != nil {
+		return nil, err
 	}
-	return web.SuccessMessage(msg.Key, msg.Fallback, msg.Args...), nil
-}
-
-type stalePageIDsLister interface {
-	ListStalePageIDs(ctx context.Context, projectID string) ([]string, error)
-}
-
-func (h *pagesAdminHandle) rebuildStaleForm(ctx context.Context, form *pagedto.PagesStaleRebuildFormReq) (pageMsg, error) {
-	ids := cleanPageIDs(form.IDs)
-	if strings.TrimSpace(form.All) == "1" || strings.EqualFold(strings.TrimSpace(form.All), "true") {
-		projectID := strings.TrimSpace(form.ProjectID)
-		if lister, ok := h.pages.(stalePageIDsLister); ok {
-			list, err := lister.ListStalePageIDs(ctx, projectID)
-			if err != nil {
-				return pageMsg{}, err
-			}
-			ids = cleanPageIDs(list)
-		} else {
-			res, err := h.pages.ListStalePages(ctx, &pagecontract.StalePageListReq{ProjectID: projectID, Limit: staleFullListLimit})
-			if err != nil {
-				return pageMsg{}, err
-			}
-			if res != nil {
-				raw := make([]string, 0, len(res.Pages))
-				for i := range res.Pages {
-					raw = append(raw, res.Pages[i].ID)
-				}
-				ids = cleanPageIDs(raw)
-			}
-		}
+	if count == 0 {
+		return nil, facing.New(pagesStaleNoneKey)
 	}
-	if len(ids) == 0 {
-		return pageMsg{}, facing.New(pagesStaleNoneKey)
-	}
-	if err := h.pages.RebuildStale(ctx, ids); err != nil {
-		return pageMsg{}, err
-	}
-	return pageMsg{Key: pagesStaleRebuiltKey, Fallback: "已重建 {0} 个页面", Args: []string{strconv.Itoa(len(ids))}}, nil
+	return web.SuccessMessage(pagesStaleRebuiltKey, "已提交 {0} 个页面的重建任务", strconv.Itoa(count)), nil
 }
 
 func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, error) {
@@ -297,11 +263,18 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 		return emptyPagesData(projects), nil
 	}
 
-	filter, projectID, filteredProject, themeID := h.pageListScope(c, projects)
-	sites, selectedSiteID := h.resolveSelectedSite(ctx, projectID, filter)
+	filter, err := binding.Query[pagedto.PageListQueryReq](c)
+	if err != nil {
+		return nil, err
+	}
+	scope, err := pageservice.ResolvePageScope(ctx, projects, h.sites, filter, false)
+	if err != nil {
+		return nil, err
+	}
+	projectID := scope.ProjectID
 
 	langOptions, selectedLang := pageservice.PageListLanguages(h.enabledLangsOf(ctx, projectID), filter.Lang)
-	req, hasFilter := pageservice.PageListFilter(filter, projectID, selectedSiteID, themeID, selectedLang)
+	req, hasFilter := pageservice.PageListFilter(filter, projectID, scope.SiteID, "", selectedLang)
 	result, err := h.pages.ListPaged(ctx, req)
 	if err != nil {
 		return nil, err
@@ -309,71 +282,16 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 
 	receiptPending, receiptOldest, receiptLast := h.receiptBacklog(ctx)
 	resp := &pagedto.PagesPageResp{
-		Title: pageenums.MsgPagesTitle, Projects: projects, Sites: sites, Pages: pageservice.PageListRows(result.Items, req.Lang),
-		SelectedProject: projectID, SelectedSiteID: selectedSiteID, FilteredProject: filteredProject,
+		Title: pageenums.MsgPagesTitle, Projects: projects, Sites: scope.Sites, Pages: pageservice.PageListRows(result.Items, req.Lang),
+		SelectedProject: projectID, SelectedSiteID: scope.SiteID, FilteredProject: scope.Filtered,
 		LangOptions: langOptions, SelectedState: req.LangState, SelectedLang: selectedLang, FilteredLang: selectedLang != "",
 		FilterKeyword: req.Keyword, FilterStatus: req.Status, FilterStatuses: req.Statuses, HasFilter: hasFilter,
-		Pagination: result.Paging(), Blueprints: h.blueprintOptions(ctx),
+		Pagination:     result.Paging(),
 		ReceiptPending: receiptPending, ReceiptOldest: receiptOldest, ReceiptLastConverge: receiptLast,
 		ReceiptAlert: receiptPending > 0, ReceiptKnown: true, StaleOverview: h.staleOverview(ctx),
 	}
 
 	return resp, nil
-}
-
-func (h *pagesAdminHandle) listProjectSites(ctx context.Context, projectID string) []projectcontract.SiteResp {
-	if h.sites == nil || strings.TrimSpace(projectID) == "" {
-		return nil
-	}
-	sites, err := h.sites.ListSites(ctx, projectID)
-	if err != nil {
-		logger.Scene("page").With("projectId", projectID).With("err", err).Warn("站点列表读取失败，页面列表不显示站点筛选")
-		return nil
-	}
-	return sites
-}
-
-func (h *pagesAdminHandle) resolveSelectedSite(ctx context.Context, projectID string, filter *pagedto.PageListQueryReq) ([]projectcontract.SiteResp, string) {
-	sites := h.listProjectSites(ctx, projectID)
-	want := ""
-	if filter != nil {
-		want = strings.TrimSpace(filter.SiteID)
-		if want == "" {
-			want = strings.TrimSpace(filter.Site)
-		}
-	}
-	if want == "" {
-		return sites, ""
-	}
-	if h.sites == nil {
-		return sites, want
-	}
-	for i := range sites {
-		if sites[i].ID == want {
-			return sites, sites[i].ID
-		}
-	}
-	return sites, ""
-}
-
-func (h *pagesAdminHandle) resolveSelectedSiteOrDefault(ctx context.Context, projectID string, filter *pagedto.PageListQueryReq) ([]projectcontract.SiteResp, string) {
-	sites, selected := h.resolveSelectedSite(ctx, projectID, filter)
-	if selected != "" {
-		return sites, selected
-	}
-	return sites, defaultSiteIDFromList(sites)
-}
-
-func defaultSiteIDFromList(sites []projectcontract.SiteResp) string {
-	for i := range sites {
-		if sites[i].IsDefault {
-			return sites[i].ID
-		}
-	}
-	if len(sites) > 0 {
-		return sites[0].ID
-	}
-	return ""
 }
 
 // emptyPagesData 是首次进入、尚无工程时的确定空态（含全站待重建空态）。
@@ -382,36 +300,6 @@ func emptyPagesData(projects []projectcontract.ProjectResp) *pagedto.PagesPageRe
 		Title: pageenums.MsgPagesTitle, Projects: projects, Pages: []pagedto.PageRowResp{},
 		StaleOverview: emptyStaleOverview(),
 	}
-}
-
-// pageListScope 解析筛选、选定工程并取该工程当前主题；筛选参数非法时按无筛选渲染。
-func (h *pagesAdminHandle) pageListScope(c *web.Ctx, projects []projectcontract.ProjectResp) (*pagedto.PageListQueryReq, string, bool, string) {
-	filter, err := binding.Query[pagedto.PageListQueryReq](c)
-	if err != nil {
-		logger.Scene("page").With("err", err).Warn("页面列表筛选参数解析失败，按无筛选渲染")
-		filter = &pagedto.PageListQueryReq{}
-	}
-	wantProject := strings.TrimSpace(filter.Project)
-	if wantProject == "" {
-		wantProject = strings.TrimSpace(filter.ProjectID)
-	}
-	projectID, filteredProject := focusProjectID(projects, wantProject)
-	return filter, projectID, filteredProject, ""
-}
-
-func focusProjectID(projects []projectcontract.ProjectResp, want string) (id string, filtered bool) {
-	want = strings.TrimSpace(want)
-	if want != "" {
-		for i := range projects {
-			if projects[i].ID == want {
-				return projects[i].ID, true
-			}
-		}
-	}
-	if len(projects) == 0 {
-		return "", false
-	}
-	return projects[0].ID, false
 }
 
 func (h *pagesAdminHandle) CreateProject(c *web.Ctx) (any, error) {
@@ -455,9 +343,6 @@ func (h *pagesAdminHandle) CreatePage(c *web.Ctx) (any, error) {
 		return nil, pageenums.Err(pageenums.ErrProjectRequired)
 	}
 	ctx := c.Context()
-	if siteID == "" && h.sites != nil {
-		siteID = defaultSiteIDFromList(h.listProjectSites(ctx, projectID))
-	}
 	if path == "" {
 		return nil, pageMsgErr(pagesLocalNoticePathRequired)
 	}

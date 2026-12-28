@@ -61,7 +61,7 @@ func newNavigationErrRouter(t *testing.T, svc navigationcontract.NavigationServi
 	if err := logger.Init(logger.Config{BaseDir: "/tmp/navigation-facing-text-test-logs"}); err != nil {
 		t.Fatal(err)
 	}
-	h := NewHandle(svc, nil, nil)
+	h := NewHandle(svc)
 	r := web.New(nil)
 	pageview.InstallOnRouter(r)
 	r.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))

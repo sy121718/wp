@@ -511,26 +511,7 @@ type productNavSourceProvider struct {
 	instances presentationcontract.PresentationService
 }
 
-func (p productNavSourceProvider) urlMap(ctx context.Context, projectID string) map[string]string {
-	out := make(map[string]string)
-	if p.instances == nil || strings.TrimSpace(projectID) == "" {
-		return out
-	}
-	list, err := p.instances.List(ctx, &presentationcontract.ListReq{ProjectID: strings.TrimSpace(projectID), EntityType: "product"})
-	if err != nil {
-		return out
-	}
-	for _, ins := range list {
-		if ins != nil && ins.EntityID != "" && ins.URLPath != "" {
-			if _, ok := out[ins.EntityID]; !ok {
-				out[ins.EntityID] = ins.URLPath
-			}
-		}
-	}
-	return out
-}
-
-func (p productNavSourceProvider) ResolveBatch(ctx context.Context, projectID string, ids []string) (map[string]navigationcontract.ResolvedSource, error) {
+func (p productNavSourceProvider) ResolveBatch(ctx context.Context, projectID, siteID string, ids []string) (map[string]navigationcontract.ResolvedSource, error) {
 	out := make(map[string]navigationcontract.ResolvedSource, len(ids))
 	if p.products == nil || len(ids) == 0 {
 		return out, nil
@@ -539,7 +520,13 @@ func (p productNavSourceProvider) ResolveBatch(ctx context.Context, projectID st
 	if err != nil {
 		return nil, err
 	}
-	urls := p.urlMap(ctx, projectID)
+	if p.instances == nil {
+		return out, nil
+	}
+	urls, err := p.instances.NavigationPaths(ctx, projectID, siteID, "product")
+	if err != nil {
+		return nil, err
+	}
 	for _, id := range ids {
 		r := rows[id]
 		if r == nil {
@@ -550,16 +537,25 @@ func (p productNavSourceProvider) ResolveBatch(ctx context.Context, projectID st
 	return out, nil
 }
 
-func (p productNavSourceProvider) Candidates(ctx context.Context, projectID string) (navigationcontract.SourceGroup, error) {
+func (p productNavSourceProvider) Candidates(ctx context.Context, projectID, siteID string) (navigationcontract.SourceGroup, error) {
 	group := navigationcontract.SourceGroup{Type: "product"}
 	if p.products == nil || strings.TrimSpace(projectID) == "" {
 		return group, nil
 	}
 	const pageSize = 100
-	urls := p.urlMap(ctx, projectID)
+	if p.instances == nil {
+		return group, nil
+	}
+	urls, err := p.instances.NavigationPaths(ctx, projectID, siteID, "product")
+	if err != nil {
+		return group, err
+	}
 	for page := 1; page <= 10; page++ {
 		res, err := p.products.List(ctx, &productcontract.ListReq{ProjectID: strings.TrimSpace(projectID), Page: page, Size: pageSize})
-		if err != nil || len(res) == 0 {
+		if err != nil {
+			return group, err
+		}
+		if len(res) == 0 {
 			break
 		}
 		for _, it := range res {

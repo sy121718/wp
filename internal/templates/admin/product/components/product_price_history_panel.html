@@ -1,12 +1,11 @@
 {* @route GET /admin/products/detail/price-history *}
 {* 商品详情「调价历史」按需片段：非默认页签首次激活时加载，错误与空态分开。 *}
+{{import "pricing_rule_name.html"}}
 {{selectedProject := .SelectedProject}}
-<section class="card list-card">
-    <div class="list-toolbar">
-        <span class="card-title" t="pdPriceTitle">调价历史</span>
-        <span class="toolbar-spacer"></span>
-        <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.pricingHistory", "project", selectedProject) }}" t="pdPriceHistAll">查看全部调价记录</a>
-    </div>
+<section x-list-card t:title="pdPriceTitle|调价历史">
+    <template x-slot="actions">
+        <a x-can class="btn btn-sm btn-ghost" :href='route("admin.product.pricingHistory", "project", selectedProject)' t="pdPriceHistAll">查看全部调价记录</a>
+    </template>
     <table x-table class="data-table" t:ariaLabel="pdPriceTitle|调价历史">
 <template x-slot="head">
     <th t="prColTime">时间</th>
@@ -21,13 +20,7 @@
             <tr>
                 <td t:data-label="prColTime|时间">{{dateTime(a.CreatedAt)}}</td>
                 <td t:data-label="prColRule|规则">
-                    <template x-switch="a.RuleType">
-                        <template x-case="cost_multiple" t="prRuleMultiple">成本倍数</template>
-                        <template x-case="cost_markup" t="prRuleMarkup">成本加价</template>
-                        <template x-case="target_margin" t="prRuleMargin">目标毛利</template>
-                        <template x-case="fixed_price" t="prRuleFixed">统一售价</template>
-                        <template x-default>{{t("prRuleUnknown", "未知定价规则：{type}", map("type", a.RuleType))}}</template>
-                    </template>
+                    {{yield pricingRuleName(rt=a.RuleType)}}
                 </td>
                 <td data-label="SKU"><code>{{a.SKUCode}}</code></td>
                 <td t:data-label="pPrice|价格">{{amount(a.OldPrice)}} → {{amount(a.NewPrice)}}</td>

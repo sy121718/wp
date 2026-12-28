@@ -109,7 +109,7 @@ func editPageHandle(svc *editNavigationStub, blocks *editBlocksStub) *Handle {
 	if blocks == nil {
 		blocks = &editBlocksStub{list: []blockcontract.BlockResp{{ID: "block-1", Name: "面板一"}}}
 	}
-	return NewHandle(svc, &pagePresentationProjectStub{}, blocks)
+	return NewPageHandle(svc, &pagePresentationProjectStub{}, nil, blocks)
 }
 
 func TestNavigationEditPageRendersWholePage(t *testing.T) {
@@ -176,7 +176,7 @@ func TestNavigationEditPostRejectsOtherContext(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &editNavigationStub{item: &navigationdto.NavigationResp{ID: "row-1", ProjectID: "project-1", Kind: "header"}}
-			h := NewHandle(svc, nil, nil)
+			h := NewHandle(svc)
 			r := editRouter(t, h)
 			values := url.Values{"id": {"row-1"}, "projectId": {tc.project}, "kind": {tc.kind}, "title": {"意外写入"}, "expectedUpdatedAt": {"old-token"}}
 			rec := httptest.NewRecorder()
@@ -246,7 +246,7 @@ func TestNavigationEditPostRequiresVersionToken(t *testing.T) {
 	for _, path := range []string{"/admin/navigations/update", "/admin/navigations/panel"} {
 		t.Run(path, func(t *testing.T) {
 			svc := &editNavigationStub{item: &navigationdto.NavigationResp{ID: "row-1", ProjectID: "project-1", Kind: "header"}}
-			r := editRouter(t, NewHandle(svc, nil, nil))
+			r := editRouter(t, NewHandle(svc))
 			values := url.Values{"id": {"row-1"}, "projectId": {"project-1"}, "kind": {"header"}}
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(values.Encode()))

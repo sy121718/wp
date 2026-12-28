@@ -147,7 +147,7 @@ func (s *Service) AddSources(ctx context.Context, req *navigationdto.AddSourceRe
 	targets := make([]sourceTarget, 0, len(entries))
 	createdIDs := make([]string, 0, len(entries))
 	if werr := s.withMenuWriteTx(ctx, projectID, func(tx *gorm.DB) error {
-		groups, cerr := s.SourceGroups(ctx, projectID)
+		groups, cerr := s.SourceGroups(ctx, projectID, siteID)
 		if cerr != nil {
 			return cerr
 		}

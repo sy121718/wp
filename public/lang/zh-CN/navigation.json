@@ -443,6 +443,14 @@
       "remark": "admin/navigations.html"
     },
     {
+      "key": "navNoSite",
+      "value": "请先创建站点，再添加菜单项。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "新建导航空态"
+    },
+    {
       "key": "navPanelCreate",
       "value": "新建面板块并编辑",
       "scope": "admin_ui",

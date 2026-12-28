@@ -62,7 +62,7 @@ func newMoveWriteRouter(svc navigationcontract.NavigationService) *web.Router {
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.POST("/api/navigation/move", NewHandle(svc, nil, nil).Move)
+	router.POST("/api/navigation/move", NewHandle(svc).Move)
 	return router
 }
 

@@ -5592,38 +5592,6 @@
       "remark": "admin/product_pricing.html"
     },
     {
-      "key": "prRuleFixed",
-      "value": "Fixed price",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin.product.pricing.rule.fixed"
-    },
-    {
-      "key": "prRuleMargin",
-      "value": "Target margin",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin.product.pricing.rule.margin"
-    },
-    {
-      "key": "prRuleMarkup",
-      "value": "Cost markup",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin.product.pricing.rule.markup"
-    },
-    {
-      "key": "prRuleMultiple",
-      "value": "Cost multiple",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin.product.pricing.rule.multiple"
-    },
-    {
       "key": "prRuleValue",
       "value": "Rule: {rule}",
       "scope": "admin_ui",

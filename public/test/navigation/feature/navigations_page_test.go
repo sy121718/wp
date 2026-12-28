@@ -85,7 +85,7 @@ func TestNavigationsPageRenders(t *testing.T) {
 	addNavItem(t, navSvc, projectID, "新品", "/new", &parentID, "blank")
 
 	projects := projectservice.NewService(db)
-	handle := navigationhttp.NewHandle(navSvc, projects, nil)
+	handle := navigationhttp.NewPageHandle(navSvc, projects, projectservice.NewSiteService(db, nil), nil)
 	body := renderNavigationsPage(t, handle.NavigationsPage, projectID, "zh-CN", map[string]bool{"navigation:update": true})
 	for _, want := range []string{"导航菜单", "首页", "新品", "/admin/navigations/new"} {
 		if !strings.Contains(body, want) {
@@ -129,7 +129,7 @@ func TestNavigationsPageShowsSourceCandidates(t *testing.T) {
 	navSvc.Link(navigationservice.NavigationLinkDeps{Source: navigationservice.NewSourceResolver(pages, nil, nil, nil)})
 
 	projects := projectservice.NewService(db)
-	handle := navigationhttp.NewHandle(navSvc, projects, nil)
+	handle := navigationhttp.NewPageHandle(navSvc, projects, projectservice.NewSiteService(db, nil), nil)
 	body := renderNavigationNewPage(t, handle.NavigationNewPage, projectID, map[string]bool{"navigation:update": true})
 	for _, want := range []string{"从已有内容添加", "/about", "页面（1）"} {
 		if !strings.Contains(body, want) {
@@ -178,7 +178,7 @@ func TestNavigationConfirmationLanguages(t *testing.T) {
 	db, _, navSvc, projectID := newNavigationEnv(t)
 	title := `A "<b>&{title}`
 	addNavItem(t, navSvc, projectID, title, "/sample", nil, "self")
-	handle := navigationhttp.NewHandle(navSvc, projectservice.NewService(db), nil)
+	handle := navigationhttp.NewPageHandle(navSvc, projectservice.NewService(db), projectservice.NewSiteService(db, nil), nil)
 	for language, want := range map[string]string{
 		"zh-CN": "确定删除「" + title + "」？它的子菜单项会一并删除。",
 		"en-US": "Delete “" + title + "”? Its child items will also be deleted.",

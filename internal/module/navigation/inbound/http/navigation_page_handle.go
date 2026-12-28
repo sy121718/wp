@@ -17,6 +17,7 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -30,7 +31,7 @@ func (h *Handle) navEditOwnedRowErr(c *web.Ctx, echo navigationdto.NavigationEdi
 	if err != nil && facing.KeyOf(err) != navigationenums.ErrNotFound {
 		return navigationFailure(c, err)
 	}
-	if item == nil || item.ProjectID != echo.ProjectID || item.Kind != echo.Kind {
+	if item == nil || item.ProjectID != echo.ProjectID || item.Kind != echo.Kind || (echo.SiteID != "" && item.SiteID != echo.SiteID) {
 		return facing.WithFallback(navigationenums.Err(navigationenums.MsgNavMissing), "菜单项不存在")
 	}
 	return nil
@@ -71,11 +72,18 @@ func (h *Handle) NavigationNewPage(c *web.Ctx) (any, error) {
 		return nil, berr
 	}
 
+	var groups []navigationcontract.SourceGroup
+	if data.SelectedProject != "" && data.SelectedSiteID != "" && pageview.CanAccess(c, "/api/navigation/sources", "POST") {
+		groups, err = h.svc.SourceGroups(c.Context(), data.SelectedProject, data.SelectedSiteID)
+		if err != nil {
+			return nil, err
+		}
+	}
 	return &navigationdto.NavigationsNewPageResp{
 		Projects: data.Projects, SelectedProject: data.SelectedProject,
 		Sites: data.Sites, SelectedSiteID: data.SelectedSiteID,
 		Kind:          data.Kind,
-		ParentOptions: data.ParentOptions, SourceGroups: data.SourceGroups,
+		ParentOptions: navigationservice.ParentRows(data.Rows), SourceGroups: navigationservice.MenuSources(groups),
 	}, nil
 }
 
@@ -102,7 +110,7 @@ func (h *Handle) NavigationEditPage(c *web.Ctx) (any, error) {
 		logger.Scene("page").With("id", id).Error(gerr, "加载导航编辑页失败")
 		return nil, gerr
 	}
-	if item == nil || item.ProjectID != projectID || item.Kind != kind {
+	if item == nil || item.ProjectID != projectID || item.Kind != kind || (query.SiteID != "" && item.SiteID != query.SiteID) {
 		return nil, navigationenums.Err(navigationenums.ErrNotFound)
 	}
 
@@ -145,67 +153,38 @@ func (h *Handle) loadPanelBlockOptions(ctx context.Context, projectID string) ([
 	return blocks, true
 }
 
-func (h *Handle) loadNavigationTree(ctx context.Context, projectID, siteID, kind string) ([]*navigationdto.NavigationNode, error) {
-	if siteID != "" {
-		if bySite, ok := h.svc.(interface {
-			TreeBySite(context.Context, string, string, string) ([]*navigationdto.NavigationNode, error)
-		}); ok {
-			return bySite.TreeBySite(ctx, projectID, siteID, kind)
-		}
-	}
-	return h.svc.Tree(ctx, projectID, kind)
-}
-
 func (h *Handle) buildNavigationsData(c *web.Ctx, query *navigationdto.NavigationsPageQuery) (*navigationdto.NavigationsPageResp, error) {
 	ctx := c.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
 	}
-	selected := projectcontract.PickSelected(query.Project, projects)
+	selected, err := navigationservice.MenuProject(projects, query.Project)
+	if err != nil {
+		return nil, err
+	}
 	sites, err := h.listProjectSites(ctx, selected)
 	if err != nil {
 		return nil, err
 	}
-	selectedSiteID := h.resolveSelectedSite(sites, query.SiteID)
+	selectedSiteID, err := navigationservice.MenuSite(sites, selected, query.SiteID)
+	if err != nil {
+		return nil, err
+	}
 	kind := normalizeNavKind(query.Kind)
 	rows := make([]navigationdto.NavigationMenuRow, 0, 8)
-	var groups []navigationcontract.SourceGroup
-	if selected != "" {
-		nodes, terr := h.loadNavigationTree(ctx, selected, selectedSiteID, kind)
-		if terr != nil {
-			return nil, terr
+	if selected != "" && selectedSiteID != "" {
+		nodes, err := h.svc.TreeBySite(ctx, selected, selectedSiteID, kind)
+		if err != nil {
+			return nil, err
 		}
 		flattenNavRows(nodes, 0, &rows)
-
-		if groups, terr = h.svc.SourceGroups(ctx, selected); terr != nil {
-			logger.Scene("page").With("project", selected).Warn("导航来源候选加载失败，管理页仅显示自定义链接")
-		}
-	}
-
-	sourceGroups := make([]navigationdto.NavigationSourceGroup, 0, len(groups))
-	for _, g := range groups {
-		usable := false
-		for _, it := range g.Items {
-			if strings.TrimSpace(it.URL) != "" {
-				usable = true
-				break
-			}
-		}
-		sourceGroups = append(sourceGroups, navigationdto.NavigationSourceGroup{Type: g.Type, Items: g.Items, Usable: usable})
-	}
-
-	parents := make([]navigationdto.NavigationMenuRow, 0, len(rows))
-	for _, r := range rows {
-		if r.Depth == 0 {
-			parents = append(parents, r)
-		}
 	}
 	return &navigationdto.NavigationsPageResp{
 		Projects: projects, SelectedProject: selected,
 		Sites: sites, SelectedSiteID: selectedSiteID,
 		Kind: kind,
-		Rows: rows, ParentOptions: parents, SourceGroups: sourceGroups,
+		Rows: rows,
 
 		MenuID: normalizeMenuFocus(query.Menu),
 	}, nil
@@ -217,19 +196,6 @@ func (h *Handle) listProjectSites(ctx context.Context, projectID string) ([]proj
 	}
 	// 筛选范围无法确认时不能回退到整个工程的树。
 	return h.sites.ListSites(ctx, projectID)
-}
-
-func (h *Handle) resolveSelectedSite(sites []projectcontract.SiteResp, rawSiteID string) string {
-	want := strings.TrimSpace(rawSiteID)
-	if want == "" || h.sites == nil {
-		return want
-	}
-	for _, site := range sites {
-		if site.ID == want {
-			return want
-		}
-	}
-	return ""
 }
 
 func normalizeMenuFocus(raw string) string {
@@ -367,7 +333,7 @@ func (h *Handle) PanelCreate(c *web.Ctx) (any, error) {
 	title := strings.TrimSpace(form.Title)
 
 	menuID := strings.TrimSpace(form.ID)
-	if err := h.navEditOwnedRowErr(c, navigationdto.NavigationEditEcho{ID: menuID, ProjectID: projectID, Kind: strings.TrimSpace(form.Kind)}); err != nil {
+	if err := h.navEditOwnedRowErr(c, navigationdto.NavigationEditEcho{ID: menuID, ProjectID: projectID, SiteID: strings.TrimSpace(form.SiteID), Kind: strings.TrimSpace(form.Kind)}); err != nil {
 		return nil, err
 	}
 	if h.blocks == nil {

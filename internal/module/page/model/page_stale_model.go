@@ -87,49 +87,56 @@ func staleOrderClause(column string, descending bool) string {
 	return column + " " + dir + ", id ASC"
 }
 
-func (m *Model) ListStale(ctx context.Context, projectID string, limit int, orderBy string, descending bool) (list []StalePageRow, err error) {
-	if strings.TrimSpace(projectID) == "" {
+// StaleFilter 使用页面实际展示的线上路径、草稿路径或 ID 匹配字面关键字。
+type StaleFilter struct {
+	ProjectID, PathKeyword string
+	IDs                    []string
+}
+
+func (f StaleFilter) query(tx *gorm.DB) *gorm.DB {
+	q := tx.Model(&PageEntity{}).Where("project_id = ? AND deleted_at IS NULL AND stale = true", f.ProjectID)
+	if f.PathKeyword != "" {
+		q = q.Where("strpos(lower(coalesce(nullif(btrim(active_path), ''), nullif(btrim(draft_path), ''), id::text)), lower(?)) > 0", f.PathKeyword)
+	}
+	if len(f.IDs) > 0 {
+		q = q.Where("id IN ?", f.IDs)
+	}
+	return q
+}
+
+func (m *Model) ListStale(ctx context.Context, filter StaleFilter, limit int, orderBy string, descending bool) (list []StalePageRow, err error) {
+	if filter.ProjectID == "" {
 		return nil, ErrProjectRequired
 	}
-	key, oerr := NormalizeStaleOrder(orderBy)
-	if oerr != nil {
-		return nil, oerr
+	key, err := NormalizeStaleOrder(orderBy)
+	if err != nil {
+		return nil, err
 	}
-	column := key
-	limit = NormalizeStaleListLimit(limit)
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&PageEntity{}).
-			Select(stalePageSelect()).
-			Where("project_id = ? AND deleted_at IS NULL AND stale = true", projectID).
-			Order(staleOrderClause(column, descending)).
-			Limit(limit).
-			Scan(&list).Error
+	if limit <= 0 {
+		return nil, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, filter.ProjectID, func(tx *gorm.DB) error {
+		return filter.query(tx).Select(stalePageSelect()).Order(staleOrderClause(key, descending)).Limit(limit).Scan(&list).Error
 	})
 	return list, err
 }
 
-func (m *Model) CountStale(ctx context.Context, projectID string) (n int64, err error) {
-	if strings.TrimSpace(projectID) == "" {
+func (m *Model) CountStale(ctx context.Context, filter StaleFilter) (n int64, err error) {
+	if filter.ProjectID == "" {
 		return 0, ErrProjectRequired
 	}
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&PageEntity{}).
-			Where("project_id = ? AND deleted_at IS NULL AND stale = true", projectID).
-			Count(&n).Error
+	err = rls.InProjectScope(ctx, m.db, filter.ProjectID, func(tx *gorm.DB) error {
+		return filter.query(tx).Count(&n).Error
 	})
 	return n, err
 }
 
-func (m *Model) ListStaleIDs(ctx context.Context, projectID string) (ids []string, err error) {
-	if strings.TrimSpace(projectID) == "" {
+func (m *Model) ListStaleIDs(ctx context.Context, filter StaleFilter) (ids []string, err error) {
+	if filter.ProjectID == "" {
 		return nil, ErrProjectRequired
 	}
-	ids = make([]string, 0)
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&PageEntity{}).
-			Where("project_id = ? AND deleted_at IS NULL AND stale = true", projectID).
-			Order("id ASC").
-			Pluck("id", &ids).Error
+	err = rls.InProjectScope(ctx, m.db, filter.ProjectID, func(tx *gorm.DB) error {
+		return filter.query(tx).Order("id ASC").Pluck("id", &ids).Error
 	})
 	return ids, err
 }

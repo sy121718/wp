@@ -1891,7 +1891,7 @@
     },
     {
       "key": "pgStaleRebuilt",
-      "value": "Rebuilt {0} pages",
+      "value": "Submitted {0} pages for rebuilding",
       "scope": "response",
       "httpCode": 200,
       "category": "page",
