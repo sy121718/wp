@@ -348,7 +348,7 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 assert.equal(await page.$eval(`${deleteForm} [name=id]`, node => node.value), '11111111-1111-4111-8111-111111111111');
                 assert.equal(await page.$$eval('[data-write-host] > [data-write-status][role="alert"][data-tone="error"]:not([hidden])', nodes => nodes.length), 1);
                 assert.ok((await page.$eval('[data-write-host] > [data-write-status][role="alert"]:not([hidden])', node => node.textContent)).trim().length > 0, '单删失败应显示非空本地化错误');
-                assert.equal(await page.$eval('#products-bulk-del [data-write-status]', node => node.hidden), true);
+                assert.equal(await page.$eval('#products-write-host > [data-write-status]', node => node.hidden), true);
                 await page.$eval(`${deleteForm} [name=id]`, (node, id) => { node.value = id; }, realID);
                 // 服务端延迟通过真实中间件施加，浏览器观察在途禁用状态。
                 await page.setExtraHTTPHeaders({ 'Accept-Language': 'zh-CN', 'X-Product-Test-Delay': '1' });
@@ -377,12 +377,12 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 await confirmAction(page);
                 assert.equal((await rejectedBulk).status(), 409);
                 // Action 批量拒绝必须显示本次拒绝的逐条事实（列表中的原生 li）。
-                await page.waitForSelector('#products-bulk-del [data-write-status][role="alert"][data-tone="error"]:not([hidden])');
-                assert.match(await page.$eval('#products-bulk-del [data-write-status]', node => node.textContent), /批量操作被拒绝/);
-                assert.equal(await page.$$eval('#products-bulk-del [data-write-status] [role="list"] > li', nodes => nodes.length), 1);
-                assert.match(await page.$eval('#products-bulk-del [data-write-status] [role="list"] > li', node => node.textContent), /11111111-1111-4111-8111-111111111111/);
+                await page.waitForSelector('#products-write-host > [data-write-status][role="alert"][data-tone="error"]:not([hidden])');
+                assert.match(await page.$eval('#products-write-host > [data-write-status]', node => node.textContent), /批量操作被拒绝/);
+                assert.equal(await page.$$eval('#products-write-host > [data-write-status] [role="list"] > li', nodes => nodes.length), 1);
+                assert.match(await page.$eval('#products-write-host > [data-write-status] [role="list"] > li', node => node.textContent), /11111111-1111-4111-8111-111111111111/);
                 assert.equal(await page.$$eval('[data-check-item]:checked', nodes => nodes.length), 2);
-                assert.equal(await page.$$eval('[data-write-host] > [data-write-status]:not([hidden])', nodes => nodes.length), 0);
+                assert.equal(await page.$$eval('[data-write-host]:not(#products-write-host) > [data-write-status]:not([hidden])', nodes => nodes.length), 0);
                 await page.$eval('[data-check-item][value="11111111-1111-4111-8111-111111111111"]', (node, id) => { node.value = id; }, checks[1]);
                 const bulkResponse = page.waitForResponse(response => response.url() === `${origin}/api/product/bulk-delete`);
                 const bulkReload = page.waitForNavigation({ waitUntil: 'networkidle0' });

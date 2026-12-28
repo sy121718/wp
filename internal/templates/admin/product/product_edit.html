@@ -46,7 +46,8 @@
     <a class="btn btn-sm btn-ghost" href="#pd-variants" t="pAttrVarsTitle">属性与变体</a>
     <a x-if='typeKey == "bundle"' class="btn btn-sm btn-ghost" href="#pd-bundle" t="pTabBundle">套装</a>
 </nav>
-<div class="stack">
+<div class="stack" data-write-host>
+    <p class="form-hint" data-write-status role="status" hidden></p>
     <header class="page-head">
         <div class="page-head-nav">
             {{yield productStatus(status=p.Status)}}
@@ -427,16 +428,12 @@
 
     {{if canUpdate}}
     {{range _, v := p.Variants}}
-    <form id="variant-toggle-{{v.ID}}" class="hidden-form" data-write
-          method="post" action="/admin/products/variants/update"
-          data-write-target="result" data-write-swap="innerHTML"
-          data-write-reload>
+    <form x-action method="post" action="/admin/products/variants/update" :id='sprintf("variant-toggle-%v", v.ID)'
+          hidden reload>
         <input x-csrf type="hidden">
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="id" :value="v.ID">
         <input type="hidden" name="enabled" :value="v.NextEnabled">
-        <div data-write-result></div>
-        <p data-write-status role="status" hidden></p>
     </form>
     <template id="tpl-variant-bind-{{v.ID}}">
         <form x-drawer method="post" :id='sprintf("variant-bind-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消">
@@ -659,7 +656,7 @@
             </td>
             <td t:data-label="pOn|启用">
                 {{if canUpdate}}
-                <button type="submit" form="variant-toggle-{{v.ID}}"
+                <button type="submit" :form='sprintf("variant-toggle-%v", v.ID)'
                         :class='classList("btn btn-sm variant-status-btn", v.Enabled ? "is-on" : "is-off")'
                         title="{{if v.NextEnabled == "1"}}{{ t("pClickEnable", "点击启用") }}{{else}}{{ t("pClickDisable", "点击停用") }}{{end}}">
                     {{if v.Enabled}}{{ t("pVarOn", "启用") }}{{else}}{{ t("pVarOff", "停用") }}{{end}}

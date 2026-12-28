@@ -29,7 +29,8 @@
 {{canBulk := canUpdate || canBulkDelete}}
 {{canExport := canAccess("/api/product/export", "GET")}}
 {{hasActions := canUpdate || canDelete}}
-<div class="stack">
+<div class="stack" id="products-write-host" data-write-host>
+    <p class="form-hint" data-write-status role="status" hidden></p>
     <section x-list-filter>
     <form method="get" :action="base" class="filter-fields" data-auto-filter>
         <input type="hidden" name="project" :value="selectedProject">
@@ -110,10 +111,10 @@
                     {{end}}
                 </select>
                 <button x-bulk-btn type="submit" class="btn btn-sm"
-                        form="products-bulk-up"
+                        form="products-bulk-status" name="status" value="published"
                         t:confirm="pBulkPubAsk|上架选中的商品？未配置 SKU 的会被拒绝。" t="pBulkPub">批量上架</button>
                 <button x-bulk-btn type="submit" class="btn btn-sm"
-                        form="products-bulk-down"
+                        form="products-bulk-status" name="status" value="archived"
                         t:confirm="pBulkArchAsk|下架选中的商品？" t="pBulkArch">批量下架</button>
                 <button x-bulk-btn type="submit" class="btn btn-sm"
                         form="products-bulk-cat"
@@ -260,15 +261,12 @@
                     <td x-row-actions>
                         {{if canUpdate}}
                         <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}" t="pRowEdit">编辑</a>
-                        {{if p.NextStatus == "archived"}}
-                        <button type="submit" form="product-st-{{p.ID}}" class="btn btn-sm btn-ghost"
-                                t:data-confirm="pRowArchAsk|下架该商品？" t="pRowArch">下架</button>
-                        {{else if p.NextStatus == "published"}}
-                        <button type="submit" form="product-st-{{p.ID}}" class="btn btn-sm btn-ghost"
-                                t:data-confirm="pRowPubAsk|上架该商品？未配置 SKU 的会被拒绝。" t="pRowPub">上架</button>
+                        <button x-if='p.NextStatus != ""' type="submit" :form='sprintf("product-st-%v", p.ID)' class="btn btn-sm btn-ghost"
+                                :data-confirm='p.NextStatus == "published" ? t("pRowPubAsk", "上架该商品？未配置 SKU 的会被拒绝。") : t("pRowArchAsk", "下架该商品？")'>
+                            {{p.NextStatus == "published" ? t("pRowPub", "上架") : t("pRowArch", "下架")}}
+                        </button>
                         {{end}}
-                        {{end}}
-                        <button x-if="canDelete" type="submit" form="product-del-{{p.ID}}" class="btn btn-sm btn-danger"
+                        <button x-if="canDelete" type="submit" :form='sprintf("product-del-%v", p.ID)' class="btn btn-sm btn-danger"
                                 t:data-confirm="pRowDelConfirm|删除该商品及其全部变体？" data-confirm-danger t="uiActDel">删除</button>
                     </td>
                 </tr>
@@ -290,14 +288,16 @@
         </form>
         {* 批量动作的字段承载表单：隐藏，靠 form 属性被按钮驱动、靠 data-write-include 带上勾选行。 *}
         {{if canUpdate}}
-        <form id="products-bulk-up" data-write method="post" action="/admin/products/bulk-status" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-include="products-ids" hidden>{{csrfField()}}<input type="hidden" name="status" value="published"></form>
-        <form id="products-bulk-down" data-write method="post" action="/admin/products/bulk-status" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-include="products-ids" hidden>{{csrfField()}}<input type="hidden" name="status" value="archived"></form>
-        <form id="products-bulk-cat" data-write method="post" action="/admin/products/bulk-category" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-include="products-ids:ids" hidden>{{csrfField()}}<input type="hidden" name="projectId" :value="selectedProject"></form>
-        {{end}}
-        <form x-if="canBulkDelete" id="products-bulk-del" data-write method="post" action="/api/product/bulk-delete" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-include="products-ids:ids" data-write-reload>
-            {{csrfField()}}
+        <form x-action method="post" action="/admin/products/bulk-status" id="products-bulk-status"
+              hidden reload target="#products-bulk-result" data-write-include="products-ids"></form>
+        <form x-action method="post" action="/admin/products/bulk-category" id="products-bulk-cat"
+              hidden reload target="#products-bulk-result" data-write-include="products-ids:ids">
             <input type="hidden" name="projectId" :value="selectedProject">
-            <div data-write-status role="alert" hidden></div>
+        </form>
+        {{end}}
+        <form x-if="canBulkDelete" x-action method="post" action="/api/product/bulk-delete" id="products-bulk-del"
+              hidden reload target="#products-bulk-result" data-write-include="products-ids:ids">
+            <input type="hidden" name="projectId" :value="selectedProject">
         </form>
         <nav x-pagination :page='.Result.Pagination ?? nil' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
     </section>
@@ -308,8 +308,8 @@
        提交时由原生表单脚本处理按钮上的 data-confirm。 *}
     <div data-write-host>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        <form x-if='canUpdate && p.NextStatus != ""' id="product-st-{{p.ID}}" data-write method="post" action="/admin/products/status" data-write-target="#products-bulk-result" data-write-swap="innerHTML" data-write-reload class="hidden-form">
-            {{csrfField()}}
+        <form x-if='canUpdate && p.NextStatus != ""' x-action method="post" action="/admin/products/status" :id='sprintf("product-st-%v", p.ID)'
+              hidden reload target="#products-bulk-result">
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="p.ID">
             <input type="hidden" name="status" :value="p.NextStatus">
