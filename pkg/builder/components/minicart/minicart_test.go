@@ -78,8 +78,8 @@ func TestMinicartRenderContract(t *testing.T) {
 	html := compiled.HTML
 	for _, want := range []string{
 		"data-mini-cart", "data-mini-cart-panel", "data-site-cart",
-		`data-read-src="/api/site/cart/ui?projectId=proj-1"`,
-		`data-read-src="/api/site/cart/ui/count?projectId=proj-1"`, "data-cart-read", "data-cart-refresh", "data-cart-checkout", `href="/checkout"`, "data-cart-close",
+		`data-read-src="/api/site/cart/ui?projectId=proj-1&amp;lang=zh-CN"`,
+		`data-read-src="/api/site/cart/ui/count?projectId=proj-1&amp;lang=zh-CN"`, "data-cart-read", "data-cart-refresh", "data-cart-checkout", `href="/checkout"`, "data-cart-close",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("Mini-Cart 输出缺少 %q:\n%s", want, html)
