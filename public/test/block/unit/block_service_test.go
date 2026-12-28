@@ -35,7 +35,7 @@ func newEnv(t *testing.T) *env {
 		t.Skipf("本地 PostgreSQL 不可用，跳过测试：%v", err)
 		return nil
 	}
-	if err := db.AutoMigrate(&blockmodel.BlockEntity{}, &projectmodel.ProjectEntity{}); err != nil {
+	if err := db.AutoMigrate(&blockmodel.BlockEntity{}, &projectmodel.ProjectEntity{}, &projectmodel.SiteEntity{}, &projectmodel.ThemeEntity{}); err != nil {
 		t.Fatalf("AutoMigrate 失败: %v", err)
 	}
 	projects := projectservice.NewService(db)
@@ -315,7 +315,7 @@ func TestBlockCreateInvalidRequest(t *testing.T) {
 	})
 	t.Run("EmptyProjectID", func(t *testing.T) {
 		_, err := e.svc.Create(ctx, &blockdto.CreateReq{ProjectID: "", Name: "无归属块"})
-		errContains(t, err, blockenums.ErrProjectNotFound)
+		errContains(t, err, blockenums.ErrBlockParamRequired)
 	})
 }
 
