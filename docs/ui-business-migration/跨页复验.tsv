@@ -1,0 +1,30 @@
+编号	原操作	复验入口	证据范围与限制
+A02	实际路由装配、Jet 编译、页面和片段取回	TestAdminAccessMatrix	复验后台整页和片段的允许与拒绝渲染，路由装配另由门禁检查。
+A04	整页、抽屉、新建、编辑四种入口	TestProductEditVariantDrawers	商品抽屉校验目录字段、标签与表单归属。
+B01	无权限、只读、编辑、批量身份	TestAdminReadonlyTablesHideActionsAndChecksAcrossDomains	跨域检查只读表格入口，未遍历每种真实账号组合。
+B02	有读无写及复合守卫缺一项	TestCustomerMembershipDrawerRequiresAllPermissions	会员抽屉检查组合授权，缺项时隐藏入口。
+B03	普通行、空态、混合可选行	TestNativeTableEmptyRowsRender、TestRowCheckFieldNamesAndDisabled	检查空行与勾选字段、禁用状态。
+B04	外部 form 全选、取消、提交	TestBulkPermissionAndFormOwnershipBrowser	浏览器检查外部批量表单归属与权限。
+B05	展开、收起、父子行与隐藏勾选	TestProductCategoryTreeSelectionSync	商品分类树选中同步，其他树的专用规则仍由各自用例覆盖。
+B06	搜索后翻页、回退、重置	TestPendingOrderFiltersBrowser、TestProductOverviewFiltersBrowser	核对订单状态和商品概览筛选范围，未穷举历史记录组合。
+B07	零、缺失、负值、超长文本、破图	TestTemplatesDoNotComputeMoney、TestButtonCSSLongTextBoundaries	检查金额归属和长文本边界，未逐页模拟破图。
+B08	加载、保留旧结果、无匹配、失败重试	resource-picker-browser.test.cjs	选择器请求失败重试、过期结果和焦点。
+C01	label、帮助、必填、禁用、只读、隐藏	TestProductPricingFieldLabelsAreNotHints、TestRound5SameProjectMultiInstanceIDsBrowser	检查字段标签和同工程多实例标识。
+C03	增加、删除前行、重排、后一行报错	input-group-and-repeat-browser.test.cjs	动态行重排、标识与提交数据。
+C05	快速切换、旧请求晚到	TestRound2MultiInstanceFilterLinkageAndLateResponseBrowser	多实例快速切换和迟到响应。
+C06	键盘选择、局部更新、放弃与重置	resource-picker-browser.test.cjs、morph-swap-browser.test.cjs	选择器取消与局部替换焦点。
+C07	取消提交、失败重试、在途编辑	write-base-browser.test.cjs、morph-swap-browser.test.cjs	写入失败和局部交换期间的草稿保护。
+C08	实际发送表单、multipart 或已声明 JSON	TestNativeMultipartPreservesFileAndRepeatedFields、TestStateToggleFormDataBrowser	覆盖重复字段、文件和状态切换表单。
+D02	HTML 表单成功返回链接、行或区域	TestRound5OuterHTMLLinkageAndRetryBrowser	局部替换与失败重试。
+D03	字段错误、重复实体 ID、无 ID 明细	long-form-errors-browser.test.cjs	长表单错误摘要、折叠区和标签页定位。
+D04	401、403、422、500、断网及异常协议	TestReviewHiddenFormErrorHostBrowser、write-base-browser.test.cjs	区分字段失败与断网并等待提交完成，未逐端点注入每个状态码。
+D05	打开、编辑、关闭、切换记录与迟到请求	drawer-long-session-browser.test.cjs、TestBatch1ArticleEditDrawerBrowser	抽屉反复开关和文章编辑。
+D06	隔离环境直请求、撤权与读回	TestTaxRegionSiteIsolationAndDefaultNoTaxPG、TestTaxAndCouponBatchAdminBrowser	税区隔离和真实批量操作，未逐模块实登录后撤权。
+E03	AI 附件、聊天、编辑器、翻译槽位	ai-workbench-browser.test.cjs	聊天权限、站点切换与请求时序，未覆盖每种附件和翻译槽组合。
+E04	同节点销毁插回双扫描十轮	daterange-browser.test.cjs、drawer-long-session-browser.test.cjs	日期控件卸载重挂和抽屉长会话，未对每个节点逐一重复十轮。
+F01	中英文、长译文、词条和资源标题	TestAdminI18nRealBrowser、check-i18n-keys-seeded.sh	校验词条入口与种子，未逐页人工审阅译文。
+F02	Tab、回车、Esc、方向键、输入法	resource-picker-browser.test.cjs	自动化组字事件和焦点检查，未实测真机输入法。
+F03	320、768、1440 与 200% 放大	TestRound2IndexingLazyLoadAndViewportsBrowser	部分视口回归，未逐页实测浏览器原生两倍缩放。
+F05	原生首屏、可选脚本、网络与多实例	TestRound6NestedTabsDoNotPrefetchHiddenChildWidgetBrowser	检查隐藏子部件按需加载，未逐页禁用脚本。
+F06	访客、静态、工作台与邮件输出	TestAllSeededMailTemplatesCompileAndRender、check-workbench.sh	邮件模板和工作台独立验证，未连接外部发信服务。
+F07	逐文件证据、门禁和差异复核	TestTemplateMigrationInventory	当前清单和新增复核双向对账，保留旧批次原结论。

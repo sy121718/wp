@@ -1,9 +1,11 @@
 package architecture
 
 import (
+	"encoding/csv"
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -13,27 +15,72 @@ import (
 	json "go_wp/pkg/jsonx"
 )
 
-// budgetLedgers 曾登记带路径键的存量台账；三张台账已全部清零并移除，保留空检查防误用。
-var budgetLedgers = []struct {
-	name    string
-	entries map[string]int
-}{}
-
-// TestBudgetLedgerPathsExist 防止包移动后旧路径键永久失效。
-func TestBudgetLedgerPathsExist(t *testing.T) {
+// 模板增删和改名都必须同步当前清单。历史快照保留当时的路径和验收结论。
+func TestTemplateMigrationInventory(t *testing.T) {
 	root := repoRoot(t)
-	for _, ledger := range budgetLedgers {
-		var stale []string
-		for file := range ledger.entries {
-			if _, err := os.Stat(filepath.Join(root, file)); err != nil {
-				stale = append(stale, file)
+	read := func(name string, columns int) map[string][]string {
+		t.Helper()
+		f, err := os.Open(filepath.Join(root, "docs/ui-business-migration", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		r := csv.NewReader(f)
+		r.Comma = '\t'
+		r.FieldsPerRecord = columns
+		rows, err := r.ReadAll()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) < 2 || rows[0][0] != "路径" {
+			t.Fatalf("%s 缺少模板清单", name)
+		}
+		entries := make(map[string][]string)
+		for _, row := range rows[1:] {
+			if _, exists := entries[row[0]]; exists {
+				t.Errorf("%s 重复路径 %s", name, row[0])
 			}
+			for _, v := range row {
+				if strings.TrimSpace(v) == "" {
+					t.Errorf("%s 存在空字段 %s", name, row[0])
+				}
+			}
+			entries[row[0]] = row
 		}
-		sort.Strings(stale)
-		if len(stale) > 0 {
-			t.Errorf("%s 存在失效路径（文件已不存在，条目应在迁移时同步删除或改名）：\n%s",
-				ledger.name, strings.Join(stale, "\n"))
+		return entries
+	}
+	inventory := read("当前模板.tsv", 6)
+	reviews := read("新增模板复核.tsv", 4)
+	for _, dir := range []string{"internal/templates/admin", "internal/templates/workbench", "pkg/view/ui/templates/admin"} {
+		err := fs.WalkDir(os.DirFS(root), dir, func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() || !strings.HasSuffix(path, ".html") {
+				return nil
+			}
+			row, ok := inventory[path]
+			if !ok {
+				t.Errorf("当前模板清单漏登 %s", path)
+				return nil
+			}
+			_, reviewed := reviews[path]
+			if (row[4] == "新增复核") != reviewed {
+				t.Errorf("复核标记与逐项证据不一致 %s", path)
+			}
+			delete(inventory, path)
+			delete(reviews, path)
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
+	}
+	for path := range inventory {
+		t.Errorf("当前清单路径已退役 %s", path)
+	}
+	for path := range reviews {
+		t.Errorf("新增复核路径未在当前清单匹配 %s", path)
 	}
 }
 
