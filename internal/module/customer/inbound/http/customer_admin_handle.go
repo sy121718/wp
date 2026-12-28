@@ -76,8 +76,8 @@ func (h *CustomerHandle) ListCustomers(c *web.Ctx) (any, error) {
 
 	req := &usercontract.CustomerListReq{
 		Keyword:       strings.TrimSpace(query.Keyword),
-		Status:        customerQueryStatus(query.Status),
-		EmailVerified: customerQueryEmailVerified(query.EmailVerified),
+		Status:        customerservice.CustomerStatusFilter(query.Status),
+		EmailVerified: customerservice.CustomerVerifiedFilter(query.EmailVerified),
 		Offset:        customerQueryInt(query.Offset, 0),
 		Limit:         customerQueryInt(query.Limit, 0),
 	}
@@ -173,34 +173,6 @@ func (h *CustomerHandle) UnlockCustomer(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	return customerWriteResult(res.MsgKey), nil
-}
-
-func customerQueryStatus(raw string) int {
-	v := strings.TrimSpace(raw)
-	if v == "" {
-		return userenums.StatusAll
-	}
-	switch v {
-	case "1":
-		return 1
-	case "0":
-		return 0
-	case "2":
-		return 2
-	default:
-		return userenums.StatusAll
-	}
-}
-
-func customerQueryEmailVerified(raw string) int {
-	switch strings.TrimSpace(raw) {
-	case "1":
-		return usercontract.EmailVerifiedYes
-	case "2":
-		return usercontract.EmailVerifiedNo
-	default:
-		return usercontract.EmailVerifiedAll
-	}
 }
 
 func customerQueryInt(raw string, fallback int) int {

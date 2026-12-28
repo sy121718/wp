@@ -11,7 +11,7 @@
 <div class="stack customer-detail-page">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" :href=".ListURL">← {{ t("custDtlBack", "返回客户列表") }}</a>
+            <a class="btn btn-ghost" :href='withQuery("/admin/customers", .ListQuery)'>← {{ t("custDtlBack", "返回客户列表") }}</a>
         </div>
     </header>
 
@@ -33,12 +33,12 @@
     <section class="card card-body">
         <h2>{{displayName}} {{yield customerStatusBadge(status=.Status, labelKey=.StatusLabelKey, labelFallback=.StatusLabelFallback)}}</h2>
         <dl x-data-list>
-            <div x-data-item t:label="custDtlUsername|登录名" :value=".Username"></div>
-            <div x-data-item t:label="custDtlEmail|邮箱">{{.Email}} {{yield customerVerifyBadge(verified=.EmailVerified, labelKey=.EmailVerifiedKey, labelFallback=.EmailVerifiedFallback)}}</div>
+            <div x-data-item t:label="custDtlUsername|登录名" :value='textOr(.Username,"—")' ></div>
+            <div x-data-item t:label="custDtlEmail|邮箱">{{textOr(.Email, "—")}} {{yield customerVerifyBadge(verified=.EmailVerified, labelKey=.EmailVerifiedKey, labelFallback=.EmailVerifiedFallback)}}</div>
             <div x-data-item t:label="custDtlRegAt|注册时间" :value="registeredAt"></div>
-            <div x-data-item t:label="custDtlRegSrc|注册来源" :value='joinNonEmpty(" · ", .RegisterIP, .RegisterLocation)'></div>
+            <div x-data-item t:label="custDtlRegSrc|注册来源" :value='textOr(joinNonEmpty(" · ", .RegisterIP, .RegisterLocation), "—")' ></div>
             <div x-data-item t:label="custDtlLoginAt|最近登录" :value="lastLogin"></div>
-            <div x-data-item t:label="custDtlLoginIP|最近登录 IP" :value='joinNonEmpty(" · ", .LastLoginIP, .LastLoginLocation)'></div>
+            <div x-data-item t:label="custDtlLoginIP|最近登录 IP" :value='textOr(joinNonEmpty(" · ", .LastLoginIP, .LastLoginLocation), "—")' ></div>
             <div x-data-item t:label="custDtlBadLogin|登录失败次数" :value=".LoginFailureCount"></div>
             <div x-data-item t:label="custDtlLockSt|锁定状态">
                 {{if .Locked}}<span x-badge tone="warn" t="custLockLocked">已锁定</span>{{t("custUnlockTime", " 至 {time}（到时间会自动解除）", map("time", dateTime(.LockedUntil)))}}{{else}}<span x-badge tone="mute" t="custLockCleared">未锁定</span>{{end}}

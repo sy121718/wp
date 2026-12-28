@@ -46,6 +46,7 @@ type CustomerIDQuery struct {
 
 // CustomersPageQuery 是客户列表页的查询串输入。
 type CustomersPageQuery struct {
+	ListQuery      string   `form:"-" json:"-" listquery:"project,keyword,status,emailVerified,locked,registeredFrom,registeredTo,segment,segmentFrom,segmentTo,minOrders,rfm,activity,churn,tier[],page,limit"`
 	Project        string   `form:"project"`
 	Keyword        string   `form:"keyword"`
 	Status         string   `form:"status"`
@@ -69,16 +70,9 @@ type CustomersPageQuery struct {
 // CustomerDetailPageQuery 是客户详情页的查询串输入：
 // 除详情自身参数外，还带回列表筛选键用于「返回列表」。
 type CustomerDetailPageQuery struct {
-	ID             string `form:"id"`
-	Project        string `form:"project"`
-	Keyword        string `form:"keyword"`
-	Status         string `form:"status"`
-	EmailVerified  string `form:"emailVerified"`
-	Locked         string `form:"locked"`
-	RegisteredFrom string `form:"registeredFrom"`
-	RegisteredTo   string `form:"registeredTo"`
-	Page           string `form:"page"`
-	Limit          string `form:"limit"`
+	ID        string `form:"id"`
+	Project   string `form:"project"`
+	ListQuery string `form:"-" json:"-" listquery:"project,keyword,status,emailVerified,locked,registeredFrom,registeredTo,segment,segmentFrom,segmentTo,minOrders,rfm,activity,churn,tier[],page,limit"`
 }
 
 // CustomerRangePageQuery 是概览/群组/ RFM 页共用的范围查询串输入。

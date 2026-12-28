@@ -2,7 +2,6 @@ package customerhttp
 
 import (
 	"context"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -46,10 +45,6 @@ func customerMsgFirst(values ...facing.Msg) facing.Msg {
 	return facing.Msg{}
 }
 
-const (
-	customerListPath = "/admin/customers"
-)
-
 var (
 	customerOrdersUnavailableLabel = userLabel{"custOrdUnavail",
 		"订单摘要不可用：订单模块未装配（装配缺陷），客户资料本身不受影响。"}
@@ -66,12 +61,10 @@ func (h *CustomerHandle) CustomersPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	list := selection.List
-	view := customerListPageData(list, selection.Filter, selection.Request.Page, selection.Request.Limit)
-	view.TierOptions = h.membershipTierOptions(ctx, selection.ProjectID)
-	view.BackPath = customerListPath
-	if list != nil {
-		view.Pagination = list.Pagination
+	view := &customerdto.CustomersListPageResp{
+		CustomerListResult: customerservice.CustomerListFacts(selection.List, selection.Filter),
+		TierOptions:        h.membershipTierOptions(ctx, selection.ProjectID),
+		ListQuery:          query.ListQuery,
 	}
 	return view, nil
 }
@@ -135,7 +128,7 @@ func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) (any, error) {
 	}
 
 	memberData := customerDetailPageData(
-		customerListURL(query),
+		query.ListQuery,
 		detail, projects, selected, summary, !projectsErr.Empty(), !summaryErr.Empty(),
 		customerMsgFirst(projectsErr, summaryErr))
 	applyCustomerMembership(memberData, h.membershipView(ctx, c, selected, id))
@@ -147,47 +140,7 @@ func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) (any, error) {
 	return memberData, nil
 }
 
-func customerListPageData(list *usercontract.CustomerListResp, filter customerdto.CustomerFilter,
-	page, limit int) *customerdto.CustomersListPageResp {
-	rows := make([]customerdto.CustomerListRowResp, 0)
-	counters := usercontract.CustomerCounters{}
-	if list != nil {
-		counters = list.Counters
-		for _, item := range list.List {
-			rows = append(rows, customerRow(item))
-		}
-	}
-	return &customerdto.CustomersListPageResp{
-		Rows:     rows,
-		Total:    customerTotal(list),
-		Page:     page,
-		Limit:    limit,
-		Counters: counters,
-
-		CounterTabs:       customerCounterTabs(counters, filter),
-		FilterActive:      customerFilterActive(filter),
-		FilterProject:     filter.Project,
-		FilterLocked:      filter.Locked,
-		FilterKeyword:     filter.Keyword,
-		FilterStatus:      filter.Status,
-		FilterVerified:    filter.EmailVerified,
-		FilterFrom:        filter.RegisteredFrom,
-		FilterTo:          filter.RegisteredTo,
-		FilterSegment:     filter.Segment,
-		FilterSegmentFrom: filter.SegmentFrom,
-		FilterSegmentTo:   filter.SegmentTo,
-		FilterMinOrders:   customerMinOrdersQueryValue(filter.MinOrders),
-		FilterRfm:         filter.RfmSegment,
-		FilterActivity:    filter.Activity,
-		FilterChurn:       filter.Churn,
-		FilterTier:        customerTierQueryValue(filter.TierID),
-		FilterTiers:       customerTierQueryValues(utils.MergePositive(filter.TierID, filter.TierIDs)),
-
-		TierOptions: []customerdto.MembershipTierOptionResp{},
-	}
-}
-
-func customerDetailPageData(listURL string, detail *usercontract.CustomerResp, projects []projectcontract.ProjectResp,
+func customerDetailPageData(listQuery string, detail *usercontract.CustomerResp, projects []projectcontract.ProjectResp,
 	selected string, summary *ordercontract.CustomerOrderSummaryResp,
 	projectsFailed, summaryFailed bool, pageErr facing.Msg) *customerdto.CustomerDetailPageResp {
 	view := &customerdto.CustomerDetailPageResp{
@@ -201,10 +154,10 @@ func customerDetailPageData(listURL string, detail *usercontract.CustomerResp, p
 		ProjectsFailed:  projectsFailed,
 		SummaryFailed:   summaryFailed,
 		HasSummary:      summary != nil,
-		ListURL:         listURL,
+		ListQuery:       listQuery,
 	}
 	if detail != nil {
-		row := customerRow(detail)
+		row := customerservice.CustomerRow(detail)
 		view.Customer = row
 		view.ID = detail.ID
 		view.Username = detail.Username
@@ -259,227 +212,6 @@ func customerDetailPageData(listURL string, detail *usercontract.CustomerResp, p
 	return view
 }
 
-func customerRow(item *usercontract.CustomerResp) customerdto.CustomerListRowResp {
-
-	statusKey, statusFallback := userenums.StatusLabel(item.Status)
-	verifyKey, verifyFallback := userenums.EmailVerifiedLabel(item.EmailVerified)
-	row := customerdto.CustomerListRowResp{
-		ID:       item.ID,
-		Username: customerTextOrEmpty(item.Username),
-		Email:    customerTextOrEmpty(item.Email),
-
-		DisplayName:           item.DisplayName,
-		Nickname:              item.Nickname,
-		Status:                item.Status,
-		StatusLabelKey:        statusKey,
-		StatusLabelFallback:   statusFallback,
-		EmailVerified:         item.EmailVerified,
-		EmailVerifiedKey:      verifyKey,
-		EmailVerifiedFallback: verifyFallback,
-
-		RegisteredAt:      item.RegisteredAt,
-		RegisterIP:        customerTextOrEmpty(item.RegisterIP),
-		RegisterLocation:  customerTextOrEmpty(item.RegisterLocation),
-		LastLoginTime:     item.LastLoginTime,
-		LastLoginIP:       customerTextOrEmpty(item.LastLoginIP),
-		LastLoginLocation: customerTextOrEmpty(item.LastLoginLocation),
-		Locked:            item.Locked,
-		LockedUntil:       item.LockedUntilTime,
-		LoginFailureCount: item.LoginFailureCount,
-		CanUnlock:         item.CanUnlock,
-		Actionable:        item.Actionable,
-		NextStatus:        item.NextStatus,
-	}
-	if item.Status == userenums.StatusPending {
-		row.PendingHintKey = userenums.LabelKeyPendingHint
-		row.PendingHintFallback = userenums.LabelPendingHint
-	}
-	if item.Locked {
-		row.LockHintKey = userenums.LabelKeyLockedHint
-		row.LockHintFallback = userenums.LabelLockedHint
-	} else if item.LoginFailureCount > 0 {
-		row.LockHintKey = userenums.LabelKeyFailuresHint
-		row.LockHintFallback = userenums.LabelFailuresHint
-	}
-	return row
-}
-
-func customerCounterTabs(counters usercontract.CustomerCounters, filter customerdto.CustomerFilter) []customerdto.CounterTabResp {
-	setStatus := func(v int) func(url.Values) {
-		return func(q url.Values) {
-			if v == userenums.StatusAll {
-				q.Del("status")
-				return
-			}
-			q.Set("status", strconv.Itoa(v))
-		}
-	}
-	setVerified := func(v int) func(url.Values) {
-		return func(q url.Values) {
-			if v == usercontract.EmailVerifiedAll {
-				q.Del("emailVerified")
-				return
-			}
-			q.Set("emailVerified", strconv.Itoa(v))
-		}
-	}
-
-	allKey, allLabel := userenums.StatusLabel(userenums.StatusAll)
-	activeKey, activeLabel := userenums.StatusLabel(userenums.StatusActive)
-	disabledKey, disabledLabel := userenums.StatusLabel(userenums.StatusDisabled)
-	pendingKey, pendingLabel := userenums.StatusLabel(userenums.StatusPending)
-	lockedKey, lockedLabel := userenums.LabelKeyStatusLocked, userenums.LabelStatusLocked
-	verifiedKey, verifiedLabel := userenums.EmailVerifiedLabel(true)
-	unverifiedKey, unverifiedLabel := userenums.EmailVerifiedLabel(false)
-	tabs := []struct {
-		Key      string
-		LabelKey string
-		Label    string
-		Count    int64
-		Active   bool
-		Apply    func(url.Values)
-	}{
-		{"all", allKey, allLabel, counters.Total,
-			filter.Status == userenums.StatusAll && filter.EmailVerified == usercontract.EmailVerifiedAll && !filter.Locked,
-			func(q url.Values) { q.Del("status"); q.Del("emailVerified"); q.Del("locked") }},
-		{"active", activeKey, activeLabel, counters.Active,
-			filter.Status == userenums.StatusActive, setStatus(userenums.StatusActive)},
-		{"disabled", disabledKey, disabledLabel, counters.Disabled,
-			filter.Status == userenums.StatusDisabled, setStatus(userenums.StatusDisabled)},
-		{"pending", pendingKey, pendingLabel, counters.Pending,
-			filter.Status == userenums.StatusPending, setStatus(userenums.StatusPending)},
-		{"locked", lockedKey, lockedLabel, counters.Locked,
-			filter.Locked, func(q url.Values) { q.Set("locked", "1") }},
-		{"verified", verifiedKey, verifiedLabel, counters.Verified,
-			filter.EmailVerified == usercontract.EmailVerifiedYes, setVerified(usercontract.EmailVerifiedYes)},
-		{"unverified", unverifiedKey, unverifiedLabel, counters.Unverified,
-			filter.EmailVerified == usercontract.EmailVerifiedNo, setVerified(usercontract.EmailVerifiedNo)},
-	}
-	out := make([]customerdto.CounterTabResp, 0, len(tabs))
-	for _, t := range tabs {
-		q := customerFilterValues(filter)
-		t.Apply(q)
-		target := customerListPath
-		if len(q) > 0 {
-			target += "?" + q.Encode()
-		}
-
-		out = append(out, customerdto.CounterTabResp{
-			Key: t.Key, LabelKey: t.LabelKey, Label: t.Label,
-			Count: t.Count, Active: t.Active, URL: target,
-		})
-	}
-	return out
-}
-
-// customerFilterActive 判定「当前列表是否处在筛选态」。
-// 口径必须覆盖页面上所有可见筛选项：漏一个就会出现「筛过了但空态仍说没有客户」。
-func customerFilterActive(filter customerdto.CustomerFilter) bool {
-	return strings.TrimSpace(filter.Keyword) != "" ||
-		filter.Status != userenums.StatusAll ||
-		filter.EmailVerified != usercontract.EmailVerifiedAll ||
-		filter.Locked ||
-		strings.TrimSpace(filter.Segment) != "" ||
-		strings.TrimSpace(filter.SegmentFrom) != "" ||
-		strings.TrimSpace(filter.SegmentTo) != "" ||
-		filter.MinOrders > 0 ||
-		strings.TrimSpace(filter.RfmSegment) != "" ||
-		strings.TrimSpace(filter.Activity) != "" ||
-		strings.TrimSpace(filter.Churn) != "" ||
-		len(utils.MergePositive(filter.TierID, filter.TierIDs)) > 0 ||
-		strings.TrimSpace(filter.RegisteredFrom) != "" ||
-		strings.TrimSpace(filter.RegisteredTo) != ""
-}
-
-func customerFilterValues(filter customerdto.CustomerFilter) url.Values {
-	q := url.Values{}
-	setIf := func(k, v string) {
-		if strings.TrimSpace(v) != "" {
-			q.Set(k, v)
-		}
-	}
-	setIf("project", filter.Project)
-	setIf("keyword", filter.Keyword)
-	setIf("status", customerStatusQueryValue(filter.Status))
-	setIf("emailVerified", customerVerifiedQueryValue(filter.EmailVerified))
-	setIf("locked", customerLockedQueryValue(filter.Locked))
-	setIf("registeredFrom", filter.RegisteredFrom)
-	setIf("registeredTo", filter.RegisteredTo)
-	setIf("segment", filter.Segment)
-	setIf("minOrders", customerMinOrdersQueryValue(filter.MinOrders))
-	setIf("rfm", filter.RfmSegment)
-	setIf("activity", filter.Activity)
-	setIf("churn", filter.Churn)
-	for _, id := range customerTierQueryValues(utils.MergePositive(filter.TierID, filter.TierIDs)) {
-		q.Add("tier", id)
-	}
-	setIf("segmentFrom", filter.SegmentFrom)
-	setIf("segmentTo", filter.SegmentTo)
-	return q
-}
-
-func customerTierQueryValues(ids []int64) []string {
-	if len(ids) == 0 {
-		return nil
-	}
-	out := make([]string, 0, len(ids))
-	for _, id := range ids {
-		if id > 0 {
-			out = append(out, strconv.FormatInt(id, 10))
-		}
-	}
-	return out
-}
-
-func customerTierQueryValue(id int64) string {
-	if id <= 0 {
-		return ""
-	}
-	return strconv.FormatInt(id, 10)
-}
-
-func customerMinOrdersQueryValue(n int) string {
-	if n <= 0 {
-		return ""
-	}
-	return strconv.Itoa(n)
-}
-
-func customerStatusQueryValue(status int) string {
-	if status == userenums.StatusAll {
-		return ""
-	}
-	return strconv.Itoa(status)
-}
-
-func customerLockedQueryValue(locked bool) string {
-	if !locked {
-		return ""
-	}
-	return "1"
-}
-
-func customerVerifiedQueryValue(v int) string {
-	if v == usercontract.EmailVerifiedAll {
-		return ""
-	}
-	return strconv.Itoa(v)
-}
-
-func customerTotal(list *usercontract.CustomerListResp) int64 {
-	if list == nil {
-		return 0
-	}
-	return list.Total
-}
-
-func customerTextOrEmpty(value string) string {
-	if strings.TrimSpace(value) == "" {
-		return userenums.LabelEmptyField
-	}
-	return value
-}
-
 func (h *CustomerHandle) membershipView(ctx context.Context, c *web.Ctx, projectID string, userID uint64) customerdto.CustomerMembershipViewResp {
 	if h.membership == nil {
 
@@ -530,32 +262,6 @@ var (
 	customerMembershipNoProjectLabel   = userLabel{"custMbrNoProj", "还没有站点工程：会员等级按工程计算，选定工程后才能看到。"}
 	customerMembershipFailedLabel      = userLabel{"custMbrFailed", "会员等级暂时读不出来 —— 客户资料本身不受影响。"}
 )
-
-// customerListURL 由详情页查询串还原「返回列表」地址：只透传列表筛选键。
-func customerListURL(query *customerdto.CustomerDetailPageQuery) string {
-	if query == nil {
-		return customerListPath
-	}
-	q := url.Values{}
-	for key, v := range map[string]string{
-		"keyword":        query.Keyword,
-		"status":         query.Status,
-		"emailVerified":  query.EmailVerified,
-		"locked":         query.Locked,
-		"registeredFrom": query.RegisteredFrom,
-		"registeredTo":   query.RegisteredTo,
-		"page":           query.Page,
-		"limit":          query.Limit,
-	} {
-		if v = strings.TrimSpace(v); v != "" {
-			q.Set(key, v)
-		}
-	}
-	if len(q) == 0 {
-		return customerListPath
-	}
-	return customerListPath + "?" + q.Encode()
-}
 
 const userErrScene = "user"
 
@@ -614,8 +320,6 @@ func (h *CustomerHandle) BulkCustomerUnlock(c *web.Ctx) error {
 	}
 	return h.svc.BulkUnlockCustomers(c.Context(), &usercontract.CustomerBulkUnlockReq{IDs: ids})
 }
-
-// customerPageFilterOf 把列表查询参数归一成筛选条件（含多选等级的主等级）。
 
 // CustomerMembershipEditDrawer 只绑定输入、确认工程授权并转交完整编辑事实。
 func (h *CustomerHandle) CustomerMembershipEditDrawer(c *web.Ctx) (any, error) {

@@ -2,7 +2,6 @@ package customerdto
 
 import (
 	ordercontract "go_wp/internal/module/order/contract"
-	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
@@ -60,7 +59,7 @@ type CounterTabResp struct {
 	Label    string
 	Count    int64
 	Active   bool
-	URL      string
+	Params   map[string]string
 }
 
 type CustomerRfmAnalysis struct {
@@ -115,36 +114,19 @@ type CustomerListRowResp struct {
 
 // CustomersListPageResp 是客户列表页的渲染数据。
 type CustomersListPageResp struct {
-	Rows     []CustomerListRowResp
-	Total    int64
-	Page     int
-	Limit    int
-	Counters usercontract.CustomerCounters
-
-	CounterTabs []CounterTabResp
-
+	CustomerListResult
+	ListQuery   string
 	TierOptions []MembershipTierOptionResp
+}
 
-	FilterActive      bool
-	FilterProject     string
-	FilterStatus      int
-	FilterVerified    int
-	FilterLocked      bool
-	FilterTier        string
-	FilterTiers       []string
-	FilterMinOrders   string
-	FilterSegment     string
-	FilterRfm         string
-	FilterActivity    string
-	FilterChurn       string
-	FilterSegmentFrom string
-	FilterSegmentTo   string
-	FilterFrom        string
-	FilterTo          string
-	FilterKeyword     string
-	BackPath          string
-
-	Pagination pagination.Page
+type CustomerListResult struct {
+	Rows            []CustomerListRowResp
+	CounterTabs     []CounterTabResp
+	Filter          CustomerFilter
+	FilterActive    bool
+	FilterTiers     []string
+	FilterMinOrders string
+	Pagination      pagination.Page
 }
 
 // CustomerDetailPageResp 是客户详情页的渲染数据。
@@ -164,7 +146,7 @@ type CustomerDetailPageResp struct {
 	SummaryFailed   bool
 	HasSummary      bool
 
-	ListURL string
+	ListQuery string
 
 	ID                    uint64
 	Username              string

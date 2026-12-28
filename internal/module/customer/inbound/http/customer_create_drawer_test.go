@@ -6,15 +6,16 @@ import (
 	"testing"
 
 	customerdto "go_wp/internal/module/customer/dto"
+	customerservice "go_wp/internal/module/customer/service"
 	usercontract "go_wp/internal/module/user/contract"
 	userenums "go_wp/internal/module/user/enums"
 )
 
-// 高级筛选里的每一个维度都必须被 customerFilterActive 认到：
+// 高级筛选里的每一个维度都必须计入筛选态：
 // 漏一个就会出现「明显筛过了，空态却说还没有任何客户」。
 func TestCustomerFilterActiveCoversEveryDimension(t *testing.T) {
 	base := customerdto.CustomerFilter{Status: userenums.StatusAll, EmailVerified: usercontract.EmailVerifiedAll}
-	if customerFilterActive(base) {
+	if customerservice.CustomerListFacts(nil, base).FilterActive {
 		t.Fatal("空筛选不该判为筛选态")
 	}
 	cases := map[string]customerdto.CustomerFilter{
@@ -36,7 +37,7 @@ func TestCustomerFilterActiveCoversEveryDimension(t *testing.T) {
 			RegisteredTo: "2026-01-31"},
 	}
 	for name, filter := range cases {
-		if !customerFilterActive(filter) {
+		if !customerservice.CustomerListFacts(nil, filter).FilterActive {
 			t.Errorf("维度 %s 未被判为筛选态", name)
 		}
 	}

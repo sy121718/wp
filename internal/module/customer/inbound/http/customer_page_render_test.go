@@ -14,6 +14,7 @@ import (
 	"time"
 
 	customerdto "go_wp/internal/module/customer/dto"
+	customerservice "go_wp/internal/module/customer/service"
 	ordercontract "go_wp/internal/module/order/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
@@ -29,6 +30,9 @@ import (
 
 func customerTestLayoutData(anyView any) map[string]any {
 	lang := "zh-CN"
+	if facts, ok := anyView.(customerdto.CustomerListResult); ok {
+		anyView = customerdto.CustomersListPageResp{CustomerListResult: facts}
+	}
 	base := pageview.ViewMap(anyView)
 	base["csrf_token"] = "test-token"
 	base["lang"] = lang
@@ -41,11 +45,30 @@ func customerTestLayoutData(anyView any) map[string]any {
 
 func renderCustomerAdminTemplate(t *testing.T, name string, data map[string]any) string {
 	t.Helper()
+	if name == "admin/user/customers.html" {
+		// 原生权限判断和 x-action 读取同一份授权，行内操作按真实方法和路径声明资源。
+		canAccess, _ := data["canAccess"].(func(string, ...string) bool)
+		pageview.SetAdminPort(pageview.AdminPort{
+			CanAccess: func(_ *web.Ctx, path, method string) bool { return canAccess != nil && canAccess(path, method) },
+			Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+				if method == http.MethodPost && (path == "/api/customer/status" || path == "/api/customer/unlock") {
+					return &pageview.Resource{URL: path}
+				}
+				return nil
+			},
+		})
+		t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+	}
 	engine := web.New(nil)
 
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/page", func(c *web.Ctx) { c.HTML(http.StatusOK, name, data) })
+	engine.GET("/page", func(c *web.Ctx) {
+		if name == "admin/user/customers.html" {
+			data = pageview.PrepareFragment(c, data)
+		}
+		c.HTML(http.StatusOK, name, data)
+	})
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/page", nil))
 	if rec.Code != http.StatusOK {
@@ -247,9 +270,9 @@ func customerFormBody(_ *testing.T, form url.Values) string {
 }
 
 func TestCustomersListTemplateRenders(t *testing.T) {
-	data := customerListPageData(customerListSample(), customerdto.CustomerFilter{
+	data := customerservice.CustomerListFacts(customerListSample(), customerdto.CustomerFilter{
 		Keyword: "alice", Status: userenums.StatusAll,
-	}, 1, 20)
+	})
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(data))
 
 	for _, want := range []string{
@@ -283,7 +306,7 @@ func TestCustomersListTemplateHidesStatusActionForPending(t *testing.T) {
 		Counters: usercontract.CustomerCounters{Total: 1, Pending: 1, Unverified: 1}}
 
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(list, customerdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20)))
+		customerservice.CustomerListFacts(list, customerdto.CustomerFilter{Status: userenums.StatusAll})))
 
 	if strings.Contains(body, "/api/customer/status") {
 		t.Errorf("待激活账号不应渲染停用按钮")
@@ -309,7 +332,7 @@ func TestCustomersListTemplateRendersUnlockForLocked(t *testing.T) {
 		Counters: usercontract.CustomerCounters{Total: 1, Active: 1, Locked: 1}}
 
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(list, customerdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20)))
+		customerservice.CustomerListFacts(list, customerdto.CustomerFilter{Status: userenums.StatusAll})))
 
 	for _, want := range []string{"/api/customer/unlock", "已锁定", "2026-09-20 09:00"} {
 		if !strings.Contains(body, want) {
@@ -320,13 +343,13 @@ func TestCustomersListTemplateRendersUnlockForLocked(t *testing.T) {
 
 func TestCustomersListTemplateEmptyState(t *testing.T) {
 	plain := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(nil, customerdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20)))
+		customerservice.CustomerListFacts(nil, customerdto.CustomerFilter{Status: userenums.StatusAll})))
 	if !strings.Contains(plain, "还没有客户") {
 		t.Errorf("无筛选的空列表应当说明「还没有客户」")
 	}
 
 	filtered := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(nil, customerdto.CustomerFilter{Status: userenums.StatusDisabled}, 1, 20)))
+		customerservice.CustomerListFacts(nil, customerdto.CustomerFilter{Status: userenums.StatusDisabled})))
 	if !strings.Contains(filtered, "该筛选条件下暂时没有账号") {
 		t.Errorf("带筛选的空列表应当说明「该筛选条件下暂时没有账号」")
 	}
@@ -621,8 +644,8 @@ func TestCustomersBulkUnlockDistinguishesNoop(t *testing.T) {
 }
 
 func TestCustomersCounterTabsAreClickableFilters(t *testing.T) {
-	data := customerListPageData(customerListSample(),
-		customerdto.CustomerFilter{Status: userenums.StatusActive}, 1, 20)
+	data := customerservice.CustomerListFacts(customerListSample(),
+		customerdto.CustomerFilter{Status: userenums.StatusActive})
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(data))
 
 	for _, want := range []string{"aria-current=\"true\"", "✓"} {
@@ -714,8 +737,8 @@ func TestCustomersLabelsGoThroughI18n(t *testing.T) {
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
-	listData := customerTestLayoutData(customerListPageData(customerListSample(),
-		customerdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20))
+	listData := customerTestLayoutData(customerservice.CustomerListFacts(customerListSample(),
+		customerdto.CustomerFilter{Status: userenums.StatusAll}))
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", listData)
 	for _, want := range []string{"Active", "Email verified"} {
 		if !strings.Contains(body, want) {
@@ -726,7 +749,7 @@ func TestCustomersLabelsGoThroughI18n(t *testing.T) {
 		t.Errorf("计数徽章与行内状态标签应共用同一份 key（各出现一次），实际 %d 次", n)
 	}
 
-	detailData := customerTestLayoutData(customerDetailPageData(customerListPath, customerSample(), detailProjects(),
+	detailData := customerTestLayoutData(customerDetailPageData("", customerSample(), detailProjects(),
 		"p1", detailSummary(), false, false, facing.Msg{}))
 	body = renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", detailData)
 	for _, want := range []string{"Active", "Email verified", "Processing"} {
@@ -756,10 +779,25 @@ func TestCustomerTemplatesRenderNoRawLabels(t *testing.T) {
 }
 
 func TestCustomersUnlockOnlyBulkPermission(t *testing.T) {
-	data := customerTestLayoutData(customerListPageData(customerListSample(), customerdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20))
+	data := customerTestLayoutData(customerservice.CustomerListFacts(customerListSample(), customerdto.CustomerFilter{Status: userenums.StatusAll}))
 	data["canAccess"] = func(path string, methods ...string) bool { return path == "/api/customer/bulk-unlock" }
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", data)
 	if strings.Contains(body, "/api/customer/bulk-status") || !strings.Contains(body, `method="post" action="/api/customer/bulk-unlock"`) {
 		t.Fatal("只允许批量解锁时表单目标错误")
+	}
+}
+
+func TestCustomerDetailPreservesListQuery(t *testing.T) {
+	h := NewCustomerHandle(CustomerDeps{Users: &fakeCustomerAdmin{list: customerListSample(), detail: customerSample()}, Projects: fakeProjects{}, Orders: customerTestOrders{CustomerOrderSummaryReader: fakeOrderSummaryReader{}}})
+	engine := newCustomerTestEngine(h)
+	for _, tc := range []struct{ path, want string }{
+		{"/admin/customers?keyword=A%26B&status=1&page=3", "/admin/customers/detail?id=42&amp;keyword=A%26B&amp;page=3&amp;status=1"},
+		{"/admin/customers/detail?id=42&keyword=A%26B&tier=2&tier=5&activity=active&page=3&ListQuery=bad&other=bad", "/admin/customers?activity=active&amp;keyword=A%26B&amp;page=3&amp;tier=2&amp;tier=5"},
+	} {
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path, nil))
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `href="`+tc.want+`"`) {
+			t.Fatalf("客户列表往返未保留筛选，状态 %d，缺 %s", rec.Code, tc.want)
+		}
 	}
 }

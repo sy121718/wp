@@ -2,6 +2,7 @@ package customerservice
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"strconv"
 	"strings"
@@ -186,7 +187,7 @@ func customerSegmentWindow(f customerdto.CustomerFilter, now time.Time) (from, t
 	return from, to
 }
 
-func customerPageStatus(raw string) int {
+func CustomerStatusFilter(raw string) int {
 	switch strings.TrimSpace(raw) {
 	case "0":
 		return userenums.StatusDisabled
@@ -203,7 +204,7 @@ func customerPageLocked(raw string) bool {
 	return strings.TrimSpace(raw) == "1"
 }
 
-func customerPageEmailVerified(raw string) int {
+func CustomerVerifiedFilter(raw string) int {
 	switch strings.TrimSpace(raw) {
 	case "1":
 		return usercontract.EmailVerifiedYes
@@ -245,8 +246,8 @@ func customerPageFilterOf(query *customerdto.CustomersPageQuery) customerdto.Cus
 	return customerdto.CustomerFilter{
 		Project:        strings.TrimSpace(query.Project),
 		Keyword:        strings.TrimSpace(query.Keyword),
-		Status:         customerPageStatus(query.Status),
-		EmailVerified:  customerPageEmailVerified(query.EmailVerified),
+		Status:         CustomerStatusFilter(query.Status),
+		EmailVerified:  CustomerVerifiedFilter(query.EmailVerified),
 		Locked:         customerPageLocked(query.Locked),
 		RegisteredFrom: strings.TrimSpace(query.RegisteredFrom),
 		RegisteredTo:   strings.TrimSpace(query.RegisteredTo),
@@ -460,4 +461,202 @@ func (s *CustomerSearch) Export(ctx context.Context, query *customerdto.Customer
 		}
 		req.Page = list.Pagination.NextPage
 	}
+}
+
+func CustomerListFacts(list *usercontract.CustomerListResp, filter customerdto.CustomerFilter) customerdto.CustomerListResult {
+	rows := make([]customerdto.CustomerListRowResp, 0)
+	counters := usercontract.CustomerCounters{}
+	if list != nil {
+		counters = list.Counters
+		for _, item := range list.List {
+			rows = append(rows, CustomerRow(item))
+		}
+	}
+	params := customerFilterValues(filter)
+	tiers := customerTierQueryValues(utils.MergePositive(filter.TierID, filter.TierIDs))
+	active := len(params) > 0 || len(tiers) > 0
+	if filter.Project != "" {
+		params["project"] = filter.Project
+	}
+	result := customerdto.CustomerListResult{
+		Rows: rows, CounterTabs: customerCounterTabs(counters, filter, params),
+		FilterActive: active, Filter: filter, FilterTiers: tiers, FilterMinOrders: params["minOrders"],
+	}
+	if list != nil {
+		result.Pagination = list.Pagination
+	}
+	return result
+}
+
+func CustomerRow(item *usercontract.CustomerResp) customerdto.CustomerListRowResp {
+
+	statusKey, statusFallback := userenums.StatusLabel(item.Status)
+	verifyKey, verifyFallback := userenums.EmailVerifiedLabel(item.EmailVerified)
+	row := customerdto.CustomerListRowResp{
+		ID:       item.ID,
+		Username: item.Username,
+		Email:    item.Email,
+
+		DisplayName:           item.DisplayName,
+		Nickname:              item.Nickname,
+		Status:                item.Status,
+		StatusLabelKey:        statusKey,
+		StatusLabelFallback:   statusFallback,
+		EmailVerified:         item.EmailVerified,
+		EmailVerifiedKey:      verifyKey,
+		EmailVerifiedFallback: verifyFallback,
+
+		RegisteredAt:      item.RegisteredAt,
+		RegisterIP:        item.RegisterIP,
+		RegisterLocation:  item.RegisterLocation,
+		LastLoginTime:     item.LastLoginTime,
+		LastLoginIP:       item.LastLoginIP,
+		LastLoginLocation: item.LastLoginLocation,
+		Locked:            item.Locked,
+		LockedUntil:       item.LockedUntilTime,
+		LoginFailureCount: item.LoginFailureCount,
+		CanUnlock:         item.CanUnlock,
+		Actionable:        item.Actionable,
+		NextStatus:        item.NextStatus,
+	}
+	if item.Status == userenums.StatusPending {
+		row.PendingHintKey = userenums.LabelKeyPendingHint
+		row.PendingHintFallback = userenums.LabelPendingHint
+	}
+	if item.Locked {
+		row.LockHintKey = userenums.LabelKeyLockedHint
+		row.LockHintFallback = userenums.LabelLockedHint
+	} else if item.LoginFailureCount > 0 {
+		row.LockHintKey = userenums.LabelKeyFailuresHint
+		row.LockHintFallback = userenums.LabelFailuresHint
+	}
+	return row
+}
+
+func customerCounterTabs(counters usercontract.CustomerCounters, filter customerdto.CustomerFilter, params map[string]string) []customerdto.CounterTabResp {
+	setStatus := func(v int) func(map[string]string) {
+		return func(q map[string]string) {
+			if v == userenums.StatusAll {
+				delete(q, "status")
+				return
+			}
+			q["status"] = strconv.Itoa(v)
+		}
+	}
+	setVerified := func(v int) func(map[string]string) {
+		return func(q map[string]string) {
+			if v == usercontract.EmailVerifiedAll {
+				delete(q, "emailVerified")
+				return
+			}
+			q["emailVerified"] = strconv.Itoa(v)
+		}
+	}
+
+	allKey, allLabel := userenums.StatusLabel(userenums.StatusAll)
+	activeKey, activeLabel := userenums.StatusLabel(userenums.StatusActive)
+	disabledKey, disabledLabel := userenums.StatusLabel(userenums.StatusDisabled)
+	pendingKey, pendingLabel := userenums.StatusLabel(userenums.StatusPending)
+	lockedKey, lockedLabel := userenums.LabelKeyStatusLocked, userenums.LabelStatusLocked
+	verifiedKey, verifiedLabel := userenums.EmailVerifiedLabel(true)
+	unverifiedKey, unverifiedLabel := userenums.EmailVerifiedLabel(false)
+	tabs := []struct {
+		Key      string
+		LabelKey string
+		Label    string
+		Count    int64
+		Active   bool
+		Apply    func(map[string]string)
+	}{
+		{"all", allKey, allLabel, counters.Total,
+			filter.Status == userenums.StatusAll && filter.EmailVerified == usercontract.EmailVerifiedAll && !filter.Locked,
+			func(q map[string]string) { delete(q, "status"); delete(q, "emailVerified"); delete(q, "locked") }},
+		{"active", activeKey, activeLabel, counters.Active,
+			filter.Status == userenums.StatusActive, setStatus(userenums.StatusActive)},
+		{"disabled", disabledKey, disabledLabel, counters.Disabled,
+			filter.Status == userenums.StatusDisabled, setStatus(userenums.StatusDisabled)},
+		{"pending", pendingKey, pendingLabel, counters.Pending,
+			filter.Status == userenums.StatusPending, setStatus(userenums.StatusPending)},
+		{"locked", lockedKey, lockedLabel, counters.Locked,
+			filter.Locked, func(q map[string]string) { q["locked"] = "1" }},
+		{"verified", verifiedKey, verifiedLabel, counters.Verified,
+			filter.EmailVerified == usercontract.EmailVerifiedYes, setVerified(usercontract.EmailVerifiedYes)},
+		{"unverified", unverifiedKey, unverifiedLabel, counters.Unverified,
+			filter.EmailVerified == usercontract.EmailVerifiedNo, setVerified(usercontract.EmailVerifiedNo)},
+	}
+	out := make([]customerdto.CounterTabResp, 0, len(tabs))
+	for _, t := range tabs {
+		q := maps.Clone(params)
+		t.Apply(q)
+		out = append(out, customerdto.CounterTabResp{
+			Key: t.Key, LabelKey: t.LabelKey, Label: t.Label,
+			Count: t.Count, Active: t.Active, Params: q,
+		})
+	}
+	return out
+}
+
+func customerFilterValues(filter customerdto.CustomerFilter) map[string]string {
+	q := map[string]string{}
+	setIf := func(k, v string) {
+		if strings.TrimSpace(v) != "" {
+			q[k] = v
+		}
+	}
+
+	setIf("keyword", filter.Keyword)
+	setIf("status", customerStatusQueryValue(filter.Status))
+	setIf("emailVerified", customerVerifiedQueryValue(filter.EmailVerified))
+	setIf("locked", customerLockedQueryValue(filter.Locked))
+	setIf("registeredFrom", filter.RegisteredFrom)
+	setIf("registeredTo", filter.RegisteredTo)
+	setIf("segment", filter.Segment)
+	setIf("minOrders", customerMinOrdersQueryValue(filter.MinOrders))
+	setIf("rfm", filter.RfmSegment)
+	setIf("activity", filter.Activity)
+	setIf("churn", filter.Churn)
+	setIf("segmentFrom", filter.SegmentFrom)
+	setIf("segmentTo", filter.SegmentTo)
+	return q
+}
+
+func customerTierQueryValues(ids []int64) []string {
+	if len(ids) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if id > 0 {
+			out = append(out, strconv.FormatInt(id, 10))
+		}
+	}
+	return out
+}
+
+func customerMinOrdersQueryValue(n int) string {
+	if n <= 0 {
+		return ""
+	}
+	return strconv.Itoa(n)
+}
+
+func customerStatusQueryValue(status int) string {
+	if status == userenums.StatusAll {
+		return ""
+	}
+	return strconv.Itoa(status)
+}
+
+func customerLockedQueryValue(locked bool) string {
+	if !locked {
+		return ""
+	}
+	return "1"
+}
+
+func customerVerifiedQueryValue(v int) string {
+	if v == usercontract.EmailVerifiedAll {
+		return ""
+	}
+	return strconv.Itoa(v)
 }

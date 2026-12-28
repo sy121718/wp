@@ -12,52 +12,53 @@
 {{hasActions := canStatus || canUnlock}}
 
 {{rows := .Rows}}
-{{fKeyword := .FilterKeyword}}
-{{fStatus := .FilterStatus}}
-{{fVerified := .FilterVerified}}
-{{fFrom := .FilterFrom}}
-{{fTo := .FilterTo}}
-{{fSegment := .FilterSegment}}
-{{fSegmentFrom := .FilterSegmentFrom}}
-{{fSegmentTo := .FilterSegmentTo}}
+{{fKeyword := .Filter.Keyword}}
+{{fStatus := .Filter.Status}}
+{{fVerified := .Filter.EmailVerified}}
+{{fFrom := .Filter.RegisteredFrom}}
+{{fTo := .Filter.RegisteredTo}}
+{{fSegment := .Filter.Segment}}
+{{fSegmentFrom := .Filter.SegmentFrom}}
+{{fSegmentTo := .Filter.SegmentTo}}
 {{fMinOrders := .FilterMinOrders}}
-{{fRfm := .FilterRfm}}
-{{fActivity := .FilterActivity}}
-{{fChurn := .FilterChurn}}
-{{fTier := .FilterTier}}
+{{fRfm := .Filter.RfmSegment}}
+{{fActivity := .Filter.Activity}}
+{{fChurn := .Filter.Churn}}
+{{tabBase := "/admin/customers"}}
+{{range _, tier := .FilterTiers}}{{tabBase = queryURL(tabBase, "tier", tier)}}{{end}}
 {{tiers := .TierOptions}}
 {{advanced := fMinOrders != "" || fRfm != "" || fActivity != "" || fChurn != "" || fSegmentFrom != "" || fSegmentTo != "" || fFrom != "" || fTo != ""}}
 <div class="stack customers-page" data-write-host>
     {* ===== 状态计数 + 组合筛选（工具行） ===== *}
     <section x-list-filter>
             <div class="filter-row">
-                {* 计数徽章**就是**筛选控件：一个徽章一个链接（URL 由服务端生成，模板不拼查询串），
+                {* 计数徽章**就是**筛选控件：一个徽章一个链接（保留当前筛选条件），
                    点一下 = 按那个口径筛一遍，条件之间可以叠加（叠加时两个徽章同时高亮）。
                    同一维度不另配下拉 —— 徽章把「有多少」与「看哪些」合成一个动作，
                    两套控件并存只会让人怀疑它们是否等价（admin-ui-logic §7）。
                    选中态：aria-current + ✓ 图标 + 加粗（不只靠颜色深浅区分）。
                    计数为 0 的徽章照样可点：点进去看到空态是合理预期，禁用反而像坏了。 *}
                 {{range _, tab := .CounterTabs}}
-                {* 色调按**口径键**取（服务端只给键、计数与 URL）：映射在 customer_badges.html
+                {* 色调按**口径键**取（服务端给出键、计数与筛选条件）：映射在 customer_badges.html
                    的 customerFilterTab，与 RFM 页的分段徽章同一份片段 —— 一处改两页生效。
                    计数为 0 的徽章照样可点：点进去看到空态是合理预期，禁用反而像坏了。 *}
-                {{yield customerFilterTab(tab=tab)}}
+                {{yield customerFilterTab(tab=tab, base=tabBase)}}
                 {{end}}
                             </div>
             <form method="get" action="/admin/customers" class="filter-fields" data-auto-filter>
-                <input x-if=".FilterProject" type="hidden" name="project" :value=".FilterProject">
+                <input x-if=".Filter.Project" type="hidden" name="project" :value=".Filter.Project">
                 <input x-search type="search" class="form-input" id="customers-filter-keyword" name="keyword" :value="fKeyword" t:placeholder="custPhKeywShort|邮箱 / 用户名 / 昵称 / 展示名" t:label="uiFieldKeyword|关键词">
                 {* 状态 / 邮箱 / 锁定由上方徽章筛选，这里只用隐藏域带回，避免 GET 提交丢掉徽章维度。 *}
                 <input type="hidden" name="status" :value='fStatus >= 0 ? fStatus : ""'>
                 <input type="hidden" name="emailVerified" :value='fVerified > 0 ? fVerified : ""'>
-                <input type="hidden" name="locked" :value='.FilterLocked ? "1" : ""'>
+                <input type="hidden" name="locked" :value='.Filter.Locked ? "1" : ""'>
                 <select x-segmented name="segment" :value="fSegment" t:label="custFieldSeg|消费分段">
                     <option value="" t="custSegmentAll">全部客户</option>
                     <option value="new" t="custSegmentNew">新客</option>
                     <option value="returning" t="custSegReturn">回头客</option>
                     <option value="repurchasing" t="custSegRebuy">复购客户</option>
                 </select>
-                <select x-multiselect multiple name="tier" :value="(len(.FilterTiers) > 0 ? .FilterTiers : fTier)" id="customers-filter-tier" t:label="custFieldTier|会员等级" t:placeholder="custTierNone|不限等级">
+                <select x-multiselect multiple name="tier" :value=".FilterTiers" id="customers-filter-tier" t:label="custFieldTier|会员等级" t:placeholder="custTierNone|不限等级">
                     {{range _, tier := tiers}}
                     <option :value="tier.ID">{{tier.Name}}</option>
                     {{end}}
@@ -178,11 +179,11 @@
                     {{if trimSpace(displayName) == ""}}{{displayName = r.Nickname}}{{end}}
                     {{if trimSpace(displayName) == ""}}{{displayName = r.Username}}{{end}}
                     {{if trimSpace(displayName) == ""}}{{displayName = "—"}}{{end}}
-                    <a class="row-title-link" href="{{ route("admin.user.customersDetail", "id", r.ID) }}">{{displayName}}</a>
-                    <div class="hint">{{t("custFieldUser", "登录名")}} {{r.Username}}</div>
+                    <a class="row-title-link" href="{{ withQuery(route("admin.user.customersDetail", "id", r.ID), .ListQuery) }}">{{displayName}}</a>
+                    <div class="hint">{{t("custFieldUser", "登录名")}} {{textOr(r.Username, "—")}}</div>
                 </td>
                 <td t:data-label="custColEmail|邮箱">
-                    {{r.Email}}
+                    {{textOr(r.Email, "—")}}
                     <div class="hint">
                         {* 邮箱验证徽章的 key 与兜底都由服务端给（userenums.EmailVerifiedLabel），
                            模板只负责取词：写死中文就等于英文界面永远中文。
@@ -199,14 +200,14 @@
                 </td>
                 <td t:data-label="custLastLogin|最近登录">
                     {{textOr(dateTime(r.LastLoginTime), "—")}}
-                    <div class="hint">{{r.LastLoginIP}}{{if r.LastLoginLocation}} · {{r.LastLoginLocation}}{{end}}</div>
+                    <div class="hint">{{textOr(joinNonEmpty(" · ", r.LastLoginIP, r.LastLoginLocation), "—")}}</div>
                 </td>
                 <td t:data-label="custColRegAt|注册时间">
                     {{textOr(dateTime(r.RegisteredAt), "—")}}
-                    <div class="hint">{{r.RegisterIP}}{{if r.RegisterLocation}} · {{r.RegisterLocation}}{{end}}</div>
+                    <div class="hint">{{textOr(joinNonEmpty(" · ", r.RegisterIP, r.RegisterLocation), "—")}}</div>
                 </td>
                 <td x-row-actions>
-                    <button x-if="canStatus && r.Actionable" data-requires-js hidden type="submit" form="customer-status-{{r.ID}}" class="btn btn-sm">{{if r.NextStatus == 0}}{{t("custActionOff", "停用")}}{{else}}{{t("custActionOn", "启用")}}{{end}}</button>
+                    <button x-if="canStatus && r.Actionable" data-requires-js hidden type="submit" :form='sprintf("customer-status-%v", r.ID)' class="btn btn-sm">{{if r.NextStatus == 0}}{{t("custActionOff", "停用")}}{{else}}{{t("custActionOn", "启用")}}{{end}}</button>
                     <button x-if="canUnlock && r.CanUnlock" data-requires-js hidden type="submit" form="customer-unlock-{{r.ID}}" class="btn btn-sm" t="custUnlock">解除锁定</button>
                 </td>
             </tr>
@@ -232,10 +233,8 @@
            按钮用 form="<id>" 关联；失败显示在可见卡片回执区，成功刷新当前 URL。 *}
         {{if hasActions}}
         {{range _, r := rows}}
-        <form x-if="canStatus && r.Actionable" id="customer-status-{{r.ID}}" class="hidden-form" data-write method="post" action="/api/customer/status"
-              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            <div data-write-result></div>
-            {{csrfField()}}
+        <form x-if="canStatus && r.Actionable" x-action method="post" action="/api/customer/status" :id='sprintf("customer-status-%v", r.ID)'
+              hidden reload>
             <input type="hidden" name="customerId" :value="r.ID">
             <input type="hidden" name="status" :value="r.NextStatus">
         </form>

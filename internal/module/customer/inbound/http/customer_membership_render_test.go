@@ -2,14 +2,6 @@ package customerhttp
 
 import (
 	"context"
-	"go_wp/internal/templates"
-	"go_wp/pkg/casbin"
-	"go_wp/pkg/facing"
-	"go_wp/pkg/utils"
-	"go_wp/pkg/utils/sitetz"
-	pageview "go_wp/pkg/view"
-	text "go_wp/pkg/view/jet"
-	"go_wp/pkg/web"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -19,7 +11,15 @@ import (
 
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipenums "go_wp/internal/module/membership/enums"
+	"go_wp/internal/templates"
+	"go_wp/pkg/casbin"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/sitetz"
+	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 )
 
 type stubCustomerMembership struct {
@@ -211,7 +211,7 @@ func siteDateTimeInput(at time.Time) string {
 }
 
 func TestCustomerMembershipActionsRespectReadAndWritePermissions(t *testing.T) {
-	data := customerDetailPageData(customerListPath, customerSample(), detailProjects(), "p1", detailSummary(), false, false, facing.Msg{})
+	data := customerDetailPageData("", customerSample(), detailProjects(), "p1", detailSummary(), false, false, facing.Msg{})
 	data.HasMembership = true
 	data.MembershipSource = "manual"
 	for _, tc := range []struct {

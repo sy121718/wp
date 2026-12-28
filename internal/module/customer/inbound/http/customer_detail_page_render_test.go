@@ -28,7 +28,7 @@ func detailProjects() []projectcontract.ProjectResp {
 }
 
 func TestCustomerDetailTemplateRenders(t *testing.T) {
-	data := customerDetailPageData(customerListPath, customerSample(), detailProjects(), "p1", detailSummary(),
+	data := customerDetailPageData("", customerSample(), detailProjects(), "p1", detailSummary(),
 		false, false, facing.Msg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
@@ -49,7 +49,7 @@ func TestCustomerDetailTemplateRenders(t *testing.T) {
 
 func TestCustomerDetailTemplateNoOrders(t *testing.T) {
 	summary := &ordercontract.CustomerOrderSummaryResp{UserID: 42, ProjectID: "p1"}
-	data := customerDetailPageData(customerListPath, customerSample(), detailProjects(), "p1", summary,
+	data := customerDetailPageData("", customerSample(), detailProjects(), "p1", summary,
 		false, false, facing.Msg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
@@ -62,7 +62,7 @@ func TestCustomerDetailTemplateNoOrders(t *testing.T) {
 }
 
 func TestCustomerDetailTemplateNoProjects(t *testing.T) {
-	data := customerDetailPageData(customerListPath, customerSample(), nil, "", nil, false, false, facing.Msg{})
+	data := customerDetailPageData("", customerSample(), nil, "", nil, false, false, facing.Msg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
 	if !strings.Contains(body, "还没有站点工程") {
@@ -74,7 +74,7 @@ func TestCustomerDetailTemplateNoProjects(t *testing.T) {
 }
 
 func TestCustomerDetailTemplateSummaryFailed(t *testing.T) {
-	data := customerDetailPageData(customerListPath, customerSample(), detailProjects(), "p1", nil,
+	data := customerDetailPageData("", customerSample(), detailProjects(), "p1", nil,
 		false, true, facing.Msg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
@@ -90,7 +90,7 @@ func TestCustomerDetailTemplatePendingHasNoStatusAction(t *testing.T) {
 	item := customerSample()
 	item.Status = 2
 	item.Actionable = false
-	data := customerDetailPageData(customerListPath, item, nil, "", nil, false, false, facing.Msg{})
+	data := customerDetailPageData("", item, nil, "", nil, false, false, facing.Msg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 
 	if strings.Contains(body, "/api/customer/status") {
@@ -102,7 +102,7 @@ func TestCustomerDetailTemplatePendingHasNoStatusAction(t *testing.T) {
 }
 
 func TestCustomerDetailTemplateHidesActionsForReadonlyUser(t *testing.T) {
-	data := customerDetailPageData(customerListPath, customerSample(), detailProjects(), "p1", detailSummary(),
+	data := customerDetailPageData("", customerSample(), detailProjects(), "p1", detailSummary(),
 		false, false, facing.Msg{})
 	layout := customerTestLayoutData(data)
 	layout["canAccess"] = func(string, ...string) bool { return false }

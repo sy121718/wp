@@ -15,7 +15,7 @@
     <span x-badge :tone='verified ? "ok" : "warn"'>{{t(labelKey, labelFallback)}}</span>
 {{- end}}
 
-{{block customerFilterTab(tab)}}
+{{block customerFilterTab(tab, base)}}
     {{tone := "mute"}}
     <template x-switch="tab.Key">
         <template x-case="active">{{tone = "ok"}}</template>
@@ -23,7 +23,7 @@
         <template x-case="pending">{{tone = "warn"}}</template>
         <template x-case="locked">{{tone = "info"}}</template>
     </template>
-    {{yield customerTabAnchor(href=tab.URL, count=tab.Count, active=tab.Active, tone=tone) content -}}
+    {{yield customerTabAnchor(href=queryURL(base,tab.Params), count=tab.Count, active=tab.Active, tone=tone) content -}}
         {{t(tab.LabelKey, tab.Label)}}
     {{- end}}
 {{end}}
