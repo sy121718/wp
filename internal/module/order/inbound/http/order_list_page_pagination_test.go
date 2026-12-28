@@ -3,6 +3,15 @@ package orderhttp
 import (
 	"context"
 	"errors"
+	"html"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderservice "go_wp/internal/module/order/service"
@@ -15,17 +24,10 @@ import (
 	text "go_wp/pkg/view/jet"
 	pageviewui "go_wp/pkg/view/ui"
 	"go_wp/pkg/web"
-	"html"
-	"net/http"
-	"net/http/httptest"
-	"net/url"
-	"regexp"
-	"strings"
-	"testing"
-	"time"
 )
 
 type orderPaginationService struct {
+	couponReadService
 	ordercontract.OrderService
 	total                             int64
 	err                               error
@@ -50,11 +52,12 @@ func (s *orderPaginationService) ListOrders(_ context.Context, req *orderdto.Lis
 	}, s.err
 }
 
-func (s *orderPaginationService) ListCoupons(_ context.Context, req *orderdto.CouponListReq) (*orderdto.CouponListResp, error) {
-	s.project, s.status, s.keyword = req.ProjectID, req.Status, req.Keyword
-	s.page, s.limit = req.Page, req.Limit
+func (s *orderPaginationService) CouponList(_ context.Context, projects []projectcontract.ProjectResp, q *orderdto.CouponPageQuery, mineOnly bool, ids []uint64) (*orderdto.CouponListResult, error) {
 	s.calls++
-	return &orderdto.CouponListResp{Pagination: pagination.NewPage(s.total, req.Page, req.Limit), Total: s.total, Page: req.Page, Limit: req.Limit}, s.err
+	s.project = projectcontract.PickSelected(q.Project, projects)
+	s.status, s.keyword = strings.TrimSpace(q.Status), strings.TrimSpace(q.Keyword)
+	s.page, s.limit = orderservice.ListPageParams(q.Page, q.Limit, q.Offset)
+	return &orderdto.CouponListResult{Projects: projects, SelectedProject: s.project, FilterStatus: s.status, FilterKeyword: s.keyword, HasFilter: s.status != "" || s.keyword != "", MineOnly: mineOnly, Pagination: pagination.NewPage(s.total, s.page, s.limit)}, s.err
 }
 
 func (s *orderPaginationService) ListReturns(_ context.Context, req *orderdto.ReturnListReq) (*orderdto.ReturnListResp, error) {
@@ -123,7 +126,7 @@ func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationS
 		r.GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage).Page("admin/order/orders.html")
 		r.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
 	case "coupons":
-		r.GET("/admin/coupons", NewHandle(svc, OrderPagePorts{CouponProjects: projects}).CouponsPage).Page("admin/order/coupons.html")
+		r.GET("/admin/coupons", NewHandle(svc, OrderPagePorts{CouponProjects: projects, Coupons: svc}).CouponsPage).Page("admin/order/coupons.html")
 	default:
 		t.Fatalf("unknown page %q", kind)
 	}
@@ -151,8 +154,12 @@ func TestOrderListPagesPaginationBaseline(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			svc := &orderPaginationService{total: 45}
 			query := "?project=%20p-1%20&status=%20pending%20&keyword=%20A%2B%26%20&page=2&limit=20&paymentMethod=%20paypal%20&orderId=42"
+			status := "pending"
 			if kind == "orders" {
 				query = strings.ReplaceAll(query, "&orderId=42", "")
+			} else {
+				status = "not_started"
+				query = strings.Replace(query, "pending", status, 1)
 			}
 			renderer, body := orderPaginationPage(t, kind, query, svc, orderPaginationProjects{})
 
@@ -160,7 +167,7 @@ func TestOrderListPagesPaginationBaseline(t *testing.T) {
 			if fields == nil {
 				t.Fatalf("渲染数据不是 map：%T", renderer.data)
 			}
-			if svc.project != "p-1" || svc.status != "pending" || svc.keyword != "A+&" || svc.page != 2 || svc.limit != 20 || svc.calls != 1 {
+			if svc.project != "p-1" || svc.status != status || svc.keyword != "A+&" || svc.page != 2 || svc.limit != 20 || svc.calls != 1 {
 				t.Fatalf("request changed: %+v", svc)
 			}
 			if kind == "orders" && svc.payment != "paypal" {
@@ -169,7 +176,7 @@ func TestOrderListPagesPaginationBaseline(t *testing.T) {
 			if kind == "returns" && svc.orderID != 42 {
 				t.Fatalf("orderID = %d", svc.orderID)
 			}
-			q := url.Values{"keyword": {"A+&"}, "project": {"p-1"}, "status": {"pending"}}
+			q := url.Values{"keyword": {"A+&"}, "project": {"p-1"}, "status": {status}}
 			if kind == "orders" {
 				q.Set("paymentMethod", "paypal")
 				defFrom, defTo := orderservice.DefaultOrderListDateRange(time.Now())
@@ -372,8 +379,12 @@ func TestOrderListPagesPaginationWindowAndEmpty(t *testing.T) {
 				if !ok || pg.Total != tc.total || pg.Page != wantPage || pg.Limit != wantLimit || pg.HasPagination {
 					t.Fatalf("单页/空列表事实不一致：%+v", pg)
 				}
-				if kind == "coupons" && (fields["Page"] != wantPage || fields["Limit"] != wantLimit) {
-					t.Fatalf("当前页未采用服务结果：%v/%v", fields["Page"], fields["Limit"])
+				if kind == "coupons" {
+					for _, k := range []string{"Page", "Limit", "ListQuery"} {
+						if _, ok := fields[k]; ok {
+							t.Errorf("优惠码列表仍重复提供 %s", k)
+						}
+					}
 				}
 
 			})

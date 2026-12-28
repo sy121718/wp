@@ -35,6 +35,7 @@ type Handle struct {
 	projects       projectcontract.ProjectLister
 	sites          projectcontract.SiteReader
 	couponProjects CouponProjectPort
+	couponReads    couponReadService
 	catalog        productcontract.ProductService
 	availability   productcontract.VariantAvailabilityLookupPort
 	dict           sysconfigcontract.DictReader
@@ -49,6 +50,7 @@ type OrderPagePorts struct {
 	Projects       projectcontract.ProjectLister
 	Sites          projectcontract.SiteReader
 	CouponProjects CouponProjectPort
+	Coupons        couponReadService
 	Catalog        productcontract.ProductService
 	Availability   productcontract.VariantAvailabilityLookupPort
 	Dict           sysconfigcontract.DictReader
@@ -64,6 +66,7 @@ func NewHandle(svc ordercontract.OrderService, pages ...OrderPagePorts) *Handle 
 	if len(pages) > 0 {
 		d := pages[0]
 		h.projects, h.sites, h.couponProjects, h.catalog = d.Projects, d.Sites, d.CouponProjects, d.Catalog
+		h.couponReads = d.Coupons
 		h.availability, h.dict = d.Availability, d.Dict
 		h.assignments, h.assignables = d.Assignments, d.Assignables
 		h.inventory, h.settings = d.Inventory, d.Settings

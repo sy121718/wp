@@ -6,17 +6,19 @@ import (
 	"crypto/sha256"
 	"encoding/csv"
 	"encoding/hex"
+	"regexp"
+	"strings"
+	"time"
+
 	"github.com/google/uuid"
+	"gorm.io/gorm"
+
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
-	"gorm.io/gorm"
-	"regexp"
-	"strings"
-	"time"
 )
 
 func batchResp(row *ordermodel.CouponBatchEntity, items []ordermodel.CouponBatchItemEntity) *orderdto.CouponBatchResp {
@@ -90,7 +92,7 @@ func (s *Service) CreateCouponBatch(ctx context.Context, req *orderdto.CouponBat
 			res = batchResp(old, items)
 			return err
 		}
-		if template.Status != ordermodel.CouponStatusEnabled || template.EndsAt != nil && template.EndsAt.Before(time.Now()) {
+		if !couponTemplateEligible(couponState(template, time.Now())) {
 			return orderenums.Err(orderenums.ErrCouponBatch)
 		}
 		rules, err := couponEligibilityOf(template)
@@ -142,6 +144,11 @@ func (s *Service) CreateCouponBatch(ctx context.Context, req *orderdto.CouponBat
 
 	return res, err
 }
+
+func couponTemplateEligible(state string) bool {
+	return state == orderenums.CouponStateEnabled || state == orderenums.CouponStateNotStarted || state == orderenums.CouponStateExhausted
+}
+
 func (s *Service) ListCouponBatches(ctx context.Context, req *orderdto.CouponBatchQueryReq) (*orderdto.CouponBatchesResp, error) {
 	if req == nil {
 		return nil, orderenums.Err(orderenums.ErrCouponBatch)
@@ -168,7 +175,11 @@ func (s *Service) ListCouponBatches(ctx context.Context, req *orderdto.CouponBat
 		return nil, err
 	}
 	out := &orderdto.CouponBatchesResp{Pagination: pg, SelectedTemplateID: req.TemplateID, ProjectID: req.ProjectID, RequestID: uuid.NewString(), Batches: []orderdto.CouponBatchResp{}}
-	templates, err := s.ListCoupons(ctx, &orderdto.CouponListReq{ProjectID: req.ProjectID, Status: orderenums.CouponStateEnabled, Limit: 100})
+	// 复制模板不消耗原券次数，可复制未来生效或次数已用完的券，与创建时的锁行校验一致。
+	enabled, expired := ordermodel.CouponStatusEnabled, false
+	templates, err := s.listCoupons(ctx, ordermodel.CouponFilter{
+		ProjectID: req.ProjectID, Status: &enabled, Expired: &expired,
+	}, 1, 0, 100)
 	if err != nil {
 		return nil, err
 	}
@@ -187,6 +198,9 @@ func (s *Service) ListCouponBatches(ctx context.Context, req *orderdto.CouponBat
 			}
 			if cp == nil || cp.ProjectID != req.ProjectID {
 				return nil, orderenums.Err(orderenums.ErrCouponNotFound)
+			}
+			if !couponTemplateEligible(cp.State) {
+				return nil, orderenums.Err(orderenums.ErrCouponBatch)
 			}
 			out.Templates = append(out.Templates, cp)
 		}

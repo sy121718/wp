@@ -12,6 +12,7 @@ import (
 
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/pagination"
 	pageview "go_wp/pkg/view"
@@ -21,16 +22,16 @@ import (
 
 type couponAuthzStubService struct {
 	orderServiceStub
+	couponReadService
 	coupons []*orderdto.CouponResp
 	listErr error
 }
 
-func (s *couponAuthzStubService) ListCoupons(_ context.Context, _ *orderdto.CouponListReq) (*orderdto.CouponListResp, error) {
+func (s *couponAuthzStubService) CouponList(_ context.Context, projects []projectcontract.ProjectResp, q *orderdto.CouponPageQuery, mineOnly bool, _ []uint64) (*orderdto.CouponListResult, error) {
 	if s.listErr != nil {
 		return nil, s.listErr
 	}
-	return &orderdto.CouponListResp{
-		List:       s.coupons,
+	return &orderdto.CouponListResult{Projects: projects, SelectedProject: q.Project, MineOnly: mineOnly, Coupons: s.coupons,
 		Pagination: pagination.NewPage(int64(len(s.coupons)), 1, 20),
 	}, nil
 }
@@ -73,7 +74,7 @@ func renderCouponsForAuthz(t *testing.T, path string, allow map[string]bool, svc
 	r.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	h := NewHandle(svc, OrderPagePorts{CouponProjects: orderPaginationProjects{}})
+	h := NewHandle(svc, OrderPagePorts{CouponProjects: orderPaginationProjects{}, Coupons: svc})
 	if path == "/admin/my/coupons" {
 		r.GET(path, h.MyCouponsPage).Page("admin/order/coupons.html")
 	} else {
@@ -113,7 +114,7 @@ func TestCouponsPageAuthzAndColumnCounts(t *testing.T) {
 		DiscountValue: 1000,
 		Status:        1,
 		CanToggle:     true, NextStatus: 0,
-		State: "enabled",
+		State: "enabled", StateLabel: orderdto.StatusLabelFact{Key: "cpnStatusOn", Fallback: "生效中"},
 	}}
 
 	const (

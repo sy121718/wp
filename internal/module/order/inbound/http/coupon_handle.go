@@ -2,20 +2,15 @@ package orderhttp
 
 import (
 	"context"
-	"errors"
+	"strconv"
+	"strings"
+
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
-	orderservice "go_wp/internal/module/order/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/pagination"
 	"go_wp/pkg/web"
-
-	"net/url"
-	"strconv"
-	"strings"
-	"time"
 )
 
 // CouponProjectPort 是优惠码页面所需的最小工程端口。
@@ -24,31 +19,10 @@ type CouponProjectPort interface {
 	Exists(ctx context.Context, id string) (bool, error)
 }
 
-const couponRedemptionPageSize = 50
-
-var couponStatusFilterValues = []string{
-	orderenums.CouponStateEnabled,
-	orderenums.CouponStateDisabled,
-	orderenums.CouponStateExpired,
-	orderenums.CouponStateExhausted,
-}
-
-// couponStateLabelFacts 把优惠券显示状态的词条 key 交给模板按请求语言取词。
-func couponStateLabelFacts() map[string]orderdto.StatusLabelFact {
-	out := make(map[string]orderdto.StatusLabelFact, len(couponStateLabelValues))
-	for _, v := range couponStateLabelValues {
-		key, fallback := orderenums.CouponStateLabel(v)
-		out[v] = orderdto.StatusLabelFact{Key: key, Fallback: fallback}
-	}
-	return out
-}
-
-var couponStateLabelValues = []string{
-	orderenums.CouponStateEnabled,
-	orderenums.CouponStateDisabled,
-	orderenums.CouponStateExpired,
-	orderenums.CouponStateNotStarted,
-	orderenums.CouponStateExhausted,
+// couponReadService 仅供本模块后台列表和详情入口使用。
+type couponReadService interface {
+	CouponDetail(ctx context.Context, couponID uint64, query *orderdto.CouponDetailPageQuery) (*orderdto.CouponDetailResult, error)
+	CouponList(ctx context.Context, projects []projectcontract.ProjectResp, query *orderdto.CouponPageQuery, mineOnly bool, ids []uint64) (*orderdto.CouponListResult, error)
 }
 
 // CouponsPage 渲染优惠码列表页。
@@ -61,81 +35,30 @@ func (h *Handle) MyCouponsPage(c *web.Ctx) (any, error) {
 	return h.couponsPage(c, true)
 }
 
-func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) (*orderdto.CouponListPageResp, error) {
+func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) (*orderdto.CouponListResult, error) {
 	ctx := c.Context()
 	query, err := binding.Query[orderdto.CouponPageQuery](c)
 	if err != nil {
 		return nil, err
 	}
 
-	projects, loadErr := h.couponProjects.List(ctx)
-
-	if loadErr != nil {
-		return nil, loadErr
+	projects, err := h.couponProjects.List(ctx)
+	if err != nil {
+		return nil, err
 	}
-	selected := projectcontract.PickSelected(query.Project, projects)
-	page, limit := orderservice.ListPageParams(query.Page, query.Limit, query.Offset)
-	filter := orderdto.CouponPageFilter{
-		Status:  strings.TrimSpace(query.Status),
-		Keyword: strings.TrimSpace(query.Keyword),
-	}
-
-	filterStatusValue, filterStatusValid := couponFilterStatusValue(filter.Status)
-
 	var ids []uint64
 	if mineOnly {
-		var idsErr error
-		ids, idsErr = h.myCouponIDs(c)
-		if idsErr != nil {
-			return nil, idsErr
+		ids, err = h.myCouponIDs(c)
+		if err != nil {
+			return nil, err
 		}
 	}
-	var coupons []*orderdto.CouponResp
-	var pg pagination.Page
-	if selected != "" {
-		list, lerr := h.svc.ListCoupons(ctx, &orderdto.CouponListReq{
-			ProjectID: selected,
-			Keyword:   filter.Keyword,
-			Status:    filter.Status,
-			IDs:       ids,
-			Page:      page,
-			Limit:     limit,
-		})
-		if lerr != nil {
-			return nil, lerr
-		}
-		coupons, pg = list.List, list.Pagination
-		page, limit = pg.Page, pg.Limit
-	}
-	view := &orderdto.CouponListPageResp{
-		Title: orderenums.CouponsHeading,
-
-		Projects:        projects,
-		SelectedProject: selected,
-		Coupons:         coupons,
-		Total:           pg.Total,
-
-		StatusValues:      couponStatusFilterValues,
-		StateLabels:       couponStateLabelFacts(),
-		FilterStatus:      filterStatusValue,
-		FilterStatusValid: filterStatusValid,
-		FilterKeyword:     filter.Keyword,
-
-		MineOnly: mineOnly,
-
-		ListQuery: couponListQuery(selected, filter, page, limit),
-		Page:      page,
-		Limit:     limit,
-	}
-
-	view.Pagination = pg
-	return view, nil
+	return h.couponReads.CouponList(ctx, projects, query, mineOnly, ids)
 }
 
 // CouponNewDrawer 渲染优惠码新建抽屉片段。
 func (h *Handle) CouponNewDrawer(c *web.Ctx) (any, error) {
-
-	query, err := binding.Query[orderdto.CouponFormPageQuery](c)
+	query, err := binding.Query[orderdto.CouponFormQuery](c)
 	if err != nil {
 		return nil, err
 	}
@@ -154,8 +77,7 @@ func (h *Handle) CouponNewDrawer(c *web.Ctx) (any, error) {
 
 // CouponEditDrawer 渲染优惠码编辑抽屉片段。
 func (h *Handle) CouponEditDrawer(c *web.Ctx) (any, error) {
-
-	query, err := binding.Query[orderdto.CouponEditFormQuery](c)
+	query, err := binding.Query[orderdto.CouponFormQuery](c)
 	if err != nil {
 		return nil, err
 	}
@@ -170,11 +92,6 @@ func (h *Handle) CouponEditDrawer(c *web.Ctx) (any, error) {
 	}
 	cp, err := h.svc.GetCoupon(c.Context(), id)
 	if err != nil {
-		// service 交的是 facing 错误（Error() 返回裸 key），匹配走 errors.Is；
-		// 拿 err.Error() 和 key 做字符串比较会在包装或换文案时静默失效。
-		if errors.Is(err, orderenums.Err(orderenums.ErrCouponNotFound)) {
-			return nil, orderenums.Err(orderenums.ErrCouponNotFound)
-		}
 		return nil, err
 	}
 	if cp == nil || cp.ID != id || cp.ProjectID != projectID {
@@ -199,25 +116,6 @@ func (h *Handle) checkCouponFormProject(c *web.Ctx, projectID string) error {
 	return nil
 }
 
-func couponListQuery(projectID string, filter orderdto.CouponPageFilter, page, limit int) string {
-	q := url.Values{}
-	set := func(key, value string) {
-		if strings.TrimSpace(value) != "" {
-			q.Set(key, value)
-		}
-	}
-	set("project", projectID)
-	set("status", filter.Status)
-	set("keyword", filter.Keyword)
-	if page > 0 {
-		set("page", strconv.Itoa(page))
-	}
-	if limit > 0 {
-		set("limit", strconv.Itoa(limit))
-	}
-	return q.Encode()
-}
-
 // CouponDetailPage 渲染优惠码详情：券面事实 + 最近核销记录。
 func (h *Handle) CouponDetailPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[orderdto.CouponDetailPageQuery](c)
@@ -229,43 +127,7 @@ func (h *Handle) CouponDetailPage(c *web.Ctx) (any, error) {
 	if projectID == "" || couponID == 0 {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	ctx := c.Context()
-	view := &orderdto.CouponDetailPageResp{
-		Title:           orderenums.CouponsHeading,
-		SelectedProject: projectID,
-		StateLabels:     couponStateLabelFacts(),
-		RedemptionLimit: couponRedemptionPageSize,
-		ListQuery:       query.ListQuery,
-		Origin:          query.Origin,
-	}
-
-	cp, err := h.svc.GetCoupon(ctx, couponID)
-	if err != nil {
-		return nil, err
-	}
-	if cp == nil || cp.ProjectID != projectID {
-		return nil, orderenums.Err(orderenums.ErrCouponNotFound)
-	}
-	view.Coupon = cp
-	rl, err := h.svc.ListCouponRedemptions(ctx, &orderdto.CouponRedemptionListReq{ProjectID: projectID, CouponID: couponID, Limit: couponRedemptionPageSize})
-	if err != nil {
-		return nil, err
-	}
-	view.Redemptions, view.RedemptionTotal = rl.List, rl.Total
-	return view, nil
-}
-
-func couponFilterStatusValue(raw string) (value string, ok bool) {
-	s := strings.ToLower(strings.TrimSpace(raw))
-	if s == "" {
-		return "", false
-	}
-	for _, v := range couponStatusFilterValues {
-		if v == s {
-			return v, true
-		}
-	}
-	return strings.TrimSpace(raw), false
+	return h.couponReads.CouponDetail(c.Context(), couponID, query)
 }
 
 // ------------------------------------------------------------ 优惠码数据接口
@@ -289,8 +151,6 @@ func (h *Handle) CreateCoupon(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	req.StartsAt = couponTimeInputValue(req.StartsAt)
-	req.EndsAt = couponTimeInputValue(req.EndsAt)
 	applyCouponOperator(c, req)
 	_, err = h.svc.CreateCoupon(c.Context(), req)
 	return err
@@ -312,8 +172,6 @@ func (h *Handle) UpdateCoupon(c *web.Ctx) (web.Result, error) {
 	if req.ID == 0 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	req.StartsAt = couponTimeInputValue(req.StartsAt)
-	req.EndsAt = couponTimeInputValue(req.EndsAt)
 	applyCouponOperator(c, req)
 	if _, err := h.svc.UpdateCoupon(c.Context(), req); err != nil {
 		return nil, err
@@ -376,20 +234,6 @@ func applyCouponOperator(c *web.Ctx, req *orderdto.CouponSaveReq) {
 	req.OperatorName = name
 }
 
-// couponTimeInputValue 把浏览器 datetime-local 的值规整成数据库接受的时刻串。
-func couponTimeInputValue(raw string) string {
-	s := strings.TrimSpace(raw)
-	if s == "" {
-		return ""
-	}
-	for _, layout := range []string{"2006-01-02T15:04:05", "2006-01-02T15:04"} {
-		if t, err := time.Parse(layout, s); err == nil {
-			return t.Format("2006-01-02 15:04:05")
-		}
-	}
-	return s
-}
-
 // couponDeleteBulk 是勾选多张优惠码的批量删除：表单原样交给 service 一次调用，
 // 整批同一事务；失败只回一句公共文案，逐条原因走 BlockedItems 的数据出口。
 func (h *Handle) couponDeleteBulk(c *web.Ctx) error {
@@ -401,7 +245,7 @@ func (h *Handle) couponDeleteBulk(c *web.Ctx) error {
 		orderLogWriteError(c, err, "批量删除优惠码失败")
 		return err
 	}
-	// 普通写成功只回公共一句：批量要么全成、要么全败，不展示逐条回执。
+	// 批量全成或全败，只回公共成功提示。
 	return nil
 }
 

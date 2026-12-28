@@ -158,57 +158,42 @@ type OrderNewFormResp struct {
 	Items        []OrderNewItemRow
 }
 
-// CouponListPageResp 是优惠码列表页的渲染数据。
-type CouponListPageResp struct {
-	Title           string `view:"title"`
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-
-	Coupons []*CouponResp
-	Total   int64
-
-	StatusValues      []string
-	StateLabels       map[string]StatusLabelFact
-	FilterStatus      string
-	FilterStatusValid bool
-	FilterKeyword     string
-
-	MineOnly bool
-
-	ListQuery string
-
-	Page  int
-	Limit int
-
-	Pagination pagination.Page
+// CouponStatusOption 表示可筛选的状态值及其词条。
+type CouponStatusOption struct {
+	Value    string
+	Key      string
+	Fallback string
 }
 
-// CouponDetailPageResp 是优惠码详情（核销记录）独立页的渲染数据。
-type CouponDetailPageResp struct {
-	Title string `view:"title"`
-
+// CouponListResult 提供实际生效的筛选、可见范围和分页事实。
+type CouponListResult struct {
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
+	Coupons         []*CouponResp
+	StatusOptions   []CouponStatusOption
+	FilterStatus    string
+	FilterKeyword   string
+	HasFilter       bool
+	MineOnly        bool
+	Pagination      pagination.Page
+}
 
-	Coupon *CouponResp
-
+// CouponDetailResult 是优惠码详情（核销记录）独立页的渲染数据。
+type CouponDetailResult struct {
+	SelectedProject string
+	Coupon          *CouponResp
 	Redemptions     []*CouponRedemptionResp
 	RedemptionTotal int64
 	RedemptionLimit int
-
-	StateLabels map[string]StatusLabelFact
-
-	ListQuery string
-	Origin    string
+	ListQuery       string
+	MineOnly        bool
 }
 
-// CouponEditFormView 是优惠码编辑表单片段的渲染数据。
-// CouponFormPageResp 是优惠码新建 / 编辑独立页的渲染数据。
+// CouponFormPageResp 是优惠码新建和编辑抽屉的渲染数据。
 type CouponFormPageResp struct {
 	Coupon          *CouponResp
 	HasCoupon       bool
 	SelectedProject string
-	CancelHref      string
 }
 
 // CarrierListPageResp 是承运商页的渲染数据。

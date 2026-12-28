@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	orderhttp "go_wp/internal/module/order/inbound/http"
+	orderservice "go_wp/internal/module/order/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
@@ -42,7 +43,7 @@ func (f *fakeOrderProjectService) List(context.Context) ([]projectdto.ProjectRes
 func newOrderPageEngine(t *testing.T, projects projectcontract.ProjectService) *web.Router {
 	t.Helper()
 	orders := orderhttp.NewHandle(nil, orderhttp.OrderPagePorts{Projects: projects, Dict: nil})
-	coupons := orderhttp.NewHandle(nil, orderhttp.OrderPagePorts{CouponProjects: projects})
+	coupons := orderhttp.NewHandle(nil, orderhttp.OrderPagePorts{CouponProjects: projects, Coupons: &orderservice.Service{}})
 	workbench := orderhttp.NewWorkbenchHandle(nil, projects)
 
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{

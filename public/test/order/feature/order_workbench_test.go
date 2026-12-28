@@ -47,7 +47,7 @@ func workbenchEngine(t *testing.T, f *orderFixture, user *int64, middleware ...w
 		}
 	})
 	e.Use(middleware...)
-	p := &platform.Platform{DB: f.db, Router: e, API: e.Group("/api", mw.CasbinMiddleware()), AdminPages: e.Group("/admin").Page()}
+	p := &platform.Platform{DB: f.db, Router: e, API: e.Group("/api", mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}), AdminPages: e.Group("/admin").Page()}
 	m := &orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{Platform: p, Projects: f.projects}}
 	m.Setup()
 	for _, prefix := range []string{"/admin/order-taxes", "/admin/orders", "/admin/returns", "/admin/discounts", "/admin/order-carriers", "/admin/coupons", "/admin/my", "/admin/products"} {
@@ -232,10 +232,17 @@ func TestOrderBulkFinishRequiresOwnPermission(t *testing.T) {
 	user := int64(1)
 	e := workbenchEngine(t, f, &user)
 	path := "/admin/orders?project=" + f.projectID
-	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(c *web.Ctx, path, method string) bool {
-		ok, err := mw.EnforceForUser(mw.GetUserID(c), path, method)
-		return err == nil && ok
-	}})
+	pageview.SetAdminPort(pageview.AdminPort{
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if method == "POST" && path == "/api/order/status" {
+				return &pageview.Resource{Title: "变更订单状态"}
+			}
+			return nil
+		},
+		CanAccess: func(c *web.Ctx, path, method string) bool {
+			ok, err := mw.EnforceForUser(mw.GetUserID(c), path, method)
+			return err == nil && ok
+		}})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	for _, granted := range []bool{true, false} {
 		if !granted {

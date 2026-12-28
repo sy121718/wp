@@ -67,20 +67,10 @@ type CouponPageQuery struct {
 	Offset   string `form:"offset"`
 }
 
-// CouponEditFormQuery 是优惠码编辑表单的查询。
-type CouponEditFormQuery struct {
+// CouponFormQuery 是优惠码新建和编辑抽屉共用的查询参数。
+type CouponFormQuery struct {
 	ID      string `form:"id"`
 	Project string `form:"project"`
-	Status  string `form:"status"`
-	Keyword string `form:"keyword"`
-}
-
-// CouponFormPageQuery 是优惠码新建 / 编辑独立页的查询。
-type CouponFormPageQuery struct {
-	ID      string `form:"id"`
-	Project string `form:"project"`
-	Status  string `form:"status"`
-	Keyword string `form:"keyword"`
 }
 
 // CouponDetailPageQuery 是优惠码详情（核销记录）独立页的查询。
@@ -139,11 +129,4 @@ type OrderPageFilter struct {
 	// From / To 是生效后的下单日区间（含首尾，ISO 日期）。
 	From string
 	To   string
-}
-
-// CouponPageFilter 是优惠码列表页的筛选事实。
-type CouponPageFilter struct {
-	Status string
-
-	Keyword string
 }

@@ -2,68 +2,55 @@
 {* @route GET /admin/my/coupons *}
 {{extends "../layout.html"}}
 {{import "../partials/project_filter.html"}}
+{{import "components/coupon_values.html"}}
 {{block pageTitle()}}{{t("cpnHeading", "优惠码")}}{{end}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
 {{base := .MineOnly ? "/admin/my/coupons" : "/admin/coupons"}}
-{{hasFilter := .FilterStatus != "" || .FilterKeyword != ""}}
+{{filters := queryArgs("keyword", .FilterKeyword, "project", selectedProject, "status", .FilterStatus)}}
 {{resetURL := queryURL(base, "project", selectedProject)}}
-{{coupons := .Coupons}}
-{{listQuery := .ListQuery}}
-{{detailBase := withQuery("/admin/coupons/detail", listQuery)}}
+{{detailBase := queryURL("/admin/coupons/detail", filters, "page", .Pagination.Page, "limit", .Pagination.Limit)}}
 {{if .MineOnly}}{{detailBase = queryURL(detailBase, "from", "mine")}}{{end}}
 {{unlimited := t("cpnNoLimitBold", "不限")}}
 {{canDetail := canAccess("/admin/coupons", "GET")}}
 {{canUpdate := canAccess("/api/order/coupon/update", "POST")}}
 {{canDelete := canAccess("/api/order/coupon/delete", "POST")}}
 {{canBulk := canUpdate || canDelete}}
-<div class="stack coupons-page">
-    {* 这一次没读出来的原因：与「还没有优惠码」严格分开 —— 后者会让人去建券 / 改筛选，
-       而真正的原因就在这一条里。 *}
-
+<div class="stack coupons-page" data-write-host>
+    <p class="form-hint" data-write-status role="status" hidden></p>
     <section x-if="selectedProject" x-list-filter>
-            <form method="get" :action="base" class="filter-fields" data-auto-filter>
-                <input type="hidden" name="project" :value="selectedProject">
-                <select x-field filter t:label="cpnColStatus|状态" class="form-select" id="coupons-filter-status" name="status" :value=".FilterStatus">
-                        <option value="" t="cpnStatusAllOpt">（状态：全部）</option>
-                        {* 白名单外的 status 必须原样回显：service 会以「参数不合法」拒绝这次筛选（页顶有提示），
-                           若控件退回「（状态：全部）」而空态写着「这个状态下没有优惠码」，用户既不知道
-                           筛了什么、也不知道该清掉什么。合法值由 controller 归一成白名单里的写法再回显。 *}
-                        <option x-if='.FilterStatus != "" && !.FilterStatusValid' :value=".FilterStatus">{{t("cpnUnknownState", "（未知状态：{status}）", map("status", .FilterStatus))}}</option>
-                        <option x-for="v in .StatusValues" :value="v">{{f := .StateLabels[v]}}{{t(f.Key, f.Fallback)}}</option>
-                    </select>
-                <input x-search type="search" class="form-input" id="coupons-filter-keyword" name="keyword" :value=".FilterKeyword" t:placeholder="cpnPhKwShort|券码 / 名称" t:label="uiFieldKeyword|关键词">
-                <a x-filter-reset :href="resetURL" :active="hasFilter"></a>
-            </form>
+        <form method="get" :action="base" class="filter-fields" data-auto-filter>
+            <input type="hidden" name="project" :value="selectedProject">
+            <select x-field filter t:label="cpnColStatus|状态" class="form-select" id="coupons-filter-status" name="status" :value=".FilterStatus">
+                <option value="" t="cpnStatusAllOpt">（状态：全部）</option>
+                <option x-for="option in .StatusOptions" :value="option.Value">{{t(option.Key, option.Fallback)}}</option>
+            </select>
+            <input x-search type="search" class="form-input" id="coupons-filter-keyword" name="keyword" :value=".FilterKeyword" t:placeholder="cpnPhKwShort|券码 / 名称" t:label="uiFieldKeyword|关键词">
+            <a x-filter-reset :href="resetURL" :active=".HasFilter"></a>
+        </form>
     </section>
 
-    <nav class="action-row"><a x-can :href='queryURL("/admin/coupons/batches","projectId",selectedProject)' t="cpnBatchTitle">批量发券</a><a x-can :href='queryURL("/admin/order-taxes","projectId",selectedProject)' t="taxHeading">税区规则</a></nav>
-<section x-list-card>
-    <template x-slot="actions">
-        <form x-if="len(.Projects) > 1" class="page-context" method="get" :action="base">
-            {{yield projectFilter(id="coupons-project", projects=.Projects, selected=selectedProject, srOnly=true, auto=true)}}
-        </form>
-        <button x-if="selectedProject" x-drawer-trigger class="btn btn-sm btn-primary"
-                :src='queryURL("/admin/coupons/new", "project", selectedProject)'
-                t:title="cpnCreateSubmit|新建优惠码">＋ <span t="cpnCreateSubmit">新建优惠码</span></button>
-    </template>
+    <nav class="action-row">
+        <a x-can :href='queryURL("/admin/coupons/batches", "projectId", selectedProject)' t="cpnBatchTitle">批量发券</a>
+        <a x-can :href='queryURL("/admin/order-taxes", "projectId", selectedProject)' t="taxHeading">税区规则</a>
+    </nav>
+    <section x-list-card>
+        <template x-slot="actions">
+            <form x-if="len(.Projects) > 1" class="page-context" method="get" :action="base">
+                {{yield projectFilter(id="coupons-project", projects=.Projects, selected=selectedProject, srOnly=true, auto=true)}}
+            </form>
+            {{if selectedProject}}{{yield couponCreate(project=selectedProject, cls="btn btn-sm btn-primary")}}{{end}}
+        </template>
 
-        {* 空数据也渲染 <table>/<thead>：先让用户看见这个列表有哪些列，才谈得上判断「是不是筛错了」。
-           空态整行落在 tbody 里，colspan = emptyCols（9 业务列 + 勾选列? + 操作列?）。 *}
-        {* 两个批量动作各有一个表单承载自己的字段；提交表单用 data-write-include 把勾选行所在的
-           列表表单一起带上（勾选框在表格里，不在批量表单里）。结果区只有一个，两个动作共用。 *}
-        <form method="post" id="cp-list-form" data-list-bulk>
+        <form x-if="canBulk" method="post" id="cp-list-form" data-list-bulk>
             <input type="hidden" name="projectId" :value="selectedProject">
-            {* 批量条只在有权限且有数据时渲染：空表或只读用户不出现。 *}
-            <div x-if="canBulk && len(coupons) > 0" x-bulk-bar>
+            <div x-if="len(.Coupons) > 0" x-bulk-bar>
                 {{if canUpdate}}
                 <select class="form-select" name="status" form="cp-bulk-toggle-form" t:aria-label="cpnBulkTarget|目标状态">
                     <option value="1" t="cpnFormEnabled">启用</option>
                     <option value="0" t="cpnFormDisabled">停用</option>
                 </select>
-                {* 批量启停与批量删除的端点不同：各自一个表单承载字段，提交表单用 data-write-include
-                   把勾选行所在的列表表单一起带上。 *}
                 <button x-bulk-btn type="submit" class="btn btn-sm btn-primary"
                         form="cp-bulk-toggle-form"
                         t:confirm="cpnBulkFlipAsk|把选中的优惠码改成上面选的状态？" t="cpnBulkToggle">批量启停</button>
@@ -72,10 +59,8 @@
                         form="cp-bulk-delete-form"
                         t:confirm="cpnBulkDelAsk|确认删除选中的优惠码？任一优惠码已有核销记录时整批都不会删除。已核销的优惠码可改为停用。" t="cpnBulkDelete">批量删除</button>
             </div>
-            {{if canBulk}}
             <div id="cp-bulk-result" role="status"></div>
             <noscript><p class="form-hint" t="cpnWriteNoJs">本页的新建、修改、删除与批量动作需要 JavaScript。请开启 JavaScript 后重试。</p></noscript>
-            {{end}}
         </form>
         <table x-table check-form="cp-list-form" class="data-table data-table-wide coupons-page-table" :selectable="canBulk" :actions="canBulk" t:actionsLabel="cpnColActions|操作" t:ariaLabel="cpnListHeading|优惠码">
             <template x-slot="head">
@@ -89,44 +74,27 @@
                 <th t="cpnColStatus">状态</th>
                 <th t="cpnColRemark">备注</th>
             </template>
-            {{range _, cp := coupons}}
-            {{detailURL := queryURL(detailBase, "id", cp.ID)}}
+            {{range _, cp := .Coupons}}
             <tr>
                 <td x-row-check form="cp-list-form" :value="cp.ID"></td>
-                <td>{{if canDetail}}<a class="row-title-link" :href="detailURL"><code>{{cp.Code}}</code> <span class="sr-only" t="cpnRedemptions">核销记录</span></a>{{else}}<code>{{cp.Code}}</code>{{end}}</td>
+                <td>{{if canDetail}}<a class="row-title-link" :href='queryURL(detailBase, "id", cp.ID)'><code>{{cp.Code}}</code> <span class="sr-only" t="cpnRedemptions">核销记录</span></a>{{else}}<code>{{cp.Code}}</code>{{end}}</td>
                 <td>{{textOr(cp.Name, "—")}}</td>
-                <td>{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value}"), "value", money(cp.DiscountValue, currencyPrefix(cp.BaseCurrency)))}}{{end}}</td>
+                <td>{{yield couponDiscount(cp=cp)}}</td>
                 <td>{{money(cp.MinSubtotal, currencyPrefix(cp.BaseCurrency))}}</td>
-                <td>{{cp.UsedCount}} / {{if cp.MaxUses > 0}}{{cp.MaxUses}}{{else}}{{unlimited}}{{end}}</td>
-                <td>{{if cp.PerUserLimit > 0}}{{cp.PerUserLimit}}{{else}}{{unlimited}}{{end}}</td>
-                {* 两端都不限时只说一次「不限」，不做「不限 ~ 不限」这种噪音。 *}
-                <td>
-                    {{if cp.StartsAt || cp.EndsAt}}
-                        {{if cp.StartsAt}}{{dateTime(cp.StartsAt)}}{{else}}{{unlimited}}{{end}}
-                        ~
-                        {{if cp.EndsAt}}{{dateTime(cp.EndsAt)}}{{else}}{{unlimited}}{{end}}
-                    {{else}}
-                        {{unlimited}}
-                    {{end}}
-                </td>
-                {* 徽章颜色按**口径值**判（不是展示文案）：文案会随词条与语言变，拿它当键等于
-                   「后台改一句词条 → 徽章静默变灰」。 *}
-                <td>{{if cp.State}}{{f := .StateLabels[cp.State]}}{{enumBadge("couponState", cp.State, t(f.Key, f.Fallback))}}{{else}}<span x-badge tone="mute">—</span>{{end}}</td>
+                <td>{{cp.UsedCount}} / {{cp.MaxUses ? cp.MaxUses : unlimited}}</td>
+                <td>{{cp.PerUserLimit ? cp.PerUserLimit : unlimited}}</td>
+                <td>{{yield couponWindow(cp=cp)}}</td>
+                <td>{{yield couponState(cp=cp)}}</td>
                 <td>{{textOr(cp.Remark, "—")}}</td>
                 <td x-row-actions>
                     <button x-drawer-trigger
                             :src='queryURL("/admin/coupons/form", "project", selectedProject, "id", cp.ID)'
                             :title='cp.Name ? cp.Name : cp.Code' t="cpnActionEdit">修改</button>
-                    {{if canUpdate && cp.CanToggle}}
-                    {{if cp.NextStatus == 0}}
-                    <button data-requires-js hidden type="submit" form="coupon-toggle-{{cp.ID}}" name="status" :value="cp.NextStatus" class="btn btn-sm"
-                            t:data-confirm="cpnOffAsk|停用这张优惠码？停用后前台不再接受使用，已核销的记录保留。" t="cpnFormDisabled">停用</button>
-                    {{else}}
-                    <button data-requires-js hidden type="submit" form="coupon-toggle-{{cp.ID}}" name="status" :value="cp.NextStatus" class="btn btn-sm"
-                            t:data-confirm="cpnOnAsk|启用这张优惠码？启用后前台可以开始使用。" t="cpnFormEnabled">启用</button>
-                    {{end}}
-                    {{end}}
-                    <button x-if="canDelete" data-requires-js hidden type="submit" form="coupon-del-{{cp.ID}}" class="btn btn-sm btn-danger" t="cpnActionDelete">删除</button>
+                    <button x-if="canUpdate && cp.CanToggle" data-requires-js hidden type="submit" :form='sprintf("coupon-toggle-%v", cp.ID)' name="status" :value="cp.NextStatus" class="btn btn-sm"
+                            :data-confirm='cp.NextStatus ? t("cpnOnAsk", "启用这张优惠码？启用后前台可以开始使用。") : t("cpnOffAsk", "停用这张优惠码？停用后前台不再接受使用，已核销的记录保留。")'>
+                        {{cp.NextStatus ? t("cpnFormEnabled", "启用") : t("cpnFormDisabled", "停用")}}
+                    </button>
+                    <button x-if="canDelete" data-requires-js hidden type="submit" :form='sprintf("coupon-del-%v", cp.ID)' class="btn btn-sm btn-danger" t="cpnActionDelete">删除</button>
                 </td>
             </tr>
             {{else}}
@@ -142,42 +110,40 @@
                 {{if !selectedProject}}
                 <a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="cpnNoProjLink">页面管理</a>
                 {{else}}
-                <button x-drawer-trigger class="btn btn-primary"
-                        :src='queryURL("/admin/coupons/new", "project", selectedProject)'
-                        t:title="cpnCreateSubmit|新建优惠码">＋ <span t="cpnCreateSubmit">新建优惠码</span></button>
-                <a x-if="hasFilter" class="btn btn-ghost" :href="resetURL" t="cpnFilterClear">清掉筛选</a>
+                {{yield couponCreate(project=selectedProject, cls="btn btn-primary")}}
+                <a x-if=".HasFilter" class="btn btn-ghost" :href="resetURL" t="cpnFilterClear">清掉筛选</a>
                 {{end}}
             </div>
         </div>
             </td></tr>
             {{end}}
         </table>
-        <form x-if="canUpdate" id="cp-bulk-toggle-form" data-write method="post" action="/api/order/coupon/update" data-write-target="#cp-bulk-result" data-write-swap="innerHTML" data-write-include="cp-list-form" hidden>
-            {{csrfField()}}
-        </form>
-        <form x-if="canDelete" id="cp-bulk-delete-form" data-write method="post" action="/api/order/coupon/delete" data-write-target="#cp-bulk-result" data-write-swap="innerHTML" data-write-include="cp-list-form" hidden>
-            {{csrfField()}}
-        </form>
-        <nav x-pagination :page='.["Pagination"]' :path='withQuery(base, listQuery)'></nav>
+        <form x-action method="post" id="cp-bulk-toggle-form" action="/api/order/coupon/update"
+              data-write-include="cp-list-form" target="#cp-bulk-result" hidden reload></form>
+        <form x-action method="post" id="cp-bulk-delete-form" action="/api/order/coupon/delete"
+              data-write-include="cp-list-form" target="#cp-bulk-result" hidden reload></form>
+        <nav x-pagination :page=".Pagination" :path="queryURL(base, filters)"></nav>
     </section>
 
     {* 表格外的启停表单使用 ids 触发仅更新状态的分支，避免旧页面覆盖其他字段。 *}
     <div x-if="canBulk" id="cp-inline-write-host" data-write-host>
-    <p data-write-status role="status" hidden></p>
-    {{range _, cp := coupons}}
-    <form x-if="canUpdate && cp.CanToggle" data-dirty-guard id="coupon-toggle-{{cp.ID}}" class="hidden-form" data-write
-          method="post" action="/api/order/coupon/update" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-        {{csrfField()}}
-        <input type="hidden" name="ids" :value="cp.ID">
-        <input type="hidden" name="projectId" :value="selectedProject">
-        <div data-write-result></div>
-    </form>
-    <form x-if="canDelete" x-action method="post" :id='sprintf("coupon-del-%v", cp.ID)' action="/api/order/coupon/delete"
-          hidden dirty-guard reload t:confirm="cpnDelConfirm|删除该优惠码？有核销记录的券会被拒绝，请改用停用。">
-        <input type="hidden" name="id" :value="cp.ID">
-    </form>
-    {{end}}
+        <p data-write-status role="status" hidden></p>
+        {{range _, cp := .Coupons}}
+        <form x-if="cp.CanToggle" x-action method="post" :id='sprintf("coupon-toggle-%v", cp.ID)' action="/api/order/coupon/update" hidden dirty-guard reload>
+            <input type="hidden" name="ids" :value="cp.ID">
+            <input type="hidden" name="projectId" :value="selectedProject">
+        </form>
+        <form x-action method="post" :id='sprintf("coupon-del-%v", cp.ID)' action="/api/order/coupon/delete"
+              hidden dirty-guard reload t:confirm="cpnDelConfirm|删除该优惠码？有核销记录的券会被拒绝，请改用停用。">
+            <input type="hidden" name="id" :value="cp.ID">
+        </form>
+        {{end}}
     </div>
 
 </div>
+{{end}}
+
+{{block couponCreate(project, cls)}}
+<button x-drawer-trigger :class="cls" :src='queryURL("/admin/coupons/new", "project", project)'
+        t:title="cpnCreateSubmit|新建优惠码">＋ <span t="cpnCreateSubmit">新建优惠码</span></button>
 {{end}}

@@ -3,6 +3,7 @@ package orderservice
 import (
 	"context"
 	"math/big"
+	"reflect"
 	"strings"
 	"time"
 
@@ -11,12 +12,12 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
-	"reflect"
 )
 
 func buildCouponEntity(req *orderdto.CouponSaveReq, now time.Time) (*ordermodel.CouponEntity, error) {
@@ -215,41 +216,129 @@ func (s *Service) GetCoupon(ctx context.Context, couponID uint64) (res *orderdto
 	return resp, nil
 }
 
+var couponStates = []string{
+	orderenums.CouponStateEnabled,
+	orderenums.CouponStateDisabled,
+	orderenums.CouponStateExpired,
+	orderenums.CouponStateNotStarted,
+	orderenums.CouponStateExhausted,
+}
+
+// CouponList 用授权范围构造列表，个人入口缺少可见 ID 时仅返回空集。
+func (s *Service) CouponList(ctx context.Context, projects []projectcontract.ProjectResp, query *orderdto.CouponPageQuery, mineOnly bool, ids []uint64) (*orderdto.CouponListResult, error) {
+	if query == nil {
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	if mineOnly && ids == nil {
+		ids = []uint64{}
+	}
+	page, limit := ListPageParams(query.Page, query.Limit, query.Offset)
+	view := &orderdto.CouponListResult{
+		SelectedProject: projectcontract.PickSelected(query.Project, projects),
+		Projects:        projects,
+		MineOnly:        mineOnly,
+		FilterStatus:    strings.ToLower(strings.TrimSpace(query.Status)),
+		FilterKeyword:   strings.TrimSpace(query.Keyword),
+		Pagination:      pagination.NewPage(0, page, limit),
+	}
+	view.HasFilter = view.FilterStatus != "" || view.FilterKeyword != ""
+	for _, state := range couponStates {
+		key, fallback := orderenums.CouponStateLabel(state)
+		view.StatusOptions = append(view.StatusOptions, orderdto.CouponStatusOption{Value: state, Key: key, Fallback: fallback})
+	}
+	filter, err := couponFilter(view.FilterStatus)
+	if err != nil {
+		return nil, err
+	}
+	if view.SelectedProject == "" {
+		return view, nil
+	}
+	filter.ProjectID, filter.Keyword, filter.IDs = view.SelectedProject, view.FilterKeyword, ids
+	list, err := s.listCoupons(ctx, filter, page, 0, limit)
+	if err != nil {
+		return nil, err
+	}
+	view.Coupons, view.Pagination = list.List, list.Pagination
+	return view, nil
+}
+
+// CouponDetail 校验工程归属后读取最近核销记录。
+func (s *Service) CouponDetail(ctx context.Context, couponID uint64, query *orderdto.CouponDetailPageQuery) (*orderdto.CouponDetailResult, error) {
+	const limit = 50
+	if query == nil || strings.TrimSpace(query.Project) == "" {
+		return nil, orderenums.Err(orderenums.ErrProjectRequired)
+	}
+	projectID := strings.TrimSpace(query.Project)
+	cp, err := s.GetCoupon(ctx, couponID)
+	if err != nil {
+		return nil, err
+	}
+	if cp == nil || cp.ProjectID != projectID {
+		return nil, orderenums.Err(orderenums.ErrCouponNotFound)
+	}
+	records, err := s.ListCouponRedemptions(ctx, &orderdto.CouponRedemptionListReq{ProjectID: projectID, CouponID: couponID, Limit: limit})
+	if err != nil {
+		return nil, err
+	}
+	return &orderdto.CouponDetailResult{
+		SelectedProject: projectID,
+		Coupon:          cp,
+		Redemptions:     records.List,
+		RedemptionTotal: records.Total,
+		RedemptionLimit: limit,
+		ListQuery:       query.ListQuery,
+		MineOnly:        query.Origin == "mine",
+	}, nil
+}
+
+// couponFilter 对应 couponState 的优先级。查询保留独立列条件，供工程和状态索引使用。
+func couponFilter(state string) (ordermodel.CouponFilter, error) {
+	var f ordermodel.CouponFilter
+	enabled, disabled, yes, no := ordermodel.CouponStatusEnabled, ordermodel.CouponStatusDisabled, true, false
+	switch state {
+	case "":
+	case orderenums.CouponStateDisabled:
+		f.Status = &disabled
+	case orderenums.CouponStateExpired:
+		f.Status, f.Expired = &enabled, &yes
+	case orderenums.CouponStateNotStarted:
+		f.Status, f.Expired, f.Started = &enabled, &no, &no
+	case orderenums.CouponStateExhausted:
+		f.Status, f.Expired, f.Started, f.Exhausted = &enabled, &no, &yes, &yes
+	case orderenums.CouponStateEnabled:
+		f.Status, f.Expired, f.Started, f.Exhausted = &enabled, &no, &yes, &no
+	default:
+		return f, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	return f, nil
+}
+
 func (s *Service) ListCoupons(ctx context.Context, req *orderdto.CouponListReq) (res *orderdto.CouponListResp, err error) {
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
-	limit, resolve := orderListRange(req.Page, req.Offset, req.Limit)
-	f := ordermodel.CouponFilter{
-		ProjectID: req.ProjectID,
-		Keyword:   req.Keyword,
-		IDs:       req.IDs,
+	f, err := couponFilter(strings.ToLower(strings.TrimSpace(req.Status)))
+	if err != nil {
+		return nil, err
 	}
-	enabled, disabled, notExpired, expired, exhausted := ordermodel.CouponStatusEnabled, ordermodel.CouponStatusDisabled, false, true, true
-	switch strings.ToLower(strings.TrimSpace(req.Status)) {
-	case "":
-	case "enabled":
-		f.Status, f.Expired = &enabled, &notExpired
-	case "disabled":
-		f.Status = &disabled
-	case "expired":
-		f.Expired = &expired
-	case "exhausted":
-		f.Exhausted = &exhausted
-	default:
-		return nil, orderenums.Err(orderenums.ErrInvalidParam)
-	}
+	f.ProjectID, f.Keyword, f.IDs = req.ProjectID, req.Keyword, req.IDs
+	return s.listCoupons(ctx, f, req.Page, req.Offset, req.Limit)
+}
+
+func (s *Service) listCoupons(ctx context.Context, f ordermodel.CouponFilter, page, offset, size int) (*orderdto.CouponListResp, error) {
+	// 数据库时刻精度为微秒。计数、分页和行状态共用这一次读时钟的结果。
+	f.Now = time.Now().UTC().Truncate(time.Microsecond)
+	limit, resolve := orderListRange(page, offset, size)
 	list, total, lerr := s.coupons.List(ctx, f, resolve)
 	if lerr != nil {
 		return nil, lerr
 	}
-	now := time.Now()
-	res = &orderdto.CouponListResp{Pagination: pagination.NewPage(total, req.Page, limit), List: make([]*orderdto.CouponResp, 0, len(list)), Total: total}
-	if req.Page > 0 {
+	res := &orderdto.CouponListResp{Pagination: pagination.NewPage(total, page, limit), List: make([]*orderdto.CouponResp, 0, len(list)), Total: total}
+	if page > 0 {
 		res.Page, res.Limit = res.Pagination.Page, limit
 	}
 	for _, e := range list {
-		resp, err := toCouponResp(e, now)
+		resp, err := toCouponResp(e, f.Now)
 		if err != nil {
 			return nil, err
 		}
@@ -375,6 +464,7 @@ func toCouponResp(e *ordermodel.CouponEntity, now time.Time) (*orderdto.CouponRe
 		return nil, err
 	}
 	state := couponState(e, now)
+	key, fallback := orderenums.CouponStateLabel(state)
 	nextStatus := ordermodel.CouponStatusDisabled
 	if e.Status == ordermodel.CouponStatusDisabled {
 		nextStatus = ordermodel.CouponStatusEnabled
@@ -395,6 +485,7 @@ func toCouponResp(e *ordermodel.CouponEntity, now time.Time) (*orderdto.CouponRe
 		EndsAt:       utils.NewJSONTimePtr(e.EndsAt),
 		Status:       e.Status,
 		State:        state,
+		StateLabel:   orderdto.StatusLabelFact{Key: key, Fallback: fallback},
 		Remark:       e.Remark,
 		CreateTime:   utils.NewJSONTime(e.CreateTime),
 		UpdateTime:   utils.NewJSONTime(e.UpdateTime),
@@ -414,6 +505,7 @@ func normalizeCouponCode(code string) string {
 }
 
 var couponTimeLayouts = []string{
+	"2006-01-02T15:04:05", "2006-01-02T15:04",
 	"2006-01-02 15:04:05",
 	"2006-01-02 15:04",
 	"2006-01-02",
@@ -516,16 +608,17 @@ func couponRuleCheckWithRate(e *ordermodel.CouponEntity, subtotal int64, now tim
 	if toOrderRate != nil && toOrderRate.Sign() > 0 && minSubtotal > 0 {
 		minSubtotal = convertCents(minSubtotal, toOrderRate)
 	}
-	switch {
-	case e.Status != ordermodel.CouponStatusEnabled:
+	switch couponState(e, now) {
+	case orderenums.CouponStateDisabled:
 		return orderenums.ErrCouponDisabled
-	case e.StartsAt != nil && now.Before(*e.StartsAt):
+	case orderenums.CouponStateNotStarted:
 		return orderenums.ErrCouponNotStarted
-	case e.EndsAt != nil && now.After(*e.EndsAt):
+	case orderenums.CouponStateExpired:
 		return orderenums.ErrCouponExpired
-	case e.MaxUses > 0 && e.UsedCount >= e.MaxUses:
+	case orderenums.CouponStateExhausted:
 		return orderenums.ErrCouponExhausted
-	case subtotal < minSubtotal:
+	}
+	if subtotal < minSubtotal {
 		return orderenums.ErrCouponMinSubtotal
 	}
 	return ""

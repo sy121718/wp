@@ -2,7 +2,6 @@ package feature
 
 import (
 	"context"
-	orderenums "go_wp/internal/module/order/enums"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,7 +11,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
 	orderdto "go_wp/internal/module/order/dto"
+	orderenums "go_wp/internal/module/order/enums"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
@@ -332,7 +333,7 @@ func TestOrderCouponTemplatesDeclareWriteForms(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/admin/coupons", func(c *web.Ctx) (any, error) {
-		return &orderdto.CouponListPageResp{SelectedProject: "p1", Coupons: []*orderdto.CouponResp{{ID: 101, Code: "SAVE", CanToggle: true, Status: 1, DiscountType: "fixed"}}}, nil
+		return &orderdto.CouponListResult{SelectedProject: "p1", Coupons: []*orderdto.CouponResp{{ID: 101, Code: "SAVE", CanToggle: true, Status: 1, DiscountType: "fixed"}}}, nil
 	}).Page("admin/order/coupons.html")
 	engine.GET("/admin/coupons/new", func(c *web.Ctx) (any, error) {
 		return map[string]any{"SelectedProject": "p1", "HasCoupon": false}, nil
@@ -362,6 +363,9 @@ func TestOrderCouponTemplatesDeclareWriteForms(t *testing.T) {
 		}
 		target := "result"
 		if tc.bulk {
+			if _, ok := attrs["data-write-reload"]; !ok {
+				t.Errorf("%s 成功后应刷新列表", tc.id)
+			}
 			target = "#cp-bulk-result"
 			if attrs["data-write-include"] != "cp-list-form" {
 				t.Errorf("%s 未包含勾选行", tc.id)
@@ -430,7 +434,7 @@ func TestOrderCouponSingleUpdateNormalizesTimeFormats(t *testing.T) {
 		t.Fatalf("空串应仍表示「不限」：EndsAt=%v", after.EndsAt)
 	}
 
-	// datetime-local 形态由 controller 归口后接受。
+	// datetime-local 与空格分隔的时间统一由服务按 UTC 解析。
 	form.Set("startsAt", "2026-02-01T09:30")
 	form.Set("endsAt", "2026-02-28T23:59")
 	rec = couponFormPost(engine, "/api/order/coupon/update", form)

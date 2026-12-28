@@ -223,7 +223,8 @@ type CouponResp struct {
 	CanToggle  bool   `json:"-"`
 	NextStatus int    `json:"-"`
 
-	State string `json:"state"`
+	State      string          `json:"state"`
+	StateLabel StatusLabelFact `json:"-"`
 
 	Remark     string         `json:"remark"`
 	CreateTime utils.JSONTime `json:"createTime"`

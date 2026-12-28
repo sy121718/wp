@@ -1,0 +1,22 @@
+{{import "/admin/partials/time_range.html"}}
+
+{{block couponDiscount(cp)}}
+    {{if cp.DiscountType == "percent"}}
+        {{t("cpnPctOff", "减 {value}%", map("value", cp.DiscountValue))}}
+    {{else}}
+        {{t("cpnFixedOff", "减 {value}", map("value", money(cp.DiscountValue, currencyPrefix(cp.BaseCurrency))))}}
+    {{end}}
+{{end}}
+
+{{block couponState(cp)}}
+    {{if cp.State}}
+        {{enumBadge("couponState", cp.State, t(cp.StateLabel.Key, cp.StateLabel.Fallback))}}
+    {{else}}
+        <span x-badge tone="mute">—</span>
+    {{end}}
+{{end}}
+
+{{block couponWindow(cp)}}
+    {{unlimited := t("cpnUnlimited", "不限")}}
+    {{yield timeRangeText(from=dateTime(cp.StartsAt), to=dateTime(cp.EndsAt), missing=unlimited, empty=unlimited)}}
+{{end}}

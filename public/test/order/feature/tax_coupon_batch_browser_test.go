@@ -23,31 +23,7 @@ func TestTaxAndCouponBatchAdminBrowser(t *testing.T) {
 	}
 	f := newOrderFixture(t)
 	f.addCoupon(t, &orderdto.CouponSaveReq{Code: "BATCH-TEMPLATE", Name: "浏览器区域券模板", DiscountType: "fixed", DiscountValue: 101, CouponEligibility: orderdto.CouponEligibility{Countries: []string{"CN"}, Provinces: []string{"CN:广东"}}})
-	var resourceRows []struct{ APIPath, APIMethod, Title, TitleKey, Icon string }
-	if err := f.db.Table("sys_resource").Select("api_path,api_method,title,title_key,icon").Find(&resourceRows).Error; err != nil {
-		t.Fatal(err)
-	}
-	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: workbenchBrowserCSRF{}.Get, CanAccess: func(c *web.Ctx, path, method string) bool {
-		ok, err := mw.EnforceForUser(mw.GetUserID(c), path, method)
-		return err == nil && ok
-	}, Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
-		for _, r := range resourceRows {
-			if r.APIPath == path && r.APIMethod == method {
-				return &pageview.Resource{Title: r.Title, TitleKey: r.TitleKey, Icon: r.Icon}
-			}
-		}
-		return nil
-	}})
-	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	user := int64(1)
-	engine := workbenchEngine(t, f, &user, builtin.CSRFMiddlewareWith(workbenchBrowserCSRF{}))
-	assets, err := templates.EmbeddedStaticFS()
-	if err != nil {
-		t.Fatal(err)
-	}
-	engine.StaticFS("/static", assets)
-	server := httptest.NewServer(engine)
-	defer server.Close()
+	server := couponBrowserServer(t, f)
 	dir := os.Getenv("GOWP_COMMERCE_SCREENSHOTS")
 	if dir == "" {
 		dir = t.TempDir()
@@ -130,4 +106,34 @@ func TestTaxCouponBatchEmptyAdminPages(t *testing.T) {
 	for _, path := range []string{"/admin/order-taxes", "/admin/coupons/batches"} {
 		workbenchGet(t, engine, path+"?projectId="+f.projectID, 200)
 	}
+}
+
+func couponBrowserServer(t *testing.T, f *orderFixture) *httptest.Server {
+	t.Helper()
+	var resourceRows []struct{ APIPath, APIMethod, Title, TitleKey, Icon string }
+	if err := f.db.Table("sys_resource").Select("api_path,api_method,title,title_key,icon").Find(&resourceRows).Error; err != nil {
+		t.Fatal(err)
+	}
+	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: workbenchBrowserCSRF{}.Get, CanAccess: func(c *web.Ctx, path, method string) bool {
+		ok, err := mw.EnforceForUser(mw.GetUserID(c), path, method)
+		return err == nil && ok
+	}, Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+		for _, r := range resourceRows {
+			if r.APIPath == path && r.APIMethod == method {
+				return &pageview.Resource{Title: r.Title, TitleKey: r.TitleKey, Icon: r.Icon}
+			}
+		}
+		return nil
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+	user := int64(1)
+	engine := workbenchEngine(t, f, &user, builtin.CSRFMiddlewareWith(workbenchBrowserCSRF{}))
+	assets, err := templates.EmbeddedStaticFS()
+	if err != nil {
+		t.Fatal(err)
+	}
+	engine.StaticFS("/static", assets)
+	server := httptest.NewServer(engine)
+	t.Cleanup(server.Close)
+	return server
 }

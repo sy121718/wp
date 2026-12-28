@@ -369,7 +369,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.POST("/order-carriers/bulk-delete", mw.CasbinMiddlewareForPath("/api/order/carrier/update"),
 		shipPages.OrderCarriersBulkDelete).Name("admin.order.carriersBulkDelete")
 
-	couponPages := NewHandle(svc, OrderPagePorts{CouponProjects: projects,
+	couponPages := NewHandle(svc, OrderPagePorts{CouponProjects: projects, Coupons: svc,
 		Assignments: store, Assignables: assignables})
 	pages.GET("/my/coupons",
 		mw.PageAuthz("/admin/my/coupons"),

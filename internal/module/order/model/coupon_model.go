@@ -3,15 +3,15 @@ package model
 import (
 	"context"
 	"errors"
-	"go_wp/pkg/database"
-	"go_wp/pkg/pagination"
 	"strings"
 	"time"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
 )
 
@@ -79,10 +79,10 @@ type CouponFilter struct {
 	ProjectID string
 	Keyword   string
 
-	Status *int
-
-	Expired *bool
-
+	Now       time.Time
+	Status    *int
+	Started   *bool
+	Expired   *bool
 	Exhausted *bool
 }
 
@@ -264,12 +264,18 @@ func (m *CouponModel) listLocked(tx *gorm.DB, f CouponFilter, resolve pagination
 	if f.Status != nil {
 		q = q.Where("status = ?", *f.Status)
 	}
-	if f.Expired != nil {
-		now := time.Now()
-		if *f.Expired {
-			q = q.Where("ends_at IS NOT NULL AND ends_at < ?", now)
+	if f.Started != nil {
+		if *f.Started {
+			q = q.Where("starts_at IS NULL OR starts_at <= ?", f.Now)
 		} else {
-			q = q.Where("ends_at IS NULL OR ends_at >= ?", now)
+			q = q.Where("starts_at > ?", f.Now)
+		}
+	}
+	if f.Expired != nil {
+		if *f.Expired {
+			q = q.Where("ends_at IS NOT NULL AND ends_at < ?", f.Now)
+		} else {
+			q = q.Where("ends_at IS NULL OR ends_at >= ?", f.Now)
 		}
 	}
 	if f.Exhausted != nil {

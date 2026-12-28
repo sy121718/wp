@@ -3,6 +3,9 @@ package orderservice
 import (
 	"testing"
 	"time"
+
+	orderenums "go_wp/internal/module/order/enums"
+	ordermodel "go_wp/internal/module/order/model"
 )
 
 func TestParseCouponTimeFormats(t *testing.T) {
@@ -33,5 +36,27 @@ func TestParseCouponTimeFormats(t *testing.T) {
 	wantUTC := time.Date(2026, 12, 15, 8, 30, 0, 0, time.UTC)
 	if !parsed.Equal(wantUTC) {
 		t.Fatalf("parsed = %v, want %v", parsed, wantUTC)
+	}
+}
+
+func TestCouponWindowInclusiveBoundaries(t *testing.T) {
+	now := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
+	earlier, later := now.Add(-time.Microsecond), now.Add(time.Microsecond)
+	for _, tc := range []struct {
+		start, end    *time.Time
+		state, reason string
+	}{
+		{&now, &later, orderenums.CouponStateEnabled, ""},
+		{&earlier, &now, orderenums.CouponStateEnabled, ""},
+		{&later, nil, orderenums.CouponStateNotStarted, orderenums.ErrCouponNotStarted},
+		{nil, &earlier, orderenums.CouponStateExpired, orderenums.ErrCouponExpired},
+	} {
+		cp := &ordermodel.CouponEntity{Status: ordermodel.CouponStatusEnabled, StartsAt: tc.start, EndsAt: tc.end}
+		if state := couponState(cp, now); state != tc.state {
+			t.Errorf("状态 %q 应为 %q", state, tc.state)
+		}
+		if reason := couponRuleCheck(cp, 100, now); reason != tc.reason {
+			t.Errorf("核销原因 %q 应为 %q", reason, tc.reason)
+		}
 	}
 }

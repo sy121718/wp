@@ -2,15 +2,16 @@
 {* admin/order/coupon_detail.html — 优惠码详情：券面事实 + 最近核销记录（只读）。
    编辑仍是列表页抽屉；本页只回答「这张券是什么、被谁用过」。 *}
 {{extends "../layout.html"}}
+{{import "components/coupon_values.html"}}
 {{block pageTitle()}}{{t("cpnUseHeading", "核销记录")}}{{end}}
 {{block topbarTitle()}}{{t("cpnUseHeading", "核销记录")}}{{if .Coupon}} · {{.Coupon.Code}}{{end}}{{end}}
 {{block body()}}
 
-{{listHref := withQuery(.Origin == "mine" ? "/admin/my/coupons" : "/admin/coupons", .ListQuery)}}
+{{listHref := withQuery(.MineOnly ? "/admin/my/coupons" : "/admin/coupons", .ListQuery)}}
 <div class="stack">
     <header class="page-head">
         <div x-if=".Coupon" class="page-head-nav">
-            {{if .Coupon.State}}{{f := .StateLabels[.Coupon.State]}}{{enumBadge("couponState", .Coupon.State, t(f.Key, f.Fallback))}}{{else}}<span x-badge tone="mute">—</span>{{end}}
+            {{yield couponState(cp=.Coupon)}}
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" :href="listHref" t="cpnActionBack">返回列表</a>
@@ -23,27 +24,27 @@
 
     {{if .Coupon}}
     {{cp := .Coupon}}
+    {{unlimited := t("cpnUnlimited", "不限")}}
+    {{noRestriction := t("cpnNoRestrict", "未设置限制")}}
     <section class="card card-body">
         <dl x-data-list>
             <div x-data-item t:label="cpnColCode|优惠码"><code>{{cp.Code}}</code></div>
             <div x-data-item t:label="cpnColName|名称" :value='textOr(cp.Name, "—")'></div>
             <div x-data-item t:label="cpnColDiscount|优惠">
-                <strong>{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value}"), "value", money(cp.DiscountValue, currencyPrefix(cp.BaseCurrency)))}}{{end}}</strong>
+                <strong>{{yield couponDiscount(cp=cp)}}</strong>
             </div>
             <div x-data-item t:label="cpnColMinSubtot|最低消费" :value='money(cp.MinSubtotal, currencyPrefix(cp.BaseCurrency))'></div>
-            <div x-data-item t:label="cpnColUsed|已用 / 上限">{{cp.UsedCount}} / {{cp.MaxUses ? cp.MaxUses : t("cpnUnlimited", "不限")}}</div>
-            <div x-data-item t:label="cpnColPerUser|每人限用">{{cp.PerUserLimit ? cp.PerUserLimit : t("cpnUnlimited", "不限")}}</div>
+            <div x-data-item t:label="cpnColUsed|已用 / 上限">{{cp.UsedCount}} / {{cp.MaxUses ? cp.MaxUses : unlimited}}</div>
+            <div x-data-item t:label="cpnColPerUser|每人限用">{{cp.PerUserLimit ? cp.PerUserLimit : unlimited}}</div>
             <div x-data-item t:label="cpnColWindow|有效期">
-                {{if cp.StartsAt}}{{dateTime(cp.StartsAt)}}{{else}}—{{end}}
-                ~
-                {{if cp.EndsAt}}{{dateTime(cp.EndsAt)}}{{else}}{{t("cpnUnlimited", "不限")}}{{end}}
+                {{yield couponWindow(cp=cp)}}
             </div>
             <div x-data-item t:label="cpnColRemark|备注" :value='textOr(cp.Remark, "—")' wide></div>
         </dl>
     </section>
 
     <a x-can :href='queryURL("/admin/coupons/batches","projectId",cp.ProjectID,"templateId",cp.ID)' t="cpnBatchTitle">批量发券</a>
- <section class="card card-body stack" data-coupon-eligibility>
+    <section class="card card-body stack" data-coupon-eligibility>
         <h2 t="cpnEligibility">商品与客户资格</h2>
         <p class="form-hint" t="cpnScopeHelp">留空表示不限制；排除条件优先。门槛和优惠只按符合条件的商品金额计算。</p>
         <dl x-data-list>
@@ -51,15 +52,15 @@
             <div x-data-item t:label="cpnExcludeProd|排除商品">{{yield couponScopeValues(ids=cp.ExcludedProductIDs, names=cp.ProductNames)}}</div>
             <div x-data-item t:label="cpnVariants|适用规格">{{yield couponScopeValues(ids=cp.VariantIDs, names=cp.VariantNames)}}</div>
             <div x-data-item t:label="cpnExcludeVar|排除规格">{{yield couponScopeValues(ids=cp.ExcludedVariantIDs, names=cp.VariantNames)}}</div>
-            <div x-data-item t:label="cpnMinQuantity|符合条件的商品最少件数">{{if cp.MinimumQuantity > 0}}{{cp.MinimumQuantity}}{{else}}{{t("cpnNoRestrict", "未设置限制")}}{{end}}</div>
-            <div x-data-item t:label="cpnEmails|可用客户邮箱" :value='len(cp.AllowedEmails) > 0 ? join(cp.AllowedEmails, ", ") : t("cpnNoRestrict", "未设置限制")'></div>
-            <div x-data-item t:label="cpnExcludeMail|排除客户邮箱" :value='len(cp.ExcludedEmails) > 0 ? join(cp.ExcludedEmails, ", ") : t("cpnNoRestrict", "未设置限制")'></div>
-            <div x-data-item t:label="cpnCountries|适用收货国家 ISO 两位码" :value='join(cp.Countries, ", ")'></div>
-<div x-data-item t:label="cpnProvinces|适用收货省份（国家码:省份代码或名称）" :value='join(cp.Provinces, ", ")'></div>
-<div x-data-item t:label="cpnNoCountries|排除收货国家" :value='join(cp.ExcludedCountries, ", ")'></div>
-<div x-data-item t:label="cpnNoProvinces|排除收货省份（国家码:省份）" :value='join(cp.ExcludedProvinces, ", ")'></div>
-<div x-data-item t:label="cpnSignedOnly|仅已登录客户可用">{{if cp.RegisteredOnly}}{{t("cpnSignedOnly", "仅已登录客户可用")}}{{else}}{{t("cpnAnySignIn", "不限登录状态")}}{{end}}</div>
-            <div x-data-item t:label="cpnAutoApply|自动应用此券">{{if cp.AutoApply}}{{t("cpnFormEnabled", "启用")}}{{else}}{{t("cpnFormDisabled", "停用")}}{{end}}</div>
+            <div x-data-item t:label="cpnMinQuantity|符合条件的商品最少件数" :value="cp.MinimumQuantity ? cp.MinimumQuantity : noRestriction"></div>
+            <div x-data-item t:label="cpnEmails|可用客户邮箱" :value='textOr(join(cp.AllowedEmails, ", "), noRestriction)'></div>
+            <div x-data-item t:label="cpnExcludeMail|排除客户邮箱" :value='textOr(join(cp.ExcludedEmails, ", "), noRestriction)'></div>
+            <div x-data-item t:label="cpnCountries|适用收货国家 ISO 两位码" :value='textOr(join(cp.Countries, ", "), noRestriction)'></div>
+            <div x-data-item t:label="cpnProvinces|适用收货省份（国家码:省份代码或名称）" :value='textOr(join(cp.Provinces, ", "), noRestriction)'></div>
+            <div x-data-item t:label="cpnNoCountries|排除收货国家" :value='textOr(join(cp.ExcludedCountries, ", "), noRestriction)'></div>
+            <div x-data-item t:label="cpnNoProvinces|排除收货省份（国家码:省份）" :value='textOr(join(cp.ExcludedProvinces, ", "), noRestriction)'></div>
+            <div x-data-item t:label="cpnSignedOnly|仅已登录客户可用" :value='cp.RegisteredOnly ? t("cpnSignedOnly", "仅已登录客户可用") : t("cpnAnySignIn", "不限登录状态")'></div>
+            <div x-data-item t:label="cpnAutoApply|自动应用此券" :value='cp.AutoApply ? t("cpnFormEnabled", "启用") : t("cpnFormDisabled", "停用")'></div>
         </dl>
         <p class="form-hint" t="cpnAutoHelp">未输入优惠码时，系统从符合资格的自动券中选取优惠最多的一张；输入的优惠码优先，同一订单不叠加多张券。</p>
     </section>
@@ -78,7 +79,7 @@
                 <td t:data-label="cpnUseColTime|核销时间">{{dateTime(rd.CreateTime)}}</td>
                 <td t:data-label="cpnUseOrderNo|订单号"><code>{{rd.OrderNo}}</code></td>
                 <td t:data-label="cpnUseColUser|核销人 userId">{{rd.UserID ? rd.UserID : t("cpnGuestUse", "匿名访客")}}</td>
-                <td t:data-label="cpnUseDiscount|抵扣金额">{{if rd.Currency}}{{currencyPrefix(rd.Currency)}}{{end}}{{money(rd.DiscountAmount, "")}}</td>
+                <td t:data-label="cpnUseDiscount|抵扣金额">{{money(rd.DiscountAmount, rd.Currency ? currencyPrefix(rd.Currency) : "")}}</td>
             </tr>
         </table>
         {{end}}
@@ -88,5 +89,17 @@
 {{end}}
 
 {{block couponScopeValues(ids=nil, names=nil)}}
-{{if len(ids) == 0}}{{t("cpnNoRestrict", "未设置限制")}}{{else}}<ul>{{range _, id := ids}}<li>{{if names != nil && names[id]}}{{names[id]}}{{else}}<code>{{id}}</code> <span class="hint" t="cpnItemUnknown">名称不可用，请核实或移除</span>{{end}}</li>{{end}}</ul>{{end}}
+{{if len(ids) == 0}}
+    {{t("cpnNoRestrict", "未设置限制")}}
+{{else}}
+    <ul>
+        <li x-for="id in ids">
+            {{if names != nil && names[id]}}
+                {{names[id]}}
+            {{else}}
+                <code>{{id}}</code> <span class="hint" t="cpnItemUnknown">名称不可用，请核实或移除</span>
+            {{end}}
+        </li>
+    </ul>
+{{end}}
 {{end}}
