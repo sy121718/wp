@@ -35,8 +35,8 @@
     </table>
 
     <div class="form-actions">
-        <a class="btn btn-ghost" :href='queryURL("/admin/orders", "project", .ProjectID)' t="ordImpRefresh">刷新订单列表</a>
-        <a class="btn btn-primary" :href='queryURL("/admin/orders/pending", "project", .ProjectID)' t="ordImpGoShip">前往待处理发包</a>
+        <a x-can class="btn btn-ghost" :href='queryURL("/admin/orders", "project", .ProjectID)' t="ordImpRefresh">刷新订单列表</a>
+        <a x-can class="btn btn-primary" :href='queryURL("/admin/orders/pending", "project", .ProjectID)' t="ordImpGoShip">前往待处理发包</a>
         <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
     </div>
 </div>
@@ -46,6 +46,11 @@
       data-write-builder="order-import" data-write-target="this" data-write-swap="outerHTML">
     {{csrfField()}}
     <input type="hidden" name="projectId" :value=".ProjectID">
+    <datalist id="order-import-variants" t:aria-label="ordImpAllGrp|工程全部变体">
+            <option x-for="v in .AllVariants" :value="v.VariantID" :data-price="v.PriceText">
+                {{ v.ProductName }}{{if v.VariantLabel}} / {{ v.VariantLabel }}{{end}} ({{ v.SKU }}) - {{ v.PriceText }}
+            </option>
+    </datalist>
     <input type="hidden" name="orderMode" :value=".OrderMode">
     <div data-write-result></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
@@ -112,16 +117,11 @@
                                 <span x-badge tone="warn">{{ t("ordImpNeedSel", "待人工确认") }}{{if item.Confidence > 0}} {{ item.Confidence }}%{{end}}</span>
                                 {{end}}
                             </div>
-                            <select class="form-select" name="variantId" data-import-variant :value="item.MatchedVariantID" required t:aria-label="ordImpVarCol|匹配商品变体">
+                            <select class="form-select" name="variantId" data-import-variant data-options-from="order-import-variants" :value="item.MatchedVariantID" required t:aria-label="ordImpVarCol|匹配商品变体">
                                 <option value="" data-price="" t="ordImpPickVar">请选择商品变体</option>
                                 <optgroup x-if="len(item.Candidates) > 0" t:label="ordImpCandGrp|推荐候选">
                                     <option x-for="cand in item.Candidates" :value="cand.VariantID" :data-price="cand.PriceText">
                                         [{{ cand.Score }}%] {{ cand.ProductName }}{{if cand.VariantLabel}} / {{ cand.VariantLabel }}{{end}} ({{ cand.SKU }}) - {{ cand.PriceText }}
-                                    </option>
-                                </optgroup>
-                                <optgroup t:label="ordImpAllGrp|工程全部变体">
-                                    <option x-for="v in .AllVariants" :value="v.VariantID" :data-price="v.PriceText">
-                                        {{ v.ProductName }}{{if v.VariantLabel}} / {{ v.VariantLabel }}{{end}} ({{ v.SKU }}) - {{ v.PriceText }}
                                     </option>
                                 </optgroup>
                             </select>

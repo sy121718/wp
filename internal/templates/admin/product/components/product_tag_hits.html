@@ -6,9 +6,11 @@
  <p class="form-hint" data-tag-status role="status" hidden></p>
  <div data-tag-result hidden>
  <div class="hits-head"><strong data-tag-name></strong><span class="hint"><span data-tag-total></span></span></div>
- <div class="table-wrap table-scroll" tabindex="0" role="region" t:aria-label="tagListHitAria|命中的商品"><table class="data-table data-table-wide"><thead><tr><th t="tagProd">商品</th><th t="tagSlugCol">URL 段</th><th t="tagState">状态</th></tr></thead><tbody data-tag-rows></tbody></table></div>
+ <table x-table data-tag-rows t:ariaLabel="tagListHitAria|命中的商品">
+     <template x-slot="head"><th t="tagProd">商品</th><th t="tagSlugCol">URL 段</th><th t="tagState">状态</th></template>
+     <template data-tag-empty><tr><td x-empty-cell><p class="hint" t="tagListHitEmpty">当前没有商品命中这个标签。</p></td></tr></template>
+ </table>
  <nav class="pagination" t:aria-label="pager|分页"><div class="pagination-info" data-tag-page-info></div><div class="pagination-pages"><button type="button" class="pagination-btn" data-tag-page="prev" t="pagerPrev">上一页</button><button type="button" class="pagination-btn" data-tag-page="next" t="pagerNext">下一页</button></div></nav>
  </div>
  <template data-tag-row><tr><td><strong data-tag-product-name></strong></td><td><code data-tag-product-slug></code></td><td><span class="badge" data-tag-product-status></span></td></tr></template>
- <template data-tag-empty><tr><td colspan="3"><p class="hint" t="tagListHitEmpty">当前没有商品命中这个标签。</p></td></tr></template>
 </section>

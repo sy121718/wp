@@ -178,10 +178,7 @@
 
     function setSelectIfValid(select: HTMLSelectElement | null, value: string): void {
         if (!select) return;
-        const hasOption = Array.from(select.options).some(opt => opt.value === value);
-        if (!hasOption) return;
-        select.value = value;
-        WBUI.select?.sync(select);
+        WBUI.select?.setValue(select, value);
     }
 
     function readAttachments(form: HTMLFormElement): DraftAttachment[] {

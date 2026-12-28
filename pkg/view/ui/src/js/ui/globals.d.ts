@@ -88,6 +88,8 @@ interface WBSelectInstance {
 
 /** 自绘下拉对外接口。 */
 interface WBSelectApi {
+    /** 按原生或共享目录中的值设置单选项并同步显示。值不存在时不改动，也不触发 change。 */
+    setValue(select: HTMLSelectElement, value: string): boolean;
     create(
         choices: Array<[string | number, string]>,
         current: string | number | null | undefined,

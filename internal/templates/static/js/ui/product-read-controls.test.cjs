@@ -29,7 +29,7 @@ const node = (attrs = {}) => asElement({
 function queries(entries) { return {querySelector(selector) { assert.ok(entries[selector], selector); return entries[selector]; }}; }
 function tagFixture(words = {}) {
     const entries=Object.fromEntries(['name','total','page-info','result','status'].map(key=>['[data-tag-' + key + ']',node()]));
-    entries['[data-tag-rows]']=node();entries['[data-tag-page="prev"]']=node();entries['[data-tag-page="next"]']=node();
+    entries['[data-tag-rows] tbody']=node();entries['[data-tag-page="prev"]']=node();entries['[data-tag-page="next"]']=node();
     const made=[];
     entries['[data-tag-row]']={content:{cloneNode(){const fields=Object.fromEntries(['name','slug','status'].map(key=>['[data-tag-product-'+key+']',node()]));const row={...queries(fields),fields};made.push(row);return row;}}};
     entries['[data-tag-empty]']={content:{cloneNode(){return {empty:true};}}};
@@ -61,7 +61,7 @@ test('标签计数和命中说明使用完整译文，允许数量在句尾并�
 test('标签无命中仍有空行与0-0分页，不保留旧记录',()=>{
     const s=tagFixture();s.render(s.panel,{tagId:'t',tagName:'空',total:0,pagination:emptyPage,items:[]},{});
     assert.equal(s.entries['[data-tag-page-info]'].textContent,'共 0 条，第 0-0 条');
-    assert.equal(s.entries['[data-tag-rows]'].children[0].empty,true);
+    assert.equal(s.entries['[data-tag-rows] tbody'].children[0].empty,true);
     assert.equal(s.entries['[data-tag-page="next"]'].disabled,true);
 });
 function previewFixture(response) {

@@ -4209,6 +4209,14 @@
       "remark": "sys_menus 267 title_key"
     },
     {
+      "key": "trLineRemove",
+      "value": "Remove this line",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
+    },
+    {
       "key": "trPickConfirm",
       "value": "Add to transfer lines",
       "scope": "admin_ui",
@@ -4281,6 +4289,14 @@
       "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
     },
     {
+      "key": "trPickStock",
+      "value": "Select stock item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
+    },
+    {
       "key": "trPickTitle",
       "value": "Batch pick by product",
       "scope": "admin_ui",
@@ -4327,6 +4343,14 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "trStockOpt",
+      "value": "{sku} ({count} available)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
     },
     {
       "key": "trToWhLater",

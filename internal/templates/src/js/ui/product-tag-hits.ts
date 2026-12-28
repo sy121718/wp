@@ -46,8 +46,9 @@
     function render(panel: HTMLElement, data: TagData, state: TagState) {
         text(panel, '[data-tag-name]', data.tagName);
         text(panel, '[data-tag-total]', (panel.getAttribute('data-hit-text') as string).replace(/\{count\}/g, String(data.total)));
-        var rows = panel.querySelector('[data-tag-rows]') as HTMLElement;
-        rows.replaceChildren();
+        const rows = panel.querySelector<HTMLElement>('[data-tag-rows] tbody')!;
+        const empty = panel.querySelector<HTMLTemplateElement>('[data-tag-empty]')!;
+        rows.replaceChildren(empty);
         var items = data.items || [];
         items.forEach(function (product) {
             if (!product) return;
@@ -57,7 +58,7 @@
             text(row, '[data-tag-product-status]', product.status);
             rows.appendChild(row);
         });
-        if (!items.length) rows.appendChild(panel.querySelector<HTMLTemplateElement>('[data-tag-empty]')!.content.cloneNode(true));
+        if (!items.length) rows.appendChild(empty.content.cloneNode(true));
         var pg = data.pagination;
         var values = [pg.Total, pg.Start, pg.End];
         text(panel, '[data-tag-page-info]', (panel.getAttribute('data-page-info') as string).replace(/%s/g, function () { return String(values.shift()); }));

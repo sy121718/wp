@@ -31,14 +31,16 @@
 
     <div class="action-row">
         <label class="form-label" for="out-batch-wh" t="odShipBatchWh">统一设置实发仓</label>
-        <select class="form-select" id="out-batch-wh" data-outbound-batch-wh>
+        <select class="form-select" id="out-batch-wh" data-outbound-batch-wh data-options-from="ship-warehouses">
             <option value="" t="odShipBatchWhPh">选择后一键填充全部明细行</option>
-            <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}}（{{w.Code}}）</option>
         </select>
         <button type="button" class="btn btn-sm btn-ghost" data-outbound-fifo-confirm t="odFifoConfirm">一键确认全部批次 (FIFO)</button>
         <span x-badge tone="success" data-outbound-fifo-status hidden role="status"></span>
     </div>
 
+    <datalist id="ship-warehouses">
+        <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}}（{{w.Code}}）</option>
+    </datalist>
     <table x-table class="data-table">
         <template x-slot="head">
             <th t="odColModel">商品型号 / 口味</th>
@@ -54,9 +56,8 @@
             <td t:data-label="ordColQuantity|数量">{{it.Quantity}}</td>
             <td t:data-label="odShipQty|实发数量"><input class="form-input" type="number" name="itemShipQty" :value='it.Quantity' min="0" :max='it.Quantity' step="1"></td>
             <td t:data-label="odShipWh|实发仓">
-                <select class="form-select" name="itemWarehouse" required>
+                <select class="form-select" name="itemWarehouse" data-options-from="ship-warehouses" required>
                     <option value="" t="odShipWhPh">选择实发仓</option>
-                    <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}}（{{w.Code}}）</option>
                 </select>
             </td>
             <td t:data-label="odColBatch|出库批次 (FIFO)">

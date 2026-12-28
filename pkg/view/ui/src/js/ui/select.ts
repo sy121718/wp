@@ -90,6 +90,41 @@
         return sel.getAttribute('aria-label') || '';
     }
 
+    // 目录只在所属表单内共享。只读 datalist 由服务端输出，动态换目录时整体替换 datalist。
+    const optionLists = new WeakMap<HTMLDataListElement, Map<string, HTMLOptionElement>>();
+    function sharedList(sel: HTMLSelectElement): Map<string, HTMLOptionElement> | undefined {
+        const id = sel.getAttribute('data-options-from');
+        if (!id) return;
+        const source = sel.ownerDocument.getElementById(id);
+        if (!(source instanceof HTMLDataListElement) || !sel.form || !sel.form.contains(source)) return;
+        let index = optionLists.get(source);
+        if (!index) {
+            index = new Map();
+            for (const opt of source.querySelectorAll('option')) index.set(opt.value, opt);
+            optionLists.set(source, index);
+        }
+        return index;
+    }
+
+    // 原生 select 始终保留占位、逐行推荐和默认值。选择目录项时仅复制当前值，连同价格等声明一起保留。
+    function selectValue(sel: HTMLSelectElement, value: string): boolean {
+        let choice = Array.from(sel.options).find(opt => opt.value === value);
+        if (!choice) {
+            const source = sharedList(sel)?.get(value);
+            if (!source || source.disabled || source.hidden) return false;
+            choice = source.cloneNode(true) as HTMLOptionElement;
+            choice.defaultSelected = false;
+            choice.setAttribute('data-shared-choice', '');
+            sel.add(choice);
+        }
+        choice.selected = true;
+        for (const old of sel.querySelectorAll('option[data-shared-choice]')) {
+            if (old !== choice) old.remove();
+        }
+        instances.get(sel)?.sync();
+        return true;
+    }
+
     function enhance(sel: HTMLSelectElement): WBSelectInstance {
         if (sel.hasAttribute('data-wb-native') || sel.multiple || sel.size > 1) {
             // 跳过时不接管：返回一个空实例保持返回类型一致（调用方只在动态创建时使用）。
@@ -169,17 +204,22 @@
         emptyLi.hidden = true;
         emptyLi.textContent = uiText(sel, 'data-wbs-empty', '没有匹配项');
 
+        const shared = sel.hasAttribute('data-options-from');
+        let choices: ArrayLike<HTMLOptionElement> = sel.options;
+        function selectedIndex(): number {
+            return choices === sel.options ? sel.selectedIndex : Array.from(choices).findIndex(opt => opt.value === sel.value);
+        }
         function isSearchable(): boolean {
-            return resolveSearchable(sel, sel.options.length);
+            return resolveSearchable(sel, choices.length);
         }
         function baseHidden(i: number): boolean {
-            var opt = sel.options[i];
+            var opt = choices[i];
             var group = opt && opt.parentElement;
             return !opt || Boolean(opt.hidden) || !!(group && group.tagName === 'OPTGROUP' &&
                 (group as HTMLOptGroupElement).hidden);
         }
         function baseAvailable(i: number): boolean {
-            var opt = sel.options[i];
+            var opt = choices[i];
             var group = opt && opt.parentElement;
             return !!opt && !opt.disabled && !opt.hidden &&
                 !(group && group.tagName === 'OPTGROUP' &&
@@ -187,7 +227,7 @@
         }
         function matchesQuery(i: number): boolean {
             if (!query) { return true; }
-            var opt = sel.options[i];
+            var opt = choices[i];
             if (!opt) { return false; }
             var labelText = (opt.label || opt.textContent || '').toLowerCase();
             var valText = (opt.value || '').toLowerCase();
@@ -210,11 +250,21 @@
             }
         }
         function rebuild() {
+            choices = sel.options;
+            if (shared && root.classList.contains(OPEN_CLASS)) {
+                const pool = sharedList(sel);
+                if (pool) {
+                    const local = Array.from(sel.options).filter(opt => !opt.hasAttribute('data-shared-choice'));
+                    const seen = new Set(local.map(opt => opt.value));
+                    for (const [key, opt] of pool) if (!seen.has(key)) local.push(opt);
+                    choices = local;
+                }
+            }
             menu.innerHTML = '';
             items = [];
             var searchable = isSearchable();
             if (searchable) { menu.appendChild(searchWrap); }
-            WBUI.each(sel.options, function (opt, i) {
+            WBUI.each(choices, function (opt, i) {
                 var li = document.createElement('li');
                 li.className = 'wbs-option';
                 li.setAttribute('role', 'option');
@@ -229,7 +279,7 @@
             if (searchable) { menu.appendChild(emptyLi); }
             applyFilter(query);
             sync();
-            if (root.classList.contains(OPEN_CLASS)) { highlight(sel.selectedIndex, 1); }
+            if (root.classList.contains(OPEN_CLASS)) { highlight(selectedIndex(), 1); }
         }
         rebuild();
 
@@ -241,10 +291,11 @@
             value.textContent = opt ? opt.label : '';
             trigger.disabled = sel.disabled;
             trigger.setAttribute('aria-disabled', sel.disabled ? 'true' : 'false');
-            if (sel.disabled) { close(); }
+            if (sel.disabled && root.classList.contains(OPEN_CLASS)) { close(); }
+            const selected = selectedIndex();
             items.forEach(function (li, i) {
-                li.classList.toggle('is-selected', i === sel.selectedIndex);
-                li.setAttribute('aria-selected', i === sel.selectedIndex ? 'true' : 'false');
+                li.classList.toggle('is-selected', i === selected);
+                li.setAttribute('aria-selected', i === selected ? 'true' : 'false');
             });
         }
 
@@ -265,18 +316,19 @@
             if (sel.disabled) { return; }
             query = '';
             searchInput.value = '';
+            closeAll(root);
+            root.classList.add(OPEN_CLASS);
+            if (shared) rebuild();
             applyFilter('');
             sync();
-            closeAll(root);
             if (WBUI.popover) {
                 WBUI.popover.open(trigger, menu, { matchWidth: true });
             } else {
                 menu.hidden = false;
             }
-            root.classList.add(OPEN_CLASS);
             root.setAttribute('data-state', 'open');
             trigger.setAttribute('aria-expanded', 'true');
-            highlight(sel.selectedIndex < 0 ? 0 : sel.selectedIndex);
+            highlight(Math.max(0, selectedIndex()));
             if (WBUI.layer) {
                 WBUI.layer.push(menu.id, {
                     element: menu,
@@ -303,15 +355,20 @@
             root.setAttribute('data-state', 'closed');
             trigger.setAttribute('aria-expanded', 'false');
             trigger.removeAttribute('aria-activedescendant');
+            if (shared && choices !== sel.options) rebuild();
             if (openRoot === root) { openRoot = null; }
         }
 
         function choose(i: number) {
             if (sel.disabled) { return; }
-            if (i < 0 || i >= sel.options.length) { return; }
+            if (i < 0 || i >= choices.length) { return; }
             if (!available(i)) { return; }
-            var changed = sel.selectedIndex !== i;
-            sel.selectedIndex = i;
+            var changed = selectedIndex() !== i;
+            if (shared) {
+                if (!selectValue(sel, choices[i].value)) return;
+            } else {
+                sel.selectedIndex = i;
+            }
             sync();
             close();
             trigger.focus();
@@ -338,10 +395,11 @@
             case 'Tab': close(); break;
             default:
                 if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+                    if (shared && !opened) { open(); opened = true; }
                     var ch = e.key.toLowerCase();
                     var hit = -1;
-                    for (var i = 0; i < sel.options.length; i++) {
-                        if (available(i) && (sel.options[i].label || '').trim().toLowerCase().indexOf(ch) === 0) { hit = i; break; }
+                    for (var i = 0; i < choices.length; i++) {
+                        if (available(i) && (choices[i].label || '').trim().toLowerCase().indexOf(ch) === 0) { hit = i; break; }
                     }
                     if (hit >= 0) { e.preventDefault(); opened ? highlight(hit) : choose(hit); }
                 }
@@ -458,6 +516,7 @@
             mount.appendChild(sel);
             return enhance(sel);
         },
+        setValue: selectValue,
         closeAll: function () { closeAll(null); },
         sync: function (target) {
             if (!target) { return; }

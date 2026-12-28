@@ -50,39 +50,37 @@
                         t:title="poQuickSku|快捷新建仓库 SKU">＋ <span t="poQuickSku">快捷新建仓库 SKU</span></button>
             </div>
             <div class="stack" data-purchase-lines>
-                <div x-for="row in .DraftLines" class="form-inline" data-po-line>
-                    <select class="form-select" name="lineSku" t:aria-label="purCreateOptSku|选择 SKU">
-                        <option value="" t="purCreateOptSku">（选择 SKU）</option>
-                        <option x-for="o in .VariantOptions" value="{{o.VariantID}}|{{o.ProductID}}|{{o.BareSKU}}" :selected="o.BareSKU == row.PrefillSKU">
-                            {{o.Label}}{{if o.Cost}} {{t("purItemCost", "（成本{cost}）", map("cost", o.Cost))}}{{else}} {{ t("purOptCostUnset", "（成本未填）") }}{{end}}
-                        </option>
-                    </select>
-                    <input class="form-input" type="number" name="lineQuantity" :value='row.PrefillQty' t:placeholder="purPhLineQty|采购数量" inputmode="numeric" step="1" min="1">
-                    <input class="form-input" type="number" name="lineUnitPrice" t:placeholder="purUnitCostHint|采购单价" inputmode="decimal" step="0.01" min="0.01">
-                    <button type="button" class="btn btn-sm btn-ghost" data-po-line-remove t:aria-label="purLineRemove|删除这一行">－</button>
-                </div>
+                {{range _, row := .DraftLines}}{{yield purchaseLine(row=row)}}{{end}}
             </div>
             <div class="form-inline">
                 <button type="button" class="btn btn-sm" data-po-line-add>＋ {{ t("purLineAdd", "加一行") }}</button>
                 <p class="hint" t="purLineAddHint">行数不设上限；空行会被忽略。</p>
             </div>
-            {* 新增行的模板：克隆这一行即可拿到同一套下拉选项，不必在 JS 里拼 option。 *}
-            <template data-po-line-template>
-                <div class="form-inline" data-po-line>
-                    <select class="form-select" name="lineSku" t:aria-label="purCreateOptSku|选择 SKU">
-                        <option value="" t="purCreateOptSku">（选择 SKU）</option>
-                        <option x-for="o in .VariantOptions" value="{{o.VariantID}}|{{o.ProductID}}|{{o.BareSKU}}">
-                            {{o.Label}}{{if o.Cost}} {{t("purItemCost", "（成本{cost}）", map("cost", o.Cost))}}{{else}} {{ t("purOptCostUnset", "（成本未填）") }}{{end}}
-                        </option>
-                    </select>
-                    <input class="form-input" type="number" name="lineQuantity" t:placeholder="purPhLineQty|采购数量" inputmode="numeric" step="1" min="1">
-                    <input class="form-input" type="number" name="lineUnitPrice" t:placeholder="purUnitCostHint|采购单价" inputmode="decimal" step="0.01" min="0.01">
-                    <button type="button" class="btn btn-sm btn-ghost" data-po-line-remove t:aria-label="purLineRemove|删除这一行">－</button>
-                </div>
-            </template>
+            <datalist id="po-variants">
+                {{range _, o := .VariantOptions}}{{yield purchaseSKU(o=o)}}{{end}}
+            </datalist>
+            <template data-po-line-template>{{yield purchaseLine()}}</template>
 
             <div x-form-actions form="purchase-new-form" :cancel-href="cancel" :allowed='canAccess("/api/inventory/purchase/create", "POST")' t:cancel-label="uiActionCancel|取消" t:save-label="purCreateSubmit|新建采购单"></div>
         </form>
     </section>
 </div>
+{{end}}
+
+{{block purchaseLine(row=nil)}}
+<div class="form-inline" data-po-line>
+    <select class="form-select" name="lineSku" data-options-from="po-variants" t:aria-label="purCreateOptSku|选择 SKU">
+        <option value="" t="purCreateOptSku">（选择 SKU）</option>
+        {{if row && row.Prefill}}{{yield purchaseSKU(o=row.Prefill, selected=true)}}{{end}}
+    </select>
+    <input class="form-input" type="number" name="lineQuantity" :value='row ? row.PrefillQty : ""' t:placeholder="purPhLineQty|采购数量" inputmode="numeric" step="1" min="1">
+    <input class="form-input" type="number" name="lineUnitPrice" t:placeholder="purUnitCostHint|采购单价" inputmode="decimal" step="0.01" min="0.01">
+    <button type="button" class="btn btn-sm btn-ghost" data-po-line-remove t:aria-label="purLineRemove|删除这一行">－</button>
+</div>
+{{end}}
+
+{{block purchaseSKU(o, selected=false)}}
+<option value="{{o.VariantID}}|{{o.ProductID}}|{{o.BareSKU}}" :selected="selected">
+    {{o.Label}}{{if o.Cost}} {{t("purItemCost", "（成本{cost}）", map("cost", o.Cost))}}{{else}} {{ t("purOptCostUnset", "（成本未填）") }}{{end}}
+</option>
 {{end}}

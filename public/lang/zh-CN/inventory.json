@@ -4209,6 +4209,14 @@
       "remark": "sys_menus 267 title_key"
     },
     {
+      "key": "trLineRemove",
+      "value": "删除这一行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
+    },
+    {
       "key": "trPickConfirm",
       "value": "添加到调拨明细",
       "scope": "admin_ui",
@@ -4281,6 +4289,14 @@
       "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
     },
     {
+      "key": "trPickStock",
+      "value": "选择货品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
+    },
+    {
       "key": "trPickTitle",
       "value": "按商品分组批量选品",
       "scope": "admin_ui",
@@ -4327,6 +4343,14 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "trStockOpt",
+      "value": "{sku}（可售 {count}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
     },
     {
       "key": "trToWhLater",

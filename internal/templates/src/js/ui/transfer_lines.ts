@@ -12,16 +12,6 @@
 
     const WBUI = global.WBUI as WBUIRuntime;
 
-    // rowTemplate 一行明细的骨架。data-index 由 ensureIndex 填，不在这里写死 ——
-    // 删行之后下标要重排，写死会让两行撞同一个 index（服务端收成一行）。
-    var ROW_HTML = [
-        '<div class="transfer-line" data-transfer-line>',
-        '  <select class="form-select" data-line-stock></select>',
-        '  <input class="form-input" type="number" min="1" step="1" inputmode="numeric" data-line-qty>',
-        '  <button type="button" class="btn btn-sm btn-ghost" data-line-remove aria-label="remove">×</button>',
-        '</div>'
-    ].join('');
-
     // 源仓可选的货品行（接口原样返回的字段 + 分组元数据）。
     type Endpoint = WPBrowserEndpoints['GET /api/inventory/transfer/stock-options'];
     type StockOption = Pick<NonNullable<NonNullable<Endpoint['data']>[number]>, 'stockId' | 'name' | 'skuCode' | 'availableQuantity'> & {
@@ -75,21 +65,18 @@
         });
     }
 
-    function renderOptions(line: Element, options: StockOption[]) {
-        const select = line.querySelector<HTMLSelectElement>('[data-line-stock]');
-        if (!select) return;
-        const keep = select.value;
-        select.replaceChildren(new Option('选择货品', ''));
-        for (const item of options) {
-            const label = (item.name ? item.name + ' · ' : '') + item.skuCode + '（可售 ' + item.availableQuantity + '）';
-            select.add(new Option(label, item.stockId, false, item.stockId === keep));
-        }
-        WBUI.select?.sync(select);
-    }
-
+    // 一次换仓只建一份目录。整体换掉 datalist 使旧索引和旧货品一并失效。
     function fillOptions(root: TransferRoot, options: StockOption[]) {
         root._options = options;
-        lineEls(root).forEach(line => renderOptions(line, options));
+        const old = root.querySelector<HTMLDataListElement>('#transfer-stock-options')!;
+        const source = old.cloneNode(false) as HTMLDataListElement;
+        const pattern = root.getAttribute('data-stock-label')!;
+        for (const item of options) {
+            const sku = item.name ? item.name + ' · ' + item.skuCode : item.skuCode;
+            const label = pattern.replace(/\{(sku|count)\}/g, (_, key) => key === 'sku' ? sku : String(item.availableQuantity));
+            source.appendChild(new Option(label, item.stockId));
+        }
+        old.replaceWith(source);
         root._renderBatch?.();
     }
 
@@ -136,23 +123,22 @@
     function addLine(root: TransferRoot, stockId?: string, quantity?: number): Element | null {
         var body = root.querySelector('[data-transfer-lines-body]');
         if (!body) { return null; }
-        var wrap = document.createElement('div');
-        wrap.innerHTML = ROW_HTML;
-        var line = wrap.firstElementChild as Element;
+        const tpl = root.querySelector<HTMLElement>('[data-transfer-line-template]')!;
+        const line = tpl.cloneNode(true) as HTMLElement;
+        line.hidden = false;
+        line.removeAttribute('data-transfer-line-template');
+        line.setAttribute('data-transfer-line', '');
+        line.className = 'transfer-line';
+        line.querySelector('select')!.removeAttribute('data-wb-native');
+        line.querySelectorAll('[disabled]').forEach(control => control.removeAttribute('disabled'));
         body.appendChild(line);
-        renderOptions(line, root._options || []);
-        if (stockId) {
-            const sel = line.querySelector<HTMLSelectElement>('[data-line-stock]');
-            if (sel) {
-                sel.value = stockId;
-                WBUI.select?.sync(sel);
-            }
-        }
+        if (stockId) WBUI.select?.setValue(line.querySelector<HTMLSelectElement>('[data-line-stock]')!, stockId);
+        WBUI.scan(line);
         if (quantity && quantity > 0) {
             const qty = line.querySelector<HTMLInputElement>('[data-line-qty]');
             if (qty) qty.value = String(quantity);
         }
-        ensureIndex(root);
+        if (!stockId) ensureIndex(root);
         return line;
     }
 
@@ -354,10 +340,7 @@
                     if (reuse) {
                         const sel = reuse.querySelector<HTMLSelectElement>('[data-line-stock]');
                         const qtyEl = reuse.querySelector<HTMLInputElement>('[data-line-qty]');
-                        if (sel) {
-                            sel.value = stockId;
-                            WBUI.select?.sync(sel);
-                        }
+                        if (sel) WBUI.select?.setValue(sel, stockId);
                         if (qtyEl) qtyEl.value = String(qty);
                         existingByStock.set(stockId, reuse);
                         continue;
@@ -393,7 +376,6 @@
         }, { signal });
         from?.addEventListener('change', () => {
             // 换仓后立即清空旧候选与批量选品状态，避免请求返回前新行仍能选择上一个仓的商品。
-            root._options = [];
             root._batchSelected?.clear();
             const search = root.querySelector<HTMLInputElement>('[data-transfer-batch-search]');
             if (search) search.value = '';
@@ -403,7 +385,7 @@
                 empty.textContent = emptyMessage;
             }
             addLine(root);
-            root._renderBatch?.();
+            fillOptions(root, []);
             loadOptions(root, from.value, signal);
         }, { signal });
         ensureIndex(root);

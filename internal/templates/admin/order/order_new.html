@@ -30,18 +30,17 @@
             <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/orders/new">
                 {{yield projectFilter(id="order-new-project", projects=.Projects, selected=selectedProject, srOnly=true, auto=true)}}
             </form>
-            <a class="btn btn-ghost" href="{{ route("admin.order.index", "project", selectedProject) }}" t="ordNewActBack">返回订单列表</a>
+            <a x-can class="btn btn-ghost" :href='route("admin.order.index", "project", selectedProject)' t="ordNewActBack">返回订单列表</a>
         </div>
     </header>
 
     <section x-if=".NoProject" class="card card-body">
         <div x-empty>
             <p class="empty-title" t="ordNoPrjHeading">还没有站点工程</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="ordNoProjLink">页面管理</a></div>
+            <div class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.page.index")' t="ordNoProjLink">页面管理</a></div>
         </div>
     </section>
     {{if .FormReady}}
-    {{canCreate := .FormReady}}
     <nav class="page-anchor-nav" t:aria-label="ordNewJumpNav|表单分组导航">
         <a class="btn btn-sm btn-ghost" href="#ord-sec-customer" t="ordNewCustomer">客户</a>
         <a class="btn btn-sm btn-ghost" href="#ord-sec-items" t="ordNewItems">商品明细</a>
@@ -81,60 +80,26 @@
                             <tr>
                                 <th t="ordNewColVar">变体（商品 · SKU）</th>
                                 <th t="ordNewColQty">数量</th>
-                                <th x-if="canCreate" class="col-actions" t="commonActions">操作</th>
+                                <th class="col-actions" t="commonActions">操作</th>
                             </tr>
                             </thead>
                             <tbody data-order-lines>
-                            <tr x-for="row in rows" data-order-line>
-                                <td t:data-label="ordNewColVar|变体（商品 · SKU）">
-                                    <select class="form-select" name="variantId" t:aria-label="ordNewColVar|变体（商品 · SKU）" :value="row.VariantID">
-                                        <option value="" t="ordNewOptChoose">请选择 SKU</option>
-                                        <option x-for="o in candidates" :value="o.ID">
-                                            {{o.ProductName}} · {{o.SKUCode}} · {{catalogPrefix}}{{fixed(o.Price, 2)}}
-                                            {{if o.HasAvailable}}（{{t("ordNewOptAvail", "可用 {n}", map("n", o.Available))}}）{{end}}
-                                        </option>
-                                    </select>
-                                </td>
-                                <td t:data-label="ordNewColQty|数量">
-                                    <input class="form-input" type="number" name="quantity" min="1" max="100000" :value='row.Quantity' placeholder="1" t:aria-label="ordNewColQty|数量">
-                                </td>
-                                <td x-if="canCreate" class="col-actions order-line-actions">
-                                    <span class="order-line-num" data-order-line-index aria-hidden="true"></span>
-                                    <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="up" t:aria-label="ordLineMoveUp|上移一行">↑</button>
-                                    <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="down" t:aria-label="ordLineMoveDown|下移一行">↓</button>
-                                    <button type="button" class="btn btn-sm btn-ghost" data-order-line-remove t:aria-label="ordLineRemove|删除这一行">－</button>
-                                </td>
-                            </tr>
+                            {{range _, row := rows}}{{yield orderLine(row=row)}}{{end}}
                             </tbody>
                         </table>
                     </div>
                     <p x-if="len(candidates) == 0" class="hint" t="ordNoPickItems">当前关键词下没有可选的变体。</p>
-                    {{if canCreate}}
                     <div class="action-row">
                         <button type="button" class="btn btn-sm" data-order-line-add>＋ {{ t("ordLinesAddRow", "添加明细行") }}</button>
                         <span class="hint">{{t("ordLineLimit", "一次最多 {limit} 行明细，需要更多请分单建立。", map("limit", .MaxRows))}}</span>
                     </div>
-                    {* 新增行的模板：与首行同一套下拉选项，克隆即可，不在 JS 里拼 option。 *}
-                    <template data-order-line-template>
-                        <tr data-order-line>
-                            <td t:data-label="ordNewColVar|变体（商品 · SKU）">
-                                <select class="form-select" name="variantId" t:aria-label="ordNewColVar|变体（商品 · SKU）">
-                                    <option value="" t="ordNewOptChoose">请选择 SKU</option>
-                                    <option x-for="o in candidates" :value="o.ID">{{o.ProductName}} · {{o.SKUCode}} · {{catalogPrefix}}{{fixed(o.Price, 2)}}{{if o.HasAvailable}}（{{t("ordNewOptAvail", "可用 {n}", map("n", o.Available))}}）{{end}}</option>
-                                </select>
-                            </td>
-                            <td t:data-label="ordNewColQty|数量">
-                                <input class="form-input" type="number" name="quantity" min="1" max="100000" placeholder="1" t:aria-label="ordNewColQty|数量">
-                            </td>
-                            <td class="col-actions order-line-actions">
-                                <span class="order-line-num" data-order-line-index aria-hidden="true"></span>
-                                <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="up" t:aria-label="ordLineMoveUp|上移一行">↑</button>
-                                <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="down" t:aria-label="ordLineMoveDown|下移一行">↓</button>
-                                <button type="button" class="btn btn-sm btn-ghost" data-order-line-remove t:aria-label="ordLineRemove|删除这一行">－</button>
-                            </td>
-                        </tr>
-                    </template>
-                    {{end}}
+                    <datalist id="order-line-variants">
+                        <option x-for="o in candidates" :value="o.ID">
+                            {{o.ProductName}} · {{o.SKUCode}} · {{catalogPrefix}}{{fixed(o.Price, 2)}}
+                            {{if o.HasAvailable}}（{{t("ordNewOptAvail", "可用 {n}", map("n", o.Available))}}）{{end}}
+                        </option>
+                    </datalist>
+                    <template data-order-line-template>{{yield orderLine()}}</template>
                 </section>
 
                 <section class="card card-body" id="ord-sec-ship">
@@ -224,4 +189,24 @@
     </form>
     {{end}}
 </div>
+{{end}}
+
+{{block orderLine(row=nil)}}
+<tr data-order-line>
+    <td t:data-label="ordNewColVar|变体（商品 · SKU）">
+        <select class="form-select" name="variantId" t:aria-label="ordNewColVar|变体（商品 · SKU）" data-options-from="order-line-variants">
+            <option value="" t="ordNewOptChoose">请选择 SKU</option>
+            <option x-if="row && row.VariantID" :value="row.VariantID" selected>{{row.VariantID}}</option>
+        </select>
+    </td>
+    <td t:data-label="ordNewColQty|数量">
+        <input class="form-input" type="number" name="quantity" min="1" max="100000" :value='row ? row.Quantity : ""' placeholder="1" t:aria-label="ordNewColQty|数量">
+    </td>
+    <td class="col-actions order-line-actions">
+        <span class="order-line-num" data-order-line-index aria-hidden="true"></span>
+        <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="up" t:aria-label="ordLineMoveUp|上移一行">↑</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="down" t:aria-label="ordLineMoveDown|下移一行">↓</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-order-line-remove t:aria-label="ordLineRemove|删除这一行">－</button>
+    </td>
+</tr>
 {{end}}

@@ -1,6 +1,6 @@
 /* ui/purchase_lines.js — 新建采购单的动态行：克隆模板行、删除行、保底保留一行。
  *
- * 只为交互存在：选项全部由 Jet 渲染进 <template data-po-line-template>，
+ * 行模板只克隆控件，选项目录由同表单的 datalist 共享。
  * 这里不拼 option、不做金额计算（金额与校验都在后端）。
  */
 (function (global: WBUIGlobalHost) {
@@ -23,7 +23,7 @@
         var inputs = row.querySelectorAll<HTMLInputElement>('input');
         for (var i = 0; i < inputs.length; i++) { inputs[i].value = ''; }
         var select = row.querySelector<HTMLSelectElement>('select');
-        if (select) { select.selectedIndex = 0; }
+        if (select) { select.selectedIndex = 0; WBUI.select?.sync(select); }
     }
 
     WBUI.registerControl('[data-purchase-lines]', 'PurchaseLines', (root, signal) => {

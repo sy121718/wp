@@ -67,8 +67,8 @@ func TestProductTagHitsShellOwnsRowTemplatesAndEmptyTableStructure(t *testing.T)
 	if len(headers) != 3 {
 		t.Fatalf("命中列表表头必须常驻，实际%d列", len(headers))
 	}
-	rows := peAll(panel, func(n *html.Node) bool { return peEl(n, "tbody") && peHasAttr(n, "data-tag-rows") })
-	if len(rows) != 1 || len(peKids(rows[0])) != 0 {
+	rows := peAll(panel, func(n *html.Node) bool { return peEl(n, "tbody") && peHasAttr(n.Parent, "data-tag-rows") })
+	if len(rows) != 1 || len(peKids(rows[0])) != 1 || !peHasAttr(peKids(rows[0])[0], "data-tag-empty") {
 		t.Fatal("首次读取前商品行必须留空，数据只能来自JSON")
 	}
 	empty := peAll(panel, func(n *html.Node) bool { return peEl(n, "template") && peHasAttr(n, "data-tag-empty") })[0]

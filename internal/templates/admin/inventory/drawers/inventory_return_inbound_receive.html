@@ -5,6 +5,9 @@
 <form x-drawer method="post" id="return-inbound-receive-form" action="/admin/inventory/return-inbound/receive" enctype="multipart/form-data" t:saveLabel="odRetSubmit|确认验货" t:cancelLabel="commonCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="id" :value="o.ID">
+    <datalist id="receive-warehouses">
+        <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}}（{{w.Code}}）</option>
+    </datalist>
     <table x-table class="data-table">
         <template x-slot="head">
             <th>SKU</th>
@@ -22,9 +25,8 @@
                 </select>
             </td>
             <td t:data-label="odRetWh|落仓">
-                <select class="form-select" name="lineWarehouse">
+                <select class="form-select" name="lineWarehouse" data-options-from="receive-warehouses">
                     <option value="" t="odRetWhPh">选择落仓（良品必选）</option>
-                    <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}}（{{w.Code}}）</option>
                 </select>
             </td>
         </tr>

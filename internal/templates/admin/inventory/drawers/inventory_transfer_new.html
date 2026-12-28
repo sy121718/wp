@@ -16,10 +16,19 @@
     <div class="form-group">
         <label class="form-label req" t="invTrLines">调拨明细</label>
         <div class="transfer-lines" data-transfer-lines data-transfer-lines-name="lines" data-transfer-options-url="/api/inventory/transfer/stock-options"
+             t:data-stock-label="trStockOpt|{sku}（可售 {count}）"
              t:data-batch-need-wh="trPickNeedWh|请先选择源仓"
              t:data-batch-empty="trPickEmpty|没有符合条件的可调货品"
              t:data-batch-qty-ph="trPickQtyPh|调拨数"
              t:data-batch-selected-tpl="trPickPicked|已勾选 {n} 项">
+            <datalist id="transfer-stock-options"></datalist>
+            <div data-transfer-line-template hidden>
+                    <select class="form-select" disabled data-wb-native data-line-stock data-options-from="transfer-stock-options" t:aria-label="trPickStock|选择货品">
+                        <option value="" t="trPickStock">选择货品</option>
+                    </select>
+                    <input class="form-input" type="number" min="1" step="1" inputmode="numeric" disabled data-line-qty t:aria-label="trPickQtyPh|调拨数">
+                    <button type="button" class="btn btn-sm btn-ghost" disabled data-line-remove t:aria-label="trLineRemove|删除这一行">×</button>
+            </div>
             <div data-transfer-lines-body></div>
             <p class="hint" data-transfer-lines-empty hidden t="invTrLinesEmpty">这个仓里没有可调的货（可售为 0）</p>
             <div class="action-row">

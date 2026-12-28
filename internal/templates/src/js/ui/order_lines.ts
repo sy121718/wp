@@ -1,6 +1,6 @@
 /* ui/order_lines.js — 代客建单的动态明细行：克隆模板行、删除行、保底保留一行。
  *
- * 只为交互存在：变体选项全部由 Jet 渲染进 <template data-order-line-template>，
+ * 行模板只克隆控件，选项目录由同表单的 datalist 共享。
  * 这里不拼 option、不算金额、不做校验（金额与校验都在后端）。
  * 每行必须同时提交 variantId 与 quantity：删行 = 整行移出 DOM，
  * 不能给行内控件加 disabled（否则两列数组错位，数量会跑到别的商品上）。

@@ -128,13 +128,8 @@ type VariantOptionViewResp struct {
 }
 
 type DraftLineViewResp struct {
-	Index int
-	SKU   string
-	// PrefillSKU / PrefillQty 非空时模板把首行下拉与数量预填（从预警「去采购」带入）。
-	PrefillSKU string
+	Prefill    *VariantOptionViewResp
 	PrefillQty string
-	Quantity   string
-	UnitPrice  string
 }
 
 // BuildOrderView 把订单响应映射成渲染视图（纯数据投影，展示格式归模板）。
@@ -176,15 +171,16 @@ func NewRequestID() string { return uuid.NewString() }
 
 // PrefillDraftLines 生成新建页的草稿行：从库存预警「去采购」带入首行的 SKU 与建议数量。
 // 空 sku 时只是空行（保持原有空白表单行为）。
-func PrefillDraftLines(sku, qty string) []DraftLineViewResp {
-	const rows = 3
-	out := make([]DraftLineViewResp, 0, rows)
-	for i := 0; i < rows; i++ {
-		row := DraftLineViewResp{Index: i}
-		if i == 0 {
-			row.PrefillSKU, row.PrefillQty = sku, qty
+func PrefillDraftLines(sku, qty string, variants []VariantOptionViewResp) []DraftLineViewResp {
+	out := make([]DraftLineViewResp, 3)
+	out[0].PrefillQty = qty
+	if sku != "" {
+		for i := range variants {
+			if variants[i].BareSKU == sku {
+				out[0].Prefill = &variants[i]
+				break
+			}
 		}
-		out = append(out, row)
 	}
 	return out
 }

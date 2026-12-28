@@ -112,7 +112,7 @@ func (h *Handle) PurchaseNewPage(c *web.Ctx) (any, error) {
 		Sources:         sources,
 		Warehouses:      warehouses,
 		VariantOptions:  variants,
-		DraftLines:      purchasedto.PrefillDraftLines(strings.TrimSpace(q.SKUCode), strings.TrimSpace(q.Qty)),
+		DraftLines:      purchasedto.PrefillDraftLines(strings.TrimSpace(q.SKUCode), strings.TrimSpace(q.Qty), variants),
 		ListQuery:       q.ListQuery,
 	}
 
