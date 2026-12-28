@@ -26,14 +26,7 @@ func TestWorkbenchAftersaleBrowser(t *testing.T) {
 	order := f.workbenchOrder(t, variant, true)
 	f.finishWorkbenchOrder(t, order.ID)
 	user := int64(1)
-	pageview.SetAdminPort(pageview.AdminPort{
-		CSRFToken: workbenchBrowserCSRF{}.Get,
-		CanAccess: func(c *web.Ctx, path, method string) bool {
-			ok, err := mw.EnforceForUser(mw.GetUserID(c), path, method)
-			return err == nil && ok
-		},
-	})
-	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+	installAftersaleViewPort(t, f)
 	engine := workbenchEngine(t, f, &user, builtin.CSRFMiddlewareWith(workbenchBrowserCSRF{}))
 	assets, err := templates.EmbeddedStaticFS()
 	if err != nil {
@@ -124,3 +117,29 @@ with sync_playwright() as pw:
         page.close()
     browser.close()
 `
+
+func installAftersaleViewPort(t *testing.T, f *orderFixture) {
+	t.Helper()
+	// x-drawer-trigger 同时需要真实路由权限和已启用的资源，缺一时应隐藏入口。
+	var resources []struct{ APIPath, APIMethod, Title, TitleKey, Icon string }
+	if err := f.db.Table("sys_resource").Select("api_path,api_method,title,title_key,icon").
+		Where("status = 1 AND api_path LIKE ?", "/admin/returns/%").Find(&resources).Error; err != nil {
+		t.Fatal(err)
+	}
+	pageview.SetAdminPort(pageview.AdminPort{
+		CSRFToken: workbenchBrowserCSRF{}.Get,
+		CanAccess: func(c *web.Ctx, path, method string) bool {
+			ok, err := mw.EnforceForUser(mw.GetUserID(c), path, method)
+			return err == nil && ok
+		},
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			for _, r := range resources {
+				if r.APIPath == path && r.APIMethod == method {
+					return &pageview.Resource{Title: r.Title, TitleKey: r.TitleKey, Icon: r.Icon}
+				}
+			}
+			return nil
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+}

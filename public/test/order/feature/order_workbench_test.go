@@ -114,6 +114,7 @@ func TestWorkbenchPathPermissionsAndLookup(t *testing.T) {
 	completed := f.workbenchOrder(t, variant, true)
 	f.finishWorkbenchOrder(t, completed.ID)
 	user := int64(911)
+	installAftersaleViewPort(t, f)
 	e := workbenchEngine(t, f, &user)
 	az := casbin.GetEnforcer()
 	for _, rule := range [][]string{{"911", "/admin/orders/pending", "GET", "order:pending_list"}, {"912", "/admin/returns", "GET", "order:aftersale_list"}, {"912", "/admin/returns/order-lookup", "GET", "order:aftersale_list"}} {
@@ -133,7 +134,23 @@ func TestWorkbenchPathPermissionsAndLookup(t *testing.T) {
 		t.Fatal("详情下发了财务数据")
 	}
 	user = 912
-	workbenchGet(t, e, "/admin/returns?"+pid, 200)
+	checkDrawer := func(want bool) {
+		t.Helper()
+		body := workbenchGet(t, e, "/admin/returns?"+pid, 200)
+		if strings.Contains(body, `data-drawer-src="/admin/returns/new?`) != want {
+			t.Fatalf("新建售后入口显示不符合实际授权，期望显示 %v", want)
+		}
+	}
+	checkDrawer(false)
+	if _, err := az.AddPolicy([]string{"912", "/admin/returns/create", "POST", "order:aftersale_list"}); err != nil {
+		t.Fatal(err)
+	}
+	checkDrawer(false)
+	workbenchGet(t, e, "/admin/returns/new?"+pid, http.StatusForbidden)
+	if _, err := az.AddPolicy([]string{"912", "/admin/returns/new", "GET", "order:return_new"}); err != nil {
+		t.Fatal(err)
+	}
+	checkDrawer(true)
 	for _, status := range []string{"requested", "rejected", "approved", "received", "completed", "cancelled"} {
 		filtered := workbenchGet(t, e, "/admin/returns?"+pid+"&status="+status+"&serviceType=gift&serviceType=exchange", 200)
 		if !strings.Contains(filtered, `name="status" value="`+status+`" checked`) || strings.Contains(filtered, `type="hidden" name="status"`) || strings.Contains(filtered, `form="as-filters"`) {
