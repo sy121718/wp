@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -49,6 +50,27 @@ func postArticleTemplateCreate(t *testing.T, svc contenttemplatecontract.Content
 	return rec, rec.Body.String()
 }
 
+// 只读取创建入口关心的节点语义，避免把预设文案、布局层数或 JSON 排版当作接口约定。
+type presetNode struct {
+	Type     string
+	Props    struct{ Tag, Text, Source, Value string }
+	Bindings map[string]struct{ Field string }
+	Children []presetNode
+}
+
+func presetNodes(t *testing.T, raw json.RawMessage) []presetNode {
+	t.Helper()
+	var doc struct{ Root []presetNode }
+	if err := json.Unmarshal(raw, &doc); err != nil || len(doc.Root) == 0 {
+		t.Fatalf("默认文档解析失败或缺少根节点：%v", err)
+	}
+	nodes := doc.Root
+	for i := 0; i < len(nodes); i++ {
+		nodes = append(nodes, nodes[i].Children...)
+	}
+	return nodes
+}
+
 // TestCreateArticleTemplateUsesDefaultArticleDocument 钉住页面写端点的业务形状：
 // 只收工程与名称，实体类型固定 article、角色固定 detail，默认文档必须可解析且含文章绑定。
 func TestCreateArticleTemplateUsesDefaultArticleDocument(t *testing.T) {
@@ -72,13 +94,12 @@ func TestCreateArticleTemplateUsesDefaultArticleDocument(t *testing.T) {
 	if stub.got.ProjectID != "p1" || stub.got.Name != "文章详情页" {
 		t.Errorf("工程/名称应去空白后传入：%+v", stub.got)
 	}
-	if !json.Valid(stub.got.DraftDocument) {
-		t.Fatalf("默认文档不是合法 JSON：%s", stub.got.DraftDocument)
-	}
-	if !strings.Contains(string(stub.got.DraftDocument), `"core.heading"`) ||
-		!strings.Contains(string(stub.got.DraftDocument), `"core.articleContent"`) ||
-		!strings.Contains(string(stub.got.DraftDocument), `"field":"article.title"`) {
-		t.Errorf("默认文档应由通用标题组件绑定文章字段并含正文组件：%s", stub.got.DraftDocument)
+	nodes := presetNodes(t, stub.got.DraftDocument)
+	// 相关文章卡片也会绑定文章标题，必须单独验证详情主标题。
+	if !slices.ContainsFunc(nodes, func(n presetNode) bool {
+		return n.Type == "core.heading" && n.Props.Tag == "h1" && n.Bindings["text"].Field == "article.title"
+	}) || !slices.ContainsFunc(nodes, func(n presetNode) bool { return n.Type == "core.articleContent" }) {
+		t.Error("默认详情文档应包含绑定 article.title 的主标题和文章正文组件")
 	}
 }
 
@@ -112,19 +133,23 @@ func TestCreateTemplateSupportsAllCategories(t *testing.T) {
 		entityType string
 		role       string
 		wantRole   string
-		wantSubstr string
+		matches    func(presetNode) bool
 	}{
-		{"header", "", "detail", "站点名称"},
-		{"footer", "", "detail", "版权所有"},
-		{"announcement", "", "detail", "新品上线"},
-		{"popup", "", "detail", "新客专属礼遇"},
-		{"product", "archive", "archive", `"core.collectionLoop"`},
-		{"article", "archive", "archive", `"core.collectionLoop"`},
-		{"commerce", "cart", "cart", `"core.cartIcon"`},
-		{"commerce", "checkout", "checkout", `"core.checkoutForm"`},
-		{"system", "404", "404", `"404 页面未找到"`},
-		{"system", "search", "search", `"core.searchResults"`},
+		{"header", "", "detail", func(n presetNode) bool { return n.Type == "core.container" && n.Props.Tag == "header" }},
+		{"footer", "", "detail", func(n presetNode) bool { return n.Type == "core.container" && n.Props.Tag == "footer" }},
+		{"announcement", "", "detail", func(n presetNode) bool {
+			return (n.Type == "core.announcementbar" || n.Type == "core.text") && strings.TrimSpace(n.Props.Text) != ""
+		}},
+		{"popup", "", "detail", func(n presetNode) bool { return n.Type == "core.button" && n.Props.Text != "" && n.Props.Value != "" }},
+		{"product", "archive", "archive", func(n presetNode) bool { return n.Type == "core.collectionLoop" && n.Props.Source == "content:product" }},
+		{"article", "archive", "archive", func(n presetNode) bool { return n.Type == "core.collectionLoop" && n.Props.Source == "content:article" }},
+		{"commerce", "cart", "cart", func(n presetNode) bool { return n.Type == "core.cartIcon" }},
+		{"commerce", "checkout", "checkout", func(n presetNode) bool { return n.Type == "core.checkoutForm" }},
+		{"system", "404", "404", func(n presetNode) bool { return n.Type == "core.heading" && strings.HasPrefix(n.Props.Text, "404") }},
+		{"system", "search", "search", func(n presetNode) bool { return n.Type == "core.searchResults" }},
 	}
+	// 不同类型可能共享组件，但不应错误地领到同一份默认文档。
+	seen := make(map[string]string)
 	for _, tc := range cases {
 		t.Run(tc.entityType+"/"+tc.role, func(t *testing.T) {
 			stub := &ctArticleCreateStub{}
@@ -150,8 +175,13 @@ func TestCreateTemplateSupportsAllCategories(t *testing.T) {
 			if stub.got == nil || stub.got.EntityType != tc.entityType || stub.got.TemplateRole != tc.wantRole {
 				t.Fatalf("CreateReq mismatch: %+v", stub.got)
 			}
-			if !json.Valid(stub.got.DraftDocument) || !strings.Contains(string(stub.got.DraftDocument), tc.wantSubstr) {
-				t.Fatalf("skeleton mismatch for %s/%s: %s", tc.entityType, tc.role, stub.got.DraftDocument)
+			doc := string(stub.got.DraftDocument)
+			if previous, ok := seen[doc]; ok {
+				t.Fatalf("默认文档与 %s 重复", previous)
+			}
+			seen[doc] = t.Name()
+			if !slices.ContainsFunc(presetNodes(t, stub.got.DraftDocument), tc.matches) {
+				t.Fatalf("默认文档缺少 %s/%s 所需组件或属性", tc.entityType, tc.wantRole)
 			}
 		})
 	}
