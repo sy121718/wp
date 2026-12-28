@@ -85,13 +85,36 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 		"Site":             data["Sites"].([]projectdto.SiteResp)[0],
 		"EnabledLangsText": "zh-CN,en-US",
 	})
-	editOut, err := render(t, set, "admin/project/drawers/site_edit.html", editData)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{"data-drawer-fragment", `action="/admin/sites/update"`, `name="siteDesc"`, `name="name"`, `value="演示站"`} {
-		if !strings.Contains(editOut, want) {
-			t.Fatalf("编辑站点抽屉缺少 %q", want)
+	for _, writable := range []bool{false, true} {
+		canAccess := func(path string, verb ...string) bool {
+			return len(verb) == 1 && (path == "/api/sites/{id}" && verb[0] == "GET" ||
+				writable && path == "/admin/sites/update" && verb[0] == "POST")
+		}
+		data["canAccess"] = canAccess
+		data["resource"] = func(u, m string) *pageview.Resource {
+			if m == "GET" && (strings.HasPrefix(u, "/admin/sites/edit?") || strings.HasPrefix(u, "/admin/sites/domains?")) {
+				return &pageview.Resource{URL: u, Title: u}
+			}
+			return nil
+		}
+		fragment := renderSite(panel)
+		if strings.Contains(fragment, `data-drawer-src="/admin/sites/edit?`) != writable ||
+			!strings.Contains(fragment, `data-drawer-src="/admin/sites/domains?`) {
+			t.Fatalf("写权限 %v 时编辑和查看域名入口应分别授权", writable)
+		}
+
+		editData["canAccess"] = canAccess
+		editOut, err := render(t, set, "admin/project/drawers/site_edit.html", editData)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{"data-drawer-fragment", `action="/admin/sites/update"`, `name="siteDesc"`, `name="name"`, `value="演示站"`} {
+			if !strings.Contains(editOut, want) {
+				t.Fatalf("编辑站点抽屉缺少 %q", want)
+			}
+		}
+		if strings.Contains(editOut, `type="submit"`) != writable {
+			t.Fatalf("站点保存按钮应由实际 POST 权限决定，写权限 %v", writable)
 		}
 	}
 	domData := pageview.ViewMap(map[string]any{

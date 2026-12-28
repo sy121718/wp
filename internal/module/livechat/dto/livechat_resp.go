@@ -125,5 +125,4 @@ type SettingsPageResp struct {
 	Projects  []ProjectOption
 	ProjectID string
 	Settings  SettingsResp
-	CanSave   bool
 }

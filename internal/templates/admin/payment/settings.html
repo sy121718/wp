@@ -66,7 +66,7 @@
                 <div><dt t="payLimits">金额区间</dt><dd>{{money(ch.MinAmount, "")}} ~ {{if ch.MaxAmount > 0}}{{money(ch.MaxAmount, "")}}{{else}}{{t("payNoLimit", "不限")}}{{end}}</dd></div>
             </dl>
             <div class="payment-channel-actions">
-                <button x-drawer-trigger class="btn btn-sm btn-primary" type="button" size="wide"
+                <button x-drawer-trigger class="btn btn-sm btn-primary" size="wide"
                         :src='queryURL("/admin/payments/settings/form", "project", selectedProject, "code", ch.Code)'
                         :title='t(ch.LabelKey, ch.Title)' t="payConfigure">配置</button>
                 <form x-action method="post" action="/admin/payments/settings/test">
@@ -87,7 +87,7 @@
                     <span class="payment-channel-name">{{t(driver.LabelKey, driver.Title)}}</span>
                     <code class="payment-channel-code">{{driver.Driver}}</code>
                 </header>
-                <button x-drawer-trigger class="btn btn-sm" type="button" size="wide"
+                <button x-drawer-trigger size="wide"
                         :src='queryURL("/admin/payments/settings/form", "project", selectedProject, "driver", driver.Driver)'
                         :title='t(driver.LabelKey, driver.Title)' t="payConfigure">配置</button>
             </article>

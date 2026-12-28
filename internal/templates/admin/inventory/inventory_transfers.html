@@ -1,6 +1,7 @@
 {* @route GET /admin/inventory/transfers *}
 {* admin/inventory/inventory_transfers.html — 调拨单列表：发起与状态动作开远程抽屉，明细在独立详情路由。 *}
 {{extends "../layout.html"}}
+{{import "components/transfer_actions.html"}}
 {{block pageTitle()}}{{ t("invTrTitle", "调拨单") }}{{end}}
 {{block body()}}
 
@@ -30,7 +31,6 @@
             </form>
     </section>
 
-    {{canCreate := canAccess("/api/inventory/transfer/create", "POST")}}
     {{canViewDetail := canAccess("/admin/inventory/transfers/detail")}}
     {{hasActions := canViewDetail && (canAccess("/admin/inventory/transfers/action/approve") || canAccess("/admin/inventory/transfers/action/reject") || canAccess("/admin/inventory/transfers/action/ship") || canAccess("/admin/inventory/transfers/action/receive"))}}
     {{canApprove := canAccess("/api/inventory/transfer/approve", "POST")}}
@@ -38,7 +38,7 @@
     {{canBulk := canApprove || canCancel}}
     <section x-list-card>
             <template x-slot="actions">
-                <button x-if="canCreate" x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-primary"
+                <button x-drawer-trigger size="wide" class="btn btn-sm btn-primary"
                         :src='queryURL("/admin/inventory/transfers/new", "projectId", selectedProject)'
                         t:title="invTrCreate|发起调拨申请">＋ <span t="invTrCreate">发起调拨申请</span></button>
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/transfers">
@@ -47,17 +47,15 @@
                     </select>
                 </form>
             </template>
-        {{if canBulk}}
-        <form id="transfers-bulk-form" data-list-bulk method="post">
-        {{csrfField()}}
-        <input type="hidden" name="projectId" :value="selectedProject">
-        <div x-if="len(rows) > 0" x-bulk-bar>
-            <button x-if="canApprove" x-bulk-btn type="submit" form="transfers-bulk-approve" class="btn btn-sm btn-primary" t="invTrBulkApp">批量审批通过</button>
-            <button x-if="canCancel" x-bulk-btn type="submit" form="transfers-bulk-cancel" class="btn btn-sm btn-danger" t="invTrBulkCan">批量取消</button>
-        </div>
-        {{end}}
-
-        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions">
+        <form x-if="canBulk" id="transfers-bulk-form" data-list-bulk method="post">
+            {{csrfField()}}
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <div x-if="len(rows) > 0" x-bulk-bar>
+                <button x-if="canApprove" x-bulk-btn type="submit" form="transfers-bulk-approve" class="btn btn-sm btn-primary" t="invTrBulkApp">批量审批通过</button>
+                <button x-if="canCancel" x-bulk-btn type="submit" form="transfers-bulk-cancel" class="btn btn-sm btn-danger" t="invTrBulkCan">批量取消</button>
+            </div>
+        </form>
+        <table x-table check-form="transfers-bulk-form" class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions">
             <template x-slot="head">
                 <th t="invTrColNo">单号</th>
                 <th t="invTrColRoute">仓库</th>
@@ -71,7 +69,7 @@
             <tr x-empty-row t:title="invTrNilHeading|还没有调拨单"></tr>
             {{else}}
             <tr x-for="r in rows">
-                <td x-row-check :selectable="(canApprove && r.Actions.CanReview) || (canCancel && r.Actions.CanCancel)" :value="r.ID"></td>
+                <td x-row-check form="transfers-bulk-form" :selectable="(canApprove && r.Actions.CanReview) || (canCancel && r.Actions.CanCancel)" :value="r.ID"></td>
                 <td t:data-label="invTrColNo|单号">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.inventory.transfersDetail", "projectId", selectedProject, "id", r.ID) }}"><code>{{r.TransferNo}}</code> <span class="sr-only" t="ordActionView">查看详情</span></a>{{else}}<code>{{r.TransferNo}}</code>{{end}}</td>
                 <td t:data-label="invTrColRoute|仓库">
                     <code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code>
@@ -92,25 +90,11 @@
                 <td t:data-label="invTrCreatedAt|创建时间">{{r.CreateTime}}</td>
                 <td t:data-label="invTrColReject|驳回原因">{{textOr(r.RejectedReason, "—")}}</td>
                 <td x-row-actions>
-                    <button x-drawer-trigger x-if='r.Actions.CanReview' type="button" class="btn btn-sm btn-primary" size="wide"
-                            :src='queryURL("/admin/inventory/transfers/action/approve", "projectId", selectedProject, "id", r.ID)'
-                            t:label="invTrApprove|同意"></button>
-                    <button x-drawer-trigger x-if='r.Actions.CanReview' type="button" class="btn btn-sm btn-danger" size="wide"
-                            :src='queryURL("/admin/inventory/transfers/action/reject", "projectId", selectedProject, "id", r.ID)'
-                            t:label="invTrReject|驳回"></button>
-                    <button x-drawer-trigger x-if='r.Actions.CanShip' type="button" class="btn btn-sm btn-primary" size="wide"
-                            :src='queryURL("/admin/inventory/transfers/action/ship", "projectId", selectedProject, "id", r.ID)'
-                            t:label="invTrShip|出货"></button>
-                    <button x-drawer-trigger x-if='r.Actions.CanReceive' type="button" class="btn btn-sm btn-primary" size="wide"
-                            :src='queryURL("/admin/inventory/transfers/action/receive", "projectId", selectedProject, "id", r.ID)'
-                            t:label="invTrReceive|签收"></button>
+                    {{yield transferActions(actions=r.Actions, args=queryArgs("projectId", selectedProject, "id", r.ID), compact=true)}}
                 </td>
             </tr>
             {{end}}
         </table>
-        {{if canBulk}}
-        </form>
-        {{end}}
         <form x-if="canApprove" id="transfers-bulk-approve" class="hidden-form" data-write method="post" action="/admin/inventory/transfers/bulk-approve"
               data-write-include="transfers-bulk-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result hidden></div>

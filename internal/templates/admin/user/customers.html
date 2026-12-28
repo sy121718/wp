@@ -4,7 +4,6 @@
 {{import "components/customer_badges.html"}}
 {{block pageTitle()}}{{ t("custHeading", "客户管理") }}{{end}}
 {{block body()}}
-{{canCreate := canAccess("/api/customer/create", "POST")}}
 {{canStatus := canAccess("/api/customer/status", "POST")}}
 {{canUnlock := canAccess("/api/customer/unlock", "POST")}}
 {{canBulkStatus := canAccess("/api/customer/bulk-status", "POST")}}
@@ -125,7 +124,7 @@
     <section x-list-card>
  <template x-slot="actions">
  <p data-write-status role="status" aria-live="polite"></p>
-        <button x-if="canCreate" x-drawer-trigger class="btn btn-sm btn-primary" type="button" size="wide"
+        <button x-drawer-trigger class="btn btn-sm btn-primary" size="wide"
                 src="/admin/customers/new" t:title="custCreate|新建客户">＋ <span t="custCreate">新建客户</span></button>
  </template>
         {{if canAccess("/api/user/customer/export", "GET")}}
@@ -145,15 +144,10 @@
         {{end}}
 
         {* 勾选框属于批量表单，行内表单放在批量表单外，避免嵌套。 *}
-        {{if canBulk}}
-        {{if canBulkStatus}}
-        <form data-write method="post" action="/api/customer/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-        {{else}}
-        <form data-write method="post" action="/api/customer/bulk-unlock" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-        {{end}}
- <div id="customers-bulk-result" data-write-result></div>
- <p data-write-status role="status" aria-live="polite"></p>
- <noscript><p t="custWriteNoJs">修改客户状态和解除锁定需要 JavaScript。</p></noscript>
+        <form x-if="canBulk" id="customers-bulk-form" data-write method="post" :action='canBulkStatus ? "/api/customer/bulk-status" : "/api/customer/bulk-unlock"' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+            <div id="customers-bulk-result" data-write-result></div>
+            <p data-write-status role="status" aria-live="polite"></p>
+            <noscript><p t="custWriteNoJs">修改客户状态和解除锁定需要 JavaScript。</p></noscript>
             {{csrfField()}}
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
             <div x-if="len(rows) > 0" x-bulk-bar>
@@ -166,8 +160,8 @@
                         formaction="/api/customer/bulk-unlock" data-write-target="#customers-bulk-result" data-write-swap="innerHTML"
                         t:confirm="custBulkUnlAsk|批量解除锁定选中的客户？" t="custBulkUnl">批量解除锁定</button>
             </div>
-        {{end}}
-            <table x-table class="data-table data-table-wide customers-page-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="custColActions|操作" t:ariaLabel="custListAria|客户列表">
+        </form>
+        <table x-table check-form="customers-bulk-form" class="data-table data-table-wide customers-page-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="custColActions|操作" t:ariaLabel="custListAria|客户列表">
 <template x-slot="head">
     <th t="custColCustomer">客户</th>
     <th t="custColEmail">邮箱</th>
@@ -194,7 +188,7 @@
                 </td></tr>
                 {{else}}
                 <tr x-for="r in rows">
-                    <td x-row-check :value='r.ID'></td>
+                    <td x-row-check form="customers-bulk-form" :value='r.ID'></td>
                     <td t:data-label="custColCustomer|客户">
                     {{displayName := r.DisplayName}}
                     {{if trimSpace(displayName) == ""}}{{displayName = r.Nickname}}{{end}}
@@ -234,9 +228,6 @@
             </tr>
             {{end}}
             </table>
-        {{if canBulk}}
-        </form>
-        {{end}}
         {* 行内写操作表单放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。
            按钮用 form="<id>" 关联；失败显示在可见卡片回执区，成功刷新当前 URL。 *}
         {{if hasActions}}

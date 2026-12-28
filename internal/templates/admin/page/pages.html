@@ -75,14 +75,13 @@
         <section x-list-card>
         <template x-slot="actions">
             {{if len(.Projects) > 0}}
-            <button x-if="canCreatePage" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+            <button x-drawer-trigger class="btn btn-sm btn-primary"
                     :src='selectedSiteID != "" ? queryURL("/admin/pages/new-drawer", "project", selectedProject, "siteId", selectedSiteID) : queryURL("/admin/pages/new-drawer", "project", selectedProject)'
                     t:title="pgCreateHeading|新建页面">＋ <span t="pgCreateHeading">新建页面</span></button>
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.translationMisses", "project", selectedProject) }}" t="pgListTrMisses">缺译报告</a>
             {{end}}
         </template>
-        {{if canBulk}}
-        <form data-write method="post" :action='canDelete ? queryURL("/admin/pages/bulk-delete", "project", selectedProject) : queryURL("/admin/pages/bulk-publish", "project", selectedProject)' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canBulk" id="page-bulk-form" data-write method="post" :action='canDelete ? queryURL("/admin/pages/bulk-delete", "project", selectedProject) : queryURL("/admin/pages/bulk-publish", "project", selectedProject)' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <div id="page-bulk-result" data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
@@ -92,8 +91,8 @@
                         t:confirm="pgBulkPubAsk|发布选中的页面到全部启用语言？" t="pgBulkPub">批量发布</button>
                 <button x-if="canDelete" x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="pgBulkDelAsk|删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。" danger></button>
             </div>
-        {{end}}
-        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="pgListActions|操作" t:ariaLabel="pgListTableAria|页面列表">
+        </form>
+        <table x-table check-form="page-bulk-form" class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="pgListActions|操作" t:ariaLabel="pgListTableAria|页面列表">
 <template x-slot="head">
     <th t="pgListColPath">路径</th>
     <th t="pgListColKind">类型</th>
@@ -121,7 +120,7 @@
                 </td></tr>
                 {{else}}
                 <tr x-for="p in .Pages">
-                    <td x-row-check :value='p.ID'></td>
+                    <td x-row-check form="page-bulk-form" :value='p.ID'></td>
                     <td class="text-mono" t:data-label="pgListColPath|路径">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}">{{p.DraftPath}}</a>{{else}}{{p.DraftPath}}{{end}}</td>
                     <td t:data-label="pgListColKind|类型">
                         <template x-switch="p.Kind">
@@ -163,7 +162,6 @@
                 </tr>
                 {{end}}
                 </table>
-        {{if canBulk}}</form>{{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>
 

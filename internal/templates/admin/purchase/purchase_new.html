@@ -45,7 +45,7 @@
 
             <div class="form-inline">
                 <p class="hint" t="purNewLinesHint">采购行（每行一个 SKU；空行会被忽略；同一张单里同一个 SKU 只能出现一次）：</p>
-                <button x-can="POST /api/inventory/stock/ensure" x-drawer-trigger type="button" class="btn btn-sm btn-ghost" size="wide"
+                <button x-drawer-trigger class="btn btn-sm btn-ghost" size="wide"
                         :src='queryURL("/admin/inventory/skus/new", "project", selectedProject)'
                         t:title="poQuickSku|快捷新建仓库 SKU">＋ <span t="poQuickSku">快捷新建仓库 SKU</span></button>
             </div>

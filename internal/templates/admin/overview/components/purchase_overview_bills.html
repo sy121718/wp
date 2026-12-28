@@ -40,9 +40,8 @@
                     </template>
                 </td>
                 <td x-row-actions>
-                    <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
-                            :src='queryURL("/admin/inventory/purchases/payment-form", "project", selectedProject, "sourceId", b.SourceID, "billId", b.ID, "orderId", b.OrderID)'
-                            t:title="poPayDrawer|登记付款" t="poPayDrawer">登记付款</button>
+                    <button x-drawer-trigger class="btn btn-sm btn-primary"
+                            :src='queryURL("/admin/inventory/purchases/payment-form", "project", selectedProject, "sourceId", b.SourceID, "billId", b.ID, "orderId", b.OrderID)' t="poPayDrawer">登记付款</button>
                 </td>
             </tr>
             {{end}}

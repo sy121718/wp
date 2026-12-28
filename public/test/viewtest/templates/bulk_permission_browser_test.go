@@ -4,7 +4,10 @@ package templates
 
 import (
 	"fmt"
+	inventorydto "go_wp/internal/module/inventory/dto"
 	maildto "go_wp/internal/module/mail/dto"
+	productdto "go_wp/internal/module/product/dto"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/test/browser"
 	"net/http"
 	"net/http/httptest"
@@ -81,4 +84,92 @@ func TestBulkPermissionAndFormOwnershipBrowser(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestProductCategoryTreeSelectionSync(t *testing.T) {
+	page := renderAdminEmptyProbe(t, "admin/product/product_categories", map[string]any{
+		"Scope":     map[string]any{"ProjectID": "p1", "Projects": []any{}},
+		"Query":     productdto.CatalogTaxonomyReq{},
+		"Result":    productdto.CategorySearchResp{Items: []*productdto.CategoryResp{{ID: "a", Name: "上级"}, {ID: "b", Name: "下级", ParentID: "a", Depth: 1}}},
+		"canAccess": func(path string, _ ...string) bool { return path == "/api/product/category/bulk-delete" },
+	})
+	mux := http.NewServeMux()
+	mountStaticAssets(mux)
+	mux.HandleFunc("GET /admin/product-categories", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, page)
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	s := openRound2Browser(t, server.URL)
+	if err := s.Navigate(server.URL + "/admin/product-categories"); err != nil {
+		t.Fatal(err)
+	}
+	ok, err := browser.Eval[bool](s, `(()=>{
+ const boxes=document.querySelectorAll('[data-check-item]'), all=document.querySelector('[data-check-all]');
+ const form=all.form, bar=form.querySelector('[data-bulk-bar]'), count=form.querySelector('[data-bulk-count]');
+ const ids=()=>new FormData(form).getAll('ids').join(',');
+ if(ids()||!bar.hidden||boxes.length!==2||form.contains(all)) return false;
+ boxes[0].click();
+ if(ids()!=='a'||!all.indeterminate||bar.hidden||!count.textContent.includes('1')||!boxes[0].closest('tr').classList.contains('is-selected')) return false;
+ all.click();
+ if(ids()!=='a,b'||!all.checked||all.indeterminate||!count.textContent.includes('2')) return false;
+ all.click();
+ return !ids() && bar.hidden && !all.checked && !all.indeterminate;
+ })()`)
+	if err != nil || !ok {
+		t.Fatalf("分类表勾选态与表单提交范围不一致 %v %v", ok, err)
+	}
+	assertNoRuntimeIssues(t, s)
+}
+
+func TestInventoryBulkDrawerSelectionBrowser(t *testing.T) {
+	page := renderAdminEmptyProbe(t, "admin/inventory/inventory_stock_skus", groupDData(map[string]any{
+		"SelectedProject": "pr1", "Projects": groupDProjects(), "FilterWarehouse": "", "FilterProductID": "",
+		"Warehouses": []inventorydto.WarehouseRowResp{}, "HasFilter": false, "Pagination": pagination.NewPage(2, 1, 20),
+		"req_path": "/admin/inventory/skus",
+		"Rows":     []inventorydto.StockSKURowResp{{ID: "s1", SKUCode: "sku1"}, {ID: "s2", SKUCode: "sku2"}},
+	}))
+	mux := http.NewServeMux()
+	mountStaticAssets(mux)
+	mux.HandleFunc("GET /admin/inventory/skus", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, page)
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	s := openRound2Browser(t, server.URL)
+	if err := s.Navigate(server.URL + "/admin/inventory/skus"); err != nil {
+		t.Fatal(err)
+	}
+	msg, err := browser.Eval[string](s, `(()=>{
+ const btn=document.querySelector('[data-bulk-drawer]'), form=btn.form, all=document.querySelector('[data-check-all]');
+ const rows=document.querySelectorAll('[data-check-item]');
+ if(form.contains(all)||rows.length!==2||all.form!==form||!btn.disabled) return '外置表单初态';
+ const other=document.createElement('form');
+ other.id='another-bulk-form';
+ form.after(other);
+ const foreign=rows[0].cloneNode();
+ foreign.setAttribute('form', other.id);
+ foreign.value='foreign';
+ foreign.checked=true;
+ form.append(foreign);
+ const matches=(ids)=>{
+   const url=new URL(btn.dataset.drawerSrc,document.baseURI);
+   return url.pathname==='/admin/inventory/adjust/batch' && url.searchParams.get('project')==='pr1'
+    && url.searchParams.getAll('ids').join(',')===ids && btn.disabled===!ids
+    && new FormData(form).getAll('ids').join(',')===ids && foreign.checked;
+ };
+ all.click();
+ if(!matches('s1,s2'))return '全选 '+btn.dataset.drawerSrc;
+ rows[0].click();
+ if(!matches('s2')||!all.indeterminate)return '取消单项 '+btn.dataset.drawerSrc;
+ form.querySelector('[data-bulk-clear]').click();
+ if(!matches('')||all.indeterminate||all.checked)return '清空 '+btn.dataset.drawerSrc;
+ return '';
+ })()`)
+	if err != nil || msg != "" {
+		t.Fatalf("批量库存抽屉选择范围异常 %s %v", msg, err)
+	}
+	assertNoRuntimeIssues(t, s)
 }

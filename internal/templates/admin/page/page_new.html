@@ -22,7 +22,7 @@
         </div>
     </section>
     {{else}}
-    <form x-write method="post" id="page-new-form" action="/admin/pages/create" target="this" swap="outerHTML" :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="pgCreateSubmit|创建页面" :allowed="true">
+    <form x-write method="post" id="page-new-form" action="/admin/pages/create" target="this" swap="outerHTML" :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="pgCreateSubmit|创建页面">
         <div class="form-grid">
             {{if len(.Projects) > 1}}
             <select x-field t:label="pgListColProj|所属工程" class="form-select" id="page-new-project" name="projectId" required :value="selectedProject">

@@ -55,14 +55,14 @@
                     {{range _, r := .Runs}}
                     <tr>
                         <td data-label="#">{{r.ID}}</td>
-                        <td t:data-label="rptReport|报告"><button x-drawer-trigger type="button" class="btn btn-ghost row-title-link" size="wide"
+                        <td t:data-label="rptReport|报告"><button x-drawer-trigger class="btn btn-ghost row-title-link" size="wide"
                                :src='queryURL("/admin/traffic/report-runs", "project", sel, "run", r.ID)'
                                :title='t(r.TitleKey, r.TitleFallback)'>{{t(r.TitleKey, r.TitleFallback)}}</button></td>
                         <td t:data-label="trfCrawlStatus|状态">{{taskBadge(r.Status)}}</td>
                         <td t:data-label="trfCrawlStarted|开始">{{r.StartedAt}}</td>
                         <td t:data-label="rptColFinished|完成">{{textOr(r.FinishedAt, "—")}}</td>
                         <td x-row-actions>
-                            <button x-drawer-trigger type="button" class="btn btn-ghost" size="wide"
+                            <button x-drawer-trigger class="btn btn-ghost" size="wide"
                                :src='queryURL("/admin/traffic/report-runs", "project", sel, "run", r.ID)'
                                :title='t(r.TitleKey, r.TitleFallback)' t="trfCrawlView">查看</button>
                             <form x-if="r.Running && canCancel" x-action method="post" action="/admin/traffic/report-runs/cancel"
@@ -80,7 +80,7 @@
     </section>
 
     <template x-if="canRun" id="tpl-report-run">
-        <form x-write method="post" id="report-run-form" action="/admin/traffic/reports/run" reload bare t:saveLabel="rptRunAction|运行" :allowed='canRun'>
+        <form x-write method="post" id="report-run-form" action="/admin/traffic/reports/run" reload bare t:saveLabel="rptRunAction|运行">
             <input type="hidden" name="project" :value="sel">
             <div class="form-grid">
                 <select x-field t:label="rptReport|报告" class="form-select" id="report-id" name="report" required>

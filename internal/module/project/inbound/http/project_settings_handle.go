@@ -15,7 +15,6 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -65,7 +64,6 @@ func (h *siteSettingsAdminHandle) SiteSettings(c *web.Ctx) (any, error) {
 	}
 
 	data := &projectdto.SiteSettingsPageResp{}
-	data.CanEditScripts = pageview.CanAccess(c, "/admin/settings/scripts/save", "POST")
 	projects, err := h.projects.List(c.Context())
 	if err != nil {
 		return nil, err

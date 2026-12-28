@@ -27,7 +27,7 @@
             <a class="btn" href="{{ queryURL("/admin/articles/detail", "projectId", form.ProjectID, "id", form.ID) }}" t="pRowDetail">详情</a>
             <a class="btn btn-ghost" :href='queryURL("/admin/comments", "project", form.ProjectID, "entityType", "article", "entityId", form.ID)' t="artsComments">评论</a>
             {{end}}
-            <button x-if="canScore" x-drawer-trigger type="button" class="btn"
+            <button x-if="canScore" x-drawer-trigger class="btn"
                     :src='queryURL("/admin/articles/seo/drawer", "id", form.ID, "projectId", form.ProjectID)'
                     t:title="artSeoScoreHead|SEO 评测">{{t("artSeoScoreHead", "SEO 评测")}}{{if .Score.OK}} <span x-badge tone="mute">{{.Score.Total}} {{.Score.Grade}}</span>{{end}}</button>
             <a class="btn btn-ghost" :href="listURL" t="uiActionCancel">取消</a>
@@ -82,7 +82,7 @@
                         <div class="article-field-head">
                             <label class="form-label" for="article-category" t="medColCategory">分类</label>
                             <div class="article-field-actions">
-                                <button x-can="POST /api/content/create" x-drawer-trigger type="button" class="article-field-action-btn text-sm"
+                                <button x-drawer-trigger class="article-field-action-btn text-sm"
                                         :src='queryURL("/admin/article-categories/new", "projectId", form.ProjectID, "mode", "inline")'
                                         t:title="artCatNewBtn|新建分类">＋ <span t="artCatNewBtn">新建分类</span></button>
                                 <a class="article-field-action-link text-sm" href="{{ queryURL(route("admin.content.categories"), "projectId", form.ProjectID) }}" t="artCatManage">管理分类</a>

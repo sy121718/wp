@@ -326,7 +326,7 @@ func TestInventoryHighFreqTemplatesRender(t *testing.T) {
 		{
 			name: "SKU 列表导出与批量调整入口",
 			url:  "/admin/inventory/skus?project=project-1",
-			wants: []string{`data-export-url="/admin/inventory/skus/export"`, `data-batch-adjust-trigger`, `/admin/inventory/adjust/batch`},
+			wants: []string{`data-export-url="/admin/inventory/skus/export"`, `data-bulk-drawer="ids"`, `/admin/inventory/adjust/batch`},
 		},
 		{
 			name: "发包抽屉增强",

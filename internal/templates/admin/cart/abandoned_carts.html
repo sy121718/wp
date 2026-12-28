@@ -85,7 +85,7 @@
                         <span class="hint" t="crtNoEmail">未留邮箱</span>
                         {{end}}
                         {{end}}
-                        <button x-if="canLogs" x-drawer-trigger type="button" class="btn btn-sm btn-ghost" size="wide"
+                        <button x-drawer-trigger class="btn btn-sm btn-ghost" size="wide"
                                 :src='queryURL("/admin/cart/abandoned/logs", "project", selectedProject, "snapshotId", r.ID)'
                                 t:title="crtRcvLogsTitle|挽回记录">{{ t("crtRcvLogsBtn", "挽回记录") }}{{if r.RecoveryLogCount > 0}} ({{r.RecoveryLogCount}}){{end}}</button>
                     </div>

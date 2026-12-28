@@ -61,19 +61,20 @@
         </form>
     </template>
 
-        {{if canUpdate}}
-        <form data-write method="post" action="/admin/inventory/purchases/bulk-cancel"
+        <form x-if="canUpdate" id="purchases-bulk-form" data-write method="post" action="/admin/inventory/purchases/bulk-cancel"
               data-write-target="result" data-write-swap="innerHTML"
               t:data-confirm="purBulkCanCf|确认批量取消所选采购单？任一单据不可取消时，整批保留原状态。"
               data-write-reload>
-        {{csrfField()}}
-        <input type="hidden" name="projectId" :value="selectedProject">
-        <div x-if="len(orders) > 0" x-bulk-bar>
-            <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t="purBulkCan">批量取消</button>
-        </div>
-        {{end}}
+            {{csrfField()}}
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <div x-if="len(orders) > 0" x-bulk-bar>
+                <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t="purBulkCan">批量取消</button>
+            </div>
+            <div data-write-result hidden></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+        </form>
 
-        <table x-table class="data-table data-table-wide is-fixed is-stacked with-labels" :selectable='canUpdate' :actions='canReceipt' t:actionsLabel="uiColActions|操作">
+        <table x-table check-form="purchases-bulk-form" class="data-table data-table-wide is-fixed is-stacked with-labels" :selectable='canUpdate' :actions='canReceipt' t:actionsLabel="uiColActions|操作">
 <template x-slot="head">
     <th t="purColCode">采购单号</th>
     <th t="purColSource">货源</th>
@@ -101,7 +102,7 @@
             </td></tr>
             {{else}}
             <tr x-for="o in .Orders">
-                <td x-row-check :value='o.ID'></td>
+                <td x-row-check form="purchases-bulk-form" :value='o.ID'></td>
                 <td t:data-label="purColCode|采购单号">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.purchase.purchasesDetail", "project", selectedProject, "id", o.ID) }}"><code>{{o.Code}}</code> <span class="sr-only" t="ordActionView">查看详情</span></a>{{else}}<code>{{o.Code}}</code>{{end}}</td>
                 <td t:data-label="purColSource|货源">{{o.SourceName}}</td>
                 <td t:data-label="srcStatsColType|类型">
@@ -131,18 +132,13 @@
                 </td>
                 <td t:data-label="purColOrderedAt|下单时间">{{o.OrderedAt}}</td>
                 <td x-row-actions>
-                    <button x-if="canReceipt && o.CanReceipt" x-drawer-trigger type="button" class="btn btn-sm btn-primary" size="wide"
-                            :src='queryURL("/admin/inventory/purchases/receipt", "project", selectedProject, "id", o.ID)'
-                            t:title="purReceiptOpen|登记入库" t="purReceiptOpen">登记入库</button>
+                    <button x-if="o.CanReceipt" x-drawer-trigger class="btn btn-sm btn-primary" size="wide"
+                            :src='queryURL("/admin/inventory/purchases/receipt", "project", selectedProject, "id", o.ID)' t="purReceiptOpen">登记入库</button>
                 </td>
             </tr>
             {{end}}
         </table>
-        {{if canUpdate}}
-        <div data-write-result hidden></div>
-        <p class="form-hint" data-write-status role="status" hidden></p>
-        </form>
-        {{end}}
+
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>
 </div>

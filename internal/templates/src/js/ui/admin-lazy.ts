@@ -21,7 +21,7 @@
     WBUI.lazy({ url: '/static/js/ui/dashboard-home.js', selector: '[data-home-tabs]' });
     WBUI.lazy({ url: '/static/js/ui/analytics-view.js', selector: '[data-view-input]' });
     WBUI.lazy({ url: '/static/js/ui/security-waf.js', selector: '[data-waf-trend], [data-waf-world], [data-waf-screen]' });
-    WBUI.lazy({ url: '/static/js/ui/product-category-tree.js', selector: '[data-category-tree-form], [data-category-parent-picker]' });
+    WBUI.lazy({ url: '/static/js/ui/product-category-tree.js', selector: '[data-category-parent-picker]' });
     WBUI.lazy({ url: '/static/js/ui/product-preview.js', selector: '[data-product-preview], [data-product-preview-form]' });
     WBUI.lazy({ url: '/static/js/ui/product-tag-hits.js', selector: '[data-product-tag-hits], [data-tag-page]' });
     WBUI.lazy({ url: '/static/js/ui/navigation-preview.js', selector: '[data-panel-preview]' });
@@ -102,7 +102,7 @@
     WBUI.lazy({ url: '/static/js/ui/transfer_lines.js', selector: '[data-transfer-lines], [data-transfer-line-add]' });
     WBUI.lazy({ url: '/static/js/ui/inventory_transfer.js', selector: '[data-write-builder="inventory-transfer"]' });
     WBUI.lazy({ url: '/static/js/ui/inventory_outbound_ship.js', selector: '[data-outbound-ship-form]' });
-    WBUI.lazy({ url: '/static/js/ui/inventory_batch_adjust.js', selector: '[data-batch-adjust-trigger], [data-batch-adjust-form], [data-write-builder="inventory-batch-adjust"]' });
+    WBUI.lazy({ url: '/static/js/ui/inventory_batch_adjust.js', selector: '[data-batch-adjust-form], [data-write-builder="inventory-batch-adjust"]' });
     WBUI.lazy({ url: '/static/js/ui/inventory_stock_import.js', selector: '[data-import-summary], [data-write-builder="inventory-stock-import"]' });
     WBUI.lazy({ url: '/static/js/ui/purchase_lines.js', selector: '[data-purchase-lines]' });
     // 分群条件构建器：只在分群抽屉里出现，列表页首屏不加载。

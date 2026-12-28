@@ -61,15 +61,14 @@
         </form>
     </template>
         <noscript><p class="form-hint" t="navWriteNoJs">本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。</p></noscript>
-        {{if canBulk}}
-        <form data-write method="post" action="/api/navigation/delete-bulk" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canBulk" id="navigations-bulk-form" data-write method="post" action="/api/navigation/delete-bulk" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div x-bulk-bar>
                 <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="navBulkDelAsk|删除选中的菜单项及其子菜单项？任一菜单项删除失败时，整批都不会删除。" danger></button>
             </div>
-        {{end}}
-        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="canDelete" t:actionsLabel="navColActions|操作" t:ariaLabel="navStructHead|菜单结构">
+        </form>
+        <table x-table check-form="navigations-bulk-form" class="data-table data-table-wide" :selectable="canBulk" :actions="canDelete" t:actionsLabel="navColActions|操作" t:ariaLabel="navStructHead|菜单结构">
 <template x-slot="head">
     <th t="navColItem">菜单项</th>
     <th t="navColLink">链接</th>
@@ -86,7 +85,7 @@
                 {{targetLabel := t("navTargetSelf", "当前窗口")}}
                 {{if r.Target == "blank"}}{{targetLabel = t("navTargetBlank", "新标签页")}}{{end}}
                 <tr data-filter-text="{{r.Title}} {{r.Path}} {{targetLabel}}">
-                    <td x-row-check :value='r.ID'></td>
+                    <td x-row-check form="navigations-bulk-form" :value='r.ID'></td>
                     <td t:data-label="navColItem|菜单项">
                         <div class="tree-cell" :data-tree-depth="r.Depth">
                             {{if canUpdate}}
@@ -113,7 +112,6 @@
                 {{end}}
                 {{end}}
                 </table>
-        {{if canBulk}}</form>{{end}}
         <p class="form-hint" data-filter-empty hidden t="navFilterEmpty">没有匹配的菜单项。</p>
     </section>
 

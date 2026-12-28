@@ -2,7 +2,7 @@
 {* @route GET /admin/datarules/edit *}
 {* admin/system/drawers/datarule_form.html — 数据规则新建 / 编辑抽屉：新建不交付配置编辑器，编辑时随片段交付 schema。 *}
 {{ruleAction := "/admin/datarules/create"}}{{if .Detail.ID != 0}}{{ruleAction = "/admin/datarules/update"}}{{end}}
-<form x-drawer method="post" id="datarule-form" :action='ruleAction' reload close="[data-drawer]" t:saveLabel="ruleSavePlain|保存" t:cancelLabel="uiActionCancel|取消" :allowed="true">
+<form x-drawer method="post" id="datarule-form" :action='ruleAction' reload close="[data-drawer]" t:saveLabel="ruleSavePlain|保存" t:cancelLabel="uiActionCancel|取消">
         <input x-if=".Detail.ID != 0" type="hidden" name="id" :value=".Detail.ID">
         <div class="form-row">
             <input x-field t:label="ruleFieldName|规则名称" class="form-input" id="datarule-name" type="text" name="rule_name" required maxlength="100" :value='.Detail.RuleName'>

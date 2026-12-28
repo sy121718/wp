@@ -1,6 +1,7 @@
 {* @route GET /admin/inventory/transfers/detail *}
 {* admin/inventory/inventory_transfer_detail.html — 调拨单详情：只读事实与状态动作入口。 *}
 {{extends "../layout.html"}}
+{{import "components/transfer_actions.html"}}
 {{block pageTitle()}}{{ if .HasTransfer }}{{ .Transfer.TransferNo }}{{ end }}{{end}}
 {{block topbarTitle()}}{{if .HasTransfer}}{{.Transfer.TransferNo}}{{else}}{{ t("invTrTitle", "调拨单") }}{{end}}{{end}}
 {{block body()}}
@@ -21,20 +22,10 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.inventory.transfers", "projectId", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            <button x-drawer-trigger x-if='tr.Actions.CanReview' type="button" class="btn btn-primary" size="wide"
-                    :src='queryURL("/admin/inventory/transfers/action/approve", "projectId", selectedProject, "id", tr.ID)'
-                    t:label="invTrApprove|同意"></button>
-            <button x-drawer-trigger x-if='tr.Actions.CanReview' type="button" class="btn btn-danger" size="wide"
-                    :src='queryURL("/admin/inventory/transfers/action/reject", "projectId", selectedProject, "id", tr.ID)'
-                    t:label="invTrReject|驳回"></button>
-            <button x-drawer-trigger x-if='tr.Actions.CanShip' type="button" class="btn btn-primary" size="wide"
-                    :src='queryURL("/admin/inventory/transfers/action/ship", "projectId", selectedProject, "id", tr.ID)'
-                    t:label="invTrShip|出货"></button>
-            <button x-drawer-trigger x-if='tr.Actions.CanReceive' type="button" class="btn btn-primary" size="wide"
-                    :src='queryURL("/admin/inventory/transfers/action/receive", "projectId", selectedProject, "id", tr.ID)'
-                    t:label="invTrReceive|签收"></button>
-            <button x-drawer-trigger x-if='tr.Actions.CanReceive' type="button" class="btn btn-danger" size="wide"
-                    :src='queryURL("/admin/inventory/transfers/action/return", "projectId", selectedProject, "id", tr.ID)'
+            {{args := queryArgs("projectId", selectedProject, "id", tr.ID)}}
+            {{yield transferActions(actions=tr.Actions, args=args)}}
+            <button x-drawer-trigger x-if='tr.Actions.CanReceive' class="btn btn-danger" size="wide"
+                    :src='queryURL("/admin/inventory/transfers/action/return", args)'
                     t:label="invTrReturn|异常退回源仓"></button>
         </div>
     </header>

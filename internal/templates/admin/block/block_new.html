@@ -12,7 +12,7 @@
         </div>
     </header>
 
-    <form x-write method="post" id="block-new-form" action="/api/block/create" nav="[data-block-created-link]" :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="blkCreate|新建并编辑" :allowed="true">
+    <form x-write method="post" id="block-new-form" action="/api/block/create" nav="[data-block-created-link]" :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="blkCreate|新建并编辑">
         <input type="hidden" name="projectId" :value="selectedProject">
         <div class="form-grid">
             <input x-field t:label="blkColName|名称" class="form-input" type="text" id="block-new-name" name="name" t:placeholder="blkNameHint|块名称，如：站点页眉" required>

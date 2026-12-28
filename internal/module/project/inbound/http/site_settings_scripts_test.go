@@ -61,7 +61,10 @@ func siteSettingsScriptsData() map[string]any {
 		"LocaleSaved":               false,
 		"LangURLOffWarning":         false,
 		"LangURLMode":               "off",
-		"CanEditScripts":            true,
+		"canAccess": func(path string, methods ...string) bool {
+			base, _, _ := strings.Cut(path, "?")
+			return base == "/admin/settings/scripts/save" && len(methods) == 1 && methods[0] == "POST"
+		},
 	}
 }
 
@@ -128,7 +131,7 @@ func TestSiteSettingsTemplateRendersWithoutSiteScriptsKeys(t *testing.T) {
 
 func TestSiteSettingsTemplateHidesScriptsFormWithoutPermission(t *testing.T) {
 	data := siteSettingsScriptsData()
-	data["CanEditScripts"] = false
+	data["canAccess"] = func(string, ...string) bool { return false }
 	out := renderSiteSettings(t, data)
 	if strings.Contains(out, `name="headScripts"`) || strings.Contains(out, `name="bodyScripts"`) {
 		t.Fatalf("无 project:script_update 权限时不应渲染脚本写表单")

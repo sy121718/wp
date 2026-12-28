@@ -28,24 +28,21 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+        <button x-drawer-trigger class="btn btn-sm btn-primary"
                 :src='route("admin.system.rolesNew")'
                 t:title="roleActCreate|新建角色">＋ <span t="roleActCreate">新建角色</span></button>
     </template>
 
-        {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
-           也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canDelete/hasActions 动态计算），
-           <form> 依旧包住 <table>（批量动作与勾选框必须同属一个 form：提交时浏览器直接带上
-           所有勾中的 ids，不需要在提交前注入隐藏域；admin.js 与 theme.css 也依赖这个结构）。 *}
-        {{if canDelete}}
-        <form data-write method="post" action="/admin/roles/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-        {{csrfField()}}
-        <div data-write-result hidden></div>
-        {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
-        <div x-if="len(.Rows) > 0" x-bulk-bar>
-            <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="roleConfirmDel|确认删除？" danger></button>
-        </div>{{end}}
-        <table x-table class="data-table" :selectable="canDelete" :actions="hasActions" t:actionsLabel="roleColActions|操作">
+        {* 空表保留表头，勾选框通过 form 关联表外批量表单。 *}
+        <form x-if="canDelete" id="roles-bulk-form" data-write method="post" action="/admin/roles/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+            {{csrfField()}}
+            <div data-write-result hidden></div>
+            {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
+            <div x-if="len(.Rows) > 0" x-bulk-bar>
+                <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="roleConfirmDel|确认删除？" danger></button>
+            </div>
+        </form>
+        <table x-table check-form="roles-bulk-form" class="data-table" :selectable="canDelete" :actions="hasActions" t:actionsLabel="roleColActions|操作">
 <template x-slot="head">
     <th t="roleColCode">编码</th>
     <th t="roleColName">名称</th>
@@ -61,7 +58,7 @@
                     <div x-empty>
                         <p class="empty-title" t="roleEmptyTitle">还没有角色</p>
                         <div x-if="canCreate" class="empty-actions">
-                            <button x-drawer-trigger type="button" class="btn btn-primary"
+                            <button x-drawer-trigger class="btn btn-primary"
                                     :src='route("admin.system.rolesNew")'
                                     t:title="roleActCreate|新建角色">＋ <span t="roleActCreate">新建角色</span></button>
                         </div>
@@ -69,11 +66,11 @@
                 </td></tr>
                 {{else}}
                 <tr x-for="r in .Rows" data-filter-text="{{r.RoleCode}} {{r.RoleName}} {{r.Remark}}">
-                <td x-row-check :value='r.ID'></td>
+                <td x-row-check form="roles-bulk-form" :value='r.ID'></td>
                 <td class="text-mute" t:data-label="roleColCode|编码">{{r.RoleCode}}{{if r.IsSystem == 1}} <span x-badge tone="mute" t="roleBadgeSystem">系统</span>{{end}}</td>
                 <td t:data-label="roleColName|名称">
                     {{if canUpdate}}
-                    <button x-drawer-trigger type="button" class="row-title-link"
+                    <button x-drawer-trigger class="row-title-link"
                             :src='route("admin.system.rolesEdit", "id", r.ID)'
                             :title='t("roleEditNamed", "编辑角色：{name}", map("name", r.RoleName))'>{{r.RoleName}}</button>
                     {{else}}
@@ -85,11 +82,11 @@
                 <td class="col-fill" t:data-label="roleColRemark|备注">{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td x-row-actions>
                     {* 权限分配按需读取 Jet 树片段，不为每行预渲染整棵权限树。 *}
-                    <button x-if="canMenuList" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    <button x-drawer-trigger class="btn btn-sm btn-ghost"
                             :src='queryURL("/admin/roles/permissions/drawer", "role_id", r.ID)'
                             :title='t("rolePermitNamed", "权限分配：{name}", map("name", r.RoleName))'
                             t="roleActionPerms">权限分配</button>
-                    <button x-if="canUpdate" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    <button x-drawer-trigger class="btn btn-sm btn-ghost"
                             :src='route("admin.system.rolesEdit", "id", r.ID)'
                             :title='t("roleEditNamed", "编辑角色：{name}", map("name", r.RoleName))'
                             t="roleActionEdit">编辑</button>
@@ -98,7 +95,6 @@
                 </tr>
                 {{end}}
         </table>
-        {{if canDelete}}</form>{{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>
 

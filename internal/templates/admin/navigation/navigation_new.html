@@ -19,7 +19,7 @@
         </div>
     </header>
 
-    <form x-write method="post" id="nav-new-form" action="/api/navigation/create" :next='backURL' :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="navAdd|添加" :allowed="true">
+    <form x-write method="post" id="nav-new-form" action="/api/navigation/create" :next='backURL' :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="navAdd|添加">
         <h2 t="navAddHeading">添加菜单项</h2>
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="kind" :value="kind">

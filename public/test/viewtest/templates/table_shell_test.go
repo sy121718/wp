@@ -103,6 +103,7 @@ const items = [itemVisible, itemHidden, itemDisabled];
 const form = {
   tagName: 'FORM',
   id: 'dyn-form',
+  elements: [checkAll, ...items],
   querySelector: sel => sel === '[data-check-all]' ? checkAll : (sel === '[data-bulk-bar]' ? bar : (sel === '[data-bulk-count]' ? countEl : null)),
   querySelectorAll: sel => sel === '[data-check-item]' ? items : [],
 };

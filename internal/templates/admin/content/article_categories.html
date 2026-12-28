@@ -10,7 +10,6 @@
 {{keyword := .Keyword}}
 {{siteID := .SiteID}}
 {{clearFilterURL := queryURL("/admin/article-categories", "projectId", projectID, "siteId", siteID)}}
-{{canCreate := canAccess("/api/content/create", "POST")}}
 {{canUpdate := canAccess("/api/content/update", "POST")}}
 {{canDelete := canAccess("/api/content/delete", "POST")}}
 {{canBulk := canDelete}}
@@ -39,21 +38,20 @@
     <section x-list-card>
     <template x-slot="actions">
         <a class="btn btn-sm" href="{{ queryURL(route("admin.content.index"), "projectId", projectID) }}" t="artBackToList">← 返回列表</a>
-        <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+        <button x-drawer-trigger class="btn btn-sm btn-ghost"
                 :src="newDrawerURL"
                 t:title="artCatNewBtn|新建分类">＋ <span t="artCatNewBtn">新建分类</span></button>
     </template>
-        {{if canDelete}}
-        <form data-write method="post" action="/admin/article-categories/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-        {{csrfField()}}
-        <input type="hidden" name="projectId" :value="projectID">
-        <div data-write-result hidden></div>
-        <p class="form-hint" data-write-status role="status" hidden></p>
-        <div x-if="len(rows) > 0" x-bulk-bar>
-            <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="artCatDelCf|删除选中的文章分类？未同时选中的下级分类不会受影响，其上级分类会被保留。" t="uiBulkDelete">批量删除</button>
-        </div>
-        {{end}}
-        <table x-table class="data-table" :selectable='canBulk' :actions="hasActions" t:actionsLabel="artsColActions|操作" t:ariaLabel="artCatHeading|文章分类">
+        <form x-if="canDelete" id="article-categories-bulk-form" data-write method="post" action="/admin/article-categories/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+            {{csrfField()}}
+            <input type="hidden" name="projectId" :value="projectID">
+            <div data-write-result hidden></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div x-if="len(rows) > 0" x-bulk-bar>
+                <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="artCatDelCf|删除选中的文章分类？未同时选中的下级分类不会受影响，其上级分类会被保留。" t="uiBulkDelete">批量删除</button>
+            </div>
+        </form>
+        <table x-table check-form="article-categories-bulk-form" class="data-table" :selectable='canBulk' :actions="hasActions" t:actionsLabel="artsColActions|操作" t:ariaLabel="artCatHeading|文章分类">
             <template x-slot="head">
                 <th t="artCatColName">分类名称</th>
                 <th t="artCatColParent">上级分类</th>
@@ -66,7 +64,7 @@
                 <tr x-empty-row t:title="artCatEmpty|还没有文章分类，点右上角新建分类。"></tr>
                 {{else}}
                 <tr x-for="r in rows">
-                    <td x-row-check :value='r.ID'></td>
+                    <td x-row-check form="article-categories-bulk-form" :value='r.ID'></td>
                     <td>
                         <span class="tree-cell-label" :data-depth="r.Depth"><strong>{{r.Title}}</strong></span>
                         <div x-if='r.Description != ""' class="text-mute text-sm">{{r.Description}}</div>
@@ -89,9 +87,6 @@
                 </tr>
                 {{end}}
         </table>
-        {{if canDelete}}
-        </form>
-        {{end}}
     </section>
 
     {{if len(rows) > 0}}

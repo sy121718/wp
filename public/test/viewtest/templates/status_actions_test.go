@@ -8,6 +8,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/view"
 )
 
 func statusActionPages(t *testing.T, write bool) map[string]string {
@@ -73,7 +74,13 @@ func TestInventoryDispatchActions(t *testing.T) {
 				status = "received"
 			}
 			out := assertGroupDPage(t, "inventory/"+tc.page+".html", groupDData(map[string]any{
-				"canAccess":       func(path string, m ...string) bool { return write || !strings.HasPrefix(path, "/api/") },
+				"canAccess": func(path string, m ...string) bool { return write || !strings.HasPrefix(path, "/api/") },
+				"resource": func(u, method string) *view.Resource {
+					if !write && strings.HasPrefix(u, "/admin/inventory"+tc.action+"?") {
+						return nil
+					}
+					return &view.Resource{URL: u, Title: u}
+				},
 				"SelectedProject": "p1", "Status": "", "Keyword": "", "WarehouseID": "", "Warehouses": []inventorydto.OutboundOptionResp{}, "StatusOptions": []inventorydto.OutboundOptionResp{},
 				"Pagination": pagination.NewPage(2, 1, 20), "req_path": "/admin/inventory",
 				"List": []inventorydto.OutboundOrderResp{{ID: "new", Status: "pending", CanShip: !tc.inbound, CanReceive: tc.inbound}, {ID: "done", Status: status}},

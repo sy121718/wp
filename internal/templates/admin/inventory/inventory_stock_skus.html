@@ -34,33 +34,24 @@
             <p x-if='filterProduct != ""' class="hint">{{ t("invProdFilterOn", "已按商品筛选") }}：<code>{{filterProduct}}</code></p>
     </section>
 
-    {{canStockCreate := canAccess("/api/inventory/stock/ensure", "POST")}}
     {{canStockChange := canAccess("/api/inventory/stock/change", "POST")}}
-    {{canTransferCreate := canAccess("/api/inventory/transfer/create", "POST")}}
     {{canListStock := canAccess("/api/inventory/stock/list", "GET")}}
     {{hasActions := canStockChange}}
     <section x-list-card>
             <template x-slot="actions">
-                <button x-if="canStockCreate" x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-primary"
+                <button x-drawer-trigger size="wide" class="btn btn-sm btn-primary"
                         :src='queryURL("/admin/inventory/skus/new", "project", selectedProject)'
                         t:title="skuCreate|新建仓库 SKU">＋ <span t="skuCreate">新建仓库 SKU</span></button>
-                {{if canStockChange}}
-                <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
-                        :src='filterWarehouse ? queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "in", "warehouseId", filterWarehouse) : queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "in")'
-                        t:title="invActIn|入库" t="invActIn">入库</button>
-                <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
-                        :src='filterWarehouse ? queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "out", "warehouseId", filterWarehouse) : queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "out")'
-                        t:title="invActOut|出库" t="invActOut">出库</button>
-                <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
-                        :src='filterWarehouse ? queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "adjust", "warehouseId", filterWarehouse) : queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "adjust")'
-                        t:title="invActAdjust|盘点调整" t="invActAdjust">盘点调整</button>
-                {{end}}
-                <button x-if="canTransferCreate" x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
-                        :src='queryURL("/admin/inventory/transfers/new", "projectId", selectedProject)'
-                        t:title="invTrCreate|发起调拨单" t="invTrCreate">发起调拨单</button>
-                <button x-if="canStockChange" x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
-                        :src='queryURL("/admin/inventory/skus/batch-import/new", "project", selectedProject)'
-                        t:title="impTitle|Excel 批量更新库存" t="impTitle">Excel 批量更新库存</button>
+                <button x-drawer-trigger size="wide" class="btn btn-sm btn-ghost"
+                        :src='filterWarehouse ? queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "in", "warehouseId", filterWarehouse) : queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "in")' t="invActIn">入库</button>
+                <button x-drawer-trigger size="wide" class="btn btn-sm btn-ghost"
+                        :src='filterWarehouse ? queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "out", "warehouseId", filterWarehouse) : queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "out")' t="invActOut">出库</button>
+                <button x-drawer-trigger size="wide" class="btn btn-sm btn-ghost"
+                        :src='filterWarehouse ? queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "adjust", "warehouseId", filterWarehouse) : queryURL("/admin/inventory/adjust", "project", selectedProject, "direction", "adjust")' t="invActAdjust">盘点调整</button>
+                <button x-drawer-trigger size="wide" class="btn btn-sm btn-ghost"
+                        :src='queryURL("/admin/inventory/transfers/new", "projectId", selectedProject)' t="invTrCreate">发起调拨单</button>
+                <button x-drawer-trigger size="wide" class="btn btn-sm btn-ghost"
+                        :src='queryURL("/admin/inventory/skus/batch-import/new", "project", selectedProject)' t="impTitle">Excel 批量更新库存</button>
                 <a x-if="canListStock" class="btn btn-sm btn-ghost"
                    :href='queryURL("/admin/inventory/reconcile", "project", selectedProject)'
                    t="recTitle">批次对账巡检</a>
@@ -89,25 +80,22 @@
             {{yield exportColumn(name="updatedAt", label=t("skuColUpdatedAt", "更新时间"))}}
         {{end}}
         {{end}}
-        {{if canStockChange}}
-        <form data-write method="post" :action='withQuery("/admin/inventory/skus/bulk-alert-threshold", .ListQuery)'
+        <form x-if="canStockChange" id="stock-skus-bulk-form" data-write method="post" :action='withQuery("/admin/inventory/skus/bulk-alert-threshold", .ListQuery)'
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-        {{csrfField()}}
-        <input type="hidden" name="projectId" :value="selectedProject">
-        <div x-if="len(rows) > 0" x-bulk-bar>
-            <input x-field filter sr-only t:label="invColAlert|预警阈值" class="form-input" id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" t:aria-label="invColAlert|预警阈值">
-            <button x-bulk-btn type="submit" class="btn btn-sm btn-primary" t="skuBulkAlert">批量设置预警</button>
-            <button type="button" class="btn btn-sm"
-                    x-drawer-trigger size="wide"
-                    t:title="skuBulkAdjust|批量库存变动"
-                    data-batch-adjust-trigger
-                    :data-batch-adjust-base='queryURL("/admin/inventory/adjust/batch", "project", selectedProject)'
-                    :src='queryURL("/admin/inventory/adjust/batch", "project", selectedProject)'
-                    t="skuBulkAdjust">批量库存变动</button>
-        </div>
-        {{end}}
-
-        <table x-table class="data-table data-table-wide" :selectable="canStockChange" :actions="hasActions">
+            {{csrfField()}}
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <div x-if="len(rows) > 0" x-bulk-bar>
+                <input x-field filter sr-only t:label="invColAlert|预警阈值" class="form-input" id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" t:aria-label="invColAlert|预警阈值">
+                <button x-bulk-btn type="submit" class="btn btn-sm btn-primary" t="skuBulkAlert">批量设置预警</button>
+                <button x-drawer-trigger size="wide"
+                        data-bulk-drawer="ids" disabled
+                        :src='queryURL("/admin/inventory/adjust/batch", "project", selectedProject)'
+                        t="skuBulkAdjust">批量库存变动</button>
+            </div>
+            <div data-write-result hidden></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+        </form>
+        <table x-table check-form="stock-skus-bulk-form" class="data-table data-table-wide" :selectable="canStockChange" :actions="hasActions">
             <template x-slot="head">
                 <th t="skuColItem">货品</th>
                 <th t="skuColWarehouse">仓库</th>
@@ -122,7 +110,7 @@
             <tr x-empty-row t:title="skuEmptyHeading|这个仓里还没有货"></tr>
             {{else}}
             <tr x-for="r in rows">
-                <td x-row-check :value="r.ID"></td>
+                <td x-row-check form="stock-skus-bulk-form" :value="r.ID"></td>
                 <td t:data-label="skuColItem|货品">
                     <div class="cell-stack">
                         <img x-if="r.ImageURL" class="cell-thumb" :src="r.ImageURL" alt="" loading="lazy">
@@ -149,7 +137,7 @@
                             {{if i > 0}}{{tip = tip + "\n"}}{{end}}
                             {{tip = tip + sprintf("%s · %v/%v · %s", tb.BatchNo, tb.RemainingQuantity, tb.InitialQuantity, date(tb.ReceivedAt))}}
                         {{end}}
-                        <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                        <button x-drawer-trigger size="wide" class="btn btn-sm btn-ghost"
                                 :src='queryURL("/admin/inventory/batches/drawer", "project", selectedProject, "stockId", r.ID)'
                                 t:title="batDrawerTtl|批次库存详情">
                             <span class="cell-stack" :title="tip">
@@ -163,7 +151,7 @@
                             </span>
                         </button>
                     {{else}}
-                        <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                        <button x-drawer-trigger size="wide" class="btn btn-sm btn-ghost"
                                 :src='queryURL("/admin/inventory/batches/drawer", "project", selectedProject, "stockId", r.ID)'
                                 t:title="batDrawerTtl|批次库存详情">
                             <span x-badge tone="mute" t="batNoActive">暂无可用批次</span>
@@ -190,26 +178,17 @@
                     {{else}}<span x-badge tone="success" t="invStatusActive">启用中</span>{{end}}
                 </td>
                 <td x-row-actions>
-                    {{if canStockChange}}
-                    <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
-                            :src='queryURL("/admin/inventory/skus/edit", "project", selectedProject, "id", r.ID, "warehouseId", r.WarehouseID, "sku", r.SKUCode)'
-                            t:title="uiActionEdit|编辑" t="uiActionEdit">编辑</button>
-                    <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
-                            :src='queryURL("/admin/inventory/cost-reval/new", "projectId", selectedProject, "warehouseId", r.WarehouseID, "skuCode", r.SKUCode)'
-                            t:title="revalTitle|成本重估" t="revalTitle">成本重估</button>
+                    <button x-drawer-trigger size="wide" class="btn btn-sm btn-ghost"
+                            :src='queryURL("/admin/inventory/skus/edit", "project", selectedProject, "id", r.ID, "warehouseId", r.WarehouseID, "sku", r.SKUCode)' t="uiActionEdit">编辑</button>
+                    <button x-drawer-trigger size="wide" class="btn btn-sm btn-ghost"
+                            :src='queryURL("/admin/inventory/cost-reval/new", "projectId", selectedProject, "warehouseId", r.WarehouseID, "skuCode", r.SKUCode)' t="revalTitle">成本重估</button>
                     <button x-if='r.NextStatus != ""' type="submit" form="sk-toggle-{{r.ID}}" class="btn btn-sm">
                         {{if r.NextStatus == "active"}}{{t("skuEnable", "启用")}}{{else}}{{t("skuDisable", "停用")}}{{end}}
                     </button>
-                    {{end}}
-                                </td>
+                </td>
             </tr>
             {{end}}
         </table>
-        {{if canStockChange}}
-        <div data-write-result hidden></div>
-        <p class="form-hint" data-write-status role="status" hidden></p>
-        </form>
-        {{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
 
         {{if canStockChange}}

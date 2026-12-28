@@ -25,7 +25,7 @@
             <td t:data-label="purColOperator|操作人">{{textOr(r.OperatorName, "—")}}</td>
             <td t:data-label="retCreatedAt|退货时间">{{r.CreateTime}}</td>
             <td t:data-label="uiColActions|操作">
-                <button x-if="retID" x-drawer-trigger type="button" class="btn btn-sm btn-ghost" size="wide"
+                <button x-if="retID" x-drawer-trigger class="btn btn-sm btn-ghost" size="wide"
                         :src='queryURL("/admin/purchases/returns/detail", "project", selectedProject, "id", retID)'
                         t:title="retDetail|退货详情" t="retView">查看详情</button>
             </td>

@@ -1,0 +1,16 @@
+{{block transferActions(actions, args, compact=false)}}
+{{primary := compact ? "btn btn-sm btn-primary" : "btn btn-primary"}}
+{{danger := compact ? "btn btn-sm btn-danger" : "btn btn-danger"}}
+<button x-drawer-trigger x-if='actions.CanReview' :class="primary" size="wide"
+        :src='queryURL("/admin/inventory/transfers/action/approve", args)'
+        t:label="invTrApprove|同意"></button>
+<button x-drawer-trigger x-if='actions.CanReview' :class="danger" size="wide"
+        :src='queryURL("/admin/inventory/transfers/action/reject", args)'
+        t:label="invTrReject|驳回"></button>
+<button x-drawer-trigger x-if='actions.CanShip' :class="primary" size="wide"
+        :src='queryURL("/admin/inventory/transfers/action/ship", args)'
+        t:label="invTrShip|出货"></button>
+<button x-drawer-trigger x-if='actions.CanReceive' :class="primary" size="wide"
+        :src='queryURL("/admin/inventory/transfers/action/receive", args)'
+        t:label="invTrReceive|签收"></button>
+{{end}}

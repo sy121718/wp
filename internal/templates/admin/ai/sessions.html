@@ -4,7 +4,7 @@
    模型供应商在 /admin/ai/providers，用量概览在 /admin/ai/overview；
    会话详情（短实体 + 事件流）走独立只读页，列表标题链接到该页并带回当前筛选。
 
-   数据：Rows / Total / Pagination / Filter / FilterOptions / CanViewSessions；
+   数据：Rows / Total / Pagination / Filter / FilterOptions；
    MineOnly 版本供 /admin/my/ai-sessions 复用，创建人筛选由服务端固定。
 
    列表只读，写动作的结论由提示页渲染。 *}
@@ -12,9 +12,9 @@
 {{block topbarTitle()}}{{if .MineOnly}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("aiSessionTitle", "AI 会话")}}{{end}}{{end}}
 {{block body()}}
 
-{{canViewSessions := .CanViewSessions}}
 {{f := .Filter}}
 {{mineOnly := .MineOnly ?? false}}
+{{canViewSessions := mineOnly || canAccess("/admin/ai/sessions")}}
 {{sessionsAction := textOr(.SessionsAction, "/admin/ai/sessions")}}
 {{detailPath := mineOnly ? "/admin/my/ai-sessions/detail" : "/admin/ai/sessions/detail"}}
 <div class="stack">

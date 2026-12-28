@@ -300,72 +300,13 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="productId" :value="p.ID">
+            {{yield productVariantRows(p=p, canVariantSave=canVariantSave, canUpdate=canUpdate, hasVariantActions=hasVariantActions, variantCols=variantCols)}}
+        </form>
         {{else}}
         <div data-variant-readonly>
+            {{yield productVariantRows(p=p, canVariantSave=canVariantSave, canUpdate=canUpdate, hasVariantActions=hasVariantActions, variantCols=variantCols)}}
+        </div>
         {{end}}
-            <div class="table-wrap table-scroll" tabindex="0" role="region" t:aria-label="pVarsAria|商品变体">
-                <table class="data-table data-table-wide">
-                    <thead>
-                        <tr>
-                            <th t="pVarNameCol">变体</th>
-                            <th>SKU</th>
-                            <th t="pPrice">折扣价</th>
-                            <th t="pComparePrice">售价</th>
-                            <th t="pCostPrice">成本价</th>
-                            <th t="ovColAvail">可用库存</th>
-                            <th t="pOn">启用</th>
-                            <th x-if="hasVariantActions" class="col-actions" t="pActions">操作</th>
-                        </tr>
-                    </thead>
-                    <tbody data-variant-list>
-                    <tr x-if="len(p.Variants) == 0" data-variant-empty><td colspan="{{variantCols}}" class="text-mute text-sm" t="pVarsEmpty">这个商品还没有变体。</td></tr>
-                    {{range _, v := p.Variants}}
-                    <tr data-variant-row data-variant-id="{{v.ID}}" data-option-values="{{if len(v.OptionValues) > 0}}{{"" + v.OptionValues}}{{else}}{}{{end}}">
-                        <td t:data-label="pVarNameCol|变体">
-                            <div class="variant-cell-main">
-                                {{if v.Image != ""}}<img class="variant-thumb" src="{{ safeImgSrc(v.Image) }}" :alt="v.SKUCode" loading="lazy">{{else}}<span class="variant-thumb variant-thumb--empty" aria-hidden="true"></span>{{end}}
-                                <span class="variant-cell-name" :data-product-spec="v.ID"></span>
-                            </div>
-                        </td>
-                        <td data-label="SKU"><input type="text" class="form-input" data-variant-sku :value="v.SKUCode" t:aria-label="pVarSkuLabel|SKU 编码（可编辑）" :disabled="!canVariantSave"></td>
-                        <td t:data-label="pPrice|折扣价">
-                            <input type="number" class="form-input variant-num-input" data-variant-price step="0.01" min="0" :value="v.Price" t:aria-label="pPrice|折扣价" :disabled="!canVariantSave">
-                            {{if v.BelowCost}} <span x-badge tone="danger" t="pBelowCost">低于成本</span>{{end}}
-                        </td>
-                        <td t:data-label="pComparePrice|售价">
-                            <input type="number" class="form-input variant-num-input" data-variant-compare step="0.01" min="0" :value='v.ComparePrice ?? ""' placeholder="—" t:aria-label="pComparePrice|售价" :disabled="!canVariantSave">
-                        </td>
-                        <td t:data-label="pCostPrice|成本价">{{textOr(amount(v.CostPrice), "—")}}</td>
-                        <td t:data-label="ovColAvail|可用库存">
-                            {{if len(v.SKULines) == 0}}
-                            <span class="text-mute" t="pStockUnlim">不限</span>
-                            {{else}}
-                            <span>{{v.Available}}</span>
-                            <span x-if="v.StockLimit" class="text-sm text-mute">/ {{v.WarehouseAvailable}}</span>
-                            {{end}}
-                        </td>
-                        <td t:data-label="pOn|启用">
-                            {{if canUpdate}}
-                            <button type="submit" form="variant-toggle-{{v.ID}}"
-                                    :class='classList("btn btn-sm variant-status-btn", v.Enabled ? "is-on" : "is-off")'
-                                    title="{{if v.NextEnabled == "1"}}{{ t("pClickEnable", "点击启用") }}{{else}}{{ t("pClickDisable", "点击停用") }}{{end}}">
-                                {{if v.Enabled}}{{ t("pVarOn", "启用") }}{{else}}{{ t("pVarOff", "停用") }}{{end}}
-                            </button>
-                            {{else}}
-                            {{if v.Enabled}}<span x-badge tone="success" t="pVarOn">启用</span>{{else}}<span x-badge tone="mute" t="pVarOff">停用</span>{{end}}
-                            {{end}}
-                        </td>
-                        <td x-if="hasVariantActions" class="col-actions">
-                            <button x-if="canUpdate" type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-edit-{{v.ID}}" t:data-drawer-title="pVarEditTitle|编辑变体" t="uiActionEdit">编辑</button>
-                            <button x-if="canUpdate" type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-bind-{{v.ID}}" data-drawer-size="wide" t:data-drawer-title="pBindSkuTitle|绑定仓库 SKU" t="pBindSkuBtn">绑定 SKU</button>
-                            <button x-if="canVariantSave" type="button" class="btn btn-sm btn-danger" data-variant-remove t="pVarRemove">移除</button>
-                        </td>
-                    </tr>
-                    {{end}}
-                    </tbody>
-                </table>
-            </div>
-        {{if canVariantSave}}</form>{{else}}</div>{{end}}
 
         
         <template data-variant-row-tpl>
@@ -476,7 +417,7 @@
     </section>
 
     <template x-if="canVariantCreate" id="tpl-variant-create-{{p.ID}}">
-        <form x-drawer method="post" id="variant-create-form" action="/api/product/variant/create" :reload='false' close="[data-drawer]" dirtyGuard t:saveLabel="pVarAdd|新增变体" t:cancelLabel="uiActCancel|取消" :allowed='canVariantCreate'>
+        <form x-drawer method="post" id="variant-create-form" action="/api/product/variant/create" :reload='false' close="[data-drawer]" dirtyGuard t:saveLabel="pVarAdd|新增变体" t:cancelLabel="uiActCancel|取消">
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="productId" :value="p.ID">
             <input type="text" class="form-input" name="skuCode" t:placeholder="pVarSkuPh|SKU 编码（留空自动生成）">
@@ -498,7 +439,7 @@
         <p data-write-status role="status" hidden></p>
     </form>
     <template id="tpl-variant-bind-{{v.ID}}">
-        <form x-drawer method="post" :id='sprintf("variant-bind-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消" :allowed='canUpdate'>
+        <form x-drawer method="post" :id='sprintf("variant-bind-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消">
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="v.ID">
             {{managesStock := len(v.SKULines) > 0}}
@@ -544,7 +485,7 @@
         </form>
     </template>
     <template id="tpl-variant-edit-{{v.ID}}">
-        <form x-drawer method="post" :id='sprintf("variant-edit-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消" :allowed='canUpdate'>
+        <form x-drawer method="post" :id='sprintf("variant-edit-form-%s", v.ID)' action="/admin/products/variants/update" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消">
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="v.ID">
             <div class="form-field">
@@ -582,7 +523,7 @@
     </template>
     {{end}}
     <template id="tpl-variant-bulkprice-{{p.ID}}">
-        <form x-drawer method="post" id="variant-bulkprice-form" action="/admin/products/variants/bulk-price" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消" :allowed='canUpdate'>
+        <form x-drawer method="post" id="variant-bulkprice-form" action="/admin/products/variants/bulk-price" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消">
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="productId" :value="p.ID">
             <div class="form-field">
@@ -606,7 +547,7 @@
     </template>
 
     <template id="tpl-variant-synth-{{p.ID}}">
-        <form x-drawer method="post" id="variant-synth-form" action="/admin/products/variants/synthesize" reload close="[data-drawer]" dirtyGuard t:saveLabel="pSynthSubmit|导入为变体" t:cancelLabel="uiActCancel|取消" :allowed='canUpdate'>
+        <form x-drawer method="post" id="variant-synth-form" action="/admin/products/variants/synthesize" reload close="[data-drawer]" dirtyGuard t:saveLabel="pSynthSubmit|导入为变体" t:cancelLabel="uiActCancel|取消">
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="productId" :value="p.ID">
             <input x-field t:label="pSynthAttr|属性名" class="form-input" id="synth-attr" type="text" name="attributeName" t:value="pSynthAttrDef|SKU" autocomplete="off" maxlength="40">
@@ -670,4 +611,69 @@
     </div>
 </dialog>
 <script type="application/json" id="product-display-data">{{writeJson(p)}}</script>
+{{end}}
+
+{{block productVariantRows(p, canVariantSave, canUpdate, hasVariantActions, variantCols)}}
+<div class="table-wrap table-scroll" tabindex="0" role="region" t:aria-label="pVarsAria|商品变体">
+    <table class="data-table data-table-wide">
+        <thead>
+            <tr>
+                <th t="pVarNameCol">变体</th>
+                <th>SKU</th>
+                <th t="pPrice">折扣价</th>
+                <th t="pComparePrice">售价</th>
+                <th t="pCostPrice">成本价</th>
+                <th t="ovColAvail">可用库存</th>
+                <th t="pOn">启用</th>
+                <th x-if="hasVariantActions" class="col-actions" t="pActions">操作</th>
+            </tr>
+        </thead>
+        <tbody data-variant-list>
+        <tr x-if="len(p.Variants) == 0" data-variant-empty><td colspan="{{variantCols}}" class="text-mute text-sm" t="pVarsEmpty">这个商品还没有变体。</td></tr>
+        {{range _, v := p.Variants}}
+        <tr data-variant-row data-variant-id="{{v.ID}}" data-option-values="{{if len(v.OptionValues) > 0}}{{"" + v.OptionValues}}{{else}}{}{{end}}">
+            <td t:data-label="pVarNameCol|变体">
+                <div class="variant-cell-main">
+                    {{if v.Image != ""}}<img class="variant-thumb" src="{{ safeImgSrc(v.Image) }}" :alt="v.SKUCode" loading="lazy">{{else}}<span class="variant-thumb variant-thumb--empty" aria-hidden="true"></span>{{end}}
+                    <span class="variant-cell-name" :data-product-spec="v.ID"></span>
+                </div>
+            </td>
+            <td data-label="SKU"><input type="text" class="form-input" data-variant-sku :value="v.SKUCode" t:aria-label="pVarSkuLabel|SKU 编码（可编辑）" :disabled="!canVariantSave"></td>
+            <td t:data-label="pPrice|折扣价">
+                <input type="number" class="form-input variant-num-input" data-variant-price step="0.01" min="0" :value="v.Price" t:aria-label="pPrice|折扣价" :disabled="!canVariantSave">
+                {{if v.BelowCost}} <span x-badge tone="danger" t="pBelowCost">低于成本</span>{{end}}
+            </td>
+            <td t:data-label="pComparePrice|售价">
+                <input type="number" class="form-input variant-num-input" data-variant-compare step="0.01" min="0" :value='v.ComparePrice ?? ""' placeholder="—" t:aria-label="pComparePrice|售价" :disabled="!canVariantSave">
+            </td>
+            <td t:data-label="pCostPrice|成本价">{{textOr(amount(v.CostPrice), "—")}}</td>
+            <td t:data-label="ovColAvail|可用库存">
+                {{if len(v.SKULines) == 0}}
+                <span class="text-mute" t="pStockUnlim">不限</span>
+                {{else}}
+                <span>{{v.Available}}</span>
+                <span x-if="v.StockLimit" class="text-sm text-mute">/ {{v.WarehouseAvailable}}</span>
+                {{end}}
+            </td>
+            <td t:data-label="pOn|启用">
+                {{if canUpdate}}
+                <button type="submit" form="variant-toggle-{{v.ID}}"
+                        :class='classList("btn btn-sm variant-status-btn", v.Enabled ? "is-on" : "is-off")'
+                        title="{{if v.NextEnabled == "1"}}{{ t("pClickEnable", "点击启用") }}{{else}}{{ t("pClickDisable", "点击停用") }}{{end}}">
+                    {{if v.Enabled}}{{ t("pVarOn", "启用") }}{{else}}{{ t("pVarOff", "停用") }}{{end}}
+                </button>
+                {{else}}
+                {{if v.Enabled}}<span x-badge tone="success" t="pVarOn">启用</span>{{else}}<span x-badge tone="mute" t="pVarOff">停用</span>{{end}}
+                {{end}}
+            </td>
+            <td x-if="hasVariantActions" class="col-actions">
+                <button x-if="canUpdate" type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-edit-{{v.ID}}" t:data-drawer-title="pVarEditTitle|编辑变体" t="uiActionEdit">编辑</button>
+                <button x-if="canUpdate" type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-bind-{{v.ID}}" data-drawer-size="wide" t:data-drawer-title="pBindSkuTitle|绑定仓库 SKU" t="pBindSkuBtn">绑定 SKU</button>
+                <button x-if="canVariantSave" type="button" class="btn btn-sm btn-danger" data-variant-remove t="pVarRemove">移除</button>
+            </td>
+        </tr>
+        {{end}}
+        </tbody>
+    </table>
+</div>
 {{end}}

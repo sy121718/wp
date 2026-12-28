@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func openTablePage(t *testing.T, body string) *browser.Session {
@@ -28,6 +29,10 @@ func openTablePage(t *testing.T, body string) *browser.Session {
 
 func TestMenuTreeTableBrowser(t *testing.T) {
 	s := openTablePage(t, menuTreeFixture(t))
+	// 树表在首屏扫描后按需加载。等待控件绑定，不能仅凭 body 已出现就点击。
+	if err := s.WaitFor(`document.querySelector('[data-tree-table]')?.dataset.wbuiTreeTable === '1'`, 5*time.Second); err != nil {
+		t.Fatalf("树表未初始化 %v，浏览器问题 %v", err, s.Issues())
+	}
 	issue, err := browser.Eval[string](s, `(()=>{
  const row=document.querySelector('[data-tree-id="m2"]'),toggle=document.querySelector('[data-tree-toggle]');
  const item=row.querySelector('[data-check-item]'),ids=()=>new FormData(item.form).getAll('ids');

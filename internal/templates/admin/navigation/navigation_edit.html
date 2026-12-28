@@ -45,7 +45,7 @@
 <div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
 {{end}}
 
-    <form x-write method="post" id="nav-edit-form" :action='updateAction' reload :inert="(.L10n.Localized ?? false)" :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="navSave|保存" :allowed="true">
+    <form x-write method="post" id="nav-edit-form" :action='updateAction' reload :inert="(.L10n.Localized ?? false)" :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="navSave|保存">
         <h2 t="navEditHeading">编辑菜单项</h2>
         <input type="hidden" name="projectId" :value="f.ProjectID">
         <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
@@ -73,7 +73,7 @@
 
     <section x-if=".PanelAvail" class="card card-body">
         <h2 t="navPanelLabel">悬浮面板（超级菜单）</h2>
-        <form x-write method="post" id="nav-edit-panel-form" :action='queryURL("/admin/navigations/panel", "project", f.ProjectID, "kind", f.Kind, "menu", f.ID)' reload bare t:saveLabel="navPanelSave|保存面板" :allowed="true">
+        <form x-write method="post" id="nav-edit-panel-form" :action='queryURL("/admin/navigations/panel", "project", f.ProjectID, "kind", f.Kind, "menu", f.ID)' reload bare t:saveLabel="navPanelSave|保存面板">
             <input type="hidden" name="projectId" :value="f.ProjectID">
             <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
             <input type="hidden" name="kind" :value="f.Kind">

@@ -67,7 +67,7 @@
     </section>
 
     <template x-if="canSaveSpace && .VectorAvailable && .Providers" id="tpl-kb-space-new">
-        <form x-write method="post" id="kb-space-form" action="/admin/knowledge/spaces/save" reload bare t:saveLabel="kbSave|保存" :allowed='canSaveSpace'>
+        <form x-write method="post" id="kb-space-form" action="/admin/knowledge/spaces/save" reload bare t:saveLabel="kbSave|保存">
             <input type="hidden" name="project" :value="sel">
             <div class="form-grid">
                 <input x-field t:label="kbSpaceKey|空间键" class="form-input" id="kb-space-key" name="space_key" maxlength="80" required>

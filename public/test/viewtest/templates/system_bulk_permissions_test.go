@@ -31,9 +31,10 @@ func TestSystemBulkDeletePermissionOwnsWholeForm(t *testing.T) {
 					}
 				}
 				if allowed {
-					_, body := findFormByAction(t, out, path+"/bulk-delete")
-					if !strings.Contains(body, "<table") || !strings.Contains(body, `name="ids"`) {
-						t.Fatal("勾选字段与表格必须同属批量表单")
+					attrs, body := findFormByAction(t, out, path+"/bulk-delete")
+					id := tc.page + "-bulk-form"
+					if strings.Contains(body, "<table") || !strings.Contains(attrs, `id="`+id+`"`) || !strings.Contains(out, `name="ids" value="7" form="`+id+`"`) || !strings.Contains(out, `data-check-all form="`+id+`"`) {
+						t.Fatal("表头全选与行勾选必须关联表外批量表单")
 					}
 				}
 			}
@@ -61,7 +62,7 @@ func TestReasonAndSkillFormsUseServiceTargets(t *testing.T) {
 	}, onlyDelete, resource)
 	_, form := findFormByID(t, html, "reasons-bulk-form")
 	attrs, _ := findFormByID(t, html, "reasons-bulk-del")
-	if strings.Contains(html, "reasons/bulk-status") || strings.Contains(html, "reason-status-") || !strings.Contains(attrs, "reasons/bulk-delete") || !strings.Contains(form, `form="reasons-bulk-del"`) || !strings.Contains(attrs, `data-write-include="reasons-bulk-form"`) || !strings.Contains(form, `name="ids"`) {
+	if strings.Contains(html, "reasons/bulk-status") || strings.Contains(html, "reason-status-") || !strings.Contains(attrs, "reasons/bulk-delete") || !strings.Contains(form, `form="reasons-bulk-del"`) || !strings.Contains(attrs, `data-write-include="reasons-bulk-form"`) || !strings.Contains(html, `name="ids" value="7" form="reasons-bulk-form"`) {
 		t.Fatalf("仅删除权限的批量表单或按钮错误：%s %s", attrs, form)
 	}
 }

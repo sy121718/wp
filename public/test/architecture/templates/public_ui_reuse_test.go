@@ -25,7 +25,7 @@ var (
 	uiAction      = regexp.MustCompile(`(?i)(?:^|[-_\s])(?:submit|save|cancel|confirm|apply|reset|checkout|buy|delete|remove|send|upload|download|add|create|edit|update|primary|secondary)(?:$|[-_\s])`)
 	uiWord        = regexp.MustCompile(`[[:alnum:]_-]+`)
 	uiField       = regexp.MustCompile(`\sx-field(?:[\s>])`)
-	uiParts       = regexp.MustCompile(`\sx-(?:bulk-btn|pagination|row-check|search|segmented|multiselect|tab)(?:[\s=>])`)
+	uiParts       = regexp.MustCompile(`\sx-(?:drawer-trigger|bulk-btn|pagination|row-check|search|segmented|multiselect|tab)(?:[\s=>])`)
 	uiTheme       = regexp.MustCompile(`\{\{\s*yield\s+themeControl\(\s*(?:className="(form-input|form-select)")?\s*\)\s*\}\}`)
 	uiNative      = regexp.MustCompile(`(?s)\{\{\s*yield\s+native(Checkbox|Radio|Select|Textarea)\((.*?)\)\s*\}\}`)
 	uiNativeClass = regexp.MustCompile(`(?:className|labelClass)\s*=\s*["']([^"']+)["']`)
@@ -303,6 +303,8 @@ func TestPublicUIReuseExamples(t *testing.T) {
 		{`const a=document.createElement('a'); a.className='local-page-num';`, 1},
 		{`const t='<button type="submit">';`, 1},
 		{`<input aria-label="名称"><textarea x-if="ok" aria-label="备注"></textarea><select data-x="v" aria-label="选择"></select>`, 3},
+		{`<button x-drawer-trigger src="/admin/items/new"></button><button x-drawer-trigger :class="primary" :src="target"></button>`, 0},
+		{`<button data-x-drawer-trigger type="submit"></button>`, 1},
 		{`<button x-if="ok" class="box-save" type="button"></button><button x-can type="submit" class="box-ok"></button>`, 2},
 		{`<button class="btn" type="submit" x-if="ok"></button><button role="tab" type="button"></button>`, 0},
 		{`<label class="checkbox"><input type="checkbox"></label><label><input aria-label="权限" type="checkbox"></label>`, 1},

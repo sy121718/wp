@@ -16,7 +16,7 @@
         </div>
     </header>
 
-    <form x-write method="post" id="detail-template-create-form" action="/api/product/detail-template/create" :cancelHref='cancelHref' t:cancelLabel="uiActCancel|取消" t:saveLabel="tplNamedNew|新建命名模板" :allowed="true">
+    <form x-write method="post" id="detail-template-create-form" action="/api/product/detail-template/create" :cancelHref='cancelHref' t:cancelLabel="uiActCancel|取消" t:saveLabel="tplNamedNew|新建命名模板">
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="productId" :value=".Product.ID">
 

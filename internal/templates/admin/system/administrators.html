@@ -27,19 +27,19 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+        <button x-drawer-trigger class="btn btn-sm btn-primary"
                 :src='route("admin.system.administratorsNew")'
                 t:title="admActionCreate|新建管理员">＋ <span t="admActionCreate">新建管理员</span></button>
     </template>
 
-        {{if canDelete}}
-        <form data-write method="post" action="/admin/administrators/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-        {{csrfField()}}
-        <div data-write-result hidden></div>
-        <div x-if="len(.Rows) > 0" x-bulk-bar>
-            <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="admConfirmDel|确认删除？" danger></button>
-        </div>{{end}}
-        <table x-table class="data-table" :selectable="canDelete" :actions="hasActions" t:actionsLabel="admColActions|操作">
+        <form x-if="canDelete" id="administrators-bulk-form" data-write method="post" action="/admin/administrators/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+            {{csrfField()}}
+            <div data-write-result hidden></div>
+            <div x-if="len(.Rows) > 0" x-bulk-bar>
+                <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="admConfirmDel|确认删除？" danger></button>
+            </div>
+        </form>
+        <table x-table check-form="administrators-bulk-form" class="data-table" :selectable="canDelete" :actions="hasActions" t:actionsLabel="admColActions|操作">
 <template x-slot="head">
     <th>ID</th>
     <th t="admColUsername">用户名</th>
@@ -54,7 +54,7 @@
                     <div x-empty>
                         <p class="empty-title" t="admEmptyTitle">还没有管理员</p>
                         <div x-if="canCreate" class="empty-actions">
-                            <button x-drawer-trigger type="button" class="btn btn-primary"
+                            <button x-drawer-trigger class="btn btn-primary"
                                     :src='route("admin.system.administratorsNew")'
                                     t:title="admActionCreate|新建管理员">＋ <span t="admActionCreate">新建管理员</span></button>
                         </div>
@@ -62,11 +62,11 @@
                 </td></tr>
                 {{else}}
                 <tr x-for="a in .Rows" data-filter-text='{{a.ID}} {{a.Username}} {{a.Name ?? ""}} {{a.Email ?? ""}} {{a.Phone ?? ""}}'>
-                <td x-row-check :value='a.ID'></td>
+                <td x-row-check form="administrators-bulk-form" :value='a.ID'></td>
                 <td class="text-mute" data-label="ID">{{a.ID}}</td>
                 <td t:data-label="admColUsername|用户名">
                     {{if canEdit}}
-                    <button x-drawer-trigger type="button" class="row-title-link"
+                    <button x-drawer-trigger class="row-title-link"
                             :src='route("admin.system.administratorsEdit", "id", a.ID)'
                             :title='t("admEditAccount", "编辑管理员：{name}", map("name", a.Username))'>{{a.Username}}</button>
                     {{else}}
@@ -83,15 +83,15 @@
                     {{else}}<span x-badge tone="mute" t="admStatusUnk">未知</span>{{end}}
                 </td>
                 <td x-row-actions>
-                    <button x-if="canRoleList" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    <button x-drawer-trigger class="btn btn-sm btn-ghost"
                             :src='queryURL("/admin/administrators/roles/drawer", "user_id", a.ID)'
                             :title='t("admGrantRole", "分配角色：{name}", map("name", a.Username))'
                             t="admRoleAction">分配角色</button>
-                    <button x-if="canMenuList" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    <button x-drawer-trigger class="btn btn-sm btn-ghost"
                             :src='queryURL("/admin/administrators/menus/drawer", "user_id", a.ID)'
                             :title='t("admGrantMenu", "资源授权：{name}", map("name", a.Username))'
                             t="admMenuAction">资源授权</button>
-                    <button x-if="canEdit" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    <button x-drawer-trigger class="btn btn-sm btn-ghost"
                             :src='route("admin.system.administratorsEdit", "id", a.ID)'
                             :title='t("admEditAccount", "编辑管理员：{name}", map("name", a.Username))'
                             t="admActionEdit">编辑</button>
@@ -100,7 +100,6 @@
                 </tr>
                 {{end}}
         </table>
-        {{if canDelete}}</form>{{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>
 

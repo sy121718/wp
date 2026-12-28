@@ -37,7 +37,7 @@
                 <button type="submit" class="btn btn-danger" t="seoDisconnect">断开连接</button>
             </form>
         </div>
-        <form x-write method="post" id="seo-google-form" action="/admin/system/google/save" reload bare t:saveLabel="uiActSave|保存" :allowed='canSaveGoogle'>
+        <form x-write method="post" id="seo-google-form" action="/admin/system/google/save" reload bare t:saveLabel="uiActSave|保存">
 
             <div class="form-grid">
                 <input x-field t:label="seoClientID|客户端 ID" class="form-input" id="seo-google-client-id" name="client_id" :value=".ClientID" maxlength="200" autocomplete="off" required>

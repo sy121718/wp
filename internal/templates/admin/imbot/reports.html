@@ -3,7 +3,6 @@
 {{block pageTitle()}}{{ t("imRptTitle", "数据汇报") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
-{{canSave := canAccess("/api/imbot/report/save", "POST")}}
 {{canDel := canAccess("/api/imbot/report/delete", "POST")}}
 {{canRun := canAccess("/api/imbot/report/run", "POST")}}
 <div class="stack">
@@ -16,7 +15,7 @@
         <div x-tab-panel panel="imbot-reports">
             <section x-list-card t:title="imRptListTit|定时汇报任务">
                 <template x-slot="actions">
-                    <button x-if='canSave && selectedProject != ""' x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                    <button x-if='selectedProject != ""' x-drawer-trigger class="btn btn-sm btn-primary"
                             :src='route("admin.imbot.reportNew", "project", selectedProject)'
                             t:title="imRptNew|新建汇报任务">＋ <span t="imRptNew">新建汇报任务</span></button>
                     <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/imbot/reports">
@@ -63,7 +62,7 @@
                         </td>
                         <td x-row-actions>
                             <button x-if="canRun" data-requires-js hidden type="submit" form="report-run-{{j.ID}}" class="btn btn-sm" t="imActRunNow">立即发送</button>
-                            <button x-if="canSave" x-drawer-trigger type="button" class="btn btn-sm"
+                            <button x-drawer-trigger
                                     :src='route("admin.imbot.reportEdit", "project", selectedProject, "id", j.ID)'
                                     t:title="imRptEdit|编辑汇报任务" t="imActEdit">编辑</button>
                             <button x-if="canDel" data-requires-js hidden type="submit" form="report-del-{{j.ID}}" class="btn btn-sm btn-danger" t="imActDel">删除</button>

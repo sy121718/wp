@@ -53,11 +53,10 @@
                 </td>
                 <td x-row-actions>
                     {{if e.CanShip}}
-                    <button x-if="canShip" x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-primary"
-                            :src='queryURL("/admin/inventory/outbound/ship-form", "projectId", selectedProject, "id", e.ID)'
-                            t:title="odShipTitle|出库发包" t="odShipTitle">出库发包</button>
+                    <button x-drawer-trigger size="wide" class="btn btn-sm btn-primary"
+                            :src='queryURL("/admin/inventory/outbound/ship-form", "projectId", selectedProject, "id", e.ID)' t="odShipTitle">出库发包</button>
                     {{else}}
-                    <button x-if="canDetail" x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                    <button x-drawer-trigger size="wide" class="btn btn-sm btn-ghost"
                             :src='queryURL("/admin/inventory/outbound/detail", "projectId", selectedProject, "id", e.ID)'
                             t:title="odDetTitle|出库单详情" t="commonDetail">详情</button>
                     {{end}}

@@ -11,6 +11,7 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{o := .Order}}
+{{purchaseArgs := queryArgs("project", selectedProject, "id", o.ID)}}
 {{canUpdatePO := canAccess("/api/inventory/purchase/update", "POST")}}
 <div class="stack purchase-page">
     <header class="page-head">
@@ -28,7 +29,7 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.purchase.purchases", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            <button x-drawer-trigger type="button" class="btn btn-ghost"
+            <button x-drawer-trigger class="btn btn-ghost"
                     :src='queryURL("/admin/inventory/purchases/assign-form", "projectId", selectedProject, "recordId", o.ID)'
                     t:title="asnTitle|分配" t="asnAction">分配</button>
         </div>
@@ -143,7 +144,7 @@
                 <input type="hidden" name="id" :value="o.ID">
                 <button type="submit" class="btn btn-primary" t="purPlace">下单</button>
             </form>
-            <button x-drawer-trigger type="button" x-if=".CanReceipt" :src='queryURL("/admin/inventory/purchases/receipt", "project", selectedProject, "id", o.ID)'
+            <button x-drawer-trigger x-if=".CanReceipt" :src='queryURL("/admin/inventory/purchases/receipt", purchaseArgs)'
                     class="btn btn-primary" size="wide" t:label="purReceiptOpen|登记入库"></button>
             <form x-action method="post" x-if=".CanResume" :action='withQuery("/admin/inventory/purchases/resume", .ListQuery)'
                   t:confirm="purResumeAsk|解除异常？解除后按已到数量重新判定单据状态，收货入口恢复。" reload>
@@ -176,11 +177,11 @@
     </div>
 
     <div x-tab-panel panel="pd-finance">
-    <div x-widget id="pd-finance-widget" :src='queryURL("/admin/inventory/purchases/detail/finance", "project", selectedProject, "id", o.ID)' trigger="tab" swap="innerHTML" :lines="3"></div>
+    <div x-widget id="pd-finance-widget" :src='queryURL("/admin/inventory/purchases/detail/finance", purchaseArgs)' trigger="tab" swap="innerHTML" :lines="3"></div>
     </div>
 
     <div x-tab-panel panel="pd-extra">
-    <div x-widget id="pd-extra-widget" :src='queryURL("/admin/inventory/purchases/detail/returns", "project", selectedProject, "id", o.ID)' trigger="tab" swap="innerHTML" :lines="3"></div>
+    <div x-widget id="pd-extra-widget" :src='queryURL("/admin/inventory/purchases/detail/returns", purchaseArgs)' trigger="tab" swap="innerHTML" :lines="3"></div>
     </div>
     </div>
 

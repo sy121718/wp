@@ -44,9 +44,8 @@
                 </td>
                 <td t:data-label="payLatency|耗时（毫秒）">{{row.LatencyMS}}</td>
                 <td x-row-actions>
-                    <button x-drawer-trigger class="btn btn-sm btn-ghost" type="button" size="wide"
-                            :src='queryURL("/admin/payments/webhooks/detail", "project", .Query.ProjectID, "id", row.ID)'
-                            t:title="payDetail|详情" t="payDetail">详情</button>
+                    <button x-drawer-trigger class="btn btn-sm btn-ghost" size="wide"
+                            :src='queryURL("/admin/payments/webhooks/detail", "project", .Query.ProjectID, "id", row.ID)' t="payDetail">详情</button>
                 </td>
             </tr>
         </table>

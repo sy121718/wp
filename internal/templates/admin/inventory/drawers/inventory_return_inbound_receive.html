@@ -2,7 +2,7 @@
 {* admin/inventory/drawers/inventory_return_inbound_receive.html — 退货验货宽抽屉（drawer_shell）：逐行选良品回库（选落仓）或报废。 *}
 {{o := .Inbound}}
 {{if o.CanReceive}}
-<form x-drawer method="post" id="return-inbound-receive-form" action="/admin/inventory/return-inbound/receive" enctype="multipart/form-data" t:saveLabel="odRetSubmit|确认验货" t:cancelLabel="commonCancel|取消" :allowed='canAccess("/api/inventory/return-inbound/receive", "POST")'>
+<form x-drawer method="post" id="return-inbound-receive-form" action="/admin/inventory/return-inbound/receive" enctype="multipart/form-data" t:saveLabel="odRetSubmit|确认验货" t:cancelLabel="commonCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="id" :value="o.ID">
     <table x-table class="data-table">

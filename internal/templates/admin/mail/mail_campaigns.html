@@ -87,7 +87,7 @@
         </td>
         <td class="text-sm" t:data-label="mlCampsColProg|进度">{{t("mlMktProgress", "成功 {sent} / 失败 {failed} / 目标 {total}", map("sent", cp.SentCount, "failed", cp.FailedCount, "total", cp.TotalCount))}}</td>
         <td class="text-sm" t:data-label="mailCampAt|定时发送（留空立即发送）">{{if cp.Status == "scheduled"}}<span class="text-mute" t="mailCampSchDone">已排期</span>{{else if canStartCampaign && cp.CanPlan}}
-          <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+          <button x-drawer-trigger class="btn btn-sm btn-ghost"
                   :src='route("admin.mail.campaignPlanForm", "id", cp.ID)'
                   :title='t("mlStartCampaign", "启动活动：{name}", map("name", cp.Name))'
                   t="mailCampPlanSet">设定时间 / 立即发送</button>

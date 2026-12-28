@@ -19,7 +19,7 @@
         <p class="form-hint" t="lcPublishTip">首次开启或关闭悬浮球后，请重新发布站点页面使静态页面生效</p>
     </section>
 
-    <form x-write method="post" id="livechat-settings-form" action="/api/livechat/settings" cancelHref="/admin/livechat/conversations" t:cancelLabel="lcConvList|客户咨询列表" t:saveLabel="lcSaveSet|保存客服设置" :allowed='.CanSave'>
+    <form x-write method="post" id="livechat-settings-form" action="/api/livechat/settings" cancelHref="/admin/livechat/conversations" t:cancelLabel="lcConvList|客户咨询列表" t:saveLabel="lcSaveSet|保存客服设置">
         <input type="hidden" name="projectId" :value=".ProjectID">
         <div class="form-grid">
             <select x-field t:label="lcEnabled|启用站点悬浮球客服" class="form-select" id="lc-enabled" name="enabled" :value="st.Enabled">

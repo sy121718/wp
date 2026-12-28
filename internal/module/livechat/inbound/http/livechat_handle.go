@@ -52,9 +52,7 @@ func (h *Handle) SettingsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	perms := h.perms(c)
-
-	return h.svc.SettingsPageData(c.Context(), q.ProjectID, perms)
+	return h.svc.SettingsPageData(c.Context(), q.ProjectID)
 }
 
 func (h *Handle) ConversationDetailFragment(c *web.Ctx) (any, error) {

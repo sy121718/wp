@@ -97,8 +97,6 @@ func (h *Handle) OverviewPage(c *web.Ctx) (any, error) {
 // ProvidersPage 渲染 AI 模型配置页：供应商与模型目录。
 func (h *Handle) ProvidersPage(c *web.Ctx) (any, error) {
 	view := &aidto.SessionListPageResp{}
-	view.CanViewModels = pageview.CanAccess(c, "/admin/ai/providers", "GET")
-	view.CanViewSessions = pageview.CanAccess(c, "/admin/ai/sessions", "GET")
 
 	err := h.attachProviderCards(c.Context(), view)
 	if err != nil {
@@ -202,9 +200,6 @@ func (h *Handle) sessionsPageView(c *web.Ctx, req *aidto.SessionListReq,
 		IsModels:       tab == sessionTabModels,
 		MineOnly:       mineOnly,
 		SessionsAction: basePath,
-
-		CanViewModels:   canModels,
-		CanViewSessions: canSessions,
 	}
 	if err := h.attachSessionsBlocks(c, c.Context(), view, result.Items, result.Total, filter, ownerID); err != nil {
 		return nil, err

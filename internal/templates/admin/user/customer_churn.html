@@ -95,7 +95,7 @@
             {{range _, r := .ChurnRows}}
             <tr>
                 <td t:data-label="custChnCust|客户">
-                    <a :href='queryURL("/admin/customers/detail", "id", r.UserID, "project", selectedProject)'>{{textOr(r.DisplayName, sprintf("#%v", r.UserID))}}</a>
+                    {{yield churnCustomerLink(project=selectedProject, userID=r.UserID, name=r.DisplayName)}}
                 </td>
                 <td t:data-label="crtAdvEmail|邮箱">{{textOr(r.Email, "—")}}</td>
                 <td t:data-label="custChnPhone|联系电话">{{textOr(r.Phone, "—")}}</td>
@@ -153,7 +153,7 @@
                 </td>
                 <td t:data-label="custChnCust|客户">
                     {{if r.HasCustomer}}
-                    <a :href='queryURL("/admin/customers/detail", "id", r.UserID, "project", selectedProject)'>{{textOr(r.CustomerName, sprintf("#%v", r.UserID))}}</a>
+                    {{yield churnCustomerLink(project=selectedProject, userID=r.UserID, name=r.CustomerName)}}
                     <span x-badge tone="info" t="custChurnRegTag">已建档客户</span>
                     {{else}}
                     <span>{{textOr(r.CustomerName, "—")}}</span>
@@ -212,7 +212,7 @@
             <tr>
                 <td t:data-label="custChnCust|客户">
                     {{if r.IsRegistered}}
-                    <a :href='queryURL("/admin/customers/detail", "id", r.UserID, "project", selectedProject)'>{{textOr(r.CustomerName, sprintf("#%v", r.UserID))}}</a>
+                    {{yield churnCustomerLink(project=selectedProject, userID=r.UserID, name=r.CustomerName)}}
                     <span x-badge tone="info" t="custChurnRegTag">已建档客户</span>
                     {{else}}
                     <code>{{r.VisitorKey}}</code>
@@ -239,7 +239,7 @@
                 </td>
                 <td t:data-label="crtAdvLast|最后活跃">{{dateTime(r.LastActiveAt)}}</td>
                 <td x-row-actions>
-                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost" size="wide"
+                    <button x-drawer-trigger class="btn btn-sm btn-ghost" size="wide"
                             :src='queryURL("/admin/cart/abandoned/logs", "project", selectedProject, "snapshotId", r.SnapshotID)'
                             t:title="crtRcvLogsTitle|挽回记录">{{ t("crtRcvLogsBtn", "挽回记录") }}{{if r.RecoveryLogCount > 0}} ({{r.RecoveryLogCount}}){{end}}</button>
                 </td>
@@ -254,4 +254,8 @@
     {{end}}
     {{end}}
 </div>
+{{end}}
+
+{{block churnCustomerLink(project, userID, name)}}
+<a :href='queryURL("/admin/customers/detail", "id", userID, "project", project)'>{{textOr(name, sprintf("#%v", userID))}}</a>
 {{end}}

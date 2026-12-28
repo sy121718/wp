@@ -6,7 +6,6 @@
 {{canStatus := canAccess("/api/customer/status", "POST")}}
 {{canUnlock := canAccess("/api/customer/unlock", "POST")}}
 {{canReadCustomer := canAccess("/api/customer/list", "GET")}}
-{{canAssignMember := canReadCustomer && canAccess("/api/membership/assign/set", "POST") && canAccess("/admin/membership", "GET")}}
 {{canUnlockMember := canReadCustomer && canAccess("/api/membership/assign/unlock", "POST")}}
 <div class="stack customer-detail-page">
     <header class="page-head">
@@ -157,7 +156,7 @@
                 </td>
                 <td t:data-label="crtAdvLast|最后活跃">{{dateTime(r.LastActiveAt)}}</td>
                 <td x-row-actions>
-                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost" size="wide"
+                    <button x-drawer-trigger class="btn btn-sm btn-ghost" size="wide"
                             :src='queryURL("/admin/cart/abandoned/logs", "project", .SelectedProject, "snapshotId", r.SnapshotID)'
                             t:title="crtRcvLogsTitle|挽回记录">{{ t("crtRcvLogsBtn", "挽回记录") }}{{if r.RecoveryLogCount > 0}} ({{r.RecoveryLogCount}}){{end}}</button>
                 </td>
@@ -194,9 +193,8 @@
             </div>
         </dl>
         <div class="action-row">
-            <button x-if="canAssignMember && .SelectedProject" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
-                    :src='queryURL("/admin/customers/membership/edit", "project", .SelectedProject, "id", .ID)'
-                    t:title="custMbrEdit|调整会员等级" t="custMbrEdit">调整会员等级</button>
+            <button x-if=".SelectedProject" x-drawer-trigger class="btn btn-sm btn-primary"
+                    :src='queryURL("/admin/customers/membership/edit", "project", .SelectedProject, "id", .ID)' t="custMbrEdit">调整会员等级</button>
             <form x-if='canUnlockMember && .MembershipSource == "manual"' x-action method="post" action="/api/membership/assign/unlock" reload>
                 <input type="hidden" name="projectId" :value=".SelectedProject">
                 <input type="hidden" name="userId" :value=".ID">

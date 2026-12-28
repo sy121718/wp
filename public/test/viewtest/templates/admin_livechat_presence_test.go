@@ -111,3 +111,33 @@ func TestLivechatPresenceAndConversationStatus(t *testing.T) {
 		})
 	}
 }
+
+func TestLivechatSettingsSaveRequiresPost(t *testing.T) {
+	for _, writable := range []bool{false, true} {
+		data := adminShellData()
+		data["ProjectID"] = "p1"
+		data["Projects"] = []livechatdto.ProjectOption{}
+		data["Settings"] = livechatdto.SettingsResp{}
+		data["canAccess"] = func(path string, method ...string) bool {
+			return path == "/api/livechat/settings" && len(method) == 1 && (method[0] == "GET" || writable && method[0] == "POST")
+		}
+		out, err := render(t, newAdminTestSet(), "admin/livechat/settings.html", data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		doc, err := html.Parse(strings.NewReader(out))
+		if err != nil {
+			t.Fatal(err)
+		}
+		forms := peAll(doc, func(n *html.Node) bool {
+			return peEl(n, "form") && peAttr(n, "action") == "/api/livechat/settings" && peAttr(n, "method") == "post"
+		})
+		if len(forms) != 1 {
+			t.Fatalf("预期客服设置表单可读，实际 %d 个", len(forms))
+		}
+		submits := peAll(forms[0], func(n *html.Node) bool { return peEl(n, "button") && peAttr(n, "type") == "submit" })
+		if len(submits) > 1 || (len(submits) == 1) != writable {
+			t.Fatalf("客服设置写权限 %v 时提交按钮有 %d 个", writable, len(submits))
+		}
+	}
+}

@@ -58,7 +58,7 @@
     <template x-slot="actions">
         <button x-if=".HasSummary" type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-source-stats"
                 data-drawer-size="wide" t:data-drawer-title="srcStatsTitle|关联方报表区分（类型 × 关联方）" t="srcStatsTitle">关联方报表区分（类型 × 关联方）</button>
-        <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+        <button x-drawer-trigger class="btn btn-sm btn-primary"
                 :src='route("admin.purchase.sourcesNew", "project", selectedProject, "drawer", "1")'
                 t:title="srcNewTitle|新建货源">＋ <span t="srcNewTitle">新建货源</span></button>
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/inventory/sources">
@@ -68,17 +68,16 @@
         </form>
     </template>
 
-        {{if canBulk}}
-        <form data-write method="post" data-write-target="result" :action='withQuery("/admin/inventory/sources/bulk-delete", .ListQuery)' data-write-swap="innerHTML" data-write-reload>
-            {{csrfField()}}
-            <input type="hidden" name="projectId" :value="selectedProject">
-        <div data-write-result></div>
-        <p class="form-hint" data-write-status role="status" hidden></p>
-            <div x-if="len(.Sources) > 0" x-bulk-bar>
-                <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="srcBulkDelAsk|删除选中的货源？此操作不可撤销。任一货源删除失败时，整批都不会删除。" danger></button>
-            </div>
-        {{end}}
-            <table x-table class="data-table data-table-wide is-fixed is-stacked" :selectable="canBulk" :actions="hasActions" t:actionsLabel="uiColActions|操作">
+        <form x-if="canBulk" id="sources-bulk-form" data-write method="post" data-write-target="result" :action='withQuery("/admin/inventory/sources/bulk-delete", .ListQuery)' data-write-swap="innerHTML" data-write-reload>
+                {{csrfField()}}
+                <input type="hidden" name="projectId" :value="selectedProject">
+            <div data-write-result></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+                <div x-if="len(.Sources) > 0" x-bulk-bar>
+                    <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="srcBulkDelAsk|删除选中的货源？此操作不可撤销。任一货源删除失败时，整批都不会删除。" danger></button>
+                </div>
+        </form>
+        <table x-table check-form="sources-bulk-form" class="data-table data-table-wide is-fixed is-stacked" :selectable="canBulk" :actions="hasActions" t:actionsLabel="uiColActions|操作">
 <template x-slot="head">
     <th t="srcColName">名称</th>
     <th t="srcColCode">编码</th>
@@ -99,7 +98,7 @@
                     {{else}}
                     <p class="empty-title" t="srcListEmptyTtl">还没有货源</p>
                     <div x-if="canCreate" class="empty-actions">
-                        <button x-drawer-trigger type="button" class="btn btn-primary"
+                        <button x-drawer-trigger class="btn btn-primary"
                                 :src='route("admin.purchase.sourcesNew", "project", selectedProject, "drawer", "1")'
                                 t:title="srcNewTitle|新建货源">＋ <span t="srcNewTitle">新建货源</span></button>
                     </div>
@@ -108,7 +107,7 @@
             </td></tr>
             {{else}}
             <tr x-for="s in .Sources">
-                <td x-row-check :value='s.ID'></td>
+                <td x-row-check form="sources-bulk-form" :value='s.ID'></td>
                 <td t:data-label="srcColName|名称"><strong>{{s.Name}}</strong></td>
                 <td t:data-label="srcColCode|编码"><code>{{s.Code}}</code></td>
                 <td t:data-label="srcStatsColType|类型">
@@ -130,7 +129,7 @@
                 </td>
                 <td t:data-label="srcSettlePrice|结算价">{{if s.HasSettlePrice}}{{s.SettlePrice}}{{else}}—{{end}}</td>
                 <td x-row-actions>
-                    <button x-if="canUpdate" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    <button x-drawer-trigger class="btn btn-sm btn-ghost"
                             :src='route("admin.purchase.sourcesEdit", "project", selectedProject, "id", s.ID, "drawer", "1")'
                             :title="s.Name"
                             t="uiActionEdit">编辑</button>
@@ -140,9 +139,6 @@
             </tr>
             {{end}}
             </table>
-        {{if canBulk}}
-        </form>
-        {{end}}
         {{range _, s := .Sources}}
         <form x-if="canDelete" data-write id="src-del-{{s.ID}}" method="post" class="hidden-form" data-write-target="result" :action='withQuery("/admin/inventory/sources/delete", .ListQuery)' data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}

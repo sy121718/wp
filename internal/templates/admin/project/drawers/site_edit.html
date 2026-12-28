@@ -1,7 +1,7 @@
 {* @route GET /admin/sites/edit *}
 {* admin/project/drawers/site_edit.html — 编辑站点抽屉（名称、简介、默认语言、启用语言）。 *}
 {{s := .Site}}
-<form x-drawer method="post" id="site-edit-form" action="/admin/sites/update" reload close="[data-drawer]" t:saveLabel="uiActionSave|保存" t:cancelLabel="uiActionCancel|取消" :allowed="true">
+<form x-drawer method="post" id="site-edit-form" action="/admin/sites/update" reload close="[data-drawer]" t:saveLabel="uiActionSave|保存" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value="s.ProjectID">
     <input type="hidden" name="siteId" :value="s.ID">
     <input type="hidden" name="expectedVersion" :value="s.ConfigVersion">

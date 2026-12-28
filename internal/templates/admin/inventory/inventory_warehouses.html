@@ -14,15 +14,14 @@
 
     <section x-list-card>
             <template x-slot="actions">
-                <button x-drawer-trigger type="button" :src='queryURL("/admin/inventory/warehouses/new", "project", selectedProject)' class="btn btn-sm btn-primary" size="wide"></button>
+                <button x-drawer-trigger :src='queryURL("/admin/inventory/warehouses/new", "project", selectedProject)' class="btn btn-sm btn-primary" size="wide"></button>
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/warehouses">
                     <select x-field filter sr-only t:label="invFieldProject|站点工程" class="form-select" id="wh-project" name="project" data-auto-submit :value="selectedProject">
                         <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                     </select>
                 </form>
             </template>
-        {{if canBulk}}
-        <form data-write method="post" :action='withQuery("/admin/inventory/warehouses/bulk-delete", .ListQuery)' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canBulk" id="inventory-warehouses-bulk-form" data-write method="post" :action='withQuery("/admin/inventory/warehouses/bulk-delete", .ListQuery)' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{csrfField()}}
@@ -30,8 +29,8 @@
             <div x-if="len(.Warehouses) > 0" x-bulk-bar>
                 <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t="uiBulkDelete" t:confirm="whBulkDelAsk|删除选中的仓库？只要包含默认仓或仍有非零库存的仓库，整批都不会删除。">批量删除</button>
             </div>
-        {{end}}
-        <table x-table class="data-table data-table-wide" key="warehouses" :selectable="canBulk" :actions="hasActions">
+        </form>
+        <table x-table check-form="inventory-warehouses-bulk-form" class="data-table data-table-wide" key="warehouses" :selectable="canBulk" :actions="hasActions">
             <template x-slot="head">
                 <th data-col-key="name" t="invLabelName">仓库名称</th>
                 <th data-col-key="code" t="invLabelCode">短码</th>
@@ -40,7 +39,7 @@
             <tr x-empty-row t:title="invEmptyHeading|还没有仓库"></tr>
             {{else}}
             <tr x-for="w in .Warehouses">
-                <td x-row-check :value="w.ID"></td>
+                <td x-row-check form="inventory-warehouses-bulk-form" :value="w.ID"></td>
                 {* 名称 + 短码 + 默认徽标排一行；类型 / 状态 / 优先级排第二行的紧凑单元格。 *}
                 <td>
                     <div class="cell-stack">
@@ -65,7 +64,7 @@
                 <td><code>{{w.Code}}</code></td>
                 <td x-row-actions>
                     <a x-can :href='route("admin.inventory.skus", "project", selectedProject, "warehouseId", w.ID)' class="btn btn-sm btn-ghost" t="invEnterSkus">进入该仓 SKU</a>
-                    <button x-drawer-trigger type="button" x-if="canUpdate" :src='queryURL("/admin/inventory/warehouses/edit", "project", selectedProject, "id", w.ID)' class="btn btn-sm btn-ghost" size="wide" t:label="uiActionEdit|编辑"></button>
+                    <button x-drawer-trigger :src='queryURL("/admin/inventory/warehouses/edit", "project", selectedProject, "id", w.ID)' class="btn btn-sm btn-ghost" size="wide" t:label="uiActionEdit|编辑"></button>
                     <button x-if="canUpdate && w.CanSetDefault" data-requires-js hidden type="submit" form="wh-default-{{w.ID}}" class="btn btn-sm" t="invSetDefault">设为默认仓</button>
                     <button x-if="canDelete" data-requires-js hidden type="submit" form="wh-del-{{w.ID}}" class="btn btn-sm btn-danger"
                             t:data-confirm="invDelConfirm|删除该仓库？默认仓或仓内仍有非零库存时会被拒绝。" data-confirm-danger t="invActionDelete">删除</button>
@@ -73,9 +72,6 @@
             </tr>
             {{end}}
         </table>
-        {{if canBulk}}
-        </form>
-        {{end}}
         {{range _, w := .Warehouses}}
         <form x-if="canUpdate && w.CanSetDefault" data-write id="wh-default-{{w.ID}}" method="post" :action='withQuery("/admin/inventory/warehouse/default", .ListQuery)' class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}

@@ -1,7 +1,7 @@
 {* @route GET /admin/inventory/adjust/batch *}
 {* admin/inventory/drawers/inventory_batch_adjust.html — 仓库 SKU 批量库存变动（共用方向、原因、凭证与备注，单事务整批提交）。 *}
 {{selectedDirection := .SelectedDirection}}
-<form x-drawer method="post" id="inventory-batch-adjust-form" action="/admin/inventory/stock/batch-change" builder="inventory-batch-adjust" data-batch-adjust-form t:saveLabel="skuAdjSubmit|提交批量变动" t:cancelLabel="uiActionCancel|取消" :allowed='canAccess("/api/inventory/stock/change", "POST")'>
+<form x-drawer method="post" id="inventory-batch-adjust-form" action="/admin/inventory/stock/batch-change" builder="inventory-batch-adjust" data-batch-adjust-form t:saveLabel="skuAdjSubmit|提交批量变动" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
 
     <p class="perm-intro" t="skuAdjLead">已选仓库 SKU 共用本次方向、原因、凭证与备注，整批同一事务提交。</p>

@@ -19,7 +19,7 @@
 
     <section x-list-card>
             <template x-slot="actions">
-                <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                <button x-drawer-trigger class="btn btn-sm btn-primary"
                         t:title="invWhyCreate|新建自定义原因"
                         :src='route("admin.inventory.reasonsNew", "project", selectedProject, "drawer", "1")'>＋ <span t="invWhyCreate">新建自定义原因</span></button>
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/reasons">
@@ -28,18 +28,17 @@
                     </select>
                 </form>
             </template>
-        {{if canBulk}}
-        <form id="reasons-bulk-form" data-list-bulk method="post">
-        {{csrfField()}}<input type="hidden" name="projectId" :value="selectedProject">
-        <div x-if="len(.Reasons) > 0" x-bulk-bar>
-            {{if canUpdate}}
-            <button x-bulk-btn type="submit" form="reasons-bulk-status" class="btn btn-sm" name="status" value="active" t="invWhyEnable">启用</button>
-            <button x-bulk-btn type="submit" form="reasons-bulk-status" class="btn btn-sm" name="status" value="disabled" t="invWhyDisable">停用</button>
-            {{end}}
-            <button x-if="canDelete" x-bulk-btn type="submit" form="reasons-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDel">批量删除</button>
-        </div>
-        {{end}}
-        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions">
+        <form x-if="canBulk" id="reasons-bulk-form" data-list-bulk method="post">
+            {{csrfField()}}<input type="hidden" name="projectId" :value="selectedProject">
+            <div x-if="len(.Reasons) > 0" x-bulk-bar>
+                {{if canUpdate}}
+                <button x-bulk-btn type="submit" form="reasons-bulk-status" class="btn btn-sm" name="status" value="active" t="invWhyEnable">启用</button>
+                <button x-bulk-btn type="submit" form="reasons-bulk-status" class="btn btn-sm" name="status" value="disabled" t="invWhyDisable">停用</button>
+                {{end}}
+                <button x-if="canDelete" x-bulk-btn type="submit" form="reasons-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDel">批量删除</button>
+            </div>
+        </form>
+        <table x-table check-form="reasons-bulk-form" class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions">
             <template x-slot="head">
                 <th t="invWhyColDir">方向</th>
                 <th t="invWhyColName">名称</th>
@@ -52,7 +51,7 @@
             <tr x-empty-row t:title="invWhyEmptyHead|还没有变动原因"></tr>
             {{else}}
             <tr x-for="r in .Reasons">
-                <td x-row-check :value="r.ID" :selectable="r.CanEdit"></td>
+                <td x-row-check form="reasons-bulk-form" :value="r.ID" :selectable="r.CanEdit"></td>
                 <td>
                     <template x-switch="r.Direction">
                         <template x-case="in" t="invDirectionIn">入库</template>
@@ -68,7 +67,7 @@
                 <td>{{r.Sort}}</td>
                 <td x-row-actions>
                     {{if canUpdate && r.CanEdit}}
-                    <button x-drawer-trigger type="button" class="btn btn-sm"
+                    <button x-drawer-trigger
                             :title='t(r.Name, r.Code)'
                             :src='route("admin.inventory.reasonsEdit", "project", selectedProject, "id", r.ID, "drawer", "1")'
                             t="uiActionEdit">编辑</button>
@@ -81,9 +80,6 @@
             </tr>
             {{end}}
         </table>
-        {{if canBulk}}
-        </form>
-        {{end}}
         <form x-if="canUpdate" id="reasons-bulk-status" class="hidden-form" data-write method="post" :action='withQuery("/admin/inventory/reasons/bulk-status", .ListQuery)'
               data-write-include="reasons-bulk-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result hidden></div>

@@ -12,9 +12,8 @@
         <div class="page-actions">
             <a x-if='(.ReturnURL ?? "") != ""' class="btn btn-ghost" :href=".ReturnURL">← {{ t("uiBackPrev", "返回上一页") }}</a>
             <a class="btn btn-ghost" :href="cancelHref">{{if (.ReturnURL ?? "") != ""}}{{ t("invBackList", "库存列表") }}{{else}}← {{ t("pdBack", "返回列表") }}{{end}}</a>
-            <button x-if='sku != ""' x-can="POST /api/inventory/stock/change" x-drawer-trigger type="button" class="btn btn-primary" size="wide"
-                    :src='queryURL("/admin/inventory/adjust", "project", selectedProject, "sku", sku)'
-                    t:title="adjActionLabel|库存调整（盘点 / 报损）" t="adjActionLabel">库存调整（盘点 / 报损）</button>
+            <button x-if='sku != ""' x-drawer-trigger class="btn btn-primary" size="wide"
+                    :src='queryURL("/admin/inventory/adjust", "project", selectedProject, "sku", sku)' t="adjActionLabel">库存调整（盘点 / 报损）</button>
         </div>
     </header>
 
@@ -30,6 +29,8 @@
         </form>
     </section>
     {{else}}
+    {{canEditCode := canAccess("/admin/inventory/external-sku", "POST")}}
+    {{canTrack := canAccess("/admin/inventory/stock/tracking", "POST")}}
     <section class="card list-card">
         <table x-table class="data-table data-table-wide">
             <template x-slot="head">
@@ -48,6 +49,7 @@
                 <td t:data-label="skuCode|短码"><code>{{r.WarehouseCode}}</code></td>
                 <td data-label="SKU"><code>{{r.SKUCode}}</code></td>
                 <td t:data-label="skuColExtSku|外部编码">
+                    {{if canEditCode}}
                     <form data-write method="post" :action='withQuery("/admin/inventory/external-sku", .ListQuery)' class="form-inline" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                         <div data-write-result></div>
                         {{csrfField()}}
@@ -61,6 +63,9 @@
                                t:aria-label="skuColExtSku|外部编码">
                         <button data-requires-js hidden type="submit" class="btn btn-sm" t:title="skuExtSkuHint|登记这条货在该仓的外部编码；留空保存即撤销映射（改用我们自己的 SKU）" t="skuExtSkuSave">保存</button>
                     </form>
+                    {{else}}
+                    <code>{{textOr(r.ExternalSKU, "—")}}</code>
+                    {{end}}
                 </td>
                 <td t:data-label="skuColQty|数量">
                     {{if !r.Present}}
@@ -74,7 +79,7 @@
                 <td t:data-label="skuColReserved|预占">{{if r.Present}}{{r.ReservedQuantity}}{{else}}—{{end}}</td>
                 <td t:data-label="skuColAvailable|可售">{{if r.Present}}{{r.AvailableQuantity}}{{else}}—{{end}}</td>
                 <td t:data-label="stkColTracking|跟踪与数量">
-                    {{if r.Present}}
+                    {{if r.Present && canTrack}}
                     <form data-write method="post" :action='withQuery("/admin/inventory/stock/tracking", .ListQuery)' class="form-inline" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                         <div data-write-result></div>
                         {{csrfField()}}
@@ -94,6 +99,8 @@
                                :disabled="!r.TrackQuantity">
                         <button data-requires-js hidden type="submit" class="btn btn-sm" t="stkSave">保存</button>
                     </form>
+                    {{else if r.Present}}
+                    {{if r.TrackQuantity}}{{ t("stkTrack", "跟踪库存") }}{{else}}{{ t("stkUnlimited", "无限") }}{{end}}
                     {{else}}
                     <span class="move-meta" t:title="stkNoStockHint|这个仓还没有这条 SKU 的库存行（未入库），先入库或调整才会出现" t="stkNotStocked">未入库</span>
                     {{end}}

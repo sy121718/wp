@@ -11,7 +11,6 @@
 {{f := .Form}}
 {{pid := .ProjectID}}
 {{cancel := queryURL("/admin/article-categories", "projectId", pid, "siteId", .Landing.SelectedSiteID)}}
-{{canUpdate := canAccess("/api/content/update", "POST")}}
 <div class="stack">
     <header class="page-head">
         <div x-if='f.Slug != ""' class="page-head-nav">
@@ -23,7 +22,7 @@
         </div>
     </header>
 
-    <form x-write method="post" id="artcat-edit-form" action="/admin/article-categories/update" :next='safeURL(cancel)' :cancelHref='cancel' t:cancelLabel="uiActCancel|取消" t:saveLabel="artSave|保存" :allowed='canUpdate'>
+    <form x-write method="post" id="artcat-edit-form" action="/admin/article-categories/update" :next='safeURL(cancel)' :cancelHref='cancel' t:cancelLabel="uiActCancel|取消" t:saveLabel="artSave|保存">
         <input type="hidden" name="projectId" :value="pid">
         <input type="hidden" name="id" :value="f.ID">
 

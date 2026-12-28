@@ -10,12 +10,11 @@
   {{hasActions := canSegSave || canSegDelete}}
   <section x-list-card>
 <template x-slot="actions">
-    <button x-if="canSegSave" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+    <button x-drawer-trigger class="btn btn-sm btn-primary"
             :src='route("admin.mail.segmentsNew")'
             t:title="mailSegNew|新建分群">＋ <span t="mailSegNew">新建分群</span></button>
 </template>
-    {{if canBulk}}
-    <form data-write data-dirty-guard method="post" action="/admin/mail/segments/bulk-delete"
+    <form x-if="canBulk" id="mail-segments-bulk-form" data-write data-dirty-guard method="post" action="/admin/mail/segments/bulk-delete"
           data-write-target="result" data-write-swap="innerHTML"
           t:data-confirm="mlSegBulkDelCf|确认批量删除所选分群？已发出与进行中的群发活动仍按发送时名单走，不受影响。"
           data-write-reload>
@@ -23,8 +22,10 @@
       <div x-if="len(.Items) > 0" x-bulk-bar>
         <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t="uiBulkDel">批量删除</button>
       </div>
-    {{end}}
-    <table x-table class="data-table" :selectable='canBulk' :actions='hasActions' t:actionsLabel="mlCampsColActs|操作" t:ariaLabel="mailSegHead|联系人分群">
+      <div data-write-result hidden></div>
+      <p class="form-hint" data-write-status role="status" hidden></p>
+    </form>
+    <table x-table check-form="mail-segments-bulk-form" class="data-table" :selectable='canBulk' :actions='hasActions' t:actionsLabel="mlCampsColActs|操作" t:ariaLabel="mailSegHead|联系人分群">
 <template x-slot="head">
   <th t="mailSegName">名称</th>
   <th t="mailSegCount">人数</th>
@@ -33,11 +34,11 @@
       <tr><td x-empty-cell><div x-empty><p class="empty-title" t="mailSegEmpty">还没有分群</p></div></td></tr>
       {{else}}
       <tr x-for="sg in .Items">
-        <td x-row-check :value='sg.ID'></td>
+        <td x-row-check form="mail-segments-bulk-form" :value='sg.ID'></td>
         <td>{{sg.Name}}</td>
         <td>{{sg.MemberCount}}</td>
         <td x-row-actions>
-          <button x-if="canSegSave" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+          <button x-drawer-trigger class="btn btn-sm btn-ghost"
                   :src='route("admin.mail.segmentsForm", "id", sg.ID)'
                   :title='t("mlEditSegment", "编辑分群：{name}", map("name", sg.Name))'
                   t="uiActEdit">编辑</button>
@@ -46,11 +47,6 @@
       </tr>
       {{end}}
     </table>
-    {{if canBulk}}
-      <div data-write-result hidden></div>
-      <p class="form-hint" data-write-status role="status" hidden></p>
-    </form>
-    {{end}}
     {* 行内表单移到表格外（HTML 不允许 form 嵌套，塞进 td 会被解析器提前闭合表格）：
        按钮用 form=<id> 关联到这里的隐藏表单。 *}
     <div x-if="canSegDelete" data-write-host>

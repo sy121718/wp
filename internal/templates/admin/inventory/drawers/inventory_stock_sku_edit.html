@@ -3,7 +3,6 @@
 {{r := .Row}}
 <form x-drawer method="post" class="perm-drawer" id="stock-sku-edit-form"
       :action='withQuery("/admin/inventory/stock/update", .ListQuery)'
-      :allowed='canAccess("/api/inventory/stock/change", "POST")'
       t:saveLabel="uiActionSave|保存" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="id" :value="r.ID">

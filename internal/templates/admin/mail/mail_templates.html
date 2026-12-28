@@ -34,18 +34,17 @@
       <a class="btn btn-sm btn-ghost" :href='route("admin.mail.campaigns")' t="mlCampsHeading">群发活动</a>
       <a x-if="canSaveTemplate" class="btn btn-sm btn-primary" :href='route("admin.mail.templatesEditor")'>＋ {{ t("mlTplFormNew", "新建模板") }}</a>
   </template>
-    {{if canBulk}}
-    <form data-write data-dirty-guard method="post" action="/admin/mail/templates/bulk-delete" data-write-target="result"
-          data-write-swap="innerHTML" data-write-reload>
-      <div data-write-result></div>
-      <p class="form-hint" data-write-status role="status" hidden></p>
-      {{csrfField()}}
-      {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
-      <div x-if="len(.Templates) > 0" x-bulk-bar>
-        <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="mlTplBulkDelAsk|删除选中的邮件模板？用到它们的邮件会发不出去。" t="uiBulkDelete">批量删除</button>
-      </div>
-    {{end}}
-      <table x-table class="data-table" :selectable="canBulk" :actions="canDeleteTemplate" t:actionsLabel="mlTplColActions|操作" t:ariaLabel="mlTplHeading|邮件模板">
+    <form x-if="canBulk" id="mail-templates-bulk-form" data-write data-dirty-guard method="post" action="/admin/mail/templates/bulk-delete" data-write-target="result"
+            data-write-swap="innerHTML" data-write-reload>
+        <div data-write-result></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        {{csrfField()}}
+        {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
+        <div x-if="len(.Templates) > 0" x-bulk-bar>
+          <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="mlTplBulkDelAsk|删除选中的邮件模板？用到它们的邮件会发不出去。" t="uiBulkDelete">批量删除</button>
+        </div>
+    </form>
+    <table x-table check-form="mail-templates-bulk-form" class="data-table" :selectable="canBulk" :actions="canDeleteTemplate" t:actionsLabel="mlTplColActions|操作" t:ariaLabel="mlTplHeading|邮件模板">
 <template x-slot="head">
     <th t="mlTplColKey">标识</th>
     <th t="mlTplColLocale">语言</th>
@@ -54,7 +53,7 @@
     <th t="mlTplVariables">变量</th>
 </template>
 
-      {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 按权限列动态计算）。 *}
+      {* 空表保留表头，勾选框通过 form 关联表外批量表单。 *}
       {{if len(.Templates) == 0}}
       <tr><td x-empty-cell>
     <div x-empty>
@@ -66,7 +65,7 @@
       </td></tr>
       {{else}}
       <tr x-for="tp in .Templates">
-        <td x-row-check :selectable="tp.CanDelete" :value='tp.ID'></td>
+        <td x-row-check form="mail-templates-bulk-form" :selectable="tp.CanDelete" :value='tp.ID'></td>
         <td t:data-label="mlTplColKey|标识"><code>{{tp.TemplateKey}}</code>{{if tp.IsSystem}} <span x-badge tone="info" t="mlTplSysBadge">系统内置</span>{{end}}</td>
         <td t:data-label="mlTplColLocale|语言">{{if tp.Locale == ""}}{{t("mlTplLocaleCom", "通用")}}{{else}}{{tp.Locale}}{{end}}</td>
         <td t:data-label="mlTplColName|名称">{{if canSaveTemplate}}<a class="row-title-link" :href='route("admin.mail.templatesEditor", "templateKey", tp.TemplateKey, "locale", tp.Locale)'>{{tp.Name}}</a>{{else}}{{tp.Name}}{{end}}</td>
@@ -84,9 +83,6 @@
       </tr>
       {{end}}
       </table>
-    {{if canBulk}}
-    </form>
-    {{end}}
     {* 邮件模板表的分页条（每页 20 条；单页时不渲染）。 *}
     <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param=""></nav>
   </section>

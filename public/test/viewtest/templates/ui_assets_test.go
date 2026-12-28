@@ -52,53 +52,6 @@ assert.equal(events[1].type,'wbui:error'); assert.equal(events[1].detail.scope,s
 	}
 }
 
-func TestProductCategoryTreeSelectionSync(t *testing.T) {
-	node, err := exec.LookPath("node")
-	if err != nil {
-		if os.Getenv("GOWP_REQUIRE_NODE") == "1" {
-			t.Fatal("分类树勾选态检查要求 Node")
-		}
-		t.Skip("缺少 Node")
-	}
-	assets := materializeAssets(t)
-	script := `
-const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
-const ROOT = process.argv[1];
-// 控件用 instanceof 收窄事件目标（浏览器里这些构造函数恒存在）；桩必须挂上构造链。
-class DomNode {}
-class DomElement extends DomNode {}
-class DomHTMLElement extends DomElement {};
-const handlers = {};
-const bar = {hidden: true};
-const count = {dataset: {bulkTemplate: '已选 {n} 项'}, textContent: ''};
-const all = {checked: false, indeterminate: false};
-const marked = [];
-const row = {classList: {toggle: (cls, on) => marked.push([cls, on])}};
-const makeBox = checked => Object.setPrototypeOf({
-  checked, disabled: false,
-  matches: selector => selector.includes('data-check-item'),
-  closest: selector => selector === '[data-category-tree-form]' ? form : (selector === '[data-category-row]' ? row : null)
-}, DomHTMLElement.prototype);
-const boxes = [makeBox(true), makeBox(false)];
-const form = {
-  querySelectorAll: selector => selector === '[data-check-item]' ? boxes : [],
-  querySelector: selector => selector === '[data-check-all]' ? all
-    : (selector === '[data-bulk-bar]' ? bar : (selector === '[data-bulk-count]' ? count : null))
-};
-const document = {addEventListener: (type, fn) => { handlers[type] = fn; }};
-vm.runInNewContext(fs.readFileSync(ROOT + '/js/ui/product-category-tree.js', 'utf8'), {Node: DomNode, Element: DomElement, HTMLElement: DomHTMLElement, document, window: {}});
-assert.ok(!handlers.keydown, '展开 / 折叠已退役，键盘监听不该还在');
-handlers.change({target: boxes[0], stopPropagation: () => {}});
-assert.equal(count.textContent, '已选 1 项', '批量条计数没有跟着勾选走');
-assert.equal(bar.hidden, false, '勾选后批量条应显示');
-assert.equal(all.indeterminate, true, '部分勾选应是半选态');
-assert.deepEqual(marked[0], ['is-selected', true], '选中行没有标记');
-`
-	if out, err := exec.Command(node, "--eval", script, assets).CombinedOutput(); err != nil {
-		t.Fatalf("分类树勾选态契约失败: %v\n%s", err, out)
-	}
-}
-
 func TestWorkbenchEditorEntryURL(t *testing.T) {
 	set := newAdminTitleSet(t)
 	const bundle = "/static/js/editor-app/bundle.min.js"

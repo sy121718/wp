@@ -27,24 +27,21 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+        <button x-drawer-trigger class="btn btn-sm btn-primary"
                 :src='route("admin.system.datarulesNew")'
                 t:title="ruleActCreate|新建数据规则">＋ <span t="ruleCreateShort">新建规则</span></button>
     </template>
 
-        {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
-           也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canDelete/hasActions 动态计算），
-           <form> 依旧包住 <table>（批量动作与勾选框必须同属一个 form：提交时浏览器直接带上
-           所有勾中的 ids，不需要在提交前注入隐藏域；admin.js 与 theme.css 也依赖这个结构）。 *}
-        {{if canDelete}}
-        <form data-write method="post" action="/admin/datarules/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-        {{csrfField()}}
-        <div data-write-result hidden></div>
-        {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
-        <div x-if="len(.Rows) > 0" x-bulk-bar>
-            <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="ruleConfirmDel|确认删除？" danger></button>
-        </div>{{end}}
-        <table x-table class="data-table" :selectable="canDelete" :actions="hasActions" t:actionsLabel="ruleColActions|操作">
+        {* 空表保留表头，勾选框通过 form 关联表外批量表单。 *}
+        <form x-if="canDelete" id="datarules-bulk-form" data-write method="post" action="/admin/datarules/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+            {{csrfField()}}
+            <div data-write-result hidden></div>
+            {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
+            <div x-if="len(.Rows) > 0" x-bulk-bar>
+                <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="ruleConfirmDel|确认删除？" danger></button>
+            </div>
+        </form>
+        <table x-table check-form="datarules-bulk-form" class="data-table" :selectable="canDelete" :actions="hasActions" t:actionsLabel="ruleColActions|操作">
 <template x-slot="head">
     <th t="ruleColName">规则名称</th>
     <th t="ruleColDomain">数据域</th>
@@ -61,7 +58,7 @@
                     <div x-empty>
                         <p class="empty-title" t="ruleEmptyTitle">还没有数据规则</p>
                         <div x-if="canCreate" class="empty-actions">
-                            <button x-drawer-trigger type="button" class="btn btn-primary"
+                            <button x-drawer-trigger class="btn btn-primary"
                                     :src='route("admin.system.datarulesNew")'
                                     t:title="ruleActCreate|新建数据规则">＋ <span t="ruleCreateShort">新建规则</span></button>
                         </div>
@@ -69,10 +66,10 @@
                 </td></tr>
                 {{else}}
                 <tr x-for="r in .Rows" data-filter-text="{{r.RuleName}} {{r.Domain}} {{r.Remark}}">
-                <td x-row-check :value='r.ID'></td>
+                <td x-row-check form="datarules-bulk-form" :value='r.ID'></td>
                 <td t:data-label="ruleColName|规则名称">
                     {{if canUpdate}}
-                    <button x-drawer-trigger type="button" class="row-title-link"
+                    <button x-drawer-trigger class="row-title-link"
                             :src='route("admin.system.datarulesEdit", "id", r.ID)'
                             :title='t("ruleEditNumber", "编辑数据规则 #{id}", map("id", r.ID))'>{{r.RuleName}}</button>
                     {{else}}
@@ -85,7 +82,7 @@
                 <td t:data-label="ruleColRemark|备注">{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td class="text-mute" t:data-label="ruleUpdatedAt|更新时间">{{if r.UpdateTime}}{{dateTime(r.UpdateTime)}}{{else}}{{dateTime(r.CreateTime)}}{{end}}</td>
                 <td x-row-actions>
-                    <button x-if="canUpdate" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    <button x-drawer-trigger class="btn btn-sm btn-ghost"
                             :src='route("admin.system.datarulesEdit", "id", r.ID)'
                             :title='t("ruleEditNumber", "编辑数据规则 #{id}", map("id", r.ID))'
                             t="ruleActionEdit">编辑</button>
@@ -94,7 +91,6 @@
                 </tr>
                 {{end}}
         </table>
-        {{if canDelete}}</form>{{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>
 

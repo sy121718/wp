@@ -9,7 +9,6 @@
 {{p := .Product}}
 {{selectedProject := .Scope.ProjectID}}
 {{canUpdate := canAccess("/api/product/update", "POST")}}
-{{canAssign := canAccess("/admin/products/assign", "POST")}}
 {{canSEO := canAccess("/api/product/seo-score", "POST")}}
 {{canViewStock := canAccess("/api/inventory/stock/change", "POST")}}
 {{hasVariantActions := canViewStock}}
@@ -26,7 +25,7 @@
             <a x-if='canAccess("/admin/translations", "GET")' class="btn btn-ghost" data-translate-entity="product" target="_blank" rel="noopener noreferrer"
                :href='route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", p.ID)' t="trEditSaved">翻译已保存内容</a>
             <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            <button x-if="canAssign" x-drawer-trigger type="button" class="btn btn-ghost"
+            <button x-drawer-trigger class="btn btn-ghost"
                     :src='queryURL("/admin/products/assign-form", "projectId", selectedProject, "recordId", p.ID)'
                     t:title="asnTitle|分配" t="asnAction">分配</button>
             <a x-if="canUpdate" class="btn btn-primary" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}" t="pRowEdit">编辑</a>

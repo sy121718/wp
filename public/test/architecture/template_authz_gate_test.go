@@ -28,57 +28,21 @@ var (
 	templateParamPermR = regexp.MustCompile(`(?:isset\(\.?(?:allowed|can[A-Z]\w*)\)|\.(?:Allowed|FormAllowed|Can[A-Z]\w*)|\b(?:allowed|canEdit|canWrite|canDelete|canManage|canCreate|canUpdate|canReply|canClose|canTransfer|canAssign|canRetry|canCancel|canRun|canSend|canAction)\b)`)
 )
 
-// allowedTrueWriteGatedTemplates 记录已核验的写门禁专页 / 写抽屉：
+// allowedTrueWriteGatedTemplates 只保留已核验的写门禁专页。
 // 这些模板自身的 GET 路由在对应 router 中已使用 PageAuthzAs / GuardPageAs / GuardFragmentAs / CasbinMiddlewareForPathAs
-// 校验写权限（或属于用户自助改密页 /admin/my/password），因此允许在 formClose / drawerClose / x-form-actions 里传 allowed=true。
+// 校验写权限，因此允许在 x-form-actions 里传 allowed=true。
 // 任何读门禁页面或抽屉一律禁止写死 allowed=true，必须改用 canAccess(path, method)。
 var allowedTrueWriteGatedTemplates = map[string]bool{
-	"internal/templates/admin/block/block_new.html":                                          true,
-	"internal/templates/admin/contenttemplate/content_template_new.html":                     true,
-	"internal/templates/admin/contenttemplate/drawers/content_template_conditions_form.html": true,
-	"internal/templates/admin/inventory/drawers/inventory_cost_reval_form.html":              true,
-	"internal/templates/admin/inventory/drawers/inventory_stock_import_preview.html":         true,
-	"internal/templates/admin/mail/mail_account_form.html":                                   true,
-	"internal/templates/admin/mail/mail_campaign_form.html":                                  true,
-	"internal/templates/admin/membership/drawers/membership_tier_form.html":                  true,
-	"internal/templates/admin/my/password.html":                                              true,
-	"internal/templates/admin/navigation/navigation_edit.html":                               true,
-	"internal/templates/admin/navigation/navigation_new.html":                                true,
-	"internal/templates/admin/order/drawers/carrier_form.html":                               true,
-	"internal/templates/admin/order/drawers/coupon_form.html":                                true,
-	"internal/templates/admin/order/drawers/order_adjust_form.html":                          true,
-	"internal/templates/admin/order/drawers/order_dispatch_form.html":                        true,
-	"internal/templates/admin/order/drawers/order_finish_form.html":                          true,
-	"internal/templates/admin/page/drawers/page_new.html":                                    true,
-	"internal/templates/admin/page/drawers/page_redirect_form.html":                          true,
-	"internal/templates/admin/page/page_new.html":                                            true,
-	"internal/templates/admin/page/page_redirect_form.html":                                  true,
-	"internal/templates/admin/page/project_new.html":                                         true,
-	"internal/templates/admin/product/product_detail_template_new.html":                      true,
-	"internal/templates/admin/project/drawers/site_edit.html":                                true,
-	"internal/templates/admin/project/drawers/site_new.html":                                 true,
-	"internal/templates/admin/purchase/drawers/purchase_bill_form.html":                      true,
-	"internal/templates/admin/purchase/drawers/purchase_payment_form.html":                   true,
-	"internal/templates/admin/system/drawers/datarule_form.html":                             true,
-	"internal/templates/admin/system/drawers/fx_rate_form.html":                              true,
-	"internal/templates/admin/system/drawers/menu_form.html":                                 true,
-	"internal/templates/admin/system/drawers/role_form.html":                                 true,
-	"internal/templates/admin/system/i18n_form.html":                                         true,
-}
-
-// writeGatedRawDrawerTemplates 是同样已由写权限门禁路由（PageAuthzAs / CasbinMiddlewareForPathAs）保护、
-// 但不使用 formClose/drawerClose（因此不写 allowed=true）的写抽屉。
-var writeGatedRawDrawerTemplates = map[string]bool{
-	"internal/templates/admin/inventory/drawers/inventory_transfer_new.html": true, // PageAuthzAs("/api/inventory/transfer/create", "POST")
-	"internal/templates/admin/order/drawers/order_ship_form.html":            true, // CasbinMiddlewareForPathAs("/api/order/shipment/create", "POST")
-	"internal/templates/admin/project/drawers/site_domains.html":             true, // PageAuthzAs("/api/project/update", "POST")
+	"internal/templates/admin/mail/mail_account_form.html":  true,
+	"internal/templates/admin/mail/mail_campaign_form.html": true,
+	"internal/templates/admin/page/page_redirect_form.html": true,
+	"internal/templates/admin/system/i18n_form.html":        true,
 }
 
 // writeActionPublicOrAuthExemptTemplates 是无需额外 Casbin 写权判断的公开/认证或纯自助模板。
 var writeActionPublicOrAuthExemptTemplates = map[string]bool{
 	"internal/templates/admin/layout.html":             true, // 仅包含退出登录 /admin/logout
 	"internal/templates/admin/login.html":              true, // 登录表单
-	"internal/templates/admin/my/password.html":        true, // 登录用户修改自己的密码
 	"internal/templates/admin/system/login_modal.html": true, // 重新登录弹窗（若存在）
 }
 
@@ -101,7 +65,7 @@ func TestAdminTemplateWriteActionsRequireAuthz(t *testing.T) {
 		rel, _ := filepath.Rel(root, path)
 		rel = filepath.ToSlash(rel)
 
-		if writeActionPublicOrAuthExemptTemplates[rel] || allowedTrueWriteGatedTemplates[rel] || writeGatedRawDrawerTemplates[rel] {
+		if writeActionPublicOrAuthExemptTemplates[rel] || allowedTrueWriteGatedTemplates[rel] {
 			return nil
 		}
 
@@ -124,8 +88,8 @@ func TestAdminTemplateWriteActionsRequireAuthz(t *testing.T) {
 			}
 		}
 
-		// 抽屉 / 整页：如果用 handler 侧计算的 .Can* 布尔（如 livechat / order_pending），也视为受控；
-		// 其余情况必须出现 canAccess( 调用。
+		// x-drawer、x-write 默认在展开时按实际 POST 地址生成 canAccess。
+		// 历史页面和抽屉也可能显式接收权限布尔。
 		if strings.Contains(expanded, "canAccess(") {
 			return nil
 		}
@@ -142,7 +106,7 @@ func TestAdminTemplateWriteActionsRequireAuthz(t *testing.T) {
 	sort.Strings(offenders)
 	if len(offenders) > 0 {
 		t.Fatalf("以下后台模板包含写操作入口，但既未调用 canAccess(...)，也不在写门禁专页/抽屉清单中：\n  - %s\n"+
-			"请按对应后端路由的鉴权路径在模板中补齐 canAccess(path, method) 门禁。", strings.Join(offenders, "\n  - "))
+			"请按实际提交地址使用 x-can、公共写表单默认权限或 canAccess(path, method)。", strings.Join(offenders, "\n  - "))
 	}
 }
 

@@ -187,3 +187,25 @@ func TestBrandDrawerCreateAndUpdateFields(t *testing.T) {
 		})
 	}
 }
+
+func TestInventoryStockWritePermissions(t *testing.T) {
+	const code = "/admin/inventory/external-sku"
+	const track = "/admin/inventory/stock/tracking"
+	for _, grant := range []string{"", code, track} {
+		out := renderAdminEmptyProbe(t, "admin/inventory/inventory_stock_detail", map[string]any{
+			"SelectedProject": "p1", "SelectedSKU": "sku", "ListQuery": "project=p1",
+			"StockRows": []inventorydto.StockByWarehouseRowResp{{WarehouseID: "wh", Present: true, TrackQuantity: true, ExternalSKU: "ext-123"}},
+			"canAccess": func(path string, methods ...string) bool {
+				return path == grant && len(methods) == 1 && methods[0] == "POST"
+			},
+		})
+		if !strings.Contains(out, "ext-123") {
+			t.Errorf("授权 %q 时缺失外部编码", grant)
+		}
+		for _, path := range []string{code, track} {
+			if strings.Contains(out, `action="`+path) != (grant == path) {
+				t.Errorf("授权 %q 时表单 %q 可见性错误", grant, path)
+			}
+		}
+	}
+}

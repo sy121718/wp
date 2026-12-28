@@ -359,11 +359,11 @@ func newTrackQuantityPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们片段渲染为空。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	pageview.InstallOnRouter(engine)
-	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Use(func(c *web.Ctx) {
-
-	})
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return method == "POST" && path == "/admin/inventory/stock/tracking"
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, VariantOptions: f.variantOptions})
 	engine.GET("/admin/inventory/stock", handle.InventoryStockDetailPage)
 	if err := engine.Group("/admin/inventory/stock").BindViews(); err != nil {

@@ -1,6 +1,6 @@
 {* @route GET /admin/sites/new *}
 {* admin/project/drawers/site_new.html — 新建站点抽屉（遵循 admin-ui-jet-native drawer_shell 规范）。 *}
-<form x-drawer method="post" id="site-new-form" action="/admin/sites/create" reload close="[data-drawer]" t:saveLabel="sitesAddBtn|创建站点" t:cancelLabel="uiActionCancel|取消" :allowed="true">
+<form x-drawer method="post" id="site-new-form" action="/admin/sites/create" reload close="[data-drawer]" t:saveLabel="sitesAddBtn|创建站点" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProjectID">
     <div class="form-grid">
         <input x-field t:label="sitesCode|站点代号" class="form-input" id="site-create-code" type="text" name="code" required maxlength="64" placeholder="shop" autocomplete="off">

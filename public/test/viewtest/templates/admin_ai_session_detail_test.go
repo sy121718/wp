@@ -36,8 +36,7 @@ func sessionPageBase() map[string]any {
 	data["HasFilter"] = false
 	data["Tab"] = "sessions"
 	data["IsModels"] = false
-	data["CanViewModels"] = false
-	data["CanViewSessions"] = true
+	data["canAccess"] = func(path string, methods ...string) bool { return path == "/admin/ai/sessions" }
 	data["MineOnly"] = false
 
 	data["Buttons"] = map[string]bool{}
@@ -144,10 +143,10 @@ func TestSessionListPermissionBranchesBalanceContainers(t *testing.T) {
 	div := regexp.MustCompile(`</?div(?:\s|>)`)
 	for _, allowed := range []bool{true, false} {
 		data := sessionPageBase()
-		data["CanViewSessions"] = allowed
+		data["canAccess"] = func(path string, methods ...string) bool { return allowed && path == "/admin/ai/sessions" }
 		body := renderSessionPage(t, data)
 		if strings.Contains(body, `id="ai-sess-from"`) != allowed || strings.Contains(body, "你没有任何 AI 功能的访问权限") == allowed {
-			t.Fatalf("会话页权限分支错误，CanViewSessions=%t", allowed)
+			t.Fatalf("会话页权限分支错误，会话权限=%t", allowed)
 		}
 		depth := 0
 		for _, tag := range div.FindAllString(body, -1) {
@@ -157,11 +156,11 @@ func TestSessionListPermissionBranchesBalanceContainers(t *testing.T) {
 				depth++
 			}
 			if depth < 0 {
-				t.Fatalf("会话页存在多余的 </div>，CanViewSessions=%t", allowed)
+				t.Fatalf("会话页存在多余的 </div>，会话权限=%t", allowed)
 			}
 		}
 		if depth != 0 {
-			t.Errorf("会话页 div 未配平，CanViewSessions=%t，剩余 %d", allowed, depth)
+			t.Errorf("会话页 div 未配平，会话权限=%t，剩余 %d", allowed, depth)
 		}
 	}
 }

@@ -39,9 +39,6 @@ type SiteSettingsPageResp struct {
 
 	BodyScripts string
 
-	// CanEditScripts 表示当前管理员是否拥有站点脚本写权限（高权限码 project:script_update）。
-	CanEditScripts bool
-
 	NotFoundHTML string
 
 	SitemapMode string

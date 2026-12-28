@@ -3,7 +3,7 @@
 {* admin/system/drawers/role_form.html — 角色新建 / 编辑抽屉：编码在编辑时不可改（更新接口不接收）。 *}
 {{r := .Role}}
 {{roleAction := "/admin/roles/create"}}{{if .Role}}{{roleAction = "/admin/roles/update"}}{{end}}
-<form x-drawer method="post" id="role-form" :action='roleAction' reload close="[data-drawer]" t:saveLabel="roleActionSave|保存修改" t:cancelLabel="uiActionCancel|取消" :allowed="true">
+<form x-drawer method="post" id="role-form" :action='roleAction' reload close="[data-drawer]" t:saveLabel="roleActionSave|保存修改" t:cancelLabel="uiActionCancel|取消">
         <input x-if=".Role" type="hidden" name="id" :value="r.ID">
         <div class="form-grid">
             {{if .Role}}

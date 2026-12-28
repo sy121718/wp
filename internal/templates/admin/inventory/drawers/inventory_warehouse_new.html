@@ -2,7 +2,6 @@
 {* admin/inventory/drawers/inventory_warehouse_new.html — 仓库新建抽屉片段（单根 data-drawer-fragment + 写表单）。 *}
 <form x-drawer method="post" class="perm-drawer" id="warehouse-new-form"
       :action='withQuery("/admin/inventory/warehouse/create", .ListQuery)'
-      :allowed='canAccess("/api/inventory/warehouse/create", "POST")'
       t:saveLabel="invCreateSubmit|新建仓库" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <div class="form-grid">

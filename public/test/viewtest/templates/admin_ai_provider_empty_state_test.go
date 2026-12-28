@@ -40,7 +40,6 @@ func TestAIProviderEmptyStateHiddenTracksCardCount(t *testing.T) {
 	// 断言会退化成「找不到标记」而不是「hidden 不对」。两个标签开关都要开。
 	modelsPage := func(cards []any) map[string]any {
 		data := sessionPageBase()
-		data["CanViewModels"] = true
 		data["IsModels"] = true
 		data["ProviderCards"] = cards
 		// 新建供应商抽屉里 range 了 ProtocolOptions；缺了它模板直接报

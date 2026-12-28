@@ -138,6 +138,9 @@ func articleCategoriesProbeData(allow map[string]bool, rows []map[string]any) ma
 		"resource": func(u, m string) *view.Resource {
 			title := "资源"
 			if m == "GET" {
+				if strings.HasPrefix(u, "/admin/article-categories/new?") && !allow["POST /api/content/create"] {
+					return nil
+				}
 				title = "新建分类"
 			}
 			return &view.Resource{URL: u, Title: title}

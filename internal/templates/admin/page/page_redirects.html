@@ -54,7 +54,7 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+        <button x-drawer-trigger class="btn btn-sm btn-primary"
                 :src="createURL"
                 t:title="redirCreateSend|新增重定向">＋ <span t="redirCreateSend">新增重定向</span></button>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}" t="redirBack">返回后台</a>
@@ -70,8 +70,7 @@
         <div x-if=".MultiHopCount > 0" x-alert tone="warning"><p t="redirChainNote">检测到多跳链：A 到 B、B 再到 C 会让访客多跳一次，点该行的「合并」让它直达终点。</p></div>
         <div x-if=".LoopCount > 0" x-alert tone="danger"><p t="redirLoopNotice">有重定向处在环里（互相指向），访客会撞上「重定向次数过多」：请删除或修正其中一条。</p></div>
 
-        {{if canBulk}}
-        <form data-write method="post" :action='queryURL("/admin/page-redirects/bulk-delete", "project", selectedProject)'
+        <form x-if="canBulk" id="page-redirects-bulk-form" data-write method="post" :action='queryURL("/admin/page-redirects/bulk-delete", "project", selectedProject)'
               data-write-target="result" data-write-swap="innerHTML" data-write-reload
               t:data-confirm="redirBulkDelAsk|删除选中的重定向？它们指向的旧路径会直接返回 404（页面与产物不受影响，可以再手动加回来）。">
             {{csrfField()}}
@@ -81,8 +80,8 @@
             <div x-if="len(items) > 0" x-bulk-bar>
                 <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" danger></button>
             </div>
-        {{end}}
-        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:ariaLabel="redirListAria|重定向列表">
+        </form>
+        <table x-table check-form="page-redirects-bulk-form" class="data-table" :selectable="canBulk" :actions="hasActions" t:ariaLabel="redirListAria|重定向列表">
             <template x-slot="head">
                 <th t="redirColSource">源路径</th>
                 <th t="redirColTarget">目标路径</th>
@@ -95,7 +94,7 @@
                     <div x-empty>
                         <p class="empty-title" t="redirEmptyTitle">还没有重定向</p>
                         <div class="empty-actions">
-                            <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-primary"
+                            <button x-drawer-trigger class="btn btn-primary"
                                     :src="createURL"
                                     t:title="redirCreateSend|新增重定向">＋ <span t="redirCreateSend">新增重定向</span></button>
                             <a class="btn" href="{{ route("admin.page.index") }}" t="redirNilAction">去页面管理改 URL</a>
@@ -106,7 +105,7 @@
                 {{range i, it := items}}
                 {{isExternal := it.External ?? false}}
                 <tr>
-                    <td x-row-check name="paths" :value="it.SourcePath"></td>
+                    <td x-row-check form="page-redirects-bulk-form" name="paths" :value="it.SourcePath"></td>
                     <td t:data-label="redirColSource|源路径"><code>{{it.SourcePath}}</code></td>
                     <td t:data-label="redirColTarget|目标路径">
                         {{if it.TargetPath != ""}}
@@ -140,9 +139,8 @@
                     <td class="text-mute text-sm" t:data-label="redirColUpdated|更新时间">{{it.UpdatedAt}}</td>
                     <td x-row-actions>
                         {{if canUpdate}}
-                        <button x-drawer-trigger type="button" class="btn btn-sm"
-                                :src='queryURL("/admin/page-redirects/form", "project", selectedProject, "path", it.SourcePath, "siteId", it.SiteID)'
-                                t:title="redirActEdit|编辑" t="redirActEdit">编辑</button>
+                        <button x-drawer-trigger
+                                :src='queryURL("/admin/page-redirects/form", "project", selectedProject, "path", it.SourcePath, "siteId", it.SiteID)' t="redirActEdit">编辑</button>
                         <button x-if='it.NextEnabled != ""' type="submit" form="redirect-toggle-{{i}}" class="btn btn-sm btn-ghost">{{if it.NextEnabled == "1"}}{{t("redirActEnable", "启用")}}{{else}}{{t("redirActDisable", "停用")}}{{end}}</button>
                         {{end}}
                         <button x-if="canMerge && it.MultiHop" type="submit" form="redirect-merge-{{i}}" class="btn btn-sm btn-ghost" t="redirActMerge">合并</button>
@@ -152,7 +150,6 @@
                 {{end}}
                 {{end}}
         </table>
-        {{if canBulk}}</form>{{end}}
     </section>
 
     {* 行内表单放表格外：HTML 不允许 form 嵌套。 *}

@@ -16,7 +16,6 @@
 <div class="stack">
     {{canCreateProject := canAccess("/api/project/create", "POST")}}
     {{canUpdateProject := canAccess("/api/project/update", "POST")}}
-    {{canEditScripts := .CanEditScripts ?? false}}
     {{if len(.Projects) == 0}}
     <section class="card card-body">
         <div x-empty>
@@ -159,7 +158,7 @@
         写入使用独立高权限码 project:script_update（普通项目更新权限不可写），
         公开面没有写入路径。保存时只卡「不超长（16 KiB）+ 不含结构性标签
         （<!DOCTYPE>/<html>/<head>/<body>）」。留空 = 产物里一个字节都不多。 *}
-    <form x-if="canEditScripts" data-write method="post" :action='queryURL("/admin/settings/scripts/save", "project", .Selected)' data-write-target="result" data-write-swap="innerHTML" class="card card-body">
+    <form x-can data-write method="post" :action='queryURL("/admin/settings/scripts/save", "project", .Selected)' data-write-target="result" data-write-swap="innerHTML" class="card card-body">
         {{csrfField()}}
         <input type="hidden" name="projectId" :value=".Selected">
         <div data-write-status role="alert" hidden></div>

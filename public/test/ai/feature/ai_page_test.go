@@ -185,8 +185,7 @@ func sessionPageData() map[string]any {
 	data["Usage"] = aidto.SessionUsage{}
 	data["Trend"] = aidto.SessionTrend{}
 
-	data["CanViewModels"] = true
-	data["CanViewSessions"] = true
+	data["canAccess"] = func(path string, methods ...string) bool { return path == "/admin/ai/sessions" }
 	data["MineOnly"] = false
 	data["SessionsAction"] = "/admin/ai/sessions"
 	data["FilterOptions"] = aidto.SessionFilterOptions{

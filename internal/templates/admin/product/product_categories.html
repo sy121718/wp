@@ -7,7 +7,6 @@
 
 {{selectedProject := .Scope.ProjectID}}
 {{fKeyword := .Query.Keyword}}
-{{canCreate := canAccess("/api/product/category/create", "POST")}}
 {{canUpdate := canAccess("/api/product/category/update", "POST")}}
 {{canDelete := canAccess("/api/product/category/delete", "POST")}}
 {{canBulkDelete := canAccess("/api/product/category/bulk-delete", "POST")}}
@@ -31,26 +30,24 @@
                     <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
-            <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+            <button x-drawer-trigger class="btn btn-sm btn-ghost"
                     :src='route("admin.product.categoriesNew", "project", selectedProject, "drawer", "1")'
                     t:title="catNewTitle|新建分类">＋ <span t="catNewTitle">新建分类</span></button>
         </template>
 
             <p x-if='.Query.Keyword != ""' role="status">{{t("catMatchInfo", "匹配 {count} 条；上级路径仅供定位", map("count", .Result.MatchTotal))}}</p>
 
-            {{if canBulk}}
-            <form data-write data-dirty-guard method="post" action="/api/product/category/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-category-tree-form data-list-bulk data-write-reload>
+            <form x-if="canBulk" id="product-categories-bulk-form" data-write data-dirty-guard method="post" action="/api/product/category/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
                 <input type="hidden" name="projectId" :value="selectedProject">
                 <div data-write-result></div>
                 <p class="form-hint" t:data-bulk-none="catBulkNoneSel|没有勾选任何分类，列表未改动。" role="status" hidden></p>
                 <p class="form-hint" data-write-status role="status" hidden></p>
 
-                <div x-if="canBulk && len(.Result.Items) > 0" x-bulk-bar>
+                <div x-if="len(.Result.Items) > 0" x-bulk-bar>
                     <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="catBulkConfirm|删除选中的分类？任一分类有子分类或被商品引用时，整批都不会删除。" t="uiBulkDel">批量删除</button>
                 </div>
-
-            {{end}}
-                <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="catActions|操作" t:ariaLabel="catListTitle|分类树">
+            </form>
+            <table x-table check-form="product-categories-bulk-form" class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="catActions|操作" t:ariaLabel="catListTitle|分类树">
 <template x-slot="head">
     <th t="catNameCol">分类</th>
     <th t="catSlugCol">URL 段</th>
@@ -76,7 +73,7 @@
                         <tr data-category-row data-category-id="{{row.ID}}" data-category-parent="{{row.ParentID}}"
                             aria-level="{{rowDepth + 1}}"
                             {{if .Query.Keyword != ""}}{{if row.Matched}}data-category-match{{else}}data-category-ancestor{{end}}{{end}}>
-                            <td x-row-check :value='row.ID'></td>
+                            <td x-row-check form="product-categories-bulk-form" :value='row.ID'></td>
                             <td class="tree-cell" :data-tree-depth="rowDepth" t:data-label="catNameCol|分类">
                                 <span x-if="rowDepth > 0" class="tree-elbow" aria-hidden="true">└</span>
                                 {{if rowDepth == 0}}<strong>{{row.Name}}</strong>{{else}}{{row.Name}}{{end}}
@@ -96,7 +93,6 @@
                         {{end}}
                         {{end}}
                         </table>
-            {{if canBulk}}</form>{{end}}
 
             <nav x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
         </section>

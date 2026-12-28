@@ -17,7 +17,7 @@
     </div>
 </div>
 {{else}}
-<form x-drawer method="post" id="page-new-drawer-form" action="/admin/pages/create" :reload='false' close="" target="this" swap="outerHTML" t:saveLabel="pgCreateSubmit|创建页面" t:cancelLabel="uiActionCancel|取消" :allowed="true">
+<form x-drawer method="post" id="page-new-drawer-form" action="/admin/pages/create" :reload='false' close="" target="this" swap="outerHTML" t:saveLabel="pgCreateSubmit|创建页面" t:cancelLabel="uiActionCancel|取消">
     <div class="form-grid">
         {{if len(.Projects) > 1}}
         <select x-field t:label="pgListColProj|所属工程" class="form-select" id="page-drawer-project" name="projectId" required :value="selectedProject">

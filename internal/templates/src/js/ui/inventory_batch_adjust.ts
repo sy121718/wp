@@ -1,7 +1,6 @@
 /* ui/inventory_batch_adjust.ts — 仓库 SKU 批量库存变动交互：
- *   1. 列表页批量栏按钮 [data-batch-adjust-trigger] 随表格勾选项实时同步 data-drawer-src（携带 ?ids=...）
- *   2. 批量调整抽屉 [data-batch-adjust-form]：按方向联动原因选项、更新数量约束、支持统一填充数量
- *   3. 注册 writeBase payload builder: 'inventory-batch-adjust'，将表单组装为 JSON 提交给 Action 端点
+ *   1. 批量调整抽屉 [data-batch-adjust-form]：按方向联动原因选项、更新数量约束、支持统一填充数量
+ *   2. 注册 writeBase payload builder: 'inventory-batch-adjust'，将表单组装为 JSON 提交给 Action 端点
  */
 (function (global: WBUITemplatesHost) {
     'use strict';
@@ -62,31 +61,6 @@
     }
 
     if (typeof ui.registerControl !== 'function') return;
-
-    // 列表页批量操作栏：随勾选行实时更新远程抽屉 URL（drawer.ts 在捕获阶段直接读 data-drawer-src）。
-    ui.registerControl<HTMLButtonElement>('[data-batch-adjust-trigger]', 'BatchAdjustTrigger', (btn, signal) => {
-        const scope = btn.closest('.list-card') || btn.closest('form') || document;
-        const base = btn.getAttribute('data-batch-adjust-base') || btn.getAttribute('data-drawer-src') || '';
-
-        const sync = () => {
-            if (!base) return;
-            const ids: string[] = [];
-            scope.querySelectorAll<HTMLInputElement>('input[type="checkbox"][data-check-item]:checked').forEach(cb => {
-                if (!cb.disabled && cb.value) ids.push(cb.value);
-            });
-            btn.disabled = ids.length === 0;
-            const url = new URL(base, document.baseURI);
-            url.searchParams.delete('ids');
-            for (const id of ids) url.searchParams.append('ids', id);
-            btn.setAttribute('data-drawer-src', url.pathname + url.search);
-        };
-
-        scope.addEventListener('change', ev => {
-            const target = ev.target;
-            if (target instanceof HTMLInputElement && target.type === 'checkbox') sync();
-        }, { signal });
-        sync();
-    });
 
     // 批量库存变动抽屉：方向与变动原因联动 + 统一填充数量。
     ui.registerControl<HTMLFormElement>('[data-batch-adjust-form]', 'BatchAdjustForm', (form, signal) => {

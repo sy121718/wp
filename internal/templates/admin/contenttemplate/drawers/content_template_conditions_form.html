@@ -1,6 +1,6 @@
 {* @route GET /admin/content-templates/conditions-form *}
 {* admin/contenttemplate/drawers/content_template_conditions_form.html — 内容模板分发条件配置抽屉 *}
-<form x-drawer method="post" id="ct-conditions-drawer-form" action="/admin/content-templates/conditions" reload close="[data-drawer]" t:saveLabel="uiActSave|保存" t:cancelLabel="uiActionCancel|取消" :allowed="true">
+<form x-drawer method="post" id="ct-conditions-drawer-form" action="/admin/content-templates/conditions" reload close="[data-drawer]" t:saveLabel="uiActSave|保存" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="id" :value=".ID">
     <input type="hidden" name="projectId" :value=".ProjectID">
     <div class="form-grid">

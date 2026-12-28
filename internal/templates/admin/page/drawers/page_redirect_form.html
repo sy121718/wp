@@ -4,7 +4,7 @@
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{action := "/admin/page-redirects/create"}}
 {{if !.IsNew}}{{action = "/admin/page-redirects/update"}}{{end}}
-<form x-drawer method="post" id="redirect-drawer-form" :action='action' reload close="[data-drawer]" t:saveLabel="uiActSave|保存" t:cancelLabel="uiActionCancel|取消" :allowed="true">
+<form x-drawer method="post" id="redirect-drawer-form" :action='action' reload close="[data-drawer]" t:saveLabel="uiActSave|保存" t:cancelLabel="uiActionCancel|取消">
     <input x-if="!.IsNew" type="hidden" name="oldSourcePath" :value=".SourcePath">
     <div class="form-grid">
         {{if .IsNew && len(.Projects) > 1}}

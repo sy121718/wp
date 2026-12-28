@@ -2,12 +2,9 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("imBotTitle", "IM 机器人") }}{{end}}
 {{block body()}}
-{{canSave := canAccess("/api/imbot/bot/save", "POST")}}
 {{canDel := canAccess("/api/imbot/bot/delete", "POST")}}
-{{canTest := canAccess("/api/imbot/bot/test", "POST")}}
 {{canStatus := canAccess("/api/imbot/bot/status", "POST")}}
 {{canBindCode := canAccess("/api/imbot/binding/code", "POST")}}
-{{canBindDirect := canAccess("/api/imbot/binding/direct", "POST")}}
 {{canBindDel := canAccess("/api/imbot/binding/delete", "POST")}}
 <div class="stack">
     <div x-tabs active="imbot-bots">
@@ -19,7 +16,7 @@
         <div x-tab-panel panel="imbot-bots">
             <section x-list-card t:title="imBotListTit|机器人列表">
                 <template x-slot="actions">
-                    <button x-if="canSave" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                    <button x-drawer-trigger class="btn btn-sm btn-primary"
                             :src='route("admin.imbot.botNew")'
                             t:title="imBotNew|新建机器人">＋ <span t="imBotNew">新建机器人</span></button>
                 </template>
@@ -65,16 +62,16 @@
                         </td>
                         <td class="text-mute text-sm" t:data-label="imBotColUpd|更新时间">{{dateTime(b.UpdatedAt)}}</td>
                         <td x-row-actions>
-                            <button x-if="canSave" x-drawer-trigger type="button" class="btn btn-sm"
+                            <button x-drawer-trigger
                                     :src='route("admin.imbot.botEdit", "id", b.ID)'
                                     t:title="imBotEdit|编辑机器人" t="imActEdit">编辑</button>
-                            <button x-if="canTest && b.CanTest" x-drawer-trigger type="button" class="btn btn-sm"
+                            <button x-if="b.CanTest" x-drawer-trigger
                                     :src='route("admin.imbot.botTest", "id", b.ID)'
                                     t:title="imBotTestTit|测试发送消息" t="imActTest">测试发送</button>
-                            <button x-if="b.CanInspect" x-drawer-trigger type="button" class="btn btn-sm"
+                            <button x-if="b.CanInspect" x-drawer-trigger
                                     :src='route("admin.imbot.botCaps", "id", b.ID)'
                                     t:title="imCapsTit|机器人能力体检" t="imActCaps">能力体检</button>
-                            <button x-if="canBindDirect && b.CanBindDirect" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                            <button x-if="b.CanBindDirect" x-drawer-trigger class="btn btn-sm btn-primary"
                                     :src='route("admin.imbot.bindPicker", "id", b.ID)'
                                     t:title="imBindPickTit|从通讯录直接绑定" t="imActSyncBind">通讯录绑定</button>
                             <button x-if="canStatus" data-requires-js hidden type="submit" form="bot-status-{{b.ID}}" class="btn btn-sm">

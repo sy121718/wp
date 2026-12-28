@@ -33,25 +33,23 @@
     <template x-slot="actions">
         {* 标题行右侧的「新建资源」：与空态里那颗是同一份抽屉按钮。
            动作区在 listCardOpen 之后仍未闭合，所以按钮就写在这里；不再为插槽拼 HTML 字符串。 *}
-        <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+        <button x-drawer-trigger class="btn btn-sm btn-primary"
                 :src='route("admin.system.menusNew")'
                 t:title="menuNewTitle|新建资源">＋ <span t="menuCreate">新建资源</span></button>
     </template>
 
-        {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，也才能判断
-           「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canDelete/hasActions 动态计算）。
-           批量动作与勾选框同属一个 form：<form> 包 <table> 是合法的，提交时浏览器直接带上所有勾中的 ids，
-           不需要在提交前注入隐藏域。行内删除表单留在表格外（HTML 不允许 form 嵌套），按钮用 form="<id>" 关联。 *}
-        {{if canDelete}}<form data-write method="post" action="/admin/menus/bulk-delete" data-write-target="#menu-write-result"
-              data-write-swap="innerHTML" data-write-reload>
-        <div id="menu-write-result" data-write-result role="status"></div>
-        <p class="form-hint" data-write-status role="status" hidden></p>
-        {{csrfField()}}{{end}}
-        {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
-        <div x-if="canDelete && len(.Rows) > 0" x-bulk-bar>
-            <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="menuConfirmDel|确认删除？" danger></button>
-        </div>
-        <table x-table data-tree-table class="data-table" key="menus" :selectable="canDelete" :actions="hasActions" t:actionsLabel="menuColActions|操作">
+        {* 空表保留表头，勾选框通过 form 关联表外批量表单。 *}
+        <form x-if="canDelete" id="menus-bulk-form" data-write method="post" action="/admin/menus/bulk-delete" data-write-target="#menu-write-result"
+                  data-write-swap="innerHTML" data-write-reload>
+            <div id="menu-write-result" data-write-result role="status"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            {{csrfField()}}
+            {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
+            <div x-if="len(.Rows) > 0" x-bulk-bar>
+                <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="menuConfirmDel|确认删除？" danger></button>
+            </div>
+        </form>
+        <table x-table check-form="menus-bulk-form" data-tree-table class="data-table" key="menus" :selectable="canDelete" :actions="hasActions" t:actionsLabel="menuColActions|操作">
 <template x-slot="head">
     <th class="col-icon" data-col-key="icon" t="menuColIcon">图标</th>
     <th data-col-key="title" t="menuColTitle">标题</th>
@@ -72,7 +70,7 @@
                         {{if keyword}}<p class="empty-title" t="menuFilterEmpty">没有匹配的资源。</p>{{else}}<p class="empty-title" t="menuEmpty">还没有资源。</p>{{end}}
                         {* 空态动作：与列表卡主行动同一件事，窄屏下头部按钮会被滚出视口，空态里再给一次。 *}
                         <div x-if="canCreate" class="empty-actions">
-                            <button x-drawer-trigger type="button" class="btn btn-primary"
+                            <button x-drawer-trigger class="btn btn-primary"
                                     :src='route("admin.system.menusNew")'
                                     t:title="menuNewTitle|新建资源">＋ <span t="menuCreate">新建资源</span></button>
                         </div>
@@ -89,7 +87,7 @@
                 <tr data-filter-text="{{m.Title}} {{m.Path}} {{m.Remark}}"
                     :data-tree-id="m.ID" :data-tree-parent="m.ParentID"
                     :data-tree-depth="rowDepth" aria-level="{{rowDepth + 1}}" :hidden="rowHidden">
-                <td x-row-check :value='m.ID'></td>
+                <td x-row-check form="menus-bulk-form" :value='m.ID'></td>
                 {* 服务端直接内联图标 SVG；data-icon-static 告知 iconfield 不得为它触发图标整包下载。 *}
                 <td class="col-icon" t:data-label="menuColIcon|图标">
                     <span :class='classList("menu-icon", "is-empty", !m.Icon)'{{if m.Icon}} :data-icon-name="m.Icon" data-icon-static="1"{{end}}>
@@ -107,7 +105,7 @@
                         {{end}}
                         <span x-if="rowDepth > 0" class="tree-elbow" aria-hidden="true">└</span>
                         {{if canUpdate}}
-                        <button x-drawer-trigger type="button" class="row-title-link"
+                        <button x-drawer-trigger class="row-title-link"
                                 :src='route("admin.system.menusEdit", "id", m.ID)'
                                 :title='t("menuEditItem", "编辑资源：{name}", map("name", m.Title))'>{{m.Title}}</button>
                         {{else}}
@@ -135,7 +133,7 @@
                 <td t:data-label="menuColStatus|状态"><span x-if="m.Status == 1" x-badge tone="success" t="menuStatusOn">启用</span><span x-if="m.Status != 1" x-badge tone="mute" t="menuStatusOff">禁用</span></td>
                 <td t:data-label="menuColSort|排序">{{m.SortOrder}}</td>
                 <td x-row-actions>
-                    <button x-if="canUpdate" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                    <button x-drawer-trigger class="btn btn-sm btn-ghost"
                             :src='route("admin.system.menusEdit", "id", m.ID)'
                             :title='t("menuEditItem", "编辑资源：{name}", map("name", m.Title))'
                             t="menuActionEdit">编辑</button>
@@ -145,7 +143,6 @@
                 {{end}}
                 {{end}}
                 </table>
-        {{if canDelete}}</form>{{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>
 

@@ -1,4 +1,4 @@
-/* 分类树勾选态与父级候选搜索。搜索只消费JSON，选择与展示留在前端。 */
+/* 分类父级候选搜索。搜索只消费JSON，选择与展示留在前端。 */
 (function () {
     'use strict';
 
@@ -74,24 +74,6 @@
     }
     document.addEventListener('input', searchEvent);
     document.addEventListener('search', searchEvent);
-    function syncSelection(form: Element | null) {
-        if (!form) return;
-        var boxes = Array.from(form.querySelectorAll<HTMLInputElement>('[data-check-item]'));
-        var checked = boxes.filter(function (box) { return box.checked && !box.disabled; }).length;
-        var all = form.querySelector<HTMLInputElement>('[data-check-all]');
-        if (all) {
-            all.checked = boxes.length > 0 && checked === boxes.length;
-            all.indeterminate = checked > 0 && checked < boxes.length;
-        }
-        var bar = form.querySelector<HTMLElement>('[data-bulk-bar]');
-        if (bar) bar.hidden = checked === 0;
-        var count = form.querySelector<HTMLElement>('[data-bulk-count]');
-        if (count) count.textContent = (count.dataset.bulkTemplate || '已选 {n} 项').replace('{n}', String(checked));
-        boxes.forEach(function (box) {
-            var row = box.closest('[data-category-row]');
-            if (row) row.classList.toggle('is-selected', box.checked && !box.disabled);
-        });
-    }
     document.addEventListener('click', function (event) {
         var target = elementOf(event.target);
         var choice = target && target.closest('[data-category-parent-choice]');
@@ -110,19 +92,4 @@
         select.value = id as string;
         select.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    document.addEventListener('change', function (event) {
-        var box = elementOf(event.target) as HTMLInputElement | null;
-        if (!box || !box.matches('[data-check-item], [data-check-all]')) return;
-        var form = box.closest('[data-category-tree-form]');
-        if (!form) return;
-        // 通用列表处理器只看最近的 tr；分类树是一张平表，这里统一接管整张表的勾选态。
-        event.stopPropagation();
-        var checkAll = box;
-        if (checkAll.matches('[data-check-all]')) {
-            form.querySelectorAll<HTMLInputElement>('[data-check-item]').forEach(function (item) {
-                if (!item.disabled) item.checked = checkAll.checked;
-            });
-        }
-        syncSelection(form);
-    }, true);
 })();

@@ -40,7 +40,7 @@
                 </td>
                 <td t:data-label="recColCost|仓库均价">{{fixed(m.StockUnitCost, 4)}}</td>
                 <td x-row-actions>
-                    <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                    <button x-drawer-trigger size="wide" class="btn btn-sm btn-ghost"
                             :src='queryURL("/admin/inventory/batches/drawer", "project", selectedProject, "stockId", m.StockID)'
                             t:title="batDrawerTtl|批次库存详情" t="commonDetail">详情</button>
                     <button x-if="canRepair" type="submit" form="rec-repair-{{m.StockID}}" class="btn btn-sm btn-primary" t="recRepairBtn">一键平账</button>

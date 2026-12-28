@@ -3,7 +3,7 @@
 {* admin/system/drawers/menu_form.html — 资源编辑抽屉，候选路由由服务端提供。 *}
 {{m := .Detail}}
 {{menuAction := "/admin/menus/create"}}{{if .Detail}}{{menuAction = "/admin/menus/update"}}{{end}}
-<form x-drawer method="post" id="menu-form" :action='menuAction' reload close="[data-drawer]" t:saveLabel="menuSaveSubmit|保存修改" t:cancelLabel="uiActionCancel|取消" :allowed="true">
+<form x-drawer method="post" id="menu-form" :action='menuAction' reload close="[data-drawer]" t:saveLabel="menuSaveSubmit|保存修改" t:cancelLabel="uiActionCancel|取消">
         <input x-if=".Detail" type="hidden" name="id" :value="m.ID">
         <div class="form-grid">
             <input x-field t:label="menuFieldTitle|资源名称" id="menu-title" type="text" name="title" class="form-input" required maxlength="50" :value='m.Title ?? ""' t:placeholder="menuFieldTtlPh|例如仓库管理" autocomplete="off">

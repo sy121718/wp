@@ -29,7 +29,7 @@
     </div>
     <div class="page-actions">
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}">← {{ t("mlCampBack", "返回群发活动") }}</a>
-      <button x-can="POST /admin/mail-campaigns/assign" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+      <button x-drawer-trigger class="btn btn-sm btn-ghost"
               :src='queryURL("/admin/mail-campaigns/assign-form", "recordId", c.ID)'
               t:title="asnTitle|分配" t="asnAction">分配</button>
     </div>

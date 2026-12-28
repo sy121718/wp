@@ -8,6 +8,7 @@ import (
 
 func menuTreeFixture(t *testing.T) string {
 	t.Helper()
+	useResourceRoutes(t)
 	rows := []any{
 		map[string]any{"ID": "m1", "Title": "站点", "Type": 1, "HasChildren": true, "Depth": 0, "Status": 1, "SortOrder": 1, "Path": "", "Remark": "", "Icon": ""},
 		map[string]any{"ID": "m2", "Title": "首页", "Type": 2, "ParentID": "m1", "Depth": 1, "Hidden": true, "Status": 1, "SortOrder": 2, "Path": "/", "Remark": "", "Icon": "", "Method": "GET"},
@@ -59,7 +60,11 @@ func assertTreeTable(t *testing.T, body string) {
 	}
 }
 
-func TestMenuTreeTableBinding(t *testing.T) { assertTreeTable(t, menuTreeFixture(t)) }
+func TestMenuTreeTableBinding(t *testing.T) {
+	body := menuTreeFixture(t)
+	assertTreeTable(t, body)
+	assertExternalTable(t, body, "menus-bulk-form")
+}
 
 // 检查浏览器解析后的结构。外部表单应唯一存在，行勾选与全选归属同一作用域。
 func assertExternalTable(t *testing.T, body, id string) {

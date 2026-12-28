@@ -14,7 +14,7 @@
     <section x-list-card>
     <template x-slot="actions">
         <a x-can class="btn btn-sm btn-ghost" :href='queryURL("/admin/customers", "project", selectedProject)' t="mbrCustomers">客户管理</a>
-        <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+        <button x-drawer-trigger class="btn btn-sm btn-primary"
                 :src='route("admin.membership.tiersNew", "project", selectedProject, "drawer", "1")'
                 t:title="tierCreate|新建等级">＋ <span t="tierCreate">新建等级</span></button>
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/membership">
@@ -59,7 +59,7 @@
                     {{if r.HasDiscount}}{{ t("mbrEntPctOff", "折扣") }} {{percent(r.DiscountPercent, 0)}}{{end}}
                 </td>
                 <td x-row-actions>
-                    <button x-drawer-trigger type="button" class="btn btn-sm"
+                    <button x-drawer-trigger
                             :src='route("admin.membership.tiersEdit", "project", selectedProject, "edit", r.ID, "drawer", "1")'
                             t:title="tierEditTitle|编辑等级" t="uiActionEdit">编辑</button>
                     {{if canDelete && r.CanDelete}}

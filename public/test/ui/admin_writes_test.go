@@ -160,7 +160,7 @@ func TestAdminWrites(t *testing.T) {
 		checkUI(t, s.Navigate(path))
 		checkUI(t, s.Click(rowCheck(fmt.Sprint(first)), uiWait))
 		checkUI(t, s.Click(rowCheck(fmt.Sprint(second)), uiWait))
-		checkUI(t, s.WaitFor(`document.querySelectorAll('#reasons-bulk-form [data-check-item]:checked').length === 2`, uiWait))
+		checkUI(t, s.WaitFor(`new FormData(document.getElementById('reasons-bulk-form')).getAll('ids').length === 2`, uiWait))
 		before, err := s.DocID()
 		checkUI(t, err)
 		checkUI(t, s.Click(`#reasons-bulk-form [data-bulk-bar]:not([hidden]) button[value="disabled"]`, uiWait))

@@ -2,7 +2,6 @@
 {* admin/inventory/drawers/inventory_stock_sku_new.html — 仓库 SKU 新建抽屉片段（drawer_shell + form_field）。 *}
 <form x-drawer method="post" class="perm-drawer" id="stock-sku-new-form"
       :action='withQuery("/admin/inventory/stock/create", .ListQuery)'
-      :allowed='canAccess("/api/inventory/stock/ensure", "POST")'
       t:saveLabel="skuCreateSubmit|新建" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <div class="form-grid">

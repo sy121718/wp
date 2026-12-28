@@ -502,7 +502,7 @@ func TestReviewMailSegmentsBrowser(t *testing.T) {
 	resAll := func(u, m string) *pageview.Resource { return &pageview.Resource{URL: u, Title: u} }
 
 	page := renderWithRoutes(t, "/admin/mail/segments", "admin/mail/mail_segments.html", routes, data, allowAll, resAll)
-	roPage := renderWithRoutes(t, "/admin/mail/segments", "admin/mail/mail_segments.html", routes, data, denyAll, resAll)
+	roPage := renderWithRoutes(t, "/admin/mail/segments", "admin/mail/mail_segments.html", routes, data, denyAll, func(string, string) *pageview.Resource { return nil })
 
 	var newLoads, editLoads, delHits atomic.Int32
 	var editQuery atomic.Value

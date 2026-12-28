@@ -30,9 +30,6 @@ type SessionListPageResp struct {
 	// SessionsAction 是筛选表单与重置的规范路径。
 	SessionsAction string
 
-	CanViewModels   bool
-	CanViewSessions bool
-
 	Rows  []SessionRowResp
 	Total int64
 

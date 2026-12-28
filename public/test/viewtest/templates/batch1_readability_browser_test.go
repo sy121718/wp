@@ -155,6 +155,10 @@ func batch1ArticleEditData(canSEO, canNewCat bool) map[string]any {
 			return false
 		},
 		"resource": func(path, method string) *pageview.Resource {
+			base, _, _ := strings.Cut(path, "?")
+			if method == "GET" && (base == "/admin/articles/seo/drawer" && !canSEO || base == "/admin/article-categories/new" && !canNewCat) {
+				return nil
+			}
 			return &pageview.Resource{URL: path, Title: "资源"}
 		},
 	}

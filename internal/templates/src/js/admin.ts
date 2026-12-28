@@ -406,27 +406,15 @@
         return !!scope && (scope as Element).tagName === 'FORM';
     }
 
+    // 原生 elements 依提交归属和文档顺序汇集控件（包括外置控件，排除显式归属其他表单的后代）。
     function itemsOf(scope: Element | Document): HTMLInputElement[] {
-        var out: HTMLInputElement[] = Array.prototype.slice.call(scope.querySelectorAll<HTMLInputElement>('[data-check-item]'));
-        if (isFormScope(scope) && scope.id) {
-            Array.prototype.forEach.call(document.querySelectorAll<HTMLInputElement>('[data-check-item][form]'), function (it: HTMLInputElement) {
-                if (formOf(it) === scope && out.indexOf(it) < 0) out.push(it);
-            });
-        }
-        return out;
+        if (!isFormScope(scope)) return Array.from(scope.querySelectorAll<HTMLInputElement>('[data-check-item]'));
+        return Array.from(scope.elements).filter((el): el is HTMLInputElement => el.hasAttribute('data-check-item'));
     }
 
     function checkAllOf(scope: Element | Document): HTMLInputElement | null {
-        var box = scope.querySelector<HTMLInputElement>('[data-check-all]');
-        if (box) return box;
-        if (isFormScope(scope) && scope.id) {
-            var found: HTMLInputElement | null = null;
-            Array.prototype.forEach.call(document.querySelectorAll<HTMLInputElement>('[data-check-all][form]'), function (b: HTMLInputElement) {
-                if (!found && formOf(b) === scope) found = b;
-            });
-            return found;
-        }
-        return null;
+        if (!isFormScope(scope)) return scope.querySelector<HTMLInputElement>('[data-check-all]');
+        return Array.from(scope.elements).find((el): el is HTMLInputElement => el.hasAttribute('data-check-all')) || null;
     }
 
     /* 行是否被客户端筛选藏起来了（applyFilter 把 hidden 设在 <tr> 上）。
@@ -520,15 +508,16 @@
     function refresh(scope: Element | Document) {
         var items = itemsOf(scope);
         var visible = 0;   // 可见且可选的行数 —— 全选态的分母
-        var checked = 0;
+        const selected: HTMLInputElement[] = [];
         items.forEach(function (it: HTMLInputElement) {
             var active = !it.disabled && !isFilteredOut(it);
             var tr = it.closest ? it.closest<HTMLElement>('tr') : null;
             if (tr) tr.classList.toggle('is-selected', !!(it.checked && !it.disabled));
             if (!active) return;
             visible++;
-            if (it.checked) checked++;
+            if (it.checked) selected.push(it);
         });
+        const checked = selected.length;
         var box = checkAllOf(scope);
         if (box) {
             // 分母只算可见可选行：避免过滤状态下显示误导性全选态。
@@ -542,6 +531,18 @@
             var tpl = count.getAttribute('data-bulk-template') || '已选 {n} 项';
             count.textContent = tpl.replace('{n}', String(checked));
         }
+        // 抽屉 URL 和计数共用同一次选择结果，包括全选、清空及外置表单。
+        scope.querySelectorAll<HTMLButtonElement>('[data-bulk-drawer][data-drawer-src]').forEach(btn => {
+            if (scopeOf(btn) !== scope) return;
+            const key = btn.dataset.bulkDrawer;
+            const src = btn.dataset.drawerSrc;
+            if (!key || !src) return;
+            const url = new URL(src, document.baseURI);
+            url.searchParams.delete(key);
+            for (const item of selected) url.searchParams.append(key, item.value);
+            btn.dataset.drawerSrc = url.pathname + url.search + url.hash;
+            btn.disabled = !checked;
+        });
         syncBulkOverlay(bar, checked);
     }
 

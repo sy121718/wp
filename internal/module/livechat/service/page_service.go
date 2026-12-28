@@ -18,7 +18,6 @@ type PermissionsSnapshot struct {
 	CanClose        bool
 	CanDissolveRoom bool
 	CanPresence     bool
-	CanSave         bool
 }
 
 // PermissionsFromCodes 把授权码集合投影成页面与详情所需的按钮权限快照。
@@ -34,7 +33,6 @@ func PermissionsFromCodes(codes []string) PermissionsSnapshot {
 		CanClose:        set["livechat:close"],
 		CanDissolveRoom: set["livechat:dissolve_room"],
 		CanPresence:     set["livechat:presence"],
-		CanSave:         set["livechat:settings_save"],
 	}
 }
 
@@ -194,7 +192,7 @@ func (s *Service) ConversationsPageData(ctx context.Context, adminUserID uint64,
 }
 
 // SettingsPageData 聚合营销→客服设置页面数据。
-func (s *Service) SettingsPageData(ctx context.Context, explicitProjectID string, perm PermissionsSnapshot) (*livechatdto.SettingsPageResp, error) {
+func (s *Service) SettingsPageData(ctx context.Context, explicitProjectID string) (*livechatdto.SettingsPageResp, error) {
 	projects, _ := s.projectOptions(ctx)
 	pid, err := s.ResolveAdminProject(ctx, explicitProjectID)
 	if err != nil {
@@ -208,6 +206,5 @@ func (s *Service) SettingsPageData(ctx context.Context, explicitProjectID string
 		Projects:  projects,
 		ProjectID: pid,
 		Settings:  *st,
-		CanSave:   perm.CanSave,
 	}, nil
 }

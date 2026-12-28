@@ -84,7 +84,7 @@
     <section x-list-card>
     <template x-slot="actions">
         {* 待重建影响面（02-L P1-10）：有 stale 时只留可点的徽章，清单在抽屉里。 *}
-        <button x-if="stale.Available && stale.Total" x-drawer-trigger type="button" class="badge badge-warning badge-btn"
+        <button x-if="stale.Available && stale.Total" x-drawer-trigger class="badge badge-warning badge-btn"
                 src="/admin/articles/stale/drawer"
                 t:title="artsStaleHead|待重建影响面">{{t("siteUnpublished", "{count} 个页面有更新未发布", map("count", stale.Total))}}</button>
         <a class="btn btn-sm" href="{{ route("admin.content.settings") }}" t="aSetTitle">文章设置</a>
@@ -104,31 +104,29 @@
             {{yield exportColumn(name="updatedAt", label=t("skuColUpdatedAt", "更新时间"))}}
         {{end}}
         {{end}}
-        {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
-           也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan = 列数）。 *}
+        {* 空表保留表头，勾选框通过 form 关联表外批量表单。 *}
         {* 批量选择只提供表单数据，每个写操作按自己的授权声明提交地址。 *}
-        {{if canBulk}}
-        <form id="articles-bulk-ids" method="post" data-list-bulk>
-        {{csrfField()}}
-        <input type="hidden" name="projectId" :value="projectID">
-        <div id="articles-bulk-result" data-write-result hidden></div>
-        <p class="form-hint" data-write-status role="status" hidden></p>
-        <div x-bulk-bar>
-            {{if canUpdate}}
-            <select class="form-select" name="categoryId" form="articles-bulk-cat" t:aria-label="pBulkCatTarget|目标分类">
-                <option value="" t="pBulkCatClear">清空分类</option>
-                <option x-for="c in catOptions" :value="c.ID">{{c.Title}}</option>
-            </select>
-            <button x-bulk-btn type="submit" form="articles-bulk-cat" class="btn btn-sm" t="pBulkCat">批量改分类</button>
-            {{end}}
-            <button x-if="canBulkPublish" x-bulk-btn type="submit" class="btn btn-sm" form="articles-bulk-publish"
-                    t:confirm="artBulkPubAsk|发布选中的文章？已发布的会重新构建上线。" t="artBulkPub">批量发布</button>
-            <button x-if="canBulkUnpublish" x-bulk-btn type="submit" class="btn btn-sm" form="articles-bulk-unpublish"
-                    t:confirm="artBulkDraftAsk|将选中的文章转为草稿并下线其已发布页面？" t="artBulkDraft">批量转草稿</button>
-            <button x-if="canDelete" x-bulk-btn type="submit" form="articles-bulk-delete" t:label="uiBulkDelete|批量删除" t:confirm="artsBulkDelAsk|删除选中的文章？引用它们的页面会在下次构建时失去内容。" danger></button>
-        </div>
-        {{end}}
-        <table x-table class="data-table" :selectable='canBulk' :actions='hasActions' t:actionsLabel="artsColActions|操作" t:ariaLabel="artsTableAria|文章列表">
+        <form x-if="canBulk" id="articles-bulk-ids" method="post" data-list-bulk>
+            {{csrfField()}}
+            <input type="hidden" name="projectId" :value="projectID">
+            <div id="articles-bulk-result" data-write-result hidden></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+            <div x-bulk-bar>
+                {{if canUpdate}}
+                <select class="form-select" name="categoryId" form="articles-bulk-cat" t:aria-label="pBulkCatTarget|目标分类">
+                    <option value="" t="pBulkCatClear">清空分类</option>
+                    <option x-for="c in catOptions" :value="c.ID">{{c.Title}}</option>
+                </select>
+                <button x-bulk-btn type="submit" form="articles-bulk-cat" class="btn btn-sm" t="pBulkCat">批量改分类</button>
+                {{end}}
+                <button x-if="canBulkPublish" x-bulk-btn type="submit" class="btn btn-sm" form="articles-bulk-publish"
+                        t:confirm="artBulkPubAsk|发布选中的文章？已发布的会重新构建上线。" t="artBulkPub">批量发布</button>
+                <button x-if="canBulkUnpublish" x-bulk-btn type="submit" class="btn btn-sm" form="articles-bulk-unpublish"
+                        t:confirm="artBulkDraftAsk|将选中的文章转为草稿并下线其已发布页面？" t="artBulkDraft">批量转草稿</button>
+                <button x-if="canDelete" x-bulk-btn type="submit" form="articles-bulk-delete" t:label="uiBulkDelete|批量删除" t:confirm="artsBulkDelAsk|删除选中的文章？引用它们的页面会在下次构建时失去内容。" danger></button>
+            </div>
+        </form>
+        <table x-table check-form="articles-bulk-ids" class="data-table" :selectable='canBulk' :actions='hasActions' t:actionsLabel="artsColActions|操作" t:ariaLabel="artsTableAria|文章列表">
             <template x-slot="head">
                 <th t="artsColTitle">标题</th>
                 <th t="artsColSlug">路径</th>
@@ -154,7 +152,7 @@
                 </td></tr>
                 {{else}}
                 <tr x-for="r in rows">
-                    <td x-row-check :value='r.ID' :selectable='canBulk'></td>
+                    <td x-row-check form="articles-bulk-ids" :value='r.ID'></td>
                     <td>
                         <a class="row-title-link"
                            href="{{if canUpdate}}{{ route("admin.content.edit", "id", r.ID, "projectId", r.ProjectID) }}{{else}}{{ route("admin.content.detail", "projectId", projectID, "id", r.ID) }}{{end}}">
@@ -180,7 +178,6 @@
                 </tr>
                 {{end}}
         </table>
-        {{if canBulk}}</form>{{end}}
 
         {* 分页条（审计 02-L P1-14）：服务端分页，总数来自内容契约的 Count（真源），
            模板沿用当前筛选，分页目标由业务层提供。

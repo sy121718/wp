@@ -8,7 +8,6 @@
 {{selectedProject := .Scope.ProjectID}}
 {{ruleTypes := .RuleTypes}}
 {{fKeyword := .Query.Keyword}}
-{{canCreate := canAccess("/api/product/tag/create", "POST")}}
 {{canUpdate := canAccess("/api/product/tag/update", "POST")}}
 {{canDelete := canAccess("/api/product/tag/delete", "POST")}}
 {{canBulkDelete := canAccess("/api/product/tag/bulk-delete", "POST")}}
@@ -41,24 +40,22 @@
                 <button x-if="canRecalc" data-requires-js hidden type="submit" form="tag-recalc-all" class="btn btn-sm" t="tagRecalcAll">重算本工程全部自动标签</button>
                 <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-tag-rules"
                         data-drawer-size="wide" t:data-drawer-title="tagRulesTitle|内置规则类型" t="tagRulesTitle">内置规则类型</button>
-                <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                <button x-drawer-trigger class="btn btn-sm btn-ghost"
                         :src='route("admin.product.tagsNew", "project", selectedProject, "drawer", "1")'
                         t:title="tagNewTitle|新建标签">＋ <span t="tagNewTitle">新建标签</span></button>
             </template>
 
-                {{if canBulk}}
-                <form data-write data-dirty-guard method="post" action="/api/product/tag/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
+                <form x-if="canBulk" id="product-tags-bulk-form" data-write data-dirty-guard method="post" action="/api/product/tag/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
                     <input type="hidden" name="projectId" :value="selectedProject">
                     <div data-write-result></div>
                     <p class="form-hint" t:data-bulk-none="tagBulkNoneSel|没有勾选任何标签，列表未改动。" role="status" hidden></p>
                     <p class="form-hint" data-write-status role="status" hidden></p>
 
-                    <div x-if="canBulk && len(.Result.Items) > 0" x-bulk-bar>
+                    <div x-if="len(.Result.Items) > 0" x-bulk-bar>
                         <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="tagBulkConfirm|删除选中的标签？商品上的这些标签会被一并解绑。" t="uiBulkDel">批量删除</button>
                     </div>
-
-                {{end}}
-                    <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="tagActions|操作" t:ariaLabel="tagListTitle|标签列表">
+                </form>
+                <table x-table check-form="product-tags-bulk-form" class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="tagActions|操作" t:ariaLabel="tagListTitle|标签列表">
 <template x-slot="head">
     <th t="tagNameCol">标签</th>
     <th t="tagSlugCol">URL 段</th>
@@ -83,7 +80,7 @@
                             </td></tr>
                             {{else}}
                             <tr x-for="tag in .Result.Items">
-                                <td x-row-check :value='tag.ID'></td>
+                                <td x-row-check form="product-tags-bulk-form" :value='tag.ID'></td>
                                 <td t:data-label="tagNameCol|标签">{{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-tags", "project", selectedProject, "edit", tag.ID) }}"><strong>{{tag.Name}}</strong></a>{{else}}<strong>{{tag.Name}}</strong>{{end}}</td>
                                 <td t:data-label="tagSlugCol|URL 段">{{if tag.Slug != ""}}<code>{{tag.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
                                 <td t:data-label="tagKindCol|类型">
@@ -111,7 +108,6 @@
                             </tr>
                             {{end}}
                             </table>
-                {{if canBulk}}</form>{{end}}
 
                 <nav x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
             </section>

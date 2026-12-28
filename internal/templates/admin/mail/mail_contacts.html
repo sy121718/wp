@@ -40,8 +40,7 @@
       <a x-if="canImportContact" class="btn btn-sm" href="{{ route("admin.mail.contactsImport") }}">＋ {{ t("mlImportHeading", "导入联系人") }}</a>
   </template>
 
-    {{if canBulk}}
-    <form id="contacts-ids" method="post" data-list-bulk>
+    <form x-if="canBulk" id="contacts-ids" method="post" data-list-bulk>
       {{csrfField()}}
       <div x-if="len(.Contacts) > 0" x-bulk-bar>
         {{if canUpdateContact}}
@@ -61,8 +60,9 @@
         <button x-bulk-btn type="submit" class="btn btn-sm" form="contacts-tag"
                 t:confirm="mlMktBulkTagAsk|给选中的联系人打标签？填在「去掉」里的标签会从他们身上移除。" t="mlBulkTagApply">批量打标签</button>
         {{end}}
-      </div>{{end}}
-      <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="mlMktCtColActs|操作" t:ariaLabel="mlMktCtHeading|联系人">
+      </div>
+    </form>
+    <table x-table check-form="contacts-ids" class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="mlMktCtColActs|操作" t:ariaLabel="mlMktCtHeading|联系人">
 <template x-slot="head">
     <th t="mlMktCtColEmail">邮箱</th>
     <th t="mlMktCtColName">姓名</th>
@@ -91,7 +91,7 @@
       </td></tr>
       {{else}}
       <tr x-for="c in .Contacts">
-        <td x-row-check :value='c.ID'></td>
+        <td x-row-check form="contacts-ids" :value='c.ID'></td>
         <td t:data-label="mlMktCtColEmail|邮箱">{{c.Email}}</td>
         <td t:data-label="mlMktCtColName|姓名">{{if c.Name == ""}}<span class="text-mute">—</span>{{else}}{{c.Name}}{{end}}</td>
         <td t:data-label="mlMktCtColSt|状态">
@@ -112,9 +112,7 @@
       </tr>
       {{end}}
       </table>
-    {{if canBulk}}
-    </form>
-    <div data-write-host>
+    <div x-if="canBulk" data-write-host>
       <div id="mail-contacts-bulk-result" data-write-result></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
       <form x-if="canUpdateContact" id="contacts-status" class="hidden-form" method="post" action="/admin/mail/contacts/bulk-status"
@@ -124,7 +122,6 @@
       <form x-if="canTagContact" id="contacts-tag" class="hidden-form" method="post" action="/api/mail/contact/tag"
             data-write data-dirty-guard data-write-include="contacts-ids" data-write-target="#mail-contacts-bulk-result" data-write-swap="innerHTML" data-write-reload>{{csrfField()}}</form>
     </div>
-    {{end}}
     <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
   </section>
 

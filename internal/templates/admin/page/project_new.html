@@ -10,7 +10,7 @@
         </div>
     </header>
 
-    <form x-write method="post" id="project-new-form" action="/admin/projects/create" cancelHref="/admin/pages" t:cancelLabel="uiActionCancel|取消" t:saveLabel="pgProjNewSubmit|创建工程" :allowed="true">
+    <form x-write method="post" id="project-new-form" action="/admin/projects/create" cancelHref="/admin/pages" t:cancelLabel="uiActionCancel|取消" t:saveLabel="pgProjNewSubmit|创建工程">
         <div class="form-grid">
             <input x-field t:label="blkColName|名称" wide class="form-input" type="text" id="project-new-name" name="name" t:placeholder="pgListPrjNamePh|站点工程名称，如：官网" required>
             <input x-field t:label="pgProjDomain|站点域名" class="form-input" type="text" id="project-new-domain" name="domain" t:placeholder="pgProjDomainPh|https://example.com（可选）" maxlength="200">

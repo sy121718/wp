@@ -38,7 +38,7 @@
     {{else}}{{ref = fill(t("blkRefCountPgs", "{count} 个页面引用"), "count", b.RefCount)}}{{end}}
 {{end}}
 <tr data-filter-text="{{b.Name}} {{kind}} {{reuse}} {{ref}}">
-    <td x-if="canBulk" class="col-check"><input type="checkbox" name="ids" :value="b.ID" data-check-item t:aria-label="uiSelectListRow|选择该行"></td>
+    <td x-row-check form="blocks-bulk-form" :selectable="canBulk" :value="b.ID"></td>
     <td>{{if canViewMeta}}<a class="row-title-link" t:title="blkActMeta|属性" href="{{route("admin.block.blocksEdit", "project", b.ProjectID, "id", b.ID)}}">{{b.Name}}</a>{{else}}{{b.Name}}{{end}}</td>
     <td><span x-badge tone="mute">{{kind}}</span></td>
     <td>{{reuse}}</td>

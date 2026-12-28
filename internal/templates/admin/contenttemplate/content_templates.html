@@ -166,12 +166,11 @@
                         {{else if canUpdate}}
                         <span class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}" t="tplNoVisualEdit">无可视化编辑入口</span>
                         {{end}}
-                        <button x-if="canAssign" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+                        <button x-drawer-trigger class="btn btn-sm btn-ghost"
                                 :src='queryURL("/admin/content-templates/assign-form", "projectId", selectedProject, "recordId", tpl.ID)'
                                 t:title="asnTitle|分配" t="asnAction">分配</button>
-                        <button x-if="canUpdate && !tpl.IsStructure" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
-                                :src='queryURL("/admin/content-templates/conditions-form", "projectId", selectedProject, "id", tpl.ID)'
-                                t:title="tplCondEdit|分发条件" t="tplCondEdit">分发条件</button>
+                        <button x-if="!tpl.IsStructure" x-drawer-trigger class="btn btn-sm btn-ghost"
+                                :src='queryURL("/admin/content-templates/conditions-form", "projectId", selectedProject, "id", tpl.ID)' t="tplCondEdit">分发条件</button>
                     </td>
                 </tr>
                 {{end}}

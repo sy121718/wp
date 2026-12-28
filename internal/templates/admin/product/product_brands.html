@@ -8,7 +8,6 @@
 
 {{selectedProject := .Scope.ProjectID}}
 {{fKeyword := .Query.Keyword}}
-{{canCreate := canAccess("/api/product/brand/create", "POST")}}
 {{canUpdate := canAccess("/api/product/brand/update", "POST")}}
 {{canDelete := canAccess("/api/product/brand/delete", "POST")}}
 {{canBulkDelete := canAccess("/api/product/brand/bulk-delete", "POST")}}
@@ -32,24 +31,22 @@
                     <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
-            <button x-if="canCreate" x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
+            <button x-drawer-trigger class="btn btn-sm btn-ghost"
                     :src='route("admin.product.brandsNew", "project", selectedProject, "drawer", "1")'
                     t:title="brandNewTitle|新建品牌">＋ <span t="brandNewTitle">新建品牌</span></button>
         </template>
 
-            {{if canBulk}}
-            <form data-write data-dirty-guard method="post" action="/api/product/brand/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
+            <form x-if="canBulk" id="product-brands-bulk-form" data-write data-dirty-guard method="post" action="/api/product/brand/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
                 <input type="hidden" name="projectId" :value="selectedProject">
                 <div data-write-result></div>
                 <p class="form-hint" t:data-bulk-none="brandNoneSel|没有勾选任何品牌，列表未改动。" role="status" hidden></p>
                 <p class="form-hint" data-write-status role="status" hidden></p>
 
-                <div x-if="canBulk && len(.Result.Items) > 0" x-bulk-bar>
+                <div x-if="len(.Result.Items) > 0" x-bulk-bar>
                     <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="brandBulkAsk|删除选中的品牌？任一品牌被商品引用时，整批都不会删除。" t="uiBulkDel">批量删除</button>
                 </div>
-
-            {{end}}
-                <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="brandActions|操作" t:ariaLabel="brandListTitle|品牌列表">
+            </form>
+            <table x-table check-form="product-brands-bulk-form" class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="brandActions|操作" t:ariaLabel="brandListTitle|品牌列表">
 <template x-slot="head">
     <th t="brandNameCol">品牌</th>
     <th t="brandSlugCol">URL 段</th>
@@ -72,7 +69,7 @@
                         </td></tr>
                         {{else}}
                         <tr x-for="b in .Result.Items">
-                            <td x-row-check :value='b.ID'></td>
+                            <td x-row-check form="product-brands-bulk-form" :value='b.ID'></td>
                             <td t:data-label="brandNameCol|品牌">
                                 <div class="list-row-media">
                                     {{yield tableThumb(src=b.Logo, alt=b.Name, size="sm")}}
@@ -91,7 +88,6 @@
                         </tr>
                         {{end}}
                         </table>
-            {{if canBulk}}</form>{{end}}
 
             <nav x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
         </section>

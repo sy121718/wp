@@ -14,7 +14,7 @@
       t:data-msg-plan="odFifoPlan|已预填 FIFO 方案"
       t:data-msg-short="odFifoShort|可用 {available}，缺口 {shortfall}"
       t:data-msg-done="odFifoDone|已按 FIFO 确认全部批次"
-      t:saveLabel="odShipSubmit|确认发包" t:cancelLabel="commonCancel|取消" :allowed='canAccess("/api/inventory/outbound/ship", "POST")'>
+      t:saveLabel="odShipSubmit|确认发包" t:cancelLabel="commonCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="id" :value="o.ID">
 
