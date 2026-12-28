@@ -28,6 +28,7 @@ type Service struct {
 	m            *seomodel.Model
 	cipherSecret string
 
+	sites     projectcontract.SiteReader
 	projects  projectcontract.ProjectLister
 	analytics analyticscontract.TrafficReader
 
@@ -156,6 +157,7 @@ func validateOptionalProject(raw string) error {
 
 // SeoLinkDeps 是 seo 的晚接依赖。
 type SeoLinkDeps struct {
+	Sites projectcontract.SiteReader
 	// Analytics 是本站访问汇总只读端口（流量总览双源对比与维度明细）。
 	Analytics analyticscontract.TrafficReader
 	// SkillRunner 是只读技能执行端口；缺失时任务 worker 节点显式失败。
@@ -166,6 +168,9 @@ type SeoLinkDeps struct {
 func (s *Service) Link(d SeoLinkDeps) {
 	if s == nil {
 		return
+	}
+	if d.Sites != nil {
+		s.sites = d.Sites
 	}
 	if d.Analytics != nil {
 		s.analytics = d.Analytics

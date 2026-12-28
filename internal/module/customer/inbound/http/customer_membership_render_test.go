@@ -27,13 +27,13 @@ type stubCustomerMembership struct {
 	err error
 }
 
-func (s *stubCustomerMembership) Resolve(context.Context, string, uint64) (*membershipcontract.Membership, error) {
+func (s *stubCustomerMembership) PreviewMembership(context.Context, string, uint64) (*membershipcontract.Membership, error) {
 	return s.res, s.err
 }
 
-var _ membershipcontract.Reader = (*stubCustomerMembership)(nil)
+var _ membershipcontract.PreviewReader = (*stubCustomerMembership)(nil)
 
-func detailBodyWithMembership(t *testing.T, reader membershipcontract.Reader) (int, string) {
+func detailBodyWithMembership(t *testing.T, reader membershipcontract.PreviewReader) (int, string) {
 	t.Helper()
 	h := NewCustomerHandle(CustomerDeps{
 		Users:      &fakeCustomerAdmin{detail: customerSample()},

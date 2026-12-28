@@ -15,8 +15,11 @@
 {{f := .Filter}}
 {{mineOnly := .MineOnly ?? false}}
 {{canViewSessions := mineOnly || canAccess("/admin/ai/sessions")}}
-{{sessionsAction := textOr(.SessionsAction, "/admin/ai/sessions")}}
+{{sessionsAction := mineOnly ? "/admin/my/ai-sessions" : "/admin/ai/sessions"}}
 {{detailPath := mineOnly ? "/admin/my/ai-sessions/detail" : "/admin/ai/sessions/detail"}}
+{{canDetail := mineOnly || (canAccess("/api/ai/session/get") && canAccess("/api/ai/session/events"))}}
+{{detailBase := queryURL(detailPath, "status", f.Status, "from", f.From, "to", f.To, "keyword", f.Keyword, "provider", f.ProviderKeys, "model", f.ModelIDs)}}
+{{if !mineOnly}}{{detailBase = queryURL(detailBase, "user", f.CreateBys)}}{{end}}
 <div class="stack">
     <div x-if="canViewSessions" class="stack">
         <section x-list-filter>
@@ -63,12 +66,8 @@
                 </template>
                     {{range _, row := .Rows}}
                     {{r := row.Session}}
-                    {{detailHref := queryURL(detailPath, "id", r.ID, "status", f.Status, "from", f.From, "to", f.To, "keyword", f.Keyword)}}
-                    {{range _, p := f.ProviderKeys}}{{detailHref = queryURL(detailHref, "provider", p)}}{{end}}
-                    {{range _, m := f.ModelIDs}}{{detailHref = queryURL(detailHref, "model", m)}}{{end}}
-                    {{if !mineOnly}}{{range _, uid := f.CreateBys}}{{detailHref = queryURL(detailHref, "user", uid)}}{{end}}{{end}}
                     <tr>
-                        <td class="cell-wrap" t:data-label="aiSessColTitle|标题"><a class="row-title-link" :href="detailHref">{{r.Title}}</a><br><span x-badge tone="mute">{{r.SessionKey}}</span></td>
+                        <td class="cell-wrap" t:data-label="aiSessColTitle|标题">{{if canDetail}}<a class="row-title-link" :href='queryURL(detailBase, "id", r.ID)'>{{r.Title}}</a>{{else}}{{r.Title}}{{end}}<br><span x-badge tone="mute">{{r.SessionKey}}</span></td>
                         <td t:data-label="aiSessColProv|供应商">{{textOr(r.ProviderKey, "—")}}</td>
                         <td t:data-label="aiSessColModel|模型">{{textOr(r.ModelID, "—")}}</td>
                         <td t:data-label="aiSessColStatus|状态">{{if r.Status == 1}}<span x-badge tone="success" t="aiSessStActive">进行中</span>{{else}}<span x-badge tone="mute" t="aiSessStArch">已归档</span>{{end}}</td>

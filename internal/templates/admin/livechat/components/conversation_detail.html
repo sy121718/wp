@@ -22,40 +22,32 @@
         <div class="action-row">
             {{yield conversationStatus(status=conv.Status)}}
 
-            <form x-if=".CanTakeover" data-write method="post" action="/api/livechat/takeover" class="form-inline"
-                  data-write-target="#livechat-detail" data-write-swap="innerHTML">
-                <input x-csrf type="hidden">
+            <form x-if=".CanTakeover" x-action method="post" action="/api/livechat/takeover"
+                  target="#livechat-detail">
                 <input type="hidden" name="projectId" :value=".ProjectID">
                 <input type="hidden" name="conversationId" :value="conv.ID">
                 <button type="submit" class="btn btn-sm btn-primary" t="lcTakeover">人工接管</button>
-                <p class="form-hint" data-write-status role="status" hidden></p>
             </form>
 
-            <form x-if=".CanRelease" data-write method="post" action="/api/livechat/release" class="form-inline"
-                  data-write-target="#livechat-detail" data-write-swap="innerHTML">
-                <input x-csrf type="hidden">
+            <form x-if=".CanRelease" x-action method="post" action="/api/livechat/release"
+                  target="#livechat-detail">
                 <input type="hidden" name="projectId" :value=".ProjectID">
                 <input type="hidden" name="conversationId" :value="conv.ID">
                 <button type="submit" class="btn btn-sm" t="lcAgentAi">交回 AI</button>
-                <p class="form-hint" data-write-status role="status" hidden></p>
             </form>
 
-            <form x-if=".CanClose" data-write method="post" action="/api/livechat/close" class="form-inline"
-                  data-write-target="#livechat-detail" data-write-swap="innerHTML">
-                <input x-csrf type="hidden">
+            <form x-if=".CanClose" x-action method="post" action="/api/livechat/close"
+                  target="#livechat-detail">
                 <input type="hidden" name="projectId" :value=".ProjectID">
                 <input type="hidden" name="conversationId" :value="conv.ID">
                 <button type="submit" class="btn btn-sm btn-danger" t="lcCloseBtn">结束会话</button>
-                <p class="form-hint" data-write-status role="status" hidden></p>
             </form>
 
-            <form x-if=".CanDissolveRoom" data-write method="post" action="/api/livechat/dissolve-room" class="form-inline"
-                  data-write-target="#livechat-detail" data-write-swap="innerHTML">
-                <input x-csrf type="hidden">
+            <form x-if=".CanDissolveRoom" x-action method="post" action="/api/livechat/dissolve-room"
+                  target="#livechat-detail">
                 <input type="hidden" name="projectId" :value=".ProjectID">
                 <input type="hidden" name="conversationId" :value="conv.ID">
                 <button type="submit" class="btn btn-sm" t="lcDissolveBtn">解散专属群</button>
-                <p class="form-hint" data-write-status role="status" hidden></p>
             </form>
         </div>
     </header>
@@ -82,17 +74,17 @@
         {{end}}
     </div>
 
-    <form x-if=".CanReply" data-write method="post" action="/api/livechat/reply" class="form-stack"
-          data-write-target="#livechat-detail" data-write-swap="innerHTML">
-        <input x-csrf type="hidden">
+    <form x-if=".CanReply" x-action method="post" action="/api/livechat/reply"
+          target="#livechat-detail">
         <input type="hidden" name="projectId" :value=".ProjectID">
         <input type="hidden" name="conversationId" :value="conv.ID">
+        <div class="form-stack">
         <textarea class="form-textarea" name="content" rows="2" required maxlength="4000"
                   t:placeholder="lcMsgPh|输入回复内容并发送给访客..."></textarea>
         <div class="action-row">
             <button type="submit" class="btn btn-sm btn-primary" t="lcSendBtn">发送回复</button>
         </div>
-        <p class="form-hint" data-write-status role="status" hidden></p>
+        </div>
     </form>
 </section>
 {{else}}

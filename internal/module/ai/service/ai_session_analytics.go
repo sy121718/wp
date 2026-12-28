@@ -463,3 +463,44 @@ func sessionStatusOf(v *int) int {
 func HasSessionFilter(q aidto.SessionQuery, mineOnly bool) bool {
 	return q.From != "" || q.To != "" || q.Keyword != "" || q.Status != -1 || len(q.ProviderKeys) > 0 || len(q.ModelIDs) > 0 || (!mineOnly && len(q.CreateBys) > 0)
 }
+
+// SessionListReader 限定列表可读取的数据，避免将供应商配置或全量趋势带入会话列表。
+type SessionListReader interface {
+	ListSessionsFiltered(ctx context.Context, f aidto.SessionQuery, page, size int) (pagination.Result[aidto.Session], error)
+	SessionModelUsageOf(ctx context.Context, sessionIDs []int64) (map[int64][]aidto.SessionModelUsage, error)
+	SessionCallsOf(ctx context.Context, sessionIDs []int64) (map[int64]aidto.SessionCalls, error)
+	SessionFilterOptions(ctx context.Context, ownerID int64) (aidto.SessionFilterOptions, error)
+}
+
+// SessionListPage 先按可信身份确定行范围，再批量补齐本页统计。查询失败不能伪装成零调用。
+func SessionListPage(ctx context.Context, reader SessionListReader, req *aidto.SessionListReq, ownerID int64, mineOnly bool) (*aidto.SessionListPageResp, error) {
+	filter := SessionFilter(req, ownerID)
+	result, err := reader.ListSessionsFiltered(ctx, filter, req.Page, 20)
+	if err != nil {
+		return nil, err
+	}
+	opts, err := reader.SessionFilterOptions(ctx, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	data := &aidto.SessionListPageResp{Filter: filter, FilterOptions: opts, HasFilter: HasSessionFilter(filter, mineOnly), MineOnly: mineOnly, Total: result.Total, Pagination: result.Paging(), Rows: make([]aidto.SessionRowResp, len(result.Items))}
+	if len(result.Items) == 0 {
+		return data, nil
+	}
+	ids := make([]int64, len(result.Items))
+	for i, r := range result.Items {
+		ids[i] = r.ID
+	}
+	usage, err := reader.SessionModelUsageOf(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	calls, err := reader.SessionCallsOf(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i, r := range result.Items {
+		data.Rows[i] = aidto.SessionRowResp{Session: r, Usage: usage[r.ID], Calls: calls[r.ID]}
+	}
+	return data, nil
+}

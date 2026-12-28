@@ -15,7 +15,6 @@ import (
 const (
 	crawlPanelRuns     = 10
 	crawlPanelFindings = 200
-	crawlStaleAfter    = 15 * time.Minute
 )
 
 // StartCrawl 落一条排队批次并异步执行受限抓取。
@@ -41,7 +40,7 @@ func (s *Service) StartCrawl(ctx context.Context, projectID, rawURL string, maxP
 	if !ok {
 		return 0, context.Canceled
 	}
-	if err := s.m.FailStaleCrawlRuns(ctx, projectID, s.now().Add(-crawlStaleAfter)); err != nil {
+	if err := s.m.FailStaleCrawlRuns(ctx, projectID, s.now().Add(-runStaleAfter)); err != nil {
 		s.bgWg.Done()
 		logger.Scene("seo.crawl").With("project", projectID).Error(err, "清理过期抓取任务失败")
 		return 0, err
@@ -54,7 +53,7 @@ func (s *Service) StartCrawl(ctx context.Context, projectID, rawURL string, maxP
 		s.bgWg.Done()
 		return 0, err
 	}
-	runCtx, cancel := context.WithTimeout(baseCtx, 30*time.Minute)
+	runCtx, cancel := context.WithTimeout(baseCtx, runTimeout)
 	s.crawlMu.Lock()
 	s.crawlCancels[run.ID] = cancel
 	s.crawlMu.Unlock()
@@ -141,12 +140,6 @@ func (s *Service) executeCrawl(ctx context.Context, projectID string, run *seomo
 
 // CrawlPanel 返回批次列表与选中批次的规则证据。
 func (s *Service) CrawlPanel(ctx context.Context, projectID string, runID int64) (*seodto.CrawlPanelResp, error) {
-	return s.crawlPanel(ctx, projectID, runID, true)
-}
-
-// 后台查看时沿用过期批次清理，开放接口的审计只读取已有证据。
-func (s *Service) crawlPanel(ctx context.Context, projectID string, runID int64, markStale bool) (*seodto.CrawlPanelResp, error) {
-	projectID = strings.TrimSpace(projectID)
 	if !isValidUUID(projectID) {
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
@@ -157,18 +150,6 @@ func (s *Service) crawlPanel(ctx context.Context, projectID string, runID int64,
 	selected, err := s.selectedCrawlRun(ctx, projectID, runID, runs)
 	if err != nil {
 		return nil, err
-	}
-	if markStale && selected != nil && isCrawlRunning(selected.Status) &&
-		s.now().Sub(selected.StartedAt) > crawlStaleAfter {
-		_ = s.m.FailStaleCrawlRuns(ctx, projectID, s.now().Add(-crawlStaleAfter))
-		runs, err = s.m.ListCrawlRuns(ctx, projectID, crawlPanelRuns)
-		if err != nil {
-			return nil, err
-		}
-		selected, err = s.selectedCrawlRun(ctx, projectID, runID, runs)
-		if err != nil {
-			return nil, err
-		}
 	}
 	resp := &seodto.CrawlPanelResp{ProjectID: projectID}
 	for i := range runs {

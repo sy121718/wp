@@ -26,14 +26,13 @@ type SeoModule struct {
 	Service *seoservice.Service
 
 	platform *platform.Platform
-	sites    projectcontract.SiteReader
 }
 
 // NewSeoModule 构造 SEO/流量服务。
 func NewSeoModule(d SeoDeps) *SeoModule {
 	svc := seoservice.NewService(d.Platform.DB, d.CipherSecret, d.Projects)
-	svc.Link(seoservice.SeoLinkDeps{Analytics: d.Analytics})
-	return &SeoModule{Service: svc, platform: d.Platform, sites: d.Sites}
+	svc.Link(seoservice.SeoLinkDeps{Analytics: d.Analytics, Sites: d.Sites})
+	return &SeoModule{Service: svc, platform: d.Platform}
 }
 
 // Setup 挂载 SEO/流量后台页面；P1 只有系统配置下的连接页。
@@ -41,7 +40,7 @@ func (m *SeoModule) Setup() {
 	if m == nil || m.Service == nil || m.platform == nil {
 		return
 	}
-	setupSeoRoutes(m.platform.AdminPages, m.Service, m.sites)
+	setupSeoRoutes(m.platform.AdminPages, m.Service)
 	setupSeoOpenAPI(m.platform.OpenAPI, m.Service)
 }
 
@@ -65,12 +64,12 @@ func (m *SeoModule) Tasks() []lifecycle.BackgroundTask {
 }
 
 // setupSeoRoutes 只由 Setup 调用；页面鉴权复用系统配置的读/写策略对象。
-func setupSeoRoutes(pages *web.Router, svc *seoservice.Service, sites projectcontract.SiteReader) {
+func setupSeoRoutes(pages *web.Router, svc *seoservice.Service) {
 	if pages == nil {
 		return
 	}
 	h := NewSettingsHandle(svc)
-	traffic := NewTrafficHandle(svc, sites)
+	traffic := NewTrafficHandle(svc)
 	pages = pages.Scene("seo")
 	writes := pages.Scene("seo.write")
 
@@ -88,7 +87,7 @@ func setupSeoRoutes(pages *web.Router, svc *seoservice.Service, sites projectcon
 	pages.GET("/traffic/search/devices", mw.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.TopDevices).Fragment().Name("admin.seo.trafficSearchDevices")
 	writes.POST("/traffic/sync", mw.CasbinMiddlewareForPath("/admin/traffic/sync"), traffic.Sync).Name("admin.seo.trafficSync")
 
-	setupTrafficIndexRoutes(pages, svc, sites)
+	setupTrafficIndexRoutes(pages, svc)
 	setupTrafficReportRoutes(pages, svc)
 	setupReportTaskRoutes(pages, svc)
 	setupTrafficResearchRoutes(pages, svc)
@@ -112,8 +111,8 @@ func setupSeoRoutes(pages *web.Router, svc *seoservice.Service, sites projectcon
 }
 
 // setupTrafficIndexRoutes 挂载索引收录、Sitemap 与抓取证据的读写入口。
-func setupTrafficIndexRoutes(pages *web.Router, svc *seoservice.Service, sites projectcontract.SiteReader) {
-	indexing := NewIndexingHandle(svc, sites)
+func setupTrafficIndexRoutes(pages *web.Router, svc *seoservice.Service) {
+	indexing := NewIndexingHandle(svc)
 	const analyticsSummaryAuthz = "/api/analytics/summary"
 	writes := pages.Scene("seo.write")
 	mw.GuardPage(pages.GET("/traffic/indexing", indexing.Page).Name("admin.seo.trafficIndexing"), analyticsSummaryAuthz)

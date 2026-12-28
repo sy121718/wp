@@ -66,6 +66,10 @@ func (s *Service) GetSettings(ctx context.Context, projectID string) (*livechatd
 	if err != nil {
 		return nil, err
 	}
+	return s.settingsForProject(ctx, pid)
+}
+
+func (s *Service) settingsForProject(ctx context.Context, pid string) (*livechatdto.SettingsResp, error) {
 	row, err := s.settings.Get(ctx, pid)
 	if err != nil {
 		return nil, err

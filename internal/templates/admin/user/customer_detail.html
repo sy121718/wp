@@ -25,14 +25,10 @@
     <noscript><p t="custWriteNoJs">修改客户状态和解除锁定需要 JavaScript。</p></noscript>
     {{if .HasDetail}}
 
-    {{displayName := .DisplayName}}
-    {{if trimSpace(displayName) == ""}}{{displayName = .Nickname}}{{end}}
-    {{if trimSpace(displayName) == ""}}{{displayName = .Username}}{{end}}
-    {{if trimSpace(displayName) == ""}}{{displayName = "—"}}{{end}}
     {{registeredAt := textOr(dateTime(.RegisteredAt), "—")}}
     {{lastLogin := textOr(dateTime(.LastLoginTime), "—")}}
     <section class="card card-body">
-        <h2>{{displayName}} {{yield customerStatusBadge(status=.Status, labelKey=.StatusLabelKey, labelFallback=.StatusLabelFallback)}}</h2>
+        <h2>{{yield customerName(row=.)}} {{yield customerStatusBadge(status=.Status, labelKey=.StatusLabelKey, labelFallback=.StatusLabelFallback)}}</h2>
         <dl x-data-list>
             <div x-data-item t:label="custDtlUsername|登录名" :value='textOr(.Username,"—")' ></div>
             <div x-data-item t:label="custDtlEmail|邮箱">{{textOr(.Email, "—")}} {{yield customerVerifyBadge(verified=.EmailVerified, labelKey=.EmailVerifiedKey, labelFallback=.EmailVerifiedFallback)}}</div>
@@ -92,8 +88,7 @@
         {{end}}
     </section>
 
-    {{if .HasProjects}}
-    <section class="card card-body">
+    <section x-if=".FailedOrdersAvailable" class="card card-body">
         <h2 t="custDtlFailHead">最近失败 / 取消订单</h2>
         {{if len(.FailedOrders) > 0}}
         <table x-table class="data-table">
@@ -126,7 +121,7 @@
         {{end}}
     </section>
 
-    <section class="card card-body">
+    <section x-if=".AbandonedCartsAvailable" class="card card-body">
         <h2 t="custDtlAbdHead">关联弃购记录</h2>
         {{if len(.AbandonedCarts) > 0}}
         {{canCartLogs := canAccess("/admin/cart/abandoned/logs", "GET")}}
@@ -167,7 +162,6 @@
         <div x-empty><p class="empty-title" t="custDtlAbdEmp">当前工程下暂无关联弃购记录。</p></div>
         {{end}}
     </section>
-    {{end}}
 
     <section class="card card-body">
         <h2 t="custMbrHeading">会员等级</h2>
@@ -208,13 +202,10 @@
         <h2 t="custDtlActsHead">操作</h2>
         {{if canStatus}}
         {{if .Actionable}}
-        <form data-write method="post" action="/api/customer/status" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
- <div data-write-result></div>
- <p data-write-status role="status" aria-live="polite"></p>
-            {{csrfField()}}
+        <form x-action method="post" action="/api/customer/status" reload>
             <input type="hidden" name="customerId" :value=".ID">
             <input type="hidden" name="status" :value=".NextStatus">
-            <button data-requires-js hidden type="submit" class="btn btn-primary">{{if .NextStatus == 0}}{{ t("custActionOff", "停用") }}{{else}}{{ t("custActionOn", "启用") }}{{end}}{{ t("custActionAcc", "这个账号") }}</button>
+            <button data-requires-js hidden type="submit" class="btn btn-primary">{{if .NextStatus == 0}}{{ t("custDisableAcct", "停用这个账号") }}{{else}}{{ t("custEnableAcct", "启用这个账号") }}{{end}}</button>
         </form>
         {{else}}
         <p class="hint">
@@ -230,10 +221,7 @@
                 <span t="custNotLocked">该账号当前没有被锁定。</span>
             {{end}}
         </p>
-        <form x-if=".CanClearFailures" data-write method="post" action="/api/customer/unlock" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
- <div data-write-result></div>
- <p data-write-status role="status" aria-live="polite"></p>
-            {{csrfField()}}
+        <form x-if=".CanClearFailures" x-action method="post" action="/api/customer/unlock" reload>
             <input type="hidden" name="customerId" :value=".ID">
             <button class="btn" data-requires-js hidden type="submit" t="custDtlUnlock">解除锁定</button>
         </form>

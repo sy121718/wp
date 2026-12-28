@@ -24,8 +24,7 @@
 {{fRfm := .Filter.RfmSegment}}
 {{fActivity := .Filter.Activity}}
 {{fChurn := .Filter.Churn}}
-{{tabBase := "/admin/customers"}}
-{{range _, tier := .FilterTiers}}{{tabBase = queryURL(tabBase, "tier", tier)}}{{end}}
+{{tabBase := queryURL("/admin/customers", "tier", .FilterTiers)}}
 {{tiers := .TierOptions}}
 {{advanced := fMinOrders != "" || fRfm != "" || fActivity != "" || fChurn != "" || fSegmentFrom != "" || fSegmentTo != "" || fFrom != "" || fTo != ""}}
 <div class="stack customers-page" data-write-host>
@@ -175,11 +174,7 @@
                 <tr>
                     <td x-row-check form="customers-bulk-form" :value='r.ID'></td>
                     <td t:data-label="custColCustomer|客户">
-                    {{displayName := r.DisplayName}}
-                    {{if trimSpace(displayName) == ""}}{{displayName = r.Nickname}}{{end}}
-                    {{if trimSpace(displayName) == ""}}{{displayName = r.Username}}{{end}}
-                    {{if trimSpace(displayName) == ""}}{{displayName = "—"}}{{end}}
-                    <a class="row-title-link" href="{{ withQuery(route("admin.user.customersDetail", "id", r.ID), .ListQuery) }}">{{displayName}}</a>
+                    <a class="row-title-link" href="{{ withQuery(route("admin.user.customersDetail", "id", r.ID), .ListQuery) }}">{{yield customerName(row=r)}}</a>
                     <div class="hint">{{t("custFieldUser", "登录名")}} {{textOr(r.Username, "—")}}</div>
                 </td>
                 <td t:data-label="custColEmail|邮箱">
@@ -238,10 +233,7 @@
             <input type="hidden" name="customerId" :value="r.ID">
             <input type="hidden" name="status" :value="r.NextStatus">
         </form>
-        <form x-if="canUnlock && r.CanUnlock" id="customer-unlock-{{r.ID}}" class="hidden-form" data-write method="post" action="/api/customer/unlock"
-              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            <div data-write-result></div>
-            {{csrfField()}}
+        <form x-if="canUnlock && r.CanUnlock" x-action method="post" action="/api/customer/unlock" :id='sprintf("customer-unlock-%v", r.ID)' hidden reload>
             <input type="hidden" name="customerId" :value="r.ID">
         </form>
         {{end}}

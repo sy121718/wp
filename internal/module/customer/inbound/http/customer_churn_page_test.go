@@ -70,8 +70,9 @@ func (f *fakeChurnUsers) ListAllBasic(_ context.Context, _ usercontract.Customer
 }
 
 func TestCustomerChurnMonitorRendersAllThreeTabs(t *testing.T) {
+	allowMonitor := true
 	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
-		return method == http.MethodGet && (path == "/admin/customers/detail" || path == "/admin/orders")
+		return method == http.MethodGet && (path == "/admin/customers/detail" || path == "/admin/orders" || (allowMonitor && path == "/admin/customers/churn"))
 	}})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
@@ -204,6 +205,12 @@ func TestCustomerChurnMonitorRendersAllThreeTabs(t *testing.T) {
 		}
 	}
 
+	allowMonitor = false
+	denied := httptest.NewRecorder()
+	engine.ServeHTTP(denied, httptest.NewRequest(http.MethodGet, "/admin/customers/detail?id=42&project=p1", nil))
+	if denied.Code != http.StatusOK || strings.Contains(denied.Body.String(), "SO-FAIL-1") || strings.Contains(denied.Body.String(), "RECOVER-ALICE") {
+		t.Fatal("缺少流失监控权限时不得泄漏订单与弃购详情")
+	}
 	// 验证具备抽屉访问权限时渲染挽回记录抽屉触发器
 	view, err := h.churn.BuildMonitor(context.Background(), nil)
 	if err != nil {

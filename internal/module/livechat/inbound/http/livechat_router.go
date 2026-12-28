@@ -40,7 +40,6 @@ type LivechatModule struct {
 	Service *livechatservice.Service
 
 	platform         *platform.Platform
-	permDir          admincontract.AuthzContextService
 	hub              *realtime.Hub
 	publicMiddleware []web.Middleware
 	tasks            []lifecycle.BackgroundTask
@@ -80,7 +79,6 @@ func NewLivechatModule(d LivechatDeps) *LivechatModule {
 	return &LivechatModule{
 		Service:          svc,
 		platform:         d.Platform,
-		permDir:          d.PermDirectory,
 		hub:              d.Hub,
 		publicMiddleware: d.PublicMiddleware,
 		tasks:            livechattasks.Tasks(svc),
@@ -92,7 +90,7 @@ func (m *LivechatModule) Setup() {
 	if m == nil || m.Service == nil || m.platform == nil {
 		return
 	}
-	h := NewHandle(m.Service, m.permDir, m.hub)
+	h := NewHandle(m.Service, m.hub)
 	setupLivechatAdminAPI(m.platform, h)
 	setupLivechatPages(m.platform.AdminPages, h)
 	setupLivechatVisitorAPI(m.platform.Router, h, m.publicMiddleware)
@@ -112,15 +110,17 @@ func setupLivechatAdminAPI(p *platform.Platform, h *Handle) {
 	}
 	g := p.API.Group("/livechat").Scene("livechat")
 	g.GET("/conversations/detail", h.ConversationDetailFragment).Fragment()
-	g.POST("/reply", h.AdminReply).Fragment()
-	g.POST("/takeover", h.AdminTakeover).Fragment()
-	g.POST("/release", h.AdminReleaseToAI).Fragment()
-	g.POST("/close", h.AdminClose).Fragment()
-	g.POST("/dissolve-room", h.AdminDissolveRoom).Fragment()
+	// 这些写操作会返回完整会话，事件流也包含会话内容，除各自动作权限还须通过详情授权。
+	readDetail := mw.CasbinMiddlewareForPathAs("/api/livechat/conversations/detail", "GET")
+	g.POST("/reply", readDetail, h.AdminReply).Fragment()
+	g.POST("/takeover", readDetail, h.AdminTakeover).Fragment()
+	g.POST("/release", readDetail, h.AdminReleaseToAI).Fragment()
+	g.POST("/close", readDetail, h.AdminClose).Fragment()
+	g.POST("/dissolve-room", readDetail, h.AdminDissolveRoom).Fragment()
 	g.Fragment().POST("/presence", h.SetPresence)
 	g.JSON().GET("/settings", h.GetSettings)
 	g.SuccessFragment().POST("/settings", h.SaveSettings).OnSuccess(livechatenums.MsgLcSetSaved, "客服设置已保存")
-	g.Stream().GET("/stream", mw.NoWriteTimeout, h.AdminStream)
+	g.Stream().GET("/stream", readDetail, mw.NoWriteTimeout, h.AdminStream)
 }
 
 func setupLivechatPages(pages *web.Router, h *Handle) {

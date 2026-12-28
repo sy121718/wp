@@ -77,6 +77,16 @@ func TestSubscriptionConsentPeriodsAndCancellation(t *testing.T) {
 	growthCheck(t, err)
 	order, item := growthPaidSource(t, f, ctx, site, user, v)
 	scope := subscriptiondto.Scope{ProjectID: f.projectID, SiteID: site, UserID: user, Domain: "growth.example.test"}
+	query := &subscriptiondto.PlanQueryReq{ProjectID: f.projectID, SiteID: site, ID: admin.Plans[0].ID}
+	plan, err := svc.Plan(ctx, query)
+	growthCheck(t, err)
+	if plan.Name != "按月手动续费" || plan.Version != admin.Plans[0].Version {
+		t.Fatalf("订阅计划回填错误 %+v", plan)
+	}
+	query.SiteID = uuid.NewString()
+	if _, err := svc.Plan(ctx, query); err == nil {
+		t.Fatal("站点与计划不符应拒绝加载")
+	}
 	req := &subscriptiondto.EnrollReq{Scope: scope, PlanID: admin.Plans[0].ID, SourceOrderID: order, SourceItemID: item, MaximumTotal: "11.00"}
 	if _, err = svc.Enroll(ctx, req); err == nil {
 		t.Fatal("未主动授权不得建立合约")
@@ -181,6 +191,12 @@ func TestFunnelVersionExplicitAddsAndSeparatePostOrder(t *testing.T) {
 	admin, err := svc.Admin(ctx, &funneldto.ListReq{ProjectID: f.projectID, SiteID: site})
 	growthCheck(t, err)
 	campaign := admin.Campaigns[0]
+	if campaign.Variants != nil {
+		t.Fatal("列表不应预加载活动编辑规格")
+	}
+	edit, err := svc.Admin(ctx, &funneldto.ListReq{ProjectID: f.projectID, SiteID: site, Edit: campaign.ID})
+	growthCheck(t, err)
+	campaign = edit.Campaigns[0]
 	if campaign.Variants == nil || campaign.Variants.MainVariantID != v || campaign.Variants.BumpVariantID != b || campaign.Variants.PostVariantID != p {
 		t.Fatalf("活动行未绑定当前版本商品 %+v", campaign)
 	}

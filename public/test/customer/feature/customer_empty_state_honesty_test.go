@@ -62,6 +62,11 @@ func TestCustomerStatusActionVerbIsTranslatable(t *testing.T) {
 	allowed := false
 	view.SetAdminPort(view.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
 		return allowed && path == "/api/customer/status" && method == http.MethodPost
+	}, Resource: func(_ *web.Ctx, path, method string) *view.Resource {
+		if path == "/api/customer/status" && method == http.MethodPost {
+			return &view.Resource{URL: path}
+		}
+		return nil
 	}})
 	t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
 	if strings.Contains(env.get(t, path).Body.String(), "停用这个账号") {
@@ -75,7 +80,7 @@ func TestCustomerStatusActionVerbIsTranslatable(t *testing.T) {
 
 	detail := env.get(t, "/admin/customers/detail?id="+strconv.FormatUint(customer.ID, 10)).Body.String()
 	if !strings.Contains(detail, "停用这个账号") {
-		t.Error("详情页按钮应是「停用这个账号」—— 动词与后缀两段都走词条后仍应拼成同一句")
+		t.Error("详情页按钮应是「停用这个账号」—— 整句取词保留动作语义")
 	}
 	if strings.Contains(detail, "Disable这个账号") {
 		t.Error("出现了中英混排的按钮文案")

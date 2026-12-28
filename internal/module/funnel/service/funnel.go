@@ -113,7 +113,7 @@ func (s *Service) Admin(ctx context.Context, r *dto.ListReq) (*View, error) {
 	}
 	found := site == ""
 	for _, row := range sites {
-		if row.ID == site {
+		if row.ID == site && row.ProjectID == project {
 			found = true
 		}
 	}
@@ -121,6 +121,9 @@ func (s *Service) Admin(ctx context.Context, r *dto.ListReq) (*View, error) {
 		return nil, enums.Err(enums.ErrScope)
 	}
 	v.SiteID, v.Sites = site, sites
+	if site == "" {
+		return v, nil
+	}
 	err = rls.InProjectScope(ctx, s.db, project, func(tx *gorm.DB) error {
 		ctx := tx.Statement.Context
 		var err error
@@ -128,12 +131,26 @@ func (s *Service) Admin(ctx context.Context, r *dto.ListReq) (*View, error) {
 		if err != nil {
 			return err
 		}
-		versions, err := s.model.CurrentVersions(ctx, project, site)
-		if err != nil {
-			return err
+		// 只为当前站点下明确选中的活动读取编辑版本，不在列表预加载每行规格。
+		selected := -1
+		for _, campaign := range campaigns {
+			if campaign.ID == r.Edit {
+				selected = len(v.Campaigns)
+			}
+			v.Campaigns = append(v.Campaigns, Campaign{Campaign: campaign})
 		}
-		byCampaign := make(map[string]*CampaignVersion, len(versions))
-		for _, row := range versions {
+		if r.Edit != "" {
+			if selected < 0 {
+				return enums.Err(enums.ErrScope)
+			}
+			campaign := &v.Campaigns[selected]
+			row, err := s.model.VersionTx(tx, project, campaign.ID, campaign.Version)
+			if err != nil {
+				return err
+			}
+			if row == nil {
+				return enums.Err(enums.ErrScope)
+			}
 			fact := CampaignVersion{MainVariantID: row.MainVariantID, MainName: row.MainName, BumpName: row.BumpName, PostName: row.PostName}
 			if row.BumpVariantID != nil {
 				fact.BumpVariantID = *row.BumpVariantID
@@ -141,10 +158,7 @@ func (s *Service) Admin(ctx context.Context, r *dto.ListReq) (*View, error) {
 			if row.PostVariantID != nil {
 				fact.PostVariantID = *row.PostVariantID
 			}
-			byCampaign[row.CampaignID] = &fact
-		}
-		for _, campaign := range campaigns {
-			v.Campaigns = append(v.Campaigns, Campaign{Campaign: campaign, Variants: byCampaign[campaign.ID]})
+			campaign.Variants = &fact
 		}
 		v.Runs, err = s.model.Runs(ctx, project, site, 0)
 		if err != nil {
@@ -155,7 +169,8 @@ func (s *Service) Admin(ctx context.Context, r *dto.ListReq) (*View, error) {
 			return err
 		}
 		for _, row := range stats {
-			v.Statistics = append(v.Statistics, ConversionStatistics{Statistics: row, MainPaidBasisPoints: RateBasisPoints(row.MainPaid, row.Orders), PostPaidBasisPoints: RateBasisPoints(row.PostPaid, row.PostOrders), MainPaidPercent: float64(RateBasisPoints(row.MainPaid, row.Orders)) / 100, PostPaidPercent: float64(RateBasisPoints(row.PostPaid, row.PostOrders)) / 100})
+			mainRate, postRate := RateBasisPoints(row.MainPaid, row.Orders), RateBasisPoints(row.PostPaid, row.PostOrders)
+			v.Statistics = append(v.Statistics, ConversionStatistics{Statistics: row, MainPaidBasisPoints: mainRate, PostPaidBasisPoints: postRate, MainPaidPercent: float64(mainRate) / 100, PostPaidPercent: float64(postRate) / 100})
 		}
 		return nil
 	})

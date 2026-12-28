@@ -57,8 +57,7 @@ type SessionListReq struct {
 	From      string   `form:"from"`
 	To        string   `form:"to"`
 
-	Tab string `form:"tab"`
-	// ID 是会话详情区块的会话 id；空串表示不带详情区块。
+	// ID 仅会话详情页使用。
 	ID string `form:"id"`
 }
 

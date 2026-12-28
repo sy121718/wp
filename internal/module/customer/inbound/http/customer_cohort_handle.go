@@ -122,13 +122,17 @@ func (h *CustomerHandle) customerOverviewFacts(c *web.Ctx, selected string,
 	if pFrom, pTo, ok := customerservice.CustomerPreviousRange(rng); ok {
 		if p, perr := h.orders.CustomerGrowthByRange(ctx, &ordercontract.CustomerGrowthReq{
 			ProjectID: selected, From: pFrom, To: pTo,
-		}); perr == nil {
+		}); perr != nil {
+			return nil, nil, nil, perr
+		} else {
 			prev = p
 		}
 	}
 	if t, terr := h.orders.CustomerGrowthTrendByRange(ctx, &ordercontract.CustomerGrowthTrendReq{
 		ProjectID: selected, From: rng.From, To: rng.To,
-	}); terr == nil {
+	}); terr != nil {
+		return nil, nil, nil, terr
+	} else {
 		trend = t
 	}
 	return growth, prev, trend, nil

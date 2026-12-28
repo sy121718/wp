@@ -4,6 +4,7 @@ import (
 	knowledgedto "go_wp/internal/module/knowledge/dto"
 	knowledgeservice "go_wp/internal/module/knowledge/service"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -44,7 +45,7 @@ func (h *KnowledgeHandle) VectorsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.VectorsPage(c.Context(), query.Project)
+	return h.svc.VectorsPage(c.Context(), query.Project, view.CanAccess(c, "/admin/knowledge/spaces/save", "POST"))
 }
 
 // Import 导入或追加文档版本。

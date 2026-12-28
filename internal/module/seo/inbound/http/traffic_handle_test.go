@@ -33,6 +33,9 @@ func renderTrafficTemplate(t *testing.T, path, tpl string, isPage bool, data any
 		routePath = routePath[:idx]
 	}
 	if isPage {
+		if routePath == "/admin/traffic" {
+			engine.GET("/admin/system/google", func(c *web.Ctx) {}).Name("admin.seo.systemGoogle")
+		}
 		engine.Group("").Page().GET(routePath, func(c *web.Ctx) (web.Result, error) {
 			return c.View(tpl, data), nil
 		})
@@ -51,6 +54,10 @@ func renderTrafficTemplate(t *testing.T, path, tpl string, isPage bool, data any
 
 func TestTrafficOverviewStandaloneSiteModeVsGoogleBoundMode(t *testing.T) {
 	t.Run("未绑定 Google（类 WP 纯本站模式）：不显示同步按钮与空白对照区", func(t *testing.T) {
+		view.SetAdminPort(view.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == http.MethodGet && path == "/admin/system/google"
+		}})
+		t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
 		body := renderTrafficTemplate(t, "/admin/traffic?days=28&view=paths&page=2", "admin/traffic/overview.html", true, &seodto.TrafficPageResp{
 			Projects:             []seodto.ProjectOption{{ID: "p-1", Name: "主站"}},
 			Selected:             "p-1",

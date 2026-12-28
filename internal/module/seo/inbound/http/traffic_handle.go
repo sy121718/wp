@@ -1,9 +1,6 @@
 package seohttp
 
 import (
-	"strings"
-
-	projectcontract "go_wp/internal/module/project/contract"
 	seodto "go_wp/internal/module/seo/dto"
 	seoservice "go_wp/internal/module/seo/service"
 	"go_wp/pkg/binding"
@@ -12,13 +9,12 @@ import (
 
 // TrafficHandle 是流量总览页与区块接口。
 type TrafficHandle struct {
-	svc   *seoservice.Service
-	sites projectcontract.SiteReader
+	svc *seoservice.Service
 }
 
 // NewTrafficHandle 构造流量页句柄。
-func NewTrafficHandle(svc *seoservice.Service, sites projectcontract.SiteReader) *TrafficHandle {
-	return &TrafficHandle{svc: svc, sites: sites}
+func NewTrafficHandle(svc *seoservice.Service) *TrafficHandle {
+	return &TrafficHandle{svc: svc}
 }
 
 // Page 渲染流量总览页壳及本站细分维度面板；双源对比区块由局部接口加载。
@@ -28,28 +24,7 @@ func (h *TrafficHandle) Page(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	data, err := h.svc.TrafficPage(c.Context(), query)
-	if err != nil {
-		return nil, err
-	}
-
-	h.attachTrafficSiteScope(c, data, query.SiteID)
-
-	return data, nil
-}
-
-func (h *TrafficHandle) attachTrafficSiteScope(c *web.Ctx, data *seodto.TrafficPageResp, rawSiteID string) {
-	if data == nil {
-		return
-	}
-	var sites []projectcontract.SiteResp
-	if h.sites != nil && data.Selected != "" {
-		if list, serr := h.sites.ListSites(c.Context(), data.Selected); serr == nil {
-			sites = list
-		}
-	}
-	data.Sites = sites
-	data.SelectedSiteID = strings.TrimSpace(rawSiteID)
+	return h.svc.TrafficPage(c.Context(), query)
 }
 
 // KPIs 渲染双源对比 KPI、环比、站点健康度与同步状态区块。

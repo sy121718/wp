@@ -375,35 +375,43 @@ func (m *CustomerChurnMonitor) fetchUsersByIDs(ctx context.Context, ids []uint64
 }
 
 // LoadCustomerRiskSections 读取单个客户的最近失败/取消订单与关联弃购快照（用于客户详情页只读区块）。
-func (m *CustomerChurnMonitor) LoadCustomerRiskSections(ctx context.Context, projectID string, userID uint64, email string) customerdto.CustomerRiskSectionsView {
+func (m *CustomerChurnMonitor) LoadCustomerRiskSections(ctx context.Context, projectID string, userID uint64, email string) (customerdto.CustomerRiskSectionsView, error) {
 	out := customerdto.CustomerRiskSectionsView{
 		FailedOrders:   []customerdto.CustomerFailedOrderRow{},
 		AbandonedCarts: []customerdto.CustomerAbandonedCartRow{},
 	}
 	projectID = strings.TrimSpace(projectID)
 	if projectID == "" {
-		return out
+		return out, nil
 	}
 	if m.Orders != nil && userID > 0 {
-		out.FailedOrdersAvailable = true
-		if res, err := m.Orders.ListCustomerFailedOrCancelledOrders(ctx, &ordercontract.CustomerFailedOrdersReq{
+		res, err := m.Orders.ListCustomerFailedOrCancelledOrders(ctx, &ordercontract.CustomerFailedOrdersReq{
 			ProjectID: projectID,
 			UserID:    userID,
 			Limit:     customerRiskSectionLimit,
-		}); err == nil && res != nil {
+		})
+		if err != nil {
+			return out, err
+		}
+		if res != nil {
+			out.FailedOrdersAvailable = true
 			out.FailedOrders = mapFailedOrderRows(res.Rows, nil)
 		}
 	}
 	if m.Carts != nil && (userID > 0 || strings.TrimSpace(email) != "") {
-		out.AbandonedCartsAvailable = true
-		if res, err := m.Carts.CustomerAbandonedCarts(ctx, &cartcontract.CustomerAbandonedCartsReq{
+		res, err := m.Carts.CustomerAbandonedCarts(ctx, &cartcontract.CustomerAbandonedCartsReq{
 			ProjectID: projectID,
 			UserID:    userID,
 			Email:     email,
 			Limit:     customerRiskSectionLimit,
-		}); err == nil && res != nil {
+		})
+		if err != nil {
+			return out, err
+		}
+		if res != nil {
+			out.AbandonedCartsAvailable = true
 			out.AbandonedCarts = mapAbandonedCartRows(res.Rows, nil, nil)
 		}
 	}
-	return out
+	return out, nil
 }

@@ -139,6 +139,7 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 
 	t.Run("traffic/还没有工程→给去页面管理动作", func(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/traffic/overview.html", map[string]any{
+			"ViewMode": "paths",
 			"Projects": []any{}, "Selected": "", "Days": 28,
 			"canAccess":  func(path string, method ...string) bool { return path == "/admin/pages" },
 			"TopQueries": []any{}, "Paths": []any{}, "Referrers": []any{},
@@ -149,6 +150,7 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 
 	t.Run("traffic/明细被保留期清理→展示保留期清理说明", func(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/traffic/overview.html", map[string]any{
+			"ViewMode":             "paths",
 			"Projects":             []any{map[string]any{"ID": "pr1", "Name": "官网"}},
 			"Selected":             "pr1",
 			"Days":                 28,

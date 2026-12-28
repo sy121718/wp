@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"go_wp/internal/templates"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
 )
@@ -39,6 +40,27 @@ func TestLivechatViewBindings(t *testing.T) {
 		}
 		if len(want) != 0 {
 			t.Fatalf("缺少客服路由 %v", want)
+		}
+	}
+}
+
+func TestLivechatDetailResponsesRequireBothPermissions(t *testing.T) {
+	r := web.New(nil)
+	api := r.Group("/api").WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+	setupLivechatAdminAPI(&platform.Platform{API: api}, new(Handle))
+	for _, path := range []string{"reply", "takeover", "release", "close", "dissolve-room", "stream"} {
+		method := "POST"
+		if path == "stream" {
+			method = "GET"
+		}
+		route, ok := r.LookupRoute(method, "/api/livechat/"+path)
+		if !ok {
+			t.Fatalf("找不到客服路由 %s", path)
+		}
+		target, ok := route.Meta(mw.RouteAuthzMetaKey).(mw.AuthzTarget)
+		extra, _ := route.Meta(mw.AdditionalAuthzKey).(*[]mw.AuthzTarget)
+		if !ok || target.Obj != "" || extra == nil || len(*extra) != 1 || (*extra)[0].Obj != "/api/livechat/conversations/detail" || (*extra)[0].Act != "GET" {
+			t.Errorf("%s 应同时核验自身权限和会话详情权限", path)
 		}
 	}
 }

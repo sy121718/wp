@@ -14,7 +14,7 @@ import (
 type CustomerMembershipEditor struct {
 	Customers  usercontract.CustomerAdminPort
 	Tiers      membershipcontract.TierAdminPort
-	Membership membershipcontract.Reader
+	Membership membershipcontract.PreviewReader
 }
 
 type CustomerMembershipEditResult struct {
@@ -43,7 +43,7 @@ func (s *CustomerMembershipEditor) Load(ctx context.Context, projectID string, u
 	if err != nil {
 		return nil, err
 	}
-	member, err := s.Membership.Resolve(ctx, projectID, userID)
+	member, err := s.Membership.PreviewMembership(ctx, projectID, userID)
 	if err != nil {
 		return nil, err
 	}

@@ -10,6 +10,8 @@ import (
 
 	"gorm.io/gorm"
 
+	projectdto "go_wp/internal/module/project/dto"
+	projectservice "go_wp/internal/module/project/service"
 	seodto "go_wp/internal/module/seo/dto"
 	seomodel "go_wp/internal/module/seo/model"
 	seoservice "go_wp/internal/module/seo/service"
@@ -118,6 +120,7 @@ func TestCrawlAndSitemapPersistEvidence(t *testing.T) {
 	mux.HandleFunc("/slow", func(w http.ResponseWriter, r *http.Request) {
 		<-r.Context().Done()
 	})
+	mux.HandleFunc("/foreign.xml", func(http.ResponseWriter, *http.Request) { t.Error("跨工程站点在归属校验前发起了抓取") })
 	mux.HandleFunc("/sitemap.xml", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/xml")
 		_, _ = fmt.Fprintf(w, `<?xml version="1.0"?><urlset><url><loc>%s/</loc><lastmod>2026-11-20</lastmod></url></urlset>`, serverURL)
@@ -136,6 +139,15 @@ func TestCrawlAndSitemapPersistEvidence(t *testing.T) {
 		CrawlDelay:     0,
 		CrawlUserAgent: "GoWP-Test/1.0",
 	})
+	svc.Link(seoservice.SeoLinkDeps{Sites: projectservice.NewSiteService(db, nil)})
+	otherProject := "66666666-6666-4666-8666-666666666666"
+	seedSEOProject(t, db, otherProject, "外部工程")
+	if _, err := svc.SitemapPanel(ctx, otherProject, siteA); err == nil {
+		t.Fatal("跨工程站点不得用于读取 Sitemap")
+	}
+	if err := svc.SyncSitemap(ctx, otherProject, serverURL+"/foreign.xml", siteA); err == nil {
+		t.Fatal("跨工程站点不得用于同步 Sitemap")
+	}
 	runID, err := svc.StartCrawl(ctx, projectID, serverURL+"/", 2, 1)
 	if err != nil {
 		t.Fatalf("发起抓取失败: %v", err)
@@ -224,4 +236,51 @@ func TestCrawlAndSitemapPersistEvidence(t *testing.T) {
 		t.Fatalf("取消后状态 = %q，want cancelled", panel.SelectedRun.Status)
 	}
 	time.Sleep(50 * time.Millisecond)
+}
+
+type seoProjectList string
+
+func (p seoProjectList) List(context.Context) ([]projectdto.ProjectResp, error) {
+	return []projectdto.ProjectResp{{ID: string(p), Name: "巡检工程"}}, nil
+}
+
+func TestSEOReadDoesNotReapRunningJobs(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	ctx := context.Background()
+	const projectID = "31313131-3131-3131-3131-313131313131"
+	seedSEOProject(t, db, projectID, "巡检工程")
+	svc := seoservice.NewService(db, "test-secret", seoProjectList(projectID))
+	m := seomodel.New(db)
+	old := time.Now().Add(-time.Hour)
+	report := seomodel.ReportRun{ProjectID: projectID, ReportID: seoservice.ReportCatalog()[0].ID, Status: "running", StartedAt: old, Params: seomodel.RawJSON("{}"), Evidence: seomodel.RawJSON("{}"), Findings: seomodel.RawJSON("[]"), Caveats: seomodel.RawJSON("[]"), Provenance: seomodel.RawJSON("{}")}
+	crawl := seomodel.CrawlRun{ProjectID: projectID, StartURL: "https://example.com", Status: "running", StartedAt: old, MaxPages: 10, MaxDepth: 1, Evidence: seomodel.RawJSON("{}")}
+	if err := m.CreateReportRun(ctx, projectID, &report); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.CreateCrawlRun(ctx, projectID, &crawl); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ReportsPage(ctx, projectID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ReportRunDetail(ctx, projectID, report.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CrawlPanel(ctx, projectID, crawl.ID); err != nil {
+		t.Fatal(err)
+	}
+	check := func(want string) {
+		t.Helper()
+		r, err := m.ReportRunByID(ctx, projectID, report.ID)
+		if err != nil || r == nil || r.Status != want {
+			t.Fatalf("报告应为 %s，实际 %+v，错误 %v", want, r, err)
+		}
+		c, err := m.CrawlRunByID(ctx, projectID, crawl.ID)
+		if err != nil || c == nil || c.Status != want {
+			t.Fatalf("抓取应为 %s，实际 %+v，错误 %v", want, c, err)
+		}
+	}
+	check("running")
+	svc.ResumeRunningJobs(ctx)
+	check("failed")
 }

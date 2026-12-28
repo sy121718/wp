@@ -108,6 +108,18 @@ func TestWave5C_LivechatPG_LatestMessagesTokensAndUniqueOpenSession(t *testing.T
 		}
 		return nil
 	})
+	for _, canRead := range []bool{false, true} {
+		page, err := svc.ConversationsPageData(ctx, 1, &livechatdto.ConvListQuery{ProjectID: pid, ConversationID: convID}, livechatservice.PermissionsSnapshot{CanDetail: canRead})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if page.CanDetail != canRead || (page.Selected != nil) != canRead || len(page.Conversations.Items) != 1 {
+			t.Fatalf("详情权限 %v，列表或会话范围错误", canRead)
+		}
+		if canRead && len(page.Selected.Messages) < 15 {
+			t.Fatal("有详情权限未读取会话消息")
+		}
+	}
 	latest, err := msgs.ListByConversation(ctx, pid, convID, 12)
 	if err != nil || len(latest) != 12 {
 		t.Fatalf("BUG-183 应返回 12 条消息，实际 len=%d err=%v", len(latest), err)
@@ -137,7 +149,7 @@ func testVisitorStream(t *testing.T, svc *livechatservice.Service, pid, convID, 
 		t.Fatalf("realtime.New: %v", err)
 	}
 	defer hub.Close()
-	h := livechathttp.NewHandle(svc, nil, hub)
+	h := livechathttp.NewHandle(svc, hub)
 	r := web.New(nil)
 	siteID := uuid.NewString()
 	r.Use(func(c *web.Ctx) { c.Set(builtin.SiteProjectIDKey, pid); c.Set(builtin.SiteIDKey, siteID); c.Next() })

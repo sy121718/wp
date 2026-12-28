@@ -49,6 +49,10 @@ func (s *Service) IndexingPage(ctx context.Context, projectID string, runID int6
 	if selected == "" {
 		return resp, nil
 	}
+	resp.Sites, resp.SelectedSiteID, err = s.siteOptions(ctx, selected, resp.SelectedSiteID)
+	if err != nil {
+		return nil, err
+	}
 	summary, err := s.IndexSummary(ctx, selected)
 	if err != nil {
 		return nil, err
@@ -352,7 +356,7 @@ func (s *Service) OpenAPIAudit(ctx context.Context, projectID string, runID int6
 	if err != nil {
 		return nil, err
 	}
-	crawl, err := s.crawlPanel(ctx, projectID, runID, false)
+	crawl, err := s.CrawlPanel(ctx, projectID, runID)
 	if err != nil {
 		return nil, err
 	}

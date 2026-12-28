@@ -107,3 +107,13 @@ func TestPageBaseThenQueryURLNeverDuplicatesPage(t *testing.T) {
 		t.Fatalf("筛选条件丢了：%q", got)
 	}
 }
+
+func TestQueryURLMultiSelect(t *testing.T) {
+	filters := NewQueryArgs("provider", []string{"a+b", "c&d"}, "empty", []string{}, "user", []int64{7, 8})
+	if got := QueryURL("/admin/x", filters, "id", 1); got != "/admin/x?provider=a%2Bb&provider=c%26d&user=7&user=8&id=1" {
+		t.Fatal(got)
+	}
+	if got := QueryURL("/admin/x", "user", []int64(nil)); got != "/admin/x" {
+		t.Fatal(got)
+	}
+}

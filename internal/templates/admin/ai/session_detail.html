@@ -6,15 +6,13 @@
 {{block body()}}
 {{f := .Filter}}
 {{listPath := .MineOnly ? "/admin/my/ai-sessions" : "/admin/ai/sessions"}}
-{{backHref := queryURL(listPath, "from", f.From, "to", f.To, "keyword", f.Keyword)}}
+{{backHref := queryURL(listPath, "from", f.From, "to", f.To, "keyword", f.Keyword, "provider", f.ProviderKeys, "model", f.ModelIDs)}}
 {{if f.Status >= 0}}{{backHref = queryURL(backHref, "status", f.Status)}}{{end}}
-{{range _, p := f.ProviderKeys}}{{backHref = queryURL(backHref, "provider", p)}}{{end}}
-{{range _, m := f.ModelIDs}}{{backHref = queryURL(backHref, "model", m)}}{{end}}
-{{if !.MineOnly}}{{range _, uid := f.CreateBys}}{{backHref = queryURL(backHref, "user", uid)}}{{end}}{{end}}
+{{if !.MineOnly}}{{backHref = queryURL(backHref, "user", f.CreateBys)}}{{end}}
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" :href="backHref">← {{t("pdBack", "返回列表")}}</a>
+            <a x-can class="btn btn-ghost" :href="backHref">← {{t("pdBack", "返回列表")}}</a>
         </div>
     </header>
 

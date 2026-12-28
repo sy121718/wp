@@ -171,7 +171,10 @@ func (s *Service) RetrievalPage(ctx context.Context, projectID string) (*knowled
 			return nil, err
 		}
 	} else {
-		vectorAvailable, _ = s.m.VectorAvailable(ctx)
+		vectorAvailable, err = s.m.VectorAvailable(ctx)
+		if err != nil {
+			return nil, err
+		}
 	}
 	return &knowledgedto.KnowledgeRetrievalPageResp{
 		Projects: projects, Selected: selected, VectorAvailable: vectorAvailable,
@@ -179,7 +182,7 @@ func (s *Service) RetrievalPage(ctx context.Context, projectID string) (*knowled
 }
 
 // VectorsPage 返回向量空间页的工程、空间与供应商。
-func (s *Service) VectorsPage(ctx context.Context, projectID string) (*knowledgedto.KnowledgeVectorsPageResp, error) {
+func (s *Service) VectorsPage(ctx context.Context, projectID string, canSave bool) (*knowledgedto.KnowledgeVectorsPageResp, error) {
 	projects, err := s.projectOptions(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -192,7 +195,10 @@ func (s *Service) VectorsPage(ctx context.Context, projectID string) (*knowledge
 	if selected == "" {
 		return resp, nil
 	}
-	vectorAvailable, _ := s.m.VectorAvailable(ctx)
+	vectorAvailable, err := s.m.VectorAvailable(ctx)
+	if err != nil {
+		return nil, err
+	}
 	resp.VectorAvailable = vectorAvailable
 	spaces, err := s.m.ListSpaces(ctx, selected)
 	if err != nil {
@@ -206,18 +212,13 @@ func (s *Service) VectorsPage(ctx context.Context, projectID string) (*knowledge
 			CanBuild: vectorAvailable && s.ai != nil,
 		})
 	}
-	if s.ai != nil {
-		providers, perr := s.ai.ListProviders(ctx)
-		if perr == nil {
-			for _, provider := range providers {
-				models := make([]string, 0, len(provider.Models))
-				for _, model := range provider.Models {
-					models = append(models, model.ID)
-				}
-				resp.Providers = append(resp.Providers, knowledgedto.EmbeddingProviderOption{
-					ID: provider.ID, Name: provider.DisplayName, Models: models,
-				})
-			}
+	if canSave && vectorAvailable && s.ai != nil {
+		providers, err := s.ai.ListProviders(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, provider := range providers {
+			resp.Providers = append(resp.Providers, knowledgedto.EmbeddingProviderOption{ID: provider.ID, Name: provider.DisplayName})
 		}
 	}
 	return resp, nil

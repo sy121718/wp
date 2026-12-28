@@ -18,7 +18,7 @@ import (
 func TestSeoProductionRoutesGuardMetadata(t *testing.T) {
 	router := web.New(nil)
 	admin := router.Group("/admin")
-	setupSeoRoutes(admin, nil, nil)
+	setupSeoRoutes(admin, nil)
 
 	want := []struct {
 		method, path, obj, act string
@@ -81,7 +81,7 @@ func TestIndexingDrawerGrantsAndProject(t *testing.T) {
 	view.InstallOnRouter(router)
 	user := int64(101)
 	router.Use(func(c *web.Ctx) { c.Set("user_id", user); c.Next() })
-	setupSeoRoutes(router.Group("/admin"), nil, nil)
+	setupSeoRoutes(router.Group("/admin"), nil)
 	if err := router.Group("/admin/traffic").BindViews(); err != nil {
 		t.Fatal(err)
 	}

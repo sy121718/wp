@@ -10,44 +10,27 @@ type PresetOption struct {
 	ModelCount  int
 }
 
-// SessionListPageResp 是「大模型管理」整页的数据。
-//
-// 没有 Title：页面标题是界面文案，归模板的 pageTitle/topbarTitle block 用全局 t 取词。
-// 布局的 <title> 兜底会直接渲染 .title，把 key 塞进来就是裸 key 上屏。
+// SessionListPageResp 只包含列表的行、筛选和分页事实。
 type SessionListPageResp struct {
-	HasFilter bool
-	Page      int
-	PageSize  int
-	Filter    SessionQuery
-	Keyword   string
-	Status    int
-	Tab       string
-
-	IsModels bool
-
-	// MineOnly 为真时页面按「我的会话」取词，且不提供创建人过滤。
-	MineOnly bool
-	// SessionsAction 是筛选表单与重置的规范路径。
-	SessionsAction string
-
-	Rows  []SessionRowResp
-	Total int64
-
-	Pagination pagination.Page
-
-	Usage         SessionUsage
-	Trend         SessionTrend
+	HasFilter     bool
+	Filter        SessionQuery
+	MineOnly      bool
+	Rows          []SessionRowResp
+	Total         int64
+	Pagination    pagination.Page
 	FilterOptions SessionFilterOptions
+}
 
+type SessionOverviewPageResp struct {
+	Filter SessionQuery
+	Usage  SessionUsage
+	Trend  SessionTrend
+}
+
+type ProvidersPageResp struct {
 	Presets         []PresetOption
 	ProtocolOptions any
-
-	ProviderCards []ProviderCardResp
-	Providers     []Provider
-
-	Detail   *SessionDetail
-	DetailID int64
-	Events   []SessionEventRowResp
+	ProviderCards   []ProviderCardResp
 }
 
 // SessionDetailPageResp 是会话独立详情页的数据：只读事实与返回列表的筛选上下文。

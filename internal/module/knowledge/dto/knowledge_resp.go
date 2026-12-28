@@ -44,9 +44,8 @@ type KnowledgeVectorsPageResp struct {
 
 // EmbeddingProviderOption 是可选择的 embedding 供应商。
 type EmbeddingProviderOption struct {
-	ID     int64
-	Name   string
-	Models []string
+	ID   int64
+	Name string
 }
 
 // EmbeddingSpaceRow 是向量空间列表的一行。

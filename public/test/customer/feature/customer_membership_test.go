@@ -168,6 +168,16 @@ func TestCustomerMembershipHTTPAssignmentAndImmediateAutomaticRestore(t *testing
 			t.Fatalf("操作回执不符：%s，错误=%v", rec.Body.String(), err)
 		}
 	}
+	for _, path := range []string{"/admin/customers/detail", "/admin/customers/membership/edit"} {
+		read := env.get(t, path+"?project="+env.project+"&id="+strconv.FormatUint(customer.ID, 10))
+		if read.Code != 200 || !strings.Contains(read.Body.String(), "银级会员") {
+			t.Fatalf("只读预览应显示当前达标等级，%s HTTP=%d", path, read.Code)
+		}
+		rows, err := module.Service.ListAssignments(ctx, &membershipdto.ListAssignmentsReq{ProjectID: env.project, UserID: customer.ID})
+		if err != nil || len(rows) != 0 {
+			t.Fatalf("%s 只读请求不应写入等级，行数 %d 错误 %v", path, len(rows), err)
+		}
+	}
 	assertAction(env.post(t, "/api/membership/assign/set", form), http.StatusOK)
 	member, err := module.Service.Resolve(ctx, env.project, customer.ID)
 	if err != nil || member.TierID != gold.ID || member.Source != "manual" || member.DiscountPercent != 80 || !member.FreeShipping || member.ExpiresAt == nil || !member.ExpiresAt.Time().Equal(expiry) {

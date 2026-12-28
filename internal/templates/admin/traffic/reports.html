@@ -5,25 +5,15 @@
 {{block pageTitle()}}{{t("rptReports", "报告与机会")}}{{end}}
 {{block body()}}
 {{sel := .Selected}}
-{{selectedSiteID := .SelectedSiteID ?? ""}}
-{{hasSites := len(.Sites) > 0}}
 {{canRun := canAccess("/admin/traffic/reports/run", "POST")}}
 {{canCancel := canAccess("/admin/traffic/report-runs/cancel", "POST")}}
 {{hasActions := canCancel}}
 <div class="stack">
     {{yield seoOppsTabs(act="reports", proj=sel)}}
-    <header x-if="len(.Projects) > 1 || hasSites" class="page-head">
+    <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/traffic/reports">
-                {{if len(.Projects) > 1}}
                 {{yield projectFilter(id="report-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"), srOnly=true)}}
-                {{else}}
-                <input type="hidden" name="project" :value="sel">
-                {{end}}
-                <select x-if="hasSites" x-field filter sr-only t:label="siteFilterLabel|站点" class="form-select" id="report-site" name="siteId" :value="selectedSiteID">
-                    <option value="" t="siteFilterAll">全部站点</option>
-                    <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
-                </select>
                 <button class="btn" type="submit" t="trfApply">查看</button>
             </form>
         </div>

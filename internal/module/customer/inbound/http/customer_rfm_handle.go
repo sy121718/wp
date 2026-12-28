@@ -14,20 +14,20 @@ import (
 	"go_wp/pkg/web"
 )
 
-func (h *CustomerHandle) membershipTierOptions(ctx context.Context, projectID string) []customerdto.MembershipTierOptionResp {
+func (h *CustomerHandle) membershipTierOptions(ctx context.Context, projectID string) ([]customerdto.MembershipTierOptionResp, error) {
 	out := []customerdto.MembershipTierOptionResp{}
 	if h.membershipTiers == nil || projectID == "" {
-		return out
+		return out, nil
 	}
 	tiers, err := h.membershipTiers.ListTiers(ctx, &membershipcontract.ListTiersReq{ProjectID: projectID})
 	if err != nil {
-		return out
+		return nil, err
 	}
 	for _, t := range tiers {
 
 		out = append(out, customerdto.MembershipTierOptionResp{ID: strconv.FormatInt(t.ID, 10), Name: t.Name})
 	}
-	return out
+	return out, nil
 }
 
 func (h *CustomerHandle) CustomerRfmPage(c *web.Ctx) (any, error) {

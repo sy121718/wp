@@ -27,7 +27,7 @@ type CustomerHandle struct {
 	svc             usercontract.CustomerAdminPort
 	orders          CustomerOrderReader
 	projects        projectcontract.ProjectLister
-	membership      membershipcontract.Reader
+	membership      membershipcontract.PreviewReader
 	membershipTiers membershipcontract.TierAdminPort
 	memberEditor    customerservice.CustomerMembershipEditor
 	search          customerservice.CustomerSearch

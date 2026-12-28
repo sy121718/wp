@@ -267,6 +267,15 @@ func (s *Service) projectExists(ctx context.Context, projectID string) error {
 
 // Resolve 使用同一评估时点重新核验自动身份，防止已过期或已退款权益继续参与结算。
 func (s *Service) Resolve(ctx context.Context, projectID string, userID uint64) (*membershipcontract.Membership, error) {
+	return s.assessMembership(ctx, projectID, userID, true)
+}
+
+// PreviewMembership 复用结算资格评估，但页面读取不锁定分配记录，也不落库。
+func (s *Service) PreviewMembership(ctx context.Context, projectID string, userID uint64) (*membershipcontract.Membership, error) {
+	return s.assessMembership(ctx, projectID, userID, false)
+}
+
+func (s *Service) assessMembership(ctx context.Context, projectID string, userID uint64, persist bool) (*membershipcontract.Membership, error) {
 	if err := requireProject(projectID); err != nil {
 		return nil, err
 	}
@@ -281,7 +290,11 @@ func (s *Service) Resolve(ctx context.Context, projectID string, userID uint64) 
 	}
 	var res *membershipcontract.Membership
 	err := s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		tiers, err := s.model.AssessmentTiersTx(ctx, tx, projectID)
+		readTiers := s.model.ListTiersTx
+		if persist {
+			readTiers = s.model.AssessmentTiersTx
+		}
+		tiers, err := readTiers(ctx, tx, projectID)
 		if err != nil {
 			return err
 		}
@@ -290,13 +303,20 @@ func (s *Service) Resolve(ctx context.Context, projectID string, userID uint64) 
 			return membershipenums.Err(membershipenums.ErrDefaultTierMissing)
 		}
 		now := time.Now()
-		rows, err := s.model.LockAssignmentsTx(ctx, tx, projectID, []uint64{userID})
-		if err != nil {
-			return err
-		}
 		var old *membershipmodel.AssignmentEntity
-		if len(rows) > 0 {
-			old = &rows[0]
+		if persist {
+			rows, err := s.model.LockAssignmentsTx(ctx, tx, projectID, []uint64{userID})
+			if err != nil {
+				return err
+			}
+			if len(rows) > 0 {
+				old = &rows[0]
+			}
+		} else {
+			old, err = s.model.GetAssignmentTx(ctx, tx, projectID, userID)
+			if err != nil && !isNotFound(err) {
+				return err
+			}
 		}
 		if old == nil {
 			if s.users == nil {
@@ -318,7 +338,7 @@ func (s *Service) Resolve(ctx context.Context, projectID string, userID uint64) 
 				return err
 			}
 			row = evaluateAssignment(projectID, userID, tiers, def, stats, old, now)
-			if assignmentChanged(old, row) {
+			if persist && assignmentChanged(old, row) {
 				if _, err = s.model.UpsertAutoBatchTx(ctx, tx, []membershipmodel.AssignmentEntity{*row}); err != nil {
 					return err
 				}
@@ -338,6 +358,9 @@ func (s *Service) Resolve(ctx context.Context, projectID string, userID uint64) 
 			return err
 		}
 		res = &membershipcontract.Membership{UserID: userID, ProjectID: projectID, TierID: tier.ID, TierName: tier.Name, Source: row.Source, AssignedAt: utils.NewJSONTimePtr(&row.AssignedAt), ExpiresAt: utils.NewJSONTimePtr(row.ExpiresAt), IsDefaultTier: tier.IsDefault}
+		if !persist && assignmentChanged(old, row) {
+			res.AssignedAt = nil
+		}
 		for _, e := range ents {
 			switch e.Kind {
 			case membershipenums.KindFreeShipping:

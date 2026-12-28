@@ -33,7 +33,12 @@ type Membership struct {
 	DiscountPercent int64           `json:"discountPercent"`
 }
 
-// Reader 按工程和用户查询生效的会员身份。
+// PreviewReader 为后台只读页面评估当前身份，不创建或更新自动定级记录。
+type PreviewReader interface {
+	PreviewMembership(ctx context.Context, projectID string, userID uint64) (*Membership, error)
+}
+
+// Reader 按工程和用户核定生效的会员身份，并持久化变化的自动定级。
 type Reader interface {
 	Resolve(ctx context.Context, projectID string, userID uint64) (*Membership, error)
 }

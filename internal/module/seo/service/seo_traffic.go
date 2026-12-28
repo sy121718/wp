@@ -61,21 +61,26 @@ func (s *Service) ProjectOptions(ctx context.Context) ([]seodto.ProjectOption, e
 	return out, nil
 }
 
-// googleBound 判断工程是否已绑定 GSC 或 GA4（与搜索表现页同一口径）。
-func (s *Service) googleBound(ctx context.Context, projectID string) bool {
+// trafficSources 只加载一次工程连接，保证同一页各面板使用同一批绑定事实。
+type trafficSources struct {
+	gsc, ga4 bool
+	sync     []seodto.TrafficSyncFact
+}
+
+func (s *Service) trafficSources(ctx context.Context, projectID string) (trafficSources, error) {
 	bindings, err := s.Bindings(ctx, projectID)
 	if err != nil {
-		return false
+		return trafficSources{}, err
 	}
+	var out trafficSources
 	for _, b := range bindings {
-		if strings.TrimSpace(b.Property) == "" {
-			continue
+		if strings.TrimSpace(b.Property) != "" {
+			out.gsc = out.gsc || b.Provider == seoenums.ProviderGSC
+			out.ga4 = out.ga4 || b.Provider == seoenums.ProviderGA4
 		}
-		if b.Provider == seoenums.ProviderGSC || b.Provider == seoenums.ProviderGA4 {
-			return true
-		}
+		out.sync = append(out.sync, seodto.TrafficSyncFact{Provider: b.Provider, Property: b.Property, Status: b.Status, LastSyncAt: b.LastSyncAt, SyncError: b.SyncError})
 	}
-	return false
+	return out, nil
 }
 
 // TrafficSearchPage 汇总搜索表现子页壳的工程、当前选择与天数。
@@ -143,32 +148,30 @@ func (s *Service) TrafficPage(ctx context.Context, req *seodto.TrafficQuery) (*s
 		return resp, nil
 	}
 
-	if bindings, berr := s.Bindings(ctx, resp.Selected); berr == nil {
-		for _, b := range bindings {
-			prop := strings.TrimSpace(b.Property)
-			if b.Provider == seoenums.ProviderGSC && prop != "" {
-				resp.GSCBound = true
-			}
-			if b.Provider == seoenums.ProviderGA4 && prop != "" {
-				resp.GA4Bound = true
-			}
-		}
+	resp.Sites, resp.SelectedSiteID, err = s.siteOptions(ctx, resp.Selected, rawSiteID)
+	if err != nil {
+		return nil, err
 	}
+	sources, err := s.trafficSources(ctx, resp.Selected)
+	if err != nil {
+		return nil, err
+	}
+	resp.GSCBound, resp.GA4Bound = sources.gsc, sources.ga4
 	resp.GoogleBound = resp.GSCBound || resp.GA4Bound
 
 	// 首屏三个区块随页面一起算好，避免子片段晚到把下方列表推下去（CLS）。
-	kpi, err := s.TrafficKPI(ctx, resp.Selected, resp.Days, rawSiteID)
+	kpi, err := s.trafficKPI(ctx, resp.Selected, resp.SelectedSiteID, resp.Days, sources)
 	if err != nil {
 		return nil, err
 	}
 	resp.KPI = kpi
-	trend, err := s.TrafficTrend(ctx, resp.Selected, resp.Days, rawSiteID)
+	trend, err := s.trafficTrend(ctx, resp.Selected, resp.SelectedSiteID, resp.Days, sources)
 	if err != nil {
 		return nil, err
 	}
 	resp.Trend = trend
 	if resp.GoogleBound {
-		cmp, cerr := s.TrafficPagesCompare(ctx, resp.Selected, resp.Days, 20, rawSiteID)
+		cmp, cerr := s.trafficPagesCompare(ctx, resp.Selected, resp.SelectedSiteID, resp.Days, 20, sources)
 		if cerr != nil {
 			return nil, cerr
 		}
@@ -189,7 +192,7 @@ func (s *Service) TrafficPage(ctx context.Context, req *seodto.TrafficQuery) (*s
 		fromDay := toDay.AddDate(0, 0, -(resp.Days - 1))
 		sum, serr := s.analytics.Summary(ctx, &analyticscontract.SummaryReq{
 			ProjectID:     resp.Selected,
-			SiteID:        rawSiteID,
+			SiteID:        resp.SelectedSiteID,
 			From:          fromDay.Format("2006-01-02"),
 			To:            toDay.Format("2006-01-02"),
 			IncludeTrails: true,
@@ -229,26 +232,18 @@ func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int, si
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
 	sid := firstTrimmed(siteID)
-	days = clampSyncDays(days)
-	bindings, err := s.Bindings(ctx, resolved)
+	if err := s.checkSite(ctx, resolved, sid); err != nil {
+		return nil, err
+	}
+	sources, err := s.trafficSources(ctx, resolved)
 	if err != nil {
 		return nil, err
 	}
-	var gscBound, ga4Bound bool
-	syncFacts := make([]seodto.TrafficSyncFact, 0, len(bindings))
-	for _, row := range bindings {
-		prop := strings.TrimSpace(row.Property)
-		if row.Provider == seoenums.ProviderGSC && prop != "" {
-			gscBound = true
-		}
-		if row.Provider == seoenums.ProviderGA4 && prop != "" {
-			ga4Bound = true
-		}
-		syncFacts = append(syncFacts, seodto.TrafficSyncFact{
-			Provider: row.Provider, Property: prop, Status: row.Status,
-			LastSyncAt: row.LastSyncAt, SyncError: row.SyncError,
-		})
-	}
+	return s.trafficKPI(ctx, resolved, sid, days, sources)
+}
+func (s *Service) trafficKPI(ctx context.Context, resolved, sid string, days int, sources trafficSources) (*seodto.TrafficKPIResp, error) {
+	days = clampSyncDays(days)
+	gscBound, ga4Bound := sources.gsc, sources.ga4
 	googleBound := gscBound || ga4Bound
 
 	var start, end, prevStart, prevEnd time.Time
@@ -376,7 +371,7 @@ func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int, si
 	}
 
 	compare := buildTrafficCompare(kpi)
-	health := computeTrafficHealth(kpi, syncFacts)
+	health := computeTrafficHealth(kpi, sources.sync)
 	spark := buildTrafficKPISparks(start, end, kpi.HasGSC, kpi.HasGA4, daily, currSite)
 	return &seodto.TrafficKPIResp{
 		Metrics:         kpi,
@@ -384,7 +379,7 @@ func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int, si
 		Health:          health,
 		Compare:         compare,
 		GoogleConnected: googleConnected,
-		Sync:            syncFacts,
+		Sync:            sources.sync,
 	}, nil
 }
 
@@ -429,19 +424,18 @@ func (s *Service) TrafficTrend(ctx context.Context, projectID string, days int, 
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
 	sid := firstTrimmed(siteID)
-	days = clampSyncDays(days)
-	var gscBound, ga4Bound bool
-	if bindings, berr := s.Bindings(ctx, resolved); berr == nil {
-		for _, b := range bindings {
-			if b.Provider == seoenums.ProviderGSC && strings.TrimSpace(b.Property) != "" {
-				gscBound = true
-			}
-			if b.Provider == seoenums.ProviderGA4 && strings.TrimSpace(b.Property) != "" {
-				ga4Bound = true
-			}
-		}
+	if err := s.checkSite(ctx, resolved, sid); err != nil {
+		return nil, err
 	}
-
+	sources, err := s.trafficSources(ctx, resolved)
+	if err != nil {
+		return nil, err
+	}
+	return s.trafficTrend(ctx, resolved, sid, days, sources)
+}
+func (s *Service) trafficTrend(ctx context.Context, resolved, sid string, days int, sources trafficSources) (*seodto.TrafficTrendResp, error) {
+	days = clampSyncDays(days)
+	gscBound, ga4Bound := sources.gsc, sources.ga4
 	var start, trendEnd time.Time
 	todayUTC := dateOnly(s.now().UTC())
 	if gscBound || ga4Bound {
@@ -542,7 +536,18 @@ func (s *Service) TrafficPagesCompare(ctx context.Context, projectID string, day
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
 	sid := firstTrimmed(siteID)
+	if err := s.checkSite(ctx, resolved, sid); err != nil {
+		return nil, err
+	}
+	sources, err := s.trafficSources(ctx, resolved)
+	if err != nil {
+		return nil, err
+	}
+	return s.trafficPagesCompare(ctx, resolved, sid, days, limit, sources)
+}
+func (s *Service) trafficPagesCompare(ctx context.Context, resolved, sid string, days, limit int, sources trafficSources) (*seodto.TrafficPageCompareResp, error) {
 	days = clampSyncDays(days)
+	gscBound, ga4Bound := sources.gsc, sources.ga4
 	if limit <= 0 || limit > 100 {
 		limit = 20
 	}
@@ -622,18 +627,6 @@ func (s *Service) TrafficPagesCompare(ctx context.Context, projectID string, day
 		agg.row.GA4Sessions += l.Sessions
 		agg.row.GA4Users += l.Users
 		agg.row.GA4KeyEvents += l.KeyEvents
-	}
-
-	var gscBound, ga4Bound bool
-	if bindings, berr := s.Bindings(ctx, resolved); berr == nil {
-		for _, b := range bindings {
-			if b.Provider == seoenums.ProviderGSC && strings.TrimSpace(b.Property) != "" {
-				gscBound = true
-			}
-			if b.Provider == seoenums.ProviderGA4 && strings.TrimSpace(b.Property) != "" {
-				ga4Bound = true
-			}
-		}
 	}
 
 	rows := make([]seodto.TrafficPageCompareRow, 0, len(merged))

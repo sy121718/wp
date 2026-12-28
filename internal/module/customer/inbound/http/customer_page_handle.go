@@ -61,9 +61,13 @@ func (h *CustomerHandle) CustomersPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	tiers, err := h.membershipTierOptions(ctx, selection.ProjectID)
+	if err != nil {
+		return nil, err
+	}
 	view := &customerdto.CustomersListPageResp{
 		CustomerListResult: customerservice.CustomerListFacts(selection.List, selection.Filter),
-		TierOptions:        h.membershipTierOptions(ctx, selection.ProjectID),
+		TierOptions:        tiers,
 		ListQuery:          query.ListQuery,
 	}
 	return view, nil
@@ -132,11 +136,16 @@ func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) (any, error) {
 		detail, projects, selected, summary, !projectsErr.Empty(), !summaryErr.Empty(),
 		customerMsgFirst(projectsErr, summaryErr))
 	applyCustomerMembership(memberData, h.membershipView(ctx, c, selected, id))
-	risk := h.churn.LoadCustomerRiskSections(ctx, selected, id, detail.Email)
-	memberData.FailedOrdersAvailable = risk.FailedOrdersAvailable
-	memberData.FailedOrders = risk.FailedOrders
-	memberData.AbandonedCartsAvailable = risk.AbandonedCartsAvailable
-	memberData.AbandonedCarts = risk.AbandonedCarts
+	if pageview.CanAccess(c, "/admin/customers/churn") {
+		risk, err := h.churn.LoadCustomerRiskSections(ctx, selected, id, detail.Email)
+		if err != nil {
+			return nil, err
+		}
+		memberData.FailedOrdersAvailable = risk.FailedOrdersAvailable
+		memberData.FailedOrders = risk.FailedOrders
+		memberData.AbandonedCartsAvailable = risk.AbandonedCartsAvailable
+		memberData.AbandonedCarts = risk.AbandonedCarts
+	}
 	return memberData, nil
 }
 
@@ -220,7 +229,7 @@ func (h *CustomerHandle) membershipView(ctx context.Context, c *web.Ctx, project
 	if userID == 0 || projectID == "" {
 		return customerdto.CustomerMembershipViewResp{Notice: customerMembershipNoProjectLabel.msg()}
 	}
-	member, err := h.membership.Resolve(ctx, projectID, userID)
+	member, err := h.membership.PreviewMembership(ctx, projectID, userID)
 	if err != nil {
 		fact := pageview.PageErrorFact(c, userErrScene, err)
 		return customerdto.CustomerMembershipViewResp{Notice: customerErrFactOf(fact), NoticeDetail: fact.Tail}

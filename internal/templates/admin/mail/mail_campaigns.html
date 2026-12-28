@@ -13,7 +13,8 @@
 {{canDeleteCampaign := canAccess("/admin/mail/campaign/delete", "POST")}}
 {{canBulk := canDeleteCampaign && .HasDeletable}}
 {{hasActions := canStartCampaign || canDeleteCampaign}}
-<div class="stack">
+<div class="stack" data-write-host>
+  <p class="form-hint" data-write-status role="status" hidden></p>
   <section x-list-filter>
     <form method="get" :action="campaignPath" class="filter-fields" data-auto-filter>
       {{kw := .Keyword ?? ""}}
@@ -106,11 +107,8 @@
   {* 行内表单放列表外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
   {{if hasActions}}
   {{range _, cp := .Campaigns}}
-  <form x-if='canStartCampaign && cp.CanCancelSchedule' data-dirty-guard id="campaign-cancel-{{cp.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/campaign/cancel-schedule"
-        data-write-target="result" data-write-swap="innerHTML" data-write-reload
-        t:data-confirm="mailCancelOk|取消该活动的定时？活动退回草稿，不会发送。">
-    <div data-write-result></div>
-    {{csrfField()}}
+  <form x-if='canStartCampaign && cp.CanCancelSchedule' x-action method="post" :id='sprintf("campaign-cancel-%v", cp.ID)' action="/admin/mail/campaign/cancel-schedule"
+        hidden dirty-guard reload t:confirm="mailCancelOk|取消该活动的定时？活动退回草稿，不会发送。">
     <input type="hidden" name="id" :value="cp.ID">
   </form>
   <form x-if="canDeleteCampaign && cp.CanDelete" x-action method="post" :id='sprintf("campaign-del-%v", cp.ID)' action="/admin/mail/campaign/delete"

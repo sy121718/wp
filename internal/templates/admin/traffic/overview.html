@@ -9,14 +9,11 @@
 {{sel := .Selected}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{days := .Days}}
-{{if days <= 0}}{{days = 28}}{{end}}
 {{googleBound := (.GoogleBound ?? false)}}
 {{gscBound := (.GSCBound ?? false)}}
 {{topQueries := .TopQueries}}
 {{showQueriesTab := gscBound || len(topQueries) > 0}}
-{{viewMode := "paths"}}
-{{if (.ViewMode ?? "") != ""}}{{viewMode = .ViewMode}}{{end}}
-{{if viewMode == "queries" && !showQueriesTab}}{{viewMode = "paths"}}{{end}}
+{{viewMode := .ViewMode}}
 {{paths := .Paths}}
 {{referrers := .Referrers}}
 {{uaClasses := .UAClasses}}

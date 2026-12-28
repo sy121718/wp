@@ -523,6 +523,14 @@ func (s *Service) ResumeRunningJobs(ctx context.Context) {
 		return
 	}
 	for _, project := range list {
+		// 超时回收归后台任务，页面和轮询只读。额外一分钟留给运行超时后的结果落库。
+		before := s.now().Add(-runStaleAfter)
+		if err := s.m.FailStaleReportRuns(ctx, project.ID, before); err != nil {
+			logger.Scene("seo.job").With("project", project.ID).Error(err, "回收超时报告失败")
+		}
+		if err := s.m.FailStaleCrawlRuns(ctx, project.ID, before); err != nil {
+			logger.Scene("seo.job").With("project", project.ID).Error(err, "回收超时抓取失败")
+		}
 		jobs, err := s.m.ListJobs(ctx, project.ID, taskListLimit)
 		if err != nil {
 			logger.Scene("seo.job").With("project", project.ID).Error(err, "读取任务失败，跳过续跑")

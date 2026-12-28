@@ -555,14 +555,6 @@
       "remark": "admin/user/customer_activity.html"
     },
     {
-      "key": "custActionAcc",
-      "value": " this account",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/customer_detail.html"
-    },
-    {
       "key": "custActionOff",
       "value": "Disable",
       "scope": "admin_ui",
@@ -1139,6 +1131,14 @@
       "remark": "admin/user/drawers/customer_form.html"
     },
     {
+      "key": "custDisableAcct",
+      "value": "Disable this account",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_detail.html"
+    },
+    {
       "key": "custDiscountPct",
       "value": "Discount {percent}%",
       "scope": "admin_ui",
@@ -1305,6 +1305,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/customers.html: 客户列表空状态标题"
+    },
+    {
+      "key": "custEnableAcct",
+      "value": "Enable this account",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/user/customer_detail.html"
     },
     {
       "key": "custFailWarn",

@@ -144,12 +144,3 @@ func (m *Model) ReconcileCandidates(ctx context.Context, project string, before 
 func (m *Model) ReplaceFactsTx(tx *gorm.DB, row *Run) error {
 	return tx.Model(&Run{}).Where("project_id = ? AND id = ?", row.ProjectID, row.ID).Select("state", "main_paid", "main_refunded", "post_paid", "post_refunded", "main_net", "post_net", "facts_at").Updates(row).Error
 }
-func (m *Model) CurrentVersions(ctx context.Context, project, site string) ([]Version, error) {
-	var rows []Version
-	q := database.DB(ctx, m.db).Table("funnel_versions AS v").Joins("JOIN funnel_campaigns AS c ON c.id = v.campaign_id AND c.project_id = v.project_id AND c.version = v.version").Where("v.project_id = ?", project)
-	if site != "" {
-		q = q.Where("c.site_id = ?", site)
-	}
-	err := q.Select("v.*").Order("c.create_time DESC,c.id").Limit(200).Scan(&rows).Error
-	return rows, err
-}

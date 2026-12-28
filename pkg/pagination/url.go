@@ -18,6 +18,7 @@ func NewQueryArgs(kv ...any) QueryArgs {
 }
 
 // QueryURL 先追加可选的筛选集合或共用参数，再按原顺序追加键值对，保留同名参数。
+// 多选表单的 []string 和 []int64 按原顺序展开同名键，空切片不产生参数。
 func QueryURL(base string, kv ...any) string {
 	if strings.TrimSpace(base) == "" {
 		return ""
@@ -51,12 +52,27 @@ func encodePairs(prefix string, kv []any) string {
 		if !ok {
 			panic(fmt.Errorf("QueryURL：键必须是字符串，实际 %T", kv[i]))
 		}
-		if b.Len() > 0 {
-			b.WriteByte('&')
+		escaped := url.QueryEscape(key)
+		emit := func(v any) {
+			if b.Len() > 0 {
+				b.WriteByte('&')
+			}
+			b.WriteString(escaped)
+			b.WriteByte('=')
+			b.WriteString(url.QueryEscape(DisplayString(v)))
 		}
-		b.WriteString(url.QueryEscape(key))
-		b.WriteByte('=')
-		b.WriteString(url.QueryEscape(DisplayString(kv[i+1])))
+		switch v := kv[i+1].(type) {
+		case []string:
+			for _, item := range v {
+				emit(item)
+			}
+		case []int64:
+			for _, item := range v {
+				emit(item)
+			}
+		default:
+			emit(v)
+		}
 	}
 	return b.String()
 }

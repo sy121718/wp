@@ -14,29 +14,14 @@ import (
 	"go_wp/pkg/binding"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/pagination"
 	"go_wp/pkg/uispec"
 	"go_wp/pkg/utils"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
-const (
-	sessionPageSize = 20
+const sessionDetailEventSize = 50
 
-	// sessionEventTop 是「会话详情里先显示最近多少条事件」。
-	sessionEventTop = 50
-
-	sessionTrendDays = 30
-
-	sessionTabSessions = "sessions"
-	sessionTabModels   = "models"
-)
-
-// sessionDetailEventSize 是会话详情先取多少条事件（与列表页的首屏口径一致）。
-const sessionDetailEventSize = sessionEventTop
-
-// providerLister 是会话页需要的「供应商清单」端口。
+// providerLister 是供应商配置页的读取端口。
 type providerLister interface {
 	ListProviders(ctx context.Context) ([]aidto.Provider, error)
 }
@@ -45,12 +30,9 @@ type providerLister interface {
 //
 // 与 contract.AIService 分开：那是给 /api 用的全集，页面只要读视图。
 type sessionServicePort interface {
-	ListSessionsFiltered(ctx context.Context, f aidto.SessionQuery, page, size int) (pagination.Result[aidto.Session], error)
-	SessionModelUsageOf(ctx context.Context, sessionIDs []int64) (map[int64][]aidto.SessionModelUsage, error)
-	SessionCallsOf(ctx context.Context, sessionIDs []int64) (map[int64]aidto.SessionCalls, error)
+	aiservice.SessionListReader
 	SessionUsageOf(ctx context.Context, f aidto.SessionQuery) (aidto.SessionUsage, error)
 	SessionTrend(ctx context.Context, f aidto.SessionQuery, trendDays int) (aidto.SessionTrend, error)
-	SessionFilterOptions(ctx context.Context, ownerID int64) (aidto.SessionFilterOptions, error)
 	GetSession(ctx context.Context, id int64, ownerID int64) (*aidto.SessionDetail, error)
 	ListEvents(ctx context.Context, sessionID int64, page, size int, ownerID int64) ([]aidto.SessionEventItem, int64, error)
 	AppendEvent(ctx context.Context, req aidto.AppendEventReq) (*aidto.AppendEventResult, error)
@@ -68,7 +50,7 @@ func (h *Handle) SessionsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.loadSessionsPage(c, "", ownerID, "/admin/ai/sessions", false)
+	return h.loadSessionsPage(c, ownerID, false)
 }
 
 // OverviewPage 渲染 AI 用量概览：只取统计与趋势，列表在会话页。
@@ -84,26 +66,28 @@ func (h *Handle) OverviewPage(c *web.Ctx) (any, error) {
 	}
 
 	filter := aiservice.SessionFilter(req, ownerID)
-	view := &aidto.SessionListPageResp{Filter: filter, Keyword: filter.Keyword, Status: filter.Status}
-
-	err = h.attachSessionUsage(c.Context(), view, filter, ownerID)
+	usage, err := h.sessionPort.SessionUsageOf(c.Context(), filter)
 	if err != nil {
 		return nil, err
 	}
-
-	return view, nil
+	trend, err := h.sessionPort.SessionTrend(c.Context(), filter, 30)
+	if err != nil {
+		return nil, err
+	}
+	return &aidto.SessionOverviewPageResp{Filter: filter, Usage: usage, Trend: trend}, nil
 }
 
-// ProvidersPage 渲染 AI 模型配置页：供应商与模型目录。
+// ProvidersPage 仅模型配置页读取供应商目录。
 func (h *Handle) ProvidersPage(c *web.Ctx) (any, error) {
-	view := &aidto.SessionListPageResp{}
-
-	err := h.attachProviderCards(c.Context(), view)
+	list, err := h.providers.ListProviders(c.Context())
 	if err != nil {
 		return nil, err
 	}
-
-	return view, nil
+	data := &aidto.ProvidersPageResp{Presets: aiservice.BuiltinPresets(), ProtocolOptions: aienums.ProtocolOptions, ProviderCards: make([]aidto.ProviderCardResp, len(list))}
+	for i, provider := range list {
+		data.ProviderCards[i] = cardData(provider)
+	}
+	return data, nil
 }
 
 // MySessionsPage 渲染当前登录人的会话：服务端强制 CreateBy，查询串里的 user 无效。
@@ -113,7 +97,7 @@ func (h *Handle) MySessionsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.loadSessionsPage(c, "", ownerID, "/admin/my/ai-sessions", true)
+	return h.loadSessionsPage(c, ownerID, true)
 }
 
 // SessionDetailPage 按可信身份读取会话及事件。
@@ -142,223 +126,27 @@ func (h *Handle) loadSessionDetailPage(c *web.Ctx, ownerID int64, mineOnly bool)
 	if err != nil {
 		return nil, err
 	}
-	id, idErr := sessionDetailIDOf(req.ID)
-	if idErr != nil || id == nil {
+	id, err := strconv.ParseInt(strings.TrimSpace(req.ID), 10, 64)
+	if err != nil || id <= 0 {
 		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
-	filter := aiservice.SessionFilter(req, ownerID)
-	detailView := &aidto.SessionListPageResp{}
-	if err := h.attachSessionDetail(c, c.Context(), detailView, id, ownerID); err != nil {
+	detail, err := h.sessionPort.GetSession(c.Context(), id, ownerID)
+	if err != nil {
 		return nil, err
 	}
-	return &aidto.SessionDetailPageResp{
-		Detail:   detailView.Detail,
-		Events:   detailView.Events,
-		Filter:   filter,
-		MineOnly: mineOnly,
-	}, nil
+	events, _, err := h.sessionPort.ListEvents(c.Context(), id, 1, sessionDetailEventSize, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	return &aidto.SessionDetailPageResp{Detail: detail, Events: sessionEventRows(events), Filter: aiservice.SessionFilter(req, ownerID), MineOnly: mineOnly}, nil
 }
 
-// loadSessionsPage 是整页装配入口：绑定查询 → 取业务事实。
-func (h *Handle) loadSessionsPage(c *web.Ctx, forcedTab string,
-	ownerID int64, basePath string, mineOnly bool) (*aidto.SessionListPageResp, error) {
+func (h *Handle) loadSessionsPage(c *web.Ctx, ownerID int64, mineOnly bool) (*aidto.SessionListPageResp, error) {
 	req, err := binding.Query[aidto.SessionListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	filter := aiservice.SessionFilter(req, ownerID)
-	result, err := h.sessionPort.ListSessionsFiltered(c.Context(), filter, req.Page, sessionPageSize)
-	if err != nil {
-		return nil, err
-	}
-	view, err := h.sessionsPageView(c, req, forcedTab, filter, result, ownerID, basePath, mineOnly)
-	if err != nil {
-		return nil, err
-	}
-	return view, nil
-}
-
-// sessionsPageView 把一页业务事实装配成模板契约。
-func (h *Handle) sessionsPageView(c *web.Ctx, req *aidto.SessionListReq,
-	forcedTab string, filter aidto.SessionQuery, result pagination.Result[aidto.Session],
-	ownerID int64, basePath string, mineOnly bool) (*aidto.SessionListPageResp, error) {
-	canModels := pageview.CanAccess(c, "/admin/ai/providers", "GET")
-	canSessions := pageview.CanAccess(c, "/admin/ai/sessions", "GET")
-	if mineOnly {
-		canModels = false
-		canSessions = true
-	}
-	tab := sessionTabFor(req.Tab, forcedTab, canModels, canSessions)
-
-	view := &aidto.SessionListPageResp{
-		Page: result.Page, PageSize: result.Limit, Pagination: result.Paging(),
-		Filter: filter, HasFilter: aiservice.HasSessionFilter(filter, mineOnly),
-		Keyword: filter.Keyword,
-		Status:  filter.Status,
-		Tab:     tab,
-
-		IsModels:       tab == sessionTabModels,
-		MineOnly:       mineOnly,
-		SessionsAction: basePath,
-	}
-	if err := h.attachSessionsBlocks(c, c.Context(), view, result.Items, result.Total, filter, ownerID); err != nil {
-		return nil, err
-	}
-	return view, nil
-}
-
-// sessionDetailIDOf 解析会话详情区块的 id：空串表示不展示详情，非正数按参数错。
-func sessionDetailIDOf(raw string) (*int64, error) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return nil, nil
-	}
-	id, err := strconv.ParseInt(raw, 10, 64)
-	if err != nil || id <= 0 {
-		return nil, aienums.Err(aienums.ErrInvalidParam)
-	}
-	return &id, nil
-}
-
-// sessionTabFor 决定展示哪个标签：强制标签优先，其次按权限回落到用户能看的那个。
-func sessionTabFor(want, forced string, canModels, canSessions bool) string {
-	tab := sessionTabOf(want)
-	if forced != "" {
-		tab = forced
-	}
-	if tab == sessionTabModels && !canModels && canSessions {
-		return sessionTabSessions
-	}
-	if tab == sessionTabSessions && !canSessions && canModels {
-		return sessionTabModels
-	}
-	return tab
-}
-
-func sessionTabOf(raw string) string {
-	if strings.EqualFold(strings.TrimSpace(raw), sessionTabSessions) {
-		return sessionTabSessions
-	}
-	return sessionTabModels
-}
-
-// attachSessionsBlocks 逐块补齐列表页事实；任一步失败都交回调用方统一出口。
-func (h *Handle) attachSessionsBlocks(c *web.Ctx, ctx context.Context,
-	v *aidto.SessionListPageResp, rows []aidto.Session, total int64,
-	filter aidto.SessionQuery, ownerID int64) error {
-	v.Rows = h.sessionRows(ctx, rows)
-	v.Total = total
-
-	if err := h.attachSessionUsage(ctx, v, filter, ownerID); err != nil {
-		return err
-	}
-	if err := h.attachProviderCards(ctx, v); err != nil {
-		return err
-	}
-	return nil
-}
-
-func (h *Handle) sessionRows(ctx context.Context, rows []aidto.Session) []aidto.SessionRowResp {
-	out := make([]aidto.SessionRowResp, 0, len(rows))
-	if len(rows) == 0 {
-		return out
-	}
-	ids := make([]int64, 0, len(rows))
-	for i := range rows {
-		ids = append(ids, rows[i].ID)
-	}
-	usage, err := h.sessionPort.SessionModelUsageOf(ctx, ids)
-	if err != nil {
-		usage = map[int64][]aidto.SessionModelUsage{}
-	}
-	calls, cerr := h.sessionPort.SessionCallsOf(ctx, ids)
-	if cerr != nil {
-		calls = map[int64]aidto.SessionCalls{}
-	}
-	for i := range rows {
-		u := usage[rows[i].ID]
-		if u == nil {
-			u = []aidto.SessionModelUsage{}
-		}
-		out = append(out, aidto.SessionRowResp{Session: rows[i], Usage: u, Calls: calls[rows[i].ID]})
-	}
-	return out
-}
-
-func (h *Handle) attachSessionUsage(ctx context.Context, v *aidto.SessionListPageResp, filter aidto.SessionQuery, ownerID int64) error {
-	usage, err := h.sessionPort.SessionUsageOf(ctx, filter)
-	if err != nil {
-		return err
-	}
-	v.Usage = usage
-
-	trend, terr := h.sessionPort.SessionTrend(ctx, filter, sessionTrendDays)
-	if terr != nil {
-		return terr
-	}
-	v.Trend = trend
-
-	opts, oerr := h.sessionPort.SessionFilterOptions(ctx, ownerID)
-	if oerr != nil {
-		return oerr
-	}
-	v.FilterOptions = opts
-	return nil
-}
-
-func (h *Handle) attachProviderCards(ctx context.Context, v *aidto.SessionListPageResp) error {
-	v.Presets = aiservice.BuiltinPresets()
-
-	v.ProtocolOptions = aienums.ProtocolOptions
-	v.ProviderCards = []aidto.ProviderCardResp{}
-	return h.attachProviders(ctx, v, true)
-}
-
-func (h *Handle) attachProviders(ctx context.Context, v *aidto.SessionListPageResp, withCards bool) error {
-	v.Providers = []aidto.Provider{}
-	if h.providers == nil {
-		return nil
-	}
-	list, err := h.providers.ListProviders(ctx)
-	if err != nil {
-		return err
-	}
-	v.Providers = list
-	if !withCards {
-		return nil
-	}
-
-	v.ProviderCards = make([]aidto.ProviderCardResp, len(list))
-	for i, provider := range list {
-		v.ProviderCards[i] = cardData(provider)
-	}
-	return nil
-}
-
-// attachSessionDetail 按查询串里的 id 装配会话详情区块；没有 id 就跳过。
-func (h *Handle) attachSessionDetail(c *web.Ctx, ctx context.Context,
-	v *aidto.SessionListPageResp, detailID *int64, ownerID int64) error {
-	if detailID == nil {
-		return nil
-	}
-	id := *detailID
-	if id <= 0 {
-		return aienums.Err(aienums.ErrInvalidParam)
-	}
-
-	detail, err := h.sessionPort.GetSession(ctx, id, ownerID)
-	if err != nil {
-		return err
-	}
-	v.Detail = detail
-	v.DetailID = id
-
-	events, _, err := h.sessionPort.ListEvents(ctx, id, 1, sessionDetailEventSize, ownerID)
-	if err != nil {
-		return err
-	}
-	v.Events = sessionEventRows(events)
-	return nil
+	return aiservice.SessionListPage(c.Context(), h.sessionPort, req, ownerID, mineOnly)
 }
 
 func sessionEventRows(events []aidto.SessionEventItem) []aidto.SessionEventRowResp {

@@ -40,8 +40,9 @@ func (ConversationEntity) TableName() string { return "livechat_conversations" }
 
 // ConversationListFilter 描述会话分页查询筛选条件。
 type ConversationListFilter struct {
-	Status  string
-	Keyword string
+	CanDetail bool
+	Status    string
+	Keyword   string
 }
 
 // ConversationModel 封装 livechat_conversations 表的 RLS 作用域读写原语。
@@ -160,10 +161,17 @@ func (m *ConversationModel) ListPage(ctx context.Context, projectID string, f Co
 		}
 		if kw := strings.TrimSpace(f.Keyword); kw != "" {
 			like := "%" + kw + "%"
-			q = q.Where("visitor_name ILIKE ? OR last_message_preview ILIKE ?", like, like)
+			if f.CanDetail {
+				q = q.Where("visitor_name ILIKE ? OR last_message_preview ILIKE ?", like, like)
+			} else {
+				q = q.Where("visitor_name ILIKE ?", like)
+			}
 		}
 		if err := q.Count(&total).Error; err != nil {
 			return err
+		}
+		if !f.CanDetail {
+			q = q.Omit("LastMessagePreview", "VisitorContact", "SourceURL", "IMChatID")
 		}
 		offset, limit := resolve(total)
 		return q.Order("last_message_at DESC, create_time DESC,id DESC").

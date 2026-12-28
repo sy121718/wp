@@ -6,6 +6,7 @@ import (
 
 	livechatdto "go_wp/internal/module/livechat/dto"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/view"
 	"golang.org/x/net/html"
 )
 
@@ -42,12 +43,22 @@ func TestLivechatPresenceAndConversationStatus(t *testing.T) {
 			data["Selected"] = (*livechatdto.ConversationDetailResp)(nil)
 			data["AgentPresence"] = tc.current
 			data["CanPresence"] = tc.canPresence
+			data["CanDetail"] = tc.current == "busy"
+			data["resource"] = func(path, method string) *view.Resource {
+				if path == "/api/livechat/presence" && method == "POST" && tc.canPresence {
+					return &view.Resource{URL: path}
+				}
+				return nil
+			}
 			data["csrf_token"] = "请求令牌<&"
 			// 让译文与兜底不同，确保共享块使用本次渲染的取词作用域。
 			data["t"] = func(key, fallback string) string { return "词条-" + key }
 			out, err := render(t, newAdminTestSet(), "admin/livechat/conversations.html", data)
 			if err != nil {
 				t.Fatal(err)
+			}
+			if strings.Contains(out, "/api/livechat/conversations/detail?") != (tc.current == "busy") {
+				t.Fatal("会话详情入口未按独立权限显示")
 			}
 			doc, err := html.Parse(strings.NewReader(out))
 			if err != nil {

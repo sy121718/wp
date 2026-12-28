@@ -45,7 +45,7 @@ func customerTestLayoutData(anyView any) map[string]any {
 
 func renderCustomerAdminTemplate(t *testing.T, name string, data map[string]any) string {
 	t.Helper()
-	if name == "admin/user/customers.html" {
+	if data["resource"] == nil && (name == "admin/user/customers.html" || name == "admin/user/customer_detail.html") {
 		// 原生权限判断和 x-action 读取同一份授权，行内操作按真实方法和路径声明资源。
 		canAccess, _ := data["canAccess"].(func(string, ...string) bool)
 		pageview.SetAdminPort(pageview.AdminPort{
@@ -64,7 +64,7 @@ func renderCustomerAdminTemplate(t *testing.T, name string, data map[string]any)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.GET("/page", func(c *web.Ctx) {
-		if name == "admin/user/customers.html" {
+		if data["resource"] == nil && (name == "admin/user/customers.html" || name == "admin/user/customer_detail.html") {
 			data = pageview.PrepareFragment(c, data)
 		}
 		c.HTML(http.StatusOK, name, data)

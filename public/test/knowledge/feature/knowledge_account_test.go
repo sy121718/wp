@@ -130,7 +130,7 @@ func TestKnowledgeAccountIsolation(t *testing.T) {
 	reject(err, 403)
 	_, err = svc.RetrievalPage(a, project)
 	reject(err, 403)
-	_, err = svc.VectorsPage(a, project)
+	_, err = svc.VectorsPage(a, project, false)
 	reject(err, 403)
 	_, err = svc.Search(a, knowledgecontract.SearchReq{ProjectID: project, Query: "手册"})
 	reject(err, 403)

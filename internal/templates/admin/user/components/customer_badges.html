@@ -80,3 +80,7 @@
     {{end}}
 </div>
 {{end}}
+
+{{block customerName(row) -}}
+{{if trimSpace(row.DisplayName)}}{{row.DisplayName}}{{else if trimSpace(row.Nickname)}}{{row.Nickname}}{{else}}{{textOr(trimSpace(row.Username), "—")}}{{end}}
+{{- end}}

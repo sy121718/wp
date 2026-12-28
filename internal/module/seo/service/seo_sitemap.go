@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	projectcontract "go_wp/internal/module/project/contract"
 	seodto "go_wp/internal/module/seo/dto"
 	seoenums "go_wp/internal/module/seo/enums"
 	seomodel "go_wp/internal/module/seo/model"
@@ -48,6 +49,48 @@ func firstTrimmed(values []string) string {
 	return strings.TrimSpace(values[0])
 }
 
+// siteOptions 页面仅使用当前工程列出的站点。切换工程时旧筛选不再回显。
+func (s *Service) siteOptions(ctx context.Context, projectID, siteID string) ([]projectcontract.SiteResp, string, error) {
+	if s.sites == nil {
+		if siteID != "" {
+			return nil, "", seoenums.Err(seoenums.ErrProjectBad)
+		}
+		return nil, "", nil
+	}
+	list, err := s.sites.ListSites(ctx, projectID)
+	if err != nil {
+		return nil, "", err
+	}
+	selected := ""
+	for _, site := range list {
+		if site.ProjectID != projectID {
+			return nil, "", seoenums.Err(seoenums.ErrProjectBad)
+		}
+		if site.ID == siteID {
+			selected = siteID
+		}
+	}
+	return list, selected, nil
+}
+
+// checkSite 在片段直读和同步抓取前复核归属，空值仅供工程级读取。
+func (s *Service) checkSite(ctx context.Context, projectID, siteID string) error {
+	if siteID == "" {
+		return nil
+	}
+	if !isValidUUID(siteID) || s.sites == nil {
+		return seoenums.Err(seoenums.ErrProjectBad)
+	}
+	site, err := s.sites.GetSite(ctx, projectID, siteID)
+	if err != nil {
+		return err
+	}
+	if site == nil || site.ProjectID != projectID || site.ID != siteID {
+		return seoenums.Err(seoenums.ErrProjectBad)
+	}
+	return nil
+}
+
 // SitemapPanel 返回最近一次 Sitemap 同步与实际保留的 URL；传入非空 siteID 时按站点过滤。
 func (s *Service) SitemapPanel(ctx context.Context, projectID string, siteID ...string) (*seodto.SitemapPanelResp, error) {
 	projectID = strings.TrimSpace(projectID)
@@ -57,6 +100,9 @@ func (s *Service) SitemapPanel(ctx context.Context, projectID string, siteID ...
 	sid := firstTrimmed(siteID)
 	if sid != "" && !isValidUUID(sid) {
 		return nil, seoenums.Err(seoenums.ErrCrawlInvalid)
+	}
+	if err := s.checkSite(ctx, projectID, sid); err != nil {
+		return nil, err
 	}
 	sync, err := s.m.LatestSitemapSync(ctx, projectID, sid)
 	if err != nil {
@@ -98,6 +144,9 @@ func (s *Service) SyncSitemap(ctx context.Context, projectID, rawURL string, sit
 	root, ok := normalizeHTTPURL(rawURL)
 	if !isValidUUID(projectID) || !isValidUUID(sid) || !ok {
 		return seoenums.Err(seoenums.ErrCrawlInvalid)
+	}
+	if err := s.checkSite(ctx, projectID, sid); err != nil {
+		return err
 	}
 	queue := []string{root}
 	seenFiles := map[string]bool{root: true}

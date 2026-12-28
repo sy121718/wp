@@ -1,23 +1,21 @@
 package seohttp
 
 import (
-	projectcontract "go_wp/internal/module/project/contract"
 	seodto "go_wp/internal/module/seo/dto"
 	seoservice "go_wp/internal/module/seo/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/logger"
+
 	"go_wp/pkg/web"
 )
 
 // IndexingHandle 是索引收录、Sitemap 与抓取证据的页面与区块。
 type IndexingHandle struct {
-	svc   *seoservice.Service
-	sites projectcontract.SiteReader
+	svc *seoservice.Service
 }
 
 // NewIndexingHandle 构造索引收录页句柄。
-func NewIndexingHandle(svc *seoservice.Service, sites projectcontract.SiteReader) *IndexingHandle {
-	return &IndexingHandle{svc: svc, sites: sites}
+func NewIndexingHandle(svc *seoservice.Service) *IndexingHandle {
+	return &IndexingHandle{svc: svc}
 }
 
 // Page 渲染索引收录页壳；各区块独立加载。
@@ -27,23 +25,7 @@ func (h *IndexingHandle) Page(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Context()
-
-	data, err := h.svc.IndexingPage(ctx, query.Project, query.Run, query.SiteID)
-	if err != nil {
-		return nil, err
-	}
-
-	if data != nil && data.Selected != "" && h.sites != nil {
-		sites, serr := h.sites.ListSites(ctx, data.Selected)
-		if serr != nil {
-			logger.Scene("seo").With("projectId", data.Selected).With("err", serr).Warn("站点列表读取失败，索引收录页不显示站点选项")
-		} else {
-			data.Sites = sites
-		}
-	}
-
-	return data, nil
+	return h.svc.IndexingPage(c.Context(), query.Project, query.Run, query.SiteID)
 }
 
 // IndexingForm 提供收录快照导入和抓取体检抽屉共用的工程范围。

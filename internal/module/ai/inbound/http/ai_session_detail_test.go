@@ -1,7 +1,6 @@
 package aihttp
 
 import (
-	"context"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web/webtest"
 	"net/http/httptest"
@@ -75,19 +74,10 @@ func TestSessionEventRowsCarriesToolAndPhase(t *testing.T) {
 	}
 }
 
-func TestAttachSessionDetailSkipsWithoutID(t *testing.T) {
+func TestSessionDetailRejectsMissingID(t *testing.T) {
 	c := webtest.Context(nil, nil)
-	c.SetRequest(httptest.NewRequest("GET", "/admin/ai/sessions", nil))
-
-	view := &aidto.SessionListPageResp{}
-
-	h := &Handle{}
-	if err := h.attachSessionDetail(c, context.Background(), view, nil, 0); err != nil {
-		t.Fatalf("不带 id 时不该报错：%v", err)
-	}
-
-	if view.Detail != nil || view.DetailID != 0 ||
-		len(view.Events) != 0 {
-		t.Fatalf("不带 id 时不该装配详情区块：%+v", view)
+	c.SetRequest(httptest.NewRequest("GET", "/admin/ai/sessions/detail", nil))
+	if _, err := (&Handle{}).loadSessionDetailPage(c, 101, true); err == nil {
+		t.Fatal("缺少会话编号不得装配详情")
 	}
 }

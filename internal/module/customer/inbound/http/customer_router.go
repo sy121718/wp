@@ -28,7 +28,7 @@ type CustomerDeps struct {
 	Users           usercontract.CustomerAdminPort
 	Orders          CustomerOrderReader
 	Projects        projectcontract.ProjectLister
-	Membership      membershipcontract.Reader
+	Membership      membershipcontract.PreviewReader
 	MembershipAdmin membershipcontract.AssignmentAdminPort
 	MembershipTiers membershipcontract.TierAdminPort
 	AbandonedCarts  cartcontract.AbandonedCartMonitorReader

@@ -3,13 +3,10 @@
 {{import "../partials/project_filter.html"}}
 {{import "components/conversation_status.html"}}
 {{block presenceAction(value, label, selectedClass="btn-primary")}}
-    <form data-write method="post" action="/api/livechat/presence" class="form-inline"
-          data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-        <input x-csrf type="hidden">
+    <form x-action method="post" action="/api/livechat/presence"
+          reload>
         <input type="hidden" name="presence" :value="value">
         <button type="submit" :class='classList("btn btn-sm", selectedClass, .AgentPresence == value)'>{{label}}</button>
-        <div data-write-result hidden></div>
-        <p class="form-hint" data-write-status role="status" hidden></p>
     </form>
 {{end}}
 {{block pageTitle()}}{{ t("lcTitle", "在线客服工作台") }}{{end}}
@@ -52,12 +49,14 @@
                 {{range _, c := .Conversations.Items}}
                 <tr>
                     <td t:data-label="lcVisitor|访客">
+                        {{if .CanDetail}}
                         <a :href='queryURL("/admin/livechat/conversations", "projectId", pid, "status", .StatusFilter, "id", c.ID)'
                            :data-read-src='queryURL("/api/livechat/conversations/detail", "projectId", pid, "id", c.ID)'
                            data-read-target="#livechat-detail" data-read-swap="innerHTML">
                             <strong>#{{c.ShortCode}} {{c.VisitorName}}</strong>
                         </a>
                         <div class="form-hint">{{c.LastMessagePreview}}</div>
+                        {{else}}<strong>#{{c.ShortCode}} {{c.VisitorName}}</strong>{{end}}
                     </td>
                     <td t:data-label="lcAssignTo|负责客服">
                         {{yield conversationStatus(status=c.Status)}}
@@ -70,7 +69,7 @@
             </table>
         </section>
 
-        <div id="livechat-detail">
+        <div x-if=".CanDetail" id="livechat-detail">
             {{if .Selected}}
             {{include "./components/conversation_detail.html" .Selected}}
             {{else}}
@@ -79,5 +78,5 @@
         </div>
     </div>
 </div>
-<script :src='assetURL("/static/js/ui/livechat_inbox.js")' defer></script>
+{{if .CanDetail && canAccess("/api/livechat/stream")}}<script :src='assetURL("/static/js/ui/livechat_inbox.js")' defer></script>{{end}}
 {{end}}

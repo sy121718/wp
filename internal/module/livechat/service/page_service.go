@@ -10,80 +10,48 @@ import (
 	"go_wp/pkg/pagination"
 )
 
-// PermissionsSnapshot 描述当前登录管理员在在线客服页上的按钮权限快照。
+// PermissionsSnapshot 只保留影响实际读取范围的权限，操作表单由资源授权与状态共同控制。
 type PermissionsSnapshot struct {
-	CanReply        bool
-	CanTakeover     bool
-	CanRelease      bool
-	CanClose        bool
-	CanDissolveRoom bool
-	CanPresence     bool
+	CanDetail   bool
+	CanPresence bool
 }
 
-// PermissionsFromCodes 把授权码集合投影成页面与详情所需的按钮权限快照。
-func PermissionsFromCodes(codes []string) PermissionsSnapshot {
-	set := make(map[string]bool, len(codes))
-	for _, code := range codes {
-		set[code] = true
-	}
-	return PermissionsSnapshot{
-		CanReply:        set["livechat:reply"],
-		CanTakeover:     set["livechat:takeover"],
-		CanRelease:      set["livechat:release"],
-		CanClose:        set["livechat:close"],
-		CanDissolveRoom: set["livechat:dissolve_room"],
-		CanPresence:     set["livechat:presence"],
-	}
-}
-
-func (s *Service) projectOptions(ctx context.Context) ([]livechatdto.ProjectOption, string) {
+func (s *Service) pageProjects(ctx context.Context, explicit string) ([]livechatdto.ProjectOption, string, error) {
 	if s.projects == nil {
-		return nil, ""
+		return nil, "", livechatenums.Err(livechatenums.ErrLcNoProject)
 	}
 	list, err := s.projects.List(ctx)
 	if err != nil {
-		return nil, ""
+		return nil, "", err
 	}
 	opts := make([]livechatdto.ProjectOption, 0, len(list))
 	for _, p := range list {
 		opts = append(opts, livechatdto.ProjectOption{ID: p.ID, Name: p.Name})
 	}
-	selected := ""
-	if len(opts) > 0 {
-		selected = opts[0].ID
+	if strings.TrimSpace(explicit) == "" && len(opts) > 0 {
+		return opts, opts[0].ID, nil
 	}
-	return opts, selected
+	pid, err := s.resolveProjectID(ctx, explicit)
+	return opts, pid, err
 }
 
-// ResolveAdminProject 解析管理员选择的工程 ID（空时在单工程下自动选中）。
 func (s *Service) ResolveAdminProject(ctx context.Context, explicit string) (string, error) {
-	if pid := strings.TrimSpace(explicit); pid != "" {
-		return s.resolveProjectID(ctx, pid)
+	if strings.TrimSpace(explicit) != "" {
+		return s.resolveProjectID(ctx, explicit)
 	}
-	_, fallback := s.projectOptions(ctx)
-	if fallback != "" {
-		return fallback, nil
-	}
-	return s.resolveProjectID(ctx, "")
+	_, pid, err := s.pageProjects(ctx, explicit)
+	return pid, err
 }
 
-// ListConversations 分页查询后台会话列表，供 JSON API 与页面复用。
-func (s *Service) ListConversations(ctx context.Context, q *livechatdto.ConvListQuery) (*pagination.Result[livechatdto.ConversationResp], string, error) {
-	if q == nil {
-		q = &livechatdto.ConvListQuery{}
-	}
-	pid, err := s.ResolveAdminProject(ctx, q.ProjectID)
-	if err != nil {
-		return nil, "", err
-	}
+func (s *Service) listConversations(ctx context.Context, pid string, q *livechatdto.ConvListQuery, canDetail bool) (*pagination.Result[livechatdto.ConversationResp], error) {
 	filter := livechatmodel.ConversationListFilter{
-		Status:  q.Status,
+		Status: q.Status, CanDetail: canDetail,
 		Keyword: q.Keyword,
 	}
 	page, limit := pagination.NormalizePageParams(q.Page, q.Limit, 20, 100)
 	total, rows, err := s.convs.ListPage(ctx, pid, filter, pagination.ByPage(page, limit))
 	if err != nil {
-		return nil, "", err
+		return nil, err
 	}
 	pg := pagination.NewPage(total, page, limit)
 	adminIDs := make([]uint64, 0, len(rows))
@@ -98,7 +66,7 @@ func (s *Service) ListConversations(ctx context.Context, q *livechatdto.ConvList
 		items = append(items, toConversationResp(r, adminNames))
 	}
 	res := pagination.Result[livechatdto.ConversationResp]{Items: items, PageFacts: pg}
-	return &res, pid, nil
+	return &res, nil
 }
 
 // GetConversationDetail 返回单个会话的详情与非空消息列表。
@@ -107,6 +75,10 @@ func (s *Service) GetConversationDetail(ctx context.Context, projectID, convID s
 	if err != nil {
 		return nil, err
 	}
+	return s.conversationDetail(ctx, pid, convID)
+}
+
+func (s *Service) conversationDetail(ctx context.Context, pid, convID string) (*livechatdto.ConversationDetailResp, error) {
 	if err := validateUUIDParam(convID); err != nil {
 		return nil, err
 	}
@@ -148,30 +120,34 @@ func (s *Service) ConversationsPageData(ctx context.Context, adminUserID uint64,
 	if q == nil {
 		q = &livechatdto.ConvListQuery{}
 	}
-	projects, _ := s.projectOptions(ctx)
-	listRes, pid, err := s.ListConversations(ctx, q)
+	projects, pid, err := s.pageProjects(ctx, q.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	agentSt, _ := s.GetAgentStatus(ctx, adminUserID)
-	presence := livechatenums.PresenceOnline
-	if agentSt != nil && agentSt.Presence != "" {
-		presence = agentSt.Presence
+	listRes, err := s.listConversations(ctx, pid, q, perm.CanDetail)
+	if err != nil {
+		return nil, err
+	}
+	var presence string
+	if perm.CanPresence {
+		agent, err := s.GetAgentStatus(ctx, adminUserID)
+		if err != nil {
+			return nil, err
+		}
+		presence = agent.Presence
 	}
 
 	var selected *livechatdto.ConversationDetailResp
-	selectedID := strings.TrimSpace(q.ConversationID)
-	if selectedID == "" && listRes != nil && len(listRes.Items) > 0 {
-		selectedID = listRes.Items[0].ID
-	}
-	if selectedID != "" {
-		if detail, derr := s.GetConversationDetail(ctx, pid, selectedID); derr == nil && detail != nil {
-			detail.CanReply = detail.CanReply && perm.CanReply
-			detail.CanTakeover = detail.CanTakeover && perm.CanTakeover
-			detail.CanRelease = detail.CanRelease && perm.CanRelease
-			detail.CanClose = detail.CanClose && perm.CanClose
-			detail.CanDissolveRoom = detail.CanDissolveRoom && perm.CanDissolveRoom
-			selected = detail
+	if perm.CanDetail {
+		selectedID := strings.TrimSpace(q.ConversationID)
+		if selectedID == "" && len(listRes.Items) > 0 {
+			selectedID = listRes.Items[0].ID
+		}
+		if selectedID != "" {
+			selected, err = s.conversationDetail(ctx, pid, selectedID)
+			if err != nil {
+				return nil, err
+			}
 		}
 	}
 
@@ -183,22 +159,18 @@ func (s *Service) ConversationsPageData(ctx context.Context, adminUserID uint64,
 		AgentPresence: presence,
 		Conversations: *listRes,
 		Selected:      selected,
-		CanReply:      perm.CanReply,
-		CanTakeover:   perm.CanTakeover,
-		CanRelease:    perm.CanRelease,
-		CanClose:      perm.CanClose,
+		CanDetail:     perm.CanDetail,
 		CanPresence:   perm.CanPresence,
 	}, nil
 }
 
 // SettingsPageData 聚合营销→客服设置页面数据。
 func (s *Service) SettingsPageData(ctx context.Context, explicitProjectID string) (*livechatdto.SettingsPageResp, error) {
-	projects, _ := s.projectOptions(ctx)
-	pid, err := s.ResolveAdminProject(ctx, explicitProjectID)
+	projects, pid, err := s.pageProjects(ctx, explicitProjectID)
 	if err != nil {
 		return nil, err
 	}
-	st, err := s.GetSettings(ctx, pid)
+	st, err := s.settingsForProject(ctx, pid)
 	if err != nil {
 		return nil, err
 	}

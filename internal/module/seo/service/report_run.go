@@ -16,7 +16,8 @@ import (
 
 const (
 	reportRunListLimit = 20
-	reportStaleAfter   = 15 * time.Minute
+	runTimeout         = 30 * time.Minute
+	runStaleAfter      = runTimeout + time.Minute
 )
 
 type reportParams struct {
@@ -50,8 +51,12 @@ func (s *Service) ReportsPage(ctx context.Context, projectID string) (*seodto.Re
 	if selected == "" {
 		return resp, nil
 	}
-	resp.GoogleBound = s.googleBound(ctx, selected)
-	_ = s.m.FailStaleReportRuns(ctx, selected, s.now().Add(-reportStaleAfter))
+	sources, err := s.trafficSources(ctx, selected)
+	if err != nil {
+		return nil, err
+	}
+	resp.GoogleBound = sources.gsc || sources.ga4
+
 	runs, err := s.m.ListReportRuns(ctx, selected, reportRunListLimit)
 	if err != nil {
 		return nil, err
@@ -112,7 +117,6 @@ func (s *Service) StartReport(ctx context.Context, req *seodto.ReportRunReq) (in
 	s.reportPending++
 	s.reportMu.Unlock()
 
-	_ = s.m.FailStaleReportRuns(ctx, projectID, s.now().Add(-reportStaleAfter))
 	run := &seomodel.ReportRun{
 		ReportID: reportID, Status: "queued", Params: seomodel.RawJSON(rawParams),
 		StartedAt: s.now().UTC(),
@@ -124,7 +128,7 @@ func (s *Service) StartReport(ctx context.Context, req *seodto.ReportRunReq) (in
 		s.bgWg.Done()
 		return 0, err
 	}
-	runCtx, cancel := context.WithTimeout(baseCtx, 30*time.Minute)
+	runCtx, cancel := context.WithTimeout(baseCtx, runTimeout)
 	s.reportMu.Lock()
 	s.reportPending--
 	s.reportCancels[run.ID] = cancel
@@ -261,13 +265,6 @@ func (s *Service) ReportRunDetail(ctx context.Context, projectID string, runID i
 	}
 	if run == nil {
 		return nil, seoenums.Err(seoenums.ErrReportMissing)
-	}
-	if isReportRunning(run.Status) && s.now().Sub(run.StartedAt) > reportStaleAfter {
-		_ = s.m.FailStaleReportRuns(ctx, projectID, s.now().Add(-reportStaleAfter))
-		run, err = s.m.ReportRunByID(ctx, projectID, runID)
-		if err != nil || run == nil {
-			return nil, seoenums.Err(seoenums.ErrReportMissing)
-		}
 	}
 	card, _ := reportCardOf(run.ReportID)
 	resp := &seodto.ReportRunDetailResp{

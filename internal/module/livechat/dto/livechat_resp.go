@@ -113,10 +113,7 @@ type ConversationsPageResp struct {
 	AgentPresence string
 	Conversations pagination.Result[ConversationResp]
 	Selected      *ConversationDetailResp
-	CanReply      bool
-	CanTakeover   bool
-	CanRelease    bool
-	CanClose      bool
+	CanDetail     bool
 	CanPresence   bool
 }
 

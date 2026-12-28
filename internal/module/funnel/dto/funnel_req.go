@@ -8,6 +8,7 @@ type Scope struct {
 	UserID    uint64 `form:"-"`
 }
 type ListReq struct {
+	Edit      string `form:"edit" binding:"omitempty,uuid"`
 	ProjectID string `form:"projectId" binding:"omitempty,uuid"`
 	SiteID    string `form:"siteId" binding:"omitempty,uuid"`
 }

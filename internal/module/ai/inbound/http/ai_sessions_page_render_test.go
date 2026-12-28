@@ -40,9 +40,10 @@ const (
 var aiSessionsPageTestLogDirs sync.Map
 
 type aiSessionsRenderStub struct {
-	rows    []aidto.Session
-	total   int64
-	listErr error
+	rows               []aidto.Session
+	total              int64
+	listErr            error
+	usageErr, callsErr error
 
 	usageCalls   int
 	trendCalls   int
@@ -57,11 +58,11 @@ func (s *aiSessionsRenderStub) ListSessionsFiltered(_ context.Context, _ aidto.S
 }
 
 func (s *aiSessionsRenderStub) SessionModelUsageOf(context.Context, []int64) (map[int64][]aidto.SessionModelUsage, error) {
-	return map[int64][]aidto.SessionModelUsage{}, nil
+	return map[int64][]aidto.SessionModelUsage{}, s.usageErr
 }
 
 func (s *aiSessionsRenderStub) SessionCallsOf(context.Context, []int64) (map[int64]aidto.SessionCalls, error) {
-	return map[int64]aidto.SessionCalls{}, nil
+	return map[int64]aidto.SessionCalls{}, s.callsErr
 }
 
 func (s *aiSessionsRenderStub) SessionUsageOf(context.Context, aidto.SessionQuery) (aidto.SessionUsage, error) {
@@ -618,4 +619,41 @@ func aiSessionsTestLogHasRawError(t *testing.T, rawErr error) bool {
 		t.Fatalf("遍历日志目录 %s 失败：%v", root, err)
 	}
 	return found
+}
+
+type forbiddenProviderQuery struct{ t *testing.T }
+
+func (f forbiddenProviderQuery) ListProviders(context.Context) ([]aidto.Provider, error) {
+	f.t.Fatal("会话列表不应读取供应商配置")
+	return nil, nil
+}
+
+func TestAISessionListScopeAndQueries(t *testing.T) {
+	for _, detail := range []bool{false, true} {
+		stub := &aiSessionsRenderStub{rows: []aidto.Session{{ID: 11, Title: "受限会话"}}, total: 1}
+		allowed := map[string]bool{"GET /admin/ai/sessions": true, "GET /api/ai/session/get": true, "GET /api/ai/session/events": detail}
+		router, rec := newAISessionsPageTestRouterWithAccess(t, stub, forbiddenProviderQuery{t}, allowed)
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/ai/sessions?provider=a%2Bb&provider=c%26d&model=m1&model=m2", nil))
+		body := html.UnescapeString(rec.Body.String())
+		if rec.Code != http.StatusOK || !strings.Contains(body, "受限会话") || strings.Contains(body, "/admin/ai/sessions/detail?") != detail {
+			t.Fatalf("详情权限 %v，状态 %d，正文 %s", detail, rec.Code, body)
+		}
+		if detail && !strings.Contains(body, "provider=a%2Bb&provider=c%26d&model=m1&model=m2") {
+			t.Fatal("详情链接丢失多选筛选")
+		}
+		if stub.usageCalls != 0 || stub.trendCalls != 0 || stub.optionsCalls != 1 {
+			t.Fatal("列表只应读取本页行与筛选项")
+		}
+	}
+}
+
+func TestAISessionRowFailureDoesNotShowZero(t *testing.T) {
+	for _, stub := range []*aiSessionsRenderStub{{usageErr: errors.New("usage unavailable")}, {callsErr: errors.New("calls unavailable")}} {
+		stub.rows = []aidto.Session{{ID: 7, Title: "失败行"}}
+		stub.total = 1
+		rec := requestAISessionsPage(t, stub)
+		if rec.Code != http.StatusInternalServerError || strings.Contains(rec.Body.String(), "失败行") {
+			t.Fatalf("行统计错误不得伪装成零，状态 %d", rec.Code)
+		}
+	}
 }
