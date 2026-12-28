@@ -1,6 +1,9 @@
 package orderhttp
 
 import (
+	orderservice "go_wp/internal/module/order/service"
+	pageview "go_wp/pkg/view"
+	"net/http"
 	"strings"
 
 	orderdto "go_wp/internal/module/order/dto"
@@ -90,9 +93,16 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 		Action:          action,
 		SelectedProject: projectID,
 		Detail:          det,
-		Warehouses:      toReturnWarehouses(h.enabledWarehouses(c.Context(), projectID)),
+		ReceiveAllowed:  pageview.CanAccess(c, returnReceivePath, http.MethodPost),
 		ListQuery:       query.ListQuery,
 	}
 
+	if view.ReceiveAllowed {
+		var err error
+		view.Warehouses, err = orderservice.ReturnWarehouses(c.Context(), h.inventory, det.Return, action)
+		if err != nil {
+			return nil, err
+		}
+	}
 	return view, nil
 }

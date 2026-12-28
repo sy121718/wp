@@ -11,6 +11,11 @@ type ListReq struct {
 	ProjectID string `form:"projectId" binding:"omitempty,uuid"`
 	SiteID    string `form:"siteId" binding:"omitempty,uuid"`
 }
+type PlanQueryReq struct {
+	ProjectID string `form:"projectId" binding:"required,uuid"`
+	SiteID    string `form:"siteId" binding:"required,uuid"`
+	ID        string `form:"id" binding:"required,uuid"`
+}
 type PlanSaveReq struct {
 	ProjectID     string `form:"projectId" binding:"required,uuid"`
 	SiteID        string `form:"siteId" binding:"required,uuid"`

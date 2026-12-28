@@ -230,6 +230,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	orderPages := NewHandle(svc, OrderPagePorts{Projects: projects, Sites: sites, Dict: dict,
 		Assignments: store, Assignables: assignables})
 	pages.GET("/order-taxes", mw.PageAuthz("/admin/order-taxes"), orderPages.TaxRulesPage).Page("admin/order/taxes.html")
+	pages.GET("/order-taxes/edit", mw.PageAuthzAs("/admin/order-taxes/save", "POST"), mw.PageAuthz("/admin/order-taxes"), orderPages.TaxRuleForm).Fragment("admin/order/drawers/tax_rule_edit.html")
 	pages.POST("/order-taxes/save", mw.CasbinMiddlewareForPath("/admin/order-taxes/save"), orderPages.SaveTaxRule)
 	pages.POST("/order-taxes/delete", mw.CasbinMiddlewareForPath("/admin/order-taxes/delete"), orderPages.DeleteTaxRule)
 	pages.GET("/coupons/batches", mw.PageAuthz("/admin/coupons/batches"), orderPages.CouponBatchesPage).Page("admin/order/coupon_batches.html")

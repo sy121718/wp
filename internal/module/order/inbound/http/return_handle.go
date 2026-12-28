@@ -1,12 +1,10 @@
 package orderhttp
 
 import (
-	"context"
 	"net/http"
 	"strconv"
 	"strings"
 
-	inventorycontract "go_wp/internal/module/inventory/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	orderservice "go_wp/internal/module/order/service"
@@ -14,38 +12,6 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
 )
-
-func (h *Handle) enabledWarehouses(ctx context.Context, projectID string) []*inventorycontract.WarehouseResp {
-	if h.inventory == nil || strings.TrimSpace(projectID) == "" {
-		return nil
-	}
-	list, err := h.inventory.ListWarehouses(ctx, &inventorycontract.ListWarehouseReq{ProjectID: projectID})
-	if err != nil {
-		return nil
-	}
-	out := make([]*inventorycontract.WarehouseResp, 0, len(list))
-	for _, w := range list {
-		if w == nil || strings.TrimSpace(w.ID) == "" {
-			continue
-		}
-		if w.Status != "" && w.Status != "active" {
-			continue
-		}
-		out = append(out, w)
-	}
-	return out
-}
-
-func toReturnWarehouses(in []*inventorycontract.WarehouseResp) []orderdto.ReturnWarehouseResp {
-	out := make([]orderdto.ReturnWarehouseResp, 0, len(in))
-	for _, w := range in {
-		if w == nil {
-			continue
-		}
-		out = append(out, orderdto.ReturnWarehouseResp{ID: w.ID, Name: w.Name, Code: w.Code, IsDefault: w.IsDefault})
-	}
-	return out
-}
 
 // ------------------------------------------------------------ 退货审核写端点
 

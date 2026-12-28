@@ -5,7 +5,6 @@
 {{block pageTitle()}}{{ t("recTitle", "批次对账巡检") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
-{{canRepair := canAccess("/api/inventory/stock/change", "POST")}}
 <div class="stack">
     <section x-list-card>
         <template x-slot="actions">
@@ -40,27 +39,19 @@
                     <button x-drawer-trigger size="wide" class="btn btn-sm btn-ghost"
                             :src='queryURL("/admin/inventory/batches/drawer", "project", selectedProject, "stockId", m.StockID)'
                             t:title="batDrawerTtl|批次库存详情" t="commonDetail">详情</button>
-                    <button x-if="canRepair" type="submit" form="rec-repair-{{m.StockID}}" class="btn btn-sm btn-primary" t="recRepairBtn">一键平账</button>
+                    <form x-action method="post" action="/admin/inventory/reconcile/repair" reload
+                          t:confirm="recRepairHint|确认按当前在库量一键平账？系统将自动补建平账批或按 FIFO 核销多余批次并留痕。">
+                        <input type="hidden" name="projectId" :value="selectedProject">
+                        <input type="hidden" name="stockId" :value="m.StockID">
+                        <input type="hidden" name="reason" value="reconcile_repair">
+                        <button type="submit" class="btn btn-sm btn-primary" t="recRepairBtn">一键平账</button>
+                    </form>
                 </td>
             </tr>
             {{else}}
             <tr x-empty-row t:title="recEmpty|全部仓库 SKU 在库量与批次余量完全一致"></tr>
             {{end}}
         </table>
-
-        {{if canRepair}}
-        {{range _, m := .Mismatches}}
-        <form data-write id="rec-repair-{{m.StockID}}" method="post" action="/admin/inventory/reconcile/repair" class="hidden-form"
-              data-write-target="result" data-write-swap="innerHTML" data-write-reload
-              t:data-confirm="recRepairHint|确认按当前在库量一键平账？系统将自动补建平账批或按 FIFO 核销多余批次并留痕。">
-            {{csrfField()}}
-            <input type="hidden" name="projectId" :value="selectedProject">
-            <input type="hidden" name="stockId" :value="m.StockID">
-            <input type="hidden" name="reason" value="reconcile_repair">
-            <div data-write-result></div>
-        </form>
-        {{end}}
-        {{end}}
     </section>
 </div>
 {{end}}

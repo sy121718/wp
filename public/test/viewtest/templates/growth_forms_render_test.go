@@ -9,6 +9,7 @@ import (
 	submodel "go_wp/internal/module/subscription/model"
 	subservice "go_wp/internal/module/subscription/service"
 	"golang.org/x/net/html"
+	"strings"
 	"testing"
 )
 
@@ -29,6 +30,15 @@ func TestGrowthFormsCreateAndEdit(t *testing.T) {
 		t.Run(tc.module, func(t *testing.T) {
 			root := defectDOM(t, "admin/"+tc.module+"/index.html", defectPageData(tc.data))
 			forms := peAll(root, func(n *html.Node) bool { return n.Data == "form" && peAttr(n, "action") == tc.action })
+			if tc.module == "subscription" {
+				if len(forms) != 1 || len(peAll(root, func(n *html.Node) bool {
+					return peAttr(n, "data-drawer-src") != "" && strings.Contains(peAttr(n, "data-drawer-src"), "/admin/subscriptions/plans/edit?")
+				})) != 1 {
+					t.Fatal("订阅计划列表只渲染新建表单和远程编辑入口")
+				}
+				drawer := defectDOM(t, "admin/subscription/drawers/plan_edit.html", defectPageData(tc.data.(subservice.View).Plans[0]))
+				forms = append(forms, peAll(drawer, func(n *html.Node) bool { return n.Data == "form" && peAttr(n, "action") == tc.action })...)
+			}
 			if len(forms) != 2 {
 				t.Fatalf("新建与编辑表单数 %d", len(forms))
 			}

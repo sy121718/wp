@@ -25,6 +25,17 @@ func (m *OrderModel) TaxRules(ctx context.Context, project string) (rows []TaxRu
 	err = rls.InProjectScope(ctx, m.db, project, func(tx *gorm.DB) error { rows, err = m.TaxRulesTx(ctx, tx, project); return err })
 	return
 }
+func (m *OrderModel) TaxRule(ctx context.Context, project, site, id string) (*TaxRuleEntity, error) {
+	return rls.InProjectScopeTx(ctx, m.db, project, func(tx *gorm.DB) (*TaxRuleEntity, error) {
+		var rule TaxRuleEntity
+		result := tx.Model(&TaxRuleEntity{}).Where("project_id = ? AND site_id = ? AND id = ?", project, site, id).Limit(1).Find(&rule)
+		if result.Error != nil || result.RowsAffected == 0 {
+			return nil, result.Error
+		}
+		return &rule, nil
+	})
+}
+
 func (m *OrderModel) CreateTaxRuleTx(ctx context.Context, tx *gorm.DB, row *TaxRuleEntity) error {
 	return tx.WithContext(ctx).Model(&TaxRuleEntity{}).Create(row).Error
 }

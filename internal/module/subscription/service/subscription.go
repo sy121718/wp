@@ -64,7 +64,7 @@ func (s *Service) site(ctx context.Context, project, site string, buying bool) e
 	if err != nil {
 		return err
 	}
-	if v == nil || v.Status != "active" || v.ProjectID != project {
+	if v == nil || v.ID != site || v.Status != "active" || v.ProjectID != project {
 		return enums.Err(enums.ErrScope)
 	}
 	if buying {
@@ -110,6 +110,9 @@ func (s *Service) Admin(ctx context.Context, r *dto.ListReq) (*View, error) {
 		return nil, enums.Err(enums.ErrScope)
 	}
 	v.SiteID, v.Sites = site, sites
+	if site == "" {
+		return v, nil
+	}
 	err = rls.InProjectScope(ctx, s.db, project, func(tx *gorm.DB) error {
 		ctx := tx.Statement.Context
 		var err error
@@ -121,6 +124,23 @@ func (s *Service) Admin(ctx context.Context, r *dto.ListReq) (*View, error) {
 		return err
 	})
 	return v, err
+}
+
+// Plan 在授权工程和站点内读取单个订阅计划，保存时仍锁定并重验版本。
+func (s *Service) Plan(ctx context.Context, r *dto.PlanQueryReq) (*model.Plan, error) {
+	if err := s.site(ctx, r.ProjectID, r.SiteID, true); err != nil {
+		return nil, err
+	}
+	return rls.InProjectScopeTx(ctx, s.db, r.ProjectID, func(tx *gorm.DB) (*model.Plan, error) {
+		plan, err := s.model.Plan(tx.Statement.Context, r.ProjectID, r.SiteID, r.ID)
+		if err != nil {
+			return nil, err
+		}
+		if plan == nil {
+			return nil, enums.Err(enums.ErrMissing)
+		}
+		return plan, nil
+	})
 }
 func (s *Service) SavePlan(ctx context.Context, r *dto.PlanSaveReq) error {
 	if err := s.site(ctx, r.ProjectID, r.SiteID, true); err != nil {
@@ -160,7 +180,7 @@ func (s *Service) SavePlan(ctx context.Context, r *dto.PlanSaveReq) error {
 		if p.Version != r.Version {
 			return enums.Err(enums.ErrChanged)
 		}
-		p.Name, p.VariantID, p.IntervalUnit, p.IntervalCount, p.Enabled = r.Name, r.VariantID, r.IntervalUnit, r.IntervalCount, r.Enabled
+		p.Name, p.VariantID, p.IntervalUnit, p.IntervalCount, p.Enabled = strings.TrimSpace(r.Name), r.VariantID, r.IntervalUnit, r.IntervalCount, r.Enabled
 		p.Version++
 		p.UpdateTime = now
 		return s.model.ReplacePlanTx(tx, p)

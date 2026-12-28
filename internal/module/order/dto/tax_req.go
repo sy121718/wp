@@ -23,3 +23,8 @@ type TaxRuleDeleteReq struct {
 	TaxScopeReq
 	ID string `form:"id" json:"id"`
 }
+
+type TaxRuleQueryReq struct {
+	TaxScopeReq
+	ID string `form:"id" validate:"required,uuid"`
+}

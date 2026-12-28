@@ -33,10 +33,14 @@ type returnLabelsService struct {
 
 type returnWarehouseFixture struct {
 	inventorycontract.InventoryService
-	rows []*inventorycontract.WarehouseResp
+	rows  []*inventorycontract.WarehouseResp
+	calls *int
 }
 
 func (w returnWarehouseFixture) ListWarehouses(context.Context, *inventorycontract.ListWarehouseReq) ([]*inventorycontract.WarehouseResp, error) {
+	if w.calls != nil {
+		*w.calls++
+	}
 	return w.rows, nil
 }
 
@@ -53,7 +57,8 @@ func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
 	svc := &returnLabelsService{detail: returnStatusSampleDetail("requested", "paid")}
 	svc.detail.Return.ProjectID = "p1"
 	svc.detail.Return.CanApprove = true
-	warehouses := returnWarehouseFixture{rows: []*inventorycontract.WarehouseResp{{ID: "wh-1", Name: "主仓", Code: "HQ", IsDefault: true}}}
+	calls := 0
+	warehouses := returnWarehouseFixture{calls: &calls, rows: []*inventorycontract.WarehouseResp{{ProjectID: "other", ID: "other-warehouse", Name: "跨工程仓库"}, {ProjectID: "p1", ID: "wh-1", Name: "主仓", Code: "HQ", IsDefault: true}}}
 	r := web.New(nil)
 	view.InstallOnRouter(r)
 	r.SetRenderer(cap)
@@ -66,12 +71,18 @@ func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
 	if cap.err != nil || rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `<option value="wh-1">主仓（HQ） · 默认仓</option>`) {
 		t.Fatalf("非空仓库必须渲染真实编码与默认仓标记：status=%d，error=%v", rec.Code, cap.err)
 	}
+	if strings.Contains(rec.Body.String(), "other-warehouse") {
+		t.Fatal("不得列出跨工程仓库")
+	}
 	receiveAllowed = false
 	rec = httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/returns/action?action=approve&returnId=1&project=p1", nil))
 	body := rec.Body.String()
 	if rec.Code != http.StatusOK || !strings.Contains(body, `action="/api/order/return/approve"`) {
 		t.Fatalf("仅审核权限应保留同意操作 %d", rec.Code)
+	}
+	if calls != 1 {
+		t.Fatalf("无收货权限不应再次读取仓库 %d", calls)
 	}
 	for _, field := range []string{"warehouseId", "autoReceive", "transactionId"} {
 		if strings.Contains(body, `name="`+field+`"`) {

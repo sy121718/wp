@@ -104,6 +104,18 @@ func TestTaxRegionSiteIsolationAndDefaultNoTaxPG(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	list, err := f.orders.TaxRules(ctx, &orderdto.TaxScopeReq{ProjectID: f.projectID, SiteID: b.ID})
+	if err != nil || len(list.Rules) != 1 || list.Rules[0].SiteID != "" {
+		t.Fatalf("站点 B 仅有工程通用税率 %+v %v", list, err)
+	}
+	q := &orderdto.TaxRuleQueryReq{TaxScopeReq: orderdto.TaxScopeReq{ProjectID: f.projectID}, ID: list.Rules[0].ID}
+	if rule, err := f.orders.TaxRule(ctx, q); err != nil || rule.Name != "工程国家税" {
+		t.Fatalf("工程规则回填错误 %+v %v", rule, err)
+	}
+	q.SiteID = b.ID
+	if _, err := f.orders.TaxRule(ctx, q); err == nil {
+		t.Fatal("站点规则查询不得回填工程规则")
+	}
 	// 管理与访客对显式站点都核验真实投放；两个站点已由正式发布服务建立记录。
 	for _, tc := range []struct {
 		site, country, province string

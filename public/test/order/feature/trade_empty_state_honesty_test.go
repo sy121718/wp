@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -161,7 +162,7 @@ func emptyDescText(body string) string {
 	if end < 0 {
 		end = len(rest)
 	}
-	return rest[:end]
+	return html.UnescapeString(rest[:end])
 }
 
 func TestOrdersEmptyStateActionsFollowFilter(t *testing.T) {
@@ -622,7 +623,7 @@ func orderCreatedHref(t *testing.T, body string) string {
 	if end < 0 {
 		return ""
 	}
-	return rest[:end]
+	return html.UnescapeString(rest[:end])
 }
 
 func i18nValue(db *gorm.DB, key, lang string) string {

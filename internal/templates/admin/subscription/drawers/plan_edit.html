@@ -1,0 +1,4 @@
+{{import "../components/plan_fields.html"}}
+<form x-drawer method="post" id="sub-edit-plan" action="/admin/subscriptions/plans/save" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消">
+    {{yield planFields(project=.ProjectID,site=.SiteID,plan=.)}}
+</form>

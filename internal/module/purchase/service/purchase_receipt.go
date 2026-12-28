@@ -157,7 +157,7 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 			return purchaseenums.Err(purchaseenums.ErrReceiptOrderDone)
 		}
 
-		if !purchaseenums.IsReceivableStatus(locked.Status) {
+		if locked.FrozenAt != nil || !purchaseenums.IsReceivableStatus(locked.Status) {
 			return purchaseenums.Err(purchaseenums.ErrPurchaseStatusNotReceivable)
 		}
 		receiptID := uuid.NewString()

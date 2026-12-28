@@ -217,6 +217,10 @@ func TestPurchaseActionsRespectFrozenAndTransitionRules(t *testing.T) {
 					t.Errorf("%s -> %s，冻结=%v，资格=%v", status, target, frozen, got)
 				}
 			}
+			row := purchaseOrderRespFromRow(&purchasemodel.PurchaseOrderRow{Status: status, FrozenAt: order.FrozenAt})
+			if row.CanReceipt != d.CanReceipt || row.Frozen != frozen {
+				t.Errorf("列表与详情收货资格不同 %s, 冻结=%v", status, frozen)
+			}
 			if d.CanReceipt != (!frozen && purchaseenums.IsReceivableStatus(status)) {
 				t.Errorf("收货资格错误 %s, 冻结=%v", status, frozen)
 			}

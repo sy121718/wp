@@ -62,6 +62,17 @@ func (m *Model) Plans(ctx context.Context, project, site string) ([]Plan, error)
 	err := q.Order("create_time DESC,id").Limit(200).Find(&rows).Error
 	return rows, err
 }
+func (m *Model) Plan(ctx context.Context, project, site, id string) (*Plan, error) {
+	var row Plan
+	err := database.DB(ctx, m.db).Where("project_id = ? AND site_id = ? AND id = ?", project, site, id).First(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
 func (m *Model) PlanTx(tx *gorm.DB, project, id string) (*Plan, error) {
 	var row Plan
 	err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("project_id = ? AND id = ?", project, id).First(&row).Error

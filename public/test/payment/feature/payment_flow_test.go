@@ -69,6 +69,14 @@ func TestPaymentConfigEncryptionAuditAndAvailableMethods(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if view.Selected.Code != "ext_checkout" || len(view.Channels) != 0 || len(view.Drivers) != 0 {
+		t.Fatal("编辑只能读取当前渠道")
+	}
+	for _, bad := range []*paymentdto.AdminQuery{{ProjectID: project, Code: "missing", Driver: "external_app"}, {ProjectID: project, Code: "missing"}, {Driver: "external_app"}} {
+		if _, err := s.Admin(t.Context(), bad, nil, "form"); err == nil {
+			t.Fatalf("无效配置入口不应打开新建表单 %+v", bad)
+		}
+	}
 	for _, field := range view.Selected.Fields {
 		if field.Key == "shared_secret" && field.Value != "********" {
 			t.Fatal("支付密钥未脱敏")

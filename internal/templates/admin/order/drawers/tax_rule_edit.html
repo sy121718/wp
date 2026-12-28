@@ -1,0 +1,12 @@
+<form x-drawer method="post" id="tax-edit" action="/admin/order-taxes/save" reload close="[data-drawer]" dirtyGuard t:saveLabel="commonSave|保存" t:cancelLabel="uiActCancel|取消">
+    <div class="form-grid">
+        <input type="hidden" name="projectId" :value=".ProjectID"><input type="hidden" name="siteId" :value=".SiteID"><input type="hidden" name="id" :value=".ID">
+        <input class="form-input" x-field t:label="taxName|名称" name="name" :value=".Name" required maxlength="80" id="tax-edit-name">
+        <input class="form-input" x-field t:label="taxCountry|国家 ISO 两位码（* 为所有）" name="country" :value=".Country" required maxlength="2" id="tax-edit-country">
+        <input class="form-input" x-field t:label="taxProvince|省份代码或名称（* 为所有）" name="province" :value=".Province" maxlength="60" id="tax-edit-province">
+        <input class="form-input" x-field t:label="taxRate|税率百分比" name="rate" :value=".Rate" required id="tax-edit-rate">
+        <label class="checkbox"><input type="checkbox" name="pricesIncludeTax" value="1" :checked=".PricesIncludeTax"> <span t="taxIncluded">价格已含税</span></label>
+        <label class="checkbox"><input type="checkbox" name="taxShipping" value="1" :checked=".TaxShipping"> <span t="taxShipping">运费计税</span></label>
+        <label class="checkbox"><input type="checkbox" name="enabled" value="1" :checked=".Enabled"> <span t="cpnFormEnabled">启用</span></label>
+    </div>
+</form>

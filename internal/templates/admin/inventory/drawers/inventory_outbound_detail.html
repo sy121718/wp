@@ -93,10 +93,8 @@
 
     <section x-if='.CanReverse' x-can="POST /api/inventory/outbound/ship" class="card card-body stack">
         <h4 class="card-title" t="odRevBtn">发货冲销</h4>
-        <form data-write method="post" action="/admin/inventory/outbound/reverse"
-              data-write-target="result" data-write-swap="innerHTML" data-write-reload
-              t:data-confirm="odRevConfirm|确认冲销此出库单？原批次余量与在库数量将全部回退，并生成不可变冲销单。">
-            {{csrfField()}}
+        <form x-action method="post" action="/admin/inventory/outbound/reverse" reload
+              t:confirm="odRevConfirm|确认冲销此出库单？原批次余量与在库数量将全部回退，并生成不可变冲销单。">
             <input type="hidden" name="projectId" :value=".SelectedProject">
             <input type="hidden" name="outboundId" :value="o.ID">
             <div class="form-grid">
@@ -105,8 +103,6 @@
             <div class="action-row">
                 <button type="submit" class="btn btn-sm btn-danger" t="odRevBtn">发货冲销</button>
             </div>
-            <div data-write-result hidden></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
     </section>
 </div>

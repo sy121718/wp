@@ -57,7 +57,7 @@ func (m *PaymentModule) Setup() {
 func setupAdmin(group *web.Router, h *paymentHandle) {
 	group = group.Scene("payment")
 	group.GET("/payments/settings", mw.PageAuthz("/admin/payments/settings"), h.page("settings"))
-	group.Fragment().GET("/payments/settings/form", mw.PageAuthz("/admin/payments/settings"), h.page("form"))
+	group.Fragment().GET("/payments/settings/form", mw.PageAuthzAs("/admin/payments/settings/save", "POST"), mw.PageAuthz("/admin/payments/settings"), h.page("form"))
 	group.GET("/payments/transactions", mw.PageAuthz("/admin/payments/transactions"), h.page("transactions"))
 	group.GET("/payments/webhooks", mw.PageAuthz("/admin/payments/webhooks"), h.page("webhooks"))
 	// 只读详情抽屉：复用各自列表页的鉴权对象，不新造权限码。

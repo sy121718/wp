@@ -35,8 +35,7 @@ type Handle struct {
 	sites          projectcontract.SiteReader
 	couponProjects CouponProjectPort
 	couponReads    couponReadService
-	catalog        productcontract.ProductService
-	availability   productcontract.VariantAvailabilityLookupPort
+	createPage     orderservice.OrderCreateSources
 	dict           sysconfigcontract.DictReader
 	assignments    *assignment.Store
 	assignables    assignment.Directory
@@ -64,9 +63,10 @@ func NewHandle(svc ordercontract.OrderService, pages ...OrderPagePorts) *Handle 
 	h := &Handle{svc: svc}
 	if len(pages) > 0 {
 		d := pages[0]
-		h.projects, h.sites, h.couponProjects, h.catalog = d.Projects, d.Sites, d.CouponProjects, d.Catalog
+		h.projects, h.sites, h.couponProjects = d.Projects, d.Sites, d.CouponProjects
 		h.couponReads = d.Coupons
-		h.availability, h.dict = d.Availability, d.Dict
+		h.dict = d.Dict
+		h.createPage = orderservice.OrderCreateSources{Projects: d.Projects, Catalog: d.Catalog, Availability: d.Availability, Dict: d.Dict}
 		h.assignments, h.assignables = d.Assignments, d.Assignables
 		h.inventory, h.settings = d.Inventory, d.Settings
 	}

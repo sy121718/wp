@@ -64,7 +64,7 @@ func (s *Service) validateScope(ctx context.Context, project, site string) error
 	if err != nil {
 		return err
 	}
-	if row == nil {
+	if row == nil || row.ProjectID != project || row.ID != site {
 		return affiliateenums.Err(affiliateenums.Invalid)
 	}
 	return nil

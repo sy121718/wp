@@ -78,6 +78,7 @@ type PurchaseOrderFilter struct {
 }
 
 type PurchaseOrderRow struct {
+	FrozenAt         *time.Time `gorm:"column:frozen_at"`
 	ID               string     `gorm:"column:id"`
 	ProjectID        string     `gorm:"column:project_id"`
 	Code             string     `gorm:"column:code"`
@@ -233,7 +234,7 @@ func applyPurchaseOrderFilter(q *gorm.DB, f PurchaseOrderFilter) *gorm.DB {
 
 func (m *Model) purchaseOrderRows(db *gorm.DB) *gorm.DB {
 	return db.Table("inventory_purchase_orders AS o").
-		Select("o.id, o.project_id, o.code, o.source_id, o.warehouse_id, o.status, " +
+		Select("o.id, o.project_id, o.code, o.source_id, o.warehouse_id, o.status, o.frozen_at, " +
 			"o.ordered_at, o.expected_at, o.remark, o.operator_id, o.create_time, o.update_time, " +
 			"s.name AS source_name, s.type AS source_type, " +
 			"COALESCE(agg.total_quantity, 0) AS total_quantity, " +

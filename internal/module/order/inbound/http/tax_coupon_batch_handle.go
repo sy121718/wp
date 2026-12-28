@@ -21,6 +21,13 @@ func (h *Handle) TaxRulesPage(c *web.Ctx) (any, error) {
 	}
 	return &orderdto.TaxAdminResp{Taxes: rules, Projects: projects}, nil
 }
+func (h *Handle) TaxRuleForm(c *web.Ctx) (any, error) {
+	req, err := binding.Query[orderdto.TaxRuleQueryReq](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.svc.TaxRule(c.Context(), req)
+}
 func (h *Handle) SaveTaxRule(c *web.Ctx) error {
 	req, err := binding.Form[orderdto.TaxRuleSaveReq](c)
 	if err != nil {

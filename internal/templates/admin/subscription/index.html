@@ -2,37 +2,7 @@
 {{import "../partials/project_filter.html"}}
 {{import "../../site/components/growth_labels.html"}}
 
-{{block planForm(project, site, plan=nil)}}
-{{prefix := plan ? plan.ID : "sub-new"}}
-{{variant := plan ? plan.VariantID : ""}}
-{{searchID := sprintf("%s-variantId", prefix)}}
-<form x-write x-can bare :id='sprintf("%s-plan", prefix)' method="post" action="/admin/subscriptions/plans/save" reload>
-    <input type="hidden" name="projectId" :value="project">
-    <input type="hidden" name="siteId" :value="site">
-    {{if plan}}
-    <input type="hidden" name="id" :value="plan.ID">
-    <input type="hidden" name="version" :value="plan.Version">
-    {{end}}
-    <input x-field :id='sprintf("%s-name", prefix)' class="form-input" name="name" :value='plan ? plan.Name : ""' required maxlength="120" t:label="subPlanName|计划名称">
-    <div class="form-field" data-variant-picker :data-project-id="project">
-        <label :for="searchID" class="form-label" t="subVariant">订阅商品规格</label>
-        <div class="customer-pick">
-            <input type="search" class="form-input" :id="searchID" data-vp-search autocomplete="off" t:placeholder="odVpSearch|搜索商品 / SKU / 规格">
-            <div class="customer-pick-results wbs-menu" role="listbox" data-vp-results hidden></div>
-        </div>
-        <input type="hidden" name="variantId" :value="variant" data-vp-variant-id>
-        <p data-vp-selected>{{variant}}</p>
-    </div>
-    <select x-field :id='sprintf("%s-unit", prefix)' class="form-select" name="intervalUnit" :value='plan ? plan.IntervalUnit : "day"' t:label="subInterval|续费周期">
-        <option value="day" t="subDay">天</option>
-        <option value="week" t="subWeek">周</option>
-        <option value="month" t="subMonth">月</option>
-    </select>
-    <input x-field :id='sprintf("%s-count", prefix)' class="form-input" name="intervalCount" type="number" min="1" max="36" :value="plan ? plan.IntervalCount : 1" required t:label="subEvery|周期数量">
-    <input x-field :id='sprintf("%s-enabled", prefix)' type="checkbox" name="enabled" value="true" :checked="!plan || plan.Enabled" t:label="subEnabled|启用计划">
-</form>
-{{end}}
-
+{{import "components/plan_fields.html"}}
 {{block pageTitle()}}
 {{t("subTitle","订阅与续费")}}
 {{end}}
@@ -55,19 +25,21 @@
 </form>
 </div>
 <p class="form-hint" t="subManual">仅在本人明确同意的上限内生成待支付续费单，不自动扣款；未付款不重复建单。</p>
-<section class="card card-body" x-if='.ProjectID != "" && .SiteID != ""'>
+<section class="card card-body" x-if='.ProjectID != "" && .SiteID != ""' x-can="POST /admin/subscriptions/plans/save">
 <h2 t="subNewPlan">新增订阅计划</h2>
-{{yield planForm(project=.ProjectID, site=.SiteID)}}
+<form x-write bare id="sub-new-plan" method="post" action="/admin/subscriptions/plans/save" reload>
+    {{yield planFields(project=.ProjectID, site=.SiteID)}}
+</form>
 </section>
 <section class="card card-body">
 <h2 t="subPlans">计划</h2>
 <div x-empty x-if="len(.Plans) == 0" >
 <p t="subEmpty">暂无订阅计划，先新增计划并在本站完成一次本人购买。</p>
 </div>
-<details x-for="p in .Plans">
-<summary>{{p.Name}} · {{p.Version}}</summary>
-{{yield planForm(project=p.ProjectID, site=p.SiteID, plan=p)}}
-</details>
+<div class="action-row" x-for="p in .Plans">
+    <span>{{p.Name}} · {{p.Version}}</span>
+    <button x-drawer-trigger size="wide" :src='queryURL("/admin/subscriptions/plans/edit","projectId",p.ProjectID,"siteId",p.SiteID,"id",p.ID)' t="uiActEdit">编辑</button>
+</div>
 </section>
 <section class="card card-body">
 <h2 t="subContracts">授权合约（最近200条）</h2>

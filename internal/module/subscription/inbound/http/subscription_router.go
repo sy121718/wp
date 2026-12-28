@@ -42,6 +42,7 @@ func (m *SubscriptionModule) Setup() {
 	p := m.deps.Platform
 	h := &Handle{svc: m.Service}
 	p.AdminPages.Scene("subscription").GET("/subscriptions", mw.PageAuthz("/admin/subscriptions"), h.Admin).Page("admin/subscription/index.html")
+	p.AdminPages.Scene("subscription").GET("/subscriptions/plans/edit", mw.PageAuthzAs("/admin/subscriptions/plans/save", "POST"), mw.PageAuthz("/admin/subscriptions"), h.Plan).Fragment("admin/subscription/drawers/plan_edit.html")
 	p.AdminPages.Scene("subscription").POST("/subscriptions/plans/save", mw.CasbinMiddlewareForPath("/admin/subscriptions/plans/save"), h.SavePlan)
 	g := p.Router.Scene("subscription").Group("/api/site/subscription", m.deps.PublicMiddleware...).Group("", web.NoStore, mw.OperationRateLimitMiddleware(60, time.Minute)).Fragment()
 	g.GET("/card", h.Card).Fragment("site/subscription_card.html")
@@ -77,6 +78,13 @@ func (h *Handle) Admin(c *web.Ctx) (any, error) {
 		return nil, e
 	}
 	return h.svc.Admin(c.Context(), r)
+}
+func (h *Handle) Plan(c *web.Ctx) (any, error) {
+	req, err := binding.Query[dto.PlanQueryReq](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.svc.Plan(c.Context(), req)
 }
 func (h *Handle) SavePlan(c *web.Ctx) error {
 	r, e := binding.Form[dto.PlanSaveReq](c)

@@ -206,8 +206,8 @@ type PaymentForm struct {
 
 // FinanceDrawerQuery 是账单/付款抽屉的查询参数。
 type FinanceDrawerQuery struct {
-	Project  string `form:"project"`
-	SourceID string `form:"sourceId"`
+	Project  string `form:"project" validate:"required"`
+	SourceID string `form:"sourceId" validate:"required"`
 	OrderID  string `form:"orderId"`
 	// BillID 从「未结账单」页签的登记付款入口带过来，抽屉里自动选中该账单。
 	BillID string `form:"billId"`

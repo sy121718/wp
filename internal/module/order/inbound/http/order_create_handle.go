@@ -1,27 +1,13 @@
 package orderhttp
 
 import (
-	"strconv"
-	"strings"
-
 	"go_wp/internal/middleware/builtin"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
-	productcontract "go_wp/internal/module/product/contract"
-	projectcontract "go_wp/internal/module/project/contract"
-	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	orderservice "go_wp/internal/module/order/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
-	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/safepath"
-)
-
-const (
-	orderCreateDefaultRows = 2
-
-	orderCreateMaxRows = 20
 )
 
 func (h *Handle) OrderCreatePage(c *web.Ctx) (any, error) {
@@ -29,28 +15,8 @@ func (h *Handle) OrderCreatePage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	form := orderdto.OrderNewFormResp{
-		ProjectID:        strings.TrimSpace(query.Project),
-		CandidateKeyword: strings.TrimSpace(query.Keyword),
-
-		RequestID: utils.NewTimeOrderedID(),
-		// 账单地址默认同收货地址（绝大多数代客单只有一套地址）；
-		// 取消勾选才展开账单地址表单，由 ui/showif.js 按 sameBilling 求值。
-		SameBilling: true,
-	}
-	form.Items = make([]orderdto.OrderNewItemRow, orderCreateRowCount(query.Rows))
-	return h.orderCreatePageView(c, form)
+	return h.createPage.Load(c.Context(), query, response.RequestLanguage(c))
 }
-
-// orderCreatedBackURL 按实体事实生成建单后的回列表链接（保留工程与订单上下文）。
-func orderCreatedBackURL(projectID string, res *orderdto.CreateOrderResp) string {
-	params := map[string]string{"project": projectID}
-	if res != nil && res.ID != 0 {
-		params["orderId"] = strconv.FormatUint(res.ID, 10)
-	}
-	return safepath.WithParams("/admin/orders", params)
-}
-
 func (h *Handle) OrderCreateSubmit(c *web.Ctx) (any, error) {
 	// 代客建单是普通表单写：显式表单入口只读 body，失败交本域 HTML 出口；
 	// 扁平地址前缀与明细行的装配由 DTO 的 Normalize 显式完成。
@@ -59,7 +25,7 @@ func (h *Handle) OrderCreateSubmit(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	form.Normalize()
-	req, fieldErrs := orderCreateReqFromForm(form)
+	req, fieldErrs := orderservice.OrderCreateReqFromForm(form)
 	if len(fieldErrs) > 0 {
 		return nil, orderenums.InvalidOrderFields(fieldErrs)
 	}
@@ -73,249 +39,5 @@ func (h *Handle) OrderCreateSubmit(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	// 成功：结论片段带上按实体事实生成的下一步链接，前端按声明导航。
-	return map[string]any{"Key": "ordCreated", "Href": orderCreatedBackURL(req.ProjectID, res)}, nil
-}
-
-func (h *Handle) orderCreatePageView(c *web.Ctx, form orderdto.OrderNewFormResp) (*orderdto.OrderNewPageResp, error) {
-	ctx := c.Context()
-
-	projects, loadErr := h.projects.List(ctx)
-	if loadErr != nil {
-		return nil, loadErr
-	}
-	selected := projectcontract.PickSelected(form.ProjectID, projects)
-	var candidates []orderdto.SkuOptionResp
-	if h.catalog != nil && selected != "" {
-		skus, cerr := h.catalog.ListVariantOptions(ctx, &productcontract.ListVariantOptionReq{
-			ProjectID: selected,
-			Keyword:   form.CandidateKeyword,
-		})
-		if cerr != nil {
-			return nil, cerr
-		}
-		candidates = h.candidateViews(c, selected, skus)
-	}
-	if len(form.Items) == 0 {
-
-		form.Items = []orderdto.OrderNewItemRow{{}}
-	}
-
-	countries := h.countryList(c)
-	shipCountries := countryOptionViews(countries, form.Ship.Country)
-	billCountries := countryOptionViews(countries, form.Bill.Country)
-
-	view := &orderdto.OrderNewPageResp{
-		Projects:         projects,
-		SelectedProject:  selected,
-		NoProject:        len(projects) == 0,
-		FormReady:        selected != "",
-		CandidateKeyword: form.CandidateKeyword,
-		Candidates:       candidates,
-		CandidateCount:   len(candidates),
-		CatalogCurrency:  i18n.GetDefaultCurrency(),
-		ItemRows:         toOrderNewItemRows(form.Items),
-		MaxRows:          orderCreateMaxRows,
-
-		ShipCountries: shipCountries,
-		BillCountries: billCountries,
-
-		CurrencyOptions: currencyOptionViews(h.currencyList(c), form.Currency),
-
-		Form: form,
-	}
-	return view, nil
-}
-
-func (h *Handle) countryList(c *web.Ctx) []sysconfigcontract.CountryOption {
-	if h.dict == nil {
-		return nil
-	}
-	opts, err := h.dict.ListCountryOptions(c.Context(), response.RequestLanguage(c))
-	if err != nil {
-		return nil
-	}
-	return opts
-}
-
-func (h *Handle) currencyList(c *web.Ctx) []sysconfigcontract.DictOption {
-	if h.dict == nil {
-		return nil
-	}
-	opts, err := h.dict.ListDictOptions(c.Context(), currencyDictType)
-	if err != nil {
-		return nil
-	}
-	return opts
-}
-
-const currencyDictType = "currency"
-
-func currencyOptionViews(currencies []sysconfigcontract.DictOption, submitted string) []orderdto.CountryOptionResp {
-	def := strings.ToUpper(strings.TrimSpace(i18n.GetDefaultCurrency()))
-	selected := strings.ToUpper(strings.TrimSpace(submitted))
-	if selected == "" {
-		selected = def
-	}
-	out := make([]orderdto.CountryOptionResp, 0, len(currencies)+2)
-	out = append(out, orderdto.CountryOptionResp{
-		Label:     def,
-		Selected:  selected == "" || selected == def,
-		IsDefault: true,
-	})
-	hit := false
-	for _, o := range currencies {
-		code := strings.ToUpper(strings.TrimSpace(o.Code))
-		if code == "" {
-			continue
-		}
-		label := strings.TrimSpace(o.Label)
-		if label == "" {
-			label = code
-		}
-		if code == selected {
-			hit = true
-		}
-		out = append(out, orderdto.CountryOptionResp{Code: code, Label: label, Selected: code == selected})
-	}
-	if !hit && selected != def {
-
-		out = append(out, orderdto.CountryOptionResp{Code: selected, Label: selected, Selected: true})
-	}
-	return out
-}
-
-func countryOptionViews(countries []sysconfigcontract.CountryOption, submitted string) []orderdto.CountryOptionResp {
-	selected := orderdto.NormalizeCountryCode(submitted)
-	if selected == "" {
-		selected = orderdto.NormalizeCountryCode(i18n.GetDefaultCountry())
-	}
-	out := make([]orderdto.CountryOptionResp, 0, len(countries)+2)
-	out = append(out, orderdto.CountryOptionResp{Selected: selected == ""})
-	hit := false
-	for _, o := range countries {
-		code := strings.TrimSpace(o.Code)
-		if code == "" {
-			continue
-		}
-		label := strings.TrimSpace(o.Label)
-		if label == "" {
-			label = code
-		}
-		matched := selected != "" && strings.EqualFold(code, selected)
-		hit = hit || matched
-		out = append(out, orderdto.CountryOptionResp{Code: code, Label: label, Selected: matched})
-	}
-	if selected != "" && !hit {
-		out = append(out, orderdto.CountryOptionResp{Code: selected, Label: selected, Selected: true})
-	}
-	return out
-}
-
-func (h *Handle) candidateViews(c *web.Ctx, projectID string,
-	skus []*productcontract.VariantOptionResp) []orderdto.SkuOptionResp {
-	avail := map[string]int{}
-	if h.availability != nil && len(skus) > 0 {
-		ids := make([]string, 0, len(skus))
-		for _, sku := range skus {
-			if sku != nil && sku.VariantID != "" {
-				ids = append(ids, sku.VariantID)
-			}
-		}
-		if len(ids) > 0 {
-
-			if quantities, err := h.availability.VariantAvailabilities(c.Context(), projectID, ids); err == nil {
-				avail = quantities
-			}
-		}
-	}
-
-	out := make([]orderdto.SkuOptionResp, 0, len(skus))
-	for _, sku := range skus {
-		if sku == nil || sku.VariantID == "" {
-			continue
-		}
-		n, hasAvail := avail[sku.VariantID]
-		out = append(out, orderdto.SkuOptionResp{
-			ID:           sku.VariantID,
-			ProductName:  sku.ProductName,
-			SKUCode:      sku.SKUCode,
-			Price:        sku.Price,
-			HasAvailable: hasAvail,
-			Available:    n,
-		})
-	}
-	return out
-}
-
-func orderCreateRowCount(raw string) int {
-	n, err := strconv.Atoi(strings.TrimSpace(raw))
-	if err != nil || n < 1 {
-		return orderCreateDefaultRows
-	}
-	if n > orderCreateMaxRows {
-		return orderCreateMaxRows
-	}
-	return n
-}
-
-// orderCreateReqFromForm 把已绑定的表单投影成 service 请求，并收集字段级错误词条 key。
-func orderCreateReqFromForm(form *orderdto.AdminOrderCreateFormReq) (*orderdto.CreateOrderReq, map[string]string) {
-	fieldErrs := map[string]string{}
-
-	if form.CustomerEmail == "" {
-		fieldErrs["customerEmail"] = orderenums.ErrCustomerEmailRequired
-	} else if !strings.Contains(form.CustomerEmail, "@") || len(form.CustomerEmail) < 3 {
-		fieldErrs["customerEmail"] = orderenums.ErrCustomerEmailInvalid
-	}
-
-	if form.ItemsTooMany {
-		fieldErrs["items"] = orderenums.ErrItemLimitExceeded
-	} else if len(form.Items) == 0 {
-		fieldErrs["items"] = orderenums.ErrItemsRequired
-	}
-
-	shippingTotal, shipErr := orderdto.ParseYuanCents(form.ShippingTotal)
-	if shipErr != nil {
-		fieldErrs["shippingTotal"] = orderenums.OrderNewFieldShipTotalInvalid
-	}
-
-	billing := form.Billing
-	if form.CopyShippingToBilling() {
-		billing = form.Shipping
-	}
-
-	provision := form.ProvisionAccount()
-
-	requestID := form.RequestID
-	if requestID == "" {
-		requestID = utils.NewTimeOrderedID()
-	}
-
-	return &orderdto.CreateOrderReq{
-		ProjectID:             form.ProjectID,
-		CustomerEmail:         form.CustomerEmail,
-		CustomerName:          form.CustomerName,
-		CustomerPhone:         form.CustomerPhone,
-		Items:                 form.Items,
-		Shipping:              form.Shipping,
-		Billing:               billing,
-		PaymentMethod:         form.PaymentMethod,
-		PaymentMethodTitle:    form.PaymentMethodTitle,
-		Currency:              form.Currency,
-		ShippingTotal:         shippingTotal,
-		CouponCode:            form.CouponCode,
-		Remark:                form.Remark,
-		AdminNote:             form.AdminNote,
-		RequestID:             requestID,
-		ProvisionGuestAccount: &provision,
-	}, fieldErrs
-}
-
-func toOrderNewItemRows(in []orderdto.OrderNewItemRow) []orderdto.OrderNewItemRowResp {
-	out := make([]orderdto.OrderNewItemRowResp, 0, len(in))
-	for _, r := range in {
-		out = append(out, orderdto.OrderNewItemRowResp{VariantID: r.VariantID, Quantity: r.Quantity})
-	}
-	return out
+	return map[string]any{"ProjectID": req.ProjectID, "Order": res}, nil
 }

@@ -244,7 +244,8 @@ type ReturnDetailPageResp struct {
 
 // ReturnActionPageResp 是退货动作页的渲染数据（审核 / 拒绝 / 收货 / 补退款）。
 type ReturnActionPageResp struct {
-	Title string `view:"title"`
+	ReceiveAllowed bool
+	Title          string `view:"title"`
 
 	Action string
 

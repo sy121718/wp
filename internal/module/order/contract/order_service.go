@@ -43,6 +43,7 @@ type CartPricingReq = orderdto.CartPricingReq
 type CartPricingResp = orderdto.CartPricingResp
 
 type OrderService interface {
+	TaxRule(context.Context, *orderdto.TaxRuleQueryReq) (*orderdto.TaxRuleResp, error)
 	TaxRules(context.Context, *orderdto.TaxScopeReq) (*orderdto.TaxRulesResp, error)
 	SaveTaxRule(context.Context, *orderdto.TaxRuleSaveReq) error
 	DeleteTaxRule(context.Context, *orderdto.TaxRuleDeleteReq) error

@@ -7,15 +7,11 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	projectcontract "go_wp/internal/module/project/contract"
-	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseservice "go_wp/internal/module/purchase/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
-
-// 采购财务页模板。
-const ()
 
 type purchaseFinanceHandle struct {
 	svc      purchaseFinanceService
@@ -24,13 +20,11 @@ type purchaseFinanceHandle struct {
 
 // purchaseFinanceService 是采购设置 / 账龄 / 账单 / 付款需要的能力。
 type purchaseFinanceService interface {
-	GetPurchaseSettings(ctx context.Context, projectID string) (*purchaseservice.PurchaseSettings, error)
+	purchaseservice.FinanceReader
 	SavePurchaseSettings(ctx context.Context, projectID string, in *purchaseservice.PurchaseSettings, operatorID, operatorName string) error
 	PayableAging(ctx context.Context, projectID string) (*purchaseservice.AgingBuckets, error)
 	RecordBill(ctx context.Context, req *purchaseservice.BillReq) (string, error)
 	RecordPayment(ctx context.Context, req *purchaseservice.PaymentReq) (string, error)
-	UnpaidBillOptions(ctx context.Context, projectID, sourceID, orderID string) ([]purchasecontract.UnpaidBill, error)
-	SourceNameOf(ctx context.Context, projectID, sourceID string) (string, error)
 }
 
 func (h *purchaseFinanceHandle) projectsOf(c *web.Ctx, projectID string) (
@@ -42,60 +36,20 @@ func (h *purchaseFinanceHandle) projectsOf(c *web.Ctx, projectID string) (
 	return list, projectcontract.PickSelected(projectID, list), nil
 }
 
-// PurchaseFinanceForm 提供记账单和登记付款抽屉共用的采购财务数据。
-func (h *purchaseFinanceHandle) PurchaseFinanceForm(c *web.Ctx) (any, error) {
+func (h *purchaseFinanceHandle) PurchaseBillForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[purchasedto.FinanceDrawerQuery](c)
 	if err != nil {
 		return nil, err
 	}
-
-	return h.financeDrawerData(c, q)
+	return purchaseservice.FinanceOptions(c.Context(), h.svc, q, false)
 }
 
-// financeDrawerData 组装记账单 / 登记付款抽屉的数据：
-// 供应商只读名称（id 走 hidden）、未结账单下拉、币种与支付方式选择器；明确传播查询错误。
-func (h *purchaseFinanceHandle) financeDrawerData(c *web.Ctx, q *purchasedto.FinanceDrawerQuery) (*purchasedto.FinanceDrawerPageResp, error) {
-	ctx := c.Context()
-	out := &purchasedto.FinanceDrawerPageResp{
-		SelectedProject: q.Project, SourceID: q.SourceID, OrderID: q.OrderID, BillID: q.BillID,
-	}
-	name, nerr := h.svc.SourceNameOf(ctx, q.Project, q.SourceID)
-	if nerr != nil {
-		return nil, nerr
-	}
-	out.SourceName = name
-	bills, err := h.svc.UnpaidBillOptions(ctx, q.Project, q.SourceID, q.OrderID)
+func (h *purchaseFinanceHandle) PurchasePaymentForm(c *web.Ctx) (any, error) {
+	q, err := binding.Query[purchasedto.FinanceDrawerQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	currencies := make([]string, 0, 4)
-	seen := map[string]bool{}
-	for _, b := range bills {
-		out.Bills = append(out.Bills, purchasedto.FinanceBillOption{
-			Value: b.ID, BillNo: b.BillNo, Currency: b.Currency,
-			UnpaidAmount: b.UnpaidAmount,
-		})
-		if b.Currency != "" && !seen[b.Currency] {
-			seen[b.Currency] = true
-			currencies = append(currencies, b.Currency)
-		}
-	}
-	settings, serr := h.svc.GetPurchaseSettings(ctx, q.Project)
-	if serr != nil {
-		return nil, serr
-	}
-	if settings != nil {
-		if cur := strings.TrimSpace(settings.DefaultCurrency); cur != "" && !seen[cur] {
-			currencies = append([]string{cur}, currencies...)
-		}
-	}
-	for _, cur := range currencies {
-		out.Currencies = append(out.Currencies, purchasedto.FinanceValueOption{Value: cur})
-	}
-	for _, m := range []string{"bank_transfer", "cash", "cheque", "other"} {
-		out.Methods = append(out.Methods, purchasedto.FinanceValueOption{Value: m})
-	}
-	return out, nil
+	return purchaseservice.FinanceOptions(c.Context(), h.svc, q, true)
 }
 
 // PurchaseSettingsPage 渲染采购设置页。

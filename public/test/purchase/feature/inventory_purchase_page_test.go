@@ -325,17 +325,20 @@ func TestPurchasePageMultiDeviceContract(t *testing.T) {
 	}
 
 	// 写表单按页面分居：列表页仅保留批量取消写表单（1 处 csrf_token）；新建 1、详情动作 5。
-	// 收货抽屉与生产入库页已迁到公共抽屉/表单壳，csrf_token 由公共部件统一渲染，源码不再手写字面量。
+	// 采购新建、收货抽屉与生产入库页使用公共抽屉/表单壳，csrf_token 由公共部件统一渲染，源码不再手写字面量。
 	for name, want := range map[string]int{
-		"purchases.html": 1, "purchase_new.html": 1, "drawers/purchase_receipt.html": 0,
-		"purchase_production.html": 0, "purchase_detail.html": 5,
+		"purchases.html": 1, "purchase_new.html": 1, "drawers/purchase_receipt.html": 1,
+		"purchase_production.html": 1, "purchase_detail.html": 5,
 	} {
 		raw, rerr := os.ReadFile(purchaseAdminTemplatePath(name))
 		if rerr != nil {
 			t.Fatalf("读模板 %s 失败: %v", name, rerr)
 		}
-		// x-action 为每个独立 POST 表单生成一个令牌。渲染后的值由组件测试逐项校验。
-		got := strings.Count(string(raw), "{{csrfField()}}") + strings.Count(string(raw), `<form x-action method="post"`)
+		// 三种公共表单均生成一个令牌。渲染后的值由组件测试逐项校验。
+		got := strings.Count(string(raw), "{{csrfField()}}")
+		for _, component := range []string{"x-action", "x-drawer", "x-write"} {
+			got += strings.Count(string(raw), "<form "+component+" ")
+		}
 		if got != want {
 			t.Fatalf("%s 的 CSRF 入口数 = %d，期望 %d", name, got, want)
 		}

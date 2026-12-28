@@ -33,7 +33,13 @@ with sync_playwright() as pw:
  choose(form,'variantId','订阅主商品',main)
  form.locator('[name=intervalUnit]').select_option('month');form.locator('[name=intervalCount]').fill('1')
  submit(page,form.locator('button[type=submit]'),'/admin/subscriptions/plans/save')
- expect(page.locator('details').filter(has_text='浏览器每月订阅')).to_be_visible()
+ row=page.locator('.action-row').filter(has_text='浏览器每月订阅')
+ expect(row).to_be_visible()
+ expect(page.locator('#sub-edit-plan')).to_have_count(0)
+ row.locator('[data-drawer-src^="/admin/subscriptions/plans/edit?"]').click()
+ expect(page.locator('#sub-edit-plan [name=name]')).to_have_value('浏览器每月订阅')
+ page.locator('#sub-edit-plan [data-drawer-close]').click()
+ expect(page.locator('#sub-edit-plan')).not_to_be_visible()
  if shots:page.screenshot(path=os.path.join(shots,'subscriptions-admin.png'),full_page=True)
  assert page.goto(origin+'/admin/funnels').ok
  assert page.locator('#fun-project').count()==1
@@ -42,7 +48,11 @@ with sync_playwright() as pw:
  form.locator('[name=name]').fill('浏览器显式加购活动')
  choose(form,'mainVariantId','订阅主商品',main);choose(form,'bumpVariantId','活动搭配商品',bump);choose(form,'postVariantId','购后独立商品',post)
  submit(page,form.locator('button[type=submit]'),'/admin/funnels/save')
- expect(page.locator('details').filter(has_text='浏览器显式加购活动')).to_be_visible()
+ row=page.locator('.action-row').filter(has_text='浏览器显式加购活动')
+ expect(row).to_be_visible()
+ expect(page.locator('#fun-edit')).to_have_count(0)
+ row.locator('a[href*="edit="]').click()
+ expect(page.locator('#fun-edit [name=name]')).to_have_value('浏览器显式加购活动')
  user=browser.new_context(viewport={'width':1366,'height':1000},locale='zh-CN',ignore_https_errors=True);confine(user)
  p=user.new_page();p.set_default_timeout(12000);p.on('pageerror',lambda e:errors.append(str(e)))
  assert p.goto(origin+'/growth-account').ok

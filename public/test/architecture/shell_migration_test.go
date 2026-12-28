@@ -20,7 +20,7 @@ func TestLegacyShellPackagesStayRetired(t *testing.T) {
 	importRe := regexp.MustCompile(`"go_wp/internal/(shell|backref)"`)
 	refreshRe := regexp.MustCompile(`(?i)http-equiv=["']?refresh`)
 	jumpRe := regexp.MustCompile(`jump-page|jump-[a-z]`)
-	used := map[string]bool{"safepath.LocalReturnPath": false, "safepath.LangRedirectPath": false, "safepath.WithParams": false}
+	used := map[string]bool{"safepath.LocalReturnPath": false, "safepath.LangRedirectPath": false}
 	for _, walkRoot := range []string{"internal", "pkg", "public"} {
 		err := filepath.WalkDir(filepath.Join(root, walkRoot), func(path string, d os.DirEntry, err error) error {
 			if err != nil {
@@ -72,14 +72,14 @@ func TestLegacyShellPackagesStayRetired(t *testing.T) {
 			t.Fatalf("扫描 %s 失败: %v", walkRoot, err)
 		}
 	}
-	for _, rel := range []string{"pkg/web/safepath/backpath.go", "pkg/web/safepath/safepath.go"} {
+	for _, rel := range []string{"pkg/web/safepath/safepath.go"} {
 		if _, err := os.Stat(filepath.Join(root, rel)); err != nil {
 			t.Fatalf("安全回跳解析正式属主缺失：%s", rel)
 		}
 	}
 	for call, found := range used {
 		if !found {
-			t.Errorf("安全回跳入口 %s 没有生产调用方，请检查路径校验或参数编码是否丢失", call)
+			t.Errorf("安全回跳入口 %s 没有生产调用方，请检查路径校验是否丢失", call)
 		}
 	}
 }

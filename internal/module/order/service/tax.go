@@ -75,7 +75,7 @@ func (s *Service) validateTaxScope(ctx context.Context, req orderdto.TaxScopeReq
 		if err != nil {
 			return err
 		}
-		if site == nil {
+		if site == nil || site.ProjectID != req.ProjectID || site.ID != req.SiteID {
 			return orderenums.Err(orderenums.ErrInvalidParam)
 		}
 	}
@@ -113,9 +113,33 @@ func (s *Service) TaxRules(ctx context.Context, req *orderdto.TaxScopeReq) (*ord
 		siteNames[site.ID] = site.Name
 	}
 	for _, r := range rows {
-		out.Rules = append(out.Rules, orderdto.TaxRuleResp{ID: r.ID, ProjectID: r.ProjectID, SiteID: r.SiteID, SiteName: siteNames[r.SiteID], Name: r.Name, Country: r.Country, Province: r.Province, Rate: taxRateText(r.RatePPM), PricesIncludeTax: r.PricesIncludeTax, TaxShipping: r.TaxShipping, Enabled: r.Enabled})
+		if req.SiteID != "" && r.SiteID != "" && req.SiteID != r.SiteID {
+			continue
+		}
+		out.Rules = append(out.Rules, taxRuleResponse(r, siteNames[r.SiteID]))
 	}
 	return out, nil
+}
+func taxRuleResponse(r ordermodel.TaxRuleEntity, siteName string) orderdto.TaxRuleResp {
+	return orderdto.TaxRuleResp{ID: r.ID, ProjectID: r.ProjectID, SiteID: r.SiteID, SiteName: siteName, Name: r.Name, Country: r.Country, Province: r.Province, Rate: taxRateText(r.RatePPM), PricesIncludeTax: r.PricesIncludeTax, TaxShipping: r.TaxShipping, Enabled: r.Enabled}
+}
+
+func (s *Service) TaxRule(ctx context.Context, req *orderdto.TaxRuleQueryReq) (*orderdto.TaxRuleResp, error) {
+	if req == nil || uuid.Validate(req.ID) != nil {
+		return nil, orderenums.Err(orderenums.ErrTaxRule)
+	}
+	if err := s.validateTaxScope(ctx, req.TaxScopeReq); err != nil {
+		return nil, err
+	}
+	rule, err := s.orders.TaxRule(ctx, req.ProjectID, req.SiteID, req.ID)
+	if err != nil {
+		return nil, err
+	}
+	if rule == nil {
+		return nil, orderenums.Err(orderenums.ErrTaxRule)
+	}
+	out := taxRuleResponse(*rule, "")
+	return &out, nil
 }
 func (s *Service) SaveTaxRule(ctx context.Context, req *orderdto.TaxRuleSaveReq) error {
 	if req == nil {

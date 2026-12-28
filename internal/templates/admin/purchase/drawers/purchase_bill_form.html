@@ -8,9 +8,7 @@
         <input x-field t:label="supplier|供应商" class="form-input" id="bill-source" type="text" :value="textOr(.SourceName, .SourceID)" readonly>
         <input type="hidden" name="sourceId" :value=".SourceID">
         <input x-field t:label="billNo|账单号" class="form-input" id="bill-no" type="text" name="billNo" autocomplete="off">
-        <select x-field t:label="poSetCur|币种" class="form-select" id="bill-cur" name="currency" :value='"CNY"'>
-            <option x-for="cur in .Currencies" :value="cur.Value">{{cur.Value}}</option>
-        </select>
+        <input x-field t:label="poSetCur|币种" class="form-input" id="bill-cur" type="text" name="currency" :value=".Currency" maxlength="8" autocomplete="off">
         <input x-field t:label="billAmount|金额" class="form-input" id="bill-amt" type="text" name="amount" inputmode="decimal" required autocomplete="off">
         <div class="form-field form-field--wide">
             <label class="form-label" t="billVoucher">凭证</label>

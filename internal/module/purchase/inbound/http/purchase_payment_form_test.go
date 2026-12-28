@@ -22,7 +22,7 @@ type financePaymentCapture struct {
 }
 
 func (*financePaymentCapture) GetPurchaseSettings(context.Context, string) (*purchaseservice.PurchaseSettings, error) {
-	return &purchaseservice.PurchaseSettings{}, nil
+	return &purchaseservice.PurchaseSettings{DefaultCurrency: "EUR"}, nil
 }
 
 func (*financePaymentCapture) SourceNameOf(context.Context, string, string) (string, error) {
@@ -49,8 +49,13 @@ func TestPurchasePaymentDrawerPostsBillCurrencyAmount(t *testing.T) {
 	pageview.InstallOnRouter(router)
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	const submit = "/admin/inventory/purchases/payment"
-	router.GET(submit+"-form", h.PurchaseFinanceForm).Fragment()
+	router.GET(submit+"-form", h.PurchasePaymentForm).Fragment()
 	router.POST(submit, h.RecordPayment)
+	const bill = "/admin/inventory/purchases/bill-form"
+	router.GET(bill, h.PurchaseBillForm).Fragment()
+	if err := router.Group(bill).BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	if err := router.Group("/admin/inventory/purchases/payment-form").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -61,6 +66,16 @@ func TestPurchasePaymentDrawerPostsBillCurrencyAmount(t *testing.T) {
 		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), want) {
 			t.Fatalf("付款抽屉缺少 %q，状态 %d：%s", want, rec.Code, rec.Body.String())
 		}
+	}
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, submit+"-form?project=p1&sourceId=s1&billId=gone", nil))
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("失效账单不能转为预付 %d %s", rec.Code, rec.Body.String())
+	}
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, bill+"?project=p1&sourceId=s1", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `name="currency" value="EUR"`) {
+		t.Fatalf("记账应读取工程默认币种 %d %s", rec.Code, rec.Body.String())
 	}
 	post := func(amount string) *httptest.ResponseRecorder {
 		form := url.Values{"projectId": {"p1"}, "sourceId": {"s1"}, "billId": {"bill-usd"}, "currency": {"CNY"}, "amount": {"240"}, "billAppliedAmount": {amount}}

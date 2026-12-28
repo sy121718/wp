@@ -1,20 +1,16 @@
 {* @route GET /admin/inventory/purchases/payment-form *}
 {* admin/purchase/drawers/purchase_payment_form.html — 登记付款抽屉：支持定金/预付（账单空），汇兑差异不进库存成本。 *}
-{{billID := .BillID}}
-{{payCurrency := ""}}
 <form x-drawer method="post" id="purchase-payment-form" action="/admin/inventory/purchases/payment" t:saveLabel="poRecordPay|登记付款" t:cancelLabel="commonCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="orderId" :value=".OrderID">
     <div class="form-grid">
         <input x-field t:label="supplier|供应商" class="form-input" id="pay-source" type="text" :value="textOr(.SourceName, .SourceID)" readonly>
         <input type="hidden" name="sourceId" :value=".SourceID">
-        <select x-field t:label="payBill|关联账单（可空）" class="form-select" id="pay-bill" name="billId">
+        <select x-field t:label="payBill|关联账单（可空）" class="form-select" id="pay-bill" name="billId" :value=".BillID">
             <option value="" t="payBillNone">不关联账单（定金 / 预付）</option>
-            {{range _, b := .Bills}}
-            <option :value="b.Value" {{if b.Value == billID}}selected{{payCurrency = b.Currency}}{{end}}>{{b.BillNo}} · {{b.Currency}} {{fixed(b.UnpaidAmount, 2)}}</option>
-            {{end}}
+            <option x-for="b in .Bills" :value="b.Value">{{b.BillNo}} · {{b.Currency}} {{fixed(b.UnpaidAmount, 2)}}</option>
         </select>
-        <input x-field t:label="poSetCur|币种" class="form-input" id="pay-cur" type="text" name="currency" :value="payCurrency" list="pay-currencies" maxlength="8" required autocomplete="off">
+        <input x-field t:label="poSetCur|币种" class="form-input" id="pay-cur" type="text" name="currency" :value=".Currency" list="pay-currencies" maxlength="8" required autocomplete="off">
         <datalist id="pay-currencies">
             <option x-for="cur in .Currencies" :value="cur.Value"></option>
         </datalist>

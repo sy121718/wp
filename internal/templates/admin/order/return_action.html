@@ -14,7 +14,7 @@
 
 {{action := .Action}}
 {{detailHref := withQuery("/admin/returns/detail", .ListQuery)}}
-{{canReceive := canAccess("/api/order/return/receive", "POST")}}
+{{canReceive := .ReceiveAllowed}}
 <div class="stack">
     <header class="page-head">
         <div x-if=".Detail" class="page-head-nav">
@@ -32,17 +32,12 @@
         {{if action == "approve"}}
             {{if r.CanApprove}}
                 {{if canAccess("/api/order/return/approve", "POST")}}
-                <form data-write data-dirty-guard method="post" action="/api/order/return/approve" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+                <form x-write bare :allowed="false" id="return-action-form" method="post" action="/api/order/return/approve" reload>
                     <input type="hidden" name="returnId" :value="r.ID">
-                    <div data-write-result role="status"></div>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
                     <div class="form-grid">
                         <input x-field t:label="retReviewNotePh|审核意见（可选，客户可见）" class="form-input" id="return-approve-remark" type="text" name="remark" autocomplete="off">
                         {{if canReceive}}
-                        <select x-field t:label="retDtlWarehouse|原发货仓" class="form-select" id="return-approve-warehouse" name="warehouseId">
-                                <option value="" t="retWarehouseDef">入库仓库（默认仓）</option>
-                                <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}}{{if w.Code}}（{{w.Code}}）{{end}}{{if w.IsDefault}}{{t("retFormDefWh", " · 默认仓")}}{{end}}</option>
-                            </select>
+                        {{yield returnWarehouse(id="return-approve-warehouse", warehouses=.Warehouses)}}
                         <input x-field t:label="retDtlTxn|退款流水号" class="form-input" id="return-approve-txn" type="text" name="transactionId" t:placeholder="retOptTxnHint|退款流水号（可选，留空则沿用原流水号）" autocomplete="off">
                         <input x-field t:label="retAutoRecvMini|同意并立即完成入库 + 退款" type="checkbox" name="autoReceive" value="1">
                         {{end}}
@@ -61,10 +56,8 @@
         {{else if action == "reject"}}
             {{if r.CanReject}}
                 {{if canAccess("/api/order/return/reject", "POST")}}
-                <form data-write data-dirty-guard method="post" action="/api/order/return/reject" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+                <form x-write bare :allowed="false" id="return-action-form" method="post" action="/api/order/return/reject" reload>
                     <input type="hidden" name="returnId" :value="r.ID">
-                    <div data-write-result role="status"></div>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
                     <div class="form-grid">
                         <input x-field t:label="retDenyNoteHint|拒绝原因（必填，客户要知道为什么）" wide class="form-input" id="return-reject-remark" type="text" name="remark" required autocomplete="off">
                     </div>
@@ -82,15 +75,10 @@
         {{else if action == "receive"}}
             {{if r.CanReceive}}
                 {{if canReceive}}
-                <form data-write data-dirty-guard method="post" action="/api/order/return/receive" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+                <form x-write bare :allowed="false" id="return-action-form" method="post" action="/api/order/return/receive" reload>
                     <input type="hidden" name="returnId" :value="r.ID">
-                    <div data-write-result role="status"></div>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
                     <div class="form-grid">
-                        <select x-field t:label="retDtlWarehouse|原发货仓" class="form-select" id="return-receive-warehouse" name="warehouseId">
-                                <option value="" t="retWarehouseDef">入库仓库（默认仓）</option>
-                                <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}}{{if w.Code}}（{{w.Code}}）{{end}}{{if w.IsDefault}}{{t("retFormDefWh", " · 默认仓")}}{{end}}</option>
-                            </select>
+                        {{yield returnWarehouse(id="return-receive-warehouse", warehouses=.Warehouses)}}
                         <input x-field t:label="retDtlTxn|退款流水号" class="form-input" id="return-receive-txn" type="text" name="transactionId" t:placeholder="retOptTxnHint|退款流水号（可选，留空则沿用原流水号）" autocomplete="off">
                         <label class="checkbox"><input type="checkbox" name="original" value="true">{{t("payOrigRefund", "原路退款")}}</label>
                         <input x-field t:label="ordColRemark|备注" wide class="form-input" id="return-receive-remark" type="text" name="remark" t:placeholder="retOptNoteHint|备注（可选，如「外箱破损已拍照」）" autocomplete="off">
@@ -109,10 +97,8 @@
         {{else}}
             {{if r.CanRetryRefund}}
                 {{if canReceive}}
-                <form data-write data-dirty-guard method="post" action="/api/order/return/receive" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+                <form x-write bare :allowed="false" id="return-action-form" method="post" action="/api/order/return/receive" reload>
                     <input type="hidden" name="returnId" :value="r.ID">
-                    <div data-write-result role="status"></div>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
                     <div class="form-grid">
                         <input x-field t:label="retDtlTxn|退款流水号" class="form-input" id="return-retry-txn" type="text" name="transactionId" t:placeholder="retOptTxnHint|退款流水号（可选，留空则沿用原流水号）" autocomplete="off">
                         <input x-field t:label="ordColRemark|备注" class="form-input" id="return-retry-remark" type="text" name="remark" t:placeholder="retPhRemarkMini|备注（可选）" autocomplete="off">
@@ -132,4 +118,11 @@
     </section>
     {{end}}
 </div>
+{{end}}
+
+{{block returnWarehouse(id, warehouses)}}
+    <select x-field t:label="retDtlWarehouse|原发货仓" class="form-select" :id="id" name="warehouseId">
+        <option value="" t="retWarehouseDef">入库仓库（默认仓）</option>
+        <option x-for="w in warehouses" :value="w.ID">{{w.Name}}{{if w.Code}}（{{w.Code}}）{{end}}{{if w.IsDefault}}{{t("retFormDefWh", " · 默认仓")}}{{end}}</option>
+    </select>
 {{end}}

@@ -22,16 +22,7 @@
 {{canEdit := canAccess("/admin/order-taxes/save", "POST")}}
 <section x-list-card><table x-table :selectable="false" :actions='canEdit || canAccess("/admin/order-taxes/delete", "POST")'><template x-slot="head"><th t="taxName">名称</th><th t="taxRegion">范围</th><th t="taxRate">税率百分比</th><th t="taxIncluded">价格已含税</th><th t="taxShipping">运费计税</th></template>
 <tr x-for="r in .Taxes.Rules"><td>{{r.Name}} <span x-if="!r.Enabled" t="cpnFormDisabled">停用</span></td><td>{{if r.SiteID == ""}}<span t="taxProject">工程通用</span>{{else}}{{r.SiteName}}{{end}} · {{r.Country}} / {{r.Province}}</td><td>{{r.Rate}}%</td><td>{{if r.PricesIncludeTax}}<span t="commonYes">是</span>{{else}}<span t="commonNo">否</span>{{end}}</td><td>{{if r.TaxShipping}}<span t="commonYes">是</span>{{else}}<span t="commonNo">否</span>{{end}}</td><td x-row-actions>
-<details x-if="canEdit"><summary t="uiActionEdit">编辑</summary><form x-action method="post" action="/admin/order-taxes/save" reload>
-<input type="hidden" name="projectId" :value="r.ProjectID"><input type="hidden" name="siteId" :value="r.SiteID"><input type="hidden" name="id" :value="r.ID">
-<input class="form-input" x-field t:label="taxName|名称" name="name" :value="r.Name" required maxlength="80" :id='sprintf("tax-%s-name",r.ID)'>
-<input class="form-input" x-field t:label="taxCountry|国家 ISO 两位码（* 为所有）" name="country" :value="r.Country" required maxlength="2" :id='sprintf("tax-%s-country",r.ID)'>
-<input class="form-input" x-field t:label="taxProvince|省份代码或名称（* 为所有）" name="province" :value="r.Province" maxlength="60" :id='sprintf("tax-%s-province",r.ID)'>
-<input class="form-input" x-field t:label="taxRate|税率百分比" name="rate" :value="r.Rate" required :id='sprintf("tax-%s-rate",r.ID)'>
-<label class="checkbox"><input type="checkbox" name="pricesIncludeTax" value="1" :checked="r.PricesIncludeTax"> <span t="taxIncluded">价格已含税</span></label>
-<label class="checkbox"><input type="checkbox" name="taxShipping" value="1" :checked="r.TaxShipping"> <span t="taxShipping">运费计税</span></label>
-<label class="checkbox"><input type="checkbox" name="enabled" value="1" :checked="r.Enabled"> <span t="cpnFormEnabled">启用</span></label>
-<button type="submit" class="btn btn-sm" t="uiActionSave">保存</button></form></details>
+<button x-if="canEdit" x-drawer-trigger size="wide" :src='queryURL("/admin/order-taxes/edit","projectId",r.ProjectID,"siteId",r.SiteID,"id",r.ID)' t="uiActionEdit">编辑</button>
 <form x-action method="post" action="/admin/order-taxes/delete" reload><input type="hidden" name="projectId" :value="r.ProjectID"><input type="hidden" name="siteId" :value="r.SiteID"><input type="hidden" name="id" :value="r.ID"><button type="submit" class="btn btn-sm btn-danger" t="uiActionDelete">删除</button></form></td></tr>
 </table></section>
 </section>{{end}}

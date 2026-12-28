@@ -32,7 +32,7 @@
 </section>
 <p class="hint" t="affRules">推广人须本人登录申请并经后台批准。首次推荐按本站访客会话保存，仅对已登录买家归因，排除本人购买。佣金按折后未税商品额冻结，确认期后可对账，退款按累计已退比例调整；旧对账记录保留，负余额继续抵扣。</p>
 <h2 t="affMembers">最近100位推广人</h2>
-<table x-table :selectable="false" :actions="true">
+<table x-table :selectable="false" :actions='canAccess("/admin/affiliate/member", "POST")'>
 <template x-slot="head">
 <th t="bnfUser">用户</th>
 <th t="affCode">推广码</th>

@@ -321,6 +321,7 @@ type PurchaseReturnDetailItemView struct {
 
 // FinanceDrawerPageResp 是记账单 / 登记付款抽屉的渲染数据。
 type FinanceDrawerPageResp struct {
+	Currency        string
 	SelectedProject string
 	SourceID        string
 	SourceName      string

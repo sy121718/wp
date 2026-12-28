@@ -38,7 +38,7 @@ func TestTaxAndCouponBatchAdminBrowser(t *testing.T) {
 		t.Fatalf("税区与批量券Chrome失败:%v\n%s", err, out)
 	}
 	rules, err := f.orders.TaxRules(t.Context(), &orderdto.TaxScopeReq{ProjectID: f.projectID})
-	if err != nil || len(rules.Rules) != 1 || rules.Rules[0].Rate != "7.125" || !rules.Rules[0].PricesIncludeTax {
+	if err != nil || len(rules.Rules) != 1 || rules.Rules[0].Name != "浏览器已改税" || rules.Rules[0].Rate != "7.125" || !rules.Rules[0].PricesIncludeTax {
 		t.Fatalf("税UI保存/回读不一致:%+v %v", rules, err)
 	}
 	batches, err := f.orders.ListCouponBatches(t.Context(), &orderdto.CouponBatchQueryReq{ProjectID: f.projectID})
@@ -72,6 +72,18 @@ with sync_playwright() as pw:
         form.locator('button[type="submit"]').click()
     assert saved.value.status==200, saved.value.status
     expect(page.get_by_role('row').filter(has_text='浏览器省份税')).to_have_count(1)
+    row=page.get_by_role('row').filter(has_text='浏览器省份税')
+    expect(page.locator('form[action="/admin/order-taxes/save"]')).to_have_count(1)
+    row.locator('[data-drawer-src*="/admin/order-taxes/edit"]').click(timeout=10000)
+    edit=page.locator('#tax-edit')
+    expect(edit.locator('[name="name"]')).to_have_value('浏览器省份税')
+    expect(edit.locator('[name="rate"]')).to_have_value('7.125')
+    expect(edit.locator('[name="pricesIncludeTax"]')).to_be_checked()
+    edit.locator('[name="name"]').fill('浏览器已改税')
+    with page.expect_response(lambda r: r.url.endswith('/admin/order-taxes/save') and r.request.method=='POST') as saved:
+        edit.locator('button[type="submit"]').first.click(timeout=5000)
+    assert saved.value.status==200, saved.value.status
+    expect(page.get_by_role('row').filter(has_text='浏览器已改税')).to_have_count(1)
     page.screenshot(path=tax_png,full_page=True)
     assert page.goto(base+'/admin/coupons/batches?projectId='+project).ok
     form=page.locator('#coupon-batch-form')
@@ -114,10 +126,36 @@ func couponBrowserServer(t *testing.T, f *orderFixture) *httptest.Server {
 	if err := f.db.Table("sys_resource").Select("api_path,api_method,title,title_key,icon").Find(&resourceRows).Error; err != nil {
 		t.Fatal(err)
 	}
+	user := int64(1)
+	engine := workbenchEngine(t, f, &user, builtin.CSRFMiddlewareWith(workbenchBrowserCSRF{}))
 	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: workbenchBrowserCSRF{}.Get, CanAccess: func(c *web.Ctx, path, method string) bool {
+		// 与正式视图一致，抽屉共享已有读写策略，不能按 GET 地址直查 Casbin。
+		if route, found := engine.LookupRoute(method, path); found {
+			if raw := route.Meta(mw.AdditionalAuthzKey); raw != nil {
+				targets, ok := raw.(*[]mw.AuthzTarget)
+				if !ok || targets == nil {
+					return false
+				}
+				for _, guard := range *targets {
+					if ok, err := mw.EnforceForUser(mw.GetUserID(c), guard.Obj, guard.Act); err != nil || !ok {
+						return false
+					}
+				}
+			}
+			if guard, ok := route.Meta(mw.RouteAuthzMetaKey).(mw.AuthzTarget); ok && guard.Obj != "" {
+				path, method = guard.Obj, guard.Act
+			}
+		}
 		ok, err := mw.EnforceForUser(mw.GetUserID(c), path, method)
 		return err == nil && ok
 	}, Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+		if route, found := engine.LookupRoute(method, path); found && route.Meta(mw.AdditionalAuthzKey) != nil {
+			target, ok := route.Meta(mw.RouteAuthzMetaKey).(mw.AuthzTarget)
+			if !ok {
+				return nil
+			}
+			path, method = target.Obj, target.Act
+		}
 		for _, r := range resourceRows {
 			if r.APIPath == path && r.APIMethod == method {
 				return &pageview.Resource{Title: r.Title, TitleKey: r.TitleKey, Icon: r.Icon}
@@ -126,8 +164,6 @@ func couponBrowserServer(t *testing.T, f *orderFixture) *httptest.Server {
 		return nil
 	}})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	user := int64(1)
-	engine := workbenchEngine(t, f, &user, builtin.CSRFMiddlewareWith(workbenchBrowserCSRF{}))
 	assets, err := templates.EmbeddedStaticFS()
 	if err != nil {
 		t.Fatal(err)

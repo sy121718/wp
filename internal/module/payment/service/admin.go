@@ -97,14 +97,20 @@ func channelView(row model.Channel, fields []outbound.ConfigField, secrets map[s
 
 // Admin 读取后台页面所需业务数据。
 func (s *Service) Admin(ctx context.Context, q *paymentdto.AdminQuery, projects []projectcontract.ProjectResp, kind string) (*AdminData, error) {
+	if kind == "form" && strings.TrimSpace(q.ProjectID) == "" {
+		return nil, paymentenums.Err(paymentenums.Invalid)
+	}
 	q.ProjectID = projectcontract.PickSelected(q.ProjectID, projects)
 	q.Page = max(1, q.Page)
 	out := &AdminData{Query: q, Projects: projects}
 	if q.ProjectID == "" {
 		return out, nil
 	}
-	if kind == "settings" || kind == "form" {
-		return s.adminSettings(ctx, out, kind == "form")
+	if kind == "form" {
+		return s.channelForm(ctx, out)
+	}
+	if kind == "settings" {
+		return s.adminSettings(ctx, out)
 	}
 	err := s.store.Transaction(ctx, q.ProjectID, func(tx *gorm.DB) error {
 		resolve := pagination.ByPage(q.Page, 25)
@@ -167,7 +173,7 @@ func (s *Service) Detail(ctx context.Context, projectID, kind, id string) (*Admi
 	return out, nil
 }
 
-func (s *Service) adminSettings(ctx context.Context, out *AdminData, form bool) (*AdminData, error) {
+func (s *Service) adminSettings(ctx context.Context, out *AdminData) (*AdminData, error) {
 	for _, g := range s.gateways {
 		out.Drivers = append(out.Drivers, g.Spec())
 	}
@@ -184,20 +190,28 @@ func (s *Service) adminSettings(ctx context.Context, out *AdminData, form bool) 
 			view.LabelKey = g.Spec().LabelKey
 		}
 		out.Channels = append(out.Channels, view)
-		if form && row.Code == out.Query.Code {
-			g := s.gateways[row.Driver]
-			if g == nil {
-				return nil, paymentenums.Err(paymentenums.Invalid)
-			}
-			cfg, err := s.runtime(row)
-			if err != nil {
-				return nil, err
-			}
-			out.Selected = channelView(row, g.Spec().Fields, cfg.Secrets)
-			return out, nil
-		}
 	}
-	if !form {
+	return out, nil
+}
+
+func (s *Service) channelForm(ctx context.Context, out *AdminData) (*AdminData, error) {
+	if out.Query.Code != "" {
+		if out.Query.Driver != "" {
+			return nil, paymentenums.Err(paymentenums.Invalid)
+		}
+		row, err := s.savedChannel(ctx, out.Query.ProjectID, out.Query.Code)
+		if err != nil {
+			return nil, err
+		}
+		g := s.gateways[row.Driver]
+		if g == nil {
+			return nil, paymentenums.Err(paymentenums.Invalid)
+		}
+		cfg, err := s.runtime(row)
+		if err != nil {
+			return nil, err
+		}
+		out.Selected = channelView(row, g.Spec().Fields, cfg.Secrets)
 		return out, nil
 	}
 	g := s.gateways[out.Query.Driver]
@@ -215,15 +229,7 @@ func (s *Service) adminSettings(ctx context.Context, out *AdminData, form bool) 
 
 // TestConnection 使用已保存的通道配置检查网关。
 func (s *Service) TestConnection(ctx context.Context, project, code string) error {
-	var row model.Channel
-	err := s.store.Transaction(ctx, project, func(tx *gorm.DB) error {
-		var err error
-		row, err = s.store.ChannelTx(tx, project, code, false)
-		return err
-	})
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return paymentenums.Err(paymentenums.Missing)
-	}
+	row, err := s.savedChannel(ctx, project, code)
 	if err != nil {
 		return err
 	}
@@ -236,4 +242,17 @@ func (s *Service) TestConnection(ctx context.Context, project, code string) erro
 		return paymentenums.Err(paymentenums.Unavailable)
 	}
 	return nil
+}
+
+func (s *Service) savedChannel(ctx context.Context, project, code string) (model.Channel, error) {
+	var row model.Channel
+	err := s.store.Transaction(ctx, project, func(tx *gorm.DB) error {
+		var err error
+		row, err = s.store.ChannelTx(tx, project, code, false)
+		return err
+	})
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return row, paymentenums.Err(paymentenums.Missing)
+	}
+	return row, err
 }

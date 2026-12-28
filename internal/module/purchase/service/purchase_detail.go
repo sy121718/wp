@@ -304,7 +304,7 @@ func (s *Service) PurchaseReceiptPage(ctx context.Context, id string,
 	if err != nil {
 		return nil, err
 	}
-	if !purchaseenums.IsReceivableStatus(order.Status) {
+	if !order.CanReceipt {
 		return nil, purchaseenums.Err(purchaseenums.ErrPurchaseStatusNotReceivable)
 	}
 	warehouses, werr := s.inventory.ListWarehouses(ctx, &inventorycontract.ListWarehouseReq{ProjectID: projectID})
@@ -313,7 +313,7 @@ func (s *Service) PurchaseReceiptPage(ctx context.Context, id string,
 	}
 	options := make([]purchasedto.ReceiptWarehouseOption, 0, len(warehouses))
 	for _, w := range warehouses {
-		if w == nil {
+		if w == nil || w.ProjectID != projectID || (w.Status != "" && w.Status != "active") {
 			continue
 		}
 		options = append(options, purchasedto.ReceiptWarehouseOption{

@@ -11,12 +11,9 @@
 <div class="stack purchase-page">
 
     <section class="card card-body">
-        <form data-write id="purchase-new-form" method="post"
-              :action='withQuery("/admin/inventory/purchases/create", .ListQuery)'
-              data-write-target="result" data-write-swap="innerHTML" :data-write-next="cancel">
-            <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            {{csrfField()}}
+        <form x-write bare id="purchase-new-form" method="post"
+              :action='withQuery("/admin/inventory/purchases/create", .ListQuery)' :next="cancel"
+              :cancel-href="cancel" t:cancel-label="uiActionCancel|取消" t:save-label="purCreateSubmit|新建采购单">
             <input type="hidden" name="projectId" :value="selectedProject">
 
             <div class="form-grid">
@@ -61,7 +58,6 @@
             </datalist>
             <template data-po-line-template>{{yield purchaseLine()}}</template>
 
-            <div x-form-actions form="purchase-new-form" :cancel-href="cancel" :allowed='canAccess("/api/inventory/purchase/create", "POST")' t:cancel-label="uiActionCancel|取消" t:save-label="purCreateSubmit|新建采购单"></div>
         </form>
     </section>
 </div>
