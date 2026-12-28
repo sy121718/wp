@@ -6,7 +6,7 @@
    写入统一走 /api/membership/tier/{create,update}，保存后整页刷新回列表。 *}
 {{isEdit := (.IsEdit ?? false)}}
 {{tier := .Tier}}
-<form x-drawer method="post" id="membership-tier-form" :action='sprintf("/api/membership/tier/%s", isEdit ? "update" : "create")' close="[data-drawer]" :saveLabel='isEdit ? t("uiActionSave", "保存") : t("tierCreate", "新建等级")' t:cancelLabel="uiActionCancel|取消" :allowed="true">
+<form x-drawer method="post" id="membership-tier-form" :action='isEdit ? "/api/membership/tier/update" : "/api/membership/tier/create"' close="[data-drawer]" :saveLabel='isEdit ? t("uiActionSave", "保存") : t("tierCreate", "新建等级")' t:cancelLabel="uiActionCancel|取消" :allowed="true">
     <input x-if="isEdit" type="hidden" name="tierId" :value="tier.ID">
     <input type="hidden" name="projectId" :value=".SelectedProject">
 
