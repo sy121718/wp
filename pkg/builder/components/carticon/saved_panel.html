@@ -1,0 +1,11 @@
+<details class="sky-saved" data-saved-panel>
+{{if .V.ShowWishlist && .V.ShowCompare}}
+<summary t="savedShow">心愿单与商品对比</summary>
+{{else if .V.ShowWishlist}}
+<summary t="savedWish">心愿单</summary>
+{{else}}
+<summary t="savedCompare">商品对比</summary>
+{{end}}
+<button class="btn btn-ghost btn-sm" type="button" data-saved-refresh disabled :data-read-src='queryURL("/api/site/cart/ui/saved","projectId",.V.ProjectID,"lang",.V.Lang,"wishlist",.V.ShowWishlist,"compare",.V.ShowCompare)' data-read-target="#saved-{{.NodeID}}" data-read-swap="innerHTML" t="savedRefresh">刷新清单</button>
+<div data-saved-target id="saved-{{.NodeID}}" aria-live="polite"></div>
+</details>

@@ -3,6 +3,7 @@ package paymentservice
 import (
 	"context"
 	"errors"
+	giftcardcontract "go_wp/internal/module/giftcard/contract"
 	"strings"
 	"sync"
 	"time"
@@ -239,6 +240,22 @@ func available(c model.Channel, currency string, amount int64) bool {
 		}
 	}
 	return false
+}
+
+// CheckoutChannels 在访客身份与所属站点已确认时，附带足以支付当前报价的本人礼品卡。
+func (s *Service) CheckoutChannels(ctx context.Context, q *paymentdto.AvailableQuery, site string, user uint64, cards giftcardcontract.Reader) ([]paymentdto.AvailableChannel, error) {
+	channels, err := s.ListAvailableChannels(ctx, q)
+	if err != nil || !q.GiftCard || cards == nil || site == "" || user == 0 {
+		return channels, err
+	}
+	choices, err := cards.Choices(ctx, q.ProjectID, site, user, q.Currency, q.AmountMinor)
+	if err != nil {
+		return nil, err
+	}
+	for _, item := range choices {
+		channels = append(channels, paymentdto.AvailableChannel{Code: giftcardcontract.MethodPrefix + item.ID, Driver: "giftcard", Title: item.Name, ActionMode: paymentdto.ActionNone})
+	}
+	return channels, nil
 }
 
 // ListAvailableChannels 按工程、币种和订单金额筛选可选通道。

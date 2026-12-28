@@ -126,8 +126,8 @@ func (m *Model) Periods(ctx context.Context, project, id string) ([]Period, erro
 	err := database.DB(ctx, m.db).Where("project_id = ? AND contract_id = ?", project, id).Order("period_number DESC").Limit(100).Find(&rows).Error
 	return rows, err
 }
-func (m *Model) Due(ctx context.Context, project string, now time.Time) ([]string, error) {
+func (m *Model) Due(ctx context.Context, project string, sites []string, now time.Time) ([]string, error) {
 	rows := []string{}
-	err := database.DB(ctx, m.db).Model(&Contract{}).Where("project_id = ? AND state = 'active' AND (next_at <= ? OR open_order_id IS NOT NULL)", project, now).Order("update_time,id").Limit(50).Pluck("id", &rows).Error
+	err := database.DB(ctx, m.db).Model(&Contract{}).Where("project_id = ? AND site_id IN ? AND state = 'active' AND (next_at <= ? OR open_order_id IS NOT NULL)", project, sites, now).Order("update_time,id").Limit(50).Pluck("id", &rows).Error
 	return rows, err
 }

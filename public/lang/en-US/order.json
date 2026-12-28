@@ -427,6 +427,14 @@
       "remark": ""
     },
     {
+      "key": "ErrOrdReorder",
+      "value": "Items or quantities could not be verified for this order. Please select them again on the product page.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "order",
+      "remark": ""
+    },
+    {
       "key": "ErrOrdShipWhReq",
       "value": "Choose which warehouse ships this line",
       "scope": "response",
@@ -637,6 +645,30 @@
     {
       "key": "ErrTaxRule",
       "value": "Invalid tax rule or amount. Check the country, province and decimal rate.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrTrackSize",
+      "value": "The tracking CSV cannot exceed 256 KiB.",
+      "scope": "response",
+      "httpCode": 413,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrTrackStale",
+      "value": "The tracking data or package has changed. Preview again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrTrackingCSV",
+      "value": "Select a UTF-8 CSV with a header and 1–500 rows. Use the column names and order shown in the example.",
       "scope": "response",
       "httpCode": 422,
       "category": "order",
@@ -3505,7 +3537,7 @@
     },
     {
       "key": "oePkgEmpty",
-      "value": "No packages yet.",
+      "value": "No package plans yet.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
@@ -3862,6 +3894,38 @@
       "value": "Actual shipping cost",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "olNoTracking",
+      "value": "No tracking updates yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "olReorder",
+      "value": "Buy again",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "olReorderHint",
+      "value": "Restore the purchased quantities at current prices. Items already in your cart count toward the quantities. Gifts and replacements are excluded.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "olReordered",
+      "value": "Cart updated. You now have {count} items. Review the latest prices in your cart before checkout.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
     },
     {
       "key": "ordActionCancel",
@@ -8340,6 +8404,246 @@
       "value": "Site (blank for project-wide)",
       "scope": "admin_ui",
       "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkApply",
+      "value": "Import the events shown above",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkCheck",
+      "value": "Validation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkCodes",
+      "value": "Supported statuses are picked_up, in_transit, out_for_delivery, delivered, exception and returned. Location and details are optional.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkColumns",
+      "value": "Expected six columns. Check commas and quotes.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkConflict",
+      "value": "A different event exists for this package and time.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkDelivered",
+      "value": "Delivered",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkDone",
+      "value": "Tracking history imported",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkEvent",
+      "value": "Tracking history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkException",
+      "value": "Delivery exception",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkFields",
+      "value": "Text is too long or contains control characters.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkFile",
+      "value": "Tracking CSV",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkHelp",
+      "value": "Upload a UTF-8 CSV with up to 500 rows and 256 KiB. Orders and tracking numbers must match dispatched packages in this project. Importing does not change inventory or order status.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkID",
+      "value": "Check the order and tracking numbers. Avoid scientific notation.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkImport",
+      "value": "Import tracking history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkInvalid",
+      "value": "Errors",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkLastMile",
+      "value": "Out for delivery",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkLine",
+      "value": "CSV line",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkLocation",
+      "value": "Location and details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkMatch",
+      "value": "Order and tracking number",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkMissing",
+      "value": "No unique match for a dispatched package in this project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkNew",
+      "value": "New",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkPending",
+      "value": "Import preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkPicked",
+      "value": "Picked up",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkPreview",
+      "value": "Preview tracking events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkRejected",
+      "value": "Nothing was written. Correct the errors and preview again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkRepeated",
+      "value": "Identical",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkReturned",
+      "value": "Returned to sender",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkStatus",
+      "value": "Unknown tracking status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkTime",
+      "value": "Invalid or future timestamp",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkTransit",
+      "value": "In transit",
+      "scope": "admin_ui",
+      "httpCode": 200,
       "category": "order",
       "remark": ""
     },

@@ -36,6 +36,11 @@ const (
 )
 
 type Props struct {
+	ShowRecentlyViewed   bool `json:"showRecentlyViewed,omitempty" ct:"bool,sec=content,label=显示最近浏览"`
+	ShowShippingProgress bool `json:"showShippingProgress,omitempty" ct:"bool,sec=content,label=显示免邮进度"`
+	ShowWishlist         bool `json:"showWishlist,omitempty" ct:"bool,sec=content,label=显示心愿单"`
+	ShowCompare          bool `json:"showCompare,omitempty" ct:"bool,sec=content,label=显示商品对比"`
+
 	Mode string `json:"mode,omitempty" ct:"select,inline=页面内完整购物车,summary=结算只读摘要,dropdown=下拉浮层,drawer=侧边抽屉,modal=居中弹窗,hover=悬停浮层,default=dropdown,sec=content,label=展示形态" l10n:"-"`
 
 	Align string `json:"align,omitempty" ct:"select,right=右对齐,left=左对齐,default=right,sec=style,label=浮层对齐" l10n:"-"`
@@ -125,6 +130,23 @@ func iconSVG(p *Props) string {
 	return ""
 }
 
+//go:embed shipping_progress.css
+var ShippingProgressCSS string
+
+//go:embed recent_panel.html
+var recentPanelTemplate string
+
+//go:embed recent_panel.css
+var RecentPanelCSS string
+
+//go:embed saved_panel.html
+var savedPanelTemplate string
+
+// SavedPanelCSS 供购物车和商品选择组件共用同一清单样式。
+//
+//go:embed saved_panel.css
+var SavedPanelCSS string
+
 //go:embed carticon.css
 var cartIconCSS string
 
@@ -174,7 +196,17 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if mode == ModeSummary {
 		vars["inline"] = "1"
 	}
-	if err := core.ApplyComponentCSSTmpl(b, sel, cartIconCSS, vars); err != nil {
+	styles := cartIconCSS
+	if p != nil && p.ShowShippingProgress {
+		styles += ShippingProgressCSS
+	}
+	if p != nil && p.ShowRecentlyViewed {
+		styles += RecentPanelCSS
+	}
+	if p != nil && (p.ShowWishlist || p.ShowCompare) {
+		styles += SavedPanelCSS
+	}
+	if err := core.ApplyComponentCSSTmpl(b, sel, styles, vars); err != nil {
 
 		core.ReportCSSCompileFailure("cartIcon", err)
 	}
@@ -190,6 +222,8 @@ func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("cart_icon", cartIconTemplate)
 	core.RegisterTemplate("site_cart", siteCartTemplate)
+	core.RegisterTemplate("recent_panel", recentPanelTemplate)
+	core.RegisterTemplate("saved_panel", savedPanelTemplate)
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initCartIconPanels"},

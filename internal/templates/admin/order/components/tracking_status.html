@@ -1,0 +1,11 @@
+{{block trackingStatus(status)}}
+    <template x-switch="status">
+        <template x-case="picked_up"><span x-badge tone="info" t="trkPicked">已揽收</span></template>
+        <template x-case="in_transit"><span x-badge tone="info" t="trkTransit">运输中</span></template>
+        <template x-case="out_for_delivery"><span x-badge tone="info" t="trkLastMile">派送中</span></template>
+        <template x-case="delivered"><span x-badge tone="success" t="trkDelivered">已签收</span></template>
+        <template x-case="exception"><span x-badge tone="danger" t="trkException">物流异常</span></template>
+        <template x-case="returned"><span x-badge tone="warn" t="trkReturned">退回寄件人</span></template>
+        <template x-default><span>{{status}}</span></template>
+    </template>
+{{end}}

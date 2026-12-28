@@ -6,6 +6,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"strings"
 
+	"go_wp/pkg/builder/components/carticon"
 	"go_wp/pkg/builder/core"
 )
 
@@ -22,6 +23,11 @@ const (
 )
 
 type Props struct {
+	ShowRecentlyViewed   bool `json:"showRecentlyViewed,omitempty" ct:"bool,sec=content,label=显示最近浏览"`
+	ShowShippingProgress bool `json:"showShippingProgress,omitempty" ct:"bool,sec=content,label=显示免邮进度"`
+	ShowWishlist         bool `json:"showWishlist,omitempty" ct:"bool,sec=content,label=显示心愿单"`
+	ShowCompare          bool `json:"showCompare,omitempty" ct:"bool,sec=content,label=显示商品对比"`
+
 	ShowQuantity bool `json:"showQuantity,omitempty" ct:"bool,sec=content,label=数量输入"`
 
 	Label string `json:"label,omitempty" ct:"string,maxlen=20,sec=content,label=按钮文字" l10n:"plain"`
@@ -149,7 +155,17 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"buyNowBg":  buyNowBg,
 		"fullWidth": core.BoolVar(fullWidth),
 	}
-	if err := core.ApplyComponentCSSTmpl(b, sel, addToCartCSS, vars); err != nil {
+	styles := addToCartCSS
+	if p != nil && p.ShowShippingProgress {
+		styles += carticon.ShippingProgressCSS
+	}
+	if p != nil && p.ShowRecentlyViewed {
+		styles += carticon.RecentPanelCSS
+	}
+	if p != nil && (p.ShowWishlist || p.ShowCompare) {
+		styles += carticon.SavedPanelCSS
+	}
+	if err := core.ApplyComponentCSSTmpl(b, sel, styles, vars); err != nil {
 		core.ReportCSSCompileFailure("addToCart", err)
 	}
 }

@@ -2,6 +2,7 @@ package orderservice
 
 import (
 	"context"
+	giftcardcontract "go_wp/internal/module/giftcard/contract"
 	"strings"
 	"sync"
 	"time"
@@ -35,6 +36,8 @@ type ProjectPort interface {
 }
 
 type Service struct {
+	features  projectcontract.FeatureReader
+	giftCards giftcardcontract.Ledger
 	refunds   ordercontract.RefundPort
 	orders    *ordermodel.OrderModel
 	items     *ordermodel.OrderItemModel
@@ -78,7 +81,7 @@ type Service struct {
 	cacheOnce           sync.Once
 	settingsCache       *cache.LocalCache[string, orderdto.OrderSettingsReq]
 	notifySettingsCache *cache.LocalCache[string, orderdto.OrderNotifySettingsResp]
-	discountRulesCache  *cache.LocalCache[string, []*ordermodel.DiscountRuleEntity]
+	discountRulesCache  *cache.LocalCache[string, discountRuleSets]
 }
 
 func (s *Service) initCaches() {
@@ -96,7 +99,7 @@ func (s *Service) initCaches() {
 			})
 		}
 		if s.discountRulesCache == nil {
-			s.discountRulesCache = cache.NewLocalCache(cache.LocalOptions[string, []*ordermodel.DiscountRuleEntity]{
+			s.discountRulesCache = cache.NewLocalCache(cache.LocalOptions[string, discountRuleSets]{
 				Capacity: 256,
 				TTL:      orderSettingsCacheTTL,
 			})
@@ -114,7 +117,7 @@ func (s *Service) orderNotifySettingsCache() *cache.LocalCache[string, orderdto.
 	return s.notifySettingsCache
 }
 
-func (s *Service) orderDiscountRulesCache() *cache.LocalCache[string, []*ordermodel.DiscountRuleEntity] {
+func (s *Service) orderDiscountRulesCache() *cache.LocalCache[string, discountRuleSets] {
 	s.initCaches()
 	return s.discountRulesCache
 }
@@ -127,6 +130,9 @@ type CustomerReader interface {
 
 // ServiceDeps 是构造订单服务所需的全部依赖。
 type ServiceDeps struct {
+	Features projectcontract.FeatureReader
+
+	GiftCards   giftcardcontract.Ledger
 	DB          *gorm.DB
 	Product     productcontract.CheckoutSnapshotPort
 	Inventory   inventorycontract.InventoryService
@@ -148,7 +154,7 @@ type ServiceDeps struct {
 // NewService 交出订单服务：库表在内部组合，跨模块端口与平台能力全部是构造实参。
 func NewService(d ServiceDeps) *Service {
 	return &Service{
-		sites: d.Sites, orders: ordermodel.NewOrderModel(d.DB),
+		features: d.Features, giftCards: d.GiftCards, sites: d.Sites, orders: ordermodel.NewOrderModel(d.DB),
 		items:   ordermodel.NewOrderItemModel(d.DB),
 		logs:    ordermodel.NewOrderStatusLogModel(d.DB),
 		coupons: ordermodel.NewCouponModel(d.DB),
@@ -163,6 +169,13 @@ func NewService(d ServiceDeps) *Service {
 		dict: d.Dict, membership: d.Membership, fx: d.FX,
 		mail: d.Mail, media: d.Media,
 	}
+}
+
+func (s *Service) enabledFeatures(project, site string) projectcontract.FeatureSet {
+	if s.features == nil || project == "" {
+		return 0
+	}
+	return s.features.Features(project, site)
 }
 
 const (

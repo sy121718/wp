@@ -2,7 +2,9 @@ package orderservice
 
 import (
 	"context"
+	projectcontract "go_wp/internal/module/project/contract"
 	"math/big"
+	"slices"
 	"strings"
 	"time"
 
@@ -25,20 +27,39 @@ func categoryIDsOf(it *ordermodel.OrderItemEntity) []string {
 	return fact.CategoryIDs
 }
 
-func (s *Service) listDiscountRulesCached(ctx context.Context, projectID string) ([]*ordermodel.DiscountRuleEntity, error) {
+// 以同一次读取构造两组规则，站点切换不必重扫缓存，含买赠的组合规则整体停用。
+type discountRuleSets struct {
+	all, regular []*ordermodel.DiscountRuleEntity
+}
+
+func (s *Service) listDiscountRulesCached(ctx context.Context, projectID, siteID string) ([]*ordermodel.DiscountRuleEntity, error) {
 	pid := strings.TrimSpace(projectID)
 	if pid == "" {
 		return nil, nil
 	}
-	if rows, ok := s.orderDiscountRulesCache().Get(pid); ok && !database.InTx(ctx) {
-		return rows, nil
+	cache := s.orderDiscountRulesCache()
+	sets, hit := cache.Get(pid)
+	inTx := database.InTx(ctx)
+	if !hit || inTx {
+		rows, err := s.orders.ListDiscountRules(ctx, pid)
+		if err != nil {
+			return nil, err
+		}
+		sets = discountRuleSets{all: rows, regular: rows}
+		hasBogo := func(rule *ordermodel.DiscountRuleEntity) bool {
+			return rule != nil && slices.ContainsFunc(rule.Actions, func(a *ordermodel.DiscountActionEntity) bool { return a != nil && a.Kind == "bogo" })
+		}
+		if slices.ContainsFunc(rows, hasBogo) {
+			sets.regular = slices.DeleteFunc(slices.Clone(rows), hasBogo)
+		}
+		if !inTx {
+			cache.Set(pid, sets)
+		}
 	}
-	rows, err := s.orders.ListDiscountRules(ctx, pid)
-	if err != nil {
-		return nil, err
+	if s.enabledFeatures(pid, siteID).Has(projectcontract.FeatureBogo) {
+		return sets.all, nil
 	}
-	s.orderDiscountRulesCache().Set(pid, rows)
-	return rows, nil
+	return sets.regular, nil
 }
 
 func (s *Service) invalidateDiscountRules(projectID string) {
@@ -62,12 +83,9 @@ func discountNeedsRoles(rules []*ordermodel.DiscountRuleEntity, now time.Time) b
 }
 
 // evaluateDiscountRules 按工程规则评估本次下单可享的折扣规则金额（分），不改其它状态。
-func (s *Service) evaluateDiscountRules(ctx context.Context, projectID string, req *orderdto.CreateOrderReq,
+func (s *Service) evaluateDiscountRules(ctx context.Context, projectID string, req *orderdto.CreateOrderReq, rules []*ordermodel.DiscountRuleEntity,
 	items []*ordermodel.OrderItemEntity, subtotal int64, userID *uint64, now time.Time) ([]AppliedDiscount, error) {
-	rules, err := s.listDiscountRulesCached(ctx, projectID)
-	if err != nil {
-		return nil, err
-	}
+	var err error
 	if len(rules) == 0 {
 		return nil, nil
 	}

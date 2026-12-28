@@ -16,7 +16,7 @@ import (
 	mediahttp "go_wp/internal/module/media/inbound/http"
 	navigation "go_wp/internal/module/navigation/contract"
 	page "go_wp/internal/module/page/contract"
-	payment "go_wp/internal/module/payment/contract"
+	payment "go_wp/internal/module/payment/service"
 	presentation "go_wp/internal/module/presentation/contract"
 	product "go_wp/internal/module/product/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
@@ -56,7 +56,7 @@ func BrowserEndpoints() []BrowserEndpoint {
 		endpoint("GET /api/presentation/list", "query", presentation.PresentationService.List),
 		endpoint("GET /api/product/category/parents", "query", product.ProductService.SearchCategoryParents),
 		endpoint("GET /api/product/tag/products", "query", product.ProductService.ListTagProducts),
-		endpoint("GET /api/site/checkout/payment-methods", "query", payment.PaymentService.ListAvailableChannels),
+		{"GET /api/site/checkout/payment-methods", "query", reflect.TypeOf((*payment.Service).CheckoutChannels).In(2).Elem(), reflect.TypeOf((*payment.Service).CheckoutChannels).Out(0), methodName((*payment.Service).CheckoutChannels)},
 		endpoint("GET /api/site/product/catalog", "query", product.PublicCatalogReader.PublicCatalog),
 		endpoint("GET /api/site/product/options", "query", product.PublicProductOptionsReader.PublicProductOptions),
 		endpoint("POST /api/block/clone", "json", block.BlockService.CloneAST),

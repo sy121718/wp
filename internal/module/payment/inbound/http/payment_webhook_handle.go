@@ -1,6 +1,7 @@
 package paymenthttp
 
 import (
+	"go_wp/pkg/web/actor"
 	"io"
 	"net/http"
 	"strings"
@@ -34,7 +35,8 @@ func (h *paymentHandle) Methods(c *web.Ctx) (any, error) {
 	if !enforcePaymentSiteProject(c, &q.ProjectID) {
 		return nil, nil
 	}
-	return h.service.ListAvailableChannels(c.Context(), q)
+	_, site, _, _, _ := builtin.SiteScopeFromCtx(c)
+	return h.service.CheckoutChannels(c.Context(), q, site, actor.VisitorID(c.Context()), h.giftCards)
 }
 
 func (h *paymentHandle) Webhook(c *web.Ctx) (web.Result, error) { return h.receive(c, "webhook") }

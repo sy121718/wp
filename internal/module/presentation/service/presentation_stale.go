@@ -199,9 +199,9 @@ func (s *Service) RebuildForThemeChange(ctx context.Context, projectID string) e
 	return s.RebuildStale(ctx, ids)
 }
 
-// MarkStaleForSite 仅标脏指定工程与站点下已发布的展示实例。
-func (s *Service) MarkStaleForSite(ctx context.Context, projectID, siteID string) ([]string, error) {
-	return s.m.MarkStaleForSite(ctx, projectID, siteID)
+// MarkStaleForSites 仅标脏指定工程与站点下已发布的展示实例。
+func (s *Service) MarkStaleForSites(ctx context.Context, projectID string, siteIDs []string) ([]string, error) {
+	return s.m.MarkStaleForSites(ctx, projectID, siteIDs)
 }
 
 func (s *Service) MarkInstanceMenuStaleTx(ctx context.Context, tx *gorm.DB,

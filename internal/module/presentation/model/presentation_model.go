@@ -384,20 +384,19 @@ func (m *Model) MarkStaleForI18nTx(ctx context.Context, tx *gorm.DB, projectID s
 	return m.markStaleForI18nIn(ctx, tx, projectID, at)
 }
 
-// MarkStaleForSite 仅标脏指定工程与站点下已发布的展示实例（active_artifact_id 非空）。
-func (m *Model) MarkStaleForSite(ctx context.Context, projectID, siteID string) (ids []string, err error) {
+// MarkStaleForSites 仅标脏指定工程与站点下已发布的展示实例（active_artifact_id 非空）。
+func (m *Model) MarkStaleForSites(ctx context.Context, projectID string, siteIDs []string) (ids []string, err error) {
 	pid := strings.TrimSpace(projectID)
-	sid := strings.TrimSpace(siteID)
 	if pid == "" {
 		return nil, errors.New("project id is required")
 	}
-	if sid == "" {
+	if len(siteIDs) == 0 {
 		return nil, nil
 	}
 	err = rls.InProjectScope(ctx, m.db, pid, func(tx *gorm.DB) error {
 		var rows []InstanceEntity
 		if err := tx.Model(&rows).
-			Where("project_id = ? AND site_id = ? AND deleted_at IS NULL AND active_artifact_id IS NOT NULL", pid, sid).
+			Where("project_id = ? AND site_id IN ? AND deleted_at IS NULL AND active_artifact_id IS NOT NULL", pid, siteIDs).
 			Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}}}).
 			Updates(staleMarkUpdates(time.Now().UTC())).Error; err != nil {
 			return err

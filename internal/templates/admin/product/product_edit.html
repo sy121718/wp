@@ -42,7 +42,7 @@
     <a class="btn btn-sm btn-ghost" href="#pd-desc" t="pDesc">商品描述</a>
     <a class="btn btn-sm btn-ghost" href="#pd-attrs" t="pSpecOnlyTitle">规格参数</a>
     <a class="btn btn-sm btn-ghost" href="#pd-variants" t="pAttrVarsTitle">属性与变体</a>
-    <a x-if='typeKey == "bundle"' class="btn btn-sm btn-ghost" href="#pd-bundle" t="pTabBundle">套装</a>
+    <a x-if='.Scope.BundleEnabled && typeKey == "bundle"' class="btn btn-sm btn-ghost" href="#pd-bundle" t="pTabBundle">套装</a>
 </nav>
 <div class="stack" data-write-host>
     <p class="form-hint" data-write-status role="status" hidden></p>
@@ -323,11 +323,11 @@
         </template>
     </section>
 
-    <section x-if="canRead" class="card card-body">
+    <section x-if='canRead && (p.ProductType == "bundle" ? .Scope.BundleEnabled : .Scope.PricingEnabled)' class="card card-body">
         <h2 class="card-title" t="buyRules">购买数量与套餐规则</h2>
         <div id="purchase-rules" :data-read-src='queryURL("/admin/products/purchase-rules", "project", selectedProject, "productId", p.ID)' data-read-trigger="load" data-read-swap="innerHTML" data-read-target="this"></div>
     </section>
-    <section x-if='p.ProductType == "bundle"' class="card card-body" id="pd-bundle">
+    <section x-if='.Scope.BundleEnabled && p.ProductType == "bundle"' class="card card-body" id="pd-bundle">
         <h2 class="card-title" t="pBundleTitle">套装明细</h2>
         {{if len(.BundleItems) == 0}}
         <p class="text-mute text-sm" t="pBundleEmpty">还没有明细。下方填入明细行后保存。</p>

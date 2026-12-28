@@ -1,6 +1,8 @@
 package orderhttp
 
 import (
+	"errors"
+	"net/http"
 	"strconv"
 	"strings"
 
@@ -298,4 +300,28 @@ func (h *Handle) OrderCarriersBulkDelete(c *web.Ctx) error {
 	}
 
 	return h.svc.BulkDeleteCarriers(c.Context(), req)
+}
+
+// TrackingPreview 仅接收真实上传的 CSV。
+func (h *Handle) TrackingPreview(c *web.Ctx) (any, error) {
+	var req orderdto.TrackingUploadReq
+	if err := c.FormMultipart(&req); err != nil {
+		var limit *http.MaxBytesError
+		if errors.As(err, &limit) {
+			return nil, orderenums.Err(orderenums.ErrTrackingSize)
+		}
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	if req.File == nil {
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	return h.svc.PreviewTracking(c.Context(), &req)
+}
+
+func (h *Handle) TrackingApply(c *web.Ctx) (any, error) {
+	req, err := binding.Form[orderdto.TrackingApplyReq](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.svc.ApplyTracking(c.Context(), req, builtin.CurrentUserID(c))
 }

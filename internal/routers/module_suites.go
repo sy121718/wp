@@ -17,6 +17,7 @@ import (
 	customerhttp "go_wp/internal/module/customer/inbound/http"
 	funnelhttp "go_wp/internal/module/funnel/inbound/http"
 	fxhttp "go_wp/internal/module/fx/inbound/http"
+	giftcardhttp "go_wp/internal/module/giftcard/inbound/http"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	imbothttp "go_wp/internal/module/imbot/inbound/http"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
@@ -55,7 +56,7 @@ import (
 // public/test/architecture 的模块门禁核对归属。
 func ModuleManifests() []modulekit.Manifest {
 	return []modulekit.Manifest{
-		loyaltyhttp.Manifest(), affiliatehttp.Manifest(), subscriptionhttp.Manifest(), funnelhttp.Manifest(),
+		giftcardhttp.Manifest(), loyaltyhttp.Manifest(), affiliatehttp.Manifest(), subscriptionhttp.Manifest(), funnelhttp.Manifest(),
 		adminhttp.Manifest(),
 		aihttp.Manifest(),
 		analyticshttp.Manifest(),
@@ -106,7 +107,7 @@ func ModuleManifests() []modulekit.Manifest {
 // 需要独立二进制时按 ModulePlan 的结果裁剪组合根。
 func ModuleSuites() []modulekit.Suite {
 	return []modulekit.Suite{
-		{Name: "commerce", Modules: []string{"product", "inventory", "order", "payment", "cart", "membership", "purchase", "customer", "loyalty", "affiliate", "subscription", "funnel"}},
+		{Name: "commerce", Modules: []string{"product", "inventory", "order", "payment", "cart", "membership", "purchase", "customer", "giftcard", "loyalty", "affiliate", "subscription", "funnel"}},
 		{Name: "mail", Modules: []string{"mail"}},
 		{Name: "insight", Modules: []string{"analytics", "seo", "knowledge", "skill", "ai", "imbot", "livechat"}},
 	}

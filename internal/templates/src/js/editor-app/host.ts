@@ -253,6 +253,8 @@ interface TreeNodeLike {
 // 这些子树由画布从完整预览提取局部补丁，避免先发必然失败的片段请求。
 function needsPagePreview(node: ComponentNode): boolean {
   switch (node.type) {
+    case "core.userForms":
+    case "core.cartIcon":
     case "core.checkoutForm":
     case "core.languages":
     case "core.globalref":

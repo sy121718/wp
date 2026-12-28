@@ -93,6 +93,17 @@
 <dl class="sky-orders-totals"><div><dt>{{ t("olSubtotal", "商品小计") }}</dt><dd data-detail-subtotal></dd></div><div><dt>{{ t("olDiscount", "优惠") }}</dt><dd data-detail-discount></dd></div><div><dt>{{ t("olShipping", "运费") }}</dt><dd data-detail-shipping></dd></div><div><dt>{{ t("olTax", "税费") }}</dt><dd data-detail-tax></dd></div><div><dt>{{ t("olTotalPaid", "实付金额") }}</dt><dd data-detail-total></dd></div></dl>
 <div class="sky-orders-meta"><div><h4>{{ t("olShipAddress", "收货信息") }}</h4><p data-detail-address></p></div><div><h4>{{ t("olPayment", "付款方式") }}</h4><p data-detail-payment></p></div><div><h4>{{ t("olRemark", "订单备注") }}</h4><p data-detail-remark></p></div></div>
 <h4>{{ t("olHistory", "订单进度") }}</h4><ol class="sky-orders-history" data-detail-history></ol><template data-order-log-row><li><span data-log-status></span><time data-log-time></time></li></template></div>
+<div x-if=".V.ShowOrderTracking || .V.ShowReorder" data-order-tools hidden>
+    <button type="button" data-order-tools-load disabled hidden :data-read-src='queryURL("/api/site/orders/ui/tools","projectId",.V.ProjectID,"lang",.V.Lang,"tracking",.V.ShowOrderTracking,"reorder",.V.ShowReorder)' data-read-target="#order-tools-{{.NodeID}}" data-read-swap="innerHTML" t="olDetail">查看详情</button>
+    <div data-order-tools-result id="order-tools-{{.NodeID}}" aria-live="polite"></div>
+    {{if .V.HasCartAction}}
+        {{if .V.CartAction.URL}}
+            <a class="sky-orders-link btn btn-ghost" :href=".V.CartAction.URL" t="cartlabel">购物车</a>
+        {{else}}
+            <button class="sky-orders-link btn btn-ghost" type="button" data-component-action="cart" :data-action-kind=".V.CartAction.Kind" :data-action-instance=".V.CartAction.InstanceID" :data-action-part=".V.CartAction.PartKey" t="cartlabel">购物车</button>
+        {{end}}
+    {{end}}
+</div>
 <div data-order-read="returnable" data-site-view="orderReturnable"><p data-site-status role="status"></p><p data-orders-no-returnable hidden>{{ t("olNoReturnable", "这笔订单当前没有可申请退货的商品。") }}</p><button class="sky-orders-button btn btn-primary" type="button" data-orders-apply hidden>{{ t("olApplyReturn", "申请退货") }}</button></div>
 <h4>{{ t("olReturns", "售后进度") }}</h4><div data-order-read="returns" data-site-view="orderReturns"><p data-site-status role="status"></p><div data-orders-returns></div><template data-order-return-row><article class="sky-orders-return"><div><strong data-return-number></strong><p data-return-reason></p></div><span data-return-status class="sky-orders-badge"></span><strong data-return-amount></strong></article></template></div>
 </section>

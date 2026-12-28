@@ -7,37 +7,49 @@ import (
 	ordercontract "go_wp/internal/module/order/contract"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"gorm.io/gorm"
 	"time"
 )
 
-func (s *Service) createBenefitIdentityTx(ctx context.Context, tx *gorm.DB, id uint64, user *uint64, actor, acquisition string) error {
-	head, err := s.orders.GetBenefitOrderHeadTx(ctx, tx, id)
-	if err != nil {
-		return err
-	}
-	if head.SourceSiteID == nil || *head.SourceSiteID == "" {
+func (s *Service) createBenefitIdentityTx(ctx context.Context, tx *gorm.DB, head *ordermodel.OrderEntity, mask projectcontract.FeatureSet, user *uint64, actor, acquisition string) error {
+	if head.HasBenefitFact == nil || !*head.HasBenefitFact || head.SourceSiteID == nil || *head.SourceSiteID == "" {
 		return nil
 	}
 	now := time.Now().UTC()
 	hashText := ""
-	if actor != "" {
+	if !mask.Has(projectcontract.FeatureAffiliate) {
+		acquisition = ""
+	}
+	if actor != "" && mask.Has(projectcontract.FeatureAffiliate|projectcontract.FeatureFunnel) {
 		hash := sha256.Sum256([]byte("benefit-actor:" + actor))
 		hashText = hex.EncodeToString(hash[:])
 	}
-	row := &ordermodel.BenefitFactEntity{OrderID: id, ProjectID: head.ProjectID, SourceSiteID: *head.SourceSiteID, ActorHash: hashText, AcquisitionID: acquisition, Revision: 1, CreateTime: now, UpdateTime: now}
+	row := &ordermodel.BenefitFactEntity{OrderID: head.ID, ConsumerMask: int64(mask), ProjectID: head.ProjectID, SourceSiteID: *head.SourceSiteID, ActorHash: hashText, AcquisitionID: acquisition, Revision: 1, CreateTime: now, UpdateTime: now}
 	if user != nil {
 		row.AuthenticatedUserID = *user
 	}
 	if err := s.orders.CreateBenefitFactTx(ctx, tx, row); err != nil {
 		return err
 	}
-	return s.syncBenefitFactTx(ctx, tx, head.ProjectID, id)
+	return s.syncBenefitFactTx(ctx, tx, head)
 }
-func (s *Service) syncBenefitFactTx(ctx context.Context, tx *gorm.DB, project string, id uint64) error {
+
+// 使用成交时的标记，关闭功能后仍能原卡退款和撤销既有权益。未标记的历史站点单按实际流水判断。
+func (s *Service) syncBenefitFactTx(ctx context.Context, tx *gorm.DB, order *ordermodel.OrderEntity) error {
+	if order.HasBenefitFact != nil && !*order.HasBenefitFact || order.HasBenefitFact == nil && order.SourceSiteID == nil && !giftMethod(order.PaymentMethod) {
+		return nil
+	}
+	project, id := order.ProjectID, order.ID
 	row, err := s.orders.GetBenefitFactTx(ctx, tx, project, id)
-	if err != nil || row == nil {
+	if err != nil {
 		return err
+	}
+	if row == nil {
+		if giftMethod(order.PaymentMethod) || order.HasBenefitFact != nil && *order.HasBenefitFact {
+			return orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		return nil
 	}
 	head, err := s.orders.GetBenefitOrderHeadTx(ctx, tx, id)
 	if err != nil {
@@ -46,6 +58,14 @@ func (s *Service) syncBenefitFactTx(ctx context.Context, tx *gorm.DB, project st
 	refunded, err := s.orders.SumAppliedBenefitRefundTx(ctx, tx, project, id)
 	if err != nil {
 		return err
+	}
+	if giftMethod(head.PaymentMethod) && refunded > 0 {
+		if s.giftCards == nil {
+			return orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		if err := s.giftCards.RefundTx(ctx, tx, cardSettlement(head, row.AuthenticatedUserID, refunded)); err != nil {
+			return err
+		}
 	}
 	row.OrderNo, row.Status, row.Currency = head.OrderNo, head.Status, head.Currency
 	row.Basis, row.Total, row.Refunded, row.PaidAt = head.NetSubtotal, head.Total, refunded, head.PaidAt
@@ -72,7 +92,18 @@ func (s *Service) PendingBenefitFacts(ctx context.Context, project, consumer str
 	if project == "" || !validBenefitConsumer(consumer) || limit < 1 || limit > 200 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	rows, err := s.orders.PendingBenefitFacts(ctx, project, consumer, limit)
+	if s.features == nil {
+		return nil, nil
+	}
+	mask := projectcontract.FeatureLoyalty
+	if consumer == ordercontract.BenefitAffiliate {
+		mask = projectcontract.FeatureAffiliate
+	}
+	sites := s.features.FeatureSites(project, mask)
+	if len(sites) == 0 {
+		return nil, nil
+	}
+	rows, err := s.orders.PendingBenefitFacts(ctx, project, consumer, sites, int64(mask), limit)
 	out := make([]ordercontract.BenefitOrderFact, len(rows))
 	for i := range rows {
 		out[i] = ordercontract.BenefitOrderFact(rows[i])

@@ -11,10 +11,11 @@ type PurchaseLineReq = productdto.PurchaseLineReq
 type PurchaseSnapshot = productdto.PurchaseSnapshotResp
 
 type PurchaseScope struct {
-	ProjectID        string
-	SiteID           string
-	PublishedOnly    bool
-	AllowUnavailable bool // 仅供购物车读取；结算不允许跳过失效行。
+	ProjectID           string
+	SiteID              string
+	PublishedOnly       bool
+	AllowUnavailable    bool // 仅供读取，结算不允许跳过失效行。
+	CompareIndividually bool // 单独按各自起订量比较，同行之间不竞争库存。
 }
 
 type PurchaseProductPort interface {
@@ -23,6 +24,7 @@ type PurchaseProductPort interface {
 }
 
 type PurchaseLineQuote struct {
+	ActivePath        string
 	State             string
 	PriceValid        bool
 	CanChangeQuantity bool

@@ -18,10 +18,7 @@ import (
 	"time"
 )
 
-type ProjectPort interface {
-	projectcontract.ProjectLister
-	projectcontract.ProjectIDs
-}
+type ProjectPort = projectcontract.FeatureScopes
 
 type Service struct {
 	payments paymentcontract.ManualPaymentReader
@@ -68,7 +65,7 @@ type View struct {
 }
 
 func (s *Service) site(ctx context.Context, project, site string, buying bool) error {
-	if project == "" || site == "" {
+	if project == "" || site == "" || !s.projects.Features(project, site).Has(projectcontract.FeatureFunnel) {
 		return enums.Err(enums.ErrScope)
 	}
 	v, err := s.sites.GetSite(ctx, project, site)
@@ -94,7 +91,10 @@ func (s *Service) site(ctx context.Context, project, site string, buying bool) e
 	return nil
 }
 func (s *Service) Admin(ctx context.Context, r *dto.ListReq) (*View, error) {
-	projects, err := s.projects.List(ctx)
+	if r.ProjectID != "" && !s.projects.Features(r.ProjectID, r.SiteID).Has(projectcontract.FeatureFunnel) {
+		return nil, enums.Err(enums.ErrScope)
+	}
+	projects, err := s.projects.ListFeatureProjects(ctx, projectcontract.FeatureFunnel)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +103,7 @@ func (s *Service) Admin(ctx context.Context, r *dto.ListReq) (*View, error) {
 	if project == "" {
 		return v, nil
 	}
-	sites, err := s.sites.ListSites(ctx, project)
+	sites, err := s.projects.ListFeatureSites(ctx, project, projectcontract.FeatureFunnel)
 	if err != nil {
 		return nil, err
 	}
@@ -597,6 +597,9 @@ func (s *Service) PostQuote(ctx context.Context, r *dto.AcceptReq) (*View, error
 	})
 }
 func (s *Service) Decline(ctx context.Context, r *dto.AcceptReq) (*View, error) {
+	if err := s.site(ctx, r.ProjectID, r.SiteID, false); err != nil {
+		return nil, err
+	}
 	return rls.InProjectScopeTx(ctx, s.db, r.ProjectID, func(tx *gorm.DB) (*View, error) {
 		ctx := tx.Statement.Context
 		run, err := s.ownedRunTx(tx, r.Scope, r.RunID)
@@ -632,10 +635,14 @@ func RateBasisPoints(n, d int64) int64 {
 func (s *Service) Reconcile(ctx context.Context, project string) error {
 	before := time.Now().UTC().Truncate(time.Microsecond)
 	for batch := 0; batch < 10; batch++ {
+		sites := s.projects.FeatureSites(project, projectcontract.FeatureFunnel)
+		if len(sites) == 0 {
+			return nil
+		}
 		var rows []model.Run
 		err := rls.InProjectScope(ctx, s.db, project, func(tx *gorm.DB) error {
 			var e error
-			rows, e = s.model.ReconcileCandidates(tx.Statement.Context, project, before)
+			rows, e = s.model.ReconcileCandidates(tx.Statement.Context, project, sites, before)
 			return e
 		})
 		if err != nil {
@@ -663,6 +670,9 @@ func (s *Service) Reconcile(ctx context.Context, project string) error {
 		}
 		err = rls.InProjectScope(ctx, s.db, project, func(tx *gorm.DB) error {
 			for _, candidate := range rows {
+				if !s.projects.Features(project, candidate.SiteID).Has(projectcontract.FeatureFunnel) {
+					continue
+				}
 				run, e := s.model.RunTx(tx, project, candidate.ID)
 				if e != nil {
 					return e

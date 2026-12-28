@@ -2,6 +2,7 @@ package orderservice
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -144,6 +145,9 @@ func (s *Service) SaveDiscountRule(ctx context.Context, in *orderdto.DiscountRul
 	}
 	for _, a := range in.Actions {
 		kind := strings.TrimSpace(a.Kind)
+		if kind == "bogo" && !s.enabledFeatures(projectID, "").Has(projectcontract.FeatureBogo) {
+			return orderenums.Err(orderenums.ErrActionDenied)
+		}
 		if !validDiscountAction(discountActions[kind], a) {
 			return orderenums.Err(orderenums.ErrInvalidParam)
 		}
@@ -224,7 +228,11 @@ func (s *Service) QuoteDiscountRules(ctx context.Context, req *orderdto.Discount
 	if err != nil {
 		return nil, err
 	}
-	applied, err := s.evaluateDiscountRules(ctx, req.ProjectID, cr, items, subtotal, req.UserID, now)
+	rules, err := s.listDiscountRulesCached(ctx, req.ProjectID, cr.SourceSiteID)
+	if err != nil {
+		return nil, err
+	}
+	applied, err := s.evaluateDiscountRules(ctx, req.ProjectID, cr, rules, items, subtotal, req.UserID, now)
 	if err != nil {
 		return nil, err
 	}
@@ -273,11 +281,15 @@ func (s *Service) BuildDiscountRuleDrawer(ctx context.Context, projectID, editID
 	if projectID == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
+	bogoEnabled := s.enabledFeatures(projectID, "").Has(projectcontract.FeatureBogo)
 	view := &orderdto.DiscountRuleDrawerResp{
 		ProjectID:    projectID,
 		BaseCurrency: orderCurrency(),
 		CondOptions:  discountCondOptions(),
 		ActOptions:   discountActOptions(),
+	}
+	if !bogoEnabled {
+		view.ActOptions = slices.DeleteFunc(view.ActOptions, func(o orderdto.DiscountOptionResp) bool { return o.Value == "bogo" })
 	}
 	if editID != "" {
 		rules, err := s.ListDiscountRules(ctx, projectID)
@@ -307,6 +319,9 @@ func (s *Service) BuildDiscountRuleDrawer(ctx context.Context, projectID, editID
 			}
 			row := orderdto.DiscountActRowResp{Kind: a.Kind, Unknown: a.Option.Value == "", Value: valText}
 			if a.Kind == "bogo" {
+				if !bogoEnabled {
+					return nil, orderenums.Err(orderenums.ErrInvalidParam)
+				}
 				row.BuyQty = strconv.FormatInt(a.BuyQty, 10)
 				row.GetQty = strconv.FormatInt(a.GetQty, 10)
 				row.GetPct = strconv.FormatInt(a.GetPct, 10)

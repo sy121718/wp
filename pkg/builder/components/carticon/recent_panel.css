@@ -1,0 +1,6 @@
+& .sky-recent { display: grid; gap: 8px; margin: 14px 0; padding: 14px; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: var(--sky-radius-lg, 8px); }
+& .sky-recent :is(p, ol) { margin: 0; padding: 0; }
+& .sky-recent li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; }
+& .sky-recent a { overflow-wrap: anywhere; }
+& .sky-recent span { flex-shrink: 0; }
+& .sky-recent button { justify-self: start; }

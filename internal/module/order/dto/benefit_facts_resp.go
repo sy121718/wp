@@ -4,6 +4,7 @@ import "time"
 
 // BenefitOrderFact 是订单本域事务冻结的权益依据，认证用户与按邮箱关联的客户明确分开。
 type BenefitOrderFact struct {
+	ConsumerMask        int64
 	OrderID             uint64
 	ProjectID           string
 	SourceSiteID        string

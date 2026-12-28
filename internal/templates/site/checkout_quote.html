@@ -1,3 +1,4 @@
+{{import "components/shipping_progress.html"}}
 <section data-checkout-quote :data-quote-total=".Total" :data-quote-expires-unix=".ExpiresUnix" :data-quote-currency=".Currency" :data-checkout-quote-token=".QuoteToken" class="stack" aria-live="polite">
     <h3 t="crtQuoteHeading">本次应付试算</h3>
     <dl>
@@ -11,6 +12,7 @@
         <dt>{{if .PricesIncludeTax}}<span t="taxInclAmount">其中已含税额</span>{{else}}<span t="taxAddedAmount">另加税额</span>{{end}}</dt><dd>{{money(.TaxTotal,currencyPrefix(.Currency))}}</dd>
         <dt t="crtQuoteTotal">本次应付</dt><dd><strong>{{money(.Total,currencyPrefix(.Currency))}}</strong> <span>{{.Currency}}</span></dd>
     </dl>
+    {{if .ShippingProgress}}{{yield shippingProgress(progress=.ShippingProgress,currency=.Currency)}}{{end}}
     <p t="crtQuoteScope">本次试算不会创建订单或发起支付。提交时将重新核对价格、优惠和配送条件。</p>
     <p>{{t("crtQuoteUntil","此报价有效至 {time}。",map("time",dateTime(.ExpiresAt)))}}</p>
 </section>

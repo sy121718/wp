@@ -185,11 +185,12 @@ type OrderDetailResp struct {
 }
 
 type OrderListResp struct {
-	Pagination pagination.Page `json:"-"`
-	List       []*OrderResp    `json:"list"`
-	Total      int64           `json:"total"`
-	Page       int             `json:"page,omitempty"`
-	Limit      int             `json:"limit,omitempty"`
+	TrackingEnabled bool            `json:"-"`
+	Pagination      pagination.Page `json:"-"`
+	List            []*OrderResp    `json:"list"`
+	Total           int64           `json:"total"`
+	Page            int             `json:"page,omitempty"`
+	Limit           int             `json:"limit,omitempty"`
 
 	// From / To 是生效后的下单日区间（含首尾）；空串表示没有时间筛选。
 	From string `json:"from"`
@@ -232,11 +233,12 @@ type CouponResp struct {
 }
 
 type CouponListResp struct {
-	Pagination pagination.Page `json:"-"`
-	List       []*CouponResp   `json:"list"`
-	Total      int64           `json:"total"`
-	Page       int             `json:"page,omitempty"`
-	Limit      int             `json:"limit,omitempty"`
+	BatchEnabled, TaxEnabled bool            `json:"-"`
+	Pagination               pagination.Page `json:"-"`
+	List                     []*CouponResp   `json:"list"`
+	Total                    int64           `json:"total"`
+	Page                     int             `json:"page,omitempty"`
+	Limit                    int             `json:"limit,omitempty"`
 }
 
 type CouponValidateResp struct {

@@ -2,6 +2,7 @@ package orderservice
 
 import (
 	"context"
+	projectcontract "go_wp/internal/module/project/contract"
 	"slices"
 	"strconv"
 	"strings"
@@ -88,6 +89,15 @@ func (s *Service) OrderDetailBlocks(ctx context.Context, projectID string, order
 		return nil, perr
 	}
 	out.Packages = packages
+	if s.enabledFeatures(pid, ptrString(head.SourceSiteID)).Has(projectcontract.FeatureTracking) {
+		history, err := s.orders.TrackingHistory(ctx, pid, orderID)
+		if err != nil {
+			return nil, err
+		}
+		for _, e := range history {
+			out.Tracking = append(out.Tracking, orderdto.TrackingEvent{TrackingNo: e.TrackingNo, CarrierName: e.CarrierName, OccurredAt: e.OccurredAt.UTC(), Status: e.Status, Location: e.Location, Detail: e.Detail})
+		}
+	}
 	if !out.Frozen && slices.Contains(shippingWorkbenchStatuses, head.Status) {
 		remaining, err := s.DispatchItems(ctx, pid, orderID)
 		if err != nil {

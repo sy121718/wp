@@ -2,6 +2,7 @@ package cartservice
 
 import (
 	"context"
+	giftcardcontract "go_wp/internal/module/giftcard/contract"
 	"net/url"
 	"strings"
 	"time"
@@ -110,6 +111,10 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 	if expected == nil {
 		return nil, cartenums.Err(cartenums.ErrInternal)
 	}
+	isCard := strings.HasPrefix(createReq.PaymentMethod, giftcardcontract.MethodPrefix)
+	if isCard && (req.UserID == nil || *req.UserID == 0 || createReq.RequestID == "" || req.QuoteToken == "") {
+		return nil, cartenums.Err(cartenums.ErrQuoteChanged)
+	}
 	if expected.ExistingOrderID == 0 && req.QuoteToken != "" {
 		if err := s.verifyCheckoutQuoteToken(req, createReq.SourceSiteID, expected); err != nil {
 			return nil, err
@@ -135,6 +140,11 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 		AccountMailed: created.AccountMailed,
 	}
 
+	if isCard {
+		res.Paid = true
+		res.Cookie = s.emptyCookie()
+		return res, nil
+	}
 	if created.Total == 0 {
 		paid, perr := s.orders.PayOrder(ctx, &ordercontract.PayOrderReq{
 			OrderID:            created.ID,

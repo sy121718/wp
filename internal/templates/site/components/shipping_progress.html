@@ -1,0 +1,12 @@
+{{block shippingProgress(progress, currency)}}
+<section data-shipping-progress role="status">
+    {{if progress.Eligible}}
+    <strong t="shipMet">当前商品已享免邮</strong>
+    {{else}}
+    <strong>{{t("shipBalance","距免邮还差 {amount}",map("amount",money(progress.Remaining,currencyPrefix(currency))))}}</strong>
+    <progress value="{{progress.Net}}" max="{{progress.Threshold}}" t:aria-label="shipProgress|免邮进度"></progress>
+    <span>{{t("shipThreshold","优惠后商品金额满 {amount} 免邮。",map("amount",money(progress.Threshold,currencyPrefix(currency))))}}</span>
+    {{end}}
+    <small t="shipFinal">配送费用以结算时的优惠和报价为准。</small>
+</section>
+{{end}}

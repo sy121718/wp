@@ -344,6 +344,9 @@ func (s *Service) BundleItems(ctx context.Context, projectID, bundleProductID st
 	if err != nil {
 		return nil, err
 	}
+	if !s.purchaseReads(pid, "").Bundles {
+		return nil, productenums.Err(productenums.ErrInvalidParam)
+	}
 	rows, lerr := s.m.ListBundleItems(ctx, pid, bundleProductID)
 	if lerr != nil {
 		return nil, lerr
@@ -431,7 +434,7 @@ func (s *Service) SaveBundleSelection(ctx context.Context, f *productdto.SaveBun
 
 // SaveBundleConfig 将整体定价和展示配置写入商品。
 func (s *Service) SaveBundleConfig(ctx context.Context, f *productdto.BundleConfigFormReq) error {
-	if f == nil {
+	if f == nil || !s.purchaseReads(f.ProjectID, "").Bundles {
 		return productenums.Err(productenums.ErrInvalidParam)
 	}
 	values := make([]int, 3)
@@ -486,6 +489,9 @@ func (s *Service) SaveBundleItems(ctx context.Context, req *productdto.SaveBundl
 	pid, err := s.resolveProjectID(ctx, req.ProjectID)
 	if err != nil {
 		return err
+	}
+	if !s.purchaseReads(pid, "").Bundles {
+		return productenums.Err(productenums.ErrInvalidParam)
 	}
 	bundle, gerr := s.m.Get(ctx, req.ProductID, pid)
 	if gerr != nil {
@@ -626,6 +632,9 @@ func (s *Service) BundleCandidates(ctx context.Context, projectID, excludeProduc
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
+	}
+	if !s.purchaseReads(pid, "").Bundles {
+		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
 	rows, lerr := s.m.List(ctx, productmodel.ProductListFilter{ProjectID: pid}, maxBundleCandidates, 0)
 	if lerr != nil {

@@ -1,0 +1,33 @@
+<div class="sky-orders-lines">
+    <section x-if=".Tracking" data-order-tracking>
+        <h4 t="trkEvent">物流轨迹</h4>
+        <p x-if="len(.Events) == 0" class="sky-orders-muted" t="olNoTracking">暂时没有物流更新。</p>
+        <ol x-if="len(.Events) > 0" class="sky-orders-history">
+            <li x-for="event in .Events">
+                <strong>
+                    <template x-switch="event.Status">
+                        <template x-case="picked_up" t="trkPicked">已揽收</template>
+                        <template x-case="in_transit" t="trkTransit">运输中</template>
+                        <template x-case="out_for_delivery" t="trkLastMile">派送中</template>
+                        <template x-case="delivered" t="trkDelivered">已签收</template>
+                        <template x-case="exception" t="trkException">物流异常</template>
+                        <template x-case="returned" t="trkReturned">退回寄件人</template>
+                    </template>
+                </strong>
+                <time>{{siteDateTime(event.OccurredAt)}}</time>
+                <span x-if="event.Location">{{event.Location}}</span>
+                <div class="sky-orders-muted">{{event.CarrierName}} <code>{{event.TrackingNo}}</code></div>
+            </li>
+        </ol>
+    </section>
+    <div x-if=".CanReorder" class="sky-orders-line" data-site-cart :data-project-id=".ProjectID">
+        <div class="sky-orders-muted" t="olReorderHint">按当前价格补足原单购买数量。保留购物车已有商品，不重复添加，不含赠品和补发件。</div>
+        <form method="post" action="/api/site/cart/ui/reorder" data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML" data-cart-operation="reorder">
+            <input type="hidden" name="projectId" :value=".ProjectID">
+            <input type="hidden" name="orderId" :value=".OrderID">
+            <button type="submit" class="sky-orders-button btn btn-primary" t="olReorder">再次购买</button>
+            <div data-write-status role="status" aria-live="polite" hidden></div>
+            <div data-write-result data-cart-result aria-live="polite"></div>
+        </form>
+    </div>
+</div>

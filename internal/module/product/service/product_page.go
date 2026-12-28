@@ -200,7 +200,7 @@ func (s *Service) ProductEditPageResp(ctx context.Context, projectID, productID 
 	if facts.Attributes, err = s.CatalogAttributes(ctx, projectID); err != nil {
 		return nil, err
 	}
-	if product.ProductType == "bundle" {
+	if product.ProductType == "bundle" && s.purchaseReads(projectID, "").Bundles {
 		if facts.BundleItems, err = s.BundleItems(ctx, projectID, product.ID); err != nil {
 			return nil, err
 		}
@@ -608,7 +608,8 @@ func (s *Service) ResolveCatalogScope(ctx context.Context, projectID string) (*p
 			return nil, productenums.Err(productenums.ErrInvalidParam)
 		}
 	}
-	return &productcontract.CatalogScope{Projects: projects, ProjectID: projectID}, nil
+	reads := s.purchaseReads(projectID, "")
+	return &productcontract.CatalogScope{PricingEnabled: reads.Pricing, BundleEnabled: reads.Bundles, Projects: projects, ProjectID: projectID}, nil
 }
 
 func (s *Service) CatalogBrands(ctx context.Context, projectID string) ([]*productdto.BrandResp, error) {

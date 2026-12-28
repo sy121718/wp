@@ -14,6 +14,7 @@ CREATE TABLE public.orders (
     id bigint NOT NULL,
     project_id uuid NOT NULL,
     source_site_id uuid,
+    has_benefit_fact boolean,
     source_domain text DEFAULT ''::text NOT NULL,
     order_no character varying(40) NOT NULL,
     status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
@@ -96,6 +97,8 @@ ALTER TABLE ONLY public.orders FORCE ROW LEVEL SECURITY;
 ALTER SEQUENCE public.orders_id_seq OWNED BY public.orders.id;
 
 ALTER TABLE ONLY public.orders ALTER COLUMN id SET DEFAULT nextval('public.orders_id_seq'::regclass);
+
+CREATE UNIQUE INDEX uq_orders_project_id ON public.orders(project_id, id);
 
 CREATE UNIQUE INDEX uk_orders_request_id ON public.orders USING btree (request_id) WHERE ((request_id)::text <> ''::text);
 

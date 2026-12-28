@@ -13,3 +13,13 @@ type VisitorOrderDetailReq struct {
 	ProjectID string `json:"projectId" form:"projectId" binding:"required,uuid"`
 	UserID    uint64 `json:"-" form:"-"`
 }
+
+type VisitorOrderToolsReq struct {
+	ProjectID string `form:"projectId" binding:"required,uuid"`
+	OrderID   uint64 `form:"orderId" binding:"required"`
+	Tracking  bool   `form:"tracking"`
+	Reorder   bool   `form:"reorder"`
+	SiteID    string `form:"-" json:"-"`
+	SalesMode string `form:"-" json:"-"`
+	UserID    uint64 `form:"-" json:"-"`
+}

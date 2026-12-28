@@ -321,6 +321,8 @@ func RegisterProductSources(entities core.EntitySourceRegistry, collections core
 
 // ProductDeps 是 product 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type ProductDeps struct {
+	Features projectcontract.FeatureReader
+
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
 	Sites    projectcontract.SiteReader
@@ -374,6 +376,7 @@ type ProductModule struct {
 // NewProductModule 构造 product 服务；晚接端口由 Link 在依赖就位后接入。
 func NewProductModule(d ProductDeps) *ProductModule {
 	svc := productservice.NewService(d.Platform.DB, d.Projects, d.MasterData, d.Translator)
+	svc.Link(productservice.ProductLinkDeps{Features: d.Features})
 	m := &ProductModule{
 		Service:          svc,
 		platform:         d.Platform,

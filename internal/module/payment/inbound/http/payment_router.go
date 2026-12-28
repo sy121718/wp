@@ -2,6 +2,7 @@ package paymenthttp
 
 import (
 	"go_wp/config"
+	giftcardcontract "go_wp/internal/module/giftcard/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	"go_wp/internal/module/payment/outbound/drivers"
 	"go_wp/internal/module/payment/service"
@@ -14,6 +15,7 @@ import (
 
 // PaymentDeps 定义支付模块的装配依赖。
 type PaymentDeps struct {
+	GiftCards        giftcardcontract.Reader
 	Platform         *platform.Platform
 	Projects         projectcontract.ProjectReader
 	CipherSecret     string
@@ -39,7 +41,7 @@ func NewPaymentModule(d PaymentDeps) *PaymentModule {
 // Setup 挂载公开支付入口与后台运营页面。
 func (m *PaymentModule) Setup() {
 	p := m.Deps.Platform
-	h := &paymentHandle{service: m.Service, projects: m.Deps.Projects}
+	h := &paymentHandle{giftCards: m.Deps.GiftCards, service: m.Service, projects: m.Deps.Projects}
 	limit := mw.RequestRateLimitMiddleware(90, time.Minute)
 	g := p.Router.Group("/api/site").Scene("payment")
 	checkout := g.Group("", web.NoStore)

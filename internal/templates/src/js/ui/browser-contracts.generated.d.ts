@@ -7,6 +7,7 @@ export interface JSONResponse {
 }
 
 export interface CartSnapshot {
+    shippingProgress?: ShippingProgress;
     couponName: string;
     automaticCoupon: boolean;
     couponDiscount: number;
@@ -465,6 +466,13 @@ export interface AttachmentResp {
     generation: number;
     duplicate?: boolean;
     variants?: Array<MediaVariantResp>;
+}
+
+export interface ShippingProgress {
+    net: number;
+    threshold: number;
+    remaining: number;
+    eligible: boolean;
 }
 
 export interface CartItem {
@@ -1062,7 +1070,7 @@ declare global {
         "GET /api/presentation/list": { method: "GET"; path: "/api/presentation/list"; encoding: "query"; input: { lang?: string; actionTargetsOnly?: "true" | "false"; entityType?: string; projectId?: string; siteId?: string; }; data: Array<InstanceResp | null> | null };
         "GET /api/product/category/parents": { method: "GET"; path: "/api/product/category/parents"; encoding: "query"; input: { projectId?: string; project?: string; keyword?: string; variation?: string; page?: `${bigint}`; size?: `${bigint}`; }; data: Array<CategoryResp | null> | null };
         "GET /api/product/tag/products": { method: "GET"; path: "/api/product/tag/products"; encoding: "query"; input: { id: string; projectId?: string; page?: `${bigint}`; size?: `${bigint}`; }; data: TagProductsListResp | null };
-        "GET /api/site/checkout/payment-methods": { method: "GET"; path: "/api/site/checkout/payment-methods"; encoding: "query"; input: { project: string; currency: string; amount?: `${bigint}`; country?: string; }; data: Array<AvailableChannel> | null };
+        "GET /api/site/checkout/payment-methods": { method: "GET"; path: "/api/site/checkout/payment-methods"; encoding: "query"; input: { giftCard?: "true" | "false"; project: string; currency: string; amount?: `${bigint}`; country?: string; }; data: Array<AvailableChannel> | null };
         "GET /api/site/product/catalog": { method: "GET"; path: "/api/site/product/catalog"; encoding: "query"; input: { q?: string; lang?: string; filter?: string; sort?: string; page?: `${bigint}`; pageSize?: `${bigint}`; }; data: PublicCatalogResp | null };
         "GET /api/site/product/options": { method: "GET"; path: "/api/site/product/options"; encoding: "query"; input: { productId: string; lang?: string; }; data: PublicProductOptionsResp | null };
         "POST /api/block/clone": { method: "POST"; path: "/api/block/clone"; encoding: "json"; input: import('./application-json.generated.d.ts').CloneReq; data: CloneResp | null };

@@ -37,13 +37,15 @@ type CartSetQuantityReq struct {
 }
 
 type CartViewReq struct {
-	ProjectID  string  `json:"projectId" form:"projectId" binding:"required,uuid"`
-	Cookie     string  `json:"-" form:"-"`
-	VisitorKey string  `json:"-" form:"-"`
-	UserID     *uint64 `json:"-" form:"-"`
+	ShippingProgress bool    `json:"shippingProgress,omitempty" form:"shippingProgress"`
+	ProjectID        string  `json:"projectId" form:"projectId" binding:"required,uuid"`
+	Cookie           string  `json:"-" form:"-"`
+	VisitorKey       string  `json:"-" form:"-"`
+	UserID           *uint64 `json:"-" form:"-"`
 }
 
 type CartCheckoutReq struct {
+	ShippingProgress    bool   `json:"shippingProgress,omitempty" form:"shippingProgress"`
 	AcquisitionID       string `json:"-" form:"-"`
 	AcquisitionActorKey string `json:"-" form:"-"`
 	CheckoutActorKey    string `json:"-" form:"-"`
@@ -96,4 +98,12 @@ type CheckoutFormReq struct {
 	BillDistrict string `form:"billDistrict"`
 	BillAddress  string `form:"billAddress"`
 	BillZip      string `form:"billZip"`
+}
+
+type ReorderReq struct {
+	ProjectID  string  `form:"projectId" binding:"required,uuid"`
+	OrderID    uint64  `form:"orderId" binding:"required"`
+	Cookie     string  `form:"-" json:"-"`
+	VisitorKey string  `form:"-" json:"-"`
+	UserID     *uint64 `form:"-" json:"-"`
 }

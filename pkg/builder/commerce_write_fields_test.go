@@ -5,8 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
-	commerceport "go_wp/internal/builder/commerceport"
-	"go_wp/pkg/web/webtest"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -21,13 +19,16 @@ import (
 
 	"golang.org/x/net/html"
 
+	"go_wp/internal/builder/commerceport"
 	"go_wp/internal/builder/extensions/checkoutform"
 	cartdto "go_wp/internal/module/cart/dto"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web/webtest"
 )
 
 // TestPublishedCommerceWriteFields 把本次发布产物实际能发出的原生字段交给字段扫描器；不请求数据库或业务服务器。
@@ -41,8 +42,11 @@ func TestPublishedCommerceWriteFields(t *testing.T) {
 			if kind == "checkout" {
 				owner, dto, nodes = "checkoutform", reflect.TypeFor[cartdto.CheckoutFormReq](), nil
 				for _, id := range []string{"all", "required", "default"} {
-					props := checkoutform.Props{CollectBilling: id == "all"}
+					props := checkoutform.Props{CollectBilling: id == "all", ShowShippingProgress: id == "all"}
 					want := []string{"projectId", "locale", "requestId", "couponCode", "quoteToken", "cancelUrl", "paymentMethod", "paymentSession", "paymentToken", "returnUrl"}
+					if props.ShowShippingProgress {
+						want = append(want, "shippingProgress")
+					}
 					for _, field := range ordercontract.CheckoutFormFields() {
 						if id == "required" && !field.Required || id == "default" && (!field.DefaultOn || field.Group == ordercontract.CheckoutGroupBilling) {
 							continue
@@ -61,7 +65,7 @@ func TestPublishedCommerceWriteFields(t *testing.T) {
 					nodes = append(nodes, probeNode(id, "core.checkoutForm", string(raw)))
 				}
 			}
-			compiled := crosscheckCompile(t, crosscheckSet(t), nodes, WithCompileMode(CompileModePublish), WithProjectID(project), WithLanguage("zh-CN"), WithUISources(realUISources(t)), WithRenderAttachment(commerceport.CheckoutOption(checkoutCountries())))
+			compiled := crosscheckCompile(t, crosscheckSet(t), nodes, WithCompileMode(CompileModePublish), WithProjectID(project), WithLanguage("zh-CN"), WithUISources(realUISources(t)), WithRenderAttachment(commerceport.CheckoutOption(checkoutCountries())), WithRenderAttachment(commerceport.FeatureOption(projectcontract.FeatureShippingProgress)))
 			samples := browserWriteFields(t, renderOrFatal(t, compiled))
 			if len(samples) != 3 {
 				t.Fatalf("%s 缺少就绪态或作者选项的样本：%v", kind, samples)
@@ -98,6 +102,9 @@ func TestPublishedCommerceWriteFields(t *testing.T) {
 					req, err := binding.Form[cartdto.CheckoutFormReq](c)
 					if err != nil || req.ProjectID != project || req.RequestID == "" {
 						t.Fatalf("结算实例 %s 真实 binder 拒绝或缺少定位头：%v", id, err)
+					}
+					if req.ShippingProgress != (id == "all") {
+						t.Fatalf("结算实例 %s 免邮进度未按组件选择绑定", id)
 					}
 					if id == "all" {
 						if req.Country != "US" || req.BillCountry != "JP" || req.ShipName != "样本-shipName" || req.BillName != "样本-billName" || req.Remark != "样本-remark" {

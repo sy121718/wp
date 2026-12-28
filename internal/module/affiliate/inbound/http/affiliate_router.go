@@ -47,11 +47,7 @@ func (m *AffiliateModule) Tasks() []lifecycle.BackgroundTask {
 	return []lifecycle.BackgroundTask{{Name: "affiliate.orders", Start: func(ctx context.Context) func() {
 
 		return lifecycle.PeriodicTask{Interval: 15 * time.Second, Timeout: time.Minute, Round: func(ctx context.Context) {
-			projects, err := m.deps.Projects.ListProjectIDs(ctx)
-			if err != nil {
-				logger.Scene("affiliate").Error(err, "读取权益同步工程失败")
-				return
-			}
+			projects := m.deps.Projects.FeatureProjects(projectcontract.FeatureAffiliate)
 			for _, project := range projects {
 				err := m.Service.SyncPending(ctx, project)
 				if err != nil {

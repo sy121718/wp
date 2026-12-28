@@ -32,11 +32,15 @@ const (
 )
 
 const (
+	ErrReorder               = "ErrOrdReorder"
 	ErrTaxRule               = "ErrTaxRule"
 	ErrTaxMode               = "ErrTaxMode"
 	ErrTaxRegion             = "ErrTaxRegion"
 	ErrTaxFrozen             = "ErrTaxFrozen"
 	ErrCouponBatch           = "ErrCpnBatch"
+	ErrTrackingCSV           = "ErrTrackingCSV"
+	ErrTrackingSize          = "ErrTrackSize"
+	ErrTrackingStale         = "ErrTrackStale"
 	ErrDiscountFrozen        = "ErrDiscFrozen"
 	ErrCouponEligibility     = "ErrCpnEligible"
 	ErrCouponContext         = "ErrCpnContext"
@@ -151,18 +155,18 @@ const ErrOriginalRefundFailed = "payRefundFailed"
 func Err(key string) error {
 	err := facing.New(key)
 	switch key {
-	case ErrTaxRule, ErrTaxMode, ErrTaxRegion, ErrCouponBatch, ErrCouponEligibility, ErrCouponContext:
+	case ErrTrackingCSV, ErrTaxRule, ErrTaxMode, ErrTaxRegion, ErrCouponBatch, ErrCouponEligibility, ErrCouponContext:
 		return facing.WithStatus(err, http.StatusUnprocessableEntity)
 	case ErrInvalidParam, BulkCancelReasonRequired, BulkReturnRejectReasonRequired,
 		ErrImportFile, ErrImportType, ErrImportRead, ErrImportEmpty, ErrImportRows, ErrImportMode:
 		return facing.WithStatus(err, http.StatusBadRequest)
-	case ErrImportSize:
+	case ErrImportSize, ErrTrackingSize:
 		return facing.WithStatus(err, http.StatusRequestEntityTooLarge)
 	case ErrImportVariant, ErrImportPrice, ErrImportContact:
 		return facing.WithStatus(err, http.StatusUnprocessableEntity)
 	case ErrActionDenied:
 		return facing.WithStatus(err, http.StatusForbidden)
-	case ErrTaxFrozen, ErrDiscountFrozen, ErrPurchaseChanged, ErrBulkRejected, ErrOriginalRefundPending, ErrReturnRequestConflict, ErrOrderFrozen, ErrStatusTransition:
+	case ErrReorder, ErrTrackingStale, ErrTaxFrozen, ErrDiscountFrozen, ErrPurchaseChanged, ErrBulkRejected, ErrOriginalRefundPending, ErrReturnRequestConflict, ErrOrderFrozen, ErrStatusTransition:
 		return facing.WithStatus(err, http.StatusConflict)
 	case ErrOriginalRefundFailed:
 		return facing.WithStatus(err, http.StatusBadGateway)
@@ -173,13 +177,13 @@ func Err(key string) error {
 }
 
 var UserFacingMessages = []string{
-	MsgCreateSuccess, MsgStatusChanged, MsgCancelled, MsgRefunded, MsgPaid,
+	ErrTrackingSize, ErrTrackingCSV, ErrTrackingStale, MsgCreateSuccess, MsgStatusChanged, MsgCancelled, MsgRefunded, MsgPaid,
 	ErrTaxRule, ErrTaxMode, ErrTaxRegion, ErrTaxFrozen, ErrCouponBatch, ErrDiscountFrozen, ErrCouponEligibility, ErrCouponContext, ErrPurchaseChanged, ErrInvalidParam, ErrProjectRequired, ErrItemsRequired, ErrItemLimitExceeded,
 	ErrQuantityInvalid, ErrCustomerEmailRequired, ErrCustomerEmailInvalid,
 	ErrOrderNoInvalid, ErrStatusInvalid,
 
 	ErrCurrencyUnknown,
-	ErrOrderNotFound, ErrOrderNoTaken, ErrOrderHasNoItems, ErrOrderFrozen,
+	ErrReorder, ErrOrderNotFound, ErrOrderNoTaken, ErrOrderHasNoItems, ErrOrderFrozen,
 	ErrStatusTransition, ErrOrderNotCancellable, ErrOrderNotRefundable,
 	ErrAlreadyCancelled, ErrAlreadyRefunded, ErrCancelReasonRequired,
 	ErrPaymentMethodRequired, ErrPaymentChannelFailed,

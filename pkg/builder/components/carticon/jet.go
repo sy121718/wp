@@ -5,9 +5,16 @@ import (
 	"strings"
 
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/builder/optional"
 )
 
 type View struct {
+	ShowRecentlyViewed   bool
+	RecentVariants       []string
+	ShowShippingProgress bool
+	ShowWishlist         bool
+	ShowCompare          bool
+
 	Lang              string
 	ProjectID         string
 	CheckoutAction    core.ResolvedAction
@@ -79,6 +86,14 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if !v.Summary {
 		attrs = append(attrs, "data-write-host", "data-write-status")
 	}
+	if v.ShowRecentlyViewed {
+		attrs = append(attrs, "data-recent-form", "data-write", "data-write-sync", "data-write-session", "data-write-target", "data-write-swap", "data-write-result", "data-write-status")
+		classes = append(classes, "btn", "btn-ghost", "btn-sm")
+	}
+	if v.ShowWishlist || v.ShowCompare {
+		attrs = append(attrs, "data-saved-panel")
+		classes = append(classes, "btn", "btn-ghost", "btn-sm")
+	}
 	if !v.Summary && v.HasCheckoutAction {
 		classes = append(classes, "btn", "btn-primary")
 		if v.CheckoutAction.URL == "" {
@@ -102,11 +117,25 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 	}
+	allowed := optional.Of(ctx)
+	p.ShowShippingProgress = p.ShowShippingProgress && allowed.ShippingProgress
+	p.ShowRecentlyViewed = p.ShowRecentlyViewed && allowed.RecentlyViewed
+	p.ShowWishlist = p.ShowWishlist && allowed.Wishlist
+	p.ShowCompare = p.ShowCompare && allowed.Compare
+	if effectiveMode(&p) == ModeSummary {
+		p.ShowRecentlyViewed = false
+		p.ShowWishlist, p.ShowCompare = false, false
+	}
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view := BuildView(&p, ctx.ProjectID, ctx.Lang)
 	if err := view.ResolveActions(node, ctx); err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
+	view.ShowShippingProgress = p.ShowShippingProgress
+	view.ShowRecentlyViewed = p.ShowRecentlyViewed
+
+	view.ShowWishlist = p.ShowWishlist
+	view.ShowCompare = p.ShowCompare
 	core.DeclareViewFeatures(&view, ctx)
 	return &core.NodeView{
 		Type:     Type,

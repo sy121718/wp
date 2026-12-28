@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -50,6 +51,9 @@ type cartModuleSettingsPayload struct {
 
 // GetCartSettings 从 projects.settings.modules.cart 读购物车/弃购设置；未配置或无端口时回落默认值（开启追踪、60 分钟判定）。
 func (s *Service) GetCartSettings(ctx context.Context, projectID string) (*cartdto.CartSettingsResp, error) {
+	if !s.recoveryEnabled(projectID, "") {
+		return &cartdto.CartSettingsResp{AbandonAfterMinutes: defaultAbandonAfterMinutes}, nil
+	}
 	out := &cartdto.CartSettingsResp{
 		TrackingEnabled: true, AbandonAfterMinutes: defaultAbandonAfterMinutes,
 		RecoveryCouponType: "fixed", RecoveryCouponExpireDays: 7,
@@ -115,7 +119,7 @@ func (s *Service) listAbandonedCarts(ctx context.Context, projectID, status stri
 	default:
 		status = ""
 	}
-	rows, total, err := s.snapshots.ListSnapshots(ctx, projectID, status, cutoff, pagination.ByPage(page, limit))
+	rows, total, err := s.snapshots.ListSnapshots(ctx, projectID, s.recoverySites(projectID), status, cutoff, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, err
 	}
@@ -180,6 +184,9 @@ func buildAbandonedCartRow(r *cartmodel.SnapshotEntity, settings *cartdto.CartSe
 
 // SaveCartSettings 保存购物车/弃购设置到 projects.settings.modules.cart 并写设置审计。
 func (s *Service) SaveCartSettings(ctx context.Context, projectID string, in *cartdto.CartSettingsResp, operatorID, operatorName string) error {
+	if !s.recoveryEnabled(projectID, "") {
+		return cartenums.Err(cartenums.ErrRecoveryOff)
+	}
 	if s == nil || s.moduleSettings == nil {
 		return cartenums.Err(cartenums.ErrInvalidParam)
 	}
@@ -288,7 +295,7 @@ func (s *Service) CreateRecoveryCoupon(ctx context.Context, projectID, snapshotI
 		return "", cartenums.Err(cartenums.ErrRecoveryOff)
 	}
 	snap, gerr := s.snapshots.GetSnapshot(ctx, projectID, snapshotID)
-	if gerr != nil || snap == nil {
+	if gerr != nil || snap == nil || !s.recoveryEnabled(projectID, snap.SiteID) {
 		return "", cartenums.Err(cartenums.ErrInvalidParam)
 	}
 	return s.createRecoveryCouponFor(ctx, projectID, snap, st, operatorID, operatorName)
@@ -417,7 +424,7 @@ func (s *Service) sendRecoveryEmailWithOperator(ctx context.Context, projectID, 
 		return cartenums.Err(cartenums.ErrRecoveryOff)
 	}
 	snap, gerr := s.snapshots.GetSnapshot(ctx, projectID, snapshotID)
-	if gerr != nil || snap == nil {
+	if gerr != nil || snap == nil || !s.recoveryEnabled(projectID, snap.SiteID) {
 		return cartenums.Err(cartenums.ErrInvalidParam)
 	}
 	return s.sendRecoveryEmailFor(ctx, projectID, snap, st, operatorID, operatorName, siteName)
@@ -434,7 +441,11 @@ func (s *Service) AbandonedCartsPageData(ctx context.Context, projects []project
 	if q != nil {
 		status, page, rawProject = q.Status, q.Page, q.Project
 	}
+	projects = slices.DeleteFunc(slices.Clone(projects), func(p projectcontract.ProjectResp) bool { return !s.recoveryEnabled(p.ID, "") })
 	selected := projectcontract.PickSelected(rawProject, projects)
+	if !s.recoveryEnabled(selected, "") {
+		return nil, cartenums.Err(cartenums.ErrRecoveryOff)
+	}
 	settings, serr := s.GetCartSettings(ctx, selected)
 	if serr != nil {
 		return nil, serr
@@ -446,7 +457,7 @@ func (s *Service) AbandonedCartsPageData(ctx context.Context, projects []project
 	}
 	stats := map[string]int64{"active": 0, "abandoned": 0, "completed": 0}
 	if s != nil && s.snapshots != nil && selected != "" {
-		if counts, cerr := s.snapshots.CountSnapshotsByStatus(ctx, selected, cutoff); cerr == nil && counts != nil {
+		if counts, cerr := s.snapshots.CountSnapshotsByStatus(ctx, selected, s.recoverySites(selected), cutoff); cerr == nil && counts != nil {
 			stats = counts
 		}
 	}
@@ -541,7 +552,7 @@ func (s *Service) AddRecoveryNote(ctx context.Context, req *cartdto.CartRecovery
 		return cartenums.Err(cartenums.ErrInvalidParam)
 	}
 	snap, err := s.snapshots.GetSnapshot(ctx, projectID, snapshotID)
-	if err != nil || snap == nil {
+	if err != nil || snap == nil || !s.recoveryEnabled(projectID, snap.SiteID) {
 		return cartenums.Err(cartenums.ErrInvalidParam)
 	}
 	now := time.Now().UTC()
@@ -578,7 +589,7 @@ func (s *Service) RecoveryLogsDrawerData(ctx context.Context, projectID, snapsho
 		return nil, cartenums.Err(cartenums.ErrInvalidParam)
 	}
 	snap, err := s.snapshots.GetSnapshot(ctx, projectID, snapshotID)
-	if err != nil || snap == nil {
+	if err != nil || snap == nil || !s.recoveryEnabled(projectID, snap.SiteID) {
 		return nil, cartenums.Err(cartenums.ErrInvalidParam)
 	}
 	settings, serr := s.GetCartSettings(ctx, projectID)
@@ -625,31 +636,35 @@ func (s *Service) RecoveryLogsDrawerData(ctx context.Context, projectID, snapsho
 }
 
 // RunAbandonedRecovery 复用既有后台循环，保存业务序列并有界派发；发送交给当前队列worker。
-func (s *Service) RunAbandonedRecovery(ctx context.Context, projects []projectcontract.ProjectResp) int {
+func (s *Service) RunAbandonedRecovery(ctx context.Context, projects []string) int {
 	if s == nil || s.snapshots == nil || s.mail == nil {
 		return 0
 	}
 	now := time.Now().UTC()
 	count := 0
 	for _, p := range projects {
-		st, err := s.GetCartSettings(ctx, p.ID)
+		sites := s.recoverySites(p)
+		if len(sites) == 0 {
+			continue
+		}
+		st, err := s.GetCartSettings(ctx, p)
 		if err != nil {
 			logger.Scene("cart").Error(err, "读取弃购跟进配置失败")
 			continue
 		}
 		if st.TrackingEnabled && st.RecoveryEnabled && st.RecoveryEmailEnabled && st.RecoverySequenceEnabled && st.RecoverySequenceSince != nil {
-			snaps, err := s.snapshots.ListSequenceCandidates(ctx, p.ID, recoveryRevision(st), *st.RecoverySequenceSince, now.Add(-time.Duration(st.AbandonAfterMinutes)*time.Minute), 50)
+			snaps, err := s.snapshots.ListSequenceCandidates(ctx, p, sites, recoveryRevision(st), *st.RecoverySequenceSince, now.Add(-time.Duration(st.AbandonAfterMinutes)*time.Minute), 50)
 			if err != nil {
 				logger.Scene("cart").Error(err, "读取弃购序列候选失败")
 			} else {
 				for _, snap := range snaps {
-					if err := s.startRecoverySequence(ctx, p.ID, snap, st, now, true, 0); err != nil {
+					if err := s.startRecoverySequence(ctx, p, snap, st, now, true, 0); err != nil {
 						logger.Scene("cart").With("snapshot", snap.ID).Error(err, "保存弃购序列失败")
 					}
 				}
 			}
 		}
-		n, err := s.DispatchRecoverySequences(ctx, p.ID, 100)
+		n, err := s.DispatchRecoverySequences(ctx, p, 100)
 		count += n
 		if err != nil {
 			logger.Scene("cart").Error(err, "派发弃购序列失败")

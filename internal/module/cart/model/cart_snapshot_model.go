@@ -82,6 +82,7 @@ func (m *Model) MarkStatus(ctx context.Context, projectID, siteID, visitorKey, s
 
 // SnapshotFilter 描述弃购监控查询的筛选条件。
 type SnapshotFilter struct {
+	Sites     []string
 	ProjectID string
 	Status    string
 	Keyword   string
@@ -91,7 +92,7 @@ type SnapshotFilter struct {
 }
 
 func applySnapshotFilter(q *gorm.DB, f SnapshotFilter) *gorm.DB {
-	q = q.Where("project_id = ?", f.ProjectID)
+	q = q.Where("project_id = ? AND site_id IN ?", f.ProjectID, f.Sites)
 	switch f.Status {
 	case "abandoned":
 		q = q.Where("status = 'active' AND last_active_at < ?", f.Cutoff)
@@ -116,9 +117,9 @@ func applySnapshotFilter(q *gorm.DB, f SnapshotFilter) *gorm.DB {
 }
 
 // ListSnapshots 按展示状态筛选快照并分页；cutoff 之前仍为 active 的即「已弃购」。
-func (m *Model) ListSnapshots(ctx context.Context, projectID, status string, cutoff time.Time, resolve pagination.Range) (rows []*SnapshotEntity, total int64, err error) {
+func (m *Model) ListSnapshots(ctx context.Context, projectID string, sites []string, status string, cutoff time.Time, resolve pagination.Range) (rows []*SnapshotEntity, total int64, err error) {
 	return m.ListSnapshotsFiltered(ctx, SnapshotFilter{
-		ProjectID: projectID, Status: status, Cutoff: cutoff,
+		ProjectID: projectID, Sites: sites, Status: status, Cutoff: cutoff,
 	}, resolve)
 }
 
@@ -136,7 +137,7 @@ func (m *Model) ListSnapshotsFiltered(ctx context.Context, f SnapshotFilter, res
 }
 
 // ListSnapshotsByCustomer 按已登录客户 ID 或邮箱查询其在本工程内的购物车快照（不含 cleared）。
-func (m *Model) ListSnapshotsByCustomer(ctx context.Context, projectID string, userID uint64, email string, limit int) (rows []*SnapshotEntity, err error) {
+func (m *Model) ListSnapshotsByCustomer(ctx context.Context, projectID string, sites []string, userID uint64, email string, limit int) (rows []*SnapshotEntity, err error) {
 	if strings.TrimSpace(projectID) == "" || (userID == 0 && strings.TrimSpace(email) == "") {
 		return nil, nil
 	}
@@ -145,7 +146,7 @@ func (m *Model) ListSnapshotsByCustomer(ctx context.Context, projectID string, u
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Model(&SnapshotEntity{}).
-			Where("project_id = ? AND status <> 'cleared'", projectID)
+			Where("project_id = ? AND site_id IN ? AND status <> 'cleared'", projectID, sites)
 		em := strings.TrimSpace(email)
 		switch {
 		case userID > 0 && em != "":
@@ -161,12 +162,12 @@ func (m *Model) ListSnapshotsByCustomer(ctx context.Context, projectID string, u
 }
 
 // CountSnapshotsByStatus 用单次聚合 SQL 返回 active / abandoned / completed 三态快照总数。
-func (m *Model) CountSnapshotsByStatus(ctx context.Context, projectID string, cutoff time.Time) (map[string]int64, error) {
-	return m.CountSnapshotsFiltered(ctx, projectID, cutoff, nil, nil, "")
+func (m *Model) CountSnapshotsByStatus(ctx context.Context, projectID string, sites []string, cutoff time.Time) (map[string]int64, error) {
+	return m.CountSnapshotsFiltered(ctx, projectID, sites, cutoff, nil, nil, "")
 }
 
 // CountSnapshotsFiltered 按日期区间和关键词聚合统计 active / abandoned / completed / recovered 数量。
-func (m *Model) CountSnapshotsFiltered(ctx context.Context, projectID string, cutoff time.Time, from, to *time.Time, keyword string) (map[string]int64, error) {
+func (m *Model) CountSnapshotsFiltered(ctx context.Context, projectID string, sites []string, cutoff time.Time, from, to *time.Time, keyword string) (map[string]int64, error) {
 	out := map[string]int64{"active": 0, "abandoned": 0, "completed": 0, "recovered": 0}
 	var row struct {
 		Active    int64 `gorm:"column:active"`
@@ -180,7 +181,7 @@ func (m *Model) CountSnapshotsFiltered(ctx context.Context, projectID string, cu
 				COUNT(*) FILTER (WHERE status = 'active' AND last_active_at < ?) AS abandoned,
 				COUNT(*) FILTER (WHERE status = 'completed') AS completed,
 				COUNT(*) FILTER (WHERE status = 'completed' AND recovered_at IS NOT NULL) AS recovered`, cutoff, cutoff).
-			Where("project_id = ? AND status <> 'cleared'", projectID)
+			Where("project_id = ? AND site_id IN ? AND status <> 'cleared'", projectID, sites)
 		if from != nil {
 			q = q.Where("last_active_at >= ?", *from)
 		}

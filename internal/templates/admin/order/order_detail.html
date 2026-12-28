@@ -7,6 +7,7 @@
 {{import "../partials/correction_history.html"}}
 {{import "components/order_profit.html"}}
 {{import "components/order_status.html"}}
+{{import "components/tracking_status.html"}}
 {{block pageTitle()}}{{t("ordDtlHeading", "订单详情")}}{{end}}
 {{block topbarTitle()}}{{t("ordDtlHeading", "订单详情")}}{{if .Order}} · {{.Order.Head.OrderNo}}{{end}}{{end}}
 {{block body()}}
@@ -268,7 +269,7 @@
     <section class="card card-body">
         <h2 class="card-title" t="oePkgTitle">包裹与出库</h2>
         {{if len(b.Packages) == 0}}
-        <p class="hint" t="oePkgEmpty">这一单还没有分包。</p>
+        <p class="hint" t="oePkgEmpty">暂无分包方案。</p>
         {{else}}
         <table x-table :actions="canOrderUpdate">
             <template x-slot="head"><th t="odDispatchPkg">包裹序号</th><th t="odColSku">实际出库 SKU</th><th t="odShipping">数量</th><th t="odCarrier">承运商</th><th t="odTracking">运单号</th><th t="odColRef">订单引用</th></template>
@@ -291,6 +292,26 @@
             {{end}}
         </table>
         {{end}}
+    </section>
+
+    <section x-if="len(b.Tracking) > 0" class="card card-body">
+        <h2 class="card-title" t="trkEvent">物流轨迹</h2>
+        <table x-table class="data-table is-stacked with-labels" :selectable="false" :actions="false">
+            <template x-slot="head">
+                <th t="ordColTime">时间</th>
+                <th t="odCarrier">承运商</th>
+                <th t="odTracking">运单号</th>
+                <th t="ordColStatus">状态</th>
+                <th t="trkLocation">地点与说明</th>
+            </template>
+            <tr x-for="e in b.Tracking">
+                <td>{{dateTime(e.OccurredAt)}}</td>
+                <td>{{e.CarrierName}}</td>
+                <td><code>{{e.TrackingNo}}</code></td>
+                <td>{{yield trackingStatus(status=e.Status)}}</td>
+                <td>{{e.Location}} {{e.Detail}}</td>
+            </tr>
+        </table>
     </section>
 
     {* ===== 显式成本调整与发货冲销历史（按需加载） ===== *}

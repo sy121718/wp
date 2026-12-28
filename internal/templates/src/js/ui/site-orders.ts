@@ -122,6 +122,7 @@ interface SiteOrderReadHost extends HTMLElement {
         const root = owner(host); if (!root || !data || !data.head) return;
         if (!root._ordersReady || data.head.id !== root._ordersSelected) return;
         root._ordersDetail = data; var head = data.head;
+        global.orderTools?.(root, head.id);
         if(root._ordersReturnable)root.querySelector<HTMLButtonElement>('[data-orders-apply]')!.disabled=!root._ordersReturnable.canRequest;
         text(host, '[data-detail-number]', head.orderNo); text(host, '[data-detail-time]', time(head.createTime)); text(host, '[data-detail-status]', status(root, head.status));
         var fields = {subtotal:'subtotal',discount:'discountTotal',shipping:'shippingTotal',tax:'taxTotal',total:'total'} as const;
@@ -153,6 +154,7 @@ interface SiteOrderReadHost extends HTMLElement {
         text(host,'[data-site-status]','');
     }
     function resetOrder(root: SiteOrdersRoot): void {
+        global.orderTools?.(root, '');
         root._ordersSelected = ''; root._ordersDetail = root._ordersReturnable = root._ordersReturns = null;
         root._ordersCompleted = false;
         root.querySelectorAll('[data-order-read]').forEach(function (host) { host.removeAttribute('data-site-read'); });

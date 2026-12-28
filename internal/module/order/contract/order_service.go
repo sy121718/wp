@@ -7,6 +7,7 @@ import (
 
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
+	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 )
 
@@ -43,6 +44,7 @@ type CartPricingReq = orderdto.CartPricingReq
 type CartPricingResp = orderdto.CartPricingResp
 
 type OrderService interface {
+	ReorderLines(ctx context.Context, project, site string, user, id uint64) ([]productcontract.PurchaseLineReq, error)
 	TaxRule(context.Context, *orderdto.TaxRuleQueryReq) (*orderdto.TaxRuleResp, error)
 	TaxRules(context.Context, *orderdto.TaxScopeReq) (*orderdto.TaxRulesResp, error)
 	SaveTaxRule(context.Context, *orderdto.TaxRuleSaveReq) error
@@ -113,6 +115,8 @@ type OrderService interface {
 
 	// 发货与承运商管理。
 	ShipOrder(ctx context.Context, req *orderdto.ShipOrderReq) (res *orderdto.ShipmentResp, err error)
+	PreviewTracking(ctx context.Context, req *orderdto.TrackingUploadReq) (*orderdto.TrackingBatch, error)
+	ApplyTracking(ctx context.Context, req *orderdto.TrackingApplyReq, operatorID uint64) (*orderdto.TrackingBatch, error)
 	ListShipments(ctx context.Context, req *orderdto.ListShipmentReq) (list []*orderdto.ShipmentResp, err error)
 	ListPendingShip(ctx context.Context, req *orderdto.PendingShipReq) (res *orderdto.PendingShipPageResp, err error)
 	BuildShipForm(ctx context.Context, req *orderdto.ListShipmentReq) (form *orderdto.ShipForm, err error)
@@ -189,6 +193,7 @@ type OrderService interface {
 }
 
 type VisitorOrderPort interface {
+	VisitorOrderTools(context.Context, *orderdto.VisitorOrderToolsReq) (*orderdto.VisitorOrderToolsResp, error)
 	ListVisitorOrders(ctx context.Context, req *orderdto.VisitorOrderListReq) (res *orderdto.VisitorOrderListResp, err error)
 	GetVisitorOrder(ctx context.Context, req *orderdto.VisitorOrderDetailReq) (res *orderdto.VisitorOrderDetailResp, err error)
 

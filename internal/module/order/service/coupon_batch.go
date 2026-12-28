@@ -16,6 +16,7 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
@@ -31,6 +32,9 @@ func batchResp(row *ordermodel.CouponBatchEntity, items []ordermodel.CouponBatch
 func (s *Service) CreateCouponBatch(ctx context.Context, req *orderdto.CouponBatchCreateReq) (res *orderdto.CouponBatchResp, err error) {
 	if req == nil || uuid.Validate(req.ProjectID) != nil || req.TemplateID == 0 || req.Count < 1 || req.Count > 200 || req.OperatorID == 0 || uuid.Validate(req.RequestID) != nil {
 		return nil, orderenums.Err(orderenums.ErrCouponBatch)
+	}
+	if !s.enabledFeatures(req.ProjectID, "").Has(projectcontract.FeatureCouponBatch) {
+		return nil, orderenums.Err(orderenums.ErrActionDenied)
 	}
 	prefix := strings.ToUpper(strings.TrimSpace(req.Prefix))
 	if len(prefix) > 20 || !regexp.MustCompile(`^[A-Z0-9-]*$`).MatchString(prefix) {
@@ -158,12 +162,18 @@ func (s *Service) ListCouponBatches(ctx context.Context, req *orderdto.CouponBat
 		if e != nil {
 			return nil, e
 		}
-		if len(ids) > 0 {
-			req.ProjectID = ids[0]
+		for _, id := range ids {
+			if s.enabledFeatures(id, "").Has(projectcontract.FeatureCouponBatch) {
+				req.ProjectID = id
+				break
+			}
 		}
 	}
 	if uuid.Validate(req.ProjectID) != nil {
 		return nil, orderenums.Err(orderenums.ErrCouponBatch)
+	}
+	if !s.enabledFeatures(req.ProjectID, "").Has(projectcontract.FeatureCouponBatch) {
+		return nil, orderenums.Err(orderenums.ErrActionDenied)
 	}
 	total, err := s.coupons.CountBatches(ctx, req.ProjectID)
 	if err != nil {
@@ -214,6 +224,9 @@ func (s *Service) ListCouponBatches(ctx context.Context, req *orderdto.CouponBat
 func (s *Service) GetCouponBatch(ctx context.Context, req *orderdto.CouponBatchQueryReq) (*orderdto.CouponBatchResp, error) {
 	if req == nil || uuid.Validate(req.ProjectID) != nil || uuid.Validate(req.ID) != nil {
 		return nil, orderenums.Err(orderenums.ErrCouponBatch)
+	}
+	if !s.enabledFeatures(req.ProjectID, "").Has(projectcontract.FeatureCouponBatch) {
+		return nil, orderenums.Err(orderenums.ErrActionDenied)
 	}
 	rows, err := s.coupons.ListBatches(ctx, req.ProjectID, req.ID)
 	if err != nil {

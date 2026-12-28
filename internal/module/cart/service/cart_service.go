@@ -16,8 +16,9 @@ import (
 )
 
 type Service struct {
-	orders  ordercontract.OrderService
-	product productcontract.PurchaseProductPort
+	features projectcontract.FeatureReader
+	orders   ordercontract.OrderService
+	product  productcontract.PurchaseProductPort
 
 	pay paymentcontract.CheckoutPort
 
@@ -40,10 +41,10 @@ func NewService(
 	secret string,
 	settings projectcontract.ModuleSettingsPort,
 	db *gorm.DB,
-	mail mailcontract.MailService,
+	mail mailcontract.MailService, features projectcontract.FeatureReader,
 ) *Service {
 	svc := &Service{
-		orders:  orders,
+		orders: orders, features: features,
 		product: product,
 		pay:     pay,
 		codec:   cookieCodec{secret: []byte(secret)},

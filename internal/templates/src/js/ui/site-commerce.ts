@@ -148,6 +148,7 @@
                 project: root.getAttribute('data-project-id') || '', currency: snapshot.currency,
                 amount: `${BigInt(snapshot.total)}`, country: snapshot.country || '',
             } satisfies PaymentMethodsEndpoint['input']);
+            const channelTitle = global.extendPaymentMethods?.(choices, query);
             const response = await global.fetch(paymentMethodsPath + '?' + query, {
                 cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal: inflight.signal, headers: {Accept: 'application/json'},
             });
@@ -166,7 +167,10 @@
                 return;
             }
             checkoutChannels.set(form!, channels);
-            select.replaceChildren(...channels.map(channel => new Option(channel.title, channel.code)));
+            select.replaceChildren(...channels.map(channel => {
+                const title = channelTitle?.(channel) ?? channel.title;
+                return new Option(title, channel.code);
+            }));
             if (channels.some(channel => channel.code === preferred)) select.value = preferred;
             select.disabled = false;
             preferred = select.value;
@@ -185,7 +189,7 @@
         function activate(snapshot: CheckoutFact): void {
             ++version; inflight?.abort(); inflight = null;
             preferred = select.value || preferred;
-            // 重新准备支付时立即移除上一轮渠道和 iframe，失败或迟到响应不能将它们恢复。
+            // 重新准备支付时立即移除上一轮渠道、卡号尾码和 iframe，失败或迟到响应不能将它们恢复。
             select.replaceChildren();
             checkoutChannels.delete(form!);
             card.replaceChildren();
@@ -330,6 +334,8 @@
             }
             if (!global.WPSiteSession?.csrfToken) return;
 
+            global.initSavedPicker?.(root);
+            global.initRecentViews?.(root);
             const changes = unsavedQuantities.get(root);
             if (changes) {
                 root.querySelectorAll<HTMLElement>('[data-cart-line-id]').forEach(row => {

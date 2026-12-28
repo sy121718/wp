@@ -7,6 +7,7 @@ import (
 	"go_wp/internal/builder/commerceport"
 	ordercontract "go_wp/internal/module/order/contract"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/builder/optional"
 )
 
 const DefaultSubmitLabel = "提交订单"
@@ -70,6 +71,9 @@ type GroupView struct {
 }
 
 type View struct {
+	ShowShippingProgress bool
+	ShowGiftCard         bool
+
 	ProjectID        string
 	Locale           string
 	BackAction       core.ResolvedAction
@@ -138,10 +142,12 @@ func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
 
 	submit := strings.TrimSpace(p.SubmitLabel)
 	return View{
-		ProjectID:   projectID,
-		Locale:      lang,
-		SubmitLabel: submit,
-		Groups:      groups,
+		ShowShippingProgress: p.ShowShippingProgress && optional.Of(ctx).ShippingProgress,
+		ShowGiftCard:         p.ShowGiftCard && optional.Of(ctx).GiftCard,
+		ProjectID:            projectID,
+		Locale:               lang,
+		SubmitLabel:          submit,
+		Groups:               groups,
 	}, nil
 }
 
@@ -213,6 +219,9 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 		return nil, nil
 	}
 	attrs = []string{"data-read-target", "data-write", "data-site-read", "data-site-cart", "data-write-target", "data-write-swap", "data-write-result", "data-write-session", "data-write-status", "data-component-instance", "data-component-part"}
+	if v.ShowGiftCard {
+		attrs = append(attrs, "data-gift-pay")
+	}
 	if v.HasBackAction || v.HasSuccessAction {
 		attrs = append(attrs, "data-component-action")
 	}
@@ -235,7 +244,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if err != nil {
 		return nil, err
 	}
-	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view, err := BuildView(&p, ctx)
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
@@ -243,6 +251,8 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if err := view.ResolveActions(node, ctx); err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
+	p.ShowShippingProgress = view.ShowShippingProgress && !view.Unavailable
+	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	core.DeclareViewFeatures(view, ctx)
 	return &core.NodeView{
 		Type:     Type,

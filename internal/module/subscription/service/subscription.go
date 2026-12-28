@@ -21,10 +21,7 @@ import (
 	"time"
 )
 
-type ProjectPort interface {
-	projectcontract.ProjectLister
-	projectcontract.ProjectIDs
-}
+type ProjectPort = projectcontract.FeatureScopes
 
 type Service struct {
 	products productcontract.VariantSnapshotPort
@@ -57,7 +54,7 @@ type View struct {
 }
 
 func (s *Service) site(ctx context.Context, project, site string, buying bool) error {
-	if project == "" || site == "" {
+	if project == "" || site == "" || !s.projects.Features(project, site).Has(projectcontract.FeatureSubscription) {
 		return enums.Err(enums.ErrScope)
 	}
 	v, err := s.sites.GetSite(ctx, project, site)
@@ -83,7 +80,10 @@ func (s *Service) site(ctx context.Context, project, site string, buying bool) e
 	return nil
 }
 func (s *Service) Admin(ctx context.Context, r *dto.ListReq) (*View, error) {
-	projects, err := s.projects.List(ctx)
+	if r.ProjectID != "" && !s.projects.Features(r.ProjectID, r.SiteID).Has(projectcontract.FeatureSubscription) {
+		return nil, enums.Err(enums.ErrScope)
+	}
+	projects, err := s.projects.ListFeatureProjects(ctx, projectcontract.FeatureSubscription)
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +92,7 @@ func (s *Service) Admin(ctx context.Context, r *dto.ListReq) (*View, error) {
 	if project == "" {
 		return v, nil
 	}
-	sites, err := s.sites.ListSites(ctx, project)
+	sites, err := s.projects.ListFeatureSites(ctx, project, projectcontract.FeatureSubscription)
 	if err != nil {
 		return nil, err
 	}
@@ -373,6 +373,9 @@ func (s *Service) View(ctx context.Context, r *dto.ViewReq) (*View, error) {
 	})
 }
 func (s *Service) Control(ctx context.Context, r *dto.ControlReq) (*View, error) {
+	if err := s.site(ctx, r.ProjectID, r.SiteID, false); err != nil {
+		return nil, err
+	}
 	if r.UserID == 0 {
 		return nil, enums.Err(enums.ErrScope)
 	}
@@ -448,6 +451,9 @@ func (s *Service) Control(ctx context.Context, r *dto.ControlReq) (*View, error)
 	return s.View(ctx, &dto.ViewReq{Scope: r.Scope, ID: r.ID})
 }
 func (s *Service) Renew(ctx context.Context, project, id string, now time.Time) error {
+	if !s.projects.Features(project, "").Has(projectcontract.FeatureSubscription) {
+		return nil
+	}
 	attemptedVersion := 0
 	err := rls.InProjectScope(ctx, s.db, project, func(tx *gorm.DB) error {
 		ctx := tx.Statement.Context
@@ -455,7 +461,7 @@ func (s *Service) Renew(ctx context.Context, project, id string, now time.Time) 
 		if err != nil {
 			return err
 		}
-		if c == nil || c.State != "active" {
+		if c == nil || c.State != "active" || !s.projects.Features(project, c.SiteID).Has(projectcontract.FeatureSubscription) {
 			return nil
 		}
 		if c.OpenOrderID != nil {
@@ -555,10 +561,14 @@ func (s *Service) Renew(ctx context.Context, project, id string, now time.Time) 
 	return errors.Join(err, recordErr)
 }
 func (s *Service) RunDue(ctx context.Context, project string) error {
+	sites := s.projects.FeatureSites(project, projectcontract.FeatureSubscription)
+	if len(sites) == 0 {
+		return nil
+	}
 	var ids []string
 	err := rls.InProjectScope(ctx, s.db, project, func(tx *gorm.DB) error {
 		var err error
-		ids, err = s.model.Due(tx.Statement.Context, project, time.Now().UTC())
+		ids, err = s.model.Due(tx.Statement.Context, project, sites, time.Now().UTC())
 		return err
 	})
 	if err != nil {

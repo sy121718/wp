@@ -4,6 +4,7 @@ import (
 	"context"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/optional"
 	json "go_wp/pkg/jsonx"
 	"strings"
 	"testing"
@@ -55,6 +56,29 @@ func TestOrderPresetHasAccountAndOwnOrderTargets(t *testing.T) {
 	for _, want := range []string{`data-component-action="login"`, `data-action-instance="orders-account"`, `data-action-part="login"`, `data-component-action="authenticated"`, `data-action-kind="local"`, `data-action-part="account"`} {
 		if !strings.Contains(cp.HTML, want) {
 			t.Errorf("默认流程未连接 %s", want)
+		}
+	}
+}
+
+func TestOrderToolsCompileAtComponentScope(t *testing.T) {
+	set, err := templates.NewComponentSet("../../../../internal/templates/components")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"single","type":"core.orderList","props":{"showOrderTracking":true,"showReorder":true},"actions":{"cart":{"kind":"instance","nodeId":"shop-cart","partKey":"cart"}}},{"id":"plain","type":"core.orderList","props":{}},{"id":"shop-cart","type":"core.cartIcon","props":{"mode":"inline"}}]}`)
+	page, err := builder.ParsePage(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range []optional.Options{{}, {OrderTracking: true}, {Reorder: true}, {OrderTracking: true, Reorder: true}} {
+		cp, err := builder.Compile(page, builder.WithCompileMode(builder.CompileModePublish), builder.WithComponentSet(set), builder.WithProjectID("project"), builder.WithRenderAttachment(optional.Option(o)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, script := cp.Features.Attrs()["data-order-tools"]
+		enabled := o.Reorder || o.OrderTracking
+		if script != enabled || strings.Contains(cp.HTML, `data-read-src="/api/site/orders/ui/tools?`) != enabled || strings.Contains(cp.HTML, "order-tools-plain") || strings.Contains(cp.HTML, `data-component-action="cart"`) != o.Reorder || strings.Contains(cp.HTML, "tracking=true") != o.OrderTracking || strings.Contains(cp.HTML, "reorder=true") != o.Reorder {
+			t.Fatalf("组件能力未隔离 %+v，脚本=%t", o, script)
 		}
 	}
 }

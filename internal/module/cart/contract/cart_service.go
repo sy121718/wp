@@ -4,6 +4,7 @@ import (
 	"context"
 
 	cartdto "go_wp/internal/module/cart/dto"
+	usercontract "go_wp/internal/module/user/contract"
 )
 
 const (
@@ -13,6 +14,8 @@ const (
 )
 
 type CartService interface {
+	Recent(context.Context, usercontract.SavedOwner, *cartdto.RecentReq) (*cartdto.RecentResp, error)
+	Reorder(context.Context, *cartdto.ReorderReq) (*cartdto.CartSnapshot, error)
 	CheckoutQuote(context.Context, *cartdto.CartCheckoutReq) (*cartdto.CheckoutQuoteResp, error)
 	Quote(context.Context, *cartdto.CartAddReq) (*cartdto.CartQuoteResp, error)
 	Add(ctx context.Context, req *cartdto.CartAddReq) (res *cartdto.CartSnapshot, err error)

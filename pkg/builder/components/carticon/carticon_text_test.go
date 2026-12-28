@@ -21,6 +21,8 @@ func renderCartIconText(t *testing.T, v View, translate map[string]string) (stri
 	loader := jet.NewInMemLoader()
 	loader.Set("cart_icon", src)
 	loader.Set("site_cart", siteCartTemplate)
+	loader.Set("recent_panel", recentPanelTemplate)
+	loader.Set("saved_panel", savedPanelTemplate)
 	set := jetpkg.NewJetSetFromLoader(loader)
 	tpl, err := set.GetTemplate("cart_icon")
 	if err != nil {
@@ -94,6 +96,9 @@ func TestSiteCartDeclaresHTMLFragmentReader(t *testing.T) {
 		if !strings.Contains(html, want) {
 			t.Errorf("片段读取契约缺少 %q", want)
 		}
+	}
+	if strings.Contains(html, "data-saved-panel") {
+		t.Error("未配置清单时不应输出面板")
 	}
 	if strings.Contains(html, `data-site-view="cart"`) {
 		t.Error("不能恢复旧 JSON→DOM 购物车解释器")

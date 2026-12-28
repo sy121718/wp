@@ -35,6 +35,13 @@ var formModes = map[string]struct{}{
 }
 
 type Props struct {
+	ShowMemberContent bool `json:"showMemberContent,omitempty" ct:"bool,sec=content,label=显示会员专享内容"`
+	ShowGiftCard      bool `json:"showGiftCard,omitempty" ct:"bool,sec=content,label=显示礼品卡"`
+	ShowLoyalty       bool `json:"showLoyalty,omitempty" ct:"bool,sec=content,label=显示积分与个人券"`
+	ShowAffiliate     bool `json:"showAffiliate,omitempty" ct:"bool,sec=content,label=显示推广联盟"`
+	ShowSubscription  bool `json:"showSubscription,omitempty" ct:"bool,sec=content,label=显示订阅与续费"`
+	ShowFunnel        bool `json:"showFunnel,omitempty" ct:"bool,sec=content,label=显示销售活动与漏斗"`
+
 	Mode string `json:"mode,omitempty" ct:"select,login=登录,register=注册,forgot=找回密码,reset=重置密码,account=我的账号,profile=账号资料,preference=账号偏好,password=修改密码,sessions=登录设备,default=account,sec=content,label=功能视图" l10n:"-"`
 
 	Title       string `json:"title,omitempty" ct:"text,maxlen=30,sec=content,label=标题" l10n:"text,maxRunes=30"`
@@ -111,6 +118,10 @@ func effectiveColor(p *Props) string {
 //go:embed userforms.css
 var userFormsCSS string
 
+func (p *Props) hasBusiness() bool {
+	return p != nil && (p.ShowMemberContent || p.ShowGiftCard || p.ShowLoyalty || p.ShowAffiliate || p.ShowSubscription || p.ShowFunnel)
+}
+
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	maxWidth := "680px"
@@ -143,10 +154,23 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"radius":      radius,
 		"btnColor":    btnColor,
 	}
-	if err := core.ApplyComponentCSSTmpl(b, sel, userFormsCSS, vars); err != nil {
+	styles := userFormsCSS
+	if p.hasBusiness() {
+		styles += businessCSS
+		if p.ShowMemberContent {
+			styles += membershipCSS
+		}
+	}
+	if err := core.ApplyComponentCSSTmpl(b, sel, styles, vars); err != nil {
 		core.ReportCSSCompileFailure("userForms", err)
 	}
 }
+
+//go:embed membership.css
+var membershipCSS string
+
+//go:embed business.css
+var businessCSS string
 
 //go:embed user_forms_widget.html
 var userFormsTemplate string

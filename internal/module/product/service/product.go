@@ -23,6 +23,11 @@ import (
 	"time"
 )
 
+// JSON 请求中未设置的 RawMessage 会编码成 null，既不启用组合商品，也不覆盖已有配置。
+func hasBundleConfig(raw json.RawMessage) bool {
+	return len(raw) != 0 && raw.Kind() != 'n'
+}
+
 func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *productdto.ProductResp, err error) {
 	if req == nil || strings.TrimSpace(req.Name) == "" {
 		return nil, productenums.Err(productenums.ErrNameRequired)
@@ -104,6 +109,9 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 	if e.ProductType, err = normalizeProductType(req.ProductType); err != nil {
 		return nil, err
 	}
+	if e.ProductType == productenums.ProductTypeBundle && !s.purchaseReads(projectID, "").Bundles {
+		return nil, productenums.Err(productenums.ErrInvalidParam)
+	}
 	if e.SKUCode, err = buildProductContainerSKU(containerSKUInput{Slug: slug, Custom: customSKU}); err != nil {
 		return nil, err
 	}
@@ -118,8 +126,11 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 	if e.ProductType == productenums.ProductTypeSimple {
 		v.SKULines = encodeSKULinesReq(req.SimpleSKULines)
 	}
-	if len(req.BundleConfig) > 0 {
-		e.BundleConfig = json.Or(req.BundleConfig, "{}")
+	if hasBundleConfig(req.BundleConfig) {
+		if !s.purchaseReads(e.ProjectID, "").Bundles {
+			return nil, productenums.Err(productenums.ErrInvalidParam)
+		}
+		e.BundleConfig = req.BundleConfig
 	}
 
 	// 新建商品默认状态归设置。发布态在创建时只做结构保证（商品总有默认变体），
@@ -296,8 +307,11 @@ func (s *Service) Update(ctx context.Context, req *productdto.UpdateReq) (res *p
 	if len(req.CustomAttributes) > 0 {
 		e.CustomAttributes = json.Or(req.CustomAttributes, "[]")
 	}
-	if len(req.BundleConfig) > 0 {
-		e.BundleConfig = json.Or(req.BundleConfig, "{}")
+	if hasBundleConfig(req.BundleConfig) {
+		if !s.purchaseReads(e.ProjectID, "").Bundles {
+			return nil, productenums.Err(productenums.ErrInvalidParam)
+		}
+		e.BundleConfig = req.BundleConfig
 	}
 	if req.ClearDefaultPrice {
 		e.DefaultPrice = nil
@@ -721,7 +735,7 @@ func preserveUntouchedFields(e, locked *productmodel.ProductEntity, req *product
 	if len(req.CustomAttributes) == 0 {
 		e.CustomAttributes = locked.CustomAttributes
 	}
-	if len(req.BundleConfig) == 0 {
+	if !hasBundleConfig(req.BundleConfig) {
 		e.BundleConfig = locked.BundleConfig
 	}
 	if len(req.Metadata) == 0 {

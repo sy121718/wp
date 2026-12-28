@@ -27,7 +27,8 @@ type OrderListRow struct {
 
 // OrderListResult 是订单查询结果，筛选条件与分页均为实际生效值。
 type OrderListResult struct {
-	Title string `view:"title"`
+	TrackingEnabled bool
+	Title           string `view:"title"`
 
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
@@ -167,15 +168,16 @@ type CouponStatusOption struct {
 
 // CouponListResult 提供实际生效的筛选、可见范围和分页事实。
 type CouponListResult struct {
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-	Coupons         []*CouponResp
-	StatusOptions   []CouponStatusOption
-	FilterStatus    string
-	FilterKeyword   string
-	HasFilter       bool
-	MineOnly        bool
-	Pagination      pagination.Page
+	BatchEnabled, TaxEnabled bool
+	Projects                 []projectcontract.ProjectResp
+	SelectedProject          string
+	Coupons                  []*CouponResp
+	StatusOptions            []CouponStatusOption
+	FilterStatus             string
+	FilterKeyword            string
+	HasFilter                bool
+	MineOnly                 bool
+	Pagination               pagination.Page
 }
 
 // CouponDetailResult 是优惠码详情（核销记录）独立页的渲染数据。

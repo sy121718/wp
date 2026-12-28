@@ -3,6 +3,7 @@ package orderhttp
 import (
 	"context"
 	correctioncontract "go_wp/internal/module/correction/contract"
+	giftcardcontract "go_wp/internal/module/giftcard/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	orderenums "go_wp/internal/module/order/enums"
 	"net/http"
@@ -98,6 +99,7 @@ func setupOrderPublicRoutes(router *web.Router, svc ordercontract.VisitorOrderPo
 	read := publicAPI.JSON().Group("", mw.RequestRateLimitMiddleware(90, time.Minute), RequireVisitorOrderUser())
 	read.GET("", h.VisitorList)
 	read.GET("/detail", h.VisitorDetail)
+	read.Fragment().GET("/ui/tools", h.VisitorTools).Fragment("site/order_tools.html")
 	read.GET("/returnable", h.VisitorReturnable)
 	// 原 /returns 的读取与提交共享路径额度；界面提交也在同一个桶内。
 	returns := publicAPI.JSON().Group("", mw.OperationRateLimitMiddleware(90, time.Minute), RequireVisitorOrderUser())
@@ -127,8 +129,11 @@ type OrderProjectPort interface {
 
 // OrderDeps 是 order 模块构造与挂载入口所需的全部依赖。
 type OrderDeps struct {
-	Platform *platform.Platform
-	Projects interface {
+	Features projectcontract.FeatureReader
+
+	GiftCards giftcardcontract.Ledger
+	Platform  *platform.Platform
+	Projects  interface {
 		projectcontract.ProjectReader
 		projectcontract.ShippingPolicyReader
 	}
@@ -183,7 +188,7 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 	if d.Inventory == nil {
 		panic("order.NewOrderModule 缺少 Inventory：订货模式建单必须有库存预占端口")
 	}
-	svc := orderservice.NewService(orderservice.ServiceDeps{Sites: d.Sites,
+	svc := orderservice.NewService(orderservice.ServiceDeps{Features: d.Features, Sites: d.Sites, GiftCards: d.GiftCards,
 		DB:        d.Platform.DB,
 		Product:   d.Product,
 		Inventory: d.Inventory,
@@ -343,6 +348,11 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 		returnPages.ReturnActionPage).Name("admin.order.returnAction")
 
 	shipPages := NewHandle(svc, OrderPagePorts{Projects: projects})
+
+	pages.POST("/orders/tracking/preview", mw.CasbinMiddlewareForPath("/api/order/shipment/create"),
+		mw.CasbinMiddlewareForPathAs("/admin/orders", http.MethodGet), shipPages.TrackingPreview).Fragment("admin/order/components/tracking_batch.html").Name("admin.order.trackingPreview")
+	pages.POST("/orders/tracking/apply", mw.CasbinMiddlewareForPath("/api/order/shipment/create"),
+		mw.CasbinMiddlewareForPathAs("/admin/orders", http.MethodGet), shipPages.TrackingApply).Fragment("admin/order/components/tracking_batch.html").Name("admin.order.trackingApply")
 
 	pages.Fragment().GET("/orders/ship-form", mw.CasbinMiddlewareForPathAs("/api/order/shipment/create", http.MethodPost),
 		shipPages.ShipFormFragment).Name("admin.order.shipForm")

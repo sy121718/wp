@@ -152,10 +152,10 @@ type ExpiringAccount struct {
 	UserID uint64
 }
 
-func (m *Model) DueAccounts(ctx context.Context, project string, now time.Time, limit int) ([]ExpiringAccount, error) {
+func (m *Model) DueAccounts(ctx context.Context, project string, sites []string, now time.Time, limit int) ([]ExpiringAccount, error) {
 	var rows []ExpiringAccount
 	err := m.Transaction(ctx, project, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&Lot{}).Select("site_id,user_id").Where("project_id=? AND expires_at<=? AND granted-debt_offset-reversed-spent-expired>0", project, now).Group("site_id,user_id").Order("site_id,user_id").Limit(limit).Scan(&rows).Error
+		return tx.WithContext(ctx).Model(&Lot{}).Select("site_id,user_id").Where("project_id=? AND site_id IN ? AND expires_at<=? AND granted-debt_offset-reversed-spent-expired>0", project, sites, now).Group("site_id,user_id").Order("site_id,user_id").Limit(limit).Scan(&rows).Error
 	})
 	return rows, err
 }

@@ -27,6 +27,8 @@ func renderCartIconHTML(t *testing.T, p *Props) string {
 	loader := jet.NewInMemLoader()
 	loader.Set("cart_icon", src)
 	loader.Set("site_cart", siteCartTemplate)
+	loader.Set("recent_panel", recentPanelTemplate)
+	loader.Set("saved_panel", savedPanelTemplate)
 	set := jetpkg.NewJetSetFromLoader(loader)
 	tpl, err := set.GetTemplate("cart_icon")
 	if err != nil {
@@ -99,5 +101,11 @@ func TestCartIconHoverHasNoImplicitPageLink(t *testing.T) {
 	}
 	if !strings.Contains(html, `data-component-instance="n1"`) || !strings.Contains(html, `data-component-part="cart"`) {
 		t.Fatal("缺少实例与区域声明")
+	}
+}
+
+func TestSavedStyles(t *testing.T) {
+	if err := core.ApplyComponentCSSTmpl(&core.CSSBuckets{}, ".example", SavedPanelCSS, nil); err != nil {
+		t.Fatal(err)
 	}
 }

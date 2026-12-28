@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	ordercontract "go_wp/internal/module/order/contract"
+	"go_wp/pkg/builder/components/carticon"
 	"go_wp/pkg/builder/core"
 )
 
@@ -34,6 +35,9 @@ type Field struct {
 }
 
 type Props struct {
+	ShowShippingProgress bool `json:"showShippingProgress,omitempty" ct:"bool,sec=content,label=显示免邮进度"`
+	ShowGiftCard         bool `json:"showGiftCard,omitempty" ct:"bool,sec=content,label=显示礼品卡"`
+
 	Fields []Field `json:"fields,omitempty"`
 
 	SubmitLabel string `json:"submitLabel,omitempty" ct:"string,maxlen=40,sec=content,label=提交按钮文字" l10n:"plain"`
@@ -182,7 +186,11 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"btnBg":       btnBg,
 		"btnColor":    btnColor,
 	}
-	if err := core.ApplyComponentCSSTmpl(b, sel, checkoutformCSS, vars); err != nil {
+	styles := checkoutformCSS
+	if p != nil && p.ShowShippingProgress {
+		styles += carticon.ShippingProgressCSS
+	}
+	if err := core.ApplyComponentCSSTmpl(b, sel, styles, vars); err != nil {
 		core.ReportCSSCompileFailure("checkoutform", err)
 	}
 }

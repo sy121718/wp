@@ -4,6 +4,7 @@ import (
 	"context"
 	affiliatehttp "go_wp/internal/module/affiliate/inbound/http"
 	funnelhttp "go_wp/internal/module/funnel/inbound/http"
+	giftcardhttp "go_wp/internal/module/giftcard/inbound/http"
 	loyaltyhttp "go_wp/internal/module/loyalty/inbound/http"
 	subscriptionhttp "go_wp/internal/module/subscription/inbound/http"
 
@@ -31,6 +32,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	projects := w.projects.Service
 
 	w.products = producthttp.NewProductModule(producthttp.ProductDeps{
+		Features: w.projects.Service,
 		Platform: w.platform, MasterData: w.masterdata.Service,
 		Projects:         w.projects.Service,
 		Sites:            w.projects.Sites,
@@ -46,7 +48,9 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 
 	// overview 只读模块：只消费各域 contract，在有了 inventories 后构造。
 	w.membership = membershiphttp.NewMembershipModule(membershiphttp.MembershipDeps{
-		Platform: w.platform, Projects: w.projects.Service,
+		Features:         w.projects.Service,
+		PublicMiddleware: []web.Middleware{a.hostScopeMiddleware(), userhttp.VisitorIdentityMiddleware(w.users.Service)},
+		Platform:         w.platform, Projects: w.projects.Service,
 		Users: w.users.Service,
 	})
 	members := w.membership.Service
@@ -69,7 +73,11 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	if w.mail != nil && w.mail.Service != nil {
 		w.mail.Service.Link(mailservice.MailLinkDeps{ProductCard: products})
 	}
+	w.giftCards = giftcardhttp.NewGiftCardModule(giftcardhttp.Deps{
+		Platform: w.platform, Projects: projects, Sites: w.projects.Sites, Users: users, PublicMiddleware: []web.Middleware{a.hostScopeMiddleware(), userhttp.VisitorIdentityMiddleware(users)}})
 	w.orders = orderhttp.NewOrderModule(orderhttp.OrderDeps{
+		Features:       w.projects.Service,
+		GiftCards:      w.giftCards.Service,
 		Platform:       w.platform,
 		Sites:          w.projects.Sites,
 		Product:        products,
@@ -82,7 +90,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Media:          w.media.Service,
 		Corrections:    w.corrections.Service,
 		Membership:     members,
-		LinkMembership: w.membership.LinkPurchaseSource(),
+		LinkMembership: w.membership.LinkPurchaseSource(w.projects.Sites, products),
 		Products:       products,
 		Dict:           settings,
 		Assignables:    w.assignables,
@@ -136,16 +144,19 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	})
 
 	w.payments = paymenthttp.NewPaymentModule(paymenthttp.PaymentDeps{
+		GiftCards:        w.giftCards.Service,
 		Platform:         w.platform,
 		CipherSecret:     w.secret,
 		Orders:           w.orders.Service,
 		Projects:         w.projects.Service,
-		PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()},
+		PublicMiddleware: []web.Middleware{a.hostScopeMiddleware(), userhttp.VisitorIdentityMiddleware(users)},
 	})
 	// 订单只持自域退款窄端口，由支付服务直接实现并在组合根接通。
 	w.orders.LinkRefund(w.payments.Service)
 
 	w.carts = carthttp.NewCartModule(carthttp.CartDeps{
+		Features:       w.projects.Service,
+		SavedLists:     users,
 		Platform:       w.platform,
 		Orders:         w.orders.Service,
 		Payments:       w.payments.Service,

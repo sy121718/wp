@@ -272,12 +272,33 @@ interface SkyRichEditor {
     documentHTML?(value: string): string;
 }
 
+/** 账号表单外壳：承载本实例的会话与编辑代际。 */
+interface SiteUserRoot extends HTMLElement {
+    _userReady?: boolean;
+    _userChecking?: boolean;
+    _userPreviewState?: string | null;
+    _userAuthenticated?: boolean;
+    _userSubject?: string;
+    _userAccountReady?: boolean;
+    _userNotice?: string;
+    _userAfterLogin?: boolean;
+    _userPendingPart?: string;
+    _userEdit?: number;
+    _userSentEdit?: number;
+}
+
 /** UI 目录脚本的宿主：公共宿主 + 本树脚本的自举标记。 */
 interface WBUITemplatesHost extends WBUIGlobalHost {
     /** Web Crypto（访客请求号与幂等键的来源）。 */
     crypto: Crypto;
     /** 站点购物车脚本的自举标记。 */
     __wpSiteCommerceReady?: boolean;
+    extendPaymentMethods?: (choices: HTMLElement, query: URLSearchParams) =>
+        ((channel: import('./ui/browser-contracts.generated').AvailableChannel) => string) | undefined;
+    initRecentViews?: (root: Element) => void;
+    initSavedPicker?: (root: Element) => void;
+    orderTools?: (root: HTMLElement, orderID: string) => void;
+    accountExtras?: { enable(root: SiteUserRoot): void; clear(root: SiteUserRoot): void };
     /** 站点订单脚本的自举标记。 */
     WPSiteOrdersReady?: boolean;
     /** 站点账号脚本的自举标记。 */

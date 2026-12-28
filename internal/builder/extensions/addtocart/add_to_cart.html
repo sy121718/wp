@@ -13,8 +13,8 @@
 </button><p role="status">{{ t("addcartunavail", "当前商品暂不可购买") }}</p>
 </div>
 {{ else }}
-<div class="{{ .Classes }}" data-component-instance="{{ .NodeID }}" data-add-to-cart data-site-cart data-project-id="{{ .V.ProjectID }}"><span hidden data-site-read="/api/site/user/session" data-site-view="visitorSession"></span><div id="cart-state-{{ .NodeID }}" class="" data-cart-read data-cart-state-reader :data-read-src='queryURL("/api/site/cart/ui/state", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="this"><p data-cart-loading role="status" t="cartloading">正在加载购物车…</p><p data-cart-preview hidden t="buyPreview">预览购物车：实际购买内容在发布站点显示。</p></div>
-<button type="button" hidden data-cart-refresh :data-read-src='queryURL("/api/site/cart/ui/state", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="#cart-state-{{ .NodeID }}"></button>
+<div class="{{ .Classes }}" data-component-instance="{{ .NodeID }}" data-add-to-cart data-site-cart data-project-id="{{ .V.ProjectID }}"><span hidden data-site-read="/api/site/user/session" data-site-view="visitorSession"></span><div id="cart-state-{{ .NodeID }}" class="" data-cart-read data-cart-state-reader :data-read-src='queryURL(.V.ShowShippingProgress ? "/api/site/cart/ui/state?shippingProgress=true" : "/api/site/cart/ui/state", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="this"><p data-cart-loading role="status" t="cartloading">正在加载购物车…</p><p data-cart-preview hidden t="buyPreview">预览购物车：实际购买内容在发布站点显示。</p></div>
+<button type="button" hidden data-cart-refresh :data-read-src='queryURL(.V.ShowShippingProgress ? "/api/site/cart/ui/state?shippingProgress=true" : "/api/site/cart/ui/state", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="#cart-state-{{ .NodeID }}"></button>
 <form id="purchase-{{ .NodeID }}" class="sky-cart-add-row" method="post" action="/api/site/cart/ui/add" data-cart-operation="add" data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <input type="hidden" name="projectId" value="{{ .V.ProjectID }}">
 {{ if .V.ChooseVariant -}}
@@ -49,5 +49,30 @@
     </a>
 {{- end }}
 <div data-cart-result data-write-result></div><div data-write-status role="status" hidden></div>
-</form><div data-site-status role="status"></div><noscript>{{ t("cartnoscript", "请启用 JavaScript 后使用购物车。") }}</noscript></div>
+</form>
+{{if .V.ShowRecentlyViewed}}{{include "recent_panel" .}}{{end}}
+{{if .V.ShowWishlist || .V.ShowCompare}}
+<div class="saved-actions">
+<form x-if=".V.ShowWishlist" method="post" action="/api/site/cart/ui/saved" data-saved-picker="wishlist" data-saved-action="add" data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML" data-write-feedback="inline">
+<input type="hidden" name="projectId" :value=".V.ProjectID">
+<input type="hidden" name="variantId" value="">
+<input type="hidden" name="operation" value="add">
+<input type="hidden" name="list" value="wishlist">
+<button class="btn btn-secondary btn-sm" type="submit" disabled t="savedToWish">加入心愿单</button>
+<div data-write-result></div>
+<div data-write-status role="status" hidden></div>
+</form>
+<form x-if=".V.ShowCompare" method="post" action="/api/site/cart/ui/saved" data-saved-picker="compare" data-saved-action="add" data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML" data-write-feedback="inline">
+<input type="hidden" name="projectId" :value=".V.ProjectID">
+<input type="hidden" name="variantId" value="">
+<input type="hidden" name="operation" value="add">
+<input type="hidden" name="list" value="compare">
+<button class="btn btn-secondary btn-sm" type="submit" disabled t="savedToCompare">加入对比</button>
+<div data-write-result></div>
+<div data-write-status role="status" hidden></div>
+</form>
+</div>
+{{include "saved_panel" .}}
+{{end}}
+<div data-site-status role="status"></div><noscript>{{ t("cartnoscript", "请启用 JavaScript 后使用购物车。") }}</noscript></div>
 {{ end }}

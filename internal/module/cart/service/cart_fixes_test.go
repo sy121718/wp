@@ -73,7 +73,7 @@ func TestFillRuleDiscountSkipsMissingItems(t *testing.T) {
 			{VariantID: "v-miss", Quantity: 1, PriceValid: false},
 		},
 	}
-	svc.fillRuleDiscount(context.Background(), "p-1", nil, cartPayload{}, res)
+	svc.fillRuleDiscount(context.Background(), "p-1", nil, false, res)
 	if orders.lastQuoteReq == nil || len(orders.lastQuoteReq.Items) != 1 || orders.lastQuoteReq.Items[0].VariantID != "v-ok" {
 		t.Fatalf("应过滤 Missing 商品行，实际传入: %+v", orders.lastQuoteReq)
 	}
@@ -110,11 +110,19 @@ func TestResolveSiteOriginPriority(t *testing.T) {
 	}
 }
 
+type recoveryTestFeatures struct{ projectcontract.FeatureReader }
+
+func (recoveryTestFeatures) Features(project, site string) projectcontract.FeatureSet {
+	return projectcontract.FeatureRecovery
+}
 func TestSaveCartSettingsValidationAndFormParsing(t *testing.T) {
 	ms := &stubModuleSettings{}
 	svc := &Service{moduleSettings: ms}
 	ctx := context.Background()
-
+	if err := svc.SaveCartSettingsFromForm(ctx, &cartdto.CartSettingsFormReq{ProjectID: "p-1", AbandonAfterMinutes: "60", RecoveryCouponExpireDays: "7"}, "1", "admin"); err == nil || err.Error() != cartenums.ErrRecoveryOff {
+		t.Fatalf("关闭弃购功能仍可写入 %v", err)
+	}
+	svc.features = recoveryTestFeatures{}
 	// 非法券面额和有效期不得吞错。
 	if err := svc.SaveCartSettingsFromForm(ctx, &cartdto.CartSettingsFormReq{
 		ProjectID: "p-1", AbandonAfterMinutes: "60", RecoveryCouponAmount: "abc", RecoveryCouponExpireDays: "7",

@@ -18,6 +18,7 @@ func Manifest() modulekit.Manifest {
 			"order_returns",
 			"order_shipment_items",
 			"order_shipments",
+			"order_tracking_events",
 			"order_status_logs",
 			"orders",
 			// 履约、费用、完结后售后记账、更正与工程设置。

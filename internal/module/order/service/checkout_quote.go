@@ -2,14 +2,22 @@ package orderservice
 
 import (
 	"context"
+	giftcardcontract "go_wp/internal/module/giftcard/contract"
 	orderdto "go_wp/internal/module/order/dto"
+	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	projectcontract "go_wp/internal/module/project/contract"
+	"slices"
+	"strings"
 )
 
 // QuoteCheckout 统一产生商品、券、会员、促销、币种和运费依据，供可信购物车服务提交成交前复核。
 func (s *Service) QuoteCheckout(ctx context.Context, req *orderdto.CreateOrderReq) (*orderdto.CheckoutQuote, error) {
 	if err := validateCreateOrderReq(req); err != nil {
 		return nil, err
+	}
+	if giftMethod(req.PaymentMethod) && !s.enabledFeatures(req.ProjectID, req.SourceSiteID).Has(projectcontract.FeatureGiftCard) {
+		return nil, orderenums.Err(orderenums.ErrActionDenied)
 	}
 	existing, err := s.scopedRequestOrder(ctx, req)
 	if err != nil {
@@ -31,6 +39,19 @@ func (s *Service) QuoteCheckout(ctx context.Context, req *orderdto.CreateOrderRe
 			return &orderdto.CheckoutQuote{ExistingOrderID: existing.ID}, nil
 		}
 		return nil, err
+	}
+	if giftMethod(draft.head.PaymentMethod) {
+		if s.giftCards == nil || req.AuthenticatedUserID == nil || !sameUserID(req.AuthenticatedUserID, req.UserID) {
+			return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		choices, err := s.giftCards.Choices(ctx, req.ProjectID, req.SourceSiteID, *req.AuthenticatedUserID, draft.head.Currency, draft.head.Total)
+		if err != nil {
+			return nil, err
+		}
+		id := strings.TrimPrefix(draft.head.PaymentMethod, giftcardcontract.MethodPrefix)
+		if !slices.ContainsFunc(choices, func(c giftcardcontract.Choice) bool { return c.ID == id }) {
+			return nil, orderenums.Err(orderenums.ErrPurchaseChanged)
+		}
 	}
 	return checkoutQuoteOf(req, draft), nil
 }

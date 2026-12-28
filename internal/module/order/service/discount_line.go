@@ -61,7 +61,11 @@ func allocateFrozenOrderDiscounts(d *orderDraft, membership int64) (int64, error
 			item.RuleDiscount += amount
 			applied.Amount += amount
 			actual[i] = amount
-			rules[i] = append(rules[i], orderdto.RuleLineDiscount{RuleID: applied.RuleID, RuleName: applied.RuleName, Kind: applied.Kind, Amount: amount})
+			fact := orderdto.RuleLineDiscount{RuleID: applied.RuleID, RuleName: applied.RuleName, Kind: applied.Kind, Amount: amount}
+			if free, ok := applied.FreeQuantities[i]; ok {
+				fact.FreeQuantity = &free
+			}
+			rules[i] = append(rules[i], fact)
 		}
 		applied.ItemDiscounts = actual
 		ruleTotal += applied.Amount

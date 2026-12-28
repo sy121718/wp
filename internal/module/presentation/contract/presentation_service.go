@@ -99,17 +99,20 @@ type SiteFormProjectOption struct {
 
 // SiteFormInbox 是已核对来源的表单清单及收件列表，不含访客 IP 哈希。
 type SiteFormInbox struct {
-	PageID, ProjectID, ProjectName, Path, Locale, Instance, Status string
-	SiteID                                                         string
-	Sites                                                          []SiteFormProjectOption
-	Projects                                                       []SiteFormProjectOption
-	Forms                                                          []string
-	Rows                                                           []SiteFormReceipt
-	Pagination                                                     pagination.Page
+	SpamEnabled, NotifyEnabled                                              bool
+	PageID, ProjectID, ProjectName, Path, Locale, Instance, Status, Keyword string
+	SiteID                                                                  string
+	Sites                                                                   []SiteFormProjectOption
+	Projects                                                                []SiteFormProjectOption
+	Forms                                                                   []string
+	Rows                                                                    []SiteFormReceipt
+	Pagination                                                              pagination.Page
 }
 
 // SiteFormReceipt 保存一次提交时的真实字段、值与处理状态。
 type SiteFormReceipt struct {
+	NotifyEnabled bool `json:"-"`
+	IsSpam        bool
 	StatusTargets []string `json:"-"`
 	Notification  *FormNotificationStatus
 	ID            int64

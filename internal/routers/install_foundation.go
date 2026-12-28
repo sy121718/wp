@@ -35,6 +35,11 @@ func (a *assembly) installFoundation(w *moduleWiring) error {
 	}
 
 	w.projects = projecthttp.NewProjectModule(projecthttp.ProjectDeps{Platform: w.platform})
+	a.reloadFeatures = w.projects.Service.ReloadFeatures
+	if err := a.reloadFeatures(context.Background()); err != nil {
+		return err
+	}
+	w.admin.Service.Link(w.projects.Service.ActiveFeatures)
 	a.hostRegistry = w.projects.HostRegistry
 	a.siteSvc = w.projects.Sites
 
@@ -53,6 +58,7 @@ func (a *assembly) installFoundation(w *moduleWiring) error {
 	w.webhooks = webhookhttp.NewWebhookModule(webhookhttp.WebhookDeps{Platform: w.platform, Secret: w.secret})
 
 	w.users = userhttp.NewUserModule(userhttp.UserDeps{
+		Features: w.projects.Service,
 		Platform: w.platform, Mail: w.mail.Service, SiteName: w.appName,
 		PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()},
 	})

@@ -175,16 +175,3 @@
 & .sky-user-link { align-self: flex-start; }
 & fieldset:disabled { opacity: .65; }
 & button:disabled { cursor: wait; }
-
-/* 明确业务片段复用账号区布局，保持动态内容与静态外壳一致。 */
-& [data-user-business-result] { min-width: 0; }
-& [data-user-business-result] > section { display: grid; gap: 12px; }
-& [data-user-business-result] :is(p, h3, h4) { margin: 0; }
-& [data-user-business-result] form { display: grid; gap: 10px; }
-& [data-user-business-result] label:not(:has(input[type="checkbox"])) { display: grid; gap: 4px; }
-& [data-user-business-result] article { padding: 12px; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: var(--sky-radius-lg, 8px); }
-& [data-user-business-result] dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; margin: 0; }
-& [data-user-business-result] dd { margin: 0; min-width: 0; }
-& [data-user-business-result] .table-wrap { max-width: 100%; overflow-x: auto; }
-& [data-user-business-result] table { width: 100%; border-collapse: collapse; }
-& [data-user-business-result] :is(th, td) { padding: 8px; text-align: left; border-bottom: 1px solid var(--sky-c-border, #e5e7eb); }

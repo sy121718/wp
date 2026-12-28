@@ -26,6 +26,10 @@ func renderAddToCartText(t *testing.T, v View, translate map[string]string) (str
 	}
 	loader := jet.NewInMemLoader()
 	loader.Set("add_to_cart", src)
+	panel, _ := core.OwnedTemplate("saved_panel")
+	recent, _ := core.OwnedTemplate("recent_panel")
+	loader.Set("recent_panel", recent)
+	loader.Set("saved_panel", panel)
 	set := jetpkg.NewJetSetFromLoader(loader)
 	tpl, err := set.GetTemplate("add_to_cart")
 	if err != nil {

@@ -18,7 +18,7 @@ import (
 // checkRefundLimitTx 在订单锁内检查原币额度。已受理的退货已占用额度，复核时增量为零。
 func (s *Service) checkRefundLimitTx(ctx context.Context, tx *gorm.DB, order *ordermodel.OrderEntity, additional int64) error {
 	limit := order.Total
-	if delta := order.CustomerShippingFee - order.ShippingTotal; delta > 0 {
+	if delta := order.CustomerShippingFee - order.ShippingTotal; delta > 0 && !giftMethod(order.PaymentMethod) {
 		limit += delta
 	}
 	committed, err := s.orders.SumOrderCommittedRefundTx(ctx, tx, order.ProjectID, order.ID)
@@ -32,9 +32,6 @@ func (s *Service) checkRefundLimitTx(ctx context.Context, tx *gorm.DB, order *or
 }
 
 func (s *Service) requestOriginalRefund(ctx context.Context, project string, rt *ordermodel.ReturnEntity, req *orderdto.RefundOrderReq) error {
-	if s.refunds == nil {
-		return orderenums.Err(orderenums.ErrOriginalRefundFailed)
-	}
 	row, err := s.orders.GetByID(ctx, req.OrderID, project)
 	if err != nil {
 		return err
@@ -50,6 +47,12 @@ func (s *Service) requestOriginalRefund(ctx context.Context, project string, rt 
 			return orderenums.Err(orderenums.ErrReturnNotReceivable)
 		}
 		return nil
+	}
+	if giftMethod(row.PaymentMethod) {
+		return s.originalGiftRefund(ctx, project, rt, req)
+	}
+	if s.refunds == nil {
+		return orderenums.Err(orderenums.ErrOriginalRefundFailed)
 	}
 	in := &ordercontract.RefundRequest{ProjectID: project, OrderID: row.ID, OrderNo: row.OrderNo, Currency: row.Currency, AmountMinor: row.Total, RefundNo: "order-" + row.OrderNo, Reason: req.Reason, OperatorID: req.OperatorID, OperatorName: req.OperatorName, OperatorType: req.OperatorType}
 	if rt != nil {
@@ -157,5 +160,5 @@ func (s *Service) recordRefundFeeTx(ctx context.Context, tx *gorm.DB, row *order
 	}); err != nil {
 		return err
 	}
-	return s.syncBenefitFactTx(ctx, tx, row.ProjectID, row.ID)
+	return s.syncBenefitFactTx(ctx, tx, row)
 }

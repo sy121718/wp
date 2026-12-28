@@ -15,10 +15,7 @@ import (
 	"time"
 )
 
-type ProjectPort interface {
-	projectcontract.ProjectLister
-	projectcontract.ProjectIDs
-}
+type ProjectPort = projectcontract.FeatureScopes
 type Service struct {
 	m        *loyaltymodel.Model
 	orders   ordercontract.RewardOrderPort
@@ -46,31 +43,14 @@ func defaultPolicy(project, site string) *loyaltymodel.Policy {
 	return &loyaltymodel.Policy{ProjectID: project, SiteID: site, Currency: "CNY", EarnPer100: 1, MaxOrderPoints: 10000, MaxBalance: 100000, ExpiryDays: 365, RedeemMin: 100, RedeemMax: 10000, CentsPerPoint: 1, CouponDays: 30}
 }
 func (s *Service) scope(ctx context.Context, project, site string) (string, string, error) {
-	if project == "" {
-		rows, err := s.projects.List(ctx)
-		if err != nil {
-			return "", "", err
-		}
-		if len(rows) == 0 {
-			return "", "", loyaltyenums.Err(loyaltyenums.Invalid)
-		}
-		project = rows[0].ID
-	}
-	if site == "" {
-		rows, err := s.sites.ListSites(ctx, project)
-		if err != nil {
-			return "", "", err
-		}
-		if len(rows) == 0 {
-			return "", "", loyaltyenums.Err(loyaltyenums.Invalid)
-		}
-		site = rows[0].ID
+	if project == "" || site == "" || !s.projects.Features(project, site).Has(projectcontract.FeatureLoyalty) {
+		return "", "", loyaltyenums.Err(loyaltyenums.Unavailable)
 	}
 	row, err := s.sites.GetSite(ctx, project, site)
 	if err != nil {
 		return "", "", err
 	}
-	if row == nil {
+	if row == nil || row.ProjectID != project || row.ID != site || row.Status != "active" {
 		return "", "", loyaltyenums.Err(loyaltyenums.Invalid)
 	}
 	return project, site, nil
@@ -79,7 +59,10 @@ func (s *Service) Workspace(ctx context.Context, req *loyaltydto.ScopeReq, user 
 	out := &Workspace{ProjectID: req.ProjectID, SiteID: req.SiteID, UserID: user, RedemptionID: uuid.NewString()}
 	var err error
 	if admin {
-		out.Projects, err = s.projects.List(ctx)
+		if out.ProjectID != "" && !s.projects.Features(out.ProjectID, out.SiteID).Has(projectcontract.FeatureLoyalty) {
+			return nil, loyaltyenums.Err(loyaltyenums.Unavailable)
+		}
+		out.Projects, err = s.projects.ListFeatureProjects(ctx, projectcontract.FeatureLoyalty)
 		if err != nil {
 			return nil, err
 		}
@@ -87,7 +70,7 @@ func (s *Service) Workspace(ctx context.Context, req *loyaltydto.ScopeReq, user 
 			out.ProjectID = out.Projects[0].ID
 		}
 		if out.ProjectID != "" {
-			out.Sites, err = s.sites.ListSites(ctx, out.ProjectID)
+			out.Sites, err = s.projects.ListFeatureSites(ctx, out.ProjectID, projectcontract.FeatureLoyalty)
 			if err != nil {
 				return nil, err
 			}
@@ -206,14 +189,17 @@ func (s *Service) expireTx(ctx context.Context, tx *gorm.DB, a *loyaltymodel.Acc
 
 // ApplyOrder 用订单原币净商品基数奖励；退款按累计已退/原实付比例取整，取消/全退撤销全部奖励。
 func (s *Service) ApplyOrder(ctx context.Context, f ordercontract.BenefitOrderFact) error {
-	if f.AuthenticatedUserID == 0 || f.SourceSiteID == "" || f.PaidAt == nil {
+	if !projectcontract.FeatureSet(f.ConsumerMask).Has(projectcontract.FeatureLoyalty) || f.AuthenticatedUserID == 0 || f.SourceSiteID == "" || f.PaidAt == nil {
 		return nil
+	}
+	if !s.projects.Features(f.ProjectID, f.SourceSiteID).Has(projectcontract.FeatureLoyalty) {
+		return loyaltyenums.Err(loyaltyenums.Unavailable)
 	}
 	return s.m.Transaction(ctx, f.ProjectID, func(tx *gorm.DB) error { return s.applyOrderTx(ctx, tx, f) })
 }
 func (s *Service) applyOrderTx(ctx context.Context, tx *gorm.DB, f ordercontract.BenefitOrderFact) error {
 
-	if f.AuthenticatedUserID == 0 || f.SourceSiteID == "" || f.PaidAt == nil {
+	if !projectcontract.FeatureSet(f.ConsumerMask).Has(projectcontract.FeatureLoyalty) || f.AuthenticatedUserID == 0 || f.SourceSiteID == "" || f.PaidAt == nil {
 		return nil
 	}
 
@@ -277,6 +263,9 @@ func (s *Service) applyOrderTx(ctx context.Context, tx *gorm.DB, f ordercontract
 }
 
 func (s *Service) SyncPending(ctx context.Context, project string) error {
+	if !s.projects.Features(project, "").Has(projectcontract.FeatureLoyalty) {
+		return nil
+	}
 	facts, err := s.orders.PendingBenefitFacts(ctx, project, ordercontract.BenefitLoyalty, 100)
 	if err != nil {
 		return err
@@ -403,11 +392,18 @@ func (s *Service) Redeem(ctx context.Context, project, site string, user uint64,
 // ExpireDue 独立消费到期批次，不依赖订单是否发生新的版本变化。
 func (s *Service) ExpireDue(ctx context.Context, project string) error {
 	now := time.Now().UTC()
-	accounts, err := s.m.DueAccounts(ctx, project, now, 100)
+	sites := s.projects.FeatureSites(project, projectcontract.FeatureLoyalty)
+	if len(sites) == 0 {
+		return nil
+	}
+	accounts, err := s.m.DueAccounts(ctx, project, sites, now, 100)
 	if err != nil {
 		return err
 	}
 	for _, row := range accounts {
+		if !s.projects.Features(project, row.SiteID).Has(projectcontract.FeatureLoyalty) {
+			continue
+		}
 		if err := s.m.Transaction(ctx, project, func(tx *gorm.DB) error {
 			account, err := s.m.LockAccountTx(ctx, tx, project, row.SiteID, row.UserID)
 			if err != nil {

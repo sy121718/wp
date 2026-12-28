@@ -44,11 +44,7 @@ func (m *LoyaltyModule) Tasks() []lifecycle.BackgroundTask {
 	return []lifecycle.BackgroundTask{{Name: "loyalty.orders", Start: func(ctx context.Context) func() {
 
 		return lifecycle.PeriodicTask{Interval: 15 * time.Second, Timeout: time.Minute, Round: func(ctx context.Context) {
-			projects, err := m.deps.Projects.ListProjectIDs(ctx)
-			if err != nil {
-				logger.Scene("loyalty").Error(err, "读取权益同步工程失败")
-				return
-			}
+			projects := m.deps.Projects.FeatureProjects(projectcontract.FeatureLoyalty)
 			for _, project := range projects {
 				err := m.Service.SyncPending(ctx, project)
 				if err != nil {

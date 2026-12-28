@@ -9,8 +9,10 @@ type DiscountLineSnapshot struct {
 	Rules              []RuleLineDiscount `json:"rules"`
 }
 type RuleLineDiscount struct {
-	RuleID   string `json:"ruleId"`
-	RuleName string `json:"ruleName"`
-	Kind     string `json:"kind"`
-	Amount   int64  `json:"amount"`
+	// 买赠件数为零表示只打折；未记录时不能从优惠金额反推赠品。
+	FreeQuantity *int   `json:"freeQuantity,omitempty"`
+	RuleID       string `json:"ruleId"`
+	RuleName     string `json:"ruleName"`
+	Kind         string `json:"kind"`
+	Amount       int64  `json:"amount"`
 }

@@ -20,6 +20,7 @@ const (
 )
 
 const (
+	ErrReorderItems    = "ErrCartReorder"
 	ErrInvalidParam    = "ErrCartBadParam"
 	ErrProjectRequired = "ErrCartProjNeed"
 	ErrVariantRequired = "ErrCartVarNeed"
@@ -68,7 +69,7 @@ var UserFacingMessages = []string{
 	MsgCartUpdated, MsgCartCleared,
 	ErrInvalidParam, ErrProjectRequired, ErrVariantRequired,
 	ErrQuantityInvalid, ErrQuantityTooMany, ErrCartEmpty, ErrCartFull, ErrCartItemAbsent,
-	ErrVariantNotFound, ErrOutOfStock,
+	ErrReorderItems, ErrVariantNotFound, ErrOutOfStock,
 	ErrEmailRequired, ErrEmailInvalid, ErrNameRequired, ErrPhoneRequired, ErrAddressRequired,
 	ErrPaymentFailed,
 	ErrRecoveryOff,
@@ -79,7 +80,7 @@ var UserFacingMessages = []string{
 func Err(key string) error {
 	status := http.StatusBadRequest
 	switch key {
-	case ErrQuoteChanged, ErrQuoteExisting:
+	case ErrReorderItems, ErrQuoteChanged, ErrQuoteExisting:
 		status = http.StatusConflict
 	case ErrInternal:
 		status = http.StatusInternalServerError

@@ -420,7 +420,8 @@ func (s *Service) renderHTMLForSite(ctx context.Context, siteID, entityType, ent
 			return ierr == nil && state != nil && state.Kind != "none"
 		},
 	}, pipeline.SiteCompileParams{
-		Ctx: ctx, ProjectID: projectID, Lang: lang,
+		SiteID: siteID,
+		Ctx:    ctx, ProjectID: projectID, Lang: lang,
 		LogicalPath: logicalPath, CurrentPath: highlightPath,
 		TargetLangs: targetLangs,
 		Routes:      routes,

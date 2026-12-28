@@ -11,21 +11,6 @@ type UserSessionFact = import('./browser-contracts.generated.d.ts').SiteSessionR
 type UserAccountFact = import('./browser-contracts.generated.d.ts').AccountResp;
 type UserDeviceFact = import('./browser-contracts.generated.d.ts').SiteDevice;
 
-/** 账号表单外壳：承载本实例的会话与编辑代际。 */
-interface SiteUserRoot extends HTMLElement {
-    _userReady?: boolean;
-    _userChecking?: boolean;
-    _userPreviewState?: string | null;
-    _userAuthenticated?: boolean;
- _userSubject?: string;
-    _userAccountReady?: boolean;
-    _userNotice?: string;
-    _userAfterLogin?: boolean;
-    _userPendingPart?: string;
-    _userEdit?: number;
-    _userSentEdit?: number;
-}
-
 /** 表单上的编辑代际。 */
 interface SiteUserForm extends HTMLFormElement {
     _userEdit?: number;
@@ -60,7 +45,7 @@ interface SiteDataErrorDetail {
         return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat(global.document.documentElement.lang || undefined, {dateStyle:'medium', timeStyle:'short'}).format(date);
     }
     function enable(root: SiteUserRoot): void {
- root.querySelectorAll<HTMLButtonElement>('[data-user-business-load]').forEach(button=>{button.disabled=!root._userAuthenticated||!!root._userPreviewState;});
+        global.accountExtras?.enable(root);
         var blocked = !root._userReady || root._userChecking || (!root._userPreviewState && !global.WPSiteSession?.csrfToken) ||
             root._userPreviewState === 'loading' || root._userPreviewState === 'submitting';
         root.querySelectorAll<HTMLFieldSetElement>('[data-user-fields]').forEach(function (fieldset) {
@@ -86,7 +71,7 @@ interface SiteDataErrorDetail {
     function show(root: SiteUserRoot, mode: string, focus: boolean): void {
         if (privateModes.indexOf(mode) >= 0 && !root._userAuthenticated) mode = 'login';
         if (!root.querySelector('[data-user-section="' + mode + '"]')) return;
-        if (mode !== 'account') clearBusiness(root);
+        if (mode !== 'account') global.accountExtras?.clear(root);
         root.setAttribute('data-user-active', mode);
         var permitted = publicModes.indexOf(mode) >= 0 || !!root._userAuthenticated;
         root.querySelectorAll<HTMLElement>('[data-user-section]').forEach(function (section) { section.hidden = !permitted || section.getAttribute('data-user-section') !== mode; });
@@ -135,15 +120,8 @@ interface SiteDataErrorDetail {
         writeText(root, '[data-site-status]', message);
         root.querySelector('[data-site-status]')?.setAttribute('data-tone', 'info');
     }
-    function clearBusiness(root: SiteUserRoot): void {
-        root.querySelectorAll<HTMLElement>('[data-user-business-result]').forEach(host => {
-            const next = host.cloneNode(false) as HTMLElement;
-            next.removeAttribute('aria-busy');
-            host.replaceWith(next);
-        });
-    }
     function forgetPrivate(root: SiteUserRoot): void {
-        clearBusiness(root);
+        global.accountExtras?.clear(root);
         delete root._userSubject;
         root._userAuthenticated = root._userAccountReady = false;
         pendingPrivate.forEach(function (reading) { reading.obsolete = true; });
@@ -264,27 +242,6 @@ interface SiteDataErrorDetail {
         host.querySelector<HTMLElement>('[data-user-empty]')!.hidden = devices.length !== 0;
         enable(root);
     }
-    // 业务卡片的 DOM 身份只属于本账号组件宿主；重复加载与多实例均不会互写。
-    runtime.registerControl<HTMLElement>('[data-user-business-result] > section', 'UserBusinessCard', card => {
-        const host=card.parentElement;
-        if (!host?.id) return;
-        const ids=new Map<string,string>();
-        const rootID=host.id+'-card';
-        if (card.id) ids.set(card.id,rootID);
-        card.querySelectorAll<HTMLElement>('[id]').forEach(node=>ids.set(node.id,host.id+'-'+node.id));
-        card.id=rootID;
-        card.querySelectorAll<HTMLElement>('[id]').forEach(node=>{node.id=ids.get(node.id) || node.id;});
-        [card,...card.querySelectorAll<HTMLElement>('*')].forEach(node=>{
-            for (const key of ['data-read-target','data-write-target']) {
-                const target=node.getAttribute(key);
-                if (target?.startsWith('#') && ids.has(target.slice(1))) node.setAttribute(key,'#'+ids.get(target.slice(1))!);
-            }
-            for (const key of ['for','form','aria-controls','aria-describedby','aria-labelledby']) {
-                const value=node.getAttribute(key);
-                if (value) node.setAttribute(key,value.split(/\s+/).map(id=>ids.get(id) || id).join(' '));
-            }
-        });
-    });
     siteData!.register('userSession', function (node, data) {
         if (!data || typeof data !== 'object' || !('authenticated' in data) || typeof data.authenticated !== 'boolean' || !('subject' in data) || typeof data.subject !== 'string') return;
         renderSession(node as SiteUserRoot, {authenticated: data.authenticated, subject:data.subject});

@@ -394,7 +394,7 @@ func (s *Service) CreatePostAdjustment(ctx context.Context, req *orderdto.PostAd
 			if err := s.recordTaxRefundTx(ctx, tx, e, amount, id, "", now); err != nil {
 				return err
 			}
-			return s.syncBenefitFactTx(ctx, tx, pid, e.ID)
+			return s.syncBenefitFactTx(ctx, tx, e)
 		}
 		return nil
 	})

@@ -2,6 +2,7 @@ package cartservice
 
 import (
 	"context"
+	projectcontract "go_wp/internal/module/project/contract"
 	"strings"
 	"time"
 
@@ -13,6 +14,15 @@ import (
 	"go_wp/pkg/logger"
 )
 
+func (s *Service) recoveryEnabled(project, site string) bool {
+	return s != nil && s.features != nil && s.features.Features(project, site).Has(projectcontract.FeatureRecovery)
+}
+func (s *Service) recoverySites(project string) []string {
+	if !s.recoveryEnabled(project, "") {
+		return nil
+	}
+	return s.features.FeatureSites(project, projectcontract.FeatureRecovery)
+}
 func snapshotVisitorKey(raw string) string {
 	key := strings.TrimSpace(raw)
 	if len(key) > 128 {
@@ -29,7 +39,7 @@ func (s *Service) recordCartSnapshot(ctx context.Context, projectID, visitor str
 	}
 	key := snapshotVisitorKey(visitor)
 	siteID := SiteScopeFromContext(ctx).SiteID
-	if key == "" || projectID == "" || siteID == "" {
+	if key == "" || projectID == "" || siteID == "" || !s.recoveryEnabled(projectID, siteID) {
 		return
 	}
 	if st, serr := s.GetCartSettings(ctx, projectID); serr == nil && st != nil && !st.TrackingEnabled {
@@ -71,7 +81,7 @@ func (s *Service) markCartCompleted(ctx context.Context, projectID, visitor stri
 	}
 	key := snapshotVisitorKey(visitor)
 	siteID := SiteScopeFromContext(ctx).SiteID
-	if key == "" || projectID == "" || siteID == "" {
+	if key == "" || projectID == "" || siteID == "" || !s.recoveryEnabled(projectID, siteID) {
 		return
 	}
 	now := time.Now().UTC()
@@ -105,7 +115,7 @@ func (s *Service) rememberCartEmail(ctx context.Context, projectID, visitor, ema
 	}
 	key, em := snapshotVisitorKey(visitor), strings.TrimSpace(email)
 	siteID := SiteScopeFromContext(ctx).SiteID
-	if key == "" || projectID == "" || siteID == "" || em == "" || len(em) > 120 {
+	if key == "" || projectID == "" || siteID == "" || !s.recoveryEnabled(projectID, siteID) || em == "" || len(em) > 120 {
 		return
 	}
 	if err := s.snapshots.SetEmail(ctx, projectID, siteID, key, em, userID, time.Now().UTC()); err != nil {

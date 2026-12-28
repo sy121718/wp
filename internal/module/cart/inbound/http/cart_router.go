@@ -13,6 +13,7 @@ import (
 	paymentcontract "go_wp/internal/module/payment/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
@@ -38,7 +39,10 @@ func ResolveCookieSecret() string {
 
 // CartDeps 是 cart 模块唯一的装配依赖声明。
 type CartDeps struct {
-	Platform *platform.Platform
+	Features projectcontract.FeatureReader
+
+	SavedLists usercontract.SavedLists
+	Platform   *platform.Platform
 
 	Orders           ordercontract.OrderService
 	Payments         paymentcontract.CheckoutPort
@@ -72,7 +76,7 @@ func NewCartModule(d CartDeps) *CartModule {
 	svc := cartservice.NewService(
 		d.Orders, d.Product,
 		d.Payments, cookieSecret, d.ModuleSettings,
-		d.Platform.DB, d.Mail)
+		d.Platform.DB, d.Mail, d.Features)
 	if d.Sites != nil {
 		sites := d.Sites
 		svc.LinkSiteDomain(func(ctx context.Context, projectID, siteID string) (string, error) {
@@ -99,6 +103,7 @@ func (m *CartModule) Setup() {
 	p := m.Deps.Platform
 	g := p.Router.Scene("cart").Group("/api/site/cart", m.Deps.PublicMiddleware...)
 	h := NewCartPublicHandle(m.Service)
+	h.saved = cartservice.NewSavedService(m.Deps.SavedLists, m.Deps.Product, m.Deps.Features)
 	const requestsPerMinute = 90
 	ui := g.Group("/ui").Fragment()
 	data := g.JSON()
@@ -106,6 +111,10 @@ func (m *CartModule) Setup() {
 	ui.GET("/count", web.NoStore, mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View).Fragment("site/cart_count.html")
 	ui.GET("/state", web.NoStore, mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View).Fragment("site/cart_state.html")
 	ui.GET("/summary", web.NoStore, mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View).Fragment("site/cart_summary.html")
+	ui.POST("/reorder", web.NoStore, mw.OperationRateLimitMiddleware(requestsPerMinute, time.Minute), h.Reorder).Fragment("site/order_reordered.html")
+	ui.POST("/recent", web.NoStore, mw.OperationRateLimitMiddleware(requestsPerMinute, time.Minute), h.Recent).Fragment("site/recent_products.html")
+	ui.GET("/saved", web.NoStore, mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.Saved).Fragment("site/saved_products.html")
+	g.POST("/ui/saved", web.NoStore, mw.OperationRateLimitMiddleware(requestsPerMinute, time.Minute), h.ChangeSaved)
 	data.GET("", web.NoStore, mw.RequestRateLimitMiddleware(requestsPerMinute, time.Minute), h.View)
 	// 后台「弃购购物车」列表页。
 	if p.AdminPages != nil {
@@ -135,7 +144,7 @@ func (m *CartModule) Setup() {
 
 // Tasks 交出购物车模块的后台定时任务（弃购自动挽回）。
 func (m *CartModule) Tasks() []lifecycle.BackgroundTask {
-	if m == nil || m.Service == nil || m.Deps.Projects == nil {
+	if m == nil || m.Service == nil || m.Deps.Features == nil {
 		return nil
 	}
 	return []lifecycle.BackgroundTask{{
@@ -148,11 +157,7 @@ func (m *CartModule) Tasks() []lifecycle.BackgroundTask {
 				Interval: 10 * time.Minute,
 				Timeout:  2 * time.Minute,
 				Round: func(ctx context.Context) {
-					projects, err := m.Deps.Projects.List(ctx)
-					if err != nil {
-						logger.Scene("cart").Error(err, "弃购自动挽回：读取工程列表失败")
-						return
-					}
+					projects := m.Deps.Features.FeatureProjects(projectcontract.FeatureRecovery)
 					m.Service.RunAbandonedRecovery(ctx, projects)
 				},
 			}.Start(ctx)

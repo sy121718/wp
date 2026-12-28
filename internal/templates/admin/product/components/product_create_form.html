@@ -33,7 +33,7 @@
             <select x-field t:label="pProductType|商品类型" class="form-select" id="create-product-type" name="productType">
                 <option value="variable" t="pTypeVariable">可变商品</option>
                 <option value="simple" t="pTypeSimple">简单商品</option>
-                <option value="bundle" t="pTypeBundle">套装</option>
+                <option x-if=".Scope.BundleEnabled" value="bundle" t="pTypeBundle">套装</option>
             </select>
             <label class="checkbox var-value">
                 <input type="checkbox" id="create-price-switch" data-default-price-switch> {{t("pNewSetDefPrice", "设置默认价格")}}

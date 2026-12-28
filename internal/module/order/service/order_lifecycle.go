@@ -110,12 +110,20 @@ func (s *Service) changeStatusTx(ctx context.Context, tx *gorm.DB, projectID str
 
 		switch to {
 		case ordermodel.OrderStatusPaid:
+			// 礼品卡支付必须与实际扣款同事务完成，不能通过人工改状态绕过。
+			if giftMethod(e.PaymentMethod) {
+				return orderenums.Err(orderenums.ErrStatusTransition)
+			}
 			fields["paid_at"] = now
 		case ordermodel.OrderStatusShipped:
 			fields["completed_at"] = nil
 		}
 		if uerr := s.orders.PatchTx(ctx, tx, e.ProjectID, e.ID, fields); uerr != nil {
 			return uerr
+		}
+		// 人工收款、批量改状态与支付回调共用同一份订单权益事实。
+		if err := s.syncBenefitFactTx(ctx, tx, e); err != nil {
+			return err
 		}
 		return s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{
 			OrderID:      e.ID,
@@ -252,7 +260,16 @@ func (s *Service) cancelOrderTx(ctx context.Context, tx *gorm.DB, scopeProjectID
 				return crerr
 			}
 		}
-		return s.syncBenefitFactTx(ctx, tx, e.ProjectID, e.ID)
+		if giftMethod(e.PaymentMethod) && e.PaidAt != nil {
+			amount, err := s.remainingGiftRefundTx(ctx, tx, e)
+			if err != nil {
+				return err
+			}
+			if amount > 0 {
+				return s.recordRefundFeeTx(ctx, tx, e, amount, reason, req.OperatorID, req.OperatorName, now)
+			}
+		}
+		return s.syncBenefitFactTx(ctx, tx, e)
 	}
 }
 
@@ -347,8 +364,15 @@ func (s *Service) refundOrderTx(ctx context.Context, tx *gorm.DB, projectID stri
 	if e.FrozenAt != nil {
 		return orderenums.Err(orderenums.ErrOrderFrozen)
 	}
-	if restock {
-		if err := s.checkRefundLimitTx(ctx, tx, e, e.Total); err != nil {
+	amount := e.Total
+	if restock && giftMethod(e.PaymentMethod) {
+		var err error
+		amount, err = s.remainingGiftRefundTx(ctx, tx, e)
+		if err != nil {
+			return err
+		}
+	} else if restock {
+		if err := s.checkRefundLimitTx(ctx, tx, e, amount); err != nil {
 			return err
 		}
 	}
@@ -363,15 +387,15 @@ func (s *Service) refundOrderTx(ctx context.Context, tx *gorm.DB, projectID stri
 		"original_refund_ref": "",
 		"update_time":         now,
 	}
-	if tid := strings.TrimSpace(req.TransactionID); tid != "" {
+	if tid := strings.TrimSpace(req.TransactionID); tid != "" && !giftMethod(e.PaymentMethod) {
 		fields["transaction_id"] = tid
 	}
 	if uerr := s.orders.PatchTx(ctx, tx, e.ProjectID, e.ID, fields); uerr != nil {
 		return uerr
 	}
 
-	if restock && e.Total > 0 {
-		if err := s.recordRefundFeeTx(ctx, tx, e, e.Total, req.Reason, req.OperatorID, req.OperatorName, now); err != nil {
+	if restock && amount > 0 {
+		if err := s.recordRefundFeeTx(ctx, tx, e, amount, req.Reason, req.OperatorID, req.OperatorName, now); err != nil {
 			return err
 		}
 	}
@@ -384,7 +408,7 @@ func (s *Service) refundOrderTx(ctx context.Context, tx *gorm.DB, projectID stri
 			return rerr
 		}
 	}
-	if err := s.syncBenefitFactTx(ctx, tx, e.ProjectID, e.ID); err != nil {
+	if err := s.syncBenefitFactTx(ctx, tx, e); err != nil {
 		return err
 	}
 	return s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{

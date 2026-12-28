@@ -4,6 +4,7 @@ import (
 	"context"
 	affiliatehttp "go_wp/internal/module/affiliate/inbound/http"
 	funnelhttp "go_wp/internal/module/funnel/inbound/http"
+	giftcardhttp "go_wp/internal/module/giftcard/inbound/http"
 	loyaltyhttp "go_wp/internal/module/loyalty/inbound/http"
 	subscriptionhttp "go_wp/internal/module/subscription/inbound/http"
 	"strings"
@@ -82,6 +83,7 @@ import (
 // moduleWiring 仅在 installModules 期间临时持有各模块句柄与共享适配器，装配完成后即丢弃。
 type moduleWiring struct {
 	loyalty      *loyaltyhttp.LoyaltyModule
+	giftCards    *giftcardhttp.Module
 	affiliate    *affiliatehttp.AffiliateModule
 	subscription *subscriptionhttp.SubscriptionModule
 	funnel       *funnelhttp.FunnelModule
@@ -195,7 +197,8 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		VariantWarehouseStocks: products,
 	})
 	w.media.Link(mediaservice.MediaLinkDeps{
-		Page: pageSvc, Presentation: instances,
+		Features: w.projects.Service,
+		Page:     pageSvc, Presentation: instances,
 	})
 	w.blocks.Link(blockhttp.BlockDeps{
 		ListStalePages: func(ctx context.Context, limit int) (*blockhttp.StalePageSummary, error) {
@@ -286,53 +289,55 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		ExternalContentTx: instances.ListReferencedArtifactHashesTx,
 	})
 	if w.projects != nil && w.projects.Sites != nil {
-		w.projects.Sites.Link(projectservice.SiteLinkDeps{
-			OnAppearanceChanged: func(ctx context.Context, projectID, siteID string) error {
-				pageIDs, err := pageSvc.MarkStaleForSite(ctx, projectID, siteID)
-				if err != nil {
-					return err
-				}
-				instIDs, err := instances.MarkStaleForSite(ctx, projectID, siteID)
-				if err != nil {
-					return err
-				}
-				if len(pageIDs) > 0 {
-					batch := append([]string(nil), pageIDs...)
-					go func() {
-						defer func() {
-							if r := recover(); r != nil {
-								logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("panic", r).
-									Error(nil, "站点外观变更后页面重建协程 panic")
-							}
-						}()
-						rctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-						defer cancel()
-						if rerr := pageSvc.RebuildStale(rctx, batch); rerr != nil {
-							logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("count", len(batch)).
-								Error(rerr, "站点外观变更后页面重建失败")
+		refreshSites := func(ctx context.Context, projectID string, siteIDs []string) error {
+			pageIDs, err := pageSvc.MarkStaleForSites(ctx, projectID, siteIDs)
+			if err != nil {
+				return err
+			}
+			instIDs, err := instances.MarkStaleForSites(ctx, projectID, siteIDs)
+			if err != nil {
+				return err
+			}
+			if len(pageIDs) > 0 {
+				batch := append([]string(nil), pageIDs...)
+				go func() {
+					defer func() {
+						if r := recover(); r != nil {
+							logger.Scene("site").With("project_id", projectID).With("site_ids", siteIDs).With("panic", r).
+								Error(nil, "站点设置变更后页面重建协程 panic")
 						}
 					}()
-				}
-				if len(instIDs) > 0 {
-					batch := append([]string(nil), instIDs...)
-					go func() {
-						defer func() {
-							if r := recover(); r != nil {
-								logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("panic", r).
-									Error(nil, "站点外观变更后实例重建协程 panic")
-							}
-						}()
-						rctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-						defer cancel()
-						if rerr := instances.RebuildStale(rctx, batch); rerr != nil {
-							logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("count", len(batch)).
-								Error(rerr, "站点外观变更后实例重建失败")
+					rctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+					defer cancel()
+					if rerr := pageSvc.RebuildStale(rctx, batch); rerr != nil {
+						logger.Scene("site").With("project_id", projectID).With("site_ids", siteIDs).With("count", len(batch)).
+							Error(rerr, "站点设置变更后页面重建失败")
+					}
+				}()
+			}
+			if len(instIDs) > 0 {
+				batch := append([]string(nil), instIDs...)
+				go func() {
+					defer func() {
+						if r := recover(); r != nil {
+							logger.Scene("site").With("project_id", projectID).With("site_ids", siteIDs).With("panic", r).
+								Error(nil, "站点设置变更后实例重建协程 panic")
 						}
 					}()
-				}
-				return nil
-			},
-		})
+					rctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+					defer cancel()
+					if rerr := instances.RebuildStale(rctx, batch); rerr != nil {
+						logger.Scene("site").With("project_id", projectID).With("site_ids", siteIDs).With("count", len(batch)).
+							Error(rerr, "站点设置变更后实例重建失败")
+					}
+				}()
+			}
+			return nil
+		}
+		w.projects.Sites.Link(projectservice.SiteLinkDeps{OnAppearanceChanged: func(ctx context.Context, projectID, siteID string) error {
+			return refreshSites(ctx, projectID, []string{siteID})
+		}})
+		w.projects.Service.Link(projectservice.ProjectLinkDeps{OnFeaturesChanged: refreshSites})
 	}
 	w.projects.Link(projecthttp.ProjectDeps{
 		StructureTemplates: templates,
@@ -391,6 +396,7 @@ func (a *assembly) setupModules(w *moduleWiring) error {
 	w.orders.Setup()
 	w.payments.Setup()
 	w.carts.Setup()
+	w.giftCards.Setup()
 	w.loyalty.Setup()
 	w.affiliate.Setup()
 	w.subscription.Setup()
@@ -471,6 +477,7 @@ func (a *assembly) registerTasks(w *moduleWiring) {
 	a.tasks = append(a.tasks, l10ntasks.Tasks(w.l10n)...)
 	a.tasks = append(a.tasks, w.imbot.Tasks()...)
 	a.tasks = append(a.tasks, w.livechat.Tasks()...)
+	bindOptionalTasks(w.projects.Service, a.tasks)
 }
 
 type publishTargetAdapter struct {

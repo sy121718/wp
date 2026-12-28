@@ -123,6 +123,14 @@
       "remark": ""
     },
     {
+      "key": "ErrCartReorder",
+      "value": "Some items are unavailable, out of stock or subject to new purchase limits. Your cart is unchanged. Please select the items again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "cart",
+      "remark": ""
+    },
+    {
       "key": "ErrCartVarMiss",
       "value": "Product variant not found or no longer available",
       "scope": "response",
@@ -1154,6 +1162,294 @@
       "httpCode": 200,
       "category": "cart",
       "remark": "abandoned-stats"
+    },
+    {
+      "key": "recentClear",
+      "value": "Clear and turn off",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "recentEnded",
+      "value": "This history has expired or the visitor changed. Enable it again to continue.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "recentNone",
+      "value": "No available products in your recent views.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "recentPrivacy",
+      "value": "Keep up to 8 available products in this tab for 2 hours. Your account will not store these views.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "recentStart",
+      "value": "Enable for this tab",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "recentTitle",
+      "value": "Recently viewed",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "savedActions",
+      "value": "Actions",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedBrand",
+      "value": "Brand",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedCheck",
+      "value": "Check at checkout",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedClear",
+      "value": "Clear all",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedClearAsk",
+      "value": "Clear this list and its waiting items?",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedCompare",
+      "value": "Compare items",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedGone",
+      "value": "Item no longer available",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedGuest",
+      "value": "These lists are saved on this site. Sign in to merge them into your account.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedInStock",
+      "value": "In stock",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedLow",
+      "value": "Insufficient stock",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedLowest",
+      "value": "Lowest unit price",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedMinimum",
+      "value": "Minimum quantity: {count}",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedNoCompare",
+      "value": "Choose items or variants to compare prices, stock and attributes.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedNoWish",
+      "value": "Your wishlist is empty.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedOptions",
+      "value": "Choose options on the product page",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedOverflow",
+      "value": "Both the list and its queue were full. Your account items were kept. Some guest items could not be added.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedPrice",
+      "value": "Unit price",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedProduct",
+      "value": "Product",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedRefresh",
+      "value": "Refresh lists",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedShow",
+      "value": "Wishlist and comparison",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedStock",
+      "value": "Stock",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedToCompare",
+      "value": "Compare",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedToWish",
+      "value": "Save to wishlist",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedWaiting",
+      "value": "Items waiting: {count}. Remove an item to show the next one.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedWish",
+      "value": "Wishlist",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "shipBalance",
+      "value": "Spend {amount} more for free shipping",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "shipFinal",
+      "value": "Final shipping costs depend on discounts and the checkout quote.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "shipMet",
+      "value": "Your current items qualify for free shipping",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "shipProgress",
+      "value": "Free shipping progress",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "shipThreshold",
+      "value": "Free shipping applies at {amount} after discounts.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
     }
   ]
 }

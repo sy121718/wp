@@ -3,6 +3,7 @@ package builder
 import (
 	"errors"
 	commerceport "go_wp/internal/builder/commerceport"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
@@ -27,8 +28,8 @@ func TestAddToCartCompilesBuyerChoiceForCurrentProduct(t *testing.T) {
 		t.Fatal(err)
 	}
 	res := addToCartResolver{"product.options": `[{"key":"color","name":"颜色","values":[{"key":"red","label":"红色"},{"key":"blue","label":"蓝色"}]}]`, "product.variants": `[{"id":"v-red","enabled":true,"options":{"color":"red"}},{"id":"v-blue","enabled":true,"options":{"color":"blue"}},{"id":"v-off","enabled":false}]`}
-	page := addToCartDoc(t, map[string]any{"label": "马上买", "showQuantity": true})
-	compiled, err := Compile(page, WithComponentSet(set), WithContentResolver(res), WithProjectID("proj-9"), WithArchiveEntity("product", "product-current"))
+	page := addToCartDoc(t, map[string]any{"label": "马上买", "showQuantity": true, "showWishlist": true, "showCompare": true})
+	compiled, err := Compile(page, WithComponentSet(set), WithRenderAttachment(commerceport.FeatureOption(projectcontract.FeatureWishlist|projectcontract.FeatureCompare)), WithContentResolver(res), WithProjectID("proj-9"), WithArchiveEntity("product", "product-current"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,8 +38,8 @@ func TestAddToCartCompilesBuyerChoiceForCurrentProduct(t *testing.T) {
 			t.Errorf("缺少 %s: %s", want, compiled.HTML)
 		}
 	}
-	if strings.Contains(compiled.HTML, "v-off") || strings.Count(compiled.HTML, `<form `) != 1 {
-		t.Fatalf("当前商品仅一个表单，停用规格不得进入: %s", compiled.HTML)
+	if strings.Contains(compiled.HTML, "v-off") || strings.Count(compiled.HTML, `<form `) != 3 || strings.Count(compiled.HTML, `action="/api/site/cart/ui/add"`) != 1 || strings.Count(compiled.HTML, `action="/api/site/cart/ui/saved"`) != 2 {
+		t.Fatalf("当前商品须有独立的加购、心愿单和对比表单，停用规格不得进入: %s", compiled.HTML)
 	}
 }
 

@@ -258,6 +258,7 @@ func (s *Service) CouponList(ctx context.Context, projects []projectcontract.Pro
 	if err != nil {
 		return nil, err
 	}
+	view.BatchEnabled, view.TaxEnabled = list.BatchEnabled, list.TaxEnabled
 	view.Coupons, view.Pagination = list.List, list.Pagination
 	return view, nil
 }
@@ -333,7 +334,8 @@ func (s *Service) listCoupons(ctx context.Context, f ordermodel.CouponFilter, pa
 	if lerr != nil {
 		return nil, lerr
 	}
-	res := &orderdto.CouponListResp{Pagination: pagination.NewPage(total, page, limit), List: make([]*orderdto.CouponResp, 0, len(list)), Total: total}
+	fset := s.enabledFeatures(f.ProjectID, "")
+	res := &orderdto.CouponListResp{BatchEnabled: fset.Has(projectcontract.FeatureCouponBatch), TaxEnabled: fset.Has(projectcontract.FeatureTax), Pagination: pagination.NewPage(total, page, limit), List: make([]*orderdto.CouponResp, 0, len(list)), Total: total}
 	if page > 0 {
 		res.Page, res.Limit = res.Pagination.Page, limit
 	}

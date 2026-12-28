@@ -6,7 +6,9 @@ import (
 	"encoding/base64"
 	cartdto "go_wp/internal/module/cart/dto"
 	cartenums "go_wp/internal/module/cart/enums"
+	giftcardcontract "go_wp/internal/module/giftcard/contract"
 	ordercontract "go_wp/internal/module/order/contract"
+	projectcontract "go_wp/internal/module/project/contract"
 	json "go_wp/pkg/jsonx"
 	"strings"
 	"time"
@@ -38,12 +40,17 @@ func (s *Service) CheckoutQuote(ctx context.Context, req *cartdto.CartCheckoutRe
 	if err != nil {
 		return nil, err
 	}
-	return &cartdto.CheckoutQuoteResp{TaxTotal: quote.TaxTotal, TaxAddedTotal: quote.TaxAddedTotal, NetSubtotal: quote.NetSubtotal, PricesIncludeTax: quote.PricesIncludeTax, Currency: quote.Currency, Subtotal: quote.Subtotal, CouponDiscount: quote.CouponDiscount, CouponName: quote.CouponName, EligibleSubtotal: quote.EligibleSubtotal, MembershipDiscount: quote.MembershipDiscount, RulesDiscount: quote.RulesDiscount, ShippingTotal: quote.ShippingTotal, Total: quote.Total, QuoteToken: token, ExpiresUnix: expires.Unix(), ExpiresAt: expires}, nil
+	var progress *cartdto.ShippingProgress
+	if req.ShippingProgress && s.showShippingProgress(req.ProjectID, input.SourceSiteID) {
+		net := quote.Subtotal - quote.CouponDiscount - quote.MembershipDiscount - quote.RulesDiscount
+		progress = shippingProgress(net, quote.ShippingBase, quote.ShippingThreshold, quote.ShippingTotal)
+	}
+	return &cartdto.CheckoutQuoteResp{ShippingProgress: progress, TaxTotal: quote.TaxTotal, TaxAddedTotal: quote.TaxAddedTotal, NetSubtotal: quote.NetSubtotal, PricesIncludeTax: quote.PricesIncludeTax, Currency: quote.Currency, Subtotal: quote.Subtotal, CouponDiscount: quote.CouponDiscount, CouponName: quote.CouponName, EligibleSubtotal: quote.EligibleSubtotal, MembershipDiscount: quote.MembershipDiscount, RulesDiscount: quote.RulesDiscount, ShippingTotal: quote.ShippingTotal, Total: quote.Total, QuoteToken: token, ExpiresUnix: expires.Unix(), ExpiresAt: expires}, nil
 }
 
 type checkoutQuoteClaims struct {
-	Project, Site, Actor, Pricing string
-	Expires                       int64
+	Project, Site, Actor, Pricing, GiftCard, GiftRequest string
+	Expires                                              int64
 }
 
 func (s *Service) checkoutPricingIdentity(quote *ordercontract.CheckoutQuote) (string, error) {
@@ -59,6 +66,13 @@ func (s *Service) issueCheckoutQuoteToken(req *cartdto.CartCheckoutReq, site str
 		return "", err
 	}
 	claims := checkoutQuoteClaims{Project: req.ProjectID, Site: site, Actor: s.codec.sign("checkout-actor-v1:" + req.CheckoutActorKey), Pricing: pricing, Expires: expires.Unix()}
+	if method := strings.TrimSpace(req.PaymentMethod); strings.HasPrefix(method, giftcardcontract.MethodPrefix) {
+		claims.GiftCard = method
+		claims.GiftRequest = strings.TrimSpace(req.RequestID)
+		if claims.GiftRequest == "" {
+			return "", cartenums.Err(cartenums.ErrQuoteChanged)
+		}
+	}
 	raw, err := json.Marshal(claims)
 	if err != nil {
 		return "", err
@@ -80,6 +94,10 @@ func (s *Service) verifyCheckoutQuoteToken(req *cartdto.CartCheckoutReq, site st
 	if err := json.Unmarshal(raw, &claims); err != nil {
 		return stale
 	}
+	method := strings.TrimSpace(req.PaymentMethod)
+	if (claims.GiftCard != "" || strings.HasPrefix(method, giftcardcontract.MethodPrefix)) && (method != claims.GiftCard || strings.TrimSpace(req.RequestID) != claims.GiftRequest) {
+		return stale
+	}
 	if claims.Project != req.ProjectID || claims.Site != site || claims.Actor != s.codec.sign("checkout-actor-v1:"+req.CheckoutActorKey) || claims.Expires <= time.Now().Unix() {
 		return stale
 	}
@@ -91,4 +109,20 @@ func (s *Service) verifyCheckoutQuoteToken(req *cartdto.CartCheckoutReq, site st
 		return stale
 	}
 	return nil
+}
+
+func (s *Service) showShippingProgress(project, site string) bool {
+	return site != "" && s.features != nil && s.features.Features(project, site).Has(projectcontract.FeatureShippingProgress)
+}
+
+// 仅有真实基础运费、门槛和一致的配送结果时展示差额。会员或规则免邮以实际运费为准。
+func shippingProgress(net, base, threshold, shipping int64) *cartdto.ShippingProgress {
+	if net < 0 || base <= 0 || threshold <= 0 || shipping < 0 || shipping > 0 && net >= threshold {
+		return nil
+	}
+	p := &cartdto.ShippingProgress{Net: net, Threshold: threshold, Eligible: shipping == 0}
+	if shipping > 0 {
+		p.Remaining = threshold - net
+	}
+	return p
 }

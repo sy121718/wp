@@ -22,6 +22,19 @@
 <div class="stack orders-page" data-order-list-prefs :data-project="selectedProject" :data-list-path="base" data-write-host>
     <p class="form-hint" data-write-status role="status" hidden></p>
 
+    <details x-if='.TrackingEnabled && !.MineOnly && selectedProject != "" && canAccess("/admin/orders/tracking/preview", "POST") && canAccess("/admin/orders/tracking/apply", "POST")' class="card card-body">
+        <summary t="trkImport">导入物流轨迹</summary>
+        <p class="hint" t="trkHelp">上传 UTF-8 CSV，最多 500 行、256 KiB。按本工程订单号和运单号匹配已发货的包裹。导入不改变订单状态及库存。</p>
+        <pre class="event-body text-mono">order_no,tracking_no,status,occurred_at,location,detail
+ORD001,SF001,in_transit,2026-01-10T14:00:00+08:00,Shanghai,</pre>
+        <div class="hint" t="trkCodes">状态可填 picked_up（已揽收）、in_transit（运输中）、out_for_delivery（派送中）、delivered（已签收）、exception（异常）、returned（退回）。地点和说明可以留空。</div>
+        <form x-write id="tracking-preview" action="/admin/orders/tracking/preview" enctype="multipart/form-data" method="post" target="#tracking-result" swap="innerHTML" t:saveLabel="trkPreview|预览轨迹" x-can>
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input x-field id="tracking-file" type="file" name="file" class="form-input" accept=".csv,text/csv" required t:label="trkFile|物流轨迹 CSV">
+        </form>
+        <div id="tracking-result" aria-live="polite"></div>
+    </details>
+
     {* ===== 筛选工具行 ===== *}
     <section x-list-filter>
         <div class="filter-row">

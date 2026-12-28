@@ -52,12 +52,13 @@ type DiscountItem struct {
 
 // AppliedDiscount 是评估出的一条折扣结果。
 type AppliedDiscount struct {
-	RuleID        string
-	RuleName      string
-	Kind          string
-	Amount        int64
-	FreeShipping  bool
-	ItemDiscounts map[int]int64
+	RuleID         string
+	RuleName       string
+	Kind           string
+	Amount         int64
+	FreeShipping   bool
+	ItemDiscounts  map[int]int64
+	FreeQuantities map[int]int
 }
 
 func discountValues(raw json.RawMessage) []string {
@@ -448,6 +449,14 @@ func applyBogoDiscount(c *DiscountContext, items []int, remaining []int64, param
 		amount.Div(amount, new(big.Int).Mul(qty, big.NewInt(100)))
 		discount := amount.Int64() // take <= qty 且 pct <= 100，结果不超过 int64 行余额。
 		if discount > 0 {
+			if ad.FreeQuantities == nil {
+				ad.FreeQuantities = map[int]int{}
+			}
+			if pct == 100 {
+				ad.FreeQuantities[i] = int(take.Int64())
+			} else {
+				ad.FreeQuantities[i] = 0
+			}
 			ad.ItemDiscounts[i] = discount
 			ad.Amount += discount
 			remaining[i] -= discount

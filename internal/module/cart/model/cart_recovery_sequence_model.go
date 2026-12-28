@@ -96,9 +96,9 @@ func (m *Model) CancelOtherRecoveryRunsTx(tx *gorm.DB, project, snapshot, revisi
 	}
 	return nil
 }
-func (m *Model) ClaimRecoveryDispatchesTx(tx *gorm.DB, project string, now time.Time, limit int) ([]RecoveryStep, error) {
+func (m *Model) ClaimRecoveryDispatchesTx(tx *gorm.DB, project string, sites []string, now time.Time, limit int) ([]RecoveryStep, error) {
 	rows := []RecoveryStep{}
-	err := tx.Table("cart_recovery_steps AS s").Select("s.*").Joins("JOIN cart_recovery_runs r ON r.id=s.run_id").Where("s.project_id=? AND r.state='active' AND s.state='queued' AND s.due_at<=? AND s.dispatch_after<=?", project, now, now).Where("NOT EXISTS (SELECT 1 FROM cart_recovery_steps prior WHERE prior.run_id=s.run_id AND prior.position<s.position AND prior.state NOT IN ('accepted','cancelled'))").Order("s.due_at,s.id").Limit(limit).Clauses(clause.Locking{Strength: "UPDATE", Table: clause.Table{Name: "s"}, Options: "SKIP LOCKED"}).Scan(&rows).Error
+	err := tx.Table("cart_recovery_steps AS s").Select("s.*").Joins("JOIN cart_recovery_runs r ON r.id=s.run_id").Where("s.site_id IN ?", sites).Where("s.project_id=? AND r.state='active' AND s.state='queued' AND s.due_at<=? AND s.dispatch_after<=?", project, now, now).Where("NOT EXISTS (SELECT 1 FROM cart_recovery_steps prior WHERE prior.run_id=s.run_id AND prior.position<s.position AND prior.state NOT IN ('accepted','cancelled'))").Order("s.due_at,s.id").Limit(limit).Clauses(clause.Locking{Strength: "UPDATE", Table: clause.Table{Name: "s"}, Options: "SKIP LOCKED"}).Scan(&rows).Error
 	if err != nil {
 		return nil, err
 	}
@@ -145,9 +145,9 @@ func (m *Model) FinishRecoveryAttemptTx(tx *gorm.DB, step *RecoveryStep, attempt
 func (m *Model) SetRecoveryRunStateTx(tx *gorm.DB, id, state, kind string, at time.Time) error {
 	return tx.Model(&RecoveryRun{}).Where("id=? AND state<>'cancelled'", id).Updates(map[string]any{"state": state, "failure_kind": kind, "update_time": at}).Error
 }
-func (m *Model) ExpireRecoveryStepsTx(tx *gorm.DB, project string, before, at time.Time) error {
+func (m *Model) ExpireRecoveryStepsTx(tx *gorm.DB, project string, sites []string, before, at time.Time) error {
 	var rows []RecoveryStep
-	if err := tx.Where("project_id=? AND state='sending' AND started_at<=?", project, before).Order("started_at,id").Limit(100).Find(&rows).Error; err != nil {
+	if err := tx.Where("site_id IN ?", sites).Where("project_id=? AND state='sending' AND started_at<=?", project, before).Order("started_at,id").Limit(100).Find(&rows).Error; err != nil {
 		return err
 	}
 	for _, candidate := range rows {
@@ -193,10 +193,10 @@ func (m *Model) RecordRecoveryAcceptedTx(tx *gorm.DB, project, snapshot string, 
 	return tx.Model(&SnapshotEntity{}).Where("id=? AND project_id=?", snapshot, project).Updates(map[string]any{"recovery_email_sent_at": at, "recovery_attempts": gorm.Expr("recovery_attempts+1"), "update_time": at}).Error
 }
 
-func (m *Model) ListSequenceCandidates(ctx context.Context, project, revision string, since, cutoff time.Time, limit int) ([]*SnapshotEntity, error) {
+func (m *Model) ListSequenceCandidates(ctx context.Context, project string, sites []string, revision string, since, cutoff time.Time, limit int) ([]*SnapshotEntity, error) {
 	rows := []*SnapshotEntity{}
 	err := m.InProjectScopeTx(ctx, project, func(tx *gorm.DB) error {
-		return tx.Where("project_id=? AND status='active' AND last_active_at<=? AND last_active_at>=? AND email<>'' AND recovered_at IS NULL", project, cutoff, since).Where("NOT EXISTS (SELECT 1 FROM cart_recovery_runs r WHERE r.snapshot_id=cart_snapshots.id AND r.revision=? AND r.source_active_at=cart_snapshots.last_active_at AND r.source_items=cart_snapshots.items AND r.source_total=cart_snapshots.total AND r.source_currency=cart_snapshots.currency AND lower(r.email)=lower(cart_snapshots.email))", revision).Order("last_active_at,id").Limit(limit).Find(&rows).Error
+		return tx.Where("site_id IN ?", sites).Where("project_id=? AND status='active' AND last_active_at<=? AND last_active_at>=? AND email<>'' AND recovered_at IS NULL", project, cutoff, since).Where("NOT EXISTS (SELECT 1 FROM cart_recovery_runs r WHERE r.snapshot_id=cart_snapshots.id AND r.revision=? AND r.source_active_at=cart_snapshots.last_active_at AND r.source_items=cart_snapshots.items AND r.source_total=cart_snapshots.total AND r.source_currency=cart_snapshots.currency AND lower(r.email)=lower(cart_snapshots.email))", revision).Order("last_active_at,id").Limit(limit).Find(&rows).Error
 	})
 	return rows, err
 }

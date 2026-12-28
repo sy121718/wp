@@ -51,8 +51,9 @@ type I18nStaleMarker interface {
 }
 
 type Service struct {
-	m       *productmodel.Model
-	project projectcontract.ProjectReader
+	features projectcontract.FeatureReader
+	m        *productmodel.Model
+	project  projectcontract.ProjectReader
 
 	i18nStaleMarker I18nStaleMarker
 
@@ -85,6 +86,8 @@ type Service struct {
 
 // ProductLinkDeps 是商品模块的晚接依赖：库存、订单、模板、实例与翻译端口。
 type ProductLinkDeps struct {
+	Features projectcontract.FeatureReader
+
 	Inventory             inventorycontract.ProductStockPort
 	Availability          productcontract.VariantAvailabilityPort
 	PurchaseChecker       productcontract.PurchaseChecker
@@ -103,6 +106,9 @@ type ProductLinkDeps struct {
 func (s *Service) Link(d ProductLinkDeps) {
 	if s == nil {
 		return
+	}
+	if d.Features != nil {
+		s.features = d.Features
 	}
 	if d.Inventory != nil {
 		s.invSvc = d.Inventory

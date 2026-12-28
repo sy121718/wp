@@ -12,6 +12,7 @@ import (
 )
 
 type BenefitFactEntity struct {
+	ConsumerMask                                        int64
 	OrderID                                             uint64
 	ProjectID, SourceSiteID                             string
 	AuthenticatedUserID                                 uint64
@@ -73,11 +74,11 @@ func benefitRevisionColumn(consumer string) string {
 	}
 	return "affiliate_revision"
 }
-func (m *OrderModel) PendingBenefitFacts(ctx context.Context, project, consumer string, limit int) ([]BenefitFactEntity, error) {
+func (m *OrderModel) PendingBenefitFacts(ctx context.Context, project, consumer string, sites []string, mask int64, limit int) ([]BenefitFactEntity, error) {
 	var rows []BenefitFactEntity
 	column := benefitRevisionColumn(consumer)
 	err := rls.InProjectScope(ctx, m.db, project, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Where("project_id=?", project).Where(column + " < revision").Order("order_id ASC").Limit(limit).Find(&rows).Error
+		return tx.WithContext(ctx).Where("project_id=? AND source_site_id IN ? AND (consumer_mask & ?) <> 0", project, sites, mask).Where(column + " < revision").Order("order_id ASC").Limit(limit).Find(&rows).Error
 	})
 	return rows, err
 }

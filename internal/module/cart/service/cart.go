@@ -50,7 +50,7 @@ func (s *Service) View(ctx context.Context, req *cartdto.CartViewReq) (res *cart
 	}
 	p, _ := s.codec.decode(req.Cookie)
 
-	return s.snapshotOf(ctx, projectID, p, "", req.UserID)
+	return s.snapshotOf(ctx, projectID, p, "", req.UserID, req.ShippingProgress)
 }
 
 func (s *Service) Add(ctx context.Context, req *cartdto.CartAddReq) (*cartdto.CartSnapshot, error) {
@@ -187,7 +187,7 @@ func (s *Service) applyChange(ctx context.Context, projectID string, p cartPaylo
 		return nil, cartenums.Err(cartenums.ErrCartFull)
 	}
 
-	snap, serr := s.snapshotOf(ctx, projectID, p, cookie, userID)
+	snap, serr := s.snapshotOf(ctx, projectID, p, cookie, userID, false)
 	if serr == nil {
 		for _, line := range snap.Items {
 			if line.LineID != changedID {
@@ -227,7 +227,7 @@ func (s *Service) quoteCartLines(ctx context.Context, projectID string, lines []
 	}
 	return s.product.QuotePurchaseLines(ctx, productcontract.PurchaseScope{ProjectID: projectID, SiteID: SiteScopeFromContext(ctx).SiteID, PublishedOnly: true}, input)
 }
-func (s *Service) snapshotOf(ctx context.Context, projectID string, p cartPayload, cookie string, userID *uint64) (*cartdto.CartSnapshot, error) {
+func (s *Service) snapshotOf(ctx context.Context, projectID string, p cartPayload, cookie string, userID *uint64, progress bool) (*cartdto.CartSnapshot, error) {
 	lines := p.cartLines()
 	res := &cartdto.CartSnapshot{ProjectID: projectID, Items: []*cartdto.CartItem{}, Currency: cartCurrency(), Cookie: cookie, Empty: len(lines) == 0, CanCheckout: len(lines) > 0}
 	if len(lines) == 0 {
@@ -266,7 +266,7 @@ func (s *Service) snapshotOf(ctx context.Context, projectID string, p cartPayloa
 	}
 	res.LineCount = len(res.Items)
 	res.PayableTotal = res.Total
-	if err = s.fillRuleDiscount(ctx, projectID, userID, p, res); err != nil {
+	if err = s.fillRuleDiscount(ctx, projectID, userID, progress, res); err != nil {
 		return nil, err
 	}
 	return res, nil
@@ -274,7 +274,7 @@ func (s *Service) snapshotOf(ctx context.Context, projectID string, p cartPayloa
 
 // fillRuleDiscount 用订单模块的同一评估器试算有效价格行；读取失败必须传播。
 // 失效行保留在列表中，但不得进入合计与优惠计算。
-func (s *Service) fillRuleDiscount(ctx context.Context, projectID string, userID *uint64, _ cartPayload, res *cartdto.CartSnapshot) error {
+func (s *Service) fillRuleDiscount(ctx context.Context, projectID string, userID *uint64, progress bool, res *cartdto.CartSnapshot) error {
 	if res == nil {
 		return nil
 	}
@@ -301,7 +301,9 @@ func (s *Service) fillRuleDiscount(ctx context.Context, projectID string, userID
 			}
 		}
 	}
-	quote, err := s.orders.QuoteCartPricing(ctx, &ordercontract.CartPricingReq{ProjectID: projectID, SiteID: SiteScopeFromContext(ctx).SiteID, UserID: userID, Items: items, PurchaseQuote: priced})
+	siteID := SiteScopeFromContext(ctx).SiteID
+	progress = progress && res.CanCheckout && s.showShippingProgress(projectID, siteID)
+	quote, err := s.orders.QuoteCartPricing(ctx, &ordercontract.CartPricingReq{ShippingProgress: progress, ProjectID: projectID, SiteID: siteID, UserID: userID, Items: items, PurchaseQuote: priced})
 	if err != nil {
 		return err
 	}
@@ -315,6 +317,9 @@ func (s *Service) fillRuleDiscount(ctx context.Context, projectID string, userID
 	res.RuleDiscount = quote.RulesDiscount
 	res.FreeShipping = quote.FreeShipping
 	res.PayableTotal = quote.Total
+	if progress && res.Currency == quote.Currency {
+		res.ShippingProgress = shippingProgress(quote.Total, quote.ShippingBase, quote.ShippingThreshold, quote.ShippingTotal)
+	}
 	return nil
 }
 

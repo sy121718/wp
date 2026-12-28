@@ -427,6 +427,14 @@
       "remark": ""
     },
     {
+      "key": "ErrOrdReorder",
+      "value": "无法确认这笔订单的可购商品和数量。请从商品页重新选择。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "order",
+      "remark": ""
+    },
+    {
       "key": "ErrOrdShipWhReq",
       "value": "请指定这一行从哪个仓发货",
       "scope": "response",
@@ -637,6 +645,30 @@
     {
       "key": "ErrTaxRule",
       "value": "税区规则或金额不合法，请核对国家、省份及税率。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrTrackSize",
+      "value": "物流轨迹 CSV 不能超过 256 KiB。",
+      "scope": "response",
+      "httpCode": 413,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrTrackStale",
+      "value": "轨迹内容或包裹已变化，请重新预览。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrTrackingCSV",
+      "value": "请选择包含表头和 1 至 500 行数据的 UTF-8 CSV，列名及顺序须与示例一致。",
       "scope": "response",
       "httpCode": 422,
       "category": "order",
@@ -3505,7 +3537,7 @@
     },
     {
       "key": "oePkgEmpty",
-      "value": "这一单还没有分包。",
+      "value": "暂无分包方案。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
@@ -3862,6 +3894,38 @@
       "value": "实际运费",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "olNoTracking",
+      "value": "暂时没有物流更新。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "olReorder",
+      "value": "再次购买",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "olReorderHint",
+      "value": "按当前价格补足原单购买数量。保留购物车已有商品，不重复添加，不含赠品和补发件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "olReordered",
+      "value": "购物车已更新，共 {count} 件。请在购物车确认最新价格并结算。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
     },
     {
       "key": "ordActionCancel",
@@ -8340,6 +8404,246 @@
       "value": "站点（空为工程通用）",
       "scope": "admin_ui",
       "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkApply",
+      "value": "确认导入以上轨迹",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkCheck",
+      "value": "校验结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkCodes",
+      "value": "状态可填 picked_up（已揽收）、in_transit（运输中）、out_for_delivery（派送中）、delivered（已签收）、exception（异常）、returned（退回）。地点和说明可以留空。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkColumns",
+      "value": "需要六列，请检查逗号与引号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkConflict",
+      "value": "同一包裹同一时间已有不同轨迹",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkDelivered",
+      "value": "已签收",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkDone",
+      "value": "已导入物流轨迹",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkEvent",
+      "value": "物流轨迹",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkException",
+      "value": "物流异常",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkFields",
+      "value": "内容过长或包含控制字符",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkFile",
+      "value": "物流轨迹 CSV",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkHelp",
+      "value": "上传 UTF-8 CSV，最多 500 行、256 KiB。按本工程订单号和运单号匹配已发货的包裹。导入不改变订单状态及库存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkID",
+      "value": "检查订单号和运单号，避免科学计数法",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkImport",
+      "value": "导入物流轨迹",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkInvalid",
+      "value": "错误",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkLastMile",
+      "value": "派送中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkLine",
+      "value": "CSV 行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkLocation",
+      "value": "地点与说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkMatch",
+      "value": "订单与运单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkMissing",
+      "value": "无法唯一匹配本工程已发出的包裹",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkNew",
+      "value": "新增",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkPending",
+      "value": "本次预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkPicked",
+      "value": "已揽收",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkPreview",
+      "value": "预览轨迹",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkRejected",
+      "value": "尚未写入，请修正错误行后重新预览。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkRepeated",
+      "value": "相同记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkReturned",
+      "value": "退回寄件人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkStatus",
+      "value": "未知物流状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkTime",
+      "value": "时间格式不正确或晚于当前时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "trkTransit",
+      "value": "运输中",
+      "scope": "admin_ui",
+      "httpCode": 200,
       "category": "order",
       "remark": ""
     },

@@ -549,7 +549,7 @@ func TestBUS003CheckoutPortFailFastAndModes(t *testing.T) {
 
 	ctx = cartservice.WithSiteScope(ctx, siteID, domain)
 	gw := &failingCheckoutGateway{}
-	cartSvc := cartservice.NewService(ordSvc, prodSvc, gw, "bus003-secret-32-bytes-key-12345", projSvc, db, nil)
+	cartSvc := cartservice.NewService(ordSvc, prodSvc, gw, "bus003-secret-32-bytes-key-12345", projSvc, db, nil, nil)
 
 	ship := ordercontract.OrderAddress{Name: "测试买家", Phone: "13800000000", Country: "CN", City: "上海", Address: "南京路 1 号"}
 

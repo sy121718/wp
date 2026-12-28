@@ -16,7 +16,9 @@ const (
 )
 
 type Props struct {
-	Title string `json:"title,omitempty" ct:"string,maxlen=40,sec=content,label=标题" l10n:"plain"`
+	ShowOrderTracking bool   `json:"showOrderTracking,omitempty" ct:"bool,sec=content,label=显示包裹物流轨迹"`
+	ShowReorder       bool   `json:"showReorder,omitempty" ct:"bool,sec=content,label=允许再次购买"`
+	Title             string `json:"title,omitempty" ct:"string,maxlen=40,sec=content,label=标题" l10n:"plain"`
 
 	ShowTitle bool `json:"showTitle,omitempty" ct:"bool,sec=content,label=显示标题"`
 
@@ -38,7 +40,10 @@ type Props struct {
 type Component struct{ core.Atom[Props] }
 
 func (*Component) Actions() []core.ActionSpec {
-	return []core.ActionSpec{{Key: "login", AllowedKinds: []core.ActionKind{core.ActionPage, core.ActionPresentation, core.ActionInstance}, TargetCapability: "user.login"}}
+	return []core.ActionSpec{
+		{Key: "login", AllowedKinds: []core.ActionKind{core.ActionPage, core.ActionPresentation, core.ActionInstance}, TargetCapability: "user.login"},
+		{Key: "cart", AllowedKinds: []core.ActionKind{core.ActionPage, core.ActionPresentation, core.ActionInstance}, TargetCapability: "commerce.cart"},
+	}
 }
 func (*Component) RequiredActions() []string { return nil }
 func (*Component) Parts() []core.PartSpec {

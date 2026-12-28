@@ -136,9 +136,9 @@ func (m *Model) Statistics(ctx context.Context, project, site string) ([]Statist
 	err := q.Select("r.site_id,r.version_id,v.name,v.version,r.currency,COUNT(*) AS quoted,COUNT(r.order_id) AS orders,COUNT(*) FILTER (WHERE r.main_paid AND NOT r.main_refunded) AS main_paid,COUNT(*) FILTER (WHERE r.bump_accepted AND r.order_id IS NOT NULL) AS bump_orders,COUNT(*) FILTER (WHERE r.bump_accepted AND r.main_paid AND NOT r.main_refunded) AS bump_paid,COUNT(r.post_order_id) AS post_orders,COUNT(*) FILTER (WHERE r.post_paid AND NOT r.post_refunded) AS post_paid,COUNT(*) FILTER (WHERE r.main_refunded) AS main_refunded,COUNT(*) FILTER (WHERE r.post_refunded) AS post_refunded,COUNT(*) FILTER (WHERE r.order_id IS NOT NULL AND (r.facts_at IS NULL OR r.facts_at < r.update_time)) AS unchecked,COALESCE(SUM(r.main_net),0) AS main_net,COALESCE(SUM(r.post_net),0) AS post_net,MIN(r.facts_at) AS facts_at").Group("r.site_id,r.version_id,v.name,v.version,r.currency").Order("v.name,v.version DESC").Scan(&rows).Error
 	return rows, err
 }
-func (m *Model) ReconcileCandidates(ctx context.Context, project string, before time.Time) ([]Run, error) {
+func (m *Model) ReconcileCandidates(ctx context.Context, project string, sites []string, before time.Time) ([]Run, error) {
 	var rows []Run
-	err := database.DB(ctx, m.db).Where("project_id = ? AND order_id IS NOT NULL AND (facts_at IS NULL OR facts_at < ?)", project, before).Order("facts_at ASC NULLS FIRST,id").Limit(100).Find(&rows).Error
+	err := database.DB(ctx, m.db).Where("project_id = ? AND site_id IN ? AND order_id IS NOT NULL AND (facts_at IS NULL OR facts_at < ?)", project, sites, before).Order("facts_at ASC NULLS FIRST,id").Limit(100).Find(&rows).Error
 	return rows, err
 }
 func (m *Model) ReplaceFactsTx(tx *gorm.DB, row *Run) error {

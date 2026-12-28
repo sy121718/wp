@@ -101,13 +101,13 @@ func (s *Service) MarkStaleForTheme(ctx context.Context, themeID string) (ids []
 	return affected, nil
 }
 
-// MarkStaleForSite 仅标脏指定工程与站点下已发布的页面。
-func (s *Service) MarkStaleForSite(ctx context.Context, projectID, siteID string) ([]string, error) {
-	ids, err := s.model.MarkStaleForSite(ctx, projectID, siteID)
+// MarkStaleForSites 仅标脏指定工程与站点下已发布的页面。
+func (s *Service) MarkStaleForSites(ctx context.Context, projectID string, siteIDs []string) ([]string, error) {
+	ids, err := s.model.MarkStaleForSites(ctx, projectID, siteIDs)
 	if err != nil {
 		return nil, err
 	}
-	s.logStaleImpact(ctx, "site:"+strings.TrimSpace(siteID), ids)
+	s.logStaleImpact(ctx, "site:"+strings.Join(siteIDs, ","), ids)
 	return ids, nil
 }
 

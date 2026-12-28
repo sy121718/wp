@@ -50,12 +50,12 @@ func (s *Service) PublicVariants(ctx context.Context, req *productdto.PublicVari
 		}
 	}
 	if siteID := strings.TrimSpace(req.SiteID); siteID != "" && len(pubIDs) > 0 {
-		allowed, aerr := s.m.FilterSitePublicProductIDs(ctx, req.ProjectID, siteID, pubIDs)
+		allowed, aerr := s.m.SitePublicProductPaths(ctx, req.ProjectID, siteID, pubIDs)
 		if aerr != nil {
 			return nil, aerr
 		}
 		for _, id := range pubIDs {
-			if !allowed[id] {
+			if allowed[id] == "" {
 				published[id] = false
 			}
 		}
@@ -103,11 +103,11 @@ func (s *Service) PublicProductOptions(ctx context.Context, req *productdto.Publ
 		return nil, productenums.Err(productenums.ErrNotFound)
 	}
 	if siteID := strings.TrimSpace(req.SiteID); siteID != "" {
-		allowed, aerr := s.m.FilterSitePublicProductIDs(ctx, req.ProjectID, siteID, []string{row.ID})
+		allowed, aerr := s.m.SitePublicProductPaths(ctx, req.ProjectID, siteID, []string{row.ID})
 		if aerr != nil {
 			return nil, aerr
 		}
-		if !allowed[row.ID] {
+		if allowed[row.ID] == "" {
 			return nil, productenums.Err(productenums.ErrNotFound)
 		}
 	}

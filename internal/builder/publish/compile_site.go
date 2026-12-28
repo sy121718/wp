@@ -5,6 +5,7 @@ import (
 	"go_wp/pkg/publish"
 	"strings"
 
+	"go_wp/internal/builder/commerceport"
 	mediacontract "go_wp/internal/module/media/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder"
@@ -29,6 +30,7 @@ type SiteCompilePorts struct {
 type SiteCompileParams struct {
 	Ctx         context.Context
 	ProjectID   string
+	SiteID      string
 	Lang        string
 	LogicalPath string
 	CurrentPath string
@@ -74,6 +76,10 @@ func publishLangScope(ports SiteCompilePorts, p SiteCompileParams) bool {
 
 func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []builder.CompileOption, err error) {
 	opts = append(opts, builder.WithProjectID(p.ProjectID))
+	// 工程预览未指定站点时保持关闭，不能冒用其他站点已经开放的功能。
+	if features, ok := ports.Project.(projectcontract.FeatureReader); ok && p.SiteID != "" {
+		opts = append(opts, builder.WithRenderAttachment(commerceport.FeatureOption(features.Features(p.ProjectID, p.SiteID))))
+	}
 	if !p.L10nEntity.Empty() {
 		opts = append(opts, builder.WithL10nEntity(p.L10nEntity))
 	}

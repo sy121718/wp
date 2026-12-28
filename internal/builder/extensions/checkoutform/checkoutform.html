@@ -4,6 +4,7 @@
 <div data-site-status role="status"></div>
 <form class="sky-checkout-form" method="post" action="/api/site/cart/ui/checkout" data-cart-operation="checkout" data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <fieldset class="sky-checkout-group sky-checkout-fields" data-component-part="checkout" tabindex="-1">
+<input x-if=".V.ShowShippingProgress" type="hidden" name="shippingProgress" value="true">
 <input type="hidden" name="requestId" value=""><input type="hidden" name="projectId" value="{{ .V.ProjectID }}"><input x-if=".V.Locale" type="hidden" name="locale" value="{{ .V.Locale }}">
 <input type="hidden" name="cancelUrl" value=""><input type="hidden" name="quoteToken" value="">
 <input type="hidden" name="paymentSession" value="">
@@ -34,7 +35,7 @@
 <section id="checkout-quote-{{ .NodeID }}" data-checkout-quote-result aria-live="polite"></section>
 <p data-checkout-quote-stale hidden t="crtQuoteStale">购物车或结算信息已改变，请重新核价。</p>
 <button type="button" class="btn btn-secondary" data-cart-payment-start disabled t="crtPayChoose">选择支付方式</button>
-<label class="sky-checkout-field" data-payment-choice hidden>{{ t("payMethod", "支付方式") }}<select class="form-select form-select--lg" name="paymentMethod" disabled required></select></label>
+<label class="sky-checkout-field" data-payment-choice {{if .V.ShowGiftCard}} t:data-gift-pay="giftPay|礼品卡支付"{{end}} hidden>{{ t("payMethod", "支付方式") }}<select class="form-select form-select--lg" name="paymentMethod" disabled required></select></label>
 <p data-payment-reprepare hidden role="status" t="crtPayRefresh">支付优惠已更新应付金额，请再次选择支付方式以确认新金额。</p>
 <button type="submit" class="sky-checkout-submit btn btn-primary btn-lg" data-cart-order data-cart-submit hidden disabled>
 {{- if .V.SubmitLabel -}}

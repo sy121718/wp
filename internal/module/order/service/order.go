@@ -8,6 +8,9 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	giftcardcontract "go_wp/internal/module/giftcard/contract"
+	projectcontract "go_wp/internal/module/project/contract"
+	webhookcontract "go_wp/internal/module/webhook/contract"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"math"
@@ -64,6 +67,10 @@ func (s *Service) createOrder(ctx context.Context, req *orderdto.CreateOrderReq,
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
 	req.RequirePublished = createdVia == ordermodel.CreatedViaCheckout
+	isCard := giftMethod(req.PaymentMethod)
+	if isCard && (!s.enabledFeatures(req.ProjectID, req.SourceSiteID).Has(projectcontract.FeatureGiftCard) || !strings.HasPrefix(strings.TrimSpace(req.PaymentMethod), giftcardcontract.MethodPrefix) || createdVia != ordermodel.CreatedViaCheckout || req.ExpectedCheckout == nil || req.AuthenticatedUserID == nil || *req.AuthenticatedUserID == 0 || !sameUserID(req.AuthenticatedUserID, req.UserID) || req.SourceSiteID == "" || req.RequestID == "" || s.giftCards == nil) {
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+	}
 
 	existing, err := s.orderByRequestID(ctx, req)
 	if err != nil {
@@ -87,6 +94,7 @@ func (s *Service) createOrder(ctx context.Context, req *orderdto.CreateOrderReq,
 		return nil, orderenums.Err(orderenums.ErrPurchaseChanged)
 	}
 
+	var paid *orderdto.OrderPaidEvent
 	var pendingMail *usercontract.GuestAccountMail
 	if err = s.orders.Transaction(ctx, func(tx *gorm.DB) error {
 		// 访客开号后的会员重算和库存预占都必须复用这条连接。
@@ -128,10 +136,23 @@ func (s *Service) createOrder(ctx context.Context, req *orderdto.CreateOrderReq,
 			fresh.head.UserID = draft.head.UserID
 			draft = fresh
 		}
+		const consumers = projectcontract.FeatureMemberContent | projectcontract.FeatureLoyalty | projectcontract.FeatureAffiliate | projectcontract.FeatureSubscription | projectcontract.FeatureFunnel
+		mask := s.enabledFeatures(projectID, req.SourceSiteID) & consumers
+		if isCard {
+			mask |= projectcontract.FeatureGiftCard
+		}
+		track := req.SourceSiteID != "" && mask != 0
+		draft.head.HasBenefitFact = &track
 		if err := s.persistOrderTx(ctx, tx, draft); err != nil {
 			return err
 		}
-		return s.createBenefitIdentityTx(ctx, tx, draft.head.ID, req.AuthenticatedUserID, req.AcquisitionActorKey, req.AcquisitionID)
+		if err := s.createBenefitIdentityTx(ctx, tx, draft.head, mask, req.AuthenticatedUserID, req.AcquisitionActorKey, req.AcquisitionID); err != nil {
+			return err
+		}
+		if isCard {
+			return s.chargeGiftCardTx(ctx, tx, draft.head, *req.AuthenticatedUserID, &paid)
+		}
+		return nil
 	}); err != nil {
 		// 已中止事务已回滚后再恢复同身份的首个成功订单；不能在 aborted 连接里查询。
 		if existing, replayErr := s.orderByRequestID(ctx, req); replayErr == nil && existing != nil {
@@ -149,7 +170,10 @@ func (s *Service) createOrder(ctx context.Context, req *orderdto.CreateOrderReq,
 				draft.accountMailed = true
 			}
 		}
-		if draft.head != nil && draft.head.ID > 0 {
+		if paid != nil {
+			s.dispatchEvent(notifyCtx, webhookcontract.EventOrderPaid, paid)
+			s.notifyOrderStatusMailHead(notifyCtx, draft.head, ordermodel.OrderStatusPaid)
+		} else if draft.head != nil && draft.head.ID > 0 {
 			s.notifyOrderStatusMailHead(notifyCtx, draft.head, ordermodel.OrderStatusPending)
 		}
 	}
@@ -280,6 +304,11 @@ func (s *Service) scopedRequestOrder(ctx context.Context, req *orderdto.CreateOr
 	}
 	if req.UserID != nil && (existing.UserID == nil || *req.UserID != *existing.UserID) {
 		return nil, orderenums.Err(orderenums.ErrPurchaseChanged)
+	}
+	if giftMethod(existing.PaymentMethod) || giftMethod(req.PaymentMethod) {
+		if existing.PaymentMethod != strings.TrimSpace(req.PaymentMethod) || req.AuthenticatedUserID == nil || !sameUserID(existing.UserID, req.AuthenticatedUserID) || existing.PaidAt == nil || existing.Status == ordermodel.OrderStatusCancelled || existing.Status == ordermodel.OrderStatusRefunded {
+			return nil, orderenums.Err(orderenums.ErrPurchaseChanged)
+		}
 	}
 	if existing.CheckoutActorHash != "" && existing.CheckoutActorHash != checkoutActorHash(req.CheckoutActorKey) {
 		if req.UserID == nil || existing.UserID == nil || *req.UserID != *existing.UserID {
@@ -424,7 +453,11 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 		shipping = 0
 	}
 
-	rulesApplied, rerr := s.evaluateDiscountRules(ctx, projectID, req, items, subtotal, userID, now)
+	rules, err := s.listDiscountRulesCached(ctx, projectID, req.SourceSiteID)
+	if err != nil {
+		return nil, err
+	}
+	rulesApplied, rerr := s.evaluateDiscountRules(ctx, projectID, req, rules, items, subtotal, userID, now)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -543,10 +576,6 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 		}
 	}
 	// 保留实际规则依据，避免同金额换规则或资格变化被忽略。
-	rules, err := s.listDiscountRulesCached(ctx, projectID)
-	if err != nil {
-		return nil, err
-	}
 	d.ruleBasis, err = json.Marshal(rules)
 	if err != nil {
 		return nil, err

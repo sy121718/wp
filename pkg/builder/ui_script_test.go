@@ -142,7 +142,7 @@ func TestUIAssetVariantScriptOnlyWhenMarked(t *testing.T) {
 func TestUIAssetRegistryAndSelection(t *testing.T) {
 	want := []string{
 		"_util.js", "primitives.js", "site-preview.js", "site-actions.js", "site-data.js", "site-loop.js", "site-catalog.js",
-		"site-product.js", "site-variant.js", "request.js", "read.js", "native-form.js", "site-user.js", "site-commerce.js", "site-orders.js",
+		"site-product.js", "site-variant.js", "request.js", "read.js", "native-form.js", "site-business.js", "site-recent.js", "site-saved.js", "site-user.js", "site-gift-payment.js", "site-commerce.js", "site-order-tools.js", "site-orders.js",
 		"requires_js.js", "spring.js", "scrub.js", "vernier.js", "segmented.js", "reset_dot.js", "swipe_check.js",
 		"guarded_switch.js", "count_ring.js", "inline_edit.js", "split_button.js", "push_range.js", "aspect_lock.js",
 		"priority_toolbar.js", "token_search.js", "privacy_mask.js", "micro_charts.js", "select.js", "showif.js",
@@ -337,7 +337,7 @@ func TestSiteUserScriptOnlyInAccountArtifact(t *testing.T) {
 				return
 			}
 			previous := -1
-			for _, file := range []string{"site-data.js", "request.js", "read.js", "native-form.js", "site-user.js"} {
+			for _, file := range []string{"site-data.js", "request.js", "native-form.js", "site-user.js"} {
 				position := strings.Index(out, sources[file])
 				if position <= previous || strings.Count(out, sources[file]) != 1 {
 					t.Fatalf("账号产物依赖缺失、重复或顺序错误：%s", file)

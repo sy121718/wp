@@ -17,10 +17,7 @@ import (
 	"time"
 )
 
-type ProjectPort interface {
-	projectcontract.ProjectLister
-	projectcontract.ProjectIDs
-}
+type ProjectPort = projectcontract.FeatureScopes
 type Service struct {
 	m        *affiliatemodel.Model
 	orders   ordercontract.BenefitConsumerPort
@@ -60,11 +57,14 @@ func (s *Service) validateScope(ctx context.Context, project, site string) error
 	if project == "" || site == "" {
 		return affiliateenums.Err(affiliateenums.Invalid)
 	}
+	if !s.projects.Features(project, site).Has(projectcontract.FeatureAffiliate) {
+		return affiliateenums.Err(affiliateenums.Unavailable)
+	}
 	row, err := s.sites.GetSite(ctx, project, site)
 	if err != nil {
 		return err
 	}
-	if row == nil || row.ProjectID != project || row.ID != site {
+	if row == nil || row.ProjectID != project || row.ID != site || row.Status != "active" {
 		return affiliateenums.Err(affiliateenums.Invalid)
 	}
 	return nil
@@ -73,7 +73,10 @@ func (s *Service) Workspace(ctx context.Context, req *affiliatedto.ScopeReq, use
 	out := &Workspace{ProjectID: req.ProjectID, SiteID: req.SiteID, UserID: user, RequestID: uuid.NewString()}
 	var err error
 	if admin {
-		out.Projects, err = s.projects.List(ctx)
+		if out.ProjectID != "" && !s.projects.Features(out.ProjectID, out.SiteID).Has(projectcontract.FeatureAffiliate) {
+			return nil, affiliateenums.Err(affiliateenums.Unavailable)
+		}
+		out.Projects, err = s.projects.ListFeatureProjects(ctx, projectcontract.FeatureAffiliate)
 		if err != nil {
 			return nil, err
 		}
@@ -81,7 +84,7 @@ func (s *Service) Workspace(ctx context.Context, req *affiliatedto.ScopeReq, use
 			out.ProjectID = out.Projects[0].ID
 		}
 		if out.ProjectID != "" {
-			out.Sites, err = s.sites.ListSites(ctx, out.ProjectID)
+			out.Sites, err = s.projects.ListFeatureSites(ctx, out.ProjectID, projectcontract.FeatureAffiliate)
 			if err != nil {
 				return nil, err
 			}
@@ -268,17 +271,20 @@ func commission(value, numerator, denominator int64) int64 {
 	return n.Int64()
 }
 func (s *Service) ApplyOrder(ctx context.Context, f ordercontract.BenefitOrderFact) error {
-	if f.AuthenticatedUserID == 0 || f.SourceSiteID == "" || f.PaidAt == nil || f.AcquisitionID == "" {
+	if !projectcontract.FeatureSet(f.ConsumerMask).Has(projectcontract.FeatureAffiliate) || f.AuthenticatedUserID == 0 || f.SourceSiteID == "" || f.PaidAt == nil || f.AcquisitionID == "" {
 		return nil
 	}
 	if _, err := uuid.Parse(f.AcquisitionID); err != nil {
 		return nil
 	}
+	if !s.projects.Features(f.ProjectID, f.SourceSiteID).Has(projectcontract.FeatureAffiliate) {
+		return affiliateenums.Err(affiliateenums.Unavailable)
+	}
 	return s.m.Transaction(ctx, f.ProjectID, func(tx *gorm.DB) error { return s.applyOrderTx(ctx, tx, f) })
 }
 func (s *Service) applyOrderTx(ctx context.Context, tx *gorm.DB, f ordercontract.BenefitOrderFact) error {
 
-	if f.AuthenticatedUserID == 0 || f.SourceSiteID == "" || f.PaidAt == nil || f.AcquisitionID == "" {
+	if !projectcontract.FeatureSet(f.ConsumerMask).Has(projectcontract.FeatureAffiliate) || f.AuthenticatedUserID == 0 || f.SourceSiteID == "" || f.PaidAt == nil || f.AcquisitionID == "" {
 		return nil
 	}
 	if _, err := uuid.Parse(f.AcquisitionID); err != nil {
@@ -334,6 +340,9 @@ func (s *Service) applyOrderTx(ctx context.Context, tx *gorm.DB, f ordercontract
 }
 
 func (s *Service) SyncPending(ctx context.Context, project string) error {
+	if !s.projects.Features(project, "").Has(projectcontract.FeatureAffiliate) {
+		return nil
+	}
 	facts, err := s.orders.PendingBenefitFacts(ctx, project, ordercontract.BenefitAffiliate, 100)
 	if err != nil {
 		return err

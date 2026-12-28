@@ -18,7 +18,7 @@ import (
 
 // 订单支付：支付落账、支付回调结果应用与支付后事件派发。
 func (s *Service) PayOrder(ctx context.Context, req *orderdto.PayOrderReq) (res *orderdto.PayOrderResp, err error) {
-	if req == nil || req.OrderID == 0 {
+	if req == nil || req.OrderID == 0 || giftMethod(req.PaymentMethod) {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	projectID, err := s.locateOrderProject(ctx, req.OrderID)
@@ -62,6 +62,9 @@ func (s *Service) payOrderTx(ctx context.Context, tx *gorm.DB, projectID string,
 		return orderenums.Err(orderenums.ErrOrderNotFound)
 	}
 
+	if giftMethod(e.PaymentMethod) && e.PaymentMethod != method {
+		return orderenums.Err(orderenums.ErrInvalidParam)
+	}
 	if settlement != nil && (e.OrderNo != settlement.OrderNo || !strings.EqualFold(e.Currency, settlement.Currency) || e.Total != settlement.AmountMinor) {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
@@ -156,12 +159,12 @@ func (s *Service) payOrderTx(ctx context.Context, tx *gorm.DB, projectID string,
 		TransactionID: txnID,
 		PaidAt:        now,
 	}
-	return s.syncBenefitFactTx(ctx, tx, e.ProjectID, e.ID)
+	return s.syncBenefitFactTx(ctx, tx, e)
 }
 
 // ApplyPaymentTx 复用订单状态机，在支付事务中核对金额并落账。
 func (s *Service) ApplyPaymentTx(ctx context.Context, tx *gorm.DB, in *ordercontract.PaymentSettlement) (*ordercontract.PaymentSettlementResult, error) {
-	if in == nil || in.OrderID == 0 || in.AmountMinor <= 0 || in.FeeAmountMinor < 0 || in.ProviderTradeNo == "" {
+	if in == nil || giftMethod(in.ChannelCode) || in.OrderID == 0 || in.AmountMinor <= 0 || in.FeeAmountMinor < 0 || in.ProviderTradeNo == "" {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	req := &orderdto.PayOrderReq{OrderID: in.OrderID, PaymentMethod: in.ChannelCode, PaymentMethodTitle: in.ChannelTitle, TransactionID: in.ProviderTradeNo}

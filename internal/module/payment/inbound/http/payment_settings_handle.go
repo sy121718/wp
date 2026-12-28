@@ -2,6 +2,7 @@ package paymenthttp
 
 import (
 	"context"
+	giftcardcontract "go_wp/internal/module/giftcard/contract"
 	"strconv"
 
 	"go_wp/internal/middleware/builtin"
@@ -13,8 +14,9 @@ import (
 )
 
 type paymentHandle struct {
-	service  *paymentservice.Service
-	projects projectcontract.ProjectLister
+	giftCards giftcardcontract.Reader
+	service   *paymentservice.Service
+	projects  projectcontract.ProjectLister
 }
 
 func (h *paymentHandle) page(kind string) web.ResultHandler {

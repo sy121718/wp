@@ -202,6 +202,9 @@ func (s *Service) adjustOrderItemsWithOps(ctx context.Context, pid string, req *
 		if err != nil || e == nil {
 			return orderenums.Err(orderenums.ErrOrderNotFound)
 		}
+		if giftMethod(e.PaymentMethod) {
+			return orderenums.Err(orderenums.ErrOrderFrozen)
+		}
 		if hasFrozenTaxRule(e) {
 			return orderenums.Err(orderenums.ErrTaxFrozen)
 		}

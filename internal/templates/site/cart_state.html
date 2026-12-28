@@ -1,1 +1,3 @@
+{{import "components/shipping_progress.html"}}
 <span data-cart-state data-cart-total="{{.PayableTotal}}" data-cart-currency="{{.Currency}}" data-cart-empty="{{.Empty}}" data-cart-can-checkout="{{.CanCheckout}}"></span>
+{{if .ShippingProgress}}{{yield shippingProgress(progress=.ShippingProgress,currency=.Currency)}}{{end}}

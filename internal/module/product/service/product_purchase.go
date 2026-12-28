@@ -2,6 +2,7 @@ package productservice
 
 import (
 	"context"
+	projectcontract "go_wp/internal/module/project/contract"
 	"math"
 	"math/big"
 	"sort"
@@ -36,6 +37,13 @@ type purchaseBundleConfig struct {
 	Maximum         int    `json:"max_total_qty"`
 }
 
+func (s *Service) purchaseReads(project, site string) productmodel.PurchaseReads {
+	if s.features == nil {
+		return productmodel.PurchaseReads{}
+	}
+	f := s.features.Features(project, site)
+	return productmodel.PurchaseReads{Pricing: f.Has(projectcontract.FeaturePricing), Bundles: f.Has(projectcontract.FeatureBundle)}
+}
 func (s *Service) SavePurchaseRule(ctx context.Context, req *productdto.PurchaseRuleSaveReq) error {
 	if req == nil || uuid.Validate(req.ProductID) != nil {
 		return productenums.Err(productenums.ErrInvalidParam)
@@ -43,6 +51,9 @@ func (s *Service) SavePurchaseRule(ctx context.Context, req *productdto.Purchase
 	pid, err := s.resolveProjectID(ctx, req.ProjectID)
 	if err != nil {
 		return err
+	}
+	if !s.purchaseReads(pid, "").Pricing {
+		return productenums.Err(productenums.ErrNotFound)
 	}
 	if req.VariantID != "" && uuid.Validate(req.VariantID) != nil {
 		return productenums.Err(productenums.ErrInvalidParam)
@@ -169,14 +180,21 @@ func (s *Service) QuotePurchaseLines(ctx context.Context, scope productcontract.
 }
 
 func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope productcontract.PurchaseScope, lines []productcontract.PurchaseLineReq) (*productcontract.PurchaseQuote, error) {
+	if scope.CompareIndividually && (!scope.PublishedOnly || !scope.AllowUnavailable || scope.SiteID == "") {
+		return nil, productenums.Err(productenums.ErrInvalidParam)
+	}
 	if tx == nil || uuid.Validate(scope.ProjectID) != nil || len(lines) > 10000 {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
 	if err := rls.ScopeTx(tx, scope.ProjectID); err != nil {
 		return nil, err
 	}
+	reads := s.purchaseReads(scope.ProjectID, scope.SiteID)
 	ids := []string{}
 	for _, l := range lines {
+		if len(l.Selections) > 0 && !reads.Bundles {
+			return nil, productenums.Err(productenums.ErrBundleItemBad)
+		}
 		if uuid.Validate(l.VariantID) != nil || l.Quantity < 1 || l.Quantity > 100000 || len(l.Selections) > 50 {
 			return nil, productenums.Err(productenums.ErrInvalidParam)
 		}
@@ -188,7 +206,7 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 			ids = append(ids, c.VariantID)
 		}
 	}
-	vars, products, items, rules, err := s.m.PurchaseDataTx(ctx, tx, scope.ProjectID, ids)
+	vars, products, items, rules, err := s.m.PurchaseDataTx(ctx, tx, scope.ProjectID, ids, reads)
 	if err != nil {
 		return nil, err
 	}
@@ -224,7 +242,7 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 	if err != nil {
 		return nil, err
 	}
-	var siteAllowed map[string]bool
+	var siteAllowed map[string]string
 	if scope.SiteID != "" {
 		parentIDs := []string{}
 		for _, l := range lines {
@@ -232,7 +250,7 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 				parentIDs = append(parentIDs, v.ProductID)
 			}
 		}
-		allowed, e := s.m.FilterSitePublicProductIDs(ctx, scope.ProjectID, scope.SiteID, parentIDs)
+		allowed, e := s.m.SitePublicProductPaths(ctx, scope.ProjectID, scope.SiteID, parentIDs)
 		if e != nil {
 			return nil, e
 		}
@@ -247,7 +265,7 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 				return nil, productenums.Err(productenums.ErrNotFound)
 			}
 			p := byProduct[v.ProductID]
-			if p == nil || (scope.PublishedOnly && p.Status != productenums.StatusPublished) || (siteAllowed != nil && !siteAllowed[p.ID]) {
+			if p == nil || (p.ProductType == "bundle" && !reads.Bundles) || (scope.PublishedOnly && p.Status != productenums.StatusPublished) || (siteAllowed != nil && siteAllowed[p.ID] == "") {
 				return nil, productenums.Err(productenums.ErrNotFound)
 			}
 			base, ok := money.ParseYuanToCents(v.PriceText)
@@ -268,7 +286,7 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 			}
 			fact := productdto.PurchaseSnapshotResp{Version: 1, BaseUnitPrice: base, MinimumQuantity: 1, CategoryIDs: catIDs}
 			cfg := purchaseBundleConfig{Pricing: "fixed"}
-			if len(p.BundleConfig) > 0 && json.Unmarshal(p.BundleConfig, &cfg) != nil {
+			if reads.Bundles && len(p.BundleConfig) > 0 && json.Unmarshal(p.BundleConfig, &cfg) != nil {
 				return nil, productenums.Err(productenums.ErrInvalidParam)
 			}
 			if cfg.Pricing == "" {
@@ -277,6 +295,11 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 			if len(byItems[p.ID]) > 0 {
 				if p.ProductType != "bundle" {
 					return nil, productenums.Err(productenums.ErrBundleItemBad)
+				}
+				if scope.CompareIndividually {
+					// 清单只记录规格，不猜测搭配或以父商品价格冒充组合总价。
+					sn.SKULines = nil
+					return &productcontract.PurchaseLineQuote{State: "choose_options", Variant: sn, Snapshot: fact, Quantity: 1}, nil
 				}
 				selected, e := quoteBundleSelections(l, byItems[p.ID], byVariant, byProduct, byRule, cfg)
 				if e != nil {
@@ -294,6 +317,9 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 				return nil, productenums.Err(productenums.ErrBundleItemBad)
 			}
 			rule := purchaseRuleFor(byRule, p.ID, v.ID)
+			if scope.CompareIndividually && rule != nil {
+				l.Quantity = rule.MinimumQuantity
+			}
 			price, min, tier, e := purchaseTierPrice(base, l.Quantity, rule)
 			if e != nil {
 				return nil, e
@@ -313,7 +339,7 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 				return nil, productenums.Err(productenums.ErrInvalidParam)
 			}
 			total := price * int64(l.Quantity)
-			if total > math.MaxInt64-out.Subtotal {
+			if !scope.CompareIndividually && total > math.MaxInt64-out.Subtotal {
 				return nil, productenums.Err(productenums.ErrInvalidParam)
 			}
 			sn.Price = price
@@ -328,7 +354,7 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 			v := byVariant[l.VariantID]
 			if v != nil {
 				p := byProduct[v.ProductID]
-				if p != nil && v.Enabled && p.Status == productenums.StatusPublished && (siteAllowed == nil || siteAllowed[p.ID]) {
+				if p != nil && v.Enabled && p.Status == productenums.StatusPublished && (siteAllowed == nil || siteAllowed[p.ID] != "") {
 					r := purchaseRuleFor(byRule, p.ID, v.ID)
 					if r != nil && l.Quantity < r.MinimumQuantity && facing.KeyOf(qerr) == productenums.ErrBundleQtyBad {
 						quote.State, quote.CanChangeQuantity = "needs_adjustment", true
@@ -338,8 +364,13 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 				}
 			}
 		}
+		if scope.CompareIndividually && quote.Variant != nil {
+			quote.ActivePath = siteAllowed[quote.Variant.ProductID]
+		}
 		out.Lines = append(out.Lines, quote)
-		out.Subtotal += quote.LineTotal
+		if !scope.CompareIndividually {
+			out.Subtotal += quote.LineTotal
+		}
 		for _, sku := range quote.Variant.SKULines {
 			allCodes = append(allCodes, sku.SKUCode)
 		}
@@ -357,7 +388,9 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 				if !scope.AllowUnavailable {
 					return nil, productenums.Err(productenums.ErrPublishSKUOff)
 				}
-				out.Subtotal -= q.LineTotal
+				if !scope.CompareIndividually {
+					out.Subtotal -= q.LineTotal
+				}
 				out.Lines[i] = unavailablePurchaseLine(lines[i])
 				break
 			}
@@ -391,7 +424,14 @@ func (s *Service) QuotePurchaseLinesTx(ctx context.Context, tx *gorm.DB, scope p
 			if !q.PriceValid {
 				continue
 			}
-			q.Available, q.AvailabilityKnown = purchaseAvailable(q, demands, byCode)
+			needed := demands
+			if scope.CompareIndividually {
+				needed = map[string]int64{}
+				for _, sku := range q.Variant.SKULines {
+					needed[strings.ToUpper(sku.SKUCode)] += int64(sku.Qty) * int64(q.Quantity)
+				}
+			}
+			q.Available, q.AvailabilityKnown = purchaseAvailable(q, needed, byCode)
 			if v := byVariant[q.Variant.VariantID]; v.StockLimit != nil {
 				n := max(0, *v.StockLimit-(variantDemand[q.Variant.VariantID]-q.Quantity))
 				if q.Available == nil || *q.Available > n {

@@ -1,3 +1,4 @@
+{{import "shipping_progress.html"}}
 {{block cartRows(snapshot, editable=true)}}
 <div data-cart-state data-cart-total="{{snapshot.PayableTotal}}" data-cart-currency="{{snapshot.Currency}}" data-cart-empty="{{snapshot.Empty}}" data-cart-can-checkout="{{snapshot.CanCheckout}}">
 {{if snapshot.Empty}}<p class="sky-cart-empty" t="cartempty">购物车是空的</p>{{else}}
@@ -30,7 +31,7 @@
 <p x-if="snapshot.CouponDiscount > 0" data-cart-coupon-discount><span t="crtCouponOff">优惠券抵扣</span>{{if snapshot.CouponName}} · {{snapshot.CouponName}}{{end}}{{if snapshot.AutomaticCoupon}} <span t="crtCouponAuto">自动应用</span>{{end}} −{{money(snapshot.CouponDiscount, currencyPrefix(snapshot.Currency))}}</p>
 <p x-if="snapshot.MembershipDiscount > 0" data-cart-membership-discount><span t="crtMemberOff">会员优惠</span> −{{money(snapshot.MembershipDiscount, currencyPrefix(snapshot.Currency))}}</p>
 <p x-if="snapshot.RuleDiscount > 0"><span t="cartdiscount">活动优惠</span> -{{money(snapshot.RuleDiscount, currencyPrefix(snapshot.Currency))}}</p>
-<p x-if="snapshot.FreeShipping" t="cartfreeship">已享免运费</p>
+{{if snapshot.ShippingProgress}}{{yield shippingProgress(progress=snapshot.ShippingProgress,currency=snapshot.Currency)}}{{else if snapshot.FreeShipping}}<p t="cartfreeship">已享免运费</p>{{end}}
 {{if snapshot.CanCheckout}}<p class="sky-cart-total"><span t="carttotalprefix">合计</span> <strong>{{money(snapshot.PayableTotal, currencyPrefix(snapshot.Currency))}}</strong></p>{{else}}<p role="status" t="buyResolveCart">请先处理不可购买或需要调整的商品，再继续结算。</p>{{end}}
 <form x-if="editable" method="post" action="/api/site/cart/ui/clear" data-cart-operation="clear" data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML"><input type="hidden" name="projectId" value="{{snapshot.ProjectID}}"><button class="btn btn-ghost" type="submit" data-cart-clear data-cart-submit disabled t="cartclear">清空购物车</button><div data-cart-result data-write-result></div><div data-write-status role="status" hidden></div></form>
 {{end}}

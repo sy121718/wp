@@ -19,7 +19,10 @@ import (
 	"go_wp/pkg/web/sitehttps"
 )
 
-type CartPublicHandle struct{ svc cartcontract.CartService }
+type CartPublicHandle struct {
+	svc   cartcontract.CartService
+	saved *cartservice.SavedService
+}
 
 func NewCartPublicHandle(svc cartcontract.CartService) *CartPublicHandle {
 	return &CartPublicHandle{svc: svc}
@@ -249,4 +252,60 @@ func (h *CartPublicHandle) CheckoutQuote(c *web.Ctx) (any, error) {
 	}
 	ctx := checkoutCtxWithMeta(c, req)
 	return h.svc.CheckoutQuote(ctx, req)
+}
+
+func savedOwner(c *web.Ctx) usercontract.SavedOwner {
+	project, site, _, _, _ := builtin.SiteScopeFromCtx(c)
+	return usercontract.SavedOwner{ProjectID: project, SiteID: site, UserID: actor.VisitorID(c.Context()), GuestKey: c.GetString(usercontract.VisitorAcquisitionContextKey)}
+}
+func (h *CartPublicHandle) Recent(c *web.Ctx) (any, error) {
+	req, err := binding.Form[cartdto.RecentReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if isShowcaseOnly(c) {
+		return nil, cartenums.SiteForbidden()
+	}
+	return h.svc.Recent(c.Context(), savedOwner(c), req)
+}
+
+func (h *CartPublicHandle) Saved(c *web.Ctx) (any, error) {
+	req, err := binding.Query[cartdto.SavedQueryReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if isShowcaseOnly(c) {
+		return nil, cartenums.SiteForbidden()
+	}
+	return h.saved.Board(c.Context(), savedOwner(c), req)
+}
+func (h *CartPublicHandle) ChangeSaved(c *web.Ctx) error {
+	req, err := binding.Form[cartdto.SavedChangeReq](c)
+	if err != nil {
+		return err
+	}
+	if isShowcaseOnly(c) {
+		return cartenums.SiteForbidden()
+	}
+	return h.saved.Change(c.Context(), savedOwner(c), req)
+}
+
+func (h *CartPublicHandle) Reorder(c *web.Ctx) (any, error) {
+	if isShowcaseOnly(c) {
+		return nil, cartenums.SiteForbidden()
+	}
+	req, err := binding.Form[cartdto.ReorderReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if err = enforceCartSiteProject(c, &req.ProjectID); err != nil {
+		return nil, err
+	}
+	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
+	snap, err := h.svc.Reorder(cartCtx(c), req)
+	if err != nil {
+		return nil, err
+	}
+	writeCartCookie(c, snap.Cookie)
+	return snap, nil
 }

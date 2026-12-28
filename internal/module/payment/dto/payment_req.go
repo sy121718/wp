@@ -2,6 +2,7 @@ package paymentdto
 
 // AvailableQuery 绑定公开通道查询参数。
 type AvailableQuery struct {
+	GiftCard    bool   `form:"giftCard"`
 	ProjectID   string `form:"project" binding:"required,uuid"`
 	Currency    string `form:"currency" binding:"required,len=3"`
 	AmountMinor int64  `form:"amount" binding:"min=0"`

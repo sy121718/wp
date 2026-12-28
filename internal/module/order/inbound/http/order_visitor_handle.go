@@ -1,7 +1,6 @@
 package orderhttp
 
 import (
-	orderenums "go_wp/internal/module/order/enums"
 	"net/http"
 	"strconv"
 	"strings"
@@ -9,12 +8,12 @@ import (
 	"go_wp/internal/middleware/builtin"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
+	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
-	"go_wp/pkg/web/actor"
-
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/actor"
 )
 
 func enforceVisitorSiteProject(c *web.Ctx, projectID *string) bool {
@@ -120,4 +119,17 @@ func (h *PublicHandle) VisitorRequestReturn(c *web.Ctx) (web.Result, error) {
 		return c.BareView("site/order_return_receipt.html", map[string]any{"ReturnNo": data.ReturnNo, "RefundAmount": data.RefundAmount}), nil
 	}
 	return web.OK(data), nil
+}
+
+func (h *PublicHandle) VisitorTools(c *web.Ctx) (any, error) {
+	req, err := binding.Query[orderdto.VisitorOrderToolsReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if !enforceVisitorSiteProject(c, &req.ProjectID) {
+		return nil, response.ErrHandled
+	}
+	_, req.SiteID, _, req.SalesMode, _ = builtin.SiteScopeFromCtx(c)
+	req.UserID = actor.VisitorID(c.Context())
+	return h.svc.VisitorOrderTools(c.Context(), req)
 }

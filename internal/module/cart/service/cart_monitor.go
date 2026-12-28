@@ -96,12 +96,16 @@ func (s *Service) MonitorAbandonedCarts(ctx context.Context, req *cartdto.Abando
 	if s == nil || s.snapshots == nil {
 		return out, nil
 	}
+	sites := s.recoverySites(projectID)
+	if len(sites) == 0 {
+		return out, nil
+	}
 	settings, serr := s.GetCartSettings(ctx, projectID)
 	if serr != nil || settings == nil {
 		settings = &cartdto.CartSettingsResp{TrackingEnabled: true, AbandonAfterMinutes: defaultAbandonAfterMinutes}
 	}
 	cutoff := time.Now().UTC().Add(-time.Duration(settings.AbandonAfterMinutes) * time.Minute)
-	rows, total, err := s.snapshots.ListSnapshotsFiltered(ctx, cartmodel.SnapshotFilter{
+	rows, total, err := s.snapshots.ListSnapshotsFiltered(ctx, cartmodel.SnapshotFilter{Sites: sites,
 		ProjectID: projectID,
 		Status:    status,
 		Keyword:   strings.TrimSpace(req.Keyword),
@@ -131,7 +135,7 @@ func (s *Service) MonitorAbandonedCarts(ctx context.Context, req *cartdto.Abando
 	out.Page = page
 	out.Limit = limit
 	out.Pagination = pagination.NewPage(total, page, limit)
-	if stats, cerr := s.snapshots.CountSnapshotsFiltered(ctx, projectID, cutoff, from, to, strings.TrimSpace(req.Keyword)); cerr == nil && stats != nil {
+	if stats, cerr := s.snapshots.CountSnapshotsFiltered(ctx, projectID, sites, cutoff, from, to, strings.TrimSpace(req.Keyword)); cerr == nil && stats != nil {
 		out.Stats = stats
 	}
 	return out, nil
@@ -147,12 +151,16 @@ func (s *Service) CustomerAbandonedCarts(ctx context.Context, req *cartdto.Custo
 		return out, nil
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
+	sites := s.recoverySites(projectID)
+	if len(sites) == 0 {
+		return out, nil
+	}
 	settings, serr := s.GetCartSettings(ctx, projectID)
 	if serr != nil || settings == nil {
 		settings = &cartdto.CartSettingsResp{TrackingEnabled: true, AbandonAfterMinutes: defaultAbandonAfterMinutes}
 	}
 	cutoff := time.Now().UTC().Add(-time.Duration(settings.AbandonAfterMinutes) * time.Minute)
-	rows, err := s.snapshots.ListSnapshotsByCustomer(ctx, projectID, req.UserID, req.Email, req.Limit)
+	rows, err := s.snapshots.ListSnapshotsByCustomer(ctx, projectID, sites, req.UserID, req.Email, req.Limit)
 	if err != nil {
 		return nil, err
 	}

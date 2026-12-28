@@ -107,7 +107,22 @@
 <div data-user-result data-write-result></div><div data-write-status role="status" aria-live="polite"></div>
 </form>
 
-<nav class="sky-user-nav" data-user-business-nav><button type="button" class="btn btn-ghost" data-user-business-load data-read-src="/api/site/loyalty/card" data-read-target="#user-loyalty-{{.NodeID}}" data-read-swap="innerHTML">{{t("loyTitle","积分与个人券")}}</button><button type="button" class="btn btn-ghost" data-user-business-load data-read-src="/api/site/affiliate/card" data-read-target="#user-affiliate-{{.NodeID}}" data-read-swap="innerHTML">{{t("affTitle","推广联盟")}}</button><button type="button" class="btn btn-ghost" data-user-business-load data-read-src="/api/site/subscription/card" data-read-target="#user-subscription-{{.NodeID}}" data-read-swap="innerHTML">{{t("subTitle","订阅与续费")}}</button><button type="button" class="btn btn-ghost" data-user-business-load data-read-src="/api/site/funnel/card" data-read-target="#user-funnel-{{.NodeID}}" data-read-swap="innerHTML">{{t("funTitle","销售活动与漏斗")}}</button></nav><div id="user-loyalty-{{.NodeID}}" data-user-business-result aria-live="polite"></div><div id="user-affiliate-{{.NodeID}}" data-user-business-result aria-live="polite"></div><div id="user-subscription-{{.NodeID}}" data-user-business-result aria-live="polite"></div><div id="user-funnel-{{.NodeID}}" data-user-business-result aria-live="polite"></div>
+{{if .V.Business}}
+<nav class="sky-user-nav" data-user-business-nav>
+<button x-if=".V.ShowMemberContent" type="button" class="btn btn-ghost" data-user-business-load data-read-src="/api/site/membership/card" data-read-target="#user-library-{{.NodeID}}" data-read-swap="innerHTML">{{t("mbrDocTitle","会员专享内容")}}</button>
+<button x-if=".V.ShowGiftCard" type="button" class="btn btn-ghost" data-user-business-load data-read-src="/api/site/giftcards/card" data-read-target="#user-giftcards-{{.NodeID}}" data-read-swap="innerHTML">{{t("giftTitle","礼品卡储值")}}</button>
+<button x-if=".V.ShowLoyalty" type="button" class="btn btn-ghost" data-user-business-load data-read-src="/api/site/loyalty/card" data-read-target="#user-loyalty-{{.NodeID}}" data-read-swap="innerHTML">{{t("loyTitle","积分与个人券")}}</button>
+<button x-if=".V.ShowAffiliate" type="button" class="btn btn-ghost" data-user-business-load data-read-src="/api/site/affiliate/card" data-read-target="#user-affiliate-{{.NodeID}}" data-read-swap="innerHTML">{{t("affTitle","推广联盟")}}</button>
+<button x-if=".V.ShowSubscription" type="button" class="btn btn-ghost" data-user-business-load data-read-src="/api/site/subscription/card" data-read-target="#user-subscription-{{.NodeID}}" data-read-swap="innerHTML">{{t("subTitle","订阅与续费")}}</button>
+<button x-if=".V.ShowFunnel" type="button" class="btn btn-ghost" data-user-business-load data-read-src="/api/site/funnel/card" data-read-target="#user-funnel-{{.NodeID}}" data-read-swap="innerHTML">{{t("funTitle","销售活动与漏斗")}}</button>
+</nav>
+<div x-if=".V.ShowMemberContent" id="user-library-{{.NodeID}}" data-user-business-result aria-live="polite"></div>
+<div x-if=".V.ShowGiftCard" id="user-giftcards-{{.NodeID}}" data-user-business-result aria-live="polite"></div>
+<div x-if=".V.ShowLoyalty" id="user-loyalty-{{.NodeID}}" data-user-business-result aria-live="polite"></div>
+<div x-if=".V.ShowAffiliate" id="user-affiliate-{{.NodeID}}" data-user-business-result aria-live="polite"></div>
+<div x-if=".V.ShowSubscription" id="user-subscription-{{.NodeID}}" data-user-business-result aria-live="polite"></div>
+<div x-if=".V.ShowFunnel" id="user-funnel-{{.NodeID}}" data-user-business-result aria-live="polite"></div>
+{{end}}
 </section>
 <section class="sky-user-form" data-user-section="profile" data-component-part="profile" tabindex="-1" :hidden='.V.Mode != "profile"'>
 <dl class="sky-user-meta"><dt>{{ t("uacusername", "用户名") }}</dt><dd data-user-value="username"></dd><dt>{{ t("uacemail", "邮箱") }}</dt><dd data-user-value="email"></dd><dt>{{ t("uacregat", "注册时间") }}</dt><dd data-user-value="registeredAt"></dd><dt>{{ t("uaclastlogin", "上次登录") }}</dt><dd data-user-value="lastLoginTime"></dd></dl><form class="sky-user-fields" method="post" action="/api/site/user/ui/account/profile" data-user-flow="profile"

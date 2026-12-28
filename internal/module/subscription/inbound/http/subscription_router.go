@@ -52,13 +52,9 @@ func (m *SubscriptionModule) Setup() {
 func (m *SubscriptionModule) Tasks() []lifecycle.BackgroundTask {
 	return []lifecycle.BackgroundTask{{Name: "subscription.renewal", Start: func(ctx context.Context) func() {
 		return lifecycle.PeriodicTask{Interval: time.Minute, Timeout: 50 * time.Second, Round: func(ctx context.Context) {
-			projects, err := m.deps.Projects.ListProjectIDs(ctx)
-			if err != nil {
-				logger.Scene("subscription").Error(err, "读取订阅工程失败")
-				return
-			}
+			projects := m.deps.Projects.FeatureProjects(projectcontract.FeatureSubscription)
 			for _, p := range projects {
-				if err = m.Service.RunDue(ctx, p); err != nil {
+				if err := m.Service.RunDue(ctx, p); err != nil {
 					logger.Scene("subscription").Error(err, "处理订阅续费失败")
 				}
 			}

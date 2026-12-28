@@ -32,8 +32,8 @@
     </section>
 
     <nav class="action-row">
-        <a x-can :href='queryURL("/admin/coupons/batches", "projectId", selectedProject)' t="cpnBatchTitle">批量发券</a>
-        <a x-can :href='queryURL("/admin/order-taxes", "projectId", selectedProject)' t="taxHeading">税区规则</a>
+        <a x-if=".BatchEnabled" x-can :href='queryURL("/admin/coupons/batches", "projectId", selectedProject)' t="cpnBatchTitle">批量发券</a>
+        <a x-if=".TaxEnabled" x-can :href='queryURL("/admin/order-taxes", "projectId", selectedProject)' t="taxHeading">税区规则</a>
     </nav>
     <section x-list-card>
         <template x-slot="actions">

@@ -132,7 +132,7 @@ func QueryOrderList(ctx context.Context, query *orderdto.OrderListPageQuery, sco
 			delete(params, key)
 		}
 	}
-	return &orderdto.OrderListResult{
+	return &orderdto.OrderListResult{TrackingEnabled: list.TrackingEnabled,
 		Projects: scope.Projects, SelectedProject: project, Sites: sites, MineOnly: scope.MineOnly,
 		Orders: rows, Pagination: list.Pagination,
 		StatusTabs: tabs, OrderStatusLabels: OrderStatusFacts(list.List),

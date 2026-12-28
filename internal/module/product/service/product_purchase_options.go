@@ -32,11 +32,15 @@ func (s *Service) purchaseOptions(ctx context.Context, req *productdto.PurchaseO
 	if req == nil || uuid.Validate(req.ProjectID) != nil || uuid.Validate(req.ProductID) != nil {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
+	reads := s.purchaseReads(req.ProjectID, req.SiteID)
+	if !reads.Pricing && !reads.Bundles {
+		return nil, productenums.Err(productenums.ErrNotFound)
+	}
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		if e := rls.ScopeTx(tx, req.ProjectID); e != nil {
 			return e
 		}
-		vars, products, items, rules, e := s.m.PurchaseConfigurationTx(ctx, tx, req.ProjectID, req.ProductID)
+		vars, products, items, rules, e := s.m.PurchaseConfigurationTx(ctx, tx, req.ProjectID, req.ProductID, reads)
 		if e != nil {
 			return mapNotFound(e)
 		}
@@ -45,21 +49,21 @@ func (s *Service) purchaseOptions(ctx context.Context, req *productdto.PurchaseO
 			byProduct[p.ID] = p
 		}
 		parent := byProduct[req.ProductID]
-		if parent == nil || (public && parent.Status != productenums.StatusPublished) {
+		if parent == nil || (parent.ProductType == "bundle" && !reads.Bundles) || (public && parent.Status != productenums.StatusPublished) {
 			return productenums.Err(productenums.ErrNotFound)
 		}
 		if public && req.SiteID != "" {
-			allowed, e := s.m.FilterSitePublicProductIDs(ctx, req.ProjectID, req.SiteID, []string{parent.ID})
+			allowed, e := s.m.SitePublicProductPaths(ctx, req.ProjectID, req.SiteID, []string{parent.ID})
 			if e != nil {
 				return e
 			}
-			if !allowed[parent.ID] {
+			if allowed[parent.ID] == "" {
 				return productenums.Err(productenums.ErrNotFound)
 			}
 		}
 		out = &productdto.PurchaseOptionsResp{Currency: i18n.GetDefaultCurrency(), ProjectID: req.ProjectID, ProductID: parent.ID, VariantID: req.VariantID, MinimumQuantity: 1, Rules: []productdto.PurchaseRuleResp{}, Items: []productdto.PurchaseItemResp{}}
 		cfg := purchaseBundleConfig{Pricing: "fixed"}
-		if len(parent.BundleConfig) > 0 && json.Unmarshal(parent.BundleConfig, &cfg) != nil {
+		if reads.Bundles && len(parent.BundleConfig) > 0 && json.Unmarshal(parent.BundleConfig, &cfg) != nil {
 			return productenums.Err(productenums.ErrInvalidParam)
 		}
 		out.MinimumTotalQuantity, out.MaximumTotalQuantity, out.PricingMode, out.DiscountPercent = cfg.Minimum, cfg.Maximum, cfg.Pricing, cfg.DiscountPercent
@@ -86,7 +90,7 @@ func (s *Service) purchaseOptions(ctx context.Context, req *productdto.PurchaseO
 		} else if len(parents) == 1 {
 			out.VariantID = parents[0].ID
 		}
-		if !public && !eligible {
+		if reads.Pricing && !public && !eligible {
 			defaultRule := byRules[parent.ID+":"]
 			fact, e := purchaseRuleFact(defaultRule, nil)
 			if e != nil {
@@ -95,6 +99,9 @@ func (s *Service) purchaseOptions(ctx context.Context, req *productdto.PurchaseO
 			out.Rules = append(out.Rules, fact)
 		}
 		for _, v := range parents {
+			if !reads.Pricing {
+				break
+			}
 			if public && out.VariantID != "" && out.VariantID != v.ID {
 				continue
 			}
@@ -198,6 +205,9 @@ func (s *Service) SaveBundleItemRule(ctx context.Context, req *productdto.Bundle
 	if err != nil {
 		return err
 	}
+	if !s.purchaseReads(pid, "").Bundles {
+		return productenums.Err(productenums.ErrNotFound)
+	}
 	extra, ok := money.ParseYuanToCents(req.ExtraPrice)
 	if !ok {
 		return productenums.Err(productenums.ErrInvalidParam)
@@ -248,7 +258,7 @@ func (s *Service) SaveBundleItemRule(ctx context.Context, req *productdto.Bundle
 			}
 		}
 		if len(ids) > 0 {
-			variants, _, _, _, e := s.m.PurchaseDataTx(ctx, tx, pid, ids)
+			variants, _, _, _, e := s.m.PurchaseDataTx(ctx, tx, pid, ids, productmodel.PurchaseReads{})
 			if e != nil {
 				return e
 			}

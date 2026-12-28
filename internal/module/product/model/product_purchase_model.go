@@ -23,8 +23,13 @@ type PurchaseRuleEntity struct {
 
 func (PurchaseRuleEntity) TableName() string { return "product_purchase_rules" }
 
+type PurchaseReads struct {
+	Pricing bool
+	Bundles bool
+}
+
 // PurchaseDataTx 批量锁读本次父/子变体、商品、选择条目与规则；规则编辑也锁商品以覆盖无规则行的插入竞争。
-func (m *Model) PurchaseDataTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) (variants []*PurchaseVariantRow, products []*ProductEntity, items []*BundleItemEntity, rules []*PurchaseRuleEntity, err error) {
+func (m *Model) PurchaseDataTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string, reads PurchaseReads) (variants []*PurchaseVariantRow, products []*ProductEntity, items []*BundleItemEntity, rules []*PurchaseRuleEntity, err error) {
 	if len(ids) == 0 {
 		return
 	}
@@ -42,7 +47,12 @@ func (m *Model) PurchaseDataTx(ctx context.Context, tx *gorm.DB, projectID strin
 	if err = tx.WithContext(ctx).Where("project_id=? AND id IN ?", projectID, productIDs).Order("id").Clauses(clause.Locking{Strength: "SHARE"}).Find(&products).Error; err != nil {
 		return
 	}
-	if err = tx.WithContext(ctx).Where("project_id=? AND bundle_product_id IN ?", projectID, productIDs).Order("bundle_product_id,sort,id").Clauses(clause.Locking{Strength: "SHARE"}).Find(&items).Error; err != nil {
+	if reads.Bundles {
+		if err = tx.WithContext(ctx).Where("project_id=? AND bundle_product_id IN ?", projectID, productIDs).Order("bundle_product_id,sort,id").Clauses(clause.Locking{Strength: "SHARE"}).Find(&items).Error; err != nil {
+			return
+		}
+	}
+	if !reads.Pricing {
 		return
 	}
 	err = tx.WithContext(ctx).Where("project_id=? AND product_id IN ?", projectID, productIDs).Order("product_id,id").Clauses(clause.Locking{Strength: "SHARE"}).Find(&rules).Error
@@ -72,14 +82,16 @@ type PurchaseVariantRow struct {
 	Image        string          `gorm:"column:image"`
 }
 
-func (m *Model) PurchaseConfigurationTx(ctx context.Context, tx *gorm.DB, projectID, productID string) (variants []*PurchaseVariantRow, products []*ProductEntity, items []*BundleItemEntity, rules []*PurchaseRuleEntity, err error) {
+func (m *Model) PurchaseConfigurationTx(ctx context.Context, tx *gorm.DB, projectID, productID string, reads PurchaseReads) (variants []*PurchaseVariantRow, products []*ProductEntity, items []*BundleItemEntity, rules []*PurchaseRuleEntity, err error) {
 	var parent ProductEntity
 	if err = tx.WithContext(ctx).Where("project_id=? AND id=?", projectID, productID).Clauses(clause.Locking{Strength: "SHARE"}).First(&parent).Error; err != nil {
 		return
 	}
 	var configured []*BundleItemEntity
-	if err = tx.WithContext(ctx).Where("project_id=? AND bundle_product_id=?", projectID, productID).Order("sort,id").Find(&configured).Error; err != nil {
-		return
+	if reads.Bundles {
+		if err = tx.WithContext(ctx).Where("project_id=? AND bundle_product_id=?", projectID, productID).Order("sort,id").Find(&configured).Error; err != nil {
+			return
+		}
 	}
 	productIDs := []string{productID}
 	for _, i := range configured {
@@ -89,7 +101,7 @@ func (m *Model) PurchaseConfigurationTx(ctx context.Context, tx *gorm.DB, projec
 	if err = tx.WithContext(ctx).Table("product_variants AS v").Joins("JOIN products AS p ON p.id=v.product_id").Where("p.project_id=? AND v.product_id IN ?", projectID, productIDs).Order("v.sort,v.id").Pluck("v.id", &ids).Error; err != nil {
 		return
 	}
-	return m.PurchaseDataTx(ctx, tx, projectID, ids)
+	return m.PurchaseDataTx(ctx, tx, projectID, ids, reads)
 }
 
 func (m *Model) UpdateBundleItemRuleTx(ctx context.Context, tx *gorm.DB, row *BundleItemEntity) error {

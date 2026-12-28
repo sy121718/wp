@@ -10,8 +10,9 @@ import (
 )
 
 type CatalogScope struct {
-	Projects  []projectcontract.ProjectResp
-	ProjectID string
+	PricingEnabled, BundleEnabled bool
+	Projects                      []projectcontract.ProjectResp
+	ProjectID                     string
 }
 
 type (

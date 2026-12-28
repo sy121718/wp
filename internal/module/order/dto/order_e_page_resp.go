@@ -124,6 +124,7 @@ type OrderCorrectionVersionView struct {
 
 // OrderEBlockViews 是订单详情页阶段 E 追加的业务区块。
 type OrderEBlockViews struct {
+	Tracking        []TrackingEvent
 	Actions         OrderActions
 	AftersaleActive bool
 	CanContinue     bool

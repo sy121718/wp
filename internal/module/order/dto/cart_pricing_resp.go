@@ -1,6 +1,10 @@
 package orderdto
 
 type CartPricingResp struct {
+	ShippingThreshold  int64
+	ShippingTotal      int64
+	ShippingBase       int64
+	Currency           string
 	CouponName         string
 	CouponDiscount     int64
 	AutomaticCoupon    bool

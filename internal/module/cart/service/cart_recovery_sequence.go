@@ -90,7 +90,7 @@ func recoveryEligible(snap *cartmodel.SnapshotEntity, st *cartdto.CartSettingsRe
 	return snap != nil && st != nil && st.TrackingEnabled && st.RecoveryEnabled && st.RecoveryEmailEnabled && snap.Status == "active" && snap.RecoveredAt == nil && snap.LastOrderID == nil && strings.TrimSpace(snap.Email) != "" && !snap.LastActiveAt.After(now.Add(-time.Duration(st.AbandonAfterMinutes)*time.Minute))
 }
 func (s *Service) startRecoverySequence(ctx context.Context, project string, snap *cartmodel.SnapshotEntity, st *cartdto.CartSettingsResp, now time.Time, automatic bool, operator uint64) error {
-	if !recoveryEligible(snap, st, now) {
+	if !recoveryEligible(snap, st, now) || !s.recoveryEnabled(project, snap.SiteID) {
 		return cartenums.Err(cartenums.ErrRecoveryOff)
 	}
 	if err := validateRecoverySteps(st.RecoverySteps); err != nil {
@@ -208,13 +208,17 @@ func (s *Service) DispatchRecoverySequences(ctx context.Context, project string,
 		limit = 100
 	}
 	now := time.Now().UTC()
+	sites := s.recoverySites(project)
+	if len(sites) == 0 {
+		return 0, nil
+	}
 	rows := []cartmodel.RecoveryStep{}
 	if err := s.snapshots.InProjectScopeTx(ctx, project, func(tx *gorm.DB) error {
-		if err := s.snapshots.ExpireRecoveryStepsTx(tx, project, now.Add(-recoveryAttemptTTL), now); err != nil {
+		if err := s.snapshots.ExpireRecoveryStepsTx(tx, project, sites, now.Add(-recoveryAttemptTTL), now); err != nil {
 			return err
 		}
 		var err error
-		rows, err = s.snapshots.ClaimRecoveryDispatchesTx(tx, project, now, limit)
+		rows, err = s.snapshots.ClaimRecoveryDispatchesTx(tx, project, sites, now, limit)
 		return err
 	}); err != nil {
 		return 0, err
@@ -222,6 +226,9 @@ func (s *Service) DispatchRecoverySequences(ctx context.Context, project string,
 	sent := 0
 	var failures []error
 	for _, row := range rows {
+		if !s.recoveryEnabled(project, row.SiteID) {
+			continue
+		}
 		err := queue.Enqueue(recoverySequenceTask, recoveryStepPayload{row.ProjectID, row.SiteID, row.RunID, row.ID, row.Round}, queue.WithTaskID(fmt.Sprintf("cart-recovery:%s:%d", row.ID, row.Round)), queue.WithTimeout(2*time.Minute), queue.WithMaxRetry(8))
 		if errors.Is(err, queue.ErrTaskAlreadyExists) {
 			err = nil
@@ -246,6 +253,9 @@ func (s *Service) handleRecoveryStep(ctx context.Context, raw []byte) error {
 		if _, err := uuid.Parse(id); err != nil {
 			return err
 		}
+	}
+	if !s.recoveryEnabled(p.ProjectID, p.SiteID) {
+		return nil
 	}
 	if p.Round < 1 {
 		return errors.New("弃购步骤轮次无效")
@@ -357,6 +367,9 @@ func (s *Service) handleRecoveryStep(ctx context.Context, raw []byte) error {
 	})
 }
 func (s *Service) sendRecoveryStepOnce(ctx context.Context, snap *cartmodel.SnapshotEntity, step *cartmodel.RecoveryStep, attempt string) (mailcontract.NoticeOutcome, error) {
+	if !s.recoveryEnabled(snap.ProjectID, snap.SiteID) {
+		return mailcontract.NoticeOutcome{State: "suppressed", FailureKind: "site_unavailable"}, nil
+	}
 	if s.mail == nil {
 		return mailcontract.NoticeOutcome{State: "failed", FailureKind: "sender_unavailable"}, nil
 	}
@@ -425,6 +438,9 @@ func (s *Service) resumeRecoverySequence(ctx context.Context, req *cartdto.CartR
 		return err
 	}
 	snap, err := s.snapshots.GetSnapshot(ctx, req.ProjectID, req.SnapshotID)
+	if err == nil && (snap == nil || !s.recoveryEnabled(req.ProjectID, snap.SiteID)) {
+		return cartenums.Err(cartenums.ErrRecoveryOff)
+	}
 	if err != nil {
 		return err
 	}

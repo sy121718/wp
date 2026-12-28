@@ -221,6 +221,9 @@ func (s *Service) createAftersaleTxWithOps(ctx context.Context, tx *gorm.DB, ord
 			if err := ops.createItems(ctx, tx, reshipOrderItems); err != nil {
 				return 0, err
 			}
+			if addedRevenue > 0 && giftMethod(order.PaymentMethod) {
+				return 0, orderenums.Err(orderenums.ErrOrderFrozen)
+			}
 			if addedRevenue > 0 && order.FrozenAt == nil {
 				if err := s.applyReshipOrderRevenueTx(ctx, tx, order, addedRevenue, now, ops); err != nil {
 					return 0, err
@@ -768,7 +771,11 @@ func (s *Service) recordAftersaleRefundTx(ctx context.Context, tx *gorm.DB, orde
 	}
 	base := convertCents(rt.RefundAmount, s.orderBaseRate(order))
 	if rt.OrderStage == afterPostComplete {
-		return s.recordAftersaleAdjustmentTx(ctx, tx, rt, "refund", order.Currency, rt.RefundAmount, base, now)
+		id, err := s.recordAftersaleAdjustmentTx(ctx, tx, rt, "refund", order.Currency, rt.RefundAmount, base, now)
+		if err != nil {
+			return nil, err
+		}
+		return id, s.syncBenefitFactTx(ctx, tx, order)
 	}
 	err := s.orders.InsertFeeTx(ctx, tx, &ordermodel.FeeEntity{
 		ID: uuid.NewString(), ProjectID: order.ProjectID, OrderID: order.ID, Kind: "refund",
@@ -778,7 +785,7 @@ func (s *Service) recordAftersaleRefundTx(ctx context.Context, tx *gorm.DB, orde
 	if err != nil {
 		return nil, err
 	}
-	return nil, s.syncBenefitFactTx(ctx, tx, order.ProjectID, order.ID)
+	return nil, s.syncBenefitFactTx(ctx, tx, order)
 }
 
 func (s *Service) recordAftersaleAdjustmentTx(ctx context.Context, tx *gorm.DB, rt *ordermodel.ReturnEntity, kind, currency string, amount, base int64, now time.Time) (*string, error) {
@@ -791,8 +798,5 @@ func (s *Service) recordAftersaleAdjustmentTx(ctx context.Context, tx *gorm.DB, 
 		Amount: amount, BaseAmount: base, Reason: rt.Reason, VoucherAttachments: rt.VoucherAttachments,
 		AdjustDay: rt.AdjustDay, OperatorID: operatorIDText(rt.ReviewerID), OperatorName: rt.ReviewerName, CreateTime: now,
 	})
-	if err == nil && kind == "refund" {
-		err = s.syncBenefitFactTx(ctx, tx, rt.ProjectID, rt.OrderID)
-	}
 	return &id, err
 }

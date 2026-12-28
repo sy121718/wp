@@ -47,7 +47,7 @@ function env() {
  };
  const ctx=vm.createContext({window,document,Element,HTMLElement:Element,HTMLFormElement,HTMLInputElement,HTMLSelectElement,HTMLTextAreaElement,
   URLSearchParams,AbortController,Option:class {constructor(text,value){this.text=text;this.value=value;}}});
- vm.runInContext(fs.readFileSync(__dirname+'/site-commerce.js','utf8'),ctx);
+ for(const name of ['site-gift-payment','site-commerce'])vm.runInContext(fs.readFileSync(__dirname+'/'+name+'.js','utf8'),ctx);
  const root=new Element({'data-project-id':'shop'});
  document.nodes['[data-site-cart]']=[root];
  root.nodes['[name="requestId"]']=new Element();
@@ -144,11 +144,12 @@ test('模拟预览不生成请求号、不激活真实读取、不执行成功�
  assert.equal(reader.dataset.readTrigger,undefined);assert.ok(!sample.hasAttribute('hidden'));
 });
 
-function checkoutFixture() {
+function checkoutFixture(gift=false) {
  const e=env(),{form,button}=e.operation('checkout'),requests=[];
  const select=new HTMLSelectElement(),holder=new Element(),fields=new Element(),status=new Element();
  const start=new Element(),submitter=new Element({'data-cart-checkout-quote':''});
  holder.nodes['select[name="paymentMethod"]']=select;
+ if(gift)holder.dataset.giftPay='礼品卡';
  fields.nodes['[data-payment-choice]']=holder;
  form.nodes['[data-component-part="checkout"]']=fields;
  form.nodes['[data-write-status]']=status;
@@ -236,6 +237,29 @@ test('支付方式响应异常时清空旧选择并阻止结账，重新加载�
  await new Promise(setImmediate);
  assert.equal(c.status.textContent,'当前暂无可用支付方式。');
  c.blocked();
+});
+
+test('选卡只附加到启用储值的结算实例', () => {
+ const window={};
+ vm.runInNewContext(fs.readFileSync(__dirname+'/site-gift-payment.js','utf8'),{window});
+ const enabled=new URLSearchParams();
+ const title=window.extendPaymentMethods({dataset:{giftPay:'礼品卡'}},enabled);
+ assert.equal(enabled.get('giftCard'),'true');
+ assert.equal(title({driver:'giftcard',title:'储值',code:'abcdefgh'}),'礼品卡 · 储值 · cdefgh');
+ assert.equal(title({driver:'manual',title:'汇款',code:'bacs'}),'汇款');
+ const other=new URLSearchParams();
+ assert.equal(window.extendPaymentMethods({dataset:{}},other),undefined);
+ assert.equal(other.toString(),'');
+});
+
+test('选择储值渠道须在报价完成后点击发起，渠道确认后才能提交',async()=>{
+ const c=checkoutFixture(true);
+ assert.match(c.requests[0].url,/giftCard=true/);
+ c.blocked();
+ c.requests[0].resolve(reply(methods([{...bank,driver:'giftcard',title:'储值',code:'value123456'}])));
+ await new Promise(setImmediate);
+ assert.equal(c.select.options[0].text,'礼品卡 · 储值 · 123456');
+ assert.equal(c.button.disabled,false);
 });
 
 test('更新与移除各自触发刷新，移除回执不能确认更新表单的数量',()=>{

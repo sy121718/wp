@@ -1,0 +1,48 @@
+{{import "tracking_status.html"}}
+<div class="stack">
+    {{if .Applied}}
+        <p role="status"><strong t="trkDone">已导入物流轨迹</strong> · {{t("trkNew","新增")}} {{.New}} · {{t("trkRepeated","相同记录")}} {{.Existing}}</p>
+    {{else}}
+        <p><strong t="trkPending">本次预览</strong> · {{t("trkNew","新增")}} {{.New}} · {{t("trkRepeated","相同记录")}} {{.Existing}} · {{t("trkInvalid","错误")}} {{.Invalid}}</p>
+        <table x-table class="data-table is-stacked with-labels" :selectable="false" :actions="false">
+            <template x-slot="head">
+                <th t="trkLine">CSV 行</th>
+                <th t="trkMatch">订单与运单</th>
+                <th t="trkEvent">物流轨迹</th>
+                <th t="trkCheck">校验结果</th>
+            </template>
+            <tr x-for="r in .Rows">
+                <td>{{r.Line}}</td>
+                <td>{{r.OrderNo}}<div>{{r.CarrierName}} <code>{{r.TrackingNo}}</code></div></td>
+                <td>
+                    {{yield trackingStatus(status=r.Status)}}
+                    {{if r.Issue == "" || r.Issue == "conflict" || r.Issue == "unmatched"}}{{dateTime(r.OccurredAt)}}{{end}}
+                    <div>{{r.Location}} {{r.Detail}}</div>
+                </td>
+                <td>
+                    <template x-switch="r.Issue">
+                        <template x-case="columns"><span t="trkColumns">需要六列，请检查逗号与引号</span></template>
+                        <template x-case="identifier"><span t="trkID">检查订单号和运单号，避免科学计数法</span></template>
+                        <template x-case="fields"><span t="trkFields">内容过长或包含控制字符</span></template>
+                        <template x-case="status"><span t="trkStatus">未知物流状态</span></template>
+                        <template x-case="time"><span t="trkTime">时间格式不正确或晚于当前时间</span></template>
+                        <template x-case="unmatched"><span t="trkMissing">无法唯一匹配本工程已发出的包裹</span></template>
+                        <template x-case="conflict"><span t="trkConflict">同一包裹同一时间已有不同轨迹</span></template>
+                        <template x-default>
+                            {{if r.Duplicate}}<span t="trkRepeated">相同记录</span>{{else}}<span t="trkNew">新增</span>{{end}}
+                        </template>
+                    </template>
+                </td>
+            </tr>
+        </table>
+        {{if .Invalid > 0}}
+            <p role="alert" t="trkRejected">尚未写入，请修正错误行后重新预览。</p>
+        {{else if .New > 0}}
+            <form x-write id="tracking-apply" method="post" action="/admin/orders/tracking/apply" target="#tracking-result" swap="innerHTML" t:saveLabel="trkApply|确认导入以上轨迹" x-can>
+                <input type="hidden" name="projectId" :value=".ProjectID">
+                <input type="hidden" name="revision" :value=".Revision">
+                <textarea class="form-textarea" hidden name="csv">{{.CSV}}</textarea>
+            </form>
+        {{end}}
+    {{end}}
+</div>

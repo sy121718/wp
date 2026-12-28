@@ -1,6 +1,8 @@
 package orderdto
 
 import (
+	"time"
+
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
@@ -89,4 +91,18 @@ type VisitorReturnItemResp struct {
 type VisitorReturnListResp struct {
 	List  []*VisitorReturnResp `json:"list"`
 	Total int64                `json:"total"`
+}
+
+// 轨迹导入的备注和操作人只在后台读取。
+type VisitorParcelEventResp struct {
+	TrackingNo, CarrierName, Status, Location string
+	OccurredAt                                time.Time
+}
+
+type VisitorOrderToolsResp struct {
+	ProjectID  string
+	OrderID    uint64
+	Tracking   bool
+	Events     []VisitorParcelEventResp
+	CanReorder bool
 }

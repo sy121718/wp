@@ -40,7 +40,16 @@ type CartItem struct {
 	MaxQuantity          int    `json:"maxQuantity"`
 }
 
+// ShippingProgress 用与正式结算相同的整数分表示商品净额、免邮门槛与差额。
+type ShippingProgress struct {
+	Net       int64 `json:"net"`
+	Threshold int64 `json:"threshold"`
+	Remaining int64 `json:"remaining"`
+	Eligible  bool  `json:"eligible"`
+}
+
 type CartSnapshot struct {
+	ShippingProgress   *ShippingProgress              `json:"shippingProgress,omitempty"`
 	CouponName         string                         `json:"couponName"`
 	AutomaticCoupon    bool                           `json:"automaticCoupon"`
 	CouponDiscount     int64                          `json:"couponDiscount"`

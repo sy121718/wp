@@ -157,7 +157,8 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 			return ierr == nil && state != nil && state.Kind != "none"
 		}),
 	}, pipeline.SiteCompileParams{
-		Ctx: ctx, ProjectID: projectID, Lang: lang, LogicalPath: currentPath,
+		SiteID: siteID,
+		Ctx:    ctx, ProjectID: projectID, Lang: lang, LogicalPath: currentPath,
 		CurrentPath: pipeline.CanonicalPath(plan, l10n.EntityRef{Type: l10n.EntityPage, ID: pageID}, lang,
 			pipeline.HighlightPathWithDefault(ctx, s.project, projectID, compileDefaultLang(ctx, s.project, projectID, plan), lang, currentPath)),
 		Plan:        plan,

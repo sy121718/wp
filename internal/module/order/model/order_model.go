@@ -60,6 +60,7 @@ type OrderEntity struct {
 	ID                uint64          `gorm:"column:id;primaryKey"`
 	ProjectID         string          `gorm:"column:project_id"`
 	CheckoutActorHash string          `gorm:"column:checkout_actor_hash"`
+	HasBenefitFact    *bool           `gorm:"column:has_benefit_fact"`
 	SourceSiteID      *string         `gorm:"column:source_site_id"`
 	SourceDomain      string          `gorm:"column:source_domain"`
 	OrderNo           string          `gorm:"column:order_no"`

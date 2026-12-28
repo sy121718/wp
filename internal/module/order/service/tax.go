@@ -6,6 +6,8 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	projectcontract "go_wp/internal/module/project/contract"
+	"slices"
 
 	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
@@ -66,6 +68,9 @@ func (s *Service) validateTaxScope(ctx context.Context, req orderdto.TaxScopeReq
 	if uuid.Validate(req.ProjectID) != nil {
 		return orderenums.Err(orderenums.ErrProjectRequired)
 	}
+	if !s.enabledFeatures(req.ProjectID, req.SiteID).Has(projectcontract.FeatureTax) {
+		return orderenums.Err(orderenums.ErrActionDenied)
+	}
 	if req.SiteID != "" {
 		p := s.sites
 		if p == nil {
@@ -90,8 +95,11 @@ func (s *Service) TaxRules(ctx context.Context, req *orderdto.TaxScopeReq) (*ord
 		if err != nil {
 			return nil, err
 		}
-		if len(ids) > 0 {
-			req.ProjectID = ids[0]
+		for _, id := range ids {
+			if s.enabledFeatures(id, "").Has(projectcontract.FeatureTax) {
+				req.ProjectID = id
+				break
+			}
 		}
 	}
 	if err := s.validateTaxScope(ctx, *req); err != nil {
@@ -108,11 +116,17 @@ func (s *Service) TaxRules(ctx context.Context, req *orderdto.TaxScopeReq) (*ord
 			return nil, err
 		}
 	}
+	out.Sites = slices.DeleteFunc(slices.Clone(out.Sites), func(site projectcontract.SiteResp) bool {
+		return !s.enabledFeatures(req.ProjectID, site.ID).Has(projectcontract.FeatureTax)
+	})
 	siteNames := map[string]string{}
 	for _, site := range out.Sites {
 		siteNames[site.ID] = site.Name
 	}
 	for _, r := range rows {
+		if r.SiteID != "" && !s.enabledFeatures(req.ProjectID, r.SiteID).Has(projectcontract.FeatureTax) {
+			continue
+		}
 		if req.SiteID != "" && r.SiteID != "" && req.SiteID != r.SiteID {
 			continue
 		}
@@ -299,7 +313,7 @@ func taxOf(amount, rate int64, included bool) (int64, error) {
 }
 func (s *Service) applyTaxes(ctx context.Context, d *orderDraft, req *orderdto.CreateOrderReq) error {
 	// 地址尚未填写的购物车只展示商品估算，最终结算须有地址再核税。
-	if req.DeferTax {
+	if req.DeferTax || !s.enabledFeatures(d.projectID, req.SourceSiteID).Has(projectcontract.FeatureTax) {
 		d.head.NetSubtotal = d.subtotal - d.head.DiscountAmount
 		return nil
 	}
@@ -420,6 +434,12 @@ func (s *Service) recordTaxRefundTx(ctx context.Context, tx *gorm.DB, row *order
 }
 
 func (s *Service) verifyTaxDraftTx(ctx context.Context, d *orderDraft, req *orderdto.CreateOrderReq) error {
+	if !s.enabledFeatures(d.projectID, req.SourceSiteID).Has(projectcontract.FeatureTax) {
+		if len(d.head.TaxSnapshot) > 0 {
+			return orderenums.Err(orderenums.ErrPurchaseChanged)
+		}
+		return nil
+	}
 	copy := *d
 	head := *d.head
 	copy.head = &head

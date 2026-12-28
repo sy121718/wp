@@ -123,6 +123,14 @@
       "remark": ""
     },
     {
+      "key": "ErrCartReorder",
+      "value": "部分商品已下架、库存不足或购买规则有变。购物车未改动，请重新选择商品。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "cart",
+      "remark": ""
+    },
+    {
       "key": "ErrCartVarMiss",
       "value": "商品规格不存在或已下架",
       "scope": "response",
@@ -1154,6 +1162,294 @@
       "httpCode": 200,
       "category": "cart",
       "remark": "abandoned-stats"
+    },
+    {
+      "key": "recentClear",
+      "value": "清空并关闭",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "recentEnded",
+      "value": "记录已到期或访客已切换。需要时请重新开启。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "recentNone",
+      "value": "暂无可购买的浏览记录。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "recentPrivacy",
+      "value": "开启后仅在此标签页保留最近浏览的 8 件可售商品，最多 2 小时。不会写入账号。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "recentStart",
+      "value": "在此标签页开启",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "recentTitle",
+      "value": "最近浏览",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "savedActions",
+      "value": "操作",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedBrand",
+      "value": "品牌",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedCheck",
+      "value": "结算时核验",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedClear",
+      "value": "清空",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedClearAsk",
+      "value": "清空此清单及候补项？",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedCompare",
+      "value": "商品对比",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedGone",
+      "value": "商品已失效",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedGuest",
+      "value": "清单暂存于本站，登录时会合并到你的账号。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedInStock",
+      "value": "有货",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedLow",
+      "value": "库存不足",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedLowest",
+      "value": "最低单价",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedMinimum",
+      "value": "至少购买 {count} 件",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedNoCompare",
+      "value": "选择不同规格或商品，横向查看价格、库存和属性。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedNoWish",
+      "value": "心愿单还没有商品。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedOptions",
+      "value": "请前往商品页选择搭配",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedOverflow",
+      "value": "合并时清单和候补位已满，保留了账号原有商品，部分访客商品未加入。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedPrice",
+      "value": "单价",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedProduct",
+      "value": "商品",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedRefresh",
+      "value": "刷新清单",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedShow",
+      "value": "心愿单与商品对比",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedStock",
+      "value": "库存",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedToCompare",
+      "value": "加入对比",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedToWish",
+      "value": "加入心愿单",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedWaiting",
+      "value": "有 {count} 件候补商品，移除后会依次补入。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "savedWish",
+      "value": "心愿单",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "shipBalance",
+      "value": "距免邮还差 {amount}",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "shipFinal",
+      "value": "配送费用以结算时的优惠和报价为准。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "shipMet",
+      "value": "当前商品已享免邮",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "shipProgress",
+      "value": "免邮进度",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
+    },
+    {
+      "key": "shipThreshold",
+      "value": "优惠后商品金额满 {amount} 免邮。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "访客购物车"
     }
   ]
 }

@@ -23,7 +23,7 @@ func TestBatch1FillRuleDiscountSetsPayableTotalOnFallback(t *testing.T) {
 		Total: 1500,
 		Items: []*cartdto.CartItem{{VariantID: "v-1", Quantity: 1}},
 	}
-	(&Service{}).fillRuleDiscount(t.Context(), "p-1", nil, cartPayload{}, res)
+	(&Service{}).fillRuleDiscount(t.Context(), "p-1", nil, false, res)
 	if res.PayableTotal != 1500 {
 		t.Fatalf("orders 为空时 PayableTotal 应等于 Total(1500)，实际 %d", res.PayableTotal)
 	}
@@ -32,7 +32,7 @@ func TestBatch1FillRuleDiscountSetsPayableTotalOnFallback(t *testing.T) {
 		Total: 2500,
 		Items: []*cartdto.CartItem{{VariantID: "v-1", Quantity: 1}},
 	}
-	(&Service{orders: &stubOrderQuoteErr{err: errors.New("boom")}}).fillRuleDiscount(t.Context(), "p-1", nil, cartPayload{}, res2)
+	(&Service{orders: &stubOrderQuoteErr{err: errors.New("boom")}}).fillRuleDiscount(t.Context(), "p-1", nil, false, res2)
 	if res2.PayableTotal != 2500 {
 		t.Fatalf("QuoteDiscountRules 报错时 PayableTotal 应等于 Total(2500)，实际 %d", res2.PayableTotal)
 	}

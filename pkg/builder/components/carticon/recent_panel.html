@@ -1,0 +1,12 @@
+<form class="sky-recent" method="post" action="/api/site/cart/ui/recent" data-recent-form data-write data-write-session="visitor" data-write-target="result" data-write-sync="replace" data-write-swap="innerHTML" data-write-feedback="inline">
+    <input type="hidden" name="projectId" :value=".V.ProjectID">
+    <input x-for="variant in .V.RecentVariants" type="hidden" name="variantId" :value="variant">
+    <input type="hidden" name="history" value="">
+    <input type="hidden" name="consent" value="false">
+    <strong t="recentTitle">最近浏览</strong>
+    <p data-recent-notice t="recentPrivacy">开启后仅在此标签页保留最近浏览的 8 件可售商品，最多 2 小时。不会写入账号。</p>
+    <button type="submit" class="btn btn-ghost btn-sm" data-recent-enable disabled t="recentStart">在此标签页开启</button>
+    <button type="button" class="btn btn-ghost btn-sm" data-recent-clear hidden t="recentClear">清空并关闭</button>
+    <div data-write-result aria-live="polite"></div>
+    <div data-write-status role="status" hidden></div>
+</form>

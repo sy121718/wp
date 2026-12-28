@@ -2,6 +2,7 @@ package orderservice
 
 import (
 	"context"
+	projectcontract "go_wp/internal/module/project/contract"
 	"strconv"
 	"strings"
 	"time"
@@ -44,9 +45,11 @@ func (s *Service) detailOf(ctx context.Context, head *ordermodel.OrderEntity) (r
 		Items: make([]*orderdto.OrderItemResp, 0, len(items)),
 		Logs:  make([]*orderdto.StatusLogResp, 0, len(logs)),
 	}
-	res.Head.TaxRefundedTotal, err = s.orders.TaxRefunded(ctx, head.ProjectID, head.ID)
-	if err != nil {
-		return nil, err
+	if head.TaxTotal > 0 {
+		res.Head.TaxRefundedTotal, err = s.orders.TaxRefunded(ctx, head.ProjectID, head.ID)
+		if err != nil {
+			return nil, err
+		}
 	}
 	for _, it := range items {
 		res.Items = append(res.Items, &orderdto.OrderItemResp{
@@ -175,7 +178,7 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 	if err != nil {
 		return nil, err
 	}
-	res = &orderdto.OrderListResp{Pagination: pagination.NewPage(total, req.Page, limit),
+	res = &orderdto.OrderListResp{TrackingEnabled: s.enabledFeatures(req.ProjectID, "").Has(projectcontract.FeatureTracking), Pagination: pagination.NewPage(total, req.Page, limit),
 		List:      make([]*orderdto.OrderResp, 0, len(list)),
 		Total:     total,
 		Counts:    counts,
