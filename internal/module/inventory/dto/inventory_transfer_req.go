@@ -95,7 +95,7 @@ type TransferStockOptionReq struct {
 }
 
 type ListTransferReq struct {
-	ListQuery string   `form:"-" json:"-" listquery:"projectId,status,keyword,page,limit"`
+	ListQuery string   `form:"-" json:"-" listquery:"projectId,status[],keyword,page,size"`
 	ProjectID string   `form:"projectId" json:"projectId"`
 	Status    string   `form:"-" json:"status"`
 	Statuses  []string `form:"status" json:"statuses"`
@@ -105,7 +105,7 @@ type ListTransferReq struct {
 }
 
 type GetTransferReq struct {
-	ListQuery string `form:"-" json:"-" listquery:"projectId,status,keyword,page,limit"`
+	ListQuery string `form:"-" json:"-" listquery:"projectId,status[],keyword,page,size"`
 	ProjectID string `form:"projectId" json:"projectId"`
 	ID        string `form:"id" json:"id" binding:"required"`
 }

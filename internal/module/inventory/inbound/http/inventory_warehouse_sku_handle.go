@@ -1,13 +1,12 @@
 package inventoryhttp
 
 import (
-	inventoryservice "go_wp/internal/module/inventory/service"
-
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
@@ -56,7 +55,7 @@ func (h *Handle) InventoryStockSKUsPage(c *web.Ctx) (any, error) {
 		FilterKeyword:    filter.Keyword,
 		FilterStatus:     filter.Status,
 		FilterProductID:  filter.ProductID,
-		StatusOptions:    stockStatusOptions(),
+		StatusOptions:    inventoryservice.StockStatusOptions(),
 		ListQuery:        query.ListQuery,
 		Pagination:       pg,
 	}
@@ -87,7 +86,7 @@ func (h *Handle) stockSKUFormPage(c *web.Ctx) (*inventorydto.StockSKUFormPageRes
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
 		Warehouses:      warehouses,
-		StatusOptions:   stockStatusOptions(),
+		StatusOptions:   inventoryservice.StockStatusOptions(),
 		ListQuery:       query.ListQuery,
 	}, selected, strings.TrimSpace(query.ID), whSingle, strings.TrimSpace(query.SKU), nil
 }
@@ -170,12 +169,4 @@ func (h *Handle) InventoryStockBulkAlertThreshold(c *web.Ctx) error {
 
 	_, err = h.svc.BulkUpdateStockAlertThreshold(c.Context(), form)
 	return err
-}
-
-// stockStatusOptions 只交值与顺序；标签由模板按请求语言取词。
-func stockStatusOptions() []inventorydto.OptionResp {
-	return []inventorydto.OptionResp{
-		{Value: inventoryenums.StatusActive},
-		{Value: inventoryenums.StatusDisabled},
-	}
 }

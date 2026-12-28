@@ -10,10 +10,12 @@ import (
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/binding"
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/pagination"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/webtest"
 )
 
 type transferPageRenderStub struct {
@@ -204,4 +206,23 @@ func clipBody(s string) string {
 		return s
 	}
 	return s[:800] + "…"
+}
+
+func TestInventoryListQueryPreservesFilters(t *testing.T) {
+	c := webtest.Context(nil, httptest.NewRecorder())
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/inventory/transfers?status=requested&status=pending&size=8&limit=5&ListQuery=bad", nil))
+	transfer, err := binding.Query[inventorydto.ListTransferReq](c)
+	if err != nil || transfer.ListQuery != "size=8&status=requested&status=pending" {
+		t.Fatalf("调拨多选及分页错误 %+v %v", transfer, err)
+	}
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/inventory/skus?warehouseId=1&warehouseId=2&productId=product", nil))
+	stock, err := binding.Query[inventorydto.StockSKUPageReq](c)
+	if err != nil || stock.ListQuery != "productId=product&warehouseId=1&warehouseId=2" {
+		t.Fatalf("库存多仓及商品筛选错误 %+v %v", stock, err)
+	}
+	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/inventory/movements?warehouseId=1&warehouseId=2&reasonCode=a&reasonCode=b", nil))
+	movement, err := binding.Query[inventorydto.MovementPageReq](c)
+	if err != nil || movement.ListQuery != "reasonCode=a&reasonCode=b&warehouseId=1&warehouseId=2" {
+		t.Fatalf("库存流水筛选错误 %+v %v", movement, err)
+	}
 }

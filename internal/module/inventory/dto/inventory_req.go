@@ -312,7 +312,7 @@ type ListMovementReq struct {
 }
 
 type MovementPageReq struct {
-	ListQuery    string   `form:"-" json:"-" listquery:"project,sku,warehouseId,direction,reasonCode,timeFrom,timeTo,page,limit"`
+	ListQuery    string   `form:"-" json:"-" listquery:"project,sku,warehouseId[],direction,reasonCode[],timeFrom,timeTo,page,limit"`
 	ProjectID    string   `form:"project"`
 	SKUCode      string   `form:"sku"`
 	WarehouseID  string   `form:"-"`
@@ -447,7 +447,7 @@ type BatchChangeStockReq struct {
 
 // StockBatchAdjustPageReq 是打开批量库存变动抽屉时的查询参数。
 type StockBatchAdjustPageReq struct {
-	ListQuery string   `form:"-" json:"-" listquery:"project,warehouseId,keyword,status,page,limit"`
+	ListQuery string   `form:"-" json:"-" listquery:"project,warehouseId[],keyword,status,productId,page,limit"`
 	ProjectID string   `form:"project"`
 	Direction string   `form:"direction"`
 	IDs       []string `form:"ids"`

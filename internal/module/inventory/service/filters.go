@@ -1,9 +1,11 @@
 package inventoryservice
 
 import (
-	inventorydto "go_wp/internal/module/inventory/dto"
-	"go_wp/pkg/utils"
 	"strings"
+
+	inventorydto "go_wp/internal/module/inventory/dto"
+	inventoryenums "go_wp/internal/module/inventory/enums"
+	"go_wp/pkg/utils"
 )
 
 func singleSelection(vals []string) string {
@@ -38,4 +40,14 @@ func TransferFilter(projectID string, q inventorydto.ListTransferReq) (*inventor
 	q.Statuses = utils.MergeTrimmed(q.Status, q.Statuses)
 	q.Status = singleSelection(q.Statuses)
 	return &q, len(q.Statuses) > 0 || q.Keyword != ""
+}
+
+func StockStatusOptions() []inventorydto.OptionResp {
+	return []inventorydto.OptionResp{{Value: inventoryenums.StatusActive}, {Value: inventoryenums.StatusDisabled}}
+}
+
+func TransferStatusOptions() []inventorydto.OptionResp {
+	return []inventorydto.OptionResp{
+		{Value: ""}, {Value: TransferStatusRequested}, {Value: TransferStatusPending}, {Value: TransferStatusInTransit}, {Value: TransferStatusCompleted}, {Value: TransferStatusReturned}, {Value: TransferStatusRejected}, {Value: TransferStatusCancelled},
+	}
 }

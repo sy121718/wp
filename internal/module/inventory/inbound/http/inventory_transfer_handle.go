@@ -2,16 +2,15 @@ package inventoryhttp
 
 import (
 	"context"
-	inventoryservice "go_wp/internal/module/inventory/service"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
 	inventorydto "go_wp/internal/module/inventory/dto"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/pagination"
-
 	"go_wp/pkg/web"
 )
 
@@ -56,7 +55,7 @@ func (h *Handle) transfersData(c *web.Ctx,
 		FilterStatus:    filter.Status,
 		FilterStatuses:  filter.Statuses,
 		Keyword:         filter.Keyword,
-		StatusOptions:   transferStatusOptions(),
+		StatusOptions:   inventoryservice.TransferStatusOptions(),
 		ListQuery:       query.ListQuery,
 		Pagination:      pg,
 	}
@@ -310,20 +309,6 @@ func transferApproveOperator(c *web.Ctx, req *inventorydto.TransferApproveReq) {
 
 func transferRejectOperator(c *web.Ctx, req *inventorydto.TransferRejectReq) {
 	req.OperatorID, req.OperatorName = transferOperatorOf(c)
-}
-
-// transferStatusOptions 只交值与顺序；标签由模板按请求语言取词。
-func transferStatusOptions() []inventorydto.OptionResp {
-	return []inventorydto.OptionResp{
-		{Value: ""},
-		{Value: "requested"},
-		{Value: "pending"},
-		{Value: "in_transit"},
-		{Value: "completed"},
-		{Value: "returned"},
-		{Value: "rejected"},
-		{Value: "cancelled"},
-	}
 }
 
 type inventoryTransferContract interface {

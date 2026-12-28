@@ -15,7 +15,8 @@
 {{hasActions := canBulk}}
 {{emptyLabel := ""}}
 {{if canCreate}}{{emptyLabel = "＋ " + t("invWhyCreate", "新建自定义原因")}}{{end}}
-<div class="stack">
+<div class="stack" data-write-host>
+    <p class="form-hint" data-write-status role="status" hidden></p>
     {{yield inventorySettingsTabs(act="reasons", proj=selectedProject)}}
 
     <section x-list-card>
@@ -68,30 +69,21 @@
                             :title='t(r.Name, r.Code)'
                             :src='route("admin.inventory.reasonsEdit", "project", selectedProject, "id", r.ID, "drawer", "1")'
                             t="uiActionEdit">编辑</button>
-                    <button x-if='r.NextStatus != ""' data-requires-js hidden type="submit" form="reason-status-{{r.ID}}" class="btn btn-sm">
+                    <button x-if='r.NextStatus != ""' data-requires-js hidden type="submit" :form='sprintf("reason-status-%v", r.ID)' class="btn btn-sm">
                         {{if r.NextStatus == "active"}}{{t("invWhyEnable", "启用")}}{{else}}{{t("invWhyDisable", "停用")}}{{end}}
                     </button>
                     {{end}}
-                    <button x-if="canDelete && r.CanEdit" data-requires-js hidden type="submit" form="reason-del-{{r.ID}}" class="btn btn-sm btn-danger" t="invActionDelete">删除</button>
+                    <button x-if="canDelete && r.CanEdit" data-requires-js hidden type="submit" :form='sprintf("reason-del-%v", r.ID)' class="btn btn-sm btn-danger" t="invActionDelete">删除</button>
                 </td>
             </tr>
             {{else}}
             <tr x-empty-row t:title="invWhyEmptyHead|还没有变动原因"></tr>
             {{end}}
         </table>
-        <form x-if="canUpdate" id="reasons-bulk-status" class="hidden-form" data-write method="post" :action='withQuery("/admin/inventory/reasons/bulk-status", .ListQuery)'
-              data-write-include="reasons-bulk-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            <div data-write-result hidden></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-        </form>
-        <form x-if="canDelete" id="reasons-bulk-del" class="hidden-form" data-write method="post" :action='withQuery("/admin/inventory/reasons/bulk-delete", .ListQuery)'
-              data-write-include="reasons-bulk-form"
-              data-write-target="result" data-write-swap="innerHTML"
-              t:data-confirm="invWhyBulkDelCf|确认批量删除所选变动原因？若包含系统内置或已被引用的原因，整批不会删除。"
-              data-write-reload>
-            <div data-write-result hidden></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-        </form>
+        <form x-if="canUpdate" x-action method="post" :action='withQuery("/admin/inventory/reasons/bulk-status", .ListQuery)' id="reasons-bulk-status"
+              hidden reload data-write-include="reasons-bulk-form"></form>
+        <form x-if="canDelete" x-action method="post" :action='withQuery("/admin/inventory/reasons/bulk-delete", .ListQuery)' id="reasons-bulk-del"
+              hidden reload data-write-include="reasons-bulk-form" t:confirm="invWhyBulkDelCf|确认批量删除所选变动原因？若包含系统内置或已被引用的原因，整批不会删除。"></form>
         {{if canDelete}}
         {{range _, r := .Reasons}}
         <form x-if="r.CanEdit" x-action method="post" :id='sprintf("reason-del-%v", r.ID)' :action='withQuery("/admin/inventory/reason/delete", .ListQuery)'
@@ -104,10 +96,11 @@
         <div x-if="canUpdate" data-write-host>
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{range _, r := .Reasons}}
-        <form x-if='r.NextStatus != ""' data-write id="reason-status-{{r.ID}}" method="post" :action='withQuery("/admin/inventory/reason/update", .ListQuery)' hidden data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            {{csrfField()}}<input type="hidden" name="projectId" :value="selectedProject">
-            <input type="hidden" name="id" :value="r.ID"><input type="hidden" name="status" :value="r.NextStatus">
-            <div data-write-result></div>
+        <form x-if='r.NextStatus != ""' x-action method="post" :action='withQuery("/admin/inventory/reason/update", .ListQuery)' :id='sprintf("reason-status-%v", r.ID)'
+              hidden reload>
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="id" :value="r.ID">
+            <input type="hidden" name="status" :value="r.NextStatus">
         </form>{{end}}
         </div>
     </section>

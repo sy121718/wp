@@ -8,7 +8,8 @@
 
 {{selectedProject := .SelectedProject}}
 {{rows := .Rows}}
-<div class="stack">
+<div class="stack" data-write-host>
+    <p class="form-hint" data-write-status role="status" hidden></p>
     <section x-list-filter>
             <form method="get" action="/admin/inventory/transfers" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="projectId" :value="selectedProject">
@@ -94,19 +95,10 @@
             <tr x-empty-row t:title="invTrNilHeading|还没有调拨单"></tr>
             {{end}}
         </table>
-        <form x-if="canApprove" id="transfers-bulk-approve" class="hidden-form" data-write method="post" action="/admin/inventory/transfers/bulk-approve"
-              data-write-include="transfers-bulk-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            <div data-write-result hidden></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-        </form>
-        <form x-if="canCancel" id="transfers-bulk-cancel" class="hidden-form" data-write method="post" action="/admin/inventory/transfers/bulk-cancel"
-              data-write-include="transfers-bulk-form"
-              data-write-target="result" data-write-swap="innerHTML"
-              t:data-confirm="invTrBulkCanCf|确认批量取消所选调拨单？任一单据不可取消时，整批保留原状态。"
-              data-write-reload>
-            <div data-write-result hidden></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-        </form>
+        <form x-if="canApprove" x-action method="post" action="/admin/inventory/transfers/bulk-approve" id="transfers-bulk-approve"
+              hidden reload data-write-include="transfers-bulk-form"></form>
+        <form x-if="canCancel" x-action method="post" action="/admin/inventory/transfers/bulk-cancel" id="transfers-bulk-cancel"
+              hidden reload data-write-include="transfers-bulk-form" t:confirm="invTrBulkCanCf|确认批量取消所选调拨单？任一单据不可取消时，整批保留原状态。"></form>
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
     </section>
 </div>

@@ -50,7 +50,7 @@ type StockSKURowResp struct {
 }
 
 type StockSKUPageReq struct {
-	ListQuery    string   `form:"-" json:"-" listquery:"project,warehouseId,keyword,status,page,limit"`
+	ListQuery    string   `form:"-" json:"-" listquery:"project,warehouseId[],keyword,status,productId,page,limit"`
 	ProjectID    string   `form:"project"`
 	ID           string   `form:"id"`
 	WarehouseID  string   `form:"-"`
