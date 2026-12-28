@@ -114,8 +114,8 @@ func TestProductListCSSListOnlyRules(t *testing.T) {
 	if !strings.Contains(mediaBase, "display: block") || !strings.Contains(mediaBase, "position: relative") {
 		t.Errorf("图片区基础规则缺失:\n%s", mediaBase)
 	}
-	if strings.Count(grid, "background: #fff;") != 1 ||
-		strings.Count(list, "background: #fff;") != 1 {
+	if strings.Count(mediaBase, "background: var(--sky-c-surface, #fff);") != 1 ||
+		strings.Count(listRuleText(t, list, ".sky-c-t .sky-product-list-media {"), "background: var(--sky-c-surface, #fff);") != 1 {
 		t.Errorf("两种布局都必须保留图片区基础规则")
 	}
 	if listCount, gridCount := strings.Count(list, " .sky-product-list-media {"), strings.Count(grid, " .sky-product-list-media {"); listCount != gridCount+1 {
@@ -290,16 +290,19 @@ func TestProductImageFit(t *testing.T) {
 	for _, layout := range []string{LayoutGrid, LayoutList, LayoutPagedGrid, LayoutCarousel} {
 		t.Run(layout, func(t *testing.T) {
 			css := listCSSFor(&Props{Layout: layout, HoverSecondImage: true})
-			for _, want := range []string{"object-fit: contain;", "aspect-ratio: 4 / 3;", "background: #fff;", "img-main:not(:last-child)", "img-alt"} {
+			for _, want := range []string{"object-fit: contain;", "aspect-ratio: 4 / 3;", "img-main:not(:last-child)", "img-alt"} {
 				if !strings.Contains(css, want) {
 					t.Errorf("商品完整显示缺少 %s", want)
 				}
+			}
+			if !strings.Contains(listRuleText(t, css, ".sky-c-t .sky-product-list-media {"), "background: var(--sky-c-surface, #fff);") {
+				t.Error("默认图片区应跟随主题，保留无主题时的白色兜底")
 			}
 			if strings.Contains(css, "scale(1.06)") || strings.Contains(css, "object-fit: cover;") {
 				t.Error("完整显示时悬停不应裁切商品")
 			}
 			css = listCSSFor(&Props{Layout: layout, ObjectFit: "cover", ImageRatio: "3/4", CardBg: "#abcdef", QuickView: true})
-			if !strings.Contains(css, "object-fit: cover;") || !strings.Contains(css, "aspect-ratio: 3 / 4;") || !strings.Contains(css, "scale(1.06)") || strings.Contains(css, "background: #fff;") {
+			if !strings.Contains(css, "object-fit: cover;") || !strings.Contains(css, "aspect-ratio: 3 / 4;") || !strings.Contains(css, "scale(1.06)") || strings.Contains(listRuleText(t, css, ".sky-c-t .sky-product-list-media {"), "background:") {
 				t.Error("铺满模式应保留比例、背景与悬停效果")
 			}
 			if quick := listRuleText(t, css, ".sky-c-t .sky-product-list-quick-image {"); !strings.Contains(quick, "object-fit: contain;") {

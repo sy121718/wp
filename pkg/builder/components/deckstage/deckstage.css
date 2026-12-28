@@ -180,8 +180,8 @@
 & .sky-ds-badge {
   padding: 2px 8px;
   border-radius: 999px;
-  background: #111827;
-  color: #ffffff;
+  background: var(--ds-text);
+  color: var(--ds-card-bg);
   font-size: 0.65rem;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -213,7 +213,7 @@
   padding: 0;
   border-radius: 999px;
   border: 1px solid var(--ds-border);
-  background: rgba(255, 255, 255, 0.92);
+  background: color-mix(in srgb, var(--ds-card-bg) 92%, transparent);
   color: var(--ds-text);
   box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.2);
   cursor: pointer;
@@ -226,7 +226,7 @@
 }
 
 @hover & .sky-ds-arrow:not(:disabled):hover {
-  background: #ffffff;
+  background: var(--ds-card-bg);
   transform: translateY(-1px);
 }
 
@@ -252,7 +252,7 @@
   min-width: 0;
   min-height: 340px;
   @if styleCard
-  background: #ffffff;
+  background: var(--ds-card-bg);
   box-shadow: 0 28px 70px -28px rgba(15, 23, 42, 0.22), 0 4px 16px rgba(15, 23, 42, 0.05);
   @endif
   @if styleGlass
