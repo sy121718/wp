@@ -4,16 +4,17 @@ import (
 	"context"
 	"math"
 	"math/big"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	orderdto "go_wp/internal/module/order/dto"
+	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	productcontract "go_wp/internal/module/product/contract"
-
-	"go_wp/pkg/logger"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/utils/money"
 )
@@ -97,8 +98,10 @@ func (s *Service) OrderOverview(ctx context.Context, projectID, fromRaw, toRaw, 
 		}
 		out.EstimatedRevenueChg = overviewChange(out.EstimatedRevenue, prevEstimated)
 	}
-	out.TrendGrain, out.TrendPoints = s.productTrendPoints(ctx, pid, from, to)
-	s.fillTrendPrev(ctx, pid, fromRaw, toRaw, out.TrendPoints)
+	out.TrendGrain, out.TrendPoints, err = s.overviewTrends(ctx, pid, from, to)
+	if err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
@@ -150,97 +153,120 @@ func (s *Service) OrderOverviewTab(ctx context.Context, tab, projectID, fromRaw,
 	return out, nil
 }
 
-// 商品概览可切换的维度表现维度（走 GET 参数重新渲染）；商品排行固定按销量。
+// 商品概览可切换的维度（走 GET 参数重新渲染）；商品排行固定按销量。
 var productOverviewDims = map[string]bool{"attr": true, "category": true, "brand": true, "tag": true}
 
 const (
-	// productOverviewMaxRows 是概览聚合一次取回的有销量商品行上限。
+	// productOverviewMaxRows 是订单概览聚合一次取回的有销量商品行上限。
 	productOverviewMaxRows = 2000
 	// productOverviewRankLimit 是「商品排行」展示条数。
 	productOverviewRankLimit = 10
 )
 
-// ProductOverview 组装商品概览页（商品销量视角）：KPI（销量 / 动销商品 / 商品与库存 / 退货）
-// + 销量趋势 + 商品排行 Top 10 + 维度表现（属性 / 分类 / 品牌 / 标签，按 dim 切换）。
-// 同一屏的 KPI、趋势、排行与维度表现出自同一份区间聚合，筛选条件一致；金额与利润在订单概览。
-func (s *Service) ProductOverview(ctx context.Context, projectID, fromRaw, toRaw, dim string,
-	newOnly bool) (*orderdto.ProductOverviewPageResp, error) {
-	pid, err := s.settingsProjectID(ctx, projectID)
+// 商品概览默认本周，按日边界与订单行聚合统一使用 UTC。
+func productOverviewWindow(fromRaw, toRaw string, now time.Time) (time.Time, time.Time, error) {
+	fromRaw, toRaw = strings.TrimSpace(fromRaw), strings.TrimSpace(toRaw)
+	today := dayStart(now)
+	if fromRaw == "" && toRaw == "" {
+		return today.AddDate(0, 0, -((int(today.Weekday()) + 6) % 7)), today.AddDate(0, 0, 1), nil
+	}
+	if toRaw == "" {
+		toRaw = today.Format(utils.LayoutDay)
+	}
+	// 移除起始日期后仍留在截止日所在月份，避免历史区间倒挂。
+	if fromRaw == "" {
+		end, ok := parseDay(toRaw)
+		if !ok {
+			return time.Time{}, time.Time{}, orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		fromRaw = end.AddDate(0, 0, 1-end.Day()).Format(utils.LayoutDay)
+	}
+	return normalizeRangeWindow(fromRaw, toRaw, now)
+}
+
+// ProductOverview 整页和局部共用商品排行与维度，仅整页加载库存、退货、趋势和上期指标。
+func (s *Service) ProductOverview(ctx context.Context, projects []projectcontract.ProjectResp, q *orderdto.OverviewQuery, includeSummary bool) (*orderdto.ProductOverviewPageResp, error) {
+	if q == nil {
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	pid := projectcontract.PickSelected(q.Project, projects)
+	from, to, err := productOverviewWindow(q.From, q.To, time.Now())
 	if err != nil {
 		return nil, err
 	}
-	fromRaw, toRaw = overviewRange(fromRaw, toRaw)
-	from, to, rerr := normalizeRangeWindow(fromRaw, toRaw, time.Now())
-	if rerr != nil {
-		return nil, rerr
+	out := &orderdto.ProductOverviewPageResp{
+		SelectedProject: pid, From: from.Format(utils.LayoutDay), To: to.AddDate(0, 0, -1).Format(utils.LayoutDay),
+		Dim: normalizeOverviewKey(q.Dim, productOverviewDims, "attr"),
 	}
-	rows, serr := s.orders.ProductSalesByRange(ctx, pid, from, to, productOverviewMaxRows)
-	if serr != nil {
-		return nil, serr
+	if includeSummary {
+		out.Projects = projects
+		out.Currency = orderCurrency()
+	}
+	if pid == "" {
+		return out, nil
+	}
+	if !slices.ContainsFunc(projects, func(p projectcontract.ProjectResp) bool { return p.ID == pid }) {
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	rows, err := s.orders.ProductUnitsByRange(ctx, pid, from, to)
+	if err != nil {
+		return nil, err
+	}
+	var badge productcontract.ProductNewBadge
+	if port, ok := s.product.(productcontract.ProductNewBadgePort); ok && port != nil {
+		badge, err = port.NewProductBadge(ctx, pid)
+		if err != nil {
+			return nil, err
+		}
+	}
+	out.NewDays = badge.Days
+	out.NewOnly = badge.Days > 0 && q.New == "1"
+	var rankRows []*ordermodel.ProductUnitsRow
+	for _, r := range rows {
+		out.Units += r.Units
+		if badge.IDs[r.ProductID] {
+			out.NewCount++
+			out.NewUnits += r.Units
+			if out.NewOnly {
+				rankRows = append(rankRows, r)
+			}
+		}
+	}
+	out.NewSharePct = percentOf(out.NewUnits, out.Units)
+	if !out.NewOnly {
+		rankRows = rows
+	}
+	out.TopProducts = rankProductRows(rankRows)
+	if len(rows) > 0 {
+		out.DimGroups, err = s.dimensionGroups(ctx, pid, from, to, out.Dim, rows)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if !includeSummary {
+		return out, nil
 	}
 	returned, err := s.orders.ReturnedUnitsByProduct(ctx, pid, from, to)
 	if err != nil {
 		return nil, err
 	}
-	out := &orderdto.ProductOverviewPageResp{
-		SelectedProject: pid, From: fromRaw, To: toRaw, Currency: orderCurrency(),
-		Dim: normalizeOverviewKey(dim, productOverviewDims, "attr"),
-	}
-	var totalUnits, returnedUnits int64
 	for _, r := range rows {
-		totalUnits += r.Units
-		returnedUnits += returned[r.ProductID]
+		out.ReturnedUnits += returned[r.ProductID]
 	}
-	out.Units = totalUnits
 	out.SoldProducts = int64(len(rows))
-	if days := int(to.Sub(from) / (24 * time.Hour)); days > 0 {
-		out.AvgDailyUnits = float64(totalUnits) / float64(days)
+	out.AvgDailyUnits = float64(out.Units) / (to.Sub(from).Hours() / 24)
+	out.ReturnRatePct = percentOf(out.ReturnedUnits, out.Units)
+	if err = s.fillOverviewChanges(ctx, pid, out, from, to); err != nil {
+		return nil, err
 	}
-	out.ReturnedUnits = returnedUnits
-	out.ReturnRatePct = percentOf(returnedUnits, totalUnits)
-	s.fillOverviewChanges(ctx, pid, out, from, to)
-	newBadge := s.productNewBadge(ctx, pid)
-	out.NewDays = newBadge.Days
-	out.NewOnly = newOnly
-	rankRows := rows
-	if len(newBadge.IDs) > 0 {
-		filtered := make([]*ordermodel.ProductSalesRow, 0, len(rows))
-		for _, r := range rows {
-			if newBadge.IDs[r.ProductID] {
-				filtered = append(filtered, r)
-				out.NewCount++
-				out.NewUnits += r.Units
-			}
-		}
-		out.NewSharePct = percentOf(out.NewUnits, totalUnits)
-		if newOnly {
-			rankRows = filtered
-		}
-	} else if newOnly {
-		rankRows = nil
+	if err = s.fillProductInventory(ctx, pid, out); err != nil {
+		return nil, err
 	}
-	out.TopProducts = rankProductRows(rankRows)
-	s.fillProductInventory(ctx, pid, out)
-	out.DimGroups = s.dimensionGroups(ctx, pid, from, to, out.Dim, rows)
-	out.TrendGrain, out.TrendPoints = s.productTrendPoints(ctx, pid, from, to)
-	s.fillTrendPrev(ctx, pid, fromRaw, toRaw, out.TrendPoints)
-	return out, nil
-}
-
-// productNewBadge 取「新品标」口径（上架 N 天内）；端口未接或未启用时返回空集合。
-func (s *Service) productNewBadge(ctx context.Context, projectID string) productcontract.ProductNewBadge {
-	port, ok := s.product.(productcontract.ProductNewBadgePort)
-	if !ok || port == nil {
-		return productcontract.ProductNewBadge{IDs: map[string]bool{}}
-	}
-	badge, err := port.NewProductBadge(ctx, projectID)
+	out.TrendGrain, out.TrendPoints, err = s.overviewTrends(ctx, pid, from, to)
 	if err != nil {
-		return productcontract.ProductNewBadge{IDs: map[string]bool{}}
+		return nil, err
 	}
-	if badge.IDs == nil {
-		badge.IDs = map[string]bool{}
-	}
-	return badge
+	return out, nil
 }
 
 // overviewChange 比较本期与上一周期：上一周期基数为 0 时不给环比（返回 HasPrev=false）。
@@ -254,55 +280,46 @@ func overviewChange(cur, prev int64) orderdto.OverviewChange {
 // fillOverviewChanges 计算 KPI 环比：上一周期是紧邻当前区间、长度相同的前一段。
 // 库存类指标是实时值，不参与环比。
 func (s *Service) fillOverviewChanges(ctx context.Context, projectID string,
-	out *orderdto.ProductOverviewPageResp, from, to time.Time) {
-	prevTo := from
+	out *orderdto.ProductOverviewPageResp, from, to time.Time) error {
 	prevFrom := from.Add(-to.Sub(from))
-	prevRows, err := s.orders.ProductSalesByRange(ctx, projectID, prevFrom, prevTo, productOverviewMaxRows)
-	if err != nil {
-		return
+	prevRows, err := s.orders.ProductUnitsByRange(ctx, projectID, prevFrom, from)
+	if err != nil || len(prevRows) == 0 {
+		return err
 	}
-	prevReturned, err := s.orders.ReturnedUnitsByProduct(ctx, projectID, prevFrom, prevTo)
+	prevReturned, err := s.orders.ReturnedUnitsByProduct(ctx, projectID, prevFrom, from)
+	if err != nil {
+		return err
+	}
 	var prevUnits, prevReturnedUnits int64
 	for _, r := range prevRows {
 		prevUnits += r.Units
-		if err == nil {
-			prevReturnedUnits += prevReturned[r.ProductID]
-		}
+		prevReturnedUnits += prevReturned[r.ProductID]
 	}
 	out.UnitsChg = overviewChange(out.Units, prevUnits)
-	if err != nil {
-		logger.Scene("order").With("project_id", projectID).Error(err, "商品概览上期退货数读取失败，跳过退货率环比")
-		return
-	}
 	if prevUnits > 0 {
-		prevReturnRate := percentOf(prevReturnedUnits, prevUnits)
-		out.ReturnRateChg = orderdto.OverviewChange{HasPrev: true, Pct: out.ReturnRatePct - prevReturnRate}
+		out.ReturnRateChg = orderdto.OverviewChange{HasPrev: true, Pct: out.ReturnRatePct - percentOf(prevReturnedUnits, prevUnits)}
 	}
+	return nil
 }
 
-// fillTrendPrev 给趋势点补上一周期同位置的值（等长紧邻区间、同一粒度）。
-func (s *Service) fillTrendPrev(ctx context.Context, projectID, fromRaw, toRaw string, points []*orderdto.OverviewSalesTrendPoint) {
-	if len(points) == 0 {
-		return
+// 两个窗口长度相同，月桶边界可能相差一个，从末尾对齐补上期数据。
+func (s *Service) overviewTrends(ctx context.Context, projectID string, from, to time.Time) (string, []*orderdto.OverviewSalesTrendPoint, error) {
+	grain, points, err := s.productTrendPoints(ctx, projectID, from, to)
+	if err != nil || len(points) == 0 {
+		return grain, points, err
 	}
-	from, to, err := normalizeRangeWindow(fromRaw, toRaw, time.Now())
+	_, prevPoints, err := s.productTrendPoints(ctx, projectID, from.Add(-to.Sub(from)), from)
 	if err != nil {
-		return
+		return "", nil, err
 	}
-	prevTo := from
-	prevFrom := from.Add(-to.Sub(from))
-	_, prevPoints := s.productTrendPoints(ctx, projectID, prevFrom, prevTo)
-	if len(prevPoints) == 0 {
-		return
-	}
-	// 两个窗口长度相同，月桶边界可能差一个——从末尾对齐后再逐点填。
 	offset := len(points) - len(prevPoints)
 	for i, p := range points {
 		j := i - offset
-		if j >= 0 && j < len(prevPoints) && prevPoints[j] != nil {
+		if j >= 0 && j < len(prevPoints) {
 			p.PrevUnits, p.PrevSales, p.PrevProfit = prevPoints[j].Units, prevPoints[j].Sales, prevPoints[j].Profit
 		}
 	}
+	return grain, points, nil
 }
 
 // overviewTrendGrain 按区间长度选趋势粒度：31 天内按日、一年内按周、更长按月。
@@ -355,11 +372,11 @@ func trendBucketLabel(t time.Time, grain string) string {
 // productTrendPoints 组装销售趋势：缺口补零，点按时间升序。
 // 区间内没有任何订单行时返回 nil（模板显示空态），口径与商品排行同源。
 func (s *Service) productTrendPoints(ctx context.Context, projectID string,
-	from, to time.Time) (string, []*orderdto.OverviewSalesTrendPoint) {
+	from, to time.Time) (string, []*orderdto.OverviewSalesTrendPoint, error) {
 	grain := overviewTrendGrain(from, to)
 	rows, err := s.orders.ProductSalesTrendByRange(ctx, projectID, grain, from, to)
 	if err != nil || len(rows) == 0 {
-		return grain, nil
+		return grain, nil, err
 	}
 	byKey := make(map[string]*ordermodel.TrendSalesRow, len(rows))
 	for _, r := range rows {
@@ -375,7 +392,7 @@ func (s *Service) productTrendPoints(ctx context.Context, projectID string,
 		}
 		out = append(out, pt)
 	}
-	return grain, out
+	return grain, out, nil
 }
 
 // normalizeOverviewKey 把 GET 参数归一成允许值之一（不认识的值回落到默认维度）。
@@ -395,65 +412,70 @@ func percentOf(part, whole int64) float64 {
 	return float64(part) * 100 / float64(whole)
 }
 
-// rankProductRows 按销量取前 10 名商品，占比以榜首为 100%。
-func rankProductRows(rows []*ordermodel.ProductSalesRow) []*orderdto.OverviewRankRow {
-	sorted := append([]*ordermodel.ProductSalesRow{}, rows...)
+// rankProductRows 按销量取前 10 名商品，分母包含未进入前十的商品。
+func rankProductRows(rows []*ordermodel.ProductUnitsRow) []*orderdto.OverviewRankRow {
+	sorted := append([]*ordermodel.ProductUnitsRow{}, rows...)
 	sort.SliceStable(sorted, func(i, j int) bool {
 		if sorted[i].Units != sorted[j].Units {
 			return sorted[i].Units > sorted[j].Units
 		}
 		return sorted[i].ProductID < sorted[j].ProductID
 	})
-	if len(sorted) > productOverviewRankLimit {
-		sorted = sorted[:productOverviewRankLimit]
-	}
-	var top int64
+	var total int64
 	for _, r := range sorted {
-		if r.Units > top {
-			top = r.Units
-		}
+		total += r.Units
 	}
+	sorted = sorted[:min(len(sorted), productOverviewRankLimit)]
 	out := make([]*orderdto.OverviewRankRow, 0, len(sorted))
 	for _, r := range sorted {
 		out = append(out, &orderdto.OverviewRankRow{
-			Label: r.ProductName, Sub: r.ProductID, Value: r.Units, Rank: len(out) + 1, ValueText: itoa(r.Units),
-			SharePct: utils.ShareBarWidth(float64(r.Units), float64(top)),
+			Label: r.ProductName, Sub: r.ProductID, Value: r.Units, Rank: len(out) + 1,
+			SharePct: percentOf(r.Units, total),
 		})
 	}
 	return out
 }
 
 // fillProductInventory 用商品契约回读「商品与库存」KPI（在售数 / 总数 / 可售合计 / 缺货数）。
-func (s *Service) fillProductInventory(ctx context.Context, projectID string, out *orderdto.ProductOverviewPageResp) {
+func (s *Service) fillProductInventory(ctx context.Context, projectID string, out *orderdto.ProductOverviewPageResp) error {
 	port, ok := s.product.(productcontract.ProductInventoryPort)
 	if !ok || port == nil {
-		return
+		return nil
 	}
 	totals, err := port.ProductInventoryTotals(ctx, projectID)
 	if err != nil {
-		return
+		return err
 	}
 	out.ActiveProducts, out.TotalProducts = totals.Active, totals.Total
 	out.StockTotal, out.OutOfStockCount = totals.StockTotal, totals.OutOfStock
 	out.SoldRatePct = percentOf(out.SoldProducts, out.ActiveProducts)
+	return nil
 }
 
 // dimensionGroups 按当前维度聚合区间表现：attr 每个属性一组，其余维度单组。
 func (s *Service) dimensionGroups(ctx context.Context, projectID string, from, to time.Time, dim string,
-	productRows []*ordermodel.ProductSalesRow) []*orderdto.OverviewDimGroup {
+	productRows []*ordermodel.ProductUnitsRow) ([]*orderdto.OverviewDimGroup, error) {
 	switch dim {
 	case "category":
 		rows, err := s.orders.CategorySalesByRange(ctx, projectID, from, to)
 		if err != nil || len(rows) == 0 {
-			return nil
+			return nil, err
 		}
-		return []*orderdto.OverviewDimGroup{{Key: "category", Rows: sortDimRows(dimRowsOf(rows, s.categoryIDsByName(ctx, projectID)))}}
+		ids, err := s.categoryIDsByName(ctx, projectID)
+		if err != nil {
+			return nil, err
+		}
+		return []*orderdto.OverviewDimGroup{{Key: dim, Rows: sortDimRows(dimRowsOf(rows, ids))}}, nil
 	case "brand":
 		rows, err := s.orders.BrandSalesByRange(ctx, projectID, from, to)
 		if err != nil || len(rows) == 0 {
-			return nil
+			return nil, err
 		}
-		return []*orderdto.OverviewDimGroup{{Key: "brand", Rows: sortDimRows(dimRowsOf(rows, s.brandIDsByName(ctx, projectID)))}}
+		ids, err := s.brandIDsByName(ctx, projectID)
+		if err != nil {
+			return nil, err
+		}
+		return []*orderdto.OverviewDimGroup{{Key: dim, Rows: sortDimRows(dimRowsOf(rows, ids))}}, nil
 	case "tag":
 		return s.tagGroups(ctx, projectID, productRows)
 	default:
@@ -474,22 +496,23 @@ func dimRowsOf(rows []*ordermodel.DimSalesRow, ids map[string]string) []*orderdt
 	return out
 }
 
-// sortDimRows 按销量降序排序并回填占比：本组最大行销量 = 100%（与商品排行同规则）。
+// sortDimRows 按销量降序排列，占比以本组全部归属的销量之和为分母。
 func sortDimRows(rows []*orderdto.OverviewDimRow) []*orderdto.OverviewDimRow {
 	sort.SliceStable(rows, func(i, j int) bool {
 		if rows[i].Units != rows[j].Units {
 			return rows[i].Units > rows[j].Units
 		}
-		return rows[i].Label < rows[j].Label
-	})
-	var top int64
-	for _, r := range rows {
-		if r.Units > top {
-			top = r.Units
+		if rows[i].Label != rows[j].Label {
+			return rows[i].Label < rows[j].Label
 		}
+		return rows[i].Key < rows[j].Key
+	})
+	var total int64
+	for _, r := range rows {
+		total += r.Units
 	}
 	for _, r := range rows {
-		r.SharePct = utils.ShareBarWidth(float64(r.Units), float64(top))
+		r.SharePct = percentOf(r.Units, total)
 	}
 	return rows
 }
@@ -497,10 +520,10 @@ func sortDimRows(rows []*orderdto.OverviewDimRow) []*orderdto.OverviewDimRow {
 // tagGroups 走商品契约取「商品 → 标签」再按标签聚合；
 // 一个商品挂多个标签时会被重复计入，各标签合计因此大于总额（页面注明）。
 func (s *Service) tagGroups(ctx context.Context, projectID string,
-	productRows []*ordermodel.ProductSalesRow) []*orderdto.OverviewDimGroup {
+	productRows []*ordermodel.ProductUnitsRow) ([]*orderdto.OverviewDimGroup, error) {
 	port, ok := s.product.(productcontract.ProductTagRefsPort)
 	if !ok || port == nil || len(productRows) == 0 {
-		return nil
+		return nil, nil
 	}
 	ids := make([]string, 0, len(productRows))
 	for _, r := range productRows {
@@ -508,7 +531,7 @@ func (s *Service) tagGroups(ctx context.Context, projectID string,
 	}
 	refs, err := port.ProductTagRefs(ctx, projectID, ids)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	acc := map[string]*orderdto.OverviewDimRow{}
 	for _, r := range productRows {
@@ -525,26 +548,34 @@ func (s *Service) tagGroups(ctx context.Context, projectID string,
 		}
 	}
 	if len(acc) == 0 {
-		return nil
+		return nil, nil
 	}
 	rows := make([]*orderdto.OverviewDimRow, 0, len(acc))
 	for _, row := range acc {
 		rows = append(rows, row)
 	}
-	return []*orderdto.OverviewDimGroup{{Key: "tag", Rows: sortDimRows(rows)}}
+	return []*orderdto.OverviewDimGroup{{Key: "tag", Rows: sortDimRows(rows)}}, nil
+}
+
+// 同名快照不能确定唯一目录项，保留名称和销量，禁止误跳到任意一个 ID。
+func recordUniqueID(ids map[string]string, name, id string) {
+	if prior, exists := ids[name]; exists && prior != id {
+		id = ""
+	}
+	ids[name] = id
 }
 
 // categoryIDsByName 用商品契约的分类树建「分类名 → id」字典：
 // 订单行的分类快照只存名字，商品列表页的筛选参数要 id。
-func (s *Service) categoryIDsByName(ctx context.Context, projectID string) map[string]string {
+func (s *Service) categoryIDsByName(ctx context.Context, projectID string) (map[string]string, error) {
 	out := map[string]string{}
 	catalog, ok := s.product.(productcontract.CatalogTaxonomyQueries)
 	if !ok || catalog == nil {
-		return out
+		return out, nil
 	}
 	nodes, err := catalog.CategoryNodes(ctx, projectID)
 	if err != nil {
-		return out
+		return nil, err
 	}
 	var walk func(list []*productcontract.CategoryResp)
 	walk = func(list []*productcontract.CategoryResp) {
@@ -553,40 +584,40 @@ func (s *Service) categoryIDsByName(ctx context.Context, projectID string) map[s
 				continue
 			}
 			if c.Name != "" && c.ID != "" {
-				out[c.Name] = c.ID
+				recordUniqueID(out, c.Name, c.ID)
 			}
 			walk(c.Children)
 		}
 	}
 	walk(nodes)
-	return out
+	return out, nil
 }
 
 // brandIDsByName 建「品牌名 → id」字典（订单行的品牌快照只存名字）。
-func (s *Service) brandIDsByName(ctx context.Context, projectID string) map[string]string {
+func (s *Service) brandIDsByName(ctx context.Context, projectID string) (map[string]string, error) {
 	out := map[string]string{}
 	catalog, ok := s.product.(productcontract.CatalogProductQueries)
 	if !ok || catalog == nil {
-		return out
+		return out, nil
 	}
 	brands, err := catalog.CatalogBrands(ctx, projectID)
 	if err != nil {
-		return out
+		return nil, err
 	}
 	for _, b := range brands {
 		if b != nil && b.Name != "" && b.ID != "" {
-			out[b.Name] = b.ID
+			recordUniqueID(out, b.Name, b.ID)
 		}
 	}
-	return out
+	return out, nil
 }
 
 // attributeGroups 按变体选项维度聚合：每个属性（颜色 / 口味…）一组，组内按属性值排行。
 // 变体 → 属性值的映射走商品契约的 OptionValues；没有选项值的变体跳过。
-func (s *Service) attributeGroups(ctx context.Context, projectID string, from, to time.Time) []*orderdto.OverviewDimGroup {
-	rows, err := s.orders.VariantSalesByRange(ctx, projectID, from, to, productOverviewMaxRows)
+func (s *Service) attributeGroups(ctx context.Context, projectID string, from, to time.Time) ([]*orderdto.OverviewDimGroup, error) {
+	rows, err := s.orders.VariantSalesByRange(ctx, projectID, from, to)
 	if err != nil || len(rows) == 0 {
-		return nil
+		return nil, err
 	}
 	ids := make([]string, 0, len(rows))
 	for _, r := range rows {
@@ -594,7 +625,7 @@ func (s *Service) attributeGroups(ctx context.Context, projectID string, from, t
 	}
 	snaps, serr := s.product.VariantSnapshots(ctx, ids, projectID)
 	if serr != nil || len(snaps) == 0 {
-		return nil
+		return nil, serr
 	}
 	byVariant := make(map[string]*productcontract.VariantSnapshot, len(snaps))
 	for _, snap := range snaps {
@@ -602,7 +633,10 @@ func (s *Service) attributeGroups(ctx context.Context, projectID string, from, t
 			byVariant[snap.VariantID] = snap
 		}
 	}
-	names, labels := s.attributeDictionary(ctx, projectID)
+	names, labels, err := s.attributeDictionary(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
 	acc := map[string]map[string]*orderdto.OverviewDimRow{}
 	for _, r := range rows {
 		snap := byVariant[r.VariantID]
@@ -631,7 +665,7 @@ func (s *Service) attributeGroups(ctx context.Context, projectID string, from, t
 		}
 	}
 	if len(acc) == 0 {
-		return nil
+		return nil, nil
 	}
 	out := make([]*orderdto.OverviewDimGroup, 0, len(acc))
 	for attrKey, byValue := range acc {
@@ -646,21 +680,21 @@ func (s *Service) attributeGroups(ctx context.Context, projectID string, from, t
 		out = append(out, &orderdto.OverviewDimGroup{Key: attrKey, Name: name, Rows: sortDimRows(rows)})
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Key < out[j].Key })
-	return out
+	return out, nil
 }
 
 // attributeDictionary 从商品属性目录建 key→属性名 与 attrKey+\x00+valueKey→值名 两张字典。
-// 目录取不到时返回空字典，调用方回落到 option_values 里的原始 code。
-func (s *Service) attributeDictionary(ctx context.Context, projectID string) (map[string]string, map[string]string) {
+// 未装配目录端口时返回空字典，调用方回落到 option_values 里的原始 code。
+func (s *Service) attributeDictionary(ctx context.Context, projectID string) (map[string]string, map[string]string, error) {
 	names := map[string]string{}
 	labels := map[string]string{}
 	catalog, ok := s.product.(productcontract.CatalogProductQueries)
 	if !ok || catalog == nil {
-		return names, labels
+		return names, labels, nil
 	}
 	attrs, err := catalog.CatalogAttributes(ctx, projectID)
 	if err != nil {
-		return names, labels
+		return nil, nil, err
 	}
 	for _, attr := range attrs {
 		if attr == nil {
@@ -675,7 +709,7 @@ func (s *Service) attributeDictionary(ctx context.Context, projectID string) (ma
 			}
 		}
 	}
-	return names, labels
+	return names, labels, nil
 }
 
 // settlementWaterfall 展示同一份冻结结算数据的利润分解（只交词条键与数值事实，中文兜底归模板）。

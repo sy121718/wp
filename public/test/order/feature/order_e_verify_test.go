@@ -9,6 +9,7 @@ import (
 	correctionservice "go_wp/internal/module/correction/service"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
+	projectcontract "go_wp/internal/module/project/contract"
 
 	ordermodel "go_wp/internal/module/order/model"
 )
@@ -232,12 +233,15 @@ func TestProductOverviewRanksAndDirection(t *testing.T) {
 	}
 	f.payOrder(t, cold.ID)
 
-	view, verr := f.orders.ProductOverview(ctx, f.projectID, "", "", "attr", false)
+	view, verr := f.orders.ProductOverview(ctx, []projectcontract.ProjectResp{{ID: f.projectID}}, &orderdto.OverviewQuery{Project: f.projectID, Dim: "attr"}, true)
 	if verr != nil {
 		t.Fatalf("读商品概览失败: %v", verr)
 	}
 	if len(view.TopProducts) < 2 {
 		t.Fatalf("两个商品都应在排行里，实际 %d 行", len(view.TopProducts))
+	}
+	if view.TopProducts[0].SharePct != 75 || view.TopProducts[1].SharePct != 25 {
+		t.Fatal("销量 3:1 应为 75% 和 25%")
 	}
 	if view.TopProducts[0].Label != "爆款商品" {
 		t.Fatalf("销量排行首位应是高销量商品，实际 %q", view.TopProducts[0].Label)

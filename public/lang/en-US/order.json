@@ -7089,7 +7089,7 @@
     },
     {
       "key": "poDimMulti",
-      "value": "A product can belong to several categories/tags, so rows add up to more than the total.",
+      "value": "Products can count toward multiple categories or tags. Each share uses the sum of units across the group.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",

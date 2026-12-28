@@ -29,7 +29,7 @@ type orderEPageService interface {
 	OrderNotifyTemplateOptions(ctx context.Context) []*orderdto.OrderNotifyTemplateOption
 	OrderOverview(ctx context.Context, projectID, from, to, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error)
 	OrderOverviewTab(ctx context.Context, tab, projectID, from, to, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error)
-	ProductOverview(ctx context.Context, projectID, from, to, dim string, newOnly bool) (*orderdto.ProductOverviewPageResp, error)
+	ProductOverview(ctx context.Context, projects []projectcontract.ProjectResp, q *orderdto.OverviewQuery, includeSummary bool) (*orderdto.ProductOverviewPageResp, error)
 }
 
 // OrderSettingsPage 渲染订单设置页。
@@ -90,7 +90,11 @@ func (h *Handle) ProductOverview(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.productOverviewData(c.Context(), q)
+	projects, err := h.projects.List(c.Context())
+	if err != nil {
+		return nil, err
+	}
+	return h.svc.ProductOverview(c.Context(), projects, q, c.Protocol == web.ProtocolHTMLPage)
 }
 
 // settingsData 装配设置页（工程列表 + 设置现值）。
@@ -186,35 +190,6 @@ func (h *Handle) overviewTabData(ctx context.Context, tab string, q *orderdto.Ov
 		return &orderdto.OrderOverviewPageResp{From: from, To: to}, nil
 	}
 	return h.svc.OrderOverviewTab(ctx, tab, selected, from, to, grain, q.PaymentMethod, q.UTMSource)
-}
-
-// productOverviewData 装配商品概览页。
-func (h *Handle) productOverviewData(ctx context.Context, q *orderdto.OverviewQuery) (*orderdto.ProductOverviewPageResp, error) {
-	list, lerr := h.projects.List(ctx)
-	if lerr != nil {
-		return nil, lerr
-	}
-	selected := projectcontract.PickSelected(q.Project, list)
-	// 未给区间时默认本周（周一到今天），与日期控件里的「本周」快捷一致。
-	from, to := strings.TrimSpace(q.From), strings.TrimSpace(q.To)
-	if from == "" && to == "" {
-		from, to = defaultWeekRange(time.Now())
-	}
-	if selected == "" {
-		return &orderdto.ProductOverviewPageResp{
-			Title:    orderenums.ProductOverviewTitle,
-			Projects: list,
-			From:     from,
-			To:       to,
-			Dim:      q.Dim,
-		}, nil
-	}
-	view, verr := h.svc.ProductOverview(ctx, selected, from, to, q.Dim, strings.TrimSpace(q.New) == "1")
-	if verr != nil {
-		return nil, verr
-	}
-	view.Title, view.Projects = orderenums.ProductOverviewTitle, list
-	return view, nil
 }
 
 // OrderNotifySettingsSave 保存「订单通知模板」设置（每个状态选一个邮件模板，空 = 不发）。

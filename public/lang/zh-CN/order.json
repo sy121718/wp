@@ -7089,7 +7089,7 @@
     },
     {
       "key": "poDimMulti",
-      "value": "一个商品可属多个分类/标签，各值合计会大于总额。",
+      "value": "同一商品可计入多个分类或标签，占比按组内各项销量之和计算。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",

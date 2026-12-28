@@ -1,109 +1,89 @@
 {* @route GET /admin/products/overview/split *}
+{{import "/admin/partials/stat_shell.html"}}
 {{selectedProject := .SelectedProject}}
 {{canViewProduct := canAccess("/admin/products/detail", "GET")}}
 {{canViewCatalog := canAccess("/admin/products", "GET")}}
-{{base := "/admin/products/overview"}}
-{{splitBase := "/admin/products/overview/split"}}
 {{dimKey := .Dim ?? ""}}
-{{newKey := .NewOnly ? "1" : ""}}
-{{uNewOff := queryURL(base, "project", selectedProject, "from", .From, "to", .To, "dim", dimKey, "new", "")}}
-{{uNewOn := queryURL(base, "project", selectedProject, "from", .From, "to", .To, "dim", dimKey, "new", "1")}}
-{{hNewOff := queryURL(splitBase, "project", selectedProject, "from", .From, "to", .To, "dim", dimKey, "new", "")}}
-{{hNewOn := queryURL(splitBase, "project", selectedProject, "from", .From, "to", .To, "dim", dimKey, "new", "1")}}
-{{uDimAttr := queryURL(base, "project", selectedProject, "from", .From, "to", .To, "dim", "attr", "new", newKey)}}
-{{uDimCat := queryURL(base, "project", selectedProject, "from", .From, "to", .To, "dim", "category", "new", newKey)}}
-{{uDimBrand := queryURL(base, "project", selectedProject, "from", .From, "to", .To, "dim", "brand", "new", newKey)}}
-{{uDimTag := queryURL(base, "project", selectedProject, "from", .From, "to", .To, "dim", "tag", "new", newKey)}}
-{{hDimAttr := queryURL(splitBase, "project", selectedProject, "from", .From, "to", .To, "dim", "attr", "new", newKey)}}
-{{hDimCat := queryURL(splitBase, "project", selectedProject, "from", .From, "to", .To, "dim", "category", "new", newKey)}}
-{{hDimBrand := queryURL(splitBase, "project", selectedProject, "from", .From, "to", .To, "dim", "brand", "new", newKey)}}
-{{hDimTag := queryURL(splitBase, "project", selectedProject, "from", .From, "to", .To, "dim", "tag", "new", newKey)}}
+{{catalogURL := route("admin.product.index", "project", selectedProject)}}
+{{dimParam := dimKey == "category" ? "categoryId" : (dimKey == "brand" ? "brandId" : "tagId")}}
 <div class="overview-split-grid" id="po-split">
-        <section class="card card-body">
-            <div class="page-actions">
-                <h2 class="card-title" t="poRank">商品排行 Top 10</h2>
-                <a x-can class="hint hint-end" :href='route("admin.product.index", "project", selectedProject)' t="poSeeAll">查看全部 →</a>
-            </div>
-            <p x-if="(.NewDays ?? 0) > 0" class="hint">
-                {{ t("poNewLine", "新品（上架 {days} 天内）{count} 款 · 销量 {units} 件 · 占比 {share}%", map("days", .NewDays, "count", .NewCount, "units", .NewUnits, "share", fixed(.NewSharePct, 1))) }}
-                {{if newKey == "1"}}
-                 · <a :href="uNewOff" :data-read-src="hNewOff" data-read-target="#po-split" data-read-swap="outerHTML" t="poShowAllRank">看全部排行</a>
-                {{else}}
-                 · <a :href="uNewOn" :data-read-src="hNewOn" data-read-target="#po-split" data-read-swap="outerHTML" t="poNewOnly">只看新品排行</a>
-                {{end}}
-            </p>
-            {{if len(.TopProducts) == 0}}
-            <p class="hint" t="poNoData">这段时间还没有销量数据。</p>
-            {{else}}
-            <table x-table class="data-table">
-<template x-slot="head">
-    <th class="col-num">#</th>
-    <th t="poOvProduct">商品</th>
-    <th class="col-num" t="poOvUnits">销量</th>
-    <th t="poShare">占比</th>
-    <th></th>
-</template>
-                    <tr x-for="p in .TopProducts">
-                        <td class="col-num" data-label="#">{{p.Rank}}</td>
-                        <td class="cell-wrap" t:data-label="poOvProduct|商品">{{if canViewProduct}}<a class="row-title-link" :href='route("admin.product.detail", "project", selectedProject, "product", p.Sub)'>{{p.Label}}</a>{{else}}{{p.Label}}{{end}}</td>
-                        <td class="col-num" t:data-label="poOvUnits|销量">{{p.ValueText}}</td>
-                        <td t:data-label="poShare|占比"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(p.SharePct, 1) }}" height="8" rx="4"/></svg></span></td>
-                        <td><a x-can class="hint" :href='queryURL(route("admin.order.index", "project", selectedProject), "productId", p.Sub, "from", .From, "to", .To)' t="poOrdersLink">订单 →</a></td>
-                    </tr>
-            </table>
-            {{end}}
-        </section>
+    <section class="card card-body">
+        <div class="page-actions">
+            <h2 class="card-title" t="poRank">商品排行 Top 10</h2>
+            <a x-if="canViewCatalog" class="hint hint-end" :href="catalogURL" t="poSeeAll">查看全部 →</a>
+        </div>
+        <p x-if="(.NewDays ?? 0) > 0" class="hint">
+            {{ t("poNewLine", "新品（上架 {days} 天内）{count} 款 · 销量 {units} 件 · 占比 {share}%", map("days", .NewDays, "count", .NewCount, "units", .NewUnits, "share", fixed(.NewSharePct, 1))) }}
+        </p>
+        {{if len(.TopProducts) == 0}}
+        <p class="hint" t="poNoData">这段时间还没有销量数据。</p>
+        {{else}}
+        <table x-table class="data-table">
+            <template x-slot="head">
+                <th class="col-num">#</th>
+                <th t="poOvProduct">商品</th>
+                <th class="col-num" t="poOvUnits">销量</th>
+                <th t="poShare">占比</th>
+                <th></th>
+            </template>
+            <tr x-for="p in .TopProducts">
+                <td class="col-num" data-label="#">{{p.Rank}}</td>
+                <td class="cell-wrap" t:data-label="poOvProduct|商品">
+                    {{if canViewProduct}}
+                    <a class="row-title-link" :href='route("admin.product.detail", "project", selectedProject, "product", p.Sub)'>{{p.Label}}</a>
+                    {{else}}
+                    {{p.Label}}
+                    {{end}}
+                </td>
+                <td class="col-num" t:data-label="poOvUnits|销量">{{p.Value}}</td>
+                <td t:data-label="poShare|占比">{{yield shareMeter(percent=p.SharePct)}}</td>
+                <td>
+                    <a x-can class="hint" t="poOrdersLink"
+                       :href='route("admin.order.index", "project", selectedProject, "productId", p.Sub, "from", .From, "to", .To)'>订单 →</a>
+                </td>
+            </tr>
+        </table>
+        {{end}}
+    </section>
 
-        <section class="card card-body">
-            <div class="page-actions">
-                <h2 class="card-title" t="poDim">维度表现</h2>
-                <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "attr") }}" :href="uDimAttr" :data-read-src="hDimAttr" data-read-target="#po-split" data-read-swap="outerHTML" t="poDimAttr">属性</a>
-                <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "category") }}" :href="uDimCat" :data-read-src="hDimCat" data-read-target="#po-split" data-read-swap="outerHTML" t="poDimCat">分类</a>
-                <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "brand") }}" :href="uDimBrand" :data-read-src="hDimBrand" data-read-target="#po-split" data-read-swap="outerHTML" t="poDimBrand">品牌</a>
-                <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "tag") }}" :href="uDimTag" :data-read-src="hDimTag" data-read-target="#po-split" data-read-swap="outerHTML" t="poDimTag">标签</a>
-                <template x-switch="dimKey">
-                    <a x-can x-case="category" class="hint hint-end" :href='route("admin.product.categories", "project", selectedProject)' t="poSeeAll">查看全部 →</a>
-                    <a x-can x-case="brand" class="hint hint-end" :href='route("admin.product.brands", "project", selectedProject)' t="poSeeAll">查看全部 →</a>
-                    <a x-can x-case="tag" class="hint hint-end" :href='route("admin.product.tags", "project", selectedProject)' t="poSeeAll">查看全部 →</a>
-                    <a x-can x-default class="hint hint-end" :href='route("admin.product.attributes", "project", selectedProject)' t="poSeeAll">查看全部 →</a>
-                </template>
-            </div>
-            {{if len(.DimGroups) == 0}}
-            <p class="hint" t="poDimEmpty">这个维度在这段时间没有可统计的数据。</p>
-            {{else}}
-            {{range _, g := .DimGroups}}
-            <p x-if='g.Name != ""' class="stat-label">{{g.Name}}</p>
-            <table x-table class="data-table">
-<template x-slot="head">
-    <th t="poDimValue">值</th>
-    <th class="col-num" t="poOvUnits">销量</th>
-    <th t="poShare">占比</th>
-</template>
-                    <tr x-for="r in g.Rows">
-                        {* 行可点：带各自的维度 id 进商品列表筛选（属性用 attrKey + attrValue）。 *}
-                        <td t:data-label="poDimValue|值">
-                            {{if !canViewCatalog}}
-                            <span>{{r.Label}}</span>
-                            {{else if dimKey == "attr"}}
-                            <a class="row-title-link" href="{{ queryURL(route("admin.product.index", "project", selectedProject), "attrKey", g.Key, "attrValue", r.Key) }}">{{r.Label}}</a>
-                            {{else if r.ID != ""}}
-                            {{if dimKey == "category"}}
-                            <a class="row-title-link" href="{{ queryURL(route("admin.product.index", "project", selectedProject), "categoryId", r.ID) }}">{{r.Label}}</a>
-                            {{else if dimKey == "brand"}}
-                            <a class="row-title-link" href="{{ queryURL(route("admin.product.index", "project", selectedProject), "brandId", r.ID) }}">{{r.Label}}</a>
-                            {{else}}
-                            <a class="row-title-link" href="{{ queryURL(route("admin.product.index", "project", selectedProject), "tagId", r.ID) }}">{{r.Label}}</a>
-                            {{end}}
-                            {{else}}
-                            <span class="row-title-link">{{r.Label}}</span>
-                            {{end}}
-                        </td>
-                        <td class="col-num" t:data-label="poOvUnits|销量">{{r.Units}}</td>
-                        <td t:data-label="poShare|占比"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg></span></td>
-                    </tr>
-            </table>
-            {{end}}
-            <p x-if='dimKey == "category" || dimKey == "tag"' class="form-hint" t="poDimMulti">一个商品可属多个分类/标签，各值合计会大于总额。</p>
-            {{end}}
-        </section>
-    </div>
+    <section class="card card-body">
+        <div class="page-actions">
+            <h2 class="card-title" t="poDim">维度表现</h2>
+            <template x-switch="dimKey">
+                <a x-can x-case="category" class="hint hint-end" :href='route("admin.product.categories", "project", selectedProject)' t="poSeeAll">查看全部 →</a>
+                <a x-can x-case="brand" class="hint hint-end" :href='route("admin.product.brands", "project", selectedProject)' t="poSeeAll">查看全部 →</a>
+                <a x-can x-case="tag" class="hint hint-end" :href='route("admin.product.tags", "project", selectedProject)' t="poSeeAll">查看全部 →</a>
+                <a x-can x-default class="hint hint-end" :href='route("admin.product.attributes", "project", selectedProject)' t="poSeeAll">查看全部 →</a>
+            </template>
+        </div>
+        {{if len(.DimGroups) == 0}}
+        <p class="hint" t="poDimEmpty">这个维度在这段时间没有可统计的数据。</p>
+        {{else}}
+        {{range _, g := .DimGroups}}
+        <p x-if='g.Name != ""' class="stat-label">{{g.Name}}</p>
+        <table x-table class="data-table">
+            <template x-slot="head">
+                <th t="poDimValue">值</th>
+                <th class="col-num" t="poOvUnits">销量</th>
+                <th t="poShare">占比</th>
+            </template>
+            <tr x-for="r in g.Rows">
+                {* 行可点：带各自的维度 id 进商品列表筛选（属性用 attrKey + attrValue）。 *}
+                <td t:data-label="poDimValue|值">
+                    {{if canViewCatalog && dimKey == "attr"}}
+                    <a class="row-title-link" :href='queryURL(catalogURL, "attrKey", g.Key, "attrValue", r.Key)'>{{r.Label}}</a>
+                    {{else if canViewCatalog && r.ID != ""}}
+                    <a class="row-title-link" :href='queryURL(catalogURL, dimParam, r.ID)'>{{r.Label}}</a>
+                    {{else}}
+                    {{r.Label}}
+                    {{end}}
+                </td>
+                <td class="col-num" t:data-label="poOvUnits|销量">{{r.Units}}</td>
+                <td t:data-label="poShare|占比">{{yield shareMeter(percent=r.SharePct)}}</td>
+            </tr>
+        </table>
+        {{end}}
+        <p x-if='dimKey == "category" || dimKey == "tag"' class="form-hint" t="poDimMulti">同一商品可计入多个分类或标签，占比按组内各项销量之和计算。</p>
+        {{end}}
+    </section>
+</div>

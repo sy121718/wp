@@ -1,16 +1,5 @@
 {* @route GET /admin/products/overview *}
-{* admin/product/product_overview.html — 商品概览（阶段 E 报表）。
-
-   本页只回答三件事，一屏看完：哪些商品利润高、哪些卖得好、下一步该进什么货。
-   明细与报表下沉到商品列表页，这里只给 KPI + 商品排行 Top 10 + 维度表现。
-
-   口径纪律（与订单概览同一套，绝不相加）：
-     · 已结算 = 已完结且已冻结利润的订单；未完结 = 其余在途订单，两组分开显示；
-     · 销量 / 净销售额取 DefaultSalesStatuses 订单行（含未完结），
-       毛利只取已完结且冻结的订单按行销售额占比分摊；
-     · 商品排行与维度表现都按销量降序，占比以本组榜首为 100%。
-   每个区块标题行的「查看全部」都是菜单里已有页面的正向入口，不做反向高亮或联动。
-   整页只读：筛选、时间快捷、排行维度与维度切换都是普通 GET 表单/链接。 *}
+{* 工程与日期刷新整页；排行范围与维度只更新共享的统计片段。 *}
 {{extends "../layout.html"}}
 {{import "../partials/project_filter.html"}}
 {{import "/admin/partials/stat_shell.html"}}
@@ -30,8 +19,8 @@
 {{newKey := .NewOnly ? "1" : ""}}
 <div class="stack fill-page sales-page">
 
-    <section class="card card-body">
-        <form method="get" :action="base" class="filter-fields" data-auto-filter>
+    <section x-list-filter>
+        <form id="po-filter" method="get" :action="base" class="filter-fields filter-panel" data-auto-filter>
             {{if len(.Projects) > 1}}
             {{yield projectFilter(id="po-ov-project", projects=.Projects, selected=selectedProject, label=t("ordFieldProject", "站点工程"))}}
             {{else}}
@@ -45,13 +34,22 @@
                     <input type="date" class="form-input date-filter-date" id="poOv-to" name="to" :value=".To">
                     <label class="sr-only" for="poOv-to" t="uiFilterTo">结束日期</label>
                     <input type="hidden" name="preset" value="custom" data-wb-preset-value>
-                    <noscript><button type="submit" class="btn btn-sm" t="uiFilterSubmit">查询</button></noscript>
-                    <a class="btn btn-sm btn-ghost" :href='queryURL(base, "project", selectedProject)' t="uiFilterReset">重置</a>
                 </div>
             </div>
-            {* 换时间窗时保留当前维度表现维度与「只看新品」状态。 *}
-            <input type="hidden" name="dim" :value="dimKey">
-            <input type="hidden" name="new" :value="newKey">
+            <div class="filter-split" data-read-src="/admin/products/overview/split"
+                 data-read-include="#po-filter" data-read-target="#po-split" data-read-swap="outerHTML">
+                <select x-segmented name="dim" :value='dimKey == "attr" ? "" : dimKey' t:label="poDim|维度表现">
+                    <option value="" t="poDimAttr">属性</option>
+                    <option value="category" t="poDimCat">分类</option>
+                    <option value="brand" t="poDimBrand">品牌</option>
+                    <option value="tag" t="poDimTag">标签</option>
+                </select>
+                <select x-if="(.NewDays ?? 0) > 0" x-segmented name="new" :value="newKey" t:label="poRank|商品排行 Top 10">
+                    <option value="" t="poShowAllRank">看全部排行</option>
+                    <option value="1" t="poNewOnly">只看新品排行</option>
+                </select>
+            </div>
+            <a x-filter-reset :href='queryURL(base, "project", selectedProject)' :active="true"></a>
         </form>
     </section>
 

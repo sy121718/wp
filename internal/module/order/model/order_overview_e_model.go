@@ -127,13 +127,14 @@ func (m *OrderModel) OverviewFilterOptions(ctx context.Context, projectID string
 }
 
 // overviewSalesRowCap 是概览聚合一次取回的行数上限。
-// 商品概览要「全部有销量的商品」参与排行与 KPI，所以比旧的 200 行上限放宽到 2000 行。
+// 只供订单概览的金额与毛利拆分使用。商品排行使用完整区间的件数聚合。
 const overviewSalesRowCap = 2000
 
 // orderLineMetricsSelect 是订单行三个基础指标的唯一表达式：
 // 销量 / 净销售额取 DefaultSalesStatuses 全部订单行，毛利只取已完结且冻结的订单
 // 并按行销售额占订单销售额比例分摊冻结利润（未完结订单不计入毛利）。
-const orderLineMetricsSelect = `COALESCE(SUM(i.quantity),0) AS units,
+const orderLineUnitsSelect = `COALESCE(SUM(i.quantity),0) AS units`
+const orderLineMetricsSelect = orderLineUnitsSelect + `,
        COALESCE(SUM(i.line_total),0) AS sales,
        COALESCE(SUM(
            CASE WHEN o.status = ? AND o.frozen_at IS NOT NULL AND o.subtotal > 0
@@ -203,40 +204,57 @@ func (m *OrderModel) ProductSalesByRange(ctx context.Context, projectID string, 
 	return out, err
 }
 
-// VariantSalesRow 是按变体（order_items.variant_id）聚合的一行，供概览的属性维度使用。
-type VariantSalesRow struct {
-	VariantID string `gorm:"column:variant_id"`
-	Units     int64  `gorm:"column:units"`
-	Sales     int64  `gorm:"column:sales"`
-	Profit    int64  `gorm:"column:profit"`
+// ProductUnitsRow 仅包含商品排行和维度统计需要的销量快照。
+type ProductUnitsRow struct {
+	ProductID   string
+	ProductName string
+	Units       int64
 }
 
-// DimSalesRow 是按一个维度值聚合的一行（分类名 / 品牌名），Key 即维度值。
-type DimSalesRow struct {
-	Key    string `gorm:"column:dim_key"`
-	Units  int64  `gorm:"column:units"`
-	Sales  int64  `gorm:"column:sales"`
-	Profit int64  `gorm:"column:profit"`
-}
-
-// VariantSalesByRange 按变体聚合区间内的销量、净销售额与毛利（口径同 ProductSalesByRange）。
-func (m *OrderModel) VariantSalesByRange(ctx context.Context, projectID string, from, to time.Time,
-	limit int) ([]*VariantSalesRow, error) {
+// ProductUnitsByRange 按工程和日期聚合，保留区间内全部商品，避免按销售额截断影响件数排名和占比。
+func (m *OrderModel) ProductUnitsByRange(ctx context.Context, projectID string, from, to time.Time) ([]*ProductUnitsRow, error) {
 	if strings.TrimSpace(projectID) == "" {
 		return nil, ErrProjectRequired
 	}
 	if from.IsZero() || to.IsZero() {
 		return nil, ErrRangeRequired
 	}
-	if limit <= 0 || limit > overviewSalesRowCap {
-		limit = overviewSalesRowCap
+	var out []*ProductUnitsRow
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return orderItemScope(orderSalesItemsJoin(tx), projectID, from, to).
+			Select("i.product_id, MAX(i.product_name) AS product_name, " + orderLineUnitsSelect).
+			Group("i.product_id").Scan(&out).Error
+	})
+	return out, err
+}
+
+// VariantSalesRow 是按变体（order_items.variant_id）聚合的一行，供概览的属性维度使用。
+type VariantSalesRow struct {
+	VariantID string `gorm:"column:variant_id"`
+	Units     int64  `gorm:"column:units"`
+}
+
+// DimSalesRow 是按一个维度值聚合的一行（分类名 / 品牌名），Key 即维度值。
+type DimSalesRow struct {
+	Key   string `gorm:"column:dim_key"`
+	Units int64  `gorm:"column:units"`
+}
+
+// VariantSalesByRange 按变体聚合区间内的销量。
+func (m *OrderModel) VariantSalesByRange(ctx context.Context, projectID string, from, to time.Time) ([]*VariantSalesRow, error) {
+	if strings.TrimSpace(projectID) == "" {
+		return nil, ErrProjectRequired
 	}
+	if from.IsZero() || to.IsZero() {
+		return nil, ErrRangeRequired
+	}
+
 	out := make([]*VariantSalesRow, 0, 32)
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return orderItemScope(orderSalesItemsJoin(tx), projectID, from, to).
-			Select("i.variant_id, "+orderLineMetricsSelect, OrderStatusCompleted).
+			Select("i.variant_id, " + orderLineUnitsSelect).
 			Group("i.variant_id").
-			Limit(limit).Scan(&out).Error
+			Scan(&out).Error
 	})
 	return out, err
 }
@@ -253,7 +271,7 @@ func (m *OrderModel) CategorySalesByRange(ctx context.Context, projectID string,
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return orderItemScope(orderSalesItemsJoin(tx), projectID, from, to).
 			Joins("CROSS JOIN LATERAL jsonb_array_elements_text(i.category_snapshot) AS c(name)").
-			Select("c.name AS dim_key, "+orderLineMetricsSelect, OrderStatusCompleted).
+			Select("c.name AS dim_key, " + orderLineUnitsSelect).
 			Where("c.name <> ''").
 			Group("c.name").Scan(&out).Error
 	})
@@ -271,7 +289,7 @@ func (m *OrderModel) BrandSalesByRange(ctx context.Context, projectID string, fr
 	out := make([]*DimSalesRow, 0, 16)
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return orderItemScope(orderSalesItemsJoin(tx), projectID, from, to).
-			Select("i.brand_snapshot AS dim_key, "+orderLineMetricsSelect, OrderStatusCompleted).
+			Select("i.brand_snapshot AS dim_key, " + orderLineUnitsSelect).
 			Where("i.brand_snapshot <> ''").
 			Group("i.brand_snapshot").Scan(&out).Error
 	})

@@ -111,7 +111,7 @@ type OrderService interface {
 	SaveOrderSettingsPage(ctx context.Context, form *orderdto.OrderSettingsFormReq, operatorID, operatorName string) error
 	OrderOverview(ctx context.Context, projectID, from, to, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error)
 	OrderOverviewTab(ctx context.Context, tab, projectID, from, to, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error)
-	ProductOverview(ctx context.Context, projectID, from, to, dim string, newOnly bool) (*orderdto.ProductOverviewPageResp, error)
+	ProductOverview(ctx context.Context, projects []projectcontract.ProjectResp, q *orderdto.OverviewQuery, includeSummary bool) (*orderdto.ProductOverviewPageResp, error)
 
 	// 发货与承运商管理。
 	ShipOrder(ctx context.Context, req *orderdto.ShipOrderReq) (res *orderdto.ShipmentResp, err error)

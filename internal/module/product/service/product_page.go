@@ -477,12 +477,16 @@ func (s *Service) ProductInventoryTotals(ctx context.Context, projectID string) 
 // 圈出上架（缺省创建时间）在 N 天内的在售商品；未启用（天数 0）时返回空集合。
 func (s *Service) NewProductBadge(ctx context.Context, projectID string) (productcontract.ProductNewBadge, error) {
 	out := productcontract.ProductNewBadge{IDs: map[string]bool{}}
-	commerce, err := s.CommerceSettings(ctx, projectID)
-	if err != nil || commerce.NewBadgeDays <= 0 {
+	settings, err := s.GetProductSettings(ctx, projectID)
+	if err != nil {
+		return out, err
+	}
+	days := normalizeNewBadgeDays(settings.NewBadgeDays)
+	if days <= 0 {
 		return out, nil
 	}
-	out.Days = commerce.NewBadgeDays
-	since := time.Now().UTC().AddDate(0, 0, -commerce.NewBadgeDays)
+	out.Days = days
+	since := time.Now().UTC().AddDate(0, 0, -days)
 	ids, err := s.m.PublishedSinceIDs(ctx, projectID, since)
 	if err != nil {
 		return out, err

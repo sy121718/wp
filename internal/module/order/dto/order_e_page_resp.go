@@ -280,7 +280,7 @@ type OverviewDimRow struct {
 	Key   string
 	Label string
 	Units int64
-	// SharePct 是该行销量占本组最大行销量的百分比（最大行 = 100）——与商品排行同一规则。
+	// SharePct 是该行销量占本组归属销量的百分比。一个商品命中多个分类或标签时，各归属分别计入。
 	SharePct float64
 }
 

@@ -2,11 +2,15 @@ package feature
 
 import (
 	"context"
+	"reflect"
+	"strings"
 	"testing"
 
 	orderdto "go_wp/internal/module/order/dto"
 	productdto "go_wp/internal/module/product/dto"
+	projectcontract "go_wp/internal/module/project/contract"
 	json "go_wp/pkg/jsonx"
+	"gorm.io/gorm"
 )
 
 // 阶段 E：订单概览的已结算与预估两组口径绝不相加。
@@ -105,7 +109,7 @@ func TestProductOverviewAggregatesBySnapshot(t *testing.T) {
 		t.Fatalf("建单失败: %v", err)
 	}
 	f.payOrder(t, created.ID)
-	view, verr := f.orders.ProductOverview(ctx, f.projectID, "", "", "attr", false)
+	view, verr := f.orders.ProductOverview(ctx, []projectcontract.ProjectResp{{ID: f.projectID}}, &orderdto.OverviewQuery{Project: f.projectID, Dim: "attr"}, true)
 	if verr != nil {
 		t.Fatalf("读商品概览失败: %v", verr)
 	}
@@ -118,7 +122,7 @@ func TestProductOverviewAggregatesBySnapshot(t *testing.T) {
 	}
 	// 分类 / 品牌 / 标签三个维度都能出数据，且带上目录 id 供带参跳转。
 	for _, dim := range []string{"category", "brand", "tag"} {
-		dimView, derr := f.orders.ProductOverview(ctx, f.projectID, "", "", dim, false)
+		dimView, derr := f.orders.ProductOverview(ctx, []projectcontract.ProjectResp{{ID: f.projectID}}, &orderdto.OverviewQuery{Project: f.projectID, Dim: dim}, true)
 		if derr != nil {
 			t.Fatalf("%s 维度读概览失败: %v", dim, derr)
 		}
@@ -141,7 +145,7 @@ func TestProductOverviewAggregatesBySnapshot(t *testing.T) {
 	if view.ActiveProducts != 1 || view.TotalProducts != 1 {
 		t.Fatalf("商品与库存 KPI 不对: active=%d total=%d", view.ActiveProducts, view.TotalProducts)
 	}
-	// 销售趋势：默认区间（当月）按日聚合，点不为空（刚付的那单落在今天的桶里）。
+	// 销售趋势：默认区间（本周）按日聚合，点不为空（刚付的那单落在今天的桶里）。
 	if view.TrendGrain != "day" || len(view.TrendPoints) == 0 {
 		t.Fatalf("趋势应存在且按日聚合: grain=%s points=%d", view.TrendGrain, len(view.TrendPoints))
 	}
@@ -176,7 +180,7 @@ func TestProductOverviewAttributeDimension(t *testing.T) {
 	}
 	f.payOrder(t, created.ID)
 
-	view, oerr := f.orders.ProductOverview(ctx, f.projectID, "", "", "attr", false)
+	view, oerr := f.orders.ProductOverview(ctx, []projectcontract.ProjectResp{{ID: f.projectID}}, &orderdto.OverviewQuery{Project: f.projectID, Dim: "attr"}, true)
 	if oerr != nil {
 		t.Fatalf("读属性维度失败: %v", oerr)
 	}
@@ -223,5 +227,61 @@ func TestOrderSettingsPageDataRoundTrips(t *testing.T) {
 	}
 	if page.SelectedProject != f.projectID {
 		t.Fatalf("设置页工程 ID 不对: %+v", page)
+	}
+}
+
+// 用实际聚合语句区分整页和片段，防止只裁掉返回字段、仍执行整页查询。
+func TestProductOverviewSplitReadsOnlyBreakdown(t *testing.T) {
+	f := newOrderFixture(t)
+	ctx := t.Context()
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := f.products.NewProductBadge(cancelled, f.projectID); err == nil {
+		t.Fatal("新品设置读取失败不能伪装成未启用")
+	}
+	_, id := f.addProduct(t, "按需汇总", 30, 12)
+	order, err := f.orders.CreateOrder(ctx, f.createBaseReq(id, 3))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.payOrder(t, order.ID)
+	projects, err := f.projects.List(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := &orderdto.OverviewQuery{Project: f.projectID, New: "1", Dim: "brand"}
+	var sales, returns, trends int
+	const hook = "test:product-overview"
+	if err := f.db.Callback().Row().After("gorm:row").Register(hook, func(tx *gorm.DB) {
+		sql := strings.ToLower(tx.Statement.SQL.String())
+		switch {
+		case strings.Contains(sql, "ri.received_quantity"):
+			returns++
+		case strings.Contains(sql, "date_trunc"):
+			trends++
+		case strings.Contains(sql, "max(i.product_name)"):
+			sales++
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := f.db.Callback().Row().Remove(hook); err != nil {
+			t.Error(err)
+		}
+	})
+	split, err := f.orders.ProductOverview(ctx, projects, q, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if split.NewOnly || len(split.TopProducts) != 1 || sales != 1 || returns != 0 || trends != 0 || split.TotalProducts != 0 {
+		t.Fatalf("关闭新品后应返回全部排行，不加载汇总：%+v 取数 %d/%d/%d", split, sales, returns, trends)
+	}
+	full, err := f.orders.ProductOverview(ctx, projects, q, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sales != 3 || returns == 0 || trends == 0 || full.TotalProducts == 0 || !reflect.DeepEqual(split.TopProducts, full.TopProducts) || !reflect.DeepEqual(split.DimGroups, full.DimGroups) {
+		t.Fatalf("整页与片段排行维度应一致，仅整页读取汇总：%+v 取数 %d/%d/%d", full, sales, returns, trends)
 	}
 }

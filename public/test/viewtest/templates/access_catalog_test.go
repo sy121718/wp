@@ -146,9 +146,30 @@ func adminCatalogAccessCases() map[string]accessCase {
 		SelectedProject: "pr1", Settings: &productdto.ProductSettingsResp{CatalogPageSize: 20, DefaultProductStatus: "draft"},
 		Binding: &productdto.FrontTemplateBindingResp{},
 	}))
-	overview := view.ViewMap(&orderdto.ProductOverviewPageResp{SelectedProject: "pr1", From: "2026-12-01", To: "2026-12-28"})
-	put("product/product_overview", overview)
-	put("product/components/product_overview_split", overview)
+	overview := view.ViewMap(&orderdto.ProductOverviewPageResp{
+		SelectedProject: "pr1", From: "2026-12-01", To: "2026-12-28", NewDays: 7, Dim: "brand",
+		TopProducts: []*orderdto.OverviewRankRow{{Rank: 1, Label: "示例商品", Sub: "p123", Value: 3, SharePct: 1.5}},
+		DimGroups: []*orderdto.OverviewDimGroup{{Rows: []*orderdto.OverviewDimRow{
+			{ID: "b123", Label: "示例品牌", Units: 5, SharePct: 2.5},
+			{Label: "历史品牌", Units: 195, SharePct: 97.5},
+		}}},
+	})
+	for _, name := range []string{"admin/product/product_overview.html", "admin/product/components/product_overview_split.html"} {
+		cases[name] = accessCase{data: overview, check: func(t *testing.T, out string, allow bool) {
+			t.Helper()
+			for _, marker := range []string{"product=p123", "productId=p123", "brandId=b123"} {
+				if strings.Contains(out, marker) != allow {
+					t.Errorf("授权 %v 时 %s 跳转不符", allow, marker)
+				}
+			}
+			if strings.Contains(out, ">历史品牌</a>") || !strings.Contains(out, "历史品牌") {
+				t.Error("未匹配当前目录的历史品牌应显示纯文本")
+			}
+			if strings.Count(out, "<meter ") != 3 || !strings.Contains(out, "1.5%") || !strings.Contains(out, "2.5%") {
+				t.Error("排行和维度应显示实际占比，不能以最小柱宽替代")
+			}
+		}}
+	}
 	purchase := view.ViewMap(&productdto.PurchaseOptionsResp{
 		Currency: "CNY", ProjectID: p.ProjectID, ProductID: p.ID, MinimumQuantity: 1,
 		Rules: []productdto.PurchaseRuleResp{{MinimumQuantity: 1}},
