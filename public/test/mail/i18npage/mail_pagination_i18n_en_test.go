@@ -94,13 +94,16 @@ func newMailI18nEnv(t *testing.T) (*web.Router, *mailservice.Service, *gorm.DB) 
 	engine.Use(func(c *web.Ctx) {
 		c.Next()
 		for _, ge := range c.Errors() {
-			t.Logf("gin 渲染错误: %v", ge)
+			t.Logf("渲染错误: %v", ge)
 		}
 	})
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := mailhttp.NewHandle(svc, nil, nil)
-	engine.Page().GET("/admin/mail/templates", h.MailTemplatesPage)
+	engine.GET("/admin/mail/templates", h.MailTemplatesPage)
+	if err := engine.Group("/admin/mail/templates").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	return engine, svc, db
 }
 
