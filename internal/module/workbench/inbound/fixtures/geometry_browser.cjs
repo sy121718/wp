@@ -919,10 +919,7 @@ const { launch } = require('./puppeteer.cjs');
         await published.close();
         await page.bringToFront();
         await page.screenshot({
-          path:
-            "/home/sky/project/go/wp/tmp/wp-geometry-structure-" +
-            kind +
-            ".png",
+          path: require("node:path").join(require("node:os").tmpdir(), `wp-geometry-structure-${kind}.png`),
         });
         console.log("STRUCTURE-MOUSE-OK " + kind);
       }
