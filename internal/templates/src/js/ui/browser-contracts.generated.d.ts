@@ -321,6 +321,7 @@ export interface PageResp {
 }
 
 export interface InstanceResp {
+    siteId: string;
     publications?: Array<InstancePublicationResp>;
     id: string;
     projectId: string;
