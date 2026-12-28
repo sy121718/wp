@@ -2,17 +2,17 @@ package mailhttp
 
 import (
 	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+
 	"go_wp/internal/middleware/builtin"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/web"
-
-	"net/http"
-	"net/url"
-	"strconv"
-	"strings"
 )
 
 const (
@@ -146,24 +146,7 @@ func (h *Handle) MailMarketingRedirect(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	query := url.Values{}
-	for key, value := range map[string]string{
-		"keyword": lq.Keyword, "page": lq.Page,
-	} {
-		if v := strings.TrimSpace(value); v != "" {
-			query.Set(key, v)
-		}
-	}
-	for _, s := range lq.Statuses {
-		if v := strings.TrimSpace(s); v != "" {
-			query.Add("status", v)
-		}
-	}
-	target := mailContactsPath
-	if encoded := query.Encode(); encoded != "" {
-		target += "?" + encoded
-	}
-	return web.Redirect(http.StatusFound, target), nil
+	return web.Redirect(http.StatusFound, pagination.WithQuery(mailContactsPath, lq.ListQuery)), nil
 }
 
 // ------------------------------------------------------ 联系人 HTML 写端点

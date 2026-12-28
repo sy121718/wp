@@ -9,7 +9,8 @@
 {{canDeleteAutomation := canAccess("/admin/mail/automation/delete", "POST")}}
 {{canBulk := canDeleteAutomation}}
 {{hasActions := canSaveAutomation || canStatusAutomation || canDeleteAutomation}}
-<div class="stack">
+<div class="stack" data-write-host>
+    <p class="form-hint" data-write-status role="status" hidden></p>
 
   <section x-list-card>
   <template x-slot="actions">
@@ -63,10 +64,10 @@
           <td t:data-label="mlAutoVersion|版本">v{{a.Version}}</td>
           <td x-row-actions>
             <a x-if="canSaveAutomation" class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automationCanvas", "id", a.ID) }}" t="uiActionEdit">编辑</a>
-            <button x-if='canStatusAutomation && a.NextStatus != ""' data-requires-js hidden type="submit" form="automation-status-{{a.ID}}" class="btn btn-sm">
+            <button x-if='canStatusAutomation && a.NextStatus != ""' data-requires-js hidden type="submit" :form='sprintf("automation-status-%v", a.ID)' class="btn btn-sm">
               {{if a.NextStatus == "paused"}}{{t("mlAutoPause", "暂停")}}{{else}}{{t("mlAutoActionOn", "启用")}}{{end}}
             </button>
-            <button x-if="canDeleteAutomation" data-requires-js hidden type="submit" form="automation-del-{{a.ID}}" class="btn btn-sm btn-danger" t="mlAutoDelete">删除</button>
+            <button x-if="canDeleteAutomation" data-requires-js hidden type="submit" :form='sprintf("automation-del-%v", a.ID)' class="btn btn-sm btn-danger" t="mlAutoDelete">删除</button>
           </td>
         </tr>
         {{else}}
@@ -84,11 +85,9 @@
 
   {{if canStatusAutomation || canDeleteAutomation}}
   {{range _, a := .Items}}
-  <form x-if='canStatusAutomation && a.NextStatus != ""' data-dirty-guard id="automation-status-{{a.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/automation/status"
-        data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-    <div data-write-result></div>
-    {{csrfField()}}
-    <input type="hidden" name="id" :value="a.ID">
+  <form x-if='canStatusAutomation && a.NextStatus != ""' x-action method="post" action="/admin/mail/automation/status" :id='sprintf("automation-status-%v", a.ID)'
+        hidden reload dirty-guard>
+      <input type="hidden" name="id" :value="a.ID">
     <input type="hidden" name="status" :value="a.NextStatus">
   </form>
   <form x-if="canDeleteAutomation" x-action method="post" :id='sprintf("automation-del-%v", a.ID)' action="/admin/mail/automation/delete"

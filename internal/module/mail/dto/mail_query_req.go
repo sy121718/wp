@@ -50,11 +50,12 @@ type CampaignReportQuery struct {
 
 // ContactListQuery 是联系人列表的筛选。
 type ContactListQuery struct {
-	Page     string   `form:"page"`
-	Keyword  string   `form:"keyword"`
-	Status   string   `form:"-"`
-	Statuses []string `form:"status"`
-	Tags     string   `form:"tags"`
+	ListQuery string   `json:"-" form:"-" listquery:"keyword,status[],tags,page"`
+	Page      string   `form:"page"`
+	Keyword   string   `form:"keyword"`
+	Status    string   `form:"-"`
+	Statuses  []string `form:"status"`
+	Tags      string   `form:"tags"`
 }
 
 // MailTemplateQuery 是模板列表与模板文案查询。

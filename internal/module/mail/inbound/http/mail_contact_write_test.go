@@ -20,9 +20,8 @@ import (
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
-	bulkids "go_wp/pkg/web/bulkids"
-
 	"go_wp/pkg/web"
+	bulkids "go_wp/pkg/web/bulkids"
 )
 
 type mailContactWriteStub struct {
@@ -435,5 +434,15 @@ func TestMailContactPageWritePostsAreGone(t *testing.T) {
 	}
 	if !got["/mail/contacts/bulk-status"] {
 		t.Errorf("批量改状态仍是页面端点，不该被一起删掉")
+	}
+}
+
+func TestMailMarketingRedirectPreservesContactFilters(t *testing.T) {
+	r := web.New(nil)
+	r.Group("").Page().GET("/admin/mail/marketing", (&Handle{}).MailMarketingRedirect)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/mail/marketing?keyword=A%26B&tags=vip%2Ccn&status=subscribed&status=unsubscribed&page=3&ListQuery=bad&other=bad", nil))
+	if got := rec.Header().Get("Location"); rec.Code != http.StatusFound || got != "/admin/mail/contacts?keyword=A%26B&page=3&status=subscribed&status=unsubscribed&tags=vip%2Ccn" {
+		t.Fatalf("联系人跳转状态 %d，地址 %q", rec.Code, got)
 	}
 }

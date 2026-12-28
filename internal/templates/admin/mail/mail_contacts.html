@@ -14,6 +14,7 @@
 {{hasActions := canSaveContact || canDeleteContact}}
 {{tagOptions := .["TagOptions"]}}
 <div class="stack" data-write-host>
+  <p class="form-hint" data-write-status role="status" hidden></p>
 
   <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/mail/contacts" data-auto-filter>
@@ -93,7 +94,7 @@
         <td class="text-sm" t:data-label="mlMktCtConsSrc|同意来源">{{if c.ConsentSource == ""}}<span class="text-mute">—</span>{{else}}{{c.ConsentSource}}{{end}}</td>
         <td x-row-actions>
           <a x-if="canSaveContact" class="btn btn-sm btn-ghost" href="{{ route("admin.mail.contactsEdit", "id", c.ID) }}" t="mlCtFormEdit">编辑</a>
-          <button x-if="canDeleteContact" type="submit" form="contact-del-{{c.ID}}" class="btn btn-sm btn-ghost" data-requires-js hidden t="mlActionDelete">删除</button>
+          <button x-if="canDeleteContact" type="submit" :form='sprintf("contact-del-%v", c.ID)' class="btn btn-sm btn-ghost" data-requires-js hidden t="mlActionDelete">删除</button>
         </td>
       </tr>
       {{else}}
@@ -118,12 +119,12 @@
     <div x-if="canBulk" data-write-host>
       <div id="mail-contacts-bulk-result" data-write-result></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
-      <form x-if="canUpdateContact" id="contacts-status" class="hidden-form" method="post" action="/admin/mail/contacts/bulk-status"
-            data-write data-dirty-guard data-write-include="contacts-ids" data-write-target="#mail-contacts-bulk-result" data-write-swap="innerHTML" data-write-reload>{{csrfField()}}</form>
-      <form x-if="canDeleteContact" id="contacts-delete" class="hidden-form" method="post" action="/api/mail/contact/delete"
-            data-write data-dirty-guard data-write-include="contacts-ids" data-write-target="#mail-contacts-bulk-result" data-write-swap="innerHTML" data-write-reload>{{csrfField()}}</form>
-      <form x-if="canTagContact" id="contacts-tag" class="hidden-form" method="post" action="/api/mail/contact/tag"
-            data-write data-dirty-guard data-write-include="contacts-ids" data-write-target="#mail-contacts-bulk-result" data-write-swap="innerHTML" data-write-reload>{{csrfField()}}</form>
+      <form x-if="canUpdateContact" x-action method="post" action="/admin/mail/contacts/bulk-status" id="contacts-status"
+            hidden reload dirty-guard data-write-include="contacts-ids" target="#mail-contacts-bulk-result"></form>
+      <form x-if="canDeleteContact" x-action method="post" action="/api/mail/contact/delete" id="contacts-delete"
+            hidden reload dirty-guard data-write-include="contacts-ids" target="#mail-contacts-bulk-result"></form>
+      <form x-if="canTagContact" x-action method="post" action="/api/mail/contact/tag" id="contacts-tag"
+            hidden reload dirty-guard data-write-include="contacts-ids" target="#mail-contacts-bulk-result"></form>
     </div>
     <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
   </section>
