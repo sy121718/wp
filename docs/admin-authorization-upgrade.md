@@ -9,7 +9,7 @@
 | 数据规则 | `/api/datarule/{list,create,update,delete}` | `/admin/datarules` 及其 `/create`、`/update`、`/delete` |
 | 资源 | `/api/menu/{create,update,delete}` | `/admin/menus/{create,update,delete}` |
 
-这些 JSON 入口已退役。核查仓外调用方，不要将 JSON 请求直接改发给后台表单。独立详情、角色分配、菜单授权和资源列表不在本次迁移范围内。
+这些 JSON 入口已退役。核查仓外调用方，不要将 JSON 请求直接改发给后台表单。独立详情和资源列表不在本次迁移范围内。角色和菜单分配的读取权限另见[后续共享授权迁移](ssr-authorization-upgrade.md)。
 
 ## 存量库切换
 

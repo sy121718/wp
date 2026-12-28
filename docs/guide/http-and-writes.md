@@ -26,21 +26,21 @@
 | `form:"-" formBlank:"price"` 配合布尔字段 | 标记该输入是否已提交且为空白，用于区分缺失与清空。 |
 | `form:"-" formPrefix:"attr:"` 配合 `map[string][]string` | 只收集指定前缀且后缀非空的键，去掉前缀并保留重复值。 |
 
-## 同一个库存动作的三个入口
+## 库存原因的读取与写入
 
-[库存路由](../../internal/module/inventory/inbound/http/inventory_router.go)把读取抽屉、提交表单和数据调用分开。三者共用的授权目标见[鉴权指南](auth-and-site-face.md)。
+[库存路由](../../internal/module/inventory/inbound/http/inventory_router.go)把读取抽屉、提交表单和数据查询分开。抽屉和提交共用写权限，查询使用读权限，见[鉴权指南](auth-and-site-face.md)。
 
 | 请求 | 输入与处理器 | 成功出口 |
 |---|---|---|
 | GET `/admin/inventory/reasons/new` | [InventoryReasonNewPage](../../internal/module/inventory/inbound/http/inventory_reason_handle.go) 读取表单初值 | [抽屉 HTML](../../internal/templates/admin/inventory/drawers/inventory_reason_new.html) |
 | POST `/admin/inventory/reason/create` | 同文件 InventoryReasonCreate 绑定 `Form[ReasonFormReq]`，用 CreateReq 转交服务 | 返回 error，路由自动选择 Action |
-| POST `/api/inventory/reason/create` | [CreateReason](../../internal/module/inventory/inbound/http/inventory_handle.go) 绑定 `JSON[CreateReasonReq]` | 路由显式指定 JSON，含服务结果 |
+| GET `/api/inventory/reason/list` | [ListReasons](../../internal/module/inventory/inbound/http/inventory_handle.go) 绑定 `Query[ListReasonReq]` | 按筛选条件返回 JSON 数据 |
 
 需要公共 HTML 成功提示时另有 `.SuccessFragment()`，见[订单路由](../../internal/module/order/inbound/http/order_router.go)的备注操作。它只接收返回 error 的处理器，不能把普通 `.Fragment()` 当成同一个入口。
 
 ## 只需要操作消息
 
-假设受保护的 `g` 已有工程范围和 CSRF 中间件，`guard` 检查本次操作的路由权限。服务返回 `error` 时，控制器可以直接交回错误或 `nil`。
+假设后台路由组 `g` 已有会话、工程范围和 CSRF 中间件。该操作按自身路径和方法授权，使用 [mw.RouteAuthz()](auth-and-site-face.md#对照真实路由)。服务返回 `error` 时，控制器可以直接交回错误或 `nil`。
 
 ```go
 func (h *Handle) Update(c *web.Ctx) error {
@@ -52,10 +52,10 @@ func (h *Handle) Update(c *web.Ctx) error {
 }
 
 // 在模块注册函数中
-g.POST("/update", guard, h.Update)
+g.POST("/update", mw.RouteAuthz(), h.Update)
 ```
 
-[路由注册](../../pkg/web/router.go) 根据这个处理器签名确定 Action 协议。成功、绑定失败、服务报错和守卫提前拒绝都可用同一个客户端入口验证。若旧路由组固定为 `.Fragment()`、`.JSON()` 或 `.Stream()`，注册前先核对其消费者，避免把返回 `error` 的处理器挂到冲突的协议下。对照[统一消息解析](../../pkg/response/action.go)检查消息和状态，示例中的 DTO、服务和守卫替换成实际模块的实现。
+[路由注册](../../pkg/web/router.go) 根据这个处理器签名确定 Action 协议。成功、绑定失败、服务报错和守卫提前拒绝都可用同一个客户端入口验证。若旧路由组固定为 `.Fragment()`、`.JSON()` 或 `.Stream()`，注册前先核对其消费者，避免把返回 `error` 的处理器挂到冲突的协议下。对照[统一消息解析](../../pkg/response/action.go)检查消息和状态，示例中的 DTO 和服务替换成实际模块的实现。
 
 例如收到 HTTP 422、`X-UI-Action: 1` 与 JSON 响应时，可按下面的结构检查字段与明细。
 

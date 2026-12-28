@@ -24,7 +24,7 @@ go test ./public/test/inventory/feature -run '^TestInventoryReasonStatusBatchPre
 
 ## 断言与夹具
 
-- [库存请求示例](http-and-writes.md#同一个库存动作的三个入口)区分 HTML、Action 和数据 JSON。HTML 断言实际结构，Action 检查 `X-UI-Action: 1`、状态码、code 与安全文案。错误要排除 SQLSTATE、表列名和内部原文。业务结果断言关联等式，独立回读回滚和并发后的状态。
+- [库存请求示例](http-and-writes.md#库存原因的读取与写入)区分 HTML、Action 和数据 JSON。HTML 断言实际结构，Action 检查 `X-UI-Action: 1`、状态码、code 与安全文案。错误要排除 SQLSTATE、表列名和内部原文。业务结果断言关联等式，独立回读回滚和并发后的状态。
 - [NewMigratedPGTestDB](../../public/test/support/migrated_db.go) 克隆已加载结构的隔离模板库。每个用例单独构造业务数据，不手写建表或重放种子。隔离 Redis、临时文件与可变全局状态。依赖共享替身的测试避免并行互相污染。
 - 纯逻辑可用 [cache.UseMemory](../../pkg/cache/memory.go)、[queue.UseMemory](../../pkg/queue/queue.go)、[mailer.NewMemorySender](../../pkg/mailer/mailer.go) 和 [clock.NewFake](../../pkg/clock/clock.go)。替身无法证明真实队列、事务与持久化语义。
 

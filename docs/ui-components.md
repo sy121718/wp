@@ -200,7 +200,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 - [只读时间区间块](../pkg/view/ui/templates/admin/partials/time_range.html) `timeRange` 把 `datetime-local` 字符串首个 `T` 换成空格，不转换时区。任一端为空时显示省略号，两端都为空时显示破折号。时间对象可按所需时区预先选择模板格式函数，日期输入用 `x-date-range`。
 - `x-badge` 用 `t` 时正文只放兜底文字。要嵌入图标或动态内容，在内部元素上单独取词。若业务条件和动作需要多层分支，分行写出或放在同一文件下方的具名块中。
-- 同一作用域内，多个入口检查相同路径和方法时，可用 `{{canEdit := canAccess("/api/mail/segment/save", "POST")}}` 保存结果，供按钮和表单复用。读取、保存、删除分别核对各自的路由权限，行级动作资格另看服务返回的字段。
+- 同一作用域内，多个入口检查相同路径和方法时，可用 `{{canEdit := canAccess("/admin/mail/segment/save", "POST")}}` 保存结果，供按钮和表单复用。读取、保存、删除分别核对各自的路由权限，行级动作资格另看服务返回的字段。
 - 抽屉按 GET 资源检查，另行判断保存权限。自定义按钮正文时省去 `label` 和 `icon-name`，用 `t:title` 指定与按钮不同的标题。
 - 操作表单按 POST 资源检查，拒绝时不执行正文。写入原生字段和按钮时不传 `params`、`class`、`label` 或 `icon-name`，把样式和图标放到按钮上。CSRF 与结果区由组件生成。在已有表单内不要再放 `x-action`，可用原生 `form` 属性关联表单外的操作。
 - `x-action` 的 `id` 或 `:id` 落在实际表单上。需要在表格外放表单时，给行内提交按钮加匹配的 `form` 或 `:form`，同时检查按钮和表单的权限。表单正文中写隐藏字段可以避免生成默认提交按钮。
@@ -303,8 +303,8 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 [表格骨架](../pkg/view/ui/templates/admin/partials/table_shell.html)把全选框放在首列，把行操作放在末列。两个开关默认关闭。表头插槽只写业务列。下面以联系人分群为例，假设列表位于批量删除表单中。只有编辑权限时，用户仍能打开抽屉，页面不显示勾选框。
 
 ```html
-{{canBulk := canAccess("/api/mail/segment/delete", "POST")}}
-{{canEdit := canAccess("/api/mail/segment/save", "POST")}}
+{{canBulk := canAccess("/admin/mail/segment/delete", "POST")}}
+{{canEdit := canAccess("/admin/mail/segment/save", "POST")}}
 <table x-table :selectable="canBulk" :actions="canEdit">
     <template x-slot="head">
         <th t="mailSegName">名称</th>

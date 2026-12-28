@@ -14,21 +14,21 @@
 
 | 工作台操作 | 后台权限目标 | 范围与结果 |
 | --- | --- | --- |
-| GET /inventory/warehouses | /api/inventory/warehouse/list | 仓库编码、状态、默认仓和参与销售标记，排除第三方配置 |
+| GET /inventory/warehouses | /admin/inventory/warehouses | 仓库编码、状态、默认仓和参与销售标记，排除第三方配置 |
 | GET /inventory/stocks | /api/inventory/stock/list | 按仓库和 SKU 查询实物、预留、可用数量，每页 30 项 |
 | GET /inventory/alerts | /api/inventory/stock/alert | 库存总数、缺货与低库存统计 |
 | POST /inventory/warehouses | /api/inventory/warehouse/create | 创建启用的自营可售仓，首仓自动设为默认仓 |
 | POST /inventory/warehouses/rename | 仓库列表及 /api/inventory/warehouse/update | 原名匹配才改名 |
 | POST /inventory/transfers | 仓库列表、库存列表及 /api/inventory/transfer/create | 单库存项、指定源仓与目标仓，核验可用量后提交待审批申请，不扣库存 |
 | GET /purchase/sources | /api/inventory/source/list | 来源编码、名称、类型与状态，每页 30 项，不交付联系方式或配置 |
-| GET /purchase | /api/inventory/purchase/list | 单号、状态、进度及草稿备注，每页 30 项 |
+| GET /purchase | /admin/inventory/purchases | 单号、状态、进度及草稿备注，每页 30 项 |
 | POST /purchase/drafts | 来源列表、仓库列表及 /api/inventory/purchase/create | 指定来源、仓库、单号、单 SKU、数量、十进制单价和三字母币种，保存草稿，不下单或入库 |
 | POST /purchase/drafts/remark | 采购单列表及 /api/inventory/purchase/update | 核对原备注，只修改未冻结草稿 |
 | GET /discounts | /admin/discounts | 折扣条件、动作和启用状态，enabled 为 false 表示停用 |
 | POST /discounts/drafts | /admin/discounts/save | 新建不可叠加的停用折扣，减免 1 至 99 个百分点，可限首单 |
 | POST /discounts/drafts/rename | 折扣列表及 /admin/discounts/save | 按 ID 和原名修改停用规则名称 |
-| GET /mail/campaigns | /api/mail/campaign/list | 全局活动列表与发送计数，每页 20 项 |
-| GET /mail/options | /api/mail/account/list、/api/mail/template/list、/api/mail/segment/list | 可用营销账号、非系统模板、活跃分群的 ID 与名称，分别给总数，每类每页 20 项 |
+| GET /mail/campaigns | /admin/mail/campaigns | 全局活动列表与发送计数，每页 20 项 |
+| GET /mail/options | /api/mail/account/list、/admin/mail/templates、/admin/mail/segments | 可用营销账号、非系统模板、活跃分群的 ID 与名称，分别给总数，每类每页 20 项 |
 | POST /mail/drafts | 邮件候选项三项读取权限及 /api/mail/campaign/save | 核验账号、模板与指定分群后保存活动草稿，禁止发送或排期 |
 | POST /mail/drafts/subject | 活动列表及 /api/mail/campaign/save | 核对原主题，只改未排期且未启用 A/B 测试的草稿 |
 | GET /orders/metrics/daily | /admin/orders | 工程或订单来源站点的 UTC 逐日订单、成交数、净销售额 |

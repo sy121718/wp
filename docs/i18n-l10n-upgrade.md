@@ -380,7 +380,6 @@ go test ./public/test/page/feature -run 'TestLocalizedSlug' -count=1
 | `/admin/translations` | GET | `l10n:view` | HTML 整页 |
 | `/admin/translations/edit` | GET | `l10n:view` | HTML 整页 |
 | `/admin/translations/slots` | GET | `l10n:view` | HTML 片段 |
-| `/api/translations/list` | GET | `l10n:view` | JSON |
 | `/api/translations/export` | GET | `l10n:view` | JSON / CSV 下载 |
 | `/api/translations/save` | POST | `l10n:manage` | HTML 片段 |
 | `/api/translations/import` | POST | `l10n:manage` | HTML 片段 |

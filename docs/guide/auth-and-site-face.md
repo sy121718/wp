@@ -13,14 +13,18 @@
 
 ## 对照真实路由
 
-从[平台接线](../../internal/routers/platform.go)查 API 组上的会话、CSRF 和 Casbin，再看[库存路由](../../internal/module/inventory/inbound/http/inventory_router.go)。[库存请求示例](http-and-writes.md#同一个库存动作的三个入口)区分了这几个入口的响应。
+从[平台接线](../../internal/routers/platform.go)查 API 组上的会话、CSRF 和 Casbin，再看[库存路由](../../internal/module/inventory/inbound/http/inventory_router.go)。[库存请求示例](http-and-writes.md#库存原因的读取与写入)区分了这几个入口的响应。
 
 | 入口 | 守卫与授权目标 |
 |---|---|
+| GET `/admin/inventory/warehouses` | [mw.RouteAuthz()](../../pkg/middleware/authz_meta.go) 直接检查入口自身的 GET 权限 |
+| GET `/admin/inventory/settings` | PageAuthz 借用 GET `/admin/inventory/warehouses` |
 | GET `/admin/inventory/reasons` | [PageAuthz](../../pkg/middleware/page_authz.go) 检查 GET `/api/inventory/reason/list` |
-| GET `/admin/inventory/reasons/new` | PageAuthzAs 显式检查 POST `/api/inventory/reason/create`，能读列表不代表能打开抽屉 |
-| POST `/admin/inventory/reason/create` | [CasbinMiddlewareForPath](../../pkg/middleware/casbin.go) 在提交时独立检查同一 POST 目标 |
-| POST `/api/inventory/reason/create` | 沿用 API 组守卫，以真实路径与 POST 方法鉴权 |
+| GET `/admin/inventory/reasons/new` | PageAuthzAs 显式检查 POST `/admin/inventory/reason/create`，能读列表不代表能打开抽屉 |
+| POST `/admin/inventory/reason/create` | [CasbinMiddleware](../../pkg/middleware/casbin.go) 在提交时按实际路径独立检查 POST 权限 |
+| GET `/api/inventory/reason/list` | API 组按请求路径和 GET 方法鉴权 |
+
+单个入口按自身授权时用 `mw.RouteAuthz()`。它按含分组前缀的注册模式和方法登记授权目标，参数保留占位符。整组已用 Casbin 和授权元数据统一守卫时无需再逐条挂载。借用其他路径或方法的权限时显式指定目标。复合入口先挂主守卫，再按顺序挂附加守卫，各项都须通过。
 
 故障排查先查当前身份和工程范围，再查实际守卫、授权目标及角色策略。逐个撤销权限，对比入口显隐、打开抽屉与直接提交。401/403 按声明协议处理，局部失败不跳转或返回登录页。令牌调用还要核对 scope 与账号权限的交集。
 

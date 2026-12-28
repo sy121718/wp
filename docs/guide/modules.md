@@ -8,7 +8,7 @@
 
 1. 在[模块安装顺序](../../internal/routers/routes.go)找 `installModules`，从[交易域装配](../../internal/routers/install_commerce.go)看 `NewInventoryModule` 实际接收的 `InventoryDeps`。服务在构造时组合本模块 Model。
 2. 在[晚接与挂载](../../internal/routers/install_wiring.go)看 `linkModules` 与 `setupModules`。只有构造时尚不可用的端口才需要晚接。开放 API 网关先建组，模块 Setup 注册路由，最后收集发现信息。[后台任务](../../internal/routers/background_tasks.go)由组合根管理生命周期。
-3. 对照[请求与出口](http-and-writes.md)和[资源与授权](auth-and-site-face.md)核对消费者。库存原因的列表、新建抽屉、后台保存和数据接口各有入口。控制器按子域组织，无须为同一动作的每种出口建立独立 Handle。
+3. 对照[请求与出口](http-and-writes.md)和[资源与授权](auth-and-site-face.md)核对消费者。库存原因提供列表页、带筛选的 JSON 查询、新建抽屉和表单提交。控制器按子域组织，无须为同一动作的每种出口建立独立 Handle。
 4. 模板要按名字反查 URL 时，用路由实际声明的 `.Name(...)`，如 `route("admin.inventory.reasons")`。名字不得重复，路径参数和查询参数的编码见[命名路由测试](../../pkg/web/named_route_test.go)。模板也可以直接声明路径，例见[新建原因抽屉](../../internal/templates/admin/inventory/drawers/inventory_reason_new.html)。
 
 ## 跨模块契约

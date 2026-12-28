@@ -1,31 +1,31 @@
 # 后台 JSON 与页面入口盘点
 
-基线为 `55120c489`，结果取自相同装配条件下的路由导出。按方法和路径匹配鉴权目标，按已注册协议判断消费者类型。同一个授权目标只能说明这些请求依赖同一项权限，不能证明服务、输入和返回值等价。
+本轮逐项核对了 [125 个共享授权的 JSON 入口](ssr-route-inventory.md)。退役 54 个，保留 71 个。旧盘点列为单个界面入口的 39 个目标中，退役 21 个，保留 18 个。按请求方法和路径区分授权，按注册协议区分响应。
 
-| 实际协议 | 基线 | 收缩后 |
-|---|---:|---:|
-| JSON | 444 | 429 |
-| 整页 / HTML 片段 / Action / 流 | 227 / 344 / 260 / 16 | 不变 |
-| 全部注册路由 | 1291 | 1276 |
-| 其中也被界面入口作为授权目标的 JSON 路由 | 140 | 125 |
+| 实际协议 | 首轮前 `55120c489` | 首轮后 | 本轮后 |
+|---|---:|---:|---:|
+| JSON | 444 | 429 | 375 |
+| 整页 / HTML 片段 / Action / 流 | 227 / 344 / 260 / 16 | 不变 | 不变 |
+| 所有注册路由 | 1291 | 1276 | 1222 |
+| 其中也被界面入口作为主授权目标的 JSON 路由 | 140 | 125 | 71 |
 
-## 本次决定
+## 退役依据
 
-- [管理员模块](../internal/module/admin/inbound/http/admin_router.go)退役管理员、角色、数据规则各自的列表和增改删 JSON 入口，以及资源的三个 JSON 写入口。对应界面本来就有页面或表单，路径在模板中用于鉴权，未发现独立仓内数据请求。账户编辑旧路径使用 edit，页面提交使用 update。[已有库授权迁移](admin-authorization-upgrade.md)保留既有授权关系。无法从仓库证明站外没有私接调用，部署前需核对目标环境访问记录。
-- 保留独立详情、资源树及角色、菜单授权读取。树结构与分页列表不同，详情权限不合并到编辑，保存授权的公共 HTML 片段也不能按 URL 前缀判为 JSON。登录、登出、个人资料另有 [CLI 契约](../cmd/wp/openapi.go)。
-- 同一接收者只维护一份相同实现。基线[处理器门禁](../public/test/architecture/controller_duplication_test.go)找到 13 处重复方法，按签名与方法体核对。不同协议可以绑定同一方法，例如[翻译列表](../internal/module/l10n/inbound/http/translations_handle.go)。保留每条路由自己的命名、守卫和模板。不同接收者、输入编码、业务语义和响应形状需要单独判断。
+- 沿真实请求检查模板、浏览器脚本、导入工具、命令和动态地址。对比绑定参数、所有者范围、业务调用和返回数据。仅有授权引用且已有相同业务动作的入口，授权移到实际页面、抽屉或提交地址。查询、修改和事件读取仍然各自校验。
+- 用户界面只调用表单，仍可能需要保留独立数据能力。例如[媒体](../internal/module/media/inbound/http/media_handle.go)支持批量删除和局部修改，[站点](../internal/module/project/inbound/http/site_handle.go)能直接接收自定义外观。另有[编辑器](../internal/templates/src/js/editor-app/host.ts)和[站点导入工具](../scripts/wp-import/ipi_site.py)实际请求的 JSON 接口。
+- 首轮[管理员授权迁移](admin-authorization-upgrade.md)覆盖 15 个目标。本轮[授权迁移](ssr-authorization-upgrade.md)包括管理员角色和菜单分配抽屉、域名解绑等。旧 DELETE 到新 POST 同时迁移方法与路径。仓库无法覆盖站外私接调用，部署前还需核对访问记录。
 
-## 125 个共享目标的复核顺序
+## 分组与授权依赖
 
-下表按从上到下的顺序分组，每个目标只计一次。完整逐项清单由下方命令生成。其余 304 个 JSON 入口未见与界面共享同一主授权目标，其中包括独立开放接口、访客入口和编辑器接口。仍有可能存在按不同权限实现的相近操作。
+旧脚本依次识别代调、引用、动态路径、多界面和单界面，命中后即归组。下表沿用该口径以便跟踪原 39 项。完整装配还要计入 OpenAPI 的 ActingAs。125 个目标中有 42 个被代调依赖，其中 11 个随本轮迁移授权，开放接口继续保留。附加鉴权与主授权分列，不能把代调或权限检查当成数据请求。
 
-| 范围 | 数量 | 保留依据与待核实点 |
-|---|---:|---|
-| 有开放接口代调 | 13 | 库存、采购、邮件等目标由开放接口代调。先核对令牌范围、角色策略与全部代调依赖，不能单凭后台没有发请求就移除权限。 |
-| 另有引用线索 | 30 | [媒体选择器](../internal/templates/src/js/editor-app/methods/media.ts)、[邮件模板保存](../internal/templates/src/js/template/index.ts)、[站点导入](../scripts/wp-import/ipi_site.py)有实际数据调用。此组也含 Go 权限判定和工具文本，需逐个确认是否真正发请求。 |
-| 动态路径 | 7 | 站点及域名路径包含变量。逐项核对 ID、域名归属、动态 URL 和 DELETE 与 POST 的差异。 |
-| 多个界面入口 | 36 | 如库存原因的列表之外还有弹窗、单条提交和批量状态变更。[表单](../internal/module/inventory/inbound/http/inventory_reason_handle.go)与 [JSON](../internal/module/inventory/inbound/http/inventory_handle.go)使用不同请求结构。先分离授权复用与真正相同的业务动作。 |
-| 单个界面入口 | 39 | 适合优先复核。检查[媒体](../internal/module/media/inbound/http/media_handle.go)删除的多 ID 与单条表单、更新字段范围，以及[邮件](../internal/module/mail/inbound/http/mail_handle.go)默认账号的查询参数、自动化状态的结构化输入。尚无足够证据批量退役。 |
+| 旧分组 | 复核数 | 退役 | 保留 |
+|---|---:|---:|---:|
+| 单个界面入口 | 39 | 21 | 18 |
+| 多个界面入口 | 36 | 20 | 16 |
+| 动态路径 | 7 | 6 | 1 |
+| 另有引用线索 | 30 | 2 | 28 |
+| 代调依赖 | 13 | 5 | 8 |
 
 ## 复查
 
@@ -38,4 +38,4 @@ WP_AUDIT_NO_SEED=1 WP_DUMP_ROUTES=1 go test ./internal/routers -run '^TestDumpRo
 python3 scripts/audit-ssr-routes.py "$audit_dir/routes.log" --shared > "$audit_dir/shared.tsv"
 ```
 
-[盘点脚本](../scripts/audit-ssr-routes.py)去掉 `--shared` 可输出全部 JSON 路由和处理器。按 AUTHZ 与 RESOURCE 的目标方法和路径连接页面、片段及 Action，另列 DELEGATE。检索仓内应用、公共包、浏览器扩展、命令与脚本中的路径和命名路由字面量，剔除路由注册文件、打包资产和常见测试文件。模板内 canAccess、x-can 单列为授权线索。源码命中不区分同路径的所有请求方法，动态组装、附加守卫和外部客户端可能漏检。变更前再沿调用与策略核实，变更后运行 [权限对账](../scripts/check-permission-gaps.sh) 与[真实注册测试](../internal/module/admin/inbound/http/ssr_routes_test.go)。
+[盘点脚本](../scripts/audit-ssr-routes.py)去掉 `--shared` 可列出所有 JSON 处理器。AUTHZ 和 RESOURCE 对应主授权，DELEGATE 和 ACTING_AS 对应代调，ADDITIONAL 对应附加检查。路径命中仅供追踪，动态拼接和同路径不同方法须回到源码确认。复查时运行[权限对账](../scripts/check-permission-gaps.sh)、[实际注册与多重授权测试](../internal/routers/routes_audit_test.go)和[迁移回归](../public/test/feature/ssr_grants_test.go)。

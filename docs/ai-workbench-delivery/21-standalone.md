@@ -51,7 +51,7 @@
 | 导入、删除本人或工程文档 | 分别为 `kb:write`、`kb:delete`，对应 `POST /admin/knowledge/documents/save` 和 `POST /admin/knowledge/documents/delete` |
 | 发布、撤下平台文档 | 同时需要 `kb:read` 和 `kb:platform`。后者的授权目标为 `POST /admin/knowledge/platform/save`，撤下接口 `POST /admin/knowledge/platform/delete` 使用相同组合。默认种子仅为角色 1 添加该管理权限 |
 | 查看、试跑和管理技能 | `ai:skill_read`、`ai:skill_run`、`ai:skill_manage`。预览、安装和恢复还要核验读取权限 |
-| 使用工程与站点 | 另需 `GET /api/project/list` 和相应工程归属。选择站点还需 `GET /api/sites/list` 和站点归属 |
+| 使用工程与站点 | 另需 `GET /api/project/list` 和相应工程归属。选择站点还需 `GET /admin/sites` 和站点归属 |
 
 ## 复验
 
