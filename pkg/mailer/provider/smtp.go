@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/smtp"
 	"net/textproto"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -249,8 +250,19 @@ func sanitizeSMTPError(err error, secret string) error {
 }
 
 func (s *SMTPSender) stageError(ctx context.Context, err error) *Error {
-	if ctx != nil && ctx.Err() != nil {
-		return &Error{Kind: KindTemporary, Provider: "smtp", Message: "SMTP 会话已取消", Err: ctx.Err()}
+	if ctx != nil {
+		cause := ctx.Err()
+		// 连接和会话共用截止时间，SetDeadline 可能先于上下文定时器唤醒读写。
+		// 仅归并该截止错误和取消导致的关连接，保留独立的网络错误与 SMTP 应答。
+		timedOut := errors.Is(err, os.ErrDeadlineExceeded)
+		if timedOut && cause == nil {
+			if deadline, ok := ctx.Deadline(); ok && !time.Now().Before(deadline) {
+				cause = context.DeadlineExceeded
+			}
+		}
+		if cause != nil && (timedOut || errors.Is(err, net.ErrClosed) || errors.Is(err, cause)) {
+			return &Error{Kind: KindTemporary, Provider: "smtp", Message: "SMTP 会话已取消", Err: cause}
+		}
 	}
 	out := AsError("smtp", err)
 	if out == nil {

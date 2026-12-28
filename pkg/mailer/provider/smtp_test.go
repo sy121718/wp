@@ -5,8 +5,10 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/textproto"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -181,6 +183,44 @@ func TestBuildMIMEWritesCustomHeaders(t *testing.T) {
 	for _, want := range []string{"List-Unsubscribe: <https://site/_t/u/tok>", "List-Unsubscribe-Post: List-Unsubscribe=One-Click", "X-Custom: v1"} {
 		if !strings.Contains(raw, want) {
 			t.Fatalf("MIME 缺少头 %q：\n%s", want, raw)
+		}
+	}
+}
+
+// 模拟连接的定时器已触发、会话的取消回调尚未执行，不依赖调度时序。
+type smtpPendingDeadline struct {
+	context.Context
+	at time.Time
+}
+
+func (c smtpPendingDeadline) Deadline() (time.Time, bool) { return c.at, true }
+
+func TestSMTPStageErrorDeadlineRace(t *testing.T) {
+	sender := &SMTPSender{}
+	now := time.Now()
+	due := smtpPendingDeadline{context.Background(), now.Add(-time.Minute)}
+	early := smtpPendingDeadline{context.Background(), now.Add(time.Hour)}
+	timeout := &net.OpError{Op: "read", Net: "tcp", Err: os.ErrDeadlineExceeded}
+	got := sender.stageError(due, timeout)
+	if !errors.Is(got, context.DeadlineExceeded) || got.Kind != KindTemporary || got.Code != "" {
+		t.Fatalf("会话到期应返回无 SMTP 应答码的截止错误，实际 %v", got)
+	}
+	if got = sender.stageError(early, timeout); !errors.Is(got, timeout) || errors.Is(got, context.DeadlineExceeded) {
+		t.Fatalf("提前发生的网络超时应保留原始错误，实际 %v", got)
+	}
+	canceled, stop := context.WithCancel(context.Background())
+	stop()
+	if got = sender.stageError(canceled, net.ErrClosed); !errors.Is(got, context.Canceled) {
+		t.Fatalf("主动取消关闭连接应保留取消原因，实际 %v", got)
+	}
+	expired, cancel := context.WithDeadline(context.Background(), due.at)
+	defer cancel()
+	for _, ctx := range []context.Context{due, expired} {
+		if got = sender.stageError(ctx, io.EOF); !errors.Is(got, io.EOF) || got.Code != "" {
+			t.Fatalf("连接中断不能推断投递结果，实际 %v", got)
+		}
+		if got = sender.stageError(ctx, &textproto.Error{Code: 550, Msg: "rejected"}); got.Kind != KindPermanent || got.Code != "550" {
+			t.Fatalf("明确拒收不能被会话超时掩盖，实际 %v", got)
 		}
 	}
 }
