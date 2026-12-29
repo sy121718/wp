@@ -944,10 +944,10 @@ func TestMultiStorefrontFreshInstallE2E(t *testing.T) {
 			if (!cb) return 'missing-cb';
 			cb.checked = %v;
 			cb.dispatchEvent(new Event('change', { bubbles: true }));
-			const res = document.querySelector('#product-edit-result');
-			if (res) res.innerHTML = '';
-			const btn = document.querySelector('button[form="product-edit-main"][type="submit"], #product-edit-main button[type="submit"]');
-			if (!btn) return 'missing-btn';
+			const form = document.querySelector('#product-edit-main');
+			const btn = document.querySelector('button[form="product-edit-main"][type="submit"]');
+			if (!form || !btn || btn.form !== form || btn.disabled) return 'missing-save';
+			form.addEventListener('write:success', () => { form.dataset.testSaved = '1'; }, {once: true});
 			btn.click();
 			return 'ok';
 		})()`, targetSiteID, wantChecked)
@@ -955,14 +955,11 @@ func TestMultiStorefrontFreshInstallE2E(t *testing.T) {
 		if eerr != nil || res != "ok" {
 			t.Fatalf("浏览器切换投放并保存失败: res=%q err=%v", res, eerr)
 		}
-		deadline := time.Now().Add(8 * time.Second)
-		for time.Now().Before(deadline) {
-			txt, _ := chromedp.Run(runCtx, chromedp.Evaluate[string](`(document.querySelector('#product-edit-result')?.textContent || '').trim()`))
-			if txt != "" {
-				break
-			}
-			time.Sleep(150 * time.Millisecond)
+		// 保存成功只发回执，结果区保持为空。表单内部还有独立的“转为画布”按钮。
+		if _, err := chromedp.Run(runCtx, chromedp.Poll[bool](`document.querySelector('#product-edit-main')?.dataset.testSaved === '1'`)); err != nil {
+			t.Fatalf("商品主表单未收到保存成功回执: %v", err)
 		}
+		assertTelemetryClean("/api/product/update")
 		openProduct()
 		gotChecked, cerr := chromedp.Run(runCtx, chromedp.Evaluate[[]string](`Array.from(document.querySelectorAll('input[name="targetSiteIds"]:checked')).map(el => el.value)`))
 		if cerr != nil {
