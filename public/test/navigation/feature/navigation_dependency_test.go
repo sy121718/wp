@@ -10,13 +10,10 @@ import (
 
 	artifactservice "go_wp/internal/module/artifact/service"
 	blockservice "go_wp/internal/module/block/service"
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationservice "go_wp/internal/module/navigation/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
-	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
@@ -26,8 +23,8 @@ import (
 	"gorm.io/gorm"
 )
 
-func newNavDependencyEnv(t *testing.T) (db *gorm.DB, pages pagecontract.PageService,
-	navSvc navigationcontract.NavigationService, projects projectcontract.ProjectService, projectID string) {
+func newNavDependencyEnv(t *testing.T) (db *gorm.DB, pages *pageservice.Service,
+	navSvc *navigationservice.Service, projects *projectservice.Service, projectID string) {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db = support.NewMigratedPGTestDB(t)
@@ -59,7 +56,7 @@ func defaultNavSiteID(t *testing.T, db *gorm.DB, projectID string) string {
 	return site.ID
 }
 
-func createNavPage(t *testing.T, db *gorm.DB, svc pagecontract.PageService, projectID, kind, path, doc string) string {
+func createNavPage(t *testing.T, db *gorm.DB, svc *pageservice.Service, projectID, kind, path, doc string) string {
 	t.Helper()
 	created, err := svc.Create(context.Background(), &pagedto.CreateReq{
 		ProjectID: projectID, SiteID: defaultNavSiteID(t, db, projectID), Kind: kind, ContentTargetType: "none",
@@ -71,7 +68,7 @@ func createNavPage(t *testing.T, db *gorm.DB, svc pagecontract.PageService, proj
 	return created.ID
 }
 
-func buildNavPage(t *testing.T, svc pagecontract.PageService, pageID string) string {
+func buildNavPage(t *testing.T, svc *pageservice.Service, pageID string) string {
 	t.Helper()
 	built, err := svc.Build(context.Background(), &pagedto.BuildReq{ID: pageID})
 	if err != nil {

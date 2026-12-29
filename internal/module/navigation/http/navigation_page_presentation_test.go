@@ -3,11 +3,12 @@ package navigationhttp
 import (
 	"context"
 	"errors"
-	gsessions "github.com/gorilla/sessions"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	gsessions "github.com/gorilla/sessions"
 
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
@@ -24,7 +25,6 @@ import (
 )
 
 type pagePresentationNavigationStub struct {
-	navigationcontract.NavigationService
 	treeSite    string
 	sourceCalls int
 	sourceSite  string
@@ -45,7 +45,7 @@ func (s *pagePresentationNavigationStub) SourceGroups(_ context.Context, _, site
 
 type pagePresentationProjectStub struct {
 	projectcontract.SiteReader
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	listErr error
 	siteErr error
 }
@@ -115,7 +115,7 @@ func TestNavigationsPageRowPresentationComesFromTemplate(t *testing.T) {
 }
 
 func newNavigationsPageTestRouter(t *testing.T,
-	nav navigationcontract.NavigationService, projects projectcontract.ProjectService) *web.Router {
+	nav *pagePresentationNavigationStub, projects projectcontract.ProjectReader) *web.Router {
 	t.Helper()
 	router := web.New(nil)
 	pageview.InstallOnRouter(router)
@@ -156,7 +156,7 @@ func newNavigationsPageTestRouter(t *testing.T,
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	h := NewPageHandle(nav, projects, projects.(projectcontract.SiteReader), nil)
+	h := &Handle{treeBySite: nav.TreeBySite, sourceGroups: nav.SourceGroups, projects: projects, sites: projects.(projectcontract.SiteReader)}
 	router.Group("").GET("/admin/navigations", h.NavigationsPage)
 	router.Group("").GET("/admin/navigations/new", h.NavigationNewPage)
 	if err := router.Group("/admin/navigations").BindViews(); err != nil {
@@ -165,7 +165,7 @@ func newNavigationsPageTestRouter(t *testing.T,
 	return router
 }
 
-func renderNavigationsPageBody(t *testing.T, nav navigationcontract.NavigationService) string {
+func renderNavigationsPageBody(t *testing.T, nav *pagePresentationNavigationStub) string {
 	t.Helper()
 	router := newNavigationsPageTestRouter(t, nav, &pagePresentationProjectStub{})
 	rec := httptest.NewRecorder()

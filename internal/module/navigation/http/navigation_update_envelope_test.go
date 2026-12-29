@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
@@ -23,7 +22,6 @@ import (
 //   /api/navigation/move          表单（上移 / 下移）
 
 type envelopeNavigationStub struct {
-	navigationcontract.NavigationService
 	updateCalls []*navigationdto.UpdateReq
 	moveCalls   []*navigationdto.SwapMoveReq
 }
@@ -38,7 +36,7 @@ func (s *envelopeNavigationStub) SwapMove(_ context.Context, req *navigationdto.
 	return &navigationdto.SwapMoveResp{Moved: true}, nil
 }
 
-func newEnvelopeRouter(t *testing.T, svc navigationcontract.NavigationService) *web.Router {
+func newEnvelopeRouter(t *testing.T, svc *envelopeNavigationStub) *web.Router {
 	t.Helper()
 	router := web.New(nil)
 	pageview.InstallOnRouter(router)
@@ -46,7 +44,7 @@ func newEnvelopeRouter(t *testing.T, svc navigationcontract.NavigationService) *
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	h := NewHandle(svc)
+	h := &Handle{update: svc.Update, swapMove: svc.SwapMove}
 	router.POST("/api/navigation/update", h.Update)
 	router.POST("/api/navigation/move", h.Move)
 	return router

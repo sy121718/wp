@@ -105,7 +105,7 @@ func (m *NavigationModule) Setup() {
 	setupNavigationPages(p.AdminPages, m.Service, m.projects, m.sites, m.blocks, m.l10n)
 }
 
-func setupNavigationOpenAPI(api *web.Router, svc navigationcontract.NavigationService) {
+func setupNavigationOpenAPI(api *web.Router, svc navigationOpenAPIStore) {
 	if api == nil || svc == nil {
 		return
 	}
@@ -118,7 +118,7 @@ func setupNavigationOpenAPI(api *web.Router, svc navigationcontract.NavigationSe
 // setupNavigationAPI 挂导航 API 端点；它只由 Setup 调用。
 //
 // 一个端点一种确定协议：普通界面是标准表单。
-func setupNavigationAPI(api *web.Router, svc navigationcontract.NavigationService) {
+func setupNavigationAPI(api *web.Router, svc *navigationservice.Service) {
 	if api == nil || svc == nil {
 		return
 	}
@@ -135,7 +135,7 @@ func setupNavigationAPI(api *web.Router, svc navigationcontract.NavigationServic
 }
 
 // setupNavigationPages 挂导航后台页面组；它只由 Setup 调用。
-func setupNavigationPages(adminPages *web.Router, navigations navigationcontract.NavigationService,
+func setupNavigationPages(adminPages *web.Router, navigations *navigationservice.Service,
 	projects projectcontract.ProjectLister, sites projectcontract.SiteReader, blocks blockcontract.BlockService,
 	l10nEditor l10ncontract.EditReader) {
 	if adminPages == nil {

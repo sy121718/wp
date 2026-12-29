@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationservice "go_wp/internal/module/navigation/service"
@@ -28,7 +27,6 @@ import (
 // 控制器不先 Normalize：否则「混合空 ID」会在到达业务规则前被静默丢掉。
 
 type navigationAddSourceStub struct {
-	navigationcontract.NavigationService
 	calls   []*navigationdto.AddSourceReq
 	addErr  error
 	addDone int
@@ -42,7 +40,7 @@ func (s *navigationAddSourceStub) AddSources(_ context.Context, req *navigationd
 	return s.addDone, nil
 }
 
-func newNavigationAddSourceRouter(t *testing.T, svc navigationcontract.NavigationService) *web.Router {
+func newNavigationAddSourceRouter(t *testing.T, svc *navigationAddSourceStub) *web.Router {
 	t.Helper()
 	engine := web.New(nil)
 	pageview.InstallOnRouter(engine)
@@ -50,7 +48,7 @@ func newNavigationAddSourceRouter(t *testing.T, svc navigationcontract.Navigatio
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.POST("/api/navigation/sources", NewHandle(svc).CreateFromSource)
+	engine.POST("/api/navigation/sources", (&Handle{addSources: svc.AddSources}).CreateFromSource)
 	return engine
 }
 

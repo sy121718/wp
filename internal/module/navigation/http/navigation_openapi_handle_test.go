@@ -2,12 +2,12 @@ package navigationhttp
 
 import (
 	"context"
+	navigationservice "go_wp/internal/module/navigation/service"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
@@ -24,7 +24,7 @@ func (v navOpenAPIVerifier) RoutePerms(path, method string) []string {
 }
 
 type navOpenAPIStub struct {
-	navigationcontract.NavigationService
+	*navigationservice.Service
 	createCalls int
 }
 

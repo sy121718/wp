@@ -32,7 +32,7 @@ type navWritePortFixture struct {
 	InstancesSvc *presentationservice.Service
 }
 
-func navWritePortsFor(db *gorm.DB, projects projectcontract.ProjectService) navWritePortFixture {
+func navWritePortsFor(db *gorm.DB, projects projectcontract.ProjectReader) navWritePortFixture {
 	sites := projectservice.NewSiteService(db, nil)
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
@@ -55,7 +55,7 @@ func navWritePortsFor(db *gorm.DB, projects projectcontract.ProjectService) navW
 }
 
 func attachNavWritePorts(t *testing.T, svc *navigationservice.Service,
-	db *gorm.DB, projects projectcontract.ProjectService) navWritePortFixture {
+	db *gorm.DB, projects projectcontract.ProjectReader) navWritePortFixture {
 	t.Helper()
 	if svc == nil {
 		t.Fatal("attachNavWritePorts 需要真实导航服务")

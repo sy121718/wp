@@ -10,10 +10,8 @@ import (
 	artifactservice "go_wp/internal/module/artifact/service"
 	blockdto "go_wp/internal/module/block/dto"
 	blockservice "go_wp/internal/module/block/service"
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationservice "go_wp/internal/module/navigation/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	pageservice "go_wp/internal/module/page/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
@@ -23,8 +21,8 @@ import (
 	"gorm.io/gorm"
 )
 
-func newNavPanelEnv(t *testing.T) (db *gorm.DB, pages pagecontract.PageService,
-	navSvc navigationcontract.NavigationService, blocks *blockservice.Service, projectID string) {
+func newNavPanelEnv(t *testing.T) (db *gorm.DB, pages *pageservice.Service,
+	navSvc *navigationservice.Service, blocks *blockservice.Service, projectID string) {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db = support.NewMigratedPGTestDB(t)

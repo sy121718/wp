@@ -1,9 +1,9 @@
 package navigationhttp
 
 import (
+	"context"
 	"fmt"
 
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	"go_wp/pkg/binding"
 	mw "go_wp/pkg/middleware"
@@ -11,8 +11,13 @@ import (
 	"go_wp/pkg/web"
 )
 
+type navigationOpenAPIStore interface {
+	Create(ctx context.Context, req *navigationdto.CreateReq) (res *navigationdto.NavigationResp, err error)
+	List(ctx context.Context, req *navigationdto.ListReq) (list []*navigationdto.NavigationResp, err error)
+}
+
 type navigationOpenAPIHandle struct {
-	svc navigationcontract.NavigationService
+	svc navigationOpenAPIStore
 }
 
 func (h *navigationOpenAPIHandle) ListNavigations(c *web.Ctx) (any, error) {

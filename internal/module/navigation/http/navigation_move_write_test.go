@@ -13,7 +13,6 @@ import (
 	"strings"
 	"testing"
 
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	"go_wp/internal/templates"
@@ -25,7 +24,6 @@ import (
 )
 
 type moveWriteNavigationStub struct {
-	navigationcontract.NavigationService
 	calls       []*navigationdto.SwapMoveReq
 	updateCalls []*navigationdto.UpdateReq
 	resp        *navigationdto.SwapMoveResp
@@ -55,14 +53,14 @@ func initMoveWriteLogger(t *testing.T) {
 	}
 }
 
-func newMoveWriteRouter(svc navigationcontract.NavigationService) *web.Router {
+func newMoveWriteRouter(svc *moveWriteNavigationStub) *web.Router {
 	router := web.New(nil)
 	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../templates", true))
 	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.POST("/api/navigation/move", NewHandle(svc).Move)
+	router.POST("/api/navigation/move", (&Handle{swapMove: svc.SwapMove, update: svc.Update}).Move)
 	return router
 }
 

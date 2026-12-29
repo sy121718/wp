@@ -2,10 +2,8 @@ package navigationhttp_test
 
 import (
 	"context"
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationhttp "go_wp/internal/module/navigation/http"
-	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
@@ -18,7 +16,6 @@ import (
 )
 
 type editPermissionNavigation struct {
-	navigationcontract.NavigationService
 	getCalls int
 }
 
@@ -44,7 +41,7 @@ func TestNavigationEditUsesPostUpdatePermission(t *testing.T) {
 	svc := &editPermissionNavigation{}
 	r := web.New(templates.NewJetHTMLRender("../../../templates", true))
 	pages := r.Group("/admin", func(c *web.Ctx) { c.Set("user_id", int64(987654321)) })
-	handle := navigationhttp.NewPageHandle(svc, projectcontract.ProjectService(nil), nil, nil)
+	handle := navigationhttp.NewEditTestHandle(svc.Get)
 	pages.GET("/navigations/edit",
 		mw.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
 		handle.NavigationEditPage)

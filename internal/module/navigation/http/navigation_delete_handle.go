@@ -17,5 +17,5 @@ func (h *Handle) DeleteBulk(c *web.Ctx) error {
 		return err
 	}
 
-	return h.svc.BulkDelete(c.Context(), &navigationdto.BulkDeleteReq{IDs: form.IDs})
+	return h.bulkDelete(c.Context(), &navigationdto.BulkDeleteReq{IDs: form.IDs})
 }

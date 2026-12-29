@@ -14,7 +14,6 @@ import (
 
 	"gorm.io/gorm"
 
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationservice "go_wp/internal/module/navigation/service"
@@ -39,7 +38,7 @@ func assertDispatchDelta(t *testing.T, env *navSwapEnv, base navDispatchBase, wa
 
 type navSwapEnv struct {
 	DB        *gorm.DB
-	Nav       navigationcontract.NavigationService
+	Nav       *navigationservice.Service
 	ProjectID string
 	Counter   *navStaleCounter
 }
@@ -52,16 +51,10 @@ func newNavSwapEnv(t *testing.T) *navSwapEnv {
 	return &navSwapEnv{DB: db, Nav: navSvc, ProjectID: projectID, Counter: counter}
 }
 
-func navSwapAttachCounter(t *testing.T, svc navigationcontract.NavigationService,
+func navSwapAttachCounter(t *testing.T, svc *navigationservice.Service,
 	ports navWritePortFixture, counter *navStaleCounter) {
 	t.Helper()
-	setter, ok := svc.(interface {
-		Link(navigationservice.NavigationLinkDeps)
-	})
-	if !ok {
-		t.Fatalf("NavSvc 未暴露 Link：端口注入点变了，本用例失去计数能力")
-	}
-	setter.Link(navigationservice.NavigationLinkDeps{WritePorts: navStaleCountDeps(ports, counter)})
+	svc.Link(navigationservice.NavigationLinkDeps{WritePorts: navStaleCountDeps(ports, counter)})
 }
 
 type navSwapRowState struct {
@@ -129,7 +122,7 @@ func flatSiblings(nodes []*navigationdto.NavigationNode, parentID *string) []*na
 	return nil
 }
 
-func siblingsOfSvc(t *testing.T, svc navigationcontract.NavigationService, id string) []*navigationdto.NavigationNode {
+func siblingsOfSvc(t *testing.T, svc *navigationservice.Service, id string) []*navigationdto.NavigationNode {
 	t.Helper()
 	item, err := svc.Get(context.Background(), &navigationdto.GetReq{ID: id})
 	if err != nil {
@@ -146,7 +139,7 @@ func siblingsOfSvc(t *testing.T, svc navigationcontract.NavigationService, id st
 	return siblings
 }
 
-func dirAwayFromEdgeSvc(t *testing.T, svc navigationcontract.NavigationService, id string) string {
+func dirAwayFromEdgeSvc(t *testing.T, svc *navigationservice.Service, id string) string {
 	t.Helper()
 	siblings := siblingsOfSvc(t, svc, id)
 	for i, n := range siblings {
@@ -161,7 +154,7 @@ func dirAwayFromEdgeSvc(t *testing.T, svc navigationcontract.NavigationService, 
 	return ""
 }
 
-func edgeSiblingIDSvc(t *testing.T, svc navigationcontract.NavigationService, id, dir string) string {
+func edgeSiblingIDSvc(t *testing.T, svc *navigationservice.Service, id, dir string) string {
 	t.Helper()
 	siblings := siblingsOfSvc(t, svc, id)
 	if dir == "up" {

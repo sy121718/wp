@@ -1,12 +1,14 @@
 package navigationhttp
 
 import (
+	"context"
 	"errors"
 	"go_wp/internal/middleware/builtin"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
+	navigationservice "go_wp/internal/module/navigation/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
@@ -17,7 +19,16 @@ import (
 )
 
 type Handle struct {
-	svc navigationcontract.NavigationService
+	addSources   func(ctx context.Context, req *navigationdto.AddSourceReq) (added int, err error)
+	bulkDelete   func(ctx context.Context, req *navigationdto.BulkDeleteReq) error
+	create       func(ctx context.Context, req *navigationdto.CreateReq) (res *navigationdto.NavigationResp, err error)
+	delete       func(ctx context.Context, req *navigationdto.DeleteReq) (err error)
+	get          func(ctx context.Context, req *navigationdto.GetReq) (res *navigationdto.NavigationResp, err error)
+	list         func(ctx context.Context, req *navigationdto.ListReq) (list []*navigationdto.NavigationResp, err error)
+	sourceGroups func(ctx context.Context, projectID, siteID string) (groups []navigationcontract.SourceGroup, err error)
+	swapMove     func(ctx context.Context, req *navigationdto.SwapMoveReq) (res *navigationdto.SwapMoveResp, err error)
+	treeBySite   func(ctx context.Context, projectID, siteID, kind string) (nodes []*navigationdto.NavigationNode, err error)
+	update       func(ctx context.Context, req *navigationdto.UpdateReq) (res *navigationdto.NavigationResp, err error)
 
 	// 后台页面用：工程筛选、站点筛选、区块面板读口与编辑页的语种/槽位读口。
 	projects projectcontract.ProjectLister
@@ -26,13 +37,26 @@ type Handle struct {
 	l10n     l10ncontract.EditReader
 }
 
-func NewHandle(svc navigationcontract.NavigationService) *Handle {
-	return &Handle{svc: svc}
+func NewHandle(svc *navigationservice.Service) *Handle {
+	return &Handle{
+		addSources:   svc.AddSources,
+		bulkDelete:   svc.BulkDelete,
+		create:       svc.Create,
+		delete:       svc.Delete,
+		get:          svc.Get,
+		list:         svc.List,
+		sourceGroups: svc.SourceGroups,
+		swapMove:     svc.SwapMove,
+		treeBySite:   svc.TreeBySite,
+		update:       svc.Update,
+	}
 }
 
 // NewPageHandle 页面选择工程与站点后再取菜单和来源候选。
-func NewPageHandle(svc navigationcontract.NavigationService, projects projectcontract.ProjectLister, sites projectcontract.SiteReader, blocks BlockPanelPort) *Handle {
-	return &Handle{svc: svc, projects: projects, sites: sites, blocks: blocks}
+func NewPageHandle(svc *navigationservice.Service, projects projectcontract.ProjectLister, sites projectcontract.SiteReader, blocks BlockPanelPort) *Handle {
+	h := NewHandle(svc)
+	h.projects, h.sites, h.blocks = projects, sites, blocks
+	return h
 }
 
 func (h *Handle) Create(c *web.Ctx) error {
@@ -42,7 +66,7 @@ func (h *Handle) Create(c *web.Ctx) error {
 		return err
 	}
 
-	_, err = h.svc.Create(c.Context(), req)
+	_, err = h.create(c.Context(), req)
 	if err != nil {
 		return navigationFailure(c, err)
 	}
@@ -58,7 +82,7 @@ func (h *Handle) Update(c *web.Ctx) error {
 		return err
 	}
 
-	_, err = h.svc.Update(c.Context(), req)
+	_, err = h.update(c.Context(), req)
 	if err != nil {
 		return navigationFailure(c, err)
 	}
@@ -73,7 +97,7 @@ func (h *Handle) Move(c *web.Ctx) error {
 		return err
 	}
 
-	_, err = h.svc.SwapMove(c.Context(), req)
+	_, err = h.swapMove(c.Context(), req)
 	if err != nil {
 		return navigationFailure(c, err)
 	}
@@ -88,7 +112,7 @@ func (h *Handle) Get(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.Get(c.Context(), req)
+	res, err := h.get(c.Context(), req)
 	if err != nil {
 		return nil, navigationFailure(c, err)
 	}
@@ -100,7 +124,7 @@ func (h *Handle) List(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.List(c.Context(), req)
+	list, err := h.list(c.Context(), req)
 	if err != nil {
 		return nil, navigationFailure(c, err)
 	}
@@ -115,7 +139,7 @@ func (h *Handle) Delete(c *web.Ctx) error {
 		return err
 	}
 
-	err = h.svc.Delete(c.Context(), formReq)
+	err = h.delete(c.Context(), formReq)
 	if err != nil {
 		return navigationFailure(c, err)
 	}

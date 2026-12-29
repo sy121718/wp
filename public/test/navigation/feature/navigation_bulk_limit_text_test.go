@@ -1,7 +1,6 @@
 package feature
 
 import (
-	"context"
 	"errors"
 	json "go_wp/pkg/jsonx"
 	"net/http"
@@ -11,8 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	navigationcontract "go_wp/internal/module/navigation/contract"
-	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationhttp "go_wp/internal/module/navigation/http"
 	navigationservice "go_wp/internal/module/navigation/service"
 	"go_wp/pkg/i18n"
@@ -58,22 +55,12 @@ func navBulkOverLimitRawError() error {
 	return err
 }
 
-// navOverLimitService 把批量删除交给真实 service 的上限判定：
-// 超限在触库前就返回带 Count/Max 的受控错误，不需要 PG。
-type navOverLimitService struct {
-	navigationcontract.NavigationService
-}
-
-func (navOverLimitService) BulkDelete(ctx context.Context, req *navigationdto.BulkDeleteReq) error {
-	return navigationservice.NewService(nil, nil).BulkDelete(ctx, req)
-}
-
 func TestNavigationsBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.POST("/api/navigation/delete-bulk", navigationhttp.NewHandle(navOverLimitService{}).DeleteBulk)
+	engine.POST("/api/navigation/delete-bulk", navigationhttp.NewHandle(navigationservice.NewService(nil, nil)).DeleteBulk)
 
 	i18n.InjectForTest(map[string]map[string]string{
 		bulkids.MsgTooMany: {"zh-CN": "一次最多操作 %s 项，当前 %s 项，请分批进行"},

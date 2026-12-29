@@ -162,8 +162,6 @@ func (s *Service) withMenuWriteTx(ctx context.Context, projectID string, fn func
 	})
 }
 
-var _ navigationcontract.NavigationService = (*Service)(nil)
-
 // 未装配站点读口时保留工程级读取。已装配时默认站点失败不可放宽查询范围。
 func (s *Service) defaultSiteID(ctx context.Context, projectID string) (string, error) {
 	if s.sites == nil {

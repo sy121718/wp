@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	"go_wp/internal/templates"
@@ -27,7 +26,6 @@ import (
 // 控制器不先过滤，避免非法项被静默丢掉。
 
 type navigationDeleteStub struct {
-	navigationcontract.NavigationService
 	calls   []string
 	failFor map[string]error
 }
@@ -51,7 +49,7 @@ func (s *navigationDeleteStub) BulkDelete(_ context.Context, req *navigationdto.
 	return nil
 }
 
-func newNavigationDeleteRouter(t *testing.T, svc navigationcontract.NavigationService) *web.Router {
+func newNavigationDeleteRouter(t *testing.T, svc *navigationDeleteStub) *web.Router {
 	t.Helper()
 	engine := web.New(nil)
 	pageview.InstallOnRouter(engine)
@@ -59,7 +57,7 @@ func newNavigationDeleteRouter(t *testing.T, svc navigationcontract.NavigationSe
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	h := NewHandle(svc)
+	h := &Handle{delete: svc.Delete, bulkDelete: svc.BulkDelete}
 	engine.POST("/api/navigation/delete", h.Delete)
 	engine.POST("/api/navigation/delete-bulk", h.DeleteBulk)
 	return engine

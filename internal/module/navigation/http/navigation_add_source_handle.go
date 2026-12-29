@@ -22,7 +22,7 @@ func (h *Handle) CreateFromSource(c *web.Ctx) error {
 		return err
 	}
 
-	_, err = h.svc.AddSources(c.Context(), form.Req())
+	_, err = h.addSources(c.Context(), form.Req())
 	return err
 }
 

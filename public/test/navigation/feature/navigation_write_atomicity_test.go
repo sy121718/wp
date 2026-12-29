@@ -18,7 +18,6 @@ import (
 	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationmodel "go_wp/internal/module/navigation/model"
 	navigationservice "go_wp/internal/module/navigation/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	pageservice "go_wp/internal/module/page/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
@@ -32,7 +31,7 @@ import (
 // 这一组用例验的是导航批量写的「整批原子性」：
 // 所有失败见证都来自真实事务/SQL 状态，不靠猜 DELETE ... IN 的行顺序。
 
-func addNavItemKind(t *testing.T, svc navigationcontract.NavigationService, projectID, kind, title, path string, parent *string) string {
+func addNavItemKind(t *testing.T, svc *navigationservice.Service, projectID, kind, title, path string, parent *string) string {
 	t.Helper()
 	res, err := svc.Create(context.Background(), &navigationdto.CreateReq{
 		ProjectID: projectID, Title: title, Path: path, Kind: kind, ParentID: parent,
@@ -64,15 +63,9 @@ func (f failMenuQueue) EnqueueMenuStaleTx(ctx context.Context, tx *gorm.DB, proj
 	return f.nav.EnqueueMenuStaleTx(ctx, tx, projectID, kind)
 }
 
-func attachFailQueue(t *testing.T, svc navigationcontract.NavigationService, fx navWritePortFixture, kind string) {
+func attachFailQueue(t *testing.T, svc *navigationservice.Service, fx navWritePortFixture, kind string) {
 	t.Helper()
-	setter, ok := svc.(interface {
-		Link(navigationservice.NavigationLinkDeps)
-	})
-	if !ok {
-		t.Fatal("NavSvc 未暴露 Link")
-	}
-	setter.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
+	svc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
 		Pages:     fx.Pages,
 		Instances: fx.Instances,
 		Queue:     failMenuQueue{nav: fx.Queue, kind: kind},
@@ -340,7 +333,7 @@ func (s sourceResolverStub) ResolveSources(_ context.Context, _, _ string, _ []n
 	return map[navigationcontract.SourceRef]navigationcontract.ResolvedSource{}, nil
 }
 
-func navAddSourceIDs(t *testing.T, svc navigationcontract.NavigationService, projectID, kind string) []string {
+func navAddSourceIDs(t *testing.T, svc *navigationservice.Service, projectID, kind string) []string {
 	t.Helper()
 	items, err := svc.List(context.Background(), &navigationdto.ListReq{ProjectID: projectID, Kind: kind})
 	if err != nil {
@@ -360,7 +353,7 @@ const (
 	sourceDraft = "cccccccc-3333-4c33-8c33-333333333333"
 )
 
-func newAddSourceEnv(t *testing.T) (*gorm.DB, navigationcontract.NavigationService, navWritePortFixture, string) {
+func newAddSourceEnv(t *testing.T) (*gorm.DB, *navigationservice.Service, navWritePortFixture, string) {
 	t.Helper()
 	db, _, navSvc, projectID, ports := newNavigationEnvPorts(t)
 	navSvc.Link(navigationservice.NavigationLinkDeps{Source: sourceResolverStub{groups: map[string][]navigationcontract.SourceCandidate{
@@ -506,7 +499,7 @@ func TestNavigationAddSourcesConcurrentSamePath(t *testing.T) {
 	projects := projectservice.NewService(db)
 	projectID := createProjectForAtomicity(t, db)
 
-	newSvc := func() navigationcontract.NavigationService {
+	newSvc := func() *navigationservice.Service {
 		impl := navigationservice.NewService(db, projects)
 		attachNavWritePorts(t, impl, db, projects)
 		impl.Link(navigationservice.NavigationLinkDeps{Source: sourceResolverStub{groups: map[string][]navigationcontract.SourceCandidate{
@@ -525,8 +518,8 @@ func TestNavigationAddSourcesConcurrentSamePath(t *testing.T) {
 	}
 	results := make(chan result, 2)
 	start := make(chan struct{})
-	for _, svc := range []navigationcontract.NavigationService{first, second} {
-		go func(svc navigationcontract.NavigationService) {
+	for _, svc := range []*navigationservice.Service{first, second} {
+		go func(svc *navigationservice.Service) {
 			<-start
 			added, err := svc.AddSources(ctx, &navigationdto.AddSourceReq{
 				ProjectID: projectID, Kind: "header", SourceType: "page", IDs: []string{sourcePageA},
@@ -797,7 +790,7 @@ func insertAtomicityArtifact(t *testing.T, db *gorm.DB, pageID string) string {
 
 // newAtomicityPageService 用真实生产依赖构造页面服务；只创建页面，不做编译。
 func newAtomicityPageService(t *testing.T, db *gorm.DB,
-	projects projectcontract.ProjectService, navSvc navigationcontract.NavigationService) pagecontract.PageService {
+	projects projectcontract.ProjectReader, navSvc *navigationservice.Service) *pageservice.Service {
 	t.Helper()
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)

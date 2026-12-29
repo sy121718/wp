@@ -7,10 +7,8 @@ import (
 
 	artifactservice "go_wp/internal/module/artifact/service"
 	blockservice "go_wp/internal/module/block/service"
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationservice "go_wp/internal/module/navigation/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	pageservice "go_wp/internal/module/page/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
@@ -25,13 +23,13 @@ const navDocument = `{"settings":{"layout":{"mode":"full"},"seo":{"title":"导�
 
 const customNavDocument = `{"settings":{"layout":{"mode":"full"},"seo":{"title":"手写导航页"}},"root":[{"id":"nav1","type":"core.nav","props":{"items":[{"label":"关于我们","url":"/about"}]}}]}`
 
-func newNavigationEnv(t *testing.T) (*gorm.DB, pagecontract.PageService, *navigationservice.Service, string) {
+func newNavigationEnv(t *testing.T) (*gorm.DB, *pageservice.Service, *navigationservice.Service, string) {
 	t.Helper()
 	db, pages, navSvc, projectID, _ := newNavigationEnvPorts(t)
 	return db, pages, navSvc, projectID
 }
 
-func newNavigationEnvPorts(t *testing.T) (*gorm.DB, pagecontract.PageService, *navigationservice.Service, string, navWritePortFixture) {
+func newNavigationEnvPorts(t *testing.T) (*gorm.DB, *pageservice.Service, *navigationservice.Service, string, navWritePortFixture) {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)
@@ -51,7 +49,7 @@ func newNavigationEnvPorts(t *testing.T) (*gorm.DB, pagecontract.PageService, *n
 	return db, pages, navSvc, project.ID, ports
 }
 
-func addNavItem(t *testing.T, svc navigationcontract.NavigationService, projectID, title, path string, parentID *string, target string) string {
+func addNavItem(t *testing.T, svc *navigationservice.Service, projectID, title, path string, parentID *string, target string) string {
 	t.Helper()
 	res, err := svc.Create(context.Background(), &navigationdto.CreateReq{
 		ProjectID: projectID, Title: title, Path: path, Kind: "header",

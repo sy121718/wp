@@ -3,9 +3,7 @@ package navigationhttp
 import (
 	"context"
 	"errors"
-	gsessions "github.com/gorilla/sessions"
 	blockcontract "go_wp/internal/module/block/contract"
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	"go_wp/internal/templates"
@@ -20,11 +18,12 @@ import (
 	"strings"
 	"testing"
 
+	gsessions "github.com/gorilla/sessions"
+
 	"go_wp/pkg/web"
 )
 
 type editNavigationStub struct {
-	navigationcontract.NavigationService
 	item       *navigationdto.NavigationResp
 	getErr     error
 	updateErr  error
@@ -109,7 +108,7 @@ func editPageHandle(svc *editNavigationStub, blocks *editBlocksStub) *Handle {
 	if blocks == nil {
 		blocks = &editBlocksStub{list: []blockcontract.BlockResp{{ID: "block-1", Name: "面板一"}}}
 	}
-	return NewPageHandle(svc, &pagePresentationProjectStub{}, nil, blocks)
+	return &Handle{get: svc.Get, update: svc.Update, projects: &pagePresentationProjectStub{}, blocks: blocks}
 }
 
 func TestNavigationEditPageRendersWholePage(t *testing.T) {
@@ -176,7 +175,7 @@ func TestNavigationEditPostRejectsOtherContext(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &editNavigationStub{item: &navigationdto.NavigationResp{ID: "row-1", ProjectID: "project-1", Kind: "header"}}
-			h := NewHandle(svc)
+			h := &Handle{get: svc.Get, update: svc.Update}
 			r := editRouter(t, h)
 			values := url.Values{"id": {"row-1"}, "projectId": {tc.project}, "kind": {tc.kind}, "title": {"意外写入"}, "expectedUpdatedAt": {"old-token"}}
 			rec := httptest.NewRecorder()
@@ -246,7 +245,7 @@ func TestNavigationEditPostRequiresVersionToken(t *testing.T) {
 	for _, path := range []string{"/admin/navigations/update", "/admin/navigations/panel"} {
 		t.Run(path, func(t *testing.T) {
 			svc := &editNavigationStub{item: &navigationdto.NavigationResp{ID: "row-1", ProjectID: "project-1", Kind: "header"}}
-			r := editRouter(t, NewHandle(svc))
+			r := editRouter(t, (&Handle{get: svc.Get, update: svc.Update}))
 			values := url.Values{"id": {"row-1"}, "projectId": {"project-1"}, "kind": {"header"}}
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(values.Encode()))
@@ -318,4 +317,9 @@ func TestNavigationPanelSetClearsExplicitly(t *testing.T) {
 	if svc.lastUpdate.PanelWidth == nil || *svc.lastUpdate.PanelWidth != "auto" {
 		t.Fatalf("面板宽度未传给服务: %+v", svc.lastUpdate)
 	}
+}
+
+// NewEditTestHandle 供外部测试包验证权限通过前不会读取编辑行。
+func NewEditTestHandle(get func(context.Context, *navigationdto.GetReq) (*navigationdto.NavigationResp, error)) *Handle {
+	return &Handle{get: get}
 }

@@ -63,31 +63,3 @@ type Picker interface {
 	List(ctx context.Context, req *ListReq) (list []*NavigationResp, err error)
 	Create(ctx context.Context, req *CreateReq) (res *NavigationResp, err error)
 }
-
-type NavigationService interface {
-	Picker
-
-	Update(ctx context.Context, req *navigationdto.UpdateReq) (res *navigationdto.NavigationResp, err error)
-
-	Get(ctx context.Context, req *navigationdto.GetReq) (res *navigationdto.NavigationResp, err error)
-
-	Tree(ctx context.Context, projectID, kind string) (nodes []*navigationdto.NavigationNode, err error)
-
-	TreeBySite(ctx context.Context, projectID, siteID, kind string) (nodes []*navigationdto.NavigationNode, err error)
-
-	TreeByID(ctx context.Context, projectID, navigationID string) (nodes []*navigationdto.NavigationNode, err error)
-
-	SourceGroups(ctx context.Context, projectID, siteID string) (groups []SourceGroup, err error)
-
-	SwapMove(ctx context.Context, req *navigationdto.SwapMoveReq) (res *navigationdto.SwapMoveResp, err error)
-
-	Delete(ctx context.Context, req *navigationdto.DeleteReq) (err error)
-
-	// BulkDelete 在一个事务里删除多个导航项：任一失败整批回滚。
-	BulkDelete(ctx context.Context, req *navigationdto.BulkDeleteReq) error
-
-	// AddSources 从来源候选批量加入菜单：候选规则、校验与写入同一事务，任一失败整批回滚。
-	AddSources(ctx context.Context, req *navigationdto.AddSourceReq) (added int, err error)
-
-	Render(ctx context.Context, projectID, kind string) (html string, err error)
-}

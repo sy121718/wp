@@ -3,7 +3,6 @@ package navigationhttp
 import (
 	"context"
 	"errors"
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	"go_wp/internal/templates"
@@ -22,7 +21,6 @@ import (
 )
 
 type navigationErrStub struct {
-	navigationcontract.NavigationService
 	err error
 }
 
@@ -56,12 +54,12 @@ var navigationErrRoutes = []struct {
 	{"delete", http.MethodPost, "/delete", `{"id":"row-1"}`},
 }
 
-func newNavigationErrRouter(t *testing.T, svc navigationcontract.NavigationService) *web.Router {
+func newNavigationErrRouter(t *testing.T, svc *navigationErrStub) *web.Router {
 	t.Helper()
 	if err := logger.Init(logger.Config{BaseDir: "/tmp/navigation-facing-text-test-logs"}); err != nil {
 		t.Fatal(err)
 	}
-	h := NewHandle(svc)
+	h := &Handle{create: svc.Create, update: svc.Update, get: svc.Get, list: svc.List, delete: svc.Delete}
 	r := web.New(nil)
 	pageview.InstallOnRouter(r)
 	r.SetRenderer(templates.NewJetHTMLRender("../../../templates", true))

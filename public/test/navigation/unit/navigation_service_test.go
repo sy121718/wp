@@ -48,7 +48,7 @@ func newNavigationService(t *testing.T) (*navigationservice.Service, *projectser
 }
 
 func attachNavigationWritePorts(t *testing.T, svc *navigationservice.Service,
-	db *gorm.DB, projects projectcontract.ProjectService) {
+	db *gorm.DB, projects projectcontract.ProjectReader) {
 	t.Helper()
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)

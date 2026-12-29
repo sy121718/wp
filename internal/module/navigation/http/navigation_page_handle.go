@@ -27,7 +27,7 @@ func (h *Handle) navEditOwnedRowErr(c *web.Ctx, echo navigationdto.NavigationEdi
 	if echo.ID == "" || echo.ProjectID == "" || echo.Kind != normalizeNavKind(echo.Kind) {
 		return errNavBadParam
 	}
-	item, err := h.svc.Get(c.Context(), &navigationdto.GetReq{ID: echo.ID})
+	item, err := h.get(c.Context(), &navigationdto.GetReq{ID: echo.ID})
 	if err != nil && facing.KeyOf(err) != navigationenums.ErrNotFound {
 		return navigationFailure(c, err)
 	}
@@ -74,7 +74,7 @@ func (h *Handle) NavigationNewPage(c *web.Ctx) (any, error) {
 
 	var groups []navigationcontract.SourceGroup
 	if data.SelectedProject != "" && data.SelectedSiteID != "" && pageview.CanAccess(c, "/api/navigation/sources", "POST") {
-		groups, err = h.svc.SourceGroups(c.Context(), data.SelectedProject, data.SelectedSiteID)
+		groups, err = h.sourceGroups(c.Context(), data.SelectedProject, data.SelectedSiteID)
 		if err != nil {
 			return nil, err
 		}
@@ -102,7 +102,7 @@ func (h *Handle) NavigationEditPage(c *web.Ctx) (any, error) {
 	}
 	ctx := c.Context()
 
-	item, gerr := h.svc.Get(ctx, &navigationdto.GetReq{ID: id})
+	item, gerr := h.get(ctx, &navigationdto.GetReq{ID: id})
 	if gerr != nil {
 		if facing.KeyOf(gerr) == navigationenums.ErrNotFound {
 			return nil, navigationenums.Err(navigationenums.ErrNotFound)
@@ -174,7 +174,7 @@ func (h *Handle) buildNavigationsData(c *web.Ctx, query *navigationdto.Navigatio
 	kind := normalizeNavKind(query.Kind)
 	rows := make([]navigationdto.NavigationMenuRow, 0, 8)
 	if selected != "" && selectedSiteID != "" {
-		nodes, err := h.svc.TreeBySite(ctx, selected, selectedSiteID, kind)
+		nodes, err := h.treeBySite(ctx, selected, selectedSiteID, kind)
 		if err != nil {
 			return nil, err
 		}
@@ -280,7 +280,7 @@ func (h *Handle) NavigationUpdate(c *web.Ctx) error {
 	if v := strings.TrimSpace(form.ExpectedUpdatedAt); v != "" {
 		req.ExpectedUpdatedAt = &v
 	}
-	if _, err := h.svc.Update(c.Context(), req); err != nil {
+	if _, err := h.update(c.Context(), req); err != nil {
 		logger.Scene("page").With("id", id).Error(err, "更新导航项失败")
 		return navigationFailure(c, err)
 	}
@@ -316,7 +316,7 @@ func (h *Handle) PanelSet(c *web.Ctx) error {
 	if v := strings.TrimSpace(form.ExpectedUpdatedAt); v != "" {
 		req.ExpectedUpdatedAt = &v
 	}
-	if _, err := h.svc.Update(c.Context(), req); err != nil {
+	if _, err := h.update(c.Context(), req); err != nil {
 		logger.Scene("page").With("id", id).Error(err, "设置菜单悬浮面板失败")
 		return navigationFailure(c, err)
 	}
