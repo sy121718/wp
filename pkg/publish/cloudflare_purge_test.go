@@ -190,3 +190,33 @@ func TestCloudflarePurgerHotReconfigure(t *testing.T) {
 		t.Fatalf("热开启后期望发出 1 次刷新请求，实际 %d", hits.Load())
 	}
 }
+
+func TestPurgeRequiresSuccessAcknowledgement(t *testing.T) {
+	for _, tc := range []struct {
+		code int
+		raw  string
+		ok   bool
+	}{
+		{200, `{"success":true}`, true},
+		{202, `{"success":true,"result":{"id":"1"}}`, true},
+		{200, `{"success":false,"errors":["private-raw"]}`, false},
+		{200, `{}`, false},
+		{204, "", false},
+		{200, "private-raw", false},
+		{200, `{"success":true}` + strings.Repeat(" ", 64<<10), false},
+		{429, `{"success":true}`, false},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(tc.code)
+			if _, err := io.WriteString(w, tc.raw); err != nil {
+				t.Error(err)
+			}
+		}))
+		p := &CloudflarePurger{client: srv.Client()}
+		status, err := p.requestPurge(t.Context(), srv.URL, "private-token", []byte("{}"))
+		srv.Close()
+		if status != tc.code || (err == nil) != tc.ok || (err != nil && strings.Contains(err.Error(), "private-")) {
+			t.Fatalf("状态 %d，刷新回执判定错误 %v", status, err)
+		}
+	}
+}

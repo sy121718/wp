@@ -3,6 +3,7 @@ package publish
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -370,53 +371,77 @@ func (p *CloudflarePurger) Flush(ctx context.Context) {
 }
 
 func (p *CloudflarePurger) sendPurge(ctx context.Context, apiBase, apiToken, zoneID string, payload map[string]any, count int) {
+	started := time.Now()
+	log := logger.Scene("cdn").With("zone_id", zoneID).With("urls", count)
 	body, err := json.Marshal(payload)
 	if err != nil {
+		log.Error(err, "编码缓存刷新请求失败")
 		return
 	}
 	endpoint := fmt.Sprintf("%s/zones/%s/purge_cache", apiBase, url.PathEscape(zoneID))
-	for attempt := 0; attempt < 2; attempt++ {
-		if attempt > 0 {
+	for attempt := 1; attempt <= 2; attempt++ {
+		if attempt > 1 {
 			select {
 			case <-ctx.Done():
+				log.With("elapsed_ms", time.Since(started).Milliseconds()).Warn("缓存刷新重试已取消")
 				return
 			case <-time.After(300 * time.Millisecond):
 			}
 		}
-		reqCtx, cancel := context.WithTimeout(ctx, purgeRequestTimeout)
-		req, rerr := http.NewRequestWithContext(reqCtx, http.MethodPost, endpoint, bytes.NewReader(body))
-		if rerr != nil {
-			cancel()
+		status, err := p.requestPurge(ctx, endpoint, apiToken, body)
+		entry := log.With("attempt", attempt).With("status", status).With("elapsed_ms", time.Since(started).Milliseconds())
+		if err == nil {
+			entry.Info("Cloudflare 已接受缓存刷新请求")
 			return
 		}
-		req.Header.Set("Authorization", "Bearer "+apiToken)
-		req.Header.Set("Content-Type", "application/json")
-
-		resp, derr := p.client.Do(req)
-		if derr != nil {
-			cancel()
-			if attempt == 0 {
-				continue
-			}
-			logger.Scene("cdn").With("zone_id", zoneID).With("urls", count).Warn("Cloudflare 缓存刷新请求失败: " + derr.Error())
+		entry.Error(err, "Cloudflare 缓存刷新请求未获确认")
+		if ctx.Err() != nil || (status != 0 && status != http.StatusTooManyRequests && status < 500) {
 			return
 		}
-		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		_ = resp.Body.Close()
-		cancel()
-
-		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
-			logger.Scene("cdn").With("zone_id", zoneID).With("urls", count).Info("Cloudflare 边缘缓存已刷新")
-			return
-		}
-		if (resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500) && attempt == 0 {
-			continue
-		}
-		logger.Scene("cdn").
-			With("zone_id", zoneID).
-			With("status", resp.StatusCode).
-			With("urls", count).
-			Warn("Cloudflare 缓存刷新返回非 2xx: " + strings.TrimSpace(string(raw)))
-		return
 	}
+}
+
+// API 受理不代表边缘已更新。返回固定错误，避免在日志中记录请求地址和原始回执。
+func (p *CloudflarePurger) requestPurge(ctx context.Context, endpoint, token string, body []byte) (int, error) {
+	reqCtx, cancel := context.WithTimeout(ctx, purgeRequestTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodPost, endpoint, bytes.NewReader(body))
+	if err != nil {
+		return 0, errors.New("缓存刷新请求地址无效")
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := p.client.Do(req)
+	if err != nil {
+		if reqCtx.Err() != nil {
+			return 0, reqCtx.Err()
+		}
+		return 0, errors.New("发送缓存刷新请求失败")
+	}
+	const limit = 64 << 10
+	raw, readErr := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	var problem error
+	if readErr != nil {
+		problem = errors.New("读取刷新回执失败")
+	}
+	if err := resp.Body.Close(); err != nil {
+		problem = errors.Join(problem, errors.New("关闭刷新回执失败"))
+	}
+	code := resp.StatusCode
+	if problem != nil {
+		return code, problem
+	}
+	if code < 200 || code >= 300 {
+		return code, errors.New("缓存刷新响应状态异常")
+	}
+	var ack struct {
+		Success bool `json:"success"`
+	}
+	if len(raw) > limit || json.Unmarshal(raw, &ack) != nil {
+		return code, errors.New("缓存刷新回执无效")
+	}
+	if !ack.Success {
+		return code, errors.New("缓存刷新未被接受")
+	}
+	return code, nil
 }
