@@ -54,7 +54,7 @@
             </select>
             <input type="hidden" name="item" id="sc-item-input" value="{{.ItemID}}">
             <button type="submit" class="btn btn-sm btn-primary">{{if .IsEN}}Apply{{else}}筛选{{end}}</button>
-            <a x-if='.ItemID != ""' class="btn btn-sm btn-ghost" href="/?theme={{.Theme}}&amp;palette={{.Palette}}&amp;lang={{.Lang}}&amp;motion={{.Motion}}">{{if .IsEN}}Show All{{else}}返回全部{{end}}</a>
+            <a x-if='.ItemID != ""' class="btn btn-sm btn-ghost" :href='queryURL("/", "theme", .Theme, "palette", .Palette, "lang", .Lang, "motion", .Motion)'>{{if .IsEN}}Show All{{else}}返回全部{{end}}</a>
         </form>
     </header>
 
@@ -80,7 +80,7 @@
                     </div>
                     <div class="sc-card-links">
                         <span class="badge badge-mute">{{it.Category}}</span>
-                        <a class="btn btn-sm btn-ghost" href="/?item={{it.ID}}&amp;theme={{theme}}&amp;palette={{palette}}&amp;lang={{lang}}&amp;motion={{motion}}">{{if isEN}}Solo{{else}}单项预览{{end}}</a>
+                        <a class="btn btn-sm btn-ghost" :href='queryURL("/", "item", it.ID, "theme", theme, "palette", palette, "lang", lang, "motion", motion)'>{{if isEN}}Solo{{else}}单项预览{{end}}</a>
                     </div>
                 </header>
                 <div class="card-body sc-card-body">

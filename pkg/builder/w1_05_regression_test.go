@@ -128,6 +128,11 @@ func TestMobileToolbarRegistersSiteReadAndAlwaysPadsBottom(t *testing.T) {
 	if _, ok := cp.Features.Attrs()["data-site-read"]; !ok {
 		t.Fatal("移动底栏购物车角标必须登记 data-site-read 特征（同页无其他读组件时漏注入 site-data.js）")
 	}
+	cart := strings.Index(cp.HTML, `id="mobile-cart-count"`)
+	refresh := strings.Index(cp.HTML, "data-cart-refresh")
+	if cart < 0 || refresh <= cart || !strings.Contains(cp.HTML[cart:refresh], "</a>") {
+		t.Fatal("购物车刷新按钮必须位于购物车链接之外")
+	}
 	if strings.Contains(mobileToolbarCSSSrc, ":not(.sky-has-mobile-bar--autohide)") {
 		t.Fatal("AutoHide 启用时也必须恒留底部安全内边距，不得用 :not(autohide) 排除")
 	}

@@ -15,6 +15,7 @@ import (
 	"go_wp/pkg/i18n"
 
 	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
@@ -1023,7 +1024,7 @@ func documentTemplate() *jet.Template {
 	documentTplOnce.Do(func() {
 		loader := jet.NewInMemLoader()
 		loader.Set("document", documentJetSrc)
-		t, err := jet.NewSet(loader).GetTemplate("document")
+		t, err := viewjet.NewJetSetFromLoader(loader).GetTemplate("document")
 		if err != nil {
 			panic(fmt.Sprintf("加载 document.html 失败: %v", err))
 		}

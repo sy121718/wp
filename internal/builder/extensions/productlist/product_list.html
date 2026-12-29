@@ -94,7 +94,7 @@
                 <summary class="sky-product-list-node-caret-row">{{ section.CaretSVG | raw }}
             {{ end }}
             <a :class='classList("sky-product-list-node-label", "is-active", item.State == "all", "is-partial", item.State == "partial")' :href="item.Option.Href" data-catalog-query="{{ item.Option.ActionQuery }}" data-catalog-category="{{ item.Subtree }}"{{ if item.State == "all" }} aria-current="true"{{ end }}>
-                <input x-if="section.Multi" type="checkbox" class="sky-product-list-node-box" aria-hidden="true" tabindex="-1" :checked='item.State == "all"'>
+                <span x-if="section.Multi" class="sky-product-list-node-box" aria-hidden="true"></span>
                 {{ item.Option.Label }}
             </a>
             {{ if len(item.Children) }}

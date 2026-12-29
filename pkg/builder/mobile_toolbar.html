@@ -2,13 +2,14 @@
 {{ range _, it := .Items -}}
     <a :class='classList("sky-mb-item", "is-active", it.Active)' :href="it.Href"{{ if it.Active }} aria-current="page"{{ end }}{{ if !showLabels }} aria-label="{{ it.Label }}" title="{{ it.Label }}"{{ end }}><span class="sky-mb-icon-wrap" aria-hidden="true"><svg class="sky-mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ it.IconInner | unsafe }}</svg>
     {{- if it.IsCart && projectID != "" -}}
-        <span id="mobile-cart-count" class="sky-mb-badge" data-site-cart data-project-id="{{projectID}}" data-cart-read :data-read-src='queryURL("/api/site/cart/ui/count", "projectId", projectID)' data-read-swap="innerHTML" data-read-target="this" aria-live="polite">0</span><span hidden data-site-read="/api/site/user/session" data-site-view="visitorSession"></span><button type="button" hidden data-cart-refresh :data-read-src='queryURL("/api/site/cart/ui/count", "projectId", projectID)' data-read-swap="innerHTML" data-read-target="#mobile-cart-count"></button>
+        <span id="mobile-cart-count" class="sky-mb-badge" data-site-cart data-project-id="{{projectID}}" data-cart-read :data-read-src='queryURL("/api/site/cart/ui/count", "projectId", projectID)' data-read-swap="innerHTML" data-read-target="this" aria-live="polite">0</span><span hidden data-site-read="/api/site/user/session" data-site-view="visitorSession"></span>
     {{- end -}}
     </span>
     {{- if showLabels -}}
         <span class="sky-mb-label">{{ it.Label }}</span>
     {{- end -}}
     </a>
+    {{- if it.IsCart && projectID != "" -}}<button type="button" hidden data-cart-refresh :data-read-src='queryURL("/api/site/cart/ui/count", "projectId", projectID)' data-read-swap="innerHTML" data-read-target="#mobile-cart-count"></button>{{- end -}}
 {{- end }}
 {{ if .ThemeToggle -}}
     <button type="button" class="sky-mb-item sky-mb-theme-toggle" data-sky-theme-toggle aria-label="{{ .ToggleLabel }}"{{ if !showLabels }} title="{{ .ToggleLabel }}"{{ end }}><span class="sky-mb-icon-wrap" aria-hidden="true"><svg class="sky-mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></span>

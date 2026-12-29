@@ -9,7 +9,7 @@
             <label class="checkbox checkbox-item" data-datarule-field>
                 <input type="checkbox" name="omit_fields" :value="f.Field" :checked="has(.Detail.Config.OmitFields, f.Field)">
                 <span data-field-label>{{t("ruleFieldCode", "{label}（{code}）", map("label", f.Label, "code", f.Field))}}</span>
-                <span data-field-operators hidden><option x-for="op in f.Operators" :value="op">{{op}}</option></span>
+                <datalist data-field-operators hidden><option x-for="op in f.Operators" :value="op">{{op}}</option></datalist>
             </label>
         {{end}}
         {{end}}
@@ -48,10 +48,10 @@
    原型放在编辑器根之外：根内 querySelectorAll('[data-datarule-group]') 之类会把原型里的
    行与组当成真实数据（reindex 会给它们编号、校验会把它们的空值算进去）。 *}
 <div class="datarule-prototypes" data-datarule-prototypes hidden>
-    <div data-rule-field-placeholder><option value="" t="ruleEdFieldHint">请选择字段</option></div>
-    <div data-rule-op-placeholder><option value="" t="ruleEdFieldNeed">请先选择字段</option></div>
-    <div data-rule-field-template><label class="checkbox checkbox-item" data-datarule-field><input type="checkbox" name="omit_fields"><span data-field-label></span><span data-field-operators hidden></span></label></div>
-    <div data-rule-option-template><option></option></div>
+    <datalist data-rule-field-placeholder><option value="" t="ruleEdFieldHint">请选择字段</option></datalist>
+    <datalist data-rule-op-placeholder><option value="" t="ruleEdFieldNeed">请先选择字段</option></datalist>
+    <div data-rule-field-template><label class="checkbox checkbox-item" data-datarule-field><input type="checkbox" name="omit_fields"><span data-field-label></span><datalist data-field-operators hidden></datalist></label></div>
+    <datalist data-rule-option-template><option></option></datalist>
     <div data-rule-label-template><span data-schema-label></span>{{t("ruleParenOpen", "（")}}<span data-schema-field></span>{{t("ruleParenClose", "）")}}</div>
     <div data-rule-row-template>
         <div class="datarule-row" data-datarule-row>

@@ -155,6 +155,9 @@ func TestCatalogNestedCategoryAndAttributeSelection(t *testing.T) {
 		"filters": "categories,attributes", "filterCategoryId": "cat-3", "filterOptions": "color:red,color:blue",
 	}, "")
 	markup := renderProductList(t, view)
+	if strings.Count(markup, `<span class="sky-product-list-node-box" aria-hidden="true"></span>`) != 4 {
+		t.Errorf("分类链接应由一个可交互元素和装饰标记组成：%s", markup)
+	}
 	if strings.Count(markup, `data-catalog-category=`) != 4 || strings.Count(markup, `class="sky-product-list-node-group" open`) != 2 ||
 		!strings.Contains(markup, `data-catalog-category="cat-1,cat-2,cat-3"`) || !strings.Contains(markup, "三级分类") ||
 		!strings.Contains(markup, "&lt;额外分类&gt;") {

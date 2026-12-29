@@ -67,7 +67,7 @@ func TestAdminDataruleEditorPageUsesLocalTemplates(t *testing.T) {
 		t.Fatalf("页面状态=%d body=%s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"data-datarule-editor", "data-rule-group-template", "data-rule-row-template", "data-initial-field=\"username\"", "data-initial-op=\"LIKE\"", "value=\"alice\"", "name=\"omit_fields\" value=\"username\" checked", "请选择字段"} {
+	for _, want := range []string{`<datalist data-field-operators hidden><option value="EQ">EQ</option><option value="LIKE">LIKE</option></datalist>`, `<datalist data-rule-option-template><option></option></datalist>`, "data-datarule-editor", "data-rule-group-template", "data-rule-row-template", "data-initial-field=\"username\"", "data-initial-op=\"LIKE\"", "value=\"alice\"", "name=\"omit_fields\" value=\"username\" checked", "请选择字段"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("首屏缺少真实配置或模板 %q", want)
 		}
