@@ -65,3 +65,64 @@ CREATE UNIQUE INDEX probe_long ON index_audit(g,b,c);
 		t.Fatalf("同序前缀或按索引统计的扫描次数错误: %s", got)
 	}
 }
+
+func TestIndexUsageDiffRequiresComparableSamples(t *testing.T) {
+	if _, err := exec.LookPath("psql"); err != nil {
+		if RequirePG() {
+			t.Fatal(err)
+		}
+		t.Skip("未安装 psql")
+	}
+	db := NewMigratedPGTestDB(t)
+	var name string
+	if err := db.Raw("SELECT current_database()").Scan(&name).Error; err != nil || name == "" {
+		t.Fatalf("无法确认测试库 %q: %v", name, err)
+	}
+	ep := localPGEndpoint()
+	dir := t.TempDir()
+	run := func(ok bool, mode, key string) string {
+		t.Helper()
+		cmd := exec.Command("bash", "../../../scripts/index-usage-report.sh", mode, key)
+		cmd.Env = append(os.Environ(), "PGHOST="+ep.Host, "PGPORT="+ep.Port, "PGUSER="+ep.User, "PGPASSWORD="+ep.Password, "PGDATABASE="+name,
+			"DB_NAME=", "DB_USER=", "DB_PASSWORD=", "DB_HOST=", "DB_PORT=", "INDEX_SNAPSHOT_DIR="+dir)
+		out, err := cmd.CombinedOutput()
+		if ok != (err == nil) {
+			t.Fatalf("巡检 %s %s 意外结果 %v: %.300s", mode, key, err, out)
+		}
+		return string(out)
+	}
+	if err := db.Exec("CREATE INDEX usage_stable ON loyalty_lots(granted); CREATE INDEX usage_rebuilt ON loyalty_lots(spent)").Error; err != nil {
+		t.Fatal(err)
+	}
+	run(true, "--save", "index_test")
+	if err := db.Exec("DROP INDEX usage_rebuilt; CREATE INDEX usage_rebuilt ON loyalty_lots(spent); CREATE INDEX usage_new ON loyalty_lots(expired)").Error; err != nil {
+		t.Fatal(err)
+	}
+	out := run(true, "--diff", "index_test")
+	if !strings.Contains(out, "usage_stable") || strings.Contains(out, "usage_rebuilt") || strings.Contains(out, "usage_new") {
+		t.Fatal("零增量只适用于两次采样均存在的同一索引")
+	}
+	if err := os.WriteFile(dir+"/old.tsv", []byte("table\tidx\t0\t0\t0\t8192\tplain\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	run(false, "--diff", "old")
+	// 使用不同采样标识模拟统计重置，不要求测试角色具备重置实例计数的权限。
+	baseline, err := os.ReadFile(dir + "/index_test.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := strings.Split(strings.TrimSpace(string(baseline)), "\n")
+	for i, row := range rows {
+		fields := strings.Split(row, "\t")
+		if len(fields) != 10 {
+			t.Fatalf("采样字段错误 %q", row)
+		}
+		fields[7] = "old-period"
+		rows[i] = strings.Join(fields, "\t")
+	}
+	if err = os.WriteFile(dir+"/reset.tsv", []byte(strings.Join(rows, "\n")), 0600); err != nil {
+		t.Fatal(err)
+	}
+	run(false, "--diff", "reset")
+	run(false, "--save", "../outside")
+}
