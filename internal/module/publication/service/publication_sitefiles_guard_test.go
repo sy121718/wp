@@ -94,3 +94,33 @@ func TestFeedGuardsAndInactiveHomepage(t *testing.T) {
 		t.Fatalf("空站引用了旧产物: %s", doc)
 	}
 }
+
+func TestParentAndChildUseOwnGuardsInSitemapAndFeed(t *testing.T) {
+	root := t.TempDir()
+	store := publish.LocalPublicationStore{ActiveRoot: filepath.Join(root, "public", "active")}
+	const base = "https://site.test"
+	for path, title := range map[string]string{"/blog": "栏目", "/blog/post": "文章"} {
+		loc := publish.ArtifactLocator(publish.SHA256([]byte(path)))
+		dir := filepath.Join(root, loc.Key)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte(feedTestArticleHTML(title, "摘要")), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := store.Activate(path, loc); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for path, want := range map[string]string{"/blog": "栏目", "/blog/post": "文章"} {
+		file, ok := activeHTMLFile(store.ActiveRoot, path)
+		if doc, parsed := readFeedDoc(file); !ok || !parsed || doc.Title != want {
+			t.Fatalf("%s 订阅文档错位：%+v", path, doc)
+		}
+	}
+	writeSiteFileGuard(t, store.ActiveRoot, "/blog", `{"type":"password"}`)
+	entries, err := sitemapEntriesFromActiveHTML(false, store.ActiveRoot, base, []seo.SitemapEntry{seo.EntryForPath(base, "/blog"), seo.EntryForPath(base, "/blog/post")})
+	if err != nil || len(entries) != 1 || entries[0].Loc != base+"/blog/post" {
+		t.Fatalf("受限父页不得进入站点地图：%+v %v", entries, err)
+	}
+}

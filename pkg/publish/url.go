@@ -31,7 +31,7 @@ func NormalizeURL(raw string) (string, error) {
 }
 
 func CleanSiteRel(raw string) (rel string, ok bool) {
-	if strings.ContainsAny(raw, "\\\x00") {
+	if strings.ContainsAny(raw, "#\\\x00") {
 		return "", false
 	}
 	rel = strings.Trim(strings.TrimSpace(raw), "/")
@@ -55,28 +55,19 @@ func ResolveActiveEntry(root, rel string) (entry string, ok bool) {
 	if direct == "" {
 		direct = "index"
 	}
-	if isRegularFile(filepath.Join(root, filepath.FromSlash(direct), "index.html")) {
+	if hasEntryHTML(root, direct) {
 		return direct, true
 	}
-
 	base, found := strings.CutSuffix(clean, "/index.html")
-	if !found || base == "" {
-		return "", false
-	}
-	link := filepath.Join(root, filepath.FromSlash(base))
-	fi, err := os.Lstat(link)
-	if err != nil || fi.Mode()&os.ModeSymlink == 0 {
-		return "", false
-	}
-	target, err := os.Readlink(link)
-	if err != nil {
-		return "", false
-	}
-	dir := filepath.Clean(filepath.Join(filepath.Dir(link), target))
-	if !isRegularFile(filepath.Join(dir, "index.html")) {
+	if !found || base == "" || !hasEntryHTML(root, base) {
 		return "", false
 	}
 	return base, true
+}
+
+func hasEntryHTML(root, rel string) bool {
+	dir, linked, err := ActiveEntryDir(root, rel)
+	return err == nil && linked && isRegularFile(filepath.Join(dir, "index.html"))
 }
 
 func isRegularFile(path string) bool {

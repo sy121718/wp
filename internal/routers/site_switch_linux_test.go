@@ -146,3 +146,56 @@ func TestSiteSwitchGuardAndGzip(t *testing.T) {
 		})
 	}
 }
+
+// TestSiteParentChildGET 走真实 Host 快照和访客中间件，分别比对父页、子页及独立撤销后的正文。
+func TestSiteParentChildGET(t *testing.T) {
+	router, parent, parentGzip, _ := makeProfileSite(t)
+	space, err := publish.PublicationStoreForSpace(publish.ActiveRoot(), "site-a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(path, encoding string, code int, body []byte) {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, "https://shop.example.com"+path, nil)
+		req.Header.Set("Accept-Encoding", encoding)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code != code || (body != nil && !bytes.Equal(body, w.Body.Bytes())) {
+			t.Fatalf("GET %s (%s) 返回 %d，%d 字节，期望 %d，%d 字节", path, encoding, w.Code, w.Body.Len(), code, len(body))
+		}
+	}
+	check("/demo", "", 200, parent)
+	const path = "/demo/checkout"
+	child := []byte("<!doctype html><p>结算页</p>")
+	artifact, err := publish.NewArtifact(child, &publish.Manifest{
+		ManifestSchemaVersion:     publish.ManifestSchemaVersion,
+		PageDocumentSchemaVersion: 1, SourceID: "checkout", SourceType: publish.SourceTypePage, CanonicalPath: path,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := publish.LocalStore{Root: publish.DefaultArtifactRoot()}
+	loc, err := store.PutArtifact(artifact)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := space.Activate(path, loc); err != nil {
+		t.Fatal(err)
+	}
+	check("/demo", "", 200, parent)
+	check("/demo", "gzip", 200, parentGzip)
+	check(path, "", 200, child)
+	check("/demo/%23entry", "", 404, nil)
+	check("/demo/%23entry/index.html", "", 404, nil)
+	req := httptest.NewRequest(http.MethodGet, "https://other.example.com"+path, nil)
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+	if w.Code != 404 {
+		t.Fatalf("未知 Host 读到页面：%d", w.Code)
+	}
+	if err := space.Deactivate("/demo"); err != nil {
+		t.Fatal(err)
+	}
+	check("/demo", "", 404, nil)
+	check(path, "", 200, child)
+}

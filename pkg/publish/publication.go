@@ -1,18 +1,16 @@
 package publish
 
 import (
-	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 
 	"go_wp/pkg/logger"
-)
 
-var activatingSeq atomic.Uint64
+	"github.com/google/uuid"
+)
 
 const (
 	PublicationPage = "page"
@@ -58,13 +56,11 @@ func (s *LocalPublicationStore) activate(path string, loc Locator) error {
 	if err != nil {
 		return err
 	}
-	if loc.Provider == "" || loc.Key == "" {
-		return fmt.Errorf("定位器缺少 provider 或 key")
+	if loc.Provider != "local" || !localArtifactKey(loc.Key) {
+		return fmt.Errorf("不是有效的本地产物")
 	}
-
-	rel := relActivePath(p)
-
-	if err = s.ensureAncestorsAreDirs(rel); err != nil {
+	rel, _, err := s.localEntry(relActivePath(p), true)
+	if err != nil {
 		return fmt.Errorf("激活 %s 失败: %w", p, err)
 	}
 	link := filepath.Join(s.ActiveRoot, rel)
@@ -75,54 +71,16 @@ func (s *LocalPublicationStore) activate(path string, loc Locator) error {
 
 	target := activeTargetPrefixForRoot(s.ActiveRoot, rel) + loc.Key
 
-	tmp := fmt.Sprintf("%s.activating-%d-%d-%s", link, os.Getpid(), activatingSeq.Add(1), locatorHash(loc))
-
+	tmp := filepath.Join(parent, "#activating-"+uuid.NewString())
 	if err = os.Symlink(target, tmp); err != nil {
-		if !errors.Is(err, os.ErrExist) {
-			return err
-		}
-
-		if fi, serr := os.Lstat(tmp); serr == nil {
-			if fi.IsDir() {
-				return fmt.Errorf("激活 %s 失败: 临时名 %s 已被目录占用", p, tmp)
-			}
-			if rerr := os.Remove(tmp); rerr != nil && !os.IsNotExist(rerr) {
-				return fmt.Errorf("激活 %s 失败: 清理残留临时链接 %s: %w", p, tmp, rerr)
-			}
-		}
-		if err = os.Symlink(target, tmp); err != nil {
-			return err
-		}
+		return err
 	}
-
 	if err = os.Rename(tmp, link); err != nil {
 		if rmErr := os.Remove(tmp); rmErr != nil && !os.IsNotExist(rmErr) {
 			logger.Scene("publish").With("path", tmp).Warn("清理激活临时符号链接失败: " + rmErr.Error())
 		}
 
 		return fmt.Errorf("激活 %s 失败: %w", p, err)
-	}
-	return nil
-}
-
-func (s *LocalPublicationStore) ensureAncestorsAreDirs(rel string) error {
-	segs := strings.Split(rel, "/")
-	cur := s.ActiveRoot
-	for i := range len(segs) - 1 {
-		cur = filepath.Join(cur, segs[i])
-		fi, err := os.Lstat(cur)
-		if err != nil {
-			if os.IsNotExist(err) {
-				return nil
-			}
-			return err
-		}
-		if fi.Mode()&os.ModeSymlink != 0 {
-			return fmt.Errorf("父路径 %s 已被符号链接占位（父子路径互斥，禁止写入不可变产物目录）", cur)
-		}
-		if !fi.IsDir() {
-			return fmt.Errorf("父路径 %s 已被非目录占位", cur)
-		}
 	}
 	return nil
 }
@@ -140,14 +98,11 @@ func (s *LocalPublicationStore) deactivate(path string) error {
 	if err != nil {
 		return err
 	}
-	link := filepath.Join(s.ActiveRoot, relActivePath(p))
-	if _, err = os.Lstat(link); err != nil {
-		if os.IsNotExist(err) {
-			return nil
-		}
+	rel, key, err := s.localEntry(relActivePath(p), false)
+	if err != nil || key == "" {
 		return err
 	}
-	return os.Remove(link)
+	return os.Remove(filepath.Join(s.ActiveRoot, rel))
 }
 
 func (s *LocalPublicationStore) Inspect(path string) (*PublicationState, error) {
@@ -155,32 +110,15 @@ func (s *LocalPublicationStore) Inspect(path string) (*PublicationState, error) 
 	if err != nil {
 		return nil, err
 	}
-	rel := relActivePath(p)
+	rel, key, err := s.localEntry(relActivePath(p), false)
+	if err != nil {
+		return nil, err
+	}
+	if key == "" {
+		return &PublicationState{Kind: PublicationNone}, nil
+	}
 	link := filepath.Join(s.ActiveRoot, rel)
-	fi, err := os.Lstat(link)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return &PublicationState{Kind: PublicationNone}, nil
-		}
-		return nil, err
-	}
-	if fi.Mode()&os.ModeSymlink == 0 {
-		return nil, fmt.Errorf("路径 %s 已被非符号链接占位（状态异常）", p)
-	}
-	target, err := os.Readlink(link)
-	if err != nil {
-		return nil, err
-	}
-
-	// 只认 Activate 生成的相对目标，不能把根外的同名链接当成产物定位器。
-	key, ok := strings.CutPrefix(target, activeTargetPrefixForRoot(s.ActiveRoot, rel))
-	if !ok || !strings.HasPrefix(key, "artifacts/") || !filepath.IsLocal(key) || filepath.Clean(key) != key {
-		return nil, fmt.Errorf("路径 %s 不是本地发布激活目标", p)
-	}
-	if err := s.ensureAncestorsAreDirs(rel); err != nil {
-		return nil, err
-	}
-	resolved := filepath.Clean(filepath.Join(filepath.Dir(link), target))
+	resolved := filepath.Join(filepath.Dir(link), activeTargetPrefixForRoot(s.ActiveRoot, rel)+key)
 	if _, err = os.Stat(resolved); err != nil {
 		return nil, fmt.Errorf("路径 %s 的激活目标不可达: %w", p, err)
 	}
@@ -352,7 +290,7 @@ func activeRelToURL(root, path string) string {
 	if rerr != nil {
 		return ""
 	}
-	rel = filepath.ToSlash(rel)
+	rel = strings.TrimSuffix(filepath.ToSlash(rel), "/"+directoryEntry)
 	if rel == "index" || rel == "index.html" {
 		return "/"
 	}

@@ -137,8 +137,8 @@ func TestLocalPublicationInspectGuards(t *testing.T) {
 	}
 
 	link := filepath.Join(pub.ActiveRoot, "occupied")
-	if err := os.MkdirAll(link, 0o755); err != nil {
-		t.Fatalf("mkdir 失败: %v", err)
+	if err := os.WriteFile(link, []byte("占位"), 0o644); err != nil {
+		t.Fatal(err)
 	}
 	if _, err := pub.Inspect("/occupied"); err == nil {
 		t.Error("非 symlink 占位应报错")
@@ -180,19 +180,25 @@ func TestLocalPublicationConcurrentActivate(t *testing.T) {
 	}
 }
 
-func TestLocalPublicationKeepsChildSubtreeOnFailure(t *testing.T) {
+func TestLocalPublicationActivatesParentWithoutReplacingChild(t *testing.T) {
 	store, pub, root := newPublicationEnv(t)
 	child := putTestArtifact(t, store, "<html>child</html>", "/products/phone")
 	if err := pub.Activate("/products/phone", child); err != nil {
 		t.Fatalf("子路径激活失败: %v", err)
 	}
 	parent := putTestArtifact(t, store, "<html>parent</html>", "/products")
-	if err := pub.Activate("/products", parent); err == nil {
-		t.Fatal("父子路径在 FS 上互斥，父路径激活应失败")
+	if err := pub.Activate("/products", parent); err != nil {
+		t.Fatal(err)
+	}
+	if art, _, err := pub.ActiveArtifact(store, "/products"); err != nil || art == nil || string(art.Entries["index.html"]) != "<html>parent</html>" {
+		t.Fatalf("父路径未返回自身内容: %+v %v", art, err)
+	}
+	if err := pub.Deactivate("/products"); err != nil {
+		t.Fatal(err)
 	}
 	st, err := pub.Inspect("/products/phone")
 	if err != nil || st.Kind != publish.PublicationPage || st.Locator == nil || st.Locator.Key != child.Key {
-		t.Fatalf("父路径激活失败后子路径激活树被破坏: %+v err=%v", st, err)
+		t.Fatalf("父路径下线后子路径激活树被破坏: %+v err=%v", st, err)
 	}
 	data, rerr := os.ReadFile(filepath.Join(root, "public", "active", "products", "phone", "index.html"))
 	if rerr != nil || string(data) != "<html>child</html>" {

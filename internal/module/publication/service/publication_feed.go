@@ -350,10 +350,11 @@ func activeHTMLFile(dir, path string) (string, bool) {
 	if rel == "" {
 		rel = "index"
 	}
-	cands := []string{
-		filepath.Join(dir, filepath.FromSlash(rel), "index.html"),
-		filepath.Join(dir, filepath.FromSlash(rel)),
+	entryDir, _, err := publish.ActiveEntryDir(dir, rel)
+	if err != nil {
+		return "", false
 	}
+	cands := []string{filepath.Join(entryDir, "index.html"), entryDir}
 	for _, cand := range cands {
 		if fi, err := os.Stat(cand); err == nil && !fi.IsDir() {
 			return cand, true

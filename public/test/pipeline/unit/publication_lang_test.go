@@ -47,15 +47,18 @@ func TestLocalPublicationLangPrefix(t *testing.T) {
 	}
 }
 
-func TestLocalPublicationRejectsSymlinkAncestor(t *testing.T) {
+func TestLocalPublicationPreservesParentArtifactWhenAddingChild(t *testing.T) {
 	store, pub, _ := newPublicationEnv(t)
 	parent := putTestArtifact(t, store, "<html>parent</html>", "/zh-CN")
 	if err := pub.Activate("/zh-CN", parent); err != nil {
 		t.Fatalf("父路径激活失败: %v", err)
 	}
 	child := putTestArtifact(t, store, "<html>child</html>", "/zh-CN/about")
-	if err := pub.Activate("/zh-CN/about", child); err == nil {
-		t.Fatal("父路径已为符号链接时子路径激活应失败")
+	if err := pub.Activate("/zh-CN/about", child); err != nil {
+		t.Fatal(err)
+	}
+	if art, _, err := pub.ActiveArtifact(store, "/zh-CN/about"); err != nil || art == nil || string(art.Entries["index.html"]) != "<html>child</html>" {
+		t.Fatalf("子路径激活异常: %+v %v", art, err)
 	}
 
 	artifactDir := filepath.Join(store.Root, "artifacts", parent.Key[strings.LastIndex(parent.Key, "/")+1:])

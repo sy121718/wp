@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -43,7 +42,7 @@ func (s *LocalPublicationStore) Switch(ctx context.Context, changes []PathChange
 	paths := make([]string, len(changes))
 	for i, c := range changes {
 		paths[i] = c.Path
-		if c.After != (Locator{}) && (c.After.Provider != "local" || !strings.HasPrefix(c.After.Key, "artifacts/") || !filepath.IsLocal(c.After.Key) || filepath.Clean(c.After.Key) != c.After.Key) {
+		if c.After != (Locator{}) && (c.After.Provider != "local" || !localArtifactKey(c.After.Key)) {
 			return fmt.Errorf("%s 不是有效的本地产物", c.Path)
 		}
 	}
@@ -59,7 +58,7 @@ func (s *LocalPublicationStore) Switch(ctx context.Context, changes []PathChange
 	return nil
 }
 
-// ValidateSwitchPaths 在业务提交前识别物理入口别名、父子冲突和已有的非目录祖先。
+// ValidateSwitchPaths 在业务提交前识别物理入口别名和非法占位。
 func (s *LocalPublicationStore) ValidateSwitchPaths(paths []string) error {
 	physical := make(map[string]bool, len(paths))
 	for _, path := range paths {
@@ -72,15 +71,8 @@ func (s *LocalPublicationStore) ValidateSwitchPaths(paths []string) error {
 			return fmt.Errorf("入口冲突：%s", p)
 		}
 		physical[rel] = true
-		if err := s.ensureAncestorsAreDirs(rel); err != nil {
+		if _, _, err := s.localEntry(rel, false); err != nil {
 			return err
-		}
-	}
-	for rel := range physical {
-		for parent := filepath.Dir(rel); parent != "."; parent = filepath.Dir(parent) {
-			if physical[parent] {
-				return fmt.Errorf("入口与父路径冲突：%s", rel)
-			}
 		}
 	}
 	return nil

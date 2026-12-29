@@ -50,7 +50,8 @@ func TestResolveEntryFoldedPreservesTraversalSemantics(t *testing.T) {
 	addFoldedTestEntry(t, root, "About-Us")
 	addFoldedTestEntry(t, root, "Alpha")
 	addFoldedTestEntry(t, root, "alpha")
-	docsDir := addFoldedTestEntry(t, root, "Docs")
+	addFoldedTestEntry(t, root, "Docs/Sub")
+	docsDir := addFoldedTestEntry(t, root, "Private")
 	sub := filepath.Join(docsDir, "Sub")
 	if err := os.MkdirAll(sub, 0o755); err != nil {
 		t.Fatalf("建子目录失败: %v", err)
@@ -68,6 +69,7 @@ func TestResolveEntryFoldedPreservesTraversalSemantics(t *testing.T) {
 		{"首段大小写折叠", "BLOG", "Blog", true},
 		{"连字符条目不被更短条目吞掉", "ABOUT-US", "About-Us", true},
 		{"后续片段保留请求大小写", "docs/Sub", "Docs/Sub", true},
+		{"不把父页产物内的文件当作子入口", "private/Sub", "", false},
 		{"显式 index.html 经软链条目命中", "blog/index.html", "Blog", true},
 		{"非完整段前缀不命中", "blo", "", false},
 		{"非完整段前缀不误配", "blogg", "", false},

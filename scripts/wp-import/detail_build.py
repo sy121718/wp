@@ -9,7 +9,7 @@
 **实体没有已上线的详情页实例时它是空的**，卡片就没有 href，表现为「点不进去」。
 所以建完商品与文章之后，必须再给每个实体建一次详情页实例。
 
-路径规则取 internal/module/project/contract 的默认模式：商品 /products/{slug}、文章 /blog/{slug}。
+当前站点沿用源站路径，商品使用 /product/{slug}，文章使用 /{slug}。
 """
 from __future__ import annotations
 
@@ -64,8 +64,6 @@ def main():
     # 传成别的模式会让「后台预填的路径」和「实际线上路径」对不上。
     #   · 文章 → /{slug}（与源站一致：文章在根下，博客列表在 /blog）
     #   · 商品 → /product/{slug}
-    # 注意 /blog/{slug} 这种默认模式在本站**不可用**：列表页已经占用 /blog 这一条
-    # 激活符号链接，而激活目录禁止父子路径共存（父路径被 symlink 占位后无法再建子条目）。
     jobs = []
     if "product" in kinds:
         for wp_id, rec in products.items():

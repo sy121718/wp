@@ -307,15 +307,17 @@ func TestArticleDetailBatchBeyondClaimPage(t *testing.T) {
 		}
 	}
 	conflict := append([]presentationcontract.DetailTarget(nil), targets[:2]...)
-	conflict[1].DefaultPath = conflict[0].DefaultPath + "/child"
+	conflict[1].DefaultPath = conflict[0].DefaultPath
 	if err := f.pres.PublishDetails(ctx, f.projectID, "article", conflict); err == nil {
-		t.Fatal("同批父子路径冲突必须在账本提交前拒绝")
+		t.Fatal("同批重复路径必须在账本提交前拒绝")
 	}
 	for _, target := range conflict {
 		if _, err := f.model.GetInstanceByEntity(ctx, f.projectID, "article", target.EntityID); !errors.Is(err, gorm.ErrRecordNotFound) {
 			t.Fatalf("冲突批次不应创建实例：%v", err)
 		}
 	}
+	// 验证多语种父子入口在同一批次内一起激活、一起撤销。
+	targets[1].DefaultPath = targets[0].DefaultPath + "/child"
 	f.pres.Link(presentationservice.PresentationLinkDeps{ClearPathLocker: true})
 	pending(f.pres.PublishDetails(ctx, f.projectID, "article", targets))
 	want := map[string]string{}

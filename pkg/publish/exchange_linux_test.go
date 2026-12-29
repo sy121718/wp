@@ -61,7 +61,7 @@ func TestAtomicDirectorySwitch(t *testing.T) {
 	}
 	for _, bad := range [][]PathChange{
 		{{Path: "/", After: next}, {Path: "/index", After: next}},
-		{{Path: "/a", Before: old}, {Path: "/a/nested", After: next}},
+		{{Path: "/a", Before: old}, {Path: "/a/", After: next}},
 		{{Path: "/a", After: next}}, {{Path: "/robots.txt", After: next}},
 	} {
 		if err := s.Switch(ctx, bad); err == nil {

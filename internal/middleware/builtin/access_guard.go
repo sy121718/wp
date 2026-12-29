@@ -89,18 +89,9 @@ func activeEntryDirAt(root, entry string) (dir string, ok bool) {
 	if root == "" || entry == "" {
 		return "", false
 	}
-	link := filepath.Join(root, filepath.FromSlash(entry))
-	fi, err := os.Lstat(link)
-	if err != nil || fi.Mode()&os.ModeSymlink == 0 {
+	target, linked, err := publish.ActiveEntryDir(root, entry)
+	if err != nil || !linked {
 		return "", false
-	}
-	target, err := os.Readlink(link)
-	if err != nil {
-		return "", false
-	}
-	// 站点空间使用绝对路径，传统入口和默认产物根可能是相对路径。
-	if !filepath.IsAbs(target) {
-		target = filepath.Join(filepath.Dir(link), target)
 	}
 	dir, err = filepath.Abs(target)
 	if err != nil {
@@ -188,7 +179,8 @@ func AccessGuardMiddleware(prefix string) web.Middleware {
 		}
 		clean, ok := publish.CleanSiteRel(raw)
 		if !ok {
-			c.Next()
+			c.PrivateNoStore()
+			c.AbortWithStatus(http.StatusNotFound)
 			return
 		}
 

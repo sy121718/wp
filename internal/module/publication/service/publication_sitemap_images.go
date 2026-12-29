@@ -65,7 +65,11 @@ func (a *siteFileAccess) sitemapEntriesFromActiveHTML(withMedia bool, dir, baseU
 		if rel == "" {
 			rel = "index"
 		}
-		file := filepath.Join(dir, filepath.FromSlash(rel), "index.html")
+		entryDir, _, err := publish.ActiveEntryDir(dir, rel)
+		if err != nil {
+			return nil, fmt.Errorf("定位已激活 Sitemap 产物 %s: %w", normalized, err)
+		}
+		file := filepath.Join(entryDir, "index.html")
 		if !a.allows(file) {
 			continue
 		}

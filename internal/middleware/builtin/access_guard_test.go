@@ -537,3 +537,37 @@ func TestWriteAccessCookie_RespectsSiteHTTPSEnabled(t *testing.T) {
 		t.Fatalf("访问守卫 Cookie 安全属性缺失: %q", setCookie)
 	}
 }
+
+func TestAccessGuardSeparatesParentAndChildLinks(t *testing.T) {
+	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
+	if err := auth.Init(auth.Config{}); err != nil {
+		t.Fatal(err)
+	}
+	addGuardTestEntry(t, "shop", guardTestEntry{HTML: "父页", Access: passwordGuard(t, "secret")})
+	addGuardTestEntry(t, "public", guardTestEntry{HTML: "公开子页"})
+	store := publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	if err := store.Activate("/shop/checkout", publish.ArtifactLocator(publish.SHA256([]byte("public公开子页")))); err != nil {
+		t.Fatal(err)
+	}
+	r := newGuardTestRouter()
+	for path, want := range map[string]int{
+		"/shop": http.StatusForbidden, "/shop/index.html": http.StatusForbidden,
+		"/shop/checkout": http.StatusOK, "/shop/checkout/index.html": http.StatusOK,
+		"/shop/%23entry": http.StatusNotFound, "/shop/%23entry/index.html": http.StatusNotFound,
+		"/shop/guard.json": http.StatusNotFound, "/shop/checkout/manifest.json": http.StatusNotFound,
+	} {
+		if rec := guardGet(r, path); rec.Code != want {
+			t.Errorf("%s 返回 %d，期望 %d", path, rec.Code, want)
+		}
+	}
+	_, cookies := guardUnlock(r, "/shop/index.html", "secret")
+	if rec := guardGet(r, "/shop", cookies...); rec.Code != http.StatusOK {
+		t.Fatalf("父页未能独立解锁：%d", rec.Code)
+	}
+	for path, want := range map[string]string{"shop": "父页", "shop/checkout": "公开子页"} {
+		got := resolveTargetAt(store.ActiveRoot, path)
+		if body, err := os.ReadFile(got.file); err != nil || string(body) != want || got.entry != path {
+			t.Errorf("%s 未固定到自身产物：%+v %q %v", path, got, body, err)
+		}
+	}
+}
