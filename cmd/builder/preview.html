@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本地页面预览</title>
+<style>
+body { max-width: 36rem; margin: 12vh auto; padding: 0 1rem; font: 1rem/1.6 system-ui; color: #203344 }
+input, button { font: inherit; padding: .5rem .8rem; border: 1px solid #99acbd; border-radius: .4rem }
+input { display: block; width: 100%; box-sizing: border-box; margin: .4rem 0 1rem }
+button { cursor: pointer; background: white }
+button:first-of-type { color: white; background: #175c66; border-color: #175c66 }
+</style>
+<main>
+<h1>本地页面预览</h1>
+<p>输入通过 <code>POST /builder/generate</code> 生成的页面 ID。</p>
+<form action="/builder" method="get">
+<label>页面 ID<input name="id" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label>
+<button>打开预览</button>
+<button formaction="/builder/document">查看页面文档</button>
+</form>
+</main>
+</html>

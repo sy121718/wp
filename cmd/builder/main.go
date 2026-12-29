@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "embed"
 	"errors"
 	json "go_wp/pkg/jsonx"
 	"log"
@@ -88,6 +89,22 @@ func writePreviewArtifact(root string, request generateRequest) error {
 	return nil
 }
 
+//go:embed preview.html
+var previewForm []byte
+
+func previewPage(c *web.Ctx) {
+	id := c.QueryValue("id")
+	if id == "" {
+		c.Bytes(http.StatusOK, "text/html; charset=utf-8", previewForm)
+		return
+	}
+	if !pageIDPattern.MatchString(id) {
+		c.String(http.StatusBadRequest, "页面 ID 格式无效")
+		return
+	}
+	c.Redirect(http.StatusFound, "/builder-preview/"+id+"/")
+}
+
 func main() {
 	router := web.New(nil)
 	router.Static("/static", "internal/templates/static")
@@ -130,9 +147,7 @@ func main() {
 		c.File(path)
 	})
 
-	router.GET("/builder", func(c *web.Ctx) {
-		c.HTML(http.StatusOK, "builder/builder", map[string]any{})
-	})
+	router.GET("/builder", previewPage)
 
 	router.GET("/", func(c *web.Ctx) {
 		c.Redirect(http.StatusFound, "/builder")
