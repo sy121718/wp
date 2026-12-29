@@ -7,15 +7,16 @@ import (
 	"path/filepath"
 	"testing"
 
-	"go_wp/internal/builder/publish"
 	projectcontract "go_wp/internal/module/project/contract"
+
+	pipeline "go_wp/internal/builder/publish"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/pkg/i18n"
 	publish "go_wp/pkg/publish"
 )
 
 type stubLangProject struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	langs []string
 	err   error
 

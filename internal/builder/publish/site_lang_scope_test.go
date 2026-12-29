@@ -29,7 +29,7 @@ func TestLocaleViewBatchScopeIgnoresPublished(t *testing.T) {
 }
 
 type stubLangProject struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	langs []string
 }
 

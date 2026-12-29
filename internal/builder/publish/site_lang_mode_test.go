@@ -5,12 +5,13 @@ import (
 	"errors"
 	"testing"
 
-	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/i18n"
+
+	projectcontract "go_wp/internal/module/project/contract"
 )
 
 type stubLangModeProject struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	modes map[string]string
 	err   error
 }
