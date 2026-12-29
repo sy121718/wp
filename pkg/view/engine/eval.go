@@ -1907,9 +1907,41 @@ func resolveIndex(v, index reflect.Value, indexAsStr string) (reflect.Value, err
 		}
 	}
 
-	// Unless it's an interface, need to get to a value of type *T to guarantee
-	// we see all methods of T and *T.
+	var fieldPath []int
+	mayHaveMethod := true
 	if indexIsStr {
+		switch v.Kind() {
+		case reflect.Struct:
+			fields := visibleFieldPaths(v.Type())
+			fieldPath = fields.paths[indexAsStr]
+			mayHaveMethod = fields.hasMethods
+			// 直接声明的字段必然遮蔽提升的方法。嵌入字段则仍先查方法，
+			// 以免提前解引用被同名方法遮蔽的空指针。
+			if len(fieldPath) == 1 {
+				return indirectEface(v.Field(fieldPath[0])), nil
+			}
+		case reflect.Map:
+			// 只匹配无自定义方法的确切类型。未导出映射或键保留 MapIndex 的只读限制。
+			if v.CanInterface() && (!index.IsValid() || index.CanInterface()) {
+				switch m := v.Interface().(type) {
+				case map[string]any:
+					value, ok := m[indexAsStr]
+					if value == nil && ok {
+						return reflect.Zero(v.Type().Elem()), nil
+					}
+					return reflect.ValueOf(value), nil
+				case map[string]string:
+					value, ok := m[indexAsStr]
+					if !ok {
+						return reflect.Value{}, nil
+					}
+					return reflect.ValueOf(value), nil
+				}
+			}
+		}
+	}
+	if indexIsStr && mayHaveMethod {
+		// 可寻址值还需查询指针接收者的方法。
 		ptr := v
 		if ptr.Kind() != reflect.Interface && ptr.Kind() != reflect.Ptr && ptr.CanAddr() {
 			ptr = ptr.Addr()
@@ -1936,7 +1968,7 @@ func resolveIndex(v, index reflect.Value, indexAsStr string) (reflect.Value, err
 		if !indexIsStr {
 			return reflect.Value{}, fmt.Errorf("can't use %s (%s, not string) as field name in struct type %s", index, indexAsValue().Type(), v.Type())
 		}
-		field, err := visibleStructField(v, indexAsStr)
+		field, err := fieldByPath(v, indexAsStr, fieldPath)
 		if err != nil {
 			return reflect.Value{}, err
 		}
@@ -1947,11 +1979,13 @@ func resolveIndex(v, index reflect.Value, indexAsStr string) (reflect.Value, err
 	case reflect.Map:
 		// If it's a map, attempt to use the field name as a key.
 		indexVal := indexAsValue()
-		if !indexVal.Type().ConvertibleTo(v.Type().Key()) {
-			return reflect.Value{}, fmt.Errorf("can't use %s (%s) as key for map of type %s", indexAsStr, indexVal.Type(), v.Type())
+		if keyType := v.Type().Key(); indexVal.Type() != keyType {
+			if !indexVal.Type().ConvertibleTo(keyType) {
+				return reflect.Value{}, fmt.Errorf("can't use %s (%s) as key for map of type %s", indexAsStr, indexVal.Type(), v.Type())
+			}
+			indexVal = indexVal.Convert(keyType)
 		}
-		index = indexVal.Convert(v.Type().Key()) // noop in most cases, but not expensive
-		return indirectEface(v.MapIndex(index)), nil
+		return indirectEface(v.MapIndex(indexVal)), nil
 	case reflect.Ptr:
 		etyp := v.Type().Elem()
 		if etyp.Kind() == reflect.Struct && indexIsStr {
@@ -1994,7 +2028,15 @@ func indexArg(index reflect.Value, cap int) (int, error) {
 // visibleStructField 与 Go 的字段选择规则一致：浅层遮蔽深层，同层歧义不可见。
 // 字段不存在时返回无效值，供选项按名称逐项探测。路径穿过空指针时返回明确错误。
 func visibleStructField(v reflect.Value, name string) (reflect.Value, error) {
-	typ := v.Type()
+	return fieldByPath(v, name, visibleFieldPaths(v.Type()).paths[name])
+}
+
+type structFields struct {
+	paths      map[string][]int
+	hasMethods bool
+}
+
+func visibleFieldPaths(typ reflect.Type) *structFields {
 	raw, ok := cachedStructsFieldIndex.Load(typ)
 	if !ok {
 		fields := make(map[string][]int)
@@ -2003,15 +2045,21 @@ func visibleStructField(v reflect.Value, name string) (reflect.Value, error) {
 				fields[f.Name] = f.Index
 			}
 		}
-		raw, _ = cachedStructsFieldIndex.LoadOrStore(typ, fields)
+		raw, _ = cachedStructsFieldIndex.LoadOrStore(typ, &structFields{
+			paths:      fields,
+			hasMethods: typ.NumMethod() > 0 || reflect.PointerTo(typ).NumMethod() > 0,
+		})
 	}
-	id, ok := raw.(map[string][]int)[name]
-	if !ok {
+	return raw.(*structFields)
+}
+
+func fieldByPath(v reflect.Value, name string, id []int) (reflect.Value, error) {
+	if len(id) == 0 {
 		return reflect.Value{}, nil
 	}
 	field, err := v.FieldByIndexErr(id)
 	if err != nil {
-		return reflect.Value{}, fmt.Errorf("cannot access %s.%s: %w", typ, name, err)
+		return reflect.Value{}, fmt.Errorf("cannot access %s.%s: %w", v.Type(), name, err)
 	}
 	return field, nil
 }
