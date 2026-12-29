@@ -18,6 +18,7 @@ import (
 	contentmodel "go_wp/internal/module/content/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/builder/source"
 	"go_wp/pkg/seo"
 )
 
@@ -250,8 +251,13 @@ func (s *Service) ResolverFor(ctx context.Context, entityType, entityID string) 
 	lang := core.BuildLang(ctx)
 	data = s.translateData(ctx, lang, entityType, data)
 	mergeSEOFields(entityType, data)
-	enrichArticleEntityMeta(entityType, data, e.CreatedAt, e.UpdatedAt)
+	resolver := &entityResolver{entityType: entityType, data: data}
 	if entityType == contentcontract.EntityTypeArticle {
+		// 在展示补值之前取原始字符串，避免把记录创建时间或数组首项当成文章声明。
+		resolver.article.Author, _ = data["author"].(string)
+		resolver.article.PublishedAt, _ = data["publishedAt"].(string)
+		resolver.article.UpdatedAt, _ = data["updatedAt"].(string)
+		enrichArticleEntityMeta(entityType, data, e.CreatedAt, e.UpdatedAt)
 		if prev, next, nerr := s.m.FindNeighbors(ctx, projectID, entityType, e.ID, e.CreatedAt); nerr == nil {
 			if scalarString(data["prevPost"]) == "" && prev != nil {
 				if raw := s.articleNeighborJSON(ctx, projectID, prev, lang); raw != "" {
@@ -271,7 +277,7 @@ func (s *Service) ResolverFor(ctx context.Context, entityType, entityID string) 
 	if scalarString(data["slug"]) == "" && strings.TrimSpace(e.Slug) != "" {
 		data["slug"] = e.Slug
 	}
-	return &entityResolver{entityType: entityType, data: data}, nil
+	return resolver, nil
 }
 
 var (
@@ -403,7 +409,10 @@ func mergeSEOFields(entityType string, data map[string]any) {
 type entityResolver struct {
 	entityType string
 	data       map[string]any
+	article    source.ArticleMetadata
 }
+
+func (r *entityResolver) ArticleMetadata() source.ArticleMetadata { return r.article }
 
 func (r *entityResolver) ResolveString(field string) (string, error) {
 	parts := strings.SplitN(field, ".", 2)

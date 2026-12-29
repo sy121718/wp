@@ -11,6 +11,16 @@ type ContentResolver interface {
 	ResolveString(field string) (string, error)
 }
 
+// ArticleMetadata 只包含文章明确提供的公开字段，不含正文展示用的时间回退。
+type ArticleMetadata struct {
+	Author, PublishedAt, UpdatedAt string
+}
+
+// ArticleMetadataProvider 从本次构建的同一份实体快照取值。
+type ArticleMetadataProvider interface {
+	ArticleMetadata() ArticleMetadata
+}
+
 type EntityFieldSource interface {
 	EntityType() string
 

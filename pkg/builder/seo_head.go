@@ -7,8 +7,11 @@ import (
 	"html"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
+	"time"
 
+	"go_wp/pkg/builder/source"
 	"go_wp/pkg/seo"
 )
 
@@ -62,12 +65,13 @@ func ogLocale(lang string) string {
 	return strings.ReplaceAll(l, "-", "_")
 }
 
-// SEOHeadOptions 是渲染 SEO head 需要的站点级上下文（由发布管线从工程配置注入）。
+// SEOHeadOptions 是渲染 SEO head 需要的站点和实体上下文。
 type SEOHeadOptions struct {
 	SiteName      string
 	Lang          string
 	BaseURL       string
 	HasBreadcrumb bool
+	Article       *source.ArticleMetadata
 }
 
 func BuildSEOHeadWithSite(seo SEO, pageURL, title, description, breadcrumbHome string, alternates []Alternate, siteName, lang string) string {
@@ -127,7 +131,7 @@ func BuildSEOHeadWithOptions(seo SEO, pageURL, title, description, breadcrumbHom
 	} else {
 		fmt.Fprint(&sb, "<meta name=\"twitter:card\" content=\"summary\">\n")
 	}
-	if ld := buildJSONLD(canonical, title, description, ogImage, seo.SchemaType, seo.ProductOffer, breadcrumbHome, opts.SiteName, opts.HasBreadcrumb, base); ld != "" {
+	if ld := buildJSONLD(canonical, title, description, ogImage, seo.SchemaType, seo.ProductOffer, breadcrumbHome, opts, base); ld != "" {
 		sb.WriteString(ld)
 		sb.WriteString("\n")
 	}
@@ -335,7 +339,55 @@ var schemaTypeMap = map[string]string{
 	"website": "WebSite", "article": "Article", "product": "Product", "itemlist": "ItemList",
 }
 
-func buildJSONLD(url, title, description, image, schemaType string, offer *ProductOfferLD, breadcrumbHome, siteName string, hasBreadcrumb bool, base string) string {
+// 仅接受日历日或显式带时区的时间，保持来源的精度和时区。
+var articleTimestamp = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$`)
+
+func articleDate(raw string) (string, time.Time) {
+	value := strings.TrimSpace(raw)
+	if value == "" {
+		return "", time.Time{}
+	}
+	layout := time.DateOnly
+	if articleTimestamp.MatchString(value) {
+		layout = time.RFC3339Nano
+	}
+	t, err := time.Parse(layout, value)
+	if err != nil || t.IsZero() || t.Year() == 0 {
+		return "", time.Time{}
+	}
+	return value, t
+}
+
+func addArticleMetadata(doc map[string]any, canonical string, article source.ArticleMetadata) {
+	if canonical != "" {
+		doc["mainEntityOfPage"] = map[string]string{"@type": "WebPage", "@id": canonical}
+	}
+	if name := strings.TrimSpace(article.Author); name != "" {
+		// 公开署名无法区分个人和机构。
+		doc["author"] = map[string]string{"name": name}
+	}
+	published, p := articleDate(article.PublishedAt)
+	if published != "" {
+		doc["datePublished"] = published
+	}
+	modified, m := articleDate(article.UpdatedAt)
+	if modified == "" {
+		return
+	}
+	// 一端没有时分秒时只比较日历日，不假定午夜或服务器时区。
+	if published != "" {
+		earlier := m.Before(p)
+		if len(published) == len(time.DateOnly) || len(modified) == len(time.DateOnly) {
+			earlier = modified[:len(time.DateOnly)] < published[:len(time.DateOnly)]
+		}
+		if earlier {
+			return
+		}
+	}
+	doc["dateModified"] = modified
+}
+
+func buildJSONLD(url, title, description, image, schemaType string, offer *ProductOfferLD, breadcrumbHome string, opts SEOHeadOptions, base string) string {
 	if title == "" && description == "" {
 		return ""
 	}
@@ -363,6 +415,9 @@ func buildJSONLD(url, title, description, image, schemaType string, offer *Produ
 	if image != "" {
 		doc["image"] = image
 	}
+	if typeName == "Article" && opts.Article != nil {
+		addArticleMetadata(doc, url, *opts.Article)
+	}
 	if offer != nil && strings.EqualFold(schemaType, "product") {
 		if offer.SKU != "" {
 			doc["sku"] = offer.SKU
@@ -387,7 +442,7 @@ func buildJSONLD(url, title, description, image, schemaType string, offer *Produ
 			}
 		}
 	}
-	if !hasBreadcrumb {
+	if !opts.HasBreadcrumb {
 		if crumbs := breadcrumbList(url, breadcrumbHome, base); len(crumbs) > 1 {
 			doc["breadcrumb"] = map[string]any{
 				"@type":           "BreadcrumbList",
@@ -396,7 +451,7 @@ func buildJSONLD(url, title, description, image, schemaType string, offer *Produ
 		}
 	}
 
-	orgName := strings.TrimSpace(siteName)
+	orgName := strings.TrimSpace(opts.SiteName)
 	if orgName == "" {
 		orgName = title
 	}

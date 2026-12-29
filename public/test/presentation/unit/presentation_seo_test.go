@@ -113,11 +113,13 @@ func TestPresentationSEOArticleUsesEntityFields(t *testing.T) {
 	if f == nil {
 		return
 	}
+	enableLangs(t, f, "zh-CN", "en-US")
 	ctx := context.Background()
 	tplID := createSEOTemplate(t, f.templates, f.projectID, "article", seoDoc(""))
 	entityID := createSEOArticle(t, f, "seo-entity-fields", map[string]any{
 		"title": "夏季衬衫", "excerpt": "轻薄透气",
-
+		"author": "  编辑部 & 设计组  ", "authorBio": "不应进入结构化数据",
+		"publishedAt": "2025-05-02", "updatedAt": "2025-05-03T12:30:00+08:00",
 		"seoTitle": "夏季衬衫｜官方商城", "seoDescription": "轻薄透气，四季可穿",
 	})
 	const urlPath = "/articles/summer-shirt"
@@ -132,6 +134,12 @@ func TestPresentationSEOArticleUsesEntityFields(t *testing.T) {
 	containsAll(t, published,
 		"<link rel=\"canonical\" href=\""+urlPath+"\">",
 		"\"url\":\""+urlPath+"\"",
+		`"mainEntityOfPage":{"@id":"`+urlPath+`","@type":"WebPage"}`,
+	)
+	english := activeHTML(t, "/en"+urlPath)
+	containsAll(t, english,
+		`<link rel="canonical" href="/en`+urlPath+`">`,
+		`"mainEntityOfPage":{"@id":"/en`+urlPath+`","@type":"WebPage"}`,
 	)
 
 	preview, err := f.pres.PreviewInstance(ctx, &presentationdto.PreviewInstanceReq{
@@ -140,10 +148,10 @@ func TestPresentationSEOArticleUsesEntityFields(t *testing.T) {
 	if err != nil {
 		t.Fatalf("预览失败: %v", err)
 	}
-	if got := canonicalOf(preview.HTML); got != "" {
+	if got := canonicalOf(preview.HTML); got != "" || strings.Contains(preview.HTML, `"mainEntityOfPage"`) {
 		t.Fatalf("预览不应输出 canonical，实际 %q", got)
 	}
-	for _, html := range []string{published, preview.HTML} {
+	for _, html := range []string{published, english, preview.HTML} {
 		containsAll(t, html,
 			`<title>夏季衬衫｜官方商城</title>`,
 			`<meta name="description" content="轻薄透气，四季可穿">`,
@@ -154,10 +162,16 @@ func TestPresentationSEOArticleUsesEntityFields(t *testing.T) {
 			`<meta name="twitter:description" content="轻薄透气，四季可穿">`,
 			`<script type="application/ld+json">`,
 			`"@type":"Article"`,
+			`"author":{"name":"编辑部 \u0026 设计组"}`,
+			`"datePublished":"2025-05-02"`,
+			`"dateModified":"2025-05-03T12:30:00+08:00"`,
 			`"name":"夏季衬衫｜官方商城"`,
 			`"headline":"夏季衬衫｜官方商城"`,
 			`"description":"轻薄透气，四季可穿"`,
 		)
+		if strings.Contains(html, "不应进入结构化数据") {
+			t.Fatal("作者简介被带入无作者组件的模板")
+		}
 		for _, fallback := range []string{`<title>夏季衬衫</title>`, `content="夏季衬衫"`, `content="轻薄透气"`, `"name":"夏季衬衫"`, `"description":"轻薄透气"`} {
 			if strings.Contains(html, fallback) {
 				t.Fatalf("已设置文章 SEO，产物不应同时输出回退字段 %q\n产物: %s", fallback, html)
@@ -193,10 +207,52 @@ func TestPresentationSEOArticleFallsBackToMainFields(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("创建文章发布实例失败: %v", err)
 	}
-	containsAll(t, activeHTML(t, urlPath),
+	published := activeHTML(t, urlPath)
+	containsAll(t, published,
 		"<meta property=\"og:title\" content=\"夏季衬衫\">",
 		"<meta property=\"og:description\" content=\"夏季摘要\">",
 	)
+	assertNoArticleMetadata(t, published)
+	resolver, err := f.content.ResolverFor(core.WithBuildProjectID(ctx, f.projectID), "article", entityID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{"article.publishedAt", "article.updatedAt"} {
+		if v, err := resolver.ResolveString(field); err != nil || v == "" {
+			t.Fatalf("正文原有的时间展示回退丢失，%s=%q, err=%v", field, v, err)
+		}
+	}
+}
+
+func assertNoArticleMetadata(t *testing.T, html string) {
+	t.Helper()
+	for _, key := range []string{`"author":`, `"datePublished":`, `"dateModified":`} {
+		if strings.Contains(html, key) {
+			t.Fatalf("不应推断文章元数据 %s，产物 %s", key, html)
+		}
+	}
+}
+
+func TestPresentationSEOArticleInvalidMetadata(t *testing.T) {
+	f := newPresFixture(t)
+	if f == nil {
+		return
+	}
+	tplID := createSEOTemplate(t, f.templates, f.projectID, "article", seoDoc(""))
+	entityID := createSEOArticle(t, f, "invalid-metadata", map[string]any{
+		"title": "错误元数据", "author": []any{"不可作为署名"},
+		"publishedAt": "2025-02-29", "updatedAt": "2025-05-02T12:00:00",
+	})
+	const urlPath = "/articles/invalid-metadata"
+	if _, err := f.pres.CreateInstance(context.Background(), &presentationdto.CreateInstanceReq{
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entityID,
+		URLPath: urlPath, TemplateID: tplID,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	published := activeHTML(t, urlPath)
+	containsAll(t, published, `"@type":"Article"`, `"headline":"错误元数据"`)
+	assertNoArticleMetadata(t, published)
 }
 
 func TestPresentationSEOArticleKeepsTemplateValuesWhenEntityEmpty(t *testing.T) {

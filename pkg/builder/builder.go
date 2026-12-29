@@ -121,6 +121,7 @@ type CompileOption func(*compileConfig)
 
 type compileConfig struct {
 	content    core.ContentResolver
+	article    *source.ArticleMetadata
 	entities   core.EntitySourceRegistry
 	block      core.BlockResolver
 	set        *jet.Set
@@ -231,6 +232,11 @@ func WithNodeStyles() CompileOption {
 
 func WithContentResolver(r core.ContentResolver) CompileOption {
 	return func(c *compileConfig) { c.content = r }
+}
+
+// WithArticleMetadata 只随本次实体编译传递，不写入可复用的模板文档。
+func WithArticleMetadata(meta source.ArticleMetadata) CompileOption {
+	return func(c *compileConfig) { c.article = &meta }
 }
 
 func WithEntitySourceRegistry(reg core.EntitySourceRegistry) CompileOption {
@@ -766,6 +772,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	seo.OGImage = l10nValue(cfg, lang, SEOOGImageSlot, seo.OGImage)
 	seoHead := BuildSEOHeadWithOptions(seo, seoPageURL, seoTitle, seoDescription, breadcrumbHome, cfg.alternates, SEOHeadOptions{
 		SiteName: cfg.siteName, Lang: lang, BaseURL: cfg.siteBaseURL, HasBreadcrumb: pageHasBreadcrumb(work.Root),
+		Article: cfg.article,
 	})
 
 	css := b.LayeredCSS()

@@ -26,6 +26,7 @@ import (
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/builder/source"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
@@ -358,7 +359,8 @@ func (s *Service) renderHTMLForSite(ctx context.Context, site *projectcontract.S
 		return nil, err
 	}
 
-	if err = applyEntitySEO(page, entityType, urlPath, s.registry.FieldWhitelist(entityType), resolver); err != nil {
+	fields := s.registry.FieldWhitelist(entityType)
+	if err = applyEntitySEO(page, entityType, urlPath, fields, resolver); err != nil {
 		return nil, err
 	}
 	set, err := pipeline.ComponentSet()
@@ -403,6 +405,9 @@ func (s *Service) renderHTMLForSite(ctx context.Context, site *projectcontract.S
 
 		builder.WithCompileMode(mode), builder.WithFormRecorder(forms),
 		s.publishedActionOptions(ctx, projectID, lang),
+	}
+	if entityType == entityTypeArticle {
+		compileOpts = append(compileOpts, builder.WithArticleMetadata(articleMetadata(fields, resolver)))
 	}
 	if diags != nil {
 		compileOpts = append(compileOpts, builder.WithDegradeCollector(diags))
@@ -696,6 +701,24 @@ func applyEntitySEO(page *builder.Page, entityType, urlPath string,
 		page.Settings.SEO.Canonical = seoCanonicalPath(path)
 	}
 	return nil
+}
+
+func articleMetadata(fields []string, resolver core.ContentResolver) source.ArticleMetadata {
+	provider, ok := resolver.(source.ArticleMetadataProvider)
+	if !ok {
+		return source.ArticleMetadata{}
+	}
+	meta := provider.ArticleMetadata()
+	if !fieldWritable(fields, "author") {
+		meta.Author = ""
+	}
+	if !fieldWritable(fields, "publishedAt") {
+		meta.PublishedAt = ""
+	}
+	if !fieldWritable(fields, "updatedAt") {
+		meta.UpdatedAt = ""
+	}
+	return meta
 }
 
 func productOfferLD(writable []string, resolver core.ContentResolver) (*builder.ProductOfferLD, error) {
