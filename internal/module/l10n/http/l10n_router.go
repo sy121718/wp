@@ -7,6 +7,8 @@ import (
 	"go_wp/internal/middleware/builtin"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	l10nservice "go_wp/internal/module/l10n/service"
+	l10ntasks "go_wp/internal/module/l10n/tasks"
+	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/realtime"
@@ -82,3 +84,6 @@ func (m *Module) Setup() {
 	adminPages.GET("/translations/edit", mw.PageAuthz("/admin/translations"), h.TranslationsEditor).Name("admin.l10n.translationsEdit")
 	adminPages.GET("/translations/slots", mw.PageAuthz("/admin/translations"), h.TranslationsEditor).Fragment().Name("admin.l10n.translationsSlots")
 }
+
+// Tasks 提供翻译中心的预译与清理任务。
+func (m *Module) Tasks() []lifecycle.BackgroundTask { return l10ntasks.Tasks(m.deps.Service) }

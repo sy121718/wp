@@ -27,6 +27,7 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 		"internal/module/demo/model/demo_model.go",
 		"internal/module/demo/service/demo_service.go",
 		"internal/module/demo/http/demo_router.go",
+		"internal/module/demo/http/manifest.go",
 		"internal/module/demo/http/demo_handle.go",
 		"internal/templates/admin/demo/demo_list.html",
 		"internal/templates/admin/demo/drawers/demo_form.html",
@@ -62,9 +63,16 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	manifest, err := os.ReadFile(filepath.Join(root, "internal/module/demo/http/manifest.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(router), " Link(") || strings.Contains(string(router), " Tasks(") {
+		t.Fatal("普通模块不应生成空生命周期方法")
+	}
 	for _, want := range []string{"func Manifest() modulekit.Manifest", `Name:       "demo"`, `"demo_items"`} {
-		if !strings.Contains(string(router), want) {
-			t.Errorf("router 缺少自包含声明 %q", want)
+		if !strings.Contains(string(manifest), want) {
+			t.Errorf("manifest.go 缺少自包含声明 %q", want)
 		}
 	}
 	contractSrc, err := os.ReadFile(filepath.Join(root, "internal/module/demo/contract/demo_service.go"))
@@ -111,7 +119,7 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 	}
 	for _, want := range []string{
 		`{{import "../partials/list_shell.html"}}`,
-		`<div x-empty>`, `<nav x-pagination`, `{{csrfField()}}`,
+		`<div class="empty-state" role="status">`, `<nav x-pagination`, `{{csrfField()}}`,
 		`data-write`, `method="post" action="/admin/demo/delete"`, `data-write-target="result" data-write-swap="innerHTML"`,
 		`name="projectId"`, `data-drawer-src="/admin/demo/form?projectId=`,
 	} {
@@ -267,6 +275,37 @@ func TestScaffoldGeneratedModuleCompiles(t *testing.T) {
 		}
 	}
 	run("build", module+"/...")
+
+	// 用 Go overlay 把生成包接入真实主路由，不改开发者的 modules.go。
+	routes := filepath.Join(repo, "internal/routers/modules.go")
+	original, err := os.ReadFile(routes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wired := strings.Replace(string(original), "import (", `import (
+ mkmodthttp "go_wp/internal/module/mkmodt/http"`, 1)
+	wired = strings.Replace(wired, "return []moduleRoute{", "return []moduleRoute{admin(mkmodthttp.Manifest, mkmodthttp.NewMkmodtModule),", 1)
+	replacement := filepath.Join(root, "modules.go")
+	if err := os.WriteFile(replacement, []byte(wired), 0600); err != nil {
+		t.Fatal(err)
+	}
+	testPath := filepath.Join(root, "probe_test.go")
+	if err := os.WriteFile(testPath, []byte(scaffoldRouteProbe), 0600); err != nil {
+		t.Fatal(err)
+	}
+	overlay := filepath.Join(root, "overlay.json")
+	data, err := json.Marshal(map[string]map[string]string{"Replace": {
+		routes: replacement,
+		filepath.Join(repo, "internal/routers/scaffold_probe_test.go"): testPath,
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(overlay, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	run("test", "-overlay", overlay, "-run", "^TestScaffoldRoutes$", "-count=1", "go_wp/internal/routers")
+
 	run("test", "-c", "-o", filepath.Join(root, "rls.test"), rls+"/...")
 }
 
@@ -282,3 +321,33 @@ func TestModuleNameValidation(t *testing.T) {
 		}
 	}
 }
+
+// 只挂临时模块，其他业务服务无需启动。完整装配另由隔离库路由审计覆盖。
+const scaffoldRouteProbe = `package routers
+
+import (
+ "testing"
+ projecthttp "go_wp/internal/module/project/http"
+ projectservice "go_wp/internal/module/project/service"
+ "go_wp/pkg/platform"
+ "go_wp/pkg/web"
+)
+
+func TestScaffoldRoutes(t *testing.T) {
+ r:=web.New(nil)
+ w:=&moduleWiring{
+  platform:&platform.Platform{AdminPages:r.Group("/admin").Page()},
+  projects:&projecthttp.ProjectModule{Service:new(projectservice.Service)},
+ }
+ if ModuleManifests()[0].Name!="mkmodt"{t.Fatal("登记未进入清单")}
+ if _,err:=mountModules(w,w.moduleRoutes()[:1]);err!=nil{t.Fatal(err)}
+ want:=map[string]bool{"GET /admin/mkmodt":true,"GET /admin/mkmodt/form":true,
+  "POST /admin/mkmodt/create":true,"POST /admin/mkmodt/update":true,"POST /admin/mkmodt/delete":true}
+ for _,rt:=range r.Routes(){
+  key:=rt.Method+" "+rt.Path
+  if !want[key]{t.Fatalf("未知或重复的路由 %s",key)}
+  delete(want,key)
+ }
+ if len(want)!=0{t.Fatalf("未挂载路由 %v",want)}
+}
+`

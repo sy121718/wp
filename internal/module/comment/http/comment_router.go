@@ -13,7 +13,7 @@ import (
 
 // setupCommentRoutes 建 Handle 并注册路由：服务由启动层构造后传入。
 //
-// 实体类型表、商品侧差异化规则、MCP 工具都由启动层显式交给 service / 工具注册处。
+// 实体类型表、商品侧差异化规则都由启动层显式交给 service / 工具注册处。
 // 它只由 CommentModule.Setup 调用。
 func setupCommentRoutes(api *web.Router, adminPages *web.Router,
 	svc commentcontract.CommentService, projects commentProjectLister) {
@@ -98,3 +98,6 @@ func (m *CommentModule) Setup() {
 		pubWrite.POST("", mw.RequestRateLimitMiddleware(10, time.Minute), handle.PublicSubmit)
 	}
 }
+
+// RegisterTaskHandlers 在全部模块挂载成功后接入评论队列。
+func (m *CommentModule) RegisterTaskHandlers() { m.Service.RegisterTaskHandlers() }

@@ -85,7 +85,7 @@ func (a *assembly) installCDNPurger(snap *config.Config, sysSvc *sysconfigservic
 	})
 }
 
-// installModules 是应用装配里唯一的业务模块清单。
+// installModules 按依赖顺序准备共享实例，主路由清单见 modules.go。
 //
 // 构造顺序只由依赖决定；按域拆分在 install_*.go，模块自己的路由、页面、任务仍归模块入口。
 func (a *assembly) installModules() error {
@@ -117,7 +117,12 @@ func (a *assembly) installModules() error {
 	if w.content != nil {
 		w.content.Link(contenthttp.ContentDeps{PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()}})
 	}
-	if err := a.setupModules(w); err != nil {
+	modules, err := mountModules(w, w.moduleRoutes())
+	if err != nil {
+		return err
+	}
+	registerCaptchaRoute(w.platform)
+	if err := w.builds.RegisterExecutors(w.pageSvc, w.presentations.Service); err != nil {
 		return err
 	}
 	// 发现端点依赖全部 /api/v1 路由的 .OpenAPI 元数据，必须在 Setup 之后挂。
@@ -131,7 +136,8 @@ func (a *assembly) installModules() error {
 		sysSvc = w.sysconfig.Service
 	}
 	a.installCDNPurger(snap, sysSvc)
-	a.registerTasks(w)
+	a.tasks = append(a.tasks, moduleTasks(modules)...)
+	bindOptionalTasks(w.projects.Service, a.tasks)
 	return nil
 }
 

@@ -2,11 +2,6 @@ package routers
 
 import (
 	"context"
-	affiliatehttp "go_wp/internal/module/affiliate/http"
-	funnelhttp "go_wp/internal/module/funnel/http"
-	giftcardhttp "go_wp/internal/module/giftcard/http"
-	loyaltyhttp "go_wp/internal/module/loyalty/http"
-	subscriptionhttp "go_wp/internal/module/subscription/http"
 	"strings"
 	"time"
 
@@ -31,13 +26,12 @@ import (
 	correctionhttp "go_wp/internal/module/correction/http"
 	customerhttp "go_wp/internal/module/customer/http"
 	fxhttp "go_wp/internal/module/fx/http"
-	i18nhttp "go_wp/internal/module/i18n/http"
+	giftcardhttp "go_wp/internal/module/giftcard/http"
 	imbothttp "go_wp/internal/module/imbot/http"
 	inventoryhttp "go_wp/internal/module/inventory/http"
 	knowledgehttp "go_wp/internal/module/knowledge/http"
 	knowledgeservice "go_wp/internal/module/knowledge/service"
 	l10nhttp "go_wp/internal/module/l10n/http"
-	l10ntasks "go_wp/internal/module/l10n/tasks"
 	l10nservice "go_wp/internal/module/l10n/service"
 	livechathttp "go_wp/internal/module/livechat/http"
 	mailhttp "go_wp/internal/module/mail/http"
@@ -49,7 +43,6 @@ import (
 	navigationhttp "go_wp/internal/module/navigation/http"
 	navigationservice "go_wp/internal/module/navigation/service"
 	orderhttp "go_wp/internal/module/order/http"
-	overviewhttp "go_wp/internal/module/overview/http"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagehttp "go_wp/internal/module/page/http"
 	pageservice "go_wp/internal/module/page/service"
@@ -78,19 +71,17 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/realtime"
+	"go_wp/pkg/web"
 )
 
 // moduleWiring 仅在 installModules 期间临时持有各模块句柄与共享适配器，装配完成后即丢弃。
 type moduleWiring struct {
-	loyalty      *loyaltyhttp.LoyaltyModule
-	giftCards    *giftcardhttp.Module
-	affiliate    *affiliatehttp.AffiliateModule
-	subscription *subscriptionhttp.SubscriptionModule
-	funnel       *funnelhttp.FunnelModule
-	platform     *platform.Platform
-	debug        bool
-	secret       string
-	appName      string
+	giftCards     *giftcardhttp.Module
+	platform      *platform.Platform
+	visitorWrites []web.Middleware
+	debug         bool
+	secret        string
+	appName       string
 
 	assignables assignment.Directory
 
@@ -116,7 +107,6 @@ type moduleWiring struct {
 	navigation    *navigationhttp.NavigationModule
 	page          *pagehttp.PageModule
 	pageSvc       *pageservice.Service
-	i18n          *i18nhttp.Module
 	presentations *presentationhttp.PresentationModule
 	l10n          *l10nservice.Service
 	l10nCenter    *l10nhttp.Module
@@ -129,7 +119,6 @@ type moduleWiring struct {
 	customers   *customerhttp.CustomerModule
 	payments    *paymenthttp.PaymentModule
 	fx          *fxhttp.FxModule
-	overviews   *overviewhttp.OverviewModule
 	corrections *correctionhttp.CorrectionModule
 	purchases   *purchasehttp.PurchaseModule
 	carts       *carthttp.CartModule
@@ -371,69 +360,8 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 	}); err != nil {
 		return err
 	}
-	return nil
-}
-
-func (a *assembly) setupModules(w *moduleWiring) error {
-	// AI 工具先登记：其注册器按已有名称跳过，必须让自带工具先占住名字。
 	w.knowledge.Service.Link(knowledgeservice.KnowledgeLinkDeps{AI: w.ai.Service})
 	w.seo.Service.Link(seoservice.SeoLinkDeps{SkillRunner: w.skill.Service})
-	w.ai.Setup()
-	w.imbot.Setup()
-	w.livechat.Setup()
-	w.admin.Setup()
-	w.sysconfig.Setup()
-	w.security.Setup()
-	w.fx.Setup()
-	w.overviews.Setup()
-	w.corrections.Setup()
-	w.artifacts.Setup()
-	w.publications.Setup()
-	w.blueprints.Setup()
-	w.builds.Setup()
-	w.masterdata.Setup()
-	w.membership.Setup()
-	w.orders.Setup()
-	w.payments.Setup()
-	w.carts.Setup()
-	w.giftCards.Setup()
-	w.loyalty.Setup()
-	w.affiliate.Setup()
-	w.subscription.Setup()
-	w.funnel.Setup()
-	w.content.Setup()
-	w.comments.Setup()
-	w.analytics.Setup()
-	w.seo.Setup()
-	w.knowledge.Setup()
-	w.skill.Setup()
-	w.workbench.Setup()
-	if err := w.users.Setup(); err != nil {
-		return err
-	}
-	w.customers.Setup()
-	w.projects.Setup()
-	w.media.Setup()
-	w.mail.Setup()
-	w.webhooks.Setup()
-	w.inventories.Setup()
-	w.purchases.Setup()
-	w.products.Setup()
-	w.templates.Setup()
-	w.blocks.Setup()
-	w.navigation.Setup()
-	w.page.Setup()
-	w.presentations.Setup()
-	w.i18n.Setup()
-	w.l10nCenter.Setup()
-
-	// 登录页验证码刷新（admin/login.html 的 fetch('/api/captcha')）：公开 GET，无会话。
-	// 鉴权语义是「能力本身」——响应只含 id 与图片、不含答案，压爆破成本的是 10 次/分钟限流。
-	registerCaptchaRoute(w.platform)
-
-	if err := w.builds.RegisterExecutors(w.pageSvc, w.presentations.Service); err != nil {
-		return err
-	}
 	return nil
 }
 
@@ -441,43 +369,6 @@ func registerCaptchaRoute(p *platform.Platform) {
 	p.BaseAPI.JSON().GET("/captcha",
 		mw.RequestRateLimitMiddleware(10, time.Minute),
 		captcha.HTTPServe)
-}
-
-func (a *assembly) registerTasks(w *moduleWiring) {
-
-	w.media.RegisterTaskHandlers()
-	w.webhooks.RegisterTaskHandlers()
-	w.mail.RegisterTaskHandlers()
-	w.knowledge.RegisterTaskHandlers()
-	w.inventories.RegisterTaskHandlers()
-	w.comments.Service.RegisterTaskHandlers()
-	a.tasks = append(a.tasks, w.projects.Tasks()...)
-	a.tasks = append(a.tasks, w.analytics.Tasks()...)
-	a.tasks = append(a.tasks, w.ai.Tasks()...)
-	a.tasks = append(a.tasks, w.seo.Tasks()...)
-	a.tasks = append(a.tasks, w.membership.Tasks()...)
-	a.tasks = append(a.tasks, w.admin.Tasks()...)
-	a.tasks = append(a.tasks, w.security.Tasks()...)
-	a.tasks = append(a.tasks, w.builds.Tasks()...)
-	a.tasks = append(a.tasks, w.mail.Tasks()...)
-	a.tasks = append(a.tasks, w.webhooks.Tasks()...)
-	a.tasks = append(a.tasks, w.media.Tasks()...)
-	a.tasks = append(a.tasks, w.page.Tasks()...)
-	a.tasks = append(a.tasks, w.presentations.Tasks()...)
-	a.tasks = append(a.tasks, w.orders.Tasks()...)
-	a.tasks = append(a.tasks, w.carts.Tasks()...)
-	a.tasks = append(a.tasks, w.loyalty.Tasks()...)
-	a.tasks = append(a.tasks, w.affiliate.Tasks()...)
-	a.tasks = append(a.tasks, w.subscription.Tasks()...)
-	a.tasks = append(a.tasks, w.funnel.Tasks()...)
-	a.tasks = append(a.tasks, w.fx.Tasks()...)
-	// product.outbox 消费依赖失效事件，排在其它任务之后启动。
-	a.tasks = append(a.tasks, w.products.Tasks()...)
-	// AI 预译在业务任务之后启动：作业只写草稿，不阻塞发布与失效。
-	a.tasks = append(a.tasks, l10ntasks.Tasks(w.l10n)...)
-	a.tasks = append(a.tasks, w.imbot.Tasks()...)
-	a.tasks = append(a.tasks, w.livechat.Tasks()...)
-	bindOptionalTasks(w.projects.Service, a.tasks)
 }
 
 type publishTargetAdapter struct {

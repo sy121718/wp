@@ -10,7 +10,7 @@ import (
 )
 
 // TestModuleConstructorsWireProjects 防止组合根漏传 Projects 读口：
-// 只要模块入口声明了 Projects 字段且在 install_*.go 通过 New*Module 构造，
+// 只要模块入口声明了 Projects 字段且在主路由或 install_*.go 通过 New*Module 构造，
 // 构造字面量里就必须显式传入 Projects（否则运行时读取 h.projects 会 nil panic 500）。
 func TestModuleConstructorsWireProjects(t *testing.T) {
 	fset := token.NewFileSet()
@@ -30,7 +30,7 @@ func TestModuleConstructorsWireProjects(t *testing.T) {
 		if perr != nil {
 			t.Fatalf("解析 %s 失败: %v", rf, perr)
 		}
-		mod := filepath.Base(filepath.Dir(filepath.Dir(filepath.Dir(rf))))
+		mod := filepath.Base(filepath.Dir(filepath.Dir(rf)))
 		pkgPath := "go_wp/internal/module/" + mod + "/http"
 		for _, decl := range file.Decls {
 			gen, ok := decl.(*ast.GenDecl)
@@ -72,7 +72,7 @@ func TestModuleConstructorsWireProjects(t *testing.T) {
 	}
 
 	checked := 0
-	for _, inf := range installFiles {
+	for _, inf := range append(installFiles, "modules.go") {
 		file, perr := parser.ParseFile(fset, inf, nil, 0)
 		if perr != nil {
 			t.Fatalf("解析 %s 失败: %v", inf, perr)

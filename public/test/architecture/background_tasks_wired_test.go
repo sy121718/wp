@@ -9,10 +9,12 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"go_wp/internal/tools/moduleroutes"
 )
 
-// TestAllModuleBackgroundTasksAreWired 守卫所有定义了 Tasks() 的业务模块都已在组合根接入 a.tasks，
-// 防止新增后台任务或启动期补齐逻辑后漏接。
+// TestAllModuleBackgroundTasksAreWired 核对任务模块均来自主路由且方法签名能被组合根识别。
+// 真实挂载、处理器调用和任务实例复用由 routers.TestAdminModuleRegistration 验证。
 func TestAllModuleBackgroundTasksAreWired(t *testing.T) {
 	root := repoRoot(t)
 	modDir := filepath.Join(root, "internal", "module")
@@ -43,115 +45,24 @@ func TestAllModuleBackgroundTasksAreWired(t *testing.T) {
 			}
 			for _, decl := range af.Decls {
 				fn, ok := decl.(*ast.FuncDecl)
-				if !ok || fn.Recv == nil || fn.Name.Name != "Tasks" {
+				if !ok || fn.Recv == nil || (fn.Name.Name != "Tasks" && fn.Name.Name != "RegisterTaskHandlers") {
 					continue
 				}
 				required[mod] = true
+				if !validTaskMethod(fn, af) {
+					t.Errorf("%s 的 %s 不符合组合根任务协议", f, fn.Name.Name)
+				}
 			}
 		}
 	}
 
-	// 收集 internal/routers/*.go 中 append(a.tasks, <recv>.Tasks()...) 对应的模块名。
-	routersDir := filepath.Join(root, "internal", "routers")
-	routerFiles, err := filepath.Glob(filepath.Join(routersDir, "*.go"))
+	wired, err := moduleroutes.Registered(root)
 	if err != nil {
-		t.Fatalf("扫描 internal/routers 失败：%v", err)
+		t.Fatal(err)
 	}
-
-	// 先建 moduleWiring 字段名 -> 模块名映射，再结合局部变量赋值 -> 模块名。
-	fieldToMod := map[string]string{}
-	localToMod := map[string]string{}
-	wired := map[string]bool{}
-
-	for _, f := range routerFiles {
-		if strings.HasSuffix(f, "_test.go") {
-			continue
-		}
-		af, err := parser.ParseFile(fset, f, nil, 0)
-		if err != nil {
-			t.Fatalf("解析 %s 失败：%v", f, err)
-		}
-		aliasToMod := map[string]string{}
-		for _, imp := range af.Imports {
-			p := strings.Trim(imp.Path.Value, `"`)
-			const prefix = "go_wp/internal/module/"
-			const suffix = "/http"
-			if strings.HasPrefix(p, prefix) && strings.HasSuffix(p, suffix) {
-				mod := strings.TrimSuffix(strings.TrimPrefix(p, prefix), suffix)
-				alias := mod + "http"
-				if imp.Name != nil && imp.Name.Name != "" && imp.Name.Name != "." {
-					alias = imp.Name.Name
-				}
-				aliasToMod[alias] = mod
-			}
-		}
-
-		ast.Inspect(af, func(n ast.Node) bool {
-			ts, ok := n.(*ast.TypeSpec)
-			if ok && ts.Name.Name == "moduleWiring" {
-				if st, ok := ts.Type.(*ast.StructType); ok {
-					for _, field := range st.Fields.List {
-						if mod := extractModuleFromExpr(field.Type, aliasToMod); mod != "" {
-							for _, name := range field.Names {
-								fieldToMod[name.Name] = mod
-							}
-						}
-					}
-				}
-			}
-			as, ok := n.(*ast.AssignStmt)
-			if ok && len(as.Lhs) == len(as.Rhs) {
-				for i := range as.Lhs {
-					if id, ok := as.Lhs[i].(*ast.Ident); ok {
-						if mod := extractModuleFromExpr(as.Rhs[i], aliasToMod); mod != "" {
-							localToMod[id.Name] = mod
-						}
-					}
-				}
-			}
-			return true
-		})
+	if len(required) == 0 {
+		t.Fatal("未找到任务模块，检查目录与任务方法")
 	}
-
-	for _, f := range routerFiles {
-		if strings.HasSuffix(f, "_test.go") {
-			continue
-		}
-		af, err := parser.ParseFile(fset, f, nil, 0)
-		if err != nil {
-			t.Fatalf("解析 %s 失败：%v", f, err)
-		}
-		ast.Inspect(af, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok {
-				return true
-			}
-			id, ok := call.Fun.(*ast.Ident)
-			if !ok || id.Name != "append" || len(call.Args) != 2 {
-				return true
-			}
-			innerCall, ok := call.Args[1].(*ast.CallExpr)
-			if !ok {
-				return true
-			}
-			sel, ok := innerCall.Fun.(*ast.SelectorExpr)
-			if !ok || sel.Sel.Name != "Tasks" {
-				return true
-			}
-			switch recv := sel.X.(type) {
-			case *ast.SelectorExpr:
-				if mod, ok := fieldToMod[recv.Sel.Name]; ok {
-					wired[mod] = true
-				}
-			case *ast.Ident:
-				if mod, ok := localToMod[recv.Name]; ok {
-					wired[mod] = true
-				}
-			}
-			return true
-		})
-	}
-
 	var missing []string
 	for mod := range required {
 		if !wired[mod] {
@@ -164,20 +75,35 @@ func TestAllModuleBackgroundTasksAreWired(t *testing.T) {
 	}
 }
 
-func extractModuleFromExpr(expr ast.Expr, aliasToMod map[string]string) string {
-	switch e := expr.(type) {
-	case *ast.StarExpr:
-		return extractModuleFromExpr(e.X, aliasToMod)
-	case *ast.SelectorExpr:
-		if pkgIdent, ok := e.X.(*ast.Ident); ok {
-			return aliasToMod[pkgIdent.Name]
-		}
-	case *ast.CallExpr:
-		if sel, ok := e.Fun.(*ast.SelectorExpr); ok {
-			if pkgIdent, ok := sel.X.(*ast.Ident); ok {
-				return aliasToMod[pkgIdent.Name]
+func validTaskMethod(fn *ast.FuncDecl, file *ast.File) bool {
+	if fn.Type.Params.NumFields() != 0 {
+		return false
+	}
+	if fn.Name.Name == "RegisterTaskHandlers" {
+		return fn.Type.Results.NumFields() == 0
+	}
+	if fn.Type.Results.NumFields() != 1 {
+		return false
+	}
+	slice, ok := fn.Type.Results.List[0].Type.(*ast.ArrayType)
+	if !ok || slice.Len != nil {
+		return false
+	}
+	task, ok := slice.Elt.(*ast.SelectorExpr)
+	if !ok || task.Sel.Name != "BackgroundTask" {
+		return false
+	}
+	pkg, ok := task.X.(*ast.Ident)
+	if !ok {
+		return false
+	}
+	for _, imp := range file.Imports {
+		if imp.Path.Value == `"go_wp/pkg/lifecycle"` {
+			if imp.Name != nil {
+				return pkg.Name == imp.Name.Name
 			}
+			return pkg.Name == "lifecycle"
 		}
 	}
-	return ""
+	return false
 }

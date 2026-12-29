@@ -9,8 +9,9 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
+
+	"go_wp/internal/tools/moduleroutes"
 )
 
 type moduleCheckStatus string
@@ -95,14 +96,26 @@ func checkModuleWiring(root, module string) moduleCheckReport {
 	modRel := filepath.ToSlash(filepath.Join("internal/module", module))
 	report.Items = append(report.Items, checkPathExists(root, "module_dir", modRel, true, true))
 
-	manifestRel := filepath.ToSlash(filepath.Join("internal/module", module, "http/manifest.go"))
-	report.Items = append(report.Items, checkPathExists(root, "manifest", manifestRel, false, true))
-
-	zhRel := filepath.ToSlash(filepath.Join("public/lang/zh-CN", module+".json"))
-	report.Items = append(report.Items, checkPathExists(root, "lang_zh_CN", zhRel, false, true))
-
-	enRel := filepath.ToSlash(filepath.Join("public/lang/en-US", module+".json"))
-	report.Items = append(report.Items, checkPathExists(root, "lang_en_US", enRel, false, true))
+	manifest, err := moduleroutes.ReadManifest(filepath.Join(root, modRel, "http"))
+	item := moduleCheckItem{Name: "manifest", Required: true, Status: modStatusPass, Detail: filepath.ToSlash(filepath.Join(modRel, "http", manifest.File))}
+	if err != nil {
+		item.Status = modStatusMissing
+		item.Detail = err.Error()
+	} else if manifest.Name != module {
+		item.Status = modStatusMissing
+		item.Detail = fmt.Sprintf("Manifest.Name %q 与模块目录 %q 不一致", manifest.Name, module)
+	}
+	report.Items = append(report.Items, item)
+	shards := manifest.I18nShards
+	if err != nil {
+		shards = []string{module}
+	}
+	for _, shard := range shards {
+		for _, lang := range []string{"zh-CN", "en-US"} {
+			rel := filepath.ToSlash(filepath.Join("public/lang", lang, shard+".json"))
+			report.Items = append(report.Items, checkPathExists(root, "lang_"+strings.ReplaceAll(lang, "-", "_"), rel, false, true))
+		}
+	}
 
 	report.Items = append(report.Items, checkRouterWiring(root, module))
 
@@ -152,52 +165,19 @@ func checkPathExists(root, name, rel string, wantDir, required bool) moduleCheck
 }
 
 func checkRouterWiring(root, module string) moduleCheckItem {
-	routersDir := filepath.Join(root, "internal/routers")
-	entries, err := os.ReadDir(routersDir)
+	item := moduleCheckItem{Name: "router_wiring", Required: true, Status: modStatusMissing}
+	names, err := moduleroutes.Registered(root)
 	if err != nil {
-		return moduleCheckItem{
-			Name:     "router_wiring",
-			Required: true,
-			Status:   modStatusMissing,
-			Detail:   fmt.Sprintf("无法读取 internal/routers：%v", err),
-		}
+		item.Detail = err.Error()
+		return item
 	}
-
-	prefix := "go_wp/internal/module/" + module
-	re := regexp.MustCompile(`"` + regexp.QuoteMeta(prefix) + `(/|")`)
-
-	var matched []string
-	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
-		name := entry.Name()
-		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
-			continue
-		}
-		data, readErr := os.ReadFile(filepath.Join(routersDir, name))
-		if readErr != nil {
-			continue
-		}
-		if re.Match(data) {
-			matched = append(matched, filepath.ToSlash(filepath.Join("internal/routers", name)))
-		}
+	if !names[module] {
+		item.Detail = fmt.Sprintf("%s 未登记模块 %s", moduleroutes.File, module)
+		return item
 	}
-	sort.Strings(matched)
-	if len(matched) == 0 {
-		return moduleCheckItem{
-			Name:     "router_wiring",
-			Required: true,
-			Status:   modStatusMissing,
-			Detail:   fmt.Sprintf("internal/routers/ 下未找到对 %s 的引用", prefix),
-		}
-	}
-	return moduleCheckItem{
-		Name:     "router_wiring",
-		Required: true,
-		Status:   modStatusPass,
-		Detail:   fmt.Sprintf("已引用（%d 个文件）：%s", len(matched), strings.Join(matched, ", ")),
-	}
+	item.Status = modStatusPass
+	item.Detail = moduleroutes.File
+	return item
 }
 
 func checkSQLModulePrefix(root, name, rel, module string) moduleCheckItem {

@@ -2,11 +2,6 @@ package routers
 
 import (
 	"context"
-	affiliatehttp "go_wp/internal/module/affiliate/http"
-	funnelhttp "go_wp/internal/module/funnel/http"
-	giftcardhttp "go_wp/internal/module/giftcard/http"
-	loyaltyhttp "go_wp/internal/module/loyalty/http"
-	subscriptionhttp "go_wp/internal/module/subscription/http"
 
 	carthttp "go_wp/internal/module/cart/http"
 	correctionhttp "go_wp/internal/module/correction/http"
@@ -14,12 +9,12 @@ import (
 	fxcontract "go_wp/internal/module/fx/contract"
 	fxhttp "go_wp/internal/module/fx/http"
 	"go_wp/internal/module/fx/outbound/ecb"
+	giftcardhttp "go_wp/internal/module/giftcard/http"
 	inventoryhttp "go_wp/internal/module/inventory/http"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	mailservice "go_wp/internal/module/mail/service"
 	membershiphttp "go_wp/internal/module/membership/http"
 	orderhttp "go_wp/internal/module/order/http"
-	overviewhttp "go_wp/internal/module/overview/http"
 	paymenthttp "go_wp/internal/module/payment/http"
 	producthttp "go_wp/internal/module/product/http"
 	purchasehttp "go_wp/internal/module/purchase/http"
@@ -46,7 +41,6 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	})
 	inventories := w.inventories.Service
 
-	// overview 只读模块：只消费各域 contract，在有了 inventories 后构造。
 	w.membership = membershiphttp.NewMembershipModule(membershiphttp.MembershipDeps{
 		Features:         w.projects.Service,
 		PublicMiddleware: []web.Middleware{a.hostScopeMiddleware(), userhttp.VisitorIdentityMiddleware(w.users.Service)},
@@ -137,12 +131,6 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Corrections: w.corrections.Service,
 	})
 
-	// overview 只读模块：消费库存与采购两域 contract（在两者就位后构造）。
-	w.overviews = overviewhttp.NewOverviewModule(overviewhttp.OverviewDeps{
-		Platform: w.platform, Stock: inventories, Purchase: w.purchases.Service,
-		Projects: w.projects.Service,
-	})
-
 	w.payments = paymenthttp.NewPaymentModule(paymenthttp.PaymentDeps{
 		GiftCards:        w.giftCards.Service,
 		Platform:         w.platform,
@@ -182,10 +170,5 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		AbandonedCarts: w.carts.Service,
 		ChurnMonitor:   w.orders.Service,
 	})
-	publicMW := []web.Middleware{a.hostScopeMiddleware(), userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware()}
-	w.loyalty = loyaltyhttp.NewLoyaltyModule(loyaltyhttp.LoyaltyDeps{Platform: w.platform, Orders: w.orders.Service, Projects: projects, Sites: w.projects.Sites, PublicMiddleware: publicMW})
-	w.affiliate = affiliatehttp.NewAffiliateModule(affiliatehttp.AffiliateDeps{Platform: w.platform, Orders: w.orders.Service, Projects: projects, Sites: w.projects.Sites, PublicMiddleware: publicMW})
-	w.subscription = subscriptionhttp.NewSubscriptionModule(subscriptionhttp.SubscriptionDeps{Platform: w.platform, Orders: w.orders.Service, Products: products, Payments: w.payments.Service, Projects: projects, Sites: w.projects.Sites, PublicMiddleware: publicMW})
-	w.funnel = funnelhttp.NewFunnelModule(funnelhttp.FunnelDeps{Platform: w.platform, Orders: w.orders.Service, Payments: w.payments.Service, Products: products, Projects: projects, Sites: w.projects.Sites, PublicMiddleware: publicMW})
-
+	w.visitorWrites = []web.Middleware{a.hostScopeMiddleware(), userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware()}
 }

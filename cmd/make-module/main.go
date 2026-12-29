@@ -61,13 +61,14 @@ func main() {
 func printWiring(o options) {
 	base := "/admin/" + o.name
 	fmt.Println("\n下一步：")
-	fmt.Println("  1. 组合根 internal/routers 显式接线：")
-	fmt.Printf("       %sModule := %shttp.New%sModule(%shttp.%sDeps{Platform: w.platform, Projects: w.projects.Service})\n", o.name, o.name, o.pascal, o.name, o.pascal)
-	fmt.Printf("       %sModule.Setup()\n", o.name)
+	fmt.Println("  1. 在 internal/routers/modules.go 导入模块，在 moduleRoutes() 中登记一项：")
+	fmt.Printf("       %shttp \"go_wp/internal/module/%s/http\"\n", o.name, o.name)
+	fmt.Printf("       admin(%shttp.Manifest, %shttp.New%sModule),\n", o.name, o.name, o.pascal)
 	fmt.Println("  2. 资源与授权（缺了就是所有角色 403，含超管）：")
 	fmt.Printf("       sys_resource: 登记 %s 的 GET %s 页面及 %s 的写操作\n", o.name, base, o.name)
 	fmt.Printf("       sys_casbin_rule: p 策略覆盖 %s 及其 /create /update /delete\n", base)
-	fmt.Println("  3. 运行：go build ./... && go test ./internal/module/" + o.name + "/...")
+	fmt.Printf("  3. 验证：go run ./cmd/wp check:module %s && go build ./... && go test ./internal/module/%s/...\n", o.name, o.name)
+	fmt.Println("  新表、词条与权限需按项目升级流程生效。")
 }
 
 func repoRoot() (string, error) {
@@ -127,8 +128,9 @@ func generatedFiles(o options) map[string]string {
 		fmt.Sprintf("internal/module/%s/enums/%s_enums.go", n, n):             render(enumsTpl, o),
 		fmt.Sprintf("internal/module/%s/model/%s_model.go", n, n):             render(modelTpl, o),
 		fmt.Sprintf("internal/module/%s/service/%s_service.go", n, n):         render(serviceTpl, o),
-		fmt.Sprintf("internal/module/%s/http/%s_router.go", n, n):     render(routerTpl, o),
-		fmt.Sprintf("internal/module/%s/http/%s_handle.go", n, n):     render(handleTpl, o),
+		fmt.Sprintf("internal/module/%s/http/manifest.go", n):                 render(manifestTpl, o),
+		fmt.Sprintf("internal/module/%s/http/%s_router.go", n, n):             render(routerTpl, o),
+		fmt.Sprintf("internal/module/%s/http/%s_handle.go", n, n):             render(handleTpl, o),
 		fmt.Sprintf("internal/templates/admin/%s/%s_list.html", n, n):         render(listTpl, o),
 		fmt.Sprintf("internal/templates/admin/%s/drawers/%s_form.html", n, n): render(formTpl, o),
 		fmt.Sprintf("public/schema/tables/%s_items.sql", n):                   render(schemaTpl, o),
@@ -686,18 +688,9 @@ const routerTpl = `package __NAME__http
 import (
 	__NAME__service "go_wp/internal/module/__NAME__/service"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/modulekit"
 	"go_wp/pkg/platform"
-	"go_wp/pkg/web"
 )
-
-// __Name__Deps 是 __NAME__ 模块的构造与挂载依赖。
-type __Name__Deps struct {
-	Platform *platform.Platform
-	Projects projectcontract.ProjectLister
-}
 
 // __Name__Module 是 __NAME__ 模块的装配结果。
 type __Name__Module struct {
@@ -707,29 +700,14 @@ type __Name__Module struct {
 }
 
 // New__Name__Module 构造 __NAME__ 服务。
-func New__Name__Module(d __Name__Deps) *__Name__Module {
-	return &__Name__Module{Service: __NAME__service.NewService(d.Platform.DB, d.Projects), platform: d.Platform}
+func New__Name__Module(p *platform.Platform, projects projectcontract.ProjectLister) *__Name__Module {
+	return &__Name__Module{Service: __NAME__service.NewService(p.DB, projects), platform: p}
 }
 
-// Link 接晚接端口；本骨架没有跨模块端口，保留空实现供真实依赖落位。
-func (m *__Name__Module) Link(d __Name__Deps) { _ = d }
-
-// Setup 是 __NAME__ 模块唯一入口：后台页面与写端点在这里一次挂完。
+// Setup 挂载本模块的后台页面与写端点。
 func (m *__Name__Module) Setup() {
-	if m == nil || m.Service == nil || m.platform == nil {
-		return
-	}
-	setup__Name__Pages(m.platform.AdminPages, NewHandle(m.Service))
-}
-
-// Tasks 返回后台循环；本骨架没有周期任务。
-func (m *__Name__Module) Tasks() []lifecycle.BackgroundTask { return nil }
-
-func setup__Name__Pages(pages *web.Router, h *Handle) {
-	if pages == nil {
-		return
-	}
-	g := pages.Group("/__NAME__").Scene("__NAME__")
+	h := NewHandle(m.Service)
+	g := m.platform.AdminPages.Group("/__NAME__").Scene("__NAME__")
 	g.GET("", mw.PageAuthz("/admin/__NAME__"), h.ListPage).Page("admin/__NAME__/__NAME___list.html").Name("admin.__NAME__.index")
 	g.GET("/form", mw.PageAuthz("/admin/__NAME__"), h.FormFragment).Fragment("admin/__NAME__/drawers/__NAME___form.html").Name("admin.__NAME__.form")
 	g.POST("/create", mw.CasbinMiddlewareForPath("/admin/__NAME__/create"), h.Create).Name("admin.__NAME__.create")
@@ -737,7 +715,13 @@ func setup__Name__Pages(pages *web.Router, h *Handle) {
 	g.POST("/delete", mw.CasbinMiddlewareForPath("/admin/__NAME__/delete"), h.Delete).Name("admin.__NAME__.delete")
 }
 
-// Manifest 是模块的自包含声明（T38）：拥有的表与词条分片文件名。
+`
+
+const manifestTpl = `package __NAME__http
+
+import "go_wp/pkg/modulekit"
+
+// Manifest 声明本模块拥有的表与词条分片。
 func Manifest() modulekit.Manifest {
 	return modulekit.Manifest{
 		Name:       "__NAME__",
@@ -850,7 +834,7 @@ const listTpl = `{* admin/__NAME__/__NAME___list.html — __NAME__ 列表页（T
             <tbody>
             {{if len(.Items) == 0}}
             <tr><td colspan="4" class="cell-wrap">
-                <div x-empty><p class="empty-title" t="__NAME__Empty">还没有记录</p></div>
+                <div class="empty-state" role="status"><p class="empty-title" t="__NAME__Empty">还没有记录</p></div>
             </td></tr>
             {{else}}
             {{range _, r := .Items}}

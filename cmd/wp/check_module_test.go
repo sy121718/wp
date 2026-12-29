@@ -10,7 +10,7 @@ import (
 )
 
 func TestCheckModuleRealCompleteModules(t *testing.T) {
-	for _, mod := range []string{"project", "order"} {
+	for _, mod := range []string{"project", "order", "fx"} {
 		t.Run(mod, func(t *testing.T) {
 			stdout, stderr := &bytes.Buffer{}, &bytes.Buffer{}
 			d, err := newDispatcher("", stdout, stderr)
@@ -57,7 +57,7 @@ func TestCheckModuleDetectsMissingItems(t *testing.T) {
 	for _, want := range []string{
 		"[pass   ] (必需) module_dir",
 		"[missing] (必需) manifest",
-		"internal/module/demo/http/manifest.go",
+		"internal/module/demo/http",
 		"[pass   ] (必需) lang_zh_CN",
 		"[missing] (必需) lang_en_US",
 		"public/lang/en-US/demo.json",
@@ -96,5 +96,27 @@ func mustWriteFile(t *testing.T, path, content string) {
 	t.Helper()
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestCheckRegisteredModules(t *testing.T) {
+	d, err := newDispatcher("", new(bytes.Buffer), new(bytes.Buffer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(filepath.Join(d.root, "internal/module"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		report := checkModuleWiring(d.root, entry.Name())
+		for _, item := range report.Items {
+			if item.Status == modStatusMissing {
+				t.Errorf("%s: %s %s", entry.Name(), item.Name, item.Detail)
+			}
+		}
 	}
 }

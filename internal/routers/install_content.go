@@ -10,7 +10,6 @@ import (
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/http"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	i18nhttp "go_wp/internal/module/i18n/http"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	l10nhttp "go_wp/internal/module/l10n/http"
 	l10nservice "go_wp/internal/module/l10n/service"
@@ -176,7 +175,6 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 	w.navigation.Service.Link(navigationservice.NavigationLinkDeps{L10nEnqueuer: w.l10n})
 	w.blocks.Service.Link(blockservice.BlockLinkDeps{L10nEnqueuer: w.l10n})
 
-	w.i18n = i18nhttp.NewModule(i18nhttp.Deps{Platform: w.platform, Pages: w.pageSvc, Dict: settings})
 	w.l10nCenter = l10nhttp.NewModule(l10nhttp.Deps{
 		Platform: w.platform, Service: w.l10n,
 		ListProjects: func(ctx context.Context) ([]l10ncontract.ProjectOption, error) {
