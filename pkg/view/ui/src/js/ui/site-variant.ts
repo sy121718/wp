@@ -51,16 +51,6 @@
         if (alt) { img.alt = alt; }
     }
 
-    function comparePriceVisible(detail: VariantDetail, value: string): boolean {
-        if (!value) { return false; }
-        var cmpNum = parseFloat(detail.comparePriceRaw || detail.comparePrice || '');
-        var priceNum = parseFloat(detail.priceRaw || detail.price || '');
-        if (Number.isFinite(cmpNum) && Number.isFinite(priceNum) && cmpNum <= priceNum) {
-            return false;
-        }
-        return true;
-    }
-
     /** 优先用数据库原始数值配绑定面板的前后缀：规格行的显示串已带币种，再装饰会重复。 */
     function apply(el: Element, detail: VariantDetail) {
         var key = name(el), value = '', raw = '';
@@ -69,7 +59,7 @@
         else if (key === 'comparePrice') { value = detail.comparePrice || ''; raw = detail.comparePriceRaw || ''; }
         else if (key === 'sku') { value = detail.sku || ''; }
         else { return; }
-        var visible = key === 'comparePrice' ? comparePriceVisible(detail, value) : !!value;
+        var visible = !!value;
         if (key === 'image') {
             if (value) { setImage(el, value, detail.imageAlt || ''); }
         } else if (visible) {

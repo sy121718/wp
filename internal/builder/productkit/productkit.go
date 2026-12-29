@@ -13,6 +13,7 @@ import (
 
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/utils/money"
 )
 
 // Image 是图集里的单张图：首图 Eager，其余懒加载。
@@ -174,13 +175,13 @@ func ParseVariantOptions(raw string, groups []OptionGroup, currency, projectID, 
 
 		row.StockFactsURL = variantFactsURL(r.ID, projectID, lang)
 
-		if cents, ok := priceYuanCents(r.Price); ok {
+		if cents, ok := money.ParseYuanToCents(r.Price); ok {
 			row.PriceCents = cents
 			row.PriceFactsURL = row.StockFactsURL
-		}
-		if strings.TrimSpace(r.ComparePrice) != "" {
-			row.ComparePrice = currency + r.ComparePrice
-			row.RawComparePrice = strings.TrimSpace(r.ComparePrice)
+			if compare, valid := money.ParseYuanToCents(r.ComparePrice); valid && compare > cents {
+				row.RawComparePrice = strings.TrimSpace(r.ComparePrice)
+				row.ComparePrice = currency + row.RawComparePrice
+			}
 		}
 		out = append(out, row)
 	}
@@ -201,14 +202,6 @@ func variantFactsURL(variantID, projectID, lang string) string {
 		q.Set("lang", lang)
 	}
 	return PublicVariantsPath + "?" + q.Encode()
-}
-
-func priceYuanCents(text string) (int64, bool) {
-	v, err := strconv.ParseFloat(strings.TrimSpace(text), 64)
-	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
-		return 0, false
-	}
-	return int64(math.Round(v * 100)), true
 }
 
 // ===== 运行期标签（下架/改价/缺货等）=====

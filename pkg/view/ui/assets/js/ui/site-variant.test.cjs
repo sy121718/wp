@@ -66,7 +66,7 @@ function loadSiteVariantHarness() {
   };
 }
 
-test('site-variant 文本只更新 data-sky-variant-text 宿主，划线价低于或等于现价时隐藏，图片同步 alt', () => {
+test('site-variant 文本只更新 data-sky-variant-text 宿主，无划线价时隐藏，图片同步 alt', () => {
   const h = loadSiteVariantHarness();
   const innerSpan = new h.FakeElement();
   const badge = h.register(new h.FakeElement({
@@ -89,8 +89,8 @@ test('site-variant 文本只更新 data-sky-variant-text 宿主，划线价低�
   h.emit({
     price: '$20.00',
     priceRaw: '20.00',
-    comparePrice: '$18.00',
-    comparePriceRaw: '18.00',
+    comparePrice: '',
+    comparePriceRaw: '',
     image: '/v2.jpg',
     imageAlt: '钛灰 256G',
   });
