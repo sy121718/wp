@@ -142,3 +142,33 @@ func TestControlPlaneReportOnlyKeepsLoosePolicy(t *testing.T) {
 		t.Fatalf("Report-Only 头应输出收紧策略: %q", reportOnly)
 	}
 }
+
+func TestTurnstileLimitedToLoginDocument(t *testing.T) {
+	const origin = "https://challenges.cloudflare.com"
+	for _, enabled := range []bool{false, true} {
+		for _, report := range []bool{false, true} {
+			engine := web.New(nil)
+			engine.Use(SecurityHeadersMiddleware(WithLoginTurnstile(enabled), WithCSPReportOnly(report)))
+			handler := func(c *web.Ctx) { c.WriteHeader(http.StatusOK) }
+			engine.GET("/admin/login", handler)
+			engine.GET("/admin/security", handler)
+			engine.POST("/api/admin/login", handler)
+			for _, tc := range []struct{ method, path string }{{"GET", "/admin/login"}, {"GET", "/admin/security"}, {"POST", "/api/admin/login"}} {
+				w := httptest.NewRecorder()
+				engine.ServeHTTP(w, httptest.NewRequest(tc.method, tc.path, nil))
+				if w.Code != http.StatusOK {
+					t.Fatalf("%s: %d", tc.path, w.Code)
+				}
+				for _, key := range []string{"Content-Security-Policy", "Content-Security-Policy-Report-Only"} {
+					policy := w.Header().Get(key)
+					want := enabled && tc.path == "/admin/login" && (report || key == "Content-Security-Policy")
+					for _, name := range []string{"script-src", "frame-src"} {
+						if strings.Contains(cspDirective(policy, name), origin) != want {
+							t.Fatalf("%s %s %s enabled=%v report=%v: %s", tc.path, key, name, enabled, report, policy)
+						}
+					}
+				}
+			}
+		}
+	}
+}

@@ -32,11 +32,13 @@ type AdminCreateReq struct {
 }
 
 type AdminLoginReq struct {
-	Username   string `json:"username" form:"username" binding:"required" validate:"required"`
-	Password   string `json:"password" form:"password" binding:"required" validate:"required"`
-	CaptchaID  string `json:"captcha_id" form:"captcha_id" binding:"required" validate:"required"`
-	Captcha    string `json:"captcha" form:"captcha" binding:"required" validate:"required"`
-	RememberMe bool   `json:"remember_me" form:"remember_me"`
+	ChallengeToken string `json:"challenge_token,omitempty" form:"-" validate:"max=2048"`
+	OTP            string `json:"otp,omitempty" form:"-" validate:"max=6"`
+	Username       string `json:"username" form:"username" binding:"required" validate:"required"`
+	Password       string `json:"password" form:"password" binding:"required" validate:"required"`
+	CaptchaID      string `json:"captcha_id" form:"captcha_id" binding:"required" validate:"required"`
+	Captcha        string `json:"captcha" form:"captcha" binding:"required" validate:"required"`
+	RememberMe     bool   `json:"remember_me" form:"remember_me"`
 }
 
 type AdminDetailReq struct {

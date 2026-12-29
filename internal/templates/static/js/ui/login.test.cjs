@@ -50,6 +50,10 @@ function createHarness(fetchImpl, options = {}) {
         'remember-me': makeEl('remember-me'),
         'login-submit': makeEl('login-submit', { labelBusy: '登录中…', labelIdle: '登 录' }),
     };
+    if (options.proofs) {
+        elements['login-otp'] = { value: '001234' };
+        elements['login-challenge'] = { querySelector: () => ({ value: options.proofs.token }) };
+    }
     elements['captcha-id'].value = 'old-id';
     elements['username'].value = 'admin';
     elements['password'].value = 'fake-pass';
@@ -67,7 +71,7 @@ function createHarness(fetchImpl, options = {}) {
             querySelector: () => null,
             addEventListener: () => {},
         },
-        window: { location: loc },
+        window: { location: loc, turnstile: options.proofs },
         sessionStorage: {
             setItem: (k, v) => storage.set(k, v),
             getItem: (k) => storage.get(k) || null,
@@ -192,4 +196,30 @@ test('验证码仅在图片与 ID 同时合法时更新，保留 429 提示并�
     assert.equal(ok.elements['captcha-img'].src, 'data:image/png;base64,fresh');
     assert.equal(ok.elements['captcha-id'].value, 'fresh-id');
     assert.equal(ok.elements['captcha-img'].title, '120秒有效');
+});
+
+test('挑战未完成不提交，失败后更新图形验证码并清除一次性凭据', async () => {
+    let resets = 0;
+    const proofs = { token: '', reset() { resets++; this.token = ''; } };
+    const requests = [];
+    const h = createHarness(async (url, init) => {
+        requests.push(url);
+        if (url === '/api/admin/login') {
+            const body = JSON.parse(init.body);
+            assert.equal(body.challenge_token, 'site-proof');
+            assert.equal(body.otp, '001234');
+            return makeResp({ status: 401, ok: false, body: { code: 401, message: '请重新验证' } });
+        }
+        return makeResp({body: {code:200, message:'',data:{captcha_id:'second',captcha_image:'new'}}});
+    }, {proofs});
+    await h.submit();
+    assert.equal(requests.length, 0);
+    proofs.token = 'site-proof';
+    await h.submit();
+    assert.deepEqual(requests, ['/api/admin/login','/api/captcha']);
+    assert.equal(resets,1);
+    assert.equal(h.elements['login-otp'].value,'');
+    assert.equal(h.elements['login-msg'].textContent,'请重新验证');
+    assert.equal(h.storage.size,0);
+    assert.equal(h.elements['captcha-id'].value,'second');
 });

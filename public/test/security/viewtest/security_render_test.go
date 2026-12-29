@@ -25,6 +25,10 @@ import (
 var securityPaths = []string{"/admin/security", "/admin/security/websites", "/admin/security/events", "/admin/security/lists", "/admin/security/screen", "/admin/security/regions", "/admin/security/traffic", "/admin/security/rules", "/admin/security/exclusive", "/admin/security/reports", "/admin/security/settings"}
 
 func securityTemplate(t *testing.T) (*engine.Template, engine.VarMap) {
+	return loadSecurityPage(t, "admin/security/security.html")
+}
+
+func loadSecurityPage(t *testing.T, path string) (*engine.Template, engine.VarMap) {
 	t.Helper()
 	root := filepath.Dir(filepath.Dir(templatefixture.SourceDir()))
 	if err := projecttest.InstallNamedRoutePortForPackage("/admin", filepath.Join(root, "internal/module/*/inbound/http/*_router.go")); err != nil {
@@ -36,7 +40,7 @@ func securityTemplate(t *testing.T) (*engine.Template, engine.VarMap) {
 	}
 	set := engine.NewSet(loader, engine.WithTemplateNameExtensions([]string{"", ".html"}), jet.WithAdminSugar())
 	jet.InjectGlobalsForTest(set)
-	tmpl, err := set.GetTemplate("admin/security/security.html")
+	tmpl, err := set.GetTemplate(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -274,4 +278,28 @@ func findElement(n *html.Node, predicate func(*html.Node) bool) *html.Node {
 		}
 	}
 	return nil
+}
+
+func TestAdminLoginProtectionControls(t *testing.T) {
+	tmpl, vars := loadSecurityPage(t, "admin/login.html")
+	for _, enabled := range []bool{false, true} {
+		data := map[string]any{"lang": "zh-CN", "captcha_id": "test-id", "captcha_image": "data:image/png;base64,iVBORw0KGgo="}
+		name := "login"
+		if enabled {
+			data["TurnstileSiteKey"] = "fixture-public"
+			data["OTPRequired"] = true
+			name = "loginprotected"
+		}
+		body := renderSecurity(t, tmpl, vars, data)
+		for _, want := range []string{"https://challenges.cloudflare.com/turnstile/v0/api.js", `data-sitekey="fixture-public"`, `data-action="admin_login"`, `autocomplete="one-time-code"`} {
+			if strings.Contains(body, want) != enabled {
+				t.Fatal("登录开关异常", name, want)
+			}
+		}
+		if dir := os.Getenv("GOWP_WAF_PREVIEW_DIR"); dir != "" {
+			if err := os.WriteFile(filepath.Join(dir, name+".html"), []byte(body), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
 }

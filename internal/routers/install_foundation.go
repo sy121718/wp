@@ -27,7 +27,14 @@ import (
 )
 
 func (a *assembly) installFoundation(w *moduleWiring) error {
-	w.admin = adminhttp.NewAdminModule(adminhttp.AdminDeps{Platform: w.platform, DevMode: w.debug})
+	login, err := adminLoginProtection()
+	if err != nil {
+		return err
+	}
+	w.admin = adminhttp.NewAdminModule(adminhttp.AdminDeps{Login: login, Platform: w.platform, DevMode: w.debug})
+	if err := w.admin.Service.ValidateLoginProtection(a.bgCtx); err != nil {
+		return err
+	}
 	a.attachAdminGroups(w)
 	w.assignables = w.admin.Service
 	if err := a.installSecurityModule(w); err != nil {

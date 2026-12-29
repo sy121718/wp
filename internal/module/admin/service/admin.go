@@ -472,10 +472,19 @@ func (s *Service) AdminLogin(ctx context.Context, req *admindto.AdminLoginReq, c
 	}
 	var captchaSvc = captcha.Get()
 
-	if !captchaSvc.Verify(req.CaptchaID, req.Captcha) {
+	valid, err := captchaSvc.VerifyImage(ctx, req.CaptchaID, req.Captcha)
+	if err != nil {
+		return nil, err
+	}
+	if !valid {
 		return nil, adminenums.Err(adminenums.ErrCaptchaExpired)
 	}
 
+	if s.login.Human != nil {
+		if err := s.login.Human.Verify(ctx, req.ChallengeToken, clientIP); err != nil {
+			return nil, err
+		}
+	}
 	entity, err := s.am.FindByLoginName(ctx, req.Username)
 	if err != nil {
 		return nil, err
@@ -506,6 +515,11 @@ func (s *Service) AdminLogin(ctx context.Context, req *admindto.AdminLoginReq, c
 		return nil, adminenums.Err(adminenums.ErrBadCredentials)
 	}
 
+	if s.login.OTP != nil {
+		if err := s.login.OTP.Verify(ctx, entity.ID, req.OTP); err != nil {
+			return nil, err
+		}
+	}
 	if err := s.am.ResetLoginFailure(ctx, entity.ID); err != nil {
 		return nil, err
 	}
@@ -637,6 +651,9 @@ const (
 )
 
 func (s *Service) DevLogin(ctx context.Context, username string) (*admindto.AdminLoginResp, error) {
+	if s.login.OTP != nil || s.login.Human != nil {
+		return nil, adminenums.Err(adminenums.MsgUnauthorized)
+	}
 	entity, err := s.am.FirstActiveSuperAdmin(ctx, username)
 	if err != nil {
 		return nil, err

@@ -88,7 +88,7 @@
     }
 
     var refreshing = false;
-    function refreshCaptcha(): void {
+    function refreshCaptcha(keepLoginError = false): void {
         if (refreshing) return;
         refreshing = true;
         captchaImg!.classList.add('is-refreshing');
@@ -103,7 +103,7 @@
             })
             .then(function (result) {
                 if (result.status === 429) {
-                    showError(msgOf(captchaImg!, 'msgBusy', '验证码刷新过于频繁，请稍后再试'));
+                    if (!keepLoginError) showError(msgOf(captchaImg!, 'msgBusy', '验证码刷新过于频繁，请稍后再试'));
                     return;
                 }
                 var env = result.envelope;
@@ -126,7 +126,7 @@
                 }
             })
             .catch(function () {
-                showError(msgOf(captchaImg!, 'msgFailed', '验证码加载失败，请重试'));
+                if (!keepLoginError) showError(msgOf(captchaImg!, 'msgFailed', '验证码加载失败，请重试'));
             })
             .finally(function () {
                 refreshing = false;
@@ -136,12 +136,30 @@
 
     var initSrc = (captchaImg.getAttribute('src') || '').trim();
     if (!initSrc || initSrc === '#') refreshCaptcha();
-    captchaImg.addEventListener('click', refreshCaptcha);
+    captchaImg.addEventListener('click', () => refreshCaptcha());
+
+    const otp = document.getElementById('login-otp') as HTMLInputElement | null;
+    const challenge = document.getElementById('login-challenge');
+    function resetLoginProofs(): void {
+        const captcha = document.getElementById('captcha') as HTMLInputElement | null;
+        if (captcha) captcha.value = '';
+        if (otp) otp.value = '';
+        refreshCaptcha(true);
+        if (challenge) {
+            const widget = (window as Window & { turnstile?: { reset: () => void } }).turnstile;
+            widget?.reset();
+        }
+    }
 
     var submitting = false;
     formEl.addEventListener('submit', function (e) {
         e.preventDefault();
-        if (submitting) return;
+        if (submitting || refreshing) return;
+        const proof = challenge?.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]')?.value;
+        if (challenge && !proof) {
+            showError(msgOf(formEl, 'msgHuman', '请先完成人机验证，若未加载请刷新页面'));
+            return;
+        }
         submitting = true;
         msgEl!.textContent = '';
         msgEl!.classList.remove('is-shake');
@@ -154,6 +172,8 @@
             captcha_id: captchaIdInput!.value,
             captcha: captcha ? captcha.value.trim() : '',
             remember_me: Boolean(rememberEl && rememberEl.checked),
+            otp: otp?.value,
+            challenge_token: proof,
         };
         fetch('/api/admin/login', {
             method: 'POST',
@@ -168,14 +188,14 @@
             if (!env || !env.ok || env.status !== 200 || env.code !== 200 || !token) {
                 var errMsg = env && env.message.trim() ? env.message : msgOf(formEl!, 'msgFailed', '登录失败');
                 showError(errMsg);
-                if (captcha) captcha.value = '';
-                refreshCaptcha();
+                resetLoginProofs();
                 return;
             }
             sessionStorage.setItem('csrf_token', token);
             window.location.href = '/admin';
         }).catch(function () {
             showError(msgOf(formEl!, 'msgNetwork', '网络异常，请重试'));
+            resetLoginProofs();
         }).finally(function () {
             submitting = false;
             setBusy(false);

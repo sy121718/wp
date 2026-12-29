@@ -26,16 +26,19 @@ const (
 
 // Handle 是 admin 各业务域的控制器集合：页面与写端点共享同一批服务契约。
 type Handle struct {
-	admin     admincontract.AdminService
-	role      admincontract.RoleService
-	menu      admincontract.MenuService
-	rule      admincontract.RuleService
-	audit     auditReader
-	homePrefs admincontract.HomePrefPort
+	turnstileKey string
+	otpRequired  bool
+	admin        admincontract.AdminService
+	role         admincontract.RoleService
+	menu         admincontract.MenuService
+	rule         admincontract.RuleService
+	audit        auditReader
+	homePrefs    admincontract.HomePrefPort
 }
 
 func NewHandle(svc *adminservice.Service) *Handle {
-	return &Handle{
+	key, otp := svc.LoginRequirements()
+	return &Handle{turnstileKey: key, otpRequired: otp,
 		admin:     svc,
 		role:      svc,
 		menu:      svc,
@@ -119,7 +122,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 	datarule.POST("/assignment/save", h.RuleAssignmentSave).OnSuccess(adminenums.MsgSuccess)
 
 	setupAdminPages(p.AdminPages, h)
-	p.Router.Page().Scene(adminErrScene).GET("/admin/login", AdminLoginPage)
+	p.Router.Page().Scene(adminErrScene).GET("/admin/login", web.NoStore, h.AdminLoginPage)
 	if AdminDevLoginEnabled() {
 		p.Router.Scene(adminErrScene).GET("/admin/dev-login", h.DevLogin)
 	}
@@ -215,6 +218,7 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 
 // AdminDeps 是 admin 模块构造与挂载所需的依赖。
 type AdminDeps struct {
+	Login    adminservice.LoginProtection
 	Platform *platform.Platform
 	DevMode  bool
 }
@@ -230,7 +234,7 @@ type AdminModule struct {
 
 // NewAdminModule 构造 admin 服务；本模块 Model 全部由 adminservice.NewService 组合。
 func NewAdminModule(d AdminDeps) *AdminModule {
-	svc := adminservice.NewService(d.Platform.DB)
+	svc := adminservice.NewService(d.Platform.DB, adminservice.WithLoginProtection(d.Login))
 	return &AdminModule{
 		Service:  svc,
 		platform: d.Platform,

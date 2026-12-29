@@ -165,7 +165,7 @@ func adminSafeLangRedirect(raw string) string {
 }
 
 // AdminLoginPage 渲染后台登录页；模板由控制器选择，路由只声明 HTML 协议。
-func AdminLoginPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AdminLoginPage(c *web.Ctx) (web.Result, error) {
 	q, err := binding.Query[admindto.LoginPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -178,12 +178,17 @@ func AdminLoginPage(c *web.Ctx) (web.Result, error) {
 			return web.Redirect(http.StatusFound, "/admin/login"), nil
 		}
 	}
-	id, image := captcha.Get().GenerateImage()
+	id, image, err := captcha.Get().GenerateImage(c.Context())
+	if err != nil {
+		return nil, err
+	}
 
 	return c.View(LoginPageTemplate, &admindto.LoginPageResp{
-		CaptchaID:    id,
-		CaptchaImage: image,
-		JSVer:        view.AssetVersion(),
+		TurnstileSiteKey: h.turnstileKey,
+		OTPRequired:      h.otpRequired,
+		CaptchaID:        id,
+		CaptchaImage:     image,
+		JSVer:            view.AssetVersion(),
 
 		DevLogin: AdminDevLoginEnabled(),
 	}), nil
@@ -211,7 +216,7 @@ func devLoginGuard(c *web.Ctx) (bool, facing.Msg) {
 
 func AdminDevLoginEnabled() bool {
 	snap, err := config.Current()
-	if err != nil || snap == nil || !strings.EqualFold(snap.Server.Mode, "debug") {
+	if err != nil || snap == nil || snap.Server.AdminTOTP || snap.Server.TurnstileSiteKey != "" || !strings.EqualFold(snap.Server.Mode, "debug") {
 		return false
 	}
 	return strings.TrimSpace(os.Getenv("GOWP_ENABLE_DEV_LOGIN")) == "1"

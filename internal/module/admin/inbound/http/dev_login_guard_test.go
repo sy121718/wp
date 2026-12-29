@@ -3,6 +3,7 @@ package adminhttp
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"go_wp/internal/templates"
@@ -36,7 +37,7 @@ func TestHasProxyForwardingHeaders(t *testing.T) {
 
 func TestAdminLoginPageLangQueryUpdatesCookieAndRedirects(t *testing.T) {
 	router := web.New(nil)
-	router.GET("/admin/login", AdminLoginPage)
+	router.GET("/admin/login", (&Handle{}).AdminLoginPage)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/login?lang=en-US", nil)
@@ -65,12 +66,20 @@ func TestAdminLoginPageInvalidLangQueryDoesNotRedirectLoop(t *testing.T) {
 	view.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
-	router.Page().GET("/admin/login", AdminLoginPage)
+	router.Page().GET("/admin/login", (&Handle{}).AdminLoginPage)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/login?lang=xx-NOPE", nil)
 	router.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("非法 ?lang= 不应重定向，期望 200，实际状态码 = %d", rec.Code)
+	}
+}
+
+func TestAuditRedactsLoginProofs(t *testing.T) {
+	req := httptest.NewRequest("GET", "/admin/login?OTP=private&challenge_token=private&cf-turnstile-response=private&captcha=private&captcha_id=private&lang=en", nil)
+	q := redactQuery(req.URL.Query())
+	if strings.Contains(q, "private") || !strings.Contains(q, "lang=en") {
+		t.Fatal("登录凭据进入审计")
 	}
 }

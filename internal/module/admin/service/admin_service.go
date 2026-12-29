@@ -27,6 +27,7 @@ var (
 )
 
 type Service struct {
+	login          LoginProtection
 	activeFeatures func() projectcontract.FeatureSet
 	routes         []admindto.ResourceRoute
 	routeIndex     map[string]admindto.ResourceRoute
@@ -53,7 +54,7 @@ type Service struct {
 // menuCacheKey 是启用菜单快照的缓存键。
 const menuCacheKey = "enabled"
 
-func NewService(db *gorm.DB) *Service {
+func NewService(db *gorm.DB, options ...Option) *Service {
 	s := &Service{
 		am: adminmodel.NewAdminModel(db),
 		rm: adminmodel.NewRoleModel(db),
@@ -64,6 +65,9 @@ func NewService(db *gorm.DB) *Service {
 		st:           adminmodel.NewSideEffectTaskModel(db),
 		audit:        adminmodel.NewAuditLogModel(db),
 		ruleSnapshot: &dataruleSnapshotStore{},
+	}
+	for _, option := range options {
+		option(s)
 	}
 	s.menuCache = newMenuCache()
 	s.roleCache = cache.NewLocalCache(cache.LocalOptions[string, []adminmodel.RoleEntity]{

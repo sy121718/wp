@@ -324,9 +324,9 @@ func (m *AdminModel) TouchLastLogin(ctx context.Context, id uint64, at time.Time
 		Updates(update).Error
 }
 
-// FirstActiveSuperAdmin 取第一个启用的超管账号，用于本地开发登录。
+// FirstActiveSuperAdmin 取第一个启用的超管账号，用于启动核验和本地开发登录。
 func (m *AdminModel) FirstActiveSuperAdmin(ctx context.Context, username string) (*AdminEntity, error) {
-	query := m.DB(ctx).Where("is_admin = ?", 1)
+	query := m.DB(ctx).Where("is_admin = ? AND status = ?", 1, AdminStatusActive)
 	if username != "" {
 		query = query.Where("username = ?", username)
 	}

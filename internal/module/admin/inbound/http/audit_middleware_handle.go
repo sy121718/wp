@@ -25,6 +25,7 @@ type AuditRecorder interface {
 var auditUUIDRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 var sensitiveAuditKeys = map[string]bool{
+	"otp": true, "cf-turnstile-response": true, "captcha": true, "captcha_id": true,
 	"password":      true,
 	"passwd":        true,
 	"pwd":           true,

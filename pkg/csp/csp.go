@@ -119,3 +119,9 @@ func ControlPolicy(nonce string) string {
 		"frame-ancestors 'self'; " +
 		"base-uri 'self'"
 }
+
+// WithTurnstile 保留已有脚本 nonce 和其他指令，仅增加登录挑战所需的两个来源。
+func WithTurnstile(policy string) string {
+	const origin = "https://challenges.cloudflare.com"
+	return strings.Replace(policy, "script-src 'self'", "script-src 'self' "+origin, 1) + "; frame-src 'self' " + origin
+}

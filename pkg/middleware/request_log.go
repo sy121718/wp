@@ -12,6 +12,7 @@ import (
 )
 
 var sensitiveQueryKeys = map[string]struct{}{
+	"otp": {}, "challenge_token": {}, "cf-turnstile-response": {}, "captcha": {}, "captcha_id": {},
 	"token": {}, "code": {}, "key": {}, "password": {}, "secret": {},
 	"csrf_token": {}, "reset_token": {}, "activation_key": {},
 }

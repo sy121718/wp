@@ -162,3 +162,10 @@ func TestRequestLogRedactsTokenPathsWithoutMatchedRoute(t *testing.T) {
 		t.Errorf("普通路径应保留可读信息：\n%s", logs)
 	}
 }
+
+func TestRedactLoginProofs(t *testing.T) {
+	query := redactRawQuery("OTP=private&challenge_token=private&cf-turnstile-response=private&captcha=private&captcha_id=private&lang=en")
+	if strings.Contains(query, "private") || !strings.Contains(query, "lang=en") {
+		t.Fatal("登录凭据脱敏不完整")
+	}
+}

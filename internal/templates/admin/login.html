@@ -69,7 +69,8 @@
                     <div class="login-sub" t="navBrand">管理后台</div>
                 </div>
             </div>
-            <form id="login-form"
+            <form id="login-form" method="post"
+                  t:data-msg-human="secHumanWait|请先完成人机验证，若未加载请刷新页面"
                   t:data-msg-failed="loginFailed|登录失败"
                   t:data-msg-network="loginNetworkErr|网络异常，请重试">
                 <div class="login-field">
@@ -112,6 +113,12 @@
                    否则首屏图片对应的 id 丢失，用户不点一次图片刷新就必然带着空 captcha_id 提交。
                    链式索引写法对 map 缺 key 安全（JS 侧仍会在刷新时覆盖）。 *}
                 <input type="hidden" name="captcha_id" id="captcha-id" value="{{ .["captcha_id"] }}">
+                <div x-if='.["OTPRequired"]' class="login-field">
+                    <label for="login-otp" t="secOtpLabel">认证器动态码</label>
+                    <input class="form-input login-input" id="login-otp" name="otp" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+                </div>
+                <div x-if='.["TurnstileSiteKey"]' id="login-challenge" class="cf-turnstile"
+                     :data-sitekey='.["TurnstileSiteKey"]' data-action="admin_login" data-size="flexible"></div>
                 <button class="btn btn-primary login-btn" id="login-submit" type="submit"
                         t:data-label-idle="loginSubmit|登 录"
                         t:data-label-busy="loginSubmitting|登录中…" t="loginSubmit">登 录</button>
@@ -153,6 +160,7 @@
         </div>
     </div>
 
+    {{if .["TurnstileSiteKey"]}}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{{end}}
     <script :src='assetURL("/static/js/ui/login.js")' defer></script>
     <script :src='assetURL("/static/js/ui/login-dither.js")' defer></script>
 </body>

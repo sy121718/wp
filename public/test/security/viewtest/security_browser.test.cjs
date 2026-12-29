@@ -25,6 +25,26 @@ async function open(t, holdMap = false) {
             const route = url.pathname.replace('/admin/security', '').replaceAll('/', '') || 'overview';
             return request.respond({ contentType: 'text/html', body: fs.readFileSync(path.join(preview, route + '.html')) });
         }
+        if (url.origin === 'https://challenges.cloudflare.com' && url.pathname === '/turnstile/v0/api.js') {
+            return request.respond({contentType:'application/javascript', body: `
+                const addProof = () => {
+                    const box = document.getElementById('login-challenge');
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'cf-turnstile-response';
+                    input.value = 'test-proof';
+                    box.appendChild(input);
+                    window.turnstile = {reset() { input.value = ''; }};
+                };
+                addProof();
+            `});
+        }
+        if (url.pathname === '/api/admin/login') {
+            return request.respond({status:401,contentType:'application/json',body:JSON.stringify({code:401,message:'请重新验证'})});
+        }
+        if (url.pathname === '/api/captcha') {
+            return request.respond({contentType:'application/json',body:JSON.stringify({code:200,message:'',data:{captcha_id:'second',captcha_image:'data:image/png;base64,iVBORw0KGgo='}})});
+        }
         if (holdMap && url.pathname === '/static/data/security-world.svg') { resolveMap(request); return; }
         if (url.pathname.startsWith('/static/')) {
             const relative = url.pathname.slice('/static/'.length);
@@ -117,4 +137,27 @@ test('业务风控在窄屏展示真实决策，不加载地图或额外采集�
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     assert.equal(requests.some(path => /security-world|security-waf\.js|fingerprint/i.test(path)), false);
     assert.deepEqual(errors, []);
+});
+
+test('登录按开关加载挑战，失败后清除动态码与已消费的模拟回执', async t => {
+    const {page, requests, errors} = await open(t);
+    await page.setViewport({width:375,height:812});
+    await page.goto('http://app.test/admin/security/login',{waitUntil:'networkidle0'});
+    assert.equal(requests.includes('/turnstile/v0/api.js'),false);
+    await page.goto('http://app.test/admin/security/loginprotected',{waitUntil:'networkidle0'});
+    assert.equal(requests.filter(p=>p==='/turnstile/v0/api.js').length,1);
+    for (const [id,value] of Object.entries({username:'example',password:'demo',captcha:'123456','login-otp':'012345'})) {
+        await page.type('#'+id,value);
+    }
+    const sent = page.waitForRequest(req=>req.url().endsWith('/api/admin/login'));
+    await page.click('#login-submit');
+    const data = JSON.parse((await sent).postData());
+    assert.equal(data.challenge_token,'test-proof');
+    assert.equal(data.otp,'012345');
+    await page.waitForFunction(()=>document.querySelector('#captcha-id').value==='second');
+    for (const selector of ['#login-otp','[name=cf-turnstile-response]']) {
+        assert.equal(await page.$eval(selector,node=>node.value),'');
+    }
+    assert.equal(await page.$eval('#login-msg',node=>node.textContent),'请重新验证');
+    assert.deepEqual(errors,[]);
 });

@@ -26,6 +26,7 @@ var securityHeaders = secure.New(secure.Options{
 type SecurityHeaderOption func(*securityHeaderOptions)
 
 type securityHeaderOptions struct {
+	turnstile     bool
 	cspReportOnly bool
 }
 
@@ -33,6 +34,11 @@ type securityHeaderOptions struct {
 // 新收紧策略只出现在 Content-Security-Policy-Report-Only 响应头。
 func WithCSPReportOnly(enabled bool) SecurityHeaderOption {
 	return func(o *securityHeaderOptions) { o.cspReportOnly = enabled }
+}
+
+// WithLoginTurnstile 仅为后台登录页放行固定的挑战脚本与帧来源。
+func WithLoginTurnstile(enabled bool) SecurityHeaderOption {
+	return func(o *securityHeaderOptions) { o.turnstile = enabled }
 }
 
 // DebugHeadersEnabled 报告是否输出调试响应头。
@@ -116,8 +122,13 @@ func SecurityHeadersMiddleware(opts ...SecurityHeaderOption) web.Middleware {
 				c.SetRequest(req)
 			}
 			strict := csp.ControlPolicy(nonce)
+			relaxed := csp.VisitorPolicy
+			if cfg.turnstile && c.FullPath() == "/admin/login" && (req.Method == http.MethodGet || req.Method == http.MethodHead) {
+				strict = csp.WithTurnstile(strict)
+				relaxed = csp.WithTurnstile(relaxed)
+			}
 			if cfg.cspReportOnly {
-				c.SetHeader("Content-Security-Policy", csp.VisitorPolicy)
+				c.SetHeader("Content-Security-Policy", relaxed)
 				c.SetHeader("Content-Security-Policy-Report-Only", strict)
 			} else {
 				c.SetHeader("Content-Security-Policy", strict)
