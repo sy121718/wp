@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/risk"
 	"sort"
 	"strconv"
 	"strings"
@@ -466,6 +467,9 @@ func (s *Service) requireSuperAdminForSensitiveTarget(ctx context.Context, opera
 
 func (s *Service) AdminLogin(ctx context.Context, req *admindto.AdminLoginReq, clientIP string) (*admindto.AdminLoginResp, error) {
 
+	if err := risk.Check(ctx, risk.AdminLogin, risk.Subject{Account: strings.TrimSpace(req.Username)}); err != nil {
+		return nil, err
+	}
 	var captchaSvc = captcha.Get()
 
 	if !captchaSvc.Verify(req.CaptchaID, req.Captcha) {
