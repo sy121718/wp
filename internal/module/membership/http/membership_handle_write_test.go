@@ -20,7 +20,6 @@ import (
 )
 
 type membershipWriteStub struct {
-	stubMembershipService
 	got any
 }
 
@@ -174,7 +173,7 @@ func TestMembershipPageWritesUseFormAndActionReceipts(t *testing.T) {
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPost, tc.path+"?lang=en-US", strings.NewReader(tc.form.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-			membershipWriteEngine(NewHandle(svc, nil)).ServeHTTP(rec, req)
+			membershipWriteEngine(svc.handle()).ServeHTTP(rec, req)
 			if rec.Code != http.StatusOK {
 				t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
 			}
@@ -199,11 +198,15 @@ func TestMembershipPageWriteRejectsMalformedAmount(t *testing.T) {
 	form := url.Values{"projectId": {"p-1"}, "name": {"Silver"}, "thresholdYuan": {"12.345"}}
 	req := httptest.NewRequest(http.MethodPost, "/write", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	membershipWriteEngine(NewHandle(svc, nil)).ServeHTTP(rec, req)
+	membershipWriteEngine(svc.handle()).ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest || svc.got != nil {
 		t.Fatalf("非法金额应 400 且不进 service：%d %s", rec.Code, rec.Body.String())
 	}
 	if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Body.String(), `"code":400`) {
 		t.Fatalf("失败应为Action且保留真实状态 %s", rec.Body.String())
 	}
+}
+
+func (s *membershipWriteStub) handle() *Handle {
+	return &Handle{createTier: s.CreateTier, updateTier: s.UpdateTier, deleteTier: s.DeleteTier, saveEntitlements: s.SaveEntitlements, assignManual: s.AssignManual, unlockManual: s.UnlockManual}
 }

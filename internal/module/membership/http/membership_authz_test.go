@@ -9,7 +9,7 @@ import (
 
 func TestMembershipAssignmentKeepsWriteAsPrimaryGuard(t *testing.T) {
 	r := web.New(nil)
-	setupMembershipRoutes(r.Group("/api"), nil, &stubMembershipService{}, nil)
+	setupMembershipRoutes(r.Group("/api"), nil, NewHandle(nil, nil))
 	for _, tc := range []struct {
 		path  string
 		extra []mw.AuthzTarget

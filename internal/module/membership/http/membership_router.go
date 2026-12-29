@@ -17,11 +17,10 @@ import (
 //
 // 消费额来源（订单模块）是构造型依赖、日结循环由启动层统一登记、MCP 工具由启动层注册。
 func setupMembershipRoutes(api *web.Router, adminPages *web.Router,
-	member membershipcontract.MembershipService, projects projectcontract.ProjectLister) {
+	handle *Handle) {
 	if api == nil {
 		return
 	}
-	handle := NewHandle(member, projects)
 
 	g := api.Group("/membership").Scene(membershipErrScene)
 
@@ -39,17 +38,16 @@ func setupMembershipRoutes(api *web.Router, adminPages *web.Router,
 
 	g.Fragment().POST("/recalc", handle.Recalc)
 
-	setupMembershipPages(adminPages, member, projects)
+	setupMembershipPages(adminPages, handle)
 }
 
 // setupMembershipPages 挂载会员后台页面；它只由 setupMembershipRoutes 调用。
-func setupMembershipPages(pages *web.Router, svc membershipcontract.MembershipService,
-	projects projectcontract.ProjectLister) {
+func setupMembershipPages(pages *web.Router, handle *Handle) {
 	if pages == nil {
 		return
 	}
 	pages = pages.Scene(membershipErrScene)
-	handle := NewHandle(svc, projects)
+
 	pages.GET("/membership",
 		mw.RouteAuthz(),
 		handle.MembershipPage).Name("admin.membership.index")
@@ -115,7 +113,7 @@ func (m *MembershipModule) Setup() {
 		return
 	}
 	p := m.platform
-	setupMembershipRoutes(p.API, p.AdminPages, m.Service, m.projects)
+	setupMembershipRoutes(p.API, p.AdminPages, NewHandle(m.Service, m.projects))
 	if p.Router != nil {
 		h := NewHandle(m.Service, m.projects)
 		p.Router.Scene(membershipErrScene).Group("/api/site/membership", m.public...).GET("/card", web.PrivateNoStore, h.Library).Fragment("site/membership_card.html")

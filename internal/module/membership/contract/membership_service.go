@@ -8,7 +8,6 @@ import (
 
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
-	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/utils"
 )
 
@@ -111,15 +110,4 @@ type RecalcPort interface {
 	StartRecalcScheduler(ctx context.Context) func()
 
 	RecalcProject(ctx context.Context, req *membershipdto.RecalcProjectReq) (res *membershipdto.RecalcResult, err error)
-}
-
-type MembershipService interface {
-	ContentCatalog(ctx context.Context, req *membershipdto.ContentQuery, projects []projectcontract.ProjectResp) (*membershipdto.ContentCatalog, error)
-	SaveContent(ctx context.Context, req *membershipdto.ContentSaveReq) error
-	Library(ctx context.Context, project, site string, user uint64, req *membershipdto.LibraryQuery) (*membershipdto.Library, error)
-	Reader
-	Assigner
-	AssignmentAdminPort
-	TierAdminPort
-	RecalcPort
 }

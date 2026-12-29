@@ -3,7 +3,6 @@ package membershiphttp
 import (
 	"context"
 	"errors"
-	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
@@ -27,7 +26,6 @@ func (s mbPagProjects) List(context.Context) ([]projectcontract.ProjectResp, err
 }
 
 type tierDrawerService struct {
-	membershipcontract.MembershipService
 	calls int
 }
 
@@ -41,7 +39,7 @@ func (s *tierDrawerService) GetTier(_ context.Context, req *membershipdto.GetTie
 
 func TestMembershipTierEditDrawerQueriesOneTier(t *testing.T) {
 	svc := &tierDrawerService{}
-	handle := NewHandle(svc, mbPagProjects{items: []projectcontract.ProjectResp{{ID: "p-1", Name: "演示站"}}})
+	handle := &Handle{getTier: svc.GetTier, projects: mbPagProjects{items: []projectcontract.ProjectResp{{ID: "p-1", Name: "演示站"}}}}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(engine)

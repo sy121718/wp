@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -233,16 +232,12 @@ func membershipAssignTestTime() utils.JSONTime {
 	return utils.JSONTime(time.Date(2026, 9, 26, 10, 0, 0, 0, time.Local))
 }
 
-type stubMembershipService struct {
-	membershipcontract.MembershipService
-}
-
 func TestMembershipPageIgnoresForgedErrQuery(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Scene(membershipErrScene).GET("/admin/membership", NewHandle(&stubMembershipService{}, nil).MembershipPage)
+	engine.Scene(membershipErrScene).GET("/admin/membership", NewHandle(nil, nil).MembershipPage)
 	if err := engine.Group("/admin/membership").BindViews(); err != nil {
 		t.Fatal(err)
 	}

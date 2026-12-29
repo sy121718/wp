@@ -19,7 +19,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-type resolveMembershipStub struct{ stubMembershipService }
+type resolveMembershipStub struct{}
 
 func (resolveMembershipStub) Resolve(_ context.Context, projectID string, userID uint64) (*membershipcontract.Membership, error) {
 	at := membershipAssignTestTime()
@@ -31,7 +31,7 @@ func (resolveMembershipStub) Resolve(_ context.Context, projectID string, userID
 
 func TestMembershipResolveReturnsScopedIdentityJSON(t *testing.T) {
 	r := web.New(nil)
-	setupMembershipRoutes(r.Group("/api"), nil, resolveMembershipStub{}, nil)
+	setupMembershipRoutes(r.Group("/api"), nil, &Handle{resolve: resolveMembershipStub{}.Resolve})
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/membership/resolve?projectId=p-1&userId=42", nil))
 	var body struct {

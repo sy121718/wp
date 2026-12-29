@@ -94,7 +94,6 @@ var (
 	_ membershipcontract.AssignmentAdminPort = (*Service)(nil)
 	_ membershipcontract.TierAdminPort       = (*Service)(nil)
 	_ membershipcontract.RecalcPort          = (*Service)(nil)
-	_ membershipcontract.MembershipService   = (*Service)(nil)
 )
 
 func requireProject(projectID string) error {

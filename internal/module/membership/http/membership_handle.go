@@ -85,7 +85,7 @@ func (h *Handle) tierDrawerData(ctx context.Context, project string, tierID int6
 	}
 	data := &membershipdto.MembershipTierFormDrawerResp{SelectedProject: selected}
 	if tierID > 0 {
-		tier, err := h.svc.GetTier(ctx, &membershipdto.GetTierReq{ProjectID: selected, TierID: tierID})
+		tier, err := h.getTier(ctx, &membershipdto.GetTierReq{ProjectID: selected, TierID: tierID})
 		if err != nil {
 			return nil, err
 		}
@@ -97,13 +97,23 @@ func (h *Handle) tierDrawerData(ctx context.Context, project string, tierID int6
 const membershipErrScene = "membership"
 
 type Handle struct {
-	svc      membershipcontract.MembershipService
-	projects projectcontract.ProjectLister
+	getTier          func(context.Context, *membershipdto.GetTierReq) (*membershipdto.TierResp, error)
+	createTier       func(context.Context, *membershipdto.CreateTierReq) (*membershipdto.TierResp, error)
+	updateTier       func(context.Context, *membershipdto.UpdateTierReq) (*membershipdto.TierResp, error)
+	deleteTier       func(context.Context, *membershipdto.DeleteTierReq) error
+	saveEntitlements func(context.Context, *membershipdto.SaveEntitlementsReq) (*membershipdto.SaveEntitlementsResp, error)
+	assignManual     func(context.Context, *membershipdto.AssignManualReq) (*membershipdto.AssignmentResp, error)
+	unlockManual     func(context.Context, *membershipdto.UnlockManualReq) error
+	resolve          func(context.Context, string, uint64) (*membershipcontract.Membership, error)
+	svc              *membershipservice.Service
+	projects         projectcontract.ProjectLister
 }
 
 // NewHandle 构造会员控制器：projects 只服务后台页面的工程筛选。
-func NewHandle(svc membershipcontract.MembershipService, projects projectcontract.ProjectLister) *Handle {
-	return &Handle{svc: svc, projects: projects}
+func NewHandle(svc *membershipservice.Service, projects projectcontract.ProjectLister) *Handle {
+	return &Handle{svc: svc, projects: projects,
+		getTier: svc.GetTier, createTier: svc.CreateTier, updateTier: svc.UpdateTier, deleteTier: svc.DeleteTier, saveEntitlements: svc.SaveEntitlements, assignManual: svc.AssignManual, unlockManual: svc.UnlockManual, resolve: svc.Resolve,
+	}
 }
 
 func (h *Handle) GetTier(c *web.Ctx) (any, error) {
@@ -112,7 +122,7 @@ func (h *Handle) GetTier(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.GetTier(c.Context(), req)
+	return h.getTier(c.Context(), req)
 }
 
 func (h *Handle) CreateTier(c *web.Ctx) error {
@@ -124,7 +134,7 @@ func (h *Handle) CreateTier(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	_, err = h.svc.CreateTier(c.Context(), req)
+	_, err = h.createTier(c.Context(), req)
 	return err
 }
 
@@ -137,7 +147,7 @@ func (h *Handle) UpdateTier(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	_, err = h.svc.UpdateTier(c.Context(), req)
+	_, err = h.updateTier(c.Context(), req)
 	return err
 }
 
@@ -150,7 +160,7 @@ func (h *Handle) DeleteTier(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.DeleteTier(c.Context(), req)
+	return h.deleteTier(c.Context(), req)
 }
 
 func (h *Handle) SaveEntitlements(c *web.Ctx) error {
@@ -162,7 +172,7 @@ func (h *Handle) SaveEntitlements(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	_, err = h.svc.SaveEntitlements(c.Context(), req)
+	_, err = h.saveEntitlements(c.Context(), req)
 	return err
 }
 
@@ -189,7 +199,7 @@ func (h *Handle) AssignSet(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	_, err = h.svc.AssignManual(c.Context(), req)
+	_, err = h.assignManual(c.Context(), req)
 	return err
 }
 
@@ -202,7 +212,7 @@ func (h *Handle) AssignUnlock(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.UnlockManual(c.Context(), req)
+	return h.unlockManual(c.Context(), req)
 }
 
 func (h *Handle) Resolve(c *web.Ctx) (any, error) {
@@ -211,7 +221,7 @@ func (h *Handle) Resolve(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.Resolve(c.Context(), req.ProjectID, req.UserID)
+	return h.resolve(c.Context(), req.ProjectID, req.UserID)
 }
 
 func (h *Handle) Recalc(c *web.Ctx) (any, error) {
