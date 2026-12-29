@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -19,6 +20,9 @@ import (
 
 func TestSecurityProductionRoutesRequireSessionSuperAdminAndCSRF(t *testing.T) {
 	t.Setenv("GOWP_ENV", "test")
+	t.Setenv("GOWP_SERVER_RISK_FEEDBACK", "true")
+	t.Setenv("GOWP_SERVER_RISK_MODE", "observe")
+	t.Setenv("GOWP_SERVER_CLOUDFLARE_PEERS", "192.0.2.1/32")
 	t.Setenv("GOWP_SERVER_MODE", "debug")
 	t.Setenv("GOWP_DATABASE_LOG_LEVEL", "silent")
 	t.Setenv("GOWP_APP_SECRET", "isolated-security-routes-test-secret-value")
@@ -120,6 +124,32 @@ func TestSecurityProductionRoutesRequireSessionSuperAdminAndCSRF(t *testing.T) {
 		check(http.MethodGet, path, ordinary.Cookie, "", http.StatusForbidden)
 	}
 	check(http.MethodPost, "/admin/security/settings", ordinary.Cookie, ordinary.CSRFToken, http.StatusForbidden)
+	// 用隔离可信网关的风险信号产生一条真实可复核事件。请求 ID 不可用作写入凭据。
+	rec, err := support.SendRequest(r, support.RequestOptions{Method: http.MethodPost, Path: "/api/admin/login",
+		Headers: map[string]string{"CF-Connecting-IP": "198.51.100.18", "X-Gowp-Bot-Score": "2", "User-Agent": "security-test"},
+		Body:    map[string]any{"username": "feedback-test", "password": "fixture", "captcha_id": "expired", "captcha": "invalid"}})
+	if err != nil || rec.Code != http.StatusBadRequest {
+		t.Fatalf("登录验证响应异常 %v %v", rec, err)
+	}
+	traffic := check(http.MethodGet, "/admin/security/traffic", super.Cookie, "", http.StatusOK)
+	match := regexp.MustCompile(`name="eventId" value="([0-9a-f]{32})"`).FindStringSubmatch(traffic.Body.String())
+	if len(match) != 2 {
+		t.Fatalf("未找到可复核的事件，edge=%v，feedback=%v", strings.Contains(traffic.Body.String(), "edge_bot"), strings.Contains(traffic.Body.String(), "/admin/security/feedback"))
+	}
+	const review = "/admin/security/feedback"
+	body = []byte(url.Values{"version": {"1"}, "eventId": {match[1]}, "verdict": {"false_positive"}}.Encode())
+	check(http.MethodPost, review, "", super.CSRFToken, http.StatusUnauthorized)
+	check(http.MethodPost, review, super.Cookie, "", http.StatusForbidden)
+	check(http.MethodPost, review, ordinary.Cookie, ordinary.CSRFToken, http.StatusForbidden)
+	saved := check(http.MethodPost, review, super.Cookie, super.CSRFToken, http.StatusOK)
+	if saved.Header().Get("X-UI-Action") != "1" {
+		t.Fatal("反馈未返回 Action 回执")
+	}
+	check(http.MethodPost, review, super.Cookie, super.CSRFToken, http.StatusConflict)
+	reviewed := check(http.MethodGet, "/admin/security/traffic", super.Cookie, "", http.StatusOK)
+	if !strings.Contains(reviewed.Body.String(), `name="verdict" value="clear"`) || strings.Contains(reviewed.Body.String(), "#{id}") {
+		t.Fatal("未展示复核结果或未完成操作人取词")
+	}
 	const secretMarker = "security-test-secret-never-store"
 	attack := httptest.NewRequest(http.MethodGet, "/api/captcha?probe="+url.QueryEscape("1' OR '1'='1-- "+secretMarker), nil)
 	attack.RemoteAddr = "81.2.69.160:1234"

@@ -63,7 +63,7 @@ func NewService(db *gorm.DB, engine *waf.Engine, admins securitycontract.AdminRe
 	if mode == "" {
 		mode = risk.Observe
 	}
-	shared := detector != nil
+	shared := detector != nil && detector.Shared()
 	if detector == nil {
 		detector = risk.NewDetector()
 	}

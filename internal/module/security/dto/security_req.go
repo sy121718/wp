@@ -19,3 +19,10 @@ type EventQuery struct {
 type StatisticsQuery struct {
 	Range string `form:"range" validate:"omitempty,oneof=today 7d"`
 }
+
+// FeedbackReq 的事件编号由本实例生成，与客户端请求 ID 无关。
+type FeedbackReq struct {
+	EventID string `form:"eventId" binding:"required,len=32,hexadecimal"`
+	Version uint64 `form:"version" binding:"required,min=1"`
+	Verdict string `form:"verdict" binding:"required,oneof=false_positive malicious clear"`
+}

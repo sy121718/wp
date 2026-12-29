@@ -58,6 +58,7 @@ func (m *Module) Setup() {
 	g.GET("/security/exclusive", mw.PageAuthz("/admin/security"), h.State).Page("admin/security/security.html").Name("admin.security.exclusive")
 	g.GET("/security/reports", mw.PageAuthz("/admin/security"), h.Overview).Page("admin/security/security.html").Name("admin.security.reports")
 	g.GET("/security/settings", mw.PageAuthz("/admin/security"), h.State).Page("admin/security/security.html").Name("admin.security.settings")
+	g.POST("/security/feedback", mw.CasbinMiddlewareForPath("/admin/security/settings"), h.Feedback).OnSuccess(securityenums.MsgFeedbackSaved)
 	g.POST("/security/settings", mw.CasbinMiddlewareForPath("/admin/security/settings"), h.SaveSettings).OnSuccess(securityenums.MsgSaved)
 }
 
@@ -97,4 +98,12 @@ func (h *Handle) SaveSettings(c *web.Ctx) error {
 		return err
 	}
 	return h.svc.SaveSettings(c.Context(), builtin.CurrentUserID(c), req)
+}
+
+func (h *Handle) Feedback(c *web.Ctx) error {
+	req, err := binding.Form[securitydto.FeedbackReq](c)
+	if err != nil {
+		return err
+	}
+	return h.svc.Feedback(c.Context(), builtin.CurrentUserID(c), req)
 }

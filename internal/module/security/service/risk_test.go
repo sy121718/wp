@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	securitydto "go_wp/internal/module/security/dto"
 	"go_wp/pkg/risk"
 	"go_wp/pkg/waf"
 	"go_wp/pkg/web"
@@ -68,5 +69,114 @@ func TestRiskCRSSignalAndRetention(t *testing.T) {
 	}
 	if svc.risk.snapshot().Recent[0].RequestID != "79" {
 		t.Fatal("汇总或低危规则被计为攻击证据")
+	}
+}
+
+func TestFeedbackTracksRecentEventsOnly(t *testing.T) {
+	svc := NewService(nil, nil, adminStub(true), nil, risk.Observe, nil)
+	event := RiskEvent{RequestID: strings.Repeat("a", 32), Reasons: "edge_bot"}
+	svc.risk.record(event)
+	if svc.risk.snapshot().Recent[0].ID != "" {
+		t.Fatal("未开启反馈仍生成编号")
+	}
+	if err := svc.Feedback(t.Context(), 1, nil); web.ErrorStatus(err) != 403 {
+		t.Fatal("停用后仍然允许反馈", err)
+	}
+	svc = NewService(nil, nil, adminStub(true), nil, risk.Observe, nil)
+	svc.ConfigureRisk(false, false, true)
+	svc.risk.record(event)
+	svc.risk.record(event)
+	state := svc.risk.snapshot()
+	first := state.Recent[1]
+	if len(first.ID) != 32 || first.ID == event.RequestID || first.ID == state.Recent[0].ID || first.Version != 1 {
+		t.Fatal(first)
+	}
+	req := &securitydto.FeedbackReq{EventID: first.ID, Version: 1, Verdict: "false_positive"}
+	svc.admins = adminStub(false)
+	if err := svc.Feedback(t.Context(), 2, req); web.ErrorStatus(err) != 403 {
+		t.Fatal("非超管仍然允许反馈", err)
+	}
+	svc.admins = adminStub(true)
+	req.Verdict = "allow"
+	if err := svc.Feedback(t.Context(), 1, req); web.ErrorStatus(err) != 422 {
+		t.Fatal(err)
+	}
+	req.Verdict = "false_positive"
+	// 并发编辑同一版本只能成功一次。
+	result := make(chan error, 2)
+	for i := 0; i < 2; i++ {
+		go func() { result <- svc.Feedback(t.Context(), 1, req) }()
+	}
+	accepted := 0
+	for i := 0; i < 2; i++ {
+		if err := <-result; err == nil {
+			accepted++
+		} else if web.ErrorStatus(err) != 409 {
+			t.Fatal(err)
+		}
+	}
+	if accepted != 1 {
+		t.Fatal(accepted)
+	}
+	state = svc.risk.snapshot()
+	if state.FalsePositives != 1 || state.Malicious != 0 || state.Recent[1].ReviewedAt.IsZero() || state.Recent[1].ReviewedBy != 1 || state.Recent[0].ReviewedBy != 0 {
+		t.Fatal(state)
+	}
+	req.Version, req.Verdict = 2, "malicious"
+	if err := svc.Feedback(t.Context(), 3, req); err != nil {
+		t.Fatal(err)
+	}
+	state = svc.risk.snapshot()
+	if state.FalsePositives != 0 || state.Malicious != 1 || state.Recent[1].ReviewedBy != 3 {
+		t.Fatal(state)
+	}
+	req.Version, req.Verdict = 3, "clear"
+	if err := svc.Feedback(t.Context(), 4, req); err != nil {
+		t.Fatal(err)
+	}
+	if state = svc.risk.snapshot(); state.Malicious != 0 || state.FalsePositives != 0 || state.Recent[1].Verdict != "" || state.Recent[1].ReviewedBy != 4 {
+		t.Fatal(state)
+	}
+	req.Version, req.Verdict = 4, "false_positive"
+	if err := svc.Feedback(t.Context(), 4, req); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 63; i++ {
+		svc.risk.record(event)
+	}
+	req.Version = 5
+	if err := svc.Feedback(t.Context(), 4, req); web.ErrorStatus(err) != 409 {
+		t.Fatal("已淘汰事件仍可编辑", err)
+	}
+	if state = svc.risk.snapshot(); state.Malicious != 0 || state.FalsePositives != 0 || state.Checked != 65 || state.Suggested != 0 || state.Denied != 0 {
+		t.Fatal(state)
+	}
+}
+
+func TestAdaptiveChallengeOnUnknownAdminLoginSource(t *testing.T) {
+	for _, tc := range []struct {
+		mode     risk.Mode
+		action   risk.Action
+		required bool
+	}{
+		{risk.Enforce, risk.AdminLogin, true}, {risk.LoginOnly, risk.AdminLogin, true}, {risk.Observe, risk.AdminLogin, false}, {risk.Enforce, risk.SiteLogin, false},
+	} {
+		svc := NewService(nil, nil, nil, nil, tc.mode, nil)
+		svc.ConfigureRisk(true, true, false)
+		ctx, finish := svc.Guard(t.Context(), waf.Result{}, risk.Signals{}, "")
+		if err := risk.Check(ctx, tc.action, risk.Subject{}); err != nil {
+			t.Fatal(err)
+		}
+		if tc.action == risk.AdminLogin && risk.ChallengeRequired(ctx) != tc.required {
+			t.Fatal(tc)
+		}
+		finish(428)
+		state := svc.risk.snapshot()
+		if (state.ChallengeRequired == 1) != tc.required || state.Denied != 0 {
+			t.Fatal(tc, state)
+		}
+		if tc.required && (len(state.Recent) != 1 || state.Recent[0].Reasons != "unknown_source") {
+			t.Fatal(state)
+		}
 	}
 }

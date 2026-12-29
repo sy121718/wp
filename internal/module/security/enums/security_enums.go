@@ -6,21 +6,25 @@ import (
 )
 
 const (
-	ErrSuperOnly = "secSuperOnly"
-	ErrConflict  = "secConflict"
-	ErrConfig    = "secConfigBad"
-	ErrNotReady  = "secNotReady"
-	MsgSaved     = "secSaved"
+	ErrFeedbackOff   = "secFeedbackOff"
+	ErrEventStale    = "secEventStale"
+	ErrVerdict       = "secBadVerdict"
+	MsgFeedbackSaved = "secReviewSaved"
+	ErrSuperOnly     = "secSuperOnly"
+	ErrConflict      = "secConflict"
+	ErrConfig        = "secConfigBad"
+	ErrNotReady      = "secNotReady"
+	MsgSaved         = "secSaved"
 )
 
 func Err(key string) error {
 	status := http.StatusInternalServerError
 	switch key {
-	case ErrSuperOnly:
+	case ErrSuperOnly, ErrFeedbackOff:
 		status = http.StatusForbidden
-	case ErrConflict:
+	case ErrConflict, ErrEventStale:
 		status = http.StatusConflict
-	case ErrConfig:
+	case ErrConfig, ErrVerdict:
 		status = http.StatusUnprocessableEntity
 	case ErrNotReady:
 		status = http.StatusServiceUnavailable

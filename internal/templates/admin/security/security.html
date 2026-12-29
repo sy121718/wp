@@ -231,27 +231,53 @@
                 <div><dt t="secRiskWould">建议限流（含已执行）</dt><dd>{{.Risk.Suggested}}</dd></div>
                 <div><dt t="secEdgeReads">边缘代检的发布页读取</dt><dd>{{.EdgeReads}}</dd></div>
                 <div><dt t="secRiskDenied">实际限流</dt><dd>{{.Risk.Denied}}</dd></div>
+                <div x-if=".Risk.Scoring"><dt t="secStepAdvice">建议追加验证</dt><dd>{{.Risk.ChallengeSuggested}}</dd></div>
+                <div x-if=".Risk.Scoring"><dt t="secStepNeeded">实际要求追加验证</dt><dd>{{.Risk.ChallengeRequired}}</dd></div>
+                <div x-if=".Risk.FeedbackEnabled"><dt t="secFalseCount">近期标记误伤</dt><dd>{{.Risk.FalsePositives}}</dd></div>
+                <div x-if=".Risk.FeedbackEnabled"><dt t="secBadCount">近期确认恶意</dt><dd>{{.Risk.Malicious}}</dd></div>
             </dl>
             <p class="form-hint" t="secRiskHint">模式由启动配置决定。计数从实例启动开始，异常明细仅在内存保留最近 64 条，重启清空。</p>
         </section>
         <section x-list-card t:title="secRiskRecent|近期异常信号">
+            <p x-if=".Risk.FeedbackEnabled" class="form-hint" t="secReviewHint">反馈只统计本实例保留的异常，随事件淘汰或重启清除，不改变风控决策。</p>
             <table x-table class="data-table waf-compact">
                 <template x-slot="head">
                     <th t="secTime">时间</th><th t="secRiskAction">业务动作</th><th t="secRequestID">请求 ID</th>
                     <th t="secRiskOrigin">边缘来源与追踪 ID</th><th t="secRiskProfile">短期指纹</th>
-                    <th t="secRiskReason">信号代码</th><th t="secRiskVerdict">决策</th><th t="secRiskStatus">响应状态</th>
+                    <th t="secRiskReason">信号代码</th>
+                    <th x-if=".Risk.Scoring" t="secRiskScore">风险分</th>
+                    <th t="secRiskVerdict">决策</th><th t="secRiskStatus">响应状态</th>
+                    <th x-if=".Risk.FeedbackEnabled" t="secReview">人工复核</th>
                 </template>
                 {{range _, event := .Risk.Recent}}
                 <tr>
                     <td>{{dateTimeSecond(event.At)}}</td><td>{{event.Action}}</td><td><code>{{event.RequestID}}</code></td>
                     <td>{{event.Provider}} <code>{{event.TraceID}}</code></td><td><code>{{event.Fingerprint}}</code></td>
                     <td>{{event.Reasons}}</td>
+                    <td x-if=".Risk.Scoring">{{event.Score}}</td>
                     <td>
                         {{if event.Denied}}<span x-badge tone="danger" t="secRiskDenied">实际限流</span>
+                        {{else if event.ChallengeRequired}}<span x-badge tone="warning" t="secStepNeeded">实际要求追加验证</span>
                         {{else if event.Suggested}}<span x-badge tone="warning" t="secRiskSuggest">建议限流</span>
+                        {{else if event.ChallengeSuggested}}<span x-badge tone="info" t="secStepAdvice">建议追加验证</span>
                         {{else}}<span t="secObserve">观察</span>{{end}}
                     </td>
                     <td>{{event.Status}}</td>
+                    <td x-if=".Risk.FeedbackEnabled">
+                        <template x-switch="event.Verdict">
+                            <template x-case="false_positive"><span x-badge tone="warning" t="secFalseMark">误伤</span></template>
+                            <template x-case="malicious"><span x-badge tone="danger" t="secBadMark">恶意</span></template>
+                            <template x-default><span t="secUnmarked">未标记</span></template>
+                        </template>
+                        <div x-if="event.ReviewedBy" class="form-hint">{{t("secReviewBy", "操作人 #{id} · {time}", map("id", event.ReviewedBy, "time", dateTimeSecond(event.ReviewedAt)))}}</div>
+                        <form x-action method="post" action="/admin/security/feedback" reload>
+                            <input type="hidden" name="eventId" :value="event.ID">
+                            <input type="hidden" name="version" :value="event.Version">
+                            <button x-if='event.Verdict != "false_positive"' type="submit" class="btn btn-sm" name="verdict" value="false_positive" t="secMarkFalse">标记误伤</button>
+                            <button x-if='event.Verdict != "malicious"' type="submit" class="btn btn-sm" name="verdict" value="malicious" t="secMarkBad">确认恶意</button>
+                            <button x-if="event.Verdict" type="submit" class="btn btn-sm" name="verdict" value="clear" t="secReviewClear">撤销标记</button>
+                        </form>
+                    </td>
                 </tr>
                 {{else}}<tr x-empty-row t:title="secRiskEmpty|本实例暂无异常信号"></tr>{{end}}
             </table>

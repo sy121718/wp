@@ -59,6 +59,30 @@
       "remark": ""
     },
     {
+      "key": "secBadCount",
+      "value": "近期确认恶意",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secBadMark",
+      "value": "恶意",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secBadVerdict",
+      "value": "请检查事件编号、版本和复核结论。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secBodyLimit",
       "value": "正文检查预算（字节）",
       "scope": "admin_ui",
@@ -267,6 +291,14 @@
       "remark": ""
     },
     {
+      "key": "secEventStale",
+      "value": "本实例找不到该事件或复核结果已更新，请刷新后重试。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secEvents",
       "value": "观察事件",
       "scope": "admin_ui",
@@ -279,6 +311,30 @@
       "value": "退出全屏（Esc）",
       "scope": "admin_ui",
       "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secFalseCount",
+      "value": "近期标记误伤",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secFalseMark",
+      "value": "误伤",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secFeedbackOff",
+      "value": "本实例未开启风控反馈。",
+      "scope": "response",
+      "httpCode": 403,
       "category": "security",
       "remark": ""
     },
@@ -453,6 +509,22 @@
     {
       "key": "secMapLoading",
       "value": "世界地图按需加载；国家统计见下表。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMarkBad",
+      "value": "确认恶意",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMarkFalse",
+      "value": "标记误伤",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -691,9 +763,49 @@
       "remark": ""
     },
     {
+      "key": "secReview",
+      "value": "人工复核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewBy",
+      "value": "操作人 #{id} · {time}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewClear",
+      "value": "撤销标记",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secReviewEvents",
       "value": "查看观察事件",
       "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewHint",
+      "value": "反馈只统计本实例保留的异常，随事件淘汰或重启清除，不改变风控决策。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewSaved",
+      "value": "本实例的复核结果已更新。",
+      "scope": "response",
       "httpCode": 200,
       "category": "security",
       "remark": ""
@@ -781,6 +893,14 @@
     {
       "key": "secRiskRecent",
       "value": "近期异常信号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskScore",
+      "value": "风险分",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -971,6 +1091,30 @@
       "remark": ""
     },
     {
+      "key": "secStepAdvice",
+      "value": "建议追加验证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secStepNeeded",
+      "value": "实际要求追加验证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secStepUp",
+      "value": "请完成人机验证后重新提交。",
+      "scope": "response",
+      "httpCode": 428,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secStoreFails",
       "value": "共享计数异常次数",
       "scope": "admin_ui",
@@ -1149,6 +1293,14 @@
     {
       "key": "secUnlocated",
       "value": "未定位事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secUnmarked",
+      "value": "未标记",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",

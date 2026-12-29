@@ -59,6 +59,30 @@
       "remark": ""
     },
     {
+      "key": "secBadCount",
+      "value": "Recent confirmed threats",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secBadMark",
+      "value": "Malicious",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secBadVerdict",
+      "value": "Check the event ID, version and review decision.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secBodyLimit",
       "value": "Body inspection budget (bytes)",
       "scope": "admin_ui",
@@ -267,6 +291,14 @@
       "remark": ""
     },
     {
+      "key": "secEventStale",
+      "value": "This event is unavailable on this instance or its review has changed. Refresh and try again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secEvents",
       "value": "Observation events",
       "scope": "admin_ui",
@@ -279,6 +311,30 @@
       "value": "Exit fullscreen (Esc)",
       "scope": "admin_ui",
       "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secFalseCount",
+      "value": "Recent false positives",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secFalseMark",
+      "value": "False positive",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secFeedbackOff",
+      "value": "Risk feedback is disabled on this instance.",
+      "scope": "response",
+      "httpCode": 403,
       "category": "security",
       "remark": ""
     },
@@ -453,6 +509,22 @@
     {
       "key": "secMapLoading",
       "value": "The world map loads on demand. Country statistics are listed below.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMarkBad",
+      "value": "Confirm threat",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMarkFalse",
+      "value": "Mark false positive",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -691,9 +763,49 @@
       "remark": ""
     },
     {
+      "key": "secReview",
+      "value": "Review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewBy",
+      "value": "Operator #{id} · {time}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewClear",
+      "value": "Clear mark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secReviewEvents",
       "value": "Review observation events",
       "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewHint",
+      "value": "Reviews cover recent events on this instance only. They expire with the event or on restart and do not affect enforcement.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewSaved",
+      "value": "Review updated on this instance.",
+      "scope": "response",
       "httpCode": 200,
       "category": "security",
       "remark": ""
@@ -781,6 +893,14 @@
     {
       "key": "secRiskRecent",
       "value": "Recent anomalies",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskScore",
+      "value": "Risk score",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -971,6 +1091,30 @@
       "remark": ""
     },
     {
+      "key": "secStepAdvice",
+      "value": "Additional checks suggested",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secStepNeeded",
+      "value": "Additional checks required",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secStepUp",
+      "value": "Complete the human verification challenge and submit again.",
+      "scope": "response",
+      "httpCode": 428,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secStoreFails",
       "value": "Shared counter errors",
       "scope": "admin_ui",
@@ -1149,6 +1293,14 @@
     {
       "key": "secUnlocated",
       "value": "Unlocated events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secUnmarked",
+      "value": "Unmarked",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
