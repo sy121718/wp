@@ -57,9 +57,10 @@ test('后台原生写入与组合更新', async t => {
     async function setup(t, html) {
         const p = await browser.newPage();
         t.after(() => p.close());
-        p.setDefaultTimeout(4500);
         p.on('pageerror', error => errors.push(error.message));
         await p.goto('http://127.0.0.1:'+server.address().port);
+        // 首次打开本地空白页沿用浏览器导航超时，交互从装载夹具起按原时限验收。
+        p.setDefaultTimeout(4500);
         await p.setContent('<meta name="csrf-token" content="meta"><div data-request-progress hidden></div>'+html);
         await p.evaluate(() => {
             window.doneCount = window.savedCount = 0;

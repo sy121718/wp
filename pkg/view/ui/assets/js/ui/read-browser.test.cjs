@@ -91,7 +91,6 @@ test('原生局部读取独立运行', async t => {
 
     async function setup(t, html) {
         const page = await browser.newPage();
-        page.setDefaultTimeout(4000);
         const errors = [];
         page.on('pageerror', err => errors.push(err.message));
         t.after(async () => {
@@ -100,6 +99,8 @@ test('原生局部读取独立运行', async t => {
             await page.close();
         });
         await page.goto(origin);
+        // 首次打开本地空白页沿用浏览器导航超时，交互从装载夹具起按原时限验收。
+        page.setDefaultTimeout(4000);
         await page.setContent(html);
         await page.evaluate(() => {
             window.toasts = [];
