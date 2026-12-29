@@ -1,6 +1,7 @@
 package arcgallery
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -16,7 +17,8 @@ type ItemView struct {
 	// Pos 是过滤后的连续位置：弧排角度按它算，必须从 0 起无空洞。
 	Pos int
 
-	URL string
+	URL   string
+	Image core.ImageCandidates
 
 	Alt string
 
@@ -40,6 +42,7 @@ type View struct {
 	InstanceID string
 
 	Items []ItemView
+	Sizes string
 
 	Total int
 
@@ -73,7 +76,8 @@ func BuildView(nodeID string, p *Props, ctx *core.RenderContext) View {
 			Caption: it.Caption,
 			Loading: "lazy",
 		}
-		if len(v.Items) == 0 && ctx.ClaimHeroImage(p.Advanced.HideOn) {
+		// 显式设置优先级的主图不会消耗自动提名，后续正文区的画廊仍应延迟加载。
+		if len(v.Items) == 0 && (ctx == nil || ctx.FirstContentRoot || ctx.HeroImageClaimed == nil) && ctx.ClaimHeroImage(p.Advanced.HideOn) {
 			iv.Loading = "eager"
 			iv.FetchHigh = true
 		}
@@ -96,6 +100,37 @@ func BuildView(nodeID string, p *Props, ctx *core.RenderContext) View {
 		v.Autoplay = strconv.FormatFloat(p.Autoplay, 'f', -1, 64)
 	}
 	return v
+}
+
+// 卡片在手机端由 arcgallery.css 限制到 64vw。相对容器的百分比在 sizes 中按视口估算。
+func cardSizes(width string) string {
+	width = strings.TrimSpace(cssLength(width, strconv.Itoa(defaultCardWidth)+"px"))
+	if n, unit, ok := core.ParseGeometryLength(width); !ok || n <= 0 {
+		return core.ImageSizes("100vw", "100vw", "64vw")
+	} else if unit == "%" {
+		width = strings.TrimSuffix(width, "%") + "vw"
+	}
+	return core.ImageSizes(width, width, "min(64vw, "+width+")")
+}
+
+func (v *View) prepareImages(p *Props, ctx *core.RenderContext) error {
+	// 图集长度不定，只调用批量探测器。没有媒体服务或衍生图时保留原图。
+	if len(v.Items) == 0 || ctx.AssetBatchProbe == nil {
+		return nil
+	}
+	urls := make([]string, len(v.Items))
+	for i := range v.Items {
+		urls[i] = v.Items[i].URL
+	}
+	images, err := ctx.AssetBatchProbe(urls)
+	if err != nil {
+		return err
+	}
+	v.Sizes = cardSizes(p.CardWidth)
+	for i := range v.Items {
+		v.Items[i].Image = images[v.Items[i].URL]
+	}
+	return nil
 }
 
 // DeclareFeatures 声明的属性决定构建期注入哪份增强脚本：data-arcgallery 命中
@@ -125,6 +160,9 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	classes := []string{core.NodeClass(node.ID)}
 
 	view := BuildView(ctx.DOMID(node.ID), &p, ctx)
+	if err := view.prepareImages(&p, ctx); err != nil {
+		return nil, fmt.Errorf("节点 %s 弧面画廊图片候选: %w", node.ID, err)
+	}
 
 	// 先算几何再声明特征：AdvancedClasses 之前落样式，保证「基底先、作者设置后」。
 	var compileBase func(string, *Props, *core.CSSBuckets)

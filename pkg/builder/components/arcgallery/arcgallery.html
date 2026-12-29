@@ -10,19 +10,15 @@
         {{- if .V.Autoplay }} data-ag-autoplay="{{ .V.Autoplay }}"{{ end }}><div class="sky-ag-stage"><ul class="sky-ag-track">
     {{- range _, item := .V.Items -}}
         <li class="sky-ag-item" data-ag-pos="{{ item.Pos }}">
-        {{- if item.IsLink -}}
-            <a class="sky-ag-card" :href="item.Href"><img class="sky-ag-img" :src="item.URL" alt="{{ item.Alt }}" loading="{{ item.Loading }}" decoding="async"{{ if item.FetchHigh }} fetchpriority="high"{{ end }}>
-            {{- if item.HasCaption -}}
-                <p class="sky-ag-cap">{{ item.Caption }}</p>
-            {{- end -}}
-            </a>
-        {{- else -}}
-            <div class="sky-ag-card"><img class="sky-ag-img" :src="item.URL" alt="{{ item.Alt }}" loading="{{ item.Loading }}" decoding="async"{{ if item.FetchHigh }} fetchpriority="high"{{ end }}>
-            {{- if item.HasCaption -}}
-                <p class="sky-ag-cap">{{ item.Caption }}</p>
-            {{- end -}}
-            </div>
-        {{- end -}}
+        {{- if item.IsLink }}<a class="sky-ag-card" :href="item.Href">{{ else }}<div class="sky-ag-card">{{ end -}}
+            {{- if item.Image.SourceWebP }}<picture><source type="image/webp" srcset="{{ item.Image.SourceWebP }}">{{ end -}}
+            <img class="sky-ag-img" :src="item.URL" alt="{{ item.Alt }}"
+                {{- if item.Image.Width }} width="{{ item.Image.Width }}" height="{{ item.Image.Height }}"{{ end }}
+                {{- if item.Image.Srcset }} srcset="{{ item.Image.Srcset }}" sizes="{{ if !item.FetchHigh }}auto, {{ end }}{{ .V.Sizes }}"{{ end }}
+                loading="{{ item.Loading }}" decoding="async"{{ if item.FetchHigh }} fetchpriority="high"{{ end }}>
+            {{- if item.Image.SourceWebP }}</picture>{{ end -}}
+            {{- if item.HasCaption }}<p class="sky-ag-cap">{{ item.Caption }}</p>{{ end -}}
+        {{- if item.IsLink }}</a>{{ else }}</div>{{ end -}}
         </li>
     {{- end -}}
     </ul>

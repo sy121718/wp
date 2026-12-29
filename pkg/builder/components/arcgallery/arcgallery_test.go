@@ -1,6 +1,7 @@
 package arcgallery_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -17,11 +18,20 @@ const componentRoot = "../../../../internal/templates/components"
 
 func compileDoc(t *testing.T, props string) *builder.CompiledPage {
 	t.Helper()
+	page, err := compileRoots(t, `{"id":"ag","type":"core.arcgallery","props":`+props+`}`)
+	if err != nil {
+		t.Fatalf("Compile: %v", err)
+	}
+	return page
+}
+
+func compileRoots(t *testing.T, roots string, opts ...builder.CompileOption) (*builder.CompiledPage, error) {
+	t.Helper()
 	set, err := templates.NewComponentSet(componentRoot)
 	if err != nil {
 		t.Fatalf("NewComponentSet: %v", err)
 	}
-	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"ag","type":"core.arcgallery","props":` + props + `}]}`
+	doc := `{"settings":{"layout":{"mode":"full"}},"root":[` + roots + `]}`
 	page, err := builder.ParsePage([]byte(doc))
 	if err != nil {
 		t.Fatalf("ParsePage: %v", err)
@@ -32,13 +42,8 @@ func compileDoc(t *testing.T, props string) *builder.CompiledPage {
 	if err != nil {
 		t.Fatalf("读取 enhance.js: %v", err)
 	}
-	compiled, err := builder.Compile(page,
-		builder.WithComponentSet(set),
-		builder.WithEnhanceSource(js))
-	if err != nil {
-		t.Fatalf("Compile: %v", err)
-	}
-	return compiled
+	opts = append(opts, builder.WithComponentSet(set), builder.WithEnhanceSource(js))
+	return builder.Compile(page, opts...)
 }
 
 const fiveItems = `{"items":[
@@ -258,4 +263,73 @@ type arcgalleryProps struct {
 		Caption string `json:"caption"`
 		Link    string `json:"link"`
 	} `json:"items"`
+}
+
+const responsiveGallery = `{"id":"ag","type":"core.arcgallery","props":{"cardWidth":"185px","items":[
+{"url":"https://cdn.test/storage/coffee.jpg","alt":"咖啡","link":"/coffee"},
+{"url":"https://cdn.test/storage/coffee.jpg","alt":"重复展示"},
+{"url":"https://cdn.test/storage/cup.png","alt":"咖啡杯"},
+{"url":"https://example.test/outside.jpg","alt":"外部图片"}
+]}}`
+
+func TestGalleryRespectsExplicitHeroAndBatchesCandidates(t *testing.T) {
+	const hero = `{"id":"hero","type":"core.image","props":{"src":"https://cdn.test/storage/hero.jpg","alt":"主图","loading":"off","fetchPriority":"high"}}`
+	for _, first := range []bool{false, true} {
+		roots := responsiveGallery
+		if !first {
+			roots = hero + "," + responsiveGallery
+		}
+		calls := 0
+		page, err := compileRoots(t, roots, builder.WithCompileMode(builder.CompileModePublish), builder.WithAssetBatchProbe(func(urls []string) (map[string][]core.AssetVariant, error) {
+			calls++
+			if strings.Join(urls, ",") != "https://cdn.test/storage/coffee.jpg,https://cdn.test/storage/cup.png,https://example.test/outside.jpg" {
+				t.Fatalf("批量候选顺序或去重错误：%v", urls)
+			}
+			return map[string][]core.AssetVariant{
+				urls[0]: {{URL: "https://cdn.test/storage/coffee-320.jpg", Width: 320, Height: 240, OriginalWidth: 1200, OriginalHeight: 900}, {URL: "https://cdn.test/storage/coffee-640.jpg", Width: 640, Height: 480}},
+				urls[1]: {{WebPURL: "https://cdn.test/storage/cup.webp", Width: 700, Height: 700}},
+			}, nil
+		}), builder.WithAssetProbe(func(url string) []core.AssetVariant {
+			if url != "https://cdn.test/storage/hero.jpg" {
+				t.Fatalf("不应逐图查询：%s", url)
+			}
+			return nil
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Count(page.HTML, `fetchpriority="high"`) != 1 || strings.Count(page.HTML, `loading="eager"`) != 1 {
+			t.Fatalf("首屏只应有一张高优先级图片，画廊是否首屏 %v：%s", first, page.HTML)
+		}
+		if calls != 1 {
+			t.Fatalf("图片批次 %d，期望 1", calls)
+		}
+		_, gallery, ok := strings.Cut(page.HTML, `data-arcgallery="ag"`)
+		if !ok || strings.Contains(gallery, `fetchpriority="high"`) != first {
+			t.Fatalf("首屏归属错误：%s", page.HTML)
+		}
+		const sizes = `(max-width: 767px) min(64vw, 185px), 185px`
+		lazyCount := 2
+		if first {
+			lazyCount = 1
+		}
+		if strings.Count(gallery, `srcset="https://cdn.test/storage/coffee-320.jpg 320w, https://cdn.test/storage/coffee-640.jpg 640w"`) != 2 ||
+			strings.Count(gallery, `width="1200" height="900"`) != 2 ||
+			strings.Count(gallery, `sizes="auto, `+sizes+`"`) != lazyCount ||
+			strings.Count(gallery, `sizes="`+sizes+`"`) != 2-lazyCount ||
+			!strings.Contains(gallery, `<source type="image/webp" srcset="https://cdn.test/storage/cup.webp">`) ||
+			!strings.Contains(gallery, `src="https://cdn.test/storage/cup.png"`) ||
+			!strings.Contains(gallery, `src="https://example.test/outside.jpg"`) ||
+			strings.Count(gallery, `sizes="`) != 2 {
+			t.Fatalf("响应式卡片与原图回退错误：%s", gallery)
+		}
+	}
+}
+
+func TestGalleryBatchFailureStopsCompilation(t *testing.T) {
+	failure := errors.New("读取图片变体失败")
+	_, err := compileRoots(t, responsiveGallery, builder.WithCompileMode(builder.CompileModePublish), builder.WithAssetBatchProbe(func([]string) (map[string][]core.AssetVariant, error) { return nil, failure }))
+	if !errors.Is(err, failure) {
+		t.Fatalf("批量探测错误丢失：%v", err)
+	}
 }
