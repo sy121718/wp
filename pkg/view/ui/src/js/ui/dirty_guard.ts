@@ -22,7 +22,41 @@
     var WBUI = ((global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime)) as WBUIRuntime;
     global.WBUI = WBUI;
 
-    function snapshot(form: HTMLFormElement): string {
+    // 工作区按真实控件归属、正文顺序分组。标题也可以是锚点，不能只查字段的祖先。
+    // 复用守卫的提交快照，避免请求期间的第二次修改被目录误清除。
+    type Snapshot = Map<string, string>;
+    const baselines = new WeakMap<HTMLFormElement, Snapshot>();
+    const readers = new WeakMap<HTMLInputElement, () => string>();
+
+    function sectionSnapshot(form: HTMLFormElement, area: Element): Snapshot {
+        const targets = Array.from(area.querySelectorAll<HTMLAnchorElement>(':scope > .work-nav a[href^="#"]'))
+            .map(link => document.getElementById(link.hash.slice(1)))
+            .filter((el): el is HTMLElement => !!el && area.contains(el))
+            .sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+        const values: Record<string, unknown[]> = Object.create(null);
+        let cursor = 0;
+        for (const field of Array.from(form.elements)) {
+            if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement)
+                || (!field.name && !field.hasAttribute('data-work-watch')) || field.matches(':disabled')
+                || ['button', 'reset', 'submit', 'image'].includes(field.type)) continue;
+            while (cursor + 1 < targets.length && targets[cursor + 1].compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING) cursor++;
+            const group = field.closest<HTMLElement>('[data-work-section]')?.dataset.workSection || targets[cursor]?.getAttribute('id') || '';
+            let value: unknown = field.value;
+            if (field instanceof HTMLInputElement) {
+                value = field.type === 'checkbox' || field.type === 'radio'
+                    ? (field.checked ? field.value : null)
+                    : readers.get(field)?.() ?? field.value;
+            } else if (field instanceof HTMLSelectElement && field.multiple) {
+                value = Array.from(field.selectedOptions, opt => opt.value);
+            }
+            (values[group] ||= []).push([field.name, value]);
+        }
+        return new Map(Object.entries(values).map(([key, fields]) => [key, JSON.stringify(fields)]));
+    }
+
+    function snapshot(form: HTMLFormElement): Snapshot {
+        const area = form.closest?.('[data-work-area]');
+        if (area) return sectionSnapshot(form, area);
         var parts: string[] = [];
         var data = new FormData(form);
         data.forEach(function (value, key) {
@@ -30,33 +64,42 @@
             parts.push(key + '=' + (typeof value === 'string' ? value : '[file]'));
         });
         parts.sort();
-        return parts.join('\n');
+        return new Map([['', parts.join('\n')]]);
     }
 
     function isDirty(form: HTMLFormElement): boolean {
         return form.getAttribute('data-dirty') === '1';
     }
 
-    var pendingBaselines = new WeakMap<HTMLFormElement, string>();
+    var pendingBaselines = new WeakMap<HTMLFormElement, Snapshot>();
     var settledByRequest = new WeakSet<HTMLFormElement>();
 
     function syncDirty(form: HTMLFormElement): void {
-        if (snapshot(form) === form.dataset['wbuiBaseline']) {
+        const current = snapshot(form);
+        const baseline = baselines.get(form);
+        if (!baseline) return;
+        const keys = new Set([...baseline.keys(), ...current.keys()]);
+        const changed = [...keys].filter(key => current.get(key) !== baseline.get(key));
+        if (!changed.length) {
             form.removeAttribute('data-dirty');
+            form.removeAttribute('data-work-dirty');
             return;
+        }
+        if (form.closest?.('[data-work-area]')) {
+            const sections = changed.join(' ');
+            if (form.dataset.workDirty !== sections) form.dataset.workDirty = sections;
         }
         form.setAttribute('data-dirty', '1');
     }
 
-    function applySaved(form: HTMLFormElement, nextBaseline: string): void {
-        form.dataset['wbuiBaseline'] = nextBaseline;
-        if (snapshot(form) !== nextBaseline) {
+    function applySaved(form: HTMLFormElement, nextBaseline: Snapshot): void {
+        baselines.set(form, nextBaseline);
+        syncDirty(form);
+        if (isDirty(form)) {
             // 提交期间仍有未保存改动：保持 data-dirty，绝不误标已保存。
-            form.setAttribute('data-dirty', '1');
             form.removeAttribute('data-save-state');
             return;
         }
-        form.removeAttribute('data-dirty');
         form.setAttribute('data-save-state', 'saved');
         global.setTimeout(function () {
             if (form.isConnected && !isDirty(form)) {
@@ -84,7 +127,7 @@
         if (!form || form.hasAttribute('aria-busy')) { return; }
         pendingBaselines.delete(form);
         settledByRequest.delete(form);
-        if (form.hasAttribute('data-dirty-guard') && form.dataset['wbuiBaseline'] !== undefined) {
+        if (form.hasAttribute('data-dirty-guard') && baselines.has(form)) {
             syncDirty(form);
         }
     }
@@ -94,7 +137,8 @@
         pendingBaselines.delete(form);
         settledByRequest.delete(form);
         form.removeAttribute('data-dirty');
-        form.dataset['wbuiBaseline'] = snapshot(form);
+        form.removeAttribute('data-work-dirty');
+        baselines.set(form, snapshot(form));
     }
 
     function anyDirty(): boolean {
@@ -115,7 +159,7 @@
         if (root instanceof HTMLFormElement && root.hasAttribute('data-dirty-guard')) forms.unshift(root);
         forms.forEach(function (form) {
             if (!WBUI.markOnce(form, 'Dirty')) { return; }
-            form.dataset['wbuiBaseline'] = snapshot(form);
+            baselines.set(form, snapshot(form));
 
             var mark = function (): void {
                 syncDirty(form);
@@ -173,6 +217,16 @@
         });
     }
 
+    // form="…" 控件在表单外，事件不经过所属 form。
+    function markExternal(event: Event) {
+        const field = event.target;
+        if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
+        const form = field.form;
+        if (form?.hasAttribute('data-dirty-guard') && !form.contains(field) && form.closest('[data-work-area]')) syncDirty(form);
+    }
+    document.addEventListener('input', markExternal);
+    document.addEventListener('change', markExternal);
+
     // 关标签页/刷新：浏览器原生确认（这一步没有可定制的 UI）。
     if (global.addEventListener) {
         global.addEventListener('beforeunload', function (e) {
@@ -182,6 +236,12 @@
         });
     }
 
-    WBUI.dirty = { any: anyDirty, of: isDirty, clear: clear, beginSubmit: beginSubmit, commitSubmit: commitSubmit, endSubmit: endSubmit };
+    function watch(field: HTMLInputElement, read: () => string) {
+        if (!field.form?.closest('[data-work-area]')) return;
+        readers.set(field, read);
+        syncDirty(field.form);
+    }
+
+    WBUI.dirty = { any: anyDirty, of: isDirty, clear, watch, beginSubmit, commitSubmit, endSubmit };
     WBUI.register(init);
 })(window as WBUIGlobalHost);

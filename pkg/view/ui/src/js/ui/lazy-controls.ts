@@ -33,6 +33,7 @@
     if (!WBUI.openMediaPickerMulti) { WBUI.openMediaPickerMulti = openMediaPickerMultiStub; }
 
     WBUI.lazy({ url: '/static/js/ui/password-toggle.js', selector: '[data-password-toggle]' });
+    WBUI.lazy({ url: '/static/js/ui/work-area.js', selector: '[data-work-area]' });
     // 首屏或抽屉片段出现对应控件时加载。
     WBUI.lazy({ url: '/static/js/ui/colorfield.js', selector: 'input[data-color-field]' });
     WBUI.lazy({ url: '/static/js/ui/iconfield.js', selector: '[data-icon-name], [data-icon-field]' });

@@ -19943,6 +19943,30 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "editor UI text"
+    },
+    {
+      "key": "workDeferred",
+      "value": "This section is saved. The page will refresh after you save the remaining changes.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/admin/partials/work_area.html"
+    },
+    {
+      "key": "workNavTitle",
+      "value": "On this page",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/admin/partials/work_area.html"
+    },
+    {
+      "key": "workNavToggle",
+      "value": "Toggle navigation",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/admin/partials/work_area.html"
     }
   ]
 }

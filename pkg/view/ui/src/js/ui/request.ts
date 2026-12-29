@@ -35,6 +35,7 @@
         next?: string;
         started?: boolean;
         done?: boolean;
+        freeze?: HTMLElement;
     }
 
     var generations = new WeakMap<Element, number>();
@@ -144,6 +145,12 @@
         return true;
     }
 
+    function workError(state: WriteState) {
+        if (!state.write || state.visitor || !state.owner.closest?.('[data-work-area]')) return;
+        if (state.freeze) state.freeze.inert = false;
+        state.owner.dispatchEvent(new CustomEvent('write:error', {bubbles:true}));
+    }
+
     function fail(state: WriteState, reason: string, message: string, fragment?: Element | DocumentFragment | null, response?: Response): void {
         if (state.done || stale(state)) return;
         state.trace?.('failed', undefined, undefined, reason);
@@ -153,6 +160,7 @@
             state.trace?.('stale', undefined, undefined, 'status-superseded');
             return;
         }
+        workError(state);
         if (state.write && state.visitor) {
             // 只有通过同源、代际与错误片段校验的响应才可请求追加验证。
             const challengeKey = response?.status === 428 && fragment ? response.headers.get('X-Gowp-Challenge-Key') : null;
@@ -600,6 +608,7 @@
                 state.done = true;
                 return false;
             }
+            workError(state);
             const res = result.data?.fields ? showFields(options.form, result.data.fields, details) : undefined;
             const focus = res?.focus;
             const allDetails = res ? [...details, ...res.unmapped] : details;
@@ -677,7 +686,21 @@
                 panel.dispatchEvent(new CustomEvent('wbui:drawer-close', { bubbles: true }));
             }
         }
-        var willLeave = !!(state.next || hasAttr(state, 'data-write-reload'));
+        const area = state.owner.closest?.<HTMLElement>('[data-work-area]');
+        let reload = hasAttr(state, 'data-write-reload') || !!area?.hasAttribute('data-work-reload');
+        if (!state.next && reload && area) {
+            // 独立表单共用长页面。其它部分或在途输入仍有改动时，留到最后一次保存再刷新。
+            if (ui.dirty?.any()) {
+                area.setAttribute('data-work-reload', '');
+                state.freeze = undefined; // 依赖重载更新标识的区域须继续锁定，避免重复新增。
+                reload = false;
+            } else {
+                const main = area.closest('.admin-content');
+                const side = area.querySelector(':scope > .work-side');
+                history.replaceState({...history.state, workScroll: [main?.scrollTop, side?.scrollTop]}, '');
+            }
+        }
+        var willLeave = !!(state.next || reload);
         var toastApi = ui.toast as WBToastApi | undefined;
         var flashMsg = state.successMessage || (willLeave && typeof toastApi?.flash === 'function' ? (uiWords?.uiOpSuccess || '操作成功') : '');
         const mode = details ? attr(state, 'data-write-feedback') : '';
@@ -695,7 +718,7 @@
             }
         }
         if (state.next) window.location.assign(state.next);
-        else if (hasAttr(state, 'data-write-reload')) window.location.reload();
+        else if (reload) window.location.reload();
     }
 
     function configure(options: WBHTMLRequest, request: WriteRequest): WriteState {
@@ -784,6 +807,10 @@
             state.owner.setAttribute('aria-busy', 'true');
             if (state.write && typeof HTMLFormElement !== 'undefined' && state.owner instanceof HTMLFormElement) {
                 ui.dirty?.beginSubmit?.(state.owner);
+                if (state.owner.hasAttribute('data-work-freeze') && state.owner.closest('[data-work-area]')) {
+                    state.freeze = state.owner.closest<HTMLElement>('[data-work-freeze-area]') || state.owner;
+                    state.freeze.inert = true;
+                }
             }
         }
     }
@@ -828,6 +855,7 @@
 
     function finishRequest(state: WriteState) {
         state.trace?.('finish');
+        if (state.freeze) state.freeze.inert = false;
         if (!state.started) return;
         state.started = false;
         var count = Math.max(0, (active.get(state.owner) || 1) - 1);

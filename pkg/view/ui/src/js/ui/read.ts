@@ -238,6 +238,21 @@
         scope.querySelectorAll<HTMLElement>(automatic).forEach(update);
     }
 
+    // 保存后让已看过的侧栏记录失效。未展开、已折叠的组件仍按原有显隐和相交规则加载。
+    document.addEventListener('write:success', event => {
+        const owner = event.target;
+        if (!(owner instanceof HTMLFormElement) || (owner.hasAttribute('data-write-reload') && !ui.dirty?.any())) return;
+        const area = owner.closest('[data-work-area]');
+        if (!area) return;
+        for (const widget of area.querySelectorAll<HTMLElement>('.work-side [data-work-refresh] [data-widget][data-read-trigger]')) {
+            if (!widget.dataset.widgetLoaded && !pending.has(widget)) continue;
+            cancel(widget);
+            started.delete(widget);
+            delete widget.dataset.widgetLoaded;
+            update(widget);
+        }
+    });
+
     ui.register(scan, scope => {
         if (scope instanceof HTMLElement && !scope.isConnected) scan(scope);
         for (const [target, task] of pending) {

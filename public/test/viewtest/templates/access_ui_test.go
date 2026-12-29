@@ -62,6 +62,7 @@ func adminUIAccessCases() map[string]accessCase {
 	show("card_shell", `{{yield cardOpen(title="订单",hint="详情")}}{{yield cardClose()}}`, "订单", "详情")
 	show("csrf_field", `{{yield csrfField()}}`, `name="csrf_token"`, `value="tok"`)
 	show("data_list_shell", `<dl class="kv">{{yield dataListItem(label="订单",value="123")}}{{yield dataListItemOpen(label="备注")}}已支付{{yield dataListItemClose()}}</dl>`, "123", "备注", "已支付")
+	show("work_area", `{{yield workNavHead()}}{{yield workPending()}}`, "data-work-toggle", "data-work-pending", "data-work-links", "未保存的改动")
 	show("date_range", `{{yield dateRangeOpen()}}{{yield dateRangeClose()}}`, "data-wb-daterange", "data-wb-presets")
 	show("dropdown_menu_shell", `{{yield dropdownOpen(id="more",label="更多")}}{{yield dropdownLink(label="链接",href="#more")}}{{yield dropdownSep()}}{{yield dropdownItem(label="选择")}}{{yield dropdownClose()}}`, "更多", "链接", "选择")
 	show("enum_badge_class", `{{yield enumBadgeClass(statusKind="couponState",statusValue="expired")}}`, "badge-danger")

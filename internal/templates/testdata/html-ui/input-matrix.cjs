@@ -48,6 +48,19 @@ async function scrollTo(page, selector, input, t) {
             await new Promise(resolve => setTimeout(resolve, 150));
         }
     } finally { if (session) await session.detach(); }
+    // 松手后仍有惯性滚动，此时轻触只会停住滚动，不会触发按钮的 click。
+    // 连续三帧位置稳定后再验证可见性，随后仍由真实的鼠标或触屏提交。
+    await page.$eval(selector, async node => {
+        let previous = node.getBoundingClientRect().top;
+        for (let stable = 0, i = 0; i < 120; i++) {
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            const top = node.getBoundingClientRect().top;
+            stable = previous === top ? stable + 1 : 0;
+            if (stable >= 3) return;
+            previous = top;
+        }
+        throw new Error('操作按钮的位置仍在变化');
+    });
     const final = await geometry(page, selector);
     if (initial.max > 0) {
         assert.ok(final.scrollTop > initial.scrollTop, `${input} 必须实际滚动：${initial.scrollTop} -> ${final.scrollTop}`);

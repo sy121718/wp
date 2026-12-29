@@ -328,6 +328,14 @@
         }
         if (!editorEl.__sreAdopted) {
             editorEl.__sreAdopted = true;
+            const input = editorEl.inputElement;
+            // 回显时 Trix 会改写隐藏域。未编辑的内容用提交时的原始值比较，不能重置整张表单。
+            // 解析 HTML 时也会产生短暂的编辑器副本，不让副本接管原字段。
+            if (editorEl.isConnected && input?.form?.closest('[data-work-area]')) {
+                (window.WBUI as WBUIRuntime).dirty?.watch(input, () => input.value === hydratedValues.get(editorEl)
+                    ? originalValues.get(editorEl) ?? input.value : input.value);
+                editorEl.addEventListener('trix-change', () => input.dispatchEvent(new Event('input', {bubbles:true})));
+            }
             editorEl.addEventListener('trix-selection-change', function () {
                 SRE.toolbar!.sync(editorEl);
             });

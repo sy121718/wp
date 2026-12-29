@@ -19943,6 +19943,30 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "editor UI text"
+    },
+    {
+      "key": "workDeferred",
+      "value": "此部分已保存。保存其余改动后将刷新页面。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/admin/partials/work_area.html"
+    },
+    {
+      "key": "workNavTitle",
+      "value": "本页目录",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/admin/partials/work_area.html"
+    },
+    {
+      "key": "workNavToggle",
+      "value": "切换目录",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "pkg/view/ui/templates/admin/partials/work_area.html"
     }
   ]
 }
