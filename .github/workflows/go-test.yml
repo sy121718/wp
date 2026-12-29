@@ -51,6 +51,8 @@ jobs:
         run: |
           go test ./pkg/... ./internal/... ./cmd/... ./config/... \
             ./public/schema/... -count=1 -timeout 10m
+      - name: Jet rendering and memory regression
+        run: bash scripts/jet-memory.sh full
       - name: Race detector (concurrent-write domains)
         # 竞态既不会编译失败也不会让普通 go test 变红 —— 只能靠 -race 抓。
         #
