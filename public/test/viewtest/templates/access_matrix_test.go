@@ -5,6 +5,8 @@ import (
 	"io"
 	"io/fs"
 	"maps"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -111,6 +113,16 @@ func TestAdminAccessMatrix(t *testing.T) {
 							t.Error("允许时无输出")
 						}
 						checkAccessMarkup(t, out, allow)
+						// 仅导出完整文档，原生桌面验收使用同一份权限样本。
+						if dir := os.Getenv("GOWP_DESKTOP_FIXTURES"); dir != "" && strings.HasPrefix(strings.ToLower(out), "<!doctype html") {
+							path := filepath.Join(dir, name, map[bool]string{true: "allow.html", false: "deny.html"}[allow])
+							if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+								t.Fatal(err)
+							}
+							if err := os.WriteFile(path, []byte(out), 0600); err != nil {
+								t.Fatal(err)
+							}
+						}
 						if sample.check != nil {
 							sample.check(t, out, allow)
 						}
