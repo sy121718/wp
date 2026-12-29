@@ -196,6 +196,6 @@ export const apiMethods: EditorMethods<
     buildAndPublish() {
         var self = this;
         if (this.busy) return;
-        getHost().confirmPublish(this, function () { self.publishFlow(); });
+        getHost().confirmPublish(this, function () { return self.publishFlow(); });
     },
 };

@@ -269,6 +269,17 @@
                     <form id="wb-diagnostics-form" data-write method="post" action="/workbench/diagnostics" novalidate
                           data-write-target="#wb-diagnostics-body" data-write-swap="morph" data-write-sync="replace"
                           data-write-builder="workbench-diagnostics"></form>
+                    <strong t="wbPerfTitle">画布性能提醒</strong>
+                    <p class="form-hint" t="wbPerfScope">仅检查当前画布中的图片和外部脚本、样式，不含发布时额外注入的资源。实际体验请以访客数据为准。</p>
+                    <p class="form-hint" id="wb-perf-status" role="status"></p>
+                    <ul class="wb-seo-issues" id="wb-perf-list"></ul>
+                    <template id="wb-perf-item">
+                        <li class="wb-diag-item">
+                            <span class="wb-diag-msg"></span>
+                            <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm"></button>
+                        </li>
+                    </template>
+                    <strong t="wbDiagStruct">文档结构</strong>
                     <div id="wb-diagnostics-body">
                         <p class="wb-empty">{{t("wbCommonLoading", "加载中…")}}</p>
                     </div>

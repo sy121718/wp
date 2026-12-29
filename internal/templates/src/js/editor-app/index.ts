@@ -14,6 +14,7 @@ import { mount } from '../editor/index.js';
 import { onCanvasMessage, replyToCanvas } from '../editor/bridge-channel.js';
 import { normalizeMediaURL } from '../editor/media-url.js';
 import { createEditorHost } from './host.js';
+import { bindPerformancePanel } from './performance.js';
 import { paletteSpec, alignedRepeaters } from './generated-contracts.js';
 import { openBusinessPreset } from './business-presets.js';
 import { mediaMethods } from './methods/media.js';
@@ -151,6 +152,7 @@ function renderNavExtra(ctx: InspectorContext) {
 // 应用扩展方法：媒体库、修订历史、业务面板。
 window.WBUI.morphHTML = morphHTML;
 const editor = mount(Object.assign({}, mediaMethods, historyMethods, appPanelMethods));
+bindPerformancePanel(editor);
 initEditorExit(editor);
 const askBlock = document.querySelector<HTMLButtonElement>('#wb-block-ask');
 const blockDialog = document.querySelector<HTMLDialogElement>('#wb-ai-block');

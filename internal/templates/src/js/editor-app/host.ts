@@ -1,4 +1,5 @@
 import { wbText, wbFormat } from '../editor/i18n.js';
+import { confirmPagePublish } from './performance.js';
 import type {
   BlockSummary,
   BusinessPreset,
@@ -1081,12 +1082,11 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       publishQueue = next.catch(function () {});
       return next;
     },
-    confirmPublish: function (wb: EditorInstance, run: () => void) {
+    confirmPublish: function (wb: EditorInstance, run: () => Promise<boolean>) {
       if (meta.saveBase === "block" || meta.saveBase === "template")
         return wb.saveDraft();
-      window.WBUI.confirm(wbText('wbPublishAsk', '将保存当前草稿并构建发布，确认？'), run, {
-        title: wbText('wbPublishPage', '发布页面'),
-        ok: wbText('wbSavePublish', '保存并发布'),
+      void confirmPagePublish(wb, run).catch(function (error) {
+        wb.feedback?.fail('publish', wb.feedback.requestReason(error, wbText('wbPublishFail', '发布失败，请重试。')));
       });
     },
     submitPreview: function (wb: EditorInstance, frame: HTMLIFrameElement | null) {

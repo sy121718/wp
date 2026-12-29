@@ -28,6 +28,7 @@ import {
 import { gridPicker, gridChoice, gridOf, gridCount, layoutLabels } from "../../../../../pkg/builder/editor/src/js/editor/grid-layout.js";
 import type { LayoutLabels } from "../../../../../pkg/builder/editor/src/js/editor/grid-layout.ts";
 import { installColumnHandles, showGridPreview } from "../../../../../pkg/builder/editor/src/js/editor/geometry-columns.js";
+import { inspectCanvas } from "../../../../../pkg/builder/editor/src/js/editor/canvas-performance.js";
 import type { ComponentNode, EditorDocument } from "../../../../../pkg/builder/editor/src/js/editor/contracts";
 
 /** 画布节点事实：由父窗口在每次文档变更后推下来。 */
@@ -1413,6 +1414,7 @@ function eventElement(target: EventTarget | null): Element | null {
     return out;
   }
   function runCanvasQuery(op: string, args: Record<string, unknown>): unknown {
+    if (op === 'performance') return inspectCanvas(editorState.nodes, editorState.docRev);
     if (op === 'exists') return !!queryElement(String(args.id || ''));
     if (op === 'node-rect') {
       var el = queryElement(String(args.id || ''));

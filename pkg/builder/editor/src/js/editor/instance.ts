@@ -273,6 +273,7 @@ export interface EditorInstance {
     renderSettingsPanel?(ctx?: Element): void;
     renderGlobalPanel?(ctx?: Element): void;
     renderDiagnosticsPanel?(ctx?: Element): void;
+    syncDiagnostics?(): void;
     initMediaPicker?(...args: unknown[]): void;
     loadMediaList?(...args: unknown[]): void;
     loadHistory?(...args: unknown[]): void;

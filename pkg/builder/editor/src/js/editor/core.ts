@@ -756,7 +756,7 @@ export interface EditorHost {
     afterSave(wb: EditorInstance, savedDocument: string): void;
     onSaved(wb: EditorInstance, data: Record<string, unknown>): void;
     publish(wb: EditorInstance): Promise<boolean>;
-    confirmPublish(wb: EditorInstance, run: () => void): void;
+    confirmPublish(wb: EditorInstance, run: () => Promise<boolean>): void;
     /** 单节点片段编译（POST /workbench/preview/node）：返回目标子树 HTML 与增量 CSS。 */
     fetchNodePreview?: (wb: EditorInstance, nodeId: string) => Promise<{ html: string; css: string }>;
     presets?: () => BusinessPreset[] | null | undefined;

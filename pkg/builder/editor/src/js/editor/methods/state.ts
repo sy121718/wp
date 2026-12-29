@@ -132,6 +132,7 @@ export const stateMethods: EditorMethods<
         const changed = this.device !== d;
         cancelGeometry(this);
         this.device = d;
+        if (changed) this.syncDiagnostics?.();
         refreshGeometry(this);
         var DEF: Record<Device, { w: number; bp: Device }> = {
             desktop: { w: 0, bp: 'desktop' },
@@ -187,6 +188,7 @@ export const stateMethods: EditorMethods<
         });
         this.renderInsertPlacement();
         this.renderOrphanDiagnostics();
+        this.syncDiagnostics?.();
         if (this.syncCanvasState) this.syncCanvasState();
     },
     // 在组件库提示行旁渲染落点选择器：默认放到页面末尾，选中组件后动态展示目标名。

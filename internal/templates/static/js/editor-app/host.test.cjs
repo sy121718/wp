@@ -73,6 +73,7 @@ function loadHost(meta, options = {}) {
   const mod = sourceMode
     ? require("node:module").stripTypeScriptTypes(raw, { mode: "strip" })
         .replace(/import\s*\{[^}]*\}\s*from ['"]\.\.\/editor\/i18n\.js['"];?/, "")
+        .replace(/import\s*\{[^}]*\}\s*from ['"]\.\/performance\.js['"];?/, "")
         .replace(/export\s+function createEditorHost/, "function createEditorHost")
     : stripModuleSyntax(raw);
   const sandbox = {

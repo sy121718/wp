@@ -1583,6 +1583,12 @@
       "category": "ui"
     },
     {
+      "key": "wbDiagStruct",
+      "value": "文档结构",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbDocFailed",
       "value": "文件导出失败，请检查内容长度和格式。",
       "scope": "admin_ui",
@@ -2903,6 +2909,108 @@
       "value": "/年",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "wbPerfBack",
+      "value": "返回检查",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfCount",
+      "value": "本次静态检查有 {count} 条提醒。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfGo",
+      "value": "继续发布",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfJump",
+      "value": "定位到 {name}",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfKnown",
+      "value": "可读资源约 {size} KiB。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfLazy",
+      "value": "首屏主图使用了懒加载，建议改为立即加载。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfNoCheck",
+      "value": "画布尚未就绪，未完成性能检查。可稍后重新检查。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfPartial",
+      "value": "部分资源信息不可读，结果仅供参考。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfPixels",
+      "value": "首屏图片原始宽度约 {value} 像素，远大于显示所需。建议提供小尺寸版本。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfScope",
+      "value": "仅检查当前画布中的图片和外部脚本、样式，不含发布时额外注入的资源。实际体验请以访客数据为准。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfScript",
+      "value": "同步脚本可能阻塞页面解析。请检查依赖后使用 defer 或 async。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfShift",
+      "value": "首屏图片未预留高度，加载时可能推动正文。请设置宽高或固定比例。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfSize",
+      "value": "首屏图片约 {value} KiB，建议压缩至 512 KiB 以内或改用响应式图片。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfStale",
+      "value": "画布已变化，请重新检查或再次点击发布。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfStyle",
+      "value": "首屏渲染需等待外部样式表。建议拆分并延后加载非首屏样式。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfTitle",
+      "value": "画布性能提醒",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfTotal",
+      "value": "已知资源合计约 {value} KiB，超过 2 MiB。请精简图片、脚本和样式。",
+      "scope": "admin_ui",
+      "category": "workbench"
     },
     {
       "key": "wbPickImages",

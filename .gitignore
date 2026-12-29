@@ -166,6 +166,8 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/editor-app/page-writer.js
 /internal/templates/static/js/editor-app/page-writer.js.gz
 /internal/templates/static/js/editor-app/panel-requests.js
+/internal/templates/static/js/editor-app/performance.js
+/internal/templates/static/js/editor-app/performance.js.gz
 /internal/templates/static/js/editor-app/promote-template.js
 /internal/templates/static/js/enhance.js
 /internal/templates/static/js/enhance.js.gz
@@ -352,6 +354,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/editor/assets/js/editor/bridge-geometry.js.gz
 /pkg/builder/editor/assets/js/editor/canvas-field.js
 /pkg/builder/editor/assets/js/editor/canvas-frame.js
+/pkg/builder/editor/assets/js/editor/canvas-performance.js
 /pkg/builder/editor/assets/js/editor/catalog.js
 /pkg/builder/editor/assets/js/editor/catalog.js.gz
 /pkg/builder/editor/assets/js/editor/contracts.js

@@ -1583,6 +1583,12 @@
       "category": "ui"
     },
     {
+      "key": "wbDiagStruct",
+      "value": "Document structure",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbDocFailed",
       "value": "Export failed. Check the content length and format.",
       "scope": "admin_ui",
@@ -2903,6 +2909,108 @@
       "value": "/year",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "wbPerfBack",
+      "value": "Review findings",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfCount",
+      "value": "Static check found {count} performance concerns.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfGo",
+      "value": "Publish anyway",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfJump",
+      "value": "Locate {name}",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfKnown",
+      "value": "Measured resources total about {size} KiB.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfLazy",
+      "value": "The main image above the fold uses lazy loading. Set it to load immediately.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfNoCheck",
+      "value": "The canvas is not ready. Performance checks did not complete. Check again later.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfPartial",
+      "value": "Some resource details are unavailable. Coverage is partial.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfPixels",
+      "value": "An image above the fold is about {value} pixels wide, much larger than needed. Provide a smaller version.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfScope",
+      "value": "Checks images, external scripts and stylesheets in this canvas only. Resources injected at publish time are excluded. Use visitor data to assess real performance.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfScript",
+      "value": "A synchronous script may block page parsing. Check dependencies before using defer or async.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfShift",
+      "value": "An image above the fold may shift content as it loads. Set its width and height or an aspect ratio.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfSize",
+      "value": "An image above the fold is about {value} KiB. Compress it to 512 KiB or less, or use a responsive image.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfStale",
+      "value": "The canvas changed. Check again or click Publish again.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfStyle",
+      "value": "First render waits for an external stylesheet. Split out and defer noncritical styles.",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfTitle",
+      "value": "Canvas performance",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbPerfTotal",
+      "value": "Known resources total about {value} KiB, above 2 MiB. Reduce image, script and stylesheet sizes.",
+      "scope": "admin_ui",
+      "category": "workbench"
     },
     {
       "key": "wbPickImages",

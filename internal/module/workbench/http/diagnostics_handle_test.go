@@ -124,6 +124,9 @@ func TestWorkbenchLayoutHasDiagnosticsPanel(t *testing.T) {
 		`data-write-builder="workbench-diagnostics"`,
 		`data-write-target="#wb-diagnostics-body" data-write-swap="morph" data-write-sync="replace"`,
 		`id="wb-diagnostics-run"`,
+		`id="wb-perf-status"`,
+		`id="wb-perf-list"`,
+		`id="wb-perf-item"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("工作台外壳缺少 %q", want)
