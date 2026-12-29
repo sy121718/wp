@@ -58,7 +58,7 @@ func TestWorkbenchOptionalTitleFacts(t *testing.T) {
 		{"指定标题", "template", "商品", "指定标题"},
 		{"", "template", "商品", "编辑模板：商品"},
 		{"", "block", "页脚", "编辑块：页脚"},
-		{"", "instance", "", "自定义商品页"},
+		{"", "instance", "", "自定义本站页面"},
 		{"", "", "首页", "编辑器 · 首页"},
 		{"", "", "", "可视化编辑器"},
 	} {

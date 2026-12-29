@@ -37,6 +37,13 @@ function parseJSON<T>(text: string | null | undefined, fallback: T): T {
  */
 export const meta: EditorMeta = parseJSON<CanvasMeta | null>(islandText('wb-meta'), null) ?? { pageId: '', version: 0 };
 
+/** 备份跟随实际写入对象。同一商品投放到不同站点时，各自的页面布局独立恢复。 */
+export function draftBackupKey(source: EditorMeta): string {
+    const target = source.target?.type || source.saveBase || 'page';
+    const id = source.pageId || source.entityId;
+    return ['wb:draft', target, id || 'new', source.lang || 'default'].join(':');
+}
+
 type BootstrapDocument = { [K in keyof EditorDocument]?: EditorDocument[K] | null };
 
 /** 初始文档：服务端注入的 bootstrap 数据岛。缺键时补成可编辑的空文档。 */

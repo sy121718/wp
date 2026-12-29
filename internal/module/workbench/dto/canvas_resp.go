@@ -53,6 +53,7 @@ type CanvasPageResp struct {
 	Title        string `view:"title"`
 	TitleKind    string `view:"titleKind"`
 	TitleSubject string `view:"titleSubject"`
+	ReturnURL    string `view:"returnUrl"`
 	PageID       string `view:"pageId"`
 	ProjectID    string `view:"projectId"`
 	IsBlock      bool   `view:"isBlock"`

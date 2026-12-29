@@ -652,7 +652,7 @@
     },
     {
       "key": "ErrWbDetachOK",
-      "value": "This change turns the product into a standalone document: template updates will no longer sync here. To go back to following the template, use \"Re-apply preset\" on the product detail page. Save anyway?",
+      "value": "This page will stop following template updates on this site. Save and publish all languages?",
       "scope": "response",
       "httpCode": 409,
       "category": "error",
@@ -13922,7 +13922,7 @@
     },
     {
       "key": "wbModeDocument",
-      "value": "Standalone document (affects this product only)",
+      "value": "Custom layout · This page on this site",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -17482,7 +17482,7 @@
     },
     {
       "key": "wbTitleInstance",
-      "value": "Custom product page",
+      "value": "Customize this page on this site",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",

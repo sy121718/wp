@@ -652,7 +652,7 @@
     },
     {
       "key": "ErrWbDetachOK",
-      "value": "这次改动会让本商品转为独立文档：之后模板更新不再同步到这里；想回到跟随时，在商品详情页点「重新套用预设」即可。继续保存？",
+      "value": "这次修改会让本站此页独立排版，后续模板更新不再同步。确认保存并发布所有语言版本？",
       "scope": "response",
       "httpCode": 409,
       "category": "error",
@@ -13922,7 +13922,7 @@
     },
     {
       "key": "wbModeDocument",
-      "value": "独立文档（只影响这个商品）",
+      "value": "独立排版 · 仅本站此页",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -17482,7 +17482,7 @@
     },
     {
       "key": "wbTitleInstance",
-      "value": "自定义商品页",
+      "value": "自定义本站页面",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",

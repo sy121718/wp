@@ -16,6 +16,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/safepath"
 )
 
 func (h *Handle) previewTemplateTarget(c *web.Ctx, templateID, projectID string) (*contenttemplatecontract.TemplateResp, error) {
@@ -182,6 +183,8 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID string, req *workbench
 	}
 	meta := h.canvasMeta(c, EditTargetInstance, inst.ID, inst.ProjectID)
 	meta.SaveBase = EditTargetInstance
+	meta.SiteID = inst.SiteID
+	meta.ReturnURL = safepath.LocalReturnPath(req.ReturnURL)
 	meta.Version = new(inst.DraftVersion)
 	meta.EntityType = new(inst.EntityType)
 	meta.EntityID = new(inst.EntityID)

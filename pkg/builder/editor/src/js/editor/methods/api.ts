@@ -1,7 +1,7 @@
 import { flushGeometryEdits } from '../geometry-inspector.js';
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // 编辑器写操作：保存与发布只经宿主适配器；工具不认识具体应用的端点或回执形状。
-import { getHost } from '../core.js';
+import { getHost, meta } from '../core.js';
 import { wbText, wbFormat } from '../i18n.js';
 import type { EditorInstance, EditorMethods } from '../instance.ts';
 
@@ -92,6 +92,9 @@ export const apiMethods: EditorMethods<
         var self = this as EditorInstance & { _autoSaveTimer?: ReturnType<typeof setTimeout> };
         if (self._autoSaveTimer) clearTimeout(self._autoSaveTimer);
         self._autoSaveTimer = undefined;
+        // 实例保存会直接发布，带返回地址的区块保存会离开编辑器。这两类只接受手动保存。
+        const target = meta.target?.type || meta.saveBase;
+        if (target === 'instance' || (target === 'block' && meta.returnUrl)) return;
         if (this._exitPending || this.saveState !== 'dirty') return;
         self._autoSaveTimer = setTimeout(function () {
             self._autoSaveTimer = undefined;

@@ -1,4 +1,5 @@
 import { wbText, wbFormat } from '../editor/i18n.js';
+import { draftBackupKey } from '../editor/core.js';
 import { auditPage } from './audit.js';
 import { confirmPagePublish } from './performance.js';
 import type {
@@ -351,13 +352,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
   // 保存/发布串行队列：同一编辑页的 publish 不与进行中的保存并发写。
   var publishQueue: Promise<unknown> = Promise.resolve();
 
-  // 同页多标签提醒：localStorage 备份键按 targetType:entityId:lang 隔离。
-  var backupKey = [
-    "wb:draft",
-    (meta.target && meta.target.type) || meta.saveBase || "page",
-    meta.entityId || meta.pageId || "new",
-    meta.lang || "default",
-  ].join(":");
+  const backupKey = draftBackupKey(meta);
   var tabChannel: BroadcastChannel | null = null;
   try {
     if (typeof BroadcastChannel !== "undefined") {
@@ -904,9 +899,9 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
           var key = instanceConflictKey(error.data);
           if (key === "ErrWbDetachOK") {
             return new Promise<void>(function (resolve, reject) {
-              var message = error.message || wbText('wbDetachAsk', '这次改动会让本商品转为独立文档，继续？');
+              var message = error.message || wbText('wbDetachAsk', '这次修改会让本站此页独立排版，后续模板更新不再同步。确认保存并发布所有语言版本？');
               window.WBUI.confirm(message, resolve, {
-                title: wbText('wbDetachTitle', '转为独立文档'), ok: wbText('wbKeepSaving', '继续保存'), cancel: wbText('uiActCancel', '取消'),
+                title: wbText('wbDetachTitle', '转为独立文档'), ok: wbText('wbKeepSaving', '确认保存并发布'), cancel: wbText('uiActCancel', '取消'),
                 onCancel: function () { reject(error); },
               });
             }).then(function () {
@@ -984,10 +979,10 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         meta.renderMode = String(data["renderMode"]);
         var badge = document.getElementById("wb-instance-mode");
         if (badge) {
-          badge.textContent =
+          badge.title = badge.textContent =
             meta.renderMode === "template"
               ? wbText('wbModeFollowTpl', '跟随模板中（模板更新会同步到这里）')
-              : wbText('wbModeDocument', '独立文档（只影响这个商品）');
+              : wbText('wbModeDocument', '独立排版 · 仅本站此页');
         }
       }
       if (

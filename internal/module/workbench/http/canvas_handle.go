@@ -206,6 +206,7 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID string, req *workbench
 	}
 	meta := h.canvasMeta(c, EditTargetTemplate, tpl.ID, projectID)
 	meta.SaveBase = EditTargetTemplate
+	meta.ReturnURL = safepath.LocalReturnPath(req.ReturnURL)
 	meta.TemplateName = new(tpl.Name)
 	meta.EntityType = new(entityType)
 	meta.EntityID = new(entityID)
@@ -260,6 +261,7 @@ func renderCanvas(c *web.Ctx, meta *workbenchdto.CanvasMeta, document json.RawMe
 		return nil, workbenchenums.Err(workbenchenums.ErrEditorMetaEncodeFailed)
 	}
 	view.PageID = meta.PageID
+	view.ReturnURL = meta.ReturnURL
 	view.ProjectID = meta.ProjectID
 	view.Document = utils.JsonSafe(string(document))
 	view.Meta = utils.JsonSafe(string(metaJSON))

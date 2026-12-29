@@ -480,7 +480,7 @@ func TestWorkbenchModesRenderSuccessDocument(t *testing.T) {
 		workbenchenums.TitleEditor:         {"zh-CN": "可视化编辑器"},
 		workbenchenums.TitleBlockPrefix:    {"zh-CN": "编辑块："},
 		workbenchenums.TitleTemplatePrefix: {"zh-CN": "编辑模板："},
-		workbenchenums.TitleInstance:       {"zh-CN": "自定义商品页"},
+		workbenchenums.TitleInstance:       {"zh-CN": "自定义本站页面"},
 		workbenchenums.ModeFollowTemplate:  {"zh-CN": "跟随模板中"},
 		workbenchenums.ModeDocument:        {"zh-CN": "独立文档"},
 	}, nil)
@@ -501,7 +501,7 @@ func TestWorkbenchModesRenderSuccessDocument(t *testing.T) {
 		{"页面模式", workbenchModeDeps{pages: &workbenchPageStub{page: pageOK}, blocks: &workbenchBlockStub{}}, "/workbench?id=page-1&lang=zh-CN", []string{"/home", "page-1"}},
 		{"全局块模式", workbenchModeDeps{blocks: &workbenchBlockStub{block: blockOK}}, "/workbench?block=block-1&lang=zh-CN", []string{"页眉", "block-1"}},
 		{"模板模式", workbenchModeDeps{blocks: &workbenchBlockStub{}, contentTemplates: &workbenchTemplateStub{tpl: tplOK}, templatePreview: workbenchTemplatePreviewStub{}}, "/workbench?template=tpl-1&entityType=product&entityId=42&lang=zh-CN", []string{"商品卡", "tpl-1"}},
-		{"实例模式", workbenchModeDeps{blocks: &workbenchBlockStub{}, instances: &workbenchInstanceStub{inst: instOK}}, "/workbench?instance=inst-1&lang=zh-CN", []string{"inst-1", "product"}},
+		{"实例模式", workbenchModeDeps{blocks: &workbenchBlockStub{}, instances: &workbenchInstanceStub{inst: instOK}}, "/workbench?instance=inst-1&lang=zh-CN&returnUrl=%2Fadmin%2Fproducts%2Fedit%3Fproduct%3D42%23pd-layout", []string{"inst-1", "product", "保存并发布", `href="/admin/products/edit?product=42#pd-layout"`}},
 	}
 
 	for _, tc := range cases {

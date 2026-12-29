@@ -96,8 +96,7 @@ var workbenchShortFallbacks = map[string]string{
 	workbenchenums.ErrInstanceNotFound:      "实例不存在",
 	workbenchenums.ErrDraftDocumentEmpty:    "草稿文档为空",
 	workbenchenums.ErrSaveParamsIncomplete:  "保存参数不完整",
-	workbenchenums.ErrDetachConfirmRequired: "这次改动会让本商品转为独立文档：之后模板更新不再同步到这里；" +
-		"想回到跟随时，在商品详情页点「重新套用预设」即可。继续保存？",
+	workbenchenums.ErrDetachConfirmRequired: "这次修改会让本站此页独立排版，后续模板更新不再同步。确认保存并发布所有语言版本？",
 
 	workbenchenums.ErrInstanceEditNotAssembled:             "实例编辑能力未装配",
 	workbenchenums.ErrContentTemplateEditNotAssembled:      "内容模板编辑能力未装配",
@@ -115,9 +114,9 @@ var workbenchShortFallbacks = map[string]string{
 	workbenchenums.TitleEditorPrefix:   "编辑器 · ",
 	workbenchenums.TitleBlockPrefix:    "编辑块：",
 	workbenchenums.TitleTemplatePrefix: "编辑模板：",
-	workbenchenums.TitleInstance:       "自定义商品页",
+	workbenchenums.TitleInstance:       "自定义本站页面",
 	workbenchenums.ModeFollowTemplate:  "跟随模板中（模板更新会同步到这里）",
-	workbenchenums.ModeDocument:        "独立文档（只影响这个商品）",
+	workbenchenums.ModeDocument:        "独立排版 · 仅本站此页",
 
 	workbenchenums.InspectorNavKindHeader:       "页眉",
 	workbenchenums.InspectorNavKindHeaderMobile: "页眉（移动端）",

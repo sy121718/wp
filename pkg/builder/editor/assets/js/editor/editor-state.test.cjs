@@ -45,7 +45,7 @@ function loadApi(core, dependencies = {}) {
     const source = stripModuleSyntax(fs.readFileSync(__dirname + '/methods/api.js', 'utf8'));
     // fetch 桩只在工具误用全局取端点时被命中；宿主已提供 save 时不应走到。
     let fetchCalls = 0;
-    const ctx = vm.createContext({ getHost: core.getHost, console, JSON, setTimeout, clearTimeout,
+    const ctx = vm.createContext({ getHost: core.getHost, meta: core.meta, console, JSON, setTimeout, clearTimeout,
         wbText: (_key, fallback) => fallback,
         wbFormat: (template, args) => String(template).replace(/\{(\w+)\}/g, (m, k) =>
             Object.prototype.hasOwnProperty.call(args, k) ? String(args[k]) : m),

@@ -2277,6 +2277,12 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbBackSource",
+      "value": "Return to previous page",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbBadModel",
       "value": "This model is unavailable. Choose another from the model menu.",
       "scope": "admin_ui",
@@ -2934,7 +2940,7 @@
     },
     {
       "key": "wbDetachAsk",
-      "value": "This change will give the product its own document. Continue?",
+      "value": "This page will stop following template updates on this site. Save and publish all languages?",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -3285,6 +3291,12 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbExitLive",
+      "value": "Saving immediately publishes this page in all languages on this site. Leaving without saving discards your changes.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbExpertLead",
       "value": "Lead specialist",
       "scope": "admin_ui",
@@ -3436,7 +3448,7 @@
     },
     {
       "key": "wbFreezeAsk",
-      "value": "Convert all dynamic fields on this page to static snapshots? Product and article changes will no longer update these fields.",
+      "value": "Converted fields will stop following changes to the source data. Freeze and publish this page in all languages on this site?",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -3744,7 +3756,7 @@
     },
     {
       "key": "wbKeepSaving",
-      "value": "Continue saving",
+      "value": "Confirm and publish",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -3829,6 +3841,12 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbLiveBack",
+      "value": "Save, publish and return",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbLoadFailed",
       "value": "Could not load data",
       "scope": "admin_ui",
@@ -3910,7 +3928,7 @@
     },
     {
       "key": "wbModeDoc",
-      "value": "Independent document (this product only)",
+      "value": "Custom layout · This page on this site",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -4568,7 +4586,7 @@
     },
     {
       "key": "wbRelinkAsk",
-      "value": "Resume following the cloud template? The template will overwrite manual layout changes in this document.",
+      "value": "Restoring the template overwrites this custom layout and republishes this page in all languages on this site. Continue?",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -5780,7 +5798,7 @@
     },
     {
       "key": "wbTitleInst",
-      "value": "Custom product page",
+      "value": "Customize this page on this site",
       "scope": "admin_ui",
       "category": "ui"
     },

@@ -7,6 +7,7 @@ type RequestFn = (url: string, body: unknown) => Promise<Record<string, unknown>
 
 interface InstanceCanvasHost {
     doc?: unknown;
+    draftVersion?: number;
     feedback?: import('../../../../../pkg/builder/editor/src/js/editor/feedback.ts').EditorFeedback;
     setNotice?: (text: string) => void;
 }
@@ -26,7 +27,7 @@ export function initInstanceActions(meta: EditorMeta, request: RequestFn): void 
             var endpoint = freezeBtn!.dataset.freezeEndpoint || '';
             var wb = wbHost();
             if (!endpoint || !wb.doc) return;
-            var ask = freezeBtn!.dataset.confirm || wbText('wbFreezeAsk', '要把当前页面的所有动态字段绑定全部固化为静态快照吗？固化后不再跟随商品/文章数据变化。');
+            var ask = freezeBtn!.dataset.confirm || wbText('wbFreezeAsk', '固化后，已转换的字段将不再随源数据变化。确认固化并发布本站此页的所有语言版本？');
             var runFreeze = function () {
                 menu!.open = false;
                 freezeBtn!.disabled = true;
@@ -34,6 +35,7 @@ export function initInstanceActions(meta: EditorMeta, request: RequestFn): void 
                     id: meta.pageId,
                     projectId: String(meta.projectId || ''),
                     draftDocument: wb.doc,
+                    expectedVersion: wb.draftVersion,
                     confirmDetach: true,
                     freezeBindings: true,
                 }).then(function () {
@@ -52,7 +54,7 @@ export function initInstanceActions(meta: EditorMeta, request: RequestFn): void 
         reapplyBtn.addEventListener('click', function () {
             var endpoint = reapplyBtn!.dataset.reapplyEndpoint || '';
             if (!endpoint) return;
-            var ask = reapplyBtn!.dataset.confirm || wbText('wbRelinkAsk', '确定恢复跟随云模板吗？当前独立文档里的手动布局改动会被云模板覆盖。');
+            var ask = reapplyBtn!.dataset.confirm || wbText('wbRelinkAsk', '恢复跟随模板会覆盖独立排版，并重新发布本站此页的所有语言版本。确认恢复？');
             var runReapply = function () {
                 menu!.open = false;
                 reapplyBtn!.disabled = true;

@@ -2277,6 +2277,12 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbBackSource",
+      "value": "返回原页面",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbBadModel",
       "value": "当前模型不可用，请在模型菜单中重新选择。",
       "scope": "admin_ui",
@@ -2934,7 +2940,7 @@
     },
     {
       "key": "wbDetachAsk",
-      "value": "这次改动会让本商品转为独立文档，继续？",
+      "value": "这次修改会让本站此页独立排版，后续模板更新不再同步。确认保存并发布所有语言版本？",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -3285,6 +3291,12 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbExitLive",
+      "value": "保存会立即发布本站这个页面的所有语言版本。不保存返回会放弃当前修改。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbExpertLead",
       "value": "主责专家",
       "scope": "admin_ui",
@@ -3436,7 +3448,7 @@
     },
     {
       "key": "wbFreezeAsk",
-      "value": "要把当前页面的所有动态字段绑定全部固化为静态快照吗？固化后不再跟随商品/文章数据变化。",
+      "value": "固化后，已转换的字段将不再随源数据变化。确认固化并发布本站此页的所有语言版本？",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -3744,7 +3756,7 @@
     },
     {
       "key": "wbKeepSaving",
-      "value": "继续保存",
+      "value": "确认保存并发布",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -3829,6 +3841,12 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbLiveBack",
+      "value": "保存并发布后返回",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbLoadFailed",
       "value": "加载失败",
       "scope": "admin_ui",
@@ -3910,7 +3928,7 @@
     },
     {
       "key": "wbModeDoc",
-      "value": "独立文档（只影响这个商品）",
+      "value": "独立排版 · 仅本站此页",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -4568,7 +4586,7 @@
     },
     {
       "key": "wbRelinkAsk",
-      "value": "确定恢复跟随云模板吗？当前独立文档里的手动布局改动会被云模板覆盖。",
+      "value": "恢复跟随模板会覆盖独立排版，并重新发布本站此页的所有语言版本。确认恢复？",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -5780,7 +5798,7 @@
     },
     {
       "key": "wbTitleInst",
-      "value": "自定义商品页",
+      "value": "自定义本站页面",
       "scope": "admin_ui",
       "category": "ui"
     },

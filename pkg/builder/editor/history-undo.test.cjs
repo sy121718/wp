@@ -361,3 +361,26 @@ test("重做后立即改同一字段，撤销只还原本次编辑",async()=>{
   stateMethods.undo.call(self);
   assert.equal(self.doc.root[0].props.text,"按钮");
 });
+
+test("实例发布和保存即返回的区块只接受手动保存，本站布局与区块的备份按实际文档隔离", async () => {
+  installDomStubs();
+  const { apiMethods } = await import("./src/js/editor/methods/api.ts");
+  const { meta, draftBackupKey } = await import("./src/js/editor/core.ts");
+  const original = { ...meta };
+  const self = { saveState: "dirty", saveDraft() { assert.fail("不能自动发布或离开画布"); } };
+  try {
+    const template = { target: { type: "template" }, pageId: "t1", entityId: "42" };
+    assert.equal(draftBackupKey(template), draftBackupKey({ ...template, entityId: "43" }));
+    assert.notEqual(draftBackupKey(template), draftBackupKey({ ...template, pageId: "t2" }));
+    for (const type of ["instance", "block"]) {
+      Object.assign(meta, { target: { type }, pageId: "i1", entityId: "42", returnUrl: type === "block" ? "/admin/products/edit" : "" });
+      apiMethods.scheduleAutoSave.call(self);
+      assert.equal(self._autoSaveTimer, undefined);
+      assert.notEqual(draftBackupKey(meta), draftBackupKey({ ...meta, pageId: "i2" }));
+    }
+  } finally {
+    clearTimeout(self._autoSaveTimer);
+    for (const key of Object.keys(meta)) delete meta[key];
+    Object.assign(meta, original);
+  }
+});

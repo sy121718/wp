@@ -101,7 +101,7 @@ func editorHostRouter(t *testing.T) *web.Router {
 		if c.Request().URL.Path == "/workbench/instance/save" {
 			if body["confirmDetach"] != true {
 				c.JSON(http.StatusConflict, map[string]any{
-					"code": 409, "message": "这次改动会让本商品转为独立文档，继续？",
+					"code": 409, "message": "这次修改会让本站此页独立排版，后续模板更新不再同步。确认保存并发布所有语言版本？",
 					"data": map[string]any{"errorKey": workbenchenums.ErrDetachConfirmRequired},
 				})
 				return

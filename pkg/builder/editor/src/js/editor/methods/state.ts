@@ -5,7 +5,7 @@ import { wbText, wbFormat } from '../i18n.js';
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // editor/methods/state.js — 视图动作 / 组件库 / 快照与草稿备份（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
-import { meta, paletteItems, paletteGroups, controlLabel } from '../core.js';
+import { meta, draftBackupKey, paletteItems, paletteGroups, controlLabel } from '../core.js';
 import { alignKeyOf, alignIsPlain, repairOrphanNodes } from '../catalog.js';
 import type { EditorInstance, EditorMethods, Device } from '../instance.ts';
 import type { EditorDocument, ComponentNode } from '../contracts.ts';
@@ -300,10 +300,7 @@ export const stateMethods: EditorMethods<
     // 每次 AST 变更（snapshot/undo/redo）后节流写入 localStorage：
     // 页面误关/崩溃/刷新丢失时可在下次打开时恢复。保存成功即清除。
     backupKey() {
-        var targetType = (meta.target && meta.target.type) || meta.saveBase || 'page';
-        var entityID = meta.entityId || meta.pageId || 'new';
-        var lang = meta.lang || 'default';
-        return 'wb:draft:' + targetType + ':' + entityID + ':' + lang;
+        return draftBackupKey(meta);
     },
     backupDoc() {
         var self = this;
