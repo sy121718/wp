@@ -131,7 +131,14 @@ type SiteActionForm struct {
 	SiteID    string `form:"siteId"`
 	Domain    string `form:"domain"`
 	IsPrimary string `form:"isPrimary"`
-	ThemeID   string `form:"themeId"`
+}
+
+// SiteThemeForm 仅接受显式主题与打开抽屉时的站点版本，不能用空选择清空站点。
+type SiteThemeForm struct {
+	ProjectID       string `form:"projectId" binding:"required,uuid"`
+	SiteID          string `form:"siteId" binding:"required,uuid"`
+	ThemeID         string `form:"themeId" binding:"required,uuid"`
+	ExpectedVersion int64  `form:"expectedVersion" binding:"required,min=1"`
 }
 
 // SiteQuery 的工程在新建和列表页可省略，站点路径参数仍由路由提供。

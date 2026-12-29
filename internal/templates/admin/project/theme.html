@@ -1,11 +1,5 @@
 {* @route GET /admin/themes *}
-{* admin/theme.html — 主题管理：站点前端主题（多套并存，单套激活，页面挂接主题）
-   列表页标准骨架（评审规则 admin-ui-logic §7）：
-     · 页头一行：标题 + ? 悬浮说明；右侧工程选择、系统页面槽位入口与主行动同行；
-     · 正文零说明文字（原「说明」卡整段进 .help）、零只承载一个按钮的卡片；
-     · 列表是标准表格 + 右侧操作列，行内表单放表格外（form 不能嵌套）。 *}
-{* Jet 方言：range 用 range 关键字；方法调用圆括号；extends 相对本目录。
-   文案走 t(key, 中文兜底)：range 内取词先用块顶变量 tr，避免依赖 range 的上下文行为。 *}
+{* 主题库按工程维护，站点应用时取得一份独立副本。 *}
 {{extends "../layout.html"}}
 {{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("themeHeading", "主题管理") }}{{end}}
@@ -47,11 +41,13 @@
     </section>
     {{else}}
 
+    <p class="hint" t="thmSiteScope">主题保存设计和全局区块绑定。应用到站点后，页面可以单独覆盖样式或替换区块。</p>
     <section x-list-card t:title="themeHeading|主题管理">
         <table x-table class="data-table" :actions="hasActions" t:actionsLabel="themeColActions|操作" t:ariaLabel="themeTableAria|主题列表">
 <template x-slot="head">
     <th t="themeColName">名称</th>
-    <th t="themeColStatus">状态</th>
+    <th t="thmPageLook">页面配色</th>
+    <th t="thmGlobalParts">全局区块</th>
     <th t="themeCreatedAt">创建时间</th>
     <th t="themeUpdatedAt">更新时间</th>
 </template>
@@ -60,13 +56,19 @@
                 {{range _, theme := .Themes}}
                 <tr>
                     <td t:data-label="themeColName|名称"><a class="row-title-link" t:title="themeActionCfg|设置" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}"><strong>{{theme.Name}}</strong></a></td>
-                    <td t:data-label="themeColStatus|状态">
-                        <span class="badge badge-mute" t="themeSkinPreset">皮肤样板</span>
+                    <td t:data-label="thmPageLook|页面配色">
+                        <div class="action-row">
+                            <svg x-for="color in theme.Palette" width="20" height="20" viewBox="0 0 20 20" role="img" :aria-label="color">
+                                <title>{{color}}</title>
+                                <circle cx="10" cy="10" r="9" :fill="color" stroke="currentColor" stroke-opacity=".18"/>
+                            </svg>
+                        </div>
                     </td>
-                    <td class="text-mute text-sm" t:data-label="themeCreatedAt|创建时间">{{theme.CreatedAt}}</td>
-                    <td class="text-mute text-sm" t:data-label="themeUpdatedAt|更新时间">{{theme.UpdatedAt}}</td>
+                    <td t:data-label="thmGlobalParts|全局区块">{{theme.BindingCount}}</td>
+                    <td class="text-mute text-sm" t:data-label="themeCreatedAt|创建时间">{{dateTime(theme.CreatedAt)}}</td>
+                    <td class="text-mute text-sm" t:data-label="themeUpdatedAt|更新时间">{{dateTime(theme.UpdatedAt)}}</td>
                     <td x-row-actions>
-                        <a x-if="canListSites" class="btn btn-sm" :href='queryURL("/admin/sites", "projectId", theme.ProjectID)' t="themeUseForSite">用作本站外观</a>
+                        <a x-if="canListSites" class="btn btn-sm" :href='queryURL("/admin/sites", "projectId", theme.ProjectID)' t="thmGoSites">前往站点管理</a>
                         <button x-if="canDelete" type="submit" form="theme-del-{{theme.ID}}" class="btn btn-sm btn-danger" t="themeActDelete">删除</button>
                     </td>
                 </tr>

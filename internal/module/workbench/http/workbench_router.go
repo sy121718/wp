@@ -116,6 +116,7 @@ func registerWorkbenchShellPages(g *web.Router, h *Handle) {
 type WorkbenchDeps struct {
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
+	Sites    projectcontract.SiteReader
 
 	Pages       workbenchservice.PagePreviewPort
 	Blocks      blockcontract.BlockService
@@ -148,7 +149,7 @@ type WorkbenchModule struct {
 // NewWorkbenchModule 构造 workbench 服务与页面句柄。
 func NewWorkbenchModule(d WorkbenchDeps) *WorkbenchModule {
 	projects := d.Projects
-	svc := workbenchservice.New(d.Pages, projects, d.Blocks, d.Templates, d.Products)
+	svc := workbenchservice.New(d.Pages, projects, d.Blocks, d.Templates, d.Products, d.Sites)
 	svc.Link(workbenchservice.WorkbenchLinkDeps{Articles: d.Articles})
 	h := New(svc, d.Pages, projects, d.Collections, d.Instances, d.Blueprints, d.Instances)
 	h.catalog = d.Catalog

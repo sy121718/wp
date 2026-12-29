@@ -6450,7 +6450,7 @@
     },
     {
       "key": "wbCfgSaveHint",
-      "value": "保存后主题设置批量合入全部页面文档，已发布页面需重新构建才会带新主题。",
+      "value": "保存到主题库后，已应用的站点仍保留独立副本。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -14314,7 +14314,7 @@
     },
     {
       "key": "wbPanGlobal",
-      "value": "全局设置",
+      "value": "主题与继承",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",

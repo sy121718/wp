@@ -29,7 +29,7 @@ func TestThemeSettingsBindingLifecycle(t *testing.T) {
 	if v, err := ThemeSettings(ctx, repo, "theme"); v != nil || !errors.Is(err, repo.err) {
 		t.Fatalf("后台未拒绝缺失的候选：%v", err)
 	}
-	if v, err := WorkbenchSettings(ctx, repo, req); v != nil || !errors.Is(err, repo.err) {
+	if v, err := WorkbenchSettings(ctx, repo, nil, req); v != nil || !errors.Is(err, repo.err) {
 		t.Fatalf("工作台未拒绝缺失的候选：%v", err)
 	}
 	repo.err = nil
@@ -37,12 +37,12 @@ func TestThemeSettingsBindingLifecycle(t *testing.T) {
 	if err != nil || !settings.TemplateMatched["header"] || settings.TemplateMatched["popup"] || settings.TemplateMatched["footer"] {
 		t.Fatalf("主题候选匹配错误 %v %v", settings, err)
 	}
-	v, err := WorkbenchSettings(ctx, repo, req)
+	v, err := WorkbenchSettings(ctx, repo, nil, req)
 	if err != nil || v.Settings.ThemeHeaderName != "当前" {
 		t.Fatalf("工作台应展示实际绑定：%+v %v", v, err)
 	}
 	req.ProjectID = "other"
-	if v, err := WorkbenchSettings(ctx, repo, req); v != nil || err == nil {
+	if v, err := WorkbenchSettings(ctx, repo, nil, req); v != nil || err == nil {
 		t.Fatal("不应返回其他工程主题")
 	}
 	for _, tc := range []struct {
@@ -57,5 +57,27 @@ func TestThemeSettingsBindingLifecycle(t *testing.T) {
 		if err = json.Unmarshal(saved, &b); err != nil || b.HeaderTemplateID != tc.want || b.SlotTemplates["custom"] != "extra" || b.SlotTemplates["popup"] != "popup-id" {
 			t.Fatalf("未按字段存在性保存绑定：%+v %v", b, err)
 		}
+	}
+}
+
+type themeCatalogFixture struct{}
+
+func (themeCatalogFixture) List(context.Context) ([]projectdto.ProjectResp, error) {
+	return []projectdto.ProjectResp{{ID: "p1"}}, nil
+}
+func (themeCatalogFixture) ListThemes(_ context.Context, project string) ([]projectdto.ThemeResp, error) {
+	return []projectdto.ThemeResp{
+		{ProjectID: project, Settings: json.RawMessage(`{"colors":{"primary":"#123456"},"headerTemplateId":"a","slotTemplates":{"popup":"b"}}`)},
+		{ProjectID: project, Settings: json.RawMessage(`{}`)},
+	}, nil
+}
+func TestThemeManagementUsesPublishedPaletteAndBindingCount(t *testing.T) {
+	page, err := ThemeManagement(t.Context(), themeCatalogFixture{}, "p1")
+	if err != nil || len(page.Themes) != 2 {
+		t.Fatalf("主题列表读取失败 %+v %v", page, err)
+	}
+	rows := page.Themes
+	if rows[0].BindingCount != 2 || rows[1].BindingCount != 0 || len(rows[0].Palette) != 5 || len(rows[1].Palette) != 5 || rows[0].Palette[0] != "#123456" || rows[1].Palette[0] != builder.DefaultThemeSettings().Colors.Primary || rows[0].Palette[1] != rows[1].Palette[1] {
+		t.Fatalf("主题列表颜色或结构数不符 %+v", rows)
 	}
 }

@@ -52,7 +52,7 @@ func (stubArticlePort) ArticleOptions(context.Context, string, string, []string,
 }
 
 func TestWave4BArticleSearchRequiresProjectID(t *testing.T) {
-	svc := workbenchservice.New(nil, nil, nil, nil, nil)
+	svc := workbenchservice.New(nil, nil, nil, nil, nil, nil)
 	svc.Link(workbenchservice.WorkbenchLinkDeps{Articles: stubArticlePort{}})
 	h := New(svc, nil, nil, nil, nil, nil)
 	router := web.New(nil)
@@ -83,7 +83,7 @@ func TestWave4BArticleSearchRequiresProjectID(t *testing.T) {
 
 func TestWave4BTemplatePreviewDraftForwardsFormLang(t *testing.T) {
 	recorder := &instancePreviewRecorder{}
-	h := New(workbenchservice.New(nil, nil, nil, nil, nil), nil, nil, nil, recorder, nil)
+	h := New(workbenchservice.New(nil, nil, nil, nil, nil, nil), nil, nil, nil, recorder, nil)
 	router := web.New(nil)
 	router.POST("/workbench/template/preview", h.TemplatePreviewDraft)
 
@@ -104,7 +104,7 @@ func TestWave4BTemplatePreviewDraftForwardsFormLang(t *testing.T) {
 
 func TestWave4BProductSearchItemsEmptyKeywordAndMissingProject(t *testing.T) {
 	stub := &stubProductSearch{}
-	svc := workbenchservice.New(nil, nil, nil, nil, stub)
+	svc := workbenchservice.New(nil, nil, nil, nil, stub, nil)
 
 	items, err := svc.ProductSearchItems(context.Background(), "", "", []string{"p1"}, 10)
 	if err != nil || len(items) != 0 || stub.resolveCalls != 0 {

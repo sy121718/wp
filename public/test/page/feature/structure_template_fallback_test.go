@@ -75,6 +75,7 @@ func applySiteTheme(t *testing.T, db *gorm.DB, projectID, themeID string) {
 	t.Helper()
 	ctx := context.Background()
 	sites := projectservice.NewSiteService(db, nil)
+	sites.Link(projectservice.SiteLinkDeps{TemplateExistence: contenttemplateservice.NewService(db, projectservice.NewService(db), nil)})
 	site, err := sites.GetDefaultSite(ctx, projectID)
 	if err != nil {
 		t.Fatal(err)
@@ -169,14 +170,10 @@ func TestPageStructureTemplateMissingFailsPublish(t *testing.T) {
 	injectStructureTemplatePort(t, db, svc)
 
 	missing := uuid.NewString()
-	bindThemeStructure(t, db, projectID, map[string]any{
-		"headerTemplateId": missing,
-	})
-	// 主题绑定了一份不存在的结构模板：页面写入在事务内复核引用，必须直接拒绝
-	// （fail-closed），不能先落库一份悬空引用、等到发布才失败。
+	// 单页自行指定的结构模板也必须在写入阶段拒绝悬空引用。
 	_, createErr := svc.Create(ctx, &pagedto.CreateReq{
 		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
-		DraftPath: "/structure-missing", DraftDocument: json.RawMessage(pageDocument),
+		DraftPath: "/structure-missing", DraftDocument: json.RawMessage(`{"settings":{"layout":{"mode":"full"},"structureOverride":{"headerTemplateId":"` + missing + `"}},"root":[]}`),
 	})
 	if createErr == nil {
 		t.Fatal("引用不存在的结构模板时页面创建必须失败（旧行为：先落库悬空引用）")
@@ -191,20 +188,26 @@ func TestPageStructureTemplateMissingFailsPublish(t *testing.T) {
 	}
 }
 
-func TestPageStructureTemplateMissingPreviewDegradesWithAttribution(t *testing.T) {
-	db, svc, projectID := newPageService(t)
-	ctx := context.Background()
-	injectStructureTemplatePort(t, db, svc)
-
-	missing := uuid.NewString()
-	bindThemeStructure(t, db, projectID, map[string]any{"headerTemplateId": missing})
-	// 主题绑定了一份不存在的模板：页面写入在事务内复核引用，必须直接拒绝。
-	_, createErr := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
-		DraftPath: "/structure-missing-attr", DraftDocument: json.RawMessage(pageDocument),
-	})
-	if createErr == nil {
-		t.Fatal("引用不存在的结构模板时页面创建必须失败")
+func TestThemeRejectsDanglingGlobalSlots(t *testing.T) {
+	db, svc, pid := newPageService(t)
+	ctx := t.Context()
+	templates := injectStructureTemplatePort(t, db, svc)
+	projects := projectservice.NewService(db)
+	projects.Link(projectservice.ProjectLinkDeps{TemplateExistence: templates})
+	sites := projectservice.NewSiteService(db, nil)
+	sites.Link(projectservice.SiteLinkDeps{TemplateExistence: templates})
+	sid := defaultSiteIDForProject(t, db, pid)
+	for _, raw := range []string{`{"headerTemplateId":"` + uuid.NewString() + `"}`, `{"slotTemplates":{"popup":"` + uuid.NewString() + `"}}`} {
+		if _, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{ProjectID: pid, Name: "缺失区块", Settings: json.RawMessage(raw)}); err == nil {
+			t.Fatal("主题不应接受悬空引用")
+		}
+		if _, err := sites.ApplyAppearance(ctx, &projectdto.SiteAppearanceApplyReq{ProjectID: pid, SiteID: sid, Appearance: json.RawMessage(raw), ExpectedVersion: 1}); err == nil {
+			t.Fatal("站点不应接受悬空引用")
+		}
+	}
+	site, err := sites.GetSite(ctx, pid, sid)
+	if err != nil || site.ConfigVersion != 1 {
+		t.Fatalf("拒绝后站点版本不应推进: %+v %v", site, err)
 	}
 }
 

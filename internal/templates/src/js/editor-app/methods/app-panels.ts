@@ -303,6 +303,7 @@ export const appPanelMethods = {
                 body.onclick = function (e: Event) {
                     // 访问密码：明文不回写文档，交给服务端 bcrypt（PIPE-6）。
                     var el = elementOf(e.target);
+                    if (el?.closest('[data-wb-page-colors]')) { self.showPanel('global'); return; }
                     var setPwd = el ? el.closest('[data-wb-access-set]') : null;
                     if (setPwd) { self.applyAccessPassword(); return; }
                     var btn = el ? el.closest<HTMLButtonElement>('button[data-wb-setting]') : null;
@@ -388,10 +389,6 @@ export const appPanelMethods = {
                 // 收窄后另存 const：事件回调闭包里仍是非空元素。
                 const body = bodyNode;
                 var self = this;
-                if (!meta.themeId) {
-                    showPanelMessage(content, wbText('wbNoTheme', '当前页面未挂接主题。到后台「主题管理」创建并激活主题后，这里可就地调整。'));
-                    return;
-                }
                 // 主题设置是多层对象：由 workbench-global 提供对象，写基座发送并交换。
                 // 保存表单在服务端片段里，每次交换都会换新节点：两个表单都只能靠
                 // 委托到**存活的外壳**上识别（write:success 从发起表单冒泡）。
@@ -414,6 +411,11 @@ export const appPanelMethods = {
             },
             bindGlobal(body: HTMLElement) {
                 var self = this;
+                const page = body.querySelector<HTMLElement>('[data-page-theme]');
+                if (page) {
+                    bindPagePalette(page, self);
+                    return;
+                }
                 var t = meta.themeSettings || {};
                 // 颜色槽：hidden input（提交名）+ 内联取色器（复用旧控件）。
                 // hidden 只在首次增强时补一次：morph 会复用这些节点，重复补会让同名
@@ -628,7 +630,7 @@ export const appPanelMethods = {
                 this.doc.settings = this.doc.settings || {};
                 this.doc.settings.theme = clone(t);
                 this.setNotice(pending ? wbText('wbThemeDirty', '本次提交已保存；面板仍有未保存修改') :
-                    wbText('wbThemeSaved', '主题已保存，重新构建后应用到已发布页面'));
+                    wbText('wbThemeSaved', '主题已保存，站点外观需单独应用'));
                 this.refreshCanvas();
                 const body = form.closest<HTMLElement>('#wb-global-body') || form.parentElement;
                 if (body) this.syncThemeSession(body, true);
@@ -698,4 +700,78 @@ function applyThemePresetValue(form: HTMLFormElement, path: string, value: strin
             }
         }
     });
+}
+
+// 画布只改页面草稿。站点副本始终作为色块预览，不能写回为页面显式值。
+function bindPagePalette(panel: HTMLElement, editor: EditorInstance): void {
+    const fields = Array.from(panel.querySelectorAll<HTMLElement>('[data-page-color]'));
+    const defs: unknown = JSON.parse(panel.querySelector('#wb-page-presets')?.textContent || '[]');
+    const presets = new Map<string, Record<string, unknown>>();
+    if (Array.isArray(defs)) {
+        for (const def of defs) {
+            const values = recordOf(def?.values);
+            if (typeof def?.key === 'string' && values) presets.set(def.key, values);
+        }
+    }
+    function pathFor(field: HTMLElement): string {
+        return 'settings.themeOverride.' + field.dataset.pageColor;
+    }
+    function apply(changes: Map<HTMLElement, string>, refreshControls: boolean): void {
+        let changed = false;
+        for (const [field, value] of changes) {
+            const path = pathFor(field);
+            if ((readByPath(editor.doc, path) || '') === value) continue;
+            if (!changed) editor.snapshot();
+            changed = true;
+            writeByPath(editor.doc, path, value);
+        }
+        if (changed) {
+            editor.saveState = 'dirty';
+            editor.refreshCanvas();
+        }
+        if (refreshControls) fields.forEach(render);
+    }
+    function render(field: HTMLElement): void {
+        const holder = field.querySelector<HTMLElement>('[data-page-picker]');
+        const reset = field.querySelector<HTMLButtonElement>('[data-page-reset]');
+        if (!holder || !reset) return;
+        const value = String(readByPath(editor.doc, pathFor(field)) || '');
+        const inherited = field.dataset.inherit || '';
+        reset.disabled = !value;
+        const picker = wbColorPicker({
+            value, preview: inherited, placeholder: inherited,
+            onInput(raw, final) {
+                if (!final) return;
+                const next = raw.trim();
+                reset.disabled = !next;
+                apply(new Map([[field, next]]), false);
+            }
+        });
+        const input = picker.querySelector('input');
+        if (input) input.id = field.querySelector('label')?.htmlFor || '';
+        holder.replaceChildren(picker);
+        reset.onclick = () => {
+            apply(new Map([[field, '']]), true);
+            holder.querySelector('input')?.focus();
+        };
+    }
+    fields.forEach(render);
+    panel.querySelectorAll<HTMLButtonElement>('[data-page-preset]').forEach(button => {
+        button.onclick = () => {
+            const key = button.dataset.pagePreset || '';
+            const preset = presets.get(key);
+            if (!preset) return;
+            const changes = new Map<HTMLElement, string>();
+            for (const field of fields) {
+                const value = key === 'reset' ? '' : preset[field.dataset.pageColor || ''];
+                changes.set(field, typeof value === 'string' ? value : '');
+            }
+            apply(changes, true);
+        };
+    });
+    const structure = panel.querySelector<HTMLButtonElement>('[data-page-structure]');
+    if (structure) structure.onclick = () => {
+        (window as Window & { __wbPendingSlotFocus?: string }).__wbPendingSlotFocus = 'header';
+        editor.showPanel('settings');
+    };
 }

@@ -10,7 +10,7 @@ import type { EditorDocument, EditorMeta } from '../../../../../pkg/builder/edit
 import type { SettingsPanelReq, SeoScorePanelReq, DiagnosticsReq, GlobalPanelReq } from '../ui/application-json.generated.d.ts';
 
 /** metaOf 消费的元数据子集：只读面板真正使用的字段。 */
-type PanelMetaView = Pick<EditorMeta, 'draftPath' | 'themeId' | 'themeSettings' | 'projectId' | 'entityType' | 'saveBase'>;
+type PanelMetaView = Pick<EditorMeta, 'draftPath' | 'siteId' | 'themeId' | 'themeSettings' | 'projectId' | 'entityType' | 'saveBase'>;
 
 /** 把任意值收成按字符串键读取的对象视图；不是对象时返回 null。 */
 function recordOf(value: unknown): Record<string, unknown> | null {
@@ -56,6 +56,7 @@ function recordOf(value: unknown): Record<string, unknown> | null {
         var entityType = view['entityType'];
         var saveBase = view['saveBase'];
         return {
+            siteId: typeof view['siteId'] === 'string' ? view['siteId'] : undefined,
             draftPath: typeof draftPath === 'string' ? draftPath : undefined,
             themeId: typeof themeId === 'string' ? themeId : undefined,
             themeSettings: themeSettings || undefined,
@@ -75,6 +76,7 @@ function recordOf(value: unknown): Record<string, unknown> | null {
             document: docOf(),
             accessPassword: typeof pwd === 'string' ? pwd : '',
             projectId: projectId,
+            siteId: projectId ? meta.siteId : undefined,
             themeId: projectId ? meta.themeId : undefined,
             entityType: meta.entityType || '',
         } satisfies SettingsPanelReq;
@@ -92,7 +94,7 @@ function recordOf(value: unknown): Record<string, unknown> | null {
 
     ui.writeBase.registerPayloadBuilder('workbench-global', function () {
         var meta = metaOf();
-        return { themeId: meta.themeId || '', projectId: meta.projectId || '', settings: meta.themeSettings || {} } satisfies GlobalPanelReq;
+        return { siteId: meta.siteId, themeId: meta.themeId || '', projectId: meta.projectId || '', settings: meta.themeSettings || {} } satisfies GlobalPanelReq;
     });
 
     // 页眉/页脚/公告槽隐藏域随片段下发（服务端事实）；这些字段不参与对象组装，

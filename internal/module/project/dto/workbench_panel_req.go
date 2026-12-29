@@ -9,6 +9,7 @@ import json "go_wp/pkg/jsonx"
 type SettingsPanelReq struct {
 	Document       json.RawMessage `json:"document"`
 	AccessPassword string          `json:"accessPassword"`
+	SiteID         string          `json:"siteId,omitempty"`
 	ThemeID        string          `json:"themeId,omitempty"`
 	ProjectID      string          `json:"projectId,omitempty"`
 	EntityType     string          `json:"entityType,omitempty"`
@@ -22,6 +23,7 @@ type SeoScorePanelReq struct {
 
 // GlobalPanelReq 是全局主题面板的显式 JSON 输入：主题标识 + 该主题的设置对象。
 type GlobalPanelReq struct {
+	SiteID    string          `json:"siteId,omitempty"`
 	ThemeID   string          `json:"themeId"`
 	ProjectID string          `json:"projectId"`
 	Settings  json.RawMessage `json:"settings"`

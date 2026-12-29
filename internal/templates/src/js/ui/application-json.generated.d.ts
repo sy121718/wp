@@ -254,6 +254,7 @@ export interface PublishReq {
 export interface SettingsPanelReq {
     document: unknown;
     accessPassword: string;
+    siteId?: string;
     themeId?: string;
     projectId?: string;
     entityType?: string;
@@ -265,6 +266,7 @@ export interface SeoScorePanelReq {
 }
 
 export interface GlobalPanelReq {
+    siteId?: string;
     themeId: string;
     projectId: string;
     settings: unknown;

@@ -634,7 +634,8 @@ export function wbColorPicker(options?: ColorPickerOptions) {
 export function themePrimary() {
         var settings = recordOf(meta.themeSettings);
         var colors = recordOf(settings?.colors);
-        var primary = colors?.primary;
+        const pageColor = window.__wb?.doc?.settings?.themeOverride?.colors?.primary?.trim();
+        var primary = pageColor || colors?.primary;
         if (typeof primary === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(primary.trim())) return primary.trim();
         return '#3d444f';   // 项目默认主色（theme.css --c-primary）
     }

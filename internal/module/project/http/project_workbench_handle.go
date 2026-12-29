@@ -10,6 +10,7 @@ import (
 
 type workbenchPanelHandle struct {
 	projects *projectservice.Service
+	sites    *projectservice.SiteService
 }
 
 // WorkbenchSettingsPanel 是复杂编辑器面板：输入是明确 JSON 对象（整份编辑器文档），
@@ -24,7 +25,7 @@ func (h *workbenchPanelHandle) SettingsPanel(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return projectservice.WorkbenchSettings(c.Context(), h.projects, *req)
+	return projectservice.WorkbenchSettings(c.Context(), h.projects, h.sites, *req)
 }
 
 func WorkbenchSeoScorePanel(c *web.Ctx) (any, error) {

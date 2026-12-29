@@ -72,13 +72,11 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 
 				"Err": map[string]any{"Key": "", "Fallback": ""},
 				"Themes": []map[string]any{{
-					"ID": "t1", "ProjectID": "p1", "Name": "春季促销版", "IsActive": false,
-					"CreatedAt": "2026-01-01", "UpdatedAt": "2026-01-02",
+					"ID": "t1", "ProjectID": "p1", "Name": "春季促销版", "Palette": []string{"#112233"}, "BindingCount": 1,
+					"CreatedAt": time.Unix(0, 0), "UpdatedAt": time.Unix(86400, 0),
 				}},
 			},
-			// 多站点模型下主题已收敛为皮肤样板（不再提供激活/未激活切换，改为「用作本站外观」跳转站点页）；
-			// 删除确认文案改为「确定删除皮肤「…」。
-			wants: []string{"主题管理", "主题列表", "名称", "皮肤样板", "设置", "用作本站外观", "删除", "确定删除皮肤「"},
+			wants: []string{"主题管理", "主题列表", "名称", "页面配色", "全局区块", "设置", "前往站点管理", "删除", "确定删除皮肤「"},
 		},
 		{
 			name: "admin/project/theme_settings",
@@ -104,7 +102,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				"AnnouncementTemplateOptions": []map[string]any{{"ID": "st3", "Name": "公告条", "SuffixKey": "", "SuffixFallback": "", "Selected": true}},
 				"HeaderTemplateID":            "st1", "FooterTemplateID": "st2", "AnnouncementTemplateID": "st3",
 			},
-			wants: []string{"主题设置：", "返回列表", "结构模板（页眉 / 页脚 / 公告条 / 弹窗）", "页眉模板", "页脚模板", "公告条模板", "保存并应用到该主题页面"},
+			wants: []string{"主题设置：", "返回列表", "结构模板（页眉 / 页脚 / 公告条 / 弹窗）", "页眉模板", "页脚模板", "公告条模板", "保存主题"},
 		},
 		{
 			name: "admin/page/pages",

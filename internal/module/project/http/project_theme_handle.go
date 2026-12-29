@@ -23,8 +23,7 @@ type PageThemePort interface {
 
 type themeAdminHandle struct {
 	projects         projectservice.ThemeFormWriter
-	list             func(ctx context.Context) (res []projectdto.ProjectResp, err error)
-	listThemes       func(ctx context.Context, projectID string) (res []projectdto.ThemeResp, err error)
+	catalog          projectservice.ThemeCatalog
 	createTheme      func(ctx context.Context, req *projectdto.ThemeCreateReq) (res *projectdto.ThemeResp, err error)
 	importTheme      func(ctx context.Context, id string, raw json.RawMessage) (*projectdto.ThemeResp, error)
 	exportTheme      func(ctx context.Context, id string) (name string, settings json.RawMessage, err error)
@@ -35,8 +34,7 @@ type themeAdminHandle struct {
 
 func NewThemeAdminHandle(projects *projectservice.Service, pages PageThemePort) *themeAdminHandle {
 	return &themeAdminHandle{
-		list:             projects.List,
-		listThemes:       projects.ListThemes,
+		catalog:          projects,
 		createTheme:      projects.CreateTheme,
 		importTheme:      projects.ImportTheme,
 		exportTheme:      projects.ExportTheme,
@@ -49,30 +47,7 @@ func (h *themeAdminHandle) ThemeManage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Context()
-	projects, err := h.list(ctx)
-	if err != nil {
-		return nil, err
-	}
-	data := &projectdto.ThemeManagePageResp{}
-	data.Projects = projects
-	data.SelectedProjectID = projectcontract.PickSelected(query.Project, projects)
-	if data.SelectedProjectID != "" {
-		themes, terr := h.listThemes(ctx, data.SelectedProjectID)
-		if terr != nil {
-			return nil, terr
-		}
-		data.Themes = make([]projectdto.ThemeRowResp, 0, len(themes))
-		for _, t := range themes {
-			data.Themes = append(data.Themes, projectdto.ThemeRowResp{
-				ID: t.ID, ProjectID: t.ProjectID, Name: t.Name,
-				CreatedAt: t.CreatedAt.Time().Format("2006-01-02 15:04"),
-				UpdatedAt: t.UpdatedAt.Time().Format("2006-01-02 15:04"),
-			})
-		}
-	}
-
-	return data, nil
+	return projectservice.ThemeManagement(c.Context(), h.catalog, query.Project)
 }
 
 func (h *themeAdminHandle) CreateTheme(c *web.Ctx) error {

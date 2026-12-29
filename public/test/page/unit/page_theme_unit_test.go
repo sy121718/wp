@@ -2,6 +2,7 @@ package unit
 
 import (
 	"context"
+	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	projectservice "go_wp/internal/module/project/service"
 	json "go_wp/pkg/jsonx"
 	"gorm.io/gorm"
@@ -95,6 +96,7 @@ func applyDefaultSiteTheme(t *testing.T, db *gorm.DB, projectID, themeID string)
 	t.Helper()
 	ctx := context.Background()
 	sites := projectservice.NewSiteService(db, nil)
+	sites.Link(projectservice.SiteLinkDeps{TemplateExistence: contenttemplateservice.NewService(db, projectservice.NewService(db), nil)})
 	siteID := defaultSiteIDOf(t, projectID)
 	site, err := sites.GetSite(ctx, projectID, siteID)
 	if err != nil {

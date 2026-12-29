@@ -1,5 +1,4 @@
 {* @route POST /workbench/settings bare *}
-{{import "theme_fields.html"}}
 {* workbench/settings_panel.html — 页面设置片段
    约定：字段带 data-wb-setting（doc 内路径）与可选 data-wb-kind（list=空格分隔数组）；
    segment 按钮带 data-wb-setting + data-wb-value，客户端统一事件委托回写。
@@ -167,19 +166,8 @@
 </div>
 <div class="wb-field"><label>{{t("wbHdrThresh", "滚动变色阈值(px)")}}</label><input type="number" min="0" max="600" step="10" data-wb-setting="settings.headerBehavior.scrollThresholdPx" data-wb-kind="int" value="{{.Settings.HeaderScrollThreshold}}" class="form-input form-input--sm"></div>
 {{end}}
-{* 主题覆盖：本页只写与站点主题不同的项，留空即继承（主题 → 页面 → 组件 三层继承的中间层）。
-   合并与快照在保存路径完成（page/service.mergeActiveTheme），产物里仍是完整主题变量。 *}
-<div class="wb-palette-group">{{t("wbThemeOverride", "主题覆盖（留空 = 跟随站点主题）")}}</div>
-{{yield themeOverrideColor(path="colors.primary",label=t("thmPrimaryColor", "主色"))}}
-{{yield themeOverrideColor(path="colors.secondary",label=t("thmAltColor", "次色"))}}
-{{yield themeOverrideColor(path="colors.accent",label=t("thmAccentColor", "点缀色"))}}
-{{yield themeOverrideColor(path="colors.success",label=t("thmSuccessColor", "成功色"))}}
-{{yield themeOverrideColor(path="colors.warning",label=t("thmWarningColor", "警告色"))}}
-{{yield themeOverrideColor(path="colors.danger",label=t("thmDangerColor", "危险色"))}}
-{{yield themeOverrideColor(path="colors.text",label=t("thmBodyColor", "正文色"))}}
-{{yield themeOverrideColor(path="colors.heading",label=t("thmHeadingColor", "标题色"))}}
-{{yield themeOverrideColor(path="colors.background",label=t("thmPgBackground", "页面背景"))}}
-{{yield themeOverrideColor(path="colors.surface",label=t("thmCardSurface", "卡片底色"))}}
-{{yield themeOverrideColor(path="colors.border",label=t("thmBorderColor", "边框色"))}}
+{{if .Settings.ShowStructureOverrides}}
+<button type="button" class="wb-btn wb-btn-secondary" data-wb-page-colors t="wbPaletteEdit">调整本页配色</button>
+{{end}}
 {* 评分区占位：客户端随后请求 /workbench/seo-score-panel 填入 *}
 <div class="wb-seo-score" id="wb-seo-score"></div>

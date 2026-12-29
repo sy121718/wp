@@ -98,7 +98,7 @@ func TestWorkbenchPanelFlowInRealBrowser(t *testing.T) {
 // 它只保留**宿主职责**：表单属性、交换目标与状态行（这些都写在布局里，
 // 不属片段）；片段内容与脚本全部来自生产源。
 const panelFlowShell = `<!DOCTYPE html><html lang="zh-CN"><head>
-<meta charset="UTF-8"><meta name="csrf-token" content="flow-token"></head>
+<meta charset="UTF-8"><link rel="icon" href="data:,"><meta name="csrf-token" content="flow-token"></head>
 <body>
 <section data-write-host id="wb-settings-body">
   <p class="form-hint" data-write-status role="status" hidden></p>

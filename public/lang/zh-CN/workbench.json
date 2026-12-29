@@ -5758,7 +5758,7 @@
     },
     {
       "key": "wbThemeSaved",
-      "value": "主题已保存，重新构建后应用到已发布页面",
+      "value": "主题已保存，站点外观需单独应用",
       "scope": "admin_ui",
       "category": "ui"
     },

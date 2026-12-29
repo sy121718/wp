@@ -37,6 +37,19 @@ func (s *Service) PageByID(ctx context.Context, pageID string) (*pagecontract.Pa
 }
 
 func (s *Service) ThemeSettingsOf(ctx context.Context, page *pagecontract.PageResp) (json.RawMessage, error) {
+	if page.SiteID != "" {
+		if s.sites == nil || page.ProjectID == "" {
+			return nil, errors.New("页面站点读取未就绪")
+		}
+		site, err := s.sites.GetSite(ctx, page.ProjectID, page.SiteID)
+		if err != nil {
+			return nil, err
+		}
+		if site == nil || site.ProjectID != page.ProjectID || site.ID != page.SiteID {
+			return nil, errors.New("页面站点归属不一致")
+		}
+		return site.Appearance, nil
+	}
 	if page.ThemeID == "" {
 		return nil, nil
 	}

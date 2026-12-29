@@ -1,6 +1,7 @@
 package projecthttp
 
 import (
+	"go_wp/pkg/binding"
 	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
@@ -56,6 +57,37 @@ func TestThemeSettingsFormReqBindsDotKeys(t *testing.T) {
 	for _, tc := range cases {
 		if tc.got != tc.want {
 			t.Fatalf("字段 %s 绑定为 %q，期望 %q", tc.key, tc.got, tc.want)
+		}
+	}
+}
+
+func TestSiteThemeFormRequiresExplicitSelectionAndVersion(t *testing.T) {
+	for _, tc := range []struct {
+		key, value string
+	}{
+		{"", ""}, {"projectId", ""}, {"siteId", "invalid"}, {"themeId", ""}, {"themeId", "invalid"},
+		{"expectedVersion", ""}, {"expectedVersion", "0"}, {"expectedVersion", "-1"},
+	} {
+		values := url.Values{
+			"projectId":       {"b1fc3d43-4ca0-4879-bbd6-ab59e9115686"},
+			"siteId":          {"2565b237-77a4-4f96-b956-21b7dbb23c42"},
+			"themeId":         {"7414fd21-b3fb-4376-8f37-d926aab280a5"},
+			"expectedVersion": {"3"},
+		}
+		if tc.key != "" {
+			values.Set(tc.key, tc.value)
+		}
+		c := webtest.Context(nil, httptest.NewRecorder())
+		req := httptest.NewRequest(http.MethodPost, "/admin/sites/appearance", strings.NewReader(values.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		c.SetRequest(req)
+		form, err := binding.Form[projectdto.SiteThemeForm](c)
+		if tc.key == "" {
+			if err != nil || form.ExpectedVersion != 3 || form.ThemeID != values.Get("themeId") {
+				t.Fatalf("有效主题表单绑定失败 %#v %v", form, err)
+			}
+		} else if err == nil {
+			t.Errorf("错误接受 %s=%q", tc.key, tc.value)
 		}
 	}
 }

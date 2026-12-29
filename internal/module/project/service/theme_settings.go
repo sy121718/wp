@@ -10,6 +10,41 @@ import (
 	"strings"
 )
 
+// ThemeManagement 列表与发布共用默认颜色，按实际生效的槽位统计绑定。
+func ThemeManagement(ctx context.Context, projects ThemeCatalog, requested string) (*projectdto.ThemeManagePageResp, error) {
+	scope, err := siteProject(ctx, projects, requested)
+	if err != nil {
+		return nil, err
+	}
+	page := &projectdto.ThemeManagePageResp{Projects: scope.Projects, SelectedProjectID: scope.SelectedProjectID}
+	if page.SelectedProjectID == "" {
+		return page, nil
+	}
+	themes, err := projects.ListThemes(ctx, page.SelectedProjectID)
+	if err != nil {
+		return nil, err
+	}
+	defaults := builder.DefaultThemeSettings()
+	for _, theme := range themes {
+		settings, err := ParseThemeSettings(theme.Settings)
+		if err != nil {
+			return nil, err
+		}
+		var bindings builder.StructureBindings
+		if len(theme.Settings) > 0 && json.Unmarshal(theme.Settings, &bindings) != nil {
+			return nil, ErrInvalidThemeSettings
+		}
+		colors := builder.MergeThemeSettings(defaults, settings).Colors
+		page.Themes = append(page.Themes, projectdto.ThemeRowResp{
+			ID: theme.ID, ProjectID: theme.ProjectID, Name: theme.Name,
+			CreatedAt: theme.CreatedAt, UpdatedAt: theme.UpdatedAt,
+			Palette:      []string{colors.Primary, colors.Secondary, colors.Accent, colors.Text, colors.Background},
+			BindingCount: len(bindings.TemplateBindings()),
+		})
+	}
+	return page, nil
+}
+
 type structureGroup struct {
 	matched bool
 	name    string
@@ -69,6 +104,7 @@ func ThemeSettings(ctx context.Context, projects themeReader, themeID string) (*
 	}
 	return &projectdto.ThemeSettingsPageResp{
 		ThemeID: theme.ID, ThemeName: theme.Name, ProjectID: theme.ProjectID, CopySources: sources,
+		Presets: themePresetKeys(), PresetsJSON: ThemePresetsJSON(),
 		PColor: ts.Colors.Primary, TColor: ts.Colors.Text, BgColor: ts.Colors.Background, SColor: ts.Colors.Surface, BdColor: ts.Colors.Border, FontFamily: ts.Typography.Body.FontFamily,
 		ContrastWarnings: themeContrastWarnings(ts), ThemeSettingsJSON: string(encoded), Values: raw,
 		TemplateMatched:  map[string]bool{"header": groups["header"].matched, "footer": groups["footer"].matched, "announcement": groups["announcement"].matched, "popup": groups["popup"].matched},
@@ -96,6 +132,28 @@ func themeFacts(raw json.RawMessage) (*builder.ThemeSettings, map[string]string,
 
 func WorkbenchGlobal(req projectdto.GlobalPanelReq) (*projectdto.GlobalPanelView, error) {
 	v := &projectdto.GlobalPanelView{ThemeID: strings.TrimSpace(req.ThemeID), ProjectID: strings.TrimSpace(req.ProjectID), Workbench: true}
+	if sid := strings.TrimSpace(req.SiteID); sid != "" {
+		// 此分支只预览画布传来的配色，不授权读写站点或主题库。
+		ts, err := ParseThemeSettings(req.Settings)
+		if err != nil {
+			return nil, err
+		}
+		effective := builder.MergeThemeSettings(builder.DefaultThemeSettings(), ts)
+		raw, err := json.Marshal(effective)
+		if err != nil {
+			return nil, err
+		}
+		var values map[string]any
+		if err = json.Unmarshal(raw, &values); err != nil {
+			return nil, err
+		}
+		v.SiteID = sid
+		v.ThemeID = ""
+		v.Values = flattenThemeValues(values)
+		v.Presets = themePresetKeys()
+		v.PresetsJSON = ThemePresetsJSON()
+		return v, nil
+	}
 	if v.ThemeID == "" {
 		return v, nil
 	}

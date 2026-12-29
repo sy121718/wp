@@ -1223,6 +1223,10 @@ func (w *moduleWiring) wireWorkbench() (*workbenchhttp.WorkbenchModule, error) {
 		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Projects，来源 projects.Service")
 	}
 	d.Projects = w.projects.Service
+	if w.projects == nil || w.projects.Sites == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Sites，来源 projects.Sites")
+	}
+	d.Sites = w.projects.Sites
 	if w.page == nil || w.page.Service == nil {
 		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Pages，来源 page.Service")
 	}

@@ -131,3 +131,22 @@ func TestMergeAppearanceIntoDocumentPreservesEditorMetadata(t *testing.T) {
 		t.Fatalf("settings.theme 未写入: %s", obj["settings"])
 	}
 }
+
+func TestThemeOverrideWithoutSiteAppearance(t *testing.T) {
+	doc := json.RawMessage(`{"settings":{"theme":{"colors":{"primary":"#112233"}},"themeOverride":{"colors":{"primary":"#665544"}}},"root":[]}`)
+	for _, base := range []json.RawMessage{nil, json.RawMessage("null"), json.RawMessage("{}")} {
+		out, err := MergeAppearanceIntoDocument(doc, base)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var page struct {
+			Settings struct{ Theme builder.ThemeSettings }
+		}
+		if err = json.Unmarshal(out, &page); err != nil || page.Settings.Theme.Colors.Primary != "#665544" {
+			t.Fatalf("缺省外观丢失页面覆盖：%s %v", out, err)
+		}
+	}
+	if _, err := MergeAppearanceIntoDocument(doc, json.RawMessage(`{"slotTemplates":42}`)); err == nil {
+		t.Fatal("损坏的外观不可静默发布")
+	}
+}

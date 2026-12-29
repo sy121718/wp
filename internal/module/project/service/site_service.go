@@ -30,6 +30,7 @@ type SiteService struct {
 	sites               *projectmodel.SiteModel
 	themes              *projectmodel.Model
 	registry            *HostRegistry
+	templateCheck       projectcontract.TemplateExistenceTxReader
 	onReload            func(ctx context.Context) error
 	onAppearanceChanged func(ctx context.Context, projectID, siteID string) error
 }
@@ -48,6 +49,7 @@ func NewSiteService(db *gorm.DB, registry *HostRegistry) *SiteService {
 
 // SiteLinkDeps 是 SiteService 的晚接回调依赖；nil 字段不覆盖既有接线。
 type SiteLinkDeps struct {
+	TemplateExistence   projectcontract.TemplateExistenceTxReader
 	ReloadHook          func(ctx context.Context) error
 	OnAppearanceChanged func(ctx context.Context, projectID, siteID string) error
 }
@@ -59,6 +61,9 @@ func (s *SiteService) Link(d SiteLinkDeps) {
 	}
 	if d.ReloadHook != nil {
 		s.onReload = d.ReloadHook
+	}
+	if d.TemplateExistence != nil {
+		s.templateCheck = d.TemplateExistence
 	}
 	if d.OnAppearanceChanged != nil {
 		s.onAppearanceChanged = d.OnAppearanceChanged
@@ -99,6 +104,9 @@ func stripThemeSourceIDs(raw json.RawMessage) (json.RawMessage, error) {
 	delete(m, "mobileToolbar")
 	out, err := json.Marshal(m)
 	if err != nil {
+		return nil, err
+	}
+	if _, err := ParseThemeSettings(out); err != nil {
 		return nil, err
 	}
 	return json.RawMessage(out), nil
@@ -214,6 +222,9 @@ func (s *SiteService) CreateSite(ctx context.Context, req *projectdto.SiteCreate
 	}
 
 	err = rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
+		if err := checkThemeRefsTx(ctx, tx, s.templateCheck, projectID, site.Appearance); err != nil {
+			return err
+		}
 		if err := s.sites.CreateSiteTx(ctx, tx, site); err != nil {
 			if database.IsUniqueViolation(err) {
 				return projectenums.Err(projectenums.ErrSiteCodeUsed)
@@ -453,22 +464,30 @@ func (s *SiteService) ApplyAppearance(ctx context.Context, req *projectdto.SiteA
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.SiteID) == "" {
 		return nil, projectenums.Err(projectenums.ErrInvalidParam)
 	}
-	var appearance json.RawMessage
-	var err error
-	if tid := strings.TrimSpace(req.ThemeID); tid != "" {
-		theme, terr := s.themes.GetTheme(ctx, req.ProjectID, tid)
-		if terr != nil {
-			return nil, projectenums.Err(projectenums.ErrThemeNotFound)
-		}
-		appearance, err = stripThemeSourceIDs(theme.Settings)
-	} else {
-		appearance, err = stripThemeSourceIDs(req.Appearance)
-	}
-	if err != nil {
-		return nil, err
-	}
 	now := time.Now().UTC()
-	err = rls.InProjectScope(ctx, s.db, req.ProjectID, func(tx *gorm.DB) error {
+	err := rls.InProjectScope(ctx, s.db, req.ProjectID, func(tx *gorm.DB) error {
+		raw := req.Appearance
+		if tid := strings.TrimSpace(req.ThemeID); tid != "" {
+			// 先锁工程内容再锁主题，与更新主题的顺序一致。
+			if err := rls.LockProjectContentWrite(ctx, tx, req.ProjectID); err != nil {
+				return err
+			}
+			theme, err := s.themes.LockThemeTx(ctx, tx, req.ProjectID, tid)
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return projectenums.Err(projectenums.ErrThemeNotFound)
+			}
+			if err != nil {
+				return err
+			}
+			raw = theme.Settings
+		}
+		appearance, err := stripThemeSourceIDs(raw)
+		if err != nil {
+			return err
+		}
+		if err := checkThemeRefsTx(ctx, tx, s.templateCheck, req.ProjectID, appearance); err != nil {
+			return err
+		}
 		affected, err := s.sites.UpdateSiteTx(ctx, tx, req.ProjectID, req.SiteID, req.ExpectedVersion, map[string]any{
 			"appearance":     appearance,
 			"config_version": gorm.Expr("config_version + 1"),

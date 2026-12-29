@@ -99,6 +99,7 @@ func (m *ProjectModule) Link(d ProjectDeps) {
 	if d.Dict != nil {
 		m.dict = d.Dict
 	}
+	m.Sites.Link(projectservice.SiteLinkDeps{TemplateExistence: d.TemplateExistence})
 	m.Service.Link(deps)
 }
 
@@ -164,7 +165,8 @@ func setupSitePages(adminPages *web.Router, svc *projectservice.Service, sites *
 	adminPages.Fragment().POST("/sites/domains/check", mw.CasbinMiddlewareForPathAs("/admin/sites/domains/verify", "POST"), sa.CheckDomain).Name("admin.project.sitesDomainCheck")
 	adminPages.Fragment().POST("/sites/domains/verify", mw.RouteAuthz(), sa.VerifyDomain).Name("admin.project.sitesDomainVerify")
 	adminPages.Fragment().POST("/sites/domains/unbind", mw.RouteAuthz(), sa.UnbindDomain).Name("admin.project.sitesDomainUnbind")
-	adminPages.Fragment().POST("/sites/appearance", mw.CasbinMiddlewareForPathAs("/api/sites/appearance", "POST"), sa.ApplyAppearance).Name("admin.project.sitesAppearance")
+	adminPages.GET("/sites/appearance", mw.PageAuthzAs("/api/sites/appearance", "POST"), mw.PageAuthz("/api/theme/list"), mw.PageAuthz("/api/sites/{id}"), sa.SiteThemeDrawer).Fragment().Name("admin.project.siteTheme")
+	adminPages.POST("/sites/appearance", mw.CasbinMiddlewareForPathAs("/api/sites/appearance", "POST"), sa.ApplyAppearance).Name("admin.project.sitesAppearance")
 }
 
 // setupProjectPages 挂工程相关后台页与工作台面板；它只由 Setup 调用。
@@ -216,7 +218,7 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 		// 登记与**实际守卫**必须成对出现：父组只提供会话/CSRF/权限上下文，
 		// 不代替逐操作鉴权。三块面板读的是站点设置文档，守卫用项目更新对象。
 		// 失败按已声明的 HTML 片段协议输出。
-		wbPanels := &workbenchPanelHandle{projects: svc}
+		wbPanels := &workbenchPanelHandle{projects: svc, sites: sites}
 		workbenchPages.Fragment().POST("/workbench/settings", mw.CasbinMiddlewareForPath("/api/project/update"),
 			wbPanels.SettingsPanel)
 

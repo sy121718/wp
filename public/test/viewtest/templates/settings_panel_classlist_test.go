@@ -51,7 +51,6 @@ func settingsPanelVariantOn() projectdto.SettingsViewResp {
 		HeaderStickyBlur:       true,
 		HeaderStickyShadow:     true,
 		HeaderScrollThreshold:  120,
-		ThemeOverrides:         map[string]string{"colors.primary": "#000000"},
 	}
 }
 

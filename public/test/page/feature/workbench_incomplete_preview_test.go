@@ -32,7 +32,7 @@ func TestWorkbenchIncompleteDraftPreview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handle := workbenchhttp.New(workbenchservice.New(svc, nil, nil, nil, nil), svc, nil, nil, nil, nil)
+	handle := workbenchhttp.New(workbenchservice.New(svc, nil, nil, nil, nil, nil), svc, nil, nil, nil, nil)
 	router := web.New(nil)
 	view.InstallOnRouter(router)
 	router.Scene("workbench").Page().POST("/workbench/preview", handle.PreviewDraft)

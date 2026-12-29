@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-const themeSettingsSavedTextFallback = "主题设置已保存，该主题下页面已标记待重建 —— 重新构建后新样式才会出现在访问面。"
+const themeSettingsSavedTextFallback = "主题已保存。已应用的站点保留独立副本，可在站点管理中重新应用。"
 
 func (h *themeAdminHandle) ThemeSettings(c *web.Ctx) (any, error) {
 	query, err := binding.Query[projectdto.ThemeSettingsQuery](c)

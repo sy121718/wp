@@ -6450,7 +6450,7 @@
     },
     {
       "key": "wbCfgSaveHint",
-      "value": "Saving merges the theme settings into every page document; published pages need a rebuild before they pick up the new theme.",
+      "value": "Saving to the theme library leaves existing site copies unchanged.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -14314,7 +14314,7 @@
     },
     {
       "key": "wbPanGlobal",
-      "value": "Global settings",
+      "value": "Theme and inheritance",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",

@@ -62,7 +62,7 @@ func TestGlobalPanelEmptyState(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("状态码 %d", code)
 	}
-	if !strings.Contains(body, "未挂接主题") {
+	if !strings.Contains(body, "复用内容按所在页面的主题显示") || strings.Contains(body, "wb-global-save") {
 		t.Errorf("应输出空态提示，实际: %s", body)
 	}
 }

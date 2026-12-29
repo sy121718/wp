@@ -25,10 +25,11 @@ type ThemeEntity struct {
 
 func (ThemeEntity) TableName() string { return tableNameThemes }
 
-func (m *Model) CreateTheme(ctx context.Context, e *ThemeEntity) (err error) {
-	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
-		return tx.Model(&ThemeEntity{}).Create(e).Error
-	})
+func (m *Model) CreateThemeTx(ctx context.Context, tx *gorm.DB, e *ThemeEntity) error {
+	if err := rls.ScopeTx(tx, e.ProjectID); err != nil {
+		return err
+	}
+	return tx.WithContext(ctx).Create(e).Error
 }
 
 func (m *Model) ListThemes(ctx context.Context, projectID string) (list []ThemeEntity, err error) {

@@ -3,29 +3,46 @@ package projectservice
 import (
 	"context"
 	"net/http"
+	"sort"
 
 	"gorm.io/gorm"
 
-	"go_wp/internal/builder/publish"
+	"github.com/google/uuid"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/builder"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
 )
 
-// lockAndCheckThemeRefsTx 在主题写事务内先取工程内容写锁，再确认新引用的结构模板仍存在。
-func (s *Service) lockAndCheckThemeRefsTx(ctx context.Context, tx *gorm.DB, projectID string, settings json.RawMessage) error {
-	ids := templateIDsInThemeSettings(settings)
+// checkThemeRefsTx 主题和站点外观都把结构绑定放在顶层，不能按页面的 settings.structure 读取。
+func checkThemeRefsTx(ctx context.Context, tx *gorm.DB, reader projectcontract.TemplateExistenceTxReader, projectID string, settings json.RawMessage) error {
+	var bindings builder.StructureBindings
+	if len(settings) > 0 && json.Unmarshal(settings, &bindings) != nil {
+		return ErrInvalidThemeSettings
+	}
+	ids := make([]string, 0, len(bindings.SlotTemplates)+2)
+	seen := map[string]bool{}
+	for _, id := range bindings.TemplateBindings() {
+		if uuid.Validate(id) != nil {
+			return ErrInvalidThemeSettings
+		}
+		if !seen[id] {
+			ids = append(ids, id)
+			seen[id] = true
+		}
+	}
 	if len(ids) == 0 {
 		return nil
 	}
+	sort.Strings(ids)
 	if err := rls.LockProjectContentWrite(ctx, tx, projectID); err != nil {
 		return err
 	}
-	if s.templateCheck == nil {
+	if reader == nil {
 		return facing.WithStatus(facing.NewMessage("tplRefGone", ""), http.StatusConflict)
 	}
-	missing, err := s.templateCheck.MissingTemplateIDsTx(ctx, tx, projectID, ids)
+	missing, err := reader.MissingTemplateIDsTx(ctx, tx, projectID, ids)
 	if err != nil {
 		return err
 	}
@@ -33,27 +50,6 @@ func (s *Service) lockAndCheckThemeRefsTx(ctx context.Context, tx *gorm.DB, proj
 		return facing.WithStatus(facing.NewMessage("tplRefGone", ""), http.StatusConflict)
 	}
 	return nil
-}
-
-// templateIDsInThemeSettings 返回主题设置里的结构模板绑定 id。
-func templateIDsInThemeSettings(settings json.RawMessage) []string {
-	if len(settings) == 0 {
-		return nil
-	}
-	bindings, err := pipeline.ParseStructureBindings(settings)
-	if err != nil {
-		return nil
-	}
-	ids := make([]string, 0, len(bindings.SlotTemplates)+2)
-	seen := map[string]bool{}
-	for _, id := range bindings.TemplateBindings() {
-		if id == "" || seen[id] {
-			continue
-		}
-		seen[id] = true
-		ids = append(ids, id)
-	}
-	return ids
 }
 
 // ListThemeTemplateRefsTx 在调用方事务内反查工程主题 settings 引用的结构模板。

@@ -51,7 +51,7 @@ func TestProjectReadFailuresReturnErrorPage(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newProjectUITestEngine(t)
 			r.GET("/admin/settings", (&siteSettingsAdminHandle{projects: &tc.projects}).SiteSettings)
-			r.GET("/admin/themes", (&themeAdminHandle{list: tc.projects.List, listThemes: tc.projects.ListThemes}).ThemeManage)
+			r.GET("/admin/themes", (&themeAdminHandle{catalog: &tc.projects}).ThemeManage)
 			if err := r.Group("/admin").BindViews(); err != nil {
 				t.Fatal(err)
 			}

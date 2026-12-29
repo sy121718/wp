@@ -37,7 +37,7 @@ func TestWorkbenchPreviewDraft(t *testing.T) {
 		t.Fatalf("查询初始草稿失败: %v", err)
 	}
 
-	handle := workbenchhttp.New(workbenchservice.New(svc, nil, nil, nil, nil), svc, nil, nil, nil, nil)
+	handle := workbenchhttp.New(workbenchservice.New(svc, nil, nil, nil, nil, nil), svc, nil, nil, nil, nil)
 	router := web.New(nil)
 	view.InstallOnRouter(router)
 	pages := router.Scene("workbench").Page()
@@ -103,7 +103,7 @@ func TestWorkbenchPreviewDraftRejectsStaleVersion(t *testing.T) {
 		t.Fatalf("创建测试页面失败: %v", err)
 	}
 
-	handle := workbenchhttp.New(workbenchservice.New(svc, nil, nil, nil, nil), svc, nil, nil, nil, nil)
+	handle := workbenchhttp.New(workbenchservice.New(svc, nil, nil, nil, nil, nil), svc, nil, nil, nil, nil)
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	view.InstallOnRouter(router)

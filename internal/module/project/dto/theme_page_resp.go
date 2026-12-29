@@ -1,5 +1,7 @@
 package projectdto
 
+import "go_wp/pkg/utils"
+
 // ThemeCustomFontResp 是主题设置页自定义字体行。
 type ThemeCustomFontResp struct {
 	Family string
@@ -39,8 +41,10 @@ type ThemeSettingsPageResp struct {
 
 	ThemeSettingsJSON string `view:"ThemeSettings"`
 
-	Values    map[string]string
-	Workbench bool
+	Presets     []string
+	PresetsJSON string
+	Values      map[string]string
+	Workbench   bool
 
 	ContrastWarnings []ThemeContrastWarningResp
 
@@ -79,11 +83,13 @@ type MobileToolbarCustomItemResp struct {
 
 // ThemeRowResp 是主题管理页的主题行。
 type ThemeRowResp struct {
-	ID        string
-	ProjectID string
-	Name      string
-	CreatedAt string
-	UpdatedAt string
+	ID           string
+	ProjectID    string
+	Name         string
+	CreatedAt    utils.JSONTime
+	UpdatedAt    utils.JSONTime
+	Palette      []string
+	BindingCount int
 }
 
 // ThemeManagePageResp 是主题管理页的渲染数据。

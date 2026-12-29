@@ -26,7 +26,7 @@ func TestWorkbenchProductPicker(t *testing.T) {
 	support.SeedProjectRow(t, db, pid, "选品")
 	support.SeedProjectRow(t, db, other, "另一工程")
 	products := productservice.NewService(db, nqueryProjectStub{projectID: pid}, stubMasterDataChanges{}, nil)
-	svc := workbenchservice.New(nil, nil, nil, nil, products)
+	svc := workbenchservice.New(nil, nil, nil, nil, products, nil)
 	ctx := core.WithBuildProjectID(context.Background(), pid)
 	seedListProductsBulk(t, db, pid, 1, 60)
 	var ids []string

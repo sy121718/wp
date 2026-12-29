@@ -170,12 +170,19 @@ func (s *Service) buildThemePresetSettings(ctx context.Context, themeID, presetK
 	}
 	settings := map[string]any{}
 	if len(theme.Settings) > 0 {
-		_ = json.Unmarshal(theme.Settings, &settings)
+		if err := json.Unmarshal(theme.Settings, &settings); err != nil || settings == nil {
+			return nil, nil, ErrInvalidThemeSettings
+		}
 	}
 	if preset.Key == "reset" {
-		// 恢复默认：清空整个主题自定义路径（含按钮悬停、边框、排版、移动栏等），
-		// 只保留新的 schemaVersion 顶层版本标记。
-		settings = map[string]any{}
+		// 重置设计不解绑全局区块。
+		for key := range settings {
+			switch key {
+			case "headerTemplateId", "footerTemplateId", "slotTemplates":
+				continue
+			}
+			delete(settings, key)
+		}
 	} else {
 		for path, value := range preset.Values {
 			setThemePath(settings, path, value)

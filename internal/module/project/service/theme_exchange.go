@@ -38,16 +38,24 @@ func (s *Service) ImportTheme(ctx context.Context, id string, raw json.RawMessag
 	if err != nil {
 		return nil, ErrInvalidThemeSettings
 	}
-	normalized, err := json.Marshal(parsed)
-	if err != nil {
-		return nil, ErrInvalidThemeSettings
-	}
 	theme, err := s.GetTheme(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	if theme == nil {
 		return nil, ErrThemeNotFound
+	}
+	// 外部主题只携带样式，结构模板 ID 始终保留目标工程自己的绑定。
+	var bindings builder.StructureBindings
+	if len(theme.Settings) > 0 && json.Unmarshal(theme.Settings, &bindings) != nil {
+		return nil, ErrInvalidThemeSettings
+	}
+	normalized, err := json.Marshal(struct {
+		*builder.ThemeSettings
+		builder.StructureBindings
+	}{parsed, bindings})
+	if err != nil {
+		return nil, err
 	}
 	return s.UpdateTheme(ctx, &projectdto.ThemeUpdateReq{ID: id, Name: theme.Name, Settings: normalized})
 }

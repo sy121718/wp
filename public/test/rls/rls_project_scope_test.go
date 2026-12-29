@@ -31,9 +31,13 @@ func seedTheme(t *testing.T, db *gorm.DB, projectID, name, settingsJSON string) 
 	t.Helper()
 	id := uuid.NewString()
 	now := time.Now().UTC()
-	err := projectmodel.NewProjectModel(db).CreateTheme(context.Background(), &projectmodel.ThemeEntity{
-		ID: id, ProjectID: projectID, Name: name,
-		Settings: json.RawMessage(settingsJSON), CreatedAt: now, UpdatedAt: now,
+	model := projectmodel.NewProjectModel(db)
+	ctx := context.Background()
+	err := model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
+		return model.CreateThemeTx(ctx, tx, &projectmodel.ThemeEntity{
+			ID: id, ProjectID: projectID, Name: name,
+			Settings: json.RawMessage(settingsJSON), CreatedAt: now, UpdatedAt: now,
+		})
 	})
 	if err != nil {
 		t.Fatalf("写入主题失败: %v", err)

@@ -10,13 +10,14 @@ import (
 	json "go_wp/pkg/jsonx"
 )
 
-type siteProjects interface {
+// ThemeCatalog 提供主题管理及站点外观选择所需的工程和主题列表。
+type ThemeCatalog interface {
 	List(context.Context) ([]projectdto.ProjectResp, error)
 	ListThemes(context.Context, string) ([]projectdto.ThemeResp, error)
 }
 
 // 只在未指定工程时使用默认值。显式选择失效时，不能把操作带到另一工程。
-func siteProject(ctx context.Context, projects siteProjects, requested string) (*projectdto.SiteManagePageResp, error) {
+func siteProject(ctx context.Context, projects ThemeCatalog, requested string) (*projectdto.SiteManagePageResp, error) {
 	list, err := projects.List(ctx)
 	if err != nil {
 		return nil, err
@@ -34,7 +35,7 @@ func siteProject(ctx context.Context, projects siteProjects, requested string) (
 	return nil, projectenums.Err(projectenums.ErrInvalidParam)
 }
 
-func SiteCreation(ctx context.Context, projects siteProjects, requested string) (*projectdto.SiteManagePageResp, error) {
+func SiteCreation(ctx context.Context, projects ThemeCatalog, requested string) (*projectdto.SiteManagePageResp, error) {
 	data, err := siteProject(ctx, projects, requested)
 	if err != nil {
 		return nil, err
@@ -49,7 +50,7 @@ func SiteCreation(ctx context.Context, projects siteProjects, requested string) 
 	return data, nil
 }
 
-func (s *SiteService) SiteManagement(ctx context.Context, projects siteProjects, requested string) (*projectdto.SiteManagePageResp, error) {
+func (s *SiteService) SiteManagement(ctx context.Context, projects ThemeCatalog, requested string) (*projectdto.SiteManagePageResp, error) {
 	data, err := siteProject(ctx, projects, requested)
 	if err != nil || data.NoProjectEmpty {
 		return data, err
@@ -108,4 +109,24 @@ func (s *SiteService) CreateSiteForm(ctx context.Context, form *projectdto.SiteC
 		EnabledLangs: splitLangsCSV(form.EnabledLangs),
 	})
 	return cerr
+}
+
+// SiteThemeOptions 只为已核验的目标站点加载同工程的主题。
+func (s *SiteService) SiteThemeOptions(ctx context.Context, projects ThemeCatalog, q *projectdto.SiteQuery) (*projectdto.SiteThemeView, error) {
+	pid, id := strings.TrimSpace(q.ProjectID), strings.TrimSpace(q.SiteID)
+	if pid == "" || id == "" {
+		return nil, projectenums.Err(projectenums.ErrInvalidParam)
+	}
+	site, err := s.GetSite(ctx, pid, id)
+	if err != nil {
+		return nil, err
+	}
+	if site == nil || site.ProjectID != pid || site.ID != id {
+		return nil, projectenums.Err(projectenums.ErrInvalidParam)
+	}
+	themes, err := projects.ListThemes(ctx, pid)
+	if err != nil {
+		return nil, err
+	}
+	return &projectdto.SiteThemeView{Site: site, Themes: themes}, nil
 }

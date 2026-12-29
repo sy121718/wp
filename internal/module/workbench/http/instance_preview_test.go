@@ -26,7 +26,7 @@ func (r *instancePreviewRecorder) PreviewInstance(_ context.Context, req *presen
 
 func TestInstancePreviewUsesInstanceIdentityWithoutTemplateParameter(t *testing.T) {
 	recorder := &instancePreviewRecorder{}
-	h := New(workbenchservice.New(nil, nil, nil, nil, nil), nil, nil, nil, recorder, nil)
+	h := New(workbenchservice.New(nil, nil, nil, nil, nil, nil), nil, nil, nil, recorder, nil)
 	router := web.New(nil)
 	router.GET("/workbench/template/preview", h.TemplatePreview)
 	router.POST("/workbench/template/preview", h.TemplatePreviewDraft)

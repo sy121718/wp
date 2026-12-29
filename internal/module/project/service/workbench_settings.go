@@ -23,7 +23,7 @@ type workbenchSettingsReader interface {
 }
 
 // WorkbenchSettings 只把本次新设的密码哈希送回编辑器，不回显已保存的哈希。
-func WorkbenchSettings(ctx context.Context, projects workbenchSettingsReader, req projectdto.SettingsPanelReq) (*projectdto.SettingsPanelView, error) {
+func WorkbenchSettings(ctx context.Context, projects workbenchSettingsReader, sites projectcontract.SiteReader, req projectdto.SettingsPanelReq) (*projectdto.SettingsPanelView, error) {
 	view := settingsOf(req.Document)
 	if req.AccessPassword != "" {
 		if len(req.AccessPassword) > builder.MaxAccessPasswordBytes {
@@ -45,8 +45,22 @@ func WorkbenchSettings(ctx context.Context, projects workbenchSettingsReader, re
 		view.IsHeaderTemplate = true
 	case view.ProjectID != "" && entityType == "" && projects != nil:
 		var bindings builder.StructureBindings
-		// 页面关联工程主题。站点外观是独立快照，不从默认站点或首项推测页面主题。
-		if id := strings.TrimSpace(req.ThemeID); id != "" {
+		// 有站点的页面只从该站点副本取值，不从来源主题或默认站点推测。
+		if sid := strings.TrimSpace(req.SiteID); sid != "" {
+			if sites == nil {
+				return nil, projectenums.Err(projectenums.ErrInvalidParam)
+			}
+			site, err := sites.GetSite(ctx, view.ProjectID, sid)
+			if err != nil {
+				return nil, err
+			}
+			if site == nil || site.ID != sid || site.ProjectID != view.ProjectID {
+				return nil, projectenums.Err(projectenums.ErrInvalidParam)
+			}
+			if len(site.Appearance) > 0 && json.Unmarshal(site.Appearance, &bindings) != nil {
+				return nil, ErrInvalidThemeSettings
+			}
+		} else if id := strings.TrimSpace(req.ThemeID); id != "" {
 			theme, err := projects.GetTheme(ctx, id)
 			if err != nil {
 				return nil, err
@@ -112,8 +126,7 @@ type settingsPanelDocument struct {
 			SecondaryKeywords []string `json:"secondaryKeywords"`
 			Intent            string   `json:"intent"`
 		} `json:"seo"`
-		ThemeOverride map[string]any `json:"themeOverride"`
-		Access        struct {
+		Access struct {
 			Type         string `json:"type"`
 			PasswordHash string `json:"passwordHash"`
 		} `json:"access"`
@@ -157,7 +170,6 @@ func settingsOf(doc json.RawMessage) projectdto.SettingsViewResp {
 		AccessPasswordSet: strings.TrimSpace(parsed.Settings.Access.PasswordHash) != "",
 	}
 	applySettingsStructure(&resp, parsed.Settings.StructureOverride, parsed.Settings.HeaderBehavior)
-	resp.ThemeOverrides = flattenThemeValues(parsed.Settings.ThemeOverride)
 	return resp
 }
 

@@ -98,6 +98,7 @@ func newPageServiceWithTemplates(t *testing.T) (*gorm.DB, *pageservice.Service, 
 		t.Fatalf("清理默认主题失败: %v", err)
 	}
 	templates := contenttemplateservice.NewService(db, projects, nil)
+	projects.Link(projectservice.ProjectLinkDeps{TemplateExistence: templates})
 	pages := pageservice.NewService(db,
 		artifactservice.NewService(db),
 		pubservice.NewService(db),

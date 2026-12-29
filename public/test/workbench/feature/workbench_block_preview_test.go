@@ -94,7 +94,7 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 		c.Set("user_id", id)
 		c.Next()
 	})
-	svc := workbenchservice.New(pages, projects, blocks, noopContentTemplates{}, noopProducts{})
+	svc := workbenchservice.New(pages, projects, blocks, noopContentTemplates{}, noopProducts{}, nil)
 	handle := workbenchhttp.New(svc, pages, projects, noopCollections{}, noopPresentations{}, noopBlueprints{}, noopPresentations{})
 	group.POST("/workbench/block/preview",
 		mw.CasbinMiddlewareForPath("/api/block/update"), workbenchhttp.PreviewContext, handle.BlockPreviewDraft)

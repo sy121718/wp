@@ -87,12 +87,15 @@ func TestPageStructureSlotTemplateCrossProjectFailsPublish(t *testing.T) {
 		t.Fatalf("创建跨工程模板失败: %v", err)
 	}
 
-	bindThemeStructure(t, db, projectID, map[string]any{"headerTemplateId": foreign.ID})
+	projects.Link(projectservice.ProjectLinkDeps{TemplateExistence: tplSvc})
+	if _, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{ProjectID: projectID, Name: "跨工程主题", Settings: json.RawMessage(`{"headerTemplateId":"` + foreign.ID + `"}`)}); err == nil {
+		t.Fatal("跨工程绑定必须在主题创建时拒绝")
+	}
 	// 跨工程模板在写入事务内按工程作用域复核：本工程看不到它，页面创建必须拒绝，
 	// 而不是先落一份跨工程引用、等到发布才失败。
 	_, createErr := svc.Create(ctx, &pagedto.CreateReq{
 		ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none",
-		DraftPath: "/slot-cross-project", DraftDocument: json.RawMessage(pageDocument),
+		DraftPath: "/slot-cross-project", DraftDocument: json.RawMessage(`{"settings":{"layout":{"mode":"full"},"structureOverride":{"headerTemplateId":"` + foreign.ID + `"}},"root":[]}`),
 	})
 	if createErr == nil {
 		t.Fatal("绑定别的工程的结构模板时页面创建必须失败")

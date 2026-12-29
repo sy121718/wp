@@ -568,3 +568,75 @@ test('Group F (增强下拉同步): 键盘选择全局模板/圆角/动态菜单
         server.close();
     }
 });
+
+test('风格预设按路径回填，切换清理残留并保留区块，放弃还原设计和区块名称', async () => {
+    const css = fs.readFileSync(path.join(repoRoot, 'internal/templates/static/css/theme-preview.css'), 'utf8');
+    const html = pageHtml()
+        .replace('</head>', '<style>' + css + '</style></head>')
+        .replace('{"radius":"8px"}', '{"radius":"2px"}')
+        .replace('<div class="theme-preview-surface">', `
+            <span data-theme-slot="headerTemplateId"></span>
+            <div class="theme-preview-surface">`)
+        .replace('</section>', `
+            <div data-theme-widths hidden><button data-theme-width="phone">手机</button></div>
+            <div data-theme-nav hidden><button data-theme-jump="button.radius">组件样式</button></div>
+            </section>
+            <section data-theme-presets hidden>
+                <script type="application/json" id="theme-design-presets">[
+                    {"key":"tech","values":{"colors.primary":"#4f46e5","colors.background":"#0f172a","button.radius":"10px","motion.transitionDuration":"240ms","typography.heading.fontFamily":"Georgia, serif"}},
+                    {"key":"minimal","values":{"colors.primary":"#111827","colors.background":"#ffffff","button.radius":"6px"}}, {"key":"reset","values":{}}
+                ]</script>
+                <button data-theme-preset="tech"><span class="theme-preset-chips"></span>科技</button>
+                <button data-theme-preset="minimal">极简</button>
+                <button data-theme-preset="reset">恢复默认</button>
+            </section>`)
+        .replace('<div class="form-field"><label class="form-label" for="r">','<details><summary>按钮</summary><div class="form-field"><label class="form-label" for="r">')
+        .replace('<div class="form-field"><label class="form-label" for="header">', `
+            </details>
+            <select name="motion.duration" data-theme-path="motion.transitionDuration"><option value="">默认</option></select>
+            <input name="typography.heading.font" data-theme-path="typography.heading.fontFamily">
+            <div class="form-field"><label class="form-label" for="header">`);
+    const browser = await puppeteer.launch({ executablePath: chromePath, headless: true, args: ['--no-sandbox'] });
+    try {
+        const page = await browser.newPage();
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        await page.setContent(html);
+        const read = () => page.evaluate(() => {
+            const values = new FormData(document.querySelector('#theme-settings-form'));
+            return {
+                primary: values.get('colors.primary'), radius: values.get('button.radius'),
+                duration: values.get('motion.duration'), font: values.get('typography.heading.font'),
+                header: values.get('headerTemplateId'), headerText: document.querySelector('[data-theme-slot]').textContent,
+                accent: document.querySelector('[data-theme-preview-scope]').style.getPropertyValue('--tp-primary'),
+                active: document.querySelector('[data-theme-preset][aria-pressed=true]')?.dataset.themePreset,
+            };
+        });
+        const initial = await read();
+        assert.equal(initial.radius, '2px', '回显已保存但下拉未列出的档位');
+        await page.select('#header', 'h1');
+        await page.click('[data-theme-preset=tech]');
+        assert.deepEqual(await read(), {
+            primary: '#4f46e5', radius: '10px', duration: '240ms', font: 'Georgia, serif',
+            header: 'h1', headerText: '页头', accent: '#4f46e5', active: 'tech',
+        });
+        await page.click('[data-theme-preset=minimal]');
+        assert.deepEqual(await read(), {
+            primary: '#111827', radius: '6px', duration: '', font: '',
+            header: 'h1', headerText: '页头', accent: '#111827', active: 'minimal',
+        });
+        await page.click('[data-theme-width=phone]');
+        assert.equal(await page.$eval('[data-theme-preview-scope]', el => el.clientWidth <= 300), true);
+        await page.click('[data-theme-jump]');
+        assert.equal(await page.$eval('details', el => el.open && el.querySelector('summary') === document.activeElement), true);
+        await page.click('[data-theme-preset=reset]');
+        assert.deepEqual(await read(), {
+            primary: '', radius: '', duration: '', font: '', header: 'h1', headerText: '页头', accent: '', active: 'reset',
+        });
+        await page.click('[data-theme-discard]');
+        assert.deepEqual(await read(), initial);
+        assert.deepEqual(errors, []);
+    } finally {
+        await browser.close();
+    }
+});

@@ -12,7 +12,7 @@ type themeManageViewData struct {
 	Title             string
 	Projects          []themeViewProject
 	SelectedProjectID string `view:"SelectedProject"`
-	Themes            []themeRowView
+	Themes            []projectdto.ThemeRowResp
 
 	Err            facingMsgView
 	NoProjectEmpty bool
@@ -21,15 +21,6 @@ type themeManageViewData struct {
 type themeViewProject struct {
 	ID   string
 	Name string
-}
-
-type themeRowView struct {
-	ID        string
-	ProjectID string
-	Name      string
-	IsActive  bool
-	CreatedAt string
-	UpdatedAt string
 }
 
 // facingMsgView 对应 facing.Msg（Key / Fallback / Args / Named）。
@@ -79,9 +70,8 @@ func TestThemeManagePageRendersWithStructViewKeys(t *testing.T) {
 	view := &themeManageViewData{
 		Title: "主题管理", Projects: []themeViewProject{{ID: "p1", Name: "官网"}, {ID: "p2", Name: "商城"}},
 		SelectedProjectID: "p2",
-		Themes: []themeRowView{{
-			ID: "t-1", ProjectID: "p2", Name: "默认主题", IsActive: true,
-			CreatedAt: "2026-01-02 03:04", UpdatedAt: "2026-01-03 04:05",
+		Themes: []projectdto.ThemeRowResp{{
+			ID: "t-1", ProjectID: "p2", Name: "默认主题", Palette: []string{"#112233", "#ffeecc"}, BindingCount: 2,
 		}},
 		Err: facingMsgView{Key: "admin.theme.err.sample", Fallback: "示例失败", Args: []string{"x"}},
 	}
@@ -102,6 +92,7 @@ func TestThemeManagePageRendersWithStructViewKeys(t *testing.T) {
 		`<h1 class="topbar-title">主题管理</h1>`,
 		`class="data-table"`,
 		`<strong>默认主题</strong>`,
+		`fill="#112233"`, `fill="#ffeecc"`, `data-label="全局区块">2</td>`,
 		`href="/admin/themes/settings?id=t-1"`,
 		`<option value="p2" selected>商城</option>`,
 		`</html>`,
@@ -146,4 +137,31 @@ func sortedKeysOf(m map[string]any) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+func TestSiteThemeDrawerRendersTargetAndVersion(t *testing.T) {
+	view := &projectdto.SiteThemeView{
+		Site:   &projectdto.SiteResp{ID: "site-1", ProjectID: "p-1", Name: "春季站", ConfigVersion: 7},
+		Themes: []projectdto.ThemeResp{{ID: "theme-1", Name: "暗色"}},
+	}
+	for _, empty := range []bool{false, true} {
+		if empty {
+			view.Themes = nil
+		}
+		out, err := render(t, newAdminTestSet(), "admin/project/drawers/site_theme", themeRenderData(t, view))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if empty {
+			if strings.Contains(out, "<form") || !strings.Contains(out, "还没有主题") {
+				t.Fatal("无主题时不能提供写入口")
+			}
+			continue
+		}
+		for _, want := range []string{`action="/admin/sites/appearance"`, `name="projectId" value="p-1"`, `name="siteId" value="site-1"`, `name="expectedVersion" value="7"`, `name="themeId"`, `value="theme-1">暗色`, "春季站", "保留页面覆盖"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("站点主题抽屉缺少 %q", want)
+			}
+		}
+	}
 }

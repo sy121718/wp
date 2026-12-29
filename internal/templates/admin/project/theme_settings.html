@@ -1,10 +1,5 @@
 {* @route GET /admin/themes/settings *}
-{* admin/theme_settings.html — 单主题设置：Woodmart 级全量设计令牌面板
-   版式遵循 theme.css「后台页面骨架」段：标题与主行动进页头，正文零说明文字（说明进 .help）。 *}
-{* Jet 方言：range 用 range 关键字；方法调用圆括号；extends 相对本目录 *}
-{* 提交键名严格对齐 backend SaveThemeSettings 的点分约定：
-    colors.* / typography.{heading,body,link}.* / button.* / surface.* / motion.*
-    + 顶层 headerTemplateId / footerTemplateId / announcementTemplateId / popupTemplateId。全部值经 IsSafeCSSValue 白名单校验。 *}
+{* 主题库设置，表单与工作台共用字段，局部预览只读当前表单。 *}
 {{extends "../layout.html"}}
 {{import "../../workbench/theme_fields.html"}}
 {{block pageStyles()}}
@@ -89,20 +84,15 @@
 
 <div class="stack theme-settings-page">
     {{canUpdateTheme := canAccess("/api/theme/update", "POST")}}
-        {{canImportTheme := canAccess("/admin/themes/import", "POST")}}
+    {{canImportTheme := canAccess("/admin/themes/import", "POST")}}
     {{canCopyTheme := canAccess("/admin/themes/copy", "POST")}}
     <header class="page-head">
         <div class="page-actions">
             <a class="btn" href="{{ route("admin.project.themes", "project", .ProjectID) }}" t="themeBack">返回列表</a>
-            {* 页头主行动：本页 52 个字段、2.2 屏，保存按钮原先只落在表单底部
-               （实测 saveBtnTop=2.12 屏、滚 1.21 屏才够得着）—— 改一个颜色要先把页面拉到底。
-               用 form="theme-settings-form" 把页头这个按钮挂到下方表单上（HTML 不允许 form 嵌套，
-               而页头在 <form> 之外）：零 JS，点击即提交，csrf_token 与全部字段一并带上。
-               样板：system/roles.html 的行内删除按钮用 form="role-del-<id>" 关联表外表单。 *}
             <a x-can class="btn" :href='queryURL("/admin/themes/export", "id", .ThemeID)' t="thmExport">导出 JSON</a>
             {{if canUpdateTheme}}
             <button type="button" class="btn btn-ghost" data-theme-discard disabled t="themeDiscard">放弃未保存变更</button>
-            <button type="submit" class="btn btn-primary" form="theme-settings-form" t="themeSave">保存并应用到该主题页面</button>
+            <button type="submit" class="btn btn-primary" form="theme-settings-form" t="thmSaveDesign">保存主题</button>
             {{end}}
         </div>
     </header>
@@ -110,29 +100,82 @@
     <div x-if="len(.ContrastWarnings) > 0" class="stack" data-theme-contrast-warnings role="status" aria-live="polite">
         <p x-for="w in .ContrastWarnings" class="badge badge-warning">{{t("themeAAWarn", "可读性告警：对比度低于 WCAG AA")}} · {{w.Pair}} {{fixed(w.Ratio, 2)}}:1 &lt; {{fixed(w.Target, 1)}}:1</p>
     </div>
-    <section class="card card-body theme-preview-card" data-theme-preview-card t:aria-label="thmPrevAria|主题实时预览（仅作用于预览区）">
+    <div class="theme-studio">
+    <aside id="theme-live-preview" class="card card-body theme-preview-card" data-theme-preview-card t:aria-label="thmPrevAria|主题实时预览（仅作用于预览区）">
         <div class="theme-preview-head">
             <strong class="card-title" t="thmPrevTitle">实时预览</strong>
-            <span class="hint" t="thmPrevNote">仅作用于下方样例卡片，不影响后台外壳及其他站点</span>
-        </div>
-        <div class="theme-preview-stage" data-theme-preview-scope>
-            <div class="theme-preview-surface">
-                <h3 class="theme-preview-heading">{{.ThemeName}}</h3>
-                <p class="theme-preview-body">{{ t("thmPrevBody", "预览颜色、字号、圆角对按钮、输入框与卡片的影响。") }} <a class="theme-preview-link" href="#theme-settings-form" t="thmPrevLink">示例链接</a></p>
-                <div class="theme-preview-controls">
-                    <input type="text" class="form-input theme-preview-input" t:value="thmPrevField|示例输入框" readonly t:aria-label="thmPrevField|示例输入框">
-                    <button type="button" class="theme-preview-btn" t="themePreviewBtn">主按钮</button>
-                </div>
+            <div class="form-inline" role="group" t:aria-label="thmPreviewSize|预览宽度" data-theme-widths hidden>
+                <button type="button" class="btn btn-sm" aria-pressed="true" data-theme-width="auto" t="thmFullWidth">自适应</button>
+                <button type="button" class="btn btn-sm" aria-pressed="false" data-theme-width="phone" t="thmPhoneWidth">手机</button>
             </div>
         </div>
-    </section>
+        <div class="theme-preview-stage" data-theme-preview-scope>
+            <div class="theme-preview-slot theme-preview-bar">
+                <span t="thmPreviewAnn">公告条</span>
+                <span data-theme-slot="announcementTemplateId"></span>
+            </div>
+            <div class="theme-preview-slot">
+                <strong t="thmPreviewHdr">页眉</strong>
+                <span data-theme-slot="headerTemplateId"></span>
+            </div>
+            <div class="theme-preview-page">
+                <div class="theme-preview-hero">
+                    <div>
+                        <span class="theme-preview-caption" t="thmPageSample">页面示意</span>
+                        <h3 class="theme-preview-heading">{{.ThemeName}}</h3>
+                    </div>
+                    <div class="theme-preview-art" aria-hidden="true"></div>
+                </div>
+                <div class="theme-preview-surface">
+                    <p class="theme-preview-body">{{ t("thmPrevBody", "预览颜色、字号、圆角对按钮、输入框与卡片的影响。") }} <a class="theme-preview-link" href="#theme-settings-form" t="thmPrevLink">示例链接</a></p>
+                    <div class="theme-preview-controls">
+                        <input type="text" class="form-input theme-preview-input" t:value="thmPrevField|示例输入框" readonly t:aria-label="thmPrevField|示例输入框">
+                        <button type="button" class="theme-preview-btn" data-theme-jump="button.background" t="themePreviewBtn">主按钮</button>
+                    </div>
+                </div>
+            </div>
+            <div class="theme-preview-slot">
+                <strong t="thmPreviewFtr">页脚</strong>
+                <span data-theme-slot="footerTemplateId"></span>
+            </div>
+            <div class="theme-preview-slot">
+                <span t="thmPreviewPop">弹窗</span>
+                <span data-theme-slot="popupTemplateId"></span>
+            </div>
+        </div>
+        <div class="form-inline" role="group" t:aria-label="thmDesignNav|快速定位主题设置" data-theme-nav hidden>
+            <button type="button" class="btn btn-sm" data-theme-jump="colors.primary" t="thmPageLook">页面配色</button>
+            <button type="button" class="btn btn-sm" data-theme-jump="headerTemplateId" t="thmGlobalParts">全局区块</button>
+            <button type="button" class="btn btn-sm" data-theme-jump="button.background" t="thmComponents">组件样式</button>
+        </div>
+        <p class="hint" t="thmPrevScope">示意图按当前表单显示，区块仅展示绑定名称。页面和组件单独指定的样式优先。</p>
+    </aside>
 
-    <section class="card card-body">
+    <section class="card card-body theme-studio-fields">
+        <div class="theme-preview-head">
+            <p class="hint" t="thmSiteCopy">保存后，在站点管理中选择要应用主题的站点。已复制的外观不会自动更新，现有站点的移动菜单保持不变。</p>
+            <a x-can class="btn btn-sm" :href='queryURL("/admin/sites", "projectId", .ProjectID)' t="thmGoSites">前往站点管理</a>
+        </div>
         {* 完整 ThemeSettings JSON 供前端按点分键回显（11 色 + typography + button + surface + motion）。
            用 jsonScript 转义 < / > / & / U+2028 / U+2029，防止 script 块注入。 *}
         <script type="application/json" id="theme-settings-json">{{ .ThemeSettings | jsonScript }}</script>
         {{if canUpdateTheme}}
-        <form data-write data-dirty-guard method="post" :action='queryURL("/admin/themes/settings/save", "id", .ThemeID)' class="theme-form form-stack" id="theme-settings-form" :data-project-id=".ProjectID">
+        {{if .Presets}}
+        <section data-theme-presets hidden>
+            <h3 class="card-title" t="thmTryDesign">风格预设</h3>
+            <div class="theme-presets">
+                {{range _, p := .Presets}}
+                <button type="button" class="btn theme-preset" :data-theme-preset="p" aria-pressed="false">
+                    <span class="theme-preset-chips" aria-hidden="true"></span>
+                    {{yield presetLabel(key=p)}}
+                </button>
+                {{end}}
+            </div>
+            <p class="hint" t="thmTryHint">切换预设将替换预设涉及的配色、字体、按钮、卡片和动效设置，保留区块绑定。保存前可放弃修改。</p>
+            <script type="application/json" id="theme-design-presets">{{ .PresetsJSON | jsonScript }}</script>
+        </section>
+        {{end}}
+        <form data-write data-dirty-guard method="post" :action='queryURL("/admin/themes/settings/save", "id", .ThemeID)' class="theme-form form-stack" id="theme-settings-form" :data-project-id=".ProjectID" t:data-theme-reset="thmFieldReset|复位">
             <input x-csrf type="hidden">
             <input type="hidden" name="id" :value=".ThemeID">
             <div data-write-status role="alert" hidden></div>
@@ -174,6 +217,7 @@
             </div>
         </details>
     </section>
+    </div>
 </div>
 <script :src='assetURL("/static/js/ui/theme-settings.js")' defer></script>
 
@@ -259,6 +303,7 @@
                 </div>
             </details>
             <div x-if="canUpdateTheme" class="form-inline theme-actions">
-                <button type="submit" class="btn btn-primary" t="themeSave">保存并应用到该主题页面</button>
+                <a class="btn" href="#theme-live-preview" t="thmPrevTitle">实时预览</a>
+                <button type="submit" class="btn btn-primary" t="thmSaveDesign">保存主题</button>
             </div>
 {{end}}

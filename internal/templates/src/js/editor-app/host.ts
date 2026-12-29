@@ -568,48 +568,22 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       id: string;
       name: string;
     }> {
-      var struct = deps.currentDoc?.()?.settings.structure || {};
-      var theme = meta.themeSettings;
-      var themeStruct =
-        theme && typeof theme === "object"
-          ? (theme as Record<string, unknown>)
-          : {};
-      var themeSlots =
-        themeStruct.slotTemplates &&
-        typeof themeStruct.slotTemplates === "object"
-          ? (themeStruct.slotTemplates as Record<string, unknown>)
-          : {};
-      var slots = [
-        {
-          label: wbText('wbKindHeader', '页眉'),
-          id:
-            struct.headerTemplateId ||
-            (typeof themeStruct.headerTemplateId === "string"
-              ? themeStruct.headerTemplateId
-              : ""),
-        },
-        {
-          label: wbText('wbKindFooter', '页脚'),
-          id:
-            struct.footerTemplateId ||
-            (typeof themeStruct.footerTemplateId === "string"
-              ? themeStruct.footerTemplateId
-              : ""),
-        },
-        {
-          label: wbText('wbAnnouncement', '公告条'),
-          id:
-            (struct.slotTemplates && struct.slotTemplates.announcement) ||
-            (typeof themeSlots.announcement === "string"
-              ? themeSlots.announcement
-              : ""),
-        },
-        {
-          label: wbText('wbSitePopup', '全站弹窗'),
-          id:
-            (struct.slotTemplates && struct.slotTemplates.popup) ||
-            (typeof themeSlots.popup === "string" ? themeSlots.popup : ""),
-        },
+      const settings = deps.currentDoc?.()?.settings;
+      const structure = settings?.structure;
+      const override = settings?.structureOverride;
+      const theme = meta.themeSettings as Record<string, unknown> | undefined;
+      const slotsByName = theme?.slotTemplates as Record<string, unknown> | undefined;
+      // 与编译时的结构规则保持一致。显式跟随时忽略旧文档中的结构快照。
+      function resolve(value: string | undefined, legacy: string | undefined, inherited: unknown) {
+        const selected = override ? value?.trim() : legacy;
+        if (selected === 'none') return '';
+        return selected || (typeof inherited === 'string' ? inherited.trim() : '');
+      }
+      const slots = [
+        { label: wbText('wbKindHeader', '页眉'), id: resolve(override?.headerTemplateId, structure?.headerTemplateId, theme?.headerTemplateId) },
+        { label: wbText('wbKindFooter', '页脚'), id: resolve(override?.footerTemplateId, structure?.footerTemplateId, theme?.footerTemplateId) },
+        { label: wbText('wbAnnouncement', '公告条'), id: resolve(override?.announcementTemplateId, structure?.slotTemplates?.announcement, slotsByName?.announcement) },
+        { label: wbText('wbSitePopup', '全站弹窗'), id: resolve(override?.popupTemplateId, structure?.slotTemplates?.popup, slotsByName?.popup) },
       ];
       var out: Array<{ label: string; id: string; name: string }> = [];
       slots.forEach(function (s) {

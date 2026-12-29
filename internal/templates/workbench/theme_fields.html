@@ -22,7 +22,7 @@
     {{else}}
         <div class="form-field">
             <label class="form-label" for="tsf-{{name}}">{{label}}</label>
-            <input type="text" id="tsf-{{name}}" name="{{name}}" class="form-input" data-color-field
+            <input type="text" id="tsf-{{name}}" name="{{name}}" class="form-input" data-color-field :data-theme-path="path"
                    :value="values[path]" t:placeholder="themeColorHint|如 #3d444f；留空 = 内置默认" spellcheck="false">
         </div>
     {{end}}
@@ -37,7 +37,7 @@
 
 {{block themeControl(className="form-select") -}}
     id="tsf-{{name}}" class="{{classList(className, "form-select--compact", workbench && className == "form-select", "form-input--sm", workbench && className == "form-input")}}"
-    {{if workbench}}data-wb-theme-path="{{path}}"{{end}}
+    {{if workbench}}data-wb-theme-path="{{path}}"{{else}}data-theme-path="{{path}}"{{end}}
 {{- end}}
 
 {{block themeFont(name, path)}}
@@ -398,9 +398,10 @@
 {{end}}
 
 {{block themeOverrideColor(path, label)}}
-<div class="wb-field">
+<div class="wb-field wb-field-color wb-page-token" :data-page-color="path" :data-inherit=".Values[path]">
     <label for="wb-override-{{path}}">{{label}}</label>
-    <input type="text" id="wb-override-{{path}}" data-wb-setting="settings.themeOverride.{{path}}" :value='.Settings.ThemeOverrides[path] ?? ""' t:placeholder="wbThmOverridePh|留空跟随站点主题" spellcheck="false" class="form-input form-input--sm">
+    <div data-page-picker></div>
+    <button type="button" class="wb-btn wb-btn-sm wb-btn-ghost" data-page-reset t="wbTokenRevert">跟随站点</button>
 </div>
 {{end}}
 

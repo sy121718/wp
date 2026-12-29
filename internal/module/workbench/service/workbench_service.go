@@ -28,6 +28,7 @@ type Service struct {
 	slots            l10ncontract.SlotReader
 	pages            PagePreviewPort
 	projects         projectcontract.ProjectReader
+	sites            projectcontract.SiteReader
 	blocks           blockcontract.BlockService
 	contentTemplates contenttemplatecontract.ContentTemplateService
 	products         productcontract.ProductDataSource
@@ -64,9 +65,9 @@ func (s *Service) Link(d WorkbenchLinkDeps) {
 // 本模块没有自己的表，因此不接数据库句柄。
 func New(pages PagePreviewPort, projects projectcontract.ProjectReader,
 	blocks blockcontract.BlockService, contentTemplates contenttemplatecontract.ContentTemplateService,
-	products productcontract.ProductDataSource) *Service {
+	products productcontract.ProductDataSource, sites projectcontract.SiteReader) *Service {
 	return &Service{
-		pages: pages, projects: projects, blocks: blocks,
+		pages: pages, projects: projects, sites: sites, blocks: blocks,
 		contentTemplates: contentTemplates, products: products,
 	}
 }

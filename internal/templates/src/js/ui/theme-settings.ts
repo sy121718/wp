@@ -7,8 +7,7 @@
         if (rawForm) rawForm.setAttribute('data-theme-settings-ready', '1');
         var raw = document.getElementById('theme-settings-json');
         if (!raw) return;
-        var ts: Record<string, unknown> = {};
-        try { ts = JSON.parse(raw.textContent || '{}') || {}; } catch (e) { ts = {}; }
+        const ts: Record<string, unknown> = JSON.parse(raw.textContent || '{}') || {};
         // 沿点分路径取内嵌 JSON 值：colors.primary → ts.colors.primary
         function lookup(obj: unknown, path: string): string {
             var cur: any = obj;
@@ -25,19 +24,22 @@
         // 四个结构模板槽位：name 对应 headerTemplateId / footerTemplateId / announcementTemplateId / popupTemplateId。
         var templateSlots = ['headerTemplateId', 'footerTemplateId', 'announcementTemplateId', 'popupTemplateId'];
         var fields = form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input[name*="."], select[name*="."], select[name="headerTemplateId"], select[name="footerTemplateId"], select[name="announcementTemplateId"], select[name="popupTemplateId"]');
+        type ThemeControl = HTMLInputElement | HTMLSelectElement;
+        function controlPath(el: ThemeControl): string {
+            return el.getAttribute('data-theme-path') || el.getAttribute('name') || '';
+        }
+        function setField(el: ThemeControl, value: string): void {
+            if (el.tagName === 'SELECT' && !Array.from((el as HTMLSelectElement).options).some(item => item.value === value)) {
+                // 结构候选只能来自服务端。设计字段保留内置预设中未列出的档位，如 240ms、2px。
+                if (!isTokenControl(el) || !value) return;
+                el.appendChild(new Option(value, value));
+            }
+            el.value = value;
+        }
         for (var i = 0; i < fields.length; i++) {
             var el: HTMLInputElement | HTMLSelectElement = fields[i];
-            var key = el.getAttribute('name');
-            if (!key) continue;
-            var v = lookup(ts, key);
-            if (v !== '') {
-                if (el.tagName === 'SELECT') {
-                    var opt = (el as HTMLSelectElement).querySelector('option[value="' + v + '"]');
-                    if (opt) el.value = v;
-                } else {
-                    el.value = v;
-                }
-            }
+            const value = lookup(ts, controlPath(el));
+            if (value !== '') setField(el, value);
         }
         if (window.WBUI && window.WBUI.select && typeof window.WBUI.select.sync === 'function') {
             window.WBUI.select.sync(form);
@@ -185,31 +187,46 @@
         function safePreviewVal(v: string): string {
             var s = v.trim();
             if (!s) return '';
+            if (/^(?:rgb|hsl)a?\([0-9.,% /+-]+\)$/i.test(s) && CSS.supports('color', s)) return s;
             if (/[;{}<>()\\]|url\s*\(|expression/i.test(s)) return '';
             return s;
         }
 
         var PREVIEW_MAP: Record<string, string> = {
             'colors.primary': '--tp-primary',
+            'colors.secondary': '--tp-secondary',
+            'colors.accent': '--tp-accent',
             'colors.background': '--tp-bg',
             'colors.surface': '--tp-surface',
             'colors.text': '--tp-text',
             'colors.heading': '--tp-heading',
             'colors.border': '--tp-border',
-            'typography.heading.color': '--tp-heading',
+            'typography.heading.color': '--tp-heading-ink',
+            'typography.heading.spacing': '--tp-heading-gap',
+            'typography.heading.font': '--tp-heading-font',
             'typography.heading.size': '--tp-heading-size',
             'typography.heading.weight': '--tp-heading-weight',
-            'typography.body.color': '--tp-text',
+            'typography.body.color': '--tp-body-ink',
+            'typography.body.font': '--tp-body-font',
+            'typography.body.line': '--tp-body-line',
             'typography.body.size': '--tp-body-size',
             'typography.link.color': '--tp-link',
+            'typography.link.hover': '--tp-link-hover',
             'button.background': '--tp-btn-bg',
+            'button.hoverBg': '--tp-btn-hover',
+            'button.hoverColor': '--tp-btn-hover-ink',
+            'button.borderColor': '--tp-btn-border',
+            'button.borderWidth': '--tp-btn-width',
+            'button.borderStyle': '--tp-btn-style',
             'button.color': '--tp-btn-color',
             'button.radius': '--tp-btn-radius',
             'button.px': '--tp-btn-px',
             'button.py': '--tp-btn-py',
             'button.weight': '--tp-btn-weight',
             'surface.radius': '--tp-card-radius',
-            'surface.cardRadius': '--tp-card-radius'
+            'surface.borderWidth': '--tp-card-width',
+            'surface.borderColor': '--tp-card-border',
+            'motion.duration': '--tp-duration'
         };
 
         function syncFieldMeta(el: HTMLInputElement | HTMLSelectElement): void {
@@ -222,7 +239,6 @@
         }
 
         function syncPreviewAndDirty(): void {
-            var tokenFields = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement>(tokenSelector)).filter(isTokenControl);
             tokenFields.forEach(function (el) {
                 var name = el.getAttribute('name') || '';
                 if (!name) return;
@@ -234,6 +250,16 @@
                     else previewScope.style.removeProperty(prop);
                 }
             });
+            if (previewScope) {
+                for (const select of slotSelects) {
+                    const label = previewScope.querySelector<HTMLElement>('[data-theme-slot="' + select.name + '"]');
+                    if (label) label.textContent = select.selectedOptions[0]?.textContent || '';
+                }
+            }
+            for (const [btn, values] of presets) {
+                const active = presetFields.every(el => el.value === (values[controlPath(el)] || ''));
+                btn.setAttribute('aria-pressed', String(active));
+            }
             var dirty = snapshotForm() !== baselineSnap;
             if (discardBtn) discardBtn.disabled = !dirty;
             if (dirty) form.setAttribute('data-dirty', '1');
@@ -242,7 +268,8 @@
 
         function bindTokenReset(el: HTMLInputElement | HTMLSelectElement): void {
             var name = el.getAttribute('name') || '';
-            if (!name) return;
+            if (!name || form.tagName !== 'FORM') return;
+            if (el.tagName === 'SELECT' && !optionExists(el as HTMLSelectElement, '')) return;
             var wrap = el.closest<HTMLElement>('.form-field');
             if (!wrap) return;
             var lbl = wrap.querySelector('label.form-label');
@@ -251,8 +278,9 @@
                 reset.type = 'button';
                 reset.className = 'theme-field-reset';
                 reset.setAttribute('data-theme-field-reset', name);
-                reset.setAttribute('aria-label', '复位为继承：' + (lbl.textContent || name).trim());
-                reset.textContent = '× 复位';
+                const label = form.getAttribute('data-theme-reset') || '×';
+                reset.setAttribute('aria-label', label + ' ' + (lbl.textContent || name).trim());
+                reset.textContent = label;
                 reset.hidden = (el.value || '').trim() === '';
                 reset.addEventListener('click', function () {
                     el.value = '';
@@ -267,7 +295,68 @@
             }
         }
 
-        Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement>(tokenSelector)).filter(isTokenControl).forEach(bindTokenReset);
+        const tokenFields = Array.from(form.querySelectorAll<ThemeControl>(tokenSelector)).filter(isTokenControl);
+        tokenFields.forEach(bindTokenReset);
+        const presets = new Map<HTMLButtonElement, Record<string, string>>();
+        const presetPaths = new Set<string>();
+        const source = document.getElementById('theme-design-presets');
+        if (source && form.tagName === 'FORM') {
+            const valuesByKey = new Map<string, Record<string, string>>();
+            const defs: unknown = JSON.parse(source.textContent || '[]');
+            if (Array.isArray(defs)) for (const d of defs) {
+                if (!d || typeof d.key !== 'string' || !d.values || typeof d.values !== 'object' ||
+                    !Object.values(d.values).every(v => typeof v === 'string')) continue;
+                valuesByKey.set(d.key, d.values);
+                Object.keys(d.values).forEach(key => presetPaths.add(key));
+            }
+            const panel = source.closest<HTMLElement>('[data-theme-presets]');
+            panel?.querySelectorAll<HTMLButtonElement>('[data-theme-preset]').forEach(btn => {
+                const values = valuesByKey.get(btn.dataset.themePreset || '');
+                if (!values) { btn.disabled = true; return; }
+                presets.set(btn, values);
+                const chips = btn.querySelector('.theme-preset-chips');
+                for (const key of ['colors.background', 'colors.primary', 'colors.secondary', 'colors.accent']) {
+                    const color = values[key];
+                    if (!color || !chips) continue;
+                    const chip = document.createElement('span');
+                    chip.style.backgroundColor = safePreviewVal(color);
+                    chips.appendChild(chip);
+                }
+                btn.addEventListener('click', () => {
+                    for (const el of presetFields) setField(el, values[controlPath(el)] || '');
+                    syncThemeWidgets();
+                });
+            });
+            if (panel && presets.size) panel.hidden = false;
+        }
+        // 旧配色可能同时指定排版文字色，会盖住新预设的标题和正文色。
+        for (const key of ['typography.heading.color', 'typography.body.color', 'typography.link.color',
+            'typography.link.hoverColor', 'surface.borderColor', 'button.hoverColor']) presetPaths.add(key);
+        const presetFields = tokenFields.filter(el => presetPaths.has(controlPath(el)));
+
+        function syncThemeWidgets(): void {
+            tokenFields.forEach(el => {
+                if (el.hasAttribute('data-color-field')) el.dispatchEvent(new Event('input'));
+            });
+            window.WBUI?.select?.sync?.(form);
+            notifyStructureChanged();
+        }
+
+        const card = previewScope?.closest('[data-theme-preview-card]');
+        card?.querySelectorAll<HTMLElement>('[data-theme-widths], [data-theme-nav]').forEach(group => { group.hidden = false; });
+        const widths = card?.querySelectorAll<HTMLButtonElement>('[data-theme-width]');
+        widths?.forEach(btn => btn.addEventListener('click', () => {
+            if (previewScope) previewScope.dataset.width = btn.dataset.themeWidth;
+            widths.forEach(item => item.setAttribute('aria-pressed', String(item === btn)));
+        }));
+        card?.querySelectorAll<HTMLButtonElement>('[data-theme-jump]').forEach(btn => btn.addEventListener('click', () => {
+            const field = Array.from(fields).find(el => el.name === btn.dataset.themeJump);
+            const group = field?.closest('details');
+            if (!group) return;
+            group.open = true;
+            group.querySelector('summary')?.focus({ preventScroll: true });
+            group.scrollIntoView({ block: 'start' });
+        }));
 
         form.addEventListener('input', syncPreviewAndDirty);
         form.addEventListener('change', syncPreviewAndDirty);
@@ -409,10 +498,7 @@
                     if (m) window.WBUI.scan(m);
                     if (f) window.WBUI.scan(f);
                 }
-                if (window.WBUI && window.WBUI.select && typeof window.WBUI.select.sync === 'function') {
-                    window.WBUI.select.sync(form);
-                }
-                notifyStructureChanged();
+                syncThemeWidgets();
             });
         }
 

@@ -102,7 +102,12 @@ func (s *Service) CreateTheme(ctx context.Context, req *projectdto.ThemeCreateRe
 		ID: uuid.NewString(), ProjectID: req.ProjectID, Name: name,
 		Settings: settings, CreatedAt: now, UpdatedAt: now,
 	}
-	if err = s.model.CreateTheme(ctx, entity); err != nil {
+	if err = s.model.TransactionScoped(ctx, entity.ProjectID, func(tx *gorm.DB) error {
+		if err := checkThemeRefsTx(ctx, tx, s.templateCheck, entity.ProjectID, settings); err != nil {
+			return err
+		}
+		return s.model.CreateThemeTx(ctx, tx, entity)
+	}); err != nil {
 		return nil, err
 	}
 	res = toThemeRespPtr(entity)
@@ -144,7 +149,7 @@ func (s *Service) UpdateTheme(ctx context.Context, req *projectdto.ThemeUpdateRe
 		settings = normalized
 	}
 	if err = s.model.TransactionScoped(ctx, entity.ProjectID, func(tx *gorm.DB) error {
-		if lerr := s.lockAndCheckThemeRefsTx(ctx, tx, entity.ProjectID, settings); lerr != nil {
+		if lerr := checkThemeRefsTx(ctx, tx, s.templateCheck, entity.ProjectID, settings); lerr != nil {
 			return lerr
 		}
 		if _, lerr := s.model.LockThemeTx(ctx, tx, entity.ProjectID, entity.ID); lerr != nil {

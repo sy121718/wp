@@ -1,0 +1,18 @@
+{* @route GET /admin/sites/appearance *}
+{{if len(.Themes) > 0}}
+<form x-drawer id="site-theme-form" method="post" action="/admin/sites/appearance" reload close="[data-drawer]"
+      t:saveLabel="siteThemeApply|应用到此站点" t:cancelLabel="uiActionCancel|取消">
+    <input type="hidden" name="projectId" :value=".Site.ProjectID">
+    <input type="hidden" name="siteId" :value=".Site.ID">
+    <input type="hidden" name="expectedVersion" :value=".Site.ConfigVersion">
+    <p><strong>{{.Site.Name}}</strong> · v{{.Site.ConfigVersion}}</p>
+    <select x-field id="site-theme-choice" name="themeId" class="form-select" required t:label="siteThemePick|更换主题">
+        <option value="" t="siteThemeNone">请选择要复制的主题</option>
+        <option x-for="theme in .Themes" :value="theme.ID">{{theme.Name}}</option>
+    </select>
+    <p class="form-hint" t="siteThemeScope">将替换本站配色、排版、组件默认样式和全局区块绑定。保留页面覆盖与组件自定义样式，不复制移动菜单。已发布页面需重建后才能看到变化。</p>
+</form>
+{{else}}
+<div class="empty-state" role="status"><p t="thmEmptyTitle">还没有主题</p></div>
+{{end}}
+<a x-can class="btn btn-ghost" target="_blank" rel="noopener" :href='queryURL("/admin/themes", "project", .Site.ProjectID)' t="themeHeading">主题管理</a>

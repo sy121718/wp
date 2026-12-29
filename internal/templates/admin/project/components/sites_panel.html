@@ -6,7 +6,7 @@
 {* @route POST /admin/sites/domains/bind *}
 {* @route POST /admin/sites/domains/verify *}
 {* @route POST /admin/sites/domains/unbind *}
-{* @route POST /admin/sites/appearance *}
+{{canApplyTheme := canAccess("/api/sites/appearance", "POST") && canAccess("/api/theme/list", "GET") && canAccess("/api/sites/{id}", "GET")}}
 {{canGetSite := canAccess("/api/sites/{id}", "GET")}}
 {{canActivateSite := canAccess("/admin/sites/activate", "POST")}}
 {{canDisableSite := canAccess("/admin/sites/disable", "POST")}}
@@ -99,6 +99,10 @@
                             <td t:data-label="sitesColVer|版本" class="text-mute tabular-nums">v{{s.ConfigVersion}}</td>
                             <td x-row-actions>
                                     <div class="sites-row-actions">
+                                        <button x-if="canApplyTheme" x-drawer-trigger class="btn btn-sm btn-ghost"
+                                                :src='queryURL("/admin/sites/appearance", "projectId", s.ProjectID, "siteId", s.ID)'
+                                                :title='t("siteThemeOf", "站点主题 · {name}", map("name", s.Name))'
+                                                t="siteThemePick">更换主题</button>
                                         <button x-drawer-trigger class="btn btn-sm btn-ghost"
                                                 :src='queryURL("/admin/sites/edit", "projectId", s.ProjectID, "siteId", s.ID)'
                                                 :title='t("siteEditNamed", "编辑站点：{name}", map("name", s.Name))'

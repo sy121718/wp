@@ -64,7 +64,7 @@ func (inspectorProjectFailure) DefaultLocale(context.Context, string) (string, e
 }
 
 func TestInspectorHandleInternalErrorExitsAreControlled(t *testing.T) {
-	handle := &Handle{svc: workbenchservice.New(nil, inspectorProjectFailure{}, nil, nil, nil)}
+	handle := &Handle{svc: workbenchservice.New(nil, inspectorProjectFailure{}, nil, nil, nil, nil)}
 	router := web.New(nil)
 	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../templates", true))

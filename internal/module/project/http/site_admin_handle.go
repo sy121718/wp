@@ -182,16 +182,21 @@ func (h *siteAdminHandle) UnbindDomain(c *web.Ctx) (any, error) {
 	return h.sites.SiteManagement(c.Context(), h.projects, form.ProjectID)
 }
 
-func (h *siteAdminHandle) ApplyAppearance(c *web.Ctx) (any, error) {
-	form, err := binding.Form[projectdto.SiteActionForm](c)
+func (h *siteAdminHandle) SiteThemeDrawer(c *web.Ctx) (any, error) {
+	q, err := binding.Query[projectdto.SiteQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	if _, aerr := h.sites.ApplyAppearance(c.Context(), &projectdto.SiteAppearanceApplyReq{
-		ProjectID: strings.TrimSpace(form.ProjectID), SiteID: strings.TrimSpace(form.SiteID),
-		ThemeID: strings.TrimSpace(form.ThemeID),
-	}); aerr != nil {
-		return nil, aerr
+	return h.sites.SiteThemeOptions(c.Context(), h.projects, q)
+}
+
+func (h *siteAdminHandle) ApplyAppearance(c *web.Ctx) error {
+	form, err := binding.Form[projectdto.SiteThemeForm](c)
+	if err != nil {
+		return err
 	}
-	return h.sites.SiteManagement(c.Context(), h.projects, form.ProjectID)
+	_, err = h.sites.ApplyAppearance(c.Context(), &projectdto.SiteAppearanceApplyReq{
+		ProjectID: form.ProjectID, SiteID: form.SiteID, ThemeID: form.ThemeID, ExpectedVersion: form.ExpectedVersion,
+	})
+	return err
 }

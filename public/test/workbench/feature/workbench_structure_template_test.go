@@ -76,7 +76,7 @@ func newWorkbenchTemplateEnv(t *testing.T) *workbenchTemplateEnv {
 	pages := pageservice.NewService(db, nil, nil, projects, blocks, nil, nil, nil)
 
 	previewPort := &workbenchRecorderPreviewPort{}
-	h := workbenchhttp.New(workbenchservice.New(pages, projects, blocks, templatesSvc, nil), pages, projects, nil, previewPort, nil)
+	h := workbenchhttp.New(workbenchservice.New(pages, projects, blocks, templatesSvc, nil, nil), pages, projects, nil, previewPort, nil)
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))

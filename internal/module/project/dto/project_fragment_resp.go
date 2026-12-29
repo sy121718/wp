@@ -15,6 +15,7 @@ type LocaleRowsView struct {
 }
 
 type GlobalPanelView struct {
+	SiteID    string
 	ThemeID   string
 	ProjectID string
 	Values    map[string]string

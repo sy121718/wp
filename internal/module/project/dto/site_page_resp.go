@@ -9,3 +9,8 @@ type SiteManagePageResp struct {
 	NoProjectEmpty                                         bool
 	CanActivate, CanDisable, CanSetDefault, CanDeleteDraft bool
 }
+
+type SiteThemeView struct {
+	Site   *SiteResp
+	Themes []ThemeResp
+}

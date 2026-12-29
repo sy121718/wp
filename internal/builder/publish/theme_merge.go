@@ -7,7 +7,6 @@ import (
 
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/components/layoutslot"
-	"go_wp/pkg/logger"
 )
 
 // MergeAppearanceIntoDocument 将站点独立外观配置（sites.appearance）与文档显式覆盖合并，不读取主题库原件。
@@ -20,17 +19,9 @@ func MergeAppearanceIntoDocument(doc, appearance json.RawMessage) (json.RawMessa
 	if oerr != nil {
 		return nil, oerr
 	}
-	if len(appearance) == 0 || string(appearance) == "null" {
-		return mergeThemeAbsent(doc, pageStructure, override)
-	}
-	var appSettings struct {
-		HeaderTemplate string            `json:"headerTemplateId"`
-		FooterTemplate string            `json:"footerTemplateId"`
-		SlotTemplates  map[string]string `json:"slotTemplates"`
-	}
-	if err := json.Unmarshal(appearance, &appSettings); err != nil {
-		logger.Scene("build").With("err", err).Warn("站点外观配置解析失败")
-		return mergeThemeAbsent(doc, pageStructure, override)
+	var appSettings builder.StructureBindings
+	if len(appearance) > 0 && json.Unmarshal(appearance, &appSettings) != nil {
+		return nil, fmt.Errorf("站点外观配置解析失败")
 	}
 	themeSnapshot := json.RawMessage(`{}`)
 	if merged := builder.MergeThemeRawJSON(appearance, themeOverrideOf(doc)); len(merged) > 0 {
@@ -40,12 +31,11 @@ func MergeAppearanceIntoDocument(doc, appearance json.RawMessage) (json.RawMessa
 	if doc, err = mergeSettingsKey(doc, "theme", themeSnapshot); err != nil {
 		return nil, err
 	}
-	merged := MergeStructureWithOverride(pageStructure, builder.StructureBindings{
-		HeaderTemplateID: appSettings.HeaderTemplate,
-		FooterTemplateID: appSettings.FooterTemplate,
-		SlotTemplates:    appSettings.SlotTemplates,
-	}, override)
-	structureJSON, _ := json.Marshal(structureFields(merged))
+	merged := MergeStructureWithOverride(pageStructure, appSettings, override)
+	structureJSON, err := json.Marshal(structureFields(merged))
+	if err != nil {
+		return nil, err
+	}
 	return mergeSettingsKey(doc, "structure", structureJSON)
 }
 
@@ -132,16 +122,6 @@ func structureFields(b builder.StructureBindings) map[string]any {
 		fields["slotTemplates"] = b.SlotTemplates
 	}
 	return fields
-}
-
-func mergeThemeAbsent(doc json.RawMessage, pageStructure builder.StructureBindings, override *builder.StructureOverride) (json.RawMessage, error) {
-	var err error
-	if doc, err = mergeSettingsKey(doc, "theme", json.RawMessage(`{}`)); err != nil {
-		return nil, err
-	}
-	eff := MergeStructureWithOverride(pageStructure, builder.StructureBindings{}, override)
-	structureJSON, _ := json.Marshal(structureFields(eff))
-	return mergeSettingsKey(doc, "structure", structureJSON)
 }
 
 func ParseStructureOverride(docJSON []byte) (*builder.StructureOverride, error) {

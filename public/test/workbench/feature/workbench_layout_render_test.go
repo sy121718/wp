@@ -85,14 +85,7 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 	if err != nil {
 		t.Fatalf("创建测试页面失败：%v", err)
 	}
-	var themeSettings json.RawMessage
-	if page.ThemeID != "" {
-		theme, err := projects.GetTheme(ctx, page.ThemeID)
-		if err != nil {
-			t.Fatalf("读取夹具主题失败：%v", err)
-		}
-		themeSettings = theme.Settings
-	}
+	themeSettings := site.Appearance
 	blocks := blockservice.NewService(db, projects, nil)
 	block, err := blocks.Create(ctx, &blockcontract.CreateReq{
 		ProjectID: project.ID, Name: "布局回归块", Document: json.RawMessage(layoutPageDoc),
@@ -113,7 +106,7 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 		t.Fatalf("创建测试模板失败：%v", err)
 	}
 	instanceID := "11111111-2222-3333-4444-555555555555"
-	h := workbenchhttp.New(workbenchservice.New(pages, projects, blocks, templatesSvc, nil), pages, projects, nil, nil, nil, stubPresentationInstances{inst: &presentationcontract.InstanceResp{
+	h := workbenchhttp.New(workbenchservice.New(pages, projects, blocks, templatesSvc, nil, sites), pages, projects, nil, nil, nil, stubPresentationInstances{inst: &presentationcontract.InstanceResp{
 		ID: instanceID, ProjectID: project.ID, EntityType: "product", EntityID: "p-1",
 		RenderMode: presentationcontract.RenderModeDocument, Document: json.RawMessage(layoutPageDoc),
 	}})

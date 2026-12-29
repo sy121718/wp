@@ -1798,3 +1798,12 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-page-motion-progress { padding: 4px; border-inline-start: 3px solid var(--sky-c-primary); overflow-wrap: anywhere; }
 [data-motion-player] > input[type=range] { width: 100%; margin-inline: 0; }
 .wb-mt-row .wb-play-motion { width: auto; }
+
+/* 主题入口和单页调色面板。窄屏保留可访问的调色板按钮。 */
+.wb-theme-entry { flex: none; }
+@media (max-width: 1399px) { .wb-theme-entry > span:last-child { display: none; } }
+.wb-page-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 12px; }
+.wb-page-token { grid-template-columns: minmax(52px, auto) minmax(0, 1fr) auto; gap: 6px; }
+.wb-page-token .wb-color-text { min-width: 0; }
+.wb-page-token [data-page-reset]:disabled { color: var(--sky-c-text-mute); opacity: .75; }
+.wb-page-token [data-page-reset]:enabled { color: var(--sky-c-primary); }

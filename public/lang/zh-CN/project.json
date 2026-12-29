@@ -975,6 +975,36 @@
       "category": "ui"
     },
     {
+      "key": "siteThemeApply",
+      "value": "应用到此站点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "siteThemeNone",
+      "value": "请选择要复制的主题",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "siteThemeOf",
+      "value": "站点主题 · {name}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "siteThemePick",
+      "value": "更换主题",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "siteThemeScope",
+      "value": "将替换本站配色、排版、组件默认样式和全局区块绑定。保留页面覆盖与组件自定义样式，不复制移动菜单。已发布页面需重建后才能看到变化。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "sitesAddBtn",
       "value": "创建站点",
       "scope": "admin_ui",
@@ -1442,7 +1472,7 @@
     },
     {
       "key": "themeOkSaved",
-      "value": "主题设置已保存，该主题下页面已标记待重建 —— 重新构建后新样式才会出现在访问面。",
+      "value": "主题已保存。已应用的站点保留独立副本，可在站点管理中重新应用。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1466,7 +1496,7 @@
     },
     {
       "key": "themeSave",
-      "value": "保存并应用到该主题页面",
+      "value": "保存主题",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1673,6 +1703,12 @@
       "remark": "admin.theme_settings.label.colors"
     },
     {
+      "key": "thmComponents",
+      "value": "组件样式",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "thmCopy",
       "value": "从其他工程复制主题",
       "scope": "admin_ui",
@@ -1745,6 +1781,12 @@
       "remark": "admin/project/theme.html: 删除主题确认说明"
     },
     {
+      "key": "thmDesignNav",
+      "value": "快速定位主题设置",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "thmEasing",
       "value": "缓动",
       "scope": "admin_ui",
@@ -1783,6 +1825,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmFieldReset",
+      "value": "复位",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "thmFontAdd",
@@ -1921,12 +1969,30 @@
       "remark": "W4 theme panel"
     },
     {
+      "key": "thmFullWidth",
+      "value": "自适应",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "thmGlobalParts",
+      "value": "全局区块",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "thmGlobalRadius",
       "value": "全局圆角",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.globalRadius"
+    },
+    {
+      "key": "thmGoSites",
+      "value": "前往站点管理",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "thmHeadSpacing",
@@ -2772,12 +2838,30 @@
       "remark": "admin.theme_settings.label.paddingY"
     },
     {
+      "key": "thmPageLook",
+      "value": "页面配色",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "thmPageSample",
+      "value": "页面示意",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "thmPgBackground",
       "value": "页面背景",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.pageBackground"
+    },
+    {
+      "key": "thmPhoneWidth",
+      "value": "手机",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "thmPrA11y",
@@ -2900,12 +2984,48 @@
       "remark": "admin/theme_settings.html"
     },
     {
+      "key": "thmPrevScope",
+      "value": "示意图按当前表单显示，区块仅展示绑定名称。页面和组件单独指定的样式优先。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "thmPrevTitle",
       "value": "实时预览",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/theme_settings.html"
+    },
+    {
+      "key": "thmPreviewAnn",
+      "value": "公告条",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "thmPreviewFtr",
+      "value": "页脚",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "thmPreviewHdr",
+      "value": "页眉",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "thmPreviewPop",
+      "value": "弹窗",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "thmPreviewSize",
+      "value": "预览宽度",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "thmPrimaryColor",
@@ -2924,12 +3044,30 @@
       "remark": "admin.theme_settings.label.radius"
     },
     {
+      "key": "thmSaveDesign",
+      "value": "保存主题",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "thmShadow",
       "value": "阴影",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.shadow"
+    },
+    {
+      "key": "thmSiteCopy",
+      "value": "保存后，在站点管理中选择要应用主题的站点。已复制的外观不会自动更新，现有站点的移动菜单保持不变。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "thmSiteScope",
+      "value": "主题保存设计和全局区块绑定。应用到站点后，页面可以单独覆盖样式或替换区块。",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "thmSuccessColor",
@@ -2962,6 +3100,18 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.transitionDuration"
+    },
+    {
+      "key": "thmTryDesign",
+      "value": "风格预设",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "thmTryHint",
+      "value": "切换预设将替换预设涉及的配色、字体、按钮、卡片和动效设置，保留区块绑定。保存前可放弃修改。",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "thmUnderline",
@@ -3074,6 +3224,18 @@
       "httpCode": 200,
       "category": "project",
       "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "wbBlockColors",
+      "value": "引用区块内的组件沿用本页配色。组件单独指定的样式优先，清空自定义值可恢复继承。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbEditSlots",
+      "value": "设置页眉、页脚、公告和弹窗",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbHdrGrp",
@@ -3260,6 +3422,30 @@
       "remark": "internal/templates/workbench/settings_panel.html"
     },
     {
+      "key": "wbPaletteEdit",
+      "value": "调整本页配色",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPaletteHelp",
+      "value": "留空的颜色跟随本站外观。修改随页面草稿保存，不影响其他页面。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPaletteReset",
+      "value": "全部跟随站点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbSharedStyle",
+      "value": "复用内容按所在页面的主题显示。在这里指定组件样式，会影响所有引用它的页面。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbStructGrp",
       "value": "站点外壳与页眉（本页覆写）",
       "scope": "admin_ui",
@@ -3274,6 +3460,18 @@
       "httpCode": 200,
       "category": "project",
       "remark": "theme-preset"
+    },
+    {
+      "key": "wbThemeTab",
+      "value": "主题",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbTokenRevert",
+      "value": "跟随站点",
+      "scope": "admin_ui",
+      "category": "ui"
     }
   ]
 }

@@ -15,8 +15,6 @@ type SettingsViewResp struct {
 	SecondaryKeywords string
 	Intent            string
 
-	ThemeOverrides map[string]string
-
 	AccessType string
 
 	AccessPasswordSet bool

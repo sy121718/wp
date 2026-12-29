@@ -39,6 +39,52 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
         args: ['--no-sandbox', '--disable-gpu'],
     });
     try {
+        await t.test('站点页面改色只写草稿，切换预设、重新打开和恢复继承不改主题副本', async () => {
+            const page = await open(browser, 375);
+            await page.evaluate(() => {
+                const wb = window.__wb;
+                wb.meta.siteId = 'site-1';
+                wb.doc.settings.themeOverride = { colors: { text: '#333555' }, button: { radius: '8px' } };
+                wb.renderGlobalPanel();
+            });
+            const selector = '[data-page-color="colors.primary"]';
+            await page.waitForSelector(selector + ' .wb-color-text', {timeout: 6000});
+            assert.equal(await page.$eval(selector + ' .wb-color-text', el => el.placeholder), '#111111');
+            assert.equal(await page.$('#wb-global-save'), null);
+            await page.click('[data-page-preset="organic"]');
+            assert.equal(await page.evaluate(() => window.__wb.doc.settings.themeOverride.colors.primary), '#2f855a');
+            assert.equal(await page.evaluate(() => window.__snapshots), 1);
+            const button = () => page.evaluate(() => window.__wb.doc.settings.themeOverride.button);
+            assert.equal((await button()).hoverBackground, '#276749');
+            await page.click('[data-page-preset="minimal"]');
+            assert.equal((await button()).hoverBackground, '');
+            assert.equal((await button()).background, '#111827');
+            await page.click(selector + ' [data-page-reset]');
+            assert.equal(await page.evaluate(() => window.__wb.doc.settings.themeOverride.colors.primary), '');
+            await page.$eval(selector + ' .wb-color-text', input => {
+                input.value = '#214365';
+                input.dispatchEvent(new Event('change', {bubbles:true}));
+            });
+            await page.evaluate(() => {
+                document.querySelector('#wb-global-content').replaceChildren();
+                window.__wb.renderGlobalPanel();
+            });
+            await page.waitForSelector(selector + ' .wb-color-text', {timeout: 6000});
+            assert.equal(await page.$eval(selector + ' .wb-color-text', el => el.value), '#214365');
+            await page.click('[data-page-preset="reset"]');
+            const state = await page.evaluate(() => ({
+                colors: window.__wb.doc.settings.themeOverride.colors,
+                radius: window.__wb.doc.settings.themeOverride.button.radius,
+                base: window.__wb.meta.themeSettings.colors.primary
+            }));
+            assert.ok(Object.values(state.colors).every(value => !value));
+            assert.equal((await button()).background, '');
+            assert.equal(state.radius, '8px');
+            assert.equal(state.base, '#111111');
+            assert.ok(page.sent.every(req => req.path === '/workbench/global'));
+            assert.deepEqual(page.errors, []);
+            await page.close();
+        });
         await t.test('全局面板自带可提交控件', async () => {
             const page = await open(browser);
             await page.evaluate(() => window.__wb.renderGlobalPanel());
