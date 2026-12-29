@@ -122,10 +122,8 @@ func (h *themeAdminHandle) ImportTheme(c *web.Ctx) error {
 	if strings.TrimSpace(form.ID) == "" || !json.Valid(raw) {
 		return projectenums.Err(projectenums.MsgThemeSettingsInvalid)
 	}
-	if _, err := h.projects.ImportTheme(c.Context(), form.ID, raw); err != nil {
-		return err
-	}
-	return nil
+	_, err = h.projects.ImportTheme(c.Context(), form.ID, raw)
+	return err
 }
 
 func (h *themeAdminHandle) CopyTheme(c *web.Ctx) error {
