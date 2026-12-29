@@ -462,7 +462,7 @@ func newTaxonomyPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	engine.GET("/admin/product-brands/new", handle.ProductBrandNewPage).Name("admin.product.brandsNew")
 
 	engine.GET("/admin/product-brands", handle.ProductBrandsPage).Name("admin.product.brands")
-	engine.GET("/admin/products", handle.ProductsPage)
+	engine.GET("/admin/products", handle.ProductsPage).Name("admin.product.index")
 
 	engine.GET("/admin/products/detail", handle.ProductDetailPage)
 	engine.GET("/admin/products/edit", handle.ProductEditPage)

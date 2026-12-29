@@ -17,6 +17,7 @@ type ProductNewPageReq struct {
 }
 
 type ProductListPageReq struct {
+	Sort        string   `form:"sort" binding:"omitempty,oneof=priceAsc priceDesc"`
 	ProjectID   string   `form:"project"`
 	Keyword     string   `form:"keyword"`
 	Statuses    []string `form:"status"`

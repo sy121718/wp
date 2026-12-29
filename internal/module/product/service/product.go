@@ -472,6 +472,7 @@ func productListFilterOf(req *productdto.ListReq) productmodel.ProductListFilter
 		return productmodel.ProductListFilter{}
 	}
 	return productmodel.ProductListFilter{
+		Order:       req.Sort,
 		ProjectID:   req.ProjectID,
 		Keyword:     strings.TrimSpace(req.Keyword),
 		Statuses:    utils.MergeTrimmed(req.Status, req.Statuses, utils.ManyFirst()),

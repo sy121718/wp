@@ -33,8 +33,9 @@
 <div class="stack" id="products-write-host" data-write-host>
     <p class="form-hint" data-write-status role="status" hidden></p>
     <section x-list-filter>
-    <form method="get" :action="base" class="filter-fields" data-auto-filter>
+    <form method="get" :action="base" class="filter-fields" data-auto-filter :data-filter-total=".Result.Pagination.Total">
         <input type="hidden" name="project" :value="selectedProject">
+        <input x-if='.Query.Sort != ""' type="hidden" name="sort" :value=".Query.Sort">
         {* 属性筛选来自概览页的带参跳转：保留在其它筛选条件里，清除走筛选条的重置。 *}
         {{if .Result.HasAttrFilter}}
         <input type="hidden" name="attrKey" :value="fAttrKey" t:data-filter-label="pAttrFilterOn|已按属性筛选" data-filter-clear-pair='input[name="attrValue"]'>
@@ -61,7 +62,13 @@
             <option :value="g.ID">{{g.Name}}</option>
             {{end}}
         </select>
-        <a x-filter-reset :href="reset" :active=".Result.HasFilter"></a>
+        {{priceAsc := .Query.Sort == "priceAsc"}}
+        <a class="btn btn-sm btn-ghost" data-price-toggle
+           :href='queryURL(pageBase(.["req_path"] ?? base, "sort", "page", "project"), "project", selectedProject, "sort", priceAsc ? "priceDesc" : "priceAsc")'
+           :aria-label='priceAsc ? t("cesortdesc", "价格从高到低") : t("cesortasc", "价格从低到高")'>
+            {{t("sitePrdsPrice", "价格")}}<span aria-hidden="true">{{if priceAsc}}↑{{else if .Query.Sort == "priceDesc"}}↓{{else}}↕{{end}}</span>
+        </a>
+        <a x-filter-reset :href="reset" :active='.Result.HasFilter || .Query.Sort != ""'></a>
     </form>
     <p x-if=".Result.HasAttrFilter" class="hint">{{ t("pAttrFilterOn", "已按属性筛选") }}：<code>{{fAttrKey}}={{fAttrValue}}</code></p>
     </section>

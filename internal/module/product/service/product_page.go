@@ -663,7 +663,7 @@ func MarkBelowCostVariants(hits []string, product *productdto.ProductResp) {
 
 // CatalogQuery 沿用列表筛选条件，保留我的商品中空 ID 集合的限制。
 func CatalogQuery(projectID string, req *productdto.ProductListPageReq, ids []string) *productdto.ListReq {
-	return &productdto.ListReq{ProjectID: projectID, Keyword: req.Keyword, Statuses: req.Statuses,
+	return &productdto.ListReq{ProjectID: projectID, Sort: req.Sort, Keyword: req.Keyword, Statuses: req.Statuses,
 		CategoryIDs: req.CategoryIDs, BrandIDs: req.BrandIDs, TagIDs: req.TagIDs,
 		AttrKey: req.AttrKey, AttrValue: req.AttrValue, Page: req.Page, Size: 20, IDs: ids}
 }

@@ -106,6 +106,7 @@ type GetReq struct {
 }
 
 type ListReq struct {
+	Sort        string   `form:"-" json:"-"`
 	ProjectID   string   `form:"projectId"`
 	Keyword     string   `form:"keyword"`
 	Status      string   `form:"-"`

@@ -143,7 +143,7 @@ func (h *ProductHandle) collectProductExportRows(
 	rows := make([]productExportRow, 0)
 	for page := 1; ; page++ {
 		res, err := h.svc.QueryProducts(ctx, &productdto.ListReq{
-			ProjectID: projectID, Keyword: req.Keyword, Statuses: req.Statuses,
+			ProjectID: projectID, Sort: req.Sort, Keyword: req.Keyword, Statuses: req.Statuses,
 			CategoryIDs: req.CategoryIDs, BrandIDs: req.BrandIDs, TagIDs: req.TagIDs,
 			AttrKey: req.AttrKey, AttrValue: req.AttrValue, IDs: selectedIDs,
 			Page: page, Size: productExportPageSize,

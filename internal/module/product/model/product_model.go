@@ -293,6 +293,7 @@ func (m *Model) SKUCodeExists(ctx context.Context, projectID, skuCode, excludeID
 // 列表页、状态 Tab 计数与我的商品共用同一份条件构造，避免各写一遍 WHERE 之后
 // 出现「列表里有、计数里没有」的口径分叉。
 type ProductListFilter struct {
+	Order           string
 	PublishedSiteID string
 	ProjectID       string
 	Keyword         string
@@ -312,6 +313,7 @@ type ProductListFilter struct {
 
 // apply 把过滤条件落到查询上；IDs 为 nil 表示不限范围，非 nil 的空切片表示范围为空。
 func (f ProductListFilter) apply(q *gorm.DB) *gorm.DB {
+	q = q.Where("project_id = ?", f.ProjectID)
 	if f.PublishedSiteID != "" {
 		available := sitePublicProductQuery(q.Session(&gorm.Session{NewDB: true}), f.ProjectID, f.PublishedSiteID)
 		q = q.Where("id IN (?)", available.Select("i.entity_id"))
@@ -361,9 +363,14 @@ func (m *Model) List(ctx context.Context, f ProductListFilter, limit, offset int
 		return nil, nil
 	}
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
-		q := tx.WithContext(ctx).Model(&ProductEntity{}).
-			Select("id, project_id, name, slug, sku_code, product_type, status, images, images_alt, attribute_ids, category_ids, primary_category_id, brand_id, tag_ids, sort, default_image, default_price, create_time, update_time")
-		q = f.apply(q).Order("sort ASC, create_time DESC, id ASC")
+		const columns = "id, project_id, name, slug, sku_code, product_type, status, images, images_alt, attribute_ids, category_ids, primary_category_id, brand_id, tag_ids, sort, default_image, default_price, create_time, update_time"
+		q := f.apply(tx.WithContext(ctx).Model(&ProductEntity{}))
+		if f.Order == "priceAsc" || f.Order == "priceDesc" {
+			// 后台价格区间包括停用规格，按同一范围的最低价分页。
+			q = orderCollectionQuery(q.Select(columns+", "+minVariantPrice+") AS min_price"), CollectionFilter{Order: f.Order})
+		} else {
+			q = q.Select(columns).Order("sort ASC, create_time DESC, id ASC")
+		}
 		if limit > 0 {
 			q = q.Limit(limit)
 		}
@@ -496,7 +503,8 @@ const collectionBaseColumns = "id, project_id, name, subtitle, description, slug
 	"images, images_alt, attribute_ids, category_ids, tag_ids, brand_id, related_ids, " +
 	"default_image, published_at, create_time, update_time"
 
-const collectionMinPriceSubquery = "(SELECT MIN(v.price) FROM product_variants v WHERE v.product_id = products.id AND v.enabled) AS min_price"
+const minVariantPrice = "(SELECT MIN(v.price) FROM product_variants v WHERE v.product_id = products.id"
+const collectionMinPriceSubquery = minVariantPrice + " AND v.enabled) AS min_price"
 
 const collectionRatingSubqueries = "(SELECT AVG(r.score) FROM product_ratings r WHERE r.product_id = products.id) AS rating_avg, " +
 	"(SELECT COUNT(*)::int FROM product_ratings r WHERE r.product_id = products.id) AS rating_count"
