@@ -176,6 +176,10 @@ func (d *Detector) Begin(now time.Time, action Action, sub Subject, in Signals) 
 		acc.mu.Unlock()
 	}
 
+	// 注册使用可信访客会话关联轮换的邮箱，账号维度仍独立观察。
+	if action == Register && sub.Session != "" {
+		id = d.digest(minute, "registration", sub.Session)
+	}
 	b := &d.shards[int(key[0])%shardCount]
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -214,13 +218,13 @@ func (d *Detector) Begin(now time.Time, action Action, sub Subject, in Signals) 
 			}
 		})
 	}
-	out.classify(login, src, current, in)
+	out.classify(action, src, current, in)
 	return out
 }
 
 // classify 在来源分片锁内读取本次计数。同账号失败、短时密集操作、
 // 跨账号失败分别判断，边缘与规则信号均不能单独触发处置。
-func (out *Decision) classify(login bool, src *source, current *actor, in Signals) {
+func (out *Decision) classify(action Action, src *source, current *actor, in Signals) {
 	low := (in.Provider == "cloudflare" && in.BotScore >= 1 && in.BotScore <= 10) || (in.Provider == "edgeone" && in.BotScore == 1)
 	if low {
 		out.Reasons = append(out.Reasons, "edge_bot")
@@ -238,13 +242,14 @@ func (out *Decision) classify(login bool, src *source, current *actor, in Signal
 		out.Reasons = append(out.Reasons, "actor_fanout")
 	}
 	if current != nil {
-		if current.failures >= 5 {
+		if current.failures >= 5 || (action == Register && current.failures >= 4) {
 			out.Reasons = append(out.Reasons, "actor_failures")
 		}
 		if current.attempts >= 12 {
 			out.Reasons = append(out.Reasons, "actor_rate")
 		}
-		out.Throttle = (login && current.failures >= 5) ||
+		out.Throttle = ((action == AdminLogin || action == SiteLogin) && current.failures >= 5) ||
+			(action == Register && current.failures >= 4 && (low || in.CRS)) ||
 			(current.attempts >= 12 && (low || in.CRS || current.failures >= 8))
 	}
 	if src.used >= 6 && src.failures >= 8 && (low || in.CRS) {

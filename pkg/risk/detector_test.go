@@ -146,3 +146,21 @@ func TestDetectorBounded(t *testing.T) {
 		t.Fatal("迟到请求回滚状态")
 	}
 }
+
+func TestRegistrationNeedsIndependentEvidence(t *testing.T) {
+	d := NewDetector()
+	in := Signals{IP: "192.0.2.5"}
+	for i := range 4 {
+		d.Begin(instant, Register, Subject{Account: strconv.Itoa(i), Session: "guest"}, in).Finish(409)
+	}
+	check := func(session string) bool {
+		return d.Begin(instant, Register, Subject{Account: "next", Session: session}, in).Throttle
+	}
+	if check("guest") {
+		t.Fatal("只有失败历史，不应拒绝")
+	}
+	in.CRS = true
+	if !check("guest") || check("other") {
+		t.Fatal("注册限流应限定在当前异常访客")
+	}
+}
