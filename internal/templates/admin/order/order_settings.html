@@ -1,7 +1,7 @@
 {* @route GET /admin/orders/settings *}
-{* admin/order/order_settings.html — 订单设置：按主题分组的页签（交易与超时 / 售后与完结 / 订单编号 / 订单通知模板）。
-   基础设置前三组共用同一保存表单，通知模板独立表单（避免 HTML 嵌套 form）；每个字段带影响说明。 *}
+{* 交易、售后、编号共用订单设置表单。通知模板独立保存，两张表单分别授权。 *}
 {{extends "../layout.html"}}
+{{import "../partials/work_area.html"}}
 {{import "../partials/project_filter.html"}}
 {{block pageTitle()}}{{ t("oeSetTitle", "订单设置") }}{{end}}
 {{block body()}}
@@ -24,114 +24,120 @@
         {{yield projectFilter(id="oe-set-project", projects=.Projects, selected=selectedProject, label=t("ordFieldProject", "站点工程"), srOnly=true, auto=true)}}
     </form>
 
-    <div x-tabs id="order-settings-tabs" active="os-trade">
-        <div x-tab-list>
-        <button x-tab type="button" panel="os-trade" t="oeSetTabTrade">交易与超时</button>
-        <button x-tab type="button" panel="os-after" t="oeSetTabAfter">售后与完结</button>
-        <button x-tab type="button" panel="os-number" t="oeSetTabNo">订单编号</button>
-        <button x-tab type="button" panel="os-notify" t="oeNotifyTitle">订单通知模板</button>
+    <div class="work-area" data-work-area>
+        <nav class="work-nav" t:aria-label="ordNewJumpNav|表单分组导航">
+            {{yield workNavHead()}}
+            <a href="#os-trade" t="oeSetTabTrade">交易与超时</a>
+            <a href="#os-after" t="oeSetTabAfter">售后与完结</a>
+            <a href="#os-number" t="oeSetTabNo">订单编号</a>
+            <a href="#os-notify" t="oeNotifyTitle">订单通知模板</a>
+            <a href="#os-actions" t="owActions">当前操作</a>
+        </nav>
+        <div class="work-body stack">
+            <form id="order-settings-form" class="stack" data-dirty-guard data-work-main
+                  data-work-save='button[type="submit"][form="order-settings-form"]'
+                  data-write method="post" action="/admin/orders/settings/save" data-write-reload>
+                {{csrfField()}}
+                <input type="hidden" name="projectId" :value="selectedProject">
+                <div data-write-result></div>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+
+                <section class="card card-body" id="os-trade">
+                    <h2 class="card-title" t="oeSetTabTrade">交易与超时</h2>
+                    <p class="page-sub" t="oeSetTradeDesc">未支付订单的自动取消，以及待完结订单的提醒节奏。</p>
+                    <div class="form-grid">
+                        <input x-field :disabled="!canSaveOrder" t:label="oeSetUnpaid|未支付自动取消（分钟）" t:help="oeSetUnpaidHint|下单后超过该分钟数仍未支付，订单自动取消并释放占用库存。" class="form-input" id="oe-unpaid" type="number" name="unpaidCancelMinutes" min="1" required :value='st.UnpaidCancelMinutes'>
+                        <input x-field :disabled="!canSaveOrder" t:label="oeSetRemind|待完结提醒（天）" t:help="oeSetRemindHint|待处理订单超过该天数后计入工作台提醒；0 表示不提醒。" class="form-input" id="oe-remind" type="number" name="pendingRemindDays" min="0" required :value='st.PendingRemindDays'>
+                        <input x-field :disabled="!canSaveOrder" wide t:label="oeSetUnres|允许缺货保留订单"
+                                   t:help="oeSetUnresTip|库存不足时仍保留订单并标记为预占异常，待仓库补货后一键重试预占；默认关闭，缺货时建单直接回滚。"
+                                   id="oe-allow-unreserved" name="allowUnreservedOrder" type="checkbox" value="true" :checked="st.AllowUnreservedOrder">
+                        <input x-field :disabled="!canSaveOrder" wide t:label="oeSetAutoDisp|预占充足自动推仓"
+                                   t:help="oeSetAutoTip|已支付且完成库存预占的订单，当全部 SKU 在启用可售仓状态正常时自动生成默认单包并推送待发包给仓库。"
+                                   id="oe-auto-dispatch" name="autoDispatchOnReserved" type="checkbox" value="true" :checked="st.AutoDispatchOnReserved">
+                    </div>
+                </section>
+
+                <section class="card card-body" id="os-after">
+                    <h2 class="card-title" t="oeSetTabAfter">售后与完结</h2>
+                    <p class="page-sub" t="oeSetAfterDesc">退货窗口与发货后的自动完结规则；只影响之后发生的订单事件。</p>
+                    <div class="form-grid">
+                        <input x-field :disabled="!canSaveOrder" t:label="oeSetReturn|退货窗口（天）" t:help="oeSetReturnHint|订单完结后多少天内允许发起退货；0 表示不限制退货窗口。" class="form-input" id="oe-window" type="number" name="returnWindowDays" min="0" required :value='st.ReturnWindowDays'>
+                        <input x-field :disabled="!canSaveOrder" t:label="owAutoDays|自动完结天数（1–365 天）" class="form-input" id="oe-auto-days" type="number" name="autoFinishDays" min="1" max="365" :value='st.AutoFinishDays' required>
+                        <input x-field :disabled="!canSaveOrder" wide t:label="owAutoFinish|发货后无售后自动完结"
+                                   t:help="owAutoHint|仅全包已发、到期且无进行中售后的订单会自动完结并冻结。此后请发起完结后售后。"
+                                   id="oe-auto-finish" name="autoFinishEnabled" type="checkbox" value="true" :checked="st.AutoFinishEnabled">
+                    </div>
+                    <p class="hint" t="oeSetHint">修改只影响之后的订单；已下单订单按各自冻结快照。</p>
+                </section>
+
+                <section class="card card-body" id="os-number">
+                    <h2 class="card-title" t="oeSetTabNo">订单编号</h2>
+                    <p class="page-sub" t="oeSetNoDesc">订单号生成规则；修改只影响此后创建的新订单。</p>
+                    <div class="form-grid">
+                        <input x-field :disabled="!canSaveOrder" t:label="oeSetPrefix|订单号前缀" t:help="oeSetPrefixHint|新订单号的前缀，最多 8 个字符；留空时沿用系统默认值。" class="form-input" id="oe-prefix" type="text" name="orderNoPrefix" maxlength="8" :value='st.OrderNoPrefix'>
+                    </div>
+                </section>
+            </form>
+
+            <form id="order-notify-settings-form" data-dirty-guard
+                  data-work-save='button[type="submit"][form="order-notify-settings-form"]'
+                  data-write method="post" action="/admin/orders/settings/notify/save" data-write-reload>
+                {{csrfField()}}
+                <input type="hidden" name="projectId" :value="selectedProject">
+                <div data-write-result></div>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <section class="card card-body" id="os-notify">
+                    <h2 class="card-title" t="oeNotifyTitle">订单通知模板</h2>
+                    <p class="page-sub" t="oeNotifyDesc">每个订单状态选一封邮件模板；留空表示该状态不发邮件。</p>
+                    <div class="form-grid">
+                        <select x-field :disabled="!canSaveNotify" t:label="oeNotifyPending|待处理" class="form-select" id="oe-notify-pending" name="pendingTemplate" :value='ns ? ns.PendingTemplate : ""'>
+                                <option value="" t="oeNotifyNone">不发邮件</option>
+                                <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
+                            </select>
+                        <select x-field :disabled="!canSaveNotify" t:label="oeNotifyPaid|已付款" class="form-select" id="oe-notify-paid" name="paidTemplate" :value='ns ? ns.PaidTemplate : ""'>
+                                <option value="" t="oeNotifyNone">不发邮件</option>
+                                <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
+                            </select>
+                        <select x-field :disabled="!canSaveNotify" t:label="oeNotifyProc|处理中" class="form-select" id="oe-notify-proc" name="processingTemplate" :value='ns ? ns.ProcessingTemplate : ""'>
+                                <option value="" t="oeNotifyNone">不发邮件</option>
+                                <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
+                            </select>
+                        <select x-field :disabled="!canSaveNotify" t:label="oeNotifyShipped|已发货" class="form-select" id="oe-notify-shipped" name="shippedTemplate" :value='ns ? ns.ShippedTemplate : ""'>
+                                <option value="" t="oeNotifyNone">不发邮件</option>
+                                <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
+                            </select>
+                        <select x-field :disabled="!canSaveNotify" t:label="oeNotifyDone|已完成" class="form-select" id="oe-notify-done" name="completedTemplate" :value='ns ? ns.CompletedTemplate : ""'>
+                                <option value="" t="oeNotifyNone">不发邮件</option>
+                                <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
+                            </select>
+                        <select x-field :disabled="!canSaveNotify" t:label="oeNotifyCancel|已取消" class="form-select" id="oe-notify-cancel" name="cancelledTemplate" :value='ns ? ns.CancelledTemplate : ""'>
+                                <option value="" t="oeNotifyNone">不发邮件</option>
+                                <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
+                            </select>
+                        <select x-field :disabled="!canSaveNotify" t:label="oeNotifyRefund|已退款" class="form-select" id="oe-notify-refund" name="refundedTemplate" :value='ns ? ns.RefundedTemplate : ""'>
+                                <option value="" t="oeNotifyNone">不发邮件</option>
+                                <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
+                            </select>
+                        <select x-field :disabled="!canSaveNotify" t:label="oeNotifyNote|客户留言" class="form-select" id="oe-notify-note" name="noteTemplate" :value='ns ? ns.NoteTemplate : ""'>
+                                <option value="" t="oeNotifyNone">不发邮件</option>
+                                <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
+                            </select>
+                    </div>
+                </section>
+            </form>
         </div>
-
-        <form data-dirty-guard id="order-settings-form" data-write method="post" action="/admin/orders/settings/save" data-write-reload
-              class="stack">
-            {{csrfField()}}
-            <input type="hidden" name="projectId" :value="selectedProject">
-            <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-
-            <div x-tab-panel panel="os-trade">
-            <section class="card card-body">
-                <h2 class="card-title" t="oeSetTiming">支付与售后</h2>
-                <p class="page-sub" t="oeSetTradeDesc">未支付订单的自动取消，以及待完结订单的提醒节奏。</p>
-                <div class="form-grid">
-                    <input x-field t:label="oeSetUnpaid|未支付自动取消（分钟）" t:help="oeSetUnpaidHint|下单后超过该分钟数仍未支付，订单自动取消并释放占用库存。" class="form-input" id="oe-unpaid" type="number" name="unpaidCancelMinutes" min="1" required :value='st.UnpaidCancelMinutes'>
-                    <input x-field t:label="oeSetRemind|待完结提醒（天）" t:help="oeSetRemindHint|待处理订单超过该天数后计入工作台提醒；0 表示不提醒。" class="form-input" id="oe-remind" type="number" name="pendingRemindDays" min="0" required :value='st.PendingRemindDays'>
-                    <input x-field wide t:label="oeSetUnres|允许缺货保留订单"
-                               t:help="oeSetUnresTip|库存不足时仍保留订单并标记为预占异常，待仓库补货后一键重试预占；默认关闭，缺货时建单直接回滚。"
-                               id="oe-allow-unreserved" name="allowUnreservedOrder" type="checkbox" value="true" :checked="st.AllowUnreservedOrder">
-                    <input x-field wide t:label="oeSetAutoDisp|预占充足自动推仓"
-                               t:help="oeSetAutoTip|已支付且完成库存预占的订单，当全部 SKU 在启用可售仓状态正常时自动生成默认单包并推送待发包给仓库。"
-                               id="oe-auto-dispatch" name="autoDispatchOnReserved" type="checkbox" value="true" :checked="st.AutoDispatchOnReserved">
-                </div>
-                <div x-form-actions :allowed="canSaveOrder" t:saveLabel="commonSave|保存"></div>
+        <aside class="work-side stack">
+            <section class="work-actions card card-body" id="os-actions">
+                <h2 class="card-title" t="oeSetTitle">订单设置</h2>
+                {{if canSaveOrder || canSaveNotify}}
+                {{yield workPending()}}
+                <div x-if="canSaveOrder" x-form-actions form="order-settings-form" :allowed="canSaveOrder" t:save-label="oeSaveSettings|保存订单设置"></div>
+                <div x-if="canSaveNotify" x-form-actions form="order-notify-settings-form" :allowed="canSaveNotify" t:save-label="oeSaveNotify|保存通知模板"></div>
+                {{else}}
+                <p class="hint" t="oeSetReadOnly">你只能查看此工程的订单设置。</p>
+                {{end}}
             </section>
-            </div>
-
-            <div x-tab-panel panel="os-after">
-            <section class="card card-body">
-                <h2 class="card-title" t="owAutoFinish">发货后无售后自动完结</h2>
-                <p class="page-sub" t="oeSetAfterDesc">退货窗口与发货后的自动完结规则；只影响之后发生的订单事件。</p>
-                <div class="form-grid">
-                    <input x-field t:label="oeSetReturn|退货窗口（天）" t:help="oeSetReturnHint|订单完结后多少天内允许发起退货；0 表示不限制退货窗口。" class="form-input" id="oe-window" type="number" name="returnWindowDays" min="0" required :value='st.ReturnWindowDays'>
-                    <input x-field t:label="owAutoDays|自动完结天数（1–365 天）" class="form-input" id="oe-auto-days" type="number" name="autoFinishDays" min="1" max="365" :value='st.AutoFinishDays' required>
-                    <input x-field wide t:label="owAutoFinish|发货后无售后自动完结"
-                               t:help="owAutoHint|仅全包已发、到期且无进行中售后的订单会自动完结并冻结。此后请发起完结后售后。"
-                               id="oe-auto-finish" name="autoFinishEnabled" type="checkbox" value="true" :checked="st.AutoFinishEnabled">
-                </div>
-                <p class="hint" t="oeSetHint">修改只影响之后的订单；已下单订单按各自冻结快照。</p>
-                <div x-form-actions :allowed="canSaveOrder" t:saveLabel="commonSave|保存"></div>
-            </section>
-            </div>
-
-            <div x-tab-panel panel="os-number">
-            <section class="card card-body">
-                <h2 class="card-title" t="oeSetTabNo">订单编号</h2>
-                <p class="page-sub" t="oeSetNoDesc">订单号生成规则；修改只影响此后创建的新订单。</p>
-                <div class="form-grid">
-                    <input x-field t:label="oeSetPrefix|订单号前缀" t:help="oeSetPrefixHint|新订单号的前缀，最多 8 个字符；留空时沿用系统默认值。" class="form-input" id="oe-prefix" type="text" name="orderNoPrefix" maxlength="8" :value='st.OrderNoPrefix'>
-                </div>
-                <div x-form-actions :allowed="canSaveOrder" t:saveLabel="commonSave|保存"></div>
-            </section>
-            </div>
-        </form>
-
-        <div x-tab-panel panel="os-notify">
-        <form data-dirty-guard id="order-notify-settings-form" data-write method="post" action="/admin/orders/settings/notify/save" data-write-reload>
-            {{csrfField()}}
-            <input type="hidden" name="projectId" :value="selectedProject">
-            <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <section class="card card-body">
-                <h2 class="card-title" t="oeNotifyTitle">订单通知模板</h2>
-                <p class="page-sub" t="oeNotifyDesc">每个订单状态选一封邮件模板；留空表示该状态不发邮件。</p>
-                <div class="form-grid">
-                    <select x-field t:label="oeNotifyPending|待处理" class="form-select" id="oe-notify-pending" name="pendingTemplate" :value='ns ? ns.PendingTemplate : ""'>
-                            <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
-                        </select>
-                    <select x-field t:label="oeNotifyPaid|已付款" class="form-select" id="oe-notify-paid" name="paidTemplate" :value='ns ? ns.PaidTemplate : ""'>
-                            <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
-                        </select>
-                    <select x-field t:label="oeNotifyProc|处理中" class="form-select" id="oe-notify-proc" name="processingTemplate" :value='ns ? ns.ProcessingTemplate : ""'>
-                            <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
-                        </select>
-                    <select x-field t:label="oeNotifyShipped|已发货" class="form-select" id="oe-notify-shipped" name="shippedTemplate" :value='ns ? ns.ShippedTemplate : ""'>
-                            <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
-                        </select>
-                    <select x-field t:label="oeNotifyDone|已完成" class="form-select" id="oe-notify-done" name="completedTemplate" :value='ns ? ns.CompletedTemplate : ""'>
-                            <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
-                        </select>
-                    <select x-field t:label="oeNotifyCancel|已取消" class="form-select" id="oe-notify-cancel" name="cancelledTemplate" :value='ns ? ns.CancelledTemplate : ""'>
-                            <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
-                        </select>
-                    <select x-field t:label="oeNotifyRefund|已退款" class="form-select" id="oe-notify-refund" name="refundedTemplate" :value='ns ? ns.RefundedTemplate : ""'>
-                            <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
-                        </select>
-                    <select x-field t:label="oeNotifyNote|客户留言" class="form-select" id="oe-notify-note" name="noteTemplate" :value='ns ? ns.NoteTemplate : ""'>
-                            <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
-                        </select>
-                </div>
-                <div x-form-actions :allowed="canSaveNotify" t:saveLabel="commonSave|保存"></div>
-            </section>
-        </form>
-        </div>
+        </aside>
     </div>
 </div>
 {{end}}

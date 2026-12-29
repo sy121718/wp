@@ -40,11 +40,24 @@ func orderNewRender(t *testing.T, query string) string {
 func TestOrderCreatePageTwoColumnWithDynamicLines(t *testing.T) {
 	body := orderNewRender(t, "?project=p-1")
 
-	// 双栏骨架：.grid-split 是既有 7:3 布局类，窄屏自动落成上下两块。
-	for _, want := range []string{`class="grid-split"`, `<aside class="stack">`} {
+	// 建单的目录、主栏和提交卡共用同一张表单。
+	for _, want := range []string{
+		`class="work-area work-wide"`, `data-work-main`, `id="order-new-form"`,
+		`class="work-nav"`, `class="work-body stack"`, `class="work-side stack"`,
+		`class="work-actions card card-body"`, `data-work-save=`,
+	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %q", want)
 		}
+	}
+
+	for _, id := range []string{"customer", "items", "ship", "bill", "amount", "payment", "account", "submit"} {
+		if !strings.Contains(body, `href="#ord-sec-`+id+`"`) || !strings.Contains(body, `id="ord-sec-`+id+`"`) {
+			t.Fatalf("建单目录无法跳转到 %s", id)
+		}
+	}
+	if strings.Index(body, `id="ord-sec-submit"`) > strings.Index(body, `id="ord-sec-amount"`) {
+		t.Fatal("建单提交卡应位于右栏金额区之前")
 	}
 
 	// 明细行：数据行容器 + 克隆模板 + 增行/删行按钮（不再有 GET 检索表单与 rowAdd 链接）。

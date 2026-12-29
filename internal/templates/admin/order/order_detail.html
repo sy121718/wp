@@ -1,7 +1,7 @@
 {* @route GET /admin/orders/detail *}
-{* admin/order/order_detail.html — 订单详情页：只读事实 / 订单项 / 流转链。
-   写动作由各阶段的抽屉承接。 *}
+{* 详情与局部操作放主栏，订单操作和日志放右栏。日志包含状态未变的事件。 *}
 {{extends "../layout.html"}}
+{{import "../partials/work_area.html"}}
 {{import "components/order_actions.html"}}
 {{import "../partials/correction_drawer.html"}}
 {{import "../partials/correction_history.html"}}
@@ -21,376 +21,415 @@
 {{selProj := .SelectedProject}}
 {{canOrderUpdate := canAccess("/api/order/update", "POST")}}
 {{canCorrect := canOrderUpdate && canAccess("/admin/orders/profit", "GET") && canAccess("/admin/corrections/apply", "POST")}}
-<div class="stack">
-    <header class="page-head">
-        <div x-if=".Order" class="page-head-nav">
-            {{yield orderStatus(o=.Order.Head, labels=statusLabels)}}
-        </div>
-        <div class="page-actions">
-            <a class="btn btn-ghost" :href="listHref" t="owBack">返回列表</a>
-            {{if .Order && .Blocks}}
-            {{id := .Order.Head.ID}}
-            {{args := queryArgs("project", selProj, "orderId", id)}}
-            {{actions := .Blocks.Actions}}
-            {{yield orderActions(args=args, actions=actions, canContinue=.Blocks.CanContinue, detail=true)}}
-            <button x-if="actions.CanNote" x-drawer-trigger size="wide"
-                    :src='queryURL("/admin/orders/note-form", args)' t="owAdminNote">后台备注</button>
-            <button x-drawer-trigger size="wide"
-                    :src='queryURL("/admin/orders/cost-adjust-form", args)' t="odCostAdjBtn">显式成本调整</button>
-            {{if actions.CanAdjustCompleted}}
-                {{yield completedAftersale(args=args)}}
-                <button x-if="canCorrect" id="order-correction" type="button" class="btn" data-drawer-open="#tpl-corr-{{id}}" data-drawer-size="wide" t:data-drawer-title="corrTitle|更正" t="corrTitle">更正</button>
-                <button x-if=".Blocks.Profit" x-drawer-trigger size="wide"
-                        :src='queryURL("/admin/orders/post-adjustment-form", args)' t="owAddFee">补记通道费</button>
-            {{end}}
-            {{end}}
-        </div>
-    </header>
-
-
-    {{if .Order}}
-    {{head := .Order.Head}}
-    {{cur := currencyPrefix(head.Currency)}}
-    <section class="card card-body">
-        <dl class="kv">
-            <div x-data-item t:label="ordDtlCustomer|客户" :value='joinNonEmpty(" · ", head.CustomerName, head.CustomerEmail, head.CustomerPhone)'></div>
-            <div x-data-item t:label="ordDtlAmount|金额">
-                <strong>{{money(head.Total, cur)}}</strong>{{t("ordDtlTotal", " 合计 ")}}
-                <span class="hint">
-                    {{t("ordAmountParts", "（小计 {subtotal} · 优惠 {discount} · 运费 {shipping} · 税 {tax}）", map("subtotal", money(head.Subtotal, cur), "discount", money(head.DiscountTotal, cur), "shipping", money(head.ShippingTotal, cur), "tax", money(head.TaxTotal, cur)))}} <span x-if="head.PricesIncludeTax" t="taxInclAmount">其中已含税额</span> <span x-if="head.TaxRefundedTotal > 0">{{t("taxRefunded","已冲回税额")}} {{money(head.TaxRefundedTotal,cur)}}</span>
-                </span>
-            </div>
-            <div x-data-item t:label="ordDtlPay|支付">
-                {{textOr(head.PaymentMethodTitle, head.PaymentMethod)}}
-                {{t("ordTxnValue", " · 通道流水号 {id}", map("id", head.TransactionID))}}
-            </div>
-            <div x-data-item t:label="ordDtlCreatedAt|下单时间" :value="dateTime(head.CreateTime)"></div>
-            <div x-data-item t:label="ordDtlPaidAt|付款时间" :value="dateTime(head.PaidAt)"></div>
-            <div x-data-item t:label="ordDtlDoneAt|完成时间" :value="dateTime(head.CompletedAt)"></div>
-            <div x-data-item t:label="ordDtlVia|入口">
-                <template x-switch="head.CreatedVia">
-                    <template x-case="checkout" t="ordViaCheckout">访客结算</template>
-                    <template x-case="admin" t="ordViaAdmin">后台自建</template>
-                    <template x-case="api" t="ordViaApi">接口</template>
-                    <template x-default>{{head.CreatedVia}}</template>
-                </template> · IP {{head.IPAddress}}
-            </div>
-            <div x-data-item t:label="ordDtlCustNote|客户备注" :value="head.Remark"></div>
-            <div x-data-item t:label="ordDtlAdminNote|后台备注" :value="head.AdminNote"></div>
-            <div x-data-item x-if="head.CancelReason" t:label="ordDtlCancelWhy|取消原因" :value="head.CancelReason"></div>
-            {{shipAddr := joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}
-            {{billAddr := joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}
-            <div x-data-item t:label="ordShippingAddr|收货地址" :value='textOr(shipAddr, t("ordDtlNotFilled", "（未填写）"))' wide></div>
-            <div x-data-item t:label="ordBillingAddr|账单地址" :value='textOr(billAddr, t("ordDtlNotFilled", "（未填写）"))' wide></div>
-        </dl>
-    </section>
-
-    <section class="card">
-        <div class="card-header">
-            <h2 t="ordItemsHeading">订单项</h2>
-        </div>
-        {{if len(.Order.Items) == 0}}
-        <p class="hint" t="ordItemsEmpty">这一单没有订单项 —— 正常下单不会出现这种情况，请人工核查。</p>
-        {{else}}
-        <table x-table class="data-table data-table-wide orders-page-table">
-            <template x-slot="head">
-                    <th t="ordColProduct">商品</th>
-                    <th t="ordColVariant">规格</th>
-                    <th>SKU</th>
-                    <th t="ordColUnitPrice">单价</th>
-                    <th t="ordColQuantity">数量</th>
-                    <th t="ordColLineSub">行小计</th>
-                    <th t="ordLineDiscount">优惠</th>
-                    <th t="ordColLineTax">税</th>
-                    <th t="ordColLineTotal">行合计</th>
-                </template>
-            <tr x-for="it in .Order.Items">
-                <td t:data-label="ordColProduct|商品">{{it.ProductName}}</td>
-                <td t:data-label="ordColVariant|规格">{{it.VariantLabel}}</td>
-                <td data-label="SKU"><code>{{it.SKU}}</code></td>
-                <td t:data-label="ordColUnitPrice|单价">{{money(it.UnitPrice, cur)}}</td>
-                <td t:data-label="ordColQuantity|数量">{{it.Quantity}}</td>
-                <td t:data-label="ordColLineSub|行小计">{{money(it.LineSubtotal, cur)}}</td>
-                <td t:data-label="ordLineDiscount|优惠">{{money(it.LineDiscount, cur)}}</td>
-                <td t:data-label="ordColLineTax|税">{{money(it.LineTax, cur)}}</td>
-                <td t:data-label="ordColLineTotal|行合计">{{money(it.LineTotal, cur)}}<p x-if="it.CouponDiscount > 0" class="hint"><span t="cpnLineDiscount">本行优惠券抵扣</span> {{money(it.CouponDiscount, cur)}}</p></td>
-            </tr>
-        </table>
+{{if .Order}}
+{{head := .Order.Head}}
+{{cur := currencyPrefix(head.Currency)}}
+{{args := queryArgs("project", selProj, "orderId", head.ID)}}
+{{attr := head.Attribution}}
+{{b := .Blocks}}
+{{canViewProduct := canAccess("/admin/products/detail", "GET")}}
+<div class="work-area work-wide" data-work-area>
+    <nav class="work-nav" t:aria-label="ordDtlHeading|订单详情">
+        {{yield workNavHead()}}
+        <a href="#od-overview" t="oeOvTitle">订单概览</a>
+        <a href="#od-items" t="ordNewItems">商品明细</a>
+        <a x-if="len(.DiscountDetails) > 0" href="#od-discounts" t="odDiscTitle">折扣明细</a>
+        {{if b}}
+        <a href="#od-amounts" t="owOrderAmounts">订单金额</a>
+        <a href="#od-packages" t="oePkgTitle">包裹与出库</a>
+        <a x-if="len(b.Tracking) > 0" href="#od-tracking" t="trkEvent">物流轨迹</a>
+        <a x-if='canAccess("/admin/orders/cost-adjustments", "GET")' href="#od-cost-adj-widget" t="odCostNav">成本调整</a>
+        <a x-if="b.Profit" href="#od-fees" t="oeFeeTitle">费用与退款</a>
+        <a href="#od-returns" t="oeRetTitle">售后（退货）</a>
+        {{if b.Frozen && b.Profit}}
+        <a href="#od-corrections" t="corrHist">更正历史</a>
+        <a href="#od-adjustments" t="oeAdjTitle">完结后调整单</a>
         {{end}}
-    </section>
+        {{end}}
+        <a href="#od-customer" t="odCustomerAddr">客户与地址</a>
+        <a x-if=".CustomerHistory" href="#od-customer-history" t="ordCustHist">客户历史订单</a>
+        <a x-if="attr" href="#od-source" t="ordAttrTitle">访客轨迹</a>
+        <a href="#od-actions" t="owActions">当前操作</a>
+        <a href="#od-history" t="ordLogsHeading">操作记录</a>
+    </nav>
+    <div class="work-body stack">
+        <section class="card card-body" id="od-overview">
+            <div class="action-row">
+                <h2 class="card-title">{{head.OrderNo}}</h2>
+                {{yield orderStatus(o=head, labels=statusLabels)}}
+                <a x-if="head.CustomerName || head.CustomerEmail" href="#od-customer">{{textOr(head.CustomerName, head.CustomerEmail)}}</a>
+            </div>
+            <dl class="kv">
+                <div x-data-item t:label="ordDtlAmount|金额">
+                    <strong>{{money(head.Total, cur)}}</strong>{{t("ordDtlTotal", " 合计 ")}}
+                    <span class="hint">
+                        {{t("ordAmountParts", "（小计 {subtotal} · 优惠 {discount} · 运费 {shipping} · 税 {tax}）", map("subtotal", money(head.Subtotal, cur), "discount", money(head.DiscountTotal, cur), "shipping", money(head.ShippingTotal, cur), "tax", money(head.TaxTotal, cur)))}} <span x-if="head.PricesIncludeTax" t="taxInclAmount">其中已含税额</span> <span x-if="head.TaxRefundedTotal > 0">{{t("taxRefunded","已冲回税额")}} {{money(head.TaxRefundedTotal,cur)}}</span>
+                    </span>
+                </div>
+                <div x-data-item x-if="head.PaymentMethodTitle || head.PaymentMethod || head.TransactionID" t:label="ordDtlPay|支付">
+                    {{textOr(head.PaymentMethodTitle, head.PaymentMethod)}}
+                    {{if head.TransactionID}}{{t("ordTxnValue", " · 通道流水号 {id}", map("id", head.TransactionID))}}{{end}}
+                </div>
+                <div x-data-item t:label="ordDtlCreatedAt|下单时间" :value="dateTime(head.CreateTime)"></div>
+                <div x-data-item x-if="head.PaidAt" t:label="ordDtlPaidAt|付款时间" :value="dateTime(head.PaidAt)"></div>
+                <div x-data-item x-if="head.CompletedAt" t:label="ordDtlDoneAt|完成时间" :value="dateTime(head.CompletedAt)"></div>
+                <div x-data-item t:label="ordDtlVia|入口">
+                    <template x-switch="head.CreatedVia">
+                        <template x-case="checkout" t="ordViaCheckout">访客结算</template>
+                        <template x-case="admin" t="ordViaAdmin">后台自建</template>
+                        <template x-case="api" t="ordViaApi">接口</template>
+                        <template x-default>{{head.CreatedVia}}</template>
+                    </template>{{if head.IPAddress}} · IP {{head.IPAddress}}{{end}}
+                </div>
+                <div x-data-item x-if="attr" t:label="oeOvSource|来源">
+                    <a href="#od-source">{{textOr(attr.UTM.Source, textOr(attr.SourceType, textOr(attr.Referrer, t("ordAttrTitle", "访客轨迹"))))}}</a>
+                </div>
+                <div x-data-item x-if="head.CancelReason" t:label="ordDtlCancelWhy|取消原因" :value="head.CancelReason"></div>
+            </dl>
+        </section>
 
-    <section x-if="len(.DiscountDetails) > 0" class="card">
-        <div class="card-header">
-            <h2 t="odDiscTitle">折扣明细</h2>
-        </div>
-        <table x-table class="data-table">
-            <template x-slot="head">
-                        <th t="odDiscRule">规则</th>
-                        <th t="odDiscKind">类型</th>
-                        <th t="odDiscAmount">金额</th>
+        <section class="card" id="od-items">
+            <div class="card-header">
+                <h2 t="ordNewItems">商品明细</h2>
+                <button x-if="b && b.Actions.CanAdjustItems" x-drawer-trigger size="wide"
+                        :src='queryURL("/admin/orders/items-adjust-form", args)' t="odEditItems">编辑商品明细</button>
+            </div>
+            {{if len(.Order.Items) == 0}}
+            <p class="hint" t="ordItemsEmpty">这一单没有订单项 —— 正常下单不会出现这种情况，请人工核查。</p>
+            {{else}}
+            <table x-table class="data-table data-table-wide orders-page-table">
+                <template x-slot="head">
+                        <th t="ordColProduct">商品</th>
+                        <th t="ordColVariant">规格</th>
+                        <th>SKU</th>
+                        <th t="ordColUnitPrice">单价</th>
+                        <th t="ordColQuantity">数量</th>
+                        <th t="ordColLineSub">行小计</th>
+                        <th t="ordLineDiscount">优惠</th>
+                        <th t="ordColLineTax">税</th>
+                        <th t="ordColLineTotal">行合计</th>
                     </template>
-                    <tr x-for="dd in .DiscountDetails">
-                        <td t:data-label="odDiscRule|规则">{{dd.RuleName}}</td>
-                        <td t:data-label="odDiscKind|类型">
-                            <template x-switch="dd.Kind">
-                                <template x-case="percent" t="drActPct">百分比减免（%）</template>
-                                <template x-case="fixed" t="drActFixed">固定立减</template>
-                                <template x-case="free_shipping" t="drActFreeShip">免运费</template>
-                                <template x-case="bogo" t="drActBogo">买赠 / 第N件折</template>
-                                <template x-case="cheapest" t="drActCheap">最低价商品折扣（%）</template>
-                                <template x-case="set_price" t="drActPrice">一口价</template>
-                                <template x-default>{{dd.Kind}}</template>
-                            </template>
-                        </td>
-                        <td t:data-label="odDiscAmount|金额">{{money(dd.Amount, cur)}}</td>
-                    </tr>
-        </table>
-    </section>
+                <tr x-for="it in .Order.Items">
+                    <td t:data-label="ordColProduct|商品">
+                        {{if canViewProduct && it.ProductID != ""}}
+                        <a class="row-title-link" :href='route("admin.product.detail", "project", selProj, "product", it.ProductID)'>{{it.ProductName}}</a>
+                        {{else}}
+                        {{it.ProductName}}
+                        {{end}}
+                    </td>
+                    <td t:data-label="ordColVariant|规格">{{it.VariantLabel}}</td>
+                    <td data-label="SKU"><code>{{it.SKU}}</code></td>
+                    <td t:data-label="ordColUnitPrice|单价">{{money(it.UnitPrice, cur)}}</td>
+                    <td t:data-label="ordColQuantity|数量">{{it.Quantity}}</td>
+                    <td t:data-label="ordColLineSub|行小计">{{money(it.LineSubtotal, cur)}}</td>
+                    <td t:data-label="ordLineDiscount|优惠">{{money(it.LineDiscount, cur)}}</td>
+                    <td t:data-label="ordColLineTax|税">{{money(it.LineTax, cur)}}</td>
+                    <td t:data-label="ordColLineTotal|行合计">{{money(it.LineTotal, cur)}}<p x-if="it.CouponDiscount > 0" class="hint"><span t="cpnLineDiscount">本行优惠券抵扣</span> {{money(it.CouponDiscount, cur)}}</p></td>
+                </tr>
+            </table>
+            {{end}}
+        </section>
 
-    {{a := .Order.Head.Attribution}}
-    <section x-if="a" class="card card-body">
-        <h2 class="card-title" t="ordAttrTitle">访客轨迹</h2>
-        <p class="page-sub" t="ordAttrSub">下单前在同一浏览器会话中经过的页面与来源。</p>
-        <dl class="kv">
-            <div x-data-item t:label="ordAttrRef|来源页" :value='textOr(a.Referrer, "—")'></div>
-            <div x-data-item t:label="ordAttrLand|落地页" :value='textOr(a.Landing, "—")'></div>
-            <div x-data-item t:label="ordAttrSrc|UTM 来源">
-                {{if a.UTM.Source}}
-                    {{a.UTM.Source}}
-                    {{if a.UTM.Medium}} / {{a.UTM.Medium}}{{end}}
-                    {{if a.UTM.Campaign}} / {{a.UTM.Campaign}}{{end}}
-                {{else}}
-                    —
+        <section x-if="len(.DiscountDetails) > 0" class="card" id="od-discounts">
+            <div class="card-header">
+                <h2 t="odDiscTitle">折扣明细</h2>
+            </div>
+            <table x-table class="data-table">
+                <template x-slot="head">
+                            <th t="odDiscRule">规则</th>
+                            <th t="odDiscKind">类型</th>
+                            <th t="odDiscAmount">金额</th>
+                        </template>
+                        <tr x-for="dd in .DiscountDetails">
+                            <td t:data-label="odDiscRule|规则">{{dd.RuleName}}</td>
+                            <td t:data-label="odDiscKind|类型">
+                                <template x-switch="dd.Kind">
+                                    <template x-case="percent" t="drActPct">百分比减免（%）</template>
+                                    <template x-case="fixed" t="drActFixed">固定立减</template>
+                                    <template x-case="free_shipping" t="drActFreeShip">免运费</template>
+                                    <template x-case="bogo" t="drActBogo">买赠 / 第N件折</template>
+                                    <template x-case="cheapest" t="drActCheap">最低价商品折扣（%）</template>
+                                    <template x-case="set_price" t="drActPrice">一口价</template>
+                                    <template x-default>{{dd.Kind}}</template>
+                                </template>
+                            </td>
+                            <td t:data-label="odDiscAmount|金额">{{money(dd.Amount, cur)}}</td>
+                        </tr>
+            </table>
+        </section>
+
+        {{if b}}
+        {* ===== 阶段 E：金额拆解 + 利润（完结为冻结值，未完结为预估） ===== *}
+        <section class="card card-body" id="od-amounts">
+            <div class="action-row">
+                <h2 class="card-title" t="owOrderAmounts">订单金额</h2>
+                <button x-drawer-trigger size="wide"
+                        :src='queryURL("/admin/orders/cost-adjust-form", args)' t="odCostAdjBtn">显式成本调整</button>
+            </div>
+            <dl x-if="b.Amount" class="kv">
+                <div x-data-item t:label="oeAmtSub|商品小计" :value="money(b.Amount.Subtotal, cur)"></div>
+                <div x-data-item t:label="oeAmtDisc|优惠" :value="money(b.Amount.DiscountAmount, cur)"></div>
+                <div x-data-item t:label="oeAmtShip|客户运费" :value="money(b.Amount.CustomerShippingFee, cur)"></div>
+                <div x-data-item t:label="oeAmountTax|税" :value="money(b.Amount.TaxTotal, cur)"></div>
+                <div x-data-item t:label="oeAmountTotal|订单合计"><strong>{{ money(b.Amount.Total, cur) }}</strong></div>
+                <div x-data-item t:label="oeAmountBase|主币种合计">{{ money(b.Amount.BaseTotal, currencyPrefix(b.Amount.FXBaseCode)) }} {{ if b.Amount.FXBaseCode }}({{ b.Amount.FXBaseCode }}){{ end }}</div>
+                <div x-data-item t:label="oeAmountFX|冻结汇率" :value='textOr(b.Amount.FXRateText, "—")'></div>
+            </dl>
+            {{yield orderProfit(profit=b.Profit, currency=b.Amount.FXBaseCode)}}
+        </section>
+
+        {* ===== 包裹（分包推单 × 仓库出库单 source_ref） ===== *}
+        <section class="card card-body" id="od-packages">
+            <h2 class="card-title" t="oePkgTitle">包裹与出库</h2>
+            {{if len(b.Packages) == 0}}
+            <p class="hint" t="oePkgEmpty">暂无分包方案。</p>
+            {{else}}
+            <table x-table :actions="canOrderUpdate">
+                <template x-slot="head"><th t="odDispatchPkg">包裹序号</th><th t="odColSku">实际出库 SKU</th><th t="odShipping">数量</th><th t="odCarrier">承运商</th><th t="odTracking">运单号</th><th t="odColRef">订单引用</th></template>
+                {{range _, p := b.Packages}}
+                {{range i, l := p.Lines}}
+                <tr>
+                    <td t:data-label="odDispatchPkg|包裹序号">{{p.PackageNo}}</td>
+                    <td t:data-label="odColSku|实际出库 SKU">{{l.ProductName}} · {{l.VariantLabel}} <code>{{l.SKU}}</code></td>
+                    <td t:data-label="odShipping|数量">{{l.Quantity}}</td>
+                    <td t:data-label="odCarrier|承运商">{{p.CarrierName}}</td>
+                    <td t:data-label="odTracking|运单号">{{p.TrackingNo}}</td>
+                    <td t:data-label="odColRef|订单引用"><code>{{p.SourceRef}}</code></td>
+                    <td x-row-actions>
+                        <button x-drawer-trigger x-if='i == 0 && p.CanReverse' class="btn btn-sm btn-danger" size="wide"
+                                :src='queryURL("/admin/orders/cost-adjust-form", "project", selProj, "orderId", head.ID, "mode", "reverse", "sourceRef", p.SourceRef)' t="odOutRevBtn">发货冲销</button>
+                        <span x-if='i == 0 && p.Status == "cancelled"' class="badge badge-mute" t="odPkgCancelled">已作废/冲销</span>
+                    </td>
+                </tr>
+                {{end}}
+                {{end}}
+            </table>
+            {{end}}
+        </section>
+
+        <section x-if="len(b.Tracking) > 0" class="card card-body" id="od-tracking">
+            <h2 class="card-title" t="trkEvent">物流轨迹</h2>
+            <table x-table class="data-table is-stacked with-labels" :selectable="false" :actions="false">
+                <template x-slot="head">
+                    <th t="ordColTime">时间</th>
+                    <th t="odCarrier">承运商</th>
+                    <th t="odTracking">运单号</th>
+                    <th t="ordColStatus">状态</th>
+                    <th t="trkLocation">地点与说明</th>
+                </template>
+                <tr x-for="e in b.Tracking">
+                    <td>{{dateTime(e.OccurredAt)}}</td>
+                    <td>{{e.CarrierName}}</td>
+                    <td><code>{{e.TrackingNo}}</code></td>
+                    <td>{{yield trackingStatus(status=e.Status)}}</td>
+                    <td>{{e.Location}} {{e.Detail}}</td>
+                </tr>
+            </table>
+        </section>
+
+        {* ===== 显式成本调整与发货冲销历史（按需加载） ===== *}
+        <div x-widget id="od-cost-adj-widget"
+             :src='queryURL("/admin/orders/cost-adjustments", "project", selProj, "orderId", head.ID)'
+             trigger="load" swap="innerHTML" :lines="3"></div>
+
+        <section x-if="b.Profit" class="card card-body" id="od-fees">
+            <div class="action-row">
+                <h2 class="card-title" t="oeFeeTitle">费用与退款</h2>
+                <button x-if="b.Actions.CanAdjustCompleted" x-drawer-trigger size="wide"
+                        :src='queryURL("/admin/orders/post-adjustment-form", args)' t="owAddFee">补记通道费</button>
+            </div>
+            {{if len(b.Fees) == 0}}<p class="hint" t="oeFeeEmpty">这一单还没有费用记录。</p>{{else}}
+            <table x-table class="data-table">
+                <template x-slot="head"><th t="oeFeeKind">类型</th><th t="oeOvValue">金额</th><th t="odRemark">备注</th><th t="ordLogsColOper">操作人</th><th t="ordColTime">时间</th></template>
+                <tr x-for="f in b.Fees">
+                    <td t:data-label="oeFeeKind|类型">
+                        <template x-switch="f.Kind">
+                            <template x-case="payment_fee" t="oeFeePay">支付手续费</template>
+                            <template x-case="return_shipping" t="oeFeeReturnShip">退货运费</template>
+                            <template x-case="refund" t="oeFeeRefund">退款</template>
+                            <template x-default t="oeFeeOther">其他费用</template>
+                        </template>
+                    </td>
+                    <td t:data-label="oeOvValue|金额">{{if f.Currency != ""}}{{ money(f.Amount, f.Currency) }}{{else}}{{ money(f.Amount, cur) }}{{end}}</td>
+                    <td t:data-label="odRemark|备注">{{f.Reason}}</td>
+                    <td t:data-label="ordLogsColOper|操作人">{{f.OperatorName}}</td>
+                    <td t:data-label="ordColTime|时间">{{f.CreateTime}}</td>
+                </tr>
+            </table>
+            {{end}}
+        </section>
+
+        <section class="card card-body" id="od-returns">
+            <h2 class="card-title" t="oeRetTitle">售后（退货）</h2>
+            {{if len(b.Returns) == 0}}<p class="hint" t="oeRetEmpty">这一单没有售后记录。</p>{{else}}
+            <table x-table class="data-table">
+                <template x-slot="head"><th t="oeRetNo">退货单号</th><th t="odColStatus">状态</th><th t="odRefundAmount">退款金额</th><th t="oeFeeReason">原因</th><th t="ordColTime">时间</th></template>
+                <tr x-for="r in b.Returns">
+                    <td t:data-label="oeRetNo|退货单号"><code>{{r.ReturnNo}}</code></td>
+                    <td t:data-label="odColStatus|状态">{{t(r.StatusKey, r.StatusFallback)}}</td>
+                    <td t:data-label="odRefundAmount|退款金额">{{ money(r.RefundAmount, cur) }}</td>
+                    <td t:data-label="oeFeeReason|原因">{{r.Reason}}</td>
+                    <td t:data-label="ordColTime|时间">{{r.CreateTime}}</td>
+                </tr>
+            </table>
+            {{end}}
+        </section>
+
+        {* ===== 完结冻结：更正（白名单）+ 完结后调整单 ===== *}
+        {{if b.Frozen && b.Profit}}
+        {{if canCorrect}}
+        {{yield correctionDrawer(docType="order", docID=head.ID, fields=b.CorrectionFields)}}
+        {{end}}
+        <div id="od-corrections">
+            {{yield correctionHistory(versions=b.CorrectionVers)}}
+        </div>
+        <section class="card card-body" id="od-adjustments">
+            <h2 class="card-title" t="oeAdjTitle">完结后调整单</h2>
+            <p class="page-sub" t="oeAdjHint">晚到的退款 / 费用按独立记账日入账，不改原订单冻结利润。</p>
+            {{if len(b.PostAdjustments) == 0}}<p class="hint" t="oeAdjEmpty">还没有调整单。</p>{{else}}
+            <table x-table class="data-table">
+                <template x-slot="head"><th t="oeFeeKind">类型</th><th t="oeOvValue">金额</th><th t="oeAdjDay">记账日</th><th t="oeFeeReason">原因</th><th t="ordLogsColOper">操作人</th></template>
+                <tr x-for="a in b.PostAdjustments">
+                    <td t:data-label="oeFeeKind|类型">
+                        <template x-switch="a.Kind">
+                            <template x-case="fee" t="oeFeePay">支付手续费</template>
+                            <template x-case="return_shipping" t="oeFeeReturnShip">退货运费</template>
+                            <template x-case="refund" t="oeFeeRefund">退款</template>
+                            <template x-case="after_sale_cost" t="oeFeeAfterSale">售后成本</template>
+                            <template x-default t="oeFeeOther">其他费用</template>
+                        </template>
+                    </td>
+                    <td t:data-label="oeOvValue|金额">{{if a.Currency != ""}}{{ money(a.Amount, a.Currency) }}{{else}}{{ money(a.Amount, cur) }}{{end}}</td>
+                    <td t:data-label="oeAdjDay|记账日">{{a.AdjustDay}}</td>
+                    <td t:data-label="oeFeeReason|原因">{{a.Reason}}</td>
+                    <td t:data-label="ordLogsColOper|操作人">{{a.OperatorName}}</td>
+                </tr>
+            </table>
+            {{end}}
+        </section>
+        {{end}}
+        {{end}}
+
+        <section class="card card-body" id="od-customer">
+            <h2 class="card-title" t="odCustomerAddr">客户与地址</h2>
+            <dl class="kv">
+                <div x-data-item t:label="ordDtlCustomer|客户" :value='joinNonEmpty(" · ", head.CustomerName, head.CustomerEmail, head.CustomerPhone)'></div>
+                <div x-data-item t:label="ordDtlCustNote|客户备注" :value="head.Remark"></div>
+                <div x-data-item t:label="ordDtlAdminNote|后台备注" :value="head.AdminNote"></div>
+                {{shipAddr := joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}
+                {{billAddr := joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}
+                <div x-data-item t:label="ordShippingAddr|收货地址" :value='textOr(shipAddr, t("ordDtlNotFilled", "（未填写）"))' wide></div>
+                <div x-data-item t:label="ordBillingAddr|账单地址" :value='textOr(billAddr, t("ordDtlNotFilled", "（未填写）"))' wide></div>
+            </dl>
+        </section>
+
+        <section x-if=".CustomerHistory" class="card" id="od-customer-history">
+            <div class="card-header">
+                <h2 t="ordCustHist">客户历史订单</h2>
+                <p class="page-sub">
+                    {{if .CustomerHistory.MatchedBy == "user"}}{{t("ordCustByUser", "按登录客户关联")}}{{else}}{{t("ordCustByEmail", "按下单邮箱关联")}}{{end}}
+                    · {{t("ordCustOrders", "该客户共 {count} 单", map("count", .CustomerHistory.OrderCount))}}
+                </p>
+            </div>
+            {{if len(.CustomerHistory.RecentOrders) == 0}}
+            <p class="hint" t="ordCustEmpty">没有找到该客户的其他订单。</p>
+            {{else}}
+            <table x-table class="data-table">
+                <template x-slot="head"><th t="ordColOrderNo">订单号</th><th t="odColStatus">状态</th><th t="oeOvValue">金额</th><th t="ordColTime">时间</th></template>
+                <tr x-for="r in .CustomerHistory.RecentOrders">
+                    <td t:data-label="ordColOrderNo|订单号"><a class="row-title-link" href="{{ route("admin.order.detail", "project", selProj, "orderId", r.ID) }}">{{r.OrderNo}}</a></td>
+                    <td t:data-label="odColStatus|状态">{{rsl := statusLabels[r.Status]}}{{if rsl.Key}}{{t(rsl.Key, rsl.Fallback)}}{{else}}{{r.Status}}{{end}}</td>
+                    <td t:data-label="oeOvValue|金额">{{money(r.Total, currencyPrefix(r.Currency))}}</td>
+                    <td t:data-label="ordColTime|时间">{{dateTime(r.CreateTime)}}</td>
+                </tr>
+            </table>
+            {{end}}
+        </section>
+
+        <section x-if="attr" class="card card-body" id="od-source">
+            <h2 class="card-title" t="ordAttrTitle">访客轨迹</h2>
+            <p class="page-sub" t="ordAttrSub">下单前在同一浏览器会话中经过的页面与来源。</p>
+            <dl class="kv">
+                <div x-data-item t:label="ordAttrRef|来源页" :value='textOr(attr.Referrer, "—")'></div>
+                <div x-data-item t:label="ordAttrLand|落地页" :value='textOr(attr.Landing, "—")'></div>
+                <div x-data-item t:label="ordAttrSrc|UTM 来源" :value='textOr(joinNonEmpty(" / ", attr.UTM.Source, attr.UTM.Medium, attr.UTM.Campaign), "—")'></div>
+                <div x-data-item t:label="ordAttrSess|会话">
+                    {{attr.Session.Pages}} {{t("ordAttrPages", "页")}}{{if attr.Session.DurationSeconds}} · {{attr.Session.DurationSeconds}}s{{end}}
+                </div>
+                <div x-data-item t:label="ordAttrDev|设备">
+                    {{textOr(attr.Device.Type, "—")}}
+                    {{if attr.Device.UserAgent}} · {{attr.Device.UserAgent}}{{end}}
+                </div>
+            </dl>
+            {{if len(attr.Trail) == 0}}
+            <p class="hint" t="ordAttrEmpty">没有记录到页面轨迹。</p>
+            {{else}}
+            <table x-table wrap-cls="table-wrap">
+                <template x-slot="head"><th t="ordAttrTime">时间</th><th t="ordAttrPage">页面</th><th t="ordAttrURL">地址</th><th t="ordAttrSec">停留（秒）</th></template>
+                <tr x-for="p in attr.Trail">
+                    <td t:data-label="ordAttrTime|时间">{{p.At}}</td>
+                    <td t:data-label="ordAttrPage|页面">{{textOr(p.Title, "—")}}</td>
+                    <td class="text-mono" t:data-label="ordAttrURL|地址">{{p.URL}}</td>
+                    <td t:data-label="ordAttrSec|停留（秒）">{{p.Seconds}}</td>
+                </tr>
+            </table>
+            {{end}}
+        </section>
+    </div>
+    <aside class="work-side stack">
+        <section class="work-actions card card-body" id="od-actions">
+            <div class="action-row">
+                <h2 class="card-title" t="owActions">当前操作</h2>
+                <a class="btn btn-ghost" :href="listHref" t="owBack">返回列表</a>
+            </div>
+            <div x-if="b" class="action-row">
+                {{yield orderActions(args=args, actions=b.Actions, canContinue=b.CanContinue)}}
+                <button x-if="b.Actions.CanNote" x-drawer-trigger size="wide"
+                        :src='queryURL("/admin/orders/note-form", args)' t="owAdminNote">后台备注</button>
+                {{if b.Actions.CanAdjustCompleted}}
+                    {{yield completedAftersale(args=args)}}
+                    <button x-if="canCorrect" id="order-correction" type="button" class="btn" data-drawer-open="#tpl-corr-{{head.ID}}" data-drawer-size="wide" t:data-drawer-title="corrTitle|更正" t="corrTitle">更正</button>
                 {{end}}
             </div>
-            <div x-data-item t:label="ordAttrSess|会话">
-                {{a.Session.Pages}} {{t("ordAttrPages", "页")}}{{if a.Session.DurationSeconds}} · {{a.Session.DurationSeconds}}s{{end}}
+        </section>
+
+        <section class="card card-body" id="od-history">
+            <div class="action-row">
+                <h2 class="card-title" t="ordLogsHeading">操作记录</h2>
+                <span x-if="len(.Order.Logs) > 0" class="hint">{{t("ordLogCount", "共 {count} 条记录", map("count", len(.Order.Logs)))}}</span>
             </div>
-            <div x-data-item t:label="ordAttrDev|设备">
-                {{textOr(a.Device.Type, "—")}}
-                {{if a.Device.UserAgent}} · {{a.Device.UserAgent}}{{end}}
-            </div>
-        </dl>
-        {{if len(a.Trail) == 0}}
-        <p class="hint" t="ordAttrEmpty">没有记录到页面轨迹。</p>
-        {{else}}
-        <table x-table wrap-cls="table-wrap">
-            <template x-slot="head"><th t="ordAttrTime">时间</th><th t="ordAttrPage">页面</th><th t="ordAttrURL">地址</th><th t="ordAttrSec">停留（秒）</th></template>
-            <tr x-for="p in a.Trail">
-                <td t:data-label="ordAttrTime|时间">{{p.At}}</td>
-                <td t:data-label="ordAttrPage|页面">{{textOr(p.Title, "—")}}</td>
-                <td class="text-mono" t:data-label="ordAttrURL|地址">{{p.URL}}</td>
-                <td t:data-label="ordAttrSec|停留（秒）">{{p.Seconds}}</td>
-            </tr>
-        </table>
-        {{end}}
-    </section>
-
-    <section x-if=".CustomerHistory" class="card">
-        <div class="card-header">
-            <h2 t="ordCustHist">客户历史订单</h2>
-            <p class="page-sub">
-                {{if .CustomerHistory.MatchedBy == "user"}}{{t("ordCustByUser", "按登录客户关联")}}{{else}}{{t("ordCustByEmail", "按下单邮箱关联")}}{{end}}
-                · {{t("ordCustOrders", "该客户共 {count} 单", map("count", .CustomerHistory.OrderCount))}}
-            </p>
-        </div>
-        {{if len(.CustomerHistory.RecentOrders) == 0}}
-        <p class="hint" t="ordCustEmpty">没有找到该客户的其他订单。</p>
-        {{else}}
-        <table x-table class="data-table">
-            <template x-slot="head"><th t="ordColOrderNo">订单号</th><th t="odColStatus">状态</th><th t="oeOvValue">金额</th><th t="ordColTime">时间</th></template>
-            <tr x-for="r in .CustomerHistory.RecentOrders">
-                <td t:data-label="ordColOrderNo|订单号"><a class="row-title-link" href="{{ route("admin.order.detail", "project", selProj, "orderId", r.ID) }}">{{r.OrderNo}}</a></td>
-                <td t:data-label="odColStatus|状态">{{rsl := statusLabels[r.Status]}}{{if rsl.Key}}{{t(rsl.Key, rsl.Fallback)}}{{else}}{{r.Status}}{{end}}</td>
-                <td t:data-label="oeOvValue|金额">{{money(r.Total, currencyPrefix(r.Currency))}}</td>
-                <td t:data-label="ordColTime|时间">{{dateTime(r.CreateTime)}}</td>
-            </tr>
-        </table>
-        {{end}}
-    </section>
-
-    <section class="card">
-        <div class="card-header">
-            <h2 t="ordLogsHeading">状态流转链</h2>
-        </div>
-        {{if len(.Order.Logs) == 0}}
-        <p class="hint" t="ordLogsEmpty">这一单还没有任何流转记录。</p>
-        {{else}}
-        <table x-table class="data-table data-table-wide orders-page-table">
-            <template x-slot="head"><th t="ordColTime">时间</th><th t="ordLogsColFrom">从</th><th t="ordLogsColTo">到</th><th t="ordLogsOperType">操作人类型</th><th t="ordLogsColOper">操作人</th><th t="ordLogsRemark">备注</th></template>
-            <tr x-for="lg in .Order.Logs">
-                <td t:data-label="ordColTime|时间">{{dateTime(lg.CreateTime)}}</td>
-                <td t:data-label="ordLogsColFrom|从">
-                    {{if lg.FromStatus}}
-                        {{fsl := statusLabels[lg.FromStatus]}}
-                        {{if fsl.Key}}{{t(fsl.Key, fsl.Fallback)}}{{else}}{{lg.FromStatus}}{{end}}
-                    {{else}}
-                        —
-                    {{end}}
-                </td>
-                <td t:data-label="ordLogsColTo|到">
-                    {{tsl := statusLabels[lg.ToStatus]}}
-                    {{if tsl.Key}}{{t(tsl.Key, tsl.Fallback)}}{{else}}{{lg.ToStatus}}{{end}}
-                </td>
-                <td t:data-label="ordLogsOperType|操作人类型">
-                    <template x-switch="lg.OperatorType">
-                        <template x-case="admin" t="ordOperAdmin">后台</template>
-                        <template x-case="system" t="ordOperTypeSys">系统</template>
-                        <template x-case="customer" t="ordOperTypeCust">客户</template>
-                        <template x-case="user" t="ordOperTypeCust">客户</template>
-                        <template x-default>{{lg.OperatorType}}</template>
-                    </template>
-                </td>
-                <td t:data-label="ordLogsColOper|操作人">{{lg.OperatorName}}</td>
-                <td t:data-label="ordLogsRemark|备注">{{lg.Remark}}</td>
-            </tr>
-        </table>
-        {{end}}
-    </section>
-
-    {{b := .Blocks}}
-    {{if b}}
-    {* ===== 阶段 E：金额拆解 + 利润（完结为冻结值，未完结为预估） ===== *}
-    <section class="card card-body">
-        <h2 class="card-title" t="owOrderAmounts">订单金额</h2>
-        <dl x-if="b.Amount" class="kv">
-            <div x-data-item t:label="oeAmtSub|商品小计" :value="money(b.Amount.Subtotal, cur)"></div>
-            <div x-data-item t:label="oeAmtDisc|优惠" :value="money(b.Amount.DiscountAmount, cur)"></div>
-            <div x-data-item t:label="oeAmtShip|客户运费" :value="money(b.Amount.CustomerShippingFee, cur)"></div>
-            <div x-data-item t:label="oeAmountTax|税" :value="money(b.Amount.TaxTotal, cur)"></div>
-            <div x-data-item t:label="oeAmountTotal|订单合计"><strong>{{ money(b.Amount.Total, cur) }}</strong></div>
-            <div x-data-item t:label="oeAmountBase|主币种合计">{{ money(b.Amount.BaseTotal, currencyPrefix(b.Amount.FXBaseCode)) }} {{ if b.Amount.FXBaseCode }}({{ b.Amount.FXBaseCode }}){{ end }}</div>
-            <div x-data-item t:label="oeAmountFX|冻结汇率" :value='textOr(b.Amount.FXRateText, "—")'></div>
-        </dl>
-        {{yield orderProfit(profit=b.Profit, currency=b.Amount.FXBaseCode)}}
-    </section>
-
-    {* ===== 包裹（分包推单 × 仓库出库单 source_ref） ===== *}
-    <section class="card card-body">
-        <h2 class="card-title" t="oePkgTitle">包裹与出库</h2>
-        {{if len(b.Packages) == 0}}
-        <p class="hint" t="oePkgEmpty">暂无分包方案。</p>
-        {{else}}
-        <table x-table :actions="canOrderUpdate">
-            <template x-slot="head"><th t="odDispatchPkg">包裹序号</th><th t="odColSku">实际出库 SKU</th><th t="odShipping">数量</th><th t="odCarrier">承运商</th><th t="odTracking">运单号</th><th t="odColRef">订单引用</th></template>
-            {{range _, p := b.Packages}}
-            {{range i, l := p.Lines}}
-            <tr>
-                <td t:data-label="odDispatchPkg|包裹序号">{{p.PackageNo}}</td>
-                <td t:data-label="odColSku|实际出库 SKU">{{l.ProductName}} · {{l.VariantLabel}} <code>{{l.SKU}}</code></td>
-                <td t:data-label="odShipping|数量">{{l.Quantity}}</td>
-                <td t:data-label="odCarrier|承运商">{{p.CarrierName}}</td>
-                <td t:data-label="odTracking|运单号">{{p.TrackingNo}}</td>
-                <td t:data-label="odColRef|订单引用"><code>{{p.SourceRef}}</code></td>
-                <td x-row-actions>
-                    <button x-drawer-trigger x-if='i == 0 && p.CanReverse' class="btn btn-sm btn-danger" size="wide"
-                            :src='queryURL("/admin/orders/cost-adjust-form", "project", selProj, "orderId", head.ID, "mode", "reverse", "sourceRef", p.SourceRef)' t="odOutRevBtn">发货冲销</button>
-                    <span x-if='i == 0 && p.Status == "cancelled"' class="badge badge-mute" t="odPkgCancelled">已作废/冲销</span>
-                </td>
-            </tr>
+            {{if len(.Order.Logs) == 0}}
+            <p class="hint" t="ordLogsEmpty">这一单还没有任何流转记录。</p>
+            {{else}}
+            <ol class="work-history">
+                <li x-for="lg in .Order.Logs">
+                    <small>{{dateTime(lg.CreateTime)}}</small>
+                    <strong>
+                        {{if lg.FromStatus && lg.FromStatus != lg.ToStatus}}
+                            {{fsl := statusLabels[lg.FromStatus]}}
+                            {{if fsl.Key}}{{t(fsl.Key, fsl.Fallback)}}{{else}}{{lg.FromStatus}}{{end}} →
+                        {{end}}
+                        {{tsl := statusLabels[lg.ToStatus]}}
+                        {{if tsl.Key}}{{t(tsl.Key, tsl.Fallback)}}{{else}}{{lg.ToStatus}}{{end}}
+                    </strong>
+                    <small>
+                        <template x-switch="lg.OperatorType">
+                            <template x-case="admin" t="ordOperAdmin">后台</template>
+                            <template x-case="system" t="ordOperTypeSys">系统</template>
+                            <template x-case="customer" t="ordOperTypeCust">客户</template>
+                            <template x-case="user" t="ordOperTypeCust">客户</template>
+                            <template x-default>{{lg.OperatorType}}</template>
+                        </template>
+                        <span x-if="lg.OperatorName">{{lg.OperatorName}}</span>
+                    </small>
+                    <p x-if="lg.Remark">{{lg.Remark}}</p>
+                </li>
+            </ol>
             {{end}}
-            {{end}}
-        </table>
-        {{end}}
-    </section>
-
-    <section x-if="len(b.Tracking) > 0" class="card card-body">
-        <h2 class="card-title" t="trkEvent">物流轨迹</h2>
-        <table x-table class="data-table is-stacked with-labels" :selectable="false" :actions="false">
-            <template x-slot="head">
-                <th t="ordColTime">时间</th>
-                <th t="odCarrier">承运商</th>
-                <th t="odTracking">运单号</th>
-                <th t="ordColStatus">状态</th>
-                <th t="trkLocation">地点与说明</th>
-            </template>
-            <tr x-for="e in b.Tracking">
-                <td>{{dateTime(e.OccurredAt)}}</td>
-                <td>{{e.CarrierName}}</td>
-                <td><code>{{e.TrackingNo}}</code></td>
-                <td>{{yield trackingStatus(status=e.Status)}}</td>
-                <td>{{e.Location}} {{e.Detail}}</td>
-            </tr>
-        </table>
-    </section>
-
-    {* ===== 显式成本调整与发货冲销历史（按需加载） ===== *}
-    <div x-widget id="od-cost-adj-widget"
-         :src='queryURL("/admin/orders/cost-adjustments", "project", selProj, "orderId", head.ID)'
-         trigger="load" swap="innerHTML" :lines="3"></div>
-
-    {* ===== 费用与售后 ===== *}
-    <section class="card card-body">
-        {{if b.Profit}}
-        <h2 class="card-title" t="oeFeeTitle">费用与退款</h2>
-        {{if len(b.Fees) == 0}}<p class="hint" t="oeFeeEmpty">这一单还没有费用记录。</p>{{else}}
-        <table x-table class="data-table">
-            <template x-slot="head"><th t="oeFeeKind">类型</th><th t="oeOvValue">金额</th><th t="odRemark">备注</th><th t="ordLogsColOper">操作人</th><th t="ordColTime">时间</th></template>
-            <tr x-for="f in b.Fees">
-                <td t:data-label="oeFeeKind|类型">
-                    <template x-switch="f.Kind">
-                        <template x-case="payment_fee" t="oeFeePay">支付手续费</template>
-                        <template x-case="return_shipping" t="oeFeeReturnShip">退货运费</template>
-                        <template x-case="refund" t="oeFeeRefund">退款</template>
-                        <template x-default t="oeFeeOther">其他费用</template>
-                    </template>
-                </td>
-                <td t:data-label="oeOvValue|金额">{{if f.Currency != ""}}{{ money(f.Amount, f.Currency) }}{{else}}{{ money(f.Amount, cur) }}{{end}}</td>
-                <td t:data-label="odRemark|备注">{{f.Reason}}</td>
-                <td t:data-label="ordLogsColOper|操作人">{{f.OperatorName}}</td>
-                <td t:data-label="ordColTime|时间">{{f.CreateTime}}</td>
-            </tr>
-        </table>
-        {{end}}
-        {{end}}
-        <h2 class="card-title" t="oeRetTitle">售后（退货）</h2>
-        {{if len(b.Returns) == 0}}<p class="hint" t="oeRetEmpty">这一单没有售后记录。</p>{{else}}
-        <table x-table class="data-table">
-            <template x-slot="head"><th t="oeRetNo">退货单号</th><th t="odColStatus">状态</th><th t="odRefundAmount">退款金额</th><th t="oeFeeReason">原因</th><th t="ordColTime">时间</th></template>
-            <tr x-for="r in b.Returns">
-                <td t:data-label="oeRetNo|退货单号"><code>{{r.ReturnNo}}</code></td>
-                <td t:data-label="odColStatus|状态">{{t(r.StatusKey, r.StatusFallback)}}</td>
-                <td t:data-label="odRefundAmount|退款金额">{{ money(r.RefundAmount, cur) }}</td>
-                <td t:data-label="oeFeeReason|原因">{{r.Reason}}</td>
-                <td t:data-label="ordColTime|时间">{{r.CreateTime}}</td>
-            </tr>
-        </table>
-        {{end}}
-    </section>
-
-    {* ===== 完结冻结：更正（白名单）+ 完结后调整单 ===== *}
-    {{if b.Frozen && b.Profit}}
-    {{if canCorrect}}
-    {{yield correctionDrawer(docType="order", docID=head.ID, fields=b.CorrectionFields)}}
-    {{end}}
-    {{yield correctionHistory(versions=b.CorrectionVers)}}
-
-    <section class="card card-body">
-        <h2 class="card-title" t="oeAdjTitle">完结后调整单</h2>
-        <p class="page-sub" t="oeAdjHint">晚到的退款 / 费用按独立记账日入账，不改原订单冻结利润。</p>
-        {{if len(b.PostAdjustments) == 0}}<p class="hint" t="oeAdjEmpty">还没有调整单。</p>{{else}}
-        <table x-table class="data-table">
-            <template x-slot="head"><th t="oeFeeKind">类型</th><th t="oeOvValue">金额</th><th t="oeAdjDay">记账日</th><th t="oeFeeReason">原因</th><th t="ordLogsColOper">操作人</th></template>
-            <tr x-for="a in b.PostAdjustments">
-                <td t:data-label="oeFeeKind|类型">
-                    <template x-switch="a.Kind">
-                        <template x-case="fee" t="oeFeePay">支付手续费</template>
-                        <template x-case="return_shipping" t="oeFeeReturnShip">退货运费</template>
-                        <template x-case="refund" t="oeFeeRefund">退款</template>
-                        <template x-case="after_sale_cost" t="oeFeeAfterSale">售后成本</template>
-                        <template x-default t="oeFeeOther">其他费用</template>
-                    </template>
-                </td>
-                <td t:data-label="oeOvValue|金额">{{if a.Currency != ""}}{{ money(a.Amount, a.Currency) }}{{else}}{{ money(a.Amount, cur) }}{{end}}</td>
-                <td t:data-label="oeAdjDay|记账日">{{a.AdjustDay}}</td>
-                <td t:data-label="oeFeeReason|原因">{{a.Reason}}</td>
-                <td t:data-label="ordLogsColOper|操作人">{{a.OperatorName}}</td>
-            </tr>
-        </table>
-        {{end}}
-    </section>
-    {{end}}
-    {{end}}
+        </section>
+    </aside>
 </div>
+{{else}}
+<a class="btn btn-ghost" :href="listHref" t="owBack">返回列表</a>
 {{end}}
 {{end}}

@@ -2674,6 +2674,14 @@
       "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
     },
     {
+      "key": "odCostNav",
+      "value": "成本调整",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/order_detail.html"
+    },
+    {
       "key": "odCostTypeAdj",
       "value": "显式调成本",
       "scope": "admin_ui",
@@ -2688,6 +2696,14 @@
       "httpCode": 200,
       "category": "order",
       "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCustomerAddr",
+      "value": "客户与地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/order_detail.html"
     },
     {
       "key": "odDiscAmount",
@@ -3640,6 +3656,22 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeSaveNotify",
+      "value": "保存通知模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/order_settings.html"
+    },
+    {
+      "key": "oeSaveSettings",
+      "value": "保存订单设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/order_settings.html"
+    },
+    {
       "key": "oeSetAfterDesc",
       "value": "退货窗口与发货后的自动完结规则；只影响之后发生的订单事件。",
       "scope": "admin_ui",
@@ -3712,6 +3744,14 @@
       "remark": "settings-tab"
     },
     {
+      "key": "oeSetReadOnly",
+      "value": "你只能查看此工程的订单设置。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/order_settings.html"
+    },
+    {
       "key": "oeSetRemind",
       "value": "待完结提醒（天）",
       "scope": "admin_ui",
@@ -3774,14 +3814,6 @@
       "httpCode": 200,
       "category": "order",
       "remark": "settings-tab"
-    },
-    {
-      "key": "oeSetTiming",
-      "value": "支付与售后",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "order",
-      "remark": "stage-e"
     },
     {
       "key": "oeSetTitle",
@@ -5032,14 +5064,6 @@
       "remark": "admin/orders.html"
     },
     {
-      "key": "ordItemsHeading",
-      "value": "订单项",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
       "key": "ordLineDiscount",
       "value": "优惠",
       "scope": "admin_ui",
@@ -5104,24 +5128,16 @@
       "remark": "admin/orders.html"
     },
     {
-      "key": "ordLogsColFrom",
-      "value": "从",
+      "key": "ordLogCount",
+      "value": "共 {count} 条记录",
       "scope": "admin_ui",
       "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
+      "category": "order",
+      "remark": "internal/templates/admin/order/order_detail.html"
     },
     {
       "key": "ordLogsColOper",
       "value": "操作人",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordLogsColTo",
-      "value": "到",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5137,27 +5153,11 @@
     },
     {
       "key": "ordLogsHeading",
-      "value": "状态流转链",
+      "value": "操作记录",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordLogsOperType",
-      "value": "操作人类型",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordLogsRemark",
-      "value": "备注",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
+      "remark": "internal/templates/admin/order/order_detail.html"
     },
     {
       "key": "ordNewAccount",

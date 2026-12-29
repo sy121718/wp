@@ -19,6 +19,7 @@ import (
 	subscriptionmodel "go_wp/internal/module/subscription/model"
 	subscriptionservice "go_wp/internal/module/subscription/service"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 	"go_wp/pkg/view"
 )
 
@@ -144,16 +145,49 @@ func adminSalesAccessCases() map[string]accessCase {
 	block("order/components/coupon_eligibility", `{{yield couponEligibility(cp=.Coupon,project=.SelectedProject)}}`, coupon)
 	block("order/components/coupon_values", `{{yield couponDiscount(cp=.Coupon)}}{{yield couponState(cp=.Coupon)}}{{yield couponWindow(cp=.Coupon)}}`, coupon)
 
-	head := &orderdto.OrderResp{ID: 42, ProjectID: project, OrderNo: "SO42", Status: "pending", Currency: "USD"}
-	labels := map[string]orderdto.StatusLabelFact{"pending": {Fallback: "待付款"}}
-	order := &orderdto.OrderDetailResp{Head: head}
+	countries := []orderdto.CountryOptionResp{{Code: "CN", Label: "中国", Selected: true}}
+	add("order/order_new", &orderdto.OrderNewPageResp{
+		SelectedProject: project, FormReady: true, MaxRows: 20, CatalogCurrency: "CNY",
+		Form:            orderdto.OrderNewFormResp{ProjectID: project, SameBilling: true, RequestID: "demo"},
+		ItemRows:        []orderdto.OrderNewItemRowResp{{}, {}},
+		Candidates:      []orderdto.SkuOptionResp{{ID: "v1", ProductName: "桌面音响", SKUCode: "DEMO-01", Price: 399, Available: 16, HasAvailable: true}},
+		CurrencyOptions: []orderdto.CountryOptionResp{{Code: "CNY", Label: "人民币", Selected: true, IsDefault: true}},
+		ShipCountries:   countries, BillCountries: countries,
+	}, `type="submit" form="order-new-form"`)
+
+	placed := time.Date(2026, 12, 27, 17, 45, 0, 0, time.Local)
+	head := &orderdto.OrderResp{
+		ID: 42, ProjectID: project, OrderNo: "SO42", Status: "pending", Currency: "CNY", Subtotal: 39900, Total: 39900,
+		CustomerName: "林女士", CustomerEmail: "buyer@example.test", ShipCity: "杭州", ShipDistrict: "西湖区",
+		CreatedVia: "checkout", CreateTime: utils.NewJSONTime(placed), PaymentMethodTitle: "微信支付",
+		Attribution: &orderdto.Attribution{
+			Landing: "/winter-audio", UTM: orderdto.UTMInfo{Source: "微信", Medium: "社交", Campaign: "冬季音响专题"},
+			Session: orderdto.SessionInfo{Pages: 2, DurationSeconds: 100}, Device: orderdto.DeviceInfo{Type: "Mobile"},
+			Trail: []orderdto.TrailPage{
+				{At: "17:43", Title: "冬季音响专题", URL: "/winter-audio", Seconds: 65},
+				{At: "17:44", Title: "桌面音响", URL: "/p/audio", Seconds: 35},
+			},
+		},
+	}
+	labels := orderservice.OrderStatusFacts(nil)
+	order := &orderdto.OrderDetailResp{
+		Head:  head,
+		Items: []*orderdto.OrderItemResp{{ProductID: "audio", VariantID: "v1", ProductName: "桌面音响", SKU: "DEMO-01", VariantLabel: "麦芽白", UnitPrice: 39900, Quantity: 1, LineSubtotal: 39900, LineTotal: 39900}},
+		Logs: []*orderdto.StatusLogResp{
+			{ToStatus: "pending", OperatorType: "customer", OperatorName: "林女士", Remark: "提交订单", CreateTime: utils.NewJSONTime(placed)},
+			{FromStatus: "pending", ToStatus: "pending", OperatorType: "system", Remark: "库存预占成功", CreateTime: utils.NewJSONTime(placed.Add(time.Second))},
+			{FromStatus: "pending", ToStatus: "pending", OperatorType: "admin", OperatorName: "小周", Remark: "客户希望工作日配送", CreateTime: utils.NewJSONTime(placed.Add(5 * time.Minute))},
+		},
+	}
 	fulfil := &orderdto.OrderFulfilDrawerResp{SelectedProject: project, Order: order, OrderStatusLabels: labels}
-	actions := orderdto.OrderActions{CanPay: true, CanCancel: true}
+	actions := orderdto.OrderActions{CanPay: true, CanCancel: true, CanNote: true}
 	country := func(code string) string { return code }
 	add("order/order_detail", &orderdto.OrderDetailPageResp{
 		SelectedProject: project, Order: order, OrderStatusLabels: labels, CountryLabel: country,
-		Blocks: &orderdto.OrderEBlockViews{Actions: actions, Amount: &orderdto.OrderAmountBreakdown{}},
-	}, "/admin/orders/pay-form", "/admin/orders/cancel-form")
+		Blocks: &orderdto.OrderEBlockViews{Actions: actions, Amount: &orderdto.OrderAmountBreakdown{
+			Subtotal: head.Subtotal, Total: head.Total, BaseTotal: head.Total, FXBaseCode: head.Currency, FXRateText: "1",
+		}},
+	}, "/admin/orders/pay-form", "/admin/orders/cancel-form", "/admin/orders/note-form", "/admin/products/detail?", `href="#od-cost-adj-widget"`)
 	refund := &orderdto.ReturnDetailResp{
 		Return:           &orderdto.ReturnResp{ID: 7, OrderID: head.ID, OrderNo: head.OrderNo, Status: "requested", CanApprove: true, CanReject: true},
 		ReturnStatusFact: orderdto.StatusLabelFact{Key: "owAwaitReview", Fallback: "待确认"},
@@ -209,7 +243,12 @@ func adminSalesAccessCases() map[string]accessCase {
 	add("order/orders", &orderdto.OrderListResult{
 		SelectedProject: project, OrderStatusLabels: labels, Orders: []orderdto.OrderListRow{{OrderResp: head}},
 	}, "/admin/orders/new", "/admin/orders/overview", "/admin/orders/export")
-	add("order/order_settings", &orderdto.OrderSettingsPageResp{SelectedProject: project, Settings: &orderdto.OrderSettingsReq{}, NotifySettings: &orderdto.OrderNotifySettingsResp{}})
+	add("order/order_settings", &orderdto.OrderSettingsPageResp{
+		SelectedProject: project,
+		Settings:        &orderdto.OrderSettingsReq{UnpaidCancelMinutes: 30, PendingRemindDays: 3, ReturnWindowDays: 7, AutoFinishDays: 15, OrderNoPrefix: "SO"},
+		NotifySettings:  &orderdto.OrderNotifySettingsResp{PaidTemplate: "paid"},
+		TemplateOptions: []*orderdto.OrderNotifyTemplateOption{{Key: "paid", Name: "付款成功"}, {Key: "shipped", Name: "发货通知"}},
+	}, `type="submit" form="order-settings-form"`, `type="submit" form="order-notify-settings-form"`)
 	add("order/taxes", &orderdto.TaxAdminResp{Taxes: &orderdto.TaxRulesResp{ProjectID: project, Rules: []orderdto.TaxRuleResp{{ID: "tax-1", ProjectID: project, SiteID: site, Name: "税区", Rate: "5"}}}}, `action="/admin/order-taxes/save"`, `/admin/order-taxes/edit?`, `action="/admin/order-taxes/delete"`)
 	return cases
 }

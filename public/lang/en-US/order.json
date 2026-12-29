@@ -2674,6 +2674,14 @@
       "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
     },
     {
+      "key": "odCostNav",
+      "value": "Cost adjustments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/order_detail.html"
+    },
+    {
       "key": "odCostTypeAdj",
       "value": "Cost Adjust",
       "scope": "admin_ui",
@@ -2688,6 +2696,14 @@
       "httpCode": 200,
       "category": "order",
       "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCustomerAddr",
+      "value": "Customer and addresses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/order_detail.html"
     },
     {
       "key": "odDiscAmount",
@@ -3640,6 +3656,22 @@
       "remark": "stage-e"
     },
     {
+      "key": "oeSaveNotify",
+      "value": "Save notification templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/order_settings.html"
+    },
+    {
+      "key": "oeSaveSettings",
+      "value": "Save order settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/order_settings.html"
+    },
+    {
       "key": "oeSetAfterDesc",
       "value": "Return window and auto-completion rules; applies to events on orders created afterwards.",
       "scope": "admin_ui",
@@ -3712,6 +3744,14 @@
       "remark": "settings-tab"
     },
     {
+      "key": "oeSetReadOnly",
+      "value": "You have read-only access to order settings for this project.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/order_settings.html"
+    },
+    {
       "key": "oeSetRemind",
       "value": "Pending-finish reminder (days)",
       "scope": "admin_ui",
@@ -3774,14 +3814,6 @@
       "httpCode": 200,
       "category": "order",
       "remark": "settings-tab"
-    },
-    {
-      "key": "oeSetTiming",
-      "value": "Payment & after-sales",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "order",
-      "remark": "stage-e"
     },
     {
       "key": "oeSetTitle",
@@ -5032,14 +5064,6 @@
       "remark": "admin/orders.html"
     },
     {
-      "key": "ordItemsHeading",
-      "value": "Line items",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
       "key": "ordLineDiscount",
       "value": "Discount",
       "scope": "admin_ui",
@@ -5104,24 +5128,16 @@
       "remark": "admin/orders.html"
     },
     {
-      "key": "ordLogsColFrom",
-      "value": "From",
+      "key": "ordLogCount",
+      "value": "Total entries: {count}",
       "scope": "admin_ui",
       "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
+      "category": "order",
+      "remark": "internal/templates/admin/order/order_detail.html"
     },
     {
       "key": "ordLogsColOper",
       "value": "Operator",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordLogsColTo",
-      "value": "To",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5137,27 +5153,11 @@
     },
     {
       "key": "ordLogsHeading",
-      "value": "Status history",
+      "value": "Order activity",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordLogsOperType",
-      "value": "Operator type",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
-    },
-    {
-      "key": "ordLogsRemark",
-      "value": "Remark",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "admin/orders.html"
+      "remark": "internal/templates/admin/order/order_detail.html"
     },
     {
       "key": "ordNewAccount",
