@@ -35,6 +35,15 @@ const (
 //go:embed commerce-product-center.v1.json
 var commerceProductCenterV1 []byte
 
+//go:embed commerce-product-market.v1.json
+var commerceProductMarketV1 []byte
+
+//go:embed commerce-product-gallery.v1.json
+var commerceProductGalleryV1 []byte
+
+//go:embed commerce-product-directory.v1.json
+var commerceProductDirectoryV1 []byte
+
 //go:embed commerce-cart-checkout.v1.json
 var commerceCartCheckoutV1 []byte
 
@@ -110,6 +119,18 @@ var businessPresetEntries = []businessPresetEntry{{
 	meta: BusinessPreset{PresetKey: "commerce.product-center", PresetVersion: 1,
 		Label: "商品中心", Description: "按当前站点的已发布商品展示分页目录并链接到详情。", Category: "commerce", Kind: PresetKindBlock},
 	document: commerceProductCenterV1,
+}, {
+	meta: BusinessPreset{PresetKey: "commerce.product-market", PresetVersion: 1,
+		Label: "商品中心 · 双列商城", Description: "手机双列方图，突出价格和商品名称，适合快速浏览多个品类。", Category: "commerce", Kind: PresetKindBlock},
+	document: commerceProductMarketV1,
+}, {
+	meta: BusinessPreset{PresetKey: "commerce.product-gallery", PresetVersion: 1,
+		Label: "商品中心 · 品牌橱窗", Description: "手机单列竖幅大图，展示品牌和商品细节，支持快速预览。", Category: "commerce", Kind: PresetKindBlock},
+	document: commerceProductGalleryV1,
+}, {
+	meta: BusinessPreset{PresetKey: "commerce.product-directory", PresetVersion: 1,
+		Label: "商品中心 · 选型清单", Description: "小图横排展示品牌、标签和价格，可按商品属性筛选，适合逐项选型。", Category: "commerce", Kind: PresetKindBlock},
+	document: commerceProductDirectoryV1,
 }, {
 	meta: BusinessPreset{PresetKey: "commerce.cart-checkout", PresetVersion: 1,
 		Label: "购物车与结算", Description: "完整的商品确认、收货信息与订单结果流程。", Category: "commerce", Kind: "block"},

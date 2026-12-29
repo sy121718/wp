@@ -1,0 +1,162 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    },
+    "base": {
+      "backgroundColor": "#FBF9F4"
+    }
+  },
+  "root": [
+    {
+      "id": "catalog-gallery",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "20px"
+          }
+        },
+        "advanced": {
+          "width": {
+            "desktop": "100%"
+          },
+          "maxWidth": {
+            "desktop": "1160px"
+          },
+          "margin": {
+            "desktop": {
+              "top": "0",
+              "right": "auto",
+              "bottom": "0",
+              "left": "auto"
+            }
+          },
+          "padding": {
+            "desktop": {
+              "top": "60px",
+              "right": "40px",
+              "bottom": "60px",
+              "left": "40px"
+            },
+            "mobile": {
+              "top": "20px",
+              "right": "20px",
+              "bottom": "32px",
+              "left": "20px"
+            }
+          },
+          "backgroundColor": {
+            "desktop": "#FBF9F4"
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "catalog-gallery-heading",
+          "type": "core.container",
+          "props": {
+            "tag": "header",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "4px",
+                "align": "center"
+              }
+            },
+            "advanced": {
+              "padding": {
+                "desktop": {
+                  "top": "0",
+                  "bottom": "0",
+                  "left": "0",
+                  "right": "0"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "catalog-gallery-label",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "span",
+                "text": "THE COLLECTION",
+                "advanced": {
+                  "color": {
+                    "desktop": "#685438"
+                  },
+                  "fontSize": {
+                    "desktop": "12px"
+                  },
+                  "fontWeight": {
+                    "desktop": "600"
+                  },
+                  "letterSpacing": "0.14em"
+                }
+              }
+            },
+            {
+              "id": "catalog-gallery-title",
+              "type": "core.heading",
+              "props": {
+                "text": "品牌橱窗",
+                "tag": "h1",
+                "advanced": {
+                  "color": {
+                    "desktop": "#292F28"
+                  },
+                  "fontSize": {
+                    "desktop": "44px",
+                    "mobile": "32px"
+                  },
+                  "fontWeight": {
+                    "desktop": "500"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "catalog-gallery-items",
+          "type": "core.productList",
+          "props": {
+            "dataMode": "collection",
+            "collectionSource": "content:product",
+            "filterStatus": "published",
+            "layout": "pagedGrid",
+            "columns": "3",
+            "columnsTablet": "2",
+            "columnsMobile": "1",
+            "pageSize": 9,
+            "titleField": "item.name",
+            "imageField": "item.images",
+            "priceField": "item.priceRange",
+            "linkField": "item.url",
+            "imageAltField": "item.name",
+            "priceColor": "#685438",
+            "titleTag": "h2",
+            "gap": "28px",
+            "imageRatio": "3/4",
+            "objectFit": "cover",
+            "cardSkin": "minimal",
+            "cardRadius": "0px",
+            "showBrand": true,
+            "hoverSecondImage": true,
+            "quickView": true,
+            "toolbar": "search,sort",
+            "filters": "categories,brands,tags",
+            "filterPosition": "top",
+            "filterCollapse": "closed"
+          }
+        }
+      ]
+    }
+  ]
+}

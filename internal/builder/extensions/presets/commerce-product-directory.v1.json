@@ -1,0 +1,169 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    },
+    "base": {
+      "backgroundColor": "#F2F5F8"
+    }
+  },
+  "root": [
+    {
+      "id": "catalog-directory",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "16px"
+          }
+        },
+        "advanced": {
+          "width": {
+            "desktop": "100%"
+          },
+          "maxWidth": {
+            "desktop": "1080px"
+          },
+          "margin": {
+            "desktop": {
+              "top": "0",
+              "right": "auto",
+              "bottom": "0",
+              "left": "auto"
+            }
+          },
+          "padding": {
+            "desktop": {
+              "top": "36px",
+              "right": "24px",
+              "bottom": "36px",
+              "left": "24px"
+            },
+            "mobile": {
+              "top": "16px",
+              "right": "12px",
+              "bottom": "16px",
+              "left": "12px"
+            }
+          },
+          "backgroundColor": {
+            "desktop": "#F2F5F8"
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "catalog-directory-heading",
+          "type": "core.container",
+          "props": {
+            "tag": "header",
+            "layout": {
+              "engine": "flex",
+              "flex": {
+                "direction": "column",
+                "gap": "4px"
+              }
+            },
+            "advanced": {
+              "backgroundColor": {
+                "desktop": "#102F4A"
+              },
+              "padding": {
+                "desktop": {
+                  "top": "22px",
+                  "right": "24px",
+                  "bottom": "22px",
+                  "left": "24px"
+                },
+                "mobile": {
+                  "top": "14px",
+                  "right": "16px",
+                  "bottom": "14px",
+                  "left": "16px"
+                }
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "catalog-directory-label",
+              "type": "core.text",
+              "props": {
+                "mode": "plaintext",
+                "plainTag": "p",
+                "text": "PRODUCT INDEX",
+                "advanced": {
+                  "color": {
+                    "desktop": "#A8D8FF"
+                  },
+                  "fontSize": {
+                    "desktop": "12px"
+                  },
+                  "fontWeight": {
+                    "desktop": "600"
+                  },
+                  "letterSpacing": "0.14em"
+                }
+              }
+            },
+            {
+              "id": "catalog-directory-title",
+              "type": "core.heading",
+              "props": {
+                "text": "产品选型",
+                "tag": "h1",
+                "advanced": {
+                  "color": {
+                    "desktop": "#FFFFFF"
+                  },
+                  "fontSize": {
+                    "desktop": "32px",
+                    "mobile": "24px"
+                  },
+                  "fontWeight": {
+                    "desktop": "700"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "catalog-directory-items",
+          "type": "core.productList",
+          "props": {
+            "dataMode": "collection",
+            "collectionSource": "content:product",
+            "filterStatus": "published",
+            "layout": "pagedGrid",
+            "columns": "1",
+            "columnsTablet": "1",
+            "columnsMobile": "1",
+            "pageSize": 20,
+            "titleField": "item.name",
+            "imageField": "item.images",
+            "priceField": "item.priceRange",
+            "linkField": "item.url",
+            "imageAltField": "item.name",
+            "priceColor": "#12589A",
+            "titleTag": "h2",
+            "gap": "8px",
+            "imageRatio": "1/1",
+            "objectFit": "contain",
+            "cardSkin": "compact",
+            "cardBg": "#FFFFFF",
+            "cardRadius": "4px",
+            "showBrand": true,
+            "tagsField": "item.tags",
+            "toolbar": "search,sort,pageSize,onSale",
+            "filters": "categories,brands,attributes,tags",
+            "filterPosition": "left"
+          }
+        }
+      ]
+    }
+  ]
+}

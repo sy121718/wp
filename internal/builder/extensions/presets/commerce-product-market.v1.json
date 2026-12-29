@@ -1,0 +1,114 @@
+{
+  "settings": {
+    "layout": {
+      "mode": "full"
+    },
+    "base": {
+      "backgroundColor": "#F6F7F9"
+    }
+  },
+  "root": [
+    {
+      "id": "catalog-market",
+      "type": "core.container",
+      "props": {
+        "tag": "section",
+        "layout": {
+          "engine": "flex",
+          "flex": {
+            "direction": "column",
+            "gap": "14px"
+          }
+        },
+        "advanced": {
+          "width": {
+            "desktop": "100%"
+          },
+          "maxWidth": {
+            "desktop": "1440px"
+          },
+          "margin": {
+            "desktop": {
+              "top": "0",
+              "right": "auto",
+              "bottom": "0",
+              "left": "auto"
+            }
+          },
+          "padding": {
+            "desktop": {
+              "top": "28px",
+              "right": "20px",
+              "bottom": "28px",
+              "left": "20px"
+            },
+            "mobile": {
+              "top": "16px",
+              "right": "10px",
+              "bottom": "16px",
+              "left": "10px"
+            }
+          },
+          "backgroundColor": {
+            "desktop": "#F6F7F9"
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "catalog-market-title",
+          "type": "core.heading",
+          "props": {
+            "text": "全部商品",
+            "tag": "h1",
+            "advanced": {
+              "color": {
+                "desktop": "#192433"
+              },
+              "fontSize": {
+                "desktop": "30px",
+                "mobile": "23px"
+              },
+              "fontWeight": {
+                "desktop": "700"
+              }
+            }
+          }
+        },
+        {
+          "id": "catalog-market-items",
+          "type": "core.productList",
+          "props": {
+            "dataMode": "collection",
+            "collectionSource": "content:product",
+            "filterStatus": "published",
+            "layout": "pagedGrid",
+            "columns": "4",
+            "columnsTablet": "3",
+            "columnsMobile": "2",
+            "pageSize": 24,
+            "titleField": "item.name",
+            "imageField": "item.images",
+            "priceField": "item.priceRange",
+            "linkField": "item.url",
+            "imageAltField": "item.name",
+            "priceColor": "#B83121",
+            "titleTag": "h2",
+            "gap": "10px",
+            "imageRatio": "1/1",
+            "objectFit": "cover",
+            "cardSkin": "bordered",
+            "cardBg": "#FFFFFF",
+            "cardRadius": "10px",
+            "titleLines": 2,
+            "showDiscountBadge": true,
+            "comparePriceField": "item.comparePrice",
+            "toolbar": "search,sort,columns,onSale",
+            "filters": "categories,brands,tags,attributes",
+            "filterPosition": "left"
+          }
+        }
+      ]
+    }
+  ]
+}
