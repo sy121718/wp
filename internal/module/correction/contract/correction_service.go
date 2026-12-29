@@ -46,17 +46,12 @@ type Version struct {
 
 // Service 是更正框架的公共能力：
 //   - Register：业务模块注册自己的可冻结单据规格；
-//   - Correct：在授权与白名单校验后，同事务写版本行 + SET LOCAL app.correction_id 再改本单；
-//   - History：读某单据的更正版本历史；
-//   - IsFrozen：按工程与单据读取冻结事实。
+//   - History：读某单据的更正版本历史。
 //
 // 注意：框架不提供任何「解冻 / 反完结」入口。
 type Service interface {
 	Register(spec DocSpec)
-	WritePath(docType string) string
-	Correct(ctx context.Context, req *CorrectReq) (*Version, error)
 	History(ctx context.Context, projectID, docType, docID string) ([]*Version, error)
-	IsFrozen(ctx context.Context, projectID, docType, docID string) (bool, error)
 }
 
 // CorrectReq 是一次更正请求。

@@ -1,7 +1,6 @@
 package correctionhttp
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -9,6 +8,7 @@ import (
 	"testing"
 
 	correctioncontract "go_wp/internal/module/correction/contract"
+	correctionservice "go_wp/internal/module/correction/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
@@ -17,24 +17,8 @@ import (
 	"go_wp/pkg/web"
 )
 
-type correctionSpy struct {
-	correctioncontract.Service
-	checked string
-	writes  int
-}
-
-func (s *correctionSpy) WritePath(docType string) string {
-	s.checked = docType
-	if docType == "order" {
-		return "/api/order/update"
-	}
-	return ""
-}
-
-func (s *correctionSpy) Correct(context.Context, *correctioncontract.CorrectReq) (*correctioncontract.Version, error) {
-	s.writes++
-	return nil, nil
-}
+// 任何进入数据层的访问都会触发未实现方法，确保拒绝发生在读写之前。
+type blockedDocument struct{ correctioncontract.Document }
 
 func TestCorrectionApplyRejectsBeforeWrite(t *testing.T) {
 	const path = "/admin/corrections/apply"
@@ -50,7 +34,8 @@ func TestCorrectionApplyRejectsBeforeWrite(t *testing.T) {
 	r := web.New(templates.NewJetHTMLRender("", false))
 	view.InstallOnRouter(r)
 	r.Use(func(c *web.Ctx) { jet.AttachScope(c); c.Set("user_id", int64(888)); c.Next() })
-	svc := &correctionSpy{}
+	svc := correctionservice.NewService(nil)
+	svc.Register(correctioncontract.DocSpec{Type: "order", WritePath: "/api/order/update", Document: blockedDocument{}, Fields: map[string]correctioncontract.Field{"remark": {}}})
 	h := &correctionHandle{svc: svc}
 	r.POST(path, mw.CasbinMiddlewareForPath(path), h.Apply)
 	for _, tc := range []struct {
@@ -68,9 +53,6 @@ func TestCorrectionApplyRejectsBeforeWrite(t *testing.T) {
 			r.ServeHTTP(rec, req)
 			if rec.Code != tc.status || rec.Header().Get("X-UI-Action") != "1" || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") || rec.Body.Len() == 0 {
 				t.Fatalf("更正拒绝应为 %d Action JSON，实际 %d ct=%q action=%q body=%s", tc.status, rec.Code, rec.Header().Get("Content-Type"), rec.Header().Get("X-UI-Action"), rec.Body.String())
-			}
-			if svc.checked != tc.kind || svc.writes != 0 {
-				t.Fatalf("应核对单据类型且不写入，实际检查 %q、写入 %d 次", svc.checked, svc.writes)
 			}
 		})
 	}

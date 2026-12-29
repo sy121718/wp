@@ -1,14 +1,13 @@
 package correctionhttp
 
 import (
-	"go_wp/pkg/enums"
 	"net/http"
 
 	"go_wp/internal/middleware/builtin"
-	correctioncontract "go_wp/internal/module/correction/contract"
 	correctiondto "go_wp/internal/module/correction/dto"
 	correctionservice "go_wp/internal/module/correction/service"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/enums"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
@@ -46,7 +45,7 @@ func (m *CorrectionModule) Setup() {
 		h.Apply)
 }
 
-type correctionHandle struct{ svc correctioncontract.Service }
+type correctionHandle struct{ svc *correctionservice.Service }
 
 // Apply 执行一次更正：平行数组 fieldKey / fieldValue 由 DTO 收成 changes，
 // 白名单由 service 按 DocSpec 校验；控制器只绑定 → 调 service → 出口。
