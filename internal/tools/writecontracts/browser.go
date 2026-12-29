@@ -8,17 +8,17 @@ import (
 	"runtime"
 	"strings"
 
-	block "go_wp/internal/module/block/contract"
+	block "go_wp/internal/module/block/service"
 	contentdto "go_wp/internal/module/content/dto"
-	inventory "go_wp/internal/module/inventory/contract"
-	media "go_wp/internal/module/media/contract"
+	inventory "go_wp/internal/module/inventory/service"
 	mediadto "go_wp/internal/module/media/dto"
 	mediahttp "go_wp/internal/module/media/http"
+	media "go_wp/internal/module/media/service"
 	navigation "go_wp/internal/module/navigation/contract"
-	page "go_wp/internal/module/page/contract"
+	page "go_wp/internal/module/page/service"
 	payment "go_wp/internal/module/payment/service"
-	presentation "go_wp/internal/module/presentation/contract"
-	product "go_wp/internal/module/product/contract"
+	presentation "go_wp/internal/module/presentation/service"
+	product "go_wp/internal/module/product/service"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchrender "go_wp/internal/module/workbench/render"
 	workbenchservice "go_wp/internal/module/workbench/service"
@@ -33,7 +33,7 @@ type BrowserEndpoint struct {
 	serviceMethod string
 }
 
-// 请求与返回类型直接取自控制器调用的契约方法，不复制 DTO 字段。
+// 请求与返回类型直接取自控制器调用的服务方法，不复制 DTO 字段。
 func endpoint[S, I, O any](key, encoding string, method func(S, context.Context, *I) (O, error)) BrowserEndpoint {
 	return BrowserEndpoint{key, encoding, reflect.TypeFor[I](), reflect.TypeFor[O](), methodName(method)}
 }
@@ -47,20 +47,20 @@ func methodName(method any) string {
 func BrowserEndpoints() []BrowserEndpoint {
 	return []BrowserEndpoint{
 		{"GET /api/content/collections", "none", nil, reflect.TypeFor[contentdto.CollectionSchemasResp](), methodName(core.CollectionSchemaProvider.CollectionSchemas)},
-		endpoint("GET /api/inventory/transfer/stock-options", "query", inventory.TransferService.ListTransferStockOptions),
-		{"GET /api/media/category/tree", "none", nil, reflect.TypeOf(media.MediaService.CategoryTree).Out(0), methodName(media.MediaService.CategoryTree)},
-		endpoint("GET /api/media/list", "query", media.MediaService.List),
-		endpoint("GET /api/page/detail", "query", page.PageService.Detail),
-		endpoint("GET /api/page/list", "query", page.PageService.List),
-		endpoint("GET /api/presentation/get", "query", presentation.PresentationService.Get),
-		endpoint("GET /api/presentation/list", "query", presentation.PresentationService.List),
-		endpoint("GET /api/product/category/parents", "query", product.ProductService.SearchCategoryParents),
-		endpoint("GET /api/product/tag/products", "query", product.ProductService.ListTagProducts),
+		endpoint("GET /api/inventory/transfer/stock-options", "query", (*inventory.Service).ListTransferStockOptions),
+		{"GET /api/media/category/tree", "none", nil, reflect.TypeOf((*media.Service).CategoryTree).Out(0), methodName((*media.Service).CategoryTree)},
+		endpoint("GET /api/media/list", "query", (*media.Service).List),
+		endpoint("GET /api/page/detail", "query", (*page.Service).Detail),
+		endpoint("GET /api/page/list", "query", (*page.Service).List),
+		endpoint("GET /api/presentation/get", "query", (*presentation.Service).Get),
+		endpoint("GET /api/presentation/list", "query", (*presentation.Service).List),
+		endpoint("GET /api/product/category/parents", "query", (*product.Service).SearchCategoryParents),
+		endpoint("GET /api/product/tag/products", "query", (*product.Service).ListTagProducts),
 		{"GET /api/site/checkout/payment-methods", "query", reflect.TypeOf((*payment.Service).CheckoutChannels).In(2).Elem(), reflect.TypeOf((*payment.Service).CheckoutChannels).Out(0), methodName((*payment.Service).CheckoutChannels)},
-		endpoint("GET /api/site/product/catalog", "query", product.PublicCatalogReader.PublicCatalog),
-		endpoint("GET /api/site/product/options", "query", product.PublicProductOptionsReader.PublicProductOptions),
-		endpoint("POST /api/block/clone", "json", block.BlockService.CloneAST),
-		{"POST " + mediahttp.UploadPath, "multipart", reflect.TypeFor[mediadto.UploadReq](), reflect.TypeOf(media.MediaService.Upload).Out(0), methodName(media.MediaService.Upload)},
+		endpoint("GET /api/site/product/catalog", "query", (*product.Service).PublicCatalog),
+		endpoint("GET /api/site/product/options", "query", (*product.Service).PublicProductOptions),
+		endpoint("POST /api/block/clone", "json", (*block.Service).CloneAST),
+		{"POST " + mediahttp.UploadPath, "multipart", reflect.TypeFor[mediadto.UploadReq](), reflect.TypeOf((*media.Service).Upload).Out(0), methodName((*media.Service).Upload)},
 		{"POST /workbench/article-search", "json", reflect.TypeFor[workbenchdto.ArticleSearchReq](), reflect.TypeFor[[]workbenchdto.ArticleSearchItem](), methodName((*workbenchservice.Service).ArticleSearchItems)},
 		{"POST /workbench/navigation/create", "form", reflect.TypeFor[workbenchdto.NavigationCreateReq](), reflect.TypeFor[workbenchdto.NavigationCreateResp](), methodName(navigation.Picker.Create)},
 		{"POST /workbench/preview/node", "json", reflect.TypeFor[workbenchdto.NodePreviewReq](), reflect.TypeFor[*workbenchdto.NodePreviewResp](), methodName(workbenchrender.CompileNodePreview)},
@@ -104,7 +104,7 @@ func checkBrowserEndpoints(endpoints []BrowserEndpoint, routes map[string]auditR
 			return !called
 		})
 		if !called {
-			return fmt.Errorf("%s 处理器 %s 未调用契约方法 %s", ep.Key, id, ep.serviceMethod)
+			return fmt.Errorf("%s 处理器 %s 未调用服务方法 %s", ep.Key, id, ep.serviceMethod)
 		}
 	}
 	return nil
