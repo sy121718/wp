@@ -1,6 +1,7 @@
 package risk
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -9,6 +10,7 @@ import (
 	"net/netip"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -43,8 +45,10 @@ const (
 type digest [16]byte
 
 // Detector 按分钟隔离状态，分片独立惰性换代。每片满时按插入顺序覆盖。
-// 没有跨进程共享的身份，也不替代已有的限流和授权。
+// 可选共享存储只接收短期摘要，不替代已有的限流和授权。
 type Detector struct {
+	store        Store
+	failures     atomic.Uint64
 	key          [32]byte
 	shards       [shardCount]shard
 	observations [shardCount]shard
@@ -131,7 +135,15 @@ func (s *source) track(key digest) *actor {
 // Begin 仅在业务入口使用。同一出口和浏览器特征可能被多人共享，
 // 因此聚合异常还需独立的本次请求证据，单个账号也不会跨来源锁定。
 func (d *Detector) Begin(now time.Time, action Action, sub Subject, in Signals) Decision {
+	return d.BeginContext(context.Background(), now, action, sub, in)
+}
+
+// BeginContext 本地始终同步计数，Redis 成功时使用共享快照，故障时使用本地快照。
+// 不合并两份计数，也不在本地锁内等待共享存储。
+func (d *Detector) BeginContext(ctx context.Context, now time.Time, action Action, sub Subject, in Signals) Decision {
 	var out Decision
+	var local Counts
+	var bucket Bucket
 	ip, err := netip.ParseAddr(in.IP)
 	if err != nil || ip.IsUnspecified() || action == "" {
 		return out
@@ -159,9 +171,7 @@ func (d *Detector) Begin(now time.Time, action Action, sub Subject, in Signals) 
 	n.mu.Lock()
 	profiles := n.get(minute, network)
 	profiles.track(key)
-	if profiles.used >= 4 {
-		out.Reasons = append(out.Reasons, "ip_profiles")
-	}
+	local.Profiles = profiles.used
 	n.mu.Unlock()
 
 	var account *source
@@ -169,26 +179,39 @@ func (d *Detector) Begin(now time.Time, action Action, sub Subject, in Signals) 
 	if name != "" {
 		acc.mu.Lock()
 		account = acc.get(minute, id)
-		if account.failures >= 5 && account.used >= 2 {
-			out.Reasons = append(out.Reasons, "account_sources")
-		}
+		local.AccountFailures, local.Networks = account.failures, account.used
 		acc.mu.Unlock()
 	}
 
+	if d.store != nil {
+		scope := d.digest(minute, "scope", string(action), sub.Project, sub.Site)
+		var token [16]byte
+		rand.Read(token[:])
+		bucket = Bucket{Token: hex.EncodeToString(token[:]), Scope: hex.EncodeToString(scope[:]), Source: out.Fingerprint, Network: hex.EncodeToString(network[:])}
+		if account != nil {
+			bucket.Account = hex.EncodeToString(id[:])
+		}
+	}
 	// 注册使用可信访客会话关联轮换的邮箱，账号维度仍独立观察。
 	if action == Register && sub.Session != "" {
 		id = d.digest(minute, "registration", sub.Session)
 	}
+	if d.store != nil && identified {
+		bucket.Actor = hex.EncodeToString(id[:])
+	}
 	b := &d.shards[int(key[0])%shardCount]
 	b.mu.Lock()
-	defer b.mu.Unlock()
 	src := b.get(minute, key)
 	src.attempts++
 	var current *actor
 	if identified {
 		current = src.track(id)
 		current.attempts++
+		local.ActorAttempts, local.ActorFailures = current.attempts, current.failures
 	}
+	local.Attempts, local.Failures, local.Actors = src.attempts, src.failures, src.used
+	b.mu.Unlock()
+	counts, shared := d.sharedCounts(ctx, bucket, local)
 
 	var once sync.Once
 	out.finish = func(status int) {
@@ -209,21 +232,30 @@ func (d *Detector) Begin(now time.Time, action Action, sub Subject, in Signals) 
 				acc.mu.Unlock()
 			}
 			b.mu.Lock()
-			defer b.mu.Unlock()
 			src.failures++
 			// 延迟响应不可写入已被下一个主体复用的槽。
 			if current != nil && current.key == id {
 				current.failures++
 			}
+			b.mu.Unlock()
+			if shared {
+				d.recordFailure(bucket)
+			}
 		})
 	}
-	out.classify(action, src, current, in)
+	out.classify(action, counts, in)
 	return out
 }
 
-// classify 在来源分片锁内读取本次计数。同账号失败、短时密集操作、
+// classify 使用同一份计数口径。同账号失败、短时密集操作、
 // 跨账号失败分别判断，边缘与规则信号均不能单独触发处置。
-func (out *Decision) classify(action Action, src *source, current *actor, in Signals) {
+func (out *Decision) classify(action Action, counts Counts, in Signals) {
+	if counts.Profiles >= 4 {
+		out.Reasons = append(out.Reasons, "ip_profiles")
+	}
+	if counts.AccountFailures >= 5 && counts.Networks >= 2 {
+		out.Reasons = append(out.Reasons, "account_sources")
+	}
 	low := (in.Provider == "cloudflare" && in.BotScore >= 1 && in.BotScore <= 10) || (in.Provider == "edgeone" && in.BotScore == 1)
 	if low {
 		out.Reasons = append(out.Reasons, "edge_bot")
@@ -231,27 +263,27 @@ func (out *Decision) classify(action Action, src *source, current *actor, in Sig
 	if in.CRS {
 		out.Reasons = append(out.Reasons, "crs")
 	}
-	if src.attempts >= 12 {
+	if counts.Attempts >= 12 {
 		out.Reasons = append(out.Reasons, "source_rate")
 	}
-	if src.failures >= 5 {
+	if counts.Failures >= 5 {
 		out.Reasons = append(out.Reasons, "source_failures")
 	}
-	if src.used >= 6 {
+	if counts.Actors >= 6 {
 		out.Reasons = append(out.Reasons, "actor_fanout")
 	}
-	if current != nil {
-		if current.failures >= 5 || (action == Register && current.failures >= 4) {
+	if counts.ActorAttempts > 0 {
+		if counts.ActorFailures >= 5 || (action == Register && counts.ActorFailures >= 4) {
 			out.Reasons = append(out.Reasons, "actor_failures")
 		}
-		if current.attempts >= 12 {
+		if counts.ActorAttempts >= 12 {
 			out.Reasons = append(out.Reasons, "actor_rate")
 		}
-		out.Throttle = ((action == AdminLogin || action == SiteLogin) && current.failures >= 5) ||
-			(action == Register && current.failures >= 4 && (low || in.CRS)) ||
-			(current.attempts >= 12 && (low || in.CRS || current.failures >= 8))
+		out.Throttle = ((action == AdminLogin || action == SiteLogin) && counts.ActorFailures >= 5) ||
+			(action == Register && counts.ActorFailures >= 4 && (low || in.CRS)) ||
+			(counts.ActorAttempts >= 12 && (low || in.CRS || counts.ActorFailures >= 8))
 	}
-	if src.used >= 6 && src.failures >= 8 && (low || in.CRS) {
+	if counts.Actors >= 6 && counts.Failures >= 8 && (low || in.CRS) {
 		out.Throttle = true
 	}
 }

@@ -1,0 +1,57 @@
+package risk
+
+import (
+	"context"
+	"crypto/sha256"
+	"time"
+)
+
+// Bucket 只传递当前分钟的不可逆短期标识，禁止加入账号、地址、原始指纹等明文。
+// Scope 隔离动作、工程与站点，Actor 是实际计数主体；注册时它可能不同于 Account。
+type Bucket struct {
+	Scope, Source, Network, Actor, Account, Token string
+}
+
+type Counts struct {
+	Attempts, Failures, Actors          int
+	ActorAttempts, ActorFailures        int
+	Profiles, AccountFailures, Networks int
+}
+
+// Store 以一次原子操作递增并返回快照。完成回调只在确认失败时调用一次。
+type Store interface {
+	Attempt(context.Context, Bucket) (Counts, error)
+	Failure(context.Context, Bucket) error
+}
+
+func NewSharedDetector(key []byte, store Store) *Detector {
+	if len(key) < 32 || store == nil {
+		panic("risk: 共享检测器需要至少 32 字节密钥和有效存储")
+	}
+	return &Detector{key: sha256.Sum256(key), store: store}
+}
+
+func (d *Detector) StoreFailures() uint64 { return d.failures.Load() }
+
+func (d *Detector) sharedCounts(ctx context.Context, b Bucket, local Counts) (Counts, bool) {
+	if d.store == nil {
+		return local, false
+	}
+	ctx, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
+	defer cancel()
+	counts, err := d.store.Attempt(ctx, b)
+	if err != nil {
+		d.failures.Add(1)
+		return local, false
+	}
+	return counts, true
+}
+
+func (d *Detector) recordFailure(b Bucket) {
+	// 状态已写出，客户端断开不应令已完成的失败消失。另给短预算且不持有请求。
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	if err := d.store.Failure(ctx, b); err != nil {
+		d.failures.Add(1)
+	}
+}
