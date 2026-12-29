@@ -220,9 +220,9 @@ func TestCMS001PublicSearchAndCommentScopeIsolation(t *testing.T) {
 
 	// 公开搜索：跨站 projectId=B → 403 且不调服务
 	searchStub := &captureSearchReader{}
-	searchHandle := contenthttp.NewContentPublicHandle(searchStub)
+	searchHandle := contenthttp.NewContentPublicHandle(searchStub.PublicSearch)
 	cmtStub := &captureCommentSvc{}
-	cmtHandle := commenthttp.NewHandle(cmtStub, nil)
+	cmtHandle := &commenthttp.Handle{ListApproved: cmtStub.ListApproved, Submit: cmtStub.Submit}
 	r := web.New(nil)
 	view.InstallOnRouter(r)
 	r.Use(func(c *web.Ctx) { setHostScope(c); c.Next() })
