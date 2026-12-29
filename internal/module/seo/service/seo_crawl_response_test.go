@@ -79,3 +79,23 @@ func TestCrawlResponseHistoryAndPrivacy(t *testing.T) {
 		t.Fatal("私有扩展不能伪造缓存策略")
 	}
 }
+
+func TestCrawlCacheSummary(t *testing.T) {
+	rows := []seodto.CrawlResponseRow{
+		{StatusCode: 200, CFCacheStatus: "HIT", XCache: "MISS", ResponseMS: 10},
+		{StatusCode: 200, XCache: "TCP_HIT", ResponseMS: 16},
+		{StatusCode: 203, XCache: "MISS", ResponseMS: 300},
+		{StatusCode: 200, CFCacheStatus: "BYPASS", XCache: "HIT"},
+		{StatusCode: 200},
+		{StatusCode: 200, CFCacheStatus: "EXPIRED"},
+		{StatusCode: 403, CFCacheStatus: "HIT"},
+		{StatusCode: 500, CFCacheStatus: "MISS"},
+	}
+	want := seodto.CrawlCacheSummary{Hits: 2, Misses: 1, Excluded: 3, Rate: "66.7", HitMS: 13, MissMS: 300}
+	if got := crawlCacheSummary(rows); got != want {
+		t.Fatalf("抓取缓存样本 %+v", got)
+	}
+	if got := crawlCacheSummary(rows[3:]); got.Rate != "" || got.Excluded != 3 {
+		t.Fatalf("无明确证据时推断命中率 %+v", got)
+	}
+}

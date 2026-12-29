@@ -420,16 +420,23 @@ type CrawlResponseRow struct {
 	XCache        string
 }
 
+type CrawlCacheSummary struct {
+	Hits, Misses, Excluded int
+	Rate                   string
+	HitMS, MissMS          int64
+}
+
 // CrawlPanelResp 是抓取批次与规则证据区块的数据。
 type CrawlPanelResp struct {
-	ProjectID   string
-	Runs        []CrawlRunRow
-	HasRun      bool
-	SelectedRun CrawlRunRow
-	Findings    []CrawlFindingRow
-	HasFindings bool
-	Responses   []CrawlResponseRow `json:"-"`
-	Running     bool
+	ProjectID    string
+	Runs         []CrawlRunRow
+	HasRun       bool
+	SelectedRun  CrawlRunRow
+	Findings     []CrawlFindingRow
+	HasFindings  bool
+	Responses    []CrawlResponseRow `json:"-"`
+	CacheSummary CrawlCacheSummary  `json:"-"`
+	Running      bool
 }
 
 // OpenAPIAuditResp 是 Open API v1 站点 SEO 与收录诊断汇总响应。

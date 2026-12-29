@@ -115,6 +115,30 @@
       "remark": "internal/module/seo/enums/seo_enums.go"
     },
     {
+      "key": "seoCacheHit",
+      "value": "命中时抓取耗时中位数为 {ms} ms。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
+    },
+    {
+      "key": "seoCacheMiss",
+      "value": "未命中时抓取耗时中位数为 {ms} ms。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
+    },
+    {
+      "key": "seoCacheRate",
+      "value": "本表 2xx 响应中，明确命中 {hits} 次，未命中 {misses} 次，样本命中率 {rate}%。另有 {excluded} 次未计入。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
+    },
+    {
       "key": "seoClean",
       "value": "已扫描 ",
       "scope": "admin_ui",

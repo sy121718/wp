@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -98,4 +99,41 @@ func crawlResponses(pages []seomodel.CrawlPage) ([]seodto.CrawlResponseRow, erro
 		})
 	}
 	return responses, nil
+}
+
+// 仅汇总本次表格中成功响应的样本。优先使用外层信号，不把绕过、过期或未披露计成未命中。
+func crawlCacheSummary(rows []seodto.CrawlResponseRow) seodto.CrawlCacheSummary {
+	var summary seodto.CrawlCacheSummary
+	var hits, misses []int64
+	for _, row := range rows {
+		if row.StatusCode < 200 || row.StatusCode >= 300 || row.ResponseMS < 0 {
+			continue
+		}
+		status := row.CFCacheStatus
+		if status == "" {
+			status = row.XCache
+		}
+		switch status {
+		case "HIT", "TCP_HIT":
+			hits = append(hits, row.ResponseMS)
+		case "MISS", "TCP_MISS":
+			misses = append(misses, row.ResponseMS)
+		default:
+			summary.Excluded++
+		}
+	}
+	summary.Hits, summary.Misses = len(hits), len(misses)
+	if n := summary.Hits + summary.Misses; n > 0 {
+		summary.Rate = fmt.Sprintf("%.1f", 100*float64(summary.Hits)/float64(n))
+	}
+	median := func(ms []int64) int64 {
+		if len(ms) == 0 {
+			return 0
+		}
+		slices.Sort(ms)
+		lo, hi := ms[(len(ms)-1)/2], ms[len(ms)/2]
+		return lo + (hi-lo)/2
+	}
+	summary.HitMS, summary.MissMS = median(hits), median(misses)
+	return summary
 }

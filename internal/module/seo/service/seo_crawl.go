@@ -169,6 +169,7 @@ func (s *Service) CrawlPanel(ctx context.Context, projectID string, runID int64)
 	if err != nil {
 		return nil, err
 	}
+	resp.CacheSummary = crawlCacheSummary(resp.Responses)
 	for _, finding := range findings {
 		switch finding.RuleID {
 		case "seoCanonOther":

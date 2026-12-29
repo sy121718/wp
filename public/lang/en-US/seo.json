@@ -115,6 +115,30 @@
       "remark": "internal/module/seo/enums/seo_enums.go"
     },
     {
+      "key": "seoCacheHit",
+      "value": "Median crawl time for hits was {ms} ms.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
+    },
+    {
+      "key": "seoCacheMiss",
+      "value": "Median crawl time for misses was {ms} ms.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
+    },
+    {
+      "key": "seoCacheRate",
+      "value": "Among the 2xx responses shown, {hits} hits and {misses} misses give a sample hit rate of {rate}%. Another {excluded} responses were excluded.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
+    },
+    {
       "key": "seoClean",
       "value": "Scanned ",
       "scope": "admin_ui",
