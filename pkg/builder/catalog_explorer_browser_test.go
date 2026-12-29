@@ -79,9 +79,37 @@ func TestCatalogExplorerViewportBrowser(t *testing.T) {
 			if err := s.WaitFor(compact, 3*time.Second); err != nil {
 				t.Fatalf("手机端初始应仅显示同排排序和筛选入口: %v", err)
 			}
-			if err := s.Click("[data-ce-drawer-open]", 3*time.Second); err != nil {
-				t.Fatal(err)
+			for _, order := range []string{"price-asc", "price-desc"} {
+				if err := s.Click("[data-ce-price-sort]", 3*time.Second); err != nil {
+					t.Fatal(err)
+				}
+				if err := s.WaitFor(`document.querySelector('[data-ce-sort]').value===`+jsq(order), 3*time.Second); err != nil {
+					t.Fatalf("价格排序未切换到 %s: %v", order, err)
+				}
 			}
+			click := func(selector string) {
+				t.Helper()
+				if err := s.Click(selector, 3*time.Second); err != nil {
+					t.Fatal(err)
+				}
+			}
+			click("[data-ce-drawer-open]")
+			click("[data-ce-filter=cat]")
+			if err := s.WaitFor(`document.querySelector('[data-ce-count]').textContent==='6' &&
+				document.querySelector('[data-ce-apply]').textContent.includes('2') &&
+				document.querySelectorAll('[data-ce-item]:not([hidden])').length===6`, 3*time.Second); err != nil {
+				t.Fatalf("选择时应只预览，原结果应保持: %v", err)
+			}
+			click("[data-ce-apply]")
+			if err := s.WaitFor(`document.querySelector('[data-ce-count]').textContent==='2' &&
+				document.querySelector('[data-ce-filter-count]').textContent==='1' &&
+				document.querySelectorAll('[data-ce-item]:not([hidden])').length===2`, 3*time.Second); err != nil {
+				t.Fatalf("应用后计数和卡片不一致: %v", err)
+			}
+			click("[data-ce-drawer-open]")
+			click("[data-ce-reset]")
+			click("[data-ce-apply]")
+			click("[data-ce-drawer-open]")
 		}
 		if step.click != "" {
 			if err := s.Click(fmt.Sprintf(`[data-ce-view="%s"]`, step.click), 3*time.Second); err != nil {

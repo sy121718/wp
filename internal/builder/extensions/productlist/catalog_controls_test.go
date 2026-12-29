@@ -43,7 +43,7 @@ func TestCatalogPagedDefaultsAndVisibility(t *testing.T) {
 			_, classes := view.DeclareFeatures()
 			for class, want := range map[string]bool{
 				"btn":           tc.search || tc.sections > 0 || tc.price,
-				"btn-primary":   tc.search,
+				"btn-primary":   tc.search || view.DataURL != "" && (tc.sections > 0 || tc.price),
 				"btn-secondary": tc.sections > 0 || tc.price,
 			} {
 				if slices.Contains(classes, class) != want || strings.Contains(markup, class) != want {

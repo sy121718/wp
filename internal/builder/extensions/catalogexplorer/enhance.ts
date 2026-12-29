@@ -11,7 +11,7 @@
             var minInput = host.querySelector<HTMLInputElement>('[data-ce-min]');
             var maxInput = host.querySelector<HTMLInputElement>('[data-ce-max]');
             var saleCheck = host.querySelector<HTMLInputElement>('[data-ce-sale]');
-            var sortSelect = host.querySelector<HTMLSelectElement>('[data-ce-sort]');
+            const sortSelect = host.querySelector<HTMLSelectElement>('[data-ce-sort]');
             var viewBtns = [].slice.call(host.querySelectorAll<HTMLButtonElement>('[data-ce-view]')) as HTMLButtonElement[];
             var activeBar = host.querySelector<HTMLElement>('[data-ce-active-bar]');
             var countEl = host.querySelector<HTMLElement>('[data-ce-count]');
@@ -21,6 +21,14 @@
 
             cards.forEach(function (c, i) { c.dataset.ceOrig = String(i); });
 
+            const apply = host.querySelector<HTMLButtonElement>('[data-ce-apply]');
+            const badge = host.querySelector<HTMLElement>('[data-ce-filter-count]');
+            const price = host.querySelector<HTMLButtonElement>('[data-ce-price-sort]');
+            const fields = [...checks, minInput, maxInput, saleCheck].filter((v): v is HTMLInputElement => !!v);
+            const mobile = window.matchMedia('(max-width: 767px)');
+            let draft: {field: HTMLInputElement; checked: boolean; value: string}[] | undefined;
+
+            // 与提交共用一次匹配。草稿只展示计数，不碰卡片、已选标签或结果总数。
             function applyAll() {
                 var cats: string[] = [];
                 var brands: string[] = [];
@@ -64,10 +72,16 @@
                     if (ok && !isNaN(maxV) && cPrice > maxV) ok = false;
                     if (ok && onlySale && !cSale) ok = false;
 
-                    card.hidden = !ok;
+                    if (!draft) card.hidden = !ok;
                     if (ok) visible++;
                 });
 
+                const count = chips.length - (Number.isFinite(minV) && Number.isFinite(maxV) ? 1 : 0);
+                if (badge) badge.textContent = count ? String(count) : '';
+                if (draft) {
+                    if (apply) apply.textContent = apply.dataset.show!.replace('{n}', String(visible));
+                    return;
+                }
                 if (countEl) countEl.textContent = String(visible);
                 if (emptyEl) emptyEl.hidden = visible > 0;
 
@@ -101,9 +115,23 @@
             if (maxInput) maxInput.addEventListener('input', applyAll);
             if (saleCheck) saleCheck.addEventListener('change', applyAll);
 
+            let beforeSort = sortSelect?.value;
             if (sortSelect && grid) {
+                const syncPrice = () => {
+                    if (!price) return;
+                    const ascending = sortSelect.value === 'price-asc';
+                    price.querySelector('span')!.textContent = ascending ? '↑' : sortSelect.value === 'price-desc' ? '↓' : '↕';
+                    price.setAttribute('aria-label', sortSelect.options[ascending ? 2 : 1].text);
+                };
+                price?.addEventListener('click', () => {
+                    sortSelect.value = sortSelect.value === 'price-asc' ? 'price-desc' : 'price-asc';
+                    sortSelect.dispatchEvent(new Event('change', {bubbles: true}));
+                });
+                syncPrice();
                 sortSelect.addEventListener('change', function () {
-                    var mode = sortSelect!.value;
+                    syncPrice();
+                    if (draft) return;
+                    var mode = sortSelect.value;
                     var sorted = cards.slice().sort(function (a, b) {
                         if (mode === 'price-asc') return (parseFloat(a.dataset.price || '0') || 0) - (parseFloat(b.dataset.price || '0') || 0);
                         if (mode === 'price-desc') return (parseFloat(b.dataset.price || '0') || 0) - (parseFloat(a.dataset.price || '0') || 0);
@@ -114,7 +142,6 @@
             }
 
             // 只在当前断点可用的布局中选择。缩窄时临时降列，放宽时恢复访客选择。
-            const mobile = window.matchMedia('(max-width: 767px)');
             const compact = window.matchMedia('(max-width: 1024px)');
             const controls = host.querySelector<HTMLElement>('.sky-ce-cols');
             let preferred = host.dataset.ceCols || '3';
@@ -145,13 +172,54 @@
 
             var drawer = host.querySelector<HTMLElement>('[data-ce-panel]');
             var setDrawerOpen = function (open: boolean) {
+                if (draft && !open) {
+                    for (const {field,checked,value} of draft) {
+                        if (field.type === 'checkbox') field.checked = checked;
+                        else field.value = value;
+                    }
+                    draft = undefined;
+                    if (sortSelect && beforeSort && beforeSort !== sortSelect.value) {
+                        sortSelect.value = beforeSort;
+                        sortSelect.dispatchEvent(new Event('change'));
+                    }
+                    applyAll();
+                }
+                if (open && mobile.matches && !draft) {
+                    beforeSort = sortSelect?.value;
+                    draft = fields.map(field => ({field,checked:field.checked,value:field.value}));
+                    applyAll();
+                }
                 host.classList.toggle('is-drawer-open', open);
                 if (openBtn) openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
             };
+            apply?.addEventListener('click', () => {
+                draft = undefined;
+                if (sortSelect && beforeSort !== sortSelect.value) sortSelect.dispatchEvent(new Event('change'));
+                applyAll();
+                setDrawerOpen(false);
+                openBtn?.focus({preventScroll:true});
+            });
+            host.querySelector('[data-ce-reset]')?.addEventListener('click', () => {
+                for (const field of fields) {
+                    if (field.type === 'checkbox') field.checked = false;
+                    else field.value = '';
+                }
+                applyAll();
+            });
+            mobile.addEventListener('change', () => {
+                if (host.classList.contains('is-drawer-open')) {
+                    if (mobile.matches) setDrawerOpen(true);
+                    else if (draft) {
+                        setDrawerOpen(false);
+                        setDrawerOpen(true);
+                    }
+                }
+            }, options);
             if (openBtn) {
                 openBtn.setAttribute('aria-expanded', host.classList.contains('is-drawer-open') ? 'true' : 'false');
                 openBtn.addEventListener('click', function () {
                     setDrawerOpen(!host.classList.contains('is-drawer-open'));
+                    if (mobile.matches && draft && host.getBoundingClientRect().top < 0) host.scrollIntoView({block:'start'});
                 });
             }
             if (closeBtn) closeBtn.addEventListener('click', function () { setDrawerOpen(false); });
@@ -167,6 +235,7 @@
                 if (!target) return;
                 if (drawer && drawer.contains(target)) return;
                 if (controls && controls.contains(target)) return;
+                if (draft && (price?.contains(target) || sortSelect?.contains(target))) return;
                 if (openBtn && openBtn.contains(target)) return;
                 setDrawerOpen(false);
             }, options);

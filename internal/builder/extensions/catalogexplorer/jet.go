@@ -203,7 +203,7 @@ func filterProvider(ctx *core.RenderContext) (core.CollectionFilterOptionsProvid
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
-	classes = []string{"btn", "btn-secondary", "btn-ghost", "btn-icon", "btn-sm", "form-select"}
+	classes = []string{"mobile-filter-sticky", "mobile-filter-count", "mobile-filter-footer", "btn", "btn-primary", "btn-secondary", "btn-ghost", "btn-icon", "btn-sm", "form-select"}
 	if len(v.Categories) > 0 || len(v.Brands) > 0 || v.ShowSaleOnly {
 		classes = append(classes, "checkbox")
 	}

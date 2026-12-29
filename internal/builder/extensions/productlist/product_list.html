@@ -49,13 +49,13 @@
 {{ if .V.FilterPosition || .V.ShowPageSize || .V.ShowColumns || .V.ShowOnSale }}
     {{ if .V.FilterPosition }}
     {{ block catalogFilterToggle(size=.V.FilterCollapse ? "all" : "wide", expanded=.V.FilterCollapse != "closed") }}
-    <label class="sky-product-list-filter-toggle" :data-panel-size="size">
+    <label class="sky-product-list-filter-toggle mobile-filter-sticky" :data-panel-size="size">
         <input type="checkbox" role="switch" t:aria-label="sitePrdsPanel|显示筛选" :checked="expanded">
         <span class="btn btn-secondary">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
                 <path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>
             </svg>
-            {{ t("sitePrdsFilters", "筛选") }}
+            {{ t("sitePrdsFilters", "筛选") }}<span class="mobile-filter-count" data-catalog-count></span>
             <span class="sky-product-list-chevron" aria-hidden="true"></span>
         </span>
     </label>
@@ -151,7 +151,7 @@
 <div class="sky-product-list-main">
 {{ if .V.ShowSort || .V.ShowPageSize || .V.ShowColumns || .V.ShowOnSale }}<div class="sky-product-list-toolbar"{{ if .V.DefaultToolbar }} data-catalog-default{{ end }}>{{ end }}
 {{ if len(.V.SortOptions) > 0 -}}
-    <details class="sky-product-list-tool" data-catalog-sort>
+    <details class="sky-product-list-tool mobile-filter-sticky" data-catalog-sort>
     <summary t:aria-label="sitePrdsSort|排序">
         <span class="sky-product-list-tool-label">{{ t("sitePrdsSort", "排序") }}</span>
         <span data-catalog-sort-current>{{ range _, opt := .V.SortOptions }}{{ if opt.Active }}{{ opt.Label }}{{ end }}{{ end }}</span>
@@ -167,6 +167,9 @@
         </li>
     {{- end -}}
     </ul></details>
+    <button type="button" class="mobile-filter-sticky btn btn-ghost" data-catalog-price-sort hidden>
+        {{ t("sitePrdsPrice", "价格") }}<span aria-hidden="true"></span>
+    </button>
 {{- end }}
 {{ if len(.V.PageSizeOptions) > 0 -}}
     <div class="sky-product-list-tool"><span class="sky-product-list-tool-label">{{ t("sitePrdsPgSize", "每页") }}</span><ul class="sky-product-list-tool-options">
@@ -190,6 +193,12 @@
     </ul></div>
 {{- end }}
 {{ if .V.ShowSort || .V.ShowPageSize || .V.ShowColumns || .V.ShowOnSale }}</div>{{ end }}
+{{ if .V.DataURL && (.V.FilterPosition || .V.ShowPageSize || .V.ShowColumns || .V.ShowOnSale) }}
+<div class="mobile-filter-footer" data-catalog-footer hidden>
+    <button type="button" class="btn btn-ghost" data-catalog-reset t="sitePrdsReset">重置筛选</button>
+    <button type="button" class="btn btn-primary" data-catalog-apply aria-live="polite" t:data-show="filterShowN|查看 {n} 个结果" t="filterApply">应用</button>
+</div>
+{{ end }}
 <div data-catalog-results>
 {{- if .V.Empty -}}
     <p class="sky-product-list-empty">

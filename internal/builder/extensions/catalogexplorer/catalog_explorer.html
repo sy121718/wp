@@ -1,9 +1,9 @@
 {* catalog_explorer.html — core.catalogExplorer 商城多维筛选目录 *}
 <section class="{{ .Classes }} sky-ce is-{{ .V.FilterPos }} cols-{{ .V.DefaultCols }}" data-catalog-explorer data-ce-cols="{{ .V.DefaultCols }}" t:data-ce-clear-text="ceclear|清空全部" aria-label="{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("cearia", "商品多维筛选目录") }}{{ end }}">
-<div class="sky-ce-topbar">
+<div class="sky-ce-topbar mobile-filter-sticky">
 <div class="sky-ce-top-left">
 <h2 x-if=".V.Heading" class="sky-ce-heading">{{ .V.Heading }}</h2>
-<button type="button" class="sky-ce-drawer-btn btn btn-secondary" data-ce-drawer-open>{{ t("ceopenflt", "筛选") }}</button>
+<button type="button" class="sky-ce-drawer-btn btn btn-secondary" data-ce-drawer-open>{{ t("ceopenflt", "筛选") }}<span class="mobile-filter-count" data-ce-filter-count></span></button>
 <span class="sky-ce-count"><strong data-ce-count>{{ .V.TotalCount }}</strong> {{ t("ceresults", "件商品") }}</span>
 </div>
 <div class="sky-ce-top-right">
@@ -14,6 +14,7 @@
 <option value="price-desc">{{ t("cesortdesc", "价格从高到低") }}</option>
 </select>
 </label>
+<button type="button" class="btn btn-ghost" data-ce-price-sort>{{ t("sitePrdsPrice", "价格") }}<span aria-hidden="true"></span></button>
 <div class="sky-ce-cols" hidden role="group" t:aria-label="ceview|视图切换">
 <button type="button" class="sky-ce-col-btn btn btn-ghost" aria-pressed="false" aria-label="{{ sprintf(t("sitePrdsCols", "%s 列"), "1") }}" data-ce-view="1">1</button>
 <button type="button" class="sky-ce-col-btn btn btn-ghost" aria-pressed="false" aria-label="{{ sprintf(t("sitePrdsCols", "%s 列"), "2") }}" data-ce-view="2">2</button>
@@ -47,6 +48,10 @@
 </fieldset>
 <fieldset x-if=".V.ShowPriceFilter" class="sky-ce-group"><legend>{{ t("ceprice", "价格区间") }}</legend><div class="sky-ce-price-row"><input class="form-input" type="number" min="0" placeholder="Min" data-ce-min aria-label="Min"><span>–</span><input class="form-input" type="number" min="0" placeholder="Max" data-ce-max aria-label="Max"></div></fieldset>
 <label x-if=".V.ShowSaleOnly" class="sky-ce-check is-sale checkbox"><input type="checkbox" data-ce-sale t:data-ce-label="cesale|仅看特惠商品"><span>{{ t("cesale", "仅看特惠商品") }}</span></label>
+<div class="mobile-filter-footer" data-ce-footer>
+    <button type="button" class="btn btn-ghost" data-ce-reset t="sitePrdsReset">重置筛选</button>
+    <button type="button" class="btn btn-primary" data-ce-apply aria-live="polite" t:data-show="filterShowN|查看 {n} 个结果" t="filterApply">应用</button>
+</div>
 </aside>
 <div class="sky-ce-main">
 <div class="sky-ce-grid" data-ce-grid>

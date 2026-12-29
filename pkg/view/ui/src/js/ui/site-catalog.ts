@@ -25,6 +25,8 @@ interface CatalogRoot extends HTMLElement {
     _catalogQuery?: URLSearchParams;
     _catalogPublished?: Map<string | null, Element>;
     _searchReady?: boolean;
+    _catalogDraft?: { query: URLSearchParams; reset: boolean; controller: AbortController };
+    _syncPanel?: () => void;
 }
 
 (function (global: WBUIGlobalHost) {
@@ -122,12 +124,12 @@ interface CatalogRoot extends HTMLElement {
         ['category','brand','tag'].forEach(function(key){if(source.has(key+'Id') && !source.has(key+'Ids')) q.set(key+'Ids',source.get(key+'Id') as string);});
         return q;
     }
-    function syncView(root: CatalogRoot, q: URLSearchParams) {
+    function syncView(root: CatalogRoot, q: URLSearchParams, draft=false) {
         const seed=defaults(root);
         if(seed.get('layout')==='carousel') return;
         const choice=viewChoice(q);
         const items=root.querySelector<HTMLElement>('.sky-product-list-items');
-        if(items) {
+        if(items && !draft) {
             if(choice) items.setAttribute('data-catalog-view',choice==='list'?'list':'grid');
             else items.removeAttribute('data-catalog-view');
             if(choice && choice!=='list') items.style.setProperty('--catalog-columns','repeat('+choice+',minmax(0,1fr))');
@@ -144,8 +146,8 @@ interface CatalogRoot extends HTMLElement {
             if(selected) link.setAttribute('aria-current','true'); else link.removeAttribute('aria-current');
         });
     }
-    function prepareCatalog(root: CatalogRoot) {
-        var u=base(root), q=current(root), filter: Record<string, string> = {};
+    function catalogURL(root: CatalogRoot, q: URLSearchParams) {
+        var u=base(root), filter: Record<string, string> = {};
         try { filter=(JSON.parse(u.searchParams.get('filter') || '{}') || {}) as Record<string, string>; } catch (_) {}
         q.forEach(function(value,key) { if(filterKey(key)) { if(value) filter[key]=value; else delete filter[key]; } });
         u.searchParams.set('filter',JSON.stringify(filter));
@@ -156,6 +158,10 @@ interface CatalogRoot extends HTMLElement {
             if(q.has('page')) u.searchParams.set('page',q.get('page') as string);
             if(Number(q.get('pageSize'))>0) u.searchParams.set('pageSize',q.get('pageSize') as string);
         }
+        return u;
+    }
+    function prepareCatalog(root: CatalogRoot) {
+        const q=current(root), u=catalogURL(root,q);
         root.setAttribute('data-site-read',u.pathname+u.search);
         syncControls(root);
         syncView(root,q);
@@ -177,8 +183,8 @@ interface CatalogRoot extends HTMLElement {
         var source=keys.some(k=>a.target.get(k))?a.target:a.seed;
         return {keys:keys,source:source,active:keys.every(k=>(q.get(k)||'')===(source.get(k)||''))};
     }
-    function changeQuery(root: CatalogRoot, link: Element) {
-        var q=current(root), a=action(root,link), choice=toggleChoice(a,q), explicitPage=a.target.has('page') && a.target.get('page');
+    function changeQuery(root: CatalogRoot, link: Element, q=current(root)) {
+        var a=action(root,link), choice=toggleChoice(a,q), explicitPage=a.target.has('page') && a.target.get('page');
         a.target.forEach(function(value,key) {
             if(choice?.keys.includes(key)) {q.set(key,choice.active?'':choice.source.get(key)||'');return;}
             if(/^(categoryIds|brandIds|tagIds|option\.)/.test(key)) {
@@ -211,8 +217,7 @@ interface CatalogRoot extends HTMLElement {
             if(output) output.value=input.value;
         }
     }
-    function syncControls(root: CatalogRoot) {
-        var q=current(root);
+    function syncControls(root: CatalogRoot, q=current(root)) {
         const keyword=q.get('q') || '';
         root.querySelectorAll<HTMLInputElement>('[data-catalog-search-form] input[name="q"]').forEach(input=>{
             if(input.value!==keyword) input.value=keyword;
@@ -246,11 +251,165 @@ interface CatalogRoot extends HTMLElement {
             active=choice?choice.active:active && count>0;link.classList.toggle('is-active',active);
             if(active) link.setAttribute('aria-current','true');else link.removeAttribute('aria-current');
         });
+        syncToolbar(root,q);
         const sort=root.querySelector<HTMLElement>('[data-catalog-sort-current]');
         if(sort) sort.textContent=root.querySelector('[data-catalog-sort] [aria-current]')?.textContent || '';
         root.querySelectorAll<HTMLFormElement>('[data-catalog-price-form]').forEach(form=>syncPrice(form,undefined,q));
     }
+    // 筛选计数按实际可移除的条件计，价格上下限合并，单值和多值别名只计一次。
+    function filterCount(q: URLSearchParams) {
+        let count=Number(Boolean(q.get('minPrice') || q.get('maxPrice')));
+        q.forEach((value,key)=>{
+            if(!value || !filterKey(key) || ['minPrice','maxPrice'].includes(key) || key.endsWith('Mode')) return;
+            if(/^(category|brand|tag)Id$/.test(key) && q.has(key+'s')) return;
+            count+=value.split(',').filter(Boolean).length;
+        });
+        return count;
+    }
+    function syncToolbar(root: CatalogRoot, q: URLSearchParams) {
+        const price=root.querySelector<HTMLButtonElement>('[data-catalog-price-sort]');
+        if(price) {
+            const order=q.get('orderBy');
+            const next=order==='priceAsc'?'priceDesc':'priceAsc';
+            const option=root.querySelector<HTMLAnchorElement>('[data-catalog-sort] a[data-catalog-query*="orderBy='+next+'"]');
+            price.hidden=!option;
+            if(option) {
+                price.querySelector('span')!.textContent=order==='priceAsc'?'↑':order==='priceDesc'?'↓':'↕';
+                price.setAttribute('aria-pressed',String(order==='priceAsc' || order==='priceDesc'));
+                price.setAttribute('aria-label',option.textContent || '');
+                price.onclick=()=>option.click();
+            }
+        }
+        const count=filterCount(q);
+        root.querySelectorAll<HTMLElement>('[data-catalog-count]').forEach(b=>{ b.textContent=count?String(count):''; });
+        if(!root._syncPanel) mountPanel(root);
+    }
+    function mountPanel(root: CatalogRoot) {
+        const footer=root.querySelector<HTMLElement>('[data-catalog-footer]');
+        const toggle=root.querySelector<HTMLInputElement>('[data-panel-size]:not([data-panel-size="wide"]) input');
+        if(!footer || !toggle) return;
+        const panel=footer.closest<HTMLElement>('.sky-product-list-catalog')!;
+        const apply=footer.querySelector<HTMLButtonElement>('[data-catalog-apply]')!;
+        const label=apply.textContent;
+        function close() {
+            root._catalogDraft?.controller.abort();
+            root._catalogDraft=undefined;
+            footer!.hidden=true;
+        }
+        function preview(query: URLSearchParams,reset=false) {
+            root._catalogDraft?.controller.abort();
+            const abort=new AbortController();
+            root._catalogDraft={query,reset,controller:abort};
+            apply.textContent=label;
+            apply.removeAttribute('title');
+            apply.setAttribute('aria-busy','true');
+            syncControls(root,query);
+            syncView(root,query,true);
+            const timer=global.setTimeout(async ()=>{
+                if(!root.isConnected) return;
+                try {
+                    const u=catalogURL(root,query);
+                    u.searchParams.set('page','1');
+                    u.searchParams.set('pageSize','1');
+                    if(u.origin!==global.location.origin || u.pathname!=='/api/site/product/catalog') throw new Error(uiWords?.catalogInvalid);
+                    const data=global.WPSitePreview?.active ? await readPreviewCatalog(u.searchParams) :
+                        await readCatalogData(u.pathname+u.search,abort.signal);
+                    if(abort.signal.aborted || !root.isConnected) return;
+                    const total=(data as CatalogData | null)?.total;
+                    if(typeof total!=='number' || !Number.isSafeInteger(total) || total<0) throw new Error(uiWords?.catalogInvalid);
+                    apply.textContent=apply.dataset.show!.replace('{n}',String(total));
+                } catch {
+                    if(abort.signal.aborted || !root.isConnected) return;
+                    apply.title=global.document.getElementById?.('words-site-data')?.dataset.siteReadFailed || '数据读取失败';
+                    root.dispatchEvent(new CustomEvent('site:data:error',{bubbles:true,detail:{message:apply.title}}));
+                } finally {
+                    if(!abort.signal.aborted) apply.removeAttribute('aria-busy');
+                }
+            },250);
+            abort.signal.addEventListener('abort',()=>global.clearTimeout(timer),{once:true});
+        }
+        const sync=()=>{
+            const opened=toggle.checked && getComputedStyle(panel).display==='grid';
+            if(opened && !root._catalogDraft) {
+                footer.hidden=false;
+                preview(current(root));
+            } else if(!opened && root._catalogDraft) {
+                close();
+                syncControls(root);
+                syncView(root,current(root));
+            }
+        };
+        root._syncPanel=sync;
+        toggle.addEventListener('change',()=>{
+            sync();
+            if(root._catalogDraft && panel.getBoundingClientRect().top<0) panel.scrollIntoView({block:'start'});
+        });
+        panel.addEventListener('click',event=>{
+            const draft=root._catalogDraft;
+            if(!draft || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            const target=(event.target as Element).closest('[data-catalog-query],[data-catalog-reset],[data-catalog-apply]');
+            if(!target) return;
+            const menu=target.closest<HTMLDetailsElement>('[data-catalog-sort]');
+            if(menu) {
+                menu.open=false;
+                menu.querySelector('summary')?.focus({preventScroll:true});
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            if(target===apply) {
+                close();
+                toggle.checked=false;
+                toggle.focus({preventScroll:true});
+                navigate(root,draft.query,draft.reset?'reset':'query');
+            } else if(target.hasAttribute('data-catalog-reset')) {
+                const seed=defaults(root);
+                seed.set('page','1');
+                setView(seed,'');
+                preview(seed,true);
+            } else {
+                const next=new URLSearchParams(draft.query);
+                const actionQuery=action(root,target).target;
+                if(actionQuery.has('layout')) setView(next,viewChoice(actionQuery));
+                else changeQuery(root,target,next);
+                preview(next);
+            }
+        });
+        panel.addEventListener('submit',event=>{
+            if(root._catalogDraft && (event.target as Element).matches('[data-catalog-price-form]')) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        });
+        panel.addEventListener('input',event=>{
+            const draft=root._catalogDraft;
+            const input=(event.target as Element).closest<HTMLInputElement>('[data-catalog-price-form] input[type="range"]');
+            if(!draft || !input?.form) return;
+            syncPrice(input.form,input);
+            const fields=new FormData(input.form);
+            const next=new URLSearchParams(draft.query);
+            for(const key of ['minPrice','maxPrice']) next.set(key,String(fields.get(key)));
+            next.set('page','1');
+            preview(next);
+        });
+        panel.addEventListener('keydown',event=>{
+            if(event.key==='Escape' && root._catalogDraft && !(event.target as Element).closest('[data-catalog-sort][open]')) {
+                toggle.checked=false;
+                sync();
+                toggle.focus({preventScroll:true});
+            }
+        });
+        root.addEventListener('wb:node-dispose',close);
+        sync();
+    }
+    function cancelDraft(root: CatalogRoot) {
+        if(root._catalogDraft) {
+            const toggle=root.querySelector<HTMLInputElement>('[data-panel-size]:not([data-panel-size="wide"]) input');
+            if(toggle) toggle.checked=false;
+            root._syncPanel?.();
+        }
+    }
     function navigate(root: CatalogRoot, q: URLSearchParams, mode: 'query' | 'view' | 'reset'='query') {
+        cancelDraft(root);
         if(global.WPSitePreview?.active) {
             root._catalogPreviewQuery=mode==='reset'?undefined:q;
         } else if(!urlSynced()) {
@@ -521,8 +680,11 @@ interface CatalogRoot extends HTMLElement {
     async function readPreviewCatalog(query: URLSearchParams) {
         if(global.WBPreviewCatalog) return global.WBPreviewCatalog(query.toString());
         // 独立预览只查询工作台只读入口，不能按当前后台域名向访客站点请求。
-        const response=await global.fetch('/workbench/preview/catalog?'+query.toString(), {
-            credentials:'same-origin',redirect:'error',headers:{Accept:'application/json'}
+        return readCatalogData('/workbench/preview/catalog?'+query.toString());
+    }
+    async function readCatalogData(path: string, signal?: AbortSignal) {
+        const response=await global.fetch(path, {
+            signal,credentials:'same-origin',redirect:'error',headers:{Accept:'application/json'}
         });
         const body: unknown=await response.json();
         if(!body || typeof body!=='object' || !response.ok || !('code' in body) || body.code!==200 || !('data' in body)) {
@@ -532,6 +694,7 @@ interface CatalogRoot extends HTMLElement {
     }
     global.WPSiteData!.registerPreview('catalog',async function(rootEl,state,isCurrent){
         const root=rootEl as CatalogRoot;
+        syncToolbar(root,current(root));
         if(state!=='default') root._catalogPreviewQuery=undefined;
         else root.removeAttribute('data-site-simulated');
         const changed=root._catalogPreviewQuery && catalogCriteria(current(root))!==catalogCriteria(defaults(root));
@@ -689,10 +852,11 @@ interface CatalogRoot extends HTMLElement {
         global.requestAnimationFrame(()=>{
             resizing=false;
             global.document.querySelectorAll<CatalogRoot>('[data-site-catalog]').forEach(root=>{
+                root._syncPanel?.();
                 const q=current(root);
-                if(!viewChoice(q)) syncView(root,q);
+                if(!viewChoice(q) && !root._catalogDraft) syncView(root,q);
             });
         });
     });
-    global.addEventListener('popstate',function(){global.document.querySelectorAll('[data-site-catalog],[data-site-search]').forEach(function(root){if(root.hasAttribute('data-site-search')) (root as CatalogRoot)._searchReady=false;global.WPSiteData!.refresh(root);});});
+    global.addEventListener('popstate',function(){global.document.querySelectorAll('[data-site-catalog],[data-site-search]').forEach(function(root){if(root.hasAttribute('data-site-search')) (root as CatalogRoot)._searchReady=false;else cancelDraft(root as CatalogRoot);global.WPSiteData!.refresh(root);});});
 })(window as WBUIGlobalHost);

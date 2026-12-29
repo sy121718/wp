@@ -763,17 +763,26 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 		attrs = []string{"data-site-read", "data-site-view", "data-site-catalog"}
 	}
 	panel := v.FilterPosition != "" || v.ShowPageSize || v.ShowColumns || v.ShowOnSale
-	if panel || v.ShowSearch || v.QuickView {
+	if panel || v.ShowSort {
+		classes = append(classes, "mobile-filter-sticky", "btn-ghost")
+	}
+	if panel {
+		classes = append(classes, "mobile-filter-count", "mobile-filter-footer")
+	}
+	if panel || v.ShowSort || v.ShowSearch || v.QuickView {
 		classes = append(classes, "btn")
 	}
 	if panel || v.QuickView && (v.DataURL != "" || len(v.Cards) != 0) {
 		classes = append(classes, "btn-secondary")
 	}
-	if v.ShowSearch || v.QuickView {
+	if panel && v.DataURL != "" || v.ShowSearch || v.QuickView {
 		classes = append(classes, "btn-primary")
 	}
 	if v.QuickView {
-		classes = append(classes, "btn-ghost", "btn-icon")
+		classes = append(classes, "btn-icon")
+		if !panel && !v.ShowSort {
+			classes = append(classes, "btn-ghost")
+		}
 	}
 	if v.ShowSearch {
 		classes = append(classes, "form-input")
