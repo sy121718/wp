@@ -3310,7 +3310,7 @@
     },
     {
       "key": "wbPublishAsk",
-      "value": "Save the draft and run a mobile test? Publishing requires a score of at least 80.",
+      "value": "Save the draft and run a mobile test? Publishing requires a score of at least 85.",
       "scope": "admin_ui",
       "category": "ui"
     },

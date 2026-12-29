@@ -475,13 +475,13 @@ test("发布按保存→构建→发布顺序，失败保留错误并恢复忙�
 });
 
 test("手机评分达标且报告完整才发布保存后的版本，禁止缺失和矛盾的读数放行", async () => {
-  const report = {score:80, threshold:80, passed:true, incomplete:false, issues:[],
+  const report = {score:85, threshold:85, passed:true, incomplete:false, issues:[],
     metrics:{fcp:1000,lcp:2000,tbt:0,cls:0,si:1500}};
   for (const [performance, pass] of [
-    [undefined,false], [null,false], [{...report,score:79},false],
+    [undefined,false], [null,false], [{...report,score:84},false],
     [{...report,score:90,passed:false},false], [{...report,incomplete:true},false],
-    [{...report,threshold:20},false], [{...report,metrics:{}},false],
-    [{...report,score:'80'},false], [{...report,issues:null},false], [report,true],
+    [{...report,threshold:80},false], [{...report,metrics:{}},false],
+    [{...report,score:'85'},false], [{...report,issues:null},false], [report,true],
   ]) {
     const {host, requests} = loadHost(pageMeta(), {respond: () => ({performance})});
     const wb = {
@@ -508,7 +508,7 @@ test("手机评分达标且报告完整才发布保存后的版本，禁止缺�
 test("页面构建与发布使用同一画布语种，无语种时不发送空字段", async () => {
   for (const lang of ['en-US','zh-CN','','  ',undefined]) {
     const {host, requests} = loadHost({...pageMeta(), lang}, {respond: () => ({
-      performance: {score:81, threshold:80, passed:true, incomplete:false, issues:[],
+      performance: {score:85, threshold:85, passed:true, incomplete:false, issues:[],
         metrics:{fcp:900,lcp:1700,tbt:0,cls:0,si:1350}},
     })});
     const wb = {

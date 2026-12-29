@@ -81,7 +81,7 @@ async function start(t) {
         const nodes = ['hero','ratio','box','dims','hidden','bottom'].map(id => ({id, type:'core.image', name:id, hidden:id==='hidden', props:{}}));
         window.calls = [];
         window.payloads = [];
-        window.report = {score:79,threshold:80,passed:false,incomplete:false,metrics:{fcp:1800,lcp:27750,tbt:250,cls:0.1200192,si:3200},
+        window.report = {score:84,threshold:85,passed:false,incomplete:false,metrics:{fcp:1800,lcp:27750,tbt:250,cls:0.1200192,si:3200},
             issues:[{kind:'image',value:5334016,nodeId:'hero',resource:'<i>hero.png</i>'},{kind:'blocking',resource:'cart.js',value:123},
                 {kind:'lcp',resource:'hero.png',nodeId:'hero',value:27750},{kind:'payload',value:92160}]};
         const meta = {target:{type:'page'},pageId:'p1',lang:'en-US'};
@@ -197,7 +197,7 @@ test('未知字节数不算通过，真实像素超限与容器预留分开判�
 async function publish(page) {
     await page.evaluate(()=>{ editor.buildAndPublish(); editor.buildAndPublish(); });
     await page.waitForSelector('dialog.wb-confirm[open]');
-    assert.match(await page.$eval('.wb-confirm-msg', e=>e.textContent),/80/);
+    assert.match(await page.$eval('.wb-confirm-msg', e=>e.textContent),/85/);
     await page.click('.wb-confirm-ok');
 }
 
@@ -208,7 +208,7 @@ test('手动只提交当前文档，浮层可重开、定位、回退到检查�
     await page.setViewport({width:360,height:740});
     await page.click('#wb-audit');
     await page.waitForSelector('#wb-audit-issues button');
-    assert.match(await status(page),/79.*80/);
+    assert.match(await status(page),/84.*85/);
     assert.deepEqual(await page.evaluate(()=>payloads), [{
         id:'p1',lang:'en-US',expectedVersion:2,performance:true,auditDocument:await page.evaluate(()=>editor.doc),
     }]);
@@ -229,24 +229,34 @@ test('手动只提交当前文档，浮层可重开、定位、回退到检查�
     assert.match(await status(page), /过期/);
     assert.equal(await page.$('#wb-audit-issues li'),null);
     assert.deepEqual(await page.evaluate(()=>calls),['/api/page/build']);
-    await page.evaluate(()=>Object.assign(report,{score:80,passed:true,issues:[]}));
+    await page.evaluate(()=>Object.assign(report,{score:85,passed:true,issues:[]}));
     await page.click('#wb-audit-retry');
-    assert.match(await status(page),/达到 80/);
+    assert.match(await status(page),/达到 85/);
     assert.equal(await page.evaluate(()=>payloads[1].lang),'en-US');
     assert.equal(await page.evaluate(()=>payloads[1].auditDocument.root[0].name),'压缩后的主图');
     await page.keyboard.press('Escape');
     assert.equal(await page.$eval('#wb-audit-panel',p=>p.hidden),true);
-    await page.evaluate(()=>Object.assign(report,{score:79,passed:false}));
+    await page.evaluate(()=>Object.assign(report,{score:84,passed:false}));
     await publish(page);
-    await page.waitForFunction(()=>document.getElementById('wb-audit-status').textContent.includes('79'));
+    await page.waitForFunction(()=>document.getElementById('wb-audit-status').textContent.includes('84'));
     assert.deepEqual(await page.evaluate(()=>calls),['/api/page/build','/api/page/build','save','/api/page/build']);
     assert.deepEqual(await page.evaluate(()=>payloads[2]),{id:'p1',lang:'en-US',expectedVersion:3,performance:true,documentDigest:''});
     await page.click('#wb-audit-close');
-    await page.evaluate(()=>Object.assign(report,{score:80,passed:true}));
+    await page.evaluate(()=>Object.assign(report,{score:85,passed:true}));
     await publish(page);
     await page.waitForFunction(()=>calls.includes('/api/page/publish'));
     assert.deepEqual(await page.evaluate(()=>calls.slice(4)),['save','/api/page/build','/api/page/publish']);
     assert.deepEqual(await page.evaluate(()=>payloads.slice(3).map(body=>body.lang)),['en-US','en-US']);
+    assert.deepEqual(errors,[]);
+});
+
+test('旧 80 分门槛的报告即使标记通过也不能发布', async t => {
+    const {page,errors} = await start(t);
+    await page.evaluate(()=>Object.assign(report,{threshold:80,score:85,passed:true}));
+    await publish(page);
+    await page.waitForFunction(()=>editor.saveState==='error' && !editor.busy);
+    assert.match(await status(page),/暂不能发布/);
+    assert.deepEqual(await page.evaluate(()=>calls),['save','/api/page/build']);
     assert.deepEqual(errors,[]);
 });
 
@@ -324,7 +334,7 @@ test('英文报告读取实际词库，在途手动检测可关闭重开，自�
         resume();
     });
     await page.waitForFunction(()=>!document.getElementById('wb-audit-retry').disabled);
-    assert.match(await status(page),/Mobile score: 79.*blocked.*80/);
+    assert.match(await status(page),/Mobile score: 84.*blocked.*85/);
     assert.match(await page.$eval('#wb-audit-issues strong',e=>e.textContent),/Estimated savings: 5.09 MiB/);
     assert.match(await page.$eval('#wb-audit-issues',e=>e.textContent),/Resize.*WebP/);
     assert.deepEqual(await page.evaluate(()=>calls),['/api/page/build']);

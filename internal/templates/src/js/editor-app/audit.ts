@@ -20,7 +20,7 @@ function valid(value: unknown): value is Report {
     const data = value as Report;
     const score = (n: number) => Number.isInteger(n) && n >= 0 && n <= 100;
     const amount = (n: number) => Number.isFinite(n) && n >= 0;
-    return score(data.score) && score(data.threshold) && data.threshold >= 80 &&
+    return score(data.score) && score(data.threshold) && data.threshold >= 85 &&
         typeof data.passed === 'boolean' && typeof data.incomplete === 'boolean' && !!data.metrics && metrics.every(key => amount(data.metrics[key])) &&
         Array.isArray(data.issues) && data.issues.every(item => item && typeof item.kind === 'string' &&
             (item.nodeId === undefined || typeof item.nodeId === 'string') &&

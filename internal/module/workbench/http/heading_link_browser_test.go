@@ -161,7 +161,7 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 					return
 				}
 				ok(c, map[string]any{"performance": map[string]any{
-					"score": 90, "passed": true, "incomplete": false, "threshold": 80, "issues": []any{},
+					"score": 85, "passed": true, "incomplete": false, "threshold": 85, "issues": []any{},
 					"metrics": map[string]any{"fcp": 1000, "lcp": 1800, "tbt": 100, "cls": 0, "si": 2000},
 				}})
 			})

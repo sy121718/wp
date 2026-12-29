@@ -79,7 +79,7 @@ export async function confirmPagePublish(wb: EditorInstance, run: () => Promise<
     try {
         const current = snapshot(wb);
         const accepted = await new Promise<boolean>(resolve => {
-            window.WBUI.confirm(wbText('wbPublishAsk', '将保存草稿并检测手机性能，达到 80 分才会发布。确认继续？'), () => resolve(true), {
+            window.WBUI.confirm(wbText('wbPublishAsk', '将保存草稿并检测手机性能，达到 85 分才会发布。确认继续？'), () => resolve(true), {
                 title: wbText('wbPublishPage', '发布页面'),
                 ok: wbText('wbSavePublish', '保存并发布'),
                 onCancel: () => resolve(false),
