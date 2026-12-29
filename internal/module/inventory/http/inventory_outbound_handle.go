@@ -1,11 +1,12 @@
 package inventoryhttp
 
 import (
+	"context"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	"strconv"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
-	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -23,8 +24,10 @@ const outboundPath = "/admin/inventory/outbound"
 const returnInboundPath = "/admin/inventory/return-inbound"
 
 type inventoryOutboundHandle struct {
-	svc      inventorycontract.InventoryService
-	projects projectcontract.ProjectLister
+	warehouse        warehouseActions
+	svc              *inventoryservice.Service
+	getOutboundOrder func(ctx context.Context, req *inventorydto.OutboundOrderIDReq) (*inventorydto.OutboundOrderResp, error)
+	projects         projectcontract.ProjectLister
 }
 
 // PendingOutboundPage 渲染仓库待出库页。
@@ -95,7 +98,7 @@ func (h *inventoryOutboundHandle) OutboundShipForm(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	detail, err := h.svc.GetOutboundOrder(c.Context(), q)
+	detail, err := h.getOutboundOrder(c.Context(), q)
 	if err != nil {
 		return nil, err
 	}
@@ -111,23 +114,22 @@ func (h *inventoryOutboundHandle) OutboundDetailForm(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	detail, err := h.svc.GetOutboundOrder(c.Context(), q)
+	detail, err := h.getOutboundOrder(c.Context(), q)
 	if err != nil {
 		return nil, err
 	}
 	resp := &inventorydto.OutboundFormResp{
 		SelectedProject: q.ProjectID, Outbound: detail,
 	}
-	if bp, ok := h.svc.(inventoryBatchContract); ok {
-		allocs, adjs, isReversed, canReverse, berr := bp.OutboundBatchDetail(c.Context(), q.ProjectID, detail.ID, detail.Status)
-		if berr != nil {
-			return nil, berr
-		}
-		resp.BatchAllocations = allocs
-		resp.CostAdjustments = adjs
-		resp.IsReversed = isReversed
-		resp.CanReverse = canReverse
+
+	allocs, adjs, isReversed, canReverse, berr := h.svc.OutboundBatchDetail(c.Context(), q.ProjectID, detail.ID, detail.Status)
+	if berr != nil {
+		return nil, berr
 	}
+	resp.BatchAllocations = allocs
+	resp.CostAdjustments = adjs
+	resp.IsReversed = isReversed
+	resp.CanReverse = canReverse
 	return resp, nil
 }
 
@@ -137,12 +139,9 @@ func (h *inventoryOutboundHandle) ReverseOutbound(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	bp, ok := h.svc.(inventoryBatchContract)
-	if !ok {
-		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
-	}
+
 	form.OperatorID, form.OperatorName = builtin.CurrentUserIDText(c), builtin.OperatorName(c)
-	_, err = bp.ReverseOutbound(c.Context(), form)
+	_, err = h.svc.ReverseOutbound(c.Context(), form)
 	return err
 }
 
@@ -219,7 +218,7 @@ func parseIDList(raw string) []int64 {
 
 // warehouses 读可落仓列表（发包选实发仓、退货选落仓），供抽屉渲染下拉。
 func (h *inventoryOutboundHandle) warehouses(c *web.Ctx, projectID string) []*inventorydto.WarehouseResp {
-	list, err := h.svc.ListWarehouses(c.Context(), &inventorydto.ListWarehouseReq{ProjectID: projectID})
+	list, err := h.warehouse.ListWarehouses(c.Context(), &inventorydto.ListWarehouseReq{ProjectID: projectID})
 	if err != nil {
 		return nil
 	}

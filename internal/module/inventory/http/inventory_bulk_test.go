@@ -2,19 +2,19 @@ package inventoryhttp
 
 import (
 	"context"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 )
 
 type inventoryBulkSpy struct {
-	inventorycontract.InventoryService
+	*inventoryservice.Service
 	delReasonsReq  *inventorydto.DeleteReasonsReq
 	delSKUsReq     *inventorydto.BulkDeleteSKUReq
 	alertReq       *inventorydto.BulkStockAlertThresholdReq
@@ -69,7 +69,7 @@ func (s *inventoryBulkSpy) BulkCancelTransfers(_ context.Context, req *inventory
 func TestInventoryBulkHandlers(t *testing.T) {
 	t.Run("reasons bulk delete 200 and 400", func(t *testing.T) {
 		spy := &inventoryBulkSpy{}
-		engine := inventoryFormEngine((&Handle{svc: spy}).InventoryReasonsBulkDelete)
+		engine := inventoryFormEngine((newInventoryTestHandle(spy)).InventoryReasonsBulkDelete)
 
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, "/admin/inventory/form",
@@ -95,7 +95,7 @@ func TestInventoryBulkHandlers(t *testing.T) {
 
 	t.Run("stock bulk alert threshold 200 and negative 400", func(t *testing.T) {
 		spy := &inventoryBulkSpy{}
-		engine := inventoryFormEngine((&Handle{svc: spy}).InventoryStockBulkAlertThreshold)
+		engine := inventoryFormEngine((newInventoryTestHandle(spy)).InventoryStockBulkAlertThreshold)
 
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, "/admin/inventory/form",
@@ -121,7 +121,7 @@ func TestInventoryBulkHandlers(t *testing.T) {
 
 	t.Run("transfers bulk approve and cancel", func(t *testing.T) {
 		spy := &inventoryBulkSpy{}
-		h := &Handle{transfers: spy}
+		h := newInventoryTestHandle(spy)
 		engineApprove := inventoryFormEngine(h.InventoryTransfersBulkApprove)
 		recA := httptest.NewRecorder()
 		reqA := httptest.NewRequest(http.MethodPost, "/admin/inventory/form",

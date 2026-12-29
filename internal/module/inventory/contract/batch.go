@@ -4,6 +4,7 @@ import (
 	"context"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
+
 	"gorm.io/gorm"
 )
 
@@ -24,7 +25,6 @@ type OrderCostAdjustReq = inventorydto.OrderCostAdjustReq
 type BatchInventoryPort interface {
 	CreateInboundBatchTx(ctx context.Context, tx *gorm.DB, req *CreateInboundBatchReq) (*InventoryBatchItemResp, error)
 	DeductBatchTx(ctx context.Context, tx *gorm.DB, req *DeductBatchReq) (*DeductBatchResult, error)
-	ReturnToBatchTx(ctx context.Context, tx *gorm.DB, req *ReturnToBatchReq) (*DeductBatchResult, error)
 	ListActiveBatchesBySKU(ctx context.Context, projectID, warehouseID, skuCode string) ([]InventoryBatchItemResp, error)
 	ReverseOutbound(ctx context.Context, req *ReverseOutboundReq) (*CostAdjustmentItemResp, error)
 	CreateOrderCostAdjustment(ctx context.Context, req *OrderCostAdjustReq) (*CostAdjustmentItemResp, error)

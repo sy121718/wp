@@ -2,13 +2,12 @@ package inventorymodel
 
 import (
 	"context"
+
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
 )
-
-var _ inventorycontract.ProductStockReader = (*Model)(nil)
 
 func (m *Model) StockFactsByStockIDs(ctx context.Context, projectID string, stockIDs []string) (facts []*inventorycontract.StockFact, err error) {
 	rows, err := m.ListStockFactsByIDs(ctx, projectID, stockIDs)

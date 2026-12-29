@@ -2,12 +2,12 @@ package inventoryhttp
 
 import (
 	"context"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
@@ -19,7 +19,7 @@ import (
 )
 
 type transferPageRenderStub struct {
-	inventorycontract.InventoryService
+	*inventoryservice.Service
 	rows     []*inventorydto.TransferRowResp
 	total    int64
 	selected string
@@ -83,7 +83,7 @@ func newTransferPageRenderRouter(t *testing.T, stub *transferPageRenderStub) *we
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	handle := NewHandle(nil, InventoryPagePorts{Projects: transferProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
+	handle := newInventoryTestHandle(stub, InventoryPagePorts{Projects: transferProjects{}, Warehouses: warehouseRowLister})
 	router.GET("/admin/inventory/transfers",
 		handle.InventoryTransfersPage)
 	if err := router.Group("/admin/inventory/transfers").BindViews(); err != nil {
@@ -146,7 +146,7 @@ func TestTransfersPageApproveLinksToActionPage(t *testing.T) {
 func TestTransferActionPageRendersWarehouses(t *testing.T) {
 	stub := &transferPageRenderStub{total: 1}
 	router := newTransferPageRenderRouter(t, stub)
-	handle := NewHandle(nil, InventoryPagePorts{Projects: transferProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
+	handle := newInventoryTestHandle(stub, InventoryPagePorts{Projects: transferProjects{}, Warehouses: warehouseRowLister})
 	e, err := casbin.NewMemoryEnforcerForTest()
 	if err != nil {
 		t.Fatal(err)

@@ -14,6 +14,16 @@ import (
 	"go_wp/pkg/web"
 )
 
+type transferActions interface {
+	ListTransfersPage(ctx context.Context, req *inventorydto.ListTransferReq) (*inventorydto.TransferPageResp, error)
+	GetTransfer(ctx context.Context, req *inventorydto.GetTransferReq) (
+		res *inventorydto.TransferDetailResp, err error)
+	ListTransferStockOptions(ctx context.Context, req *inventorydto.TransferStockOptionReq) (
+		list []*inventorydto.TransferStockOptionResp, err error)
+	BulkApproveTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) error
+	BulkCancelTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) error
+}
+
 const inventoryTransfersPath = "/admin/inventory/transfers"
 
 // InventoryTransfersPage 渲染调拨单页。
@@ -37,7 +47,7 @@ func (h *Handle) transfersData(c *web.Ctx,
 	list := []*inventorydto.TransferRowResp{}
 	var pg pagination.Page
 	if selected != "" {
-		res, lerr := h.transfers.ListTransfersPage(ctx, filter)
+		res, lerr := h.transfer.ListTransfersPage(ctx, filter)
 		if lerr != nil {
 			return nil, lerr
 		}
@@ -77,7 +87,7 @@ func (h *Handle) InventoryTransferDetailPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	req.ProjectID = selected
-	detail, err := h.transfers.GetTransfer(c.Context(), req)
+	detail, err := h.transfer.GetTransfer(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -126,7 +136,7 @@ func (h *Handle) transferActionPage(action string) func(*web.Ctx) (any, error) {
 			return nil, err
 		}
 		req.ProjectID = selected
-		detail, err := h.transfers.GetTransfer(c.Context(), req)
+		detail, err := h.transfer.GetTransfer(c.Context(), req)
 		if err != nil {
 			return nil, err
 		}
@@ -179,7 +189,7 @@ func (h *Handle) CreateTransfer(c *web.Ctx) error {
 
 	req.OperatorID, req.OperatorName = transferOperatorOf(c)
 
-	_, err = h.transfers.CreateTransfer(c.Context(), req)
+	_, err = h.svc.CreateTransfer(c.Context(), req)
 	return err
 }
 
@@ -191,7 +201,7 @@ func (h *Handle) ShipTransfer(c *web.Ctx) error {
 
 	transferShipOperator(c, req)
 
-	_, err = h.transfers.ShipTransfer(c.Context(), req)
+	_, err = h.svc.ShipTransfer(c.Context(), req)
 	return err
 }
 
@@ -203,7 +213,7 @@ func (h *Handle) ReceiveTransfer(c *web.Ctx) error {
 
 	transferReceiveOperator(c, req)
 
-	_, err = h.transfers.ReceiveTransfer(c.Context(), req)
+	_, err = h.svc.ReceiveTransfer(c.Context(), req)
 	return err
 }
 
@@ -213,7 +223,7 @@ func (h *Handle) InventoryTransferStockOptions(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.transfers.ListTransferStockOptions(c.Context(), req)
+	return h.transfer.ListTransferStockOptions(c.Context(), req)
 }
 
 func (h *Handle) ApproveTransfer(c *web.Ctx) error {
@@ -224,7 +234,7 @@ func (h *Handle) ApproveTransfer(c *web.Ctx) error {
 
 	transferApproveOperator(c, req)
 
-	_, err = h.transfers.ApproveTransfer(c.Context(), req)
+	_, err = h.svc.ApproveTransfer(c.Context(), req)
 	return err
 }
 
@@ -236,7 +246,7 @@ func (h *Handle) RejectTransfer(c *web.Ctx) error {
 
 	transferRejectOperator(c, req)
 
-	_, err = h.transfers.RejectTransfer(c.Context(), req)
+	_, err = h.svc.RejectTransfer(c.Context(), req)
 	return err
 }
 
@@ -246,12 +256,8 @@ func (h *Handle) CancelTransfer(c *web.Ctx) error {
 		return err
 	}
 
-	_, err = h.transfers.CancelTransfer(c.Context(), req)
+	_, err = h.svc.CancelTransfer(c.Context(), req)
 	return err
-}
-
-type transferReturner interface {
-	ReturnTransfer(ctx context.Context, req *inventorydto.TransferReturnReq) (*inventorydto.TransferResp, error)
 }
 
 // ReturnTransfer 处理在途调拨单异常退回源仓（Action 协议）。
@@ -261,11 +267,8 @@ func (h *Handle) ReturnTransfer(c *web.Ctx) error {
 		return err
 	}
 	req.OperatorID, req.OperatorName = transferOperatorOf(c)
-	ret, ok := h.transfers.(transferReturner)
-	if !ok {
-		return enums.Err(enums.ErrInvalidParams)
-	}
-	_, err = ret.ReturnTransfer(c.Context(), req)
+
+	_, err = h.svc.ReturnTransfer(c.Context(), req)
 	return err
 }
 
@@ -278,7 +281,7 @@ func (h *Handle) InventoryTransfersBulkApprove(c *web.Ctx) error {
 
 	form.OperatorID, form.OperatorName = transferOperatorOf(c)
 
-	return h.transfers.BulkApproveTransfers(c.Context(), form)
+	return h.transfer.BulkApproveTransfers(c.Context(), form)
 }
 
 // InventoryTransfersBulkCancel 批量取消调拨单。
@@ -288,7 +291,7 @@ func (h *Handle) InventoryTransfersBulkCancel(c *web.Ctx) error {
 		return err
 	}
 
-	return h.transfers.BulkCancelTransfers(c.Context(), form)
+	return h.transfer.BulkCancelTransfers(c.Context(), form)
 }
 
 func transferOperatorOf(c *web.Ctx) (int64, string) {
@@ -309,20 +312,4 @@ func transferApproveOperator(c *web.Ctx, req *inventorydto.TransferApproveReq) {
 
 func transferRejectOperator(c *web.Ctx, req *inventorydto.TransferRejectReq) {
 	req.OperatorID, req.OperatorName = transferOperatorOf(c)
-}
-
-type inventoryTransferContract interface {
-	ListTransfers(ctx context.Context, req *inventorydto.ListTransferReq) ([]*inventorydto.TransferRowResp, error)
-
-	ListTransfersPage(ctx context.Context, req *inventorydto.ListTransferReq) (*inventorydto.TransferPageResp, error)
-	GetTransfer(ctx context.Context, req *inventorydto.GetTransferReq) (*inventorydto.TransferDetailResp, error)
-	CreateTransfer(ctx context.Context, req *inventorydto.CreateTransferReq) (*inventorydto.TransferResp, error)
-	ListTransferStockOptions(ctx context.Context, req *inventorydto.TransferStockOptionReq) ([]*inventorydto.TransferStockOptionResp, error)
-	ApproveTransfer(ctx context.Context, req *inventorydto.TransferApproveReq) (*inventorydto.TransferResp, error)
-	RejectTransfer(ctx context.Context, req *inventorydto.TransferRejectReq) (*inventorydto.TransferResp, error)
-	ShipTransfer(ctx context.Context, req *inventorydto.TransferShipReq) (*inventorydto.TransferResp, error)
-	ReceiveTransfer(ctx context.Context, req *inventorydto.TransferReceiveReq) (*inventorydto.TransferResp, error)
-	CancelTransfer(ctx context.Context, req *inventorydto.TransferCancelReq) (*inventorydto.TransferResp, error)
-	BulkApproveTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) error
-	BulkCancelTransfers(ctx context.Context, req *inventorydto.TransferBulkReq) error
 }

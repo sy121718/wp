@@ -24,7 +24,7 @@ func (h *Handle) InventoryBatchAdjustPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	selected := projectcontract.PickSelected(query.ProjectID, projects)
-	rows, err := h.svc.ListStockSKURowsByIDs(ctx, selected, query.IDs)
+	rows, err := h.movement.ListStockSKURowsByIDs(ctx, selected, query.IDs)
 	if err != nil {
 		return nil, err
 	}
@@ -50,6 +50,6 @@ func (h *Handle) InventoryStockBatchChange(c *web.Ctx) error {
 		return err
 	}
 	req.OperatorID, req.OperatorName = builtin.CurrentUserIDText(c), builtin.OperatorName(c)
-	_, err = h.svc.BatchChangeStock(c.Context(), req)
+	_, err = h.movement.BatchChangeStock(c.Context(), req)
 	return err
 }

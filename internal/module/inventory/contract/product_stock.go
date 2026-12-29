@@ -4,6 +4,7 @@ import (
 	"context"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
+
 	"gorm.io/gorm"
 )
 
@@ -58,14 +59,6 @@ type StockFact struct {
 	ImageURL string
 }
 
-type ProductStockReader interface {
-	VariantDeletionFactsTx(context.Context, *gorm.DB, string, []string, []string) (*VariantDeletionFacts, error)
-
-	StockFactsByStockIDs(ctx context.Context, projectID string, stockIDs []string) (facts []*StockFact, err error)
-
-	VariantHasStockMovement(ctx context.Context, projectID, variantID string) (exists bool, err error)
-}
-
 type ProductStockTarget struct {
 	StockID     string
 	WarehouseID string
@@ -75,10 +68,6 @@ type ProductStockTarget struct {
 
 type ProductStockPort interface {
 	VariantDeletionFactsTx(context.Context, *gorm.DB, string, []string, []string) (*VariantDeletionFacts, error)
-	ResolveWarehouse(ctx context.Context, projectID, warehouseID string) (ref *WarehouseRef, err error)
-	GetWarehouseSKU(ctx context.Context, req *inventorydto.GetWarehouseSKUReq) (res *inventorydto.WarehouseSKUResp, err error)
-
-	StockFactsByStockIDs(ctx context.Context, projectID string, stockIDs []string) (facts []*StockFact, err error)
 
 	WarehouseStocksByProducts(ctx context.Context, projectID string, productIDs []string) (out []inventorydto.ProductWarehouseStock, err error)
 
@@ -94,20 +83,11 @@ type ProductStockPort interface {
 	// SKUCatalogEntries 取 SKU 主档目录项（编码/名称/规格值/合计可售），供商品合成变量选择。
 	SKUCatalogEntries(ctx context.Context, projectID string) ([]*SKUCatalogEntry, error)
 
-	// StockFactsByVariants 按变体取库存事实（库存行自带 variant_id 线索列），供发货探测按变体+仓判别可发。
-	StockFactsByVariants(ctx context.Context, projectID string, variantIDs []string) ([]*StockFact, error)
-
 	// ActiveSKUSpecs 按编码批量取启用 SKU 的规格，返回大写编码，空规格也保留。
 	ActiveSKUSpecs(ctx context.Context, projectID string, skuCodes []string) (map[string]string, error)
 
 	// ActiveSKUCodes 返回给定 SKU 编码中存在于 SKU 主档且为启用状态的那些（用于商品上架校验）。
 	ActiveSKUCodes(ctx context.Context, projectID string, skuCodes []string) (map[string]bool, error)
-
-	WarehouseStockIDBySKU(ctx context.Context, projectID, warehouseID, skuCode string) (stockID string, err error)
-	NormalizeExternalSKU(raw string) (code string, err error)
-	CheckExternalSKUProductScope(ctx context.Context, projectID, warehouseID, externalSKU, productID string) (err error)
-
-	CalibrateVariantStocksTx(ctx context.Context, tx *gorm.DB, projectID, productID, variantID string, targets []ProductStockTarget) (err error)
 }
 
 type VariantDeletionFacts struct {

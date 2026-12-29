@@ -1,6 +1,7 @@
 package inventoryhttp
 
 import (
+	"context"
 	"strings"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -11,6 +12,15 @@ import (
 	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 )
+
+type reasonActions interface {
+	EditableReason(ctx context.Context, project, id string) (*inventorydto.ReasonResp, error)
+	ListReasons(ctx context.Context, req *inventorydto.ListReasonReq) (list []*inventorydto.ReasonResp, err error)
+	CreateReason(ctx context.Context, req *inventorydto.CreateReasonReq) (res *inventorydto.ReasonResp, err error)
+	UpdateReason(ctx context.Context, req *inventorydto.UpdateReasonReq) (res *inventorydto.ReasonResp, err error)
+	BulkUpdateReasonStatus(ctx context.Context, req *inventorydto.BulkReasonStatusReq) error
+	BulkDeleteReasons(ctx context.Context, req *inventorydto.DeleteReasonsReq) error
+}
 
 func (h *Handle) InventoryReasonsPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[inventorydto.ProjectPageQuery](c)
@@ -28,7 +38,7 @@ func (h *Handle) InventoryReasonsPage(c *web.Ctx) (any, error) {
 		ListQuery: query.ListQuery,
 	}
 	if selected != "" {
-		reasons, err := h.svc.ListReasons(ctx, &inventorydto.ListReasonReq{ProjectID: selected, IncludeDisabled: true})
+		reasons, err := h.reason.ListReasons(ctx, &inventorydto.ListReasonReq{ProjectID: selected, IncludeDisabled: true})
 		if err != nil {
 			return nil, err
 		}
@@ -69,7 +79,7 @@ func (h *Handle) InventoryReasonEditPage(c *web.Ctx) (any, error) {
 	if id == "" {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	row, err := h.svc.EditableReason(c.Context(), data.SelectedProject, id)
+	row, err := h.reason.EditableReason(c.Context(), data.SelectedProject, id)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +93,7 @@ func (h *Handle) InventoryReasonCreate(c *web.Ctx) error {
 		return err
 	}
 
-	_, err = h.svc.CreateReason(c.Context(), form.CreateReq())
+	_, err = h.reason.CreateReason(c.Context(), form.CreateReq())
 	return err
 }
 
@@ -93,7 +103,7 @@ func (h *Handle) InventoryReasonUpdate(c *web.Ctx) error {
 		return err
 	}
 
-	_, err = h.svc.UpdateReason(c.Context(), form.UpdateReq())
+	_, err = h.reason.UpdateReason(c.Context(), form.UpdateReq())
 	return err
 }
 
@@ -117,7 +127,7 @@ func (h *Handle) InventoryReasonsBulkStatus(c *web.Ctx) error {
 		return err
 	}
 
-	return h.svc.BulkUpdateReasonStatus(c.Context(), req)
+	return h.reason.BulkUpdateReasonStatus(c.Context(), req)
 }
 
 func (h *Handle) InventoryReasonsBulkDelete(c *web.Ctx) error {
@@ -131,7 +141,7 @@ func (h *Handle) InventoryReasonsBulkDelete(c *web.Ctx) error {
 		return err
 	}
 
-	return h.svc.BulkDeleteReasons(c.Context(), req)
+	return h.reason.BulkDeleteReasons(c.Context(), req)
 }
 
 func (h *Handle) listReasons(c *web.Ctx, projectID string) (out []inventorydto.ReasonRowResp, err error) {
@@ -139,7 +149,7 @@ func (h *Handle) listReasons(c *web.Ctx, projectID string) (out []inventorydto.R
 	if projectID == "" {
 		return out, nil
 	}
-	rows, err := h.svc.ListReasons(c.Context(), &inventorydto.ListReasonReq{
+	rows, err := h.reason.ListReasons(c.Context(), &inventorydto.ListReasonReq{
 		ProjectID: projectID, IncludeDisabled: true,
 	})
 	if err != nil {

@@ -2,9 +2,9 @@ package inventoryhttp
 
 import (
 	"context"
+	inventoryservice "go_wp/internal/module/inventory/service"
 
 	"go_wp/internal/middleware/builtin"
-	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
@@ -20,12 +20,16 @@ type VariantOptionItem struct {
 }
 
 type Handle struct {
-	svc inventorycontract.InventoryService
+	svc       *inventoryservice.Service
+	warehouse warehouseActions
+	reason    reasonActions
+	stock     stockActions
+	movement  movementActions
+	transfer  transferActions
 
-	// 后台页面用：工程筛选、可售变体回调、调拨单服务与仓库下拉。
+	// 后台页面用：工程筛选、可售变体回调与仓库下拉。
 	projects       projectcontract.ProjectLister
 	variantOptions func(ctx context.Context, projectID string) ([]VariantOptionItem, error)
-	transfers      inventoryTransferContract
 	warehouses     func(c *web.Ctx, projectID string) ([]inventorydto.WarehouseRowResp, error)
 }
 
@@ -33,23 +37,24 @@ type Handle struct {
 type InventoryPagePorts struct {
 	Projects       projectcontract.ProjectLister
 	VariantOptions func(ctx context.Context, projectID string) ([]VariantOptionItem, error)
-	Transfers      inventoryTransferContract
 	Warehouses     func(c *web.Ctx, projectID string) ([]inventorydto.WarehouseRowResp, error)
 }
 
-func NewHandle(svc inventorycontract.InventoryService, pages ...InventoryPagePorts) *Handle {
-	h := &Handle{svc: svc}
+func NewHandle(svc *inventoryservice.Service, pages ...InventoryPagePorts) *Handle {
+	h := &Handle{
+		svc:       svc,
+		warehouse: svc,
+		reason:    svc,
+		stock:     svc,
+		movement:  svc,
+		transfer:  svc,
+	}
 	if len(pages) > 0 {
 		h.projects = pages[0].Projects
 		h.variantOptions = pages[0].VariantOptions
-		h.transfers = pages[0].Transfers
 		h.warehouses = pages[0].Warehouses
 	}
-	if h.transfers == nil {
-		if t, ok := svc.(inventoryTransferContract); ok {
-			h.transfers = t
-		}
-	}
+
 	return h
 }
 
@@ -58,7 +63,7 @@ func (h *Handle) CreateWarehouse(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.CreateWarehouse(c.Context(), req)
+	return h.warehouse.CreateWarehouse(c.Context(), req)
 }
 
 func (h *Handle) UpdateWarehouse(c *web.Ctx) (any, error) {
@@ -74,7 +79,7 @@ func (h *Handle) GetWarehouse(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.GetWarehouse(c.Context(), req)
+	return h.warehouse.GetWarehouse(c.Context(), req)
 }
 
 func (h *Handle) EnsureStock(c *web.Ctx) (any, error) {
@@ -98,7 +103,7 @@ func (h *Handle) ListStocksBySKU(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListStocksBySKU(c.Context(), req)
+	return h.stock.ListStocksBySKU(c.Context(), req)
 }
 
 func (h *Handle) ListStocks(c *web.Ctx) (any, error) {
@@ -132,7 +137,7 @@ func (h *Handle) ListMovements(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListMovements(c.Context(), req)
+	return h.movement.ListMovements(c.Context(), req)
 }
 
 func (h *Handle) ListReasons(c *web.Ctx) (any, error) {
@@ -140,7 +145,7 @@ func (h *Handle) ListReasons(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListReasons(c.Context(), req)
+	return h.reason.ListReasons(c.Context(), req)
 }
 
 func projectOptions(in []projectcontract.ProjectResp) []inventorydto.ProjectOptionResp {

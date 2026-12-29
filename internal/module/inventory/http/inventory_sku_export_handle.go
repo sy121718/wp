@@ -76,7 +76,7 @@ func (h *Handle) InventoryStockSKUsExport(c *web.Ctx) (web.Result, error) {
 		rawProject = strings.TrimSpace(query.ProjectID)
 	}
 	selected := projectcontract.PickSelected(rawProject, projects)
-	rows, err := h.svc.ExportWarehouseSKUs(ctx, selected, query)
+	rows, err := h.stock.ExportWarehouseSKUs(ctx, selected, query)
 	if err != nil {
 		return nil, err
 	}

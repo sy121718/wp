@@ -78,7 +78,7 @@ var (
 	_ inventorycontract.InventoryService = (*Service)(nil)
 
 	// 商品的删除保护与库存事实直接取用本实例，不再另开一份 model 实例。
-	_ inventorycontract.ProductStockReader = (*Service)(nil)
+
 )
 
 func (s *Service) resolveProjectID(ctx context.Context, projectID string) (id string, err error) {

@@ -216,25 +216,28 @@ type transferReceiveOutcome struct {
 
 // transferTxOps 抽象调拨发运/签收/在途退回的事务原语，便于单测注入内存状态验证原子性与批次联动。
 type transferTxOps struct {
-	resolveProjectID   func(ctx context.Context, projectID string) (string, error)
-	requireVoucher     func(ctx context.Context, projectID string) (bool, error)
-	resolveAttachments func(ctx context.Context, ids []int64) ([]int64, error)
-	resolveWarehouse   func(ctx context.Context, projectID, warehouseID string) (*inventorymodel.WarehouseEntity, error)
-	runTx              func(ctx context.Context, fn func(tx *gorm.DB) error) error
-	lockTransfer       func(ctx context.Context, tx *gorm.DB, projectID, id string) (*inventorymodel.TransferEntity, error)
-	listItems          func(ctx context.Context, tx *gorm.DB, projectID, transferID string) ([]*inventorymodel.TransferItemEntity, error)
-	updateItemReceipt  func(ctx context.Context, tx *gorm.DB, projectID string, itemID int64, receivedQty, discrepancyQty int, discrepancyReason string) error
-	shipStock          func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity, items []*inventorymodel.TransferItemEntity, attachmentIDs []int64, operatorName string) error
-	receiveStock       func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity, items []*inventorymodel.TransferItemEntity, receivedByItem map[int64]int, unitFreight float64, attachmentIDs []int64, operatorName string) (*transferReceiveOutcome, error)
-	returnStock        func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity, items []*inventorymodel.TransferItemEntity, reason, operatorName string) (map[string]float64, error)
-	updateTransfer     func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity) error
-	createAttachments  func(ctx context.Context, tx *gorm.DB, projectID string, rows []*inventorymodel.TransferAttachmentEntity) error
-	loadResp           func(ctx context.Context, projectID, id string) (*inventorydto.TransferResp, error)
-	batchPort          inventorycontract.BatchInventoryPort
+	resolveProjectID     func(ctx context.Context, projectID string) (string, error)
+	requireVoucher       func(ctx context.Context, projectID string) (bool, error)
+	resolveAttachments   func(ctx context.Context, ids []int64) ([]int64, error)
+	resolveWarehouse     func(ctx context.Context, projectID, warehouseID string) (*inventorymodel.WarehouseEntity, error)
+	runTx                func(ctx context.Context, fn func(tx *gorm.DB) error) error
+	lockTransfer         func(ctx context.Context, tx *gorm.DB, projectID, id string) (*inventorymodel.TransferEntity, error)
+	listItems            func(ctx context.Context, tx *gorm.DB, projectID, transferID string) ([]*inventorymodel.TransferItemEntity, error)
+	updateItemReceipt    func(ctx context.Context, tx *gorm.DB, projectID string, itemID int64, receivedQty, discrepancyQty int, discrepancyReason string) error
+	shipStock            func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity, items []*inventorymodel.TransferItemEntity, attachmentIDs []int64, operatorName string) error
+	receiveStock         func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity, items []*inventorymodel.TransferItemEntity, receivedByItem map[int64]int, unitFreight float64, attachmentIDs []int64, operatorName string) (*transferReceiveOutcome, error)
+	returnStock          func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity, items []*inventorymodel.TransferItemEntity, reason, operatorName string) (map[string]float64, error)
+	updateTransfer       func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity) error
+	createAttachments    func(ctx context.Context, tx *gorm.DB, projectID string, rows []*inventorymodel.TransferAttachmentEntity) error
+	loadResp             func(ctx context.Context, projectID, id string) (*inventorydto.TransferResp, error)
+	createInboundBatchTx func(ctx context.Context, tx *gorm.DB, req *inventorydto.CreateInboundBatchReq) (*inventorydto.InventoryBatchItemResp, error)
+	deductBatchTx        func(ctx context.Context, tx *gorm.DB, req *inventorydto.DeductBatchReq) (*inventorydto.DeductBatchResult, error)
+	returnToBatchTx      func(ctx context.Context, tx *gorm.DB, req *inventorydto.ReturnToBatchReq) (*inventorydto.DeductBatchResult, error)
 }
 
 func (s *Service) defaultTransferOps() transferTxOps {
-	ops := transferTxOps{
+	return transferTxOps{
+		createInboundBatchTx: s.CreateInboundBatchTx, deductBatchTx: s.DeductBatchTx, returnToBatchTx: s.ReturnToBatchTx,
 		resolveProjectID: s.resolveProjectID,
 		requireVoucher: func(ctx context.Context, projectID string) (bool, error) {
 			settings, err := s.GetInventorySettings(ctx, projectID)
@@ -258,10 +261,7 @@ func (s *Service) defaultTransferOps() transferTxOps {
 		createAttachments: s.m.CreateTransferAttachmentsTx,
 		loadResp:          s.transferResp,
 	}
-	if bp, ok := any(s).(inventorycontract.BatchInventoryPort); ok {
-		ops.batchPort = bp
-	}
-	return ops
+
 }
 
 func parseTransferShippingCost(raw string) (float64, error) {
@@ -392,10 +392,10 @@ func (s *Service) shipTransferWithOps(ctx context.Context, req *inventorydto.Tra
 		if err := ops.shipStock(ctx, tx, e, items, ids, req.OperatorName); err != nil {
 			return err
 		}
-		if ops.batchPort != nil {
+		if ops.deductBatchTx != nil {
 			for _, it := range items {
 				code := strings.ToUpper(strings.TrimSpace(it.SKUCode))
-				if _, berr := ops.batchPort.DeductBatchTx(ctx, tx, &inventorycontract.DeductBatchReq{
+				if _, berr := ops.deductBatchTx(ctx, tx, &inventorycontract.DeductBatchReq{
 					ProjectID:    e.ProjectID,
 					WarehouseID:  e.FromWarehouseID,
 					SKUCode:      code,
@@ -515,7 +515,7 @@ func (s *Service) receiveTransferWithOps(ctx context.Context, req *inventorydto.
 			if rerr != nil {
 				return rerr
 			}
-			if ops.batchPort != nil {
+			if ops.createInboundBatchTx != nil {
 				curr := normalizeTransferCurrency(e.ShippingCurrency)
 				for _, it := range items {
 					recQty := plan.receivedByItem[it.ID]
@@ -530,7 +530,7 @@ func (s *Service) receiveTransferWithOps(ctx context.Context, req *inventorydto.
 						unitCost = outcome.sourceCostBySKU[code]
 					}
 					baseUnitCost := math.Round((unitCost+unitFreight)*10000) / 10000
-					if _, berr := ops.batchPort.CreateInboundBatchTx(ctx, tx, &inventorycontract.CreateInboundBatchReq{
+					if _, berr := ops.createInboundBatchTx(ctx, tx, &inventorycontract.CreateInboundBatchReq{
 						ProjectID:    e.ProjectID,
 						WarehouseID:  toWh.ID,
 						StockID:      targetStockID,
@@ -617,10 +617,10 @@ func (s *Service) returnTransferWithOps(ctx context.Context, req *inventorydto.T
 		if rerr != nil {
 			return rerr
 		}
-		if ops.batchPort != nil {
+		if ops.returnToBatchTx != nil {
 			for _, it := range items {
 				code := strings.ToUpper(strings.TrimSpace(it.SKUCode))
-				if _, berr := ops.batchPort.ReturnToBatchTx(ctx, tx, &inventorycontract.ReturnToBatchReq{
+				if _, berr := ops.returnToBatchTx(ctx, tx, &inventorycontract.ReturnToBatchReq{
 					ProjectID:    e.ProjectID,
 					WarehouseID:  e.FromWarehouseID,
 					StockID:      it.StockID,
@@ -1513,8 +1513,6 @@ func mapTransferNotFound(err error) error {
 	}
 	return err
 }
-
-var _ inventorycontract.TransferService = (*Service)(nil)
 
 // TransferDestinations 按审批与签收共用的仓库约束筛选候选项，写入仍在事务中复核。
 func TransferDestinations(tr *inventorydto.TransferResp, warehouses []inventorydto.WarehouseRowResp) []inventorydto.WarehouseRowResp {

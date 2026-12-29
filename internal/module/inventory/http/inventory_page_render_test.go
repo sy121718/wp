@@ -3,6 +3,7 @@ package inventoryhttp
 import (
 	"context"
 	"errors"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	json "go_wp/pkg/jsonx"
 	"html"
 	"net/http"
@@ -13,7 +14,6 @@ import (
 	"sync"
 	"testing"
 
-	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
@@ -23,8 +23,9 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
-	gsessions "github.com/gorilla/sessions"
 	"go_wp/pkg/web"
+
+	gsessions "github.com/gorilla/sessions"
 )
 
 const (
@@ -34,7 +35,7 @@ const (
 )
 
 type inventoryPageRenderStub struct {
-	inventorycontract.InventoryService
+	*inventoryservice.Service
 	warehousesErr error
 	reasonsErr    error
 	movementsErr  error
@@ -94,7 +95,7 @@ func (s *inventoryPageRenderStub) ListMovementsPage(_ context.Context, req *inve
 }
 
 type inventoryPageRenderProjects struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	listErr error
 }
 
@@ -105,7 +106,7 @@ func (s *inventoryPageRenderProjects) List(context.Context) ([]projectcontract.P
 	return []projectcontract.ProjectResp{{ID: "project-1", Name: "示例工程"}}, nil
 }
 
-func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventoryService,
+func newInventoryPageTestRouter(t *testing.T, inv testInventoryService,
 	projects projectcontract.ProjectLister, catalog ...func(context.Context, string) ([]VariantOptionItem, error)) *web.Router {
 	t.Helper()
 	router := web.New(nil)
@@ -178,7 +179,7 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 	if len(catalog) > 0 {
 		variantOptions = catalog[0]
 	}
-	h := NewHandle(inv, InventoryPagePorts{Projects: projects, VariantOptions: variantOptions})
+	h := newInventoryTestHandle(inv, InventoryPagePorts{Projects: projects, VariantOptions: variantOptions})
 	router.Scene(inventoryErrScene).GET("/admin/inventory/movements", h.InventoryMovementsPage)
 	router.Scene(inventoryErrScene).GET("/admin/inventory/warehouses", h.InventoryWarehousesPage)
 	router.Scene(inventoryErrScene).GET("/admin/inventory/reasons", h.InventoryReasonsPage).Page().Name("admin.inventory.reasons")
@@ -463,4 +464,22 @@ func TestInventoryWarehousesPageRendersRows(t *testing.T) {
 	if strings.Contains(body, `<p class="empty-title">还没有仓库</p>`) {
 		t.Errorf("有数据时不该渲染空态：%s", body)
 	}
+}
+
+type testInventoryService interface {
+	warehouseActions
+	reasonActions
+	stockActions
+	movementActions
+	transferActions
+}
+
+func newInventoryTestHandle(svc testInventoryService, pages ...InventoryPagePorts) *Handle {
+	h := NewHandle(nil, pages...)
+	h.warehouse = svc
+	h.reason = svc
+	h.stock = svc
+	h.movement = svc
+	h.transfer = svc
+	return h
 }

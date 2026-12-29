@@ -1,6 +1,7 @@
 package inventoryhttp
 
 import (
+	"context"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
@@ -14,6 +15,14 @@ import (
 	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 )
+
+type stockActions interface {
+	ListStocksBySKU(ctx context.Context, req *inventorydto.ListStockBySKUReq) (list []*inventorydto.StockResp, err error)
+	ListStockSKURows(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) ([]inventorydto.StockSKURowResp, error)
+	ListStockSKURowsPage(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) (*inventorydto.StockSKUPageResult, error)
+	BulkUpdateStockAlertThreshold(ctx context.Context, req *inventorydto.BulkStockAlertThresholdReq) (int64, error)
+	ExportWarehouseSKUs(ctx context.Context, projectID string, req *inventorydto.StockSKUExportQuery) ([]inventorydto.StockSKUExportRow, error)
+}
 
 const inventorySKUsPath = "/admin/inventory/skus"
 
@@ -38,7 +47,7 @@ func (h *Handle) InventoryStockSKUsPage(c *web.Ctx) (any, error) {
 	rows := []inventorydto.StockSKURowResp{}
 	var pg pagination.Page
 	if selected != "" {
-		res, serr := h.svc.ListStockSKURowsPage(ctx, filter)
+		res, serr := h.stock.ListStockSKURowsPage(ctx, filter)
 		if serr != nil {
 			return nil, serr
 		}
@@ -110,7 +119,7 @@ func (h *Handle) InventoryStockSKUEditPage(c *web.Ctx) (any, error) {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	// 按主键精确查询单行，避免默认分页上限与模糊 Keyword 匹配导致编辑抽屉误报 404。
-	rows, err := h.svc.ListStockSKURows(c.Context(), &inventorydto.ListWarehouseSKUReq{
+	rows, err := h.stock.ListStockSKURows(c.Context(), &inventorydto.ListWarehouseSKUReq{
 		ProjectID: selected, ID: id, WarehouseID: warehouseID,
 	})
 	if err != nil {
@@ -167,6 +176,6 @@ func (h *Handle) InventoryStockBulkAlertThreshold(c *web.Ctx) error {
 		return err
 	}
 
-	_, err = h.svc.BulkUpdateStockAlertThreshold(c.Context(), form)
+	_, err = h.stock.BulkUpdateStockAlertThreshold(c.Context(), form)
 	return err
 }

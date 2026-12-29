@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,14 +14,13 @@ import (
 	"strings"
 	"testing"
 
-	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
-	"go_wp/internal/module/inventory/enums"
+	inventoryenums "go_wp/internal/module/inventory/enums"
 	bulkids "go_wp/pkg/web/bulkids"
 )
 
 type reasonUpdateSpy struct {
-	inventorycontract.InventoryService
+	*inventoryservice.Service
 	calls  []*inventorydto.UpdateReasonReq
 	failID string
 }
@@ -75,7 +75,7 @@ func TestInventoryReasonsBulkStatus(t *testing.T) {
 			req := httptest.NewRequest(http.MethodPost, "/admin/inventory/reasons/bulk-status",
 				strings.NewReader(tc.values.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-			engine := inventoryFormEngine((&Handle{svc: spy}).InventoryReasonsBulkStatus)
+			engine := inventoryFormEngine((newInventoryTestHandle(spy)).InventoryReasonsBulkStatus)
 			engine.ServeHTTP(rec, req)
 
 			if rec.Code != http.StatusBadRequest {
@@ -175,7 +175,7 @@ func TestInventoryReasonViews(t *testing.T) {
 func TestInventoryReasonUpdateNotice(t *testing.T) {
 	spy := &reasonUpdateSpy{}
 	router := inventoryFormRouter()
-	router.Group("").POST("/admin/inventory/reason/update", (&Handle{svc: spy}).InventoryReasonUpdate)
+	router.Group("").POST("/admin/inventory/reason/update", (newInventoryTestHandle(spy)).InventoryReasonUpdate)
 	for _, header := range []string{"", "true"} {
 		t.Run("hx="+header, func(t *testing.T) {
 			spy.calls = nil

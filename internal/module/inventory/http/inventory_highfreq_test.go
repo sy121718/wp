@@ -3,6 +3,7 @@ package inventoryhttp
 import (
 	"bytes"
 	"context"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
@@ -11,7 +12,6 @@ import (
 
 	"github.com/xuri/excelize/v2"
 
-	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -24,7 +24,7 @@ import (
 )
 
 type inventoryHighFreqSpy struct {
-	inventorycontract.InventoryService
+	*inventoryservice.Service
 
 	batchReq    *inventorydto.BatchChangeStockReq
 	batchErr    error
@@ -108,7 +108,7 @@ func TestInventoryStockSKUsMultiSheetExport(t *testing.T) {
 
 	router := web.New(nil)
 	pageview.InstallOnRouter(router)
-	h := NewHandle(spy, InventoryPagePorts{Projects: &inventoryPageRenderProjects{}})
+	h := newInventoryTestHandle(spy, InventoryPagePorts{Projects: &inventoryPageRenderProjects{}})
 	router.Stream().GET("/admin/inventory/skus/export", web.NoStore, h.InventoryStockSKUsExport)
 
 	rec := httptest.NewRecorder()
@@ -166,7 +166,7 @@ func TestInventoryStockSKUsMultiSheetExport(t *testing.T) {
 func TestInventoryStockBatchChangeAction(t *testing.T) {
 	t.Run("JSON 提交成功返回 Action 200", func(t *testing.T) {
 		spy := &inventoryHighFreqSpy{}
-		engine := inventoryFormEngine((&Handle{svc: spy}).InventoryStockBatchChange)
+		engine := inventoryFormEngine((newInventoryTestHandle(spy)).InventoryStockBatchChange)
 
 		body := `{"projectId":"p1","direction":"out","reasonCode":"manual_out","sourceRef":"DOC-1","remark":"批量报损","attachmentIds":[11,12],"items":[{"stockId":"11111111-1111-4111-8111-111111111111","quantity":2}]}`
 		rec := httptest.NewRecorder()
@@ -192,7 +192,7 @@ func TestInventoryStockBatchChangeAction(t *testing.T) {
 				[]facing.BlockedItem{{ID: "st-1", Name: "SKU-LOW", ReasonKey: inventoryenums.ErrStockInsufficient}},
 			),
 		}
-		engine := inventoryFormEngine((&Handle{svc: spy}).InventoryStockBatchChange)
+		engine := inventoryFormEngine((newInventoryTestHandle(spy)).InventoryStockBatchChange)
 
 		body := `{"projectId":"p1","direction":"out","reasonCode":"manual_out","remark":"批量出库","items":[{"stockId":"11111111-1111-4111-8111-111111111111","quantity":99}]}`
 		rec := httptest.NewRecorder()
@@ -233,7 +233,7 @@ func TestInventoryTransferStockOptionsGroupingFields(t *testing.T) {
 	}
 	router := web.New(nil)
 	pageview.InstallOnRouter(router)
-	h := NewHandle(spy, InventoryPagePorts{Transfers: spy})
+	h := newInventoryTestHandle(spy, InventoryPagePorts{})
 	router.JSON().GET("/api/inventory/transfer/stock-options", h.InventoryTransferStockOptions)
 
 	rec := httptest.NewRecorder()
@@ -290,12 +290,14 @@ func TestInventoryHighFreqTemplatesRender(t *testing.T) {
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, _, _ string) bool { return true },
-		Resource:  func(_ *web.Ctx, path, _ string) *pageview.Resource { return &pageview.Resource{URL: path, Title: "资源"} },
+		Resource: func(_ *web.Ctx, path, _ string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "资源"}
+		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 
-	h := NewHandle(spy, InventoryPagePorts{Projects: &inventoryPageRenderProjects{}, Transfers: spy})
-	outH := &inventoryOutboundHandle{svc: spy, projects: &inventoryPageRenderProjects{}}
+	h := newInventoryTestHandle(spy, InventoryPagePorts{Projects: &inventoryPageRenderProjects{}})
+	outH := &inventoryOutboundHandle{warehouse: spy, getOutboundOrder: spy.GetOutboundOrder, projects: &inventoryPageRenderProjects{}}
 	router.GET("/admin/inventory/adjust/batch", h.InventoryBatchAdjustPage).Fragment()
 	router.GET("/admin/inventory/skus", h.InventoryStockSKUsPage).Page()
 	router.GET("/admin/inventory/outbound/ship-form", outH.OutboundShipForm).Fragment()
@@ -319,18 +321,18 @@ func TestInventoryHighFreqTemplatesRender(t *testing.T) {
 		wants []string
 	}{
 		{
-			name: "批量库存变动抽屉",
-			url:  "/admin/inventory/adjust/batch?project=project-1&ids=11111111-1111-4111-8111-111111111111",
+			name:  "批量库存变动抽屉",
+			url:   "/admin/inventory/adjust/batch?project=project-1&ids=11111111-1111-4111-8111-111111111111",
 			wants: []string{`data-write-builder="inventory-batch-adjust"`, `data-batch-adjust-form`, `data-batch-adjust-row`, `SKU-A`},
 		},
 		{
-			name: "SKU 列表导出与批量调整入口",
-			url:  "/admin/inventory/skus?project=project-1",
+			name:  "SKU 列表导出与批量调整入口",
+			url:   "/admin/inventory/skus?project=project-1",
 			wants: []string{`data-export-url="/admin/inventory/skus/export"`, `data-bulk-drawer="ids"`, `/admin/inventory/adjust/batch`},
 		},
 		{
-			name: "发包抽屉增强",
-			url:  "/admin/inventory/outbound/ship-form?projectId=project-1&id=out-1",
+			name:  "发包抽屉增强",
+			url:   "/admin/inventory/outbound/ship-form?projectId=project-1&id=out-1",
 			wants: []string{`data-outbound-ship-form`, `data-outbound-id="out-1"`, `data-outbound-batch-wh`, `data-outbound-draft-banner`, `张三`, `13800138000`},
 		},
 		{
@@ -339,8 +341,8 @@ func TestInventoryHighFreqTemplatesRender(t *testing.T) {
 			wants: []string{`data-import-summary`, `data-import-unmatched-next`, `data-import-unmatched`, `SKU-NEW`},
 		},
 		{
-			name: "调拨新建按商品分组批量选品",
-			url:  "/admin/inventory/transfers/new?projectId=project-1",
+			name:  "调拨新建按商品分组批量选品",
+			url:   "/admin/inventory/transfers/new?projectId=project-1",
 			wants: []string{`data-transfer-batch-toggle`, `data-transfer-batch-panel`, `data-transfer-batch-search`, `data-transfer-batch-confirm`},
 		},
 	}

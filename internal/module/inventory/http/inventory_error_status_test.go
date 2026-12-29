@@ -3,12 +3,12 @@ package inventoryhttp
 import (
 	"context"
 	"errors"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	json "go_wp/pkg/jsonx"
@@ -17,7 +17,7 @@ import (
 )
 
 type warehouseFailure struct {
-	inventorycontract.InventoryService
+	*inventoryservice.Service
 	err   error
 	calls int
 }
@@ -47,7 +47,7 @@ func TestInventoryServiceErrorStatus(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &warehouseFailure{err: tc.err}
-			h := NewHandle(svc, InventoryPagePorts{})
+			h := newInventoryTestHandle(svc, InventoryPagePorts{})
 			r := web.New(nil)
 			view.InstallOnRouter(r)
 			r.Scene(inventoryErrScene).GET("/warehouse", h.GetWarehouse).JSON().OnSuccess(inventoryenums.MsgDetailSuccess)

@@ -39,7 +39,7 @@ func (h *Handle) InventoryStockDetailPage(c *web.Ctx) (any, error) {
 	}
 	stockRows := []inventorydto.StockByWarehouseRowResp{}
 	if selected != "" {
-		rows, err := h.svc.ListStocksBySKU(ctx, &inventorydto.ListStockBySKUReq{
+		rows, err := h.stock.ListStocksBySKU(ctx, &inventorydto.ListStockBySKUReq{
 			ProjectID: selected, SKUCode: sku,
 		})
 		if err != nil {

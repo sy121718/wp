@@ -43,22 +43,8 @@ type ReserveResult struct {
 	StockID     string
 }
 
-// SKUStockContract 是按 SKU 编码的仓库域对外契约。
-// 下单、购物车、采购到货确认都只经这里与仓库交互。
+// SKUStockContract 供订单查询各 SKU 的可售库存。
 type SKUStockContract interface {
 	// AvailableBySKU 返回各 SKU 的可售聚合与分仓明细。
 	AvailableBySKU(ctx context.Context, projectID string, skuCodes []string) ([]*SKUAvailability, error)
-
-	// Reserve 按 deduct_priority 跨仓拆分预占；任意一行总量不足则整单拒绝（原子）。
-	Reserve(ctx context.Context, ref Ref, lines []SKULine) ([]*ReserveResult, error)
-
-	// Release 释放某引用号下已预占的库存（幂等）。
-	Release(ctx context.Context, ref Ref) error
-
-	// EstimateCost 取被预占行的单位成本（主币种），供订单预估利润。
-	EstimateCost(ctx context.Context, ref Ref, lines []SKULine) (map[string]float64, error)
-
-	// CostBySKU 按 SKU 编码取当前主币种单位成本（各可售仓按在库量加权平均），
-	// 供商品定价工具读取——商品域不再保存成本。
-	CostBySKU(ctx context.Context, projectID string, skuCodes []string) (map[string]float64, error)
 }

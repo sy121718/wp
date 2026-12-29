@@ -15,7 +15,6 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
@@ -115,8 +114,6 @@ func (s *Service) ChangeStockTxWithBatch(ctx context.Context, tx *gorm.DB, req *
 	}
 	return out.batchID, nil
 }
-
-var _ inventorycontract.BatchStockWriter = (*Service)(nil)
 
 func (s *Service) RestockStock(ctx context.Context, req *inventorydto.ChangeStockReq) (res *inventorydto.StockChangeResp, err error) {
 	out, projectID, direction, err := s.changeStockTrackingPolicyTx(ctx, nil, req, nil, stockPolicyRestore)

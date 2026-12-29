@@ -21,7 +21,7 @@ import (
 //
 // Service 由应用启动层构造：数据库、工程契约与跨模块端口都在启动层给齐；这里只建
 // 句柄、挂路由，不构造 service、不取容器、不做跨模块接线。
-func setupInventoryRoutes(api *web.Router, svc inventorycontract.InventoryService,
+func setupInventoryRoutes(api *web.Router, svc *inventoryservice.Service,
 	project projectcontract.ProjectLister) {
 	if api == nil || svc == nil {
 		return
@@ -47,7 +47,7 @@ func setupInventoryRoutes(api *web.Router, svc inventorycontract.InventoryServic
 	g.JSON().GET("/movement/list", handle.ListMovements).OnSuccess(inventoryenums.MsgListSuccess)
 	g.JSON().GET("/reason/list", handle.ListReasons).OnSuccess(inventoryenums.MsgListSuccess)
 
-	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project, Transfers: svc.(inventoryTransferContract)})
+	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project})
 	tg := api.Scene(inventoryErrScene).Group("/inventory/transfer")
 
 	tg.JSON().GET("/stock-options", transferPages.InventoryTransferStockOptions)
@@ -112,7 +112,7 @@ func (m *InventoryModule) Setup() {
 }
 
 // setupInventoryPages 挂库存后台页面；它只由 Setup 调用。
-func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryService,
+func setupInventoryPages(pages *web.Router, svc *inventoryservice.Service,
 	project projectcontract.ProjectLister,
 	variantOptions func(ctx context.Context, projectID string) ([]VariantOptionItem, error)) {
 	if pages == nil {
@@ -200,9 +200,9 @@ func setupInventoryWritePages(pages *web.Router, inventoryPages *Handle) {
 }
 
 // setupInventoryTransferPages 挂调拨、出入库与库存设置页面。
-func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.InventoryService,
+func setupInventoryTransferPages(pages *web.Router, svc *inventoryservice.Service,
 	project projectcontract.ProjectLister, inventoryPages *Handle) {
-	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project, Transfers: svc.(inventoryTransferContract), Warehouses: inventoryPages.listWarehouses})
+	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project, Warehouses: inventoryPages.listWarehouses})
 	skuPages := &skuCatalogHandle{svc: svc, projects: project}
 	pages.GET("/inventory/cost-reval/new", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), skuPages.CostRevalForm).Fragment().Name("admin.inventory.costRevalNew")
 	pages.POST("/inventory/cost-reval", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), skuPages.CostRevalSubmit).Name("admin.inventory.costReval")
@@ -210,7 +210,7 @@ func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.Invent
 	pages.GET("/inventory/settings", mw.PageAuthz("/admin/inventory/warehouses"), skuPages.InventorySettingsPage).Name("admin.inventory.settings")
 	pages.POST("/inventory/settings/save", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/update"), skuPages.InventorySettingsSave).Name("admin.inventory.settingsSave")
 
-	outboundPages := &inventoryOutboundHandle{svc: svc, projects: project}
+	outboundPages := &inventoryOutboundHandle{warehouse: svc, svc: svc, getOutboundOrder: svc.GetOutboundOrder, projects: project}
 	pages.GET("/inventory/outbound", mw.PageAuthz("/admin/inventory/outbound"), outboundPages.PendingOutboundPage).Name("admin.inventory.outbound")
 	pages.GET("/inventory/return-inbound", mw.PageAuthz("/admin/inventory/return-inbound"), outboundPages.ReturnInboundPage).Name("admin.inventory.returnInbound")
 	pages.GET("/inventory/outbound/ship-form", mw.PageAuthzAs("/api/inventory/outbound/ship", "POST"), outboundPages.OutboundShipForm).Fragment().Name("admin.inventory.outboundShipForm")

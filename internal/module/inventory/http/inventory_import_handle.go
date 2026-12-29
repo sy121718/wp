@@ -28,7 +28,7 @@ func (h *Handle) InventoryStockImportPreview(c *web.Ctx) (any, error) {
 	if attachmentID == 0 {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	return h.svc.ParseStockImportAttachment(c.Context(), query.ProjectID, query.WarehouseID, attachmentID)
+	return h.movement.ParseStockImportAttachment(c.Context(), query.ProjectID, query.WarehouseID, attachmentID)
 }
 
 // InventoryStockImportCommit 提交整批校准：任一行失败整批回滚。

@@ -51,22 +51,6 @@ func (f *fakeBatchInventoryPort) ReturnToBatchTx(_ context.Context, _ *gorm.DB, 
 	return &inventorycontract.DeductBatchResult{TotalQuantity: req.Quantity}, nil
 }
 
-func (f *fakeBatchInventoryPort) ListActiveBatchesBySKU(context.Context, string, string, string) ([]inventorycontract.InventoryBatchItemResp, error) {
-	return nil, nil
-}
-
-func (f *fakeBatchInventoryPort) ReverseOutbound(context.Context, *inventorycontract.ReverseOutboundReq) (*inventorycontract.CostAdjustmentItemResp, error) {
-	return nil, nil
-}
-
-func (f *fakeBatchInventoryPort) CreateOrderCostAdjustment(context.Context, *inventorycontract.OrderCostAdjustReq) (*inventorycontract.CostAdjustmentItemResp, error) {
-	return nil, nil
-}
-
-func (f *fakeBatchInventoryPort) ListCostAdjustmentsByRef(context.Context, string, string, string) ([]inventorycontract.CostAdjustmentItemResp, error) {
-	return nil, nil
-}
-
 type memTransferState struct {
 	transfer         inventorymodel.TransferEntity
 	items            []*inventorymodel.TransferItemEntity
@@ -112,7 +96,7 @@ func (m *memTransferState) clone() *memTransferState {
 	return cp
 }
 
-func newMemTransferOps(state *memTransferState, bp inventorycontract.BatchInventoryPort) transferTxOps {
+func newMemTransferOps(state *memTransferState, bp *fakeBatchInventoryPort) transferTxOps {
 	var txState *memTransferState
 	return transferTxOps{
 		resolveProjectID: func(_ context.Context, projectID string) (string, error) {
@@ -235,7 +219,7 @@ func newMemTransferOps(state *memTransferState, bp inventorycontract.BatchInvent
 			}
 			return resp, nil
 		},
-		batchPort: bp,
+		createInboundBatchTx: bp.CreateInboundBatchTx, deductBatchTx: bp.DeductBatchTx, returnToBatchTx: bp.ReturnToBatchTx,
 	}
 }
 

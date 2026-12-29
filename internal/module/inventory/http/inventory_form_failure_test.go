@@ -73,7 +73,7 @@ func TestInventoryDrawerFailureReturnsActionError(t *testing.T) {
 	} {
 		for _, header := range []string{"", "true"} {
 			t.Run(tt.name+"/hx="+header, func(t *testing.T) {
-				h := &Handle{svc: &rejectedInventory{err: tt.err}}
+				h := newInventoryTestHandle(&rejectedInventory{err: tt.err})
 				engine := inventoryFormRouter()
 				route := engine.Group("/admin/inventory")
 				route.POST("/reason/create", h.InventoryReasonCreate)

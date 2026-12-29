@@ -1,6 +1,7 @@
 package inventoryhttp
 
 import (
+	"context"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/utils"
@@ -12,6 +13,13 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/web"
 )
+
+type warehouseActions interface {
+	CreateWarehouse(ctx context.Context, req *inventorydto.CreateWarehouseReq) (res *inventorydto.WarehouseResp, err error)
+	GetWarehouse(ctx context.Context, req *inventorydto.GetWarehouseReq) (res *inventorydto.WarehouseResp, err error)
+	ListWarehouses(ctx context.Context, req *inventorydto.ListWarehouseReq) (list []*inventorydto.WarehouseResp, err error)
+	DeleteWarehouse(ctx context.Context, req *inventorydto.DeleteWarehouseReq) (err error)
+}
 
 // InventoryWarehousesPage 渲染仓库管理页。
 func (h *Handle) InventoryWarehousesPage(c *web.Ctx) (any, error) {
@@ -76,7 +84,7 @@ func (h *Handle) InventoryWarehouseEditPage(c *web.Ctx) (any, error) {
 	if id == "" {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	wh, err := h.svc.GetWarehouse(c.Context(), &inventorydto.GetWarehouseReq{
+	wh, err := h.warehouse.GetWarehouse(c.Context(), &inventorydto.GetWarehouseReq{
 		ID: id, ProjectID: selected,
 	})
 	if err != nil {
@@ -95,7 +103,7 @@ func (h *Handle) InventoryWarehouseCreate(c *web.Ctx) error {
 		return err
 	}
 
-	_, err = h.svc.CreateWarehouse(c.Context(), form.CreateReq())
+	_, err = h.warehouse.CreateWarehouse(c.Context(), form.CreateReq())
 	return err
 }
 
@@ -127,7 +135,7 @@ func (h *Handle) InventoryWarehouseDelete(c *web.Ctx) error {
 		return err
 	}
 
-	return h.svc.DeleteWarehouse(c.Context(), &inventorydto.DeleteWarehouseReq{ID: form.ID, ProjectID: form.ProjectID})
+	return h.warehouse.DeleteWarehouse(c.Context(), &inventorydto.DeleteWarehouseReq{ID: form.ID, ProjectID: form.ProjectID})
 }
 
 func (h *Handle) InventoryWarehousesBulkDelete(c *web.Ctx) error {
@@ -149,7 +157,7 @@ func (h *Handle) listWarehouses(c *web.Ctx, projectID string) (out []inventorydt
 	if projectID == "" {
 		return out, nil
 	}
-	rows, err := h.svc.ListWarehouses(c.Context(), &inventorydto.ListWarehouseReq{ProjectID: projectID})
+	rows, err := h.warehouse.ListWarehouses(c.Context(), &inventorydto.ListWarehouseReq{ProjectID: projectID})
 	if err != nil {
 		return nil, err
 	}

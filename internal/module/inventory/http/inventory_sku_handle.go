@@ -1,7 +1,7 @@
 package inventoryhttp
 
 import (
-	"context"
+	inventoryservice "go_wp/internal/module/inventory/service"
 
 	"go_wp/internal/middleware/builtin"
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -14,7 +14,7 @@ import (
 // InventorySKUCatalogPageTemplate 是 SKU 目录页。
 
 type skuCatalogHandle struct {
-	svc      inventoryContractSvc
+	svc      *inventoryservice.Service
 	projects projectcontract.ProjectLister
 }
 
@@ -105,12 +105,4 @@ func (h *skuCatalogHandle) InventorySettingsSave(c *web.Ctx) error {
 		return err
 	}
 	return h.svc.SaveInventorySettings(c.Context(), form.ProjectID, &form.InventorySettingsReq, builtin.CurrentUserIDText(c), builtin.OperatorName(c))
-}
-
-// inventoryContractSvc 是 SKU 目录 / 预警 / 设置页需要的能力。
-type inventoryContractSvc interface {
-	AlertsOverview(ctx context.Context, projectID string) (*inventorydto.InventoryAlertsPageResp, error)
-	GetInventorySettings(ctx context.Context, projectID string) (*inventorycontract.InventorySettings, error)
-	SaveInventorySettings(ctx context.Context, projectID string, in *inventorycontract.InventorySettings, operatorID, operatorName string) error
-	RevalueCost(ctx context.Context, req *inventorycontract.CostRevaluationReq) (string, error)
 }

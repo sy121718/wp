@@ -1,6 +1,7 @@
 package inventoryhttp
 
 import (
+	"context"
 	"time"
 
 	inventoryservice "go_wp/internal/module/inventory/service"
@@ -13,6 +14,15 @@ import (
 	"go_wp/pkg/utils/money"
 	"go_wp/pkg/web"
 )
+
+type movementActions interface {
+	ListMovements(ctx context.Context, req *inventorydto.ListMovementReq) (list []*inventorydto.MovementResp, err error)
+	ListMovementsPage(ctx context.Context, req *inventorydto.ListMovementReq) (*inventorydto.MovementPageResp, error)
+	BatchChangeStock(ctx context.Context, req *inventorydto.BatchChangeStockReq) (*inventorydto.StockChangeResp, error)
+	ListStockSKURowsByIDs(ctx context.Context, projectID string, rawIDs []string) ([]inventorydto.StockSKURowResp, error)
+	ParseStockImportAttachment(ctx context.Context, projectID, warehouseID string,
+		attachmentID int64) (res *inventorydto.StockImportPreviewResp, err error)
+}
 
 const inventoryMovementsPath = "/admin/inventory/movements"
 
@@ -46,7 +56,7 @@ func (h *Handle) movementsData(c *web.Ctx, query *inventorydto.MovementPageReq) 
 	var pg pagination.Page
 	var totals *inventorydto.MovementTotalsResp
 	if selected != "" {
-		result, err := h.svc.ListMovementsPage(ctx, filter)
+		result, err := h.movement.ListMovementsPage(ctx, filter)
 		if err != nil {
 			return nil, err
 		}
