@@ -30,8 +30,8 @@ func TestArticleCanvasHistory(t *testing.T) {
 	projects := projectservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)
 	svc.Link(contentservice.ContentLinkDeps{Projects: projects, Blocks: blocks})
-	bind := func(recorder blockcontract.DocumentRecorder) {
-		blocks.Link(blockservice.BlockLinkDeps{DocumentRecorder: recorder, StalePropagator: func(context.Context, string) error { return nil }})
+	bind := func(recorders ...blockcontract.DocumentRecorder) {
+		blocks.Link(blockservice.BlockLinkDeps{DocumentRecorders: recorders, StalePropagator: func(context.Context, string) error { return nil }})
 	}
 	bind(svc)
 	item, err := svc.Create(ctx, &contentdto.CreateReq{ProjectID: pid, EntityType: "article", Slug: "design", VisualBody: true, Data: map[string]any{"title": "画布记录", "body": "<p>原始段落</p>"}})
@@ -72,11 +72,19 @@ func TestArticleCanvasHistory(t *testing.T) {
 		t.Fatalf("画布仅发生一次实质变化 %+v %v", page, err)
 	}
 	row := page.Rows[0]
-	if row.Kind != "visual" || row.OperatorID != 72 || row.OperatorName != "排版小王" || row.Fields[0].Field != "bodyCanvas" || !strings.Contains(row.Fields[0].Before, "原始段落") || !strings.Contains(row.Fields[0].After, "新段落") {
+	if row.Kind != "visual" || row.Source != "canvas" || row.OperatorID != 72 || row.OperatorName != "排版小王" || row.Fields[0].Field != "bodyCanvas" || row.Fields[0].Mode != "canvas" {
 		t.Fatalf("画布差异错误 %+v", row)
 	}
+	rows := articleHistoryRecords(t, db, pid, item.ID, 2)
+	for _, record := range rows {
+		for _, field := range record.Fields {
+			if strings.Contains(field.Before+field.After, "原始段落") || strings.Contains(field.Before+field.After, "新段落") {
+				t.Fatalf("正文或画布原文进入了历史 %+v", field)
+			}
+		}
+	}
 	fail := errors.New("模拟写入历史失败")
-	bind(rejectArticleDocument{fail})
+	bind(svc, rejectArticleDocument{fail})
 	cur = read()
 	if err := write(cur.Version, block.Document); !errors.Is(err, fail) {
 		t.Fatalf("记录失败应返回错误 %v", err)
@@ -84,4 +92,5 @@ func TestArticleCanvasHistory(t *testing.T) {
 	if got := read(); got.Version != cur.Version || !bytes.Equal(got.Document, cur.Document) {
 		t.Fatal("画布未随记录失败回滚")
 	}
+	articleHistoryRecords(t, db, pid, item.ID, 2)
 }

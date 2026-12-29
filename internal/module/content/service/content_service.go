@@ -24,6 +24,7 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/editlog"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
@@ -1094,7 +1095,7 @@ func (s *Service) BulkUpdateArticleCategory(ctx context.Context, projectID strin
 			catSlug = cat.Slug
 			catID = cat.ID
 		}
-		history := make([]contentmodel.ArticleChange, 0, len(ids))
+		history := make(map[string]editlog.Entry, len(ids))
 		for _, id := range ids {
 			e, gerr := s.m.LockTx(ctx, tx, projectID, id)
 			if gerr != nil {
@@ -1139,14 +1140,13 @@ func (s *Service) BulkUpdateArticleCategory(ctx context.Context, projectID strin
 			if rows != 1 {
 				return contentenums.Err(contentenums.ErrNotFound)
 			}
-			history, uerr = collectArticleChange(tx.Statement.Context, history, projectID, e.ID, "category", before, articleChangeSnapshot(data, e.Slug))
-			if uerr != nil {
-				return uerr
+			if err := collectArticleChange(tx.Statement.Context, history, e.ID, "category", before, articleChangeSnapshot(data, e.Slug)); err != nil {
+				return err
 			}
 			e.Data = raw
 			updated = append(updated, e)
 		}
-		return s.m.AppendArticleChangesTx(ctx, tx, history)
+		return s.m.AppendArticleChangesTx(tx.Statement.Context, tx, projectID, history)
 	}); err != nil {
 		return err
 	}

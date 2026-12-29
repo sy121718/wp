@@ -12,43 +12,45 @@ import (
 	presentationservice "go_wp/internal/module/presentation/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
+	"go_wp/pkg/editlog"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/web/actor"
 	"go_wp/public/test/support"
 )
 
-type articleHistoryRecord struct {
-	Kind         string
-	OperatorID   int64
-	OperatorName string
-	Changes      json.RawMessage
-}
-
-// 直接回读已提交的记录，避免展示层的分页、排序或片段处理掩盖写入问题。
-func articleHistoryRecords(t *testing.T, db *gorm.DB, projectID, articleID string, want int) []articleHistoryRecord {
+// 直接回读已提交的历史和计数，确保单行中的记录按提交顺序追加，未混入其他内容。
+func articleHistoryRecords(t *testing.T, db *gorm.DB, projectID, articleID string, want int) []editlog.Entry {
 	t.Helper()
-	var rows []articleHistoryRecord
+	var stored struct{ Meta, Item json.RawMessage }
 	if err := rls.InProjectScope(t.Context(), db, projectID, func(tx *gorm.DB) error {
-		return tx.Table("article_changes").Where("project_id = ? AND article_id = ?", projectID, articleID).Order("id ASC").Find(&rows).Error
+		return tx.Table("contents").Select("meta", "item").Where("project_id = ? AND id = ?", projectID, articleID).Take(&stored).Error
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != want {
-		t.Fatalf("文章 %s 应有 %d 条记录，实际 %+v", articleID, want, rows)
+	var meta struct {
+		Edits int64 `json:"edit_count"`
 	}
-	return rows
-}
-
-func (r articleHistoryRecord) fields(t *testing.T) map[string]contentdto.ArticleFieldChange {
-	t.Helper()
-	var changes []contentdto.ArticleFieldChange
-	if err := json.Unmarshal(r.Changes, &changes); err != nil {
+	var item struct {
+		History []editlog.Entry `json:"history"`
+	}
+	if err := json.Unmarshal(stored.Meta, &meta); err != nil {
 		t.Fatal(err)
 	}
-	got := make(map[string]contentdto.ArticleFieldChange, len(changes))
-	for _, change := range changes {
-		if _, ok := got[change.Field]; ok || change.Field == "" || change.Before == change.After {
+	if err := json.Unmarshal(stored.Item, &item); err != nil {
+		t.Fatal(err)
+	}
+	if len(item.History) != want || meta.Edits != int64(max(0, want-1)) {
+		t.Fatalf("文章 %s 应有 %d 条记录，实际 %s %s", articleID, want, stored.Meta, stored.Item)
+	}
+	return item.History
+}
+
+func articleChangedFields(t *testing.T, r editlog.Entry) map[string]editlog.Field {
+	t.Helper()
+	got := make(map[string]editlog.Field, len(r.Fields))
+	for _, change := range r.Fields {
+		if _, ok := got[change.Field]; ok || change.Field == "" || change.Mode == "" && change.Before == change.After {
 			t.Fatalf("本次记录包含重复或无效变更 %+v", change)
 		}
 		got[change.Field] = change
@@ -85,11 +87,14 @@ func TestArticleHistoryWrite(t *testing.T) {
 	second := create("article", "second", "另一篇")
 	cat := create("article_category", "bulletins", "公告")
 	articleHistoryRecords(t, db, pid, cat, 0)
+	if result, err := svc.ArticleHistory(editor, &contentdto.ArticleHistoryQuery{ProjectID: pid, ID: cat}); err == nil || result != nil {
+		t.Fatalf("不能把分类作为文章查询历史 %+v %v", result, err)
+	}
 	row := articleHistoryRecords(t, db, pid, first, 1)[0]
-	if row.Kind != "create" || row.OperatorID != 73 || row.OperatorName != "作者" {
+	if row.Kind != "create" || row.Source != "admin" || row.CreatedAt.IsZero() || row.OperatorID != 73 || row.OperatorName != "作者" {
 		t.Fatalf("创建人不正确 %+v", row)
 	}
-	initial := row.fields(t)
+	initial := articleChangedFields(t, row)
 	if len(initial) != 2 || initial["title"].After != "原始标题" || initial["slug"].After != "first" {
 		t.Fatalf("创建记录应只包含实际初值 %+v", initial)
 	}
@@ -98,7 +103,7 @@ func TestArticleHistoryWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	row = articleHistoryRecords(t, db, pid, first, 2)[1]
-	fields := row.fields(t)
+	fields := articleChangedFields(t, row)
 	if row.Kind != "update" || row.OperatorID != 87 || row.OperatorName != "编辑" || len(fields) != 3 ||
 		fields["title"].Before != "原始标题" || fields["title"].After != "更新标题" ||
 		fields["slug"].Before != "first" || fields["slug"].After != "renamed" ||
@@ -114,7 +119,7 @@ func TestArticleHistoryWrite(t *testing.T) {
 	if _, err := svc.Update(editor, patch); err != nil {
 		t.Fatal(err)
 	}
-	fields = articleHistoryRecords(t, db, pid, first, 3)[2].fields(t)
+	fields = articleChangedFields(t, articleHistoryRecords(t, db, pid, first, 3)[2])
 	if len(fields) != 1 || !strings.Contains(fields["targetSiteIds"].Before, site.ID) || fields["targetSiteIds"].After != "" {
 		t.Fatalf("撤下投放时未保存原站点 %+v", fields)
 	}
@@ -125,7 +130,7 @@ func TestArticleHistoryWrite(t *testing.T) {
 	}
 	for id, n := range map[string]int{first: 4, second: 2} {
 		last := articleHistoryRecords(t, db, pid, id, n)[n-1]
-		changed := last.fields(t)
+		changed := articleChangedFields(t, last)
 		if last.Kind != "category" || last.OperatorID != 87 || len(changed) != 1 || changed["category"].After != "公告" {
 			t.Fatalf("批量操作未按文章去重记录分类 %+v %s", changed, last.Kind)
 		}
@@ -133,7 +138,7 @@ func TestArticleHistoryWrite(t *testing.T) {
 	if err := svc.BulkUpdateArticleCategory(author, pid, []string{first}, ""); err != nil {
 		t.Fatal(err)
 	}
-	fields = articleHistoryRecords(t, db, pid, first, 5)[4].fields(t)
+	fields = articleChangedFields(t, articleHistoryRecords(t, db, pid, first, 5)[4])
 	if fields["category"].Before != "公告" || fields["category"].After != "" {
 		t.Fatalf("清空分类时丢失原值 %+v", fields)
 	}
@@ -155,10 +160,10 @@ func TestArticleHistoryWriteRollback(t *testing.T) {
 	}
 	injected := errors.New("模拟文章历史写入失败")
 	const key = "test:article_history_write"
-	// 在真实插入后报错。批量分类两篇应一次写入两条，并随故障一起撤销。
+	// 在实际追加历史后报错。批量分类的两篇记录应一次写入，并随故障一起撤销。
 	failBatchSize := int64(1)
-	if err := db.Callback().Create().After("gorm:create").Register(key, func(tx *gorm.DB) {
-		if tx.Statement.Table == "article_changes" && failBatchSize > 0 && tx.RowsAffected == failBatchSize {
+	if err := db.Callback().Update().After("gorm:update").Register(key, func(tx *gorm.DB) {
+		if tx.Statement.Table == "contents" && failBatchSize > 0 && tx.RowsAffected == failBatchSize && strings.Contains(tx.Statement.SQL.String(), "item") {
 			failBatchSize = 0
 			tx.AddError(injected)
 		}
@@ -166,7 +171,7 @@ func TestArticleHistoryWriteRollback(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if err := db.Callback().Create().Remove(key); err != nil {
+		if err := db.Callback().Update().Remove(key); err != nil {
 			t.Errorf("移除故障注入回调 %v", err)
 		}
 	})
@@ -229,7 +234,7 @@ func TestArticleHistoryWriteConcurrentEdits(t *testing.T) {
 	}
 	previous := "原文"
 	for _, row := range articleHistoryRecords(t, db, pid, item.ID, 3)[1:] {
-		field := row.fields(t)["title"]
+		field := articleChangedFields(t, row)["title"]
 		if field.Before != previous || field.After != row.OperatorName+"修改" {
 			t.Fatalf("并发编辑必须从锁内最新值继续修改，前一版本 %q，记录 %+v", previous, field)
 		}
@@ -241,5 +246,60 @@ func TestArticleHistoryWriteConcurrentEdits(t *testing.T) {
 	}
 	if stored.Data["title"] != previous {
 		t.Fatalf("最终标题 %v 与最新记录 %q 不符", stored.Data["title"], previous)
+	}
+}
+
+func TestArticleHistoryProtectedFromContentAPI(t *testing.T) {
+	_, db, svc, pid := newArticlePagingEnv(t)
+	ctx := t.Context()
+	item, err := svc.Create(ctx, &contentdto.CreateReq{
+		ProjectID: pid, EntityType: "article", Slug: "source", Data: map[string]any{"title": "初始标题"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{"meta", "item"} {
+		if _, err := svc.Update(ctx, &contentdto.UpdateReq{
+			ProjectID: pid, ID: item.ID, PatchArticle: true, Data: map[string]any{field: map[string]any{"history": []string{"伪造记录"}}},
+		}); err == nil {
+			t.Fatalf("普通内容接口不应接受 %s", field)
+		}
+	}
+	api := actor.WithActor(ctx, actor.Actor{ID: 54, Name: "openapi"})
+	if _, err := svc.Update(api, &contentdto.UpdateReq{ProjectID: pid, ID: item.ID, Data: map[string]any{"title": "接口修改"}}); err != nil {
+		t.Fatal(err)
+	}
+	rows := articleHistoryRecords(t, db, pid, item.ID, 2)
+	if rows[0].Source != "system" || rows[1].Source != "openapi" || rows[1].OperatorID != 54 {
+		t.Fatalf("历史来源不正确 %+v", rows)
+	}
+
+	// 普通读取不能把整份历史传回应用后再丢弃。
+	const key = "test:article_read_projection"
+	var checked int
+	if err := db.Callback().Query().After("gorm:query").Register(key, func(tx *gorm.DB) {
+		if tx.Statement.Table != "contents" {
+			return
+		}
+		checked++
+		projection, _, _ := strings.Cut(tx.Statement.SQL.String(), " FROM ")
+		if strings.Contains(projection, "*") || strings.Contains(projection, "meta") || strings.Contains(projection, "item") {
+			t.Errorf("普通文章查询读入了历史 %s", projection)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := db.Callback().Query().Remove(key); err != nil {
+			t.Errorf("清理读取验证回调 %v", err)
+		}
+	})
+	one, err := svc.Get(ctx, &contentdto.GetReq{ProjectID: pid, ID: item.ID})
+	if err != nil || one.Data["title"] != "接口修改" {
+		t.Fatalf("普通详情错误 %+v %v", one, err)
+	}
+	list, err := svc.List(ctx, &contentdto.ListReq{ProjectID: pid, EntityType: "article"})
+	if err != nil || len(list) != 1 || list[0].ID != item.ID || checked < 2 {
+		t.Fatalf("普通列表错误 %+v %v，实际检查次数 %d", list, err, checked)
 	}
 }

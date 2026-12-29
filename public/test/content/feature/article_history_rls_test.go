@@ -42,7 +42,6 @@ func TestArticleHistoryRLS(t *testing.T) {
 			"GRANT USAGE ON SCHEMA public TO " + role,
 			"GRANT SELECT ON ALL TABLES IN SCHEMA public TO " + role,
 			"GRANT INSERT,UPDATE ON public.contents TO " + role,
-			"GRANT INSERT ON public.article_changes TO " + role,
 			"SET LOCAL ROLE " + role,
 		} {
 			if err := tx.Exec(statement).Error; err != nil {
@@ -66,7 +65,7 @@ func TestArticleHistoryRLS(t *testing.T) {
 	for project, want := range map[string]int64{home: 1, away: 0} {
 		var n int64
 		if err := rls.InProjectScope(ctx, tx, project, func(scope *gorm.DB) error {
-			return scope.Table("article_changes").Where("article_id = ?", item.ID).Count(&n).Error
+			return scope.Table("contents").Where("id = ?", item.ID).Where("jsonb_array_length(item->'history') = 1").Count(&n).Error
 		}); err != nil || n != want {
 			t.Fatalf("工程 %s 下应看到 %d 条，实际 %d，错误 %v", project, want, n, err)
 		}

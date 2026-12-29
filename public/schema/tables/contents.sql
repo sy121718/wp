@@ -11,6 +11,8 @@ CREATE TABLE public.contents (
     create_time timestamp with time zone DEFAULT now() CONSTRAINT contents_created_at_not_null NOT NULL,
     update_time timestamp with time zone DEFAULT now() CONSTRAINT contents_updated_at_not_null NOT NULL,
     title text GENERATED ALWAYS AS ((data ->> 'title'::text)) STORED,
+    meta jsonb DEFAULT '{}'::jsonb NOT NULL,
+    item jsonb DEFAULT '{}'::jsonb NOT NULL,
     CONSTRAINT contents_entity_type_check CHECK ((entity_type = ANY (ARRAY['article'::text, 'article_category'::text])))
 );
 

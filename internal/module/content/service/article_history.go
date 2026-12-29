@@ -6,47 +6,32 @@ import (
 	"maps"
 	"slices"
 	"strings"
-	"time"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
-	contentmodel "go_wp/internal/module/content/model"
+	"go_wp/pkg/editlog"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/pagination"
-	"go_wp/pkg/web/actor"
 )
 
-// 每次有效写入只追加一行，创建保留初值但不算作修改。操作人取自登录会话或开放接口身份。
+// 每次写入只比较一次业务值。摘要内容可能相同，例如正文等长替换仍然需要计数。
 func (s *Service) recordArticleChangeTx(ctx context.Context, tx *gorm.DB, projectID, articleID, kind string, before, after map[string]any) error {
-	rows, err := collectArticleChange(ctx, nil, projectID, articleID, kind, before, after)
-	if err != nil {
+	entries := make(map[string]editlog.Entry, 1)
+	if err := collectArticleChange(ctx, entries, articleID, kind, before, after); err != nil {
 		return err
 	}
-	return s.m.AppendArticleChangesTx(ctx, tx, rows)
+	return s.m.AppendArticleChangesTx(ctx, tx, projectID, entries)
 }
 
-func collectArticleChange(ctx context.Context, rows []contentmodel.ArticleChange, projectID, articleID, kind string, before, after map[string]any) ([]contentmodel.ArticleChange, error) {
+func collectArticleChange(ctx context.Context, entries map[string]editlog.Entry, articleID, kind string, before, after map[string]any) error {
 	fields, err := articleFieldChanges(before, after)
 	if err != nil || len(fields) == 0 {
-		return rows, err
+		return err
 	}
-	changes, err := json.Marshal(fields)
-	if err != nil {
-		return nil, err
-	}
-	return append(rows, articleHistoryRow(ctx, projectID, articleID, kind, changes)), nil
-}
-
-func articleHistoryRow(ctx context.Context, projectID, articleID, kind string, changes json.RawMessage) contentmodel.ArticleChange {
-	who := actor.From(ctx)
-	return contentmodel.ArticleChange{
-		ProjectID: projectID, ArticleID: articleID, Kind: kind,
-		OperatorID: who.ID, OperatorName: who.Name, Changes: changes, CreatedAt: time.Now().UTC(),
-	}
+	entries[articleID] = editlog.NewEntry(ctx, kind, "", fields)
+	return nil
 }
 
 // 分类的单选和多选投影描述同一组字段。优先显示名称，在名称相同但归属变化时保留标识。
@@ -71,11 +56,11 @@ func articleListValue(data map[string]any, plural, single string) string {
 	return articleStr(data, single)
 }
 
-func articleFieldChanges(before, after map[string]any) ([]contentdto.ArticleFieldChange, error) {
-	fields := make([]contentdto.ArticleFieldChange, 0)
+func articleFieldChanges(before, after map[string]any) ([]editlog.Field, error) {
+	fields := make([]editlog.Field, 0)
 	add := func(field, old, current string) {
 		if old != current {
-			fields = append(fields, contentdto.ArticleFieldChange{Field: field, Before: old, After: current})
+			fields = append(fields, editlog.Summary(field, old, current))
 		}
 	}
 	oldCat, newCat := articleListValue(before, "categories", "category"), articleListValue(after, "categories", "category")
@@ -134,7 +119,7 @@ func articleChangeValue(v any) (string, error) {
 	return string(raw), nil
 }
 
-func (s *Service) ArticleHistory(ctx context.Context, q *contentdto.ArticleHistoryQuery) (*contentdto.ArticleHistoryResp, error) {
+func (s *Service) ArticleHistory(ctx context.Context, q *contentdto.ArticleHistoryQuery) (*editlog.History, error) {
 	if q == nil || uuid.Validate(q.ProjectID) != nil || uuid.Validate(q.ID) != nil || q.Page < 0 || s.projects == nil {
 		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
@@ -145,71 +130,9 @@ func (s *Service) ArticleHistory(ctx context.Context, q *contentdto.ArticleHisto
 	if projectID != q.ProjectID {
 		return nil, contentenums.Err(contentenums.ErrNotFound)
 	}
-	stats, err := s.m.ArticleHistoryStats(ctx, projectID, q.ID)
+	history, err := s.m.ArticleHistory(ctx, projectID, q.ID, q.Page)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, contentenums.Err(contentenums.ErrNotFound)
 	}
-	if err != nil {
-		return nil, err
-	}
-	page := pagination.NewPage(stats.Records, q.Page, 5)
-	res := &contentdto.ArticleHistoryResp{ProjectID: projectID, ID: q.ID, Total: stats.Edits, Pagination: page, Revision: stats.Revision, UpdatedAt: stats.UpdatedAt}
-	if stats.Records == 0 {
-		return res, nil
-	}
-	rows, err := s.m.ArticleHistoryPage(ctx, projectID, q.ID, stats.LastID, page.Start-1, page.Limit)
-	if err != nil {
-		return nil, err
-	}
-	for _, row := range rows {
-		item := contentdto.ArticleChangeResp{
-			Kind: row.Kind, OperatorID: row.OperatorID, OperatorName: row.OperatorName,
-			OperatorEdits: row.OperatorEdits, CreatedAt: row.CreatedAt,
-		}
-		if err := json.Unmarshal(row.Changes, &item.Fields); err != nil {
-			return nil, err
-		}
-		for i := range item.Fields {
-			f := &item.Fields[i]
-			f.OldFragment, f.NewFragment = articleChangeFragments(f.Before, f.After)
-		}
-		res.Rows = append(res.Rows, item)
-	}
-	return res, nil
-}
-
-// 长文去掉相同的首尾，保留改动周围的上下文。完整原文另存，预览按字符边界截取。
-func articleChangeFragments(old, current string) (string, string) {
-	const contextSize = 24
-	const maxFragment = 156
-	if utf8.RuneCountInString(old) <= maxFragment && utf8.RuneCountInString(current) <= maxFragment {
-		return "", ""
-	}
-	a, b := []rune(old), []rune(current)
-	left, right := 0, 0
-	for left < min(len(a), len(b)) && a[left] == b[left] {
-		left++
-	}
-	for right < min(len(a), len(b))-left && a[len(a)-1-right] == b[len(b)-1-right] {
-		right++
-	}
-	clip := func(input []rune) string {
-		start, end := max(0, left-contextSize), len(input)-max(0, right-contextSize)
-		var out strings.Builder
-		if start > 0 {
-			out.WriteRune('…')
-		}
-		if end-start > maxFragment {
-			out.WriteString(string(input[start : start+maxFragment/2]))
-			out.WriteRune('…')
-			out.WriteString(string(input[end-maxFragment/2 : end]))
-		} else {
-			out.WriteString(string(input[start:end]))
-		}
-		if end < len(input) {
-			out.WriteRune('…')
-		}
-		return out.String()
-	}
-	return clip(a), clip(b)
+	return history, err
 }

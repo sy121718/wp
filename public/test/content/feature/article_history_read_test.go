@@ -87,11 +87,19 @@ func TestArticleHistoryHTTP(t *testing.T) {
 		t.Fatalf("最近页计数错误 %+v %v", res, err)
 	}
 	field := res.Rows[0].Fields[0]
-	if field.Field != "body" || !strings.Contains(field.OldFragment, "修改-5") || !strings.Contains(field.NewFragment, "修改-6") || !strings.Contains(field.After, suffix) {
-		t.Fatalf("正文中部改动没有正确保留 %.140s → %.140s", field.OldFragment, field.NewFragment)
+	const count = "4500" // 只计算可见正文，不包含脚本和标签。
+	if field.Field != "body" || field.Mode != "text" || field.Before != count || field.After != count {
+		t.Fatalf("等长正文替换应保留一次变更，摘要仅包含字符数 %+v", field)
+	}
+	stored := articleHistoryRecords(t, db, projectID, item.ID, 7)
+	for _, record := range stored {
+		summary := articleChangedFields(t, record)["body"]
+		if summary.Mode != "text" || strings.Contains(summary.Before+summary.After, "修改-") || strings.Contains(summary.Before+summary.After, "正文") {
+			t.Fatalf("正文历史中不应保留原文 %+v", summary)
+		}
 	}
 	body := query(projectID, item.ID, 1, 200)
-	if !strings.Contains(body, "v7") || strings.Contains(body, "<script>") || !strings.Contains(body, "修改-6") || !strings.Contains(body, "标题-6") || !strings.Contains(body, "page=2") || strings.Contains(body, "最初标题") {
+	if !strings.Contains(body, "v7") || !strings.Contains(body, count) || strings.Contains(body, "<script>") || strings.Contains(body, "修改-6") || strings.Contains(body, prefix) || !strings.Contains(body, "标题-6") || !strings.Contains(body, "page=2") || strings.Contains(body, "最初标题") {
 		t.Fatalf("分页或正文转义不正确 %.600s", body)
 	}
 	last := query(projectID, item.ID, 999, 200)

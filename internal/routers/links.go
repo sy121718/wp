@@ -93,8 +93,8 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 				Truncated: res.Truncated,
 			}, nil
 		},
-		StalePropagator:  pageSvc.PropagateBlockStale,
-		DocumentRecorder: w.content.Service,
+		StalePropagator:   pageSvc.PropagateBlockStale,
+		DocumentRecorders: []blockcontract.DocumentRecorder{w.content.Service, products},
 		ReferenceSources: &blockservice.BlockReferenceSources{
 			Projects: projects,
 			Providers: []blockcontract.NamedUsageProvider{

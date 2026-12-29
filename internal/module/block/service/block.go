@@ -1,6 +1,7 @@
 package blockservice
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	json "go_wp/pkg/jsonx"
@@ -213,10 +214,26 @@ func (s *Service) Update(ctx context.Context, req *blockdto.UpdateReq) (res *blo
 		n, uerr := s.model.UpdateDocumentTx(ctx, tx, entity.ProjectID, entity.ID, req.ExpectedVersion,
 			name, kind, category, reuseMode, document, now)
 		affected = n
-		if uerr != nil || n == 0 || s.documentRecorder == nil || len(req.Document) == 0 {
+		if uerr != nil || n == 0 || len(s.documentRecorders) == 0 || len(req.Document) == 0 {
 			return uerr
 		}
-		return s.documentRecorder.RecordBlockDocumentTx(tx.Statement.Context, tx, entity.ProjectID, entity.ID, entity.Document, document)
+		// jsonb 读取和画布序列化的空白、键顺序可能不同。只为实质改动写摘要。
+		old, current := entity.Document.Clone(), document.Clone()
+		if err := old.Format(json.ReorderRawObjects(true)); err != nil {
+			return err
+		}
+		if err := current.Format(json.ReorderRawObjects(true)); err != nil {
+			return err
+		}
+		if bytes.Equal(old, current) {
+			return nil
+		}
+		for _, recorder := range s.documentRecorders {
+			if err := recorder.RecordBlockDocumentTx(tx.Statement.Context, tx, entity.ProjectID, entity.ID, old, current); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) || database.IsUniqueViolation(err) {

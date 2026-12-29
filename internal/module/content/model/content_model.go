@@ -17,6 +17,9 @@ import (
 
 const tableNameContents = "contents"
 
+// 内容查询只读取业务列，meta、item 中的操作记录仅由历史接口按页读取。
+const contentColumns = "id, project_id, entity_type, slug, revision, data, create_time, update_time"
+
 type Entity struct {
 	ID         string          `gorm:"column:id;primaryKey"`
 	ProjectID  string          `gorm:"column:project_id;not null"`
@@ -63,7 +66,7 @@ func (m *Model) CreateTx(ctx context.Context, tx *gorm.DB, e *Entity) error {
 // 「第 21 个分类」与它的父指向都会凭空消失。
 func (m *Model) ListAllByType(ctx context.Context, projectID, entityType string) (list []*Entity, err error) {
 	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&Entity{}).
+		return tx.Model(&Entity{}).Select(contentColumns).
 			Where("project_id = ? AND entity_type = ?", projectID, entityType).
 			Order("create_time ASC, id ASC").
 			Find(&list).Error
@@ -74,7 +77,7 @@ func (m *Model) ListAllByType(ctx context.Context, projectID, entityType string)
 // LockArticleCategoriesTx 在当前工程锁定分类树的现有节点。
 func (m *Model) LockArticleCategoriesTx(ctx context.Context, tx *gorm.DB, projectID, entityType string) ([]*Entity, error) {
 	var rows []*Entity
-	err := tx.WithContext(ctx).Model(&Entity{}).Where("project_id = ? AND entity_type = ?", projectID, entityType).
+	err := tx.WithContext(ctx).Select(contentColumns).Model(&Entity{}).Where("project_id = ? AND entity_type = ?", projectID, entityType).
 		Order("id").Clauses(clause.Locking{Strength: "UPDATE"}).Find(&rows).Error
 	return rows, err
 }
@@ -82,7 +85,7 @@ func (m *Model) LockArticleCategoriesTx(ctx context.Context, tx *gorm.DB, projec
 func (m *Model) Get(ctx context.Context, projectID, id string) (e *Entity, err error) {
 	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
 		var row Entity
-		if err := tx.Where("id = ? AND project_id = ?", id, projectID).First(&row).Error; err != nil {
+		if err := tx.Select(contentColumns).Where("id = ? AND project_id = ?", id, projectID).First(&row).Error; err != nil {
 			return err
 		}
 		e = &row
@@ -94,7 +97,7 @@ func (m *Model) Get(ctx context.Context, projectID, id string) (e *Entity, err e
 func (m *Model) GetBySlug(ctx context.Context, projectID, entityType, slug string) (e *Entity, err error) {
 	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
 		var row Entity
-		if err := tx.Where("project_id = ? AND entity_type = ? AND slug = ?", projectID, entityType, slug).
+		if err := tx.Select(contentColumns).Where("project_id = ? AND entity_type = ? AND slug = ?", projectID, entityType, slug).
 			First(&row).Error; err != nil {
 			return err
 		}
@@ -306,7 +309,7 @@ func (m *Model) List(ctx context.Context, projectID, entityType string, filter A
 		if limit > 0 {
 			q = q.Limit(limit).Offset(offset)
 		}
-		return q.Find(&list).Error
+		return q.Select(contentColumns).Find(&list).Error
 	})
 	return list, err
 }
@@ -346,7 +349,7 @@ func (m *Model) SearchArticles(ctx context.Context, projectID, entityType, keywo
 	}
 	pattern := "%" + database.EscapeLikePattern(keyword) + "%"
 	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
-		q := tx.Model(&Entity{}).
+		q := tx.Model(&Entity{}).Select(contentColumns).
 			Where("project_id = ? AND entity_type = ?", projectID, entityType).
 			Where("(title ILIKE ? ESCAPE '\\' OR data->>'excerpt' ILIKE ? ESCAPE '\\')", pattern, pattern)
 		if len(allowedIDs) > 0 {
@@ -504,7 +507,7 @@ func (m *Model) Transaction(ctx context.Context, projectID string, fn func(tx *g
 // GetTx 在调用方的事务里按 id 读一行；批量删除要在同一事务里先确认目标存在。
 func (m *Model) GetTx(ctx context.Context, tx *gorm.DB, projectID, id string) (e *Entity, err error) {
 	var row Entity
-	if err = tx.WithContext(ctx).Where("id = ? AND project_id = ?", id, projectID).First(&row).Error; err != nil {
+	if err = tx.WithContext(ctx).Select(contentColumns).Where("id = ? AND project_id = ?", id, projectID).First(&row).Error; err != nil {
 		return nil, err
 	}
 	return &row, nil
@@ -516,7 +519,7 @@ func (m *Model) ListByIDsTx(ctx context.Context, tx *gorm.DB, projectID string, 
 		return nil, nil
 	}
 	var rows []*Entity
-	if err := tx.WithContext(ctx).Where("project_id = ? AND id IN ?", projectID, ids).Find(&rows).Error; err != nil {
+	if err := tx.WithContext(ctx).Select(contentColumns).Where("project_id = ? AND id IN ?", projectID, ids).Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	return rows, nil
@@ -530,7 +533,7 @@ func (m *Model) DeleteTx(ctx context.Context, tx *gorm.DB, projectID, id string)
 // LockTx 锁定当前版本，供部分更新在同一事务内读取、合并、写回。
 func (m *Model) LockTx(ctx context.Context, tx *gorm.DB, projectID, id string) (*Entity, error) {
 	var row Entity
-	if err := tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ? AND project_id = ?", id, projectID).First(&row).Error; err != nil {
+	if err := tx.WithContext(ctx).Select(contentColumns).Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ? AND project_id = ?", id, projectID).First(&row).Error; err != nil {
 		return nil, err
 	}
 	return &row, nil
@@ -566,7 +569,7 @@ func (m *Model) FindNeighbors(ctx context.Context, projectID, entityType, id str
 	}
 	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
 		var pRow, nRow Entity
-		perr := tx.Model(&Entity{}).
+		perr := tx.Model(&Entity{}).Select(contentColumns).
 			Where("project_id = ? AND entity_type = ? AND id <> ? AND (create_time < ? OR (create_time = ? AND id < ?))",
 				projectID, entityType, id, createdAt, createdAt, id).
 			Order("create_time DESC, id DESC").
@@ -577,7 +580,7 @@ func (m *Model) FindNeighbors(ctx context.Context, projectID, entityType, id str
 		} else if !isNotFoundErr(perr) {
 			return perr
 		}
-		nerr := tx.Model(&Entity{}).
+		nerr := tx.Model(&Entity{}).Select(contentColumns).
 			Where("project_id = ? AND entity_type = ? AND id <> ? AND (create_time > ? OR (create_time = ? AND id > ?))",
 				projectID, entityType, id, createdAt, createdAt, id).
 			Order("create_time ASC, id ASC").
