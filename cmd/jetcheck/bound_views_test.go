@@ -41,6 +41,7 @@ type Platform struct{ API, BaseAPI, Router, AdminPages, WorkbenchPages, OpenAPI,
 		"page/handler.go": `package page
 import ("go_wp/pkg/web"; plat "go_wp/pkg/platform")
 type Handle struct{}
+func fail() error {panic("fixture")}
 func read() (*OrdersData,error){ return nil,nil }
 func (*Handle) Detail(c *web.Ctx) (any, error) { return read() }
 func (*Handle) Reply(c *web.Ctx) (any, error)  { return read() }
@@ -48,7 +49,7 @@ func (*Handle) Other(c *web.Ctx) (any, error)  { return read() }
 func (*Handle) Data(c *web.Ctx)(any,error) {
  ignored:=func()(any,error){return map[string]any{},nil}
  _=ignored
- if c==nil{return nil,nil}
+ if c==nil{return nil,fail()}
  return read()
 }
 func (*Handle) Data2(c *web.Ctx)(interface{},error) {
@@ -382,7 +383,7 @@ func TestInlineRouteHandlerDoesNotBindNestedCallbacks(t *testing.T) {
 	p.AdminPages.GET("/inline",func(c *web.Ctx)(any,error){
 		ignored:=func(*web.Ctx)(any,error){return map[string]any{"unrelated":true},nil}
 		_ = ignored
-		if c==nil{return nil,nil}
+		if c==nil{return nil,fail()}
 		return read()
 	})
 	p.OpenAPI.GET("/data",func(*web.Ctx)(any,error){return read()})
@@ -460,5 +461,31 @@ func TestImportedRouteBlock(t *testing.T) {
 	})
 	if err != nil || len(r.Warnings) != 1 || !strings.Contains(r.Warnings[0], "shared.html:1") || !strings.Contains(r.Warnings[0], "MissingInRows") {
 		t.Fatalf("应按引擎实际选中的块检查：%+v %v", r, err)
+	}
+}
+
+func TestUnknownSuccessfulReturns(t *testing.T) {
+	r, err := checkGroupedRespond(t, `
+ p.AdminPages.GET("/named",func(c *web.Ctx)(data any,err error){data=OrdersData{};return}).Page("list.html")
+ p.AdminPages.GET("/empty",func(c *web.Ctx)(any,error){return nil,nil}).Page("list.html")
+ `, map[string]string{"list.html": "{{.Orders}}"})
+	if err != nil || r.UncoveredCalls != 2 || r.CallSites != 2 {
+		t.Fatalf("无法确定数据的成功返回不可静默丢失：%+v %v", r, err)
+	}
+}
+
+func TestOnlyFrameworkForwardsAreExcluded(t *testing.T) {
+	opt := groupedRespondOptions(t, "", map[string]string{"list.html": "{{.Missing}}"})
+	writeExtraFile(t, opt.Dir, "pkg/web/view.go", `package web
+ func(c *Ctx) View(tpl string,data ...any){}
+ func(c *Ctx) Fragment(tpl string,data ...any){c.View(tpl,data...)}
+ func(c *Ctx) Other(tpl string,data any){c.View(tpl,data)}
+ func(c *Ctx) List(){(*Ctx).View(c,"list.html",structData{})}
+ type structData struct{}
+ `)
+	opt.Renders = defaultRenderShapes()
+	r, err := checkPageFields(opt)
+	if err != nil || r.UncoveredCalls != 1 || r.Forwarded != 1 || len(r.Warnings) != 1 {
+		t.Fatalf("普通方法或方法表达式被跳过：%+v %v", r, err)
 	}
 }

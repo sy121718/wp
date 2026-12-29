@@ -34,6 +34,7 @@ import (
 	viewjet "go_wp/pkg/view/jet"
 
 	"golang.org/x/tools/go/packages"
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 // renderShape 描述一个渲染入口在实参表里的位置（下标从 0 起）。
@@ -42,20 +43,15 @@ type renderShape struct {
 	DataArg int
 }
 
-// defaultRenderShapes 是本仓渲染入口清单，键为「包路径.函数名」；
-// 方法入口键为「包路径.(*接收者).方法名」。
-//
-// 键用 go/types 解析出的真实函数对象拼装，不按源码里的标识符名匹配：
-// 同一个名字可能被别名导入（pageview / view 都指向 go_wp/pkg/view），
-// 也可能被同名函数遮蔽。只有函数对象能确定它到底属于哪个包。
+// 渲染入口按 go/types.Func.FullName 登记。
 func defaultRenderShapes() map[string]renderShape {
 	return map[string]renderShape{
-		"go_wp/pkg/web.(*Ctx).HTML":           {TplArg: 1, DataArg: 2},
-		"go_wp/pkg/web.(*Ctx).View":           {TplArg: 0, DataArg: 1},
-		"go_wp/pkg/web.(*Ctx).Fragment":       {TplArg: 0, DataArg: 1},
-		"go_wp/pkg/web.(*Ctx).BareView":       {TplArg: 0, DataArg: 1},
-		"go_wp/pkg/web.(*Ctx).FragmentStatus": {TplArg: 1, DataArg: 2},
-		"go_wp/pkg/web.(*Ctx).Block":          {TplArg: 0, DataArg: 2},
+		"(*go_wp/pkg/web.Ctx).HTML":           {TplArg: 1, DataArg: 2},
+		"(*go_wp/pkg/web.Ctx).View":           {TplArg: 0, DataArg: 1},
+		"(*go_wp/pkg/web.Ctx).Fragment":       {TplArg: 0, DataArg: 1},
+		"(*go_wp/pkg/web.Ctx).BareView":       {TplArg: 0, DataArg: 1},
+		"(*go_wp/pkg/web.Ctx).FragmentStatus": {TplArg: 1, DataArg: 2},
+		"(*go_wp/pkg/web.Ctx).Block":          {TplArg: 0, DataArg: 2},
 	}
 }
 
@@ -208,7 +204,7 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 			ast.PreorderStack(file, nil, func(node ast.Node, stack []ast.Node) bool {
 				switch n := node.(type) {
 				case *ast.ReturnStmt:
-					if len(n.Results) == 0 || info.Types[n.Results[0]].IsNil() {
+					if len(n.Results) == 2 && info.Types[n.Results[0]].IsNil() && !info.Types[n.Results[1]].IsNil() {
 						return true
 					}
 					fn := enclosingHandler(info, stack, bound.inline)
@@ -223,25 +219,20 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 					if !matched {
 						return true
 					}
-					fn := enclosingHandler(info, stack, bound.inline)
-					views := bound.byFunc[fn]
-					if shape.TplArg >= 0 {
-						tpl, _ := constStringValue(info, shape.TplArg, n)
-						if tpl == "" && forwardsViewData(info, fn, n, shape.DataArg) {
-							report.Forwarded++
-							return true
-						}
-						view := handlerView{template: tpl}
-						if sel, ok := n.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Block" {
-							block, known := constStringValue(info, 1, n)
-							if !known || block == "" {
-								view.template = ""
-							}
-							view.block = block
-						}
-						views = []handlerView{view}
+					tpl, _ := constStringValue(info, shape.TplArg, n)
+					if tpl == "" && forwardsViewData(info, enclosingHandler(info, stack, bound.inline), n, shape.DataArg) {
+						report.Forwarded++
+						return true
 					}
-					record(pkg.Fset.Position(n.Pos()), views, origins.resolve(shape.DataArg, n.Args))
+					view := handlerView{template: tpl}
+					if sel, ok := ast.Unparen(n.Fun).(*ast.SelectorExpr); ok && sel.Sel.Name == "Block" {
+						block, known := constStringValue(info, shape.TplArg+1, n)
+						if !known || block == "" {
+							view.template = ""
+						}
+						view.block = block
+					}
+					record(pkg.Fset.Position(n.Pos()), []handlerView{view}, origins.resolve(shape.DataArg, n.Args))
 				}
 				return true
 			})
@@ -345,33 +336,18 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 //
 // 判据来自 types.Info 里的函数对象：别名导入、同名遮蔽、方法接收者都在这里定死。
 func renderShapeOf(call *ast.CallExpr, info *types.Info, shapes map[string]renderShape) (renderShape, bool) {
-	var fn *types.Func
-	switch fun := call.Fun.(type) {
-	case *ast.Ident:
-		fn, _ = info.Uses[fun].(*types.Func)
-	case *ast.SelectorExpr:
-		fn, _ = info.Uses[fun.Sel].(*types.Func)
-	}
+	fn := typeutil.StaticCallee(info, call)
 	if fn == nil || fn.Pkg() == nil {
 		return renderShape{}, false
 	}
-	key := fn.Pkg().Path() + "." + fn.Name()
-	if sig, ok := fn.Type().(*types.Signature); ok && sig.Recv() != nil {
-		recv := sig.Recv().Type()
-		if ptr, isPtr := recv.(*types.Pointer); isPtr {
-			recv = ptr.Elem()
+	shape, ok := shapes[fn.FullName()]
+	if sel, isSel := ast.Unparen(call.Fun).(*ast.SelectorExpr); isSel && ok {
+		if selection := info.Selections[sel]; selection != nil && selection.Kind() == types.MethodExpr {
+			shape.TplArg++
+			shape.DataArg++
 		}
-		named, isNamed := recv.(*types.Named)
-		if !isNamed {
-			return renderShape{}, false
-		}
-		key = fn.Pkg().Path() + ".(*" + named.Obj().Name() + ")." + fn.Name()
 	}
-	shape, ok := shapes[key]
-	if !ok {
-		return renderShape{}, false
-	}
-	return shape, true
+	return shape, ok
 }
 
 // constStringValue 用 go/types 的常量求值取第 index 个实参的字符串值。
@@ -391,22 +367,19 @@ func constStringValue(info *types.Info, index int, call *ast.CallExpr) (string, 
 
 // Ctx 在内部转交路由视图或 Fragment 的原始参数。真正的模板由外层调用者决定。
 func forwardsViewData(info *types.Info, fn *types.Func, call *ast.CallExpr, index int) bool {
-	if fn == nil || fn.Pkg() == nil || fn.Pkg().Path() != "go_wp/pkg/web" || index < 0 || index >= len(call.Args) {
+	if fn == nil || index < 0 || index >= len(call.Args) {
 		return false
 	}
 	sig := fn.Signature()
-	if sig.Recv() == nil {
+	id, ok := ast.Unparen(call.Args[index]).(*ast.Ident)
+	if !ok {
 		return false
 	}
-	recv, ok := asNamedStruct(sig.Recv().Type())
-	id, isVar := call.Args[index].(*ast.Ident)
-	if !ok || recv.Obj().Name() != "Ctx" || !isVar {
-		return false
-	}
-	for param := range sig.Params().Variables() {
-		if info.Uses[id] == param {
-			return true
-		}
+	switch fn.FullName() {
+	case "(*go_wp/pkg/web.Ctx).respond":
+		return sig.Params().Len() == 2 && info.Uses[id] == sig.Params().At(0)
+	case "(*go_wp/pkg/web.Ctx).Fragment":
+		return call.Ellipsis.IsValid() && sig.Params().Len() == 2 && info.Uses[id] == sig.Params().At(1)
 	}
 	return false
 }
