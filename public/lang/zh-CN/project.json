@@ -923,6 +923,206 @@
       "category": "ui"
     },
     {
+      "key": "packBound",
+      "value": "{path} 含未迁移的内容绑定、共享块或受保护字段。请先改为独立内容。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packCatalogErr",
+      "value": "页面和主题已导入。商品未确认导入成功，请核对商品列表。{error}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packChoose",
+      "value": "请选择站点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packConflict",
+      "value": "主题名称或站点路径已占用，请改名或换用空站点。冲突项为 {item}。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packDenied",
+      "value": "缺少此包需要的媒体上传或商品、属性、变体创建权限。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packDone",
+      "value": "已创建主题和草稿。请核对页面内容、链接和动态模板分配后再发布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packDownload",
+      "value": "下载整站 JSON",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packError",
+      "value": "未确认操作成功，请检查网络及已有记录后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packExamples",
+      "value": "包含本站由主题包导入的示例商品草稿及变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packExport",
+      "value": "存为整站主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packFile",
+      "value": "整站主题文件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packImport",
+      "value": "导入整站主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packInstall",
+      "value": "确认导入草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packInvalid",
+      "value": "主题包格式不正确，或缺少页面、模板、媒体引用。请检查文件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packList",
+      "value": "页面路径与模板清单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packMedia",
+      "value": "正在处理素材 {index} / {total}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packMissing",
+      "value": "无法读取素材 {url}。请检查媒体库文件和访问权限。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packNewOnly",
+      "value": "导入可信的整站 JSON。新建主题、模板和草稿，不更改站点外观或发布。媒体单独入库，商品草稿在页面创建后导入。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packOpen",
+      "value": "查看页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packProducts",
+      "value": "正在导入商品草稿和变体…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packReading",
+      "value": "正在读取页面和素材…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packSaving",
+      "value": "正在创建主题、模板和页面草稿…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packScope",
+      "value": "保存当前画布、本站其他页面的已存草稿、已引用模板和本地媒体。外部链接保留原址。经营商品、翻译和发布记录不随画布导出。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packSite",
+      "value": "目标站点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packSummary",
+      "value": "{pages} 个页面 · {templates} 个模板 · {media} 个素材 · {products} 件商品 · {variants} 个变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
       "key": "projCreated",
       "value": "站点工程创建成功",
       "scope": "enum",

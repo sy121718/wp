@@ -102,6 +102,7 @@ type ThemeRowResp struct {
 
 // ThemeManagePageResp 是主题管理页的渲染数据。
 type ThemeManagePageResp struct {
+	Sites             []SiteResp
 	Projects          []ProjectResp
 	SelectedProjectID string `view:"SelectedProject"`
 	Themes            []ThemeRowResp

@@ -7,9 +7,10 @@ import (
 )
 
 func TestEditorMetadataValidationAndClone(t *testing.T) {
-	valid := &EditorMetadata{Guides: map[string][]EditorGuide{"desktop": {{ID: "line", Axis: "x", Position: 120}}}}
+	valid := &EditorMetadata{SourceThemeID: "01e93ec9-d766-40fd-93ad-a5b373930795", ThemeTemplateIDs: []string{"7f1a11ee-ac86-485e-8b67-b33e747f7eea"}, Guides: map[string][]EditorGuide{"desktop": {{ID: "line", Axis: "x", Position: 120}}}}
 	p := &Page{Settings: PageSettings{Layout: PageLayout{Mode: LayoutFull}}, Editor: valid}
 	for name, metadata := range map[string]*EditorMetadata{
+		"template":  {ThemeTemplateIDs: []string{"invalid"}},
 		"device":    {Guides: map[string][]EditorGuide{"watch": {{ID: "line", Axis: "x"}}}},
 		"duplicate": {Guides: map[string][]EditorGuide{"desktop": {{ID: "a", Axis: "x"}, {ID: "a", Axis: "y"}}}},
 		"axis":      {Guides: map[string][]EditorGuide{"mobile": {{ID: "a", Axis: "z"}}}},
@@ -35,6 +36,13 @@ func TestEditorMetadataValidationAndClone(t *testing.T) {
 		return n
 	}()} {
 		t.Run(name, func(t *testing.T) {
+			if copy.Editor.SourceThemeID != valid.SourceThemeID || len(copy.Editor.ThemeTemplateIDs) != 1 || copy.Editor.ThemeTemplateIDs[0] != valid.ThemeTemplateIDs[0] {
+				t.Fatal("随主题导入的模板标识丢失")
+			}
+			copy.Editor.ThemeTemplateIDs[0] = "invalid"
+			if valid.ThemeTemplateIDs[0] == "invalid" {
+				t.Fatal("克隆不能复用已导入的模板切片")
+			}
 			copy.Editor.Guides["desktop"][0].Position = 321
 			copy.Editor.Guides["mobile"] = []EditorGuide{{ID: "m", Axis: "y"}}
 			if p.Editor.Guides["desktop"][0].Position != 120 || len(p.Editor.Guides) != 1 {

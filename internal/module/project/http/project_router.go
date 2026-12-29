@@ -48,7 +48,7 @@ func setupProjectAPI(g *web.Router, svc *projectservice.Service, sites *projects
 type ProjectDeps struct {
 	Platform *platform.Platform
 
-	StructureTemplates projectcontract.StructureTemplateOptionsPort
+	StructureTemplates ProjectTemplatePort
 	TemplateExistence  projectcontract.TemplateExistenceTxReader
 	LocaleRetire       projectcontract.LocaleRetirePort
 	Pages              ProjectPagePort
@@ -99,12 +99,18 @@ func (m *ProjectModule) Link(d ProjectDeps) {
 	if d.Dict != nil {
 		m.dict = d.Dict
 	}
-	m.Sites.Link(projectservice.SiteLinkDeps{TemplateExistence: d.TemplateExistence})
+	m.Sites.Link(projectservice.SiteLinkDeps{TemplateExistence: d.TemplateExistence, ThemeTemplates: d.StructureTemplates, ThemePages: d.Pages})
 	m.Service.Link(deps)
+}
+
+type ProjectTemplatePort interface {
+	projectcontract.StructureTemplateOptionsPort
+	projectcontract.ThemeTemplatesWriter
 }
 
 // ProjectPagePort 提供主题绑定、重建调度和词条失效标记。
 type ProjectPagePort interface {
+	projectcontract.ThemePagesWriter
 	PageThemePort
 	projectservice.SiteRefresher
 	RefreshTheme(context.Context, string, string) error
@@ -177,6 +183,14 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 		adminPages = adminPages.Scene(projectErrScene)
 		setupSitePages(adminPages, svc, sites)
 		themes := NewThemeAdminHandle(svc, pages)
+		themes.sites = sites
+		if sites != nil {
+			adminPages.JSON().POST("/themes/install",
+				mw.CasbinMiddlewareForPathAs("/api/theme/create", "POST"),
+				mw.CasbinMiddlewareForPathAs("/api/contenttemplate/create", "POST"),
+				mw.CasbinMiddlewareForPathAs("/api/page/create", "POST"),
+				NewSiteHandle(sites).InstallTheme).Name("admin.project.themeInstall")
+		}
 		adminPages.GET("/themes",
 			mw.PageAuthz("/api/theme/list"),
 			themes.ThemeManage).Name("admin.project.themes")

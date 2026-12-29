@@ -13,6 +13,7 @@ import (
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -23,6 +24,7 @@ type PageThemePort interface {
 }
 
 type themeAdminHandle struct {
+	sites            *projectservice.SiteService
 	projects         projectservice.ThemeFormWriter
 	catalog          projectservice.ThemeCatalog
 	createTheme      func(ctx context.Context, req *projectdto.ThemeCreateReq) (res *projectdto.ThemeResp, err error)
@@ -48,7 +50,11 @@ func (h *themeAdminHandle) ThemeManage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return projectservice.ThemeManagement(c.Context(), h.catalog, query.Project)
+	var sites *projectservice.SiteService
+	if view.CanAccess(c, "/api/page/list", "GET") && view.CanAccess(c, "/api/page/create", "POST") && view.CanAccess(c, "/api/contenttemplate/create", "POST") && view.CanAccess(c, "/api/theme/create", "POST") {
+		sites = h.sites
+	}
+	return projectservice.ThemeManagement(c.Context(), h.catalog, query.Project, sites)
 }
 
 func (h *themeAdminHandle) CreateTheme(c *web.Ctx) error {

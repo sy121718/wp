@@ -3,11 +3,16 @@ package builder
 import (
 	"fmt"
 	"math"
+
+	"github.com/google/uuid"
 )
 
 // EditorMetadata 只属于编辑文档，不参与访客产物。
 type EditorMetadata struct {
-	Guides map[string][]EditorGuide `json:"guides,omitempty"`
+	// 整站主题包内独立的内容模板不一定出现在节点引用里。只记录新建资源的标识，供再次打包使用。
+	SourceThemeID    string                   `json:"sourceThemeId,omitempty"`
+	ThemeTemplateIDs []string                 `json:"themeTemplateIds,omitempty"`
+	Guides           map[string][]EditorGuide `json:"guides,omitempty"`
 }
 type EditorGuide struct {
 	ID       string  `json:"id"`
@@ -18,6 +23,14 @@ type EditorGuide struct {
 func validateEditorMetadata(m *EditorMetadata) error {
 	if m == nil {
 		return nil
+	}
+	if m.SourceThemeID != "" && uuid.Validate(m.SourceThemeID) != nil {
+		return fmt.Errorf("来源主题标识无效")
+	}
+	for _, id := range m.ThemeTemplateIDs {
+		if uuid.Validate(id) != nil {
+			return fmt.Errorf("随主题导入的模板标识无效")
+		}
 	}
 	if len(m.Guides) > 3 {
 		return fmt.Errorf("参考线设备数量超限")

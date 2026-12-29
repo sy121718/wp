@@ -707,3 +707,12 @@ func (m *Model) CandidatePathOccupiedTx(tx *gorm.DB, projectID, siteID, path, ex
 	}
 	return n > 0, nil
 }
+
+// SiteDrafts 仅打包时读取整站草稿，普通列表仍然跳过文档大字段。
+func (m *Model) SiteDrafts(ctx context.Context, projectID, siteID string) (list []PageEntity, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&PageEntity{}).Where("project_id = ? AND site_id = ? AND deleted_at IS NULL", projectID, siteID).
+			Order("draft_path ASC, id ASC").Find(&list).Error
+	})
+	return list, err
+}

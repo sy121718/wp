@@ -1,0 +1,66 @@
+{* 在真实画布中保存，在已授权工程中选择落地站点。旧版样式 JSON 继续使用主题设置页。 *}
+{{block siteThemeDialog(project, exporting=false, sites=nil)}}
+<dialog class="wb-modal" id="site-theme" aria-labelledby="site-theme-title" :data-project="project"
+        data-page-list="/api/page/list" data-drafts="/admin/pages/theme-drafts" data-template-get="/admin/content-templates/theme-drafts"
+        data-theme-list="/api/theme/list" data-install="/admin/themes/install"
+        data-catalog="/admin/products/import-drafts" data-catalog-export="/admin/products/export-drafts"
+        :data-read-theme='canAccess("/api/theme/list", "GET") ? "yes" : "no"'
+        :data-media-allowed='canAccess("/admin/media/upload", "GET") ? "yes" : "no"'
+        :data-products-allowed='canAccess("/api/product/create", "POST") && canAccess("/api/product/attribute/create", "POST") && canAccess("/api/product/variant/save", "POST") ? "yes" : "no"'
+        t:data-loading="packReading|正在读取页面和素材…"
+        t:data-invalid="packInvalid|主题包格式不正确，或缺少页面、模板、媒体引用。请检查文件。"
+        t:data-bound="packBound|{path} 含未迁移的内容绑定、共享块或受保护字段。请先改为独立内容。"
+        t:data-missing="packMissing|无法读取素材 {url}。请检查媒体库文件和访问权限。"
+        t:data-denied="packDenied|缺少此包需要的媒体上传或商品、属性、变体创建权限。"
+        t:data-conflict="packConflict|主题名称或站点路径已占用，请改名或换用空站点。冲突项为 {item}。"
+        t:data-summary="packSummary|{pages} 个页面 · {templates} 个模板 · {media} 个素材 · {products} 件商品 · {variants} 个变体"
+        t:data-uploading="packMedia|正在处理素材 {index} / {total}"
+        t:data-saving="packSaving|正在创建主题、模板和页面草稿…"
+        t:data-goods="packProducts|正在导入商品草稿和变体…"
+        t:data-catalog-failed="packCatalogErr|页面和主题已导入。商品未确认导入成功，请核对商品列表。{error}"
+        t:data-error="packError|未确认操作成功，请检查网络及已有记录后重试。"
+        t:data-done="packDone|已创建主题和草稿。请核对页面内容、链接和动态模板分配后再发布。">
+    <div class="wb-modal-inner">
+        <header class="wb-modal-head">
+            <strong id="site-theme-title">{{if exporting}}{{t("packExport", "存为整站主题")}}{{else}}{{t("packImport", "导入整站主题")}}{{end}}</strong>
+            <button type="button" class="wb-modal-x" data-pack-close t:aria-label="wbActionClose|关闭">×</button>
+        </header>
+        <div class="wb-modal-body stack">
+            {{if exporting}}
+            <p class="form-hint" t="packScope">保存当前画布、本站其他页面的已存草稿、已引用模板和本地媒体。外部链接保留原址。经营商品、翻译和发布记录不随画布导出。</p>
+            <label class="checkbox" x-if='canAccess("/admin/products", "GET") && canAccess("/api/product/get", "GET") && canAccess("/api/product/attribute/get", "GET") && canAccess("/api/product/export", "GET")'>
+                <input type="checkbox" id="pack-examples">
+                <span t="packExamples">包含本站由主题包导入的示例商品草稿及变体</span>
+            </label>
+            {{else}}
+            <p class="form-hint" t="packNewOnly">导入可信的整站 JSON。新建主题、模板和草稿，不更改站点外观或发布。媒体单独入库，商品草稿在页面创建后导入。</p>
+            <select x-field t:label="packSite|目标站点" class="form-select" id="pack-site" name="siteId" required>
+                <option x-if="len(sites) > 1" value="" t="packChoose">请选择站点</option>
+                <option x-for="site in sites" :value="site.ID">{{site.Name}} ({{site.Code}})</option>
+            </select>
+            <label class="form-field" data-pack-picker><span class="form-label" t="packFile">整站主题文件</span></label>
+            {{end}}
+            <input x-field t:label="themeNameLabel|主题名称" class="form-input" type="text" id="pack-name" maxlength="100" required>
+            <p role="status" aria-live="polite" data-pack-status></p>
+            <p role="alert" data-pack-error hidden></p>
+            <div data-pack-info hidden>
+                <strong data-pack-summary></strong>
+                <details open>
+                    <summary t="packList">页面路径与模板清单</summary>
+                    <ul class="text-sm" data-pack-list></ul>
+                </details>
+            </div>
+        </div>
+        <footer class="wb-modal-foot">
+            <button type="button" class="btn btn-ghost" data-pack-close t="uiActionCancel">取消</button>
+            {{if exporting}}
+            <button type="button" class="btn btn-primary" data-pack-run disabled t="packDownload">下载整站 JSON</button>
+            {{else}}
+            <button type="button" class="btn btn-primary" data-pack-run disabled t="packInstall">确认导入草稿</button>
+            <a class="btn btn-primary" data-pack-pages hidden :href='queryURL("/admin/pages", "project", project)' t="packOpen">查看页面</a>
+            {{end}}
+        </footer>
+    </div>
+</dialog>
+<script :src='assetURL("/static/js/ui/site-theme.js")' defer></script>
+{{end}}

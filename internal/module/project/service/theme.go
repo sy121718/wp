@@ -9,12 +9,14 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
 	projectmodel "go_wp/internal/module/project/model"
 	"go_wp/pkg/builder"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
 )
 
@@ -87,31 +89,38 @@ func (s *Service) CreateTheme(ctx context.Context, req *projectdto.ThemeCreateRe
 	if err != nil {
 		return nil, ErrInvalidThemeSettings
 	}
-	name := strings.TrimSpace(req.Name)
+	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
+		var writeErr error
+		res, writeErr = createThemeTx(tx.Statement.Context, tx, s.model, s.templateCheck, uuid.NewString(), req.ProjectID, req.Name, settings)
+		return writeErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return res, nil
+}
 
-	exists, err := s.model.ExistsByName(ctx, req.ProjectID, name)
+func createThemeTx(ctx context.Context, tx *gorm.DB, model *projectmodel.Model, reader projectcontract.TemplateExistenceTxReader, id, projectID, name string, settings json.RawMessage) (*projectdto.ThemeResp, error) {
+	name = strings.TrimSpace(name)
+	if err := rls.LockProjectContentWrite(ctx, tx, projectID); err != nil {
+		return nil, err
+	}
+	exists, err := model.ThemeNameExistsTx(ctx, tx, projectID, name)
 	if err != nil {
 		return nil, err
 	}
 	if exists {
 		return nil, ErrThemeDuplicateName
 	}
-
-	now := time.Now().UTC()
-	entity := &projectmodel.ThemeEntity{
-		ID: uuid.NewString(), ProjectID: req.ProjectID, Name: name,
-		Settings: settings, CreatedAt: now, UpdatedAt: now,
-	}
-	if err = s.model.TransactionScoped(ctx, entity.ProjectID, func(tx *gorm.DB) error {
-		if err := checkThemeRefsTx(ctx, tx, s.templateCheck, entity.ProjectID, settings); err != nil {
-			return err
-		}
-		return s.model.CreateThemeTx(ctx, tx, entity)
-	}); err != nil {
+	if err := checkThemeRefsTx(ctx, tx, reader, projectID, settings); err != nil {
 		return nil, err
 	}
-	res = toThemeRespPtr(entity)
-	return res, nil
+	now := time.Now().UTC()
+	entity := &projectmodel.ThemeEntity{ID: id, ProjectID: projectID, Name: name, Settings: settings, CreatedAt: now, UpdatedAt: now}
+	if err = model.CreateThemeTx(ctx, tx, entity); err != nil {
+		return nil, err
+	}
+	return toThemeRespPtr(entity), nil
 }
 
 func (s *Service) UpdateTheme(ctx context.Context, req *projectdto.ThemeUpdateReq) (res *projectdto.ThemeResp, err error) {

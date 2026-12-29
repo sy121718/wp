@@ -31,6 +31,8 @@ type SiteService struct {
 	themes              *projectmodel.Model
 	registry            *HostRegistry
 	templateCheck       projectcontract.TemplateExistenceTxReader
+	themePages          projectcontract.ThemePagesWriter
+	themeTemplates      projectcontract.ThemeTemplatesWriter
 	onReload            func(ctx context.Context) error
 	onAppearanceChanged func(ctx context.Context, projectID, siteID string) error
 }
@@ -50,6 +52,8 @@ func NewSiteService(db *gorm.DB, registry *HostRegistry) *SiteService {
 // SiteLinkDeps 是 SiteService 的晚接回调依赖；nil 字段不覆盖既有接线。
 type SiteLinkDeps struct {
 	TemplateExistence   projectcontract.TemplateExistenceTxReader
+	ThemePages          projectcontract.ThemePagesWriter
+	ThemeTemplates      projectcontract.ThemeTemplatesWriter
 	ReloadHook          func(ctx context.Context) error
 	OnAppearanceChanged func(ctx context.Context, projectID, siteID string) error
 }
@@ -64,6 +68,12 @@ func (s *SiteService) Link(d SiteLinkDeps) {
 	}
 	if d.TemplateExistence != nil {
 		s.templateCheck = d.TemplateExistence
+	}
+	if d.ThemePages != nil {
+		s.themePages = d.ThemePages
+	}
+	if d.ThemeTemplates != nil {
+		s.themeTemplates = d.ThemeTemplates
 	}
 	if d.OnAppearanceChanged != nil {
 		s.onAppearanceChanged = d.OnAppearanceChanged

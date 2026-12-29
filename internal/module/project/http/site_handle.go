@@ -49,3 +49,11 @@ func (h *SiteHandle) ApplyAppearance(c *web.Ctx) (any, error) {
 
 	return h.svc.ApplyAppearance(c.Context(), req)
 }
+
+func (h *SiteHandle) InstallTheme(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[projectdto.SiteThemeInstallReq](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.svc.InstallTheme(c.Context(), req)
+}

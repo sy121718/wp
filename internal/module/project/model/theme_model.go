@@ -101,16 +101,19 @@ func (m *Model) DeleteTheme(ctx context.Context, projectID, id string) (rows int
 	return rows, err
 }
 
-func (m *Model) ExistsByName(ctx context.Context, projectID, name string, excludeID ...string) (exists bool, err error) {
-	var count int64
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.Model(&ThemeEntity{}).Where("project_id = ? AND LOWER(name) = LOWER(?)", projectID, name)
-		if len(excludeID) > 0 && strings.TrimSpace(excludeID[0]) != "" {
-			q = q.Where("id <> ?", excludeID[0])
-		}
-		return q.Count(&count).Error
+func (m *Model) ExistsByName(ctx context.Context, projectID, name string, excludeID ...string) (bool, error) {
+	return rls.InProjectScopeTx(ctx, m.db, projectID, func(tx *gorm.DB) (bool, error) {
+		return m.ThemeNameExistsTx(ctx, tx, projectID, name, excludeID...)
 	})
-	if err != nil {
+}
+
+func (m *Model) ThemeNameExistsTx(ctx context.Context, tx *gorm.DB, projectID, name string, excludeID ...string) (bool, error) {
+	var count int64
+	q := tx.WithContext(ctx).Model(&ThemeEntity{}).Where("project_id = ? AND LOWER(name) = LOWER(?)", projectID, name)
+	if len(excludeID) > 0 && strings.TrimSpace(excludeID[0]) != "" {
+		q = q.Where("id <> ?", excludeID[0])
+	}
+	if err := q.Count(&count).Error; err != nil {
 		return false, err
 	}
 	return count > 0, nil

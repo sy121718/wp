@@ -328,6 +328,32 @@
         }
     }
 
+    // 导入文档时由调用方在本机解析，原文件不会自动上传。
+    WBUI.localFileInput = function (accept) {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = accept;
+        return input;
+    };
+
+    // 选图弹窗、整站主题资源共用同一个上传契约、权限与响应校验。
+    async function uploadMedia(file: File, categoryId?: string): Promise<Attachment> {
+        const method: Upload['method'] = 'POST';
+        const fields: Upload['input'] = {file};
+        if (categoryId) fields.category_id = categoryId;
+        const form = new FormData();
+        for (const [key, value] of Object.entries(fields)) form.append(key, value);
+        const token = WBUI.pageToken('input');
+        const response = await fetch(uploadPath, {method, credentials: 'same-origin', redirect: 'error',
+            headers: token ? {'X-CSRF-Token': token} : {}, body: form});
+        const body = await WBUI.writeBase!.readJSON(response);
+        if (!response.ok || !validItem(body.data)) {
+            throw new Error((!response.ok && body.message) || uiWords?.wbUploadFail || '上传失败');
+        }
+        return body.data;
+    }
+    WBUI.uploadMedia = uploadMedia;
+
     function uploadPickedFiles(files: FileList): void {
         if (!modal || !files || !files.length) { return; }
         var btn = modal.querySelector<HTMLButtonElement>('[data-pick-upload]');
@@ -336,46 +362,22 @@
             btn.disabled = true;
             btn.textContent = (uiWords?.uqUploading || '上传中…');
         }
-        var token = WBUI.pageToken('input');
         var list = Array.prototype.slice.call(files) as File[];
         var uploaded: WBMediaItem[] = [];
         var failed = 0;
 
         var chain: Promise<void> = Promise.resolve();
         list.forEach(function (file) {
-            chain = chain.then(function () {
-                const method: Upload['method'] = 'POST';
-                const fields: Upload['input'] = {file};
-                if (state.categoryId) fields.category_id = String(state.categoryId);
-                var form = new FormData();
-                for (const [key, value] of Object.entries(fields)) form.append(key, value);
-                var headers: Record<string, string> = {};
-                if (token) { headers['X-CSRF-Token'] = token; }
-                return fetch(uploadPath, {
-                    method, redirect: 'error',
-                    credentials: 'same-origin',
-                    headers: headers,
-                    body: form
-                })
-                    .then(function (r) {
-                        return WBUI.writeBase!.readJSON(r).then(function (body) {
-                            if (!r.ok || !validItem(body.data)) {
-                                failed += 1;
-                                var msg = (!r.ok && body.message) || (uiWords?.wbUploadFail || '上传失败');
-                                if (typeof WBUI.toast === 'function') {
-                                    WBUI.toast(file.name + '：' + msg, { type: 'error' });
-                                }
-                                return;
-                            }
-                            uploaded.push(body.data);
-                        });
-                    })
-                    .catch(function () {
-                        failed += 1;
-                        if (typeof WBUI.toast === 'function') {
-                            WBUI.toast((uiWords?.medUploadNet || '{name}：网络错误，上传失败').replace('{name}', () => String(file.name)), { type: 'error' });
-                        }
-                    });
+            chain = chain.then(async function () {
+                try {
+                    uploaded.push(await uploadMedia(file, state.categoryId ? String(state.categoryId) : undefined));
+                } catch (error) {
+                    failed += 1;
+                    const message = error instanceof Error && !(error instanceof TypeError) ?
+                        file.name + '：' + error.message :
+                        (uiWords?.medUploadNet || '{name}：网络错误，上传失败').replace('{name}', () => file.name);
+                    if (typeof WBUI.toast === 'function') WBUI.toast(message, { type: 'error' });
+                }
             });
         });
 

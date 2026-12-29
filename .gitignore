@@ -269,6 +269,8 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/site-orders.js.gz
 /internal/templates/static/js/ui/site-recent.js
 /internal/templates/static/js/ui/site-saved.js
+/internal/templates/static/js/ui/site-theme.js
+/internal/templates/static/js/ui/site-theme.js.gz
 /internal/templates/static/js/ui/site-user.js
 /internal/templates/static/js/ui/site-user.js.gz
 /internal/templates/static/js/ui/system-appearance.js

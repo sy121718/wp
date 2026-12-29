@@ -115,3 +115,9 @@ type PageTranslationsQueryReq struct {
 type TranslationMissQueryReq struct {
 	Project string `form:"project"`
 }
+
+// SiteDraftsReq 明确要求单个站点，不能回退到工程全部页面。
+type SiteDraftsReq struct {
+	ProjectID string `form:"projectId" binding:"required,uuid"`
+	SiteID    string `form:"siteId" binding:"required,uuid"`
+}

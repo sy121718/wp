@@ -2,6 +2,7 @@
 {* 主题库按工程维护，站点应用时取得一份独立副本。 *}
 {{extends "../layout.html"}}
 {{import "../partials/project_filter.html"}}
+{{import "../partials/site_theme.html"}}
 {{block pageTitle()}}{{ t("themeHeading", "主题管理") }}{{end}}
 {{block body()}}
 
@@ -10,6 +11,7 @@
 {{canListSites := canAccess("/admin/sites", "GET")}}
 {{canDelete := canAccess("/api/theme/delete", "POST")}}
 {{hasActions := canListSites || canDelete}}
+{{canInstall := canCreate && len(.Sites ?? nil) > 0}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
     {* 页头恒渲染（含「还没有工程」时）——「没有工程」是主区的一种状态，不是另一张页面：
@@ -26,6 +28,7 @@
                原生表单自带 csrf_token 隐藏域。 *}
             {* 新建入口只在有工程时给：主题必须挂在工程下，抽屉表单的 projectId 取的是当前选中工程，
                 无工程时会提交一个空归属；那种情况下空态里的「去页面管理」才是正确的下一步。 *}
+            <button x-if="canInstall" type="button" class="btn" data-pack-open t="packImport">导入整站主题</button>
             <button x-if="len(.Projects) > 0 && canCreate" type="button" class="btn btn-primary" data-drawer-open="#tpl-theme-create" t:data-drawer-title="themeCreate|新建主题">＋ {{ t("themeCreate", "新建主题") }}</button>
         </div>
     </header>
@@ -112,4 +115,5 @@
     </template>
     {{end}}{{end}}
 </div>
+{{if canInstall}}{{yield siteThemeDialog(project=selectedProject, sites=.Sites)}}{{end}}
 {{end}}

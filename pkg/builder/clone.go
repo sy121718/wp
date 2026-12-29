@@ -47,7 +47,7 @@ func cloneEditorMetadata(source *EditorMetadata) *EditorMetadata {
 	if source == nil {
 		return nil
 	}
-	result := &EditorMetadata{Guides: make(map[string][]EditorGuide, len(source.Guides))}
+	result := &EditorMetadata{SourceThemeID: source.SourceThemeID, ThemeTemplateIDs: append([]string(nil), source.ThemeTemplateIDs...), Guides: make(map[string][]EditorGuide, len(source.Guides))}
 	for device, guides := range source.Guides {
 		result.Guides[device] = append([]EditorGuide(nil), guides...)
 	}

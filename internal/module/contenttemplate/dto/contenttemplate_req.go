@@ -129,3 +129,8 @@ type ContentTemplateAssignQueryReq struct {
 	ProjectID string `form:"projectId"`
 	RecordID  string `form:"recordId"`
 }
+
+type ThemeDraftsReq struct {
+	ProjectID string   `form:"projectId" binding:"required,uuid"`
+	IDs       []string `form:"ids" binding:"required,min=1,max=80,dive,uuid"`
+}

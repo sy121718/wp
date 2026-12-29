@@ -614,6 +614,9 @@ interface WBUIRuntime {
     iconsReady?(): boolean;
     /** 图标库加载状态（只读 getter）。 */
     readonly iconsState?: number;
+    /** 本地文件只读选择与独立入库均由媒体控件提供。 */
+    localFileInput?: (accept: string) => HTMLInputElement;
+    uploadMedia?: (file: File, categoryId?: string) => Promise<WBMediaItem>;
     /** 打开媒体选择器（单选）。 */
     openMediaPicker?: (onPick: WBMediaPickHandler, opts?: WBMediaPickerOptions) => void;
     /** 打开媒体选择器（多选）。 */

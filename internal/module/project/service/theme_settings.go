@@ -13,7 +13,7 @@ import (
 )
 
 // ThemeManagement 列表与发布共用默认颜色，按实际生效的槽位统计绑定。
-func ThemeManagement(ctx context.Context, projects ThemeCatalog, requested string) (*projectdto.ThemeManagePageResp, error) {
+func ThemeManagement(ctx context.Context, projects ThemeCatalog, requested string, sites *SiteService) (*projectdto.ThemeManagePageResp, error) {
 	scope, err := siteProject(ctx, projects, requested)
 	if err != nil {
 		return nil, err
@@ -21,6 +21,12 @@ func ThemeManagement(ctx context.Context, projects ThemeCatalog, requested strin
 	page := &projectdto.ThemeManagePageResp{Projects: scope.Projects, SelectedProjectID: scope.SelectedProjectID}
 	if page.SelectedProjectID == "" {
 		return page, nil
+	}
+	if sites != nil {
+		page.Sites, err = sites.ListSites(ctx, page.SelectedProjectID)
+		if err != nil {
+			return nil, err
+		}
 	}
 	themes, err := projects.ListThemes(ctx, page.SelectedProjectID)
 	if err != nil {

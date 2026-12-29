@@ -4,6 +4,10 @@
 
 {{if .SiteID != ""}}
 <section class="wb-page-theme" data-page-theme>
+    <div class="wb-page-presets">
+        <button x-if='canAccess("/api/page/list", "GET") && canAccess("/api/page/detail", "GET")' type="button" class="wb-btn wb-btn-primary" data-pack-open t="packExport">存为整站主题</button>
+        <a x-if='canAccess("/api/theme/create", "POST") && canAccess("/api/page/create", "POST") && canAccess("/api/contenttemplate/create", "POST") && canAccess("/api/theme/list", "GET") && canAccess("/api/page/list", "GET")' class="wb-btn wb-btn-secondary" :href='safeURL(queryURL("/admin/themes", "project", .ProjectID) + "#site-theme")' target="_blank" rel="noopener" t="packImport">导入整站主题</a>
+    </div>
     <div class="wb-palette-group" t="thmPageLook">页面配色</div>
     <p class="wb-field-hint" t="wbPaletteHelp">留空的颜色跟随本站外观。修改随页面草稿保存，不影响其他页面。</p>
     <div class="wb-page-presets">

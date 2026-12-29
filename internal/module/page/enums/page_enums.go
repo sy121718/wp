@@ -25,6 +25,7 @@ const (
 	ErrProjectRequired      = "ErrProjRequired"
 	ErrInvalidKind          = "ErrInvalidKind"
 	ErrInvalidDocument      = "ErrBadDocument"
+	ErrThemeProtected       = "ErrPackPassword"
 	ErrInvalidPath          = "ErrInvalidPath"
 	ErrDraftVersionConflict = "ErrDraftClash"
 	ErrPathOccupied         = "ErrPathOccupied"
@@ -136,7 +137,7 @@ func ValidatePageContentContract(kind, targetType string, targetID *string) bool
 func StatusOf(key string) int {
 	switch key {
 	case BulkPageMissingID, PageFormProjectNameRequired, PageFormPathRequired, ErrInvalidParam, ErrInvalidKind, ErrInvalidDocument, ErrInvalidPath,
-		ErrProjectRequired, ErrInvalidSlot, ErrRedirectLoop, ErrRedirectTargetMiss,
+		ErrProjectRequired, ErrThemeProtected, ErrInvalidSlot, ErrRedirectLoop, ErrRedirectTargetMiss,
 		ErrBlueprintInvalid:
 		return 400
 	case ErrPageNotFound, ErrProjectNotFound, ErrRollbackTargetMiss,

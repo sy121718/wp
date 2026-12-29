@@ -68,6 +68,7 @@ func setupContentTemplatePages(adminPages *web.Router,
 		mw.PageAuthz("/admin/my/content-templates"),
 		pageHandle.MyContentTemplatesPage).Name("admin.contenttemplate.myContentTemplates")
 
+	adminPages.JSON().GET("/content-templates/theme-drafts", web.NoStore, mw.PageAuthz("/api/contenttemplate/get"), pageHandle.ThemeDrafts).Name("admin.contenttemplate.themeDrafts")
 	adminPages.GET("/content-templates/new",
 		mw.PageAuthzAs("/api/contenttemplate/create", http.MethodPost),
 		pageHandle.ContentTemplateNewPage).Name("admin.contenttemplate.contentTemplatesNew")

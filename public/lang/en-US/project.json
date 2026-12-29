@@ -923,6 +923,206 @@
       "category": "ui"
     },
     {
+      "key": "packBound",
+      "value": "{path} contains an unmigrated content reference, a shared block or a protected field. Convert it to standalone content first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packCatalogErr",
+      "value": "Pages and theme imported. Check the product list to confirm whether products were imported. {error}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packChoose",
+      "value": "Select a site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packConflict",
+      "value": "A theme name or path is already in use. Rename the theme or choose an empty site. Conflicting item: {item}.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packDenied",
+      "value": "This package requires permission to upload media or create products, attributes and variants.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packDone",
+      "value": "Theme and drafts created. Review content, links and dynamic template assignments before publishing.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packDownload",
+      "value": "Download site JSON",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packError",
+      "value": "Unable to confirm completion. Check your connection and existing records before trying again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packExamples",
+      "value": "Include sample product drafts and variants imported from theme packages on this site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packExport",
+      "value": "Save site as theme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packFile",
+      "value": "Site theme file",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packImport",
+      "value": "Import site theme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packInstall",
+      "value": "Import as drafts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packInvalid",
+      "value": "Invalid site theme file or missing pages, templates or media. Check the file and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packList",
+      "value": "Pages and templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packMedia",
+      "value": "Processing media {index} of {total}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packMissing",
+      "value": "Unable to load {url}. Check the media file and its permissions.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packNewOnly",
+      "value": "Choose a trusted site theme JSON file. Import creates a new theme, templates and drafts without changing site appearance or publishing. Media uploads separately. Product drafts are imported after the pages.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packOpen",
+      "value": "View pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packProducts",
+      "value": "Importing product drafts and variants…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packReading",
+      "value": "Reading pages and media…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packSaving",
+      "value": "Creating theme, templates and page drafts…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packScope",
+      "value": "Save this canvas, saved drafts of all other pages on this site, referenced templates and local media. External URLs are preserved. Business products, translations and publication history are excluded.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packSite",
+      "value": "Target site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
+      "key": "packSummary",
+      "value": "{pages} pages · {templates} templates · {media} assets · {products} products · {variants} variants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/site_theme.html"
+    },
+    {
       "key": "projCreated",
       "value": "Project created.",
       "scope": "enum",

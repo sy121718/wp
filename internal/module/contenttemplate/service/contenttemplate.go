@@ -19,6 +19,7 @@ import (
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
@@ -33,6 +34,19 @@ func (s *Service) Create(ctx context.Context, req *contenttemplatedto.CreateReq)
 	if err != nil {
 		return nil, err
 	}
+	e, err := s.prepareTemplate(projectID, uuid.NewString(), req)
+	if err != nil {
+		return nil, err
+	}
+	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		return s.createTemplateTx(ctx, tx, e)
+	}); err != nil {
+		return nil, err
+	}
+	return toResp(e), nil
+}
+
+func (s *Service) prepareTemplate(projectID, id string, req *contenttemplatedto.CreateReq) (*contenttemplatemodel.TemplateEntity, error) {
 	draftDoc := req.DraftDocument
 	if len(draftDoc) == 0 && !req.FromFields {
 		draftDoc = json.RawMessage(defaultTemplateDocument(req.EntityType, req.TemplateRole))
@@ -73,7 +87,7 @@ func (s *Service) Create(ctx context.Context, req *contenttemplatedto.CreateReq)
 		}
 	}
 	e := &contenttemplatemodel.TemplateEntity{
-		ID: uuid.NewString(), ProjectID: projectID, Name: req.Name, EntityType: req.EntityType,
+		ID: id, ProjectID: projectID, Name: req.Name, EntityType: req.EntityType,
 		TemplateRole:  role,
 		Conditions:    condRaw,
 		Priority:      req.Priority,
@@ -82,19 +96,37 @@ func (s *Service) Create(ctx context.Context, req *contenttemplatedto.CreateReq)
 
 	verID := uuid.NewString()
 	e.CurrentVersionID = &verID
-	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		// 文档里的结构模板绑定与删除共用工程内容写锁，锁内确认模板仍存在。
-		if lerr := s.LockAndCheckTemplateRefsTx(ctx, tx, projectID, doc); lerr != nil {
-			return lerr
-		}
-		return s.m.CreateWithVersionTx(ctx, tx, e, &contenttemplatemodel.VersionEntity{
-			ID: verID, TemplateID: e.ID, Version: 1, Document: doc,
-			SourceHash: hashDocument(doc), CreatedBy: systemCreator, CreatedAt: now,
-		})
-	}); err != nil {
-		return nil, err
+	return e, nil
+}
+
+func (s *Service) createTemplateTx(ctx context.Context, tx *gorm.DB, e *contenttemplatemodel.TemplateEntity) error {
+	// 文档里的结构模板绑定与删除共用工程内容写锁，锁内确认模板仍存在。
+	if err := s.LockAndCheckTemplateRefsTx(ctx, tx, e.ProjectID, e.DraftDocument); err != nil {
+		return err
 	}
-	return toResp(e), nil
+	return s.m.CreateWithVersionTx(ctx, tx, e, &contenttemplatemodel.VersionEntity{
+		ID: *e.CurrentVersionID, TemplateID: e.ID, Version: 1, Document: e.DraftDocument,
+		SourceHash: hashDocument(e.DraftDocument), CreatedBy: systemCreator, CreatedAt: e.CreatedAt,
+	})
+}
+
+// CreateThemeTemplatesTx 只新增云模板及首个版本，不改默认模板和分配策略。上层已在事务中锁定归属站点。
+func (s *Service) CreateThemeTemplatesTx(ctx context.Context, tx *gorm.DB, projectID string, drafts []projectcontract.ThemeTemplateDraft) error {
+	for _, draft := range drafts {
+		if !s.validEntityType(draft.EntityType) || strings.TrimSpace(draft.Name) == "" || len(draft.DraftDocument) == 0 || uuid.Validate(draft.Key) != nil {
+			return contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
+		}
+		e, err := s.prepareTemplate(projectID, draft.Key, &contenttemplatedto.CreateReq{
+			Name: draft.Name, EntityType: draft.EntityType, TemplateRole: draft.TemplateRole, DraftDocument: draft.DraftDocument,
+		})
+		if err != nil {
+			return err
+		}
+		if err = s.createTemplateTx(ctx, tx, e); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) Update(ctx context.Context, req *contenttemplatedto.UpdateReq) (res *contenttemplatedto.TemplateResp, err error) {
@@ -579,4 +611,19 @@ func (s *Service) templateIDsOf(ctx context.Context, projectID string) ([]string
 		}
 	}
 	return out, nil
+}
+
+// ThemeDrafts 仅返回当前工程内点名的模板。模板被删除时拒绝产生不完整的离线包。
+func (s *Service) ThemeDrafts(ctx context.Context, req *contenttemplatedto.ThemeDraftsReq) ([]*contenttemplatedto.TemplateResp, error) {
+	if req == nil || req.ProjectID == "" || len(req.IDs) == 0 {
+		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
+	}
+	rows, err := s.List(ctx, &contenttemplatedto.ListReq{ProjectID: req.ProjectID, IDs: req.IDs})
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) != len(req.IDs) {
+		return nil, contenttemplateenums.Err(contenttemplateenums.ErrNotFound)
+	}
+	return rows, nil
 }

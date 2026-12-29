@@ -72,7 +72,7 @@ func (themeCatalogFixture) ListThemes(_ context.Context, project string) ([]proj
 	}, nil
 }
 func TestThemeManagementUsesPublishedPaletteAndBindingCount(t *testing.T) {
-	page, err := ThemeManagement(t.Context(), themeCatalogFixture{}, "p1")
+	page, err := ThemeManagement(t.Context(), themeCatalogFixture{}, "p1", nil)
 	if err != nil || len(page.Themes) != 2 {
 		t.Fatalf("主题列表读取失败 %+v %v", page, err)
 	}

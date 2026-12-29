@@ -30,7 +30,7 @@ import "embed"
 //go:embed static/js/ui/login.js static/js/ui/mail-canvas.js static/js/ui/order_import.js static/js/ui/order_items_adjust.js static/js/ui/order_lines.js static/js/ui/order_list_prefs.js static/js/ui/order_variant_picker.js static/js/ui/perm-picker.js
 //go:embed static/js/ui/perm-tree.js static/js/ui/product-attribute-values.js static/js/ui/product-category-tree.js static/js/ui/product-display.js static/js/ui/product-edit.js static/js/ui/product-tag-hits.js static/js/ui/product_variant_write.js static/js/ui/purchase_lines.js
 //go:embed static/js/ui/security-waf.js static/js/ui/segment_builder.js static/js/ui/site-business.js static/js/ui/site-chat-widget.js static/js/ui/site-commerce.js static/js/ui/site-gift-payment.js static/js/ui/site-order-tools.js static/js/ui/site-orders.js
-//go:embed static/js/ui/site-recent.js static/js/ui/site-saved.js static/js/ui/site-user.js static/js/ui/system-appearance.js static/js/ui/theme-boot.js static/js/ui/theme-settings.js static/js/ui/transfer_lines.js static/js/ui/translation-slots.js
-//go:embed static/js/ui/write-contracts.json static/js/ui/write-object-providers.json static/js/workbench/editor_bridge.js static/vendor/idiomorph/LICENSE static/vendor/idiomorph/VERSION static/vendor/idiomorph/idiomorph.min.js static/vendor/trix/LICENSE static/vendor/trix/VERSION
-//go:embed static/vendor/trix/trix.css static/vendor/trix/trix.umd.js static/vendor/trix/trix.umd.min.js
+//go:embed static/js/ui/site-recent.js static/js/ui/site-saved.js static/js/ui/site-theme.js static/js/ui/site-user.js static/js/ui/system-appearance.js static/js/ui/theme-boot.js static/js/ui/theme-settings.js static/js/ui/transfer_lines.js
+//go:embed static/js/ui/translation-slots.js static/js/ui/write-contracts.json static/js/ui/write-object-providers.json static/js/workbench/editor_bridge.js static/vendor/idiomorph/LICENSE static/vendor/idiomorph/VERSION static/vendor/idiomorph/idiomorph.min.js static/vendor/trix/LICENSE
+//go:embed static/vendor/trix/VERSION static/vendor/trix/trix.css static/vendor/trix/trix.umd.js static/vendor/trix/trix.umd.min.js
 var staticAssetsFS embed.FS

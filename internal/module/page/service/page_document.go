@@ -22,6 +22,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pagemodel "go_wp/internal/module/page/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/database"
@@ -101,27 +102,56 @@ func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *page
 	if err != nil {
 		return nil, err
 	}
-	now := time.Now().UTC()
-	page.ID, page.CreatedAt, page.UpdatedAt = uuid.NewString(), now, now
-	revision := &pagemodel.RevisionEntity{
-		ID: uuid.NewString(), PageID: page.ID, Version: page.DraftVersion,
-		DraftPath: page.DraftPath, DraftDocument: page.DraftDocument, SourceHash: hash(page.DraftDocument), CreatedAt: now,
-	}
-
+	page.ID = uuid.NewString()
 	if err = s.model.TransactionScoped(ctx, page.ProjectID, func(tx *gorm.DB) error {
-		// 工程内容写锁先于任何实体 / 路径占用：文档新引用的结构模板必须与删除
-		// 共用同一把锁，锁内确认模板仍存在，删除提交后不会再写出悬空引用。
-		if lerr := s.lockAndCheckPageTemplateRefsTx(ctx, tx, page.ProjectID, checkDoc); lerr != nil {
-			return lerr
-		}
-		if cerr := s.model.CreateWithRevisionTx(ctx, tx, page, revision); cerr != nil {
-			return cerr
-		}
-		return s.reservePathTx(ctx, tx, page.ProjectID, page.SiteID, page.DraftPath, page.ID)
+		return s.createPageTx(ctx, tx, page, checkDoc)
 	}); err != nil {
 		return nil, mapPersistenceError(err)
 	}
 	return pageResp(page), nil
+}
+
+func (s *Service) createPageTx(ctx context.Context, tx *gorm.DB, page *pagemodel.PageEntity, checkDoc json.RawMessage) error {
+	now := time.Now().UTC()
+	page.CreatedAt, page.UpdatedAt = now, now
+	revision := &pagemodel.RevisionEntity{
+		ID: uuid.NewString(), PageID: page.ID, Version: page.DraftVersion,
+		DraftPath: page.DraftPath, DraftDocument: page.DraftDocument, SourceHash: hash(page.DraftDocument), CreatedAt: now,
+	}
+	// 工程内容写锁先于实体和路径占用；删除与创建在锁内检查同一批模板。
+	if err := s.lockAndCheckPageTemplateRefsTx(ctx, tx, page.ProjectID, checkDoc); err != nil {
+		return err
+	}
+	if err := s.model.CreateWithRevisionTx(ctx, tx, page, revision); err != nil {
+		return err
+	}
+	return s.reservePathTx(ctx, tx, page.ProjectID, page.SiteID, page.DraftPath, page.ID)
+}
+
+// CreateThemePagesTx 使用调用方已锁定的站点快照。整包只接收独立页面，拒绝未迁移的内容引用。
+func (s *Service) CreateThemePagesTx(ctx context.Context, tx *gorm.DB, projectID, siteID string, appearance json.RawMessage, drafts []projectcontract.ThemePageDraft) error {
+	for _, draft := range drafts {
+		if uuid.Validate(draft.Key) != nil {
+			return ErrInvalidParam
+		}
+		if err := validateKind(draft.Kind, "none", nil); err != nil {
+			return err
+		}
+		path, doc, err := validateDraft(draft.DraftPath, draft.DraftDocument)
+		if err != nil {
+			return err
+		}
+		checkDoc, err := pipeline.MergeAppearanceIntoDocument(doc, appearance)
+		if err != nil {
+			return err
+		}
+		page := &pagemodel.PageEntity{ID: draft.Key, ProjectID: projectID, SiteID: siteID, Kind: draft.Kind,
+			ContentTargetType: "none", DraftPath: path, DraftDocument: doc, DraftVersion: 1, Stale: true}
+		if err = s.createPageTx(ctx, tx, page, checkDoc); err != nil {
+			return mapPersistenceError(err)
+		}
+	}
+	return nil
 }
 
 func (s *Service) initFromBlueprint(ctx context.Context, projectID, blueprintID string) (json.RawMessage, error) {
@@ -952,4 +982,38 @@ func PageListRows(pages []pagedto.PageResp, lang string) []pagedto.PageRowResp {
 		rows[i] = row
 	}
 	return rows
+}
+
+// SiteDrafts 读取单个已授权站点的完整草稿。密码保护的页面不把口令摘要发到导出界面。
+func (s *Service) SiteDrafts(ctx context.Context, req *pagedto.SiteDraftsReq) ([]pagedto.PageResp, error) {
+	if req == nil || req.SiteID == "" {
+		return nil, ErrInvalidParam
+	}
+	if err := s.requireProject(ctx, req.ProjectID); err != nil {
+		return nil, err
+	}
+	site, err := s.draftSite(ctx, req.ProjectID, req.SiteID)
+	if err != nil {
+		return nil, err
+	}
+	entities, err := s.model.SiteDrafts(ctx, req.ProjectID, site.ID)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]pagedto.PageResp, 0, len(entities))
+	for i := range entities {
+		var draft struct {
+			Settings struct {
+				Access *builder.AccessGuardSettings `json:"access"`
+			} `json:"settings"`
+		}
+		if json.Unmarshal(entities[i].DraftDocument, &draft) != nil {
+			return nil, ErrInvalidDocument
+		}
+		if draft.Settings.Access != nil && draft.Settings.Access.PasswordHash != "" {
+			return nil, pageenums.Err(pageenums.ErrThemeProtected)
+		}
+		result = append(result, *pageResp(&entities[i]))
+	}
+	return result, nil
 }

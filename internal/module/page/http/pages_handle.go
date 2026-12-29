@@ -791,3 +791,11 @@ func rebuildFailureFact(stage string, at *utils.JSONTime) (pageMsg, *utils.JSONT
 	key, fallback := pageenums.RebuildStageLabel(stage)
 	return pageMsg{Key: key, Fallback: fallback}, at
 }
+
+func (h *Handle) SiteDrafts(c *web.Ctx) (any, error) {
+	req, err := binding.Query[pagedto.SiteDraftsReq](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.service.SiteDrafts(c.Context(), req)
+}

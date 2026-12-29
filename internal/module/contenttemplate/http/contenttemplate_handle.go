@@ -194,3 +194,11 @@ func (h *Handle) Get(c *web.Ctx) (any, error) {
 	}
 	return h.get(c.Context(), req)
 }
+
+func (h *Handle) ThemeDrafts(c *web.Ctx) (any, error) {
+	req, err := binding.Query[contenttemplatedto.ThemeDraftsReq](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.service.ThemeDrafts(c.Context(), req)
+}

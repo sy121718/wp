@@ -1,7 +1,9 @@
 {* @route GET /workbench *}
 {* 可视化编辑器：组件与检查器共用左栏，画布居中，结构树独立浮动。 *}
 
+{{import "../admin/partials/site_theme.html"}}
 {{isTemplate := .isTemplate ?? false}}
+{{canPack := !isTemplate && !.isBlock && !.instanceMode && (.projectId ?? "") != "" && canAccess("/api/page/list", "GET") && canAccess("/api/page/detail", "GET")}}
 {{returnURL := .returnUrl ?? ""}}
 {{exitURL := returnURL == "" ? "/admin" : returnURL}}
 {{exitText := returnURL == "" ? t("wbExitAdmin", "返回管理后台") : t("wbBackSource", "返回原页面")}}
@@ -75,6 +77,7 @@
                     <button type="button" class="wb-btn wb-btn-ghost" data-wb-view="history"><span data-wb-icon="rotate-ccw" aria-hidden="true">{{ icon("rotate-ccw") }}</span>{{t("wbNavHistory", "修订历史")}}</button>
                     <button type="button" class="wb-btn wb-btn-ghost" data-wb-view="diagnostics" id="wb-nav-diagnostics"><span data-wb-icon="list-checks" aria-hidden="true">{{ icon("list-checks") }}</span>{{t("wbNavDiag", "检查")}}</button>
                     {* 另存为云模板收进页面菜单，避免顶栏在 1440px 折成两行。 *}
+                    <button x-if="canPack" type="button" class="wb-btn wb-btn-ghost" data-pack-open>{{icon("palette")}}{{t("packExport", "存为整站主题")}}</button>
                     <button type="button" class="wb-btn wb-btn-ghost" id="wb-promote-template"
                             data-promote-endpoint="/api/contenttemplate/create"
                             t:data-promote-msg="wbPromoteDone|已另存为云模板，可在内容模板页继续编辑。"
@@ -426,6 +429,7 @@
         </div>
     </div>
 
+    {{if canPack}}{{yield siteThemeDialog(project=.projectId, exporting=true)}}{{end}}
     {{include "editor_texts.html" .}}
     <script type="application/json" id="wb-bootstrap">{{ .document | jsonScript }}</script>
     <script type="application/json" id="wb-meta">{{ .meta | jsonScript }}</script>
