@@ -53,6 +53,7 @@ func TestArticleCategoryArchiveReadAndWrite(t *testing.T) {
 	}
 	tpl := contenttemplateservice.NewService(db, projects, registry)
 	instances := presentationservice.NewService(db, tpl, registry, projects, nil, pubservice.NewService(db))
+	instances.Link(presentationservice.PresentationLinkDeps{Sites: sites})
 	h := contenthttp.NewHandle(contents, nil, contenthttp.ArticlePagePorts{Projects: projects, Templates: tpl, Sites: sites, PublishInstances: instances})
 	e := web.New(nil)
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
@@ -157,6 +158,13 @@ func TestArticleCategoryArchiveReadAndWrite(t *testing.T) {
 	states, err := instances.ArchiveStates(ctx, project.ID, second.ID, contentcontract.EntityTypeArticleCategory, []string{cat.ID})
 	if err != nil {
 		t.Fatal(err)
+	}
+	artifact, _, err := store.ActiveArtifact(&publish.LocalStore{Root: publish.DefaultArtifactRoot()}, states[cat.ID].ActivePath)
+	if err != nil || artifact == nil {
+		t.Fatalf("读取副站已激活归档失败: %v", err)
+	}
+	if !strings.Contains(string(artifact.Entries["index.html"]), `rel="canonical" href="https://categories.example.org/blog/branch-news"`) {
+		t.Fatal("副站分类归档未使用该站点的主域名")
 	}
 	if err := store.Deactivate(states[cat.ID].ActivePath); err != nil {
 		t.Fatal(err)
