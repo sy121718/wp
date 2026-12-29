@@ -20,7 +20,7 @@
 1. **行为等价优先**：迁入时除包名与 import 路径外不改任何语义；上游 `Runtime.Context()` 仍返回模板点上下文，请求级 Go `context.Context` 在 `T54-A2` 用独立命名补充。
 2. **上游测试原样保留**：`go test ./pkg/view/engine/...` 必须全绿，任何上游用例修改都要在提交信息里说明理由。
 3. **后续演化**（`T54-A2`/`A3`）在本目录内进行，并在提交信息中标注与上游基线的差异点；差异只在必要处出现，不做与基准无关的重写。
-4. **依赖方向**：本目录只依赖标准库与 `github.com/CloudyKit/fastprinter`（上游 `eval.go` 使用），不依赖 `internal/**` 或 `pkg/view/jet`。
+4. **依赖方向**：本目录使用标准库、`github.com/CloudyKit/fastprinter` 和用于本地缓存适配的 `pkg/cache`，不依赖 `internal/**` 或 `pkg/view/jet`。
 
 ## 与上游 v6.3.3 的差异（T54-A2）
 
@@ -28,13 +28,15 @@
 |---|---|
 | `Template.ExecuteContext(ctx, w, vars, data)` / `Runtime.RequestContext()` | 请求级 Go `context.Context` 独立命名；`Runtime.Context()` 仍是模板点值，二者不混用。`Execute` 委托给 `ExecuteContext(context.Background(), ...)`。 |
 | `*TemplateError{Template, Line, Column, ScopeKeys, Err}` | 解析期与执行期错误都结构化；`Error()` 文本与上游逐字一致（`template: <name>:<line>: <msg>` / `Jet Runtime Error ("<path>":<line>): <msg>`），仅执行期额外填 `ScopeKeys`。`NodeType` 增加 `String()`（上游 `%s` 会打印 `%!s(engine.NodeType=5)`）。 |
-| `iter.Seq` / `iter.Seq2` 可 range | 见 `ranger_seq.go`：在 `getRanger` 阶段一次性收集成键值表（不用 goroutine 桥接，避免 panic 路径泄漏）；无限序列不支持。 |
+| 集合与请求取消 | [内置遍历](ranger.go)在本次调用内使用切片、数组、Map 或通道，不把输入放回对象池。渲染入口、循环和阻塞通道接收支持取消。第三方函数、Writer 及未交回控制权的生产者仍须主动响应取消。 |
+| `iter.Seq` / `iter.Seq2` | [序列遍历](ranger_seq.go)在同一调用栈逐项执行模板，返回、异常或取消时向生产者返回 false，生产者需遵守迭代协议。 |
+| 默认模板缓存 | 每个 Set 按首次加入顺序最多保留 2,048 个模板名。命中不更新顺序，淘汰后通过 Loader 重新解析。外部仍持有的模板及其引用可继续使用。自定义 `WithCache` 不受默认上限影响。 |
 | `dump` 只在开发模式可见 | Release 语义下解析 `dump` 报 `identifier "dump" is only available in development mode`，避免打印作用域/内部路径；`dump_test.go` 因此改用 `InDevelopmentMode()` 自建 Set。 |
 | `LocalCacheAdapter` | `NewLocalCacheAdapter(*cache.LocalCache[string,*Template])`，可接进 `WithCache`，共享容量/TTL/统计。 |
 | `Diagnose(err)` / `SourceSnippet(path, line)` / `DevelopmentMode()` | 结构化诊断（模板、行、可见变量、前后 5 行源码）；只有开发模式填充 `Snippet`。HTML 渲染归前端层，引擎不拼 HTML。 |
 | `(value, error)` 双返回值传播（T62-H） | `evalPipeCallExpression` 在第二个返回值为非 nil error 时让表达式失败，由 `node.error` 转成模板错误；上游 v6.3.3 只取第一个返回值、静默丢弃 error。模板全局 `route()` 的反查失败即依赖这条路径。 |
 | 缺键安全的 `??` 空值合并 | `NodeCoalesceExpr` 对未定义标识符、`nil` 链及 `map` 缺键安全回落到右侧操作数（保留 `""`、`0`、`false` 非空语义，且强类型 `struct` 字段拼写错误仍报错）。 |
-| 块级插槽捕获与选项归一化内置函数 | `slotOpen` / `slotClose` 通过栈式 `Writer` 捕获块级 HTML 进 `pendingSlots`（内部动态插值仍自动经 `escapee` HTML 转义）；`filterOpts` / `optMatch` 统一归一化字符串/数值/结构体选项切片并比对选中态。 |
+| 块级插槽捕获与选项归一化内置函数 | `slotOpen` / `slotClose` 通过独立的链式捕获帧与 `strings.Builder` 捕获块级 HTML 至 `pendingSlots`，写出时优先直接写字符串并报告短写（内部动态插值仍自动经 `escapee` HTML 转义）；`filterOpts` / `optMatch` 统一归一化字符串/数值/结构体选项切片并比对选中态。 |
 | `ExpandSugar` 编译期标签与属性语法糖 | `Set.parse` 在词法分析前执行 1:1 保行号展开：支持原生元素上的组件指令、通用注册表的独立组件标签与 `<template x-slot="...">` 块插槽（自动按需注入 `/admin/partials/*.html` 的 `import`）、`:attr="expr"`（URL 属性自动包 `safeURL`、布尔属性条件输出）、`t="key"` / `t:attr="key|兜底"` 原生取词糖与 `x-if="cond"` 条件指令。 |
 | `io/ioutil` 与 `interface{}` | 非测试文件改用 `io` 与 `any`；上游测试文件保持原样（除 `dump_test.go` 的 dev 模式适配）。 |
 | 渲染缓冲池化（上游之外） | 收益在 `pkg/view/jet`：`BenchmarkJetInstanceRender` 4836→2755 ns/op、1837→1598 B/op、22→19 allocs/op（不同批次 5000 次 A/B：2929→2766 ns/op，分配数一致改善 3 次）。 |

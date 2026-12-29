@@ -75,3 +75,25 @@ bash scripts/check-workbench.sh
 - [backup.sh](backup.sh) 保存 PostgreSQL 自定义格式备份、行数快照、清单和校验和。核对实际数据库、ARTIFACT_ROOT、STORAGE_DIR 和 BACKUP_DIR。站点产物使用 `tar -czf` 保留符号链接本身。检查站点及媒体归档确实存在，查看日志与 manifest.env 的 schema_head。
 - [restore.sh](restore.sh) 用 `--drill <备份目录>` 在临时库演练恢复并逐表核对行数。实际恢复须另核目标，`--to <新库> <备份目录>` 用于已建数据库，`--site <备份目录>` 恢复站点和媒体。核对激活链接、可访问性、代码版本和结构水位。
 - [index-usage-report.sh](index-usage-report.sh) 的 `--save <名字>` 保存基线，`--diff <名字>` 对比增量。选择完整业务周期，再核对约束、执行计划与替代索引。换库、服务重启、统计重置及旧七列快照须重新采样。单独重置索引统计也要重采，计数回升后仅凭差值无法识别。单次零扫描不足以决定删除。
+
+## 画布与 Jet 性能回归
+
+Linux 下在仓库根运行 [Jet 内存压力测试](jet-memory.sh)，第二个参数可指定新建的结果目录。默认目录位于系统临时目录，记录 Go 版本、源码摘要、每个阶段的 CSV 和运行日志。CI 的普通测试任务另跑一次 full。
+
+| 命令 | 负载 |
+| --- | --- |
+| `bash scripts/jet-memory.sh smoke` | 缩小样本，检查脚本和环境 |
+| `bash scripts/jet-memory.sh full` | 6 并发、4 轮，共 428,640 次 |
+| `bash scripts/jet-memory.sh high` | 24 并发、3 轮，共 1,388,320 次 |
+| `bash scripts/jet-memory.sh race` | 缩小样本并启用竞态检查 |
+| `bash scripts/jet-memory.sh profile` | full 加堆剖析，保留测试程序、pprof 文件和相对预热的分配与持有量 |
+
+[压力用例](../pkg/view/engine/memory_stress_test.go)覆盖转义、结构体、映射、插槽、函数、故障恢复、串并行混合以及连续长跑。逐次核对输出与请求标记。相同工作集双次 GC 后堆比预热增长超过 8 MiB 或多出两个以上协程时失败。固定工作量下比较累计分配和 GC 次数，常驻内存还受 Go 运行时和系统回收策略影响。可用 `JETMEM_WORKERS`、`JETMEM_ROUNDS`、`JETMEM_SCALE` 和 `JETMEM_SAMPLE_MS` 修改并发、轮次、负载百分比及采样间隔。
+
+构建前端后，运行[访客页面测试](../internal/routers/visitor_profile_test.go)。常规测试检查样页内容、体积、编码及 304。基准的 publish 为未启用节点缓存，warmPublish 为可复用的预热静态子树。计时包含文档解析、组件编译与组装，不含数据库、发布切换和 Lighthouse。访客基准使用临时目录与本机 HTTP 请求，不能用于推算公网 LCP。
+
+```bash
+go run ./cmd/assetbuild
+go test -count=1 -v ./internal/routers -run '^Test(CanvasFootprint|PublishedPageShapes|VisitorProfile)$'
+GOMAXPROCS=3 go test ./internal/routers -run '^$' -bench '^Benchmark(CanvasProfile|VisitorProfile)$' -benchmem -benchtime=650ms -count=3
+```
