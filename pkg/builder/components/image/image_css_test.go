@@ -120,7 +120,9 @@ func TestImageCSSHoverPair(t *testing.T) {
 	compileCSS("t", &Props{Hover: Hover{Scale: "1.05", RestoreColor: true, Duration: "200ms"}}, &b)
 	out := b.String()
 	for _, want := range []string{
-		"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",
+		"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",
+		"transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",
+		".sky-c-t:hover .sky-image-media {",
 		"@media (hover: hover)",
 		"transform: scale(1.05)",
 		"filter: none",
@@ -134,6 +136,20 @@ func TestImageCSSHoverPair(t *testing.T) {
 	compileCSS("t", &Props{}, &none)
 	if strings.Contains(none.String(), "transition") || strings.Contains(none.String(), "hover: hover") {
 		t.Errorf("未配置悬浮却产出了过渡或 hover 规则:\n%s", none.String())
+	}
+}
+
+func TestImageCSSClipsOnlyTransformedMedia(t *testing.T) {
+	for _, effect := range []string{"img-zoom", "img-zoom-out", "img-rotate", "img-flip", "", "img-gray", "lift"} {
+		p := &Props{ClickAction: "lightbox", Caption: "图注"}
+		p.Advanced.Interaction.HoverEffect = effect
+		out := cssOf(t, p)
+		want := effect == "img-zoom" || effect == "img-zoom-out" || effect == "img-rotate" || effect == "img-flip"
+		for _, rule := range []string{".sky-c-t .sky-image-frame {", "overflow: clip", ".sky-c-t dialog.sky-lightbox img {", ".sky-c-t .sky-image-frame .sky-image-media {"} {
+			if strings.Contains(out, rule) != want {
+				t.Errorf("效果 %q 的裁切规则 %q 应存在=%t", effect, rule, want)
+			}
+		}
 	}
 }
 

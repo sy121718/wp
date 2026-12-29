@@ -8,6 +8,7 @@
 {{- else if .V.IsLink -}}
     <a :href=".V.Link"{{ if .V.TargetBlank }} target="_blank"{{ end }}{{ if .V.RelNofollow }} rel="nofollow"{{ end }}>
 {{- end }}
+{{- if .V.MediaFrame -}}<span class="sky-image-frame">{{- end -}}
 {{- block imageSources(lightbox=false) }}
     {{- if .V.HasPicture -}}
         <picture class="sky-pic">
@@ -31,6 +32,7 @@
 {{- if .V.HasPicture || .V.WebPURL -}}
     </picture>
 {{- end }}
+{{- if .V.MediaFrame -}}</span>{{- end -}}
 {{- if .V.IsLightbox -}}
     </a><dialog id="sky-lb-{{ .NodeID }}" class="sky-lightbox" t:aria-label="skyLbPreview|图片预览"><a href="#" class="sky-lightbox-close" data-sky-lightbox-close aria-label="{{ .V.CloseLabel }}">
     {{- if .V.CloseIcon -}}

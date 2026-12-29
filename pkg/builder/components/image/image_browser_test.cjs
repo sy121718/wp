@@ -18,13 +18,52 @@ test('真实 image 编译产物三端 Chromium 回归', async (t) => {
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#19395a"/><circle cx="300" cy="200" r="130" fill="#f9b054"/><text x="200" y="210" font-size="40">IMAGE</text></svg>';
   const server = http.createServer((req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.end(fs.readFileSync(path.join(output, req.url === '/sizes' ? 'sizes.html' : req.url.startsWith('/none') ? 'none.html' : 'link.html')));
+    res.end(fs.readFileSync(path.join(output, req.url === '/motion' ? 'motion.html' : req.url === '/sizes' ? 'sizes.html' : req.url.startsWith('/none') ? 'none.html' : 'link.html')));
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
   const origin = 'http://127.0.0.1:' + server.address().port;
-  const browser = await puppeteer.launch({ executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--disable-gpu'] });
+  const browser = await puppeteer.launch({ executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome', headless: process.env.GOWP_IMAGE_DISPLAY !== '1', args: ['--no-sandbox', '--disable-gpu'] });
   t.after(() => browser.close());
+  await t.test('820px 主图缩放不会撑宽页面或缩放灯箱，减少动态效果时还原静态图', async t => {
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    await page.setViewport({ width: 820, height: 820 });
+    await page.setRequestInterception(true);
+    page.on('request', req => req.url().startsWith('https://fixture.test/')
+      ? req.respond({ status: 200, contentType: 'image/svg+xml', body: svg }) : req.continue());
+    await page.mouse.move(20, 790);
+    await page.goto(origin + '/motion');
+    const checkWidth = async () => assert.deepEqual(await page.evaluate(() => [
+      document.documentElement.clientWidth, document.documentElement.scrollWidth,
+    ]), [820, 820]);
+    const waitForScale = (selector, min) => page.waitForFunction((s, ratio) => {
+      const image = document.querySelector(s);
+      return image.getBoundingClientRect().width > image.offsetWidth * ratio;
+    }, { timeout: 3000 }, selector, min);
+    await waitForScale('.sky-c-bare .sky-image-media', 1.08);
+    await checkWidth();
+    const hasHover = await page.evaluate(() => matchMedia('(hover: hover)').matches);
+    if (process.env.GOWP_IMAGE_DISPLAY === '1') assert.equal(hasHover, true);
+    for (const id of ['scaled', 'framed']) {
+      const selector = '.sky-c-' + id + ' .sky-image-media';
+      await page.hover(selector);
+      if (hasHover) await waitForScale(selector, 1.03);
+      else assert.equal(await page.$eval(selector, el => getComputedStyle(el).transform), 'none');
+      await checkWidth();
+    }
+    assert.equal(await page.$eval('figcaption', el => el.offsetHeight > 0 && !el.closest('.sky-image-frame') && el.textContent === '山坡上的陶窑'), true);
+    await page.click('[data-sky-lightbox-open]');
+    await page.waitForSelector('dialog[open]');
+    assert.equal(await page.$eval('dialog img', el => getComputedStyle(el).transform), 'none');
+    await page.keyboard.press('Escape');
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    for (const id of ['bare', 'framed', 'scaled']) {
+      await page.hover('.sky-c-' + id + ' .sky-image-media');
+      assert.equal(await page.$$eval('.sky-image-media', images => images.every(el => getComputedStyle(el).transform === 'none')), true);
+    }
+    await checkWidth();
+  });
   for (const [width, name, height] of [[1440, 'wide', 150], [768, 'square', 300], [375, 'tall', 600]]) {
     await t.test('图片延迟返回时的占位和灯箱选图 ' + width, async t => {
       const page = await browser.newPage();

@@ -38,21 +38,28 @@
   }
 }
 
-/* 悬浮微动的过渡：与下面的 :hover 形态成对出现（要么都有、要么都没有）。 */
-& {
-  @if hover_on
-  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
-  @endif
+/* 只裁切主图，保留图注、链接焦点框和灯箱的独立边界。 */
+@if media_frame
+& > figure, & > figure > a, & > a { border-radius: inherit; }
+& .sky-image-frame {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: clip;
+  border-radius: inherit;
 }
+@endif
 
-/* 悬浮形态：进 hover 桶（构建期包 @media (hover: hover)，触屏不输出）。
-
-   UI-006 判定：**装饰性，不补触屏等价形态**。缩放 / 滤镜只是鼠标下的动效，
-   图片的交互入口是灯箱链接（:target 驱动，触屏照常可用）。 */
-@hover &:hover {
-  transform: {{hover_scale}};
-  filter: {{hover_filter}};
-}
+/* 缩放只作用于主图，滤镜还原仍作用于原先设置滤镜的根元素。 */
+@if hover_scale
+& .sky-image-media { transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out); }
+@hover &:hover .sky-image-media { transform: {{hover_scale}}; }
+@endif
+@if hover_filter
+& { transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out); }
+@hover &:hover { filter: {{hover_filter}}; }
+@endif
 
 /* 三端图容器：<picture> 不参与布局 —— img 仍是唯一的盒子，
    对齐 / 尺寸 / 比例 / object-fit 的既有语义原样成立，也不会多出基线缝隙。
@@ -128,7 +135,7 @@
 @endif
 @if blur_up
 & .sky-image-media {
-  animation: sky-img-unblur 460ms ease-out both;
+  animation: sky-img-unblur 460ms ease-out backwards;
 }
 @keyframes sky-img-unblur {
   from { filter: blur(8px); transform: scale(1.03); opacity: 0.72; }

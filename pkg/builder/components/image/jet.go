@@ -14,7 +14,8 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 
 type View struct {
 	// Src 是桌面图，也是没有 source 命中时的兜底。
-	Src string
+	Src        string
+	MediaFrame bool
 
 	// 平板 / 手机各自的替代图；为空即不输出该 <source>，由 img 兜底。
 	// Srcset 是该端自己的尺寸变体（含裸 URL 兜底），不跨端合并。
@@ -111,15 +112,16 @@ func BuildView(p *Props, class string, content core.ContentResolver, defaults co
 	fp := core.ResolveFetchPriority(p.FetchPriority)
 
 	v := View{
-		Src:       src,
-		Alt:       resolveImageAlt(p, content),
-		Title:     p.Title,
-		Class:     class,
-		IsEager:   attrs.IsEager,
-		Skeleton:  attrs.Skeleton,
-		FetchHigh: fp.High,
-		FetchLow:  fp.Low,
-		Caption:   p.Caption,
+		Src:        src,
+		MediaFrame: p.needsMediaFrame(),
+		Alt:        resolveImageAlt(p, content),
+		Title:      p.Title,
+		Class:      class,
+		IsEager:    attrs.IsEager,
+		Skeleton:   attrs.Skeleton,
+		FetchHigh:  fp.High,
+		FetchLow:   fp.Low,
+		Caption:    p.Caption,
 	}
 
 	// 只有宽度描述符候选才需要 sizes。各端构图可以不同，不能借用其他端的比例。

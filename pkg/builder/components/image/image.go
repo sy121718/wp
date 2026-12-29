@@ -197,6 +197,15 @@ var imageCSS string
 //go:embed assets/enhance.js
 var enhanceJS string
 
+// 变换的裁切范围只包括主图。普通图片保留原来的布局和直接子元素。
+func (p *Props) needsMediaFrame() bool {
+	switch p.Advanced.Interaction.HoverEffect {
+	case "img-zoom", "img-zoom-out", "img-rotate", "img-flip":
+		return true
+	}
+	return p.Hover.Scale != "" || p.BlurUp
+}
+
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 
@@ -224,7 +233,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	default:
 		objectFit = "cover"
 	}
-	hoverOn := p.Hover.Scale != "" || p.Hover.RestoreColor
 	var hoverScale, hoverFilter string
 	if p.Hover.Scale != "" {
 		hoverScale = "scale(" + p.Hover.Scale + ")"
@@ -250,7 +258,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"align_mobile":    alignOf(p.Align.Mobile),
 		"border_radius":   safeVal(p.BorderRadius),
 		"filter":          filterDecls(p.Filters),
-		"hover_on":        core.BoolVar(hoverOn),
+		"media_frame":     core.BoolVar(p.needsMediaFrame()),
 		"hover_scale":     hoverScale,
 		"hover_filter":    hoverFilter,
 		"blur_up":         core.BoolVar(p.BlurUp),
@@ -258,8 +266,14 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"has_figure":      core.BoolVar(strings.TrimSpace(p.Caption) != ""),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, imageCSS, vars); err != nil {
-
 		core.ReportCSSCompileFailure("image", err)
+	}
+	if p.needsMediaFrame() {
+		// 通用图片交互按后代 img 输出在局部层。灯箱不跟随缩略图缩放，减少动态效果时保留原图尺寸。
+		if p.ClickAction == "lightbox" {
+			b.AddLocal(core.BreakpointDesktop, sel+" dialog.sky-lightbox img", []string{"transform: none", "transition: none"})
+		}
+		b.AddLocalReducedMotion(sel+" .sky-image-frame .sky-image-media", []string{"transform: none", "transition: none", "animation: none"})
 	}
 }
 
