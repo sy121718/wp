@@ -40,14 +40,14 @@ func TestImageWebPOnlyOnLargestSafeCandidate(t *testing.T) {
 	}
 	for _, bad := range []string{"", "javascript:bad.webp", "//cdn.test/photo.webp", "https://user@cdn.test/a.webp", "https://cdn.test/a.webp,https://cdn.test/b.webp", "https://cdn.test/l.jpg"} {
 		largest.WebPURL = bad
-		got := probeOf(probe, "https://cdn.test/a.jpg")
+		got := core.ProbeImage(probe, "https://cdn.test/a.jpg")
 		if got.WebPURL != "" || got.Srcset != "https://cdn.test/l.jpg 960w, https://cdn.test/s.jpg 320w" {
 			t.Errorf("不安全或非最大档的 WebP 与重复宽度应被跳过 %+v", got)
 		}
 	}
 	largest.WebPURL = "https://cdn.test/l.webp"
 	largest.OriginalWidth, largest.OriginalHeight = 1280, 720
-	if got := probeOf(probe, "https://cdn.test/a.jpg"); got.WebPURL != "" {
+	if got := core.ProbeImage(probe, "https://cdn.test/a.jpg"); got.WebPURL != "" {
 		t.Fatalf("全尺寸与最大候选尺寸不符 %+v", got)
 	}
 }

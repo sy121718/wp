@@ -424,7 +424,7 @@ func (s *Service) renderHTMLForSite(ctx context.Context, site *projectcontract.S
 		scopedPub = pub
 	}
 	siteOpts, serr := pipeline.SiteCompileOptions(pipeline.SiteCompilePorts{
-		Project: s.project, Navigation: s.navigation, MediaProbe: s.mediaProbe, Translator: s.translator,
+		Project: s.project, Navigation: s.navigation, MediaProbe: s.mediaProbe, MediaBatchProbe: s.mediaBatchProbe, Translator: s.translator,
 		RoutePublished: func(accessPath string) bool {
 			if scopedPub == nil {
 				return false

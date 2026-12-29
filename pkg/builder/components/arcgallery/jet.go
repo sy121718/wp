@@ -73,7 +73,7 @@ func BuildView(nodeID string, p *Props, ctx *core.RenderContext) View {
 			Caption: it.Caption,
 			Loading: "lazy",
 		}
-		if len(v.Items) == 0 && ctx.ClaimCarouselImage() {
+		if len(v.Items) == 0 && ctx.ClaimHeroImage(p.Advanced.HideOn) {
 			iv.Loading = "eager"
 			iv.FetchHigh = true
 		}

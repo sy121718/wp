@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/storage/upload"
 )
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
@@ -100,7 +99,7 @@ func BuildView(p *Props, class string, content core.ContentResolver, defaults co
 	if strings.TrimSpace(raw) == "" {
 		raw = p.Src.Base()
 	}
-	src := safeSrc(raw)
+	src := core.SafeImageSource(raw)
 	if src == "" {
 		if strings.TrimSpace(raw) != "" {
 			return View{}, fmt.Errorf("图片地址必须提供完整 HTTP(S) 地址；本地媒体需配置媒体基址")
@@ -124,11 +123,11 @@ func BuildView(p *Props, class string, content core.ContentResolver, defaults co
 	}
 
 	// 只有宽度描述符候选才需要 sizes。各端构图可以不同，不能借用其他端的比例。
-	main := probeOf(probe, src)
+	main := core.ProbeImage(probe, src)
 	v.Srcset, v.Width, v.Height = main.Srcset, main.Width, main.Height
-	v.TabletSrc, v.MobileSrc = safeSrc(p.Src.Tablet), safeSrc(p.Src.Mobile)
+	v.TabletSrc, v.MobileSrc = core.SafeImageSource(p.Src.Tablet), core.SafeImageSource(p.Src.Mobile)
 	v.HasPicture = v.TabletSrc != "" || v.MobileSrc != ""
-	tablet, mobile := probeOf(probe, v.TabletSrc), probeOf(probe, v.MobileSrc)
+	tablet, mobile := core.ProbeImage(probe, v.TabletSrc), core.ProbeImage(probe, v.MobileSrc)
 	v.TabletSrcset, v.TabletWidth, v.TabletHeight = cmp.Or(tablet.Srcset, v.TabletSrc), tablet.Width, tablet.Height
 	v.MobileSrcset, v.MobileWidth, v.MobileHeight = cmp.Or(mobile.Srcset, v.MobileSrc), mobile.Width, mobile.Height
 	if main.Srcset != "" || tablet.Srcset != "" || mobile.Srcset != "" {
@@ -241,76 +240,7 @@ func sizesFor(p *Props) string {
 		return slot
 	}
 	d, t, m := size(0), size(1), size(2)
-	out := d
-	if t != d {
-		out = "(max-width: 1024px) " + t + ", " + out
-	}
-	if m != t {
-		out = "(max-width: 767px) " + m + ", " + out
-	}
-	return out
-}
-
-// safeSrc 归一媒体地址并拒绝危险协议：手填值不能进 src。
-func safeSrc(raw string) string {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return ""
-	}
-	u := upload.StorageURL(raw)
-	if !core.IsSafeURL(u) {
-		return ""
-	}
-	return u
-}
-
-type probeInfo struct {
-	Srcset  string
-	WebPURL string
-	Width   int
-	Height  int
-}
-
-// 原图尺寸优先。没有完整的原图宽高时，退到同一端最大的完整候选。
-func probeOf(probe func(string) []core.AssetVariant, u string) probeInfo {
-	if probe == nil || u == "" {
-		return probeInfo{}
-	}
-	refs := probe(u)
-	parts := make([]string, 0, len(refs))
-	seen := make(map[int]bool, len(refs))
-	var info probeInfo
-	var largest core.AssetVariant
-	var originalWidth, originalHeight int
-	for _, ref := range refs {
-		if originalWidth == 0 && ref.OriginalWidth > 0 && ref.OriginalHeight > 0 {
-			originalWidth, originalHeight = ref.OriginalWidth, ref.OriginalHeight
-		}
-		if ref.Width <= 0 || seen[ref.Width] {
-			continue
-		}
-		src := safeSrc(ref.URL)
-		if src == "" {
-			continue
-		}
-		seen[ref.Width] = true
-		if ref.Width > largest.Width {
-			largest = ref
-		}
-		if ref.Width > info.Width && ref.Height > 0 {
-			info.Width, info.Height = ref.Width, ref.Height
-		}
-		parts = append(parts, fmt.Sprintf("%s %dw", src, ref.Width))
-	}
-	if originalWidth > 0 {
-		info.Width, info.Height = originalWidth, originalHeight
-	}
-	if largest.Width == info.Width && largest.Height == info.Height &&
-		strings.HasSuffix(largest.WebPURL, ".webp") && core.IsSafeMediaURL(largest.WebPURL) {
-		info.WebPURL = safeSrc(largest.WebPURL)
-	}
-	info.Srcset = strings.Join(parts, ", ")
-	return info
+	return core.ImageSizes(d, t, m)
 }
 
 func resolveImageAlt(p *Props, content core.ContentResolver) string {
@@ -347,12 +277,11 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
 	// 页面首个足够大的首屏图自动 eager + fetchpriority=high（作者显式配置优先）。
-	if ctx != nil && ctx.HeroImageClaimed != nil && !*ctx.HeroImageClaimed && view.Width >= 600 &&
-		strings.TrimSpace(p.Loading) == "" && strings.TrimSpace(p.FetchPriority) == "" {
+	if ctx != nil && ctx.HeroImageClaimed != nil && view.Width >= 600 &&
+		strings.TrimSpace(p.Loading) == "" && strings.TrimSpace(p.FetchPriority) == "" && ctx.ClaimHeroImage(p.Advanced.HideOn) {
 		view.IsEager = true
 		view.FetchHigh = true
 		view.Skeleton = false
-		*ctx.HeroImageClaimed = true
 	}
 
 	core.DeclareViewFeatures(&view, ctx)

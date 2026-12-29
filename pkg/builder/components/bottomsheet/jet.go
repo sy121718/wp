@@ -53,6 +53,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 	}
+	defer ctx.SuppressHeroImages()()
 	children, err := ctx.BuildChildren(node.Children)
 	if err != nil {
 		return nil, err

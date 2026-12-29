@@ -81,6 +81,9 @@ type RenderContext struct {
 
 	AssetProbe func(url string) []AssetVariant
 
+	// AssetBatchProbe 批量读取集合图片，未找到的地址也在本次编译中记忆。
+	AssetBatchProbe func(urls []string) (map[string]ImageCandidates, error)
+
 	Lang string
 
 	// L10n 是发布期冻结的实体译文快照：编译只读 approved 值，草稿不进入渲染。

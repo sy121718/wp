@@ -1,8 +1,20 @@
 package core
 
-// ClaimCarouselImage 由实际渲染首屏图片的轮播调用，和普通大图共用本页的提名。
+// SuppressHeroImages 让隐藏子树和导航面板使用已占用的局部名额。
+// 子渲染上下文会复制指针，不能覆盖整页共享的标志。
+func (ctx *RenderContext) SuppressHeroImages() func() {
+	previous := ctx.HeroImageClaimed
+	claimed := true
+	ctx.HeroImageClaimed = &claimed
+	return func() { ctx.HeroImageClaimed = previous }
+}
+
+// ClaimHeroImage 只有各端均可见的图片可以竞争本页的唯一自动提名。
 // 独立渲染没有页面级状态时保留轮播首图优先。
-func (ctx *RenderContext) ClaimCarouselImage() bool {
+func (ctx *RenderContext) ClaimHeroImage(hidden HideOn) bool {
+	if !hidden.IsEmpty() {
+		return false
+	}
 	if ctx == nil || ctx.HeroImageClaimed == nil {
 		return true
 	}

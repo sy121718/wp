@@ -329,7 +329,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if view.FirstEager {
 		view.FirstEager = len(view.Items) > 0 && view.Items[0].URL != "" &&
 			view.Items[0].Loading == "" && view.Items[0].FetchPriority == "" &&
-			view.Loading == "" && ctx.ClaimCarouselImage()
+			view.Loading == "" && ctx.ClaimHeroImage(p.Advanced.HideOn)
 	}
 	if view.Visible && view.ApplyImageLoading(ctx.ImageDefaults) {
 		core.AddImageSkeletonCSS(ctx.CSS)

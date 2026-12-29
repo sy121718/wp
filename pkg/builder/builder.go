@@ -142,9 +142,10 @@ type compileConfig struct {
 
 	siteLinkResolver func(string) string
 
-	assetProbe func(string) []core.AssetVariant
-	theme      *ThemeSettings
-	ctx        context.Context
+	assetProbe      func(string) []core.AssetVariant
+	assetBatchProbe func([]string) (map[string][]core.AssetVariant, error)
+	theme           *ThemeSettings
+	ctx             context.Context
 
 	alternates []Alternate
 
@@ -279,6 +280,10 @@ func WithNavigationResolver(r core.NavigationResolver) CompileOption {
 
 func WithProjectID(projectID string) CompileOption {
 	return func(c *compileConfig) { c.projectID = projectID }
+}
+
+func WithAssetBatchProbe(fn func([]string) (map[string][]core.AssetVariant, error)) CompileOption {
+	return func(c *compileConfig) { c.assetBatchProbe = fn }
 }
 
 func WithAssetProbe(fn func(string) []core.AssetVariant) CompileOption {
@@ -637,6 +642,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		RevealDefaultEntrance: cfg.theme.RevealDefaultEntranceOf(),
 
 		AssetProbe:       newAssetProbeMemo(cfg.assetProbe),
+		AssetBatchProbe:  newAssetBatchMemo(cfg.assetBatchProbe),
 		Features:         features,
 		CanvasSlotFrames: cfg.canvasSlotFrames,
 		NodeBudget:       core.NewNodeBudget(),

@@ -20,6 +20,9 @@ const (
 type CardView struct {
 	Nodes      []*core.NodeView
 	Image      string
+	Cover      core.ImageCandidates
+	CoverSizes string
+	CoverHigh  bool
 	Alt        string
 	HasImage   bool
 	ShowImage  bool
@@ -241,6 +244,9 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 			}
 		}
 		v.Cards = append(v.Cards, card)
+	}
+	if err := v.prepareCovers(p, ctx); err != nil {
+		return View{}, fmt.Errorf("文章封面候选读取失败: %w", err)
 	}
 	if display == DisplayCarousel && ctx != nil {
 		v.buildCarousel(node, p, ctx)

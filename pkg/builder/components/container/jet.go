@@ -197,6 +197,10 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		cls += " " + core.SectionClass
 	}
 
+	// 仅按当前容器判断；正文中的嵌套页眉不能连带屏蔽兄弟节点。
+	if p.Tag == "header" || p.Tag == "footer" || p.Tag == "nav" || p.Drawer.Enabled || !p.Advanced.HideOn.IsEmpty() {
+		defer ctx.SuppressHeroImages()()
+	}
 	children, err := ctx.BuildChildren(node.Children)
 	if err != nil {
 		return nil, err
@@ -204,10 +208,9 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 
 	view := BuildView(&p)
 	// 子节点中的普通大图或轮播先提名。隐藏端和多套素材不能一并抢占首屏带宽。
-	if topLevel && ctx.FirstContentRoot && !isChrome && view.Tag != "nav" && ctx.HeroImageClaimed != nil && !*ctx.HeroImageClaimed && prominentBackground(&p, view.BgLayers) {
+	if topLevel && ctx.FirstContentRoot && !isChrome && view.Tag != "nav" && ctx.HeroImageClaimed != nil && prominentBackground(&p, view.BgLayers) && ctx.ClaimHeroImage(p.Advanced.HideOn) {
 		view.BgLayers[0].IsEager = true
 		view.BgLayers[0].FetchHigh = true
-		*ctx.HeroImageClaimed = true
 	}
 	if aid := strings.TrimSpace(p.AnchorID); aid != "" && ctx.PrimaryCopy() {
 		view.Attrs = ` id="` + html.EscapeString(aid) + `"` + view.Attrs

@@ -482,7 +482,60 @@ func (s *Service) ProbeImageVariants(ctx context.Context, url string) []mediato.
 		return nil
 	}
 
-	// 原图尺寸取 full 变体记录（与源图同尺寸）；缺 full 记录时退回源文件探测。
+	return imageVariantRefs(att, list, false)
+}
+
+// ProbeImageVariantsBatch 用两次批量查询取得集合图片的已就绪候选。
+// 相对路径、已配置媒体域名和携带版本参数的地址可指向同一附件，返回时仍按调用者的 URL 匹配。
+func (s *Service) ProbeImageVariantsBatch(ctx context.Context, urls []string) (map[string][]mediato.VariantRef, error) {
+	aliases := make(map[string][]string, len(urls))
+	var paths []string
+	for _, raw := range urls {
+		key := localMediaStorageKey(raw)
+		if key == "" {
+			continue
+		}
+		if len(aliases[key]) == 0 {
+			paths = append(paths, key)
+		}
+		aliases[key] = append(aliases[key], raw)
+	}
+	if len(paths) == 0 {
+		return nil, nil
+	}
+	attachments, err := s.am.ListByFilePaths(ctx, paths)
+	if err != nil {
+		return nil, fmt.Errorf("批量查询图片附件: %w", err)
+	}
+	ids := make([]uint64, 0, len(attachments))
+	for _, att := range attachments {
+		ids = append(ids, att.ID)
+	}
+	variants, err := s.vm.ListByAttachmentIDs(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("批量查询图片变体: %w", err)
+	}
+	out := make(map[string][]mediato.VariantRef, len(attachments))
+	for i := range attachments {
+		att := &attachments[i]
+		key := strings.TrimPrefix(att.FilePath, "/")
+		if len(aliases[key]) == 0 {
+			continue
+		}
+		refs := imageVariantRefs(att, variants[att.ID], true)
+		if len(refs) > 0 {
+			for _, raw := range aliases[key] {
+				out[raw] = refs
+			}
+		}
+		// 与单条查询一致，同路径取 ID 最小的启用附件。
+		delete(aliases, key)
+	}
+	return out, nil
+}
+
+func imageVariantRefs(att *mediamodel.AttachmentEntity, list []mediamodel.MediaVariantEntity, onlyRecorded bool) []mediato.VariantRef {
+	// 批量只读已记录的真实尺寸，避免展开集合时对每张原图打开文件。
 	origW, origH := 0, 0
 	for _, v := range list {
 		if v.VariantType == mediamodel.VariantTypeFull && v.Status == mediamodel.VariantStatusReady {
@@ -494,7 +547,7 @@ func (s *Service) ProbeImageVariants(ctx context.Context, url string) []mediato.
 			}
 		}
 	}
-	if origW <= 0 || origH <= 0 {
+	if !onlyRecorded && (origW <= 0 || origH <= 0) {
 		if abs, perr := localObjectPath(att.FilePath); perr == nil {
 			if f, oerr := os.Open(abs); oerr == nil {
 				origW, origH, _ = probeImage(f)
@@ -510,6 +563,9 @@ func (s *Service) ProbeImageVariants(ctx context.Context, url string) []mediato.
 	for i := range list {
 		v := &list[i]
 		if v.Status != mediamodel.VariantStatusReady || strings.TrimSpace(v.FilePath) == "" {
+			continue
+		}
+		if onlyRecorded && (v.Width == nil || v.Height == nil || *v.Width <= 0 || *v.Height <= 0) {
 			continue
 		}
 		var w, h int

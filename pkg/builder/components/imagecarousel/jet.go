@@ -253,7 +253,7 @@ func BuildView(instanceID string, p *Props, ctx *core.RenderContext) View {
 			Blank:      it.LinkTarget == "_blank",
 			Loading:    "lazy",
 		}
-		if i == 0 && strings.TrimSpace(it.URL) != "" && ctx.ClaimCarouselImage() {
+		if i == 0 && strings.TrimSpace(it.URL) != "" && ctx.ClaimHeroImage(p.Advanced.HideOn) {
 			sv.Loading = "eager"
 			sv.FetchHigh = true
 			// 只为页面提名的原比例首图预留空间，隐藏占位复用同一组尺寸。

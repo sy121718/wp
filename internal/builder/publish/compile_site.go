@@ -21,7 +21,8 @@ type SiteCompilePorts struct {
 
 	RoutePublished func(accessPath string) bool
 
-	MediaProbe func(ctx context.Context, url string) []mediacontract.VariantRef
+	MediaProbe      func(ctx context.Context, url string) []mediacontract.VariantRef
+	MediaBatchProbe mediacontract.ImageBatchProbe
 
 	// Translator 是菜单文案与内容数据的内容译文读口（sys_localization 已审译文）。
 	Translator l10n.SourceTranslator
@@ -244,18 +245,33 @@ func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []bui
 		}))
 	}
 	if ports.MediaProbe != nil {
-		probe := ports.MediaProbe
 		opts = append(opts, builder.WithAssetProbe(func(url string) []core.AssetVariant {
-			refs := probe(p.Ctx, url)
-			out := make([]core.AssetVariant, 0, len(refs))
-			for _, r := range refs {
-				out = append(out, core.AssetVariant{
-					URL: r.URL, WebPURL: r.WebPURL, Width: r.Width, Height: r.Height,
-					OriginalWidth: r.OriginalWidth, OriginalHeight: r.OriginalHeight,
-				})
+			return assetVariants(ports.MediaProbe(p.Ctx, url))
+		}))
+	}
+	if ports.MediaBatchProbe != nil {
+		opts = append(opts, builder.WithAssetBatchProbe(func(urls []string) (map[string][]core.AssetVariant, error) {
+			batch, err := ports.MediaBatchProbe(p.Ctx, urls)
+			if err != nil {
+				return nil, err
 			}
-			return out
+			out := make(map[string][]core.AssetVariant, len(batch))
+			for url, refs := range batch {
+				out[url] = assetVariants(refs)
+			}
+			return out, nil
 		}))
 	}
 	return opts, nil
+}
+
+func assetVariants(refs []mediacontract.VariantRef) []core.AssetVariant {
+	out := make([]core.AssetVariant, 0, len(refs))
+	for _, r := range refs {
+		out = append(out, core.AssetVariant{
+			URL: r.URL, WebPURL: r.WebPURL, Width: r.Width, Height: r.Height,
+			OriginalWidth: r.OriginalWidth, OriginalHeight: r.OriginalHeight,
+		})
+	}
+	return out
 }

@@ -23,6 +23,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	}
 
 	view := View{PauseOnHover: p.PauseOnHover}
+	defer ctx.SuppressHeroImages()()
 	for index := range 2 {
 		trackCtx := ctx.RepeatedCopy(node, index)
 		track, err := trackCtx.BuildChildren(node.Children)

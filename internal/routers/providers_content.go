@@ -180,6 +180,7 @@ func (w *moduleWiring) providePresentation() presentationhttp.PresentationDeps {
 			Page:                 w.pageSvc,
 			BuildQueue:           w.builds.Service,
 			MediaProbe:           w.media.Service.ProbeImageVariants,
+			MediaBatchProbe:      w.media.Service.ProbeImageVariantsBatch,
 			CheckoutCountries:    w.sysconfig.Service.Countries,
 			Collections:          w.content.Collections,
 			Products:             w.products.Service,

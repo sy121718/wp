@@ -62,7 +62,8 @@ type Service struct {
 	// translator 是构建期内容译文读口（sys_localization 已审译文），由组合根晚接。
 	translator l10n.SourceTranslator
 
-	mediaProbe func(ctx context.Context, url string) []mediacontract.VariantRef
+	mediaProbe      func(ctx context.Context, url string) []mediacontract.VariantRef
+	mediaBatchProbe mediacontract.ImageBatchProbe
 
 	store       *publish.LocalStore
 	publication *publish.LocalPublicationStore
@@ -170,6 +171,7 @@ type PresentationLinkDeps struct {
 	SiteTemplateBindings contenttemplatecontract.SiteTemplateBindingReader
 	BuildQueue           presentationcontract.BuildQueueEnqueuer
 	MediaProbe           func(ctx context.Context, url string) []mediacontract.VariantRef
+	MediaBatchProbe      mediacontract.ImageBatchProbe
 	Targets              *PublishTargetService
 	Page                 presentationcontract.PublishedFormPages
 	CheckoutCountries    func(ctx context.Context, lang string) []commerceport.CheckoutCountry
@@ -205,6 +207,9 @@ func (s *Service) Link(d PresentationLinkDeps) {
 	}
 	if d.MediaProbe != nil {
 		s.mediaProbe = d.MediaProbe
+	}
+	if d.MediaBatchProbe != nil {
+		s.mediaBatchProbe = d.MediaBatchProbe
 	}
 	if d.Page != nil {
 		s.actionPages = d.Page

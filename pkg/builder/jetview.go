@@ -88,6 +88,9 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 	if node.Hidden && inItemScope(ctx) {
 		return &core.NodeView{Type: node.Type, Template: "_placeholder", NodeID: node.ID}, nil
 	}
+	if node.Hidden || isLayoutSlotNode(node) {
+		defer ctx.SuppressHeroImages()()
+	}
 	variantLinked = len(variants) > 0
 	view, err = buildView(node, topLevel, ctx)
 	if err == nil && ctx.CSS.Err() != nil {
@@ -141,6 +144,8 @@ func panelRenderer(ctx *core.RenderContext, resolve core.BlockResolver, set *jet
 		defer func() { ctx.BlockStack = ctx.BlockStack[:len(ctx.BlockStack)-1] }()
 		restoreEntity := ctx.EnterEntity(l10n.EntityRef{Type: l10n.EntityBlock, ID: id})
 		defer restoreEntity()
+		// 悬浮面板在交互后才显示，不能把其中的商品图当作正文首图。
+		defer ctx.SuppressHeroImages()()
 		var buf bytes.Buffer
 		for _, r := range roots {
 			rv, verr := NodeViewOf(r, false, ctx)

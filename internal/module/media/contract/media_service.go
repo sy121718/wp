@@ -9,6 +9,8 @@ import (
 
 type VariantRef = mediadto.VariantRef
 
+type ImageBatchProbe func(context.Context, []string) (map[string][]VariantRef, error)
+
 type SyncRefsInput struct {
 	RefKind string
 
@@ -61,6 +63,7 @@ type MediaService interface {
 	GenerateVariants(ctx context.Context, attachmentID uint64) ([]mediadto.VariantResp, error)
 
 	ProbeImageVariants(ctx context.Context, url string) []mediadto.VariantRef
+	ProbeImageVariantsBatch(ctx context.Context, urls []string) (map[string][]VariantRef, error)
 
 	BuildDownloadPlan(ctx context.Context, attachmentID uint64, langs ...string) (*mediadto.DownloadPlan, error)
 

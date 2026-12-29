@@ -157,7 +157,7 @@ func BuildView(instanceID string, p *Props, ctx *core.RenderContext) View {
 
 		// 仅图标模式输出 img，数字、纯文字和 CSS 背景不占用提名。
 		c.Loading = "lazy"
-		if i == 0 && c.IsIcon && ctx.ClaimCarouselImage() {
+		if i == 0 && c.IsIcon && ctx.ClaimHeroImage(p.Advanced.HideOn) {
 			c.Loading = "eager"
 			c.FetchHigh = true
 		}

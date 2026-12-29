@@ -138,8 +138,10 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 	}
 
 	var mediaProbe func(context.Context, string) []mediacontract.VariantRef
+	var mediaBatchProbe mediacontract.ImageBatchProbe
 	if s.media != nil {
 		mediaProbe = s.media.ProbeImageVariants
+		mediaBatchProbe = s.media.ProbeImageVariantsBatch
 	}
 	var scopedPub publish.PublicationStore
 	if withPublishScope {
@@ -151,7 +153,7 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 		opts = append(opts, builder.WithContext(commerceport.WithCatalogSite(ctx, site.ID)))
 	}
 	siteOpts, serr := pipeline.SiteCompileOptions(pipeline.SiteCompilePorts{
-		Project: s.project, Navigation: s.navigation, MediaProbe: mediaProbe, Translator: s.translator,
+		Project: s.project, Navigation: s.navigation, MediaProbe: mediaProbe, MediaBatchProbe: mediaBatchProbe, Translator: s.translator,
 
 		RoutePublished: publishScope(withPublishScope, func(accessPath string) bool {
 			if scopedPub == nil {
