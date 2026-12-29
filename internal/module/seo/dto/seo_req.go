@@ -38,6 +38,8 @@ type TrafficBindingsReq struct {
 
 // TrafficQuery 是流量总览与区块的查询串。
 type TrafficQuery struct {
+	Device  string `form:"device" binding:"omitempty,oneof=mobile desktop tablet"`
+	Path    string `form:"path" binding:"omitempty,max=512"`
 	Project string `form:"project" binding:"omitempty,uuid"`
 	SiteID  string `form:"siteId" json:"siteId" binding:"omitempty,uuid"`
 	Days    int    `form:"days" binding:"omitempty,gte=1,lte=90"`

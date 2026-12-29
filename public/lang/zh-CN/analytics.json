@@ -27,6 +27,198 @@
       "remark": "internal/module/analytics/enums/analytics_enums.go: MsgCollectAccepted 此前无 zh-CN / en-US 词条"
     },
     {
+      "key": "cwvAllDevices",
+      "value": "全部设备",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvByDevice",
+      "value": "各设备的访客性能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvClsHelp",
+      "value": "CLS 衡量意外的布局偏移。0.1 以内为良好，超过 0.25 为较差。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvDesktop",
+      "value": "桌面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvEmpty",
+      "value": "暂无访客性能样本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvEmptyHint",
+      "value": "请确认页面已用新版重新发布。支持这些指标的浏览器会在访客切换标签页或离开时上报数据。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvFilter",
+      "value": "筛选页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvGood",
+      "value": "良好",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvImprove",
+      "value": "需改进",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvInpHelp",
+      "value": "INP 衡量交互后到下一次绘制的延迟。200 毫秒以内为良好，超过 500 毫秒为较差。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvLcpHelp",
+      "value": "LCP 衡量最大内容的绘制时间。2,500 毫秒以内为良好，超过 4,000 毫秒为较差。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvMissing",
+      "value": "暂无样本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvMobile",
+      "value": "手机",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvNoPaths",
+      "value": "没有符合筛选条件的页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvNote",
+      "value": "介于两档之间的结果需改进。这里的数据来自本站采样，覆盖范围可能与 Chrome 用户体验报告不同。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvPathHint",
+      "value": "输入部分路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvPathScope",
+      "value": "按页面路径和设备分组，显示采样访问次数最多的 20 组。选择全部站点时，同一路径合并统计。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvPaths",
+      "value": "页面性能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvPoor",
+      "value": "较差",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvSamples",
+      "value": "{n} 个样本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvScope",
+      "value": "本站近 28 天的真实访问，按设备统计第 75 百分位（P75）。每项单独计数，未发生交互的访问不计入 INP。样本少时结果可能波动。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvStandards",
+      "value": "如何判断页面性能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvTablet",
+      "value": "平板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvTitle",
+      "value": "访客性能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/overview.html"
+    },
+    {
       "key": "dfsAuth",
       "value": "认证未通过。请核对 API 登录名和 API 密码，勿填入网页密码或完整认证头。",
       "scope": "admin_ui",

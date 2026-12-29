@@ -1,10 +1,13 @@
 {* @route GET /admin/traffic *}
 {{extends "../layout.html"}}
 {{import "../partials/project_filter.html"}}
+{{import "components/vitals.html"}}
 {{block pageStyles()}}
+{{if .ViewMode != "vitals"}}
 <link rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
 {{end}}
-{{block pageTitle()}}{{t("trfTitle", "流量总览")}}{{end}}
+{{end}}
+{{block pageTitle()}}{{if .ViewMode == "vitals"}}{{t("cwvTitle", "访客性能")}}{{else}}{{t("trfTitle", "流量总览")}}{{end}}{{end}}
 {{block body()}}
 {{sel := .Selected}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
@@ -21,7 +24,11 @@
 <div class="stack">
     <section x-if='sel != ""' x-list-filter>
         <form class="filter-fields" method="get" action="/admin/traffic" data-auto-filter data-filter-scope="project" data-filter-dependent="siteId">
+            {{if viewMode == "vitals"}}
+            <input type="hidden" name="view" value="vitals">
+            {{else}}
             <input type="hidden" name="view" :value="viewMode" data-view-input>
+            {{end}}
             {{if len(.Projects) > 1}}
             {{yield projectFilter(id="traffic-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"))}}
             {{else}}
@@ -31,13 +38,19 @@
                 <option value="" t="siteFilterAll">全部站点</option>
                 <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
             </select>
+            {{if viewMode != "vitals"}}
             <select x-segmented name="days" :value='days == 28 ? "" : days' t:label="trfDays|天数">
                 <option value="7" t="trfDays7">近 7 天</option>
                 <option value="" t="trfDays28">近 28 天</option>
                 <option value="90" t="trfDays90">近 90 天</option>
             </select>
             <a x-filter-reset :href='queryURL("/admin/traffic", "project", sel, "siteId", selectedSiteID, "view", viewMode)' :active="days != 28"></a>
+            <a class="btn" :href='queryURL("/admin/traffic", "project", sel, "siteId", selectedSiteID, "view", "vitals")' t="cwvTitle">访客性能</a>
+            {{else}}
+            <a class="btn" :href='queryURL("/admin/traffic", "project", sel, "siteId", selectedSiteID)' t="trfGoOverview">去流量总览</a>
+            {{end}}
         </form>
+        {{if viewMode != "vitals"}}
         {{if googleBound}}
         <form x-action method="post" action="/admin/traffic/sync" reload>
             <input type="hidden" name="project" :value="sel">
@@ -47,13 +60,16 @@
         {{else}}
         <a x-can class="btn" :href='route("admin.seo.systemGoogle")' t="trfCfgGoogle">配置 Google 数据源</a>
         {{end}}
+        {{end}}
     </section>
 
     <section x-if="len(.Projects) == 0" class="card card-body">
         <div class="empty-state" role="status"><p class="empty-title" t="trfNoProject">还没有站点工程</p><div class="empty-actions"><a x-can class="btn" href="/admin/pages" t="trfGoPages">去页面管理</a></div></div>
     </section>
 
-    {{if sel != ""}}
+    {{if sel != "" && viewMode == "vitals"}}
+    {{yield vitalsReport(report=.Vitals, project=sel, site=selectedSiteID)}}
+    {{else if sel != ""}}
     {* 首屏区块随页面一起渲染（此前使用异步加载和 「…」占位，内容到达后
        把下方列表整体推下 ~300px，实测 CLS 0.1134）。片段接口保留供独立刷新。 *}
     <section x-if=".KPI" class="card card-body">{{include "components/kpis.html" .KPI}}</section>

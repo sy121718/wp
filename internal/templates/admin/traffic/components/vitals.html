@@ -1,0 +1,94 @@
+{{block vitalsMetric(metric, duration)}}
+    {{if metric.Samples > 0}}
+    <span>
+        <strong>{{if duration}}{{fixed(metric.P75, 0)}} ms{{else}}{{metric.P75}}{{end}}</strong>
+        <template x-switch="metric.Rating">
+            <span x-case="good" class="badge badge-success" t="cwvGood">良好</span>
+            <span x-case="needs-improvement" class="badge badge-warn" t="cwvImprove">需改进</span>
+            <span x-case="poor" class="badge badge-danger" t="cwvPoor">较差</span>
+        </template>
+    </span>
+    <small class="form-hint">{{t("cwvSamples", "{n} 个样本", map("n", metric.Samples))}}</small>
+    {{else}}
+    <span class="form-hint" t="cwvMissing">暂无样本</span>
+    {{end}}
+{{end}}
+
+{{block vitalsTable(rows, byPath, label)}}
+<table x-table class="data-table is-stacked with-labels" :aria-label="label">
+    <template x-slot="head">
+        <th x-if="byPath" t="trfColPath">页面路径</th>
+        <th t="trfTabUA">设备分类</th>
+        <th>LCP</th>
+        <th>INP</th>
+        <th>CLS</th>
+    </template>
+    <tr x-for="row in rows">
+        <td x-if="byPath" class="cell-wrap" t:data-label="trfColPath|页面路径"><code>{{row.Path}}</code></td>
+        <td t:data-label="trfTabUA|设备分类">
+            <template x-switch="row.Device">
+                <span x-case="mobile" t="cwvMobile">手机</span>
+                <span x-case="desktop" t="cwvDesktop">桌面</span>
+                <span x-case="tablet" t="cwvTablet">平板</span>
+            </template>
+        </td>
+        <td data-label="LCP">{{yield vitalsMetric(metric=row.LCP, duration=true)}}</td>
+        <td data-label="INP">{{yield vitalsMetric(metric=row.INP, duration=true)}}</td>
+        <td data-label="CLS">{{yield vitalsMetric(metric=row.CLS, duration=false)}}</td>
+    </tr>
+</table>
+{{end}}
+
+{{block vitalsReport(report, project, site)}}
+<section class="card card-body stack">
+    <header class="card-header">
+        <h2 class="card-title">Core Web Vitals</h2>
+        <span class="badge badge-mute">{{report.From}} – {{report.To}} UTC</span>
+    </header>
+    <p class="form-hint" t="cwvScope">本站近 28 天的真实访问，按设备统计第 75 百分位（P75）。每项单独计数，未发生交互的访问不计入 INP。样本少时结果可能波动。</p>
+    {{if len(report.Devices) > 0}}
+        {{yield vitalsTable(rows=report.Devices, byPath=false, label=t("cwvByDevice", "各设备的访客性能"))}}
+    {{else}}
+        <div class="empty-state" role="status">
+            <p class="empty-title" t="cwvEmpty">暂无访客性能样本</p>
+            <p t="cwvEmptyHint">请确认页面已用新版重新发布。支持这些指标的浏览器会在访客切换标签页或离开时上报数据。</p>
+        </div>
+    {{end}}
+    <details>
+        <summary t="cwvStandards">如何判断页面性能</summary>
+        <ul>
+            <li t="cwvLcpHelp">LCP 衡量最大内容的绘制时间。2,500 毫秒以内为良好，超过 4,000 毫秒为较差。</li>
+            <li t="cwvInpHelp">INP 衡量交互后到下一次绘制的延迟。200 毫秒以内为良好，超过 500 毫秒为较差。</li>
+            <li t="cwvClsHelp">CLS 衡量意外的布局偏移。0.1 以内为良好，超过 0.25 为较差。</li>
+        </ul>
+        <p class="form-hint" t="cwvNote">介于两档之间的结果需改进。这里的数据来自本站采样，覆盖范围可能与 Chrome 用户体验报告不同。</p>
+    </details>
+</section>
+{{if len(report.Devices) > 0}}
+<section class="card card-body stack">
+    <header class="card-header">
+        <h2 class="card-title" t="cwvPaths">页面性能</h2>
+    </header>
+    <form class="filter-fields" method="get" action="/admin/traffic">
+        <input type="hidden" name="view" value="vitals">
+        <input type="hidden" name="project" :value="project">
+        <input type="hidden" name="siteId" :value="site">
+        <select x-field filter class="form-select" id="vitals-device" name="device" t:label="trfTabUA|设备分类" :value="report.Device">
+            <option value="" t="cwvAllDevices">全部设备</option>
+            <option value="mobile" t="cwvMobile">手机</option>
+            <option value="desktop" t="cwvDesktop">桌面</option>
+            <option value="tablet" t="cwvTablet">平板</option>
+        </select>
+        <input x-field filter class="form-input" type="search" id="vitals-path" name="path" t:label="trfColPath|页面路径" maxlength="512" :value="report.Path" t:placeholder="cwvPathHint|输入部分路径">
+        <button type="submit" class="btn btn-primary" t="cwvFilter">筛选页面</button>
+        <a x-filter-reset :href='queryURL("/admin/traffic", "view", "vitals", "project", project, "siteId", site)' :active='report.Device != "" || report.Path != ""'></a>
+    </form>
+    {{if len(report.Paths) > 0}}
+        <p class="form-hint" t="cwvPathScope">按页面路径和设备分组，显示采样访问次数最多的 20 组。选择全部站点时，同一路径合并统计。</p>
+        {{yield vitalsTable(rows=report.Paths, byPath=true, label=t("cwvPaths", "页面性能"))}}
+    {{else}}
+        <div class="empty-state" role="status"><p class="empty-title" t="cwvNoPaths">没有符合筛选条件的页面</p></div>
+    {{end}}
+</section>
+{{end}}
+{{end}}

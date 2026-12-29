@@ -82,6 +82,7 @@ type SiteRankRow struct {
 
 // TrafficPageResp 是流量总览页壳及底部细分维度面板的数据。
 type TrafficPageResp struct {
+	Vitals               analyticscontract.VitalsSummary
 	Projects             []ProjectOption
 	Sites                []projectcontract.SiteResp
 	Selected             string

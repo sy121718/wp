@@ -27,6 +27,198 @@
       "remark": "internal/module/analytics/enums/analytics_enums.go: MsgCollectAccepted had no i18n entry in any language"
     },
     {
+      "key": "cwvAllDevices",
+      "value": "All devices",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvByDevice",
+      "value": "Visitor performance by device",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvClsHelp",
+      "value": "CLS measures unexpected layout shifts. Up to 0.1 is good. Over 0.25 is poor.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvDesktop",
+      "value": "Desktop",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvEmpty",
+      "value": "No visitor performance samples yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvEmptyHint",
+      "value": "Republish pages with the latest version. Supported browsers report measurements when visitors switch tabs or leave the page.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvFilter",
+      "value": "Filter pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvGood",
+      "value": "Good",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvImprove",
+      "value": "Needs improvement",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvInpHelp",
+      "value": "INP measures the delay from interaction to the next paint. Up to 200 ms is good. Over 500 ms is poor.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvLcpHelp",
+      "value": "LCP measures how long it takes to display the largest content element. Up to 2,500 ms is good. Over 4,000 ms is poor.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvMissing",
+      "value": "No samples",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvMobile",
+      "value": "Mobile",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvNoPaths",
+      "value": "No pages match these filters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvNote",
+      "value": "Results between the two thresholds need improvement. Coverage of these first-party measurements may differ from the Chrome UX Report.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvPathHint",
+      "value": "Enter part of a path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvPathScope",
+      "value": "The 20 most sampled path and device combinations are shown. Selecting all sites combines identical paths across sites.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvPaths",
+      "value": "Page performance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvPoor",
+      "value": "Poor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvSamples",
+      "value": "Samples · {n}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvScope",
+      "value": "Real visits to this site over the last 28 days, shown at the 75th percentile (P75) for each device type. Each metric has its own sample count. Visits without interaction do not contribute to INP. Small samples can fluctuate.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvStandards",
+      "value": "How to interpret these measurements",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvTablet",
+      "value": "Tablet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/components/vitals.html"
+    },
+    {
+      "key": "cwvTitle",
+      "value": "Visitor performance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "analytics",
+      "remark": "admin/traffic/overview.html"
+    },
+    {
       "key": "dfsAuth",
       "value": "Authentication failed. Use the API login and API password. Avoid website passwords and full authorization headers.",
       "scope": "admin_ui",

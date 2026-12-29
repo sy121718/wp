@@ -7,6 +7,7 @@ import (
 	admindto "go_wp/internal/module/admin/dto"
 	aidto "go_wp/internal/module/ai/dto"
 	aiservice "go_wp/internal/module/ai/service"
+	analyticscontract "go_wp/internal/module/analytics/contract"
 	customerdto "go_wp/internal/module/customer/dto"
 	funnelservice "go_wp/internal/module/funnel/service"
 	fxcontract "go_wp/internal/module/fx/contract"
@@ -139,6 +140,15 @@ func adminOtherAccessCases() map[string]accessCase {
 		"admin/user/customer_activity.html":                         {data: activity},
 		"admin/user/customer_churn.html":                            {data: view.ViewMap(&customerdto.CustomerChurnMonitorView{})},
 		"admin/user/drawers/customer_membership.html":               {data: map[string]any{"Customer": &userdto.CustomerResp{}, "Membership": &membershipcontract.Membership{}}},
+		"admin/traffic/components/vitals.html": {
+			caller: `{{import "/admin/traffic/components/vitals.html"}}{{yield vitalsReport(report=.Report, project="pr1", site="s1")}}`,
+			data:   map[string]any{"Report": analyticscontract.VitalsSummary{Devices: []analyticscontract.VitalsRow{{Device: "mobile", LCP: analyticscontract.VitalsMetric{Samples: 4, P75: 1500, Rating: "good"}}}}},
+			check: func(t *testing.T, out string, allow bool) {
+				if !strings.Contains(out, "1500 ms") || !strings.Contains(out, `name="view" value="vitals"`) {
+					t.Errorf("读取权限样本 %v 未呈现性能值或筛选范围", allow)
+				}
+			},
+		},
 	}
 
 	// 页面可以读，独立的写入、抽屉与跳转入口分别按自己的路由授权。

@@ -2,8 +2,10 @@ package seoservice
 
 import (
 	"context"
+	"errors"
 	"math"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -18,6 +20,7 @@ import (
 )
 
 const (
+	trafficViewVitals    = "vitals"
 	trafficViewTrails    = "trails"
 	trafficViewQueries   = "queries"
 	trafficViewPaths     = "paths"
@@ -28,6 +31,8 @@ const (
 
 func resolveTrafficViewMode(raw string) string {
 	switch strings.TrimSpace(raw) {
+	case trafficViewVitals:
+		return trafficViewVitals
 	case trafficViewTrails:
 		return trafficViewTrails
 	case trafficViewQueries:
@@ -148,9 +153,34 @@ func (s *Service) TrafficPage(ctx context.Context, req *seodto.TrafficQuery) (*s
 		return resp, nil
 	}
 
+	// 性能报告只可查询工程列表内的工程，显式指定的站点不允许退回全工程。
+	if resp.ViewMode == trafficViewVitals && !slices.ContainsFunc(resp.Projects, func(p seodto.ProjectOption) bool { return p.ID == resp.Selected }) {
+		return nil, seoenums.Err(seoenums.ErrProjectBad)
+	}
 	resp.Sites, resp.SelectedSiteID, err = s.siteOptions(ctx, resp.Selected, rawSiteID)
 	if err != nil {
 		return nil, err
+	}
+	if resp.ViewMode == trafficViewVitals {
+		if rawSiteID != resp.SelectedSiteID {
+			return nil, seoenums.Err(seoenums.ErrProjectBad)
+		}
+		if s.analytics == nil {
+			return nil, errors.New("访客性能统计服务未装配")
+		}
+		sum, err := s.analytics.Summary(ctx, &analyticscontract.SummaryReq{
+			ProjectID: resp.Selected, SiteID: resp.SelectedSiteID,
+			VitalsOnly: true, VitalsDevice: req.Device, VitalsPath: req.Path,
+		})
+		if err != nil {
+			return nil, err
+		}
+		if sum == nil {
+			return nil, errors.New("访客性能统计未返回结果")
+		}
+		resp.Vitals = sum.Vitals
+		resp.Days = sum.Vitals.Days
+		return resp, nil
 	}
 	sources, err := s.trafficSources(ctx, resp.Selected)
 	if err != nil {
