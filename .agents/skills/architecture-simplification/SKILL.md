@@ -5,7 +5,7 @@ description: 只读评估 go_wp 的冗余接口、重复 DTO、转发层与依�
 
 # 架构冗余审计
 
-用 `python3 scripts/audit-architecture.py --md` 从包引用查模块依赖环。结合[直接装配关系](../../../docs/guide/modules.md#查询模块依赖)与运行时调用判断实际依赖方向。
+用 `python3 scripts/audit-architecture.py --md` 查导入环和混合导入。模块数含孤点，引用 contract 的模块对也可能直接引用 dto 或 enums。再核对[装配关系](../../../docs/guide/modules.md#查询模块依赖)和运行时调用。
 
 - `go run ./cmd/wp deps customer` 列出直接依赖，`go run ./cmd/wp deps order --used-by` 反查直接使用方。`Link` 回接不计入构造环，仍需核对回调时机、动态分派与间接调用。反查为空也不能直接判定服务无用。
 - 从[主路由](../../../internal/routers/modules.go)回查[静态接线](../../../internal/routers/wiring_gen.go)、`provideXxx`、`readyXxx` 和晚接。排查额外构造、无用途的实例字段和可由唯一服务直接满足的适配。移除前确认语义、初始化顺序和实例复用不变。

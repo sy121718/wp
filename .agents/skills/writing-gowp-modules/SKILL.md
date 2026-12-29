@@ -29,8 +29,8 @@ description: 新增或拆分 go_wp 业务域、设计模块契约、调整装配
 基础层（project/i18n/media/sysconfig/admin）← 站点引擎（block/contenttemplate ← page/presentation/navigation/publication）← 通用能力（comment/masterdata）← 具体业务。引擎、通用能力的 service 不引用具体业务包。数据源、引用反查、影响面与实体类型由底层定义读口或登记口，上层经组合根登记。回调也按实际调用判断方向。
 
 1. 已有模块增加端点直接改 `http/<mod>_router.go`。新模块按[脚手架](../../../cmd/make-module/main.go)实现 `Manifest`、`New<Mod>Module(d <Mod>Deps)`、`ModuleManifest` 和 `Setup`。在[主路由](../../../internal/routers/modules.go)导入模块的 `http` 包，向 `ModuleManifests()` 添加一项，例如 `noticehttp.Manifest(),`。模块的 `ModuleManifest()` 复用 `Manifest()`。核对套件归属、表、词条与权限，见[接入示例](../../../docs/guide/modules.md)。
-2. 跨模块调用时，在消费方 `Deps` 声明窄接口，构造时传给 service。普通模块在主路由登记后无需改 `moduleWiring`、写 `provideXxx` 或维护第二份清单。检查匹配服务的业务含义、工程与站点范围。多实现参照[词条模块](../../../internal/module/i18n/README.md)明确选择来源。访客写入链用 `wire:"visitorWrites"`，只有能安全处理依赖缺失时才用 `wire:",optional"`。
-3. 构造可能失败时返回模块指针和错误。组合根需要复用实例时才保留类型明确的字段。`provideXxx` 直接返回仅含特殊参数的具名 `Deps` 字面量。构造后初始化用 `readyXxx() error`，真环或晚接用 [Link](../../../internal/routers/links.go)。详见[适配和初始化](../../../docs/guide/modules.md#特殊依赖与初始化)。
+2. 消费方按调用声明窄契约。同一实例可分别向处理器提供读口、向服务提供事务写口。能直接满足契约时省去改名转发，避免同一依赖沿字段和路由参数传两遍。核对工程和站点范围，多实现按[词条模块](../../../internal/module/i18n/README.md)选来源。访客写用 `wire:"visitorWrites"`，能处理缺失才标 `wire:",optional"`。
+3. 构造可失败时返回指针和错误。组合根只保存需复用的实例。`provideXxx` 只返回特殊参数的具名 `Deps` 字面量。用 `readyXxx() error` 注册监听或回接，先说明为何构造时拿不到依赖。见[适配和初始化](../../../docs/guide/modules.md#特殊依赖与初始化)。
 4. service 构造接数据库及契约，内部组合 model，禁止导出接收 `*model.Model` 的 New 构造。开放 API 网关先挂载，模块 Setup 用成品服务挂路由，最后收集发现信息。需要独立任务时在模块根建与 `http/` 同级的 `tasks/`，由模块提供 `Tasks()` 或 `RegisterTaskHandlers()`，组合根统一登记与启停。无对应职责时省去空的任务方法和 Link。
 5. `pkg/platform` 只放平台句柄。禁止查找业务服务、反射容器、全局工厂、包级自动注册、进程单例和统一服务参数袋。切片转 `[]any` 用 `utils.AnySlice[T]`。其余平台能力查[包索引](../../../pkg/CLAUDE.md)。
 
