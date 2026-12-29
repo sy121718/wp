@@ -33,6 +33,15 @@ func TestWorkbenchResume(t *testing.T) {
 	pending := aiservice.NewPendingActionService(db, noopActingIssuer{}, checkScope)
 	tools := aiservice.NewOpenAPIToolProvider(noopActingIssuer{}, pending)
 	const owner = 10
+	for _, id := range []string{"1", " ", "urn:uuid:00000000-0000-0000-0000-000000000000"} {
+		_, getErr := tasks.Get(ctx, owner, id)
+		_, turnsErr := tasks.TaskTurns(ctx, owner, id, sessions)
+		for op, err := range map[string]error{"任务": getErr, "对话": turnsErr} {
+			if code, _ := facing.StatusOf(err); code != http.StatusBadRequest {
+				t.Errorf("%s 非法任务 ID %q 应返回 400，实际 %v", op, id, err)
+			}
+		}
+	}
 	sess, err := sessions.EnsureSession(ctx, "resume", "my-provider", "my-model", "恢复", owner)
 	if err != nil {
 		t.Fatal(err)

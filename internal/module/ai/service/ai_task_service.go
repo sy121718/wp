@@ -180,12 +180,21 @@ func (s *TaskService) createTaskTx(tx *gorm.DB, ownerID int64, req *aidto.TaskCr
 	return taskEntityToDTO(ent), nil
 }
 
+// 任务路径使用标准 UUID。通用解析器还接受带 urn:uuid: 前缀的标识，不能直接交给数据库。
+func validTaskID(id string) bool {
+	return len(id) == 36 && uuid.Validate(id) == nil
+}
+
 // Get 校验所有者后读取任务详情（R04）。
 func (s *TaskService) Get(ctx context.Context, ownerID int64, taskID string) (*aidto.TaskResp, error) {
 	if s == nil || s.model == nil {
 		return nil, facing.WithStatus(errors.New("task store unavailable"), http.StatusServiceUnavailable)
 	}
-	ent, err := s.model.GetByID(ctx, strings.TrimSpace(taskID))
+	taskID = strings.TrimSpace(taskID)
+	if !validTaskID(taskID) {
+		return nil, enums.Err(enums.ErrInvalidParams)
+	}
+	ent, err := s.model.GetByID(ctx, taskID)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, enums.Err(enums.ErrNotFound)
 	}
@@ -216,7 +225,7 @@ func (s *TaskService) TaskTurns(ctx context.Context, ownerID int64, id string, s
 		return nil, ErrSessionChatUnavailable
 	}
 	id = strings.TrimSpace(id)
-	if _, err := uuid.Parse(id); err != nil {
+	if !validTaskID(id) {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	out := &aidto.WorkbenchTurnsResp{Items: []aidto.SessionEventItem{}}
