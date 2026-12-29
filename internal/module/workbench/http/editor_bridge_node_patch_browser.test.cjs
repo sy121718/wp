@@ -137,8 +137,14 @@ test('bridge: 首次开启筛选、分页和指针效果分别补入公共资源
     send({...patch, html:'<div class="sky-c-n1"><textarea class="form-textarea">说明</textarea></div>'});
     const pointer = {...patch, html:'<div class="sky-c-n1 sky-pointer sky-pointer-magnet">磁吸</div>'};
     send(pointer);
+    const wave = {...patch, html:'<div class="sky-c-n1"><button data-ip-waveglass disabled>波面</button></div>'};
+    send(wave);
+    send({...patch, html:'<div class="sky-c-n1" data-interactivepad>普通画板</div>'});
     const afterForm = document.querySelector('#host').textContent.trim();
     // 画布已加载过脚本，即使当前没有效果节点，重新启用也只需局部替换。
+    document.documentElement.dataset.skyWaveglassBound = '1';
+    send(wave);
+    if (document.querySelector('#host').textContent.trim() !== '波面') throw new Error('波面脚本已加载时应允许局部更新');
     document.documentElement.dataset.skyPointerBound = '1';
     send(pointer);
     await new Promise(resolve => {
@@ -147,5 +153,5 @@ test('bridge: 首次开启筛选、分页和指针效果分别补入公共资源
     });
     return {before, css, misses, after, beforePager, afterPager, afterForm, afterPointer:document.querySelector('#host').textContent.trim()};
   });
-  assert.deepEqual(result, {before:'旧内容', css:'.global{color:red}', misses:Array(10).fill('n1'), after:'筛选', beforePager:'筛选', afterPager:'商品', afterForm:'说明', afterPointer:'磁吸'});
+  assert.deepEqual(result, {before:'旧内容', css:'.global{color:red}', misses:Array(12).fill('n1'), after:'筛选', beforePager:'筛选', afterPager:'商品', afterForm:'说明', afterPointer:'磁吸'});
 });

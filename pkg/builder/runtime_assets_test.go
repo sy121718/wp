@@ -141,3 +141,47 @@ func TestPublishedRuntimeFeaturesAreIsolated(t *testing.T) {
 		t.Fatal("单独的迷你折线图缺少增强")
 	}
 }
+
+// 发布路径会再次裁剪并拼接运行时，不能只检查预览内联代码。
+func TestPublishedMotionRuntimeSelection(t *testing.T) {
+	var combined string
+	const plain = `{"id":"title","type":"core.heading","props":{"text":"标题","advanced":{"interaction":{"entrance":"zoom-in","animationTracks":[{"name":"move","preset":"rotate"}]}}}}`
+	const wave = `{"id":"wave","type":"core.interactivepad","props":{"variant":"waveglass"}}`
+	const pointer = `{"id":"card","type":"core.heading","props":{"text":"卡片","advanced":{"interaction":{"pointerEffect":"tilt"}}}}`
+	opts := []CompileOption{WithComponentSet(frontendComponentSet(t)), WithCompileMode(CompileModePublish), WithUISources(realUISources(t)), WithEnhanceSource(crosscheckEnhanceSource(t)), WithContext(t.Context())}
+	for _, tc := range []struct {
+		root          string
+		wave, pointer bool
+	}{
+		{plain, false, false}, {wave, true, false}, {pointer, false, true}, {wave + "," + pointer, true, true},
+		{wave + "," + strings.Replace(wave, `"wave"`, `"wave2"`, 1) + "," + pointer + "," + strings.Replace(pointer, `"card"`, `"card2"`, 1), true, true},
+	} {
+		cp, err := Compile(frontendPage(t, "["+tc.root+"]"), opts...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var script string
+		doc, err := RenderDocumentWithRuntime(cp, func(src string) (string, error) {
+			if script != "" {
+				t.Fatal("同页输出多个运行时")
+			}
+			script = src
+			return publish.RuntimeScriptURL(src), nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if (script != "") != (tc.wave || tc.pointer) || script != "" && strings.Count(doc, publish.RuntimeScriptURL(script)) != 1 {
+			t.Fatalf("发布运行时未按需装配 %s", tc.root)
+		}
+		if strings.Contains(script, "skyWaveglassBound") != tc.wave || strings.Contains(script, "skyPointerBound") != tc.pointer || strings.Contains(script, "initInteractivePad(") {
+			t.Fatalf("增强脚本与节点不对应 %s", tc.root)
+		}
+		if tc.wave && tc.pointer {
+			if combined != "" && script != combined {
+				t.Fatal("重复节点不应改变发布脚本及其缓存地址")
+			}
+			combined = script
+		}
+	}
+}
