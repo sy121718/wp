@@ -94,7 +94,7 @@ func TestProductServiceDoesNotTranslate(t *testing.T) {
 func TestProductControllersAvoidTranslating(t *testing.T) {
 	root := repoRoot(t)
 	got := map[string]bool{}
-	for _, pkg := range parseDir(t, filepath.Join(root, "internal/module/product/inbound/http")) {
+	for _, pkg := range parseDir(t, filepath.Join(root, "internal/module/product/http")) {
 		for name, file := range pkg {
 			ast.Inspect(file, func(n ast.Node) bool {
 				sel, ok := n.(*ast.SelectorExpr)
@@ -135,7 +135,7 @@ func parseDir(t *testing.T, dir string) map[string]map[string]*ast.File {
 
 func TestProductBusinessLayersDoNotImportScoreView(t *testing.T) {
 	root := repoRoot(t)
-	for _, dir := range []string{"dto", "service", "inbound/http"} {
+	for _, dir := range []string{"dto", "service", "http"} {
 		for _, pkg := range parseDir(t, filepath.Join(root, "internal/module/product", dir)) {
 			for name, file := range pkg {
 				for _, spec := range file.Imports {

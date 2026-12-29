@@ -174,7 +174,7 @@ func TestMsgKeysStayInUIDomain(t *testing.T) {
 		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		if !strings.Contains(filepath.ToSlash(path), "/inbound/http/") {
+		if !strings.Contains(filepath.ToSlash(path), "/http/") {
 			return nil
 		}
 		fset := token.NewFileSet()

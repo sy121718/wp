@@ -9,7 +9,7 @@ import (
 	"time"
 
 	pagedto "go_wp/internal/module/page/dto"
-	pagehttp "go_wp/internal/module/page/inbound/http"
+	pagehttp "go_wp/internal/module/page/http"
 	pagemodel "go_wp/internal/module/page/model"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"

@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
-	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
+	inventoryhttp "go_wp/internal/module/inventory/http"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"

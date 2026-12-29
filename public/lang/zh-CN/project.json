@@ -8,7 +8,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "project/inbound/http: 语言 URL 方案在保存时校验（与构建期同一枚举）"
+      "remark": "project/http: 语言 URL 方案在保存时校验（与构建期同一枚举）"
     },
     {
       "key": "ErrBadSettings",
@@ -32,7 +32,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+      "remark": "internal/module/project/http/project_settings_handle.go"
     },
     {
       "key": "ErrBaseShipFee",
@@ -40,7 +40,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "project/inbound/http: 站点设置页保存基础运费时校验（与读取侧同一判据）"
+      "remark": "project/http: 站点设置页保存基础运费时校验（与读取侧同一判据）"
     },
     {
       "key": "ErrDomainName",
@@ -88,7 +88,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "project/inbound/http: 站点设置页保存免运费门槛时校验（与读取侧同一判据）"
+      "remark": "project/http: 站点设置页保存免运费门槛时校验（与读取侧同一判据）"
     },
     {
       "key": "ErrGA4IDInvalid",
@@ -96,7 +96,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "project/inbound/http: GA4 测量 ID 在保存时校验（与构建期注入同一判据）"
+      "remark": "project/http: GA4 测量 ID 在保存时校验（与构建期注入同一判据）"
     },
     {
       "key": "ErrGSCVerifyBad",
@@ -104,7 +104,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "project/inbound/http: GSC 验证 token 在保存时校验（与构建期注入同一判据）"
+      "remark": "project/http: GSC 验证 token 在保存时校验（与构建期注入同一判据）"
     },
     {
       "key": "ErrInvalidName",
@@ -120,7 +120,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "project/inbound/http: 保存站点语言清单校验失败"
+      "remark": "project/http: 保存站点语言清单校验失败"
     },
     {
       "key": "ErrLocaleNoTrs",
@@ -136,7 +136,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "project/inbound/http: 自定义 404 页长度上限（模板 maxlength 是体验，这里是判据）"
+      "remark": "project/http: 自定义 404 页长度上限（模板 maxlength 是体验，这里是判据）"
     },
     {
       "key": "ErrPanelPwdLong",
@@ -160,7 +160,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "project/inbound/http: 页面入口没有工程作用域（存量 key，本批首次登记词条）"
+      "remark": "project/http: 页面入口没有工程作用域（存量 key，本批首次登记词条）"
     },
     {
       "key": "ErrRetireFail",
@@ -168,7 +168,7 @@
       "scope": "response",
       "httpCode": 500,
       "category": "project",
-      "remark": "project/inbound/http: 语言设置提交后下线端口执行失败"
+      "remark": "project/http: 语言设置提交后下线端口执行失败"
     },
     {
       "key": "ErrRetireNeed",
@@ -176,7 +176,7 @@
       "scope": "response",
       "httpCode": 409,
       "category": "project",
-      "remark": "project/inbound/http: 禁用已有激活路径的语言前需明确确认"
+      "remark": "project/http: 禁用已有激活路径的语言前需明确确认"
     },
     {
       "key": "ErrSiteCodeUsed",
@@ -216,7 +216,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "project/inbound/http: 站点设置保存缺少工程或站点名"
+      "remark": "project/http: 站点设置保存缺少工程或站点名"
     },
     {
       "key": "ErrSitePrimary",
@@ -248,7 +248,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "project/inbound/http: 主题设置页缺 id（页面出口走 ?err=）"
+      "remark": "project/http: 主题设置页缺 id（页面出口走 ?err=）"
     },
     {
       "key": "ErrThemeIsLive",
@@ -296,7 +296,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+      "remark": "internal/module/project/http/project_settings_handle.go"
     },
     {
       "key": "ErrURLPatChar",
@@ -304,7 +304,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+      "remark": "internal/module/project/http/project_settings_handle.go"
     },
     {
       "key": "ErrURLPatDup",
@@ -320,7 +320,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+      "remark": "internal/module/project/http/project_settings_handle.go"
     },
     {
       "key": "ErrURLPatLong",
@@ -328,7 +328,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+      "remark": "internal/module/project/http/project_settings_handle.go"
     },
     {
       "key": "ErrURLPatPlace",
@@ -336,7 +336,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+      "remark": "internal/module/project/http/project_settings_handle.go"
     },
     {
       "key": "ErrURLPatQuery",
@@ -344,7 +344,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "project",
-      "remark": "internal/module/project/inbound/http/project_settings_handle.go"
+      "remark": "internal/module/project/http/project_settings_handle.go"
     },
     {
       "key": "MsgProjUpdated",
@@ -392,7 +392,7 @@
       "scope": "response",
       "httpCode": 500,
       "category": "project",
-      "remark": "project/inbound/http: 保存成功但整站刷新失败（部分成功提示）"
+      "remark": "project/http: 保存成功但整站刷新失败（部分成功提示）"
     },
     {
       "key": "cfgActivePath",
@@ -2473,7 +2473,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "project/inbound/http: 主题激活成功回执（整页提示）"
+      "remark": "project/http: 主题激活成功回执（整页提示）"
     },
     {
       "key": "thmOkCreated",
@@ -2481,7 +2481,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "project/inbound/http: 主题新建成功回执（整页提示）"
+      "remark": "project/http: 主题新建成功回执（整页提示）"
     },
     {
       "key": "thmOkDeleted",
@@ -2489,7 +2489,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
-      "remark": "project/inbound/http: 主题删除成功回执（整页提示）"
+      "remark": "project/http: 主题删除成功回执（整页提示）"
     },
     {
       "key": "thmOptDefault",

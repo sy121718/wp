@@ -26,7 +26,7 @@ import (
 const DefaultTestRedisAddr = "127.0.0.1:6379"
 
 var testRedisDBByDir = map[string]int{
-	"internal/module/publication/inbound/http": 1,
+	"internal/module/publication/http": 1,
 	"public/test/feature":                      2,
 	"public/test/navigation/feature":           3,
 	"public/test/user/feature":                 4,

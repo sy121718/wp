@@ -13,7 +13,7 @@ import (
 	inventory "go_wp/internal/module/inventory/contract"
 	media "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
-	mediahttp "go_wp/internal/module/media/inbound/http"
+	mediahttp "go_wp/internal/module/media/http"
 	navigation "go_wp/internal/module/navigation/contract"
 	page "go_wp/internal/module/page/contract"
 	payment "go_wp/internal/module/payment/service"

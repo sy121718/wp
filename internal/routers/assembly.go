@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 
 	projectservice "go_wp/internal/module/project/service"
-	securityhttp "go_wp/internal/module/security/inbound/http"
+	securityhttp "go_wp/internal/module/security/http"
 	securityservice "go_wp/internal/module/security/service"
 	"go_wp/pkg/captcha"
 	"go_wp/pkg/feature"

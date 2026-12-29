@@ -11,7 +11,7 @@ import (
 )
 
 func TestOpenAPIControllersUseSharedDispatch(t *testing.T) {
-	files, err := filepath.Glob(filepath.Join(repoRoot(t), "internal/module/*/inbound/http/*.go"))
+	files, err := filepath.Glob(filepath.Join(repoRoot(t), "internal/module/*/http/*.go"))
 	if err != nil || len(files) == 0 {
 		t.Fatal("未找到控制器", err)
 	}

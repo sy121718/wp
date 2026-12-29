@@ -2,7 +2,7 @@ package feature
 
 import (
 	"errors"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
+	adminhttp "go_wp/internal/module/admin/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"

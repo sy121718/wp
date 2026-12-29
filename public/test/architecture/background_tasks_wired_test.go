@@ -28,7 +28,7 @@ func TestAllModuleBackgroundTasksAreWired(t *testing.T) {
 			continue
 		}
 		mod := entry.Name()
-		httpDir := filepath.Join(modDir, mod, "inbound", "http")
+		httpDir := filepath.Join(modDir, mod, "http")
 		httpFiles, err := filepath.Glob(filepath.Join(httpDir, "*.go"))
 		if err != nil {
 			t.Fatalf("扫描 %s 失败：%v", httpDir, err)
@@ -75,7 +75,7 @@ func TestAllModuleBackgroundTasksAreWired(t *testing.T) {
 		for _, imp := range af.Imports {
 			p := strings.Trim(imp.Path.Value, `"`)
 			const prefix = "go_wp/internal/module/"
-			const suffix = "/inbound/http"
+			const suffix = "/http"
 			if strings.HasPrefix(p, prefix) && strings.HasSuffix(p, suffix) {
 				mod := strings.TrimSuffix(strings.TrimPrefix(p, prefix), suffix)
 				alias := mod + "http"

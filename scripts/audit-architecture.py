@@ -326,7 +326,7 @@ def tracked_heavy():
 def mutual_pairs():
     """同一层里 A 依赖 B 且 B 依赖 A 的模块对（直接的双向依赖）。"""
     res = {}
-    for layer in ("service", "inbound"):
+    for layer in ("service", "http", "tasks"):
         g = module_graph.src_edges[layer]
         det = module_graph.src_detail
         pairs = sorted({tuple(sorted((a, b))) for a in g for b in g[a] if a in g.get(b, ())})

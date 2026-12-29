@@ -11,7 +11,7 @@ import (
 
 	"go_wp/config"
 	"go_wp/internal/middleware/builtin"
-	contenthttp "go_wp/internal/module/content/inbound/http"
+	contenthttp "go_wp/internal/module/content/http"
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/pkg/csp"

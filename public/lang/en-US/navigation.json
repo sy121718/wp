@@ -112,7 +112,7 @@
       "scope": "response",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/navigation/inbound/http/navigation_page_handle.go:33: 导航菜单页面标题（本批补 en-US）"
+      "remark": "internal/module/navigation/http/navigation_page_handle.go:33: 导航菜单页面标题（本批补 en-US）"
     },
     {
       "key": "navActionDelete",

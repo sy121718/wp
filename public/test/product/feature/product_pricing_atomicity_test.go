@@ -12,7 +12,7 @@ import (
 
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
-	producthttp "go_wp/internal/module/product/inbound/http"
+	producthttp "go_wp/internal/module/product/http"
 	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 

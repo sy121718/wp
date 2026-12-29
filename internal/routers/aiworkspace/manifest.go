@@ -1,9 +1,9 @@
 package aiworkspace
 
 import (
-	aihttp "go_wp/internal/module/ai/inbound/http"
-	knowledgehttp "go_wp/internal/module/knowledge/inbound/http"
-	skillhttp "go_wp/internal/module/skill/inbound/http"
+	aihttp "go_wp/internal/module/ai/http"
+	knowledgehttp "go_wp/internal/module/knowledge/http"
+	skillhttp "go_wp/internal/module/skill/http"
 	"go_wp/pkg/modulekit"
 )
 

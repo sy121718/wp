@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 
 	"go_wp/config"
-	securityhttp "go_wp/internal/module/security/inbound/http"
+	securityhttp "go_wp/internal/module/security/http"
 	"go_wp/pkg/cache"
 	"go_wp/pkg/cache/riskredis"
 	"go_wp/pkg/geoip"

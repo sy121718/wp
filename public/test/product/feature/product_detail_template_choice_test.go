@@ -26,7 +26,7 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
-	producthttp "go_wp/internal/module/product/inbound/http"
+	producthttp "go_wp/internal/module/product/http"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"

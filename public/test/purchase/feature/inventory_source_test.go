@@ -14,7 +14,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
-	purchasehttp "go_wp/internal/module/purchase/inbound/http"
+	purchasehttp "go_wp/internal/module/purchase/http"
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"

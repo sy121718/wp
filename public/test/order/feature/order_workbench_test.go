@@ -16,7 +16,7 @@ import (
 	"github.com/google/uuid"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	orderdto "go_wp/internal/module/order/dto"
-	orderhttp "go_wp/internal/module/order/inbound/http"
+	orderhttp "go_wp/internal/module/order/http"
 	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"

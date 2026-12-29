@@ -4,7 +4,7 @@ import (
 	"context"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
-	projecthttp "go_wp/internal/module/project/inbound/http"
+	projecthttp "go_wp/internal/module/project/http"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"

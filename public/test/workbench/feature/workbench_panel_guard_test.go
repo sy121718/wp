@@ -1,7 +1,7 @@
 package feature
 
 import (
-	projecthttp "go_wp/internal/module/project/inbound/http"
+	projecthttp "go_wp/internal/module/project/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"

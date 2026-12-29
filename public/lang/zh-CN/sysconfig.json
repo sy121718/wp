@@ -8,7 +8,7 @@
       "scope": "response",
       "httpCode": 429,
       "category": "error",
-      "remark": "internal/module/sysconfig/inbound/http/sysconfig_diagnostics_handle.go"
+      "remark": "internal/module/sysconfig/http/sysconfig_diagnostics_handle.go"
     },
     {
       "key": "ErrDiagFail",
@@ -16,7 +16,7 @@
       "scope": "response",
       "httpCode": 500,
       "category": "error",
-      "remark": "internal/module/sysconfig/inbound/http/sysconfig_diagnostics_handle.go"
+      "remark": "internal/module/sysconfig/http/sysconfig_diagnostics_handle.go"
     },
     {
       "key": "ErrDiagOff",
@@ -24,7 +24,7 @@
       "scope": "response",
       "httpCode": 503,
       "category": "error",
-      "remark": "internal/module/sysconfig/inbound/http/sysconfig_diagnostics_handle.go"
+      "remark": "internal/module/sysconfig/http/sysconfig_diagnostics_handle.go"
     },
     {
       "key": "ErrDiagSuper",
@@ -32,7 +32,7 @@
       "scope": "response",
       "httpCode": 403,
       "category": "error",
-      "remark": "internal/module/sysconfig/inbound/http/sysconfig_diagnostics_handle.go"
+      "remark": "internal/module/sysconfig/http/sysconfig_diagnostics_handle.go"
     },
     {
       "key": "ErrGroupMissing",

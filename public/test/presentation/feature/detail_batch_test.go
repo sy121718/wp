@@ -15,7 +15,7 @@ import (
 	"gorm.io/gorm"
 
 	contentdto "go_wp/internal/module/content/dto"
-	contenthttp "go_wp/internal/module/content/inbound/http"
+	contenthttp "go_wp/internal/module/content/http"
 	contentservice "go_wp/internal/module/content/service"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationenums "go_wp/internal/module/presentation/enums"

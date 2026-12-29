@@ -16,7 +16,7 @@ import (
 	"gorm.io/gorm"
 
 	orderenums "go_wp/internal/module/order/enums"
-	orderhttp "go_wp/internal/module/order/inbound/http"
+	orderhttp "go_wp/internal/module/order/http"
 	orderservice "go_wp/internal/module/order/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
@@ -206,7 +206,7 @@ func TestOrdersEmptyCopyMatchesRoutes(t *testing.T) {
 		return
 	}
 
-	routerSrc, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "internal", "module", "order", "inbound", "http", "order_router.go"))
+	routerSrc, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "internal", "module", "order", "http", "order_router.go"))
 	if err != nil {
 		t.Fatalf("读取订单路由装配失败: %v", err)
 	}

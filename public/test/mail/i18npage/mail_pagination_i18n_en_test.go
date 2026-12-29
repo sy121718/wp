@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	maildto "go_wp/internal/module/mail/dto"
-	mailhttp "go_wp/internal/module/mail/inbound/http"
+	mailhttp "go_wp/internal/module/mail/http"
 	mailrender "go_wp/internal/module/mail/render"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/internal/templates"

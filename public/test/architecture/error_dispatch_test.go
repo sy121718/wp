@@ -57,7 +57,7 @@ func TestErrorDispatchUsesDeclaredFacts(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if strings.Contains(filepath.ToSlash(name), "/inbound/http/") {
+		if strings.Contains(filepath.ToSlash(name), "/http/") {
 			for _, pos := range controllerStatusViolations(file) {
 				t.Errorf("%s 控制器直接转交错误，业务状态由枚举声明，页面失败用 view.FailScene", fset.Position(pos))
 			}

@@ -28,7 +28,7 @@ func TestErrorAutoConsumersHaveStatusCodeAssertions(t *testing.T) {
 		if !strings.HasSuffix(slashed, ".go") || strings.HasSuffix(slashed, "_test.go") {
 			return nil
 		}
-		if !strings.Contains(slashed, "/inbound/http/") {
+		if !strings.Contains(slashed, "/http/") {
 			return nil
 		}
 		raw, rerr := os.ReadFile(path)
@@ -52,7 +52,7 @@ func TestErrorAutoConsumersHaveStatusCodeAssertions(t *testing.T) {
 		checked := false
 		for _, dir := range []string{
 			filepath.Join(testRoot, mod),
-			filepath.Join(moduleRoot, mod, "inbound", "http"),
+			filepath.Join(moduleRoot, mod, "http"),
 		} {
 			if info, statErr := os.Stat(dir); statErr != nil || !info.IsDir() {
 				continue

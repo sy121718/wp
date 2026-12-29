@@ -92,7 +92,7 @@ class RouteGroupShapeTest(unittest.TestCase):
 class WriteMethodScanTest(unittest.TestCase):
     """POST/PUT/PATCH/DELETE 四种写方法都进扫描：漏挂鉴权必须失败，挂了必须通过。"""
 
-    REL = 'internal/module/demo/inbound/http/demo_router.go'
+    REL = 'internal/module/demo/http/demo_router.go'
 
     def scan(self, source, allow=None):
         clean, mask = parse_fixture(source)
@@ -160,7 +160,7 @@ class WriteMethodScanTest(unittest.TestCase):
 class VisitorSiteWriteTest(unittest.TestCase):
     """/api/site/ 写方法必须挂访客 CSRF（可直接、经组实参或经组合根中间件字段注入）或显式豁免。"""
 
-    REL = 'internal/module/demo/inbound/http/demo_router.go'
+    REL = 'internal/module/demo/http/demo_router.go'
 
     def scan(self, source, allow=None, csrf_names=None):
         clean, mask = parse_fixture(source)
@@ -247,7 +247,7 @@ class VisitorSiteWriteTest(unittest.TestCase):
 
 class LocalMiddlewareTest(unittest.TestCase):
     def scan(self, source):
-        rel = 'internal/module/demo/inbound/http/router.go'
+        rel = 'internal/module/demo/http/router.go'
         clean, mask = parse_fixture(source)
         names = authz.visitor_csrf_names([(rel, clean)])
         hits, _, stats = authz.scan_source(rel, clean, mask, {}, names)
@@ -407,7 +407,7 @@ func setup(pages *web.Router, mw *fake.Guard) {
 class NestedGroupInheritanceTest(unittest.TestCase):
     """嵌套 Group 与链式协议/场景修饰：覆盖有保护、缺保护、重赋值、遮蔽与条件 Use。"""
 
-    REL = 'internal/module/demo/inbound/http/demo_router.go'
+    REL = 'internal/module/demo/http/demo_router.go'
 
     def scan(self, source):
         clean, mask = parse_fixture(source)
@@ -474,7 +474,7 @@ class NestedGroupInheritanceTest(unittest.TestCase):
 
 class CurrentWiringTest(unittest.TestCase):
     def test_success_fragment_preserves_prefix_not_permission(self):
-        rel = 'internal/module/demo/inbound/http/router.go'
+        rel = 'internal/module/demo/http/router.go'
         clean, mask = parse_fixture('''func setup(adminPages, api *web.Router) {
  api.SuccessFragment().Scene("write").POST("/save", h.Save)
  adminPages.SuccessFragment().POST("/logout", h.Logout)
@@ -514,9 +514,9 @@ class CurrentWiringTest(unittest.TestCase):
     def test_visitor_groups_and_appended_parameter_follow_only_own_assembly(self):
         root = '''package routers
 import (
- a "go_wp/internal/module/a/inbound/http"
- b "go_wp/internal/module/b/inbound/http"
- users "go_wp/internal/module/user/inbound/http"
+ a "go_wp/internal/module/a/http"
+ b "go_wp/internal/module/b/http"
+ users "go_wp/internal/module/user/http"
 )
 func install() {
  shared := []web.Middleware{userSession(), users.VisitorCSRFMiddleware()}
@@ -541,7 +541,7 @@ func setup(router *web.Router, chain ...web.Middleware) {
  missing.POST("/missing",h.Add)
 }'''
         sources = [('internal/routers/install.go', *authz.strip_comments(root))]
-        sources += [('internal/module/'+key+'/inbound/http/router.go', *authz.strip_comments(module)) for key in ['a','b']]
+        sources += [('internal/module/'+key+'/http/router.go', *authz.strip_comments(module)) for key in ['a','b']]
         by_dir = authz.scoped_csrf_names(sources)
         for rel, clean, mask in sources[1:]:
             names = by_dir[authz.os.path.dirname(rel)]

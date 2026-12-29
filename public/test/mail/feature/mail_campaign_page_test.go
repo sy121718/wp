@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	maildto "go_wp/internal/module/mail/dto"
-	mailhttp "go_wp/internal/module/mail/inbound/http"
+	mailhttp "go_wp/internal/module/mail/http"
 
 	"go_wp/pkg/web"
 )

@@ -14,7 +14,7 @@ import (
 
 // TestModuleManifestsAreValid 守 T38 阶段 2 的模块自包含协议：
 //
-//   - 模块在 inbound/http 暴露 package 级 `Manifest() modulekit.Manifest`；
+//   - 模块在 http 暴露 package 级 `Manifest() modulekit.Manifest`；
 //   - Manifest.Name 与模块目录同名；
 //   - Tables 对应 public/schema/tables/<name>.sql，I18nShards 对应 public/lang/{zh-CN,en-US}/<name>.json；
 //   - 同一张表 / 同一个词条分片只能有一个属主模块；
@@ -116,7 +116,7 @@ func TestModuleManifestsAreValid(t *testing.T) {
 		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		if strings.Contains(filepath.ToSlash(path), "/inbound/http/") {
+		if strings.Contains(filepath.ToSlash(path), "/http/") {
 			files = append(files, path)
 		}
 		return nil

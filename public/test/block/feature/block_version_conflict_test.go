@@ -13,7 +13,7 @@ import (
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
-	blockhttp "go_wp/internal/module/block/inbound/http"
+	blockhttp "go_wp/internal/module/block/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"

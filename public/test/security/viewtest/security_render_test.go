@@ -31,7 +31,7 @@ func securityTemplate(t *testing.T) (*engine.Template, engine.VarMap) {
 func loadSecurityPage(t *testing.T, path string) (*engine.Template, engine.VarMap) {
 	t.Helper()
 	root := filepath.Dir(filepath.Dir(templatefixture.SourceDir()))
-	if err := projecttest.InstallNamedRoutePortForPackage("/admin", filepath.Join(root, "internal/module/*/inbound/http/*_router.go")); err != nil {
+	if err := projecttest.InstallNamedRoutePortForPackage("/admin", filepath.Join(root, "internal/module/*/http/*_router.go")); err != nil {
 		t.Fatal(err)
 	}
 	loader, err := templatefixture.Loader()

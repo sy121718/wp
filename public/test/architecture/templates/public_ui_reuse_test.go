@@ -242,7 +242,7 @@ func uiReuseScan(text string, script bool) []string {
 
 func TestPublicUIReuse(t *testing.T) {
 	var seenDOM bool
-	for _, dir := range []string{"internal/templates", "pkg/builder", "internal/builder/extensions", "pkg/view/ui/src/js", "internal/module/workbench/inbound/http/scripts"} {
+	for _, dir := range []string{"internal/templates", "pkg/builder", "internal/builder/extensions", "pkg/view/ui/src/js", "internal/module/workbench/http/scripts"} {
 		root := filepath.Join("../..", dir)
 		files := 0
 		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {

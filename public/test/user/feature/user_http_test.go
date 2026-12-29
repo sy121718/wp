@@ -12,7 +12,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"go_wp/internal/middleware/builtin"
-	userhttp "go_wp/internal/module/user/inbound/http"
+	userhttp "go_wp/internal/module/user/http"
 	usermodel "go_wp/internal/module/user/model"
 	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"

@@ -19,7 +19,7 @@ import (
 	"strings"
 	"testing"
 
-	aihttp "go_wp/internal/module/ai/inbound/http"
+	aihttp "go_wp/internal/module/ai/http"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"

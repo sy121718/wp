@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	contenthttp "go_wp/internal/module/content/inbound/http"
+	contenthttp "go_wp/internal/module/content/http"
 	"go_wp/internal/templates"
 	pkgcasbin "go_wp/pkg/casbin"
 	"go_wp/pkg/platform"

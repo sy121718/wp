@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	commentdto "go_wp/internal/module/comment/dto"
-	commenthttp "go_wp/internal/module/comment/inbound/http"
+	commenthttp "go_wp/internal/module/comment/http"
 	commentmodel "go_wp/internal/module/comment/model"
 	commentservice "go_wp/internal/module/comment/service"
 	"go_wp/internal/templates"

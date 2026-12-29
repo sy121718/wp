@@ -8,7 +8,7 @@ import (
 
 	"go_wp/internal/middleware/adminctx"
 	adminservice "go_wp/internal/module/admin/service"
-	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
+	inventoryhttp "go_wp/internal/module/inventory/http"
 	"go_wp/internal/routers"
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"

@@ -10,10 +10,10 @@ import (
 	"github.com/google/uuid"
 
 	aidto "go_wp/internal/module/ai/dto"
-	aihttp "go_wp/internal/module/ai/inbound/http"
+	aihttp "go_wp/internal/module/ai/http"
 	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
-	orderhttp "go_wp/internal/module/order/inbound/http"
+	orderhttp "go_wp/internal/module/order/http"
 	orderservice "go_wp/internal/module/order/service"
 	"go_wp/pkg/casbin"
 	json "go_wp/pkg/jsonx"

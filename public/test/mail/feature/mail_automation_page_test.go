@@ -3,7 +3,7 @@ package feature
 import (
 	"context"
 	maildto "go_wp/internal/module/mail/dto"
-	mailhttp "go_wp/internal/module/mail/inbound/http"
+	mailhttp "go_wp/internal/module/mail/http"
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
@@ -233,7 +233,7 @@ func TestMailAutomationEditRouteIsGone(t *testing.T) {
 		t.Fatal("表单编辑页模板仍存在：入口合并没做完")
 	}
 
-	routerSrc, err := os.ReadFile("../../../../internal/module/mail/inbound/http/mail_router.go")
+	routerSrc, err := os.ReadFile("../../../../internal/module/mail/http/mail_router.go")
 	if err != nil {
 		t.Fatalf("读取邮件路由装配失败: %v", err)
 	}

@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	presentationcontract "go_wp/internal/module/presentation/contract"
-	producthttp "go_wp/internal/module/product/inbound/http"
+	producthttp "go_wp/internal/module/product/http"
 
 	"github.com/google/uuid"
 	"go_wp/pkg/i18n"

@@ -12,7 +12,7 @@ import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	sysconfigenums "go_wp/internal/module/sysconfig/enums"
-	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
+	sysconfighttp "go_wp/internal/module/sysconfig/http"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"

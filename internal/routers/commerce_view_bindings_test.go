@@ -3,12 +3,12 @@ package routers
 import (
 	"testing"
 
-	carthttp "go_wp/internal/module/cart/inbound/http"
+	carthttp "go_wp/internal/module/cart/http"
 	cartservice "go_wp/internal/module/cart/service"
-	customerhttp "go_wp/internal/module/customer/inbound/http"
-	orderhttp "go_wp/internal/module/order/inbound/http"
+	customerhttp "go_wp/internal/module/customer/http"
+	orderhttp "go_wp/internal/module/order/http"
 	orderservice "go_wp/internal/module/order/service"
-	purchasehttp "go_wp/internal/module/purchase/inbound/http"
+	purchasehttp "go_wp/internal/module/purchase/http"
 	purchaseservice "go_wp/internal/module/purchase/service"
 	userservice "go_wp/internal/module/user/service"
 	"go_wp/internal/templates"

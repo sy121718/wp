@@ -10,7 +10,7 @@ import (
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	productdto "go_wp/internal/module/product/dto"
-	producthttp "go_wp/internal/module/product/inbound/http"
+	producthttp "go_wp/internal/module/product/http"
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"

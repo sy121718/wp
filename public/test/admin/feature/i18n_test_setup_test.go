@@ -2,7 +2,7 @@ package feature
 
 import (
 	"context"
-	i18nhttp "go_wp/internal/module/i18n/inbound/http"
+	i18nhttp "go_wp/internal/module/i18n/http"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"

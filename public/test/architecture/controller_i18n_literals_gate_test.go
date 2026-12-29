@@ -19,7 +19,7 @@ import (
 // 控制器里直接写字面量没有编译期保护，改名/删词条时静默失配，且与 seed 对账面
 // 多出一层手工同步。控制器只负责校验请求、编排业务层、把结果返回给用户。
 //
-// 判据：internal/module/<模块>/inbound/http/*.go（非 _test.go）里 i18n 词条 key
+// 判据：internal/module/<模块>/http/*.go（非 _test.go）里 i18n 词条 key
 // 字面量（形如 "<命名空间>.<子域>.<...>"）的出现次数，按模块聚合为 "lit:<模块>"。
 //   - 超过基线 → 违规；低于基线 → 通过并提示可下调基线（只减不增）；
 //   - 计数归零的基线行未删 → 僵尸基线违规；
@@ -172,7 +172,7 @@ func countControllerI18nLiteralsInFile(path string) (int, error) {
 	return count, nil
 }
 
-// scanControllerI18nLiterals 扫描全仓模块的 inbound/http 控制器目录，按模块聚合出现次数。
+// scanControllerI18nLiterals 扫描全仓模块的 http 控制器目录，按模块聚合出现次数。
 func scanControllerI18nLiterals(root string) (map[string]int, error) {
 	modulesDir := filepath.Join(root, "internal", "module")
 	info, err := os.Stat(modulesDir)
@@ -191,7 +191,7 @@ func scanControllerI18nLiterals(root string) (map[string]int, error) {
 		if !mod.IsDir() {
 			continue
 		}
-		httpDir := filepath.Join(modulesDir, mod.Name(), "inbound", "http")
+		httpDir := filepath.Join(modulesDir, mod.Name(), "http")
 		httpInfo, statErr := os.Stat(httpDir)
 		if statErr != nil || !httpInfo.IsDir() {
 			continue
@@ -383,7 +383,7 @@ func writeControllerI18nFixture(t *testing.T, path, body string) {
 // 正反例：命名空间词条字面量被捕获；整行注释、路由名、非命名空间与非测试文件不算；行尾注释照计。
 func TestControllerI18nLiteralScannerCapturesNamespaceLiterals(t *testing.T) {
 	root := t.TempDir()
-	httpDir := filepath.Join(root, "internal", "module", "probe", "inbound", "http")
+	httpDir := filepath.Join(root, "internal", "module", "probe", "http")
 	writeControllerI18nFixture(t, filepath.Join(httpDir, "probe_handle.go"), `package http
 
 func handle() {

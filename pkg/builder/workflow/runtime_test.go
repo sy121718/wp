@@ -104,7 +104,7 @@ func TestWorkflowNativeWriteBrowser(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	cmd := exec.Command("node", filepath.Join(root, "internal/module/workbench/inbound/fixtures/workflow_polish_browser.cjs"), "--source", dir)
+	cmd := exec.Command("node", filepath.Join(root, "internal/module/workbench/fixtures/workflow_polish_browser.cjs"), "--source", dir)
 	raw, err := cmd.CombinedOutput()
 	t.Log(string(raw))
 	if err != nil {

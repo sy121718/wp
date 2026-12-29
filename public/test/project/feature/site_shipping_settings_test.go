@@ -13,7 +13,7 @@ import (
 
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
-	projecthttp "go_wp/internal/module/project/inbound/http"
+	projecthttp "go_wp/internal/module/project/http"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	"go_wp/public/test/support"

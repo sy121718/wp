@@ -17,7 +17,7 @@ var depsMutatingPrefixes = []string{
 }
 
 // TestModuleDepsContract 守住 AGENTS.md 不变量 8 的模块构造边界：
-//   - internal/module/*/inbound/http/*_router.go 只保留单一导出的 *Deps，不留 *Config / *SetupDeps；
+//   - internal/module/*/http/*_router.go 只保留单一导出的 *Deps，不留 *Config / *SetupDeps；
 //   - *Deps 必须声明 Platform *platform.Platform，不得单独声明 DB 字段（一律走 Platform.DB），
 //     也不得再出现 Core / *appcore.Core；
 //   - *Deps 上的 contract 只读接口（如 Projects）递归展开后不得含写方法。
@@ -28,7 +28,7 @@ func TestModuleDepsContract(t *testing.T) {
 		t.Fatal("internal/appcore 仍存在：工程读口应直接作为模块 Deps 的 Projects 字段传入")
 	}
 
-	routers, err := filepath.Glob(filepath.Join(root, "internal/module/*/inbound/http/*_router.go"))
+	routers, err := filepath.Glob(filepath.Join(root, "internal/module/*/http/*_router.go"))
 	if err != nil {
 		t.Fatal(err)
 	}

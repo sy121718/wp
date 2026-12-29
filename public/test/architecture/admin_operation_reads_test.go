@@ -70,9 +70,9 @@ func TestAdminOperationReadBoundaries(t *testing.T) {
 	}{
 		{"seo/service/report_run.go", []string{"ReportsPage", "ReportRunDetail"}, []string{"FailStaleReportRuns", "SetReportRunStatus", "CancelReportRun"}},
 		{"seo/service/seo_crawl.go", []string{"CrawlPanel"}, []string{"FailStaleCrawlRuns", "SetCrawlRunStatus", "CancelCrawlRun"}},
-		{"ai/inbound/http/ai_session_handle.go", []string{"SessionsPage", "MySessionsPage"}, []string{"ListProviders", "SessionUsageOf", "SessionTrend", "attachProviderCards", "attachSessionUsage"}},
+		{"ai/http/ai_session_handle.go", []string{"SessionsPage", "MySessionsPage"}, []string{"ListProviders", "SessionUsageOf", "SessionTrend", "attachProviderCards", "attachSessionUsage"}},
 		{"ai/service/ai_session_analytics.go", []string{"SessionListPage"}, []string{"ListProviders", "SessionUsageOf", "SessionTrend"}},
-		{"customer/inbound/http/customer_page_handle.go", []string{"CustomerDetailPage"}, []string{"Resolve"}},
+		{"customer/http/customer_page_handle.go", []string{"CustomerDetailPage"}, []string{"Resolve"}},
 		{"customer/service/customer_membership.go", []string{"Load"}, []string{"Resolve"}},
 	} {
 		path := filepath.Join(repoRoot(t), "internal/module", tc.path)

@@ -1,6 +1,6 @@
 {* @route GET /admin/system/diagnostics *}
 {* admin/system/diagnostics.html — 只读运行期诊断（T53-C）。
-   数据见 sysconfig/inbound/http/sysconfig_diagnostics_handle.go：
+   数据见 sysconfig/http/sysconfig_diagnostics_handle.go：
      Sections[]（Title / Status / Metrics[]），Status = ok | not_enabled。
    未接线的组件只显示 not_enabled 徽标，不影响其他分组；本页不做任何写操作。 *}
 {{extends "../layout.html"}}

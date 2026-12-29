@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	securityhttp "go_wp/internal/module/security/inbound/http"
+	securityhttp "go_wp/internal/module/security/http"
 	securityservice "go_wp/internal/module/security/service"
 	"go_wp/pkg/risk"
 	"go_wp/pkg/waf"

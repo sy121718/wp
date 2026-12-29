@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	orderdto "go_wp/internal/module/order/dto"
-	orderhttp "go_wp/internal/module/order/inbound/http"
+	orderhttp "go_wp/internal/module/order/http"
 	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"

@@ -266,7 +266,7 @@ var dynamicClassEvidence = map[string]dynPrefixEvidence{
 		note:   "placement 取值见同文件 111/120 行的 remove 列表",
 	},
 	"wb-drop-": {
-		site:   "internal/module/workbench/inbound/http/scripts/editor_bridge.ts `target.classList.add('wb-drop-' + placement)`（产物 js/workbench/editor_bridge.js）",
+		site:   "internal/module/workbench/http/scripts/editor_bridge.ts `target.classList.add('wb-drop-' + placement)`（产物 js/workbench/editor_bridge.js）",
 		values: []string{"before", "after", "inside"},
 		note:   "落点由画布桥脚本计算（sandbox 后父页不直接访问画布文档）；取值见同文件 clearDropMarks 的 remove 列表",
 	},
@@ -307,7 +307,7 @@ var dynamicClassEvidence = map[string]dynPrefixEvidence{
 		values: []string{"ok", "warn", "danger", "mute", "info"},
 		note: "取值域 = 各产出点返回值的并集（语义档，见 AGENTS.md §语义 vs 外观）：" +
 			"Go 侧 —— noticeTone{ok,warn}、" +
-			"recipientStatusTone{warn,mute}、i18n.ContentEngineTone{info,mute}（product 的译文来源档，internal/module/product/inbound/http/product_translations.go 产出）、pricingLineTone（internal/module/product/service/product_pricing_page.go）/tagKindTone/variationTone{info,mute}、" +
+			"recipientStatusTone{warn,mute}、i18n.ContentEngineTone{info,mute}（product 的译文来源档，internal/module/product/http/product_translations.go 产出）、pricingLineTone（internal/module/product/service/product_pricing_page.go）/tagKindTone/variationTone{info,mute}、" +
 			"outstandingTone{warn,ok}、" +
 			"sessionEventTone{info,ok,warn}；" +
 			"模板侧（按事实在模板里选档）—— admin/user/components/customer_badges.html 一份片段供三页共用：" +

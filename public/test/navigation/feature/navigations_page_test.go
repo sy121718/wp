@@ -6,7 +6,7 @@ import (
 	"go_wp/public/lang"
 	"golang.org/x/net/html"
 
-	navigationhttp "go_wp/internal/module/navigation/inbound/http"
+	navigationhttp "go_wp/internal/module/navigation/http"
 	navigationservice "go_wp/internal/module/navigation/service"
 	pagedto "go_wp/internal/module/page/dto"
 	projectservice "go_wp/internal/module/project/service"

@@ -11,10 +11,10 @@ import (
 	"gorm.io/gorm"
 
 	aidto "go_wp/internal/module/ai/dto"
-	aihttp "go_wp/internal/module/ai/inbound/http"
+	aihttp "go_wp/internal/module/ai/http"
 	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
-	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
+	inventoryhttp "go_wp/internal/module/inventory/http"
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"

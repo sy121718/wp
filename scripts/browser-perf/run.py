@@ -11,7 +11,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-PACKAGE = Path("internal/module/workbench/inbound/http")
+PACKAGE = Path("internal/module/workbench/http")
 
 
 def collect(ref, output, samples):

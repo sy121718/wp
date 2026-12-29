@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
-	producthttp "go_wp/internal/module/product/inbound/http"
+	producthttp "go_wp/internal/module/product/http"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"

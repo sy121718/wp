@@ -3,11 +3,11 @@ package routers_test
 import (
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
+	adminhttp "go_wp/internal/module/admin/http"
 	adminservice "go_wp/internal/module/admin/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
-	skillhttp "go_wp/internal/module/skill/inbound/http"
+	skillhttp "go_wp/internal/module/skill/http"
 	"go_wp/internal/routers"
 	"go_wp/internal/templates"
 	"go_wp/pkg/auth"

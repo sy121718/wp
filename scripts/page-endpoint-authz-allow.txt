@@ -16,26 +16,26 @@
 
 # ---- 公开面 ----
 POST internal/routers/routes.go accessUnlockPath	站点守卫解锁页：未登录访客唯一的自救入口，带 IP 限流（10 次/分钟）压 bcrypt 爆破成本
-POST internal/module/analytics/inbound/http/analytics_router.go /analytics/collect	访客采集端点：控制面/访问面分离的明文例外
+POST internal/module/analytics/http/analytics_router.go /analytics/collect	访客采集端点：控制面/访问面分离的明文例外
 POST cmd/builder/main.go /builder/generate	测试构建工具进程：cmd/builder 是独立于主服务的开发/测试辅助进程，不参与主路由装配
 
-POST internal/module/admin/inbound/http/admin_router.go /api/admin/login	公开登录，凭证和验证码由登录处理器校验，路由挂限流与审计。
+POST internal/module/admin/http/admin_router.go /api/admin/login	公开登录，凭证和验证码由登录处理器校验，路由挂限流与审计。
 
 # ---- 自助面（登录即授权） ----
-POST internal/module/admin/inbound/http/admin_router.go /api/admin/logout	仅清理本人会话，实际路由组强制会话与 CSRF。
-POST internal/module/admin/inbound/http/admin_router.go /admin/logout	后台用户菜单自助退出，AdminPages 强制会话与 CSRF。
+POST internal/module/admin/http/admin_router.go /api/admin/logout	仅清理本人会话，实际路由组强制会话与 CSRF。
+POST internal/module/admin/http/admin_router.go /admin/logout	后台用户菜单自助退出，AdminPages 强制会话与 CSRF。
 
 # ---- 只读 / 纯计算（POST 传参，不写库不写产物） ----
 # 原有 12 条工作台预览/检查器/大纲/评分与文章评分、内链建议、导入预览已随路由改造
 # 挂上显式 Casbin 鉴权（CasbinMiddlewareForPath / DeclarePageWrite），不再需要豁免。
 
-POST internal/module/mail/inbound/http/mail_router.go /_t/u/:token	公开面：RFC 8058 One-Click 退订。调用方是收件人的邮件客户端，没有后台会话；鉴权靠签名 token 验签（失败 4xx 且不写库）+ 请求体上限，根级访客端点不进 Casbin
-POST internal/module/mail/inbound/http/mail_router.go /_t/p/:token	公开面：访客偏好中心保存。鉴权靠签名 token 验签，无后台会话，根级访客端点不进 Casbin
-POST internal/module/mail/inbound/http/mail_router.go /_t/p	公开面：访客偏好中心保存（token 走表单字段），同上
-POST internal/module/mail/inbound/http/mail_router.go /webhooks/mail/:accountToken	公开面：投递商入站回调。调用方是 SES/SNS，鉴权靠 HMAC 验签（失败 401 且不写库）+ accountToken 随机不可猜 + 请求体上限，不进 Casbin
+POST internal/module/mail/http/mail_router.go /_t/u/:token	公开面：RFC 8058 One-Click 退订。调用方是收件人的邮件客户端，没有后台会话；鉴权靠签名 token 验签（失败 4xx 且不写库）+ 请求体上限，根级访客端点不进 Casbin
+POST internal/module/mail/http/mail_router.go /_t/p/:token	公开面：访客偏好中心保存。鉴权靠签名 token 验签，无后台会话，根级访客端点不进 Casbin
+POST internal/module/mail/http/mail_router.go /_t/p	公开面：访客偏好中心保存（token 走表单字段），同上
+POST internal/module/mail/http/mail_router.go /webhooks/mail/:accountToken	公开面：投递商入站回调。调用方是 SES/SNS，鉴权靠 HMAC 验签（失败 401 且不写库）+ accountToken 随机不可猜 + 请求体上限，不进 Casbin
 
 # ---- 访客面 /api/site/ 写端点（靠验签 / 验证码 + 限流，不走访客 CSRF 双提交） ----
-POST internal/module/mail/inbound/http/mail_router.go /api/site/mail/subscribe	公开订阅表单：无会话依赖，服务层强制验证码 + IP 限流 + 请求体上限（全局 CrossOriginProtection 兜底）
-POST internal/module/payment/inbound/http/payment_router.go /payments/webhook/:projectId/:channelCode	第三方支付异步回调：通道驱动签名验签（HandleWebhook 内）+ IP 限流，无后台会话
-POST internal/module/payment/inbound/http/payment_router.go /payments/external/report	外部支付状态上报：通道驱动签名验签（HandleWebhook 内）+ IP 限流，无后台会话
-POST internal/module/payment/inbound/http/payment_router.go /payments/mock/complete	站内模拟收银台确认：服务端签发 ConfirmSig 的 HMAC 验签（CompleteMockPayment）+ 仅非 release 模式可用 + IP 限流
+POST internal/module/mail/http/mail_router.go /api/site/mail/subscribe	公开订阅表单：无会话依赖，服务层强制验证码 + IP 限流 + 请求体上限（全局 CrossOriginProtection 兜底）
+POST internal/module/payment/http/payment_router.go /payments/webhook/:projectId/:channelCode	第三方支付异步回调：通道驱动签名验签（HandleWebhook 内）+ IP 限流，无后台会话
+POST internal/module/payment/http/payment_router.go /payments/external/report	外部支付状态上报：通道驱动签名验签（HandleWebhook 内）+ IP 限流，无后台会话
+POST internal/module/payment/http/payment_router.go /payments/mock/complete	站内模拟收银台确认：服务端签发 ConfirmSig 的 HMAC 验签（CompleteMockPayment）+ 仅非 release 模式可用 + IP 限流

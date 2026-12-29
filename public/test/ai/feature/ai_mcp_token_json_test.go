@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	aidto "go_wp/internal/module/ai/dto"
-	aihttp "go_wp/internal/module/ai/inbound/http"
+	aihttp "go_wp/internal/module/ai/http"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"

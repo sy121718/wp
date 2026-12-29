@@ -1608,7 +1608,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "internal/module/user/inbound/http/customer_membership.go"
+      "remark": "internal/module/user/http/customer_membership.go"
     },
     {
       "key": "custMbrForever",
@@ -1672,7 +1672,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "internal/module/user/inbound/http/customer_membership.go"
+      "remark": "internal/module/user/http/customer_membership.go"
     },
     {
       "key": "custMbrResume",
@@ -1720,7 +1720,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "internal/module/user/inbound/http/customer_membership.go"
+      "remark": "internal/module/user/http/customer_membership.go"
     },
     {
       "key": "custMbrUntil",
@@ -2024,7 +2024,7 @@
       "scope": "response",
       "httpCode": 403,
       "category": "admin",
-      "remark": "internal/module/user/inbound/http/customer_cohort_handle.go"
+      "remark": "internal/module/user/http/customer_cohort_handle.go"
     },
     {
       "key": "custPwdHint",

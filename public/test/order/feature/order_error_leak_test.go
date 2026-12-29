@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	orderdto "go_wp/internal/module/order/dto"
-	orderhttp "go_wp/internal/module/order/inbound/http"
+	orderhttp "go_wp/internal/module/order/http"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"

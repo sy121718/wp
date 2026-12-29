@@ -16,7 +16,7 @@ import (
 	commentcontract "go_wp/internal/module/comment/contract"
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
-	commenthttp "go_wp/internal/module/comment/inbound/http"
+	commenthttp "go_wp/internal/module/comment/http"
 	commentservice "go_wp/internal/module/comment/service"
 	contentdto "go_wp/internal/module/content/dto"
 	contentservice "go_wp/internal/module/content/service"

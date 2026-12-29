@@ -12,7 +12,7 @@ import (
 	"time"
 
 	maildto "go_wp/internal/module/mail/dto"
-	mailhttp "go_wp/internal/module/mail/inbound/http"
+	mailhttp "go_wp/internal/module/mail/http"
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"

@@ -11,7 +11,7 @@ import (
 
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
+	adminhttp "go_wp/internal/module/admin/http"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"

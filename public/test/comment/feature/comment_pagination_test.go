@@ -9,7 +9,7 @@ import (
 
 	commentcontract "go_wp/internal/module/comment/contract"
 	commentdto "go_wp/internal/module/comment/dto"
-	commenthttp "go_wp/internal/module/comment/inbound/http"
+	commenthttp "go_wp/internal/module/comment/http"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
 	"go_wp/pkg/jsonx"

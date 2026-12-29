@@ -12,7 +12,7 @@ import (
 	"go_wp/pkg/web"
 
 	contentdto "go_wp/internal/module/content/dto"
-	contenthttp "go_wp/internal/module/content/inbound/http"
+	contenthttp "go_wp/internal/module/content/http"
 	contentservice "go_wp/internal/module/content/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"

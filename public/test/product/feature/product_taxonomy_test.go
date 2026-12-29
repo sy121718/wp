@@ -16,7 +16,7 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 
-	producthttp "go_wp/internal/module/product/inbound/http"
+	producthttp "go_wp/internal/module/product/http"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 

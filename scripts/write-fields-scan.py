@@ -42,10 +42,10 @@ if _provider_ledger.is_file():
 # 只为「名字来自编译期常量表、且 Go 侧有测试钉住表 ⊆ DTO」的端点登记；
 # 登记必须与该端点的当前 DTO 字段表完全一致，否则判过期。
 STATIC_FIELD_SOURCES = {
-    # internal/module/project/inbound/http/project_page.go 的 themeFieldGroups，
+    # internal/module/project/http/project_page.go 的 themeFieldGroups，
     # 由 TestThemeSettingsFieldGroupNamesInDTO 钉住每个 Name 都在 DTO 的 form tag 里。
     'POST /admin/themes/settings/save': {
-        'go_test': 'internal/module/project/inbound/http:TestThemeSettingsFieldGroupNamesInDTO',
+        'go_test': 'internal/module/project/http:TestThemeSettingsFieldGroupNamesInDTO',
         'required': True,
         'fields': [
             'images.lazyLoad', 'images.skeleton',
@@ -138,7 +138,7 @@ def static_named_routes():
     success_tail = re.compile(r'\s*\.\s*OnSuccess\s*\(')
     name_tail = re.compile(r'\s*\.\s*Name\(\s*"([^"]+)"\s*\)')
     path_arg = re.compile(r'^\s*"([^"]*)"')
-    for router_file in sorted(Path('.').glob('internal/module/*/inbound/http/*_router.go')):
+    for router_file in sorted(Path('.').glob('internal/module/*/http/*_router.go')):
         try:
             src = router_file.read_text(encoding='utf-8')
         except OSError:
@@ -1088,7 +1088,7 @@ def check_endpoint(rel, method, urls, attrs, submitted, published_names):
         site_form = endpoint == SITE_FORM_ENDPOINT
         if site_form and (rel != SITE_FORM_TEMPLATE or protocol != 'form' or spec.get('variants')
                           or spec.get('dto') != 'go_wp/internal/module/presentation/dto.SiteFormSubmitForm'
-                          or spec.get('handler') != 'go_wp/internal/module/presentation/inbound/http.(*SiteFormHandle).Submit-fm'):
+                          or spec.get('handler') != 'go_wp/internal/module/presentation/http.(*SiteFormHandle).Submit-fm'):
             report(f'{rel}：未检查 {endpoint} 的动态字段名：模板、处理器或绑定契约不属于发布字段证据')
             passed = False
             continue

@@ -13,7 +13,7 @@ import (
 
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
-	navigationhttp "go_wp/internal/module/navigation/inbound/http"
+	navigationhttp "go_wp/internal/module/navigation/http"
 	navigationservice "go_wp/internal/module/navigation/service"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"

@@ -12,7 +12,7 @@ import (
 // 绑定错误携带请求体限制、字段明细和业务状态。检查有 error 返回值的控制器及其私有函数，
 // 允许可选输入降级为成功结果，独立流协议不走这些出口。
 func TestControllerPreservesBindingFailure(t *testing.T) {
-	paths, err := filepath.Glob(filepath.Join(repoRoot(t), "internal/module/*/inbound/http/*.go"))
+	paths, err := filepath.Glob(filepath.Join(repoRoot(t), "internal/module/*/http/*.go"))
 	if err != nil || len(paths) == 0 {
 		t.Fatalf("未找到控制器 %v", err)
 	}

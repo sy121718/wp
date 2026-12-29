@@ -106,7 +106,7 @@ jobs:
         run: |
           set -euo pipefail
           go run ./cmd/assetbuild
-          go test -json -count=1 -timeout 4m -run '^TestEditorHostBrowserFixture$' ./internal/module/workbench/inbound/http | tee "$RUNNER_TEMP/editor.jsonl"
+          go test -json -count=1 -timeout 4m -run '^TestEditorHostBrowserFixture$' ./internal/module/workbench/http | tee "$RUNNER_TEMP/editor.jsonl"
           python3 scripts/quality-report.py "$RUNNER_TEMP/editor.jsonl" --require TestEditorHostBrowserFixture > "$RUNNER_TEMP/editor-report.json"
       - uses: actions/upload-artifact@v4
         with:

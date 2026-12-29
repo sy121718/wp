@@ -400,7 +400,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
-      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+      "remark": "internal/module/product/inventory/http/inventory_page_handle.go"
     },
     {
       "key": "adjDirectionOut",
@@ -408,7 +408,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
-      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+      "remark": "internal/module/product/inventory/http/inventory_page_handle.go"
     },
     {
       "key": "attrBulkConfirm",
@@ -1313,7 +1313,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
-      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+      "remark": "internal/module/product/inventory/http/inventory_page_handle.go"
     },
     {
       "key": "invBulkSrcDone",
@@ -1321,7 +1321,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+      "remark": "internal/module/product/inventory/http/inventory_page_handle.go"
     },
     {
       "key": "invBulkSrcPart",
@@ -1329,7 +1329,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+      "remark": "internal/module/product/inventory/http/inventory_page_handle.go"
     },
     {
       "key": "invCostUnknown",
@@ -1337,7 +1337,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
-      "remark": "internal/module/product/inventory/inbound/http/inventory_page_handle.go"
+      "remark": "internal/module/product/inventory/http/inventory_page_handle.go"
     },
     {
       "key": "pAffectedCount",
@@ -1429,7 +1429,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/product/inbound/http/product_err.go"
+      "remark": "internal/module/product/http/product_err.go"
     },
     {
       "key": "pAttrScope",
@@ -1677,7 +1677,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/product/inbound/http/product_err.go"
+      "remark": "internal/module/product/http/product_err.go"
     },
     {
       "key": "pBrandScope",
@@ -1725,7 +1725,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/product/inbound/http/product_err.go"
+      "remark": "internal/module/product/http/product_err.go"
     },
     {
       "key": "pBulkBrandDone",
@@ -1733,7 +1733,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/product/inbound/http/product_err.go"
+      "remark": "internal/module/product/http/product_err.go"
     },
     {
       "key": "pBulkCat",
@@ -1765,7 +1765,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/product/inbound/http/product_err.go"
+      "remark": "internal/module/product/http/product_err.go"
     },
     {
       "key": "pBulkCatPartial",
@@ -1773,7 +1773,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/product/inbound/http/product_err.go"
+      "remark": "internal/module/product/http/product_err.go"
     },
     {
       "key": "pBulkCatTarget",
@@ -1813,7 +1813,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/product/inbound/http/product_err.go"
+      "remark": "internal/module/product/http/product_err.go"
     },
     {
       "key": "pBulkPub",
@@ -1853,7 +1853,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/product/inbound/http/product_err.go"
+      "remark": "internal/module/product/http/product_err.go"
     },
     {
       "key": "pBulkTagPartial",
@@ -1861,7 +1861,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/product/inbound/http/product_err.go"
+      "remark": "internal/module/product/http/product_err.go"
     },
     {
       "key": "pBundleDefault",
@@ -3071,7 +3071,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "ui",
-      "remark": "internal/module/product/inbound/http/product_page_handle.go"
+      "remark": "internal/module/product/http/product_page_handle.go"
     },
     {
       "key": "pPriceNotFound",
@@ -3191,7 +3191,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/product/inbound/http/product_err.go"
+      "remark": "internal/module/product/http/product_err.go"
     },
     {
       "key": "pProductType",
@@ -4777,7 +4777,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/product/inbound/http/product_err.go"
+      "remark": "internal/module/product/http/product_err.go"
     },
     {
       "key": "pVarOptionsBad",
@@ -4841,7 +4841,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/product/inbound/http/product_err.go"
+      "remark": "internal/module/product/http/product_err.go"
     },
     {
       "key": "pVarSelectEmpty",
@@ -4857,7 +4857,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/product/inbound/http/product_err.go"
+      "remark": "internal/module/product/http/product_err.go"
     },
     {
       "key": "pVarSkuEmpty",

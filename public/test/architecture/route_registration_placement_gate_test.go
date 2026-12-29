@@ -13,7 +13,7 @@ import (
 )
 
 // 路由注册只能写在 router 文件里：
-//  1. 扫描 internal/module/**/inbound/http/*.go（生产代码，跳过 _test.go）；
+//  1. 扫描 internal/module/**/http/*.go（生产代码，跳过 _test.go）；
 //  2. 文件名是 *_router.go 或 router*.go 的免检；
 //  3. 其余文件里出现非注释代码中的路由注册调用（.GET(...) / .POST(...) 等）即失败；
 //  4. 豁免清单 public/test/architecture/testdata/route-registration-allow.txt
@@ -49,9 +49,9 @@ func isRouteRouterFile(name string) bool {
 	return strings.HasSuffix(name, "_router.go") || (strings.HasPrefix(name, "router") && strings.HasSuffix(name, ".go"))
 }
 
-// scanRoutePlacement 扫描 scanRoot 下所有 */inbound/http 目录中的非 _test.go 文件，
+// scanRoutePlacement 扫描 scanRoot 下所有 */http 目录中的非 _test.go 文件，
 // 跳过 router 命名文件，返回其中出现的路由注册调用；路径相对于 baseDir。
-// 同时返回枚举到的 inbound/http 目录数，供调用方防止门禁静默空转。
+// 同时返回枚举到的 http 目录数，供调用方防止门禁静默空转。
 func scanRoutePlacement(scanRoot, baseDir string) ([]routePlacementHit, int, error) {
 	var hits []routePlacementHit
 	dirs := 0
@@ -62,7 +62,7 @@ func scanRoutePlacement(scanRoot, baseDir string) ([]routePlacementHit, int, err
 		if !d.IsDir() {
 			return nil
 		}
-		if !strings.HasSuffix(filepath.ToSlash(path), "/inbound/http") {
+		if !strings.HasSuffix(filepath.ToSlash(path), "/http") {
 			return nil
 		}
 		dirs++
@@ -194,7 +194,7 @@ func TestRouteRegistrationPlacementGate(t *testing.T) {
 		t.Fatalf("扫描路由注册落点失败：%v", err)
 	}
 	if dirs == 0 {
-		t.Fatalf("没有枚举到任何 inbound/http 目录（internal/module）：目录结构变了？")
+		t.Fatalf("没有枚举到任何 http 目录（internal/module）：目录结构变了？")
 	}
 	violations, stale := applyRoutePlacementAllowList(hits, allowed)
 	if len(violations) > 0 {
@@ -211,7 +211,7 @@ func TestRouteRegistrationPlacementGate(t *testing.T) {
 		t.Fatalf("豁免清单条目不再命中（已修好或文件已改名，请删掉这一条）：\n  %s",
 			strings.Join(stale, "\n  "))
 	}
-	t.Logf("扫描 %d 个 inbound/http 目录，未发现非 router 注册", dirs)
+	t.Logf("扫描 %d 个 http 目录，未发现非 router 注册", dirs)
 }
 
 // writeRoutePlacementProbe 在探针目录中写入一个文件。
@@ -229,7 +229,7 @@ func writeRoutePlacementProbe(t *testing.T, root, rel, content string) {
 // TestRoutePlacementProbeNonRouterRejected 负向探针：非 router 文件里的注册必须被抓住。
 func TestRoutePlacementProbeNonRouterRejected(t *testing.T) {
 	root := t.TempDir()
-	writeRoutePlacementProbe(t, root, "internal/module/bad/inbound/http/bad_sample_handle.go", `package badhttp
+	writeRoutePlacementProbe(t, root, "internal/module/bad/http/bad_sample_handle.go", `package badhttp
 
 func SetupBad(rg interface{ GET(string, interface{}) }) {
 	rg.GET("/bad", nil)
@@ -240,9 +240,9 @@ func SetupBad(rg interface{ GET(string, interface{}) }) {
 		t.Fatalf("扫描探针失败：%v", err)
 	}
 	if dirs != 1 {
-		t.Fatalf("期望枚举到 1 个 inbound/http 目录，实际 %d", dirs)
+		t.Fatalf("期望枚举到 1 个 http 目录，实际 %d", dirs)
 	}
-	const wantFile = "internal/module/bad/inbound/http/bad_sample_handle.go"
+	const wantFile = "internal/module/bad/http/bad_sample_handle.go"
 	if len(hits) != 1 || hits[0].File != wantFile || hits[0].Method != "GET" || hits[0].Line != 4 {
 		t.Fatalf("期望抓住 %s 的 GET 注册，实际：%+v", wantFile, hits)
 	}
@@ -252,7 +252,7 @@ func SetupBad(rg interface{ GET(string, interface{}) }) {
 func TestRoutePlacementProbeRouterFilesAllowed(t *testing.T) {
 	root := t.TempDir()
 	for _, name := range []string{"mod_router.go", "router.go", "router_page.go"} {
-		writeRoutePlacementProbe(t, root, "internal/module/ok/inbound/http/"+name, `package okhttp
+		writeRoutePlacementProbe(t, root, "internal/module/ok/http/"+name, `package okhttp
 
 func SetupOK(rg interface {
 	GET(string, interface{})
@@ -268,7 +268,7 @@ func SetupOK(rg interface {
 		t.Fatalf("扫描探针失败：%v", err)
 	}
 	if dirs != 1 {
-		t.Fatalf("期望枚举到 1 个 inbound/http 目录，实际 %d", dirs)
+		t.Fatalf("期望枚举到 1 个 http 目录，实际 %d", dirs)
 	}
 	if len(hits) != 0 {
 		t.Fatalf("router 命名文件被误判成违规：%+v", hits)
@@ -278,7 +278,7 @@ func SetupOK(rg interface {
 // TestRoutePlacementProbeCommentsIgnored 探针：注释（以及普通字符串）里的字样不得触发违规。
 func TestRoutePlacementProbeCommentsIgnored(t *testing.T) {
 	root := t.TempDir()
-	writeRoutePlacementProbe(t, root, "internal/module/ok/inbound/http/ok_handle.go", `package okhttp
+	writeRoutePlacementProbe(t, root, "internal/module/ok/http/ok_handle.go", `package okhttp
 
 // rg.GET("/commented", nil)
 /*
@@ -298,14 +298,14 @@ var _ = "example .GET(\"/in-string\", nil)"
 // TestRoutePlacementProbeStaleAllowEntryFails 探针：豁免清单条目不再命中时必须失败。
 func TestRoutePlacementProbeStaleAllowEntryFails(t *testing.T) {
 	root := t.TempDir()
-	const badRel = "internal/module/bad/inbound/http/bad_sample_handle.go"
+	const badRel = "internal/module/bad/http/bad_sample_handle.go"
 	writeRoutePlacementProbe(t, root, badRel, `package badhttp
 
 func SetupBad(rg interface{ GET(string, interface{}) }) {
 	rg.GET("/bad", nil)
 }
 `)
-	const staleRel = "internal/module/gone/inbound/http/gone_handle.go"
+	const staleRel = "internal/module/gone/http/gone_handle.go"
 	allowed, err := parseRoutePlacementAllowList(
 		"# header\n" +
 			badRel + "\t历史原因暂不搬\n" +
@@ -330,11 +330,11 @@ func SetupBad(rg interface{ GET(string, interface{}) }) {
 // TestRoutePlacementAllowListFormatValidation 探针：理由为空、缺少 TAB、重复条目必须解析失败。
 func TestRoutePlacementAllowListFormatValidation(t *testing.T) {
 	cases := map[string]string{
-		"缺少 TAB":   "internal/module/a/inbound/http/a_handle.go 理由\n",
-		"理由为空":     "internal/module/a/inbound/http/a_handle.go\t\n",
+		"缺少 TAB":   "internal/module/a/http/a_handle.go 理由\n",
+		"理由为空":     "internal/module/a/http/a_handle.go\t\n",
 		"路径为空":     "\t理由\n",
-		"重复条目":     "internal/module/a/inbound/http/a_handle.go\t理由一\ninternal/module/a/inbound/http/a_handle.go\t理由二\n",
-		"路径不是相对路径": "internal//module/a/inbound/http/a_handle.go\t理由\n",
+		"重复条目":     "internal/module/a/http/a_handle.go\t理由一\ninternal/module/a/http/a_handle.go\t理由二\n",
+		"路径不是相对路径": "internal//module/a/http/a_handle.go\t理由\n",
 	}
 	for name, raw := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -342,5 +342,25 @@ func TestRoutePlacementAllowListFormatValidation(t *testing.T) {
 				t.Fatalf("期望解析失败，实际通过：%q", raw)
 			}
 		})
+	}
+}
+
+// 模块入口必须与 service 同级，避免旧目录躲过路由和控制器扫描。
+func TestModuleEntryDirectoriesAreFlat(t *testing.T) {
+	root := filepath.Join(repoRoot(t), "internal", "module")
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		path := filepath.Join(root, entry.Name(), "inbound")
+		if _, err := os.Lstat(path); err == nil {
+			t.Errorf("请将 %s 的子目录移至模块根目录", path)
+		} else if !os.IsNotExist(err) {
+			t.Fatal(err)
+		}
 	}
 }

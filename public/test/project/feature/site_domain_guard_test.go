@@ -3,7 +3,7 @@ package feature
 import (
 	"context"
 	"errors"
-	projecthttp "go_wp/internal/module/project/inbound/http"
+	projecthttp "go_wp/internal/module/project/http"
 	"go_wp/pkg/jsonx"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"

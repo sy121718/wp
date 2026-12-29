@@ -2,10 +2,10 @@ package feature
 
 import (
 	"context"
-	customerhttp "go_wp/internal/module/customer/inbound/http"
+	customerhttp "go_wp/internal/module/customer/http"
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
-	membershiphttp "go_wp/internal/module/membership/inbound/http"
+	membershiphttp "go_wp/internal/module/membership/http"
 	ordermodel "go_wp/internal/module/order/model"
 	orderservice "go_wp/internal/module/order/service"
 	projectservice "go_wp/internal/module/project/service"

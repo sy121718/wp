@@ -13,7 +13,7 @@ import (
 	"gorm.io/gorm"
 
 	contentcontract "go_wp/internal/module/content/contract"
-	contenthttp "go_wp/internal/module/content/inbound/http"
+	contenthttp "go_wp/internal/module/content/http"
 	contentservice "go_wp/internal/module/content/service"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"

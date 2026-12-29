@@ -12,9 +12,9 @@ import (
 
 	"go_wp/internal/middleware/adminctx"
 	builtin "go_wp/internal/middleware/builtin"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
+	adminhttp "go_wp/internal/module/admin/http"
 	adminservice "go_wp/internal/module/admin/service"
-	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
+	sysconfighttp "go_wp/internal/module/sysconfig/http"
 	"go_wp/internal/module/sysconfig/outbound/runstat"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/pkg/captcha"

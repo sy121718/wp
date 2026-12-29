@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	webhookenums "go_wp/internal/module/webhook/enums"
-	webhookhttp "go_wp/internal/module/webhook/inbound/http"
+	webhookhttp "go_wp/internal/module/webhook/http"
 	webhookservice "go_wp/internal/module/webhook/service"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/view"

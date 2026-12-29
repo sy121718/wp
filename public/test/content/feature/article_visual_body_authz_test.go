@@ -10,7 +10,7 @@ import (
 
 	blockservice "go_wp/internal/module/block/service"
 	contentdto "go_wp/internal/module/content/dto"
-	contenthttp "go_wp/internal/module/content/inbound/http"
+	contenthttp "go_wp/internal/module/content/http"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"

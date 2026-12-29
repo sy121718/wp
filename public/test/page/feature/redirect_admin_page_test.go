@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	pagedto "go_wp/internal/module/page/dto"
-	pagehttp "go_wp/internal/module/page/inbound/http"
+	pagehttp "go_wp/internal/module/page/http"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"

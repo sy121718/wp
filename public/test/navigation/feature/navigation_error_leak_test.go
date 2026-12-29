@@ -12,7 +12,7 @@ import (
 	"gorm.io/gorm"
 
 	navigationenums "go_wp/internal/module/navigation/enums"
-	navigationhttp "go_wp/internal/module/navigation/inbound/http"
+	navigationhttp "go_wp/internal/module/navigation/http"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"

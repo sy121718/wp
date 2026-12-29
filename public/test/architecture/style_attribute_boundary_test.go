@@ -56,7 +56,7 @@ var styleScriptRoots = []string{
 	"pkg/view/ui/assets/js",
 	"pkg/builder/editor/src",
 	"pkg/builder/editor/assets/js",
-	"internal/module/workbench/inbound/http/scripts",
+	"internal/module/workbench/http/scripts",
 }
 
 func TestControlPlaneHasNoInlineStyle(t *testing.T) {

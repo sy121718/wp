@@ -93,7 +93,7 @@ func TestNativeWriteActionDeclarations(t *testing.T) {
 // 复刻预演消费结构化 JSON，必须由专属脚本接管。共享写基座只处理 HTML 和操作回执。
 func TestReplicaFormUsesJSONConsumer(t *testing.T) {
 	root := repoRoot(t)
-	router := readFile(t, filepath.Join(root, "internal/module/ai/inbound/http/ai_router.go"))
+	router := readFile(t, filepath.Join(root, "internal/module/ai/http/ai_router.go"))
 	if !regexp.MustCompile(`POST\("/ai/workbench/replica",[^\n]*wh\.Replica\)\.JSON\(\)`).MatchString(router) {
 		t.Error("复刻预演必须返回 JSON")
 	}

@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
-	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
+	inventoryhttp "go_wp/internal/module/inventory/http"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/internal/templates"
 	pkgcasbin "go_wp/pkg/casbin"
@@ -311,7 +311,7 @@ func TestExternalSKUEditUnauthorizedBlocked(t *testing.T) {
 		t.Fatalf("放行后真源外码应为 EXT-ALLOWED，实际 %q", got)
 	}
 
-	src, err := os.ReadFile("../../../../internal/module/inventory/inbound/http/inventory_router.go")
+	src, err := os.ReadFile("../../../../internal/module/inventory/http/inventory_router.go")
 	if err != nil {
 		t.Fatalf("读库存路由装配失败: %v", err)
 	}

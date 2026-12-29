@@ -9,7 +9,7 @@ import (
 
 	"go_wp/internal/middleware/adminctx"
 	builtin "go_wp/internal/middleware/builtin"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
+	adminhttp "go_wp/internal/module/admin/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"

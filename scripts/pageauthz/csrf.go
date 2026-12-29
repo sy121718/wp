@@ -44,7 +44,7 @@ func csrfBindings(sources map[string]string) map[string]map[string]bool {
 					continue
 				}
 				fn, ok := call.Fun.(*ast.SelectorExpr)
-				if ok && fn.Sel.Name == "VisitorCSRFMiddleware" && owner(fn) == "internal/module/user/inbound/http" {
+				if ok && fn.Sel.Name == "VisitorCSRFMiddleware" && owner(fn) == "internal/module/user/http" {
 					return true
 				}
 			}

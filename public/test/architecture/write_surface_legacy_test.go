@@ -108,7 +108,7 @@ func TestControllerPageHandleMerged(t *testing.T) {
 		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		if !strings.Contains(filepath.ToSlash(path), "/inbound/http/") {
+		if !strings.Contains(filepath.ToSlash(path), "/http/") {
 			return nil
 		}
 		content, readErr := os.ReadFile(path)
@@ -142,7 +142,7 @@ func TestControllerNoInterfaceURL(t *testing.T) {
 		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		if !strings.Contains(filepath.ToSlash(path), "/inbound/http/") {
+		if !strings.Contains(filepath.ToSlash(path), "/http/") {
 			return nil
 		}
 		content, readErr := os.ReadFile(path)
@@ -206,7 +206,7 @@ func TestControllerNoInfraImport(t *testing.T) {
 			return nil
 		}
 		slash := filepath.ToSlash(path)
-		if !strings.Contains(slash, "/inbound/http/") {
+		if !strings.Contains(slash, "/http/") {
 			return nil
 		}
 		content, readErr := os.ReadFile(path)

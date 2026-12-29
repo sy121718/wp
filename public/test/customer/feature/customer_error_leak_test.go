@@ -14,7 +14,7 @@ import (
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
-	customerhttp "go_wp/internal/module/customer/inbound/http"
+	customerhttp "go_wp/internal/module/customer/http"
 	projectservice "go_wp/internal/module/project/service"
 	userdto "go_wp/internal/module/user/dto"
 	userservice "go_wp/internal/module/user/service"

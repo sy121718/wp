@@ -13,7 +13,7 @@ import (
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
-	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
+	inventoryhttp "go_wp/internal/module/inventory/http"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/internal/templates"
 	"go_wp/pkg/web"

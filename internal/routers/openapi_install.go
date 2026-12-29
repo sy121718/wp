@@ -3,8 +3,8 @@ package routers
 import (
 	"go_wp/pkg/web"
 
-	adminhttp "go_wp/internal/module/admin/inbound/http"
-	aihttp "go_wp/internal/module/ai/inbound/http"
+	adminhttp "go_wp/internal/module/admin/http"
+	aihttp "go_wp/internal/module/ai/http"
 
 	mw "go_wp/pkg/middleware"
 )

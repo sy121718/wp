@@ -88,7 +88,7 @@
       "scope": "response",
       "httpCode": 404,
       "category": "block",
-      "remark": "block/inbound/http: 工作台保存块内容时块不存在（本批补 en-US）"
+      "remark": "block/http: 工作台保存块内容时块不存在（本批补 en-US）"
     },
     {
       "key": "ErrBlockNameReq",
@@ -136,7 +136,7 @@
       "scope": "response",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/block/inbound/http/block_page_handle.go:29: 全局块页面标题（本批补 en-US）"
+      "remark": "internal/module/block/http/block_page_handle.go:29: 全局块页面标题（本批补 en-US）"
     },
     {
       "key": "MsgUseBlockDoc",

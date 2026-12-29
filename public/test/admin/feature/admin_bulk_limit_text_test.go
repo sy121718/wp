@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	adminhttp "go_wp/internal/module/admin/inbound/http"
+	adminhttp "go_wp/internal/module/admin/http"
 	adminservice "go_wp/internal/module/admin/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"

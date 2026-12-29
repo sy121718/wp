@@ -89,7 +89,7 @@ type pageViewLedger struct {
 	Total pageViewCounts
 }
 
-// scanPageViewDTOFiles 扫描 internal/module/*/inbound/http/*.go 非测试文件，
+// scanPageViewDTOFiles 扫描 internal/module/*/http/*.go 非测试文件，
 // 按仓库相对斜杠路径汇总每个文件的页面视图与 c.HTML 计数。
 func scanPageViewDTOFiles(root string) (map[string]pageViewCounts, error) {
 	modulesRoot := filepath.Join(root, "internal", "module")
@@ -109,7 +109,7 @@ func scanPageViewDTOFiles(root string) (map[string]pageViewCounts, error) {
 			return rerr
 		}
 		rel = filepath.ToSlash(rel)
-		if !strings.Contains(rel, "/inbound/http/") {
+		if !strings.Contains(rel, "/http/") {
 			return nil
 		}
 		raw, rerr := os.ReadFile(path)
@@ -280,7 +280,7 @@ func TestPageViewDTOGate(t *testing.T) {
 		t.Fatalf("扫描页面视图出口失败：%v", err)
 	}
 	if len(counts) == 0 {
-		t.Fatal("未扫描到任何 internal/module/*/inbound/http 非测试文件（目录结构变了？）")
+		t.Fatal("未扫描到任何 internal/module/*/http 非测试文件（目录结构变了？）")
 	}
 	var total pageViewCounts
 	for _, c := range counts {
@@ -292,7 +292,7 @@ func TestPageViewDTOGate(t *testing.T) {
 			"固定页面或片段用模板 @route、路由 .Page / .Fragment 绑定；需显式选模板时返回 c.View、c.Fragment、c.BareView 或 c.Block",
 			strings.Join(violations, "\n  "), pageViewDTOAllowFile)
 	}
-	t.Logf("✓ 页面视图出口台账精确匹配（扫描范围：internal/module/*/inbound/http · %d 个控制器文件 · gin.H %d · c.HTML %d）",
+	t.Logf("✓ 页面视图出口台账精确匹配（扫描范围：internal/module/*/http · %d 个控制器文件 · gin.H %d · c.HTML %d）",
 		len(counts), total.Gin, total.HTML)
 }
 
@@ -539,7 +539,7 @@ func handler(c *web.Ctx) {
 
 // TestPageViewDTOGateCriteria 用合成数据覆盖四条台账判据的正反例。
 func TestPageViewDTOGateCriteria(t *testing.T) {
-	const fileA = "internal/module/a/inbound/http/a_handle.go"
+	const fileA = "internal/module/a/http/a_handle.go"
 
 	cases := []struct {
 		name      string
@@ -665,13 +665,13 @@ func TestPageViewDTOGateCriteria(t *testing.T) {
 func TestParsePageViewDTOLedger(t *testing.T) {
 	t.Run("正例：注释空行、逐文件额度与总量", func(t *testing.T) {
 		content := "# 头注释\n\n" +
-			"internal/module/a/inbound/http/a_handle.go gin=2 html=1\r\n" +
+			"internal/module/a/http/a_handle.go gin=2 html=1\r\n" +
 			"--total gin=5 html=3\n"
 		ledger, err := parsePageViewDTOLedger(content)
 		if err != nil {
 			t.Fatalf("合法台账解析失败：%v", err)
 		}
-		const fileA = "internal/module/a/inbound/http/a_handle.go"
+		const fileA = "internal/module/a/http/a_handle.go"
 		if got := ledger.Files[fileA]; got.Gin != 2 || got.HTML != 1 {
 			t.Fatalf("逐文件额度不对：%+v", got)
 		}

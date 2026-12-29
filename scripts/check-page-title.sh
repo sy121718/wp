@@ -263,7 +263,7 @@ if blocking:
     print("", file=sys.stderr)
     print("  修法：在 shell.Prepare 的 gin.H 里补", file=sys.stderr)
     print('        "title": shell.TranslateFor(c)(enums.XXXTitle, "中文兜底"),', file=sys.stderr)
-    print("  样板：internal/module/product/inbound/http/product_detail_template_page.go:135。", file=sys.stderr)
+    print("  样板：internal/module/product/http/product_detail_template_page.go:135。", file=sys.stderr)
     print(f"  确认不是缺陷的写进 {allow_path.name} 并写明理由。", file=sys.stderr)
     sys.exit(1)
 

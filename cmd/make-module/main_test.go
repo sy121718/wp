@@ -26,8 +26,8 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 		"internal/module/demo/enums/demo_enums.go",
 		"internal/module/demo/model/demo_model.go",
 		"internal/module/demo/service/demo_service.go",
-		"internal/module/demo/inbound/http/demo_router.go",
-		"internal/module/demo/inbound/http/demo_handle.go",
+		"internal/module/demo/http/demo_router.go",
+		"internal/module/demo/http/demo_handle.go",
 		"internal/templates/admin/demo/demo_list.html",
 		"internal/templates/admin/demo/drawers/demo_form.html",
 		"public/schema/tables/demo_items.sql",
@@ -51,14 +51,14 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 			t.Errorf("生成的 %s 语法错误: %v", rel, err)
 		}
 	}
-	handler, err := os.ReadFile(filepath.Join(root, "internal/module/demo/inbound/http/demo_handle.go"))
+	handler, err := os.ReadFile(filepath.Join(root, "internal/module/demo/http/demo_handle.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(string(handler), "c.Request().Context()") || !strings.Contains(string(handler), "return h.svc.List(c.Context(), req)") {
 		t.Error("生成的控制器应直接传递请求上下文和服务结果")
 	}
-	router, err := os.ReadFile(filepath.Join(root, "internal/module/demo/inbound/http/demo_router.go"))
+	router, err := os.ReadFile(filepath.Join(root, "internal/module/demo/http/demo_router.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 			t.Errorf("model 缺少分开的 *Tx 原语 %q", want)
 		}
 	}
-	handle, err := os.ReadFile(filepath.Join(root, "internal/module/demo/inbound/http/demo_handle.go"))
+	handle, err := os.ReadFile(filepath.Join(root, "internal/module/demo/http/demo_handle.go"))
 	if err != nil {
 		t.Fatal(err)
 	}

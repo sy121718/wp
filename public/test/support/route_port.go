@@ -21,7 +21,7 @@ func init() {
 		if err != nil {
 			return
 		}
-		glob := filepath.Join(root, "internal", "module", "*", "inbound", "http", "*_router.go")
+		glob := filepath.Join(root, "internal", "module", "*", "http", "*_router.go")
 		_ = test.InstallNamedRoutePortForPackage("/admin", glob)
 	})
 }

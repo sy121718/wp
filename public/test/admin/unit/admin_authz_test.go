@@ -7,7 +7,7 @@ import (
 
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
+	adminhttp "go_wp/internal/module/admin/http"
 	adminmodel "go_wp/internal/module/admin/model"
 	pkgcasbin "go_wp/pkg/casbin"
 	"go_wp/pkg/platform"

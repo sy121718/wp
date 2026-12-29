@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	presentationhttp "go_wp/internal/module/presentation/inbound/http"
+	presentationhttp "go_wp/internal/module/presentation/http"
 	presentationservice "go_wp/internal/module/presentation/service"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"

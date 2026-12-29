@@ -16,9 +16,9 @@ import (
 const (
 	seoAuditResultFile = "internal/module/publication/service/seo_audit_result.go"
 
-	seoAuditHandleFile = "internal/module/publication/inbound/http/seo_audit_handle.go"
+	seoAuditHandleFile = "internal/module/publication/http/seo_audit_handle.go"
 
-	seoAuditRouterFile = "internal/module/publication/inbound/http/publication_router.go"
+	seoAuditRouterFile = "internal/module/publication/http/publication_router.go"
 )
 
 var seoAuditBannedFacts = map[string]string{

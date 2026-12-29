@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	contentdto "go_wp/internal/module/content/dto"
-	contenthttp "go_wp/internal/module/content/inbound/http"
+	contenthttp "go_wp/internal/module/content/http"
 	contentservice "go_wp/internal/module/content/service"
 	pagemodel "go_wp/internal/module/page/model"
 	pageservice "go_wp/internal/module/page/service"

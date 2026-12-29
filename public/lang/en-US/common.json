@@ -728,7 +728,7 @@
       "scope": "response",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/dashboard/inbound/http/article_handle.go"
+      "remark": "internal/module/dashboard/http/article_handle.go"
     },
     {
       "key": "MsgArtsEditTtl",
@@ -736,7 +736,7 @@
       "scope": "response",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/dashboard/inbound/http/article_handle.go"
+      "remark": "internal/module/dashboard/http/article_handle.go"
     },
     {
       "key": "MsgContentTpls",
@@ -792,7 +792,7 @@
       "scope": "response",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/dashboard/inbound/http/product_handle.go"
+      "remark": "internal/module/dashboard/http/product_handle.go"
     },
     {
       "key": "MsgRebuildOk",
@@ -2104,7 +2104,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+      "remark": "internal/module/dashboard/http/pagination.go"
     },
     {
       "key": "pagerLabel",
@@ -2120,7 +2120,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+      "remark": "internal/module/dashboard/http/pagination.go"
     },
     {
       "key": "pagerNextPage",
@@ -2128,7 +2128,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+      "remark": "internal/module/dashboard/http/pagination.go"
     },
     {
       "key": "pagerPageInfo",
@@ -2136,7 +2136,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+      "remark": "internal/module/dashboard/http/pagination.go"
     },
     {
       "key": "pagerPrev",
@@ -2144,7 +2144,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+      "remark": "internal/module/dashboard/http/pagination.go"
     },
     {
       "key": "pagerPrevPage",
@@ -2152,7 +2152,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/dashboard/inbound/http/pagination.go"
+      "remark": "internal/module/dashboard/http/pagination.go"
     },
     {
       "key": "permTitle",

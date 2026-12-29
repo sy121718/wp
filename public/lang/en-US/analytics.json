@@ -8,7 +8,7 @@
       "scope": "response",
       "httpCode": 500,
       "category": "analytics",
-      "remark": "analytics/inbound/http: 统计页面 / JSON 出口的归口文案（enums 里早有 key，本批首次登记词条）"
+      "remark": "analytics/http: 统计页面 / JSON 出口的归口文案（enums 里早有 key，本批首次登记词条）"
     },
     {
       "key": "ErrInvalidRange",

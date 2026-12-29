@@ -13,7 +13,7 @@ func pageSlotWiredHandlers(t *testing.T, root string) map[string]string {
 	t.Helper()
 	out := map[string]string{}
 	for _, file := range goFilesUnder(t, filepath.Join(root, "internal", "module"), func(p string) bool {
-		return strings.Contains(p, string(filepath.Separator)+"inbound"+string(filepath.Separator)+"http"+string(filepath.Separator)) &&
+		return strings.Contains(p, string(filepath.Separator)+"http"+string(filepath.Separator)) &&
 			!strings.HasSuffix(p, "_test.go")
 	}) {
 		fset := token.NewFileSet()
@@ -65,7 +65,7 @@ func controllerCallsCHTML(t *testing.T, root, method string) []string {
 	t.Helper()
 	var hits []string
 	for _, file := range goFilesUnder(t, filepath.Join(root, "internal", "module"), func(p string) bool {
-		return strings.Contains(p, string(filepath.Separator)+"inbound"+string(filepath.Separator)+"http"+string(filepath.Separator)) &&
+		return strings.Contains(p, string(filepath.Separator)+"http"+string(filepath.Separator)) &&
 			!strings.HasSuffix(p, "_test.go")
 	}) {
 		fset := token.NewFileSet()

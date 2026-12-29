@@ -16,7 +16,7 @@ import (
 	_ "go_wp/internal/builder/extensions"
 	pipeline "go_wp/internal/builder/publish"
 	productdto "go_wp/internal/module/product/dto"
-	producthttp "go_wp/internal/module/product/inbound/http"
+	producthttp "go_wp/internal/module/product/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"

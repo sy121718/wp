@@ -9,7 +9,7 @@ import (
 	"errors"
 	"github.com/google/uuid"
 	orderdto "go_wp/internal/module/order/dto"
-	paymenthttp "go_wp/internal/module/payment/inbound/http"
+	paymenthttp "go_wp/internal/module/payment/http"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/platform"

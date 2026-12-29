@@ -5,7 +5,7 @@ import (
 	"encoding/csv"
 	blockservice "go_wp/internal/module/block/service"
 	contentdto "go_wp/internal/module/content/dto"
-	contenthttp "go_wp/internal/module/content/inbound/http"
+	contenthttp "go_wp/internal/module/content/http"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/casbin"
 	json "go_wp/pkg/jsonx"

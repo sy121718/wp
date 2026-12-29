@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	purchasehttp "go_wp/internal/module/purchase/inbound/http"
+	purchasehttp "go_wp/internal/module/purchase/http"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"

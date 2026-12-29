@@ -58,7 +58,7 @@ const (
 	iconsOutRel   = "internal/templates/static/js/icons.js"
 
 	// 画布桥脚本：预览 iframe（sandbox 不透明源）里的外链经典脚本，import 编辑器几何模块。
-	bridgeEntryRel = "internal/module/workbench/inbound/http/scripts/editor_bridge.ts"
+	bridgeEntryRel = "internal/module/workbench/http/scripts/editor_bridge.ts"
 	bridgeOutRel   = "internal/templates/static/js/workbench/editor_bridge.js"
 
 	markerJS  = "// 由 go run ./cmd/assetbuild 生成；请修改源文件后重新生成。\n"

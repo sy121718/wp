@@ -15,7 +15,7 @@ func TestMain(m *testing.M) {
 	if err := os.Chdir(templatefixture.SourceDir()); err != nil {
 		panic(err)
 	}
-	if err := test.InstallNamedRoutePortForPackage("/admin", "../module/*/inbound/http/*_router.go"); err != nil {
+	if err := test.InstallNamedRoutePortForPackage("/admin", "../module/*/http/*_router.go"); err != nil {
 		panic(err)
 	}
 	os.Exit(m.Run())

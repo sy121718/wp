@@ -34,7 +34,7 @@ var (
 func controllerDirs(t *testing.T) []string {
 	t.Helper()
 	root := repoRoot(t)
-	dirs, err := filepath.Glob(filepath.Join(root, "internal/module/*/inbound/http"))
+	dirs, err := filepath.Glob(filepath.Join(root, "internal/module/*/http"))
 	if err != nil {
 		t.Fatalf("枚举控制器目录失败: %v", err)
 	}

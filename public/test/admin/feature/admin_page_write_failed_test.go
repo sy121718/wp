@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	adminenums "go_wp/internal/module/admin/enums"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
+	adminhttp "go_wp/internal/module/admin/http"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	"go_wp/public/test/support"

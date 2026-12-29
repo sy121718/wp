@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"github.com/google/uuid"
 	contentdto "go_wp/internal/module/content/dto"
-	contenthttp "go_wp/internal/module/content/inbound/http"
+	contenthttp "go_wp/internal/module/content/http"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"

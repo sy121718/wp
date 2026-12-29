@@ -99,7 +99,7 @@ var Trees = []Tree{
 	// BundleFiles 让它跳过逐文件转译，由 assetbuild 的 buildBridgeBundle 用
 	// TS 解析插件打成经典 IIFE 脚本。
 	{
-		Src:         "internal/module/workbench/inbound/http/scripts",
+		Src:         "internal/module/workbench/http/scripts",
 		Out:         "internal/templates/static/js/workbench",
 		Key:         "js/workbench",
 		BundleFiles: []string{"editor_bridge.ts"},

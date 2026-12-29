@@ -13,7 +13,7 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	productdto "go_wp/internal/module/product/dto"
-	producthttp "go_wp/internal/module/product/inbound/http"
+	producthttp "go_wp/internal/module/product/http"
 	"go_wp/pkg/auth"
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"

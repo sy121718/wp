@@ -12,7 +12,7 @@ import (
 
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
-	pagehttp "go_wp/internal/module/page/inbound/http"
+	pagehttp "go_wp/internal/module/page/http"
 
 	"go_wp/pkg/web"
 )

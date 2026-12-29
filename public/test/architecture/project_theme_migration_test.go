@@ -9,7 +9,7 @@ import (
 
 func TestThemeSettingsRetiredBindings(t *testing.T) {
 	root := repoRoot(t)
-	for _, pattern := range []string{"internal/module/project/inbound/http/*.go", "internal/module/project/dto/*.go", "internal/templates/admin/project/theme_settings.html", "internal/templates/workbench/*panel.html"} {
+	for _, pattern := range []string{"internal/module/project/http/*.go", "internal/module/project/dto/*.go", "internal/templates/admin/project/theme_settings.html", "internal/templates/workbench/*panel.html"} {
 		files, err := filepath.Glob(filepath.Join(root, pattern))
 		if err != nil || len(files) == 0 {
 			t.Fatalf("找不到 %s：%v", pattern, err)

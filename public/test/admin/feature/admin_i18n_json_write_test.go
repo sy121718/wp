@@ -6,7 +6,7 @@ import (
 	"go_wp/internal/middleware/builtin"
 	adminmodel "go_wp/internal/module/admin/model"
 	i18nenums "go_wp/internal/module/i18n/enums"
-	i18nhttp "go_wp/internal/module/i18n/inbound/http"
+	i18nhttp "go_wp/internal/module/i18n/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"

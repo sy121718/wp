@@ -939,7 +939,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/page/inbound/http/page_err.go"
+      "remark": "internal/module/page/http/page_err.go"
     },
     {
       "key": "pgBulkPgMissID",
@@ -947,7 +947,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/page/inbound/http/page_err.go"
+      "remark": "internal/module/page/http/page_err.go"
     },
     {
       "key": "pgBulkPgNoneSel",
@@ -955,7 +955,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/page/inbound/http/page_err.go"
+      "remark": "internal/module/page/http/page_err.go"
     },
     {
       "key": "pgBulkPgPartial",
@@ -963,7 +963,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/page/inbound/http/page_err.go"
+      "remark": "internal/module/page/http/page_err.go"
     },
     {
       "key": "pgBulkPub",
@@ -1011,7 +1011,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/page/inbound/http/page_redirect_handle.go"
+      "remark": "internal/module/page/http/page_redirect_handle.go"
     },
     {
       "key": "pgBulkSkipped",
@@ -1019,7 +1019,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/page/inbound/http/page_err.go"
+      "remark": "internal/module/page/http/page_err.go"
     },
     {
       "key": "pgCreateHeading",
@@ -1107,7 +1107,7 @@
       "scope": "admin_ui",
       "httpCode": 400,
       "category": "ui",
-      "remark": "internal/module/page/inbound/http/pages_handle.go: 新建页面缺草稿路径（?err= 回执）"
+      "remark": "internal/module/page/http/pages_handle.go: 新建页面缺草稿路径（?err= 回执）"
     },
     {
       "key": "pgHistLoadFail",
@@ -1771,7 +1771,7 @@
       "scope": "admin_ui",
       "httpCode": 400,
       "category": "ui",
-      "remark": "internal/module/page/inbound/http/pages_handle.go: 新建站点工程缺名称（?err= 回执）"
+      "remark": "internal/module/page/http/pages_handle.go: 新建站点工程缺名称（?err= 回执）"
     },
     {
       "key": "pgProjNewSubmit",
@@ -2347,7 +2347,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/page/inbound/http/page_redirect_handle.go"
+      "remark": "internal/module/page/http/page_redirect_handle.go"
     },
     {
       "key": "redirAllSkipped",
@@ -2355,7 +2355,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/page/inbound/http/page_redirect_handle.go"
+      "remark": "internal/module/page/http/page_redirect_handle.go"
     },
     {
       "key": "redirBack",
@@ -2595,7 +2595,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/page/inbound/http/page_redirect_handle.go"
+      "remark": "internal/module/page/http/page_redirect_handle.go"
     },
     {
       "key": "redirOkCreated",

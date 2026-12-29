@@ -18,7 +18,7 @@ import (
 	aicontract "go_wp/internal/module/ai/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
-	aihttp "go_wp/internal/module/ai/inbound/http"
+	aihttp "go_wp/internal/module/ai/http"
 	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/internal/templates"

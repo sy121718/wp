@@ -11,7 +11,7 @@ import (
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
-	aihttp "go_wp/internal/module/ai/inbound/http"
+	aihttp "go_wp/internal/module/ai/http"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/pkg/casbin"
 	json "go_wp/pkg/jsonx"

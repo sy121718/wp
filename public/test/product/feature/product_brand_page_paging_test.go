@@ -13,7 +13,7 @@ import (
 	"gorm.io/gorm"
 
 	masterdataservice "go_wp/internal/module/masterdata/service"
-	producthttp "go_wp/internal/module/product/inbound/http"
+	producthttp "go_wp/internal/module/product/http"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"

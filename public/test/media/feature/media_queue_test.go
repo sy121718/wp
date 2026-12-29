@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	mediadto "go_wp/internal/module/media/dto"
-	mediahttp "go_wp/internal/module/media/inbound/http"
+	mediahttp "go_wp/internal/module/media/http"
 	mediamodel "go_wp/internal/module/media/model"
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/jsonx"

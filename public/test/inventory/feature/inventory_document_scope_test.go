@@ -9,7 +9,7 @@ import (
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
-	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
+	inventoryhttp "go_wp/internal/module/inventory/http"
 	mediarender "go_wp/internal/module/media/render"
 	mediaservice "go_wp/internal/module/media/service"
 	projectdto "go_wp/internal/module/project/dto"

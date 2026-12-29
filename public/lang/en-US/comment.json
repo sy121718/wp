@@ -96,7 +96,7 @@
       "scope": "response",
       "httpCode": 200,
       "category": "admin",
-      "remark": "internal/module/comment/inbound/http"
+      "remark": "internal/module/comment/http"
     },
     {
       "key": "ErrCmtNoneSel",
@@ -264,7 +264,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "internal/module/comment/inbound/http"
+      "remark": "internal/module/comment/http"
     },
     {
       "key": "cmtDoneMixed",
@@ -278,7 +278,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "internal/module/comment/inbound/http"
+      "remark": "internal/module/comment/http"
     },
     {
       "key": "cmtDoneSpam",
@@ -364,7 +364,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "internal/module/comment/inbound/http"
+      "remark": "internal/module/comment/http"
     },
     {
       "key": "cmtMenu",
@@ -388,7 +388,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "internal/module/comment/inbound/http"
+      "remark": "internal/module/comment/http"
     },
     {
       "key": "cmtProjectNeed",
@@ -396,7 +396,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "internal/module/comment/inbound/http"
+      "remark": "internal/module/comment/http"
     },
     {
       "key": "cmtReplyBadge",

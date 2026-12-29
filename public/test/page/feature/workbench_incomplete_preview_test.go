@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	pagedto "go_wp/internal/module/page/dto"
-	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
+	workbenchhttp "go_wp/internal/module/workbench/http"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"

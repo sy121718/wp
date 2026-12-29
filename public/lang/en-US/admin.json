@@ -512,7 +512,7 @@
       "scope": "response",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/admin/inbound/http/admin_pages_handle.go:42: 菜单管理页面标题（本批补 en-US）"
+      "remark": "internal/module/admin/http/admin_pages_handle.go:42: 菜单管理页面标题（本批补 en-US）"
     },
     {
       "key": "MsgRolesTitle",
@@ -520,7 +520,7 @@
       "scope": "response",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/admin/inbound/http/admin_pages_handle.go:40: 角色管理页面标题（本批补 en-US）"
+      "remark": "internal/module/admin/http/admin_pages_handle.go:40: 角色管理页面标题（本批补 en-US）"
     },
     {
       "key": "admActionCreate",
@@ -576,7 +576,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/admin/inbound/http/admin_err.go"
+      "remark": "internal/module/admin/http/admin_err.go"
     },
     {
       "key": "admBulkNounMenu",
@@ -584,7 +584,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/admin/inbound/http/admin_err.go"
+      "remark": "internal/module/admin/http/admin_err.go"
     },
     {
       "key": "admBulkNounPerm",
@@ -592,7 +592,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/admin/inbound/http/admin_err.go"
+      "remark": "internal/module/admin/http/admin_err.go"
     },
     {
       "key": "admBulkNounRole",
@@ -600,7 +600,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/admin/inbound/http/admin_err.go"
+      "remark": "internal/module/admin/http/admin_err.go"
     },
     {
       "key": "admBulkNounRule",
@@ -608,7 +608,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/admin/inbound/http/admin_err.go"
+      "remark": "internal/module/admin/http/admin_err.go"
     },
     {
       "key": "admBulkPartial",
@@ -616,7 +616,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/admin/inbound/http/admin_err.go"
+      "remark": "internal/module/admin/http/admin_err.go"
     },
     {
       "key": "admColActions",
@@ -861,7 +861,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/admin/inbound/http/admin_err.go"
+      "remark": "internal/module/admin/http/admin_err.go"
     },
     {
       "key": "admPhEmail",
@@ -3072,7 +3072,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/admin/inbound/http/admin_err.go"
+      "remark": "internal/module/admin/http/admin_err.go"
     },
     {
       "key": "lngAllSkipped",
@@ -3080,7 +3080,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/admin/inbound/http/admin_err.go"
+      "remark": "internal/module/admin/http/admin_err.go"
     },
     {
       "key": "lngBulkNoneSel",
@@ -3088,7 +3088,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/admin/inbound/http/admin_err.go"
+      "remark": "internal/module/admin/http/admin_err.go"
     },
     {
       "key": "lngBulkPartial",
@@ -3096,7 +3096,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/admin/inbound/http/admin_err.go"
+      "remark": "internal/module/admin/http/admin_err.go"
     },
     {
       "key": "loginCaptBusy",
@@ -8412,7 +8412,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "product/inbound/http: 详情页模板页依赖未装配（五个写入口经 ?err= 回带）"
+      "remark": "product/http: 详情页模板页依赖未装配（五个写入口经 ?err= 回带）"
     },
     {
       "key": "tplHelp",

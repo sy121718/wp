@@ -6,7 +6,7 @@ import (
 	templateservice "go_wp/internal/module/contenttemplate/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationservice "go_wp/internal/module/presentation/service"
-	producthttp "go_wp/internal/module/product/inbound/http"
+	producthttp "go_wp/internal/module/product/http"
 	projectservice "go_wp/internal/module/project/service"
 	publicationservice "go_wp/internal/module/publication/service"
 	"go_wp/pkg/builder/core"

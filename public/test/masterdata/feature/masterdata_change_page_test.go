@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	masterdataenums "go_wp/internal/module/masterdata/enums"
-	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
+	masterdatahttp "go_wp/internal/module/masterdata/http"
 	productdto "go_wp/internal/module/product/dto"
 	text "go_wp/pkg/view/jet"
 

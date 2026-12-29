@@ -13,7 +13,7 @@ import (
 	"gorm.io/gorm"
 
 	admindto "go_wp/internal/module/admin/dto"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
+	adminhttp "go_wp/internal/module/admin/http"
 	adminmodel "go_wp/internal/module/admin/model"
 	adminservice "go_wp/internal/module/admin/service"
 	"go_wp/internal/templates"

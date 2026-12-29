@@ -11,7 +11,7 @@ import (
 	"time"
 
 	mediadto "go_wp/internal/module/media/dto"
-	mediahttp "go_wp/internal/module/media/inbound/http"
+	mediahttp "go_wp/internal/module/media/http"
 	mediamodel "go_wp/internal/module/media/model"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/view"

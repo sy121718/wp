@@ -8,7 +8,7 @@ import (
 
 	"github.com/xuri/excelize/v2"
 	orderdto "go_wp/internal/module/order/dto"
-	orderhttp "go_wp/internal/module/order/inbound/http"
+	orderhttp "go_wp/internal/module/order/http"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
 )

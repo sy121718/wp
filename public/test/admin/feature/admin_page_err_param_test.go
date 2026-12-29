@@ -3,7 +3,7 @@ package feature
 import (
 	"fmt"
 	i18nenums "go_wp/internal/module/i18n/enums"
-	i18nhttp "go_wp/internal/module/i18n/inbound/http"
+	i18nhttp "go_wp/internal/module/i18n/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/database"
 	"go_wp/pkg/view"
@@ -60,7 +60,7 @@ func assertPageNoLeak(t *testing.T, step, text string) {
 func adminPageHandlerFiles(t *testing.T) []string {
 	t.Helper()
 	root := support.RepoRoot(t)
-	dir := filepath.Join(root, "internal", "module", "admin", "inbound", "http")
+	dir := filepath.Join(root, "internal", "module", "admin", "http")
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatalf("读取 admin handler 目录失败: %v", err)

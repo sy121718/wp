@@ -15,7 +15,7 @@ import (
 func TestModuleConstructorsWireProjects(t *testing.T) {
 	fset := token.NewFileSet()
 
-	routerFiles, err := filepath.Glob(filepath.Join("..", "module", "*", "inbound", "http", "*_router.go"))
+	routerFiles, err := filepath.Glob(filepath.Join("..", "module", "*", "http", "*_router.go"))
 	if err != nil {
 		t.Fatalf("扫描模块路由文件失败: %v", err)
 	}
@@ -31,7 +31,7 @@ func TestModuleConstructorsWireProjects(t *testing.T) {
 			t.Fatalf("解析 %s 失败: %v", rf, perr)
 		}
 		mod := filepath.Base(filepath.Dir(filepath.Dir(filepath.Dir(rf))))
-		pkgPath := "go_wp/internal/module/" + mod + "/inbound/http"
+		pkgPath := "go_wp/internal/module/" + mod + "/http"
 		for _, decl := range file.Decls {
 			gen, ok := decl.(*ast.GenDecl)
 			if !ok || gen.Tok != token.TYPE {
@@ -59,7 +59,7 @@ func TestModuleConstructorsWireProjects(t *testing.T) {
 			}
 		}
 	}
-	if !needProjects["go_wp/internal/module/masterdata/inbound/http"]["MasterDataDeps"] {
+	if !needProjects["go_wp/internal/module/masterdata/http"]["MasterDataDeps"] {
 		t.Fatal("未能识别 MasterDataDeps.Projects，测试扫描已空转")
 	}
 

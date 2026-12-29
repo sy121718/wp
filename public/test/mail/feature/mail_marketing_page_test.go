@@ -3,7 +3,7 @@ package feature
 import (
 	"context"
 
-	mailhttp "go_wp/internal/module/mail/inbound/http"
+	mailhttp "go_wp/internal/module/mail/http"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"

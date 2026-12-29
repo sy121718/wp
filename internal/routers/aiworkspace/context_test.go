@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	aidto "go_wp/internal/module/ai/dto"
-	aihttp "go_wp/internal/module/ai/inbound/http"
+	aihttp "go_wp/internal/module/ai/http"
 	aiservice "go_wp/internal/module/ai/service"
 	knowledgedto "go_wp/internal/module/knowledge/dto"
 	knowledgeservice "go_wp/internal/module/knowledge/service"

@@ -9,7 +9,7 @@ import (
 
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
-	contenthttp "go_wp/internal/module/content/inbound/http"
+	contenthttp "go_wp/internal/module/content/http"
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	presentationservice "go_wp/internal/module/presentation/service"

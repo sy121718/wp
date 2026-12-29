@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
+	contenttemplatehttp "go_wp/internal/module/contenttemplate/http"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	masterdataservice "go_wp/internal/module/masterdata/service"

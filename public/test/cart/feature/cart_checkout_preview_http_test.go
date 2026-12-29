@@ -13,7 +13,7 @@ import (
 	cartcontract "go_wp/internal/module/cart/contract"
 	cartdto "go_wp/internal/module/cart/dto"
 	cartenums "go_wp/internal/module/cart/enums"
-	carthttp "go_wp/internal/module/cart/inbound/http"
+	carthttp "go_wp/internal/module/cart/http"
 	cartservice "go_wp/internal/module/cart/service"
 	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/internal/templates"

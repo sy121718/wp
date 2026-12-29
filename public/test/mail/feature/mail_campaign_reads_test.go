@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 
 	maildto "go_wp/internal/module/mail/dto"
-	mailhttp "go_wp/internal/module/mail/inbound/http"
+	mailhttp "go_wp/internal/module/mail/http"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/jsonx"

@@ -14,7 +14,7 @@ import (
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
-	aihttp "go_wp/internal/module/ai/inbound/http"
+	aihttp "go_wp/internal/module/ai/http"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
@@ -27,7 +27,7 @@ import (
 // newAIPageEnv 交一份「供应商 + 模型目录」的写入口。
 //
 // 页面侧的 PageHandle 已经退役：这些写操作只有 /api 一条入口，所以这里直接给 API
-// handler（与 internal/module/ai/inbound/http/ai_router.go 里注册的是同一个）。
+// handler（与 internal/module/ai/http/ai_router.go 里注册的是同一个）。
 func newAIPageEnv(t *testing.T) (*aihttp.Handle, *aiservice.Service, *gorm.DB) {
 	t.Helper()
 	svc, db := newAIProviderService(t)

@@ -18,7 +18,7 @@ import (
 
 // 后台 handler 直出内部错误门禁（原 scripts/check-no-internal-error-leak.sh，审计 CQ-009）。
 //
-// 判据：各模块 inbound/http 与平台组合根 internal/routers 的非测试 Go 文件中，
+// 判据：各模块 http 与平台组合根 internal/routers 的非测试 Go 文件中，
 // err.Error() 被送进以下三种出口即失败：
 //   ① 响应写入：`*.ErrorWithMessage(` / `*.ParamError(` / `c.String(` / `c.JSON(` 的实参里带 `.Error()`；
 //   ② 重定向 / 查询串：`url.QueryEscape(...)` / `Redirect(...)` / `RedirectWith*(...)`
@@ -37,11 +37,11 @@ import (
 // 超限此前直传 shell.BulkIDs 的 err.Error()，现在 shell.BulkIDs 返回带 sentinel 的类型
 // （shell.ErrBulkIDsTooMany / *shell.BulkIDsError），三个页面统一走 shell.BulkIDsFacingText。
 // 更早收敛的：navigation 的 5 处与 shell.BulkIDs 原豁免批，消息统一走
-// internal/module/navigation/inbound/http/navigation_err.go 的归口助手。
+// internal/module/navigation/http/navigation_err.go 的归口助手。
 // 新增条目的纪律：只允许「点位移交不在当前批次范围内」的既有泄漏，必须写明理由与移交对象，
 // 不允许「因为难改」。
 type internalErrorExempt struct {
-	File   string // 仓库相对路径，如 internal/module/admin/inbound/http/admin_err.go
+	File   string // 仓库相对路径，如 internal/module/admin/http/admin_err.go
 	Shape  string // 形态："1" 响应写入 / "2" 重定向 query / "3" 模板数据
 	Reason string // 理由与移交对象
 }
@@ -355,7 +355,7 @@ func internalErrorFindingMessage(f internalErrorLeakFinding) string {
 		labels = append(labels, fmt.Sprintf("形态 %s（%s）", s, internalErrorShapeLabels[s]))
 	}
 	return fmt.Sprintf(
-		"后台 handler 或平台路由直出了内部错误：%s:%d 命中 %s —— 改用 adminui.PageErrorBadRequest(c, scene, err)（页面）、模块归口助手（JSON，如 internal/module/admin/inbound/http/admin_err.go）或 pkg/response.ErrorAuto（JSON）；详情记日志，对外只给模块 enums 文案或固定对外文案。若确属移交范围外的存量泄漏，在 internalErrorExemptions 按「文件+形态」登记并写明理由与移交对象",
+		"后台 handler 或平台路由直出了内部错误：%s:%d 命中 %s —— 改用 adminui.PageErrorBadRequest(c, scene, err)（页面）、模块归口助手（JSON，如 internal/module/admin/http/admin_err.go）或 pkg/response.ErrorAuto（JSON）；详情记日志，对外只给模块 enums 文案或固定对外文案。若确属移交范围外的存量泄漏，在 internalErrorExemptions 按「文件+形态」登记并写明理由与移交对象",
 		f.File, f.Line, strings.Join(labels, "、"),
 	)
 }
@@ -376,7 +376,7 @@ func TestInternalErrorLeakGate(t *testing.T) {
 		if relErr != nil {
 			return relErr
 		}
-		if strings.HasSuffix(filepath.ToSlash(rel), "/inbound/http") || strings.HasSuffix(filepath.ToSlash(rel), "/service") {
+		if strings.HasSuffix(filepath.ToSlash(rel), "/http") || strings.HasSuffix(filepath.ToSlash(rel), "/service") {
 			targets = append(targets, path)
 		}
 		return nil
@@ -391,7 +391,7 @@ func TestInternalErrorLeakGate(t *testing.T) {
 	targets = append(targets, routersRoot)
 	sort.Strings(targets)
 	if len(targets) == 0 {
-		t.Fatalf("没有枚举到任何后台 handler 或平台组合根目录（internal/module/*/inbound/http、internal/routers）：目录结构变了？")
+		t.Fatalf("没有枚举到任何后台 handler 或平台组合根目录（internal/module/*/http、internal/routers）：目录结构变了？")
 	}
 
 	for _, dir := range targets {
@@ -439,7 +439,7 @@ func broken(c *web.Ctx, data map[string]any, err error) {
 	c.JSON(503, response.Response{Code: 503, Message: err.Error()})
 }
 `
-	findings, _, err := scanInternalErrorSource("internal/module/demo/inbound/http/leak.go", []byte(leakSource), nil)
+	findings, _, err := scanInternalErrorSource("internal/module/demo/http/leak.go", []byte(leakSource), nil)
 	if err != nil {
 		t.Fatalf("解析探针失败：%v", err)
 	}
@@ -469,7 +469,7 @@ func clean(c *web.Ctx, err error) {
 	c.String(200, "ok")
 }
 `
-	cleanFindings, _, cleanErr := scanInternalErrorSource("internal/module/demo/inbound/http/clean.go", []byte(cleanSource), nil)
+	cleanFindings, _, cleanErr := scanInternalErrorSource("internal/module/demo/http/clean.go", []byte(cleanSource), nil)
 	if cleanErr != nil {
 		t.Fatalf("解析合法探针失败：%v", cleanErr)
 	}
@@ -489,7 +489,7 @@ func brokenMultiline(c *web.Ctx, err error) {
 		ErrorWithMessage(400, err.Error())
 }
 `
-	multiFindings, _, multiErr := scanInternalErrorSource("internal/module/demo/inbound/http/multi.go", []byte(multilineSource), nil)
+	multiFindings, _, multiErr := scanInternalErrorSource("internal/module/demo/http/multi.go", []byte(multilineSource), nil)
 	if multiErr != nil {
 		t.Fatalf("解析跨行探针失败：%v", multiErr)
 	}
@@ -511,7 +511,7 @@ func mixed(c *web.Ctx, data map[string]any, err error) {
 	data.Errors = []string{err.Error()}
 }
 `
-	file := "internal/module/demo/inbound/http/mixed.go"
+	file := "internal/module/demo/http/mixed.go"
 	exempt := map[string]bool{
 		internalErrorExemptKey(file, "1"):              true,
 		internalErrorExemptKey(file, "3"):              true,
@@ -592,7 +592,7 @@ func read(err error) {
 	out.LoadErr = sanitized(err.Error())
 	out.LoadErr = err
 }`)
-	for _, file := range []string{"internal/module/demo/service/read.go", "internal/module/demo/inbound/http/read.go"} {
+	for _, file := range []string{"internal/module/demo/service/read.go", "internal/module/demo/http/read.go"} {
 		found, _, err := scanInternalErrorSource(file, src, nil)
 		if err != nil || len(found) != 5 {
 			t.Fatalf("%s 命中错误 %v %v", file, found, err)

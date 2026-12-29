@@ -16,7 +16,7 @@ import (
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
-	pagehttp "go_wp/internal/module/page/inbound/http"
+	pagehttp "go_wp/internal/module/page/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"

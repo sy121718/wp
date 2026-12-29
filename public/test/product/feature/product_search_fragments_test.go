@@ -14,7 +14,7 @@ import (
 	"go_wp/pkg/web"
 
 	contentcontract "go_wp/internal/module/content/contract"
-	contenthttp "go_wp/internal/module/content/inbound/http"
+	contenthttp "go_wp/internal/module/content/http"
 	contentmodel "go_wp/internal/module/content/model"
 	contentservice "go_wp/internal/module/content/service"
 	productdto "go_wp/internal/module/product/dto"

@@ -20,7 +20,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
-	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
+	workbenchhttp "go_wp/internal/module/workbench/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/casbin"

@@ -1,7 +1,7 @@
 package routers
 
 import (
-	paymenthttp "go_wp/internal/module/payment/inbound/http"
+	paymenthttp "go_wp/internal/module/payment/http"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/platform"
 	"net/http"

@@ -20,7 +20,7 @@ require_dir() {
         exit 1
     fi
 }
-for dir in cmd/workbench-contracts internal/module/workbench/inbound/http public/test/workbench/feature; do
+for dir in cmd/workbench-contracts internal/module/workbench/http public/test/workbench/feature; do
     require_dir "$dir"
 done
 
@@ -37,7 +37,7 @@ if [[ "$mode" == "--contracts" || "$mode" == "all" ]]; then
 fi
 
 if [[ "$mode" == "--go" || "$mode" == "all" ]]; then
-    go test -count=1 ./internal/module/workbench/inbound/http ./public/test/workbench/feature
+    go test -count=1 ./internal/module/workbench/http ./public/test/workbench/feature
 fi
 
 if [[ "$mode" == "--node" || "$mode" == "all" ]]; then

@@ -80,7 +80,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "error",
-      "remark": "mail/inbound/http: 点击追踪端点 /_t/c/{token} 验签失败或链接过期（访客面短句）"
+      "remark": "mail/http: 点击追踪端点 /_t/c/{token} 验签失败或链接过期（访客面短句）"
     },
     {
       "key": "ErrMlBadUnsub",
@@ -88,7 +88,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "error",
-      "remark": "mail/inbound/http: 退订端点 /_t/u/{token} 失败（token 无效 / 联系人查不到 / 写库失败，原文只进日志）"
+      "remark": "mail/http: 退订端点 /_t/u/{token} 失败（token 无效 / 联系人查不到 / 写库失败，原文只进日志）"
     },
     {
       "key": "ErrMlCampLocked",
@@ -584,7 +584,7 @@
       "scope": "response",
       "httpCode": 200,
       "category": "mail",
-      "remark": "mail/inbound/http: 退订成功页正文，%s = 收件人邮箱（Go 侧 ReplaceAll 注入）"
+      "remark": "mail/http: 退订成功页正文，%s = 收件人邮箱（Go 侧 ReplaceAll 注入）"
     },
     {
       "key": "MsgMlUnsubNote",
@@ -592,7 +592,7 @@
       "scope": "response",
       "httpCode": 200,
       "category": "mail",
-      "remark": "mail/inbound/http: 退订成功页补充说明（退订只影响营销邮件）"
+      "remark": "mail/http: 退订成功页补充说明（退订只影响营销邮件）"
     },
     {
       "key": "MsgMlUnsubTitle",
@@ -600,7 +600,7 @@
       "scope": "response",
       "httpCode": 200,
       "category": "mail",
-      "remark": "mail/inbound/http: 退订成功页标题（<title> 与 <h2> 共用）"
+      "remark": "mail/http: 退订成功页标题（<title> 与 <h2> 共用）"
     },
     {
       "key": "mail1ClickMiss",
@@ -608,7 +608,7 @@
       "scope": "response",
       "httpCode": 400,
       "category": "error",
-      "remark": "mail/inbound/http: RFC 8058 One-Click 退订缺少 List-Unsubscribe 参数"
+      "remark": "mail/http: RFC 8058 One-Click 退订缺少 List-Unsubscribe 参数"
     },
     {
       "key": "mailAccBounce",
@@ -1545,7 +1545,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "mail",
-      "remark": "mail/inbound/http: 退订成功提示"
+      "remark": "mail/http: 退订成功提示"
     },
     {
       "key": "mailUnsubLink",

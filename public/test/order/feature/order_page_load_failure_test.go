@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	orderhttp "go_wp/internal/module/order/inbound/http"
+	orderhttp "go_wp/internal/module/order/http"
 	orderservice "go_wp/internal/module/order/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"

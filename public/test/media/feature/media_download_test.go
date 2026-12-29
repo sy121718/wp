@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	mediahttp "go_wp/internal/module/media/inbound/http"
+	mediahttp "go_wp/internal/module/media/http"
 	mediamodel "go_wp/internal/module/media/model"
 	mediarender "go_wp/internal/module/media/render"
 	mediaservice "go_wp/internal/module/media/service"

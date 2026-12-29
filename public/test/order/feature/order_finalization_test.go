@@ -11,7 +11,7 @@ import (
 	"time"
 
 	orderdto "go_wp/internal/module/order/dto"
-	orderhttp "go_wp/internal/module/order/inbound/http"
+	orderhttp "go_wp/internal/module/order/http"
 )
 
 func TestOrderStatusCannotBypassFreezeOrRelease(t *testing.T) {

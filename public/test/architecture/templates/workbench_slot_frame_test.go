@@ -8,7 +8,7 @@ import (
 func TestWorkbenchSlotFrameBridgeContract(t *testing.T) {
 	// 桥接脚本是树外脚本（.ts 与产物同目录），断言是作者写法，读 .ts 源；
 	// 发布行为由 internal/module/workbench 的 node 门禁读产物证明。
-	bridge := readTemplateFile(t, "../module/workbench/inbound/http/scripts/editor_bridge.ts")
+	bridge := readTemplateFile(t, "../module/workbench/http/scripts/editor_bridge.ts")
 
 	for _, want := range []string{
 		"[data-sky-slot]",

@@ -11,7 +11,7 @@ import (
 //
 // 用户要求：全局的边框属性除了表格这类确需例外，一律默认无 —— 组件的验收口径是
 // 「拖进画布时没有任何一圈线是用户没设过的」。画布选中态的轮廓是编辑器自己的事，
-// 由 internal/module/workbench/inbound/http/scripts/editor_bridge.ts 保证画在元素外侧；
+// 由 internal/module/workbench/http/scripts/editor_bridge.ts 保证画在元素外侧；
 // 这里守的是另一半：组件默认值里不许夹带边框。
 var borderDefaultsAllowed = map[string]string{
 	"core.table": "bordered 默认开是表格身份：单元格网格线就是表格的形态，用户点名的例外",

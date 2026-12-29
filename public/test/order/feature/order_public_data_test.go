@@ -16,8 +16,8 @@ import (
 	"time"
 
 	orderdto "go_wp/internal/module/order/dto"
-	orderhttp "go_wp/internal/module/order/inbound/http"
-	userhttp "go_wp/internal/module/user/inbound/http"
+	orderhttp "go_wp/internal/module/order/http"
+	userhttp "go_wp/internal/module/user/http"
 	json "go_wp/pkg/jsonx"
 
 	"github.com/google/uuid"

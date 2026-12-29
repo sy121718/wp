@@ -24,7 +24,7 @@
     "pkg/builder/components/**/*.ts",
     "pkg/builder/sync/**/*.ts",
     "internal/builder/extensions/**/*.ts",
-    "internal/module/workbench/inbound/http/scripts/**/*.ts"
+    "internal/module/workbench/http/scripts/**/*.ts"
   ],
   "exclude": ["**/node_modules/**"]
 }

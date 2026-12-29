@@ -14,7 +14,7 @@ import (
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	productdto "go_wp/internal/module/product/dto"
-	producthttp "go_wp/internal/module/product/inbound/http"
+	producthttp "go_wp/internal/module/product/http"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"

@@ -15,7 +15,7 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	livechatdto "go_wp/internal/module/livechat/dto"
-	livechathttp "go_wp/internal/module/livechat/inbound/http"
+	livechathttp "go_wp/internal/module/livechat/http"
 	livechatmodel "go_wp/internal/module/livechat/model"
 	livechatservice "go_wp/internal/module/livechat/service"
 	projectcontract "go_wp/internal/module/project/contract"

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	producthttp "go_wp/internal/module/product/inbound/http"
+	producthttp "go_wp/internal/module/product/http"
 	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
 	projectmodel "go_wp/internal/module/project/model"

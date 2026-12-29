@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
-	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
+	contenttemplatehttp "go_wp/internal/module/contenttemplate/http"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	projectservice "go_wp/internal/module/project/service"
 	core "go_wp/pkg/builder/core"

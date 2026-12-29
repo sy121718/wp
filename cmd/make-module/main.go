@@ -5,7 +5,7 @@
 //	go run ./cmd/make-module [-display "显示名"] <name>
 //
 // 生成内容：
-//   - internal/module/<name>/{contract,dto,enums,model,service,inbound/http}
+//   - internal/module/<name>/{contract,dto,enums,model,service,http}
 //   - internal/templates/admin/<name>/<name>_list.html 与 drawers/<name>_form.html（T37 标准部件）
 //   - public/schema/tables/<name>_items.sql 与 public/lang/{zh-CN,en-US}/<name>.json
 //
@@ -127,8 +127,8 @@ func generatedFiles(o options) map[string]string {
 		fmt.Sprintf("internal/module/%s/enums/%s_enums.go", n, n):             render(enumsTpl, o),
 		fmt.Sprintf("internal/module/%s/model/%s_model.go", n, n):             render(modelTpl, o),
 		fmt.Sprintf("internal/module/%s/service/%s_service.go", n, n):         render(serviceTpl, o),
-		fmt.Sprintf("internal/module/%s/inbound/http/%s_router.go", n, n):     render(routerTpl, o),
-		fmt.Sprintf("internal/module/%s/inbound/http/%s_handle.go", n, n):     render(handleTpl, o),
+		fmt.Sprintf("internal/module/%s/http/%s_router.go", n, n):     render(routerTpl, o),
+		fmt.Sprintf("internal/module/%s/http/%s_handle.go", n, n):     render(handleTpl, o),
 		fmt.Sprintf("internal/templates/admin/%s/%s_list.html", n, n):         render(listTpl, o),
 		fmt.Sprintf("internal/templates/admin/%s/drawers/%s_form.html", n, n): render(formTpl, o),
 		fmt.Sprintf("public/schema/tables/%s_items.sql", n):                   render(schemaTpl, o),

@@ -45,7 +45,7 @@ class WriteFieldsScanTest(unittest.TestCase):
 
     def test_named_write_route_with_success_message(self):
         contracts = {'POST /admin/demo/save': contract('id')}
-        route = 'internal/module/demo/inbound/http/demo_router.go'
+        route = 'internal/module/demo/http/demo_router.go'
         form = '<form method="post" action="{{ route("admin.demo.save", "project", pid) }}"><input name="id"></form>'
         for tail, allowed in [
             ('.OnSuccess(label(key, nested(")")), "已保存 (示例)")', True),
@@ -1065,7 +1065,7 @@ class StaticSourceAndVariantTest(unittest.TestCase):
             tpl_root.mkdir(parents=True)
             contracts = {'POST /admin/demo/save': contract('id', protocol='form')}
             (root / 'contracts.json').write_text(json.dumps(contracts), encoding='utf-8')
-            router_dir = root / 'internal/module/demo/inbound/http'
+            router_dir = root / 'internal/module/demo/http'
             router_dir.mkdir(parents=True)
             (router_dir / 'demo_router.go').write_text(
                 'package demohttp\nfunc setup(pages *web.Router) {\n'

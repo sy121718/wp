@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	orderhttp "go_wp/internal/module/order/inbound/http"
+	orderhttp "go_wp/internal/module/order/http"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"

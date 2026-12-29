@@ -3,7 +3,7 @@ package feature
 import (
 	"errors"
 	admindto "go_wp/internal/module/admin/dto"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
+	adminhttp "go_wp/internal/module/admin/http"
 	adminmodel "go_wp/internal/module/admin/model"
 	"go_wp/internal/templates"
 	"go_wp/pkg/view"

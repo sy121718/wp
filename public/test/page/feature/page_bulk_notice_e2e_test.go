@@ -8,7 +8,7 @@ import (
 
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
-	pagehttp "go_wp/internal/module/page/inbound/http"
+	pagehttp "go_wp/internal/module/page/http"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"

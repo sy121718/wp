@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	pagehttp "go_wp/internal/module/page/inbound/http"
+	pagehttp "go_wp/internal/module/page/http"
 	"go_wp/pkg/response"
 
 	"go_wp/pkg/web"

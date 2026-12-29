@@ -1,7 +1,7 @@
 package feature
 
 import (
-	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
+	workbenchhttp "go_wp/internal/module/workbench/http"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"

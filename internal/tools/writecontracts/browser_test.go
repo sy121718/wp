@@ -8,7 +8,7 @@ func TestBrowserEndpointRejectsDrift(t *testing.T) {
 		t.Fatal(err)
 	}
 	const key = "GET /api/product/category/parents"
-	routes := map[string]auditRoute{key: {"go_wp/internal/module/product/inbound/http.(*ProductHandle).ProductCategoryParents-fm", "json"}}
+	routes := map[string]auditRoute{key: {"go_wp/internal/module/product/http.(*ProductHandle).ProductCategoryParents-fm", "json"}}
 	var ep BrowserEndpoint
 	for _, e := range BrowserEndpoints() {
 		if e.Key == key {

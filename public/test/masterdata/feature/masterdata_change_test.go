@@ -18,7 +18,7 @@ import (
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdatadto "go_wp/internal/module/masterdata/dto"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
-	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
+	masterdatahttp "go_wp/internal/module/masterdata/http"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"

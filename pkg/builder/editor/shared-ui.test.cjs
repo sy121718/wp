@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {stripTypeScriptTypes} = require('node:module');
 const test = require('node:test');
-const {launch} = require('../../../internal/module/workbench/inbound/fixtures/puppeteer.cjs');
+const {launch} = require('../../../internal/module/workbench/fixtures/puppeteer.cjs');
 
 test('画布图标选择器复用公共输入和分页，键盘翻页保持焦点，搜索结果缩小时回到首屏', async t => {
     const browser = await launch();

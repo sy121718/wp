@@ -4,7 +4,7 @@
    `.drawer-body > .tabs > .tab-list { padding-inline: 0 }` 让页签与面板内容同轴。
 
    调用方需保证上下文里有：csrf_token（隐藏域）、t（翻译）、Presets（内置预设）、ProtocolOptions。
-   数据来自 ai/inbound/http/ai_session_handle.go 的 ProvidersPage。
+   数据来自 ai/http/ai_session_handle.go 的 ProvidersPage。
 
    两个页签都是「新建供应商」：标准表单提交 /api/ai/provider/save，成功回一条结论片段；
    新卡片由服务端渲染，页面刷新后出现（同页其它卡片里未保存的密钥与草稿不能被自动刷新吃掉）。 *}

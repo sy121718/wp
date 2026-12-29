@@ -9,7 +9,7 @@ import (
 
 	correctioncontract "go_wp/internal/module/correction/contract"
 	correctionenums "go_wp/internal/module/correction/enums"
-	correctionhttp "go_wp/internal/module/correction/inbound/http"
+	correctionhttp "go_wp/internal/module/correction/http"
 	correctionservice "go_wp/internal/module/correction/service"
 	inventoryservice "go_wp/internal/module/inventory/service"
 	ordermodel "go_wp/internal/module/order/model"

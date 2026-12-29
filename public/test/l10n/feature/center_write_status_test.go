@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"go_wp/pkg/web"
 
-	l10nhttp "go_wp/internal/module/l10n/inbound/http"
+	l10nhttp "go_wp/internal/module/l10n/http"
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/l10n"

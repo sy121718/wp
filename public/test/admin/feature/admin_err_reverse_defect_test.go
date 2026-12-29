@@ -11,7 +11,7 @@ import (
 
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
+	adminhttp "go_wp/internal/module/admin/http"
 	"go_wp/internal/templates"
 	pkgvalidate "go_wp/pkg/validate"
 	"go_wp/pkg/view"

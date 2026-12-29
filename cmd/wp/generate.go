@@ -116,7 +116,7 @@ func (d *dispatcher) runGenerator(label, usage string, args []string, build sour
 	fmt.Fprintf(d.stdout, "已生成 %s（package %s）\n", rel, pkgName)
 	switch label {
 	case "make:job":
-		fmt.Fprintf(d.stdout, "接线：在 internal/module/%s/inbound/http/%s_router.go 的 RegisterTaskHandlers 里调用 %s.Register%sTaskHandler(db)\n", module, module, pkgName, name)
+		fmt.Fprintf(d.stdout, "接线：在 internal/module/%s/http/%s_router.go 的 RegisterTaskHandlers 里调用 %s.Register%sTaskHandler(db)\n", module, module, pkgName, name)
 	case "make:event":
 		fmt.Fprintf(d.stdout, "接线：提示——当前应用未装配全局 event.Bus；如需接入请先在组合根显式构造后再调用 %s.Register%sListeners(bus)\n", pkgName, name)
 	}

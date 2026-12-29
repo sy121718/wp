@@ -33,7 +33,7 @@ func TestCheckModuleRealCompleteModules(t *testing.T) {
 
 func TestCheckModuleDetectsMissingItems(t *testing.T) {
 	root := t.TempDir()
-	mustMkdirAll(t, filepath.Join(root, "internal/module/demo/inbound/http"))
+	mustMkdirAll(t, filepath.Join(root, "internal/module/demo/http"))
 	mustMkdirAll(t, filepath.Join(root, "public/lang/zh-CN"))
 	mustMkdirAll(t, filepath.Join(root, "public/lang/en-US"))
 	mustMkdirAll(t, filepath.Join(root, "internal/routers"))
@@ -42,7 +42,7 @@ func TestCheckModuleDetectsMissingItems(t *testing.T) {
 	// 故意保留 module_dir 与 zh-CN，缺失 manifest.go、en-US/demo.json、router 引用与 SQL 前缀。
 	mustWriteFile(t, filepath.Join(root, "public/lang/zh-CN/demo.json"), "{}\n")
 	// 放置一个相似名模块 demo_extra 的引用与 SQL 行，验证不会误命中 demo。
-	mustWriteFile(t, filepath.Join(root, "internal/routers/install_demo.go"), "package routers\nimport _ \"go_wp/internal/module/demo_extra/inbound/http\"\n")
+	mustWriteFile(t, filepath.Join(root, "internal/routers/install_demo.go"), "package routers\nimport _ \"go_wp/internal/module/demo_extra/http\"\n")
 	mustWriteFile(t, filepath.Join(root, "public/schema/tables/sys_resource.sql"), "INSERT INTO public.sys_resource VALUES (1, 'demo_extra:list', 'x', 'demo_extra', '/api/demo_extra/list', 'GET');\n")
 	mustWriteFile(t, filepath.Join(root, "public/schema/tables/sys_casbin_rule.sql"), "INSERT INTO public.sys_casbin_rule VALUES (1, 'p', '1', '/api/demo_extra/list', 'GET', 'demo_extra:list', NULL, NULL);\n")
 
@@ -57,7 +57,7 @@ func TestCheckModuleDetectsMissingItems(t *testing.T) {
 	for _, want := range []string{
 		"[pass   ] (必需) module_dir",
 		"[missing] (必需) manifest",
-		"internal/module/demo/inbound/http/manifest.go",
+		"internal/module/demo/http/manifest.go",
 		"[pass   ] (必需) lang_zh_CN",
 		"[missing] (必需) lang_en_US",
 		"public/lang/en-US/demo.json",

@@ -107,7 +107,7 @@ var mediaBands = []mediaBandRule{
 		reason:    "富文本附件必须走媒体库：本文件不得自建上传请求",
 	},
 	{
-		path:      regexp.MustCompile(`^internal/module/(?:ai/(?:dto/ai_workbench_resources_req|inbound/http/ai_workbench_resources_handle|service/(?:ai_workbench_files|ai_replica))|skill/(?:dto/skill_req|inbound/http/skill_handle|service/skill_repository)|order/(?:dto/order_tracking_req|inbound/http/order_shipment_handle|service/order_tracking))\.go$`),
+		path:      regexp.MustCompile(`^internal/module/(?:ai/(?:dto/ai_workbench_resources_req|http/ai_workbench_resources_handle|service/(?:ai_workbench_files|ai_replica))|skill/(?:dto/skill_req|http/skill_handle|service/skill_repository)|order/(?:dto/order_tracking_req|http/order_shipment_handle|service/order_tracking))\.go$`),
 		forbidden: regexp.MustCompile(`\b(?:os\.(?:Create|CreateTemp|OpenFile|WriteFile)|ioutil\.(?:WriteFile|TempFile)|\w+\.(?:SaveUploadedFile|Upload|PutObject|Save|SaveAs|WriteFile))\s*\(`),
 		reason:    "临时文档导入仅限量读取并解析，原文件不得落盘或上传",
 	},
@@ -754,7 +754,7 @@ func TestMediaSingleSourceWorkbenchImportOnly(t *testing.T) {
 		{workbenchImportDTO, dto + "func f(){ r.FormFile(\"file\"); upload(\"/api/media/upload\") }", 2},
 		{workbenchImportDTO, dto + "func f(){ os.WriteFile(path, data, 0600) }", 1},
 		{"internal/module/ai/service/ai_workbench_files.go", "store.Upload(ctx, data)", 1},
-		{"internal/module/ai/inbound/http/ai_workbench_resources_handle.go", "c.SaveUploadedFile(file, path)", 1},
+		{"internal/module/ai/http/ai_workbench_resources_handle.go", "c.SaveUploadedFile(file, path)", 1},
 	} {
 		got, hit := evaluateMediaSource(tc.path, ".go", tc.src, mediaWhitelist, mediaBands)
 		if hit >= 0 || len(got) != tc.want {

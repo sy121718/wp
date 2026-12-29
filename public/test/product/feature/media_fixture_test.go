@@ -24,7 +24,7 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	// 模板里的 route(...) 要能反查到真实路由名，否则链接降级成 #，写操作链路断言会假红。
-	if err := test.InstallNamedRoutePortForPackage("/admin", "../../../../internal/module/*/inbound/http/*_router.go"); err != nil {
+	if err := test.InstallNamedRoutePortForPackage("/admin", "../../../../internal/module/*/http/*_router.go"); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

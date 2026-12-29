@@ -1,7 +1,7 @@
 package routers
 
 import (
-	adminhttp "go_wp/internal/module/admin/inbound/http"
+	adminhttp "go_wp/internal/module/admin/http"
 	"go_wp/pkg/platform"
 )
 

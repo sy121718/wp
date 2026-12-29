@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	pagedto "go_wp/internal/module/page/dto"
-	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
+	workbenchhttp "go_wp/internal/module/workbench/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/view"
 

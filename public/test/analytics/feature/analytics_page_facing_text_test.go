@@ -10,7 +10,7 @@ import (
 
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticsenums "go_wp/internal/module/analytics/enums"
-	analyticshttp "go_wp/internal/module/analytics/inbound/http"
+	analyticshttp "go_wp/internal/module/analytics/http"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"

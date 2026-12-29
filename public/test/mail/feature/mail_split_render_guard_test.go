@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	mailhttp "go_wp/internal/module/mail/inbound/http"
+	mailhttp "go_wp/internal/module/mail/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/web"
 )

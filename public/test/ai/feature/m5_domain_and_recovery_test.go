@@ -24,7 +24,7 @@ func TestM5_DomainRecoveryAndMetrics(t *testing.T) {
 
 	// D01: 检查全仓 .OpenAPI 写接口的 SupportsDryRun 覆盖情况（基线 3 个例外已全部补齐）。
 	t.Run("D01_all_openapi_write_routes_declare_dryrun", func(t *testing.T) {
-		matches, _ := filepath.Glob("../../../../internal/module/*/inbound/http/*.go")
+		matches, _ := filepath.Glob("../../../../internal/module/*/http/*.go")
 		missing := []string{}
 		total := 0
 		for _, path := range matches {

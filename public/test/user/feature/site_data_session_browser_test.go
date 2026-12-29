@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	userhttp "go_wp/internal/module/user/inbound/http"
+	userhttp "go_wp/internal/module/user/http"
 	"go_wp/pkg/view/ui"
 	"go_wp/pkg/web"
 )

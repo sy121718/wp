@@ -14,7 +14,7 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	productdto "go_wp/internal/module/product/dto"
-	producthttp "go_wp/internal/module/product/inbound/http"
+	producthttp "go_wp/internal/module/product/http"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/test/browser"
 	pageview "go_wp/pkg/view"

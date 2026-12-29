@@ -16,7 +16,7 @@ import (
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticsenums "go_wp/internal/module/analytics/enums"
-	analyticshttp "go_wp/internal/module/analytics/inbound/http"
+	analyticshttp "go_wp/internal/module/analytics/http"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	pkgcasbin "go_wp/pkg/casbin"

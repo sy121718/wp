@@ -82,7 +82,7 @@ func TestWorkbenchReuseInsertActions(t *testing.T) {
 		t.Fatalf("global 块应支持 Shift+点击强制复制（两种语义都要能显式选择）")
 	}
 
-	router := readTemplateFile(t, "../module/block/inbound/http/block_router.go")
+	router := readTemplateFile(t, "../module/block/http/block_router.go")
 	if !strings.Contains(router, "\"/clone\"") {
 		t.Fatalf("block 路由应注册 /clone（前端 insertBlockClone 的目标接口）")
 	}

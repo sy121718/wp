@@ -16,7 +16,7 @@ import (
 	"go_wp/internal/middleware/builtin"
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsenums "go_wp/internal/module/analytics/enums"
-	analyticshttp "go_wp/internal/module/analytics/inbound/http"
+	analyticshttp "go_wp/internal/module/analytics/http"
 	analyticsservice "go_wp/internal/module/analytics/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"

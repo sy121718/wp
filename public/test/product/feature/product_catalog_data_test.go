@@ -12,7 +12,7 @@ import (
 
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
-	producthttp "go_wp/internal/module/product/inbound/http"
+	producthttp "go_wp/internal/module/product/http"
 	projectdto "go_wp/internal/module/project/dto"
 	json "go_wp/pkg/jsonx"
 

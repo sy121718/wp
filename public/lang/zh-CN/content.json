@@ -1546,7 +1546,7 @@
       "scope": "response",
       "httpCode": 500,
       "category": "error",
-      "remark": "internal/module/content/inbound/http/article_handle.go"
+      "remark": "internal/module/content/http/article_handle.go"
     },
     {
       "key": "artTgtSyncFail",
@@ -1554,7 +1554,7 @@
       "scope": "response",
       "httpCode": 500,
       "category": "error",
-      "remark": "internal/module/content/inbound/http/article_handle.go"
+      "remark": "internal/module/content/http/article_handle.go"
     },
     {
       "key": "artTitleHint",
@@ -2122,7 +2122,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/content/inbound/http/article_handle.go"
+      "remark": "internal/module/content/http/article_handle.go"
     },
     {
       "key": "cntBulkNoneSel",
@@ -2130,7 +2130,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/content/inbound/http/article_handle.go"
+      "remark": "internal/module/content/http/article_handle.go"
     },
     {
       "key": "cntBulkPartial",
@@ -2138,7 +2138,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/content/inbound/http/article_handle.go"
+      "remark": "internal/module/content/http/article_handle.go"
     },
     {
       "key": "cntBulkSkipped",
@@ -2146,7 +2146,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/module/content/inbound/http/article_handle.go"
+      "remark": "internal/module/content/http/article_handle.go"
     },
     {
       "key": "pBadField",
@@ -2370,7 +2370,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "contenttemplate/inbound/http: 装载失败时的引用面提示（区别于「引用反查能力未装配」）"
+      "remark": "contenttemplate/http: 装载失败时的引用面提示（区别于「引用反查能力未装配」）"
     },
     {
       "key": "tplListHeading",

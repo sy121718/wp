@@ -13,7 +13,7 @@ import (
 
 // TestControllerBusinessStructsLiveInDTO 守住控制器与 DTO 的边界：
 // 请求体由 binding.JSON/Form/Query 绑定的类型必须声明在 dto；
-// 带 view tag 的模板视图类型也不得留在 inbound/http。
+// 带 view tag 的模板视图类型也不得留在 http。
 func TestControllerBusinessStructsLiveInDTO(t *testing.T) {
 	root := repoRoot(t)
 	fset := token.NewFileSet()

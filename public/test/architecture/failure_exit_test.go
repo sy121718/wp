@@ -30,7 +30,7 @@ func TestHandlersUseUnifiedFailureExit(t *testing.T) {
 	}
 
 	dirs := []string{filepath.Join(root, "internal", "routers")}
-	moduleDirs, err := filepath.Glob(filepath.Join(root, "internal", "module", "*", "inbound", "http"))
+	moduleDirs, err := filepath.Glob(filepath.Join(root, "internal", "module", "*", "http"))
 	if err != nil {
 		t.Fatalf("枚举模块控制器目录失败: %v", err)
 	}

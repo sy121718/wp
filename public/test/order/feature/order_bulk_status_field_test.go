@@ -9,7 +9,7 @@ import (
 
 const (
 	orderBulkFormTemplate = "../../../../internal/templates/admin/order/orders.html"
-	orderBulkHandlerDir   = "../../../../internal/module/order/inbound/http"
+	orderBulkHandlerDir   = "../../../../internal/module/order/http"
 )
 
 // TestOrderBulkTargetFieldMatchesTemplate 钉住「模板下拉的字段名」与「控制器读的字段名」一致。

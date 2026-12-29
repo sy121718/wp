@@ -95,7 +95,7 @@ func checkModuleWiring(root, module string) moduleCheckReport {
 	modRel := filepath.ToSlash(filepath.Join("internal/module", module))
 	report.Items = append(report.Items, checkPathExists(root, "module_dir", modRel, true, true))
 
-	manifestRel := filepath.ToSlash(filepath.Join("internal/module", module, "inbound/http/manifest.go"))
+	manifestRel := filepath.ToSlash(filepath.Join("internal/module", module, "http/manifest.go"))
 	report.Items = append(report.Items, checkPathExists(root, "manifest", manifestRel, false, true))
 
 	zhRel := filepath.ToSlash(filepath.Join("public/lang/zh-CN", module+".json"))
