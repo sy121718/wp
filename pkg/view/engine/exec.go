@@ -63,10 +63,18 @@ func (t *Template) Execute(w io.Writer, variables VarMap, data any) (err error) 
 // 请求级 context 与模板点上下文（Runtime.Context()）是两件事：前者供模板函数
 // 读取请求事实（如超时、日志 ID），后者是模板当前的点值。二者互不覆盖。
 func (t *Template) ExecuteContext(ctx context.Context, w io.Writer, variables VarMap, data any) (err error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+	}
 	st := pool_State.Get().(*Runtime)
 	defer st.recover(&err)
 
 	st.requestCtx = ctx
+	if ctx != nil {
+		st.requestDone = ctx.Done()
+	}
 	st.blocks = t.processedBlocks
 	st.variables = variables
 	st.set = t.set
@@ -95,10 +103,18 @@ func (t *Template) ExecuteBlockContext(ctx context.Context, w io.Writer, blockNa
 
 // ExecuteBlocksContext 按给定顺序执行多个具名 block，写入同一个 writer。
 func (t *Template) ExecuteBlocksContext(ctx context.Context, w io.Writer, blockNames []string, variables VarMap, data any) (err error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+	}
 	st := pool_State.Get().(*Runtime)
 	defer st.recover(&err)
 
 	st.requestCtx = ctx
+	if ctx != nil {
+		st.requestDone = ctx.Done()
+	}
 	st.blocks = t.processedBlocks
 	st.variables = variables
 	st.set = t.set
@@ -112,6 +128,7 @@ func (t *Template) ExecuteBlocksContext(ctx context.Context, w io.Writer, blockN
 	}
 
 	for _, name := range blockNames {
+		st.checkCanceled()
 		block, found := st.getBlock(name)
 		if !found {
 			return fmt.Errorf("block %q 不存在于模板 %q", name, t.ParseName)

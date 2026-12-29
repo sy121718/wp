@@ -1,9 +1,8 @@
 package engine
 
 import (
-	"fmt"
+	"errors"
 	"reflect"
-	"sync"
 )
 
 // Ranger describes an interface for types that iterate over something.
@@ -53,127 +52,165 @@ func newIntsRanger(from, to int64) *intsRanger {
 	return r
 }
 
-type pooledRanger interface {
-	Ranger
-	Setup(reflect.Value)
+// 内置集合仅在本次调用中持有反射值和迭代器，避免池中的反射字段延长整个请求的生命周期。
+type rangeLoop struct {
+	st         *Runtime
+	node       *RangeNode
+	key, value Expression
+	dot, seen  bool
+	result     reflect.Value
 }
 
-type sliceRanger struct {
-	v reflect.Value
-	i int
-}
-
-var _ Ranger = &sliceRanger{}
-var _ pooledRanger = &sliceRanger{}
-
-func (r *sliceRanger) Setup(v reflect.Value) {
-	r.i = 0
-	r.v = v
-}
-
-func (r *sliceRanger) Range() (index, value reflect.Value, end bool) {
-	if r.i == r.v.Len() {
-		end = true
+// 只有一个变量时，有索引的集合绑定键并切换点值，其他集合绑定值并保留外层点值。
+func (l *rangeLoop) bind(indexed bool) {
+	set := l.node.Set
+	l.dot = set == nil
+	if set == nil {
 		return
 	}
-	index = reflect.ValueOf(r.i)
-	value = r.v.Index(r.i)
-	r.i++
-	return
-}
-
-func (r *sliceRanger) ProvidesIndex() bool { return true }
-
-type mapRanger struct {
-	iter    *reflect.MapIter
-	hasMore bool
-}
-
-var _ Ranger = &mapRanger{}
-var _ pooledRanger = &mapRanger{}
-
-func (r *mapRanger) Setup(v reflect.Value) {
-	r.iter = v.MapRange()
-	r.hasMore = r.iter.Next()
-}
-
-func (r *mapRanger) Range() (key, value reflect.Value, end bool) {
-	if !r.hasMore {
-		end = true
-		return
-	}
-	key, value = r.iter.Key(), r.iter.Value()
-	r.hasMore = r.iter.Next()
-	return
-}
-
-func (r *mapRanger) ProvidesIndex() bool { return true }
-
-type chanRanger struct {
-	v reflect.Value
-}
-
-var _ Ranger = &chanRanger{}
-var _ pooledRanger = &chanRanger{}
-
-func (r *chanRanger) Setup(v reflect.Value) {
-	r.v = v
-}
-
-func (r *chanRanger) Range() (_, value reflect.Value, end bool) {
-	v, ok := r.v.Recv()
-	value, end = v, !ok
-	return
-}
-
-func (r *chanRanger) ProvidesIndex() bool { return false }
-
-// ranger pooling
-
-var (
-	poolSliceRanger = &sync.Pool{
-		New: func() any {
-			return new(sliceRanger)
-		},
-	}
-
-	poolsByKind = map[reflect.Kind]*sync.Pool{
-		reflect.Slice: poolSliceRanger,
-		reflect.Array: poolSliceRanger,
-		reflect.Map: {
-			New: func() any {
-				return new(mapRanger)
-			},
-		},
-		reflect.Chan: {
-			New: func() any {
-				return new(chanRanger)
-			},
-		},
-	}
-)
-
-func getRanger(v reflect.Value) (r Ranger, cleanup func(), err error) {
-	// 缺失集合和 nil 走原有的空集合分支，保留 range else 和作用域恢复。
-	// nil 通道不能直接 Recv，否则渲染请求会永久等待。
-	data, _ := indirect(v)
-	if !notNil(data) {
-		data = reflect.ValueOf([]any(nil))
+	if indexed {
+		l.key = set.Left[0]
+		l.dot = len(set.Left) == 1
+		if !l.dot {
+			l.value = set.Left[1]
+		}
 	} else {
-		if v.Type().Implements(rangerType) {
-			return v.Interface().(Ranger), func() {}, nil
+		if len(set.Left) > 1 {
+			l.node.error(errors.New("two-var range over ranger that does not provide an index"))
 		}
-		if seq, ok := newSeqRanger(v); ok {
-			return seq, func() {}, nil
+		l.value = set.Left[0]
+	}
+	if l.key != nil && l.key.Type() == NodeUnderscore {
+		l.key = nil
+	}
+	if l.value != nil && l.value.Type() == NodeUnderscore {
+		l.value = nil
+	}
+}
+
+func (l *rangeLoop) assign(left Expression, v reflect.Value) {
+	if l.node.Set.Let {
+		l.st.variables[left.String()] = v
+	} else {
+		l.st.executeSet(left, v)
+	}
+}
+
+func (l *rangeLoop) step(key, value reflect.Value) bool {
+	l.seen = true
+	if l.result.IsValid() {
+		return false
+	}
+	if l.key != nil {
+		l.assign(l.key, key)
+	}
+	if l.value != nil {
+		l.assign(l.value, value)
+	}
+	if l.dot {
+		l.st.context = value
+	}
+	l.result = l.st.executeList(l.node.List)
+	return !l.result.IsValid()
+}
+
+func (st *Runtime) executeRange(node *RangeNode, previous reflect.Value) reflect.Value {
+	dot := st.context
+	expr := node.Expression
+	if node.Set != nil {
+		expr = node.Set.Right[0]
+	}
+	v, _ := st.evalOptionalOperand(expr, false)
+	if node.Set != nil && node.Set.Let {
+		st.newScope()
+	}
+	loop := rangeLoop{st: st, node: node, result: previous}
+	data, _ := indirect(v)
+	if notNil(data) {
+		switch {
+		case v.Type().Implements(rangerType):
+			r := v.Interface().(Ranger)
+			loop.bind(r.ProvidesIndex())
+			for {
+				st.checkCanceled()
+				key, value, end := r.Range()
+				if end || !loop.step(key, value) {
+					break
+				}
+			}
+		case data.Kind() == reflect.Slice || data.Kind() == reflect.Array:
+			loop.bind(true)
+			for i := 0; i < data.Len(); i++ {
+				var key reflect.Value
+				if loop.key != nil {
+					key = reflect.ValueOf(i)
+				}
+				if !loop.step(key, data.Index(i)) {
+					break
+				}
+			}
+		case data.Kind() == reflect.Map:
+			loop.bind(true)
+			iter := data.MapRange()
+			for more := iter.Next(); more; {
+				var key, value reflect.Value
+				if loop.key != nil {
+					key = iter.Key()
+				}
+				if loop.dot || loop.value != nil {
+					value = iter.Value()
+				}
+				// 与原有 mapRanger 一样，执行模板体前预取下一项。
+				more = iter.Next()
+				if !loop.step(key, value) {
+					break
+				}
+			}
+		case data.Kind() == reflect.Chan:
+			loop.bind(false)
+			loop.channel(data)
+		case v.Kind() == reflect.Func && (v.Type().CanSeq() || v.Type().CanSeq2()):
+			loop.bind(v.Type().CanSeq2())
+			loop.seen, loop.result = loop.sequence(v)
+		default:
+			node.errorf("value %v (type %s) is not rangeable", v, v.Type())
 		}
 	}
-
-	pool, ok := poolsByKind[data.Kind()]
-	if !ok {
-		return nil, nil, fmt.Errorf("value %v (type %s) is not rangeable", v, v.Type())
+	st.checkCanceled()
+	if !loop.seen && node.ElseList != nil {
+		loop.result = st.executeList(node.ElseList)
 	}
+	st.context = dot
+	if node.Set != nil && node.Set.Let {
+		st.releaseScope(st.scope)
+	}
+	return loop.result
+}
 
-	pr := pool.Get().(pooledRanger)
-	pr.Setup(data)
-	return pr, func() { pool.Put(pr) }, nil
+func (l *rangeLoop) channel(ch reflect.Value) {
+	if ch.Type().ChanDir() == reflect.SendDir {
+		l.node.errorf("cannot receive from send-only channel %s", ch.Type())
+	}
+	if l.st.requestDone == nil {
+		for {
+			value, ok := ch.Recv()
+			if !ok || !l.step(reflect.Value{}, value) {
+				return
+			}
+		}
+	}
+	cases := []reflect.SelectCase{
+		{Dir: reflect.SelectRecv, Chan: ch},
+		{Dir: reflect.SelectRecv, Chan: reflect.ValueOf(l.st.requestDone)},
+	}
+	for {
+		l.st.checkCanceled()
+		i, value, ok := reflect.Select(cases)
+		if i == 1 {
+			panic(l.st.requestCtx.Err())
+		}
+		if !ok || !l.step(reflect.Value{}, value) {
+			return
+		}
+	}
 }

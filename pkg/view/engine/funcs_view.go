@@ -48,11 +48,8 @@ func newSlotOpenFunc() Func {
 		a.RequireNumOfArguments("slotOpen", 1, 1)
 		name := strings.TrimSpace(valueString(a.Get(0)))
 		ex := a.runtime.ensureExtra()
-		ex.slotStack = append(ex.slotStack, slotCaptureFrame{
-			name: name,
-			prev: a.runtime.escapeeWriter.Writer,
-		})
-		a.runtime.escapeeWriter.Writer = &ex.slotStack[len(ex.slotStack)-1].buf
+		ex.capture = &slotCaptureFrame{name: name, prev: a.runtime.Writer, parent: ex.capture}
+		a.runtime.Writer = &ex.capture.buf
 		return reflect.ValueOf("")
 	})
 }
@@ -62,24 +59,17 @@ func newSlotCloseFunc() Func {
 	return Func(func(a Arguments) reflect.Value {
 		a.RequireNumOfArguments("slotClose", 0, 0)
 		ex := a.runtime.extra
-		if ex == nil || len(ex.slotStack) == 0 {
+		if ex == nil || ex.capture == nil {
 			a.Panicf("slotClose(): unmatched slot capture frame")
 		}
-		topIdx := len(ex.slotStack) - 1
-		frame := ex.slotStack[topIdx]
-		content := frame.buf.String()
-		ex.slotStack = ex.slotStack[:topIdx]
-		if topIdx > 0 {
-			// 若外层仍在捕获另一个插槽，恢复到外层帧的当前切片地址（防止 append 扩容导致旧指针失效）。
-			a.runtime.escapeeWriter.Writer = &ex.slotStack[topIdx-1].buf
-		} else {
-			a.runtime.escapeeWriter.Writer = frame.prev
-		}
+		frame := ex.capture
+		ex.capture = frame.parent
+		a.runtime.Writer = frame.prev
 		if frame.name != "" {
 			if ex.pendingSlots == nil {
 				ex.pendingSlots = make(map[string]string, 4)
 			}
-			ex.pendingSlots[frame.name] = content
+			ex.pendingSlots[frame.name] = frame.buf.String()
 		}
 		return reflect.ValueOf("")
 	})
@@ -203,12 +193,12 @@ func newYieldSlotFunc() Func {
 		return reflect.ValueOf(RendererFunc(func(r *Runtime) {
 			if r.extra != nil && r.extra.activeSlots != nil {
 				if val, ok := r.extra.activeSlots[name]; ok {
-					_, _ = r.Writer.Write([]byte(val))
+					r.writeRawString(val)
 					return
 				}
 			}
 			if hasFallback && fallback != "" {
-				_, _ = r.Writer.Write([]byte(fallback))
+				r.writeRawString(fallback)
 			}
 		}))
 	})

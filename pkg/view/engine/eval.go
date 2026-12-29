@@ -89,11 +89,23 @@ func (w *escapeeWriter) WriteString(s string) error {
 	return nil
 }
 
+// 写出已渲染的 HTML，不重复转义。支持 StringWriter 的目的地可直接接收捕获的字符串。
+func (st *Runtime) writeRawString(s string) {
+	n, err := io.WriteString(st.Writer, s)
+	if err != nil {
+		panic(err)
+	}
+	if n != len(s) {
+		panic(io.ErrShortWrite)
+	}
+}
+
 // slotCaptureFrame 保存块级 `<template x-slot="...">` 捕获期间暂存的底层 Writer 与缓冲。
 type slotCaptureFrame struct {
-	name string
-	prev io.Writer
-	buf  bytes.Buffer
+	name   string
+	prev   io.Writer
+	buf    strings.Builder
+	parent *slotCaptureFrame
 }
 
 // runtimeExtra 聚合极少使用的冷字段（once/push/stack/具名插槽），按需分配；
@@ -103,7 +115,7 @@ type runtimeExtra struct {
 	stacks       map[string][]string
 	pendingSlots map[string]string
 	activeSlots  map[string]string
-	slotStack    []slotCaptureFrame
+	capture      *slotCaptureFrame
 }
 
 // Runtime this type holds the state of the execution of an template
@@ -121,7 +133,8 @@ type Runtime struct {
 	context reflect.Value
 	// requestCtx 是请求级 Go context（与模板点上下文 context 字段无关，
 	// 后者由 Context() 暴露，语义不能混用）。
-	requestCtx context.Context
+	requestCtx  context.Context
+	requestDone <-chan struct{}
 
 	// extra 仅在模板实际调用 once()/push() 时按需分配。
 	extra *runtimeExtra
@@ -351,6 +364,7 @@ func (st *Runtime) reset() {
 	st.scope = &st.rootScope
 	st.context = reflect.Value{}
 	st.requestCtx = nil
+	st.requestDone = nil
 	st.extra = nil
 }
 
@@ -561,6 +575,17 @@ func (st *Runtime) executeYieldBlock(block *BlockNode, blockParam, yieldParam *B
 	}
 }
 
+// nil 和 Background 的 Done 通道为空，热路径无需调用 context.Err 或创建计时器。
+func (st *Runtime) checkCanceled() {
+	if st.requestDone != nil {
+		select {
+		case <-st.requestDone:
+			panic(st.requestCtx.Err())
+		default:
+		}
+	}
+}
+
 func (st *Runtime) executeList(list *ListNode) (returnValue reflect.Value) {
 	// 同一列表中的所有声明共享作用域。循环外只登记一次清理，避免每次迭代创建动态 defer。
 	var local *scope
@@ -571,6 +596,7 @@ func (st *Runtime) executeList(list *ListNode) (returnValue reflect.Value) {
 	}()
 
 	for i := 0; i < len(list.Nodes); i++ {
+		st.checkCanceled()
 		node := list.Nodes[i]
 		switch node.Type() {
 
@@ -641,76 +667,7 @@ func (st *Runtime) executeList(list *ListNode) (returnValue reflect.Value) {
 				st.releaseScope(st.scope)
 			}
 		case NodeRange:
-			node := node.(*RangeNode)
-			var expression reflect.Value
-
-			isSet := node.Set != nil
-			isLet := false
-			keyVarSlot := 0
-			valVarSlot := -1
-
-			context := st.context
-
-			if isSet {
-				if len(node.Set.Left) > 1 {
-					valVarSlot = 1
-				}
-				expression, _ = st.evalOptionalOperand(node.Set.Right[0], false)
-				if node.Set.Let {
-					isLet = true
-					st.newScope()
-				}
-			} else {
-				expression, _ = st.evalOptionalOperand(node.Expression, false)
-			}
-
-			ranger, cleanup, err := getRanger(expression)
-			if err != nil {
-				node.error(err)
-			}
-			if !ranger.ProvidesIndex() {
-				if isSet && len(node.Set.Left) > 1 {
-					// two-vars assignment with ranger that doesn't provide an index
-					node.error(errors.New("two-var range over ranger that does not provide an index"))
-				} else if isSet {
-					keyVarSlot, valVarSlot = -1, 0
-				}
-			}
-
-			indexValue, rangeValue, end := ranger.Range()
-			if !end {
-				for !end && !returnValue.IsValid() {
-					if isSet {
-						if isLet {
-							if keyVarSlot >= 0 {
-								st.variables[node.Set.Left[keyVarSlot].String()] = indexValue
-							}
-							if valVarSlot >= 0 {
-								st.variables[node.Set.Left[valVarSlot].String()] = rangeValue
-							}
-						} else {
-							if keyVarSlot >= 0 {
-								st.executeSet(node.Set.Left[keyVarSlot], indexValue)
-							}
-							if valVarSlot >= 0 {
-								st.executeSet(node.Set.Left[valVarSlot], rangeValue)
-							}
-						}
-					}
-					if valVarSlot < 0 {
-						st.context = rangeValue
-					}
-					returnValue = st.executeList(node.List)
-					indexValue, rangeValue, end = ranger.Range()
-				}
-			} else if node.ElseList != nil {
-				returnValue = st.executeList(node.ElseList)
-			}
-			cleanup()
-			st.context = context
-			if isLet {
-				st.releaseScope(st.scope)
-			}
+			returnValue = st.executeRange(node.(*RangeNode), returnValue)
 		case NodeTry:
 			node := node.(*TryNode)
 			returnValue = st.executeTry(node)
@@ -743,6 +700,7 @@ func (st *Runtime) executeList(list *ListNode) (returnValue reflect.Value) {
 		}
 	}
 
+	st.checkCanceled()
 	return returnValue
 }
 
@@ -753,13 +711,13 @@ type renderFrame struct {
 	dot                       reflect.Value
 	writer                    io.Writer
 	activeSlots, pendingSlots map[string]string
-	slotStack                 []slotCaptureFrame
+	capture                   *slotCaptureFrame
 }
 
 func (st *Runtime) frame() renderFrame {
 	f := renderFrame{scope: st.scope, content: st.content, dot: st.context, writer: st.Writer}
 	if st.extra != nil {
-		f.activeSlots, f.pendingSlots, f.slotStack = st.extra.activeSlots, st.extra.pendingSlots, st.extra.slotStack
+		f.activeSlots, f.pendingSlots, f.capture = st.extra.activeSlots, st.extra.pendingSlots, st.extra.capture
 	}
 	return f
 }
@@ -767,7 +725,7 @@ func (st *Runtime) frame() renderFrame {
 func (st *Runtime) restore(f renderFrame) {
 	st.scope, st.content, st.context, st.Writer = f.scope, f.content, f.dot, f.writer
 	if st.extra != nil {
-		st.extra.activeSlots, st.extra.pendingSlots, st.extra.slotStack = f.activeSlots, f.pendingSlots, f.slotStack
+		st.extra.activeSlots, st.extra.pendingSlots, st.extra.capture = f.activeSlots, f.pendingSlots, f.capture
 	}
 }
 
@@ -780,9 +738,12 @@ func (st *Runtime) executeTry(try *TryNode) (returnValue reflect.Value) {
 
 		// copy buffered render output to writer only if no panic occurred
 		if r == nil {
-			io.Copy(caller.writer, buf)
+			if _, err := buf.WriteTo(caller.writer); err != nil {
+				panic(err)
+			}
 		} else {
 			st.restore(caller)
+			st.checkCanceled()
 			if try.Catch != nil {
 				if try.Catch.Err != nil {
 					st.newScope()
@@ -1022,6 +983,7 @@ func (st *Runtime) isSet(node Node) (ok bool) {
 	defer func() {
 		if r := recover(); r != nil {
 			st.restore(caller)
+			st.checkCanceled()
 			ok = false
 		}
 	}()
@@ -1489,7 +1451,9 @@ func (st *Runtime) evalPipeCallExpression(baseExpr reflect.Value, args CallArgs,
 		return reflect.Value{}, errors.New("base of call expression is invalid value")
 	}
 	if funcType.AssignableTo(baseExpr.Type()) {
-		return baseExpr.Interface().(Func)(Arguments{runtime: st, args: args, pipedVal: pipedArg}), nil
+		v := baseExpr.Interface().(Func)(Arguments{runtime: st, args: args, pipedVal: pipedArg})
+		st.checkCanceled()
+		return v, nil
 	}
 
 	numArgs := len(args.Exprs)
@@ -1513,10 +1477,13 @@ func (st *Runtime) evalPipeCallExpression(baseExpr reflect.Value, args CallArgs,
 	if len(argValues) == 2 && baseExpr.Type() == reflect.TypeFor[func(string, string, ...any) string]() &&
 		baseExpr.CanInterface() && !baseExpr.IsNil() && argValues[0].CanInterface() && argValues[1].CanInterface() {
 		fn := baseExpr.Interface().(func(string, string, ...any) string)
-		return reflect.ValueOf(fn(argValues[0].String(), argValues[1].String(), []any{}...)), nil
+		v := fn(argValues[0].String(), argValues[1].String(), []any{}...)
+		st.checkCanceled()
+		return reflect.ValueOf(v), nil
 	}
 
-	var returns = baseExpr.Call(argValues)
+	returns := baseExpr.Call(argValues)
+	st.checkCanceled()
 	if len(returns) == 0 {
 		return reflect.Value{}, nil
 	}

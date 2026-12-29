@@ -59,7 +59,8 @@ func newStackFunc() Func {
 				return
 			}
 			for _, part := range r.extra.stacks[name] {
-				_, _ = r.Writer.Write([]byte(part))
+				r.checkCanceled()
+				r.writeRawString(part)
 			}
 		}))
 	})
@@ -91,7 +92,7 @@ func NewAttrs(sources ...any) *Attrs {
 
 // Render 把属性串写进 writer（前导一个空格）。
 func (a *Attrs) Render(r *Runtime) {
-	_, _ = r.Writer.Write([]byte(a.String()))
+	r.writeRawString(a.String())
 }
 
 // String 返回 ` key="value"` 形式的属性串；没有属性时返回空串。
