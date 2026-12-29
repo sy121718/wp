@@ -1,11 +1,11 @@
 package artifacthttp
 
 import (
+	"context"
 	"strings"
 
 	"go_wp/pkg/web"
 
-	artifactcontract "go_wp/internal/module/artifact/contract"
 	artifactdto "go_wp/internal/module/artifact/dto"
 	artifactenums "go_wp/internal/module/artifact/enums"
 	"go_wp/pkg/binding"
@@ -14,8 +14,13 @@ import (
 	"go_wp/pkg/response"
 )
 
+type artifactReader interface {
+	Detail(ctx context.Context, req *artifactdto.DetailReq) (res *artifactdto.ArtifactResp, err error)
+	DetailByID(ctx context.Context, req *artifactdto.DetailByIDReq) (res *artifactdto.ArtifactResp, err error)
+}
+
 // ArtifactDetail 返回产物详情处理器；控制器只做请求绑定，不读原始查询串。
-func ArtifactDetail(svc artifactcontract.ArtifactService) func(*web.Ctx) (any, error) {
+func ArtifactDetail(svc artifactReader) func(*web.Ctx) (any, error) {
 	return func(c *web.Ctx) (any, error) {
 		req, err := binding.Query[artifactdto.DetailQueryReq](c)
 		if err != nil {
