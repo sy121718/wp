@@ -215,6 +215,7 @@ async function createScrollHarness(options = {}) {
       renderPalette() {},
       renderTree() {},
       renderUI() {},
+      bindStateControls() {},
       maybeOfferBackup() {},
       syncCanvasState() {},
       syncInspector() {},

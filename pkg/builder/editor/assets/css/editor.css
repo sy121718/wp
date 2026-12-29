@@ -309,11 +309,7 @@
 .wb-insert-box { display: grid; gap: 4px; padding: 6px 8px; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 8px; background: var(--sky-c-bg-soft, #f4f5f6); }
 .wb-insert-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .wb-insert-label { flex: none; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); white-space: nowrap; }
-.wb-insert-row .wbs { flex: 1; min-width: 0; }
-.wb-insert-row .wbs-trigger { min-height: 30px; padding: 4px 8px; font-size: 12px; border-radius: 6px; border: 1px solid var(--sky-c-border, #e5e7eb); background: var(--sky-c-surface, #fff); }
-.wb-insert-row .wbs-trigger:focus-visible { outline: 2px solid var(--sky-c-primary); outline-offset: 1px; border-color: var(--sky-c-primary); }
-.wb-insert-row .wbs-menu { padding: 4px; border-radius: 8px; border: 1px solid var(--sky-c-border, #e5e7eb); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); }
-.wb-insert-row .wbs-option { padding: 7px 10px; font-size: 12px; border-radius: 6px; }
+.wb-insert-row select { flex: 1; min-width: 0; }
 .wb-insert-note { margin: 0; font-size: 11px; line-height: 1.4; color: var(--sky-c-text-mute, #6b7280); }
 
 /* ===== 富文本编辑器字段（Trix 2.x，本地 vendor） ===== */

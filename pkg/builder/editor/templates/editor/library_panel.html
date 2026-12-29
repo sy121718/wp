@@ -9,8 +9,27 @@
     <input type="search" class="wb-search wb-library-search form-input form-input--sm" id="wb-library-search" t:placeholder="wbLibSearchHint|搜索组件…">
     <div class="wb-library-categories" id="wb-library-categories" role="group" t:aria-label="wbLibCategories|组件分类"></div>
     <p class="wb-library-hint" id="wb-library-hint" hidden></p>
+    <div class="wb-insert-box">
+        <div class="wb-insert-row">
+            <label class="wb-insert-label" for="wb-insert-placement" t="wbSys231">添加位置</label>
+            <select id="wb-insert-placement" class="form-select form-select--compact" data-wb-native aria-describedby="wb-insert-note">
+                <option value="root" t="wbSys232">放到页面末尾</option>
+                <option value="inside" disabled t="wbSys233">放进所选容器里</option>
+                <option value="before" disabled t="wbSys234">放到所选组件上方</option>
+                <option value="after" disabled t="wbSys235">放到所选组件下方</option>
+            </select>
+        </div>
+        <p id="wb-insert-note" class="wb-insert-note" t="wbInsPickHint">点选画布组件后，可插到其上方/下方或容器内</p>
+    </div>
     <div class="wb-inspector-body" id="wb-library-body">
         <div class="wb-palette-accordion" id="wb-palette" role="tabpanel" aria-labelledby="wb-palette-tab"></div>
         <div class="wb-palette-blocks" id="wb-palette-blocks" role="tabpanel" aria-labelledby="wb-palette-blocks-tab" hidden></div>
     </div>
 </section>
+<template id="wb-backup">
+    <div class="wb-backup-banner" role="status">
+        <span></span>
+        <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" data-restore t="wbBackupRestore">恢复备份</button>
+        <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-discard t="wbBackupDiscard">丢弃</button>
+    </div>
+</template>

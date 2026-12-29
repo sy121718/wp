@@ -53,3 +53,13 @@
         <small role="status"></small>
     </details>
 </template>
+<template id="wb-slot-panel">
+    <div class="wb-slot-card">
+        <p class="wb-slot-note" t="wbSlotFrom">来自站点结构，本页只是引用它：这一份不在页面文档里，删除 / 拖动 / 改文字都改不到它。</p>
+        <p class="wb-slot-ref"><span t="wbSlotLeft">当前内容：</span><strong></strong> <small></small></p>
+        <p class="wb-slot-warn" data-unbound t="wbSlotUnbound">本页还没有绑定该槽位，可在「页面设置 → 站点外壳与页眉」单页选择或到「主题设置」配置。</p>
+        <p class="wb-slot-warn" data-empty t="wbSlotEmpty">这份内容当前没能展开（引用可能已失效），页面上这个槽位是空的。</p>
+        <a class="wb-btn wb-btn-primary" t="wbSys227">前往编辑</a>
+        <button type="button" class="wb-btn wb-btn-secondary" data-wb-slot-configure t="wbSlotToggle">切换 / 本页隐藏</button>
+    </div>
+</template>

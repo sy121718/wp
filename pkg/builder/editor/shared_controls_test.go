@@ -142,3 +142,32 @@ func TestInspectorPanelFourSharedControlFamiliesAndNoAdminWriteLeak(t *testing.T
 		t.Errorf("expected segment radiogroup for shared enum control, got %s", condOut)
 	}
 }
+
+// 关闭脚本时原生落点和编辑原型仍由 Jet 输出，状态刷新不应重建控件。
+func TestEditorNativeStateControls(t *testing.T) {
+	set := engine.NewSet(inspectorLoader{editorFS: editor.TemplatesFS(), uiFS: ui.TemplatesFS()}, viewjet.WithAdminSugar())
+	viewjet.InjectGlobalsForTest(set)
+	vars := make(engine.VarMap)
+	vars.Set("t", func(key, _ string, _ ...any) string { return key })
+	for file, markers := range map[string][]string{
+		"editor/library_panel.html": {
+			`for="wb-insert-placement"`, `id="wb-insert-placement"`, `data-wb-native`, `value="root"`, `value="inside" disabled`,
+			`value="before" disabled`, `value="after" disabled`, `id="wb-backup"`, `data-restore`, `data-discard`,
+		},
+		"editor/edit_panel.html": {`id="wb-slot-panel"`, `data-unbound`, `data-empty`, `data-wb-slot-configure`},
+	} {
+		tpl, err := set.GetTemplate(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var buf bytes.Buffer
+		if err := tpl.Execute(&buf, vars, nil); err != nil {
+			t.Fatal(err)
+		}
+		for _, marker := range markers {
+			if strings.Count(buf.String(), marker) != 1 {
+				t.Errorf("%s 应仅渲染一次 %q", file, marker)
+			}
+		}
+	}
+}

@@ -120,13 +120,14 @@ export const panelsMethods = {
     // renderSlotPanel 结构槽位面板（页眉 / 页脚）。站点结构属于应用事实：
     // 槽位数据、可编辑目标与跳转动作由宿主提供，工具只渲染通用面板结构。
     renderSlotPanel() {
-        var slot = this.selectedSlot;
+        const slot = this.selectedSlot;
         var panel = document.getElementById('inspector-panel');
         if (!panel) return;
         // slotFacts 是宿主扩展点，不在 EditorHost 的窄签名里。
         var host = getHost() as SlotHost;
-        var facts = host.slotFacts ? host.slotFacts(this, slot) : null;
-        if (!facts) {
+        const source = document.querySelector<HTMLTemplateElement>('#wb-slot-panel');
+        const facts = slot && host.slotFacts ? host.slotFacts(this, slot) : null;
+        if (!facts || !source || !slot) {
             showPanelMessage(panel, wbText('wbSlotCannot', '当前槽位不可编辑。'));
             return;
         }
@@ -134,31 +135,25 @@ export const panelsMethods = {
         if (title) title.title = title.textContent = wbFormat(wbText('wbSys216', '{label} · 站点结构'), { label: facts.label });
         var subtitle = document.getElementById('wb-edit-subtitle');
         if (subtitle) subtitle.title = subtitle.textContent = '';
-        var html = '<div class="wb-slot-card">' +
-            '<p class="wb-slot-note">' + wbFormat(wbText('wbSys217', '{label}来自'), { label: facts.label }) + '<strong>' + wbText('wbSys218', '站点结构') + '</strong>' + wbText('wbSys219', '，本页只是引用它：') +
-            wbText('wbSys220', '这一份不在页面文档里，删除 / 拖动 / 改文字都改不到它。') + '</p>';
-        if (facts.ref) {
-            html += '<p class="wb-slot-ref">' + wbText('wbSys221', '当前内容：') + '<strong></strong></p>';
-            html += facts.degradable
-                ? '<p class="wb-slot-warn">' + wbFormat(wbText('wbSys222', '这份内容当前没能展开（引用可能已失效），页面上这个{label}是空的。'), { label: facts.label }) + '</p>'
-                : '<a class="wb-btn wb-btn-primary" href="' + facts.editURL + '">' + wbText('wbSys205', '编辑') + facts.editLabel + '</a> ';
-        } else {
-            html += '<p class="wb-slot-warn">' + wbFormat(wbText('wbSys223', '本页还没有绑定{label}，可在「页面设置 → 站点外壳与页眉」单页选择或到「主题设置」配置。'), { label: facts.label }) + '</p>';
-        }
-        html += '<button type="button" class="wb-btn wb-btn-secondary" data-wb-slot-configure="' + (slot ? slot.slot : '') + '">' + wbText('wbSys224', '切换 / 本页隐藏') + '</button>';
-        html += '</div>';
-        panel.innerHTML = html;
-        var cfgBtn = panel.querySelector('[data-wb-slot-configure]');
-        if (cfgBtn) {
-            var self = this;
-            cfgBtn.addEventListener('click', function () {
-                (window as unknown as { __wbPendingSlotFocus?: string }).__wbPendingSlotFocus = slot ? slot.slot : '';
-                self.showPanel('settings');
-            });
-        }
-        var refEl = panel.querySelector('.wb-slot-ref strong');
-        // 走到这里 facts.ref 必为真（上面的分支已判过），refName 缺省时回退到它。
-        if (refEl) refEl.textContent = facts.refName || facts.ref!;
+        const card = source.content.cloneNode(true) as DocumentFragment;
+        const ref = card.querySelector<HTMLElement>('.wb-slot-ref')!;
+        if (facts.ref) ref.querySelector('strong')!.textContent = facts.refName || facts.ref;
+        else ref.remove();
+        if (facts.ref) card.querySelector('[data-unbound]')!.remove();
+        if (!facts.ref || !facts.degradable) card.querySelector('[data-empty]')!.remove();
+        const link = card.querySelector('a')!;
+        const url = facts.editURL && URL.canParse(facts.editURL, location.href) ? new URL(facts.editURL, location.href) : null;
+        if (facts.ref && !facts.degradable && url?.origin === location.origin) {
+            link.href = url.href;
+            if (facts.editLabel) ref.querySelector('small')!.textContent = facts.editLabel;
+        } else link.remove();
+        const configure = card.querySelector<HTMLElement>('[data-wb-slot-configure]')!;
+        configure.dataset.wbSlotConfigure = slot.slot;
+        configure.addEventListener('click', () => {
+            (window as unknown as { __wbPendingSlotFocus?: string }).__wbPendingSlotFocus = slot.slot;
+            this.showPanel('settings');
+        });
+        panel.replaceChildren(card);
         panel.scrollTop = 0;
     },
     showLibrary() { this.showPanel('library'); },

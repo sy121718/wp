@@ -163,6 +163,7 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                 this.initPreviewControls();
                 this.renderPalette();
                 this.renderTree();
+                this.bindStateControls();
                 this.renderUI();
                 // 崩溃恢复：检测未保存的本地备份（在预载媒体库之前弹出，避免遮挡）。
                 this.maybeOfferBackup();

@@ -352,6 +352,11 @@
                     <div id="wb-diagnostics-body">
                         <p class="wb-empty">{{t("wbCommonLoading", "加载中…")}}</p>
                     </div>
+                    <div id="wb-orphan-diagnostics" hidden>
+                        <span t="wbOrphanTip">游离节点（children 与内容数组不一致，保存会丢失）：</span>
+                        <span data-orphan-ids></span>
+                        <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" data-wb-repair-orphans t="wbOrphanFix">一键修复</button>
+                    </div>
                 </div>
             </section>
         </aside>

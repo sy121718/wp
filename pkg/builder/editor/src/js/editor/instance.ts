@@ -137,6 +137,7 @@ export interface EditorInstance {
 
     // ---------------- 视图动作与快照（methods/state） ----------------
     setDevice(d: Device): void;
+    bindStateControls(): void;
     renderUI(): void;
     registerPluginPalette(): void;
     snapshot(): void;

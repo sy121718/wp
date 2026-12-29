@@ -131,6 +131,37 @@ ${error}`);
 
                 if (await page.evaluate(() => typeof window.htmx !== 'undefined')) throw new Error(label + ' 加载了 HTMX');
 
+                await page.evaluate(() => {
+                    const wb = window.__wb;
+                    const placement = document.querySelector('#wb-insert-placement');
+                    if (placement.labels.length !== 1 || placement.value !== 'root' ||
+                        [...placement.options].slice(1).some(option => !option.disabled)) throw Error('默认落点或标签错误');
+                    const diagnostics = document.querySelector('#wb-orphan-diagnostics');
+                    if (diagnostics) {
+                        const button = diagnostics.querySelector('button');
+                        wb.doc.root.push({id:'test-orphan', type:'core.tabs', props:{tabs:[{}]}, children:[]});
+                        wb.renderOrphanDiagnostics();
+                        if (diagnostics.hidden || !diagnostics.textContent.includes('test-orphan')) throw Error('游离节点未显示');
+                        wb.doc.root.pop();
+                        wb.renderOrphanDiagnostics();
+                        if (!diagnostics.hidden || !button.isConnected) throw Error('诊断按钮未复用');
+                    }
+                    localStorage.setItem(wb.backupKey(), JSON.stringify({doc:{root:[]}}));
+                    wb.maybeOfferBackup();
+                    document.querySelector('.wb-backup-banner [data-discard]').click();
+                    if (document.querySelector('.wb-backup-banner') || localStorage.getItem(wb.backupKey())) throw Error('备份未清除');
+                    const panel = document.querySelector('#inspector-panel');
+                    wb.selectedSlot = {slot:'header',ref:'block&1'};
+                    wb.renderSlotPanel();
+                    const link = panel.querySelector('.wb-slot-card a');
+                    if (!link || new URL(link.href).searchParams.get('block') !== 'block&1') throw Error('槽位编辑目标错误');
+                    wb.selectedSlot.degradable = true;
+                    wb.renderSlotPanel();
+                    if (panel.querySelector('.wb-slot-card a') || !panel.querySelector('[data-empty]')) throw Error('失效引用仍显示编辑入口');
+                    wb.selectedSlot = null;
+                    panel.replaceChildren();
+                });
+
                 const preset = await page.evaluate(() => {
                     const nav = document.querySelector('#wb-inspector-navigation')?.content;
                     const product = document.querySelector('#wb-inspector-product').content;
@@ -179,6 +210,12 @@ ${error}`);
                 if ((await page.evaluate(() => window.__wb.selectedId)) !== 'n1') {
                     throw new Error(`${label} 画布/树选择未联动`);
                 }
+
+                await page.$eval('#wb-insert-placement', select => {
+                    const [,inside,before,after] = select.options;
+                    if (!inside.disabled || before.disabled || after.disabled || before.label === before.textContent)
+                        throw Error('选中文本组件后落点或选项名称不正确');
+                });
 
                 // 真实输入：1440 鼠标+滚轮+键盘；768 键盘；375 触摸点击。
                 const target = '#inspector-panel [data-wb-path="text"]';

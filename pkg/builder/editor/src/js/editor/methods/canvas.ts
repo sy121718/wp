@@ -124,7 +124,6 @@ type CanvasThis = Omit<EditorInstance, keyof CanvasOverrides | keyof CanvasNodeH
     _restoringCanvasScroll?: boolean;
     _pendingScrollNodeId?: string;
     insertPlacement: 'root' | 'inside' | 'before' | 'after';
-    getInsertPlacement(): 'root' | 'inside' | 'before' | 'after';
 };
 
 // nodeStyleCSS 取该节点自己的样式块（预览产物里的 <style data-node-style="<id>">）。
