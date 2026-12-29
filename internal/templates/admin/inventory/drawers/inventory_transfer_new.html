@@ -19,7 +19,7 @@
              t:data-stock-label="trStockOpt|{sku}（可售 {count}）"
              t:data-batch-need-wh="trPickNeedWh|请先选择源仓"
              t:data-batch-empty="trPickEmpty|没有符合条件的可调货品"
-             t:data-batch-qty-ph="trPickQtyPh|调拨数"
+             t:data-batch-load-error="wbLoadFailed|加载失败"
              t:data-batch-selected-tpl="trPickPicked|已勾选 {n} 项">
             <datalist id="transfer-stock-options"></datalist>
             <div data-transfer-line-template hidden>
@@ -33,23 +33,39 @@
             <p class="hint" data-transfer-lines-empty hidden t="invTrLinesEmpty">这个仓里没有可调的货（可售为 0）</p>
             <div class="action-row">
                 <button type="button" class="btn btn-sm" data-transfer-line-add t="invTrLineAdd">加一行</button>
-                <button type="button" class="btn btn-sm btn-primary" data-transfer-batch-toggle t="trPickOpen">按商品分组批量选品</button>
             </div>
-            <section class="card card-body" data-transfer-batch-panel hidden>
-                <div class="action-row">
-                    <strong t="trPickTitle">按商品分组批量选品</strong>
-                    <button type="button" class="btn btn-sm btn-ghost" data-transfer-batch-expand t="trPickOpenAll">全部展开</button>
-                    <button type="button" class="btn btn-sm btn-ghost" data-transfer-batch-collapse t="trPickFoldAll">全部折叠</button>
-                    <button type="button" class="btn btn-sm btn-ghost" data-transfer-batch-close t="uiActionCancel">取消</button>
+            <details data-transfer-batch-panel>
+                <summary class="btn btn-sm btn-primary" data-transfer-batch-toggle t="trPickOpen">按商品分组批量选品</summary>
+                <div class="card card-body" role="group" t:aria-label="trPickTitle|按商品分组批量选品">
+                    <div class="action-row">
+                        <button type="button" class="btn btn-sm btn-ghost" data-transfer-batch-expand t="trPickOpenAll">全部展开</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-transfer-batch-collapse t="trPickFoldAll">全部折叠</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-transfer-batch-close t="uiActionCancel">取消</button>
+                    </div>
+                    <input type="search" class="form-input" data-transfer-batch-search t:placeholder="trPickSearchPh|搜索商品名 / 规格 / SKU 编码" autocomplete="off">
+                    <p class="hint" data-transfer-batch-hint hidden></p>
+                    <div class="stack" data-transfer-batch-groups></div>
+                    <div class="action-row">
+                        <span class="hint" data-transfer-batch-count></span>
+                        <button type="button" class="btn btn-sm btn-primary" data-transfer-batch-confirm t="trPickConfirm">添加到调拨明细</button>
+                    </div>
                 </div>
-                <input type="search" class="form-input" data-transfer-batch-search t:placeholder="trPickSearchPh|搜索商品名 / 规格 / SKU 编码" autocomplete="off">
-                <p class="hint" data-transfer-batch-hint hidden></p>
-                <div class="stack" data-transfer-batch-groups></div>
-                <div class="action-row">
-                    <span class="hint" data-transfer-batch-count></span>
-                    <button type="button" class="btn btn-sm btn-primary" data-transfer-batch-confirm t="trPickConfirm">添加到调拨明细</button>
+            </details>
+            {* 抽屉使用原生隐藏原型，禁用其中的控件，复制到选品区后才参与交互。 *}
+            <fieldset hidden disabled data-batch-patterns>
+                <details class="card" data-batch-group open>
+                    <summary class="card-header"><strong></strong> <span class="badge badge-info"></span></summary>
+                    <div class="card-body stack"></div>
+                </details>
+                <div class="action-row" data-batch-item>
+                    <label class="checkbox">
+                        <input type="checkbox" data-batch-check>
+                        <span data-batch-variant></span> <code></code> <span class="badge badge-mute" data-batch-stock></span>
+                    </label>
+                    <input type="number" class="form-input" min="1" step="1" inputmode="numeric" data-batch-qty
+                           t:placeholder="trPickQtyPh|调拨数" t:aria-label="trPickQtyPh|调拨数">
                 </div>
-            </section>
+            </fieldset>
         </div>
     </div>
     <input x-field t:label="invTrRemark|备注" class="form-input" id="tr-create-remark" type="text" name="remark" maxlength="200" autocomplete="off">

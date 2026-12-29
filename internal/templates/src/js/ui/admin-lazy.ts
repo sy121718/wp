@@ -22,7 +22,6 @@
     WBUI.lazy({ url: '/static/js/ui/security-waf.js', selector: '[data-waf-trend], [data-waf-world], [data-waf-screen]' });
     WBUI.lazy({ url: '/static/js/ui/product-category-tree.js', selector: '[data-category-parent-picker]' });
     WBUI.lazy({ url: '/static/js/ui/product-tag-hits.js', selector: '[data-product-tag-hits], [data-tag-page]' });
-    WBUI.lazy({ url: '/static/js/ui/navigation-preview.js', selector: '[data-panel-preview]' });
     WBUI.lazy({ url: '/static/js/ui/product-display.js', selector: '#product-display-data, [data-product-spec], [data-variant-opts], [data-write-builder="product-variant-rows"]' });
     // 懒加载完成前点击会折叠页面选区，暂存其边界，供用户稍后明确选择是否引用。
     WBUI.registerControl<HTMLButtonElement>('[data-ai-fab-toggle]', 'FabSelection', (toggle, signal) => {
@@ -110,7 +109,6 @@
     WBUI.lazy({ url: '/static/js/ui/order_import.js', selector: '[data-write-builder="order-import"]' });
     WBUI.lazy({ url: '/static/js/ui/order_variant_picker.js', selector: '[data-variant-picker]' });
     WBUI.lazy({ url: '/static/js/ui/order_items_adjust.js', selector: '[data-write-builder="order-items-adjust"]' });
-    WBUI.lazy({ url: '/static/js/ui/customer_pick.js', selector: '[data-customer-pick]' });
     WBUI.lazy({ url: '/static/js/ui/translation-slots.js', selector: '[data-l10n-target], [data-l10n-copy-all]' });
     WBUI.lazy({ url: '/static/js/ui/discount-rows.js', selector: '[data-dr-editor]' });
 })(window as WBUIGlobalHost);

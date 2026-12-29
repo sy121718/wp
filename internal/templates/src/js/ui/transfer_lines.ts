@@ -115,7 +115,7 @@
                 var empty = root.querySelector<HTMLElement>('[data-transfer-lines-empty]');
                 if (empty) {
                     empty.hidden = false;
-                    empty.textContent = '可调货品载入失败，请刷新页面重试';
+                    empty.textContent = root.dataset.batchLoadError!;
                 }
             });
     }
@@ -166,18 +166,19 @@
     }
 
     function setupBatchPicker(root: TransferRoot, from: HTMLSelectElement | null, signal: AbortSignal) {
-        const panel = root.querySelector<HTMLElement>('[data-transfer-batch-panel]');
+        const panel = root.querySelector<HTMLDetailsElement>('[data-transfer-batch-panel]');
+        const groupPattern = root.querySelector<HTMLDetailsElement>('[data-batch-patterns] [data-batch-group]');
+        const rowPattern = root.querySelector<HTMLElement>('[data-batch-patterns] [data-batch-item]');
         const groupsBox = root.querySelector<HTMLElement>('[data-transfer-batch-groups]');
         const hint = root.querySelector<HTMLElement>('[data-transfer-batch-hint]');
         const search = root.querySelector<HTMLInputElement>('[data-transfer-batch-search]');
         const countEl = root.querySelector<HTMLElement>('[data-transfer-batch-count]');
         const confirmBtn = root.querySelector<HTMLButtonElement>('[data-transfer-batch-confirm]');
-        if (!panel || !groupsBox) return;
+        if (!panel || !groupsBox || !groupPattern || !rowPattern) return;
 
         const selected = (root._batchSelected = new Map<string, number>());
         const needWhText = root.getAttribute('data-batch-need-wh') || '请先选择源仓';
         const emptyText = root.getAttribute('data-batch-empty') || '没有符合条件的可调货品';
-        const qtyPh = root.getAttribute('data-batch-qty-ph') || '调拨数';
         const selectedTpl = root.getAttribute('data-batch-selected-tpl') || '已勾选 {n} 项';
 
         const syncCount = () => {
@@ -187,6 +188,7 @@
 
         const render = () => {
             groupsBox.replaceChildren();
+            if (!panel.open) return;
             if (!from || !from.value) {
                 if (hint) {
                     hint.textContent = needWhText;
@@ -208,55 +210,23 @@
             if (hint) hint.hidden = true;
 
             for (const grp of groups) {
-                const details = document.createElement('details');
-                details.className = 'card';
-                details.open = true;
-                details.setAttribute('data-batch-group', '');
-
-                const summary = document.createElement('summary');
-                summary.className = 'card-header';
-                const title = document.createElement('strong');
-                title.textContent = grp.title;
-                const badge = document.createElement('span');
-                badge.className = 'badge badge-info';
-                badge.textContent = String(grp.items.length);
-                summary.append(title, ' ', badge);
-                details.appendChild(summary);
-
-                const body = document.createElement('div');
-                body.className = 'card-body stack';
+                const details = groupPattern.cloneNode(true) as HTMLDetailsElement;
+                details.querySelector('strong')!.textContent = grp.title;
+                details.querySelector('summary span')!.textContent = String(grp.items.length);
+                const body = details.querySelector('div')!;
 
                 for (const item of grp.items) {
-                    const row = document.createElement('div');
-                    row.className = 'action-row';
-                    row.setAttribute('data-batch-item', item.stockId);
-
-                    const label = document.createElement('label');
-                    label.className = 'checkbox';
-                    const cb = document.createElement('input');
-                    cb.type = 'checkbox';
+                    const row = rowPattern.cloneNode(true) as HTMLElement;
+                    row.dataset.batchItem = item.stockId;
+                    const cb = row.querySelector<HTMLInputElement>('[data-batch-check]')!;
                     cb.value = item.stockId;
                     cb.checked = selected.has(item.stockId);
-                    cb.setAttribute('data-batch-check', '');
-                    const variantText = document.createElement('span');
-                    variantText.textContent = item.variantLabel || item.name || item.skuCode;
-                    const code = document.createElement('code');
-                    code.textContent = item.skuCode;
-                    const avail = document.createElement('span');
-                    avail.className = 'badge badge-mute';
-                    avail.textContent = String(item.availableQuantity);
-                    label.append(cb, ' ', variantText, ' ', code, ' ', avail);
-
-                    const qty = document.createElement('input');
-                    qty.type = 'number';
-                    qty.className = 'form-input';
-                    qty.min = '1';
+                    row.querySelector('[data-batch-variant]')!.textContent = item.variantLabel || item.name || item.skuCode;
+                    row.querySelector('code')!.textContent = item.skuCode;
+                    row.querySelector('[data-batch-stock]')!.textContent = String(item.availableQuantity);
+                    const qty = row.querySelector<HTMLInputElement>('[data-batch-qty]')!;
                     qty.max = String(item.availableQuantity);
-                    qty.step = '1';
-                    qty.inputMode = 'numeric';
-                    qty.placeholder = qtyPh;
                     qty.value = String(selected.get(item.stockId) || 1);
-                    qty.setAttribute('data-batch-qty', '');
 
                     cb.addEventListener('change', () => {
                         if (cb.checked) {
@@ -282,11 +252,9 @@
                         syncCount();
                     });
 
-                    row.append(label, qty);
                     body.appendChild(row);
                 }
 
-                details.appendChild(body);
                 groupsBox.appendChild(details);
             }
             syncCount();
@@ -295,20 +263,19 @@
         root._renderBatch = render;
 
         search?.addEventListener('input', render, { signal });
+        // 收起时卸载无名数量输入，避免隐藏的无效草稿拦住主表单校验。
+        panel.addEventListener('toggle', () => {
+            render();
+            if (panel.open) search?.focus();
+        }, { signal });
+        if (panel.open) render();
 
         root.addEventListener('click', ev => {
             const target = elementOf(ev.target);
             if (!target) return;
-            if (target.closest('[data-transfer-batch-toggle]')) {
-                panel.hidden = !panel.hidden;
-                if (!panel.hidden) {
-                    render();
-                    search?.focus();
-                }
-                return;
-            }
             if (target.closest('[data-transfer-batch-close]')) {
-                panel.hidden = true;
+                panel.open = false;
+                panel.querySelector('summary')?.focus();
                 return;
             }
             if (target.closest('[data-transfer-batch-expand]')) {
@@ -350,7 +317,8 @@
                 }
                 ensureIndex(root);
                 selected.clear();
-                panel.hidden = true;
+                panel.open = false;
+                panel.querySelector('summary')?.focus();
                 syncCount();
             }
         }, { signal });

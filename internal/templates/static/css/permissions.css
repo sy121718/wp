@@ -93,10 +93,10 @@
     background: transparent; cursor: pointer;
 }
 .perm-picker-caret { display: inline-block; width: 10px; font-size: 10px; line-height: 1; transition: transform var(--ui-tr-fast, .15s); }
-.perm-picker-group-title[aria-expanded="false"] .perm-picker-caret { transform: rotate(-90deg); }
+.perm-picker-group:not([open]) .perm-picker-caret { transform: rotate(-90deg); }
 .perm-picker-group-acts { display: flex; flex: 0 0 auto; gap: 2px; }
 .perm-picker-group-acts .btn { padding: 1px 6px; font-size: 11px; line-height: 16px; }
-.perm-picker-group-body[hidden] { display: none; }
+.perm-picker-group-head::-webkit-details-marker { display: none; }
 
 .perm-picker-row {
     display: flex; align-items: center; gap: 8px;

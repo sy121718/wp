@@ -119,7 +119,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/css/login.css.gz
 /internal/templates/static/css/mail-canvas.css.gz
 /internal/templates/static/css/media-lib.css.gz
-/internal/templates/static/css/navigation.css.gz
 /internal/templates/static/css/permissions.css.gz
 /internal/templates/static/css/product-edit.css.gz
 /internal/templates/static/css/rich-editor.css.gz
@@ -148,7 +147,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/editor-app/bundle.min.js
 /internal/templates/static/js/editor-app/bundle.min.js.gz
 /internal/templates/static/js/editor-app/business-presets.js
-/internal/templates/static/js/editor-app/business-presets.js.gz
 /internal/templates/static/js/editor-app/entity-switcher.js
 /internal/templates/static/js/editor-app/exit.js
 /internal/templates/static/js/editor-app/generated-contracts.js.gz
@@ -179,7 +177,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/media-admin.js.gz
 /internal/templates/static/js/media-lib.js
 /internal/templates/static/js/media-lib.js.gz
-/internal/templates/static/js/product-create-form.js
 /internal/templates/static/js/rich-editor/accordion.js
 /internal/templates/static/js/rich-editor/attachment.js
 /internal/templates/static/js/rich-editor/block-level.js
@@ -221,8 +218,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/ai-skill.js.gz
 /internal/templates/static/js/ui/ai-stream.js
 /internal/templates/static/js/ui/ai-target.js
-/internal/templates/static/js/ui/analytics-view.js
-/internal/templates/static/js/ui/customer_pick.js
 /internal/templates/static/js/ui/dashboard-counters.js
 /internal/templates/static/js/ui/dashboard-home.js
 /internal/templates/static/js/ui/datarule-editor.js
@@ -241,8 +236,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/login.js
 /internal/templates/static/js/ui/login.js.gz
 /internal/templates/static/js/ui/mail-canvas.js
-/internal/templates/static/js/ui/menu-parent.js
-/internal/templates/static/js/ui/navigation-preview.js
 /internal/templates/static/js/ui/order_import.js
 /internal/templates/static/js/ui/order_items_adjust.js
 /internal/templates/static/js/ui/order_items_adjust.js.gz
@@ -257,7 +250,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/product-display.js
 /internal/templates/static/js/ui/product-edit.js
 /internal/templates/static/js/ui/product-edit.js.gz
-/internal/templates/static/js/ui/product-preview.js
 /internal/templates/static/js/ui/product-tag-hits.js
 /internal/templates/static/js/ui/product_variant_write.js
 /internal/templates/static/js/ui/product_variant_write.js.gz
@@ -286,7 +278,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/transfer_lines.js
 /internal/templates/static/js/ui/transfer_lines.js.gz
 /internal/templates/static/js/ui/translation-slots.js
-/internal/templates/static/js/ui/workbench_lang.js
 /internal/templates/static/js/ui/write-contracts.json.gz
 /internal/templates/static/js/ui/write-object-providers.json.gz
 /internal/templates/static/js/workbench/editor_bridge.js
@@ -455,7 +446,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/editor/assets/js/editor/methods/nodes.js
 /pkg/builder/editor/assets/js/editor/methods/nodes.js.gz
 /pkg/builder/editor/assets/js/editor/methods/panels.js
-/pkg/builder/editor/assets/js/editor/methods/panels.js.gz
 /pkg/builder/editor/assets/js/editor/methods/shortcuts.js
 /pkg/builder/editor/assets/js/editor/methods/shortcuts.js.gz
 /pkg/builder/editor/assets/js/editor/methods/state.js
@@ -566,7 +556,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/tabs.js
 /pkg/view/ui/assets/js/ui/themetoggle.js
 /pkg/view/ui/assets/js/ui/toast.js
-/pkg/view/ui/assets/js/ui/toggle_target.js
 /pkg/view/ui/assets/js/ui/token_search.js
 /pkg/view/ui/assets/js/ui/tree-table.js
 /pkg/view/ui/assets/js/ui/upload_queue.js

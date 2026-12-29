@@ -2,14 +2,7 @@
 {* admin/order/drawers/order_items_adjust_form.html — 待发货 / 部分发货订单商品明细编辑抽屉。 *}
 {{o := .Order}}
 <form x-drawer method="post" id="order-items-adjust-form" action="/admin/orders/items-adjust" builder="order-items-adjust" dirtyGuard
-      t:saveLabel="odAdjSave|保存明细" t:cancelLabel="commonCancel|取消" :allowed='.CanEdit && canAccess("/api/order/update", "POST")'
-      t:data-oia-col-prod="ordColProduct|商品"
-      t:data-oia-col-price="ordColUnitPrice|单价"
-      t:data-oia-col-qty="ordColQuantity|数量"
-      t:data-oia-col-shipped="odAdjShipped|已出库"
-      t:data-oia-col-act="ordColActions|操作"
-      t:data-oia-add-sku="odVpAddSku|添加组件 SKU"
-      t:data-oia-remove-label="odAdjRemove|移除">
+      t:saveLabel="odAdjSave|保存明细" t:cancelLabel="commonCancel|取消" :allowed='.CanEdit && canAccess("/api/order/update", "POST")'>
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="orderId" :value="o.Head.ID">
 
@@ -63,6 +56,40 @@
             </tr>
     </table>
 
+    {* 远程抽屉不能携带 template。原型不参与表单验证，只有选品后追加到正式表格的行可提交。 *}
+    <fieldset x-if=".CanEdit" hidden disabled data-oia-pattern>
+        <table><tbody>
+            <tr data-item-id="0" data-locked="0">
+                <td t:data-label="ordColProduct|商品">
+                    <div class="cell-stack" data-oia-product>
+                        <strong></strong>
+                        <span class="move-meta" data-oia-variant hidden></span>
+                        <code></code>
+                        <span class="move-meta" data-oia-lines hidden></span>
+                        <div x-can="POST /admin/orders/items/adjust/custom" class="stack" data-oia-manual-fields hidden>
+                            <div data-oia-sku-row>
+                                <input class="form-input" data-oia-sku-code required t:aria-label="odVpSkuCode|组件 SKU">
+                                <input class="form-input" type="number" min="1" step="1" data-oia-sku-qty required t:aria-label="ordColQuantity|数量">
+                                <button type="button" class="btn btn-sm btn-ghost" data-oia-sku-remove t="odAdjRemove">移除</button>
+                            </div>
+                            <button type="button" class="btn btn-sm" data-oia-sku-add t="odVpAddSku">添加组件 SKU</button>
+                        </div>
+                    </div>
+                </td>
+                <td t:data-label="ordColUnitPrice|单价">
+                    <input class="form-input" inputmode="decimal" autocomplete="off" required data-oia-price t:aria-label="ordColUnitPrice|单价">
+                </td>
+                <td t:data-label="ordColQuantity|数量">
+                    <input class="form-input stock-qty" type="number" step="1" min="1" required data-oia-qty t:aria-label="ordColQuantity|数量">
+                </td>
+                <td t:data-label="odAdjShipped|已出库">0</td>
+                <td class="col-actions" t:data-label="ordColActions|操作">
+                    <button type="button" class="btn btn-sm btn-ghost" data-oia-remove t="odAdjRemove">移除</button>
+                </td>
+            </tr>
+        </tbody></table>
+    </fieldset>
+
     <div x-if=".CanEdit" class="form-field"
          data-variant-picker
          data-vp-selection-prefix=""
@@ -77,11 +104,10 @@
                    data-vp-search t:placeholder="odVpSearch|搜索商品 / SKU / 规格"
                    aria-controls="oia-add-results">
             <div id="oia-add-results" class="customer-pick-results wbs-menu" role="listbox" data-vp-results hidden></div>
-<button type="button" hidden data-vp-options-refresh data-read-src="/admin/products/purchase-options" data-read-swap="innerHTML" data-read-target="#oia-purchase-options"></button>
-<div id="oia-purchase-options" data-vp-options></div>
-
+            <button type="button" hidden data-vp-options-refresh data-read-src="/admin/products/purchase-options" data-read-swap="innerHTML" data-read-target="#oia-purchase-options"></button>
+            <div id="oia-purchase-options" data-vp-options></div>
         </div>
-<button class="btn btn-secondary" type="button" data-vp-append disabled t="odAdjAddProd">新增商品</button>
+        <button class="btn btn-secondary" type="button" data-vp-append disabled t="odAdjAddProd">新增商品</button>
     </div>
 
     <label x-can="POST /admin/orders/items/adjust/custom" class="checkbox"><input type="checkbox" data-vp-custom-mode data-custom-action="/admin/orders/items/adjust/custom"> <span t="buyManualMode">手工 SKU 构成（独立授权，将记录操作人和原因）</span></label>

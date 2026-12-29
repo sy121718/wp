@@ -384,10 +384,26 @@ func TestXActionSharedHostFeedbackRaceBrowser(t *testing.T) {
 		w.WriteHeader(http.StatusForbidden)
 		_, _ = w.Write([]byte(`{"code":403,"message":"M1过期拒绝"}`))
 	})
+	// 首条错误反馈会撑高宿主。等待第二个点击真正到达后再释放首条响应，
+	// 避免 Chrome 在定位第二个按钮和派发鼠标事件之间发生重排。
+	var independentOnce sync.Once
+	secondEntered := make(chan struct{})
 	mux.HandleFunc("/api/ind", func(w http.ResponseWriter, r *http.Request) {
 		_ = r.ParseForm()
 		id := r.PostFormValue("id")
 		bump(id)
+		if id == "i2" {
+			independentOnce.Do(func() { close(secondEntered) })
+		} else {
+			select {
+			case <-secondEntered:
+			case <-r.Context().Done():
+				return
+			case <-time.After(4 * time.Second):
+				http.Error(w, "独立宿主第二次点击未到达", http.StatusRequestTimeout)
+				return
+			}
+		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.Header().Set("X-UI-Action", "1")
 		w.WriteHeader(http.StatusUnprocessableEntity)
@@ -522,6 +538,9 @@ func TestXActionSharedHostFeedbackRaceBrowser(t *testing.T) {
 		s1Txt, _ := browser.Eval[string](s, `document.getElementById('status-ind-1').textContent`)
 		s2Txt, _ := browser.Eval[string](s, `document.getElementById('status-ind-2').textContent`)
 		t.Fatalf("X09 独立宿主应互不干扰: i1=%d i2=%d s1=%q s2=%q err=%v", getCount("i1"), getCount("i2"), s1Txt, s2Txt, err)
+	}
+	if getCount("i1") != 1 || getCount("i2") != 1 {
+		t.Fatalf("X09 独立宿主请求次数异常: i1=%d i2=%d", getCount("i1"), getCount("i2"))
 	}
 }
 

@@ -401,7 +401,7 @@ func TestUIKitPageRendersSlotDemos(t *testing.T) {
 		`<footer class="action-row" data-slot="card-footer"><button type="button" class="btn btn-sm" data-modal-open="uikit-modal">`,
 		// listShell：actions 落在动作区，toolbar 落在统一工具栏之前，footer 落在卡底
 		`<div class="list-card-actions"><a class="btn btn-sm" href="/admin/dev/ui-kit">`,
-		`<div class="action-row"><button type="button" class="list-tool-btn" data-toggle-target="#uikit-detail"`,
+		`<div class="action-row"><button type="button" class="list-tool-btn" data-modal-open="uikit-modal"`,
 		`<footer class="action-row"><span class="text-mute text-sm">开发环境专用`,
 		// modalShell：header 落在标题旁，footer 落在底栏按钮之前
 		`<strong id="uikit-modal-title">插槽部件</strong>`,
@@ -409,7 +409,7 @@ func TestUIKitPageRendersSlotDemos(t *testing.T) {
 		`<div class="action-row">开发环境专用`,
 	})
 	// toolbar 插槽必须真的在统一工具栏之前：写错到 listCardOpen 之前会被它吞掉。
-	toolbar := strings.Index(out, `class="list-tool-btn" data-toggle-target="#uikit-detail"`)
+	toolbar := strings.Index(out, `class="list-tool-btn" data-modal-open="uikit-modal"`)
 	tools := strings.Index(out, `<div class="list-card-tools">`)
 	if toolbar < 0 || tools < 0 || toolbar > tools {
 		t.Errorf("listShell toolbar 插槽落点不对（toolbar=%d tools=%d）", toolbar, tools)

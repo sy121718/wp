@@ -23,7 +23,6 @@ import '../../../../pkg/view/ui/src/js/ui/request-progress.ts';
 // 控制台统一由首屏 theme-boot 接管，访客切换器不进入此包。
 import '../../../../pkg/view/ui/src/js/ui/lazy-controls.ts';
 import './ui/admin-lazy.ts';
-import '../../../../pkg/view/ui/src/js/ui/toggle_target.ts';
 import '../../../../pkg/view/ui/src/js/ui/check_count.ts';
 import '../../../../pkg/view/ui/src/js/ui/copy.ts';
 import '../../../../pkg/view/ui/src/js/ui/dirty_guard.ts';

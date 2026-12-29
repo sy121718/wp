@@ -1088,7 +1088,7 @@
                 if (row.childElementCount >= 2) return;
                 const form = field.form;
                 if (!form || form.method !== 'get' || field.matches(':disabled') ||
-                    field.closest('[hidden], [data-ui-multiselect], [data-wb-daterange], [data-customer-pick]')) continue;
+                    field.closest('[hidden], [data-ui-multiselect], [data-wb-daterange]')) continue;
                 const label = filterFieldLabel(form, field, field.name);
                 if (field instanceof HTMLSelectElement) {
                     if (!field.options.length || field.hasAttribute('data-options-from')) continue;
@@ -1233,7 +1233,7 @@
             if (event.type === 'input') renderFilterSummary(form);
             preview();
         }
-        for (const name of ['input', 'change', 'wb:multiselect:change', 'wb:daterange:commit', 'wb:customer-picked']) {
+        for (const name of ['input', 'change', 'wb:multiselect:change', 'wb:daterange:commit']) {
             drawer.addEventListener(name, onEdit);
         }
         drawer.addEventListener('submit', event => {

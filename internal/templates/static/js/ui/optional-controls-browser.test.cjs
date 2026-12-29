@@ -108,30 +108,37 @@ test('外观设置复用取色器，切回内置色板时仍提交上次选色',
     assert.deepEqual(errors,[]);
 });
 
-test('令牌分组折叠复用公共开关，重挂后不重置勾选或改写禁用项', async t => {
+test('令牌分组原生折叠及搜索恢复，重挂后不重置勾选或改写禁用项', async t => {
     const {page, errors} = await setup(t);
     for (let i=0; i<2; i++) {
         await page.evaluate(() => {
             document.querySelector('main').innerHTML = `<form data-perm-picker>
               <span data-selected-count data-selected-template="{n}"></span>
-              <div data-perm-picker-group>
-                <button type="button" data-toggle-target="#scopes" aria-expanded="true">切换</button>
-                <button type="button" data-perm-picker-group-none>清空</button>
+              <input type="search" data-perm-picker-search>
+              <details open data-perm-picker-group>
+                <summary><span>切换</span>
+                <button type="button" data-perm-picker-group-none>清空</button></summary>
                 <div id="scopes">
                     <label data-perm-picker-row><input name="scopes" value="a" type="checkbox" data-perm-picker-item checked>可用</label>
                     <label data-perm-picker-row><input name="scopes" value="b" type="checkbox" data-perm-picker-item checked disabled>禁用</label>
                 </div>
-              </div>
+              </details>
             </form>`;
         });
         await page.waitForFunction(() => document.querySelector('[data-selected-count]').textContent === '2');
-        await page.click('[data-toggle-target]');
-        assert.equal(await page.$eval('#scopes', el => el.hidden),true);
+        await page.click('summary span');
+        assert.equal(await page.$eval('#scopes', el => el.checkVisibility()),false);
         assert.deepEqual(await page.$eval('form', el => new FormData(el).getAll('scopes')),['a']);
         await page.click('[data-perm-picker-group-none]');
         assert.deepEqual(await page.$$eval('[data-perm-picker-item]',items => items.map(el => el.checked)),[false,true]);
-        await page.click('[data-toggle-target]');
-        assert.equal(await page.$eval('#scopes', el => el.hidden), false);
+        assert.equal(await page.$eval('details', el => el.open),false);
+        await page.type('input[type=search]', '可用');
+        assert.equal(await page.$eval('details', el => el.open),true);
+        await page.keyboard.press('Escape');
+        assert.equal(await page.$eval('details', el => el.open),false);
+        await page.focus('summary');
+        await page.keyboard.press('Enter');
+        assert.equal(await page.$eval('details', el => el.open),true);
     }
     assert.deepEqual(errors,[]);
 });

@@ -89,15 +89,15 @@ func TestMCPScopePickerSeparateTargets(t *testing.T) {
 			map[string]any{"Module": "第二组", "Items": []any{map[string]any{"Code": "b", "Name": "统计", "Checked": false}}},
 		},
 	}))
-	buttons := peAll(root, func(n *html.Node) bool { return peClass(n, "perm-picker-group-title") })
-	if len(buttons) != 2 {
-		t.Fatalf("应呈现两个分组，得到 %d", len(buttons))
+	groups := peAll(root, func(n *html.Node) bool { return peHasAttr(n, "data-perm-picker-group") })
+	if len(groups) != 2 {
+		t.Fatalf("应呈现两个分组，得到 %d", len(groups))
 	}
-	for _, button := range buttons {
-		id := peAttr(button, "aria-controls")
-		bodies := peAll(root, func(n *html.Node) bool { return peAttr(n, "id") == id })
-		if id == "" || len(bodies) != 1 || peAttr(button, "data-toggle-target") != "#"+id || bodies[0].Parent != button.Parent.Parent {
-			t.Errorf("分组折叠目标丢失或跨组 %v", button.Attr)
+	for _, group := range groups {
+		titles := peAll(group, func(n *html.Node) bool { return n.Data == "summary" })
+		boxes := peAll(group, func(n *html.Node) bool { return peAttr(n, "name") == "scopes" })
+		if group.Data != "details" || !peHasAttr(group, "open") || len(titles) != 1 || titles[0].Parent != group || len(boxes) != 1 {
+			t.Errorf("权限分组应能独立折叠并保留表单项 %v", group.Attr)
 		}
 	}
 }

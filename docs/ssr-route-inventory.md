@@ -111,7 +111,7 @@
 | `GET /api/ai/session/list` | 退役 → `GET /admin/ai/sessions` | 会话页按同一所有者与筛选条件查询，概览与工作台复用权限，未见独立数据调用 | — | [ai_router.go](../internal/module/ai/http/ai_router.go) |
 | `GET /api/analytics/summary` | 保留 | 按过滤参数获取统计汇总，流量等多个页面分别组装不同报告 | 代调 `GET /api/v1/analytics/summary` | [analytics_router.go](../internal/module/analytics/http/analytics_router.go) |
 | `GET /api/block/list` | 保留 | 直接数据调用，见源码列 | 代调 `GET /api/v1/blocks` | [ipi_blocks.py](../scripts/wp-import/ipi_blocks.py) |
-| `GET /api/customer/list` | 保留 | customer_pick.ts 按关键词检索顾客，读取 JSON 选项。保留附加权限校验 | 附加 `GET /admin/customers/membership/edit`、`POST /api/membership/assign/set`、`POST /api/membership/assign/unlock` | [customer_admin_handle.go](../internal/module/customer/http/customer_admin_handle.go) |
+| `GET /api/customer/list` | 保留 | 客户 JSON 入口与页面鉴权资源。已退役无宿主的检索脚本，未发现独立的仓内界面调用，保留附加权限校验 | 附加 `GET /admin/customers/membership/edit`、`POST /api/membership/assign/set`、`POST /api/membership/assign/unlock` | [customer_admin_handle.go](../internal/module/customer/http/customer_admin_handle.go) |
 | `GET /api/livechat/settings` | 保留 | ai-fab.ts 直接读取客服开关 | — | [ai-fab.ts](../internal/templates/src/js/ui/ai-fab.ts) |
 | `GET /api/media/list` | 保留 | 直接数据调用，见源码列 | 代调 `GET /api/v1/media`<br>附加 `POST /admin/media/optimization/cancel`、`POST /admin/media/optimization/pause`、`POST /admin/media/optimization/resume`、`POST /admin/media/optimization/start` | [media.ts](../internal/templates/src/js/editor-app/methods/media.ts) |
 | `GET /api/navigation/list` | 保留 | 直接数据调用，见源码列 | 代调 `GET /api/v1/navigations` | [ipi_site.py](../scripts/wp-import/ipi_site.py) |

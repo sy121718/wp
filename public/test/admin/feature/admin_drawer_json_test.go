@@ -312,7 +312,7 @@ func hasDrawerParent(t *testing.T, body string, parent adminmodel.MenuEntity) bo
 		for _, a := range n.Attr {
 			attrs[a.Key] = a.Val
 		}
-		if _, disabled := attrs["disabled"]; disabled || attrs["value"] != itoa(parent.ID) || attrs["data-type"] != strconv.Itoa(parent.Type) || strings.TrimSpace(n.FirstChild.Data) != parent.Title {
+		if _, disabled := attrs["disabled"]; disabled || attrs["value"] != itoa(parent.ID) || attrs["data-type"] != "" || strings.TrimSpace(n.FirstChild.Data) != parent.Title {
 			continue
 		}
 		for _, a := range n.Parent.Attr {

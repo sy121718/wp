@@ -17,6 +17,10 @@ with sync_playwright() as pw:
         button=page.locator('button[data-drawer-src^="/admin/orders/items-adjust-form"]').first
         expect(button).to_be_visible();button.click()
         expect(drawer.locator('#order-items-adjust-form')).to_be_visible()
+        pattern=drawer.locator('[data-oia-pattern]')
+        expect(pattern).to_be_hidden()
+        expect(pattern.locator('input:enabled')).to_have_count(0)
+        expect(pattern.locator('tr[data-oia-row]')).to_have_count(0)
     def add_bundle():
         picker=drawer.locator('[data-variant-picker]')
         picker.locator('[data-vp-search]').fill('浏览器自选套餐')

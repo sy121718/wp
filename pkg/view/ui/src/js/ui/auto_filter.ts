@@ -318,8 +318,7 @@
             if (!target) { return; }
             if (target.closest('[data-ui-multiselect]') ||
                 target.closest('[data-wb-daterange]') ||
-                target.closest('[data-wb-search]:not(select)') ||
-                target.closest('[data-customer-pick]')) {
+                target.closest('[data-wb-search]:not(select)')) {
                 return;
             }
             clearMsTimer();
@@ -357,10 +356,6 @@
             commitMultiselectNow(false);
         });
         form.addEventListener('wb:daterange:commit', function () {
-            clearMsTimer();
-            navigate(form);
-        });
-        form.addEventListener('wb:customer-picked', function () {
             clearMsTimer();
             navigate(form);
         });

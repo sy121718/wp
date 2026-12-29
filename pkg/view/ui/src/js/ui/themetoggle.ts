@@ -1,4 +1,4 @@
-/* ui/themetoggle.js — 原始控件：明暗主题切换（后台顶栏）。
+/* ui/themetoggle.js — 访客站点明暗主题切换。
  *
  * 用法：<button data-theme-toggle>◐</button>
  *

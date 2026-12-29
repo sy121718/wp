@@ -1030,7 +1030,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 /* [hidden] 必须显式压过上面的 display: flex —— 浏览器 UA 的 [hidden]{display:none}
    优先级低于任何作者样式，所以 .list-card 一旦是 flex，hidden 属性就完全失效：
    元素仍参与布局、占位、可聚焦（AI 供应商空态就是这样在有卡时依然显示的）。
-   同因先例见本文件 .nav-panel-preview-pop[hidden] / .bulk-bar[hidden] / .perm-node[hidden]。
+   同因先例见本文件 .bulk-bar[hidden] / .perm-node[hidden]。
    写在 .list-card 之后、只加一条属性选择器，不改动 .list-card 本身的布局契约。 */
 .list-card[hidden] { display: none; }
 /* 工具行并入列表卡（复用既有 .list-toolbar，这里补齐与卡片内边距的对齐）。 */
@@ -1898,6 +1898,7 @@ body.mobile-filter-open { overflow: hidden; }
         font: inherit; font-size: 14px; color: var(--sky-c-text); text-overflow: ellipsis;
     }
     .mobile-filter-shortcuts .form-select {
+        -webkit-appearance: none;
         appearance: none; padding-inline-end: 28px; cursor: pointer;
         background: var(--ui-icon-chevron-line) right 6px center / 16px no-repeat;
     }

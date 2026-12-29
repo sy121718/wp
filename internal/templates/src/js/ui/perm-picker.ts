@@ -14,9 +14,10 @@
         var rows: HTMLElement[] = Array.prototype.slice.call(
             picker.querySelectorAll<HTMLElement>('[data-perm-picker-row]')
         );
-        var groups: HTMLElement[] = Array.prototype.slice.call(
-            picker.querySelectorAll<HTMLElement>('[data-perm-picker-group]')
+        var groups: HTMLDetailsElement[] = Array.prototype.slice.call(
+            picker.querySelectorAll<HTMLDetailsElement>('[data-perm-picker-group]')
         );
+        const initiallyOpen = new Map<HTMLDetailsElement, boolean>();
         var searchEl = picker.querySelector<HTMLInputElement>('[data-perm-picker-search]');
         var countEl = picker.querySelector<HTMLElement>('[data-selected-count]');
         var emptyEl = picker.querySelector<HTMLElement>('[data-perm-picker-empty]');
@@ -37,12 +38,15 @@
             /* 分组标题：整组没有可见行就一起藏起来，否则搜完之后满屏空标题。
                标题不参与搜索本身（它是模块名，用户搜的是权限名或码）。 */
             groups.forEach(function (group) {
-                var any = false;
-                var groupRows = group.querySelectorAll<HTMLElement>('[data-perm-picker-row]');
-                for (var i = 0; i < groupRows.length; i++) {
-                    if (!groupRows[i].hidden) { any = true; break; }
+                const matched = group.querySelector('[data-perm-picker-row]:not([hidden])');
+                group.hidden = !matched;
+                if (query) {
+                    if (!initiallyOpen.has(group)) initiallyOpen.set(group, group.open);
+                    if (matched) group.open = true;
+                } else if (initiallyOpen.has(group)) {
+                    group.open = initiallyOpen.get(group)!;
+                    initiallyOpen.delete(group);
                 }
-                group.hidden = !any;
             });
             if (emptyEl) { emptyEl.hidden = visible > 0; }
         }

@@ -14,6 +14,7 @@ import (
 // 单独检查完整的简单外壳。复合标签、动态行容器和多行表头保留原生结构。
 func TestTemplatesUseDeclarativeControls(t *testing.T) {
 	rules := map[string]*regexp.Regexp{
+		"分组折叠请用原生 details 和 summary":     regexp.MustCompile(`(?i)\sdata-toggle-target\s*=`),
 		"组件参数请用具名块或原生指令":                 regexp.MustCompile(`\{\{\s*include\s+["'][^"']+["']\s+map\s*\(`),
 		"选项相等判断请放到 select 的 :value":      regexp.MustCompile(`<option\b[^>]*\s:selected\s*=\s*['"]\s*(?:\w+\.)*\w+\s*==\s*["'][^'"]+["']\s*["']`),
 		"单个复选字段请用 x-field type=checkbox": regexp.MustCompile(`<div class="form-field(?: form-field--wide)?">\s*<label class="checkbox">\s*<input [^>]*type="checkbox"[^>]*>[^<]+</label>\s*(?:<p class="hint"[^>]*>[^<]*</p>\s*)?</div>`),
@@ -47,7 +48,7 @@ func TestTemplatesUseDeclarativeControls(t *testing.T) {
 }
 
 var (
-	controlMarker = regexp.MustCompile(`(?i)\bdata-(?:first-url|user-menu(?:-toggle|-pop)?|view-input|default-price-(?:input|switch)|sku-candidates|sku-input|counter-(?:out|template)|product-preview(?:-form|-frame)?)\b`)
+	controlMarker = regexp.MustCompile(`(?i)\bdata-(?:first-url|customer-pick|panel-preview|user-menu(?:-toggle|-pop)?|view-input|default-price-(?:input|switch)|sku-candidates|sku-input|counter-(?:out|template)|product-preview(?:-form|-frame)?)\b`)
 	inlineHandler = regexp.MustCompile(`(?i)\son(?:click|submit|input|change|keydown|load|error)\s*=`)
 	formOpenTag   = regexp.MustCompile(`(?is)<form\b(?:[^"'>]|"[^"]*"|'[^']*')*>`)
 	defaultTarget = regexp.MustCompile(`\sdata-write-target\s*=\s*(?:"result"|'result')`)
@@ -106,7 +107,7 @@ func TestDeclarativeControlsStayInTemplates(t *testing.T) {
 	}
 	// 即使没有模板引用，退役资产也不能再进入懒加载表或回到源目录。
 	lazy := sourceTextOf(t, "js/ui/admin-lazy.js")
-	for _, name := range []string{"product-create-form", "ui/analytics-view", "ui/menu-parent", "ui/workbench_lang", "ui/product-preview"} {
+	for _, name := range []string{"product-create-form", "ui/analytics-view", "ui/menu-parent", "ui/workbench_lang", "ui/product-preview", "ui/navigation-preview", "ui/customer_pick"} {
 		if _, err := os.Stat("src/js/" + name + ".ts"); !os.IsNotExist(err) || strings.Contains(lazy, "/js/"+name+".js") {
 			t.Errorf("%s 请改用公共控件或原生链接", name)
 		}

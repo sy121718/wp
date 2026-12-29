@@ -94,13 +94,11 @@
     }
 
     function buildNewRow(form: HTMLFormElement, detail: PickedVariantDetail): HTMLTableRowElement {
-        const tr = document.createElement('tr');
-        tr.setAttribute('data-oia-row', '');
-        tr.setAttribute('data-item-id', '0');
-        tr.setAttribute('data-product-id', detail.productId || '');
-        tr.setAttribute('data-variant-id', detail.variantId || '');
-        tr.setAttribute('data-sku', detail.sku || '');
-        tr.setAttribute('data-locked', '0');
+        const tr = form.querySelector('[data-oia-pattern] tr')!.cloneNode(true) as HTMLTableRowElement;
+        tr.dataset.oiaRow = '';
+        tr.dataset.productId = detail.productId || '';
+        tr.dataset.variantId = detail.variantId || '';
+        tr.dataset.sku = detail.sku || '';
 
         const skuLines: AdjustSKULinePayload[] = [];
         if (Array.isArray(detail.skuLines)) {
@@ -112,102 +110,45 @@
         }
         tr.setAttribute('data-sku-lines', JSON.stringify(skuLines));
 
-        const prodCell = document.createElement('td');
-        prodCell.setAttribute('data-label', form.getAttribute('data-oia-col-prod') || '');
-        const stack = document.createElement('div');
-        stack.className = 'cell-stack';
-        const title = document.createElement('strong');
-        title.textContent = detail.productName || detail.sku || '';
-        stack.appendChild(title);
+        const stack = tr.querySelector<HTMLElement>('[data-oia-product]')!;
+        stack.querySelector('strong')!.textContent = detail.productName || detail.sku || '';
+        stack.querySelector('code')!.textContent = detail.sku || '';
         if (detail.variantLabel) {
-            const meta = document.createElement('span');
-            meta.className = 'move-meta';
-            meta.textContent = detail.variantLabel;
-            stack.appendChild(meta);
+            const variant = stack.querySelector<HTMLElement>('[data-oia-variant]')!;
+            variant.textContent = detail.variantLabel;
+            variant.hidden = false;
         }
-        const skuEl = document.createElement('code');
-        skuEl.textContent = detail.sku || '';
-        stack.appendChild(skuEl);
         if (detail.isBundle && skuLines.length > 0) {
-            const linesText = document.createElement('span');
-            linesText.className = 'move-meta';
-            linesText.textContent = skuLines.map(l => l.skuCode + '×' + l.qty).join(', ');
-            stack.appendChild(linesText);
+            const lines = stack.querySelector<HTMLElement>('[data-oia-lines]')!;
+            lines.textContent = skuLines.map(l => l.skuCode + '×' + l.qty).join(', ');
+            lines.hidden = false;
         }
         if (detail.purchaseOptions) {
             const options = detail.purchaseOptions.cloneNode(true) as HTMLElement;
             options.querySelectorAll<HTMLElement>('[id]').forEach(element => element.removeAttribute('id'));
             stack.appendChild(options);
         }
-        const manual = form.dataset.customComposition === 'true';
-        const manualFields = document.createElement('div');
-        manualFields.className = 'stack'; manualFields.setAttribute('data-oia-manual-fields',''); manualFields.hidden = !manual;
-        {
+        const fields = stack.querySelector<HTMLElement>('[data-oia-manual-fields]');
+        if (fields) {
+            const manual = form.dataset.customComposition === 'true';
+            fields.hidden = !manual;
+            const pattern = fields.querySelector<HTMLElement>('[data-oia-sku-row]')!;
+            const add = fields.querySelector('[data-oia-sku-add]')!;
+            pattern.remove();
             for (const line of skuLines.length ? skuLines : [{skuCode: detail.sku || '', qty: 1}]) {
-                const row = document.createElement('div');
-                row.setAttribute('data-oia-sku-row', '');
-                const code = document.createElement('input');
-                code.className = 'form-input';
-                code.setAttribute('data-oia-sku-code', ''); code.value = line.skuCode; code.required = true;
-                code.setAttribute('aria-label', form.dataset.oiaSkuLabel || 'SKU');
-                const quantity = document.createElement('input');
-                quantity.className = 'form-input';
-                quantity.type = 'number'; quantity.min = '1'; quantity.step = '1'; quantity.value = String(line.qty); quantity.required = true;
-                quantity.setAttribute('data-oia-sku-qty', ''); quantity.setAttribute('aria-label', form.dataset.oiaColQty || 'Quantity');
-                code.disabled = !manual; quantity.disabled = !manual;
-                const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-sm btn-ghost'; remove.setAttribute('data-oia-sku-remove',''); remove.textContent = form.dataset.oiaRemoveLabel || '×';
-                row.append(code, quantity, remove); manualFields.appendChild(row);
+                const row = pattern.cloneNode(true) as HTMLElement;
+                const code = row.querySelector<HTMLInputElement>('[data-oia-sku-code]')!;
+                const quantity = row.querySelector<HTMLInputElement>('[data-oia-sku-qty]')!;
+                code.value = line.skuCode;
+                quantity.value = String(line.qty);
+                code.disabled = quantity.disabled = !manual;
+                add.before(row);
             }
         }
-        const addSKU = document.createElement('button'); addSKU.type = 'button'; addSKU.className = 'btn btn-sm'; addSKU.setAttribute('data-oia-sku-add',''); addSKU.textContent = form.dataset.oiaAddSku || 'SKU +';
-        manualFields.append(addSKU); stack.append(manualFields);
-        prodCell.appendChild(stack);
-
-        const priceCell = document.createElement('td');
-        priceCell.setAttribute('data-label', form.getAttribute('data-oia-col-price') || '');
-        const priceInput = document.createElement('input');
-        priceInput.type = 'text';
-        priceInput.className = 'form-input';
-        priceInput.inputMode = 'decimal';
-        priceInput.autocomplete = 'off';
-        priceInput.required = true;
-        priceInput.value = detail.priceText || '0.00';
-        priceInput.setAttribute('data-oia-price', '');
-        priceInput.setAttribute('aria-label', form.getAttribute('data-oia-col-price') || 'Price');
-        priceCell.appendChild(priceInput);
-
-        const qtyCell = document.createElement('td');
-        qtyCell.setAttribute('data-label', form.getAttribute('data-oia-col-qty') || '');
-        const qtyInput = document.createElement('input');
-        qtyInput.type = 'number';
-        qtyInput.className = 'form-input stock-qty';
+        tr.querySelector<HTMLInputElement>('[data-oia-price]')!.value = detail.priceText || '0.00';
+        const qtyInput = tr.querySelector<HTMLInputElement>('[data-oia-qty]')!;
         qtyInput.min = detail.purchaseOptions?.dataset.purchaseMinimum || '1';
-        qtyInput.step = '1';
-        qtyInput.required = true;
         qtyInput.value = qtyInput.min;
-        qtyInput.setAttribute('data-oia-qty', '');
-        qtyInput.setAttribute('aria-label', form.getAttribute('data-oia-col-qty') || 'Quantity');
-        qtyCell.appendChild(qtyInput);
-
-        const shippedCell = document.createElement('td');
-        shippedCell.setAttribute('data-label', form.getAttribute('data-oia-col-shipped') || '');
-        shippedCell.textContent = '0';
-
-        const actCell = document.createElement('td');
-        actCell.className = 'col-actions';
-        actCell.setAttribute('data-label', form.getAttribute('data-oia-col-act') || '');
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'btn btn-sm btn-ghost';
-        delBtn.setAttribute('data-oia-remove', '');
-        delBtn.textContent = form.getAttribute('data-oia-remove-label') || '×';
-        actCell.appendChild(delBtn);
-
-        tr.appendChild(prodCell);
-        tr.appendChild(priceCell);
-        tr.appendChild(qtyCell);
-        tr.appendChild(shippedCell);
-        tr.appendChild(actCell);
         return tr;
     }
 
@@ -215,7 +156,7 @@
 
     ui.registerControl<HTMLFormElement>('[data-write-builder="order-items-adjust"]', 'OrderItemsAdjust', (form, signal) => {
         const tbody = form.querySelector<HTMLElement>('[data-oia-table] tbody, [data-oia-tbody]');
-        if (!tbody) { return; }
+        if (!tbody || !form.querySelector('[data-oia-pattern]')) { return; }
 
         form.addEventListener('wb:variant-picked', (ev: Event) => {
             const custom = ev as CustomEvent<PickedVariantDetail>;

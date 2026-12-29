@@ -94,15 +94,23 @@ func TestNavigationEditPageRendersLanguageBar(t *testing.T) {
 	}
 
 	dataWithSite := groupDData(map[string]any{
-		"Echo":        map[string]any{"ID": "n1", "ProjectID": "pr1", "SiteID": "s1", "Kind": "main", "Title": "首页", "Path": "/", "Target": "", "UpdatedAt": "2026-12-05", "PanelBlockID": "", "PanelWidth": ""},
+		"Echo":        map[string]any{"ID": "n1", "ProjectID": "pr1", "SiteID": "s1", "Kind": "main", "Title": "首页", "Path": "/", "Target": "", "UpdatedAt": "2026-12-05", "PanelBlockID": "block-test", "PanelWidth": ""},
 		"Projects":    groupDProjects(),
-		"PanelAvail":  false,
+		"PanelAvail":  true,
 		"PanelBlocks": []map[string]any{},
 		"L10n":        l10nEditorFacts(true),
 	})
 	outSite, err := render(t, groupDSet(t), "admin/navigation/navigation_edit", dataWithSite, groupDRenderScope())
 	if err != nil {
 		t.Fatalf("导航编辑页（带站点）渲染失败: %v", err)
+	}
+	if !strings.Contains(outSite, "/workbench/block/preview?") || !strings.Contains(outSite, "id=block-test") || strings.Contains(outSite, "data-panel-preview") {
+		t.Fatal("有面板权限时应直接输出原生预览链接")
+	}
+	dataWithSite["canAccess"] = func(path string, _ ...string) bool { return !strings.HasPrefix(path, "/workbench/block/preview") }
+	denied, err := render(t, groupDSet(t), "admin/navigation/navigation_edit", dataWithSite, groupDRenderScope())
+	if err != nil || strings.Contains(denied, "/workbench/block/preview?") {
+		t.Fatalf("撤权后不可输出面板预览链接，渲染错误 %v", err)
 	}
 	if !strings.Contains(outSite, "&amp;siteId=s1") {
 		t.Fatalf("导航编辑页（带站点）返回链接缺少 &amp;siteId=s1")

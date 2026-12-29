@@ -33,19 +33,19 @@
     </div>
     <div class="form-row">
         <button type="button" class="btn" data-modal-open="uikit-modal" t="uiKitModalOpen">打开示例弹窗</button>
-        <button type="button" class="btn" data-toggle-target="#uikit-detail" aria-expanded="false" t="uiKitToggle">展开明细</button>
         <button type="button" class="btn" data-copy="#uikit-copy-value" t:data-copy-done="uiKitCopied|已复制" t="uiKitCopy">复制编号</button>
         <input class="form-input" id="uikit-copy-value" readonly value="UI-KIT-DEMO-0042">
     </div>
-    <div id="uikit-detail" hidden>
-        <p class="muted" t="uiKitToggle">展开明细</p>
-    </div>
+    <details>
+        <summary t="uiKitToggle">展开明细</summary>
+        <code>UI-KIT-DEMO-0042</code>
+    </details>
     {{slotOpen("footer")}}<button type="button" class="btn btn-sm" data-modal-open="uikit-modal" t="uiKitModalOpen">打开示例弹窗</button>{{slotClose()}}
     {{yield cardClose()}}
 
     <section x-list-card t:title="uiKitParts|插槽部件">
     <template x-slot="actions"><a class="btn btn-sm" href="/admin/dev/ui-kit" t="uiKitTitle">组件陈列</a></template>
-    <template x-slot="toolbar"><button type="button" class="list-tool-btn" data-toggle-target="#uikit-detail" aria-expanded="false" t="uiKitToggle">展开明细</button></template>
+    <template x-slot="toolbar"><button type="button" class="list-tool-btn" data-modal-open="uikit-modal" t="uiKitModalOpen">打开示例弹窗</button></template>
     <table x-table class="data-table" wrap-cls="table-wrap">
         <template x-slot="head"><th><code>slot</code></th><th><code>port</code></th></template>
             <tr><td data-label="slot"><code>header</code></td><td data-label="port"><code>card-header</code></td></tr>

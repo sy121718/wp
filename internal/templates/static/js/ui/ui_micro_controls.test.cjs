@@ -84,44 +84,6 @@ function sandbox(control, registry = {}, opts = {}) {
   return { ui, toasts, registry, run: root => ui.scan(root) };
 }
 
-test('toggle-target 切换 hidden 并同步 aria-expanded', () => {
-  const panel = element({ id: 'panel' });
-  const btn = element({ 'data-toggle-target': '#panel' });
-  const s = sandbox('toggle_target', { '#panel': panel, root: { querySelectorAll: () => [btn] } });
-  s.run({ querySelectorAll: () => [btn] });
-
-  assert.equal(panel.hidden, false);
-  assert.equal(btn.fire('click'), true, '找到目标时应阻止默认行为');
-  assert.equal(panel.hidden, true);
-  assert.equal(btn.getAttribute('aria-expanded'), 'false');
-  assert.equal(panel.hasAttribute('data-toggle-open'), false);
-
-  btn.fire('click');
-  assert.equal(panel.hidden, false);
-  assert.equal(btn.getAttribute('aria-expanded'), 'true');
-  assert.equal(panel.getAttribute('data-toggle-open'), '1');
-});
-
-test('toggle-target 用类名切换时不碰 hidden', () => {
-  const panel = element();
-  const btn = element({ 'data-toggle-target': '#p', 'data-toggle-class': 'is-open' });
-  const s = sandbox('toggle_target', { '#p': panel, root: { querySelectorAll: () => [btn] }, '#p-panel': panel });
-  s.run({ querySelectorAll: () => [btn] });
-
-  btn.fire('click');
-  assert.equal(panel.hidden, false, '声明 data-toggle-class 时不应改 hidden');
-  assert.equal(panel.classList.contains('is-open'), true);
-  assert.equal(btn.getAttribute('aria-expanded'), 'true');
-});
-
-test('toggle-target 目标不存在时不劫持点击', () => {
-  const btn = element({ 'data-toggle-target': '#missing' });
-  const s = sandbox('toggle_target', { root: { querySelectorAll: () => [btn] } });
-  s.run({ querySelectorAll: () => [btn] });
-
-  assert.equal(btn.fire('click'), false, '找不到目标时按钮应保持原行为');
-});
-
 test('check-count 按勾选数刷新文案并在零值时隐藏', () => {
   const out = element({ 'data-check-count': '', 'data-check-count-label': '已选 {n} 项', 'data-check-count-hide-zero': '' });
   const list = element();

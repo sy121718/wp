@@ -3580,7 +3580,7 @@ details[open] > summary::after { transform: rotate(0deg); }
     color: var(--sky-c-text-mute, #6b7280);
 }
 
-/* ── 客户搜索选择器（ui/customer_pick.js） ────────────────────────────────
+/* ── 变体与商品搜索结果 ────────────────────────────────
    真值在隐藏域里，可见输入只是 id 的视图；结果列表是本地下拉，不是 popover：
    它必须紧贴输入框、跟随页面滚动，交给 popover 会被顶到视口边缘。 */
 .customer-pick {

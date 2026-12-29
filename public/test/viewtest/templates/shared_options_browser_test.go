@@ -44,6 +44,10 @@ func TestSharedOptionsBrowser(t *testing.T) {
 	mux.HandleFunc("GET /api/inventory/transfer/stock-options", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		id := "s1"
+		if r.URL.Query().Get("projectId") != "p1" {
+			http.Error(w, "缺少工程", http.StatusBadRequest)
+			return
+		}
 		if r.URL.Query().Get("warehouseId") == "w2" {
 			id = "s2"
 		}
@@ -94,6 +98,29 @@ func TestSharedOptionsBrowser(t *testing.T) {
         f.querySelector('[data-transfer-line-add]').click();
         return f.querySelectorAll('.transfer-line [data-line-stock] option').length===3 && new FormData(f).get('lines[0].stockId')==='%s';
         `, id, id))
+		check(`
+            const panel=document.querySelector('details[data-transfer-batch-panel]');
+            if(!panel || panel.open || panel.querySelector('[data-batch-item]'))return false;
+            panel.querySelector('summary').click();
+            return panel.open;
+        `)
+		if err := s.WaitFor(`!!document.querySelector('[data-transfer-batch-panel] [data-batch-item="`+id+`"]')`, 3*time.Second); err != nil {
+			t.Fatal(err, s.Issues())
+		}
+		check(`
+            const panel=document.querySelector('details[data-transfer-batch-panel]');
+            const qty=panel.querySelector('[data-batch-qty]');
+            if(qty.disabled || qty.matches(':disabled') || qty.max!=='7')return false;
+            qty.value='3';
+            qty.dispatchEvent(new Event('input',{bubbles:true}));
+            panel.querySelector('[data-transfer-batch-confirm]').click();
+            const form=document.getElementById('tr-create-form');
+            return !panel.open && document.activeElement===panel.querySelector('summary') &&
+                new FormData(form).get('lines[0].quantity')==='3' && form.querySelectorAll('.transfer-line').length===2;
+        `)
+		if err := s.WaitFor(`!document.querySelector('[data-transfer-batch-panel] [data-batch-item]')`, 3*time.Second); err != nil {
+			t.Fatal(err, s.Issues())
+		}
 	}
 }
 

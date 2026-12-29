@@ -23,7 +23,6 @@ var (
 // 已收敛为统一 WBUI.writeBase.readJSON 的后台脚本，禁止再回退直接调 .json()。
 var convergedReadJSONScripts = map[string]bool{
 	"internal/templates/src/js/ui/ai-fab.ts":                true,
-	"internal/templates/src/js/ui/customer_pick.ts":         true,
 	"internal/templates/src/js/ui/datarule-editor.ts":       true,
 	"internal/templates/src/js/ui/ai-models.ts":             true,
 	"internal/templates/src/js/ui/product-category-tree.ts": true,
@@ -129,7 +128,7 @@ func TestFrontendRuntimeGateProbes(t *testing.T) {
 		{"pkg/view/ui/src/js/ui/form-a11y.ts", `const mo = new MutationObserver(() => {});`, 1},
 		{"internal/templates/src/js/a.ts", `const tok = WBUI.pageToken();`, 0},
 		{"internal/templates/src/js/ui/ai-fab.ts", `return resp.json();`, 1},
-		{"internal/templates/src/js/ui/customer_pick.ts", `return res.ok ? res.json() : null;`, 1},
+		{"internal/templates/src/js/ui/transfer_lines.ts", `return res.ok ? res.json() : null;`, 1},
 		{"internal/templates/src/js/ui/datarule-editor.ts", `const data = await response.json();`, 1},
 		{"internal/templates/src/js/ui/ai-models.ts", `return resp.json();`, 1},
 		{"internal/templates/src/js/ui/ai-models.ts", `return WBUI.writeBase!.readJSON(resp);`, 0},
