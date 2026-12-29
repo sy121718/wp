@@ -130,7 +130,7 @@ func TestSaveEntitlementsConcurrentNoConflict(t *testing.T) {
 			_, err := svc.SaveEntitlements(ctx, &membershipdto.SaveEntitlementsReq{
 				ProjectID: projectID, TierID: tier.ID,
 				Items: []membershipdto.EntitlementReq{
-					{Kind: membershipenums.KindFreeShipping, ValueInt: 1},
+					{Kind: membershipenums.KindFreeShipping, ValueInt: pct % 2},
 					{Kind: membershipenums.KindDiscount, ValueInt: pct},
 				},
 			})
@@ -142,7 +142,15 @@ func TestSaveEntitlementsConcurrentNoConflict(t *testing.T) {
 	wg.Wait()
 	close(errs)
 	for err := range errs {
-		t.Fatalf("并发 SaveEntitlements 不应触发唯一冲突: %v", err)
+		t.Fatalf("并发保存权益失败: %v", err)
+	}
+	updated, err := svc.GetTier(ctx, &membershipdto.GetTierReq{ProjectID: projectID, TierID: tier.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	shipping, ok := entitlementOf(updated, membershipenums.KindFreeShipping)
+	if !ok || updated.DiscountPercent < 5 || updated.DiscountPercent > 10 || shipping != updated.DiscountPercent%2 {
+		t.Fatalf("并发写入后的两项权益必须来自同一次保存 %+v", updated.Entitlements)
 	}
 }
 

@@ -115,6 +115,40 @@ func TestCartCheckoutFreeShippingChangesOrderShipping(t *testing.T) {
 	if detail.Head.Total != 10000 {
 		t.Fatalf("免运费后总额应等于小计 10000，实际 %d", detail.Head.Total)
 	}
+
+	// 同一会员改为收取运费、减免 15%。新单按新权益结算，已下单金额保持原值。
+	if _, err := member.SaveEntitlements(ctx, &membershipdto.SaveEntitlementsReq{
+		ProjectID: f.projectID, TierID: tier.ID,
+		Items: []membershipdto.EntitlementReq{
+			{Kind: membershipenums.KindFreeShipping, ValueInt: 0},
+			{Kind: membershipenums.KindDiscount, ValueInt: 15},
+		},
+	}); err != nil {
+		t.Fatalf("替换会员权益失败 %v", err)
+	}
+	nextReq := f.checkoutReq(f.addToCart(t, variantID, 1, "").Cookie)
+	nextReq.RequestID, nextReq.UserID = "req-ship-discount", &memberID
+	next, err := f.cart.Checkout(ctx, nextReq)
+	if err != nil {
+		t.Fatalf("变更权益后结算失败 %v", err)
+	}
+	for _, want := range []struct {
+		id                        uint64
+		shipping, discount, total int64
+	}{
+		{memberRes.OrderID, 0, 0, 10000},
+		{next.OrderID, 800, 1500, 9300},
+	} {
+		got, err := f.orders.GetOrder(ctx, &orderdto.GetOrderReq{ProjectID: f.projectID, OrderID: want.id})
+		if err != nil {
+			t.Fatalf("复核订单 %d 失败 %v", want.id, err)
+		}
+		h := got.Head
+		if h.ShippingTotal != want.shipping || h.MembershipDiscountTotal != want.discount || h.Total != want.total {
+			t.Fatalf("订单 %d 运费、会员折扣、总额为 %d、%d、%d，预期 %d、%d、%d", want.id,
+				h.ShippingTotal, h.MembershipDiscountTotal, h.Total, want.shipping, want.discount, want.total)
+		}
+	}
 }
 
 func TestCartCheckoutThresholdFreeShipping(t *testing.T) {

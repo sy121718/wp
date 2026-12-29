@@ -27,6 +27,8 @@ type TierEntity struct {
 	CreateTime      time.Time  `gorm:"column:create_time"`
 	UpdateTime      time.Time  `gorm:"column:update_time"`
 	DeletedAt       *time.Time `gorm:"column:deleted_at"`
+	FreeShipping    *bool      `gorm:"column:free_shipping"`
+	DiscountPercent *int16     `gorm:"column:discount_percent"`
 }
 
 func (TierEntity) TableName() string { return "membership_tiers" }
@@ -103,9 +105,30 @@ func (m *Model) CreateTierTx(ctx context.Context, tx *gorm.DB, e *TierEntity) er
 
 // ReplaceTierTx 按完整等级事实替换固定业务列；不暴露任意字段更新。
 func (m *Model) ReplaceTierTx(ctx context.Context, tx *gorm.DB, e *TierEntity) (int64, error) {
-	res := tx.WithContext(ctx).Model(&TierEntity{}).Where("id=? AND project_id=? AND deleted_at IS NULL", e.ID, e.ProjectID).Updates(map[string]any{"name": e.Name, "sort_order": e.SortOrder, "threshold_amount": e.ThresholdAmount, "threshold_orders": e.ThresholdOrders, "window_days": e.WindowDays, "rule_mode": e.RuleMode, "auto_upgrade": e.AutoUpgrade, "validity_days": e.ValidityDays, "downgrade_policy": e.DowngradePolicy, "is_default": e.IsDefault, "remark": e.Remark, "update_time": time.Now()})
+	e.UpdateTime = time.Now()
+	res := tx.WithContext(ctx).Model(&TierEntity{}).
+		Where("id = ? AND project_id = ? AND deleted_at IS NULL", e.ID, e.ProjectID).
+		Select("name", "sort_order", "threshold_amount", "threshold_orders", "window_days", "rule_mode",
+			"auto_upgrade", "validity_days", "downgrade_policy", "is_default", "remark",
+			"free_shipping", "discount_percent", "update_time").Updates(e)
 	return res.RowsAffected, res.Error
 }
+
+// UpdateTierEntitlementsTx 一次替换两列，显式选中列才能把已清空的权益写成 NULL。
+func (m *Model) UpdateTierEntitlementsTx(ctx context.Context, tx *gorm.DB, tier *TierEntity) error {
+	tier.UpdateTime = time.Now()
+	res := tx.WithContext(ctx).Model(&TierEntity{}).
+		Where("id = ? AND project_id = ? AND deleted_at IS NULL", tier.ID, tier.ProjectID).
+		Select("free_shipping", "discount_percent", "update_time").Updates(tier)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
 func (m *Model) DemoteDefaultTx(ctx context.Context, tx *gorm.DB, projectID string, excludeID int64) (int64, error) {
 	res := tx.WithContext(ctx).Model(&TierEntity{}).Where("project_id=? AND is_default AND deleted_at IS NULL AND id<>?", projectID, excludeID).Updates(map[string]any{"is_default": false, "auto_upgrade": false, "update_time": time.Now()})
 	return res.RowsAffected, res.Error

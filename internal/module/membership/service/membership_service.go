@@ -153,32 +153,43 @@ func validateThreshold(amount int64) error {
 	return nil
 }
 
-func normalizeEntitlements(items []membershipdto.EntitlementReq) (rows []*membershipmodel.EntitlementEntity, err error) {
-	byKind := map[string]int64{}
+// replaceEntitlements 先验证所有提交值再覆盖等级。同类重复时保留最后一项，空清单清空全部权益。
+func replaceEntitlements(tier *membershipmodel.TierEntity, items []membershipdto.EntitlementReq) (int, error) {
+	var shipping *bool
+	var discount *int16
+	count := 0
 	for _, item := range items {
-		kind := strings.TrimSpace(item.Kind)
-		switch kind {
+		switch strings.TrimSpace(item.Kind) {
 		case membershipenums.KindFreeShipping:
 			if item.ValueInt != 0 && item.ValueInt != 1 {
-				return nil, membershipenums.Err(membershipenums.ErrEntitlementValue)
+				return 0, membershipenums.Err(membershipenums.ErrEntitlementValue)
 			}
+			if shipping == nil {
+				count++
+			}
+			shipping = new(item.ValueInt == 1)
 		case membershipenums.KindDiscount:
 			if item.ValueInt < 1 || item.ValueInt > 100 {
-				return nil, membershipenums.Err(membershipenums.ErrEntitlementValue)
+				return 0, membershipenums.Err(membershipenums.ErrEntitlementValue)
 			}
+			if discount == nil {
+				count++
+			}
+			discount = new(int16(item.ValueInt))
 		default:
-			return nil, membershipenums.Err(membershipenums.ErrEntitlementKind)
+			return 0, membershipenums.Err(membershipenums.ErrEntitlementKind)
 		}
-		byKind[kind] = item.ValueInt
 	}
+	tier.FreeShipping, tier.DiscountPercent = shipping, discount
+	return count, nil
+}
 
-	rows = make([]*membershipmodel.EntitlementEntity, 0, len(byKind))
-	for _, kind := range membershipenums.EntitlementKinds {
-		if value, ok := byKind[kind]; ok {
-			rows = append(rows, &membershipmodel.EntitlementEntity{Kind: kind, ValueInt: value})
-		}
+func effectiveEntitlements(tier *membershipmodel.TierEntity) (bool, int64) {
+	var discount int64
+	if tier.DiscountPercent != nil {
+		discount = int64(*tier.DiscountPercent)
 	}
-	return rows, nil
+	return tier.FreeShipping != nil && *tier.FreeShipping, discount
 }
 
 func pickDefaultTier(tiers []*membershipmodel.TierEntity) *membershipmodel.TierEntity {
@@ -192,7 +203,7 @@ func pickDefaultTier(tiers []*membershipmodel.TierEntity) *membershipmodel.TierE
 
 func toJSONTime(t time.Time) utils.JSONTime { return utils.JSONTime(t) }
 
-func toTierResp(e *membershipmodel.TierEntity, ents []*membershipmodel.EntitlementEntity) *membershipdto.TierResp {
+func toTierResp(e *membershipmodel.TierEntity) *membershipdto.TierResp {
 	res := &membershipdto.TierResp{
 		CanDelete:       !e.IsDefault,
 		ID:              e.ID,
@@ -203,20 +214,25 @@ func toTierResp(e *membershipmodel.TierEntity, ents []*membershipmodel.Entitleme
 		ThresholdOrders: e.ThresholdOrders, WindowDays: e.WindowDays, RuleMode: e.RuleMode, AutoUpgrade: e.AutoUpgrade, ValidityDays: e.ValidityDays, DowngradePolicy: e.DowngradePolicy,
 		IsDefault:    e.IsDefault,
 		Remark:       e.Remark,
-		Entitlements: make([]membershipdto.EntitlementResp, 0, len(ents)),
+		Entitlements: make([]membershipdto.EntitlementResp, 0, len(membershipenums.EntitlementKinds)),
 		CreateTime:   toJSONTime(e.CreateTime),
 		UpdateTime:   toJSONTime(e.UpdateTime),
 	}
-	for _, ent := range ents {
-		switch ent.Kind {
-		case membershipenums.KindFreeShipping:
-			res.FreeShipping = ent.ValueInt == 1
-		case membershipenums.KindDiscount:
-			res.HasDiscount = true
-			res.DiscountPercent = ent.ValueInt
+	res.FreeShipping, res.DiscountPercent = effectiveEntitlements(e)
+	res.HasDiscount = e.DiscountPercent != nil
+	// 保持接口原有的 kind 升序，显式关闭免运费仍要返回数值 0。
+	if res.HasDiscount {
+		res.Entitlements = append(res.Entitlements, membershipdto.EntitlementResp{
+			Kind: membershipenums.KindDiscount, ValueInt: res.DiscountPercent,
+		})
+	}
+	if e.FreeShipping != nil {
+		var value int64
+		if res.FreeShipping {
+			value = 1
 		}
 		res.Entitlements = append(res.Entitlements, membershipdto.EntitlementResp{
-			Kind: ent.Kind, ValueInt: ent.ValueInt,
+			Kind: membershipenums.KindFreeShipping, ValueInt: value,
 		})
 	}
 	res.HasEntitlement = res.FreeShipping || res.HasDiscount
@@ -365,22 +381,11 @@ func (s *Service) assessMembership(ctx context.Context, projectID string, userID
 		if tier == nil {
 			return membershipenums.Err(membershipenums.ErrNotFound)
 		}
-		ents, err := s.model.ListByTierTx(ctx, tx, tier.ID)
-		if err != nil {
-			return err
-		}
 		res = &membershipcontract.Membership{UserID: userID, ProjectID: projectID, TierID: tier.ID, TierName: tier.Name, Source: row.Source, AssignedAt: utils.NewJSONTimePtr(&row.AssignedAt), ExpiresAt: utils.NewJSONTimePtr(row.ExpiresAt), IsDefaultTier: tier.IsDefault}
 		if !persist && assignmentChanged(old, row) {
 			res.AssignedAt = nil
 		}
-		for _, e := range ents {
-			switch e.Kind {
-			case membershipenums.KindFreeShipping:
-				res.FreeShipping = e.ValueInt == 1
-			case membershipenums.KindDiscount:
-				res.DiscountPercent = e.ValueInt
-			}
-		}
+		res.FreeShipping, res.DiscountPercent = effectiveEntitlements(tier)
 		return nil
 	})
 	return res, err

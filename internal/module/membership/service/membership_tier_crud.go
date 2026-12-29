@@ -21,22 +21,15 @@ func (s *Service) ListTiers(ctx context.Context, req *membershipdto.ListTiersReq
 	if err = requireProject(req.ProjectID); err != nil {
 		return nil, err
 	}
-	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
-		tiers, lerr := s.model.ListTiersTx(ctx, tx, req.ProjectID)
-		if lerr != nil {
-			return lerr
-		}
-		ents, eerr := s.model.ListByTierIDsTx(ctx, tx, tierIDsOf(tiers))
-		if eerr != nil {
-			return eerr
-		}
-		list = make([]*membershipdto.TierResp, 0, len(tiers))
-		for _, tier := range tiers {
-			list = append(list, toTierResp(tier, ents[tier.ID]))
-		}
-		return nil
-	})
-	return list, err
+	tiers, err := s.model.ListTiers(ctx, req.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	list = make([]*membershipdto.TierResp, 0, len(tiers))
+	for _, tier := range tiers {
+		list = append(list, toTierResp(tier))
+	}
+	return list, nil
 }
 
 func (s *Service) GetTier(ctx context.Context, req *membershipdto.GetTierReq) (res *membershipdto.TierResp, err error) {
@@ -46,18 +39,14 @@ func (s *Service) GetTier(ctx context.Context, req *membershipdto.GetTierReq) (r
 	if err = requireTier(req.TierID); err != nil {
 		return nil, err
 	}
-	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
-		var ierr error
-		res, ierr = s.tierRespTx(ctx, tx, req.ProjectID, req.TierID)
-		return ierr
-	})
+	row, err := s.model.GetTier(ctx, req.ProjectID, req.TierID)
 	if isNotFound(err) {
 		return nil, tierNotFound(req.TierID)
 	}
 	if err != nil {
 		return nil, err
 	}
-	return res, nil
+	return toTierResp(row), nil
 }
 
 func (s *Service) CreateTier(ctx context.Context, req *membershipdto.CreateTierReq) (res *membershipdto.TierResp, err error) {
@@ -78,8 +67,13 @@ func (s *Service) CreateTier(ctx context.Context, req *membershipdto.CreateTierR
 	if err = validateSortOrder(req.SortOrder); err != nil {
 		return nil, err
 	}
-	ents, err := normalizeEntitlements(req.Entitlements)
-	if err != nil {
+	row := &membershipmodel.TierEntity{
+		ProjectID: req.ProjectID, Name: name, SortOrder: req.SortOrder, Remark: remark,
+		ThresholdAmount: req.ThresholdAmount, ThresholdOrders: req.ThresholdOrders,
+		WindowDays: req.WindowDays, RuleMode: req.RuleMode, AutoUpgrade: req.AutoUpgrade,
+		ValidityDays: req.ValidityDays, DowngradePolicy: req.DowngradePolicy,
+	}
+	if _, err := replaceEntitlements(row, req.Entitlements); err != nil {
 		return nil, err
 	}
 	if err = s.projectExists(ctx, req.ProjectID); err != nil {
@@ -96,18 +90,11 @@ func (s *Service) CreateTier(ctx context.Context, req *membershipdto.CreateTierR
 		} else if n > 0 {
 			return membershipenums.ErrDetail(membershipenums.ErrTierNameTaken, name)
 		}
-		isDefault := req.IsDefault
-		if len(tiers) == 0 {
-
-			isDefault = true
-		}
-		row := &membershipmodel.TierEntity{
-			ProjectID: req.ProjectID, Name: name, SortOrder: req.SortOrder, ThresholdAmount: req.ThresholdAmount, ThresholdOrders: req.ThresholdOrders, WindowDays: req.WindowDays, RuleMode: req.RuleMode, AutoUpgrade: req.AutoUpgrade, ValidityDays: req.ValidityDays, DowngradePolicy: req.DowngradePolicy, IsDefault: isDefault, Remark: remark,
-		}
+		row.IsDefault = req.IsDefault || len(tiers) == 0
 		if err := normalizeRules(row); err != nil {
 			return err
 		}
-		if isDefault {
+		if row.IsDefault {
 			if n, e := s.model.CountDefaultTx(ctx, tx, req.ProjectID, 0); e != nil {
 				return e
 			} else if n > 0 {
@@ -118,14 +105,8 @@ func (s *Service) CreateTier(ctx context.Context, req *membershipdto.CreateTierR
 		if cerr := s.model.CreateTierTx(ctx, tx, row); cerr != nil {
 			return s.mapTierConflict(cerr)
 		}
-		if len(ents) > 0 {
-			if cerr := s.model.ReplaceForTierTx(ctx, tx, row.ID, ents); cerr != nil {
-				return cerr
-			}
-		}
-		var rerr error
-		res, rerr = s.tierRespTx(ctx, tx, req.ProjectID, row.ID)
-		return rerr
+		res = toTierResp(row)
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -144,12 +125,13 @@ func (s *Service) UpdateTier(ctx context.Context, req *membershipdto.UpdateTierR
 		return nil, err
 	}
 	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
-		if _, e := s.model.LockTiersTx(ctx, tx, req.ProjectID); e != nil {
-			return e
+		tiers, err := s.model.LockTiersTx(ctx, tx, req.ProjectID)
+		if err != nil {
+			return err
 		}
-		current, gerr := s.model.GetTierForUpdateTx(ctx, tx, req.ProjectID, req.TierID)
-		if gerr != nil {
-			return gerr
+		current := tierByID(tiers, req.TierID)
+		if current == nil {
+			return tierNotFound(req.TierID)
 		}
 		if req.Name != nil {
 			name, e := normalizeTierName(*req.Name)
@@ -212,22 +194,20 @@ func (s *Service) UpdateTier(ctx context.Context, req *membershipdto.UpdateTierR
 		} else if n > 0 {
 			return membershipenums.Err(membershipenums.ErrTierNameTaken)
 		}
-		if _, e := s.model.ReplaceTierTx(ctx, tx, current); e != nil {
-			return s.mapTierConflict(e)
-		}
-
 		if req.Entitlements != nil {
-			ents, eerr := normalizeEntitlements(req.Entitlements)
-			if eerr != nil {
-				return eerr
-			}
-			if rerr := s.model.ReplaceForTierTx(ctx, tx, req.TierID, ents); rerr != nil {
-				return rerr
+			if _, err := replaceEntitlements(current, req.Entitlements); err != nil {
+				return err
 			}
 		}
-		var rerr error
-		res, rerr = s.tierRespTx(ctx, tx, req.ProjectID, req.TierID)
-		return rerr
+		n, err := s.model.ReplaceTierTx(ctx, tx, current)
+		if err != nil {
+			return s.mapTierConflict(err)
+		}
+		if n != 1 {
+			return tierNotFound(req.TierID)
+		}
+		res = toTierResp(current)
+		return nil
 	})
 	if isNotFound(err) {
 		return nil, tierNotFound(req.TierID)
@@ -285,20 +265,13 @@ func (s *Service) SaveEntitlements(ctx context.Context, req *membershipdto.SaveE
 	if err = requireTier(req.TierID); err != nil {
 		return nil, err
 	}
-	ents, err := normalizeEntitlements(req.Items)
+	row := &membershipmodel.TierEntity{ProjectID: req.ProjectID, ID: req.TierID}
+	saved, err := replaceEntitlements(row, req.Items)
 	if err != nil {
 		return nil, err
 	}
 	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
-		// 对等级行加 FOR UPDATE 锁，串行化并发权益替换，避免删除后并发插入触发唯一冲突 500。
-		if _, gerr := s.model.GetTierForUpdateTx(ctx, tx, req.ProjectID, req.TierID); gerr != nil {
-			return gerr
-		}
-		if rerr := s.model.ReplaceForTierTx(ctx, tx, req.TierID, ents); rerr != nil {
-			return rerr
-		}
-		res = &membershipdto.SaveEntitlementsResp{TierID: req.TierID, Saved: len(ents)}
-		return nil
+		return s.model.UpdateTierEntitlementsTx(ctx, tx, row)
 	})
 	if isNotFound(err) {
 		return nil, tierNotFound(req.TierID)
@@ -306,19 +279,7 @@ func (s *Service) SaveEntitlements(ctx context.Context, req *membershipdto.SaveE
 	if err != nil {
 		return nil, err
 	}
-	return res, nil
-}
-
-func (s *Service) tierRespTx(ctx context.Context, tx *gorm.DB, projectID string, tierID int64) (*membershipdto.TierResp, error) {
-	row, err := s.model.GetTierTx(ctx, tx, projectID, tierID)
-	if err != nil {
-		return nil, err
-	}
-	ents, err := s.model.ListByTierIDsTx(ctx, tx, []int64{tierID})
-	if err != nil {
-		return nil, err
-	}
-	return toTierResp(row, ents[tierID]), nil
+	return &membershipdto.SaveEntitlementsResp{TierID: req.TierID, Saved: saved}, nil
 }
 
 func (s *Service) mapTierConflict(err error) error {
@@ -336,14 +297,4 @@ func (s *Service) mapTierConflict(err error) error {
 
 func tierNotFound(tierID int64) error {
 	return membershipenums.ErrDetail(membershipenums.ErrNotFound, fmt.Sprintf("tier_id=%d", tierID))
-}
-
-func tierIDsOf(tiers []*membershipmodel.TierEntity) []int64 {
-	ids := make([]int64, 0, len(tiers))
-	for _, tier := range tiers {
-		if tier != nil {
-			ids = append(ids, tier.ID)
-		}
-	}
-	return ids
 }

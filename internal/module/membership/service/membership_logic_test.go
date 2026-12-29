@@ -28,31 +28,33 @@ func TestPickDefaultTier(t *testing.T) {
 	}
 }
 
-func TestNormalizeEntitlements(t *testing.T) {
-	t.Run("合法并按 enums 顺序输出", func(t *testing.T) {
-		rows, err := normalizeEntitlements([]membershipdto.EntitlementReq{
+func TestReplaceEntitlements(t *testing.T) {
+	t.Run("合法且保存到等级字段", func(t *testing.T) {
+		tier := &membershipmodel.TierEntity{}
+		count, err := replaceEntitlements(tier, []membershipdto.EntitlementReq{
 			{Kind: membershipenums.KindDiscount, ValueInt: 20},
 			{Kind: membershipenums.KindFreeShipping, ValueInt: 1},
 		})
 		if err != nil {
 			t.Fatalf("不应报错: %v", err)
 		}
-		if len(rows) != 2 || rows[0].Kind != membershipenums.KindFreeShipping ||
-			rows[1].Kind != membershipenums.KindDiscount {
-			t.Fatalf("落库顺序应固定：%+v", rows)
+		if count != 2 || tier.FreeShipping == nil || !*tier.FreeShipping ||
+			tier.DiscountPercent == nil || *tier.DiscountPercent != 20 {
+			t.Fatalf("两种权益应分别保存：%+v", tier)
 		}
 	})
 
 	t.Run("同 kind 重复时后一条覆盖前一条", func(t *testing.T) {
-		rows, err := normalizeEntitlements([]membershipdto.EntitlementReq{
+		tier := &membershipmodel.TierEntity{}
+		count, err := replaceEntitlements(tier, []membershipdto.EntitlementReq{
 			{Kind: membershipenums.KindDiscount, ValueInt: 10},
 			{Kind: membershipenums.KindDiscount, ValueInt: 30},
 		})
 		if err != nil {
 			t.Fatalf("不应报错: %v", err)
 		}
-		if len(rows) != 1 || rows[0].ValueInt != 30 {
-			t.Fatalf("后一条应覆盖前一条：%+v", rows)
+		if count != 1 || tier.DiscountPercent == nil || *tier.DiscountPercent != 30 {
+			t.Fatalf("后一条应覆盖前一条：%+v", tier)
 		}
 	})
 
@@ -65,7 +67,7 @@ func TestNormalizeEntitlements(t *testing.T) {
 			{Kind: membershipenums.KindFreeShipping, ValueInt: -1},
 		}
 		for _, item := range cases {
-			if _, err := normalizeEntitlements([]membershipdto.EntitlementReq{item}); err == nil {
+			if _, err := replaceEntitlements(&membershipmodel.TierEntity{}, []membershipdto.EntitlementReq{item}); err == nil {
 				t.Errorf("%+v 应被拒绝（负折扣会算成加价、超过 100 会让应付为负）", item)
 			} else if err.Error() != membershipenums.ErrEntitlementValue {
 				t.Errorf("越界应返回 ErrEntitlementValue，实际 %v", err)
@@ -74,16 +76,17 @@ func TestNormalizeEntitlements(t *testing.T) {
 	})
 
 	t.Run("未知 kind 拒绝", func(t *testing.T) {
-		_, err := normalizeEntitlements([]membershipdto.EntitlementReq{{Kind: "cashback", ValueInt: 1}})
+		_, err := replaceEntitlements(&membershipmodel.TierEntity{}, []membershipdto.EntitlementReq{{Kind: "cashback", ValueInt: 1}})
 		if err == nil || err.Error() != membershipenums.ErrEntitlementKind {
 			t.Errorf("未知 kind 应返回 ErrEntitlementKind，实际 %v", err)
 		}
 	})
 
 	t.Run("空清单合法", func(t *testing.T) {
-		rows, err := normalizeEntitlements(nil)
-		if err != nil || len(rows) != 0 {
-			t.Errorf("空清单应合法且为空：%v %v", rows, err)
+		tier := &membershipmodel.TierEntity{FreeShipping: new(true), DiscountPercent: new(int16(20))}
+		count, err := replaceEntitlements(tier, nil)
+		if err != nil || count != 0 || tier.FreeShipping != nil || tier.DiscountPercent != nil {
+			t.Errorf("空清单应清空两个权益：%v %v", tier, err)
 		}
 	})
 }
@@ -190,7 +193,7 @@ func TestRecalcReadyReflectsPort(t *testing.T) {
 
 func TestDefaultTierDeleteEligibility(t *testing.T) {
 	for _, def := range []bool{true, false} {
-		if toTierResp(&membershipmodel.TierEntity{IsDefault: def}, nil).CanDelete == def {
+		if toTierResp(&membershipmodel.TierEntity{IsDefault: def}).CanDelete == def {
 			t.Errorf("等级删除资格错误，默认=%v", def)
 		}
 	}

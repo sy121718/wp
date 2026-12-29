@@ -25,7 +25,4 @@ func TestAssignmentTableName(t *testing.T) {
 	if got := (TierEntity{}).TableName(); got != "membership_tiers" {
 		t.Errorf("TableName = %q", got)
 	}
-	if got := (EntitlementEntity{}).TableName(); got != "membership_entitlements" {
-		t.Errorf("TableName = %q", got)
-	}
 }

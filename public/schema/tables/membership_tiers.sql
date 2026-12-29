@@ -26,6 +26,9 @@ CREATE TABLE public.membership_tiers (
     auto_upgrade boolean DEFAULT false NOT NULL,
     validity_days integer DEFAULT 0 NOT NULL,
     downgrade_policy character varying(16) DEFAULT 'immediate' NOT NULL,
+    free_shipping boolean,
+    discount_percent smallint,
+    CONSTRAINT ck_membership_tiers_discount_percent CHECK (discount_percent BETWEEN 1 AND 100),
     CONSTRAINT ck_membership_tiers_rules CHECK (threshold_amount >= 0 AND threshold_orders >= 0 AND window_days BETWEEN 0 AND 36500 AND validity_days BETWEEN 0 AND 36500 AND rule_mode IN ('all', 'any') AND downgrade_policy IN ('immediate', 'expiry') AND (downgrade_policy <> 'expiry' OR validity_days > 0) AND (is_default OR NOT auto_upgrade OR threshold_amount > 0 OR threshold_orders > 0)),
     CONSTRAINT ck_membership_tiers_default CHECK (NOT is_default OR (threshold_amount = 0 AND threshold_orders = 0 AND window_days = 0 AND NOT auto_upgrade AND validity_days = 0 AND downgrade_policy = 'immediate'))
 );
@@ -68,3 +71,7 @@ COMMENT ON COLUMN public.membership_tiers.rule_mode IS 'all 满足全部启用�
 COMMENT ON COLUMN public.membership_tiers.auto_upgrade IS '允许自动定级；false 为仅手工等级，默认档始终兜底';
 COMMENT ON COLUMN public.membership_tiers.validity_days IS '从获得或到期续期时起的有效天数，0 永久；每日评估不滚动延长';
 COMMENT ON COLUMN public.membership_tiers.downgrade_policy IS 'immediate 条件不足立即重算；expiry 到期评估，期内保级但允许升级';
+
+COMMENT ON COLUMN public.membership_tiers.free_shipping IS '免运费。NULL 表示未配置，false 表示显式关闭';
+
+COMMENT ON COLUMN public.membership_tiers.discount_percent IS '扣减百分比（1 至 100）。20 表示打八折，NULL 表示未配置';

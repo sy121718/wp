@@ -10,7 +10,6 @@ func Manifest() modulekit.Manifest {
 		Tables: []string{
 			"membership_assignments",
 			"membership_contents",
-			"membership_entitlements",
 			"membership_tiers",
 		},
 		I18nShards: []string{"membership"},
