@@ -1,12 +1,55 @@
-# 内置 WAF 观察
+# 应用安全、WAF 观察与业务风控
 
 Coraza 与 OWASP CRS 作为 Go 依赖和嵌入规则随应用发布，运行时不下载规则。职责与层边界以 [AGENTS.md](../AGENTS.md) 为准。
 
-后台入口位于「系统设置 → WAF 防护」，地址 `/admin/security`，同时核验路由权限与 service 的超级管理员资格。设置和事件属于平台全局数据，不以当前工程过滤；普通工程管理员不能读取。后台提供固定观察模式、启用状态、正文预算、规则等级、版本与运行状态。当前没有拦截模式或任意 SecLang 输入。
+后台入口位于「系统设置 → WAF 防护」，地址 `/admin/security`，同时核验路由权限与 service 的超级管理员资格。设置和事件属于平台全局数据，不以当前工程过滤；普通工程管理员不能读取。后台提供固定观察模式、启用状态、正文预算、规则等级、版本与运行状态。规则引擎不单独拒绝请求，也不开放任意 SecLang 输入。业务限流按独立模式执行。
 
-页面保留概览、网站防护、防护事件、黑白名单、防护大屏、地区限制、流量限制、自定义规则、专属规则、统计报表、全局设置 11 个标签。概览、统计报表和防护大屏按需查询真实聚合；事件标签独立分页；策略与能力说明标签只取轻量状态。没有接入的黑白名单、地区拦截、限流和自定义执行规则只展示能力说明，不提供虚假可写开关。
+页面保留概览、网站防护、防护事件、黑白名单、防护大屏、地区限制、流量限制、自定义规则、专属规则、统计报表、全局设置 11 个标签。概览、统计报表和防护大屏按需查询真实聚合；事件标签独立分页；策略与能力说明标签只取轻量状态。没有接入的黑白名单、地区拦截和自定义执行规则只展示能力说明，不提供虚假可写开关。
 
 第一个「概览」标签在统计卡片下整行展示深色世界地图，趋势与来源排行依次位于地图下方。概览与「防护大屏」复用同一地图和国家明细；防护大屏保留地图与趋势并排及全屏展示。
+
+## 业务风控与分层执行
+
+`server.risk_mode` 由实例启动配置决定，支持环境变量 `GOWP_SERVER_RISK_MODE`。默认 `observe`。后台「流量限制」展示本实例实际模式、已检查动作、限流建议（包含已执行）、实际限流、边缘代检次数与最近 64 条异常。重启即清空。仅超级管理员可读。行为数据与数据库中的 CRS 事件分开统计，可用请求 ID 关联排查。请求 ID 可能来自客户端，不作为身份凭据。
+
+| 模式 | 处理 |
+|---|---|
+| off | 关闭业务行为检测，原有 CRS、权限、CSRF 和限流按各自配置执行 |
+| observe | 运行检测并记录建议，不改变响应 |
+| login | 后台与访客登录执行限流，其他接入动作继续观察 |
+| enforce | 所有已接入动作执行限流，沿原协议返回 429 |
+
+请求先经过来源解析与 CRS 观察，路由守卫和原有限流独立运行。后台登录、访客登录和注册、正式购物车结账（含用券）、活动主单及购后确认、后台与 API 新建订单在副作用前执行检查。活动与后台已完成订单的幂等重放不扣数。购物车重试仍可能触发支付，每次检查。只读试算、定时任务、编辑器和上传不执行这些业务动作。通过风控不授予权限，不替代验证码、登录失败锁定、库存、价格或订单状态校验。
+
+### 信号和阈值
+
+按动作、可信工程与站点、来源 IP、边缘供应商与可用指纹、浏览器声明和语言在本地短期关联。HMAC 密钥由实例启动时生成，标识按 UTC 自然分钟变化。账号或会话参与独立主体计数。注册优先关联已签名访客会话。浏览器无需增加采集脚本。行为记录不含账号、会话、原始指纹、URL、正文或 User-Agent。既有 CRS 事件仍按下文保存来源 IP。检测器两组各 32 分片，每片最多 512 个来源，每来源最多保留 8 个近期主体。容量满时覆盖早期项，不对新访客一概拒绝。
+
+- 登录把 400、401、403 计为失败，其他动作还计 409、422。只回填已检查动作的最终响应。429 和服务错误不增加失败数。这里统计的是失败响应，不代表均为错误密码。
+- 同来源同主体本分钟登录失败达到 5 次后建议限流。注册失败至少 4 次还需本次独立风险信号。同主体第 12 次起，需要本次独立风险信号或此前至少 8 次失败。
+- 同来源至少 6 个主体且已失败 8 次，仍需本次独立风险信号。独立信号为可信边缘高风险评级（Cloudflare 分值 1–10，或 EdgeOne 明确 evil_bot），或没有引擎错误且命中 930000–944999 范围内严重度 0–2 的 CRS 规则。单次信号不直接封禁。
+- `source_rate`、`actor_rate` 代表来源及主体频率，`source_failures`、`actor_failures` 代表失败累积，`actor_fanout` 表示来源涉及多个主体，`edge_bot` 与 `crs` 为本次辅助信号。`account_sources`（同账号至少两个 IP 且五次失败）与 `ip_profiles`（同 IP 至少四种画像）仅供观察。
+- 阈值为初始值，未用生产流量校准。各实例独立计数，跨分钟、重启、驱逐和分流都会影响判定。集群全局配额和人机挑战应在边缘另行配置。本次没有自动开启第三方挑战或二次认证。
+
+### 双 CDN 接入与回退
+
+建议两家并列回源，每条链路由独立网关验证本站来源身份、限制回源网络并清洗请求头。Go 按直连对端 CIDR 选择供应商，不会校验外部网关的证书配置。禁止把共享代理或未经身份核验的公共 CDN 地址段直接当作专用网关。两家共用同一个出口地址时先拆分可信对端。普通反代继续按 `server.trusted_proxies` 解析 XFF。
+
+```yaml
+server:
+  risk_mode: observe
+  cloudflare_peers: []
+  edgeone_peers: []
+  edge_static_offload: false
+```
+
+- 两组 CIDR 必须规范、非全网且互不重叠。网关须移除客户端自带信号，仅转发由当前服务商生成的单值。来源 IP 缺失、重复或非法时丢弃边缘信号，回退直连地址，不继续信任 XFF。此时多个用户可能共享原有 IP 限流额度，先修复回源配置。
+- Cloudflare 使用 `CF-Connecting-IP`、`CF-Ray`。将可用的 JA4 和 Bot Score 由可信规则或网关覆盖到项目自定义头 `X-Gowp-JA4`、`X-Gowp-Bot-Score`。参考 [Bot 字段](https://developers.cloudflare.com/bots/reference/bot-management-variables/) 与[区域级回源认证](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/set-up/zone-level/)。
+- EdgeOne 使用 `EO-Connecting-IP`、`EO-LOG-UUID`、`EO-Bot-Fingerprint`（优先 JA4，其次 JA3）及 `EO-Bot-Intelligence`。只解析已支持的引号字典子集，未知或重复成员不参与判定。参考[防护结果回源](https://cloud.tencent.com/document/product/1552/138736)与[回源双向认证](https://cloud.tencent.com/document/product/1552/123469)。按实际套餐核验可用字段，缺失评级视为未知。
+- `edge_static_offload` 默认为 false。仅在两个已配置入口均完成身份验证并启用边缘 WAF 后再考虑开启。可信来源的发布页 GET/HEAD 无查询、无正文、无升级和 Authorization 头时跳过本地 CRS，减少开销，也会减少本地头部与路径观察记录。仅覆盖显式站点读取和根域访客兜底，动态端点不按后缀豁免。Host、访问守卫和发布空间校验仍执行。静态资产、存储与探针沿用原快速路径。
+- 发布前按[词库升级流程](i18n-l10n-upgrade.md)核对双语种子摘要，无新增表。先全实例观察，核验真实回源地址、登录失败、正常结账、共享出口、误报与业务成功率，再分阶段切换 login 和 enforce。出现误伤将模式恢复为 observe 并滚动重启。若边缘链异常，关闭代检并修复或清空对应可信网段，核实原有限流仍按实际客户端计数。后台 CRS 开关不改变启动模式。
+
+## CRS 策略与事件
 
 出厂配置为启用观察、正文预算 1 MiB、CRS PL1。页面分别显示已保存的策略和本实例真正生效的版本、启用状态、预算及等级，便于识别多实例刷新延迟或异常。
 
@@ -44,6 +87,10 @@ JSON 和 URL 编码表单在 64 KiB 至 2 MiB 的预算内检查，下游继续�
 
 ## 定向验证
 
+- `go test -race ./pkg/risk ./pkg/web ./internal/module/security/service` 检查行为窗口、来源隔离与最终状态反馈。
+- `go test ./internal/routers -run TestSecurity -bench BenchmarkSecurityRead -benchmem` 对比静态资产和发布页的路由与安全链开销，不包含网络、文件读取或渲染。
+- `node --test public/test/security/viewtest/security_browser.test.cjs` 回放 Jet 页面验证异常明细、窄屏、地图和按需加载。
+
 - `go test ./internal/module/security/... -count=1`：策略保存失败/冲突不切换运行态、普通管理员拒绝、刷新版本、有界冲刷和丢弃计数。
 - `go test ./pkg/database -run '^TestWithTx' -count=1`：只读与隔离级别选项透传；未知外层事务内不能重新声明快照级别。
 - `go test ./internal/module/security/service -race -run 'TestSecuritySettings|TestSecurityOnly|TestSecurityFlush|TestSecurityQueue' -count=1`：安全服务定向竞态检查。
@@ -51,4 +98,4 @@ JSON 和 URL 编码表单在 64 KiB 至 2 MiB 的预算内检查，下游继续�
 - `go test ./public/test/security/viewtest -count=1`：实际模板展开、唯一保存按钮、CSRF、权限与元信息转义。
 - `GOWP_REQUIRE_PG=1 go test ./public/test/security/feature -count=1`：隔离 PostgreSQL 夹具，覆盖真实装配、会话/CSRF/超管拒绝、Action、事件脱敏落库、持久化策略、多实例读取、筛选分页、过期与数量清理，以及多规则事件去重、UTC 时间边界、零日期、Top 与完整总量、国家/未定位口径和查询之间并发提交的一致快照。
 
-测试使用 `public/schema` 构造的隔离数据库，不重写业务库，不运行全量测试。项目其余并发改动导致的整仓门禁失败由主验收报告单独记录，不能视为本模块已通过这些门禁。
+测试使用 `public/schema` 构造的隔离数据库，不重写业务库，不运行全量测试。
