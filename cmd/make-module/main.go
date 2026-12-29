@@ -154,28 +154,11 @@ import (
 // ItemBasic 是供跨模块计算与轻列表使用的统一基础投影；contract 只做别名透传。
 type ItemBasic = __NAME__dto.ItemBasic
 
-// Service 是 __NAME__ 模块的对外契约；跨模块只经这里。
-//
-// 契约结构体直接引用 dto（不复制、不做字段转换）：改 dto 自动透传。
-// 跨模块读口优先提供 GetBasic / ByIDs / ListAllBasic，禁止在调用方循环内 N+1 查表。
-type Service interface {
-	List(ctx context.Context, req *__NAME__dto.ListReq) (*__NAME__dto.ListResp, error)
-
-	Form(ctx context.Context, req *__NAME__dto.FormQuery) (*__NAME__dto.FormResp, error)
-
-	Get(ctx context.Context, projectID, id string) (*__NAME__dto.RowResp, error)
-
+// BasicReader 只暴露跨模块可用的基础查询，写操作和页面数据留在本模块。
+type BasicReader interface {
 	GetBasic(ctx context.Context, projectID, id string) (*ItemBasic, error)
-
 	ByIDs(ctx context.Context, projectID string, ids []string) (map[string]*ItemBasic, error)
-
 	ListAllBasic(ctx context.Context, projectID string, limit int) ([]*ItemBasic, error)
-
-	Create(ctx context.Context, req *__NAME__dto.CreateReq) error
-
-	Update(ctx context.Context, req *__NAME__dto.UpdateReq) error
-
-	Delete(ctx context.Context, req *__NAME__dto.DeleteReq) error
 }
 `
 
@@ -525,7 +508,7 @@ func NewService(db *gorm.DB, projects projectcontract.ProjectLister) *Service {
 	return &Service{m: __NAME__model.NewModel(db), projects: projects}
 }
 
-var _ __NAME__contract.Service = (*Service)(nil)
+var _ __NAME__contract.BasicReader = (*Service)(nil)
 
 func (s *Service) projectScope(ctx context.Context, raw string) (string, []__NAME__dto.ProjectOptionResp, error) {
 	projects, err := s.projects.List(ctx)
@@ -745,7 +728,7 @@ func (m *__Name__Module) ModuleManifest() modulekit.Manifest { return Manifest()
 const handleTpl = `package __NAME__http
 
 import (
-	__NAME__contract "go_wp/internal/module/__NAME__/contract"
+	__NAME__service "go_wp/internal/module/__NAME__/service"
 	__NAME__dto "go_wp/internal/module/__NAME__/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
@@ -753,10 +736,10 @@ import (
 
 // Handle 是 __NAME__ 后台页面与写端点的控制器。
 type Handle struct {
-	svc __NAME__contract.Service
+	svc *__NAME__service.Service
 }
 
-func NewHandle(svc __NAME__contract.Service) *Handle {
+func NewHandle(svc *__NAME__service.Service) *Handle {
 	return &Handle{svc: svc}
 }
 

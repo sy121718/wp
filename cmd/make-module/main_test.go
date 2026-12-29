@@ -84,7 +84,7 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"type ItemBasic = demodto.ItemBasic", "GetBasic(", "ByIDs(", "ListAllBasic("} {
+	for _, want := range []string{"type BasicReader interface", "type ItemBasic = demodto.ItemBasic", "GetBasic(", "ByIDs(", "ListAllBasic("} {
 		if !strings.Contains(string(contractSrc), want) {
 			t.Errorf("contract 缺少轻量基础契约 %q", want)
 		}
@@ -101,6 +101,9 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 	handle, err := os.ReadFile(filepath.Join(root, "internal/module/demo/http/demo_handle.go"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(string(handle), "*demoservice.Service") || strings.Contains(string(handle), "democontract") || strings.Contains(string(contractSrc), "type Service interface") {
+		t.Fatal("控制器必须使用本模块具体服务，跨模块只暴露基础读口")
 	}
 	if strings.Count(string(router), `g.POST(`) != 3 || strings.Contains(string(router), ".Action()") {
 		t.Fatalf("纯写路由应按签名使用操作消息: %s", router)
