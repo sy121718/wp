@@ -11,7 +11,6 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
@@ -58,7 +57,7 @@ func insertTemplate(db *gorm.DB, projectID, name string, isDefault bool) (string
 	return id, err
 }
 
-func ctFixture(t *testing.T) (*gorm.DB, contenttemplatecontract.ContentTemplateService, string, string) {
+func ctFixture(t *testing.T) (*gorm.DB, *contenttemplateservice.Service, string, string) {
 	t.Helper()
 	db, role := rlsFixture(t)
 	resetProjects(t, db, role)

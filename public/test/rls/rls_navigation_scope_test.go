@@ -16,7 +16,6 @@ import (
 	navigationservice "go_wp/internal/module/navigation/service"
 	pageservice "go_wp/internal/module/page/service"
 	presentationservice "go_wp/internal/module/presentation/service"
-	projectcontract "go_wp/internal/module/project/contract"
 	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
 )
@@ -37,7 +36,7 @@ func seedNavigation(t *testing.T, db *gorm.DB, projectID, title, path string) st
 }
 
 func attachNavigationWritePorts(t *testing.T, svc *navigationservice.Service,
-	db *gorm.DB, projects projectcontract.ProjectService) {
+	db *gorm.DB, projects *projectservice.Service) {
 	t.Helper()
 	if svc == nil || db == nil {
 		t.Fatal("装写端口需要真实的导航服务与同一作用域的库句柄")
