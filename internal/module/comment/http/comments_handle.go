@@ -12,10 +12,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-type commentProjectLister interface {
-	List(ctx context.Context) ([]projectdto.ProjectResp, error)
-}
-
 type commentsPageData struct {
 	Projects        []projectdto.ProjectResp
 	SelectedProject string
@@ -53,8 +49,8 @@ func (h *Handle) CommentsPage(c *web.Ctx) (any, error) {
 		FilterStatuses: filter.Statuses, FilterEntityTypes: filter.EntityTypes,
 		FilterEntityID: filter.EntityID, FilterKeyword: filter.Keyword, HasFilter: hasFilter,
 	}
-	if h.svc != nil {
-		data.EntityOptions = h.svc.EntityTypeLabels()
+	if h.entityTypeLabels != nil {
+		data.EntityOptions = h.entityTypeLabels()
 	}
 	if data.SelectedProject == "" {
 		data.NoProject = true
@@ -62,7 +58,7 @@ func (h *Handle) CommentsPage(c *web.Ctx) (any, error) {
 		return data, nil
 	}
 
-	res, err := h.svc.AdminList(ctx, filter)
+	res, err := h.AdminList(ctx, filter)
 	if err != nil {
 		return nil, err
 	}

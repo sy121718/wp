@@ -7,13 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	commentcontract "go_wp/internal/module/comment/contract"
 	commentdto "go_wp/internal/module/comment/dto"
 	commenthttp "go_wp/internal/module/comment/http"
+	commentservice "go_wp/internal/module/comment/service"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
 	"go_wp/pkg/jsonx"
-
 	"go_wp/pkg/view"
 	jet "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -64,7 +63,7 @@ func TestCommentAdminListOverflowProjection(t *testing.T) {
 }
 
 type countedComments struct {
-	commentcontract.CommentService
+	*commentservice.Service
 	calls int
 }
 
@@ -73,7 +72,7 @@ func (s *countedComments) AdminList(ctx context.Context, req *commentdto.AdminLi
 	if s.calls > 1 {
 		return nil, fmt.Errorf("整页之后仍在查询第 %d 页", req.Page)
 	}
-	return s.CommentService.AdminList(ctx, req)
+	return s.Service.AdminList(ctx, req)
 }
 
 func TestCommentAdminExportExactFullPage(t *testing.T) {
@@ -84,8 +83,9 @@ func TestCommentAdminExportExactFullPage(t *testing.T) {
 		id := submitAndApprove(t, svc, "article", "one", body, uint64(500+i))
 		expected[id] = body
 	}
-	counter := &countedComments{CommentService: svc}
-	h := commenthttp.NewHandle(counter, boundaryProjects{})
+	counter := &countedComments{Service: svc}
+	h := commenthttp.NewHandle(svc, boundaryProjects{})
+	h.AdminList = counter.AdminList
 	router := web.New(nil)
 	view.InstallOnRouter(router)
 	router.GET("/admin/comments/export", h.CommentsExport)

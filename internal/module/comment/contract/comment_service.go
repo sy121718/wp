@@ -2,8 +2,6 @@ package commentcontract
 
 import (
 	"context"
-
-	commentdto "go_wp/internal/module/comment/dto"
 )
 
 type LabelPair struct {
@@ -115,22 +113,4 @@ type PolicyDenial struct {
 	Message string
 
 	Fallback string
-}
-
-type FragmentPort interface {
-	ListApproved(ctx context.Context, req *commentdto.ListReq) (res *commentdto.ListResp, err error)
-
-	Submit(ctx context.Context, req *commentdto.SubmitReq) (res *commentdto.SubmitResp, err error)
-}
-
-type CommentService interface {
-	FragmentPort
-
-	AdminList(ctx context.Context, req *commentdto.AdminListReq) (res *commentdto.AdminListResp, err error)
-
-	Review(ctx context.Context, req *commentdto.ReviewReq) (res *commentdto.ReviewResp, err error)
-
-	EntityTypeLabels() []commentdto.EntityType
-
-	IsRegisteredEntityType(entityType string) bool
 }

@@ -5,7 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	commentcontract "go_wp/internal/module/comment/contract"
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
 	"go_wp/pkg/utils"
@@ -24,7 +23,7 @@ func ReviewFilter(projectID string, query *commentdto.CommentsPageQueryReq) (*co
 }
 
 // ExportComments 仅遍历真实存在的页。整页结束时不再请求越界页，数据减少时也不重复追加夹回的末页。
-func ExportComments(ctx context.Context, reader commentcontract.QueryReader, projectID string, rawIDs []string, query *commentdto.CommentsPageQueryReq) ([]commentdto.AdminItem, error) {
+func ExportComments(ctx context.Context, list func(context.Context, *commentdto.AdminListReq) (*commentdto.AdminListResp, error), projectID string, rawIDs []string, query *commentdto.CommentsPageQueryReq) ([]commentdto.AdminItem, error) {
 	rows := make([]commentdto.AdminItem, 0)
 	ids, err := parseCommentInt64IDs(rawIDs)
 	if err != nil {
@@ -35,7 +34,7 @@ func ExportComments(ctx context.Context, reader commentcontract.QueryReader, pro
 	req.PageSize = commentenums.MaxPageSize
 	for page := 1; ; page++ {
 		req.Page = page
-		res, err := reader.AdminList(ctx, req)
+		res, err := list(ctx, req)
 		if err != nil {
 			return nil, err
 		}

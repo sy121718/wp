@@ -36,7 +36,7 @@ func (h *Handle) PublicList(c *web.Ctx) (any, error) {
 		return nil, commentenums.SiteForbidden()
 	}
 	req.ProjectID = projectID
-	return h.svc.ListApproved(c.Context(), req)
+	return h.ListApproved(c.Context(), req)
 }
 
 // PublicSubmit 接收已登录访客提交的评论（需携带访客会话与 CSRF 令牌）。
@@ -51,7 +51,7 @@ func (h *Handle) PublicSubmit(c *web.Ctx) (any, error) {
 		return nil, commentenums.SiteForbidden()
 	}
 	req.ProjectID = projectID
-	return h.svc.Submit(c.Context(), buildPublicSubmitReq(c, req, h.pepper))
+	return h.Submit(c.Context(), buildPublicSubmitReq(c, req, h.pepper))
 }
 
 func buildPublicSubmitReq(c *web.Ctx, req *commentdto.PublicSubmitReq, pepper string) *commentdto.SubmitReq {

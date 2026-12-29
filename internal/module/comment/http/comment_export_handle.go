@@ -85,7 +85,7 @@ func (h *Handle) prepareCommentsExport(
 	if selected == "" {
 		selected = strings.TrimSpace(query.ProjectID)
 	}
-	rows, err := commentservice.ExportComments(ctx, h.svc, selected, query.IDs, &query.CommentsPageQueryReq)
+	rows, err := commentservice.ExportComments(ctx, h.AdminList, selected, query.IDs, &query.CommentsPageQueryReq)
 	if err != nil {
 		return "", nil, "", nil, err
 	}

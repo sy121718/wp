@@ -1,25 +1,39 @@
 package commenthttp
 
 import (
+	"context"
+
 	"go_wp/internal/middleware/builtin"
-	commentcontract "go_wp/internal/module/comment/contract"
 	commentdto "go_wp/internal/module/comment/dto"
+	commentservice "go_wp/internal/module/comment/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
 
 type Handle struct {
-	svc commentcontract.CommentService
+	ListApproved     func(ctx context.Context, req *commentdto.ListReq) (res *commentdto.ListResp, err error)
+	Submit           func(ctx context.Context, req *commentdto.SubmitReq) (res *commentdto.SubmitResp, err error)
+	AdminList        func(ctx context.Context, req *commentdto.AdminListReq) (res *commentdto.AdminListResp, err error)
+	review           func(ctx context.Context, req *commentdto.ReviewReq) (res *commentdto.ReviewResp, err error)
+	entityTypeLabels func() []commentdto.EntityType
 
 	// projects 只在后台评论页的工程筛选里用到；未接工程读口时为 nil。
-	projects commentProjectLister
+	projects projectcontract.ProjectLister
 
 	// pepper 是访客来源 IP 哈希盐（app.secret）。
 	pepper string
 }
 
-func NewHandle(svc commentcontract.CommentService, projects commentProjectLister) *Handle {
-	return &Handle{svc: svc, projects: projects}
+func NewHandle(svc *commentservice.Service, projects projectcontract.ProjectLister) *Handle {
+	return &Handle{
+		ListApproved:     svc.ListApproved,
+		Submit:           svc.Submit,
+		AdminList:        svc.AdminList,
+		review:           svc.Review,
+		entityTypeLabels: svc.EntityTypeLabels,
+		projects:         projects,
+	}
 }
 
 // Review 接收标准表单，成功后由 Jet 返回完整结果句。
@@ -32,7 +46,7 @@ func (h *Handle) Review(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	req.ReviewerID = builtin.CurrentUserID(c)
-	res, err := h.svc.Review(c.Context(), req)
+	res, err := h.review(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}

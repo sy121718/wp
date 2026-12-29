@@ -74,7 +74,7 @@ func renderCommentsPage(t *testing.T, svc *stubCommentSvc, projects stubProjects
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	h := NewHandle(svc, projects)
+	h := pageHandle(svc, projects)
 	engine.Group("/admin").Scene("comment").GET("/comments", h.CommentsPage)
 	if err := engine.Group("/admin/comments").BindViews(); err != nil {
 		t.Fatal(err)
@@ -216,8 +216,8 @@ func TestCommentsPageRejectsLoadFailure(t *testing.T) {
 	err := errors.New(`pq: relation "comments" does not exist`)
 	projects := stubProjects{list: []projectdto.ProjectResp{{ID: "p-1", Name: "演示站"}}}
 	for name, h := range map[string]*Handle{
-		"projects": NewHandle(pageFixture(), stubProjects{err: err}),
-		"list":     NewHandle(&stubCommentSvc{err: err}, projects),
+		"projects": pageHandle(pageFixture(), stubProjects{err: err}),
+		"list":     pageHandle(&stubCommentSvc{err: err}, projects),
 	} {
 		t.Run(name, func(t *testing.T) {
 			engine := web.New(nil)
@@ -241,7 +241,7 @@ func TestCommentsPageRejectsLoadFailure(t *testing.T) {
 
 func TestCommentsExportRejectsInvalidSelection(t *testing.T) {
 	projects := stubProjects{list: []projectdto.ProjectResp{{ID: "p-1"}}}
-	h := NewHandle(pageFixture(), projects)
+	h := pageHandle(pageFixture(), projects)
 	r := web.New(nil)
 	r.GET("/admin/comments/export", h.CommentsExport)
 	for _, ids := range []string{"", "bad", "0", "-1", "12,bad", "12&ids=bad", "12,"} {
@@ -301,4 +301,8 @@ func TestCommentReviewFactsRendered(t *testing.T) {
 			}
 		}
 	}
+}
+
+func pageHandle(s *stubCommentSvc, p stubProjects) *Handle {
+	return &Handle{AdminList: s.AdminList, entityTypeLabels: s.EntityTypeLabels, projects: p}
 }

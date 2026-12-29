@@ -16,7 +16,7 @@ import (
 // 实体类型表、商品侧差异化规则都由启动层显式交给 service / 工具注册处。
 // 它只由 CommentModule.Setup 调用。
 func setupCommentRoutes(api *web.Router, adminPages *web.Router,
-	svc commentcontract.CommentService, projects commentProjectLister) {
+	svc *commentservice.Service, projects projectcontract.ProjectLister) {
 	if api == nil {
 		return
 	}

@@ -3,13 +3,6 @@ package commenthttp
 import (
 	"context"
 	"errors"
-	commentdto "go_wp/internal/module/comment/dto"
-	commentenums "go_wp/internal/module/comment/enums"
-	commentservice "go_wp/internal/module/comment/service"
-	"go_wp/internal/templates"
-	"go_wp/pkg/i18n"
-	pageview "go_wp/pkg/view"
-	text "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -17,6 +10,13 @@ import (
 	"strings"
 	"testing"
 
+	commentdto "go_wp/internal/module/comment/dto"
+	commentenums "go_wp/internal/module/comment/enums"
+	commentservice "go_wp/internal/module/comment/service"
+	"go_wp/internal/templates"
+	"go_wp/pkg/i18n"
+	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
 
@@ -54,7 +54,7 @@ func TestCommentReviewHTMLReceipt(t *testing.T) {
 			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 			pageview.InstallOnRouter(r)
 			r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(17)); c.Next() })
-			r.Group("").Scene("comment").Fragment().POST("/api/comment/review", NewHandle(stub, nil).Review)
+			r.Group("").Scene("comment").Fragment().POST("/api/comment/review", (&Handle{review: stub.Review}).Review)
 			if err := r.Group("/api/comment/review").BindViews(); err != nil {
 				t.Fatal(err)
 			}
@@ -117,7 +117,7 @@ func TestCommentReviewHidesInternalError(t *testing.T) {
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.Group("").Scene("comment").Fragment().POST("/api/comment/review", NewHandle(&reviewHTTPStub{failure: errors.New("pq: secret_relation SQLSTATE")}, nil).Review)
+	r.Group("").Scene("comment").Fragment().POST("/api/comment/review", (&Handle{review: (&reviewHTTPStub{failure: errors.New("pq: secret_relation SQLSTATE")}).Review}).Review)
 	if err := r.Group("/api/comment/review").BindViews(); err != nil {
 		t.Fatal(err)
 	}

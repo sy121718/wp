@@ -54,11 +54,6 @@ func (s *Service) Link(d CommentLinkDeps) {
 	}
 }
 
-var (
-	_ commentcontract.CommentService = (*Service)(nil)
-	_ commentcontract.FragmentPort   = (*Service)(nil)
-)
-
 // NewService 构造评论服务：实体类型表与差异化规则都是构造型依赖。
 //
 // policy 可以是 nil（没有模块提供差异化规则时，所有提交一律进审核队列）。

@@ -60,7 +60,7 @@ func TestPublicListAndSubmit(t *testing.T) {
 	svc := &stubCommentService{
 		listResp: &commentdto.ListResp{Total: 1, Items: []commentdto.Item{{ID: 1, Body: "写得很清晰"}}},
 	}
-	h := NewHandle(svc, nil)
+	h := &Handle{ListApproved: svc.ListApproved, Submit: svc.Submit}
 
 	r := web.New(nil)
 	view.InstallOnRouter(r)
@@ -101,12 +101,12 @@ func TestPublicListAndSubmit(t *testing.T) {
 
 func TestCommentRouteFailureStatus(t *testing.T) {
 	svc := new(stubCommentService)
-	h := NewHandle(svc, nil)
+	h := &Handle{ListApproved: svc.ListApproved, Submit: svc.Submit}
 	r := web.New(nil)
 	view.InstallOnRouter(r)
 	api := r.Scene("comment").JSON()
 	r.SetRenderer(templates.NewJetHTMLRender("../../../templates", true))
-	r.Scene("comment").GET("/admin/comments", NewHandle(svc, stubProjects{list: []projectdto.ProjectResp{{ID: "p1"}}}).CommentsPage)
+	r.Scene("comment").GET("/admin/comments", (&Handle{AdminList: svc.AdminList, projects: stubProjects{list: []projectdto.ProjectResp{{ID: "p1"}}}}).CommentsPage)
 	if err := r.Group("/admin/comments").BindViews(); err != nil {
 		t.Fatal(err)
 	}
