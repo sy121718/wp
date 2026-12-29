@@ -15,7 +15,7 @@ description: 新增或拆分 go_wp 业务域、设计模块契约、调整装配
 
 ## 从调用方向逐层检查
 
-- `http` 共用主 Handle，按[响应与绑定](../binding-and-write-actions/SKILL.md)转交。允许独立调用多个 service，不循环查数、不拼 map、字符串、URL 或加工显示。禁止按页面和 JSON 拆 Handle、直接引入 model、数据库接口或驱动、`pkg/database`、`pkg/rls`、`pkg/casbin`，不造 `run*Write`、`bind*Form`、`toAnySlice` 等转发层。
+- `http` 共用主 Handle，按[响应与绑定](../binding-and-write-actions/SKILL.md)转交。同模块直接注入具体 Service，跨模块只暴露调用方实际使用的方法。允许独立调用多个 service，不循环查数、不拼 map、字符串、URL 或加工显示。禁止按页面和 JSON 拆 Handle、直接引入 model、数据库接口或驱动、`pkg/database`、`pkg/rls`、`pkg/casbin`，不造 `run*Write`、`bind*Form`、`toAnySlice` 等转发层。
 - dto 承载请求基础校验和 JSON 响应，不适配表单编码、不生成界面属性或文案、不注入语言、不引用 service/model。enums 声明枚举与[业务错误](../i18n-and-copy/SKILL.md)。同含义、来源、可见范围与生命周期可复用，脱敏、外部解码或新语义才转换。商品标题、用户译文、存储 HTML 是业务事实，不凭 Title/Text/Label 判层。
 - service 决定校验、事务、结果匹配、筛选排序、金额比例、业务分级与允许动作。提交时重新校验。不得定义 `*PageResp`、取词、引用模板或视图包装。整段页面加工不能搬进 service。视图选择徽标、颜色和布局，不把纯视觉分档改名塞入共享 Go 函数。用户保存的设计配置是构建输入。
 - [model](../database-and-rls/SKILL.md) 管理本模块表。按语义分开 `CreateTx/CreateBatchTx`、`PatchTx/ReplaceTx/UpdateBatchTx` 和 `DeleteTx/DeleteBatchTx`，固定列写入，不暴露任意列更新，不引用 service。禁止泛型 BaseRepository/BaseCRUDService。

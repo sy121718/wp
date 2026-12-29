@@ -10,7 +10,7 @@
 go run ./cmd/wp make:module -display 公告 notice
 ```
 
-脚手架把表名和词条分片写入 `http/manifest.go`，把路由、权限和响应协议写入 `http/notice_router.go`。列表与表单由控制器绑定输入并调用服务。需要独立后台任务时，在 `internal/module/notice/` 下创建与 `http/` 同级的 `tasks/`。已有模块增加端点时，直接在本模块注册路由即可。
+脚手架把表名和词条分片写入 `http/manifest.go`，把路由、权限和响应协议写入 `http/notice_router.go`。列表与表单由控制器绑定输入并直接调用本模块的 `*noticeservice.Service`。只有跨模块协作才需要契约，按调用方实际需要暴露方法，避免复制整套增删改查接口。需要独立后台任务时，在 `internal/module/notice/` 下创建与 `http/` 同级的 `tasks/`。已有模块增加端点时，直接在本模块注册路由即可。
 
 **接入组合根只改[主路由](../../internal/routers/modules.go)一处。** 在 import 块加入模块包。
 

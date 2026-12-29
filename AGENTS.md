@@ -24,7 +24,7 @@ go_wp 是 CMS、可视化建站器与静态发布引擎。这里维护全仓通�
 
 ## 架构
 
-MVC + Service。依赖沿 `cmd → internal/routers → internal/module → pkg`，含注入的回调。组合根不直接依赖业务 dto/model，跨模块只经契约，pkg 不导入 internal。开发阶段直接替换错误形态，同步全部消费者和过期测试，删除旧接口、兼容层和双轨实现。存量问题标为待实施，不作为新增先例。
+MVC + Service。依赖沿 `cmd → internal/routers → internal/module → pkg`，含注入的回调。组合根不直接依赖业务 dto/model，同模块控制器和任务直接使用具体 Service，跨模块只经契约，pkg 不导入 internal。开发阶段直接替换错误形态，同步全部消费者和过期测试，删除旧接口、兼容层和双轨实现。存量问题标为待实施，不作为新增先例。
 
 ### 分层判据
 
