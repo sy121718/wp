@@ -58,10 +58,10 @@ func TestMobileGateChecksExactBuildOnce(t *testing.T) {
 		t.Fatalf("85 分边界 %v %v", report, err)
 	}
 	current.Scores["performance"] = 84
-	if err = gate.require(ctx, key, html); err != nil || calls != 1 {
+	if err = gate.require(ctx, key, html); err != nil || calls != 2 {
 		t.Fatalf("同一产物应复用一次，%v %d", err, calls)
 	}
-	if err = gate.require(ctx, key, html); !errors.Is(err, ErrMobileScore) || calls != 2 {
+	if err = gate.require(ctx, key, html); !errors.Is(err, ErrMobileScore) || calls != 3 {
 		t.Fatalf("再次发布应重新测量 %v %d", err, calls)
 	}
 	for _, field := range []string{"project", "site", "page", "lang", "path", "hash", "draft", "input", "expiry"} {
@@ -114,5 +114,59 @@ func TestMobileGateChecksExactBuildOnce(t *testing.T) {
 	failure = lighthouse.ErrBusy
 	if err = gate.require(ctx, key, html); !errors.Is(err, ErrMobileBusy) {
 		t.Fatal("检测器忙应提示稍后重试", err)
+	}
+}
+
+func TestMobileGateConfirmsBorderline(t *testing.T) {
+	for _, tc := range []struct {
+		first, second, chosen, calls int
+		breakSEO, missing            bool
+		reject                       error
+	}{
+		{84, 100, 84, 1, false, false, ErrMobileScore},
+		{85, 84, 84, 2, false, false, ErrMobileScore},
+		{85, 95, 85, 2, false, false, nil},
+		{87, 86, 86, 2, false, false, nil},
+		{88, 84, 88, 1, false, false, nil},
+		{86, 97, 97, 2, true, false, ErrMobileScore},
+		{85, 98, 98, 2, false, true, ErrMobileAssets},
+	} {
+		calls := 0
+		gate := performanceGate{audit: func(context.Context, string, []byte) (lighthouse.Report, error) {
+			calls++
+			r := passingReport()
+			r.Scores["performance"] = tc.first
+			if calls == 2 {
+				r.Scores["performance"] = tc.second
+				if tc.breakSEO {
+					r.Scores["seo"] = 80
+				}
+				r.Incomplete = tc.missing
+			}
+			return r, nil
+		}}
+		r, err := gate.inspect(t.Context(), "/", []byte("<main>demo</main>"))
+		if err != nil || calls != tc.calls || r.Scores["performance"] != tc.chosen || !errors.Is(performanceRejection(r), tc.reject) {
+			t.Fatalf("%+v 检查%d次 %v %v", tc, calls, r, err)
+		}
+		v := r.PerformanceSamples
+		if calls == 1 && len(v) != 0 || calls == 2 && (len(v) != 2 || v[0] != tc.first || v[1] != tc.second) {
+			t.Fatal("检测读数顺序错误", v)
+		}
+	}
+	key := performanceTarget{path: "/"}
+	calls := 0
+	gate := performanceGate{audit: func(context.Context, string, []byte) (lighthouse.Report, error) {
+		calls++
+		if calls == 2 {
+			return lighthouse.Report{}, lighthouse.ErrBusy
+		}
+		return passingReport(), nil
+	}}
+	if _, err := gate.checkBuild(t.Context(), key, []byte("<main>demo</main>")); !errors.Is(err, ErrMobileBusy) {
+		t.Fatal("复检错误未传播", err)
+	}
+	if _, ok := gate.take(key); ok {
+		t.Fatal("复检失败仍签发发布资格")
 	}
 }

@@ -50,7 +50,7 @@ func performanceKey(page *pagemodel.PageEntity, lang string, artifact *publish.A
 	}
 }
 
-func (g *performanceGate) inspect(ctx context.Context, path string, html []byte) (*pagedto.PerformanceResp, error) {
+func (g *performanceGate) sample(ctx context.Context, path string, html []byte) (*pagedto.PerformanceResp, error) {
 	if g.audit == nil || len(html) == 0 || ctx.Err() != nil {
 		return nil, ErrMobileAudit
 	}
@@ -77,6 +77,28 @@ func (g *performanceGate) inspect(ctx context.Context, path string, html []byte)
 		passed = passed && score >= minScore
 	}
 	report.Scores = scores
+	return &pagedto.PerformanceResp{Report: report, Thresholds: thresholds, Passed: passed}, nil
+}
+
+func (g *performanceGate) inspect(ctx context.Context, path string, html []byte) (*pagedto.PerformanceResp, error) {
+	report, err := g.sample(ctx, path, html)
+	if err != nil {
+		return nil, err
+	}
+	// 达标后仅在性能分距门槛不足三分时再测一次。失败不重抽，诊断与所选的整份报告保持一致。
+	first := report.Scores["performance"]
+	if report.Passed && first < report.Thresholds["performance"]+3 {
+		next, err := g.sample(ctx, path, html)
+		if err != nil {
+			return nil, err
+		}
+		second := next.Scores["performance"]
+		if !next.Passed || second < first {
+			report = next
+		}
+		report.PerformanceSamples = []int{first, second}
+		logger.Scene("publication").With("first", first).With("second", second).With("passed", report.Passed).Info("Lighthouse 临界分数复检完成")
+	}
 	geo, findings, geoErr := compliance.InspectGEO(html)
 	if geoErr != nil {
 		logger.Scene("publication").Error(geoErr, "页面内容自评不可用")
@@ -84,13 +106,13 @@ func (g *performanceGate) inspect(ctx context.Context, path string, html []byte)
 	issues := make([]lighthouse.Issue, 0, len(report.Issues)+len(findings))
 	issues = append(issues, report.Issues...)
 	if geoErr == nil {
-		scores["geo"] = geo
+		report.Scores["geo"] = geo
 		for _, finding := range findings {
 			issues = append(issues, lighthouse.Issue{Category: "geo", Kind: finding.Kind, NodeID: finding.NodeID})
 		}
 	}
 	report.Issues = issues
-	return &pagedto.PerformanceResp{Report: report, Thresholds: thresholds, Passed: passed}, nil
+	return report, nil
 }
 
 func performanceRejection(report *pagedto.PerformanceResp) error {

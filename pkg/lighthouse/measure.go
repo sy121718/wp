@@ -18,6 +18,7 @@ import (
 	"time"
 
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/web/safepath"
 )
 
@@ -92,10 +93,17 @@ func Measure(ctx context.Context, in Input) ([]byte, error) {
 }
 
 func measure(ctx context.Context, in *Input) (data []byte, err error) {
-	if err := browserQueue.acquire(ctx); err != nil {
+	started := time.Now()
+	err = browserQueue.acquire(ctx)
+	entry := logger.Scene("publication").With("wait_ms", time.Since(started).Milliseconds())
+	if err != nil {
+		if errors.Is(err, ErrBusy) {
+			entry.Warn("Lighthouse 等待超时或队列已满")
+		}
 		return nil, err
 	}
 	defer browserQueue.release()
+	entry.Info("Lighthouse 检测开始")
 	target, err := prepare(in)
 	if err != nil {
 		return nil, err

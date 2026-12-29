@@ -4,8 +4,9 @@ import "go_wp/pkg/lighthouse/result"
 
 type PerformanceResp struct {
 	result.Report
-	Thresholds map[string]int `json:"thresholds"`
-	Passed     bool           `json:"passed"`
+	PerformanceSamples []int          `json:"performanceSamples,omitempty"`
+	Thresholds         map[string]int `json:"thresholds"`
+	Passed             bool           `json:"passed"`
 }
 
 type LangPublishResp struct {
