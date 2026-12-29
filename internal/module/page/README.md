@@ -6,7 +6,7 @@
 
 ## 页面发布的移动端性能门槛
 
-[画布操作](../workbench/README.md)使用 [Lighthouse](../../../pkg/lighthouse/) 的移动端 Performance 分类分，按百分制取整，80 分及以上且必要资源加载完整才能发布。80 是本站发布要求。检测的是本次编译的页面，网络环境、服务器和 CDN 与线上不同，分数可能与 [PageSpeed Insights](https://developers.google.com/speed/docs/insights/v5/about) 不同。访客实测另见 [Core Web Vitals](../analytics/README.md)。
+[画布操作](../workbench/README.md)使用 [Lighthouse](../../../pkg/lighthouse/) 的移动端 Performance 分类分，按百分制取整，本站要求达到 85 分且必要资源加载完整才能发布。检测的是本次编译的页面，网络环境、服务器和 CDN 与线上不同，分数可能与 [PageSpeed Insights](https://developers.google.com/speed/docs/insights/v5/about) 不同。访客实测另见 [Core Web Vitals](../analytics/README.md)。
 
 - 手动检查向 `POST /api/page/build` 发送 `performance=true`、当前页、语种、草稿版本和 `auditDocument`。服务端校验版本与文档，沿正式编译链路渲染，跳过草稿保存、媒体引用同步、产物归档及暂存。手动报告不能授权发布。
 - 正式构建不带 `auditDocument`。传入 `performance=true` 时返回暂存产物的分数、指标和问题。即使构建成功，仍要检查 `performance.passed`。拒绝发布时可以保留草稿和暂存产物，当前上线版本不变。
