@@ -471,7 +471,7 @@ func (s *Service) AdminLogin(ctx context.Context, req *admindto.AdminLoginReq, c
 		return nil, err
 	}
 	// 自适应升级发生在核销图形题之前，用户手动完成挑战后可继续使用原题。
-	if s.login.Adaptive && req.ChallengeToken == "" && risk.ChallengeRequired(ctx) {
+	if s.login.Adaptive && req.ChallengeToken == "" && risk.ChallengeRequiredFor(ctx, risk.AdminLogin) {
 		return nil, adminenums.Err(adminenums.ErrStepUp)
 	}
 	var captchaSvc = captcha.Get()

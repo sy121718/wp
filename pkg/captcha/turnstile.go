@@ -52,7 +52,7 @@ func NewTurnstile(siteKey, secret, hostname string, client redis.UniversalClient
 	}
 	for label := range strings.SplitSeq(hostname, ".") {
 		if !turnstileLabel.MatchString(label) {
-			return nil, errors.New("Turnstile 需要单个后台主机名")
+			return nil, errors.New("Turnstile 需要单个主机名")
 		}
 	}
 	return &Turnstile{siteKey: siteKey, secret: secret, hostname: strings.ToLower(hostname), redis: client, client: turnstileClient(nil)}, nil
@@ -82,6 +82,10 @@ type turnstileResponse struct {
 
 // Verify 令牌只证明本次人机挑战通过，后续认证和授权仍需单独执行。
 func (t *Turnstile) Verify(ctx context.Context, token, ip string) error {
+	return t.verify(ctx, token, ip, "admin_login")
+}
+
+func (t *Turnstile) verify(ctx context.Context, token, ip, action string) error {
 	if t == nil || t.client == nil || t.redis == nil {
 		return errHumanBusy
 	}
@@ -123,7 +127,7 @@ func (t *Turnstile) Verify(ctx context.Context, token, ip string) error {
 		}
 		return errHumanBad
 	}
-	if !strings.EqualFold(result.Hostname, t.hostname) || result.Action != "admin_login" {
+	if !strings.EqualFold(result.Hostname, t.hostname) || result.Action != action {
 		return errHumanBad
 	}
 

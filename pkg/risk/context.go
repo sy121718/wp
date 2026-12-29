@@ -17,7 +17,10 @@ const (
 )
 
 // Subject 只供当前请求计算匿名关联键，禁止将其写入日志。
-type Subject struct{ Project, Site, Account, Session string }
+type Subject struct {
+	Project, Site, Account, Session string
+	VisitorChallenge                bool
+}
 
 type checkKey struct{}
 
@@ -29,9 +32,9 @@ func WithCheck(ctx context.Context, check func(Action, Subject) error) context.C
 func Check(ctx context.Context, action Action, subject Subject) error {
 	if check, ok := ctx.Value(checkKey{}).(func(Action, Subject) error); ok && check != nil {
 		err := check(action, subject)
-		if action == AdminLogin && err == nil {
+		if err == nil {
 			if state, ok := ctx.Value(challengeKey{}).(*challengeState); ok {
-				state.checked.Store(true)
+				state.checked.Or(challengeBit(action))
 			}
 		}
 		return err
@@ -56,20 +59,33 @@ func (m Mode) Enforces(action Action) bool {
 // 仅在当前请求传递登录检查结果。未装配、未检查及检查失败均不免除挑战。
 type challengeKey struct{}
 type challengeState struct {
-	checked, required atomic.Bool
+	checked, required atomic.Uint32
 }
 
 func WithChallenge(ctx context.Context) context.Context {
 	return context.WithValue(ctx, challengeKey{}, &challengeState{})
 }
 
-func RequireChallenge(ctx context.Context) {
+func challengeBit(action Action) uint32 {
+	switch action {
+	case AdminLogin:
+		return 1
+	case SiteLogin:
+		return 2
+	case Register:
+		return 4
+	}
+	return 0
+}
+
+func RequireChallengeFor(ctx context.Context, action Action) {
 	if state, ok := ctx.Value(challengeKey{}).(*challengeState); ok {
-		state.required.Store(true)
+		state.required.Or(challengeBit(action))
 	}
 }
 
-func ChallengeRequired(ctx context.Context) bool {
+func ChallengeRequiredFor(ctx context.Context, action Action) bool {
 	state, ok := ctx.Value(challengeKey{}).(*challengeState)
-	return !ok || !state.checked.Load() || state.required.Load()
+	bit := challengeBit(action)
+	return !ok || state.checked.Load()&bit == 0 || state.required.Load()&bit != 0
 }

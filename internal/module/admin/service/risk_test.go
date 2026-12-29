@@ -38,7 +38,7 @@ func TestAdaptiveStepUpPreservesCaptchaAndChecksSubmittedToken(t *testing.T) {
 			ctx = risk.WithChallenge(ctx)
 			ctx = risk.WithCheck(ctx, func(risk.Action, risk.Subject) error {
 				if mode == "required" {
-					risk.RequireChallenge(ctx)
+					risk.RequireChallengeFor(ctx, risk.AdminLogin)
 				}
 				return nil
 			})
