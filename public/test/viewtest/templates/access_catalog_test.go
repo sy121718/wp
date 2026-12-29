@@ -16,6 +16,7 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/view"
 )
 
@@ -60,11 +61,22 @@ func adminCatalogAccessCases() map[string]accessCase {
 	})
 	guard("comment/comments", "/admin/comments/export")
 
-	put("content/article_new", data{"Form": &contentdto.ArticleFormResp{ProjectID: "pr1"}})
-	put("content/article_detail", data{
-		"ProjectID": "pr1", "Form": contentdto.ArticleEditFormResp{ID: "a1", Title: "夏季新品", ProjectID: "pr1"},
-		"PublishHint": data{"Key": "artPickSite", "Fallback": "先到页面管理创建工程"},
-	})
+	articleForm := contentdto.ArticleEditFormResp{ID: "a1", ProjectID: "pr1", Title: "夏季新品", Slug: "summer", Body: "<p>夏季新品即将上线。</p>", Revision: 4, UpdatedAt: "2026-12-29 12:00", BodyMode: "rich"}
+	articleSites := []projectcontract.SiteResp{{ID: "s1", Name: "主站", ProjectID: "pr1", Code: "main", IsDefault: true}, {ID: "s2", Name: "分站", ProjectID: "pr1", Code: "west"}}
+	articlePub := contentdto.ArticlePublishBlockResp{
+		ProjectID: "pr1", PublishConfigured: true, Published: true, InstanceExists: true, InstanceID: "i1", TemplateID: "t1", CurrentTemplateID: "t1", RenderMode: "template", URLPath: "/blog/summer",
+		Publications: []contentdto.ArticlePublicPath{{Lang: "zh-CN", Path: "/blog/summer"}}, HasTemplates: true, Templates: []contentdto.TemplateOptionResp{{ID: "t1", Name: "文章详情", Version: 2}},
+	}
+	put("content/article_new", data{"Form": &contentdto.ArticleFormResp{ProjectID: "pr1"}, "VisualBodyAvailable": true})
+	guard("content/article_new", `type="submit" form="article-new-form"`, `name="openVisual"`)
+	put("content/article_edit", view.ViewMap(&contentdto.ArticleEditPageResp{
+		Form: articleForm, VisualBodyAvailable: true, Sites: articleSites, SelectedSiteID: "s1", TargetSites: map[string]bool{"s1": true}, Score: data{"OK": false}, ArticlePublishBlockResp: articlePub,
+	}))
+	guard("content/article_edit", `type="submit" form="article-form"`, `id="article-visual-body-form"`, "/workbench?instance=i1", "/workbench?template=t1")
+	articleDetail := view.ViewMap(&contentdto.ArticleDetailPageResp{Form: articleForm, Sites: articleSites, SelectedSiteID: "s1", ArticlePublishBlockResp: articlePub})
+	put("content/article_detail", articleDetail)
+	block("content/components/article_layout", `articleLayout()`, articleDetail)
+	guard("content/components/article_layout", "/workbench?instance=i1", "/workbench?template=t1")
 	put("content/article_settings", view.ViewMap(&contentdto.ArticleSettingsPageResp{
 		SelectedProject: "pr1", Settings: &contentdto.ContentSettingsResp{ArticlePageSize: 20},
 		Binding: &contentdto.ArticleTemplateBindingResp{},
@@ -87,7 +99,7 @@ func adminCatalogAccessCases() map[string]accessCase {
 		}
 	}
 	cases[metadataPath] = metadata
-	put("content/components/article_visual_body", data{"ID": "art1", "ProjectID": "pr1", "BlockID": "blk1"})
+	put("content/components/article_visual_body", data{"ID": "art1", "ProjectID": "pr1", "BlockID": "blk1", "SiteID": "s1"})
 	put("contenttemplate/drawers/content_template_conditions_form", view.ViewMap(&contenttemplatedto.TemplateConditionsDrawerResp{ID: "tpl1", ProjectID: "pr1", Priority: 1}))
 
 	put("page/components/page_created", data{"Page": &pagedto.PageResp{ID: "pg1", ProjectID: "pr1", DraftPath: "/about"}})
@@ -133,6 +145,7 @@ func adminCatalogAccessCases() map[string]accessCase {
 	catalog["Sites"] = page["Sites"]
 	catalog["DefaultProductStatus"] = "draft"
 	catalog["TargetSites"] = map[string]bool{"s1": true}
+	catalog["Canvas"] = productservice.ProductCanvas{SiteID: "s1", InstanceID: "inst1", TemplateID: "tpl1"}
 	lang := l10nEditorFacts(false)
 	lang.EntityType, lang.EntityID, lang.Lang = "product", p.ID, lang.DefaultLang
 	catalog["L10n"] = lang
@@ -150,6 +163,8 @@ func adminCatalogAccessCases() map[string]accessCase {
 	put("product/components/product_launch_publication", view.ViewMap(&productcontract.LaunchPublication{Scope: "known", Rows: []productcontract.LaunchPublicationRow{{SiteName: "主站", SiteCode: "main", Lang: "zh-CN", State: "missing"}}}))
 	put("product/components/product_created", data{"Name": p.Name, "ProjectID": p.ProjectID, "ID": p.ID})
 	guard("product/components/product_created", "data-product-created-link")
+	put("product/components/product_visual_description", data{"ProjectID": p.ProjectID, "ID": p.ID, "BlockID": "desc1", "SiteID": "s1"})
+	guard("product/components/product_visual_description", "data-product-description-link")
 	// 新建页将权限结果作为局部变量传入这两个 include。
 	for _, name := range []string{"product_create_form", "product_launch_new"} {
 		key := "admin/product/components/" + name + ".html"
@@ -237,6 +252,8 @@ func adminCatalogAccessCases() map[string]accessCase {
 	block(components+"product_change_history", `productChangeHistory(projectID=.Scope.ProjectID,productID=.Product.ID)`, catalog)
 	guard(components+"product_change_history", "pd-changes-widget", "/admin/masterdata/changes/timeline", "entityType=product")
 	block(components+"product_price_history", `productPriceHistory(project=.Scope.ProjectID, product=.Product.ID)`, catalog)
+	block(components+"product_canvas", `productCanvas(canvas=.Canvas,project=.Scope.ProjectID,product=.Product.ID)`, catalog)
+	guard(components+"product_canvas", "instance=inst1", "template=tpl1")
 	block(components+"product_rating_panel", `productRatingPanel(rating=.Product.Rating)`, catalog)
 	guard(components+"product_rating_panel", `action="/api/product/rating/add"`, `action="/api/product/rating/delete"`)
 	block(components+"product_seo_form", `productSeoForm(kind="product",id=.Product.ID)`, catalog)
@@ -254,8 +271,10 @@ func adminCatalogAccessCases() map[string]accessCase {
 		if strings.Contains(out, "data-translate-entity") != allow {
 			t.Errorf("授权 %v 时文章翻译入口错误", allow)
 		}
-		if !strings.Contains(out, `src="/admin/articles/preview-frame?`) {
-			t.Error("文章预览链接未指向实际路由")
+		for _, marker := range []string{`src="/admin/articles/preview-frame?`, "/workbench?instance=i1", "/workbench?template=t1"} {
+			if strings.Contains(out, marker) != allow {
+				t.Errorf("授权 %v 时文章入口 %q 显隐错误", allow, marker)
+			}
 		}
 	}
 	cases["admin/content/article_detail.html"] = article

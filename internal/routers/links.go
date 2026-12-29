@@ -100,6 +100,8 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 				{Name: "page", Provider: pageSvc},
 				{Name: "contenttemplate", Provider: templates},
 				{Name: "presentation", Provider: instances},
+				{Name: "content", Provider: w.content.Service},
+				{Name: "product", Provider: products},
 			},
 		},
 	})
