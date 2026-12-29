@@ -23,10 +23,10 @@
   box-sizing: border-box;
   align-items: center;
   justify-content: center;
-  gap: var(--sky-space-2, 8px);
+  gap: var(--sky-space-2, 4px);
   min-width: 44px;
   min-height: 44px;
-  padding: var(--sky-space-2, 8px);
+  padding: var(--sky-space-2, 4px);
   border: 0;
   border-radius: 10px;
   background: transparent;

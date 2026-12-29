@@ -225,7 +225,7 @@ func TestCompileCSSOtherModesKeepNoTouchToggle(t *testing.T) {
 func TestCartIconTouchArea(t *testing.T) {
 	for _, p := range []*Props{{Mode: ModeDrawer}, {Mode: ModeHover, ShowLabel: true}, {ShowLabel: true, ShowCount: true}} {
 		rule := cssRuleText(t, cartIconCSSFor(t, p), ".sky-c-t .sky-cart-icon-trigger {")
-		for _, want := range []string{"box-sizing: border-box;", "min-width: 44px;", "min-height: 44px;", "padding: var(--sky-space-2, 8px);", "gap: var(--sky-space-2, 8px);", "justify-content: center;"} {
+		for _, want := range []string{"box-sizing: border-box;", "min-width: 44px;", "min-height: 44px;", "padding: var(--sky-space-2, 4px);", "gap: var(--sky-space-2, 4px);", "justify-content: center;"} {
 			if !strings.Contains(rule, want) {
 				t.Errorf("24px 购物车图标的触控区缺少 %q，实际规则 %s", want, rule)
 			}

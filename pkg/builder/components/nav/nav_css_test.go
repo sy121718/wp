@@ -276,7 +276,7 @@ func TestNavBurgerTouchArea(t *testing.T) {
 		t.Fatal("未输出折叠菜单触控按钮")
 	}
 	rule, _, _ := strings.Cut(rest, "}")
-	for _, want := range []string{"box-sizing: border-box;", "min-width: 44px;", "min-height: 44px;", "padding: var(--sky-space-2, 8px);", "justify-content: center;"} {
+	for _, want := range []string{"box-sizing: border-box;", "min-width: 44px;", "min-height: 44px;", "padding: var(--sky-space-2, 4px);", "justify-content: center;"} {
 		if !strings.Contains(rule, want) {
 			t.Errorf("22px 菜单图标的触控区缺少 %q，实际规则 %s", want, rule)
 		}

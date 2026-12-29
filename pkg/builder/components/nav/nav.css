@@ -171,7 +171,7 @@
   min-height: 44px;
   cursor: pointer;
   line-height: 1;
-  padding: var(--sky-space-2, 8px);
+  padding: var(--sky-space-2, 4px);
 }
 
 /* 汉堡图标：基座图标库的 menu（SVG），尺寸由这里定而不是字号。 */
