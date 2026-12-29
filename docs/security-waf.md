@@ -168,7 +168,7 @@ JSON 和 URL 编码表单在 64 KiB 至 2 MiB 的预算内检查，下游继续�
 |---|---|---|
 | 基础设施 | `pkg/waf/` | 固定观察引擎、内嵌规则、有限正文检查与原请求恢复 |
 | Service / Model | `internal/module/security/{service,model}/` | 超级管理员资格、策略版本、运行快照、批量事件与清理、完整统计与连续日趋势 |
-| HTTP | `internal/module/security/inbound/http/` | 已匹配请求的观察编排、DTO 绑定、固定视图和 Action 出口 |
+| HTTP | `internal/module/security/http/` | 已匹配请求的观察编排、DTO 绑定、固定视图和 Action 出口 |
 | 视图 | `internal/templates/admin/security/security.html` | 原生设置表单、真实运行状态、事件筛选和公共分页 |
 | 数据唯一源 | `public/schema/tables/sys_security_{settings,events,reviews}.sql` | 平台单例策略、脱敏观察事件与人工复核表，事件国家代码为空或两位大写字母 |
 | 词库 | `public/lang/{zh-CN,en-US}/security.json` | 安全模块双语界面与业务消息 |

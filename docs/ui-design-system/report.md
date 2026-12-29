@@ -84,7 +84,7 @@ go run ./cmd/ui-showcase
 
 5. **性能夹具临时修正（本次复验未重跑性能基准）**
    - 原始样本路径：`/home/sky/.gemini/antigravity/brain/80bd1a90-edd9-4e21-b97f-772cf3729f88/scratch/perf-before-real/raw.json` 与 `.../scratch/perf-after/raw.json`。
-   - 复现命令：`python3 .../scratch/measure-baseline.py` 与 `python3 .../scratch/measure-after.py`（通过 `go test -overlay=... ./internal/module/workbench/inbound/http -run '^TestBrowserPerf$' -v -count=1` 注入临时覆盖）。
+   - 复现命令：`python3 .../scratch/measure-baseline.py` 与 `python3 .../scratch/measure-after.py`（通过 `go test -overlay=... ./internal/module/workbench/http -run '^TestBrowserPerf$' -v -count=1` 注入临时覆盖）。
    - `scripts/browser-perf/fixture.go.tmpl` 临时修正差异：
 
 ```diff

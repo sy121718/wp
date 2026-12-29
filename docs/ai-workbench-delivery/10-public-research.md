@@ -39,7 +39,7 @@
 
 ```sh
 GOWP_CHROME=/usr/bin/google-chrome GOWP_TEST_PUBLIC_SEARCH=1 go test -count=1 -v ./pkg/httpclient/reference
-go test -count=1 ./internal/module/ai/service ./internal/module/ai/inbound/http -run '^Test(ReferencePageUsesOnlyOriginalInput|ReferenceSearchRejectsIndirectAndSensitive|WorkbenchDocuments|WorkbenchWordTable|WorkbenchPDFText|WorkbenchDocumentHTTP)$' -v
+go test -count=1 ./internal/module/ai/service ./internal/module/ai/http -run '^Test(ReferencePageUsesOnlyOriginalInput|ReferenceSearchRejectsIndirectAndSensitive|WorkbenchDocuments|WorkbenchWordTable|WorkbenchPDFText|WorkbenchDocumentHTTP)$' -v
 go run ./cmd/assetbuild
 node --test internal/templates/static/js/ui/ai-workbench-browser.test.cjs
 ```

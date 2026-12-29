@@ -12,7 +12,7 @@
 
 ## 视图绑定与交互排查
 
-[机器人管理路由](../internal/module/imbot/inbound/http/imbot_router.go) 展示了三种写法。以下示例的组前缀是 `/admin`，鉴权中间件仍按实际路由挂载。
+[机器人管理路由](../internal/module/imbot/http/imbot_router.go) 展示了三种写法。以下示例的组前缀是 `/admin`，鉴权中间件仍按实际路由挂载。
 
 ```go
 p.GET("/imbot/bots", h.BotsPage).Page()
@@ -572,7 +572,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 - 本地抽屉在 `<template id="tpl-x">` 里放内容，按钮使用 `data-drawer-open="#tpl-x"`。
 - 远程片段可以使用编译期的 `<template x-switch>`、`<template x-if>`、`<template x-slot>`。检查 Jet 展开后的引用闭包和实际响应，远程 HTML 不得留下原生 `<template>`。
-- [调拨入口](../internal/templates/admin/inventory/inventory_transfers.html)保留单据状态判断，`x-drawer-trigger` 按具体 GET 地址核验[动作守卫和读取守卫](../internal/module/inventory/inbound/http/inventory_router.go)。动作对应的 POST 资源提供名称和图标。读取和写入任一缺失，按钮都不输出。实际提交还会重新鉴权。
+- [调拨入口](../internal/templates/admin/inventory/inventory_transfers.html)保留单据状态判断，`x-drawer-trigger` 按具体 GET 地址核验[动作守卫和读取守卫](../internal/module/inventory/http/inventory_router.go)。动作对应的 POST 资源提供名称和图标。读取和写入任一缺失，按钮都不输出。实际提交还会重新鉴权。
 - 抽屉内切换步骤时，按钮只写 `type="button" data-drawer-src="/…"`，查询表单写 `data-drawer-step method="get" action="/…"`。失败时保留当前表单，错误显示在抽屉宿主。
 
 ### 3.2 抽屉片段 `drawer_shell.html`

@@ -16,7 +16,7 @@
 
 ## 订单快捷操作抽屉
 
-旧 `GET /admin/orders/quick-action` 的 `order:quick_action` 只提供抽屉资源标签。原控制器按动作核验写权限。新入口将相同检查直接挂载在[对应路由](../internal/module/order/inbound/http/order_router.go)，旧 GET 授权不能兑换任何写权限。
+旧 `GET /admin/orders/quick-action` 的 `order:quick_action` 只提供抽屉资源标签。原控制器按动作核验写权限。新入口将相同检查直接挂载在[对应路由](../internal/module/order/http/order_router.go)，旧 GET 授权不能兑换任何写权限。
 
 | 新 GET 抽屉 | 既有 POST 权限 |
 |---|---|

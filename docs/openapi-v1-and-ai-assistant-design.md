@@ -200,7 +200,7 @@ sequenceDiagram
    - `ai_mcp_endpoint_handle.go`
    - `ai_mcp_handle.go`（保留或改名为纯 `ai_tokens_page_handle.go` 用于后台开放 API 令牌管理）
    - `ai_perm_index_handle.go`（仅保留若 `openapi` 需要复用的 `PermIndex` 索引思路，移除 `mcp.Runner` / `NewToolProvider`）
-   - `internal/module/ai/inbound/http/ai_mcp_page_test.go`（按开放 API 令牌页重写）与 `dual_entry_authorization_test.go`（按 Open API v1 与 Acting-As Token 双入口一致性重写）
+   - `internal/module/ai/http/ai_mcp_page_test.go`（按开放 API 令牌页重写）与 `dual_entry_authorization_test.go`（按 Open API v1 与 Acting-As Token 双入口一致性重写）
    - `mcp_switch_result.html`，并简化 [mcp.html](../internal/templates/admin/ai/mcp.html) 去掉 MCP 启用开关区域，同步清理 [template_field_cases_test.go](../public/test/viewtest/templates/template_field_cases_test.go) 与 i18n 词条。
 
 ### 5.2 清理装配层与业务路由器耦合

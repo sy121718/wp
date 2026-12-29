@@ -45,7 +45,7 @@ tail -n +2 "$inv/逐路由撤权.tsv" | cut -f1,6,7 | sort | uniq -c
 ```
 
 2. 按第 7 节从[真实装配](../internal/routers/routes_audit_test.go)取 `METHOD + 路由模式`，关联 `HANDLER / NAMED / PROTOCOL / AUTHZ / RESOURCE`、附加守卫和代调目标；再按主授权分支、附加权限组合、入口来源拆场景。与撤权表双向比对：同范围 HTML 缺项、已退役项、协议或权限变化分列。详情的替代授权不可去重丢失；[撤权用例](../internal/routers/admin_revocation_test.go)筛选的是 HTML 页面和片段，不是全部协议。
-3. 正向从菜单、工作台、个人区、直达、空态、行内、批量、表单 `formaction`、局部读取和 TS 请求追到路由；反向由路由找实际调用方、绑定和渲染块。另扫 Action、JSON、上传下载、独立预览、流、无菜单入口、代调及相同 Service 的开放接口。查[装配](../internal/routers/assembly.go)、[跨域接线](../internal/routers/install_wiring.go)、[后台任务](../internal/routers/background_tasks.go)、`inbound/tasks`、回调、契约实现和生成源，补出无 HTTP 的生产者与消费者。访客、开放接口和第三方只追本次业务的输入、结果及隔离边界，不重做整站、编辑器内核或外部系统。
+3. 正向从菜单、工作台、个人区、直达、空态、行内、批量、表单 `formaction`、局部读取和 TS 请求追到路由；反向由路由找实际调用方、绑定和渲染块。另扫 Action、JSON、上传下载、独立预览、流、无菜单入口、代调及相同 Service 的开放接口。查[装配](../internal/routers/assembly.go)、[跨域接线](../internal/routers/install_wiring.go)、[后台任务](../internal/routers/background_tasks.go)、`tasks`、回调、契约实现和生成源，补出无 HTTP 的生产者与消费者。访客、开放接口和第三方只追本次业务的输入、结果及隔离边界，不重做整站、编辑器内核或外部系统。
 4. 每项归入一个任务子动作，例如 `A02/空态新建`，在现有用例、验收回报中用原 TSV 路径或方法、模式、授权场景作引用；无关联时注明独立协议、仅内部调用、开关禁用、已退役或待追，附依据。矩阵给的是**起步链，不是抽样上限**。同域其余路由、字段、按钮和任务就地补子动作，不能被代表用例覆盖掉。
 5. 对比批前批后新增、变更、删除和未映射集合（含未跟踪文件）；计数相同也查改名与权限漂移。新增必须有主责、消费者和验证，删除反查旧名、引用、种子、构建清单与外部契约。实际实施发生模板增删时按既有规则维护当前清单与复核关系，不改写历史结果；本任务书不改既有台账。豁免和待查项不能用改分母消失。
 
@@ -123,13 +123,13 @@ tail -n +2 "$inv/逐路由撤权.tsv" | cut -f1,6,7 | sort | uniq -c
 
 ### A01：主数据视图不是两张已加载的表
 
-- **已核**：[处理器](../internal/module/masterdata/inbound/http/masterdata_handle.go)按 `view` 只取一组。默认 `records`；`entities` 取第 1 页、50 条；单一 `entityType` 加 `entityId` 强制走时间线。[模板](../internal/templates/admin/masterdata/masterdata_changes.html)用 `x-tabs` 本地切面板，筛选表单没有 `view`。处理器还构造视图和实体链接、格式化时间与值；模板头关于两张表已渲染的注释不能当事实。
+- **已核**：[处理器](../internal/module/masterdata/http/masterdata_handle.go)按 `view` 只取一组。默认 `records`；`entities` 取第 1 页、50 条；单一 `entityType` 加 `entityId` 强制走时间线。[模板](../internal/templates/admin/masterdata/masterdata_changes.html)用 `x-tabs` 本地切面板，筛选表单没有 `view`。处理器还构造视图和实体链接、格式化时间与值；模板头关于两张表已渲染的注释不能当事实。
 - **执行**：在 P 下经商品、仓库等实际写入口造同实体多次变更、不同实体及超过 50 个实体，Q 放同名对照。先记可独立核对的行和分组，再从 `/admin/masterdata/changes` 双向点击，与直接访问 `?project=P&view=entities`、刷新结果比较。重复传 `entityType`、`action`，加日期、关键词，进时间线、翻页、返回、重置、换工程。分别测真空、读取失败、被拒绝。
 - **交付**：优先让服务器查询对应真实 GET 导航，不能只显示未加载面板。筛选留视图与多值，进入时间线覆盖实体维度，退出恢复原汇总条件；区分显式重置与回程。Service 给总量和分页事实，URL 与纯显示交 Jet，删除失效分支和注释。第 51 条用于证明上限，是否把摘要改成完整分页需单列产品选择；不得把前 50 当总数。
 
 ### A02：同一新建意图不能落到另一站
 
-- **已核**：[列表](../internal/templates/admin/page/pages.html)顶部 `/admin/pages/new-drawer` 可带 `siteId`，工程空态 `/admin/pages/new` 只带 `project`。[新建整页](../internal/templates/admin/page/page_new.html)返回/取消和[创建回执](../internal/templates/admin/page/components/page_created.html)的列表链接只带工程。[范围解析](../internal/module/page/service/page_admin_scope.go)在未选站时列表不限定站，新建选默认或首站；显式站不能被静默换掉。[处理器](../internal/module/page/inbound/http/pages_handle.go)内另有路径处理、语言状态和 `formatReceiptAge` 等职责，按本链分开归位。
+- **已核**：[列表](../internal/templates/admin/page/pages.html)顶部 `/admin/pages/new-drawer` 可带 `siteId`，工程空态 `/admin/pages/new` 只带 `project`。[新建整页](../internal/templates/admin/page/page_new.html)返回/取消和[创建回执](../internal/templates/admin/page/components/page_created.html)的列表链接只带工程。[范围解析](../internal/module/page/service/page_admin_scope.go)在未选站时列表不限定站，新建选默认或首站；显式站不能被静默换掉。[处理器](../internal/module/page/http/pages_handle.go)内另有路径处理、语言状态和 `formatReceiptAge` 等职责，按本链分开归位。
 - **执行**：P 默认站 A、非默认站 B（`S2` 为 B 的真实 ID），访问 `/admin/pages?project=P&siteId=S2&keyword=不存在`，不加语言，取工程空态。分别从顶部、空态及带站直达进入，用不同草稿路径各创建一次；另测未选站、仅一站、无可选站、无权站、不可见蓝图、冲突和双击。再从有数据的语言/状态多选及第二页走详情与回程。
 - **交付**：比选中站、实际 Form、提交记录及独立查得的页面/草稿 ID；B 成功时 A 和 Q 零变化。`POST /admin/pages/create` 成功用 HTML 回执就地替换表单，保留编辑新页与有权返回列表的选择，不强制关闭或刷新。检查顶底返回、取消、关闭、成功链接的来源与合法筛选；新页不匹配原筛选时以 ID 回读，不强塞列表。失败保留输入且无额外页面。
 
@@ -140,9 +140,9 @@ tail -n +2 "$inv/逐路由撤权.tsv" | cut -f1,6,7 | sort | uniq -c
 | 待决编号 | 已核的当前行为 | 业务负责人须明确的选择与验收反例 |
 |---|---|---|
 | D1 列表与详情 | [文章列表](../internal/module/content/service/article_read.go)经[默认语言索引](../internal/module/presentation/service/presentation_public_index.go)到[跨站查询](../internal/module/presentation/model/presentation_public_index.go)，排除 `path_pending`，每实体取排序后首条符合条件的路径，不验实际激活；[详情发布块](../internal/module/content/service/article_publication.go)按选定站读实例及激活路径，[缺省取默认站](../internal/module/content/service/article_site.go) | 列表、筛选、计数、导出究竟表示工程下任一站的记录、默认站还是选定站/语言的有效发布？仅 B 有发布时，列表链接应进哪站、哪种详情？明确工程聚合与单站差异，不强求显示相同 |
-| D2 预览 | [ArticlePreviewFrame](../internal/module/content/inbound/http/article_preview_handle.go)传工程、类型和实体 ID，没有传站点、语言或实例；不能仅据此断言最后预览哪站 | 预览的是已保存实体、指定站实例还是线上版本？缺实例、未保存、不同模板、缺译时允许何种回退或提示？检查实际文档标记、资源和预览前后无发布副作用 |
+| D2 预览 | [ArticlePreviewFrame](../internal/module/content/http/article_preview_handle.go)传工程、类型和实体 ID，没有传站点、语言或实例；不能仅据此断言最后预览哪站 | 预览的是已保存实体、指定站实例还是线上版本？缺实例、未保存、不同模板、缺译时允许何种回退或提示？检查实际文档标记、资源和预览前后无发布副作用 |
 | D3 投放资格 | [内容保存](../internal/module/content/service/content_service.go)区分未提交目标与显式替换/清空；[投放检查](../internal/module/presentation/model/publish_target_model.go)显式停用阻断，无记录本身不阻断；[撤回](../internal/module/presentation/service/publish_target_service.go)保留实例与编辑配置，清发布指向并登记回执 | 无记录是否仍允许发布？显式清空对已有配置应产生哪些结果？分验省略、空集合、仅 B、A/B、读取不全及混入 Q；不能把读取失败解释为清空，也不能将“未阻断”解释为已投放 |
-| D4 单项、批量与下线 | [单项与批量入口](../internal/module/content/inbound/http/article_publish_handle.go)中单项写经 `ArticleWriteSiteID` 仅单站可省略目标；批量发布取默认站。[批量转草稿](../internal/module/presentation/service/detail_batch.go)按工程和文章集合删除匹配的各站详情实例与路由，保留文章；不等同于 D3 撤回 | 发布与转草稿各按默认站、指定站、投放集合还是全站？是否保留定制实例、哪些语言受影响、确认前必须展示什么范围？用仅 B 上线和双站定制样本核非目标不变；未定前不得调整破坏性写、默认扩大目标或把几种动作合成一个 |
+| D4 单项、批量与下线 | [单项与批量入口](../internal/module/content/http/article_publish_handle.go)中单项写经 `ArticleWriteSiteID` 仅单站可省略目标；批量发布取默认站。[批量转草稿](../internal/module/presentation/service/detail_batch.go)按工程和文章集合删除匹配的各站详情实例与路由，保留文章；不等同于 D3 撤回 | 发布与转草稿各按默认站、指定站、投放集合还是全站？是否保留定制实例、哪些语言受影响、确认前必须展示什么范围？用仅 B 上线和双站定制样本核非目标不变；未定前不得调整破坏性写、默认扩大目标或把几种动作合成一个 |
 
 决策按 `编号、负责人、日期、选择、保留差异、受影响入口与存量、正反例` 回填在本链验收回报。未决链标阻塞；允许继续核实独立链。决定后按同一工程、实体、站点、语言、实例角色逐层对照：
 
@@ -193,15 +193,15 @@ go test -count=1 -v ./pkg/view -run '^Test(ActionProtocol|FailureTemplates|Failu
 **首批现有参照**，只覆盖各自断言；回执链接、默认站等旧断言与已决业务冲突时随实现更新。
 
 ```bash
-go test -count=1 -v ./internal/module/masterdata/inbound/http -run '^TestMasterDataChangesPaginationIsFactsDriven$'
+go test -count=1 -v ./internal/module/masterdata/http -run '^TestMasterDataChangesPaginationIsFactsDriven$'
 GOWP_REQUIRE_PG=1 go test -count=1 -v ./public/test/masterdata/feature -run '^TestMasterDataChangePage(ByEntity|AfterUpdate)$'
 go test -count=1 -v ./internal/module/page/service -run '^TestPageScopeNeverChangesWriteTarget$'
 go test -count=1 -v ./public/test/viewtest/templates -run '^Test(PageNewDrawerFormReplacesWithReceipt|PageCreatedReceiptLinksEditAndProjectList|ProductTagHitsPaginationHasLocalControls)$'
-go test -count=1 -v ./internal/module/content/inbound/http -run '^TestArticle(DetailReadsOnlySelectedSite|BulkPublishRequiresOneDefaultSite|SavePublishTargetsDistinguishesPresentVsOmitted|EditTargetsCannotClearOnIncompleteRead|PreviewFrameDocuments)$'
+go test -count=1 -v ./internal/module/content/http -run '^TestArticle(DetailReadsOnlySelectedSite|BulkPublishRequiresOneDefaultSite|SavePublishTargetsDistinguishesPresentVsOmitted|EditTargetsCannotClearOnIncompleteRead|PreviewFrameDocuments)$'
 GOWP_REQUIRE_PG=1 go test -count=1 -v ./public/test/contenttemplate/feature -run '^TestArticleTemplatePreviewScope$'
 GOWP_REQUIRE_PG=1 go test -count=1 -v ./public/test/presentation/feature -run '^TestArticleDetailBatch(ForeignTarget|CommitFailure|PartialActivation|AccessReplay)$'
 GOWP_REQUIRE_PG=1 go test -count=1 -v ./public/test/product/feature -run '^Test(TagProductsPagesWithinProjectScope|TagPageHitsUsesJSONFacts|ProductCatalogWaitsForActivation)$'
-go test -count=1 -v ./internal/module/order/inbound/http -run '^TestOrderListDetailQueryPreservesFilters$'
+go test -count=1 -v ./internal/module/order/http -run '^TestOrderListDetailQueryPreservesFilters$'
 GOWP_REQUIRE_PG=1 go test -count=1 -v ./public/test/purchase/feature -run '^TestPurchaseMultiFilterRoundTrip$'
 TEST_REDIS_ADDR="${TEST_REDIS_ADDR:?需专用测试 Redis}" go test -tags uitest -count=1 -v -timeout 15m ./public/test/ui -run '^TestAdminWrites$'
 ```

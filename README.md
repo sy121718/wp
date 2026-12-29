@@ -58,7 +58,7 @@ bash scripts/dev.sh          # 开发模式，air 热重载；没有 air 时用 
 
 > **安全提示**：`public/schema/tables/sys_admin.sql` 仍包含历史默认 `admin` 种子行（后续 schema 专项需清理或分离）；生产部署请勿依赖默认种子或开发快登，初始化新管理员后务必禁用/轮换遗留默认账号。
 >
-> **工具边界**：`wp doctor -config <path>` 支持在脱离源码仓的纯发行目录中独立运行（无 `go.mod` 时回落当前目录并校验内嵌 schema/lang 摘要；其余 `wp` 子命令仍需源码仓）；`go run ./cmd/wp module:info -suite <name>` 输出的是**套件裁剪计划**，并非运行时插件开关（组合根仍显式调用各模块 `Setup`）；`go run ./cmd/wp openapi` 导出的是基于权限目录与平台入口的 **API 路径目录 JSON**（不含完整 DTO schema）；`make:event` 对应的 `pkg/event` 总线当前未在组合根全局装配。
+> **工具边界**：`wp doctor -config <path>` 支持在脱离源码仓的纯发行目录中独立运行（无 `go.mod` 时回落当前目录并校验内嵌 schema/lang 摘要；其余 `wp` 子命令仍需源码仓）；`go run ./cmd/wp module:info -suite <name>` 输出的是**套件裁剪计划**，并非运行时插件开关（运行时按主路由清单挂载）；`go run ./cmd/wp openapi` 导出的是基于权限目录与平台入口的 **API 路径目录 JSON**（不含完整 DTO schema）；`make:event` 对应的 `pkg/event` 总线当前未在组合根全局装配。
 
 完整的本地起步、门禁含义、测试约定与提交要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
@@ -81,13 +81,27 @@ bash scripts/dev.sh          # 开发模式，air 热重载；没有 air 时用 
 | `internal/module/` | CMS、页面、发布、后台及业务模块；跨模块经契约协作 |
 | `internal/templates/` | 应用模板、专用资产及嵌入适配 |
 | `pkg/view/ui/`、`pkg/builder/editor/` | 公共 UI 与编辑器资源 |
-| `internal/routers/` | 模块构造与接线、路由挂载与生命周期 |
+| `internal/routers/` | [主路由登记](internal/routers/modules.go)、共享服务接线与生命周期 |
 | `pkg/` | 基础设施能力 |
 | `public/schema/` | 数据库结构与系统初始数据（一表一文件） |
 | `public/lang/` | 系统词条默认值 |
 | `public/test/` | 功能、集成测试与测试支撑 |
 
 应用静态资源由 [资产入口](internal/templates/static_embed.go) 组合。配置、上传媒体与发布产物需要独立持久化和备份。`GO_WP_ARTIFACT_ROOT` 默认 `public/runtime/artifacts`，激活根为 `<root>/public/active`，下分站点发布空间，见 [发布根目录](pkg/publish/root.go)。
+
+**从模块目录调整前的版本升级时**，词条备注里的源码路径已更新，内嵌词库摘要也随之变化。已有库启动前先[核验词库摘要与差异](docs/i18n-l10n-upgrade.md#模块目录迁移后的词库核验)。
+
+## 接入业务模块
+
+给现有模块加路由，只改模块的 `http/<模块名>_router.go` 和对应处理器。需要后台任务时，`tasks/` 和 `http/` 同级。
+
+新建普通后台模块可运行 `go run ./cmd/wp make:module -display 公告 notice`。在[主路由](internal/routers/modules.go)导入 `noticehttp "go_wp/internal/module/notice/http"`，向 `moduleRoutes()` 加一项即可接入组合根。
+
+```go
+admin(noticehttp.Manifest, noticehttp.NewNoticeModule),
+```
+
+框架按登记挂载路由、收集清单和可选任务。登记不修改数据库，也不授予权限。建表、词条、权限和额外依赖见[模块接入指南](docs/guide/modules.md)。
 
 ## 本地构建
 
@@ -133,7 +147,7 @@ go run ./cmd/workbench-contracts -check
 ```bash
 # 编辑器 repeater：真实面板、控件、撤销逻辑与编译器，文档只保存在内存
 GOWP_REPEATER_BROWSER=1 GOWP_REPEATER_BROWSER_DURATION=10m \
-  go test ./internal/module/workbench/inbound/http \
+  go test ./internal/module/workbench/http \
   -run TestRepeaterBrowserFixture -v -timeout 20m
 
 # 后台分类 / 品牌 / 标签列表页

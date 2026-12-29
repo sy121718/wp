@@ -2,6 +2,10 @@
 
 [AGENTS.md](../AGENTS.md) 维护架构通则、工作流程和任务技能索引。下文按任务给出起点，相关实现可从 [框架入口索引](framework-contracts.md) 和 [专题手册](guide/README.md) 继续查找。
 
+## 接入普通后台模块
+
+运行 `go run ./cmd/wp make:module -display 公告 notice`，在[主路由](../internal/routers/modules.go)导入 `noticehttp "go_wp/internal/module/notice/http"` 并向 `moduleRoutes()` 加入 `admin(noticehttp.Manifest, noticehttp.NewNoticeModule),`。路由、清单和可选任务共用这项登记。已有模块增加路由时直接改模块内 `http/`。数据表、授权与验收步骤见[模块指南](guide/modules.md)。
+
 ## 配方 1：新增一个可视化组件
 
 1. 运行脚手架生成组件目录（选项写在组件名之前；加 `-interactive` 生成 `enhance.ts` 与初始交互产物）：
@@ -20,13 +24,13 @@
 ## 配方 2：给模块新增一个跨模块依赖
 
 1. 在**消费方**（例如 `product` 或 `order`）定义一个只包含所需方法的窄接口（或复用提供方 `contract/` 里的 `ProjectLister` / `ProjectIDs` 等窄接口）。
-2. 在消费方 `inbound/http/<mod>_router.go` 的 `<Mod>Deps` 结构体加 1 个字段，并传给 `service`。
-3. 在 `internal/routers/install_*.go`（或 `install_wiring.go` 的 `linkModules`）把上游服务赋值传入。
+2. 在消费方 `http/<mod>_router.go` 的 `<Mod>Deps` 结构体加 1 个字段，并传给 `service`。
+3. 直接消费已有服务时，在主路由用 `module` 构造回调传入依赖。共享实例在 `internal/routers/install_*.go` 按顺序构造，只有晚接或真环才在 `linkModules` 补接。
 4. 编译受影响模块并验证真实调用链。按变更选取 `public/test/architecture/` 中的依赖方向、装配或契约用例。
 
 ## 配方 3：新增后台管理页面
 
-从所属模块的路由与主 Handle 追到服务读口。先明确页面需要哪些原始事实，区分工程数据和站点范围。通过 `binding.Query[T]` 绑定查询，使用现有契约取得业务结果。固定页面的控制器用 `(any, error)` 返回服务结果，在模板头声明 `@route` 或在路由上绑定 `.Page(...)`，例如[知识库控制器](../internal/module/knowledge/inbound/http/knowledge_handle.go)与[对应模板](../internal/templates/admin/knowledge/index.html)。固定局部用 `.Fragment(...)` 或模板声明的块。需要按请求选择视图时，才用 `(web.Result, error)` 返回 `c.View`、`c.Fragment` 或 `c.Block`。详见 [请求绑定与响应](guide/http-and-writes.md)。
+从所属模块的路由与主 Handle 追到服务读口。先明确页面需要哪些原始事实，区分工程数据和站点范围。通过 `binding.Query[T]` 绑定查询，使用现有契约取得业务结果。固定页面的控制器用 `(any, error)` 返回服务结果，在模板头声明 `@route` 或在路由上绑定 `.Page(...)`，例如[知识库控制器](../internal/module/knowledge/http/knowledge_handle.go)与[对应模板](../internal/templates/admin/knowledge/index.html)。固定局部用 `.Fragment(...)` 或模板声明的块。需要按请求选择视图时，才用 `(web.Result, error)` 返回 `c.View`、`c.Fragment` 或 `c.Block`。详见 [请求绑定与响应](guide/http-and-writes.md)。
 
 在 `internal/templates/admin/` 下参照 [后台部件手册](ui-components.md) 组织模板。回到模块的实际挂载点核对协议、Guard 和授权目标，按需同步数据库策略、权限目录与菜单。用目标角色验证真实 HTML、无权请求及写入后的结果。
 
@@ -40,4 +44,4 @@
 
 - `go run ./cmd/wp make:event` 生成的 `pkg/event` 监听骨架当前**未在应用组合根全局装配 Bus**；如需持久异步投递，请优先使用 `make:job`（PG 队列支持 `queue.EnqueueTx` 与业务写入同事务提交）。
 - [向量重建](../internal/module/knowledge/service/knowledge_service.go)需可用的 AI 服务、向量存储和支持事务入队的持久队列。启用 `queue.enabled=true`、`queue.provider=postgres`，消费实例开启 `queue.run_worker=true`。服务检查到队列未初始化或不支持事务入队时返回 503。
-- [后台路由](../internal/module/knowledge/inbound/http/knowledge_router.go)接收 `POST /admin/knowledge/spaces/build`，表单字段为 `project` 和 `space_id`。成功返回 HTTP 200 的 Action 回执，构建结果另用 `GET /admin/knowledge/spaces/build/status` 携同名查询参数读取 JSON。客户端断开不会取消已提交的持久任务，单次执行的超时或取消也只影响本次执行。
+- [后台路由](../internal/module/knowledge/http/knowledge_router.go)接收 `POST /admin/knowledge/spaces/build`，表单字段为 `project` 和 `space_id`。成功返回 HTTP 200 的 Action 回执，构建结果另用 `GET /admin/knowledge/spaces/build/status` 携同名查询参数读取 JSON。客户端断开不会取消已提交的持久任务，单次执行的超时或取消也只影响本次执行。

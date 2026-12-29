@@ -4,7 +4,7 @@
 
 ## 结构与水位
 
-以[库存变动原因表](../../public/schema/tables/inventory_change_reasons.sql)为例，从表文件查看列、索引、约束、策略和系统数据，再从[库存声明](../../internal/module/inventory/inbound/http/inventory_router.go)确认所属模块。结构改在 `public/schema/tables/<表名>.sql`，不在 Model 声明列型，不用 AutoMigrate 或增加隐式 Model Hook。
+以[库存变动原因表](../../public/schema/tables/inventory_change_reasons.sql)为例，从表文件查看列、索引、约束、策略和系统数据，再从[库存声明](../../internal/module/inventory/http/inventory_router.go)确认所属模块。结构改在 `public/schema/tables/<表名>.sql`，不在 Model 声明列型，不用 AutoMigrate 或增加隐式 Model Hook。
 
 [装载器](../../public/schema/schema.go)用 walkStructure 按阶段处理全部表的结构，用 [order.txt](../../public/schema/order.txt) 排列系统数据。已有相同摘要时仍执行 [defaults.sql](../../public/schema/defaults.sql)，不重放结构与系统数据。水位不匹配或非空库没有水位时，先核对实际结构，再按[现有库接入](../../scripts/README.md#结构与现有库接入)处理。词条默认源另走[词库升级](../i18n-l10n-upgrade.md)。
 

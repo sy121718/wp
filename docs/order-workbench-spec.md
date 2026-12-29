@@ -162,7 +162,7 @@
 - **订单设置页交互（`/admin/orders/settings`）**：
   - 表单新增 **「发货后无售后自动完结」开关**（`autoFinishEnabled`）与 **「自动完结天数（1–365 天）」**（`autoFinishDays`），保存时照常写入 `setting_audit_logs`；
   - 页面明确提示：仅对 `shipped`（全包已发）、超过设置天数且**无任何进行中售后单**的订单生效，完结后即不可逆冻结，后续售后走完结后售后单。
-- **后台定时任务（[internal/module/order/inbound/tasks](../internal/module/order/inbound/tasks)）**：
+- **后台定时任务（[internal/module/order/tasks](../internal/module/order/tasks)）**：
   - 挂入 `OrderModule.Tasks()` 并确认接入组合根 `a.tasks`（确保通过 `TestAllModuleBackgroundTasksAreWired`）；
   - 定时扫描所有开启了 `auto_finish_enabled = true` 的工程，筛选 `status = 'shipped' AND frozen_at IS NULL AND shipped_at IS NOT NULL AND shipped_at <= now() - (auto_finish_days || ' days')::interval` 且无进行中售后的订单；
   - 逐笔调用同一 `FinishOrder` 事务冻结结算利润（`OperatorType = system`，状态流转日志备注「发货满 N 天无售后自动完结并冻结」）；单笔失败记录日志并跳过，继续处理其余订单，保证幂等与单笔隔离。
@@ -174,7 +174,7 @@
 1. 所有新增/修改 Handler 遵守 [控制器分层判据](../AGENTS.md#分层判据)，结构体一律进 `dto/`，**零 `gin.H`**（通过 `TestPageViewDTOGate` 及全部 `public/test/architecture`）。
 2. 所有新建/修改写表单必带 `{{csrfField(.["csrf_token"])}}`，走 `pkg/binding` + `write-base.js`；批量完结与订单设置保存等写契约同步更新 `write-contracts.json`。
 3. 新增 UI 词条一律 **1–15 位扁平 ASCII 字母数字**，中英成对写入 `order.sql` 并更新序列水位。
-4. 同步补全 [manifest.go](../internal/module/order/inbound/http/manifest.go) 表清单。
+4. 同步补全 [manifest.go](../internal/module/order/http/manifest.go) 表清单。
 5. 保持三域解耦：订单不直查库存表，仓库交互一律经 `inventory/contract`。
 6. 新增自动完结后台任务必须接入组合根 `a.tasks`，确保通过 `TestAllModuleBackgroundTasksAreWired`。
 

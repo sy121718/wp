@@ -56,7 +56,7 @@
 
 ### 3.2 采购概览（`purchase` + `overview`）
 1. **修复权限错配与吞错**：
-   - 在 `sys_permission.sql`、`sys_casbin_rule.sql`、`sys_menu_permission.sql` 补齐 `inventory:purchase_overview`（`GET /admin/inventory/purchases/overview`），将 [overview_router.go](../internal/module/overview/inbound/http/overview_router.go) 第 58 行改为 `mw.PageAuthz("/admin/inventory/purchases/overview")`；
+   - 在 `sys_permission.sql`、`sys_casbin_rule.sql`、`sys_menu_permission.sql` 补齐 `inventory:purchase_overview`（`GET /admin/inventory/purchases/overview`），将 [overview_router.go](../internal/module/overview/http/overview_router.go) 第 58 行改为 `mw.PageAuthz("/admin/inventory/purchases/overview")`；
    - `PurchaseOverviewPage` 不再忽略 `h.purchase.PurchaseOverview` 的 error，返回错误走 `pageview.FailStatus`（或 `FailScene`），并将 `From`/`To`/`Preset` 传入 `PurchaseOverviewPageResp`。
 2. **口径修正与待办计数**：
    - [purchase_overview.go](../internal/module/purchase/service/purchase_overview.go) 中 `FXDiffTotal` 改为按 `[fromAt, toAt)` 过滤付款日期（不再无条件扫 5000 条全量历史），且 `parsePurchaseRange` 与统一 UTC 整日左闭右开规则对齐；
@@ -92,7 +92,7 @@
   - `service/range.go`：统一 UTC 时间窗与上期区间计算、环比 helper。
   - `service/business_overview.go`：只读编排 `ordercontract.OverviewStatsReader`、`productcontract`（未配置 SKU 计数）、`inventorycontract.OverviewStatsReader`、`purchasecontract.OverviewStatsReader`、`fxcontract`（站点主币种只读口）；无工程时返回明确空态 `NoProject: true`。
   - `dto/overview_query_req.go` + `dto/business_overview_resp.go`：请求参数（`Project`, `Preset`, `From`, `To`）与页面响应结构体（禁止 `gin.H`，禁止预翻译文本）。
-  - `inbound/http/overview_router.go`：注册 `GET /admin/overview`（`mw.PageAuthz("/admin/overview")`），保留 `/admin/inventory/overview` 与 `/admin/inventory/purchases/overview`；控制器遵守 [分层判据](../AGENTS.md#分层判据)。
+  - `http/overview_router.go`：注册 `GET /admin/overview`（`mw.PageAuthz("/admin/overview")`），保留 `/admin/inventory/overview` 与 `/admin/inventory/purchases/overview`；控制器遵守 [分层判据](../AGENTS.md#分层判据)。
 - **组合根接线**（[install_commerce.go](../internal/routers/install_commerce.go)）：
   - `OverviewDeps` 注入 `Core`、`Orders`（`w.orders.Service`）、`Products`（`products`）、`Stock`（`inventories`）、`Purchase`（`w.purchases.Service`）、`FX`（`w.fx.Service`）。
 

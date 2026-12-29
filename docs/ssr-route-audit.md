@@ -12,7 +12,7 @@
 ## 退役依据
 
 - 沿真实请求检查模板、浏览器脚本、导入工具、命令和动态地址。对比绑定参数、所有者范围、业务调用和返回数据。仅有授权引用且已有相同业务动作的入口，授权移到实际页面、抽屉或提交地址。查询、修改和事件读取仍然各自校验。
-- 用户界面只调用表单，仍可能需要保留独立数据能力。例如[媒体](../internal/module/media/inbound/http/media_handle.go)支持批量删除和局部修改，[站点](../internal/module/project/inbound/http/site_handle.go)能直接接收自定义外观。另有[编辑器](../internal/templates/src/js/editor-app/host.ts)和[站点导入工具](../scripts/wp-import/ipi_site.py)实际请求的 JSON 接口。
+- 用户界面只调用表单，仍可能需要保留独立数据能力。例如[媒体](../internal/module/media/http/media_handle.go)支持批量删除和局部修改，[站点](../internal/module/project/http/site_handle.go)能直接接收自定义外观。另有[编辑器](../internal/templates/src/js/editor-app/host.ts)和[站点导入工具](../scripts/wp-import/ipi_site.py)实际请求的 JSON 接口。
 - 首轮[管理员授权迁移](admin-authorization-upgrade.md)覆盖 15 个目标。本轮[授权迁移](ssr-authorization-upgrade.md)包括管理员角色和菜单分配抽屉、域名解绑等。旧 DELETE 到新 POST 同时迁移方法与路径。仓库无法覆盖站外私接调用，部署前还需核对访问记录。
 
 ## 分组与授权依赖

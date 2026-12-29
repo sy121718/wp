@@ -71,65 +71,65 @@ B1、B2 的台账可并行分派，B3 可先建设干净包验证与灾备夹具
 
 | 模块 | 源码入口与已核对链路 | 二开验收 | 关联项 |
 | --- | --- | --- | --- |
-| `admin` | [注册](../internal/module/admin/inbound/http/admin_router.go#L330) / [账号、角色、权限目录与后台路由](../internal/module/admin/inbound/http/admin_router.go#L60) | 新管理操作经后台真实登录：授权可用，未授权拒绝，菜单与按钮同事实；首次初始化与恢复有独立验收。 | [FW-003](#fw-003)、[FW-010](#fw-010)、[FW-013](#fw-013)、[FW-016](#fw-016)、[OPS-004](#ops-004)、[FW-023](#fw-023)、[FW-024](#fw-024)、[ADM-001](#adm-001)、[ADM-002](#adm-002)、[FW-025](#fw-025) |
-| `masterdata` | [注册](../internal/module/masterdata/inbound/http/masterdata_router.go#L38) / [主数据字段级变化与历史查询](../internal/module/masterdata/service/masterdata_query.go#L38) | 一次修改只产生预期审计记录；回滚无记录；搜索、分页和工程范围与实际写入一致。 | [CMS-004](#cms-004) |
-| `overview` | [注册](../internal/module/overview/inbound/http/overview_router.go#L50) / [通过业务读口组装经营总览](../internal/module/overview/inbound/http/overview_router.go#L50) | 同时间、工程和币种范围将总览对账到各业务页，不能复制造成两个统计真源。 | [CMS-003](#cms-003) |
-| `project` | [注册](../internal/module/project/inbound/http/project_router.go#L126) / [工程、站点激活、域名与外观配置](../internal/module/project/service/site_service.go#L413) | 新工程双站点分别建站、设置默认、切主题；请求按域名绑定，不出现跨工程影响。 | [FW-008](#fw-008)、[FW-010](#fw-010)、[PUB-001](#pub-001)、[PUB-003](#pub-003)、[CMS-001](#cms-001)、[CMS-004](#cms-004)、[CMS-008](#cms-008)、[CMS-009](#cms-009) |
-| `sysconfig` | [注册](../internal/module/sysconfig/inbound/http/sysconfig_router.go#L49) / [系统配置、字典和动态读取](../internal/module/sysconfig/service/sysconfig.go#L69) | 配置修改后的生效范围一致，错误输入不污染运行快照；启动配置与运营配置区别明确。 | [CMS-009](#cms-009) |
+| `admin` | [注册](../internal/module/admin/http/admin_router.go) / [账号、角色、权限目录与后台路由](../internal/module/admin/http/admin_router.go#L60) | 新管理操作经后台真实登录：授权可用，未授权拒绝，菜单与按钮同事实；首次初始化与恢复有独立验收。 | [FW-003](#fw-003)、[FW-010](#fw-010)、[FW-013](#fw-013)、[FW-016](#fw-016)、[OPS-004](#ops-004)、[FW-023](#fw-023)、[FW-024](#fw-024)、[ADM-001](#adm-001)、[ADM-002](#adm-002)、[FW-025](#fw-025) |
+| `masterdata` | [注册](../internal/module/masterdata/http/masterdata_router.go#L38) / [主数据字段级变化与历史查询](../internal/module/masterdata/service/masterdata_query.go#L38) | 一次修改只产生预期审计记录；回滚无记录；搜索、分页和工程范围与实际写入一致。 | [CMS-004](#cms-004) |
+| `overview` | [注册](../internal/module/overview/http/overview_router.go#L50) / [通过业务读口组装经营总览](../internal/module/overview/http/overview_router.go#L50) | 同时间、工程和币种范围将总览对账到各业务页，不能复制造成两个统计真源。 | [CMS-003](#cms-003) |
+| `project` | [注册](../internal/module/project/http/project_router.go#L126) / [工程、站点激活、域名与外观配置](../internal/module/project/service/site_service.go#L413) | 新工程双站点分别建站、设置默认、切主题；请求按域名绑定，不出现跨工程影响。 | [FW-008](#fw-008)、[FW-010](#fw-010)、[PUB-001](#pub-001)、[PUB-003](#pub-003)、[CMS-001](#cms-001)、[CMS-004](#cms-004)、[CMS-008](#cms-008)、[CMS-009](#cms-009) |
+| `sysconfig` | [注册](../internal/module/sysconfig/http/sysconfig_router.go#L49) / [系统配置、字典和动态读取](../internal/module/sysconfig/service/sysconfig.go#L69) | 配置修改后的生效范围一致，错误输入不污染运行快照；启动配置与运营配置区别明确。 | [CMS-009](#cms-009) |
 
 ### 内容、本地化与媒体
 
 | 模块 | 源码入口与已核对链路 | 二开验收 | 关联项 |
 | --- | --- | --- | --- |
-| `comment` | [注册](../internal/module/comment/inbound/http/comment_router.go#L82) / [评论审核与访客已通过内容](../internal/module/comment/service/comment.go#L22) | 提交、审核、隐藏、回复与工程边界同时验证。未审核内容不进入访客列表。 | [CMS-001](#cms-001) |
-| `content` | [注册](../internal/module/content/inbound/http/content_router.go#L151) / [文章、选项投影及公开搜索来源](../internal/module/content/service/content_article_option.go#L28) | 发布/撤回同步到公开搜索和文章选择；草稿不进入访客结果；公开数据按站点生效。 | [CMS-001](#cms-001)、[CMS-002](#cms-002)、[CMS-007](#cms-007) |
-| `i18n` | [注册](../internal/module/i18n/inbound/http/i18n_router.go#L24) / [词条维护、种子同步与恢复默认](../internal/module/i18n/inbound/http/i18n_router.go#L31) | 两语言默认种子、运营覆盖、停用与恢复默认逐一验证，重复装载不污染已有翻译。 | [FW-001](#fw-001) |
-| `l10n` | [注册](../internal/module/l10n/inbound/http/l10n_router.go#L49) / [实体翻译槽、语言路径、AI 草稿及发布映射](../internal/module/l10n/service/slug.go#L68) | 主语言改动后草稿、已审译文及旧 URL 各按约定处理，重复任务不覆盖手工译文。 | [CMS-002](#cms-002)、[PUB-005](#pub-005)、[CMS-005](#cms-005)、[CMS-008](#cms-008) |
-| `media` | [注册](../internal/module/media/inbound/http/media_router.go#L49) / [上传、引用、变体及定时清理](../internal/module/media/inbound/http/media_router.go#L74) | 图片上传和变体可读；异步失败可恢复；仍被页面引用的文件不被清理。 | [FW-011](#fw-011)、[FW-014](#fw-014)、[CMS-006](#cms-006)、[FW-027](#fw-027)、[FW-029](#fw-029) |
-| `navigation` | [注册](../internal/module/navigation/inbound/http/navigation_router.go#L89) / [菜单结构、内容来源、工作台及发布失效](../internal/module/navigation/service/navigation.go#L105) | 改导航后正确失效；多语言站点菜单各自可读；无效引用不留死链。 | 通用闸门 |
+| `comment` | [注册](../internal/module/comment/http/comment_router.go#L82) / [评论审核与访客已通过内容](../internal/module/comment/service/comment.go#L22) | 提交、审核、隐藏、回复与工程边界同时验证。未审核内容不进入访客列表。 | [CMS-001](#cms-001) |
+| `content` | [注册](../internal/module/content/http/content_router.go#L151) / [文章、选项投影及公开搜索来源](../internal/module/content/service/content_article_option.go#L28) | 发布/撤回同步到公开搜索和文章选择；草稿不进入访客结果；公开数据按站点生效。 | [CMS-001](#cms-001)、[CMS-002](#cms-002)、[CMS-007](#cms-007) |
+| `i18n` | [注册](../internal/module/i18n/http/i18n_router.go#L24) / [词条维护、种子同步与恢复默认](../internal/module/i18n/http/i18n_router.go#L31) | 两语言默认种子、运营覆盖、停用与恢复默认逐一验证，重复装载不污染已有翻译。 | [FW-001](#fw-001) |
+| `l10n` | [注册](../internal/module/l10n/http/l10n_router.go#L49) / [实体翻译槽、语言路径、AI 草稿及发布映射](../internal/module/l10n/service/slug.go#L68) | 主语言改动后草稿、已审译文及旧 URL 各按约定处理，重复任务不覆盖手工译文。 | [CMS-002](#cms-002)、[PUB-005](#pub-005)、[CMS-005](#cms-005)、[CMS-008](#cms-008) |
+| `media` | [注册](../internal/module/media/http/media_router.go#L49) / [上传、引用、变体及定时清理](../internal/module/media/http/media_router.go#L74) | 图片上传和变体可读；异步失败可恢复；仍被页面引用的文件不被清理。 | [FW-011](#fw-011)、[FW-014](#fw-014)、[CMS-006](#cms-006)、[FW-027](#fw-027)、[FW-029](#fw-029) |
+| `navigation` | [注册](../internal/module/navigation/http/navigation_router.go#L89) / [菜单结构、内容来源、工作台及发布失效](../internal/module/navigation/service/navigation.go#L105) | 改导航后正确失效；多语言站点菜单各自可读；无效引用不留死链。 | 通用闸门 |
 
 ### 编辑器与发布引擎
 
 | 模块 | 源码入口与已核对链路 | 二开验收 | 关联项 |
 | --- | --- | --- | --- |
-| `artifact` | [注册](../internal/module/artifact/inbound/http/artifact_router.go#L27) / [内容产物记录、详情、外部引用与回收](../internal/module/artifact/service/artifact_record.go#L136) | 同一编译稳定复用；历史和活跃引用保留，无引用先预演再回收。 | [FW-011](#fw-011)、[FW-012](#fw-012)、[FW-017](#fw-017)、[FW-018](#fw-018)、[PUB-002](#pub-002) |
-| `block` | [注册](../internal/module/block/inbound/http/block_router.go#L113) / [复用块的修订、引用保护与依赖失效](../internal/module/block/service/block.go#L130) | 修改全局块后依赖标旧；仍有引用的块拒删；页面不意外改写其他工程。 | 通用闸门 |
-| `blueprint` | [注册](../internal/module/blueprint/inbound/http/blueprint_router.go#L26) / [初始文档克隆与蓝图可见性](../internal/module/blueprint/service/blueprint_service.go#L249) | 公开、私有和跨工程分别验证；新页节点独立，蓝图更新不传播到已初始化的页面。 | [PUB-003](#pub-003) |
-| `build` | [注册](../internal/module/build/inbound/http/build_router.go#L82) / [任务领取、执行器分流、重试与租约](../internal/module/build/service/build_worker.go#L17) | 在 worker 中断、超时和重启后租约正常回收；发布任务不重复激活。 | [FW-014](#fw-014)、[FW-017](#fw-017)、[OPS-002](#ops-002) |
-| `contenttemplate` | [注册](../internal/module/contenttemplate/inbound/http/contenttemplate_router.go#L155) / [模板、站点绑定、影响面和安全删除](../internal/module/contenttemplate/service/contenttemplate_delete.go#L107) | 绑定模板可预览发布；无引用可删，有引用拒绝；结构变更只使关联产物过期。 | [PUB-001](#pub-001)、[FW-029](#fw-029) |
-| `correction` | [注册](../internal/module/correction/inbound/http/correction_router.go#L36) / [冻结单据可更正字段和留痕](../internal/module/correction/service/correction_service.go#L34) | 仅允许声明过的字段；原值、修改原因及派生重算处于同一个事务；不影响其他工程。 | 通用闸门 |
-| `page` | [注册](../internal/module/page/inbound/http/page_router.go#L244) / [页面草稿、编译、激活、历史和回滚](../internal/module/page/service/page_publish.go#L109) | 预览不改变访客页；发布后字节与预期产物一致；回滚恢复原 URL 和产物。 | [PUB-001](#pub-001)、[PUB-002](#pub-002)、[PUB-003](#pub-003)、[PUB-004](#pub-004)、[CMS-008](#cms-008)、[CMS-009](#cms-009)、[FW-030](#fw-030) |
-| `presentation` | [注册](../internal/module/presentation/inbound/http/presentation_router.go#L119) / [内容实例目标与批量构建、回执及恢复](../internal/module/presentation/service/detail_batch.go#L38) | 同实体两个站点、两语言发布互不覆盖；部分失败可恢复，未切换前旧产物仍可读。 | [PUB-001](#pub-001)、[PUB-002](#pub-002)、[CMS-002](#cms-002)、[PUB-005](#pub-005)、[CMS-009](#cms-009)、[FW-030](#fw-030) |
-| `publication` | [注册](../internal/module/publication/inbound/http/publication_router.go#L27) / [发布回执、URL 激活、站点文件与回执清理](../internal/module/publication/service/publication_receipt.go#L157) | 在事务提交和激活之间注入故障，重启后可收敛；sitemap、访客 URL 与实际状态一致。 | [FW-011](#fw-011)、[FW-012](#fw-012)、[FW-017](#fw-017)、[FW-018](#fw-018)、[PUB-002](#pub-002)、[CMS-002](#cms-002)、[PUB-004](#pub-004)、[PUB-005](#pub-005)、[CMS-006](#cms-006)、[CMS-008](#cms-008) |
-| `workbench` | [注册](../internal/module/workbench/inbound/http/workbench_router.go#L164) / [工作台画布预览、版本约束与检查器](../internal/module/workbench/inbound/http/canvas_bridge_handle.go#L77) | 草稿预览不落库；过期修订 409；实际浏览器能编辑保存并重新打开，同模板和实例入口权限正确。 | [FW-013](#fw-013)、[FW-030](#fw-030) |
+| `artifact` | [注册](../internal/module/artifact/http/artifact_router.go#L27) / [内容产物记录、详情、外部引用与回收](../internal/module/artifact/service/artifact_record.go#L136) | 同一编译稳定复用；历史和活跃引用保留，无引用先预演再回收。 | [FW-011](#fw-011)、[FW-012](#fw-012)、[FW-017](#fw-017)、[FW-018](#fw-018)、[PUB-002](#pub-002) |
+| `block` | [注册](../internal/module/block/http/block_router.go#L113) / [复用块的修订、引用保护与依赖失效](../internal/module/block/service/block.go#L130) | 修改全局块后依赖标旧；仍有引用的块拒删；页面不意外改写其他工程。 | 通用闸门 |
+| `blueprint` | [注册](../internal/module/blueprint/http/blueprint_router.go#L26) / [初始文档克隆与蓝图可见性](../internal/module/blueprint/service/blueprint_service.go#L249) | 公开、私有和跨工程分别验证；新页节点独立，蓝图更新不传播到已初始化的页面。 | [PUB-003](#pub-003) |
+| `build` | [注册](../internal/module/build/http/build_router.go#L82) / [任务领取、执行器分流、重试与租约](../internal/module/build/service/build_worker.go#L17) | 在 worker 中断、超时和重启后租约正常回收；发布任务不重复激活。 | [FW-014](#fw-014)、[FW-017](#fw-017)、[OPS-002](#ops-002) |
+| `contenttemplate` | [注册](../internal/module/contenttemplate/http/contenttemplate_router.go#L155) / [模板、站点绑定、影响面和安全删除](../internal/module/contenttemplate/service/contenttemplate_delete.go#L107) | 绑定模板可预览发布；无引用可删，有引用拒绝；结构变更只使关联产物过期。 | [PUB-001](#pub-001)、[FW-029](#fw-029) |
+| `correction` | [注册](../internal/module/correction/http/correction_router.go#L36) / [冻结单据可更正字段和留痕](../internal/module/correction/service/correction_service.go#L34) | 仅允许声明过的字段；原值、修改原因及派生重算处于同一个事务；不影响其他工程。 | 通用闸门 |
+| `page` | [注册](../internal/module/page/http/page_router.go#L244) / [页面草稿、编译、激活、历史和回滚](../internal/module/page/service/page_publish.go#L109) | 预览不改变访客页；发布后字节与预期产物一致；回滚恢复原 URL 和产物。 | [PUB-001](#pub-001)、[PUB-002](#pub-002)、[PUB-003](#pub-003)、[PUB-004](#pub-004)、[CMS-008](#cms-008)、[CMS-009](#cms-009)、[FW-030](#fw-030) |
+| `presentation` | [注册](../internal/module/presentation/http/presentation_router.go#L119) / [内容实例目标与批量构建、回执及恢复](../internal/module/presentation/service/detail_batch.go#L38) | 同实体两个站点、两语言发布互不覆盖；部分失败可恢复，未切换前旧产物仍可读。 | [PUB-001](#pub-001)、[PUB-002](#pub-002)、[CMS-002](#cms-002)、[PUB-005](#pub-005)、[CMS-009](#cms-009)、[FW-030](#fw-030) |
+| `publication` | [注册](../internal/module/publication/http/publication_router.go#L27) / [发布回执、URL 激活、站点文件与回执清理](../internal/module/publication/service/publication_receipt.go#L157) | 在事务提交和激活之间注入故障，重启后可收敛；sitemap、访客 URL 与实际状态一致。 | [FW-011](#fw-011)、[FW-012](#fw-012)、[FW-017](#fw-017)、[FW-018](#fw-018)、[PUB-002](#pub-002)、[CMS-002](#cms-002)、[PUB-004](#pub-004)、[PUB-005](#pub-005)、[CMS-006](#cms-006)、[CMS-008](#cms-008) |
+| `workbench` | [注册](../internal/module/workbench/http/workbench_router.go#L164) / [工作台画布预览、版本约束与检查器](../internal/module/workbench/http/canvas_bridge_handle.go#L77) | 草稿预览不落库；过期修订 409；实际浏览器能编辑保存并重新打开，同模板和实例入口权限正确。 | [FW-013](#fw-013)、[FW-030](#fw-030) |
 
 ### 商城、交易与供应链
 
 | 模块 | 源码入口与已核对链路 | 二开验收 | 关联项 |
 | --- | --- | --- | --- |
-| `cart` | [注册](../internal/module/cart/inbound/http/cart_router.go#L79) / [加购校验、冻结结算快照、建单与支付动作](../internal/module/cart/service/cart_checkout.go#L17) | 覆盖目录模式、下架、缺货、建单成功后支付失败与零元单；以合约决定是否清空购物车。 | [FW-016](#fw-016)、[BUS-003](#bus-003) |
-| `fx` | [注册](../internal/module/fx/inbound/http/fx_router.go#L45) / [按日期取汇率、冻结引用、同步和审核](../internal/module/fx/service/fx_service.go#L95) | 缺汇率、过期、异常偏离、重试和人工覆盖各有确定语义，采购保有实际采用的历史值。 | [BUS-002](#bus-002) |
-| `inventory` | [注册](../internal/module/inventory/inbound/http/inventory_router.go#L108) / [统一库存事实、流水、预占与出入库](../internal/module/inventory/service/inventory_change.go#L101) | 完成预占、分包发货、取消和退货；库存、预占、可售和冻结成本能够对账。 | [BUS-001](#bus-001)、[BUS-002](#bus-002)、[BUS-003](#bus-003)、[BUS-005](#bus-005) |
-| `membership` | [注册](../internal/module/membership/inbound/http/membership_router.go#L112) / [等级规则、手动锁定与消费重算](../internal/module/membership/service/membership.go#L181) | 日结不会覆盖手工锁定；解锁后重算；退款后的有效消费口径与订单一致。 | [BUS-003](#bus-003) |
-| `order` | [注册](../internal/module/order/inbound/http/order_router.go#L190) / [锁定快照建单、状态机、优惠、履约及账务](../internal/module/order/service/order.go#L47) | 幂等请求、事务回滚、优惠占用、部分发货与退款逐一对账，不直接写其他模块表。 | [BUS-001](#bus-001)、[BUS-002](#bus-002)、[BUS-003](#bus-003)、[BUS-004](#bus-004)、[BUS-005](#bus-005)、[BUS-006](#bus-006) |
-| `payment` | [注册](../internal/module/payment/inbound/http/payment_router.go#L39) / [通道适配、支付发起、回执归并与订单账务](../internal/module/payment/service/transaction.go#L26) | 重复回执只落账一次；金额、币种和订单核对；未知结果有可验的后续状态路径。 | [FW-016](#fw-016)、[BUS-003](#bus-003)、[BUS-004](#bus-004)、[BUS-006](#bus-006) |
-| `product` | [注册](../internal/module/product/inbound/http/product_router.go#L446) / [商品、变体、结算快照与发布源](../internal/module/product/service/product.go#L31) | 从商品字段变更到访客目录、结算快照及失效重建；未发布变体不能进入成交。 | [BUS-007](#bus-007) |
-| `purchase` | [注册](../internal/module/purchase/inbound/http/purchase_router.go#L408) / [采购单、分次收货、账单及原币核销](../internal/module/purchase/service/purchase_receipt.go#L25) | 外币收货、加权成本、到账及退货可对账；重放同收货请求无额外流水。 | [BUS-002](#bus-002)、[CMS-003](#cms-003) |
-| `user` | [注册](../internal/module/user/inbound/http/user_router.go#L260) / [访客账号、会话设备及客户投影](../internal/module/user/service/user_session.go#L81) | 注册、登录、设备撤销与过期可验；客户页及订单只读取正确工程投影。 | 通用闸门 |
+| `cart` | [注册](../internal/module/cart/http/cart_router.go#L79) / [加购校验、冻结结算快照、建单与支付动作](../internal/module/cart/service/cart_checkout.go#L17) | 覆盖目录模式、下架、缺货、建单成功后支付失败与零元单；以合约决定是否清空购物车。 | [FW-016](#fw-016)、[BUS-003](#bus-003) |
+| `fx` | [注册](../internal/module/fx/http/fx_router.go#L45) / [按日期取汇率、冻结引用、同步和审核](../internal/module/fx/service/fx_service.go#L95) | 缺汇率、过期、异常偏离、重试和人工覆盖各有确定语义，采购保有实际采用的历史值。 | [BUS-002](#bus-002) |
+| `inventory` | [注册](../internal/module/inventory/http/inventory_router.go#L108) / [统一库存事实、流水、预占与出入库](../internal/module/inventory/service/inventory_change.go#L101) | 完成预占、分包发货、取消和退货；库存、预占、可售和冻结成本能够对账。 | [BUS-001](#bus-001)、[BUS-002](#bus-002)、[BUS-003](#bus-003)、[BUS-005](#bus-005) |
+| `membership` | [注册](../internal/module/membership/http/membership_router.go#L112) / [等级规则、手动锁定与消费重算](../internal/module/membership/service/membership.go#L181) | 日结不会覆盖手工锁定；解锁后重算；退款后的有效消费口径与订单一致。 | [BUS-003](#bus-003) |
+| `order` | [注册](../internal/module/order/http/order_router.go#L190) / [锁定快照建单、状态机、优惠、履约及账务](../internal/module/order/service/order.go#L47) | 幂等请求、事务回滚、优惠占用、部分发货与退款逐一对账，不直接写其他模块表。 | [BUS-001](#bus-001)、[BUS-002](#bus-002)、[BUS-003](#bus-003)、[BUS-004](#bus-004)、[BUS-005](#bus-005)、[BUS-006](#bus-006) |
+| `payment` | [注册](../internal/module/payment/http/payment_router.go#L39) / [通道适配、支付发起、回执归并与订单账务](../internal/module/payment/service/transaction.go#L26) | 重复回执只落账一次；金额、币种和订单核对；未知结果有可验的后续状态路径。 | [FW-016](#fw-016)、[BUS-003](#bus-003)、[BUS-004](#bus-004)、[BUS-006](#bus-006) |
+| `product` | [注册](../internal/module/product/http/product_router.go#L446) / [商品、变体、结算快照与发布源](../internal/module/product/service/product.go#L31) | 从商品字段变更到访客目录、结算快照及失效重建；未发布变体不能进入成交。 | [BUS-007](#bus-007) |
+| `purchase` | [注册](../internal/module/purchase/http/purchase_router.go) / [采购单、分次收货、账单及原币核销](../internal/module/purchase/service/purchase_receipt.go#L25) | 外币收货、加权成本、到账及退货可对账；重放同收货请求无额外流水。 | [BUS-002](#bus-002)、[CMS-003](#cms-003) |
+| `user` | [注册](../internal/module/user/http/user_router.go) / [访客账号、会话设备及客户投影](../internal/module/user/service/user_session.go#L81) | 注册、登录、设备撤销与过期可验；客户页及订单只读取正确工程投影。 | 通用闸门 |
 
 ### AI、运营与外部集成
 
 | 模块 | 源码入口与已核对链路 | 二开验收 | 关联项 |
 | --- | --- | --- | --- |
-| `ai` | [注册](../internal/module/ai/inbound/http/ai_router.go#L74) / [会话调用和工具审计](../internal/module/ai/service/ai_toolcall_audit.go#L39) | 模拟提供方超时及工具调用失败；返回协议正常结束，审计能关联执行主体且无敏感内容。 | [OPS-001](#ops-001)、[OPS-002](#ops-002)、[OPS-004](#ops-004) |
-| `analytics` | [注册](../internal/module/analytics/inbound/http/analytics_router.go#L53) / [访客采集、站点与路径指标](../internal/module/analytics/service/analytics_collect.go#L23) | 用两个站点与同一时间窗核对采集、聚合和查询；不串站，缺数据与零值区分。 | [OPS-005](#ops-005) |
-| `imbot` | [注册](../internal/module/imbot/inbound/http/imbot_router.go#L73) / [IM 机器人事件、控制命令与绑定](../internal/module/imbot/service/inbound_dispatcher.go#L33) | 用模拟适配器检查绑定、停用、重复事件和无授权命令；只在合法绑定的工程执行。 | [FW-003](#fw-003)、[OPS-004](#ops-004) |
-| `knowledge` | [注册](../internal/module/knowledge/inbound/http/knowledge_router.go#L39) / [工程内文档版本、切片和检索](../internal/module/knowledge/service/knowledge_service.go#L250) | 版本切换后只读当前切片；两个工程隔离；向量依赖不可用时降级按明确契约表现。 | [OPS-001](#ops-001)、[OPS-002](#ops-002) |
-| `livechat` | [注册](../internal/module/livechat/inbound/http/livechat_router.go#L73) / [访客会话归属、消息和人工接管](../internal/module/livechat/service/visitor_service.go#L63) | 两站会话隔离；游客开聊、恢复、转人工与断线重连不串线或重复消息。 | 通用闸门 |
-| `mail` | [注册](../internal/module/mail/inbound/http/mail_router.go#L110) / [活动展开发送、任务进度与发送记录](../internal/module/mail/service/mail_campaign.go#L329) | 模拟服务抖动、续跑和退订；记录、发送次数和报告可核对，不依赖真实外网。 | [FW-014](#fw-014)、[OPS-003](#ops-003)、[OPS-006](#ops-006)、[FW-027](#fw-027)、[FW-029](#fw-029) |
-| `seo` | [注册](../internal/module/seo/inbound/http/seo_router.go#L40) / [站点索引快照、审计和运营报告](../internal/module/seo/service/seo_index.go#L61) | 两站诊断及导入结果不互串；外部数据缺失不伪造为零，历史报告可追踪。 | 通用闸门 |
-| `skill` | [注册](../internal/module/skill/inbound/http/skill_router.go#L36) / [内建技能、工程启停及知识依赖](../internal/module/skill/service/skill_service.go#L101) | 技能停用后不可参与新执行；搜索依赖不可用有清晰结果，工程设置隔离。 | 通用闸门 |
-| `webhook` | [注册](../internal/module/webhook/inbound/http/webhook_router.go#L37) / [端点订阅、持久投递、入队及重放](../internal/module/webhook/service/webhook_delivery.go#L109) | 使用本地模拟端点验证队列不可用、重启、重复以及有限重试行为。 | [FW-014](#fw-014)、[FW-015](#fw-015)、[FW-027](#fw-027) |
+| `ai` | [注册](../internal/module/ai/http/ai_router.go#L74) / [会话调用和工具审计](../internal/module/ai/service/ai_toolcall_audit.go#L39) | 模拟提供方超时及工具调用失败；返回协议正常结束，审计能关联执行主体且无敏感内容。 | [OPS-001](#ops-001)、[OPS-002](#ops-002)、[OPS-004](#ops-004) |
+| `analytics` | [注册](../internal/module/analytics/http/analytics_router.go#L53) / [访客采集、站点与路径指标](../internal/module/analytics/service/analytics_collect.go#L23) | 用两个站点与同一时间窗核对采集、聚合和查询；不串站，缺数据与零值区分。 | [OPS-005](#ops-005) |
+| `imbot` | [注册](../internal/module/imbot/http/imbot_router.go#L73) / [IM 机器人事件、控制命令与绑定](../internal/module/imbot/service/inbound_dispatcher.go#L33) | 用模拟适配器检查绑定、停用、重复事件和无授权命令；只在合法绑定的工程执行。 | [FW-003](#fw-003)、[OPS-004](#ops-004) |
+| `knowledge` | [注册](../internal/module/knowledge/http/knowledge_router.go#L39) / [工程内文档版本、切片和检索](../internal/module/knowledge/service/knowledge_service.go#L250) | 版本切换后只读当前切片；两个工程隔离；向量依赖不可用时降级按明确契约表现。 | [OPS-001](#ops-001)、[OPS-002](#ops-002) |
+| `livechat` | [注册](../internal/module/livechat/http/livechat_router.go#L73) / [访客会话归属、消息和人工接管](../internal/module/livechat/service/visitor_service.go#L63) | 两站会话隔离；游客开聊、恢复、转人工与断线重连不串线或重复消息。 | 通用闸门 |
+| `mail` | [注册](../internal/module/mail/http/mail_router.go#L110) / [活动展开发送、任务进度与发送记录](../internal/module/mail/service/mail_campaign.go#L329) | 模拟服务抖动、续跑和退订；记录、发送次数和报告可核对，不依赖真实外网。 | [FW-014](#fw-014)、[OPS-003](#ops-003)、[OPS-006](#ops-006)、[FW-027](#fw-027)、[FW-029](#fw-029) |
+| `seo` | [注册](../internal/module/seo/http/seo_router.go#L40) / [站点索引快照、审计和运营报告](../internal/module/seo/service/seo_index.go#L61) | 两站诊断及导入结果不互串；外部数据缺失不伪造为零，历史报告可追踪。 | 通用闸门 |
+| `skill` | [注册](../internal/module/skill/http/skill_router.go#L36) / [内建技能、工程启停及知识依赖](../internal/module/skill/service/skill_service.go#L101) | 技能停用后不可参与新执行；搜索依赖不可用有清晰结果，工程设置隔离。 | 通用闸门 |
+| `webhook` | [注册](../internal/module/webhook/http/webhook_router.go#L37) / [端点订阅、持久投递、入队及重放](../internal/module/webhook/service/webhook_delivery.go#L109) | 使用本地模拟端点验证队列不可用、重启、重复以及有限重试行为。 | [FW-014](#fw-014)、[FW-015](#fw-015)、[FW-027](#fw-027) |
 
 ## 问题索引与实施判据
 
@@ -225,13 +225,13 @@ B1、B2 的台账可并行分派，B3 可先建设干净包验证与灾备夹具
 
 #### CMS-001
 
-**P0 · 待运行验证 · 公开搜索和评论应统一到可信站点作用域**。 已核对的两处入口把请求参数交给业务层，不同于以服务端站点上下文为范围真源的守门方式；是否有更上游强制校验需要真实路由确认。 [源码依据](../internal/module/content/inbound/http/content_search_handle.go#L20)。
+**P0 · 待运行验证 · 公开搜索和评论应统一到可信站点作用域**。 已核对的两处入口把请求参数交给业务层，不同于以服务端站点上下文为范围真源的守门方式；是否有更上游强制校验需要真实路由确认。 [源码依据](../internal/module/content/http/content_search_handle.go#L20)。
 
 **处理**：共享可信站点解析契约并在读写入口落实；范围不明确则拒绝，业务层保留自身工程约束。 **验收**：在受控双站测试夹具中确认每个访客端点只返回或修改宿主站点所属对象，异常范围不会创建数据。
 
 #### CMS-008
 
-**P0 · 源码已核 · 保存站点语言可留下半写配置，后台缺已发布语言下线确认步骤**。 处理器先单独持久化语言 URL 方案，再调用语言清单保存；清单失败直接返回且不会执行页面失效。后台表单未提交服务要求的下线确认值。 [源码依据](../internal/module/project/inbound/http/project_settings_handle.go#L619)。
+**P0 · 源码已核 · 保存站点语言可留下半写配置，后台缺已发布语言下线确认步骤**。 处理器先单独持久化语言 URL 方案，再调用语言清单保存；清单失败直接返回且不会执行页面失效。后台表单未提交服务要求的下线确认值。 [源码依据](../internal/module/project/http/project_settings_handle.go)。
 
 **处理**：把语言清单与 URL 方案的校验和元数据写入归为一次业务提交；复用发布撤回的可靠收尾，在后台展示并显式确认影响面。 **验收**：无效语言提交不会修改任何设置；已发布语言先展示影响再确认，下线路由和重建记录可追踪；出错后无半成功假象。
 
@@ -249,7 +249,7 @@ B1、B2 的台账可并行分派，B3 可先建设干净包验证与灾备夹具
 
 #### PUB-002
 
-**P0 · 待运行验证 · 产物清理对外部引用保护的生产接线尚未证实**。 服务在外部引用回查器缺失时视为没有外部引用；生产构造未在当前路线看到显式接入。是否有真实使用的外部引用生产者仍需确认。 [源码依据](../internal/module/artifact/inbound/http/artifact_router.go#L18)。
+**P0 · 待运行验证 · 产物清理对外部引用保护的生产接线尚未证实**。 服务在外部引用回查器缺失时视为没有外部引用；生产构造未在当前路线看到显式接入。是否有真实使用的外部引用生产者仍需确认。 [源码依据](../internal/module/artifact/http/artifact_router.go#L18)。
 
 **处理**：先枚举全部存活引用持有者；接上明确的查找端口，默认只允许预演或拒绝清理，直到可证明引用完整。 **验收**：无法核实外部引用时不实际删除；已激活、历史回滚引用和外部持有对象都保留；无引用回收可复验。
 
@@ -285,7 +285,7 @@ B1、B2 的台账可并行分派，B3 可先建设干净包验证与灾备夹具
 
 #### CMS-003
 
-**P1 · 源码已核 · 采购概览把统计错误或未接入显示为空统计**。 读口忽略 PurchaseOverview 错误并在缺依赖时也返回空结构；无法区分真实零业务与故障。 [源码依据](../internal/module/overview/inbound/http/overview_router.go#L110)。
+**P1 · 源码已核 · 采购概览把统计错误或未接入显示为空统计**。 读口忽略 PurchaseOverview 错误并在缺依赖时也返回空结构；无法区分真实零业务与故障。 [源码依据](../internal/module/overview/http/overview_router.go#L110)。
 
 **处理**：仅未选择工程或正常无数据时显示真空态；有工程但读口故障用统一失败出口；若此页已开启则装配时验证所需读口。 **验收**：验证无工程、真空数据、读口故障、正常数据四种情形；后两类状态不能混淆。
 
@@ -451,7 +451,7 @@ B1、B2 的台账可并行分派，B3 可先建设干净包验证与灾备夹具
 
 #### OPS-002
 
-**P1 · 源码已核 · 知识重建的远程批处理直接占用后台写请求**。 HTTP handler 直接调用 BuildSpace；服务在本请求上下文中批次调用外部 embedding 后覆盖向量，构建不是已接线的可恢复作业。 [源码依据](../internal/module/knowledge/inbound/http/knowledge_handle.go#L123)。
+**P1 · 源码已核 · 知识重建的远程批处理直接占用后台写请求**。 HTTP handler 直接调用 BuildSpace；服务在本请求上下文中批次调用外部 embedding 后覆盖向量，构建不是已接线的可恢复作业。 [源码依据](../internal/module/knowledge/http/knowledge_handle.go#L123)。
 
 **处理**：在模型规模验收支持该需求时复用现有持久任务，保留任务与工程归属、总时间预算、取消、幂等以及最终切换。 **验收**：慢提供方、请求断开、worker 重启及重复请求下，任务可查询且有限时完成或显式失败；不残留无限期 building。
 
@@ -463,7 +463,7 @@ B1、B2 的台账可并行分派，B3 可先建设干净包验证与灾备夹具
 
 #### OPS-004
 
-**P1 · 待运行验证 · 机器人身份绑定须明确操作人和写委托边界**。 控制器向服务传入绑定请求，服务落库时默认启用写委托；当前证据未证明所有允许访问该入口的角色都获准代理目标账号。 [源码依据](../internal/module/imbot/inbound/http/imbot_handle.go#L114)。
+**P1 · 待运行验证 · 机器人身份绑定须明确操作人和写委托边界**。 控制器向服务传入绑定请求，服务落库时默认启用写委托；当前证据未证明所有允许访问该入口的角色都获准代理目标账号。 [源码依据](../internal/module/imbot/http/imbot_handle.go)。
 
 **处理**：先确认实际授权表和产品规则；在服务层显式接收可信操作者，按自助绑定、委派绑定、写委托分开授权并留痕。 **验收**：使用既有角色夹具验证自助、受托和无权限角色；角色变化和解除绑定及时停止委托。
 

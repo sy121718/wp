@@ -4,8 +4,8 @@
 
 ## 沿请求查代码
 
-1. 从[应用装配](../routers/assembly.go)定位[基础服务](../routers/install_foundation.go)、[内容](../routers/install_content.go)、[交易](../routers/install_commerce.go)或[分析](../routers/install_insight.go)。跨域端口查[依赖接线](../routers/install_wiring.go)，任务启停查[后台任务](../routers/background_tasks.go)。
-2. 模块内从 `inbound/http/<模块名>_router.go` 查路由、守卫和处理器。开放 API 从 `p.OpenAPI` 的挂载点追到处理器，例如[页面路由](page/inbound/http/page_router.go)与[开放接口](page/inbound/http/page_openapi_handle.go)。沿 `dto/` 查请求校验与返回结构，沿 `enums/` 查状态和业务错误。后台循环入口在 `inbound/tasks/`。
+1. 新增模块在[主路由](../routers/modules.go)的 `moduleRoutes()` 登记一次，详见[接入示例](../../docs/guide/modules.md)。已有模块新增端点只改模块内的路由与相应实现。要追踪共享实例，从[应用装配](../routers/assembly.go)定位[基础服务](../routers/install_foundation.go)、[内容](../routers/install_content.go)、[交易](../routers/install_commerce.go)或[分析](../routers/install_insight.go)。跨域端口查[依赖接线](../routers/install_wiring.go)，任务收集查[模块注册](../routers/module_registration.go)，启停查[后台任务](../routers/background_tasks.go)。
+2. 模块内从 `http/<模块名>_router.go` 查路由、守卫和处理器。开放 API 从 `p.OpenAPI` 的挂载点追到处理器，例如[页面路由](page/http/page_router.go)与[开放接口](page/http/page_openapi_handle.go)。沿 `dto/` 查请求校验与返回结构，沿 `enums/` 查状态和业务错误。独立后台循环放在与 `http/` 同级的 `tasks/`，从模块的 `Tasks()` 查挂载。
 3. 从 `service/` 查规则、事务和结果计算，从 `model/` 查表读写、聚合与锁。跨模块调用从 `contract/` 的接口与数据类型回查实现和接线，外部适配查 `outbound/`。
 4. 页面与片段见[应用模板](../templates/CLAUDE.md)，接口链路、渲染和架构门禁见[测试目录](../../public/test/CLAUDE.md)。
 
@@ -13,9 +13,9 @@
 
 ## 表隔离约定
 
-查模块自有表先看 `inbound/http/manifest.go` 中的 `Manifest().Tables`，共享表需另查 [SQL 结构](../../public/schema/)。[个人工作台](../routers/aiworkspace/manifest.go)组合 ai、knowledge、skill 的 `PersonalManifest()`，只选取完整清单中不依赖工程或站点的表。
+查模块自有表先看 `http/` 包中 `Manifest().Tables`，例如[库存声明](inventory/http/inventory_router.go)和[页面声明](page/http/manifest.go)，共享表需另查 [SQL 结构](../../public/schema/)。[个人工作台](../routers/aiworkspace/manifest.go)组合 ai、knowledge、skill 的 `PersonalManifest()`，只选取完整清单中不依赖工程或站点的表。
 
-跨域读取走所属模块的契约。例如[概览处理器](overview/inbound/http/overview_router.go)通过库存与采购各自的 `OverviewStatsReader` 获取统计。Service 通过本模块 Model 读写，事务内也不直接用数据库句柄拼查询。检查跨模块引入 model/service 和裸查询时，结合[语法门禁](../../public/test/architecture/service_db_boundary_gate_test.go)与[句柄类型门禁](../../public/test/architecture/service_db_type_boundary_test.go)。
+跨域读取走所属模块的契约。例如[概览处理器](overview/http/overview_router.go)通过库存与采购各自的 `OverviewStatsReader` 获取统计。Service 通过本模块 Model 读写，事务内也不直接用数据库句柄拼查询。检查跨模块引入 model/service 和裸查询时，结合[语法门禁](../../public/test/architecture/service_db_boundary_gate_test.go)与[句柄类型门禁](../../public/test/architecture/service_db_type_boundary_test.go)。
 
 ## 工程、身份与平台
 
@@ -69,6 +69,7 @@
 - [customer](customer/README.md) · 客户管理与分析
 - [membership](membership/README.md) · 会员等级与权益
 - [loyalty](loyalty/README.md) · 积分策略与兑换
+- [giftcard](giftcard/README.md) · 礼品卡发放与使用
 - [affiliate](affiliate/README.md) · 推广与佣金
 - [mail](mail/README.md) · 邮件模板与营销
 

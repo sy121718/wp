@@ -143,8 +143,8 @@
 
 | 待复核实例 | 已知登记及要验证的差异 |
 |---|---|
-| [爬取证据、站点地图、爬取面板](../internal/module/seo/inbound/http/seo_router.go#L115-L124) | 三个不同的 GET 片段复用 `GET /api/analytics/summary`；同一 `/admin/traffic/index/crawl` 的 POST 不能沿用读取授权 |
-| [项目流量绑定](../internal/module/seo/inbound/http/seo_router.go#L108-L109) | 读取依据为 `GET /api/sysconfig/get`，保存另有写权限；允许读不代表允许改 |
+| [爬取证据、站点地图、爬取面板](../internal/module/seo/http/seo_router.go#L115-L124) | 三个不同的 GET 片段复用 `GET /api/analytics/summary`；同一 `/admin/traffic/index/crawl` 的 POST 不能沿用读取授权 |
+| [项目流量绑定](../internal/module/seo/http/seo_router.go#L108-L109) | 读取依据为 `GET /api/sysconfig/get`，保存另有写权限；允许读不代表允许改 |
 | [商品详情各仓库存入口](../internal/templates/admin/product/product_detail.html#L148-L154) | 查看链接是 GET，路由 `admin.inventory.stock` 用 `PageAuthzAs` 指向 `POST /api/inventory/stock/change`。不得凭“查看”二字把方法改成 GET；是否调整业务授权另列裁决 |
 
 **权限评审怎么做**：先按[鉴权与访问面技能](../.agents/skills/auth-and-site-face/SKILL.md)区分数据库授权与代码中的目标定位。角色能否访问由有效策略决定，`sys_resource` 记录资源和导航，路由名称用于定位入口；两者都不是授权结果。核对 [CasbinDecide](../pkg/middleware/casbin.go#L52-L67) 实际取值：未改写时使用命中的路由模式和请求方法，显式改写时分别以改写值为准。动态路径用两个不同记录 ID 验证同一模式，记录归属另验；查询串影响数据范围，不生成新权限。不能把当前宿主页的路由模式误当成目标操作的模式。
@@ -156,16 +156,16 @@
 | 调用链 | 读取与写入必须分别验证 | 只读时的预期 |
 |---|---|---|
 | 项目设置 → [流量绑定表单](../internal/templates/admin/system/components/traffic_bindings.html#L1-L12) | `GET /admin/system/traffic-bindings` → `GET /api/sysconfig/get`；`POST /admin/system/traffic-bindings/save` → `POST /api/sysconfig/system/save` | 展示允许读取的绑定信息，不下发保存表单、提交属性和仅供编辑的控件；核实纯展示是否还需要拉取候选资源 |
-| 索引管理 → [站点地图](../internal/templates/admin/traffic/components/sitemap.html#L1-L22) | 读沿用摘要授权；[同步操作](../internal/module/seo/inbound/http/seo_router.go#L126) 单独判 `POST /admin/traffic/index/sitemap/sync` | 保留有权查看的同步结果，不输出同步表单；现有 `allowed=true` 不能当作授权证据 |
-| 索引管理 → [抓取抽屉入口](../internal/templates/admin/traffic/indexing.html#L43-L46) → [启动表单](../internal/templates/admin/traffic/drawers/index_crawl.html#L4) 与[记录面板](../internal/templates/admin/traffic/components/crawl.html#L3-L8) | 展开表单的 GET、查看批次的 GET、启动与取消的两个 POST 分别对账，见[注册处](../internal/module/seo/inbound/http/seo_router.go#L115-L128) | 可查看记录不意味着能启动或取消。仅用于发起写入的触发器不能只判断打开抽屉的 GET；允许启动也不自动允许取消 |
+| 索引管理 → [站点地图](../internal/templates/admin/traffic/components/sitemap.html#L1-L22) | 读沿用摘要授权；[同步操作](../internal/module/seo/http/seo_router.go#L126) 单独判 `POST /admin/traffic/index/sitemap/sync` | 保留有权查看的同步结果，不输出同步表单；现有 `allowed=true` 不能当作授权证据 |
+| 索引管理 → [抓取抽屉入口](../internal/templates/admin/traffic/indexing.html#L43-L46) → [启动表单](../internal/templates/admin/traffic/drawers/index_crawl.html#L4) 与[记录面板](../internal/templates/admin/traffic/components/crawl.html#L3-L8) | 展开表单的 GET、查看批次的 GET、启动与取消的两个 POST 分别对账，见[注册处](../internal/module/seo/http/seo_router.go#L115-L128) | 可查看记录不意味着能启动或取消。仅用于发起写入的触发器不能只判断打开抽屉的 GET；允许启动也不自动允许取消 |
 
 #### B.2.1 第三轮：按实际操作复核，不按同一行配对
 
-第二轮已移除四处 Widget 调用的手填 `authz`。但 [SEO 路由](../internal/module/seo/inbound/http/seo_router.go#L110-L145)仍在实际挂载之外手填路径登记别名，[别名表](../pkg/middleware/authz_meta.go#L16-L55)由进程共享，同键后写覆盖前写。[现有测试](../internal/routers/view_ports_authz_test.go#L30-L49)另建路由并再次手填映射，不能证明生产挂载与渲染一致。
+第二轮已移除四处 Widget 调用的手填 `authz`。但 [SEO 路由](../internal/module/seo/http/seo_router.go#L110-L145)仍在实际挂载之外手填路径登记别名，[别名表](../pkg/middleware/authz_meta.go#L16-L55)由进程共享，同键后写覆盖前写。[现有测试](../internal/routers/view_ports_authz_test.go#L30-L49)另建路由并再次手填映射，不能证明生产挂载与渲染一致。
 
 - **不继续铺开双登记。** 在现有装配边界让一次声明同时驱动实际中间件和渲染侧目标解析，复用实际挂载的路径、前缀、方法与显式改写。不增加 Router 权限参数或新的权限目录。验证两套路由实例互不污染、冲突不会静默覆盖、动态路径与同路径不同方法各自命中。至少一组用例走模块真实挂载，同时断言页面裁剪与真实入口处理结果。
 - **从按钮追到请求再下结论。** [订单列表](../internal/templates/admin/order/orders.html#L32)同一表达式汇总退款与备注，[商品编辑](../internal/templates/admin/product/product_edit.html#L24)汇总评分新增与删除。同行出现两组目标不能交叉配对成两个冲突。分别追到具体按钮、抽屉、提交和服务端判断；用仅有其中一项的角色验证。汇总决定区域是否可见，不替代每个动作的权限。
-- **重核第二轮对账表。** 169 个按钮码的分类与 7 条同行冲突是筛查线索。后台和 OpenAPI 同码时分开追踪真实消费者；缺菜单码或缺同名策略不等于没有授权。订单履约要对照[打开表单与实际提交](../internal/module/order/inbound/http/order_router.go#L235-L242)的对象和方法，不把未验证的别名写成可直接调用。保留库存现有 `POST /api/inventory/stock/change` 语义。给委托方的裁决清单只列仍存在真实语义分歧的操作、受影响角色和推荐选择，附完整对账表；不能用本节代替评审确认。
+- **重核第二轮对账表。** 169 个按钮码的分类与 7 条同行冲突是筛查线索。后台和 OpenAPI 同码时分开追踪真实消费者；缺菜单码或缺同名策略不等于没有授权。订单履约要对照[打开表单与实际提交](../internal/module/order/http/order_router.go#L235-L242)的对象和方法，不把未验证的别名写成可直接调用。保留库存现有 `POST /api/inventory/stock/change` 语义。给委托方的裁决清单只列仍存在真实语义分歧的操作、受影响角色和推荐选择，附完整对账表；不能用本节代替评审确认。
 
 #### B.3 待补公共契约：切换模板上下文仍能直接写字段
 
@@ -179,7 +179,7 @@
 
 | 样本 | 必做事项 | 核验场景 |
 |---|---|---|
-| [商品详情页模板](../internal/templates/admin/product/product_detail_template.html)、[商品详情](../internal/templates/admin/product/product_detail.html) | 对照 [商品模板出口](../internal/module/product/inbound/http/product_template_handle.go) 与 [商品页面出口](../internal/module/product/inbound/http/product_pages_handle.go)。去掉 Bound 逐字段初始化和两页重复状态逻辑；核实缺失绑定的真实类型。优先复用已有名称事实，确需关联时在原业务数据组装处一次完成，不新增逐行查询；保留文案和徽标在模板。统一站点字段来源及模板选项展示 | 未建实例、草稿、active、published、独立文档、跟随模板、候选为空、默认或绑定模板不在候选中、缺 URL、首次发布、切换、更新 URL 与 301、工程和站点隔离、权限组合 |
+| [商品详情页模板](../internal/templates/admin/product/product_detail_template.html)、[商品详情](../internal/templates/admin/product/product_detail.html) | 对照 [商品模板出口](../internal/module/product/http/product_template_handle.go) 与 [商品页面出口](../internal/module/product/http/product_pages_handle.go)。去掉 Bound 逐字段初始化和两页重复状态逻辑；核实缺失绑定的真实类型。优先复用已有名称事实，确需关联时在原业务数据组装处一次完成，不新增逐行查询；保留文案和徽标在模板。统一站点字段来源及模板选项展示 | 未建实例、草稿、active、published、独立文档、跟随模板、候选为空、默认或绑定模板不在候选中、缺 URL、首次发布、切换、更新 URL 与 301、工程和站点隔离、权限组合 |
 | [客户管理](../internal/templates/admin/user/customers.html)、[页面管理](../internal/templates/admin/page/pages.html) | 清理筛选别名和重复权限判断，保留真正复用的组合条件；空态列数由实际可见列决定 | 批量列和操作列四种组合、无数据、筛选回显、切页、局部刷新和失败保留输入 |
 | [文章管理](../internal/templates/admin/content/articles.html)、[文章详情](../internal/templates/admin/content/article_detail.html) | 对照实际 ArticleListPageResp 与错误出口，减少逐字段赋值。改正 range 误导注释。详情页核实 iframe 与两条预览链接重复反查；同一 URL 可就近命名一次，不改变目标与隔离 | 分类单选/多选、日期、状态、分页、语言切换；刷新只更新指定 iframe，新窗口预览仍有效，保留 sandbox、target、rel |
 | [订单详情](../internal/templates/admin/order/order_detail.html)、[商品调价历史](../internal/templates/admin/product/product_pricing_history.html)、[库存仓库](../internal/templates/admin/inventory/inventory_warehouses.html) | 展开超长条件行，复用真实重复的展示片段，不把显示逻辑移进 Go | 已知及未知状态、空值、零值、价格规则、仓库类型、文案和操作可见性 |
@@ -211,7 +211,7 @@
 
 **首个交付样本**：[支付流水](../internal/templates/admin/payment/transactions.html#L44-L53)和[回调日志](../internal/templates/admin/payment/webhooks.html#L33-L42)。两页都为 `colspan` 的 7 与 6 复制整行、同一个空态调用和同一条取词。第二轮“列数合法”的判断只能说明列数匹配，不能据此关闭整改。**验收时每张表的这一种空态只保留一份行结构、一次文案调用。**
 
-1. 先核实列是否真的可变。[两组列表与详情路由](../internal/module/payment/inbound/http/payment_router.go#L58-L62)各自共用读取判据。追踪全部渲染入口和附加限制；若详情对合法访问者恒可用，去掉多余的 `canViewDetail`、`hasActions` 和表头、行、空态分支，固定 7 列。不得删除详情入口鉴权。若需评审，先保持原条件，只合并重复结构。
+1. 先核实列是否真的可变。[两组列表与详情路由](../internal/module/payment/http/payment_router.go#L58-L62)各自共用读取判据。追踪全部渲染入口和附加限制；若详情对合法访问者恒可用，去掉多余的 `canViewDetail`、`hasActions` 和表头、行、空态分支，固定 7 列。不得删除详情入口鉴权。若需评审，先保持原条件，只合并重复结构。
 2. 使用[公共表格](ui-components.md#131-公共表格)时，把批量选择和行操作的可见性分别交给表格。空态随实际表头跨列。迁移时对照[前端层与入口](../AGENTS.md#前端层与入口)，移除重复的勾选表头、操作表头及手算列数。
 3. 核对条件业务列在表头与各数据行的条件是否一致。对非公共表格，先检查其独立的布局需求，再决定是否迁移。
 4. 推广到所有生产模板：相同按钮、链接、表单、卡片、`include` 或 `yield` 仅有文本、属性、类名或参数差异时提取共同结构。已有对象满足子模板字段时直接传对象，不逐字段重建同形 `map`。结构、操作协议或业务含义不同则保留清晰分支；不换成长三元、万能函数或无意义别名。
@@ -224,7 +224,7 @@
 
 | 必查范围 | 拆分依据 |
 |---|---|
-| [后台首页](../internal/templates/admin/dashboard.html#L334)、[商品概览](../internal/templates/admin/product/product_overview.html)、[订单概览](../internal/templates/admin/order/order_overview.html) | 对照[首页数据组装](../internal/module/workbench/inbound/http/dashboard_handle.go#L430)，核对排行与核心指标是否共享同一次查询。若只是对既有结果排序，拆展示即可，不能宣称减少了数据库查询 |
+| [后台首页](../internal/templates/admin/dashboard.html#L334)、[商品概览](../internal/templates/admin/product/product_overview.html)、[订单概览](../internal/templates/admin/order/order_overview.html) | 对照[首页数据组装](../internal/module/workbench/http/dashboard_handle.go)，核对排行与核心指标是否共享同一次查询。若只是对既有结果排序，拆展示即可，不能宣称减少了数据库查询 |
 | [客户概览](../internal/templates/admin/user/customer_overview.html)、[仓库概览](../internal/templates/admin/overview/warehouse_overview.html#L169)、[AI 概览](../internal/templates/admin/ai/overview.html) | 对照[仓库 SKU 出库排行查询](../internal/module/inventory/service/inventory_overview_stats.go#L35)，查清汇总依赖、筛选条件与真实首屏位置。独立重查询才考虑延迟，避免每张数值卡各发请求 |
 | [商品详情](../internal/templates/admin/product/product_detail.html)、[客户详情](../internal/templates/admin/user/customer_detail.html)、[采购详情](../internal/templates/admin/purchase/purchase_detail.html)及同类重型详情页 | 核对关联记录、非默认页签和跨模块附挂面板；非默认页签首次激活再取数，已有按点击取数的抽屉不重复拆分 |
 
@@ -238,16 +238,16 @@
 - 以固定工程、相同日期范围与粒度、无附加过滤的数据验证两页完结单数、净销售额和周期明细一致；再只改概览筛选，用已知数据核对差异，不把概览条件强加给另一页。两页入口权限仍各自生效，不能为复用而合并授权。
 - 这证明已有跨页展示和业务计算复用，不证明独立区块已自动授权。若评审确认没有独立于宿主页的授权目标，保留同步展示，另选满足独立授权条件的真实区块完成第 7 节双页用例。不得新造一个财务权限或额外 HTTP 往返来通过验收。
 
-**样本二：把已有异步入口做成真正按需。** [索引管理](../internal/templates/admin/traffic/indexing.html#L52-L90)默认激活收录概览，抓取记录在非默认页签。第二轮[浏览器用例](../public/test/viewtest/templates/round2_browser_test.go)用真实页面模板和替代片段记录请求，证明该场景下首载请求数为 0、1、1，不证明实际 SQL 次数。追踪[整页取数](../internal/module/seo/inbound/http/indexing_handle.go#L25-L44)和[片段取数](../internal/module/seo/inbound/http/indexing_handle.go#L148-L176)，把首次加载与加载后的业务轮询分开验收。
+**样本二：把已有异步入口做成真正按需。** [索引管理](../internal/templates/admin/traffic/indexing.html#L36-L59)默认激活收录概览，抓取记录在非默认页签。第二轮[浏览器用例](../public/test/viewtest/templates/round2_browser_test.go)用真实页面模板和替代片段记录请求，证明该场景下首载请求数为 0、1、1，不证明实际 SQL 次数。追踪[整页取数](../internal/module/seo/http/indexing_handle.go#L21-L29)和[片段取数](../internal/module/seo/http/indexing_handle.go#L96-L104)，把首次加载与加载后的业务轮询分开验收。
 
 - 默认页签下抓取面板的专属请求、专属查询和轮询均为零。首次激活用最新工程和所选 `run` 加载一次；重复切回不重新初始化。若某入口按业务要求直接打开抓取页签，以实际激活为首次触发，不能仅凭 URL 有 `run` 就预取。没有读取权限时不留下空页签。
 - 将旧断言改为逐样本校验触发时机，保留[批次切换、目标唯一与轮询测试](../public/test/viewtest/templates/admin_batch1_widget_render_test.go)。任务运行中的后续轮询单独计数，不算首载重复；任务结束、实例移除或授权失效后停止。同步结果和抓取证据仍按各自用途验收，不能把四处调用一起替换为同一个触发器。
 
 **样本三：流量绑定双入口按同一权限取数。** [Google 设置](../internal/templates/admin/system/google.html#L81-L92)和[工程设置](../internal/templates/admin/project/settings.html#L289-L294)已有同步、异步两种消费方式，继续使用，不再造一套。区分此前已有的复用与本次改动。
 
-- [同步取数](../internal/module/seo/service/seo_service.go#L195-L199)固定传 `true`，[异步取数](../internal/module/seo/inbound/http/settings_handle.go#L193-L205)按写权限决定是否需要候选。两条链均须在取数前取得同一有效授权事实；用可计数的替代上游验证只读时编辑候选调用为 0、已保存绑定仍可读，可写时正常取候选，候选失败不丢已保存值。不得访问真实外部账号。同步绑定读取失败不得当作一份可保存的空绑定。
+- [同步取数](../internal/module/seo/service/seo_service.go#L195-L199)固定传 `true`，[异步取数](../internal/module/seo/http/settings_handle.go)按写权限决定是否需要候选。两条链均须在取数前取得同一有效授权事实；用可计数的替代上游验证只读时编辑候选调用为 0、已保存绑定仍可读，可写时正常取候选，候选失败不丢已保存值。不得访问真实外部账号。同步绑定读取失败不得当作一份可保存的空绑定。
 - 同步页先验证直接把 `.Bindings` 传给展示片段，去掉同形字段转抄；验证取词、CSRF、选中值和只读显示。复用同一展示片段时检查表单及标签关联 ID，重复实例不串用。
-- [Google 设置宿主页](../internal/module/seo/inbound/http/seo_router.go#L96)与绑定读取共用同一授权对象。撤回读取若使整页被拒绝，应断言整页拒绝，不得声称验证了第 7.1 节“两页仍可访问”。保留该双入口样本，再选真正可分离的调用点验证；若没有真实场景，提交逐区块证据与阻塞，不拆权限凑数。
+- [Google 设置宿主页](../internal/module/seo/http/seo_router.go#L96)与绑定读取共用同一授权对象。撤回读取若使整页被拒绝，应断言整页拒绝，不得声称验证了第 7.1 节“两页仍可访问”。保留该双入口样本，再选真正可分离的调用点验证；若没有真实场景，提交逐区块证据与阻塞，不拆权限凑数。
 
 #### C.3 复用时允许调控，不复制组件
 
@@ -394,7 +394,7 @@ FAIL    go_wp/internal/templates [build failed]
 | `TestAdminPagesDoNotRepeatHeadingInBody` | 站点页正文重复 h1；唯一主标题归布局 |
 | `TestBackendStaticCSSTokensHaveSupplier`、`TestUICssSkyTokensHaveBackendAlias` | 两项同源：[theme.css](../pkg/view/ui/assets/css/theme.css) 引用了缺供给的 `--sky-c-surface-alt`。复用正确语义令牌或补齐真实供给，核对明暗两套，不加豁免 |
 | `TestAdminShellTemplatesRender` | 登录页缺旧断言所需 action。核实路由、真实提交与降级契约，不凭旧字符串加一个错误入口；若断言过时，用真实登录提交行为替代并说明依据 |
-| `TestReleaseTemplateFieldsForKnownViews` | **复测通过**。原商品详情页模板第 11、132 行缺 Sites；[真实出口](../internal/module/product/inbound/http/product_template_handle.go#L149-L156) 已传 Sites 和 SelectedSiteID，[夹具](../public/test/viewtest/templates/template_field_cases_test.go)已含站点字段和[契约导入](../public/test/viewtest/templates/template_field_cases_test.go)。保留回归；字段测试通过不等于空列表、有站点及实际切换流程已验收 |
+| `TestReleaseTemplateFieldsForKnownViews` | **复测通过**。原商品详情页模板第 11、132 行缺 Sites；[真实出口](../internal/module/product/http/product_template_handle.go#L149-L156) 已传 Sites 和 SelectedSiteID，[夹具](../public/test/viewtest/templates/template_field_cases_test.go)已含站点字段和[契约导入](../public/test/viewtest/templates/template_field_cases_test.go)。保留回归；字段测试通过不等于空列表、有站点及实际切换流程已验收 |
 | `TestNavigationEditPageRendersLanguageBar` | 原错误 `right side of additive expression is invalid value`。对照真实 Controller 提供的 Echo.SiteID 与缺键夹具，覆盖空字符串与已选站点，不为伪造缺键层层判空 |
 | `TestSiteStructureTemplatesRender` | 核对主题与站点当前操作归属、取词和删除确认。旧断言期待“激活/未激活/确定删除主题”；若契约已改变，改为检查新入口和行为，不只删旧断言 |
 | `TestWriteFormsHaveResolvableFailureZone` | 站点创建及域名绑定表单分别有可定位的失败区，验证失败不替换整个站点页、不清空输入、多个表单不串区 |

@@ -245,13 +245,13 @@
       "area": "foundation",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/admin/inbound/http/admin_router.go",
+        "path": "internal/module/admin/http/admin_router.go",
         "line": 330,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
       },
       "key_path": {
-        "path": "internal/module/admin/inbound/http/admin_router.go",
+        "path": "internal/module/admin/http/admin_router.go",
         "line": 60,
         "anchor": "func SetupRoutes",
         "description": "账号、角色、权限目录与后台路由"
@@ -275,7 +275,7 @@
       "area": "operations",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/ai/inbound/http/ai_router.go",
+        "path": "internal/module/ai/http/ai_router.go",
         "line": 74,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -298,7 +298,7 @@
       "area": "operations",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/analytics/inbound/http/analytics_router.go",
+        "path": "internal/module/analytics/http/analytics_router.go",
         "line": 53,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -319,7 +319,7 @@
       "area": "publishing",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/artifact/inbound/http/artifact_router.go",
+        "path": "internal/module/artifact/http/artifact_router.go",
         "line": 27,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -344,7 +344,7 @@
       "area": "publishing",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/block/inbound/http/block_router.go",
+        "path": "internal/module/block/http/block_router.go",
         "line": 113,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -363,7 +363,7 @@
       "area": "publishing",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/blueprint/inbound/http/blueprint_router.go",
+        "path": "internal/module/blueprint/http/blueprint_router.go",
         "line": 26,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -384,7 +384,7 @@
       "area": "publishing",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/build/inbound/http/build_router.go",
+        "path": "internal/module/build/http/build_router.go",
         "line": 82,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -407,7 +407,7 @@
       "area": "commerce",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/cart/inbound/http/cart_router.go",
+        "path": "internal/module/cart/http/cart_router.go",
         "line": 79,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -429,7 +429,7 @@
       "area": "content",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/comment/inbound/http/comment_router.go",
+        "path": "internal/module/comment/http/comment_router.go",
         "line": 82,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -450,7 +450,7 @@
       "area": "content",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/content/inbound/http/content_router.go",
+        "path": "internal/module/content/http/content_router.go",
         "line": 151,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -473,7 +473,7 @@
       "area": "publishing",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/contenttemplate/inbound/http/contenttemplate_router.go",
+        "path": "internal/module/contenttemplate/http/contenttemplate_router.go",
         "line": 155,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -495,7 +495,7 @@
       "area": "publishing",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/correction/inbound/http/correction_router.go",
+        "path": "internal/module/correction/http/correction_router.go",
         "line": 36,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -514,7 +514,7 @@
       "area": "commerce",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/fx/inbound/http/fx_router.go",
+        "path": "internal/module/fx/http/fx_router.go",
         "line": 45,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -535,13 +535,13 @@
       "area": "content",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/i18n/inbound/http/i18n_router.go",
+        "path": "internal/module/i18n/http/i18n_router.go",
         "line": 24,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
       },
       "key_path": {
-        "path": "internal/module/i18n/inbound/http/i18n_router.go",
+        "path": "internal/module/i18n/http/i18n_router.go",
         "line": 31,
         "anchor": "func setupRoutes",
         "description": "词条维护、种子同步与恢复默认"
@@ -556,7 +556,7 @@
       "area": "operations",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/imbot/inbound/http/imbot_router.go",
+        "path": "internal/module/imbot/http/imbot_router.go",
         "line": 73,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -578,7 +578,7 @@
       "area": "commerce",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/inventory/inbound/http/inventory_router.go",
+        "path": "internal/module/inventory/http/inventory_router.go",
         "line": 108,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -602,7 +602,7 @@
       "area": "operations",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/knowledge/inbound/http/knowledge_router.go",
+        "path": "internal/module/knowledge/http/knowledge_router.go",
         "line": 39,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -624,7 +624,7 @@
       "area": "content",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/l10n/inbound/http/l10n_router.go",
+        "path": "internal/module/l10n/http/l10n_router.go",
         "line": 49,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -648,7 +648,7 @@
       "area": "operations",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/livechat/inbound/http/livechat_router.go",
+        "path": "internal/module/livechat/http/livechat_router.go",
         "line": 73,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -667,7 +667,7 @@
       "area": "operations",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/mail/inbound/http/mail_router.go",
+        "path": "internal/module/mail/http/mail_router.go",
         "line": 110,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -692,7 +692,7 @@
       "area": "foundation",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/masterdata/inbound/http/masterdata_router.go",
+        "path": "internal/module/masterdata/http/masterdata_router.go",
         "line": 38,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -713,13 +713,13 @@
       "area": "content",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/media/inbound/http/media_router.go",
+        "path": "internal/module/media/http/media_router.go",
         "line": 49,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
       },
       "key_path": {
-        "path": "internal/module/media/inbound/http/media_router.go",
+        "path": "internal/module/media/http/media_router.go",
         "line": 74,
         "anchor": "func setupMediaRoutes",
         "description": "上传、引用、变体及定时清理"
@@ -738,7 +738,7 @@
       "area": "commerce",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/membership/inbound/http/membership_router.go",
+        "path": "internal/module/membership/http/membership_router.go",
         "line": 112,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -759,7 +759,7 @@
       "area": "content",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/navigation/inbound/http/navigation_router.go",
+        "path": "internal/module/navigation/http/navigation_router.go",
         "line": 89,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -778,7 +778,7 @@
       "area": "commerce",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/order/inbound/http/order_router.go",
+        "path": "internal/module/order/http/order_router.go",
         "line": 190,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -804,13 +804,13 @@
       "area": "foundation",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/overview/inbound/http/overview_router.go",
+        "path": "internal/module/overview/http/overview_router.go",
         "line": 50,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
       },
       "key_path": {
-        "path": "internal/module/overview/inbound/http/overview_router.go",
+        "path": "internal/module/overview/http/overview_router.go",
         "line": 50,
         "anchor": "func (m *OverviewModule) Setup",
         "description": "通过业务读口组装经营总览"
@@ -825,7 +825,7 @@
       "area": "publishing",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/page/inbound/http/page_router.go",
+        "path": "internal/module/page/http/page_router.go",
         "line": 244,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -852,7 +852,7 @@
       "area": "commerce",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/payment/inbound/http/payment_router.go",
+        "path": "internal/module/payment/http/payment_router.go",
         "line": 39,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -876,7 +876,7 @@
       "area": "publishing",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/presentation/inbound/http/presentation_router.go",
+        "path": "internal/module/presentation/http/presentation_router.go",
         "line": 119,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -902,7 +902,7 @@
       "area": "commerce",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/product/inbound/http/product_router.go",
+        "path": "internal/module/product/http/product_router.go",
         "line": 446,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -923,7 +923,7 @@
       "area": "foundation",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/project/inbound/http/project_router.go",
+        "path": "internal/module/project/http/project_router.go",
         "line": 126,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -951,7 +951,7 @@
       "area": "publishing",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/publication/inbound/http/publication_router.go",
+        "path": "internal/module/publication/http/publication_router.go",
         "line": 27,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -981,7 +981,7 @@
       "area": "commerce",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/purchase/inbound/http/purchase_router.go",
+        "path": "internal/module/purchase/http/purchase_router.go",
         "line": 408,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -1003,7 +1003,7 @@
       "area": "operations",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/seo/inbound/http/seo_router.go",
+        "path": "internal/module/seo/http/seo_router.go",
         "line": 40,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -1022,7 +1022,7 @@
       "area": "operations",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/skill/inbound/http/skill_router.go",
+        "path": "internal/module/skill/http/skill_router.go",
         "line": 36,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -1041,7 +1041,7 @@
       "area": "foundation",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/sysconfig/inbound/http/sysconfig_router.go",
+        "path": "internal/module/sysconfig/http/sysconfig_router.go",
         "line": 49,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -1062,7 +1062,7 @@
       "area": "commerce",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/user/inbound/http/user_router.go",
+        "path": "internal/module/user/http/user_router.go",
         "line": 260,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -1081,7 +1081,7 @@
       "area": "operations",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/webhook/inbound/http/webhook_router.go",
+        "path": "internal/module/webhook/http/webhook_router.go",
         "line": 37,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
@@ -1104,13 +1104,13 @@
       "area": "publishing",
       "coverage": "key_path_reviewed",
       "entry": {
-        "path": "internal/module/workbench/inbound/http/workbench_router.go",
+        "path": "internal/module/workbench/http/workbench_router.go",
         "line": 164,
         "anchor": ") Setup(",
         "description": "模块实际注册入口"
       },
       "key_path": {
-        "path": "internal/module/workbench/inbound/http/canvas_bridge_handle.go",
+        "path": "internal/module/workbench/http/canvas_bridge_handle.go",
         "line": 77,
         "anchor": "func (h *Handle) PreviewDraft(",
         "description": "工作台画布预览、版本约束与检查器"
@@ -1576,7 +1576,7 @@
           "observation": "默认管理员记录"
         },
         {
-          "path": "internal/module/admin/inbound/http/auth_handle.go",
+          "path": "internal/module/admin/http/auth_handle.go",
           "line_start": 241,
           "line_end": 267,
           "observation": "开发入口的开启条件"
@@ -2229,7 +2229,7 @@
           "observation": "生产组合根的模板接线"
         },
         {
-          "path": "internal/module/contenttemplate/inbound/http/contenttemplate_router.go",
+          "path": "internal/module/contenttemplate/http/contenttemplate_router.go",
           "line_start": 145,
           "line_end": 153,
           "observation": "模块 Link 转发字段"
@@ -2281,7 +2281,7 @@
       "impact": "存在外部持有者时，清理可能误判为可删；若设计上没有外部持有者，也应把适用范围说清楚。",
       "evidence": [
         {
-          "path": "internal/module/artifact/inbound/http/artifact_router.go",
+          "path": "internal/module/artifact/http/artifact_router.go",
           "line_start": 18,
           "line_end": 28,
           "observation": "生产服务构造"
@@ -2433,7 +2433,7 @@
       "impact": "较慢任务受连接断开和请求超时影响；用户无法依作业 ID 检查中断、恢复或失败。",
       "evidence": [
         {
-          "path": "internal/module/knowledge/inbound/http/knowledge_handle.go",
+          "path": "internal/module/knowledge/http/knowledge_handle.go",
           "line_start": 123,
           "line_end": 135,
           "observation": "同步请求入口"
@@ -2524,7 +2524,7 @@
       "impact": "新增机器人平台或授权角色时，难以确认身份管理与业务写委托仍处于预期边界。",
       "evidence": [
         {
-          "path": "internal/module/imbot/inbound/http/imbot_handle.go",
+          "path": "internal/module/imbot/http/imbot_handle.go",
           "line_start": 114,
           "line_end": 123,
           "observation": "写处理器传递绑定 DTO"
@@ -2571,19 +2571,19 @@
       "impact": "多站部署的二开接口可能错误使用请求范围，站点隔离不能仅依靠业务输入。",
       "evidence": [
         {
-          "path": "internal/module/content/inbound/http/content_search_handle.go",
+          "path": "internal/module/content/http/content_search_handle.go",
           "line_start": 20,
           "line_end": 32,
           "observation": "搜索入口传递输入"
         },
         {
-          "path": "internal/module/comment/inbound/http/comment_public_handle.go",
+          "path": "internal/module/comment/http/comment_public_handle.go",
           "line_start": 42,
           "line_end": 64,
           "observation": "写入请求与访客上下文来源"
         },
         {
-          "path": "internal/module/content/inbound/http/content_router.go",
+          "path": "internal/module/content/http/content_router.go",
           "line_start": 310,
           "line_end": 320,
           "observation": "公开搜索路由组"
@@ -2635,7 +2635,7 @@
           "observation": "批删及失效通知"
         },
         {
-          "path": "internal/module/content/inbound/http/article_handle.go",
+          "path": "internal/module/content/http/article_handle.go",
           "line_start": 380,
           "line_end": 412,
           "observation": "后台调用单删与批删"
@@ -2673,7 +2673,7 @@
       "impact": "经营使用者可能把不可用的报表当作零采购数据。",
       "evidence": [
         {
-          "path": "internal/module/overview/inbound/http/overview_router.go",
+          "path": "internal/module/overview/http/overview_router.go",
           "line_start": 110,
           "line_end": 129,
           "observation": "读取统计并渲染空结果"
@@ -3933,13 +3933,13 @@
       "impact": "操作显示失败但 URL 方案已改变，发布产物可能仍按旧规则；存在已激活路径时后台不能走完对应下线确认。",
       "evidence": [
         {
-          "path": "internal/module/project/inbound/http/project_settings_handle.go",
+          "path": "internal/module/project/http/project_settings_handle.go",
           "line_start": 619,
           "line_end": 675,
           "observation": "建请求、先保存方案再保存清单"
         },
         {
-          "path": "internal/module/project/inbound/http/project_settings_handle.go",
+          "path": "internal/module/project/http/project_settings_handle.go",
           "line_start": 678,
           "line_end": 705,
           "observation": "方案独立提交"

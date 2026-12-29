@@ -91,7 +91,7 @@ interface WbBridgeMessage {
 
 ## 代码落点
 
-- 桥脚本：`internal/module/workbench/inbound/http/scripts/editor_bridge.ts`（由 assetbuild 打包为
+- 桥脚本：`internal/module/workbench/http/scripts/editor_bridge.ts`（由 assetbuild 打包为
   `/static/js/workbench/editor_bridge.js`；注入模板 `internal/templates/fragments/workbench_editor_bridge.html`）。
 - 父页通道：`pkg/builder/editor/src/js/editor/bridge-channel.ts`（token、信封、请求/应答、事件订阅）。
 - 父页所有画布交互：`pkg/builder/editor/src/js/editor/methods/canvas.ts`、`shortcuts.ts`、

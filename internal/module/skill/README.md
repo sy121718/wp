@@ -2,7 +2,7 @@
 
 [技能服务](service/skill_service.go)管理运行入口，[仓库搜索](service/skill_repository_search.go)提供技能发现。内置分析从[分析入口](service/analysis.go)定位[关键词](service/keyword.go)、[页面](service/page.go)和[编辑审核](service/editorial.go)。
 
-[HTTP 路由](inbound/http/skill_router.go) · [模块契约](contract/) · [相关测试](../../../public/test/skill/feature/)
+[HTTP 路由](http/skill_router.go) · [模块契约](contract/) · [相关测试](../../../public/test/skill/feature/)
 
 ## 内置技能
 

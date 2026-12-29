@@ -87,6 +87,16 @@ CREATE TABLE public.sys_i18n_seed_state (
 - 实例启动时只同步摘要匹配的内嵌种子。摘要不匹配 → **停止同步并阻止写服务就绪**，日志给出两侧摘要与切换命令；禁止新旧种子轮流覆盖或清理。
 - 用目标版本的 `go run ./cmd/lang-seed --verify` 只读对账。确认连接的库名及差异后，`go run ./cmd/lang-seed --accept --write` 先接受内嵌摘要，再立即同步默认词条。单独使用 `--accept` 会报错。两步分别执行，同步失败时需核查摘要与数据后再重试。
 
+### 模块目录迁移后的词库核验
+
+模块入口移到 `internal/module/<mod>/http/`、`tasks/` 后，出厂词条的 `remark` 同步更新了来源路径。这次目录迁移本身只改了 26 个分片的 251 条备注（中文 121 条，英文 130 条），没有改 key 或译文。**备注也参与摘要计算**。已有库即使文案与新版完全相同，仍可能因摘要不同而无法启动写服务。
+
+已完成首次分类的库按以下步骤核验，无需为本次路径变更重放建表脚本或再次分类。
+
+1. 从目标版本运行 `go run ./cmd/lang-seed --check` 校验内嵌词库，再运行 `go run ./cmd/lang-digest` 取得完整摘要。在目标库只读查询 `SELECT current_database(), manifest_sha256, classified_at FROM public.sys_i18n_seed_state WHERE id = 1`。核对库名、首次分类时间和两侧摘要。
+2. 用目标版本运行 `go run ./cmd/lang-seed --config "$GOWP_CONFIG" --verify`，其中 `GOWP_CONFIG` 指向已核实的目标配置。命令只读比较词条，**有差异也可能返回成功状态**，需查看输出的类别、数量和样例。若从上一个版本直接升级且只有本次目录变化，预期仅出现 `remark` 差异。其他差异需单独检查，不能仅凭数量接受整套种子。
+3. 若摘要不同，在隔离副本演练，备份并停止旧版本写入。核实目标库和全部差异后，按上文的切换流程执行 `go run ./cmd/lang-seed --config "$GOWP_CONFIG" --accept --write`。该操作会同步整套种子。再次只读查询水位、运行 `--verify`，对照备份核对运营译文、额外语言和自建词条。
+
 ## 4. 升级清单：空库 vs 已有库
 
 ### 4.1 空库
@@ -280,11 +290,11 @@ go run ./cmd/l10n-audit -dsn ... -project <uuid> -json
 
 | 依赖点 | 依赖内容 | 删除前提 |
 |---|---|---|
-| `internal/module/page/inbound/http/page_translations_handle.go`、`page/service/page_lang.go`、`page/service/page_service.go` | 页面译文页 + `i18n:content` 整站 revision 依赖 | 第 5 步译中台上线 |
+| `internal/module/page/http/page_translations_handle.go`、`page/service/page_lang.go`、`page/service/page_service.go` | 页面译文页 + `i18n:content` 整站 revision 依赖 | 第 5 步译中台上线 |
 | `internal/module/product/service/product_translations_page.go`、`product/service/product_service.go`、`admin/product/product_translations.html` | 商品译文页 | 同上 |
-| `internal/module/content/inbound/http/article_translations_handle.go` | 文章译文页 | 同上 |
-| `internal/module/navigation/service/navigation_translation_write.go`、`navigation/inbound/http/navigation_page_handle.go`、`internal/builder/publish/navigation_adapter.go` | 导航译文写入口 | 同上 |
-| `internal/module/presentation/service/presentation_render.go`、`presentation_service.go`、`workbench/inbound/http/workbench_router.go` | 渲染期内容译文 overlay + 路由注册 | 同上 |
+| `internal/module/content/http/article_translations_handle.go` | 文章译文页 | 同上 |
+| `internal/module/navigation/service/navigation_translation_write.go`、`navigation/http/navigation_page_handle.go`、`internal/builder/publish/navigation_adapter.go` | 导航译文写入口 | 同上 |
+| `internal/module/presentation/service/presentation_render.go`、`presentation_service.go`、`workbench/http/workbench_router.go` | 渲染期内容译文 overlay + 路由注册 | 同上 |
 | `pkg/database/retention/catalog.go:113` | 保留期目录登记「i18n 孤儿清理命令」 | `cmd/i18n-orphan` 删除时同步删该条 |
 
 - 迁移工具本身对 `sys_translation` 的读取（`cmd/l10n-migrate`）与巡检的 `legacy` 统计（`cmd/l10n-audit`）**不属遗留**：前者是一次性转换的唯一输入，后者是旧表存续期间的只读观测。旧表 drop 后同步移除这两处读取，不保留空转分支。
@@ -453,7 +463,7 @@ go test ./public/test/architecture/ -count=1
 - 基础层只声明端口：`pkg/l10n.SlotTranslator`（`TranslateSlot(ctx, TranslateInput) (TranslateOutput, error)`），`TranslateInput` 携带 `EntityType`、`FieldKind`、`MaxBytes`、`MaxRunes`、主语言 `SourceText`，stale 时另带 `PreviousSourceText` 与 `PreviousText` 供增量改写。
 - 业务侧实现：`internal/module/ai/outbound/l10ntranslator`（消费 ai 模块的 `ListProviders`/`Chat`，按字段类型分别约束 html/slug/url，提示词保留占位符与长度上限）。
 - 组合根：`internal/routers/install_insight.go` 在 ai 模块构造后 `w.l10n.SetTranslator(l10ntranslator.New(w.ai.Service))`；l10n 不 import ai（不变量 9）。
-- 后台任务：`internal/module/l10n/inbound/tasks` 注册 `l10n.ai-translate`，由组合根统一启停；3 秒 tick 或入队唤醒。
+- 后台任务：`internal/module/l10n/tasks` 注册 `l10n.ai-translate`，由组合根统一启停；3 秒 tick 或入队唤醒。
 - 事件来源：page / product / content / navigation 四个 service 各持 `l10ncontract.PreTranslateEnqueuer`，在保存与发布成功后调用 `EnqueueAuto`（异步、受工程开关约束、30 秒超时、不阻塞请求）。
 
 ### 13.3 写入与并发防覆盖

@@ -23,4 +23,4 @@
 ## 执行
 - 默认按包和 `-run` 选本次相关用例。真实 PG feature 每模块收尾整包一次。并发敏感功能加 `-race`。真实浏览器验收见[浏览器技能](../../.agents/skills/browser-e2e/SKILL.md)。
 - 检查 PG、Redis 与浏览器前置条件。记录跳过原因，必需依赖缺失时不能把跳过算作通过。
-- **模板 `route()` 的测试端口由 `public/test/support` 的 `init` 统一装配**（源码路径推出仓库根，解析全仓 `internal/module/*/inbound/http/*_router.go` 的命名路由），导入该包的页面测试不必逐包 `TestMain`。若端口安装失败，链接可能降级为 `#`，应断言实际目标。组合根装配（`routers.StartAssembly`）会把进程级端口改成装配出的 router（debug 下还是严格模式），`support.SetupTestBootstrap` 收尾恢复原端口，避免同包后续测试按残缺路由表求值。断言页面链接时按「渲染出的 HTML」或「模板源的 `route("名", ...)` 调用」写，不写手抄路径。
+- **模板 `route()` 的测试端口由 `public/test/support` 的 `init` 统一装配**（源码路径推出仓库根，解析全仓 `internal/module/*/http/*_router.go` 的命名路由），导入该包的页面测试不必逐包 `TestMain`。若端口安装失败，链接可能降级为 `#`，应断言实际目标。组合根装配（`routers.StartAssembly`）会把进程级端口改成装配出的 router（debug 下还是严格模式），`support.SetupTestBootstrap` 收尾恢复原端口，避免同包后续测试按残缺路由表求值。断言页面链接时按「渲染出的 HTML」或「模板源的 `route("名", ...)` 调用」写，不写手抄路径。

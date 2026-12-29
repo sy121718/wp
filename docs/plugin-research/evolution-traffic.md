@@ -45,7 +45,7 @@
 | `media/model`、`media_optimization_jobs.sql` / `media_optimization_items.sql` | Model / 结构 | job 与逐文件结果、控制版本、领取 token/租约、源版本、固定列写原语与原子统计 |
 | `media/service` | Service | 启动同事务冻结输入，暂停/恢复/取消状态迁移，领取/处理/提交前重验及实际字节口径 |
 | 现有 media variant 引擎 | Service | 复用尺寸/编码器和内容指纹对象；原图只读，旧附件 generation 的结果不能发布到新版本 |
-| `media/inbound/tasks` 与既有 lifecycle | 生命周期接线 | 有界媒体业务批次执行，重启接续持久记录；不改当前 queue provider/worker 配置，不新造通用队列 |
+| `media/tasks` 与既有 lifecycle | 生命周期接线 | 有界媒体业务批次执行，重启接续持久记录；不改当前 queue provider/worker 配置，不新造通用队列 |
 | 主 Handle、现有媒体库入口、优化页/进度片段 | Controller / View | 普通表单和原生链接；权限、状态、逐文件失败、暂停/恢复/取消与进度；终态停止轮询 |
 | media contract / dto | 契约 / 基础校验 | 稳定 job/attachment 身份、选择、操作版本与业务事实；不返回已取词界面句 |
 | 定向真实 PG / 文件夹具 / Jet | 验证 | 重放、并发领取、暂停/取消/换图期间迟到提交、恢复与字节等式 |

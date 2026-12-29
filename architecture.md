@@ -25,6 +25,12 @@ cmd/                    进程入口
 访客业务请求 → 站点归属上下文 → 已注册的模块端点
 ```
 
+## 模块入口与生命周期
+
+[主路由](internal/routers/modules.go)用 `moduleRoutes()` 确定模块清单和挂载顺序。普通后台模块的 `admin` 登记接收平台句柄和工程列表读口。依赖更多服务时，用 `module` 的构造函数逐项传递窄契约。需要共享的服务在[启动阶段](internal/routers/routes.go)由组合根先构造并接线，注册时用 `mounted` 复用同一个实例。详见[模块接入指南](docs/guide/modules.md)。
+
+模块的 `http/` 放路由和控制器，`tasks/` 与它同级，按需创建。开放 API 先建好鉴权网关，再由各模块 `Setup` 挂路由，最后汇总接口发现信息。任务由组合根收集，启动和停止由[后台任务管理](internal/routers/background_tasks.go)负责。
+
 ## 核心概念
 
 | 对象 | 作用 |

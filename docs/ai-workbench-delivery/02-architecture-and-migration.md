@@ -65,7 +65,7 @@ flowchart TB
 | Schema / Lang | `public/schema/tables/{ai_task*,ai_pending_action,knowledge_documents,sys_resource,sys_casbin_rule}.sql`、`public/lang/{zh-CN,en-US}/{ai,workbench,seo,skill,knowledge}.json` | 表结构唯一来源、权限目录与策略、双语短词条 |
 | Model | `internal/module/ai/model/`、`internal/module/knowledge/model/` | 本模块表 CRUD、原子抢占、单调序号分配、租约代次校验、站点隔离查询 |
 | Service | `internal/module/ai/service/`、`media/service/`、`project/service/`、`page/service/`、`workbench/service/`、`skill/service/`、`knowledge/service/`、`seo/service/`、`sysconfig/service/`、`admin/service/` | 业务规则、写前拦截、dryRun 无副作用校验、事务边界、任务状态机、预算、独立审核、SEO 规则检查 |
-| Controller / HTTP | 各模块 `inbound/http/` | 绑定校验、转交服务、协议出口（Page/Fragment/JSON/SSE） |
+| Controller / HTTP | 各模块 `http/` | 绑定校验、转交服务、协议出口（Page/Fragment/JSON/SSE） |
 | View / TS | `internal/templates/admin/dashboard.html`、`internal/templates/admin/ai/`、`internal/templates/workbench/`、`pkg/view/ui/src/js/ui/`、`pkg/builder/editor/src/js/editor/` | 双标签 UI、全局抽屉、画布助手、受控 DOM 卡片渲染、SEO 面板、撤销与自动保存对接 |
 | 装配 | `internal/routers/` | 显式注入 `router.APIEntries()` 到 AI 写前拦截器、挂载任务恢复后台循环 |
 

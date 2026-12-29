@@ -45,6 +45,6 @@ bash scripts/check-components-generated.sh
 [浏览器环境与契约检查](frontend-typescript.md)配置好后，下面的真实工作台用例覆盖图集和富文本。仅测试注册的提示组件由上面的 Go 用例验证。
 
 ```bash
-GOWP_EDITOR_BROWSER=1 go test ./internal/module/workbench/inbound/http \
+GOWP_EDITOR_BROWSER=1 go test ./internal/module/workbench/http \
   -run '^TestEditor(Media|Text)PolishBrowser$' -count=1 -v
 ```

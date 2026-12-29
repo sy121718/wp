@@ -28,15 +28,15 @@
 
 ## 库存原因的读取与写入
 
-[库存路由](../../internal/module/inventory/inbound/http/inventory_router.go)把读取抽屉、提交表单和数据查询分开。抽屉和提交共用写权限，查询使用读权限，见[鉴权指南](auth-and-site-face.md)。
+[库存路由](../../internal/module/inventory/http/inventory_router.go)把读取抽屉、提交表单和数据查询分开。抽屉和提交共用写权限，查询使用读权限，见[鉴权指南](auth-and-site-face.md)。
 
 | 请求 | 输入与处理器 | 成功出口 |
 |---|---|---|
-| GET `/admin/inventory/reasons/new` | [InventoryReasonNewPage](../../internal/module/inventory/inbound/http/inventory_reason_handle.go) 读取表单初值 | [抽屉 HTML](../../internal/templates/admin/inventory/drawers/inventory_reason_new.html) |
+| GET `/admin/inventory/reasons/new` | [InventoryReasonNewPage](../../internal/module/inventory/http/inventory_reason_handle.go) 读取表单初值 | [抽屉 HTML](../../internal/templates/admin/inventory/drawers/inventory_reason_new.html) |
 | POST `/admin/inventory/reason/create` | 同文件 InventoryReasonCreate 绑定 `Form[ReasonFormReq]`，用 CreateReq 转交服务 | 返回 error，路由自动选择 Action |
-| GET `/api/inventory/reason/list` | [ListReasons](../../internal/module/inventory/inbound/http/inventory_handle.go) 绑定 `Query[ListReasonReq]` | 按筛选条件返回 JSON 数据 |
+| GET `/api/inventory/reason/list` | [ListReasons](../../internal/module/inventory/http/inventory_handle.go) 绑定 `Query[ListReasonReq]` | 按筛选条件返回 JSON 数据 |
 
-需要公共 HTML 成功提示时另有 `.SuccessFragment()`，见[订单路由](../../internal/module/order/inbound/http/order_router.go)的备注操作。它只接收返回 error 的处理器，不能把普通 `.Fragment()` 当成同一个入口。
+需要公共 HTML 成功提示时另有 `.SuccessFragment()`，见[订单路由](../../internal/module/order/http/order_router.go)的备注操作。它只接收返回 error 的处理器，不能把普通 `.Fragment()` 当成同一个入口。
 
 ## 只需要操作消息
 

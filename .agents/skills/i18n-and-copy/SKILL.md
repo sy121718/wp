@@ -23,4 +23,6 @@ description: 修改或审查 go_wp 的界面取词、双语词库、业务错误
 
 遵循[升级与恢复步骤](../../../docs/i18n-l10n-upgrade.md)。非空旧库无分类水位时须先做首次分类，空库由[同步事务](../../../pkg/i18n/sync.go)初始化水位。[首次初始化](../../../pkg/i18n/i18n.go)启用默认同步时，先执行 `SyncDefaults`，成功后才装载缓存。种子取自内嵌 JSON，结构 SQL 不写词条。部署记录接受的 manifest 摘要，实例摘要不符停止同步并阻止写服务就绪。同步、首次分类与运营写入共用 `pg_advisory_xact_lock(hashtextextended('sys_i18n:sync', 0))`。
 
+目录迁移要同步检查 `remark` 来源路径。即使只改备注也会改变出厂词库摘要，按[存量库核验步骤](../../../docs/i18n-l10n-upgrade.md#模块目录迁移后的词库核验)检查。区分 `lang-digest` 的内嵌摘要、库内水位和 `lang-seed --verify` 的行差异，不能只看退出码。
+
 验证改名冲突整批回滚、重复同步不复活退役 key。`customized` 仅保护运营修改的 `item_value`，`scope/http_code/category/remark` 随种子同步。退出种子只清理 `seeded && !customized` 的受管行，已定制的受管行改为 `seeded=false`，保留自定义译文、额外语言与运营自建 key。恢复默认直接回读内嵌出厂值。

@@ -15,7 +15,7 @@ description: 新增或拆分 go_wp 业务域、设计模块契约、调整装配
 
 ## 从调用方向逐层检查
 
-- `inbound/http` 共用主 Handle，按[响应与绑定](../binding-and-write-actions/SKILL.md)转交。允许独立调用多个 service，不循环查数、不拼 map、字符串、URL 或加工显示。禁止按页面和 JSON 拆 Handle、直接引入 model、数据库接口或驱动、`pkg/database`、`pkg/rls`、`pkg/casbin`，不造 `run*Write`、`bind*Form`、`toAnySlice` 等转发层。
+- `http` 共用主 Handle，按[响应与绑定](../binding-and-write-actions/SKILL.md)转交。允许独立调用多个 service，不循环查数、不拼 map、字符串、URL 或加工显示。禁止按页面和 JSON 拆 Handle、直接引入 model、数据库接口或驱动、`pkg/database`、`pkg/rls`、`pkg/casbin`，不造 `run*Write`、`bind*Form`、`toAnySlice` 等转发层。
 - dto 承载请求基础校验和 JSON 响应，不适配表单编码、不生成界面属性或文案、不注入语言、不引用 service/model。enums 声明枚举与[业务错误](../i18n-and-copy/SKILL.md)。同含义、来源、可见范围与生命周期可复用，脱敏、外部解码或新语义才转换。商品标题、用户译文、存储 HTML 是业务事实，不凭 Title/Text/Label 判层。
 - service 决定校验、事务、结果匹配、筛选排序、金额比例、业务分级与允许动作。提交时重新校验。不得定义 `*PageResp`、取词、引用模板或视图包装。整段页面加工不能搬进 service。视图选择徽标、颜色和布局，不把纯视觉分档改名塞入共享 Go 函数。用户保存的设计配置是构建输入。
 - [model](../database-and-rls/SKILL.md) 管理本模块表。按语义分开 `CreateTx/CreateBatchTx`、`PatchTx/ReplaceTx/UpdateBatchTx` 和 `DeleteTx/DeleteBatchTx`，固定列写入，不暴露任意列更新，不引用 service。禁止泛型 BaseRepository/BaseCRUDService。
@@ -26,6 +26,6 @@ description: 新增或拆分 go_wp 业务域、设计模块契约、调整装配
 
 基础层（project/i18n/media/sysconfig/admin）← 站点引擎（block/contenttemplate ← page/presentation/navigation/publication）← 通用能力（comment/masterdata）← 具体业务。引擎、通用能力的 service 不引用具体业务包。数据源、引用反查、影响面与实体类型由底层定义读口或登记口，上层经组合根登记。回调也按实际调用判断方向。
 
-1. 新模块按脚手架在 `inbound/http/<mod>_router.go` 暴露 `New<Mod>Module` 和 `Setup`。查已有模块以实际入口为准，例如 [l10n](../../../internal/module/l10n/inbound/http/l10n_router.go) 用 `NewModule` 接收已构造的服务。Deps 逐项列 `Platform *platform.Platform` 与窄契约，只读依赖只给读口。service 构造接数据库及契约，内部组合 model，禁止导出接收 `*model.Model` 的 New 构造。Setup 用已注入依赖挂载路由和副作用，路由只接成品服务和实际参数。
-2. [internal/routers](../../../internal/routers/) 按依赖顺序构造、分发共享实例，晚接或真环收成 [Link](../../../internal/routers/install_wiring.go)，按实际接收方传模块 Deps 或服务 LinkDeps，避免散落的 Set 方法。用回接函数时由后构造模块的 Config 必传。开放 API 网关先挂载，模块路由完成后收集发现信息。模块提供任务，组合根统一注册、启停和管理生命周期。
+1. 先判断是否已有模块。已有模块直接在 `http/<mod>_router.go` 挂端点，无须再次登记模块。新后台模块按[脚手架](../../../cmd/make-module/main.go)实现 `Manifest`、`New<Mod>Module`、`ModuleManifest` 和 `Setup`，在[主路由](../../../internal/routers/modules.go)导入模块的 `http` 包，向 `moduleRoutes()` 添加一项，例如 `admin(noticehttp.Manifest, noticehttp.NewNoticeModule),`。它把平台句柄和工程列表读口传入构造函数。`ModuleManifest()` 复用 `Manifest()`，清单与运行时挂载共用登记，套件归属仅按裁剪需求声明。核对表、词条与权限，见[接入示例](../../../docs/guide/modules.md)。
+2. 需要额外依赖时用 `module` 的构造回调，按 Deps 逐项注入窄契约。共享实例在 [internal/routers](../../../internal/routers/) 按依赖顺序构造，用 `mounted` 复用，真环或晚接用 [Link](../../../internal/routers/install_wiring.go)。用回接函数时由后构造模块的 Config 必传。service 构造接数据库及契约，内部组合 model，禁止导出接收 `*model.Model` 的 New 构造。开放 API 网关先挂载，模块 Setup 用成品服务挂路由，最后收集发现信息。需要独立任务时在模块根建与 `http/` 同级的 `tasks/`，由模块提供 `Tasks()` 或 `RegisterTaskHandlers()`，组合根统一登记与启停。无对应职责时省去空的任务方法和 Link。
 3. `pkg/platform` 只放平台句柄。禁止查找业务服务、反射容器、全局工厂、包级自动装配、进程单例和统一服务参数袋。切片转 `[]any` 用 `utils.AnySlice[T]`。其余平台能力查[包索引](../../../pkg/CLAUDE.md)。

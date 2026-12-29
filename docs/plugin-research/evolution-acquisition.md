@@ -10,7 +10,7 @@
 | presentation/model/site_form* | 收件与通知状态的原子 Tx 原语、锁与条件更新 |
 | mail/contract、mail/service | 一次通知发送的窄契约，复用现有账号、抑制与 mailer；返回 accepted / rejected / unknown / blocked 事实 |
 | mail/render、邮件 Jet 片段 | 邮件主题/正文排版与取词；收件字段值是业务数据 |
-| presentation/inbound/http 与 admin/page/form_inbox.html | DTO 绑定、Action 出口；列表显示实际通知状态、尝试与安全恢复动作 |
+| presentation/http 与 admin/page/form_inbox.html | DTO 绑定、Action 出口；列表显示实际通知状态、尝试与安全恢复动作 |
 | public/schema/tables/site_form_notifications.sql、site_form_notification_attempts.sql | `site_form_notifications` 与 `site_form_notification_attempts` 分表保存同工程同站意图及尝试，带唯一约束与 RLS |
 | pkg/queue 当前 provider | 复用当前实际 provider 的至少一次执行；通知意图统一由模块 lifecycle 有界派发，不再造通用队列或在访客成功路径直发 |
 | public/test/presentation/feature | 真实 schema/outbox事务、投递失败、重放、并发与隔离验收 |

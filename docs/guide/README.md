@@ -54,8 +54,8 @@ go test ./pkg/binding -run '^TestFormDoesNotMergeQueryString$' -count=1 -v
 ## 目录速查
 
 ```text
-internal/module/<mod>/   模块（contract/dto/enums/model/service/inbound[/outbound]）
-internal/routers/        组合根：显式 New/Link/Setup、路由注册
+internal/module/<mod>/   模块（contract/dto/enums/model/service/http，按需增设 tasks、outbound）
+internal/routers/        组合根，modules.go 统一登记路由、清单和可选任务
 pkg/web/                 请求底座与 Result 出口（Ctx.View/Fragment/Block、web.OK/SuccessMessage/Err）
 pkg/view/                视图装配（InstallOnRouter）与 Jet 失败出口
 pkg/view/engine/         内化 Jet 引擎

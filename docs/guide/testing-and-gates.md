@@ -2,20 +2,29 @@
 
 范围与顺序见[全仓测试约定](../../AGENTS.md#测试)，选型和回归方法见[测试技能](../../.agents/skills/testing-and-arch-gates/SKILL.md)。先对照[测试目录](../../public/test/CLAUDE.md)找到消费者，再决定需要验证哪一层。
 
+## 验证模块登记
+
+[组合根用例](../../internal/routers/modules_test.go)验证通过主路由挂载后能收到真实 HTTP 响应，任务注册复用同一实例，挂载错误能传回启动方。另用架构门禁检查目录层级、Manifest 和后台任务。
+
+```bash
+go test ./internal/routers -run '^Test(AdminModuleRegistration|ModuleSetupFailure)$' -count=1 -v
+go test ./public/test/architecture -run '^Test(ModuleEntryDirectoriesAreFlat|ModuleManifestsAreValid|AllModuleBackgroundTasksAreWired)$' -count=1 -v
+```
+
 ## 用库存原因验证不同出口
 
 | 要确认的行为 | 真实用例 |
 |---|---|
 | 表单输入不混入查询串 | [TestFormDoesNotMergeQueryString](../../pkg/binding/parse_form_test.go) |
 | 处理器与响应协议冲突在注册时拒绝 | [TestDirectProtocolConflicts](../../pkg/web/direct_handler_test.go) |
-| 列表和抽屉返回实际 HTML | [TestInventoryReasonViews](../../internal/module/inventory/inbound/http/inventory_reason_page_test.go) |
-| 表单失败返回 Action 错误 | [TestInventoryDrawerFailureReturnsActionError](../../internal/module/inventory/inbound/http/inventory_form_failure_test.go) |
+| 列表和抽屉返回实际 HTML | [TestInventoryReasonViews](../../internal/module/inventory/http/inventory_reason_page_test.go) |
+| 表单失败返回 Action 错误 | [TestInventoryDrawerFailureReturnsActionError](../../internal/module/inventory/http/inventory_form_failure_test.go) |
 | 批量修改状态保留排序、拒绝混合输入 | [TestInventoryReasonStatusBatchPreservesSortAndRejectsMixed](../../public/test/inventory/feature/inventory_change_test.go) |
 
 ```bash
 go test ./pkg/binding -run '^TestFormDoesNotMergeQueryString$' -count=1 -v
 go test ./pkg/web -run '^TestDirectProtocolConflicts$' -count=1 -v
-go test ./internal/module/inventory/inbound/http -run 'TestInventoryReasonViews|TestInventoryDrawerFailureReturnsActionError' -count=1 -v
+go test ./internal/module/inventory/http -run 'TestInventoryReasonViews|TestInventoryDrawerFailureReturnsActionError' -count=1 -v
 # 已配置隔离测试环境时，才验证真实 PG 写入
 go test ./public/test/inventory/feature -run '^TestInventoryReasonStatusBatchPreservesSortAndRejectsMixed$' -count=1 -v
 ```

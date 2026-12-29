@@ -24,10 +24,10 @@ description: 设计或检查 go_wp 后台授权、访客业务入口、静态访
 
 - `sys_resource` 同时维护路由、层级、名称、翻译键、图标、排序与导航显隐。内部入口从注册路由选，只有可导航 GET 页面生成内部链接。地址留空不改类型，目录、空地址和 HTTP(S) 外链不产生本站授权。服务端生成授权树，隐藏导航不撤权，子项授权不授父项。
 - `pkg/casbin` 用实际目标的路径模式和方法。动态路径先归一，禁止菜单码、权限码或前端映射表。不同动作分路由，主守卫对应动作，附加读取守卫全部通过才显示。名称和图标取自主目标，复合路由不单独授权。视图决策仅同请求、同身份、同目标复用，中间件独立执行。
-- 新独立策略同时补 `sys_resource` 和 `sys_casbin_rule`，缺失会导致包括超管在内的所有角色 403。用 `GOWP_AUDIT_CONFIG` 指定隔离库配置，运行 [check-permission-gaps.sh](../../../scripts/check-permission-gaps.sh)。Open API v1 用 Bearer 令牌 scope 与账号权限交集。
+- 新独立策略同时补 `sys_resource` 和 `sys_casbin_rule`，缺失会导致包括超管在内的所有角色 403。用 `GOWP_AUDIT_CONFIG` 指定隔离库配置，运行 [check-permission-gaps.sh](../../../scripts/check-permission-gaps.sh)。Open API v1 在模块 `http/` 里显式挂载到 `p.OpenAPI`，按 Bearer 令牌 scope 与账号权限交集授权，核对[接口发现与调用](../../../docs/guide/auth-and-site-face.md#第三方开放-api)。
 
 ## 访客请求
 
 以可信 Host 快照确定站点与发布空间，未知、停用域名不回落。普通 GET 只读 PublicationStore 激活的静态文件，不查控制面数据库、不跑 Jet、不解释 AST。AccessGuard 仅读访客会话，不查 PG、不写入、不续期，失败关闭访问。
 
-显式登记访客端点或数据库鉴权策略。`/api/site/**` 走访客会话、CSRF 和限流，缺归属按端点协议拒绝或处理，不接受客户端指定任意工程或站点。隔离会话、缓存、语言和产物版本。数据消费者用 JSON，实时区域只用固定受控 Jet，不回读页面或区块 AST，不恢复任意文档片段出口。构建和预览留在控制面。`POST /analytics/collect` 经[路由限流](../../../internal/module/analytics/inbound/http/analytics_router.go)后进入[处理器](../../../internal/module/analytics/inbound/http/analytics_handle.go)，至多采集一条，处理器恒返回 204。
+显式登记访客端点或数据库鉴权策略。`/api/site/**` 走访客会话、CSRF 和限流，缺归属按端点协议拒绝或处理，不接受客户端指定任意工程或站点。隔离会话、缓存、语言和产物版本。数据消费者用 JSON，实时区域只用固定受控 Jet，不回读页面或区块 AST，不恢复任意文档片段出口。构建和预览留在控制面。`POST /analytics/collect` 经[路由限流](../../../internal/module/analytics/http/analytics_router.go)后进入[处理器](../../../internal/module/analytics/http/analytics_handle.go)，至多采集一条，处理器恒返回 204。

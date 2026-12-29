@@ -42,7 +42,7 @@
 | `model/` | **严格一表一 `*_model.go`**（受 `TestModelDoesNotImportDTO` 与 `TestModelFileNaming` AST 门禁约束）：<br>- `payment_channel_model.go`（`payment_channels`）<br>- `payment_transaction_model.go`（`payment_transactions`）<br>- `payment_webhook_log_model.go`（`payment_webhook_logs`） | **禁止 `import .../dto` 或 `.../service`**；禁止新增不以 `_model.go` 结尾的非测试文件 |
 | `service/` | 通道配置 CRUD（AES 加密密钥、空提交保留旧密文、写 `setting_audit_logs`）、可用通道过滤、发起支付幂等、回调 5 重安全校验与落账、查单、原路退款、通道手续费计算与入账 | 直写 HTTP 报文、直接 `import gin` |
 | `outbound/` | 统一 `Gateway` 驱动接口 + 40+ 币种精度工具 + 驱动注册表 + 独立驱动子包（`bacs`、`cod`、`wintopay`、`stripe`、`paypal`、`externalapp`） | 写业务规则或直接操作 PG 数据库 |
-| `inbound/http/` | 后台设置/流水/回调日志页面与抽屉（`payment_router.go`、`payment_settings_handle.go`、`payment_tx_handle.go`、`manifest.go`）+ 公开 Webhook/回跳入口（`payment_webhook_handle.go`） | 违反 [控制器分层判据](../AGENTS.md#分层判据)、使用 `gin.H`、在控制器定义业务结构体 |
+| `http/` | 后台设置/流水/回调日志页面与抽屉（`payment_router.go`、`payment_settings_handle.go`、`payment_tx_handle.go`、`manifest.go`）+ 公开 Webhook/回跳入口（`payment_webhook_handle.go`） | 违反 [控制器分层判据](../AGENTS.md#分层判据)、使用 `gin.H`、在控制器定义业务结构体 |
 
 ---
 
@@ -277,7 +277,7 @@ type Gateway interface {
    - 所有新增/修改 Handler 遵守 [控制器分层判据](../AGENTS.md#分层判据)，结构体全放 `dto/`，**零 `gin.H`**；
    - 所有写表单带 `{{csrfField(.["csrf_token"])}}`，走 `pkg/binding` + `write-base.js`，同步生成 `write-contracts.json`；
    - 新增 UI 词条一律 **1–15 位扁平 ASCII 字母数字**，成对写入 `public/schema/tables/sys_i18n/payment.sql`；
-   - 补全 `internal/module/payment/inbound/http/manifest.go` 与 `payment/contract` 零循环/零泛型约束。
+   - 补全 `internal/module/payment/http/manifest.go` 与 `payment/contract` 零循环/零泛型约束。
 
 ---
 

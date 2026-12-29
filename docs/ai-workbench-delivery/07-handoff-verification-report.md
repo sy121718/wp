@@ -19,7 +19,7 @@
 - `internal/module/ai/model/ai_task_model.go`：新增 `RecentGoalsByScope`，严格按 `owner_id + project_id + site_id` 等值匹配，过滤 `home_workbench`/`workbench` 来源且排除 `failed`/`cancelled`。
 - `internal/module/ai/service/ai_workbench_modes.go`：新增包内只读辅助 `listScopeMemories`。
 - `internal/module/ai/service/ai_suggestions.go`（新增）：实现 `TaskService.SuggestPrompts`，按「高频历史提问（频次 ≥ 2，最多 2 条）→ `preference`/`experience` 记忆（最多 2 条）→ 近期单次历史 → 其余记忆」排序去重；过滤敏感信息、超短/超长、URL、UUID/长 hex 及命令词；无数据时返回空切片，由 Jet 模板默认多语言胶囊补齐。
-- `internal/module/ai/inbound/http/ai_workbench_handle.go`：`Bootstrap` 读取 `uid` 与 `siteId`，填充 `SuggestedPrompts`。
+- `internal/module/ai/http/ai_workbench_handle.go`：`Bootstrap` 读取 `uid` 与 `siteId`，填充 `SuggestedPrompts`。
 - `pkg/view/ui/src/js/ui/home-workbench.ts`：缓存默认多语言胶囊，收到 `suggestedPrompts` 后合并去重取前 4 条安全渲染，点击仅填充输入框不自动发送；切换/移除工程或新建会话时重新拉取。
 - `internal/module/ai/service/ai_suggestions_test.go`（新增）：单测覆盖空/非法作用域、优先级、过滤、去重、跨账号/工程/站点隔离与删除记忆后不召回。
 

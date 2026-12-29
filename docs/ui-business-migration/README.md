@@ -280,8 +280,8 @@ node --test internal/templates/static/js/media-admin-upload.test.cjs internal/te
 2. **D01 真实刷新导航与 Go 路由协议**：
    - 浏览器测试（`migration-review-browser.test.cjs`）**完整保留原始 `data-write-reload`**，以本地服务器主文档 GET 计数验证：`discounts.html` 初始 `GET=1` → 取消 `POST=0, GET=1` → 双击在途 `POST=1, HTTP 200, X-UI-Action: 1` + 真实主文档导航 `GET=2`；`abandoned_carts.html` 初始 `GET=1` → 弃购券成功 `GET=2` → 挽回邮件成功 `GET=3` → 422 失败 `GET=3`（零刷新）→ 无权 DOM 裁剪。
    - 新增独立可编译 Go 路由协议测试（零 DB 依赖）：
-     - `internal/module/order/inbound/http/discount_delete_protocol_test.go`（`TestDiscountRuleDeleteActionProtocol`，2/2 PASS，0.028s）：真实 `Handle.DiscountRuleDelete` 返回 `200`/`422` + `X-UI-Action: 1` + JSON `{code, message}`。
-     - `internal/module/cart/inbound/http/cart_recovery_protocol_test.go`（`TestCartRecoveryFragmentProtocol`，2/2 PASS，0.025s）：真实 `Fragment().POST` 路由缺参返回 `400` + `text/html` 且不含 `X-UI-Action`。
+     - `internal/module/order/http/discount_delete_protocol_test.go`（`TestDiscountRuleDeleteActionProtocol`，2/2 PASS，0.028s）：真实 `Handle.DiscountRuleDelete` 返回 `200`/`422` + `X-UI-Action: 1` + JSON `{code, message}`。
+     - `internal/module/cart/http/cart_recovery_protocol_test.go`（`TestCartRecoveryFragmentProtocol`，2/2 PASS，0.025s）：真实 `Fragment().POST` 路由缺参返回 `400` + `text/html` 且不含 `X-UI-Action`。
    - 注：真实数据库落库与 Casbin 鉴权仍归 `D06` 未验（无隔离库）。
 3. **F04 真实主题开关、紧凑密度、减少动画与对照截图（`evidence/review2-screenshots/`）**：
    - 在 `menus.html` 同视口（`1440×900`）仅加载真实生产 `theme-boot.js`（移除重复的访客 `themetoggle.js`）+ `admin-ui.bundle.min.js`：

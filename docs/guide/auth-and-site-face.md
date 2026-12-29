@@ -13,7 +13,7 @@
 
 ## 对照真实路由
 
-从[平台接线](../../internal/routers/platform.go)查 API 组上的会话、CSRF 和 Casbin，再看[库存路由](../../internal/module/inventory/inbound/http/inventory_router.go)。[库存请求示例](http-and-writes.md#库存原因的读取与写入)区分了这几个入口的响应。
+从[平台接线](../../internal/routers/platform.go)查 API 组上的会话、CSRF 和 Casbin，再看[库存路由](../../internal/module/inventory/http/inventory_router.go)。[库存请求示例](http-and-writes.md#库存原因的读取与写入)区分了这几个入口的响应。
 
 | 入口 | 守卫与授权目标 |
 |---|---|
@@ -28,6 +28,12 @@
 
 故障排查先查当前身份和工程范围，再查实际守卫、授权目标及角色策略。逐个撤销权限，对比入口显隐、打开抽屉与直接提交。401/403 按声明协议处理，局部失败不跳转或返回登录页。令牌调用还要核对 scope 与账号权限的交集。
 
+## 第三方开放 API
+
+第三方带 Bearer 令牌直接访问 HTTP 接口，无需在业务模块中增加 MCP 入口。将对外端点显式挂到 `p.OpenAPI`，用 `.OpenAPI(...)` 声明领域、授权目标与参数。见[页面路由](../../internal/module/page/http/page_router.go)和[网关装配](../../internal/routers/openapi_install.go)。只注册后台页面不会自动开放第三方访问。
+
+先以令牌请求 `GET /api/v1/capabilities.json`，再按可见领域读取 `GET /api/v1/openapi/pages.json` 等[接口说明](../../pkg/middleware/openapi_discovery.go)。可见范围取令牌 scope 与账号权限的交集。发现接口使用项目的 `endpoints` 字段列出端点，接入时按实际响应解析。业务端点仍独立鉴权并校验数据范围。
+
 ## 对账与门禁
 
 在隔离配置下按[脚本说明](../../scripts/README.md#巡检与守卫脚本)核对受保护路由、显式目标、仅代调入口和授权目录。另查可导航页面资格。策略种子见[角色策略](../../public/schema/tables/sys_casbin_rule.sql)与[资源](../../public/schema/tables/sys_resource.sql)。
@@ -40,7 +46,7 @@
 - 访客会话与后台管理员会话隔离：不得仅按 URL 前缀混用身份。
 - 核对 [原生表单](../../pkg/view/ui/src/js/ui/native-form.ts) 与 [请求层](../../pkg/view/ui/src/js/ui/request.ts) 的访客会话声明，分别检验 CSRF 获取与轮换。
 - 数据消费者输出 JSON `{code,message,data}` + 真实状态码；实时业务区域只执行固定受控 Jet 模板，不回读页面/区块 AST。
-- [采集处理器](../../internal/module/analytics/inbound/http/analytics_handle.go)进入后恒回 204，不能据此断言事件已落库。前置拒绝另查[路由](../../internal/module/analytics/inbound/http/analytics_router.go)。
+- [采集处理器](../../internal/module/analytics/http/analytics_handle.go)进入后恒回 204，不能据此断言事件已落库。前置拒绝另查[路由](../../internal/module/analytics/http/analytics_router.go)。
 
 ```html
 <!-- 访客写请求：会话类型显式声明，令牌由共享基座从访客会话取 -->
@@ -74,7 +80,7 @@
 
 ```bash
 go test ./internal/middleware/builtin -run 'TestAccessGuard|TestAccessCookie|TestAccessUnlock' -count=1
-go test ./internal/module/inventory/inbound/http -run '^TestInventoryDrawerFailureReturnsActionError$' -count=1
+go test ./internal/module/inventory/http -run '^TestInventoryDrawerFailureReturnsActionError$' -count=1
 ```
 
 守卫单测不含角色策略对账。访客业务、后台资源或令牌权限改动另选对应模块的真实请求和隔离库用例。
