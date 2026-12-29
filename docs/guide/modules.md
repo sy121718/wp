@@ -95,6 +95,27 @@ func (w *moduleWiring) provideProduct() producthttp.ProductDeps {
 
 **处理真环和晚接。** 例如[内容模块](../../internal/module/content/README.md)通过 `w.content.Link(contenthttp.ContentDeps{Translator: w.l10n})` 在翻译槽位登记后补接翻译服务。检查器按模块、字段名和类型识别晚接依赖。一个字段只能有一个明确来源，避免 `provideXxx`、`Link` 和指定来源的 `wire` 标签重复赋值。
 
+## 查询模块依赖
+
+在仓库根目录执行。命令读取当前代码，复用生成器的依赖分析，不需要启动应用或连接业务库。
+
+```bash
+go run ./cmd/wp deps customer
+go run ./cmd/wp deps order --used-by
+```
+
+第一条列出构造顺序、构造函数、适配方法、初始化方法和每个依赖的文件位置。输出使用模块目录名。例如 `customer` 的 `Orders` 和 `ChurnMonitor` 都指向 `order.Service`，`AbandonedCarts` 指向 `cart.Service`。标签仍按上文的实际来源键填写。
+
+第二条按主路由顺序列出直接使用方。同一个模块使用多个字段时，模块只计一次，每条关系单独保留。可根据最后一列的文件名和行号跳回声明或接线处。
+
+| 阶段 | 排查方式 |
+|---|---|
+| 构造、可选 | 查 `Deps` 字段与服务契约。未匹配的可选字段保留零值。 |
+| 适配、前置 | 查 `provideXxx` 提供的特殊参数，以及 `provideXxx` 和 `readyXxx` 直接依赖的模块。 |
+| 回接 | 查 `Link` 一类方法的调用。例如支付先依赖订单，订单再通过 `LinkRefund` 接入支付。回接不计入构造环。 |
+
+生成文件缺失或过期时，命令提示差异并继续展示源码分析结果，不会自动修复。源码本身无法完成装配分析时，命令返回错误。反查按静态类型识别可以确定来源的回接，不追踪任意闭包、动态分派或传递依赖。检查变更影响时还需回读实际调用方。
+
 ## 更新接线和排错
 
 | 场景 | 命令 |

@@ -106,6 +106,8 @@ noticehttp.Manifest(),
 
 使用 Air 开发时，保存后会自动重新生成。也可以用 `go run ./cmd/wp serve` 生成并启动。直接用 `go build`、`go test` 或 IDE 运行主程序时，请先执行 `go run ./cmd/wp wire`。提交前用 `go run ./cmd/wp check` 核验，把[生成的文件](internal/routers/wiring_gen.go)与源码一起提交。
 
+用 `go run ./cmd/wp deps customer` 查看客户模块的依赖来源和源码行号，用 `go run ./cmd/wp deps order --used-by` 反查直接使用订单模块的地方。[查询命令](docs/guide/modules.md#查询模块依赖)只读分析源码，不启动服务或改写生成文件。
+
 路由、清单和可选任务共用同一次登记。登记不会升级现有数据库或授予角色权限。建表、授权和积分模块调用订单服务的示例见[模块接入指南](docs/guide/modules.md)。
 
 ## 本地构建

@@ -24,6 +24,8 @@ description: 新增或拆分 go_wp 业务域、设计模块契约、调整装配
 
 ## 从组合根检查实际依赖
 
+调整契约前先用 `go run ./cmd/wp deps <模块名>` 查字段来源，加 `--used-by` 反查直接使用方。按[查询说明](../../../docs/guide/modules.md#查询模块依赖)核对回接与调用链。
+
 基础层（project/i18n/media/sysconfig/admin）← 站点引擎（block/contenttemplate ← page/presentation/navigation/publication）← 通用能力（comment/masterdata）← 具体业务。引擎、通用能力的 service 不引用具体业务包。数据源、引用反查、影响面与实体类型由底层定义读口或登记口，上层经组合根登记。回调也按实际调用判断方向。
 
 1. 已有模块增加端点直接改 `http/<mod>_router.go`。新模块按[脚手架](../../../cmd/make-module/main.go)实现 `Manifest`、`New<Mod>Module(d <Mod>Deps)`、`ModuleManifest` 和 `Setup`。在[主路由](../../../internal/routers/modules.go)导入模块的 `http` 包，向 `ModuleManifests()` 添加一项，例如 `noticehttp.Manifest(),`。模块的 `ModuleManifest()` 复用 `Manifest()`。核对套件归属、表、词条与权限，见[接入示例](../../../docs/guide/modules.md)。
