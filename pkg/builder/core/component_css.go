@@ -2,8 +2,10 @@ package core
 
 import (
 	"fmt"
-	"go_wp/pkg/logger"
 	"strings"
+
+	"go_wp/pkg/cache"
+	"go_wp/pkg/logger"
 )
 
 func cssApplyError(line int, format string, args ...any) error {
@@ -30,11 +32,15 @@ func ApplyComponentCSSTmplLists(b *CSSBuckets, scope, source string, vars map[st
 	if strings.TrimSpace(source) == "" {
 		return nil
 	}
-	parser := &cssSourceParser{
-		src: source, scope: scope, buckets: b, vars: vars, lists: lists,
-		used: map[string]bool{}, usedLists: map[string]bool{},
+	program, err := componentCSSProgram(source)
+	if err != nil {
+		return err
 	}
-	if err := parser.run(); err != nil {
+	parser := &cssSourceParser{
+		scope: scope, buckets: b, vars: vars, lists: lists,
+		used: make(map[string]bool, len(vars)), usedLists: make(map[string]bool, len(lists)),
+	}
+	if err := parser.run(program); err != nil {
 		return err
 	}
 
@@ -52,8 +58,6 @@ func ApplyComponentCSSTmplLists(b *CSSBuckets, scope, source string, vars map[st
 }
 
 type cssSourceParser struct {
-	src string
-
 	scope string
 
 	buckets *CSSBuckets
@@ -72,8 +76,35 @@ type cssSourceParser struct {
 	lenientLoop bool
 }
 
-func (p *cssSourceParser) run() error {
-	lines := strings.Split(p.src, "\n")
+// cssStatement 只保存组件样式源码的结构。作用域、变量、循环项和桶始终属于当前实例。
+type cssStatement struct {
+	line     string
+	index    int
+	mediaBP  string
+	decls    []string
+	children []cssStatement
+}
+
+var cssPrograms = cache.NewLocalCache(cache.LocalOptions[string, []cssStatement]{Capacity: 256, Shards: 8})
+
+func componentCSSProgram(source string) ([]cssStatement, error) {
+	if len(source) > 32<<10 {
+		return parseCSSProgram(source)
+	}
+	if program, ok := cssPrograms.Get(source); ok {
+		return program, nil
+	}
+	source = strings.Clone(source)
+	program, err := parseCSSProgram(source)
+	if err == nil {
+		cssPrograms.Set(source, program)
+	}
+	return program, err
+}
+
+func parseCSSProgram(source string) ([]cssStatement, error) {
+	var program []cssStatement
+	lines := strings.Split(source, "\n")
 	i := 0
 	for i < len(lines) {
 		raw := lines[i]
@@ -94,6 +125,50 @@ func (p *cssSourceParser) run() error {
 			continue
 		}
 
+		step := cssStatement{line: line, index: i}
+		cond := strings.HasPrefix(line, "@each ") || strings.HasPrefix(line, "@if ")
+		var body string
+		var next int
+		var err error
+		switch {
+		case cond:
+			body, next, err = collectCondBlock(lines, i)
+		case line == "@endfor" || line == "@endif":
+			next = i + 1
+		case !strings.Contains(line, "{"):
+			return nil, cssApplyError(i+1, "看不懂这一行（期望「选择器 {」或 @media/@keyframes）：%q", line)
+		default:
+			body, next, err = collectBlock(lines, i, line, blockBraceAt(line))
+		}
+		if err != nil {
+			return nil, cssApplyError(i+1, "%v", err)
+		}
+		switch {
+		case cond || strings.HasPrefix(line, "@media"):
+			if !cond && !strings.Contains(line, "{{") {
+				step.mediaBP, err = mediaBreakpointOf(line)
+				if err != nil {
+					return nil, cssApplyError(i+1, "%v", err)
+				}
+			}
+			step.children, err = parseCSSProgram(body)
+			if err != nil {
+				return nil, err
+			}
+		case strings.HasPrefix(line, "@keyframes "), strings.HasPrefix(line, "@property "):
+			step.decls = frameLines(body)
+		default:
+			step.decls = strings.FieldsFunc(stripCSSComments(body), func(r rune) bool { return r == ';' || r == '\n' })
+		}
+		program = append(program, step)
+		i = next
+	}
+	return program, nil
+}
+
+func (p *cssSourceParser) run(program []cssStatement) error {
+	for _, step := range program {
+		line, i := step.line, step.index
 		if strings.HasPrefix(line, "@each ") {
 			varName, listName, ok := parseEachSpec(strings.TrimSpace(strings.TrimPrefix(line, "@each ")))
 			if !ok {
@@ -104,14 +179,10 @@ func (p *cssSourceParser) run() error {
 				return cssApplyError(i+1, "@each 引用了未提供的列表 %q", listName)
 			}
 			p.usedLists[listName] = true
-			body, next, err := collectCondBlock(lines, i)
-			if err != nil {
-				return cssApplyError(i+1, "%v", err)
-			}
 			if len(items) == 0 {
-
-				probe := &cssSourceParser{src: body, scope: p.scope, buckets: &CSSBuckets{}, mediaBP: p.mediaBP, vars: p.vars, lists: p.lists, used: p.used, usedLists: p.usedLists, loopVars: p.loopVars, lenientLoop: true}
-				if err := probe.run(); err != nil {
+				probe := *p
+				probe.buckets, probe.lenientLoop = DiscardCSS(), true
+				if err := probe.run(step.children); err != nil {
 					return cssApplyError(i+1, "%v", err)
 				}
 			}
@@ -124,12 +195,12 @@ func (p *cssSourceParser) run() error {
 				for k, v := range item {
 					loopVars[varName+"."+k] = v
 				}
-				inner := &cssSourceParser{src: body, scope: p.scope, buckets: p.buckets, mediaBP: p.mediaBP, vars: p.vars, lists: p.lists, used: p.used, usedLists: p.usedLists, loopVars: loopVars}
-				if err := inner.run(); err != nil {
+				inner := *p
+				inner.loopVars, inner.lenientLoop = loopVars, false
+				if err := inner.run(step.children); err != nil {
 					return err
 				}
 			}
-			i = next
 			continue
 		}
 		if line == "@endfor" {
@@ -143,20 +214,16 @@ func (p *cssSourceParser) run() error {
 				return cssApplyError(i+1, "@if 引用了未提供的变量 %q", name)
 			}
 			p.used[name] = true
-			body, next, err := collectCondBlock(lines, i)
-			if err != nil {
-				return cssApplyError(i+1, "%v", err)
-			}
 
-			target := p.buckets
+			inner := *p
+			inner.lenientLoop = false
 			if !truthy(v) {
-				target = &CSSBuckets{}
+				// 关闭的分支仍逐项展开和校验，跳过无用的规则拼接与去重。
+				inner.buckets = DiscardCSS()
 			}
-			inner := &cssSourceParser{src: body, scope: p.scope, buckets: target, mediaBP: p.mediaBP, vars: p.vars, lists: p.lists, used: p.used, usedLists: p.usedLists, loopVars: p.loopVars}
-			if err := inner.run(); err != nil {
+			if err := inner.run(step.children); err != nil {
 				return err
 			}
-			i = next
 			continue
 		}
 		if line == "@endif" {
@@ -173,16 +240,11 @@ func (p *cssSourceParser) run() error {
 			if name == "" {
 				return cssApplyError(i+1, "@keyframes 缺少名称")
 			}
-			body, next, err := collectBlock(lines, i, line, braceAt)
-			if err != nil {
-				return cssApplyError(i+1, "%v", err)
-			}
-			frames, err := p.expandBlockLines(body)
+			frames, err := p.expandBlockLines(step.decls)
 			if err != nil {
 				return cssApplyError(i+1, "%v", err)
 			}
 			p.buckets.AddKeyframesDecls(name, frames)
-			i = next
 			continue
 		}
 
@@ -192,11 +254,7 @@ func (p *cssSourceParser) run() error {
 			if name == "" {
 				return cssApplyError(i+1, "@property 缺少名称")
 			}
-			body, next, err := collectBlock(lines, i, line, braceAt)
-			if err != nil {
-				return cssApplyError(i+1, "%v", err)
-			}
-			decls, err := p.expandBlockLines(body)
+			decls, err := p.expandBlockLines(step.decls)
 			if err != nil {
 				return cssApplyError(i+1, "%v", err)
 			}
@@ -206,28 +264,25 @@ func (p *cssSourceParser) run() error {
 				}
 			}
 			p.buckets.AddPropertyDecls(name, decls)
-			i = next
 			continue
 		}
 
 		if strings.HasPrefix(line, "@media") {
-			body, next, err := collectBlock(lines, i, line, blockBraceAt(line))
-			if err != nil {
-				return cssApplyError(i+1, "%v", err)
+			inner := *p
+			inner.mediaBP, inner.lenientLoop = step.mediaBP, false
+			if inner.mediaBP == "" {
+				expandedLine, _, err := p.expandVars(line)
+				if err != nil {
+					return cssApplyError(i+1, "%v", err)
+				}
+				inner.mediaBP, err = mediaBreakpointOf(expandedLine)
+				if err != nil {
+					return cssApplyError(i+1, "%v", err)
+				}
 			}
-			expandedLine, _, err := p.expandVars(line)
-			if err != nil {
-				return cssApplyError(i+1, "%v", err)
-			}
-			bp, err := mediaBreakpointOf(expandedLine)
-			if err != nil {
-				return cssApplyError(i+1, "%v", err)
-			}
-			inner := &cssSourceParser{src: body, scope: p.scope, buckets: p.buckets, mediaBP: bp, vars: p.vars, lists: p.lists, used: p.used, usedLists: p.usedLists, loopVars: p.loopVars}
-			if err := inner.run(); err != nil {
+			if err := inner.run(step.children); err != nil {
 				return err
 			}
-			i = next
 			continue
 		}
 
@@ -236,44 +291,23 @@ func (p *cssSourceParser) run() error {
 			if p.mediaBP != "" {
 				return cssApplyError(i+1, "%s 不能写在 @media 块内（容器查询与视口断点是两套档位，混用会互相打架）", name)
 			}
-			braceAt := strings.Index(line, "{")
-			if strings.HasSuffix(line, "{") {
-				braceAt = len(line) - 1
-			}
+			braceAt := blockBraceAt(line)
 			if braceAt <= 0 {
 				return cssApplyError(i+1, "%s 缺少规则块（写成「%s … { 声明 }」）", name, name)
 			}
 			head := strings.TrimSpace(line[:braceAt])
-			body, next, err := collectBlock(lines, i, line, braceAt)
-			if err != nil {
-				return cssApplyError(i+1, "%v", err)
-			}
-			decls, err := p.parseDecls(body)
+			decls, err := p.parseDecls(step.decls)
 			if err != nil {
 				return cssApplyError(i+1, "%v", err)
 			}
 			if err := p.applyBucketQuery(name, strings.TrimSpace(strings.TrimPrefix(head, name)), decls); err != nil {
 				return cssApplyError(i+1, "%v", err)
 			}
-			i = next
 			continue
 		}
 
-		if !strings.Contains(line, "{") {
-			return cssApplyError(i+1, "看不懂这一行（期望「选择器 {」或 @media/@keyframes）：%q", line)
-		}
-
-		var selector string
-		braceAt := strings.Index(line, "{")
-		if strings.HasSuffix(line, "{") {
-			braceAt = len(line) - 1
-		}
-		selector = strings.TrimSpace(line[:braceAt])
-		body, next, err := collectBlock(lines, i, line, braceAt)
-		if err != nil {
-			return cssApplyError(i+1, "%v", err)
-		}
-		decls, err := p.parseDecls(body)
+		selector := strings.TrimSpace(line[:blockBraceAt(line)])
+		decls, err := p.parseDecls(step.decls)
 		if err != nil {
 			return cssApplyError(i+1, "%v", err)
 		}
@@ -294,7 +328,6 @@ func (p *cssSourceParser) run() error {
 				bp = BreakpointDesktop
 			}
 			p.buckets.AddGlobal(bp, global, decls)
-			i = next
 			continue
 		}
 
@@ -355,7 +388,6 @@ func (p *cssSourceParser) run() error {
 			}
 			p.buckets.Add(bp, scoped, decls)
 		}
-		i = next
 	}
 	return nil
 }
@@ -435,7 +467,7 @@ func mediaBreakpointOf(header string) (string, error) {
 	return "", fmt.Errorf("断点 %dpx 不在既有档位（1024 / 767），请复用现有断点", px)
 }
 
-func (p *cssSourceParser) parseDecls(body string) ([]string, error) {
+func (p *cssSourceParser) parseDecls(parts []string) ([]string, error) {
 	var decls []string
 
 	var cond []bool
@@ -448,86 +480,82 @@ func (p *cssSourceParser) parseDecls(body string) ([]string, error) {
 		return true
 	}
 
-	body = stripCSSComments(body)
+	for _, one := range parts {
+		d := strings.TrimSpace(one)
+		if d == "" {
+			continue
+		}
+		if strings.HasPrefix(d, "@if ") {
+			name := strings.TrimSpace(strings.TrimPrefix(d, "@if "))
+			v, ok := p.vars[name]
+			if !ok {
+				return nil, fmt.Errorf("@if 引用了未提供的变量 %q", name)
+			}
+			p.used[name] = true
+			cond = append(cond, truthy(v))
+			continue
+		}
+		if d == "@endif" {
+			if len(cond) == 0 {
+				return nil, fmt.Errorf("@endif 没有对应的 @if")
+			}
+			cond = cond[:len(cond)-1]
+			continue
+		}
 
-	for _, part := range strings.Split(body, ";") {
-		for _, one := range strings.Split(part, "\n") {
-			d := strings.TrimSpace(one)
-			if d == "" {
-				continue
+		if !active() {
+			if _, _, err := p.expandVars(d); err != nil {
+				return nil, err
 			}
-			if strings.HasPrefix(d, "@if ") {
-				name := strings.TrimSpace(strings.TrimPrefix(d, "@if "))
-				v, ok := p.vars[name]
-				if !ok {
-					return nil, fmt.Errorf("@if 引用了未提供的变量 %q", name)
-				}
-				p.used[name] = true
-				cond = append(cond, truthy(v))
-				continue
-			}
-			if d == "@endif" {
-				if len(cond) == 0 {
-					return nil, fmt.Errorf("@endif 没有对应的 @if")
-				}
-				cond = cond[:len(cond)-1]
-				continue
-			}
+			continue
+		}
 
-			if !active() {
-				if _, _, err := p.expandVars(d); err != nil {
-					return nil, err
-				}
-				continue
-			}
+		if strings.HasPrefix(d, "@need-keyframes ") {
 
-			if strings.HasPrefix(d, "@need-keyframes ") {
-
-				raw := strings.TrimSpace(strings.TrimPrefix(d, "@need-keyframes "))
-				name, _, err := p.expandVars(raw)
-				if err != nil {
-					return nil, err
-				}
-				if name == "" {
-					return nil, fmt.Errorf("@need-keyframes 缺少名称")
-				}
-				p.buckets.NeedKeyframes(name)
-				continue
-			}
-
-			switch d {
-			case "@focus-outline":
-				decls = append(decls, "outline: 2px solid var(--sky-c-primary, #2563eb)", "outline-offset: 2px")
-				continue
-			case "@focus-ring":
-				decls = append(decls, FocusRingDecls()...)
-				continue
-			case "@focus-transition":
-				decls = append(decls, FocusTransitionDecl())
-				continue
-			case "@sr-only":
-				decls = append(decls, SROnlyDecls()...)
-				continue
-			}
-			expanded, empty, err := p.expandVars(d)
+			raw := strings.TrimSpace(strings.TrimPrefix(d, "@need-keyframes "))
+			name, _, err := p.expandVars(raw)
 			if err != nil {
 				return nil, err
 			}
+			if name == "" {
+				return nil, fmt.Errorf("@need-keyframes 缺少名称")
+			}
+			p.buckets.NeedKeyframes(name)
+			continue
+		}
 
-			if empty {
+		switch d {
+		case "@focus-outline":
+			decls = append(decls, "outline: 2px solid var(--sky-c-primary, #2563eb)", "outline-offset: 2px")
+			continue
+		case "@focus-ring":
+			decls = append(decls, FocusRingDecls()...)
+			continue
+		case "@focus-transition":
+			decls = append(decls, FocusTransitionDecl())
+			continue
+		case "@sr-only":
+			decls = append(decls, SROnlyDecls()...)
+			continue
+		}
+		expanded, empty, err := p.expandVars(d)
+		if err != nil {
+			return nil, err
+		}
+
+		if empty {
+			continue
+		}
+
+		for piece := range strings.SplitSeq(expanded, ";") {
+			piece = strings.TrimSpace(piece)
+			if piece == "" {
 				continue
 			}
-
-			for _, piece := range strings.Split(expanded, ";") {
-				piece = strings.TrimSpace(piece)
-				if piece == "" {
-					continue
-				}
-				if !strings.Contains(piece, ":") {
-					return nil, fmt.Errorf("看不懂这条声明：%q", piece)
-				}
-				decls = append(decls, piece)
+			if !strings.Contains(piece, ":") {
+				return nil, fmt.Errorf("看不懂这条声明：%q", piece)
 			}
+			decls = append(decls, piece)
 		}
 	}
 	if len(cond) != 0 {
@@ -634,8 +662,11 @@ func (p *cssSourceParser) expandVars(s string) (out string, empty bool, err erro
 		if strings.TrimSpace(val) == "" {
 			empty = true
 		}
-		sb.WriteString(val)
 		advance := i + j + 2
+		if consumed == 0 && i == 0 && advance == len(s) {
+			return val, empty, nil
+		}
+		sb.WriteString(val)
 		rest = rest[advance:]
 		consumed += advance
 	}
@@ -681,8 +712,7 @@ func BoolVar(v bool) string {
 	return ""
 }
 
-func (p *cssSourceParser) expandBlockLines(body string) ([]string, error) {
-	lines := frameLines(body)
+func (p *cssSourceParser) expandBlockLines(lines []string) ([]string, error) {
 	out := make([]string, 0, len(lines))
 	for _, ln := range lines {
 		expanded, empty, err := p.expandVars(ln)
@@ -753,6 +783,9 @@ func replaceAmp(selector, scope string) string {
 }
 
 func stripCSSComments(s string) string {
+	if !strings.Contains(s, "/*") {
+		return s
+	}
 	var sb strings.Builder
 	for {
 		i := strings.Index(s, "/*")

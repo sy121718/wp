@@ -3,13 +3,15 @@ package core
 import (
 	"cmp"
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"go_wp/pkg/cache"
+	json "go_wp/pkg/jsonx"
 
 	"github.com/google/uuid"
 )
@@ -527,8 +529,30 @@ func parseControlTag(f reflect.StructField, tag string) (c Control, err error) {
 	return c, nil
 }
 
-func ValidateSpec(props any, nodeID string) (err error) {
+// 控件声明只依赖 Go 类型。校验器只读私有副本，公开 ParseControls 仍返回独立切片。
+// 不保留节点、输入值或校验结果；动态构造的类型同样受容量限制。
+var validationSpecs = cache.NewLocalCache(cache.LocalOptions[reflect.Type, []Control]{Capacity: 512, Shards: 8})
+
+func validationControls(props any) ([]Control, error) {
+	t := reflect.TypeOf(props)
+	if t == nil {
+		return nil, fmt.Errorf("props 必须是结构体或结构体指针")
+	}
+	for t.Kind() == reflect.Ptr {
+		t = t.Elem()
+	}
+	if controls, ok := validationSpecs.Get(t); ok {
+		return controls, nil
+	}
 	controls, err := ParseControls(props)
+	if err == nil {
+		validationSpecs.Set(t, controls)
+	}
+	return controls, err
+}
+
+func ValidateSpec(props any, nodeID string) (err error) {
+	controls, err := validationControls(props)
 	if err != nil {
 		return fmt.Errorf("节点 %s: %w", nodeID, err)
 	}
@@ -552,7 +576,7 @@ func ValidateSpec(props any, nodeID string) (err error) {
 // validateSliceSecurityControls 只校验切片元素的安全类 tag（URL/媒体/颜色/CSS 声明），
 // 文案长度等业务约束仍归各组件自己的校验文案。
 func validateSliceSecurityControls(props any, nodeID string) error {
-	controls, err := ParseControls(props)
+	controls, err := validationControls(props)
 	if err != nil {
 		return fmt.Errorf("节点 %s: %w", nodeID, err)
 	}
