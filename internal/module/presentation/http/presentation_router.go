@@ -50,7 +50,6 @@ func RegisterPresentationFanout(svc *presentationservice.Service, fanout *publis
 }
 
 // 编译期断言：实例服务满足对外契约，并保持对发布扇出的两个角色。
-var _ presentationcontract.PresentationService = (*presentationservice.Service)(nil)
 
 // PresentationDeps 是 presentation 模块构造与挂载入口所需的全部依赖。
 type PresentationDeps struct {

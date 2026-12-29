@@ -72,11 +72,7 @@ func TestStructureTemplateVersionChangeStalesInstance(t *testing.T) {
 	fanout := publish.NewFanout()
 	fanout.Register(publish.SourceTypePresentation, f.pres)
 
-	tplImpl, ok := f.templates.(*contenttemplateservice.Service)
-	if !ok {
-		t.Fatalf("夹具的模板服务应为具体实现，实际 %T", f.templates)
-	}
-	tplImpl.Link(contenttemplateservice.ContentTemplateLinkDeps{Invalidator: fanout})
+	f.templates.Link(contenttemplateservice.ContentTemplateLinkDeps{Invalidator: fanout})
 
 	if err := f.db.Exec(`UPDATE presentation_instances SET stale = false WHERE id = ?`, inst.ID).Error; err != nil {
 		t.Fatalf("复位 stale 失败: %v", err)

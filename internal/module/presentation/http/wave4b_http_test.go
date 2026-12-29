@@ -8,14 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
 type stubWave4BPresSvc struct {
-	presentationcontract.PresentationService
 	gotPreview *presentationdto.PreviewInstanceReq
 }
 
@@ -31,7 +29,7 @@ func (s *stubWave4BPresSvc) FormInboxExport(_ context.Context, _ *presentationdt
 
 func TestWave4BPreviewBindsJSONDraftDocument(t *testing.T) {
 	svc := &stubWave4BPresSvc{}
-	h := NewHandle(svc)
+	h := &Handle{previewInstance: svc.PreviewInstance, formInboxExport: svc.FormInboxExport}
 	router := web.New(nil)
 	pageview.InstallOnRouter(router)
 	router.Group("").Scene("presentation").JSON().POST("/api/presentation/preview", h.Preview).OnSuccess(presentationenums.MsgPreviewSuccess)
@@ -49,7 +47,7 @@ func TestWave4BPreviewBindsJSONDraftDocument(t *testing.T) {
 
 func TestWave4BFormInboxExportSetsNoStoreHeader(t *testing.T) {
 	svc := &stubWave4BPresSvc{}
-	h := NewHandle(svc)
+	h := &Handle{previewInstance: svc.PreviewInstance, formInboxExport: svc.FormInboxExport}
 	router := web.New(nil)
 	pageview.InstallOnRouter(router)
 	router.Group("").Scene("presentation").GET("/admin/pages/form-inbox/export", web.NoStore, h.FormInboxExport)

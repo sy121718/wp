@@ -1,17 +1,33 @@
 package presentationhttp
 
 import (
+	"context"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
+	presentationservice "go_wp/internal/module/presentation/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
 
 type Handle struct {
-	svc presentationcontract.PresentationService
+	svc                            *presentationservice.Service
+	formInbox                      func(ctx context.Context, req *presentationdto.SiteFormInboxQuery) (*presentationcontract.SiteFormInbox, error)
+	formInboxExport                func(ctx context.Context, req *presentationdto.SiteFormInboxQuery) ([]byte, error)
+	bulkUpdateFormSubmissionStatus func(ctx context.Context, req *presentationdto.SiteFormInboxBulkStatusFormReq) error
+	bulkDeleteFormSubmissions      func(ctx context.Context, req *presentationdto.SiteFormInboxBulkDeleteFormReq) error
+	previewInstance                func(ctx context.Context, req *presentationdto.PreviewInstanceReq) (res *presentationdto.PreviewInstanceResp, err error)
 }
 
-func NewHandle(svc presentationcontract.PresentationService) *Handle { return &Handle{svc: svc} }
+func NewHandle(svc *presentationservice.Service) *Handle {
+	return &Handle{
+		svc:                            svc,
+		formInbox:                      svc.FormInbox,
+		formInboxExport:                svc.FormInboxExport,
+		bulkUpdateFormSubmissionStatus: svc.BulkUpdateFormSubmissionStatus,
+		bulkDeleteFormSubmissions:      svc.BulkDeleteFormSubmissions,
+		previewInstance:                svc.PreviewInstance,
+	}
+}
 
 func (h *Handle) CreateInstance(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[presentationdto.CreateInstanceReq](c)
@@ -45,7 +61,7 @@ func (h *Handle) Preview(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.PreviewInstance(c.Context(), req)
+	return h.previewInstance(c.Context(), req)
 }
 
 func (h *Handle) UpdateURL(c *web.Ctx) (any, error) {

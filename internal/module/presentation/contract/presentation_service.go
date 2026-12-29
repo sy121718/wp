@@ -6,10 +6,8 @@ import (
 
 	"gorm.io/gorm"
 
-	blockcontract "go_wp/internal/module/block/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/publish"
 )
 
 type ListReq = presentationdto.ListReq
@@ -54,10 +52,6 @@ type PresentationService interface {
 
 	PublishAttemptPort
 
-	ClearOverride(ctx context.Context, req *presentationdto.ClearOverrideReq) (res *presentationdto.InstanceResp, err error)
-
-	MarkStaleByRegistryVersion(ctx context.Context, current string) (ids []string, err error)
-
 	MarkStaleForI18n(ctx context.Context) error
 
 	Get(ctx context.Context, req *presentationdto.GetReq) (res *presentationdto.InstanceResp, err error)
@@ -66,30 +60,12 @@ type PresentationService interface {
 
 	List(ctx context.Context, req *presentationdto.ListReq) (list []*presentationdto.InstanceResp, err error)
 
-	Delete(ctx context.Context, req *presentationdto.DeleteReq) (err error)
-
 	EnsureArchiveInstance(ctx context.Context, req *presentationdto.EnsureArchiveReq) (res *presentationdto.EnsureArchiveResp, err error)
 
 	MarkStaleByDependency(ctx context.Context, kind, key string) (ids []string, err error)
 	RebuildStale(ctx context.Context, ids []string) error
 
-	ListBlockSourceRefs(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error)
-
 	ListArtifactHashes(ctx context.Context) (hashes []string, err error)
-
-	// SubmitSiteForm 只收当前激活的表单，受保护页面使用本次访客请求的只读访问判定。
-	SubmitSiteForm(ctx context.Context, req *presentationdto.SiteFormSubmitReq, allows func(*publish.GuardMeta, string) bool) error
-
-	FormInbox(ctx context.Context, req *presentationdto.SiteFormInboxQuery) (*SiteFormInbox, error)
-	// FormInboxExport 取当前筛选下的全部收件（上限 5000 行）并组装 CSV 字节，供导出下载。
-	FormInboxExport(ctx context.Context, req *presentationdto.SiteFormInboxQuery) ([]byte, error)
-
-	UpdateFormSubmissionStatus(ctx context.Context, req *presentationdto.SiteFormInboxStatusFormReq) error
-
-	BulkUpdateFormSubmissionStatus(ctx context.Context, req *presentationdto.SiteFormInboxBulkStatusFormReq) error
-
-	BulkDeleteFormSubmissions(ctx context.Context, req *presentationdto.SiteFormInboxBulkDeleteFormReq) error
-	RetryFormNotification(ctx context.Context, req *presentationdto.FormNotificationRetryReq) error
 }
 
 // SiteFormProjectOption 是表单收件箱工程筛选可选项。

@@ -2,7 +2,6 @@ package presentationhttp
 
 import (
 	"context"
-	"golang.org/x/net/html"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -10,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"golang.org/x/net/html"
 
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
@@ -21,7 +22,6 @@ import (
 )
 
 type siteFormBulkSvcStub struct {
-	presentationcontract.PresentationService
 	lastStatusReq *presentationdto.SiteFormInboxBulkStatusFormReq
 	lastDeleteReq *presentationdto.SiteFormInboxBulkDeleteFormReq
 	inbox         *presentationcontract.SiteFormInbox
@@ -83,7 +83,7 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 		text.AttachScope(c)
 		c.Next()
 	})
-	h := NewHandle(stub)
+	h := (&Handle{formInbox: stub.FormInbox, bulkUpdateFormSubmissionStatus: stub.BulkUpdateFormSubmissionStatus, bulkDeleteFormSubmissions: stub.BulkDeleteFormSubmissions})
 	e.GET("/admin/pages/form-inbox", web.NoStore, h.FormInbox).Page("admin/page/form_inbox.html")
 	if err := e.Group("/admin/pages/form-inbox").BindViews(); err != nil {
 		t.Fatal(err)

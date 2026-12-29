@@ -3,6 +3,7 @@ package presentationhttp
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	presentationservice "go_wp/internal/module/presentation/service"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
@@ -16,11 +17,11 @@ import (
 
 // SiteFormHandle 是站点表单提交的访客面处理器。
 type SiteFormHandle struct {
-	svc    presentationcontract.PresentationService
+	svc    *presentationservice.Service
 	pepper string
 }
 
-func NewSiteFormHandle(svc presentationcontract.PresentationService, pepper string) *SiteFormHandle {
+func NewSiteFormHandle(svc *presentationservice.Service, pepper string) *SiteFormHandle {
 	return &SiteFormHandle{svc: svc, pepper: pepper}
 }
 
@@ -54,7 +55,7 @@ func (h *Handle) FormInbox(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	inbox, err := h.svc.FormInbox(c.Context(), req)
+	inbox, err := h.formInbox(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +78,7 @@ func (h *Handle) FormInboxBulkStatus(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.BulkUpdateFormSubmissionStatus(c.Context(), req)
+	return h.bulkUpdateFormSubmissionStatus(c.Context(), req)
 }
 
 // FormInboxBulkDelete 批量删除站点表单收件。
@@ -86,7 +87,7 @@ func (h *Handle) FormInboxBulkDelete(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.BulkDeleteFormSubmissions(c.Context(), req)
+	return h.bulkDeleteFormSubmissions(c.Context(), req)
 }
 
 // parseSubmit 保留表单编码的动态正文，只剥离协议键，不混入查询串。
@@ -153,7 +154,7 @@ func (h *Handle) FormInboxExport(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.svc.FormInboxExport(c.Context(), req)
+	data, err := h.formInboxExport(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}

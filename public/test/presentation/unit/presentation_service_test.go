@@ -9,10 +9,8 @@ import (
 	"testing"
 
 	buildservice "go_wp/internal/module/build/service"
-	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentservice "go_wp/internal/module/content/service"
-	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	navigationservice "go_wp/internal/module/navigation/service"
@@ -33,8 +31,8 @@ import (
 
 type presFixture struct {
 	db        *gorm.DB
-	content   contentcontract.ContentService
-	templates contenttemplatecontract.ContentTemplateService
+	content   *contentservice.Service
+	templates *contenttemplateservice.Service
 	pres      *presentationservice.Service
 
 	routes    pubcontract.PublicationService

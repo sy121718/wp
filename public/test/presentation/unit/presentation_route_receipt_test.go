@@ -24,14 +24,6 @@ type routeFaultInjector struct {
 	calls    int
 }
 
-func (r *routeFaultInjector) Activate(ctx context.Context,
-	req *pubcontract.ActivateReq) (*pubcontract.RouteResp, error) {
-	if r.shouldFail(req) {
-		return nil, errors.New("注入故障：路由登记唯一冲突")
-	}
-	return r.PublicationService.Activate(ctx, req)
-}
-
 func (r *routeFaultInjector) ActivateTx(ctx context.Context, tx *gorm.DB,
 	req *pubcontract.ActivateReq) (*pubcontract.RouteResp, error) {
 	if r.shouldFail(req) {
