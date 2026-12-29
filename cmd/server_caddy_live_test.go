@@ -25,10 +25,10 @@ func TestLiveEmbeddedCaddyACME(t *testing.T) {
 	}
 	domains := strings.Split(raw, ",")
 	for i := range domains {
-		domains[i] = strings.TrimSpace(domains[i])
+		domains[i] = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(domains[i]), "."))
 	}
-	if len(domains) < 2 {
-		t.Fatalf("需要至少 2 个域名，当前: %v", domains)
+	if len(domains) < 2 || domains[0] == "" || domains[1] == "" || domains[0] == domains[1] {
+		t.Fatal("需要两个不同且非空的测试域名")
 	}
 	domainA, domainB := domains[0], domains[1]
 
@@ -73,14 +73,17 @@ func TestLiveEmbeddedCaddyACME(t *testing.T) {
 	}()
 
 	// 等待真实公网 ACME 签发并完成 HTTPS 握手（最长 90 秒）
+	// 直接验证原站点响应，避免跟随跳转后把其它站点的结果记为通过。
 	client := &http.Client{
-		Timeout: 10 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		Timeout:       10 * time.Second,
 		Transport: &http.Transport{
 			TLSClientConfig:   &tls.Config{MinVersion: tls.VersionTLS12},
 			ForceAttemptHTTP2: true,
 		},
 	}
 
+	defer client.CloseIdleConnections()
 	waitHTTPS := func(domain, expectBody string) {
 		t.Helper()
 		url := "https://" + domain + "/live-check"
@@ -93,8 +96,11 @@ func TestLiveEmbeddedCaddyACME(t *testing.T) {
 				time.Sleep(2 * time.Second)
 				continue
 			}
-			body, _ := io.ReadAll(resp.Body)
-			_ = resp.Body.Close()
+			body, readErr := io.ReadAll(resp.Body)
+			closeErr := resp.Body.Close()
+			if readErr != nil || closeErr != nil {
+				t.Fatalf("读取或关闭 HTTPS 响应失败 %v / %v", readErr, closeErr)
+			}
 			if resp.StatusCode == http.StatusOK && string(body) == expectBody {
 				t.Logf("PASS HTTPS %s proto=%s tls=%x issuer=%q body=%q",
 					domain, resp.Proto, resp.TLS.Version,
@@ -112,19 +118,18 @@ func TestLiveEmbeddedCaddyACME(t *testing.T) {
 	waitHTTPS(domainB, "OK:SITE-B:/live-check")
 
 	// 验证 HTTP -> HTTPS 自动跳转
-	noRedir := &http.Client{
-		Timeout: 5 * time.Second,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
-	redirResp, err := noRedir.Get("http://" + domainA + "/live-check")
+	redirResp, err := client.Get("http://" + domainA + "/live-check")
 	if err != nil {
 		t.Fatalf("HTTP 请求 %s 失败: %v", domainA, err)
 	}
-	_ = redirResp.Body.Close()
+	if err := redirResp.Body.Close(); err != nil {
+		t.Fatal(err)
+	}
 	if redirResp.StatusCode != http.StatusPermanentRedirect && redirResp.StatusCode != http.StatusMovedPermanently {
 		t.Fatalf("期望 HTTP→HTTPS 301/308 跳转，实际 %d location=%q", redirResp.StatusCode, redirResp.Header.Get("Location"))
+	}
+	if redirResp.Header.Get("Location") != "https://"+domainA+"/live-check" {
+		t.Fatal("HTTP 跳转应保留当前站点和请求路径")
 	}
 	t.Logf("PASS HTTP→HTTPS redirect %s status=%d location=%q", domainA, redirResp.StatusCode, redirResp.Header.Get("Location"))
 
@@ -132,5 +137,7 @@ func TestLiveEmbeddedCaddyACME(t *testing.T) {
 	if err := reloadCaddyDomains(serverCfg, []string{domainB}); err != nil {
 		t.Fatalf("reloadCaddyDomains 失败: %v", err)
 	}
+	client.CloseIdleConnections()
+	waitHTTPS(domainB, "OK:SITE-B:/live-check")
 	t.Logf("PASS reloadCaddyDomains([%s])", domainB)
 }
