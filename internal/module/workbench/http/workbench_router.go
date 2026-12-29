@@ -126,7 +126,7 @@ type WorkbenchDeps struct {
 	Instances   presentationcontract.PresentationService
 	Blueprints  blueprintcontract.BlueprintService
 	// Articles 是文章选择器的读口（content 模块交出的能力）。
-	Articles contentcontract.ArticleOptionPort
+	Articles contentcontract.ArticleOptionPort `wire:"content.Service"`
 
 	Orders     ordercontract.OverviewReader
 	Analytics  analyticscontract.TrafficReader

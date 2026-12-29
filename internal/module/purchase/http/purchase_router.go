@@ -173,7 +173,7 @@ type PurchaseDeps struct {
 	Inventory   inventorycontract.InventoryService
 	MasterData  masterdatacontract.MasterDataService
 	Products    productcontract.VariantOptionsReader
-	Assignables assignment.Directory
+	Assignables assignment.Directory `wire:"assignables"`
 
 	// Media 校验收货凭证存在性；由启动层把媒体库端口注入。
 	Media mediacontract.MediaService

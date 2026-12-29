@@ -35,12 +35,6 @@ type CustomerDeps struct {
 	ChurnMonitor    ordercontract.CustomerChurnMonitorReader
 }
 
-// CustomerLinkDeps 用于组合根在后续模块就位后补接可选只读端口（如 cart 在 customer 之后构造）。
-type CustomerLinkDeps struct {
-	AbandonedCarts cartcontract.AbandonedCartMonitorReader
-	ChurnMonitor   ordercontract.CustomerChurnMonitorReader
-}
-
 type CustomerModule struct {
 	platform *platform.Platform
 	handle   *CustomerHandle
@@ -48,14 +42,6 @@ type CustomerModule struct {
 
 func NewCustomerModule(d CustomerDeps) *CustomerModule {
 	return &CustomerModule{platform: d.Platform, handle: NewCustomerHandle(d)}
-}
-
-// Link 补接晚于 customer 构造的只读依赖（如 cart 弃购监控读口）。
-func (m *CustomerModule) Link(d CustomerLinkDeps) {
-	if m == nil || m.handle == nil {
-		return
-	}
-	m.handle.linkChurnMonitor(d.AbandonedCarts, d.ChurnMonitor)
 }
 
 func (m *CustomerModule) Setup() {

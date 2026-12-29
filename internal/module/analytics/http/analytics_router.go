@@ -3,8 +3,8 @@ package analyticshttp
 import (
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
-	analyticstasks "go_wp/internal/module/analytics/tasks"
 	analyticsservice "go_wp/internal/module/analytics/service"
+	analyticstasks "go_wp/internal/module/analytics/tasks"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
@@ -24,7 +24,7 @@ type AnalyticsDeps struct {
 	Platform         *platform.Platform
 	Projects         projectcontract.ProjectReader
 	Sites            projectcontract.SiteReader
-	Pepper           string
+	Pepper           string `wire:"secret"`
 	PublicMiddleware []web.Middleware
 }
 

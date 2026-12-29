@@ -18,9 +18,9 @@ type PaymentDeps struct {
 	GiftCards        giftcardcontract.Reader
 	Platform         *platform.Platform
 	Projects         projectcontract.ProjectReader
-	CipherSecret     string
+	CipherSecret     string `wire:"secret"`
 	Orders           ordercontract.PaymentLedger
-	PublicMiddleware []web.Middleware
+	PublicMiddleware []web.Middleware `wire:"visitorIdentity"`
 }
 
 // PaymentModule 包含支付服务和入口依赖。

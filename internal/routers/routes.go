@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/enums"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/modulekit"
 	publish "go_wp/pkg/publish"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -86,46 +87,35 @@ func (a *assembly) installCDNPurger(snap *config.Config, sysSvc *sysconfigservic
 	})
 }
 
-// installModules 按依赖顺序准备共享实例，主路由清单见 modules.go。
+// installModules 按依赖顺序构造所有模块，主路由清单见 modules.go。
 //
-// 先装配需跨域共享或晚接的实例，再由生成代码按依赖构造其余模块。
+// 所有构造完成后连接双向端口，最后按主路由清单挂载。
 func (a *assembly) installModules() error {
 	snap, err := config.Current()
 	if err != nil {
 		return err
 	}
 	w := &moduleWiring{
+		a: a, snap: snap,
 		platform: a.newBasePlatform(),
 		debug:    appDebugMode(),
 		secret:   snap.App.Secret,
 		appName:  snap.App.Name,
 	}
 
-	if err := a.installFoundation(w); err != nil {
-		return err
-	}
-	if w.platform.AdminPages == nil {
-		return fmt.Errorf("装配 admin 模块后缺少后台路由组 Platform.AdminPages")
-	}
-	if err := a.installContentCore(w); err != nil {
-		return err
-	}
-	a.installCommerce(w)
-	if err := a.installPublishing(w); err != nil {
-		return err
-	}
-	a.installInsight(w)
-
-	// /api/v1 网关组在任何模块 Setup 之前建好：业务模块 Setup 把开放 API 端点挂到 p.OpenAPI。
-	a.installOpenAPIGateway(w)
-
-	if err := a.linkModules(w); err != nil {
-		return err
-	}
-	if w.content != nil {
+	modules, err := mountModules(ModuleManifests(), func() ([]modulekit.Provider, error) {
+		instances, err := w.wiredModules()
+		if err != nil {
+			return nil, err
+		}
+		// 开放 API 网关必须在所有模块 Setup 之前就绪。
+		a.installOpenAPIGateway(w)
+		if err := a.linkModules(w); err != nil {
+			return nil, err
+		}
 		w.content.Link(contenthttp.ContentDeps{PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()}})
-	}
-	modules, err := mountModules(ModuleManifests(), w.wiredModules)
+		return instances, nil
+	})
 	if err != nil {
 		return err
 	}

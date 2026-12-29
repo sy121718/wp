@@ -14,7 +14,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-// 旧判据仅检查 Projects 的字段名。生成器同时核对手写的构造、晚接与所有生成字段。
+// 逐模块核对实际类型、适配方法、晚接与生成文件，防止依赖声明和接线漂移。
 func TestModuleConstructorsWireProjects(t *testing.T) {
 	if err := modulewire.Run(t.Context(), filepath.Join("..", ".."), true); err != nil {
 		t.Fatal(err)

@@ -7,9 +7,9 @@ import (
 	"time"
 
 	mailcontract "go_wp/internal/module/mail/contract"
-	mailtasks "go_wp/internal/module/mail/tasks"
 	mailrender "go_wp/internal/module/mail/render"
 	mailservice "go_wp/internal/module/mail/service"
+	mailtasks "go_wp/internal/module/mail/tasks"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
@@ -68,8 +68,8 @@ func setupMailRoutes(g *web.Router, svc *mailservice.Service) {
 // MailDeps 是 mail 模块构造与挂载所需的依赖。
 type MailDeps struct {
 	Platform    *platform.Platform
-	Secret      string
-	Assignables assignment.Directory
+	Secret      string               `wire:"secret"`
+	Assignables assignment.Directory `wire:"admin.Service"`
 }
 
 // MailModule 是 mail 模块的装配结果。

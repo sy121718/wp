@@ -32,7 +32,7 @@ type Deps struct {
 	ResolveProject func(ctx context.Context, explicit string) (string, error)
 
 	// Hub 是实时广播中心（组合根装配），nil 时进度只读可用、SSE 端点返回未配置。
-	Hub *realtime.Hub
+	Hub *realtime.Hub `wire:"hub"`
 }
 
 // Module 是统一翻译中心的模块入口。

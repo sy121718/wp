@@ -65,7 +65,7 @@ type InventoryDeps struct {
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
 
-	CipherSecret           string
+	CipherSecret           string `wire:"secret"`
 	Media                  mediacontract.MediaService
 	VariantOptions         func(ctx context.Context, projectID string) ([]VariantOptionItem, error)
 	VariantWarehouseStocks inventorycontract.VariantWarehouseStockPort

@@ -9,8 +9,8 @@ import (
 	aicontract "go_wp/internal/module/ai/contract"
 	imbotcontract "go_wp/internal/module/imbot/contract"
 	knowledgecontract "go_wp/internal/module/knowledge/contract"
-	livechattasks "go_wp/internal/module/livechat/tasks"
 	livechatservice "go_wp/internal/module/livechat/service"
+	livechattasks "go_wp/internal/module/livechat/tasks"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
@@ -22,7 +22,7 @@ import (
 // LivechatDeps 是 livechat 模块唯一的装配依赖声明。
 type LivechatDeps struct {
 	Platform         *platform.Platform
-	Secret           string
+	Secret           string `wire:"secret"`
 	Projects         projectcontract.ProjectReader
 	ModuleSettings   projectcontract.ModuleSettingsPort
 	AI               aicontract.AIService
@@ -31,7 +31,7 @@ type LivechatDeps struct {
 	RoleMembers      admincontract.RoleMemberReader
 	PermDirectory    admincontract.AuthzContextService
 	IMBridge         imbotcontract.BridgePort
-	Hub              *realtime.Hub
+	Hub              *realtime.Hub `wire:"hub"`
 	PublicMiddleware []web.Middleware
 }
 

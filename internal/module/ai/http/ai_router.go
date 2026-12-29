@@ -5,8 +5,8 @@ import (
 	admincontract "go_wp/internal/module/admin/contract"
 	aicontract "go_wp/internal/module/ai/contract"
 	aienums "go_wp/internal/module/ai/enums"
-	aitasks "go_wp/internal/module/ai/tasks"
 	aiservice "go_wp/internal/module/ai/service"
+	aitasks "go_wp/internal/module/ai/tasks"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
@@ -24,7 +24,7 @@ type AIDeps struct {
 	CanAccess    func(context.Context, int64, string, string) (bool, error)
 	Platform     *platform.Platform
 
-	Secret        string
+	Secret        string `wire:"secret"`
 	Settings      sysconfigcontract.Service
 	PermDirectory admincontract.AuthzContextService
 	Admins        admincontract.AdminBasicReader

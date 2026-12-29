@@ -170,7 +170,7 @@ type UserDeps struct {
 	Platform *platform.Platform
 
 	Mail             usercontract.MailSender
-	SiteName         string
+	SiteName         string `wire:"appName"`
 	PublicMiddleware []web.Middleware
 }
 

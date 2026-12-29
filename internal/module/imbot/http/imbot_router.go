@@ -7,8 +7,8 @@ import (
 	admincontract "go_wp/internal/module/admin/contract"
 	aicontract "go_wp/internal/module/ai/contract"
 	analyticscontract "go_wp/internal/module/analytics/contract"
-	imbottasks "go_wp/internal/module/imbot/tasks"
 	imbotservice "go_wp/internal/module/imbot/service"
+	imbottasks "go_wp/internal/module/imbot/tasks"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -21,7 +21,7 @@ import (
 // ImbotDeps 是 imbot 模块唯一的装配依赖声明。
 type ImbotDeps struct {
 	Platform      *platform.Platform
-	Secret        string
+	Secret        string `wire:"secret"`
 	Projects      projectcontract.ProjectReader
 	AI            aicontract.AIService
 	Assistant     aicontract.AssistantPort

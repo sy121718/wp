@@ -26,19 +26,27 @@ const (
 )
 
 type node struct {
-	name       string
-	pkg        *packages.Package
-	shared     string
-	result     *types.Named
-	ctor       *types.Func
-	deps       *types.Named
-	fields     []binding
-	returnsErr bool
+	name        string
+	pkg         *packages.Package
+	slot        string
+	result      *types.Named
+	ctor        *types.Func
+	deps        *types.Named
+	fields      []binding
+	returnsErr  bool
+	provider    bool
+	providerErr bool
+	ready       bool
+	supplied    map[string]types.Type
+	late        map[string]types.Type
+	requires    []*node
 }
 
 type plan struct {
-	routes []*node
-	sorted []*node
+	routes    []*node
+	sorted    []*node
+	priority  []*node
+	producers map[string]*node
 }
 
 func Run(ctx context.Context, root string, check bool) error {
@@ -174,30 +182,18 @@ func load(ctx context.Context, root string, names []string) (*plan, error) {
 	if !ok {
 		return nil, errors.New("moduleWiring 必须是结构体")
 	}
-	p := new(plan)
+	p := &plan{producers: map[string]*node{}}
 	for _, name := range names {
 		n := &node{name: name, pkg: loaded[prefix+name+"/http"]}
-		for f := range wiring.Fields() {
-			t := pointerTarget(f.Type())
-			if t == nil || t.Obj().Pkg() != n.pkg.Types || !strings.HasSuffix(t.Obj().Name(), "Module") {
-				continue
-			}
-			if n.shared != "" {
-				return nil, fmt.Errorf("模块 %s 有多个共享实例 %s、%s", name, n.shared, f.Name())
-			}
-			n.shared, n.result = f.Name(), t
-		}
-		if n.shared == "" {
-			if err := n.constructor(); err != nil {
-				return nil, err
-			}
+		if err := n.constructor(); err != nil {
+			return nil, err
 		}
 		if err := n.lifecycle(); err != nil {
 			return nil, err
 		}
 		p.routes = append(p.routes, n)
 	}
-	if err := checkManual(routers, p.routes); err != nil {
+	if err := p.inspectHooks(routers, wiring); err != nil {
 		return nil, err
 	}
 	if err := p.resolve(wiring); err != nil {

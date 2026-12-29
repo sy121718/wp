@@ -6,155 +6,35 @@ import (
 	"strings"
 	"time"
 
-	"go_wp/internal/middleware/adminctx"
-	"go_wp/internal/middleware/builtin"
-	adminhttp "go_wp/internal/module/admin/http"
-	aihttp "go_wp/internal/module/ai/http"
-	analyticshttp "go_wp/internal/module/analytics/http"
-	artifacthttp "go_wp/internal/module/artifact/http"
 	artifactservice "go_wp/internal/module/artifact/service"
 	blockcontract "go_wp/internal/module/block/contract"
 	blockhttp "go_wp/internal/module/block/http"
 	blockservice "go_wp/internal/module/block/service"
-	blueprinthttp "go_wp/internal/module/blueprint/http"
-	buildhttp "go_wp/internal/module/build/http"
-	carthttp "go_wp/internal/module/cart/http"
-	commenthttp "go_wp/internal/module/comment/http"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenthttp "go_wp/internal/module/content/http"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/http"
-	correctionhttp "go_wp/internal/module/correction/http"
-	customerhttp "go_wp/internal/module/customer/http"
-	fxhttp "go_wp/internal/module/fx/http"
-	giftcardhttp "go_wp/internal/module/giftcard/http"
-	imbothttp "go_wp/internal/module/imbot/http"
 	inventoryhttp "go_wp/internal/module/inventory/http"
-	knowledgehttp "go_wp/internal/module/knowledge/http"
 	knowledgeservice "go_wp/internal/module/knowledge/service"
-	l10nhttp "go_wp/internal/module/l10n/http"
-	l10nservice "go_wp/internal/module/l10n/service"
-	livechathttp "go_wp/internal/module/livechat/http"
-	mailhttp "go_wp/internal/module/mail/http"
-	masterdatahttp "go_wp/internal/module/masterdata/http"
-	mediahttp "go_wp/internal/module/media/http"
 	mediaservice "go_wp/internal/module/media/service"
-	membershiphttp "go_wp/internal/module/membership/http"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationhttp "go_wp/internal/module/navigation/http"
 	navigationservice "go_wp/internal/module/navigation/service"
-	orderhttp "go_wp/internal/module/order/http"
 	pagecontract "go_wp/internal/module/page/contract"
-	pagehttp "go_wp/internal/module/page/http"
 	pageservice "go_wp/internal/module/page/service"
-	paymenthttp "go_wp/internal/module/payment/http"
 	presentationcontract "go_wp/internal/module/presentation/contract"
-	presentationhttp "go_wp/internal/module/presentation/http"
 	productcontract "go_wp/internal/module/product/contract"
 	producthttp "go_wp/internal/module/product/http"
 	projecthttp "go_wp/internal/module/project/http"
 	projectservice "go_wp/internal/module/project/service"
-	publicationhttp "go_wp/internal/module/publication/http"
-	purchasehttp "go_wp/internal/module/purchase/http"
-	securityhttp "go_wp/internal/module/security/http"
-	seohttp "go_wp/internal/module/seo/http"
 	seoservice "go_wp/internal/module/seo/service"
-	skillhttp "go_wp/internal/module/skill/http"
-	sysconfighttp "go_wp/internal/module/sysconfig/http"
-	userhttp "go_wp/internal/module/user/http"
-	webhookhttp "go_wp/internal/module/webhook/http"
-	workbenchhttp "go_wp/internal/module/workbench/http"
 	workbenchservice "go_wp/internal/module/workbench/service"
-	"go_wp/pkg/assignment"
 	"go_wp/pkg/builder/source"
 	"go_wp/pkg/captcha"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	"go_wp/pkg/realtime"
-	"go_wp/pkg/web"
 )
-
-// moduleWiring 仅在 installModules 期间临时持有各模块句柄与共享适配器，装配完成后即丢弃。
-type moduleWiring struct {
-	giftCards     *giftcardhttp.Module
-	platform      *platform.Platform
-	visitorWrites []web.Middleware
-	debug         bool
-	secret        string
-	appName       string
-
-	assignables assignment.Directory
-
-	admin        *adminhttp.AdminModule
-	projects     *projecthttp.ProjectModule
-	knowledge    *knowledgehttp.KnowledgeModule
-	skill        *skillhttp.SkillModule
-	artifacts    *artifacthttp.ArtifactModule
-	publications *publicationhttp.PublicationModule
-	media        *mediahttp.MediaModule
-	blueprints   *blueprinthttp.BlueprintModule
-	builds       *buildhttp.BuildModule
-	mail         *mailhttp.MailModule
-	webhooks     *webhookhttp.WebhookModule
-	users        *userhttp.UserModule
-	sysconfig    *sysconfighttp.SysConfigModule
-	security     *securityhttp.Module
-
-	masterdata    *masterdatahttp.MasterDataModule
-	content       *contenthttp.ContentModule
-	templates     *contenttemplatehttp.ContentTemplateModule
-	blocks        *blockhttp.BlockModule
-	navigation    *navigationhttp.NavigationModule
-	page          *pagehttp.PageModule
-	pageSvc       *pageservice.Service
-	presentations *presentationhttp.PresentationModule
-	l10n          *l10nservice.Service
-	l10nCenter    *l10nhttp.Module
-	hub           *realtime.Hub
-
-	products    *producthttp.ProductModule
-	inventories *inventoryhttp.InventoryModule
-	membership  *membershiphttp.MembershipModule
-	orders      *orderhttp.OrderModule
-	customers   *customerhttp.CustomerModule
-	payments    *paymenthttp.PaymentModule
-	fx          *fxhttp.FxModule
-	corrections *correctionhttp.CorrectionModule
-	purchases   *purchasehttp.PurchaseModule
-	carts       *carthttp.CartModule
-
-	comments  *commenthttp.CommentModule
-	analytics *analyticshttp.AnalyticsModule
-	seo       *seohttp.SeoModule
-	ai        *aihttp.AIModule
-	imbot     *imbothttp.ImbotModule
-	livechat  *livechathttp.LivechatModule
-	workbench *workbenchhttp.WorkbenchModule
-}
-
-func (a *assembly) newBasePlatform() *platform.Platform {
-	return &platform.Platform{
-		DB: a.db, Router: a.router, Features: a.features,
-		API: a.authorizedAPI, BaseAPI: a.api,
-		Backlog: a.backlog, Fanout: a.fanout,
-	}
-}
-
-func (a *assembly) attachAdminGroups(w *moduleWiring) {
-	admins := w.admin.Service
-	p := w.platform
-	auditMW := adminhttp.AuditMiddleware(admins)
-	if a.authorizedAPI != nil {
-		a.authorizedAPI.Use(adminctx.Navigation(admins), auditMW)
-	}
-	p.AdminPages = a.router.Group("/admin",
-		mw.SessionAuthMiddleware(), builtin.ActorContextMiddleware(), builtin.CSRFMiddleware(),
-		adminctx.Navigation(admins), auditMW).Page()
-	p.WorkbenchPages = a.router.Group("",
-		mw.SessionAuthMiddleware(), builtin.ActorContextMiddleware(), builtin.CSRFMiddleware(),
-		adminctx.Navigation(admins), auditMW)
-}
 
 func (a *assembly) linkModules(w *moduleWiring) error {
 	projects := w.projects.Service

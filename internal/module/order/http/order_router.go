@@ -15,8 +15,8 @@ import (
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
-	ordertasks "go_wp/internal/module/order/tasks"
 	orderservice "go_wp/internal/module/order/service"
+	ordertasks "go_wp/internal/module/order/tasks"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
@@ -153,9 +153,9 @@ type OrderDeps struct {
 	// Setup 阶段后台页面与访客面所需的读口与中间件。
 	Products         productcontract.ProductService
 	Dict             sysconfigcontract.DictReader
-	Assignables      assignment.Directory
+	Assignables      assignment.Directory `wire:"assignables"`
 	StockAlerts      func(ctx context.Context, projectID string) (int, error)
-	PublicMiddleware []web.Middleware
+	PublicMiddleware []web.Middleware `wire:"visitorWrites"`
 	// FX 是汇率只读契约（基础层）；order 不再自持汇率表。
 	FX fxcontract.Service
 

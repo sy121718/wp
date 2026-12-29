@@ -2,8 +2,8 @@ package webhookhttp
 
 import (
 	webhookenums "go_wp/internal/module/webhook/enums"
-	webhooktasks "go_wp/internal/module/webhook/tasks"
 	webhookservice "go_wp/internal/module/webhook/service"
+	webhooktasks "go_wp/internal/module/webhook/tasks"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/platform"
 )
@@ -11,7 +11,7 @@ import (
 // WebhookDeps 是 webhook 模块构造与挂载所需的依赖。
 type WebhookDeps struct {
 	Platform *platform.Platform
-	Secret   string
+	Secret   string `wire:"secret"`
 }
 
 // WebhookModule 是 webhook 模块的装配结果。

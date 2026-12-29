@@ -48,10 +48,10 @@ type CommentDeps struct {
 	ReviewHook           commentcontract.ReviewHook
 	Authors              commentcontract.AuthorNameReader
 	PublicReadMiddleware []web.Middleware
-	PublicMiddleware     []web.Middleware
+	PublicMiddleware     []web.Middleware `wire:"visitorWrites"`
 
 	// Pepper 是评论来源 IP 哈希盐（app.secret，与站点表单/analytics 同口径）。
-	Pepper string
+	Pepper string `wire:"secret"`
 }
 
 // CommentModule 是 comment 模块的装配结果。

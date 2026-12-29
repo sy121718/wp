@@ -5,7 +5,6 @@ import (
 	"strings"
 	"time"
 
-	cartcontract "go_wp/internal/module/cart/contract"
 	customerdto "go_wp/internal/module/customer/dto"
 	customerservice "go_wp/internal/module/customer/service"
 	membershipcontract "go_wp/internal/module/membership/contract"
@@ -53,18 +52,6 @@ func NewCustomerHandle(d CustomerDeps) *CustomerHandle {
 			Orders:   churnReader,
 			Carts:    d.AbandonedCarts,
 		},
-	}
-}
-
-func (h *CustomerHandle) linkChurnMonitor(carts cartcontract.AbandonedCartMonitorReader, churn ordercontract.CustomerChurnMonitorReader) {
-	if h == nil {
-		return
-	}
-	if carts != nil {
-		h.churn.Carts = carts
-	}
-	if churn != nil {
-		h.churn.Orders = churn
 	}
 }
 

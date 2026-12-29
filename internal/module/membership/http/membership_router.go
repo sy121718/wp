@@ -3,8 +3,8 @@ package membershiphttp
 import (
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipenums "go_wp/internal/module/membership/enums"
-	membershiptasks "go_wp/internal/module/membership/tasks"
 	membershipservice "go_wp/internal/module/membership/service"
+	membershiptasks "go_wp/internal/module/membership/tasks"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/lifecycle"
@@ -76,7 +76,7 @@ type MembershipDeps struct {
 	Projects projectcontract.ProjectReader
 
 	Users            membershipservice.MembershipUsers
-	PublicMiddleware []web.Middleware
+	PublicMiddleware []web.Middleware `wire:"visitorIdentity"`
 }
 
 // MembershipModule 是 membership 模块的装配结果：Service 供其他模块共享。

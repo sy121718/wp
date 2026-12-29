@@ -5,19 +5,9 @@ import (
 	"fmt"
 
 	adminhttp "go_wp/internal/module/admin/http"
-	artifacthttp "go_wp/internal/module/artifact/http"
-	blueprinthttp "go_wp/internal/module/blueprint/http"
-	buildhttp "go_wp/internal/module/build/http"
-	knowledgehttp "go_wp/internal/module/knowledge/http"
-	mailhttp "go_wp/internal/module/mail/http"
-	mediahttp "go_wp/internal/module/media/http"
-	projecthttp "go_wp/internal/module/project/http"
-	publicationhttp "go_wp/internal/module/publication/http"
-	skillhttp "go_wp/internal/module/skill/http"
 	sysconfighttp "go_wp/internal/module/sysconfig/http"
 	"go_wp/internal/module/sysconfig/outbound/runstat"
 	userhttp "go_wp/internal/module/user/http"
-	webhookhttp "go_wp/internal/module/webhook/http"
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
@@ -27,22 +17,29 @@ import (
 	"go_wp/pkg/web"
 )
 
-func (a *assembly) installFoundation(w *moduleWiring) error {
+// provideAdmin 只补需要读取环境的登录策略，其他依赖由生成器注入。
+func (w *moduleWiring) provideAdmin() (adminhttp.AdminDeps, error) {
 	login, err := adminLoginProtection()
 	if err != nil {
-		return fmt.Errorf("读取 admin 登录保护配置: %w", err)
+		return adminhttp.AdminDeps{}, fmt.Errorf("读取 admin 登录保护配置: %w", err)
 	}
-	w.admin = adminhttp.NewAdminModule(adminhttp.AdminDeps{Login: login, Platform: w.platform, DevMode: w.debug})
-	if err := w.admin.Service.ValidateLoginProtection(a.bgCtx); err != nil {
+	return adminhttp.AdminDeps{Login: login}, nil
+}
+
+func (w *moduleWiring) readyAdmin() error {
+	if err := w.admin.Service.ValidateLoginProtection(w.a.bgCtx); err != nil {
 		return fmt.Errorf("校验 admin 登录保护: %w", err)
 	}
-	a.attachAdminGroups(w)
-	w.assignables = w.admin.Service
-	if err := a.installSecurityModule(w); err != nil {
-		return fmt.Errorf("装配 security 模块: %w", err)
+	w.a.attachAdminGroups(w)
+	if w.platform.AdminPages == nil {
+		return fmt.Errorf("装配 admin 模块后缺少后台路由组 Platform.AdminPages")
 	}
+	w.assignables = w.admin.Service
+	return nil
+}
 
-	w.projects = projecthttp.NewProjectModule(projecthttp.ProjectDeps{Platform: w.platform})
+func (w *moduleWiring) readyProject() error {
+	a := w.a
 	a.reloadFeatures = w.projects.Service.ReloadFeatures
 	if err := a.reloadFeatures(context.Background()); err != nil {
 		return fmt.Errorf("装载 project 功能配置: %w", err)
@@ -50,30 +47,26 @@ func (a *assembly) installFoundation(w *moduleWiring) error {
 	w.admin.Service.Link(w.projects.Service.ActiveFeatures)
 	a.hostRegistry = w.projects.HostRegistry
 	a.siteSvc = w.projects.Sites
+	return w.initTranslation()
+}
 
-	w.knowledge = knowledgehttp.NewKnowledgeModule(knowledgehttp.KnowledgeDeps{
-		Platform: w.platform, Projects: w.projects.Service,
-	})
-	w.skill = skillhttp.NewSkillModule(skillhttp.SkillDeps{
-		Platform: w.platform, Knowledge: w.knowledge.Service, Projects: w.projects.Service,
-	})
-	w.artifacts = artifacthttp.NewArtifactModule(artifacthttp.ArtifactDeps{Platform: w.platform})
-	w.publications = publicationhttp.NewPublicationModule(publicationhttp.PublicationDeps{Platform: w.platform, Sites: w.projects.Sites, Projects: w.projects.Service})
-	w.media = mediahttp.NewMediaModule(mediahttp.MediaDeps{Platform: w.platform})
-	w.blueprints = blueprinthttp.NewBlueprintModule(blueprinthttp.BlueprintDeps{Platform: w.platform})
-	w.builds = buildhttp.NewBuildModule(buildhttp.BuildDeps{Platform: w.platform})
-	w.mail = mailhttp.NewMailModule(mailhttp.MailDeps{Platform: w.platform, Secret: w.secret, Assignables: w.assignables})
-	w.webhooks = webhookhttp.NewWebhookModule(webhookhttp.WebhookDeps{Platform: w.platform, Secret: w.secret})
+func (w *moduleWiring) provideUser() userhttp.UserDeps {
+	return userhttp.UserDeps{
+		Challenge:        w.a.visitorChallenge,
+		PublicMiddleware: []web.Middleware{w.a.hostScopeMiddleware()},
+	}
+}
 
-	w.users = userhttp.NewUserModule(userhttp.UserDeps{
-		Challenge: a.visitorChallenge,
-		Features:  w.projects.Service,
-		Platform:  w.platform, Mail: w.mail.Service, SiteName: w.appName,
-		PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()},
-	})
-	w.sysconfig = sysconfighttp.NewSysConfigModule(sysconfighttp.SysConfigDeps{
-		Platform: w.platform,
-		Secret:   w.secret,
+func (w *moduleWiring) readyUser() error {
+	host, identity := w.a.hostScopeMiddleware(), userhttp.VisitorIdentityMiddleware(w.users.Service)
+	w.visitorIdentity = []web.Middleware{host, identity}
+	w.visitorWrites = []web.Middleware{host, identity, userhttp.VisitorCSRFMiddleware()}
+	return nil
+}
+
+func (w *moduleWiring) provideSysconfig() sysconfighttp.SysConfigDeps {
+	a := w.a
+	return sysconfighttp.SysConfigDeps{
 		// 诊断页的指标来源：DB 池与队列积压由组合根提供；进程内 LocalCache 与
 		// task.Runner 目前没有全局共享实例，未接线时页面显示 not_enabled。
 		Diagnostics: runstat.New(runstat.Deps{
@@ -102,7 +95,10 @@ func (a *assembly) installFoundation(w *moduleWiring) error {
 				logger.Scene("sysconfig").Error(err, "系统配置保存后标记全站待重建失败")
 			}
 		},
-	})
+	}
+}
+
+func (w *moduleWiring) readySysconfig() error {
 	pageview.SetConsoleAppearanceProvider(func() pageview.ConsoleAppearance {
 		if w.sysconfig == nil || w.sysconfig.Service == nil {
 			return pageview.ConsoleAppearance{}

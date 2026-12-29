@@ -3,137 +3,242 @@ package routers
 
 import (
 	"fmt"
+	adminhttp "go_wp/internal/module/admin/http"
 	affiliatehttp "go_wp/internal/module/affiliate/http"
+	aihttp "go_wp/internal/module/ai/http"
+	analyticshttp "go_wp/internal/module/analytics/http"
+	artifacthttp "go_wp/internal/module/artifact/http"
+	blockhttp "go_wp/internal/module/block/http"
+	blueprinthttp "go_wp/internal/module/blueprint/http"
+	buildhttp "go_wp/internal/module/build/http"
+	carthttp "go_wp/internal/module/cart/http"
+	commenthttp "go_wp/internal/module/comment/http"
+	contenthttp "go_wp/internal/module/content/http"
+	contenttemplatehttp "go_wp/internal/module/contenttemplate/http"
+	correctionhttp "go_wp/internal/module/correction/http"
+	customerhttp "go_wp/internal/module/customer/http"
 	funnelhttp "go_wp/internal/module/funnel/http"
+	fxhttp "go_wp/internal/module/fx/http"
+	giftcardhttp "go_wp/internal/module/giftcard/http"
 	i18nhttp "go_wp/internal/module/i18n/http"
+	imbothttp "go_wp/internal/module/imbot/http"
+	inventoryhttp "go_wp/internal/module/inventory/http"
+	knowledgehttp "go_wp/internal/module/knowledge/http"
+	l10nhttp "go_wp/internal/module/l10n/http"
+	livechathttp "go_wp/internal/module/livechat/http"
 	loyaltyhttp "go_wp/internal/module/loyalty/http"
+	mailhttp "go_wp/internal/module/mail/http"
+	masterdatahttp "go_wp/internal/module/masterdata/http"
+	mediahttp "go_wp/internal/module/media/http"
+	membershiphttp "go_wp/internal/module/membership/http"
+	navigationhttp "go_wp/internal/module/navigation/http"
+	orderhttp "go_wp/internal/module/order/http"
 	overviewhttp "go_wp/internal/module/overview/http"
+	pagehttp "go_wp/internal/module/page/http"
+	paymenthttp "go_wp/internal/module/payment/http"
+	presentationhttp "go_wp/internal/module/presentation/http"
+	producthttp "go_wp/internal/module/product/http"
+	projecthttp "go_wp/internal/module/project/http"
+	publicationhttp "go_wp/internal/module/publication/http"
+	purchasehttp "go_wp/internal/module/purchase/http"
+	securityhttp "go_wp/internal/module/security/http"
+	seohttp "go_wp/internal/module/seo/http"
+	skillhttp "go_wp/internal/module/skill/http"
 	subscriptionhttp "go_wp/internal/module/subscription/http"
+	sysconfighttp "go_wp/internal/module/sysconfig/http"
+	userhttp "go_wp/internal/module/user/http"
+	webhookhttp "go_wp/internal/module/webhook/http"
+	workbenchhttp "go_wp/internal/module/workbench/http"
 	"go_wp/pkg/modulekit"
 )
 
 func (w *moduleWiring) wiredModules() ([]modulekit.Provider, error) {
-	if w.ai == nil {
-		return nil, fmt.Errorf("共享模块 ai 缺少实例 w.ai")
+	var err error
+	w.admin, err = w.wireAdmin()
+	if err != nil {
+		return nil, err
 	}
-	if w.imbot == nil {
-		return nil, fmt.Errorf("共享模块 imbot 缺少实例 w.imbot")
+	if err := w.readyAdmin(); err != nil {
+		return nil, fmt.Errorf("初始化模块 admin: %w", err)
 	}
-	if w.livechat == nil {
-		return nil, fmt.Errorf("共享模块 livechat 缺少实例 w.livechat")
+	w.security, err = w.wireSecurity()
+	if err != nil {
+		return nil, err
 	}
-	if w.admin == nil {
-		return nil, fmt.Errorf("共享模块 admin 缺少实例 w.admin")
+	if err := w.readySecurity(); err != nil {
+		return nil, fmt.Errorf("初始化模块 security: %w", err)
 	}
-	if w.sysconfig == nil {
-		return nil, fmt.Errorf("共享模块 sysconfig 缺少实例 w.sysconfig")
+	w.projects, err = w.wireProject()
+	if err != nil {
+		return nil, err
 	}
-	if w.security == nil {
-		return nil, fmt.Errorf("共享模块 security 缺少实例 w.security")
+	if err := w.readyProject(); err != nil {
+		return nil, fmt.Errorf("初始化模块 project: %w", err)
 	}
-	if w.fx == nil {
-		return nil, fmt.Errorf("共享模块 fx 缺少实例 w.fx")
+	w.knowledge, err = w.wireKnowledge()
+	if err != nil {
+		return nil, err
 	}
-	if w.corrections == nil {
-		return nil, fmt.Errorf("共享模块 correction 缺少实例 w.corrections")
+	w.skill, err = w.wireSkill()
+	if err != nil {
+		return nil, err
 	}
-	if w.artifacts == nil {
-		return nil, fmt.Errorf("共享模块 artifact 缺少实例 w.artifacts")
+	w.artifacts, err = w.wireArtifact()
+	if err != nil {
+		return nil, err
 	}
-	if w.publications == nil {
-		return nil, fmt.Errorf("共享模块 publication 缺少实例 w.publications")
+	w.publications, err = w.wirePublication()
+	if err != nil {
+		return nil, err
 	}
-	if w.blueprints == nil {
-		return nil, fmt.Errorf("共享模块 blueprint 缺少实例 w.blueprints")
+	w.media, err = w.wireMedia()
+	if err != nil {
+		return nil, err
 	}
-	if w.builds == nil {
-		return nil, fmt.Errorf("共享模块 build 缺少实例 w.builds")
+	w.blueprints, err = w.wireBlueprint()
+	if err != nil {
+		return nil, err
 	}
-	if w.masterdata == nil {
-		return nil, fmt.Errorf("共享模块 masterdata 缺少实例 w.masterdata")
+	w.builds, err = w.wireBuild()
+	if err != nil {
+		return nil, err
 	}
-	if w.membership == nil {
-		return nil, fmt.Errorf("共享模块 membership 缺少实例 w.membership")
+	w.mail, err = w.wireMail()
+	if err != nil {
+		return nil, err
 	}
-	if w.orders == nil {
-		return nil, fmt.Errorf("共享模块 order 缺少实例 w.orders")
+	w.users, err = w.wireUser()
+	if err != nil {
+		return nil, err
 	}
-	if w.payments == nil {
-		return nil, fmt.Errorf("共享模块 payment 缺少实例 w.payments")
+	if err := w.readyUser(); err != nil {
+		return nil, fmt.Errorf("初始化模块 user: %w", err)
 	}
-	if w.carts == nil {
-		return nil, fmt.Errorf("共享模块 cart 缺少实例 w.carts")
+	w.sysconfig, err = w.wireSysconfig()
+	if err != nil {
+		return nil, err
 	}
-	if w.giftCards == nil {
-		return nil, fmt.Errorf("共享模块 giftcard 缺少实例 w.giftCards")
+	if err := w.readySysconfig(); err != nil {
+		return nil, fmt.Errorf("初始化模块 sysconfig: %w", err)
 	}
-	if w.content == nil {
-		return nil, fmt.Errorf("共享模块 content 缺少实例 w.content")
+	w.content, err = w.wireContent()
+	if err != nil {
+		return nil, err
 	}
-	if w.comments == nil {
-		return nil, fmt.Errorf("共享模块 comment 缺少实例 w.comments")
+	w.templates, err = w.wireContenttemplate()
+	if err != nil {
+		return nil, err
 	}
-	if w.analytics == nil {
-		return nil, fmt.Errorf("共享模块 analytics 缺少实例 w.analytics")
+	w.blocks, err = w.wireBlock()
+	if err != nil {
+		return nil, err
 	}
-	if w.seo == nil {
-		return nil, fmt.Errorf("共享模块 seo 缺少实例 w.seo")
+	w.navigation, err = w.wireNavigation()
+	if err != nil {
+		return nil, err
 	}
-	if w.knowledge == nil {
-		return nil, fmt.Errorf("共享模块 knowledge 缺少实例 w.knowledge")
+	modMasterdata, err := w.wireMasterdata()
+	if err != nil {
+		return nil, err
 	}
-	if w.skill == nil {
-		return nil, fmt.Errorf("共享模块 skill 缺少实例 w.skill")
+	w.products, err = w.wireProduct(modMasterdata)
+	if err != nil {
+		return nil, err
 	}
-	if w.workbench == nil {
-		return nil, fmt.Errorf("共享模块 workbench 缺少实例 w.workbench")
+	if err := w.readyProduct(); err != nil {
+		return nil, fmt.Errorf("初始化模块 product: %w", err)
 	}
-	if w.users == nil {
-		return nil, fmt.Errorf("共享模块 user 缺少实例 w.users")
+	w.inventories, err = w.wireInventory()
+	if err != nil {
+		return nil, err
 	}
-	if w.customers == nil {
-		return nil, fmt.Errorf("共享模块 customer 缺少实例 w.customers")
+	w.membership, err = w.wireMembership()
+	if err != nil {
+		return nil, err
 	}
-	if w.projects == nil {
-		return nil, fmt.Errorf("共享模块 project 缺少实例 w.projects")
+	w.corrections, err = w.wireCorrection()
+	if err != nil {
+		return nil, err
 	}
-	if w.media == nil {
-		return nil, fmt.Errorf("共享模块 media 缺少实例 w.media")
+	w.fx, err = w.wireFx()
+	if err != nil {
+		return nil, err
 	}
-	if w.mail == nil {
-		return nil, fmt.Errorf("共享模块 mail 缺少实例 w.mail")
+	modGiftcard, err := w.wireGiftcard()
+	if err != nil {
+		return nil, err
 	}
-	if w.webhooks == nil {
-		return nil, fmt.Errorf("共享模块 webhook 缺少实例 w.webhooks")
+	modWebhook, err := w.wireWebhook()
+	if err != nil {
+		return nil, err
 	}
-	if w.inventories == nil {
-		return nil, fmt.Errorf("共享模块 inventory 缺少实例 w.inventories")
+	w.orders, err = w.wireOrder(modGiftcard, modWebhook)
+	if err != nil {
+		return nil, err
 	}
-	if w.purchases == nil {
-		return nil, fmt.Errorf("共享模块 purchase 缺少实例 w.purchases")
+	w.purchases, err = w.wirePurchase(modMasterdata)
+	if err != nil {
+		return nil, err
 	}
-	if w.products == nil {
-		return nil, fmt.Errorf("共享模块 product 缺少实例 w.products")
+	if err := w.readyPurchase(); err != nil {
+		return nil, fmt.Errorf("初始化模块 purchase: %w", err)
 	}
-	if w.templates == nil {
-		return nil, fmt.Errorf("共享模块 contenttemplate 缺少实例 w.templates")
+	w.payments, err = w.wirePayment(modGiftcard)
+	if err != nil {
+		return nil, err
 	}
-	if w.blocks == nil {
-		return nil, fmt.Errorf("共享模块 block 缺少实例 w.blocks")
+	if err := w.readyPayment(); err != nil {
+		return nil, fmt.Errorf("初始化模块 payment: %w", err)
 	}
-	if w.navigation == nil {
-		return nil, fmt.Errorf("共享模块 navigation 缺少实例 w.navigation")
+	w.page, err = w.wirePage()
+	if err != nil {
+		return nil, err
 	}
-	if w.page == nil {
-		return nil, fmt.Errorf("共享模块 page 缺少实例 w.page")
+	if err := w.readyPage(); err != nil {
+		return nil, fmt.Errorf("初始化模块 page: %w", err)
 	}
-	if w.presentations == nil {
-		return nil, fmt.Errorf("共享模块 presentation 缺少实例 w.presentations")
+	w.presentations, err = w.wirePresentation()
+	if err != nil {
+		return nil, err
 	}
-	if w.l10nCenter == nil {
-		return nil, fmt.Errorf("共享模块 l10n 缺少实例 w.l10nCenter")
+	if err := w.readyPresentation(); err != nil {
+		return nil, fmt.Errorf("初始化模块 presentation: %w", err)
+	}
+	w.analytics, err = w.wireAnalytics()
+	if err != nil {
+		return nil, err
+	}
+	w.seo, err = w.wireSeo()
+	if err != nil {
+		return nil, err
+	}
+	w.ai, err = w.wireAi()
+	if err != nil {
+		return nil, err
+	}
+	if err := w.readyAi(); err != nil {
+		return nil, fmt.Errorf("初始化模块 ai: %w", err)
+	}
+	w.imbot, err = w.wireImbot()
+	if err != nil {
+		return nil, err
+	}
+	w.livechat, err = w.wireLivechat()
+	if err != nil {
+		return nil, err
+	}
+	if err := w.readyLivechat(); err != nil {
+		return nil, fmt.Errorf("初始化模块 livechat: %w", err)
+	}
+	w.workbench, err = w.wireWorkbench()
+	if err != nil {
+		return nil, err
 	}
 	modOverview, err := w.wireOverview()
+	if err != nil {
+		return nil, err
+	}
+	modCart, err := w.wireCart()
 	if err != nil {
 		return nil, err
 	}
@@ -153,7 +258,19 @@ func (w *moduleWiring) wiredModules() ([]modulekit.Provider, error) {
 	if err != nil {
 		return nil, err
 	}
+	modComment, err := w.wireComment()
+	if err != nil {
+		return nil, err
+	}
+	modCustomer, err := w.wireCustomer(modCart)
+	if err != nil {
+		return nil, err
+	}
 	modI18n, err := w.wireI18n()
+	if err != nil {
+		return nil, err
+	}
+	modL10n, err := w.wireL10n()
 	if err != nil {
 		return nil, err
 	}
@@ -171,29 +288,29 @@ func (w *moduleWiring) wiredModules() ([]modulekit.Provider, error) {
 		w.publications,
 		w.blueprints,
 		w.builds,
-		w.masterdata,
+		modMasterdata,
 		w.membership,
 		w.orders,
 		w.payments,
-		w.carts,
-		w.giftCards,
+		modCart,
+		modGiftcard,
 		modLoyalty,
 		modAffiliate,
 		modSubscription,
 		modFunnel,
 		w.content,
-		w.comments,
+		modComment,
 		w.analytics,
 		w.seo,
 		w.knowledge,
 		w.skill,
 		w.workbench,
 		w.users,
-		w.customers,
+		modCustomer,
 		w.projects,
 		w.media,
 		w.mail,
-		w.webhooks,
+		modWebhook,
 		w.inventories,
 		w.purchases,
 		w.products,
@@ -203,8 +320,966 @@ func (w *moduleWiring) wiredModules() ([]modulekit.Provider, error) {
 		w.page,
 		w.presentations,
 		modI18n,
-		w.l10nCenter,
+		modL10n,
 	}, nil
+}
+
+func (w *moduleWiring) wireAdmin() (*adminhttp.AdminModule, error) {
+	d, err := w.provideAdmin()
+	if err != nil {
+		return nil, fmt.Errorf("准备模块 admin 的依赖: %w", err)
+	}
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 admin 缺少 AdminDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	d.DevMode = w.debug
+	m := adminhttp.NewAdminModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 admin 的 NewAdminModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireSecurity() (*securityhttp.Module, error) {
+	d, err := w.provideSecurity()
+	if err != nil {
+		return nil, fmt.Errorf("准备模块 security 的依赖: %w", err)
+	}
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 security 缺少 SecurityDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.admin == nil || w.admin.Service == nil {
+		return nil, fmt.Errorf("模块 security 缺少 SecurityDeps.Admins，来源 admin.Service")
+	}
+	d.Admins = w.admin.Service
+	m := securityhttp.NewSecurityModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 security 的 NewSecurityModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireProject() (*projecthttp.ProjectModule, error) {
+	var d projecthttp.ProjectDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 project 缺少 ProjectDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	m := projecthttp.NewProjectModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 project 的 NewProjectModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireKnowledge() (*knowledgehttp.KnowledgeModule, error) {
+	var d knowledgehttp.KnowledgeDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 knowledge 缺少 KnowledgeDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 knowledge 缺少 KnowledgeDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	m := knowledgehttp.NewKnowledgeModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 knowledge 的 NewKnowledgeModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireSkill() (*skillhttp.SkillModule, error) {
+	var d skillhttp.SkillDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 skill 缺少 SkillDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 skill 缺少 SkillDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.knowledge == nil || w.knowledge.Service == nil {
+		return nil, fmt.Errorf("模块 skill 缺少 SkillDeps.Knowledge，来源 knowledge.Service")
+	}
+	d.Knowledge = w.knowledge.Service
+	m := skillhttp.NewSkillModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 skill 的 NewSkillModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireArtifact() (*artifacthttp.ArtifactModule, error) {
+	var d artifacthttp.ArtifactDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 artifact 缺少 ArtifactDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	m := artifacthttp.NewArtifactModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 artifact 的 NewArtifactModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wirePublication() (*publicationhttp.PublicationModule, error) {
+	var d publicationhttp.PublicationDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 publication 缺少 PublicationDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Sites == nil {
+		return nil, fmt.Errorf("模块 publication 缺少 PublicationDeps.Sites，来源 projects.Sites")
+	}
+	d.Sites = w.projects.Sites
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 publication 缺少 PublicationDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	m := publicationhttp.NewPublicationModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 publication 的 NewPublicationModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireMedia() (*mediahttp.MediaModule, error) {
+	var d mediahttp.MediaDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 media 缺少 MediaDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	m := mediahttp.NewMediaModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 media 的 NewMediaModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireBlueprint() (*blueprinthttp.BlueprintModule, error) {
+	var d blueprinthttp.BlueprintDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 blueprint 缺少 BlueprintDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	m := blueprinthttp.NewBlueprintModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 blueprint 的 NewBlueprintModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireBuild() (*buildhttp.BuildModule, error) {
+	var d buildhttp.BuildDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 build 缺少 BuildDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	m := buildhttp.NewBuildModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 build 的 NewBuildModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireMail() (*mailhttp.MailModule, error) {
+	var d mailhttp.MailDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 mail 缺少 MailDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	d.Secret = w.secret
+	if w.admin == nil || w.admin.Service == nil {
+		return nil, fmt.Errorf("模块 mail 缺少 MailDeps.Assignables，来源 admin.Service")
+	}
+	d.Assignables = w.admin.Service
+	m := mailhttp.NewMailModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 mail 的 NewMailModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireUser() (*userhttp.UserModule, error) {
+	d := w.provideUser()
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 user 缺少 UserDeps.Features，来源 projects.Service")
+	}
+	d.Features = w.projects.Service
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 user 缺少 UserDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.mail == nil || w.mail.Service == nil {
+		return nil, fmt.Errorf("模块 user 缺少 UserDeps.Mail，来源 mail.Service")
+	}
+	d.Mail = w.mail.Service
+	d.SiteName = w.appName
+	m := userhttp.NewUserModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 user 的 NewUserModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireSysconfig() (*sysconfighttp.SysConfigModule, error) {
+	d := w.provideSysconfig()
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 sysconfig 缺少 SysConfigDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	d.Secret = w.secret
+	m := sysconfighttp.NewSysConfigModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 sysconfig 的 NewSysConfigModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireContent() (*contenthttp.ContentModule, error) {
+	d := w.provideContent()
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 content 缺少 ContentDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 content 缺少 ContentDeps.ModuleSettings，来源 projects.Service")
+	}
+	d.ModuleSettings = w.projects.Service
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 content 缺少 ContentDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Sites == nil {
+		return nil, fmt.Errorf("模块 content 缺少 ContentDeps.Sites，来源 projects.Sites")
+	}
+	d.Sites = w.projects.Sites
+	m, err := contenthttp.NewContentModule(d)
+	if err != nil {
+		return nil, fmt.Errorf("构造模块 content: %w", err)
+	}
+	if m == nil {
+		return nil, fmt.Errorf("模块 content 的 NewContentModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireContenttemplate() (*contenttemplatehttp.ContentTemplateModule, error) {
+	d := w.provideContenttemplate()
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 contenttemplate 缺少 ContentTemplateDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 contenttemplate 缺少 ContentTemplateDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	m := contenttemplatehttp.NewContentTemplateModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 contenttemplate 的 NewContentTemplateModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireBlock() (*blockhttp.BlockModule, error) {
+	var d blockhttp.BlockDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 block 缺少 BlockDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 block 缺少 BlockDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	m := blockhttp.NewBlockModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 block 的 NewBlockModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireNavigation() (*navigationhttp.NavigationModule, error) {
+	var d navigationhttp.NavigationDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 navigation 缺少 NavigationDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 navigation 缺少 NavigationDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.projects == nil || w.projects.Sites == nil {
+		return nil, fmt.Errorf("模块 navigation 缺少 NavigationDeps.Sites，来源 projects.Sites")
+	}
+	d.Sites = w.projects.Sites
+	m := navigationhttp.NewNavigationModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 navigation 的 NewNavigationModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireMasterdata() (*masterdatahttp.MasterDataModule, error) {
+	var d masterdatahttp.MasterDataDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 masterdata 缺少 MasterDataDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 masterdata 缺少 MasterDataDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	m := masterdatahttp.NewMasterDataModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 masterdata 的 NewMasterDataModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireProduct(modMasterdata *masterdatahttp.MasterDataModule) (*producthttp.ProductModule, error) {
+	d := w.provideProduct()
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 product 缺少 ProductDeps.Features，来源 projects.Service")
+	}
+	d.Features = w.projects.Service
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 product 缺少 ProductDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 product 缺少 ProductDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.projects == nil || w.projects.Sites == nil {
+		return nil, fmt.Errorf("模块 product 缺少 ProductDeps.Sites，来源 projects.Sites")
+	}
+	d.Sites = w.projects.Sites
+	if modMasterdata == nil || modMasterdata.Service == nil {
+		return nil, fmt.Errorf("模块 product 缺少 ProductDeps.MasterData，来源 masterdata.Service")
+	}
+	d.MasterData = modMasterdata.Service
+	m := producthttp.NewProductModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 product 的 NewProductModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireInventory() (*inventoryhttp.InventoryModule, error) {
+	var d inventoryhttp.InventoryDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 inventory 缺少 InventoryDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 inventory 缺少 InventoryDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	d.CipherSecret = w.secret
+	if w.media == nil || w.media.Service == nil {
+		return nil, fmt.Errorf("模块 inventory 缺少 InventoryDeps.Media，来源 media.Service")
+	}
+	d.Media = w.media.Service
+	m := inventoryhttp.NewInventoryModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 inventory 的 NewInventoryModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireMembership() (*membershiphttp.MembershipModule, error) {
+	var d membershiphttp.MembershipDeps
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 membership 缺少 MembershipDeps.Features，来源 projects.Service")
+	}
+	d.Features = w.projects.Service
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 membership 缺少 MembershipDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 membership 缺少 MembershipDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.users == nil || w.users.Service == nil {
+		return nil, fmt.Errorf("模块 membership 缺少 MembershipDeps.Users，来源 users.Service")
+	}
+	d.Users = w.users.Service
+	if len(w.visitorIdentity) == 0 {
+		return nil, fmt.Errorf("模块 membership 缺少 MembershipDeps.PublicMiddleware，来源 visitorIdentity")
+	}
+	d.PublicMiddleware = w.visitorIdentity
+	m := membershiphttp.NewMembershipModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 membership 的 NewMembershipModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireCorrection() (*correctionhttp.CorrectionModule, error) {
+	var d correctionhttp.CorrectionDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 correction 缺少 CorrectionDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	m := correctionhttp.NewCorrectionModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 correction 的 NewCorrectionModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireFx() (*fxhttp.FxModule, error) {
+	d := w.provideFx()
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 fx 缺少 FxDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 fx 缺少 FxDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.sysconfig == nil || w.sysconfig.Service == nil {
+		return nil, fmt.Errorf("模块 fx 缺少 FxDeps.SysConfig，来源 sysconfig.Service")
+	}
+	d.SysConfig = w.sysconfig.Service
+	if w.sysconfig == nil || w.sysconfig.Service == nil {
+		return nil, fmt.Errorf("模块 fx 缺少 FxDeps.Dict，来源 sysconfig.Service")
+	}
+	d.Dict = w.sysconfig.Service
+	m := fxhttp.NewFxModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 fx 的 NewFxModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireGiftcard() (*giftcardhttp.Module, error) {
+	var d giftcardhttp.Deps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 giftcard 缺少 Deps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 giftcard 缺少 Deps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.projects == nil || w.projects.Sites == nil {
+		return nil, fmt.Errorf("模块 giftcard 缺少 Deps.Sites，来源 projects.Sites")
+	}
+	d.Sites = w.projects.Sites
+	if w.users == nil || w.users.Service == nil {
+		return nil, fmt.Errorf("模块 giftcard 缺少 Deps.Users，来源 users.Service")
+	}
+	d.Users = w.users.Service
+	if len(w.visitorIdentity) == 0 {
+		return nil, fmt.Errorf("模块 giftcard 缺少 Deps.PublicMiddleware，来源 visitorIdentity")
+	}
+	d.PublicMiddleware = w.visitorIdentity
+	m := giftcardhttp.NewGiftCardModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 giftcard 的 NewGiftCardModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireWebhook() (*webhookhttp.WebhookModule, error) {
+	var d webhookhttp.WebhookDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 webhook 缺少 WebhookDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	d.Secret = w.secret
+	m := webhookhttp.NewWebhookModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 webhook 的 NewWebhookModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireOrder(modGiftcard *giftcardhttp.Module, modWebhook *webhookhttp.WebhookModule) (*orderhttp.OrderModule, error) {
+	d := w.provideOrder()
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Features，来源 projects.Service")
+	}
+	d.Features = w.projects.Service
+	if modGiftcard == nil || modGiftcard.Service == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.GiftCards，来源 giftcard.Service")
+	}
+	d.GiftCards = modGiftcard.Service
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.projects == nil || w.projects.Sites == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Sites，来源 projects.Sites")
+	}
+	d.Sites = w.projects.Sites
+	if w.products == nil || w.products.Service == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Product，来源 products.Service")
+	}
+	d.Product = w.products.Service
+	if w.inventories == nil || w.inventories.Service == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Inventory，来源 inventories.Service")
+	}
+	d.Inventory = w.inventories.Service
+	if w.users == nil || w.users.Service == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Guest，来源 users.Service")
+	}
+	d.Guest = w.users.Service
+	if w.users == nil || w.users.Service == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Customers，来源 users.Service")
+	}
+	d.Customers = w.users.Service
+	if modWebhook == nil || modWebhook.Service == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Webhooks，来源 webhook.Service")
+	}
+	d.Webhooks = modWebhook.Service
+	if w.membership == nil || w.membership.Service == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Membership，来源 membership.Service")
+	}
+	d.Membership = w.membership.Service
+	if w.products == nil || w.products.Service == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Products，来源 products.Service")
+	}
+	d.Products = w.products.Service
+	if w.sysconfig == nil || w.sysconfig.Service == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Dict，来源 sysconfig.Service")
+	}
+	d.Dict = w.sysconfig.Service
+	if w.assignables == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Assignables，来源 assignables")
+	}
+	d.Assignables = w.assignables
+	if len(w.visitorWrites) == 0 {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.PublicMiddleware，来源 visitorWrites")
+	}
+	d.PublicMiddleware = w.visitorWrites
+	if w.fx == nil || w.fx.Service == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.FX，来源 fx.Service")
+	}
+	d.FX = w.fx.Service
+	if w.mail == nil || w.mail.Service == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Mail，来源 mail.Service")
+	}
+	d.Mail = w.mail.Service
+	if w.media == nil || w.media.Service == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Media，来源 media.Service")
+	}
+	d.Media = w.media.Service
+	if w.corrections == nil || w.corrections.Service == nil {
+		return nil, fmt.Errorf("模块 order 缺少 OrderDeps.Corrections，来源 corrections.Service")
+	}
+	d.Corrections = w.corrections.Service
+	m := orderhttp.NewOrderModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 order 的 NewOrderModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wirePurchase(modMasterdata *masterdatahttp.MasterDataModule) (*purchasehttp.PurchaseModule, error) {
+	var d purchasehttp.PurchaseDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 purchase 缺少 PurchaseDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 purchase 缺少 PurchaseDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.inventories == nil || w.inventories.Service == nil {
+		return nil, fmt.Errorf("模块 purchase 缺少 PurchaseDeps.Inventory，来源 inventories.Service")
+	}
+	d.Inventory = w.inventories.Service
+	if modMasterdata == nil || modMasterdata.Service == nil {
+		return nil, fmt.Errorf("模块 purchase 缺少 PurchaseDeps.MasterData，来源 masterdata.Service")
+	}
+	d.MasterData = modMasterdata.Service
+	if w.products == nil || w.products.Service == nil {
+		return nil, fmt.Errorf("模块 purchase 缺少 PurchaseDeps.Products，来源 products.Service")
+	}
+	d.Products = w.products.Service
+	if w.assignables == nil {
+		return nil, fmt.Errorf("模块 purchase 缺少 PurchaseDeps.Assignables，来源 assignables")
+	}
+	d.Assignables = w.assignables
+	if w.media == nil || w.media.Service == nil {
+		return nil, fmt.Errorf("模块 purchase 缺少 PurchaseDeps.Media，来源 media.Service")
+	}
+	d.Media = w.media.Service
+	m := purchasehttp.NewPurchaseModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 purchase 的 NewPurchaseModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wirePayment(modGiftcard *giftcardhttp.Module) (*paymenthttp.PaymentModule, error) {
+	var d paymenthttp.PaymentDeps
+	if modGiftcard == nil || modGiftcard.Service == nil {
+		return nil, fmt.Errorf("模块 payment 缺少 PaymentDeps.GiftCards，来源 giftcard.Service")
+	}
+	d.GiftCards = modGiftcard.Service
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 payment 缺少 PaymentDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 payment 缺少 PaymentDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	d.CipherSecret = w.secret
+	if w.orders == nil || w.orders.Service == nil {
+		return nil, fmt.Errorf("模块 payment 缺少 PaymentDeps.Orders，来源 orders.Service")
+	}
+	d.Orders = w.orders.Service
+	if len(w.visitorIdentity) == 0 {
+		return nil, fmt.Errorf("模块 payment 缺少 PaymentDeps.PublicMiddleware，来源 visitorIdentity")
+	}
+	d.PublicMiddleware = w.visitorIdentity
+	m := paymenthttp.NewPaymentModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 payment 的 NewPaymentModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wirePage() (*pagehttp.PageModule, error) {
+	d := w.providePage()
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 page 缺少 PageDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 page 缺少 PageDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 page 缺少 PageDeps.ProjectCreator，来源 projects.Service")
+	}
+	d.ProjectCreator = w.projects.Service
+	if w.artifacts == nil || w.artifacts.Service == nil {
+		return nil, fmt.Errorf("模块 page 缺少 PageDeps.Artifacts，来源 artifacts.Service")
+	}
+	d.Artifacts = w.artifacts.Service
+	if w.publications == nil || w.publications.Service == nil {
+		return nil, fmt.Errorf("模块 page 缺少 PageDeps.Publications，来源 publications.Service")
+	}
+	d.Publications = w.publications.Service
+	if w.blocks == nil || w.blocks.Service == nil {
+		return nil, fmt.Errorf("模块 page 缺少 PageDeps.Blocks，来源 blocks.Service")
+	}
+	d.Blocks = w.blocks.Service
+	if w.navigation == nil || w.navigation.Service == nil {
+		return nil, fmt.Errorf("模块 page 缺少 PageDeps.Navigation，来源 navigation.Service")
+	}
+	d.Navigation = w.navigation.Service
+	if w.media == nil || w.media.Service == nil {
+		return nil, fmt.Errorf("模块 page 缺少 PageDeps.Media，来源 media.Service")
+	}
+	d.Media = w.media.Service
+	m := pagehttp.NewPageModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 page 的 NewPageModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wirePresentation() (*presentationhttp.PresentationModule, error) {
+	d := w.providePresentation()
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 presentation 缺少 PresentationDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 presentation 缺少 PresentationDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.templates == nil || w.templates.Service == nil {
+		return nil, fmt.Errorf("模块 presentation 缺少 PresentationDeps.Templates，来源 templates.Service")
+	}
+	d.Templates = w.templates.Service
+	if w.blocks == nil || w.blocks.Service == nil {
+		return nil, fmt.Errorf("模块 presentation 缺少 PresentationDeps.Blocks，来源 blocks.Service")
+	}
+	d.Blocks = w.blocks.Service
+	if w.publications == nil || w.publications.Service == nil {
+		return nil, fmt.Errorf("模块 presentation 缺少 PresentationDeps.Publications，来源 publications.Service")
+	}
+	d.Publications = w.publications.Service
+	if len(w.visitorWrites) == 0 {
+		return nil, fmt.Errorf("模块 presentation 缺少 PresentationDeps.SiteMiddleware，来源 visitorWrites")
+	}
+	d.SiteMiddleware = w.visitorWrites
+	d.SiteFormPepper = w.secret
+	m := presentationhttp.NewPresentationModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 presentation 的 NewPresentationModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireAnalytics() (*analyticshttp.AnalyticsModule, error) {
+	d := w.provideAnalytics()
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 analytics 缺少 AnalyticsDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 analytics 缺少 AnalyticsDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.projects == nil || w.projects.Sites == nil {
+		return nil, fmt.Errorf("模块 analytics 缺少 AnalyticsDeps.Sites，来源 projects.Sites")
+	}
+	d.Sites = w.projects.Sites
+	d.Pepper = w.secret
+	m := analyticshttp.NewAnalyticsModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 analytics 的 NewAnalyticsModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireSeo() (*seohttp.SeoModule, error) {
+	var d seohttp.SeoDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 seo 缺少 SeoDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 seo 缺少 SeoDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.projects == nil || w.projects.Sites == nil {
+		return nil, fmt.Errorf("模块 seo 缺少 SeoDeps.Sites，来源 projects.Sites")
+	}
+	d.Sites = w.projects.Sites
+	d.CipherSecret = w.secret
+	if w.analytics == nil || w.analytics.Service == nil {
+		return nil, fmt.Errorf("模块 seo 缺少 SeoDeps.Analytics，来源 analytics.Service")
+	}
+	d.Analytics = w.analytics.Service
+	m := seohttp.NewSeoModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 seo 的 NewSeoModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireAi() (*aihttp.AIModule, error) {
+	d := w.provideAi()
+	if w.page == nil || w.page.Service == nil {
+		return nil, fmt.Errorf("模块 ai 缺少 AIDeps.DraftPreview，来源 page.Service")
+	}
+	d.DraftPreview = w.page.Service
+	if w.admin == nil || w.admin.Service == nil {
+		return nil, fmt.Errorf("模块 ai 缺少 AIDeps.Navigation，来源 admin.Service")
+	}
+	d.Navigation = w.admin.Service
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 ai 缺少 AIDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	d.Secret = w.secret
+	if w.sysconfig == nil || w.sysconfig.Service == nil {
+		return nil, fmt.Errorf("模块 ai 缺少 AIDeps.Settings，来源 sysconfig.Service")
+	}
+	d.Settings = w.sysconfig.Service
+	if w.admin == nil || w.admin.Service == nil {
+		return nil, fmt.Errorf("模块 ai 缺少 AIDeps.PermDirectory，来源 admin.Service")
+	}
+	d.PermDirectory = w.admin.Service
+	if w.admin == nil || w.admin.Service == nil {
+		return nil, fmt.Errorf("模块 ai 缺少 AIDeps.Admins，来源 admin.Service")
+	}
+	d.Admins = w.admin.Service
+	if w.admin == nil || w.admin.Service == nil {
+		return nil, fmt.Errorf("模块 ai 缺少 AIDeps.AdminStates，来源 admin.Service")
+	}
+	d.AdminStates = w.admin.Service
+	m := aihttp.NewAIModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 ai 的 NewAIModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireImbot() (*imbothttp.ImbotModule, error) {
+	d := w.provideImbot()
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 imbot 缺少 ImbotDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	d.Secret = w.secret
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 imbot 缺少 ImbotDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.ai == nil || w.ai.Service == nil {
+		return nil, fmt.Errorf("模块 imbot 缺少 ImbotDeps.AI，来源 ai.Service")
+	}
+	d.AI = w.ai.Service
+	if w.admin == nil || w.admin.Service == nil {
+		return nil, fmt.Errorf("模块 imbot 缺少 ImbotDeps.Admins，来源 admin.Service")
+	}
+	d.Admins = w.admin.Service
+	if w.admin == nil || w.admin.Service == nil {
+		return nil, fmt.Errorf("模块 imbot 缺少 ImbotDeps.AdminStates，来源 admin.Service")
+	}
+	d.AdminStates = w.admin.Service
+	if w.analytics == nil || w.analytics.Service == nil {
+		return nil, fmt.Errorf("模块 imbot 缺少 ImbotDeps.Traffic，来源 analytics.Service")
+	}
+	d.Traffic = w.analytics.Service
+	if w.orders == nil || w.orders.Service == nil {
+		return nil, fmt.Errorf("模块 imbot 缺少 ImbotDeps.Orders，来源 orders.Service")
+	}
+	d.Orders = w.orders.Service
+	if w.inventories == nil || w.inventories.Service == nil {
+		return nil, fmt.Errorf("模块 imbot 缺少 ImbotDeps.Inventory，来源 inventories.Service")
+	}
+	d.Inventory = w.inventories.Service
+	if w.admin == nil || w.admin.Service == nil {
+		return nil, fmt.Errorf("模块 imbot 缺少 ImbotDeps.PermDirectory，来源 admin.Service")
+	}
+	d.PermDirectory = w.admin.Service
+	m := imbothttp.NewImbotModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 imbot 的 NewImbotModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireLivechat() (*livechathttp.LivechatModule, error) {
+	d := w.provideLivechat()
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 livechat 缺少 LivechatDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	d.Secret = w.secret
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 livechat 缺少 LivechatDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 livechat 缺少 LivechatDeps.ModuleSettings，来源 projects.Service")
+	}
+	d.ModuleSettings = w.projects.Service
+	if w.ai == nil || w.ai.Service == nil {
+		return nil, fmt.Errorf("模块 livechat 缺少 LivechatDeps.AI，来源 ai.Service")
+	}
+	d.AI = w.ai.Service
+	if w.knowledge == nil || w.knowledge.Service == nil {
+		return nil, fmt.Errorf("模块 livechat 缺少 LivechatDeps.Knowledge，来源 knowledge.Service")
+	}
+	d.Knowledge = w.knowledge.Service
+	if w.admin == nil || w.admin.Service == nil {
+		return nil, fmt.Errorf("模块 livechat 缺少 LivechatDeps.Admins，来源 admin.Service")
+	}
+	d.Admins = w.admin.Service
+	if w.admin == nil || w.admin.Service == nil {
+		return nil, fmt.Errorf("模块 livechat 缺少 LivechatDeps.RoleMembers，来源 admin.Service")
+	}
+	d.RoleMembers = w.admin.Service
+	if w.admin == nil || w.admin.Service == nil {
+		return nil, fmt.Errorf("模块 livechat 缺少 LivechatDeps.PermDirectory，来源 admin.Service")
+	}
+	d.PermDirectory = w.admin.Service
+	if w.imbot == nil || w.imbot.Service == nil {
+		return nil, fmt.Errorf("模块 livechat 缺少 LivechatDeps.IMBridge，来源 imbot.Service")
+	}
+	d.IMBridge = w.imbot.Service
+	if w.hub == nil {
+		return nil, fmt.Errorf("模块 livechat 缺少 LivechatDeps.Hub，来源 hub")
+	}
+	d.Hub = w.hub
+	m := livechathttp.NewLivechatModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 livechat 的 NewLivechatModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireWorkbench() (*workbenchhttp.WorkbenchModule, error) {
+	d := w.provideWorkbench()
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.page == nil || w.page.Service == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Pages，来源 page.Service")
+	}
+	d.Pages = w.page.Service
+	if w.blocks == nil || w.blocks.Service == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Blocks，来源 blocks.Service")
+	}
+	d.Blocks = w.blocks.Service
+	if w.templates == nil || w.templates.Service == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Templates，来源 templates.Service")
+	}
+	d.Templates = w.templates.Service
+	if w.products == nil || w.products.Service == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Products，来源 products.Service")
+	}
+	d.Products = w.products.Service
+	if w.products == nil || w.products.Service == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Catalog，来源 products.Service")
+	}
+	d.Catalog = w.products.Service
+	if w.presentations == nil || w.presentations.Service == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Instances，来源 presentations.Service")
+	}
+	d.Instances = w.presentations.Service
+	if w.blueprints == nil || w.blueprints.Service == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Blueprints，来源 blueprints.Service")
+	}
+	d.Blueprints = w.blueprints.Service
+	if w.content == nil || w.content.Service == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Articles，来源 content.Service")
+	}
+	d.Articles = w.content.Service
+	if w.orders == nil || w.orders.Service == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Orders，来源 orders.Service")
+	}
+	d.Orders = w.orders.Service
+	if w.analytics == nil || w.analytics.Service == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Analytics，来源 analytics.Service")
+	}
+	d.Analytics = w.analytics.Service
+	if w.page == nil || w.page.Service == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.PageKinds，来源 page.Service")
+	}
+	d.PageKinds = w.page.Service
+	if w.sysconfig == nil || w.sysconfig.Service == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.Currencies，来源 sysconfig.Service")
+	}
+	d.Currencies = w.sysconfig.Service
+	if w.admin == nil || w.admin.Service == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.HomePrefs，来源 admin.Service")
+	}
+	d.HomePrefs = w.admin.Service
+	if w.sysconfig == nil || w.sysconfig.Service == nil {
+		return nil, fmt.Errorf("模块 workbench 缺少 WorkbenchDeps.AIConfig，来源 sysconfig.Service")
+	}
+	d.AIConfig = w.sysconfig.Service
+	m := workbenchhttp.NewWorkbenchModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 workbench 的 NewWorkbenchModule 返回空实例")
+	}
+	return m, nil
 }
 
 func (w *moduleWiring) wireOverview() (*overviewhttp.OverviewModule, error) {
@@ -228,6 +1303,59 @@ func (w *moduleWiring) wireOverview() (*overviewhttp.OverviewModule, error) {
 	m := overviewhttp.NewOverviewModule(d)
 	if m == nil {
 		return nil, fmt.Errorf("模块 overview 的 NewOverviewModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireCart() (*carthttp.CartModule, error) {
+	d := w.provideCart()
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 cart 缺少 CartDeps.Features，来源 projects.Service")
+	}
+	d.Features = w.projects.Service
+	if w.users == nil || w.users.Service == nil {
+		return nil, fmt.Errorf("模块 cart 缺少 CartDeps.SavedLists，来源 users.Service")
+	}
+	d.SavedLists = w.users.Service
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 cart 缺少 CartDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.orders == nil || w.orders.Service == nil {
+		return nil, fmt.Errorf("模块 cart 缺少 CartDeps.Orders，来源 orders.Service")
+	}
+	d.Orders = w.orders.Service
+	if w.payments == nil || w.payments.Service == nil {
+		return nil, fmt.Errorf("模块 cart 缺少 CartDeps.Payments，来源 payments.Service")
+	}
+	d.Payments = w.payments.Service
+	if w.products == nil || w.products.Service == nil {
+		return nil, fmt.Errorf("模块 cart 缺少 CartDeps.Product，来源 products.Service")
+	}
+	d.Product = w.products.Service
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 cart 缺少 CartDeps.ModuleSettings，来源 projects.Service")
+	}
+	d.ModuleSettings = w.projects.Service
+	if w.projects == nil || w.projects.Sites == nil {
+		return nil, fmt.Errorf("模块 cart 缺少 CartDeps.Sites，来源 projects.Sites")
+	}
+	d.Sites = w.projects.Sites
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 cart 缺少 CartDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.mail == nil || w.mail.Service == nil {
+		return nil, fmt.Errorf("模块 cart 缺少 CartDeps.Mail，来源 mail.Service")
+	}
+	d.Mail = w.mail.Service
+	if len(w.visitorWrites) == 0 {
+		return nil, fmt.Errorf("模块 cart 缺少 CartDeps.PublicMiddleware，来源 visitorWrites")
+	}
+	d.PublicMiddleware = w.visitorWrites
+	m := carthttp.NewCartModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 cart 的 NewCartModule 返回空实例")
 	}
 	return m, nil
 }
@@ -364,6 +1492,81 @@ func (w *moduleWiring) wireFunnel() (*funnelhttp.FunnelModule, error) {
 	return m, nil
 }
 
+func (w *moduleWiring) wireComment() (*commenthttp.CommentModule, error) {
+	d := w.provideComment()
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 comment 缺少 CommentDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 comment 缺少 CommentDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.products == nil || w.products.Service == nil {
+		return nil, fmt.Errorf("模块 comment 缺少 CommentDeps.ReviewHook，来源 products.Service")
+	}
+	d.ReviewHook = w.products.Service
+	if w.users == nil || w.users.Service == nil {
+		return nil, fmt.Errorf("模块 comment 缺少 CommentDeps.Authors，来源 users.Service")
+	}
+	d.Authors = w.users.Service
+	if len(w.visitorWrites) == 0 {
+		return nil, fmt.Errorf("模块 comment 缺少 CommentDeps.PublicMiddleware，来源 visitorWrites")
+	}
+	d.PublicMiddleware = w.visitorWrites
+	d.Pepper = w.secret
+	m := commenthttp.NewCommentModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 comment 的 NewCommentModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireCustomer(modCart *carthttp.CartModule) (*customerhttp.CustomerModule, error) {
+	var d customerhttp.CustomerDeps
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 customer 缺少 CustomerDeps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.users == nil || w.users.Service == nil {
+		return nil, fmt.Errorf("模块 customer 缺少 CustomerDeps.Users，来源 users.Service")
+	}
+	d.Users = w.users.Service
+	if w.orders == nil || w.orders.Service == nil {
+		return nil, fmt.Errorf("模块 customer 缺少 CustomerDeps.Orders，来源 orders.Service")
+	}
+	d.Orders = w.orders.Service
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 customer 缺少 CustomerDeps.Projects，来源 projects.Service")
+	}
+	d.Projects = w.projects.Service
+	if w.membership == nil || w.membership.Service == nil {
+		return nil, fmt.Errorf("模块 customer 缺少 CustomerDeps.Membership，来源 membership.Service")
+	}
+	d.Membership = w.membership.Service
+	if w.membership == nil || w.membership.Service == nil {
+		return nil, fmt.Errorf("模块 customer 缺少 CustomerDeps.MembershipAdmin，来源 membership.Service")
+	}
+	d.MembershipAdmin = w.membership.Service
+	if w.membership == nil || w.membership.Service == nil {
+		return nil, fmt.Errorf("模块 customer 缺少 CustomerDeps.MembershipTiers，来源 membership.Service")
+	}
+	d.MembershipTiers = w.membership.Service
+	if modCart == nil || modCart.Service == nil {
+		return nil, fmt.Errorf("模块 customer 缺少 CustomerDeps.AbandonedCarts，来源 cart.Service")
+	}
+	d.AbandonedCarts = modCart.Service
+	if w.orders == nil || w.orders.Service == nil {
+		return nil, fmt.Errorf("模块 customer 缺少 CustomerDeps.ChurnMonitor，来源 orders.Service")
+	}
+	d.ChurnMonitor = w.orders.Service
+	m := customerhttp.NewCustomerModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 customer 的 NewCustomerModule 返回空实例")
+	}
+	return m, nil
+}
+
 func (w *moduleWiring) wireI18n() (*i18nhttp.Module, error) {
 	var d i18nhttp.Deps
 	if w.platform == nil {
@@ -381,6 +1584,27 @@ func (w *moduleWiring) wireI18n() (*i18nhttp.Module, error) {
 	m := i18nhttp.NewModule(d)
 	if m == nil {
 		return nil, fmt.Errorf("模块 i18n 的 NewModule 返回空实例")
+	}
+	return m, nil
+}
+
+func (w *moduleWiring) wireL10n() (*l10nhttp.Module, error) {
+	d := w.provideL10n()
+	if w.platform == nil {
+		return nil, fmt.Errorf("模块 l10n 缺少 Deps.Platform，来源 platform")
+	}
+	d.Platform = w.platform
+	if w.l10n == nil {
+		return nil, fmt.Errorf("模块 l10n 缺少 Deps.Service，来源 l10n")
+	}
+	d.Service = w.l10n
+	if w.hub == nil {
+		return nil, fmt.Errorf("模块 l10n 缺少 Deps.Hub，来源 hub")
+	}
+	d.Hub = w.hub
+	m := l10nhttp.NewModule(d)
+	if m == nil {
+		return nil, fmt.Errorf("模块 l10n 的 NewModule 返回空实例")
 	}
 	return m, nil
 }

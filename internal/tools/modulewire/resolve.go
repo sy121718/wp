@@ -26,12 +26,12 @@ func (p *plan) sources(w *types.Struct) []source {
 	var sources []source
 	for field := range w.Fields() {
 		switch field.Name() {
-		case "platform", "l10n", "visitorWrites":
-			sources = append(sources, source{key: field.Name(), typ: field.Type(), explicit: field.Name() == "visitorWrites"})
+		case "platform", "l10n", "visitorWrites", "visitorIdentity", "secret", "appName", "debug", "hub", "assignables":
+			sources = append(sources, source{key: field.Name(), typ: field.Type(), explicit: field.Name() != "platform" && field.Name() != "l10n"})
 		}
 	}
 	for _, n := range p.routes {
-		key := n.shared
+		key := n.slot
 		if key == "" {
 			key = n.name
 		}
@@ -67,15 +67,25 @@ func fieldRule(tag string) (string, bool, error) {
 func (p *plan) resolve(w *types.Struct) error {
 	sources := p.sources(w)
 	for _, n := range p.routes {
-		if n.shared != "" {
-			continue
-		}
 		st := n.deps.Underlying().(*types.Struct)
 		for i := 0; i < st.NumFields(); i++ {
 			field := st.Field(i)
 			key, optional, err := fieldRule(st.Tag(i))
 			if err == nil {
-				err = n.match(sources, field, key, optional)
+				supplied, late := n.supplied[field.Name()], n.late[field.Name()]
+				switch {
+				case supplied != nil && late != nil:
+					err = fmt.Errorf("provide 和 Link 重复提供该字段")
+				case supplied != nil || late != nil:
+					if key != "" {
+						err = fmt.Errorf("显式赋值和 wire 来源不能同时声明")
+					}
+					if late != nil && !types.AssignableTo(late, field.Type()) {
+						err = fmt.Errorf("Link 的类型 %s 不满足契约", late)
+					}
+				default:
+					err = n.match(sources, field, key, optional)
+				}
 			}
 			if err != nil {
 				return fmt.Errorf("%s：模块 %s 的 %s.%s (%s)：%w", n.pkg.Fset.Position(field.Pos()), n.name, n.deps.Obj().Name(), field.Name(), field.Type(), err)
@@ -124,13 +134,13 @@ func (n *node) match(sources []source, field *types.Var, key string, optional bo
 	}
 }
 
-// 仅对新构造的实例排序。共享服务已完成显式构造与 Link，路由挂载顺序保持不变。
+// 构造顺序包括普通契约、特殊适配和初始化所需的前置模块。挂载顺序仍取主路由。
 func (p *plan) sort() error {
 	done := map[*node]bool{}
 	var path []*node
 	var visit func(*node) error
 	visit = func(n *node) error {
-		if n == nil || n.shared != "" || done[n] {
+		if n == nil || done[n] {
 			return nil
 		}
 		if i := slices.Index(path, n); i >= 0 {
@@ -142,8 +152,17 @@ func (p *plan) sort() error {
 		}
 		path = append(path, n)
 		for _, f := range n.fields {
-			if err := visit(f.from.owner); err != nil {
+			dep := f.from.owner
+			if dep == nil {
+				dep = p.producers[f.from.key]
+			}
+			if err := visit(dep); err != nil {
 				return fmt.Errorf("%s.%s: %w", n.name, f.field, err)
+			}
+		}
+		for _, dep := range n.requires {
+			if err := visit(dep); err != nil {
+				return fmt.Errorf("%s 的适配或初始化依赖 %s: %w", n.name, dep.name, err)
 			}
 		}
 		path = path[:len(path)-1]
@@ -151,7 +170,7 @@ func (p *plan) sort() error {
 		p.sorted = append(p.sorted, n)
 		return nil
 	}
-	for _, n := range p.routes {
+	for _, n := range p.priority {
 		if err := visit(n); err != nil {
 			return err
 		}

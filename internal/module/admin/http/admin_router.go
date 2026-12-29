@@ -7,8 +7,8 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	admincontract "go_wp/internal/module/admin/contract"
-	admintasks "go_wp/internal/module/admin/tasks"
 	adminservice "go_wp/internal/module/admin/service"
+	admintasks "go_wp/internal/module/admin/tasks"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
@@ -224,7 +224,7 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 type AdminDeps struct {
 	Login    adminservice.LoginProtection
 	Platform *platform.Platform
-	DevMode  bool
+	DevMode  bool `wire:"debug"`
 }
 
 // AdminModule 是 admin 模块的装配结果：Service 供其他模块共享，Tasks 交启动层。

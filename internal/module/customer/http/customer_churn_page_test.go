@@ -157,13 +157,15 @@ func TestCustomerChurnMonitorRendersAllThreeTabs(t *testing.T) {
 		},
 	}
 
-	h := NewCustomerHandle(CustomerDeps{
+	// 只走模块构造，监控的两个读口必须在第一次请求前就绪。
+	module := NewCustomerModule(CustomerDeps{
 		Users:          users,
 		Projects:       fakeProjects{items: detailProjects()},
 		Orders:         customerTestOrders{CustomerOrderSummaryReader: fakeOrderSummaryReader{res: detailSummary()}},
 		ChurnMonitor:   churnReader,
 		AbandonedCarts: cartReader,
 	})
+	h := module.handle
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/churn", h.CustomerChurnPage)
 	if err := engine.Group("/admin/customers").BindViews(); err != nil {

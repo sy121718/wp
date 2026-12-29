@@ -52,7 +52,7 @@ type CartDeps struct {
 	Projects         projectcontract.ProjectLister
 	Mail             mailcontract.MailService
 	UserEmail        func(ctx context.Context, userID uint64) (string, error)
-	PublicMiddleware []web.Middleware
+	PublicMiddleware []web.Middleware `wire:"visitorWrites"`
 }
 
 // CartModule 是 cart 模块的装配结果。

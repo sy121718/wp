@@ -4,8 +4,8 @@ import (
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	seodto "go_wp/internal/module/seo/dto"
-	seotasks "go_wp/internal/module/seo/tasks"
 	seoservice "go_wp/internal/module/seo/service"
+	seotasks "go_wp/internal/module/seo/tasks"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
@@ -17,7 +17,7 @@ type SeoDeps struct {
 	Platform     *platform.Platform
 	Projects     projectcontract.ProjectReader
 	Sites        projectcontract.SiteReader
-	CipherSecret string
+	CipherSecret string `wire:"secret"`
 	Analytics    analyticscontract.TrafficReader
 }
 

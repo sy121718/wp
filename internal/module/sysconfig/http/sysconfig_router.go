@@ -21,7 +21,7 @@ func RegisterI18nValueLoader(svc *sysconfigservice.Service) {
 // SysConfigDeps 是 sysconfig 模块构造与挂载所需的依赖。
 type SysConfigDeps struct {
 	Platform     *platform.Platform
-	Secret       string
+	Secret       string `wire:"secret"`
 	OnChanged    func()
 	Diagnostics  sysconfigcontract.DiagnosticsReader
 	CaptureTrace func(reason string) (string, error)

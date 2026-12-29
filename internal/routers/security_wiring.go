@@ -66,17 +66,14 @@ func (a *assembly) installSecurityObserver() error {
 	return nil
 }
 
-func (a *assembly) installSecurityModule(w *moduleWiring) error {
-	snap, err := config.Current()
-	if err != nil {
-		return err
-	}
+func (w *moduleWiring) provideSecurity() (securityhttp.SecurityDeps, error) {
+	snap := w.snap
 	srv := snap.Server
 	var detector *risk.Detector
 	if srv.RiskShared && srv.RiskMode != risk.Off {
 		client, err := cache.GetRedis()
 		if err != nil {
-			return fmt.Errorf("连接共享风控存储失败: %w", err)
+			return securityhttp.SecurityDeps{}, fmt.Errorf("连接共享风控存储失败: %w", err)
 		}
 		mac := hmac.New(sha256.New, []byte(snap.App.Secret))
 		mac.Write([]byte("gowp/risk/v1"))
@@ -92,14 +89,17 @@ func (a *assembly) installSecurityModule(w *moduleWiring) error {
 			Correlation: srv.RiskCorrelation, Scoring: srv.RiskScoring,
 		})
 	}
-	w.security = securityhttp.NewSecurityModule(securityhttp.SecurityDeps{
-		Platform: w.platform,
+	return securityhttp.SecurityDeps{
 		RiskMode: srv.RiskMode,
 		Detector: detector,
-		Engine:   a.securityEngine,
-		Admins:   w.admin.Service,
-		GeoIP:    a.securityGeoIP,
-	})
+		Engine:   w.a.securityEngine,
+		GeoIP:    w.a.securityGeoIP,
+	}, nil
+}
+
+func (w *moduleWiring) readySecurity() error {
+	a := w.a
+	srv := w.snap.Server
 	svc := w.security.Service
 	svc.ConfigureRisk(srv.RiskScoring, srv.RiskAdaptive, srv.RiskFeedback)
 	svc.ConfigureReviewRetention(srv.RiskFeedbackDays)

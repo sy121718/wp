@@ -14,7 +14,7 @@ type Deps struct {
 	Projects         giftcardservice.Projects
 	Sites            projectcontract.SiteReader
 	Users            usercontract.BasicCustomerReader
-	PublicMiddleware []web.Middleware
+	PublicMiddleware []web.Middleware `wire:"visitorIdentity"`
 }
 type Module struct {
 	Service *giftcardservice.Service

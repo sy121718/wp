@@ -111,33 +111,91 @@ func TestRejectBadDependencies(t *testing.T) {
 	}
 }
 
-func TestManualConstructionAndLink(t *testing.T) {
-	for _, tc := range []struct {
-		name, fields, link string
-		valid              bool
-	}{
-		{"漏传", "", "", false},
-		{"字面量为空", "History:nil", "", false},
-		{"空指针转接口", "History:(*betahttp.Service)(nil)", "", false},
-		{"构造时提供", "History:new(betahttp.Service)", "", true},
-		{"晚接", "", "w.a.Link(alphahttp.Deps{History:new(betahttp.Service)})", true},
-		{"晚接为空", "", "w.a.Link(alphahttp.Deps{History:nil})", false},
+func addRouterFile(t *testing.T, root, name, src string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(root, "internal/routers", name), []byte(src), 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestExplicitDependencies(t *testing.T) {
+	const alpha = `type Deps struct{History interface{Orders()}}
+ func NewModule(d Deps)*Module{return &Module{}}
+ func(*Module)Link(Deps){}`
+	for _, tc := range []struct{ name, body, want string }{
+		{"漏传", "", "Deps.History"},
+		{"拒绝手写构造", "func(w *moduleWiring) install(){w.a=alphahttp.NewModule(alphahttp.Deps{})}", "手写构造"},
+		{"空值", "func(w *moduleWiring) provideAlpha()alphahttp.Deps{return alphahttp.Deps{History:nil}}", "History 显式传入 nil"},
+		{"类型转换空值", "func(w *moduleWiring) provideAlpha()alphahttp.Deps{return alphahttp.Deps{History:(*alphahttp.Service)(nil)}}", "显式传入 nil"},
+		{"提供", "func(w *moduleWiring) provideAlpha()alphahttp.Deps{return alphahttp.Deps{History:new(alphahttp.Service)}}", ""},
+		{"晚接", "func(w *moduleWiring) readyAlpha()error{w.a.Link(alphahttp.Deps{History:new(alphahttp.Service)});return nil}", ""},
+		{"晚接为空", "func(w *moduleWiring) readyAlpha()error{w.a.Link(alphahttp.Deps{History:nil});return nil}", "显式传入 nil"},
+		{"多出口", "func(w *moduleWiring) provideAlpha()alphahttp.Deps{if w.a==nil{return alphahttp.Deps{}};return alphahttp.Deps{}}", "一个成功出口"},
+		{"错误实例", "func(w *moduleWiring) readyAlpha()error{new(alphahttp.Module).Link(alphahttp.Deps{History:new(alphahttp.Service)});return nil}", "实例字段"},
+		{"值接收者", "func(w moduleWiring) readyAlpha()error{return nil}", "指针接收者"},
+		{"适配与晚接重复", "func(w *moduleWiring) provideAlpha()alphahttp.Deps{return alphahttp.Deps{History:new(alphahttp.Service)}};func(w *moduleWiring) readyAlpha()error{w.a.Link(alphahttp.Deps{History:new(alphahttp.Service)});return nil}", "重复提供"},
+		{"错误签名", "func(w *moduleWiring) provideAlpha()int{return 1}", "必须返回"},
+		{"错误模块", "func(w *moduleWiring) readyAbsent()error{return nil}", "没有对应的模块"},
+		{"适配循环", "func(w *moduleWiring) provideAlpha()alphahttp.Deps{return alphahttp.Deps{History:w.a.Service}}", "循环依赖"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			root := fixture(t, alphaConsumer+"\nfunc(*Module)Link(Deps){}", simpleBeta, "a *alphahttp.Module")
-			body := "package routers\nimport (\"go_wp/internal/module/alpha/http\"; \"go_wp/internal/module/beta/http\")\n" +
-				"func(w *moduleWiring) install(){var err error; w.a,err=alphahttp.NewModule(alphahttp.Deps{" + tc.fields + "}); if err!=nil{panic(err)}; " + tc.link + "}\nvar _ *betahttp.Service"
-			if err := os.WriteFile(filepath.Join(root, "internal/routers/install.go"), []byte(body), 0644); err != nil {
-				t.Fatal(err)
+			// alpha.Service 唯一实现该接口时会自动推断成自环。漏传用例移除实现。
+			a := alpha + "\nfunc(*Service)Orders(){}"
+			if tc.name == "漏传" {
+				a = alpha
 			}
+			root := fixture(t, a, strings.ReplaceAll(simpleBeta, "Orders", "Gone"), "a *alphahttp.Module")
+			addRouterFile(t, root, "hooks.go", "package routers\nimport \"go_wp/internal/module/alpha/http\"\nvar _ *alphahttp.Module\n"+tc.body)
 			err := Run(t.Context(), root, false)
-			if tc.valid && err != nil {
+			if tc.want == "" && err != nil {
 				t.Fatal(err)
 			}
-			if !tc.valid && (err == nil || !strings.Contains(err.Error(), "漏传 Deps.History")) {
-				t.Fatalf("未定位遗漏字段 %v", err)
+			if tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+				t.Fatalf("应包含 %s，实际 %v", tc.want, err)
 			}
 		})
+	}
+}
+
+func TestHookOrderAndErrors(t *testing.T) {
+	a := "type Deps struct{Platform *Service `wire:\"platform\"`; Label string; Secret string `wire:\"secret\"`}\n" + `
+func NewModule(d Deps)*Module{
+ if d.Platform==nil||d.Label!="provided"||d.Secret!="ready"{panic("初始化顺序错误")}
+ return &Module{Service:d.Platform}
+}`
+	// 既有的字段表中 alpha 排在前面。生成器必须先执行 beta 的初始化。
+	root := fixture(t, a, simpleBeta, "alpha *alphahttp.Module;beta *betahttp.Module;secret string `after:\"beta\"`; platform *alphahttp.Service;fail int")
+	addRouterFile(t, root, "hooks.go", `package routers
+ import("errors";"go_wp/internal/module/alpha/http")
+ var sentinel=errors.New("failure")
+ func(w *moduleWiring)readyBeta()error{
+  if w.beta==nil{panic("实例未在正确时机写入")}
+  if w.fail==1{return sentinel}
+  w.secret="ready"
+  return nil
+ }
+ func(w *moduleWiring)provideAlpha()(alphahttp.Deps,error){
+  if w.fail==2{return alphahttp.Deps{},sentinel}
+  return alphahttp.Deps{Label:"provided"},nil
+ }`)
+	addRouterFile(t, root, "hooks_test.go", `package routers
+ import("errors";"testing";"strings";"go_wp/internal/module/alpha/http")
+ func TestHooks(t *testing.T){
+  for f,name:=range []string{"","初始化模块 beta","准备模块 alpha"}{
+   w:=&moduleWiring{platform:new(alphahttp.Service),fail:f}
+   ms,err:=w.wiredModules()
+   if f==0{
+    if err!=nil||len(ms)!=2||ms[0]!=w.alpha||ms[1]!=w.beta||w.alpha.Service!=w.platform{t.Fatalf("实例重复构造或顺序有误 %v",err)}
+   }else if !errors.Is(err,sentinel)||!strings.Contains(err.Error(),name)||ms!=nil||w.alpha!=nil{t.Fatalf("错误未中止构造 %v",err)}
+  }
+ }`)
+	if err := Run(t.Context(), root, false); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.CommandContext(t.Context(), "go", "test", "./internal/routers")
+	cmd.Dir = root
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("初始化测试失败 %v %s", err, out)
 	}
 }
 

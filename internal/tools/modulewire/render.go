@@ -3,6 +3,7 @@ package modulewire
 import (
 	"fmt"
 	"go/format"
+	"go/types"
 	"slices"
 	"strings"
 )
@@ -14,7 +15,7 @@ func (n *node) typeName() string { return "*" + n.name + "http." + n.result.Obj(
 func (n *node) inputs() []*node {
 	var inputs []*node
 	for _, b := range n.fields {
-		if owner := b.from.owner; owner != nil && owner.shared == "" && !slices.Contains(inputs, owner) {
+		if owner := b.from.owner; owner != nil && owner.slot == "" && !slices.Contains(inputs, owner) {
 			inputs = append(inputs, owner)
 		}
 	}
@@ -35,23 +36,26 @@ func render(p *plan) ([]byte, error) {
 	}
 	emit(")")
 	emit("func (w *moduleWiring) wiredModules() ([]modulekit.Provider,error){")
-	for _, n := range p.routes {
-		if n.shared != "" {
-			emit("if w.%s==nil{return nil,fmt.Errorf(%q)}", n.shared, "共享模块 "+n.name+" 缺少实例 w."+n.shared)
-		}
-	}
+	emit("var err error")
 	for _, n := range p.sorted {
 		var args []string
 		for _, src := range n.inputs() {
 			args = append(args, src.local())
 		}
-		emit("%s,err:=w.wire%s(%s)", n.local(), n.ident(), strings.Join(args, ","))
+		if n.slot != "" {
+			emit("w.%s,err=w.wire%s(%s)", n.slot, n.ident(), strings.Join(args, ","))
+		} else {
+			emit("%s,err:=w.wire%s(%s)", n.local(), n.ident(), strings.Join(args, ","))
+		}
 		emit("if err!=nil{return nil,err}")
+		if n.ready {
+			emit("if err:=w.ready%s();err!=nil{return nil,fmt.Errorf(%q,err)}", n.ident(), "初始化模块 "+n.name+": %w")
+		}
 	}
 	emit("return []modulekit.Provider{")
 	for _, n := range p.routes {
-		if n.shared != "" {
-			emit("w.%s,", n.shared)
+		if n.slot != "" {
+			emit("w.%s,", n.slot)
 		} else {
 			emit("%s,", n.local())
 		}
@@ -63,7 +67,15 @@ func render(p *plan) ([]byte, error) {
 			params = append(params, src.local()+" "+src.typeName())
 		}
 		emit("\nfunc (w *moduleWiring) wire%s(%s) (%s,error){", n.ident(), strings.Join(params, ","), n.typeName())
-		emit("var d %shttp.%s", n.name, n.deps.Obj().Name())
+		switch {
+		case n.providerErr:
+			emit("d,err:=w.provide%s()", n.ident())
+			emit("if err!=nil{return nil,fmt.Errorf(%q,err)}", "准备模块 "+n.name+" 的依赖: %w")
+		case n.provider:
+			emit("d:=w.provide%s()", n.ident())
+		default:
+			emit("var d %shttp.%s", n.name, n.deps.Obj().Name())
+		}
 		for _, f := range n.fields {
 			src := "w." + f.from.key
 			op, sliceOp, join := " == nil", " == 0", " || "
@@ -72,21 +84,25 @@ func render(p *plan) ([]byte, error) {
 			}
 			var tests []string
 			if owner := f.from.owner; owner != nil {
-				base := "w." + owner.shared
-				if owner.shared == "" {
+				base := "w." + owner.slot
+				if owner.slot == "" {
 					base = owner.local()
 				}
 				tests = append(tests, base+op)
 				_, attr, _ := strings.Cut(f.from.key, ".")
 				src = base + "." + attr
 			}
-			if f.from.key == "visitorWrites" {
+			switch f.from.typ.Underlying().(type) {
+			case *types.Basic:
+			case *types.Slice:
 				tests = append(tests, "len("+src+")"+sliceOp)
-			} else {
+			default:
 				tests = append(tests, src+op)
 			}
 			condition := strings.Join(tests, join)
-			if f.optional {
+			if len(tests) == 0 {
+				emit("d.%s=%s", f.field, src)
+			} else if f.optional {
 				emit("if %s{d.%s=%s}", condition, f.field, src)
 			} else {
 				emit("if %s {return nil,fmt.Errorf(%q)}", condition, "模块 "+n.name+" 缺少 "+n.deps.Obj().Name()+"."+f.field+"，来源 "+f.from.key)

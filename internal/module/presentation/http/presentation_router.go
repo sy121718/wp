@@ -9,8 +9,8 @@ import (
 	blockcontract "go_wp/internal/module/block/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
-	presentationtasks "go_wp/internal/module/presentation/tasks"
 	presentationservice "go_wp/internal/module/presentation/service"
+	presentationtasks "go_wp/internal/module/presentation/tasks"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder/core"
@@ -69,10 +69,10 @@ type PresentationDeps struct {
 
 	// SiteMiddleware 是站点访客面（/api/site/form）的中间件链：访客身份、CSRF。
 	// 由组合根给出（与 orders 的 PublicMiddleware 同模式）；为空不挂站点面。
-	SiteMiddleware []web.Middleware
+	SiteMiddleware []web.Middleware `wire:"visitorWrites"`
 
 	// SiteFormPepper 是站点表单提交的来源 IP 哈希盐（与 analytics 口径一致）。
-	SiteFormPepper string
+	SiteFormPepper string `wire:"secret"`
 }
 
 // PresentationModule 是 presentation 模块的装配结果：Service 供其他模块共享，Tasks 交启动层。
