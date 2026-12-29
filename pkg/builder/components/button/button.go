@@ -379,6 +379,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"softColor": softAccent,
 
 		"variantSolid": core.BoolVar(variant == VariantSolid),
+		"themeHover":   core.BoolVar(variant == VariantSolid && paletteColor == "" && (p.HoverBg == "" || p.HoverColor == "")),
 		"solidBg":      solidBg,
 
 		"transform": transformValue(p, false),

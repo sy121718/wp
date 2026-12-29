@@ -118,8 +118,20 @@ func TestButtonCSSHoverBranches(t *testing.T) {
 	if strings.Contains(plain, "transition:") {
 		t.Errorf("没有任何悬停取值时不该产出过渡:\n%s", plain)
 	}
-	if strings.Contains(plain, ":hover") {
-		t.Errorf("没有任何悬停取值时不该产出悬停规则:\n%s", plain)
+	for _, want := range []string{"background: var(--sky-btn-hover-bg, var(--sky-btn-bg, var(--sky-c-primary, #2563eb)))", "color: var(--sky-btn-hover-color, var(--sky-btn-color, #fff))"} {
+		if !strings.Contains(plain, want) {
+			t.Errorf("默认实心按钮缺少主题悬停回退 %q:\n%s", want, plain)
+		}
+	}
+	var buckets core.CSSBuckets
+	compileCSS("t", &Props{HoverBg: "#145234"}, &buckets)
+	if strings.Contains(plain, ":active") || strings.Contains(buckets.LocalCSS(), "--sky-btn-hover-") || !strings.Contains(buckets.LocalCSS(), "#145234") {
+		t.Errorf("继承配色不应增加按压或局部覆写:\n%s", plain)
+	}
+	for _, p := range []*Props{{Variant: VariantOutline}, {Variant: VariantGhost}, {Variant: VariantSoft}, {Palette: "danger"}} {
+		if strings.Contains(buttonCSSFor(p), "var(--sky-btn-hover-") {
+			t.Errorf("独立变体或语义色不应套用实心按钮悬停配色: %s %s", p.Variant, p.Palette)
+		}
 	}
 
 	exp := buttonCSSFor(&Props{HoverBg: "#f00"})
