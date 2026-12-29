@@ -143,11 +143,28 @@ func acquireCtx(w http.ResponseWriter, req *http.Request, p Protocol, renderer R
 	return pc
 }
 
+// AfterResponse 在路由完成结果渲染、上下文归池前同步交付最终状态。
+// 响应未写出（例如连接接管）时状态为零。回调不得持有上下文或改写响应。
+func (c *Ctx) AfterResponse(fn func(int)) {
+	if fn == nil {
+		return
+	}
+	callbacks, _ := c.values[afterResponseKey].([]func(int))
+	c.Set(afterResponseKey, append(callbacks, fn))
+}
+
+const afterResponseKey = "\x00web.afterResponse"
+
 func releaseCtx(pc *pooledCtx) {
 	if pc == nil {
 		return
 	}
 	c := &pc.ctx
+	if callbacks, ok := c.values[afterResponseKey].([]func(int)); ok {
+		for _, fn := range callbacks {
+			fn(c.Status())
+		}
+	}
 	c.req = nil
 	c.w = &pc.sw
 	pc.sw = statusWriter{}
