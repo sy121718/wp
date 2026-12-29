@@ -13,9 +13,15 @@ type Cache interface {
 	Put(templatePath string, t *Template)
 }
 
-// cache is the cache used by default in a new Set.
+const defaultCacheCapacity = 2048
+
+// 每个 Set 的默认缓存按首次写入顺序淘汰，读命中不加写锁、不更新队列。
+// 只限制名称数。调用方或其他模板持有的已编译引用仍然有效。
 type cache struct {
-	m sync.Map
+	m      sync.Map
+	mu     sync.Mutex
+	names  []string // 按需增长，满容量后循环复用
+	oldest int
 }
 
 // compile-time check that cache implements Cache
@@ -30,5 +36,19 @@ func (c *cache) Get(templatePath string) *Template {
 }
 
 func (c *cache) Put(templatePath string, t *Template) {
+	if t == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, exists := c.m.Load(templatePath); !exists {
+		if len(c.names) < defaultCacheCapacity {
+			c.names = append(c.names, templatePath)
+		} else {
+			c.m.Delete(c.names[c.oldest])
+			c.names[c.oldest] = templatePath
+			c.oldest = (c.oldest + 1) % defaultCacheCapacity
+		}
+	}
 	c.m.Store(templatePath, t)
 }

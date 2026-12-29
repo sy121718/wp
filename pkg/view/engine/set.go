@@ -66,9 +66,8 @@ func NewSet(loader Loader, opts ...Option) *Set {
 	return s
 }
 
-// WithCache returns an option function that sets the cache to use for template parsing results.
-// Use InDevelopmentMode() to disable caching of parsed templates. By default, Jet uses a
-// concurrency-safe in-memory cache that holds templates forever.
+// WithCache 替换整个模板缓存，容量与淘汰策略由传入的实现决定。
+// 默认每个 Set 先进先出保留最多 2048 个成功加载的名称。InDevelopmentMode 跳过缓存。
 func WithCache(c Cache) Option {
 	if c == nil {
 		panic(errors.New("jet: WithCache() must not be called with a nil cache"))
