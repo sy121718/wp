@@ -15,6 +15,10 @@ import (
 )
 
 func (s *Service) PublishedPagePath(ctx context.Context, projectID, pageID, lang string) (string, error) {
+	return s.actionPagePath(ctx, projectID, "", pageID, lang, builder.CompileModePublish)
+}
+
+func (s *Service) actionPagePath(ctx context.Context, projectID, siteID, pageID, lang string, mode builder.CompileMode) (string, error) {
 	if uuid.Validate(projectID) != nil || uuid.Validate(pageID) != nil || strings.TrimSpace(lang) == "" {
 		return "", ErrInvalidParam
 	}
@@ -25,8 +29,15 @@ func (s *Service) PublishedPagePath(ctx context.Context, projectID, pageID, lang
 		}
 		return "", err
 	}
+	if siteID != "" && page.SiteID != siteID {
+		return "", ErrPageNotFound
+	}
 	publication, err := s.model.GetPublication(ctx, pageID, lang)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
+		// 仅已核验站点的预览可展示尚未发布的页面链接。损坏或失活的上线记录仍按原规则处理。
+		if mode == builder.CompileModePreview && siteID != "" && !pageExcludesLang(page, lang) {
+			return normalizePagePath(page.DraftPath)
+		}
 		return "", nil
 	}
 	if err != nil {
@@ -42,16 +53,15 @@ func (s *Service) PublishedPagePath(ctx context.Context, projectID, pageID, lang
 	return publish.ActivePublishedPath(pub, s.store, publication.ActivePath, publication.ArtifactHash)
 }
 
-func (s *Service) publishedActionOptions(ctx context.Context, projectID, lang string) builder.CompileOption {
-	return s.buildActionOptions(ctx, projectID, lang, "", "")
-}
-
-func (s *Service) buildActionOptions(ctx context.Context, projectID, lang, pageID, frozenPath string) builder.CompileOption {
+func (s *Service) buildActionOptions(ctx context.Context, projectID, siteID, lang, pageID, frozenPath string, mode builder.CompileMode) builder.CompileOption {
 	return builder.WithPublishedActionPaths(func(id string) (string, error) {
-		if pageID != "" && id == pageID {
+		if siteID == "" {
+			return "", ErrPageNotFound
+		}
+		if mode == builder.CompileModePublish && pageID != "" && id == pageID {
 			return publish.NormalizeURL(frozenPath)
 		}
-		return s.PublishedPagePath(ctx, projectID, id, lang)
+		return s.actionPagePath(ctx, projectID, siteID, id, lang, mode)
 	}, func(id string) (string, error) {
 		locator, ok := s.blockStaleInstances.(presentationcontract.PublishedInstanceLocator)
 		if !ok || locator == nil {

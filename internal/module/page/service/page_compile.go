@@ -48,9 +48,9 @@ func (s *Service) renderPublishInput(ctx context.Context, in publish.BuildInput,
 
 	// 发布内核只收中立诊断；collector 是构建器侧的实现，在应用适配层持有。
 	diags := builder.NewDegradeCollector()
-	html, err := s.compileDocument(ctx, page, projectID, site, currentPath, in.PageID, in.Lang, in.Usage, true,
+	html, err := s.compileDocument(ctx, page, projectID, site, currentPath, in.PageID, in.Lang, in.Usage, in.Path,
 		builder.CompileModePublish, diags, in.Plan,
-		builder.WithFormRecorder(in.Forms), s.buildActionOptions(ctx, projectID, in.Lang, in.PageID, in.Path))
+		builder.WithFormRecorder(in.Forms))
 	if err != nil {
 		if errors.Is(err, errCompileFailed) {
 			logger.Scene("build").Error(err, "页面编译失败")
@@ -73,7 +73,7 @@ func (s *Service) syncMediaRefs(ctx context.Context, pageID, pagePath string, ht
 	}
 }
 
-func (s *Service) compileDocument(ctx context.Context, page *builder.Page, projectID string, site *projectcontract.SiteResp, currentPath, pageID, lang string, usage core.UsageRecorder, withPublishScope bool, mode builder.CompileMode, diags *builder.DegradeCollector, plan *publish.PublicationPlan, extra ...builder.CompileOption) ([]byte, error) {
+func (s *Service) compileDocument(ctx context.Context, page *builder.Page, projectID string, site *projectcontract.SiteResp, currentPath, pageID, lang string, usage core.UsageRecorder, frozenPath string, mode builder.CompileMode, diags *builder.DegradeCollector, plan *publish.PublicationPlan, extra ...builder.CompileOption) ([]byte, error) {
 
 	set, err := pipeline.ComponentSet()
 	if err != nil {
@@ -113,7 +113,7 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 	opts := []builder.CompileOption{
 		builder.WithContext(ctx), builder.WithBlockResolver(resolver), builder.WithComponentSet(set),
 		builder.WithCompileMode(mode),
-		s.publishedActionOptions(ctx, projectID, lang),
+		s.buildActionOptions(ctx, projectID, site.ID, lang, pageID, frozenPath, mode),
 	}
 	if diags != nil {
 		opts = append(opts, builder.WithDegradeCollector(diags))
@@ -144,18 +144,16 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 		mediaBatchProbe = s.media.ProbeImageVariantsBatch
 	}
 	var scopedPub publish.PublicationStore
-	if withPublishScope {
+	if mode == builder.CompileModePublish {
 		if pub, perr := s.publicationForSite(site.ID); perr == nil {
 			scopedPub = pub
 		}
-	}
-	if mode == builder.CompileModePublish {
 		opts = append(opts, builder.WithContext(commerceport.WithCatalogSite(ctx, site.ID)))
 	}
 	siteOpts, serr := pipeline.SiteCompileOptions(pipeline.SiteCompilePorts{
 		Project: s.project, Navigation: s.navigation, MediaProbe: mediaProbe, MediaBatchProbe: mediaBatchProbe, Translator: s.translator,
 
-		RoutePublished: publishScope(withPublishScope, func(accessPath string) bool {
+		RoutePublished: publishScope(mode == builder.CompileModePublish, func(accessPath string) bool {
 			if scopedPub == nil {
 				return false
 			}
@@ -462,7 +460,7 @@ func (s *Service) renderPreview(ctx context.Context, docJSON []byte, projectID s
 	}
 
 	extra = append(extra, s.previewLocaleOptions(ctx, projectID, currentPath, lang)...)
-	html, err = s.compileDocument(ctx, page, projectID, site, currentPath, previewPageID, buildLang(lang), nil, false,
+	html, err = s.compileDocument(ctx, page, projectID, site, currentPath, previewPageID, buildLang(lang), nil, "",
 		builder.CompileModePreview, nil, nil, extra...)
 	if err != nil {
 		if errors.Is(err, errCompileFailed) {
