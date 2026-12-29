@@ -239,12 +239,15 @@ interface CatalogRoot extends HTMLElement {
             if(a.target.has('layout')) return;
             a.target.forEach(function(value,key){if(key==='page') return;count++;
                 if(/^(categoryIds|brandIds|tagIds|option\.)/.test(key)) {var chosen=(q.get(key)||'').split(','), values=selection(a,key);active=active && values.length>0 && values.every(function(x){return chosen.indexOf(x)>=0;});}
+                else if (key==='orderBy') active=active && (q.get(key)||'default')===(value||'default');
                 else active=active && (q.get(key)||'')===value;
             });
             var choice=toggleChoice(a,q);
             active=choice?choice.active:active && count>0;link.classList.toggle('is-active',active);
             if(active) link.setAttribute('aria-current','true');else link.removeAttribute('aria-current');
         });
+        const sort=root.querySelector<HTMLElement>('[data-catalog-sort-current]');
+        if(sort) sort.textContent=root.querySelector('[data-catalog-sort] [aria-current]')?.textContent || '';
         root.querySelectorAll<HTMLFormElement>('[data-catalog-price-form]').forEach(form=>syncPrice(form,undefined,q));
     }
     function navigate(root: CatalogRoot, q: URLSearchParams, mode: 'query' | 'view' | 'reset'='query') {
@@ -606,8 +609,22 @@ interface CatalogRoot extends HTMLElement {
         const root=input.closest<CatalogRoot>('[data-site-catalog]');
         if(root) clearKeyword(root);
     },true);
+    global.document.addEventListener('keydown',event=>{
+        if(event.key!=='Escape') return;
+        const menu=(event.target as Element).closest<HTMLDetailsElement>('[data-catalog-sort][open]');
+        if(menu) {
+            menu.open=false;
+            menu.querySelector('summary')?.focus({preventScroll:true});
+        }
+    });
     global.document.addEventListener('click',function(event){
         var mouse=event as MouseEvent;
+        const clicked=mouse.target as Element;
+        global.document.querySelectorAll<HTMLDetailsElement>('[data-catalog-sort][open]').forEach(menu=>{
+            if(!menu.open || menu.querySelector('summary')?.contains(clicked)) return;
+            menu.open=false;
+            if(menu.contains(clicked)) menu.querySelector('summary')?.focus({preventScroll:true});
+        });
         var link=(mouse.target as Element).closest('[data-catalog-query],[data-catalog-page],[data-catalog-search-clear],[data-catalog-reset]');if(!link || mouse.button!==0 || mouse.metaKey || mouse.ctrlKey || mouse.shiftKey || mouse.altKey) return;
         var root=link.closest('[data-site-catalog]') as CatalogRoot | null;if(!root) return;
         mouse.preventDefault();

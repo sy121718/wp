@@ -83,6 +83,7 @@ type View struct {
 	ShowBrands     bool
 	ShowTags       bool
 	ShowAttributes bool
+	DefaultToolbar bool
 	ShowSort       bool
 	ShowPageSize   bool
 	ShowColumns    bool
@@ -335,6 +336,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		return buildCollectionCards(node, p, ctx, items, nil)
 	}
 
+	defaultToolbar := strings.TrimSpace(p.Toolbar) == "" && effectiveLayout(p) == LayoutPagedGrid
 	controls := p.catalogControls()
 	p = &controls
 	if merged := p.withArchiveFilter(ctx); merged != nil {
@@ -398,7 +400,8 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		}
 	}
 	view.FilterSections = buildFilterSections(p, lc, &view)
-	if toolbarWanted(p, "sort") {
+	view.DefaultToolbar = defaultToolbar
+	if defaultToolbar || toolbarWanted(p, "sort") {
 		view.SortOptions = buildSortOptions(p, lc, &view)
 	}
 	if view.HasPager && toolbarWanted(p, "pageSize") {
@@ -759,10 +762,11 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.DataURL != "" {
 		attrs = []string{"data-site-read", "data-site-view", "data-site-catalog"}
 	}
-	if v.FilterPosition != "" || v.ShowSearch || v.QuickView {
+	panel := v.FilterPosition != "" || v.ShowPageSize || v.ShowColumns || v.ShowOnSale
+	if panel || v.ShowSearch || v.QuickView {
 		classes = append(classes, "btn")
 	}
-	if v.FilterPosition != "" || v.QuickView && (v.DataURL != "" || len(v.Cards) != 0) {
+	if panel || v.QuickView && (v.DataURL != "" || len(v.Cards) != 0) {
 		classes = append(classes, "btn-secondary")
 	}
 	if v.ShowSearch || v.QuickView {

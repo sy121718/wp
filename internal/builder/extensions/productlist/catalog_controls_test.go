@@ -193,3 +193,37 @@ func TestCatalogFilterDeclarations(t *testing.T) {
 		}
 	}
 }
+
+func TestCatalogCompactSortUsesPublishedLinks(t *testing.T) {
+	for _, tc := range []struct {
+		toolbar               string
+		defaults, sort, panel bool
+	}{
+		{"", true, true, true},
+		{"search", false, false, true},
+		{"off", false, false, true},
+		{"sort", false, true, true},
+		{"sort,columns", false, true, false},
+	} {
+		props := map[string]any{"layout": LayoutPagedGrid, "toolbar": tc.toolbar, "orderBy": OrderPriceAsc}
+		if !tc.panel {
+			props["filters"] = "off"
+			props["priceSlider"] = "off"
+		}
+		view := buildViewOf(t, itemsColl(), props, "")
+		raw := renderProductList(t, view)
+		if strings.Contains(raw, "data-catalog-default>") != tc.defaults || strings.Contains(raw, "data-catalog-sort-current") != tc.sort {
+			t.Errorf("工具栏 %q 未正确区分默认排序与显式配置", tc.toolbar)
+		}
+		if !strings.Contains(raw, `data-panel-size="narrow"`) {
+			t.Errorf("工具栏 %q 应有手机筛选入口", tc.toolbar)
+		}
+		if tc.sort {
+			_, menu, found := strings.Cut(raw, "data-catalog-sort")
+			menu, _, _ = strings.Cut(menu, "</details>")
+			if !found || !strings.Contains(menu, "data-catalog-sort-current>价格从低到高</span>") || strings.Count(menu, "data-catalog-query=") != 6 || strings.Count(raw, `data-catalog-query="orderBy=priceAsc`) != 1 {
+				t.Errorf("工具栏 %q 未保留当前排序或重复渲染排序链接 %s", tc.toolbar, menu)
+			}
+		}
+	}
+}
