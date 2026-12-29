@@ -84,10 +84,11 @@ func (s *Service) CreateStock(ctx context.Context, req *inventorydto.CreateStock
 		Status:       statusOf(req.Status),
 		Metadata:     json.RawMessage("{}"), CreatedAt: now, UpdatedAt: now,
 	}
-	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+	err = s.m.ProjectTransaction(ctx, projectID, func(tx *gorm.DB) error {
+		txCtx := tx.Statement.Context
 		// 展示字段同步进 SKU 主档（不存在则建，存在则补空字段）；库存行不再重复存这些。
 		threshold := req.AlertThreshold
-		if kerr := s.upsertSKUMasterTx(ctx, tx, projectID, skuCode, skuMasterWrite{
+		if kerr := s.upsertSKUMasterTx(txCtx, tx, projectID, skuCode, skuMasterWrite{
 			Name:           strings.TrimSpace(req.Name),
 			ImageURL:       strings.TrimSpace(req.ImageURL),
 			Barcode:        strings.TrimSpace(req.Barcode),
@@ -95,13 +96,13 @@ func (s *Service) CreateStock(ctx context.Context, req *inventorydto.CreateStock
 		}, false); kerr != nil {
 			return kerr
 		}
-		if cerr := s.m.CreateStockRowTx(ctx, tx, row); cerr != nil {
+		if cerr := s.m.CreateStockRowTx(txCtx, tx, row); cerr != nil {
 			return cerr
 		}
 		// 初始数量就是一次真实入库：必须留一条带操作人的流水，否则这批货从第一天起
 		// 就「凭空存在」，日后对账找不到来源。
 		if row.TrackQuantity && row.Quantity > 0 {
-			if merr := s.recordInitialStockMovementTx(ctx, tx, row, req.OperatorID, req.OperatorName, now); merr != nil {
+			if merr := s.recordInitialStockMovementTx(txCtx, tx, row, req.OperatorID, req.OperatorName, now); merr != nil {
 				return merr
 			}
 		}

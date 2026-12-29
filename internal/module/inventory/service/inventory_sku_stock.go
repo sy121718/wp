@@ -296,8 +296,8 @@ var _ = fmt.Sprintf
 
 // availabilityStockRows 保留未跟踪事实。预占仍只使用有数量真源的库存行，不能虚构无限预占。
 func (s *Service) availabilityStockRows(ctx context.Context, projectID string, codes []string, sellable map[string]bool) (out []*inventorymodel.WarehouseSKURow, err error) {
-	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		rows, err := s.m.ListStocksBySKUCodesTx(ctx, tx, projectID, codes)
+	err = s.m.ProjectTransaction(ctx, projectID, func(tx *gorm.DB) error {
+		rows, err := s.m.ListStocksBySKUCodesTx(tx.Statement.Context, tx, projectID, codes)
 		if err != nil {
 			return err
 		}
