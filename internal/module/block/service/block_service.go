@@ -3,12 +3,14 @@ package blockservice
 import (
 	"context"
 	"errors"
+
 	"strings"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	blockcontract "go_wp/internal/module/block/contract"
+	blockenums "go_wp/internal/module/block/enums"
 	blockmodel "go_wp/internal/module/block/model"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -126,20 +128,21 @@ func (s *Service) Link(d BlockLinkDeps) {
 	}
 }
 
-func (s *Service) propagateStale(ctx context.Context, blockID, reuseMode string) {
+func (s *Service) propagateStale(ctx context.Context, blockID, reuseMode string) error {
 	if reuseMode == blockmodel.ReuseTemplate {
-		return
+		return nil
 	}
+	var err error
 	if s.propagate == nil {
-		logger.Scene("block").With("block_id", blockID).Error(
-			errors.New("stale 传播器未注入"),
-			"全局块变更未传播 stale，请检查 block 模块入口是否调用 Link/RequireWiring",
-		)
-		return
+		err = errors.New("未装配全局块变更传播服务")
+	} else {
+		err = s.propagate(ctx, blockID)
 	}
-	if err := s.propagate(ctx, blockID); err != nil {
-		logger.Scene("block").With("block_id", blockID).Error(err, "全局块 stale 传播失败")
+	if err != nil {
+		logger.Scene("block").With("block_id", blockID).Error(err, "区块变更已提交，关联内容重建调度失败")
+		return blockenums.Err(blockenums.ErrBlockRefresh)
 	}
+	return nil
 }
 
 // blockRefStateTx 是删除与切换事务内的同工程块文档引用复核，仅读传入事务句柄 tx。

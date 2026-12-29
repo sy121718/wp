@@ -27,6 +27,14 @@
       "remark": "internal/module/block/enums"
     },
     {
+      "key": "ErrBlkRefresh",
+      "value": "区块变更已保存，关联内容重建调度失败。请检查发布状态。",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "block",
+      "remark": "internal/module/block/enums"
+    },
+    {
       "key": "ErrBlkReuseBad",
       "value": "块复用方式不合法（仅支持 global/template）",
       "scope": "response",

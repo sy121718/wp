@@ -27,6 +27,14 @@
       "remark": "internal/module/block/enums"
     },
     {
+      "key": "ErrBlkRefresh",
+      "value": "Block changes were saved, but rebuilding related content could not be scheduled. Check the publication status.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "block",
+      "remark": "internal/module/block/enums"
+    },
+    {
       "key": "ErrBlkReuseBad",
       "value": "Invalid block reuse mode; only global or template is supported.",
       "scope": "response",

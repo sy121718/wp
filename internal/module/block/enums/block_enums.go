@@ -23,6 +23,7 @@ const (
 	ErrBlockPresetInvalid     = "ErrBadBlkPreset"
 	ErrBlockPresetUnavailable = "ErrBlkPresetNA"
 
+	ErrBlockRefresh         = "ErrBlkRefresh"
 	ErrBlockVersionConflict = "ErrBlkVerClash"
 
 	ErrBlockInvalidReuseMode = "ErrBlkReuseBad"
@@ -55,6 +56,8 @@ const (
 func Err(key string) error {
 	err := facing.New(key)
 	switch key {
+	case ErrBlockRefresh:
+		return facing.WithStatus(err, http.StatusInternalServerError)
 	case ErrBlockNotFound, ErrProjectNotFound:
 		return facing.WithStatus(err, http.StatusNotFound)
 	case ErrBlockDuplicate, ErrBlockInUse, ErrBlockVersionConflict:

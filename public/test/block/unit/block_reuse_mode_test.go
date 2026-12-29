@@ -8,7 +8,9 @@ import (
 
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
+	blockenums "go_wp/internal/module/block/enums"
 	blockservice "go_wp/internal/module/block/service"
+	"go_wp/pkg/facing"
 )
 
 func TestBlockReuseModeDefaultsAndValidation(t *testing.T) {
@@ -109,6 +111,22 @@ func TestBlockStalePropagationBranch(t *testing.T) {
 	}
 	if calls != 1 {
 		t.Fatalf("template 块变更不应传播，调用数 %d", calls)
+	}
+}
+
+func TestBlockReportsPropagationFailure(t *testing.T) {
+	e := newEnv(t)
+	failure := errors.New("重建入队失败")
+	e.svc.Link(blockservice.BlockLinkDeps{
+		StalePropagator:  func(context.Context, string) error { return failure },
+		ReferenceChecker: func(context.Context, string) (bool, error) { return false, nil },
+	})
+	block := e.createBlock(t, "全局引用块", "block")
+	if _, err := e.svc.Update(t.Context(), &blockdto.UpdateReq{ID: block.ID, ExpectedVersion: uint64(block.Version), Name: "已更新"}); facing.KeyOf(err) != blockenums.ErrBlockRefresh {
+		t.Fatalf("未返回重建失败 %v", err)
+	}
+	if err := e.svc.Delete(t.Context(), &blockdto.DeleteReq{ID: block.ID}); facing.KeyOf(err) != blockenums.ErrBlockRefresh {
+		t.Fatalf("未返回删除后的重建失败 %v", err)
 	}
 }
 

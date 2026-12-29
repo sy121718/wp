@@ -222,8 +222,10 @@ func (s *Service) Update(ctx context.Context, req *blockdto.UpdateReq) (res *blo
 	}
 	entity.Version = int64(req.ExpectedVersion) + 1
 	entity.Name, entity.Kind, entity.Category, entity.ReuseMode, entity.Document, entity.UpdatedAt = name, kind, category, reuseMode, document, now
-	s.propagateStale(ctx, entity.ID, entity.ReuseMode)
 	s.enqueueAutoL10n(ctx, entity.ProjectID, entity.ID)
+	if err := s.propagateStale(ctx, entity.ID, entity.ReuseMode); err != nil {
+		return nil, err
+	}
 	return blockRespPtr(entity), nil
 }
 
@@ -240,14 +242,7 @@ func (s *Service) Delete(ctx context.Context, req *blockdto.DeleteReq) (err erro
 		return err
 	}
 	targets := []blockTarget{{id: located.ID, projectID: located.ProjectID, reuseMode: located.ReuseMode}}
-	deleted, err := s.deleteTargetsTx(ctx, targets)
-	if err != nil {
-		return err
-	}
-	for _, t := range deleted {
-		s.propagateStale(ctx, t.id, t.reuseMode)
-	}
-	return nil
+	return s.deleteAndPropagate(ctx, targets)
 }
 
 func (s *Service) getExistingBlock(ctx context.Context, id string) (e *blockmodel.BlockEntity, err error) {
@@ -406,14 +401,19 @@ func (s *Service) BulkDelete(ctx context.Context, req *blockdto.BulkDeleteReq) e
 	if err != nil {
 		return err
 	}
+	return s.deleteAndPropagate(ctx, targets)
+}
+
+func (s *Service) deleteAndPropagate(ctx context.Context, targets []blockTarget) error {
 	deleted, err := s.deleteTargetsTx(ctx, targets)
 	if err != nil {
 		return err
 	}
+	var propagationErr error
 	for _, t := range deleted {
-		s.propagateStale(ctx, t.id, t.reuseMode)
+		propagationErr = errors.Join(propagationErr, s.propagateStale(ctx, t.id, t.reuseMode))
 	}
-	return nil
+	return propagationErr
 }
 
 // blockTarget 是待删块的最小事实：工程用于 RLS 作用域，复用方式决定是否要查引用与传播 stale。
