@@ -603,6 +603,342 @@
       "remark": "internal/templates/admin/ai/drawers/experts.html"
     },
     {
+      "key": "mtAdd",
+      "value": "Add",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtCount",
+      "value": "Timeline · {tracks} tracks · {frames}/40 frames",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtDelay",
+      "value": "Delay (ms)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtDelete",
+      "value": "Delete frame",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtDown",
+      "value": "Down",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtDuration",
+      "value": "Duration (ms)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtEasing",
+      "value": "Easing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtEmpty",
+      "value": "Each keyframe needs at least one animated property.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtEntry",
+      "value": "On entry",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtFade",
+      "value": "Fade in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtFar",
+      "value": "Stage background zoom",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtFilter",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtFinite",
+      "value": "Set count",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtFocus",
+      "value": "Soft focus rise",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtFrame",
+      "value": "Keyframe",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtHelp",
+      "value": "Tracks override entrance and loop presets. For the same property the last track wins.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtInfinite",
+      "value": "Infinite",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtInsert",
+      "value": "Add frame",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtLift",
+      "value": "Stagger sibling entrances",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtLoop",
+      "value": "Loop",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtMax",
+      "value": "Each node allows up to 24 tracks and 40 keyframes in total.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtName",
+      "value": "Track name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtNameRule",
+      "value": "Enter 1 to 40 letters (A–Z), digits, spaces, hyphens or underscores.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtNear",
+      "value": "Stage foreground rise",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtOffset",
+      "value": "Position (%)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtOpacity",
+      "value": "Opacity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtOpacityRule",
+      "value": "Enter a decimal number between 0 and 1.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtRecipe",
+      "value": "New track",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtRemove",
+      "value": "Delete track",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtSeek",
+      "value": "Move keyframe",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtSpin",
+      "value": "Continuous spin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtStage",
+      "value": "Scroll stage",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtStageHelp",
+      "value": "Enable the scroll stage on an outer container taller than the viewport. Place all layers inside its single child container.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtStagger",
+      "value": "Stagger (ms)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtTimed",
+      "value": "Timed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtTimes",
+      "value": "Iterations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtTitle",
+      "value": "Keyframe timeline",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtTransform",
+      "value": "Transform",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtTrigger",
+      "value": "Playback",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtUp",
+      "value": "Up",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtValueRule",
+      "value": "Use supported CSS functions and numbers, such as translateY(12px) or blur(4px).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtView",
+      "value": "On scroll",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbActiveTab",
       "value": "Unarchived",
       "scope": "admin_ui",

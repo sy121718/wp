@@ -603,6 +603,342 @@
       "remark": "internal/templates/admin/ai/drawers/experts.html"
     },
     {
+      "key": "mtAdd",
+      "value": "添加",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtCount",
+      "value": "关键帧时间轴 · {tracks} 轨 · {frames}/40 帧",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtDelay",
+      "value": "延迟 (ms)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtDelete",
+      "value": "删除帧",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtDown",
+      "value": "下移",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtDuration",
+      "value": "时长 (ms)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtEasing",
+      "value": "缓动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtEmpty",
+      "value": "一个关键帧至少需要一项动画属性。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtEntry",
+      "value": "进入视口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtFade",
+      "value": "淡入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtFar",
+      "value": "舞台远景推进",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtFilter",
+      "value": "滤镜",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtFinite",
+      "value": "指定次数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtFocus",
+      "value": "柔焦升起",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtFrame",
+      "value": "关键帧",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtHelp",
+      "value": "时间轴覆盖入场与循环预设。同一属性以后面的轨道为准。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtInfinite",
+      "value": "无限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtInsert",
+      "value": "添加帧",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtLift",
+      "value": "同级交错升起",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtLoop",
+      "value": "循环",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtMax",
+      "value": "每个节点最多 24 条轨道，共 40 个关键帧。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtName",
+      "value": "轨道名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtNameRule",
+      "value": "请输入 1 至 40 个英文字母、数字、空格、短横线或下划线。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtNear",
+      "value": "舞台前景上浮",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtOffset",
+      "value": "位置 (%)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtOpacity",
+      "value": "不透明度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtOpacityRule",
+      "value": "请输入 0 到 1 之间的小数。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtRecipe",
+      "value": "新增轨道",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtRemove",
+      "value": "删除轨道",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtSeek",
+      "value": "移动关键帧",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtSpin",
+      "value": "匀速旋转",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtStage",
+      "value": "跟随舞台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtStageHelp",
+      "value": "在外层容器启用分层滚动舞台，设置高于一屏的最小高度。请将各层放进舞台唯一的子容器。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtStagger",
+      "value": "同级错峰 (ms)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtTimed",
+      "value": "按时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtTimes",
+      "value": "次数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtTitle",
+      "value": "关键帧时间轴",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtTransform",
+      "value": "变换",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtTrigger",
+      "value": "播放方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtUp",
+      "value": "上移",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtValueRule",
+      "value": "请使用支持的 CSS 函数和数值，例如 translateY(12px) 或 blur(4px)。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mtView",
+      "value": "随滚动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbActiveTab",
       "value": "未归档",
       "scope": "admin_ui",

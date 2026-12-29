@@ -14,7 +14,7 @@ const appearance = [
 ].map(key=>'advanced.'+key);
 const motion = [
     'entrance','entranceDelay','entranceDuration','entranceEasing','scrollReveal','hoverEffect',
-    'hoverTint','loopEffect','scrollStory','activeEffect','animationTracks','tracksDisabled','hoverLift'
+    'hoverTint','pointerEffect','loopEffect','scrollStory','activeEffect','animationTracks','tracksDisabled','hoverLift'
 ].map(key=>'advanced.interaction.'+key);
 const container = [
     'bgType','bgGradient','pattern','bgImage','bgSlides','bgVideo','bgVideoPoster',

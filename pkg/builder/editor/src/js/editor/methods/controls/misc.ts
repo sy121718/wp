@@ -1,3 +1,4 @@
+import { motionTimeline } from './motion-timeline.js';
 import { columnPicker } from './columns.js';
 import { gridChoice } from '../../grid-layout.js';
 // editor/methods/controls/misc.js — schema 字段分发、手写面板编排与 slot 填充（从 methods/inspector.js 提取）。
@@ -8,7 +9,7 @@ import type { EditorHost } from '../../core.ts';
 import { productFieldValue, sourceChoices, collectionFields, type CollectionSchema } from './field-source.js';
 import { get, set, commit, heading, field, checkbox, segmentedField } from './base.js';
 import type { ControlContext, AfterCommit } from './base.ts';
-import type { ControlSchema } from '../../contracts.generated.d.ts';
+import type { ControlSchema, MotionChoices } from '../../contracts.generated.d.ts';
 import type { Device } from '../../instance.ts';
 import { colorControl } from './color.js';
 import { datetimeControl } from './datetime.js';
@@ -522,19 +523,52 @@ function removeSlide(ctx: ControlContext, host: ComponentNode, slide: ComponentN
 }
 
 function entranceOptions(): [string, string][] {
-    return [
-        ['fade-in', wbText('wbIns097', '淡入')], ['fade-in-up', wbText('wbIns098', '淡入·上')],
-        ['fade-in-down', wbText('wbIns099', '淡入·下')],
-        ['fade-in-left', wbText('wbIns100', '淡入·右移')], ['fade-in-right', wbText('wbIns101', '淡入·左移')],
-        ['zoom-in', wbText('wbIns102', '缩放进入')], ['zoom-in-out', wbText('wbIns103', '缩放退出')],
-        ['slide-in-up', wbText('wbIns104', '上滑')], ['slide-in-down', wbText('wbIns105', '下滑')],
-        ['slide-in-left', wbText('wbIns106', '右滑')], ['slide-in-right', wbText('wbIns107', '左滑')],
-        ['flip-in-x', wbText('wbIns108', '翻转 X')], ['flip-in-y', wbText('wbIns109', '翻转 Y')],
-        ['blur-in', wbText('wbIns110', '模糊入场')], ['bounce-in', wbText('wbIns111', '弹跳入场')],
-        ['rotate-in', wbText('wbIns112', '旋转入场')],
-        ['mask-in', wbText('wbIns113', '遮罩揭示')], ['pop-in', wbText('wbIns114', '弹性弹入')],
-        ['anticipate-in', wbText('wbIns115', '预备动作')], ['glitch-in', wbText('wbIns116', '故障干扰')]
-    ];
+    return Object.entries({
+        'fade-in': wbText('wbIns097', '淡入'),
+        'fade-in-up': wbText('wbIns098', '淡入·上'),
+        'fade-in-down': wbText('wbIns099', '淡入·下'),
+        'fade-in-left': wbText('wbIns100', '淡入·右移'),
+        'fade-in-right': wbText('wbIns101', '淡入·左移'),
+        'zoom-in': wbText('wbIns102', '缩放进入'),
+        'zoom-in-out': wbText('wbIns103', '缩放退出'),
+        'slide-in-up': wbText('wbIns104', '上滑'),
+        'slide-in-down': wbText('wbIns105', '下滑'),
+        'slide-in-left': wbText('wbIns106', '右滑'),
+        'slide-in-right': wbText('wbIns107', '左滑'),
+        'flip-in-x': wbText('wbIns108', '翻转 X'),
+        'flip-in-y': wbText('wbIns109', '翻转 Y'),
+        'blur-in': wbText('wbIns110', '模糊入场'),
+        'bounce-in': wbText('wbIns111', '弹跳入场'),
+        'rotate-in': wbText('wbIns112', '旋转入场'),
+        'mask-in': wbText('wbIns113', '遮罩揭示'),
+        'pop-in': wbText('wbIns114', '弹性弹入'),
+        'anticipate-in': wbText('wbIns115', '预备动作'),
+        'glitch-in': wbText('wbIns116', '故障干扰'),
+        'back-in-up': wbText('moBackUp', '回拉 · 向上'),
+        'back-in-down': wbText('moBackDown', '回拉 · 向下'),
+        'back-in-left': wbText('moBackLeft', '回拉 · 向左'),
+        'back-in-right': wbText('moBackRight', '回拉 · 向右'),
+        'bounce-in-up': wbText('moBounceUp', '弹跳 · 向上'),
+        'bounce-in-down': wbText('moBounceDown', '弹跳 · 向下'),
+        'bounce-in-left': wbText('moBounceLeft', '弹跳 · 向左'),
+        'bounce-in-right': wbText('moBounceRight', '弹跳 · 向右'),
+        'zoom-in-up': wbText('moZoomUp', '缩放 · 向上'),
+        'zoom-in-down': wbText('moZoomDown', '缩放 · 向下'),
+        'zoom-in-left': wbText('moZoomLeft', '缩放 · 向左'),
+        'zoom-in-right': wbText('moZoomRight', '缩放 · 向右'),
+        'fade-in-top-left': wbText('moFadeTL', '淡入 · 左上'),
+        'fade-in-top-right': wbText('moFadeTR', '淡入 · 右上'),
+        'fade-in-bottom-left': wbText('moFadeBL', '淡入 · 左下'),
+        'fade-in-bottom-right': wbText('moFadeBR', '淡入 · 右下'),
+        'rotate-in-down-left': wbText('moRotateDL', '旋转 · 左下'),
+        'rotate-in-down-right': wbText('moRotateDR', '旋转 · 右下'),
+        'rotate-in-up-left': wbText('moRotateUL', '旋转 · 左上'),
+        'rotate-in-up-right': wbText('moRotateUR', '旋转 · 右上'),
+        'light-speed-in-left': wbText('moSpeedLeft', '闪入 · 向左'),
+        'light-speed-in-right': wbText('moSpeedRight', '闪入 · 向右'),
+        'roll-in': wbText('moRollIn', '滚动入场'),
+        'jack-in-the-box': wbText('moJackIn', '弹盒入场'),
+    } satisfies Record<MotionChoices['entrance'], string>);
 }
 
 function themeSettingsObj(): Record<string, Record<string, unknown>> {
@@ -581,8 +615,7 @@ export function hydrateThemeInheritOptions(panel: Element | null): void {
 }
 
 // interactionPanel 动效分组（效果基本库，全组件：AdvancedProps.Interaction）。
-// 面板选项与 core/groups.go 的白名单逐项对齐：入场 17 / 悬浮 21 / 循环 17 / 按压 4。
-// 悬浮与循环此前只暴露 5 种，后端已有能力用户在编辑器里选不到；这里补齐。
+// 用生成的动效值域约束选项。编译器新增、删除或更名时，未同步的选项会在类型检查时报错。
 // 图片类悬浮项只在节点有图时生效（编译期 .img 选择器无匹配即无效果），列出供选用。
 // 常用入场预览与完整下拉共用选项、提交路径和主题继承值。
 function entrancePreviews(ctx: ControlContext, path: string): void {
@@ -643,50 +676,94 @@ export function interactionPanel(ctx: ControlContext): void {
     field(ctx, wbText('wbIns124', '时长'), IA + '.entranceDuration', 'select', [
         ['', wbText('wbIns125', '标准 0.6s')], ['fast', wbText('wbIns126', '快 0.3s')], ['slow', wbText('wbIns127', '慢 1s')]
     ]);
+    field(ctx, wbText('moEasing', '入场缓动'), IA + '.entranceEasing', 'select', [['', wbText('moDefault', '默认（标准弹簧）')], ...Object.entries({
+        'spring': wbText('moSpring', '标准弹簧'),
+        'soft': wbText('moSoft', '柔和弹簧'),
+        'bouncy': wbText('moBouncy', '强回弹'),
+        'classic': wbText('moClassic', '经典缓动'),
+        'circ-out': wbText('moCircOut', '圆形减速'),
+        'circ-in-out': wbText('moCircInOut', '圆形加减速'),
+        'back-out': wbText('moBackOut', '回弹减速'),
+        'quint-in-out': wbText('moQuint', '五次方加减速'),
+    } satisfies Record<MotionChoices['entranceEasing'], string>)]);
     field(ctx, wbText('wbIns128', '延迟(s)'), IA + '.entranceDelay', 'number');
     field(ctx, wbText('wbIns129', '滚动触发'), IA + '.scrollReveal', 'select', [
         ['', revealFollow], ['reveal', wbText('wbIns130', '滚动到视口时')]
     ]);
     // 滚动叙事：随滚动进度连续的形态变化，与上面「进入视口才播放」的触发是两件事。
-    field(ctx, wbText('wbIns132', '滚动叙事'), IA + '.scrollStory', 'select', [
-        ['', wbText('wbIns008', '无')], ['zoom', wbText('wbIns133', '随滚动缩放')], ['rise', wbText('wbIns134', '随滚动上浮')],
-        ['fade', wbText('wbIns135', '随滚动淡入')], ['parallax', wbText('wbIns136', '随滚动视差')], ['curtain', wbText('wbIns137', '随滚动扫开')],
-        ['stage', wbText('wbScrollStage', '分层滚动舞台')]
-    ]);
-    field(ctx, wbText('wbIns138', '悬浮效果'), IA + '.hoverEffect', 'select', [
-        ['', wbText('wbIns008', '无')], ['lift', wbText('wbIns139', '上浮')], ['scale', wbText('wbIns140', '放大')], ['glow', wbText('wbIns141', '发光')],
-        ['shadow', wbText('wbIns142', '阴影加深')], ['underline', wbText('wbIns143', '下划线生长')], ['shine', wbText('wbIns144', '扫光')],
-        ['wipe-up', wbText('wbIns145', '向上擦除填充')],
-        ['sink', wbText('wbIns146', '下沉')], ['grow', wbText('wbIns147', '放大加强')], ['border-glow', wbText('wbIns148', '边框发光')],
-        ['text-glow', wbText('wbIns149', '文字发光')], ['skew', wbText('wbIns150', '倾斜')],
-        ['img-zoom', wbText('wbIns151', '图片放大')], ['img-zoom-out', wbText('wbIns152', '图片缩小回位')],
-        ['img-gray', wbText('wbIns153', '图片去灰')], ['img-blur', wbText('wbIns154', '图片去模糊')],
-        ['img-bright', wbText('wbIns155', '图片提亮')], ['img-sepia', wbText('wbIns156', '图片去旧色')],
-        ['img-rotate', wbText('wbIns157', '图片轻旋')], ['img-flip', wbText('wbIns158', '图片翻转')], ['img-hue', wbText('wbIns159', '图片色相流动')],
-        ['tilt', wbText('wbIns160', '3D 倾斜')],
-        ['hard-lift', wbText('wbHoverHardLift', '硬影抬升')],
-        ['straighten', wbText('wbHoverReset', '悬停回正')],
-        ['card-light', wbText('wbCardLight', '卡片光影')], ['card-glow', wbText('wbCardGlow', '卡片光影与图片放大')]
-    ], () => ctx.self.syncInspector());
+    field(ctx, wbText('wbIns132', '滚动叙事'), IA + '.scrollStory', 'select', [['', wbText('wbIns008', '无')], ...Object.entries({
+        'zoom': wbText('wbIns133', '随滚动缩放'),
+        'rise': wbText('wbIns134', '随滚动上浮'),
+        'fade': wbText('wbIns135', '随滚动淡入'),
+        'parallax': wbText('wbIns136', '随滚动视差'),
+        'curtain': wbText('wbIns137', '随滚动扫开'),
+        'stage': wbText('wbScrollStage', '分层滚动舞台'),
+    } satisfies Record<MotionChoices['scrollStory'], string>)]);
+    field(ctx, wbText('wbIns138', '悬浮效果'), IA + '.hoverEffect', 'select', [['', wbText('wbIns008', '无')], ...Object.entries({
+        'lift': wbText('wbIns139', '上浮'),
+        'scale': wbText('wbIns140', '放大'),
+        'glow': wbText('wbIns141', '发光'),
+        'shadow': wbText('wbIns142', '阴影加深'),
+        'underline': wbText('wbIns143', '下划线生长'),
+        'shine': wbText('wbIns144', '扫光'),
+        'wipe-up': wbText('wbIns145', '向上擦除填充'),
+        'sink': wbText('wbIns146', '下沉'),
+        'grow': wbText('wbIns147', '放大加强'),
+        'border-glow': wbText('wbIns148', '边框发光'),
+        'text-glow': wbText('wbIns149', '文字发光'),
+        'skew': wbText('wbIns150', '倾斜'),
+        'img-zoom': wbText('wbIns151', '图片放大'),
+        'img-zoom-out': wbText('wbIns152', '图片缩小回位'),
+        'img-gray': wbText('wbIns153', '图片去灰'),
+        'img-blur': wbText('wbIns154', '图片去模糊'),
+        'img-bright': wbText('wbIns155', '图片提亮'),
+        'img-sepia': wbText('wbIns156', '图片去旧色'),
+        'img-rotate': wbText('wbIns157', '图片轻旋'),
+        'img-flip': wbText('wbIns158', '图片翻转'),
+        'img-hue': wbText('wbIns159', '图片色相流动'),
+        'tilt': wbText('wbIns160', '3D 倾斜'),
+        'hard-lift': wbText('wbHoverHardLift', '硬影抬升'),
+        'straighten': wbText('wbHoverReset', '悬停回正'),
+        'card-light': wbText('wbCardLight', '卡片光影'),
+        'card-glow': wbText('wbCardGlow', '卡片光影与图片放大'),
+    } satisfies Record<MotionChoices['hoverEffect'], string>)], () => ctx.self.syncInspector());
     const hoverFx = String(get(ctx, IA + '.hoverEffect') || '');
     if (hoverFx === 'hard-lift' || hoverFx === 'card-light' || hoverFx === 'card-glow') {
         colorControl(ctx, wbText('wbHoverTint', '悬浮光影颜色'), IA + '.hoverTint', { key: 'advanced.interaction.hoverTint', kind: 'color' });
     }
-    if (Array.isArray(get(ctx, IA + '.animationTracks'))) {
-        checkbox(ctx, wbText('wbPauseTracks', '停用本层动效轨道'), IA + '.tracksDisabled');
-    }
-    field(ctx, wbText('wbIns161', '循环动画'), IA + '.loopEffect', 'select', [
-        ['', wbText('wbIns008', '无')], ['pulse', wbText('wbIns162', '脉冲')], ['float', wbText('wbIns163', '漂浮')], ['drift', wbText('wbIns164', '漂移')],
-        ['shake', wbText('wbIns165', '抖动')], ['jello', wbText('wbIns166', '果冻晃')], ['heartbeat', wbText('wbIns167', '心跳')],
-        ['blob', wbText('wbIns168', '形变')], ['flash', wbText('wbIns169', '闪烁')], ['rubber-band', wbText('wbIns170', '橡皮筋')],
-        ['swing', wbText('wbIns171', '摆动')], ['tada', wbText('wbIns172', '庆祝摆')], ['wobble', wbText('wbIns173', '摇摆')],
-        ['head-shake', wbText('wbIns174', '摇头')], ['bounce', wbText('wbIns175', '弹跳')], ['glow', wbText('wbIns176', '呼吸发光')], ['spin', wbText('wbIns177', '旋转')],
-        ['neon', wbText('wbIns178', '霓虹闪烁')], ['squash', wbText('wbIns179', '挤压回弹')]
-    ]);
-    field(ctx, wbText('wbIns180', '按压反馈'), IA + '.activeEffect', 'select', [
-        ['', wbText('wbIns008', '无')], ['press', wbText('wbIns181', '按下缩小')], ['sink', wbText('wbIns182', '按下下沉')],
-        ['pop', wbText('wbIns183', '按下放大')], ['glow', wbText('wbIns184', '按下发光')], ['ring', wbText('wbIns185', '按下光环')]
-    ]);
+    field(ctx, wbText('moPointer', '指针互动'), IA + '.pointerEffect', 'select', [['', wbText('wbIns008', '无')], ...Object.entries({
+        'magnet': wbText('moMagnet', '磁吸'),
+        'tilt': wbText('moTilt', '跟随倾斜'),
+        'light': wbText('moLight', '跟随光影'),
+        'tilt-light': wbText('moTiltLight', '跟随倾斜与光影'),
+    } satisfies Record<MotionChoices['pointerEffect'], string>)]);
+    field(ctx, wbText('wbIns161', '循环动画'), IA + '.loopEffect', 'select', [['', wbText('wbIns008', '无')], ...Object.entries({
+        'pulse': wbText('wbIns162', '脉冲'),
+        'float': wbText('wbIns163', '漂浮'),
+        'drift': wbText('wbIns164', '漂移'),
+        'shake': wbText('wbIns165', '抖动'),
+        'jello': wbText('wbIns166', '果冻晃'),
+        'heartbeat': wbText('wbIns167', '心跳'),
+        'blob': wbText('wbIns168', '形变'),
+        'flash': wbText('wbIns169', '闪烁'),
+        'rubber-band': wbText('wbIns170', '橡皮筋'),
+        'swing': wbText('wbIns171', '摆动'),
+        'tada': wbText('wbIns172', '庆祝摆'),
+        'wobble': wbText('wbIns173', '摇摆'),
+        'head-shake': wbText('wbIns174', '摇头'),
+        'bounce': wbText('wbIns175', '弹跳'),
+        'glow': wbText('wbIns176', '呼吸发光'),
+        'spin': wbText('wbIns177', '旋转'),
+        'neon': wbText('wbIns178', '霓虹闪烁'),
+        'squash': wbText('wbIns179', '挤压回弹'),
+    } satisfies Record<MotionChoices['loopEffect'], string>)]);
+    field(ctx, wbText('wbIns180', '按压反馈'), IA + '.activeEffect', 'select', [['', wbText('wbIns008', '无')], ...Object.entries({
+        'press': wbText('wbIns181', '按下缩小'),
+        'sink': wbText('wbIns182', '按下下沉'),
+        'pop': wbText('wbIns183', '按下放大'),
+        'glow': wbText('wbIns184', '按下发光'),
+        'ring': wbText('wbIns185', '按下光环'),
+    } satisfies Record<MotionChoices['activeEffect'], string>)]);
     checkbox(ctx, wbText('wbIns186', '滚动吸顶（Sticky）'), IA + '.sticky', function () { ctx.self.syncInspector(); });
     if (get(ctx, IA + '.sticky')) {
         field(ctx, wbText('wbIns187', '吸顶偏移'), IA + '.stickyTop', 'input', null, null, { placeholder: wbText('wbIns188', '如 96px（需大于吸顶页眉高度）') });
@@ -695,6 +772,7 @@ export function interactionPanel(ctx: ControlContext): void {
         field(ctx, wbText('wbIns189', '光标提示词'), IA + '.cursorText', 'input', null, null, { maxLen: 20, placeholder: wbText('wbIns190', '如 Play / View / Drag') });
     }
     renderStickyGuard(ctx);
+    motionTimeline(ctx);
 }
 
 // ---- 增强字段填充：服务端 slot → 既有控件函数（复用旧面板实现，零重写）----

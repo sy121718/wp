@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
+	"maps"
 	"os"
 	"reflect"
+	"slices"
 
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	"go_wp/pkg/builder"
@@ -40,6 +42,7 @@ func run(check bool) error {
 		typeSource{typ: reflect.TypeFor[builder.Page](), name: "PageJSON"},
 		typeSource{typ: reflect.TypeFor[core.Node](), name: "NodeJSON"},
 		typeSource{typ: reflect.TypeFor[core.WorkflowRule]()},
+		typeSource{typ: reflect.TypeFor[core.AnimationTrack]()},
 		typeSource{typ: reflect.TypeFor[core.ControlSchema]()},
 		typeSource{typ: reflect.TypeFor[builder.PaletteSpec]()},
 		typeSource{typ: reflect.TypeFor[core.AlignedRepeaterSpec]()},
@@ -47,6 +50,22 @@ func run(check bool) error {
 	if err != nil {
 		return err
 	}
+	// 让缺项、多项、拼写错误在编辑器类型检查时直接失败。
+	choices := core.MotionChoices()
+	var motion bytes.Buffer
+	motion.WriteString("\nexport interface MotionChoices {\n")
+	for _, field := range slices.Sorted(maps.Keys(choices)) {
+		fmt.Fprintf(&motion, "  %s: ", field)
+		for i, name := range choices[field] {
+			if i > 0 {
+				motion.WriteString(" | ")
+			}
+			fmt.Fprintf(&motion, "%q", name)
+		}
+		motion.WriteString(";\n")
+	}
+	motion.WriteString("}\n")
+	ts = append(ts, motion.Bytes()...)
 	action, err := actionDeclarations()
 	if err != nil {
 		return err

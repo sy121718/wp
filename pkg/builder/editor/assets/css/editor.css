@@ -1750,3 +1750,24 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-style-line > :first-child { flex: 1; min-width: 0; }
 .wb-context-menu .wb-grid-picker { width:min(246px,80vw); grid-template-columns:repeat(4,minmax(0,1fr)); margin-bottom:5px; }
 .wb-context-menu .wb-grid-picker button { text-align:center; }
+
+/* 时间轴轨道与帧位置采用相同的百分比标尺。窄检查器的动作允许折行。 */
+.wb-motion-timeline { margin-block: 12px; min-width: 0; border-block-start: 1px solid var(--sky-c-border); }
+.wb-motion-timeline > summary { padding-block: 10px; font-weight: 600; cursor: pointer; }
+.wb-mt-body, .wb-mt-settings, .wb-mt-lanes { display: grid; min-width: 0; gap: 8px; }
+.wb-mt-body { grid-template-columns: minmax(0, 1fr); }
+.wb-mt-body :is(.wb-field, .wb-field-hint) { margin: 0; min-width: 0; }
+.wb-mt-body .wb-field-error:empty { display: none; }
+.wb-mt-body label.wb-field { display: grid; gap: 4px; font-size: .8125rem; }
+.wb-mt-body :is(input:not([type=checkbox]), select) { min-width: 0; width: 100%; box-sizing: border-box; }
+.wb-mt-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+.wb-mt-settings .wb-range { margin: 0; align-self: center; accent-color: var(--sky-c-primary); }
+.wb-mt-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; }
+.wb-mt-row label.wb-field { flex: 1 1 104px; }
+.wb-mt-lanes { gap: 4px; }
+.wb-mt-lanes button.wb-btn { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; min-height: 32px; min-width: 0; text-align: start; }
+.wb-mt-lanes button[aria-pressed=true] { border-color: var(--sky-c-primary); background: var(--sky-c-primary-bg); }
+.wb-mt-lanes .wb-mt-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wb-mt-rail { position: relative; display: block; height: 2px; margin-inline: 6px; background: var(--sky-c-border); }
+.wb-mt-rail i { position: absolute; top: 50%; width: 8px; height: 8px; background: currentColor; transform: translate(-50%, -50%) rotate(45deg); }
+.wb-mt-lanes button[aria-pressed=true] i { background: var(--sky-c-primary); }

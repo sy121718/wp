@@ -54,6 +54,21 @@ export interface WorkflowRule {
     disabled?: boolean;
 }
 
+export interface AnimationTrack {
+    id?: string;
+    name?: string;
+    preset?: string;
+    durationMs: number;
+    easing?: string;
+    delayMs: number;
+    iterations?: string;
+    fromX?: string;
+    toX?: string;
+    staggerMs: number;
+    frames?: Array<AnimationFrame>;
+    scroll?: AnimationScroll;
+}
+
 export interface ControlSchema {
     key: string;
     kind: string;
@@ -180,6 +195,22 @@ export interface Action {
     type: string;
     target?: string;
     value?: string;
+}
+
+export interface AnimationFrame {
+    id?: string;
+    offset: number;
+    transform?: string;
+    opacity?: string;
+    filter?: string;
+}
+
+export interface AnimationScroll {
+    trigger?: string;
+    start?: string;
+    end?: string;
+    scrub: boolean;
+    once: boolean;
 }
 
 export interface ControlOption {
@@ -445,4 +476,14 @@ export interface ThemeMobileToolbarItem {
     label?: string;
     url?: string;
     icon?: string;
+}
+
+export interface MotionChoices {
+  activeEffect: "glow" | "pop" | "press" | "ring" | "sink";
+  entrance: "anticipate-in" | "back-in-down" | "back-in-left" | "back-in-right" | "back-in-up" | "blur-in" | "bounce-in" | "bounce-in-down" | "bounce-in-left" | "bounce-in-right" | "bounce-in-up" | "fade-in" | "fade-in-bottom-left" | "fade-in-bottom-right" | "fade-in-down" | "fade-in-left" | "fade-in-right" | "fade-in-top-left" | "fade-in-top-right" | "fade-in-up" | "flip-in-x" | "flip-in-y" | "glitch-in" | "jack-in-the-box" | "light-speed-in-left" | "light-speed-in-right" | "mask-in" | "pop-in" | "roll-in" | "rotate-in" | "rotate-in-down-left" | "rotate-in-down-right" | "rotate-in-up-left" | "rotate-in-up-right" | "slide-in-down" | "slide-in-left" | "slide-in-right" | "slide-in-up" | "zoom-in" | "zoom-in-down" | "zoom-in-left" | "zoom-in-out" | "zoom-in-right" | "zoom-in-up";
+  entranceEasing: "back-out" | "bouncy" | "circ-in-out" | "circ-out" | "classic" | "quint-in-out" | "soft" | "spring";
+  hoverEffect: "border-glow" | "card-glow" | "card-light" | "glow" | "grow" | "hard-lift" | "img-blur" | "img-bright" | "img-flip" | "img-gray" | "img-hue" | "img-rotate" | "img-sepia" | "img-zoom" | "img-zoom-out" | "lift" | "scale" | "shadow" | "shine" | "sink" | "skew" | "straighten" | "text-glow" | "tilt" | "underline" | "wipe-up";
+  loopEffect: "blob" | "bounce" | "drift" | "flash" | "float" | "glow" | "head-shake" | "heartbeat" | "jello" | "neon" | "pulse" | "rubber-band" | "shake" | "spin" | "squash" | "swing" | "tada" | "wobble";
+  pointerEffect: "light" | "magnet" | "tilt" | "tilt-light";
+  scrollStory: "curtain" | "fade" | "parallax" | "rise" | "stage" | "zoom";
 }

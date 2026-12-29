@@ -25,6 +25,15 @@ import (
 
 // TestEditorHeadingPolishBrowser 使用真实工作台与编译器，草稿和发布产物仅存在于本次测试进程。
 func TestEditorHeadingPolishBrowser(t *testing.T) {
+	runHeadingEditorBrowser(t, "heading_polish_browser.cjs", "HEADING-EDITOR-POLISH-OK")
+}
+
+func TestEditorMotionBrowser(t *testing.T) {
+	runHeadingEditorBrowser(t, "motion_browser.cjs", "MOTION-BROWSER-OK")
+}
+
+func runHeadingEditorBrowser(t *testing.T, fixture, marker string) {
+	t.Helper()
 	if os.Getenv("GOWP_EDITOR_BROWSER") != "1" {
 		t.Skip("设置 GOWP_EDITOR_BROWSER=1 使用独立 Chromium")
 	}
@@ -205,14 +214,14 @@ func TestEditorHeadingPolishBrowser(t *testing.T) {
 	base = server.URL
 	ctx, cancel := context.WithTimeout(t.Context(), 180*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "node", "../fixtures/heading_polish_browser.cjs", server.URL)
+	cmd := exec.CommandContext(ctx, "node", "../fixtures/"+fixture, server.URL)
 	cmd.Env = os.Environ()
 	out, e := cmd.CombinedOutput()
 	t.Log(string(out))
 	if e != nil {
-		t.Fatalf("标题综合浏览器验收失败: %v", e)
+		t.Fatalf("编辑器浏览器验收失败: %v", e)
 	}
-	if !strings.Contains(string(out), "HEADING-EDITOR-POLISH-OK") {
+	if !strings.Contains(string(out), marker) {
 		t.Fatal("浏览器未完成全部断言")
 	}
 }
