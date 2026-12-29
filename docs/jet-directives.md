@@ -2,6 +2,27 @@
 
 本轮核对了编辑器列出的 42 个名称，包含模板控制语法、权限指令和 UI 组件。同名字段的不同宿主只计一次。以下示例和参数见[部件手册](ui-components.md)。
 
+## 在 HTML 里声明局部操作
+
+页面主体用原生 HTML 写，样式交给 CSS。Jet 在服务端按权限和业务结果输出控件与片段。浏览器共用请求和替换逻辑，页面无需再写一套取数、拼接节点和绑定事件的脚本。以[助手筛选按钮](../internal/templates/admin/ai/components/capability_filter.html)为例。
+
+```html
+<button type="button" class="btn btn-sm"
+        :aria-pressed='(selected == state ? "true" : "false")'
+        :data-read-src='queryURL(baseURL, "availability", state)'
+        data-read-target="#ai-capabilities" data-read-swap="outerHTML">{{text}}</button>
+```
+
+Jet 生成地址和选中状态。点击后公共读取逻辑向该地址发起 GET，用返回的 HTML 替换整个 `#ai-capabilities`，所以片段根需要保留同一 ID。写表单可以用 `x-action` 声明提交和成功动作。需要新行、列表或预览时返回 Jet 片段，只提示结果时使用操作回执。具体写法见[部件手册](ui-components.md)。
+
+## 编译时检查展开后的 HTML
+
+以 `x-data-item` 为例，宿主是 `div`，输出含 `dt` 和 `dd`。放在 `<dl class="kv">` 内可以通过，直接放进 `table` 会在编译时报错。表头插槽按实际输出位置检查，`x-table` 已提供 `tr`，插槽里直接写 `th`。
+
+- `go run ./cmd/jetcheck -file 路径` 检查单文件及可解析的内置公共块。错误给出调用位置和产生错误结构的标签位置。
+- `bash scripts/check-jetcheck.sh` 扫描应用、共享 UI、两处构建器和展示页。目录模式使用真实加载器检查布局、导入块和插槽，收齐模板后继续检查常量路径的 `include`。
+- 检查覆盖表格、列表、描述列表、选项、表单和交互元素嵌套等常见错误。独立片段缺少外部父级时允许单独编译。不同分支分开检查，结束时只沿用一致的结构。动态路径、运行期原始 HTML、递归深处和跨分支的组合需要实际渲染验证。这项检查只覆盖静态可判断的规则。
+
 ## 退役的 4 个指令
 
 | 原指令 | 原生写法 | 迁移时保留 |

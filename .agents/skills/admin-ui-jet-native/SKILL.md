@@ -32,7 +32,7 @@ description: 开发或排查 go_wp 后台 Jet 页面、原生 HTML 控件与 Typ
 
 更新[指令注册表](../../../pkg/view/jet/sugar_components.go)或组件声明后运行 `go run ./cmd/jet-html-data` 并同步生成物。编辑器 `html.customData` 指向 [docs/html-custom-data.json](../../../docs/html-custom-data.json)。参数、插槽和表达式以 Jet 编译及真实渲染为准。
 
-保存模板后在仓库根目录运行 `go run ./cmd/jetcheck -file internal/templates/admin/dashboard.html` 并换成目标路径。只展开这一个文件，首个错误按绝对路径、行、列定位，缺列信息时定位到行首。完整 Jet 语法、外部引用、动态 URL 和页面字段等检查另跑 `bash scripts/check-jetcheck.sh`，模板实际输出仍由渲染用例验证。
+保存模板后在仓库根目录运行 `go run ./cmd/jetcheck -file internal/templates/admin/dashboard.html` 并换成目标路径。编译该文件并检查内置公共块展开后的 HTML 结构，首个错误按绝对路径、行、列定位，缺列信息时定位到行首。业务布局、跨文件引用、常量 include 的父子关系、动态 URL 和页面字段等检查另跑 `bash scripts/check-jetcheck.sh`，模板实际输出仍由渲染用例验证。
 
 ## 沿实际事件排查
 
