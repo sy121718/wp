@@ -1,12 +1,12 @@
 package orderhttp
 
 import (
+	orderservice "go_wp/internal/module/order/service"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	"go_wp/pkg/utils/export"
 	"go_wp/pkg/view"
@@ -42,14 +42,10 @@ func TestOrderExportFailureClearsDownloadHeaders(t *testing.T) {
 	// 验证真实注册路由（含访客订单路由）前置携带 no-store。
 	routeRouter := web.New(nil)
 	view.InstallOnRouter(routeRouter)
-	setupOrderPublicRoutes(routeRouter, visitorExportOrderStub{})
+	setupOrderPublicRoutes(routeRouter, &orderservice.Service{})
 	pubRec := httptest.NewRecorder()
 	routeRouter.ServeHTTP(pubRec, httptest.NewRequest(http.MethodGet, "/api/site/orders", nil))
 	if cc := pubRec.Header().Get("Cache-Control"); cc != "no-store" {
 		t.Fatalf("/api/site/orders 提前失败应带 no-store，实际 %q（status=%d）", cc, pubRec.Code)
 	}
-}
-
-type visitorExportOrderStub struct {
-	ordercontract.VisitorOrderPort
 }

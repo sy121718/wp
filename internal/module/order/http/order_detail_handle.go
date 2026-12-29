@@ -36,7 +36,7 @@ func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuer
 		ListQuery:         query.ListQuery,
 	}
 
-	det, loadErr := h.svc.GetOrder(c.Context(), &orderdto.GetOrderReq{
+	det, loadErr := h.orders.GetOrder(c.Context(), &orderdto.GetOrderReq{
 		ProjectID: projectID,
 		OrderID:   orderID,
 	})

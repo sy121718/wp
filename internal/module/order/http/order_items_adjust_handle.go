@@ -1,7 +1,7 @@
 package orderhttp
 
 import (
-	"context"
+	orderservice "go_wp/internal/module/order/service"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
@@ -11,18 +11,13 @@ import (
 	"go_wp/pkg/web"
 )
 
-type orderItemsAdjustService interface {
-	OrderItemsAdjustDrawer(ctx context.Context, projectID string, orderID uint64) (*orderdto.OrderItemsAdjustDrawerResp, error)
-	AdjustOrderItems(ctx context.Context, req *orderdto.AdjustOrderItemsReq) error
-}
-
 // OrderItemsAdjustHandle 承载待发货 / 部分发货订单商品明细编辑抽屉与写入接口。
 type OrderItemsAdjustHandle struct {
-	svc orderItemsAdjustService
+	svc *orderservice.Service
 }
 
 // NewOrderItemsAdjustHandle 构造商品明细编辑控制器。
-func NewOrderItemsAdjustHandle(svc orderItemsAdjustService) *OrderItemsAdjustHandle {
+func NewOrderItemsAdjustHandle(svc *orderservice.Service) *OrderItemsAdjustHandle {
 	return &OrderItemsAdjustHandle{svc: svc}
 }
 

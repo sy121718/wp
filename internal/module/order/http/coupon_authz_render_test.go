@@ -3,6 +3,7 @@ package orderhttp
 import (
 	"context"
 	"errors"
+	orderservice "go_wp/internal/module/order/service"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -10,7 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
@@ -22,7 +22,6 @@ import (
 
 type couponAuthzStubService struct {
 	orderServiceStub
-	couponReadService
 	coupons []*orderdto.CouponResp
 	listErr error
 }
@@ -47,7 +46,7 @@ func (s *couponAuthzStubService) BuildShipForm(_ context.Context, req *orderdto.
 }
 
 type orderServiceStub struct {
-	ordercontract.OrderService
+	*orderservice.Service
 }
 
 func renderCouponsForAuthz(t *testing.T, path string, allow map[string]bool, svc *couponAuthzStubService) string {
@@ -74,7 +73,7 @@ func renderCouponsForAuthz(t *testing.T, path string, allow map[string]bool, svc
 	r.SetRenderer(templates.NewJetHTMLRender("../../../templates", true))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	h := NewHandle(svc, OrderPagePorts{CouponProjects: orderPaginationProjects{}, Coupons: svc})
+	h := newOrderTestHandle(svc, OrderPagePorts{CouponProjects: orderPaginationProjects{}})
 	if path == "/admin/my/coupons" {
 		r.GET(path, h.MyCouponsPage).Page("admin/order/coupons.html")
 	} else {
@@ -237,7 +236,7 @@ func TestShipFormFragmentEchoesCSRFToken(t *testing.T) {
 
 			pageview.SetAdminPort(pageview.AdminPort{CSRFToken: func(*web.Ctx) string { return tok }})
 			t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-			h := NewHandle(&couponAuthzStubService{}, OrderPagePorts{})
+			h := newOrderTestHandle(&couponAuthzStubService{}, OrderPagePorts{})
 			r.Fragment().GET("/admin/orders/ship-form", h.ShipFormFragment)
 
 			rec := httptest.NewRecorder()

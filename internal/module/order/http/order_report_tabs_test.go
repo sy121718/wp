@@ -17,7 +17,7 @@ import (
 
 // orderEmptyProjects 是没有工程的站点列表：用于「未选工程」分支（该分支不碰服务）。
 type orderEmptyProjects struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 }
 
 func (orderEmptyProjects) List(context.Context) ([]projectcontract.ProjectResp, error) {

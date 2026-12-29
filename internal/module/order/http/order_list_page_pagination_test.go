@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderservice "go_wp/internal/module/order/service"
 	productcontract "go_wp/internal/module/product/contract"
@@ -27,8 +26,7 @@ import (
 )
 
 type orderPaginationService struct {
-	couponReadService
-	ordercontract.OrderService
+	*orderservice.Service
 	total                             int64
 	err                               error
 	project, status, keyword, payment string
@@ -68,7 +66,7 @@ func (s *orderPaginationService) ListReturns(_ context.Context, req *orderdto.Re
 }
 
 type orderPaginationProjects struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	err error
 }
 
@@ -123,10 +121,10 @@ func orderPaginationPage(t *testing.T, kind, query string, svc *orderPaginationS
 	prefix := "/admin/" + kind
 	switch kind {
 	case "orders":
-		r.GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage).Page("admin/order/orders.html")
+		r.GET("/admin/orders", newOrderTestHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage).Page("admin/order/orders.html")
 		r.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
 	case "coupons":
-		r.GET("/admin/coupons", NewHandle(svc, OrderPagePorts{CouponProjects: projects, Coupons: svc}).CouponsPage).Page("admin/order/coupons.html")
+		r.GET("/admin/coupons", newOrderTestHandle(svc, OrderPagePorts{CouponProjects: projects}).CouponsPage).Page("admin/order/coupons.html")
 	default:
 		t.Fatalf("unknown page %q", kind)
 	}
@@ -248,7 +246,7 @@ func orderListPageRaw(t *testing.T, query string, svc *orderPaginationService, p
 	pageview.InstallOnRouter(r)
 	r.SetRenderer(templates.NewJetHTMLRender(adminTemplatesDir(t), true))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage).Page("admin/order/orders.html")
+	r.GET("/admin/orders", newOrderTestHandle(svc, OrderPagePorts{Projects: projects, Dict: nil}).OrdersPage).Page("admin/order/orders.html")
 	r.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
 	if err := r.Group("/admin/orders").BindViews(); err != nil {
 		t.Fatal(err)
@@ -664,4 +662,24 @@ func TestOrderImportDrawerPreviewAndCommitFlow(t *testing.T) {
 			t.Errorf("结果片段缺少 %q: %s", want, commitHTML)
 		}
 	}
+}
+
+type testOrderService interface {
+	SetRate(ctx context.Context, req *orderdto.SetRateReq) (res *orderdto.RateResp, err error)
+	DeleteDiscountRule(ctx context.Context, projectID, id string) error
+	orderActions
+	couponActions
+	shippingActions
+	returnActions
+}
+
+func newOrderTestHandle(svc testOrderService, pages ...OrderPagePorts) *Handle {
+	h := NewHandle(nil, pages...)
+	h.orders = svc
+	h.coupons = svc
+	h.shipping = svc
+	h.returns = svc
+	h.setRate = svc.SetRate
+	h.deleteDiscountRule = svc.DeleteDiscountRule
+	return h
 }

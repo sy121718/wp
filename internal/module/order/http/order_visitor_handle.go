@@ -1,12 +1,12 @@
 package orderhttp
 
 import (
+	orderservice "go_wp/internal/module/order/service"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/binding"
@@ -28,10 +28,10 @@ func enforceVisitorSiteProject(c *web.Ctx, projectID *string) bool {
 }
 
 type PublicHandle struct {
-	svc ordercontract.VisitorOrderPort
+	svc *orderservice.Service
 }
 
-func NewPublicHandle(svc ordercontract.VisitorOrderPort) *PublicHandle {
+func NewPublicHandle(svc *orderservice.Service) *PublicHandle {
 	return &PublicHandle{svc: svc}
 }
 

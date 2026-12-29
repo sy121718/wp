@@ -1,6 +1,7 @@
 package orderhttp
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -14,6 +15,14 @@ import (
 	"go_wp/pkg/enums"
 	"go_wp/pkg/web"
 )
+
+type shippingActions interface {
+	BuildShipForm(ctx context.Context, req *orderdto.ListShipmentReq) (form *orderdto.ShipForm, err error)
+	BulkDeleteCarriers(ctx context.Context, req *orderdto.CarrierBulkDeleteReq) error
+	BulkUpdateCarrierStatus(ctx context.Context, req *orderdto.CarrierBulkStatusReq) (int64, error)
+	ListCarriers(ctx context.Context, req *orderdto.ListCarrierReq) (list []*orderdto.CarrierResp, err error)
+	ListShipments(ctx context.Context, req *orderdto.ListShipmentReq) (list []*orderdto.ShipmentResp, err error)
+}
 
 const (
 	// ShipFormPageTemplate 是发货表单片段模板。
@@ -71,7 +80,7 @@ func (h *Handle) ListShipments(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListShipments(c.Context(), req)
+	return h.shipping.ListShipments(c.Context(), req)
 }
 
 // ListPendingShip 列出待发货（JSON 数据出口）。
@@ -89,7 +98,7 @@ func (h *Handle) ShipForm(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.BuildShipForm(c.Context(), req)
+	return h.shipping.BuildShipForm(c.Context(), req)
 }
 
 // ListCarriers 列出承运商（JSON 数据出口）。
@@ -98,7 +107,7 @@ func (h *Handle) ListCarriers(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListCarriers(c.Context(), req)
+	return h.shipping.ListCarriers(c.Context(), req)
 }
 
 // CreateCarrier 新建承运商（HTML 片段出口）。
@@ -139,7 +148,7 @@ func (h *Handle) SetCurrencyRate(c *web.Ctx) (any, error) {
 	// 操作人身份只从会话取，不接受客户端绑定。
 	req.OperatorID = strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10)
 	req.OperatorName = builtin.OperatorName(c)
-	return h.svc.SetRate(c.Context(), req)
+	return h.setRate(c.Context(), req)
 }
 
 // ------------------------------------------------------------ 发货后台页面
@@ -154,7 +163,7 @@ func (h *Handle) carrierView(c *web.Ctx, requested string) (*orderdto.CarrierLis
 	list := []*orderdto.CarrierResp{}
 	if selected != "" {
 		var err error
-		list, err = h.svc.ListCarriers(ctx, &orderdto.ListCarrierReq{ProjectID: selected, IncludeDisabled: true})
+		list, err = h.shipping.ListCarriers(ctx, &orderdto.ListCarrierReq{ProjectID: selected, IncludeDisabled: true})
 		if err != nil {
 			return nil, err
 		}
@@ -168,7 +177,7 @@ func (h *Handle) ShipFormFragment(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	form, err := h.svc.BuildShipForm(c.Context(), req)
+	form, err := h.shipping.BuildShipForm(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -222,7 +231,7 @@ func (h *Handle) carrierFormDrawer(c *web.Ctx, edit bool) (*orderdto.CarrierForm
 		SelectedProject: selected,
 	}
 	if edit {
-		list, err := h.svc.ListCarriers(ctx, &orderdto.ListCarrierReq{
+		list, err := h.shipping.ListCarriers(ctx, &orderdto.ListCarrierReq{
 			ProjectID: selected, IncludeDisabled: true,
 		})
 		if err != nil {
@@ -288,7 +297,7 @@ func (h *Handle) OrderCarriersBulkStatus(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	_, err = h.svc.BulkUpdateCarrierStatus(c.Context(), req)
+	_, err = h.shipping.BulkUpdateCarrierStatus(c.Context(), req)
 	return err
 }
 
@@ -299,7 +308,7 @@ func (h *Handle) OrderCarriersBulkDelete(c *web.Ctx) error {
 		return err
 	}
 
-	return h.svc.BulkDeleteCarriers(c.Context(), req)
+	return h.shipping.BulkDeleteCarriers(c.Context(), req)
 }
 
 // TrackingPreview 仅接收真实上传的 CSV。

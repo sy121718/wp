@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/binding"
@@ -18,7 +17,7 @@ import (
 )
 
 type orderOpenAPIHandle struct {
-	svc ordercontract.OrderService
+	*Handle
 }
 
 func parseOrderUintID(raw string) (uint64, error) {
@@ -37,7 +36,7 @@ func (h *orderOpenAPIHandle) ListOrders(c *web.Ctx) (any, error) {
 	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.ListOrders(c.Context(), req)
+	return h.orders.ListOrders(c.Context(), req)
 }
 
 func (h *orderOpenAPIHandle) GetOrder(c *web.Ctx) (any, error) {
@@ -57,7 +56,7 @@ func (h *orderOpenAPIHandle) loadOrderWithScope(ctx context.Context, rawID, reqP
 	if err != nil {
 		return nil, err
 	}
-	detail, err := h.svc.GetOrder(ctx, &orderdto.GetOrderReq{ProjectID: projectID, OrderID: id})
+	detail, err := h.orders.GetOrder(ctx, &orderdto.GetOrderReq{ProjectID: projectID, OrderID: id})
 	if err != nil {
 		return nil, err
 	}
@@ -120,7 +119,7 @@ func (h *orderOpenAPIHandle) execCancelOrder(ctx context.Context, rawID string, 
 			DiffPreview:      map[string]any{"orderId": detail.Head.ID, "orderNo": detail.Head.OrderNo, "reason": req.Reason},
 		}, nil
 	}
-	return h.svc.CancelOrder(ctx, &orderdto.CancelOrderReq{
+	return h.orders.CancelOrder(ctx, &orderdto.CancelOrderReq{
 		OrderID: detail.Head.ID, ProjectID: detail.Head.ProjectID, Reason: req.Reason,
 		OperatorType: orderOperatorTypeAdmin, OperatorID: opID, OperatorName: opName,
 	})
@@ -174,7 +173,7 @@ func (h *orderOpenAPIHandle) ListAftersales(c *web.Ctx) (any, error) {
 	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.ListReturns(c.Context(), req)
+	return h.returns.ListReturns(c.Context(), req)
 }
 
 func (h *orderOpenAPIHandle) execResolveAftersale(ctx context.Context, rawID string, req *orderdto.OpenAPIAftersaleResolveReq, scope string, opID uint64, opName string, dryRun bool) (any, error) {
@@ -182,7 +181,7 @@ func (h *orderOpenAPIHandle) execResolveAftersale(ctx context.Context, rawID str
 	if err != nil {
 		return nil, err
 	}
-	detail, err := h.svc.GetReturn(ctx, id)
+	detail, err := h.returns.GetReturn(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -207,9 +206,9 @@ func (h *orderOpenAPIHandle) execResolveAftersale(ctx context.Context, rawID str
 		OperatorType: orderOperatorTypeAdmin, OperatorID: opID, OperatorName: opName,
 	}
 	if req.Action == "reject" {
-		return h.svc.RejectReturn(ctx, review)
+		return h.returns.RejectReturn(ctx, review)
 	}
-	return h.svc.ApproveReturn(ctx, review)
+	return h.returns.ApproveReturn(ctx, review)
 }
 
 func (h *orderOpenAPIHandle) ResolveAftersale(c *web.Ctx) (any, error) {

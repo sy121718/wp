@@ -1,7 +1,7 @@
 package orderhttp
 
 import (
-	"context"
+	orderservice "go_wp/internal/module/order/service"
 	"net/http"
 
 	orderdto "go_wp/internal/module/order/dto"
@@ -10,17 +10,13 @@ import (
 	"go_wp/pkg/web"
 )
 
-type orderVariantLookupService interface {
-	LookupOrderVariants(ctx context.Context, query *orderdto.OrderVariantLookupQuery) ([]orderdto.OrderVariantLookupItem, error)
-}
-
 // OrderVariantLookupHandle 提供后台订单域共享的异步商品变体检索 JSON 接口。
 type OrderVariantLookupHandle struct {
-	svc orderVariantLookupService
+	svc *orderservice.Service
 }
 
 // NewOrderVariantLookupHandle 构造共享异步选品控制器。
-func NewOrderVariantLookupHandle(svc orderVariantLookupService) *OrderVariantLookupHandle {
+func NewOrderVariantLookupHandle(svc *orderservice.Service) *OrderVariantLookupHandle {
 	return &OrderVariantLookupHandle{svc: svc}
 }
 

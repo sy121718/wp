@@ -54,7 +54,7 @@ func (h *Handle) fulfilDrawerData(c *web.Ctx, q *orderdto.OrderActionPageQuery) 
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	orderID := orderQueryID(q.OrderID)
-	detail, err := h.svc.GetOrder(c.Context(), &orderdto.GetOrderReq{ProjectID: projectID, OrderID: orderID})
+	detail, err := h.orders.GetOrder(c.Context(), &orderdto.GetOrderReq{ProjectID: projectID, OrderID: orderID})
 	if err != nil {
 		return nil, err
 	}

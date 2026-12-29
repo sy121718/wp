@@ -19,7 +19,7 @@ import (
 )
 
 type couponExitProjectsStub struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 }
 
 func (couponExitProjectsStub) Exists(context.Context, string) (bool, error) {

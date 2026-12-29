@@ -36,7 +36,7 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 
-	det, loadErr := h.svc.GetReturn(c.Context(), returnID)
+	det, loadErr := h.returns.GetReturn(c.Context(), returnID)
 	if loadErr != nil {
 		return nil, loadErr
 	}
@@ -76,7 +76,7 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 
-	det, loadErr := h.svc.GetReturn(c.Context(), returnID)
+	det, loadErr := h.returns.GetReturn(c.Context(), returnID)
 	if loadErr != nil {
 		return nil, loadErr
 	}

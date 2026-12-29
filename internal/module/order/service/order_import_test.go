@@ -43,16 +43,6 @@ func (p *stubOrderImportProduct) VariantSKUCodes(_ context.Context, _ string, va
 	return out, nil
 }
 
-func (p *stubOrderImportProduct) CheckoutSnapshotsTx(_ context.Context, _ *gorm.DB, _ string, ids []string) (map[string]*productcontract.VariantSnapshot, error) {
-	out := make(map[string]*productcontract.VariantSnapshot, len(ids))
-	for _, id := range ids {
-		if sn := p.snaps[id]; sn != nil {
-			out[id] = sn
-		}
-	}
-	return out, nil
-}
-
 func buildTestXLSX(t *testing.T, sheets map[string][][]any, order []string) []byte {
 	t.Helper()
 	f := excelize.NewFile()

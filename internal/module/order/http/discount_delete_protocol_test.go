@@ -2,13 +2,13 @@ package orderhttp
 
 import (
 	"context"
+	orderservice "go_wp/internal/module/order/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	ordercontract "go_wp/internal/module/order/contract"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
@@ -17,7 +17,7 @@ import (
 )
 
 type stubDiscountOrderSvc struct {
-	ordercontract.OrderService
+	*orderservice.Service
 	deleteErr error
 	gotProj   string
 	gotID     string
@@ -50,7 +50,7 @@ func TestDiscountRuleDeleteActionProtocol(t *testing.T) {
 			pageview.InstallOnRouter(router)
 			router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-			h := NewHandle(stub)
+			h := newOrderTestHandle(stub)
 			router.POST("/admin/discounts/delete", h.DiscountRuleDelete)
 
 			form := url.Values{"projectId": {"p1"}, "id": {"rule-101"}}

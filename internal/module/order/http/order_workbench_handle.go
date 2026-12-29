@@ -1,7 +1,6 @@
 package orderhttp
 
 import (
-	"context"
 	"net/http"
 	"strconv"
 
@@ -170,13 +169,10 @@ func (h *WorkbenchHandle) CancelAftersale(c *web.Ctx) error {
 }
 
 func (h *Handle) workbenchCards(c *web.Ctx, projectID string) *orderdto.OrderWorkbenchCards {
-	reader, ok := h.svc.(interface {
-		WorkbenchCards(context.Context, string, orderdto.OrderWorkbenchCards) (*orderdto.OrderWorkbenchCards, error)
-	})
-	if !ok || projectID == "" {
+	if h.svc == nil || projectID == "" {
 		return nil
 	}
-	cards, err := reader.WorkbenchCards(c.Context(), projectID, orderdto.OrderWorkbenchCards{
+	cards, err := h.svc.WorkbenchCards(c.Context(), projectID, orderdto.OrderWorkbenchCards{
 		Pending:   routeAllowed(c, "/admin/orders/pending", http.MethodGet),
 		Aftersale: routeAllowed(c, "/admin/returns", http.MethodGet),
 		Completed: routeAllowed(c, "/admin/orders/completed", http.MethodGet),
@@ -208,7 +204,7 @@ func (h *Handle) quickOrderAction(action string) func(*web.Ctx) (any, error) {
 		if id == 0 || q.Project == "" {
 			return nil, orderenums.Err(orderenums.ErrInvalidParam)
 		}
-		order, err := h.svc.GetOrder(c.Context(), &orderdto.GetOrderReq{ProjectID: q.Project, OrderID: id})
+		order, err := h.orders.GetOrder(c.Context(), &orderdto.GetOrderReq{ProjectID: q.Project, OrderID: id})
 		if err != nil {
 			return nil, err
 		}

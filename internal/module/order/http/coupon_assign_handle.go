@@ -57,7 +57,7 @@ func (h *Handle) CouponAssignForm(c *web.Ctx) (any, error) {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	ctx := c.Context()
-	cp, err := h.svc.GetCoupon(ctx, couponID)
+	cp, err := h.coupons.GetCoupon(ctx, couponID)
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +97,7 @@ func (h *Handle) CouponAssignSave(c *web.Ctx) error {
 	}
 
 	ctx := c.Context()
-	cp, err := h.svc.GetCoupon(ctx, couponID)
+	cp, err := h.coupons.GetCoupon(ctx, couponID)
 	if err != nil {
 		return err
 	}

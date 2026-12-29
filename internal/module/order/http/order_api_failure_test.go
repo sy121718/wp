@@ -3,12 +3,12 @@ package orderhttp
 import (
 	"context"
 	"errors"
+	orderservice "go_wp/internal/module/order/service"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	json "go_wp/pkg/jsonx"
@@ -17,7 +17,7 @@ import (
 )
 
 type orderAPIFailureSource struct {
-	ordercontract.OrderService
+	*orderservice.Service
 	err   error
 	calls int
 }
@@ -83,7 +83,7 @@ func TestOrderAPIFailuresPreserveServiceStatus(t *testing.T) {
 			svc := &orderAPIFailureSource{err: tc.err}
 			router := web.New(nil)
 			pageview.InstallOnRouter(router)
-			setupOrderRoutes(router.Group("/api"), svc)
+			setupOrderRoutes(router.Group("/api"), newOrderTestHandle(svc))
 			method := http.MethodGet
 			if tc.body != "" {
 				method = http.MethodPost

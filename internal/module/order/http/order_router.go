@@ -34,11 +34,10 @@ import (
 
 // setupOrderRoutes 挂订单后台 API，只由 Setup 调用：服务由应用启动层构造，
 // 全部端口都在构造函数里给齐。
-func setupOrderRoutes(api *web.Router, svc ordercontract.OrderService) {
-	if api == nil || svc == nil {
+func setupOrderRoutes(api *web.Router, h *Handle) {
+	if api == nil || h == nil {
 		return
 	}
-	h := NewHandle(svc)
 
 	g := api.Scene(orderErrScene).Group("/order")
 
@@ -87,7 +86,7 @@ func setupOrderRoutes(api *web.Router, svc ordercontract.OrderService) {
 }
 
 // setupOrderPublicRoutes 挂订单访客面入口，只由 Setup 调用。
-func setupOrderPublicRoutes(router *web.Router, svc ordercontract.VisitorOrderPort, middleware ...web.Middleware) {
+func setupOrderPublicRoutes(router *web.Router, svc *orderservice.Service, middleware ...web.Middleware) {
 	if router == nil || svc == nil {
 		return
 	}
@@ -140,7 +139,7 @@ type OrderDeps struct {
 	// Sites 供订单列表页下拉筛选来源站点（未注入时仍支持「全部站点 / 无来源」筛选）。
 	Sites projectcontract.SiteReader
 
-	Product    productcontract.CheckoutSnapshotPort
+	Product    productcontract.PurchaseProductPort
 	Inventory  inventorycontract.InventoryService
 	Guest      usercontract.GuestAccountProvisioner
 	Customers  orderservice.CustomerReader
@@ -212,8 +211,9 @@ func (m *OrderModule) Setup() {
 		return
 	}
 	p := m.Deps.Platform
-	setupOrderRoutes(p.API, m.Service)
-	setupOrderOpenAPI(p.OpenAPI, m.Service)
+	h := NewHandle(m.Service)
+	setupOrderRoutes(p.API, h)
+	setupOrderOpenAPI(p.OpenAPI, h)
 	setupDiscountOpenAPI(p.OpenAPI, m.Service)
 	setupOrderPages(p.AdminPages, m.Service, m.Deps.Projects, m.Deps.Sites, m.Deps.Products,
 		m.Deps.Inventory, m.Deps.Dict, m.Deps.Assignables, assignment.NewStore(p.DB), m.Deps.StockAlerts)
@@ -299,7 +299,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.GET("/orders/replace-form", mw.PageAuthzAs("/api/order/update", http.MethodPost), orderPages.OrderFulfilForm).Fragment().Name("admin.order.replaceForm")
 
 	// 订单概览（阶段 E 报表替换旧销售概览，不做双轨）：/admin/orders/overview 只此一处。
-	ePages := NewHandle(svc, OrderPagePorts{Projects: projects, Settings: svc})
+	ePages := NewHandle(svc, OrderPagePorts{Projects: projects})
 	pages.GET("/orders/overview", mw.PageAuthz("/admin/orders/overview"), ePages.OrderOverviewPage).Name("admin.order.overview")
 	pages.GET("/orders/overview/waterfall", mw.PageAuthz("/admin/orders/overview"), ePages.OrderOverviewWaterfallFragment).Fragment().Name("admin.order.overviewWaterfall")
 	pages.GET("/orders/overview/risk", mw.PageAuthz("/admin/orders/overview"), ePages.OrderOverviewRiskFragment).Fragment().Name("admin.order.overviewRisk")
@@ -380,7 +380,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.POST("/order-carriers/bulk-delete", mw.CasbinMiddlewareForPath("/api/order/carrier/update"),
 		shipPages.OrderCarriersBulkDelete).Name("admin.order.carriersBulkDelete")
 
-	couponPages := NewHandle(svc, OrderPagePorts{CouponProjects: projects, Coupons: svc,
+	couponPages := NewHandle(svc, OrderPagePorts{CouponProjects: projects,
 		Assignments: store, Assignables: assignables})
 	pages.GET("/my/coupons",
 		mw.PageAuthz("/admin/my/coupons"),
@@ -412,11 +412,11 @@ func (m *OrderModule) Tasks() []lifecycle.BackgroundTask {
 	return m.tasks
 }
 
-func setupOrderOpenAPI(api *web.Router, svc ordercontract.OrderService) {
-	if api == nil || svc == nil {
+func setupOrderOpenAPI(api *web.Router, handle *Handle) {
+	if api == nil || handle == nil {
 		return
 	}
-	h := &orderOpenAPIHandle{svc: svc}
+	h := &orderOpenAPIHandle{Handle: handle}
 	og := api.Group("/orders")
 	og.GET("", h.ListOrders).OpenAPI(web.APIMeta{Domain: "orders", ActingAs: []web.APITarget{{Path: "/admin/orders", Method: "GET"}}, Summary: "按工程与条件分页列出订单", Query: orderdto.ListOrderReq{}})
 	og.GET("/metrics/daily", h.DailySeries).OpenAPI(web.APIMeta{Domain: "orders", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/admin/orders", Method: "GET"}}, Summary: "按 UTC 日期汇总订单数、已成交订单数和净销售额（分）", Query: orderdto.OrderDailySeriesReq{}})

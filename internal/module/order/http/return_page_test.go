@@ -12,7 +12,6 @@ import (
 	"testing"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	orderservice "go_wp/internal/module/order/service"
@@ -24,7 +23,7 @@ import (
 )
 
 type returnLabelsService struct {
-	ordercontract.OrderService
+	*orderservice.Service
 	list      *orderdto.ReturnListResp
 	detail    *orderdto.ReturnDetailResp
 	listErr   error
@@ -63,7 +62,7 @@ func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
 	view.InstallOnRouter(r)
 	r.SetRenderer(cap)
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.GET("/admin/returns/action", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: warehouses, Dict: nil}).ReturnActionPage).Page("admin/order/return_action.html")
+	r.GET("/admin/returns/action", newOrderTestHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: warehouses, Dict: nil}).ReturnActionPage).Page("admin/order/return_action.html")
 	if err := r.Group("/admin/returns/action").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +153,7 @@ func renderReturnDetailPage(t *testing.T, query string, svc *returnLabelsService
 	view.InstallOnRouter(r)
 	r.SetRenderer(cap)
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.GET("/admin/returns/detail", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: nil, Dict: nil}).ReturnDetailPage).Page("admin/order/return_detail.html")
+	r.GET("/admin/returns/detail", newOrderTestHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: nil, Dict: nil}).ReturnDetailPage).Page("admin/order/return_detail.html")
 	if err := r.Group("/admin/returns/detail").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -310,7 +309,7 @@ func TestReturnsPageStatusLabelsHandleUnknownAndEmpty(t *testing.T) {
 		view.InstallOnRouter(r)
 		r.SetRenderer(cap)
 		r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-		r.GET("/admin/returns/detail", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}}).ReturnDetailPage).Page("admin/order/return_detail.html")
+		r.GET("/admin/returns/detail", newOrderTestHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}}).ReturnDetailPage).Page("admin/order/return_detail.html")
 		if err := r.Group("/admin/returns/detail").BindViews(); err != nil {
 			t.Fatal(err)
 		}
@@ -325,7 +324,7 @@ func TestReturnsPageStatusLabelsHandleUnknownAndEmpty(t *testing.T) {
 		view.InstallOnRouter(r2)
 		r2.SetRenderer(cap2)
 		r2.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-		r2.GET("/admin/returns/action", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}}).ReturnActionPage).Page("admin/order/return_action.html")
+		r2.GET("/admin/returns/action", newOrderTestHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}}).ReturnActionPage).Page("admin/order/return_action.html")
 		if err := r2.Group("/admin/returns/action").BindViews(); err != nil {
 			t.Fatal(err)
 		}

@@ -2,13 +2,13 @@ package orderhttp
 
 import (
 	"context"
+	orderservice "go_wp/internal/module/order/service"
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
@@ -27,7 +27,7 @@ func (v orderOpenAPIVerifier) RoutePerms(path, method string) []string {
 }
 
 type orderOpenAPIStub struct {
-	ordercontract.OrderService
+	*orderservice.Service
 	cancelCalls int
 }
 
@@ -45,7 +45,7 @@ func TestOrderOpenAPI_DryRunAndScope(t *testing.T) {
 	pageview.InstallOnRouter(r)
 	setupOrderOpenAPI(r.Group("/api/v1", mw.OpenAPIAuthMiddleware(orderOpenAPIVerifier{
 		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: "proj-1", Scopes: []string{"*"}},
-	})).JSON(), stub)
+	})).JSON(), newOrderTestHandle(stub))
 
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/orders/100/cancel?dryRun=true",
 		strings.NewReader(`{"projectId":"proj-1","reason":"customer asked"}`))
@@ -73,7 +73,7 @@ func TestOrderOpenAPI_DryRunAndScope(t *testing.T) {
 }
 
 type returnApprovalStub struct {
-	ordercontract.OrderService
+	*orderservice.Service
 	approved, rejected int
 }
 
@@ -110,7 +110,7 @@ func TestOrderOpenAPIAutoReceiveRequiresReceivePermission(t *testing.T) {
 	stub := &returnApprovalStub{}
 	r := web.New(nil)
 	pageview.InstallOnRouter(r)
-	setupOrderOpenAPI(r.Group("/api/v1", mw.OpenAPIAuthMiddleware(orderOpenAPIVerifier{id: identity}), mw.CasbinMiddleware()).JSON(), stub)
+	setupOrderOpenAPI(r.Group("/api/v1", mw.OpenAPIAuthMiddleware(orderOpenAPIVerifier{id: identity}), mw.CasbinMiddleware()).JSON(), newOrderTestHandle(stub))
 	call := func(body string, want int) {
 		t.Helper()
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/aftersales/7/resolve", strings.NewReader(body))

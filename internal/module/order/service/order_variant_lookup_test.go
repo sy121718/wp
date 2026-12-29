@@ -4,8 +4,6 @@ import (
 	"context"
 	"testing"
 
-	"gorm.io/gorm"
-
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
@@ -38,16 +36,6 @@ func (p *stubLookupProduct) VariantSKUCodes(_ context.Context, _ string, variant
 	for _, id := range variantIDs {
 		if sn := p.snaps[id]; sn != nil {
 			out[id] = sn.SKU
-		}
-	}
-	return out, nil
-}
-
-func (p *stubLookupProduct) CheckoutSnapshotsTx(_ context.Context, _ *gorm.DB, _ string, ids []string) (map[string]*productcontract.VariantSnapshot, error) {
-	out := make(map[string]*productcontract.VariantSnapshot, len(ids))
-	for _, id := range ids {
-		if sn := p.snaps[id]; sn != nil {
-			out[id] = sn
 		}
 	}
 	return out, nil

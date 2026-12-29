@@ -2,6 +2,7 @@ package orderhttp
 
 import (
 	"context"
+	orderservice "go_wp/internal/module/order/service"
 	"go_wp/pkg/pagination"
 	"net/http"
 	"net/http/httptest"
@@ -9,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
@@ -19,7 +19,7 @@ import (
 )
 
 type orderSourceSiteStubService struct {
-	ordercontract.OrderService
+	*orderservice.Service
 	gotReq *orderdto.ListOrderReq
 	total  int64
 }
@@ -70,7 +70,7 @@ func TestOrdersPageSourceSiteFilter(t *testing.T) {
 		pageview.InstallOnRouter(r)
 		r.SetRenderer(templates.NewJetHTMLRender(adminTemplatesDir(t), true))
 		r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-		r.GET("/admin/orders", NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Sites: sites}).OrdersPage).Page("admin/order/orders.html")
+		r.GET("/admin/orders", newOrderTestHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Sites: sites}).OrdersPage).Page("admin/order/orders.html")
 		r.POST("/admin/orders/bulk-finish", func(*web.Ctx) (any, error) { return nil, nil }).Fragment()
 		if err := r.Group("/admin/orders").BindViews(); err != nil {
 			t.Fatal(err)

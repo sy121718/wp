@@ -13,16 +13,19 @@ import (
 	"go_wp/pkg/web"
 )
 
+type couponActions interface {
+	CouponList(ctx context.Context, projects []projectcontract.ProjectResp, query *orderdto.CouponPageQuery, mineOnly bool, ids []uint64) (*orderdto.CouponListResult, error)
+	GetCoupon(ctx context.Context, couponID uint64) (res *orderdto.CouponResp, err error)
+	UpdateCoupon(ctx context.Context, req *orderdto.CouponSaveReq) (res *orderdto.CouponResp, err error)
+	DeleteCoupon(ctx context.Context, couponID uint64) (err error)
+	DeleteCoupons(ctx context.Context, req *orderdto.CouponBulkDeleteReq) (deleted int64, err error)
+	SetCouponsStatus(ctx context.Context, req *orderdto.CouponBulkStatusReq) (updated int64, err error)
+}
+
 // CouponProjectPort 是优惠码页面所需的最小工程端口。
 type CouponProjectPort interface {
 	projectcontract.ProjectLister
 	Exists(ctx context.Context, id string) (bool, error)
-}
-
-// couponReadService 仅供本模块后台列表和详情入口使用。
-type couponReadService interface {
-	CouponDetail(ctx context.Context, couponID uint64, query *orderdto.CouponDetailPageQuery) (*orderdto.CouponDetailResult, error)
-	CouponList(ctx context.Context, projects []projectcontract.ProjectResp, query *orderdto.CouponPageQuery, mineOnly bool, ids []uint64) (*orderdto.CouponListResult, error)
 }
 
 // CouponsPage 渲染优惠码列表页。
@@ -53,7 +56,7 @@ func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) (*orderdto.CouponListRes
 			return nil, err
 		}
 	}
-	return h.couponReads.CouponList(ctx, projects, query, mineOnly, ids)
+	return h.coupons.CouponList(ctx, projects, query, mineOnly, ids)
 }
 
 // CouponNewDrawer 渲染优惠码新建抽屉片段。
@@ -90,7 +93,7 @@ func (h *Handle) CouponEditDrawer(c *web.Ctx) (any, error) {
 	if err := h.checkCouponFormProject(c, projectID); err != nil {
 		return nil, err
 	}
-	cp, err := h.svc.GetCoupon(c.Context(), id)
+	cp, err := h.coupons.GetCoupon(c.Context(), id)
 	if err != nil {
 		return nil, err
 	}
@@ -127,7 +130,7 @@ func (h *Handle) CouponDetailPage(c *web.Ctx) (any, error) {
 	if projectID == "" || couponID == 0 {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	return h.couponReads.CouponDetail(c.Context(), couponID, query)
+	return h.svc.CouponDetail(c.Context(), couponID, query)
 }
 
 // ------------------------------------------------------------ 优惠码数据接口
@@ -142,7 +145,7 @@ func (h *Handle) GetCoupon(c *web.Ctx) (any, error) {
 	if id == 0 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	return h.svc.GetCoupon(c.Context(), id)
+	return h.coupons.GetCoupon(c.Context(), id)
 }
 
 // CreateCoupon 新建优惠码（HTML 片段出口）。
@@ -173,7 +176,7 @@ func (h *Handle) UpdateCoupon(c *web.Ctx) (web.Result, error) {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	applyCouponOperator(c, req)
-	if _, err := h.svc.UpdateCoupon(c.Context(), req); err != nil {
+	if _, err := h.coupons.UpdateCoupon(c.Context(), req); err != nil {
 		return nil, err
 	}
 	return web.SuccessMessage(orderenums.OkCouponUpdated, "优惠码已更新。"), nil
@@ -195,7 +198,7 @@ func (h *Handle) DeleteCoupon(c *web.Ctx) (web.Result, error) {
 	if form.ID == 0 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	if err := h.svc.DeleteCoupon(c.Context(), form.ID); err != nil {
+	if err := h.coupons.DeleteCoupon(c.Context(), form.ID); err != nil {
 		return nil, err
 	}
 	return web.SuccessMessage(orderenums.OkCouponDeleted, "优惠码已删除。"), nil
@@ -241,7 +244,7 @@ func (h *Handle) couponDeleteBulk(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if _, err := h.svc.DeleteCoupons(c.Context(), form); err != nil {
+	if _, err := h.coupons.DeleteCoupons(c.Context(), form); err != nil {
 		orderLogWriteError(c, err, "批量删除优惠码失败")
 		return err
 	}
@@ -260,7 +263,7 @@ func (h *Handle) couponToggleBulk(c *web.Ctx) error {
 	if !ok {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	if _, err := h.svc.SetCouponsStatus(c.Context(), req); err != nil {
+	if _, err := h.coupons.SetCouponsStatus(c.Context(), req); err != nil {
 		orderLogWriteError(c, err, "批量启停优惠码失败")
 		return err
 	}

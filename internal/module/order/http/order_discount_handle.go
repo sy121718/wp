@@ -48,5 +48,5 @@ func (h *Handle) DiscountRuleDelete(c *web.Ctx) error {
 		return err
 	}
 
-	return h.svc.DeleteDiscountRule(c.Context(), strings.TrimSpace(form.ProjectID), strings.TrimSpace(form.ID))
+	return h.deleteDiscountRule(c.Context(), strings.TrimSpace(form.ProjectID), strings.TrimSpace(form.ID))
 }

@@ -98,13 +98,3 @@ func CheckoutFieldOf(key string) (CheckoutField, bool) {
 	}
 	return CheckoutField{}, false
 }
-
-type CheckoutFieldSource interface {
-	CheckoutFields() []CheckoutField
-}
-
-type StaticCheckoutFieldSource struct{}
-
-func (StaticCheckoutFieldSource) CheckoutFields() []CheckoutField { return CheckoutFields() }
-
-var _ CheckoutFieldSource = StaticCheckoutFieldSource{}

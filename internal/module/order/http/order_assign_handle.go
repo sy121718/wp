@@ -28,7 +28,7 @@ func (h *Handle) OrderAssignForm(c *web.Ctx) (any, error) {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	ctx := c.Context()
-	det, err := h.svc.GetOrder(ctx, &orderdto.GetOrderReq{
+	det, err := h.orders.GetOrder(ctx, &orderdto.GetOrderReq{
 		ProjectID: projectID, OrderID: orderID,
 	})
 	if err != nil {
@@ -71,7 +71,7 @@ func (h *Handle) OrderAssignSave(c *web.Ctx) error {
 	}
 
 	ctx := c.Context()
-	det, err := h.svc.GetOrder(ctx, &orderdto.GetOrderReq{
+	det, err := h.orders.GetOrder(ctx, &orderdto.GetOrderReq{
 		ProjectID: projectID, OrderID: orderID,
 	})
 	if err != nil {

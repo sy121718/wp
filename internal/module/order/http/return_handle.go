@@ -1,6 +1,7 @@
 package orderhttp
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"strings"
@@ -12,6 +13,13 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
 )
+
+type returnActions interface {
+	ApproveReturn(ctx context.Context, req *orderdto.ReturnReviewReq) (res *orderdto.ReturnResp, err error)
+	GetReturn(ctx context.Context, returnID uint64) (res *orderdto.ReturnDetailResp, err error)
+	ListReturns(ctx context.Context, req *orderdto.ReturnListReq) (res *orderdto.ReturnListResp, err error)
+	RejectReturn(ctx context.Context, req *orderdto.ReturnReviewReq) (res *orderdto.ReturnResp, err error)
+}
 
 // ------------------------------------------------------------ 退货审核写端点
 
@@ -42,7 +50,7 @@ func (h *Handle) ApproveReturn(c *web.Ctx) (web.Result, error) {
 		TransactionID: form.TransactionID,
 	}
 	applyReturnOperator(c, req)
-	if _, err := h.svc.ApproveReturn(c.Context(), req); err != nil {
+	if _, err := h.returns.ApproveReturn(c.Context(), req); err != nil {
 		return nil, err
 	}
 	return web.SuccessMessage(orderenums.OkReturnApproved, "退货申请已通过。"), nil
@@ -61,7 +69,7 @@ func (h *Handle) RejectReturn(c *web.Ctx) (web.Result, error) {
 	}
 	req := &orderdto.ReturnReviewReq{ReturnID: form.ReturnID, Remark: form.Remark}
 	applyReturnOperator(c, req)
-	if _, err := h.svc.RejectReturn(c.Context(), req); err != nil {
+	if _, err := h.returns.RejectReturn(c.Context(), req); err != nil {
 		return nil, err
 	}
 	return web.SuccessMessage(orderenums.OkReturnRejected, "退货申请已拒绝。"), nil
@@ -90,7 +98,7 @@ func (h *Handle) ListReturns(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListReturns(c.Context(), req)
+	return h.returns.ListReturns(c.Context(), req)
 }
 
 // GetReturn 取一条退货单（JSON 数据出口）。
@@ -103,7 +111,7 @@ func (h *Handle) GetReturn(c *web.Ctx) (any, error) {
 	if id == 0 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	return h.svc.GetReturn(c.Context(), id)
+	return h.returns.GetReturn(c.Context(), id)
 }
 
 func (h *Handle) approveReturnBatch(c *web.Ctx, form *orderdto.ReturnReviewForm) error {

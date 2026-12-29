@@ -17,21 +17,6 @@ import (
 
 // 阶段 E：订单设置页、订单概览页、商品概览页（只读报表 + 设置表单）。
 
-// orderEPageService 是本 handle 需要的报表 / 设置页读口与设置写口（依赖在构造时一次给齐）。
-type orderEPageService interface {
-	OrderSettingsPageData(ctx context.Context, projectID string) (*orderdto.OrderSettingsPageResp, error)
-	SaveOrderSettingsPage(ctx context.Context, form *orderdto.OrderSettingsFormReq, operatorID, operatorName string) error
-	ListDiscountRules(ctx context.Context, projectID string) ([]*orderdto.DiscountRuleResp, error)
-	SaveDiscountRule(ctx context.Context, in *orderdto.DiscountRuleResp) error
-	DeleteDiscountRule(ctx context.Context, projectID, id string) error
-	GetOrderNotifySettings(ctx context.Context, projectID string) (*orderdto.OrderNotifySettingsResp, error)
-	SaveOrderNotifySettings(ctx context.Context, projectID string, in *orderdto.OrderNotifySettingsResp, operatorID, operatorName string) error
-	OrderNotifyTemplateOptions(ctx context.Context) []*orderdto.OrderNotifyTemplateOption
-	OrderOverview(ctx context.Context, projectID, from, to, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error)
-	OrderOverviewTab(ctx context.Context, tab, projectID, from, to, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error)
-	ProductOverview(ctx context.Context, projects []projectcontract.ProjectResp, q *orderdto.OverviewQuery, includeSummary bool) (*orderdto.ProductOverviewPageResp, error)
-}
-
 // OrderSettingsPage 渲染订单设置页。
 func (h *Handle) OrderSettingsPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[orderdto.OverviewQuery](c)

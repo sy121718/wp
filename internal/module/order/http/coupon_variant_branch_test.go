@@ -2,13 +2,13 @@ package orderhttp
 
 import (
 	"context"
+	orderservice "go_wp/internal/module/order/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
@@ -26,7 +26,7 @@ import (
 // couponSpy 记录被调用的 service 方法；其余方法由嵌入的真实实现在需要时提供。
 // 这里只覆盖本用例关心的四个入口，其它方法保持 panic 以免误用。
 type couponSpy struct {
-	ordercontract.OrderService
+	*orderservice.Service
 
 	updateCalls []*orderdto.CouponSaveReq
 	deleteCalls []uint64
@@ -63,7 +63,7 @@ func (s *couponSpy) DeleteCoupons(_ context.Context, req *orderdto.CouponBulkDel
 // 成功与失败都必须接上：只接失败出口时，成功分支会因为「成功出口未装配」
 // 退化成 500，测试会把接线缺失误报成业务失败。
 func couponWriteEngine(spy *couponSpy) *web.Router {
-	h := NewHandle(spy)
+	h := newOrderTestHandle(spy)
 	r := web.New(nil)
 	pageview.InstallOnRouter(r)
 	// 整行保存成功会渲染带导航链接的片段，需要 HTML 渲染器。

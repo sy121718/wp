@@ -4,14 +4,11 @@ import (
 	"context"
 	"strings"
 
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/pkg/utils"
 )
-
-var _ ordercontract.BasicOrderReader = (*Service)(nil)
 
 // GetBasic 返回单条订单的轻量基础投影。
 func (s *Service) GetBasic(ctx context.Context, projectID string, id uint64) (*orderdto.OrderBasic, error) {

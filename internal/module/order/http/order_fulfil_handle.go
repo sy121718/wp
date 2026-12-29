@@ -1,7 +1,7 @@
 package orderhttp
 
 import (
-	"context"
+	orderservice "go_wp/internal/module/order/service"
 
 	"go_wp/internal/middleware/builtin"
 	orderdto "go_wp/internal/module/order/dto"
@@ -11,15 +11,7 @@ import (
 
 // orderFulfilHandle 承载阶段 E 的履约/售后/完结/设置写操作。
 type orderFulfilHandle struct {
-	svc orderFulfilService
-}
-
-// orderFulfilService 是本 handle 需要的能力子集。
-type orderFulfilService interface {
-	DispatchPackageLines(ctx context.Context, form *orderdto.DispatchPackagesForm, operatorID uint64, operatorName string) error
-	ReplaceOrderItem(ctx context.Context, form *orderdto.ReplaceItemForm, operatorID uint64, operatorName string) error
-	FinishOrder(ctx context.Context, req *orderdto.FinishOrderReq) error
-	CreatePostAdjustment(ctx context.Context, req *orderdto.PostAdjustmentReq) error
+	svc *orderservice.Service
 }
 
 // DispatchPackages 运营分包推单（表单：每行订单项的包裹序号与件数）。

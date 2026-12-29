@@ -663,12 +663,12 @@ func TestOrderListFiltersByStatusAndKeyword(t *testing.T) {
 
 // 在事务外快照返回前提交运营改动，确定性复现读完旧价、尚未锁定成交条件的窗口。
 type afterDraftRead struct {
-	productcontract.CheckoutSnapshotPort
+	productcontract.PurchaseProductPort
 	change func() error
 }
 
 func (p afterDraftRead) QuotePurchaseLines(ctx context.Context, scope productcontract.PurchaseScope, lines []productcontract.PurchaseLineReq) (*productcontract.PurchaseQuote, error) {
-	rows, err := p.CheckoutSnapshotPort.QuotePurchaseLines(ctx, scope, lines)
+	rows, err := p.PurchaseProductPort.QuotePurchaseLines(ctx, scope, lines)
 	if err != nil {
 		return nil, err
 	}

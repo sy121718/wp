@@ -44,7 +44,7 @@ type Service struct {
 	logs      *ordermodel.OrderStatusLogModel
 	coupons   *ordermodel.CouponModel
 	returns   *ordermodel.ReturnModel
-	product   productcontract.CheckoutSnapshotPort
+	product   productcontract.PurchaseProductPort
 	inventory inventorycontract.InventoryService
 
 	guest usercontract.GuestAccountProvisioner
@@ -134,7 +134,7 @@ type ServiceDeps struct {
 
 	GiftCards   giftcardcontract.Ledger
 	DB          *gorm.DB
-	Product     productcontract.CheckoutSnapshotPort
+	Product     productcontract.PurchaseProductPort
 	Inventory   inventorycontract.InventoryService
 	Guest       usercontract.GuestAccountProvisioner
 	Customers   CustomerReader

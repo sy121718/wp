@@ -1,31 +1,22 @@
 package orderhttp
 
 import (
-	"context"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
-	inventorycontract "go_wp/internal/module/inventory/contract"
 	orderenums "go_wp/internal/module/order/enums"
 	orderservice "go_wp/internal/module/order/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
 
-type orderCostAdjustService interface {
-	OrderCostAdjustDrawer(ctx context.Context, projectID string, orderID uint64, mode, sourceRef string) (*orderservice.OrderCostAdjustDrawerResp, error)
-	OrderCostAdjustHistory(ctx context.Context, projectID string, orderID uint64) (*orderservice.OrderCostAdjustHistoryResp, error)
-	CreateOrderCostAdjustment(ctx context.Context, req *orderservice.OrderCostAdjustReq) (*inventorycontract.CostAdjustmentItemResp, error)
-	ReverseOrderOutbound(ctx context.Context, req *orderservice.ReverseOrderOutboundReq) (*inventorycontract.CostAdjustmentItemResp, error)
-}
-
 // OrderCostAdjustHandle 承载订单显式成本调整与发货冲销抽屉、历史片段及写操作（复用 /api/order/update POST 权限）。
 type OrderCostAdjustHandle struct {
-	svc orderCostAdjustService
+	svc *orderservice.Service
 }
 
 // NewOrderCostAdjustHandle 构造订单显式成本调整与发货冲销控制器。
-func NewOrderCostAdjustHandle(svc orderCostAdjustService) *OrderCostAdjustHandle {
+func NewOrderCostAdjustHandle(svc *orderservice.Service) *OrderCostAdjustHandle {
 	return &OrderCostAdjustHandle{svc: svc}
 }
 

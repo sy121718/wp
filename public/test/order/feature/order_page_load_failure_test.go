@@ -29,7 +29,7 @@ const orderPageLoadFailedTitle = "这一页的数据没能读出来"
 const orderPageInternalText = "系统内部错误，请稍后重试"
 
 type fakeOrderProjectService struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	err error
 }
 
@@ -40,10 +40,10 @@ func (f *fakeOrderProjectService) List(context.Context) ([]projectdto.ProjectRes
 	return nil, nil
 }
 
-func newOrderPageEngine(t *testing.T, projects projectcontract.ProjectService) *web.Router {
+func newOrderPageEngine(t *testing.T, projects projectcontract.ProjectReader) *web.Router {
 	t.Helper()
 	orders := orderhttp.NewHandle(nil, orderhttp.OrderPagePorts{Projects: projects, Dict: nil})
-	coupons := orderhttp.NewHandle(nil, orderhttp.OrderPagePorts{CouponProjects: projects, Coupons: &orderservice.Service{}})
+	coupons := orderhttp.NewHandle(&orderservice.Service{}, orderhttp.OrderPagePorts{CouponProjects: projects})
 	workbench := orderhttp.NewWorkbenchHandle(nil, projects)
 
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{

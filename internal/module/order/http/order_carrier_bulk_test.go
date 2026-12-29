@@ -2,6 +2,7 @@ package orderhttp
 
 import (
 	"context"
+	orderservice "go_wp/internal/module/order/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -9,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -29,7 +29,7 @@ func (p orderCarrierProjectStub) List(context.Context) ([]projectcontract.Projec
 }
 
 type orderCarrierBulkStub struct {
-	ordercontract.OrderService
+	*orderservice.Service
 	carriers      []*orderdto.CarrierResp
 	lastStatusReq *orderdto.CarrierBulkStatusReq
 	lastDeleteReq *orderdto.CarrierBulkDeleteReq
@@ -89,7 +89,7 @@ func TestOrderCarriersBulkHandlersAndTemplate(t *testing.T) {
 		c.Next()
 	})
 
-	h := NewHandle(stub, OrderPagePorts{Projects: orderCarrierProjectStub{id: proj}})
+	h := newOrderTestHandle(stub, OrderPagePorts{Projects: orderCarrierProjectStub{id: proj}})
 	e.GET("/admin/order-carriers", h.OrderCarriersPage)
 	if err := e.Group("/admin/order-carriers").BindViews(); err != nil {
 		t.Fatal(err)
