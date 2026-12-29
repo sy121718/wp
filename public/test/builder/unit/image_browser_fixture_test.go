@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/core"
 )
 
 // TestImageBrowserFixture 导出真实编译产物，供隔离 Chromium 回归测试使用。
@@ -42,5 +43,34 @@ func TestImageBrowserFixture(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, action+".html"), []byte(html), 0644); err != nil {
 			t.Fatal(err)
 		}
+	}
+
+	// 与灯箱交互夹具分开，避免图片缓存复用掩盖真实选图。
+	page := mustParse(t, `{"settings":{"layout":{"mode":"full"}},"root":[
+		{"id":"slot","type":"core.image","props":{"src":{"desktop":"https://fixture.test/wide.svg","tablet":"https://fixture.test/square.svg","mobile":"https://fixture.test/tall.svg"},"loading":"off","clickAction":"lightbox","advanced":{"width":"100%","maxWidth":"300px"}}}
+	]}`)
+	probe := func(src string) []core.AssetVariant {
+		height := 300
+		switch src {
+		case "https://fixture.test/wide.svg":
+			height = 150
+		case "https://fixture.test/tall.svg":
+			height = 600
+		}
+		return []core.AssetVariant{
+			{URL: src + "?w=300", Width: 300, Height: height, OriginalWidth: 2400, OriginalHeight: height * 8},
+			{URL: src + "?w=1200", Width: 1200, Height: height * 4, OriginalWidth: 2400, OriginalHeight: height * 8},
+		}
+	}
+	c, err := compile(t, page, builder.WithCompileMode(builder.CompileModePublish), builder.WithAssetProbe(probe))
+	if err != nil {
+		t.Fatal(err)
+	}
+	html, err := builder.RenderDocument(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "sizes.html"), []byte(html), 0644); err != nil {
+		t.Fatal(err)
 	}
 }

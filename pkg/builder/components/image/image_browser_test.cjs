@@ -18,13 +18,49 @@ test('真实 image 编译产物三端 Chromium 回归', async (t) => {
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#19395a"/><circle cx="300" cy="200" r="130" fill="#f9b054"/><text x="200" y="210" font-size="40">IMAGE</text></svg>';
   const server = http.createServer((req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.end(fs.readFileSync(path.join(output, req.url.startsWith('/none') ? 'none.html' : 'link.html')));
+    res.end(fs.readFileSync(path.join(output, req.url === '/sizes' ? 'sizes.html' : req.url.startsWith('/none') ? 'none.html' : 'link.html')));
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
   const origin = 'http://127.0.0.1:' + server.address().port;
   const browser = await puppeteer.launch({ executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--disable-gpu'] });
   t.after(() => browser.close());
+  for (const [width, name, height] of [[1440, 'wide', 150], [768, 'square', 300], [375, 'tall', 600]]) {
+    await t.test('图片延迟返回时的占位和灯箱选图 ' + width, async t => {
+      const page = await browser.newPage();
+      t.after(() => page.close());
+      await page.setViewport({ width, height: 900, deviceScaleFactor: 1 });
+      await page.setRequestInterception(true);
+      const src = 'https://fixture.test/' + name + '.svg';
+      const pending = [];
+      page.on('request', req => {
+        if (req.url().startsWith('https://fixture.test/')) pending.push(req);
+        else req.continue();
+      });
+      const nextImage = async () => {
+        if (!pending.length) await page.waitForRequest(req => req.url().startsWith('https://fixture.test/'));
+        return pending.shift();
+      };
+      const respond = (req, w, h) => req.respond({ status: 200, contentType: 'image/svg+xml',
+        body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"></svg>` });
+      const main = '.sky-c-slot .sky-image-media';
+      const measure = () => page.$eval(main, el => [el.offsetWidth, el.offsetHeight]);
+      await page.goto(origin + '/sizes', { waitUntil: 'domcontentloaded' });
+      const first = await nextImage();
+      assert.equal(first.url(), src + '?w=300');
+      assert.deepEqual(await measure(), [300, height]);
+      await respond(first, 300, height);
+      await page.$eval(main, el => el.decode());
+      assert.deepEqual(await measure(), [300, height]);
+      await page.click(main);
+      const large = await nextImage();
+      assert.equal(large.url(), src + '?w=1200');
+      await respond(large, 1200, height * 4);
+      await page.$eval('#sky-lb-slot img', el => el.decode());
+      assert.equal(await page.$eval('#sky-lb-slot img', el => el.currentSrc), large.url());
+      assert.equal(pending.length, 0);
+    });
+  }
   for (const width of [1440, 768, 375]) {
     await t.test('viewport ' + width, async () => {
       const page = await browser.newPage();

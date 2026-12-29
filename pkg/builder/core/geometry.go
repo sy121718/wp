@@ -64,15 +64,24 @@ func validGeometryLength(v string, negative bool, keywords string) bool {
 	if strings.Contains("|"+keywords+"|", "|"+v+"|") {
 		return true
 	}
+	n, _, ok := ParseGeometryLength(v)
+	return ok && (negative || n >= 0)
+}
+
+// ParseGeometryLength 解析几何字段的数值和单位，关键字、空值以及非零无单位值不属于长度。
+func ParseGeometryLength(v string) (number float64, unit string, ok bool) {
 	if len(v) > 20 {
-		return false
+		return 0, "", false
 	}
 	m := geometryLengthRe.FindStringSubmatch(v)
 	if m == nil {
-		return false
+		return 0, "", false
 	}
 	n, err := strconv.ParseFloat(m[1], 64)
-	return err == nil && !math.IsInf(n, 0) && !math.IsNaN(n) && (negative || n >= 0) && (m[2] != "" || n == 0)
+	if err != nil || math.IsInf(n, 0) || math.IsNaN(n) || (m[2] == "" && n != 0) {
+		return 0, "", false
+	}
+	return n, m[2], true
 }
 func validateGeometry(a *AdvancedProps) error {
 	for _, field := range []struct {
@@ -165,16 +174,11 @@ func widthCap(prop, value string) string {
 	if prop != "width" && prop != "min-width" {
 		return value
 	}
-	v := strings.TrimSpace(value)
-	m := geometryLengthRe.FindStringSubmatch(strings.ToLower(v))
-	if m == nil || m[2] != "px" {
+	v := strings.ToLower(strings.TrimSpace(value))
+	if n, unit, ok := ParseGeometryLength(v); !ok || unit != "px" || n <= 0 {
 		return value
 	}
-	n, err := strconv.ParseFloat(m[1], 64)
-	if err != nil || math.IsNaN(n) || math.IsInf(n, 0) || n <= 0 {
-		return value
-	}
-	return "min(100%, " + m[1] + "px)"
+	return "min(100%, " + v + ")"
 }
 
 func geometryDeclarations(a *AdvancedProps) (out [3][]string) {

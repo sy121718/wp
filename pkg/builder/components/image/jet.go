@@ -1,6 +1,7 @@
 package image
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
@@ -18,11 +19,15 @@ type View struct {
 
 	// 平板 / 手机各自的替代图；为空即不输出该 <source>，由 img 兜底。
 	// Srcset 是该端自己的尺寸变体（含裸 URL 兜底），不跨端合并。
-	HasPicture   bool
-	TabletSrc    string
-	TabletSrcset string
-	MobileSrc    string
-	MobileSrcset string
+	HasPicture                bool
+	TabletSrc                 string
+	TabletSrcset              string
+	TabletSizes               string
+	TabletWidth, TabletHeight int
+	MobileSrc                 string
+	MobileSrcset              string
+	MobileSizes               string
+	MobileWidth, MobileHeight int
 
 	Alt string
 
@@ -118,37 +123,27 @@ func BuildView(p *Props, class string, content core.ContentResolver, defaults co
 		Caption:   p.Caption,
 	}
 
-	sizes := sizesFor(p)
-	if info := probeOf(probe, src, sizes); info.Srcset != "" {
-		v.Srcset, v.Sizes, v.Width, v.Height = info.Srcset, info.Sizes, info.Width, info.Height
+	// 只有宽度描述符候选才需要 sizes。各端构图可以不同，不能借用其他端的比例。
+	main := probeOf(probe, src)
+	v.Srcset, v.Width, v.Height = main.Srcset, main.Width, main.Height
+	v.TabletSrc, v.MobileSrc = safeSrc(p.Src.Tablet), safeSrc(p.Src.Mobile)
+	v.HasPicture = v.TabletSrc != "" || v.MobileSrc != ""
+	tablet, mobile := probeOf(probe, v.TabletSrc), probeOf(probe, v.MobileSrc)
+	v.TabletSrcset, v.TabletWidth, v.TabletHeight = cmp.Or(tablet.Srcset, v.TabletSrc), tablet.Width, tablet.Height
+	v.MobileSrcset, v.MobileWidth, v.MobileHeight = cmp.Or(mobile.Srcset, v.MobileSrc), mobile.Width, mobile.Height
+	if main.Srcset != "" || tablet.Srcset != "" || mobile.Srcset != "" {
+		sizes := sizesFor(p)
+		if main.Srcset != "" {
+			v.Sizes = sizes
+		}
+		if tablet.Srcset != "" {
+			v.TabletSizes = sizes
+		}
+		if mobile.Srcset != "" {
+			v.MobileSizes = sizes
+		}
 	}
-
-	// 三端图：只登记已设置的那几端。每端的尺寸变体各自探测，
-	// 桌面变体进 img（无 source 命中时生效），窄屏变体进各自的 source。
-	tablet, mobile := safeSrc(p.Src.Tablet), safeSrc(p.Src.Mobile)
-	if tablet != "" || mobile != "" {
-		v.HasPicture = true
-		v.TabletSrc, v.TabletSrcset = tablet, tablet
-		v.MobileSrc, v.MobileSrcset = mobile, mobile
-		if info := probeOf(probe, tablet, sizes); info.Srcset != "" {
-			v.TabletSrcset = info.Srcset
-			if v.Sizes == "" {
-				v.Sizes = info.Sizes
-			}
-			if v.Width == 0 && info.Width > 0 {
-				v.Width, v.Height = info.Width, info.Height
-			}
-		}
-		if info := probeOf(probe, mobile, sizes); info.Srcset != "" {
-			v.MobileSrcset = info.Srcset
-			if v.Sizes == "" {
-				v.Sizes = info.Sizes
-			}
-			if v.Width == 0 && info.Width > 0 {
-				v.Width, v.Height = info.Width, info.Height
-			}
-		}
-	} else {
+	if !v.HasPicture {
 		v.ImgSrcset = v.Srcset
 	}
 
@@ -174,41 +169,68 @@ func BuildView(p *Props, class string, content core.ContentResolver, defaults co
 // imageSizes 是未配置响应式宽度时的缺省 sizes（容器满宽）。
 const imageSizes = "100vw"
 
-// sizesFor 按组件三端宽度语义生成 sizes：百分比换算为 vw，px/rem 原样保留。
+// 父容器尺寸未知时，百分比按视口估计。不能把内容关键字直接交给 sizes。
+type slotLength struct {
+	number     float64
+	unit, text string
+}
+
+func slotSize(value string) slotLength {
+	n, unit, ok := core.ParseGeometryLength(value)
+	if !ok || n < 0 {
+		return slotLength{}
+	}
+	if unit == "%" {
+		unit, value = "vw", strings.TrimSuffix(value, "%")+"vw"
+	}
+	return slotLength{n, unit, value}
+}
+
+func smallerSize(width, limit slotLength) slotLength {
+	if limit.text == "" {
+		return width
+	}
+	if width.unit == limit.unit {
+		if width.number < limit.number {
+			return width
+		}
+		return limit
+	}
+	return slotLength{text: "min(" + width.text + ", " + limit.text + ")"}
+}
+
+// width 和 max-width 分别级联；像素宽度还受 core.geometryDeclarations 的 100% 封顶。
 func sizesFor(p *Props) string {
 	if p == nil {
 		return imageSizes
 	}
-	desktop := strings.TrimSpace(p.Advanced.Width.Desktop)
-	tablet := strings.TrimSpace(p.Advanced.Width.Tablet)
-	mobile := strings.TrimSpace(p.Advanced.Width.Mobile)
-	if tablet == "" {
-		tablet = desktop
-	}
-	if mobile == "" {
-		mobile = tablet
-	}
-	toSize := func(raw string) string {
-		v := strings.TrimSpace(raw)
-		if v == "" {
-			return "100vw"
+	viewport := slotLength{100, "vw", imageSizes}
+	size := func(i int) string {
+		width := slotSize(p.Advanced.Width.Effective(i))
+		limit := slotSize(p.Advanced.MaxWidth.Effective(i))
+		if width.text == "" {
+			width = viewport
+		} else if width.unit == "px" {
+			width, limit = viewport, smallerSize(width, limit)
 		}
-		if strings.HasSuffix(v, "%") {
-			if v == "100%" {
-				return "100vw"
+		slot := smallerSize(width, limit).text
+		if floor := slotSize(p.Advanced.MinWidth.Effective(i)); floor.number > 0 {
+			if floor.unit == "px" {
+				floor = smallerSize(viewport, floor)
 			}
-			return strings.TrimSuffix(v, "%") + "vw"
+			slot = "max(" + floor.text + ", " + slot + ")"
 		}
-		if core.IsSafeCSSValue(v) {
-			return v
-		}
-		return "100vw"
+		return slot
 	}
-	m, t, d := toSize(mobile), toSize(tablet), toSize(desktop)
-	if m == t && t == d {
-		return d
+	d, t, m := size(0), size(1), size(2)
+	out := d
+	if t != d {
+		out = "(max-width: 1024px) " + t + ", " + out
 	}
-	return fmt.Sprintf("(max-width: 767px) %s, (max-width: 1024px) %s, %s", m, t, d)
+	if m != t {
+		out = "(max-width: 767px) " + m + ", " + out
+	}
+	return out
 }
 
 // safeSrc 归一媒体地址并拒绝危险协议：手填值不能进 src。
@@ -226,38 +248,37 @@ func safeSrc(raw string) string {
 
 type probeInfo struct {
 	Srcset string
-	Sizes  string
 	Width  int
 	Height int
 }
 
-// probeOf 探测单个 URL 的尺寸变体与原始宽高；没有变体时返回零值，调用方用裸 URL 兜底。
-func probeOf(probe func(string) []core.AssetVariant, u string, sizes string) probeInfo {
+// 原图尺寸优先。没有完整的原图宽高时，退到同一端最大的完整候选。
+func probeOf(probe func(string) []core.AssetVariant, u string) probeInfo {
 	if probe == nil || u == "" {
 		return probeInfo{}
 	}
 	refs := probe(u)
 	parts := make([]string, 0, len(refs))
-	info := probeInfo{Sizes: sizes}
+	var info probeInfo
+	var originalWidth, originalHeight int
 	for _, ref := range refs {
-		if ref.OriginalWidth > 0 && ref.OriginalHeight > 0 && info.Width == 0 {
-			info.Width, info.Height = ref.OriginalWidth, ref.OriginalHeight
+		if originalWidth == 0 && ref.OriginalWidth > 0 && ref.OriginalHeight > 0 {
+			originalWidth, originalHeight = ref.OriginalWidth, ref.OriginalHeight
 		}
-		if ref.Width > info.Width {
-			// 无原始尺寸时用最大候选的宽高兜底（比例一致，可消除 CLS）。
-			if info.Width == 0 || ref.OriginalWidth == 0 {
-				info.Width, info.Height = ref.Width, ref.Height
-			}
-		} else if info.Width == 0 && ref.Width > 0 {
-			info.Width, info.Height = ref.Width, ref.Height
-		}
-		if ref.URL == "" || ref.Width <= 0 {
+		if ref.Width <= 0 {
 			continue
 		}
-		parts = append(parts, fmt.Sprintf("%s %dw", ref.URL, ref.Width))
+		src := safeSrc(ref.URL)
+		if src == "" {
+			continue
+		}
+		if ref.Width > info.Width && ref.Height > 0 {
+			info.Width, info.Height = ref.Width, ref.Height
+		}
+		parts = append(parts, fmt.Sprintf("%s %dw", src, ref.Width))
 	}
-	if len(parts) == 0 {
-		return probeInfo{}
+	if originalWidth > 0 {
+		info.Width, info.Height = originalWidth, originalHeight
 	}
 	info.Srcset = strings.Join(parts, ", ")
 	return info

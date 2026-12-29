@@ -8,17 +8,17 @@
 {{- else if .V.IsLink -}}
     <a :href=".V.Link"{{ if .V.TargetBlank }} target="_blank"{{ end }}{{ if .V.RelNofollow }} rel="nofollow"{{ end }}>
 {{- end }}
-{{- block imageSources() }}
+{{- block imageSources(lightbox=false) }}
     {{- if .V.HasPicture -}}
         <picture class="sky-pic">
         {{- if .V.MobileSrc -}}
-            <source media="(max-width: 767px)" srcset="{{ .V.MobileSrcset }}"{{ if .V.Sizes }} sizes="{{ .V.Sizes }}"{{ end }}>
+            <source media="(max-width: 767px)" srcset="{{ .V.MobileSrcset }}"{{ if .V.MobileSizes }} sizes="{{ lightbox ? "90vw" : .V.MobileSizes }}"{{ end }}{{ if .V.MobileWidth }} width="{{ .V.MobileWidth }}" height="{{ .V.MobileHeight }}"{{ end }}>
         {{- end }}
         {{- if .V.TabletSrc -}}
-            <source media="(max-width: 1024px)" srcset="{{ .V.TabletSrcset }}"{{ if .V.Sizes }} sizes="{{ .V.Sizes }}"{{ end }}>
+            <source media="(max-width: 1024px)" srcset="{{ .V.TabletSrcset }}"{{ if .V.TabletSizes }} sizes="{{ lightbox ? "90vw" : .V.TabletSizes }}"{{ end }}{{ if .V.TabletWidth }} width="{{ .V.TabletWidth }}" height="{{ .V.TabletHeight }}"{{ end }}>
         {{- end }}
         {{- if .V.Srcset -}}
-            <source media="(min-width: 1025px)" srcset="{{ .V.Srcset }}" sizes="{{ .V.Sizes }}">
+            <source media="(min-width: {{ .V.TabletSrc ? 1025 : 768 }}px)" srcset="{{ .V.Srcset }}" sizes="{{ lightbox ? "90vw" : .V.Sizes }}"{{ if .V.Width }} width="{{ .V.Width }}" height="{{ .V.Height }}"{{ end }}>
         {{- end }}
     {{- end -}}
 {{- end -}}
@@ -35,8 +35,8 @@
         {{ .V.CloseIcon | raw }}
     {{- end -}}
     </a>
-    {{- yield imageSources() -}}
-    <img :src=".V.Src"{{ if .V.Width }} width="{{ .V.Width }}" height="{{ .V.Height }}"{{ end }} alt="" loading="lazy" decoding="async">
+    {{- yield imageSources(lightbox=true) -}}
+    <img :src=".V.Src"{{ if .V.Width }} width="{{ .V.Width }}" height="{{ .V.Height }}"{{ end }}{{ if .V.ImgSrcset }} srcset="{{ .V.ImgSrcset }}" sizes="90vw"{{ end }} alt="" loading="lazy" decoding="async">
     {{- if .V.HasPicture -}}
         </picture>
     {{- end -}}
