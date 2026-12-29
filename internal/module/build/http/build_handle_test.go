@@ -10,14 +10,12 @@ import (
 
 	"github.com/google/uuid"
 
-	buildcontract "go_wp/internal/module/build/contract"
 	builddto "go_wp/internal/module/build/dto"
 	buildenums "go_wp/internal/module/build/enums"
 	"go_wp/pkg/web"
 )
 
 type buildStubSvc struct {
-	buildcontract.BuildService
 	called   bool
 	retryErr error
 }
@@ -37,7 +35,7 @@ func (s *buildStubSvc) Retry(context.Context, string, string) error {
 
 func TestBuildEndpointsRequireValidProjectUUID(t *testing.T) {
 	stub := &buildStubSvc{}
-	h := NewHandle(stub)
+	h := (&Handle{stats: stub.Stats, list: stub.List, retry: stub.Retry})
 	r := web.New(nil)
 	g := r.Group("/api/build").Scene("build").JSON()
 	g.GET("/queue", h.Queue).JSON().OnSuccess(buildenums.MsgQueueFound)
@@ -88,7 +86,7 @@ func TestBuildRetryMapsStatusCodes(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			stub := &buildStubSvc{retryErr: tc.err}
 			r := web.New(nil)
-			r.Group("/api/build").Scene("build").JSON().POST("/retry", NewHandle(stub).Retry).OnSuccess(buildenums.MsgJobRetried)
+			r.Group("/api/build").Scene("build").JSON().POST("/retry", (&Handle{stats: stub.Stats, list: stub.List, retry: stub.Retry}).Retry).OnSuccess(buildenums.MsgJobRetried)
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPost, "/api/build/retry",
 				strings.NewReader(`{"id":"1","projectId":"`+pid+`"}`))

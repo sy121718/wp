@@ -20,8 +20,6 @@ import (
 	"gorm.io/gorm"
 )
 
-var _ buildcontract.BuildService = (*Service)(nil)
-
 const (
 	defaultWorkerIdle = time.Second
 

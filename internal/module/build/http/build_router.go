@@ -5,8 +5,8 @@ import (
 	"errors"
 	buildcontract "go_wp/internal/module/build/contract"
 	buildenums "go_wp/internal/module/build/enums"
-	buildtasks "go_wp/internal/module/build/tasks"
 	buildservice "go_wp/internal/module/build/service"
+	buildtasks "go_wp/internal/module/build/tasks"
 	pagecontract "go_wp/internal/module/page/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	"go_wp/pkg/lifecycle"
@@ -30,7 +30,7 @@ func RegisterExecutors(svc *buildservice.Service,
 		return nil
 	}
 	if pages == nil {
-		return errors.New("缺少 page.PageService：页面构建执行体无法注册")
+		return errors.New("缺少页面构建服务：页面构建执行体无法注册")
 	}
 	svc.RegisterExecutor("page", func(ctx context.Context, job *buildcontract.Job) error {
 		return pages.RunPageBuildJob(ctx, &pagecontract.PageBuildJobReq{

@@ -27,7 +27,7 @@ var (
 // menuStalePageRebuilder 是页面侧参与菜单失效重建的最小能力集合。
 //
 // 反向端口：调用方（构建）持窄接口，页面模块实现。ListStalePageIDs 只在
-// 菜单失效这一条链路上用到，因此不进 pagecontract.PageService 的公共面。
+// 菜单失效这一条链路上用到，由构建队列单独声明依赖。
 type menuStalePageRebuilder interface {
 	RebuildStaleStrict(ctx context.Context, ids []string) error
 	ListStalePageIDs(ctx context.Context, projectID string) (ids []string, err error)

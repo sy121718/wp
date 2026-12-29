@@ -1,11 +1,12 @@
 package buildhttp
 
 import (
+	"context"
+	buildservice "go_wp/internal/module/build/service"
 	"strings"
 
 	"github.com/google/uuid"
 
-	buildcontract "go_wp/internal/module/build/contract"
 	builddto "go_wp/internal/module/build/dto"
 	buildenums "go_wp/internal/module/build/enums"
 	"go_wp/pkg/binding"
@@ -13,10 +14,14 @@ import (
 )
 
 type Handle struct {
-	svc buildcontract.BuildService
+	stats func(ctx context.Context, projectID string) (res *builddto.QueueStatsResp, err error)
+	list  func(ctx context.Context, req *builddto.ListReq) (list []*builddto.Job, err error)
+	retry func(ctx context.Context, projectID, id string) error
 }
 
-func NewHandle(svc buildcontract.BuildService) *Handle { return &Handle{svc: svc} }
+func NewHandle(svc *buildservice.Service) *Handle {
+	return &Handle{stats: svc.Stats, list: svc.List, retry: svc.Retry}
+}
 
 func requireProjectUUID(raw string) (string, bool) {
 	pid := strings.TrimSpace(raw)
@@ -38,7 +43,7 @@ func (h *Handle) Queue(c *web.Ctx) (any, error) {
 	if !ok {
 		return nil, buildenums.Err(buildenums.ErrInvalidParam)
 	}
-	return h.svc.Stats(c.Context(), projectID)
+	return h.stats(c.Context(), projectID)
 }
 
 func (h *Handle) List(c *web.Ctx) (any, error) {
@@ -52,7 +57,7 @@ func (h *Handle) List(c *web.Ctx) (any, error) {
 		return nil, buildenums.Err(buildenums.ErrInvalidParam)
 	}
 	req.ProjectID = projectID
-	return h.svc.List(c.Context(), req)
+	return h.list(c.Context(), req)
 }
 
 func (h *Handle) Retry(c *web.Ctx) (any, error) {
@@ -65,5 +70,5 @@ func (h *Handle) Retry(c *web.Ctx) (any, error) {
 		return nil, buildenums.Err(buildenums.ErrInvalidParam)
 	}
 
-	return nil, h.svc.Retry(c.Context(), projectID, req.ID)
+	return nil, h.retry(c.Context(), projectID, req.ID)
 }
