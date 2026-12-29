@@ -44,36 +44,16 @@ type Reader interface {
 	Resolve(ctx context.Context, projectID string, userID uint64) (*Membership, error)
 }
 
-type Assigner interface {
-	AssignManual(ctx context.Context, req *membershipdto.AssignManualReq) (res *membershipdto.AssignmentResp, err error)
-
-	UnlockManual(ctx context.Context, req *membershipdto.UnlockManualReq) (err error)
-}
-
 type TierUserFilter struct {
 	IncludeUserIDs []int64
 	ExcludeUserIDs []int64
 }
 type AssignmentAdminPort interface {
 	FilterUserIDs(ctx context.Context, projectID string, tierIDs []int64) (TierUserFilter, error)
-	ListAssignments(ctx context.Context, req *membershipdto.ListAssignmentsReq) (list []*membershipdto.AssignmentResp, err error)
-
-	// ListAssignmentsPage 在同一事务内统计总数、夹页并取本页行。
-	ListAssignmentsPage(ctx context.Context, req *membershipdto.ListAssignmentsReq) (res *membershipdto.AssignmentPageResp, err error)
 }
 
 type TierAdminPort interface {
 	ListTiers(ctx context.Context, req *membershipdto.ListTiersReq) (list []*membershipdto.TierResp, err error)
-
-	GetTier(ctx context.Context, req *membershipdto.GetTierReq) (res *membershipdto.TierResp, err error)
-
-	CreateTier(ctx context.Context, req *membershipdto.CreateTierReq) (res *membershipdto.TierResp, err error)
-
-	UpdateTier(ctx context.Context, req *membershipdto.UpdateTierReq) (res *membershipdto.TierResp, err error)
-
-	DeleteTier(ctx context.Context, req *membershipdto.DeleteTierReq) (err error)
-
-	SaveEntitlements(ctx context.Context, req *membershipdto.SaveEntitlementsReq) (res *membershipdto.SaveEntitlementsResp, err error)
 }
 
 // PurchaseStats 是订单域按已支付净额和有效订单交付的事实，金额单位分。
@@ -104,10 +84,3 @@ type PurchaseSource interface {
 // PurchaseSourceLink 由 order 模块在构造完成后调用，回接会员的消费额来源。
 // 这是 membership ↔ order 真环的晚接边，编译器强制由 order 的模块入口传入。
 type PurchaseSourceLink func(PurchaseSource)
-
-type RecalcPort interface {
-	// StartRecalcScheduler 返回的 stop 取消日结并等待在途一轮结束。
-	StartRecalcScheduler(ctx context.Context) func()
-
-	RecalcProject(ctx context.Context, req *membershipdto.RecalcProjectReq) (res *membershipdto.RecalcResult, err error)
-}

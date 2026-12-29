@@ -89,11 +89,10 @@ func (s *Service) Link(d LinkDeps) {
 }
 
 var (
-	_ membershipcontract.Reader              = (*Service)(nil)
-	_ membershipcontract.Assigner            = (*Service)(nil)
+	_ membershipcontract.Reader = (*Service)(nil)
+
 	_ membershipcontract.AssignmentAdminPort = (*Service)(nil)
 	_ membershipcontract.TierAdminPort       = (*Service)(nil)
-	_ membershipcontract.RecalcPort          = (*Service)(nil)
 )
 
 func requireProject(projectID string) error {
