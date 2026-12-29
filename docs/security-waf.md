@@ -31,6 +31,25 @@ Coraza 与 OWASP CRS 作为 Go 依赖和嵌入规则随应用发布，运行时�
 - `source_rate`、`actor_rate` 代表来源及主体频率，`source_failures`、`actor_failures` 代表失败累积，`actor_fanout` 表示来源涉及多个主体，`edge_bot` 与 `crs` 为本次辅助信号。`account_sources`（同账号至少两个 IP 且五次失败）与 `ip_profiles`（同 IP 至少四种画像）仅供观察。
 - 阈值为初始值，未用生产流量校准。默认各实例独立计数，跨分钟、重启、驱逐和分流都会影响判定。共享模式仍有自然分钟边界，不能当作严格的全局配额。
 
+### 可选风险分析与处置
+
+六个 server 开关均默认关闭。沿用已有业务动作检查点，静态资源、发布页和探针不产生行为历史。只分析现有信号，不增加设备采集脚本、持久设备 ID 或跨站跟踪。risk_mode 为 off 时不运行检测。
+
+| 开关 | 作用 |
+|---|---|
+| risk_reputation | 对后台和访客登录，按动作、工程、站点、账号、IP、供应商、边缘指纹、浏览器和语言计算短期画像。无浏览器信息且无边缘指纹时跳过。当前与前一个 15 分钟段中，失败至少 4 次且超过成功次数两倍，记录 device_failures，历史分 45。成功按登录 2xx 统计。共享出口和设备变更会影响关联，不能用来证明身份。 |
+| risk_windows | 在当前分钟之外，按来源和主体关联此前四个自然分钟。由近及远按 1、0.75、0.5、0.25 加权，等效失败至少 1 次才记录 window_failures，每次 15 分，取整。 |
+| risk_correlation | 同分钟同来源至少 3 个主体失败且共失败至少 5 次记 source_accounts。同账号至少 2 个 IP 共失败至少 3 次且当前来源该主体也失败过记 account_networks。各对应历史分 45。 |
+| risk_scoring | 开启评分与建议。当前分钟同来源同主体每次失败 15 分，记 actor_retries。与已开启的其他历史项取最大值，上限 60。当前请求有可信边缘高风险或严重 CRS 信号加 25 分，同主体本分钟第 12 次起加 15 分。分值为 0–100，不代表概率，也不自动封禁。 |
+| risk_adaptive | 将后台固定 Turnstile 切为按风险触发。要求 risk_scoring、完整 Turnstile 和 login 或 enforce 模式。访客登录、注册、订单不触发此挑战。 |
+| risk_feedback | 在流量限制页复核当前实例最近 64 条异常，记录误伤、确认恶意或撤销，显示复核人、时间和保留事件中的分类总数。要求超级管理员和安全设置写权限，提交校验 CSRF 和事件版本。过期或并发冲突返回 409。反馈不自动放行或封禁。 |
+
+现有硬限流优先。后台历史分至少 45 且本次有独立的边缘或 CRS 证据才建议挑战，单次高风险评级、共享 IP 或普通输错密码均不足以触发。自适应模式缺少有效来源或检查上下文时保留挑战。每次提交重新判定，缺少必要回执返回 428，不消费图形题、不建立会话、不增加失败数。用户完成挑战后手动提交，已提交的令牌仍校验。原图形题、账号密码、动态码和权限检查独立执行。
+
+先用 observe 观察信号与建议，按正常登录和业务成功率复核，抽查误伤与恶意标记。复核保留在本机内存，重启或事件被覆盖后消失，多实例需要将复核请求发回原实例。样本只覆盖近期异常，不能直接推算全站误伤率。验证通过再选择是否由固定挑战切换到自适应。关闭 risk_adaptive 且保留 Turnstile 配置可恢复固定挑战。退回 observe 前需同时关闭 risk_adaptive。
+
+开启窗口或信誉后，本机历史最多保留 32 × 512 个摘要槽位，过期时间段不再参与查询，旧槽按容量轮换。使用 risk_shared 时，窗口键与信誉键分别设置 300 秒与 1800 秒过期时间，同一工程、站点和动作的历史键固定在同一个 Redis 槽。回执仍按分钟隔离。切换历史开关可能改变计数键，应统一切流，避免混合配置分摊计数。上线前检查 Redis 内存和热点槽负载。
+
 ### 双 CDN 接入与回退
 
 建议两家并列回源，每条链路由独立网关验证本站来源身份、限制回源网络并清洗请求头。Go 按直连对端 CIDR 选择供应商，不会校验外部网关的证书配置。禁止把共享代理或未经身份核验的公共 CDN 地址段直接当作专用网关。两家共用同一个出口地址时先拆分可信对端。普通反代继续按 `server.trusted_proxies` 解析 XFF。
@@ -39,6 +58,12 @@ Coraza 与 OWASP CRS 作为 Go 依赖和嵌入规则随应用发布，运行时�
 server:
   risk_mode: observe
   risk_shared: false
+  risk_reputation: false
+  risk_windows: false
+  risk_correlation: false
+  risk_scoring: false
+  risk_adaptive: false
+  risk_feedback: false
   admin_totp: false
   turnstile_site_key: ""
   turnstile_hostname: ""
@@ -55,7 +80,7 @@ server:
 
 ## 多实例与后台登录保护
 
-上面三个新增能力均默认关闭，独立于 risk_mode 和 CRS。启用任一项必须配置 `redis.enabled: true`。同一部署的实例共用 Redis 和配置，不同系统、测试与生产隔离 Redis。限制网络和账号权限，预留容量并监测驱逐、故障切换与时钟偏差。Redis 丢失已消费记录会削弱防重放保障。认证开关变更时先在隔离环境演练，用统一切流避免部分实例仍按旧规则接受登录。已有会话不会自动撤销，要求重新认证时另行撤销会话。
+共享计数、管理员动态码和 Turnstile 均默认关闭。启用这三者中的任一项必须配置 `redis.enabled: true`。同一部署的实例共用 Redis 和配置，不同系统、测试与生产隔离 Redis。限制网络和账号权限，预留容量并监测驱逐、故障切换与时钟偏差。Redis 丢失已消费记录会削弱防重放保障。认证开关变更时先在隔离环境演练，用统一切流避免部分实例仍按旧规则接受登录。已有会话不会自动撤销，要求重新认证时另行撤销会话。
 
 ### 共享计数和图形验证码
 
@@ -65,7 +90,7 @@ server:
 
 ### 选择人机挑战
 
-- 应用内使用 Cloudflare Turnstile 时，在控制台限定后台域名，同时填写公开站点键与单个后台主机名（不含协议、端口、路径），通过密钥管理注入 `GOWP_TURNSTILE_SECRET`。仅登录页加载挑战脚本并放行对应 CSP 来源。后台提交字段为 challenge_token，服务端使用全球 [Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) 校验主机与 admin_login 动作，最长等待 3 秒，Redis 额外做 5 分钟单次消费。无效回执返回 403，上游不可用返回 503。参考 [CSP 要求](https://developers.cloudflare.com/turnstile/reference/content-security-policy/)。上线前从实际访问地区验证脚本、嵌入帧和回源连通性。
+- 应用内使用 Cloudflare Turnstile 时，在控制台限定后台域名，同时填写公开站点键与单个后台主机名（不含协议、端口、路径），通过密钥管理注入 `GOWP_TURNSTILE_SECRET`。仅登录页放行对应 CSP 来源。默认使用固定挑战，自适应模式收到 428 后才加载挑战脚本。后台提交字段为 challenge_token，服务端使用全球 [Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) 校验主机与 admin_login 动作，最长等待 3 秒，Redis 额外做 5 分钟单次消费。无效回执返回 403，上游不可用返回 503。参考 [CSP 要求](https://developers.cloudflare.com/turnstile/reference/content-security-policy/)。上线前从实际访问地区验证脚本、嵌入帧和回源连通性。
 - 使用腾讯 [EdgeOne 托管挑战](https://cloud.tencent.com/document/product/1552/93135) 时，在控制台按风险对浏览器 GET /admin/login 配置挑战。避免对 JSON、表单提交、支付回调和静态资产返回交互页面。该规则只作用于经过该入口的流量，需限制直连回源。应用不接受自报挑战通过头。双 CDN 场景优先选择一层人机挑战，避免重复打扰用户。
 - 关闭应用挑战需将两项公开配置同时清空并重启。上游故障时先核实原因，再由授权运维决定是否回退。边缘规则单独管理。
 
