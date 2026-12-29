@@ -3,12 +3,12 @@ package richdoc
 import (
 	"strings"
 
+	"go_wp/pkg/builder/components/text"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 )
 
-// BuildVisualBodyDocument 将文章富文本正文等比转为可视化区块文档 JSON；
-// 正文为空时构造一个默认的可编辑段落节点。
+// BuildVisualBodyDocument 将富文本正文转为区块文档，空正文保留可编辑的空段落。
 func BuildVisualBodyDocument(bodyHTML string) (json.RawMessage, error) {
 	var nodes []*core.Node
 	if strings.TrimSpace(bodyHTML) != "" {
@@ -21,13 +21,11 @@ func BuildVisualBodyDocument(bodyHTML string) (json.RawMessage, error) {
 		}
 	}
 	if len(nodes) == 0 {
-		rawProps, _ := json.Marshal(map[string]any{"html": "<p>在此开始编辑文章正文…</p>"})
-		nodes = []*core.Node{{
-			ID:    "body-text-1",
-			Type:  "core.text",
-			Name:  "正文段落",
-			Props: rawProps,
-		}}
+		paragraph, err := newNode(text.Type, text.Props{Mode: text.ModeRichText, Text: "<p><br></p>"})
+		if err != nil {
+			return nil, err
+		}
+		nodes = []*core.Node{paragraph}
 	}
 	doc := struct {
 		Settings struct {

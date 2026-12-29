@@ -16,6 +16,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/task"
 )
 
 var _ blockcontract.BlockService = (*Service)(nil)
@@ -37,6 +38,12 @@ type Service struct {
 // enqueueAutoL10n 交异步预译派发，工程开关与限额在 l10n 服务内判定。
 func (s *Service) enqueueAutoL10n(ctx context.Context, projectID, entityID string) {
 	if s == nil || s.enqueuer == nil || projectID == "" || entityID == "" {
+		return
+	}
+	// 正文转换在外层事务内创建区块。等关联一并提交，避免异步任务读取未提交的数据或复用已关闭的事务。
+	if task.AfterCommit(ctx, func() {
+		s.enqueuer.EnqueueAuto(context.Background(), projectID, l10n.EntityBlock, entityID)
+	}) {
 		return
 	}
 	s.enqueuer.EnqueueAuto(ctx, projectID, l10n.EntityBlock, entityID)
