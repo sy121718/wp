@@ -108,7 +108,7 @@ func testService(t *testing.T) (*Service, *memoryStore) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := NewService(nil, e, adminStub(true), nil)
+	s := NewService(nil, e, adminStub(true), nil, "observe")
 	db, err := gorm.Open(postgres.New(postgres.Config{Conn: &memoryTxPool{}}), &gorm.Config{DisableAutomaticPing: true})
 	if err != nil {
 		t.Fatal(err)

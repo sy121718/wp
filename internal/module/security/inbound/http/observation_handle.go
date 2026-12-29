@@ -6,9 +6,11 @@ import (
 	securityservice "go_wp/internal/module/security/service"
 	"go_wp/pkg/geoip"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/risk"
 	"go_wp/pkg/view"
 	"go_wp/pkg/waf"
 	"go_wp/pkg/web"
+	"net/http"
 	"sync/atomic"
 )
 
@@ -50,6 +52,14 @@ func (o *Observer) Middleware() web.Middleware {
 		clientIP := c.ClientIP()
 		result := o.engine.Inspect(c.Request(), waf.Metadata{RequestID: mw.RequestID(c), Route: route, ClientIP: clientIP, CountryCode: o.geoIP.CountryCode(clientIP)})
 		svc.Record(result)
+		// 只有业务写入会调用检查。GET、HEAD、静态与探针不创建关联状态。
+		if c.Request().Method == http.MethodPost && svc.RiskEnabled() {
+			edge := c.EdgeSignals()
+			req := c.Request()
+			ctx, finish := svc.Guard(req.Context(), result, risk.Signals{Provider: edge.Provider, BotScore: edge.BotScore, Fingerprint: edge.Fingerprint, UserAgent: req.UserAgent(), Language: req.Header.Get("Accept-Language")}, edge.TraceID)
+			c.SetRequest(req.WithContext(ctx))
+			c.AfterResponse(finish)
+		}
 		c.Next()
 	}
 }

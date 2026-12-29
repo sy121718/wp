@@ -18,6 +18,9 @@ func (a *assembly) installSecurityObserver() error {
 	if err != nil {
 		return err
 	}
+	if err := a.router.SetTrustedEdges(snap.Server.CloudflarePeers, snap.Server.EdgeOnePeers); err != nil {
+		return fmt.Errorf("初始化可信回源失败: %w", err)
+	}
 	locator, err := geoip.Open(snap.GeoIP.DatabasePath)
 	if err != nil {
 		return fmt.Errorf("初始化离线 GeoIP 失败: %w", err)
@@ -45,8 +48,13 @@ func (a *assembly) installSecurityObserver() error {
 }
 
 func (a *assembly) installSecurityModule(w *moduleWiring) error {
+	srv, err := config.GetServer()
+	if err != nil {
+		return err
+	}
 	w.security = securityhttp.NewSecurityModule(securityhttp.SecurityDeps{
 		Platform: w.platform,
+		RiskMode: srv.RiskMode,
 		Engine:   a.securityEngine,
 		Admins:   w.admin.Service,
 		GeoIP:    a.securityGeoIP,

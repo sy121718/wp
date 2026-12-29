@@ -17,6 +17,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/risk"
 	"go_wp/pkg/waf"
 	"gorm.io/gorm"
 )
@@ -39,6 +40,7 @@ type store interface {
 }
 
 type Service struct {
+	risk            riskControl
 	model           store
 	db              *gorm.DB
 	engine          *waf.Engine
@@ -56,8 +58,11 @@ type Service struct {
 	started         atomic.Bool
 }
 
-func NewService(db *gorm.DB, engine *waf.Engine, admins securitycontract.AdminReader, geo *geoip.Reader) *Service {
-	return &Service{model: securitymodel.New(db), db: db, engine: engine, admins: admins, geo: geo, queue: make(chan securitymodel.EventEntity, queueCapacity)}
+func NewService(db *gorm.DB, engine *waf.Engine, admins securitycontract.AdminReader, geo *geoip.Reader, mode risk.Mode) *Service {
+	if mode == "" {
+		mode = risk.Observe
+	}
+	return &Service{risk: riskControl{mode: mode, detector: risk.NewDetector()}, model: securitymodel.New(db), db: db, engine: engine, admins: admins, geo: geo, queue: make(chan securitymodel.EventEntity, queueCapacity)}
 }
 
 // Initialize 在接收业务请求前装载并编译已持久化的观察策略。
@@ -283,6 +288,7 @@ func (s *Service) Start(parent context.Context) func() {
 
 // State 包含策略与本实例运行事实，不触发观察事件列表或聚合查询。
 type State struct {
+	Risk            RiskState
 	Settings        securitymodel.SettingsEntity
 	Runtime         waf.Status
 	QueueSize       int
@@ -323,7 +329,7 @@ func (s *Service) state(ctx context.Context) (*State, error) {
 	if s.geo != nil {
 		geoStatus = s.geo.Status()
 	}
-	return &State{Settings: *settings, Runtime: runtime, RuntimeVersion: version, QueueSize: len(s.queue), Dropped: s.dropped.Load(), PersistFailures: s.persistFailures.Load(), CleanupFailures: s.cleanupFailures.Load(), SyncFailures: s.syncFailures.Load(), SyncHealthy: s.syncHealthy.Load(), GeoIP: geoStatus}, nil
+	return &State{Risk: s.risk.snapshot(), Settings: *settings, Runtime: runtime, RuntimeVersion: version, QueueSize: len(s.queue), Dropped: s.dropped.Load(), PersistFailures: s.persistFailures.Load(), CleanupFailures: s.cleanupFailures.Load(), SyncFailures: s.syncFailures.Load(), SyncHealthy: s.syncHealthy.Load(), GeoIP: geoStatus}, nil
 }
 
 func (s *Service) Report(ctx context.Context, userID uint64, q *securitydto.EventQuery) (*Report, error) {

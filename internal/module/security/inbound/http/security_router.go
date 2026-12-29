@@ -12,6 +12,7 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/modulekit"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/risk"
 	"go_wp/pkg/waf"
 	"go_wp/pkg/web"
 )
@@ -21,6 +22,7 @@ type Module struct {
 	platform *platform.Platform
 }
 type SecurityDeps struct {
+	RiskMode risk.Mode
 	Platform *platform.Platform
 	Engine   *waf.Engine
 	Admins   securitycontract.AdminReader
@@ -28,7 +30,7 @@ type SecurityDeps struct {
 }
 
 func NewSecurityModule(d SecurityDeps) *Module {
-	return &Module{Service: securityservice.NewService(d.Platform.DB, d.Engine, d.Admins, d.GeoIP), platform: d.Platform}
+	return &Module{Service: securityservice.NewService(d.Platform.DB, d.Engine, d.Admins, d.GeoIP, d.RiskMode), platform: d.Platform}
 }
 func Manifest() modulekit.Manifest {
 	return modulekit.Manifest{Name: "security", Tables: []string{"sys_security_settings", "sys_security_events"}, I18nShards: []string{"security"}}
