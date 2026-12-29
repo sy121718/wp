@@ -98,6 +98,25 @@ func NewProductHandle(d ProductHandleDeps) *ProductHandle {
 	}
 }
 
+// ExportCatalog 只返回站点示例草稿的可移植字段。
+func (h *ProductHandle) ExportCatalog(c *web.Ctx) (any, error) {
+	req, err := binding.Query[productdto.ExportCatalogReq](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.svc.ExportCatalog(c.Context(), h.sites, req)
+}
+
+// ImportCatalog 接收商品、属性和变体，由服务统一写入草稿与投放记录。
+func (h *ProductHandle) ImportCatalog(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[productdto.ImportCatalogReq](c)
+	if err != nil {
+		return nil, err
+	}
+	req.OperatorID = builtin.OperatorName(c)
+	return h.svc.ImportCatalog(c.Context(), h.sites, req)
+}
+
 // Create 绑定新建表单，交 Service 在同一事务内创建商品与投放账本，并由 Jet 模板头声明提供真实编辑链接片段。
 func (h *ProductHandle) Create(c *web.Ctx) (any, error) {
 	req, err := binding.Form[productdto.CreateReq](c)

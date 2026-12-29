@@ -189,6 +189,14 @@ func (m *PublishTargetModel) DisableTx(ctx context.Context, tx *gorm.DB, project
 	return res.RowsAffected, res.Error
 }
 
+// CreateTargetsTx 新建投放，遇到既有记录或站点归属不匹配时由约束拒绝整批。
+func (m *PublishTargetModel) CreateTargetsTx(ctx context.Context, tx *gorm.DB, projectID string, rows []SitePublishTargetEntity) error {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return err
+	}
+	return tx.WithContext(ctx).CreateInBatches(rows, 100).Error
+}
+
 // ReplaceTargetsTx 批量替换实体的目标站点集合，返回本次被新停用的站点 ID（按升序排列）。
 func (m *PublishTargetModel) ReplaceTargetsTx(ctx context.Context, tx *gorm.DB, projectID, entityType, entityID string, siteIDs []string, now time.Time) ([]string, error) {
 	if tx == nil {

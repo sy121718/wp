@@ -1229,3 +1229,37 @@ func (m *Model) PatchDraftCopyTx(ctx context.Context, tx *gorm.DB, p *ProductEnt
 		Updates(map[string]any{"subtitle": p.Subtitle, "seo_title": p.SEOTitle, "seo_description": p.SEODescription})
 	return res.RowsAffected, res.Error
 }
+
+// HasVariantCodesTx 只检查同工程商品的变体，避免批量导入误用既有 SKU。
+func (m *Model) HasVariantCodesTx(ctx context.Context, tx *gorm.DB, projectID string, codes []string) (bool, error) {
+	products := tx.WithContext(ctx).Model(&ProductEntity{}).Select("id").Where("project_id = ?", projectID)
+	var matches []string
+	err := tx.WithContext(ctx).Model(&VariantEntity{}).Where("product_id IN (?) AND sku_code IN ?", products, codes).Limit(1).Pluck("sku_code", &matches).Error
+	return len(matches) > 0, err
+}
+
+// ListCatalogDrafts 只取站点已选示例草稿。白名单读取变体，不加载成本、库存构成、条码或其他业务元数据。
+func (m *Model) ListCatalogDrafts(ctx context.Context, projectID string, ids []string, limit int) (products []*ProductEntity, variants []*VariantEntity, err error) {
+	if len(ids) == 0 {
+		return nil, nil, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		if err := tx.WithContext(ctx).Model(&ProductEntity{}).
+			Select("id", "name", "subtitle", "description", "slug", "sku_code", "unit", "seo_title", "seo_description", "images", "images_alt", "attribute_ids", "default_price", "default_image", "product_type").
+			Where("project_id = ? AND id IN ? AND status = ? AND product_type = ? AND metadata @> ?", projectID, ids, "draft", "variable", `{"catalogSample":true}`).
+			Order("slug ASC").Limit(limit).Find(&products).Error; err != nil {
+			return err
+		}
+		if len(products) == 0 || len(products) == limit {
+			return nil
+		}
+		productIDs := make([]string, 0, len(products))
+		for _, p := range products {
+			productIDs = append(productIDs, p.ID)
+		}
+		return tx.WithContext(ctx).Model(&VariantEntity{}).
+			Select("product_id", "sku_code", "price", "enabled", "option_values").
+			Where("product_id IN ?", productIDs).Order("sort ASC, id ASC").Find(&variants).Error
+	})
+	return products, variants, err
+}

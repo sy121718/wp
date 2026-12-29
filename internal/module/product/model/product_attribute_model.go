@@ -175,3 +175,9 @@ func (m *Model) GetAttributeForUpdateTx(ctx context.Context, tx *gorm.DB, id, pr
 		First(e).Error
 	return e, err
 }
+
+// CreateDraftAttributesTx 返回实际创建行数，调用方发现键冲突即回滚整批。
+func (m *Model) CreateDraftAttributesTx(ctx context.Context, tx *gorm.DB, attrs []*ProductAttributeEntity) (int64, error) {
+	result := tx.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(attrs, 100)
+	return result.RowsAffected, result.Error
+}

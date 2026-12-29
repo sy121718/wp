@@ -215,6 +215,38 @@ func (s *PublishTargetService) ReplaceTargets(ctx context.Context, projectID, en
 	return disabledSiteIDs, nil
 }
 
+// CreateTargetsTx 只登记本事务新建实体的投放意愿，不触发发布或撤回。
+func (s *PublishTargetService) CreateTargetsTx(ctx context.Context, tx *gorm.DB, projectID, siteID, entityType string, entityIDs []string) error {
+	if tx == nil || len(entityIDs) == 0 {
+		return invalidPublishTargetField("entityIds")
+	}
+	pid, err := requireUUID(projectID, "projectId")
+	if err != nil {
+		return err
+	}
+	sid, err := requireUUID(siteID, "siteId")
+	if err != nil {
+		return err
+	}
+	typ, err := requireEntityType(entityType)
+	if err != nil {
+		return err
+	}
+	now := time.Now().UTC()
+	rows := make([]presentationmodel.SitePublishTargetEntity, 0, len(entityIDs))
+	for _, id := range entityIDs {
+		eid, err := requireUUID(id, "entityId")
+		if err != nil {
+			return err
+		}
+		rows = append(rows, presentationmodel.SitePublishTargetEntity{
+			ProjectID: pid, SiteID: sid, EntityType: typ, EntityID: eid,
+			Enabled: true, Revision: 1, SEOOverride: json.RawMessage("{}"), CreatedAt: now, UpdatedAt: now,
+		})
+	}
+	return s.targets.CreateTargetsTx(ctx, tx, pid, rows)
+}
+
 // ReplaceTargetsTx 在调用方工程事务内同步投放账本、下线实例与路由并登记待清理回执。
 // 物理文件删除与站点文件刷新严禁在事务内执行；调用方提交成功后必须调用 FinalizeWithdrawReceipts。
 func (s *PublishTargetService) ReplaceTargetsTx(ctx context.Context, tx *gorm.DB, projectID, entityType, entityID string, targetSiteIDs []string) ([]presentationdto.TargetWithdrawReceipt, error) {

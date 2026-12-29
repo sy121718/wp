@@ -171,6 +171,15 @@ func registerProductPages(pages *web.Router, handle *ProductHandle) {
 	if pages == nil {
 		return
 	}
+	pages.JSON().GET("/products/export-drafts", web.NoStore,
+		mw.PageAuthz("/api/product/export"), mw.PageAuthz("/admin/products"),
+		mw.PageAuthz("/api/product/get"), mw.PageAuthz("/api/product/attribute/get"),
+		handle.ExportCatalog).Name("admin.product.exportDrafts")
+	pages.JSON().POST("/products/import-drafts",
+		mw.CasbinMiddlewareForPath("/api/product/create"),
+		mw.CasbinMiddlewareForPath("/api/product/attribute/create"),
+		mw.CasbinMiddlewareForPath("/api/product/variant/save"),
+		handle.ImportCatalog).Name("admin.product.importDrafts")
 	registerProductListPages(pages, handle)
 	registerProductTemplatePages(pages, handle)
 	registerProductAttributePages(pages, handle)
