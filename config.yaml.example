@@ -44,6 +44,8 @@ server:
   # 仅配置已认证并覆盖安全头的专用回源对端 CIDR，禁止直接信任公共代理。见 docs/security-waf.md。
   cloudflare_peers: []
   edgeone_peers: []
+  # 仅在已认证网关且边缘 WAF 已启用时选择。普通发布页无参数 GET/HEAD 省去本地 CRS，访问守卫照常执行。
+  edge_static_offload: false
   # 内嵌 Caddy Web 入口配置（标准构建省略 enabled 时默认为 true；nocaddy 精简构建省略时默认为 false，显式 true 拒绝启动）。
   # 可用环境变量覆盖：GOWP_SERVER_CADDY_ENABLED / GOWP_SERVER_CADDY_HTTP_PORT /
   # GOWP_SERVER_CADDY_HTTPS_PORT / GOWP_SERVER_CADDY_DATA_DIR。

@@ -127,3 +127,32 @@ func TestSecurityEdgeAndBusinessRemainIndependent(t *testing.T) {
 		}
 	}
 }
+
+func TestSecurityEdgeOffloadPreservesAccessGuard(t *testing.T) {
+	t.Setenv("GOWP_SERVER_EDGE_STATIC_OFFLOAD", "true")
+	t.Setenv("GOWP_SERVER_CLOUDFLARE_PEERS", "192.0.2.1/32")
+	r, a := newSecurityObservationRouter(t)
+	linkSecurityObservationService(t, a)
+	guard := func(c *web.Ctx) { c.AbortWithStatus(403) }
+	r.GET("/site/{path...}", guard)
+	r.GET("/catalog/{path...}", guard)
+	r.NoRoute(guard)
+	for _, tc := range []struct {
+		path          string
+		trusted, skip bool
+	}{
+		{"/site/page", true, true}, {"/page", true, true}, {"/page", false, false}, {"/site/page?foo=1", true, false}, {"/catalog/app.js", true, false}, {"/admin/unknown", true, false},
+	} {
+		req := httptest.NewRequest("GET", tc.path, nil)
+		if !tc.trusted {
+			req.RemoteAddr = "192.0.2.22:123"
+		}
+		req.Header.Set("CF-Connecting-IP", "198.51.100.7")
+		rec := httptest.NewRecorder()
+		before := a.securityEngine.Snapshot().Requests
+		r.ServeHTTP(rec, req)
+		if rec.Code != 403 || tc.skip != (a.securityEngine.Snapshot().Requests == before) {
+			t.Fatal(tc, rec.Code)
+		}
+	}
+}

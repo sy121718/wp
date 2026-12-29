@@ -31,7 +31,7 @@ func (o *Observer) Link(svc *securityservice.Service) error {
 	return nil
 }
 
-func (o *Observer) Middleware() web.Middleware {
+func (o *Observer) Middleware(publicationRead func(*web.Ctx) bool) web.Middleware {
 	return func(c *web.Ctx) {
 		svc := o.service.Load()
 		if svc == nil || o.engine == nil {
@@ -43,6 +43,12 @@ func (o *Observer) Middleware() web.Middleware {
 		// 这些是 StaticFS 与探针注册的精确模式，不按请求后缀猜测静态资源。
 		switch route {
 		case "/static/{path...}", "/storage/{path...}", "/livez", "/readyz":
+			c.Next()
+			return
+		}
+		// 必须先确认服务就绪。仅让已认证网关的普通发布页读取省去本地观察。
+		if publicationRead != nil && publicationRead(c) && c.TrustedEdge() != "" {
+			svc.RecordEdgeRead()
 			c.Next()
 			return
 		}

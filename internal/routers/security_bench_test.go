@@ -1,10 +1,11 @@
-package securityhttp
+package routers
 
 import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	securityhttp "go_wp/internal/module/security/inbound/http"
 	securityservice "go_wp/internal/module/security/service"
 	"go_wp/pkg/risk"
 	"go_wp/pkg/waf"
@@ -23,17 +24,30 @@ func BenchmarkSecurityRead(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	for _, mode := range []risk.Mode{risk.Off, risk.Enforce} {
+	for _, scenario := range []struct {
+		name    string
+		mode    risk.Mode
+		offload bool
+	}{{"off", risk.Off, false}, {"enforce", risk.Enforce, false}, {"edge", risk.Enforce, true}} {
+		mode := scenario.mode
 		r := web.New(nil)
-		observer := NewObserver(engine, nil)
+		observer := securityhttp.NewObserver(engine, nil)
 		if err := observer.Link(securityservice.NewService(nil, engine, nil, nil, mode)); err != nil {
 			b.Fatal(err)
 		}
-		r.Use(observer.Middleware())
+		var pub func(*web.Ctx) bool
+		if scenario.offload {
+			if err := r.SetTrustedEdges([]string{"192.0.2.1/32"}, nil); err != nil {
+				b.Fatal(err)
+			}
+			pub = isPublicationRead
+		}
+		r.Use(observer.Middleware(pub))
 		for _, prefix := range []string{"/static", "/site"} {
 			r.GET(prefix+"/{path...}", func(c *web.Ctx) { c.AbortWithStatus(204) })
-			b.Run(string(mode)+prefix, func(b *testing.B) {
+			b.Run(scenario.name+prefix, func(b *testing.B) {
 				req := httptest.NewRequest("GET", prefix+"/index.html", nil)
+				req.Header.Set("CF-Connecting-IP", "198.51.100.7")
 				w := discardWriter{make(http.Header)}
 				b.ReportAllocs()
 				for b.Loop() {

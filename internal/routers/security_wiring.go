@@ -32,7 +32,11 @@ func (a *assembly) installSecurityObserver() error {
 	}
 	a.securityEngine = engine
 	a.securityObserver = securityhttp.NewObserver(engine, locator)
-	observe := a.securityObserver.Middleware()
+	var publicationRead func(*web.Ctx) bool
+	if snap.Server.EdgeStaticOffload {
+		publicationRead = isPublicationRead
+	}
+	observe := a.securityObserver.Middleware(publicationRead)
 	a.router.Use(func(c *web.Ctx) {
 		// 缺少数据库时平台仍提供存活和就绪探针。数据库已接通但安全配置装载失败时，继续拒绝所有请求。
 		if !a.dbReady && c.Request().Method == http.MethodGet {
@@ -68,4 +72,20 @@ func (a *assembly) installSecurityModule(w *moduleWiring) error {
 	}
 	a.securityService = svc
 	return nil
+}
+
+// 与 setupStaticFace 的显式站点路由、根域 NoRoute 对齐。动态端点不能按文件后缀豁免。
+func isPublicationRead(c *web.Ctx) bool {
+	req := c.Request()
+	if (req.Method != http.MethodGet && req.Method != http.MethodHead) || req.ContentLength != 0 || len(req.TransferEncoding) != 0 ||
+		req.URL.RawQuery != "" || req.URL.ForceQuery || req.Header.Get("Upgrade") != "" || req.Header.Get("Authorization") != "" {
+		return false
+	}
+	switch c.FullPath() {
+	case siteFacePath + "/{path...}":
+		return true
+	case "":
+		return c.Writer().Header().Get("Allow") == "" && !isControlPlanePath(req.URL.Path)
+	}
+	return false
 }

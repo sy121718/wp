@@ -87,23 +87,33 @@ var (
 	edgeScore = regexp.MustCompile(`^[1-9][0-9]?$`)
 )
 
-// EdgeSignals 仅在直连来源和对应客户端地址均有效时解析该服务商的头。
-func (c *Ctx) EdgeSignals() EdgeSignals {
+// TrustedEdge 仅在直连来源和对应客户端地址均有效时返回服务商。静态读取不解析指纹。
+func (c *Ctx) TrustedEdge() string {
 	if c.req == nil || c.hooks == nil || len(c.hooks.trustedEdges) == 0 {
-		return EdgeSignals{}
+		return ""
 	}
 	peer, ok := parsePeerIP(c.req.RemoteAddr)
 	if !ok {
-		return EdgeSignals{}
+		return ""
 	}
 	provider := c.edgeProvider(peer)
+	if provider == "" {
+		return ""
+	}
+	h := c.req.Header
+	if _, ok := edgeClientIP(h, provider); !ok {
+		return ""
+	}
+	return provider
+}
+
+// EdgeSignals 仅对可信来源读取信号。
+func (c *Ctx) EdgeSignals() EdgeSignals {
+	provider := c.TrustedEdge()
 	if provider == "" {
 		return EdgeSignals{}
 	}
 	h := c.req.Header
-	if _, ok := edgeClientIP(h, provider); !ok {
-		return EdgeSignals{}
-	}
 	s := EdgeSignals{Provider: provider}
 	if provider == cloudflareEdge {
 		s.TraceID = edgeHeader(h, "CF-Ray")

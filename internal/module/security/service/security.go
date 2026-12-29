@@ -41,6 +41,7 @@ type store interface {
 
 type Service struct {
 	risk            riskControl
+	edgeReads       atomic.Uint64
 	model           store
 	db              *gorm.DB
 	engine          *waf.Engine
@@ -288,6 +289,7 @@ func (s *Service) Start(parent context.Context) func() {
 
 // State 包含策略与本实例运行事实，不触发观察事件列表或聚合查询。
 type State struct {
+	EdgeReads       uint64
 	Risk            RiskState
 	Settings        securitymodel.SettingsEntity
 	Runtime         waf.Status
@@ -329,7 +331,7 @@ func (s *Service) state(ctx context.Context) (*State, error) {
 	if s.geo != nil {
 		geoStatus = s.geo.Status()
 	}
-	return &State{Risk: s.risk.snapshot(), Settings: *settings, Runtime: runtime, RuntimeVersion: version, QueueSize: len(s.queue), Dropped: s.dropped.Load(), PersistFailures: s.persistFailures.Load(), CleanupFailures: s.cleanupFailures.Load(), SyncFailures: s.syncFailures.Load(), SyncHealthy: s.syncHealthy.Load(), GeoIP: geoStatus}, nil
+	return &State{EdgeReads: s.edgeReads.Load(), Risk: s.risk.snapshot(), Settings: *settings, Runtime: runtime, RuntimeVersion: version, QueueSize: len(s.queue), Dropped: s.dropped.Load(), PersistFailures: s.persistFailures.Load(), CleanupFailures: s.cleanupFailures.Load(), SyncFailures: s.syncFailures.Load(), SyncHealthy: s.syncHealthy.Load(), GeoIP: geoStatus}, nil
 }
 
 func (s *Service) Report(ctx context.Context, userID uint64, q *securitydto.EventQuery) (*Report, error) {
@@ -364,3 +366,6 @@ func (s *Service) Report(ctx context.Context, userID uint64, q *securitydto.Even
 	}
 	return &Report{State: *state, Events: pagination.NewResult(rows, total, paging.Page, paging.Limit), Filter: filter}, nil
 }
+
+// RecordEdgeRead 只记录节省的本地检查次数，不产生请求事件。
+func (s *Service) RecordEdgeRead() { s.edgeReads.Add(1) }

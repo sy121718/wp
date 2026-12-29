@@ -38,6 +38,7 @@ type ServerConfig struct {
 	MaxConnections     int
 	SiteHTTPS          *bool
 	DebugAllowPublic   bool
+	EdgeStaticOffload  bool
 	RiskMode           risk.Mode
 	CloudflarePeers    []string
 	EdgeOnePeers       []string

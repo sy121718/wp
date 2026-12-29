@@ -134,6 +134,7 @@ type rawConfigFile struct {
 		CORSAllowedOrigins []string `yaml:"cors_allowed_origins"`
 		MaxConnections     int      `yaml:"max_connections"`
 		SiteHTTPS          *bool    `yaml:"site_https"`
+		EdgeStaticOffload  bool     `yaml:"edge_static_offload"`
 		RiskMode           string   `yaml:"risk_mode"`
 		CloudflarePeers    []string `yaml:"cloudflare_peers"`
 		EdgeOnePeers       []string `yaml:"edgeone_peers"`
@@ -767,6 +768,10 @@ func parseServerFromRaw(raw *rawConfigFile, problems *[]error) ServerConfig {
 	case risk.Off, risk.Observe, risk.LoginOnly, risk.Enforce:
 	default:
 		*problems = append(*problems, fmt.Errorf("server.risk_mode 仅允许 off、observe、login、enforce"))
+	}
+	out.EdgeStaticOffload = s.EdgeStaticOffload
+	if out.EdgeStaticOffload && len(s.CloudflarePeers)+len(s.EdgeOnePeers) == 0 {
+		*problems = append(*problems, fmt.Errorf("server.edge_static_offload 需要专用可信回源网段"))
 	}
 	out.CloudflarePeers = append([]string(nil), s.CloudflarePeers...)
 	out.EdgeOnePeers = append([]string(nil), s.EdgeOnePeers...)
