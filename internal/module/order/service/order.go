@@ -13,8 +13,11 @@ import (
 	webhookcontract "go_wp/internal/module/webhook/contract"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/risk"
+	"go_wp/pkg/web/actor"
 	"math"
 	"math/big"
+	"strconv"
 	"strings"
 	"time"
 
@@ -94,6 +97,16 @@ func (s *Service) createOrder(ctx context.Context, req *orderdto.CreateOrderReq,
 		return nil, orderenums.Err(orderenums.ErrPurchaseChanged)
 	}
 
+	// 访客结账由购物车或活动入口检查。后台和 API 按已核价商品所属工程、操作人检查，不采信客户或自报来源站点。
+	if createdVia != ordermodel.CreatedViaCheckout {
+		subject := risk.Subject{Project: draft.projectID}
+		if id := actor.From(ctx).ID; id > 0 {
+			subject.Account = strconv.FormatInt(id, 10)
+		}
+		if err := risk.Check(ctx, risk.CreateOrder, subject); err != nil {
+			return nil, err
+		}
+	}
 	var paid *orderdto.OrderPaidEvent
 	var pendingMail *usercontract.GuestAccountMail
 	if err = s.orders.Transaction(ctx, func(tx *gorm.DB) error {
