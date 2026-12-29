@@ -38,6 +38,73 @@ interface SiteDataErrorDetail {
     var privateModes = ['account', 'profile', 'preference', 'password', 'sessions'];
     var pendingPrivate = new Map<string, UserPrivateRead>(), sessionChange: object | null = null;
     function owner(node: Element | null): SiteUserRoot | null { return node?.closest?.('[data-user-form]') || null; }
+    // 仅在收到服务端要求追加验证的错误回执后加载。多表单共用脚本，各自持有回执。
+    interface ChallengeAPI {
+        render(node: HTMLElement, options: Record<string, string>): string;
+        remove(id: string): void;
+        reset(id: string): void;
+    }
+    const challengeHost = global as typeof global & {turnstile?: ChallengeAPI};
+    let loading: Promise<ChallengeAPI> | undefined;
+    function loadChallenge(): Promise<ChallengeAPI> {
+        if (challengeHost.turnstile) return Promise.resolve(challengeHost.turnstile);
+        if (!loading) {
+            loading = new Promise<ChallengeAPI>((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+                function failed(): void { script.remove(); loading = undefined; reject(new Error()); }
+                script.onerror = failed;
+                script.onload = () => challengeHost.turnstile ? resolve(challengeHost.turnstile) : failed();
+                document.head.appendChild(script);
+            });
+        }
+        return loading;
+    }
+    const challenges = new WeakMap<HTMLFormElement, {id?:string}>();
+    function clearChallenge(form: HTMLFormElement): void {
+        const prior = challenges.get(form);
+        if (!prior) return;
+        challenges.delete(form);
+        if (prior.id) challengeHost.turnstile?.remove(prior.id);
+        const box = form.querySelector<HTMLElement>('[data-user-challenge]');
+        if (box) box.hidden = true;
+        const retry = form.querySelector<HTMLButtonElement>('[data-user-challenge-retry]');
+        if (retry) { retry.hidden = true; retry.onclick = null; }
+    }
+    function mountChallenge(form: HTMLFormElement, key: string, action: string): void {
+        const box = form.querySelector<HTMLElement>('[data-user-challenge]');
+        const retry = form.querySelector<HTMLButtonElement>('[data-user-challenge-retry]');
+        if (!box || !retry || !form.isConnected || form.closest<HTMLElement>('[data-user-section]')?.hidden) return;
+        clearChallenge(form);
+        const current: {id?:string} = {};
+        challenges.set(form, current);
+        retry.onclick = () => mountChallenge(form, key, action);
+        loadChallenge().then(api => {
+            if (challenges.get(form) !== current || !form.isConnected || form.closest<HTMLElement>('[data-user-section]')?.hidden) return;
+            box.hidden = false;
+            current.id = api.render(box, {sitekey:key, action, size:'flexible', 'response-field-name':'challenge_token'});
+        }).catch(() => {
+            if (challenges.get(form) === current && form.isConnected) retry.hidden = false;
+        });
+    }
+    global.document.addEventListener('write:error', event => {
+        const form = event.target as HTMLFormElement;
+        if (!owner(form) || global.WPSitePreview?.active || !form.matches('form[data-user-flow][data-write-session="visitor"]')) return;
+        const flow = form.getAttribute('data-user-flow');
+        if ((flow !== 'login' && flow !== 'register') || form.getAttribute('action') !== '/api/site/user/ui/' + flow) return;
+        const detail = (event as CustomEvent).detail;
+        const key = detail?.challengeKey;
+        if (detail?.status === 428 && typeof key === 'string' && /^[a-zA-Z0-9_-]{1,256}$/.test(key)) {
+            mountChallenge(form, key, flow === 'login' ? 'site_login' : 'register');
+        } else {
+            const current = challenges.get(form);
+            if (current?.id) challengeHost.turnstile?.reset(current.id);
+        }
+    });
+    global.document.addEventListener('wb:before-swap', event => {
+        const target = event.target as Element;
+        target.querySelectorAll?.<HTMLFormElement>('form[data-user-flow]').forEach(clearChallenge);
+    });
     function writeText(root: Element, selector: string, value: unknown): void { var node = root.querySelector(selector); if (node) node.textContent = value == null ? '' : String(value); }
     function time(value: unknown): string {
         if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
@@ -71,6 +138,9 @@ interface SiteDataErrorDetail {
     function show(root: SiteUserRoot, mode: string, focus: boolean): void {
         if (privateModes.indexOf(mode) >= 0 && !root._userAuthenticated) mode = 'login';
         if (!root.querySelector('[data-user-section="' + mode + '"]')) return;
+        root.querySelectorAll<HTMLFormElement>('form[data-user-flow]').forEach(form => {
+            if (form.getAttribute('data-user-flow') !== mode) clearChallenge(form);
+        });
         if (mode !== 'account') global.accountExtras?.clear(root);
         root.setAttribute('data-user-active', mode);
         var permitted = publicModes.indexOf(mode) >= 0 || !!root._userAuthenticated;
@@ -370,6 +440,7 @@ interface SiteDataErrorDetail {
         var section = form.closest<HTMLElement>('[data-user-section]');
         if (!section) return;
         // 请求发出后访客可能已经切换表单：会话照实重读，提示与导航不能抢回当前界面。
+        clearChallenge(form);
         var visible = !section.hidden;
         switch (flow) {
         case 'login':

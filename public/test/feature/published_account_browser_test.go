@@ -44,6 +44,16 @@ func TestPublishedAccountBrowser(t *testing.T) {
 	startAccountTestRedis(t)
 	cfg := support.NewComponentTestConfig(t)
 	t.Setenv("GOWP_SERVER_MODE", "test")
+	t.Setenv("GOWP_REDIS_ENABLED", "true")
+	t.Setenv("GOWP_SERVER_RISK_MODE", "enforce")
+	t.Setenv("GOWP_SERVER_RISK_SCORING", "true")
+	t.Setenv("GOWP_SERVER_RISK_WINDOWS", "true")
+	t.Setenv("GOWP_SERVER_RISK_SITE_LOGIN", "true")
+	t.Setenv("GOWP_SERVER_RISK_REGISTER", "true")
+	t.Setenv("GOWP_SERVER_VISITOR_TURNSTILE_SITE_KEY", "fixture-public")
+	t.Setenv("GOWP_SERVER_VISITOR_TURNSTILE_HOSTS", "account.example.test")
+	t.Setenv("GOWP_VISITOR_TURNSTILE_SECRET", "fixture-private")
+	t.Setenv("GOWP_SERVER_CLOUDFLARE_PEERS", "192.0.2.9/32")
 	t.Setenv("GOWP_AUTH_SESSION_SECRET", rand.Text()+rand.Text())
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	t.Chdir(t.TempDir())
@@ -113,6 +123,11 @@ func TestPublishedAccountBrowser(t *testing.T) {
 	entered, release := make(chan struct{}, 1), make(chan struct{}, 1)
 	// 缓冲正式路由产生的真实响应，仅延后网络交付，覆盖换号后的迟到顺序。
 	delayed := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Test-Risk") == "challenge" {
+			r.RemoteAddr = "192.0.2.9:443"
+			r.Header.Set("CF-Connecting-IP", "198.51.100.9")
+			r.Header.Set("X-Gowp-Bot-Score", "2")
+		}
 		switch r.URL.Path {
 		case "/__test/benefits/arm":
 			hold.Store(true)

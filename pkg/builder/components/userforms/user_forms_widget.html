@@ -40,6 +40,8 @@
 <label class="sky-user-field">{{ t("ulgidentity", "邮箱或用户名") }}<input class="sky-user-input form-input form-input--lg" type="text" name="account" required autocomplete="username"></label>
 <label class="sky-user-field">{{ t("ulgpassword", "密码") }}<input class="sky-user-input form-input form-input--lg" type="password" name="password" required autocomplete="current-password"></label>
 {{ yield nativeCheckbox(name="remember", label=t("ulgremember", "记住我（7 天）"), labelClass="checkbox") }}
+<div data-user-challenge hidden></div>
+<button data-user-challenge-retry hidden class="btn btn-ghost" type="button">{{ t("ufRetry", "重试") }}</button>
 <button class="sky-user-submit btn btn-primary btn-lg" type="submit">{{ t("ulgsubmit", "登录") }}</button>
 </fieldset>
 <div data-user-result data-write-result></div><div data-write-status role="status" aria-live="polite"></div>
@@ -54,6 +56,8 @@
 <label class="sky-user-field">{{ t("urgemail", "邮箱") }}<input class="sky-user-input form-input form-input--lg" type="email" name="email" required autocomplete="email"></label>
 <label class="sky-user-field">{{ t("urgnickname", "昵称（可选）") }}<input class="sky-user-input form-input form-input--lg" type="text" name="nickname" autocomplete="nickname"></label>
 <label class="sky-user-field">{{ t("urgpassword", "密码") }}<input class="sky-user-input form-input form-input--lg" type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+<div data-user-challenge hidden></div>
+<button data-user-challenge-retry hidden class="btn btn-ghost" type="button">{{ t("ufRetry", "重试") }}</button>
 <button class="sky-user-submit btn btn-primary btn-lg" type="submit">{{ t("urgsubmit", "注册") }}</button>
 </fieldset>
 <div data-user-result data-write-result></div><div data-write-status role="status" aria-live="polite"></div>

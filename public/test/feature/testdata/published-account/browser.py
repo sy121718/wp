@@ -1,4 +1,4 @@
-"""用本机浏览器操作真实业务服务。只阻断外站，不拦截或替换本机的请求、响应。"""
+"""用本机浏览器操作真实业务服务。阻断外站，仅模拟挑战脚本，不替换本机请求和响应。"""
 import json
 import os
 import sys
@@ -236,6 +236,64 @@ def data_consumer(page, _requests):
     print('独立数据消费者原路径登录、退出各一次 JSON 200；没有替换任何本机响应', flush=True)
 
 
+def challenge(page, requests):
+    # 发布页与登录提交均走真实服务。仅用本地脚本替代外站，不传出凭据。
+    page.set_extra_http_headers({'X-Test-Risk':'challenge'})
+    sdk = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+    page.route(sdk, lambda route: route.fulfill(content_type='application/javascript', body="""
+        window.turnstile = {
+          render(node, opts) {
+            const input = document.createElement('input');
+            input.name = opts['response-field-name'];
+            input.type = 'hidden';
+            input.value = opts.action;
+            node.appendChild(input);
+            return 'fixture';
+          },
+          remove() {}, reset() {}
+        };
+    """))
+    r = page.goto(origin + fixture['account'])
+    assert 'https://challenges.cloudflare.com' in r.headers.get('content-security-policy','')
+    entry, neighbor = roots(page)
+    login = section(entry, 'login').locator('form')
+    expect(login.locator('button[type=submit]')).to_be_enabled()
+    assert not any(p == '/turnstile/v0/api.js' for _, p in requests)
+    login.locator('[name=account]').fill('temporaryvisitor')
+    login.locator('[name=password]').fill('incorrect-fixture-password')
+    for _ in range(6):
+        with page.expect_response(origin + user_api + 'ui/login') as attempt:
+            login.locator('button[type=submit]').click()
+        if attempt.value.status == 428:
+            break
+        assert attempt.value.status == 401
+        expect(login.locator('[data-write-status] [data-ui-error]')).to_be_visible()
+    assert attempt.value.status == 428
+    expect(login.locator('[name=challenge_token]')).to_have_value('site_login')
+    expect(neighbor.locator('[name=challenge_token]')).to_have_count(0)
+    expect(login.locator('[name=password]')).to_have_value('incorrect-fixture-password')
+    assert len([p for _,p in requests if p == '/turnstile/v0/api.js']) == 1
+    assert login.evaluate('f => new FormData(f).get("challenge_token")') == 'site_login'
+    assert not login.evaluate('f => f._testAccepted || 0')
+    section(entry, 'login').locator('[data-user-mode=register]').click()
+    reg = entry.locator('form[data-user-register-entry]')
+    reg.locator('[name=username]').fill(fixture['username'])
+    reg.locator('[name=email]').fill('occupied@example.invalid')
+    reg.locator('[name=password]').fill(fixture['password'])
+    for _ in range(6):
+        with page.expect_response(origin + user_api + 'ui/register') as attempt:
+            reg.locator('button[type=submit]').click()
+        if attempt.value.status == 428:
+            break
+        assert attempt.value.status == 409
+        expect(reg.locator('[data-write-status] [data-ui-error]')).to_be_visible()
+    assert attempt.value.status == 428
+    expect(reg.locator('[name=challenge_token]')).to_have_value('register')
+    assert len([p for _,p in requests if p == '/turnstile/v0/api.js']) == 1
+    assert not reg.evaluate('f => f._testAccepted || 0')
+    print('真实登录与注册风险升级均返回 428，脚本按需加载一次，表单回执按动作隔离', flush=True)
+
+
 def run(browser, case):
     ctx = browser.new_context(ignore_https_errors=True, locale='zh-CN', service_workers='block')
     requests, replies, errors, external = [], [], [], []
@@ -267,7 +325,7 @@ with sync_playwright() as pw:
                                  args=['--disable-background-networking', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'])
     failures = []
     try:
-        for case in (plain, preview, published, registration, data_consumer):
+        for case in (plain, preview, published, registration, data_consumer, challenge):
             try:
                 run(browser, case)
             except RuntimeError as err:

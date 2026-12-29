@@ -144,7 +144,7 @@
         return true;
     }
 
-    function fail(state: WriteState, reason: string, message: string, fragment?: Element | DocumentFragment | null): void {
+    function fail(state: WriteState, reason: string, message: string, fragment?: Element | DocumentFragment | null, response?: Response): void {
         if (state.done || stale(state)) return;
         state.trace?.('failed', undefined, undefined, reason);
         state.done = true;
@@ -152,6 +152,11 @@
         if (box && !statusCurrent(state)) {
             state.trace?.('stale', undefined, undefined, 'status-superseded');
             return;
+        }
+        if (state.write && state.visitor) {
+            // 只有通过同源、代际与错误片段校验的响应才可请求追加验证。
+            const challengeKey = response?.status === 428 && fragment ? response.headers.get('X-Gowp-Challenge-Key') : null;
+            state.owner.dispatchEvent(new CustomEvent('write:error', {bubbles:true, detail:{status:response?.status, challengeKey}}));
         }
         if (state.onError) {
             state.onError(fragment?.textContent?.trim() || message, box);
@@ -804,7 +809,7 @@
         }
         if (!response.ok || fragment.firstElementChild?.hasAttribute?.('data-ui-error')) {
             var error = errorOf(fragment);
-            fail(state, response.ok ? 'ui-error' : 'http', failureText(state, 'error'), error);
+            fail(state, response.ok ? 'ui-error' : 'http', failureText(state, 'error'), error, response);
             return false;
         }
         try {
