@@ -19,6 +19,8 @@ type ViewItem struct {
 	Category   string
 	Desc       string
 	Cover      string
+	Image      core.ImageCandidates
+	FetchHigh  bool
 	Badge      string
 	Meta       string
 	ButtonText string
@@ -102,6 +104,9 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		cat := strings.TrimSpace(it.Category)
 		desc := strings.TrimSpace(it.Desc)
 		cover := strings.TrimSpace(it.Cover)
+		if !core.IsSafeMediaURL(cover) {
+			cover = ""
+		}
 		badge := strings.TrimSpace(it.Badge)
 		meta := strings.TrimSpace(it.Meta)
 		btnText := strings.TrimSpace(it.ButtonText)
@@ -145,6 +150,10 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		})
 	}
 
+	if err := prepareCovers(items, p, ctx); err != nil {
+		return View{}, fmt.Errorf("节点 %s 叠卡封面候选: %w", node.ID, err)
+	}
+
 	cats := make([]CategoryView, 0, len(catOrder))
 	for _, name := range catOrder {
 		cats = append(cats, CategoryView{
@@ -171,6 +180,35 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		PrevSVG:    prevSVG,
 		NextSVG:    nextSVG,
 	}, nil
+}
+
+func prepareCovers(items []ViewItem, p *Props, ctx *core.RenderContext) error {
+	if ctx == nil || len(items) == 0 {
+		return nil
+	}
+	// 单图探测可能回读原文件。整组只取一次已有的媒体候选，缺失时仍用原封面。
+	if ctx.AssetBatchProbe != nil {
+		var urls []string
+		for i := range items {
+			if items[i].HasCover {
+				urls = append(urls, items[i].Cover)
+			}
+		}
+		if len(urls) > 0 {
+			images, err := ctx.AssetBatchProbe(urls)
+			if err != nil {
+				return err
+			}
+			for i := range items {
+				items[i].Image = images[items[i].Cover]
+			}
+		}
+	}
+	// 显式指定的主图不消耗自动提名，正文后续的叠卡不能再争抢首屏优先级。
+	if ctx.FirstContentRoot && ctx.HeroImageClaimed != nil && items[0].HasCover {
+		items[0].FetchHigh = ctx.ClaimHeroImage(p.Advanced.HideOn)
+	}
+	return nil
 }
 
 func resolveCollectionItems(node *core.Node, p *Props, ctx *core.RenderContext, source string) ([]Item, error) {

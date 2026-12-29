@@ -15,7 +15,12 @@
                          style="--ds-off: {{ it.Off }}; --ds-abs: {{ it.Abs }};">
                     {{- if it.HasCover }}
                     <div class="sky-ds-media">
-                        <img class="sky-ds-img" :src="it.Cover" alt="{{ it.Title }}" loading="lazy" decoding="async">
+                        {{- if it.Image.SourceWebP }}<picture><source type="image/webp" srcset="{{ it.Image.SourceWebP }}">{{ end -}}
+                        <img class="sky-ds-img" :src="it.Cover" alt="{{ it.Title }}"
+                             {{- if it.Image.Width }} width="{{ it.Image.Width }}" height="{{ it.Image.Height }}"{{ end }}
+                             {{- if it.Image.Srcset }} sizes="{{ if !it.FetchHigh }}auto, {{ end }}(max-width: 819px) min(72vw, 260px), 290px" srcset="{{ it.Image.Srcset }}"{{ end }}
+                             loading="{{ it.FetchHigh ? "eager" : "lazy" }}" fetchpriority="{{ it.FetchHigh ? "high" : "low" }}" decoding="async">
+                        {{- if it.Image.SourceWebP }}</picture>{{ end -}}
                     </div>
                     {{- end }}
                     <div class="sky-ds-card-body">

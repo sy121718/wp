@@ -152,7 +152,6 @@ var Widget = component{
 				"cardRatio":   Ratio34,
 			},
 			ContentKeys:   []string{"items"},
-			Cacheable:     true,
 			ValidateExtra: validateExtra,
 		},
 	},

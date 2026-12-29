@@ -214,5 +214,23 @@ function initDeckStages(): void {
         });
 
         apply();
+
+        // 叠卡共用同一栅格，原生懒加载会在进入视口之前同时请求整组封面。
+        // 观察有固定比例的外层，图片尚未显示时也能准确判断哪张侧卡需要加载。
+        var covers = root.querySelectorAll<HTMLElement>('.sky-ds-media');
+        if (covers.length > 0) {
+            if ('IntersectionObserver' in window) {
+                var observer = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        if (!entry.isIntersecting) return;
+                        entry.target.classList.add('is-in-view');
+                        observer.unobserve(entry.target);
+                    });
+                });
+                covers.forEach(function (cover) { observer.observe(cover); });
+            } else {
+                covers.forEach(function (cover) { cover.classList.add('is-in-view'); });
+            }
+        }
     });
 }

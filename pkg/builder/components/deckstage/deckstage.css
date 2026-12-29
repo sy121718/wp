@@ -142,6 +142,11 @@
   pointer-events: none;
 }
 
+/* 保留比例盒作为观察目标。首卡始终可见，侧卡到达视口才让浏览器选择图片。 */
+& .sky-ds-card:not(.is-active) .sky-ds-media:not(.is-in-view) .sky-ds-img {
+  display: none;
+}
+
 & .sky-ds-card-body {
   display: flex;
   flex-direction: column;
