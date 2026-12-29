@@ -4,11 +4,13 @@
 {{extends "../layout.html"}}
 {{import "../partials/work_area.html"}}
 {{import "components/article_layout.html"}}
+{{import "components/article_changes.html"}}
 {{block pageTitle()}}{{.Form.Title}}{{end}}
 {{block body()}}
 {{form := .Form}}
 {{listURL := queryURL(route("admin.content.index"), "projectId", form.ProjectID)}}
 {{canPreview := canAccess("/api/content/list", "GET")}}
+{{canHistory := canPreview && !.IsNew && !.EditUnavailable && form.ID != "" && form.ProjectID != ""}}
 {{canPublish := canAccess("/admin/articles/publish", "POST")}}
 <div class="work-area" data-work-area>
     <nav class="work-nav" t:aria-label="pRowDetail|详情">
@@ -17,6 +19,7 @@
         <a href="#article-publication" t="artSourceDetail">原文章详情页</a>
         <a x-if="canPreview" href="#article-preview" t="artPrevRealHead">详情页预览</a>
         <a href="#article-layout" t="artSiteLayout">本站整页布局</a>
+        <a x-if="canHistory" href="#article-changes" t="artHistory">文章变更</a>
         <a href="#article-actions" t="commonActions">操作</a>
     </nav>
     <div class="work-body stack">
@@ -106,7 +109,7 @@
     <aside class="work-side stack">
         <section class="work-actions card card-body" id="article-actions">
             <h2 class="card-title" t="commonActions">操作</h2>
-            <p class="hint">{{t("artUpdatedVer", "版本 v{version}，最近更新 {time}", map("version", form.Revision, "time", form.UpdatedAt))}}</p>
+            <p x-if="!canHistory" class="hint">{{t("artUpdatedVer", "版本 v{version}，最近更新 {time}", map("version", form.Revision, "time", form.UpdatedAt))}}</p>
             <div class="action-row">
                 <a x-if='canAccess("/api/content/update", "POST")'  class="btn btn-primary" :href='route("admin.content.edit", "projectId", form.ProjectID, "id", form.ID, "siteId", .SelectedSiteID)' t="artsEdit">编辑</a>
                 <a x-if='.["Published"]' class="btn" href="#article-publication" t="artViewOnline">查看线上</a>
@@ -126,6 +129,7 @@
             </div>
         </section>
         {{yield articleLayout()}}
+        {{if canHistory}}{{yield articleChanges(projectID=form.ProjectID, id=form.ID)}}{{end}}
     </aside>
 </div>
 {{end}}

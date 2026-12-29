@@ -72,9 +72,11 @@ func adminCatalogAccessCases() map[string]accessCase {
 	put("content/article_edit", view.ViewMap(&contentdto.ArticleEditPageResp{
 		Form: articleForm, VisualBodyAvailable: true, Sites: articleSites, SelectedSiteID: "s1", TargetSites: map[string]bool{"s1": true}, Score: data{"OK": false}, ArticlePublishBlockResp: articlePub,
 	}))
-	guard("content/article_edit", `type="submit" form="article-form"`, `id="article-visual-body-form"`, "/workbench?instance=i1", "/workbench?template=t1")
+	guard("content/article_edit", `type="submit" form="article-form"`, `id="article-visual-body-form"`, "/workbench?instance=i1", "/workbench?template=t1", `href="#article-changes"`, `id="article-changes"`, "/admin/articles/changes?")
 	articleDetail := view.ViewMap(&contentdto.ArticleDetailPageResp{Form: articleForm, Sites: articleSites, SelectedSiteID: "s1", ArticlePublishBlockResp: articlePub})
 	put("content/article_detail", articleDetail)
+	block("content/components/article_changes", `articleChanges(projectID=.Form.ProjectID,id=.Form.ID)`, articleDetail)
+	guard("content/components/article_changes", "/admin/articles/changes?")
 	block("content/components/article_layout", `articleLayout()`, articleDetail)
 	guard("content/components/article_layout", "/workbench?instance=i1", "/workbench?template=t1")
 	put("content/article_settings", view.ViewMap(&contentdto.ArticleSettingsPageResp{
@@ -271,7 +273,7 @@ func adminCatalogAccessCases() map[string]accessCase {
 		if strings.Contains(out, "data-translate-entity") != allow {
 			t.Errorf("授权 %v 时文章翻译入口错误", allow)
 		}
-		for _, marker := range []string{`src="/admin/articles/preview-frame?`, "/workbench?instance=i1", "/workbench?template=t1"} {
+		for _, marker := range []string{`src="/admin/articles/preview-frame?`, "/workbench?instance=i1", "/workbench?template=t1", `href="#article-changes"`, `id="article-changes"`, "/admin/articles/changes?"} {
 			if strings.Contains(out, marker) != allow {
 				t.Errorf("授权 %v 时文章入口 %q 显隐错误", allow, marker)
 			}

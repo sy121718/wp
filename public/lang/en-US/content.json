@@ -871,6 +871,142 @@
       "remark": "internal/templates/admin/content/components/article_layout.html"
     },
     {
+      "key": "artHistAfter",
+      "value": "After",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_changes.html"
+    },
+    {
+      "key": "artHistBefore",
+      "value": "Before",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_changes.html"
+    },
+    {
+      "key": "artHistBlank",
+      "value": "(empty)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_changes.html"
+    },
+    {
+      "key": "artHistBlock",
+      "value": "Body block ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_changes.html"
+    },
+    {
+      "key": "artHistCanvas",
+      "value": "Body canvas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_changes.html"
+    },
+    {
+      "key": "artHistCat",
+      "value": "Changed categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_history.html"
+    },
+    {
+      "key": "artHistCount",
+      "value": "Edits since tracking began: {count}. Creation is excluded.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_history.html"
+    },
+    {
+      "key": "artHistCreate",
+      "value": "Created the article",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_history.html"
+    },
+    {
+      "key": "artHistEmpty",
+      "value": "No history yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_history.html"
+    },
+    {
+      "key": "artHistFull",
+      "value": "Compare full values",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_history.html"
+    },
+    {
+      "key": "artHistInitial",
+      "value": "View original content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_history.html"
+    },
+    {
+      "key": "artHistMode",
+      "value": "Body mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_changes.html"
+    },
+    {
+      "key": "artHistPerson",
+      "value": "Total edits by this user: {count}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_history.html"
+    },
+    {
+      "key": "artHistUnknown",
+      "value": "Editor not recorded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_history.html"
+    },
+    {
+      "key": "artHistUpdate",
+      "value": "Updated the article",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_history.html"
+    },
+    {
+      "key": "artHistVisual",
+      "value": "Edited the body canvas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_history.html"
+    },
+    {
+      "key": "artHistory",
+      "value": "Article history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "content",
+      "remark": "internal/templates/admin/content/components/article_changes.html"
+    },
+    {
       "key": "artImpActDrop",
       "value": "Dropped",
       "scope": "admin_ui",

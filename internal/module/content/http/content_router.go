@@ -228,6 +228,7 @@ func registerContentPages(pages *web.Router, contents *contentservice.Service,
 		articlePages.ArticlesExport).Name("admin.content.export")
 
 	previews := pages.Group("", web.NoStore)
+	mw.GuardFragment(previews.GET("/articles/changes", articlePages.ArticleHistory).Fragment().Name("admin.content.history"), "/api/content/list")
 	previews.Fragment().GET("/articles/stale/drawer", mw.CasbinMiddlewareForPath("/api/content/list"),
 		articlePages.ArticleStaleDrawer).Name("admin.content.staleDrawer")
 

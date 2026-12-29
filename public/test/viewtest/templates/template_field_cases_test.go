@@ -56,6 +56,7 @@ var releaseViews = []ReleaseFieldViewForTest{
 	{Name: "admin/content/components/article_created.html", Data: &contentdto.ArticleCreatedView{}},
 	{Name: "admin/content/article_detail.html", Data: &contentdto.ArticleDetailPageResp{}},
 	{Name: "admin/content/article_edit.html", Data: &contentdto.ArticleEditPageResp{}},
+	{Name: "admin/content/components/article_history.html", Data: &contentdto.ArticleHistoryResp{}},
 	{Name: "admin/content/components/article_imported.html", Data: &contentdto.ArticleImportedView{}},
 	{Name: "admin/content/article_new.html", Data: &contentdto.ArticleNewPageResp{}},
 	{Name: "admin/content/drawers/article_seo_drawer.html", Data: &contentdto.ArticleSeoDrawerResp{}, Bare: true},

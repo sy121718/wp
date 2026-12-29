@@ -636,6 +636,21 @@ body:has(.work-area) > .wb-toasts .wb-toast { pointer-events: none; }
     box-shadow: 0 0 0 3px var(--sky-c-surface);
 }
 .work-history > li:last-child { padding-bottom: 0; }
+.work-history > li > details { margin-top: var(--sp-xs); }
+.work-history-field { margin-block: var(--sp-sm); }
+.work-diff {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+    gap: var(--sp-xs) var(--sp-sm);
+    margin-block: var(--sp-xs);
+    padding: var(--sp-sm);
+    border-radius: 6px;
+    background: var(--sky-c-bg-soft);
+}
+.work-diff dt { color: var(--sky-c-text-mute); font-size: 12px; font-weight: 400; }
+.work-diff dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.work-diff dd:first-of-type { color: var(--sky-c-text-secondary); }
+.work-diff dd:last-of-type { font-weight: 500; }
 .work-history > li > small { display: block; color: var(--sky-c-text-mute); font-size: 12px; }
 .work-history > li > p { margin-block: var(--sp-xs); color: var(--sky-c-text-secondary); white-space: pre-wrap; }
 

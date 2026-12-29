@@ -1,0 +1,42 @@
+{* @route GET /admin/articles/changes *}
+{{import "article_changes.html"}}
+<p x-if=".Revision > 0" class="hint">{{t("artUpdatedVer", "版本 v{version}，最近更新 {time}", map("version", .Revision, "time", dateTimeSecond(.UpdatedAt)))}}</p>
+<p class="hint">{{t("artHistCount", "启用记录后共修改 {count} 次，创建不计入次数。", map("count", .Total))}}</p>
+<p x-if="len(.Rows) == 0" class="hint" t="artHistEmpty">暂无记录。</p>
+<ol x-if="len(.Rows) > 0" class="work-history" t:aria-label="artHistory|文章变更">
+    <li x-for="r in .Rows">
+        <small>{{dateTimeSecond(r.CreatedAt)}}{{if r.OperatorEdits > 0 && r.Kind != "create"}} · {{t("artHistPerson", "此人共改 {count} 次", map("count", r.OperatorEdits))}}{{end}}</small>
+        <strong>{{if r.OperatorName}}{{r.OperatorName}}{{if r.OperatorID > 0}} #{{r.OperatorID}}{{end}}{{else if r.OperatorID > 0}}#{{r.OperatorID}}{{else}}{{t("artHistUnknown", "未记录操作人")}}{{end}}</strong> ·
+        <template x-switch="r.Kind">
+            <span x-case="create" t="artHistCreate">创建文章</span>
+            <span x-case="category" t="artHistCat">调整分类</span>
+            <span x-case="visual" t="artHistVisual">修改正文画布</span>
+            <span x-default t="artHistUpdate">修改文章</span>
+        </template>
+        <details x-if="len(r.Fields) > 0">
+            <summary>
+                {{if r.Kind == "create"}}{{t("artHistInitial", "查看初始内容")}}
+                {{else}}{{range i, f := r.Fields}}{{if i > 0}} · {{end}}{{yield articleFieldName(field=f.Field)}}{{end}}{{end}}
+            </summary>
+            <div x-for="f in r.Fields" class="work-history-field">
+                <strong>{{yield articleFieldName(field=f.Field)}}</strong>
+                {{if f.OldFragment != "" || f.NewFragment != ""}}
+                {{yield articleDiff(before=f.OldFragment, after=f.NewFragment, field=f.Field)}}
+                <details>
+                    <summary t="artHistFull">查看完整内容对比</summary>
+                    {{yield articleDiff(before=f.Before, after=f.After, field=f.Field)}}
+                </details>
+                {{else}}
+                {{yield articleDiff(before=f.Before, after=f.After, field=f.Field)}}
+                {{end}}
+            </div>
+        </details>
+    </li>
+</ol>
+<nav x-if=".Pagination.HasPagination" class="action-row" t:aria-label="artHistory|文章变更">
+    <button x-if=".Pagination.HasPrev" type="button" class="btn btn-sm" data-read-target="#article-changes-widget" data-read-swap="innerHTML"
+            :data-read-src='queryURL("/admin/articles/changes", "projectId", .ProjectID, "id", .ID, "page", .Pagination.PrevPage)' t="pagerPrev">上一页</button>
+    <span class="hint">{{.Pagination.Page}} / {{.Pagination.Pages}}</span>
+    <button x-if=".Pagination.HasNext" type="button" class="btn btn-sm" data-read-target="#article-changes-widget" data-read-swap="innerHTML"
+            :data-read-src='queryURL("/admin/articles/changes", "projectId", .ProjectID, "id", .ID, "page", .Pagination.NextPage)' t="pagerNext">下一页</button>
+</nav>

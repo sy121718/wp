@@ -4,6 +4,7 @@
 {{import "../partials/rich_editor.html"}}
 {{import "../partials/work_area.html"}}
 {{import "components/article_layout.html"}}
+{{import "components/article_changes.html"}}
 {{import "components/article_metadata_fields.html"}}
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/translations.css")'>
@@ -12,10 +13,12 @@
 {{block body()}}
 {{include "../partials/rich_words.html"}}
 {{form := .Form}}
-{{canScore := !.IsNew && !.EditUnavailable && canAccess("/api/content/list", "GET")}}
+{{canRead := canAccess("/api/content/list", "GET")}}
 {{listURL := queryURL(route("admin.content.index"), "projectId", form.ProjectID)}}
 {{siteID := .SelectedSiteID}}
 {{saved := !.IsNew && !.EditUnavailable}}
+{{canScore := saved && canRead}}
+{{canHistory := saved && canRead && form.ID != "" && form.ProjectID != ""}}
 {{canSave := !.EditUnavailable && !.L10n.Localized && (.IsNew ? canAccess("/api/content/create", "POST") : canAccess("/api/content/update", "POST"))}}
 {{bodyMode := form.BodyMode ?? "rich"}}
 {{bodyBlockID := form.BodyBlockID ?? ""}}
@@ -31,6 +34,7 @@
         <a x-if="len(.TargetSites) > 0" href="#article-targets" t="pubTargets">投放站点</a>
         <a x-if="hasCopies" href="#article-copies" t="artCopyPage">复制为独立页面</a>
         <a x-if="saved" href="#article-layout" t="artSiteLayout">本站整页布局</a>
+        <a x-if="canHistory" href="#article-changes" t="artHistory">文章变更</a>
         <a href="#article-actions" t="commonActions">操作</a>
     </nav>
     <div class="work-body stack">
@@ -186,7 +190,7 @@
     <aside class="work-side stack">
         <section class="work-actions card card-body" id="article-actions">
             <h2 class="card-title" t="commonActions">操作</h2>
-            <p x-if="saved" class="hint">{{t("artUpdatedVer", "版本 v{version}，最近更新 {time}", map("version", form.Revision, "time", form.UpdatedAt))}}</p>
+            <p x-if="saved && !canHistory" class="hint">{{t("artUpdatedVer", "版本 v{version}，最近更新 {time}", map("version", form.Revision, "time", form.UpdatedAt))}}</p>
             {{yield workPending()}}
             <div x-form-actions form="article-form" :allowed="canSave" :cancel-href="listURL" t:save-label="artSave|保存"></div>
             <div x-if="saved" class="action-row">
@@ -200,6 +204,7 @@
             </div>
         </section>
         {{if saved}}{{yield articleLayout(editing=true, save=canSave, lang=.L10n.Lang)}}{{end}}
+        {{if canHistory}}{{yield articleChanges(projectID=form.ProjectID, id=form.ID)}}{{end}}
     </aside>
 </div>
 {{end}}
