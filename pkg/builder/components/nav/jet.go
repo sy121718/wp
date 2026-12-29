@@ -120,6 +120,9 @@ func itemViews(items []Item) []ItemView {
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
+	if v.ShowThemeToggle {
+		attrs = append(attrs, "data-sky-theme-toggle")
+	}
 	if v.MobileCollapse {
 		attrs = append(attrs, "data-nav-collapse")
 	}

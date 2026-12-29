@@ -47,7 +47,7 @@ var presetRatios = map[string]string{
 type Item struct {
 	ID string `json:"id,omitempty" l10n:"-"`
 
-	URL     string `json:"url" ct:"media" l10n:"-"`
+	URL      string `json:"url" ct:"media" l10n:"-"`
 	Alt      string `json:"alt,omitempty" l10n:"plain"`
 	Caption  string `json:"caption,omitempty" l10n:"plain"`
 	Category string `json:"category,omitempty" ct:"text,maxlen=40,sec=content,label=分类标签" l10n:"plain"`
@@ -311,6 +311,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"borderWidth":  p.BorderWidth,
 		"borderColor":  p.BorderColor,
 		"isGrid":       core.BoolVar(p.Mode == LayoutGrid),
+		"lightbox":     core.BoolVar(p.ClickAction == ClickLightbox),
 		"colsDesktop":  colsDesktop,
 		"columnGap":    p.Grid.ColumnGap,
 		"rowGap":       p.Grid.RowGap,

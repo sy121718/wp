@@ -779,6 +779,9 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 		classes = append(classes, "btn-primary")
 	}
 	if v.QuickView {
+		if v.DataURL != "" || len(v.Cards) != 0 {
+			attrs = append(attrs, "data-quick-view")
+		}
 		classes = append(classes, "btn-icon")
 		if !panel && !v.ShowSort {
 			classes = append(classes, "btn-ghost")

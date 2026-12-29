@@ -1,6 +1,6 @@
 {{ import "/ui/image_loading.html" -}}
 {{ if .V.Visible -}}
-    <div class="{{ .Classes }}"{{ if .V.CardStyle }} data-gal-style="{{ .V.CardStyle }}"{{ end }}>
+    <div class="{{ .Classes }}"{{ if .V.HasLightbox }} data-gallery-lightbox{{ end }}{{ if .V.CardStyle }} data-gal-style="{{ .V.CardStyle }}"{{ end }}>
     {{- if .V.ShowFilter -}}
         <div class="sky-gal-filters" data-gallery-filter role="group" t:aria-label="galleryFilter|画廊分类筛选">
             <button type="button" class="sky-gal-chip is-active" data-gal-filter-btn="*" aria-pressed="true">{{ t("galleryAll", "全部") }} <span class="sky-gal-count">{{ .V.TotalCount }}</span></button>
@@ -20,7 +20,7 @@
             <figure{{ if item.Category }} data-gal-cat="{{ item.Category }}"{{ end }}{{ if item.EditorialSpan }} data-gal-span="{{ item.EditorialSpan }}"{{ end }}>
         {{- end }}
         {{- if item.IsLightbox -}}
-            <a :href="item.URL" data-lightbox="sky-g-" t:data-close-label="siteCloseImage|关闭图片预览"{{ if !item.HasFigure && item.Category }} data-gal-cat="{{ item.Category }}"{{ end }}{{ if !item.HasFigure && item.EditorialSpan }} data-gal-span="{{ item.EditorialSpan }}"{{ end }}>
+            <a :href="item.URL" data-lightbox="sky-g-"{{ if !item.HasFigure && item.Category }} data-gal-cat="{{ item.Category }}"{{ end }}{{ if !item.HasFigure && item.EditorialSpan }} data-gal-span="{{ item.EditorialSpan }}"{{ end }}>
         {{- else if item.IsLink -}}
             <a :href="item.Href"{{ if !item.HasFigure && item.Category }} data-gal-cat="{{ item.Category }}"{{ end }}{{ if !item.HasFigure && item.EditorialSpan }} data-gal-span="{{ item.EditorialSpan }}"{{ end }}>
         {{- end -}}
@@ -57,5 +57,10 @@
         {{- end -}}
         </div>
     {{- end -}}
-    </div>
+    <template x-if=".V.HasLightbox" data-gallery-preview>
+        <dialog class="sky-gallery-preview">
+            <button type="button" class="btn btn-ghost btn-icon" data-lightbox-close t:aria-label="siteCloseImage|关闭图片预览">×</button>
+            <img data-lightbox-image tabindex="0" alt="">
+        </dialog>
+    </template></div>
 {{- end }}

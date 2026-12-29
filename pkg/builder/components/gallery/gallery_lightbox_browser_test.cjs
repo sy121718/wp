@@ -15,7 +15,7 @@ test('gallery lightbox keeps an accessible modal focus loop and restores page st
   });
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await page.setContent('<!doctype html><button id="before">Before</button><a id="photo" href="/large.jpg" data-lightbox><img src="/thumb.jpg" alt="image"></a><button id="after">After</button><script>' + asset + '<\/script>');
+  await page.setContent('<!doctype html><button id="before">Before</button><div data-gallery-lightbox><a id="photo" href="/large.jpg" data-lightbox><img src="/thumb.jpg" alt="image"></a><template data-gallery-preview><dialog><button data-lightbox-close>×</button><img data-lightbox-image tabindex="0" alt=""></dialog></template></div><button id="after">After</button><script>' + asset + '<\/script>');
   await page.evaluate(() => window.initLightboxes());
 
   await page.focus('#photo');

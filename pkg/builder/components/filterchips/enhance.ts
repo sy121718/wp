@@ -6,24 +6,14 @@
             if (el.dataset.chipsBound === '1') return;
             el.dataset.chipsBound = '1';
             var multiple = el.dataset.multiple === '1';
-            var fieldName = el.dataset.fieldName || '';
             function syncInputsAndTargets() {
                 var activeVals: string[] = [];
                 el.querySelectorAll<HTMLElement>('.sky-chip').forEach(function (c) {
-                    if (c.getAttribute('aria-pressed') === 'true') {
-                        activeVals.push(c.dataset.value || '');
-                    }
+                    const active = c.getAttribute('aria-pressed') === 'true';
+                    const field = c.nextElementSibling;
+                    if (field instanceof HTMLInputElement && field.hasAttribute('data-chip-field')) field.disabled = !active;
+                    if (active) activeVals.push(c.dataset.value || '');
                 });
-                if (fieldName) {
-                    el.querySelectorAll('input[type="hidden"]').forEach(function (inp) { inp.remove(); });
-                    activeVals.forEach(function (val) {
-                        var inp = document.createElement('input');
-                        inp.type = 'hidden';
-                        inp.name = fieldName;
-                        inp.value = val;
-                        el.appendChild(inp);
-                    });
-                }
                 // 就近在当前区块或整页过滤带 data-category / data-filter-item 的条目。
                 var scope = el.closest('section, .sky-section') || document;
                 var targets = scope.querySelectorAll<HTMLElement>('[data-category], [data-filter-item]');

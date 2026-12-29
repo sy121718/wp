@@ -110,7 +110,7 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 		classes = append(classes, "btn-sm")
 	}
 	if v.ShowBuyNow {
-		attrs = append(attrs, "data-atc-buy-now")
+		attrs = append(attrs, "data-write-next")
 	}
 	return attrs, classes
 }

@@ -180,8 +180,8 @@ func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("add_to_cart", addToCartTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initAddToCartSteppers"},
-		Feats:  []string{"data-purchase-refresh", "data-atc-stepper", "data-atc-buy-now"},
+		Fns:    []string{"initPurchaseOptions"},
+		Feats:  []string{"data-purchase-refresh"},
 		Source: enhanceJS,
 	})
 }

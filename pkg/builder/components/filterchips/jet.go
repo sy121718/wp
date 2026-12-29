@@ -17,8 +17,6 @@ type View struct {
 	Items    []ItemView
 	Name     string
 	Multiple bool
-	// Selected 是当前选中项的值，模板按它输出同名隐藏 input（Jet 不支持跨层取父作用域）。
-	Selected []string
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) { compileCSS(id, p, b) }
@@ -37,13 +35,7 @@ func BuildView(p *Props) View {
 		}
 		items = append(items, ItemView{Label: strings.TrimSpace(it.Label), Value: val, Active: it.Active})
 	}
-	var selected []string
-	for _, it := range items {
-		if it.Active {
-			selected = append(selected, it.Value)
-		}
-	}
-	return View{Items: items, Name: strings.TrimSpace(p.Name), Multiple: p.Multiple, Selected: selected}
+	return View{Items: items, Name: strings.TrimSpace(p.Name), Multiple: p.Multiple}
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

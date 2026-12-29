@@ -16,6 +16,8 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 type View struct {
 	Visible bool
 
+	HasLightbox bool
+
 	IsCarousel bool
 
 	FirstEager bool
@@ -114,6 +116,7 @@ func BuildView(nodeID string, p *Props, content core.ContentResolver, siteLink f
 	}
 	catIndex := map[string]int{}
 	var filterCats []FilterCat
+	var hasLightbox bool
 	views := make([]ItemView, 0, len(items))
 	for i, r := range items {
 		iv := buildItemView(p, r, siteLink, fromAuthor)
@@ -138,15 +141,17 @@ func BuildView(nodeID string, p *Props, content core.ContentResolver, siteLink f
 				}
 			}
 		}
+		hasLightbox = hasLightbox || iv.IsLightbox
 		views = append(views, iv)
 	}
 
 	v := View{Visible: true, IsCarousel: mode == LayoutCarousel, Items: views, Loading: p.Loading,
-		FirstEager: mode == LayoutCarousel && !p.Carousel.FirstEagerOff,
-		CardStyle:  cardStyle,
-		ShowFilter: p.ShowFilter && mode == LayoutGrid && len(filterCats) > 0,
-		FilterCats: filterCats,
-		TotalCount: len(views)}
+		FirstEager:  mode == LayoutCarousel && !p.Carousel.FirstEagerOff,
+		CardStyle:   cardStyle,
+		HasLightbox: hasLightbox,
+		ShowFilter:  p.ShowFilter && mode == LayoutGrid && len(filterCats) > 0,
+		FilterCats:  filterCats,
+		TotalCount:  len(views)}
 
 	if mode == LayoutCarousel && p.Carousel.Dots {
 		v.DotItems = make([]DotItem, 0, len(views))
@@ -291,13 +296,11 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.ShowFilter {
 		attrs = append(attrs, "data-gallery-filter")
 	}
-	for _, item := range v.Items {
-		if item.IsLightbox {
-			attrs = append(attrs, "data-lightbox")
-			break
-		}
+	if v.HasLightbox {
+		attrs = append(attrs, "data-lightbox")
+		classes = append(classes, "btn", "btn-ghost", "btn-icon")
 	}
-	return attrs, nil
+	return attrs, classes
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

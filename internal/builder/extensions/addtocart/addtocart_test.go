@@ -123,7 +123,7 @@ func TestBuildViewBuyNowAndUnsafeURL(t *testing.T) {
 	}
 	attrs, _ := v.DeclareFeatures()
 	joined := strings.Join(attrs, " ")
-	if !strings.Contains(joined, "data-atc-buy-now") {
-		t.Fatalf("开启立即购买后应声明 data-atc-buy-now: %v", attrs)
+	if !strings.Contains(joined, "data-write-next") {
+		t.Fatalf("开启立即购买后应声明 data-write-next: %v", attrs)
 	}
 }

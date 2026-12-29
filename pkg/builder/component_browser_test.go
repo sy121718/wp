@@ -82,7 +82,7 @@ var componentControls = map[string]string{
 	"nav": ".sky-nav-burger, a[href]", "productGallery": "[data-pg-main]", "productHotspot": "[data-ph-dot]",
 	"productList": ".sky-product-list-price", "rating": ".sky-star svg", "searchResults": "input[name=q]",
 	"shapedivider": "svg", "social_buttons": ".sky-social-btn", "userForms": "input[type=password]",
-	"video": ".sky-video-play",
+	"video": ".sky-video-play", "audio": "[data-audio-player] [data-au-toggle]",
 }
 
 var interactionTypes = strings.Fields(`accordion faq hamburger fabmenu sidebarcollapse treemenu dialog bottomsheet
@@ -201,6 +201,17 @@ func TestBuilderComponentBrowser(t *testing.T) {
 			switch {
 			case path == "/api/site/user/session":
 				data = map[string]any{"authenticated": false}
+			case path == "/api/site/cart/ui/count", path == "/api/site/cart/ui":
+				// 访客端购物车已切换到 HTML 片段，避免往计数角标内注入重试按钮。
+				w.Header().Set("Content-Type", "text/html; charset=utf-8")
+				body := "0"
+				if path == "/api/site/cart/ui" {
+					body = "<p>购物车为空</p>"
+				}
+				if _, err := w.Write([]byte(body)); err != nil {
+					t.Error(err)
+				}
+				return
 			case path == "/api/site/cart":
 				data = map[string]any{"items": []any{}, "itemCount": 0, "total": 0, "empty": true, "currency": "CNY"}
 			case path == "/api/site/checkout/payment-methods":
@@ -381,6 +392,12 @@ func TestBuilderComponentBrowser(t *testing.T) {
 						hiddenSlots++
 					}
 					continue
+				}
+				// 首屏懒加载图片在解码前可能仍是零尺寸，不能在图片组件上按隐藏项跳过。
+				if typ == "core.image" || typ == "core.gallery" {
+					if err := s.WaitFor(`Array.from(document.images).some(img=>img.complete && img.naturalWidth > 0 && img.getBoundingClientRect().height > 0)`, 3*time.Second); err != nil {
+						t.Errorf("%s 首图不可见: %v", label, err)
+					}
 				}
 				assertComponentContent(t, s, typ, name, width, rootSelector, label)
 				host, items := "body", rootSelector
@@ -742,20 +759,20 @@ func compositionCheck(t *testing.T, s *browser.Session) error {
 	if err := s.Navigate(s.BaseURL() + "/_composition.html"); err != nil {
 		return err
 	}
-	if err := s.WaitFor(`document.fonts.status === 'loaded' && document.querySelectorAll('[data-video-lightbox]').length === 2`, 3*time.Second); err != nil {
+	if err := s.WaitFor(`document.fonts.status === 'loaded' && document.querySelectorAll('[data-video-lightbox][data-video-lightbox-bound]').length === 2`, 3*time.Second); err != nil {
 		return err
 	}
 	if _, err := browser.Eval[bool](s, `(() => { for (let i = 0; i < 2; i++) { if (window.WBUI?.scan) WBUI.scan(document); } return true; })()`); err != nil {
 		return err
 	}
 	open := func(index int) error {
-		_, err := browser.Eval[bool](s, fmt.Sprintf("(() => { document.querySelectorAll('[data-video-lightbox]')[%d].click(); return true; })()", index))
+		_, err := browser.Eval[bool](s, fmt.Sprintf("(() => { document.querySelectorAll('[data-video-lightbox] .sky-video-play')[%d].click(); return true; })()", index))
 		return err
 	}
 	count := func() (int, error) {
 		return browser.Eval[int](s, "document.querySelectorAll('[data-sky-video-overlay]').length")
 	}
-	if err := open(0); err != nil {
+	if err := s.Click(".sky-c-clip-a .sky-video-play", 3*time.Second); err != nil {
 		return err
 	}
 	if err := s.WaitFor("document.querySelectorAll('[data-sky-video-overlay]').length === 1", 2*time.Second); err != nil {
@@ -767,11 +784,15 @@ func compositionCheck(t *testing.T, s *browser.Session) error {
 	if err := s.WaitFor("document.querySelectorAll('[data-sky-video-overlay]').length === 2", 2*time.Second); err != nil {
 		return err
 	}
-	_ = s.Do(chromedp.KeyEvent(kb.Escape))
+	if err := s.Do(chromedp.KeyEvent(kb.Escape)); err != nil {
+		return err
+	}
 	if err := s.WaitFor("document.querySelectorAll('[data-sky-video-overlay]').length === 1", 2*time.Second); err != nil {
 		return err
 	}
-	_ = s.Do(chromedp.KeyEvent(kb.Escape))
+	if err := s.Do(chromedp.KeyEvent(kb.Escape)); err != nil {
+		return err
+	}
 	if err := s.WaitFor("document.querySelectorAll('[data-sky-video-overlay]').length === 0", 2*time.Second); err != nil {
 		return err
 	}

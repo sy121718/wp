@@ -40,13 +40,13 @@
 {{- end -}}
 </button>
 {{ if .V.ShowBuyNow -}}
-    <a :class='classList("sky-cart-buy-btn btn btn-secondary btn-lg", "is-full", .V.FullWidth)' :href=".V.BuyNowHref" data-atc-buy-now t:data-session-error="cartWait|访客会话尚未就绪，请刷新页面重试" t:data-cart-error="siteCartFail|加入购物车失败，请重试。" t:data-network-error="siteNetFail|网络异常，请稍后重试。">
+    <button type="submit" :class='classList("sky-cart-buy-btn btn btn-secondary btn-lg", "is-full", .V.FullWidth)' disabled data-cart-submit :data-write-next=".V.BuyNowHref">
     {{- if .V.BuyNowLabel -}}
         {{ .V.BuyNowLabel }}
     {{- else -}}
         {{ t("buynowbtn", "立即购买") }}
     {{- end -}}
-    </a>
+    </button>
 {{- end }}
 <div data-cart-result data-write-result></div><div data-write-status role="status" hidden></div>
 </form>
