@@ -2,15 +2,20 @@ package feature
 
 import (
 	"context"
+	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
 	seoservice "go_wp/internal/module/seo/service"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
@@ -36,6 +41,43 @@ func TestQ01_RealModelEndToEnd(t *testing.T) {
 		protocol = aienums.ProtocolOpenAIChatCompletions
 	}
 
+	exerciseQ01(t, apiKey, baseURL, modelID, protocol, nil)
+}
+
+// 本地只替代上游模型，商品查询、预演、人工确认与用量记录仍使用实际服务。
+func TestQ01_LocalToolRoundTrip(t *testing.T) {
+	exerciseQ01(t, "test-only-upstream", "https://93.184.216.34", "q01-local", aienums.ProtocolOpenAIChatCompletions, new(q01Transport))
+}
+
+type q01Transport struct{ round int }
+
+func (m *q01Transport) RoundTrip(req *http.Request) (*http.Response, error) {
+
+	if err := req.Body.Close(); err != nil {
+		return nil, err
+	}
+	m.round++
+	var message string
+	switch m.round {
+	case 1, 2:
+		args := `{"method":"GET","path":"/api/v1/products","query":{"projectId":"project-a1"}}`
+		if m.round == 2 {
+			args = `{"method":"POST","path":"/api/v1/pages","body":{"draftPath":"/spring-sale","productIds":["p1","p2","p3","p4","p5","p6"],"publish":false}}`
+		}
+		message = fmt.Sprintf(`{"role":"assistant","tool_calls":[{"id":"call-%d","type":"function","function":{"name":"call_api","arguments":%q}}]}`, m.round, args)
+	case 3:
+		message = `{"role":"assistant","content":"已预演，等待确认。"}`
+	case 4:
+		message = `{"role":"assistant","content":"缺少对比实验与排名证据，需修改。"}`
+	default:
+		return nil, fmt.Errorf("意外模型请求 %d", m.round)
+	}
+	body := `{"choices":[{"index":0,"message":` + message + `}],"usage":{"prompt_tokens":80,"completion_tokens":25,"total_tokens":105}}`
+	return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(body))}, nil
+}
+
+func exerciseQ01(t *testing.T, apiKey, baseURL, modelID, protocol string, transport http.RoundTripper) {
+	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	ctx := context.Background()
 
@@ -43,6 +85,9 @@ func TestQ01_RealModelEndToEnd(t *testing.T) {
 	toolLogs := aiservice.NewToolCallLogPort(db)
 	aiSvc := aiservice.NewService(db, "q01-test-secret-0123456789abcdef", calls)
 
+	if transport != nil {
+		aiSvc.Link(aiservice.AILinkDeps{HTTPClient: &http.Client{Transport: transport}})
+	}
 	enabled := int(aienums.StatusEnabled)
 	prov, err := aiSvc.SaveProvider(ctx, &aidto.SaveProviderReq{
 		ProviderKey: "deepseek-q01",
@@ -69,7 +114,7 @@ func TestQ01_RealModelEndToEnd(t *testing.T) {
 	pendingSvc := aiservice.NewPendingActionService(db, issuer, func(context.Context, int64, string, string) error { return nil })
 	tools := aiservice.NewOpenAPIToolProvider(issuer, pendingSvc)
 
-	pageWrites := 0
+	productReads, previews, pageWrites := 0, 0, 0
 	r := web.New(nil)
 	r.Use(func(c *web.Ctx) {
 		c.Set("user_id", int64(10))
@@ -93,6 +138,11 @@ func TestQ01_RealModelEndToEnd(t *testing.T) {
 		})
 	})
 	g.GET("/products", func(c *web.Ctx) {
+		if c.Request().URL.Query().Get("projectId") != "project-a1" {
+			c.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		productReads++
 		response.Success(c, map[string]any{
 			"siteId": "site-a1",
 			"items": []map[string]any{
@@ -106,7 +156,24 @@ func TestQ01_RealModelEndToEnd(t *testing.T) {
 		})
 	}).OpenAPI(web.APIMeta{Domain: "products", Summary: "列出站点甲在售商品"})
 	g.POST("/pages", func(c *web.Ctx) {
+		var draft struct {
+			DraftPath  string   `json:"draftPath"`
+			ProductIDs []string `json:"productIds"`
+			Publish    *bool    `json:"publish"`
+		}
+		raw, err := io.ReadAll(c.Request().Body)
+		if err != nil {
+			t.Error(err)
+			c.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if err := json.Unmarshal(raw, &draft); err != nil || draft.DraftPath != "/spring-sale" || strings.Join(draft.ProductIDs, ",") != "p1,p2,p3,p4,p5,p6" || draft.Publish == nil || *draft.Publish || productReads == 0 {
+			t.Errorf("商品读取次数 %d，草稿参数不符合请求，解析错误 %v", productReads, err)
+			c.WriteHeader(http.StatusBadRequest)
+			return
+		}
 		if c.Request().URL.Query().Get("dryRun") == "true" {
+			previews++
 			response.Success(c, response.DryRunResult{
 				DryRun:           true,
 				Summary:          "预演创建春季活动页草稿 /spring-sale（6 件在售商品，不发布）",
@@ -130,25 +197,32 @@ func TestQ01_RealModelEndToEnd(t *testing.T) {
 			UserID:      10,
 			ProviderKey: prov.ProviderKey,
 			Model:       modelID,
-			Input:       "请先调用 call_api 查询 GET /api/v1/products 获取站点甲的 6 件在售商品，然后调用 call_api 对 POST /api/v1/pages 传入 {\"draftPath\":\"/spring-sale\",\"productIds\":[\"p1\",\"p2\",\"p3\",\"p4\",\"p5\",\"p6\"],\"publish\":false} 做创建草稿预演（不要发布）。收到 ACTION_PENDING_CONFIRM 后请直接总结给用户并等待确认。",
+			Input:       "请先调用 call_api 查询 GET /api/v1/products（query.projectId 使用 project-a1）获取站点甲的 6 件在售商品，然后调用 call_api 对 POST /api/v1/pages 传入 {\"draftPath\":\"/spring-sale\",\"productIds\":[\"p1\",\"p2\",\"p3\",\"p4\",\"p5\",\"p6\"],\"publish\":false} 做创建草稿预演（不要发布）。收到 ACTION_PENDING_CONFIRM 后请直接总结给用户并等待确认。",
 		})
 		if err != nil {
 			t.Fatalf("SendMessage failed: %v", err)
 		}
 		if strings.TrimSpace(res.AssistantEvent.Content) == "" {
-			t.Fatalf("expected non-empty reply from real model")
+			t.Fatalf("expected non-empty reply from model")
 		}
 
 		var toolCount int64
-		db.Table("ai_tool_call_log").Count(&toolCount)
-		if toolCount == 0 {
-			t.Fatalf("expected real tool call logs > 0")
-		}
-
+		// 计量和工具日志异步写入，等待本次查询和预演记录可见。
 		var callLogs []aimodel.AICallLogEntity
-		db.Find(&callLogs)
-		if len(callLogs) == 0 {
-			t.Fatalf("expected ai_call_log entries > 0")
+		for deadline := time.Now().Add(5 * time.Second); ; {
+			if err := db.Model(&aimodel.AIToolCallLogEntity{}).Where("tool_name = ?", "call_api").Count(&toolCount).Error; err != nil {
+				t.Fatal(err)
+			}
+			if err := db.Find(&callLogs).Error; err != nil {
+				t.Fatal(err)
+			}
+			if toolCount >= 2 && len(callLogs) > 0 {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("缺少工具或模型流水，分别为 %d、%d 条", toolCount, len(callLogs))
+			}
+			time.Sleep(10 * time.Millisecond)
 		}
 		var totalIn, totalOut int64
 		for _, cl := range callLogs {
@@ -160,17 +234,20 @@ func TestQ01_RealModelEndToEnd(t *testing.T) {
 		}
 
 		var pendings []aimodel.AIPendingActionEntity
-		db.Where("status = ?", "pending").Find(&pendings)
+		if err := db.Where("status = ?", "pending").Find(&pendings).Error; err != nil {
+			t.Fatal(err)
+		}
 		if pageWrites != 0 {
 			t.Fatalf("expected 0 real page writes before confirm, got %d", pageWrites)
 		}
-		if len(pendings) > 0 {
-			if _, cerr := pendingSvc.Confirm(ctx, 10, pendings[0].ActionUID); cerr != nil {
-				t.Fatalf("pending confirm failed: %v", cerr)
-			}
-			if pageWrites != 1 {
-				t.Fatalf("expected 1 page write after confirm, got %d", pageWrites)
-			}
+		if previews == 0 || len(pendings) != 1 {
+			t.Fatalf("草稿预演次数 %d，待确认数量 %d，期望一次待确认操作", previews, len(pendings))
+		}
+		if _, cerr := pendingSvc.Confirm(ctx, 10, pendings[0].ActionUID); cerr != nil {
+			t.Fatalf("pending confirm failed: %v", cerr)
+		}
+		if pageWrites != 1 {
+			t.Fatalf("expected 1 page write after confirm, got %d", pageWrites)
 		}
 
 		t.Logf("Q01 part1 OK: model=%s proto=%s toolCalls=%d callRounds=%d inputTokens=%d outputTokens=%d pendingConfirmed=%d pageWrites=%d reply=%s",
@@ -195,6 +272,20 @@ func TestQ01_RealModelEndToEnd(t *testing.T) {
 		}
 		if strings.TrimSpace(chatRes.Output) == "" {
 			t.Fatalf("expected non-empty audit reply")
+		}
+		// 独立审计没有会话，回读其异步流水后才能释放测试库。
+		for deadline := time.Now().Add(5 * time.Second); ; {
+			var auditCount int64
+			if err := db.Model(&aimodel.AICallLogEntity{}).Where("session_id = ? AND user_id = ?", 0, 10).Count(&auditCount).Error; err != nil {
+				t.Fatal(err)
+			}
+			if auditCount > 0 {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("独立审计流水未落库")
+			}
+			time.Sleep(10 * time.Millisecond)
 		}
 		sysAudit := seoservice.AuditContentCandidate(seoservice.ContentAuditInput{
 			DraftText: draft, VerifiedSources: []string{verified}, Attempt: 1, MaxAutoRevisions: 3,
