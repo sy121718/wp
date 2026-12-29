@@ -31,9 +31,3 @@ type Item = paymentdto.Item
 type CheckoutPort interface {
 	Initiate(context.Context, *InitiateReq) (*PaymentAction, error)
 }
-
-// PaymentService 是支付模块公开的业务能力。
-type PaymentService interface {
-	CheckoutPort
-	ListAvailableChannels(context.Context, *AvailableQuery) ([]AvailableChannel, error)
-}
