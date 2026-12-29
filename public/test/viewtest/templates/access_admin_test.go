@@ -40,6 +40,7 @@ func adminOtherAccessCases() map[string]accessCase {
 	activity["Range"] = map[string]string{"From": "2026-01-01", "To": "2026-01-31"}
 
 	cases := map[string]accessCase{
+		"admin/masterdata/components/change_origin.html":            {caller: `{{import "/admin/masterdata/components/change_origin.html"}}{{yield changeOrigin(origin="product")}}`},
 		"admin/dashboard.html":                                      {permissionField: "CanUseAI"},
 		"admin/ai/components/replica.html":                          {caller: `{{import "/admin/ai/components/replica.html"}}{{if canAccess("/api/ai/chat","POST") && canAccess("/api/page/create","POST")}}{{yield replicaDraft()}}{{end}}`},
 		"admin/ai/components/ai_models_appended.html":               {data: map[string]any{"Models": aidto.ProviderCardResp{}, "Provider": &aidto.Provider{}}},

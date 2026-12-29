@@ -1,0 +1,11 @@
+{{block changeOrigin(origin)}}
+<template x-switch="origin">
+    <span x-case="product" class="badge badge-mute" t="mdOriginProduct">商品</span>
+    <span x-case="variant" class="badge badge-mute" t="mdOriginVariant">变体</span>
+    <span x-case="variant_generate" class="badge badge-mute" t="mdOriginVarGen">变体生成</span>
+    <span x-case="pricing" class="badge badge-info" t="mdOriginPricing">调价</span>
+    <span x-case="receipt" class="badge badge-info" t="mdOriginReceipt">入库</span>
+    <span x-case="source" class="badge badge-info" t="mdOriginSource">货源</span>
+    <span x-default class="badge badge-mute">{{origin}}</span>
+</template>
+{{end}}

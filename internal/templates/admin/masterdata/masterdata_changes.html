@@ -6,6 +6,7 @@
      · 标签切换是纯前端行为，两张表都由服务端渲染好（URL 的 view 参数只决定初始选中）。 *}
 {* 只读页面：没有任何写表单 —— 记录由业务模块在写操作里追加，后台不提供「补一条」的口子。 *}
 {{extends "../layout.html"}}
+{{import "components/change_origin.html"}}
 {{import "../partials/project_filter.html"}}
 {{import "../system/components/audit_tabs.html"}}
 {{block pageStyles()}}
@@ -105,15 +106,7 @@
                             <td t:data-label="mdColOld|旧值"><span :title="r.OldValue">{{truncateWidth(r.OldValue, 24)}}</span></td>
                             <td t:data-label="mdColNew|新值"><span :title="r.NewValue">{{truncateWidth(r.NewValue, 24)}}</span></td>
                             <td t:data-label="mdColOrigin|来源">
-                                <template x-switch="r.Origin">
-                                    <span x-case="product" class="badge badge-mute" t="mdOriginProduct">商品</span>
-                                    <span x-case="variant" class="badge badge-mute" t="mdOriginVariant">变体</span>
-                                    <span x-case="variant_generate" class="badge badge-mute" t="mdOriginVarGen">变体生成</span>
-                                    <span x-case="pricing" class="badge badge-info" t="mdOriginPricing">调价</span>
-                                    <span x-case="receipt" class="badge badge-info" t="mdOriginReceipt">入库</span>
-                                    <span x-case="source" class="badge badge-info" t="mdOriginSource">货源</span>
-                                    <span x-default class="badge badge-mute">{{r.Origin}}</span>
-                                </template>
+                                {{yield changeOrigin(origin=r.Origin)}}
                             </td>
                             <td t:data-label="mdColOperator|操作人">{{r.OperatorID}}</td>
                         </tr>

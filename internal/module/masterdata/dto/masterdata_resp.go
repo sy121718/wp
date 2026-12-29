@@ -1,8 +1,18 @@
 package masterdatadto
 
-import "go_wp/pkg/pagination"
+import (
+	"time"
+
+	masterdataenums "go_wp/internal/module/masterdata/enums"
+	"go_wp/pkg/pagination"
+)
 
 type ChangeResp struct {
+	// 片段在模板中按当前语言取词和格式化时间，JSON 接口仍返回原始字段。
+	OccurredAt  time.Time                 `json:"-"`
+	ActionLabel masterdataenums.LabelPair `json:"-"`
+	FieldLabel  masterdataenums.LabelPair `json:"-"`
+
 	ID          string `json:"id"`
 	ProjectID   string `json:"projectId"`
 	EntityType  string `json:"entityType"`

@@ -131,6 +131,38 @@
       "remark": "admin/masterdata_changes.html"
     },
     {
+      "key": "mdChangesAll",
+      "value": "View all field changes",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "admin/masterdata/components/entity_timeline.html"
+    },
+    {
+      "key": "mdChangesCount",
+      "value": "Showing the latest {count} of {total} field changes",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "admin/masterdata/components/entity_timeline.html"
+    },
+    {
+      "key": "mdChangesEmpty",
+      "value": "No field changes recorded.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "admin/masterdata/components/entity_timeline.html"
+    },
+    {
+      "key": "mdChangesTitle",
+      "value": "Product changes",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "admin/masterdata/components/entity_timeline.html"
+    },
+    {
       "key": "mdCol2Changes",
       "value": "Changes",
       "scope": "admin_ui",

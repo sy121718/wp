@@ -31,6 +31,7 @@ func newMasterDataPageEngine(t *testing.T) (*web.Router, *mdFixture) {
 	handle := masterdatahttp.NewHandle(f.changes, f.projects)
 	engine.Scene("masterdata").GET("/admin/masterdata/changes",
 		handle.MasterDataChangesPage).Page("admin/masterdata/masterdata_changes.html")
+	engine.Scene("masterdata").GET("/admin/masterdata/changes/timeline", handle.EntityTimeline).Fragment()
 	if err := engine.Group("/admin/masterdata/changes").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -101,6 +102,35 @@ func TestMasterDataChangePageByEntity(t *testing.T) {
 	}
 	if strings.Contains(pageBody, masterdataenums.ErrInvalidParam) {
 		t.Fatalf("页面不应出现 enums 裸 key %q —— 应由共享失败出口 取当前语言译文", masterdataenums.ErrInvalidParam)
+	}
+}
+
+func TestEntityTimelineFragment(t *testing.T) {
+	engine, f := newMasterDataPageEngine(t)
+	if engine == nil {
+		return
+	}
+	wh := f.warehouse(t, "SH", "上海仓")
+	p := f.product(t, "样品 T 恤", "tee", wh.ID)
+	other := f.product(t, "其他商品", "other", wh.ID)
+	path := "/admin/masterdata/changes/timeline?projectId=" + f.projectID + "&entityType=product&entityId="
+	rec := httptestGet(engine, path+p.ID+"&size=5")
+	body := rec.Body.String()
+	for _, want := range []string{"work-history", "样品 T 恤", "商品名", "新增", "字段变更记录", operatorForTest} {
+		if rec.Code != http.StatusOK || !strings.Contains(body, want) {
+			t.Fatalf("时间线缺少 %q，状态 %d，内容 %s", want, rec.Code, body)
+		}
+	}
+	if strings.Contains(body, "<html") || strings.Contains(body, other.Name) || strings.Contains(body, "SKU 编码") {
+		t.Fatalf("片段不应包含整页布局、其它商品或变体记录，实际 %s", body)
+	}
+	rec = httptestGet(engine, path+p.ID+"&size=1")
+	if strings.Count(rec.Body.String(), "<li>") != 1 {
+		t.Fatalf("应仅显示一条变更，实际 %s", rec.Body.String())
+	}
+	rec = httptestGet(engine, path+"invalid")
+	if rec.Code != http.StatusBadRequest || strings.Contains(rec.Body.String(), "暂无字段变更记录") {
+		t.Fatalf("非法编号不能作为空态，实际 %d %s", rec.Code, rec.Body.String())
 	}
 }
 

@@ -201,7 +201,10 @@ func toChangeResp(e *masterdatamodel.ChangeEntity) *masterdatadto.ChangeResp {
 		return nil
 	}
 	return &masterdatadto.ChangeResp{
-		ID: e.ID, ProjectID: e.ProjectID,
+		OccurredAt:  e.CreatedAt,
+		ActionLabel: masterdataenums.ActionLabel(e.Action),
+		FieldLabel:  masterdataenums.FieldLabel(e.EntityType, e.Field),
+		ID:          e.ID, ProjectID: e.ProjectID,
 		EntityType: e.EntityType,
 		EntityID:   e.EntityID, EntityLabel: e.EntityLabel,
 		Action:   e.Action,

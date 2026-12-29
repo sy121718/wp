@@ -131,6 +131,38 @@
       "remark": "admin/masterdata_changes.html"
     },
     {
+      "key": "mdChangesAll",
+      "value": "查看全部字段变更",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "admin/masterdata/components/entity_timeline.html"
+    },
+    {
+      "key": "mdChangesCount",
+      "value": "共 {total} 条字段变更记录，显示最近 {count} 条",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "admin/masterdata/components/entity_timeline.html"
+    },
+    {
+      "key": "mdChangesEmpty",
+      "value": "暂无字段变更记录。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "admin/masterdata/components/entity_timeline.html"
+    },
+    {
+      "key": "mdChangesTitle",
+      "value": "商品变更",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ui",
+      "remark": "admin/masterdata/components/entity_timeline.html"
+    },
+    {
       "key": "mdCol2Changes",
       "value": "变更条数",
       "scope": "admin_ui",

@@ -101,6 +101,7 @@ var releaseViews = []ReleaseFieldViewForTest{
 	{Name: "admin/mail/mail_contacts.html", Data: &maildto.ContactsPageResp{}},
 	{Name: "admin/mail/mail_template_editor.html", Data: &maildto.TemplateEditorPageResp{}},
 	{Name: "admin/mail/mail_templates.html", Data: &maildto.TemplatesPageResp{}},
+	{Name: "admin/masterdata/components/entity_timeline.html", Data: &masterdatadto.EntityTimelineResp{}},
 	{Name: "admin/masterdata/masterdata_changes.html", Data: &masterdatadto.MasterDataChangesPageResp{}},
 	{Name: "admin/media/media", Data: &mediadto.MediaPageResp{}},
 	{Name: "admin/media/media_edit", Data: &mediadto.MediaEditPageResp{}},

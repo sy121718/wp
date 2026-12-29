@@ -1,0 +1,15 @@
+{* @route GET /admin/masterdata/changes/timeline *}
+{{import "change_origin.html"}}
+{{if len(.Changes) > 0}}
+<p class="hint">{{t("mdChangesCount", "共 {total} 条字段变更记录，显示最近 {count} 条", map("total", .Total, "count", len(.Changes)))}}</p>
+<ol class="work-history" t:aria-label="mdTitle|变更记录">
+    <li x-for="r in .Changes">
+        <small><time :datetime="r.CreatedAt">{{dateTimeSecond(r.OccurredAt)}}</time> {{if r.Origin}}{{yield changeOrigin(origin=r.Origin)}}{{end}}</small>
+        <strong>{{t(r.ActionLabel.Key, r.ActionLabel.Fallback)}} · {{if r.FieldLabel.Key}}{{t(r.FieldLabel.Key, r.FieldLabel.Fallback)}}{{else}}{{r.Field}}{{end}}</strong>
+        <p>{{if r.OldValue != ""}}{{r.OldValue}}{{else}}—{{end}} → {{if r.NewValue != ""}}{{r.NewValue}}{{else}}—{{end}}</p>
+        <p x-if='r.OperatorID != ""' class="text-mute text-sm">{{t("mdColOperator", "操作人")}} {{r.OperatorID}}</p>
+    </li>
+</ol>
+{{else}}
+<p class="hint" t="mdChangesEmpty">暂无字段变更记录。</p>
+{{end}}
