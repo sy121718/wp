@@ -55,7 +55,7 @@
         url: '/static/js/ui/list-export.js', selector: '[data-list-export]', events: ['click'],
         onLoaded(target) { if (target instanceof HTMLButtonElement) target.click(); }
     });
-    WBUI.lazy({ url: '/static/js/ui/list-view.js', selector: '.list-card, .filter-card, table.data-table:not([data-table-labels-only] *), td.col-actions > details, [data-list-view-toggle], [data-list-refresh]' });
+    WBUI.lazy({ url: '/static/js/ui/list-view.js', selector: '.list-card, .filter-card, form.filter-fields, form[data-auto-filter], form.page-context:has(+ form.page-context), table.data-table:not([data-table-labels-only] *), td.col-actions > details, [data-list-view-toggle], [data-list-refresh]' });
     WBUI.lazy({ url: '/static/js/ui/tree-table.js', selector: '[data-tree-table]' });
     WBUI.lazy({ url: '/static/js/ui/token_search.js', selector: '[data-wb-token-search], [data-wb-ghost-complete]' });
     WBUI.lazy({ url: '/static/js/ui/sse_zone.js', selector: '[data-sse-zone]' });

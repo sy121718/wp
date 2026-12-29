@@ -1820,7 +1820,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 .filter-card { padding: 0; }
 .filter-card .filter-bar { border: 0; }
 
-/* 手机筛选面板：首屏保留可直接点击的条件，点列表标题行的「筛选」打开完整表单。
+/* 手机筛选面板：首屏仅一行快捷选择，右端「筛选」打开完整表单。
    抽屉只装原筛选条（DOM 移动，不克隆），表单值与提交地址不变。 */
 button.list-filter-toggle { display: none; }
 .mobile-filter-scrim {
@@ -1861,46 +1861,57 @@ button.list-filter-toggle { display: none; }
 body.mobile-filter-open { overflow: hidden; }
 
 @media (max-width: 720px) {
-    /* 常驻范围选择和报表搜索共用两列，单个字段可占满余宽。 */
-    :is(.filter-card:not([data-mobile-filter-ready]) .filter-fields[data-filter-scope],
-        .card-body > form.filter-fields:has(input[type="search"])) {
-        align-items: end; gap: var(--ui-sp-sm);
+    .mobile-filter-toolbar ~ [data-mobile-filter-ready] { display: none; }
+    .mobile-filter-toolbar {
+        display: flex; align-items: center; width: 100%; min-width: 0; padding: 2px 4px;
+        background: var(--sky-c-surface); border-radius: var(--ui-r-md);
     }
-    :is(.filter-card:not([data-mobile-filter-ready]) .filter-fields[data-filter-scope],
-        .card-body > form.filter-fields:has(input[type="search"])) > .filter-field {
-        flex: 1 1 45%; flex-direction: column; align-items: stretch; gap: var(--ui-sp-xs);
+    .mobile-filter-shortcuts { display: flex; align-items: center; flex: 1; min-width: 0; }
+    .mobile-filter-shortcuts > label {
+        display: flex; align-items: center; flex: 1; min-width: 0; padding-inline-start: 8px;
+        font-size: 12px; white-space: nowrap; color: var(--sky-c-text-mute);
     }
-    :is(.filter-card:not([data-mobile-filter-ready]) .filter-fields[data-filter-scope],
-        .card-body > form.filter-fields:has(input[type="search"])) .filter-field
-        :is(.form-select:not(.wbs-native), .form-input, .wbs, .wbs-trigger) {
-        width: 100%; min-width: 0; max-width: 100%; min-height: 40px; text-overflow: ellipsis;
+    .mobile-filter-shortcuts > label > select { padding-inline-start: 5px; }
+    .mobile-filter-shortcuts select,
+    .mobile-filter-shortcuts .wbms-trigger {
+        flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 10px;
+        border: none; border-radius: var(--ui-r-sm); background: transparent;
+        font: inherit; font-size: 14px; color: var(--sky-c-text); text-overflow: ellipsis;
     }
-
-    .filter-card:not([data-mobile-filter-ready]) > .filter-bar:has(> .filter-fields[data-filter-scope] > a.btn:only-of-type:not([data-filter-reset])) {
-        padding-block: var(--ui-sp-sm) 0;
+    .mobile-filter-shortcuts select {
+        appearance: none; padding-inline-end: 28px; cursor: pointer;
+        background: var(--ui-icon-chevron-line) right 6px center / 16px no-repeat;
     }
-    .filter-card .filter-fields[data-filter-scope]:has(> a.btn:only-of-type:not([data-filter-reset])) { row-gap: 0; }
-    .filter-card .filter-fields[data-filter-scope] > a.btn:only-of-type:not([data-filter-reset]) {
-        margin-inline-start: auto; padding-inline: var(--ui-sp-xs); min-height: 40px;
-        border: 0; background: transparent; color: var(--sky-c-primary);
-        font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px;
+    .mobile-filter-shortcuts select:focus-visible { outline: 2px solid var(--sky-c-primary); outline-offset: -2px; }
+    .mobile-filter-shortcuts > .filter-bar,
+    .mobile-filter-shortcuts form:has(> .mobile-filter-inline) { display: contents; }
+    .mobile-filter-shortcuts .filter-bar > :not(form:has(> .mobile-filter-inline)),
+    .mobile-filter-shortcuts form > :not(.mobile-filter-inline),
+    .mobile-filter-shortcuts .mobile-filter-inline > label { display: none; }
+    .mobile-filter-shortcuts .mobile-filter-inline { flex: 1 1 0; }
+    .mobile-filter-shortcuts .mobile-filter-inline :is(.wbms, .wb-search, .form-input) { width: 100%; }
+    .mobile-filter-shortcuts .mobile-filter-inline .wbms-trigger { min-height: 44px; }
+    .mobile-filter-shortcuts .mobile-filter-inline > a.btn { display: none; }
+    .mobile-filter-shortcuts:empty { display: none; }
+    .mobile-filter-shortcuts:empty + button.list-filter-toggle { width: 100%; }
+    .mobile-filter-shortcuts:empty + button.list-filter-toggle::before { display: none; }
+    form[data-auto-filter] > .date-filter[data-wb-daterange]:not(:has(~ :not(input[type="hidden"]))),
+    .mobile-filter-shortcuts .date-filter[data-wb-daterange] { flex-wrap: nowrap; }
+    form[data-auto-filter] > .date-filter[data-wb-daterange] .wbd-trigger { flex-shrink: 1; }
+    form[data-auto-filter]:has(> .date-filter[data-wb-daterange]) { min-width: 0; max-width: 100%; }
+    button.list-filter-toggle {
+        display: inline-flex; flex: none; min-height: 44px; padding-inline: 12px; gap: 6px; font-size: 14px;
     }
-
-    /* 只折叠已挂载面板的表单。原节点移入面板时自动恢复完整布局。 */
-    .filter-card[data-mobile-filter-ready]:not(:has(> .filter-bar > .filter-summary, > .filter-bar > .filter-row > a)),
-    .filter-card[data-mobile-filter-ready] > .filter-bar > :not(.filter-summary, .filter-row),
-    .filter-card[data-mobile-filter-ready] .filter-summary-label { display: none; }
-    .filter-card[data-mobile-filter-ready] > .filter-bar { padding: var(--ui-sp-sm); }
-    .filter-card[data-mobile-filter-ready] .filter-bar > :is(.filter-row, .filter-summary) {
-        flex-wrap: nowrap; overflow-x: auto; padding: 2px; border: 0; overscroll-behavior-x: contain;
+    button.list-filter-toggle::before {
+        content: ""; width: 1px; height: 16px; margin-inline: -12px 6px; background: var(--sky-c-border);
     }
-    .filter-card[data-mobile-filter-ready] :is(.filter-row, .filter-summary) > * {
-        flex: none; white-space: nowrap;
+    button.list-filter-toggle::after {
+        content: ""; width: 15px; height: 12px;
+        background: linear-gradient(currentColor 0 0) top / 100% 2px no-repeat,
+                    linear-gradient(currentColor 0 0) center / 70% 2px no-repeat,
+                    linear-gradient(currentColor 0 0) bottom / 35% 2px no-repeat;
     }
-    .filter-card[data-mobile-filter-ready] .filter-chip > span { overflow: hidden; text-overflow: ellipsis; }
-    .filter-card[data-mobile-filter-ready] .filter-chip-remove { width: 32px; height: 32px; }
-    .filter-card[data-mobile-filter-ready] .filter-row a { min-height: 36px; }
-    button.list-filter-toggle { display: inline-flex; min-height: 40px; }
+    .mobile-filter-body > form + form { margin-top: var(--ui-sp-lg); }
 }
 
 /* ── 13.1 列表 / 卡片视图 ─────────────────────────────────────────────

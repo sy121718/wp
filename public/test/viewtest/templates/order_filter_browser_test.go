@@ -61,7 +61,9 @@ func TestPendingOrderFiltersBrowser(t *testing.T) {
         Math.abs(document.querySelector('.mobile-filter-drawer').getBoundingClientRect().bottom - innerHeight) < 1 &&
         [...document.querySelectorAll('.wb-seg-item')].every(el => el.getBoundingClientRect().right<=innerWidth+1)`)
 	click(".mobile-filter-body input[name=status][value=shipped] + span")
-	const collapsed = `document.querySelector('.filter-card .filter-chip-remove')?.offsetWidth > 0 &&
+	const collapsed = `document.querySelector('.filter-card .filter-chip-remove')?.offsetWidth === 0 &&
+        document.querySelector('.mobile-filter-shortcuts select')?.value === 'shipped' &&
+        document.querySelector('.filter-card').offsetHeight <= 54 &&
         document.querySelector('.filter-card form[data-auto-filter]')?.offsetHeight === 0`
 	wait(`location.search==='?project=p1&status=shipped' && ` + collapsed)
 	click("[data-mobile-filter-toggle]")
@@ -73,7 +75,7 @@ func TestPendingOrderFiltersBrowser(t *testing.T) {
 	click("[data-mobile-filter-toggle]")
 	click("[data-mobile-filter-close]")
 	wait(focusRestored)
-	click(".filter-card .filter-chip-remove")
+	must(s.Do(chromedp.Focus(chromedp.CSS(".mobile-filter-shortcuts select")), chromedp.KeyEvent(kb.Home)))
 	wait(`location.search==='?project=p1' && document.querySelector('.filter-card input[name=status][value=""]:checked') && !document.querySelector('.filter-chip')`)
 	assertNoRuntimeIssues(t, s)
 }

@@ -365,3 +365,64 @@ test('嵌套列表在移动抽屉搜索后保留入口、条件摘要及工程�
         server.close();
     }
 });
+
+test('手机报表、独立范围与商品多选各占一行，展开和切回桌面保留原表单', async () => {
+    const controls = ['primitives', 'select'].map(name =>
+        fs.readFileSync(path.join(repoRoot, 'pkg/view/ui/assets/js/ui', name + '.js'), 'utf8')).join('\n');
+    const select = (name, label) => `<div class="filter-field"><label for="${name}">${label}</label>
+        <select name="${name}" id="${name}"><option value="a">访问统计测试工程 (default)</option><option value="b">另一选项</option></select></div>`;
+    const multi = name => `<div class="filter-field"><label for="${name}">${name}</label>
+        <div class="wbms wbms--filter" data-ui-multiselect data-placeholder="${name}">
+            <button type="button" class="wbms-trigger" id="${name}"><span data-wbms-chips class="wbms-chips"></span><span class="wbs-caret"></span></button>
+            <div class="wbms-panel" data-wbms-panel hidden><div class="wbms-list">
+                <label class="wbms-option" data-wbms-option><input type="checkbox" name="${name}" value="1"><span class="wbms-option-label">启用</span></label>
+            </div></div>
+        </div></div>`;
+    const browser = await puppeteer.launch({ executablePath: chromePath, headless: true, args: ['--no-sandbox'] });
+    try {
+        const page = await browser.newPage();
+        const errors = [];
+        page.on('pageerror', err => errors.push(err.message));
+        await page.setViewport({ width: 320, height: 760 });
+        await page.setContent(`<!doctype html><style>${themeCss}\n${uiCss}</style><div class="stack" style="margin:10px">
+            <section class="card filter-card"><div class="filter-bar"><form class="filter-fields" data-auto-filter>
+                ${select('project', 'Project')}${select('siteId', 'Site')}<a class="btn" href="/overview">Go to traffic overview</a>
+            </form></div></section>
+            <section class="card card-body"><form class="filter-fields"><div class="filter-field"><label>路径</label>
+                <input type="search" name="path" class="form-input"></div><button type="submit">查看</button></form></section>
+            <div class="action-row"><form class="page-context">${select('projectId', '工程')}</form>
+                <form class="page-context">${select('site', '站点')}</form></div>
+            <section class="card filter-card" id="goods"><div class="filter-bar"><form class="filter-fields" id="products">
+                ${multi('status')}${multi('category')}${multi('brand')}
+            </form></div></section>
+        </div><script>${listJs}\n${controls}</script>`);
+        await page.waitForSelector('#goods [data-mobile-filter-toggle]');
+        assert.deepEqual(await page.$$eval('.mobile-filter-toolbar', rows => rows.map(row =>
+            row.offsetHeight <= 52 && row.scrollWidth <= row.clientWidth && row.getBoundingClientRect().right <= innerWidth)), [true,true,true,true]);
+        assert.deepEqual(await page.$$eval('.mobile-filter-shortcuts select', els =>
+            els.map(el => [el.getAttribute('aria-label'),el.name])), [['Project',''],['Site',''],['工程',''],['站点','']]);
+        assert.ok(await page.$eval('[name=path]', el => el.offsetWidth > 0));
+        assert.deepEqual(await page.$$eval('.wbms-trigger', els => els.map(el => el.offsetWidth > 0)), [true,true,false]);
+        const checkPopup = async selector => {
+            await page.click(selector);
+            await page.waitForFunction(() => {
+                const pop = document.querySelector('.wbms-panel:popover-open');
+                if (!pop) return false;
+                const r = pop.getBoundingClientRect();
+                return pop.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+            }, {timeout: 3000});
+            await page.click('.wbms-panel:popover-open .wbms-option');
+            await page.keyboard.press('Escape');
+        };
+        await checkPopup('#status');
+        await page.click('#goods [data-mobile-filter-toggle]');
+        await checkPopup('.mobile-filter-body #brand');
+        await page.setViewport({ width: 1100, height: 760 });
+        await page.waitForFunction(() => !document.querySelector('.mobile-filter-toolbar'), {timeout: 3000});
+        assert.deepEqual(await page.$eval('#goods #products', form => [...new FormData(form)]), [['status','1'],['brand','1']]);
+        assert.equal(await page.$$eval('.action-row > form', forms => forms.length), 2);
+        assert.deepEqual(errors, []);
+    } finally {
+        await browser.close();
+    }
+});

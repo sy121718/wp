@@ -1079,19 +1079,93 @@
         });
     }
 
-    /* ── 手机筛选抽屉 ────────────────────────────────────────────────────
-       手机上保留快捷链接和已选条件，由列表标题行的「筛选」按钮打开完整面板。
-       DOM 只移动、不克隆 —— 表单里的输入值、控件增强与提交地址全部原样保留；
-       桌面宽度下抽屉关闭、筛选条回到原位。 */
-    function setupMobileFilter(filterCard: HTMLElement) {
-        if (filterCard.hasAttribute('data-mobile-filter-ready')) { return; }
-        var card = filterCard.nextElementSibling as HTMLElement | null;
-        if (!card || !card.classList.contains('list-card')) { return; }
-        var actions = card.querySelector('.list-card-actions') as HTMLElement | null;
-        if (!actions) { return; }
-        filterCard.setAttribute('data-mobile-filter-ready', '1');
-        var label = labels.filter;
+    /* 手机快捷行只代理选择。原表单保留字段、联动与提交行为，展开时才移入面板。 */
+    const mobileSources = '.filter-card, form.filter-fields, form[data-auto-filter], form.page-context:has(+ form.page-context)';
 
+    function renderShortcuts(row: HTMLElement, sources: HTMLElement[]) {
+        row.replaceChildren();
+        const pairedScope = sources.some(source => source.querySelector('select:is([name="project"],[name="projectId"])')) &&
+            sources.some(source => source.querySelector('select:is([name="site"],[name="siteId"])'));
+        function shortcut(label: string, scope = false) {
+            const select = document.createElement('select');
+            select.className = 'form-select';
+            select.setAttribute('aria-label', label);
+            select.setAttribute('data-wb-native', '');
+            if (pairedScope && scope) {
+                const prefix = document.createElement('label');
+                prefix.textContent = label;
+                prefix.appendChild(select);
+                row.appendChild(prefix);
+            } else row.appendChild(select);
+            return select;
+        }
+        for (const source of sources) {
+            const groups = new Set<string>();
+            for (const field of source.querySelectorAll<HTMLSelectElement | HTMLInputElement>(
+                'select[name]:not([multiple]), .wb-seg input[type="radio"][name]:checked'
+            )) {
+                if (row.childElementCount >= 2) return;
+                const form = field.form;
+                if (!form || form.method !== 'get' || field.matches(':disabled') ||
+                    field.closest('[hidden], [data-ui-multiselect], [data-wb-daterange], [data-customer-pick]')) continue;
+                const label = filterFieldLabel(form, field, field.name);
+                if (field instanceof HTMLSelectElement) {
+                    if (!field.options.length || field.hasAttribute('data-options-from')) continue;
+                    const quick = shortcut(label, field.matches('[name="project"],[name="projectId"],[name="site"],[name="siteId"]'));
+                    for (const option of field.options) {
+                        const item = new Option(option.label, option.value);
+                        item.disabled = option.matches(':disabled');
+                        item.hidden = option.hidden;
+                        quick.add(item);
+                    }
+                    quick.selectedIndex = field.selectedIndex;
+                    quick.addEventListener('change', () => {
+                        field.selectedIndex = quick.selectedIndex;
+                        field.dispatchEvent(new Event('change', { bubbles: true }));
+                        if (!form.hasAttribute('data-auto-filter') && !field.hasAttribute('data-auto-submit')) submitFilterForm(form);
+                    });
+                } else {
+                    if (groups.has(field.name)) continue;
+                    groups.add(field.name);
+                    const quick = shortcut(label);
+                    const radios = Array.from(form.querySelectorAll<HTMLInputElement>('input[type="radio"]'))
+                        .filter(radio => radio.name === field.name);
+                    for (const radio of radios) {
+                        const item = new Option(radio.labels?.[0]?.textContent?.trim() || radio.value, radio.value);
+                        item.disabled = radio.matches(':disabled');
+                        quick.add(item);
+                    }
+                    quick.value = field.value;
+                    quick.addEventListener('change', () => radios[quick.selectedIndex]?.click());
+                }
+            }
+            const links = Array.from(source.querySelectorAll<HTMLAnchorElement>(':scope > .filter-row > a[href]'));
+            if (links.length && row.childElementCount < 2) {
+                const quick = shortcut(source.querySelector('.filter-row > .text-mute')?.textContent?.trim() || labels.filter);
+                for (const link of links) quick.add(new Option(link.textContent?.trim(), link.href, false, link.getAttribute('aria-current') === 'page'));
+                quick.addEventListener('change', () => links[quick.selectedIndex]?.click());
+            }
+        }
+    }
+
+    function setupMobileFilter(host: HTMLElement) {
+        if (!mobileQuery.matches || host.closest('.mobile-filter-body, [data-mobile-filter-ready]') || host.querySelector(':scope > .mobile-filter-toolbar') ||
+            host.matches('form') && host.closest('.filter-card')) return;
+        const source = host instanceof HTMLFormElement ? host : host.querySelector<HTMLElement>('.filter-bar');
+        if (!source || source.hidden || host.hidden || !source.querySelector('select, input:not([type="hidden"]), button, a')) return;
+        // 单独日期表单只有一个区间与重置，保留在原容器内，随宿主显隐。
+        if (source.matches('form:has(> [data-wb-daterange]):not(:has(> :not([data-wb-daterange], input[type="hidden"])))')) return;
+        const sources = [source];
+        const next = host.nextElementSibling;
+        if (host instanceof HTMLFormElement && next instanceof HTMLFormElement &&
+            next.matches('form.filter-fields, form.page-context, form[data-auto-filter]') && !next.hidden && host.action === next.action &&
+            host.querySelector('select:is([name="project"],[name="projectId"])') &&
+            next.querySelector('select:is([name="site"],[name="siteId"])')) sources.push(next);
+        const toolbar = document.createElement('div');
+        toolbar.className = 'mobile-filter-toolbar';
+        const row = document.createElement('div');
+        row.className = 'mobile-filter-shortcuts';
+        const label = labels.filter;
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn btn-sm btn-ghost list-filter-toggle';
@@ -1099,7 +1173,33 @@
         btn.setAttribute('aria-haspopup', 'dialog');
         btn.setAttribute('aria-expanded', 'false');
         btn.textContent = label;
-        actions.insertBefore(btn, actions.firstChild);
+        toolbar.append(row, btn);
+        // 多选、搜索与日期直接用原控件，表单随控件一起保留，不丢失关联和事件。
+        const inline = Array.from(source.querySelectorAll<HTMLElement>(
+            ':scope > form.filter-fields > .filter-field:has(> [data-ui-multiselect])'
+        )).slice(0, 2);
+        if (!inline.length) {
+            renderShortcuts(row, sources);
+            if (!row.childElementCount) {
+                const form = source instanceof HTMLFormElement ? source : source.querySelector('form.filter-fields');
+                const field = form?.querySelector<HTMLElement>(
+                    ':scope > .filter-field:has(> [data-wb-search], > input[type="search"], > input[type="text"]), :scope > [data-wb-daterange]'
+                );
+                if (field) inline.push(field);
+            }
+        }
+        const sync = () => {
+            if (!inline.length) renderShortcuts(row, sources);
+        };
+        source.before(toolbar);
+        if (inline.length) {
+            for (const el of inline) el.classList.add('mobile-filter-inline');
+            row.append(source);
+        }
+        for (const el of sources) {
+            el.setAttribute('data-mobile-filter-ready', '');
+            el.addEventListener('change', sync);
+        }
 
         var scrim = document.createElement('div');
         scrim.className = 'mobile-filter-scrim';
@@ -1128,10 +1228,9 @@
         document.body.appendChild(scrim);
         document.body.appendChild(drawer);
 
-        var bar = filterCard.querySelector('.filter-bar') as HTMLElement | null;
         function open() {
-            if (!bar || !mobileQuery.matches) { return; }
-            body.appendChild(bar);
+            if (!drawer.hidden || !mobileQuery.matches) return;
+            body.append(...sources);
             scrim.hidden = false;
             drawer.hidden = false;
             document.body.classList.add('mobile-filter-open');
@@ -1140,8 +1239,10 @@
             close.focus({ preventScroll: true });
         }
         function closeDrawer() {
-            if (!bar || drawer.hidden) { return; }
-            filterCard.appendChild(bar);
+            if (drawer.hidden) return;
+            if (inline.length) row.append(...sources);
+            else toolbar.after(...sources);
+            sync();
             scrim.hidden = true;
             drawer.hidden = true;
             document.body.classList.remove('mobile-filter-open');
@@ -1151,25 +1252,26 @@
         var onKeydown = function (e: KeyboardEvent) {
             if (!e.defaultPrevented && e.key === 'Escape' && !drawer.hidden && !document.body.classList.contains('drawer-open')) { closeDrawer(); }
         };
-        var onMediaChange = function () {
-            if (!mobileQuery.matches) { closeDrawer(); }
-        };
         btn.addEventListener('click', open);
         close.addEventListener('click', closeDrawer);
         scrim.addEventListener('click', closeDrawer);
         document.addEventListener('keydown', onKeydown);
-        mobileQuery.addEventListener('change', onMediaChange);
         mobileFilterCleanups.push({
-            card: filterCard, button: btn,
-            cleanup: function () {
-                if (bar && body.contains(bar)) filterCard.appendChild(bar);
-                filterCard.removeAttribute('data-mobile-filter-ready');
-                btn.remove();
+            toolbar, sources,
+            cleanup() {
+                closeDrawer();
+                for (const el of sources) {
+                    el.removeAttribute('data-mobile-filter-ready');
+                    el.removeEventListener('change', sync);
+                }
+                if (inline.length) {
+                    for (const el of inline) el.classList.remove('mobile-filter-inline');
+                    toolbar.after(source);
+                }
+                toolbar.remove();
                 document.removeEventListener('keydown', onKeydown);
-                mobileQuery.removeEventListener('change', onMediaChange);
                 scrim.remove();
                 drawer.remove();
-                if (!drawer.hidden) document.body.classList.remove('mobile-filter-open');
             }
         });
     }
@@ -1345,7 +1447,7 @@
         }
     }
 
-    var mobileFilterCleanups: Array<{ card: HTMLElement; button: HTMLButtonElement; cleanup: () => void }> = [];
+    var mobileFilterCleanups: Array<{ toolbar: HTMLElement; sources: HTMLElement[]; cleanup: () => void }> = [];
 
     function pruneDetachedStates() {
         for (var i = states.length - 1; i >= 0; i--) {
@@ -1359,12 +1461,7 @@
         }
         for (var j = mobileFilterCleanups.length - 1; j >= 0; j--) {
             var item = mobileFilterCleanups[j];
-            // 防抖搜索保留筛选卡，换掉了带入口的列表卡。复用原抽屉及其中的表单。
-            if (item.card.isConnected && !item.button.isConnected) {
-                const actions = item.card.nextElementSibling?.querySelector(':scope.list-card .list-card-actions');
-                actions?.prepend(item.button);
-            }
-            if (!item.card.isConnected || !item.button.isConnected) {
+            if (!mobileQuery.matches || !item.toolbar.isConnected || item.sources.some(el => !el.isConnected)) {
                 item.cleanup();
                 mobileFilterCleanups.splice(j, 1);
             }
@@ -1535,18 +1632,20 @@
     }
 
     const ui = window.WBUI as WBUIRuntime;
+    if (typeof mobileQuery.addEventListener === 'function') {
+        mobileQuery.addEventListener('change', () => {
+            pruneDetachedStates();
+            if (mobileQuery.matches) ui.eachInScope(document, mobileSources, setupMobileFilter);
+        });
+    }
     ui.register(scope => {
         if (scope instanceof Element) {
-            const selector = '.list-card, .filter-card, .filter-card form[data-auto-filter], .mobile-filter-body form[data-auto-filter], table.data-table:not([data-table-labels-only] *)';
+            const selector = mobileSources + ', .list-card, table.data-table:not([data-table-labels-only] *)';
             if (!scope.matches(selector) && !scope.querySelector(selector)) return;
         }
         pruneDetachedStates();
-        ui.eachInScope(scope, '.list-card', card => {
-            initCard(card);
-            const filter = card.previousElementSibling;
-            if (filter instanceof HTMLElement && filter.matches('.filter-card')) setupMobileFilter(filter);
-        });
-        ui.eachInScope(scope, '.filter-card', setupMobileFilter);
+        ui.eachInScope(scope, '.list-card', initCard);
+        if (mobileQuery.matches) ui.eachInScope(scope, mobileSources, setupMobileFilter);
         ui.eachInScope<HTMLFormElement>(scope, '.filter-card form[data-auto-filter], .mobile-filter-body form[data-auto-filter]', form => {
             renderFilterSummary(form);
             if (!form.hasAttribute('data-filter-summary-bound')) {
