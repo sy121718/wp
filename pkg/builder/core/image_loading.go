@@ -1,5 +1,18 @@
 package core
 
+// ClaimCarouselImage 由实际渲染首屏图片的轮播调用，和普通大图共用本页的提名。
+// 独立渲染没有页面级状态时保留轮播首图优先。
+func (ctx *RenderContext) ClaimCarouselImage() bool {
+	if ctx == nil || ctx.HeroImageClaimed == nil {
+		return true
+	}
+	if *ctx.HeroImageClaimed {
+		return false
+	}
+	*ctx.HeroImageClaimed = true
+	return true
+}
+
 type ImageLoadingAware interface {
 	ApplyImageLoading(d ImageDefaults) bool
 }

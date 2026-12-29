@@ -57,7 +57,7 @@ type View struct {
 // 空内容有两条路径，分工不同：
 //   - 作者没配 items：validateExtra 报 ErrIncompleteNode，预览出占位、发布被挡住；
 //   - 运行期过滤后没有可渲染项（例如图片地址失效）：Visible 为假，整块不输出。
-func BuildView(nodeID string, p *Props, siteLink func(string) string) View {
+func BuildView(nodeID string, p *Props, ctx *core.RenderContext) View {
 	v := View{Visible: true, InstanceID: nodeID, ShowArrows: p.ShowArrows, DragLabel: strings.TrimSpace(p.Label)}
 	for i := range p.Items {
 		it := p.Items[i]
@@ -71,17 +71,16 @@ func BuildView(nodeID string, p *Props, siteLink func(string) string) View {
 			URL:     it.URL,
 			Alt:     it.Alt,
 			Caption: it.Caption,
-			// 第一张是首屏唯一可见的图，也是 LCP 候选；其余惰性加载。
 			Loading: "lazy",
 		}
-		if len(v.Items) == 0 {
+		if len(v.Items) == 0 && ctx.ClaimCarouselImage() {
 			iv.Loading = "eager"
 			iv.FetchHigh = true
 		}
 		iv.HasCaption = strings.TrimSpace(it.Caption) != ""
 		if it.Link != "" && core.IsSafeURL(it.Link) {
 			iv.IsLink = true
-			iv.Href = core.SiteLinkOrSame(siteLink, it.Link)
+			iv.Href = ctx.ResolveSiteLink(it.Link)
 		}
 		// 作者没填 alt 时给图注兜底，保证每张图都有可读名称（a11y 硬要求）。
 		if strings.TrimSpace(iv.Alt) == "" {
@@ -125,7 +124,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 
 	classes := []string{core.NodeClass(node.ID)}
 
-	view := BuildView(ctx.DOMID(node.ID), &p, ctx.ResolveSiteLink)
+	view := BuildView(ctx.DOMID(node.ID), &p, ctx)
 
 	// 先算几何再声明特征：AdvancedClasses 之前落样式，保证「基底先、作者设置后」。
 	var compileBase func(string, *Props, *core.CSSBuckets)

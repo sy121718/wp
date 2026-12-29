@@ -252,24 +252,19 @@ func (v *View) ApplyImageLoading(d core.ImageDefaults) bool {
 	for i := range v.Items {
 		it := &v.Items[i]
 		loading := it.Loading
-		if loading == "" && v.FirstEager && i == 0 {
-
-			loading = "off"
-		}
 		if loading == "" {
 			loading = v.Loading
+		}
+		if loading == "" && v.FirstEager && i == 0 {
+			loading = "off"
 		}
 		attrs := core.ResolveImageLoading(loading, d)
 		it.IsEager, it.Skeleton = attrs.IsEager, attrs.Skeleton
 		it.Class = core.ImageSkeletonClass("", attrs.Skeleton)
 		fp := core.ResolveFetchPriority(it.FetchPriority)
 		if it.FetchPriority == "" && v.IsCarousel {
-
-			if i == 0 {
-				fp = core.ImageFetchPriority{High: true}
-			} else {
-				fp = core.ImageFetchPriority{Low: true}
-			}
+			fp.High = i == 0 && v.FirstEager
+			fp.Low = i > 0
 		}
 		it.FetchHigh, it.FetchLow = fp.High, fp.Low
 		if attrs.Skeleton {
@@ -327,10 +322,14 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	}
 	classes = core.AdvancedClasses(node, &p, ctx, compileBase)
 
-	if view.Visible {
-		if aware, ok := any(&view).(core.ImageLoadingAware); ok && aware.ApplyImageLoading(ctx.ImageDefaults) {
-			core.AddImageSkeletonCSS(ctx.CSS)
-		}
+	// 单图或画廊显式配置优先。关闭首图优先时也不自动添加 high。
+	if view.FirstEager {
+		view.FirstEager = len(view.Items) > 0 && view.Items[0].URL != "" &&
+			view.Items[0].Loading == "" && view.Items[0].FetchPriority == "" &&
+			view.Loading == "" && ctx.ClaimCarouselImage()
+	}
+	if view.Visible && view.ApplyImageLoading(ctx.ImageDefaults) {
+		core.AddImageSkeletonCSS(ctx.CSS)
 	}
 
 	return &core.NodeView{

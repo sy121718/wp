@@ -89,9 +89,9 @@ func dotLabel(tpl string, i int) string {
 	return strings.Replace(tpl, "%s", strconv.Itoa(i+1), 1)
 }
 
-// BuildView 把 props 归一成展示事实。siteLink 用于站内链接的语言前缀，
+// BuildView 把 props 归一成展示事实。由渲染上下文处理站内链接的语言前缀，
 // 与 core.infobox 同一口径（外链原样保留）。
-func BuildView(instanceID string, p *Props, siteLink func(string) string) View {
+func BuildView(instanceID string, p *Props, ctx *core.RenderContext) View {
 	v := View{
 		InstanceID: instanceID,
 		Loop:       p.Loop,
@@ -146,7 +146,7 @@ func BuildView(instanceID string, p *Props, siteLink func(string) string) View {
 		}
 
 		if link := strings.TrimSpace(it.Link); link != "" {
-			c.Href = core.SiteLinkOrSame(siteLink, link)
+			c.Href = ctx.ResolveSiteLink(link)
 			c.Blank = it.LinkTarget == "_blank"
 			if strings.TrimSpace(it.ButtonText) != "" {
 				c.ButtonIsLink = true
@@ -155,9 +155,9 @@ func BuildView(instanceID string, p *Props, siteLink func(string) string) View {
 			}
 		}
 
-		// 第一张卡是首屏唯一可见的图，也是 LCP 候选：其余惰性加载。
+		// 仅图标模式输出 img，数字、纯文字和 CSS 背景不占用提名。
 		c.Loading = "lazy"
-		if i == 0 {
+		if i == 0 && c.IsIcon && ctx.ClaimCarouselImage() {
 			c.Loading = "eager"
 			c.FetchHigh = true
 		}
@@ -247,7 +247,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		cls = strings.TrimSpace(cls + " " + core.SectionClass)
 	}
 
-	view := BuildView(ctx.DOMID(node.ID), &p, ctx.ResolveSiteLink)
+	view := BuildView(ctx.DOMID(node.ID), &p, ctx)
 	core.DeclareViewFeatures(&view, ctx)
 
 	return &core.NodeView{

@@ -119,6 +119,9 @@ type SlideView struct {
 	URL       string
 	MobileURL string
 
+	Width, Height             int
+	MobileWidth, MobileHeight int
+
 	Alt string
 
 	Title string
@@ -168,9 +171,6 @@ type View struct {
 	// 用第一张图的隐藏副本把视口高度定下来（未设宽高比时也能撑住）。
 	NeedsSizer bool
 
-	SizerURL       string
-	SizerMobileURL string
-
 	Step int
 
 	Total int
@@ -193,7 +193,17 @@ type View struct {
 	NextIcon string
 }
 
-func BuildView(instanceID string, p *Props) View {
+// 只采用同一条记录中的原图宽高，裁剪后的衍生图比例不能代表原图。
+func originalSize(variants []core.AssetVariant) (int, int) {
+	for _, item := range variants {
+		if item.OriginalWidth > 0 && item.OriginalHeight > 0 {
+			return item.OriginalWidth, item.OriginalHeight
+		}
+	}
+	return 0, 0
+}
+
+func BuildView(instanceID string, p *Props, ctx *core.RenderContext) View {
 	captionMode := p.CaptionMode
 	if captionMode == "" {
 		captionMode = CaptionOverlay
@@ -243,10 +253,18 @@ func BuildView(instanceID string, p *Props) View {
 			Blank:      it.LinkTarget == "_blank",
 			Loading:    "lazy",
 		}
-		// 第一张是轮播首屏唯一可见的图，也是 LCP 候选：其余惰性加载。
-		if i == 0 {
+		if i == 0 && strings.TrimSpace(it.URL) != "" && ctx.ClaimCarouselImage() {
 			sv.Loading = "eager"
 			sv.FetchHigh = true
+			// 只为页面提名的原比例首图预留空间，隐藏占位复用同一组尺寸。
+			if ctx != nil && ctx.HeroImageClaimed != nil && ctx.AssetProbe != nil && presetRatios[p.AspectRatio] == "" {
+				sv.Width, sv.Height = originalSize(ctx.AssetProbe(sv.URL))
+				if sv.MobileURL == sv.URL {
+					sv.MobileWidth, sv.MobileHeight = sv.Width, sv.Height
+				} else if sv.MobileURL != "" {
+					sv.MobileWidth, sv.MobileHeight = originalSize(ctx.AssetProbe(sv.MobileURL))
+				}
+			}
 		}
 		sv.HasCaption = captionMode != CaptionNone && (sv.Title != "" || sv.Subtitle != "" || sv.HasButton)
 		v.Slides = append(v.Slides, sv)
@@ -254,11 +272,7 @@ func BuildView(instanceID string, p *Props) View {
 
 	// 叠层模式下屏是绝对定位的，视口高度靠第一张图的隐藏副本撑住；
 	// slide 模式轨道参与普通流，不需要占位。
-	if !v.IsSlide && len(v.Slides) > 0 {
-		v.NeedsSizer = true
-		v.SizerURL = v.Slides[0].URL
-		v.SizerMobileURL = v.Slides[0].MobileURL
-	}
+	v.NeedsSizer = !v.IsSlide && len(v.Slides) > 0
 
 	if p.ShowDots && len(v.Slides) > 0 {
 		// 圆点按桌面档（三端断点的解析上限）预生成：构建期不知道浏览器的当前断点，
@@ -324,7 +338,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, err
 	}
 	nv, err := core.AtomViewOf(patched, topLevel, ctx, Type, "imagecarousel", CompileCSS,
-		func(p *Props) View { return BuildView(ctx.DOMID(node.ID), p) })
+		func(p *Props) View { return BuildView(ctx.DOMID(node.ID), p, ctx) })
 	if err != nil {
 		return nil, err
 	}

@@ -2,10 +2,11 @@
     {{- if .V.HasAutoplay }} data-autoplay="{{ .V.Autoplay }}"{{ end }}
     {{- if .V.Loop }} data-loop="1"{{ end }}><div class="sky-ifc-viewport">
 {{- if .V.NeedsSizer -}}
+    {{- first := .V.Slides[0] -}}
     <div class="sky-ifc-sizer" aria-hidden="true">
-        {{- if .V.SizerMobileURL -}}<picture class="sky-ifc-picture"><source media="(max-width: 767px)" srcset="{{ .V.SizerMobileURL }}">{{- end -}}
-        <img class="sky-imgcarousel-img" :src=".V.SizerURL" alt="" loading="eager" decoding="async">
-        {{- if .V.SizerMobileURL -}}</picture>{{- end -}}
+        {{- if first.MobileURL -}}<picture class="sky-ifc-picture"><source media="(max-width: 767px)" srcset="{{ first.MobileURL }}"{{ if first.MobileWidth }} width="{{ first.MobileWidth }}" height="{{ first.MobileHeight }}"{{ end }}>{{- end -}}
+        <img class="sky-imgcarousel-img" :src="first.URL"{{ if first.Width }} width="{{ first.Width }}" height="{{ first.Height }}"{{ end }} alt="" loading="{{ first.Loading }}" decoding="async">
+        {{- if first.MobileURL -}}</picture>{{- end -}}
     </div>
 {{- end -}}
 <div class="sky-ifc-track" data-imgcarousel-track="1">
@@ -16,8 +17,8 @@
         <div class="sky-ifc-slide" id="{{ s.AnchorID }}" data-index="{{ s.Index }}" data-wb-path="{{ s.Path }}">
     {{- end -}}
     <div class="sky-imgcarousel-frame">
-    {{- if s.MobileURL -}}<picture class="sky-ifc-picture"><source media="(max-width: 767px)" srcset="{{ s.MobileURL }}">{{- end -}}
-    <img class="sky-imgcarousel-img" :src="s.URL" alt="{{ s.Alt }}" loading="{{ s.Loading }}" decoding="async"{{ if s.FetchHigh }} fetchpriority="high"{{ end }}>
+    {{- if s.MobileURL -}}<picture class="sky-ifc-picture"><source media="(max-width: 767px)" srcset="{{ s.MobileURL }}"{{ if s.MobileWidth }} width="{{ s.MobileWidth }}" height="{{ s.MobileHeight }}"{{ end }}>{{- end -}}
+    <img class="sky-imgcarousel-img" :src="s.URL"{{ if s.Width }} width="{{ s.Width }}" height="{{ s.Height }}"{{ end }} alt="{{ s.Alt }}" loading="{{ s.Loading }}" decoding="async"{{ if s.FetchHigh }} fetchpriority="high"{{ end }}>
     {{- if s.MobileURL -}}</picture>{{- end -}}
     {{- if s.HasCaption -}}
         <div class="sky-imgcarousel-caption">
