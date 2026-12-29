@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/kb"
 	orderdto "go_wp/internal/module/order/dto"
 	"go_wp/pkg/view"
 )
@@ -57,13 +58,22 @@ func TestPendingOrderFiltersBrowser(t *testing.T) {
 	wait("document.querySelector('[data-mobile-filter-toggle]')")
 	click("[data-mobile-filter-toggle]")
 	wait(`document.querySelector('.mobile-filter-body .wb-seg') &&
+        Math.abs(document.querySelector('.mobile-filter-drawer').getBoundingClientRect().bottom - innerHeight) < 1 &&
         [...document.querySelectorAll('.wb-seg-item')].every(el => el.getBoundingClientRect().right<=innerWidth+1)`)
 	click(".mobile-filter-body input[name=status][value=shipped] + span")
-	wait(`location.search==='?project=p1&status=shipped' && document.querySelector('.filter-card .filter-chip')`)
+	const collapsed = `document.querySelector('.filter-card .filter-chip-remove')?.offsetWidth > 0 &&
+        document.querySelector('.filter-card form[data-auto-filter]')?.offsetHeight === 0`
+	wait(`location.search==='?project=p1&status=shipped' && ` + collapsed)
 	click("[data-mobile-filter-toggle]")
 	wait(`document.querySelector('.mobile-filter-body .filter-chip')?.textContent.includes("已发待完结") &&
         document.querySelector('.filter-summary-clear')?.search==='?project=p1'`)
-	click(".filter-chip-remove")
+	const focusRestored = `document.activeElement.matches('[data-mobile-filter-toggle][aria-expanded="false"]') && ` + collapsed
+	must(s.Do(chromedp.KeyEvent(kb.Escape)))
+	wait(focusRestored)
+	click("[data-mobile-filter-toggle]")
+	click("[data-mobile-filter-close]")
+	wait(focusRestored)
+	click(".filter-card .filter-chip-remove")
 	wait(`location.search==='?project=p1' && document.querySelector('.filter-card input[name=status][value=""]:checked') && !document.querySelector('.filter-chip')`)
 	assertNoRuntimeIssues(t, s)
 }

@@ -1080,7 +1080,7 @@
     }
 
     /* ── 手机筛选抽屉 ────────────────────────────────────────────────────
-       手机上筛选条不进首屏：收进右侧抽屉，由列表标题行的「筛选」按钮打开。
+       手机上保留快捷链接和已选条件，由列表标题行的「筛选」按钮打开完整面板。
        DOM 只移动、不克隆 —— 表单里的输入值、控件增强与提交地址全部原样保留；
        桌面宽度下抽屉关闭、筛选条回到原位。 */
     function setupMobileFilter(filterCard: HTMLElement) {
@@ -1090,10 +1090,7 @@
         var actions = card.querySelector('.list-card-actions') as HTMLElement | null;
         if (!actions) { return; }
         filterCard.setAttribute('data-mobile-filter-ready', '1');
-        document.body.classList.add('mobile-filter-ready');
-
-        var submit = filterCard.querySelector('.filter-actions button, button[type="submit"]') as HTMLElement | null;
-        var label = (submit && submit.textContent || '').trim() || labels.filter;
+        var label = labels.filter;
 
         var btn = document.createElement('button');
         btn.type = 'button';
@@ -1139,19 +1136,20 @@
             drawer.hidden = false;
             document.body.classList.add('mobile-filter-open');
             btn.setAttribute('aria-expanded', 'true');
-            var first = drawer.querySelector('input, select, textarea, button');
-            if (first instanceof HTMLElement) { first.focus(); }
+            body.scrollTop = 0;
+            close.focus({ preventScroll: true });
         }
         function closeDrawer() {
-            if (!bar) { return; }
+            if (!bar || drawer.hidden) { return; }
             filterCard.appendChild(bar);
             scrim.hidden = true;
             drawer.hidden = true;
             document.body.classList.remove('mobile-filter-open');
             btn.setAttribute('aria-expanded', 'false');
+            if (mobileQuery.matches) btn.focus({ preventScroll: true });
         }
         var onKeydown = function (e: KeyboardEvent) {
-            if (e.key === 'Escape' && !drawer.hidden && !document.body.classList.contains('drawer-open')) { closeDrawer(); }
+            if (!e.defaultPrevented && e.key === 'Escape' && !drawer.hidden && !document.body.classList.contains('drawer-open')) { closeDrawer(); }
         };
         var onMediaChange = function () {
             if (!mobileQuery.matches) { closeDrawer(); }
@@ -1171,7 +1169,7 @@
                 mobileQuery.removeEventListener('change', onMediaChange);
                 scrim.remove();
                 drawer.remove();
-                document.body.classList.remove('mobile-filter-open');
+                if (!drawer.hidden) document.body.classList.remove('mobile-filter-open');
             }
         });
     }

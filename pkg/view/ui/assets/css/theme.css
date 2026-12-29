@@ -1820,7 +1820,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 .filter-card { padding: 0; }
 .filter-card .filter-bar { border: 0; }
 
-/* 手机筛选抽屉：手机首屏不占筛选高度，点列表标题行的「筛选」再打开。
+/* 手机筛选面板：首屏保留可直接点击的条件，点列表标题行的「筛选」打开完整表单。
    抽屉只装原筛选条（DOM 移动，不克隆），表单值与提交地址不变。 */
 button.list-filter-toggle { display: none; }
 .mobile-filter-scrim {
@@ -1829,9 +1829,11 @@ button.list-filter-toggle { display: none; }
 }
 .mobile-filter-scrim[hidden] { display: none; }
 .mobile-filter-drawer {
-    position: fixed; top: 0; right: 0; bottom: 0; z-index: 71;
+    position: fixed; inset: auto 0 0; z-index: 71;
     display: flex; flex-direction: column;
-    width: min(92vw, 380px);
+    max-height: 85vh; max-height: 85dvh;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
     background: var(--sky-c-surface, #fff);
     box-shadow: var(--ui-shadow-lg);
 }
@@ -1842,24 +1844,63 @@ button.list-filter-toggle { display: none; }
     border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
     font-weight: 600;
 }
-.mobile-filter-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--ui-sp-lg); }
-.mobile-filter-body .filter-bar { display: block; padding: 0; border: 0; }
-.mobile-filter-body .filter-fields,
-.mobile-filter-body .filter-row { display: flex; flex-direction: column; gap: var(--ui-sp-md); }
-.mobile-filter-body .filter-field { flex: 1 1 auto; width: 100%; }
-.mobile-filter-body .filter-field .form-select,
+.mobile-filter-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--ui-sp-lg); }
+.mobile-filter-body .filter-bar { flex-direction: column; align-items: stretch; padding: 0; border: 0; }
+.mobile-filter-body .filter-bar > :is(.filter-row, .filter-fields, .filter-summary) { flex: none; }
+.mobile-filter-body .filter-fields { flex-direction: column; align-items: stretch; gap: var(--ui-sp-md); }
+.mobile-filter-body .filter-field { width: 100%; gap: var(--ui-sp-xs); }
+.mobile-filter-body .filter-field > label:not(.sr-only) { width: 100%; white-space: normal; }
+.mobile-filter-body .filter-field .form-select:not(.wbs-native),
 .mobile-filter-body .filter-field .form-input,
 .mobile-filter-body .filter-field .wbs,
 .mobile-filter-body .filter-field .wbs-trigger,
 .mobile-filter-body .filter-field .wb-search,
 .mobile-filter-body .filter-field .wbms--filter,
-.mobile-filter-body .filter-field .form-input.filter-search { width: 100%; }
+.mobile-filter-body .filter-field .form-input.filter-search { width: 100%; max-width: 100%; }
+.mobile-filter-drawer :is(.btn, .wbs-trigger, .wb-seg-item, .form-input, .filter-row a) { min-height: 40px; }
 body.mobile-filter-open { overflow: hidden; }
 
 @media (max-width: 720px) {
-    /* 同页可同时有常驻筛选和抽屉筛选，仅收起已挂载抽屉的卡片。 */
-    body.mobile-filter-ready .filter-card[data-mobile-filter-ready] { display: none; }
-    button.list-filter-toggle { display: inline-flex; }
+    /* 常驻范围选择和报表搜索共用两列，单个字段可占满余宽。 */
+    :is(.filter-card:not([data-mobile-filter-ready]) .filter-fields[data-filter-scope],
+        .card-body > form.filter-fields:has(input[type="search"])) {
+        align-items: end; gap: var(--ui-sp-sm);
+    }
+    :is(.filter-card:not([data-mobile-filter-ready]) .filter-fields[data-filter-scope],
+        .card-body > form.filter-fields:has(input[type="search"])) > .filter-field {
+        flex: 1 1 45%; flex-direction: column; align-items: stretch; gap: var(--ui-sp-xs);
+    }
+    :is(.filter-card:not([data-mobile-filter-ready]) .filter-fields[data-filter-scope],
+        .card-body > form.filter-fields:has(input[type="search"])) .filter-field
+        :is(.form-select:not(.wbs-native), .form-input, .wbs, .wbs-trigger) {
+        width: 100%; min-width: 0; max-width: 100%; min-height: 40px; text-overflow: ellipsis;
+    }
+
+    .filter-card:not([data-mobile-filter-ready]) > .filter-bar:has(> .filter-fields[data-filter-scope] > a.btn:only-of-type:not([data-filter-reset])) {
+        padding-block: var(--ui-sp-sm) 0;
+    }
+    .filter-card .filter-fields[data-filter-scope]:has(> a.btn:only-of-type:not([data-filter-reset])) { row-gap: 0; }
+    .filter-card .filter-fields[data-filter-scope] > a.btn:only-of-type:not([data-filter-reset]) {
+        margin-inline-start: auto; padding-inline: var(--ui-sp-xs); min-height: 40px;
+        border: 0; background: transparent; color: var(--sky-c-primary);
+        font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px;
+    }
+
+    /* 只折叠已挂载面板的表单。原节点移入面板时自动恢复完整布局。 */
+    .filter-card[data-mobile-filter-ready]:not(:has(> .filter-bar > .filter-summary, > .filter-bar > .filter-row > a)),
+    .filter-card[data-mobile-filter-ready] > .filter-bar > :not(.filter-summary, .filter-row),
+    .filter-card[data-mobile-filter-ready] .filter-summary-label { display: none; }
+    .filter-card[data-mobile-filter-ready] > .filter-bar { padding: var(--ui-sp-sm); }
+    .filter-card[data-mobile-filter-ready] .filter-bar > :is(.filter-row, .filter-summary) {
+        flex-wrap: nowrap; overflow-x: auto; padding: 2px; border: 0; overscroll-behavior-x: contain;
+    }
+    .filter-card[data-mobile-filter-ready] :is(.filter-row, .filter-summary) > * {
+        flex: none; white-space: nowrap;
+    }
+    .filter-card[data-mobile-filter-ready] .filter-chip > span { overflow: hidden; text-overflow: ellipsis; }
+    .filter-card[data-mobile-filter-ready] .filter-chip-remove { width: 32px; height: 32px; }
+    .filter-card[data-mobile-filter-ready] .filter-row a { min-height: 36px; }
+    button.list-filter-toggle { display: inline-flex; min-height: 40px; }
 }
 
 /* ── 13.1 列表 / 卡片视图 ─────────────────────────────────────────────
