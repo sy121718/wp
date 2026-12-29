@@ -14,5 +14,5 @@ func MobileAudit(ctx context.Context, path string, html []byte) (lighthouse.Repo
 	if path == "" || len(html) == 0 {
 		return lighthouse.Report{}, errors.New("缺少待测发布内容")
 	}
-	return lighthouse.Report{Score: 80}, nil
+	return lighthouse.Report{Score: 85}, nil
 }

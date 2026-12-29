@@ -16,7 +16,7 @@ import (
 
 func TestMobileAuditBeforeActivation(t *testing.T) {
 	ctx := t.Context()
-	score := 79
+	score := 84
 	calls := 0
 	var inspected []byte
 	var failure error
@@ -43,7 +43,7 @@ func TestMobileAuditBeforeActivation(t *testing.T) {
 	}
 	manual := &pagedto.BuildReq{ID: page.ID, ExpectedVersion: page.DraftVersion, Performance: true, AuditDocument: json.RawMessage(docBeta)}
 	result, err := svc.Build(ctx, manual)
-	if err != nil || result.Performance == nil || result.Performance.Passed || result.Performance.Score != 79 || !bytes.Contains(inspected, []byte("Beta页面")) {
+	if err != nil || result.Performance == nil || result.Performance.Passed || result.Performance.Score != 84 || !bytes.Contains(inspected, []byte("Beta页面")) {
 		t.Fatalf("手动检测必须使用未保存内容 %v %v", result, err)
 	}
 	after := detail()
@@ -61,12 +61,12 @@ func TestMobileAuditBeforeActivation(t *testing.T) {
 		t.Fatal("正式构建取错文档", err)
 	}
 	if _, err = svc.Publish(ctx, publish); !errors.Is(err, pageservice.ErrMobileScore) || detail().ActiveArtifactID != nil {
-		t.Fatal("79 分必须拦截", err)
+		t.Fatal("84 分必须拦截", err)
 	}
-	score = 80
+	score = 85
 	built, err := svc.Build(ctx, build)
 	if err != nil || built.Performance == nil || !built.Performance.Passed {
-		t.Fatal("80 分应能通过", err)
+		t.Fatal("85 分应能通过", err)
 	}
 	count := calls
 	live, err := svc.Publish(ctx, publish)

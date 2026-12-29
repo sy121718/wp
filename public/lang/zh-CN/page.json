@@ -124,7 +124,7 @@
     },
     {
       "key": "ErrMobileScore",
-      "value": "移动端性能低于 80 分，已拦截发布。请在画布中修复问题并重新验证。",
+      "value": "移动端性能低于 85 分，已拦截发布。请在画布中修复问题并重新验证。",
       "scope": "response",
       "httpCode": 409,
       "category": "page",

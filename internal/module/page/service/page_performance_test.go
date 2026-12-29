@@ -14,14 +14,14 @@ func TestMobileGateChecksExactBuildOnce(t *testing.T) {
 	html := []byte("<main>测试</main>")
 	key := performanceTarget{project: "project", site: "site", page: "page", lang: "zh-CN", path: "/shop", hash: "hash", draft: 1, input: 2}
 	calls := 0
-	current := lighthouse.Report{Score: 80}
+	current := lighthouse.Report{Score: 85}
 	var failure error
 	gate := performanceGate{audit: func(context.Context, string, []byte) (lighthouse.Report, error) { calls++; return current, failure }}
 	report, err := gate.checkBuild(ctx, key, html)
-	if err != nil || report == nil || !report.Passed || report.Threshold != 80 || report.Issues == nil {
-		t.Fatalf("80 分边界 %v %v", report, err)
+	if err != nil || report == nil || !report.Passed || report.Threshold != 85 || report.Issues == nil {
+		t.Fatalf("85 分边界 %v %v", report, err)
 	}
-	current.Score = 79
+	current.Score = 84
 	if err = gate.require(ctx, key, html); err != nil || calls != 1 {
 		t.Fatalf("同一产物应复用一次，%v %d", err, calls)
 	}

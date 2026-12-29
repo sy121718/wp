@@ -124,7 +124,7 @@
     },
     {
       "key": "ErrMobileScore",
-      "value": "Mobile performance is below 80. Fix the issues in the editor and verify again before publishing.",
+      "value": "Mobile performance is below 85. Fix the issues in the editor and verify again before publishing.",
       "scope": "response",
       "httpCode": 409,
       "category": "page",

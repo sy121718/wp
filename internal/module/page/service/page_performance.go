@@ -13,7 +13,7 @@ import (
 	"go_wp/pkg/publish"
 )
 
-const mobilePerformanceMin = 80
+const mobilePerformanceMin = 85
 
 // PerformanceAudit 接收服务端选定的页面路径和本次编译出的 HTML。
 type PerformanceAudit func(context.Context, string, []byte) (lighthouse.Report, error)
