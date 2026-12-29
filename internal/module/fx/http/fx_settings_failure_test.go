@@ -54,7 +54,7 @@ func TestFxViewBindings(t *testing.T) {
 }
 
 type settingsService struct {
-	PageService
+	*fxservice.Service
 	err   error
 	saved any
 }
@@ -63,7 +63,7 @@ func (s *settingsService) SettingsPageData(ctx context.Context, q *fxdto.Setting
 	if s.err != nil {
 		return nil, s.err
 	}
-	return s.PageService.SettingsPageData(ctx, q)
+	return s.Service.SettingsPageData(ctx, q)
 }
 
 func (s *settingsService) SaveSettings(_ context.Context, req *fxcontract.SaveSettingsReq) (*fxcontract.Settings, error) {
@@ -82,8 +82,8 @@ func (s *settingsService) ResolvePending(_ context.Context, req *fxcontract.Reso
 }
 
 func TestFxSettingsHTTP(t *testing.T) {
-	svc := &settingsService{PageService: new(fxservice.Service)}
-	h := NewFxSettingsHandle(svc)
+	svc := &settingsService{Service: new(fxservice.Service)}
+	h := &fxSettingsHandle{svc: svc.Service, settingsPageData: svc.SettingsPageData, saveSettings: svc.SaveSettings, addManualRate: svc.AddManualRate, resolvePending: svc.ResolvePending}
 	r := web.New(templates.NewJetHTMLRender("internal/templates", false))
 	pageview.InstallOnRouter(r)
 	var key string

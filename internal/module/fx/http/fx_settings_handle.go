@@ -8,23 +8,27 @@ import (
 	"go_wp/internal/middleware/builtin"
 	fxcontract "go_wp/internal/module/fx/contract"
 	fxdto "go_wp/internal/module/fx/dto"
+	fxservice "go_wp/internal/module/fx/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
 
-// PageService 是设置页需要的服务能力：服务聚合整页数据，控制器只渲染。
-type PageService interface {
-	fxcontract.Service
-	SettingsPageData(ctx context.Context, q *fxdto.SettingsQuery) (*fxdto.SettingsPageResp, error)
-	RateFormData(ctx context.Context, projectID, base, quote string) (*fxdto.RateFormResp, error)
-}
-
 type fxSettingsHandle struct {
-	svc PageService
+	svc              *fxservice.Service
+	settingsPageData func(ctx context.Context, q *fxdto.SettingsQuery) (*fxdto.SettingsPageResp, error)
+	saveSettings     func(ctx context.Context, req *fxcontract.SaveSettingsReq) (*fxcontract.Settings, error)
+	addManualRate    func(ctx context.Context, req *fxcontract.AddManualRateReq) (*fxcontract.Rate, error)
+	resolvePending   func(ctx context.Context, req *fxcontract.ResolvePendingReq) error
 }
 
-func NewFxSettingsHandle(svc PageService) *fxSettingsHandle {
-	return &fxSettingsHandle{svc: svc}
+func NewFxSettingsHandle(svc *fxservice.Service) *fxSettingsHandle {
+	return &fxSettingsHandle{
+		svc:              svc,
+		settingsPageData: svc.SettingsPageData,
+		saveSettings:     svc.SaveSettings,
+		addManualRate:    svc.AddManualRate,
+		resolvePending:   svc.ResolvePending,
+	}
 }
 
 // FxSettingsPage 渲染「币种与汇率」设置页。
@@ -34,7 +38,7 @@ func (h *fxSettingsHandle) FxSettingsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.SettingsPageData(c.Context(), q)
+	return h.settingsPageData(c.Context(), q)
 }
 
 // FxRateForm 渲染手工新增汇率抽屉。
@@ -56,7 +60,7 @@ func (h *fxSettingsHandle) SaveSettings(c *web.Ctx) error {
 
 	req := saveSettingsReq(c, form)
 
-	_, err = h.svc.SaveSettings(c.Context(), req)
+	_, err = h.saveSettings(c.Context(), req)
 	return err
 }
 
@@ -73,7 +77,7 @@ func (h *fxSettingsHandle) AddRate(c *web.Ctx) error {
 		OperatorID: builtin.CurrentUserIDText(c), OperatorName: builtin.OperatorName(c),
 	}
 
-	_, err = h.svc.AddManualRate(c.Context(), req)
+	_, err = h.addManualRate(c.Context(), req)
 	return err
 }
 
@@ -89,7 +93,7 @@ func (h *fxSettingsHandle) ResolvePending(c *web.Ctx) error {
 		Approve: form.Approve == "1", OperatorID: builtin.CurrentUserIDText(c), OperatorName: builtin.OperatorName(c),
 	}
 
-	return h.svc.ResolvePending(c.Context(), req)
+	return h.resolvePending(c.Context(), req)
 }
 
 func saveSettingsReq(c *web.Ctx, form *fxdto.SaveSettingsForm) *fxcontract.SaveSettingsReq {
