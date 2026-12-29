@@ -25,21 +25,13 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/publish"
-	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
 
 func newPresentationFormFixture(t *testing.T) *menuFenceFixtureWithSite {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	db, err := support.NewPGTestDB(t)
-	if err != nil {
-		t.Skipf("本地 PostgreSQL 不可用：%v", err)
-		return nil
-	}
-	if err := schema.Apply(db); err != nil {
-		t.Fatalf("载入 schema 失败: %v", err)
-	}
+	db := support.NewMigratedPGTestDB(t)
 	ctx := context.Background()
 	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "表单发布测试工程"})
@@ -61,7 +53,7 @@ func newPresentationFormFixture(t *testing.T) *menuFenceFixtureWithSite {
 	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, routes)
 
 	navSvc := navigationservice.NewService(db, projects)
-	presSvc.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
+	presSvc.Link(presentationservice.PresentationLinkDeps{Sites: projectservice.NewSiteService(db, nil), Navigation: navSvc})
 	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
 		Pages:     pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil),
 		Instances: presSvc,

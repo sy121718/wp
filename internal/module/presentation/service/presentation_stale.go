@@ -456,7 +456,11 @@ func (s *Service) PreviewInstance(ctx context.Context, req *presentationdto.Prev
 
 	renderCtx := withPreviewBlockOverride(ctx, req.BlockID, req.BlockDocument)
 	// TODO(multi-site): 无 InstanceID 的模板预览请求 PreviewInstanceReq 暂未携带 SiteID，siteID 为空时仍交 renderHTMLForSite 处理。
-	html, err := s.renderHTMLForSite(renderCtx, siteID, req.EntityType, req.EntityID,
+	site, tpl, err := s.effectiveTemplateForSite(renderCtx, projectID, siteID, tpl)
+	if err != nil {
+		return nil, presentationenums.ErrDetail(presentationenums.ErrBuildFailed, err.Error())
+	}
+	html, err := s.renderHTMLForSite(renderCtx, site, req.EntityType, req.EntityID,
 		l10n.EntityRef{Type: req.EntityType, ID: req.EntityID}, "", "", projectID, strings.TrimSpace(req.Lang), nil, tpl, nil,
 		builder.CompileModePreview, nil, nil)
 	if err != nil {

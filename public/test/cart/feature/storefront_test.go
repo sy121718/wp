@@ -180,7 +180,8 @@ func (f *storefront) publish(t *testing.T, catalog json.RawMessage, ids ...strin
 	countries := func(context.Context, string) []commerceport.CheckoutCountry {
 		return []commerceport.CheckoutCountry{{Code: "CN", Label: "中国"}}
 	}
-	pres.Link(presentationservice.PresentationLinkDeps{Collections: collections, Products: f.products, CheckoutCountries: countries})
+	sites := projectservice.NewSiteService(f.db, nil)
+	pres.Link(presentationservice.PresentationLinkDeps{Sites: sites, Collections: collections, Products: f.products, CheckoutCountries: countries})
 	f.products.Link(productservice.ProductLinkDeps{Templates: tpl, Presentations: pres})
 	preset := func(key string) json.RawMessage {
 		raw, err := (presets.BusinessPresetRegistry{}).ResolvePreset(ctx, "commerce."+key, 1)
@@ -201,7 +202,6 @@ func (f *storefront) publish(t *testing.T, catalog json.RawMessage, ids ...strin
 	shopCheck(t, err)
 	_, err = tpl.Activate(ctx, &templatedto.ActivateReq{ID: tmpl.ID})
 	shopCheck(t, err)
-	sites := projectservice.NewSiteService(f.db, nil)
 	targets := presentationservice.NewPublishTargetService(f.db)
 	for i, id := range ids {
 		_, err = targets.SetTarget(ctx, f.projectID, f.siteID, "product", id, true, nil)
@@ -300,6 +300,9 @@ func TestStorefrontPublication(t *testing.T) {
 		data, err := io.ReadAll(r.Body)
 		r.Body.Close()
 		shopCheck(t, err)
+		if !bytes.Contains(data, []byte(`rel="canonical" href="https://shop.example.test`+path+`"`)) {
+			t.Fatalf("%s 未指向发布站点的规范地址", path)
+		}
 		if r.StatusCode != 200 || !bytes.Contains(data, []byte("/api/site/product/")) {
 			t.Fatalf("%s: %d %.150s", path, r.StatusCode, data)
 		}

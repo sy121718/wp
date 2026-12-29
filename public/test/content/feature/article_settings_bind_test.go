@@ -21,7 +21,6 @@ import (
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 	publish "go_wp/pkg/publish"
-	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
 
@@ -47,9 +46,6 @@ func newArticleBindFixture(t *testing.T) *articleBindFixture {
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	if err := schema.Apply(db); err != nil {
-		t.Fatalf("载入 schema 失败：%v", err)
-	}
 	defaultSite, err := projectservice.NewSiteService(db, nil).GetDefaultSite(ctx, project.ID)
 	if err != nil || defaultSite == nil || defaultSite.ID == "" {
 		t.Fatalf("获取测试工程默认站点失败: site=%+v err=%v", defaultSite, err)
@@ -69,7 +65,7 @@ func newArticleBindFixture(t *testing.T) *articleBindFixture {
 	blocks := blockservice.NewService(db, projects, nil)
 	pres := presentationservice.NewService(db, templates, registry, projects, blocks,
 		pubservice.NewService(db))
-	pres.Link(presentationservice.PresentationLinkDeps{Collections: collections})
+	pres.Link(presentationservice.PresentationLinkDeps{Sites: projectservice.NewSiteService(db, nil), Collections: collections})
 	return &articleBindFixture{
 		contents: contents, templates: templates, pres: pres,
 		projectID: project.ID, siteID: defaultSite.ID,

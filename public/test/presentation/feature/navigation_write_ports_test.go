@@ -24,7 +24,6 @@ import (
 	pubservice "go_wp/internal/module/publication/service"
 
 	"go_wp/pkg/builder/core"
-	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
 
@@ -48,14 +47,7 @@ type navWriteFixture struct {
 func newNavWriteFixture(t *testing.T) *navWriteFixture {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	db, err := support.NewPGTestDB(t)
-	if err != nil {
-		t.Skipf("本地 PostgreSQL 不可用：%v", err)
-		return nil
-	}
-	if err := schema.Apply(db); err != nil {
-		t.Fatalf("载入 schema 失败: %v", err)
-	}
+	db := support.NewMigratedPGTestDB(t)
 	ctx := context.Background()
 	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "导航写端口工程"})
@@ -72,7 +64,7 @@ func newNavWriteFixture(t *testing.T) *navWriteFixture {
 	var routes pubcontract.PublicationService = pubSvc
 	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, routes)
 	navSvc := navigationservice.NewService(db, projects)
-	presSvc.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
+	presSvc.Link(presentationservice.PresentationLinkDeps{Sites: projectservice.NewSiteService(db, nil), Navigation: navSvc})
 
 	pageSvc := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil)
 

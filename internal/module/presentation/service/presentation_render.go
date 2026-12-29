@@ -170,25 +170,27 @@ func withInstanceDocument(inst *presentationmodel.InstanceEntity,
 	return tpl
 }
 
-func (s *Service) effectiveDocumentForSite(ctx context.Context, projectID, siteID string, doc json.RawMessage) json.RawMessage {
-	var appearance json.RawMessage
-	if s.sites != nil && strings.TrimSpace(projectID) != "" && strings.TrimSpace(siteID) != "" {
-		if site, err := s.sites.GetSite(ctx, projectID, siteID); err == nil && site != nil {
-			appearance = site.Appearance
-		}
+func (s *Service) effectiveTemplateForSite(ctx context.Context, projectID, siteID string, tpl *contenttemplatecontract.ResolvedTemplate) (*projectcontract.SiteResp, *contenttemplatecontract.ResolvedTemplate, error) {
+	site, err := pipeline.ResolveCompileSite(ctx, s.sites, projectID, siteID)
+	if err != nil {
+		return nil, nil, err
 	}
-	if merged, err := pipeline.MergeAppearanceIntoDocument(doc, appearance); err == nil && len(merged) > 0 {
-		return merged
+	effective := *tpl
+	effective.Document, err = pipeline.MergeAppearanceIntoDocument(tpl.Document, site.Appearance)
+	if err != nil {
+		return nil, nil, fmt.Errorf("合并展示站点外观: %w", err)
 	}
-	return doc
+	return site, &effective, nil
 }
 
 func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.InstanceEntity, urlPath, lang string,
 	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate) (built builtArtifact, err error) {
 	entityType, entityID, projectID := inst.EntityType, inst.EntityID, inst.ProjectID
-	docBytes := s.effectiveDocumentForSite(ctx, projectID, inst.SiteID, tpl.Document)
-	effectiveTpl := *tpl
-	effectiveTpl.Document = docBytes
+	site, effectiveTpl, err := s.effectiveTemplateForSite(ctx, projectID, inst.SiteID, tpl)
+	if err != nil {
+		return built, err
+	}
+	docBytes := effectiveTpl.Document
 
 	references, err := s.freezeReferences(ctx, projectID, entityType, entityID, docBytes)
 	if err != nil {
@@ -207,7 +209,7 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 		References: references.Clone().Unwrap(),
 	}
 	routeRef := l10n.EntityRef{Type: l10n.EntityPresentation, ID: inst.ID}
-	html, err := s.renderHTMLForSite(ctx, inst.SiteID, entityType, entityID, routeRef, inst.URLPath, urlPath, projectID, lang, targetLangs, &effectiveTpl, usage,
+	html, err := s.renderHTMLForSite(ctx, site, entityType, entityID, routeRef, inst.URLPath, urlPath, projectID, lang, targetLangs, effectiveTpl, usage,
 		builder.CompileModePublish, diags, manifest.FormRecorder())
 	if err != nil {
 		return built, err
@@ -288,10 +290,11 @@ func previewBlockOverrideFromContext(ctx context.Context) (previewBlockOverride,
 	return v, ok && v.blockID != "" && len(v.document) > 0
 }
 
-func (s *Service) renderHTMLForSite(ctx context.Context, siteID, entityType, entityID string, routeRef l10n.EntityRef, entityPath, urlPath, projectID, lang string,
+func (s *Service) renderHTMLForSite(ctx context.Context, site *projectcontract.SiteResp, entityType, entityID string, routeRef l10n.EntityRef, entityPath, urlPath, projectID, lang string,
 	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate, usage *publish.CompileUsage,
 	mode builder.CompileMode, diags *builder.DegradeCollector, forms *publish.FormRecorder) (html []byte, err error) {
-	docBytes := s.effectiveDocumentForSite(ctx, projectID, siteID, tpl.Document)
+	siteID := site.ID
+	docBytes := tpl.Document
 	page, err := builder.ParsePage(docBytes)
 	if err != nil {
 		return nil, err
@@ -420,8 +423,8 @@ func (s *Service) renderHTMLForSite(ctx context.Context, siteID, entityType, ent
 			return ierr == nil && state != nil && state.Kind != "none"
 		},
 	}, pipeline.SiteCompileParams{
-		SiteID: siteID,
-		Ctx:    ctx, ProjectID: projectID, Lang: lang,
+		Site: site,
+		Ctx:  ctx, ProjectID: projectID, Lang: lang,
 		LogicalPath: logicalPath, CurrentPath: highlightPath,
 		TargetLangs: targetLangs,
 		Routes:      routes,

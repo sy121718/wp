@@ -2,7 +2,7 @@ package pipeline
 
 import (
 	"context"
-	"go_wp/pkg/publish"
+	"fmt"
 	"strings"
 
 	"go_wp/internal/builder/commerceport"
@@ -10,8 +10,8 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
-	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/l10n"
+	"go_wp/pkg/publish"
 	"go_wp/pkg/seo"
 )
 
@@ -30,7 +30,7 @@ type SiteCompilePorts struct {
 type SiteCompileParams struct {
 	Ctx         context.Context
 	ProjectID   string
-	SiteID      string
+	Site        *projectcontract.SiteResp
 	Lang        string
 	LogicalPath string
 	CurrentPath string
@@ -74,43 +74,86 @@ func publishLangScope(ports SiteCompilePorts, p SiteCompileParams) bool {
 		strings.TrimSpace(p.ProjectID) != ""
 }
 
+// ResolveCompileSite 只读一次目标站点，外观、元数据和站内链接共享同一份快照。
+// 未选站点的工程预览没有站点覆盖项。
+func ResolveCompileSite(ctx context.Context, sites projectcontract.SiteReader, projectID, siteID string) (*projectcontract.SiteResp, error) {
+	if siteID == "" {
+		return &projectcontract.SiteResp{}, nil
+	}
+	if sites == nil || strings.TrimSpace(projectID) == "" {
+		return nil, fmt.Errorf("构建站点 %s 缺少工程或站点读取服务", siteID)
+	}
+	site, err := sites.GetSite(ctx, projectID, siteID)
+	if err != nil {
+		return nil, fmt.Errorf("读取构建站点 %s: %w", siteID, err)
+	}
+	if site == nil || site.ProjectID != projectID || site.ID != siteID {
+		return nil, fmt.Errorf("构建站点与工程或目标站点不匹配")
+	}
+	return site, nil
+}
+
+// SiteBaseURL 统一页面、展示实例和站点地图的域名优先级。
+func SiteBaseURL(primary, configured, projectBase string) string {
+	if base := NormalizeSiteBaseURL(primary); base != "" {
+		return base
+	}
+	if base := NormalizeSiteBaseURL(configured); base != "" {
+		return base
+	}
+	return projectBase
+}
+
 func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []builder.CompileOption, err error) {
 	opts = append(opts, builder.WithProjectID(p.ProjectID))
-	// 工程预览未指定站点时保持关闭，不能冒用其他站点已经开放的功能。
-	if features, ok := ports.Project.(projectcontract.FeatureReader); ok && p.SiteID != "" {
-		opts = append(opts, builder.WithRenderAttachment(commerceport.FeatureOption(features.Features(p.ProjectID, p.SiteID))))
+	if cp := p.CurrentPath; cp != "" {
+		opts = append(opts, builder.WithCurrentPath(cp))
+	}
+	var siteName, siteBaseURL string
+	if site := p.Site; site != nil && site.ID != "" {
+		if site.ProjectID != p.ProjectID || p.ProjectID == "" {
+			return nil, fmt.Errorf("编译站点不属于当前工程")
+		}
+		if features, ok := ports.Project.(projectcontract.FeatureReader); ok {
+			opts = append(opts, builder.WithRenderAttachment(commerceport.FeatureOption(features.Features(p.ProjectID, site.ID))))
+		}
+		cfg := projectcontract.ParseSiteSettings(site.Settings)
+		siteName = strings.TrimSpace(cfg.SiteName)
+		if siteName == "" {
+			siteName = strings.TrimSpace(site.Name)
+		}
+		siteBaseURL = SiteBaseURL(site.PrimaryDomain, cfg.Domain, "")
+	}
+	if (siteBaseURL == "" || siteName == "") && ports.Project != nil && strings.TrimSpace(p.ProjectID) != "" {
+		proj, err := ports.Project.Detail(p.Ctx, &projectcontract.DetailReq{ID: p.ProjectID})
+		if err != nil {
+			return nil, fmt.Errorf("读取编译工程 %s: %w", p.ProjectID, err)
+		}
+		if proj == nil {
+			return nil, fmt.Errorf("编译工程 %s 不存在", p.ProjectID)
+		}
+		cfg := projectcontract.ParseSiteSettings(proj.Settings)
+		if siteName == "" {
+			siteName = strings.TrimSpace(cfg.SiteName)
+			if siteName == "" {
+				siteName = strings.TrimSpace(proj.Name)
+			}
+		}
+		if siteBaseURL == "" {
+			siteBaseURL = NormalizeSiteBaseURL(cfg.Domain)
+		}
+	}
+	if siteName != "" {
+		opts = append(opts, builder.WithSiteName(siteName))
+	}
+	if siteBaseURL != "" {
+		opts = append(opts, builder.WithSiteBaseURL(siteBaseURL))
 	}
 	if !p.L10nEntity.Empty() {
 		opts = append(opts, builder.WithL10nEntity(p.L10nEntity))
 	}
 	if p.Plan != nil && p.Plan.L10n != nil {
 		opts = append(opts, builder.WithL10nSnapshot(p.Plan.L10n))
-	}
-	if cp := p.CurrentPath; cp != "" {
-		opts = append(opts, builder.WithCurrentPath(cp))
-	}
-	siteBaseURL := ""
-	if ports.Project != nil && strings.TrimSpace(p.ProjectID) != "" {
-		if proj, derr := ports.Project.Detail(p.Ctx, &projectcontract.DetailReq{ID: p.ProjectID}); derr == nil && proj != nil {
-			siteName := strings.TrimSpace(proj.Name)
-			if len(proj.Settings) > 0 {
-				var cfg struct {
-					SiteName string `json:"siteName"`
-				}
-				if json.Unmarshal(proj.Settings, &cfg) == nil && strings.TrimSpace(cfg.SiteName) != "" {
-					siteName = strings.TrimSpace(cfg.SiteName)
-				}
-			}
-			if siteName != "" {
-				opts = append(opts, builder.WithSiteName(siteName))
-			}
-			if siteCfg := projectcontract.ParseSiteSettings(proj.Settings); strings.TrimSpace(siteCfg.Domain) != "" {
-				if base := NormalizeSiteBaseURL(siteCfg.Domain); base != "" {
-					siteBaseURL = base
-					opts = append(opts, builder.WithSiteBaseURL(base))
-				}
-			}
-		}
 	}
 
 	inputs, policy, publishFact, lerr := siteLangInputsFor(ports, p)

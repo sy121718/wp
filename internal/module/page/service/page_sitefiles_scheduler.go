@@ -49,12 +49,7 @@ func (s *Service) scheduleSiteFilesRefresh(ctx context.Context, projectID string
 				continue
 			}
 			cfg := projectcontract.ParseSiteSettings(site.Settings)
-			siteBase := baseURL
-			if d := pipeline.NormalizeSiteBaseURL(site.PrimaryDomain); d != "" {
-				siteBase = d
-			} else if d := pipeline.NormalizeSiteBaseURL(cfg.Domain); d != "" {
-				siteBase = d
-			}
+			siteBase := pipeline.SiteBaseURL(site.PrimaryDomain, cfg.Domain, baseURL)
 			siteLangs := langs
 			if len(site.EnabledLangs) > 0 {
 				siteLangs = site.EnabledLangs

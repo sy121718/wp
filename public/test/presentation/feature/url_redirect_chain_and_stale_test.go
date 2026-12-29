@@ -45,6 +45,7 @@ func TestURLRedirectChainFlattensBreaksLoopsAndStalesCollection(t *testing.T) {
 	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, routes)
 	pageSvc := pageservice.NewService(db, artifactservice.NewService(db), routes, projects, nil, contentSvc, nil, nil)
 	presSvc.Link(presentationservice.PresentationLinkDeps{
+		Sites:             projectservice.NewSiteService(db, nil),
 		Collections:       contentSvc,
 		ActionInvalidator: fanout,
 	})

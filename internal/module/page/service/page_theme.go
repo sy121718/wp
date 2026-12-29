@@ -2,8 +2,10 @@ package pageservice
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"gorm.io/gorm"
 	"net/http"
 	"strings"
 	"time"
@@ -246,22 +248,28 @@ func (s *Service) AttachThemeToUnassigned(ctx context.Context, projectID, themeI
 	return s.model.AttachThemeToUnassigned(ctx, projectID, themeID)
 }
 
-func (s *Service) pageContextOfWithDefault(ctx context.Context, pageID, lang, defaultLang string) (projectID, logicalPath string) {
+func (s *Service) pageContextOfWithDefault(ctx context.Context, pageID, lang, defaultLang string) (projectID, siteID, logicalPath string, err error) {
 	if strings.TrimSpace(pageID) == "" {
-		return "", ""
+		return "", "", "", ErrInvalidParam
 	}
-
 	page, err := s.locatePageInProjects(ctx, pageID)
-	if err != nil || page == nil {
-		return "", ""
+	if err != nil {
+		return "", "", "", err
+	}
+	if page == nil {
+		return "", "", "", ErrPageNotFound
 	}
 	logicalPath = page.DraftPath
-	if pub, perr := s.model.GetPublication(ctx, pageID, buildLang(lang)); perr == nil && pub != nil && pub.ActivePath != "" {
+	pub, perr := s.model.GetPublication(ctx, pageID, buildLang(lang))
+	if perr != nil && !errors.Is(perr, gorm.ErrRecordNotFound) {
+		return "", "", "", perr
+	}
+	if pub != nil && pub.ActivePath != "" {
 		rule := s.langURLRuleOf(ctx, page.ProjectID)
 		if dl := strings.TrimSpace(defaultLang); dl != "" {
 			rule = pipeline.LangURLRuleForProjectWithDefault(ctx, s.project, page.ProjectID, dl)
 		}
 		logicalPath = rule.Strip(buildLang(lang), pub.ActivePath)
 	}
-	return page.ProjectID, logicalPath
+	return page.ProjectID, page.SiteID, logicalPath, nil
 }

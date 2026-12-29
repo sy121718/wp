@@ -26,7 +26,6 @@ import (
 	pubservice "go_wp/internal/module/publication/service"
 
 	"go_wp/pkg/builder/core"
-	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
 
@@ -68,14 +67,7 @@ func newMenuFenceFixture(t *testing.T) *menuFenceFixture {
 func newMenuFenceWithRoutes(t *testing.T, wrap func(pubcontract.PublicationService) pubcontract.PublicationService) *menuFenceFixture {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
-	db, err := support.NewPGTestDB(t)
-	if err != nil {
-		t.Skipf("本地 PostgreSQL 不可用：%v", err)
-		return nil
-	}
-	if err := schema.Apply(db); err != nil {
-		t.Fatalf("载入 schema 失败: %v", err)
-	}
+	db := support.NewMigratedPGTestDB(t)
 	ctx := context.Background()
 	projects := projectservice.NewService(db)
 	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "菜单输入栅栏工程"})
@@ -97,7 +89,7 @@ func newMenuFenceWithRoutes(t *testing.T, wrap func(pubcontract.PublicationServi
 	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, routes)
 
 	navSvc := navigationservice.NewService(db, projects)
-	presSvc.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
+	presSvc.Link(presentationservice.PresentationLinkDeps{Sites: projectservice.NewSiteService(db, nil), Navigation: navSvc})
 	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
 		Pages:     pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil),
 		Instances: presSvc,
@@ -151,7 +143,7 @@ func newMenuFenceProject(t *testing.T, f *menuFenceFixture) string {
 	var routes pubcontract.PublicationService = pubSvc
 	presSvc := presentationservice.NewService(f.db, tplSvc, registry, projects, nil, routes)
 	navSvc := navigationservice.NewService(f.db, projects)
-	presSvc.Link(presentationservice.PresentationLinkDeps{Navigation: navSvc})
+	presSvc.Link(presentationservice.PresentationLinkDeps{Sites: projectservice.NewSiteService(f.db, nil), Navigation: navSvc})
 	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
 		Pages:     pageservice.NewService(f.db, nil, nil, projects, nil, nil, nil, nil),
 		Instances: presSvc,
