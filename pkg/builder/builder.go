@@ -687,7 +687,8 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		nodeStyles = map[string]string{}
 	}
 	firstContent := true
-	for _, n := range rootNodes {
+	for i, n := range rootNodes {
+		ctx.MotionIndex = i
 		if err := buildCtx.Err(); err != nil {
 			return nil, err
 		}

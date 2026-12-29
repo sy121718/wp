@@ -12,6 +12,8 @@ import (
 )
 
 type RenderContext struct {
+	// MotionIndex 是当前文档层内从零开始的节点位置，供编译期交错延时使用。
+	MotionIndex    int
 	actionResolver ActionResolver
 	CSS            *CSSBuckets
 
@@ -408,7 +410,10 @@ func (c *RenderContext) BuildChildren(nodes []*Node) ([]*NodeView, error) {
 		return nil, errors.New("子节点视图入口未装配")
 	}
 	children := make([]*NodeView, 0, len(nodes))
-	for _, node := range nodes {
+	parentIndex := c.MotionIndex
+	defer func() { c.MotionIndex = parentIndex }()
+	for i, node := range nodes {
+		c.MotionIndex = i
 		view, err := c.buildNodeView(node, false, c)
 		if err != nil {
 			return nil, err

@@ -132,11 +132,11 @@ func TestPublishedRuntimeFeaturesAreIsolated(t *testing.T) {
 	if current := core.OwnedEnhanceBlocks()[0]; current.Fns[0] == "modified" || current.Feats[0] == "data-other" {
 		t.Fatal("外部快照可改写全局登记")
 	}
-	files, _ := usedUIFiles(htmlFeatures{"data-wb-sparkline": {}, "data-wb-gauge": {}}, false)
+	files, _ := usedUIFiles(htmlScan{attrs: htmlFeatures{"data-wb-sparkline": {}, "data-wb-gauge": {}}}, false)
 	if strings.Count(strings.Join(files, " "), "micro_charts.js") != 1 {
 		t.Fatalf("图表资源选择异常：%v", files)
 	}
-	files, _ = usedUIFiles(htmlFeatures{"data-wb-sparkline": {}}, false)
+	files, _ = usedUIFiles(htmlScan{attrs: htmlFeatures{"data-wb-sparkline": {}}}, false)
 	if !strings.Contains(strings.Join(files, " "), "micro_charts.js") {
 		t.Fatal("单独的迷你折线图缺少增强")
 	}

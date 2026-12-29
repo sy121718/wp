@@ -1118,8 +1118,9 @@ function eventElement(target: EventTarget | null): Element | null {
       const tmp = document.createElement('div');
       tmp.innerHTML = d.html;
       fresh = tmp.firstElementChild;
-      // 按整页裁剪的公共样式不在节点补丁中。首次出现对应控件时由宿主补齐后再替换。
-      for (const selector of ['.btn', '.form-input,.form-select,.form-textarea,.checkbox,.radio,.wb-stepper,.wb-seg', '.pagination-pages']) {
+      // 按整页裁剪的公共样式与脚本不在节点补丁中。首次出现对应控件时由宿主补齐后再替换。
+      for (const selector of ['.btn', '.form-input,.form-select,.form-textarea,.checkbox,.radio,.wb-stepper,.wb-seg', '.pagination-pages', '.sky-pointer']) {
+        if (selector === '.sky-pointer' && document.documentElement.dataset.skyPointerBound) continue;
         if (fresh && (fresh.matches(selector) || fresh.querySelector(selector)) && !document.querySelector(selector)) {
           send('wb-patch-miss', { id: nodeId });
           return;

@@ -69,6 +69,7 @@ func uiCSSSections() []uiCSSSection {
 
 func uiCSSSectionResourcesWithoutStyle() map[string]string {
 	return map[string]string{
+		"site-pointer.js":      "指针交互行为叠加在现有节点上，无独立控件样式",
 		"site-data.js":         "公开数据读取的行为基座，无样式，外观由宿主页面提供",
 		"site-preview.js":      "统一受控模拟预览状态，只有行为，无独立样式",
 		"site-actions.js":      "解析后组件动作的行为分发，无样式，外观归宿主组件",
@@ -249,7 +250,7 @@ func selectUIStyles(css string, scan htmlScan, compact bool) (string, error) {
 	}
 	usedFiles := map[string]bool{}
 	for _, block := range uiBlocks {
-		if block.hit(scan.attrs) {
+		if block.hit(scan) {
 			usedFiles[block.file] = true
 		}
 	}

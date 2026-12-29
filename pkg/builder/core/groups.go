@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"sort"
 	"strconv"
@@ -13,11 +14,10 @@ import (
 // 逐条动效轨道的尺寸上限。数量与字符串都设硬上限，避免一条 doc 把产物撑到不可用，
 // 同时让编译期校验的错误都能指到具体轨道与帧。
 const (
-	maxAnimationTracks     = 24
-	maxTrackFrames         = 40
-	maxTrackFramesPerTrack = 100
-	maxTrackNameLen        = 40
-	maxTrackValueLen       = 200
+	maxAnimationTracks = 24
+	maxTrackFrames     = 40
+	maxTrackNameLen    = 40
+	maxTrackValueLen   = 200
 )
 
 // AnimationTrack 是一条可独立配置的关键帧轨道。
@@ -58,18 +58,28 @@ type AnimationScroll struct {
 	Once    bool   `json:"once,omitempty"`
 }
 
-// marqueeTrack 是预设展开出的位移轨道：fromX/toX 按 offset 线性插值，
-// staggerMs 转成每帧的错峰延迟（写入 animation-delay 列表）。
-func marqueeTrack(t AnimationTrack) (AnimationTrack, error) {
-	if t.Preset != "marquee" || len(t.Frames) > 0 {
+// expandTrack 仅为未显式配置关键帧的预设展开默认帧。
+func expandTrack(t AnimationTrack) (AnimationTrack, error) {
+	if len(t.Frames) > 0 {
+		return t, nil
+	}
+	switch t.Preset {
+	case "rotate":
+		t.Frames = []AnimationFrame{{Transform: "rotate(0deg)"}, {Offset: 100, Transform: "rotate(360deg)"}}
+	case "pulse":
+		t.Frames = []AnimationFrame{{Transform: "scale(1)"}, {Offset: 50, Transform: "scale(1.08)"}, {Offset: 100, Transform: "scale(1)"}}
+	case "stagger":
+		t.Frames = []AnimationFrame{{Transform: "translateY(24px)", Opacity: "0"}, {Offset: 100, Transform: "translateY(0px)", Opacity: "1"}}
+	}
+	if t.Preset != "marquee" {
 		return t, nil
 	}
 	from, err := strconv.ParseFloat(t.FromX, 64)
-	if err != nil || from < -200 || from > 200 {
+	if err != nil || math.IsNaN(from) || from < -200 || from > 200 {
 		return t, fmt.Errorf("跑马灯起点 fromX 须为 -200~200 的数字: %q", t.FromX)
 	}
 	to, err := strconv.ParseFloat(t.ToX, 64)
-	if err != nil || to < -200 || to > 200 {
+	if err != nil || math.IsNaN(to) || to < -200 || to > 200 {
 		return t, fmt.Errorf("跑马灯终点 toX 须为 -200~200 的数字: %q", t.ToX)
 	}
 	if t.StaggerMs < 0 || t.StaggerMs > 5000 {
@@ -202,10 +212,9 @@ func validateAnimationTracks(tracks []AnimationTrack) error {
 			return at(fmt.Sprintf("未知轨道预设: %q", t.Preset))
 		}
 		// 预设参数同样在校验期拦住，不能把校验推给编译期静默跳过。
-		if t.Preset == "marquee" && len(t.Frames) == 0 {
-			if _, err := marqueeTrack(t); err != nil {
-				return at(err.Error())
-			}
+		t, err := expandTrack(t)
+		if err != nil {
+			return at(err.Error())
 		}
 		if t.StaggerMs < 0 || t.StaggerMs > 5000 {
 			return at(fmt.Sprintf("错峰 staggerMs 超出 0~5000: %d", t.StaggerMs))
@@ -226,9 +235,6 @@ func validateAnimationTracks(tracks []AnimationTrack) error {
 			if err != nil || n < 1 || n > 1000 {
 				return at(fmt.Sprintf("播放次数 iterations 非法: %q", t.Iterations))
 			}
-		}
-		if len(t.Frames) > maxTrackFramesPerTrack {
-			return at(fmt.Sprintf("关键帧数 %d 超出上限 %d", len(t.Frames), maxTrackFramesPerTrack))
 		}
 		totalFrames += len(t.Frames)
 		if t.Scroll != nil {
@@ -283,7 +289,7 @@ func trackFrameName(sel string, index int, t AnimationTrack) string {
 // trackDecls 把一条轨道编译成 @keyframes 帧体，并校验每个帧声明。
 // 输出前每条声明都过 validateCSSDecl，保证轨道通道与组件 CSS 共用同一道闸门。
 func trackDecls(sel string, index int, raw AnimationTrack) (name string, frameDecls []string, err error) {
-	t, err := marqueeTrack(raw)
+	t, err := expandTrack(raw)
 	if err != nil {
 		return "", nil, err
 	}
@@ -329,8 +335,7 @@ func trackDecls(sel string, index int, raw AnimationTrack) (name string, frameDe
 
 // trackAnimEntry 把一条轨道的时长、缓动、次数、滚动绑定折算成动画列表项。
 // easing 落在 override 上，使 animLists 逐项对齐输出 animation-timing-function。
-func trackAnimEntry(name string, raw AnimationTrack) animEntry {
-	t, _ := marqueeTrack(raw)
+func trackAnimEntry(name string, t AnimationTrack) animEntry {
 	dur := "0.6s"
 	if t.DurationMs > 0 {
 		dur = formatTrackNumber(float64(t.DurationMs)/1000) + "s"
@@ -344,7 +349,7 @@ func trackAnimEntry(name string, raw AnimationTrack) animEntry {
 	}
 	entry := animEntry{
 		shorthand: name + " " + dur + " " + easing + " " + iterations + " both",
-		easing:    "linear",
+		easing:    easing,
 	}
 	if strings.HasPrefix(easing, "linear(") || strings.HasPrefix(easing, "cubic-bezier(") {
 		entry.override = easing
@@ -387,6 +392,8 @@ type InteractionProps struct {
 	EntranceEasing string `json:"entranceEasing,omitempty" l10n:"-"`
 
 	ScrollReveal string `json:"scrollReveal,omitempty" l10n:"-"`
+
+	PointerEffect string `json:"pointerEffect,omitempty" l10n:"-"`
 
 	HoverEffect string `json:"hoverEffect,omitempty" l10n:"-"`
 	HoverTint   string `json:"hoverTint,omitempty" l10n:"-"`
@@ -576,6 +583,12 @@ func EffectAllowed(kind EffectKind, name string) bool {
 
 var interactionFieldChecks = []func(p InteractionProps) string{
 	func(p InteractionProps) string {
+		if !allowedPointerEffect[p.PointerEffect] {
+			return fmt.Sprintf("无效的指针动效: %q", p.PointerEffect)
+		}
+		return ""
+	},
+	func(p InteractionProps) string {
 		if !EffectAllowed(KindEntrance, p.Entrance) {
 			return fmt.Sprintf("无效的入场动效: %q", p.Entrance)
 		}
@@ -595,7 +608,7 @@ var interactionFieldChecks = []func(p InteractionProps) string{
 	},
 	func(p InteractionProps) string {
 		if !allowedEntranceEasing[p.EntranceEasing] {
-			return fmt.Sprintf("无效的入场缓动: %q（spring/soft/bouncy/classic）", p.EntranceEasing)
+			return fmt.Sprintf("无效的入场缓动: %q", p.EntranceEasing)
 		}
 		return ""
 	},
@@ -607,7 +620,7 @@ var interactionFieldChecks = []func(p InteractionProps) string{
 	},
 	func(p InteractionProps) string {
 		if !EffectAllowed(KindStory, p.ScrollStory) {
-			return fmt.Sprintf("无效的滚动叙事: %q（zoom/rise/fade）", p.ScrollStory)
+			return fmt.Sprintf("无效的滚动叙事: %q", p.ScrollStory)
 		}
 		return ""
 	},
@@ -616,19 +629,19 @@ var interactionFieldChecks = []func(p InteractionProps) string{
 			return "无效的悬浮光影颜色"
 		}
 		if !allowedHoverEffect[p.HoverEffect] {
-			return fmt.Sprintf("无效的悬浮效果: %q（lift/scale/glow/shadow/underline）", p.HoverEffect)
+			return fmt.Sprintf("无效的悬浮效果: %q", p.HoverEffect)
 		}
 		return ""
 	},
 	func(p InteractionProps) string {
 		if !allowedActiveEffect[p.ActiveEffect] {
-			return fmt.Sprintf("无效的按压反馈: %q（press/sink/pop/glow）", p.ActiveEffect)
+			return fmt.Sprintf("无效的按压反馈: %q", p.ActiveEffect)
 		}
 		return ""
 	},
 	func(p InteractionProps) string {
 		if !EffectAllowed(KindLoop, p.LoopEffect) {
-			return fmt.Sprintf("无效的循环动画: %q（pulse/float/glow/spin）", p.LoopEffect)
+			return fmt.Sprintf("无效的循环动画: %q", p.LoopEffect)
 		}
 		return ""
 	},
@@ -770,13 +783,11 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 	// 所有轨道合成一条 animation 简写，多轨同时播放；列表属性按 animLists 的写法逐项对齐。
 	var trackAnims []animEntry
 	var trackDelays []string
-	sectionTrack := false
+	var independent []animEntry
+	var independentDelays []string
 	for i, t := range p.AnimationTracks {
 		if p.TracksDisabled {
 			break
-		}
-		if t.Scroll != nil && t.Scroll.Trigger == "section" && t.Scroll.Scrub {
-			sectionTrack = true
 		}
 		name, frameDecls, terr := trackDecls(sel, i, t)
 		if terr != nil || name == "" {
@@ -791,20 +802,26 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 			delay = formatTrackNumber(float64(t.DelayMs)/1000) + "s"
 		}
 		if t.StaggerMs > 0 {
-			// stagger 用自定义属性做错峰；缺属性时退化为 0，不依赖运行时脚本。
+			// 节点位置由编译器提供，独立样式预览缺少上下文时从零开始。
 			delay = "calc(" + delay + " + var(--sky-track-index, 0) * " +
 				formatTrackNumber(float64(t.StaggerMs)/1000) + "s)"
 		}
 		trackDelays = append(trackDelays, delay)
-	}
-	if len(trackAnims) > 0 {
-		trackRule := animLists(trackAnims)
-		trackRule = append(trackRule, "animation-delay: "+strings.Join(trackDelays, ", "))
-		if sectionTrack {
-			b.motionRule(stageActive, sel, trackRule)
-		} else {
-			b.AddLocal(BreakpointDesktop, sel, trackRule)
+		if entry := trackAnims[len(trackAnims)-1]; entry.timeline != "--sky-section" {
+			independent = append(independent, entry)
+			independentDelays = append(independentDelays, delay)
 		}
+	}
+	// 舞台关闭、降级或缺少合适祖先时，仍按原顺序播放独立轨道。
+	if len(independent) > 0 {
+		b.AddLocal(BreakpointDesktop, sel, append(animLists(independent), "animation-delay: "+strings.Join(independentDelays, ", ")))
+	}
+	if len(independent) > 0 || len(anims) > 0 {
+		// 缩短动画时长无法消除交错延迟和滚动时间线，减少动态时直接展示正文。
+		b.motionRule("@media (prefers-reduced-motion: reduce)", sel, []string{"animation: none"})
+	}
+	if len(independent) != len(trackAnims) {
+		b.motionRule(stageActive, sel, append(animLists(trackAnims), "animation-delay: "+strings.Join(trackDelays, ", ")))
 	}
 
 	if hover != "" {
@@ -963,3 +980,15 @@ func activeTriggerDecls(effect string) []string {
 }
 
 var InteractionControlFields = []string{"interaction.entrance", "interaction.entranceDelay", "interaction.entranceEasing", "interaction.scrollStory", "interaction.hoverLift"}
+
+func (c *RenderContext) compileStagger(id string, p InteractionProps) {
+	if p.TracksDisabled {
+		return
+	}
+	for _, track := range p.AnimationTracks {
+		if track.StaggerMs > 0 {
+			c.CSS.AddLocal(BreakpointDesktop, "."+NodeClass(id), []string{"--sky-track-index: " + strconv.Itoa(c.MotionIndex)})
+			return
+		}
+	}
+}

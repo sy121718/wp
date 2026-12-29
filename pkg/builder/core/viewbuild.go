@@ -21,7 +21,7 @@ func DeclareViewFeatures(view any, ctx *RenderContext) {
 }
 
 // AdvancedClasses 返回节点的类名列表，并按「组件基底 → 作者设置」的顺序编译样式。
-// 只有节点自身的标识类（sky-c-<id>）—— 自定义类名已随「CSS 类」字段一并删除。
+// 保留节点标识类（sky-c-<id>）与编译器白名单中的交互标记，不允许用户自定义类名。
 //
 // 顺序即层叠：两者都用同一个单类名选择器，同特异度下后写者胜。组件基底常带
 // `margin: 0; padding: 0` 这类重置，如果排在作者设置之后，作者在「布局」页签
@@ -36,6 +36,11 @@ func AdvancedClasses[P any](node *Node, p *P, ctx *RenderContext, compileCSS fun
 	if adv := AdvancedOf(p); adv != nil {
 		ctx.ApplyScrollReveal(&adv.Interaction)
 		CompileAdvanced(node.ID, adv, ctx.CSS)
+		ctx.compileStagger(node.ID, adv.Interaction)
+		if mode := adv.Interaction.PointerEffect; mode != "" && allowedPointerEffect[mode] {
+			classes = append(classes, "sky-pointer", "sky-pointer-"+mode)
+			ctx.UseClass("sky-pointer")
+		}
 	}
 	return classes
 }

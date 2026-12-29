@@ -1,6 +1,7 @@
 package core
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -189,5 +190,28 @@ func TestStageAndCardMotion(t *testing.T) {
 		if !strings.Contains(b.String(), want) {
 			t.Fatalf("缺 %s\n%s", want, b.String())
 		}
+	}
+}
+
+func TestMixedStageTracksRetainIndependentMotion(t *testing.T) {
+	p := InteractionProps{AnimationTracks: []AnimationTrack{
+		{Name: "spin", Preset: "rotate", Easing: "ease-out"},
+		{Name: "depth", Preset: "pulse", Scroll: &AnimationScroll{Trigger: "section", Scrub: true}},
+	}}
+	if err := ValidateInteraction(p); err != nil {
+		t.Fatal(err)
+	}
+	b := &CSSBuckets{}
+	CompileInteraction(".mixed", p, b)
+	css := b.String()
+	if strings.Count(css, "animation: sky-track-") != 2 || strings.Count(css, "--sky-section") != 1 || !strings.Contains(css, "ease-out") {
+		t.Fatal(css)
+	}
+	p.AnimationTracks = nil
+	for i := 0; i < 21; i++ {
+		p.AnimationTracks = append(p.AnimationTracks, AnimationTrack{Name: fmt.Sprintf("track%d", i), Preset: "rotate"})
+	}
+	if ValidateInteraction(p) == nil {
+		t.Fatal("隐式展开的帧必须计入总预算")
 	}
 }

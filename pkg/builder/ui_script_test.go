@@ -141,7 +141,7 @@ func TestUIAssetVariantScriptOnlyWhenMarked(t *testing.T) {
 
 func TestUIAssetRegistryAndSelection(t *testing.T) {
 	want := []string{
-		"_util.js", "primitives.js", "site-preview.js", "site-actions.js", "site-data.js", "site-loop.js", "site-catalog.js",
+		"_util.js", "primitives.js", "site-pointer.js", "site-preview.js", "site-actions.js", "site-data.js", "site-loop.js", "site-catalog.js",
 		"site-product.js", "site-variant.js", "request.js", "read.js", "native-form.js", "site-business.js", "site-recent.js", "site-saved.js", "site-user.js", "site-gift-payment.js", "site-commerce.js", "site-order-tools.js", "site-orders.js",
 		"requires_js.js", "spring.js", "scrub.js", "vernier.js", "segmented.js", "reset_dot.js", "swipe_check.js",
 		"guarded_switch.js", "count_ring.js", "inline_edit.js", "split_button.js", "push_range.js", "aspect_lock.js",
@@ -422,11 +422,11 @@ func TestActionAndPreviewDependencyOrder(t *testing.T) {
 }
 
 func TestUISharedMotionDependency(t *testing.T) {
-	files, _ := usedUIFiles(htmlFeatures{"data-wb-seg": {}, "data-modal": {}}, false)
+	files, _ := usedUIFiles(htmlScan{attrs: htmlFeatures{"data-wb-seg": {}, "data-modal": {}}}, false)
 	if strings.Join(files, ",") != "_util.js,primitives.js,spring.js,segmented.js,modal.js,index.js" {
 		t.Fatalf("交互原语需先于动效扩展且只加载一次 %v", files)
 	}
-	files, _ = usedUIFiles(htmlFeatures{"data-wb-scrub": {}}, false)
+	files, _ = usedUIFiles(htmlScan{attrs: htmlFeatures{"data-wb-scrub": {}}}, false)
 	if strings.Contains(strings.Join(files, ","), "primitives.js") {
 		t.Fatalf("无依赖控件不应加载浮层原语 %v", files)
 	}

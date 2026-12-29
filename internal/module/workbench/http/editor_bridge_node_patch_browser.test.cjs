@@ -93,7 +93,7 @@ test('bridge: 替换保留选中态与滚动、派发生命周期事件、同步
   assert.equal(out.nodeStyleAfterRemove, false);
 });
 
-test('bridge: 首次开启筛选和分页分别补入公共样式，保留当前节点直到刷新', async t => {
+test('bridge: 首次开启筛选、分页和指针效果分别补入公共资源，保留当前节点直到刷新', async t => {
   const browser = await launch();
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -135,11 +135,17 @@ test('bridge: 首次开启筛选和分页分别补入公共样式，保留当前
     }
     document.body.insertAdjacentHTML('beforeend','<input class="form-input">');
     send({...patch, html:'<div class="sky-c-n1"><textarea class="form-textarea">说明</textarea></div>'});
+    const pointer = {...patch, html:'<div class="sky-c-n1 sky-pointer sky-pointer-magnet">磁吸</div>'};
+    send(pointer);
+    const afterForm = document.querySelector('#host').textContent.trim();
+    // 画布已加载过脚本，即使当前没有效果节点，重新启用也只需局部替换。
+    document.documentElement.dataset.skyPointerBound = '1';
+    send(pointer);
     await new Promise(resolve => {
       window.addEventListener('message', e => { if (e.data === 'done') resolve(); });
       window.postMessage('done', '*');
     });
-    return {before, css, misses, after, beforePager, afterPager, afterForm:document.querySelector('#host').textContent.trim()};
+    return {before, css, misses, after, beforePager, afterPager, afterForm, afterPointer:document.querySelector('#host').textContent.trim()};
   });
-  assert.deepEqual(result, {before:'旧内容', css:'.global{color:red}', misses:Array(9).fill('n1'), after:'筛选', beforePager:'筛选', afterPager:'商品', afterForm:'说明'});
+  assert.deepEqual(result, {before:'旧内容', css:'.global{color:red}', misses:Array(10).fill('n1'), after:'筛选', beforePager:'筛选', afterPager:'商品', afterForm:'说明', afterPointer:'磁吸'});
 });

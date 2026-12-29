@@ -24,7 +24,7 @@ var siteWordsTemplate = sync.OnceValues(func() (*jet.Template, error) {
 })
 
 func siteWords(ctx *core.RenderContext, page *CompiledPage) (string, error) {
-	files, _ := usedUIFiles(page.featureScan().attrs, page.PreviewReadOnly)
+	files, _ := usedUIFiles(page.featureScan(), page.PreviewReadOnly)
 	chat := !page.PreviewReadOnly && strings.Contains(page.BodyScripts, "/static/js/ui/site-chat-widget.js")
 	if len(files) == 0 && !chat {
 		return "", nil

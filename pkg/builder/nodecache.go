@@ -142,6 +142,13 @@ func appendStaticNode(buf []byte, node *core.Node, ctx *core.RenderContext) ([]b
 	switch node.Type {
 	case "core.container", "core.heading", "core.text":
 		var inputs struct {
+			Advanced struct {
+				Interaction struct {
+					Tracks []struct {
+						Stagger int `json:"staggerMs"`
+					} `json:"animationTracks"`
+				} `json:"interaction"`
+			} `json:"advanced"`
 			Text    string    `json:"text"`
 			Binding *struct{} `json:"binding"`
 			LinkURL string    `json:"linkUrl"`
@@ -158,6 +165,13 @@ func appendStaticNode(buf []byte, node *core.Node, ctx *core.RenderContext) ([]b
 		if len(node.Props) != 0 {
 			if err := json.Unmarshal(node.Props, &inputs); err != nil {
 				return nil, 0
+			}
+		}
+		// 普通根仍可在重排后复用。子节点的顺序已经在有序树缓存键中。
+		for _, track := range inputs.Advanced.Interaction.Tracks {
+			if track.Stagger > 0 {
+				buf = appendNodeKeyFields(buf, "stagger", strconv.Itoa(ctx.MotionIndex))
+				break
 			}
 		}
 		// 富文本的链接与媒体在构建时按站点和上传域名归一，保留实时解析。

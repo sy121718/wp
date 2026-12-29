@@ -12,6 +12,7 @@ import (
 type uiBlock struct {
 	file  string
 	attrs []string
+	class string
 
 	noStyle       bool
 	previewOnly   bool
@@ -50,6 +51,7 @@ var uiBaseClasses = []string{
 }
 
 var uiBlocks = []uiBlock{
+	{file: "site-pointer.js", class: "sky-pointer", noStyle: true},
 	{file: "site-preview.js", attrs: []string{"data-site-read", "data-write", "data-component-instance"}, noStyle: true, previewOnly: true},
 	{file: "site-actions.js", attrs: []string{"data-component-action"}, noStyle: true},
 	{file: "site-data.js", attrs: []string{"data-site-read"}, noStyle: true},
@@ -172,7 +174,7 @@ func relevantAttrs(attrs htmlFeatures) htmlFeatures {
 
 func relevantAttr(single htmlFeatures) bool {
 	for _, block := range uiBlocks {
-		if block.hit(single) {
+		if block.hit(htmlScan{attrs: single}) {
 			return true
 		}
 	}
@@ -188,19 +190,24 @@ func hasUIBaseClass(classes htmlFeatures) bool {
 	return false
 }
 
-func (b uiBlock) hit(attrs htmlFeatures) bool {
+func (b uiBlock) hit(scan htmlScan) bool {
+	if b.class != "" {
+		if _, ok := scan.classes[b.class]; ok {
+			return true
+		}
+	}
 	for _, attr := range b.attrs {
-		if _, ok := attrs[attr]; ok {
+		if _, ok := scan.attrs[attr]; ok {
 			return true
 		}
 	}
 	return false
 }
 
-func usedUIFiles(attrs htmlFeatures, previewReadOnly bool) (files []string, needStyle bool) {
+func usedUIFiles(scan htmlScan, previewReadOnly bool) (files []string, needStyle bool) {
 	var needScan, primitivesLoaded bool
 	for _, block := range uiBlocks {
-		if (block.publishedOnly && previewReadOnly) || (block.previewOnly && !previewReadOnly) || !block.hit(attrs) {
+		if (block.publishedOnly && previewReadOnly) || (block.previewOnly && !previewReadOnly) || !block.hit(scan) {
 			continue
 		}
 		// 动效扩展与浮层共享同一套原语，必须在首个消费者之前初始化。
@@ -219,7 +226,7 @@ func usedUIFiles(attrs htmlFeatures, previewReadOnly bool) (files []string, need
 }
 
 func documentUIAssets(scan htmlScan, css string, sources map[string]string, previewReadOnly, compact bool) (string, string, error) {
-	files, needStyleFromAttrs := usedUIFiles(scan.attrs, previewReadOnly)
+	files, needStyleFromAttrs := usedUIFiles(scan, previewReadOnly)
 	needStyle := needStyleFromAttrs || hasUIBaseClass(scan.classes)
 
 	var fragCSS string
