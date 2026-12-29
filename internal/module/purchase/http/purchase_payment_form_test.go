@@ -17,7 +17,6 @@ import (
 )
 
 type financePaymentCapture struct {
-	purchaseFinanceService
 	payment *purchaseservice.PaymentReq
 }
 
@@ -43,7 +42,7 @@ func (f *financePaymentCapture) RecordPayment(_ context.Context, req *purchasese
 
 func TestPurchasePaymentDrawerPostsBillCurrencyAmount(t *testing.T) {
 	svc := &financePaymentCapture{}
-	h := &purchaseFinanceHandle{svc: svc}
+	h := &purchaseFinanceHandle{options: svc, pay: svc.RecordPayment}
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../templates", true))
 	pageview.InstallOnRouter(router)

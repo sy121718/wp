@@ -14,17 +14,10 @@ import (
 )
 
 type purchaseFinanceHandle struct {
-	svc      purchaseFinanceService
+	svc      *purchaseservice.Service
+	options  purchaseservice.FinanceReader
+	pay      func(context.Context, *purchaseservice.PaymentReq) (string, error)
 	projects projectcontract.ProjectLister
-}
-
-// purchaseFinanceService 是采购设置 / 账龄 / 账单 / 付款需要的能力。
-type purchaseFinanceService interface {
-	purchaseservice.FinanceReader
-	SavePurchaseSettings(ctx context.Context, projectID string, in *purchaseservice.PurchaseSettings, operatorID, operatorName string) error
-	PayableAging(ctx context.Context, projectID string) (*purchaseservice.AgingBuckets, error)
-	RecordBill(ctx context.Context, req *purchaseservice.BillReq) (string, error)
-	RecordPayment(ctx context.Context, req *purchaseservice.PaymentReq) (string, error)
 }
 
 func (h *purchaseFinanceHandle) projectsOf(c *web.Ctx, projectID string) (
@@ -41,7 +34,7 @@ func (h *purchaseFinanceHandle) PurchaseBillForm(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return purchaseservice.FinanceOptions(c.Context(), h.svc, q, false)
+	return purchaseservice.FinanceOptions(c.Context(), h.options, q, false)
 }
 
 func (h *purchaseFinanceHandle) PurchasePaymentForm(c *web.Ctx) (any, error) {
@@ -49,7 +42,7 @@ func (h *purchaseFinanceHandle) PurchasePaymentForm(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return purchaseservice.FinanceOptions(c.Context(), h.svc, q, true)
+	return purchaseservice.FinanceOptions(c.Context(), h.options, q, true)
 }
 
 // PurchaseSettingsPage 渲染采购设置页。
@@ -124,7 +117,7 @@ func (h *purchaseFinanceHandle) RecordPayment(c *web.Ctx) error {
 	if oid := strings.TrimSpace(form.OrderID); oid != "" {
 		orderIDs = append(orderIDs, oid)
 	}
-	_, err = h.svc.RecordPayment(c.Context(), &purchaseservice.PaymentReq{
+	_, err = h.pay(c.Context(), &purchaseservice.PaymentReq{
 		ProjectID: form.ProjectID, PaymentNo: form.PaymentNo, SourceID: form.SourceID,
 		BillID: form.BillID, OrderIDs: orderIDs, Currency: form.Currency, Amount: form.Amount,
 		BillAppliedAmount: form.BillAppliedAmount, Method: form.Method, AttachmentIDs: form.AttachmentIDs, Remark: form.Remark,

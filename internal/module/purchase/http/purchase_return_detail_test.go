@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	projectcontract "go_wp/internal/module/project/contract"
-	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
@@ -18,7 +17,6 @@ import (
 )
 
 type purchaseReturnDetailStub struct {
-	purchasecontract.PurchaseService
 	detailPage *purchasedto.PurchaseDetailPageResp
 	panelResp  *purchasedto.OrderReturnsPanelResp
 	returnResp *purchasedto.PurchaseReturnDetailResp
@@ -98,7 +96,7 @@ func TestPurchaseReturnDetailDrawerAndPanelRender(t *testing.T) {
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 
-	h := NewHandle(stub, PurchasePagePorts{Projects: purchaseProjectsStub{}})
+	h := &Handle{projects: purchaseProjectsStub{}, detail: stub.PurchaseDetailPage, returns: stub.OrderReturnsPanel, returnDetail: stub.PurchaseReturnDetail}
 	r.GET("/admin/inventory/purchases/detail", h.PurchaseDetailPage)
 	r.GET("/admin/inventory/purchases/detail/returns", h.PurchaseReturnsFragment).Fragment()
 	r.GET("/admin/purchases/returns/detail", h.PurchaseReturnDetail).Fragment()

@@ -13,7 +13,6 @@ import (
 	masterdataenums "go_wp/internal/module/masterdata/enums"
 	mediacontract "go_wp/internal/module/media/contract"
 	projectcontract "go_wp/internal/module/project/contract"
-	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchasemodel "go_wp/internal/module/purchase/model"
 	"go_wp/pkg/enums"
@@ -55,8 +54,6 @@ func NewService(d ServiceDeps) *Service {
 		media: d.Media, fx: d.FX, corrections: d.Corrections,
 	}
 }
-
-var _ purchasecontract.PurchaseService = (*Service)(nil)
 
 // missingDependencyError 是装配缺陷的 fail-closed 错误：缺必需端口时不放行校验或汇率冻结。
 func missingDependencyError() error {

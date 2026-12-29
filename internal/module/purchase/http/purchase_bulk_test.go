@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	projectcontract "go_wp/internal/module/project/contract"
-	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	"go_wp/internal/templates"
@@ -20,7 +19,6 @@ import (
 )
 
 type purchaseBulkSpy struct {
-	purchasecontract.PurchaseService
 	bulkReq *purchasedto.PurchaseBulkCancelReq
 	orders  []*purchasedto.PurchaseOrderResp
 	sources []*purchasedto.SourceResp
@@ -51,7 +49,7 @@ func (purchaseProjectsStub) List(context.Context) ([]projectcontract.ProjectResp
 	return []projectcontract.ProjectResp{{ID: "proj-1", Name: "Default"}}, nil
 }
 
-func purchaseTestRouter(t *testing.T, svc purchasecontract.PurchaseService) *web.Router {
+func purchaseTestRouter(t *testing.T, svc *purchaseBulkSpy) *web.Router {
 	t.Helper()
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
@@ -74,7 +72,7 @@ func purchaseTestRouter(t *testing.T, svc purchasecontract.PurchaseService) *web
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	h := NewHandle(svc, PurchasePagePorts{Projects: purchaseProjectsStub{}})
+	h := &Handle{projects: purchaseProjectsStub{}, listSources: svc.ListSources, listOrders: svc.ListPurchaseOrdersPage, cancelOrders: svc.BulkCancelPurchaseOrders}
 	r.GET("/admin/inventory/purchases", h.PurchasesPage)
 	r.GET("/admin/inventory/purchases/return-form", h.PurchaseReturnForm).Fragment()
 	r.POST("/admin/inventory/purchases/bulk-cancel", h.PurchaseBulkCancel)

@@ -69,7 +69,7 @@ func (h *Handle) purchasesPage(c *web.Ctx, mineOnly bool) (*purchasedto.Purchase
 			return nil, err
 		}
 	}
-	res, err := h.svc.ListPurchaseOrdersPage(ctx, &purchasedto.ListPurchaseOrderReq{
+	res, err := h.listOrders(ctx, &purchasedto.ListPurchaseOrderReq{
 		ProjectID: selected, Status: q.Status, Statuses: q.Statuses, SourceID: q.SourceID, SourceIDs: q.SourceIDs, Keyword: q.Keyword, IDs: ids, Page: q.Page, Size: q.Limit,
 	})
 	if err != nil {
@@ -130,7 +130,7 @@ func (h *Handle) PurchaseDetailPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.PurchaseDetailPage(c.Context(), q.ID, selected, projects,
+	return h.detail(c.Context(), q.ID, selected, projects,
 		q.ListQuery)
 }
 
@@ -162,7 +162,7 @@ func (h *Handle) PurchaseReturnsFragment(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.OrderReturnsPanel(c.Context(), selected, q.ID)
+	return h.returns(c.Context(), selected, q.ID)
 }
 
 func (h *Handle) PurchaseReceiptPage(c *web.Ctx) (any, error) {
@@ -297,7 +297,7 @@ func (h *Handle) PurchaseBulkCancel(c *web.Ctx) error {
 		return err
 	}
 
-	return h.svc.BulkCancelPurchaseOrders(c.Context(), form)
+	return h.cancelOrders(c.Context(), form)
 }
 
 func (h *Handle) PurchasePlace(c *web.Ctx) error {
@@ -335,7 +335,7 @@ func (h *Handle) sourceOptions(ctx context.Context, projectID, sourceType string
 	if projectID == "" {
 		return out, nil
 	}
-	rows, err := h.svc.ListSources(ctx, &purchasedto.ListSourceReq{
+	rows, err := h.listSources(ctx, &purchasedto.ListSourceReq{
 		ProjectID: projectID, Type: sourceType,
 	})
 	if err != nil {
@@ -435,7 +435,7 @@ func (h *Handle) PurchaseReturnDetail(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.PurchaseReturnDetail(c.Context(), selected, q.ID)
+	return h.returnDetail(c.Context(), selected, q.ID)
 }
 
 // PurchaseReturn 提交采购退货（质量退回走这里，录错走更正）。

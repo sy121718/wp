@@ -12,7 +12,6 @@ import (
 	"gorm.io/gorm"
 
 	fxcontract "go_wp/internal/module/fx/contract"
-	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchasemodel "go_wp/internal/module/purchase/model"
 	"go_wp/pkg/jsonx"
@@ -407,8 +406,6 @@ func (s *Service) freezeFX(ctx context.Context, projectID, currency string, amou
 	id := r.RateID
 	return &parsed, &id, float64(baseCents.Int64()) / 100, nil
 }
-
-var _ purchasecontract.PurchaseService = (*Service)(nil)
 
 // jsonIDs 把字符串 id 列表编码成 jsonb 文本。
 func jsonIDs(ids []string) string {

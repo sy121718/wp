@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"go_wp/pkg/web"
+
 	"gorm.io/gorm"
 
 	"go_wp/pkg/i18n"
@@ -26,7 +27,6 @@ import (
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
-	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchaseservice "go_wp/internal/module/purchase/service"
 
 	"go_wp/public/test/support"
@@ -168,7 +168,6 @@ func postForm(engine *web.Router, path string, form url.Values) *httptest.Respon
 var (
 	_ inventorycontract.ProductStockPort = (*inventoryservice.Service)(nil)
 	_ inventorycontract.BatchStockWriter = (*inventoryservice.Service)(nil)
-	_ purchasecontract.PurchaseService   = (*purchaseservice.Service)(nil)
 )
 
 func bareSKU(code, warehouseCode string) string {

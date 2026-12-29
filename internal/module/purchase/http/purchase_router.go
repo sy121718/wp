@@ -1,6 +1,7 @@
 package purchasehttp
 
 import (
+	"context"
 	"net/http"
 
 	"go_wp/internal/middleware/builtin"
@@ -11,7 +12,6 @@ import (
 	mediacontract "go_wp/internal/module/media/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
-	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchaseservice "go_wp/internal/module/purchase/service"
@@ -23,7 +23,13 @@ import (
 )
 
 type Handle struct {
-	svc purchasecontract.PurchaseService
+	listSources  func(context.Context, *purchasedto.ListSourceReq) ([]*purchasedto.SourceResp, error)
+	listOrders   func(context.Context, *purchasedto.ListPurchaseOrderReq) (*purchasedto.PurchaseOrderPageResp, error)
+	cancelOrders func(context.Context, *purchasedto.PurchaseBulkCancelReq) error
+	detail       func(context.Context, string, string, []projectcontract.ProjectResp, string) (*purchasedto.PurchaseDetailPageResp, error)
+	returns      func(context.Context, string, string) (*purchasedto.OrderReturnsPanelResp, error)
+	returnDetail func(context.Context, string, string) (*purchasedto.PurchaseReturnDetailResp, error)
+	svc          *purchaseservice.Service
 
 	// 后台页面用：工程筛选、库存读口、变体目录与计划分配抽屉。
 	projects    projectcontract.ProjectLister
@@ -42,8 +48,11 @@ type PurchasePagePorts struct {
 	Assignables assignment.Directory
 }
 
-func NewHandle(svc purchasecontract.PurchaseService, pages ...PurchasePagePorts) *Handle {
-	h := &Handle{svc: svc}
+func NewHandle(svc *purchaseservice.Service, pages ...PurchasePagePorts) *Handle {
+	h := &Handle{svc: svc,
+		listSources: svc.ListSources, listOrders: svc.ListPurchaseOrdersPage, cancelOrders: svc.BulkCancelPurchaseOrders,
+		detail: svc.PurchaseDetailPage, returns: svc.OrderReturnsPanel, returnDetail: svc.PurchaseReturnDetail,
+	}
 	if len(pages) > 0 {
 		h.projects = pages[0].Projects
 		h.inventory = pages[0].Inventory
@@ -136,7 +145,7 @@ func (h *Handle) RegisterProductionInbound(c *web.Ctx) (any, error) {
 // setupPurchaseRoutes 挂采购 API：服务由应用启动层构造（库表、工程、库存批次端口、
 // 成本价写回与主数据变更都在构造函数里给齐），这里只建句柄、声明路由。
 // 它只由 PurchaseModule.Setup 调用。
-func setupPurchaseRoutes(api *web.Router, svc purchasecontract.PurchaseService) {
+func setupPurchaseRoutes(api *web.Router, svc *purchaseservice.Service) {
 	if api == nil || svc == nil {
 		return
 	}
@@ -202,7 +211,7 @@ func NewPurchaseModule(d PurchaseDeps) *PurchaseModule {
 
 // setupPurchasePages 挂采购后台页面组；变体下拉目录由应用启动层直连 product 与 inventory 读口。
 // 它只由 PurchaseModule.Setup 调用。
-func setupPurchasePages(pages *web.Router, svc purchasecontract.PurchaseService,
+func setupPurchasePages(pages *web.Router, svc *purchaseservice.Service,
 	inventory inventorycontract.InventoryService, project projectcontract.ProjectLister,
 	products productcontract.VariantOptionsReader, assignables assignment.Directory, store *assignment.Store) {
 	if pages == nil || svc == nil {
@@ -217,9 +226,7 @@ func setupPurchasePages(pages *web.Router, svc purchasecontract.PurchaseService,
 
 	setupSourceRoutes(pages, sourcePages)
 	setupPurchasePageRoutes(pages, purchases)
-	if concrete, ok := svc.(*purchaseservice.Service); ok {
-		setupPurchaseFinanceRoutes(pages, &purchaseFinanceHandle{svc: concrete, projects: project})
-	}
+	setupPurchaseFinanceRoutes(pages, &purchaseFinanceHandle{svc: svc, options: svc, pay: svc.RecordPayment, projects: project})
 	setupPurchaseActionRoutes(pages, purchases)
 }
 
