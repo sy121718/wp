@@ -442,10 +442,12 @@ internal/templates/admin/user/customers.html	整页	已迁移	通过	已有路�
 internal/templates/admin/user/drawers/customer_form.html	抽屉	已合规	通过	已有路径	TestAdminAccessMatrix
 internal/templates/admin/user/drawers/customer_membership.html	抽屉	—	—	已有路径	TestAdminAccessMatrix
 internal/templates/workbench/block_assistant.html	工作台	—	—	已有路径	check-workbench.sh
+internal/templates/workbench/business_preset.html	工作台	—	—	新增复核	TestEditorHostBrowserFixture
 internal/templates/workbench/diagnostics_list.html	工作台	—	—	已有路径	check-workbench.sh
 internal/templates/workbench/editor_texts.html	工作台	—	—	已有路径	check-workbench.sh
 internal/templates/workbench/global_panel.html	工作台	—	—	已有路径	check-workbench.sh
 internal/templates/workbench/history_list.html	工作台	—	—	已有路径	check-workbench.sh
+internal/templates/workbench/inspector_controls.html	工作台	—	—	新增复核	TestEditorHostBrowserFixture
 internal/templates/workbench/layout.html	工作台	—	—	已有路径	check-workbench.sh
 internal/templates/workbench/settings_panel.html	工作台	—	—	已有路径	check-workbench.sh
 internal/templates/workbench/theme_fields.html	工作台	—	—	已有路径	check-workbench.sh

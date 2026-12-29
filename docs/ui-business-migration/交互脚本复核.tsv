@@ -1,0 +1,341 @@
+路径	职责或入口	本轮处置
+internal/builder/extensions/addtocart/enhance.ts	规格切换、购买选项片段和立即购买	保留共享读取前冻结旧选项及加购表单同步
+internal/builder/extensions/catalogexplorer/enhance.ts	静态商品卡片组合筛选、排序和布局	保留断点和草稿状态，面板切换不得清空用户输入
+internal/builder/extensions/productgallery/enhance.ts	商品画廊主图、放大、灯箱和规格切图	保留按商品和最近区块定向联动
+internal/builder/extensions/productlist/enhance.ts	商品快览弹框字段填充	保留点选后从对应卡片取值，布局和链接留在模板
+internal/builder/extensions/producttabs/enhance.ts	多页签商品面板切换	保留左右键移动焦点及组件内页签配对
+internal/builder/extensions/searchresults/enhance.ts	多实例搜索弹窗和检索表单	迁移到原生dialog和skyBindDialog，Jet复用同一份搜索表单
+internal/module/workbench/http/scripts/editor_bridge.ts	预览 iframe 与编辑器消息	保留命中坐标、选择和拖动反馈
+internal/templates/src/js/admin-ui-bundle.ts	后台与画布的公共资产依赖	保留装配，不在页面重复加载选配控件
+internal/templates/src/js/admin.ts	侧栏、移动导航、批量选择与自动提交	跨组使用链接，账户复用浮层，删除无宿主计数器，批量按钮由 Jet 输出
+internal/templates/src/js/automation/graph.ts	自动化编辑器 · 图模型与节点说明	保留未保存图和交互历史，变更不逐次提交
+internal/templates/src/js/automation/index.ts	自动化编辑器 · 连线、拖动和画布更新	保留未保存图和交互历史，变更不逐次提交
+internal/templates/src/js/automation/layout.ts	自动化编辑器 · 节点定位	保留未保存图和交互历史，变更不逐次提交
+internal/templates/src/js/automation/menu.ts	自动化编辑器 · 插入浮层和出口菜单	保留未保存图和交互历史，变更不逐次提交
+internal/templates/src/js/automation/render.ts	自动化编辑器 · 连线与节点渲染	保留未保存图和交互历史，变更不逐次提交
+internal/templates/src/js/automation/state.ts	自动化编辑器 · 命令栈与图状态	保留未保存图和交互历史，变更不逐次提交
+internal/templates/src/js/editor-app/audit.ts	编辑器体检进度与门槛反馈	保留异步进度及编辑版本关联
+internal/templates/src/js/editor-app/block-assistant.ts	AI 区块草稿	保留生成取消、预览和确认后写入编辑器
+internal/templates/src/js/editor-app/business-presets.ts	全局块预设	授权、表单、取词和字段归 Jet。保留当前引用、插入点、创建回执和焦点
+internal/templates/src/js/editor-app/editor-host.d.ts	声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护
+internal/templates/src/js/editor-app/entity-switcher.ts	切换预览实体	保留搜索序号、选中实体及预览联动
+internal/templates/src/js/editor-app/exit.ts	离开编辑器	保留未保存检测、保存冲突和浏览器离开保护
+internal/templates/src/js/editor-app/generated-contracts.d.ts	声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护
+internal/templates/src/js/editor-app/host.ts	画布宿主	预览改为同一 Jet 表单。保留草稿、实体、预览状态和版本条件
+internal/templates/src/js/editor-app/index.ts	检查器扩展、保存和资产接线	新建导航入口及权限归 Jet，运行时只在有扩展槽时实例化
+internal/templates/src/js/editor-app/instance-actions.ts	实例固化与切换	保留草稿确认、版本和保存反馈
+internal/templates/src/js/editor-app/methods/app-panels.ts	页面设置、主题及历史	保留编辑器状态与共用 HTML 面板的同步
+internal/templates/src/js/editor-app/methods/controls/addtocart.ts	加购检查器	原生按钮与提示归 Jet，只保留文档接线转换和一次撤销
+internal/templates/src/js/editor-app/methods/controls/product.ts	画布选品	原生输入、选项区和按钮归 Jet，保留检索并发、当前商品环境与切换历史
+internal/templates/src/js/editor-app/methods/history.ts	修订列表和还原	保留草稿保护、重载文档及历史重置
+internal/templates/src/js/editor-app/methods/media.ts	媒体选择	保留上传、选中目标和焦点状态
+internal/templates/src/js/editor-app/page-writer.ts	AI 页面草稿	保留组件结构校验、预览和确认应用
+internal/templates/src/js/editor-app/panel-requests.ts	检查器片段请求	复用原生表单并管理并发、替换和重新初始化
+internal/templates/src/js/editor-app/performance.ts	编译预览与体检	保留异步采样、结果定位与当前草稿对应关系
+internal/templates/src/js/editor-app/promote-template.ts	当前草稿另存为模板	保留编辑器文档序列化和保存后的反馈
+internal/templates/src/js/enhance.ts	发布页按需启动	保留可见区延迟初始化和组件事件绑定
+internal/templates/src/js/globals.d.ts	声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护
+internal/templates/src/js/home-workbench/browser.ts	工作台浏览器授权、接入状态轮询和快照接收	保留跨窗口消息与范围校验
+internal/templates/src/js/home-workbench/index.ts	AI 任务、会话流、图文输入、引用与工作流切换	保留在途任务与独立控件协同，外层标签归公共 tabs
+internal/templates/src/js/home-workbench/manage.ts	从当前范围准备任务管理抽屉和描述	保留真实选区与目标同步，问题正文不进 URL
+internal/templates/src/js/home-workbench/markdown.ts	将模型 Markdown 转成安全 DOM	保留链接检查与文本节点渲染
+internal/templates/src/js/home-workbench/operations.ts	任务动作草稿及确认参数	保留字段核对及未知参数回显
+internal/templates/src/js/home-workbench/protocol.ts	HTTP 与 SSE 实际使用字段校验	保留运行时契约核对
+internal/templates/src/js/home-workbench/replica.ts	快照采集、桌面与手机对照、任务状态	保留异步控制和并行视图
+internal/templates/src/js/home-workbench/reports.ts	流程和团队报告回放、Markdown 复制及下载	保留原始 Markdown 和分卡内联反馈，通用 data-copy 取 DOM 文本会丢格式
+internal/templates/src/js/home-workbench/resources.ts	引用搜索对话框、文件导入导出、数据表图形绘制	保留关闭后取消迟到响应和展开时按列绘制
+internal/templates/src/js/home-workbench/seo-transfer.ts	SEO 结构化字段带入	保留来源与范围约束，不使用回答文本作为指令
+internal/templates/src/js/home-workbench/session-rail.ts	会话侧栏折叠偏好与异步历史	保留筛选、并发取消及选中行同步
+internal/templates/src/js/home-workbench/skills.ts	当前工程与站点下可用技能、仓库建议和输入校验	保留选择状态及动态结果
+internal/templates/src/js/home-workbench/snapshot.ts	采集前固定作用域，提交前重验本地快照	保留来源与范围约束
+internal/templates/src/js/home-workbench/workflow.ts	工作流选择、范围提示、图文校验	保留与任务输入及目标身份的联动
+internal/templates/src/js/icons.ts	图标库	保留图标索引、过滤与选择回填
+internal/templates/src/js/icons/generated-icons.ts	声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护
+internal/templates/src/js/icons/generated-meta.ts	声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护
+internal/templates/src/js/media-admin.ts	媒体管理	保留批量上传、目录切换、选择与预览状态
+internal/templates/src/js/media-lib.ts	选取和上传资源	保留跨控件回填及会话清理
+internal/templates/src/js/product-create-form.ts	products_new → product_create_form 的 SKU 候选与可选价格	退役。无仓库复选宿主，保留原生 datalist。x-field 条件字段配合 data-show-if-key 和 required 控制显隐与提交。
+internal/templates/src/js/rich-editor/accordion.ts	富文本 · accordion · contentFor、attachmentFor	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求
+internal/templates/src/js/rich-editor/attachment.ts	富文本 · attachment · escapeAttr、escapeText	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求
+internal/templates/src/js/rich-editor/block-level.ts	富文本 · block-level · allowAlignClass、parseAlign	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求
+internal/templates/src/js/rich-editor/dialog.ts	富文本 · dialog · buildField、open	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求
+internal/templates/src/js/rich-editor/horizontal-rule.ts	富文本 · horizontal-rule · contentFor、attachmentFor	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求
+internal/templates/src/js/rich-editor/image.ts	富文本 · image · buildImageEl、imageHTML	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求
+internal/templates/src/js/rich-editor/index.ts	富文本 · index · loadOne、loadAll	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求
+internal/templates/src/js/rich-editor/table.ts	富文本 · table · tableOf、contentFor	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求
+internal/templates/src/js/rich-editor/toolbar.ts	富文本 · toolbar · attrButton、actionButton	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求
+internal/templates/src/js/rich-editor/util.ts	富文本 · util · hasRichMarkup、escapeHTML	保留编辑选区、键盘、撤销或动态工具栏，弹窗 method=dialog 不发业务请求
+internal/templates/src/js/template/attrs.ts	邮件编辑器 · 属性与占位插入	保留文档树、选区与草稿同步
+internal/templates/src/js/template/index.ts	邮件编辑器 · 选区和拖放	保留文档树、选区与草稿同步
+internal/templates/src/js/template/state.ts	邮件编辑器 · 邮件树与动态字段	保留文档树、选区与草稿同步
+internal/templates/src/js/template/tree.ts	邮件编辑器 · 大纲和移动	保留文档树、选区与草稿同步
+internal/templates/src/js/track.ts	访问采样	保留浏览器可见性、性能事件及上报
+internal/templates/src/js/ui/admin-command-palette.ts	后台 layout Ctrl+K 触发原生 dialog 与授权菜单检索	保留排序、键盘焦点及命令导航
+internal/templates/src/js/ui/admin-lazy.ts	后台按选择器加载	删除退役入口，其余按宿主首次出现加载
+internal/templates/src/js/ui/ai-fab-guide.ts	从当前用户授权菜单筛选可用路径并绑定导览	保留菜单数据校验、分步交互与路由上下文
+internal/templates/src/js/ui/ai-fab-launch.ts	记录商品引导的工程、商品和同源目标	保留一次性跨页接续及目标重验
+internal/templates/src/js/ui/ai-fab.ts	后台悬浮助手的选区、图像附件、历史、生成与回填	保留流消费、字段版本冲突检测和目标一致性
+internal/templates/src/js/ui/ai-model-choice.ts	读取工作台当前 providerKey 和 model 偏好	保留私有存储容错与成对读取
+internal/templates/src/js/ui/ai-models.ts	供应商模型草稿行克隆、重编号、目录补齐和结构化 JSON	保留 data-write-builder 复杂草稿模式
+internal/templates/src/js/ui/ai-role.ts	校验 Go 生成的 RoleMatch 网络数据	保留结构与枚举收窄
+internal/templates/src/js/ui/ai-skill.ts	技能输入分组、示例回填、增删草稿与请求编码	保留动态校验、结果聚焦和选择变化清空草稿
+internal/templates/src/js/ui/ai-stream.ts	两处 AI 对话 SSE 分帧和取消	保留增量解码与中断清理
+internal/templates/src/js/ui/ai-target.ts	用户首行触发目标识别并校验工程和站点	保留对服务端结果和输入来源的核对
+internal/templates/src/js/ui/analytics-view.ts	流量维度选择同步 GET 表单，原脚本跨组改写并从 ID 截串	删除，traffic/overview.html 由 x-tabs input 绑定唯一隐藏域，按钮原生 value
+internal/templates/src/js/ui/application-json.generated.d.ts	声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护
+internal/templates/src/js/ui/browser-contracts.generated.d.ts	声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护
+internal/templates/src/js/ui/customer_pick.ts	会员、订阅与优惠资格的客户搜索	保留。异步远程搜索、键盘选中与隐藏 ID 同步；原生 datalist 不区分显示值和提交 ID。
+internal/templates/src/js/ui/dashboard-counters.ts	仪表盘数字缓动并恢复原始服务端文本	保留仅显示的动画和减弱动效支持
+internal/templates/src/js/ui/dashboard-home.ts	首页公共 tabs 切换后加载图表或 AI 工作台，处理滚动、后退和偏好	保留异步依赖及历史状态，不重做键盘和面板显隐
+internal/templates/src/js/ui/datarule-editor.ts	规则编辑器字段与可选操作符、条件分组和嵌套索引	保留结构编辑与异步 schema 校验
+internal/templates/src/js/ui/discount-rows.ts	discount_rule_form 条件与动作行	精简。Jet 复用现有行和原型，disabled fieldset 原生排除原型提交，直接 registerControl 管理生命周期，保留行内选项提示与买赠联动。
+internal/templates/src/js/ui/inventory_batch_adjust.ts	inventory_batch_adjust 批量填值与 JSON	保留。方向联动原因、原生 min/max 和附件及明细嵌套编码。
+internal/templates/src/js/ui/inventory_outbound_ship.ts	inventory_outbound_ship 仓库与批次、草稿	保留。批次查询、凭证与逐行选择、限时草稿恢复和成功清理依赖交互状态。
+internal/templates/src/js/ui/inventory_stock_import.ts	inventory_stock_import_preview 导入 JSON 与未匹配行跳转	保留。已匹配与新建行字段不同，逐行绑定防错位，焦点和滚动由客户端维护。
+internal/templates/src/js/ui/inventory_transfer.ts	inventory_transfer_new 调拨请求编码	保留。动态行按 stockId 与 quantity 配对提交 JSON，发送已复用 writeBase。
+internal/templates/src/js/ui/livechat_inbox.ts	会话 SSE 触发写基座刷新消息区	保留草稿保护、会话一致性及并发中止
+internal/templates/src/js/ui/login-dither.ts	登录与系统设置共用 Canvas 图案及主题同步	保留几何计算和动画渲染
+internal/templates/src/js/ui/login.ts	独立登录页 JSON 信封、图形验证码、OTP、428 挑战与令牌处理	成功去向迁入模板 data-write-next，限同源站内路径，保留认证专属逻辑
+internal/templates/src/js/ui/mail-canvas.ts	邮件画布编辑器缩放、面板与保存	保留。画布视窗、滚轮、面板和结构化编辑内容是浏览器交互。
+internal/templates/src/js/ui/menu-parent.ts	菜单父级筛选	删除，service.buildMenuParentChoices 已计算 Disabled，validateResourcePlacement 写入重验，旧类型过滤会错误重置合法父级
+internal/templates/src/js/ui/navigation-preview.ts	菜单悬停 iframe 预览和点击固定	保留互斥浮层、触屏固定、Escape 和焦点归还
+internal/templates/src/js/ui/order_import.ts	order_import_preview 明细 JSON 与选品后自动价格	保留。自动价格跟随选中项，手改值优先，行字段嵌套。
+internal/templates/src/js/ui/order_items_adjust.ts	order_items_adjust_form 商品行与 SKU 修改	保留。共享选品器事件、出库锁定状态与新增/已有行 JSON 不同。
+internal/templates/src/js/ui/order_lines.ts	order_new 行重排、克隆、重置	保留。移动保留焦点，重新关联 id、for 与读屏说明，提交保持数组对齐。
+internal/templates/src/js/ui/order_list_prefs.ts	orders 按工程与路径保存本地筛选	保留。清除、回跳及不覆盖外部特定商品/订单筛选属于浏览器本地状态。
+internal/templates/src/js/ui/order_variant_picker.ts	aftersale_form、order_replace_form、order_items_adjust_form 共用搜索与手工构成	保留。搜索取消、键盘焦点、选项回填、独立提交端点与必填状态切换需要联动。
+internal/templates/src/js/ui/perm-picker.ts	AI 令牌范围分组、搜索、全选、清空和计数	组折叠交既有 data-toggle-target，批量操作跳过禁用项，保留筛选和选区
+internal/templates/src/js/ui/perm-tree.ts	角色授权树 DFS 行及祖先可见性、组计数与组勾选	保留非表格权限树的搜索和折叠联动，共用 selectionCounter
+internal/templates/src/js/ui/product-attribute-values.ts	product_attribute_rows 与属性抽屉按行收集 JSON、克隆与聚焦	保留。远程抽屉禁止运行时 template，JSON 行的勾选、排序与动态增删需按行编码。
+internal/templates/src/js/ui/product-category-tree.ts	product_category_form 搜父分类并同步选择	保留。现有 JSON 端点支持异步候选、去重、取消与回填，data-read 只交换 HTML。
+internal/templates/src/js/ui/product-display.ts	product_detail、product_edit、products 的规格与富文本、评分	精简。评分用 fixed 服务端输出两位，删除浏览器二次改写。只下发必要属性与编辑字段，规格直接读行内选项，去掉完整商品及变体副本。
+internal/templates/src/js/ui/product-edit.ts	product_edit 复杂 JSON、规格行、SKU 表格选择、阶梯价行	保留。嵌套列表区分清空和不修改，表格整行选中与唯一控件 ID 需要浏览器状态。
+internal/templates/src/js/ui/product-preview.ts	历史预览窗、文档、框架，现行 HTML 无 data-product-preview 宿主	退役。商品使用原生预览地址，公共放大层只加载当前缩略图来源。
+internal/templates/src/js/ui/product-tag-hits.ts	product_tags 面板读标签命中 JSON、计数与翻页	保留。现有接口为 JSON，须同时刷新当前面板和行内计数，分页使用服务端结果。
+internal/templates/src/js/ui/product_variant_write.ts	product_edit 组合生成预览、按计划增补及提交	保留。保存前临时行、选项、用户已修改价格与 SKU 合并依赖当前 DOM。
+internal/templates/src/js/ui/purchase_lines.ts	purchase_new 重复行	保留。按钮克隆目录共享行与仅余一行时重置，原生表单不能管理动态结构。
+internal/templates/src/js/ui/security-waf.ts	WAF 表格事实投影成 SVG 折线、地图与全屏	保留几何绘制、地图白名单和全屏事件
+internal/templates/src/js/ui/segment_builder.ts	mail_segment_form 树形条件构建器	保留。可视化嵌套组与原始 JSON 双向编辑，不能用条件字段替代。
+internal/templates/src/js/ui/site-business.ts	个人中心按当前会话启用业务卡片读取	保留多实例目标重定位和注销时丢弃旧回填
+internal/templates/src/js/ui/site-chat-widget.ts	客服悬浮窗、会话、消息和转人工	迁移到原生details，增量追加文本替代全量重绘，保留SSE、输入法和异步草稿处理
+internal/templates/src/js/ui/site-commerce.ts	购物车片段、结算报价和支付渠道	保留令牌、报价失效、支付SDK和未提交数量保护，金额取服务端结果
+internal/templates/src/js/ui/site-gift-payment.ts	结账组件按实例勾选giftCard查询	保留动态渠道名展示，不能把当前实例配置扩散到整页
+internal/templates/src/js/ui/site-order-tools.ts	已核实归属的订单加载工具片段	保留订单切换时替换交换宿主，禁止预览写入和迟到响应
+internal/templates/src/js/ui/site-orders.ts	个人订单分页、详情、退货与会话切换	保留接口授予的canRequest、会话和预览联动，不依赖前端决定资格
+internal/templates/src/js/ui/site-recent.ts	浏览记录写回执与同页同步	保留sessionStorage过期、同工程记录同步及清理
+internal/templates/src/js/ui/site-saved.ts	清单展开按需读取和规格变化同步	保留原生details的toggle回调、切换身份后废弃旧宿主
+internal/templates/src/js/ui/site-user.ts	用户会话、人机验证、账号私有面板	保留按认证状态清理私有读写和校验流程，不由显隐代替授权
+internal/templates/src/js/ui/system-appearance.ts	系统色板切换、色值联动与登录预览	单选交原生 radio，样式和显隐交 CSS，取色交 data-color-field，仅保留预览
+internal/templates/src/js/ui/theme-boot.ts	首屏 CSS 前读取主题偏好与自定义色	保留防闪烁同步引导
+internal/templates/src/js/ui/theme-settings.ts	主题编辑表单 JSON 回显、重置、作用域预览及槽位联动	保留未设置状态、结构模板和局部 CSS 变量
+internal/templates/src/js/ui/transfer_lines.ts	inventory_transfer_new 联动源仓与候选批选	保留。异步库存候选按仓切换、清空旧选择、分组加入并维护数组索引。
+internal/templates/src/js/ui/translation-slots.ts	翻译工作台原文复制、记忆填入、Trix 更新和待保存提示	保留多控件与富文本编辑器联动
+internal/templates/src/js/ui/workbench_lang.ts	画布编辑语种	"退役。独立选择器声明 data-auto-submit=""query""，保留当前查询及锚点"
+internal/templates/src/vendor/web-vitals/web-vitals.d.ts	声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护
+pkg/builder/components/acrylicorbit/enhance.ts	环形卡片索引定位	保留焦点卡片与动态槽位联动
+pkg/builder/components/arcgallery/enhance.ts	弧形画廊位移和焦点序列	保留动态几何和可达顺序
+pkg/builder/components/articlecontent/enhance.ts	正文阅读进度条	保留正文位置相对窗口的滚动测量
+pkg/builder/components/articlelist/enhance.ts	静态文章分页和键盘导航	保留列表切片、翻页状态和焦点同步
+pkg/builder/components/articletags/enhance.ts	复制访客当前文章链接	失败改选中原生只读框，保留点击时包含锚点的实际URL
+pkg/builder/components/articletoc/enhance.ts	文章目录滚动定位	保留滚动高亮和当前段落追踪
+pkg/builder/components/audio/enhance.ts	音频时间、进度、演示与播放状态	保留媒体事件与拖动选时
+pkg/builder/components/balancepoll/enhance.ts	互动投票天平和权重反馈	保留弹簧动画和选项联动
+pkg/builder/components/bottomsheet/enhance.ts	原生底部dialog拖动	保留手势速度、边界与展开高度控制
+pkg/builder/components/button/enhance.ts	按钮磁吸位移	保留共享指针轨迹与元素实测坐标
+pkg/builder/components/card/enhance.ts	卡片倾角与镜面光斑	保留共享指针轨迹驱动的动态CSS变量
+pkg/builder/components/cardstack/enhance-deck.ts	牌堆翻页和拖动	保留轴向、循环、拖动阈值处理
+pkg/builder/components/cardstack/enhance-drag.ts	拖动卡片轨道	保留指针移动与滚动位置同步
+pkg/builder/components/cardstack/enhance-hover.ts	悬停翻书与入视口展开	保留触屏切换和视口观察，几何由CSS承担
+pkg/builder/components/cardstack/enhance-slide.ts	堆叠卡片滑动	保留轨道尺寸测量和位移同步
+pkg/builder/components/carticon/enhance.ts	购物车角标、浮层和加购后展开	保留视口定位、回执和多实例互斥
+pkg/builder/components/compareimage/enhance.ts	图片对比滑块	保留原生range驱动裁切变量
+pkg/builder/components/container/enhance-bg.ts	背景轮播与视频	保留不可见暂停、资源加载和定时清理
+pkg/builder/components/container/enhance-cursor.ts	容器光标提示	保留指针跟随和移出恢复
+pkg/builder/components/container/enhance-spotlight.ts	网格光斑	保留按子项坐标响应指针
+pkg/builder/components/cookiebanner/enhance.ts	访客接受或拒绝Cookie	保留本地记忆和画布禁写
+pkg/builder/components/countdown/enhance.ts	目标时间倒计时	保留客户端时钟更新
+pkg/builder/components/counter/enhance.ts	数字滚动计数	保留视口触发和动画帧
+pkg/builder/components/deckstage/enhance.ts	分组卡片舞台	保留可见卡片集合和面板切换
+pkg/builder/components/dialog/enhance.ts	原生弹窗的手动及自动触发	保留弹窗频控、存储和触发时机
+pkg/builder/components/ditherbg/enhance.ts	抖色背景与调色板绘制	保留Canvas动态渲染
+pkg/builder/components/entitycomments/enhance.ts	评论、回复和评分展示	保留异步读写、分页和评分输入
+pkg/builder/components/fabmenu/enhance.ts	浮动菜单二维码、回顶和进度环	二维码迁移原生dialog与共享开关，保留details和滚动进度
+pkg/builder/components/filterchips/enhance.ts	筛选胶囊多选和联动	保留输入同步与跨组件事件
+pkg/builder/components/form/enhance.ts	原生数值步进、滑块和多标签输入	保留复合控件的输入事件与隐藏字段同步
+pkg/builder/components/gallery/enhance-carousel.ts	多列图集轮播	保留尺寸计算与自动轮播
+pkg/builder/components/gallery/enhance-filter.ts	图集分类按钮过滤	保留项目匹配及按压状态同步
+pkg/builder/components/gallery/enhance-lightbox.ts	图集灯箱	保留动态图片索引和共享灯箱控制
+pkg/builder/components/genevapager/enhance.ts	机械翻页卡片	保留定时翻页和导航点同步
+pkg/builder/components/glassmetrics/enhance.ts	数据卡片光晕和倾角	保留共享指针跟踪
+pkg/builder/components/image/enhance.ts	图片灯箱与地址锚点联动	保留地址变化定位和控制器切换
+pkg/builder/components/imagecarousel/enhance.ts	响应式图片轮播	保留每屏列数重算与分页同步
+pkg/builder/components/interactivepad/enhance.ts	磁吸、波纹及组合交互	保留指针轨迹和按键反馈
+pkg/builder/components/layoutslot/enhance.ts	页眉测高、粘性与菜单联动	保留方向滚动及画布状态，删除旧搜索遮罩层级规则
+pkg/builder/components/matrixdigits/enhance.ts	数字翻页和矩阵显示	保留分位动画和定时切换
+pkg/builder/components/minicart/enhance.ts	原生details迷你购物车	保留加购后动作和跨组件关闭
+pkg/builder/components/nav/enhance.ts	菜单抽屉与滚动追踪	保留浮层防溢出、滚动锁和激活项同步
+pkg/builder/components/pricingtoggle/enhance.ts	价格周期切换	保留联动卡片同周期显示，取已有价格
+pkg/builder/components/producthotspot/enhance.ts	图片商品热区浮窗	保留悬停点击、边界定位和互斥关闭
+pkg/builder/components/reaction/enhance.ts	连击反馈及粒子	保留连击状态与动画轨迹
+pkg/builder/components/scramble/enhance.ts	文字解码动画	保留逐帧变换与计时
+pkg/builder/components/slider/enhance.ts	幻灯片切换	保留宽度边界和分页指示
+pkg/builder/components/statusbadgefx/enhance.ts	动态状态徽章	保留按压计数和状态事件
+pkg/builder/components/timeline/enhance.ts	叙事时间线滚动与自动轮播	保留位置测量与活动面板切换
+pkg/builder/components/video/enhance.ts	视频封面、灯箱和循环播放	灯箱结构移到Jet惰性模板与原生dialog，保留按需实例化、播放和关闭销毁
+pkg/builder/components/voicepulse/enhance.ts	拾音演示动效切换	保留按压语义、状态文案和组件事件
+pkg/builder/editor/src/js/editor/actions.ts	公共画布 · actions · editorLabel、readHeadingCanvas	保留编辑器类型与宿主约定
+pkg/builder/editor/src/js/editor/bridge-channel.ts	公共画布 · bridge-channel · canvasFrame、newToken	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/bridge-geometry.ts	公共画布 · bridge-geometry · configureBridgeGeometry、findNodeIn	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/canvas-field.ts	公共画布 · canvas-field · normalizeFieldValue、clipped	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/canvas-frame.ts	公共画布 · canvas-frame · registerCanvasFrame、canvasFrameElement	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/canvas-performance.ts	公共画布 · canvas-performance · reservesSpace、inspectCanvas	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/catalog.ts	公共画布 · catalog · deepClone、paletteGroupOrder	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/contracts.generated.d.ts	声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护
+pkg/builder/editor/src/js/editor/contracts.ts	公共画布 · contracts · —	保留编辑器类型与宿主约定
+pkg/builder/editor/src/js/editor/core.ts	公共画布 · core · islandText、parseJSON	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/experience.ts	公共画布 · experience · configureExperience、categoryOf	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/feedback.ts	公共画布 · feedback · heading、requestReason	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/geometry-batch.ts	公共画布 · geometry-batch · batchSelectionContext、advance	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-canvas.ts	公共画布 · geometry-canvas · opLogPush、frameNumber	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-chrome.ts	公共画布 · geometry-chrome · chromePlacement、framePoint	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-columns.ts	公共画布 · geometry-columns · showGridPreview、installColumnHandles	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-epoch.ts	公共画布 · geometry-epoch · geometryEpoch、invalidateGeometry	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-flow.ts	公共画布 · geometry-flow · flowHeight	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-handles.ts	公共画布 · geometry-handles · RESIZE_HANDLES、createHandleLayer	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-inspector.ts	公共画布 · geometry-inspector · assign、find	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-journal.ts	公共画布 · geometry-journal · current、rebuildHistory	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-marquee.ts	公共画布 · geometry-marquee · createMarquee	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-present.ts	公共画布 · geometry-present · provisional、applyGeometryPreview	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-resize.ts	公共画布 · geometry-resize · solveDragRect、geometryCommitValues	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-snap.ts	公共画布 · geometry-snap · buildSnapTargets、snapToGrid	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-spacing.ts	公共画布 · geometry-spacing · spacingPopover、close	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-transaction.ts	公共画布 · geometry-transaction · geometryFields、locate	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-viewport.ts	公共画布 · geometry-viewport · readState、drawTicks	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry-visibility.ts	公共画布 · geometry-visibility · clipRect、clientRect	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/geometry.ts	公共画布 · geometry · devices、MAX_NEST_DEPTH	保留画布坐标、可见性、拖动及命中反馈
+pkg/builder/editor/src/js/editor/globals.d.ts	声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护
+pkg/builder/editor/src/js/editor/grid-layout.ts	公共画布 · grid-layout · gridOf、layoutLabels	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/history-patch.ts	公共画布 · history-patch · clonePlain、deepEqual	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/i18n.ts	公共画布 · i18n · readDict、wbText	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/index.ts	公共画布 · index · workbench、mount	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/instance.ts	公共画布 · instance · stateMethods	保留编辑器类型与宿主约定
+pkg/builder/editor/src/js/editor/layout-edit.ts	公共画布 · layout-edit · changeLayout、locked	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/media-url.ts	公共画布 · media-url · hasUnsafeURLChars、escapesMediaBase	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/methods/api.ts	公共画布 · api · errorDetail、postJSON	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/methods/canvas.ts	公共画布 · canvas · paletteIconSvg、nodeStyleCSS	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/methods/controls/base.ts	公共画布 · base · get、unbindBoundProp	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/card-template.ts	公共画布 · card-template · cardList、parentList	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/catalog-controls.ts	公共画布 · catalog-controls · catalogSelections、attributeSelection	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/color.ts	公共画布 · color · cssPropOf、effectiveColorOf	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/columns.ts	公共画布 · columns · columnPicker、bindCount	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/condition.ts	公共画布 · condition · parseShowIf、schemaControl	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/corners.ts	公共画布 · corners · cornerSource、cornersControl	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/datetime.ts	公共画布 · datetime · storeToInput、inputToStore	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/dynamic-binding.ts	公共画布 · dynamic-binding · loopContextOf、findFieldWrap	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/field-source.ts	公共画布 · field-source · productFieldValue、productFieldName	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/gradient.ts	公共画布 · gradient · splitTopLevel、parseGradient	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/imagecarousel.ts	公共画布 · imagecarousel · carouselItemPanel、save	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/infoboxcarousel.ts	公共画布 · infoboxcarousel · visualOf、blankInfobox	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/listpicker.ts	公共画布 · listpicker · splitIDs、formatUpdatedAt	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/media-field.ts	公共画布 · media-field · createMediaField、preview	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/media.ts	公共画布 · media · mediaControl、mediaListControl	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/misc.ts	公共画布 · misc · loadCollections、sourceFieldControl	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/properties.ts	公共画布 · properties · updatePropertyTools、fieldKey	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/repeater.ts	公共画布 · repeater · updateItems、listPanel	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/responsive.ts	公共画布 · responsive · currentDevice、readResponsive	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/selects.ts	公共画布 · selects · upgradeNativeSelects、refreshFieldHints	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/spacing.ts	公共画布 · spacing · unitInput、push	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/sticky-guard.ts	公共画布 · sticky-guard · applyNestedContainerDefaults、readResponsivePosition	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/structured.ts	公共画布 · structured · updateProps、action	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/style-library.ts	公共画布 · style-library · scrub、appearance	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/table-modal.ts	公共画布 · table-modal · computeColumns、normalizeDraft	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/text.ts	公共画布 · text · syncRichValue、escapeAttr	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/workflow-dialog.ts	公共画布 · workflow-dialog · createDialog、dialogIndex	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/controls/workflow.ts	公共画布 · workflow · clone、pairLabel	保留基于组件字段描述和当前选区的动态控件及草稿编辑
+pkg/builder/editor/src/js/editor/methods/inspector.ts	公共画布 · inspector · markInspectorImageError、requestTextPanelFocus	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/methods/nodes.ts	公共画布 · nodes · nodesMethods、closer	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/methods/panels.ts	公共画布 · panels · panelsMethods	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/methods/shortcuts.ts	公共画布 · shortcuts · shortcutsMethods	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/methods/state.ts	公共画布 · state · commitPendingHistory、moveHistory	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/methods/tree.ts	公共画布 · tree · treeMethods、clearDropIndicators	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/methods/workspace.ts	公共画布 · workspace · workspaceMethods、drawIcon	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/preview.ts	公共画布 · preview · previewRequestURL、previewMethods	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/selection-edit.ts	公共画布 · selection-edit · reject、locked	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/slide-list.ts	公共画布 · slide-list · slideContentOf、slideRowsOf	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/starter-presets.ts	公共画布 · starter-presets · node、text	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/editor/src/js/editor/style-clipboard.ts	公共画布 · style-clipboard · copyFields、captureStyle	保留跨应用编辑器的文档、选区与面板状态
+pkg/builder/sync/enhance.ts	发布组件联动	保留多个组件同步滚动、页签和选择索引
+pkg/builder/workflow/enhance.ts	访客配置的工作流	按已发布事件规则分发运行时动作
+pkg/view/ui/src/js/ui/_util.ts	共享 UI · _util · detach、times	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/action.generated.d.ts	声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护
+pkg/view/ui/src/js/ui/ai-trend.ts	共享 UI · ai-trend · num、valuesOf	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/aspect_lock.ts	共享 UI · aspect_lock · positiveNum、calcRatio	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/attachment_pick.ts	共享 UI · attachment_pick · elementOf、cellsOf	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/auto_filter.ts	共享 UI · auto_filter · emptyPresetNames、buildFilterURL	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/busy.ts	共享 UI · busy · busy	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/check_count.ts	共享 UI · check_count · scopeOf、isHidden	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/colorfield.ts	共享 UI · colorfield · colorizable、toHex	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/compare-chart.ts	共享 UI · compare-chart · svgEl、toNum	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/confirm.ts	共享 UI · confirm · elementOf、build	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/context-menu.ts	共享 UI · context-menu · mountContextMenu、close	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/copy.ts	共享 UI · copy · looksLikeSelector、textOf	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/count_ring.ts	共享 UI · count_ring · resolveTarget、ensureRingDom	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/daterange.ts	共享 UI · daterange · parseISO、pad	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/dirty_guard.ts	共享 UI · dirty_guard · snapshot、isDirty	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/drawer.ts	共享 UI · drawer · canHistory、drawerState	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/dropdown.ts	共享 UI · dropdown · openPanel、closePanel	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/form-a11y.ts	共享 UI · form-a11y · controlsOf、apply	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/globals.d.ts	声明或自动生成的数据	无业务事件。保留声明和生成源，不在模板重复维护
+pkg/view/ui/src/js/ui/guarded_switch.ts	共享 UI · guarded_switch · setupGuarded、setupOptimistic	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/hovercard.ts	共享 UI · hovercard · ensureLayer、supportsPopover	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/iconfield.ts	共享 UI · iconfield · retryIcons、markRetry	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/icons-loader.ts	共享 UI · icons-loader · iconsReady、ensureIcons	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/index.ts	共享 UI · index · scan、flush	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/inline_edit.ts	共享 UI · inline_edit · setupInlineEdit、setupDismissChip	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/interaction-debug.ts	共享 UI · interaction-debug · record	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/lazy-controls.ts	共享 UI · lazy-controls · —	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/list-export.ts	共享 UI · list-export · checkedItemIDs、filterFormForCard	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/list-view.ts	列表工具栏和列偏好	导出按钮由授权模板提供。保留列布局、移动筛选与草稿状态
+pkg/view/ui/src/js/ui/media-gallery.ts	共享 UI · media-gallery · lines、itemsOf	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/mediafield.ts	共享 UI · mediafield · validTree、validItem	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/micro_charts.ts	共享 UI · micro_charts · svgEl、parseNumList	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/modal.ts	共享 UI · modal · layerIdOf、elementOf	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/native-form.ts	共享写入	保留表单归属、按提交按钮取值及迟到响应判定
+pkg/view/ui/src/js/ui/password-toggle.ts	共享 UI · password-toggle · init	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/preview-thumb.ts	共享 UI · preview-thumb · scaleOf、apply	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/preview-zoom.ts	公共预览放大层	结构归 Jet。只读取当前帧，保留焦点、缩放和销毁操作
+pkg/view/ui/src/js/ui/primitives.ts	共享 UI · primitives · removeFromStack、pruneDisconnected	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/priority_toolbar.ts	共享 UI · priority_toolbar · isDisabled、isTypingTarget	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/privacy_mask.ts	共享 UI · privacy_mask · setRevealed	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/push_range.ts	共享 UI · push_range · fmt、clamp	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/read.ts	共享 UI · read · byID、targetOf	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/request-progress.ts	共享 UI · request-progress · bar、setBar	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/request.ts	共享 UI · request · attr、hasAttr	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/requires_js.ts	共享 UI · requires_js · release、start	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/reset_dot.ts	共享 UI · reset_dot · attach、create	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/rich-editor-boot.ts	共享 UI · rich-editor-boot · sameAsset、findAsset	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/scrub.ts	共享 UI · scrub · evalExpr、skipWs	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/segmented.ts	共享 UI · segmented · activeItem、syncIndicator	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/select.ts	共享 UI · select · uiText、readControlAttr	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/shortcuts.ts	共享 UI · shortcuts · isTyping、visible	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/showif.ts	共享 UI · showif · isDisableable、setDisabled	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/site-actions.ts	已解析页面与组件动作	保留同源校验和实例内唯一动作目标，禁止任意选择器
+pkg/view/ui/src/js/ui/site-catalog.ts	目录请求、筛选、历史和多实例草稿	保留异步目录同步，面板切换不得清空用户输入
+pkg/view/ui/src/js/ui/site-data.ts	访客接口读取、刷新和轮询	保留令牌处理、端点校验和请求生命周期
+pkg/view/ui/src/js/ui/site-loop.ts	锚点翻页后的同源内容刷新	保留原生锚点，补充取消、表单和焦点保护
+pkg/view/ui/src/js/ui/site-preview.ts	读取编译产物的只读预览元数据	保留统一状态白名单和只读标识
+pkg/view/ui/src/js/ui/site-product.ts	商品规格组选项与价格库存回显	保留跨实例联动和预览，消费服务端规格事实
+pkg/view/ui/src/js/ui/site-variant.ts	通用组件响应规格事件更新主图、价格、SKU	保留同商品绑定范围与响应式图片候选清理
+pkg/view/ui/src/js/ui/split_button.ts	共享 UI · split_button · setupSplit	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/spring.ts	共享 UI · spring · nowMs、defaultReducedMotion	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/sse_zone.ts	共享 UI · sse_zone · targetOf、sanitizeHTMLFragment	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/swipe_check.ts	共享 UI · swipe_check · isHiddenRow、itemBoxes	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/table-labels.ts	共享 UI · table-labels · markTitle、syncLabel	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/tabs.ts	公用页签	按显式 input 只同步关联的隐藏域，缺省不写，空值有效
+pkg/view/ui/src/js/ui/themetoggle.ts	共享 UI · themetoggle · current、apply	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/toast.ts	共享 UI · toast · syncStackIndices、host	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/toggle_target.ts	共享 UI · toggle_target · resolve、apply	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/token_search.ts	共享 UI · token_search · initTokenSearch、syncHidden	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/tree-table.ts	共享 UI · tree-table · init、depthOf	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/upload_queue.ts	共享 UI · upload_queue · isRecord、formatSize	复用已有声明，保留浏览器交互与生命周期
+pkg/view/ui/src/js/ui/vernier.ts	共享 UI · vernier · numOr、precisionTier	复用已有声明，保留浏览器交互与生命周期

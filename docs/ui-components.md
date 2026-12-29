@@ -464,6 +464,10 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 ### 1.7 标签页 `tabs_shell.html`
 
+筛选表单要记住当前页签时，在 `x-tabs` 上用 `input` 指定隐藏字段的唯一 ID，每个 `x-tab` 上用原生 `value` 给出实际提交值。初值由 Jet 渲染。点击和键盘切换只改这一项，空字符串也是有效值。省略 `input` 时只切换面板。参见[流量总览](../internal/templates/admin/traffic/overview.html)。
+
+原生控件加 `data-auto-submit` 可在改变时提交所属表单，支持外部 `form` 关联。有 `data-auto-filter` 的表单由筛选器统一提交。要保留当前页面的其他查询参数、重复值和锚点，可像[画布语言选择](../internal/templates/workbench/layout.html)一样用独立的 `<select name="lang" data-auto-submit="query">`。
+
 按钮和面板使用相同的 `panel` 值。容器的 `active` 填初始面板 ID，动态值用 `:active`。选用当前用户可访问的面板。容器给出的非空选择优先于子级 `active`，嵌套组独立选择。Jet 生成标签角色和双向关联的 `aria-controls`、`aria-labelledby`，未激活的按钮带 `tabindex="-1"`，对应面板带 `hidden`。独立授权的内容要把按钮和面板放进同一个权限条件。下例中的 `canCrawlRead` 取自收录页的抓取记录读取权限。
 
 ```jet
@@ -691,9 +695,10 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 特殊布局可以直接声明原生表单。在模板中独立校验操作权限，服务端提交时再次鉴权。
 
+后台 Jet 对带静态 `data-write` 的原生表单补齐 `data-write-target="result"` 和 `data-write-swap="innerHTML"`，模板保留表单内的结果区和失败区。指定其它目标或交换方式时两项一起写，漏掉其中一个或写空值会在编译时报告模板行号。另有 `formaction` 的按钮独立声明目标、交换方式与成功动作。普通链接、GET 表单、独立文档预览以及构建器发布的访客控件沿用各自的协议。
+
 ```jet
-<form data-write method="post" action="/admin/inventory/warehouse/create"
-      data-write-target="result" data-write-swap="innerHTML">
+<form data-write method="post" action="/admin/inventory/warehouse/create">
     {{csrfField()}}
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     {* 仓库编码、名称等业务字段 *}

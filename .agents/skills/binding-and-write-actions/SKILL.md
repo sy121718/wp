@@ -32,7 +32,7 @@ description: 设计或调整 go_wp HTTP 请求绑定、DTO 字段语义、写动
 
 ## 核对界面提交与失败恢复
 
-`<form x-write>` 和 `<form x-drawer>` 固定 POST。`<form x-action method="post">` 显式给出方法，用 `target`、`swap` 和 `feedback` 声明交互。普通 `<form data-write>` 显式给 `method="post"`、`action`、`data-write-target` 和 `data-write-swap`。确认用 `data-confirm`，访客加 `data-write-session="visitor"`。复杂编辑器的 `data-write-builder` 交真实对象，普通表单不逐页拼 JSON 或藏序列化对象。
+`<form x-write>` 和 `<form x-drawer>` 固定 POST。`<form x-action method="post">` 显式给出方法，用 `target`、`swap` 和 `feedback` 声明交互。后台原生 `<form data-write>` 给出 `method="post"` 和 `action`，表单内提供 `data-write-result` 及可见宿主的失败区。Jet 补齐默认目标与交换方式。自定义目标、指定 `formaction` 的提交按钮和独立发布的访客表单显式写出 `data-write-target` 和 `data-write-swap`。确认用 `data-confirm`，访客加 `data-write-session="visitor"`。复杂编辑器的 `data-write-builder` 交真实对象，普通表单不逐页拼 JSON 或藏序列化对象。
 
 沿[表单采集](../../../pkg/view/ui/src/js/ui/native-form.ts)和[共享请求](../../../pkg/view/ui/src/js/ui/request.ts)核对提交按钮、form、formaction、跨表单字段、禁用行、CSRF 轮换与重试。普通提交防重复，可替换面板按目标取消。分别触发成功、绑定失败、业务拒绝和守卫提前拒绝。
 
