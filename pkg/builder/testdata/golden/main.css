@@ -192,6 +192,13 @@ body {
 }
 
 @media (hover: hover) {
+  .sky-c-cta:is(:hover,:focus) {
+  background: var(--sky-btn-hover-bg, var(--sky-btn-bg, var(--sky-c-primary, #2563eb)));
+  color: var(--sky-btn-hover-color, var(--sky-btn-color, #fff));
+
+}
+}
+@media (hover: hover) {
   .sky-c-ghost:hover .bt-icon-shift {
   transform: translateX(4px);
 

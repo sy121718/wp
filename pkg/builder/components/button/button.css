@@ -78,7 +78,7 @@
 
 /* 主题悬停色只进入基础层。显式的组件配色和悬停值由 sky-local 覆盖。 */
 @if themeHover
-@hover &:hover, &:focus {
+@hover &:is(:hover,:focus) {
   background: var(--sky-btn-hover-bg, {{solidBg}});
   color: var(--sky-btn-hover-color, var(--sky-btn-color, #fff));
 }
