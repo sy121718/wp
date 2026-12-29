@@ -293,11 +293,11 @@ func siteWriteResult(c *web.Ctx, data any) web.Result {
 	if !pageview.IsFragment(c) {
 		return web.OK(data)
 	}
-	var facts map[string]any
+	var queued any
 	if registered, ok := data.(*userdto.RegisterResp); ok {
-		facts = map[string]any{"MailQueued": registered.MailQueued}
+		queued = registered.MailQueued
 	}
-	return c.BareView("site/user_receipt.html", facts)
+	return c.BareView("site/user_receipt.html", map[string]any{"MailQueued": queued})
 }
 
 func (h *Handle) siteAuthError(c *web.Ctx, err error) (web.Result, error) {
