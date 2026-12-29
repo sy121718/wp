@@ -2,7 +2,7 @@
 # scripts/init-db-extensions.sh — 数据库扩展初始化管理。
 #
 # 设计口径：
-#   · 标准档只要求 pg_trgm（contrib），保证零额外依赖也能启动。
+#   · 标准档只要求 pg_trgm（contrib），必须位于 ext_shared，存量位置不符时停止。
 #   · pgvector / zhparser / pg_jieba 是增强档，必须显式 --with-* 才安装；
 #     找不到发行版包时只打印源码编译提示，不自动联网下载/编译。
 #   · 安装需要 OS/root 权限；本脚本由部署初始化执行，应用启动只做能力探测。
@@ -58,10 +58,10 @@ DB_NAME="${DB_NAME:-wp}"
 
 export PGPASSWORD="$DB_PASS"
 psql_q() {
-    psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -tA -v ON_ERROR_STOP=1 "$@"
+    psql -X -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -tA -v ON_ERROR_STOP=1 "$@"
 }
 psql_exec() {
-    psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 "$@" >/dev/null
+    psql -X -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 "$@" >/dev/null
 }
 
 echo "== 数据库扩展检查 =="
@@ -84,16 +84,42 @@ if command -v pg_config >/dev/null 2>&1; then
 fi
 
 ext_installed() {
-    psql_q -c "SELECT extversion FROM pg_extension WHERE extname = '$1'" 2>/dev/null || true
+    psql_q -c "SELECT extversion FROM pg_catalog.pg_extension WHERE extname = '$1'"
 }
 ext_available() {
-    psql_q -c "SELECT default_version FROM pg_available_extensions WHERE name = '$1'" 2>/dev/null || true
+    psql_q -c "SELECT default_version FROM pg_catalog.pg_available_extensions WHERE name = '$1'"
 }
+
+# 与 public/schema/base.sql 一致。IF NOT EXISTS 不会修正已安装扩展的位置。
+# 新装时把核验和 DDL 放在同一个 psql -c 事务内，避免并发安装到别处时误报成功。
+TRGM_CHECK_SQL="$(cat <<'SQL'
+DO $check$
+DECLARE
+    actual_schema text;
+BEGIN
+    SELECT n.nspname INTO actual_schema
+    FROM pg_catalog.pg_extension e JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace
+    WHERE e.extname = 'pg_trgm';
+    IF actual_schema IS DISTINCT FROM 'ext_shared' THEN
+        RAISE EXCEPTION 'pg_trgm 实际位置为 %，要求 ext_shared。请由数据库管理员核对依赖及权限后处理，脚本不会自动迁移。', coalesce(actual_schema, '未安装');
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_opclass c
+        JOIN pg_catalog.pg_namespace n ON n.oid = c.opcnamespace
+        JOIN pg_catalog.pg_am a ON a.oid = c.opcmethod
+        WHERE n.nspname = 'ext_shared' AND c.opcname = 'gin_trgm_ops' AND a.amname = 'gin'
+    ) THEN
+        RAISE EXCEPTION 'pg_trgm 缺少索引所需的 ext_shared.gin_trgm_ops，请由数据库管理员检查扩展完整性。';
+    END IF;
+END
+$check$;
+SQL
+)"
 
 status_of() {
     local name="$1" installed available
-    installed="$(ext_installed "$name")"
-    available="$(ext_available "$name")"
+    installed="$(ext_installed "$name")" || return 1
+    available="$(ext_available "$name")" || return 1
     if [ -n "$installed" ]; then
         printf '已安装 %s' "$installed"
     elif [ -n "$available" ]; then
@@ -106,14 +132,18 @@ status_of() {
 echo
 echo "  扩展状态："
 for ext in pg_trgm vector zhparser pg_jieba; do
-    printf '  %-10s %s\n' "$ext" "$(status_of "$ext")"
+    status="$(status_of "$ext")"
+    printf '  %-10s %s\n' "$ext" "$status"
 done
 echo
 
-if [ -n "$(ext_installed pg_trgm)" ]; then
-    :
-elif [ -n "$(ext_available pg_trgm)" ]; then
-    echo "  · pg_trgm 可用但未启用；--apply 会执行 CREATE EXTENSION pg_trgm。"
+installed="$(ext_installed pg_trgm)"
+available="$(ext_available pg_trgm)"
+if [ -n "$installed" ]; then
+    psql_exec -c "$TRGM_CHECK_SQL"
+    echo "  · 已核验 ext_shared.gin_trgm_ops。"
+elif [ -n "$available" ]; then
+    echo "  · pg_trgm 可用但未启用；--apply 会将其安装到 ext_shared。"
 else
     echo "✗ pg_trgm 不可用；标准档无法启动。请安装 postgresql-contrib 或对应发行版包。" >&2
     exit 1
@@ -181,14 +211,18 @@ install_package() {
 }
 
 ensure_extension() {
-    local ext="$1" installed
-    installed="$(ext_installed "$ext")"
+    local ext="$1" installed available sql
+    installed="$(ext_installed "$ext")" || return 1
     if [ -n "$installed" ]; then
+        if [ "$ext" = pg_trgm ]; then
+            psql_exec -c "$TRGM_CHECK_SQL" || return 1
+        fi
         echo "  · $ext 已安装（$installed），跳过"
         return 0
     fi
 
-    if [ -z "$(ext_available "$ext")" ]; then
+    available="$(ext_available "$ext")" || return 1
+    if [ -z "$available" ]; then
         echo "  · $ext 当前不可用，尝试安装发行版包…"
         if ! install_package "$ext"; then
             echo "  ✗ $ext 没有可用的自动安装路径。" >&2
@@ -204,17 +238,26 @@ ensure_extension() {
         fi
     fi
 
-    if [ -z "$(ext_available "$ext")" ]; then
+    available="$(ext_available "$ext")" || return 1
+    if [ -z "$available" ]; then
         echo "  ✗ 装包后仍不可用：$ext（确认包装到了服务端 PG $PG_MAJOR 的扩展目录）" >&2
         return 1
     fi
 
     echo "  · CREATE EXTENSION $ext"
-    if ! psql_exec -c "CREATE EXTENSION IF NOT EXISTS \"$ext\""; then
+    if [ "$ext" = pg_trgm ]; then
+        sql="CREATE SCHEMA IF NOT EXISTS ext_shared;
+             CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA ext_shared;
+             $TRGM_CHECK_SQL"
+    else
+        sql="CREATE EXTENSION IF NOT EXISTS \"$ext\""
+    fi
+    if ! psql_exec -c "$sql"; then
         echo "  ✗ CREATE EXTENSION $ext 失败；当前用户需要超级权限或该扩展的可信权限。" >&2
         return 1
     fi
-    echo "  ✓ $ext $(ext_installed "$ext")"
+    installed="$(ext_installed "$ext")" || return 1
+    echo "  ✓ $ext $installed"
     return 0
 }
 
@@ -238,7 +281,8 @@ fi
 echo
 echo "== 结果 =="
 for ext in pg_trgm vector zhparser pg_jieba; do
-    printf '  %-10s %s\n' "$ext" "$(status_of "$ext")"
+    status="$(status_of "$ext")"
+    printf '  %-10s %s\n' "$ext" "$status"
 done
 
 if [ "$FAILED" -ne 0 ]; then
