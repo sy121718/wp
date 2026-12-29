@@ -28,7 +28,7 @@ func StaticGzipMiddleware() web.Middleware {
 		}
 		w := &gzipResponseWriter{
 			ResponseWriter: c.Writer(),
-			accepts:        c.Request().Method == http.MethodGet && acceptsGzip(c.Request().Header.Get("Accept-Encoding")),
+			accepts:        c.Request().Method == http.MethodGet && c.GetHeader("Range") == "" && acceptsGzip(strings.Join(c.Request().Header.Values("Accept-Encoding"), ",")),
 		}
 		c.SetWriter(w)
 		defer w.close()
@@ -136,25 +136,60 @@ func (w *gzipResponseWriter) ReadFrom(r io.Reader) (int64, error) {
 // writerOnly 隐藏底层可能实现的 ReaderFrom，避免 io.Copy 绕过 gzip。
 type writerOnly struct{ io.Writer }
 
-func acceptsGzip(header string) bool {
-	wildcard := false
-	for _, part := range strings.Split(header, ",") {
-		enc := strings.TrimSpace(strings.SplitN(part, ";", 2)[0])
-		if !strings.EqualFold(enc, "gzip") && enc != "*" {
+// CompressionQualities 返回可选的 gzip 和 br 权重。显式声明优先于通配符，
+// 无效权重按拒绝处理；客户端明确更偏好明文时不选更低权重的编码。
+func CompressionQualities(header string) (gzipQ, brQ float64) {
+	gzipQ, brQ = -1, -1
+	var wildcard, identity float64
+	for part := range strings.SplitSeq(header, ",") {
+		name, _, params := strings.Cut(part, ";")
+		name = strings.TrimSpace(name)
+		var dest *float64
+		switch {
+		case strings.EqualFold(name, "gzip"):
+			dest = &gzipQ
+		case strings.EqualFold(name, "br"):
+			dest = &brQ
+		case strings.EqualFold(name, "identity"):
+			dest = &identity
+		case name == "*":
+			dest = &wildcard
+		default:
 			continue
 		}
-		_, params, err := mime.ParseMediaType(strings.TrimSpace(part))
-		quality := 1.0
-		if q, ok := params["q"]; ok {
-			quality, err = strconv.ParseFloat(q, 64)
+		*dest = 1
+		if params {
+			_, values, err := mime.ParseMediaType(strings.TrimSpace(part))
+			if err != nil {
+				*dest = 0
+			} else if raw, ok := values["q"]; ok {
+				q, err := strconv.ParseFloat(raw, 64)
+				if err == nil && q > 0 && q <= 1 {
+					*dest = q
+				} else {
+					*dest = 0
+				}
+			}
 		}
-		accepted := err == nil && quality > 0 && quality <= 1
-		if strings.EqualFold(enc, "gzip") {
-			return accepted
-		}
-		wildcard = accepted
 	}
-	return wildcard
+	if gzipQ < 0 {
+		gzipQ = wildcard
+	}
+	if brQ < 0 {
+		brQ = wildcard
+	}
+	if gzipQ < identity {
+		gzipQ = 0
+	}
+	if brQ < identity {
+		brQ = 0
+	}
+	return gzipQ, brQ
+}
+
+func acceptsGzip(header string) bool {
+	gzipQ, _ := CompressionQualities(header)
+	return gzipQ > 0
 }
 
 func addVaryAcceptEncoding(h http.Header) {

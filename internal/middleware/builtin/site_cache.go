@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"go_wp/pkg/middleware"
@@ -27,10 +28,10 @@ var (
 
 const sharedAssetETagCacheMax = 2048
 
-func cachedSharedAssetHash(filePath string) (string, bool) {
+func cachedSharedAssetHash(filePath string) (sharedAssetETagEntry, bool) {
 	info, err := os.Stat(filePath)
 	if err != nil || info.IsDir() {
-		return "", false
+		return sharedAssetETagEntry{}, false
 	}
 	size := info.Size()
 	modNano := info.ModTime().UnixNano()
@@ -38,28 +39,24 @@ func cachedSharedAssetHash(filePath string) (string, bool) {
 	sharedAssetETagMu.RLock()
 	if entry, ok := sharedAssetETagCache[filePath]; ok && entry.size == size && entry.modNano == modNano {
 		sharedAssetETagMu.RUnlock()
-		return entry.hashHex, true
+		return entry, true
 	}
 	sharedAssetETagMu.RUnlock()
 
 	data, err := os.ReadFile(filePath)
 	if err != nil {
-		return "", false
+		return sharedAssetETagEntry{}, false
 	}
 	sum := sha256.Sum256(data)
-	hashHex := hex.EncodeToString(sum[:16])
+	entry := sharedAssetETagEntry{size: size, modNano: modNano, hashHex: hex.EncodeToString(sum[:16])}
 
 	sharedAssetETagMu.Lock()
 	if len(sharedAssetETagCache) >= sharedAssetETagCacheMax {
 		sharedAssetETagCache = make(map[string]sharedAssetETagEntry)
 	}
-	sharedAssetETagCache[filePath] = sharedAssetETagEntry{
-		size:    size,
-		modNano: modNano,
-		hashHex: hashHex,
-	}
+	sharedAssetETagCache[filePath] = entry
 	sharedAssetETagMu.Unlock()
-	return hashHex, true
+	return entry, true
 }
 
 // 站点页面的缓存策略。
@@ -118,23 +115,25 @@ func SiteCacheMiddlewareWithProvider(edgeMaxAge func() int) web.Middleware {
 				target = resolveTarget(clean)
 			}
 		}
-		if target.asset {
-			serveSharedAssetCache(c, target)
-			return
-		}
-		if target.dir == "" || target.file == "" || target.blocked {
+		if target.file == "" || target.blocked || (!target.asset && target.dir == "") {
 			c.Next()
 			return
 		}
-
-		etag := filepath.Base(target.dir)
-		if c.Request().Method == "GET" &&
-			c.Request().Header.Get("Range") == "" &&
-			acceptsGzip(c.Request().Header.Get("Accept-Encoding")) {
-			if info, err := os.Stat(target.file + publish.PrecompressedSuffix); err == nil && !info.IsDir() {
-				etag += "-gz"
-			}
+		variant := openSiteEncoding(c, target)
+		defer variant.close()
+		if pinned {
+			c.Set(siteEncodingKey, variant)
 		}
+		suffix := ""
+		if variant != nil {
+			suffix = variant.etagSuffix
+		}
+		if target.asset {
+			serveSharedAssetCache(c, target, suffix)
+			return
+		}
+
+		etag := filepath.Base(target.dir) + suffix
 		edgeSec := 0
 		if edgeMaxAge != nil {
 			edgeSec = edgeMaxAge()
@@ -148,24 +147,24 @@ func SiteCacheMiddlewareWithProvider(edgeMaxAge func() int) web.Middleware {
 
 // serveSharedAssetCache 给 /_assets/** 内容寻址资产下发一年 immutable 缓存与字节摘要 ETag，
 // 并在 If-None-Match 命中时短路 304（放在预压缩中间件之前，304 同样省掉压缩响应）。
-func serveSharedAssetCache(c *web.Ctx, target siteTarget) {
-	hashHex, ok := cachedSharedAssetHash(target.file)
+func serveSharedAssetCache(c *web.Ctx, target siteTarget, suffix string) {
+	entry, ok := cachedSharedAssetHash(target.file)
 	if !ok {
 		c.Next()
 		return
 	}
-	suffix := ""
-	if c.Request().Method == http.MethodGet && acceptsGzip(c.Request().Header.Get("Accept-Encoding")) {
-		if info, serr := os.Stat(target.file + publish.PrecompressedSuffix); serr == nil && !info.IsDir() {
-			suffix = "-gz"
-		}
+	etag := `"` + entry.hashHex + suffix + `"`
+	// 伴生文件缺失时，后续实时 gzip 字节可能与发布时不同，使用独立弱标签。
+	if suffix == "" && c.Request().Method == http.MethodGet && c.GetHeader("Range") == "" &&
+		entry.size >= middleware.GzipMinSize && acceptsGzip(strings.Join(c.Request().Header.Values("Accept-Encoding"), ",")) &&
+		middleware.IsGzipType(publish.AssetContentType(target.file)) {
+		etag = `W/"` + entry.hashHex + `-live-gz"`
 	}
-	etag := `"` + hashHex + suffix + `"`
 	h := c.Header()
 	h.Set("ETag", etag)
 	h.Set("Cache-Control", "public, max-age=31536000, immutable")
 	addVaryAcceptEncoding(h)
-	if inm := c.Request().Header.Get("If-None-Match"); inm != "" && middleware.ETagListContains(inm, etag) {
+	if inm := c.Request().Header.Get("If-None-Match"); inm != "" && middleware.ETagListContains(inm, strings.TrimPrefix(etag, "W/")) {
 		c.AbortWithStatus(http.StatusNotModified)
 		return
 	}
