@@ -1,0 +1,21 @@
+# 第三期自编编号 → 原 39 项回归矩阵映射与当前产物字节（fe67acd85 → 本次返工 HEAD）
+自编编号	对应原编号	检查项	类型	结果	命令与核心数据	备注
+H01	G01	交接反例1：x-action 正文 textarea 裸 JSON 花括号	交接复核	通过	go test -count=1 -v ./pkg/view/jet -run '^TestResourceAction'	fe67acd85 已包含修复，无死循环
+H02	G01	交接反例2：独立 data-write-host 同名 div 嵌套边界	交接复核	通过	TestResourceActionBodyNestedHostBoundary PASS	同上
+H03	G01	交接反例3：主表单含独立子宿主 422 归属隔离	交接复核	通过	TestXActionNestedHostFeedbackOwnershipBrowser PASS	子宿主状态/结果未被借用或清空
+H04	G05（前置阻塞）	matrixdigits TS 诊断基线	TS 检查	基线保留	pkg/builder/components/matrixdigits/enhance.ts(139,29) & (140,29) TS18047	tsconfig.declarations.json 零错误，未关闭类型检查
+F07/X08	G02	真实隔离业务库权限撤销直请求读回	受阻	受阻	未启动隔离业务库 debug 服务（scripts/ui-gate.sh 未跑）	已通过夹具渲染剪枝与模拟拒绝测试，不冒充真实 DB 撤权读回
+P01	G05	admin-ui.bundle.min.js.gz 体积变化	资产成本	已记录	fe67acd85: 81,417 B → 当前: 88,844 B (+7,427 B gz)	含 A/B/C/D、Fields/Items 分离、dirty_guard 提交基线统一与 WBUI.select.sync
+P02	G05	pkg/view/ui/assets/js/ui/request.js.gz	资产成本	已记录	当前: 8,390 B gz（未压缩 23,106 B）	含 Fields/Items 混合明细解析与 WBUI.dirty 提交基线联动
+P03	G05	internal/templates/static/js/ui/theme-settings.js.gz	资产成本	已记录	当前: 3,147 B gz（未压缩 9,541 B）	含全表单基线、aria-busy 确认、动态菜单行同步与 WBUI.select.sync 撤销/复位/回显联动
+P04	G05	theme.min.css.gz / ui.min.css.gz	资产成本	已记录	theme.min.css.gz: 28,693 B; ui.min.css.gz: 15,865 B	无新第三方字体/图标/依赖引入
+P05	F05 / G07	无交互访客页离线产物	隔离成本	通过	TestSiteThemeIsolationAndOfflineArtifactBrowser PASS	零后台脚本、零外站请求
+R_UI	G01 / A05 / F04	二期全量 uitest 浏览器回归	浏览器	通过	internal/templates & pkg/builder -tags uitest 全绿	Chromium 158
+R_DS	G03 / E03	展示页与微交互浏览器回归	浏览器	通过	design-system-browser.test.cjs PASS	含明暗、减动效、键盘、390px 触屏
+R_A	A01-A06	A 组高级表格浏览器验收	浏览器	通过	table-advanced-browser.test.cjs; tree-table.test.cjs 5/5 PASS	权限/语言切换、旧索引忽略、列宽取消/复位、存储降级
+R_B	B01-B05	B 组长表单纠错浏览器验收	浏览器	通过	long-form-errors-browser.test.cjs 2/2; write-base-browser.test.cjs 24/24 PASS	含 Action JSON 与真实 failure.html HTML Fragment 形态
+R_C	C01-C05	C 组资源选择与搜索浏览器验收	浏览器	通过	resource-picker-browser.test.cjs; media-gallery.test.cjs; primitives.test.cjs PASS	IME、中止、重试、取消焦点、退出层防穿透
+R_D	D01-D05	D 组溢出工具栏与命令入口验收	浏览器	通过	toolbar-command-browser.test.cjs PASS; 复验 D.test.cjs PASS	仅恢复 selfOverflowed、隐藏/inert 防护、输入/IME/多实例分流、销毁清理
+R_E	E01-E06	E 组画布精调与复位单测	单测	通过	precision-controls.test.cjs; nav-panel.test.cjs 3/3; go test ./pkg/builder/editor PASS	单条语义历史、零/继承/覆盖区分、切对象隔离
+R_F	F01-F05	F 组主题预览与隔离验收	浏览器+Go	通过	theme-settings-browser.test.cjs PASS; 复验 F.test.cjs PASS; ThemeSettings* 4/4 PASS	全表单跟踪、在途快照、失败不推进；隔离 DB 读回仍受阻（F03）
+G_C07	G05	冷暖五样本浏览器基准（fe67acd85 vs HEAD）	性能	受阻	scripts/browser-perf/run.py 在 fe67acd85 触发 matrixdigits TS18047；绕过 tsgo 跑 fixture.go.tmpl 报 500 /workbench/outline	证据: scratch/perf-iii/0.log；未篡改旧基准脚本
