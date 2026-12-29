@@ -17,7 +17,6 @@ func Manifest() modulekit.Manifest {
 			"inventory_purchase_return_items",
 			"inventory_purchase_returns",
 			"inventory_sources",
-			"purchase_settings",
 		},
 		I18nShards: []string{"purchase"},
 	}

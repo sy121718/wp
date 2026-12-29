@@ -132,6 +132,10 @@ type ReasonFilter struct {
 	IncludeDisabled bool
 }
 
+func (m *Model) ProjectTransaction(ctx context.Context, projectID string, fn func(tx *gorm.DB) error) error {
+	return rls.InProjectScope(ctx, m.db, projectID, fn)
+}
+
 func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
 	_, err := database.WithTx(ctx, m.db, func(tx *gorm.DB) (struct{}, error) {
 		return struct{}{}, fn(tx)

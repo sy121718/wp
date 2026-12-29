@@ -317,10 +317,11 @@ func RegisterProductSources(entities core.EntitySourceRegistry, collections core
 type ProductDeps struct {
 	Features projectcontract.FeatureReader
 
-	Platform *platform.Platform
-	Projects projectcontract.ProjectReader
-	Blocks   blockcontract.BlockService
-	Sites    projectcontract.SiteReader
+	Platform       *platform.Platform
+	Projects       projectcontract.ProjectReader
+	ModuleSettings projectcontract.ModuleSettingsPort
+	Blocks         blockcontract.BlockService
+	Sites          projectcontract.SiteReader
 	// 编辑页读取投放站点，商品服务在实体事务内同步投放。
 	Targets      presentationcontract.PublishTargetService
 	MasterData   masterdatacontract.MasterDataService
@@ -369,7 +370,7 @@ type ProductModule struct {
 
 // NewProductModule 构造 product 服务；晚接端口由 Link 在依赖就位后接入。
 func NewProductModule(d ProductDeps) *ProductModule {
-	svc := productservice.NewService(d.Platform.DB, d.Projects, d.MasterData, d.Translator)
+	svc := productservice.NewService(d.Platform.DB, projectcontract.ModulePorts{ProjectReader: d.Projects, ModuleSettingsPort: d.ModuleSettings}, d.MasterData, d.Translator)
 	svc.Link(productservice.ProductLinkDeps{Features: d.Features, Targets: d.Targets, Blocks: d.Blocks})
 	m := &ProductModule{
 		Service:            svc,

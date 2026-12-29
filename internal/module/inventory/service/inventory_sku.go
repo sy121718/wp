@@ -15,6 +15,7 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/web/bulkids"
 )
@@ -270,65 +271,62 @@ func (s *Service) GetInventorySettings(ctx context.Context, projectID string) (*
 	if err != nil {
 		return nil, err
 	}
-	row, gerr := s.m.GetInventorySettings(ctx, pid)
-	if gerr != nil && !errors.Is(gerr, gorm.ErrRecordNotFound) {
-		return nil, gerr
+	raw, err := s.project.GetModuleSettings(ctx, pid, "inventory")
+	if err != nil {
+		return nil, err
 	}
-	if gerr != nil || row == nil {
-		return &inventorycontract.InventorySettings{
-			AlertEnabled: true, DefaultLeadDays: 7, DefaultSafetyDays: 7,
-			ReplenishCycleDays: 30, OverstockDays: 60,
-			StatWindowDays: 30, MinHistoryDays: 7, InTransitIncluded: true, FallbackThreshold: 0,
-			RequireShipVoucher: true, RequireTransferVoucher: true,
-			RequireReturnVoucher: true, RequireRevalVoucher: true,
-		}, nil
+	out := &inventorycontract.InventorySettings{
+		AlertEnabled: true, DefaultLeadDays: 7, DefaultSafetyDays: 7,
+		ReplenishCycleDays: 30, OverstockDays: 60,
+		StatWindowDays: alertWindowDays, MinHistoryDays: 7, InTransitIncluded: true,
+		RequireShipVoucher: true, RequireTransferVoucher: true,
+		RequireReturnVoucher: true, RequireRevalVoucher: true,
 	}
-	return &inventorycontract.InventorySettings{
-		AlertEnabled: row.AlertEnabled, DefaultLeadDays: row.DefaultLeadDays,
-		DefaultSafetyDays: row.DefaultSafetyDays, ReplenishCycleDays: row.ReplenishCycleDays,
-		OverstockDays:  row.OverstockDays,
-		StatWindowDays: row.StatWindowDays, MinHistoryDays: row.MinHistoryDays,
-		InTransitIncluded: row.InTransitIncluded, FallbackThreshold: row.FallbackThreshold,
-		RequireShipVoucher:     row.RequireShipVoucher,
-		RequireTransferVoucher: row.RequireTransferVoucher, RequireReturnVoucher: row.RequireReturnVoucher,
-		RequireRevalVoucher: row.RequireRevalVoucher,
-	}, nil
+	if len(raw) > 0 {
+		if err := jsonx.Unmarshal(raw, out); err != nil {
+			return nil, err
+		}
+	}
+	if !validInventorySettings(out) {
+		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	return out, nil
 }
 
-// SaveInventorySettings 保存仓库设置并写设置审计。
+func validInventorySettings(v *inventorycontract.InventorySettings) bool {
+	return v.DefaultLeadDays >= 0 && v.DefaultSafetyDays >= 0 && v.ReplenishCycleDays > 0 &&
+		v.OverstockDays > 0 && v.StatWindowDays > 0 && v.MinHistoryDays >= 0 && v.FallbackThreshold >= 0
+}
+
+// SaveInventorySettings 在同一工程事务内保存仓库设置和审计。
 func (s *Service) SaveInventorySettings(ctx context.Context, projectID string, in *inventorycontract.InventorySettings,
 	operatorID, operatorName string) error {
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return err
 	}
-	// 统计窗口未给（0）视为按默认 30 天；负数与其余非法值仍拒绝。
-	if in.StatWindowDays <= 0 {
-		in.StatWindowDays = alertWindowDays
-	}
-	if in.DefaultLeadDays < 0 || in.DefaultSafetyDays < 0 || in.ReplenishCycleDays <= 0 ||
-		in.OverstockDays <= 0 || in.MinHistoryDays < 0 || in.FallbackThreshold < 0 {
+	if in == nil {
 		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
-	now := time.Now().UTC()
-	row := &inventorymodel.InventorySettingsEntity{
-		ID: uuid.NewString(), ProjectID: pid,
-		AlertEnabled: in.AlertEnabled, DefaultLeadDays: in.DefaultLeadDays,
-		DefaultSafetyDays: in.DefaultSafetyDays, ReplenishCycleDays: in.ReplenishCycleDays,
-		OverstockDays:  in.OverstockDays,
-		StatWindowDays: in.StatWindowDays, MinHistoryDays: in.MinHistoryDays,
-		InTransitIncluded: in.InTransitIncluded, FallbackThreshold: in.FallbackThreshold,
-		RequireShipVoucher:     in.RequireShipVoucher,
-		RequireTransferVoucher: in.RequireTransferVoucher, RequireReturnVoucher: in.RequireReturnVoucher,
-		RequireRevalVoucher: in.RequireRevalVoucher, CreateTime: now, UpdateTime: now,
+	settings := *in
+	if settings.StatWindowDays == 0 {
+		settings.StatWindowDays = alertWindowDays
 	}
-	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if uerr := s.m.UpsertInventorySettingsTx(ctx, tx, row); uerr != nil {
-			return uerr
+	if !validInventorySettings(&settings) {
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	raw, err := jsonx.Marshal(settings)
+	if err != nil {
+		return err
+	}
+	return s.m.ProjectTransaction(ctx, pid, func(tx *gorm.DB) error {
+		txCtx := tx.Statement.Context
+		if err := s.project.SaveModuleSettings(txCtx, pid, "inventory", raw); err != nil {
+			return err
 		}
-		return s.m.InsertSettingAuditTx(ctx, tx, []*inventorymodel.SettingAuditEntity{{
+		return s.m.InsertSettingAuditTx(txCtx, tx, []*inventorymodel.SettingAuditEntity{{
 			ID: uuid.NewString(), ProjectID: &pid, Module: "inventory", SettingKey: "warehouse",
-			NewValue: "saved", OperatorID: operatorID, OperatorName: operatorName, CreateTime: now,
+			NewValue: "saved", OperatorID: operatorID, OperatorName: operatorName, CreateTime: time.Now().UTC(),
 		}})
 	})
 }

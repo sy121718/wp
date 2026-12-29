@@ -15,6 +15,7 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventoryservice "go_wp/internal/module/inventory/service"
+	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/rls"
 	"go_wp/public/test/support"
 )
@@ -22,23 +23,12 @@ import (
 // 编译期断言：*inventoryservice.Service 完整实现 BatchInventoryPort。
 var _ inventorycontract.BatchInventoryPort = (*inventoryservice.Service)(nil)
 
-type batchTestProjectResolver struct {
-	projectID string
-}
-
-func (r batchTestProjectResolver) ResolveProjectID(_ context.Context, explicit string) (string, error) {
-	if strings.TrimSpace(explicit) != "" {
-		return strings.TrimSpace(explicit), nil
-	}
-	return r.projectID, nil
-}
-
 func setupBatchServicePG(t *testing.T) (*gorm.DB, *inventoryservice.Service, string, string) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	projectID := uuid.NewString()
 	support.SeedProjectRow(t, db, projectID, "批次库存测试工程")
-	svc := inventoryservice.NewService(db, batchTestProjectResolver{projectID: projectID}, "", nil)
+	svc := inventoryservice.NewService(db, projectservice.NewService(db), "", nil)
 
 	ctx := context.Background()
 	sellable := true

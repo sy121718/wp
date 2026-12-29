@@ -2,7 +2,6 @@ package productservice
 
 import (
 	"context"
-	"errors"
 	"github.com/google/uuid"
 	commerceport "go_wp/internal/builder/commerceport"
 	commentcontract "go_wp/internal/module/comment/contract"
@@ -657,18 +656,28 @@ func maxQtyOf(p *int) int {
 	return *p
 }
 
-// defaultProductSettings 返回每个工程的设置默认值（无行时与归一兜底共用）。
-func defaultProductSettings() *productdto.ProductSettingsResp {
-	return &productdto.ProductSettingsResp{
-		WarnBelowCost:           true,
-		DefaultBundleLayout:     "list",
-		CatalogPageSize:         12,
-		DefaultProductStatus:    productenums.StatusDraft,
-		AllowComments:           true,
-		CommentPurchaseRequired: true,
-		CatalogMode:             false,
-		NewBadgeDays:            0,
+// savedProductSettings 使用工程配置中的列名，保持前台和后台的对外响应不变。
+type savedProductSettings struct {
+	WarnBelowCost           bool   `json:"warn_below_cost"`
+	DefaultBundleLayout     string `json:"default_bundle_layout"`
+	CatalogPageSize         int    `json:"catalog_page_size"`
+	DefaultProductStatus    string `json:"default_product_status"`
+	AllowComments           bool   `json:"allow_comments"`
+	CommentPurchaseRequired bool   `json:"comment_purchase_required"`
+	CatalogMode             bool   `json:"catalog_mode"`
+	NewBadgeDays            int    `json:"new_badge_days"`
+}
+
+func (v *savedProductSettings) normalize() {
+	v.DefaultBundleLayout = strings.TrimSpace(v.DefaultBundleLayout)
+	switch v.DefaultBundleLayout {
+	case "list", "table", "grid":
+	default:
+		v.DefaultBundleLayout = "list"
 	}
+	v.CatalogPageSize = normalizeCatalogPageSize(v.CatalogPageSize)
+	v.DefaultProductStatus = normalizeDefaultProductStatus(v.DefaultProductStatus)
+	v.NewBadgeDays = normalizeNewBadgeDays(v.NewBadgeDays)
 }
 
 // normalizeCatalogPageSize 收敛前台目录每页条数到 1–60；非法值回默认。
@@ -697,43 +706,28 @@ func normalizeNewBadgeDays(v int) int {
 	return v
 }
 
-// GetProductSettings 读商品设置；无行时给默认值。
+// GetProductSettings 先填默认开关，缺失的字段沿用默认值，显式 false 会覆盖它。
 func (s *Service) GetProductSettings(ctx context.Context, projectID string) (*productdto.ProductSettingsResp, error) {
-	if explicit := strings.TrimSpace(projectID); explicit != "" && s.runtime != nil {
-		if v, ok := s.runtime.settings().Get(explicit); ok {
-			return &v, nil
-		}
-	}
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	row, gerr := s.m.GetProductSettings(ctx, pid)
-	var out *productdto.ProductSettingsResp
-	if gerr != nil {
-		if !errors.Is(gerr, gorm.ErrRecordNotFound) {
-			return nil, gerr
-		}
-		out = defaultProductSettings()
-	} else {
-		out = &productdto.ProductSettingsResp{
-			WarnBelowCost:           row.WarnBelowCost,
-			DefaultBundleLayout:     row.DefaultBundleLayout,
-			CatalogPageSize:         normalizeCatalogPageSize(row.CatalogPageSize),
-			DefaultProductStatus:    normalizeDefaultProductStatus(row.DefaultProductStatus),
-			AllowComments:           row.AllowComments,
-			CommentPurchaseRequired: row.CommentPurchaseRequired,
-			CatalogMode:             row.CatalogMode,
-			NewBadgeDays:            normalizeNewBadgeDays(row.NewBadgeDays),
+	raw, err := s.project.GetModuleSettings(ctx, pid, "product")
+	if err != nil {
+		return nil, err
+	}
+	stored := savedProductSettings{WarnBelowCost: true, AllowComments: true, CommentPurchaseRequired: true}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &stored); err != nil {
+			return nil, err
 		}
 	}
-	if s.runtime != nil {
-		s.runtime.settings().Set(pid, *out)
-	}
-	return out, nil
+	stored.normalize()
+	out := productdto.ProductSettingsResp(stored)
+	return &out, nil
 }
 
-// SaveProductSettings 保存商品设置并写设置审计。
+// SaveProductSettings 让工程设置与审计共用同一工程事务。
 func (s *Service) SaveProductSettings(ctx context.Context, projectID string, in *productdto.ProductSettingsResp,
 	operatorID, operatorName string) error {
 	pid, err := s.resolveProjectID(ctx, projectID)
@@ -743,41 +737,22 @@ func (s *Service) SaveProductSettings(ctx context.Context, projectID string, in 
 	if in == nil {
 		return productenums.Err(productenums.ErrInvalidParam)
 	}
-	layout := strings.TrimSpace(in.DefaultBundleLayout)
-	switch layout {
-	case "list", "table", "grid":
-	default:
-		layout = "list"
-	}
-	now := time.Now().UTC()
-	row := &productmodel.SettingsEntity{
-		ID: uuid.NewString(), ProjectID: pid,
-		WarnBelowCost:           in.WarnBelowCost,
-		DefaultBundleLayout:     layout,
-		CatalogPageSize:         normalizeCatalogPageSize(in.CatalogPageSize),
-		DefaultProductStatus:    normalizeDefaultProductStatus(in.DefaultProductStatus),
-		AllowComments:           in.AllowComments,
-		CommentPurchaseRequired: in.CommentPurchaseRequired,
-		CatalogMode:             in.CatalogMode,
-		NewBadgeDays:            normalizeNewBadgeDays(in.NewBadgeDays),
-		CreatedAt:               now, UpdatedAt: now,
-	}
-	if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if uerr := s.m.UpsertProductSettingsTx(ctx, tx, row); uerr != nil {
-			return uerr
-		}
-		pidCopy := pid
-		return s.m.InsertProductSettingAuditTx(ctx, tx, &productmodel.SettingAuditEntity{
-			ID: uuid.NewString(), ProjectID: &pidCopy, Module: "product", SettingKey: "product",
-			NewValue: "saved", OperatorID: operatorID, OperatorName: operatorName, CreateTime: now,
-		})
-	}); err != nil {
+	stored := savedProductSettings(*in)
+	stored.normalize()
+	raw, err := json.Marshal(stored)
+	if err != nil {
 		return err
 	}
-	if s.runtime != nil {
-		s.runtime.settings().Delete(pid)
-	}
-	return nil
+	return s.m.ProjectTransaction(ctx, pid, func(tx *gorm.DB) error {
+		txCtx := tx.Statement.Context
+		if err := s.project.SaveModuleSettings(txCtx, pid, "product", raw); err != nil {
+			return err
+		}
+		return s.m.InsertProductSettingAuditTx(txCtx, tx, &productmodel.SettingAuditEntity{
+			ID: uuid.NewString(), ProjectID: &pid, Module: "product", SettingKey: "product",
+			NewValue: "saved", OperatorID: operatorID, OperatorName: operatorName, CreateTime: time.Now().UTC(),
+		})
+	})
 }
 
 // CatalogPageSize 返回前台商品目录默认每页条数；读设置失败时回退 12，不阻断访客请求。

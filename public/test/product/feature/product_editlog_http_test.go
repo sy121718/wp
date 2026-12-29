@@ -46,7 +46,7 @@ func TestProductEditHistoryHTTP(t *testing.T) {
 	})
 	projects := projectservice.NewService(f.db)
 	module := producthttp.NewProductModule(producthttp.ProductDeps{
-		Projects: projects, MasterData: f.changes,
+		Projects: projects, ModuleSettings: projects, MasterData: f.changes,
 		Platform: &platform.Platform{DB: f.db, Router: engine, AdminPages: admin, API: engine.Group("/api")},
 	})
 	module.Setup()

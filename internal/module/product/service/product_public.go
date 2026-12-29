@@ -194,12 +194,12 @@ func (s *Service) PublicCatalog(ctx context.Context, req *productdto.PublicCatal
 	f.ProjectID, f.SiteID, f.Order, f.Keyword = req.ProjectID, siteID, order, strings.TrimSpace(req.Query)
 	lang := s.publicCatalogLang(ctx, req.ProjectID, req.Lang)
 
-	if s.runtime == nil {
+	if s.catalogSF == nil {
 		return s.loadPublicCatalogPage(ctx, req, f, lang, page, size)
 	}
 	// 合并并发相同的公开目录读请求（无缓存过期延迟，防热点读风暴击穿连接池）。
 	sfKey := fmt.Sprintf("%s|%s|%s|%s|%s|%s|%d|%d", req.ProjectID, siteID, lang, order, f.Keyword, req.Filter, page, size)
-	v, err, _ := s.runtime.catalogSF.Do(sfKey, func() (any, error) {
+	v, err, _ := s.catalogSF.Do(sfKey, func() (any, error) {
 		return s.loadPublicCatalogPage(context.WithoutCancel(ctx), req, f, lang, page, size)
 	})
 	if err != nil {

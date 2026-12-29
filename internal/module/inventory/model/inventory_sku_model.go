@@ -334,68 +334,6 @@ func (m *Model) UpsertAlertThresholdBatchTx(ctx context.Context, tx *gorm.DB, pr
 	return updated, nil
 }
 
-// InventorySettingsEntity 是 inventory_settings 的一行。
-type InventorySettingsEntity struct {
-	ID                     string    `gorm:"column:id;primaryKey"`
-	ProjectID              string    `gorm:"column:project_id;not null"`
-	AlertEnabled           bool      `gorm:"column:alert_enabled;not null"`
-	DefaultLeadDays        int       `gorm:"column:default_lead_days;not null"`
-	DefaultSafetyDays      int       `gorm:"column:default_safety_days;not null"`
-	ReplenishCycleDays     int       `gorm:"column:replenish_cycle_days;not null"`
-	OverstockDays          int       `gorm:"column:overstock_days;not null"`
-	StatWindowDays         int       `gorm:"column:stat_window_days;not null"`
-	MinHistoryDays         int       `gorm:"column:min_history_days;not null"`
-	InTransitIncluded      bool      `gorm:"column:in_transit_included;not null"`
-	FallbackThreshold      int       `gorm:"column:fallback_threshold;not null"`
-	RequireShipVoucher     bool      `gorm:"column:require_ship_voucher;not null"`
-	RequireTransferVoucher bool      `gorm:"column:require_transfer_voucher;not null"`
-	RequireReturnVoucher   bool      `gorm:"column:require_return_voucher;not null"`
-	RequireRevalVoucher    bool      `gorm:"column:require_reval_voucher;not null"`
-	CreateTime             time.Time `gorm:"column:create_time;not null"`
-	UpdateTime             time.Time `gorm:"column:update_time;not null"`
-}
-
-func (InventorySettingsEntity) TableName() string { return "inventory_settings" }
-
-func (m *Model) GetInventorySettings(ctx context.Context, projectID string) (*InventorySettingsEntity, error) {
-	e := &InventorySettingsEntity{}
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&InventorySettingsEntity{}).
-			Where("project_id = ?", projectID).First(e).Error
-	})
-	return e, err
-}
-
-func (m *Model) UpsertInventorySettingsTx(ctx context.Context, tx *gorm.DB, e *InventorySettingsEntity) error {
-	if serr := rls.ScopeTx(tx, e.ProjectID); serr != nil {
-		return serr
-	}
-	var existing InventorySettingsEntity
-	gerr := tx.WithContext(ctx).Model(&InventorySettingsEntity{}).
-		Where("project_id = ?", e.ProjectID).First(&existing).Error
-	if gerr != nil {
-		return tx.WithContext(ctx).Create(e).Error
-	}
-	return tx.WithContext(ctx).Model(&InventorySettingsEntity{}).
-		Where("project_id = ?", e.ProjectID).
-		Updates(map[string]any{
-			"alert_enabled":            e.AlertEnabled,
-			"default_lead_days":        e.DefaultLeadDays,
-			"default_safety_days":      e.DefaultSafetyDays,
-			"replenish_cycle_days":     e.ReplenishCycleDays,
-			"overstock_days":           e.OverstockDays,
-			"stat_window_days":         e.StatWindowDays,
-			"min_history_days":         e.MinHistoryDays,
-			"in_transit_included":      e.InTransitIncluded,
-			"fallback_threshold":       e.FallbackThreshold,
-			"require_ship_voucher":     e.RequireShipVoucher,
-			"require_transfer_voucher": e.RequireTransferVoucher,
-			"require_return_voucher":   e.RequireReturnVoucher,
-			"require_reval_voucher":    e.RequireRevalVoucher,
-			"update_time":              time.Now().UTC(),
-		}).Error
-}
-
 // SKUStockSum 是某 SKU 在所有可售仓的库存合计。
 type SKUStockSum struct {
 	SKUCode   string `gorm:"column:sku_code"`

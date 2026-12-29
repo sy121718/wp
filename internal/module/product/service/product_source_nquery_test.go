@@ -94,7 +94,7 @@ func TestCollectionRelatedTranslationQueryCountDoesNotGrowWithProducts(t *testin
 }
 
 type nqueryProjectStub struct {
-	projectcontract.ProjectReader
+	settingsProjectStub
 	projectID string
 }
 

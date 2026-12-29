@@ -28,6 +28,7 @@ import (
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchasemodel "go_wp/internal/module/purchase/model"
+	"go_wp/pkg/jsonx"
 )
 
 // ===== 轻量内存 SQL 驱动：支持真实 GORM 事务 + RLS ScopeTx，无外部库依赖 =====
@@ -35,16 +36,15 @@ import (
 var purchaseBatchDrvSeq atomic.Int64
 
 type stubSQLState struct {
-	mu              sync.Mutex
-	order           *purchasemodel.PurchaseOrderEntity
-	lines           []*purchasemodel.PurchaseLineEntity
-	source          *purchasemodel.SourceEntity
-	receipts        map[string]*purchasemodel.ReceiptEntity
-	receiptItems    map[string]*purchasemodel.ReceiptItemEntity
-	returns         map[string]*purchasemodel.PurchaseReturnEntity
-	returnItems     map[string][]*purchasemodel.PurchaseReturnItemEntity
-	batchUpdates    map[string]string // receipt_item_id -> batch_id
-	settingsMissing bool
+	mu           sync.Mutex
+	order        *purchasemodel.PurchaseOrderEntity
+	lines        []*purchasemodel.PurchaseLineEntity
+	source       *purchasemodel.SourceEntity
+	receipts     map[string]*purchasemodel.ReceiptEntity
+	receiptItems map[string]*purchasemodel.ReceiptItemEntity
+	returns      map[string]*purchasemodel.PurchaseReturnEntity
+	returnItems  map[string][]*purchasemodel.PurchaseReturnItemEntity
+	batchUpdates map[string]string // receipt_item_id -> batch_id
 }
 
 func newStubSQLState() *stubSQLState {
@@ -96,7 +96,9 @@ func (purchaseStubDialector) RollbackTo(*gorm.DB, string) error { return nil }
 
 type purchaseStubDriver struct{ st *stubSQLState }
 
-func (d *purchaseStubDriver) Open(string) (driver.Conn, error) { return &purchaseStubConn{st: d.st}, nil }
+func (d *purchaseStubDriver) Open(string) (driver.Conn, error) {
+	return &purchaseStubConn{st: d.st}, nil
+}
 
 type purchaseStubConn struct{ st *stubSQLState }
 type purchaseStubTx struct{}
@@ -320,8 +322,6 @@ func (st *stubSQLState) query(query string, args []driver.Value) (driver.Rows, e
 	switch {
 	case strings.Contains(lq, "set_config"):
 		return &memRows{cols: []string{"set_config"}, data: [][]driver.Value{{"ok"}}}, nil
-	case strings.Contains(lq, "from purchase_settings"):
-		return &memRows{cols: []string{"id"}}, nil
 	case strings.Contains(lq, "select count(*)") && strings.Contains(lq, "from inventory_purchase_receipts"):
 		return &memRows{cols: []string{"count"}, data: [][]driver.Value{{int64(len(st.receipts))}}}, nil
 	case strings.Contains(lq, "from inventory_purchase_orders"):
@@ -452,6 +452,17 @@ func (st *stubSQLState) query(query string, args []driver.Value) (driver.Rows, e
 
 type stubProjectResolver struct{ id string }
 
+func (p stubProjectResolver) GetModuleSettings(_ context.Context, pid, namespace string) (jsonx.RawMessage, error) {
+	if pid != p.id || namespace != "purchase" {
+		return nil, fmt.Errorf("采购测试设置范围错误 %s/%s", pid, namespace)
+	}
+	return nil, nil
+}
+
+func (stubProjectResolver) SaveModuleSettings(context.Context, string, string, jsonx.RawMessage) error {
+	return fmt.Errorf("批次测试不应写入工程设置")
+}
+
 func (p stubProjectResolver) ResolveProjectID(_ context.Context, projectID string) (string, error) {
 	if strings.TrimSpace(projectID) != "" {
 		return strings.TrimSpace(projectID), nil
@@ -470,7 +481,9 @@ type stubFXService struct {
 	rateID       int64
 }
 
-func (f stubFXService) BaseCurrency(context.Context, string) (string, error) { return f.baseCurrency, nil }
+func (f stubFXService) BaseCurrency(context.Context, string) (string, error) {
+	return f.baseCurrency, nil
+}
 func (f stubFXService) RateAt(_ context.Context, req *fxcontract.RateAtReq) (*fxcontract.Rate, error) {
 	if req != nil && strings.EqualFold(req.Base, req.Quote) {
 		return &fxcontract.Rate{Rate: "1", Source: "identity"}, nil

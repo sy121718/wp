@@ -653,6 +653,10 @@ func (w *moduleWiring) wireProduct(modMasterdata *masterdatahttp.MasterDataModul
 		return nil, fmt.Errorf("模块 product 缺少 ProductDeps.Projects，来源 projects.Service")
 	}
 	d.Projects = w.projects.Service
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 product 缺少 ProductDeps.ModuleSettings，来源 projects.Service")
+	}
+	d.ModuleSettings = w.projects.Service
 	if w.blocks == nil || w.blocks.Service == nil {
 		return nil, fmt.Errorf("模块 product 缺少 ProductDeps.Blocks，来源 blocks.Service")
 	}
@@ -682,6 +686,10 @@ func (w *moduleWiring) wireInventory() (*inventoryhttp.InventoryModule, error) {
 		return nil, fmt.Errorf("模块 inventory 缺少 InventoryDeps.Projects，来源 projects.Service")
 	}
 	d.Projects = w.projects.Service
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 inventory 缺少 InventoryDeps.ModuleSettings，来源 projects.Service")
+	}
+	d.ModuleSettings = w.projects.Service
 	d.CipherSecret = w.secret
 	if w.media == nil || w.media.Service == nil {
 		return nil, fmt.Errorf("模块 inventory 缺少 InventoryDeps.Media，来源 media.Service")
@@ -899,6 +907,10 @@ func (w *moduleWiring) wirePurchase(modMasterdata *masterdatahttp.MasterDataModu
 		return nil, fmt.Errorf("模块 purchase 缺少 PurchaseDeps.Projects，来源 projects.Service")
 	}
 	d.Projects = w.projects.Service
+	if w.projects == nil || w.projects.Service == nil {
+		return nil, fmt.Errorf("模块 purchase 缺少 PurchaseDeps.ModuleSettings，来源 projects.Service")
+	}
+	d.ModuleSettings = w.projects.Service
 	if w.inventories == nil || w.inventories.Service == nil {
 		return nil, fmt.Errorf("模块 purchase 缺少 PurchaseDeps.Inventory，来源 inventories.Service")
 	}

@@ -23,7 +23,7 @@ const (
 
 type Service struct {
 	m       *inventorymodel.Model
-	project projectcontract.ProjectResolver
+	project projectcontract.ResolverWithSettings
 
 	cipherSecret string
 
@@ -40,7 +40,7 @@ type Service struct {
 }
 
 // NewService 交出库存服务：数据库与跨模块契约在构造时给齐，model 由本构造函数组合。
-func NewService(db *gorm.DB, project projectcontract.ProjectResolver, cipherSecret string,
+func NewService(db *gorm.DB, project projectcontract.ResolverWithSettings, cipherSecret string,
 	media mediacontract.MediaService) *Service {
 	return &Service{
 		m:            inventorymodel.NewModel(db),

@@ -14,6 +14,8 @@ import (
 	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
+	projectservice "go_wp/internal/module/project/service"
+	json "go_wp/pkg/jsonx"
 	"go_wp/public/test/support"
 )
 
@@ -44,13 +46,15 @@ func TestProductLaunchSavedFacts(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	exec("INSERT INTO product_settings(project_id,default_product_status) VALUES (?, 'published')", pid)
 	exec("INSERT INTO inventory_skus(project_id,sku_code) VALUES (?, 'REF')", pid)
 	exec("INSERT INTO inventory_warehouses(project_id,id,code,name) VALUES (?,?,'A','主仓')", pid, wh)
 	exec("INSERT INTO inventory_stocks(project_id,warehouse_id,product_id,sku_code,quantity,track_quantity) VALUES (?,?,?,'REF',5,true)", pid, wh, fx.variantProduct)
 	exec(`UPDATE product_variants SET sku_lines='[{"sku_code":"REF","qty":2}]' WHERE product_id=?`, fx.variantProduct)
 	ctx := context.Background()
-	project := listPageProjectStub{rows: []projectdto.ProjectResp{{ID: pid}}}
+	project := projectservice.NewService(db)
+	if err := project.SaveModuleSettings(ctx, pid, "product", json.RawMessage(`{"default_product_status":"published"}`)); err != nil {
+		t.Fatal(err)
+	}
 	svc := productservice.NewService(db, project, stubMasterDataChanges{}, nil)
 	svc.Link(productservice.ProductLinkDeps{Inventory: inventoryservice.NewService(db, project, "", nil)})
 	if got := productservice.NewProductStatus(ctx, svc.GetProductSettings, pid); got != "published" {

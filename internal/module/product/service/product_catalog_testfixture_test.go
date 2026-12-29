@@ -9,12 +9,22 @@ import (
 
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
+	json "go_wp/pkg/jsonx"
 )
+
+// 未指定商品配置时使用业务默认值。
+type settingsProjectStub struct {
+	projectcontract.ProjectWithSettings
+}
+
+func (settingsProjectStub) GetModuleSettings(context.Context, string, string) (json.RawMessage, error) {
+	return nil, nil
+}
 
 // catalogProjectStub 给公开目录用例提供工程端口：List 交工程行，
 // DefaultLocale 复刻 projectcontract.DefaultLocale 实际调用的那个方法。
 type catalogProjectStub struct {
-	projectcontract.ProjectReader
+	settingsProjectStub
 	rows        []projectdto.ProjectResp
 	defaultLang string
 }

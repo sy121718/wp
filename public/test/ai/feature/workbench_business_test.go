@@ -8,6 +8,7 @@ import (
 	inventoryhttp "go_wp/internal/module/inventory/http"
 	mailhttp "go_wp/internal/module/mail/http"
 	projectcontract "go_wp/internal/module/project/contract"
+	projectservice "go_wp/internal/module/project/service"
 	purchasehttp "go_wp/internal/module/purchase/http"
 	json "go_wp/pkg/jsonx"
 	"time"
@@ -93,6 +94,7 @@ func TestWorkbenchBusinessConfirmation(t *testing.T) {
 	policy(e.AddPolicy("51", "/admin/discounts/save", "POST", "discount:save"))
 	r := web.New(nil)
 	view.InstallOnRouter(r)
+	moduleSettings := projectservice.NewService(db)
 	p := &platform.Platform{DB: db, Router: r, API: r.Group("/api"), AdminPages: r.Group("/admin")}
 	m := aihttp.NewAIModule(aihttp.AIDeps{Platform: p, AdminStates: &handoffAdminState{active: map[uint64]bool{51: true}}, WorkbenchCtx: businessScope{id: pid, site: site}, CanAccess: func(_ context.Context, uid int64, path, method string) (bool, error) {
 		return mw.EnforceForUser(uid, path, method)
@@ -102,9 +104,9 @@ func TestWorkbenchBusinessConfirmation(t *testing.T) {
 	p.OpenAPI = r.Group("/api/v1", mw.OpenAPIAuthMiddleware(aihttp.NewOpenAPITokenVerifier(m.Tokens)), mw.CasbinMiddleware(), adminhttp.AuditMiddleware(audit.RecordAudit), mw.HTTPIdempotencyMiddleware(m.OpenAPIIdem, false)).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}).JSON()
 	svc := orderservice.NewService(orderservice.ServiceDeps{DB: db})
 	(&orderhttp.OrderModule{Service: svc, Deps: orderhttp.OrderDeps{Platform: p}}).Setup()
-	inv := inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: p, Projects: businessProjects{}})
+	inv := inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: p, Projects: businessProjects{}, ModuleSettings: moduleSettings})
 	inv.Setup()
-	po := purchasehttp.NewPurchaseModule(purchasehttp.PurchaseDeps{Platform: p, Projects: businessProjects{}, Inventory: inv.Service, FX: businessFX{}})
+	po := purchasehttp.NewPurchaseModule(purchasehttp.PurchaseDeps{Platform: p, Projects: businessProjects{}, ModuleSettings: moduleSettings, Inventory: inv.Service, FX: businessFX{}})
 	po.Setup()
 	mailhttp.NewMailModule(mailhttp.MailDeps{Platform: p}).Setup()
 	analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsDeps{Platform: p, Projects: businessProjects{}, Pepper: "test"}).Setup()

@@ -46,7 +46,7 @@ func TestReturnInboundDetailAndRevaluationProjectScope(t *testing.T) {
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(812)); c.Next() })
 	p := &platform.Platform{DB: f.db, Router: engine, API: engine.Group("/api"), AdminPages: engine.Group("/admin")}
-	m := inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: p, Projects: f.projects, Media: mediaservice.NewService(f.db, mediarender.Renderer{})})
+	m := inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: p, Projects: f.projects, ModuleSettings: f.projects, Media: mediaservice.NewService(f.db, mediarender.Renderer{})})
 	m.Setup()
 	for _, prefix := range []string{"/admin/inventory/return-inbound/detail", "/admin/inventory/cost-reval/new"} {
 		if err := engine.Group(prefix).BindViews(); err != nil {

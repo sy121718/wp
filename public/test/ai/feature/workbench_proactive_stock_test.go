@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	projectservice "go_wp/internal/module/project/service"
 	"net/http"
 	"strings"
 	"sync"
@@ -62,6 +63,7 @@ func TestProactiveStockNotices(t *testing.T) {
 	}
 	r := web.New(nil)
 	view.InstallOnRouter(r)
+	moduleSettings := projectservice.NewService(db)
 	platform := &platform.Platform{DB: db, Router: r, API: r.Group("/api"), AdminPages: r.Group("/admin")}
 	states := &handoffAdminState{active: map[uint64]bool{51: true, 52: true}}
 	m := aihttp.NewAIModule(aihttp.AIDeps{Platform: platform, Secret: testCipherSecret, AdminStates: states, WorkbenchCtx: operationTestScope{businessScope{id: pid, site: sid}}, CanAccess: func(_ context.Context, uid int64, path, method string) (bool, error) {
@@ -69,7 +71,7 @@ func TestProactiveStockNotices(t *testing.T) {
 	}})
 	m.Setup()
 	platform.OpenAPI = r.Group("/api/v1", mw.OpenAPIAuthMiddleware(aihttp.NewOpenAPITokenVerifier(m.Tokens)), mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}).JSON()
-	inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: platform, Projects: businessProjects{}}).Setup()
+	inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: platform, Projects: businessProjects{}, ModuleSettings: moduleSettings}).Setup()
 	m.LinkOpenAPIRuntime(r, r.APIEntries()...)
 	prepareManagerModel(t, ctx, m.Service)
 	mock := new(stockNoticeTransport)

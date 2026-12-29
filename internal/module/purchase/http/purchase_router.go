@@ -176,8 +176,9 @@ func (h *Handle) ListPurchaseHistory(c *web.Ctx) (any, error) {
 
 // PurchaseDeps 是 purchase 模块唯一的装配依赖声明。
 type PurchaseDeps struct {
-	Platform *platform.Platform
-	Projects projectcontract.ProjectReader
+	Platform       *platform.Platform
+	Projects       projectcontract.ProjectReader
+	ModuleSettings projectcontract.ModuleSettingsPort
 
 	Inventory   inventorycontract.InventoryService
 	MasterData  masterdatacontract.MasterDataService
@@ -202,7 +203,7 @@ type PurchaseModule struct {
 func NewPurchaseModule(d PurchaseDeps) *PurchaseModule {
 	return &PurchaseModule{
 		Service: purchaseservice.NewService(purchaseservice.ServiceDeps{
-			DB: d.Platform.DB, Projects: d.Projects, Inventory: d.Inventory, MasterData: d.MasterData,
+			DB: d.Platform.DB, Projects: projectcontract.ModulePorts{ProjectReader: d.Projects, ModuleSettingsPort: d.ModuleSettings}, Inventory: d.Inventory, MasterData: d.MasterData,
 			Media: d.Media, FX: d.FX, Corrections: d.Corrections,
 		}),
 		Deps: d,

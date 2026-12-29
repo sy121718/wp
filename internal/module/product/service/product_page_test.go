@@ -7,16 +7,25 @@ import (
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
+	json "go_wp/pkg/jsonx"
 )
 
 type productPageProjectStub struct {
-	projectcontract.ProjectReader
+	projectcontract.ProjectWithSettings
 	rows []projectdto.ProjectResp
 	err  error
 }
 
 func (s productPageProjectStub) List(context.Context) ([]projectdto.ProjectResp, error) {
 	return s.rows, s.err
+}
+
+func (productPageProjectStub) GetModuleSettings(context.Context, string, string) (json.RawMessage, error) {
+	return nil, nil
+}
+
+func (s productPageProjectStub) ResolveProjectID(_ context.Context, id string) (string, error) {
+	return id, s.err
 }
 
 type productPageWarehousePortStub struct {

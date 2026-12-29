@@ -62,8 +62,9 @@ func setupInventoryRoutes(api *web.Router, svc *inventoryservice.Service,
 
 // InventoryDeps 是 inventory 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type InventoryDeps struct {
-	Platform *platform.Platform
-	Projects projectcontract.ProjectReader
+	Platform       *platform.Platform
+	Projects       projectcontract.ProjectReader
+	ModuleSettings projectcontract.ModuleSettingsPort
 
 	CipherSecret           string `wire:"secret"`
 	Media                  mediacontract.MediaService
@@ -83,7 +84,7 @@ type InventoryModule struct {
 // NewInventoryModule 构造 inventory 服务；商品侧端口由 Link 在商品就位后接入。
 func NewInventoryModule(d InventoryDeps) *InventoryModule {
 	return &InventoryModule{
-		Service:        inventoryservice.NewService(d.Platform.DB, d.Projects, d.CipherSecret, d.Media),
+		Service:        inventoryservice.NewService(d.Platform.DB, projectcontract.ModulePorts{ProjectReader: d.Projects, ModuleSettingsPort: d.ModuleSettings}, d.CipherSecret, d.Media),
 		platform:       d.Platform,
 		projects:       d.Projects,
 		variantOptions: d.VariantOptions,
@@ -266,7 +267,6 @@ func Manifest() modulekit.Manifest {
 		Tables: []string{
 			"inventory_change_reasons",
 			"inventory_cost_revaluations",
-			"inventory_settings",
 			"inventory_skus",
 			"inventory_stock_movements",
 			"inventory_stock_movements_default",

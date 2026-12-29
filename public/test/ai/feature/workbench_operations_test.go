@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"fmt"
+	projectservice "go_wp/internal/module/project/service"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -106,6 +107,7 @@ func TestWorkbenchOperationsLifecycle(t *testing.T) {
 		}
 		c.Next()
 	})
+	moduleSettings := projectservice.NewService(db)
 	p := &platform.Platform{DB: db, Router: r, API: r.Group("/api"), AdminPages: r.Group("/admin")}
 	states := &handoffAdminState{active: map[uint64]bool{51: true, 52: true}}
 	m := aihttp.NewAIModule(aihttp.AIDeps{Platform: p, Secret: testCipherSecret, AdminStates: states, WorkbenchCtx: operationTestScope{businessScope{id: pid, site: sid}}, CanAccess: func(_ context.Context, uid int64, path, method string) (bool, error) {
@@ -115,11 +117,11 @@ func TestWorkbenchOperationsLifecycle(t *testing.T) {
 	p.OpenAPI = r.Group("/api/v1", mw.OpenAPIAuthMiddleware(aihttp.NewOpenAPITokenVerifier(m.Tokens)), mw.CasbinMiddleware(), mw.HTTPIdempotencyMiddleware(m.OpenAPIIdem, false)).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}).JSON()
 	svc := orderservice.NewService(orderservice.ServiceDeps{DB: db})
 	(&orderhttp.OrderModule{Service: svc, Deps: orderhttp.OrderDeps{Platform: p}}).Setup()
-	inv := inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: p, Projects: businessProjects{}})
+	inv := inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: p, Projects: businessProjects{}, ModuleSettings: moduleSettings})
 	inv.Setup()
-	po := purchasehttp.NewPurchaseModule(purchasehttp.PurchaseDeps{Platform: p, Projects: businessProjects{}, Inventory: inv.Service, FX: businessFX{}})
+	po := purchasehttp.NewPurchaseModule(purchasehttp.PurchaseDeps{Platform: p, Projects: businessProjects{}, ModuleSettings: moduleSettings, Inventory: inv.Service, FX: businessFX{}})
 	po.Setup()
-	producthttp.NewProductModule(producthttp.ProductDeps{Platform: p, Projects: businessProjects{}, MasterData: handoffChangesStub{}}).Setup()
+	producthttp.NewProductModule(producthttp.ProductDeps{Platform: p, Projects: businessProjects{}, ModuleSettings: moduleSettings, MasterData: handoffChangesStub{}}).Setup()
 	seohttp.NewSeoModule(seohttp.SeoDeps{Platform: p, Projects: businessProjects{}}).Setup()
 	m.LinkOpenAPIRuntime(r, r.APIEntries()...)
 	if err = r.Group("/admin/ai/workbench/manage").BindViews(); err != nil {

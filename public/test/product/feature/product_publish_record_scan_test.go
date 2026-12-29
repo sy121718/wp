@@ -19,7 +19,7 @@ import (
 )
 
 type scanProjectStub struct {
-	projectcontract.ProjectReader
+	projectcontract.ProjectWithSettings
 	rows []projectdto.ProjectResp
 }
 

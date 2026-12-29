@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	projectservice "go_wp/internal/module/project/service"
 	"strings"
 	"testing"
 	"time"
@@ -77,6 +78,7 @@ func TestWorkbenchOperationsScan(t *testing.T) {
 	policy(e.AddPolicy("51", "/api/seo/audit", "POST", "/api/seo/audit"))
 	r := web.New(nil)
 	view.InstallOnRouter(r)
+	moduleSettings := projectservice.NewService(db)
 	p := &platform.Platform{DB: db, Router: r, API: r.Group("/api"), AdminPages: r.Group("/admin")}
 	m := aihttp.NewAIModule(aihttp.AIDeps{Platform: p, AdminStates: &handoffAdminState{active: map[uint64]bool{51: true}}, WorkbenchCtx: operationTestScope{businessScope{id: pid, site: sid}}, CanAccess: func(_ context.Context, uid int64, path, method string) (bool, error) {
 		return mw.EnforceForUser(uid, path, method)
@@ -85,10 +87,10 @@ func TestWorkbenchOperationsScan(t *testing.T) {
 	p.OpenAPI = r.Group("/api/v1", mw.OpenAPIAuthMiddleware(aihttp.NewOpenAPITokenVerifier(m.Tokens)), mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}).JSON()
 	(&orderhttp.OrderModule{Service: orderservice.NewService(orderservice.ServiceDeps{DB: db}), Deps: orderhttp.OrderDeps{Platform: p}}).Setup()
 	analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsDeps{Platform: p, Projects: businessProjects{}, Pepper: "test"}).Setup()
-	inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: p, Projects: businessProjects{}}).Setup()
+	inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: p, Projects: businessProjects{}, ModuleSettings: moduleSettings}).Setup()
 	seo := seohttp.NewSeoModule(seohttp.SeoDeps{Platform: p, Projects: handoffProjectStub{rows: []projectdto.ProjectResp{{ID: pid}}}})
 	seo.Setup()
-	producthttp.NewProductModule(producthttp.ProductDeps{Platform: p, Projects: businessProjects{}, MasterData: handoffChangesStub{}}).Setup()
+	producthttp.NewProductModule(producthttp.ProductDeps{Platform: p, Projects: businessProjects{}, ModuleSettings: moduleSettings, MasterData: handoffChangesStub{}}).Setup()
 	m.LinkOpenAPIRuntime(r, r.APIEntries()...)
 	insert := func(sql string, args ...any) {
 		t.Helper()

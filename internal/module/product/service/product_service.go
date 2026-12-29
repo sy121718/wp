@@ -2,8 +2,6 @@ package productservice
 
 import (
 	"context"
-	"sync"
-	"time"
 
 	"golang.org/x/sync/singleflight"
 	"gorm.io/gorm"
@@ -17,34 +15,10 @@ import (
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
-	productdto "go_wp/internal/module/product/dto"
 	productmodel "go_wp/internal/module/product/model"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/cache"
 	"go_wp/pkg/l10n"
 )
-
-const productSettingsCacheTTL = 15 * time.Second
-
-// productRuntimeCache 持有商品服务的并发原语与短 TTL 缓存；
-// 以指针挂在 Service 上，避免事务内 `scoped := *s` 值拷贝触发锁拷贝。
-type productRuntimeCache struct {
-	settingsOnce  sync.Once
-	settingsCache *cache.LocalCache[string, productdto.ProductSettingsResp]
-	catalogSF     singleflight.Group
-}
-
-func (r *productRuntimeCache) settings() *cache.LocalCache[string, productdto.ProductSettingsResp] {
-	r.settingsOnce.Do(func() {
-		if r.settingsCache == nil {
-			r.settingsCache = cache.NewLocalCache(cache.LocalOptions[string, productdto.ProductSettingsResp]{
-				Capacity: 256,
-				TTL:      productSettingsCacheTTL,
-			})
-		}
-	})
-	return r.settingsCache
-}
 
 // I18nStaleMarker 标记本模块的发布产物受词条变更影响（页面端口实现）。
 type I18nStaleMarker interface {
@@ -54,7 +28,7 @@ type I18nStaleMarker interface {
 type Service struct {
 	features projectcontract.FeatureReader
 	m        *productmodel.Model
-	project  projectcontract.ProjectReader
+	project  projectcontract.ProjectWithSettings
 	blocks   blockcontract.BlockService
 
 	i18nStaleMarker I18nStaleMarker
@@ -83,7 +57,8 @@ type Service struct {
 	// pathViews 是按访问路径查 PV/UV 的分析读口（晚接）；未接线时列表浏览量保持 0。
 	pathViews analyticscontract.PathViewReader
 
-	runtime *productRuntimeCache
+	// 事务内会浅拷贝 Service，目录请求共用同一个并发组。
+	catalogSF *singleflight.Group
 }
 
 // ProductLinkDeps 汇集商品模块晚接的描述区块、库存、订单、模板、实例与翻译端口。
@@ -161,7 +136,7 @@ func (s *Service) Link(d ProductLinkDeps) {
 // 让装配期就报出「没接 masterdata」。
 // translator 是集合/详情构建期的内容译文读口（sys_localization 已审译文）。
 // nil 表示本实例不做内容翻译（测试可直接传 nil）。
-func NewService(db *gorm.DB, project projectcontract.ProjectReader,
+func NewService(db *gorm.DB, project projectcontract.ProjectWithSettings,
 	changes masterdatacontract.MasterDataService, translator l10n.SourceTranslator) *Service {
 	if changes == nil {
 		panic("productservice.NewService：缺少 masterdata 审计变更依赖")
@@ -171,7 +146,7 @@ func NewService(db *gorm.DB, project projectcontract.ProjectReader,
 		project:    project,
 		changes:    changes,
 		translator: translator,
-		runtime:    &productRuntimeCache{},
+		catalogSF:  &singleflight.Group{},
 	}
 }
 

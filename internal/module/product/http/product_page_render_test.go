@@ -55,7 +55,7 @@ func renderAdminTemplate(t *testing.T, name string, data any) string {
 }
 
 type productPageProjectsStub struct {
-	projectcontract.ProjectReader
+	projectcontract.ProjectWithSettings
 	rows []projectdto.ProjectResp
 	err  error
 }

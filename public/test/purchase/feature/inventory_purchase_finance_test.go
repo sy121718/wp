@@ -168,15 +168,15 @@ func TestPurchaseInstallmentsUseBillPrincipal(t *testing.T) {
 		t.Fatalf("应只保留五笔成功登记，实际 %d，错误 %v", count, err)
 	}
 
-	// 夹具使用单独的临时工程库，破坏设置表名以模拟读取故障。
-	if err := f.db.Exec("ALTER TABLE purchase_settings RENAME TO purchase_settings_unavailable").Error; err != nil {
+	// 模拟已有采购配置的阈值不是整数，读取失败时不得沿用默认值或上次保存的缓存。
+	if err := f.projects.SaveModuleSettings(ctx, f.projectID, "purchase", []byte(`{"due_alert_days":"bad"}`)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.purchase.GetPurchaseSettings(ctx, f.projectID); err == nil {
-		t.Fatal("设置表不可读不能当成没有配置")
+		t.Fatal("采购配置不可读不能当成没有配置")
 	}
 	if _, err := f.purchase.PayableAging(ctx, f.projectID); err == nil {
-		t.Fatal("设置表不可读时不能假定账龄阈值")
+		t.Fatal("采购配置不可读时不能假定账龄阈值")
 	}
 }
 

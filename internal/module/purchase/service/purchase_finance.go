@@ -301,63 +301,70 @@ func (s *Service) GetPurchaseSettings(ctx context.Context, projectID string) (*P
 }
 
 func (s *Service) purchaseSettingsOf(ctx context.Context, projectID string) (*PurchaseSettings, error) {
-	row, err := s.m.GetPurchaseSettings(ctx, projectID)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return &PurchaseSettings{
-			DefaultCurrency: "", DefaultTermDays: 0, AllocMethod: "qty",
-			MatchTolerancePct: 5, DueAlertDays: 7, CodePrefix: "PO", RequireReceiptVoucher: true,
-		}, nil
-	}
+	raw, err := s.project.GetModuleSettings(ctx, projectID, "purchase")
 	if err != nil {
 		return nil, err
 	}
-	return &PurchaseSettings{
-		DefaultCurrency: row.DefaultCurrency, DefaultTermDays: row.DefaultTermDays,
-		AllocMethod: row.AllocMethod, MatchTolerancePct: row.MatchTolerancePct,
-		DueAlertDays: row.DueAlertDays, CodePrefix: row.CodePrefix,
-		RequireReceiptVoucher: row.RequireReceiptVoucher,
-	}, nil
+	out := &PurchaseSettings{
+		AllocMethod: "qty", MatchTolerancePct: 5, DueAlertDays: 7, CodePrefix: "PO", RequireReceiptVoucher: true,
+	}
+	if len(raw) > 0 {
+		if err := jsonx.Unmarshal(raw, out); err != nil {
+			return nil, err
+		}
+	}
+	if !out.valid() {
+		return nil, purchaseenums.Err(purchaseenums.ErrInvalidParam)
+	}
+	return out, nil
 }
 
-// PurchaseSettings 是采购设置的事实。
+// PurchaseSettings 是工程内采购配置的持久字段。
 type PurchaseSettings struct {
-	DefaultCurrency       string
-	DefaultTermDays       int
-	AllocMethod           string
-	MatchTolerancePct     int
-	DueAlertDays          int
-	CodePrefix            string
-	RequireReceiptVoucher bool
+	DefaultCurrency       string `json:"default_currency"`
+	DefaultTermDays       int    `json:"default_term_days"`
+	AllocMethod           string `json:"alloc_method"`
+	MatchTolerancePct     int    `json:"match_tolerance_pct"`
+	DueAlertDays          int    `json:"due_alert_days"`
+	CodePrefix            string `json:"code_prefix"`
+	RequireReceiptVoucher bool   `json:"require_receipt_voucher"`
 }
 
-// SavePurchaseSettings 保存采购设置并写设置审计。
+func (v *PurchaseSettings) valid() bool {
+	return v.DefaultTermDays >= 0 && v.MatchTolerancePct >= 0 && v.MatchTolerancePct <= 100 &&
+		v.DueAlertDays >= 0 && v.AllocMethod == "qty"
+}
+
+// SavePurchaseSettings 在同一工程事务内保存采购设置和审计。
 func (s *Service) SavePurchaseSettings(ctx context.Context, projectID string, in *PurchaseSettings,
 	operatorID, operatorName string) error {
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return err
 	}
-	if in.DefaultTermDays < 0 || in.MatchTolerancePct < 0 || in.MatchTolerancePct > 100 || in.DueAlertDays < 0 {
+	if in == nil {
 		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
-	now := time.Now().UTC()
-	row := &purchasemodel.PurchaseSettingsEntity{
-		ID: uuid.NewString(), ProjectID: pid, DefaultCurrency: strings.ToUpper(strings.TrimSpace(in.DefaultCurrency)),
-		DefaultTermDays: in.DefaultTermDays, AllocMethod: in.AllocMethod,
-		MatchTolerancePct: in.MatchTolerancePct, DueAlertDays: in.DueAlertDays,
-		CodePrefix: in.CodePrefix, RequireReceiptVoucher: in.RequireReceiptVoucher,
-		CreateTime: now, UpdateTime: now,
+	settings := *in
+	settings.DefaultCurrency = strings.ToUpper(strings.TrimSpace(in.DefaultCurrency))
+	if settings.AllocMethod == "" {
+		settings.AllocMethod = "qty"
 	}
-	if row.AllocMethod == "" {
-		row.AllocMethod = "qty"
+	if !settings.valid() {
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
-	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if uerr := s.m.UpsertPurchaseSettingsTx(ctx, tx, row); uerr != nil {
-			return uerr
+	raw, err := jsonx.Marshal(settings)
+	if err != nil {
+		return err
+	}
+	return s.m.ProjectTransaction(ctx, pid, func(tx *gorm.DB) error {
+		txCtx := tx.Statement.Context
+		if err := s.project.SaveModuleSettings(txCtx, pid, "purchase", raw); err != nil {
+			return err
 		}
-		return s.m.InsertSettingAuditTx(ctx, tx, []*purchasemodel.SettingAuditEntity{{
+		return s.m.InsertSettingAuditTx(txCtx, tx, []*purchasemodel.SettingAuditEntity{{
 			ID: uuid.NewString(), ProjectID: &pid, Module: "purchase", SettingKey: "purchase",
-			NewValue: "saved", OperatorID: operatorID, OperatorName: operatorName, CreateTime: now,
+			NewValue: "saved", OperatorID: operatorID, OperatorName: operatorName, CreateTime: time.Now().UTC(),
 		}})
 	})
 }

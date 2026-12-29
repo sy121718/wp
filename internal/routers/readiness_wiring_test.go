@@ -262,6 +262,15 @@ func TestBUS005CancelOrderCancelsPendingOutboundsAndBlocksRace(t *testing.T) {
 		Projects:  projSvc,
 	})
 
+	settings, err := invSvc.GetInventorySettings(ctx, projID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings.RequireShipVoucher = false
+	if err := invSvc.SaveInventorySettings(ctx, projID, settings, "1", "tester"); err != nil {
+		t.Fatal(err)
+	}
+
 	sku := "SKU-BUS005"
 	prodID := uuid.NewString()
 	varID := uuid.NewString()
@@ -283,17 +292,12 @@ func TestBUS005CancelOrderCancelsPendingOutboundsAndBlocksRace(t *testing.T) {
 			VALUES (?, ?, ?, 10.00, true, now(), now())`, varID, prodID, sku).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`INSERT INTO inventory_settings (project_id, require_ship_voucher, create_time, update_time)
-			VALUES (?, false, now(), now())
-			ON CONFLICT (project_id) DO UPDATE SET require_ship_voucher = false`, projID).Error; err != nil {
-			return err
-		}
 		return tx.Exec(`INSERT INTO inventory_stocks
 			(id, project_id, warehouse_id, product_id, variant_id, sku_code, quantity, reserved_quantity, track_quantity, cost_price, status, create_time, update_time)
 			VALUES (?, ?, ?, ?, ?, ?, 10, 0, true, 5.00, 'active', now(), now())`,
 			uuid.NewString(), projID, whResp.ID, prodID, varID, sku).Error
 	}); err != nil {
-		t.Fatalf("seed stock/settings: %v", err)
+		t.Fatalf("seed stock: %v", err)
 	}
 
 	makeOrderWithTwoPackages := func(orderNo string) (uint64, uint64) {

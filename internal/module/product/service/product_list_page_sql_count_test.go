@@ -12,13 +12,12 @@ import (
 
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
-	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/public/test/support"
 )
 
 type listPageProjectStub struct {
-	projectcontract.ProjectReader
+	settingsProjectStub
 	rows []projectdto.ProjectResp
 }
 

@@ -20,7 +20,7 @@ import (
 
 type Service struct {
 	m       *purchasemodel.Model
-	project projectcontract.ProjectResolver
+	project projectcontract.ResolverWithSettings
 
 	inventory inventorycontract.InventoryService
 
@@ -39,7 +39,7 @@ type Service struct {
 // ServiceDeps 在采购服务构造时一次提供业务依赖。
 type ServiceDeps struct {
 	DB          *gorm.DB
-	Projects    projectcontract.ProjectResolver
+	Projects    projectcontract.ResolverWithSettings
 	Inventory   inventorycontract.InventoryService
 	MasterData  masterdatacontract.MasterDataService
 	Media       mediacontract.MediaService

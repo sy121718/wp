@@ -19,9 +19,7 @@ func (pricingStock) CostBySKU(context.Context, string, []string) (map[string]flo
 }
 
 func TestPricingAndWarningUseWholeVariantCost(t *testing.T) {
-	rt := &productRuntimeCache{}
-	rt.settings().Set("p", productdto.ProductSettingsResp{WarnBelowCost: true})
-	s := Service{invSvc: pricingStock{}, runtime: rt}
+	s := Service{invSvc: pricingStock{}, project: productPageProjectStub{}}
 	ctx := context.Background()
 	target := func(id string, lines ...productmodel.SKULine) *pricingTarget {
 		return &pricingTarget{product: &productmodel.ProductEntity{ID: "product"}, variant: &productmodel.VariantEntity{

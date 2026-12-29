@@ -28,7 +28,7 @@ import (
 )
 
 type handoffProjectStub struct {
-	projectcontract.ProjectReader
+	projectcontract.ProjectWithSettings
 	rows []projectdto.ProjectResp
 }
 
