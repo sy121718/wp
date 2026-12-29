@@ -34,9 +34,9 @@ const publishContextDoc = `{"settings":{"layout":{"mode":"full"}},"root":[]}`
 
 func markPublicationLedger(t *testing.T, db *gorm.DB, pageID, lang, path, artifactID, hash string, receiptID *int64) {
 	t.Helper()
-	statement := `INSERT INTO page_publications (page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, receipt_id)
-		VALUES (?, ?, ?, NULLIF(?, '')::uuid, ?, now(), now(), ?)
-		ON CONFLICT (page_id, lang) DO UPDATE SET active_path = EXCLUDED.active_path,
+	statement := `INSERT INTO page_publications (slot, page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, receipt_id)
+		VALUES ('live', ?, ?, ?, NULLIF(?, '')::uuid, ?, now(), now(), ?)
+		ON CONFLICT (page_id, lang, slot) DO UPDATE SET active_path = EXCLUDED.active_path,
 			artifact_id = EXCLUDED.artifact_id, artifact_hash = EXCLUDED.artifact_hash,
 			receipt_id = EXCLUDED.receipt_id, update_time = now()`
 	if err := db.Exec(statement, pageID, lang, path, artifactID, hash, receiptID).Error; err != nil {
@@ -161,7 +161,7 @@ func pageReceiptIDFromData(t *testing.T, db *gorm.DB, path string) int64 {
 func ledgerReceiptIDByPath(t *testing.T, db *gorm.DB, path string) int64 {
 	t.Helper()
 	var v *int64
-	if err := db.Raw("SELECT receipt_id FROM page_publications WHERE active_path = ?", path).
+	if err := db.Raw("SELECT receipt_id FROM page_publications WHERE slot = 'live' AND active_path = ?", path).
 		Scan(&v).Error; err != nil {
 		t.Fatalf("读账本身份失败: %v", err)
 	}

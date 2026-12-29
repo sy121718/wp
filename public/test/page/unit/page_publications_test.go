@@ -21,7 +21,7 @@ type publicationRow struct {
 func publicationsOfDB(t *testing.T, db *gorm.DB, pageID string) []publicationRow {
 	t.Helper()
 	var rows []publicationRow
-	if err := db.Table("page_publications").
+	if err := db.Table("page_publications").Where("slot = 'live'").
 		Select("lang, active_path, artifact_hash").
 		Where("page_id = ?", pageID).Order("lang").Scan(&rows).Error; err != nil {
 		t.Fatalf("查询 page_publications 失败: %v", err)
@@ -176,8 +176,9 @@ func TestPagePublicationsLanguageScopedLifecycle(t *testing.T) {
 	if err = svc.Delete(ctx, &pagedto.DeleteReq{ID: page.ID}); err != nil {
 		t.Fatalf("删除页面失败: %v", err)
 	}
-	if rows := publicationsOfDB(t, db, page.ID); len(rows) != 0 {
-		t.Fatalf("软删后应清理 page_publications，实际 %+v", rows)
+	var count int64
+	if err := db.Table("page_publications").Where("page_id = ?", page.ID).Count(&count).Error; err != nil || count != 0 {
+		t.Fatalf("软删后应清理线上和暂存记录，实际 %d err=%v", count, err)
 	}
 }
 
@@ -302,7 +303,7 @@ func TestPageStagingsPerLanguageIndependent(t *testing.T) {
 		t.Fatalf("en-US 路由产物应为 %s，实际 %s", en.StagedHash, got)
 	}
 
-	if err = db.Exec("DELETE FROM page_stagings WHERE page_id = ? AND lang = ?", page.ID, "zh-CN").Error; err != nil {
+	if err = db.Exec("DELETE FROM page_publications WHERE slot = 'staged' AND page_id = ? AND lang = ?", page.ID, "zh-CN").Error; err != nil {
 		t.Fatalf("清理 zh-CN 暂存失败: %v", err)
 	}
 	_, err = svc.Publish(ctx, &pagedto.PublishReq{ID: page.ID})

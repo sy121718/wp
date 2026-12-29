@@ -285,7 +285,7 @@ func draftPathOf(t *testing.T, db *gorm.DB, pageID string) string {
 func publicationActivePath(t *testing.T, db *gorm.DB, pageID string) string {
 	t.Helper()
 	var path string
-	if err := db.Raw(`SELECT active_path FROM page_publications WHERE page_id = ?`, pageID).Scan(&path).Error; err != nil {
+	if err := db.Raw(`SELECT active_path FROM page_publications WHERE slot = 'live' AND page_id = ?`, pageID).Scan(&path).Error; err != nil {
 		t.Fatalf("读取激活路径失败: %v", err)
 	}
 	return path
@@ -358,8 +358,8 @@ func TestUpdateURLOldReceiptDoesNotOverrideNewerSuccess(t *testing.T) {
 	newID := insertUpdateURLReceipt(t, db, page.ID, "/url-b", "/url-a", "zh-CN", artifactID, true, 0)
 
 	if err := db.Exec(`INSERT INTO page_publications
-		(page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, receipt_id)
-		VALUES (?, 'zh-CN', '/url-b', ?, ?, now(), now(), ?)`,
+		(slot, page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, receipt_id)
+		VALUES ('live', ?, 'zh-CN', '/url-b', ?, ?, now(), now(), ?)`,
 		page.ID, artifactID, hash, newID).Error; err != nil {
 		t.Fatalf("预置账本行失败: %v", err)
 	}
@@ -422,9 +422,9 @@ func TestUpdateURLOldPathSettleFailureKeepsPending(t *testing.T) {
 	seedFromReceiptID := int64(1)
 	receiptID := insertUpdateURLReceipt(t, db, page.ID, "/settle-new", blockedOldPath, "zh-CN", artifactID, true, 0)
 	if err := db.Exec(`INSERT INTO page_publications
-		(page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, receipt_id)
-		VALUES (?, 'zh-CN', ?, ?, ?, now(), now(), ?)
-		ON CONFLICT (page_id, lang) DO UPDATE SET receipt_id = EXCLUDED.receipt_id`,
+		(slot, page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, receipt_id)
+		VALUES ('live', ?, 'zh-CN', ?, ?, ?, now(), now(), ?)
+		ON CONFLICT (page_id, lang, slot) DO UPDATE SET receipt_id = EXCLUDED.receipt_id`,
 		page.ID, blockedOldPath, artifactID, hash, seedFromReceiptID).Error; err != nil {
 		t.Fatalf("预置账本起始身份失败: %v", err)
 	}
@@ -484,8 +484,8 @@ func TestUpdateURLWithoutSwitchSkipsOldPathSettle(t *testing.T) {
 
 	oldHash, oldArtifactID := seedUpdateURLArtifact(t, db, page.ID, "/no-switch-old")
 	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/no-switch-old", oldHash)
-	if err := db.Exec(`INSERT INTO page_publications (page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time)
-		VALUES (?, 'zh-CN', '/no-switch-old', ?, ?, now(), now())`, page.ID, oldArtifactID, oldHash).Error; err != nil {
+	if err := db.Exec(`INSERT INTO page_publications (slot, page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time)
+		VALUES ('live', ?, 'zh-CN', '/no-switch-old', ?, ?, now(), now())`, page.ID, oldArtifactID, oldHash).Error; err != nil {
 		t.Fatalf("预置账本失败: %v", err)
 	}
 

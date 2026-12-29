@@ -17,7 +17,7 @@ func (m *Model) ListPublicationsByPageTx(ctx context.Context, tx *gorm.DB, proje
 	if err := rls.ScopeTx(tx, projectID); err != nil {
 		return nil, err
 	}
-	err = tx.WithContext(ctx).Model(&PublicationEntity{}).
+	err = livePublications(ctx, tx).
 		Where("page_id = ?", strings.TrimSpace(pageID)).
 		Order("lang ASC").Find(&list).Error
 	return list, err
@@ -31,7 +31,7 @@ func (m *Model) MovePublishedLangPathTx(ctx context.Context, tx *gorm.DB, projec
 	if err := rls.ScopeTx(tx, projectID); err != nil {
 		return err
 	}
-	return tx.WithContext(ctx).Model(&PublicationEntity{}).
+	return livePublications(ctx, tx).
 		Where("page_id = ? AND lang = ?", strings.TrimSpace(pageID), strings.TrimSpace(lang)).
 		Updates(map[string]any{"active_path": strings.TrimSpace(newPath)}).Error
 }

@@ -62,7 +62,7 @@ func TestConcurrentPublishDifferentLangsNoCrossTalk(t *testing.T) {
 		ArtifactHash string
 	}
 	var rows []pubRow
-	if err := db.Raw("SELECT lang, active_path, artifact_hash FROM page_publications WHERE page_id = ? ORDER BY lang", page.ID).Scan(&rows).Error; err != nil {
+	if err := db.Raw("SELECT lang, active_path, artifact_hash FROM page_publications WHERE slot = 'live' AND page_id = ? ORDER BY lang", page.ID).Scan(&rows).Error; err != nil {
 		t.Fatalf("读取语言账本失败: %v", err)
 	}
 	if len(rows) != 2 {

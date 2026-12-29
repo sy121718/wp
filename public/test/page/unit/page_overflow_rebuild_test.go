@@ -71,8 +71,8 @@ func loadPageJobs(t *testing.T, db *gorm.DB, pageID string) []pageJobRow {
 func stagedLangs(t *testing.T, db *gorm.DB, pageID string) []string {
 	t.Helper()
 	var langs []string
-	if err := db.Raw("SELECT lang FROM page_stagings WHERE page_id = ? ORDER BY lang", pageID).Scan(&langs).Error; err != nil {
-		t.Fatalf("读取 page_stagings 失败: %v", err)
+	if err := db.Raw("SELECT lang FROM page_publications WHERE slot = 'staged' AND page_id = ? ORDER BY lang", pageID).Scan(&langs).Error; err != nil {
+		t.Fatalf("读取暂存记录失败: %v", err)
 	}
 	return langs
 }
@@ -80,7 +80,7 @@ func stagedLangs(t *testing.T, db *gorm.DB, pageID string) []string {
 func publishedLangsPage(t *testing.T, db *gorm.DB, pageID string) []string {
 	t.Helper()
 	var langs []string
-	if err := db.Raw("SELECT lang FROM page_publications WHERE page_id = ? ORDER BY lang", pageID).Scan(&langs).Error; err != nil {
+	if err := db.Raw("SELECT lang FROM page_publications WHERE slot = 'live' AND page_id = ? ORDER BY lang", pageID).Scan(&langs).Error; err != nil {
 		t.Fatalf("读取 page_publications 失败: %v", err)
 	}
 	return langs
@@ -89,8 +89,8 @@ func publishedLangsPage(t *testing.T, db *gorm.DB, pageID string) []string {
 func stagingUpdatedAt(t *testing.T, db *gorm.DB, pageID, lang string) time.Time {
 	t.Helper()
 	var at *time.Time
-	if err := db.Raw("SELECT update_time FROM page_stagings WHERE page_id = ? AND lang = ?", pageID, lang).Scan(&at).Error; err != nil {
-		t.Fatalf("读取 page_stagings.update_time 失败: %v", err)
+	if err := db.Raw("SELECT update_time FROM page_publications WHERE slot = 'staged' AND page_id = ? AND lang = ?", pageID, lang).Scan(&at).Error; err != nil {
+		t.Fatalf("读取暂存记录更新时间失败: %v", err)
 	}
 	if at == nil {
 		return time.Time{}

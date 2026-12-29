@@ -69,42 +69,22 @@ func (m *Model) MarkStaleForI18nTx(ctx context.Context, tx *gorm.DB, projectID s
 	return m.markStaleForI18nIn(ctx, tx, projectID, at)
 }
 
-func (m *Model) DeletePublicationsByLangTx(ctx context.Context, tx *gorm.DB, projectID, pageID, lang string) (err error) {
-	return m.DeletePublicationsByLangsTx(ctx, tx, projectID, pageID, []string{lang})
-}
-
-// DeletePublicationsByLangsTx 在调用方事务内一次删除页面在多语种下的发布记录。
-func (m *Model) DeletePublicationsByLangsTx(ctx context.Context, tx *gorm.DB, projectID, pageID string, langs []string) (err error) {
+// DeleteLocaleSlotsTx 撤回已核验的语种时一并清理暂存；没有已确认的线上记录时只清理暂存。
+func (m *Model) DeleteLocaleSlotsTx(ctx context.Context, tx *gorm.DB, projectID, pageID string, langs []string, includeLive bool) error {
 	if strings.TrimSpace(projectID) == "" {
 		return ErrProjectRequired
 	}
 	if len(langs) == 0 {
 		return nil
 	}
-	if err = rls.ScopeTx(tx, projectID); err != nil {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
 		return err
 	}
-	return tx.WithContext(ctx).Model(&PublicationEntity{}).
-		Where("page_id = ? AND lang IN ?", pageID, langs).Delete(&PublicationEntity{}).Error
-}
-
-func (m *Model) DeleteStagingsByLangTx(ctx context.Context, tx *gorm.DB, projectID, pageID, lang string) (err error) {
-	return m.DeleteStagingsByLangsTx(ctx, tx, projectID, pageID, []string{lang})
-}
-
-// DeleteStagingsByLangsTx 在调用方事务内一次删除页面在多语种下的预发布暂存记录。
-func (m *Model) DeleteStagingsByLangsTx(ctx context.Context, tx *gorm.DB, projectID, pageID string, langs []string) (err error) {
-	if strings.TrimSpace(projectID) == "" {
-		return ErrProjectRequired
+	q := tx.WithContext(ctx).Where("page_id = ? AND lang IN ?", pageID, langs)
+	if !includeLive {
+		q = q.Where("slot = ?", slotStaged)
 	}
-	if len(langs) == 0 {
-		return nil
-	}
-	if err = rls.ScopeTx(tx, projectID); err != nil {
-		return err
-	}
-	return tx.WithContext(ctx).Model(&StagingEntity{}).
-		Where("page_id = ? AND lang IN ?", pageID, langs).Delete(&StagingEntity{}).Error
+	return q.Delete(&PublicationEntity{}).Error
 }
 
 func (m *Model) MoveDraftPathTx(ctx context.Context, tx *gorm.DB, projectID, pageID, newPath string, at time.Time) error {
@@ -179,7 +159,7 @@ func publicationsAlignedTx(ctx context.Context, tx *gorm.DB, pageID string, targ
 	}
 	var aligned int64
 	if len(uniq) > 0 {
-		if err := tx.WithContext(ctx).Model(&PublicationEntity{}).
+		if err := livePublications(ctx, tx).
 			Where("page_id = ? AND lang IN ? AND input_version = ? AND artifact_id IS NOT NULL AND active_path <> ''", pageID, uniq, target).
 			Count(&aligned).Error; err != nil {
 			return false, err
@@ -193,11 +173,12 @@ func (m *Model) MarkStagedLangTx(ctx context.Context, tx *gorm.DB, projectID, pa
 		return err
 	}
 	row := &StagingEntity{
+		Slot:   slotStaged,
 		PageID: pageID, Lang: lang, ArtifactID: artifactID,
 		ArtifactHash: artifactHash, DraftVersion: draftVersion, UpdatedAt: at,
 	}
 	if cerr := tx.WithContext(ctx).Clauses(clause.OnConflict{
-		Columns: []clause.Column{{Name: "page_id"}, {Name: "lang"}},
+		Columns: []clause.Column{{Name: "page_id"}, {Name: "lang"}, {Name: "slot"}},
 		DoUpdates: clause.AssignmentColumns([]string{
 			"artifact_id", "artifact_hash", "draft_version", "update_time",
 		}),
@@ -247,12 +228,8 @@ func (m *Model) SoftDeleteBatchTx(ctx context.Context, tx *gorm.DB, projectID st
 		Updates(map[string]any{"deleted_at": at.UTC(), "update_time": at.UTC()}).Error; err != nil {
 		return err
 	}
-	if derr := tx.WithContext(ctx).Model(&PublicationEntity{}).
+	if derr := tx.WithContext(ctx).
 		Where("page_id IN ?", pageIDs).Delete(&PublicationEntity{}).Error; derr != nil {
-		return derr
-	}
-	if derr := tx.WithContext(ctx).Model(&StagingEntity{}).
-		Where("page_id IN ?", pageIDs).Delete(&StagingEntity{}).Error; derr != nil {
 		return derr
 	}
 	return tx.WithContext(ctx).Model(&PublicationPlanEntity{}).
@@ -394,6 +371,7 @@ func (m *Model) WritePageForwardCompletionTx(ctx context.Context, tx *gorm.DB, p
 
 func (m *Model) upsertPublicationTx(ctx context.Context, tx *gorm.DB, rec PublicationRecord) error {
 	row := &PublicationEntity{
+		Slot:   slotLive,
 		PageID: rec.PageID, Lang: rec.Lang, ActivePath: rec.ActivePath,
 		ArtifactHash: rec.ArtifactHash, PublishedAt: rec.PublishedAt, UpdatedAt: rec.PublishedAt,
 		ReceiptID: rec.receiptIDColumn(), InputVersion: rec.InputVersion,
@@ -404,7 +382,7 @@ func (m *Model) upsertPublicationTx(ctx context.Context, tx *gorm.DB, rec Public
 	}
 
 	return tx.WithContext(ctx).Clauses(clause.OnConflict{
-		Columns: []clause.Column{{Name: "page_id"}, {Name: "lang"}},
+		Columns: []clause.Column{{Name: "page_id"}, {Name: "lang"}, {Name: "slot"}},
 		DoUpdates: clause.AssignmentColumns([]string{
 			"active_path", "artifact_id", "artifact_hash", "published_at", "update_time", "receipt_id", "input_version",
 		}),
@@ -413,7 +391,7 @@ func (m *Model) upsertPublicationTx(ctx context.Context, tx *gorm.DB, rec Public
 
 func (m *Model) publicationForUpdateTx(ctx context.Context, tx *gorm.DB, pageID, lang string) (*PublicationEntity, error) {
 	var row PublicationEntity
-	err := tx.WithContext(ctx).Model(&PublicationEntity{}).
+	err := livePublications(ctx, tx).
 		Clauses(clause.Locking{Strength: "UPDATE"}).
 		Where("page_id = ? AND lang = ?", pageID, lang).
 		First(&row).Error
@@ -430,7 +408,7 @@ func (m *Model) PublicationArtifactIDTx(ctx context.Context, tx *gorm.DB, pageID
 	var rows []struct {
 		ArtifactID *string `gorm:"column:artifact_id"`
 	}
-	if err := tx.WithContext(ctx).Model(&PublicationEntity{}).
+	if err := livePublications(ctx, tx).
 		Select("artifact_id").Where("page_id = ? AND lang = ?", pageID, lang).
 		Limit(1).Find(&rows).Error; err != nil {
 		return "", err
@@ -445,7 +423,7 @@ func (m *Model) PublicationReceiptIDTx(ctx context.Context, tx *gorm.DB, pageID,
 	var rows []struct {
 		ReceiptID *int64 `gorm:"column:receipt_id"`
 	}
-	if err := tx.WithContext(ctx).Model(&PublicationEntity{}).
+	if err := livePublications(ctx, tx).
 		Select("receipt_id").Where("page_id = ? AND lang = ?", pageID, lang).
 		Limit(1).Find(&rows).Error; err != nil {
 		return 0, err
@@ -460,7 +438,7 @@ func (m *Model) PublicationActivePathsTx(ctx context.Context, tx *gorm.DB, pageI
 	var rows []struct {
 		ActivePath string `gorm:"column:active_path"`
 	}
-	if err := tx.WithContext(ctx).Model(&PublicationEntity{}).
+	if err := livePublications(ctx, tx).
 		Select("active_path").Where("page_id = ?", pageID).Find(&rows).Error; err != nil {
 		return nil, err
 	}

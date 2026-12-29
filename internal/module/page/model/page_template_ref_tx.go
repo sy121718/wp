@@ -64,7 +64,7 @@ func (m *Model) ListTemplateRefRowsTx(ctx context.Context, tx *gorm.DB, projectI
 		Joins("JOIN "+tableNamePages+" AS p ON p.id = d.page_id").
 		Where("p.project_id = ? AND p.deleted_at IS NULL", projectID).
 		Where("d.dependency_kind = 'content_template' AND d.dependency_key = ANY(string_to_array(?, ','))", dependencyKeys(templateIDs)).
-		Where("(d.artifact_id IN (p.active_artifact_id, p.staged_artifact_id) OR d.artifact_id IN (SELECT artifact_id FROM " + tableNamePagePublications + " WHERE page_id = p.id UNION SELECT artifact_id FROM " + tableNamePageStagings + " WHERE page_id = p.id))").
+		Where(currentDependencySQL).
 		Order("p.id ASC, template_id ASC").Scan(&deps).Error; err != nil {
 		return nil, err
 	}

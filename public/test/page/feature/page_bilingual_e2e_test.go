@@ -108,7 +108,7 @@ func TestPageBilingualSiteOnline(t *testing.T) {
 		ArtifactHash string
 	}
 	var pubs []pubRow
-	if err = db.Raw("SELECT lang, active_path, artifact_hash FROM page_publications WHERE page_id = ? ORDER BY lang", page.ID).
+	if err = db.Raw("SELECT lang, active_path, artifact_hash FROM page_publications WHERE slot = 'live' AND page_id = ? ORDER BY lang", page.ID).
 		Scan(&pubs).Error; err != nil {
 		t.Fatalf("查询激活状态失败: %v", err)
 	}
@@ -131,7 +131,7 @@ func TestPageBilingualSiteOnline(t *testing.T) {
 		ArtifactKey  string
 	}
 	var arts []artRow
-	if err = db.Raw("SELECT a.lang, a.artifact_hash, a.artifact_key FROM page_artifacts a JOIN page_publications p ON p.artifact_id = a.id WHERE p.page_id = ? ORDER BY a.lang", page.ID).
+	if err = db.Raw("SELECT a.lang, a.artifact_hash, a.artifact_key FROM page_artifacts a JOIN page_publications p ON p.artifact_id = a.id AND p.slot = 'live' WHERE p.page_id = ? ORDER BY a.lang", page.ID).
 		Scan(&arts).Error; err != nil {
 		t.Fatalf("查询产物行失败: %v", err)
 	}
@@ -179,7 +179,7 @@ func TestPageBilingualSiteOnline(t *testing.T) {
 	if err != nil {
 		t.Fatalf("zh 重建失败: %v", err)
 	}
-	if err = db.Raw("SELECT a.lang, a.artifact_hash, a.artifact_key FROM page_artifacts a JOIN page_publications p ON p.artifact_id = a.id WHERE p.page_id = ? ORDER BY a.lang", page.ID).
+	if err = db.Raw("SELECT a.lang, a.artifact_hash, a.artifact_key FROM page_artifacts a JOIN page_publications p ON p.artifact_id = a.id AND p.slot = 'live' WHERE p.page_id = ? ORDER BY a.lang", page.ID).
 		Scan(&arts).Error; err != nil {
 		t.Fatalf("重新查询产物行失败: %v", err)
 	}

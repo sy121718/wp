@@ -14,7 +14,7 @@ import (
 func activeHashOfLang(t *testing.T, db *gorm.DB, pageID, lang string) string {
 	t.Helper()
 	var hash string
-	if err := db.Raw("SELECT artifact_hash FROM page_publications WHERE page_id = ? AND lang = ?", pageID, lang).
+	if err := db.Raw("SELECT artifact_hash FROM page_publications WHERE slot = 'live' AND page_id = ? AND lang = ?", pageID, lang).
 		Scan(&hash).Error; err != nil {
 		t.Fatalf("读取激活产物失败: %v", err)
 	}
@@ -27,7 +27,7 @@ func activeHashOfLang(t *testing.T, db *gorm.DB, pageID, lang string) string {
 func activeUpdatedAtOf(t *testing.T, db *gorm.DB, pageID, lang string) time.Time {
 	t.Helper()
 	var at time.Time
-	if err := db.Raw("SELECT update_time FROM page_publications WHERE page_id = ? AND lang = ?", pageID, lang).
+	if err := db.Raw("SELECT update_time FROM page_publications WHERE slot = 'live' AND page_id = ? AND lang = ?", pageID, lang).
 		Scan(&at).Error; err != nil {
 		t.Fatalf("读取激活记录时刻失败: %v", err)
 	}

@@ -174,7 +174,7 @@ func (m *Model) ListPageTitles(ctx context.Context, projectID, siteID string) (r
 		q := tx.Table(tableNamePages+" AS p").Where("p.project_id = ? AND p.deleted_at IS NULL", projectID)
 		if siteID != "" {
 			q = q.Select("p.id, p.site_id, p.kind, p.draft_path, pp.active_path, pp.artifact_hash, COALESCE(p.draft_document->'settings'->'seo'->>'title', '') AS seo_title").
-				Joins("LEFT JOIN "+tableNamePagePublications+" AS pp ON pp.page_id = p.id AND pp.artifact_id = p.active_artifact_id").Where("p.site_id = ?", siteID)
+				Joins("LEFT JOIN "+tableNamePagePublications+" AS pp ON pp.page_id = p.id AND pp.artifact_id = p.active_artifact_id AND pp.slot = ?", slotLive).Where("p.site_id = ?", siteID)
 		} else {
 			q = q.Select("p.id, p.site_id, p.kind, p.draft_path, p.active_path, COALESCE(p.draft_document->'settings'->'seo'->>'title', '') AS seo_title")
 		}
@@ -459,9 +459,7 @@ func (m *Model) MarkStaleByBlockDependencies(ctx context.Context, projectID stri
 			Joins("JOIN "+tableNamePages+" p ON p.id = d.page_id").
 			Where("d.dependency_kind = ? AND d.dependency_key IN ?", "block", keys).
 			Where("p.project_id = ? AND p.deleted_at IS NULL", projectID).
-			Where("d.artifact_id IN (p.active_artifact_id, p.staged_artifact_id)" +
-				" OR d.artifact_id IN (SELECT artifact_id FROM " + tableNamePagePublications + " WHERE page_id = p.id)" +
-				" OR d.artifact_id IN (SELECT artifact_id FROM " + tableNamePageStagings + " WHERE page_id = p.id)")
+			Where(currentDependencySQL)
 		var rows []PageEntity
 		if err := tx.WithContext(ctx).Model(&rows).
 			Where("project_id = ? AND deleted_at IS NULL AND id IN (?)", projectID, affected).
@@ -639,10 +637,6 @@ func (m *Model) softDeleteTx(ctx context.Context, tx *gorm.DB, projectID, pageID
 		}
 		if derr := tx.Model(&PublicationEntity{}).Where("page_id = ?", pageID).
 			Delete(&PublicationEntity{}).Error; derr != nil {
-			return derr
-		}
-		if derr := tx.Model(&StagingEntity{}).Where("page_id = ?", pageID).
-			Delete(&StagingEntity{}).Error; derr != nil {
 			return derr
 		}
 

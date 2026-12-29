@@ -16,7 +16,7 @@ import (
 func ledgerReceiptID(t *testing.T, db *gorm.DB, pageID, lang string) int64 {
 	t.Helper()
 	var v *int64
-	if err := db.Raw("SELECT receipt_id FROM page_publications WHERE page_id = ? AND lang = ?", pageID, lang).
+	if err := db.Raw("SELECT receipt_id FROM page_publications WHERE slot = 'live' AND page_id = ? AND lang = ?", pageID, lang).
 		Scan(&v).Error; err != nil {
 		t.Fatalf("读取 page_publications.receipt_id 失败: %v", err)
 	}
@@ -70,7 +70,7 @@ func TestRecoverSupersededByDifferentReceipt(t *testing.T) {
 	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/identity-superseded", hash)
 	insertPendingReceipt(t, db, page.ID, "/identity-superseded", "zh-CN", artifactID)
 
-	if err := db.Exec("INSERT INTO page_publications (page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, receipt_id) VALUES (?, 'zh-CN', '/identity-superseded', ?, ?, now(), now(), 424242)",
+	if err := db.Exec("INSERT INTO page_publications (slot, page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, receipt_id) VALUES ('live', ?, 'zh-CN', '/identity-superseded', ?, ?, now(), now(), 424242)",
 		page.ID, artifactID, hash).Error; err != nil {
 		t.Fatalf("预置账本身份失败: %v", err)
 	}
@@ -107,7 +107,7 @@ func TestRecoverIgnoresNullLedgerIdentity(t *testing.T) {
 	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/identity-null", hash)
 	insertPendingReceipt(t, db, page.ID, "/identity-null", "zh-CN", artifactID)
 
-	if err := db.Exec("INSERT INTO page_publications (page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, receipt_id) VALUES (?, 'zh-CN', '/identity-null', NULL, 'hash-old', now(), now(), NULL)",
+	if err := db.Exec("INSERT INTO page_publications (slot, page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, receipt_id) VALUES ('live', ?, 'zh-CN', '/identity-null', NULL, 'hash-old', now(), now(), NULL)",
 		page.ID).Error; err != nil {
 		t.Fatalf("预置历史账本行失败: %v", err)
 	}

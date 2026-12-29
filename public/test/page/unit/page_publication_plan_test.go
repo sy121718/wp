@@ -54,7 +54,7 @@ func buildAndPublishLang(t *testing.T, svc *pageservice.Service, pageID, lang st
 func stagedHashOf(t *testing.T, db *gorm.DB, pageID, lang string) string {
 	t.Helper()
 	var hash string
-	if err := db.Raw("SELECT artifact_hash FROM page_stagings WHERE page_id = ? AND lang = ?", pageID, lang).
+	if err := db.Raw("SELECT artifact_hash FROM page_publications WHERE slot = 'staged' AND page_id = ? AND lang = ?", pageID, lang).
 		Scan(&hash).Error; err != nil {
 		t.Fatalf("读取暂存指针失败: %v", err)
 	}

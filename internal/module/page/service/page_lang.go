@@ -8,6 +8,7 @@ import (
 	publish "go_wp/pkg/publish"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -430,7 +431,7 @@ func (s *Service) ExcludePageLang(ctx context.Context, pageID, lang string) (ret
 		if rerr != nil {
 			return 0, rerr
 		}
-		if derr := s.excludeLangWithDeactivation(ctx, page, l, activePath, excluded, pub != nil, intent); derr != nil {
+		if derr := s.excludeLangWithDeactivation(ctx, page, l, activePath, excluded, intent); derr != nil {
 			return 0, derr
 		}
 		logger.Scene("publication").With("pageId", page.ID).With("lang", l).With("retired", 1).
@@ -442,15 +443,9 @@ func (s *Service) ExcludePageLang(ctx context.Context, pageID, lang string) (ret
 		if uerr := s.model.UpdateExcludedLangsTx(ctx, tx, page.ProjectID, page.ID, excluded); uerr != nil {
 			return uerr
 		}
-		if pub != nil {
-			if derr := s.model.DeletePublicationsByLangTx(ctx, tx, page.ProjectID, page.ID, l); derr != nil {
-				return derr
-			}
+		if derr := s.model.DeleteLocaleSlotsTx(ctx, tx, page.ProjectID, page.ID, []string{l}, pub != nil); derr != nil {
+			return derr
 		}
-		if serr := s.model.DeleteStagingsByLangTx(ctx, tx, page.ProjectID, page.ID, l); serr != nil {
-			return serr
-		}
-
 		if plerr := s.model.DeletePublicationPlansByLangTx(ctx, tx, page.ProjectID, page.ID, l); plerr != nil {
 			return plerr
 		}
@@ -465,7 +460,7 @@ func (s *Service) ExcludePageLang(ctx context.Context, pageID, lang string) (ret
 }
 
 func (s *Service) excludeLangWithDeactivation(ctx context.Context, page *pagemodel.PageEntity, lang, activePath string,
-	excluded []string, hasPub bool, in *deactivationIntent) error {
+	excluded []string, in *deactivationIntent) error {
 
 	callbackCompleted := false
 	txErr := s.model.TransactionScoped(ctx, in.ProjectID, func(tx *gorm.DB) error {
@@ -491,13 +486,8 @@ func (s *Service) excludeLangWithDeactivation(ctx context.Context, page *pagemod
 		if uerr := s.model.UpdateExcludedLangsTx(ctx, tx, in.ProjectID, in.PageID, excluded); uerr != nil {
 			return uerr
 		}
-		if hasPub {
-			if derr := s.model.DeletePublicationsByLangTx(ctx, tx, in.ProjectID, in.PageID, lang); derr != nil {
-				return derr
-			}
-		}
-		if serr := s.model.DeleteStagingsByLangTx(ctx, tx, in.ProjectID, in.PageID, lang); serr != nil {
-			return serr
+		if derr := s.model.DeleteLocaleSlotsTx(ctx, tx, in.ProjectID, in.PageID, []string{lang}, true); derr != nil {
+			return derr
 		}
 		if plerr := s.model.DeletePublicationPlansByLangTx(ctx, tx, in.ProjectID, in.PageID, lang); plerr != nil {
 			return plerr
@@ -632,7 +622,9 @@ func planHasExcludedLang(plan publish.PublicationPlan, excluded []string) bool {
 const langPublishSkipped = "skipped"
 
 type localeActiveRoute struct {
+	Lang        string
 	PageID      string
+	ReceiptID   string
 	Path        string
 	ArtifactID  string
 	PublishedAt time.Time
@@ -820,8 +812,9 @@ func (s *Service) retireLocalesGuarded(ctx context.Context, projectID string, la
 	if err != nil {
 		return 0, err
 	}
-	totalRoutes := 0
+	planned := make(map[localeActiveRoute]bool)
 	pathsByPage := make(map[string][]string)
+	langsByPage := make(map[string][]string)
 	pageOrder := make([]string, 0)
 	for _, lang := range cleanLangs {
 		routes := byLangRoutes[lang]
@@ -837,20 +830,22 @@ func (s *Service) retireLocalesGuarded(ctx context.Context, projectID string, la
 				if !hasWant {
 					continue
 				}
-				if want.ArtifactID != "" && r.ArtifactID != "" && want.ArtifactID != r.ArtifactID {
+				if (want.ArtifactID != "" && want.ArtifactID != r.ArtifactID) || (want.ReceiptID != "" && want.ReceiptID != r.ReceiptID) {
 					continue
 				}
 			}
 			if !notPublishedAfter.IsZero() && !r.PublishedAt.IsZero() && r.PublishedAt.After(notPublishedAfter) {
 				continue
 			}
-			totalRoutes++
+			planned[r] = true
 			if _, ok := pathsByPage[pageID]; !ok {
 				pageOrder = append(pageOrder, pageID)
 			}
 			pathsByPage[pageID] = append(pathsByPage[pageID], path)
+			langsByPage[pageID] = append(langsByPage[pageID], lang)
 		}
 	}
+	totalRoutes := len(planned)
 	if totalRoutes == 0 || s.routes == nil || len(pageOrder) == 0 {
 		return 0, nil
 	}
@@ -894,6 +889,17 @@ func (s *Service) retireLocalesGuarded(ctx context.Context, projectID string, la
 			}
 		}
 
+		// 路径不变也可能重新发布。取得页面锁后，批量复核刚才选中的线上版本。
+		current, err := s.model.ListPublicationsByPagesLangsTx(ctx, tx, intentPageIDs, cleanLangs)
+		if err != nil {
+			return err
+		}
+		for i := range current {
+			delete(planned, localeRouteOf(current[i]))
+		}
+		if len(planned) != 0 {
+			return fmt.Errorf("%w: 语言下线前页面发布版本已变更", errOldPathTaken)
+		}
 		currentByPage, cerr := s.routes.ListActivePathsByPagesTx(ctx, tx, projectID, intentPageIDs)
 		if cerr != nil {
 			return cerr
@@ -909,13 +915,12 @@ func (s *Service) retireLocalesGuarded(ctx context.Context, projectID string, la
 			if derr := s.routes.DeactivateBatchTx(ctx, tx, projectID, in.Paths, in.PageID, ""); derr != nil {
 				return derr
 			}
-			if perr := s.model.DeletePublicationsByLangsTx(ctx, tx, projectID, in.PageID, cleanLangs); perr != nil {
+			// 同一页中，仅暂存或已重发的语言未通过上面的路径核验，不能随其他语种一起删除。
+			verified := langsByPage[in.PageID]
+			if perr := s.model.DeleteLocaleSlotsTx(ctx, tx, projectID, in.PageID, verified, true); perr != nil {
 				return perr
 			}
-			if serr := s.model.DeleteStagingsByLangsTx(ctx, tx, projectID, in.PageID, cleanLangs); serr != nil {
-				return serr
-			}
-			if plerr := s.model.DeletePublicationPlansByLangsTx(ctx, tx, projectID, in.PageID, cleanLangs); plerr != nil {
+			if plerr := s.model.DeletePublicationPlansByLangsTx(ctx, tx, projectID, in.PageID, verified); plerr != nil {
 				return plerr
 			}
 			if merr := s.markDeactivationCommitted(ctx, tx, in); merr != nil {
@@ -985,18 +990,22 @@ func (s *Service) localeActiveRoutesByLangs(ctx context.Context, projectID strin
 		if strings.TrimSpace(pubs[i].ActivePath) == "" {
 			continue
 		}
-		artifactID := ""
-		if pubs[i].ArtifactID != nil {
-			artifactID = strings.TrimSpace(*pubs[i].ArtifactID)
-		}
-		out[pubs[i].Lang] = append(out[pubs[i].Lang], localeActiveRoute{
-			PageID:      pubs[i].PageID,
-			Path:        pubs[i].ActivePath,
-			ArtifactID:  artifactID,
-			PublishedAt: pubs[i].PublishedAt,
-		})
+		out[pubs[i].Lang] = append(out[pubs[i].Lang], localeRouteOf(pubs[i]))
 	}
 	return out, nil
+}
+
+func localeRouteOf(pub pagemodel.PublicationEntity) localeActiveRoute {
+	r := localeActiveRoute{
+		Lang: pub.Lang, PageID: pub.PageID, Path: pub.ActivePath, PublishedAt: pub.PublishedAt.UTC(),
+	}
+	if pub.ArtifactID != nil {
+		r.ArtifactID = strings.TrimSpace(*pub.ArtifactID)
+	}
+	if pub.ReceiptID != nil && *pub.ReceiptID > 0 {
+		r.ReceiptID = strconv.FormatInt(*pub.ReceiptID, 10)
+	}
+	return r
 }
 
 func normalizeLangSlice(langs []string) []string {

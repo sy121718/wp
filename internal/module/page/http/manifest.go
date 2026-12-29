@@ -12,7 +12,6 @@ func Manifest() modulekit.Manifest {
 			"page_publication_plans",
 			"page_publications",
 			"page_revisions",
-			"page_stagings",
 			"pages",
 		},
 		I18nShards: []string{"page"},

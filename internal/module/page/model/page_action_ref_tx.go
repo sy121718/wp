@@ -41,12 +41,12 @@ func (m *Model) ListPagesByDependencyTx(ctx context.Context, tx *gorm.DB, projec
 	if kind == "" || key == "" {
 		return nil, nil
 	}
-	err = tx.WithContext(ctx).Model(&PageEntity{}).
-		Select("pages.id AS id, "+staleTitleExpr+" AS title").
-		Joins("JOIN "+tableNamePageDependencies+" d ON d.page_id = pages.id").
+	err = tx.WithContext(ctx).Table(tableNamePages+" AS p").
+		Select("p.id AS id, "+staleTitleExpr+" AS title").
+		Joins("JOIN "+tableNamePageDependencies+" d ON d.page_id = p.id").
 		Where("d.dependency_kind = ? AND d.dependency_key = ?", kind, key).
-		Where("(d.artifact_id IN (pages.active_artifact_id, pages.staged_artifact_id) OR d.artifact_id IN (SELECT artifact_id FROM page_publications WHERE page_id = pages.id UNION SELECT artifact_id FROM page_stagings WHERE page_id = pages.id))").
-		Where("pages.project_id = ? AND pages.deleted_at IS NULL", projectID).
+		Where(currentDependencySQL).
+		Where("p.project_id = ? AND p.deleted_at IS NULL", projectID).
 		Scan(&list).Error
 	return list, err
 }
@@ -66,12 +66,12 @@ func (m *Model) ListPagesByDependencyKeysTx(ctx context.Context, tx *gorm.DB, pr
 	if kind == "" || len(keys) == 0 {
 		return nil, nil
 	}
-	err = tx.WithContext(ctx).Model(&PageEntity{}).
-		Select("pages.id AS id, d.dependency_key AS dependency_key").
-		Joins("JOIN "+tableNamePageDependencies+" d ON d.page_id = pages.id").
+	err = tx.WithContext(ctx).Table(tableNamePages+" AS p").
+		Select("p.id AS id, d.dependency_key AS dependency_key").
+		Joins("JOIN "+tableNamePageDependencies+" d ON d.page_id = p.id").
 		Where("d.dependency_kind = ? AND d.dependency_key IN ?", kind, keys).
-		Where("(d.artifact_id IN (pages.active_artifact_id, pages.staged_artifact_id) OR d.artifact_id IN (SELECT artifact_id FROM page_publications WHERE page_id = pages.id UNION SELECT artifact_id FROM page_stagings WHERE page_id = pages.id))").
-		Where("pages.project_id = ? AND pages.deleted_at IS NULL", projectID).
+		Where(currentDependencySQL).
+		Where("p.project_id = ? AND p.deleted_at IS NULL", projectID).
 		Scan(&list).Error
 	return list, err
 }

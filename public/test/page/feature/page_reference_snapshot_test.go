@@ -120,7 +120,7 @@ func TestPageBuildPublishKeepsFrozenBlockVersionAndDocument(t *testing.T) {
 		t.Fatalf("Build未Publish不得改写活跃产物: before=%+v after=%+v", activeBefore, activeAfter)
 	}
 	var pub struct{ ArtifactID, ArtifactHash string }
-	if err = db.Table("page_publications").Select("artifact_id, artifact_hash").Where("page_id = ?", page.ID).First(&pub).Error; err != nil {
+	if err = db.Table("page_publications").Where("slot = 'live'").Select("artifact_id, artifact_hash").Where("page_id = ?", page.ID).First(&pub).Error; err != nil {
 		t.Fatal(err)
 	}
 	if pub.ArtifactID != activeAfter.ID || pub.ArtifactHash != activeAfter.ArtifactHash {

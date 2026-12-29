@@ -110,9 +110,11 @@ func TestM2_PageCandidateAndSelectionFlow(t *testing.T) {
 		if _, e = pageSvc.ValidateCandidate(ctx, req); e == nil {
 			t.Fatal("预演不接受其他工程站点")
 		}
-		// P05: 访客面未发布，page_publications 应为 0
+		// P05: 访客面未发布，线上记录应为 0
 		var pubCount int64
-		db.Table("page_publications").Where("page_id = ?", createdPage.ID).Count(&pubCount)
+		if err := db.Table("page_publications").Where("slot = 'live' AND page_id = ?", createdPage.ID).Count(&pubCount).Error; err != nil {
+			t.Fatal(err)
+		}
 		if pubCount != 0 {
 			t.Fatalf("draft save must not implicitly publish, got %d publications", pubCount)
 		}

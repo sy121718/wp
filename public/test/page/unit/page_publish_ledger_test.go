@@ -46,7 +46,7 @@ func TestRecoverPendingPublicationCompletesWhenSwitchHappened(t *testing.T) {
 	}
 
 	var activePath, activeHash string
-	if err := db.Raw("SELECT active_path, artifact_hash FROM page_publications WHERE page_id = ? AND lang = ?", page.ID, "zh-CN").
+	if err := db.Raw("SELECT active_path, artifact_hash FROM page_publications WHERE slot = 'live' AND page_id = ? AND lang = ?", page.ID, "zh-CN").
 		Row().Scan(&activePath, &activeHash); err != nil {
 		t.Fatalf("读取激活记录失败: %v", err)
 	}
@@ -84,7 +84,7 @@ func TestRecoverPendingPublicationAbortsWhenSwitchNeverHappened(t *testing.T) {
 		t.Fatalf("应回滚 1 条、补完成 0 条，实际 %d / %d", recovered, rolledBack)
 	}
 	var count int64
-	if err := db.Raw("SELECT COUNT(*) FROM page_publications WHERE page_id = ?", page.ID).Scan(&count).Error; err != nil {
+	if err := db.Raw("SELECT COUNT(*) FROM page_publications WHERE slot = 'live' AND page_id = ?", page.ID).Scan(&count).Error; err != nil {
 		t.Fatalf("统计激活记录失败: %v", err)
 	}
 	if count != 0 {
@@ -390,7 +390,7 @@ func activeColumnOf(t *testing.T, db *gorm.DB, pageID, column string) string {
 	var row struct {
 		Value *string `gorm:"column:value"`
 	}
-	statement := "SELECT " + column + "::text AS value FROM page_publications WHERE page_id = ?"
+	statement := "SELECT " + column + "::text AS value FROM page_publications WHERE slot = 'live' AND page_id = ?"
 	if err := db.Raw(statement, pageID).Scan(&row).Error; err != nil {
 		t.Fatalf("读取激活记录失败: %v", err)
 	}
@@ -403,7 +403,7 @@ func activeColumnOf(t *testing.T, db *gorm.DB, pageID, column string) string {
 func publicationCount(t *testing.T, db *gorm.DB, pageID string) int64 {
 	t.Helper()
 	var n int64
-	if err := db.Raw("SELECT COUNT(*) FROM page_publications WHERE page_id = ?", pageID).Scan(&n).Error; err != nil {
+	if err := db.Raw("SELECT COUNT(*) FROM page_publications WHERE slot = 'live' AND page_id = ?", pageID).Scan(&n).Error; err != nil {
 		t.Fatalf("统计激活记录失败: %v", err)
 	}
 	return n

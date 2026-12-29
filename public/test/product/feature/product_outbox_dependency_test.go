@@ -241,7 +241,7 @@ func (f *outboxFixture) dispatch(t *testing.T) int {
 func pagePublicationArtifact(t *testing.T, db *gorm.DB, pageID, lang string) string {
 	t.Helper()
 	var id *string
-	if err := db.Raw("SELECT artifact_id FROM page_publications WHERE page_id = ? AND lang = ?", pageID, lang).
+	if err := db.Raw("SELECT artifact_id FROM page_publications WHERE slot = 'live' AND page_id = ? AND lang = ?", pageID, lang).
 		Scan(&id).Error; err != nil {
 		t.Fatalf("读取 page_publications 失败: %v", err)
 	}
@@ -458,7 +458,7 @@ func TestProductChangeRebuildsDetailListAndCollectionPages(t *testing.T) {
 func pageActiveHTML(t *testing.T, db *gorm.DB, pageID, lang string) string {
 	t.Helper()
 	var path string
-	if err := db.Raw("SELECT active_path FROM page_publications WHERE page_id = ? AND lang = ?", pageID, lang).
+	if err := db.Raw("SELECT active_path FROM page_publications WHERE slot = 'live' AND page_id = ? AND lang = ?", pageID, lang).
 		Scan(&path).Error; err != nil {
 		t.Fatalf("读取列表页路径失败: %v", err)
 	}

@@ -30,11 +30,11 @@ func TestDependencyLookupIncludesEachLocaleLedger(t *testing.T) {
 			insertDependency(t, db, a, page, dep)
 			insertDependency(t, db, history, page, oldDep)
 			if ledger == "published" {
-				if err := db.Exec(`INSERT INTO page_publications(page_id,lang,active_path,artifact_id,artifact_hash,published_at,update_time) VALUES (?,'en-US',?,?,?,now(),now())`, page, "/en/"+page, a, "hash").Error; err != nil {
+				if err := db.Exec(`INSERT INTO page_publications(slot, page_id,lang,active_path,artifact_id,artifact_hash,published_at,update_time) VALUES ('live', ?,'en-US',?,?,?,now(),now())`, page, "/en/"+page, a, "hash").Error; err != nil {
 					t.Fatal(err)
 				}
 			} else {
-				if err := db.Exec(`INSERT INTO page_stagings(page_id,lang,artifact_id,artifact_hash,draft_version,update_time) VALUES (?,'en-US',?,'hash',1,now())`, page, a).Error; err != nil {
+				if err := db.Exec(`INSERT INTO page_publications(slot, page_id,lang,artifact_id,artifact_hash,draft_version,update_time) VALUES ('staged', ?,'en-US',?,'hash',1,now())`, page, a).Error; err != nil {
 					t.Fatal(err)
 				}
 			}

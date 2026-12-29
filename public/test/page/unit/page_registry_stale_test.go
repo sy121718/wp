@@ -28,15 +28,15 @@ func insertRegistryArtifact(t *testing.T, db *gorm.DB, pageID, lang string, vers
 
 func pointPageLedger(t *testing.T, db *gorm.DB, pageID, lang, artifactID string) {
 	t.Helper()
-	if err := db.Exec(`INSERT INTO page_publications (page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time)
-		VALUES (?, ?, ?, ?, 'h', now(), now())
-		ON CONFLICT (page_id, lang) DO UPDATE SET artifact_id = EXCLUDED.artifact_id, update_time = now()`,
+	if err := db.Exec(`INSERT INTO page_publications (slot, page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time)
+		VALUES ('live', ?, ?, ?, ?, 'h', now(), now())
+		ON CONFLICT (page_id, lang, slot) DO UPDATE SET artifact_id = EXCLUDED.artifact_id, update_time = now()`,
 		pageID, lang, "/"+lang+"/ledger", artifactID).Error; err != nil {
 		t.Fatalf("写激活账本失败: %v", err)
 	}
-	if err := db.Exec(`INSERT INTO page_stagings (page_id, lang, artifact_id, artifact_hash, draft_version, update_time)
-		VALUES (?, ?, ?, 'h', 1, now())
-		ON CONFLICT (page_id, lang) DO UPDATE SET artifact_id = EXCLUDED.artifact_id, update_time = now()`,
+	if err := db.Exec(`INSERT INTO page_publications (slot, page_id, lang, artifact_id, artifact_hash, draft_version, update_time)
+		VALUES ('staged', ?, ?, ?, 'h', 1, now())
+		ON CONFLICT (page_id, lang, slot) DO UPDATE SET artifact_id = EXCLUDED.artifact_id, update_time = now()`,
 		pageID, lang, artifactID).Error; err != nil {
 		t.Fatalf("写暂存账本失败: %v", err)
 	}

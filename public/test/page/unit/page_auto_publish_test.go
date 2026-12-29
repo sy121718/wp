@@ -36,7 +36,7 @@ func pageUpdatedAt(t *testing.T, db *gorm.DB, pageID string) time.Time {
 func publicationUpdatedAt(t *testing.T, db *gorm.DB, pageID, lang string) time.Time {
 	t.Helper()
 	var at *time.Time
-	if err := db.Raw("SELECT update_time FROM page_publications WHERE page_id = ? AND lang = ?", pageID, lang).Scan(&at).Error; err != nil {
+	if err := db.Raw("SELECT update_time FROM page_publications WHERE slot = 'live' AND page_id = ? AND lang = ?", pageID, lang).Scan(&at).Error; err != nil {
 		t.Fatalf("读取 page_publications.update_time 失败: %v", err)
 	}
 	if at == nil {

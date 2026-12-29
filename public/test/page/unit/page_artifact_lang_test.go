@@ -142,7 +142,7 @@ func TestPageArtifactLangCoexistAndRouteBinding(t *testing.T) {
 	}
 
 	var pubs []struct{ Lang, ActivePath string }
-	if err := db.Table("page_publications").
+	if err := db.Table("page_publications").Where("slot = 'live'").
 		Select("lang, active_path").Where("page_id = ?", created.ID).Order("lang").Scan(&pubs).Error; err != nil {
 		t.Fatalf("查询 page_publications 失败: %v", err)
 	}

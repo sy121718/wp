@@ -26,7 +26,7 @@ func TestBuildFailsWhenDependencyWriteFails(t *testing.T) {
 	}
 
 	var staged int64
-	if err := db.Raw(`SELECT COUNT(*) FROM page_stagings WHERE page_id = ?`, page.ID).Scan(&staged).Error; err != nil {
+	if err := db.Raw(`SELECT COUNT(*) FROM page_publications WHERE slot = 'staged' AND page_id = ?`, page.ID).Scan(&staged).Error; err != nil {
 		t.Fatalf("统计暂存指针失败: %v", err)
 	}
 	if staged != 0 {

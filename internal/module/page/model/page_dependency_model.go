@@ -78,6 +78,10 @@ func (m *Model) MarkStaleByDependency(ctx context.Context, projectID, kind, key 
 	return ids, nil
 }
 
+// currentDependencySQL 依赖 d 对应页面 p 的当前产物，含各语种线上与暂存记录。
+const currentDependencySQL = "(d.artifact_id IN (p.active_artifact_id, p.staged_artifact_id)" +
+	" OR d.artifact_id IN (SELECT artifact_id FROM " + tableNamePagePublications + " WHERE page_id = p.id))"
+
 func markStaleByDependencyIn(ctx context.Context, tx *gorm.DB, projectID, kind, key string, at time.Time) (ids []string, err error) {
 	affected := tx.WithContext(ctx).
 		Table(tableNamePageDependencies+" AS d").
@@ -85,9 +89,7 @@ func markStaleByDependencyIn(ctx context.Context, tx *gorm.DB, projectID, kind, 
 		Joins("JOIN "+tableNamePages+" p ON p.id = d.page_id").
 		Where("d.dependency_kind = ? AND d.dependency_key = ?", kind, key).
 		Where("p.project_id = ? AND p.deleted_at IS NULL", projectID).
-		Where("d.artifact_id IN (p.active_artifact_id, p.staged_artifact_id)" +
-			" OR d.artifact_id IN (SELECT artifact_id FROM " + tableNamePagePublications + " WHERE page_id = p.id)" +
-			" OR d.artifact_id IN (SELECT artifact_id FROM " + tableNamePageStagings + " WHERE page_id = p.id)")
+		Where(currentDependencySQL)
 	var rows []PageEntity
 	if err := tx.WithContext(ctx).Model(&rows).
 		Where("project_id = ? AND deleted_at IS NULL AND id IN (?)", projectID, affected).

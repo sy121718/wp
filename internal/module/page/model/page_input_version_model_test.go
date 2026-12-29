@@ -328,7 +328,7 @@ func TestForwardCompletionRefusesWhenLedgerReplaced(t *testing.T) {
 		Lang       string
 		ArtifactID *string
 	}
-	if err := f.db.Raw("SELECT lang, artifact_id FROM page_publications WHERE page_id = ?", pageID).
+	if err := f.db.Raw("SELECT lang, artifact_id FROM page_publications WHERE slot = 'live' AND page_id = ?", pageID).
 		Scan(&ledger).Error; err != nil {
 		t.Fatalf("读取账本失败：%v", err)
 	}
@@ -413,7 +413,7 @@ func TestForwardCompletionPersistsInputVersionAndAlignsMultiLangStale(t *testing
 		t.Fatal("应成功写入前滚记录")
 	}
 	var pubInputVersion int64
-	if err := f.db.Raw("SELECT input_version FROM page_publications WHERE page_id = ? AND lang = 'zh-CN'", pageID).
+	if err := f.db.Raw("SELECT input_version FROM page_publications WHERE slot = 'live' AND page_id = ? AND lang = 'zh-CN'", pageID).
 		Scan(&pubInputVersion).Error; err != nil {
 		t.Fatalf("读取 page_publications.input_version 失败：%v", err)
 	}

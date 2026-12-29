@@ -100,7 +100,12 @@ func (f *cms008Fixture) insertPublishedLocalePage(t *testing.T, pageID, lang, ac
 	).Error; err != nil {
 		t.Fatalf("插入页面失败: %v", err)
 	}
-	artifactID := "92000000-0000-0000-0000-0000000000" + pageID[len(pageID)-2:]
+	f.insertLiveLocale(t, pageID, lang, activePath, "92000000-0000-0000-0000-0000000000"+pageID[len(pageID)-2:])
+}
+
+func (f *cms008Fixture) insertLiveLocale(t *testing.T, pageID, lang, activePath, artifactID string) {
+	t.Helper()
+	now := time.Now().UTC()
 	if err := f.db.Exec(
 		`INSERT INTO page_routes (project_id, site_id, path, page_id, route_kind, artifact_id, update_time, enabled)
 		 VALUES (?, ?, ?, ?, 'active', ?, ?, true)`,
@@ -109,15 +114,15 @@ func (f *cms008Fixture) insertPublishedLocalePage(t *testing.T, pageID, lang, ac
 		t.Fatalf("插入激活路由失败: %v", err)
 	}
 	if err := f.db.Exec(
-		`INSERT INTO page_publications (page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, input_version)
-		 VALUES (?, ?, ?, ?, 'hash-en', ?, ?, 1)`,
-		pageID, lang, activePath, artifactID, now, now,
+		`INSERT INTO page_publications (slot, page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, input_version)
+		 VALUES ('live', ?, ?, ?, ?, ?, ?, ?, 1)`,
+		pageID, lang, activePath, artifactID, "hash-"+lang, now, now,
 	).Error; err != nil {
 		t.Fatalf("插入语言发布记录失败: %v", err)
 	}
 	store := &publish.LocalStore{Root: publish.DefaultArtifactRoot()}
 	loc, perr := store.PutArtifact(&publish.Artifact{
-		Hash:          "hash-en",
+		Hash:          "hash-" + lang,
 		CanonicalPath: activePath,
 		Entries: map[string][]byte{
 			"index.html":    []byte("<html><body>en</body></html>"),
@@ -195,7 +200,7 @@ func (f *cms008Fixture) publicationCount(t *testing.T, pageID, lang string) int6
 	t.Helper()
 	var n int64
 	if err := f.db.Raw(
-		`SELECT COUNT(*) FROM page_publications WHERE page_id = ? AND lang = ?`,
+		`SELECT COUNT(*) FROM page_publications WHERE slot = 'live' AND page_id = ? AND lang = ?`,
 		pageID, lang,
 	).Scan(&n).Error; err != nil {
 		t.Fatalf("查询语言发布记录失败: %v", err)
@@ -445,7 +450,9 @@ func (f *cms008Fixture) injectDeactivateReceiptFailure(t *testing.T) {
 
 func (f *cms008Fixture) dropDeactivateReceiptFailure(t *testing.T) {
 	t.Helper()
-	_ = f.db.Exec(`DROP TRIGGER IF EXISTS trg_fail_deactivate_receipt_insert ON public.publication_receipts; DROP FUNCTION IF EXISTS fail_deactivate_receipt_insert();`).Error
+	if err := f.db.Exec(`DROP TRIGGER IF EXISTS trg_fail_deactivate_receipt_insert ON public.publication_receipts; DROP FUNCTION IF EXISTS fail_deactivate_receipt_insert();`).Error; err != nil {
+		t.Errorf("清理下线回执故障触发器失败: %v", err)
+	}
 }
 
 func TestCMS008DeletedLocalePreReceiptFailureRecoversFromDurableIntent(t *testing.T) {
@@ -572,7 +579,7 @@ func TestCMS008OldRetireIntentDoesNotWithdrawReEnabledOrRepublishedPath(t *testi
 		newArtifactID := "93000000-0000-0000-0000-000000000006"
 		newPublishedAt := time.Now().UTC().Add(5 * time.Second)
 		if err := f.db.Exec(
-			`UPDATE page_publications SET artifact_id = ?, artifact_hash = 'hash-en-v2', published_at = ? WHERE page_id = ? AND lang = 'en-US'`,
+			`UPDATE page_publications SET artifact_id = ?, artifact_hash = 'hash-en-v2', published_at = ? WHERE slot = 'live' AND page_id = ? AND lang = 'en-US'`,
 			newArtifactID, newPublishedAt, pageID,
 		).Error; err != nil {
 			t.Fatalf("更新测试发布记录为新版本失败: %v", err)
@@ -588,4 +595,49 @@ func TestCMS008OldRetireIntentDoesNotWithdrawReEnabledOrRepublishedPath(t *testi
 			t.Fatalf("新版本发布后不应产生旧待办 deactivate 回执：%+v", recs)
 		}
 	})
+}
+
+// 一个页面的多语言下线回执仅能撤回核验通过的旧版本。
+func TestCMS008RetireOnlyVerifiedPublicationSlots(t *testing.T) {
+	f := newCMS008Env(t)
+	pageID := "91000000-0000-0000-0000-000000000007"
+	f.insertPublishedLocalePage(t, pageID, "fr-FR", "/fr/old")
+	f.insertLiveLocale(t, pageID, "de-DE", "/de/new", "92000000-0000-0000-0000-000000000008")
+	langs := []string{"fr-FR", "de-DE", "ja-JP"}
+	for _, lang := range langs {
+		if err := f.db.Table("page_publications").Create(map[string]any{
+			"page_id": pageID, "lang": lang, "slot": "staged", "artifact_id": "95000000-0000-0000-0000-000000000007", "draft_version": 2, "update_time": time.Now().UTC(),
+		}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	impacts, err := f.pages.LocaleRetireImpacts(t.Context(), f.projectID, langs)
+	if err != nil || impacts["fr-FR"] != 1 || impacts["de-DE"] != 1 || impacts["ja-JP"] != 0 {
+		t.Fatalf("只有线上路径计入下线范围，实际 %v err=%v", impacts, err)
+	}
+	if err := f.db.Transaction(func(tx *gorm.DB) error {
+		_, err := f.pages.RegisterLocaleRetireTx(t.Context(), tx, f.projectID, langs)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// 登记后德语重发，日语一直只有暂存，法语可安全撤回。
+	if err := f.db.Table("page_publications").Where("slot = 'live' AND page_id = ? AND lang = ?", pageID, "de-DE").Updates(map[string]any{
+		"artifact_id": "93000000-0000-0000-0000-000000000008", "published_at": time.Now().UTC().Add(time.Second),
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pages.ConvergePendingReceipts(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if f.activeRouteCount(t, "/fr/old") != 0 || f.activeLinkPresent(t, "/fr/old") || f.activeRouteCount(t, "/de/new") != 1 || !f.activeLinkPresent(t, "/de/new") {
+		t.Fatal("旧回执只能下线法语路径")
+	}
+	var rows []struct{ Lang, Slot string }
+	if err := f.db.Table("page_publications").Where("page_id = ?", pageID).Order("lang, slot").Find(&rows).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 3 || rows[0].Lang != "de-DE" || rows[0].Slot != "live" || rows[1].Lang != "de-DE" || rows[1].Slot != "staged" || rows[2].Lang != "ja-JP" || rows[2].Slot != "staged" {
+		t.Fatalf("应保留德语线上和暂存、日语暂存，实际 %+v", rows)
+	}
 }

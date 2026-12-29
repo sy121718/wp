@@ -96,7 +96,7 @@ func TestConvergePendingReceiptsAbortsSupersededReceipt(t *testing.T) {
 	if err := db.Exec(`UPDATE publication_receipts SET receipt_state = 'committed' WHERE id = ?`, thirdPartyID).Error; err != nil {
 		t.Fatalf("预置第三方回执状态失败: %v", err)
 	}
-	if err := db.Exec(`INSERT INTO page_publications (page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, receipt_id) VALUES (?, 'zh-CN', ?, ?, ?, now(), now(), ?)`,
+	if err := db.Exec(`INSERT INTO page_publications (slot, page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time, receipt_id) VALUES ('live', ?, 'zh-CN', ?, ?, ?, now(), now(), ?)`,
 		page.ID, "/converge-fail", artifactID, hash, thirdPartyID).Error; err != nil {
 		t.Fatalf("预置第三方成功身份失败: %v", err)
 	}

@@ -30,7 +30,7 @@ func readInputVersionOf(t *testing.T, db *gorm.DB, pageID string) int64 {
 func readActiveHash(t *testing.T, db *gorm.DB, pageID, lang string) string {
 	t.Helper()
 	var h string
-	if err := db.Raw("SELECT COALESCE(artifact_hash, '') FROM page_publications WHERE page_id = ? AND lang = ?", pageID, lang).
+	if err := db.Raw("SELECT COALESCE(artifact_hash, '') FROM page_publications WHERE slot = 'live' AND page_id = ? AND lang = ?", pageID, lang).
 		Scan(&h).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		t.Fatalf("读取账本失败: %v", err)
 	}
@@ -99,8 +99,8 @@ func TestRecoveryDoesNotOverwriteNewerSuccess(t *testing.T) {
 	newerID := insertArtifactRow(t, db, page.ID, newerHash)
 
 	if err := db.Exec(`
-		INSERT INTO page_publications (page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time)
-		VALUES (?, 'zh-CN', '/superseded', ?, ?, NOW(), NOW())`,
+		INSERT INTO page_publications (slot, page_id, lang, active_path, artifact_id, artifact_hash, published_at, update_time)
+		VALUES ('live', ?, 'zh-CN', '/superseded', ?, ?, NOW(), NOW())`,
 		page.ID, newerID, newerHash).Error; err != nil {
 		t.Fatalf("准备账本失败: %v", err)
 	}
