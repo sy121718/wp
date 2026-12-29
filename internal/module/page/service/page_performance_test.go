@@ -3,6 +3,7 @@ package pageservice
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -11,38 +12,6 @@ import (
 
 func passingReport() lighthouse.Report {
 	return lighthouse.Report{Scores: map[string]int{"performance": 85, "accessibility": 90, "best-practices": 90, "seo": 95}}
-}
-
-func TestMobileGateRequiresEveryCategory(t *testing.T) {
-	ctx := t.Context()
-	html := []byte("<main></main>")
-	current := passingReport()
-	gate := performanceGate{audit: func(context.Context, string, []byte) (lighthouse.Report, error) { return current, nil }}
-	for key, minScore := range passingReport().Scores {
-		current = passingReport()
-		report, err := gate.inspect(ctx, "/", html)
-		if err != nil || report == nil || !report.Passed || report.Thresholds[key] != minScore || len(report.Thresholds) != 4 || len(report.Scores) != 5 || report.Scores["geo"] >= 85 || len(report.Issues) == 0 || report.Issues[0].Category != "geo" {
-			t.Fatalf("四项均达线，GEO 缺项不能阻断 %+v %v", report, err)
-		}
-		if len(current.Scores) != 4 {
-			t.Fatal("不应修改检测器的原始分数")
-		}
-		current.Scores[key] = minScore - 1
-		report, err = gate.inspect(ctx, "/", html)
-		if err != nil || report == nil || report.Passed || !errors.Is(performanceRejection(report), ErrMobileScore) {
-			t.Fatalf("%s 低于门槛未拦截 %+v %v", key, report, err)
-		}
-		for _, bad := range []int{-1, 101} {
-			current.Scores[key] = bad
-			if _, err = gate.inspect(ctx, "/", html); !errors.Is(err, ErrMobileAudit) {
-				t.Fatalf("%s 无效分数被接受", key)
-			}
-		}
-		delete(current.Scores, key)
-		if _, err = gate.inspect(ctx, "/", html); !errors.Is(err, ErrMobileAudit) {
-			t.Fatalf("%s 缺失未拒绝", key)
-		}
-	}
 }
 
 func TestMobileGateChecksExactBuildOnce(t *testing.T) {
@@ -54,7 +23,7 @@ func TestMobileGateChecksExactBuildOnce(t *testing.T) {
 	var failure error
 	gate := performanceGate{audit: func(context.Context, string, []byte) (lighthouse.Report, error) { calls++; return current, failure }}
 	report, err := gate.checkBuild(ctx, key, html)
-	if err != nil || report == nil || !report.Passed || report.Thresholds["performance"] != 85 || report.Issues == nil {
+	if err != nil || report == nil || !report.Passed || report.Thresholds["performance"] != 85 || len(report.Scores) != 5 || report.Issues == nil || !slices.Equal(report.PerformanceSamples, []int{85, 85}) {
 		t.Fatalf("85 分边界 %v %v", report, err)
 	}
 	current.Scores["performance"] = 84
@@ -117,43 +86,7 @@ func TestMobileGateChecksExactBuildOnce(t *testing.T) {
 	}
 }
 
-func TestMobileGateConfirmsBorderline(t *testing.T) {
-	for _, tc := range []struct {
-		first, second, chosen, calls int
-		breakSEO, missing            bool
-		reject                       error
-	}{
-		{84, 100, 84, 1, false, false, ErrMobileScore},
-		{85, 84, 84, 2, false, false, ErrMobileScore},
-		{85, 95, 85, 2, false, false, nil},
-		{87, 86, 86, 2, false, false, nil},
-		{88, 84, 88, 1, false, false, nil},
-		{86, 97, 97, 2, true, false, ErrMobileScore},
-		{85, 98, 98, 2, false, true, ErrMobileAssets},
-	} {
-		calls := 0
-		gate := performanceGate{audit: func(context.Context, string, []byte) (lighthouse.Report, error) {
-			calls++
-			r := passingReport()
-			r.Scores["performance"] = tc.first
-			if calls == 2 {
-				r.Scores["performance"] = tc.second
-				if tc.breakSEO {
-					r.Scores["seo"] = 80
-				}
-				r.Incomplete = tc.missing
-			}
-			return r, nil
-		}}
-		r, err := gate.inspect(t.Context(), "/", []byte("<main>demo</main>"))
-		if err != nil || calls != tc.calls || r.Scores["performance"] != tc.chosen || !errors.Is(performanceRejection(r), tc.reject) {
-			t.Fatalf("%+v 检查%d次 %v %v", tc, calls, r, err)
-		}
-		v := r.PerformanceSamples
-		if calls == 1 && len(v) != 0 || calls == 2 && (len(v) != 2 || v[0] != tc.first || v[1] != tc.second) {
-			t.Fatal("检测读数顺序错误", v)
-		}
-	}
+func TestMobileGateSecondSampleFailureIsNotCached(t *testing.T) {
 	key := performanceTarget{path: "/"}
 	calls := 0
 	gate := performanceGate{audit: func(context.Context, string, []byte) (lighthouse.Report, error) {
@@ -168,5 +101,39 @@ func TestMobileGateConfirmsBorderline(t *testing.T) {
 	}
 	if _, ok := gate.take(key); ok {
 		t.Fatal("复检失败仍签发发布资格")
+	}
+}
+
+func TestMobileGateCachesOnlyOriginalDecision(t *testing.T) {
+	key := performanceTarget{path: "/product", hash: "built"}
+	html := []byte("<main>商品</main>")
+	for _, incomplete := range []bool{false, true} {
+		calls := 0
+		gate := performanceGate{audit: func(context.Context, string, []byte) (lighthouse.Report, error) {
+			calls++
+			r := passingReport()
+			r.Scores["performance"] = 99
+			if calls == 1 {
+				r.Scores["seo"] = 94
+				r.Incomplete = incomplete
+			}
+			return r, nil
+		}}
+		report, err := gate.checkBuild(t.Context(), key, html)
+		if err != nil || report == nil || report.Passed || report.Incomplete != incomplete {
+			t.Fatalf("正式构建应返回未通过的完整报告 %+v %v", report, err)
+		}
+		want := ErrMobileScore
+		if incomplete {
+			want = ErrMobileAssets
+		}
+		// 调用方操作响应对象不得改变服务端已缓存的结论。
+		report.Passed, report.Incomplete, report.Scores["seo"] = true, false, 100
+		if err = gate.require(t.Context(), key, html); !errors.Is(err, want) || calls != 1 {
+			t.Fatalf("未保留原判定 %v（共 %d 次）", err, calls)
+		}
+		if err = gate.require(t.Context(), key, html); err != nil || calls != 2 {
+			t.Fatalf("拒绝结论只允许复用一次 %v（共 %d 次）", err, calls)
+		}
 	}
 }

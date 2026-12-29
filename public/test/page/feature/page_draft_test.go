@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	pipeline "go_wp/internal/builder/publish"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
@@ -30,7 +31,7 @@ func newPageService(t *testing.T) (*gorm.DB, pagecontract.PageService, string) {
 	return newPageWithAudit(t, support.MobileAudit)
 }
 
-func newPageWithAudit(t *testing.T, audit pageservice.PerformanceAudit) (*gorm.DB, pagecontract.PageService, string) {
+func newPageWithAudit(t *testing.T, audit pipeline.MobileAudit) (*gorm.DB, pagecontract.PageService, string) {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)
