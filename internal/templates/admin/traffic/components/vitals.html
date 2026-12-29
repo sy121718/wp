@@ -69,7 +69,7 @@
     <header class="card-header">
         <h2 class="card-title" t="cwvPaths">页面性能</h2>
     </header>
-    <form class="filter-fields" method="get" action="/admin/traffic">
+    <form class="filter-fields" method="get" action="/admin/traffic" data-auto-filter>
         <input type="hidden" name="view" value="vitals">
         <input type="hidden" name="project" :value="project">
         <input type="hidden" name="siteId" :value="site">
