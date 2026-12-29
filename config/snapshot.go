@@ -135,6 +135,12 @@ type rawConfigFile struct {
 		MaxConnections     int      `yaml:"max_connections"`
 		SiteHTTPS          *bool    `yaml:"site_https"`
 		EdgeStaticOffload  bool     `yaml:"edge_static_offload"`
+		RiskReputation     bool     `yaml:"risk_reputation"`
+		RiskWindows        bool     `yaml:"risk_windows"`
+		RiskCorrelation    bool     `yaml:"risk_correlation"`
+		RiskScoring        bool     `yaml:"risk_scoring"`
+		RiskAdaptive       bool     `yaml:"risk_adaptive"`
+		RiskFeedback       bool     `yaml:"risk_feedback"`
 		RiskShared         bool     `yaml:"risk_shared"`
 		AdminTOTP          bool     `yaml:"admin_totp"`
 		TurnstileSiteKey   string   `yaml:"turnstile_site_key"`
@@ -774,6 +780,12 @@ func parseServerFromRaw(raw *rawConfigFile, problems *[]error) ServerConfig {
 		out.RateLimitLimit = def.RateLimitLimit
 	}
 
+	out.RiskReputation = s.RiskReputation
+	out.RiskWindows = s.RiskWindows
+	out.RiskCorrelation = s.RiskCorrelation
+	out.RiskScoring = s.RiskScoring
+	out.RiskAdaptive = s.RiskAdaptive
+	out.RiskFeedback = s.RiskFeedback
 	out.RiskShared = s.RiskShared
 	out.AdminTOTP = s.AdminTOTP
 	out.TurnstileSiteKey = strings.TrimSpace(s.TurnstileSiteKey)
@@ -789,6 +801,10 @@ func parseServerFromRaw(raw *rawConfigFile, problems *[]error) ServerConfig {
 	default:
 		*problems = append(*problems, fmt.Errorf("server.risk_mode 仅允许 off、observe、login、enforce"))
 	}
+	if out.RiskAdaptive && (!out.RiskScoring || !out.RiskMode.Enforces(risk.AdminLogin) || out.TurnstileSiteKey == "") {
+		*problems = append(*problems, fmt.Errorf("按风险挑战需要启用评分、Turnstile，并使用 login 或 enforce 模式"))
+	}
+
 	out.EdgeStaticOffload = s.EdgeStaticOffload
 	if out.EdgeStaticOffload && len(s.CloudflarePeers)+len(s.EdgeOnePeers) == 0 {
 		*problems = append(*problems, fmt.Errorf("server.edge_static_offload 需要专用可信回源网段"))

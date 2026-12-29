@@ -39,3 +39,25 @@ func TestSharedRiskProtectionDependencies(t *testing.T) {
 		t.Fatal("未接线")
 	}
 }
+
+func TestRiskFeatureSwitches(t *testing.T) {
+	isolateEnvOverrides(t)
+	defaults := loadBytesForTest(t, "server: {}").Server
+	if defaults.RiskReputation || defaults.RiskWindows || defaults.RiskCorrelation || defaults.RiskScoring || defaults.RiskFeedback || defaults.RiskAdaptive {
+		t.Fatal("新增能力默认关闭")
+	}
+	const base = "redis: {enabled: true}\nserver:\n  risk_adaptive: true\n"
+	const keys = "  turnstile_site_key: public\n  turnstile_hostname: admin.example.org\n"
+	for _, missing := range []string{keys + "  risk_scoring: true", keys + "  risk_mode: login", "  risk_mode: enforce\n  risk_scoring: true"} {
+		if _, err := LoadBytes([]byte(base + missing)); err == nil {
+			t.Fatal("未拒绝不完整的动态挑战配置", missing)
+		}
+	}
+	t.Setenv("GOWP_SERVER_RISK_SCORING", "true")
+	for _, mode := range []string{"login", "enforce"} {
+		s := loadBytesForTest(t, base+keys+"  risk_mode: "+mode+"\n  risk_feedback: true\n  risk_reputation: true\n  risk_windows: true\n  risk_correlation: true").Server
+		if !s.RiskScoring || !s.RiskAdaptive || !s.RiskFeedback || !s.RiskReputation || !s.RiskWindows || !s.RiskCorrelation {
+			t.Fatal("风控配置未传递")
+		}
+	}
+}

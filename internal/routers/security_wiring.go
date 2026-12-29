@@ -72,6 +72,15 @@ func (a *assembly) installSecurityModule(w *moduleWiring) error {
 		mac.Write([]byte("gowp/risk/v1"))
 		detector = risk.NewSharedDetector(mac.Sum(nil), riskredis.New(client))
 	}
+	if srv.RiskMode != risk.Off {
+		if detector == nil {
+			detector = risk.NewDetector()
+		}
+		detector.Configure(risk.Features{
+			Reputation: srv.RiskReputation, Windows: srv.RiskWindows,
+			Correlation: srv.RiskCorrelation, Scoring: srv.RiskScoring,
+		})
+	}
 	w.security = securityhttp.NewSecurityModule(securityhttp.SecurityDeps{
 		Platform: w.platform,
 		RiskMode: srv.RiskMode,
@@ -81,6 +90,7 @@ func (a *assembly) installSecurityModule(w *moduleWiring) error {
 		GeoIP:    a.securityGeoIP,
 	})
 	svc := w.security.Service
+	svc.ConfigureRisk(srv.RiskScoring, srv.RiskAdaptive, srv.RiskFeedback)
 	if err := svc.Initialize(a.bgCtx); err != nil {
 		return fmt.Errorf("装载 WAF 安全配置失败: %w", err)
 	}

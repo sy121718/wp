@@ -69,7 +69,13 @@ func TestSecurityRiskChecksActualResponse(t *testing.T) {
 
 func TestSecurityStaticFastPath(t *testing.T) {
 	r, a := newSecurityObservationRouter(t)
-	linkSecurityObservationService(t, a)
+	detector := risk.NewSharedDetector(make([]byte, 32), forbiddenReadStore{})
+	detector.Configure(risk.Features{Reputation: true, Windows: true, Correlation: true, Scoring: true})
+	svc := securityservice.NewService(nil, a.securityEngine, nil, nil, risk.Enforce, detector)
+	svc.ConfigureRisk(true, true, true)
+	if err := a.securityObserver.Link(svc); err != nil {
+		t.Fatal(err)
+	}
 	for _, path := range []string{"/static/{path...}", "/storage/{path...}", "/livez", "/readyz"} {
 		r.GET(path, func(c *web.Ctx) { c.AbortWithStatus(204) })
 	}

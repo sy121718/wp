@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alicebob/miniredis/v2"
 	"github.com/pquerna/otp/totp"
 
 	"go_wp/internal/routers"
@@ -19,8 +20,15 @@ import (
 )
 
 func TestProtectedAdminLoginAssembly(t *testing.T) {
-	for _, human := range []bool{false, true} {
-		t.Run(fmt.Sprint("turnstile-", human), func(t *testing.T) {
+	for _, mode := range []string{"off", "fixed", "adaptive"} {
+		t.Run(mode, func(t *testing.T) {
+			human, adaptive := mode != "off", mode == "adaptive"
+			t.Setenv("GOWP_SERVER_RISK_ADAPTIVE", fmt.Sprint(adaptive))
+			t.Setenv("GOWP_SERVER_RISK_MODE", "login")
+			t.Setenv("GOWP_SERVER_CLOUDFLARE_PEERS", "192.0.2.1/32")
+			for _, key := range []string{"SCORING", "WINDOWS", "REPUTATION", "CORRELATION", "FEEDBACK"} {
+				t.Setenv("GOWP_SERVER_RISK_"+key, fmt.Sprint(adaptive))
+			}
 			t.Setenv("GOWP_ENV", "test")
 			t.Setenv("GOWP_DATABASE_LOG_LEVEL", "silent")
 			t.Setenv("GOWP_SERVER_MODE", "debug")
@@ -31,7 +39,7 @@ func TestProtectedAdminLoginAssembly(t *testing.T) {
 			t.Setenv("GOWP_SERVER_TURNSTILE_SITE_KEY", "")
 			t.Setenv("GOWP_SERVER_TURNSTILE_HOSTNAME", "")
 			t.Setenv("GOWP_SERVER_CSP_REPORT_ONLY", "false")
-			t.Setenv("GOWP_APP_SECRET", "isolated-security-routes-test-secret-value")
+			t.Setenv("GOWP_APP_SECRET", "isolated-security-routes-test-secret-value-"+mode)
 			t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 			if human {
 				t.Setenv("GOWP_SERVER_TURNSTILE_SITE_KEY", "test-public")
@@ -39,6 +47,8 @@ func TestProtectedAdminLoginAssembly(t *testing.T) {
 				t.Setenv("GOWP_TURNSTILE_SECRET", "test-private")
 			}
 			cfg := support.NewComponentTestConfig(t)
+			// 各临时库的种子超管 ID 相同，独立 Redis 防止已消费时间步跨用例污染。
+			t.Setenv("GOWP_REDIS_ADDRS", miniredis.RunT(t).Addr())
 			root, err := filepath.Abs("../../../..")
 			if err != nil {
 				t.Fatal(err)
@@ -86,10 +96,8 @@ func TestProtectedAdminLoginAssembly(t *testing.T) {
 			if page.Code != 200 || !strings.Contains(body, `id="login-otp"`) || strings.Contains(body, "/admin/dev-login") || strings.Contains(body, key.Secret()) || strings.Contains(body, "test-private") {
 				t.Fatal("动态码登录页或凭据隔离异常", page.Code)
 			}
-			for _, check := range []string{body, page.Header().Get("Content-Security-Policy")} {
-				if strings.Contains(check, "challenges.cloudflare.com") != human {
-					t.Fatal("人机验证脚本与 CSP 不一致")
-				}
+			if strings.Contains(page.Header().Get("Content-Security-Policy"), "challenges.cloudflare.com") != human || strings.Contains(body, "challenges.cloudflare.com") != (human && !adaptive) {
+				t.Fatal("未按模式隔离挑战脚本和 CSP")
 			}
 			if strings.Contains(get("/admin/security").Header().Get("Content-Security-Policy"), "challenges.cloudflare.com") {
 				t.Fatal("其他页面放宽了 CSP")
@@ -114,6 +122,35 @@ func TestProtectedAdminLoginAssembly(t *testing.T) {
 			code, err := totp.GenerateCode(key.Secret(), time.Now())
 			if err != nil {
 				t.Fatal(err)
+			}
+			if adaptive {
+				send(support.TestAdminPassword, code, 200)
+				// 隔离可信入口的另一条来源。允许请求恰好跨过自然分钟。
+				for i := 0; i < 7; i++ {
+					id, answer, err := captcha.Get().IssueDigits(t.Context())
+					if err != nil {
+						t.Fatal(err)
+					}
+					rec, err := support.SendRequest(r, support.RequestOptions{Method: http.MethodPost, Path: "/api/admin/login",
+						Headers: map[string]string{"CF-Connecting-IP": "198.51.100.18", "X-Gowp-Bot-Score": "2", "User-Agent": "test-admin"},
+						Body:    map[string]any{"username": support.TestAdminUsername, "password": support.TestAdminPassword, "captcha_id": id, "captcha": answer}})
+					if err != nil {
+						t.Fatal(err)
+					}
+					if rec.Code == http.StatusPreconditionRequired {
+						if i < 3 || strings.Contains(rec.Body.String(), "csrf_token") {
+							t.Fatal("提前升级或泄漏凭据")
+						}
+						if ok, err := captcha.Get().VerifyImage(t.Context(), id, answer); err != nil || !ok {
+							t.Fatal("要求挑战时提前消费图形题", err)
+						}
+						return
+					}
+					if rec.Code != 401 {
+						t.Fatalf("动态挑战第 %d 次状态异常 %d", i+1, rec.Code)
+					}
+				}
+				t.Fatal("多次鉴权失败叠加可信高风险信号未要求挑战")
 			}
 			if human {
 				send(support.TestAdminPassword, code, 403)

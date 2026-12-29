@@ -41,6 +41,15 @@ server:
   trusted_proxies: []
   # 业务风控独立于 CRS 观察与原有限流。off 关闭、observe 观察、login 仅执行登录限流、enforce 全部已接入动作。
   risk_mode: observe
+  # 可选分析，不改变原有限流阈值。短期设备信誉、多分钟窗口、关联、评分可分别观察。
+  risk_reputation: false
+  risk_windows: false
+  risk_correlation: false
+  risk_scoring: false
+  # 后台登录由固定 Turnstile 改为按风险触发，要求评分、login/enforce 和完整 Turnstile 配置。
+  risk_adaptive: false
+  # 超级管理员可复核当前实例的近期异常，不自动调整策略。
+  risk_feedback: false
   # 以下三项彼此独立，都需启用 Redis。共享模式还要求所有实例使用相同的高熵 app.secret（至少 32 字节）。
   risk_shared: false
   # 启用前将管理员 ID 到认证器密钥的 JSON 映射放在 GOWP_ADMIN_TOTP_SECRETS。详见 docs/security-waf.md。

@@ -24,7 +24,7 @@ type forbiddenReadStore struct{}
 func (forbiddenReadStore) Attempt(context.Context, risk.Bucket) (risk.Counts, error) {
 	panic("静态读取不应访问共享行为计数")
 }
-func (forbiddenReadStore) Failure(context.Context, risk.Bucket) error {
+func (forbiddenReadStore) Finish(context.Context, risk.Bucket, bool) error {
 	panic("静态读取不应回填共享失败数")
 }
 
@@ -45,8 +45,11 @@ func BenchmarkSecurityRead(b *testing.B) {
 		var detector *risk.Detector
 		if mode != risk.Off {
 			detector = risk.NewSharedDetector(make([]byte, 32), forbiddenReadStore{})
+			detector.Configure(risk.Features{Reputation: true, Windows: true, Correlation: true, Scoring: true})
 		}
-		if err := observer.Link(securityservice.NewService(nil, engine, nil, nil, mode, detector)); err != nil {
+		svc := securityservice.NewService(nil, engine, nil, nil, mode, detector)
+		svc.ConfigureRisk(mode != risk.Off, mode != risk.Off, mode != risk.Off)
+		if err := observer.Link(svc); err != nil {
 			b.Fatal(err)
 		}
 		var pub func(*web.Ctx) bool

@@ -35,6 +35,7 @@ func adminLoginProtection() (adminservice.LoginProtection, error) {
 		}
 	}
 	if cfg.TurnstileSiteKey != "" {
+		p.Adaptive = cfg.RiskAdaptive
 		p.Human, err = captcha.NewTurnstile(cfg.TurnstileSiteKey, os.Getenv("GOWP_TURNSTILE_SECRET"), cfg.TurnstileHostname, client)
 		if err != nil {
 			return p, err

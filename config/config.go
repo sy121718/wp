@@ -39,6 +39,12 @@ type ServerConfig struct {
 	SiteHTTPS          *bool
 	DebugAllowPublic   bool
 	EdgeStaticOffload  bool
+	RiskReputation     bool
+	RiskWindows        bool
+	RiskCorrelation    bool
+	RiskScoring        bool
+	RiskAdaptive       bool
+	RiskFeedback       bool
 	RiskShared         bool
 	AdminTOTP          bool
 	TurnstileSiteKey   string
