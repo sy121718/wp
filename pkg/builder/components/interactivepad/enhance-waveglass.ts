@@ -1,36 +1,42 @@
 // 各实例共享观察器和帧调度。无输入时停在已绘制的曲面，静态 SVG 在 WebGL 不可用时保留。
 let scanWaveglass: (() => void) | undefined;
+// 同页移除后再挂载也复用查询，避免快速切换系统偏好时漏掉变更。
+let waveMotion: MediaQueryList | null | undefined;
 function initWaveglass(): void {
     if (scanWaveglass) return scanWaveglass();
-    if (!window.IntersectionObserver || !window.ResizeObserver) return;
+    document.documentElement.dataset.skyWaveglassBound = '1';
+    if (!window.IntersectionObserver || !window.ResizeObserver || !window.MutationObserver || !window.AbortController) return;
 
     type Surface = ReturnType<typeof createWaveSurface>;
     const hosts = new Map<HTMLButtonElement, { visible: boolean; surface?: Surface }>();
-    const motion = skyReducedMotion();
+    const motion = waveMotion ??= skyReducedMotion();
+    const active: NonNullable<Surface>[] = [];
     let pending = 0;
     let previous = 0;
 
     function enqueue() {
         if (!pending && !document.hidden && !motion?.matches) pending = requestAnimationFrame(draw);
     }
-    function draw(now: number) {
+    function draw() {
+        // 与输入的截止时间使用同一时钟，避免合成器时间戳滞后时延长绘制。
+        const now = performance.now();
         pending = 0;
-        if (document.hidden || motion?.matches) return;
+        if (document.hidden || motion?.matches) return reconcile();
         if (now - previous < 1000 / 32) return enqueue();
         previous = now;
-        for (const { surface } of hosts.values()) {
-            if (surface?.draw(now)) enqueue();
+        for (const surface of active) {
+            if (surface.draw(now)) enqueue();
         }
     }
     function reconcile() {
-        let active = 0;
+        active.length = 0;
         const allowed = !document.hidden && !motion?.matches;
         for (const [button, entry] of hosts) {
             const attached = button.isConnected;
             // 限制同屏 GPU 上下文数量，其余实例保持静态图。
-            if (attached && allowed && entry.visible && active < 3) {
+            if (attached && allowed && entry.visible && active.length < 3) {
                 if (entry.surface === undefined) entry.surface = createWaveSurface(button, enqueue);
-                if (entry.surface) active++;
+                if (entry.surface) active.push(entry.surface);
             } else {
                 entry.surface?.dispose();
                 entry.surface = undefined;
@@ -41,7 +47,7 @@ function initWaveglass(): void {
                 hosts.delete(button);
             }
         }
-        if (!active && pending) {
+        if (!active.length && pending) {
             cancelAnimationFrame(pending);
             pending = 0;
         }
@@ -49,7 +55,7 @@ function initWaveglass(): void {
             io.disconnect();
             resize.disconnect();
             removals.disconnect();
-            motion?.removeEventListener('change', reconcile);
+            motion?.removeEventListener?.('change', reconcile);
             document.removeEventListener('visibilitychange', reconcile);
             scanWaveglass = undefined;
         }
@@ -57,15 +63,18 @@ function initWaveglass(): void {
     const io = new IntersectionObserver((records) => {
         for (const record of records) {
             const entry = hosts.get(record.target as HTMLButtonElement);
-            if (entry) entry.visible = record.isIntersecting;
+            if (entry) entry.visible = record.isIntersecting && record.intersectionRatio > 0;
         }
         reconcile();
-    });
+    }, { threshold: [0, 0.001] });
     const resize = new ResizeObserver((records) => {
         for (const record of records) hosts.get(record.target as HTMLButtonElement)?.surface?.resize();
     });
     const removals = new MutationObserver((records) => {
-        if (records.some((record) => record.removedNodes.length > 0)) reconcile();
+        if (!records.some(record => record.removedNodes.length)) return;
+        for (const button of hosts.keys()) {
+            if (!button.isConnected) return reconcile();
+        }
     });
     scanWaveglass = () => {
         for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-ip-waveglass]')) {
@@ -76,7 +85,7 @@ function initWaveglass(): void {
         }
         reconcile();
     };
-    motion?.addEventListener('change', reconcile);
+    motion?.addEventListener?.('change', reconcile);
     document.addEventListener('visibilitychange', reconcile);
     removals.observe(document.documentElement, { childList: true, subtree: true });
     scanWaveglass();
@@ -86,12 +95,17 @@ function initWaveglass(): void {
 function createWaveSurface(button: HTMLButtonElement, enqueue: () => void) {
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden', 'true');
-    const gl = canvas.getContext('webgl', {
-        alpha: true,
-        antialias: false,
-        powerPreference: 'low-power',
-        preserveDrawingBuffer: false,
-    });
+    let gl: WebGLRenderingContext | null;
+    try {
+        gl = canvas.getContext('webgl', {
+            alpha: true,
+            antialias: false,
+            powerPreference: 'low-power',
+            preserveDrawingBuffer: false,
+        });
+    } catch {
+        return null;
+    }
     if (!gl) return null;
 
     const vertex = `
@@ -131,11 +145,13 @@ function createWaveSurface(button: HTMLButtonElement, enqueue: () => void) {
     const half = (side - 1) / 2;
     const size = side * side;
     const plane = new Float32Array(size * 2);
+    const baseHeight = new Float32Array(size);
     const height = new Float32Array(size);
     const speeds = new Float32Array(size);
     const surface = new Float32Array(size * 3);
     const indices = new Uint16Array((side - 1) * (side - 1) * 6);
     let end = 0;
+    let framesLeft = 0;
     let last = 0;
     let offset = 0;
     for (let i = 0; i < size; i++) {
@@ -143,6 +159,8 @@ function createWaveSurface(button: HTMLButtonElement, enqueue: () => void) {
             z = Math.floor(i / side);
         plane[i * 2] = x / half - 1;
         plane[i * 2 + 1] = z / half - 1;
+        const px = plane[i * 2], pz = plane[i * 2 + 1];
+        baseHeight[i] = 0.11 * Math.sin(4 * px + 3 * pz) + 0.06 * Math.cos(7 * pz - 2 * px);
         if (x + 1 === side || z + 1 === side) continue;
         indices.set([i, i + 1, i + side, i + side, i + 1, i + side + 1], offset);
         offset += 6;
@@ -157,16 +175,23 @@ function createWaveSurface(button: HTMLButtonElement, enqueue: () => void) {
     }
     function ripple(x: number, y: number, strength: number) {
         if (button.disabled) return;
-        for (let i = side + 1; i < size - side - 1; i++) {
-            if (i % side === 0 || i % side === side - 1) continue;
-            const d = (plane[i * 2] - x) ** 2 + (plane[i * 2 + 1] - y) ** 2;
-            if (d < 0.04) speeds[i] = Math.max(-0.09, speeds[i] - strength * Math.exp(-155 * d));
+        // 波源仅影响半径 0.2 的邻域，跳过其余顶点。
+        const left = Math.max(1, Math.ceil((x + 0.8) * half));
+        const right = Math.min(side - 2, Math.floor((x + 1.2) * half));
+        const bottom = Math.min(side - 2, Math.floor((y + 1.2) * half));
+        for (let row = Math.max(1, Math.ceil((y + 0.8) * half)); row <= bottom; row++) {
+            for (let i = row * side + left; i <= row * side + right; i++) {
+                const d = (plane[i * 2] - x) ** 2 + (plane[i * 2 + 1] - y) ** 2;
+                if (d < 0.04) speeds[i] = Math.max(-0.09, speeds[i] - strength * Math.exp(-155 * d));
+            }
         }
         last ||= performance.now();
         end = performance.now() + 4500;
+        framesLeft = 144; // 每次输入最多绘制 4.5 秒 × 32 帧，最后一帧还原静态曲面。
         enqueue();
     }
     let pointer = -1;
+    let move: PointerEvent | undefined;
     function stroke(event: PointerEvent) {
         const box = button.getBoundingClientRect();
         if (!box.width || !box.height) return;
@@ -184,6 +209,7 @@ function createWaveSurface(button: HTMLButtonElement, enqueue: () => void) {
         (e) => {
             if (!e.isPrimary || e.button !== 0) return;
             pointer = e.pointerId;
+            move = undefined;
             button.setPointerCapture(pointer);
             stroke(e);
         },
@@ -192,17 +218,21 @@ function createWaveSurface(button: HTMLButtonElement, enqueue: () => void) {
     button.addEventListener(
         'pointermove',
         (e) => {
-            if (pointer === e.pointerId) stroke(e);
+            // 高频拖动只在下一次实际绘制时取最后一个采样点。
+            if (pointer !== e.pointerId || !e.isPrimary || !(e.buttons & 1)) return;
+            move = e;
+            enqueue();
         },
         { signal },
     );
-    button.addEventListener(
-        'lostpointercapture',
-        () => {
-            pointer = -1;
-        },
-        { signal },
-    );
+    function release(event: PointerEvent) {
+        if (pointer !== event.pointerId) return;
+        if (event.type === 'pointercancel') move = undefined;
+        pointer = -1;
+    }
+    button.addEventListener('pointerup', release, {signal});
+    button.addEventListener('pointercancel', release, {signal});
+    button.addEventListener('lostpointercapture', release, {signal});
     button.addEventListener(
         'click',
         (e) => {
@@ -272,8 +302,11 @@ function createWaveSurface(button: HTMLButtonElement, enqueue: () => void) {
             840 / Math.max(button.clientWidth, 1),
             420 / Math.max(button.clientHeight, 1),
         );
-        canvas.width = Math.max(1, Math.round(button.clientWidth * factor));
-        canvas.height = Math.max(1, Math.round(button.clientHeight * factor));
+        const width = Math.max(1, Math.round(button.clientWidth * factor));
+        const height = Math.max(1, Math.round(button.clientHeight * factor));
+        if (!dirty && canvas.width === width && canvas.height === height) return;
+        if (canvas.width !== width) canvas.width = width;
+        if (canvas.height !== height) canvas.height = height;
         dirty = true;
         enqueue();
     }
@@ -292,6 +325,9 @@ function createWaveSurface(button: HTMLButtonElement, enqueue: () => void) {
         'webglcontextlost',
         (e) => {
             e.preventDefault();
+            move = undefined;
+            pointer = -1;
+            dirty = true;
             buffers.length = 0;
             current = null;
             button.disabled = true;
@@ -315,8 +351,13 @@ function createWaveSurface(button: HTMLButtonElement, enqueue: () => void) {
         resize,
         dispose,
         draw(now: number) {
-            if (signal.aborted || gl.isContextLost() || (!dirty && !end)) return false;
-            if (end && now >= end) {
+            if (signal.aborted || !gl || gl.isContextLost()) return false;
+            if (move) {
+                stroke(move);
+                move = undefined;
+            }
+            if (!dirty && !end) return false;
+            if (end && (now >= end || --framesLeft <= 0)) {
                 height.fill(0);
                 speeds.fill(0);
                 end = last = 0;
@@ -328,11 +369,7 @@ function createWaveSurface(button: HTMLButtonElement, enqueue: () => void) {
                     last += 1000 / 60;
                 }
             }
-            for (let i = 0; i < size; i++) {
-                const x = plane[i * 2],
-                    z = plane[i * 2 + 1];
-                surface[i * 3] = height[i] + 0.11 * Math.sin(4 * x + 3 * z) + 0.06 * Math.cos(7 * z - 2 * x);
-            }
+            for (let i = 0; i < size; i++) surface[i * 3] = height[i] + baseHeight[i];
             for (let i = 0; i < size; i++) {
                 surface[i * 3 + 1] =
                     i % side === 0 || i % side === side - 1 ? 0 : ((surface[i * 3 + 3] - surface[i * 3 - 3]) * half) / 2;
@@ -343,8 +380,8 @@ function createWaveSurface(button: HTMLButtonElement, enqueue: () => void) {
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
             gl.bufferSubData(gl.ARRAY_BUFFER, 0, surface);
             gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
-            canvas.hidden = false;
-            button.disabled = false;
+            if (canvas.hidden) canvas.hidden = false;
+            if (button.disabled) button.disabled = false;
             dirty = false;
             return end > 0;
         },
