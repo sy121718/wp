@@ -19,7 +19,7 @@
     {{canUpdateProject := canAccess("/api/project/update", "POST")}}
     {{if len(.Projects) == 0}}
     <section class="card card-body">
-        <div x-empty>
+        <div class="empty-state" role="status">
             <p class="empty-title" t="cfgTitle">工程设置</p>
             <div class="empty-actions">
                 {{if canCreateProject}}

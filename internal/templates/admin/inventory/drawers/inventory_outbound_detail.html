@@ -2,7 +2,7 @@
 {* admin/inventory/drawers/inventory_outbound_detail.html — 出库单只读详情：办结后回看单号、承运、批次消耗明细、冲销状态与发货冲销入口。 *}
 {{o := .Outbound}}
 <div data-drawer-fragment data-drawer-readonly class="form-stack">
-    <dl x-data-list>
+    <dl class="kv">
         <div x-data-item t:label="odColCode|出库单号"><code>{{o.Code}}</code></div>
         <div x-data-item t:label="odColRef|订单引用" :value="o.SourceRef"></div>
         <div x-data-item t:label="odColStatus|状态">
@@ -11,7 +11,7 @@
                 <template x-case="shipped" t="odStatusShipped">已发包</template>
                 <template x-default t="odStatusPending">待处理</template>
             </template>
-            <span x-if=".IsReversed" x-badge tone="warning" t="odReversed">已冲销</span>
+            <span x-if=".IsReversed" class="badge badge-warning" t="odReversed">已冲销</span>
         </div>
         <div x-data-item t:label="odColReceiver|收件人" :value='sprintf("%s %s", o.ReceiverName, o.ReceiverPhone)'></div>
         <div x-data-item t:label="odColAddress|收货地址" :value="o.ReceiverAddress" wide></div>
@@ -51,10 +51,10 @@
                 <td t:data-label="batColNo|批次号"><code>{{al.BatchNo}}</code></td>
                 <td t:data-label="batColAction|动作">
                     <template x-switch="al.ActionType">
-                        <template x-case="outbound"><span x-badge tone="info" t="batActOut">出库扣减</span></template>
-                        <template x-case="reverse_in"><span x-badge tone="warning" t="batActRevIn">冲销回批</span></template>
-                        <template x-case="return_in"><span x-badge tone="success" t="batActRetIn">退货回批</span></template>
-                        <template x-default><span x-badge tone="mute">{{al.ActionType}}</span></template>
+                        <template x-case="outbound"><span class="badge badge-info" t="batActOut">出库扣减</span></template>
+                        <template x-case="reverse_in"><span class="badge badge-warning" t="batActRevIn">冲销回批</span></template>
+                        <template x-case="return_in"><span class="badge badge-success" t="batActRetIn">退货回批</span></template>
+                        <template x-default><span class="badge badge-mute">{{al.ActionType}}</span></template>
                     </template>
                 </td>
                 <td t:data-label="odColSku|实际出库 SKU"><code>{{al.SKUCode}}</code></td>
@@ -80,8 +80,8 @@
             <tr x-for="adj in .CostAdjustments">
                 <td t:data-label="invTrColNo|单号"><code>{{adj.AdjustmentNo}}</code></td>
                 <td t:data-label="batColAction|动作">
-                    {{if adj.AdjustType == "outbound_reverse"}}<span x-badge tone="warning" t="odRevBtn">发货冲销</span>
-                    {{else}}<span x-badge tone="info">{{adj.AdjustType}}</span>{{end}}
+                    {{if adj.AdjustType == "outbound_reverse"}}<span class="badge badge-warning" t="odRevBtn">发货冲销</span>
+                    {{else}}<span class="badge badge-info">{{adj.AdjustType}}</span>{{end}}
                 </td>
                 <td t:data-label="ordColQuantity|数量">{{adj.QuantityDelta}}</td>
                 <td t:data-label="batColTotal|小计成本">{{fixed(adj.CostDelta, 4)}} {{adj.Currency}}</td>

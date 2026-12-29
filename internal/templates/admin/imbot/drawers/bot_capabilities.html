@@ -17,7 +17,7 @@
     <section x-for="item in .Report.Items" class="card card-body stack">
         <div class="action-row">
             <strong>{{item.Label}}</strong>
-            {{if item.Ready}}<span x-badge tone="success" t="imCapsOk">已就绪</span>{{else}}<span x-badge tone="warn" t="imCapsTodo">待补全</span>{{end}}
+            {{if item.Ready}}<span class="badge badge-success" t="imCapsOk">已就绪</span>{{else}}<span class="badge badge-warn" t="imCapsTodo">待补全</span>{{end}}
         </div>
         <p class="form-hint">{{item.Detail}}</p>
         <div x-if="!item.Ready && len(item.Missing) > 0" class="form-hint">{{ t("imCapsMiss", "缺失权限") }}：

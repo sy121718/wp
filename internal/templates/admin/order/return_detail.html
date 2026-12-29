@@ -35,7 +35,7 @@
     {{if .Detail}}
     {{d := .Detail}}{{r := d.Return}}{{o := d.Order}}{{moneyPrefix := ""}}{{if o}}{{moneyPrefix = currencyPrefix(o.Currency)}}{{end}}
     <section class="card card-body">
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="retDtlOrder|订单">
                 {{if .OrderAllowed}}
                 <a :href='route("admin.order.detail", "project", .SelectedProject, "orderId", r.OrderID)'><code>{{r.OrderNo}}</code> <span class="sr-only" t="retDtlViewOrder">查看订单</span></a>
@@ -92,7 +92,7 @@
     <section class="card card-body">
         <h2 t="retOrdHeading">订单摘要</h2>
         {{if o}}
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="retDtlOrder|订单"><strong>{{o.OrderNo}}</strong> {{label := .Detail.OrderStatusFact}}{{enumBadge("orderStatus", o.Status, t(label.Key, label.Fallback))}}</div>
             <div x-data-item t:label="retOrdTotal|订单总额" :value="money(o.Total, currencyPrefix(o.Currency))"></div>
             <div x-data-item t:label="retOrdCreatedAt|下单时间" :value="dateTime(o.CreateTime)"></div>

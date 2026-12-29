@@ -34,7 +34,7 @@
         {* 从文章页深链进来时锁定单个对象：芯片给出当前筛选对象与一键清除。 *}
         <input type="hidden" name="entityId" :value=".FilterEntityID">
         <div class="filter-field">
-            <span x-badge tone="mute">{{t("cmtEntityValue", "当前对象：{id}", map("id", .FilterEntityID))}}</span>
+            <span class="badge badge-mute">{{t("cmtEntityValue", "当前对象：{id}", map("id", .FilterEntityID))}}</span>
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.comment.comments", "project", selectedProject) }}" t="cmtChipClear">清除对象筛选</a>
         </div>
         {{end}}
@@ -72,9 +72,9 @@
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div x-if="len(.Rows) > 0" x-bulk-bar>
-                <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="approved" t="cmtApprove">通过</button>
-                <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="rejected" t:confirm="cmtAskReject|驳回选中的评论？驳回后它们不会出现在公开页面上。" t="cmtActionReject">驳回</button>
-                <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" name="status" value="spam" t:confirm="cmtAskSpam|把选中的评论标记为垃圾？" t="cmtActionSpam">标记垃圾</button>
+                <button type="submit" class="btn btn-sm" name="status" value="approved" t="cmtApprove">通过</button>
+                <button type="submit" class="btn btn-sm" name="status" value="rejected" t:data-confirm="cmtAskReject|驳回选中的评论？驳回后它们不会出现在公开页面上。" t="cmtActionReject">驳回</button>
+                <button type="submit" class="btn btn-sm btn-danger" name="status" value="spam" t:data-confirm="cmtAskSpam|把选中的评论标记为垃圾？" t="cmtActionSpam">标记垃圾</button>
             </div>
             <noscript><p class="form-hint" t="cmtWriteNoJs">评论审核需要 JavaScript，请开启后重试。</p></noscript>
         </form>
@@ -91,10 +91,10 @@
                 <tr>
                     <td x-row-check form="comments-bulk-form" :value='r.ID'></td>
                     <td class="cell-wrap" t:data-label="cmtColBody|内容">
-                        <span x-if="r.IsReply" x-badge tone="mute" t="cmtReplyBadge">回复</span>
-                        <span x-if="r.Rating" x-badge tone="warn">{{r.Rating}}★</span>
-                        <span x-if="r.VerifiedPurchase" x-badge tone="success" t="cmtVerified">已购</span>
-                        <span x-if='r.Locale != ""' x-badge tone="mute">{{r.Locale}}</span>
+                        <span x-if="r.IsReply" class="badge badge-mute" t="cmtReplyBadge">回复</span>
+                        <span x-if="r.Rating" class="badge badge-warn">{{r.Rating}}★</span>
+                        <span x-if="r.VerifiedPurchase" class="badge badge-success" t="cmtVerified">已购</span>
+                        <span x-if='r.Locale != ""' class="badge badge-mute">{{r.Locale}}</span>
                         <div class="cell-body">{{r.Body}}</div>
                     </td>
                     <td class="cell-wrap" t:data-label="cmtColEntity|评论对象">
@@ -105,10 +105,10 @@
                     {{stLabel := t(r.StatusKey, r.StatusFallb)}}
                     <td t:data-label="cmtColStatus|状态">
                         <template x-switch="r.Status">
-                            <span x-case="approved" x-badge tone="success">{{stLabel}}</span>
-                            <span x-case="rejected" x-badge tone="warn">{{stLabel}}</span>
-                            <span x-case="spam" x-badge tone="danger">{{stLabel}}</span>
-                            <span x-default x-badge tone="mute">{{stLabel}}</span>
+                            <span x-case="approved" class="badge badge-success">{{stLabel}}</span>
+                            <span x-case="rejected" class="badge badge-warn">{{stLabel}}</span>
+                            <span x-case="spam" class="badge badge-danger">{{stLabel}}</span>
+                            <span x-default class="badge badge-mute">{{stLabel}}</span>
                         </template>
                         <div x-if="!hasActions && r.ReviewedAt" class="form-hint">{{dateTime(r.ReviewedAt)}}{{if r.ReviewerID}} · #{{r.ReviewerID}}{{end}}</div>
                     </td>

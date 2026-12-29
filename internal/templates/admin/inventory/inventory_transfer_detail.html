@@ -11,13 +11,13 @@
     <header class="page-head">
         <div class="page-head-nav">
             <template x-switch="tr.Status">
-                <span x-case="completed" x-badge tone="success" t="invTrCompleted">已完成</span>
-                <span x-case="in_transit" x-badge tone="info" t="invTrInTransit">在途</span>
-                <span x-case="pending" x-badge tone="warning" t="invTrStatusPend">待出货</span>
-                <span x-case="requested" x-badge tone="warning" t="invTrRequested">待审批</span>
-                <span x-case="returned" x-badge tone="danger" t="invTrReturned">已退回源仓</span>
-                <span x-case="rejected" x-badge tone="danger" t="invTrRejected">已驳回</span>
-                <span x-default x-badge tone="mute" t="invTrCancelled">已取消</span>
+                <span x-case="completed" class="badge badge-success" t="invTrCompleted">已完成</span>
+                <span x-case="in_transit" class="badge badge-info" t="invTrInTransit">在途</span>
+                <span x-case="pending" class="badge badge-warning" t="invTrStatusPend">待出货</span>
+                <span x-case="requested" class="badge badge-warning" t="invTrRequested">待审批</span>
+                <span x-case="returned" class="badge badge-danger" t="invTrReturned">已退回源仓</span>
+                <span x-case="rejected" class="badge badge-danger" t="invTrRejected">已驳回</span>
+                <span x-default class="badge badge-mute" t="invTrCancelled">已取消</span>
             </template>
         </div>
         <div class="page-actions">
@@ -32,7 +32,7 @@
 
     <section class="card card-body">
         <h2 class="card-title" t="invTrColNo">单号</h2>
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="invTrColNo|单号"><code>{{tr.TransferNo}}</code></div>
             <div x-data-item t:label="invTrColRoute|仓库"><code>{{tr.FromCode}}</code> → <code>{{tr.ToCode}}</code></div>
             <div x-data-item t:label="invTrColItems|品类数" :value="tr.ItemCount"></div>

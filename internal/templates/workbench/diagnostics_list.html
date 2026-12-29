@@ -13,8 +13,8 @@
 <ul class="wb-seo-issues" data-wb-diag-list>
     {{range _, issue := .Issues}}
     <li :class='classList("wb-diag-item", "is-jump", issue.NodeID != "")'{{if issue.NodeID != ""}} data-wb-node="{{issue.NodeID}}" t:title="seoJumpHint|点击定位到需要修改的位置"{{end}}>
-        {{if issue.Severity == "incomplete"}}<span x-badge tone="warning" t="wbDiagSevIncomp">未完成</span>
-        {{else}}<span x-badge tone="danger" t="wbDiagSevBad">严重</span>{{end}}
+        {{if issue.Severity == "incomplete"}}<span class="badge badge-warning" t="wbDiagSevIncomp">未完成</span>
+        {{else}}<span class="badge badge-danger" t="wbDiagSevBad">严重</span>{{end}}
         <code class="wb-diag-path">{{issue.Path}}</code>
         <span x-if='issue.NodeType != ""' class="wb-diag-node">{{issue.NodeType}}{{if issue.NodeID}} · {{issue.NodeID}}{{end}}</span>
         <span class="wb-diag-msg">{{issue.Message}}</span>

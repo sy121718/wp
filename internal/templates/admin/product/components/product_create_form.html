@@ -47,7 +47,7 @@
                 <label class="checkbox var-value">
                     <input type="checkbox" name="attributeIds" :value="a.ID">
                     {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}
-                    {{if a.IsVariation}} <span x-badge tone="mute" t="attrIsVar">参与变体</span>{{end}}
+                    {{if a.IsVariation}} <span class="badge badge-mute" t="attrIsVar">参与变体</span>{{end}}
                 </label>
                 {{end}}
             </fieldset>

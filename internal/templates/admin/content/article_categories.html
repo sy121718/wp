@@ -47,7 +47,7 @@
             <div data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div x-if="len(rows) > 0" x-bulk-bar>
-                <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="artCatDelCf|删除选中的文章分类？未同时选中的下级分类不会受影响，其上级分类会被保留。" t="uiBulkDelete">批量删除</button>
+                <button type="submit" class="btn btn-sm btn-danger" t:data-confirm="artCatDelCf|删除选中的文章分类？未同时选中的下级分类不会受影响，其上级分类会被保留。" t="uiBulkDelete">批量删除</button>
             </div>
         </form>
         <table x-table check-form="article-categories-bulk-form" class="data-table" :selectable='canBulk' :actions="hasActions" t:actionsLabel="artsColActions|操作" t:ariaLabel="artCatHeading|文章分类">
@@ -70,12 +70,12 @@
                     <td class="text-mono">{{textOr(r.ArchivePath, "—")}}</td>
                     <td>{{r.ArticleCount}}</td>
                     <td>
-                        <span x-if="r.HasCustomLanding" x-badge tone="info" t="artCatModeVis">可视化落地页</span>
-                        <span x-if="!r.HasCustomLanding" x-badge tone="mute" t="artCatModeArch">默认归档筛选</span>
+                        <span x-if="r.HasCustomLanding" class="badge badge-info" t="artCatModeVis">可视化落地页</span>
+                        <span x-if="!r.HasCustomLanding" class="badge badge-mute" t="artCatModeArch">默认归档筛选</span>
                     </td>
                     <td>
-                        <span x-if="r.Published" x-badge tone="success" t="artStatePub">已发布</span>
-                        <span x-if="!r.Published" x-badge tone="mute" t="artStateUnpub">未发布</span>
+                        <span x-if="r.Published" class="badge badge-success" t="artStatePub">已发布</span>
+                        <span x-if="!r.Published" class="badge badge-mute" t="artStateUnpub">未发布</span>
                     </td>
                     <td x-row-actions>
                         <a x-if="canUpdate" class="btn btn-sm" href="{{ queryURL("/admin/article-categories/detail", "projectId", r.ProjectID, "id", r.ID, "siteId", siteID) }}" t="artsEdit">编辑</a>

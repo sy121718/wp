@@ -16,9 +16,9 @@ var (
 	listCatalog       = regexp.MustCompile(`(?s)(?:<tr\b[^>]*\bx-for=|\{\{\s*range\b[^{}]*\}\}\s*<(?:tr|div)\b).*?</(?:tr|div)>`)
 	listLargeOption   = regexp.MustCompile(`<option\b[^>]*\bx-for=["']\w+\s+in\s+(?:\.(?:AllVariants|SKUCatalog|Warehouses|VariantOptions|Candidates)|candidates)["']`)
 	listProjectSelect = regexp.MustCompile(`(?s)<select\b[^>]*\bname=["']project(?:Id)?["'][^>]*>`)
-	listEmptyTitle    = regexp.MustCompile(`<tr>\s*<td x-empty-cell>\s*<div x-empty>\s*<p class="empty-title"(?: t="\w+">[^<{]+|>\{\{\s*[.\w]+\s*\}\})</p>\s*</div>\s*</td>\s*</tr>`)
+	listEmptyTitle    = regexp.MustCompile(`<tr>\s*<td x-empty-cell>\s*<div class="empty-state" role="status">\s*<p class="empty-title"(?: t="\w+">[^<{]+|>\{\{\s*[.\w]+\s*\}\})</p>\s*</div>\s*</td>\s*</tr>`)
 	listRowDelete     = regexp.MustCompile(`(?s)<form\b[^>]*\bid="[^"]*-del-\{\{[^"]+"[^>]*>`)
-	listRowLoop       = regexp.MustCompile(`(?s)\{\{\s*if\s+len\(([\w.]+)\)\s*==\s*0\s*\}\}\s*<tr\b[^>]*>\s*(?:<td x-empty-cell>\s*<div x-empty>\s*<p [^>]+>[^<]*</p>\s*</div>\s*</td>\s*)?</tr>\s*\{\{\s*else\s*\}\}\s*(?:<tr\s+x-for="\w+ in |\{\{\s*range\s+_,\s*\w+\s*:=\s*)([\w.]+)(?:"|\s*\}\})`)
+	listRowLoop       = regexp.MustCompile(`(?s)\{\{\s*if\s+len\(([\w.]+)\)\s*==\s*0\s*\}\}\s*<tr\b[^>]*>\s*(?:<td x-empty-cell>\s*<div class="empty-state" role="status">\s*<p [^>]+>[^<]*</p>\s*</div>\s*</td>\s*)?</tr>\s*\{\{\s*else\s*\}\}\s*(?:<tr\s+x-for="\w+ in |\{\{\s*range\s+_,\s*\w+\s*:=\s*)([\w.]+)(?:"|\s*\}\})`)
 	listManualAction  = regexp.MustCompile(`<td\s+class="row-actions"`)
 	listComment       = regexp.MustCompile(`(?s)\{\*.*?\*\}|<!--.*?-->`)
 )
@@ -99,7 +99,7 @@ func TestListReuseExamples(t *testing.T) {
 		{`<tr><td colspan="{{cols}}">暂无</td></tr>`, 1},
 		{`<select x-field filter name="projectId"></select><td class="row-actions"></td>`, 2},
 		{`{{if len(.Rows) == 0}}<tr x-empty-row t:title="none|暂无"></tr>{{else}}<tr x-for="row in .Rows"></tr>{{end}}`, 1},
-		{`<tr><td x-empty-cell><div x-empty><p class="empty-title" t="none">暂无</p></div></td></tr>`, 1},
+		{`<tr><td x-empty-cell><div class="empty-state" role="status"><p class="empty-title" t="none">暂无</p></div></td></tr>`, 1},
 		{`<form data-write id="tag-del-{{row.ID}}" class="hidden-form" action="/admin/tags/delete"></form>`, 1},
 		{`{{if len(.A) == 0}}<tr x-empty-row></tr>{{else}}{{range _, row := .B}}{{end}}{{end}}`, 0},
 		{`{* <select x-field filter name="project"> *}<select x-field name="project" required></select><td x-row-actions></td>`, 0},

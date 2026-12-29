@@ -540,6 +540,12 @@ func TestSugarRegistryVariants(t *testing.T) {
 
 func TestSugarRegistryValidationAndSetIsolation(t *testing.T) {
 	if _, err := NewSugarRegistry([]SugarComponent{
+		{Tag: "x-wrap", Import: "/a.html", Kind: SugarPair, Block: "open", CloseBlock: "close", AllowBodyT: true},
+	}); err == nil || !strings.Contains(err.Error(), "x-wrap") {
+		t.Fatalf("容器指令不能声明叶子组件的正文取词，实际 %v", err)
+	}
+
+	if _, err := NewSugarRegistry([]SugarComponent{
 		{Tag: "x-dup", Import: "/a.html", Kind: SugarLeaf, Block: "a"},
 		{Tag: "x-dup", Import: "/b.html", Kind: SugarLeaf, Block: "b"},
 	}); err == nil || !strings.Contains(err.Error(), "x-dup") {

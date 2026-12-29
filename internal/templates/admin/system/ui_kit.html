@@ -98,12 +98,12 @@
     {{yield cardClose()}}
 
     {{yield cardOpen(title=t("uiKitDataList", "详情键值"))}}
-    <dl x-data-list density="compact" bordered>
+    <dl class="kv kv--compact kv--bordered">
         <div x-data-item label="stat_shell" value="stat-grid / statCard"></div>
         <div x-data-item label="alert_shell">
-            <span x-badge tone="info">info / success / warning / danger</span>
+            <span class="badge badge-info">info / success / warning / danger</span>
         </div>
-        <div x-data-item label="data_list_shell" value="dataListOpen / dataListItem / dataListItemOpen" wide></div>
+        <div x-data-item label="data_list_shell" value="kv / x-data-item" wide></div>
     </dl>
     {{yield cardClose()}}
 

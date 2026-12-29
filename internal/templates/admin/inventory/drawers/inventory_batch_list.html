@@ -2,13 +2,13 @@
 {* admin/inventory/drawers/inventory_batch_list.html — SKU 批次库存详情抽屉：展示全量批次余量、入库时间、来源单号、单位成本/运费与最近追溯流水。 *}
 {{st := .Stock}}
 <div data-drawer-fragment data-drawer-readonly class="form-stack">
-    <dl x-if="st" x-data-list>
+    <dl x-if="st" class="kv">
         <div x-data-item t:label="skuColCode|SKU 编码"><code>{{st.SKUCode}}</code></div>
         <div x-data-item t:label="skuColWarehouse|仓库" :value='sprintf("%s (%s)", st.WarehouseName, st.WarehouseCode)'></div>
         <div x-data-item t:label="skuColOnHand|在库数量" :value="st.Quantity"></div>
         <div x-data-item t:label="batRemTotal|批次余量合计">
             {{.TotalBatchRemaining}}
-            <span x-if=".HasMismatch" x-badge tone="warning" t="batMismatch">在库与批次余量存在差异</span>
+            <span x-if=".HasMismatch" class="badge badge-warning" t="batMismatch">在库与批次余量存在差异</span>
         </div>
     </dl>
 
@@ -45,9 +45,9 @@
                 <td t:data-label="batColBase|主币成本">{{fixed(b.BaseUnitCost, 4)}}</td>
                 <td t:data-label="invColStatus|状态">
                     <template x-switch="b.Status">
-                        <template x-case="active"><span x-badge tone="success" t="batStActive">可用</span></template>
-                        <template x-case="depleted"><span x-badge tone="mute" t="batStDepleted">已耗尽</span></template>
-                        <template x-default><span x-badge tone="mute" t="batStClosed">已关闭</span></template>
+                        <template x-case="active"><span class="badge badge-success" t="batStActive">可用</span></template>
+                        <template x-case="depleted"><span class="badge badge-mute" t="batStDepleted">已耗尽</span></template>
+                        <template x-default><span class="badge badge-mute" t="batStClosed">已关闭</span></template>
                     </template>
                 </td>
             </tr>
@@ -76,15 +76,15 @@
                 <td t:data-label="batColNo|批次号"><code>{{al.BatchNo}}</code></td>
                 <td t:data-label="batColAction|动作">
                     <template x-switch="al.ActionType">
-                        <template x-case="inbound"><span x-badge tone="success" t="batActIn">入库建批</span></template>
-                        <template x-case="outbound"><span x-badge tone="info" t="batActOut">出库扣减</span></template>
-                        <template x-case="return_in"><span x-badge tone="success" t="batActRetIn">退货回批</span></template>
-                        <template x-case="reverse_in"><span x-badge tone="warning" t="batActRevIn">冲销回批</span></template>
-                        <template x-case="purchase_return"><span x-badge tone="warning" t="batActPurRet">采购退货</span></template>
-                        <template x-case="transfer_out"><span x-badge tone="info" t="batActTrfOut">调拨出库</span></template>
-                        <template x-case="transfer_in"><span x-badge tone="success" t="batActTrfIn">调拨签收</span></template>
-                        <template x-case="adjust_out"><span x-badge tone="warning" t="batActAdjOut">盘亏/调出</span></template>
-                        <template x-default><span x-badge tone="info" t="batActAdjIn">盘盈/调入</span></template>
+                        <template x-case="inbound"><span class="badge badge-success" t="batActIn">入库建批</span></template>
+                        <template x-case="outbound"><span class="badge badge-info" t="batActOut">出库扣减</span></template>
+                        <template x-case="return_in"><span class="badge badge-success" t="batActRetIn">退货回批</span></template>
+                        <template x-case="reverse_in"><span class="badge badge-warning" t="batActRevIn">冲销回批</span></template>
+                        <template x-case="purchase_return"><span class="badge badge-warning" t="batActPurRet">采购退货</span></template>
+                        <template x-case="transfer_out"><span class="badge badge-info" t="batActTrfOut">调拨出库</span></template>
+                        <template x-case="transfer_in"><span class="badge badge-success" t="batActTrfIn">调拨签收</span></template>
+                        <template x-case="adjust_out"><span class="badge badge-warning" t="batActAdjOut">盘亏/调出</span></template>
+                        <template x-default><span class="badge badge-info" t="batActAdjIn">盘盈/调入</span></template>
                     </template>
                 </td>
                 <td t:data-label="batColRef|关联单号"><code>{{al.RefID}}</code></td>

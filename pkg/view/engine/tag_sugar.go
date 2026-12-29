@@ -1072,7 +1072,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 	}
 	p.requireImport(spec.Import)
 	// 先将正文取词写入 label，再校验必填属性。双态组件也只处理一次。
-	if innerTKey != "" && ((spec.Kind == SugarLeaf && spec.AllowBodyT) || spec.DualMode) {
+	if innerTKey != "" {
 		if _, hasLbl := props["label"]; hasLbl {
 			return "", 0, p.lineErr(innerTLine, "%s 不能同时使用 label/t:label 与 t=%q 标签体取词", tagLabel, innerTKey)
 		}
@@ -1232,14 +1232,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 	var beforeOpenNL, afterOpenNL, beforeCloseNL int
 	var bodyStr string
 
-	if innerTKey != "" {
-		raw := p.src[bodyRawStart:bodyRawEnd]
-		expr, err := bodyTranslation(innerTKey, raw)
-		if err != nil {
-			return "", 0, p.lineErr(innerTLine, "%s t=%q %v", tagLabel, innerTKey, err)
-		}
-		bodyStr = "{{ " + expr + " }}" + preserveNewlinesOnly(raw)
-	} else if spec.OptionKind != "" {
+	if spec.OptionKind != "" {
 		nameExpr := propOrDefault(props, "name", `""`)
 		valExpr := props["value"]
 		optHelper := func() string {

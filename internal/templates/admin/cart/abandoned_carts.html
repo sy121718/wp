@@ -53,9 +53,9 @@
                 <td t:data-label="crtAdvEmail|邮箱">{{textOr(r.Email, "—")}}</td>
                 <td t:data-label="crtAdvStatus|状态">
                     <template x-switch="r.Status">
-                        <span x-case="abandoned" x-badge tone="warn" t="crtAdvAbandoned">已弃购</span>
-                        <span x-case="completed" x-badge tone="success" t="crtAdvCompleted">已下单</span>
-                        <span x-default x-badge tone="mute" t="crtAdvActive">进行中</span>
+                        <span x-case="abandoned" class="badge badge-warn" t="crtAdvAbandoned">已弃购</span>
+                        <span x-case="completed" class="badge badge-success" t="crtAdvCompleted">已下单</span>
+                        <span x-default class="badge badge-mute" t="crtAdvActive">进行中</span>
                     </template>
                 </td>
                 <td t:data-label="crtAdvItems|商品">{{r.LineCount}} {{ t("crtAdvKinds", "种") }} · {{r.ItemCount}} {{ t("crtAdvPieces", "件") }}</td>

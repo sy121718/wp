@@ -91,10 +91,6 @@ func scanAdminShells(src string, report func(int, string)) {
 					report(start, "x-tabs")
 				}
 				node.actions = uses("form-actions")
-			case "span":
-				if uses("badge") && len(cls) == 2 && (strings.HasPrefix(cls[0], "badge-") || strings.HasPrefix(cls[1], "badge-")) {
-					report(start, "x-badge")
-				}
 			case "table":
 				node.table = uses("data-table") && !has("x-table")
 			}
@@ -134,7 +130,7 @@ func TestAdminSharedShellSamples(t *testing.T) {
 		{`<div data-tabs class="tabs"></div>`, "x-tabs"},
 		{`<div class="stat-card card"></div>`, "statFrame"},
 		{`<a class="badge badge-warning" href="/admin"></a>`, ""},
-		{`<span class="badge badge-info"></span>`, "x-badge"},
+		{`<span class="badge badge-info"></span>`, ""},
 		{`{* <span class="badge badge-warning"></span> *}`, ""},
 	} {
 		got := ""

@@ -32,9 +32,9 @@
                 <td t:data-label="poBillOverdue|逾期天数">{{ if b.OverdueDays > 0 }}{{ b.OverdueDays }}{{ else }}—{{ end }}</td>
                 <td t:data-label="poBillState|状态">
                     <template x-switch="b.Status">
-                        <span x-case="overdue" x-badge tone="danger" t="poBillOdTag">逾期</span>
-                        <span x-case="partial" x-badge tone="warn" t="poBillPartial">部分已付</span>
-                        <span x-default x-badge tone="mute" t="poBillUnpaidTg">未付</span>
+                        <span x-case="overdue" class="badge badge-danger" t="poBillOdTag">逾期</span>
+                        <span x-case="partial" class="badge badge-warn" t="poBillPartial">部分已付</span>
+                        <span x-default class="badge badge-mute" t="poBillUnpaidTg">未付</span>
                     </template>
                 </td>
                 <td x-row-actions>

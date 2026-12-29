@@ -2,11 +2,11 @@
 {* 产物 SEO 体检结果：结论档位与行结构都在 Jet 里，前端不再解释 JSON。 *}
 {{import "/ui/scan_ring.html"}}
 {{if .Scanned == 0}}
-<div data-seo-audit-state="empty"><div x-empty><p class="empty-title" t="auditNoPublic">当前站点没有本次可检查的公开 HTML 产物。</p></div></div>
+<div data-seo-audit-state="empty"><div class="empty-state" role="status"><p class="empty-title" t="auditNoPublic">当前站点没有本次可检查的公开 HTML 产物。</p></div></div>
 {{else if .Count == 0}}
 <div class="stack" data-seo-audit-state="clean">
     <div class="action-row">{{yield scanRing(progress="100", state="done", label=t("auditBasicClean", "基础检查未发现问题。"))}}</div>
-    <div x-empty><p class="empty-title" t="auditBasicClean">基础检查未发现问题。</p></div>
+    <div class="empty-state" role="status"><p class="empty-title" t="auditBasicClean">基础检查未发现问题。</p></div>
 </div>
 {{else}}
 <div class="stack" data-seo-audit-state="issues">
@@ -23,10 +23,10 @@
             <tr x-for="issue in .Issues">
                 <td t:data-label="seoColLevel|级别">
                     <template x-switch="issue.Level">
-                        <span x-case="error" x-badge tone="danger" t="seoLevelErr">严重</span>
-                        <span x-case="warning" x-badge tone="warn" t="seoLevelWarn">警告</span>
-                        <span x-case="info" x-badge tone="info" t="seoLevelInfo">提示</span>
-                        <span x-default x-badge tone="mute" t="seoLevelNone">未标注级别</span>
+                        <span x-case="error" class="badge badge-danger" t="seoLevelErr">严重</span>
+                        <span x-case="warning" class="badge badge-warn" t="seoLevelWarn">警告</span>
+                        <span x-case="info" class="badge badge-info" t="seoLevelInfo">提示</span>
+                        <span x-default class="badge badge-mute" t="seoLevelNone">未标注级别</span>
                     </template>
                 </td>
                 <td t:data-label="seoColPath|路径"><code>{{issue.Path}}</code></td>

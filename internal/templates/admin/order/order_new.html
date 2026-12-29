@@ -35,7 +35,7 @@
     </header>
 
     <section x-if=".NoProject" class="card card-body">
-        <div x-empty>
+        <div class="empty-state" role="status">
             <p class="empty-title" t="ordNoPrjHeading">还没有站点工程</p>
             <div class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.page.index")' t="ordNoProjLink">页面管理</a></div>
         </div>

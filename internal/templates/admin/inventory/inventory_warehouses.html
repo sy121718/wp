@@ -26,7 +26,7 @@
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <div x-if="len(.Warehouses) > 0" x-bulk-bar>
-                <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t="uiBulkDelete" t:confirm="whBulkDelAsk|删除选中的仓库？只要包含默认仓或仍有非零库存的仓库，整批都不会删除。">批量删除</button>
+                <button type="submit" class="btn btn-sm btn-danger" t="uiBulkDelete" t:data-confirm="whBulkDelAsk|删除选中的仓库？只要包含默认仓或仍有非零库存的仓库，整批都不会删除。">批量删除</button>
             </div>
         </form>
         <table x-table check-form="inventory-warehouses-bulk-form" class="data-table data-table-wide" key="warehouses" :selectable="canBulk" :actions="hasActions">
@@ -40,7 +40,7 @@
                 {* 名称 + 短码 + 默认徽标排一行；类型 / 状态 / 优先级排第二行的紧凑单元格。 *}
                 <td>
                     <div class="cell-stack">
-                        <span class="cell-title">{{w.Name}} <code>{{w.Code}}</code> <span x-if="w.IsDefault" x-badge tone="info" t="invDefWarehouse">默认仓</span></span>
+                        <span class="cell-title">{{w.Name}} <code>{{w.Code}}</code> <span x-if="w.IsDefault" class="badge badge-info" t="invDefWarehouse">默认仓</span></span>
                         <span class="move-meta">
                             <template x-switch="w.Type">
                                 <template x-case="self" t="whTypeSelf">自营仓</template>

@@ -69,7 +69,7 @@
             <h2 class="card-title" t="invSetPreview">试算预览</h2>
             {{p := .Preview}}
             <p class="page-sub" t="invSetPrevSub">按当前设置、以日均出库 10 件为例：</p>
-            <dl x-data-list>
+            <dl class="kv">
                 <div x-data-item t:label="invSetLead|默认提前期（天）" :value="p.LeadDays"></div>
                 <div x-data-item t:label="invSetSafety|默认安全天数" :value="p.SafetyDays"></div>
                 <div x-data-item t:label="alertColReorder|补货点" :value="p.ReorderPoint"></div>

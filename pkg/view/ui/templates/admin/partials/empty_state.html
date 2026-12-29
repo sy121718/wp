@@ -1,6 +1,5 @@
 {* 空态只展示已取词的标题和可选动作。调用 emptyState(title) 或 emptyState(title, href, label)。 *}
-{{import "./empty_state_shell.html"}}
-{{yield emptyStateOpen()}}
+<div class="empty-state" role="status">
     <p class="empty-title">{{.title}}</p>
     <div x-if=".actionHref" class="empty-actions"><a class="btn" :href=".actionHref">{{.actionLabel}}</a></div>
-{{yield emptyStateClose()}}
+</div>

@@ -4,7 +4,7 @@
 <form x-drawer method="post" id="order-adjust-form" action="/admin/orders/post-adjustment" dirtyGuard t:saveLabel="odAdjNew|记调整单" t:cancelLabel="commonCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="orderId" :value="o.Head.ID">
-    <dl x-data-list>
+    <dl class="kv">
         <div x-data-item t:label="odFinishOrder|订单号" :value="o.Head.OrderNo"></div>
         <div x-data-item t:label="oeProfitMode|口径" t:value="oeProfitFrozen|冻结（已完结）"></div>
     </dl>

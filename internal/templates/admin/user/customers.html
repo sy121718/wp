@@ -154,12 +154,12 @@
             <div x-if="len(rows) > 0" x-bulk-bar>
                 {* 提交按钮携带目标状态，解除锁定用 formaction 切换端点。 *}
                 {{if canBulkStatus}}
-                <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="1" t:confirm="custBulkOnAsk|批量启用选中的客户？" t="custBulkEnable">批量启用</button>
-                <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="0" t:confirm="custBulkOffAsk|批量停用选中的客户？" t="custBulkDisable">批量停用</button>
+                <button type="submit" class="btn btn-sm" name="status" value="1" t:data-confirm="custBulkOnAsk|批量启用选中的客户？" t="custBulkEnable">批量启用</button>
+                <button type="submit" class="btn btn-sm" name="status" value="0" t:data-confirm="custBulkOffAsk|批量停用选中的客户？" t="custBulkDisable">批量停用</button>
                 {{end}}
-                <button x-if="canBulkUnlock" x-bulk-btn type="submit" class="btn btn-sm" data-write-reload
+                <button x-if="canBulkUnlock" type="submit" class="btn btn-sm" data-write-reload
                         formaction="/api/customer/bulk-unlock" data-write-target="#customers-bulk-result" data-write-swap="innerHTML"
-                        t:confirm="custBulkUnlAsk|批量解除锁定选中的客户？" t="custBulkUnl">批量解除锁定</button>
+                        t:data-confirm="custBulkUnlAsk|批量解除锁定选中的客户？" t="custBulkUnl">批量解除锁定</button>
             </div>
         </form>
         <table x-table check-form="customers-bulk-form" class="data-table data-table-wide customers-page-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="custColActions|操作" t:ariaLabel="custListAria|客户列表">
@@ -192,7 +192,7 @@
                     {* 状态档与标签在 customer_badges.html 的 customerStatusBadge（详情页同一份）：
                        服务端只给状态值与「标签 key + 兜底」，未知取值落 mute。 *}
                     {{yield customerStatusBadge(status=r.Status, labelKey=r.StatusLabelKey, labelFallback=r.StatusLabelFallback)}}
-                    <div x-if="r.Locked" class="hint"><span x-badge tone="warn" t="custStLocked">已锁定</span>{{t("custLockedTo", " 至 {time}", map("time", dateTime(r.LockedUntil)))}}</div>
+                    <div x-if="r.Locked" class="hint"><span class="badge badge-warn" t="custStLocked">已锁定</span>{{t("custLockedTo", " 至 {time}", map("time", dateTime(r.LockedUntil)))}}</div>
                 </td>
                 <td t:data-label="custLastLogin|最近登录">
                     {{textOr(dateTime(r.LastLoginTime), "—")}}
@@ -211,7 +211,7 @@
                 {* 空态分两种：筛出来的空（这个口径下暂时没有账号）与真的一个都没有。
                    两者下一步完全不同 —— 用一句话兜住，运营会以为站点里没人注册过。 *}
                 <tr><td x-empty-cell>
-        <div x-empty>
+        <div class="empty-state" role="status">
             {{if .FilterActive}}
             <p class="empty-title" t="custFilterNone">该筛选条件下暂时没有账号</p>
             {{else}}

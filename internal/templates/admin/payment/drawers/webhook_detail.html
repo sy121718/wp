@@ -3,7 +3,7 @@
    回调报文是**外部原文**，只在这一处落地展示；列表页不铺原文，避免整页被大段 JSON 撑开。 *}
 <div data-drawer-fragment data-drawer-readonly class="stack">
     {{log := .Webhook}}
-    <dl x-data-list>
+    <dl class="kv">
         <div x-data-item t:label="payOrder|订单号"><code>{{log.OrderNo}}</code></div>
         <div x-data-item t:label="payChannel|通道" :value="log.Driver"></div>
         <div x-data-item t:label="payDirection|方向">
@@ -19,7 +19,7 @@
     </dl>
     <section x-if="len(log.HeadersJSON) > 0">
         <h3 class="card-title" t="payHeaders">请求头</h3>
-        <dl x-data-list>
+        <dl class="kv">
             {{range k, v := log.HeadersJSON}}
             <div x-data-item :label="k" :value="v"></div>
             {{end}}

@@ -18,14 +18,14 @@
     <header class="page-head">
         <div class="page-head-nav">
             <template x-switch="o.Status">
-                <span x-case="draft" x-badge tone="mute" t="purStatDraft">草稿</span>
-                <span x-case="ordered" x-badge tone="mute" t="purStatOrdered">已下单</span>
-                <span x-case="partial" x-badge tone="warning" t="purStatPartial">部分到货</span>
-                <span x-case="received" x-badge tone="success" t="purStatReceived">已到货</span>
-                <span x-case="exception" x-badge tone="danger" t="purHasException">异常</span>
-                <span x-case="finished" x-badge tone="mute" t="purStatFinished">已完结</span>
-                <span x-case="cancelled" x-badge tone="mute" t="purStatCanceled">已取消</span>
-                <span x-default x-badge tone="mute">{{o.Status}}</span>
+                <span x-case="draft" class="badge badge-mute" t="purStatDraft">草稿</span>
+                <span x-case="ordered" class="badge badge-mute" t="purStatOrdered">已下单</span>
+                <span x-case="partial" class="badge badge-warning" t="purStatPartial">部分到货</span>
+                <span x-case="received" class="badge badge-success" t="purStatReceived">已到货</span>
+                <span x-case="exception" class="badge badge-danger" t="purHasException">异常</span>
+                <span x-case="finished" class="badge badge-mute" t="purStatFinished">已完结</span>
+                <span x-case="cancelled" class="badge badge-mute" t="purStatCanceled">已取消</span>
+                <span x-default class="badge badge-mute">{{o.Status}}</span>
             </template>
         </div>
         <div class="page-actions">
@@ -40,13 +40,13 @@
         <div class="page-head">
             <h2 class="card-title" t="purColDoc">单据</h2>
             <div x-if=".Match" class="form-actions" role="group" t:aria-label="threeWay|三单对照">
-                <span x-badge tone="mute">{{t("threeOrdered", "订购数")}} {{.Match.OrderedQty}}</span>
-                <span x-badge tone="info">{{t("threeReceived", "到货数")}} {{.Match.ReceivedQty}}</span>
-                <span x-badge tone="warning">{{t("threeBilled", "账单数")}} {{.Match.BilledQty}}</span>
-                <span x-if=".Match.OverTolerance" x-badge tone="danger" t="threeOverTol">超容差</span>
+                <span class="badge badge-mute">{{t("threeOrdered", "订购数")}} {{.Match.OrderedQty}}</span>
+                <span class="badge badge-info">{{t("threeReceived", "到货数")}} {{.Match.ReceivedQty}}</span>
+                <span class="badge badge-warning">{{t("threeBilled", "账单数")}} {{.Match.BilledQty}}</span>
+                <span x-if=".Match.OverTolerance" class="badge badge-danger" t="threeOverTol">超容差</span>
             </div>
         </div>
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="purColCode|采购单号"><code>{{o.Code}}</code></div>
             <div x-data-item t:label="purColSource|货源" :value="o.SourceName"></div>
             <div x-data-item t:label="purColWarehouse|收货仓" :value="o.WarehouseName"></div>
@@ -85,7 +85,7 @@
                     <td data-label="SKU"><code>{{l.SKUCode}}</code></td>
                     <td t:data-label="purColQty|采购数量">{{l.Quantity}}</td>
                     <td t:data-label="purColReceived|已入库">{{l.ReceivedQuantity}}</td>
-                    <td t:data-label="purOutstanding|未入库"><span x-badge :tone='l.OutstandingQuantity > 0 ? "warn" : "ok"'>{{l.OutstandingQuantity}}</span></td>
+                    <td t:data-label="purOutstanding|未入库"><span :class='classList("badge", l.OutstandingQuantity > 0 ? "badge-warn" : "badge-ok")'>{{l.OutstandingQuantity}}</span></td>
                     <td t:data-label="purColUnitPrice|单价">{{fixed(l.UnitPrice, 2)}}</td>
                 </tr>
                 {{else}}

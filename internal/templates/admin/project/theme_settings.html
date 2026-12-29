@@ -212,7 +212,7 @@
                                 <input type="checkbox" name="mobileToolbarBuiltin" :value="it.Key" :checked="it.Checked">
                                 <span>{{yield toolbarLabel(key=it.Key)}}</span>
                                 <span class="text-mute text-sm">({{it.Path}})</span>
-                                <span x-if='it.DefaultOn' x-badge tone="mute" t="thmMbDefBadge">默认</span>
+                                <span x-if='it.DefaultOn' class="badge badge-mute" t="thmMbDefBadge">默认</span>
                             </label>
                             {{end}}
                         </div>

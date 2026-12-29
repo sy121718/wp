@@ -111,19 +111,19 @@
                     <option :value="c.ID">{{c.Name}}</option>
                     {{end}}
                 </select>
-                <button x-bulk-btn type="submit" class="btn btn-sm"
+                <button type="submit" class="btn btn-sm"
                         form="products-bulk-status" name="status" value="published"
-                        t:confirm="pBulkPubAsk|上架选中的商品？未配置 SKU 的会被拒绝。" t="pBulkPub">批量上架</button>
-                <button x-bulk-btn type="submit" class="btn btn-sm"
+                        t:data-confirm="pBulkPubAsk|上架选中的商品？未配置 SKU 的会被拒绝。" t="pBulkPub">批量上架</button>
+                <button type="submit" class="btn btn-sm"
                         form="products-bulk-status" name="status" value="archived"
-                        t:confirm="pBulkArchAsk|下架选中的商品？" t="pBulkArch">批量下架</button>
-                <button x-bulk-btn type="submit" class="btn btn-sm"
+                        t:data-confirm="pBulkArchAsk|下架选中的商品？" t="pBulkArch">批量下架</button>
+                <button type="submit" class="btn btn-sm"
                         form="products-bulk-cat"
-                        t:confirm="pBulkCatAsk|把选中的商品改成上面选中的分类？" t="pBulkCat">批量改分类</button>
+                        t:data-confirm="pBulkCatAsk|把选中的商品改成上面选中的分类？" t="pBulkCat">批量改分类</button>
                 {{end}}
-                <button x-if="canBulkDelete" x-bulk-btn type="submit" class="btn btn-sm btn-danger"
+                <button x-if="canBulkDelete" type="submit" class="btn btn-sm btn-danger"
                         form="products-bulk-del"
-                        t:confirm="pBulkDelConfirm|删除选中的商品及其全部变体？" data-confirm-danger t="uiBulkDel">批量删除</button>
+                        t:data-confirm="pBulkDelConfirm|删除选中的商品及其全部变体？" data-confirm-danger t="uiBulkDel">批量删除</button>
             </div>
             <div id="products-bulk-result" data-write-result role="status"></div>
         <table x-table class="data-table data-table-wide" key="products" :selectable="canBulk" :actions="hasActions" t:actionsLabel="pActions|操作" t:ariaLabel="pListTitle|商品列表">
@@ -158,7 +158,7 @@
                         {{yield productStatus(status=p.Status)}}
                     </td>
                     <td t:data-label="pVars|变体数" class="peek-cell">
-                        <span x-if='p.ProductType == "bundle"' x-badge tone="info" t="pTypeBundle">套装</span>
+                        <span x-if='p.ProductType == "bundle"' class="badge badge-info" t="pTypeBundle">套装</span>
                         {{if len(p.Variants) > 0}}
                         <span class="peek-host" data-wb-hover="pin">
                             <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false" :aria-label='t("pVariantCount", "变体数 {count}", map("count", p.VariantCount))'>{{if p.ProductType == "simple" && p.VariantCount == 1}}{{ t("pTypeSimple", "简单商品") }}{{else}}{{p.VariantCount}}{{end}}</button>
@@ -193,13 +193,13 @@
                             </template>
                         </span>
                         {{else if p.ProductType == "simple"}}<span class="text-mute" t="pTypeSimple">简单商品</span>{{else}}<span class="text-num">{{p.VariantCount}}</span>{{end}}
-                        {{if p.SKUUnconfigured}} <span x-badge tone="warning" t="pNoSkuWarn">未配置 SKU</span>{{end}}
+                        {{if p.SKUUnconfigured}} <span class="badge badge-warning" t="pNoSkuWarn">未配置 SKU</span>{{end}}
                     </td>
                     <td t:data-label="pAvailCol|合计可售" class="text-num">{{p.AvailableTotal}}</td>
                     <td t:data-label="pPriceRange|价格区间" class="text-num">{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</td>
                     <td t:data-label="pStock|库存" class="peek-cell">
                         {{if p.StockUnknown}}
-                        <span x-badge tone="warning" t="pStockUnknown">库存读取失败</span>
+                        <span class="badge badge-warning" t="pStockUnknown">库存读取失败</span>
                         {{else}}
                         <span class="peek-host" data-wb-hover="pin">
                             <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false" t:aria-label="pStock|库存">
@@ -240,7 +240,7 @@
                     <td t:data-label="pCats|分类">
                         {{if p.CategoryName != ""}}
                             {{p.CategoryName}}
-                            <span x-if="p.AdditionalCategories > 0" x-badge tone="mute">+{{p.AdditionalCategories}}</span>
+                            <span x-if="p.AdditionalCategories > 0" class="badge badge-mute">+{{p.AdditionalCategories}}</span>
                         {{else}}
                             —
                         {{end}}
@@ -273,7 +273,7 @@
                 </tr>
                 {{else}}
                 <tr><td x-empty-cell>
-                    <div x-empty>
+                    <div class="empty-state" role="status">
                         {{if .Result.HasFilter}}
                         <p class="empty-title" t="pNoMatchesTitle">没有符合条件的商品</p>
                         {{else}}

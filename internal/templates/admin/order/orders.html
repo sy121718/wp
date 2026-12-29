@@ -134,13 +134,13 @@ ORD001,SF001,in_transit,2026-01-10T14:00:00+08:00,Shanghai,</pre>
                     {{end}}
                 </select>
                 <input x-if="canBulkStatus || canBulkCancel" class="form-input" type="text" name="remark" form="ord-bulk-remark-form" autocomplete="off" t:placeholder="ordPhBulkRemark|备注（可选；批量取消时作为取消原因，必填）">
-                <button x-if="canBulkStatus" x-bulk-btn type="submit" class="btn btn-sm btn-primary"
+                <button x-if="canBulkStatus" type="submit" class="btn btn-sm btn-primary"
                         form="ord-bulk-status-form"
-                        t:confirm="ordBulkConfirm|确认批量流转订单？任一订单不允许流转时，整批都不会变更。" t="ordBulkStatus">批量流转</button>
-                <button x-if="canBulkCancel" x-bulk-btn type="submit" class="btn btn-sm btn-danger"
+                        t:data-confirm="ordBulkConfirm|确认批量流转订单？任一订单不允许流转时，整批都不会变更。" t="ordBulkStatus">批量流转</button>
+                <button x-if="canBulkCancel" type="submit" class="btn btn-sm btn-danger"
                         form="ord-bulk-remark-form"
-                        t:confirm="ordBulkVoidAsk|确认取消选中订单？未发货部分的库存将归还，任一订单无法取消时整批都不会变更。" t="ordBulkCancel">批量取消</button>
-                <button x-if="canBulkFinish" x-bulk-btn type="submit" class="btn btn-sm" name="projectId" :value='selectedProject' t:confirm="owBulkConfirm|确认完结选中的订单？" t="owBulkFinish">批量确认完结</button>
+                        t:data-confirm="ordBulkVoidAsk|确认取消选中订单？未发货部分的库存将归还，任一订单无法取消时整批都不会变更。" t="ordBulkCancel">批量取消</button>
+                <button x-if="canBulkFinish" type="submit" class="btn btn-sm" name="projectId" :value='selectedProject' t:data-confirm="owBulkConfirm|确认完结选中的订单？" t="owBulkFinish">批量确认完结</button>
             </div>
             {{if canBulk}}
             {* 三个动作共用结果区，保留拒绝明细供核对。 *}
@@ -179,7 +179,7 @@ ORD001,SF001,in_transit,2026-01-10T14:00:00+08:00,Shanghai,</pre>
                                     :src='queryURL("/admin/orders/reserve-form", "project", selectedProject, "orderId", o.ID)'
                                     t:title="ordResTitle|库存预占异常处理"
                                     t="ordResFixBtn">预占异常 · 处理</button>
-                            <span x-if="!canUpdateOrder" x-badge tone="danger" t="ordResFailed">预占异常</span>
+                            <span x-if="!canUpdateOrder" class="badge badge-danger" t="ordResFailed">预占异常</span>
                         </div>
                     </td>
                     <td t:data-label="ordColTracking|运单号">
@@ -209,12 +209,12 @@ ORD001,SF001,in_transit,2026-01-10T14:00:00+08:00,Shanghai,</pre>
                 {{else}}
                 <tr><td x-empty-cell>
                     {{if len(.Projects) == 0}}
-                    <div x-empty>
+                    <div class="empty-state" role="status">
                         <p class="empty-title" t="ordNoPrjHeading">还没有站点工程</p>
                         <div class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.page.index")' t="ordNoProjLink">页面管理</a></div>
                     </div>
                     {{else}}
-                    <div x-empty>
+                    <div class="empty-state" role="status">
                         <p class="empty-title">{{if selectedProject}}{{t("ordListEmptyPrj", "这个工程还没有订单")}}{{else}}{{t("ordListNilNoPrj", "还没有站点工程")}}{{end}}</p>
                         <div class="empty-actions">
                             <a x-can class="btn btn-primary" :href='route("admin.order.new", "project", selectedProject)'>＋ {{t("ordActionCreate", "代客建单")}}</a>

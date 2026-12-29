@@ -39,7 +39,7 @@
             <div data-write-result hidden></div>
             {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
             <div x-if="len(.Rows) > 0" x-bulk-bar>
-                <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="roleConfirmDel|确认删除？" danger></button>
+                <button type="submit" class="btn btn-sm btn-danger" t="uiBulkDelete" t:data-confirm="roleConfirmDel|确认删除？" data-confirm-danger>批量删除</button>
             </div>
         </form>
         <table x-table check-form="roles-bulk-form" class="data-table" :selectable="canDelete" :actions="hasActions" t:actionsLabel="roleColActions|操作">
@@ -54,7 +54,7 @@
                 {{range _, r := .Rows}}
                 <tr data-filter-text="{{r.RoleCode}} {{r.RoleName}} {{r.Remark}}">
                 <td x-row-check form="roles-bulk-form" :value='r.ID'></td>
-                <td class="text-mute" t:data-label="roleColCode|编码">{{r.RoleCode}}{{if r.IsSystem == 1}} <span x-badge tone="mute" t="roleBadgeSystem">系统</span>{{end}}</td>
+                <td class="text-mute" t:data-label="roleColCode|编码">{{r.RoleCode}}{{if r.IsSystem == 1}} <span class="badge badge-mute" t="roleBadgeSystem">系统</span>{{end}}</td>
                 <td t:data-label="roleColName|名称">
                     {{if canUpdate}}
                     <button x-drawer-trigger class="row-title-link"
@@ -64,7 +64,7 @@
                     {{r.RoleName}}
                     {{end}}
                 </td>
-                <td t:data-label="roleColStatus|状态"><span x-if="r.Status == 1" x-badge tone="success" t="roleStatusOn">启用</span><span x-if="r.Status != 1" x-badge tone="mute" t="roleStatusOff">禁用</span></td>
+                <td t:data-label="roleColStatus|状态"><span x-if="r.Status == 1" class="badge badge-success" t="roleStatusOn">启用</span><span x-if="r.Status != 1" class="badge badge-mute" t="roleStatusOff">禁用</span></td>
                 <td t:data-label="roleColSort|排序">{{r.SortOrder}}</td>
                 <td class="col-fill" t:data-label="roleColRemark|备注">{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td x-row-actions>
@@ -84,7 +84,7 @@
                 {* 空态整行：colspan = 5 个业务列（编码 / 名称 / 状态 / 排序 / 备注）
                    + 操作列（有操作权限时）+ 勾选框列（有删除权限时）。 *}
                 <tr><td x-empty-cell>
-                    <div x-empty>
+                    <div class="empty-state" role="status">
                         <p class="empty-title" t="roleEmptyTitle">还没有角色</p>
                         <div x-if="canCreate" class="empty-actions">
                             <button x-drawer-trigger class="btn btn-primary"

@@ -28,7 +28,7 @@
             {{csrfField()}}
             <input type="hidden" name="action" :value='.Entry ? "update" : "create"'>
             <p x-if=".Entry" class="form-hint">{{ t("lngHintSeedMeta", "分类 / 备注 / 作用域 / 状态码随出厂词库同步；这里只改译文。") }}
-                <span x-if="e.Customized" x-badge tone="warn" t="lngEditedTag">已改</span>
+                <span x-if="e.Customized" class="badge badge-warn" t="lngEditedTag">已改</span>
             </p>
             <div class="form-grid">
                 <input x-field label="key" id="i18n-key" type="text" class="form-input" name="key" :value='e.Key ?? ""' :readonly=".Entry" required placeholder="siteGalleryPrev">

@@ -25,16 +25,16 @@
         {{if not pub.Available}}
             <div x-alert tone="warning">{{t("tplDepsMiss", "详情页模板能力未装配（缺少内容模板或自动发布契约）")}}</div>
         {{else if pub.SiteID == ""}}
-            <div x-empty>{{t("siteSelectReq", "请选择站点")}}</div>
+            <div class="empty-state" role="status">{{t("siteSelectReq", "请选择站点")}}</div>
         {{else}}
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="pdPublishStatus|发布状态">
                 {{if pub.Online}}
-                    <span x-badge tone="success" t="pPubActive">已上线</span>
+                    <span class="badge badge-success" t="pPubActive">已上线</span>
                 {{else if pub.Bound.Exists}}
-                    <span x-badge tone="warning" t="pPubStatusDraft">有实例未上线</span>
+                    <span class="badge badge-warning" t="pPubStatusDraft">有实例未上线</span>
                 {{else}}
-                    <span x-badge tone="mute" t="pPubStatusNone">未建实例</span>
+                    <span class="badge badge-mute" t="pPubStatusNone">未建实例</span>
                 {{end}}
             </div>
             <div x-data-item t:label="pdOnlineURL|线上地址">
@@ -53,8 +53,8 @@
             </div>
             <div x-data-item t:label="pdRenderMode|渲染方式">
                 {{if not pub.Bound.Exists}}—
-                {{else if pub.Bound.RenderMode == "document"}}<span x-badge tone="info" t="pdDocumentMode">独立文档</span>
-                {{else}}<span x-badge tone="mute" t="pdTplModeTpl">跟随模板</span>{{end}}
+                {{else if pub.Bound.RenderMode == "document"}}<span class="badge badge-info" t="pdDocumentMode">独立文档</span>
+                {{else}}<span class="badge badge-mute" t="pdTplModeTpl">跟随模板</span>{{end}}
             </div>
         </dl>
         {{end}}

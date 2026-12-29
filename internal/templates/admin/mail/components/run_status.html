@@ -1,9 +1,9 @@
 {{block runStatus(status, success="completed")}}
     {{if status == "failed"}}
-        <span x-badge tone="warning">{{status}}</span>
+        <span class="badge badge-warning">{{status}}</span>
     {{else if status == success}}
-        <span x-badge tone="success">{{status}}</span>
+        <span class="badge badge-success">{{status}}</span>
     {{else}}
-        <span x-badge tone="mute">{{status}}</span>
+        <span class="badge badge-mute">{{status}}</span>
     {{end}}
 {{end}}

@@ -48,11 +48,6 @@
       "name": "button",
       "attributes": [
         {
-          "name": "x-bulk-btn",
-          "description": "/admin/partials/bulk_bar.html · bulkBtn。type=\"submit\"。可选 label、confirm、cls、danger。空正文需提供 label。别名 class → cls、data-confirm → confirm、data-confirm-danger → danger。保留原生 form、formaction、formmethod、name、value 和 disabled，正文支持 t 取词",
-          "valueSet": "v"
-        },
-        {
           "name": "x-drawer-trigger",
           "description": "/admin/partials/resource.html · drawerTrigger。type=\"button\" 可省略。必填 src。可选 label、title、icon-name、class-name、size。别名 class → class-name。正文自定义时省略 label 和 icon-name，抽屉标题可用 t:title 单独设置",
           "valueSet": "v"
@@ -88,11 +83,6 @@
           "valueSet": "v"
         },
         {
-          "name": "x-empty",
-          "description": "/admin/partials/empty_state_shell.html · emptyStateOpen",
-          "valueSet": "v"
-        },
-        {
           "name": "x-filter-links",
           "description": "/admin/partials/filter_controls.html · filterLinksOpen。必填 aria-label、name、url。可选 role、value。url 提供基础地址，name 指定查询参数，value 指定当前项。直接子级 a 用 value 或 :value 声明选项，可用 t 取词",
           "valueSet": "v"
@@ -125,16 +115,6 @@
         {
           "name": "x-widget",
           "description": "/admin/partials/widget_shell.html · widgetSlot。必填 src。可选 id、trigger、swap、lines、include-sel、class-name、retry-label、authz。别名 class → class-name、include → include-sel",
-          "valueSet": "v"
-        }
-      ]
-    },
-    {
-      "name": "dl",
-      "attributes": [
-        {
-          "name": "x-data-list",
-          "description": "/admin/partials/data_list_shell.html · dataListOpen。可选 density、bordered",
           "valueSet": "v"
         }
       ]
@@ -220,16 +200,6 @@
         {
           "name": "x-segmented",
           "description": "/admin/partials/filter_controls.html · segmentedOpen。可选 label、aria-label、name、value、options。用 :value 统一匹配手写 option 或 :options，支持数字与字符串值，多选传值列表",
-          "valueSet": "v"
-        }
-      ]
-    },
-    {
-      "name": "span",
-      "attributes": [
-        {
-          "name": "x-badge",
-          "description": "/admin/partials/badge_shell.html · badgeOpen。必填 tone。可选 tooltip、hidden。tone 指定外观，正文取词可用 t 配合标签内的兜底文本",
           "valueSet": "v"
         }
       ]

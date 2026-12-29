@@ -5,14 +5,14 @@
 <div data-drawer-fragment class="stack">
     {{if s}}
     <section class="card card-body">
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="crtAdvVisitor|访客"><code>{{s.VisitorKey}}</code></div>
             <div x-data-item t:label="crtAdvEmail|邮箱" :value='textOr(s.Email, "—")'></div>
             <div x-data-item t:label="crtAdvStatus|状态">
                 <template x-switch="s.Status">
-                    <span x-case="abandoned" x-badge tone="warn" t="crtAdvAbandoned">已弃购</span>
-                    <span x-case="completed" x-badge tone="success" t="crtAdvCompleted">已下单</span>
-                    <span x-default x-badge tone="mute" t="crtAdvActive">进行中</span>
+                    <span x-case="abandoned" class="badge badge-warn" t="crtAdvAbandoned">已弃购</span>
+                    <span x-case="completed" class="badge badge-success" t="crtAdvCompleted">已下单</span>
+                    <span x-default class="badge badge-mute" t="crtAdvActive">进行中</span>
                 </template>
             </div>
             <div x-data-item t:label="crtAdvTotal|金额">{{money(s.Total, currencyPrefix(s.Currency))}}</div>
@@ -21,7 +21,7 @@
                 {{if s.CustomerID > 0}}
                 {{if canAccess("/admin/customers/detail", "GET")}}<a :href='queryURL("/admin/customers/detail", "id", s.CustomerID, "project", .ProjectID)'>#{{s.CustomerID}}</a>{{else}}#{{s.CustomerID}}{{end}}
                 {{else}}
-                <span x-badge tone="mute" t="crtRcvGuestTag">弃购未建档</span>
+                <span class="badge badge-mute" t="crtRcvGuestTag">弃购未建档</span>
                 {{end}}
             </div>
             <div x-data-item t:label="crtRcvCpnCode|召回券码">
@@ -68,13 +68,13 @@
             <tr x-for="step in run.Steps">
                 <td><template x-switch="step.Key"><span x-case="reminder" t="crtSeqFirst">首次提醒</span><span x-case="followup" t="crtSeqFollow">再次跟进</span><span x-default t="crtSeqFinal">最后跟进</span></template><details><summary t="crtSeqMeta">运行详情</summary><code>{{step.ID}}</code><p>{{step.TemplateKey}}</p></details></td><td>{{dateTime(step.DueAt)}}</td>
                 <td><template x-switch="step.State">
-                    <template x-case="queued"><span x-if="step.WaitingForPrevious" x-badge tone="mute" t="crtSeqPrior">等待前一步确认</span><span x-if="!step.WaitingForPrevious && step.Scheduled" x-badge tone="info" t="crtSeqScheduled">计划待发</span><span x-if="!step.WaitingForPrevious && !step.Scheduled && step.Dispatched" x-badge tone="info" t="crtSeqQueued">已交队列，等待执行器</span><span x-if="!step.WaitingForPrevious && !step.Scheduled && !step.Dispatched" x-badge tone="info" t="crtSeqPending">待派发</span></template>
-                    <span x-case="sending" x-badge tone="info" t="crtSeqSending">正在发送</span>
-                    <span x-case="accepted" x-badge tone="success" t="crtSeqAccepted">提供方已接收</span>
-                    <span x-case="unknown" x-badge tone="warn" t="crtSeqUnknown">结果未知，待核对</span>
-                    <span x-case="suppressed" x-badge tone="mute" t="crtSeqMuted">已退订或被抑制</span>
-                    <span x-case="cancelled" x-badge tone="mute" t="crtSeqStopped">旧运行已终止</span>
-                    <span x-default x-badge tone="danger" t="crtRcvStFailed">失败</span>
+                    <template x-case="queued"><span x-if="step.WaitingForPrevious" class="badge badge-mute" t="crtSeqPrior">等待前一步确认</span><span x-if="!step.WaitingForPrevious && step.Scheduled" class="badge badge-info" t="crtSeqScheduled">计划待发</span><span x-if="!step.WaitingForPrevious && !step.Scheduled && step.Dispatched" class="badge badge-info" t="crtSeqQueued">已交队列，等待执行器</span><span x-if="!step.WaitingForPrevious && !step.Scheduled && !step.Dispatched" class="badge badge-info" t="crtSeqPending">待派发</span></template>
+                    <span x-case="sending" class="badge badge-info" t="crtSeqSending">正在发送</span>
+                    <span x-case="accepted" class="badge badge-success" t="crtSeqAccepted">提供方已接收</span>
+                    <span x-case="unknown" class="badge badge-warn" t="crtSeqUnknown">结果未知，待核对</span>
+                    <span x-case="suppressed" class="badge badge-mute" t="crtSeqMuted">已退订或被抑制</span>
+                    <span x-case="cancelled" class="badge badge-mute" t="crtSeqStopped">旧运行已终止</span>
+                    <span x-default class="badge badge-danger" t="crtRcvStFailed">失败</span>
                 </template><p x-if='step.FailureKind == "queue_unavailable"' class="form-hint" t="crtSeqDispatch">派发失败，任务意图保留等待重试。</p><code>{{step.MessageID}}</code>
                 <details x-if="len(step.Attempts) > 0"><summary t="crtSeqAttempts">最近发送尝试</summary>
                     <div x-for="attempt in step.Attempts"><code>{{attempt.ID}}</code> · {{attempt.State}} · {{dateTime(attempt.CreateTime)}}<p>{{attempt.MessageID}}</p><p x-if='attempt.ReviewNote != ""'>#{{attempt.OperatorID}} · {{attempt.Resolution}} · {{attempt.ReviewNote}}</p></div>
@@ -110,18 +110,18 @@
                 <td t:data-label="crtRcvLogTime|时间">{{dateTime(l.CreateTime)}}</td>
                 <td t:data-label="crtRcvActType|挽回方式">
                     <template x-switch="l.ActionType">
-                        <span x-case="coupon" x-badge tone="info" t="crtRcvTypCpn">发召回券</span>
-                        <span x-case="email" x-badge tone="info" t="crtRcvTypeEmail">挽回邮件</span>
-                        <span x-case="call" x-badge tone="warn" t="crtRcvTypeCall">电话回访</span>
-                        <span x-default x-badge tone="mute" t="crtRcvTypeNote">人工备注</span>
+                        <span x-case="coupon" class="badge badge-info" t="crtRcvTypCpn">发召回券</span>
+                        <span x-case="email" class="badge badge-info" t="crtRcvTypeEmail">挽回邮件</span>
+                        <span x-case="call" class="badge badge-warn" t="crtRcvTypeCall">电话回访</span>
+                        <span x-default class="badge badge-mute" t="crtRcvTypeNote">人工备注</span>
                     </template>
                 </td>
                 <td t:data-label="crtRcvStatus|处理结果">
                     <template x-switch="l.Status">
-                        <span x-case="sent" x-badge tone="success" t="crtRcvStSent">已发送</span>
-                        <span x-case="failed" x-badge tone="danger" t="crtRcvStFailed">失败</span>
-                        <span x-case="converted" x-badge tone="success" t="crtRcvStConv">已挽回成交</span>
-                        <span x-default x-badge tone="mute" t="crtRcvStRec">已跟进</span>
+                        <span x-case="sent" class="badge badge-success" t="crtRcvStSent">已发送</span>
+                        <span x-case="failed" class="badge badge-danger" t="crtRcvStFailed">失败</span>
+                        <span x-case="converted" class="badge badge-success" t="crtRcvStConv">已挽回成交</span>
+                        <span x-default class="badge badge-mute" t="crtRcvStRec">已跟进</span>
                     </template>
                 </td>
                 <td t:data-label="crtRcvLogDetail|详情">

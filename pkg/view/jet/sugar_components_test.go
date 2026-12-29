@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/pkg/view/engine"
 	"go_wp/pkg/view/ui"
 )
 
@@ -46,7 +47,6 @@ func TestAdminSugarRegistryBuiltins(t *testing.T) {
 		{`<form x-write method="post" id="f1"></form>`, "action"},
 		{`<form x-write method="post" id="f1" action=""></form>`, "action"},
 		{`<form x-drawer method="post" id="d1"></form>`, "action"},
-		{`<button x-bulk-btn type="submit"></button>`, "label"},
 		{`<select x-multiselect multiple></select>`, "name"},
 	}
 	for _, tc := range badCalls {
@@ -96,14 +96,14 @@ func TestNativeListShellDirectives(t *testing.T) {
 <section x-list-card title="测试">
 <template x-slot="actions"><button>新增</button></template>
 <template x-slot="toolbar">工具栏</template>
-<div x-empty>暂无数据</div>
+<div class="empty-state" role="status">暂无数据</div>
 <template x-slot="footer"><nav x-pagination :page=".Page" path="/items"></nav></template>
 </section>`
 	got, err := ExpandAdminSugar("native.html", src)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"listFilterOpen(", "listFilterClose(", "listCardOpen(", "listCardClose(", `slotOpen("actions")`, `slotOpen("toolbar")`, `slotOpen("footer")`, "paginationControl(page=(.Page)", "emptyStateOpen()", "emptyStateClose()"} {
+	for _, want := range []string{"listFilterOpen(", "listFilterClose(", "listCardOpen(", "listCardClose(", `slotOpen("actions")`, `slotOpen("toolbar")`, `slotOpen("footer")`, "paginationControl(page=(.Page)", `<div class="empty-state" role="status">暂无数据</div>`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("缺少 %s：%s", want, got)
 		}
@@ -186,12 +186,12 @@ func TestAdminRequiresNativeHosts(t *testing.T) {
 }
 
 func TestBadgeTranslatedBody(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/badge_shell.html"}))
+	set := NewJetSetFromLoader(engine.NewInMemLoader())
 	calls := 0
 	set.AddGlobal("t", func(key, fallback string) string { calls++; return "<" + key + ":" + fallback + ">" })
-	src := `<span x-if="r.Status == 1" x-badge tone="success" t="discOn">启用</span>
-<span x-if="r.Status != 1" x-badge tone="mute" t="discOff">停用</span>
-<span x-badge tone="info"><strong>{{r.Status}}</strong></span>`
+	src := `<span x-if="r.Status == 1" class="badge badge-success" t="discOn">启用</span>
+<span x-if="r.Status != 1" class="badge badge-mute" t="discOff">停用</span>
+<span class="badge badge-info"><strong>{{r.Status}}</strong></span>`
 	tpl, err := set.Parse("badge.html", "{{r := .Row}}"+src)
 	if err != nil {
 		t.Fatal(err)
@@ -205,14 +205,14 @@ func TestBadgeTranslatedBody(t *testing.T) {
 		t.Errorf("取词 %d 次：%s", calls, got)
 	}
 	for _, body := range []string{"", "{{.Name}}", "<strong>启用</strong>"} {
-		if _, err := ExpandAdminSugar("bad.html", `<span x-badge tone="success" t="discOn">`+body+`</span>`); err == nil {
+		if _, err := ExpandAdminSugar("bad.html", `<span class="badge badge-success" t="discOn">`+body+`</span>`); err == nil {
 			t.Errorf("未拒绝非法取词兜底 %q", body)
 		}
 	}
 }
 
-func TestRetiredShowcaseDirectives(t *testing.T) {
-	for _, tag := range []string{"x-card", "x-dropdown", "x-dropdown-item", "x-dropdown-link", "x-dropdown-separator", "x-popover", "x-modal", "x-skeleton", "x-stat-grid"} {
+func TestRetiredDisplayDirectives(t *testing.T) {
+	for _, tag := range []string{"x-card", "x-dropdown", "x-dropdown-item", "x-dropdown-link", "x-dropdown-separator", "x-popover", "x-modal", "x-skeleton", "x-stat-grid", "x-empty", "x-badge", "x-data-list", "x-bulk-btn"} {
 		if _, ok := AdminSugarRegistry().Lookup(tag); ok {
 			t.Errorf("已退役指令 %s 仍在注册表", tag)
 		}

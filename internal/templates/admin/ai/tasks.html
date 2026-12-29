@@ -36,9 +36,9 @@
                 </template>
                 <div class="stack">
                     <div class="action-row">
-                        <span x-badge tone="info">{{t("aiJobRunCnt", "运行")}} <strong>{{.JobCounts.Running}}</strong></span>
-                        <span x-badge tone="success">{{t("aiTaskDone", "已完成")}} <strong>{{.JobCounts.Done}}</strong></span>
-                        <span x-badge tone="danger">{{t("aiJobFailCnt", "失败")}} <strong>{{.JobCounts.Failed}}</strong></span>
+                        <span class="badge badge-info">{{t("aiJobRunCnt", "运行")}} <strong>{{.JobCounts.Running}}</strong></span>
+                        <span class="badge badge-success">{{t("aiTaskDone", "已完成")}} <strong>{{.JobCounts.Done}}</strong></span>
+                        <span class="badge badge-danger">{{t("aiJobFailCnt", "失败")}} <strong>{{.JobCounts.Failed}}</strong></span>
                     </div>
                     <table x-table class="data-table" :actions="canControlJob" t:actionsLabel="aiJobActions|操作" t:ariaLabel="aiJobsTitle|任务工作流">
 <template x-slot="head">
@@ -115,11 +115,11 @@
                         <td t:data-label="aiTaskSeverity|严重度">{{severityBadge(task.Severity)}}</td>
                         <td t:data-label="aiTaskStatus|状态">
                             <template x-switch="task.Status">
-                                <span x-case="pending_approval" x-badge tone="warning" t="aiTaskPending">待审核</span>
-                                <span x-case="approved" x-badge tone="success" t="aiTaskApproved">已通过</span>
-                                <span x-case="rejected" x-badge tone="danger" t="aiTaskRejected">已打回</span>
-                                <span x-case="done" x-badge tone="mute" t="aiTaskDone">已完成</span>
-                                <span x-default x-badge tone="mute" t="aiTaskCancelled">已取消</span>
+                                <span x-case="pending_approval" class="badge badge-warning" t="aiTaskPending">待审核</span>
+                                <span x-case="approved" class="badge badge-success" t="aiTaskApproved">已通过</span>
+                                <span x-case="rejected" class="badge badge-danger" t="aiTaskRejected">已打回</span>
+                                <span x-case="done" class="badge badge-mute" t="aiTaskDone">已完成</span>
+                                <span x-default class="badge badge-mute" t="aiTaskCancelled">已取消</span>
                             </template>
                         </td>
                         <td t:data-label="aiTaskNote|审批说明">{{textOr(task.ApprovalNote, "—")}}</td>
@@ -196,7 +196,7 @@
         </div>
     </template>
     {{else}}
-    <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
+    <div class="empty-state" role="status"><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
     {{end}}
 </div>
 {{end}}

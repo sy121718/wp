@@ -64,7 +64,7 @@
 
     {{if !.HasProjects}}
     <section class="card card-body">
-        <div x-empty><p class="empty-title" t="custOrdNoProj">还没有站点工程</p></div>
+        <div class="empty-state" role="status"><p class="empty-title" t="custOrdNoProj">还没有站点工程</p></div>
     </section>
     {{else if tab == "churn"}}
     <div class="stat-grid">
@@ -97,10 +97,10 @@
                 <td t:data-label="custChnPhone|联系电话">{{textOr(r.Phone, "—")}}</td>
                 <td t:data-label="custChurnDays|流失时长">
                     <template x-switch="r.ChurnTier">
-                        <span x-case="yellow" x-badge tone="warn" t="custChurnYellow">60 天 ~ 3 个月</span>
-                        <span x-case="orange" x-badge tone="warn" t="custChurnOrange">3 ~ 6 个月</span>
-                        <span x-case="red" x-badge tone="danger" t="custChurnRed">6 ~ 9 个月</span>
-                        <span x-default x-badge tone="danger" t="custChurnBlack">9 个月以上</span>
+                        <span x-case="yellow" class="badge badge-warn" t="custChurnYellow">60 天 ~ 3 个月</span>
+                        <span x-case="orange" class="badge badge-warn" t="custChurnOrange">3 ~ 6 个月</span>
+                        <span x-case="red" class="badge badge-danger" t="custChurnRed">6 ~ 9 个月</span>
+                        <span x-default class="badge badge-danger" t="custChurnBlack">9 个月以上</span>
                     </template>
                     <span class="hint">{{r.DaysSinceLast}} {{ t("custChnDayUnit", "天") }}</span>
                 </td>
@@ -148,18 +148,18 @@
                 <td t:data-label="custChnCust|客户">
                     {{if r.HasCustomer}}
                     {{yield churnCustomerLink(project=selectedProject, userID=r.UserID, name=r.CustomerName)}}
-                    <span x-badge tone="info" t="custChurnRegTag">已建档客户</span>
+                    <span class="badge badge-info" t="custChurnRegTag">已建档客户</span>
                     {{else}}
                     <span>{{textOr(r.CustomerName, "—")}}</span>
-                    <span x-badge tone="mute" t="custChnGuest">游客下单</span>
+                    <span class="badge badge-mute" t="custChnGuest">游客下单</span>
                     {{end}}
                 </td>
                 <td t:data-label="crtAdvEmail|邮箱">{{textOr(r.CustomerEmail, "—")}}</td>
                 <td t:data-label="custChnPhone|联系电话">{{textOr(r.CustomerPhone, "—")}}</td>
                 <td t:data-label="custChurnFailSt|订单状态">
                     <template x-switch="r.Status">
-                        <span x-case="failed" x-badge tone="danger" t="custChurnStFail">下单失败</span>
-                        <span x-default x-badge tone="mute" t="custChnStCan">已取消</span>
+                        <span x-case="failed" class="badge badge-danger" t="custChurnStFail">下单失败</span>
+                        <span x-default class="badge badge-mute" t="custChnStCan">已取消</span>
                     </template>
                 </td>
                 <td t:data-label="custChurnReason|取消 / 失败原因">{{textOr(r.CancelReason, "—")}}</td>
@@ -176,7 +176,7 @@
     {{else}}
     {{if !.CartAvailable}}
     <section class="card card-body">
-        <div x-empty><p class="empty-title" t="custChnCartOff">弃购监控服务未接线。</p></div>
+        <div class="empty-state" role="status"><p class="empty-title" t="custChnCartOff">弃购监控服务未接线。</p></div>
     </section>
     {{else}}
     <div class="stat-grid">
@@ -205,18 +205,18 @@
                 <td t:data-label="custChnCust|客户">
                     {{if r.IsRegistered}}
                     {{yield churnCustomerLink(project=selectedProject, userID=r.UserID, name=r.CustomerName)}}
-                    <span x-badge tone="info" t="custChurnRegTag">已建档客户</span>
+                    <span class="badge badge-info" t="custChurnRegTag">已建档客户</span>
                     {{else}}
                     <code>{{r.VisitorKey}}</code>
-                    <span x-badge tone="mute" t="crtRcvGuestTag">弃购未建档</span>
+                    <span class="badge badge-mute" t="crtRcvGuestTag">弃购未建档</span>
                     {{end}}
                 </td>
                 <td t:data-label="crtAdvEmail|邮箱">{{textOr(r.Email, "—")}}</td>
                 <td t:data-label="crtAdvStatus|状态">
                     <template x-switch="r.Status">
-                        <span x-case="abandoned" x-badge tone="warn" t="crtAdvAbandoned">已弃购</span>
-                        <span x-case="completed" x-badge tone="success" t="crtAdvCompleted">已下单</span>
-                        <span x-default x-badge tone="mute" t="crtAdvActive">进行中</span>
+                        <span x-case="abandoned" class="badge badge-warn" t="crtAdvAbandoned">已弃购</span>
+                        <span x-case="completed" class="badge badge-success" t="crtAdvCompleted">已下单</span>
+                        <span x-default class="badge badge-mute" t="crtAdvActive">进行中</span>
                     </template>
                 </td>
                 <td t:data-label="crtAdvItems|商品">{{r.LineCount}} {{ t("crtAdvKinds", "种") }} · {{r.ItemCount}} {{ t("crtAdvPieces", "件") }}</td>

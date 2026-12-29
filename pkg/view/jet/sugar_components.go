@@ -57,8 +57,6 @@ func AdminSugarRegistry() *engine.SugarRegistry {
 				for _, name := range []string{"data-drawer-open", "data-drawer-title", "data-drawer-size", "data-drawer-src"} {
 					defs[i].Forbidden[name] = "抽屉属性由组件统一生成"
 				}
-			case "x-badge":
-				defs[i].AllowBodyT = true
 			case "x-tabs":
 				defs[i].Props = append(defs[i].Props, "active")
 				defs[i].BindScope = bindTabs
@@ -214,21 +212,6 @@ func adminSugarComponents() []engine.SugarComponent {
 			Defaults: map[string]string{
 				"count": `t("uiBulkSelected", "已选 {n} 项")`,
 			},
-		},
-		{
-			Tag: "x-bulk-btn", Element: "button", FixedAttr: "type", FixedValue: "submit",
-			Aliases:            map[string]string{"class": "cls", "data-confirm": "confirm", "data-confirm-danger": "danger"},
-			Import:             "/admin/partials/bulk_bar.html",
-			Kind:               engine.SugarLeaf,
-			DualMode:           true,
-			RequireLabelIfLeaf: true,
-			AllowBodyT:         true,
-			ForwardAttrs:       true,
-			Block:              "bulkBtn",
-			OpenBlock:          "bulkBtnOpen",
-			CloseBlock:         "bulkBtnClose",
-			Props:              []string{"label", "confirm", "cls", "danger"},
-			BoolProps:          []string{"danger"},
 		},
 		{
 			Tag: "x-write", Element: "form", FixedAttr: "method", FixedValue: "post", ImplicitFixed: true, ForwardAttrs: true,

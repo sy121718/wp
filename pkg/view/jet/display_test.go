@@ -5,14 +5,13 @@ import (
 	"testing"
 
 	"go_wp/pkg/view/engine"
-	"go_wp/pkg/view/ui"
 )
 
 func TestSwitchDirectElementAndText(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/badge_shell.html"}))
+	set := NewJetSetFromLoader(engine.NewInMemLoader())
 	set.AddGlobal("t", func(key, fallback string) string { return key + "<" + fallback })
 	const src = `<template x-switch=".State">
-	<span x-case="ok" x-badge tone="success" t="yes">启用</span>
+	<span x-case="ok" class="badge badge-success" t="yes">启用</span>
 	<template x-case="pending" t="waiting">等待</template>
 	<input name="other" x-case="edit" :value=".Name">
 	<div x-default><template x-switch=".Name"><b x-case="a">A</b><template x-default t="other">其它</template></template></div>

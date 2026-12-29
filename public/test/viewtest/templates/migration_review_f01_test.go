@@ -122,7 +122,7 @@ func TestMigrationReviewF01I18nLongTextAndResourceTitles(t *testing.T) {
 				t.Fatalf("menus en-US leaked bare key %q", bareKey)
 			}
 		}
-		if !strings.Contains(out, "x-badge") && !strings.Contains(out, "badge-mute") {
+		if !strings.Contains(out, `class="badge badge-mute"`) {
 			t.Fatalf("menus missing expected badge markup")
 		}
 	})

@@ -32,10 +32,10 @@
             {{csrfField()}}<input type="hidden" name="projectId" :value="selectedProject">
             <div x-if="len(.Reasons) > 0" x-bulk-bar>
                 {{if canUpdate}}
-                <button x-bulk-btn type="submit" form="reasons-bulk-status" class="btn btn-sm" name="status" value="active" t="invWhyEnable">启用</button>
-                <button x-bulk-btn type="submit" form="reasons-bulk-status" class="btn btn-sm" name="status" value="disabled" t="invWhyDisable">停用</button>
+                <button type="submit" form="reasons-bulk-status" class="btn btn-sm" name="status" value="active" t="invWhyEnable">启用</button>
+                <button type="submit" form="reasons-bulk-status" class="btn btn-sm" name="status" value="disabled" t="invWhyDisable">停用</button>
                 {{end}}
-                <button x-if="canDelete" x-bulk-btn type="submit" form="reasons-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDel">批量删除</button>
+                <button x-if="canDelete" type="submit" form="reasons-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDel">批量删除</button>
             </div>
         </form>
         <table x-table check-form="reasons-bulk-form" class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions">

@@ -10,10 +10,10 @@
     <h2 class="card-title mb-md" t="taxLanding">落地页模板与可视化画布</h2>
     <div class="taxonomy-landing-meta">
         <span class="text-mute text-sm">{{ t("taxArchPath", "归档路径") }}：<code>{{textOr(l.ArchivePath, "—")}}</code></span>
-        <span x-if="l.HasCustomLanding" x-badge tone="info" t="artCatModeVis">可视化落地页</span>
-        <span x-if="!l.HasCustomLanding" x-badge tone="mute" t="artCatModeArch">默认归档筛选</span>
-        <span x-if="l.Published" x-badge tone="success" t="artStatePub">已发布</span>
-        <span x-if="!l.Published" x-badge tone="mute" t="artStateUnpub">未发布</span>
+        <span x-if="l.HasCustomLanding" class="badge badge-info" t="artCatModeVis">可视化落地页</span>
+        <span x-if="!l.HasCustomLanding" class="badge badge-mute" t="artCatModeArch">默认归档筛选</span>
+        <span x-if="l.Published" class="badge badge-success" t="artStatePub">已发布</span>
+        <span x-if="!l.Published" class="badge badge-mute" t="artStateUnpub">未发布</span>
     </div>
 
     <form x-if="canRebuildPres" data-write method="post" action="/admin/article-categories/apply-template" data-write-target="result"

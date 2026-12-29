@@ -52,11 +52,11 @@
                         <td t:data-label="aiJobNodeRole|角色">{{textOr(node.Title, node.Role)}}</td>
                         <td t:data-label="aiTaskStatus|状态">
                             <template x-switch="node.State">
-                                <span x-case="pending" x-badge tone="mute" t="aiNodeWait">待领取</span>
-                                <span x-case="running" x-badge tone="info" t="aiJobRunning">运行中</span>
-                                <span x-case="succeeded" x-badge tone="success" t="aiJobSucceeded">已完成</span>
-                                <span x-case="failed" x-badge tone="danger" t="aiJobFailed">失败</span>
-                                <span x-default x-badge tone="mute" t="aiJobCancelled">已取消</span>
+                                <span x-case="pending" class="badge badge-mute" t="aiNodeWait">待领取</span>
+                                <span x-case="running" class="badge badge-info" t="aiJobRunning">运行中</span>
+                                <span x-case="succeeded" class="badge badge-success" t="aiJobSucceeded">已完成</span>
+                                <span x-case="failed" class="badge badge-danger" t="aiJobFailed">失败</span>
+                                <span x-default class="badge badge-mute" t="aiJobCancelled">已取消</span>
                             </template>
                         </td>
                         <td t:data-label="aiNodeTries|尝试">{{node.Attempts}}</td>
@@ -90,10 +90,10 @@
                         <td t:data-label="aiReviewTarget|对象">{{call.Target}}</td>
                         <td t:data-label="aiTaskStatus|状态">
                             <template x-switch="call.Status">
-                                <span x-case="started" x-badge tone="info" t="aiToolStarted">已发起</span>
-                                <span x-case="succeeded" x-badge tone="success" t="aiToolSucceeded">成功</span>
-                                <span x-case="failed" x-badge tone="danger" t="aiToolFailed">失败</span>
-                                <span x-case="unknown" x-badge tone="warning" t="aiToolUnknown">结果未知</span>
+                                <span x-case="started" class="badge badge-info" t="aiToolStarted">已发起</span>
+                                <span x-case="succeeded" class="badge badge-success" t="aiToolSucceeded">成功</span>
+                                <span x-case="failed" class="badge badge-danger" t="aiToolFailed">失败</span>
+                                <span x-case="unknown" class="badge badge-warning" t="aiToolUnknown">结果未知</span>
                                 <template x-default>{{call.Status}}</template>
                             </template>
                         </td>
@@ -148,9 +148,9 @@
                         <td t:data-label="aiReviewTarget|对象">{{approval.Target}}</td>
                         <td t:data-label="aiTaskStatus|状态">
                             <template x-switch="approval.Status">
-                                <span x-case="pending" x-badge tone="warning" t="aiAprPending">待审批</span>
-                                <span x-case="approved" x-badge tone="success" t="aiAprApproved">已通过</span>
-                                <span x-case="rejected" x-badge tone="danger" t="aiAprRejected">已驳回</span>
+                                <span x-case="pending" class="badge badge-warning" t="aiAprPending">待审批</span>
+                                <span x-case="approved" class="badge badge-success" t="aiAprApproved">已通过</span>
+                                <span x-case="rejected" class="badge badge-danger" t="aiAprRejected">已驳回</span>
                                 <template x-default>{{approval.Status}}</template>
                             </template>
                         </td>
@@ -177,9 +177,9 @@
                     <tr>
                         <td t:data-label="aiReviewVerdict|结论">
                             <template x-switch="verdict.Decision">
-                                <span x-case="pass" x-badge tone="success" t="aiVerdictPass">通过</span>
-                                <span x-case="revise" x-badge tone="warning" t="aiVerdictRevise">返工</span>
-                                <span x-default x-badge tone="danger" t="aiVerdictReject">拒绝</span>
+                                <span x-case="pass" class="badge badge-success" t="aiVerdictPass">通过</span>
+                                <span x-case="revise" class="badge badge-warning" t="aiVerdictRevise">返工</span>
+                                <span x-default class="badge badge-danger" t="aiVerdictReject">拒绝</span>
                             </template>
                         </td>
                         <td t:data-label="aiReviewActors|writer / reviewer">{{verdict.Writer}} / {{verdict.Reviewer}}</td>

@@ -9,7 +9,7 @@ import (
 
 func TestNativeControlsKeepFormSemantics(t *testing.T) {
 	loader := NewFSLoader(ui.TemplatesFS(), []string{
-		"admin/partials/date_range.html", "admin/partials/empty_state_shell.html",
+		"admin/partials/date_range.html",
 		"admin/partials/form_shell.html", "admin/partials/csrf_field.html",
 	})
 	set := NewJetSetFromLoader(loader)
@@ -29,7 +29,7 @@ func TestNativeControlsKeepFormSemantics(t *testing.T) {
     </div>
     <noscript><button type="submit">查询</button></noscript>
 </form>
-<div x-empty><p class="empty-title">{{.Text}}</p></div>
+<div class="empty-state" role="status"><p class="empty-title">{{.Text}}</p></div>
 <div x-form-actions form="editor" cancel-href="/items" :allowed=".Allow"></div>
 <div x-form-actions></div>
 <div x-form-actions form="external" :save-label=".Text" :allowed=".Allow"></div>
@@ -72,7 +72,7 @@ func TestNativeControlsRejectInvalidAttributes(t *testing.T) {
 		`<div x-date-range from-name="since"></div>`,
 		`<div x-form-actions alowed></div>`,
 		`<div x-form-actions>重复内容</div>`,
-		`<div x-empty x-date-range></div>`,
+		`<div x-form-actions x-date-range></div>`,
 	} {
 		if _, err := ExpandAdminSugar("controls.html", src); err == nil {
 			t.Errorf("应拒绝 %s", src)

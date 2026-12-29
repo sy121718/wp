@@ -20,7 +20,7 @@ func TestTemplateProblems_ContentSlotYieldMissingEnd(t *testing.T) {
 }
 
 func TestTemplateProblems_PlainYieldNeedsNoEnd(t *testing.T) {
-	src := "{{block body()}}{{yield toolbar()}}{{yield bulkBtn(label=x)}}{{end}}"
+	src := "{{block body()}}{{yield toolbar()}}{{yield badgeSelectionCount(label=x)}}{{end}}"
 	if got := templateProblems(src); len(got) != 0 {
 		t.Fatalf("无内容 yield 不应报结构问题，got %v", got)
 	}

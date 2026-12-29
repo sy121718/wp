@@ -79,9 +79,9 @@
                         <td t:data-label="aiReviewJob|任务">{{if canAccess("/admin/ai/tasks/detail", "GET")}}<a :href='route("admin.seo.aiTasksDetail", "project", sel, "job_id", verdict.JobID)'><code>{{verdict.JobID}}</code></a>{{else}}<code>{{verdict.JobID}}</code>{{end}}</td>
                         <td t:data-label="aiReviewVerdict|结论">
                             <template x-switch="verdict.Decision">
-                                <span x-case="pass" x-badge tone="success" t="aiVerdictPass">通过</span>
-                                <span x-case="revise" x-badge tone="warning" t="aiVerdictRevise">返工</span>
-                                <span x-default x-badge tone="danger" t="aiVerdictReject">拒绝</span>
+                                <span x-case="pass" class="badge badge-success" t="aiVerdictPass">通过</span>
+                                <span x-case="revise" class="badge badge-warning" t="aiVerdictRevise">返工</span>
+                                <span x-default class="badge badge-danger" t="aiVerdictReject">拒绝</span>
                             </template>
                         </td>
                         <td t:data-label="aiReviewActors|writer / reviewer">{{verdict.Writer}} / {{verdict.Reviewer}}</td>
@@ -137,7 +137,7 @@
         </div>
     </div>
     {{else}}
-    <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
+    <div class="empty-state" role="status"><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
     {{end}}
 </div>
 {{end}}

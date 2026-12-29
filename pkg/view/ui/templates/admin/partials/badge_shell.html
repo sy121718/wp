@@ -1,4 +1,1 @@
-{* @component x-badge badgeOpen badgeClose +attrs +on:span *}
-{{block badgeOpen(tone, tooltip="", hidden=false)}}<span class="badge badge-{{tone}}"{{if tooltip}} title="{{tooltip}}"{{end}} :hidden="hidden"{{yield content}}>{{end}}
-{{block badgeClose()}}</span>{{end}}
 {{block badgeSelectionCount(label)}}<span class="badge badge-mute" data-selected-count data-selected-template="{{label}}" aria-live="polite"></span>{{end}}

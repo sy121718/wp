@@ -29,7 +29,7 @@
 {{hasVariantActions := canUpdate || canVariantSave}}
 {{typeKey := p.ProductType}}
 <nav class="page-anchor-nav" t:aria-label="pEditNav|页面导航">
-    <span x-badge tone="mute">
+    <span class="badge badge-mute">
         <template x-switch="typeKey">
             <template x-case="simple" t="pTypeSimple">简单商品</template>
             <template x-case="bundle" t="pTypeBundle">套装</template>
@@ -84,7 +84,7 @@
 {{else}}
 <div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
     <span class="form-hint" t="l10nEditingLang">编辑语种</span>
-    <span x-badge tone="mute">{{curLang}}</span>
+    <span class="badge badge-mute">{{curLang}}</span>
 </div>
 {{end}}
 {{end}}
@@ -270,7 +270,7 @@
                             <input type="checkbox" name="attributeIds" form="product-edit-main" :value="a.ID" :checked="has(p.AttributeIDs, a.ID)">
                             {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}
                         </label>
-                        <span x-if='a.IsVariation' x-badge tone="mute" t="attrIsVar">参与变体</span>
+                        <span x-if='a.IsVariation' class="badge badge-mute" t="attrIsVar">参与变体</span>
                         <a x-can class="text-sm text-mute" :href='queryURL("/admin/product-attributes/edit", "project", selectedProject, "id", a.ID)' t="pAttrManageVals">选项值</a>
                     </summary>
                     {{if len(a.Values) > 0}}
@@ -315,7 +315,7 @@
                 <td>—</td>
                 <td>—</td>
                 <td>—</td>
-                <td><span x-badge tone="mute" t="pVarPendingSave">保存后生效</span></td>
+                <td><span class="badge badge-mute" t="pVarPendingSave">保存后生效</span></td>
                 <td class="col-actions">
                     <button type="button" class="btn btn-sm btn-danger" data-variant-remove t="pVarRemove">移除</button>
                 </td>
@@ -471,7 +471,7 @@
                 <button type="button" class="variant-gen-option variant-gen-option--primary" data-gen-mode="sync">
                     <span class="variant-gen-option-title">
                         <span t="pComboModeSync">同步当前勾选（推荐）</span>
-                        <span x-badge tone="info" t="pComboModeRec">推荐</span>
+                        <span class="badge badge-info" t="pComboModeRec">推荐</span>
                     </span>
                     <span class="variant-gen-option-sub" t="pCmbSyncSub">保留已匹配的变体及价格、SKU、图片，移除不在勾选范围的旧行，并补全缺失组合。</span>
                 </button>
@@ -518,7 +518,7 @@
         <td data-label="SKU"><input type="text" class="form-input" data-variant-sku :value="v.SKUCode" t:aria-label="pVarSkuLabel|SKU 编码（可编辑）" :disabled="!canVariantSave"></td>
         <td t:data-label="pPrice|折扣价">
             <input type="number" class="form-input variant-num-input" data-variant-price step="0.01" min="0" :value="v.Price" t:aria-label="pPrice|折扣价" :disabled="!canVariantSave">
-            {{if v.BelowCost}} <span x-badge tone="danger" t="pBelowCost">低于成本</span>{{end}}
+            {{if v.BelowCost}} <span class="badge badge-danger" t="pBelowCost">低于成本</span>{{end}}
         </td>
         <td t:data-label="pComparePrice|售价">
             <input type="number" class="form-input variant-num-input" data-variant-compare step="0.01" min="0" :value='v.ComparePrice ?? ""' placeholder="—" t:aria-label="pComparePrice|售价" :disabled="!canVariantSave">
@@ -540,7 +540,7 @@
                 {{if v.Enabled}}{{ t("pVarOn", "启用") }}{{else}}{{ t("pVarOff", "停用") }}{{end}}
             </button>
             {{else}}
-            {{if v.Enabled}}<span x-badge tone="success" t="pVarOn">启用</span>{{else}}<span x-badge tone="mute" t="pVarOff">停用</span>{{end}}
+            {{if v.Enabled}}<span class="badge badge-success" t="pVarOn">启用</span>{{else}}<span class="badge badge-mute" t="pVarOff">停用</span>{{end}}
             {{end}}
         </td>
         <td x-row-actions>

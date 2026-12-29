@@ -116,13 +116,13 @@
                     <option value="" t="pBulkCatClear">清空分类</option>
                     <option x-for="c in catOptions" :value="c.ID">{{c.Title}}</option>
                 </select>
-                <button x-bulk-btn type="submit" form="articles-bulk-cat" class="btn btn-sm" t="pBulkCat">批量改分类</button>
+                <button type="submit" form="articles-bulk-cat" class="btn btn-sm" t="pBulkCat">批量改分类</button>
                 {{end}}
-                <button x-if="canBulkPublish" x-bulk-btn type="submit" class="btn btn-sm" form="articles-bulk-publish"
-                        t:confirm="artBulkPubAsk|发布选中的文章？已发布的会重新构建上线。" t="artBulkPub">批量发布</button>
-                <button x-if="canBulkUnpublish" x-bulk-btn type="submit" class="btn btn-sm" form="articles-bulk-unpublish"
-                        t:confirm="artBulkDraftAsk|将选中的文章转为草稿并下线其已发布页面？" t="artBulkDraft">批量转草稿</button>
-                <button x-if="canDelete" x-bulk-btn type="submit" form="articles-bulk-delete" t:label="uiBulkDelete|批量删除" t:confirm="artsBulkDelAsk|删除选中的文章？引用它们的页面会在下次构建时失去内容。" danger></button>
+                <button x-if="canBulkPublish" type="submit" class="btn btn-sm" form="articles-bulk-publish"
+                        t:data-confirm="artBulkPubAsk|发布选中的文章？已发布的会重新构建上线。" t="artBulkPub">批量发布</button>
+                <button x-if="canBulkUnpublish" type="submit" class="btn btn-sm" form="articles-bulk-unpublish"
+                        t:data-confirm="artBulkDraftAsk|将选中的文章转为草稿并下线其已发布页面？" t="artBulkDraft">批量转草稿</button>
+                <button x-if="canDelete" type="submit" form="articles-bulk-delete" class="btn btn-sm btn-danger" t="uiBulkDelete" t:data-confirm="artsBulkDelAsk|删除选中的文章？引用它们的页面会在下次构建时失去内容。" data-confirm-danger>批量删除</button>
             </div>
         </form>
         <table x-table check-form="articles-bulk-ids" class="data-table" :selectable='canBulk' :actions='hasActions' t:actionsLabel="artsColActions|操作" t:ariaLabel="artsTableAria|文章列表">
@@ -137,7 +137,7 @@
             </template>
                 {{if .Empty}}
                 <tr><td x-empty-cell>
-                    <div x-empty>
+                    <div class="empty-state" role="status">
                         {{if keyword != ""}}
                         <p class="empty-title" t="artsFilterEmpty">没有匹配的文章。换一个关键词，或清空关键词看全部。</p>
                         <div class="empty-actions"><a class="btn" :href="clearFilterURL" t="uiActionReset">重置</a></div>
@@ -162,8 +162,8 @@
                     <td>{{textOr(r.CategoryName, "—")}}</td>
                     <td>{{textOr(r.Excerpt, "—")}}</td>
                     <td>
-                        <span x-if="r.Published" x-badge tone="success" t="artStatePub">已发布</span>
-                        <span x-if="!r.Published" x-badge tone="mute" t="artStateUnpub">未发布</span>
+                        <span x-if="r.Published" class="badge badge-success" t="artStatePub">已发布</span>
+                        <span x-if="!r.Published" class="badge badge-mute" t="artStateUnpub">未发布</span>
                     </td>
                     <td>v{{r.Revision}}</td>
                     <td class="text-mute text-sm">{{r.UpdatedAt}}</td>

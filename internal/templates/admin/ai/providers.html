@@ -25,7 +25,7 @@
             {{end}}
         </div>
         <section class="card list-card" data-ai-provider-empty :hidden="len(.ProviderCards) > 0">
-            <div x-empty><p class="empty-title" t="aiEmpty">还没有配置任何 AI 供应商。</p></div>
+            <div class="empty-state" role="status"><p class="empty-title" t="aiEmpty">还没有配置任何 AI 供应商。</p></div>
         </section>
     </div>
 </div>

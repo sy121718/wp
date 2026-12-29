@@ -20,9 +20,9 @@
 {{if .HasSync}}
 <p class="form-hint">
     <template x-switch=".Status">
-        <span x-case="complete" x-badge tone="success" t="trfDone">已完成</span>
-        <span x-case="partial" x-badge tone="warn" t="trfPartial">部分完成</span>
-        <span x-default x-badge tone="danger" t="trfFailed">失败</span>
+        <span x-case="complete" class="badge badge-success" t="trfDone">已完成</span>
+        <span x-case="partial" class="badge badge-warn" t="trfPartial">部分完成</span>
+        <span x-default class="badge badge-danger" t="trfFailed">失败</span>
     </template>
     · {{.ObservedAt}}
     · {{.URLCount}}
@@ -42,5 +42,5 @@
         </table>
 <p x-if=".URLCount > .Shown" class="form-hint">{{.Shown}} / {{.URLCount}}</p>
 {{else}}
-<div x-empty><p class="empty-title" t="trfSitemapNone">尚未同步 Sitemap</p></div>
+<div class="empty-state" role="status"><p class="empty-title" t="trfSitemapNone">尚未同步 Sitemap</p></div>
 {{end}}

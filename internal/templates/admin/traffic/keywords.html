@@ -97,12 +97,12 @@
             </div>
             {{end}}
             <div class="stack" data-research-result data-write-result aria-live="polite">
-                <div x-empty><p class="empty-title" t="kwNoResult">还没有拉取结果</p></div>
+                <div class="empty-state" role="status"><p class="empty-title" t="kwNoResult">还没有拉取结果</p></div>
             </div>
         </form>
     </template>
     {{else}}
-    <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
+    <div class="empty-state" role="status"><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
     {{end}}
 </div>
 {{end}}

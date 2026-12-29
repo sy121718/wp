@@ -2,7 +2,7 @@
 <section class="stack" data-giftcard-card>
     <h3 t="giftAccount">我的礼品卡</h3>
     <p class="hint" t="giftAbout">登录后结账可选本站同币种且余额足够的礼品卡。每单用一张卡全额支付，退款原卡退回。</p>
-    <div x-empty x-if="len(.Cards)==0"><p class="empty-title" t="giftNone">暂无礼品卡。</p></div>
+    <div class="empty-state" role="status" x-if="len(.Cards)==0"><p class="empty-title" t="giftNone">暂无礼品卡。</p></div>
     <div class="card card-body" x-for="c in .Cards">
         <strong>{{c.Name}} · {{c.Suffix}}</strong>
         <p>{{t("giftBalance","账面余额")}} {{c.Currency}} {{money(c.Balance,"")}}</p>

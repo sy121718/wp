@@ -20,7 +20,7 @@
         <a x-can class="btn btn-ghost" :href='queryURL("/admin/membership","project",.ProjectID)' t="mbrTtl">会员等级与权益</a>
     </div>
     {{if .SiteID == ""}}
-    <div x-empty><p t="bnfNoFeature">当前没有可用站点。请检查工程和站点是否都已启用此功能。</p></div>
+    <div class="empty-state" role="status"><p t="bnfNoFeature">当前没有可用站点。请检查工程和站点是否都已启用此功能。</p></div>
     {{else}}
     <section x-list-card>
         <template x-slot="actions">
@@ -48,8 +48,8 @@
                 <td>{{r.DelayDays}}</td>
                 <td>{{if r.ValidDays==0}}<span t="mbrDocForever">跟随阅读资格</span>{{else}}{{r.ValidDays}}{{end}}</td>
                 <td>
-                    {{if r.Enabled}}<span x-badge tone="success" t="mbrDocOn">已开放</span>
-                    {{else}}<span x-badge tone="mute" t="mbrDocOff">已停用</span>{{end}}
+                    {{if r.Enabled}}<span class="badge badge-success" t="mbrDocOn">已开放</span>
+                    {{else}}<span class="badge badge-mute" t="mbrDocOff">已停用</span>{{end}}
                 </td>
                 <td x-row-actions>
                     <a class="btn btn-sm" :href='queryURL("/admin/membership/content","projectId",.ProjectID,"siteId",.SiteID,"edit",r.ID,"page",.Pagination.Page)'>
@@ -57,7 +57,7 @@
                     </a>
                 </td>
             </tr>
-            <tr x-if="len(.Contents)==0"><td x-empty-cell><div x-empty><p t="mbrDocNone">本站还没有会员内容。</p></div></td></tr>
+            <tr x-if="len(.Contents)==0"><td x-empty-cell><div class="empty-state" role="status"><p t="mbrDocNone">本站还没有会员内容。</p></div></td></tr>
         </table>
         <nav x-pagination :page=".Pagination" :path='queryURL("/admin/membership/content","projectId",.ProjectID,"siteId",.SiteID)' page-param="page" limit-param=""></nav>
     </section>

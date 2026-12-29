@@ -73,7 +73,7 @@
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
                 <div x-if="len(.Sources) > 0" x-bulk-bar>
-                    <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="srcBulkDelAsk|删除选中的货源？此操作不可撤销。任一货源删除失败时，整批都不会删除。" danger></button>
+                    <button type="submit" class="btn btn-sm btn-danger" t="uiBulkDelete" t:data-confirm="srcBulkDelAsk|删除选中的货源？此操作不可撤销。任一货源删除失败时，整批都不会删除。" data-confirm-danger>批量删除</button>
                 </div>
         </form>
         <table x-table check-form="sources-bulk-form" class="data-table data-table-wide is-fixed is-stacked" :selectable="canBulk" :actions="hasActions" t:actionsLabel="uiColActions|操作">
@@ -92,7 +92,7 @@
                 <td t:data-label="srcColName|名称"><strong>{{s.Name}}</strong></td>
                 <td t:data-label="srcColCode|编码"><code>{{s.Code}}</code></td>
                 <td t:data-label="srcStatsColType|类型">
-                    <span x-badge tone="mute">
+                    <span class="badge badge-mute">
                         <template x-switch="s.Type">
                             <template x-case="internal" t="srcTypeInternal">内部（集团内 / 自家工厂）</template>
                             <template x-case="external" t="srcStatsExt">外部供应商</template>
@@ -101,12 +101,12 @@
                     </span>
                 </td>
                 <td t:data-label="srcStatsRelated|关联方">
-                    {{if s.RelatedParty}}<span x-badge tone="info" t="srcHasRelation">关联方</span>
-                    {{else}}<span x-badge tone="mute" t="srcNoRelation">非关联方</span>{{end}}
+                    {{if s.RelatedParty}}<span class="badge badge-info" t="srcHasRelation">关联方</span>
+                    {{else}}<span class="badge badge-mute" t="srcNoRelation">非关联方</span>{{end}}
                 </td>
                 <td t:data-label="srcColStatus|状态">
-                    {{if s.Status == "disabled"}}<span x-badge tone="warning" t="srcStatusOff">已停用</span>
-                    {{else}}<span x-badge tone="success" t="srcStatusActive">启用中</span>{{end}}
+                    {{if s.Status == "disabled"}}<span class="badge badge-warning" t="srcStatusOff">已停用</span>
+                    {{else}}<span class="badge badge-success" t="srcStatusActive">启用中</span>{{end}}
                 </td>
                 <td t:data-label="srcSettlePrice|结算价">{{if s.HasSettlePrice}}{{s.SettlePrice}}{{else}}—{{end}}</td>
                 <td x-row-actions>
@@ -120,7 +120,7 @@
             </tr>
             {{else}}
             <tr><td x-empty-cell>
-                <div x-empty>
+                <div class="empty-state" role="status">
                     {{if filterType != "" || filterRelated != "" || filterStatus != "" || filterKeyword != ""}}
                     <p class="empty-title" t="srcEmptyHeading">没有符合条件的货源</p>
                     <div class="empty-actions">

@@ -31,7 +31,7 @@
         {{csrfField()}}
         {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
         <div x-if="len(.Accounts) > 0" x-bulk-bar>
-          <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="mlAccBulkDelAsk|删除选中的发信账号？此操作不可撤销。" t="uiBulkDelete">批量删除</button>
+          <button type="submit" class="btn btn-sm btn-danger" t:data-confirm="mlAccBulkDelAsk|删除选中的发信账号？此操作不可撤销。" t="uiBulkDelete">批量删除</button>
         </div>
     </form>
     <table x-table check-form="mail-bulk-form" class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="mlAccColActions|操作" t:ariaLabel="mlAccHeading|发信账号">
@@ -50,14 +50,14 @@
         <td x-row-check form="mail-bulk-form" :value='a.ID'></td>
         <td t:data-label="mlAccColName|名称">
           {{if canSaveAccount}}<a class="row-title-link" :href='route("admin.mail.accountsEdit", "id", a.ID)'>{{a.Name}}</a>{{else}}{{a.Name}}{{end}}
-          {{if a.IsDefault}} <span x-badge tone="mute" t="mlAccDefBadge">默认</span>{{end}}
+          {{if a.IsDefault}} <span class="badge badge-mute" t="mlAccDefBadge">默认</span>{{end}}
         </td>
         <td t:data-label="mlAccColPurpose|用途">{{a.Purpose}}</td>
         <td t:data-label="mlAccColFrom|发件人">{{a.FromEmail}}</td>
         <td class="text-mute text-sm" t:data-label="mlAccColHost|服务器">{{a.Host}}:{{a.Port}} ({{a.Encryption}})</td>
-        <td t:data-label="mlAccColPwd|密码">{{if a.HasPassword}}{{t("mlAccPwdSet", "已配置")}}{{else}}<span x-badge tone="warning" t="mlAccPwdUnset">未配置</span>{{end}}</td>
+        <td t:data-label="mlAccColPwd|密码">{{if a.HasPassword}}{{t("mlAccPwdSet", "已配置")}}{{else}}<span class="badge badge-warning" t="mlAccPwdUnset">未配置</span>{{end}}</td>
         <td t:data-label="mlAccLastCheck|上次检测">
-          {{if a.LastCheckError != ""}}<span x-badge tone="warning">{{a.LastCheckError}}</span>
+          {{if a.LastCheckError != ""}}<span class="badge badge-warning">{{a.LastCheckError}}</span>
           {{else if a.LastCheckAt != ""}}<span class="text-mute text-sm">{{a.LastCheckAt}}</span>{{else}}<span class="text-mute">—</span>{{end}}
         </td>
         <td x-row-actions>
@@ -70,7 +70,7 @@
       </tr>
       {{else}}
       <tr><td x-empty-cell>
-    <div x-empty>
+    <div class="empty-state" role="status">
       <p class="empty-title" t="mlAccEmptyTitle">还没有发信账号</p>
       <div x-if="canSaveAccount" class="empty-actions">
         <a class="btn btn-primary" :href='route("admin.mail.accountsNew")'>＋ {{ t("mlAccFormNew", "新建发信账号") }}</a>

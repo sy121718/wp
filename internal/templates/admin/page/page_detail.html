@@ -20,7 +20,7 @@
 
     <section class="card card-body">
         <h2 class="card-title" t="pRowDetail">详情</h2>
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="pgListColPath|路径"><span class="text-mono">{{.DraftPath}}</span></div>
             <div x-data-item t:label="pgListColKind|类型">
                 <template x-switch=".Kind">
@@ -38,10 +38,10 @@
             <div x-data-item t:label="pgListUpdatedAt|更新时间" :value='dateTime(.UpdatedAt)'></div>
             <div x-data-item t:label="pgListColStatus|状态">
                 {{if .Active}}
-                <span x-badge tone="success" t="pgListStatusPub">已发布</span>
-                <span x-if=".Stale" x-badge tone="warn" t="pgListStale">有更新未发布</span>
-                {{else if .Staged}}<span x-badge tone="info" t="pgListStaged">已暂存待发布</span>
-                {{else}}<span x-badge tone="mute" t="pgListDraft">草稿</span>{{end}}
+                <span class="badge badge-success" t="pgListStatusPub">已发布</span>
+                <span x-if=".Stale" class="badge badge-warn" t="pgListStale">有更新未发布</span>
+                {{else if .Staged}}<span class="badge badge-info" t="pgListStaged">已暂存待发布</span>
+                {{else}}<span class="badge badge-mute" t="pgListDraft">草稿</span>{{end}}
             </div>
             <div x-data-item t:label="pgListActLive|线上">{{if .ActivePath != ""}}<a class="text-mono" :href=".ActivePath" target="_blank" rel="noopener">{{.ActivePath}}</a>{{else}}{{t("pgImpactUnpub", "未上线")}}{{end}}</div>
         </dl>
@@ -61,7 +61,7 @@
                     <td class="text-mono" t:data-label="pgLangsColLang|语言">{{r.Lang}}</td>
                     <td t:data-label="pgLangsStatus|状态">
                         {{langTone := "mute"}}{{if r.Excluded}}{{langTone = "warn"}}{{else if r.Published}}{{langTone = "ok"}}{{end}}
-                        <span x-badge :tone="langTone">{{t(r.StatusKey, r.StatusFallback)}}</span>
+                        <span class="badge badge-{{langTone}}">{{t(r.StatusKey, r.StatusFallback)}}</span>
                     </td>
                     <td class="text-sm" t:data-label="pgLangsColNote|说明">{{if r.NoteKey != "" || r.NoteFallback != ""}}{{t(r.NoteKey, r.NoteFallback)}}{{else}}—{{end}}</td>
                 </tr>

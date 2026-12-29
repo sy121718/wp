@@ -8,13 +8,13 @@
 {{end}}
 {{block newPageEmpty()}}
     {{if len(.Projects) == 0}}
-    <div x-empty>
+    <div class="empty-state" role="status">
         <p class="empty-title" t="pgListNoProject">先创建一个站点工程，再新建页面。</p>
         <div class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.page.projectNew")' t="pgProjNewSubmit">创建工程</a></div>
     </div>
     {{else}}
     {{yield newPageProject()}}
-    <div x-empty>
+    <div class="empty-state" role="status">
         <p class="empty-title" t="pgListNoSite">请先创建并启用站点，再新建页面。</p>
         <div class="empty-actions"><a x-can class="btn btn-primary" :href='queryURL("/admin/sites", "projectId", .SelectedProject)' t="pgListGoSites">前往站点管理</a></div>
     </div>

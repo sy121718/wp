@@ -34,7 +34,7 @@ func TestTableScopeDiagnostics(t *testing.T) {
 }
 
 func TestTableLazySpanAndGuard(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/table_shell.html", "admin/partials/empty_state_shell.html"}))
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/table_shell.html"}))
 	tpl, err := set.Parse("table.html", `<table x-table :actions=".Actions" :actions-label="label()">
  <template x-slot="head"><th :colspan=".Width">{{head()}}<!-- <th> --><template><th>隐藏</th></template><table><tr><td>内层</td></tr></table></th></template>
  <tr><td x-row-check :value="unexpected()"></td><td>名称</td><td x-row-actions>操作</td></tr>
@@ -68,7 +68,7 @@ func TestTableLazySpanAndGuard(t *testing.T) {
 }
 
 func TestRowCheckFieldNamesAndDisabled(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/table_shell.html", "admin/partials/empty_state_shell.html"}))
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/table_shell.html"}))
 	set.AddGlobal("t", func(_, fallback string) string { return fallback })
 	tpl, err := set.Parse("rows.html", `<table x-table selectable>
         <template x-slot="head"><th>名称</th></template>

@@ -23,8 +23,6 @@ func renderShellWithAccess(t *testing.T, partialPath, caller string, access func
 	loader := jet.NewInMemLoader()
 	loader.Set("shell.html", layeredTemplateSource(t, partialPath))
 	loader.Set("caller.html", caller)
-	const emptyShell = "admin/partials/empty_state_shell.html"
-	loader.Set(emptyShell, layeredTemplateSource(t, emptyShell))
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	InjectGlobalsForTest(set)
@@ -563,13 +561,11 @@ func TestStatShellRendersGridDeltaLinkAndSlots(t *testing.T) {
 
 func TestDataListShellRendersSemanticDLAndRichItem(t *testing.T) {
 	caller := `{{import "shell.html"}}` +
-		`{{yield dataListOpen(density="compact", bordered=true)}}` +
+		`<dl class="kv kv--compact kv--bordered">` +
 		`{{yield dataListItem(label="订单号", value="ORD-1001")}}` +
-		`{{yield dataListItemOpen(label="状态", wide=true)}}<span x-badge tone="success">已付款</span>{{yield dataListItemClose()}}` +
-		`{{yield dataListClose()}}`
-	html := renderShellFiles(t, "admin/partials/data_list_shell.html", caller, map[string]any{}, map[string]string{
-		"admin/partials/badge_shell.html": layeredTemplateSource(t, "admin/partials/badge_shell.html"),
-	})
+		`{{yield dataListItemOpen(label="状态", wide=true)}}<span class="badge badge-success">已付款</span>{{yield dataListItemClose()}}` +
+		`</dl>`
+	html := renderShell(t, "admin/partials/data_list_shell.html", caller)
 	assertContainsAll(t, "data_list_shell", html, []string{
 		`<dl class="kv kv--compact kv--bordered">`,
 		`<div class="kv-item">`,
@@ -765,7 +761,7 @@ func TestNativeComponentHostsRender(t *testing.T) {
 <form method="post">
  <input x-csrf type="hidden">
  <table><tbody>
-  <tr><td x-row-check value="row-1" selectable></td><td><span x-badge tone="info">{{.Title}}</span></td></tr>
+  <tr><td x-row-check value="row-1" selectable></td><td><span class="badge badge-info">{{.Title}}</span></td></tr>
   <tr><td x-row-check value="row-2" form="outside"></td><td>{{yield tableThumb(src=.Image, alt="占位")}}</td></tr>
  </tbody></table>
  {{yield badgeSelectionCount(label="已选 {n} 项")}}

@@ -5,7 +5,7 @@
 {{canSave := canAccess("/admin/project/features/save","POST")}}
 <div class="stack">
 {{if .ProjectID==""}}
-    <div x-empty><p t="featNone">请先创建工程，再设置可选功能。</p></div>
+    <div class="empty-state" role="status"><p t="featNone">请先创建工程，再设置可选功能。</p></div>
 {{else}}
     <div class="action-row">
         <form method="get" class="filter-fields">
@@ -74,7 +74,7 @@
                     {{end}}
                 </td>
                 <td>
-                    {{if r.Effective}}<span x-badge tone="success" t="featActive">已启用</span>
+                    {{if r.Effective}}<span class="badge badge-success" t="featActive">已启用</span>
                     {{else}}<span class="hint" t="featOff">未启用</span>{{end}}
                 </td>
             </tr>

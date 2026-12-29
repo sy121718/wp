@@ -19,7 +19,7 @@
     <div x-if=".HasErr" x-alert tone="warning" live="assertive">{{ t(.ErrKey, .ErrFallback) }}</div>
 
     <section x-if="not .HasDetail" class="card card-body">
-        <div x-empty><p class="empty-title" t="custDtlNoTitle">客户信息读不出来</p></div>
+        <div class="empty-state" role="status"><p class="empty-title" t="custDtlNoTitle">客户信息读不出来</p></div>
     </section>
 
     <noscript><p t="custWriteNoJs">修改客户状态和解除锁定需要 JavaScript。</p></noscript>
@@ -29,7 +29,7 @@
     {{lastLogin := textOr(dateTime(.LastLoginTime), "—")}}
     <section class="card card-body">
         <h2>{{yield customerName(row=.)}} {{yield customerStatusBadge(status=.Status, labelKey=.StatusLabelKey, labelFallback=.StatusLabelFallback)}}</h2>
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="custDtlUsername|登录名" :value='textOr(.Username,"—")' ></div>
             <div x-data-item t:label="custDtlEmail|邮箱">{{textOr(.Email, "—")}} {{yield customerVerifyBadge(verified=.EmailVerified, labelKey=.EmailVerifiedKey, labelFallback=.EmailVerifiedFallback)}}</div>
             <div x-data-item t:label="custDtlRegAt|注册时间" :value="registeredAt"></div>
@@ -38,7 +38,7 @@
             <div x-data-item t:label="custDtlLoginIP|最近登录 IP" :value='textOr(joinNonEmpty(" · ", .LastLoginIP, .LastLoginLocation), "—")' ></div>
             <div x-data-item t:label="custDtlBadLogin|登录失败次数" :value=".LoginFailureCount"></div>
             <div x-data-item t:label="custDtlLockSt|锁定状态">
-                {{if .Locked}}<span x-badge tone="warn" t="custLockLocked">已锁定</span>{{t("custUnlockTime", " 至 {time}（到时间会自动解除）", map("time", dateTime(.LockedUntil)))}}{{else}}<span x-badge tone="mute" t="custLockCleared">未锁定</span>{{end}}
+                {{if .Locked}}<span class="badge badge-warn" t="custLockLocked">已锁定</span>{{t("custUnlockTime", " 至 {time}（到时间会自动解除）", map("time", dateTime(.LockedUntil)))}}{{else}}<span class="badge badge-mute" t="custLockCleared">未锁定</span>{{end}}
             </div>
         </dl>
         <p x-if=".LockHintKey" class="hint">{{ t(.LockHintKey, .LockHintFallback) }}</p>
@@ -55,23 +55,23 @@
             {{yield projectFilter(id="customer-detail-project", projects=.Projects, selected=.SelectedProject, srOnly=true, auto=true)}}
         </form>
         {{else}}
-        <p><span x-badge tone="mute">{{range _, p := .Projects}}{{p.Name}}{{end}}</span></p>
+        <p><span class="badge badge-mute">{{range _, p := .Projects}}{{p.Name}}{{end}}</span></p>
         {{end}}
         {{end}}
         {{if .SummaryFailed}}
         <p class="hint" t="custOrdSumFail">订单摘要暂时读不出来 —— 客户资料本身不受影响，可以稍后重新打开本页。</p>
         {{else if not .HasProjects}}
-        <div x-empty>
+        <div class="empty-state" role="status">
             <p class="empty-title" t="custOrdNoProj">还没有站点工程</p>
             <div class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.page.index")' t="custOrdProjLink">页面管理</a></div>
         </div>
         {{else if .HasSummary}}
         <div class="action-row">
-            <span x-badge tone="mute">{{t("custOrdersNum", "订单数 {count}", map("count", .OrderCount))}}</span>
-            <span x-badge tone="success">{{t("custPaidOrders", "计入消费 {count} 单", map("count", .PaidOrderCount))}}</span>
-            <span x-badge tone="info">{{t("custSpent", "累计消费 {amount}", map("amount", money(.TotalAmount, currencyPrefix(.BaseCurrency))))}}</span>
+            <span class="badge badge-mute">{{t("custOrdersNum", "订单数 {count}", map("count", .OrderCount))}}</span>
+            <span class="badge badge-success">{{t("custPaidOrders", "计入消费 {count} 单", map("count", .PaidOrderCount))}}</span>
+            <span class="badge badge-info">{{t("custSpent", "累计消费 {amount}", map("amount", money(.TotalAmount, currencyPrefix(.BaseCurrency))))}}</span>
         </div>
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="custOrdLastAt|最近一单" wide>
                 {* 判据用契约里的显式布尔 HasOrders（0 单 + 0 元与「查不到」在数字上无法区分），
                    不用时间串是否为空 —— 那是展示值。直达链接由模板按 orderId 拼
@@ -106,8 +106,8 @@
                 </td>
                 <td t:data-label="custChurnFailSt|订单状态">
                     <template x-switch="r.Status">
-                        <span x-case="failed" x-badge tone="danger" t="custChurnStFail">下单失败</span>
-                        <span x-default x-badge tone="mute" t="custChnStCan">已取消</span>
+                        <span x-case="failed" class="badge badge-danger" t="custChurnStFail">下单失败</span>
+                        <span x-default class="badge badge-mute" t="custChnStCan">已取消</span>
                     </template>
                 </td>
                 <td t:data-label="custChurnReason|取消 / 失败原因">{{textOr(r.CancelReason, "—")}}</td>
@@ -117,7 +117,7 @@
             {{end}}
         </table>
         {{else}}
-        <div x-empty><p class="empty-title" t="custDtlFailEmp">当前工程下暂无失败或取消订单。</p></div>
+        <div class="empty-state" role="status"><p class="empty-title" t="custDtlFailEmp">当前工程下暂无失败或取消订单。</p></div>
         {{end}}
     </section>
 
@@ -139,9 +139,9 @@
                 <td t:data-label="crtAdvVisitor|访客"><code>{{r.VisitorKey}}</code></td>
                 <td t:data-label="crtAdvStatus|状态">
                     <template x-switch="r.Status">
-                        <span x-case="abandoned" x-badge tone="warn" t="crtAdvAbandoned">已弃购</span>
-                        <span x-case="completed" x-badge tone="success" t="crtAdvCompleted">已下单</span>
-                        <span x-default x-badge tone="mute" t="crtAdvActive">进行中</span>
+                        <span x-case="abandoned" class="badge badge-warn" t="crtAdvAbandoned">已弃购</span>
+                        <span x-case="completed" class="badge badge-success" t="crtAdvCompleted">已下单</span>
+                        <span x-default class="badge badge-mute" t="crtAdvActive">进行中</span>
                     </template>
                 </td>
                 <td t:data-label="crtAdvItems|商品">{{r.LineCount}} {{ t("crtAdvKinds", "种") }} · {{r.ItemCount}} {{ t("crtAdvPieces", "件") }}</td>
@@ -159,7 +159,7 @@
             {{end}}
         </table>
         {{else}}
-        <div x-empty><p class="empty-title" t="custDtlAbdEmp">当前工程下暂无关联弃购记录。</p></div>
+        <div class="empty-state" role="status"><p class="empty-title" t="custDtlAbdEmp">当前工程下暂无关联弃购记录。</p></div>
         {{end}}
     </section>
 
@@ -170,10 +170,10 @@
         {{if .MembershipNoticeFallback && .MembershipNoticeFallback != .MembershipNoticeKey}}{{noticeFallback = .MembershipNoticeFallback}}{{end}}
         <p class="hint">{{t(.MembershipNoticeKey, noticeFallback)}}{{if .MembershipNoticeDetail}}{{if lang == "zh-CN"}}：{{else}}: {{end}}{{.MembershipNoticeDetail}}{{end}}</p>
         {{else if .HasMembership}}
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="custMbrTier|当前等级">
-                <span x-badge tone="info">{{.MembershipTierName}}</span>
-                <span x-if=".MembershipIsDefault" x-badge tone="mute" t="custMbrDefTier">默认等级</span>
+                <span class="badge badge-info">{{.MembershipTierName}}</span>
+                <span x-if=".MembershipIsDefault" class="badge badge-mute" t="custMbrDefTier">默认等级</span>
             </div>
             <div x-data-item t:label="custMbrSource|定级方式">
                 {{if .MembershipSource == "manual"}}<span t="custMbrManual">手工指定</span>{{else}}<span t="custMbrAuto">自动定级</span>{{end}}
@@ -181,9 +181,9 @@
             <div x-data-item t:label="custMbrSince|生效时间">{{if .MembershipAssignedAt}}{{siteDateTime(.MembershipAssignedAt)}}{{else}}—{{end}}</div>
             <div x-data-item t:label="custMbrUntil|有效至">{{if .MembershipExpiresAt}}{{siteDateTime(.MembershipExpiresAt)}}{{else}}<span t="custMbrForever">长期有效</span>{{end}}</div>
             <div x-data-item t:label="custMbrBenefits|权益">
-                <span x-if=".MembershipFreeShipping" x-badge tone="success" t="custMbrFreeShip">免运费</span>
-                <span x-if=".MembershipDiscountPercent" x-badge tone="info">{{t("custDiscountPct", "折扣 {percent}%", map("percent", .MembershipDiscountPercent))}}</span>
-                <span x-if="!.MembershipFreeShipping && !.MembershipDiscountPercent" x-badge tone="mute" t="custMbrNoPerks">该等级没有配置权益</span>
+                <span x-if=".MembershipFreeShipping" class="badge badge-success" t="custMbrFreeShip">免运费</span>
+                <span x-if=".MembershipDiscountPercent" class="badge badge-info">{{t("custDiscountPct", "折扣 {percent}%", map("percent", .MembershipDiscountPercent))}}</span>
+                <span x-if="!.MembershipFreeShipping && !.MembershipDiscountPercent" class="badge badge-mute" t="custMbrNoPerks">该等级没有配置权益</span>
             </div>
         </dl>
         <div class="action-row">

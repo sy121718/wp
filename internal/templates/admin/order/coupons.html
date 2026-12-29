@@ -51,13 +51,13 @@
                     <option value="1" t="cpnFormEnabled">启用</option>
                     <option value="0" t="cpnFormDisabled">停用</option>
                 </select>
-                <button x-bulk-btn type="submit" class="btn btn-sm btn-primary"
+                <button type="submit" class="btn btn-sm btn-primary"
                         form="cp-bulk-toggle-form"
-                        t:confirm="cpnBulkFlipAsk|把选中的优惠码改成上面选的状态？" t="cpnBulkToggle">批量启停</button>
+                        t:data-confirm="cpnBulkFlipAsk|把选中的优惠码改成上面选的状态？" t="cpnBulkToggle">批量启停</button>
                 {{end}}
-                <button x-if="canDelete" x-bulk-btn type="submit" class="btn btn-sm btn-danger"
+                <button x-if="canDelete" type="submit" class="btn btn-sm btn-danger"
                         form="cp-bulk-delete-form"
-                        t:confirm="cpnBulkDelAsk|确认删除选中的优惠码？任一优惠码已有核销记录时整批都不会删除。已核销的优惠码可改为停用。" t="cpnBulkDelete">批量删除</button>
+                        t:data-confirm="cpnBulkDelAsk|确认删除选中的优惠码？任一优惠码已有核销记录时整批都不会删除。已核销的优惠码可改为停用。" t="cpnBulkDelete">批量删除</button>
             </div>
             <div id="cp-bulk-result" role="status"></div>
             <noscript><p class="form-hint" t="cpnWriteNoJs">本页的新建、修改、删除与批量动作需要 JavaScript。请开启 JavaScript 后重试。</p></noscript>
@@ -99,7 +99,7 @@
             </tr>
             {{else}}
             <tr><td x-empty-cell>
-        <div x-empty>
+        <div class="empty-state" role="status">
             <p class="empty-title">
                 {{if !selectedProject}}{{t("cpnListNilNoPrj", "还没有站点工程")}}
                 {{else if .FilterKeyword}}{{t("cpnNoMatch", "没有匹配「{query}」的优惠码", map("query", .FilterKeyword))}}

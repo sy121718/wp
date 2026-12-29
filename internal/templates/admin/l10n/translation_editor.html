@@ -26,7 +26,7 @@
     <header class="page-head l10n-page-head">
         <div class="page-head-nav l10n-head-identity">
             <a x-can x-if='backEditURL != ""' class="btn btn-sm btn-ghost" :href="backEditURL">← {{ t("l10nBackEdit", "返回编辑") }}</a>
-            <span x-badge tone="mute">
+            <span class="badge badge-mute">
                 <template x-switch="etype">
                     <template x-case="article" t="l10nEntArticle">文章</template>
                     <template x-case="article_category" t="l10nEntArtCat">文章分类</template>

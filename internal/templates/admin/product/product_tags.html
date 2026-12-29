@@ -51,7 +51,7 @@
                     <p class="form-hint" data-write-status role="status" hidden></p>
 
                     <div x-if="len(.Result.Items) > 0" x-bulk-bar>
-                        <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="tagBulkConfirm|删除选中的标签？商品上的这些标签会被一并解绑。" t="uiBulkDel">批量删除</button>
+                        <button type="submit" class="btn btn-sm btn-danger" t:data-confirm="tagBulkConfirm|删除选中的标签？商品上的这些标签会被一并解绑。" t="uiBulkDel">批量删除</button>
                     </div>
                 </form>
                 <table x-table check-form="product-tags-bulk-form" class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="tagActions|操作" t:ariaLabel="tagListTitle|标签列表">
@@ -70,7 +70,7 @@
                                 <td t:data-label="tagNameCol|标签">{{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-tags", "project", selectedProject, "edit", tag.ID) }}"><strong>{{tag.Name}}</strong></a>{{else}}<strong>{{tag.Name}}</strong>{{end}}</td>
                                 <td t:data-label="tagSlugCol|URL 段">{{if tag.Slug != ""}}<code>{{tag.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
                                 <td t:data-label="tagKindCol|类型">
-                                    <span x-badge :tone='(tag.Kind == "rule") ? "info" : "mute"'>
+                                    <span :class='classList("badge", (tag.Kind == "rule") ? "badge-info" : "badge-mute")'>
                                         <template x-switch="tag.Kind">
                                             <template x-case="rule" t="tagRuleKind">自动</template>
                                             <template x-case="manual" t="tagManualKind">手工</template>
@@ -94,7 +94,7 @@
                             </tr>
                             {{else}}
                             <tr><td x-empty-cell>
-                                <div x-empty>
+                                <div class="empty-state" role="status">
                                     {{if .Query.Keyword != ""}}
                                     <p class="empty-title" t="tagNoMatches">没有匹配的标签</p>
                                     <div class="empty-actions">

@@ -1,8 +1,8 @@
 {{block productStatus(status)}}
     <template x-switch="status">
-        <span x-case="draft" x-badge tone="warning" t="pStatusDraft">草稿</span>
-        <span x-case="published" x-badge tone="success" t="pStatusLive">已上架</span>
-        <span x-case="archived" x-badge tone="danger" t="pStatusArchived">已下架</span>
-        <span x-default x-badge tone="mute">{{status}}</span>
+        <span x-case="draft" class="badge badge-warning" t="pStatusDraft">草稿</span>
+        <span x-case="published" class="badge badge-success" t="pStatusLive">已上架</span>
+        <span x-case="archived" class="badge badge-danger" t="pStatusArchived">已下架</span>
+        <span x-default class="badge badge-mute">{{status}}</span>
     </template>
 {{end}}

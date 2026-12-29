@@ -14,7 +14,7 @@
         <button x-drawer-trigger size="wide"
                 :src='queryURL("/admin/inventory/purchases/payment-form", "project", selectedProject, "sourceId", sourceID, "orderId", orderID)' t="poRecordPay">登记付款</button>
     </div>
-    <div x-if="len(.Bills) == 0 && len(.Payments) == 0" x-empty><p class="empty-title" t="poFinanceEmpty">这张采购单还没有账单或付款记录。</p></div>
+    <div x-if="len(.Bills) == 0 && len(.Payments) == 0" class="empty-state" role="status"><p class="empty-title" t="poFinanceEmpty">这张采购单还没有账单或付款记录。</p></div>
     <table x-if="len(.Bills) > 0" x-table class="data-table">
         <template x-slot="head">
             <th t="billNo">账单号</th>

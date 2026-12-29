@@ -4,10 +4,10 @@
      {{aiJobBadge(.State)}}
 *}
 <template x-switch=".">
-    <span x-case="ready" x-badge tone="info" t="aiJobReady">待开始</span>
-    <span x-case="running" x-badge tone="info" t="aiJobRunning">运行中</span>
-    <span x-case="paused" x-badge tone="warning" t="aiJobPaused">已暂停</span>
-    <span x-case="succeeded" x-badge tone="success" t="aiJobSucceeded">已完成</span>
-    <span x-case="failed" x-badge tone="danger" t="aiJobFailed">失败</span>
-    <span x-default x-badge tone="mute" t="aiJobCancelled">已取消</span>
+    <span x-case="ready" class="badge badge-info" t="aiJobReady">待开始</span>
+    <span x-case="running" class="badge badge-info" t="aiJobRunning">运行中</span>
+    <span x-case="paused" class="badge badge-warning" t="aiJobPaused">已暂停</span>
+    <span x-case="succeeded" class="badge badge-success" t="aiJobSucceeded">已完成</span>
+    <span x-case="failed" class="badge badge-danger" t="aiJobFailed">失败</span>
+    <span x-default class="badge badge-mute" t="aiJobCancelled">已取消</span>
 </template>

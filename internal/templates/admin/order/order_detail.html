@@ -52,7 +52,7 @@
     {{head := .Order.Head}}
     {{cur := currencyPrefix(head.Currency)}}
     <section class="card card-body">
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="ordDtlCustomer|客户" :value='joinNonEmpty(" · ", head.CustomerName, head.CustomerEmail, head.CustomerPhone)'></div>
             <div x-data-item t:label="ordDtlAmount|金额">
                 <strong>{{money(head.Total, cur)}}</strong>{{t("ordDtlTotal", " 合计 ")}}
@@ -151,7 +151,7 @@
     <section x-if="a" class="card card-body">
         <h2 class="card-title" t="ordAttrTitle">访客轨迹</h2>
         <p class="page-sub" t="ordAttrSub">下单前在同一浏览器会话中经过的页面与来源。</p>
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="ordAttrRef|来源页" :value='textOr(a.Referrer, "—")'></div>
             <div x-data-item t:label="ordAttrLand|落地页" :value='textOr(a.Landing, "—")'></div>
             <div x-data-item t:label="ordAttrSrc|UTM 来源">
@@ -253,7 +253,7 @@
     {* ===== 阶段 E：金额拆解 + 利润（完结为冻结值，未完结为预估） ===== *}
     <section class="card card-body">
         <h2 class="card-title" t="owOrderAmounts">订单金额</h2>
-        <dl x-if="b.Amount" x-data-list>
+        <dl x-if="b.Amount" class="kv">
             <div x-data-item t:label="oeAmtSub|商品小计" :value="money(b.Amount.Subtotal, cur)"></div>
             <div x-data-item t:label="oeAmtDisc|优惠" :value="money(b.Amount.DiscountAmount, cur)"></div>
             <div x-data-item t:label="oeAmtShip|客户运费" :value="money(b.Amount.CustomerShippingFee, cur)"></div>
@@ -285,7 +285,7 @@
                 <td x-row-actions>
                     <button x-drawer-trigger x-if='i == 0 && p.CanReverse' class="btn btn-sm btn-danger" size="wide"
                             :src='queryURL("/admin/orders/cost-adjust-form", "project", selProj, "orderId", head.ID, "mode", "reverse", "sourceRef", p.SourceRef)' t="odOutRevBtn">发货冲销</button>
-                    <span x-if='i == 0 && p.Status == "cancelled"' x-badge tone="mute" t="odPkgCancelled">已作废/冲销</span>
+                    <span x-if='i == 0 && p.Status == "cancelled"' class="badge badge-mute" t="odPkgCancelled">已作废/冲销</span>
                 </td>
             </tr>
             {{end}}

@@ -46,7 +46,7 @@
             {{csrfField()}}
             {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
             <div x-if="len(.Rows) > 0" x-bulk-bar>
-                <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="menuConfirmDel|确认删除？" danger></button>
+                <button type="submit" class="btn btn-sm btn-danger" t="uiBulkDelete" t:data-confirm="menuConfirmDel|确认删除？" data-confirm-danger>批量删除</button>
             </div>
         </form>
         <table x-table check-form="menus-bulk-form" data-tree-table class="data-table" key="menus" :selectable="canDelete" :actions="hasActions" t:actionsLabel="menuColActions|操作">
@@ -95,16 +95,16 @@
                         {{m.Title}}
                         {{end}}
                         {{if .SearchMode}}
-                            {{if m.Matched}} <span x-badge tone="info" t="menuFindMatched">匹配</span>
+                            {{if m.Matched}} <span class="badge badge-info" t="menuFindMatched">匹配</span>
                             {{else}} <span class="text-mute" t="menuFindParent">上级路径</span>{{end}}
                         {{end}}
                     </div>
                 </td>
                 <td t:data-label="menuColType|类型">
-                    {{if m.Type == 1}}<span x-badge tone="mute" t="menuTypeDir">目录</span>
-                    {{else if m.Type == 2}}<span x-badge tone="info" t="menuTypeMenu">内部路由</span>
-                    {{else if m.Type == 5}}<span x-badge tone="mute" t="menuTypeLink">外链</span>
-                    {{else}}<span x-badge tone="mute" t="menuTypeUnknown">未知</span>{{end}}
+                    {{if m.Type == 1}}<span class="badge badge-mute" t="menuTypeDir">目录</span>
+                    {{else if m.Type == 2}}<span class="badge badge-info" t="menuTypeMenu">内部路由</span>
+                    {{else if m.Type == 5}}<span class="badge badge-mute" t="menuTypeLink">外链</span>
+                    {{else}}<span class="badge badge-mute" t="menuTypeUnknown">未知</span>{{end}}
                 </td>
                 <td t:data-label="resNav|导航">{{if (m.IsHidden ?? 0) == 1}}{{t("resHidden", "隐藏")}}{{else}}{{t("resShown", "显示")}}{{end}}</td>
                 <td class="text-mute" t:data-label="menuColPath|路径">
@@ -113,7 +113,7 @@
                     {{else if m.Type == 1}}—
                     {{else}}{{t("resNoJump", "不跳转")}}{{end}}
                 </td>
-                <td t:data-label="menuColStatus|状态"><span x-if="m.Status == 1" x-badge tone="success" t="menuStatusOn">启用</span><span x-if="m.Status != 1" x-badge tone="mute" t="menuStatusOff">禁用</span></td>
+                <td t:data-label="menuColStatus|状态"><span x-if="m.Status == 1" class="badge badge-success" t="menuStatusOn">启用</span><span x-if="m.Status != 1" class="badge badge-mute" t="menuStatusOff">禁用</span></td>
                 <td t:data-label="menuColSort|排序">{{m.SortOrder}}</td>
                 <td x-row-actions>
                     <button x-drawer-trigger class="btn btn-sm btn-ghost"
@@ -128,7 +128,7 @@
                    + 操作列（有编辑/删除权限时）+ 勾选框列（有删除权限时）。备注只在编辑页展示。
                    没有「上级菜单」列：树状列表里父级就是上一行，缩进已经说明了从属关系。 *}
                 <tr><td x-empty-cell>
-                    <div x-empty>
+                    <div class="empty-state" role="status">
                         {{keyword := .FilterKeyword ?? ""}}
                         {{if keyword}}<p class="empty-title" t="menuFilterEmpty">没有匹配的资源。</p>{{else}}<p class="empty-title" t="menuEmpty">还没有资源。</p>{{end}}
                         {* 空态动作：与列表卡主行动同一件事，窄屏下头部按钮会被滚出视口，空态里再给一次。 *}

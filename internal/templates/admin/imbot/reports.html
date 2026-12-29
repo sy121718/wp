@@ -37,7 +37,7 @@
                     <tr>
                         <td t:data-label="imRptName|任务名称">
                             <strong>{{j.Name}}</strong>
-                            <div>{{if j.Status == 1}}<span x-badge tone="success" t="imStatOn">已启用</span>{{else}}<span x-badge tone="mute" t="imStatOff">已停用</span>{{end}}</div>
+                            <div>{{if j.Status == 1}}<span class="badge badge-success" t="imStatOn">已启用</span>{{else}}<span class="badge badge-mute" t="imStatOff">已停用</span>{{end}}</div>
                         </td>
                         <td t:data-label="imRptBot|发送机器人">{{j.BotName}}</td>
                         <td t:data-label="imRptTarget|接收目标">
@@ -46,12 +46,12 @@
                         </td>
                         <td t:data-label="imRptCron|Cron 表达式"><code>{{j.CronExpr}}</code></td>
                         <td t:data-label="imAiSummary|AI 经营简评">
-                            {{if j.AISummary}}<span x-badge tone="info" t="imStatOn">已启用</span>{{else}}<span x-badge tone="mute" t="imStatOff">已停用</span>{{end}}
+                            {{if j.AISummary}}<span class="badge badge-info" t="imStatOn">已启用</span>{{else}}<span class="badge badge-mute" t="imStatOff">已停用</span>{{end}}
                         </td>
                         <td t:data-label="imRptLastRun|最近执行">
                             <template x-switch="j.LastStatus">
-                                <span x-case="ok" x-badge tone="success" t="imLogOk">成功</span>
-                                <span x-case="failed" x-badge tone="danger" t="imLogFail">失败</span>
+                                <span x-case="ok" class="badge badge-success" t="imLogOk">成功</span>
+                                <span x-case="failed" class="badge badge-danger" t="imLogFail">失败</span>
                                 <template x-default>—</template>
                             </template>
                             <div x-if="!j.LastRunTime.IsZero()" class="form-hint">{{dateTime(j.LastRunTime)}}</div>
@@ -115,7 +115,7 @@
                         <td t:data-label="imRptTarget|接收目标"><code>{{l.TargetID}}</code></td>
                         <td t:data-label="imLogColTit|标题">{{l.Title}}</td>
                         <td t:data-label="imLogColStat|投递结果">
-                            {{if l.Status == "ok"}}<span x-badge tone="success" t="imLogOk">成功</span>{{else}}<span x-badge tone="danger" t="imLogFail">失败</span>{{end}}
+                            {{if l.Status == "ok"}}<span class="badge badge-success" t="imLogOk">成功</span>{{else}}<span class="badge badge-danger" t="imLogFail">失败</span>{{end}}
                         </td>
                         <td class="text-mute text-sm" t:data-label="imLogColErr|失败原因">{{textOr(l.ErrorMsg, "—")}}</td>
                     </tr>

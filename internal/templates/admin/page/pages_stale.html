@@ -34,7 +34,7 @@
         <form x-if="canBulk" id="stale-bulk" x-action method="post" action="/admin/pages/stale/rebuild" reload>
             {{yield staleScope(project=selectedProj, keyword=filterKW)}}
             <div x-bulk-bar>
-                <button x-bulk-btn type="submit" t:label="pgStaleBulkBtn|重建选中" t:confirm="pgStaleBulkAsk|重建选中的待重建页面？"></button>
+                <button type="submit" class="btn btn-sm btn-danger" t="pgStaleBulkBtn" t:data-confirm="pgStaleBulkAsk|重建选中的待重建页面？">重建选中</button>
             </div>
         </form>
         <table x-table check-form="stale-bulk" class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="pgListActions|操作" t:ariaLabel="pgImpactHeading|全站待重建">
@@ -50,8 +50,8 @@
                     <td t:data-label="pgListColPath|路径">{{if canViewDetail && (p.ProjectID ?? "") != ""}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}"><code>{{p.Path}}</code></a>{{else}}<code>{{p.Path}}</code>{{end}}</td>
                     <td class="text-mute" t:data-label="dashColProject|所属工程">{{p.ProjectName}}</td>
                     <td t:data-label="pgListColStatus|状态">
-                        <span x-if="p.Published" x-badge tone="warn" t="pgListStale">有更新未发布</span>
-                        <span x-if="!p.Published" x-badge tone="mute" t="pgImpactUnpub">未上线</span>
+                        <span x-if="p.Published" class="badge badge-warn" t="pgListStale">有更新未发布</span>
+                        <span x-if="!p.Published" class="badge badge-mute" t="pgImpactUnpub">未上线</span>
                         <div x-if='p.FailedStageKey != "" || p.FailedStageFallback != ""' class="stat-note" role="status">{{t("pgRebuildFail", "最近一次自动重建失败：{stage}", map("stage", t(p.FailedStageKey, p.FailedStageFallback)))}}{{if p.FailedAt}}（{{siteDateTime(p.FailedAt)}}）{{end}}</div>
                     </td>
                     <td x-row-actions>

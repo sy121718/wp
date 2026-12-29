@@ -14,15 +14,15 @@
     </p>
 
     <div class="action-row" data-import-summary>
-        <span x-badge tone="info">{{ t("impSumTotal", "总行数") }} {{ .TotalCount }}</span>
-        <span x-badge tone="success">{{ t("impSumMatch", "已匹配") }} {{ .MatchedCount }}</span>
+        <span class="badge badge-info">{{ t("impSumTotal", "总行数") }} {{ .TotalCount }}</span>
+        <span class="badge badge-success">{{ t("impSumMatch", "已匹配") }} {{ .MatchedCount }}</span>
         {{if .UnmatchedCount > 0}}
         <button type="button" class="btn btn-sm" data-import-unmatched-next t:title="impJumpHint|点击循环定位下一条未匹配行">
             {{ t("impSumUnmatch", "未匹配") }} <span data-import-unmatched-count>{{ .UnmatchedCount }}</span>
             <span data-import-unmatched-pos></span>
         </button>
         {{else}}
-        <span x-badge tone="mute">{{ t("impSumUnmatch", "未匹配") }} 0</span>
+        <span class="badge badge-mute">{{ t("impSumUnmatch", "未匹配") }} 0</span>
         {{end}}
     </div>
 
@@ -46,11 +46,11 @@
             <td t:data-label="impColMatched|匹配到的仓库 SKU">
                 {{if r.MatchedStockID}}
                 <code>{{ r.MatchedSKU }}</code>
-                <span x-if='r.MatchedBy == "fuzzy"' x-badge tone="warning" t="impFuzzy">模糊匹配</span>
+                <span x-if='r.MatchedBy == "fuzzy"' class="badge badge-warning" t="impFuzzy">模糊匹配</span>
                 <span x-if="r.MatchedName" class="move-meta">{{ r.MatchedName }}</span>
                 <input type="hidden" name="stockId" :value="r.MatchedStockID">
                 {{else}}
-                <span x-badge tone="mute" t="impUnmatched">未匹配</span>
+                <span class="badge badge-mute" t="impUnmatched">未匹配</span>
                 <label class="checkbox">
                     <input type="checkbox" name="createNew" value="1" checked>
                     {{ t("impCreateNew", "显式新建仓库 SKU") }}

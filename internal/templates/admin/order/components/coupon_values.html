@@ -12,7 +12,7 @@
     {{if cp.State}}
         {{enumBadge("couponState", cp.State, t(cp.StateLabel.Key, cp.StateLabel.Fallback))}}
     {{else}}
-        <span x-badge tone="mute">—</span>
+        <span class="badge badge-mute">—</span>
     {{end}}
 {{end}}
 

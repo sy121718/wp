@@ -5,7 +5,7 @@
 {{failLabel := t("seoConnFail", "连接失败")}}
 {{if .Failed}}
 <p class="conn-test-result" role="status">
-    <span x-badge tone="danger">{{failLabel}}</span>
+    <span class="badge badge-danger">{{failLabel}}</span>
     <span class="text-mute">
         {{if r && r.Provider == "dataforseo" && r.Reason}}
         <template x-switch="r.Reason">
@@ -24,7 +24,7 @@
 </p>
 {{else}}
 <p class="conn-test-result" role="status">
-    <span x-badge tone="success" t="seoConnOK">连接正常</span>
+    <span class="badge badge-success" t="seoConnOK">连接正常</span>
     {{if r.Provider == "google"}}
     <span class="text-mute">GSC {{r.GSCCount}} · GA4 {{r.GA4Count}}</span>
     {{else if r.BalanceKnown}}

@@ -4,7 +4,7 @@
      {{severityBadge(.Severity)}}
 *}
 <template x-switch=".">
-    <span x-case="high" x-badge tone="danger" t="trfSevHigh">高</span>
-    <span x-case="medium" x-badge tone="warning" t="trfSevMedium">中</span>
-    <span x-default x-badge tone="mute" t="trfSevLow">低</span>
+    <span x-case="high" class="badge badge-danger" t="trfSevHigh">高</span>
+    <span x-case="medium" class="badge badge-warning" t="trfSevMedium">中</span>
+    <span x-default class="badge badge-mute" t="trfSevLow">低</span>
 </template>

@@ -31,8 +31,8 @@
                 <td t:data-label="recColStock|仓库在库数">{{m.StockQuantity}}</td>
                 <td t:data-label="recColBatch|批次余量合计">{{m.BatchRemaining}}</td>
                 <td t:data-label="recColDiff|差异（在库-批次）">
-                    {{if m.Diff > 0}}<span x-badge tone="warning">+{{m.Diff}}</span>
-                    {{else}}<span x-badge tone="danger">{{m.Diff}}</span>{{end}}
+                    {{if m.Diff > 0}}<span class="badge badge-warning">+{{m.Diff}}</span>
+                    {{else}}<span class="badge badge-danger">{{m.Diff}}</span>{{end}}
                 </td>
                 <td t:data-label="recColCost|仓库均价">{{fixed(m.StockUnitCost, 4)}}</td>
                 <td x-row-actions>

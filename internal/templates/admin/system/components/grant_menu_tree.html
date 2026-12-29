@@ -12,7 +12,7 @@
     </div>
 </div>
 {{if len(.Groups) == 0}}
-<div x-empty>
+<div class="empty-state" role="status">
     <p class="empty-title" t="rolePermEmpty">没有可分配的资源。</p>
     <div x-can="GET /api/menu/tree" class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.system.menus")' t="rolePermNilAct">去资源管理</a></div>
 </div>
@@ -40,7 +40,7 @@
                     {{else if n.Type == 5}}{{t("menuTypeLink", "外链")}}
                     {{else}}{{t("menuTypeUnknown", "未知")}}{{end}}
                 </span>
-                <span x-if="n.Inherited" x-badge tone="mute" t="admMenuInherit">来自角色</span>
+                <span x-if="n.Inherited" class="badge badge-mute" t="admMenuInherit">来自角色</span>
             </label>
         </div>
     </section>
@@ -50,7 +50,7 @@
 
 {{block roleChoices(writable)}}
     {{if len(.Rows) == 0}}
-    <div x-empty>
+    <div class="empty-state" role="status">
         <p class="empty-title" t="admRoleEmpty">还没有可分配的角色，先去「角色管理」建一个。</p>
         <div class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.system.roles")' t="admRoleEmptyAct">去角色管理</a></div>
     </div>
@@ -60,8 +60,8 @@
             <input type="checkbox" class="perm-box" name="role_codes" :value="r.Code" :checked="r.Checked" :disabled="!writable">
             <code class="perm-code">{{r.Code}}</code>
             <span class="perm-picker-name">{{r.Name}}</span>
-            <span x-if="r.Missing" x-badge tone="warn" t="admRoleMissing">未知角色</span>
-            <span x-if="r.Status == 0" x-badge tone="mute" t="roleStatusOff">禁用</span>
+            <span x-if="r.Missing" class="badge badge-warn" t="admRoleMissing">未知角色</span>
+            <span x-if="r.Status == 0" class="badge badge-mute" t="roleStatusOff">禁用</span>
         </label>
     </div>
     {{end}}

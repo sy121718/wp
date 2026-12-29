@@ -23,7 +23,7 @@
                     <template x-case="review" t="opDueReview">到期复查</template>
                 </template>
             </span>
-            <span x-if="n.Recovered" x-badge tone="success" t="opRiskCleared">后续巡检已恢复</span>
+            <span x-if="n.Recovered" class="badge badge-success" t="opRiskCleared">后续巡检已恢复</span>
             <span x-if='n.Comparison != ""'>{{yield opResult(code=n.Comparison)}}</span>
             <small class="aop-time">{{dateTime(n.CreatedAt)}}</small>
         </div>

@@ -48,7 +48,7 @@
     </form>
     {{else}}
     <section class="card card-body">
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="blkColName|名称" :value=".Name"></div>
             <div x-data-item t:label="blkColKind|类型" :value=".Kind"></div>
             <div x-data-item t:label="blkColReuse|复用方式">{{if .ReuseMode == "global"}}{{t("blkReuseGlobal", "全局引用（改一处，引用页一起更新）")}}{{else}}{{t("blkReuseTpl", "一次性复制（插入即独立，互不影响）")}}{{end}}</div>

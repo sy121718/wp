@@ -35,7 +35,7 @@
 
     <section class="card card-body">
         <h2 t="pRowDetail">详情</h2>
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="artsColTitle|标题" :value="form.Title"></div>
             <div x-data-item t:label="artsColSlug|路径"><span class="text-mono">{{form.Slug}}</span></div>
             <div x-data-item t:label="artsColExcerpt|摘要" :value="form.Excerpt" wide></div>
@@ -56,11 +56,11 @@
         {{if .Published}}
         <p x-for="pub in .Publications" class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a data-article-public :href="pub.Path" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>
         <p>
-            <span x-if='.["Stale"]' x-badge tone="warn" t="artStale">内容有更新，产物待重建</span>
-            <span x-if='!.["Stale"]' x-badge tone="success" t="artUpToDate">已是最新</span>
+            <span x-if='.["Stale"]' class="badge badge-warn" t="artStale">内容有更新，产物待重建</span>
+            <span x-if='!.["Stale"]' class="badge badge-success" t="artUpToDate">已是最新</span>
         </p>
         {{if .HasTemplates}}
-        <p class="page-sub">{{if .RenderMode == "document"}}<span x-badge tone="info" t="artDocMode">独立文档</span>{{t("artDocModeHint", "本页已是独立文档：编辑器里的改动只影响这篇文章。")}}{{else}}<span x-badge tone="mute" t="artTplMode">跟随模板</span>{{end}}</p>
+        <p class="page-sub">{{if .RenderMode == "document"}}<span class="badge badge-info" t="artDocMode">独立文档</span>{{t("artDocModeHint", "本页已是独立文档：编辑器里的改动只影响这篇文章。")}}{{else}}<span class="badge badge-mute" t="artTplMode">跟随模板</span>{{end}}</p>
         <form x-action method="post" action="/admin/articles/switch-template" reload>
             <input type="hidden" name="id" :value="form.ID">
             <input type="hidden" name="projectId" :value=".ProjectID">

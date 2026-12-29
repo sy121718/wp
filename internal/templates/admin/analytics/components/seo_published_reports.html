@@ -23,11 +23,11 @@
                     {{end}}
                 </td>
                 <td>
-                    <span x-if="page.Home" x-badge tone="info" t="auditHome">首页</span>
-                    <span x-if="page.Orphan" x-badge tone="warn" t="auditOrphan">孤立页</span>
-                    <span x-if="page.Island" x-badge tone="warn" t="auditIsland">互链孤岛</span>
-                    <span x-if="!page.Home && !page.Orphan && !page.Island && page.InboundKnown" x-badge tone="success" t="auditLinked">已有入链</span>
-                    <span x-if="!page.InboundKnown" x-badge tone="mute" t="auditUnknown">未知</span>
+                    <span x-if="page.Home" class="badge badge-info" t="auditHome">首页</span>
+                    <span x-if="page.Orphan" class="badge badge-warn" t="auditOrphan">孤立页</span>
+                    <span x-if="page.Island" class="badge badge-warn" t="auditIsland">互链孤岛</span>
+                    <span x-if="!page.Home && !page.Orphan && !page.Island && page.InboundKnown" class="badge badge-success" t="auditLinked">已有入链</span>
+                    <span x-if="!page.InboundKnown" class="badge badge-mute" t="auditUnknown">未知</span>
                 </td>
                 <td><details x-if="len(page.Sources) > 0"><summary t="auditSources">来源页面</summary><ul><li x-for="source in page.Sources"><code>{{source}}</code></li></ul></details></td>
             </tr>
@@ -56,7 +56,7 @@
                 <td><details><summary t="auditResources">实际引用资源</summary>
                     <ul><li x-for="asset in page.Assets">
                         <code x-if='asset.State != "inline"'>{{asset.URL}}</code> <span>{{asset.Kind}}</span> <span>{{asset.Loading}}</span>
-                        <span x-if="asset.DynamicCandidate" x-badge tone="info" t="auditDynOnly">仅由动态导入可达的候选</span>
+                        <span x-if="asset.DynamicCandidate" class="badge badge-info" t="auditDynOnly">仅由动态导入可达的候选</span>
                         <span x-if="asset.SizeKnown">{{t("auditByteValue", "{bytes} 字节", map("bytes", asset.Bytes))}}</span>
                         <span x-if='!asset.SizeKnown && asset.State != "inline"' t="auditUnknown">未知</span>
                         <template x-switch="asset.State">

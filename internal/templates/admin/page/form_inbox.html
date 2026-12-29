@@ -65,14 +65,14 @@
         <div x-if="canBulk && len(box.Rows) > 0" x-bulk-bar>
             {{if canUpdate}}
             {{if curStatus == "spam"}}
-            <button x-bulk-btn type="submit" form="inbox-bulk-form" name="status" value="restore" class="btn btn-sm btn-primary" t:confirm="formRestoreAsk|恢复原处理状态？系统不会自动补发通知。" t="formRestore">移回收件箱</button>
+            <button type="submit" form="inbox-bulk-form" name="status" value="restore" class="btn btn-sm btn-primary" t:data-confirm="formRestoreAsk|恢复原处理状态？系统不会自动补发通知。" t="formRestore">移回收件箱</button>
             {{else}}
-            <button x-bulk-btn type="submit" form="inbox-bulk-form" name="status" value="handled" class="btn btn-sm btn-primary" t:confirm="formBulkDoneAsk|把选中的表单收件标记为已处理？" t="formBulkDone">标记已处理</button>
-            <button x-bulk-btn type="submit" form="inbox-bulk-form" name="status" value="read" class="btn btn-sm" t:confirm="formBulkReadAsk|把选中的表单收件标记为已读？" t="formBulkRead">标记已读</button>
-            <button x-if="box.SpamEnabled" x-bulk-btn type="submit" form="inbox-bulk-form" name="status" value="spam" class="btn btn-sm" t:confirm="formSpamAsk|移入垃圾箱并停止待发送的通知？" t="formMarkSpam">移入垃圾箱</button>
+            <button type="submit" form="inbox-bulk-form" name="status" value="handled" class="btn btn-sm btn-primary" t:data-confirm="formBulkDoneAsk|把选中的表单收件标记为已处理？" t="formBulkDone">标记已处理</button>
+            <button type="submit" form="inbox-bulk-form" name="status" value="read" class="btn btn-sm" t:data-confirm="formBulkReadAsk|把选中的表单收件标记为已读？" t="formBulkRead">标记已读</button>
+            <button x-if="box.SpamEnabled" type="submit" form="inbox-bulk-form" name="status" value="spam" class="btn btn-sm" t:data-confirm="formSpamAsk|移入垃圾箱并停止待发送的通知？" t="formMarkSpam">移入垃圾箱</button>
             {{end}}
             {{end}}
-            <button x-if="canDelete" x-bulk-btn type="submit" form="inbox-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDelete">批量删除</button>
+            <button x-if="canDelete" type="submit" form="inbox-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDelete">批量删除</button>
         </div>
         <table x-table check-form="inbox-bulk-form" class="data-table" :selectable='canBulk' :actions='hasActions' t:actionsLabel="formColAct|操作" t:ariaLabel="formInbox|表单收件">
 <template x-slot="head">
@@ -89,30 +89,30 @@
                         <td>{{dateTime(row.CreatedAt)}}</td>
                         <td class="cell-wrap"><dl>{{range name, value := row.Fields}}<dt>{{name}}</dt><dd>{{value}}</dd>{{end}}</dl></td>
                         <td>
-                            <span x-if="row.IsSpam" x-badge tone="danger" t="formSpam">垃圾箱</span>
+                            <span x-if="row.IsSpam" class="badge badge-danger" t="formSpam">垃圾箱</span>
                             <template x-switch="row.Status">
-                                <span x-case="handled" x-badge tone="success" t="formStHandled">已处理</span>
-                                <span x-case="read" x-badge tone="info" t="formStRead">已读</span>
-                                <span x-default x-badge tone="warn" t="formStUnread">未读</span>
+                                <span x-case="handled" class="badge badge-success" t="formStHandled">已处理</span>
+                                <span x-case="read" class="badge badge-info" t="formStRead">已读</span>
+                                <span x-default class="badge badge-warn" t="formStUnread">未读</span>
                             </template>
                         </td>
                         <td x-if="box.NotifyEnabled" class="cell-wrap">
                             {{note := row.Notification}}
                             {{if note}}
                             <template x-switch="note.State">
-                                <span x-case="queued" x-badge tone="info" t="formNoteQueued">待执行器发送</span>
-                                <span x-case="sending" x-badge tone="info" t="formNoteSending">正在发送</span>
-                                <span x-case="accepted" x-badge tone="success" t="formNoteAccept">提供方已接收</span>
+                                <span x-case="queued" class="badge badge-info" t="formNoteQueued">待执行器发送</span>
+                                <span x-case="sending" class="badge badge-info" t="formNoteSending">正在发送</span>
+                                <span x-case="accepted" class="badge badge-success" t="formNoteAccept">提供方已接收</span>
                                 <template x-case="blocked">
                                     {{if note.FailureKind == "spam_review"}}
-                                    <span x-badge tone="warn" t="formSpamHeld">已停止，需人工核对后重试</span>
+                                    <span class="badge badge-warn" t="formSpamHeld">已停止，需人工核对后重试</span>
                                     {{else}}
-                                    <span x-badge tone="warn" t="formNoteBlocked">缺少可用配置</span>
+                                    <span class="badge badge-warn" t="formNoteBlocked">缺少可用配置</span>
                                     {{end}}
                                 </template>
-                                <span x-case="suppressed" x-badge tone="warn" t="formNoteMuted">收件人已被抑制</span>
-                                <span x-case="unknown" x-badge tone="warn" t="formNoteUnknown">结果未知，待核对</span>
-                                <span x-default x-badge tone="danger" t="formNoteFailed">发送失败</span>
+                                <span x-case="suppressed" class="badge badge-warn" t="formNoteMuted">收件人已被抑制</span>
+                                <span x-case="unknown" class="badge badge-warn" t="formNoteUnknown">结果未知，待核对</span>
+                                <span x-default class="badge badge-danger" t="formNoteFailed">发送失败</span>
                             </template>
                             <p x-if='note.FailureKind == "queue_unavailable"' class="form-hint" t="formNoteQueue">派发失败，线索已保存，将自动再次派发。</p>
                             <p x-if="note.NeedsReview" class="form-hint" t="formNoteWarn">请先核对提供方记录；再次发送可能产生重复邮件。</p>
@@ -147,7 +147,7 @@
                         </td>
                     </tr>
                 {{else}}
-                    <tr><td x-empty-cell><div x-empty><p class="empty-title">{{if box.PageID != "" && len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else if curStatus != "" || box.Keyword != ""}}{{t("formNoMatches","没有符合条件的收件")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p></div></td></tr>
+                    <tr><td x-empty-cell><div class="empty-state" role="status"><p class="empty-title">{{if box.PageID != "" && len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else if curStatus != "" || box.Keyword != ""}}{{t("formNoMatches","没有符合条件的收件")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p></div></td></tr>
                 {{end}}
         </table>
         <nav x-pagination :page='box.Pagination' :path='.["req_path"]'></nav>

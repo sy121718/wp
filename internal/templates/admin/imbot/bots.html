@@ -47,15 +47,15 @@
                         <td t:data-label="imBotAppId|App ID / Client ID / Bot ID"><code>{{b.AppID}}</code></td>
                         <td t:data-label="imBotColConn|长连接状态">
                             <template x-switch="b.ConnState">
-                                <span x-case="connected" x-badge tone="success" t="imConnOk">已连接</span>
-                                <span x-case="connecting" x-badge tone="info" t="imConnIng">连接中</span>
-                                <span x-case="error" x-badge tone="danger" t="imConnBad">连接异常</span>
-                                <span x-default x-badge tone="mute" t="imConnOff">未连接</span>
+                                <span x-case="connected" class="badge badge-success" t="imConnOk">已连接</span>
+                                <span x-case="connecting" class="badge badge-info" t="imConnIng">连接中</span>
+                                <span x-case="error" class="badge badge-danger" t="imConnBad">连接异常</span>
+                                <span x-default class="badge badge-mute" t="imConnOff">未连接</span>
                             </template>
                             <div x-if='b.ConnError != ""' class="form-hint">{{b.ConnError}}</div>
                         </td>
                         <td t:data-label="imBotColStat|状态">
-                            {{if b.Status == 1}}<span x-badge tone="success" t="imStatOn">已启用</span>{{else}}<span x-badge tone="mute" t="imStatOff">已停用</span>{{end}}
+                            {{if b.Status == 1}}<span class="badge badge-success" t="imStatOn">已启用</span>{{else}}<span class="badge badge-mute" t="imStatOff">已停用</span>{{end}}
                         </td>
                         <td class="text-mute text-sm" t:data-label="imBotColUpd|更新时间">{{dateTime(b.UpdatedAt)}}</td>
                         <td x-row-actions>

@@ -51,15 +51,15 @@
           <option value="pending" t="mlMktStatusPend">待确认</option>
           <option value="unsubscribed" t="mlMktStUnsub">已退订</option>
         </select>
-        <button x-bulk-btn type="submit" form="contacts-status" class="btn btn-sm" t:confirm="mlMktBulkStAsk|把选中的联系人改为所选状态？改成「退订」会同时写入抑制名单，之后不会再被群发到。" t="mlMktBulkStSend">批量改状态</button>
+        <button type="submit" form="contacts-status" class="btn btn-sm" t:data-confirm="mlMktBulkStAsk|把选中的联系人改为所选状态？改成「退订」会同时写入抑制名单，之后不会再被群发到。" t="mlMktBulkStSend">批量改状态</button>
         {{end}}
-        <button x-if="canDeleteContact" x-bulk-btn type="submit" class="btn btn-sm btn-danger" form="contacts-delete"
-                t:confirm="mlMktBulkDelAsk|删除选中的联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。" t="uiBulkDelete">批量删除</button>
+        <button x-if="canDeleteContact" type="submit" class="btn btn-sm btn-danger" form="contacts-delete"
+                t:data-confirm="mlMktBulkDelAsk|删除选中的联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。" t="uiBulkDelete">批量删除</button>
         {{if canTagContact}}
         <input class="form-input" type="text" form="contacts-tag" name="add" t:aria-label="mlMktBulkTagAdd|加上标签" t:placeholder="mlBulkTagAddPh|加上标签：vip,华南">
         <input class="form-input" type="text" form="contacts-tag" name="remove" t:aria-label="mlMktBulkTagRm|去掉标签" t:placeholder="mlBulkTagDelPh|去掉标签：vip">
-        <button x-bulk-btn type="submit" class="btn btn-sm" form="contacts-tag"
-                t:confirm="mlMktBulkTagAsk|给选中的联系人打标签？填在「去掉」里的标签会从他们身上移除。" t="mlBulkTagApply">批量打标签</button>
+        <button type="submit" class="btn btn-sm" form="contacts-tag"
+                t:data-confirm="mlMktBulkTagAsk|给选中的联系人打标签？填在「去掉」里的标签会从他们身上移除。" t="mlBulkTagApply">批量打标签</button>
         {{end}}
       </div>
     </form>
@@ -80,13 +80,13 @@
         <td t:data-label="mlMktCtColName|姓名">{{if c.Name == ""}}<span class="text-mute">—</span>{{else}}{{c.Name}}{{end}}</td>
         <td t:data-label="mlMktCtColSt|状态">
           <template x-switch="c.Status">
-            <span x-case="subscribed" x-badge tone="success" t="mlMktStatusSub">已订阅</span>
-            <span x-case="pending" x-badge tone="mute" t="mlMktStatusPend">待确认</span>
-            <span x-case="unsubscribed" x-badge tone="mute" t="mlMktStUnsub">已退订</span>
-            <span x-default x-badge tone="warning">{{c.Status}}</span>
+            <span x-case="subscribed" class="badge badge-success" t="mlMktStatusSub">已订阅</span>
+            <span x-case="pending" class="badge badge-mute" t="mlMktStatusPend">待确认</span>
+            <span x-case="unsubscribed" class="badge badge-mute" t="mlMktStUnsub">已退订</span>
+            <span x-default class="badge badge-warning">{{c.Status}}</span>
           </template>
         </td>
-        <td t:data-label="mlMktCtColTags|标签">{{range _, tg := c.Tags}}<span x-badge tone="mute">{{tg}}</span>
+        <td t:data-label="mlMktCtColTags|标签">{{range _, tg := c.Tags}}<span class="badge badge-mute">{{tg}}</span>
 {{else}}
 <span class="text-mute">—</span>
 {{end}}</td>
@@ -99,7 +99,7 @@
       </tr>
       {{else}}
       <tr><td x-empty-cell>
-    <div x-empty>
+    <div class="empty-state" role="status">
       {{if .HasFilter}}
       <p class="empty-title" t="mlCtsNoMatch">没有匹配的联系人</p>
       <div class="empty-actions">

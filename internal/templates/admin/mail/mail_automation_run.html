@@ -26,7 +26,7 @@
      撑满视口的滚动区留给下面的时间线。 *}
   <section class="card card-body">
     <h2 t="mlRunBasicHead">基本信息</h2>
-    <dl x-data-list density="compact" bordered>
+    <dl class="kv kv--compact kv--bordered">
       <div x-data-item t:label="mlRunUIRowCt|联系人">{{d.Email}}{{if d.Name != ""}}（{{d.Name}}）{{end}}</div>
       <div x-data-item t:label="mlRunUIRowAuto|流程" :value='d.AutomationName'></div>
       <div x-data-item t:label="mlRunUIRowSt|状态">
@@ -84,7 +84,7 @@
       </tr>
       {{else}}
       <tr><td x-empty-cell>
-    <div x-empty>
+    <div class="empty-state" role="status">
       <p class="empty-title" t="mlRunTimeEmpty">还没有执行记录</p>
       {* 空态动作：这个空态只有一种成因（任务还没跑到 / 挂起中），用户能做的就是等一下再看，
          所以给「刷新」而不是「返回列表」——返回是页头已有的动作，重复它等于没给下一步。

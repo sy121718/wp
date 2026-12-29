@@ -34,7 +34,7 @@
     {{else if .Running}}
     <p class="form-hint" t="rptRunning">报告运行中</p>
     {{else}}
-    <p x-if=".Error" role="alert"><span x-badge tone="danger" t="rptRunFailed">报告运行失败</span></p>
-    <div x-empty><p class="empty-title" t="rptNoResult">报告没有结果</p></div>
+    <p x-if=".Error" role="alert"><span class="badge badge-danger" t="rptRunFailed">报告运行失败</span></p>
+    <div class="empty-state" role="status"><p class="empty-title" t="rptNoResult">报告没有结果</p></div>
     {{end}}
 </div>

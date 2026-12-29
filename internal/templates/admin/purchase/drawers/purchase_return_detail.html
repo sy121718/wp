@@ -1,7 +1,7 @@
 {* @route GET /admin/purchases/returns/detail *}
 {* admin/purchase/drawers/purchase_return_detail.html — 采购退货只读详情抽屉：单头、汇率快照、凭证与行明细。 *}
 <div data-drawer-fragment data-drawer-readonly class="form-stack">
-    <dl x-data-list>
+    <dl class="kv">
         <div x-data-item t:label="retNo|退货单号"><code>{{.ReturnNo}}</code></div>
         <div x-if=".OrderCode" x-data-item t:label="purColCode|采购单号"><code>{{.OrderCode}}</code></div>
         <div x-if=".SourceName" x-data-item t:label="purColSource|来源" :value=".SourceName"></div>

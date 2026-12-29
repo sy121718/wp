@@ -105,7 +105,7 @@
 
         <section x-if="!.InvalidIDs && !.OpsFailed" x-list-card>
             <template x-slot="actions">
-                <span x-badge tone="mute">{{t("wbRepTotal", "共 {count} 项", map("count", .Ops.Page.Total))}}</span>
+                <span class="badge badge-mute">{{t("wbRepTotal", "共 {count} 项", map("count", .Ops.Page.Total))}}</span>
             </template>
             {{yield listExport(url="/admin/system/audit-logs/export") content}}
                 {{yield exportColumn(name="time", label=t("auditColTime", "时间"))}}
@@ -152,18 +152,18 @@
                             </td>
                             <td t:data-label="auditColAct|动作">
                                 <template x-switch="row.ActionKind">
-                                    <span x-case="login" x-badge tone="info" t="auditActLogin">登录</span>
-                                    <span x-case="logout" x-badge tone="mute" t="auditActLogout">退出</span>
-                                    <span x-case="export" x-badge tone="info" t="auditActExport">导出</span>
-                                    <span x-case="delete" x-badge tone="danger" t="auditActDelete">删除</span>
-                                    <span x-case="save" x-badge tone="mute" t="auditActSave">保存</span>
-                                    <span x-case="create" x-badge tone="info" t="auditActCreate">新增</span>
-                                    <span x-case="update" x-badge tone="mute" t="auditActUpdate">修改</span>
-                                    <span x-case="test" x-badge tone="mute" t="auditActTest">检测</span>
-                                    <span x-case="enable" x-badge tone="success" t="auditActEnable">启用</span>
-                                    <span x-case="disable" x-badge tone="warn" t="auditActDisable">停用</span>
-                                    <span x-case="verify" x-badge tone="info" t="auditActVerify">验证</span>
-                                    <span x-default x-badge tone="mute">{{row.ActionKind}}</span>
+                                    <span x-case="login" class="badge badge-info" t="auditActLogin">登录</span>
+                                    <span x-case="logout" class="badge badge-mute" t="auditActLogout">退出</span>
+                                    <span x-case="export" class="badge badge-info" t="auditActExport">导出</span>
+                                    <span x-case="delete" class="badge badge-danger" t="auditActDelete">删除</span>
+                                    <span x-case="save" class="badge badge-mute" t="auditActSave">保存</span>
+                                    <span x-case="create" class="badge badge-info" t="auditActCreate">新增</span>
+                                    <span x-case="update" class="badge badge-mute" t="auditActUpdate">修改</span>
+                                    <span x-case="test" class="badge badge-mute" t="auditActTest">检测</span>
+                                    <span x-case="enable" class="badge badge-success" t="auditActEnable">启用</span>
+                                    <span x-case="disable" class="badge badge-warn" t="auditActDisable">停用</span>
+                                    <span x-case="verify" class="badge badge-info" t="auditActVerify">验证</span>
+                                    <span x-default class="badge badge-mute">{{row.ActionKind}}</span>
                                 </template>
                                 <span class="audit-method-tag">{{row.Method}}</span>
                             </td>
@@ -172,7 +172,7 @@
                             </td>
                             <td class="audit-path-cell text-sm" t:data-label="auditColPath|请求路径" :title="row.Path"><code>{{row.Path}}</code></td>
                             <td class="tabular-nums" t:data-label="auditColRes|状态 / 耗时">
-                                <span x-badge :tone='row.StatusCode >= 500 ? "danger" : (row.StatusCode >= 400 ? "warn" : "success")'>{{row.StatusCode}}</span>
+                                <span :class='classList("badge", row.StatusCode >= 500 ? "badge-danger" : (row.StatusCode >= 400 ? "badge-warn" : "badge-success"))'>{{row.StatusCode}}</span>
                                 <span class="text-mute text-sm">{{row.LatencyMs}} ms</span>
                             </td>
                             <td t:data-label="auditColDet|详情" class="peek-cell">
@@ -236,7 +236,7 @@
 
         <section x-if="!.InvalidProject && !.SetsFailed" x-list-card>
             <template x-slot="actions">
-                <span x-badge tone="mute">{{t("wbRepTotal", "共 {count} 项", map("count", .Sets.Page.Total))}}</span>
+                <span class="badge badge-mute">{{t("wbRepTotal", "共 {count} 项", map("count", .Sets.Page.Total))}}</span>
             </template>
             <table x-table class="data-table">
                 <template x-slot="head">

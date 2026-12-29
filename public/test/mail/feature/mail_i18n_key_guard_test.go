@@ -294,7 +294,7 @@ func TestMailI18nFallbackGuardIsNotVacuous(t *testing.T) {
 func TestMailI18nFallbackGuardExpandsNativeDirectives(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "sample.html")
 	const source = `<p t="mlCtsNoneYet">还没有联系人</p>
- <button x-bulk-btn type="submit" t:confirm="mlAutoBulkDelQ|错误确认文案">删除</button>
+ <button type="submit" class="btn btn-sm btn-danger" t:data-confirm="mlAutoBulkDelQ|错误确认文案">删除</button>
  <span>{{ t("mlCtsNoneYet", "另一条兜底") }}</span>`
 	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
 		t.Fatal(err)

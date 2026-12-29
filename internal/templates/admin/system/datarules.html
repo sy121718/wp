@@ -38,7 +38,7 @@
             <div data-write-result hidden></div>
             {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
             <div x-if="len(.Rows) > 0" x-bulk-bar>
-                <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="ruleConfirmDel|确认删除？" danger></button>
+                <button type="submit" class="btn btn-sm btn-danger" t="uiBulkDelete" t:data-confirm="ruleConfirmDel|确认删除？" data-confirm-danger>批量删除</button>
             </div>
         </form>
         <table x-table check-form="datarules-bulk-form" class="data-table" :selectable="canDelete" :actions="hasActions" t:actionsLabel="ruleColActions|操作">
@@ -64,7 +64,7 @@
                     {{end}}
                 </td>
                 <td class="text-mute" t:data-label="ruleColDomain|数据域">{{r.Domain}}</td>
-                <td t:data-label="ruleColStatus|状态"><span x-if="r.Status == 1" x-badge tone="success" t="ruleStatusOn">启用</span><span x-if="r.Status != 1" x-badge tone="mute" t="ruleStatusOff">禁用</span></td>
+                <td t:data-label="ruleColStatus|状态"><span x-if="r.Status == 1" class="badge badge-success" t="ruleStatusOn">启用</span><span x-if="r.Status != 1" class="badge badge-mute" t="ruleStatusOff">禁用</span></td>
                 <td t:data-label="ruleColAssigned|已分配">{{r.Assigned}}</td>
                 <td t:data-label="ruleColRemark|备注">{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td class="text-mute" t:data-label="ruleUpdatedAt|更新时间">{{if r.UpdateTime}}{{dateTime(r.UpdateTime)}}{{else}}{{dateTime(r.CreateTime)}}{{end}}</td>
@@ -80,7 +80,7 @@
                 {* 空态整行：colspan = 6 个业务列（规则名称 / 数据域 / 状态 / 已分配 / 备注 / 更新时间）
                    + 操作列（有编辑/删除权限时）+ 勾选框列（有删除权限时）。 *}
                 <tr><td x-empty-cell>
-                    <div x-empty>
+                    <div class="empty-state" role="status">
                         <p class="empty-title" t="ruleEmptyTitle">还没有数据规则</p>
                         <div x-if="canCreate" class="empty-actions">
                             <button x-drawer-trigger class="btn btn-primary"

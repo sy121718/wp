@@ -167,19 +167,24 @@ func TestPaginationPartialBoundaries(t *testing.T) {
 }
 
 func TestNativeBadgeRendersAndEscapes(t *testing.T) {
-	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
-	injectGlobals(set)
-	tpl, err := set.Parse("badge_short_tag_test", `<span x-badge tone="mute">{{.}}</span>`)
+	tpl, err := newAdminTestSet().Parse("admin/native-badge.html", `<span :class='classList("badge", .Ready ? "badge-success" : "badge-mute")' :title=".Title" :hidden=".Hidden">{{.Label}}</span>`)
 	if err != nil {
-		t.Fatalf("解析短标签失败: %v", err)
+		t.Fatal(err)
 	}
-	var buf strings.Builder
-	if err := tpl.Execute(&buf, jet.VarMap{}, `a & b <c>`); err != nil {
-		t.Fatalf("执行短标签失败: %v", err)
-	}
-	want := `<span class="badge badge-mute">a &amp; b &lt;c&gt;</span>`
-	if got := strings.TrimSpace(buf.String()); got != want {
-		t.Fatalf("x-badge 输出不符:\ngot:  %q\nwant: %q", got, want)
+	for _, ready := range []bool{false, true} {
+		var buf strings.Builder
+		if err := tpl.Execute(&buf, jet.VarMap{}, map[string]any{"Ready": ready, "Title": `a" <b>`, "Hidden": !ready, "Label": "a & b <c>"}); err != nil {
+			t.Fatal(err)
+		}
+		got := buf.String()
+		tone := "mute"
+		if ready {
+			tone = "success"
+		}
+		if !strings.Contains(got, `class="badge badge-`+tone+`"`) || !strings.Contains(got, `title="a&#34; &lt;b&gt;"`) ||
+			strings.Contains(got, " hidden") == ready || !strings.Contains(got, ">a &amp; b &lt;c&gt;</span>") {
+			t.Fatalf("就绪=%v，徽标样式、显隐或转义不符：%s", ready, got)
+		}
 	}
 }
 
@@ -444,7 +449,7 @@ func TestNativeListSlotsAndPaginationRender(t *testing.T) {
  <nav x-pagination :page=".Pagination" :path='.Path' page-param="itemPage" limit-param=""></nav>
  <template x-slot="footer"><button id="end"></button></template>
 </section>
-<section x-list-card><div x-empty><p id="empty">{{.Title}}</p></div></section>
+<section x-list-card><div class="empty-state" role="status"><p id="empty">{{.Title}}</p></div></section>
 {{slotOpen("header")}}<span id="header"></span>{{slotClose()}}
 {{yield modalOpen(id="example", title="确认")}}
  <p id="body"></p>

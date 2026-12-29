@@ -51,8 +51,8 @@
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <div x-if="len(rows) > 0" x-bulk-bar>
-                <button x-if="canApprove" x-bulk-btn type="submit" form="transfers-bulk-approve" class="btn btn-sm btn-primary" t="invTrBulkApp">批量审批通过</button>
-                <button x-if="canCancel" x-bulk-btn type="submit" form="transfers-bulk-cancel" class="btn btn-sm btn-danger" t="invTrBulkCan">批量取消</button>
+                <button x-if="canApprove" type="submit" form="transfers-bulk-approve" class="btn btn-sm btn-primary" t="invTrBulkApp">批量审批通过</button>
+                <button x-if="canCancel" type="submit" form="transfers-bulk-cancel" class="btn btn-sm btn-danger" t="invTrBulkCan">批量取消</button>
             </div>
         </form>
         <table x-table check-form="transfers-bulk-form" class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions">
@@ -74,12 +74,12 @@
                 </td>
                 <td t:data-label="invTrColStatus|状态">
                     <template x-switch="r.Status">
-                        <span x-case="completed" x-badge tone="success" t="invTrCompleted">已完成</span>
-                        <span x-case="in_transit" x-badge tone="info" t="invTrInTransit">在途</span>
-                        <span x-case="pending" x-badge tone="warning" t="invTrStatusPend">待出货</span>
-                        <span x-case="requested" x-badge tone="warning" t="invTrRequested">待审批</span>
-                        <span x-case="rejected" x-badge tone="danger" t="invTrRejected">已驳回</span>
-                        <span x-default x-badge tone="mute" t="invTrCancelled">已取消</span>
+                        <span x-case="completed" class="badge badge-success" t="invTrCompleted">已完成</span>
+                        <span x-case="in_transit" class="badge badge-info" t="invTrInTransit">在途</span>
+                        <span x-case="pending" class="badge badge-warning" t="invTrStatusPend">待出货</span>
+                        <span x-case="requested" class="badge badge-warning" t="invTrRequested">待审批</span>
+                        <span x-case="rejected" class="badge badge-danger" t="invTrRejected">已驳回</span>
+                        <span x-default class="badge badge-mute" t="invTrCancelled">已取消</span>
                     </template>
                     <span x-if='r.ApprovedName != ""' class="move-meta">{{r.ApprovedName}}</span>
                 </td>

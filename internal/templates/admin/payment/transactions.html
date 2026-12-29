@@ -49,11 +49,11 @@
                 </td>
                 <td t:data-label="payStatus|状态">
                     <template x-switch="row.Status">
-                        <span x-case="succeeded" x-badge tone="success" t="payStOk">成功</span>
-                        <span x-case="pending" x-badge tone="info" t="payStPending">处理中</span>
-                        <span x-case="requires_action" x-badge tone="warning" t="payStAction">待操作</span>
-                        <span x-case="failed" x-badge tone="danger" t="payStFail">失败</span>
-                        <span x-case="cancelled" x-badge tone="mute" t="payStCancel">已取消</span>
+                        <span x-case="succeeded" class="badge badge-success" t="payStOk">成功</span>
+                        <span x-case="pending" class="badge badge-info" t="payStPending">处理中</span>
+                        <span x-case="requires_action" class="badge badge-warning" t="payStAction">待操作</span>
+                        <span x-case="failed" class="badge badge-danger" t="payStFail">失败</span>
+                        <span x-case="cancelled" class="badge badge-mute" t="payStCancel">已取消</span>
                         <template x-default>{{row.Status}}</template>
                     </template>
                     <span x-if="row.ErrorCode" class="hint">{{row.ErrorCode}}</span>

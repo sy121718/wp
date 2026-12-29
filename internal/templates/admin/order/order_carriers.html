@@ -37,9 +37,9 @@
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         <div x-if="len(carriers) > 0" x-bulk-bar>
-            <button x-bulk-btn type="submit" name="status" value="active" class="btn btn-sm" t:confirm="carBulkOnAsk|启用选中的承运商？" t="carrierBulkOn">批量启用</button>
-            <button x-bulk-btn type="submit" name="status" value="disabled" class="btn btn-sm" t:confirm="carBulkOffAsk|停用选中的承运商？停用后不会删除历史记录。" t="carrierBulkOff">批量停用</button>
-            <button x-bulk-btn type="submit" form="carriers-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDelete">批量删除</button>
+            <button type="submit" name="status" value="active" class="btn btn-sm" t:data-confirm="carBulkOnAsk|启用选中的承运商？" t="carrierBulkOn">批量启用</button>
+            <button type="submit" name="status" value="disabled" class="btn btn-sm" t:data-confirm="carBulkOffAsk|停用选中的承运商？停用后不会删除历史记录。" t="carrierBulkOff">批量停用</button>
+            <button type="submit" form="carriers-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDelete">批量删除</button>
         </div>
         </form>
         <table x-table check-form="carriers-bulk-form" :selectable='canManage' :actions='canManage'>
@@ -66,8 +66,8 @@
                 <td t:data-label="carrierColCode|代码"><code>{{c.Code}}</code></td>
                 <td t:data-label="carrierStatus|状态">
                     {* 停用是「不再可选」而不是错误态：用 mute 而不是 danger（badge partial 的档位由模板选）。 *}
-                    {{if disabled}}<span x-badge tone="mute" t="carrierDisabled">已停用</span>
-                    {{else}}<span x-badge tone="success" t="carrierActive">启用中</span>{{end}}
+                    {{if disabled}}<span class="badge badge-mute" t="carrierDisabled">已停用</span>
+                    {{else}}<span class="badge badge-success" t="carrierActive">启用中</span>{{end}}
                 </td>
                 <td t:data-label="carrierTrackUrl|跟踪页模板">{{if c.TrackingURLTemplate != ""}}<code>{{c.TrackingURLTemplate}}</code>{{else}}—{{end}}</td>
                 <td t:data-label="carrierColSort|排序">{{c.Sort}}</td>

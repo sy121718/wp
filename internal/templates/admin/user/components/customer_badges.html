@@ -8,11 +8,11 @@
     {{else if status == 2 -}}
         {{tone = "warn" -}}
     {{end -}}
-    <span x-badge :tone="tone">{{t(labelKey, labelFallback)}}</span>
+    <span class="badge badge-{{tone}}">{{t(labelKey, labelFallback)}}</span>
 {{- end}}
 
 {{block customerVerifyBadge(verified, labelKey, labelFallback) -}}
-    <span x-badge :tone='verified ? "ok" : "warn"'>{{t(labelKey, labelFallback)}}</span>
+    <span :class='classList("badge", verified ? "badge-ok" : "badge-warn")'>{{t(labelKey, labelFallback)}}</span>
 {{- end}}
 
 {{block customerFilterTab(tab, base)}}

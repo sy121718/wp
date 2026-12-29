@@ -11,18 +11,18 @@
     </span>
     {{if o.ReturnedQty > 0}}
         {{if o.PartialReturn}}
-            <span x-badge tone="info" t="ordPartReturn">部分退货</span>
+            <span class="badge badge-info" t="ordPartReturn">部分退货</span>
         {{else}}
-            <span x-badge tone="info" t="ordReturned">退货</span>
+            <span class="badge badge-info" t="ordReturned">退货</span>
         {{end}}
         <span x-if="o.ItemQty > 0" class="hint">{{t("ordItemRatio", "{count}/{total}件", map("count", o.ReturnedQty, "total", o.ItemQty))}}</span>
     {{end}}
     {{if o.RefundedAmount > 0}}
         {{if o.Status != "refunded"}}
             {{if o.PartialRefund}}
-                <span x-badge tone="warn" t="ordPartRefund">部分退款</span>
+                <span class="badge badge-warn" t="ordPartRefund">部分退款</span>
             {{else}}
-                <span x-badge tone="danger" t="ordFullRefund">全额退款</span>
+                <span class="badge badge-danger" t="ordFullRefund">全额退款</span>
             {{end}}
         {{end}}
         <span class="hint">{{money(o.RefundedAmount, currencyPrefix(o.Currency))}}</span>

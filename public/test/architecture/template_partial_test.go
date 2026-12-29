@@ -1,96 +1,125 @@
 package architecture
 
 import (
+	"io"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
+
+	"golang.org/x/net/html"
 )
 
-// 后台空态容器统一由公共部件输出。
-const emptyStateBudget = 0
+var (
+	nativeJet    = regexp.MustCompile(`(?s)\{\*.*?\*\}|\{\{.*?\}\}`)
+	badgeBase    = regexp.MustCompile(`(?:^|[\s"'])badge(?:[\s"']|$)`)
+	badgeLiteral = regexp.MustCompile(`(?:^|[\s"'])badge-([\w-]+)`)
+)
 
-const emptyStatePartial = "pkg/view/ui/templates/admin/partials/empty_state_shell.html"
-
-// 后台徽标统一由公共部件输出。
-const badgeBudget = 0
-
-const badgePartial = "pkg/view/ui/templates/admin/partials/badge_shell.html"
-
-func TestEmptyStateMarkupStaysInPartial(t *testing.T) {
-	partial, err := os.ReadFile(filepath.Join(repoRoot(t), emptyStatePartial))
-	if err != nil {
-		t.Fatalf("空态片段读不到（后台唯一的空态形态就是它）: %v", err)
-	}
-	if !strings.Contains(string(partial), `<div class="empty-state" role="status">`) {
-		t.Fatal("空态片段必须是容器本身：<div class=\"empty-state\" role=\"status\">（读屏用户靠 role 得知零结果）")
-	}
-
-	count := 0
-	files := 0
-	err = filepath.WalkDir(filepath.Join(repoRoot(t), "internal/templates/admin"), func(path string, d os.DirEntry, err error) error {
-		if err != nil {
-			return err
+// 屏蔽 Jet 表达式中的引号。动态变量的取值由 TestDynamicClassToneValuesInVocabulary 检查。
+func nativePresentation(src string, report func(int, string)) (int, int, error) {
+	src = nativeJet.ReplaceAllStringFunc(src, func(action string) string {
+		lines := strings.Repeat("\n", strings.Count(action, "\n"))
+		if strings.HasPrefix(action, "{*") {
+			return lines
 		}
-		if d.IsDir() || !strings.HasSuffix(path, ".html") {
-			return nil
-		}
-		if strings.HasSuffix(filepath.ToSlash(path), emptyStatePartial) {
-			return nil
-		}
-		body, rerr := os.ReadFile(path)
-		if rerr != nil {
-			return rerr
-		}
-		n := strings.Count(string(body), `<div class="empty-state"`)
-		if n > 0 {
-			files++
-			count += n
-		}
-		return nil
+		return "{{}}" + lines
 	})
-	if err != nil {
-		t.Fatalf("扫描后台模板失败: %v", err)
-	}
-	if count != emptyStateBudget {
-		t.Fatalf("手写空态容器 %d 处（%d 个文件），预算 %d 处：\n"+
-			"· 多出来 = 新写了一处空态 → 改用 <div x-empty><p class=\"empty-title\">…</p></div>\n"+
-			"· 变少 = 已经收口 → 把本文件的 emptyStateBudget 改成 %d（预算只减不增）",
-			count, files, emptyStateBudget, count)
+	z := html.NewTokenizer(strings.NewReader(src))
+	var badges, empty int
+	for line := 1; ; {
+		kind := z.Next()
+		start := line
+		line += strings.Count(string(z.Raw()), "\n")
+		if kind == html.ErrorToken {
+			if z.Err() == io.EOF {
+				return badges, empty, nil
+			}
+			return badges, empty, z.Err()
+		}
+		if kind != html.StartTagToken && kind != html.SelfClosingTagToken {
+			continue
+		}
+		tag := z.Token()
+		var role, classes, bound string
+		for _, attr := range tag.Attr {
+			switch attr.Key {
+			case "class":
+				classes = attr.Val
+			case ":class":
+				bound = attr.Val
+			case "role":
+				role = attr.Val
+			}
+		}
+		if slices.Contains(strings.Fields(classes), "empty-state") {
+			empty++
+			if role != "status" {
+				report(start, `空态必须保留 role="status"`)
+			}
+		}
+		if tag.Data != "span" {
+			continue
+		}
+		value := classes + " " + bound
+		for _, m := range badgeLiteral.FindAllStringSubmatch(value, -1) {
+			if !badgeBase.MatchString(value) {
+				report(start, "徽标缺少公共 badge 基础类")
+			}
+			badges++
+			switch m[1] {
+			case "success", "warning", "danger", "mute", "info", "ok", "warn":
+			default:
+				report(start, "徽标档位不在公共 CSS 词表中："+m[0])
+			}
+		}
 	}
 }
 
-func TestBadgeMarkupStaysInPartial(t *testing.T) {
-	partial, err := os.ReadFile(filepath.Join(repoRoot(t), badgePartial))
-	if err != nil {
-		t.Fatalf("徽标片段读不到: %v", err)
-	}
-	if !strings.Contains(string(partial), `<span class="badge badge-{{tone}}"`) {
-		t.Fatal("徽标外壳必须由调用方指定 tone")
-	}
-
-	count := 0
-	err = filepath.WalkDir(filepath.Join(repoRoot(t), "internal/templates/admin"), func(path string, d os.DirEntry, err error) error {
-		if err != nil {
+func TestBadgeToneVocabulary(t *testing.T) {
+	var badges, empty int
+	for _, dir := range []string{"internal/templates/admin", "pkg/view/ui/templates/admin"} {
+		err := filepath.WalkDir(filepath.Join(repoRoot(t), dir), func(path string, d os.DirEntry, err error) error {
+			if err != nil || d.IsDir() || filepath.Ext(path) != ".html" {
+				return err
+			}
+			body, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			b, e, err := nativePresentation(string(body), func(line int, msg string) { t.Errorf("%s:%d %s", path, line, msg) })
+			badges += b
+			empty += e
 			return err
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
-		if d.IsDir() || !strings.HasSuffix(path, ".html") || strings.HasSuffix(filepath.ToSlash(path), badgePartial) {
-			return nil
-		}
-		body, rerr := os.ReadFile(path)
-		if rerr != nil {
-			return rerr
-		}
-		count += strings.Count(string(body), `<span class="badge badge-`)
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("扫描后台模板失败: %v", err)
 	}
-	if count != badgeBudget {
-		t.Fatalf("手写徽标 %d 处，预算 %d 处：\n"+
-			"· 多出来 = 新写了一处徽标 → 改用 <span x-badge tone=\"mute\">…</span>\n"+
-			"· 变少 = 已经收口 → 把本文件的 badgeBudget 改成 %d（预算只减不增）",
-			count, badgeBudget, count)
+	if badges == 0 || empty == 0 {
+		t.Fatalf("扫描未覆盖实际模板，徽标 %d，空态 %d", badges, empty)
+	}
+}
+
+func TestNativePresentationSamples(t *testing.T) {
+	for _, tc := range []struct {
+		src     string
+		invalid bool
+	}{
+		{`<span class="badge badge-warn">待处理</span>`, false},
+		{`<span class="badge badge-unknown"></span>`, true},
+		{`<span class="badge-success"></span>`, true},
+		{`<span :class='classList("badge", n > 0 ? "badge-ok" : "badge-wrong")'></span>`, true},
+		{`<div role="status" class="stack empty-state"></div>`, false},
+		{`<div class='empty-state'></div>`, true},
+		{`{* <div class="empty-state"></div> *}`, false},
+	} {
+		invalid := false
+		_, _, err := nativePresentation(tc.src, func(int, string) { invalid = true })
+		if err != nil || invalid != tc.invalid {
+			t.Errorf("%s 判定不符，违规=%v，错误=%v", tc.src, invalid, err)
+		}
 	}
 }

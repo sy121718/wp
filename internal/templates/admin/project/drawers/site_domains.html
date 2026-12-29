@@ -8,31 +8,31 @@
     <div class="sites-drawer-summary">
         <strong>{{s.Name}}</strong>
         <code>{{s.Code}}</code>
-        <span x-if="s.IsDefault" x-badge tone="info" t="sitesDefMark">默认站</span>
-        <span x-if=".CaddyBuiltIn" x-badge tone="success" t="sitesCaddyOn">内嵌 Caddy</span>
-        <span x-if="!.CaddyBuiltIn" x-badge tone="mute" t="sitesCaddyOff">外部托管</span>
+        <span x-if="s.IsDefault" class="badge badge-info" t="sitesDefMark">默认站</span>
+        <span x-if=".CaddyBuiltIn" class="badge badge-success" t="sitesCaddyOn">内嵌 Caddy</span>
+        <span x-if="!.CaddyBuiltIn" class="badge badge-mute" t="sitesCaddyOff">外部托管</span>
     </div>
 
     <div class="sites-domains">
         {{if len(s.Domains) == 0}}
-        <div x-empty><p class="empty-title" t="sitesNoDom">尚未绑定域名</p></div>
+        <div class="empty-state" role="status"><p class="empty-title" t="sitesNoDom">尚未绑定域名</p></div>
         {{else}}
         <div x-for="idx, d in s.Domains" class="sites-domain-card">
             <div class="sites-domain-row">
                 <div class="sites-domain-info">
                     <code class="sites-domain-name">{{d.Domain}}</code>
-                    <span x-if="d.IsPrimary" x-badge tone="info" t="sitesPri">主域</span>
+                    <span x-if="d.IsPrimary" class="badge badge-info" t="sitesPri">主域</span>
                     <template x-switch="d.VerifyStatus">
-                        <span x-case="verified" x-badge tone="success" t="sitesDnsOk">DNS 已验证</span>
-                        <span x-case="pending" x-badge tone="warn" t="sitesDnsPend">待验证 DNS</span>
-                        <span x-case="disabled" x-badge tone="mute" t="sitesDnsDis">已停用</span>
+                        <span x-case="verified" class="badge badge-success" t="sitesDnsOk">DNS 已验证</span>
+                        <span x-case="pending" class="badge badge-warn" t="sitesDnsPend">待验证 DNS</span>
+                        <span x-case="disabled" class="badge badge-mute" t="sitesDnsDis">已停用</span>
                     </template>
                     <template x-switch="d.CertStatus">
-                        <span x-case="ready" x-badge tone="success" t="sitesCertReady">证书有效</span>
-                        <span x-case="pending" x-badge tone="warn" t="sitesCertPend">签发中</span>
-                        <span x-case="error" x-badge tone="danger" t="sitesCertErr">证书异常</span>
-                        <span x-case="external" x-badge tone="info" t="sitesCertExt">外部托管</span>
-                        <span x-default x-badge tone="mute" t="sitesCertUnm">未签发</span>
+                        <span x-case="ready" class="badge badge-success" t="sitesCertReady">证书有效</span>
+                        <span x-case="pending" class="badge badge-warn" t="sitesCertPend">签发中</span>
+                        <span x-case="error" class="badge badge-danger" t="sitesCertErr">证书异常</span>
+                        <span x-case="external" class="badge badge-info" t="sitesCertExt">外部托管</span>
+                        <span x-default class="badge badge-mute" t="sitesCertUnm">未签发</span>
                     </template>
                     <span x-if="d.CertExpiresAt" class="text-mute text-sm" t:title="sitesCertExpTip|证书到期时间">{{dateTimeSecond(d.CertExpiresAt)}}</span>
                 </div>

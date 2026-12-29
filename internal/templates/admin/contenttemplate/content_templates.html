@@ -8,7 +8,7 @@
 {{block pageTitle()}}{{if .MineOnly}}{{ t("myTplsTitle", "我的内容模板") }}{{else}}{{ t("tplHeading", "内容模板") }}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("tplHeading", "内容模板") }}{{end}}
 {{block referenceSlots(slots)}}
-    <span x-if="len(slots) > 0" x-badge tone="mute">
+    <span x-if="len(slots) > 0" class="badge badge-mute">
         {{range i, slot := slots}}{{if i > 0}} · {{end}}{{t(slot.Key, slot.Fallback)}}{{end}}
     </span>
 {{end}}
@@ -81,7 +81,7 @@
         <noscript><p t="tplWriteNoJs">启用和删除内容模板需要 JavaScript。</p></noscript>
         {{csrfField()}}
         <div x-if=".TemplateCount > 0" x-bulk-bar>
-            <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="tplBulkDelAsk|删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。" t="uiBulkDelete">批量删除</button>
+            <button type="submit" class="btn btn-sm btn-danger" t:data-confirm="tplBulkDelAsk|删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。" t="uiBulkDelete">批量删除</button>
         </div>
         </form>
         <table x-table check-form="ct-bulk-form" class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions" t:actionsLabel="tplColActions|操作" t:ariaLabel="tplTableAria|内容模板列表">
@@ -107,20 +107,20 @@
                         {{else}}
                             {{tpl.Name}}
                         {{end}}
-                        <span x-if="tpl.IsDefault" x-badge tone="success" t="tplActiveBadge">当前生效</span>
+                        <span x-if="tpl.IsDefault" class="badge badge-success" t="tplActiveBadge">当前生效</span>
                     </td>
                     <td t:data-label="tplColType|类型">
-                        {{if tpl.IsStructure}}<span x-badge tone="info">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
+                        {{if tpl.IsStructure}}<span class="badge badge-info">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
                         <span class="text-mute text-sm">{{t("tplRoleLabel", "角色")}}：{{t(tpl.Role.Key, tpl.Role.Fallback)}}</span>
                         {{if tpl.HasConditions}}
                         {{condText := joinNonEmpty(" · ", tpl.CondCategoryCount > 0 ? t("tplCatCount", "分类({count})", map("count", tpl.CondCategoryCount)) : "", tpl.CondBrandCount > 0 ? t("tplBrandCount", "品牌({count})", map("count", tpl.CondBrandCount)) : "", tpl.CondTagCount > 0 ? t("tplTagCount", "标签({count})", map("count", tpl.CondTagCount)) : "")}}
-                        <div class="text-sm"><span x-badge tone="mute">{{t("tplCondPriority", "条件 {conditions} · P{priority}", map("conditions", condText, "priority", tpl.Priority))}}</span></div>
+                        <div class="text-sm"><span class="badge badge-mute">{{t("tplCondPriority", "条件 {conditions} · P{priority}", map("conditions", condText, "priority", tpl.Priority))}}</span></div>
                         {{end}}
                     </td>
                     <td t:data-label="tplColRevision|版本">v{{tpl.DraftVersion}}</td>
                     <td t:data-label="tplColStatus|状态">
                         {{if tpl.IsDefault}}
-                        <span x-badge tone="success" t="tplActiveBadge">当前生效</span>
+                        <span class="badge badge-success" t="tplActiveBadge">当前生效</span>
                         {{else if canActivate}}
                         <form x-action method="post" action="/api/contenttemplate/activate" reload>
                             <input type="hidden" name="id" :value="tpl.ID">

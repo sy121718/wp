@@ -17,6 +17,6 @@
     </p>
     {{include "crawl_findings.html" .}}
     {{else}}
-    <div x-empty><p class="empty-title" t="trfCrawlNoRun">还没有抓取结果</p><div class="empty-actions"><a class="btn" :href='queryURL("/admin/traffic/indexing", "project", .ProjectID)' t="trfIdxTitle">索引与收录</a></div></div>
+    <div class="empty-state" role="status"><p class="empty-title" t="trfCrawlNoRun">还没有抓取结果</p><div class="empty-actions"><a class="btn" :href='queryURL("/admin/traffic/indexing", "project", .ProjectID)' t="trfIdxTitle">索引与收录</a></div></div>
     {{end}}
 </div>

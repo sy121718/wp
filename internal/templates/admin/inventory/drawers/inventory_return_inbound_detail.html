@@ -1,6 +1,6 @@
 {* @route GET /admin/inventory/return-inbound/detail *}
 <div data-drawer-fragment data-drawer-readonly class="form-stack">
-    <dl x-data-list>
+    <dl class="kv">
         <div x-data-item t:label="odRetTitle|退货入库"><code>{{.Code}}</code></div>
         <div x-data-item t:label="odColRef|订单引用" :value=".SourceRef"></div>
         <div x-data-item t:label="odColStatus|状态">{{if .Status == "received"}}{{ t("odStReceived", "已验收") }}{{else}}{{ t("odStatusPending", "待处理") }}{{end}}</div>

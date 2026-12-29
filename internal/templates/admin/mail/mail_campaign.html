@@ -76,7 +76,7 @@
       <tr><td class="word-break-all" t:data-label="mlCampColLink|链接">{{l.URL}}</td><td t:data-label="mlCampColCts|点击人数">{{l.Contacts}}</td><td t:data-label="mlCampAllClicks|点击次数">{{l.Total}}</td></tr>
       {{else}}
       <tr><td x-empty-cell>
-    <div x-empty>
+    <div class="empty-state" role="status">
       <p class="empty-title" t="mlCampNoLinks">还没有点击数据</p>
       {* 空态动作：链接排行与投递明细一起为空，九成是活动还没启动（启动在群发活动页）。
          所以下一步是回群发活动页看活动状态 / 启动群发，不是一个本页的「刷新」。
@@ -108,7 +108,7 @@
       <tr>
         <td t:data-label="mlCampColEmail|邮箱">{{p.Email}}</td>
         <td t:data-label="mlCampColName|姓名">{{if p.Name == ""}}<span class="text-mute">—</span>{{else}}{{p.Name}}{{end}}</td>
-        <td t:data-label="mlCampColStatus|状态">{{if p.ErrorKind != ""}}<span x-badge tone="warn">{{p.Status}}</span>{{else}}<span x-badge tone="mute">{{p.Status}}</span>{{end}}</td>
+        <td t:data-label="mlCampColStatus|状态">{{if p.ErrorKind != ""}}<span class="badge badge-warn">{{p.Status}}</span>{{else}}<span class="badge badge-mute">{{p.Status}}</span>{{end}}</td>
         <td class="text-mute text-sm" t:data-label="mlCampColSentAt|发送时间">{{if p.SentAt == ""}}—{{else}}{{p.SentAt}}{{end}}</td>
         <td t:data-label="mlCampColOpened|打开">{{p.Opened}}</td>
         <td t:data-label="mlCampColClick|点击">{{p.Clicked}}</td>
@@ -116,7 +116,7 @@
       </tr>
       {{else}}
       <tr><td x-empty-cell>
-    <div x-empty>
+    <div class="empty-state" role="status">
       <p class="empty-title" t="mlCampNoRcpts">还没有投递记录</p>
       {* 空态动作同上：收件人明细要等活动启动后才会分批展开。 *}
       <div class="empty-actions">

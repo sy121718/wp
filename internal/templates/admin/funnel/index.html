@@ -69,7 +69,7 @@
 </section>
 <section class="card card-body">
 <h2 t="funCampaigns">活动版本</h2>
-<div x-empty x-if="len(.Campaigns) == 0" >
+<div class="empty-state" role="status" x-if="len(.Campaigns) == 0">
 <p t="funEmpty">暂无销售活动，先配置已发布的主商品和可选加购。</p>
 </div>
 <div x-for="c in .Campaigns" class="stack">
@@ -108,7 +108,7 @@
 </td>
 </tr>
 </table>
-<div x-empty x-if="len(.Statistics) == 0" >
+<div class="empty-state" role="status" x-if="len(.Statistics) == 0">
 <p t="funNoStats">还没有活动报价或订单记录</p>
 </div>
 </section>

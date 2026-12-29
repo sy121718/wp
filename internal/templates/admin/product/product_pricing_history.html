@@ -14,7 +14,7 @@
 <div class="stack">
     <section x-list-card>
     <template x-slot="actions">
-        <span x-badge tone="mute">{{t("prHistoryCount", "共 {count} 批（逐变体「原价 → 新价」）", map("count", len(history)))}}</span>
+        <span class="badge badge-mute">{{t("prHistoryCount", "共 {count} 批（逐变体「原价 → 新价」）", map("count", len(history)))}}</span>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.pricing", "project", selectedProject) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         <form x-if="len(.Scope.Projects) > 1" class="page-context" method="get" action="/admin/product-pricing/history">
             {{yield projectFilter(id="history-project", projects=.Scope.Projects, selected=selectedProject, label=t("uiFieldProj", "站点工程"), srOnly=true, auto=true)}}
@@ -33,7 +33,7 @@
                         <template x-default>{{t("prRuleUnknown", "未知定价规则：{type}", map("type", rt))}}</template>
                     </template>
                 </strong>
-                {{scope := a.Scope}}<span x-badge tone="mute">
+                {{scope := a.Scope}}<span class="badge badge-mute">
                     <template x-switch="scope">
                         <template x-case="sku" t="prScopeSku">单个 SKU</template>
                         <template x-case="product" t="prScopeProd">单个商品的全部变体</template>
@@ -41,7 +41,7 @@
                         <template x-default t="prScopeUnknown">未知作用范围</template>
                     </template>
                 </span>
-                {{rounding := a.Rounding}}<span x-badge tone="mute">
+                {{rounding := a.Rounding}}<span class="badge badge-mute">
                     <template x-switch="rounding">
                         <template x-case="none" t="prRoundNone">不舍入（四舍五入到分）</template>
                         <template x-case="integer" t="prRoundInt">向上取整到元</template>
@@ -87,7 +87,7 @@
             {{end}}
         </details>
         {{else}}
-        <div x-empty><p class="empty-title" t="prHistoryEmpty">还没有调价记录</p></div>
+        <div class="empty-state" role="status"><p class="empty-title" t="prHistoryEmpty">还没有调价记录</p></div>
         {{end}}
     </section>
 </div>

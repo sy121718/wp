@@ -20,7 +20,7 @@
     </form>
 </section>
 {{if .SiteID==""}}
-<div x-empty><p t="bnfNoFeature">当前没有可用站点。请检查工程和站点是否都已启用此功能。</p></div>
+<div class="empty-state" role="status"><p t="bnfNoFeature">当前没有可用站点。请检查工程和站点是否都已启用此功能。</p></div>
 {{else}}
 <section x-if="len(.Summary)>0" x-list-card t:title="giftReport|本站礼品卡汇总">
     <table x-table class="data-table is-stacked with-labels" :selectable="false" :actions="false">
@@ -56,14 +56,14 @@
     </form>
 </section>
 <h2 class="card-title" t="giftList">礼品卡列表</h2>
-<div x-empty x-if="len(.Cards)==0"><p class="empty-title" t="giftNone">暂无礼品卡。</p></div>
+<div class="empty-state" role="status" x-if="len(.Cards)==0"><p class="empty-title" t="giftNone">暂无礼品卡。</p></div>
 <section class="card card-body stack" x-for="c in .Cards">
     <div class="action-row">
         <strong>{{c.Name}} · {{c.Suffix}}</strong>
         <span>{{c.Currency}} {{money(c.Balance,"")}}</span>
-        <span x-if="c.Frozen" x-badge tone="warning" t="giftFrozen">已冻结</span>
-        <span x-if="c.Expired" x-badge tone="danger" t="giftExpired">已到期</span>
-        <span x-if="c.CanSpend" x-badge tone="success" t="giftActive">可用</span>
+        <span x-if="c.Frozen" class="badge badge-warning" t="giftFrozen">已冻结</span>
+        <span x-if="c.Expired" class="badge badge-danger" t="giftExpired">已到期</span>
+        <span x-if="c.CanSpend" class="badge badge-success" t="giftActive">可用</span>
         <span x-if="c.Balance==0" t="giftEmpty">已用完</span>
         <a class="btn btn-sm" :href='queryURL("/admin/giftcards","projectId",.ProjectID,"siteId",.SiteID,"cardId",c.ID)' t="giftDetail">查看此卡流水</a>
     </div>
@@ -106,7 +106,7 @@
         <td>{{e.Currency}} {{money(e.Delta,"")}}</td><td>{{money(e.BalanceAfter,"")}}</td><td>{{e.OrderNo}}</td>
         <td>{{if e.OperatorID>0}}{{e.OperatorID}}{{end}}</td><td>{{e.Reason}}</td>
     </tr>
-    <tr x-if="len(.Entries)==0"><td x-empty-cell><div x-empty><p class="empty-title" t="giftNoHistory">暂无流水。</p></div></td></tr>
+    <tr x-if="len(.Entries)==0"><td x-empty-cell><div class="empty-state" role="status"><p class="empty-title" t="giftNoHistory">暂无流水。</p></div></td></tr>
 </table>
 </section>
 {{end}}

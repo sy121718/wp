@@ -21,7 +21,7 @@ var (
 	reLegacyCSRFInput       = regexp.MustCompile(`name\s*=\s*["']csrf_token["']`)
 	reLegacyTableOpen       = regexp.MustCompile(`<table[^>]*\bx-table\b`)
 	reLegacyTableClose      = regexp.MustCompile(`</table>`)
-	reHandwrittenDataList   = regexp.MustCompile(`<dl[^>]*\bclass="[^"]*\bkv\b|\bclass="[^"]*\bkv-item\b`)
+	reHandwrittenDataItem   = regexp.MustCompile(`\sclass\s*=\s*(?:"[^"]*\bkv-item\b|'[^']*\bkv-item\b)`)
 	// 只检查整项静态取词。含参数、条件表达式或拼接的属性无法直接换成 t:attr。
 	translationStart = `\s*t\s*\(\s*"[A-Za-z][A-Za-z0-9]*"\s*,\s*`
 	// 含换行等转义序列的兜底保留 :attr='t(...)'，由 Jet 表达式解码。
@@ -47,8 +47,8 @@ func scanTemplateLegacyViolations(relPath, content string, resolveBlocks func(im
 	if (strings.HasPrefix(slash, "internal/templates/admin/") || strings.HasPrefix(slash, "pkg/view/ui/templates/admin/")) && reRichEditorAsset.MatchString(content) {
 		errs = append(errs, slash+": 后台模板禁止手工引入 Trix 和富文本扩展资源，已由 lazy-controls.ts 按 [data-rich-editor] 按需加载")
 	}
-	if strings.HasPrefix(slash, "internal/templates/admin/") && reHandwrittenDataList.MatchString(content) {
-		errs = append(errs, slash+": 后台模板禁止手写 dl.kv / .kv-item，请改用 <dl x-data-list>、<div x-data-item>（传 value 或写正文）")
+	if strings.HasPrefix(slash, "internal/templates/admin/") && reHandwrittenDataItem.MatchString(content) {
+		errs = append(errs, slash+": 后台模板禁止手写 .kv-item，请在原生 dl.kv 内使用 <div x-data-item>（传 value 或写正文）")
 	}
 	for _, m := range rePlainTAttr.FindAllStringIndex(content, -1) {
 		line := 1 + strings.Count(content[:m[0]+1], "\n")
@@ -197,8 +197,8 @@ func TestTemplateLegacyMigrationGateSamples(t *testing.T) {
 		{"后台直引扩展样式拦截", "internal/templates/admin/demo.html", `<link rel="stylesheet" href="/static/css/rich-editor.css">`, true},
 		{"后台声明富文本字段放行", "internal/templates/admin/demo.html", `<div data-rich-editor="body"><trix-editor input="content"></trix-editor></div>`, false},
 		{"后台 Jet 注释提及 trix 放行", "internal/templates/admin/demo.html", `{* 文档说明 trix.umd.min.js 由 boot 加载 *}`, false},
-		{"后台手写 dl.kv 拦截", "internal/templates/admin/demo.html", `<dl class="kv"><div class="kv-item"><dt>a</dt><dd>b</dd></div></dl>`, true},
-		{"后台 x-data-list 放行", "internal/templates/admin/demo.html", `<dl x-data-list><div x-data-item label="a" value="b"></div></dl>`, false},
+		{"后台手写 kv-item 拦截", "internal/templates/admin/demo.html", `<dl class="kv"><div class="kv-item"><dt>a</dt><dd>b</dd></div></dl>`, true},
+		{"后台原生 dl.kv 搭配 x-data-item 放行", "internal/templates/admin/demo.html", `<dl class="kv kv--compact kv--bordered"><div x-data-item label="a" value="b"></div></dl>`, false},
 		{"后台纯单键 placeholder t() 拦截", "internal/templates/admin/demo.html", `<input placeholder="{{ t("k", "兜底") }}">`, true},
 		{"工作台纯单键 aria-label t() 拦截", "internal/templates/workbench/demo.html", `<button aria-label="{{t("k", "兜底")}}"></button>`, true},
 		{"后台 t:placeholder 放行", "internal/templates/admin/demo.html", `<input t:placeholder="k|兜底">`, false},

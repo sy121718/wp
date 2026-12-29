@@ -43,7 +43,7 @@
                 <p class="form-hint" data-write-status role="status" hidden></p>
 
                 <div x-if="len(.Result.Items) > 0" x-bulk-bar>
-                    <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="catBulkConfirm|删除选中的分类？任一分类有子分类或被商品引用时，整批都不会删除。" t="uiBulkDel">批量删除</button>
+                    <button type="submit" class="btn btn-sm btn-danger" t:data-confirm="catBulkConfirm|删除选中的分类？任一分类有子分类或被商品引用时，整批都不会删除。" t="uiBulkDel">批量删除</button>
                 </div>
             </form>
             <table x-table check-form="product-categories-bulk-form" class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="catActions|操作" t:ariaLabel="catListTitle|分类树">
@@ -62,9 +62,9 @@
                             <td class="tree-cell" :data-tree-depth="rowDepth" t:data-label="catNameCol|分类">
                                 <span x-if="rowDepth > 0" class="tree-elbow" aria-hidden="true">└</span>
                                 {{if rowDepth == 0}}<strong>{{row.Name}}</strong>{{else}}{{row.Name}}{{end}}
-                                <span x-if='row.ParentMissing' x-badge tone="warning" t="catParentScope">（不属于本工程）</span>
+                                <span x-if='row.ParentMissing' class="badge badge-warning" t="catParentScope">（不属于本工程）</span>
                                 {{if .Query.Keyword != ""}}
-                                    {{if row.Matched}}<span x-badge tone="info" t="catFindMatched">匹配</span>
+                                    {{if row.Matched}}<span class="badge badge-info" t="catFindMatched">匹配</span>
                                     {{else}}<span class="text-mute" t="catFindAncestor">上级路径</span>{{end}}
                                 {{end}}
                             </td>
@@ -77,7 +77,7 @@
                         </tr>
                         {{else}}
                         <tr><td x-empty-cell>
-                            <div x-empty>
+                            <div class="empty-state" role="status">
                                 {{if .Query.Keyword != ""}}
                                 <p class="empty-title" t="catNoMatches">没有匹配的分类</p>
                                 <div class="empty-actions">

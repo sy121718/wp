@@ -45,7 +45,7 @@
                 <td t:data-label="odColReceiver|收件人">{{e.ReceiverName}} {{e.ReceiverPhone}}</td>
                 <td t:data-label="odColAddress|收货地址">{{e.ReceiverAddress}}</td>
                 <td t:data-label="odColStatus|状态">
-                    {{if e.Status == "shipped"}}<span x-badge tone="success" t="odStatusShipped">已发包</span>{{else}}<span x-badge tone="warning" t="odStatusPending">待处理</span>{{end}}
+                    {{if e.Status == "shipped"}}<span class="badge badge-success" t="odStatusShipped">已发包</span>{{else}}<span class="badge badge-warning" t="odStatusPending">待处理</span>{{end}}
                 </td>
                 <td x-row-actions>
                     {{if e.CanShip}}

@@ -27,7 +27,7 @@
     {{unlimited := t("cpnUnlimited", "不限")}}
     {{noRestriction := t("cpnNoRestrict", "未设置限制")}}
     <section class="card card-body">
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="cpnColCode|优惠码"><code>{{cp.Code}}</code></div>
             <div x-data-item t:label="cpnColName|名称" :value='textOr(cp.Name, "—")'></div>
             <div x-data-item t:label="cpnColDiscount|优惠">
@@ -47,7 +47,7 @@
     <section class="card card-body stack" data-coupon-eligibility>
         <h2 t="cpnEligibility">商品与客户资格</h2>
         <p class="form-hint" t="cpnScopeHelp">留空表示不限制；排除条件优先。门槛和优惠只按符合条件的商品金额计算。</p>
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="cpnProducts|适用商品">{{yield couponScopeValues(ids=cp.ProductIDs, names=cp.ProductNames)}}</div>
             <div x-data-item t:label="cpnExcludeProd|排除商品">{{yield couponScopeValues(ids=cp.ExcludedProductIDs, names=cp.ProductNames)}}</div>
             <div x-data-item t:label="cpnVariants|适用规格">{{yield couponScopeValues(ids=cp.VariantIDs, names=cp.VariantNames)}}</div>

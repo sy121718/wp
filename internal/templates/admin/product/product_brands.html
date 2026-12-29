@@ -42,7 +42,7 @@
                 <p class="form-hint" data-write-status role="status" hidden></p>
 
                 <div x-if="len(.Result.Items) > 0" x-bulk-bar>
-                    <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="brandBulkAsk|删除选中的品牌？任一品牌被商品引用时，整批都不会删除。" t="uiBulkDel">批量删除</button>
+                    <button type="submit" class="btn btn-sm btn-danger" t:data-confirm="brandBulkAsk|删除选中的品牌？任一品牌被商品引用时，整批都不会删除。" t="uiBulkDel">批量删除</button>
                 </div>
             </form>
             <table x-table check-form="product-brands-bulk-form" class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="brandActions|操作" t:ariaLabel="brandListTitle|品牌列表">
@@ -74,7 +74,7 @@
                         </tr>
                         {{else}}
                         <tr><td x-empty-cell>
-                            <div x-empty>
+                            <div class="empty-state" role="status">
                                 {{if .Query.Keyword != ""}}
                                 <p class="empty-title" t="brandNoMatches">没有匹配的品牌</p>
                                 <div class="empty-actions">

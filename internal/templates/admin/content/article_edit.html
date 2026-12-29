@@ -29,7 +29,7 @@
             {{end}}
             <button x-if="canScore" x-drawer-trigger class="btn"
                     :src='queryURL("/admin/articles/seo/drawer", "id", form.ID, "projectId", form.ProjectID)'
-                    t:title="artSeoScoreHead|SEO 评测">{{t("artSeoScoreHead", "SEO 评测")}}{{if .Score.OK}} <span x-badge tone="mute">{{.Score.Total}} {{.Score.Grade}}</span>{{end}}</button>
+                    t:title="artSeoScoreHead|SEO 评测">{{t("artSeoScoreHead", "SEO 评测")}}{{if .Score.OK}} <span class="badge badge-mute">{{.Score.Total}} {{.Score.Grade}}</span>{{end}}</button>
             <a class="btn btn-ghost" :href="listURL" t="uiActionCancel">取消</a>
             <button x-if="!.EditUnavailable" data-requires-js hidden disabled type="submit" form="article-form" class="btn btn-primary" t="artSave">保存</button>
         </div>
@@ -49,7 +49,7 @@
 {{else}}
 <div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
     <span class="form-hint" t="l10nEditingLang">编辑语种</span>
-    <span x-badge tone="mute">{{curLang}}</span>
+    <span class="badge badge-mute">{{curLang}}</span>
 </div>
 {{end}}
 {{end}}
@@ -228,7 +228,7 @@
                 {{if row.Published}}
                 <p x-for="pub in row.Publications" class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a :href="pub.Path" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>
                 {{else}}
-                <p><span x-badge tone="warn" t="artStateUnpub">未发布</span></p>
+                <p><span class="badge badge-warn" t="artStateUnpub">未发布</span></p>
                 {{end}}
             </li>
         </ul>

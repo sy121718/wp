@@ -41,7 +41,7 @@
                 <td t:data-label="odColCode|入库单号"><code>{{e.Code}}</code></td>
                 <td t:data-label="odColRef|订单引用">{{e.SourceRef}}</td>
                 <td t:data-label="odColStatus|状态">
-                    {{if e.Status == "received"}}<span x-badge tone="success" t="odStReceived">已验收</span>{{else}}<span x-badge tone="warning" t="odStatusPending">待处理</span>{{end}}
+                    {{if e.Status == "received"}}<span class="badge badge-success" t="odStReceived">已验收</span>{{else}}<span class="badge badge-warning" t="odStatusPending">待处理</span>{{end}}
                 </td>
                 <td x-row-actions>
                     {{if e.CanReceive}}

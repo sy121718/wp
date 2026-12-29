@@ -51,11 +51,11 @@
                         {{placeholderDesc := t("seoAuditIntro", "体检读取已激活的 HTML 产物，检查标题、描述、canonical、图片替代文本、内部链接与 hreflang。")}}
                         <p class="form-help" t="auditScope">同时报告可索引页面入链、孤立页和实际发布资源字节；不抓取外部资源。</p>
                         <div class="action-row">{{yield scanRing(progress="0", state="scanning", label=t("seoAuditTitle", "产物 SEO 体检"))}}</div>
-                        <div x-empty><p class="empty-title">{{placeholderTitle}}</p></div>
+                        <div class="empty-state" role="status"><p class="empty-title">{{placeholderTitle}}</p></div>
                     </div>
                 </form>
                 {{else}}
-                <p><span x-badge tone="warn" t="seoAuditNoPerm">需要 SEO 体检权限才能运行检查。</span></p>
+                <p><span class="badge badge-warn" t="seoAuditNoPerm">需要 SEO 体检权限才能运行检查。</span></p>
                 {{end}}
             </section>
         </div>
@@ -87,7 +87,7 @@
                 {{pathsEmptyTitle := t("seoPathsEmpty", "当前站点还没有可展示的访问数据。")}}
                 {{pathsEmptyDesc := t("seoPathEmptyTip", "页面被访问后，这里按浏览量列出前 30 天的路径。")}}
                 {{pathsEmptyLabel := t("trfGoOverview", "去流量总览")}}
-                <div x-empty><p class="empty-title">{{pathsEmptyTitle}}</p><div class="empty-actions"><a x-can class="btn" :href='selectedProject ? queryURL("/admin/traffic", "project", selectedProject) : "/admin/traffic"'>{{pathsEmptyLabel}}</a></div></div>
+                <div class="empty-state" role="status"><p class="empty-title">{{pathsEmptyTitle}}</p><div class="empty-actions"><a x-can class="btn" :href='selectedProject ? queryURL("/admin/traffic", "project", selectedProject) : "/admin/traffic"'>{{pathsEmptyLabel}}</a></div></div>
                 {{end}}
             </section>
         </div>

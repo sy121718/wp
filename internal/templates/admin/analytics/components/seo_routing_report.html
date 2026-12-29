@@ -2,7 +2,7 @@
     <h3 t="seoRoutes">重定向与 canonical 诊断</h3>
     <p class="form-help" t="seoRouteScope">仅核对本站路由快照与本次已读取的公开可索引 HTML；不访问站外目标，不修改线上配置。语言来自产物本身。</p>
     {{if !.Available}}
-    <span x-badge tone="warn" t="seoOriginUnk">站点主域名不可用，无法确认目标归属，本项结果未知。</span>
+    <span class="badge badge-warn" t="seoOriginUnk">站点主域名不可用，无法确认目标归属，本项结果未知。</span>
     {{else}}
     <p>{{t("seoRouteStats", "已检查重定向 {redirects} 条、canonical 来源 {canonicals} 页，列出 {count} 项诊断，其中 {unknown} 项需补充确认。",map("redirects",.Redirects,"canonicals",.Canonicals,"count",.Count,"unknown",.Unknown))}}</p>
     <p x-if="!.Complete" class="form-help" t="seoRoutePartial">HTML 覆盖不完整：未读取的目标标为未知，不据此判定正常。</p>
@@ -28,7 +28,7 @@
                     <span x-case="canonical_scheme" t="seoCanScheme">canonical 协议与本站主域名不一致</span><span x-case="canonical_language" t="seoCanLang">canonical 指向其他语言的页面</span>
                     <span x-default t="seoRouteReview">需要人工核对</span>
                 </template>
-                <span x-if="finding.Unknown" x-badge tone="mute" t="auditUnknown">未知</span>
+                <span x-if="finding.Unknown" class="badge badge-mute" t="auditUnknown">未知</span>
             </td>
             <td class="cell-wrap"><ul><li x-for="declared in finding.Declared"><code>{{declared}}</code></li></ul><ol><li x-for="hop in finding.Chain"><code>{{hop.From}}</code> → <code>{{hop.Target}}</code> <span x-if="hop.Status > 0">({{hop.Status}})</span></li></ol><p><code>{{finding.Target}}</code></p></td>
             <td class="cell-wrap"><template x-switch="finding.Code">

@@ -7,7 +7,7 @@
 {{if .Committed}}
 <div data-drawer-fragment data-drawer-readonly class="form-stack" id="order-import-result">
     <div class="action-row">
-        <span x-badge tone="success" t="ordImpDoneTtl">批量导入建单完成</span>
+        <span class="badge badge-success" t="ordImpDoneTtl">批量导入建单完成</span>
         <span class="hint">{{ t("ordImpDoneMsg", "已成功创建订单") }}：<strong>{{ .CreatedCount }}</strong></span>
     </div>
 
@@ -57,11 +57,11 @@
 
     <div class="action-row">
         <span class="hint">{{ t("ordImpSummary", "解析概览") }}：<code>{{ .FileName }}</code></span>
-        <span x-badge tone="info">{{ if .OrderMode == "dropship" }}{{ t("ordImpModeDrop", "一件代发") }}{{ else }}{{ t("ordImpModeSelf", "自建订单") }}{{ end }}</span>
+        <span class="badge badge-info">{{ if .OrderMode == "dropship" }}{{ t("ordImpModeDrop", "一件代发") }}{{ else }}{{ t("ordImpModeSelf", "自建订单") }}{{ end }}</span>
         <span class="hint">{{ t("ordImpOrders", "订单数") }} <strong>{{ .TotalOrders }}</strong></span>
         <span class="hint">{{ t("ordImpItems", "明细行") }} <strong>{{ .TotalItems }}</strong></span>
-        <span x-badge tone="success">{{ t("ordImpMatched", "自动匹配") }} {{ .AutoMatchedCount }}</span>
-        <span x-if=".NeedsConfirmCount > 0" x-badge tone="warn">{{ t("ordImpManual", "待人工确认") }} {{ .NeedsConfirmCount }}</span>
+        <span class="badge badge-success">{{ t("ordImpMatched", "自动匹配") }} {{ .AutoMatchedCount }}</span>
+        <span x-if=".NeedsConfirmCount > 0" class="badge badge-warn">{{ t("ordImpManual", "待人工确认") }} {{ .NeedsConfirmCount }}</span>
     </div>
 
     <div class="stack">
@@ -73,7 +73,7 @@
 
             <div class="action-row">
                 <strong>#{{ idx + 1 }} {{ ord.SheetName }}</strong>
-                <span x-if="ord.NeedsContact" x-badge tone="warn" t="ordImpCtctWarn">缺少邮箱或电话，请补充后再提交</span>
+                <span x-if="ord.NeedsContact" class="badge badge-warn" t="ordImpCtctWarn">缺少邮箱或电话，请补充后再提交</span>
             </div>
 
             <div class="form-grid">
@@ -108,13 +108,13 @@
                         <div class="cell-stack">
                             <div class="action-row">
                                 {{if item.MatchStatus == "exact"}}
-                                <span x-badge tone="success">{{ t("ordImpExact", "精确匹配") }} 100%</span>
+                                <span class="badge badge-success">{{ t("ordImpExact", "精确匹配") }} 100%</span>
                                 {{else if item.MatchStatus == "fuzzy"}}
-                                <span x-badge tone="info">{{ t("ordImpFuzzy", "智能匹配") }} {{ item.Confidence }}%</span>
+                                <span class="badge badge-info">{{ t("ordImpFuzzy", "智能匹配") }} {{ item.Confidence }}%</span>
                                 {{else if item.MatchReason == "tied"}}
-                                <span x-badge tone="warn">{{ t("ordImpTied", "同分待选") }} {{ item.Confidence }}%</span>
+                                <span class="badge badge-warn">{{ t("ordImpTied", "同分待选") }} {{ item.Confidence }}%</span>
                                 {{else}}
-                                <span x-badge tone="warn">{{ t("ordImpNeedSel", "待人工确认") }}{{if item.Confidence > 0}} {{ item.Confidence }}%{{end}}</span>
+                                <span class="badge badge-warn">{{ t("ordImpNeedSel", "待人工确认") }}{{if item.Confidence > 0}} {{ item.Confidence }}%{{end}}</span>
                                 {{end}}
                             </div>
                             <select class="form-select" name="variantId" data-import-variant data-options-from="order-import-variants" :value="item.MatchedVariantID" required t:aria-label="ordImpVarCol|匹配商品变体">

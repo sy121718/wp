@@ -18,14 +18,14 @@
     <div class="taxonomy-landing-meta">
         <span class="text-mute text-sm">{{ t("taxArchPath", "归档路径") }}：<code>{{l.ArchivePath}}</code></span>
         {{if l.HasCustomLanding}}
-        <span x-badge tone="info" t="artCatModeVis">可视化落地页</span>
+        <span class="badge badge-info" t="artCatModeVis">可视化落地页</span>
         {{else}}
-        <span x-badge tone="mute" t="artCatModeArch">默认归档筛选</span>
+        <span class="badge badge-mute" t="artCatModeArch">默认归档筛选</span>
         {{end}}
         {{if l.Published}}
-        <span x-badge tone="success" t="artStatePub">已发布</span>
+        <span class="badge badge-success" t="artStatePub">已发布</span>
         {{else}}
-        <span x-badge tone="mute" t="artStateUnpub">未发布</span>
+        <span class="badge badge-mute" t="artStateUnpub">未发布</span>
         {{end}}
     </div>
 

@@ -24,7 +24,7 @@
                t:aria-label="aiCanFind|按页面名称或路径搜索" t:placeholder="aiCanFind|按页面名称或路径搜索">
         <button type="submit" class="btn btn-sm" t="aiManageFind">搜索</button>
     </form>
-    <div x-if="!.Pages" x-empty>{{t("aiCanNoPages","没有匹配的可见页面。")}}</div>
+    <div x-if="!.Pages" class="empty-state" role="status">{{t("aiCanNoPages","没有匹配的可见页面。")}}</div>
     <div class="aim-tiles">
         {{range _, entry := .Pages}}
         <a class="aim-tile" :href="entry.Path" target="_blank" rel="noopener noreferrer">
@@ -38,7 +38,7 @@
     <p class="aim-intro" t="aiCanExplain">以下操作已获账号授权。执行时还会检查工程、站点、执行模式及业务条件。仅查询模式不会写入数据。</p>
     {{if q.Domain == ""}}
     <strong>{{t("wbCanTotal","授权目录共 {count} 项",map("count",.Counts.Total))}}</strong>
-    <div x-if="!.Domains" x-empty>{{t("aiCanEmpty","当前账号没有可列出的助手操作。")}}</div>
+    <div x-if="!.Domains" class="empty-state" role="status">{{t("aiCanEmpty","当前账号没有可列出的助手操作。")}}</div>
     <div class="aim-tiles">
         {{range _, entry := .Domains}}
         <button type="button" class="aim-tile" :data-read-src='queryURL(base,"domain",entry.Domain)'
@@ -71,23 +71,23 @@
                t:aria-label="wbCanSearch|在本分类中搜索操作" t:placeholder="wbCanSearch|在本分类中搜索操作">
         <button type="submit" class="btn btn-sm" t="aiManageFind">搜索</button>
     </form>
-    <div x-if="!.Actions" x-empty>{{t("wbCanNone","没有匹配的操作，请更换筛选条件。")}}</div>
+    <div x-if="!.Actions" class="empty-state" role="status">{{t("wbCanNone","没有匹配的操作，请更换筛选条件。")}}</div>
     <article x-for="entry in .Actions" class="aim-action">
         <strong>{{entry.Summary}}</strong>
         <span class="aim-top">
             {{if entry.Availability == "scope"}}
-                <span x-badge tone="mute" t="aiCanNoScope">当前范围不可用</span>
+                <span class="badge badge-mute" t="aiCanNoScope">当前范围不可用</span>
                 <small x-if='entry.RequiredScope == "project"' t="wbCanProject">须选择工程且不限站点</small>
                 <small x-if='entry.RequiredScope == "global"' t="wbCanGlobal">仅限全局范围</small>
             {{else if entry.Availability == "read"}}
-                <span x-badge tone="success" t="aiCanRead">查询</span>
+                <span class="badge badge-success" t="aiCanRead">查询</span>
             {{else if entry.Availability == "confirm"}}
-                <span x-badge tone="info" t="wbCanCheck">预演后确认</span>
+                <span class="badge badge-info" t="wbCanCheck">预演后确认</span>
                 <small x-if="entry.NeedsCSV" t="wbCanCSV">需附商品 CSV</small>
             {{else if entry.Availability == "report"}}
-                <span x-badge tone="info" t="wbCanChoose">需在团队协作中选定报告</span>
+                <span class="badge badge-info" t="wbCanChoose">需在团队协作中选定报告</span>
             {{else}}
-                <span x-badge tone="warning" t="wbCanNoDry">无法预演，此模式下不可执行</span>
+                <span class="badge badge-warning" t="wbCanNoDry">无法预演，此模式下不可执行</span>
             {{end}}
         </span>
     </article>

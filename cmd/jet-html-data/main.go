@@ -186,12 +186,8 @@ func describe(spec engine.SugarComponent) string {
 		parts = append(parts, "独立 POST 表单，内写原生字段与提交按钮时省略 params、label、icon-name 和 class，不可嵌套表单。id 可供外部按钮 form 关联。hidden 声明外置隐藏表单（须配 id，省略内部状态区，禁用 feedback=inline）。host-status 声明复用外层 [data-write-host] 的唯一可见状态区（省略内部状态区）。danger 需配合 confirm 或 t:confirm 声明危险确认。dirty-guard 声明脏改守卫。feedback 仅支持静态 toast、inline 或 silent。swap 默认 innerHTML，指定 outerHTML、delete 或 morph 时 target 用 this 或 #id")
 	case "x-drawer-trigger":
 		parts = append(parts, "正文自定义时省略 label 和 icon-name，抽屉标题可用 t:title 单独设置")
-	case "x-badge":
-		parts = append(parts, "tone 指定外观，正文取词可用 t 配合标签内的兜底文本")
 	case "x-bulk-bar":
 		parts = append(parts, "默认使用已选数量词条，自定义 count 保留 {n}")
-	case "x-bulk-btn":
-		parts = append(parts, "保留原生 form、formaction、formmethod、name、value 和 disabled，正文支持 t 取词")
 	case "x-table":
 		parts = append(parts, "head 只写业务列，check-form 指定全选框关联的外部表单 ID，与行勾选框的 form 保持一致，selectable 控制勾选列，actions 控制操作列。脚本从单行表头补齐普通单元格的 data-label，保留显式值")
 	case "x-row-actions":

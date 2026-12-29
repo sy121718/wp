@@ -18,7 +18,7 @@
 <div class="stack">
     {{if len(.Projects) == 0}}
     <section class="card list-card">
-        <div x-empty>
+        <div class="empty-state" role="status">
             <p class="empty-title" t="navNoProjectTtl">还没有站点工程</p>
             <div class="empty-actions">
                 <a x-can class="btn btn-primary" :href='route("admin.page.index")' t="uiActionPages">页面管理</a>
@@ -57,7 +57,7 @@
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div x-bulk-bar>
-                <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="navBulkDelAsk|删除选中的菜单项及其子菜单项？任一菜单项删除失败时，整批都不会删除。" danger></button>
+                <button type="submit" class="btn btn-sm btn-danger" t="uiBulkDelete" t:data-confirm="navBulkDelAsk|删除选中的菜单项及其子菜单项？任一菜单项删除失败时，整批都不会删除。" data-confirm-danger>批量删除</button>
             </div>
         </form>
         <table x-table check-form="navigations-bulk-form" class="data-table data-table-wide" :selectable="canBulk" :actions="canDelete" t:actionsLabel="navColActions|操作" t:ariaLabel="navStructHead|菜单结构">

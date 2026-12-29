@@ -1,6 +1,6 @@
 {* @route GET /admin/orders/profit *}
 {{block orderProfit(profit=(.Profit ?? nil), currency=(.Currency ?? ""))}}{{cur := currencyPrefix(currency)}}
-        <dl x-if="profit" x-data-list>
+        <dl x-if="profit" class="kv">
             <div x-data-item t:label="oeProfitMode|口径" :value='profit.Estimate ? t("oeProfitEst", "预估（未完结）") : t("oeProfitFrozen", "冻结（已完结）")'></div>
             <div x-data-item t:label="oeProfitCost|净出库成本" :value="money(profit.CostTotal, cur)"></div>
             <div x-data-item t:label="oeProfitShip|实际运费" :value="money(profit.ShipCostTotal, cur)"></div>

@@ -122,7 +122,7 @@
                                 </div>
                             </details>
                         </td>
-                        <td t:data-label="skColStatus|启用">{{if s.Enabled}}<span x-badge tone="success" t="skEnabled">已启用</span>{{else}}<span x-badge tone="mute" t="skDisabled">未启用</span>{{end}}</td>
+                        <td t:data-label="skColStatus|启用">{{if s.Enabled}}<span class="badge badge-success" t="skEnabled">已启用</span>{{else}}<span class="badge badge-mute" t="skDisabled">未启用</span>{{end}}</td>
                         <td x-row-actions>
                             <button x-if="canRun && s.Enabled" type="button" class="btn btn-sm" :data-skill-pick="s.Key" t="skChoose">试用</button>
                             <form x-if="canToggle" data-write method="post" action="/admin/ai/skills/toggle" data-write-target="result"
@@ -159,9 +159,9 @@
                         <td t:data-label="skColName|技能">{{run.SkillKey}}</td>
                         <td t:data-label="skColStatus|状态">
                             <template x-switch="run.Status">
-                                <span x-case="completed" x-badge tone="success" t="trfDone">已完成</span>
-                                <span x-case="running" x-badge tone="info" t="trfRunning">运行中</span>
-                                <span x-default x-badge tone="danger" t="trfFailed">失败</span>
+                                <span x-case="completed" class="badge badge-success" t="trfDone">已完成</span>
+                                <span x-case="running" class="badge badge-info" t="trfRunning">运行中</span>
+                                <span x-default class="badge badge-danger" t="trfFailed">失败</span>
                             </template>
                         </td>
                         <td t:data-label="skColStarted|开始">{{dateTime(run.StartedAt)}}</td>

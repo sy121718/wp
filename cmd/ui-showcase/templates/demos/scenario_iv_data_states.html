@@ -19,10 +19,10 @@
             {{yield skeletonCard(lines=3)}}
         </div>
         <div data-sc-panel="empty" hidden>
-            <div x-empty><p class="empty-title">{{t("scIvEmptyData", "暂无记录")}}</p></div>
+            <div class="empty-state" role="status"><p class="empty-title">{{t("scIvEmptyData", "暂无记录")}}</p></div>
         </div>
         <div data-sc-panel="nomatch" hidden>
-            <div x-empty><p class="empty-title">{{t("scIvNoMatch", "无匹配筛选结果")}}</p></div>
+            <div class="empty-state" role="status"><p class="empty-title">{{t("scIvNoMatch", "无匹配筛选结果")}}</p></div>
         </div>
         <div class="ui-refresh-body" data-sc-panel="ready">
             <table x-table t:aria-label="scIvDataTableAria|实体摘要与状态表">
@@ -42,7 +42,7 @@
                     <td>{{yield entitySummary(title=t("scIvWhTwoTitle", "成都分仓"), sub="WH-002", fallback="CD")}}</td>
                     <td>{{yield progressBar(label=t("scIvProgIndet", "不定进度"))}}</td>
                     <td>{{yield metricValue(valid=false, text="", missingLabel=t("scIvMissingLbl", "数据缺失"))}}</td>
-                    <td><span x-badge tone="info">{{t("scIvSyncingBadge", "同步中")}}</span></td>
+                    <td><span class="badge badge-info">{{t("scIvSyncingBadge", "同步中")}}</span></td>
                 </tr>
             </table>
         </div>

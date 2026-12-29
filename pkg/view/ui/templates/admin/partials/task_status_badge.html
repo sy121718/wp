@@ -4,10 +4,10 @@
      {{taskBadge(.Status)}}
 *}
 <template x-switch=".">
-    <span x-case="queued" x-badge tone="mute" t="trfCrawlQueued">排队</span>
-    <span x-case="running" x-badge tone="info" t="trfRunning">运行中</span>
-    <span x-case="completed" x-badge tone="success" t="trfDone">已完成</span>
-    <span x-case="partial" x-badge tone="warning" t="trfPartial">部分完成</span>
-    <span x-case="cancelled" x-badge tone="mute" t="trfCanceled">已取消</span>
-    <span x-default x-badge tone="danger" t="trfFailed">失败</span>
+    <span x-case="queued" class="badge badge-mute" t="trfCrawlQueued">排队</span>
+    <span x-case="running" class="badge badge-info" t="trfRunning">运行中</span>
+    <span x-case="completed" class="badge badge-success" t="trfDone">已完成</span>
+    <span x-case="partial" class="badge badge-warning" t="trfPartial">部分完成</span>
+    <span x-case="cancelled" class="badge badge-mute" t="trfCanceled">已取消</span>
+    <span x-default class="badge badge-danger" t="trfFailed">失败</span>
 </template>

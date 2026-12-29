@@ -50,7 +50,7 @@
             <input class="form-input" type="search" name="search" maxlength="80" :value="q.Search" t:aria-label="aiMemSearch|搜索名称或内容" t:placeholder="aiMemSearch|搜索名称或内容">
             <button type="submit" class="btn btn-sm" t="aiManageFind">搜索</button>
         </form>
-        <div x-if="!.Memories" x-empty>{{t("aiMemNone", "当前范围没有匹配的记忆。")}}</div>
+        <div x-if="!.Memories" class="empty-state" role="status">{{t("aiMemNone", "当前范围没有匹配的记忆。")}}</div>
         <article x-for="item in .Memories" class="aim-row">
             <div class="aim-top">
                 <span class="aim-tag">{{yield memoryGroup(category=item.Category)}}</span>
@@ -72,7 +72,7 @@
             <summary t="aiManageCreate">创建巡检</summary>
             {{yield planEditor()}}
         </details>
-        <div x-if="!.Schedules" x-empty>{{t("aiPlanNone", "还没有巡检。可以从工作台问题或报告创建第一项。")}}</div>
+        <div x-if="!.Schedules" class="empty-state" role="status">{{t("aiPlanNone", "还没有巡检。可以从工作台问题或报告创建第一项。")}}</div>
         <article x-for="item in .Schedules" class="aim-row">
             <div class="aim-top">
                 <span class="aim-tag">{{yield planKind(workflow=item.Workflow)}}</span>

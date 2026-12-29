@@ -287,41 +287,9 @@ var dynamicClassEvidence = map[string]dynPrefixEvidence{
 	},
 
 	"badge-": {
-		site: "admin/ai/components/provider_card.html `badge-{{if eq p.Status 1}}ok{{else}}warn{{end}}`（按启用状态事实选档）；" +
-			"admin/ai/sessions.html `badge-{{if eq e.Kind \"user\"}}info{{else if eq e.Kind \"assistant\"}}ok{{else if eq e.Kind \"tool\"}}warn{{end}}`（按事件种类事实选档，" +
-			"原先 Go 侧的 providerStatusTone / sessionEventTone 已删 —— 颜色分支归模板）；" +
-			"admin/purchase/drawers/purchase_receipt.html:44 `badge-{{l.OutstandingTone}}`；" +
-			"admin/mail/mail_campaign.html:126 `badge-{{p.StatusTone}}`；" +
-			"admin/order/orders.html 与 admin/order/return_detail.html 的状态徽标通过 enumBadge 使用 enum_badge_class.html 选档；" +
-			"admin/page/page_redirects.html:86/87 `badge-{{tone}}`（按计数事实在模板里选档：MultiHopCount > 0 → warn、LoopCount > 0 → danger，否则中性；计数为负同样中性）；" +
-			"admin/page/page_translations.html:154 `badge-{{engineTone}}`（按 r.Engine 事实选档：== ai → info，其余走中性；空 engine 不渲染徽标而是中性破折号）；" +
-			"admin/page/site_slots.html:50/51 `badge-{{unpublishedTone}}`/`badge-{{deletedTone}}`（页头计数档）、" +
-			":155 `badge-{{tone}}`（行状态档：published→ok、unpublished→warn，原先 Go 产的是 badge-success/badge-warning 字面类名，" +
-			"ui.css:850/851 与 :834/:840 声明逐字节相同 ⇒ 视觉等价）；" +
-			"admin/product/product_detail.html:66 `badge-{{a.VariationTone}}`；" +
-			"admin/product/product_pricing.html:136 `badge-{{l.StatusTone}}`；" +
-			"admin/product/product_tags.html:145 `badge-{{t.KindTone}}`；" +
-			"admin/product/product_translations.html:149 `badge-{{r.EngineTone}}`；" +
-			"admin/user/components/customer_badges.html:22 `badge-{{tone}}`（状态档）、:24 `badge-{{tone}}`（邮箱验证档）、" +
-			"admin/user/components/customer_badges.html:30 `badge-{{tone}}`（筛选口径与 RFM 分段徽章，三页共用）",
+		site:   "admin/page/page_redirects.html、page_detail.html、pages.html 和 admin/user/components/customer_badges.html 用局部变量选择徽标档位",
 		values: []string{"ok", "warn", "danger", "mute", "info"},
-		note: "取值域 = 各产出点返回值的并集（语义档，见 AGENTS.md §语义 vs 外观）：" +
-			"Go 侧 —— noticeTone{ok,warn}、" +
-			"recipientStatusTone{warn,mute}、i18n.ContentEngineTone{info,mute}（product 的译文来源档，internal/module/product/http/product_translations.go 产出）、pricingLineTone（internal/module/product/service/product_pricing_page.go）/tagKindTone/variationTone{info,mute}、" +
-			"outstandingTone{warn,ok}、" +
-			"sessionEventTone{info,ok,warn}；" +
-			"模板侧（按事实在模板里选档）—— admin/user/components/customer_badges.html 一份片段供三页共用：" +
-			"customerStatusBadge 的 tone{mute,ok,danger,warn}（按状态值取）、customerVerifyBadge 的 tone{warn,ok}（按邮箱验证事实取）、" +
-			"customerFilterTab / customerRfmSegmentTab 经 customerTabAnchor 的 tone{mute,ok,danger,warn,info}（按口径键 / 分段键取）；" +
-			"admin/page/site_slots.html 的页头 unpublishedTone{mute,warn} / deletedTone{mute,danger}（按计数 `!= 0` 取）" +
-			"与行内 tone{mute,danger,ok,warn}（按 Bound/PageDeleted/Published 事实取）；" +
-			"admin/page/page_redirects.html 的 tone{mute,warn}（多跳，按 MultiHopCount > 0 取）与 tone{mute,danger}（成环，按 LoopCount > 0 取）；" +
-			"admin/page/page_translations.html 的 engineTone{mute,info}（按 r.Engine == ai 取）。" +
-			"两侧并集仍是 {ok,warn,danger,mute,info}：模板侧只能在同一个词表内取档，由 TestDynamicClassToneValuesInVocabulary 钉住" +
-			"（自造档在 ui.css 没有 `.badge-<档>` 别名，页面不报错、只是静默失色）。" +
-			"注：ui.css 另有 `.badge-success`(:834)/`.badge-warning`(:840) 两个既有类名，与 `.badge-ok`(:850)/`.badge-warn`(:851) " +
-			"声明逐字节相同；迁移到模板时统一取词表内的 ok/warn，站点证据见本条目 site。" +
-			"颜色映射在 ui.css 的 `.badge-<tone>` 别名（.badge-ok/.badge-warn 是新增别名，其余沿用既有类名）",
+		note:   "局部变量赋值由 TestDynamicClassToneValuesInVocabulary 检查。原生 class 和 :class 中的徽标字面量由 TestBadgeToneVocabulary 检查。",
 	},
 }
 
@@ -525,13 +493,8 @@ func collectCSSAuditFacts(t *testing.T) cssAuditFacts {
 		t.Fatalf("遍历 JS 资产失败: %v", jsErr)
 	}
 
-	// x-badge 的 tone 在 badge_shell.html 中展开成 badge-<tone>。
-	badgeTone := regexp.MustCompile(`<span\s+[^>]*?\bx-badge\b[^>]*?\stone=["']([a-z-]+)["']`)
 	for _, tpl := range tplFiles {
 		src := readFile(t, tpl)
-		for _, m := range badgeTone.FindAllStringSubmatch(src, -1) {
-			f.looseTokens["badge-"+m[1]] = true
-		}
 		for _, tok := range reAuditLooseToken.FindAllString(src, -1) {
 			f.looseTokens[tok] = true
 		}

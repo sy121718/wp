@@ -20,7 +20,7 @@
     </header>
 
     {{if selectedSiteID == ""}}
-    <div x-empty><p class="empty-title" t="navNoSite">请先创建站点，再添加菜单项。</p></div>
+    <div class="empty-state" role="status"><p class="empty-title" t="navNoSite">请先创建站点，再添加菜单项。</p></div>
     {{else}}
     <form x-if="len(.Sites) > 1" class="page-context" method="get" action="/admin/navigations/new">
         <input type="hidden" name="project" :value="selectedProject">

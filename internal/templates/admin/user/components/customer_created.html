@@ -5,7 +5,7 @@
    让运营当场转交；刷新后就再也没有第二次机会看到明文。 *}
 <div class="stack">
     <div x-alert tone="success" live="polite">{{t("custCreateDone", "客户已创建：{name}", map("name", .Username))}}</div>
-    <dl x-data-list>
+    <dl class="kv">
         <div x-data-item t:label="admFieldLogin|用户名"><code>{{.Username}}</code></div>
         <div x-data-item t:label="admFieldEmail|邮箱" :value=".Email"></div>
         <div x-if=".Password" x-data-item t:label="custPwdLabel|初始密码" wide>

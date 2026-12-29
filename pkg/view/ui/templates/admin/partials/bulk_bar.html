@@ -1,5 +1,5 @@
 {* div x-bulk-bar 提供初始隐藏的批量操作栏和已选计数。
-   调用方根据权限决定是否渲染，在内部放业务字段与 button x-bulk-btn。
+   调用方根据权限决定是否渲染，在内部放业务字段与原生提交按钮。
    计数文案的 {n} 占位符由列表选择控件替换。 *}
 
 {* bulkBarOpen：外壳开标签 + 计数行；中间的字段与按钮由调用点自己写。 *}
@@ -8,11 +8,3 @@
 
 {* bulkBarClose：外壳闭标签。 *}
 {{block bulkBarClose()}}</div>{{end}}
-
-{* 原生提交按钮的表单归属、动作、字段和值由调用处声明。正文或 label 二选一。 *}
-{{block bulkBtnAttrs(cls, confirm, danger)}}class="{{cls}}"{{if confirm != ""}} data-confirm="{{confirm}}"{{end}}{{if danger}} data-confirm-danger{{end}}{{end}}
-
-{{block bulkBtn(label, cls="btn btn-sm btn-danger", confirm="", danger=false)}}<button type="submit" {{yield bulkBtnAttrs(cls=cls, confirm=confirm, danger=danger)}}{{yield content}}>{{label}}</button>{{end}}
-
-{{block bulkBtnOpen(cls="btn btn-sm btn-danger", confirm="", danger=false)}}<button type="submit" {{yield bulkBtnAttrs(cls=cls, confirm=confirm, danger=danger)}}{{yield content}}>{{end}}
-{{block bulkBtnClose()}}</button>{{end}}

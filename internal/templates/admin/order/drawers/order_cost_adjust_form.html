@@ -9,7 +9,7 @@
     <input type="hidden" name="orderId" :value=".OrderID">
     <input type="hidden" name="outboundId" :value=".OutboundID">
     <input type="hidden" name="sourceRef" :value=".SourceRef">
-    <dl x-data-list>
+    <dl class="kv">
         <div x-data-item t:label="odFinishOrder|订单号" :value=".OrderNo"></div>
         <div x-data-item t:label="odColRef|订单引用"><code>{{.SourceRef}}</code></div>
         <div x-data-item x-if='.OutboundCode != ""' t:label="odOutCode|出库单号" :value=".OutboundCode"></div>
@@ -23,7 +23,7 @@
       t:saveLabel="odCostAdjSave|提交成本调整" t:cancelLabel="commonCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="orderId" :value=".OrderID">
-    <dl x-data-list>
+    <dl class="kv">
         <div x-data-item t:label="odFinishOrder|订单号" :value=".OrderNo"></div>
         <div x-data-item t:label="odCostAdjCurr|币种" :value=".DefaultCurrency"></div>
     </dl>
@@ -61,9 +61,9 @@
             <td t:data-label="odCostAdjNo|单号"><code>{{a.AdjustmentNo}}</code></td>
             <td t:data-label="odCostAdjType|类型">
                 <template x-switch="a.AdjustType">
-                    <span x-case="outbound_reverse" x-badge tone="danger" t="odCostTypeRev">发货冲销</span>
-                    <span x-case="order_cost_adjust" x-badge tone="info" t="odCostTypeAdj">显式调成本</span>
-                    <span x-default x-badge tone="mute">{{a.AdjustType}}</span>
+                    <span x-case="outbound_reverse" class="badge badge-danger" t="odCostTypeRev">发货冲销</span>
+                    <span x-case="order_cost_adjust" class="badge badge-info" t="odCostTypeAdj">显式调成本</span>
+                    <span x-default class="badge badge-mute">{{a.AdjustType}}</span>
                 </template>
             </td>
             <td data-label="SKU">{{if a.SKUCode != ""}}<code>{{a.SKUCode}}</code>{{else}}—{{end}}</td>

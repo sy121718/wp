@@ -44,7 +44,7 @@ func adminUIAccessCases() map[string]accessCase {
 	add("partials/task_status_badge", nil, `{{include "/admin/partials/task_status_badge.html" "partial"}}`, []string{"部分完成"})
 	add("partials/severity_badge", nil, `{{include "/admin/partials/severity_badge.html" "high"}}`, []string{"badge-danger"})
 	add("partials/created_link", data{"message": "已创建", "href": "/admin/products", "label": "查看商品", "link": "data-created-link"}, "", []string{"data-created-link", "查看商品"})
-	add("partials/empty_state", data{"title": "暂无记录", "actionHref": "/admin/orders", "actionLabel": "订单列表"}, "", []string{"暂无记录", "订单列表"})
+	add("partials/empty_state", data{"title": "暂无记录", "actionHref": "/admin/orders", "actionLabel": "订单列表"}, "", []string{`class="empty-state" role="status"`, "暂无记录", "订单列表"})
 	add("partials/enum_badge", data{"Kind": "orderStatus", "Value": "completed", "Label": "已完成"}, "", []string{"badge-ok", "已完成"})
 	add("partials/stat_spark", data{"Points": "1,2,3", "Tone": "up"}, "", []string{`data-points="1,2,3"`})
 	add("partials/write_success", data{"HasSuccessMessage": false}, "", []string{`role="status"`, "操作成功"})
@@ -57,14 +57,13 @@ func adminUIAccessCases() map[string]accessCase {
 	opt := []data{{"Key": "7", "Label": "运营", "Checked": true}}
 	block("assign_fields", data{"ProjectID": 4, "RecordID": 9, "Admins": opt, "Roles": opt}, `{{yield projectAssignFields()}}`, []string{"projectId", "adminIds", "roleCodes", "checked"})
 	show("alert_shell", `{{yield alertOpen(title="警告")}}请检查{{yield alertClose()}}`, "警告", "请检查")
-	show("badge_shell", `{{yield badgeOpen(tone="info")}}提醒{{yield badgeClose()}}{{yield badgeSelectionCount(label="已选")}}`, "badge-info", "已选")
-	show("bulk_bar", `{{yield bulkBarOpen(count="已选 {n}")}}{{yield bulkBtn(label="移除",confirm="确认移除")}}{{yield bulkBtnOpen()}}删除{{yield bulkBtnClose()}}{{yield bulkBarClose()}}`, "data-bulk-count", "确认移除", "删除")
+	show("badge_shell", `{{yield badgeSelectionCount(label="已选")}}`, "badge-mute", "data-selected-count", `aria-live="polite"`, "已选")
+	show("bulk_bar", `{{yield bulkBarOpen(count="已选 {n}")}}<button type="submit" class="btn btn-sm btn-danger" data-confirm="确认移除" data-confirm-danger>删除</button>{{yield bulkBarClose()}}`, "data-bulk-count", "确认移除", "删除")
 	show("card_shell", `{{yield cardOpen(title="订单",hint="详情")}}{{yield cardClose()}}`, "订单", "详情")
 	show("csrf_field", `{{yield csrfField()}}`, `name="csrf_token"`, `value="tok"`)
-	show("data_list_shell", `{{yield dataListOpen()}}{{yield dataListItem(label="订单",value="123")}}{{yield dataListItemOpen(label="备注")}}已支付{{yield dataListItemClose()}}{{yield dataListClose()}}`, "123", "备注", "已支付")
+	show("data_list_shell", `<dl class="kv">{{yield dataListItem(label="订单",value="123")}}{{yield dataListItemOpen(label="备注")}}已支付{{yield dataListItemClose()}}</dl>`, "123", "备注", "已支付")
 	show("date_range", `{{yield dateRangeOpen()}}{{yield dateRangeClose()}}`, "data-wb-daterange", "data-wb-presets")
 	show("dropdown_menu_shell", `{{yield dropdownOpen(id="more",label="更多")}}{{yield dropdownLink(label="链接",href="#more")}}{{yield dropdownSep()}}{{yield dropdownItem(label="选择")}}{{yield dropdownClose()}}`, "更多", "链接", "选择")
-	show("empty_state_shell", `{{yield emptyStateOpen()}}空{{yield emptyStateClose()}}`, "empty", "空")
 	show("enum_badge_class", `{{yield enumBadgeClass(statusKind="couponState",statusValue="expired")}}`, "badge-danger")
 	show("filter_controls", `
         {{yield searchField(label="搜索")}}

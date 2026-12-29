@@ -35,7 +35,7 @@
                 </tr>
             </table>
     {{else}}
-    <div x-empty><p class="empty-title" t="trfCrawlNone">还没有抓取批次</p></div>
+    <div class="empty-state" role="status"><p class="empty-title" t="trfCrawlNone">还没有抓取批次</p></div>
     {{end}}
 
     {{if .HasRun}}
@@ -51,6 +51,6 @@
         {{include "crawl_findings.html" .}}
     </div>
     {{else}}
-    <div x-empty><p class="empty-title" t="trfCrawlNoRun">还没有抓取结果</p></div>
+    <div class="empty-state" role="status"><p class="empty-title" t="trfCrawlNoRun">还没有抓取结果</p></div>
     {{end}}
 </section>

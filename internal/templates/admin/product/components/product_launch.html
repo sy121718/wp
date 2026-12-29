@@ -36,11 +36,11 @@
         <button type="button" class="btn" data-launch-pick aria-expanded="false">
             <span data-launch-title>{{title}}</span>
             <template x-switch="state">
-                <span x-case="ready" x-badge tone="success" t="pLaunchReady">已具备</span>
-                <span x-case="missing" x-badge tone="warning" t="pLaunchMiss">待补齐</span>
-                <span x-case="review" x-badge tone="info" t="pLaunchReview">待核对</span>
-                <span x-case="optional" x-badge tone="mute" t="pLaunchOpt">可选</span>
-                <span x-case="unknown" x-badge tone="mute" t="pLaunchCheck">待确认</span>
+                <span x-case="ready" class="badge badge-success" t="pLaunchReady">已具备</span>
+                <span x-case="missing" class="badge badge-warning" t="pLaunchMiss">待补齐</span>
+                <span x-case="review" class="badge badge-info" t="pLaunchReview">待核对</span>
+                <span x-case="optional" class="badge badge-mute" t="pLaunchOpt">可选</span>
+                <span x-case="unknown" class="badge badge-mute" t="pLaunchCheck">待确认</span>
             </template>
         </button>
         <div data-launch-help hidden>{{yield content}}</div>

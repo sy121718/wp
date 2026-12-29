@@ -3,7 +3,7 @@
    只读：没有写表单，根节点带 data-drawer-readonly，抽屉壳据此不渲染底栏。 *}
 <div data-drawer-fragment data-drawer-readonly class="stack">
     {{tx := .Transaction}}
-    <dl x-data-list>
+    <dl class="kv">
         <div x-data-item t:label="payOrder|订单号"><code>{{tx.OrderNo}}</code></div>
         <div x-data-item t:label="payChannel|通道">{{tx.ChannelCode}} <span class="hint">{{tx.Driver}}</span></div>
         <div x-data-item t:label="payKind|类型">
@@ -33,7 +33,7 @@
     </dl>
     <section x-if="len(tx.ActionPayload) > 0">
         <h3 class="card-title" t="payPayload">报文</h3>
-        <dl x-data-list>
+        <dl class="kv">
             {{range k, v := tx.ActionPayload}}
             <div x-data-item :label="k"><code>{{k}}</code> → {{sprintf("%v", v)}}</div>
             {{end}}

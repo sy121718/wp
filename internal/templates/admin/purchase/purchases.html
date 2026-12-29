@@ -66,7 +66,7 @@
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <div x-if="len(orders) > 0" x-bulk-bar>
-                <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t="purBulkCan">批量取消</button>
+                <button type="submit" class="btn btn-sm btn-danger" t="purBulkCan">批量取消</button>
             </div>
             <div data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
@@ -84,14 +84,14 @@
 </template>
             {{if len(.Sources) == 0}}
             <tr><td x-empty-cell>
-                <div x-empty>
+                <div class="empty-state" role="status">
                     <p class="empty-title" t="purNoSrcsHead">还没有启用中的货源</p>
                     <div x-if="canSources" class="empty-actions"><a x-can class="btn btn-primary" :href='route("admin.purchase.sources", "project", selectedProject)' t="purNoSrcsLink">货源管理</a></div>
                 </div>
             </td></tr>
             {{else if len(orders) == 0}}
             <tr><td x-empty-cell>
-                <div x-empty>
+                <div class="empty-state" role="status">
                     <p class="empty-title" t="purEmptyHeading">没有符合条件的采购单</p>
                     <div x-if="canCreate" class="empty-actions">
                         <a class="btn btn-primary" href="{{ withQuery(route("admin.purchase.purchasesNew", "project", selectedProject), .ListQuery) }}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
@@ -113,20 +113,20 @@
                 <td t:data-label="purColWarehouse|收货仓">{{o.WarehouseName}}</td>
                 <td t:data-label="purColStatus|单据状态">
                     <template x-switch="o.Status">
-                        <span x-case="draft" x-badge tone="mute" t="purStatDraft">草稿</span>
-                        <span x-case="ordered" x-badge tone="mute" t="purStatOrdered">已下单</span>
-                        <span x-case="partial" x-badge tone="warning" t="purStatPartial">部分到货</span>
-                        <span x-case="received" x-badge tone="success" t="purStatReceived">已到货</span>
-                        <span x-case="exception" x-badge tone="danger" t="purHasException">异常</span>
-                        <span x-case="finished" x-badge tone="mute" t="purStatFinished">已完结</span>
-                        <span x-case="cancelled" x-badge tone="mute" t="purStatCanceled">已取消</span>
-                        <span x-default x-badge tone="mute">{{o.Status}}</span>
+                        <span x-case="draft" class="badge badge-mute" t="purStatDraft">草稿</span>
+                        <span x-case="ordered" class="badge badge-mute" t="purStatOrdered">已下单</span>
+                        <span x-case="partial" class="badge badge-warning" t="purStatPartial">部分到货</span>
+                        <span x-case="received" class="badge badge-success" t="purStatReceived">已到货</span>
+                        <span x-case="exception" class="badge badge-danger" t="purHasException">异常</span>
+                        <span x-case="finished" class="badge badge-mute" t="purStatFinished">已完结</span>
+                        <span x-case="cancelled" class="badge badge-mute" t="purStatCanceled">已取消</span>
+                        <span x-default class="badge badge-mute">{{o.Status}}</span>
                     </template>
                 </td>
                 <td t:data-label="purColProgress|收货进度">
-                    <span x-badge tone="mute">{{ t("purColReceived", "已入库") }} {{ o.ReceivedQuantity }} / {{ o.TotalQuantity }}</span>
-                    <span x-badge :tone='o.OutstandingQuantity > 0 ? "warn" : "ok"'>{{ t("purOutstanding", "未入库") }} {{ o.OutstandingQuantity }}</span>
-                    <span x-badge tone="mute">{{o.ProgressPercent}}%</span>
+                    <span class="badge badge-mute">{{ t("purColReceived", "已入库") }} {{ o.ReceivedQuantity }} / {{ o.TotalQuantity }}</span>
+                    <span :class='classList("badge", o.OutstandingQuantity > 0 ? "badge-warn" : "badge-ok")'>{{ t("purOutstanding", "未入库") }} {{ o.OutstandingQuantity }}</span>
+                    <span class="badge badge-mute">{{o.ProgressPercent}}%</span>
                 </td>
                 <td t:data-label="purColOrderedAt|下单时间">{{o.OrderedAt}}</td>
                 <td x-row-actions>

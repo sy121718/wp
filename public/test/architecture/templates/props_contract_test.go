@@ -26,7 +26,7 @@ func TestPaginationPartialNoArithmeticOrKeyLeak(t *testing.T) {
 }
 
 // TestComponentPropsCallSitesAreExplicit 扫全部真实调用点：
-//   - 徽标用 x-badge 或专用状态短标签（不再保留 include "...partials/badge.html" / task_status_badge.html）；
+//   - 徽标用原生 span.badge 或专用状态短标签（不再保留 include "...partials/badge.html" / task_status_badge.html）；
 //   - 分页统一通过 x-pagination 显式绑定分页结果和请求地址；
 //   - 不允许回流 map("tone"…)、map("t"…) 或裸 include。
 func TestComponentPropsCallSitesAreExplicit(t *testing.T) {
@@ -35,13 +35,11 @@ func TestComponentPropsCallSitesAreExplicit(t *testing.T) {
 		t.Fatal("没扫到后台模板 —— 判据成了空转")
 	}
 	badgeShort := regexp.MustCompile(`\bbadge\(`)
-	badgeTag := regexp.MustCompile(`<span\b[^>]*\sx-badge\s`)
 	paginationTag := regexp.MustCompile(`<nav\b[^>]*\sx-pagination(?:\s[^>]*)?>`)
-	var badgeCalls, pagCalls int
+	var pagCalls int
 	var bad []string
 	for _, f := range files {
 		src := stripJetComments(readFileString(t, f))
-		badgeCalls += len(badgeTag.FindAllString(src, -1))
 		for _, call := range paginationTag.FindAllString(src, -1) {
 			pagCalls++
 			if !strings.Contains(call, ":page=") || !strings.Contains(call, ":path=") {
@@ -54,9 +52,9 @@ func TestComponentPropsCallSitesAreExplicit(t *testing.T) {
 				strings.Contains(tag, "partials/task_status_badge.html"),
 				strings.Contains(tag, "partials/ai_job_badge.html"),
 				strings.Contains(tag, "partials/severity_badge.html"):
-				bad = append(bad, f+"（请改用 x-badge / {{taskBadge(...)}} / {{aiJobBadge(...)}} / {{severityBadge(...)}}）: "+tag)
+				bad = append(bad, f+"（请改用 span.badge / {{taskBadge(...)}} / {{aiJobBadge(...)}} / {{severityBadge(...)}}）: "+tag)
 			case badgeShort.MatchString(tag):
-				bad = append(bad, f+"（通用徽标使用 <span x-badge>）: "+tag)
+				bad = append(bad, f+"（通用徽标使用 span.badge）: "+tag)
 			case strings.Contains(tag, "partials/pagination.html"):
 				bad = append(bad, f+"（请改用 x-pagination）: "+tag)
 			}
@@ -70,9 +68,6 @@ func TestComponentPropsCallSitesAreExplicit(t *testing.T) {
 	}
 	if len(bad) > 0 {
 		t.Fatalf("存在未显式传构造结果的片段调用（%d 处）：\n%s", len(bad), strings.Join(bad, "\n"))
-	}
-	if badgeCalls == 0 {
-		t.Fatal("未扫描到 x-badge，请检查徽标调用或更新扫描器")
 	}
 	if pagCalls < 33 {
 		t.Fatalf("pagination 显式调用只剩 %d 处（实测下限 33）：是否有人删了分页调用点，或改了片段路径", pagCalls)
@@ -108,42 +103,12 @@ func TestComponentPropsSingleFragmentOwner(t *testing.T) {
 		if (logical == "admin/partials/task_status_badge.html" ||
 			logical == "admin/partials/ai_job_badge.html" ||
 			logical == "admin/partials/severity_badge.html") &&
-			!strings.Contains(layeredTemplateSource(t, logical), "x-badge") {
+			!strings.Contains(layeredTemplateSource(t, logical), `class="badge badge-`) {
 			t.Fatalf("%s 经复合 FS 读到的不是徽标片段", logical)
 		}
 		if _, err := os.Stat(logical); err == nil {
 			t.Fatalf("%s 在应用目录也有一份：片段的物理属主只能是 pkg/view/ui（逻辑键唯一属主由复合 FS 守）", logical)
 		}
-	}
-}
-
-func TestBadgeToneVocabulary(t *testing.T) {
-	// 判据：badge 调用点的 tone 实参只能是词表内的档位（字面量或已知事实字段）。
-	// 覆盖 pkg 片段本身，补 check-template-presentation.sh 不扫 pkg 的缺口。
-	allowed := map[string]bool{"success": true, "warning": true, "danger": true, "mute": true, "info": true, "ok": true, "warn": true}
-	literal := regexp.MustCompile(`<span\b(?:[^"'<>]|"[^"]*"|'[^']*')*?\sx-badge\s(?:[^"'<>]|"[^"]*"|'[^']*')*?\btone=["']([^"']*)["']`)
-	files := adminTemplateFiles(t)
-	checked := 0
-	for _, f := range files {
-		src := stripJetComments(readFileString(t, f))
-		for _, m := range literal.FindAllStringSubmatch(src, -1) {
-			checked++
-			if !strings.Contains(m[0], ":tone=") && !allowed[m[1]] {
-				t.Errorf("%s：badge 档位 %q 不在词表（success/warning/danger/mute/info/ok/warn）内 —— 自造档在 ui.css 没有别名，页面静默失色", f, m[1])
-			}
-		}
-	}
-	if checked == 0 {
-		t.Fatal("没扫到任何字面量 badge 档位 —— 判据成了空转（写法变了？）")
-	}
-
-	// 片段自身也只用 tone 透传，不写死档位字面量。
-	frag, _, _ := strings.Cut(layeredTemplateSource(t, "admin/partials/badge_shell.html"), "{{block badgeClose")
-	if !strings.Contains(frag, `badge-{{tone}}`) {
-		t.Fatalf("徽标片段必须从 tone 取档，实际 %s", frag)
-	}
-	if regexp.MustCompile(`badge-(success|warning|danger|mute|info|ok|warn)\b`).MatchString(stripJetComments(frag)) {
-		t.Fatalf("徽标片段里写死了档位类名：档位应完全来自 tone")
 	}
 }
 
@@ -181,10 +146,10 @@ func TestInheritedTargetScopeIsEmptyOrReadOnly(t *testing.T) {
 }
 
 // TestPaginationBadgeMarkupHasNoHTMXOrWriteAttrs 守「片段只是展示」：
-// 两个片段的标签上不出现任何 hx-* 或 data-write* 属性 —— 交互归调用页面声明，
+// 分页与公共徽标片段的标签上不出现任何 hx-* 或 data-write* 属性 —— 交互归调用页面声明，
 // 片段不替页面决定请求目标、交换方式或写协议。
 func TestPaginationBadgeMarkupHasNoHTMXOrWriteAttrs(t *testing.T) {
-	for _, name := range []string{"admin/partials/pagination.html", "admin/partials/badge_shell.html"} {
+	for _, name := range []string{"admin/partials/pagination.html", "admin/partials/badge_shell.html", "admin/partials/task_status_badge.html", "admin/partials/ai_job_badge.html", "admin/partials/severity_badge.html"} {
 		src := stripJetComments(layeredTemplateSource(t, name))
 		tag := regexp.MustCompile(`<[a-zA-Z][^>]*>`)
 		for _, m := range tag.FindAllString(src, -1) {

@@ -24,7 +24,7 @@
       {{csrfField()}}
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       <div x-if="len(.Items) > 0" x-bulk-bar>
-        <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="mlAutoBulkDelQ|删除选中的流程？进行中的实例会先停止。" t="uiBulkDelete">批量删除</button>
+        <button type="submit" class="btn btn-sm btn-danger" t:data-confirm="mlAutoBulkDelQ|删除选中的流程？进行中的实例会先停止。" t="uiBulkDelete">批量删除</button>
       </div>
     </form>
       <table x-table check-form="automation-bulk-form" class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="mlAutoColActs|操作" t:ariaLabel="mlAutoListHead|流程">
@@ -56,9 +56,9 @@
           </td>
           <td t:data-label="mlAutoColStatus|状态">
             <template x-switch="a.Status">
-                <span x-case="active" x-badge tone="success" t="mlAutoStActive">启用中</span>
-                <span x-case="paused" x-badge tone="warning" t="mlAutoStPaused">已暂停</span>
-                <span x-default x-badge tone="mute" t="mlAutoStDraft">草稿</span>
+                <span x-case="active" class="badge badge-success" t="mlAutoStActive">启用中</span>
+                <span x-case="paused" class="badge badge-warning" t="mlAutoStPaused">已暂停</span>
+                <span x-default class="badge badge-mute" t="mlAutoStDraft">草稿</span>
             </template>
           </td>
           <td t:data-label="mlAutoVersion|版本">v{{a.Version}}</td>
@@ -72,7 +72,7 @@
         </tr>
         {{else}}
         <tr><td x-empty-cell>
-      <div x-empty>
+      <div class="empty-state" role="status">
         <p class="empty-title" t="mlAutoEmptyHead">还没有流程</p>
         <div x-if="canSaveAutomation" class="empty-actions">
           <a class="btn btn-primary" href="{{ route("admin.mail.automationCanvas") }}">＋ {{ t("mlAutoNewLink", "新建流程") }}</a>

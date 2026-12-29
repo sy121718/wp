@@ -33,7 +33,7 @@
 </section>
 <section class="card card-body">
 <h2 t="subPlans">计划</h2>
-<div x-empty x-if="len(.Plans) == 0" >
+<div class="empty-state" role="status" x-if="len(.Plans) == 0">
 <p t="subEmpty">暂无订阅计划，先新增计划并在本站完成一次本人购买。</p>
 </div>
 <div class="action-row" x-for="p in .Plans">

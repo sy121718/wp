@@ -13,7 +13,7 @@
     <p class="form-hint" data-write-status role="status" hidden></p>
 <details class="card ai-provider">
     <summary class="card-header ai-provider-head">
-        <span x-badge :tone='(p.Status == 1) ? "ok" : "warn"'>{{if p.Status == 1}}{{t("aiStatusEnabled", "启用")}}{{else}}{{t("aiStDisabled", "停用")}}{{end}}</span>
+        <span :class='classList("badge", (p.Status == 1) ? "badge-ok" : "badge-warn")'>{{if p.Status == 1}}{{t("aiStatusEnabled", "启用")}}{{else}}{{t("aiStDisabled", "停用")}}{{end}}</span>
         <span class="card-title">{{p.DisplayName}}</span>
         <code class="move-meta">{{p.ProviderKey}}</code>
         <span class="ai-provider-actions">

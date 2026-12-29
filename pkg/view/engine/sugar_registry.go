@@ -107,7 +107,7 @@ type SugarComponent struct {
 	BodyBoundaryAttrs []string
 	// Slots 为允许的具名插槽声明列表。
 	Slots []SugarSlotSpec
-	// AllowBodyT 允许 t="key" 取词，叶子组件写入 label，配对组件直接输出纯文本正文。
+	// AllowBodyT 允许叶子组件用 t="key" 将正文取词写入 label。
 	AllowBodyT bool
 	// RequireLabel 为 true 时要求 label 通过 label / :label / t:label / t=... 之一提供。
 	RequireLabel bool
@@ -168,6 +168,9 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 		}
 		if len(d.WrapElements) > 0 && (d.Kind != SugarPair || d.Element != "" || d.ForwardAttrs || d.DualMode || d.OptionKind != "" || len(d.Slots) > 0) {
 			return nil, fmt.Errorf("无效的原生容器声明 %s", d.Tag)
+		}
+		if d.AllowBodyT && d.Kind != SugarLeaf {
+			return nil, fmt.Errorf("组件 %s 的正文取词仅适用于叶子组件", d.Tag)
 		}
 		if d.Content && (d.ForwardAttrs || d.Kind != SugarLeaf || d.DualMode) {
 			return nil, fmt.Errorf("组件 %s 的正文插槽有冲突", d.Tag)

@@ -38,7 +38,7 @@
 
     {{if len(.Projects) == 0}}
     <section class="card card-body">
-        <div x-empty>
+        <div class="empty-state" role="status">
             <p class="empty-title" t="themeNoProject">请先在「页面」里创建一个站点工程，再管理主题。</p>
             <div class="empty-actions">
                 <a x-can class="btn btn-primary" :href='route("admin.page.index")' t="thmNoProjAction">去页面管理</a>
@@ -61,7 +61,7 @@
                 <tr>
                     <td t:data-label="themeColName|名称"><a class="row-title-link" t:title="themeActionCfg|设置" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}"><strong>{{theme.Name}}</strong></a></td>
                     <td t:data-label="themeColStatus|状态">
-                        <span x-badge tone="mute" t="themeSkinPreset">皮肤样板</span>
+                        <span class="badge badge-mute" t="themeSkinPreset">皮肤样板</span>
                     </td>
                     <td class="text-mute text-sm" t:data-label="themeCreatedAt|创建时间">{{theme.CreatedAt}}</td>
                     <td class="text-mute text-sm" t:data-label="themeUpdatedAt|更新时间">{{theme.UpdatedAt}}</td>
@@ -72,7 +72,7 @@
                 </tr>
                 {{else}}
                 <tr><td x-empty-cell>
-        <div x-empty>
+        <div class="empty-state" role="status">
             {* 空态三段（02-O theme 任务 3）：title 只说「缺什么」，desc 说「主题是什么、首个主题会怎样」，
                 入口由下面的 .empty-actions 给。
                 这里换掉旧 key（admin.theme.empty）而不是改它的兜底文案：词条命中时显示的是**库里的值**

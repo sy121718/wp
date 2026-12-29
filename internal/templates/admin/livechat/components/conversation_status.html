@@ -1,8 +1,8 @@
 {{block conversationStatus(status)}}
     <template x-switch="status">
-        <span x-case="human_handoff" x-badge tone="success" t="lcHuman">人工接待中</span>
-        <span x-case="pending_agent" x-badge tone="warn" t="lcPending">待客服接单</span>
-        <span x-case="closed" x-badge tone="mute" t="lcCloseBtn">结束会话</span>
-        <span x-default x-badge tone="info" t="lcBotAuto">AI 托管中</span>
+        <span x-case="human_handoff" class="badge badge-success" t="lcHuman">人工接待中</span>
+        <span x-case="pending_agent" class="badge badge-warn" t="lcPending">待客服接单</span>
+        <span x-case="closed" class="badge badge-mute" t="lcCloseBtn">结束会话</span>
+        <span x-default class="badge badge-info" t="lcBotAuto">AI 托管中</span>
     </template>
 {{end}}

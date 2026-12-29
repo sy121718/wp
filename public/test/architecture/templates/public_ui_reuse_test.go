@@ -25,7 +25,7 @@ var (
 	uiAction      = regexp.MustCompile(`(?i)(?:^|[-_\s])(?:submit|save|cancel|confirm|apply|reset|checkout|buy|delete|remove|send|upload|download|add|create|edit|update|primary|secondary)(?:$|[-_\s])`)
 	uiWord        = regexp.MustCompile(`[[:alnum:]_-]+`)
 	uiField       = regexp.MustCompile(`\sx-field(?:[\s>])`)
-	uiParts       = regexp.MustCompile(`\sx-(?:drawer-trigger|bulk-btn|pagination|row-check|search|segmented|multiselect|tab)(?:[\s=>])`)
+	uiParts       = regexp.MustCompile(`\sx-(?:drawer-trigger|pagination|row-check|search|segmented|multiselect|tab)(?:[\s=>])`)
 	uiTheme       = regexp.MustCompile(`\{\{\s*yield\s+themeControl\(\s*(?:className="(form-input|form-select)")?\s*\)\s*\}\}`)
 	uiNative      = regexp.MustCompile(`(?s)\{\{\s*yield\s+native(Checkbox|Radio|Select|Textarea)\((.*?)\)\s*\}\}`)
 	uiNativeClass = regexp.MustCompile(`(?:className|labelClass)\s*=\s*["']([^"']+)["']`)

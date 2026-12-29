@@ -139,18 +139,18 @@
 
 {{block planState(state)}}
 <template x-switch="state">
-    <span x-case="idle" x-badge tone="mute" t="opActiveIdle">本轮无需生成报告</span>
-    <span x-case="completed" x-badge tone="success" t="aiPlanDone">已完成</span>
-    <span x-case="partial_completed" x-badge tone="warning" t="aiPlanPartial">部分完成</span>
-    <span x-case="cancelled" x-badge tone="mute" t="aiPlanCancel">已取消</span>
-    <span x-case="paused" x-badge tone="mute" t="aiPlanHold">任务已暂停</span>
-    <span x-case="timed_out" x-badge tone="warning" t="aiPlanTimeout">执行超时</span>
-    <span x-case="running" x-badge tone="info" t="aiPlanRunning">执行中</span>
-    <span x-case="failed" x-badge tone="danger" t="aiPlanFail">执行失败</span>
-    <span x-case="expert_invalid" x-badge tone="warning" t="aiPlanStopped">角色失效，未执行</span>
-    <span x-case="denied" x-badge tone="danger" t="aiPlanDenied">权限不足</span>
-    <span x-case="interrupted" x-badge tone="warning" t="aiPlanHalted">执行中断</span>
-    <span x-default x-badge tone="mute" t="aiPlanNotYet">尚未运行</span>
+    <span x-case="idle" class="badge badge-mute" t="opActiveIdle">本轮无需生成报告</span>
+    <span x-case="completed" class="badge badge-success" t="aiPlanDone">已完成</span>
+    <span x-case="partial_completed" class="badge badge-warning" t="aiPlanPartial">部分完成</span>
+    <span x-case="cancelled" class="badge badge-mute" t="aiPlanCancel">已取消</span>
+    <span x-case="paused" class="badge badge-mute" t="aiPlanHold">任务已暂停</span>
+    <span x-case="timed_out" class="badge badge-warning" t="aiPlanTimeout">执行超时</span>
+    <span x-case="running" class="badge badge-info" t="aiPlanRunning">执行中</span>
+    <span x-case="failed" class="badge badge-danger" t="aiPlanFail">执行失败</span>
+    <span x-case="expert_invalid" class="badge badge-warning" t="aiPlanStopped">角色失效，未执行</span>
+    <span x-case="denied" class="badge badge-danger" t="aiPlanDenied">权限不足</span>
+    <span x-case="interrupted" class="badge badge-warning" t="aiPlanHalted">执行中断</span>
+    <span x-default class="badge badge-mute" t="aiPlanNotYet">尚未运行</span>
 </template>
 {{end}}
 

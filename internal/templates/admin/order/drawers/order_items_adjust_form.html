@@ -36,9 +36,9 @@
                         <span x-if="row.VariantLabel" class="move-meta">{{row.VariantLabel}}</span>
                         <div class="action-row">
                             <code>{{row.SKU}}</code>
-                            <span x-if="row.IsBundle" x-badge tone="info" t="odVpBundle">套餐</span>
-                            <span x-if="row.IsReship" x-badge tone="warn" t="odAdjReship">补发行</span>
-                            <span x-if="row.ShippedQty > 0" x-badge tone="mute" t="odAdjLocked">已出库锁定</span>
+                            <span x-if="row.IsBundle" class="badge badge-info" t="odVpBundle">套餐</span>
+                            <span x-if="row.IsReship" class="badge badge-warn" t="odAdjReship">补发行</span>
+                            <span x-if="row.ShippedQty > 0" class="badge badge-mute" t="odAdjLocked">已出库锁定</span>
                         </div>
                     </div>
                 </td>

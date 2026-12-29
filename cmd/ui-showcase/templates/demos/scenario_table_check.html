@@ -25,11 +25,11 @@
         </td>
         <td>
         {{- if r.Locked -}}
-            <span x-badge tone="mute">{{t("scRowLocked", "已锁定 / 禁用")}}</span>
+            <span class="badge badge-mute">{{t("scRowLocked", "已锁定 / 禁用")}}</span>
         {{- else if r.ID == "r5" -}}
-            <span x-badge tone="warning">{{t("scRowHidden", "默认折叠隐藏")}}</span>
+            <span class="badge badge-warning">{{t("scRowHidden", "默认折叠隐藏")}}</span>
         {{- else -}}
-            <span x-badge tone="success">{{t("scRowSelectable", "可选")}}</span>
+            <span class="badge badge-success">{{t("scRowSelectable", "可选")}}</span>
         {{- end -}}
         </td>
     </tr>

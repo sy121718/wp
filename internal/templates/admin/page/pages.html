@@ -84,10 +84,10 @@
             <div id="page-bulk-result" data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div x-if="len(.Pages) > 0" x-bulk-bar>
-                <button x-if="canPublish" x-bulk-btn type="submit" class="btn btn-sm btn-primary" data-write-reload
+                <button x-if="canPublish" type="submit" class="btn btn-sm btn-primary" data-write-reload
                          :formaction='queryURL("/admin/pages/bulk-publish", "project", selectedProject)' data-write-target="#page-bulk-result" data-write-swap="innerHTML"
-                        t:confirm="pgBulkPubAsk|发布选中的页面到全部启用语言？" t="pgBulkPub">批量发布</button>
-                <button x-if="canDelete" x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="pgBulkDelAsk|删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。" danger></button>
+                        t:data-confirm="pgBulkPubAsk|发布选中的页面到全部启用语言？" t="pgBulkPub">批量发布</button>
+                <button x-if="canDelete" type="submit" class="btn btn-sm btn-danger" t="uiBulkDelete" t:data-confirm="pgBulkDelAsk|删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。" data-confirm-danger>批量删除</button>
             </div>
         </form>
         <table x-table check-form="page-bulk-form" class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="pgListActions|操作" t:ariaLabel="pgListTableAria|页面列表">
@@ -117,13 +117,13 @@
                     </td>
                     <td t:data-label="pgListColStatus|状态">
                         {{if p.Active}}
-                        <span x-badge tone="success" t="pgListStatusPub">已发布</span>
-                        <span x-if="p.Stale" x-badge tone="warn" t="pgListStale">有更新未发布</span>
-                        {{else if p.Staged}}<span x-badge tone="info" t="pgListStaged">已暂存待发布</span>
-                        {{else}}<span x-badge tone="mute" t="pgListDraft">草稿</span>{{end}}
+                        <span class="badge badge-success" t="pgListStatusPub">已发布</span>
+                        <span x-if="p.Stale" class="badge badge-warn" t="pgListStale">有更新未发布</span>
+                        {{else if p.Staged}}<span class="badge badge-info" t="pgListStaged">已暂存待发布</span>
+                        {{else}}<span class="badge badge-mute" t="pgListDraft">草稿</span>{{end}}
                         {{if (p.LangScope ?? "") != ""}}
                         {{langBadge := "mute"}}{{if p.LangScope == "excluded"}}{{langBadge = "warn"}}{{else if p.LangScope == "published"}}{{langBadge = "ok"}}{{end}}
-                        <span x-badge :tone="langBadge">{{selectedLang}} · {{if p.LangScope == "excluded"}}{{t("pgLangsExcl", "已排除（不产出）")}}{{else if p.LangScope == "published"}}{{t("pgLangsPub", "已发布")}}{{else}}{{t("pgLangsDraft", "未发布")}}{{end}}</span>
+                        <span class="badge badge-{{langBadge}}">{{selectedLang}} · {{if p.LangScope == "excluded"}}{{t("pgLangsExcl", "已排除（不产出）")}}{{else if p.LangScope == "published"}}{{t("pgLangsPub", "已发布")}}{{else}}{{t("pgLangsDraft", "未发布")}}{{end}}</span>
                         {{end}}
                     </td>
                     <td t:data-label="pgListColVer|草稿版本">v{{p.Version}}</td>
@@ -143,7 +143,7 @@
                 </tr>
                 {{else}}
                 <tr><td x-empty-cell>
-                    <div x-empty>
+                    <div class="empty-state" role="status">
                         {{if .FilteredLang}}
                         <p class="empty-title" t="pgNoLangTitle">这个语言下没有符合状态的页面</p>
                         {{else if .FilteredProject}}

@@ -1,6 +1,6 @@
 # 「空态吃掉表头」的豁免清单 —— 由 scripts/check-empty-state-table-head.sh 读取。
 #
-# 格式：<仓库相对路径><TAB><理由>   （以 # 开头的整行是注释；理由不可省略）
+# 格式：<仓库相对路径><TAB><条件><TAB><理由>   （以 # 开头的整行是注释；理由不可省略）
 #
 # 纪律：
 #   · 只有「确认不是缺陷」才进这张表 —— 判据是**这个页面有没有列表语义**：
@@ -10,4 +10,12 @@
 #     只增不减的清单等于没有门禁。
 #   · 明确写清为什么这一页**不需要**表头，别写「暂不处理」。
 #
-# 现状：列表页与历史豁免项已全部清零，当前无豁免条目。
+internal/templates/admin/analytics/components/seo_audit_result.html	.Scanned == 0	未扫描到产物或检查通过时仅显示体检结论，有异常时才给出问题明细。
+internal/templates/admin/block/blocks.html	len(.Projects) == 0	无工程时引导创建工程，已有工程无全局块时保留表头。
+internal/templates/admin/giftcard/giftcards.html	.SiteID==""	无可用站点时说明功能开通条件，尚无可查询的礼品卡范围。
+internal/templates/admin/membership/content.html	.SiteID == ""	站点尚未启用会员功能，此处只显示开通说明。
+internal/templates/admin/navigation/navigations.html	len(.Projects) == 0	无工程时仅有前往页面管理的引导，未进入导航列表。
+internal/templates/admin/project/components/sites_panel.html	.NoProjectEmpty	未创建工程时引导创建工程，尚无站点管理上下文。
+internal/templates/admin/project/features.html	.ProjectID==""	无工程时无法设置功能，只显示创建工程引导。
+internal/templates/admin/project/theme.html	len(.Projects) == 0	无工程时引导创建工程，未进入主题管理。
+internal/templates/admin/user/customer_churn.html	!.CartAvailable	弃购服务未装配时显示服务状态，不展示未接入的统计与报表。

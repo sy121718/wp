@@ -31,7 +31,7 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        <span x-badge tone="mute">{{sprintf(t("pPubTotalNote", "共 %s 个商品"), total)}}</span>
+        <span class="badge badge-mute">{{sprintf(t("pPubTotalNote", "共 %s 个商品"), total)}}</span>
         <form x-if="len(.Scope.Projects) > 1" class="page-context" method="get" action="/admin/products/publish-records">
             {{yield projectFilter(id="pub-project", projects=.Scope.Projects, selected=selectedProject, label=t("invFieldProj", "站点工程"), srOnly=true, auto=true)}}
         </form>
@@ -68,19 +68,19 @@
                 <td t:data-label="pPubOnline|发布状态">
                     <div class="cell-stack">
                     {{if !r.HasInstance}}
-                        <span x-badge tone="mute" t="pPubStatusNone">未建实例</span>
+                        <span class="badge badge-mute" t="pPubStatusNone">未建实例</span>
                     {{else if r.Online}}
-                        <span x-badge tone="success" t="pPubActive">已上线</span>
+                        <span class="badge badge-success" t="pPubActive">已上线</span>
                     {{else}}
-                        <span x-badge tone="warning" t="pPubStatusDraft">有实例未上线</span>
+                        <span class="badge badge-warning" t="pPubStatusDraft">有实例未上线</span>
                     {{end}}
-                    <span x-if='r.Stale' x-badge tone="warning" t="pPubStatusStale">待重建</span>
+                    <span x-if='r.Stale' class="badge badge-warning" t="pPubStatusStale">待重建</span>
                     </div>
                 </td>
                 <td t:data-label="pPubLang|语言与线上路径">
                     <div class="cell-stack">
                         <div x-for="l in r.Langs">
-                            <span x-badge tone="mute">{{textOr(l.Lang, "—")}}</span>
+                            <span class="badge badge-mute">{{textOr(l.Lang, "—")}}</span>
                             {{if l.Online}}
                                 {{if l.OnlinePath}}<a :href="l.OnlinePath" target="_blank" rel="noopener noreferrer"><code>{{l.OnlinePath}}</code></a>{{else}}<span class="move-meta" t="pPubPathUnknown">线上路径未登记</span>{{end}}
                             {{else}}

@@ -34,7 +34,7 @@
 
     <section class="card card-body">
         <h2 class="card-title" t="pdBasicTitle">基本信息</h2>
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="pNameCol|商品" :value="p.Name"></div>
             <div x-data-item t:label="pSlugCol|URL 段">{{if p.Slug != ""}}<code>/{{p.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</div>
             <div x-data-item t:label="pSkuLabel|SKU 编码">{{if p.SKUCode != ""}}<code>{{p.SKUCode}}</code>{{else}}<span class="text-mute">—</span>{{end}}</div>
@@ -43,7 +43,7 @@
             <div x-data-item t:label="pPriceRange|价格区间">{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</div>
             <div x-data-item t:label="pAttrsTitle|属性引用">
                 {{range _, a := p.Attributes}}
-                <span x-badge :tone='(a.IsVariation) ? "info" : "mute"'>
+                <span :class='classList("badge", (a.IsVariation) ? "badge-info" : "badge-mute")'>
                     {{if a.IsVariation}}{{t("pAttrVarBadge", "{name}（参与变体） × {count}", map("name", a.Name, "count", a.ValueCount))}}{{else}}{{t("pAttrBadge", "{name} × {count}", map("name", a.Name, "count", a.ValueCount))}}{{end}}
                 </span>
                 {{else}}
@@ -66,11 +66,11 @@
         {{if .TplPanel?.Bound?.RequiresSite ?? false}}
         <p class="text-mute" t="siteSelectReq">请选择站点</p>
         {{else}}
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="pdPublishStatus|发布状态">
                 {{if boundExists}}
-                {{if boundStatus == "published" || boundStatus == "active"}}<span x-badge tone="success" t="pPubActive">已上线</span>{{else}}<span x-badge tone="warning" t="pPubStatusDraft">有实例未上线</span>{{end}}
-                {{else}}<span x-badge tone="mute" t="pPubStatusNone">未建实例</span>{{end}}
+                {{if boundStatus == "published" || boundStatus == "active"}}<span class="badge badge-success" t="pPubActive">已上线</span>{{else}}<span class="badge badge-warning" t="pPubStatusDraft">有实例未上线</span>{{end}}
+                {{else}}<span class="badge badge-mute" t="pPubStatusNone">未建实例</span>{{end}}
             </div>
             <div x-data-item t:label="pdOnlineURL|线上地址">
                 {{if boundExists}}
@@ -85,8 +85,8 @@
             </div>
             <div x-data-item t:label="pdRenderMode|渲染方式">
                 {{if boundExists}}
-                    {{if boundMode == "document"}}<span x-badge tone="info" t="pdDocumentMode">独立文档</span>
-                    {{else}}<span x-badge tone="mute" t="pdTplModeTpl">跟随模板</span>{{end}}
+                    {{if boundMode == "document"}}<span class="badge badge-info" t="pdDocumentMode">独立文档</span>
+                    {{else}}<span class="badge badge-mute" t="pdTplModeTpl">跟随模板</span>{{end}}
                 {{else}}
                     <span class="text-mute">—</span>
                 {{end}}
@@ -127,7 +127,7 @@
     <section class="card list-card">
         <div class="list-toolbar">
             <span class="card-title" t="pVarsTitle">变体</span>
-            <span x-badge tone="mute">{{p.VariantCount}}</span>
+            <span class="badge badge-mute">{{p.VariantCount}}</span>
             <span class="toolbar-spacer"></span>
         </div>
         <table x-table class="data-table data-table-wide" :actions="hasVariantActions" t:actionsLabel="pStockLink|库存明细" t:ariaLabel="pVarsAria|商品变体">
@@ -145,10 +145,10 @@
                 <tr>
                     <td data-label="SKU"><code>{{v.SKUCode}}</code></td>
                     <td t:data-label="pSpec|规格"><span :data-product-spec="v.ID"></span></td>
-                    <td t:data-label="pPrice|折扣价">{{amount(v.Price)}}{{if v.BelowCost}} <span x-badge tone="warning" t="pBelowCostBadge">低于成本</span>{{end}}</td>
+                    <td t:data-label="pPrice|折扣价">{{amount(v.Price)}}{{if v.BelowCost}} <span class="badge badge-warning" t="pBelowCostBadge">低于成本</span>{{end}}</td>
                     <td t:data-label="pComparePrice|售价">{{textOr(amount(v.ComparePrice), "—")}}</td>
                     <td t:data-label="pCostPrice|成本价">{{textOr(amount(v.CostPrice), "—")}}</td>
-                    <td t:data-label="pOn|启用">{{if v.Enabled}}<span x-badge tone="success" t="pVarOn">启用</span>{{else}}<span x-badge tone="mute" t="pVarOff">停用</span>{{end}}</td>
+                    <td t:data-label="pOn|启用">{{if v.Enabled}}<span class="badge badge-success" t="pVarOn">启用</span>{{else}}<span class="badge badge-mute" t="pVarOff">停用</span>{{end}}</td>
                     <td t:data-label="pStock|库存">{{v.StockTotal}}</td>
                     <td x-row-actions>
                         <a x-if="canViewStock" class="btn btn-sm" href="{{ queryURL(route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode), "returnUrl", queryURL("/admin/products/detail", "project", selectedProject, "product", p.ID)) }}" t="pVarStockLink">各仓库存</a>
@@ -165,7 +165,7 @@
     <section class="card list-card">
         <div class="list-toolbar">
             <span class="card-title" t="pRating">评分</span>
-            <span x-badge tone="mute">{{if p.Rating.HasRating}}<span :data-product-rating="p.Rating.Rating">{{amount(p.Rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", p.Rating.RatingCount))}}{{else}}—{{end}}</span>
+            <span class="badge badge-mute">{{if p.Rating.HasRating}}<span :data-product-rating="p.Rating.Rating">{{amount(p.Rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", p.Rating.RatingCount))}}{{else}}—{{end}}</span>
             <span class="toolbar-spacer"></span>
             <a x-can class="btn btn-sm btn-ghost" :href='route("admin.product.rating", "project", selectedProject, "product", p.ID)' t="pdManageRating">维护评分</a>
         </div>
@@ -201,7 +201,7 @@
             <a x-if="canUpdate" class="btn btn-sm btn-ghost" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}" t="pdSeoEdit">在编辑页修改 SEO 元信息</a>
             <a class="btn btn-sm btn-ghost" :href='route("admin.product.seo", "project", selectedProject, "product", p.ID)' t="pdOpenSeo">打开 SEO 检查</a>
         </div>
-        <dl x-data-list>
+        <dl class="kv">
             <div x-data-item t:label="pSEOTitleF|SEO 标题">{{if p.SEOTitle != ""}}{{p.SEOTitle}}{{else}}<span class="text-mute">—</span>{{end}}</div>
             <div x-data-item t:label="pSEODescF|SEO 描述">{{if p.SEODescription != ""}}{{p.SEODescription}}{{else}}<span class="text-mute">—</span>{{end}}</div>
         </dl>

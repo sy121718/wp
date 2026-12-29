@@ -21,7 +21,7 @@
         <div class="action-row">
             <span class="form-hint" t="trAITargets">已启用的目标语言</span>
             {{range _, code := .AITargetLangs}}
-                <span x-badge tone="mute">{{code}}</span>
+                <span class="badge badge-mute">{{code}}</span>
             {{end}}
         </div>
         <p class="form-hint">{{ t("trAIBatch", "按已保存的原文生成草稿，可能产生模型费用。每次最多排队 {limit} 条，超出部分请分批提交。", map("limit", .AIBatchLimit)) }}</p>

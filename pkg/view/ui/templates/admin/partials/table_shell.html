@@ -28,7 +28,7 @@
 
 {* @component x-empty-row tableEmptyRow +on:tr *}
 {{block tableEmptyRow(title, cols=0, selectable=false)}}<tr>{{yield tableEmptyOpen(cols=cols, selectable=selectable)}}
-    <div x-empty><p class="empty-title">{{title}}</p></div>
+    <div class="empty-state" role="status"><p class="empty-title">{{title}}</p></div>
 {{yield tableEmptyClose()}}</tr>{{end}}
 
 {* tableClose：闭合 tbody、table 与外层滚动容器。 *}

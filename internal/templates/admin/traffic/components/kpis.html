@@ -7,19 +7,19 @@
 {{googleBound := m.GSCBound || m.GA4Bound}}
 <div class="stack">
     <div class="action-row">
-        <span x-if='m.RangeStart != ""' x-badge tone="mute">{{t("trfWinAlign", "对比窗口")}}: <strong>{{m.RangeStart}}</strong> — <strong>{{m.RangeEnd}}</strong></span>
+        <span x-if='m.RangeStart != ""' class="badge badge-mute">{{t("trfWinAlign", "对比窗口")}}: <strong>{{m.RangeStart}}</strong> — <strong>{{m.RangeEnd}}</strong></span>
         {{if h.Known}}
             <template x-switch="h.Grade">
-                <span x-case="excellent" x-badge tone="ok">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthGreat", "优秀")}}</span>
-                <span x-case="good" x-badge tone="ok">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthGood", "良好")}}</span>
-                <span x-case="watch" x-badge tone="warn">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthWatch", "需关注")}}</span>
-                <span x-default x-badge tone="danger">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthRisk", "风险")}}</span>
+                <span x-case="excellent" class="badge badge-ok">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthGreat", "优秀")}}</span>
+                <span x-case="good" class="badge badge-ok">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthGood", "良好")}}</span>
+                <span x-case="watch" class="badge badge-warn">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthWatch", "需关注")}}</span>
+                <span x-default class="badge badge-danger">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthRisk", "风险")}}</span>
             </template>
         {{else}}
-            <span x-badge tone="mute" t="trfHlthLack">健康分待积累</span>
+            <span class="badge badge-mute" t="trfHlthLack">健康分待积累</span>
         {{end}}
-        <span x-if="cmp.HasSiteVsGA4" x-badge tone="mute">{{t("trfCmpRatio", "本站浏览 / GA4 浏览")}}: <strong>{{fixed(cmp.SiteToGA4Ratio, 2)}}x</strong> ({{if cmp.ViewsDiff > 0}}+{{end}}{{cmp.ViewsDiff}})</span>
-        <span x-if="cmp.HasSearchShare" x-badge tone="mute">{{t("trfCmpShare", "GSC 点击 / 本站访客")}}: <strong>{{percent(cmp.ClickVisitorShare, 1)}}</strong></span>
+        <span x-if="cmp.HasSiteVsGA4" class="badge badge-mute">{{t("trfCmpRatio", "本站浏览 / GA4 浏览")}}: <strong>{{fixed(cmp.SiteToGA4Ratio, 2)}}x</strong> ({{if cmp.ViewsDiff > 0}}+{{end}}{{cmp.ViewsDiff}})</span>
+        <span x-if="cmp.HasSearchShare" class="badge badge-mute">{{t("trfCmpShare", "GSC 点击 / 本站访客")}}: <strong>{{percent(cmp.ClickVisitorShare, 1)}}</strong></span>
     </div>
 
     <p x-if="h.Known && len(h.Factors) > 0" class="form-hint">

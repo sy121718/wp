@@ -10,13 +10,13 @@
         <div data-launch-publication :data-state="row.State">
             <strong>{{row.SiteName}}</strong> <small>{{row.SiteCode}} {{row.Lang}}</small>
             <template x-switch="row.State">
-                <span x-case="active" x-badge tone="success" t="pCheckActive">详情页已生效</span>
-                <span x-case="guarded" x-badge tone="warning" t="pCheckGuard">访问受限</span>
-                <span x-case="stale" x-badge tone="warning" t="pCheckStale">页面待重建</span>
-                <span x-case="missing" x-badge tone="warning" t="pCheckMissing">未找到生效页面</span>
-                <span x-case="mismatch" x-badge tone="warning" t="pCheckMismatch">发布记录与页面不符</span>
-                <span x-case="inactive" x-badge tone="mute" t="pCheckDisabled">站点未启用</span>
-                <span x-default x-badge tone="mute" t="pCheckUnknown">暂时无法核验，请重试</span>
+                <span x-case="active" class="badge badge-success" t="pCheckActive">详情页已生效</span>
+                <span x-case="guarded" class="badge badge-warning" t="pCheckGuard">访问受限</span>
+                <span x-case="stale" class="badge badge-warning" t="pCheckStale">页面待重建</span>
+                <span x-case="missing" class="badge badge-warning" t="pCheckMissing">未找到生效页面</span>
+                <span x-case="mismatch" class="badge badge-warning" t="pCheckMismatch">发布记录与页面不符</span>
+                <span x-case="inactive" class="badge badge-mute" t="pCheckDisabled">站点未启用</span>
+                <span x-default class="badge badge-mute" t="pCheckUnknown">暂时无法核验，请重试</span>
             </template>
             <div x-if='row.Path != ""'><code>{{row.Path}}</code></div>
         </div>

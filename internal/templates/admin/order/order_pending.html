@@ -30,7 +30,7 @@
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="project">
         <div x-bulk-bar>
-            <button x-bulk-btn type="submit" t:label="owBulkFinish|批量确认完结" t:confirm="owBulkConfirm|确认完结选中的订单？"></button>
+            <button type="submit" class="btn btn-sm btn-danger" t="owBulkFinish" t:data-confirm="owBulkConfirm|确认完结选中的订单？">批量确认完结</button>
         </div>
         <div id="pending-finish-result" data-write-result role="status"></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
@@ -56,8 +56,8 @@
                 <td t:data-label="owPaid|实付金额">{{money(row.Total, currencyPrefix(row.Currency))}}</td>
                 <td t:data-label="owStatus|状态">{{label.Key ? t(label.Key, label.Fallback) : row.Status}}
                     <div x-if="row.Packages > 0">{{t("owPackageStatus", "包裹进度")}} {{row.ShippedPackages}} / {{row.Packages}}</div>
-                    <span x-if="row.Overdue && !row.AftersaleActive" x-badge tone="warn" t="owOverdue">超期可完结</span>
-                    <span x-if="row.AftersaleActive" x-badge tone="warn" t="owAsActive">售后中</span>
+                    <span x-if="row.Overdue && !row.AftersaleActive" class="badge badge-warn" t="owOverdue">超期可完结</span>
+                    <span x-if="row.AftersaleActive" class="badge badge-warn" t="owAsActive">售后中</span>
                 </td>
                 <td x-row-actions>
                     {{args := queryArgs("project", project, "orderId", row.ID)}}

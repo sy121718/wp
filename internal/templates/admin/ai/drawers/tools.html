@@ -14,7 +14,7 @@
     {{else}}
     <p class="aim-intro" t="aiToolGuide">同一范围内，三个不同请求成功查询同类数据后，助手会询问是否建立只读工具。仅你可用，每次重验权限，不记住查询词和结果。</p>
     <p class="aim-intro" t="opToolSuggest">记录改善经验后，也可以在这里确认启用对应的经营复查工具。</p>
-    <div x-if="!.Tools" x-empty>{{t("aiToolEmpty","当前范围暂无工具建议。可以先让助手查询页面、商品、订单日指标或访问统计。")}}</div>
+    <div x-if="!.Tools" class="empty-state" role="status">{{t("aiToolEmpty","当前范围暂无工具建议。可以先让助手查询页面、商品、订单日指标或访问统计。")}}</div>
     <article x-for="item in .Tools" class="aim-row">
         <div class="aim-top">
             {{if item.Metric ?? ""}}

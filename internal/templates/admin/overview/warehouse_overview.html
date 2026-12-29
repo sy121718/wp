@@ -90,9 +90,9 @@
 
     <section class="card card-body">
         <h2 class="card-title" t="ovAlerts">实时预警</h2>
-        <p class="page-sub"><span x-badge tone="danger">{{t("ovAlertOut", "缺货")}} {{fixed(st.OutAlertCount, 0)}}</span>
-            <span x-badge tone="warning">{{t("ovAlertLow", "低库存")}} {{fixed(st.LowAlertCount, 0)}}</span>
-            <span x-badge tone="mute">{{t("ovAlertOver", "积压")}} {{fixed(st.OverAlertCount, 0)}}</span></p>
+        <p class="page-sub"><span class="badge badge-danger">{{t("ovAlertOut", "缺货")}} {{fixed(st.OutAlertCount, 0)}}</span>
+            <span class="badge badge-warning">{{t("ovAlertLow", "低库存")}} {{fixed(st.LowAlertCount, 0)}}</span>
+            <span class="badge badge-mute">{{t("ovAlertOver", "积压")}} {{fixed(st.OverAlertCount, 0)}}</span></p>
         <svg x-if="st.OutAlertWidth || st.LowAlertWidth || st.OverAlertWidth" class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" t:aria-label="ovAlerts|实时预警">
             <rect x-if="st.OutAlertWidth > 0" class="stacked-seg-4" x="0" y="0" width="{{ fixed(st.OutAlertWidth, 1) }}" height="14" rx="2"/>
             <rect x-if="st.LowAlertWidth > 0" class="stacked-seg-3" x="{{ fixed(st.LowAlertX, 1) }}" y="0" width="{{ fixed(st.LowAlertWidth, 1) }}" height="14" rx="2"/>

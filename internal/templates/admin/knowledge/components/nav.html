@@ -17,9 +17,9 @@
 
 {{block knowledgeBadge(scope)}}
     <template x-switch="scope">
-        <template x-case="personal"><span x-badge tone="mute" t="kbPersonal">个人</span></template>
-        <template x-case="platform"><span x-badge tone="info" t="kbPlatform">平台公共</span></template>
-        <template x-case="site"><span x-badge tone="mute" t="kbSiteOnly">站点专属</span></template>
-        <template x-case="project"><span x-badge tone="mute" t="kbProjectOnly">工程共享</span></template>
+        <template x-case="personal"><span class="badge badge-mute" t="kbPersonal">个人</span></template>
+        <template x-case="platform"><span class="badge badge-info" t="kbPlatform">平台公共</span></template>
+        <template x-case="site"><span class="badge badge-mute" t="kbSiteOnly">站点专属</span></template>
+        <template x-case="project"><span class="badge badge-mute" t="kbProjectOnly">工程共享</span></template>
     </template>
 {{end}}

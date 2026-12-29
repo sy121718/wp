@@ -21,7 +21,7 @@ func TestNativeTabsFiltersAndBulkBar(t *testing.T) {
   <select x-multiselect multiple name="region" label="区域" :options=".Regions" :value=".Selected"></select>
   {{if canAccess("/admin/menus/delete","POST")}}
    <div x-bulk-bar count="已选 {n} 项">
-    <button x-bulk-btn type="submit" label="删除" confirm="确定删除？" danger></button>
+    <button type="submit" form="bulk-delete" class="btn btn-sm btn-danger" t:data-confirm="confirmDelete|确定删除？" data-confirm-danger>删除</button>
    </div>
   {{end}}
  </div>
@@ -92,7 +92,7 @@ func TestNativeTabsFiltersAndBulkBar(t *testing.T) {
 				t.Fatalf("筛选值 %s 不符：%s", tc.value, got)
 			}
 		}
-		for _, mark := range []string{`data-bulk-bar hidden`, `data-bulk-count`, `data-bulk-template="已选 {n} 项"`, `data-confirm="确定删除？"`, `data-confirm-danger`, `删除`} {
+		for _, mark := range []string{`data-bulk-bar hidden`, `data-bulk-count`, `data-bulk-template="已选 {n} 项"`, `type="submit"`, `form="bulk-delete"`, `class="btn btn-sm btn-danger"`, `data-confirm="确定删除？"`, `data-confirm-danger`, `删除`} {
 			if strings.Contains(got, mark) != allowed {
 				t.Fatalf("批量操作权限 %v，标记 %q 输出不符：%s", allowed, mark, got)
 			}

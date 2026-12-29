@@ -19,7 +19,7 @@
     <input type="hidden" name="id" :value="o.ID">
 
     <div class="action-row" data-outbound-draft-banner hidden role="status">
-        <span x-badge tone="warning" t="odDraftRestored">已自动恢复 30 分钟内未提交的发包草稿</span>
+        <span class="badge badge-warning" t="odDraftRestored">已自动恢复 30 分钟内未提交的发包草稿</span>
         <button type="button" class="btn btn-sm btn-ghost" data-outbound-draft-clear t="odDraftClear">清除并重填</button>
     </div>
 
@@ -35,7 +35,7 @@
             <option value="" t="odShipBatchWhPh">选择后一键填充全部明细行</option>
         </select>
         <button type="button" class="btn btn-sm btn-ghost" data-outbound-fifo-confirm t="odFifoConfirm">一键确认全部批次 (FIFO)</button>
-        <span x-badge tone="success" data-outbound-fifo-status hidden role="status"></span>
+        <span class="badge badge-success" data-outbound-fifo-status hidden role="status"></span>
     </div>
 
     <datalist id="ship-warehouses">
@@ -64,7 +64,7 @@
                 <input type="hidden" name="itemBatchPicks" value="" data-outbound-batch-input>
                 <div class="cell-stack" data-outbound-batch-cell>
                     <span class="move-meta" data-outbound-batch-summary t="odFifoPickWh">请先选择实发仓</span>
-                    <span x-badge tone="warning" data-outbound-batch-warn hidden></span>
+                    <span class="badge badge-warning" data-outbound-batch-warn hidden></span>
                     <div class="cell-stack" data-outbound-batch-list></div>
                 </div>
             </td>

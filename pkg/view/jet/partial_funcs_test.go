@@ -29,14 +29,13 @@ func realPartialSource(t *testing.T, name string) string {
 func shortTagSet(t *testing.T, page string) *jet.Set {
 	t.Helper()
 	set := memHTMLSet(t, map[string]string{
-		emptyStatePartialPath:                   realPartialSource(t, emptyStatePartialPath),
-		"admin/partials/empty_state_shell.html": realPartialSource(t, "admin/partials/empty_state_shell.html"),
-		csrfFieldPartialPath:                    realPartialSource(t, csrfFieldPartialPath),
-		"admin/partials/pagination.html":        realPartialSource(t, "admin/partials/pagination.html"),
-		"admin/partials/pager_control.html":     realPartialSource(t, "admin/partials/pager_control.html"),
-		createdLinkPartialPath:                  realPartialSource(t, createdLinkPartialPath),
-		statSparkPartialPath:                    realPartialSource(t, statSparkPartialPath),
-		"probe/page.html":                       page,
+		emptyStatePartialPath:               realPartialSource(t, emptyStatePartialPath),
+		csrfFieldPartialPath:                realPartialSource(t, csrfFieldPartialPath),
+		"admin/partials/pagination.html":    realPartialSource(t, "admin/partials/pagination.html"),
+		"admin/partials/pager_control.html": realPartialSource(t, "admin/partials/pager_control.html"),
+		createdLinkPartialPath:              realPartialSource(t, createdLinkPartialPath),
+		statSparkPartialPath:                realPartialSource(t, statSparkPartialPath),
+		"probe/page.html":                   page,
 	})
 	set.AddGlobal("t", TranslateFunc("zh-CN"))
 	return set

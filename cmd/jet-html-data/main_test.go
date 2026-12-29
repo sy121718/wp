@@ -27,6 +27,14 @@ func TestNativeAttributes(t *testing.T) {
 		}
 		return attribute{}
 	}
+	for _, host := range data.Tags {
+		for _, attr := range host.Attributes {
+			switch attr.Name {
+			case "x-badge", "x-data-list", "x-empty", "x-bulk-btn":
+				t.Errorf("%s 仍提供已退役的 %s 提示", host.Name, attr.Name)
+			}
+		}
+	}
 	for _, name := range reg.Tags() {
 		spec, _ := reg.Lookup(name)
 		elements := spec.WrapElements
@@ -66,7 +74,6 @@ func TestNativeAttributes(t *testing.T) {
 		{"form", "x-action", "outerHTML"},
 		{"button", "x-drawer-trigger", "标题"},
 		{"table", "x-table", "data-label"},
-		{"span", "x-badge", "正文取词"},
 		{"input", "x-field", "sr-only"},
 		{"input", "x-field", "type=checkbox"},
 		{"select", "x-field", "filter-field"},
@@ -78,7 +85,6 @@ func TestNativeAttributes(t *testing.T) {
 		{"select", "x-field", "aria-describedby"},
 		{"textarea", "x-field", "aria-describedby"},
 		{"div", "x-bulk-bar", "{n}"},
-		{"button", "x-bulk-btn", "formaction"},
 	} {
 		if desc := lookup(tc.host, tc.name).Description; !strings.Contains(desc, tc.term) {
 			t.Errorf("%s 的 %s 缺少 %s 提示，实际为 %q", tc.host, tc.name, tc.term, desc)

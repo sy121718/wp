@@ -30,7 +30,7 @@
                 <ul class="list-plain">
                     <li x-for="tpl in .TemplateCatalog.Items">
                         <strong>{{tpl.Name}}</strong>
-                        <span x-if='tpl.ID == defaultTplID' x-badge tone="info" t="uiDef">默认</span>
+                        <span x-if='tpl.ID == defaultTplID' class="badge badge-info" t="uiDef">默认</span>
                     </li>
                 </ul>
                 {{else}}

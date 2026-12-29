@@ -53,9 +53,9 @@
                     {{yield timeRange(from=r.StartsAt, to=r.EndsAt)}}
                 </td>
                 <td>
-                    <span x-if="r.Stackable" x-badge tone="info" t="discStackYes">可叠加</span>
-                    <span x-if="!r.Stackable" x-badge tone="mute" t="discStackNo">独占</span>
-                    <span x-if="r.StopFurther" x-badge tone="warn" t="discStopTag">终止后续</span>
+                    <span x-if="r.Stackable" class="badge badge-info" t="discStackYes">可叠加</span>
+                    <span x-if="!r.Stackable" class="badge badge-mute" t="discStackNo">独占</span>
+                    <span x-if="r.StopFurther" class="badge badge-warn" t="discStopTag">终止后续</span>
                 </td>
                 <td>
                     {{range i, cn := r.Conditions}}
@@ -90,8 +90,8 @@
                     {{end}}
                 </td>
                 <td>
-                    <span x-if="r.Enabled" x-badge tone="success" t="discOn">启用</span>
-                    <span x-if="!r.Enabled" x-badge tone="mute" t="discOff">停用</span>
+                    <span x-if="r.Enabled" class="badge badge-success" t="discOn">启用</span>
+                    <span x-if="!r.Enabled" class="badge badge-mute" t="discOff">停用</span>
                 </td>
                 <td x-row-actions>
                     <div class="action-row">

@@ -31,3 +31,15 @@ func TestPurchaseReturnReasonStaysUserText(t *testing.T) {
 		}
 	}
 }
+
+func TestPurchaseReturnsEmptyKeepsHeader(t *testing.T) {
+	body, err := render(t, groupDSet(t), "admin/purchase/components/purchase_returns_panel.html", map[string]any{"Returns": []any{}}, groupDRenderScopeFor("zh-CN"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"<thead", "退货单号", `colspan="7"`, `role="status"`, "这张采购单还没有退货记录。"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("退货空表缺少 %s，输出 %s", want, body)
+		}
+	}
+}

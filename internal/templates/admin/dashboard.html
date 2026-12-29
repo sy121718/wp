@@ -1069,13 +1069,13 @@
                                 <td class="text-mute" t:data-label="dashTopColRank|名次">{{it.Rank}}</td>
                                 <td class="cell-path" t:data-label="dashPgsColPath|路径">
                                     <div class="text-mono">{{it.Path}}</div>
-                                    <span x-if='it.Kind == "home"' x-badge tone="mute" t="dashKindHome">首页</span>
-                                    <span x-if='it.Kind == "page"' x-badge tone="mute" t="dashKindPage">单页</span>
-                                    <span x-if='it.Kind == "article"' x-badge tone="mute" t="dashKindArticle">文章</span>
-                                    <span x-if='it.Kind == "tag"' x-badge tone="mute" t="dashKindTag">标签页</span>
-                                    <span x-if='it.Kind == "archive"' x-badge tone="mute" t="dashKindArchive">归档页</span>
-                                    <span x-if='it.Kind == "search"' x-badge tone="mute" t="dashKindSearch">搜索结果</span>
-                                    <span x-if='it.Kind == "notFound"' x-badge tone="mute" t="dashKindNotSeen">未找到</span>
+                                    <span x-if='it.Kind == "home"' class="badge badge-mute" t="dashKindHome">首页</span>
+                                    <span x-if='it.Kind == "page"' class="badge badge-mute" t="dashKindPage">单页</span>
+                                    <span x-if='it.Kind == "article"' class="badge badge-mute" t="dashKindArticle">文章</span>
+                                    <span x-if='it.Kind == "tag"' class="badge badge-mute" t="dashKindTag">标签页</span>
+                                    <span x-if='it.Kind == "archive"' class="badge badge-mute" t="dashKindArchive">归档页</span>
+                                    <span x-if='it.Kind == "search"' class="badge badge-mute" t="dashKindSearch">搜索结果</span>
+                                    <span x-if='it.Kind == "notFound"' class="badge badge-mute" t="dashKindNotSeen">未找到</span>
                                 </td>
                                 <td class="col-num" t:data-label="dashPgsColViews|浏览量">{{it.Views}}</td>
                             </tr>
