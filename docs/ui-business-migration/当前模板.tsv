@@ -421,6 +421,7 @@ internal/templates/admin/traffic/components/seo_opps_tabs.html	局部或布局	�
 internal/templates/admin/traffic/components/sitemap.html	局部或布局	已迁移	通过	已有路径	TestAdminAccessMatrix
 internal/templates/admin/traffic/components/top.html	局部或布局	已迁移	通过	已有路径	TestAdminAccessMatrix
 internal/templates/admin/traffic/components/trend.html	局部或布局	已合规	通过	已有路径	TestAdminAccessMatrix
+internal/templates/admin/traffic/components/vitals.html	局部或布局	—	—	新增复核	TestAdminAccessMatrix
 internal/templates/admin/traffic/drawers/index_crawl.html	抽屉	已合规	通过	已有路径	TestAdminAccessMatrix
 internal/templates/admin/traffic/drawers/index_snapshot.html	抽屉	已合规	通过	已有路径	TestAdminAccessMatrix
 internal/templates/admin/traffic/indexing.html	整页	已合规	通过	已有路径	TestAdminAccessMatrix
