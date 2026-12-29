@@ -18,7 +18,7 @@ type AffiliateDeps struct {
 	Orders           ordercontract.BenefitConsumerPort
 	Projects         affiliateservice.ProjectPort
 	Sites            projectcontract.SiteReader
-	PublicMiddleware []web.Middleware
+	PublicMiddleware []web.Middleware `wire:"visitorWrites"`
 }
 type AffiliateModule struct {
 	Service *affiliateservice.Service

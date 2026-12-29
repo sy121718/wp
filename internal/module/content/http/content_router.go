@@ -113,6 +113,9 @@ func (m *ContentModule) Link(d ContentDeps) {
 	if d.Platform != nil {
 		m.platform = d.Platform
 	}
+	if d.Translator != nil {
+		m.Service.Link(contentservice.ContentLinkDeps{SourceTranslator: d.Translator})
+	}
 	if d.Templates != nil {
 		m.templates = d.Templates
 	}

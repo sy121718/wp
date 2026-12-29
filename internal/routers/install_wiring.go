@@ -2,6 +2,7 @@ package routers
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -358,7 +359,7 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 			"product": productNavSourceProvider{products: products, instances: instances},
 		},
 	}); err != nil {
-		return err
+		return fmt.Errorf("连接 navigation 模块: %w", err)
 	}
 	w.knowledge.Service.Link(knowledgeservice.KnowledgeLinkDeps{AI: w.ai.Service})
 	w.seo.Service.Link(seoservice.SeoLinkDeps{SkillRunner: w.skill.Service})

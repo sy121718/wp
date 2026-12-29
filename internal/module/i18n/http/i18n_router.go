@@ -10,7 +10,7 @@ import (
 // Deps 是词条管理页需要的跨模块读口。
 type Deps struct {
 	Platform *platform.Platform
-	Pages    i18nPageMarker
+	Pages    i18nPageMarker `wire:"page.Service"`
 	Dict     sysconfigcontract.DictReader
 }
 

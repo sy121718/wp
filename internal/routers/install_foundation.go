@@ -2,6 +2,7 @@ package routers
 
 import (
 	"context"
+	"fmt"
 
 	adminhttp "go_wp/internal/module/admin/http"
 	artifacthttp "go_wp/internal/module/artifact/http"
@@ -29,22 +30,22 @@ import (
 func (a *assembly) installFoundation(w *moduleWiring) error {
 	login, err := adminLoginProtection()
 	if err != nil {
-		return err
+		return fmt.Errorf("读取 admin 登录保护配置: %w", err)
 	}
 	w.admin = adminhttp.NewAdminModule(adminhttp.AdminDeps{Login: login, Platform: w.platform, DevMode: w.debug})
 	if err := w.admin.Service.ValidateLoginProtection(a.bgCtx); err != nil {
-		return err
+		return fmt.Errorf("校验 admin 登录保护: %w", err)
 	}
 	a.attachAdminGroups(w)
 	w.assignables = w.admin.Service
 	if err := a.installSecurityModule(w); err != nil {
-		return err
+		return fmt.Errorf("装配 security 模块: %w", err)
 	}
 
 	w.projects = projecthttp.NewProjectModule(projecthttp.ProjectDeps{Platform: w.platform})
 	a.reloadFeatures = w.projects.Service.ReloadFeatures
 	if err := a.reloadFeatures(context.Background()); err != nil {
-		return err
+		return fmt.Errorf("装载 project 功能配置: %w", err)
 	}
 	w.admin.Service.Link(w.projects.Service.ActiveFeatures)
 	a.hostRegistry = w.projects.HostRegistry

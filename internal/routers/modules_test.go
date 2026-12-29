@@ -1,98 +1,160 @@
 package routers
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
 
-	projectcontract "go_wp/internal/module/project/contract"
-	projecthttp "go_wp/internal/module/project/http"
-	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/modulekit"
-	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
 )
 
 type routeProbe struct {
-	p               *platform.Platform
-	handlers, tasks int
+	name                            string
+	router                          *web.Router
+	setups, handlers, tasks, starts int
 }
 
-func probeManifest() modulekit.Manifest                { return modulekit.Manifest{Name: "probe"} }
-func (*routeProbe) ModuleManifest() modulekit.Manifest { return probeManifest() }
+func (m *routeProbe) ModuleManifest() modulekit.Manifest { return modulekit.Manifest{Name: m.name} }
 func (m *routeProbe) Setup() {
-	m.p.API.GET("/probe", func(c *web.Ctx) { c.AbortWithStatus(http.StatusNoContent) })
+	m.setups++
+	m.router.GET("/"+m.name, func(c *web.Ctx) { c.AbortWithStatus(http.StatusNoContent) })
 }
 func (m *routeProbe) RegisterTaskHandlers() { m.handlers++ }
 func (m *routeProbe) Tasks() []lifecycle.BackgroundTask {
 	m.tasks++
-	return []lifecycle.BackgroundTask{{Name: "probe.refresh"}}
+	return []lifecycle.BackgroundTask{{Name: m.name + ".refresh", Start: func(context.Context) func() { m.starts++; return func() {} }}}
 }
 
 func TestAdminModuleRegistration(t *testing.T) {
+	var previous *routeProbe
 	for range 2 {
 		r := web.New(nil)
-		w := &moduleWiring{
-			platform: &platform.Platform{API: r.Group("/api"), AdminPages: r.Group("/admin").Page()},
-			projects: &projecthttp.ProjectModule{Service: new(projectservice.Service)},
-		}
-		var probe *routeProbe
-		routes := []moduleRoute{admin(probeManifest, func(p *platform.Platform, projects projectcontract.ProjectLister) *routeProbe {
-			if projects != w.projects.Service || p != w.platform {
-				t.Fatal("注入的依赖不属于本次装配")
-			}
-			probe = &routeProbe{p: p}
-			return probe
-		})}
-		if _, err := mountModules(w, append(routes, routes...)); err == nil || probe != nil {
-			t.Fatal("重复模块应在构造前拒绝")
-		}
-		mods, err := mountModules(w, routes)
+		probe := &routeProbe{name: "probe", router: r}
+		manifest := probe.ModuleManifest()
+		build := func() ([]modulekit.Provider, error) { return []modulekit.Provider{probe}, nil }
+		mods, err := mountModules([]modulekit.Manifest{manifest}, build)
 		if err != nil {
 			t.Fatal(err)
 		}
 		rec := httptest.NewRecorder()
-		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/probe", nil))
-		if rec.Code != http.StatusNoContent {
-			t.Fatalf("路由响应 %d", rec.Code)
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/probe", nil))
+		if rec.Code != http.StatusNoContent || probe.setups != 1 {
+			t.Fatalf("路由响应 %d，挂载次数 %d", rec.Code, probe.setups)
 		}
 		if probe.handlers != 0 || probe.tasks != 0 {
-			t.Fatal("路由注册时提前收集任务")
+			t.Fatal("路由挂载时提前收集任务")
 		}
 		tasks := moduleTasks(mods)
-		if len(tasks) != 1 || tasks[0].Name != "probe.refresh" || probe.handlers != 1 || probe.tasks != 1 {
+		if len(tasks) != 1 || tasks[0].Name != "probe.refresh" || probe.handlers != 1 || probe.tasks != 1 || probe.starts != 0 {
 			t.Fatalf("任务收集异常 %+v", probe)
 		}
+		stop := tasks[0].Start(t.Context())
+		stop()
+		if probe.starts != 1 || (previous != nil && previous.starts != 1) {
+			t.Fatal("任务未绑定到本次挂载实例")
+		}
+		previous = probe
 	}
 }
 
 type failingProbe struct{ err error }
 
-func (*failingProbe) ModuleManifest() modulekit.Manifest { return probeManifest() }
+func (*failingProbe) ModuleManifest() modulekit.Manifest { return modulekit.Manifest{Name: "failure"} }
 func (p *failingProbe) Setup() error                     { return p.err }
 
 func TestModuleSetupFailure(t *testing.T) {
-	failure := errors.New("挂载失败")
-	routes := []moduleRoute{module(probeManifest, func(*moduleWiring) *failingProbe { return &failingProbe{err: failure} })}
-	if mods, err := mountModules(&moduleWiring{}, routes); !errors.Is(err, failure) || len(mods) != 0 {
-		t.Fatalf("未保留挂载错误 %v", err)
+	failure := errors.New("装配失败")
+	p := &failingProbe{failure}
+	for _, build := range []func() ([]modulekit.Provider, error){
+		func() ([]modulekit.Provider, error) { return nil, failure },
+		func() ([]modulekit.Provider, error) { return []modulekit.Provider{p}, nil },
+	} {
+		if mods, err := mountModules([]modulekit.Manifest{p.ModuleManifest()}, build); !errors.Is(err, failure) || len(mods) != 0 {
+			t.Fatalf("未保留错误 %v", err)
+		}
 	}
 }
 
 func TestMiswiredModuleRejected(t *testing.T) {
-	other := func() modulekit.Manifest { return modulekit.Manifest{Name: "other"} }
-	for _, route := range []moduleRoute{
-		mounted(probeManifest, (*routeProbe)(nil)),
-		mounted(other, &routeProbe{}),
-		admin(probeManifest, func(*platform.Platform, projectcontract.ProjectLister) *routeProbe {
-			t.Fatal("缺少后台路由组时不应构造模块")
-			return nil
-		}),
+	probe := &routeProbe{name: "probe", router: web.New(nil)}
+	want := []modulekit.Manifest{probe.ModuleManifest(), {Name: "other"}}
+	if _, err := mountModules([]modulekit.Manifest{want[0], want[0]}, func() ([]modulekit.Provider, error) {
+		t.Fatal("应在构造前拒绝重复模块")
+		return nil, nil
+	}); err == nil {
+		t.Fatal("未拒绝重复登记")
+	}
+	for _, mods := range [][]modulekit.Provider{{probe}, {probe, nil}, {probe, probe}, {probe, probe, probe}} {
+		_, err := mountModules(want, func() ([]modulekit.Provider, error) { return mods, nil })
+		if err == nil || !strings.Contains(err.Error(), "wp wire") {
+			t.Fatalf("未报告失效的生成文件 %v", err)
+		}
+		if probe.setups != 0 {
+			t.Fatal("失效接线导致部分模块提前挂载")
+		}
+	}
+}
+
+func TestGeneratedTaskOrder(t *testing.T) {
+	var mods []modulekit.Provider
+	for _, name := range []string{"product", "first", "livechat", "fx", "second", "project", "l10n", "imbot"} {
+		mods = append(mods, &routeProbe{name: name})
+	}
+	var got []string
+	for _, task := range moduleTasks(mods) {
+		got = append(got, task.Name)
+	}
+	want := []string{"project.refresh", "fx.refresh", "first.refresh", "second.refresh", "product.refresh", "l10n.refresh", "imbot.refresh", "livechat.refresh"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("任务顺序 %v，期望 %v", got, want)
+	}
+}
+
+func firstRouteProbe(*web.Ctx)  {}
+func secondRouteProbe(*web.Ctx) {}
+
+func TestModuleRouteCollisions(t *testing.T) {
+	for _, tt := range []struct {
+		first, second, method string
+		duplicate             bool
+	}{
+		{"/admin/orders", "/admin/orders", "GET", true},
+		{"/admin/orders", "/admin/orders///", "GET", true},
+		{"/orders/{id}", "/orders/{code}", "GET", true},
+		{"/orders/{id}", "/orders/:code/", "GET", true},
+		{"/orders/{id}/line/:number", "/orders/:order/line/{item}", "GET", true},
+		{"/files/{path...}", "/files/*rest", "GET", true},
+		{"/files/{path...}", "/files/{id}", "GET", false},
+		{"/files/{path...}", "/files/special", "GET", false},
+		{"/orders/{id}", "/orders/list", "GET", false},
+		{"/orders/{id}", "/orders/:code", "POST", false},
+		{"/orders/{id}", "/orders/:code", "HEAD", false},
+		{"/orders/{id}/line", "/orders/{id}/detail", "GET", false},
 	} {
-		if _, err := mountModules(&moduleWiring{}, []moduleRoute{route}); err == nil {
-			t.Fatal("未拒绝错误接线")
+		r := web.New(nil)
+		r.GET(tt.first, firstRouteProbe)
+		r.Handle(tt.method, tt.second, secondRouteProbe)
+		err := checkRouteCollisions(r.Routes())
+		if !tt.duplicate {
+			if err != nil {
+				t.Errorf("%s 和 %s %s 不应冲突：%v", tt.first, tt.method, tt.second, err)
+			}
+			continue
+		}
+		if err == nil {
+			t.Errorf("未识别冲突 %s 与 %s", tt.first, tt.second)
+			continue
+		}
+		for _, want := range []string{tt.method, tt.first, tt.second, "firstRouteProbe", "secondRouteProbe"} {
+			if !strings.Contains(err.Error(), want) {
+				t.Errorf("冲突未指明 %q: %v", want, err)
+			}
 		}
 	}
 }

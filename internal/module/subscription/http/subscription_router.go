@@ -28,7 +28,7 @@ type SubscriptionDeps struct {
 	Orders           ordercontract.LifecycleOrderPort
 	Projects         service.ProjectPort
 	Sites            projectcontract.SiteReader
-	PublicMiddleware []web.Middleware
+	PublicMiddleware []web.Middleware `wire:"visitorWrites"`
 }
 type SubscriptionModule struct {
 	Service *service.Service

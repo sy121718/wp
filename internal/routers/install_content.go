@@ -2,6 +2,7 @@ package routers
 
 import (
 	"context"
+	"fmt"
 
 	"go_wp/internal/builder/publish"
 	blockhttp "go_wp/internal/module/block/http"
@@ -24,13 +25,12 @@ import (
 	publicationservice "go_wp/internal/module/publication/service"
 	userhttp "go_wp/internal/module/user/http"
 	"go_wp/pkg/l10n"
-	"go_wp/pkg/logger"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/realtime"
 	"go_wp/pkg/web"
 )
 
-func (a *assembly) installContentCore(w *moduleWiring) {
+func (a *assembly) installContentCore(w *moduleWiring) error {
 	w.masterdata = masterdatahttp.NewMasterDataModule(masterdatahttp.MasterDataDeps{
 		Platform: w.platform, Projects: w.projects.Service,
 	})
@@ -39,7 +39,7 @@ func (a *assembly) installContentCore(w *moduleWiring) {
 		Projects: w.projects.Service, Sites: w.projects.Sites, ModuleSettings: w.projects.Service,
 	})
 	if err != nil {
-		panic(err)
+		return fmt.Errorf("构造 content 模块: %w", err)
 	}
 	w.content = contentMod
 	w.templates = contenttemplatehttp.NewContentTemplateModule(contenttemplatehttp.ContentTemplateDeps{
@@ -53,15 +53,15 @@ func (a *assembly) installContentCore(w *moduleWiring) {
 		Platform: w.platform, Projects: w.projects.Service,
 		Sites: w.projects.Sites,
 	})
+	return nil
 }
 
-func (a *assembly) installPublishing(w *moduleWiring) {
+func (a *assembly) installPublishing(w *moduleWiring) error {
 	// 实时广播中心：AI 预译进度的 worker 写点推送与在线客服/后台进度条共用同一个 Hub。
 	// 工程命名空间由 realtime.Scope.ProjectID 承担，不按模块各建一个 Hub。
 	hub, err := realtime.New(realtime.Config{})
 	if err != nil {
-		logger.Scene("init").Error(err, "初始化实时广播中心失败")
-		panic(err)
+		return fmt.Errorf("初始化 l10n 实时广播中心: %w", err)
 	}
 	w.hub = hub
 	settings := w.sysconfig.Service
@@ -128,47 +128,47 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 
 	// 实体槽位 Provider：由组合根显式注册，引擎与 pkg 不认识业务模块（不变量 9）。
 	if err := registry.RegisterProvider(w.pageSvc.L10nProvider()); err != nil {
-		panic(err)
+		return fmt.Errorf("注册 page 模块本地化槽位: %w", err)
 	}
 	if err := registry.RegisterProvider(w.blocks.Service.L10nProvider()); err != nil {
-		panic(err)
+		return fmt.Errorf("注册 block 模块本地化槽位: %w", err)
 	}
 	if err := registry.RegisterProvider(w.products.Service.L10nProvider()); err != nil {
-		panic(err)
+		return fmt.Errorf("注册 product 模块本地化槽位: %w", err)
 	}
 	if err := registry.RegisterProvider(w.products.Service.CategoryL10nProvider()); err != nil {
-		panic(err)
+		return fmt.Errorf("注册 product 模块分类本地化槽位: %w", err)
 	}
 	if err := registry.RegisterProvider(w.navigation.Service.L10nProvider()); err != nil {
-		panic(err)
+		return fmt.Errorf("注册 navigation 模块本地化槽位: %w", err)
 	}
 	if err := registry.RegisterProvider(w.content.Service.L10nProvider()); err != nil {
-		panic(err)
+		return fmt.Errorf("注册 content 模块本地化槽位: %w", err)
 	}
 
 	// 实体目录：翻译中心要能列出「从没翻译过」的实体，所以由拥有实体的模块给事实。
 	if err := directory.Register(l10n.EntityPage, w.pageSvc.L10nDirectory()); err != nil {
-		panic(err)
+		return fmt.Errorf("注册 page 模块本地化目录: %w", err)
 	}
 	if err := directory.Register(l10n.EntityBlock, w.blocks.Service.L10nDirectory()); err != nil {
-		panic(err)
+		return fmt.Errorf("注册 block 模块本地化目录: %w", err)
 	}
 	if err := directory.Register(l10n.EntityProduct, w.products.Service.L10nDirectory()); err != nil {
-		panic(err)
+		return fmt.Errorf("注册 product 模块本地化目录: %w", err)
 	}
 	if err := directory.Register(l10n.EntityCategory, w.products.Service.L10nCategoryDirectory()); err != nil {
-		panic(err)
+		return fmt.Errorf("注册 product 模块分类本地化目录: %w", err)
 	}
 	if err := directory.Register(l10n.EntityArticle, w.content.Service.L10nDirectory()); err != nil {
-		panic(err)
+		return fmt.Errorf("注册 content 模块本地化目录: %w", err)
 	}
 	if err := directory.Register(l10n.EntityNavigation, w.navigation.Service.L10nDirectory()); err != nil {
-		panic(err)
+		return fmt.Errorf("注册 navigation 模块本地化目录: %w", err)
 	}
 
 	// 构建期内容译文读口：数据源/页面/展示渲染都从这里取已审译文，
 	// 不再有 sys_translation 的旁路。晚接是因为这些模块先于本地化服务构造。
-	w.content.Service.Link(contentservice.ContentLinkDeps{SourceTranslator: w.l10n})
+	w.content.Link(contenthttp.ContentDeps{Translator: w.l10n})
 	w.products.Link(producthttp.ProductDeps{Translator: w.l10n, L10nEnqueuer: w.l10n})
 	w.pageSvc.Link(pageservice.PageLinkDeps{SourceTranslator: w.l10n})
 	w.content.Service.Link(contentservice.ContentLinkDeps{L10nEnqueuer: w.l10n})
@@ -230,6 +230,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 	})
 	w.presentations.Service.RegisterFormNoticeHandler()
 	if err := registry.RegisterProvider(w.presentations.Service.L10nProvider()); err != nil {
-		panic(err)
+		return fmt.Errorf("注册 presentation 模块本地化槽位: %w", err)
 	}
+	return nil
 }

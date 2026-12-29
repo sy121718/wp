@@ -2,6 +2,7 @@ package routers
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"os"
 	"path"
@@ -87,7 +88,7 @@ func (a *assembly) installCDNPurger(snap *config.Config, sysSvc *sysconfigservic
 
 // installModules 按依赖顺序准备共享实例，主路由清单见 modules.go。
 //
-// 构造顺序只由依赖决定；按域拆分在 install_*.go，模块自己的路由、页面、任务仍归模块入口。
+// 先装配需跨域共享或晚接的实例，再由生成代码按依赖构造其余模块。
 func (a *assembly) installModules() error {
 	snap, err := config.Current()
 	if err != nil {
@@ -103,9 +104,16 @@ func (a *assembly) installModules() error {
 	if err := a.installFoundation(w); err != nil {
 		return err
 	}
-	a.installContentCore(w)
+	if w.platform.AdminPages == nil {
+		return fmt.Errorf("装配 admin 模块后缺少后台路由组 Platform.AdminPages")
+	}
+	if err := a.installContentCore(w); err != nil {
+		return err
+	}
 	a.installCommerce(w)
-	a.installPublishing(w)
+	if err := a.installPublishing(w); err != nil {
+		return err
+	}
 	a.installInsight(w)
 
 	// /api/v1 网关组在任何模块 Setup 之前建好：业务模块 Setup 把开放 API 端点挂到 p.OpenAPI。
@@ -117,16 +125,19 @@ func (a *assembly) installModules() error {
 	if w.content != nil {
 		w.content.Link(contenthttp.ContentDeps{PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()}})
 	}
-	modules, err := mountModules(w, w.moduleRoutes())
+	modules, err := mountModules(ModuleManifests(), w.wiredModules)
 	if err != nil {
 		return err
 	}
 	registerCaptchaRoute(w.platform)
 	if err := w.builds.RegisterExecutors(w.pageSvc, w.presentations.Service); err != nil {
-		return err
+		return fmt.Errorf("注册 build 模块执行器: %w", err)
 	}
 	// 发现端点依赖全部 /api/v1 路由的 .OpenAPI 元数据，必须在 Setup 之后挂。
 	a.installOpenAPIDiscovery(w)
+	if err := checkRouteCollisions(a.router.Routes()); err != nil {
+		return err
+	}
 	w.admin.Service.SetResourceRoutes(resourceRoutes(a.router))
 	if w.ai != nil {
 		w.ai.LinkOpenAPIRuntime(a.router, a.router.APIEntries()...)

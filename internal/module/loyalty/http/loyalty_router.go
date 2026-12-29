@@ -18,7 +18,7 @@ type LoyaltyDeps struct {
 	Orders           ordercontract.RewardOrderPort
 	Projects         loyaltyservice.ProjectPort
 	Sites            projectcontract.SiteReader
-	PublicMiddleware []web.Middleware
+	PublicMiddleware []web.Middleware `wire:"visitorWrites"`
 }
 type LoyaltyModule struct {
 	Service *loyaltyservice.Service

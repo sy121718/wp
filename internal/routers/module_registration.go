@@ -3,86 +3,48 @@ package routers
 import (
 	"fmt"
 	"slices"
+	"strings"
 
-	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/modulekit"
-	"go_wp/pkg/platform"
+	"go_wp/pkg/web"
 )
 
-// 每次启动独立创建清单。工具只读 manifest，不打开数据库、不构造服务。
-type moduleRoute struct {
-	manifest modulekit.Manifest
-	build    func(*moduleWiring) modulekit.Provider
-}
-
-type moduleInstance interface {
-	modulekit.Provider
-	comparable
-}
-
-func module[M moduleInstance](manifest func() modulekit.Manifest, build func(*moduleWiring) M) moduleRoute {
-	return moduleRoute{manifest: manifest(), build: func(w *moduleWiring) modulekit.Provider {
-		m := build(w)
-		var zero M
-		if m == zero {
-			return nil
-		}
-		return m
-	}}
-}
-
-func mounted[M moduleInstance](manifest func() modulekit.Manifest, m M) moduleRoute {
-	return module(manifest, func(*moduleWiring) M { return m })
-}
-
-// admin 只传平台和工程读口。额外依赖直接在主路由用 module 指定。
-func admin[M moduleInstance](manifest func() modulekit.Manifest, build func(*platform.Platform, projectcontract.ProjectLister) M) moduleRoute {
-	return module(manifest, func(w *moduleWiring) M {
-		if w.platform == nil || w.platform.AdminPages == nil || w.projects == nil || w.projects.Service == nil {
-			var zero M
-			return zero
-		}
-		return build(w.platform, w.projects.Service)
-	})
-}
-
-func ModuleManifests() []modulekit.Manifest {
-	return routeManifests(new(moduleWiring).moduleRoutes())
-}
-
-func routeManifests(routes []moduleRoute) []modulekit.Manifest {
-	manifests := make([]modulekit.Manifest, len(routes))
-	for i, r := range routes {
-		manifests[i] = r.manifest
-	}
-	return manifests
-}
-
-func mountModules(w *moduleWiring, routes []moduleRoute) ([]modulekit.Provider, error) {
-	if err := modulekit.Validate(routeManifests(routes)); err != nil {
+// mountModules 先校验主路由，再按生成的构造顺序准备实例。
+// 整批核对清单和挂载能力后才调用 Setup，防止过期接线只挂载了部分路由。
+func mountModules(manifests []modulekit.Manifest, build func() ([]modulekit.Provider, error)) ([]modulekit.Provider, error) {
+	if err := modulekit.Validate(manifests); err != nil {
 		return nil, err
 	}
-	modules := make([]modulekit.Provider, 0, len(routes))
-	for _, r := range routes {
-		m := r.build(w)
+	modules, err := build()
+	if err != nil {
+		return nil, fmt.Errorf("构造业务模块失败: %w", err)
+	}
+	if len(modules) != len(manifests) {
+		return nil, fmt.Errorf("主路由登记 %d 个模块，生成接线包含 %d 个，请运行 go run ./cmd/wp wire", len(manifests), len(modules))
+	}
+	setups := make([]func() error, len(modules))
+	for i, m := range modules {
+		name := manifests[i].Name
 		if m == nil {
-			return nil, fmt.Errorf("模块 %s 缺少实例或必要依赖", r.manifest.Name)
+			return nil, fmt.Errorf("模块 %s 缺少实例，请检查构造并运行 go run ./cmd/wp wire", name)
 		}
-		if name := m.ModuleManifest().Name; name != r.manifest.Name {
-			return nil, fmt.Errorf("模块 %s 误接到 %s", r.manifest.Name, name)
+		if got := m.ModuleManifest().Name; got != name {
+			return nil, fmt.Errorf("主路由第 %d 项为 %s，生成接线却是 %s，请运行 go run ./cmd/wp wire", i+1, name, got)
 		}
 		switch current := m.(type) {
 		case interface{ Setup() error }:
-			if err := current.Setup(); err != nil {
-				return nil, fmt.Errorf("挂载模块 %s: %w", r.manifest.Name, err)
-			}
+			setups[i] = current.Setup
 		case modulekit.SetupModule:
-			current.Setup()
+			setups[i] = func() error { current.Setup(); return nil }
 		default:
-			return nil, fmt.Errorf("模块 %s 缺少 Setup 方法", r.manifest.Name)
+			return nil, fmt.Errorf("模块 %s 缺少 Setup 方法", name)
 		}
-		modules = append(modules, m)
+	}
+	for i, setup := range setups {
+		if err := setup(); err != nil {
+			return nil, fmt.Errorf("挂载模块 %s: %w", manifests[i].Name, err)
+		}
 	}
 	return modules, nil
 }
@@ -116,4 +78,50 @@ func moduleTasks(modules []modulekit.Provider) []lifecycle.BackgroundTask {
 		}
 	}
 	return tasks
+}
+
+// checkRouteCollisions 在登记完整后检查 pkg/web.routeIndex.add 会遮蔽的同位置同方法路由。
+// 不把静态段、单段参数与通配分支混为一谈，三者有各自的匹配优先级。
+func checkRouteCollisions(routes []web.RouteInfo) error {
+	type key struct{ method, shape string }
+	seen := make(map[key]int, len(routes))
+	for i, route := range routes {
+		k := key{route.Method, routeShape(route.Path)}
+		if prev, exists := seen[k]; exists {
+			first := routes[prev]
+			return fmt.Errorf("路由 %s 重复注册：%s (%s) 遮蔽了 %s (%s)", route.Method, first.Path, first.Handler, route.Path, route.Handler)
+		}
+		seen[k] = i
+	}
+	return nil
+}
+
+// routeShape 同步 pkg/web 的 normalizeStaticKey 与 splitSegments 规则。
+// 保留中间空段，参数名不参与路由树的位置判定。
+func routeShape(pattern string) string {
+	if !strings.ContainsAny(pattern, ":*{") {
+		return strings.TrimRight(pattern, "/")
+	}
+	parts := strings.Split(strings.Trim(pattern, "/"), "/")
+	dynamic := false
+	for i, part := range parts {
+		if strings.HasPrefix(part, ":") {
+			part = "{" + part[1:] + "}"
+		}
+		if strings.HasPrefix(part, "*") {
+			part = "{" + part[1:] + "...}"
+		}
+		if len(part) > 2 && part[0] == '{' && part[len(part)-1] == '}' {
+			dynamic = true
+			if strings.HasSuffix(part, "...}") {
+				parts[i] = "{_...}"
+			} else {
+				parts[i] = "{_}"
+			}
+		}
+	}
+	if !dynamic {
+		return strings.TrimRight(pattern, "/")
+	}
+	return "/" + strings.Join(parts, "/")
 }

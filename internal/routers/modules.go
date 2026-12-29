@@ -1,6 +1,8 @@
 package routers
 
 import (
+	"go_wp/pkg/modulekit"
+
 	adminhttp "go_wp/internal/module/admin/http"
 	affiliatehttp "go_wp/internal/module/affiliate/http"
 	aihttp "go_wp/internal/module/ai/http"
@@ -49,83 +51,58 @@ import (
 	workbenchhttp "go_wp/internal/module/workbench/http"
 )
 
-// moduleRoutes 是主路由。普通后台模块只需在下表增加 admin(模块.Manifest, 模块.NewXxxModule)。
-// 共享模块复用已接线的实例，独立模块用 module 就地声明额外依赖。读取清单时不执行构造。
-func (w *moduleWiring) moduleRoutes() []moduleRoute {
-	return []moduleRoute{
+//go:generate go run ../../cmd/module-wire
+
+// ModuleManifests 是主路由的唯一模块清单。新增模块在此登记一项，再运行 go run ./cmd/wp wire。
+// 清单顺序决定挂载顺序，构造顺序由依赖决定。读取清单不构造业务服务。
+func ModuleManifests() []modulekit.Manifest {
+	return []modulekit.Manifest{
 		// AI 自带工具先占用名称，再登记各域扩展。
-		mounted(aihttp.Manifest, w.ai),
-		mounted(imbothttp.Manifest, w.imbot),
-		mounted(livechathttp.Manifest, w.livechat),
-		mounted(adminhttp.Manifest, w.admin),
-		mounted(sysconfighttp.Manifest, w.sysconfig),
-		mounted(securityhttp.Manifest, w.security),
-		mounted(fxhttp.Manifest, w.fx),
-		module(overviewhttp.Manifest, func(w *moduleWiring) *overviewhttp.OverviewModule {
-			return overviewhttp.NewOverviewModule(overviewhttp.OverviewDeps{
-				Platform: w.platform, Projects: w.projects.Service, Stock: w.inventories.Service, Purchase: w.purchases.Service,
-			})
-		}),
-		mounted(correctionhttp.Manifest, w.corrections),
-		mounted(artifacthttp.Manifest, w.artifacts),
-		mounted(publicationhttp.Manifest, w.publications),
-		mounted(blueprinthttp.Manifest, w.blueprints),
-		mounted(buildhttp.Manifest, w.builds),
-		mounted(masterdatahttp.Manifest, w.masterdata),
-		mounted(membershiphttp.Manifest, w.membership),
-		mounted(orderhttp.Manifest, w.orders),
-		mounted(paymenthttp.Manifest, w.payments),
-		mounted(carthttp.Manifest, w.carts),
-		mounted(giftcardhttp.Manifest, w.giftCards),
-		module(loyaltyhttp.Manifest, func(w *moduleWiring) *loyaltyhttp.LoyaltyModule {
-			return loyaltyhttp.NewLoyaltyModule(loyaltyhttp.LoyaltyDeps{
-				Platform: w.platform, Projects: w.projects.Service, Sites: w.projects.Sites, Orders: w.orders.Service,
-				PublicMiddleware: w.visitorWrites,
-			})
-		}),
-		module(affiliatehttp.Manifest, func(w *moduleWiring) *affiliatehttp.AffiliateModule {
-			return affiliatehttp.NewAffiliateModule(affiliatehttp.AffiliateDeps{
-				Platform: w.platform, Projects: w.projects.Service, Sites: w.projects.Sites, Orders: w.orders.Service,
-				PublicMiddleware: w.visitorWrites,
-			})
-		}),
-		module(subscriptionhttp.Manifest, func(w *moduleWiring) *subscriptionhttp.SubscriptionModule {
-			return subscriptionhttp.NewSubscriptionModule(subscriptionhttp.SubscriptionDeps{
-				Platform: w.platform, Projects: w.projects.Service, Sites: w.projects.Sites, Orders: w.orders.Service,
-				Products: w.products.Service, Payments: w.payments.Service, PublicMiddleware: w.visitorWrites,
-			})
-		}),
-		module(funnelhttp.Manifest, func(w *moduleWiring) *funnelhttp.FunnelModule {
-			return funnelhttp.NewFunnelModule(funnelhttp.FunnelDeps{
-				Platform: w.platform, Projects: w.projects.Service, Sites: w.projects.Sites, Orders: w.orders.Service,
-				Products: w.products.Service, Payments: w.payments.Service, PublicMiddleware: w.visitorWrites,
-			})
-		}),
-		mounted(contenthttp.Manifest, w.content),
-		mounted(commenthttp.Manifest, w.comments),
-		mounted(analyticshttp.Manifest, w.analytics),
-		mounted(seohttp.Manifest, w.seo),
-		mounted(knowledgehttp.Manifest, w.knowledge),
-		mounted(skillhttp.Manifest, w.skill),
-		mounted(workbenchhttp.Manifest, w.workbench),
-		mounted(userhttp.Manifest, w.users),
-		mounted(customerhttp.Manifest, w.customers),
-		mounted(projecthttp.Manifest, w.projects),
-		mounted(mediahttp.Manifest, w.media),
-		mounted(mailhttp.Manifest, w.mail),
-		mounted(webhookhttp.Manifest, w.webhooks),
-		mounted(inventoryhttp.Manifest, w.inventories),
-		mounted(purchasehttp.Manifest, w.purchases),
-		mounted(producthttp.Manifest, w.products),
-		mounted(contenttemplatehttp.Manifest, w.templates),
-		mounted(blockhttp.Manifest, w.blocks),
-		mounted(navigationhttp.Manifest, w.navigation),
-		mounted(pagehttp.Manifest, w.page),
-		mounted(presentationhttp.Manifest, w.presentations),
-		module(i18nhttp.Manifest, func(w *moduleWiring) *i18nhttp.Module {
-			return i18nhttp.NewModule(i18nhttp.Deps{Platform: w.platform, Pages: w.pageSvc, Dict: w.sysconfig.Service})
-		}),
-		mounted(l10nhttp.Manifest, w.l10nCenter),
-		// 新增普通后台模块在此登记。
+		aihttp.Manifest(),
+		imbothttp.Manifest(),
+		livechathttp.Manifest(),
+		adminhttp.Manifest(),
+		sysconfighttp.Manifest(),
+		securityhttp.Manifest(),
+		fxhttp.Manifest(),
+		overviewhttp.Manifest(),
+		correctionhttp.Manifest(),
+		artifacthttp.Manifest(),
+		publicationhttp.Manifest(),
+		blueprinthttp.Manifest(),
+		buildhttp.Manifest(),
+		masterdatahttp.Manifest(),
+		membershiphttp.Manifest(),
+		orderhttp.Manifest(),
+		paymenthttp.Manifest(),
+		carthttp.Manifest(),
+		giftcardhttp.Manifest(),
+		loyaltyhttp.Manifest(),
+		affiliatehttp.Manifest(),
+		subscriptionhttp.Manifest(),
+		funnelhttp.Manifest(),
+		contenthttp.Manifest(),
+		commenthttp.Manifest(),
+		analyticshttp.Manifest(),
+		seohttp.Manifest(),
+		knowledgehttp.Manifest(),
+		skillhttp.Manifest(),
+		workbenchhttp.Manifest(),
+		userhttp.Manifest(),
+		customerhttp.Manifest(),
+		projecthttp.Manifest(),
+		mediahttp.Manifest(),
+		mailhttp.Manifest(),
+		webhookhttp.Manifest(),
+		inventoryhttp.Manifest(),
+		purchasehttp.Manifest(),
+		producthttp.Manifest(),
+		contenttemplatehttp.Manifest(),
+		blockhttp.Manifest(),
+		navigationhttp.Manifest(),
+		pagehttp.Manifest(),
+		presentationhttp.Manifest(),
+		i18nhttp.Manifest(),
+		l10nhttp.Manifest(),
 	}
 }

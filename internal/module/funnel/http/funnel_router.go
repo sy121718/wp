@@ -28,7 +28,7 @@ type FunnelDeps struct {
 	Products         productcontract.PurchaseQuotePort
 	Projects         service.ProjectPort
 	Sites            projectcontract.SiteReader
-	PublicMiddleware []web.Middleware
+	PublicMiddleware []web.Middleware `wire:"visitorWrites"`
 }
 type FunnelModule struct {
 	Service *service.Service

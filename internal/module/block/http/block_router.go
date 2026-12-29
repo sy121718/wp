@@ -95,7 +95,7 @@ type BlockDeps struct {
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
 
-	CountBlockReferences func(ctx context.Context, projectID string, blockIDs []string) (map[string]int64, error)
+	CountBlockReferences func(ctx context.Context, projectID string, blockIDs []string) (map[string]int64, error) `wire:",optional"`
 	ListStalePages       func(ctx context.Context, limit int) (*StalePageSummary, error)
 	StalePropagator      func(ctx context.Context, blockID string) error
 	ReferenceSources     *blockservice.BlockReferenceSources
