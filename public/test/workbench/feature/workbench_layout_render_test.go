@@ -45,6 +45,7 @@ func (s stubPresentationInstances) Get(_ context.Context, _ *presentationcontrac
 type layoutRenderEnv struct {
 	engine                                     *web.Router
 	projectID                                  string
+	siteID                                     string
 	pageID                                     string
 	blockID                                    string
 	templateID                                 string
@@ -126,7 +127,7 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 		t.Fatal(err)
 	}
 	return &layoutRenderEnv{
-		engine: engine, projectID: project.ID, pageID: page.ID,
+		engine: engine, projectID: project.ID, pageID: page.ID, siteID: site.ID,
 		blockID: block.ID, templateID: tpl.ID, instanceID: instanceID,
 		pageVersion: page.DraftVersion, blockVersion: block.Version, templateVersion: tpl.DraftVersion,
 		pageThemeID: page.ThemeID, pageThemeSettings: themeSettings,
@@ -246,7 +247,7 @@ func TestWorkbenchLayoutRendersFullyInAllModes(t *testing.T) {
 
 	t.Run("页面模式", func(t *testing.T) {
 		assert(t, "page", env.pageID, "/workbench?id="+env.pageID,
-			map[string]any{"draftPath": "/layout-render", "version": env.pageVersion, "themeId": env.pageThemeID, "themeSettings": env.pageThemeSettings},
+			map[string]any{"siteId": env.siteID, "draftPath": "/layout-render", "version": env.pageVersion, "themeId": env.pageThemeID, "themeSettings": env.pageThemeSettings},
 			"id=\"wb-publish\"", "/workbench/preview?id=")
 	})
 	t.Run("块模式", func(t *testing.T) {

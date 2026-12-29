@@ -7,6 +7,7 @@ export interface CanvasMeta {
     target: EditTarget;
     pageId: string;
     projectId: string;
+    siteId?: string;
     draftPath: string;
     blocks: Array<BlockSummary> | null;
     version?: number;

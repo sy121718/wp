@@ -15,6 +15,7 @@ type CanvasMeta struct {
 	Target           EditTarget                            `json:"target"`
 	PageID           string                                `json:"pageId"`
 	ProjectID        string                                `json:"projectId"`
+	SiteID           string                                `json:"siteId,omitempty"`
 	DraftPath        string                                `json:"draftPath"`
 	Blocks           []BlockSummary                        `json:"blocks"`
 

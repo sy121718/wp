@@ -593,7 +593,7 @@ button.wb-palette-group:hover { color: var(--sky-c-primary, #3d444f); }
 .wb-diag-msg { flex: 1 1 100%; font-size: 12px; line-height: 1.5; color: var(--sky-c-text, #111827); }
 #wb-perf-list .wb-diag-item, #wb-audit-issues .wb-diag-item { overflow-wrap: anywhere; }
 #wb-audit-panel {
-    position: fixed; top: 64px; right: 12px; z-index: 60; width: min(424px, 100vw - 24px);
+    position: fixed; top: 64px; right: 12px; z-index: 60; width: min(512px, 100vw - 24px);
     max-height: calc(100dvh - 80px); overflow: auto; overscroll-behavior: contain;
     padding: 14px; border: 1px solid var(--sky-c-border); border-radius: 12px;
     background: var(--sky-c-surface); color: var(--sky-c-text); box-shadow: var(--ui-shadow-pop);
@@ -601,14 +601,38 @@ button.wb-palette-group:hover { color: var(--sky-c-primary, #3d444f); }
 .wb-audit-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 #wb-audit-close { font-size: 20px; }
 #wb-audit-status { margin: 10px 0; line-height: 1.5; font-weight: 600; }
-#wb-audit-status[data-state="pass"] { color: var(--sky-c-success, #197547); }
-#wb-audit-status[data-state="stop"] { color: var(--sky-c-danger, #b42318); }
+#wb-audit-panel .form-hint { margin: 10px 0; line-height: 1.5; }
+#wb-audit-scores { display: grid; gap: 6px; grid-template-columns: repeat(5,minmax(0,1fr)); }
+.wb-audit-score { padding: 9px 4px; background: var(--sky-c-bg-soft); color: inherit; cursor: pointer; border: 1px solid transparent; border-radius: 8px; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.wb-audit-score strong { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.wb-audit-score small { color: var(--sky-c-text-mute); font-size: 11px; }
+.wb-audit-score:hover, .wb-audit-score[aria-pressed="true"] { border-color: var(--sky-c-primary); }
+.wb-audit-score[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--sky-c-primary); }
+#wb-audit-all[aria-pressed="true"] { background: var(--sky-c-bg-soft); font-weight: 600; }
+.wb-audit-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; color: var(--sky-c-text-mute); font-size: 12px; }
+.wb-audit-links a { color: var(--sky-c-primary); text-decoration: underline; text-underline-offset: 2px; }
+#wb-audit-history { margin-top: 12px; font-size: 12px; }
+#wb-audit-history summary { cursor: pointer; }
+#wb-audit-history ol { list-style: none; padding: 0; }
+#wb-audit-history li { padding: 8px 0; line-height: 1.6; border-top: 1px solid var(--sky-c-border); }
+#wb-audit-history dl { display: grid; gap: 6px; grid-template-columns: repeat(5,minmax(0,1fr)); margin: 6px 0 0; }
+#wb-audit-history dt { color: var(--sky-c-text-mute); overflow-wrap: anywhere; }
+#wb-audit-history dd { margin: 0; font-variant-numeric: tabular-nums; }
+#wb-audit-history [data-change="up"] { color: var(--sky-c-success, #197547); }
+#wb-audit-history [data-change="down"] { color: var(--sky-c-danger, #b42318); }
+.wb-audit-tag { color: var(--sky-c-text-mute); }
+@media (max-width: 510px) {
+    #wb-audit-scores, #wb-audit-history dl { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .wb-audit-actions { flex-wrap: wrap; }
+}
+.wb-audit-score[data-state="pass"] strong, #wb-audit-status[data-state="pass"] { color: var(--sky-c-success, #197547); }
+.wb-audit-score[data-state="stop"] strong, .wb-audit-tag[data-state="stop"], #wb-audit-status[data-state="stop"] { color: var(--sky-c-danger, #b42318); }
 #wb-audit-metrics { display: flex; gap: 12px; flex-wrap: wrap; margin: 0; padding: 10px; background: var(--sky-c-bg-soft); border-radius: 8px; font-size: 12px; }
 #wb-audit-metrics div { flex: 1 0 auto; }
 #wb-audit-metrics dt { color: var(--sky-c-text-mute); }
 #wb-audit-metrics dd { margin: 4px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .wb-audit-actions { display: flex; gap: 14px; align-items: center; justify-content: space-between; margin-top: 14px; }
-.wb-audit-actions .form-hint { margin: 0; line-height: 1.6; }
+#wb-audit-panel .wb-audit-actions .form-hint { margin: 0; line-height: 1.6; }
 #wb-audit-retry { flex: none; }
 #wb-audit-issues { margin: 0; }
 #wb-audit-issues .wb-diag-item { border-bottom: 0; border-top: 1px solid var(--sky-c-border); margin-top: 12px; padding: 12px 0 0; gap: 8px; }

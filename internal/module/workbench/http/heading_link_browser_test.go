@@ -161,8 +161,10 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 					return
 				}
 				ok(c, map[string]any{"performance": map[string]any{
-					"score": 85, "passed": true, "incomplete": false, "threshold": 85, "issues": []any{},
-					"metrics": map[string]any{"fcp": 1000, "lcp": 1800, "tbt": 100, "cls": 0, "si": 2000},
+					"passed": true, "incomplete": false, "issues": []any{},
+					"scores":     map[string]int{"performance": 85, "accessibility": 90, "best-practices": 90, "seo": 95, "geo": 100},
+					"thresholds": map[string]int{"performance": 85, "accessibility": 90, "best-practices": 90, "seo": 95},
+					"metrics":    map[string]any{"fcp": 1000, "lcp": 1800, "tbt": 100, "cls": 0, "si": 2000},
 				}})
 			})
 			router.POST("/api/page/publish", func(c *web.Ctx) {

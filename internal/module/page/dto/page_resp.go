@@ -8,6 +8,7 @@ import (
 type PageResp struct {
 	ID                string  `json:"id"`
 	ProjectID         string  `json:"projectId"`
+	SiteID            string  `json:"-"` // 仅供服务间传递已核验的站点归属。
 	ThemeID           string  `json:"themeId,omitempty"`
 	Kind              string  `json:"kind"`
 	ContentTargetType string  `json:"contentTargetType"`

@@ -474,14 +474,25 @@ test("发布按保存→构建→发布顺序，失败保留错误并恢复忙�
   assert.equal(dirtyWb.saveState, "dirty");
 });
 
-test("手机评分达标且报告完整才发布保存后的版本，禁止缺失和矛盾的读数放行", async () => {
-  const report = {score:85, threshold:85, passed:true, incomplete:false, issues:[],
-    metrics:{fcp:1000,lcp:2000,tbt:0,cls:0,si:1500}};
+const thresholds = {performance:85, accessibility:90, 'best-practices':90, seo:95};
+const complete = {scores:{...thresholds,geo:0}, thresholds, passed:true, incomplete:false, issues:[],
+  metrics:{fcp:1000,lcp:2000,tbt:0,cls:0,si:1500}};
+
+test("四项均达标且报告完整才发布，GEO 缺测或低分不阻断，旧报告、坏字段与矛盾结果拒绝", async () => {
+  const report = complete;
+  const low = Object.entries(thresholds).flatMap(([key,score]) => [
+    [{...report,scores:{...report.scores,[key]:score-1}},false],
+    [{...report,scores:{...report.scores,[key]:undefined}},false],
+    [{...report,thresholds:{...thresholds,[key]:score-1}},false],
+  ]);
   for (const [performance, pass] of [
-    [undefined,false], [null,false], [{...report,score:84},false],
-    [{...report,score:90,passed:false},false], [{...report,incomplete:true},false],
-    [{...report,threshold:80},false], [{...report,metrics:{}},false],
-    [{...report,score:'85'},false], [{...report,issues:null},false], [report,true],
+    [undefined,false], [null,false], ...low,
+    [{score:100,threshold:85,passed:true,incomplete:false,metrics:report.metrics,issues:[]},false],
+    [{...report,passed:false},false], [{...report,incomplete:true},false],
+    [{...report,metrics:{}},false], [{...report,scores:{...thresholds,performance:'85'}},false],
+    [{...report,scores:{...thresholds,geo:101}},false], [{...report,issues:null},false],
+    [{...report,issues:[{kind:'image'}]},false], [{...report,issues:[{kind:'error',category:'unknown'}]},false],
+    [{...report,scores:{...thresholds}},true], [report,true],
   ]) {
     const {host, requests} = loadHost(pageMeta(), {respond: () => ({performance})});
     const wb = {
@@ -508,8 +519,7 @@ test("手机评分达标且报告完整才发布保存后的版本，禁止缺�
 test("页面构建与发布使用同一画布语种，无语种时不发送空字段", async () => {
   for (const lang of ['en-US','zh-CN','','  ',undefined]) {
     const {host, requests} = loadHost({...pageMeta(), lang}, {respond: () => ({
-      performance: {score:85, threshold:85, passed:true, incomplete:false, issues:[],
-        metrics:{fcp:900,lcp:1700,tbt:0,cls:0,si:1350}},
+      performance: complete,
     })});
     const wb = {
       draftVersion:7, doc:{root:[]}, renderUI(){}, setNotice(){},

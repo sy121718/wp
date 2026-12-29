@@ -152,13 +152,13 @@ function renderNavExtra(ctx: InspectorContext) {
 // 应用扩展方法：媒体库、修订历史、业务面板。
 window.WBUI.morphHTML = morphHTML;
 const editor = mount(Object.assign({}, mediaMethods, historyMethods, appPanelMethods));
-bindPerformancePanel(editor, meta, request);
+let askAudit: ((question: string) => void) | undefined;
 initEditorExit(editor);
 const askBlock = document.querySelector<HTMLButtonElement>('#wb-block-ask');
 const blockDialog = document.querySelector<HTMLDialogElement>('#wb-ai-block');
 if (askBlock && blockDialog) {
-    let show: (() => void) | undefined;
-    askBlock.addEventListener('click', async () => {
+    let show: ((question?: string) => void) | undefined;
+    askAudit = async (question: string) => {
         if (askBlock.disabled || blockDialog.open) return;
         if (!show) {
             const selection = editor.selectedId;
@@ -175,9 +175,11 @@ if (askBlock && blockDialog) {
                 finish();
             }
         }
-        show();
-    });
+        show(question);
+    };
+    askBlock.addEventListener('click', () => askAudit?.(''));
 }
+bindPerformancePanel(editor, meta, request, askAudit);
 const writerButton = document.querySelector<HTMLButtonElement>('#wb-ai-page');
 const writerDialog = document.querySelector<HTMLDialogElement>('#wb-ai-draft');
 if (writerButton && writerDialog) {

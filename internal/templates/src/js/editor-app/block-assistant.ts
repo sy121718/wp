@@ -219,7 +219,7 @@ export function installBlockAssistant(dialog: HTMLDialogElement, editor: EditorI
     generate.onclick = () => void ask(true);
     explain.onclick = () => void ask(false);
 
-    return () => {
+    return (question = '') => {
         node = editor.findNode(editor.selectedId);
         const item = items.find(item => item.type === node?.type);
         model = readModelChoice();
@@ -232,6 +232,7 @@ export function installBlockAssistant(dialog: HTMLDialogElement, editor: EditorI
         get('readonly').hidden = !!fields.length;
         select.replaceChildren(...fields.map(field => new Option(field.label, field.name)));
         choose();
+        if (question) prompt.value = question;
         dialog.showModal();
     };
 }

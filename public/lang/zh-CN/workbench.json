@@ -891,14 +891,74 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbAuditA11yTip",
+      "value": "检查控件名称、键盘操作和页面可读性。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditAccess",
+      "value": "无障碍",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditAll",
+      "value": "全部问题",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditAlt",
+      "value": "为有信息的图片填写替代文字。装饰图请使用空替代文字。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditAnchor",
+      "value": "为需要抓取的链接设置有效的目标地址，避免只靠脚本跳转。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditAria",
+      "value": "检查 ARIA 属性名、属性值及控件角色是否匹配。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditAuto",
+      "value": "发布前",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditBestTip",
+      "value": "检查浏览器控制台、资源和安全设置。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditBlock",
       "value": "资源阻塞渲染。精简首屏样式，延后执行非必要脚本。",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
+      "key": "wbAuditBlocker",
+      "value": "分类未达标",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditBusy",
-      "value": "正在用 Lighthouse 模拟手机加载，请稍候…",
+      "value": "正在运行 Lighthouse 手机测试和 GEO 自评…",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditButton",
+      "value": "给按钮添加清晰的文字或无障碍名称。",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -915,6 +975,12 @@
       "category": "workbench"
     },
     {
+      "key": "wbAuditCanon",
+      "value": "在页面设置中核对规范网址，确认指向当前站点的正确页面。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditCheck",
       "value": "打开检查面板",
       "scope": "admin_ui",
@@ -927,14 +993,62 @@
       "category": "workbench"
     },
     {
+      "key": "wbAuditConsole",
+      "value": "在浏览器开发者工具中检查控制台错误和资源加载失败。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditContrast",
+      "value": "增大文字与背景的明暗对比，特别注意图片上的文字。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditCrawl",
+      "value": "工程抓取与收录",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditCss",
       "value": "移除未使用的样式，按页面拆分样式表。",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
+      "key": "wbAuditDenied",
+      "value": "服务端未通过发布检查，请重新验证。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditDesc",
+      "value": "在页面设置中补充能概括正文的搜索摘要。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditEmpty",
+      "value": "当前筛选下没有具体问题。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditEntity",
+      "value": "用明确的主标题和开头段落说明页面主体。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditFacts",
+      "value": "用正文段落、列表或表格提供可核实的具体事实。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditFail",
-      "value": "未取得完整的手机性能报告，暂不能发布。请重试。",
+      "value": "未取得有效的页面体检报告，暂不能发布。请重试。",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -951,14 +1065,80 @@
       "category": "workbench"
     },
     {
+      "key": "wbAuditField",
+      "value": "给表单控件关联明确的标签，不要只用占位文字。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditFilters",
+      "value": "按维度筛选问题",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditFont",
       "value": "减少字体和字重，设置 font-display: swap。",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
+      "key": "wbAuditGeo",
+      "value": "GEO",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditGeoText",
+      "value": "补充独有正文，删去重复的宣传语和模板内容。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditGeoTip",
+      "value": "核对主体、可验证事实和来源。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditHeading",
+      "value": "按内容层级排列标题，避免跳级。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditHelp",
+      "value": "问 AI 如何修复",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditHint",
-      "value": "手动检测不保存草稿。发布时会重新检测。",
+      "value": "手动体检不保存草稿，发布时会重新检测。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditHistory",
+      "value": "本次编辑记录",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditHreflang",
+      "value": "核对各语言版本的网址、语言代码和互相指向的链接。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditHttp",
+      "value": "确认页面地址正确，且能返回成功状态。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditHttps",
+      "value": "检查页面和资源的 HTTPS 设置，并在正式域名上复核。",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -969,8 +1149,20 @@
       "category": "workbench"
     },
     {
+      "key": "wbAuditIndex",
+      "value": "核对 noindex 和 nosnippet 设置是否符合公开意图。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditJs",
       "value": "精简脚本，移除未使用的代码并按需加载组件。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditLang",
+      "value": "核对页面语种和 HTML 的 lang 属性，使用有效的语言代码。",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -993,14 +1185,50 @@
       "category": "workbench"
     },
     {
+      "key": "wbAuditLink",
+      "value": "给链接添加描述目标的文字，避免只写“更多”。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditLive",
+      "value": "上线后查看",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditMain",
       "value": "主线程繁忙。减少复杂布局、脚本执行和重复渲染。",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
+      "key": "wbAuditMainTag",
+      "value": "用一个 main 元素标识页面的主要内容。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditManual",
+      "value": "手动",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditMarkup",
+      "value": "修正结构化数据，并与页面可见内容逐项核对。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditMin",
+      "value": "至少 {score} 分",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditMissing",
-      "value": "部分资源未能加载，{score} 分仅供参考，暂不能发布。请检查资源地址，或将外部资源转存到本站媒体库后重新验证。",
+      "value": "部分资源未能加载，分数仅供参考，暂不能发布。请检查地址或将外部资源转存到本站媒体库。",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -1011,14 +1239,68 @@
       "category": "workbench"
     },
     {
+      "key": "wbAuditNoGeo",
+      "value": "暂不可用",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditOther",
       "value": "请在检查面板核对组件和资源，调整后重新验证。",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
+      "key": "wbAuditPartial",
+      "value": "资源不完整",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditPass",
-      "value": "手机性能 {score} 分，达到 {threshold} 分的发布要求。",
+      "value": "四项发布检查均达标。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditPerf",
+      "value": "手机性能",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditPractice",
+      "value": "最佳实践",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditProduct",
+      "value": "核对商品价格、库存状态和商品标识，只使用真实数据。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditPrompt",
+      "value": "请针对页面体检中的“{category}”问题，给出在画布中修复和验证的具体步骤。仅提供建议，不改写页面。问题说明：{advice}",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditRatio",
+      "value": "保持图片原始比例，并为不同屏幕提供合适尺寸。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditRecent",
+      "value": "仅保留本次编辑中当前语种最近五次体检，括号内为与上次相比的分数变化。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditRelated",
+      "value": "为正文中的相关主题添加有意义的站内链接。",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -1029,14 +1311,44 @@
       "category": "workbench"
     },
     {
+      "key": "wbAuditRobots",
+      "value": "检查索引开关和 robots.txt，确认需要公开的内容允许抓取。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditRun",
-      "value": "测性能",
+      "value": "页面体检",
       "scope": "admin_ui",
       "category": "workbench"
     },
     {
       "key": "wbAuditSavings",
       "value": "预计可节省 {amount}",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditScope",
+      "value": "Lighthouse 手机测试的前四项决定能否发布。GEO 为站内自评，仅作提醒。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditSelf",
+      "value": "自评",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditSeo",
+      "value": "SEO",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditSeoTip",
+      "value": "检查页面元数据、链接和索引设置。",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -1053,6 +1365,12 @@
       "category": "workbench"
     },
     {
+      "key": "wbAuditSource",
+      "value": "标明可核实的作者、发布日期或资料来源。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditStale",
       "value": "草稿已修改，检测结果已过期。请重新验证。",
       "scope": "admin_ui",
@@ -1060,7 +1378,13 @@
     },
     {
       "key": "wbAuditStop",
-      "value": "手机性能 {score} 分，未通过发布检查。至少需要 {threshold} 分。",
+      "value": "{items}未达标，暂不能发布。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditTap",
+      "value": "增大可点击区域，给相邻按钮留出间距。",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -1077,8 +1401,32 @@
       "category": "workbench"
     },
     {
+      "key": "wbAuditTip",
+      "value": "提醒",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
       "key": "wbAuditTitle",
-      "value": "Lighthouse 手机性能",
+      "value": "页面体检",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditTitleTag",
+      "value": "在页面设置中填写简短、准确且独特的标题。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditViewport",
+      "value": "检查移动视口设置，允许用户缩放页面。",
+      "scope": "admin_ui",
+      "category": "workbench"
+    },
+    {
+      "key": "wbAuditVitals",
+      "value": "访客性能",
       "scope": "admin_ui",
       "category": "workbench"
     },
@@ -3310,7 +3658,7 @@
     },
     {
       "key": "wbPublishAsk",
-      "value": "将保存草稿并检测手机性能，达到 85 分才会发布。确认继续？",
+      "value": "将保存草稿并体检。手机性能至少 85 分，无障碍和最佳实践至少 90 分，SEO 至少 95 分，且资源完整才会发布。确认继续？",
       "scope": "admin_ui",
       "category": "ui"
     },

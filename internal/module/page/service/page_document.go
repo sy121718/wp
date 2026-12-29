@@ -429,7 +429,7 @@ func pageResp(page *pagemodel.PageEntity) *pagedto.PageResp {
 		themeID = *page.ThemeID
 	}
 	return &pagedto.PageResp{
-		ID: page.ID, ProjectID: page.ProjectID, ThemeID: themeID, Kind: page.Kind, ContentTargetType: page.ContentTargetType,
+		ID: page.ID, ProjectID: page.ProjectID, SiteID: page.SiteID, ThemeID: themeID, Kind: page.Kind, ContentTargetType: page.ContentTargetType,
 		ContentTargetID: page.ContentTargetID, SourceArticleID: page.SourceArticleID,
 		DraftPath: page.DraftPath, ActivePath: page.ActivePath,
 		StagedArtifactID: page.StagedArtifactID, ActiveArtifactID: page.ActiveArtifactID,

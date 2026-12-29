@@ -3,7 +3,7 @@ import { paletteItems } from '../editor/core.js';
 import { canvasFrame, requestCanvas } from '../editor/bridge-channel.js';
 import type { EditorInstance } from '../editor/instance.ts';
 import type { CanvasPerformance, CanvasRisk } from '../editor/canvas-performance.ts';
-import { auditRunning, bindMobileAudit } from './audit.js';
+import { auditRunning, bindPageAudit } from './audit.js';
 import type { EditorHostDeps } from './host.ts';
 import type { EditorMeta } from '../editor/contracts.ts';
 
@@ -79,7 +79,7 @@ export async function confirmPagePublish(wb: EditorInstance, run: () => Promise<
     try {
         const current = snapshot(wb);
         const accepted = await new Promise<boolean>(resolve => {
-            window.WBUI.confirm(wbText('wbPublishAsk', '将保存草稿并检测手机性能，达到 85 分才会发布。确认继续？'), () => resolve(true), {
+            window.WBUI.confirm(wbText('wbPublishAsk', '将保存草稿并体检。手机性能至少 85 分，无障碍和最佳实践至少 90 分，SEO 至少 95 分，且资源完整才会发布。确认继续？'), () => resolve(true), {
                 title: wbText('wbPublishPage', '发布页面'),
                 ok: wbText('wbSavePublish', '保存并发布'),
                 onCancel: () => resolve(false),
@@ -94,8 +94,8 @@ export async function confirmPagePublish(wb: EditorInstance, run: () => Promise<
 }
 
 // 与原结构诊断共享检查及重查入口，结果独立于服务端片段替换。
-export function bindPerformancePanel(wb: EditorInstance, meta: EditorMeta, requestBuild: EditorHostDeps['request']): void {
-    const syncAudit = bindMobileAudit(wb, meta, requestBuild);
+export function bindPerformancePanel(wb: EditorInstance, meta: EditorMeta, requestBuild: EditorHostDeps['request'], ask?: (question: string) => void): void {
+    const syncAudit = bindPageAudit(wb, meta, requestBuild, ask);
     let syncCanvas: (() => void) | undefined;
     wb.syncDiagnostics = () => { syncAudit?.(); syncCanvas?.(); };
     const form = document.getElementById('wb-diagnostics-form');

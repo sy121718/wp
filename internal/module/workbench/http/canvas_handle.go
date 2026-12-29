@@ -322,6 +322,7 @@ func (h *Handle) pageCanvasFacts(c *web.Ctx, page *pagecontract.PageResp) ([]byt
 		return nil, workbenchdto.CanvasMeta{}, workbenchenums.Err(workbenchenums.ErrDraftEncodeFailed)
 	}
 	meta := h.canvasMeta(c, EditTargetPage, page.ID, page.ProjectID)
+	meta.SiteID = page.SiteID
 	meta.DraftPath = page.DraftPath
 	meta.Version = new(page.DraftVersion)
 	settings, err := h.svc.ThemeSettingsOf(c.Context(), page)

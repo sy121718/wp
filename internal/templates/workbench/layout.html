@@ -142,7 +142,7 @@
             <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='withQuery("/workbench/template/preview", .previewQS)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
             {{else if not .isBlock}}
             <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='.previewQS ? withQuery("/workbench/preview", .previewQS) : queryURL("/workbench/preview", "id", .pageId)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
-            <button type="button" class="wb-btn wb-btn-secondary" id="wb-audit" aria-controls="wb-audit-panel" aria-expanded="false" t="wbAuditRun">测性能</button>
+            <button type="button" class="wb-btn wb-btn-secondary" id="wb-audit" aria-controls="wb-audit-panel" aria-expanded="false" t="wbAuditRun">页面体检</button>
             <button type="button" class="wb-btn wb-btn-primary" id="wb-publish">{{t("wbActionPublish", "发布")}}</button>
             {{end}}
 
@@ -180,10 +180,17 @@
     {{if !isTemplate && !.isBlock}}
     <section id="wb-audit-panel" role="dialog" aria-labelledby="wb-audit-title" hidden>
         <div class="wb-audit-head">
-            <strong id="wb-audit-title" t="wbAuditTitle">Lighthouse 手机性能</strong>
+            <strong id="wb-audit-title" t="wbAuditTitle">页面体检</strong>
             <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="wb-audit-close" t:aria-label="wbCloseReport|关闭报告">×</button>
         </div>
         <p id="wb-audit-status" role="status"></p>
+        <div id="wb-audit-scores" role="group" t:aria-label="wbAuditFilters|按维度筛选问题" hidden></div>
+        <template id="wb-audit-score">
+            <button type="button" class="wb-audit-score" aria-pressed="false" aria-controls="wb-audit-issues">
+                <span></span><strong></strong><small></small>
+            </button>
+        </template>
+        <p class="form-hint" t="wbAuditScope">Lighthouse 手机测试的前四项决定能否发布。GEO 为站内自评，仅作提醒。</p>
         <dl id="wb-audit-metrics" hidden>
             <div><dt t:title="wbAuditFcpName|首次内容绘制">FCP</dt><dd data-metric="fcp"></dd></div>
             <div><dt t:title="wbAuditLcpName|最大内容绘制">LCP</dt><dd data-metric="lcp"></dd></div>
@@ -192,9 +199,25 @@
             <div><dt t:title="wbAuditSiName|速度指数">SI</dt><dd data-metric="si"></dd></div>
         </dl>
         <div class="wb-audit-actions">
-            <p class="form-hint" t="wbAuditHint">手动检测不保存草稿。发布时会重新检测。</p>
+            <p class="form-hint" t="wbAuditHint">手动体检不保存草稿，发布时会重新检测。</p>
             <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="wb-audit-retry" t="wbAuditRetry">重新验证</button>
         </div>
+        <details id="wb-audit-history" hidden>
+            <summary t="wbAuditHistory">本次编辑记录</summary>
+            <p class="form-hint" t="wbAuditRecent">仅保留本次编辑中当前语种最近五次体检，括号内为与上次相比的分数变化。</p>
+            <ol></ol>
+        </details>
+        <template id="wb-audit-record"><li><strong></strong><dl></dl></li></template>
+        <template id="wb-audit-change"><div><dt></dt><dd></dd></div></template>
+        <div class="wb-audit-actions">
+            <button type="button" id="wb-audit-all" class="wb-btn wb-btn-ghost wb-btn-sm" aria-pressed="true" aria-controls="wb-audit-issues" hidden t="wbAuditAll">全部问题</button>
+            <div class="wb-audit-links" x-can="GET /api/analytics/summary">
+                <span t="wbAuditLive">上线后查看</span>
+                <a href="/admin/traffic?view=vitals" data-audit-report="vitals" target="_blank" rel="noopener" t="wbAuditVitals">访客性能</a>
+                <a href="/admin/traffic/indexing" data-audit-report="indexing" target="_blank" rel="noopener" t="wbAuditCrawl">工程抓取与收录</a>
+            </div>
+        </div>
+        <p class="form-hint" id="wb-audit-empty" hidden t="wbAuditEmpty">当前筛选下没有具体问题。</p>
         <ul id="wb-audit-issues" class="wb-seo-issues"></ul>
     </section>
     {{end}}
@@ -297,9 +320,11 @@
                     <ul class="wb-seo-issues" id="wb-perf-list"></ul>
                     <template id="wb-perf-item">
                         <li class="wb-diag-item">
+                            <span class="wb-audit-tag" hidden></span>
                             <strong class="wb-audit-detail" hidden></strong>
                             <span class="wb-diag-msg"></span>
                             <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm"></button>
+                            <button x-if="canChat" type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-audit-help hidden t="wbAuditHelp">问 AI 如何修复</button>
                         </li>
                     </template>
                     <strong t="wbDiagStruct">文档结构</strong>
