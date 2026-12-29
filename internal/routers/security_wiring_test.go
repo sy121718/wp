@@ -67,7 +67,7 @@ func TestSecurityObserverRejectsInvalidGeoIPDatabase(t *testing.T) {
 func linkSecurityObservationService(t *testing.T, a *assembly) {
 	t.Helper()
 	// 此接线测试不启动后台持久化；nil DB 可证明请求期观察不查询控制面数据库。
-	svc := securityservice.NewService(nil, a.securityEngine, nil, a.securityGeoIP, "observe")
+	svc := securityservice.NewService(nil, a.securityEngine, nil, a.securityGeoIP, "observe", nil)
 	if err := a.securityObserver.Link(svc); err != nil {
 		t.Fatal(err)
 	}

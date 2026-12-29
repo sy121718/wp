@@ -248,7 +248,7 @@ func TestRiskDetectorLocalOnly(t *testing.T) {
 				t.Fatal(err)
 			}
 			switch path {
-			case "context", "crypto/hmac", "crypto/rand", "crypto/sha256", "encoding/binary", "encoding/hex", "net/netip", "strings", "sync", "time":
+			case "context", "crypto/hmac", "crypto/rand", "crypto/sha256", "encoding/binary", "encoding/hex", "net/netip", "strings", "sync", "sync/atomic", "time":
 			default:
 				t.Errorf("%s 风控检测器不应直接引入未经核验的依赖 %q", file, path)
 			}

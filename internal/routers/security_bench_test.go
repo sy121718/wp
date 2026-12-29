@@ -1,6 +1,7 @@
 package routers
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -18,6 +19,15 @@ func (w discardWriter) WriteHeader(int)             {}
 func (w discardWriter) Write(p []byte) (int, error) { return len(p), nil }
 func (w discardWriter) Header() http.Header         { return w.header }
 
+type forbiddenReadStore struct{}
+
+func (forbiddenReadStore) Attempt(context.Context, risk.Bucket) (risk.Counts, error) {
+	panic("静态读取不应访问共享行为计数")
+}
+func (forbiddenReadStore) Failure(context.Context, risk.Bucket) error {
+	panic("静态读取不应回填共享失败数")
+}
+
 // 固定同一观察引擎，仅切换行为检测。计量路由和安全链，排除静态文件 IO。
 func BenchmarkSecurityRead(b *testing.B) {
 	engine, err := waf.New(waf.DefaultConfig())
@@ -32,7 +42,11 @@ func BenchmarkSecurityRead(b *testing.B) {
 		mode := scenario.mode
 		r := web.New(nil)
 		observer := securityhttp.NewObserver(engine, nil)
-		if err := observer.Link(securityservice.NewService(nil, engine, nil, nil, mode)); err != nil {
+		var detector *risk.Detector
+		if mode != risk.Off {
+			detector = risk.NewSharedDetector(make([]byte, 32), forbiddenReadStore{})
+		}
+		if err := observer.Link(securityservice.NewService(nil, engine, nil, nil, mode, detector)); err != nil {
 			b.Fatal(err)
 		}
 		var pub func(*web.Ctx) bool

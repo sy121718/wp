@@ -15,6 +15,8 @@ import (
 
 // RiskState 与 CRS 的持久化报表分开，避免将行为异常计为规则发现。
 type RiskState struct {
+	Shared                     bool
+	StoreFailures              uint64
 	Mode                       risk.Mode
 	Checked, Suggested, Denied uint64
 	Recent                     []RiskEvent
@@ -29,6 +31,7 @@ type RiskEvent struct {
 }
 
 type riskControl struct {
+	shared                     bool
 	mode                       risk.Mode
 	detector                   *risk.Detector
 	mu                         sync.Mutex
@@ -41,6 +44,10 @@ func (r *riskControl) snapshot() RiskState {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	state := RiskState{Mode: r.mode, Checked: r.checked, Suggested: r.suggested, Denied: r.denied}
+	state.Shared = r.shared
+	if r.detector != nil {
+		state.StoreFailures = r.detector.StoreFailures()
+	}
 	for i := 0; i < r.size; i++ {
 		state.Recent = append(state.Recent, r.events[(r.next+len(r.events)-1-i)%len(r.events)])
 	}
@@ -49,6 +56,7 @@ func (r *riskControl) snapshot() RiskState {
 
 // riskRequest 在一次写请求内收集已检查动作，响应完成后只回填真实状态。
 type riskRequest struct {
+	ctx                context.Context
 	control            *riskControl
 	signals            risk.Signals
 	requestID, traceID string
@@ -81,7 +89,7 @@ func (s *Service) Guard(ctx context.Context, result waf.Result, signals risk.Sig
 			}
 		}
 	}
-	rr := &riskRequest{control: &s.risk, signals: signals, requestID: strings.Clone(bounded(result.RequestID, 128)), traceID: strings.Clone(bounded(traceID, 64))}
+	rr := &riskRequest{ctx: ctx, control: &s.risk, signals: signals, requestID: strings.Clone(bounded(result.RequestID, 128)), traceID: strings.Clone(bounded(traceID, 64))}
 	return risk.WithCheck(ctx, rr.check), rr.finish
 }
 
@@ -92,7 +100,7 @@ func (rr *riskRequest) check(action risk.Action, subject risk.Subject) error {
 		return context.Canceled
 	}
 	now := time.Now().UTC()
-	d := rr.control.detector.Begin(now, action, subject, rr.signals)
+	d := rr.control.detector.BeginContext(rr.ctx, now, action, subject, rr.signals)
 	denied := d.Throttle && rr.control.mode.Enforces(action)
 	event := RiskEvent{At: now, Action: action, Provider: rr.signals.Provider, TraceID: rr.traceID, RequestID: rr.requestID, Fingerprint: d.Fingerprint, Reasons: strings.Join(d.Reasons, ", "), Suggested: d.Throttle, Denied: denied}
 	rr.checks = append(rr.checks, pending{d, event})
@@ -113,6 +121,7 @@ func (rr *riskRequest) finish(status int) {
 	}
 	rr.checks = nil
 	rr.signals = risk.Signals{}
+	rr.ctx = nil
 }
 
 func (r *riskControl) record(e RiskEvent) {

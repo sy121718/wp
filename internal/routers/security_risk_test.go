@@ -16,7 +16,7 @@ import (
 func TestSecurityRiskChecksActualResponse(t *testing.T) {
 	r, a := newSecurityObservationRouter(t)
 	view.InstallOnRouter(r)
-	svc := securityservice.NewService(nil, a.securityEngine, nil, nil, risk.LoginOnly)
+	svc := securityservice.NewService(nil, a.securityEngine, nil, nil, risk.LoginOnly, nil)
 	if err := a.securityObserver.Link(svc); err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestSecurityEdgeAndBusinessRemainIndependent(t *testing.T) {
 	if err := r.SetTrustedEdges([]string{"192.0.2.1/32"}, []string{"192.0.2.2/32"}); err != nil {
 		t.Fatal(err)
 	}
-	svc := securityservice.NewService(nil, a.securityEngine, nil, nil, risk.Enforce)
+	svc := securityservice.NewService(nil, a.securityEngine, nil, nil, risk.Enforce, nil)
 	if err := a.securityObserver.Link(svc); err != nil {
 		t.Fatal(err)
 	}

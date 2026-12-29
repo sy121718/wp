@@ -59,11 +59,15 @@ type Service struct {
 	started         atomic.Bool
 }
 
-func NewService(db *gorm.DB, engine *waf.Engine, admins securitycontract.AdminReader, geo *geoip.Reader, mode risk.Mode) *Service {
+func NewService(db *gorm.DB, engine *waf.Engine, admins securitycontract.AdminReader, geo *geoip.Reader, mode risk.Mode, detector *risk.Detector) *Service {
 	if mode == "" {
 		mode = risk.Observe
 	}
-	return &Service{risk: riskControl{mode: mode, detector: risk.NewDetector()}, model: securitymodel.New(db), db: db, engine: engine, admins: admins, geo: geo, queue: make(chan securitymodel.EventEntity, queueCapacity)}
+	shared := detector != nil
+	if detector == nil {
+		detector = risk.NewDetector()
+	}
+	return &Service{risk: riskControl{mode: mode, detector: detector, shared: shared}, model: securitymodel.New(db), db: db, engine: engine, admins: admins, geo: geo, queue: make(chan securitymodel.EventEntity, queueCapacity)}
 }
 
 // Initialize 在接收业务请求前装载并编译已持久化的观察策略。

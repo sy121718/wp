@@ -1,12 +1,17 @@
 package routers
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
 	"fmt"
 	"net/http"
 
 	"go_wp/config"
 	securityhttp "go_wp/internal/module/security/inbound/http"
+	"go_wp/pkg/cache"
+	"go_wp/pkg/cache/riskredis"
 	"go_wp/pkg/geoip"
+	"go_wp/pkg/risk"
 	"go_wp/pkg/waf"
 	"go_wp/pkg/web"
 )
@@ -52,13 +57,25 @@ func (a *assembly) installSecurityObserver() error {
 }
 
 func (a *assembly) installSecurityModule(w *moduleWiring) error {
-	srv, err := config.GetServer()
+	snap, err := config.Current()
 	if err != nil {
 		return err
+	}
+	srv := snap.Server
+	var detector *risk.Detector
+	if srv.RiskShared && srv.RiskMode != risk.Off {
+		client, err := cache.GetRedis()
+		if err != nil {
+			return fmt.Errorf("连接共享风控存储失败: %w", err)
+		}
+		mac := hmac.New(sha256.New, []byte(snap.App.Secret))
+		mac.Write([]byte("gowp/risk/v1"))
+		detector = risk.NewSharedDetector(mac.Sum(nil), riskredis.New(client))
 	}
 	w.security = securityhttp.NewSecurityModule(securityhttp.SecurityDeps{
 		Platform: w.platform,
 		RiskMode: srv.RiskMode,
+		Detector: detector,
 		Engine:   a.securityEngine,
 		Admins:   w.admin.Service,
 		GeoIP:    a.securityGeoIP,

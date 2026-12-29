@@ -28,7 +28,7 @@ func TestSecurityPersistencePolicyAndEventQueries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc := securityservice.NewService(db, engine, securityAdmin(true), nil, "observe")
+	svc := securityservice.NewService(db, engine, securityAdmin(true), nil, "observe", nil)
 	if err := svc.Initialize(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -50,14 +50,14 @@ func TestSecurityPersistencePolicyAndEventQueries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	second := securityservice.NewService(db, secondEngine, securityAdmin(true), nil, "observe")
+	second := securityservice.NewService(db, secondEngine, securityAdmin(true), nil, "observe", nil)
 	if err := second.Initialize(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if secondEngine.Snapshot().Config != engine.Snapshot().Config {
 		t.Fatal("其他实例没有读取持久化策略")
 	}
-	denied := securityservice.NewService(db, engine, securityAdmin(false), nil, "observe")
+	denied := securityservice.NewService(db, engine, securityAdmin(false), nil, "observe", nil)
 	if _, err := denied.Report(ctx, 2, nil); err == nil {
 		t.Fatal("普通管理员可读取全局事件")
 	}
@@ -118,7 +118,7 @@ func TestSecurityStatisticsUsePersistedEventsAndUTCBoundaries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc := securityservice.NewService(db, engine, securityAdmin(true), nil, "observe")
+	svc := securityservice.NewService(db, engine, securityAdmin(true), nil, "observe", nil)
 	if err := svc.Initialize(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +188,7 @@ func TestSecurityStatisticsUsePersistedEventsAndUTCBoundaries(t *testing.T) {
 	if onlyToday.Period != wantToday || len(onlyToday.Trend) != 1 || !onlyToday.From.Equal(today) {
 		t.Fatalf("今日范围边界错误: %+v", onlyToday)
 	}
-	denied := securityservice.NewService(db, engine, securityAdmin(false), nil, "observe")
+	denied := securityservice.NewService(db, engine, securityAdmin(false), nil, "observe", nil)
 	if _, err := denied.Statistics(ctx, 2, nil); err == nil {
 		t.Fatal("普通管理员可读全局统计")
 	}

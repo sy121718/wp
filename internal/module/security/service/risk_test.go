@@ -20,7 +20,7 @@ func TestRiskDecisionLayers(t *testing.T) {
 		{risk.LoginOnly, risk.Checkout, true, false}, {risk.Enforce, risk.Checkout, true, true},
 	} {
 		t.Run(string(tc.mode)+string(tc.action), func(t *testing.T) {
-			svc := NewService(nil, nil, nil, nil, tc.mode)
+			svc := NewService(nil, nil, nil, nil, tc.mode, nil)
 			// 同一自然分钟最多需要 12 次，跨分运行也必须在 24 次内看到判定。
 			for i := 0; i < 24; i++ {
 				ctx, done := svc.Guard(t.Context(), waf.Result{Metadata: waf.Metadata{ClientIP: "192.0.2.1"}}, risk.Signals{Provider: "cloudflare", BotScore: 1, UserAgent: "private-browser", Fingerprint: "private-edge"}, "trace")
@@ -46,7 +46,7 @@ func TestRiskDecisionLayers(t *testing.T) {
 }
 
 func TestRiskCRSSignalAndRetention(t *testing.T) {
-	svc := NewService(nil, nil, nil, nil, risk.Enforce)
+	svc := NewService(nil, nil, nil, nil, risk.Enforce, nil)
 	for i := 0; i < 80; i++ {
 		result := waf.Result{Metadata: waf.Metadata{ClientIP: "192.0.2.2", RequestID: fmt.Sprint(i)}, Matches: []waf.Match{{ID: 942100, Severity: 2}}}
 		ctx, done := svc.Guard(t.Context(), result, risk.Signals{}, "")

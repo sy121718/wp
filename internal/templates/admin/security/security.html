@@ -225,6 +225,8 @@
             </div>
             <p t="secTrafficHint">仅在已认证的回源网关配置后使用 Cloudflare 或 EdgeOne 信号。单个指纹、规则命中或机器人评分不会直接触发限流。</p>
             <dl class="waf-runtime-grid">
+                <div><dt t="secCounterKind">行为计数</dt><dd>{{if .Risk.Shared}}<span t="secShared">Redis 共享</span>{{else}}<span t="secLocal">仅本实例</span>{{end}}</dd></div>
+                <div x-if=".Risk.Shared"><dt t="secStoreFails">共享计数异常次数</dt><dd>{{.Risk.StoreFailures}}</dd></div>
                 <div><dt t="secRiskChecked">已检查动作</dt><dd>{{.Risk.Checked}}</dd></div>
                 <div><dt t="secRiskWould">建议限流（含已执行）</dt><dd>{{.Risk.Suggested}}</dd></div>
                 <div><dt t="secEdgeReads">边缘代检的发布页读取</dt><dd>{{.EdgeReads}}</dd></div>
