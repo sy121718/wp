@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
 	"go_wp/pkg/web"
+
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	contentcontract "go_wp/internal/module/content/contract"
 	contenthttp "go_wp/internal/module/content/http"
 	contentservice "go_wp/internal/module/content/service"
 	"go_wp/internal/templates"
@@ -23,7 +23,7 @@ import (
 
 // newArticlePagingEnv 建库 + 一个工程：contents 是工程隔离表，
 // 列表与写入口都必须带 projectId，测试不做「不限工程」的假设。
-func newArticlePagingEnv(t *testing.T) (*web.Router, *gorm.DB, contentcontract.ContentService, string) {
+func newArticlePagingEnv(t *testing.T) (*web.Router, *gorm.DB, *contentservice.Service, string) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	if db == nil {

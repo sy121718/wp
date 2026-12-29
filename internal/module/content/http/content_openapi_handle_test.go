@@ -2,13 +2,13 @@ package contenthttp
 
 import (
 	"context"
+	contentservice "go_wp/internal/module/content/service"
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
@@ -28,7 +28,7 @@ func (v contentOpenAPIVerifier) RoutePerms(path, method string) []string {
 }
 
 type contentOpenAPIStub struct {
-	contentcontract.ContentService
+	*contentservice.Service
 	createCalls int
 	deleteCalls int
 }

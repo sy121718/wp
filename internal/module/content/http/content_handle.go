@@ -1,10 +1,11 @@
 package contenthttp
 
 import (
+	"context"
+	contentservice "go_wp/internal/module/content/service"
 	"strings"
 
 	blockcontract "go_wp/internal/module/block/contract"
-	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -19,7 +20,14 @@ import (
 )
 
 type Handle struct {
-	svc contentcontract.ContentService
+	editor                      contentservice.ArticleWriter
+	listing                     contentservice.ArticleListReader
+	delete                      func(ctx context.Context, req *contentdto.DeleteReq) (err error)
+	articlePublishInputs        func(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) ([]*contentdto.ContentResp, error)
+	bulkDeleteArticles          func(ctx context.Context, projectID string, rawIDs []string) error
+	bulkUpdateArticleCategory   func(ctx context.Context, projectID string, rawIDs []string, categoryID string) error
+	bulkDeleteArticleCategories func(ctx context.Context, projectID string, rawIDs []string) error
+	service                     *contentservice.Service
 
 	collections core.CollectionSchemaProvider
 
@@ -58,9 +66,19 @@ type ArticlePagePorts struct {
 }
 
 // NewHandle 构造内容 Handle：集合 schema 提供方是构造型依赖（collections 接口要用它出选项）。
-func NewHandle(svc contentcontract.ContentService, collections core.CollectionSchemaProvider,
+func NewHandle(svc *contentservice.Service, collections core.CollectionSchemaProvider,
 	pages ...ArticlePagePorts) *Handle {
-	h := &Handle{svc: svc, collections: collections}
+	h := &Handle{
+		delete:                      svc.Delete,
+		articlePublishInputs:        svc.ArticlePublishInputs,
+		bulkDeleteArticles:          svc.BulkDeleteArticles,
+		bulkUpdateArticleCategory:   svc.BulkUpdateArticleCategory,
+		bulkDeleteArticleCategories: svc.BulkDeleteArticleCategories,
+		editor:                      svc,
+		listing:                     svc,
+		service:                     svc,
+		collections:                 collections,
+	}
 	if len(pages) > 0 {
 		d := pages[0]
 		h.projects, h.tpl, h.publishInstances = d.Projects, d.Templates, d.PublishInstances
@@ -77,7 +95,7 @@ func (h *Handle) Create(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Create(c.Context(), req)
+	return h.service.Create(c.Context(), req)
 }
 
 func (h *Handle) Update(c *web.Ctx) (any, error) {
@@ -85,7 +103,7 @@ func (h *Handle) Update(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Update(c.Context(), req)
+	return h.service.Update(c.Context(), req)
 }
 
 // Get / List 是 GET 读端点：参数在查询串上。Form 只读 body，
@@ -95,7 +113,7 @@ func (h *Handle) Get(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Get(c.Context(), req)
+	return h.service.Get(c.Context(), req)
 }
 
 func (h *Handle) List(c *web.Ctx) (any, error) {
@@ -103,7 +121,7 @@ func (h *Handle) List(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.List(c.Context(), req)
+	return h.service.List(c.Context(), req)
 }
 
 func (h *Handle) Collections(c *web.Ctx) (any, error) {
@@ -114,8 +132,8 @@ func (h *Handle) Collections(c *web.Ctx) (any, error) {
 		}
 		return contentdto.CollectionSchemasResp{Collections: collectionSchemasForJSON(c, items)}, nil
 	}
-	provider, ok := h.svc.(core.CollectionSchemaProvider)
-	if !ok {
+	provider := h.service
+	if provider == nil {
 		return nil, contentenums.Err(contentenums.ErrCollectionUnsupported)
 	}
 	items, err := provider.CollectionSchemas(c.Context())
@@ -149,5 +167,5 @@ func (h *Handle) Delete(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return nil, h.svc.Delete(c.Context(), req)
+	return nil, h.service.Delete(c.Context(), req)
 }

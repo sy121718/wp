@@ -15,7 +15,7 @@ type existingVisualBody struct{ blockcontract.BlockService }
 
 func TestArticleVisualBodyOpenUsesExistingBlock(t *testing.T) {
 	svc := &articleUpdateContentStub{item: &contentdto.ContentResp{ID: "a1", EntityType: "article", Data: map[string]any{"bodyBlockId": "b1"}}}
-	h := &Handle{svc: svc, blocks: &existingVisualBody{}}
+	h := &Handle{editor: svc, blocks: &existingVisualBody{}}
 	e := articleTargetsTestEngine(h)
 	const path = "/admin/articles/visual-body"
 	e.Group("").Scene(articleErrScene).Fragment().POST(path, h.ArticleVisualBodyOpen)

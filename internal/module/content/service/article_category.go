@@ -34,7 +34,7 @@ func ArticleCategoryData(form *contentdto.ArticleCategoryFormReq) map[string]any
 }
 
 // ArticleCategoryRows 分类树不分页，先过滤再一次性读取本站归档。
-func ArticleCategoryRows(ctx context.Context, svc contentcontract.ContentService, archives presentationcontract.ArchiveStateReader, projectID, siteID, keyword string) ([]contentdto.ArticleCategoryRowResp, error) {
+func ArticleCategoryRows(ctx context.Context, svc *Service, archives presentationcontract.ArchiveStateReader, projectID, siteID, keyword string) ([]contentdto.ArticleCategoryRowResp, error) {
 	if projectID == "" {
 		return nil, nil
 	}
@@ -68,7 +68,7 @@ func ArticleCategoryRows(ctx context.Context, svc contentcontract.ContentService
 	return rows, nil
 }
 
-func ArticleCategory(ctx context.Context, svc contentcontract.ContentService, projectID, id string) (*contentdto.ContentResp, error) {
+func ArticleCategory(ctx context.Context, svc articleLookup, projectID, id string) (*contentdto.ContentResp, error) {
 	if strings.TrimSpace(id) == "" || projectID == "" {
 		return nil, contentenums.Err(contentenums.ErrMissingID)
 	}
@@ -82,7 +82,7 @@ func ArticleCategory(ctx context.Context, svc contentcontract.ContentService, pr
 	return cat, nil
 }
 
-func ArticleCategoryForm(ctx context.Context, svc contentcontract.ContentService, projectID, id string) (contentdto.ArticleCategoryDrawerForm, error) {
+func ArticleCategoryForm(ctx context.Context, svc articleLookup, projectID, id string) (contentdto.ArticleCategoryDrawerForm, error) {
 	got, err := ArticleCategory(ctx, svc, projectID, id)
 	if err != nil {
 		return contentdto.ArticleCategoryDrawerForm{}, err

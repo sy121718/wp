@@ -494,8 +494,6 @@ func (s *Service) RegisterEntityTypes(reg core.EntitySourceRegistry) error {
 
 var _ core.EntityFieldSource = (*entityFieldSource)(nil)
 
-var _ contentcontract.SearchPort = (*Service)(nil)
-
 func (s *Service) SearchArticles(ctx context.Context, projectID, keyword string, allowedIDs []string, limit int) (hits []*contentcontract.ArticleSearchHit, err error) {
 	keyword = strings.TrimSpace(keyword)
 	if keyword == "" {

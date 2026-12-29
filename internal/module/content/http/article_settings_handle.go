@@ -30,7 +30,7 @@ func (h *Handle) ArticleSettingsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	settings, err := h.svc.GetContentSettings(ctx, selected)
+	settings, err := h.listing.GetContentSettings(ctx, selected)
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +81,7 @@ func (h *Handle) ArticleSettingsSave(c *web.Ctx) error {
 		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
 
-	return h.svc.SaveContentSettings(c.Context(), strings.TrimSpace(form.ProjectID),
+	return h.service.SaveContentSettings(c.Context(), strings.TrimSpace(form.ProjectID),
 		&contentdto.ContentSettingsResp{ArticlePageSize: size, AllowComments: form.AllowComments == "1"},
 		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c))
 }

@@ -188,56 +188,6 @@ func IsCollectionField(entityType, field string) bool {
 	return !collectionExcludedFields[field]
 }
 
-type ContentService interface {
-	ContentDataSource
-
-	Create(ctx context.Context, req *contentdto.CreateReq) (res *contentdto.ContentResp, err error)
-
-	Update(ctx context.Context, req *contentdto.UpdateReq) (res *contentdto.ContentResp, err error)
-
-	Get(ctx context.Context, req *contentdto.GetReq) (res *contentdto.ContentResp, err error)
-
-	List(ctx context.Context, req *contentdto.ListReq) (list []*contentdto.ContentResp, err error)
-
-	ListPage(ctx context.Context, req *contentdto.ListPageReq) (res *contentdto.ListPageResp, err error)
-
-	// CountPage 与 ListPage 共用同一套筛选事实，供发布态 Tab 的角标使用。
-	CountPage(ctx context.Context, req *contentdto.ListPageReq) (n int64, err error)
-
-	// ArticleCategoryTreeOrder 交分类的父子树序与层级；ArticleCategoryCounts 交每类文章数。
-	ArticleCategoryTreeOrder(ctx context.Context, projectID, keyword string) ([]contentdto.ArticleCategoryNode, error)
-	ArticleCategoryCounts(ctx context.Context, projectID string) (map[string]int, error)
-
-	// ListAllArticleCategories 交全部分类行（不被列表页每页条数截断）；
-	// ArticleCategoryParentOptions 交「上级分类」候选（已排除自身与后代）。
-	ListAllArticleCategories(ctx context.Context, projectID string) ([]*contentdto.ContentResp, error)
-	ArticleCategoryParentOptions(ctx context.Context, projectID, excludeID string) ([]contentdto.ArticleCategoryParentOption, error)
-
-	Count(ctx context.Context, req *contentdto.ListReq) (n int64, err error)
-
-	Delete(ctx context.Context, req *contentdto.DeleteReq) (err error)
-
-	// ArticlePublishInputs 一次取齐发布、下线所需文章，拒绝缺失和非文章实体。
-	ArticlePublishInputs(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) ([]*contentdto.ContentResp, error)
-
-	// BulkDeleteArticles 在一个事务里删除多篇文章：任一失败整批回滚。
-	BulkDeleteArticles(ctx context.Context, projectID string, ids []string) error
-
-	// BulkUpdateArticleCategory 在一个事务里批量改文章分类（categoryID 为空表示清空分类）。
-	BulkUpdateArticleCategory(ctx context.Context, projectID string, ids []string, categoryID string) error
-
-	// BulkDeleteArticleCategories 批量删除文章分类：同选父子时按深度自底向上删干净；仍有未选中子分类或正被文章引用时整批拒绝。
-	BulkDeleteArticleCategories(ctx context.Context, projectID string, ids []string) error
-
-	ResolverFor(ctx context.Context, entityType, entityID string) (r source.ContentResolver, err error)
-
-	RegisterEntityTypes(reg source.EntitySourceRegistry) error
-
-	// GetContentSettings / SaveContentSettings 文章设置（列表默认每页条数）。
-	GetContentSettings(ctx context.Context, projectID string) (*contentdto.ContentSettingsResp, error)
-	SaveContentSettings(ctx context.Context, projectID string, in *contentdto.ContentSettingsResp, operatorID, operatorName string) error
-}
-
 type DependencyInvalidator interface {
 	Invalidate(ctx context.Context, kind, key string)
 	InvalidateBatch(ctx context.Context, keys []publish.DepKey)

@@ -7,12 +7,11 @@ import (
 
 	contentdto "go_wp/internal/module/content/dto"
 	contentservice "go_wp/internal/module/content/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 )
 
 type stubArticleCopyPageService struct {
-	pagecontract.PageService
+	ArticlePagePort
 	listReq  *pagedto.ArticleCopyListReq
 	listResp []pagedto.ArticleCopyResp
 	listErr  error

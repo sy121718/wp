@@ -40,7 +40,7 @@ func (h *Handle) ArticleSeoDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	q.Normalize()
-	if q.ID == "" || h == nil || h.svc == nil {
+	if q.ID == "" || h == nil || h.editor == nil {
 		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	ctx := c.Context()
@@ -50,7 +50,7 @@ func (h *Handle) ArticleSeoDrawer(c *web.Ctx) (any, error) {
 			return nil, err
 		}
 	}
-	item, err := contentservice.ArticleByID(ctx, h.svc, q.ProjectID, q.ID)
+	item, err := contentservice.ArticleByID(ctx, h.editor, q.ProjectID, q.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +95,7 @@ func (h *Handle) ArticleImportPreview(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	item, err := contentservice.ArticleByID(c.Context(), h.svc, form.ProjectID, form.ID)
+	item, err := contentservice.ArticleByID(c.Context(), h.editor, form.ProjectID, form.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -112,7 +112,7 @@ func (h *Handle) ArticleImportCreate(c *web.Ctx) (any, error) {
 		return nil, contentenums.Err(contentenums.ImportErrDepsMissing)
 	}
 	ctx := c.Context()
-	item, err := contentservice.ArticleByID(ctx, h.svc, form.ProjectID, form.ID)
+	item, err := contentservice.ArticleByID(ctx, h.editor, form.ProjectID, form.ID)
 	if err != nil {
 		return nil, err
 	}

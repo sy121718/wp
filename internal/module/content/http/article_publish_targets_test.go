@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	contentenums "go_wp/internal/module/content/enums"
+	contentservice "go_wp/internal/module/content/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,7 +13,6 @@ import (
 	"strings"
 	"testing"
 
-	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
@@ -49,7 +49,7 @@ func (s *articleTargetsStub) ListTargetSiteIDsByEntity(_ context.Context, _, _, 
 }
 
 type articleCreateUpdateStub struct {
-	contentcontract.ContentService
+	*contentservice.Service
 	item       *contentdto.ContentResp
 	err        error
 	lastCreate *contentdto.CreateReq
@@ -98,7 +98,7 @@ func TestArticleEditPageEchoesPublishTargetsAndDefaultSite(t *testing.T) {
 
 	t.Run("编辑已有文章回显已投放站点与隐藏标记", func(t *testing.T) {
 		h := &Handle{
-			svc:     &articleCreateUpdateStub{},
+			editor:  &articleCreateUpdateStub{},
 			sites:   &articleSitesStub{sites: sites},
 			targets: &articleTargetsStub{listed: []string{"site-2"}},
 		}
@@ -122,7 +122,7 @@ func TestArticleEditPageEchoesPublishTargetsAndDefaultSite(t *testing.T) {
 
 	t.Run("新建文章默认勾选 IsDefault 站点", func(t *testing.T) {
 		h := &Handle{
-			svc:     &articleCreateUpdateStub{},
+			editor:  &articleCreateUpdateStub{},
 			sites:   &articleSitesStub{sites: sites},
 			targets: &articleTargetsStub{listed: []string{"site-2"}},
 		}
@@ -141,7 +141,7 @@ func TestArticleEditPageEchoesPublishTargetsAndDefaultSite(t *testing.T) {
 func TestArticleSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 	t.Run("更新带 targetSitesPresent=1 且勾选多站时透传给 service 同事务提交", func(t *testing.T) {
 		svc := &articleCreateUpdateStub{item: &contentdto.ContentResp{ID: "a1"}}
-		h := &Handle{svc: svc}
+		h := &Handle{editor: svc}
 		form := url.Values{
 			"projectId":          {"p1"},
 			"id":                 {"a1"},
@@ -160,7 +160,7 @@ func TestArticleSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("更新带 targetSitesPresent=1 且全部取消勾选时显式透传空切片", func(t *testing.T) {
 		svc := &articleCreateUpdateStub{item: &contentdto.ContentResp{ID: "a1"}}
-		h := &Handle{svc: svc}
+		h := &Handle{editor: svc}
 		form := url.Values{
 			"projectId":          {"p1"},
 			"id":                 {"a1"},
@@ -178,7 +178,7 @@ func TestArticleSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("更新未带 targetSitesPresent 时标记保持为空", func(t *testing.T) {
 		svc := &articleCreateUpdateStub{item: &contentdto.ContentResp{ID: "a1"}}
-		h := &Handle{svc: svc}
+		h := &Handle{editor: svc}
 		form := url.Values{
 			"projectId": {"p1"},
 			"id":        {"a1"},
@@ -195,7 +195,7 @@ func TestArticleSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("service 同事务失败时返回错误片段", func(t *testing.T) {
 		svc := &articleCreateUpdateStub{err: errors.New("boom")}
-		h := &Handle{svc: svc}
+		h := &Handle{editor: svc}
 		form := url.Values{
 			"projectId":          {"p1"},
 			"id":                 {"a1"},
@@ -211,7 +211,7 @@ func TestArticleSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("新建带 targetSitesPresent=1 时透传给 service 同事务提交", func(t *testing.T) {
 		svc := &articleCreateUpdateStub{item: &contentdto.ContentResp{ID: "new-1"}}
-		h := &Handle{svc: svc}
+		h := &Handle{editor: svc}
 		form := url.Values{
 			"projectId":          {"p1"},
 			"title":              {"新文章"},
@@ -238,7 +238,7 @@ func postForm(e *web.Router, target string, form url.Values) *httptest.ResponseR
 
 func TestArticleEditTargetsCannotClearOnIncompleteRead(t *testing.T) {
 	item := &contentdto.ContentResp{ID: "a1", Slug: "test", Data: map[string]any{"title": "投放"}}
-	h := &Handle{svc: &articleCreateUpdateStub{}, sites: &articleSitesStub{sites: []projectcontract.SiteResp{{ID: "site-1", ProjectID: "p1"}}}}
+	h := &Handle{editor: &articleCreateUpdateStub{}, sites: &articleSitesStub{sites: []projectcontract.SiteResp{{ID: "site-1", ProjectID: "p1"}}}}
 	data := articleEditFixture(t, h, item, "p1")
 	if strings.Contains(renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data)), `name="targetSitesPresent"`) {
 		t.Fatal("没有读口时不得提交投放替换标记")

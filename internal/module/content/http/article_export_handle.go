@@ -48,6 +48,6 @@ func (h *Handle) prepareArticlesExport(ctx context.Context, origin string, q *co
 	if err != nil {
 		return "", nil, "", nil, err
 	}
-	rows, err := contentservice.ExportArticles(ctx, h.svc, h.projects, h.publishedEntities, &q.ArticleListQuery, q.IDs, origin)
+	rows, err := contentservice.ExportArticles(ctx, h.service, h.projects, h.publishedEntities, &q.ArticleListQuery, q.IDs, origin)
 	return format, cols, q.ProjectID, rows, err
 }

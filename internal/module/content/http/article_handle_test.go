@@ -3,6 +3,7 @@ package contenthttp
 import (
 	"context"
 	"errors"
+	contentservice "go_wp/internal/module/content/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -10,7 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	"go_wp/internal/templates"
@@ -21,7 +21,7 @@ import (
 )
 
 type articleUpdateContentStub struct {
-	contentcontract.ContentService
+	*contentservice.Service
 	item      *contentdto.ContentResp
 	updateErr error
 	getErr    error
@@ -46,7 +46,7 @@ func articleUpdateTestEngine(s *articleUpdateContentStub) *web.Router {
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.Group("").SuccessFragment().POST("/admin/articles/update", (&Handle{svc: s}).ArticleUpdate).OnSuccess(contentenums.OkSaved, "已保存。")
+	e.Group("").SuccessFragment().POST("/admin/articles/update", (&Handle{editor: s}).ArticleUpdate).OnSuccess(contentenums.OkSaved, "已保存。")
 	return e
 }
 

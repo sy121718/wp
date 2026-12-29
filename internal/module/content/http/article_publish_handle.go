@@ -52,10 +52,10 @@ func (h *Handle) ArticlesBulkUnpublish(c *web.Ctx) error {
 }
 
 func (h *Handle) bulkArticleInputs(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) ([]*contentdto.ContentResp, error) {
-	if h.svc == nil || h.publishInstances == nil {
+	if h.articlePublishInputs == nil || h.publishInstances == nil {
 		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
 	}
-	return h.svc.ArticlePublishInputs(ctx, req)
+	return h.articlePublishInputs(ctx, req)
 }
 
 func (h *Handle) ArticleRebuild(c *web.Ctx) error {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	contentservice "go_wp/internal/module/content/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -11,7 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	presentationcontract "go_wp/internal/module/presentation/contract"
@@ -27,7 +27,7 @@ import (
 )
 
 type articleBulkDeleteStub struct {
-	contentcontract.ContentService
+	*contentservice.Service
 	failIDs         map[string]bool
 	lastCategoryID  string
 	lastCategoryIDs []string
@@ -104,7 +104,7 @@ func articleBulkTestEngine(s *articleBulkDeleteStub) *web.Router {
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.POST("/admin/articles/bulk-delete", (&Handle{svc: s}).ArticlesBulkDelete)
+	e.POST("/admin/articles/bulk-delete", (&Handle{bulkDeleteArticles: s.BulkDeleteArticles}).ArticlesBulkDelete)
 	return e
 }
 
@@ -195,7 +195,7 @@ func TestArticlesPageIgnoresForgedResultQuery(t *testing.T) {
 	// 整页模板取词依赖请求语言作用域；缺它渲染会失败，响应退成 204 空成功。
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pageview.InstallOnRouter(e)
-	e.GET("/admin/articles", (&Handle{svc: &articleSearchContentStub{total: 0}}).ArticlesPage).Page("admin/content/articles.html")
+	e.GET("/admin/articles", (&Handle{listing: &articleSearchContentStub{total: 0}}).ArticlesPage).Page("admin/content/articles.html")
 	if err := e.Group("/admin/articles").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +223,7 @@ func TestArticleDeleteRendersJumpPageWithBusinessText(t *testing.T) {
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.Group("").SuccessFragment().POST("/admin/articles/delete", (&Handle{svc: &articleBulkDeleteStub{failIDs: map[string]bool{"bad": true}}}).ArticleDelete).OnSuccess(contentenums.OkDeleted, "文章已删除。")
+	e.Group("").SuccessFragment().POST("/admin/articles/delete", (&Handle{delete: (&articleBulkDeleteStub{failIDs: map[string]bool{"bad": true}}).Delete}).ArticleDelete).OnSuccess(contentenums.OkDeleted, "文章已删除。")
 
 	form := url.Values{"id": {"bad"}}
 	req := httptest.NewRequest(http.MethodPost, "/admin/articles/delete", strings.NewReader(form.Encode()))
@@ -314,7 +314,7 @@ func articleBulkPublishTestEngine(svc *articleBulkDeleteStub, pub *articleBulkPu
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	h := &Handle{svc: svc, publishInstances: pub, sites: &wave3bDefaultSiteStub{site: &projectcontract.SiteResp{ID: "site-main", ProjectID: "11111111-1111-1111-1111-111111111111"}}}
+	h := &Handle{editor: svc, articlePublishInputs: svc.ArticlePublishInputs, bulkDeleteArticles: svc.BulkDeleteArticles, bulkUpdateArticleCategory: svc.BulkUpdateArticleCategory, bulkDeleteArticleCategories: svc.BulkDeleteArticleCategories, publishInstances: pub, sites: &wave3bDefaultSiteStub{site: &projectcontract.SiteResp{ID: "site-main", ProjectID: "11111111-1111-1111-1111-111111111111"}}}
 	e.Group("").SuccessFragment().POST("/admin/articles/rebuild", h.ArticleRebuild).OnSuccess(contentenums.PublishOkRebuilt, "已重新发布。")
 	e.Group("").SuccessFragment().POST("/admin/articles/url", h.ArticleUpdateURL).OnSuccess(contentenums.PublishOkURLUpdated, "已改 URL。")
 	e.Group("").SuccessFragment().POST("/admin/articles/bulk-publish", h.ArticlesBulkPublish).OnSuccess(contentenums.PublishOkPublished, "已发布。")
@@ -374,7 +374,7 @@ func TestArticlesBulkCategoryPublishUnpublishAndCategoryDelete(t *testing.T) {
 			"a1": {ID: "inst-a1", ProjectID: "11111111-1111-1111-1111-111111111111"},
 		},
 	}
-	h := &Handle{svc: svc, publishInstances: pub, sites: &wave3bDefaultSiteStub{site: &projectcontract.SiteResp{ID: "site-main", ProjectID: "11111111-1111-1111-1111-111111111111"}}}
+	h := &Handle{editor: svc, articlePublishInputs: svc.ArticlePublishInputs, bulkDeleteArticles: svc.BulkDeleteArticles, bulkUpdateArticleCategory: svc.BulkUpdateArticleCategory, bulkDeleteArticleCategories: svc.BulkDeleteArticleCategories, publishInstances: pub, sites: &wave3bDefaultSiteStub{site: &projectcontract.SiteResp{ID: "site-main", ProjectID: "11111111-1111-1111-1111-111111111111"}}}
 	g := e.Group("").Fragment()
 	g.SuccessFragment().POST("/admin/articles/bulk-category", h.ArticlesBulkCategory).OnSuccess(contentenums.OkSaved, "已保存。")
 	g.SuccessFragment().POST("/admin/articles/bulk-publish", h.ArticlesBulkPublish).OnSuccess(contentenums.PublishOkPublished, "已发布。")

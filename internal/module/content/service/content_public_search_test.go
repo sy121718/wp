@@ -3,11 +3,12 @@ package contentservice
 import (
 	"context"
 	"errors"
-	"github.com/google/uuid"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	"reflect"
 	"testing"
+
+	"github.com/google/uuid"
 )
 
 type publicArticleSearch struct {
@@ -52,7 +53,7 @@ func TestPublicSearchOnlyRealPublicationFacts(t *testing.T) {
 	products := &publicProductSearch{hits: []*contentcontract.EntitySearchHit{{ID: h, Title: "没有详情"}, {ID: p, Title: "<script>原文</script>", Subtitle: "未经截断的商品副标题"}}}
 	index := &publicSearchIndex{paths: map[string]map[string]string{"article": {a: "/en/real/article"}, "product": {p: "/en/real/product"}}}
 	articleSearch := &publicArticleSearch{hits: []*contentcontract.ArticleSearchHit{{ID: b, Title: "草稿不可见"}, {ID: a, Title: "原始文章标题", Excerpt: "原始摘要"}}}
-	svc := NewPublicSearchService(articleSearch, products, index)
+	svc := &PublicSearchService{searchArticles: articleSearch.SearchArticles, entitySource: products, publications: index}
 	out, err := svc.PublicSearch(context.Background(), &contentdto.PublicSearchReq{ProjectID: project, Lang: "en-US", Query: "原文", Limit: 1})
 	if err != nil {
 		t.Fatal(err)

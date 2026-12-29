@@ -35,7 +35,7 @@ func (h *Handle) ArticleCategoriesPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	rows, err := contentservice.ArticleCategoryRows(ctx, h.svc, h.publishInstances, projectID, siteID, q.Keyword)
+	rows, err := contentservice.ArticleCategoryRows(ctx, h.service, h.publishInstances, projectID, siteID, q.Keyword)
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +58,7 @@ func (h *Handle) ArticleCategoryNewDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	parents, err := h.svc.ArticleCategoryParentOptions(ctx, projectID, "")
+	parents, err := h.service.ArticleCategoryParentOptions(ctx, projectID, "")
 	if err != nil {
 		return nil, err
 	}
@@ -73,11 +73,11 @@ func (h *Handle) articleCategoryEdit(ctx context.Context, q *contentdto.ArticleC
 	if err != nil {
 		return nil, err
 	}
-	form, err := contentservice.ArticleCategoryForm(ctx, h.svc, projectID, q.ID)
+	form, err := contentservice.ArticleCategoryForm(ctx, h.editor, projectID, q.ID)
 	if err != nil {
 		return nil, err
 	}
-	parents, err := h.svc.ArticleCategoryParentOptions(ctx, projectID, form.ID)
+	parents, err := h.service.ArticleCategoryParentOptions(ctx, projectID, form.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -133,14 +133,14 @@ func (h *Handle) ArticleCategoryCreate(c *web.Ctx) (web.Result, error) {
 			return nil, err
 		}
 	}
-	created, err := h.svc.Create(ctx, &contentdto.CreateReq{ProjectID: form.ProjectID, EntityType: contentcontract.EntityTypeArticleCategory, Slug: form.Slug, Data: contentservice.ArticleCategoryData(form)})
+	created, err := h.editor.Create(ctx, &contentdto.CreateReq{ProjectID: form.ProjectID, EntityType: contentcontract.EntityTypeArticleCategory, Slug: form.Slug, Data: contentservice.ArticleCategoryData(form)})
 	if err != nil {
 		return nil, err
 	}
 	if form.Mode != "inline" {
 		return web.SuccessMessage(contentenums.OkCreated, "已创建。"), nil
 	}
-	options, err := contentservice.ArticleCategoryOptions(ctx, h.svc, form.ProjectID)
+	options, err := contentservice.ArticleCategoryOptions(ctx, h.editor, form.ProjectID)
 	if err != nil {
 		return nil, err
 	}
@@ -162,7 +162,7 @@ func (h *Handle) ArticleCategoryUpdate(c *web.Ctx) error {
 			return err
 		}
 	}
-	_, err = h.svc.Update(ctx, &contentdto.UpdateReq{ProjectID: form.ProjectID, ID: form.ID, Data: contentservice.ArticleCategoryData(form)})
+	_, err = h.editor.Update(ctx, &contentdto.UpdateReq{ProjectID: form.ProjectID, ID: form.ID, Data: contentservice.ArticleCategoryData(form)})
 	return err
 }
 
@@ -171,7 +171,7 @@ func (h *Handle) ArticleCategoryDelete(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.Delete(c.Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID})
+	return h.delete(c.Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID})
 }
 
 func (h *Handle) ArticleCategoriesBulkDelete(c *web.Ctx) error {
@@ -179,7 +179,7 @@ func (h *Handle) ArticleCategoriesBulkDelete(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.BulkDeleteArticleCategories(c.Context(), req.ProjectID, req.IDs)
+	return h.bulkDeleteArticleCategories(c.Context(), req.ProjectID, req.IDs)
 }
 
 func (h *Handle) ensureArticleCategoryArchive(ctx context.Context, req *contentdto.ArticleCategoryActionReq) (string, string, error) {
@@ -187,7 +187,7 @@ func (h *Handle) ensureArticleCategoryArchive(ctx context.Context, req *contentd
 	if err != nil {
 		return "", "", err
 	}
-	cat, err := contentservice.ArticleCategory(ctx, h.svc, req.ProjectID, req.ID)
+	cat, err := contentservice.ArticleCategory(ctx, h.editor, req.ProjectID, req.ID)
 	if err != nil {
 		return "", "", err
 	}
@@ -253,7 +253,7 @@ func (h *Handle) ArticleCategoryPreview(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	cat, err := contentservice.ArticleCategory(ctx, h.svc, projectID, q.ID)
+	cat, err := contentservice.ArticleCategory(ctx, h.editor, projectID, q.ID)
 	if err != nil {
 		return nil, err
 	}

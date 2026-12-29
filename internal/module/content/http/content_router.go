@@ -168,7 +168,7 @@ func (m *ContentModule) Setup() {
 }
 
 // registerContentAPI 挂内容 API；它只由 Setup 调用。
-func registerContentAPI(api *web.Router, svc contentcontract.ContentService,
+func registerContentAPI(api *web.Router, svc *contentservice.Service,
 	collections core.CollectionSchemaProvider) {
 	if api == nil {
 		return
@@ -184,7 +184,7 @@ func registerContentAPI(api *web.Router, svc contentcontract.ContentService,
 	g.POST("/delete", handle.Delete).OnSuccess(contentenums.MsgDeleteSuccess)
 }
 
-func setupContentOpenAPI(api *web.Router, svc contentcontract.ContentService) {
+func setupContentOpenAPI(api *web.Router, svc contentOpenAPIStore) {
 	if api == nil || svc == nil {
 		return
 	}
@@ -199,7 +199,7 @@ func setupContentOpenAPI(api *web.Router, svc contentcontract.ContentService) {
 }
 
 // registerContentPages 挂后台页面组；跨模块端口与本地化读口都是入参，只由 Setup 调用。
-func registerContentPages(pages *web.Router, contents contentcontract.ContentService,
+func registerContentPages(pages *web.Router, contents *contentservice.Service,
 	projects ArticleProjectPort, templates contenttemplatecontract.ContentTemplateService,
 	pageSvc ArticlePagePort, blocks blockcontract.BlockService,
 	instances ArticleInstances,
@@ -322,7 +322,7 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 }
 
 // setupContentPublicRoutes 挂访客检索入口；只由 Setup 调用。
-func setupContentPublicRoutes(engine *web.Router, reader contentcontract.PublicSearchReader, publicMW ...web.Middleware) {
+func setupContentPublicRoutes(engine *web.Router, reader *contentservice.PublicSearchService, publicMW ...web.Middleware) {
 	if engine == nil || reader == nil {
 		return
 	}
@@ -330,7 +330,7 @@ func setupContentPublicRoutes(engine *web.Router, reader contentcontract.PublicS
 	handlers = append(handlers, utils.AnySlice(publicMW)...)
 	handlers = append(handlers,
 		mw.RequestRateLimitMiddleware(contentSearchRateLimit, time.Minute),
-		NewContentPublicHandle(reader).Search)
+		NewContentPublicHandle(reader.PublicSearch).Search)
 	engine.Scene("content").JSON().GET("/api/site/search", handlers...)
 }
 

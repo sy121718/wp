@@ -66,12 +66,12 @@ func (h *Handle) ArticlesPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	cats, err := contentservice.ArticleCategoryOptions(ctx, h.svc, projectID)
+	cats, err := contentservice.ArticleCategoryOptions(ctx, h.editor, projectID)
 	if err != nil {
 		return nil, err
 	}
 
-	list, err := contentservice.ReadArticles(ctx, h.svc, h.publishedEntities, projectID, q, cats)
+	list, err := contentservice.ReadArticles(ctx, h.listing, h.publishedEntities, projectID, q, cats)
 	if err != nil {
 		return nil, err
 	}
@@ -94,7 +94,7 @@ func (h *Handle) ArticleNewPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	cats, err := contentservice.ArticleCategoryOptions(ctx, h.svc, projectID)
+	cats, err := contentservice.ArticleCategoryOptions(ctx, h.editor, projectID)
 	if err != nil {
 		return nil, err
 	}
@@ -122,7 +122,7 @@ func (h *Handle) ArticleEditPage(c *web.Ctx) (any, error) {
 
 	var item *contentdto.ContentResp
 	if q.ID != "" {
-		item, err = contentservice.ArticleByID(ctx, h.svc, projectID, q.ID)
+		item, err = contentservice.ArticleByID(ctx, h.editor, projectID, q.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -132,7 +132,7 @@ func (h *Handle) ArticleEditPage(c *web.Ctx) (any, error) {
 }
 
 func (h *Handle) articleEditData(ctx context.Context, item *contentdto.ContentResp, projectID string, projects []contentdto.OptionResp, lang, scoreLang string) (*contentdto.ArticleEditPageResp, error) {
-	cats, err := contentservice.ArticleCategoryOptions(ctx, h.svc, projectID)
+	cats, err := contentservice.ArticleCategoryOptions(ctx, h.editor, projectID)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +179,7 @@ func (h *Handle) ArticleDetailPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	item, err := contentservice.ArticleByID(ctx, h.svc, projectID, q.ID)
+	item, err := contentservice.ArticleByID(ctx, h.editor, projectID, q.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -219,7 +219,7 @@ func (h *Handle) ArticleCreate(c *web.Ctx) (any, error) {
 			return nil, err
 		}
 	}
-	return contentservice.CreateArticle(c.Context(), h.svc, h.projects, h.blocks, form)
+	return contentservice.CreateArticle(c.Context(), h.editor, h.projects, h.blocks, form)
 }
 
 func (h *Handle) ArticleUpdate(c *web.Ctx) error {
@@ -229,7 +229,7 @@ func (h *Handle) ArticleUpdate(c *web.Ctx) error {
 	}
 	// 编辑是普通表单写：成功交共享成功出口（单根状态节点），失败进入发起宿主的错误区。
 	// 不再回 JSON —— 同一页面里的新建已是 HTML 结论，更新没有理由是另一种协议。
-	return contentservice.UpdateArticle(c.Context(), h.svc, h.projects, form)
+	return contentservice.UpdateArticle(c.Context(), h.editor, h.projects, form)
 }
 
 func (h *Handle) ArticleDelete(c *web.Ctx) error {
@@ -240,7 +240,7 @@ func (h *Handle) ArticleDelete(c *web.Ctx) error {
 	if req.ID == "" {
 		return contentenums.Err(contentenums.ErrMissingID)
 	}
-	return h.svc.Delete(c.Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID})
+	return h.delete(c.Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID})
 }
 
 func (h *Handle) ArticlesBulkDelete(c *web.Ctx) error {
@@ -250,7 +250,7 @@ func (h *Handle) ArticlesBulkDelete(c *web.Ctx) error {
 	}
 
 	// 原始 ids 原样交给 service：去重、上限与整批拒绝都归它。
-	return h.svc.BulkDeleteArticles(c.Context(), req.ProjectID, req.IDs)
+	return h.bulkDeleteArticles(c.Context(), req.ProjectID, req.IDs)
 }
 
 func (h *Handle) ArticlesBulkCategory(c *web.Ctx) error {
@@ -258,7 +258,7 @@ func (h *Handle) ArticlesBulkCategory(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.BulkUpdateArticleCategory(c.Context(), req.ProjectID, req.IDs, req.CategoryID)
+	return h.bulkUpdateArticleCategory(c.Context(), req.ProjectID, req.IDs, req.CategoryID)
 }
 
 const staleImpactPageLimit = 8

@@ -1,10 +1,11 @@
 package contenthttp
 
 import (
+	"context"
+	contentcontract "go_wp/internal/module/content/contract"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
-	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	"go_wp/pkg/binding"
@@ -12,11 +13,11 @@ import (
 )
 
 type ContentPublicHandle struct {
-	svc contentcontract.PublicSearchReader
+	search func(context.Context, *contentdto.PublicSearchReq) (*contentcontract.PublicSearchData, error)
 }
 
-func NewContentPublicHandle(svc contentcontract.PublicSearchReader) *ContentPublicHandle {
-	return &ContentPublicHandle{svc: svc}
+func NewContentPublicHandle(search func(context.Context, *contentdto.PublicSearchReq) (*contentcontract.PublicSearchData, error)) *ContentPublicHandle {
+	return &ContentPublicHandle{search: search}
 }
 func resolvePublicSearchProjectID(c *web.Ctx, raw string) (string, bool) {
 	reqProjectID := strings.TrimSpace(raw)
@@ -41,5 +42,5 @@ func (h *ContentPublicHandle) Search(c *web.Ctx) (any, error) {
 	}
 
 	req.ProjectID = projectID
-	return h.svc.PublicSearch(c.Context(), req)
+	return h.search(c.Context(), req)
 }

@@ -144,10 +144,6 @@ func (s *Service) enqueueAutoL10n(ctx context.Context, projectID, entityType, en
 	s.enqueuer.EnqueueAuto(ctx, projectID, l10n.EntityArticle, entityID)
 }
 
-var _ contentcontract.ContentService = (*Service)(nil)
-
-var _ contentcontract.ContentDataSource = (*Service)(nil)
-
 func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *contentdto.ContentResp, err error) {
 	if req == nil || !contentcontract.IsValidType(req.EntityType) || uuid.Validate(req.ProjectID) != nil {
 		return nil, contentenums.Err(contentenums.ErrInvalidParam)

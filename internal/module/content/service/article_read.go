@@ -20,6 +20,16 @@ import (
 	"go_wp/pkg/utils"
 )
 
+type articleCategories interface {
+	ListAllArticleCategories(ctx context.Context, projectID string) ([]*contentdto.ContentResp, error)
+}
+
+// ArticleListReader 读取文章分页与每页条数。
+type ArticleListReader interface {
+	GetContentSettings(ctx context.Context, projectID string) (*contentdto.ContentSettingsResp, error)
+	ListPage(ctx context.Context, req *contentdto.ListPageReq) (*contentdto.ListPageResp, error)
+}
+
 // ArticleProjects 按工程选择器的统一规则解析默认工程，同时返回同一次读取的选项。
 func ArticleProjects(ctx context.Context, reader projectcontract.ProjectReader, requested string) (string, []contentdto.OptionResp, error) {
 	if reader == nil {
@@ -37,7 +47,7 @@ func ArticleProjects(ctx context.Context, reader projectcontract.ProjectReader, 
 }
 
 // ArticleCategoryOptions 只读取选定工程，先按排序值、再按名称排列。
-func ArticleCategoryOptions(ctx context.Context, reader contentcontract.ContentService, projectID string) ([]contentdto.ArticleCategoryOptionResp, error) {
+func ArticleCategoryOptions(ctx context.Context, reader articleCategories, projectID string) ([]contentdto.ArticleCategoryOptionResp, error) {
 	if reader == nil || strings.TrimSpace(projectID) == "" {
 		return nil, nil
 	}
@@ -100,7 +110,7 @@ func articleStr(data map[string]any, key string) string {
 }
 
 // ReadArticles 将当前工程的发布索引同时用于筛选和状态，分类只建一次名称索引。
-func ReadArticles(ctx context.Context, reader contentcontract.ContentService, index presentationcontract.PublishedEntityIndex, projectID string, q *contentdto.ArticleListQuery, categories []contentdto.ArticleCategoryOptionResp) (*contentdto.ArticleListResult, error) {
+func ReadArticles(ctx context.Context, reader ArticleListReader, index presentationcontract.PublishedEntityIndex, projectID string, q *contentdto.ArticleListQuery, categories []contentdto.ArticleCategoryOptionResp) (*contentdto.ArticleListResult, error) {
 	normalizeArticleFilter(q)
 	if q.Limit < 1 {
 		q.Limit = 20

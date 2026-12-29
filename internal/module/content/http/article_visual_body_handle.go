@@ -14,7 +14,7 @@ func (h *Handle) ArticleVisualBodyOpen(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	blockID, err := contentservice.OpenArticleVisualBody(c.Context(), h.svc, h.blocks, req.ProjectID, req.ID)
+	blockID, err := contentservice.OpenArticleVisualBody(c.Context(), h.editor, h.blocks, req.ProjectID, req.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -27,5 +27,5 @@ func (h *Handle) ArticleBodyModeSwitch(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return contentservice.SwitchArticleBodyMode(c.Context(), h.svc, req)
+	return contentservice.SwitchArticleBodyMode(c.Context(), h.editor, req)
 }

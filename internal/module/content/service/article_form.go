@@ -24,8 +24,16 @@ func articleProject(ctx context.Context, projects projectcontract.ProjectReader,
 	return projectcontract.PickSelected("", list), nil
 }
 
+// ArticleWriter 处理文章及其分类关联的读写。
+type ArticleWriter interface {
+	Get(ctx context.Context, req *contentdto.GetReq) (res *contentdto.ContentResp, err error)
+	Create(ctx context.Context, req *contentdto.CreateReq) (res *contentdto.ContentResp, err error)
+	Update(ctx context.Context, req *contentdto.UpdateReq) (res *contentdto.ContentResp, err error)
+	ListAllArticleCategories(ctx context.Context, projectID string) ([]*contentdto.ContentResp, error)
+}
+
 // prepareArticleForm 根据工程内有效分类重建名称与路径，不接受客户端回传的分类元数据。
-func prepareArticleForm(ctx context.Context, reader contentcontract.ContentService, projects projectcontract.ProjectReader, form *contentdto.ArticleFormReq) error {
+func prepareArticleForm(ctx context.Context, reader articleCategories, projects projectcontract.ProjectReader, form *contentdto.ArticleFormReq) error {
 	if form.Title == "" {
 		return contentenums.Err(contentenums.ErrMissingTitle)
 	}
@@ -78,7 +86,7 @@ func validateArticleDates(data map[string]any) error {
 	return nil
 }
 
-func CreateArticle(ctx context.Context, svc contentcontract.ContentService, projects projectcontract.ProjectReader, blocks blockcontract.BlockService, form *contentdto.ArticleFormReq) (*contentdto.ArticleCreatedView, error) {
+func CreateArticle(ctx context.Context, svc ArticleWriter, projects projectcontract.ProjectReader, blocks blockcontract.BlockService, form *contentdto.ArticleFormReq) (*contentdto.ArticleCreatedView, error) {
 	if form.OpenVisual == "1" && blocks == nil {
 		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
@@ -99,7 +107,7 @@ func CreateArticle(ctx context.Context, svc contentcontract.ContentService, proj
 	}
 	return result, err
 }
-func UpdateArticle(ctx context.Context, svc contentcontract.ContentService, projects projectcontract.ProjectReader, form *contentdto.ArticleFormReq) error {
+func UpdateArticle(ctx context.Context, svc ArticleWriter, projects projectcontract.ProjectReader, form *contentdto.ArticleFormReq) error {
 	form.Normalize()
 	if form.ID == "" {
 		return contentenums.Err(contentenums.ErrMissingID)
@@ -132,7 +140,7 @@ func visualBodyBlockName(title, slug string) string {
 	return string(runes)
 }
 
-func OpenArticleVisualBody(ctx context.Context, svc contentcontract.ContentService, blocks blockcontract.BlockService, projectID, articleID string) (string, error) {
+func OpenArticleVisualBody(ctx context.Context, svc ArticleWriter, blocks blockcontract.BlockService, projectID, articleID string) (string, error) {
 	if blocks == nil {
 		return "", contentenums.Err(contentenums.ErrInvalidParam)
 	}
@@ -166,7 +174,7 @@ func OpenArticleVisualBody(ctx context.Context, svc contentcontract.ContentServi
 }
 
 // SwitchArticleBodyMode 只切换正文展示模式，保留富文本和已关联的区块。
-func SwitchArticleBodyMode(ctx context.Context, svc contentcontract.ContentService, req *contentdto.ArticleBodyModeReq) error {
+func SwitchArticleBodyMode(ctx context.Context, svc ArticleWriter, req *contentdto.ArticleBodyModeReq) error {
 	_, err := svc.Update(ctx, &contentdto.UpdateReq{
 		PatchArticle: true, ProjectID: req.ProjectID, ID: req.ID,
 		Data: map[string]any{"bodyMode": req.BodyMode},

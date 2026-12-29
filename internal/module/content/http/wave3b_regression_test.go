@@ -153,7 +153,7 @@ func TestArticleDetailReadsOnlySelectedSite(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			sites := &articleDetailSites{site: &projectcontract.SiteResp{ID: defaultID, ProjectID: importProjectID}}
 			pub := &wave3bPublishPortStub{}
-			h := &Handle{svc: importCreateContentService{item: &contentdto.ContentResp{ID: importArticleID, EntityType: "article", Data: map[string]any{"title": "站点测试"}}}, sites: sites, publishInstances: pub}
+			h := &Handle{editor: importCreateContentService{item: &contentdto.ContentResp{ID: importArticleID, EntityType: "article", Data: map[string]any{"title": "站点测试"}}}, sites: sites, publishInstances: pub}
 			r := web.New(nil)
 			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 			pageview.InstallOnRouter(r)
@@ -190,7 +190,7 @@ func TestArticleBulkPublishRequiresOneDefaultSite(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			sites := &articleDetailSites{site: tc.site}
 			pub := &articleBulkPublishStub{}
-			h := &Handle{svc: &articleBulkDeleteStub{}, sites: sites, publishInstances: pub}
+			h := &Handle{articlePublishInputs: (&articleBulkDeleteStub{}).ArticlePublishInputs, sites: sites, publishInstances: pub}
 			r := web.New(nil)
 			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 			pageview.InstallOnRouter(r)

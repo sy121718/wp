@@ -2,7 +2,6 @@ package contentservice
 
 import (
 	"context"
-	"github.com/google/uuid"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
@@ -10,6 +9,8 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/utils/export"
 	"strings"
+
+	"github.com/google/uuid"
 )
 
 type ArticleExportRow struct {
@@ -29,7 +30,7 @@ func articleAbsURL(origin, raw string) string {
 }
 
 // ExportArticles 使用文章列表同一筛选和有效页参数，勾选范围也进入计数与取数条件。
-func ExportArticles(ctx context.Context, reader contentcontract.ContentService, projects projectcontract.ProjectReader, index presentationcontract.PublishedEntityIndex, q *contentdto.ArticleListQuery, rawIDs []string, origin string) ([]ArticleExportRow, error) {
+func ExportArticles(ctx context.Context, reader *Service, projects projectcontract.ProjectReader, index presentationcontract.PublishedEntityIndex, q *contentdto.ArticleListQuery, rawIDs []string, origin string) ([]ArticleExportRow, error) {
 	normalizeArticleFilter(q)
 	req := &contentdto.ListPageReq{EntityType: contentcontract.EntityTypeArticle, Keyword: q.Keyword, CategoryIDs: q.CategoryIDs, Status: q.Status, DateFrom: q.DateFrom, DateTo: q.DateTo, Page: 1, Limit: 100}
 	for _, raw := range rawIDs {

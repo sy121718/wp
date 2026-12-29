@@ -3,6 +3,7 @@ package contenthttp
 import (
 	"context"
 	"errors"
+	contentservice "go_wp/internal/module/content/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -10,7 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
@@ -19,7 +19,7 @@ import (
 )
 
 type settingsReader struct {
-	contentcontract.ContentService
+	*contentservice.Service
 	selected string
 	err      error
 }
@@ -32,7 +32,7 @@ func (s *settingsReader) GetContentSettings(_ context.Context, projectID string)
 // 文章设置页复用公共「前端模板绑定」部件：两个 slot 的标题、写端点与空态都必须渲染出来。
 func TestArticleSettingsPageRendersBindingCard(t *testing.T) {
 	svc := &settingsReader{}
-	h := &Handle{svc: svc}
+	h := &Handle{listing: svc}
 	e := articleSettingsBindEngine()
 	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
 		return path == "/api/content/update" && method == http.MethodPost ||
@@ -69,7 +69,7 @@ func TestArticleSettingsPageRendersBindingCard(t *testing.T) {
 func TestArticleSettingsPageRejectsReadFailure(t *testing.T) {
 	svc := &settingsReader{err: errors.New("settings-internal-detail")}
 	e := articleSettingsBindEngine()
-	e.Group("").Scene(articleSettingsErrScene).GET("/admin/articles/settings", (&Handle{svc: svc}).ArticleSettingsPage).Page("admin/content/article_settings.html")
+	e.Group("").Scene(articleSettingsErrScene).GET("/admin/articles/settings", (&Handle{listing: svc}).ArticleSettingsPage).Page("admin/content/article_settings.html")
 	if err := e.Group("/admin/articles/settings").BindViews(); err != nil {
 		t.Fatal(err)
 	}

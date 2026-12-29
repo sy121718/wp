@@ -32,8 +32,12 @@ func ArticleScore(data map[string]any, articleURL, lang string) scoreview.View {
 	return sv
 }
 
+type articleLookup interface {
+	Get(ctx context.Context, req *contentdto.GetReq) (res *contentdto.ContentResp, err error)
+}
+
 // ArticleByID 只接受指定工程的文章，不能用其他内容类型代替。
-func ArticleByID(ctx context.Context, svc contentcontract.ContentService, projectID, id string) (*contentdto.ContentResp, error) {
+func ArticleByID(ctx context.Context, svc articleLookup, projectID, id string) (*contentdto.ContentResp, error) {
 	item, err := svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID, ID: id})
 	if err != nil {
 		return nil, err

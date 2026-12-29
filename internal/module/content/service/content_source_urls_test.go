@@ -22,7 +22,7 @@ func (s urlStubLocator) PublishedSiteEntityPaths(context.Context, string, string
 
 // 只实现 Detail：URL 模式回退只走这一条，其余方法由嵌入的接口占位。
 type urlStubProjects struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	settings string
 }
 

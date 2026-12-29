@@ -13,8 +13,17 @@ import (
 	"go_wp/pkg/web"
 )
 
+type contentOpenAPIStore interface {
+	Create(ctx context.Context, req *contentdto.CreateReq) (res *contentdto.ContentResp, err error)
+	Delete(ctx context.Context, req *contentdto.DeleteReq) (err error)
+	Get(ctx context.Context, req *contentdto.GetReq) (res *contentdto.ContentResp, err error)
+	List(ctx context.Context, req *contentdto.ListReq) (list []*contentdto.ContentResp, err error)
+	ListAllArticleCategories(ctx context.Context, projectID string) ([]*contentdto.ContentResp, error)
+	Update(ctx context.Context, req *contentdto.UpdateReq) (res *contentdto.ContentResp, err error)
+}
+
 type contentOpenAPIHandle struct {
-	svc contentcontract.ContentService
+	svc contentOpenAPIStore
 }
 
 func (h *contentOpenAPIHandle) ListArticles(c *web.Ctx) (any, error) {

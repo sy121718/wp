@@ -7,22 +7,27 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/google/uuid"
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	"go_wp/pkg/seo"
+
+	"github.com/google/uuid"
 )
 
 type PublicSearchService struct {
-	articles     contentcontract.SearchPort
-	entitySource contentcontract.EntitySearchSource
-	publications presentationcontract.PublishedEntityIndex
+	searchArticles func(context.Context, string, string, []string, int) ([]*contentcontract.ArticleSearchHit, error)
+	entitySource   contentcontract.EntitySearchSource
+	publications   presentationcontract.PublishedEntityIndex
 }
 
-func NewPublicSearchService(articles contentcontract.SearchPort, entitySource contentcontract.EntitySearchSource, publications presentationcontract.PublishedEntityIndex) *PublicSearchService {
-	return &PublicSearchService{articles: articles, entitySource: entitySource, publications: publications}
+func NewPublicSearchService(articles *Service, entitySource contentcontract.EntitySearchSource, publications presentationcontract.PublishedEntityIndex) *PublicSearchService {
+	s := &PublicSearchService{entitySource: entitySource, publications: publications}
+	if articles != nil {
+		s.searchArticles = articles.SearchArticles
+	}
+	return s
 }
 func (s *PublicSearchService) PublicSearch(ctx context.Context, req *contentdto.PublicSearchReq) (*contentcontract.PublicSearchData, error) {
 	if req == nil || uuid.Validate(req.ProjectID) != nil || utf8.RuneCountInString(req.Query) > 64 || req.Limit < 0 || req.Limit > 20 {
@@ -33,7 +38,7 @@ func (s *PublicSearchService) PublicSearch(ctx context.Context, req *contentdto.
 	if query == "" {
 		return out, nil
 	}
-	if s.articles == nil || s.entitySource == nil || s.publications == nil {
+	if s.searchArticles == nil || s.entitySource == nil || s.publications == nil {
 		return nil, fmt.Errorf("公开搜索端口未装配")
 	}
 	limit := req.Limit
@@ -52,7 +57,7 @@ func (s *PublicSearchService) PublicSearch(ctx context.Context, req *contentdto.
 	}
 	if len(publishedArticleIDs) > 0 {
 		sort.Strings(publishedArticleIDs)
-		articles, err := s.articles.SearchArticles(ctx, req.ProjectID, query, publishedArticleIDs, limit)
+		articles, err := s.searchArticles(ctx, req.ProjectID, query, publishedArticleIDs, limit)
 		if err != nil {
 			return nil, err
 		}

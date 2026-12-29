@@ -1,10 +1,5 @@
 package contentcontract
 
-import (
-	"context"
-	contentdto "go_wp/internal/module/content/dto"
-)
-
 type PublicSearchData struct {
 	Articles []PublicArticleHit `json:"articles"`
 	Products []PublicProductHit `json:"products"`
@@ -20,7 +15,4 @@ type PublicProductHit struct {
 	Name     string `json:"name"`
 	Subtitle string `json:"subtitle"`
 	URL      string `json:"url"`
-}
-type PublicSearchReader interface {
-	PublicSearch(context.Context, *contentdto.PublicSearchReq) (*PublicSearchData, error)
 }

@@ -10,10 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentservice "go_wp/internal/module/content/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -26,7 +24,7 @@ import (
 )
 
 type stubProjectService struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	list []projectcontract.ProjectResp
 }
 
@@ -35,11 +33,11 @@ func (s stubProjectService) List(context.Context) ([]projectcontract.ProjectResp
 }
 
 type stubPageService struct {
-	pagecontract.PageService
+	ArticlePagePort
 }
 
 type failingContentService struct {
-	contentcontract.ContentService
+	*contentservice.Service
 }
 
 func (failingContentService) Get(context.Context, *contentdto.GetReq) (*contentdto.ContentResp, error) {
@@ -214,13 +212,13 @@ func postImport(h *Handle, path string, form url.Values) *httptest.ResponseRecor
 
 func TestArticleImportPreviewFragmentRenders(t *testing.T) {
 	form := url.Values{"id": {importArticleID}, "projectId": {importProjectID}}
-	h := &Handle{svc: importCreateContentService{item: &contentdto.ContentResp{ID: importArticleID, EntityType: "article", Data: map[string]any{"body": "<h2>标题</h2><div>内容</div>"}}}}
+	h := &Handle{editor: importCreateContentService{item: &contentdto.ContentResp{ID: importArticleID, EntityType: "article", Data: map[string]any{"body": "<h2>标题</h2><div>内容</div>"}}}}
 	rec := postImport(h, "import-preview", form)
 	body := rec.Body.String()
 	if rec.Code != 200 || !strings.Contains(body, "转换结果：2 个组件") || !strings.Contains(body, "去壳保留内容") || !strings.Contains(body, "标题") {
 		t.Fatalf("预览片段 %d %s", rec.Code, body)
 	}
-	h.svc = failingContentService{}
+	h.editor = failingContentService{}
 	rec = postImport(h, "import-preview", form)
 	body = rec.Body.String()
 	if rec.Code != 500 || !strings.Contains(body, "role=\"alert\"") || strings.Contains(body, "boom") || strings.Contains(body, "<html") {
@@ -229,7 +227,7 @@ func TestArticleImportPreviewFragmentRenders(t *testing.T) {
 }
 
 type importCreatePageService struct {
-	pagecontract.PageService
+	ArticlePagePort
 	created *pagedto.CreateReq
 }
 
@@ -239,7 +237,7 @@ func (s *importCreatePageService) Create(_ context.Context, req *pagedto.CreateR
 }
 
 type importCreateContentService struct {
-	contentcontract.ContentService
+	*contentservice.Service
 	item *contentdto.ContentResp
 }
 
@@ -255,7 +253,7 @@ func (s importCreateContentService) Get(_ context.Context, req *contentdto.GetRe
 func TestArticleImportCreateRendersResultFragmentInsteadOfRedirect(t *testing.T) {
 	pages := &importCreatePageService{}
 	h := &Handle{
-		svc: importCreateContentService{item: &contentdto.ContentResp{ID: importArticleID, EntityType: "article", Data: map[string]any{
+		editor: importCreateContentService{item: &contentdto.ContentResp{ID: importArticleID, EntityType: "article", Data: map[string]any{
 			"title": "标题", "body": "<p>正文段落</p>",
 		}}},
 		pages: pages, sites: importSites{},
@@ -345,7 +343,7 @@ func TestArticlePreviewFrameDocuments(t *testing.T) {
 }
 
 func TestArticleSeoFragments(t *testing.T) {
-	h := &Handle{svc: importCreateContentService{item: &contentdto.ContentResp{ID: importArticleID, EntityType: "article", Slug: "post", Data: map[string]any{"title": "已保存标题", "body": "<p>已保存内容</p>"}}}}
+	h := &Handle{editor: importCreateContentService{item: &contentdto.ContentResp{ID: importArticleID, EntityType: "article", Slug: "post", Data: map[string]any{"title": "已保存标题", "body": "<p>已保存内容</p>"}}}}
 	rec := httptest.NewRecorder()
 	importTestRouter(h).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/articles/seo/drawer?projectId="+importProjectID+"&id="+importArticleID, nil))
 	body := rec.Body.String()
