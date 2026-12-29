@@ -284,6 +284,15 @@ class FullScriptTest(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(message, result.stderr)
 
+    def test_admin_write_defaults_require_a_complete_pair_or_neither(self):
+        form = '<form data-write data-write-auto method="post" action="/save"'
+        result = self.run_on(form + '>')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for invalid in (form + ' data-write-target="result"', form + ' data-write-swap="innerHTML"',
+                        form + ' data-write-target="" data-write-swap="innerHTML"', form.replace('method="post"', '')):
+            with self.subTest(invalid=invalid):
+                self.assertNotEqual(self.run_on(invalid + '>').returncode, 0)
+
     def test_admin_get_requires_native_protocol(self):
         for attr in ('hx-get', ':hx-get', 'data-hx-get'):
             result = self.run_on(f'<button {attr}="/read">')

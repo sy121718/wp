@@ -244,6 +244,11 @@ def judge(kind, tag, admin=False):
     if 'data-write-oob' in own:
         if not own.get('id') or own.get('data-write-oob') not in ('innerHTML', 'outerHTML'):
             errors.append(('E2', 'data-write-oob', '附加区域需要 id 与 innerHTML 或 outerHTML'))
+    # 后台原生表单的默认组合与 Jet 展开一致。只补全整组，按钮和访客表单保持显式。
+    if (admin and kind == 'form' and 'data-write' in own and
+            not {'data-write-target', 'data-write-swap'}.intersection(own)):
+        own['data-write-target'] = 'result'
+        own['data-write-swap'] = 'innerHTML'
     if 'data-write-auto' in own and (kind != 'form' or 'data-write-target' not in own):
         errors.append(('E2', 'data-write-auto', '自动提交只适用于有目标的原生写表单'))
     for key in ('data-write-include', 'data-write-regions'):

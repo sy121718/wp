@@ -26,7 +26,7 @@ const validReport = `{
 
 func TestParseRequiredReadings(t *testing.T) {
 	r, err := Parse([]byte(validReport), nil)
-	if err != nil || r.Scores["performance"] != 90 || r.Metrics != (Metrics{1122.25, 2450, 0, 0, 2200}) || r.Incomplete || len(r.Issues) != 0 {
+	if err != nil || r.Scores["performance"] != 90 || r.Metrics != (Metrics{FCP: 1122.25, LCP: 2450, SI: 2200}) || r.Incomplete || len(r.Issues) != 0 {
 		t.Fatalf("评分、指标或空建议错误 %+v %v", r, err)
 	}
 	for _, tc := range []struct{ from, to string }{
@@ -80,16 +80,16 @@ func TestParseLocationsAndPrivacy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(r.Issues) == 0 || r.Issues[0] != (Issue{"performance", "image", "product_1", "phone.webp", 550000}) {
+	if len(r.Issues) == 0 || r.Issues[0] != (Issue{Category: "performance", Kind: "image", NodeID: "product_1", Resource: "phone.webp", Value: 550000}) {
 		t.Fatalf("影响排序错误 %+v", r.Issues)
 	}
 	want := map[Issue]bool{
-		{"performance", "lcp", "product_1", "main.jpg", 3600}: true,
-		{"performance", "layout", "shift", "", 0.25}:          true,
-		{"performance", "image", "tiny", "shared.png", 18000}: true,
-		{"performance", "image", "", "shared.png", 12000}:     true,
-		{"performance", "blocking", "", "app.css", 50}:        true,
-		{"performance", "javascript", "", "app.js", 9000}:     true,
+		{Category: "performance", Kind: "lcp", NodeID: "product_1", Resource: "main.jpg", Value: 3600}: true,
+		{Category: "performance", Kind: "layout", NodeID: "shift", Resource: "", Value: 0.25}:          true,
+		{Category: "performance", Kind: "image", NodeID: "tiny", Resource: "shared.png", Value: 18000}: true,
+		{Category: "performance", Kind: "image", NodeID: "", Resource: "shared.png", Value: 12000}:     true,
+		{Category: "performance", Kind: "blocking", NodeID: "", Resource: "app.css", Value: 50}:        true,
+		{Category: "performance", Kind: "javascript", NodeID: "", Resource: "app.js", Value: 9000}:     true,
 	}
 	for _, issue := range r.Issues {
 		if issue.Kind == "cls" || issue.Kind == "javascript" && issue.Value != 9000 {

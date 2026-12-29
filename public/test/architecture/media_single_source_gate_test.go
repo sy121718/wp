@@ -84,13 +84,14 @@ var mediaWhitelist = []mediaWhitelistEntry{
 }
 
 var (
-	mediaQueueCallRe  = regexp.MustCompile(`\{\{\s*(?:yield\s+)?uploadQueue\s*\([^}]*\)`)
-	mediaQueueInputRe = regexp.MustCompile(`<input\s+[^>]*?\btype="file"[^>]*?\bdata-uq-input\b[^>]*>`)
-	mediaDemoCallRe   = regexp.MustCompile(`\baction\s*=\s*"/showcase/mock-upload"`)
-	mediaFileInputRe  = regexp.MustCompile(`type\s*=\s*['"]file['"]`)
-	mediaUploadLitRe  = regexp.MustCompile(`/api/media/upload`)
-	mediaGoFormFileRe = regexp.MustCompile(`\.FormFile\(`)
-	mediaGoFileHeadRe = regexp.MustCompile(`multipart\.FileHeader`)
+	mediaQueueCallRe     = regexp.MustCompile(`\{\{\s*(?:yield\s+)?uploadQueue\s*\([^}]*\)`)
+	mediaQueueInputRe    = regexp.MustCompile(`<input\s+[^>]*?\btype="file"[^>]*?\bdata-uq-input\b[^>]*>`)
+	mediaDemoCallRe      = regexp.MustCompile(`\baction\s*=\s*"/showcase/mock-upload"`)
+	mediaFileExclusionRe = regexp.MustCompile(`(?i):not\(\s*\[type\s*=\s*['"]file['"]\]\s*\)`)
+	mediaFileInputRe     = regexp.MustCompile(`type\s*=\s*['"]file['"]`)
+	mediaUploadLitRe     = regexp.MustCompile(`/api/media/upload`)
+	mediaGoFormFileRe    = regexp.MustCompile(`\.FormFile\(`)
+	mediaGoFileHeadRe    = regexp.MustCompile(`multipart\.FileHeader`)
 )
 
 // mediaBandRule 是反向护栏：路径命中后该文件仍不得出现指定形态（防回退）。
@@ -304,6 +305,13 @@ func evaluateMediaSource(relPath, ext, raw string, whitelist []mediaWhitelistEnt
 		raw = maskDocumentHeaders(relPath, raw)
 	}
 	src := stripMediaComments(raw, ext)
+	// 排除文件字段的 CSS 选择器不会创建上传入口。仅遮住选择器，保留同一行的实际赋值和行号。
+	switch ext {
+	case ".js", ".ts", ".cjs", ".mjs":
+		src = mediaFileExclusionRe.ReplaceAllStringFunc(src, func(selector string) string {
+			return strings.Repeat("\n", strings.Count(selector, "\n"))
+		})
+	}
 	if ext == ".html" {
 		src = maskDocumentInputs(relPath, src)
 	}
@@ -803,5 +811,15 @@ func TestMediaSingleSourceTemporaryDocuments(t *testing.T) {
 		if hit >= 0 || len(got) != tc.want {
 			t.Errorf("%s %q 应检出 %d 处，实际 %+v，文件级豁免 %d", tc.path, tc.src, tc.want, got, hit)
 		}
+	}
+}
+
+func TestMediaExclusionSelector(t *testing.T) {
+	selector := `form.querySelectorAll('input:not([type="file"])')`
+	if bad, _ := evaluateMediaSource("web/filters.ts", ".ts", selector, nil, nil); len(bad) != 0 {
+		t.Fatal(bad)
+	}
+	if bad, _ := evaluateMediaSource("web/filters.ts", ".ts", selector+`; other.type="file"`, nil, nil); len(bad) != 1 {
+		t.Fatal(bad)
 	}
 }
