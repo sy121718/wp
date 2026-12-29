@@ -10,6 +10,9 @@ type RegisterReq struct {
 	Password string `form:"password" json:"password"`
 	Nickname string `form:"nickname" json:"nickname"`
 
+	ProjectID        string `form:"-" json:"-"`
+	SiteID           string `form:"-" json:"-"`
+	GuestKey         string `form:"-" json:"-"`
 	RegisterIP       string `form:"-" json:"-"`
 	RegisterLocation string `form:"-" json:"-"`
 

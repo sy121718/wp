@@ -19,6 +19,7 @@ import (
 	usermodel "go_wp/internal/module/user/model"
 	"go_wp/pkg/crypto"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/risk"
 	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/utils"
 )
@@ -767,6 +768,9 @@ func (s *Service) Register(ctx context.Context, req *userdto.RegisterReq) (res *
 		return nil, userenums.Err(userenums.ErrUsernameTooLong)
 	}
 
+	if err := risk.Check(ctx, risk.Register, risk.Subject{Project: req.ProjectID, Site: req.SiteID, Session: req.GuestKey, Account: email}); err != nil {
+		return nil, err
+	}
 	exists, err := s.m.CountByExistence(ctx, username, email, 0)
 	if err != nil {
 		return nil, err

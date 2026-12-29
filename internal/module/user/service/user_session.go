@@ -20,6 +20,7 @@ import (
 	"go_wp/pkg/cache"
 	"go_wp/pkg/crypto"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/risk"
 	"go_wp/pkg/utils"
 )
 
@@ -94,6 +95,10 @@ func (s *Service) Login(ctx context.Context, req *userdto.LoginReq, meta Session
 		return nil, userenums.Err(userenums.ErrLoginRequired)
 	}
 
+	guest := meta.SavedGuest
+	if err := risk.Check(ctx, risk.SiteLogin, risk.Subject{Project: guest.ProjectID, Site: guest.SiteID, Session: guest.GuestKey, Account: account}); err != nil {
+		return nil, err
+	}
 	user, ferr := s.m.GetByUsername(ctx, account)
 	if ferr != nil {
 		user, ferr = s.m.GetByEmail(ctx, account)

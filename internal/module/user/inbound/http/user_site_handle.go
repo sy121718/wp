@@ -306,6 +306,8 @@ func (h *Handle) SiteRegister(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	req.RegisterIP, req.Locale = clientIP(c), locale(c)
+	req.ProjectID, req.SiteID, _, _, _ = builtin.SiteScopeFromCtx(c)
+	req.GuestKey = c.GetString(usercontract.VisitorAcquisitionContextKey)
 	data, err := h.svc.Register(c.Context(), req)
 	if err != nil {
 		return nil, err
