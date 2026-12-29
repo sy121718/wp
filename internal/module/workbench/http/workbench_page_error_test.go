@@ -17,7 +17,6 @@ import (
 
 	blockcontract "go_wp/internal/module/block/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	workbenchenums "go_wp/internal/module/workbench/enums"
@@ -32,8 +31,7 @@ import (
 )
 
 type workbenchPageStub struct {
-	pagecontract.PageService
-
+	workbenchservice.PagePreviewPort
 	projectErr error
 
 	page *pagedto.PageResp
@@ -265,7 +263,7 @@ func (s *workbenchInstanceStub) Get(_ context.Context, _ *presentationcontract.G
 }
 
 type workbenchModeDeps struct {
-	pages            pagecontract.PageService
+	pages            workbenchservice.PagePreviewPort
 	blocks           blockcontract.BlockService
 	contentTemplates contenttemplatecontract.ContentTemplateService
 	templatePreview  presentationcontract.InstancePreviewer
