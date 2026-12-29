@@ -37,10 +37,10 @@ type Service struct {
 	sites    projectcontract.SiteReader
 
 	collectMu         sync.Mutex
-	collectBuf        []*analyticsmodel.PageViewEntity
+	collectBuf        []collectEvent
 	collectTimer      *time.Timer
 	collectClosed     bool
-	inFlightByProject map[string][]chan struct{}
+	inFlightByProject map[string][]*projectFlight
 	flushWg           sync.WaitGroup
 
 	activeCache     atomic.Pointer[activeProjectsSnapshot]

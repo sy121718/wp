@@ -25,15 +25,28 @@ func (s *Service) Collect(ctx context.Context, req *analyticsdto.CollectReq) (er
 	if req == nil {
 		return nil
 	}
-	e, ok := s.buildEntity(req)
-	if !ok {
-
+	var event collectEvent
+	switch req.Kind {
+	case "":
+		if req.ViewID != "" || req.Seq != "" || req.LCP != "" || req.INP != "" || req.CLS != "" {
+			return nil
+		}
+		view, ok := s.buildEntity(req)
+		if !ok {
+			return nil
+		}
+		event.view = view
+	case "vitals":
+		event.vital = s.buildVital(req)
+		if event.vital == nil {
+			return nil
+		}
+	default:
 		return nil
 	}
-	if !s.isActiveProject(ctx, e.ProjectID) {
-		return nil
+	if s.isActiveProject(ctx, event.projectID()) {
+		s.enqueueEvent(event)
 	}
-	s.enqueueView(e)
 	return nil
 }
 

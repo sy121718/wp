@@ -60,8 +60,18 @@ func (s *Service) Summary(ctx context.Context, req *analyticsdto.SummaryReq) (re
 		}
 	}
 	flushCtx, flushCancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
-	_ = s.FlushProject(flushCtx, projectID)
+	flushErr := s.FlushProject(flushCtx, projectID)
 	flushCancel()
+	if flushErr != nil {
+		if req.VitalsOnly {
+			return nil, flushErr
+		}
+		logger.Scene("analytics").With("project_id", projectID).With("err", flushErr).
+			Warn("访问采集排空失败，流量统计使用已落库快照")
+	}
+	if req.VitalsOnly {
+		return s.vitalsSummary(ctx, req, projectID, siteID)
+	}
 	from, to, rerr := s.normalizeWindow(req.From, req.To)
 	if rerr != nil {
 		return nil, rerr
@@ -542,6 +552,7 @@ func (s *Service) PurgeExpiredViews(ctx context.Context) error {
 		return err
 	}
 	today := dayStart(s.now())
+	vitalsErr := s.purgeVitals(ctx, today)
 	for _, p := range policies {
 		if p.RetentionDays <= 0 {
 			continue
@@ -570,7 +581,7 @@ func (s *Service) PurgeExpiredViews(ctx context.Context) error {
 			logger.Scene("analytics").With("project_id", p.ProjectID).With("deleted", n).Info("已清理过期访问明细")
 		}
 	}
-	return nil
+	return vitalsErr
 }
 
 func (s *Service) retentionPolicies(ctx context.Context) ([]projectcontract.RetentionPolicyResp, error) {

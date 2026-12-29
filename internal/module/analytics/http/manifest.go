@@ -11,6 +11,7 @@ func Manifest() modulekit.Manifest {
 			"page_views",
 			"page_views_daily",
 			"page_views_default",
+			"page_vitals",
 			"site_page_views_daily",
 		},
 		I18nShards: []string{"analytics"},

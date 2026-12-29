@@ -41,6 +41,7 @@ type SessionTrail struct {
 }
 
 type SummaryResp struct {
+	Vitals    VitalsSummary  `json:"-"`
 	Trails    []SessionTrail `json:"-"`
 	ProjectID string         `json:"projectId"`
 	SiteID    string         `json:"siteId,omitempty"`
@@ -83,4 +84,25 @@ type PathViewsResp struct {
 	To             string
 	Paths          map[string]PathCount
 	VisitorsMetric string `json:"visitorsMetric,omitempty"`
+}
+
+// VitalsSummary 按 UTC 自然日统计，设备筛选与路径检索仅影响路径排行。
+type VitalsSummary struct {
+	From, To       string
+	Days           int
+	Path, Device   string
+	Devices, Paths []VitalsRow
+}
+
+type VitalsRow struct {
+	Device, Path  string
+	Samples       int64
+	LCP, INP, CLS VitalsMetric
+}
+
+// VitalsMetric 的 Samples 为零时 P75 无意义，不评级。LCP、INP 以毫秒计，CLS 为原始分数。
+type VitalsMetric struct {
+	Samples int64
+	P75     float64
+	Rating  string
 }

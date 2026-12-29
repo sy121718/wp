@@ -6,6 +6,13 @@ type SEOPageQuery struct {
 }
 
 type CollectReq struct {
+	Kind   string
+	ViewID string
+	Seq    string
+	LCP    string
+	INP    string
+	CLS    string
+
 	ProjectID string
 	SiteID    string
 
@@ -25,8 +32,12 @@ type CollectReq struct {
 }
 
 type SummaryReq struct {
+	// 仅供控制台性能页使用，绕过常规流量统计。
+	VitalsOnly   bool   `form:"-" json:"-"`
+	VitalsDevice string `form:"-" json:"-"`
+	VitalsPath   string `form:"-" json:"-"`
 	// 仅流量总览需要最近会话，不向外部查询参数开放。
-	IncludeTrails bool   `form:"-" json:"-"`
+	IncludeTrails bool `form:"-" json:"-"`
 	// SkipBreakdown / SkipPaths 供工作台总览等内部调用跳过不需要的维度与路径排行扫描。
 	SkipBreakdown bool   `form:"-" json:"-"`
 	SkipPaths     bool   `form:"-" json:"-"`
