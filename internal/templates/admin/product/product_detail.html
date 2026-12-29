@@ -33,7 +33,7 @@
         <a href="#pd-tags" t="pTagsTitle">标签</a>
         <a href="#pd-rating" t="pRating">评分</a>
         <a x-if="canSEO" href="#pd-seo" t="pSeoTitle">SEO 检查</a>
-        <a x-if='canAccess("/admin/masterdata/changes/timeline", "GET")' href="#pd-changes" t="mdChangesTitle">商品变更</a>
+        <a x-if='canAccess("/api/masterdata/change/entity", "GET")' href="#pd-changes" t="mdChangesTitle">商品变更</a>
         <a x-if="canHistory" href="#pd-pricehist" t="pdPriceHistTab">调价历史</a>
         <a href="#pd-actions" t="pWorkActions">商品操作</a>
     </nav>

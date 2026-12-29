@@ -28,6 +28,7 @@ import (
 	skilldto "go_wp/internal/module/skill/dto"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	userdto "go_wp/internal/module/user/dto"
+	"go_wp/pkg/editlog"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/view"
 )
@@ -40,6 +41,7 @@ func adminOtherAccessCases() map[string]accessCase {
 	activity["Range"] = map[string]string{"From": "2026-01-01", "To": "2026-01-31"}
 
 	cases := map[string]accessCase{
+		"admin/partials/edit_history.html":                          {caller: `{{import "/admin/partials/edit_history.html"}}{{yield editHistory(path="/admin/products/changes",target="#pd-changes-widget",label="变更",created="创建",updated="更新",visual="画布") content}}{{.}}{{end}}`, data: view.ViewMap(&editlog.History{})},
 		"admin/masterdata/components/change_origin.html":            {caller: `{{import "/admin/masterdata/components/change_origin.html"}}{{yield changeOrigin(origin="product")}}`},
 		"admin/dashboard.html":                                      {permissionField: "CanUseAI"},
 		"admin/ai/components/replica.html":                          {caller: `{{import "/admin/ai/components/replica.html"}}{{if canAccess("/api/ai/chat","POST") && canAccess("/api/page/create","POST")}}{{yield replicaDraft()}}{{end}}`},

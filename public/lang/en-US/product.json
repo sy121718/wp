@@ -2500,6 +2500,38 @@
       "remark": "商品界面完整句"
     },
     {
+      "key": "pHistCanvas",
+      "value": "Edited the description canvas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/components/product_history.html"
+    },
+    {
+      "key": "pHistCreate",
+      "value": "Created the product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/components/product_history.html"
+    },
+    {
+      "key": "pHistMeta",
+      "value": "Additional information",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/components/product_history.html"
+    },
+    {
+      "key": "pHistUpdate",
+      "value": "Updated the product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/components/product_history.html"
+    },
+    {
       "key": "pInBundle",
       "value": "This product is referenced by a bundle and cannot be deleted",
       "scope": "admin_ui",

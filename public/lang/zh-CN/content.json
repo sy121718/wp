@@ -871,56 +871,16 @@
       "remark": "internal/templates/admin/content/components/article_layout.html"
     },
     {
-      "key": "artHistAfter",
-      "value": "修改后",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "content",
-      "remark": "internal/templates/admin/content/components/article_changes.html"
-    },
-    {
-      "key": "artHistBefore",
-      "value": "修改前",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "content",
-      "remark": "internal/templates/admin/content/components/article_changes.html"
-    },
-    {
-      "key": "artHistBlank",
-      "value": "（空）",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "content",
-      "remark": "internal/templates/admin/content/components/article_changes.html"
-    },
-    {
       "key": "artHistBlock",
       "value": "正文区块编号",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "content",
-      "remark": "internal/templates/admin/content/components/article_changes.html"
-    },
-    {
-      "key": "artHistCanvas",
-      "value": "正文画布",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "content",
-      "remark": "internal/templates/admin/content/components/article_changes.html"
-    },
-    {
-      "key": "artHistCat",
-      "value": "调整分类",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "content",
       "remark": "internal/templates/admin/content/components/article_history.html"
     },
     {
-      "key": "artHistCount",
-      "value": "启用记录后共修改 {count} 次，创建不计入次数。",
+      "key": "artHistCanvas",
+      "value": "正文画布",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "content",
@@ -935,48 +895,8 @@
       "remark": "internal/templates/admin/content/components/article_history.html"
     },
     {
-      "key": "artHistEmpty",
-      "value": "暂无记录。",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "content",
-      "remark": "internal/templates/admin/content/components/article_history.html"
-    },
-    {
-      "key": "artHistFull",
-      "value": "查看完整内容对比",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "content",
-      "remark": "internal/templates/admin/content/components/article_history.html"
-    },
-    {
-      "key": "artHistInitial",
-      "value": "查看初始内容",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "content",
-      "remark": "internal/templates/admin/content/components/article_history.html"
-    },
-    {
       "key": "artHistMode",
       "value": "正文模式",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "content",
-      "remark": "internal/templates/admin/content/components/article_changes.html"
-    },
-    {
-      "key": "artHistPerson",
-      "value": "此人共改 {count} 次",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "content",
-      "remark": "internal/templates/admin/content/components/article_history.html"
-    },
-    {
-      "key": "artHistUnknown",
-      "value": "未记录操作人",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "content",

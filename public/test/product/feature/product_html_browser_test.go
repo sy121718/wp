@@ -12,8 +12,6 @@ import (
 	"go_wp/internal/middleware/builtin"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryservice "go_wp/internal/module/inventory/service"
-	masterdatahttp "go_wp/internal/module/masterdata/http"
-	masterdataservice "go_wp/internal/module/masterdata/service"
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/http"
 	"go_wp/pkg/auth"
@@ -98,11 +96,7 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 	}
 	f.svc.Link(productservice.ProductLinkDeps{Inventory: inventory})
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc})
-	changes := masterdatahttp.NewHandle(masterdataservice.NewService(f.db, f.projects), f.projects)
-	engine.Scene("masterdata").GET("/admin/masterdata/changes/timeline", changes.EntityTimeline).Fragment()
-	if err := engine.Group("/admin/masterdata").BindViews(); err != nil {
-		t.Fatal(err)
-	}
+	engine.GET("/admin/products/changes", handle.ProductChanges).Fragment()
 	engine.GET("/admin/products/edit", handle.ProductEditPage)
 	engine.GET("/admin/products/variants/edit", handle.VariantForm)
 	engine.GET("/admin/products/variants/bind", handle.VariantForm)

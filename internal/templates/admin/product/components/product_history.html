@@ -1,0 +1,38 @@
+{* @route GET /admin/products/changes *}
+{{import "../../partials/edit_history.html"}}
+{{yield editHistory(path="/admin/products/changes", target="#pd-changes-widget", label=t("mdChangesTitle", "商品变更"),
+    created=t("pHistCreate", "创建商品"), updated=t("pHistUpdate", "修改商品"), visual=t("pHistCanvas", "修改描述画布")) content}}
+<template x-switch=".">
+    <span x-case="name" t="mdPrdName">商品名</span>
+    <span x-case="subtitle" t="pSub">副标题</span>
+    <span x-case="description" t="pDesc">商品描述</span>
+    <span x-case="slug" t="mdPrdSlug">URL 段</span>
+    <span x-case="status" t="mdPrdStatus">上下架状态</span>
+    <span x-case="skuCode" t="pSkuLabel">SKU 编码</span>
+    <span x-case="sort" t="mdInvSort">排序</span>
+    <span x-case="unit" t="pUnit">单位</span>
+    <span x-case="weight" t="pWeight">重量</span>
+    <span x-case="seoTitle" t="artSeoTitle">SEO 标题</span>
+    <span x-case="seoDescription" t="artSeoDesc">Meta 描述</span>
+    <span x-case="images" t="pLaunchImages">商品图片</span>
+    <span x-case="imageAlts" t="wbFldImgAlt">图片说明</span>
+    <span x-case="attributeIds" t="attrName">属性组</span>
+    <span x-case="categoryIds" t="pCatTitle">商品分类</span>
+    <span x-case="primaryCategoryId" t="pTaxPrimaryCat">主分类</span>
+    <span x-case="tagIds" t="wbFldTags">标签</span>
+    <span x-case="relatedIds" t="wbFldRelated">关联商品</span>
+    <span x-case="brandId" t="mdPrdBrandId">品牌</span>
+    <span x-case="extraBlockId" t="pExtraBlock">单品附加可视化区块</span>
+    <span x-case="defaultPrice" t="mdPrdDefPrice">商品级默认售价</span>
+    <span x-case="defaultComparePrice" t="prOldPrice">原价</span>
+    <span x-case="defaultImage" t="wbFldProdImage">商品主图</span>
+    <span x-case="productType" t="pProductType">商品类型</span>
+    <span x-case="customAttributes" t="pSpecOnlyTitle">规格参数</span>
+    <span x-case="bundleConfig" t="pTabBundle">套装</span>
+    <span x-case="metadata" t="pHistMeta">扩展信息</span>
+    <span x-case="descriptionMode" t="mdPrdDescMode">描述模式</span>
+    <span x-case="bodyCanvas" t="mdPrdDescBlock">描述画布</span>
+    <span x-case="targetSiteIds" t="pubTargets">投放站点</span>
+    <span x-default>{{.}}</span>
+</template>
+{{end}}

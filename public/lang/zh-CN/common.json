@@ -1299,6 +1299,166 @@
       "remark": "admin dev login: session write failed"
     },
     {
+      "key": "editAfter",
+      "value": "修改后",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editBefore",
+      "value": "修改前",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editBlank",
+      "value": "（空）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editCanvas",
+      "value": "画布已修改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editComponents",
+      "value": "画布已修改，涉及组件 {types}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editHidden",
+      "value": "敏感信息已修改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editHistCat",
+      "value": "调整分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editHistCount",
+      "value": "启用记录后共修改 {count} 次，创建不计入次数。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editHistEmpty",
+      "value": "暂无记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editHistInit",
+      "value": "查看创建摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editHistPerson",
+      "value": "此人共改 {count} 次",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editHistUnknown",
+      "value": "未记录操作人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editImageCount",
+      "value": "图片已修改，{before} 张 → {after} 张",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editSrcAPI",
+      "value": "开放接口",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editSrcAdmin",
+      "value": "管理后台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editSrcBatch",
+      "value": "批量操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editSrcImport",
+      "value": "导入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editSrcLegacy",
+      "value": "迁入的历史记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editSrcSystem",
+      "value": "系统",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
+      "key": "editTextCount",
+      "value": "内容已修改，{before} 个字符 → {after} 个字符",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/partials/edit_history.html"
+    },
+    {
       "key": "ferrcapmissing",
       "value": "片段能力不存在",
       "scope": "admin_ui",

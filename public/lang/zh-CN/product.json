@@ -2500,6 +2500,38 @@
       "remark": "商品界面完整句"
     },
     {
+      "key": "pHistCanvas",
+      "value": "修改描述画布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/components/product_history.html"
+    },
+    {
+      "key": "pHistCreate",
+      "value": "创建商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/components/product_history.html"
+    },
+    {
+      "key": "pHistMeta",
+      "value": "扩展信息",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/components/product_history.html"
+    },
+    {
+      "key": "pHistUpdate",
+      "value": "修改商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "product",
+      "remark": "internal/templates/admin/product/components/product_history.html"
+    },
+    {
       "key": "pInBundle",
       "value": "该商品被套装引用，不能删除",
       "scope": "admin_ui",

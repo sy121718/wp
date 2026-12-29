@@ -1,0 +1,78 @@
+{* 内容与商品共用编辑摘要。调用方用 content 将字段名映射为本模块的界面词条。 *}
+{{block editHistory(path, target, label, created, updated, visual, fieldName="")}}
+<p x-if=".Revision > 0" class="hint">{{t("artUpdatedVer", "版本 v{version}，最近更新 {time}", map("version", .Revision, "time", dateTimeSecond(.UpdatedAt)))}}</p>
+<p class="hint">{{t("editHistCount", "启用记录后共修改 {count} 次，创建不计入次数。", map("count", .Total))}}</p>
+<p x-if="len(.Rows) == 0" class="hint" t="editHistEmpty">暂无记录。</p>
+<ol x-if="len(.Rows) > 0" class="work-history" :aria-label="label">
+    <li x-for="r in .Rows">
+        <small>
+            {{dateTimeSecond(r.CreatedAt)}}
+            {{if r.Source}} · {{yield editSource(source=r.Source)}}{{end}}
+        </small>
+        <strong>{{if r.OperatorName}}{{r.OperatorName}}{{if r.OperatorID > 0}} #{{r.OperatorID}}{{end}}{{else if r.OperatorID > 0}}#{{r.OperatorID}}{{else}}{{t("editHistUnknown", "未记录操作人")}}{{end}}</strong> ·
+        <template x-switch="r.Kind">
+            <span x-case="create">{{created}}</span>
+            <span x-case="category" t="editHistCat">调整分类</span>
+            <span x-case="visual">{{visual}}</span>
+            <span x-default>{{updated}}</span>
+        </template>
+        <small x-if='r.OperatorEdits > 0 && r.Kind != "create"'>{{t("editHistPerson", "此人共改 {count} 次", map("count", r.OperatorEdits))}}</small>
+        <details x-if="len(r.Fields) > 0">
+            <summary>
+                {{if r.Kind == "create"}}{{t("editHistInit", "查看创建摘要")}}
+                {{else}}{{range i, f := r.Fields}}{{if i > 0}} · {{end}}{{fieldName = f.Field}}{{yield content fieldName}}{{end}}{{end}}
+            </summary>
+            <div x-for="f in r.Fields" class="work-history-field">
+                <strong>{{fieldName = f.Field}}{{yield content fieldName}}</strong>
+                {{yield editSummary(f=f)}}
+            </div>
+        </details>
+    </li>
+</ol>
+<nav x-if=".Pagination.HasPagination" class="action-row" :aria-label="label">
+    <button x-if=".Pagination.HasPrev" type="button" class="btn btn-sm" :data-read-target="target" data-read-swap="innerHTML"
+            :data-read-src='queryURL(path, "projectId", .ProjectID, "id", .ID, "page", .Pagination.PrevPage)' t="pagerPrev">上一页</button>
+    <span class="hint">{{.Pagination.Page}} / {{.Pagination.Pages}}</span>
+    <button x-if=".Pagination.HasNext" type="button" class="btn btn-sm" :data-read-target="target" data-read-swap="innerHTML"
+            :data-read-src='queryURL(path, "projectId", .ProjectID, "id", .ID, "page", .Pagination.NextPage)' t="pagerNext">下一页</button>
+</nav>
+{{end}}
+
+{{block editSource(source)}}
+<template x-switch="source">
+    <span x-case="admin" t="editSrcAdmin">管理后台</span>
+    <span x-case="openapi" t="editSrcAPI">开放接口</span>
+    <span x-case="system" t="editSrcSystem">系统</span>
+    <span x-case="canvas" t="wbCanvasTitle">画布</span>
+    <span x-case="import" t="editSrcImport">导入</span>
+    <span x-case="batch" t="editSrcBatch">批量操作</span>
+    <span x-case="legacy" t="editSrcLegacy">迁入的历史记录</span>
+    <span x-default>{{source}}</span>
+</template>
+{{end}}
+
+{* 只有普通字段可以展示值。新模式未适配时只显示变动提示。 *}
+{{block editSummary(f)}}
+{{if f.Mode == ""}}
+<dl class="work-diff">
+    <dt t="editBefore">修改前</dt>
+    <dd>{{yield editValue(field=f.Field, value=f.Before)}}</dd>
+    <dt t="editAfter">修改后</dt>
+    <dd>{{yield editValue(field=f.Field, value=f.After)}}</dd>
+</dl>
+{{else}}
+<template x-switch="f.Mode">
+    <div x-case="text">{{t("editTextCount", "内容已修改，{before} 个字符 → {after} 个字符", map("before", f.Before, "after", f.After))}}</div>
+    <div x-case="images">{{t("editImageCount", "图片已修改，{before} 张 → {after} 张", map("before", f.Before, "after", f.After))}}</div>
+    <div x-case="canvas">{{if f.After}}{{t("editComponents", "画布已修改，涉及组件 {types}", map("types", f.After))}}{{else}}{{t("editCanvas", "画布已修改")}}{{end}}</div>
+    <div x-case="hidden" t="editHidden">敏感信息已修改</div>
+    <div x-default t="wbPropChanged">已修改</div>
+</template>
+{{end}}
+{{end}}
+
+{{block editValue(field, value) -}}
+{{if (field == "bodyMode" || field == "descriptionMode") && value == "rich"}}{{t("wbSys134", "富文本")}}
+{{- else if (field == "bodyMode" || field == "descriptionMode") && value == "visual"}}{{t("wbCanvasTitle", "画布")}}
+{{- else}}{{textOr(value, t("editBlank", "（空）"))}}{{end}}
+{{- end}}

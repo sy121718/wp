@@ -252,7 +252,7 @@ func adminCatalogAccessCases() map[string]accessCase {
 		canTranslate=canAccess("/admin/translations","GET"),
 		canSEO=canAccess("/api/product/seo-score","POST"))`, catalog)
 	block(components+"product_change_history", `productChangeHistory(projectID=.Scope.ProjectID,productID=.Product.ID)`, catalog)
-	guard(components+"product_change_history", "pd-changes-widget", "/admin/masterdata/changes/timeline", "entityType=product")
+	guard(components+"product_change_history", "pd-changes-widget", "/admin/products/changes?", "/admin/masterdata/changes?", "entityType=product")
 	block(components+"product_price_history", `productPriceHistory(project=.Scope.ProjectID, product=.Product.ID)`, catalog)
 	block(components+"product_canvas", `productCanvas(canvas=.Canvas,project=.Scope.ProjectID,product=.Product.ID)`, catalog)
 	guard(components+"product_canvas", "instance=inst1", "template=tpl1")
