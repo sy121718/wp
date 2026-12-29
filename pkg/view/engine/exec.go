@@ -122,4 +122,7 @@ func (t *Template) ExecuteBlocksContext(ctx context.Context, w io.Writer, blockN
 }
 
 // HasBlock 按 ExecuteBlocksContext 使用的已编译块表检查入口。
-func (t *Template) HasBlock(name string) bool { return t.processedBlocks[name] != nil }
+func (t *Template) HasBlock(name string) bool { return t.LookupBlock(name) != nil }
+
+// LookupBlock 返回执行时选中的块，供静态检查读取。调用方不得修改模板节点。
+func (t *Template) LookupBlock(name string) *BlockNode { return t.processedBlocks[name] }

@@ -288,18 +288,16 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 		}
 		reported := map[string]struct{}{}
 		for _, src := range list {
-			root := tpl.Root
+			root, location := tpl.Root, rel
 			if src.Block != "" {
-				root = nil
-				for _, node := range tpl.Root.Nodes {
-					if block, ok := node.(*jet.BlockNode); ok && block.Name == src.Block {
-						root = block.List
-						break
-					}
-				}
-				if root == nil {
+				block := tpl.LookupBlock(src.Block)
+				if block == nil {
 					report.Warnings = append(report.Warnings, fmt.Sprintf("%s: 未找到可校验的局部块 %s", rel, src.Block))
 					continue
+				}
+				root = block.List
+				if block.TemplatePath != "" && block.TemplatePath != tpl.ParseName {
+					location = strings.TrimPrefix(block.TemplatePath, "/")
 				}
 			}
 			var refs []fieldRef
@@ -309,14 +307,14 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 				path := ref.base + "." + strings.Join(ref.Ident, ".")
 				if typ == nil && missing == "" {
 					report.SkippedFields++
-					report.Degraded = append(report.Degraded, fmt.Sprintf("%s:%d %s（字段链类型不确定）", rel, ref.Line, path))
+					report.Degraded = append(report.Degraded, fmt.Sprintf("%s:%d %s（字段链类型不确定）", location, ref.Line, path))
 					continue
 				}
 				report.CheckedFields++
 				if missing == "" {
 					continue
 				}
-				line := fmt.Sprintf("%s:%d: 页面模板引用了 %s 上不存在的字段 %s", rel, ref.Line, typeDisplay(ref.Dot), path)
+				line := fmt.Sprintf("%s:%d: 页面模板引用了 %s 上不存在的字段 %s", location, ref.Line, typeDisplay(ref.Dot), path)
 				if len(ref.Ident) == 1 {
 					names := slices.Sorted(maps.Keys(ref.keys))
 					if ref.keys == nil {

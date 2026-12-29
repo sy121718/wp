@@ -452,3 +452,13 @@ func TestSharedHandlerFactory(t *testing.T) {
 		t.Fatalf("同一闭包应检查两个模板，多分支工厂仍需报告：%+v %v", r, err)
 	}
 }
+
+func TestImportedRouteBlock(t *testing.T) {
+	r, err := checkGroupedRespond(t, `p.AdminPages.GET("/rows",h.Data)`, map[string]string{
+		"rows.html":   "{* @route GET /admin/rows block=rows *}\n{{import \"shared.html\"}}{{.Unrelated}}",
+		"shared.html": "{{block rows()}}{{.MissingInRows}}{{end}}",
+	})
+	if err != nil || len(r.Warnings) != 1 || !strings.Contains(r.Warnings[0], "shared.html:1") || !strings.Contains(r.Warnings[0], "MissingInRows") {
+		t.Fatalf("应按引擎实际选中的块检查：%+v %v", r, err)
+	}
+}
