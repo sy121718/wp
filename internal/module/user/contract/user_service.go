@@ -14,8 +14,6 @@ const VisitorCSRFContextKey = "gowp_visitor_csrf_token"
 const VisitorAcquisitionContextKey = "gowp_visitor_acquisition_key"
 
 type GuestAccountProvisioner interface {
-	EnsureGuestAccount(ctx context.Context, in *GuestAccountInput) (res *GuestAccountResult, err error)
-
 	EnsureGuestAccountTx(ctx context.Context, tx *gorm.DB, in *GuestAccountInput) (res *GuestAccountResult, err error)
 
 	SendGuestAccountMail(ctx context.Context, mail *GuestAccountMail) error
