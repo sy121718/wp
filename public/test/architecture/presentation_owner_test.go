@@ -151,6 +151,7 @@ var allowedPkgDirs = map[string]struct{}{
 	"csp":        {}, // CSP 策略拼装与请求级 nonce 传递（安全头与视图渲染共享，无业务语义）
 	"geoip":      {}, // 本地 MMDB 国家查询
 	"waf":        {}, // Coraza 与 CRS 请求观察引擎
+	"lighthouse": {}, // 浏览器性能检测与报告解析
 	"skillrepo":  {}, // 公开技能仓库归档解析及文本读取
 	"im":         {}, // IM 长连接与开放平台消息协议驱动（飞书/钉钉/企微智能机器人，无业务语义）
 }
@@ -171,7 +172,7 @@ func TestInfrastructurePackagesDoNotRenderPages(t *testing.T) {
 			t.Errorf("未识别页面渲染依赖 %q", path)
 		}
 	}
-	for _, dir := range []string{"geoip", "waf", "risk", "skillrepo"} {
+	for _, dir := range []string{"geoip", "waf", "risk", "skillrepo", "lighthouse"} {
 		for _, file := range goFilesUnder(t, filepath.Join(repoRoot(t), "pkg", dir), func(path string) bool { return !strings.HasSuffix(path, "_test.go") }) {
 			f, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ImportsOnly)
 			if err != nil {

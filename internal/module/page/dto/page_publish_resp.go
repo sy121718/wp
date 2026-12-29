@@ -1,9 +1,9 @@
 package pagedto
 
-import "go_wp/pkg/lighthouse"
+import "go_wp/pkg/lighthouse/result"
 
 type PerformanceResp struct {
-	lighthouse.Report
+	result.Report
 	Thresholds map[string]int `json:"thresholds"`
 	Passed     bool           `json:"passed"`
 }
