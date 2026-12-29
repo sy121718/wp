@@ -42,7 +42,7 @@ func postArticleTemplateCreate(t *testing.T, svc contenttemplatecontract.Content
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.POST("/admin/content-templates/create-article", NewHandle(svc).CreateArticleTemplate)
+	r.POST("/admin/content-templates/create-article", (&Handle{create: svc.Create}).CreateArticleTemplate)
 	req := httptest.NewRequest(http.MethodPost, "/admin/content-templates/create-article", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
@@ -157,7 +157,7 @@ func TestCreateTemplateSupportsAllCategories(t *testing.T) {
 			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 			r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			pageview.InstallOnRouter(r)
-			r.POST("/admin/content-templates/create", NewHandle(stub).CreateTemplate)
+			r.POST("/admin/content-templates/create", (&Handle{create: stub.Create}).CreateTemplate)
 
 			form := url.Values{
 				"project":      {"p1"},

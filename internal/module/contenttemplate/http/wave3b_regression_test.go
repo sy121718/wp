@@ -37,7 +37,7 @@ func TestWave3BHandleUpdatePreserves409Conflict(t *testing.T) {
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pageview.InstallOnRouter(r)
-	r.Group("/api").POST("/contenttemplate/update", NewHandle(&wave3bUpdateConflictStub{}).Update).JSON().OnSuccess(contenttemplateenums.MsgUpdateSuccess)
+	r.Group("/api").POST("/contenttemplate/update", (&Handle{update: (&wave3bUpdateConflictStub{}).Update}).Update).JSON().OnSuccess(contenttemplateenums.MsgUpdateSuccess)
 
 	body := bytes.NewBufferString(`{"id":"tpl-1","draftDocument":{"root":[]},"expectedVersion":2}`)
 	req := httptest.NewRequest(http.MethodPost, "/api/contenttemplate/update", body)
@@ -52,7 +52,7 @@ func TestWave3BHandleUpdatePreserves409Conflict(t *testing.T) {
 
 func TestWave3BAssignAndConditionsPassProjectIDToGet(t *testing.T) {
 	stub := &wave3bUpdateConflictStub{}
-	h := NewHandle(stub)
+	h := (&Handle{get: stub.Get, update: stub.Update})
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

@@ -13,7 +13,8 @@ import (
 	"go_wp/pkg/facing"
 )
 
-type templateListReader interface {
+// TemplateListReader 读取模板列表与引用影响。
+type TemplateListReader interface {
 	List(context.Context, *contenttemplatedto.ListReq) ([]*contenttemplatedto.TemplateResp, error)
 	Impact(context.Context, *contenttemplatedto.ImpactReq) (*contenttemplatedto.ImpactResp, error)
 }
@@ -26,7 +27,7 @@ type TemplateList struct {
 }
 
 // ListWithImpact 读取模板及引用。引用反查失败时，仍交付列表与失败事实。
-func ListWithImpact(ctx context.Context, reader templateListReader, req *contenttemplatedto.ListReq, category string, resolve func(context.Context, string, string) (string, facing.Msg)) (*TemplateList, error) {
+func ListWithImpact(ctx context.Context, reader TemplateListReader, req *contenttemplatedto.ListReq, category string, resolve func(context.Context, string, string) (string, facing.Msg)) (*TemplateList, error) {
 	impact, impactErr := reader.Impact(ctx, &contenttemplatedto.ImpactReq{ProjectID: req.ProjectID})
 	if impactErr != nil || impact == nil {
 		impact = &contenttemplatedto.ImpactResp{}

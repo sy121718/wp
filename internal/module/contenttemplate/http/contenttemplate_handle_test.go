@@ -37,7 +37,7 @@ func callContentTemplateDelete(t *testing.T, s *ctDeleteStub, form url.Values) (
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pageview.InstallOnRouter(r)
-	r.POST("/api/contenttemplate/delete", NewHandle(s).Delete)
+	r.POST("/api/contenttemplate/delete", (&Handle{bulkDelete: s.BulkDelete}).Delete)
 	req := httptest.NewRequest(http.MethodPost, "/api/contenttemplate/delete", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()

@@ -109,7 +109,7 @@ func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) (*contenttempla
 		return nil, err
 	}
 	view := newContentTemplatesView(req, projects, mineOnly)
-	if h.svc == nil {
+	if h.listReader == nil {
 		return nil, fmt.Errorf("内容模板服务未装配")
 	}
 
@@ -121,7 +121,7 @@ func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) (*contenttempla
 			return nil, idsErr
 		}
 	}
-	list, err := contenttemplateservice.ListWithImpact(ctx, h.svc, &contenttemplatedto.ListReq{
+	list, err := contenttemplateservice.ListWithImpact(ctx, h.listReader, &contenttemplatedto.ListReq{
 		EntityType: view.EntityType, ProjectID: view.SelectedProject, IDs: ids,
 	}, view.Category, h.sampleForList)
 	if err != nil {
@@ -164,7 +164,7 @@ func (h *Handle) ContentTemplateEditPage(c *web.Ctx) (web.Result, error) {
 	if projectID == "" {
 		projectID = strings.TrimSpace(req.Project)
 	}
-	tpl, err := h.svc.Get(c.Context(), &contenttemplatedto.GetReq{ID: templateID, ProjectID: projectID})
+	tpl, err := h.get(c.Context(), &contenttemplatedto.GetReq{ID: templateID, ProjectID: projectID})
 	if err != nil {
 		return nil, err
 	}

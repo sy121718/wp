@@ -3,6 +3,7 @@ package contenttemplatehttp
 import (
 	"context"
 	"errors"
+	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	"html"
 	"net/http"
 	"net/http/httptest"
@@ -29,7 +30,7 @@ import (
 const ctProjectListErrText = `pq: relation "projects" does not exist (SQLSTATE 42P01)`
 
 type ctFailingProjects struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 }
 
 func (ctFailingProjects) List(context.Context) ([]projectcontract.ProjectResp, error) {
@@ -118,7 +119,7 @@ func TestContentTemplatesPageProjectListFailureReturnsJSON(t *testing.T) {
 const ctTemplateListErrText = `pq: relation "content_templates" does not exist (SQLSTATE 42P01)`
 
 type ctOKProjects struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 }
 
 func (ctOKProjects) List(context.Context) ([]projectcontract.ProjectResp, error) {
@@ -143,7 +144,7 @@ func (s ctFailingTemplates) List(context.Context, *contenttemplatedto.ListReq) (
 }
 
 func TestContentTemplatesPageMainListFailureReturnsJSON(t *testing.T) {
-	handle := NewHandle(ctFailingTemplates{}, ContentTemplatePagePorts{Projects: ctOKProjects{}})
+	handle := &Handle{listReader: ctFailingTemplates{}, projects: ctOKProjects{}}
 	engine := web.New(nil)
 	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
@@ -196,13 +197,13 @@ func (s ctTemplatesStub) List(context.Context, *contenttemplatedto.ListReq) ([]*
 
 var ctPageTestLogDirs sync.Map
 
-func renderContentTemplatesPage(t *testing.T, svc contenttemplatecontract.ContentTemplateService) *httptest.ResponseRecorder {
+func renderContentTemplatesPage(t *testing.T, svc contenttemplateservice.TemplateListReader) *httptest.ResponseRecorder {
 	t.Helper()
 	return renderContentTemplatesPageLang(t, svc, "")
 }
 
-func renderContentTemplatesPageWithDeps(t *testing.T, templatesSvc contenttemplatecontract.ContentTemplateService,
-	projects projectcontract.ProjectService,
+func renderContentTemplatesPageWithDeps(t *testing.T, templatesSvc contenttemplateservice.TemplateListReader,
+	projects projectcontract.ProjectReader,
 	sampleProduct func(context.Context, string) (string, error),
 	sampleArticle func(context.Context, string) (string, error),
 	target string) *httptest.ResponseRecorder {
@@ -216,7 +217,7 @@ func renderContentTemplatesPageWithDeps(t *testing.T, templatesSvc contenttempla
 
 	t.Cleanup(func() { _ = logger.Close() })
 
-	handle := NewHandle(templatesSvc, ContentTemplatePagePorts{Projects: projects, SampleProductID: sampleProduct, SampleArticleID: sampleArticle})
+	handle := &Handle{listReader: templatesSvc, projects: projects, sampleProductID: sampleProduct, sampleArticleID: sampleArticle}
 	engine := web.New(nil)
 	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
@@ -232,7 +233,7 @@ func renderContentTemplatesPageWithDeps(t *testing.T, templatesSvc contenttempla
 	return rec
 }
 
-func renderContentTemplatesPageLang(t *testing.T, svc contenttemplatecontract.ContentTemplateService, lang string) *httptest.ResponseRecorder {
+func renderContentTemplatesPageLang(t *testing.T, svc contenttemplateservice.TemplateListReader, lang string) *httptest.ResponseRecorder {
 	t.Helper()
 	target := "/admin/content-templates"
 	if lang != "" {
@@ -469,10 +470,10 @@ func TestContentTemplateEditPreservesHTTPFailure(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			called := false
-			h := NewHandle(editLoadSource{err: tc.getErr}, ContentTemplatePagePorts{SampleProductID: func(context.Context, string) (string, error) {
+			h := &Handle{get: editLoadSource{err: tc.getErr}.Get, sampleProductID: func(context.Context, string) (string, error) {
 				called = true
 				return "", tc.sampleErr
-			}})
+			}}
 			router := web.New(nil)
 			pageview.InstallOnRouter(router)
 			router.SetRenderer(templates.NewJetHTMLRender("../../../templates", true))

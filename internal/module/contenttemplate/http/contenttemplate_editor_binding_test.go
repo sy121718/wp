@@ -44,7 +44,7 @@ func TestContentTemplateEditorJSONBinding(t *testing.T) {
 		} {
 			t.Run(path+"/"+tc.name, func(t *testing.T) {
 				svc := &editorBindingTemplates{}
-				h := NewHandle(svc)
+				h := (&Handle{create: svc.Create, update: svc.Update})
 				router := web.New(nil)
 				router.POST("/create", h.Create).JSON().OnSuccess(contenttemplateenums.MsgCreateSuccess)
 				router.POST("/update", h.Update).JSON().OnSuccess(contenttemplateenums.MsgUpdateSuccess)

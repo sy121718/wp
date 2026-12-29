@@ -55,7 +55,7 @@ func (h *Handle) ContentTemplateAssignForm(c *web.Ctx) (any, error) {
 	}
 	ctx := c.Context()
 
-	tpl, gerr := h.svc.Get(ctx, &contenttemplatedto.GetReq{ID: recordID, ProjectID: projectID})
+	tpl, gerr := h.get(ctx, &contenttemplatedto.GetReq{ID: recordID, ProjectID: projectID})
 	if gerr != nil {
 		return nil, gerr
 	}
@@ -98,7 +98,7 @@ func (h *Handle) ContentTemplateAssignSave(c *web.Ctx) error {
 	}
 	ctx := c.Context()
 
-	tpl, gerr := h.svc.Get(ctx, &contenttemplatedto.GetReq{ID: recordID, ProjectID: projectID})
+	tpl, gerr := h.get(ctx, &contenttemplatedto.GetReq{ID: recordID, ProjectID: projectID})
 	if gerr != nil {
 		return gerr
 	}

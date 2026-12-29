@@ -16,7 +16,12 @@ import (
 )
 
 type Handle struct {
-	svc contenttemplatecontract.ContentTemplateService
+	listReader contenttemplateservice.TemplateListReader
+	create     func(ctx context.Context, req *contenttemplatedto.CreateReq) (res *contenttemplatedto.TemplateResp, err error)
+	update     func(ctx context.Context, req *contenttemplatedto.UpdateReq) (res *contenttemplatedto.TemplateResp, err error)
+	bulkDelete func(ctx context.Context, req *contenttemplatedto.BulkDeleteReq) error
+	get        func(ctx context.Context, req *contenttemplatedto.GetReq) (res *contenttemplatedto.TemplateResp, err error)
+	service    *contenttemplateservice.Service
 
 	// 后台模板页用：工程筛选、样例实体回调、计划分配抽屉。
 	projects        projectcontract.ProjectLister
@@ -35,9 +40,16 @@ type ContentTemplatePagePorts struct {
 	Assignables     assignment.Directory
 }
 
-func NewHandle(svc contenttemplatecontract.ContentTemplateService,
+func NewHandle(svc *contenttemplateservice.Service,
 	pages ...ContentTemplatePagePorts) *Handle {
-	h := &Handle{svc: svc}
+	h := &Handle{
+		create:     svc.Create,
+		update:     svc.Update,
+		bulkDelete: svc.BulkDelete,
+		get:        svc.Get,
+		listReader: svc,
+		service:    svc,
+	}
 	if len(pages) > 0 {
 		d := pages[0]
 		h.projects = d.Projects
@@ -52,7 +64,7 @@ func (h *Handle) Create(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Create(c.Context(), req)
+	return h.create(c.Context(), req)
 }
 
 // Activate 接收标准表单，成功后由 Action 协议返回统一成功消息。
@@ -62,7 +74,7 @@ func (h *Handle) Activate(c *web.Ctx) error {
 		return err
 	}
 
-	_, err = h.svc.Activate(c.Context(), req)
+	_, err = h.service.Activate(c.Context(), req)
 	return err
 }
 
@@ -73,7 +85,7 @@ func (h *Handle) ContentTemplateConditionsForm(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	tpl, err := h.svc.Get(c.Context(), &contenttemplatedto.GetReq{ID: strings.TrimSpace(q.ID), ProjectID: strings.TrimSpace(q.ProjectID)})
+	tpl, err := h.get(c.Context(), &contenttemplatedto.GetReq{ID: strings.TrimSpace(q.ID), ProjectID: strings.TrimSpace(q.ProjectID)})
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +121,7 @@ func (h *Handle) UpdateConditionsForm(c *web.Ctx) error {
 		return err
 	}
 
-	_, err = h.svc.UpdateConditions(c.Context(), req)
+	_, err = h.service.UpdateConditions(c.Context(), req)
 	return err
 }
 
@@ -118,7 +130,7 @@ func (h *Handle) Update(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Update(c.Context(), req)
+	return h.update(c.Context(), req)
 }
 
 // Delete 接收标准表单：id 表示单条，ids 表示批量，两种形态互斥；
@@ -133,7 +145,7 @@ func (h *Handle) Delete(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.BulkDelete(c.Context(), req)
+	return h.bulkDelete(c.Context(), req)
 }
 
 // CreateTemplate 是统一模板中心「新建模板」的页面写端点：
@@ -148,7 +160,7 @@ func (h *Handle) CreateTemplate(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	_, err = h.svc.Create(c.Context(), req)
+	_, err = h.create(c.Context(), req)
 	return err
 }
 
@@ -165,7 +177,7 @@ func (h *Handle) CreateArticleTemplate(c *web.Ctx) error {
 		return contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
-	_, err = h.svc.Create(c.Context(), &contenttemplatedto.CreateReq{
+	_, err = h.create(c.Context(), &contenttemplatedto.CreateReq{
 		EntityType:    "article",
 		Name:          name,
 		TemplateRole:  "detail",
@@ -180,5 +192,5 @@ func (h *Handle) Get(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Get(c.Context(), req)
+	return h.get(c.Context(), req)
 }

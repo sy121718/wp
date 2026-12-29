@@ -15,7 +15,6 @@ import (
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -44,7 +43,7 @@ func (p unionStructureTemplatePort) ResolveStructureDocument(ctx context.Context
 	return tpl.Document, nil
 }
 
-func newUnionPageService(t *testing.T, db *gorm.DB, projects projectcontract.ProjectService) pagecontract.PageService {
+func newUnionPageService(t *testing.T, db *gorm.DB, projects projectcontract.ProjectReader) *pageservice.Service {
 	t.Helper()
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
@@ -52,7 +51,7 @@ func newUnionPageService(t *testing.T, db *gorm.DB, projects projectcontract.Pro
 	return pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil)
 }
 
-func createUnionPage(t *testing.T, svc pagecontract.PageService, projectID, siteID, path, doc string) *pagedto.PageResp {
+func createUnionPage(t *testing.T, svc *pageservice.Service, projectID, siteID, path, doc string) *pagedto.PageResp {
 	t.Helper()
 	created, err := svc.Create(context.Background(), &pagedto.CreateReq{
 		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
@@ -111,15 +110,8 @@ func TestTemplateImpactUnionFindsBuiltAndUnbuiltPages(t *testing.T) {
 
 	pageSvc := newUnionPageService(t, db, projects)
 	// 页面写事务会复核文档引用的结构模板仍存在；生产装配由 routers 注入同一端口。
-	pageSvc.(interface {
-		SetTemplateExistencePort(contenttemplatecontract.TemplateExistenceTxReader)
-	}).SetTemplateExistencePort(tplSvc)
-	setter, ok := pageSvc.(interface {
-		Link(pageservice.PageLinkDeps)
-	})
-	if !ok {
-		t.Fatal("page service 未暴露 Link 注入点")
-	}
+	pageSvc.SetTemplateExistencePort(tplSvc)
+	setter := pageSvc
 	sites := projectservice.NewSiteService(db, nil)
 	site, err := sites.GetDefaultSite(ctx, project.ID)
 	if err != nil {
@@ -165,7 +157,7 @@ func TestTemplateImpactUnionFindsBuiltAndUnbuiltPages(t *testing.T) {
 	plain := createUnionPage(t, pageSvc, project.ID, site.ID, "/union-plain", plainDoc)
 
 	tplSvc.Link(contenttemplateservice.ContentTemplateLinkDeps{
-		ImpactProviders: []contenttemplatecontract.ImpactProvider{pageSvc.(contenttemplatecontract.ImpactProvider)},
+		ImpactProviders: []contenttemplatecontract.ImpactProvider{pageSvc},
 	})
 	impact, err := tplSvc.Impact(ctx, &contenttemplatedto.ImpactReq{ProjectID: project.ID})
 	if err != nil {
