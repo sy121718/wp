@@ -4,13 +4,13 @@
 CREATE TABLE public.projects (
     id uuid NOT NULL,
     name text NOT NULL,
-    feature_mask bigint DEFAULT 0 NOT NULL CHECK (feature_mask >= 0),
-    feature_revision bigint DEFAULT 1 NOT NULL CHECK (feature_revision > 0),
     settings jsonb NOT NULL,
     create_time timestamp with time zone CONSTRAINT projects_created_at_not_null NOT NULL,
     update_time timestamp with time zone CONSTRAINT projects_updated_at_not_null NOT NULL,
     analytics_retention_days integer DEFAULT 90 NOT NULL,
-    masterdata_retention_days integer DEFAULT 0 NOT NULL
+    masterdata_retention_days integer DEFAULT 0 NOT NULL,
+    feature_mask bigint DEFAULT 0 NOT NULL CHECK (feature_mask >= 0),
+    feature_revision bigint DEFAULT 1 NOT NULL CHECK (feature_revision > 0)
 );
 
 -- @phase constr

@@ -14,7 +14,6 @@ CREATE TABLE public.orders (
     id bigint NOT NULL,
     project_id uuid NOT NULL,
     source_site_id uuid,
-    has_benefit_fact boolean,
     source_domain text DEFAULT ''::text NOT NULL,
     order_no character varying(40) NOT NULL,
     status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
@@ -88,6 +87,7 @@ CREATE TABLE public.orders (
  prices_include_tax boolean DEFAULT false NOT NULL,
  net_subtotal bigint DEFAULT 0 NOT NULL,
     checkout_actor_hash text DEFAULT ''::text NOT NULL,
+    has_benefit_fact boolean,
     CONSTRAINT orders_reserve_status_check CHECK (((reserve_status)::text = ANY ((ARRAY['reserved'::character varying, 'failed'::character varying, 'none'::character varying])::text[]))),
     CONSTRAINT orders_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'shipped'::character varying, 'ready_to_ship'::character varying, 'partial_shipped'::character varying, 'reshipping'::character varying, 'completed'::character varying, 'cancelled'::character varying, 'refunded'::character varying, 'failed'::character varying])::text[])))
 );
