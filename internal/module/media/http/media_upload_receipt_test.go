@@ -53,7 +53,7 @@ func postUploadReceipt(t *testing.T, svc *uploadReceiptMedia, withFile bool) (*h
 	}
 	router := web.New(nil)
 	view.InstallOnRouter(router)
-	router.Scene("media").JSON().POST("/api/media/upload", (&Handle{upload: svc.Upload}).Upload).OnSuccess(mediaenums.MsgSuccess)
+	router.Scene("media").JSON().POST("/api/media/upload", (&Handle{attachments: attachmentActions{Upload: svc.Upload}}).Upload).OnSuccess(mediaenums.MsgSuccess)
 	req := httptest.NewRequest(http.MethodPost, "/api/media/upload", &body)
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	rec := httptest.NewRecorder()

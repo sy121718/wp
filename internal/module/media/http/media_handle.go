@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	mediaservice "go_wp/internal/module/media/service"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -19,6 +18,7 @@ import (
 	mediadto "go_wp/internal/module/media/dto"
 	mediaenums "go_wp/internal/module/media/enums"
 	mediarender "go_wp/internal/module/media/render"
+	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
@@ -26,28 +26,24 @@ import (
 	"go_wp/pkg/web"
 )
 
-type attachmentLister interface {
-	List(ctx context.Context, req *mediadto.ListReq) (*mediadto.ListResp, error)
+// 附件操作直接绑定同一个媒体服务的方法，列表与上传也供浏览器协议检查定位。
+type attachmentActions struct {
+	List    func(context.Context, *mediadto.ListReq) (*mediadto.ListResp, error)
+	Upload  func(context.Context, *multipart.FileHeader, *uint64) (*mediadto.AttachmentResp, error)
+	Replace func(context.Context, uint64, *multipart.FileHeader) (*mediadto.AttachmentResp, error)
+	Delete  func(context.Context, *mediadto.DeleteReq) error
 }
 
 // Handle 是媒体数据接口的控制器集合。
 type Handle struct {
-	delete      func(ctx context.Context, req *mediadto.DeleteReq) error
-	attachments attachmentLister
-	replace     func(ctx context.Context, id uint64, file *multipart.FileHeader) (res *mediadto.AttachmentResp, err error)
-	upload      func(ctx context.Context, file *multipart.FileHeader, categoryID *uint64) (*mediadto.AttachmentResp, error)
 	service     *mediaservice.Service
+	attachments attachmentActions
 }
 
-// NewHandle 构造媒体数据接口控制器。
 func NewHandle(svc *mediaservice.Service) *Handle {
-	return &Handle{
-		service:     svc,
-		delete:      svc.Delete,
-		attachments: svc,
-		replace:     svc.Replace,
-		upload:      svc.Upload,
-	}
+	return &Handle{service: svc, attachments: attachmentActions{
+		List: svc.List, Upload: svc.Upload, Replace: svc.Replace, Delete: svc.Delete,
+	}}
 }
 
 // MediaPage 渲染媒体库后台页。
@@ -159,7 +155,7 @@ func (h *Handle) MediaEditDelete(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.delete(c.Context(), &mediadto.DeleteReq{IDs: []string{form.ID}})
+	return h.attachments.Delete(c.Context(), &mediadto.DeleteReq{IDs: []string{form.ID}})
 }
 
 // mediaLibJsVer 用媒体脚本的修改时间作为版本戳，提示浏览器刷新缓存。
@@ -193,7 +189,7 @@ func (h *Handle) Upload(c *web.Ctx) (any, error) {
 	if form.File == nil {
 		return nil, mediaenums.Err(mediaenums.ErrUploadEmpty)
 	}
-	return h.upload(c.Context(), form.File, form.CategoryIDValue())
+	return h.attachments.Upload(c.Context(), form.File, form.CategoryIDValue())
 }
 
 func (h *Handle) List(c *web.Ctx) (any, error) {
@@ -220,7 +216,7 @@ func (h *Handle) Delete(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return nil, h.delete(c.Context(), req)
+	return nil, h.attachments.Delete(c.Context(), req)
 }
 
 func (h *Handle) Replace(c *web.Ctx) (any, error) {
@@ -234,7 +230,7 @@ func (h *Handle) Replace(c *web.Ctx) (any, error) {
 	if form.File == nil {
 		return nil, mediaenums.Err(mediaenums.ErrUploadEmpty)
 	}
-	return h.replace(c.Context(), form.ID, form.File)
+	return h.attachments.Replace(c.Context(), form.ID, form.File)
 }
 
 func (h *Handle) References(c *web.Ctx) (any, error) {

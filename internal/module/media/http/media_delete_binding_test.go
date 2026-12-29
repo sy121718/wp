@@ -53,7 +53,7 @@ func TestMediaDeleteBinding(t *testing.T) {
 			svc := &deleteProbeMedia{}
 			router := web.New(nil)
 			view.InstallOnRouter(router)
-			router.Scene("media").JSON().POST("/delete", (&Handle{delete: svc.Delete}).Delete).OnSuccess(mediaenums.MsgSuccess)
+			router.Scene("media").JSON().POST("/delete", (&Handle{attachments: attachmentActions{Delete: svc.Delete}}).Delete).OnSuccess(mediaenums.MsgSuccess)
 			req := httptest.NewRequest(http.MethodPost, "/delete", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
 			rec := httptest.NewRecorder()
@@ -75,7 +75,7 @@ func TestMediaEditDeletePreservesStringID(t *testing.T) {
 	svc := &deleteProbeMedia{}
 	router := web.New(nil)
 	view.InstallOnRouter(router)
-	router.Scene("media").POST("/admin/media/delete", (&Handle{delete: svc.Delete}).MediaEditDelete)
+	router.Scene("media").POST("/admin/media/delete", (&Handle{attachments: attachmentActions{Delete: svc.Delete}}).MediaEditDelete)
 	req := httptest.NewRequest(http.MethodPost, "/admin/media/delete", strings.NewReader("id=9007199254740993"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()

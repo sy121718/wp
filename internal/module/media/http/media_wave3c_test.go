@@ -49,7 +49,7 @@ func TestMediaListAndReplacePreserveDeclaredStatus(t *testing.T) {
 		t.Run("list/"+tc.name, func(t *testing.T) {
 			r := web.New(nil)
 			view.InstallOnRouter(r)
-			r.Scene("media").JSON().GET("/api/media/list", (&Handle{attachments: (&statusContractMediaStub{listErr: tc.err})}).List)
+			r.Scene("media").JSON().GET("/api/media/list", (&Handle{attachments: attachmentActions{List: (&statusContractMediaStub{listErr: tc.err}).List}}).List)
 			rec := httptest.NewRecorder()
 			r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/media/list?cursor=bad", nil))
 			if rec.Code != tc.want {
@@ -79,7 +79,7 @@ func TestMediaListAndReplacePreserveDeclaredStatus(t *testing.T) {
 
 			r := web.New(nil)
 			view.InstallOnRouter(r)
-			r.Scene("media").JSON().POST("/api/media/replace", (&Handle{replace: (&statusContractMediaStub{replaceErr: tc.err}).Replace}).Replace).OnSuccess(mediaenums.MsgSuccess)
+			r.Scene("media").JSON().POST("/api/media/replace", (&Handle{attachments: attachmentActions{Replace: (&statusContractMediaStub{replaceErr: tc.err}).Replace}}).Replace).OnSuccess(mediaenums.MsgSuccess)
 			req := httptest.NewRequest(http.MethodPost, "/api/media/replace", &body)
 			req.Header.Set("Content-Type", w.FormDataContentType())
 			rec := httptest.NewRecorder()
@@ -103,7 +103,7 @@ func TestMediaUploadAndReplaceReturn413OnMaxBytesError(t *testing.T) {
 			_ = w.Close()
 
 			svc := &statusContractMediaStub{}
-			h := &Handle{upload: svc.Upload, replace: svc.Replace}
+			h := &Handle{attachments: attachmentActions{Upload: svc.Upload, Replace: svc.Replace}}
 			r := web.New(nil)
 			view.InstallOnRouter(r)
 			r.Use(func(c *web.Ctx) {
@@ -154,7 +154,7 @@ func TestMediaReplaceInvalidMultipart(t *testing.T) {
 			}
 			r := web.New(nil)
 			view.InstallOnRouter(r)
-			r.Scene("media").JSON().POST("/replace", (&Handle{replace: (&statusContractMediaStub{}).Replace}).Replace).OnSuccess(mediaenums.MsgSuccess)
+			r.Scene("media").JSON().POST("/replace", (&Handle{attachments: attachmentActions{Replace: (&statusContractMediaStub{}).Replace}}).Replace).OnSuccess(mediaenums.MsgSuccess)
 			req := httptest.NewRequest(http.MethodPost, "/replace?id=42", &body)
 			req.Header.Set("Content-Type", w.FormDataContentType())
 			rec := httptest.NewRecorder()
