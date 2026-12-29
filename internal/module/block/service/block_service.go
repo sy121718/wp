@@ -22,9 +22,10 @@ import (
 var _ blockcontract.BlockService = (*Service)(nil)
 
 type Service struct {
-	presetResolver blockcontract.PresetResolver
-	model          *blockmodel.Model
-	projects       projectcontract.ProjectReader
+	presetResolver   blockcontract.PresetResolver
+	documentRecorder blockcontract.DocumentRecorder
+	model            *blockmodel.Model
+	projects         projectcontract.ProjectReader
 
 	propagate func(ctx context.Context, blockID string) error
 
@@ -115,6 +116,7 @@ func (s *Service) locateBlockEntity(ctx context.Context, id string) (*blockmodel
 
 // BlockLinkDeps 是块模块的晚接依赖：失效传播与引用反查在 page/presentation 就位后一次传入。
 type BlockLinkDeps struct {
+	DocumentRecorder      blockcontract.DocumentRecorder
 	StalePropagator       func(ctx context.Context, blockID string) error
 	ReferenceSources      *BlockReferenceSources
 	ReferenceChecker      func(ctx context.Context, blockID string) (bool, error)
@@ -124,6 +126,9 @@ type BlockLinkDeps struct {
 
 // Link 接齐块模块的晚接端口；生产入口随后调用 RequireWiring 做启动自检。
 func (s *Service) Link(d BlockLinkDeps) {
+	if d.DocumentRecorder != nil {
+		s.documentRecorder = d.DocumentRecorder
+	}
 	s.propagate = d.StalePropagator
 	s.referenced = d.ReferenceChecker
 	s.usages = d.ReferenceUsageChecker

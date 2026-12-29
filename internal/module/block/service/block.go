@@ -156,6 +156,10 @@ func (s *Service) Update(ctx context.Context, req *blockdto.UpdateReq) (res *blo
 	if err != nil {
 		return nil, err
 	}
+	// 旧文档必须正是条件更新所替换的版本，避免将未来版本的请求与旧快照配对。
+	if entity.Version != int64(req.ExpectedVersion) {
+		return nil, s.versionConflict(ctx, entity.ProjectID, entity.ID)
+	}
 	name := entity.Name
 	if strings.TrimSpace(req.Name) != "" {
 		name = strings.TrimSpace(req.Name)
@@ -209,7 +213,10 @@ func (s *Service) Update(ctx context.Context, req *blockdto.UpdateReq) (res *blo
 		n, uerr := s.model.UpdateDocumentTx(ctx, tx, entity.ProjectID, entity.ID, req.ExpectedVersion,
 			name, kind, category, reuseMode, document, now)
 		affected = n
-		return uerr
+		if uerr != nil || n == 0 || s.documentRecorder == nil || len(req.Document) == 0 {
+			return uerr
+		}
+		return s.documentRecorder.RecordBlockDocumentTx(tx.Statement.Context, tx, entity.ProjectID, entity.ID, entity.Document, document)
 	})
 	if err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) || database.IsUniqueViolation(err) {

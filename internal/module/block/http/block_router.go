@@ -92,8 +92,9 @@ func (r businessPresetResolver) ResolvePreset(ctx context.Context, key string, v
 
 // BlockDeps 是 block 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
 type BlockDeps struct {
-	Platform *platform.Platform
-	Projects projectcontract.ProjectReader
+	DocumentRecorder blockcontract.DocumentRecorder
+	Platform         *platform.Platform
+	Projects         projectcontract.ProjectReader
 
 	CountBlockReferences func(ctx context.Context, projectID string, blockIDs []string) (map[string]int64, error) `wire:",optional"`
 	ListStalePages       func(ctx context.Context, limit int) (*StalePageSummary, error)
@@ -134,6 +135,7 @@ func (m *BlockModule) Link(d BlockDeps) {
 		d.ReferenceSources.Projects = m.projects
 	}
 	m.Service.Link(blockservice.BlockLinkDeps{
+		DocumentRecorder: d.DocumentRecorder,
 		StalePropagator:  d.StalePropagator,
 		ReferenceSources: d.ReferenceSources,
 	})

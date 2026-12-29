@@ -606,9 +606,17 @@ type ArticleBodyRef struct {
 // ListArticleBodyRefs 切回富文本会保留区块关联，反查不按当前正文模式过滤。
 func (m *Model) ListArticleBodyRefs(ctx context.Context, projectID, blockID string) (rows []ArticleBodyRef, err error) {
 	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&Entity{}).Select("id", "title").
-			Where("project_id = ? AND entity_type = ? AND btrim(data->>'bodyBlockId') = ?", projectID, "article", blockID).
-			Order("id").Scan(&rows).Error
+		var lookupErr error
+		rows, lookupErr = m.ListArticleBodyRefsTx(ctx, tx, projectID, blockID)
+		return lookupErr
 	})
+	return rows, err
+}
+
+// ListArticleBodyRefsTx 由区块保存和引用反查共用，使用调用方的工程事务。
+func (m *Model) ListArticleBodyRefsTx(ctx context.Context, tx *gorm.DB, projectID, blockID string) (rows []ArticleBodyRef, err error) {
+	err = tx.WithContext(ctx).Model(&Entity{}).Select("id", "title").
+		Where("project_id = ? AND entity_type = ? AND data->>'bodyBlockId' IS NOT NULL AND btrim(data->>'bodyBlockId') = ?", projectID, "article", blockID).
+		Order("id").Scan(&rows).Error
 	return rows, err
 }
