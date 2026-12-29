@@ -866,8 +866,7 @@ const listTpl = `{* admin/__NAME__/__NAME___list.html — __NAME__ 列表页（T
         </div>
         <nav x-pagination :page=".Pagination" path="/admin/__NAME__"></nav>
         {{range _, r := .Items}}
-        <form data-write id="__NAME__-del-{{r.ID}}" class="hidden-form" method="post" action="/admin/__NAME__/delete"
-              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form data-write id="__NAME__-del-{{r.ID}}" class="hidden-form" method="post" action="/admin/__NAME__/delete" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}">

@@ -125,16 +125,16 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 	for _, want := range []string{
 		`{{import "../partials/list_shell.html"}}`,
 		`<div class="empty-state" role="status">`, `<nav x-pagination`, `{{csrfField()}}`,
-		`data-write`, `method="post" action="/admin/demo/delete"`, `data-write-target="result" data-write-swap="innerHTML"`,
+		`data-write`, `method="post" action="/admin/demo/delete"`, `data-write-reload`, `<div data-write-result hidden></div>`,
 		`name="projectId"`, `data-drawer-src="/admin/demo/form?projectId=`,
 	} {
 		if !strings.Contains(string(list), want) {
 			t.Errorf("列表模板缺少 %q", want)
 		}
 	}
-	for _, bad := range []string{`?project=`, `name="project"`} {
+	for _, bad := range []string{`?project=`, `name="project"`, `data-write-target="result"`, `data-write-swap="innerHTML"`} {
 		if strings.Contains(string(list), bad) {
-			t.Errorf("列表模板不应包含旧参数名 %q", bad)
+			t.Errorf("列表模板不应包含旧参数或重复的默认属性 %q", bad)
 		}
 	}
 	schema, err := os.ReadFile(filepath.Join(root, "public/schema/tables/demo_items.sql"))

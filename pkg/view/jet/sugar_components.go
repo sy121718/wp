@@ -86,7 +86,8 @@ func AdminSugarRegistry() *engine.SugarRegistry {
 		if err != nil {
 			panic(fmt.Errorf("初始化内置组件标签注册表失败: %w", err))
 		}
-		adminSugarReg = reg
+		adminSugarReg = reg.WithAttributeDefaults("form", "data-write",
+			[2]string{"data-write-target", "result"}, [2]string{"data-write-swap", "innerHTML"})
 	})
 	return adminSugarReg
 }

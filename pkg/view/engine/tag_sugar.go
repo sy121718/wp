@@ -363,8 +363,19 @@ func (p *sugarParser) transformElements(start, end int, stopCloseTag string, opt
 			i = next
 			continue
 		}
-		// 普通 HTML 标签：检查是否携带 x-if / t / t:* / :attr 语法糖
-		if !branch && !p.attrsHaveSugar(attrs) {
+		// 默认属性只补在普通 HTML 上，组件自行管理其输出。
+		explicit := len(attrs)
+		if p.reg != nil {
+			for _, rule := range p.reg.defaults {
+				if lowerTag == rule.element {
+					attrs, err = p.applyDefaults(rule, attrs)
+					if err != nil {
+						return "", err
+					}
+				}
+			}
+		}
+		if !branch && explicit == len(attrs) && !p.attrsHaveSugar(attrs) {
 			// 静态 HTML 不经属性展开。只检查同一段，避免把 Jet 条件分支当成同时生效。
 			start := 0
 			for j, a := range attrs {

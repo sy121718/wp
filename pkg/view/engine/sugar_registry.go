@@ -136,6 +136,7 @@ type SugarComponent struct {
 
 // SugarRegistry 是不可变的组件定义表，构造后并发安全、可被多个 Set 共享。
 type SugarRegistry struct {
+	defaults   []attributeDefaults
 	directives map[string]ElementDirective
 	byTag      map[string]*compiledSugarComponent
 }
@@ -435,4 +436,54 @@ func cloneSugarComponent(d SugarComponent) SugarComponent {
 		d.Forbidden = cp
 	}
 	return d
+}
+
+type attributeDefaults struct {
+	element, marker string
+	attrs           []parsedAttr
+}
+
+// WithAttributeDefaults 为带静态标记的原生元素声明一组默认属性，返回独立注册表。
+// 一旦模板自行指定组内任一属性，就由模板完整声明，避免改变显式配置的语义。
+func (r *SugarRegistry) WithAttributeDefaults(element, marker string, defaults ...[2]string) *SugarRegistry {
+	rule := attributeDefaults{element: element, marker: marker}
+	for _, pair := range defaults {
+		name, value := pair[0], pair[1]
+		if !forwardedName.MatchString(name) || strings.ContainsAny(value, `"'<>&{}`) {
+			panic("无效的原生默认属性 " + name)
+		}
+		rule.attrs = append(rule.attrs, parsedAttr{rawName: name, rawValue: value, hasValue: true, quote: '"', rawText: " " + name + `="` + value + `"`})
+	}
+	copyReg := *r
+	copyReg.defaults = append(slices.Clone(r.defaults), rule)
+	return &copyReg
+}
+
+func (p *sugarParser) applyDefaults(rule attributeDefaults, attrs []parsedAttr) ([]parsedAttr, error) {
+	marker := slices.IndexFunc(attrs, func(a parsedAttr) bool { return strings.EqualFold(a.rawName, rule.marker) })
+	if marker < 0 {
+		return attrs, nil
+	}
+	missing, provided := "", ""
+	for _, field := range rule.attrs {
+		i := slices.IndexFunc(attrs, func(a parsedAttr) bool {
+			name := strings.TrimPrefix(strings.TrimPrefix(a.rawName, "t:"), ":")
+			return strings.EqualFold(name, field.rawName)
+		})
+		if i < 0 {
+			missing = field.rawName
+			continue
+		}
+		provided = field.rawName
+		if !attrs[i].hasValue || strings.TrimSpace(attrs[i].rawValue) == "" {
+			return nil, p.lineErr(attrs[i].line, "<%s> 的 %s 不能为空", rule.element, field.rawName)
+		}
+	}
+	if missing == "" {
+		return attrs, nil
+	}
+	if provided != "" {
+		return nil, p.lineErr(attrs[marker].line, "<%s> 指定 %s 时还需声明 %s", rule.element, provided, missing)
+	}
+	return append(attrs, rule.attrs...), nil
 }
