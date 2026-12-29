@@ -123,7 +123,7 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		Templates:             templates,
 		Presentations:         instances,
 		Pages:                 pageSvc,
-		Content:               w.content.Service,
+		ContentsConfigured:    w.content.Service != nil,
 		Assignables:           w.assignables,
 		FX:                    w.fx.Service,
 		PathViews:             w.analytics.Service,

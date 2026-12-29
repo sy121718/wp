@@ -425,7 +425,7 @@ func TestMultiStorefrontBrowserE2E(t *testing.T) {
 		t.Fatalf("templates.EmbeddedStaticFS failed: %v", err)
 	}
 	r.Group("/static").StaticFS("/", staticFS)
-	productPublic := producthttp.NewProductPublicHandle(prodSvc, prodSvc, prodSvc)
+	productPublic := producthttp.NewProductPublicHandle(prodSvc)
 	r.Group("", routers.HostScopeMiddleware(registry)).JSON().GET("/api/site/product/catalog", productPublic.List)
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
