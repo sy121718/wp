@@ -236,7 +236,7 @@ func TestPrecompressedAssetRespectsNegotiation(t *testing.T) {
 	}{
 		{"不带 Accept-Encoding", ""},
 		{"显式拒绝 gzip", "gzip;q=0"},
-		{"只接受 br", "br"},
+		{"显式拒绝 br", "br;q=0"},
 	}
 	for _, tc := range cases {
 		headers := map[string]string{}
@@ -253,12 +253,45 @@ func TestPrecompressedAssetRespectsNegotiation(t *testing.T) {
 	}
 }
 
+func TestHTMLBrotliNegotiation(t *testing.T) {
+	fx := setupPrecompressedFixture(t, "/about")
+	brPath := strings.TrimSuffix(fx.gzPath, ".gz") + ".br"
+	br := mustReadFile(t, brPath)
+	gz := mustReadFile(t, fx.gzPath)
+	if len(br) == 0 {
+		t.Fatal("没有 br 文件")
+	}
+	for _, tc := range []struct {
+		accept, want string
+		data         []byte
+	}{
+		{"br", "br", br}, {"gzip,br", "br", br}, {"gzip,br;q=0.3", "gzip", gz}, {"br;q=0,gzip;q=0", "", fx.plain},
+	} {
+		res, body := getWithHeaders(t, fx.router, "/site/about/", map[string]string{"Accept-Encoding": tc.accept})
+		if res.StatusCode != 200 || res.Header.Get("Content-Encoding") != tc.want || !bytes.Equal(body, tc.data) {
+			t.Errorf("%q 编码错误 %v", tc.accept, res.Header)
+		}
+	}
+	if err := os.Remove(brPath); err != nil {
+		t.Fatal(err)
+	}
+	for _, accept := range []string{"br", "br, gzip"} {
+		res, body := getWithHeaders(t, fx.router, "/site/about/", map[string]string{"Accept-Encoding": accept})
+		want := fx.plain
+		if accept != "br" {
+			want = gz
+		}
+		if res.StatusCode != 200 || !bytes.Equal(body, want) {
+			t.Errorf("旧产物不能回退 %q", accept)
+		}
+	}
+}
 func TestPrecompressedAssetIgnoresRangeRequests(t *testing.T) {
 	fx := setupPrecompressedFixture(t, "/about")
 	gzOnDisk := mustReadFile(t, fx.gzPath)
 
 	res, body := getWithHeaders(t, fx.router, "/site/about/", map[string]string{
-		"Accept-Encoding": "gzip",
+		"Accept-Encoding": "gzip, br",
 		"Range":           "bytes=0-99",
 	})
 

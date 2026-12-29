@@ -4,12 +4,15 @@ import (
 	"bytes"
 	"compress/gzip"
 	"fmt"
-	"github.com/andybalholm/brotli"
 	"mime"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/andybalholm/brotli"
 )
+
+const htmlBrotliName = "index.html.br"
 
 const PrecompressedSuffix = ".gz"
 
@@ -73,6 +76,13 @@ func PrecompressEntries(entries map[string][]byte) error {
 			return fmt.Errorf("预压缩 %s 失败: %w", name, err)
 		}
 		entries[name+PrecompressedSuffix] = gz
+		if name == "index.html" {
+			br, err := BrotliHTML(data)
+			if err != nil {
+				return fmt.Errorf("预压缩页面失败: %w", err)
+			}
+			entries[htmlBrotliName] = br
+		}
 	}
 	return nil
 }
@@ -95,8 +105,17 @@ const GzipOSUnknown = gzipOSUnknown
 
 // BrotliDeterministic 用最高压缩级别生成确定性 br 字节流（供 CDN/反代直接下发）。
 func BrotliDeterministic(data []byte) ([]byte, error) {
+	return encodeBrotli(data, brotli.BestCompression)
+}
+
+// BrotliHTML 在每页构建和隔离检测中使用相同的中等压缩级别，控制批量发布耗时。
+func BrotliHTML(data []byte) ([]byte, error) {
+	return encodeBrotli(data, 5)
+}
+
+func encodeBrotli(data []byte, quality int) ([]byte, error) {
 	var buf bytes.Buffer
-	w := brotli.NewWriterLevel(&buf, brotli.BestCompression)
+	w := brotli.NewWriterLevel(&buf, quality)
 	if _, err := w.Write(data); err != nil {
 		return nil, fmt.Errorf("brotli 压缩写入失败: %w", err)
 	}

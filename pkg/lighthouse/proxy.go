@@ -25,6 +25,7 @@ const immutable = "public, max-age=31536000, immutable"
 type proxy struct {
 	in       Input
 	gzipHTML []byte
+	brHTML   []byte
 	requests atomic.Int64
 	bytes    atomic.Int64
 }
@@ -37,6 +38,10 @@ func newProxy(in Input) (*proxy, error) {
 			return nil, err
 		}
 		p.gzipHTML = data
+		p.brHTML, err = publish.BrotliHTML(in.HTML)
+		if err != nil {
+			return nil, err
+		}
 	}
 	return p, nil
 }
@@ -75,7 +80,10 @@ func (p *proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.Set("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
 		h.Set("Vary", "Accept-Encoding")
 		body := p.in.HTML
-		if gzipQ > 0 && p.gzipHTML != nil {
+		if brQ > 0 && brQ >= gzipQ && p.brHTML != nil {
+			body = p.brHTML
+			h.Set("Content-Encoding", "br")
+		} else if gzipQ > 0 && p.gzipHTML != nil {
 			body = p.gzipHTML
 			h.Set("Content-Encoding", "gzip")
 		}

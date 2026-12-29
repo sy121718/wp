@@ -53,6 +53,8 @@ type Manifest struct {
 
 	Dependencies []Dependency      `json:"dependencies"`
 	Files        map[string]string `json:"files"`
+	// 只登记编码能力，压缩器生成的派生字节不参与内容哈希。旧产物没有该字段。
+	HTMLBrotli bool `json:"htmlBrotli,omitempty"`
 
 	Diagnostics []Diagnostic `json:"diagnostics,omitempty"`
 
@@ -143,13 +145,14 @@ func NewArtifactWithEntries(html []byte, m *Manifest, extra map[string][]byte) (
 	}
 	htmlHash := SHA256(html)
 	m.Files["index.html"] = htmlHash
+	m.HTMLBrotli = IsPrecompressible("index.html", len(html))
 
 	entries := map[string][]byte{
 		"index.html":    html,
 		"manifest.json": nil,
 	}
 	for name, data := range extra {
-		if name == "" || !filepath.IsLocal(name) {
+		if name == "" || !filepath.IsLocal(name) || filepath.Clean(name) != name || name == htmlBrotliName || name == "index.html.gz" {
 			return nil, fmt.Errorf("伴随文件路径非法: %q", name)
 		}
 		if _, exists := entries[name]; exists {

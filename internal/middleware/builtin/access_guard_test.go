@@ -182,7 +182,7 @@ func TestAccessGuardBlocksNonWhitelistArtifactFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := newGuardTestRouter()
-	for _, path := range []string{"/about/internal.json", "/about/index.html.gz"} {
+	for _, path := range []string{"/about/internal.json", "/about/index.html.gz", "/about/index.html.br"} {
 		rec := guardGet(r, path)
 		if rec.Code != http.StatusNotFound {
 			t.Errorf("%s 期望 404，实际 %d，体=%q", path, rec.Code, rec.Body.String())

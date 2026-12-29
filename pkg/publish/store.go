@@ -3,12 +3,15 @@ package publish
 import (
 	"bytes"
 	"compress/gzip"
+	"errors"
 	"fmt"
 	json "go_wp/pkg/jsonx"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/andybalholm/brotli"
 )
 
 type Locator struct {
@@ -166,36 +169,27 @@ func (s *LocalStore) GetArtifact(loc Locator) (*Artifact, error) {
 		}
 		entries[name] = data
 	}
-	// 校验构建期预压缩伴生文件（.gz）：存在时必须解压后与明文逐字节一致；可预压缩文件缺失 .gz 也视为损坏。
-	baseNames := make([]string, 0, len(entries))
-	for name := range entries {
-		baseNames = append(baseNames, name)
-	}
-	for _, name := range baseNames {
-		data := entries[name]
+	// 只检查原始条目的派生文件，避免遍历过程中将压缩字节再次当作输入。
+	compressed := make(map[string][]byte)
+	for name, data := range entries {
 		gzName := name + PrecompressedSuffix
-		gzPath := filepath.Join(dir, filepath.FromSlash(gzName))
-		info, serr := os.Lstat(gzPath)
-		if serr != nil {
-			if os.IsNotExist(serr) {
-				if IsPrecompressible(name, len(data)) {
-					return nil, fmt.Errorf("产物缺少预压缩伴生文件: %q", gzName)
-				}
-				continue
-			}
-			return nil, fmt.Errorf("检查预压缩伴生文件 %q 失败: %w", gzName, serr)
+		encoded, err := readDerivative(dir, gzName, data, IsPrecompressible(name, len(data)))
+		if err != nil {
+			return nil, err
 		}
-		if !info.Mode().IsRegular() {
-			return nil, fmt.Errorf("预压缩伴生文件 %q 不是常规文件", gzName)
+		if encoded != nil {
+			compressed[gzName] = encoded
 		}
-		gzData, rerr := os.ReadFile(gzPath)
-		if rerr != nil {
-			return nil, fmt.Errorf("读取预压缩伴生文件 %q 失败: %w", gzName, rerr)
-		}
-		if verr := verifyPrecompressedGzip(gzData, data); verr != nil {
-			return nil, fmt.Errorf("预压缩伴生文件 %q 校验失败: %w", gzName, verr)
-		}
-		entries[gzName] = gzData
+	}
+	br, err := readDerivative(dir, htmlBrotliName, html, m.HTMLBrotli)
+	if err != nil {
+		return nil, err
+	}
+	if br != nil {
+		compressed[htmlBrotliName] = br
+	}
+	for k, v := range compressed {
+		entries[k] = v
 	}
 	return &Artifact{
 		Hash:          hash,
@@ -205,21 +199,45 @@ func (s *LocalStore) GetArtifact(loc Locator) (*Artifact, error) {
 	}, nil
 }
 
-func verifyPrecompressedGzip(gzData, wantPlain []byte) error {
-	zr, err := gzip.NewReader(bytes.NewReader(gzData))
+func readDerivative(dir, name string, plain []byte, required bool) ([]byte, error) {
+	file := filepath.Join(dir, filepath.FromSlash(name))
+	info, err := os.Lstat(file)
+	if os.IsNotExist(err) && !required {
+		return nil, nil
+	}
 	if err != nil {
-		return fmt.Errorf("gzip 头非法: %w", err)
+		return nil, fmt.Errorf("检查预压缩伴生文件 %q 失败: %w", name, err)
 	}
-	defer func() { _ = zr.Close() }()
-	// 限制读取长度，避免恶意篡改的 .gz 触发解压炸弹。
-	plain, err := io.ReadAll(io.LimitReader(zr, int64(len(wantPlain))+1))
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("预压缩伴生文件 %q 不是常规文件", name)
+	}
+	data, err := os.ReadFile(file)
 	if err != nil {
-		return fmt.Errorf("gzip 解压失败: %w", err)
+		return nil, fmt.Errorf("读取预压缩伴生文件 %q 失败: %w", name, err)
 	}
-	if !bytes.Equal(plain, wantPlain) {
-		return fmt.Errorf("解压内容与明文不一致")
+	var src io.Reader
+	var gz *gzip.Reader
+	if name == htmlBrotliName {
+		src = brotli.NewReader(bytes.NewReader(data))
+	} else {
+		gz, err = gzip.NewReader(bytes.NewReader(data))
+		if err != nil {
+			return nil, fmt.Errorf("预压缩伴生文件 %q 头非法: %w", name, err)
+		}
+		src = gz
 	}
-	return nil
+	// 最多解压至原文长度加一个字节，既比对全部内容，也检查压缩流尾部。
+	decoded, err := io.ReadAll(io.LimitReader(src, int64(len(plain))+1))
+	if gz != nil {
+		err = errors.Join(err, gz.Close())
+	}
+	if err != nil {
+		return nil, fmt.Errorf("预压缩伴生文件 %q 解压失败: %w", name, err)
+	}
+	if !bytes.Equal(decoded, plain) {
+		return nil, fmt.Errorf("预压缩伴生文件 %q 解压内容与明文不一致", name)
+	}
+	return data, nil
 }
 
 func (s *LocalStore) VerifyArtifact(loc Locator, expectedHash string) error {

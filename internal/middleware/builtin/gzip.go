@@ -39,9 +39,6 @@ func openSiteEncoding(c *web.Ctx, target siteTarget) *siteEncoding {
 		return nil
 	}
 	gzipQ, brQ := mw.CompressionQualities(strings.Join(c.Request().Header.Values("Accept-Encoding"), ","))
-	if !target.asset {
-		brQ = 0
-	}
 	type candidate struct {
 		quality          float64
 		encoding, suffix string

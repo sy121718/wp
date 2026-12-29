@@ -217,11 +217,11 @@ func TestProxyPublicationEncoding(t *testing.T) {
 	r := httptest.NewRequest("GET", origin+"/", nil)
 	r.Header.Set("Accept-Encoding", "gzip, br")
 	p.ServeHTTP(rec, r)
-	want, err := publish.GzipDeterministic(body)
+	want, err := publish.BrotliHTML(body)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rec.Header().Get("Content-Encoding") != "gzip" || !bytes.Equal(rec.Body.Bytes(), want) {
+	if rec.Header().Get("Content-Encoding") != "br" || !bytes.Equal(rec.Body.Bytes(), want) {
 		t.Fatal("主文档预压缩不一致")
 	}
 }
