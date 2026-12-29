@@ -1492,9 +1492,28 @@ func (st *Runtime) evalPipeCallExpression(baseExpr reflect.Value, args CallArgs,
 		return baseExpr.Interface().(Func)(Arguments{runtime: st, args: args, pipedVal: pipedArg}), nil
 	}
 
-	argValues, err := st.evaluateArgs(baseExpr.Type(), args, pipedArg)
-	if err != nil {
+	numArgs := len(args.Exprs)
+	if !args.HasPipeSlot && pipedArg != nil {
+		numArgs++
+	}
+	// 每层调用独享短实参数组，嵌套求值时不会覆盖外层已求出的值。
+	var local [5]reflect.Value
+	var argValues []reflect.Value
+	if numArgs <= len(local) {
+		argValues = local[:numArgs]
+	} else {
+		argValues = make([]reflect.Value, numArgs)
+	}
+	if err := st.evaluateArgs(baseExpr.Type(), args, pipedArg, argValues); err != nil {
 		return reflect.Value{}, fmt.Errorf("call expression: %v", err)
+	}
+
+	// 高频双字符串调用沿用上面的参数校验与转换。与 reflect.Call 一样，
+	// 没有额外实参时传非 nil 空切片；受限字段和 nil 函数仍由反射报错。
+	if len(argValues) == 2 && baseExpr.Type() == reflect.TypeFor[func(string, string, ...any) string]() &&
+		baseExpr.CanInterface() && !baseExpr.IsNil() && argValues[0].CanInterface() && argValues[1].CanInterface() {
+		fn := baseExpr.Interface().(func(string, string, ...any) string)
+		return reflect.ValueOf(fn(argValues[0].String(), argValues[1].String(), []any{}...)), nil
 	}
 
 	var returns = baseExpr.Call(argValues)
@@ -1615,25 +1634,21 @@ func (st *Runtime) evalPipelineExpression(node *PipeNode) (value reflect.Value, 
 	return
 }
 
-func (st *Runtime) evaluateArgs(fnType reflect.Type, args CallArgs, pipedArg *reflect.Value) ([]reflect.Value, error) {
-	numArgs := len(args.Exprs)
-	if !args.HasPipeSlot && pipedArg != nil {
-		numArgs++
-	}
+func (st *Runtime) evaluateArgs(fnType reflect.Type, args CallArgs, pipedArg *reflect.Value, argValues []reflect.Value) error {
+	numArgs := len(argValues)
 	numArgsRequired := fnType.NumIn()
 	isVariadic := fnType.IsVariadic()
 	if isVariadic {
 		numArgsRequired--
 		if numArgs < numArgsRequired {
-			return nil, fmt.Errorf("%s needs at least %d arguments, but have %d", fnType, numArgsRequired, numArgs)
+			return fmt.Errorf("%s needs at least %d arguments, but have %d", fnType, numArgsRequired, numArgs)
 		}
 	} else {
 		if numArgs != numArgsRequired {
-			return nil, fmt.Errorf("%s needs %d arguments, but have %d", fnType, numArgsRequired, numArgs)
+			return fmt.Errorf("%s needs %d arguments, but have %d", fnType, numArgsRequired, numArgs)
 		}
 	}
 
-	argValues := make([]reflect.Value, numArgs)
 	// 普通参数、可变参数和管道都按最终位置校验。可变参数始终接收元素类型，
 	// 包括只有可变参数的函数从管道取得第一个实参的情况。
 	implicitPipe := !args.HasPipeSlot && pipedArg != nil
@@ -1651,7 +1666,7 @@ func (st *Runtime) evaluateArgs(fnType reflect.Type, args CallArgs, pipedArg *re
 		var term reflect.Value
 		if i < 0 || args.Exprs[i].Type() == NodeUnderscore {
 			if pipedArg == nil || (i < 0 && !pipedArg.IsValid()) {
-				return nil, fmt.Errorf("piped argument for position %d in %s is not a valid value", slot, fnType)
+				return fmt.Errorf("piped argument for position %d in %s is not a valid value", slot, fnType)
 			}
 			term = *pipedArg
 		} else {
@@ -1660,19 +1675,19 @@ func (st *Runtime) evaluateArgs(fnType reflect.Type, args CallArgs, pipedArg *re
 		if !term.IsValid() {
 			// 缺键可传给接口形参。显式 nil 和不接受 nil 的形参仍报错。
 			if in.Kind() != reflect.Interface || args.Exprs[i].Type() == NodeNil {
-				return nil, fmt.Errorf("argument for position %d in %s is not a valid value", slot, fnType)
+				return fmt.Errorf("argument for position %d in %s is not a valid value", slot, fnType)
 			}
 			term = reflect.Zero(in)
 		}
 		if !term.Type().AssignableTo(in) {
 			if !term.CanConvert(in) {
-				return nil, fmt.Errorf("argument for position %d in %s cannot convert %s to %s", slot, fnType, term.Type(), in)
+				return fmt.Errorf("argument for position %d in %s cannot convert %s to %s", slot, fnType, term.Type(), in)
 			}
 			term = term.Convert(in)
 		}
 		argValues[slot] = term
 	}
-	return argValues, nil
+	return nil
 }
 
 func isUint(kind reflect.Kind) bool {
