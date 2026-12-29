@@ -129,11 +129,11 @@ func SetupVisitorSessionStore() error { return setupUserCookieStore() }
 // SetVisitorLoginProbe 把访客会话读成「是否已登录」，供访问守卫判断登录态。
 //
 // 这是启动期的一次性接线（守卫在中间件包里等它），所以由启动层调用而不是路由装配。
-func SetVisitorLoginProbe(svc usercontract.UserService) {
+func SetVisitorLoginProbe(svc *userservice.Service) {
 	builtin.SetAccessGuardLoginProbe(visitorLoginProbe(svc))
 }
 
-func visitorLoginProbe(svc usercontract.UserService) func(*web.Ctx) bool {
+func visitorLoginProbe(svc *userservice.Service) func(*web.Ctx) bool {
 	if svc == nil {
 		return nil
 	}

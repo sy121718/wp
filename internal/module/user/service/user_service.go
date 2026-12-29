@@ -75,8 +75,6 @@ func NewService(
 	return svc
 }
 
-var _ usercontract.UserService = (*Service)(nil)
-
 var _ usercontract.CustomerAdminPort = (*Service)(nil)
 
 // UserRoles 批量读用户角色标签（供折扣规则 user_roles 条件使用）。

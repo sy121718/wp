@@ -7,10 +7,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
-	gsessions "github.com/gorilla/sessions"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/actor"
+
+	"github.com/google/uuid"
+	gsessions "github.com/gorilla/sessions"
 
 	"go_wp/internal/middleware/builtin"
 	usercontract "go_wp/internal/module/user/contract"
@@ -192,7 +193,7 @@ func writeUserToken(c *web.Ctx, token string, rememberMe bool) error {
 	return sess.Save(c.Request(), c.Writer())
 }
 
-func VisitorIdentityMiddleware(svc usercontract.UserService) web.Middleware {
+func VisitorIdentityMiddleware(svc *userservice.Service) web.Middleware {
 	return func(c *web.Ctx) {
 
 		if csrf, err := builtin.EnsureCSRFTokenWith(c, userCSRFStore{}); err == nil && csrf != "" {
