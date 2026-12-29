@@ -9,6 +9,7 @@ func Manifest() modulekit.Manifest {
 		Name: "content",
 		Tables: []string{
 			"contents",
+			"article_changes",
 		},
 		I18nShards: []string{"content"},
 	}

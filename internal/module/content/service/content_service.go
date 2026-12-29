@@ -47,7 +47,7 @@ type Service struct {
 	// publishedLocator 取实体真实已发布路径（发布索引）；projects 提供站点 URL 模式的回退。
 	// 两者都由组合根晚接，缺任一只影响链接精度，不影响内容读写。
 	publishedLocator presentationcontract.PublishedEntityLocator
-	targets          presentationcontract.PublishTargetWriter
+	targets          presentationcontract.PublishTargetService
 	projects         projectcontract.ProjectReader
 	moduleSettings   projectcontract.ModuleSettingsPort
 }
@@ -96,8 +96,8 @@ type ContentLinkDeps struct {
 	L10nEnqueuer l10ncontract.PreTranslateEnqueuer
 	// PublishedLocator 是发布索引读口：集合与相邻文章的对外链接按真实发布路径生成。
 	PublishedLocator presentationcontract.PublishedEntityLocator
-	// Targets 是投放账本写口：保存内容时在同一工程事务内同步投放并登记撤回回执。
-	Targets presentationcontract.PublishTargetWriter
+	// Targets 同步投放并在文章事务中读取实际启用的站点。
+	Targets presentationcontract.PublishTargetService
 	// Projects 是工程读口：实体未发布时按站点 URL 模式回退生成详情路径。
 	Projects projectcontract.ProjectReader
 	// ModuleSettings 是工程级模块设置读写口（文章分页条数等存于 projects.settings.modules.content）。
@@ -185,50 +185,53 @@ func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *c
 	}
 	var withdrawReceipts []presentationcontract.TargetWithdrawReceipt
 	replaceTargets := strings.TrimSpace(req.TargetSitesPresent) == "1" && s.targets != nil
-	if req.EntityType == contentcontract.EntityTypeArticleCategory || replaceTargets || req.VisualBody {
-		if err = s.m.Transaction(ctx, req.ProjectID, func(tx *gorm.DB) error {
-			if req.EntityType == contentcontract.EntityTypeArticleCategory {
-				rows, lerr := s.m.LockArticleCategoriesTx(ctx, tx, req.ProjectID, contentcontract.EntityTypeArticleCategory)
-				if lerr != nil {
-					return lerr
-				}
-				if cerr := validateCategoryParentFromRows(rows, "", categoryParentOfData(data)); cerr != nil {
-					return cerr
-				}
+	if err = s.m.Transaction(ctx, req.ProjectID, func(tx *gorm.DB) error {
+		if req.EntityType == contentcontract.EntityTypeArticleCategory {
+			rows, lerr := s.m.LockArticleCategoriesTx(ctx, tx, req.ProjectID, contentcontract.EntityTypeArticleCategory)
+			if lerr != nil {
+				return lerr
 			}
-			if req.VisualBody {
-				if req.EntityType != contentcontract.EntityTypeArticle {
-					return contentenums.Err(contentenums.ErrInvalidParam)
-				}
-				if err := s.attachArticleBody(tx.Statement.Context, req.ProjectID, e.ID, e.Slug, data); err != nil {
-					return err
-				}
-				e.Data, err = json.Marshal(data)
-				if err != nil {
-					return err
-				}
-			}
-			if cerr := s.m.CreateTx(ctx, tx, e); cerr != nil {
+			if cerr := validateCategoryParentFromRows(rows, "", categoryParentOfData(data)); cerr != nil {
 				return cerr
 			}
-			if replaceTargets {
-				var rerr error
-				withdrawReceipts, rerr = s.targets.ReplaceTargetsTx(ctx, tx, req.ProjectID, req.EntityType, e.ID, req.TargetSiteIDs)
-				return rerr
+		}
+		if req.VisualBody {
+			if req.EntityType != contentcontract.EntityTypeArticle {
+				return contentenums.Err(contentenums.ErrInvalidParam)
 			}
-			return nil
-		}); err != nil {
-			return nil, err
+			if err := s.attachArticleBody(tx.Statement.Context, req.ProjectID, e.ID, e.Slug, data); err != nil {
+				return err
+			}
+			e.Data, err = json.Marshal(data)
+			if err != nil {
+				return err
+			}
+		}
+		if cerr := s.m.CreateTx(ctx, tx, e); cerr != nil {
+			return cerr
+		}
+		var after map[string]any
+		if e.EntityType == contentcontract.EntityTypeArticle {
+			after = articleChangeSnapshot(data, e.Slug)
 		}
 		if replaceTargets {
-			if werr := s.targets.FinalizeWithdrawReceipts(ctx, req.ProjectID, withdrawReceipts); werr != nil {
-				logger.Scene("content").With("projectId", req.ProjectID).With("entityId", e.ID).
-					Error(werr, "创建内容已提交，但撤回物理清理失败（回执保持 pending 待重试）")
+			var rerr error
+			withdrawReceipts, rerr = s.replaceContentTargetsTx(tx.Statement.Context, tx, e, req.TargetSiteIDs, nil, after)
+			if rerr != nil {
+				return rerr
 			}
 		}
-	} else {
-		if err = s.m.Create(ctx, e); err != nil {
-			return nil, err
+		if e.EntityType == contentcontract.EntityTypeArticle {
+			return s.recordArticleChangeTx(tx.Statement.Context, tx, e.ProjectID, e.ID, "create", nil, after)
+		}
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	if replaceTargets {
+		if werr := s.targets.FinalizeWithdrawReceipts(ctx, req.ProjectID, withdrawReceipts); werr != nil {
+			logger.Scene("content").With("projectId", req.ProjectID).With("entityId", e.ID).
+				Error(werr, "创建内容已提交，但撤回物理清理失败（回执保持 pending 待重试）")
 		}
 	}
 
@@ -307,6 +310,7 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 			}
 		}
 		e = current
+		var before, after map[string]any
 		if req.PatchArticle || e.EntityType == contentcontract.EntityTypeArticle {
 			if e.EntityType != contentcontract.EntityTypeArticle {
 				return contentenums.Err(contentenums.ErrNotFound)
@@ -315,6 +319,7 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 			if err := json.Unmarshal(e.Data, &merged); err != nil {
 				return err
 			}
+			before = articleChangeSnapshot(merged, e.Slug)
 			if req.PatchArticle && merged != nil {
 				maps.Copy(merged, data)
 				data = merged
@@ -365,10 +370,23 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 		if rows != 1 {
 			return contentenums.Err(contentenums.ErrNotFound)
 		}
-		if replaceTargets {
-			withdrawReceipts, terr = s.targets.ReplaceTargetsTx(ctx, tx, req.ProjectID, e.EntityType, e.ID, req.TargetSiteIDs)
+		if e.EntityType == contentcontract.EntityTypeArticle {
+			nextSlug := e.Slug
+			if slug != "" {
+				nextSlug = slug
+			}
+			after = articleChangeSnapshot(data, nextSlug)
 		}
-		return terr
+		if replaceTargets {
+			withdrawReceipts, terr = s.replaceContentTargetsTx(tx.Statement.Context, tx, e, req.TargetSiteIDs, before, after)
+			if terr != nil {
+				return terr
+			}
+		}
+		if e.EntityType == contentcontract.EntityTypeArticle {
+			return s.recordArticleChangeTx(tx.Statement.Context, tx, e.ProjectID, e.ID, "update", before, after)
+		}
+		return nil
 	})
 	if errors.Is(uerr, gorm.ErrRecordNotFound) {
 		return nil, contentenums.Err(contentenums.ErrNotFound)
@@ -1076,6 +1094,7 @@ func (s *Service) BulkUpdateArticleCategory(ctx context.Context, projectID strin
 			catSlug = cat.Slug
 			catID = cat.ID
 		}
+		history := make([]contentmodel.ArticleChange, 0, len(ids))
 		for _, id := range ids {
 			e, gerr := s.m.LockTx(ctx, tx, projectID, id)
 			if gerr != nil {
@@ -1093,6 +1112,7 @@ func (s *Service) BulkUpdateArticleCategory(ctx context.Context, projectID strin
 					return uerr
 				}
 			}
+			before := articleChangeSnapshot(data, e.Slug)
 			if catID == "" {
 				data["category"] = ""
 				data["categoryId"] = ""
@@ -1112,13 +1132,21 @@ func (s *Service) BulkUpdateArticleCategory(ctx context.Context, projectID strin
 			if merr != nil {
 				return merr
 			}
-			if _, _, uerr := s.m.UpdateDataInTx(ctx, tx, projectID, e.ID, raw, "", now); uerr != nil {
+			_, rows, uerr := s.m.UpdateDataInTx(ctx, tx, projectID, e.ID, raw, "", now)
+			if uerr != nil {
+				return uerr
+			}
+			if rows != 1 {
+				return contentenums.Err(contentenums.ErrNotFound)
+			}
+			history, uerr = collectArticleChange(tx.Statement.Context, history, projectID, e.ID, "category", before, articleChangeSnapshot(data, e.Slug))
+			if uerr != nil {
 				return uerr
 			}
 			e.Data = raw
 			updated = append(updated, e)
 		}
-		return nil
+		return s.m.AppendArticleChangesTx(ctx, tx, history)
 	}); err != nil {
 		return err
 	}
