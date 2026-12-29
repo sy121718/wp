@@ -324,7 +324,11 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 		mw.CasbinMiddlewareForPath("/api/order/create"),
 		orderCreate.OrderCreateSubmit).Name("admin.order.create")
 
-	orderImport := &orderImportHandle{svc: svc, projects: projects, catalog: product}
+	orderImport := &orderImportHandle{
+		preview:  svc.PreviewOrderImportAttachment,
+		commit:   svc.CommitOrderImport,
+		projects: projects, catalog: product,
+	}
 	pages.GET("/orders/import/new",
 		mw.PageAuthzAs("/api/order/create", http.MethodPost),
 		orderImport.OrderImportForm).Fragment().Name("admin.order.importNew")

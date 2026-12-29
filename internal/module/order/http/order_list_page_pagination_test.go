@@ -602,7 +602,11 @@ func TestOrderImportDrawerPreviewAndCommitFlow(t *testing.T) {
 		},
 	}
 	impSvc := &stubImportSvc{real: &orderservice.Service{}}
-	h := &orderImportHandle{svc: impSvc, projects: orderPaginationProjects{}, catalog: catalog}
+	h := &orderImportHandle{
+		preview:  impSvc.PreviewOrderImportAttachment,
+		commit:   impSvc.CommitOrderImport,
+		projects: orderPaginationProjects{}, catalog: catalog,
+	}
 
 	r := web.New(nil)
 	pageview.InstallOnRouter(r)

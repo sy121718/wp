@@ -15,14 +15,9 @@ import (
 	"go_wp/pkg/web"
 )
 
-type orderImportService interface {
-	PreviewOrderImportAttachment(ctx context.Context, projectID, orderMode string,
-		attachmentID int64, variants []orderdto.OrderImportVariantOption) (*orderdto.OrderImportPreviewResp, error)
-	CommitOrderImport(ctx context.Context, req *orderdto.OrderImportCommitReq) (*orderdto.OrderImportPreviewResp, error)
-}
-
 type orderImportHandle struct {
-	svc      orderImportService
+	preview  func(context.Context, string, string, int64, []orderdto.OrderImportVariantOption) (*orderdto.OrderImportPreviewResp, error)
+	commit   func(context.Context, *orderdto.OrderImportCommitReq) (*orderdto.OrderImportPreviewResp, error)
 	projects projectcontract.ProjectLister
 	catalog  productcontract.ProductService
 }
@@ -87,7 +82,7 @@ func (h *orderImportHandle) OrderImportPreview(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.PreviewOrderImportAttachment(ctx, projectID, query.OrderMode, attachmentID, variants)
+	return h.preview(ctx, projectID, query.OrderMode, attachmentID, variants)
 }
 
 // OrderImportCommit 接收确认后的导入订单 JSON 清单，整批单事务建单并返回结果片段。
@@ -99,7 +94,7 @@ func (h *orderImportHandle) OrderImportCommit(c *web.Ctx) (any, error) {
 	req.IPAddress = c.ClientIP()
 	req.UserAgent = c.Request().UserAgent()
 	req.CreateBy = builtin.CurrentUserID(c)
-	return h.svc.CommitOrderImport(c.Context(), req)
+	return h.commit(c.Context(), req)
 }
 
 func (h *orderImportHandle) loadProjectVariants(ctx context.Context, projectID string) ([]orderdto.OrderImportVariantOption, error) {
