@@ -3,6 +3,7 @@ local source, network, account, receipts = KEYS[1], KEYS[2], KEYS[3], KEYS[4]
 local op, token, profile, actor, ip, user = unpack(ARGV)
 local windows, reputation, correlation = ARGV[7]=='1', ARGV[8]=='1', ARGV[9]=='1'
 local rep = windows and 10 or 5
+local daily = rep+2
 local function get(key, field)
     return tonumber(redis.call('HGET',key,field) or '0')
 end
@@ -20,7 +21,22 @@ if op ~= 'attempt' then
         redis.call('HINCRBY',KEYS[rep],op,1)
         redis.call('EXPIRE',KEYS[rep],1800)
     end
-    if op == 'success' then return {1} end
+    -- 每日每个范围最多 32768 个匿名画像，每个画像两个字段。
+    -- 只有新画像会增加字段数。满载仍执行原有的分钟和短期计数。
+    local stored=1
+    if ARGV[11] then
+        local key, id = KEYS[daily], ARGV[11]
+        local ok, fail = 'g'..id, 'b'..id
+        if redis.call('HEXISTS',key,ok)==1 or redis.call('HLEN',key)<65536 then
+            redis.call('HSETNX',key,ok,0)
+            redis.call('HSETNX',key,fail,0)
+            redis.call('HINCRBY',key,op=='success' and ok or fail,1)
+            redis.call('EXPIRE',key,tonumber(ARGV[10]))
+        else
+            stored=-1
+        end
+    end
+    if op == 'success' then return {stored} end
     if windows then
         redis.call('INCR',KEYS[5])
         redis.call('EXPIRE',KEYS[5],300)
@@ -34,7 +50,7 @@ if op ~= 'attempt' then
         if redis.call('HLEN',account) < 9 then redis.call('HSET',account,ip,1) end
         redis.call('EXPIRE',account,90)
     end
-    return {1}
+    return {stored}
 end
 if not seen then
     if redis.call('HLEN',receipts) >= 32768 then return redis.error_reply('risk capacity exceeded') end
@@ -71,7 +87,15 @@ if correlation then
         if subject and get(source,'f'..subject)>0 then failed=failed+1 end
     end
 end
-return {get(source,'total'),get(source,'fail'),math.min(8,get(source,'actors')),
+local result = {get(source,'total'),get(source,'fail'),math.min(8,get(source,'actors')),
         get(source,'a'..actor),get(source,'f'..actor),redis.call('HLEN',network),
         get(account,'fail'),math.max(0,redis.call('HLEN',account)-1),
         prev[1],prev[2],prev[3],prev[4],good,bad,failed}
+
+-- 一次脚本内合并读取，不在 Redis 中重复实现评分算法。
+for i=11,#ARGV do
+    local pair=redis.call('HMGET',KEYS[daily+i-11],'g'..ARGV[i],'b'..ARGV[i])
+    result[#result+1]=tonumber(pair[1] or '0')
+    result[#result+1]=tonumber(pair[2] or '0')
+end
+return result

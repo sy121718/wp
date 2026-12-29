@@ -318,3 +318,129 @@ func TestHistoryReceiptsAndDowngrade(t *testing.T) {
 		t.Fatal(r, d.StoreFailures())
 	}
 }
+
+func TestDailyReputation(t *testing.T) {
+	srv := miniredis.RunT(t)
+	checkDailyReputation(t, client(t, srv), client(t, srv))
+	found := false
+	for _, key := range srv.Keys() {
+		if !strings.Contains(key, ":day:") {
+			continue
+		}
+		found = true
+		if ttl := srv.TTL(key); ttl <= 0 || ttl > 30*24*time.Hour {
+			t.Fatal("日桶留存异常", ttl)
+		}
+		fields, err := srv.HKeys(key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, field := range fields {
+			for _, raw := range []string{signals.IP, signals.UserAgent, signals.Fingerprint, subject.Account, subject.Site, subject.Session} {
+				if strings.Contains(key+field, raw) {
+					t.Fatal("日桶存储原始标识")
+				}
+			}
+		}
+	}
+	if !found {
+		t.Fatal("未创建日桶")
+	}
+	srv.FastForward(30 * 24 * time.Hour)
+	if len(srv.Keys()) > 0 {
+		t.Fatal("过期未清理", srv.Keys())
+	}
+}
+
+func checkDailyReputation(t *testing.T, a, b *redis.Client) {
+	t.Helper()
+	const day = 24 * time.Hour
+	f := risk.Features{Windows: true, Reputation: true, ReputationDays: 30, Scoring: true}
+	first := risk.NewSharedDetector(secret, New(a))
+	first.Configure(f)
+	start := time.Unix(1800000000, 0).UTC().Truncate(day)
+	for range 9 {
+		d := first.Begin(start, risk.SiteLogin, subject, signals)
+		d.Finish(401)
+		d.Finish(200)
+	}
+	second := risk.NewSharedDetector(secret, New(b))
+	second.Configure(f)
+	high := signals
+	high.CRS = true
+	for _, age := range []int{1, 15, 16, 29, 30} {
+		r := second.Begin(start.Add(day*time.Duration(age)), risk.SiteLogin, subject, high)
+		if r.Throttle || r.Challenge || slices.Contains(r.Reasons, "device_history") != (age <= 15) {
+			t.Fatal(age, r)
+		}
+	}
+	third := risk.NewSharedDetector(secret, New(b))
+	third.Configure(f)
+	next := start.Add(day)
+	for _, other := range []risk.Subject{{Project: "other", Site: subject.Site, Account: subject.Account}, {Project: subject.Project, Site: "other", Account: subject.Account}, {Project: subject.Project, Site: subject.Site, Account: "other"}} {
+		if r := third.Begin(next, risk.SiteLogin, other, signals); r.Score != 0 {
+			t.Fatal("跨工程、站点或账号", r)
+		}
+	}
+	if r := third.Begin(next, risk.AdminLogin, subject, signals); r.Score != 0 {
+		t.Fatal("跨动作关联", r)
+	}
+	changed := signals
+	changed.UserAgent = "other"
+	if r := third.Begin(next, risk.SiteLogin, subject, changed); r.Score != 0 {
+		t.Fatal("跨设备关联", r)
+	}
+	r := third.Begin(next, risk.SiteLogin, subject, high)
+	if r.Score != 55 || r.Challenge || r.Throttle {
+		t.Fatal("孤立旧信誉误伤", r)
+	}
+	r.Finish(401)
+	if r = third.Begin(next, risk.SiteLogin, subject, signals); r.Score != 45 || r.Challenge || r.Throttle {
+		t.Fatal("缺少独立证据", r)
+	}
+	r = third.Begin(next, risk.SiteLogin, subject, high)
+	if !r.Challenge || r.Score != 70 || r.Throttle {
+		t.Fatal("未关联当前失败", r)
+	}
+	for range 5 {
+		third.Begin(next, risk.SiteLogin, subject, signals).Finish(200)
+	}
+	if r = third.Begin(next.Add(time.Hour), risk.SiteLogin, subject, signals); r.Score != 0 {
+		t.Fatal("历史成功未缓解风险", r)
+	}
+	if first.StoreFailures()+second.StoreFailures()+third.StoreFailures() != 0 {
+		t.Fatal("意外本机降级")
+	}
+}
+
+func TestDayReceiptAndFallback(t *testing.T) {
+	srv := miniredis.RunT(t)
+	s := New(client(t, srv))
+	b := risk.Bucket{Scope: "scope", Receipts: "r", Source: "source", Network: "net", Token: "t", Reputation: [2]string{"a", "b"}, Daily: []string{"today", "yesterday"}, Day: 2, Lifetime: 90000}
+	if _, err := s.Attempt(t.Context(), b); err != nil {
+		t.Fatal(err)
+	}
+	for _, success := range []bool{false, false, true} {
+		if err := s.Finish(t.Context(), b, success); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c, err := s.Attempt(t.Context(), b)
+	if err != nil || len(c.Daily) != 2 || c.Daily[0].Bad != 1 || c.Daily[0].Good != 0 || c.Daily[1].Bad != 0 {
+		t.Fatal("日桶重复消费", c, err)
+	}
+	d := risk.NewSharedDetector(secret, s)
+	d.Configure(risk.Features{Reputation: true, ReputationDays: 1, Scoring: true})
+	start := now.UTC().Truncate(24 * time.Hour)
+	for range 4 {
+		d.Begin(start, risk.AdminLogin, subject, signals).Finish(401)
+	}
+	srv.SetError("ERR isolated")
+	r := d.Begin(start.Add(3*time.Hour), risk.AdminLogin, subject, signals)
+	if d.StoreFailures() != 1 || r.Score != 30 || r.Challenge || r.Throttle {
+		t.Fatal(r, d.StoreFailures())
+	}
+	if r = d.Begin(start.Add(24*time.Hour), risk.AdminLogin, subject, signals); r.Score != 0 {
+		t.Fatal("日桶已过期", r)
+	}
+}

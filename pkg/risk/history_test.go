@@ -11,14 +11,16 @@ var historyInput = Signals{IP: "192.0.2.10", Provider: "cloudflare", UserAgent: 
 var historyUser = Subject{Project: "p", Site: "s", Account: "Alice"}
 
 func TestScoringRequiresIndependentEvidence(t *testing.T) {
-	for _, action := range []Action{AdminLogin, SiteLogin, Checkout} {
+	for _, action := range []Action{AdminLogin, SiteLogin, Register, Checkout} {
 		d := NewDetector()
 		d.Configure(Features{Scoring: true})
 		in := historyInput
 		in.BotScore = 5
 		for i := range 6 {
 			r := d.Begin(instant, action, historyUser, in)
-			if r.Score != 25+min(60, i*15) || r.Challenge != (action == AdminLogin && (i == 3 || i == 4)) || r.Throttle != (i == 5 && action != Checkout) {
+			deny := (action == AdminLogin || action == SiteLogin) && i >= 5 || action == Register && i >= 4
+			challenge := action != Checkout && i >= 3 && !deny
+			if r.Score != 25+min(60, i*15) || r.Challenge != challenge || r.Throttle != deny {
 				t.Fatal(action, i, r)
 			}
 			normal := d.Begin(instant, action, historyUser, historyInput)

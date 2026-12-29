@@ -5,13 +5,17 @@ import (
 	"sync"
 )
 
-// Features 的各项互相独立。只观察历史时无需开启评分。
+// Features 允许独立观察历史。ReputationDays 仅在共享信誉模式下按需启用。
 type Features struct {
 	Reputation, Windows, Correlation, Scoring bool
+	ReputationDays                            int
 }
 
 // Configure 仅在装配期调用，开始接收请求后配置保持不变。
 func (d *Detector) Configure(f Features) {
+	if f.ReputationDays < 0 || f.ReputationDays > 30 || f.ReputationDays > 0 && (!f.Reputation || !d.Shared()) {
+		panic("risk: 按日信誉需要启用共享信誉且留存不超过 30 天")
+	}
 	d.features = f
 	d.history = nil
 	if f.Windows || f.Reputation {
@@ -22,10 +26,11 @@ func (d *Detector) Configure(f Features) {
 func (d *Detector) Shared() bool { return d != nil && d.store != nil }
 
 // 窗口为当前分钟和此前四分钟。信誉只覆盖本次登录的账号和设备画像，
-// 每十五分钟轮换一次摘要，仅查看当前与前一段，不建立长期设备 ID。
+// 每十五分钟轮换一次摘要，选配的按日桶另用每天轮换的摘要。
 type historyKeys struct {
 	windows    [5]digest
 	reputation [2]digest
+	today      digest
 }
 
 type historyShard struct {
@@ -101,6 +106,26 @@ func (d *Detector) readHistory(minute int64, action Action, sub Subject, ip, nam
 				b.Reputation[i] = hex.EncodeToString(k[:])
 			}
 		}
+		// 每日轮换带密钥的摘要。只在登录并有画像时请求按日历史，按日成功/失败各自限幅。
+		if days := d.features.ReputationDays; days > 0 {
+			// 先对所有原字段计算一次摘要，日数不会放大长输入的处理成本。仅轮换后的结果离开请求。
+			fields[0] = "daily"
+			profile := d.digest(0, fields...)
+			seed := string(profile[:])
+			b.Day = minute / 1440
+			b.Lifetime = (int64(days)*1440 - minute%1440) * 60
+			b.Daily = make([]string, days)
+			c.Daily = make([]DayCounts, days)
+			for i := range days {
+				k := d.digest(b.Day-int64(i), "day", seed)
+				if i == 0 {
+					h.today = k
+				}
+				b.Daily[i] = hex.EncodeToString(k[:])
+				v := d.outcomes(k, outcomes{})
+				c.Daily[i] = DayCounts{Good: v.good, Bad: v.bad}
+			}
+		}
 	}
 	return h
 }
@@ -115,6 +140,9 @@ func (d *Detector) remember(h historyKeys, success bool) {
 			delta = outcomes{good: 1}
 		}
 		d.outcomes(h.reputation[0], delta)
+		if h.today != (digest{}) {
+			d.outcomes(h.today, delta)
+		}
 	}
 }
 
@@ -138,6 +166,22 @@ func (out *Decision) evaluate(f Features, action Action, c Counts, evidence bool
 	if f.Reputation && c.Bad >= 4 && c.Bad > 2*c.Good {
 		out.Reasons = append(out.Reasons, "device_failures")
 		history = max(history, 45)
+	}
+	if len(c.Daily) > 0 {
+		// 当天权重为 1，向前每天降低 1/N。跨天历史需与本分钟同主体的失败联合才足以建议挑战。
+		good, bad := 0, 0
+		for i, v := range c.Daily {
+			weight := len(c.Daily) - i
+			good += min(8, v.Good) * weight
+			bad += min(8, v.Bad) * weight
+		}
+		if bad >= 4*len(c.Daily) && bad > 2*good {
+			out.Reasons = append(out.Reasons, "device_history")
+			history = max(history, 30)
+			if c.ActorFailures > 0 {
+				history = max(history, 45)
+			}
+		}
 	}
 	if f.Correlation {
 		if c.FailedActors >= 3 && c.Failures >= 5 {
@@ -163,5 +207,5 @@ func (out *Decision) evaluate(f Features, action Action, c Counts, evidence bool
 	if c.ActorAttempts >= 12 {
 		out.Score += 15
 	}
-	out.Challenge = action == AdminLogin && evidence && history >= 45 && !out.Throttle
+	out.Challenge = (action == AdminLogin || action == SiteLogin || action == Register) && evidence && history >= 45 && !out.Throttle
 }

@@ -9,6 +9,8 @@ import (
 // Bucket 只传递不可逆短期标识，禁止加入账号、地址、原始指纹等明文。
 // Scope 隔离动作、工程与站点，Actor 是实际计数主体；注册时它可能不同于 Account。
 type Bucket struct {
+	Day, Lifetime                                 int64    // UTC 自然日及当前桶剩余秒数
+	Daily                                         []string // 当天起按天倒序的画像摘要
 	Receipts                                      string
 	Windows                                       [5]string
 	Reputation                                    [2]string
@@ -16,7 +18,10 @@ type Bucket struct {
 	Scope, Source, Network, Actor, Account, Token string
 }
 
+type DayCounts struct{ Good, Bad int }
+
 type Counts struct {
+	Daily                               []DayCounts
 	Previous                            [4]int
 	Good, Bad, FailedActors             int
 	Attempts, Failures, Actors          int
