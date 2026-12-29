@@ -32,7 +32,7 @@ func (h *Handle) AdminLogin(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	res, err := h.admin.AdminLogin(c.Context(), req, c.ClientIP())
+	res, err := h.svc.AdminLogin(c.Context(), req, c.ClientIP())
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +68,7 @@ func (h *Handle) performAdminLogout(c *web.Ctx) error {
 	if uid == 0 {
 		return adminenums.Err(adminenums.MsgUnauthorized)
 	}
-	if err := h.admin.AdminLogout(c.Context(), uid); err != nil {
+	if err := h.svc.AdminLogout(c.Context(), uid); err != nil {
 		return err
 	}
 
@@ -92,7 +92,7 @@ func (h *Handle) AdminProfile(c *web.Ctx) (any, error) {
 		return nil, adminenums.Err(adminenums.MsgUnauthorized)
 	}
 
-	return h.admin.AdminProfile(c.Context(), uid)
+	return h.svc.AdminProfile(c.Context(), uid)
 }
 
 // DevLogin 是本机一键登录入口：只接受回环直连地址。
@@ -106,7 +106,7 @@ func (h *Handle) DevLogin(c *web.Ctx) (web.Result, error) {
 		return web.Text(http.StatusForbidden, response.MsgText(c, deny)), nil
 	}
 
-	res, err := h.admin.DevLogin(c.Context(), strings.TrimSpace(req.User))
+	res, err := h.svc.DevLogin(c.Context(), strings.TrimSpace(req.User))
 	if err != nil {
 		logger.Scene("admin").Error(err, "开发登录失败")
 		return web.Text(http.StatusInternalServerError, response.MsgText(c, facing.Msg{Key: adminenums.DevLoginFailed, Fallback: "开发登录失败，详情见服务端日志"})), nil

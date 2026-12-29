@@ -20,7 +20,7 @@ import (
 
 func newAdminPageWriteEngine(t *testing.T, svcErr error) *web.Router {
 	t.Helper()
-	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil)
+	handle := newAdminFailureHandle(t, svcErr)
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(engine)

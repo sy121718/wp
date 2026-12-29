@@ -41,55 +41,7 @@ type RoleMemberReader interface {
 	ActiveAdminIDsByRoleCode(ctx context.Context, roleCode string) ([]uint64, error)
 }
 
-type AdminService interface {
-	AdminList(ctx context.Context, req *admindto.AdminListReq) (*admindto.AdminListResp, error)
-	AdminLogin(ctx context.Context, req *admindto.AdminLoginReq, clientIP string) (*admindto.AdminLoginResp, error)
-
-	DevLogin(ctx context.Context, username string) (*admindto.AdminLoginResp, error)
-	AdminLogout(ctx context.Context, userID uint64) error
-	AdminProfile(ctx context.Context, userID uint64) (*admindto.AdminProfileResp, error)
-	AdminProfileForPage(ctx context.Context, userID uint64) (*admindto.AdminProfileResp, error)
-	UpdateAdminProfile(ctx context.Context, userID uint64, req *admindto.AdminProfileUpdateReq) error
-	UpdateAdminPassword(ctx context.Context, userID uint64, req *admindto.AdminPasswordUpdateReq) error
-	AdminCreate(ctx context.Context, req *admindto.AdminCreateReq) (*admindto.AdminCreateResp, error)
-	AdminEdit(ctx context.Context, req *admindto.AdminEditReq) (*admindto.AdminEditResp, error)
-	AdminDetail(ctx context.Context, req *admindto.AdminDetailReq) (*admindto.AdminDetailResp, error)
-	AdminDelete(ctx context.Context, req *admindto.AdminDeleteReq) (*admindto.AdminDeleteResp, error)
-	AdminRoleList(ctx context.Context, req *admindto.AdminRoleListReq) (*admindto.AdminRoleListResp, error)
-	AdminRoleSave(ctx context.Context, req *admindto.AdminRoleSaveReq) (*admindto.AdminRoleSaveResp, error)
-	AdminMenuList(ctx context.Context, req *admindto.AdminMenuListReq) (*admindto.AdminMenuListResp, error)
-	AdminMenuSave(ctx context.Context, req *admindto.AdminMenuSaveReq) (*admindto.AdminMenuSaveResp, error)
-}
-
-type RoleService interface {
-	RoleChoices(ctx context.Context, bound []admindto.AdminRoleListItem) ([]admindto.AdminRoleChoice, error)
-	RoleList(ctx context.Context, req *admindto.RoleListReq) (*admindto.RoleListResp, error)
-	RoleDetail(ctx context.Context, req *admindto.RoleDetailReq) (*admindto.RoleDetailResp, error)
-	RoleCreate(ctx context.Context, req *admindto.RoleCreateReq) error
-	RoleUpdate(ctx context.Context, req *admindto.RoleUpdateReq) error
-	RoleDelete(ctx context.Context, req *admindto.RoleDeleteReq) error
-	RoleMenuList(ctx context.Context, req *admindto.RoleMenuListReq) (*admindto.RoleMenuListResp, error)
-
-	RolePermissionTree(ctx context.Context, roleID uint64) (*admindto.RolePermissionTreeResp, error)
-	RoleMenuSave(ctx context.Context, req *admindto.RoleMenuSaveReq) (*admindto.RoleMenuSaveResp, error)
-	RoleUserList(ctx context.Context, req *admindto.RoleUserListReq) (*admindto.RoleUserListResp, error)
-	RoleUserSave(ctx context.Context, req *admindto.RoleUserSaveReq) (*admindto.RoleUserSaveResp, error)
-}
-
 type ResourceRoute = admindto.ResourceRoute
-
-type MenuService interface {
-	ResourceRoutes() []admindto.ResourceRoute
-	MenuFormData(ctx context.Context, id uint64) (*admindto.MenuFormData, error)
-	MenuPage(ctx context.Context, page, limit int, keyword string) (*admindto.MenuPageResp, error)
-
-	MenuParentOptions(ctx context.Context, excludeID uint64) ([]admindto.MenuParentChoice, error)
-	MenuTree(ctx context.Context, req *admindto.MenuTreeReq) ([]admindto.MenuTreeNode, error)
-	MenuDetail(ctx context.Context, req *admindto.MenuDetailReq) (*admindto.MenuDetailResp, error)
-	MenuCreate(ctx context.Context, req *admindto.MenuCreateReq) error
-	MenuUpdate(ctx context.Context, req *admindto.MenuUpdateReq) error
-	MenuDelete(ctx context.Context, req *admindto.MenuDeleteReq) error
-}
 
 type AuthzContextService interface {
 	IsSuperAdmin(ctx context.Context, userID uint64) (bool, error)
@@ -110,16 +62,4 @@ type AuthzContextService interface {
 type NavigationService interface {
 	ResourceLabels(context.Context) (map[ResourceKey]ResourceLabel, error)
 	BuildAuthorizedTree(ctx context.Context, canAccess func(string, string) bool) ([]admindto.MenuTreeNode, error)
-}
-
-type RuleService interface {
-	RuleList(ctx context.Context, req *admindto.RuleListReq) (*admindto.RuleListResp, error)
-	RuleDetail(ctx context.Context, req *admindto.RuleDetailReq) (*admindto.RuleDetailResp, error)
-	RuleCreate(ctx context.Context, req *admindto.RuleCreateReq) error
-	RuleUpdate(ctx context.Context, req *admindto.RuleUpdateReq) error
-	RuleDelete(ctx context.Context, req *admindto.RuleDeleteReq) error
-	RuleSchemaList(ctx context.Context) ([]admindto.RuleDomainItem, error)
-	RuleSchemaDetail(ctx context.Context, req *admindto.RuleSchemaDetailReq) (*admindto.RuleDomainDetail, error)
-	RuleAssignmentList(ctx context.Context, req *admindto.RuleAssignmentListReq) (*admindto.RuleAssignmentListResp, error)
-	RuleAssignmentSave(ctx context.Context, req *admindto.RuleAssignmentSaveReq) error
 }

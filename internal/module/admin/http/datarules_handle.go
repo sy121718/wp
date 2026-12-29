@@ -18,11 +18,11 @@ func (h *Handle) RuleDetail(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.rule.RuleDetail(c.Context(), req)
+	return h.svc.RuleDetail(c.Context(), req)
 }
 
 func (h *Handle) RuleSchemaList(c *web.Ctx) (any, error) {
-	return h.rule.RuleSchemaList(c.Context())
+	return h.svc.RuleSchemaList(c.Context())
 }
 
 func (h *Handle) RuleSchemaDetail(c *web.Ctx) (any, error) {
@@ -31,7 +31,7 @@ func (h *Handle) RuleSchemaDetail(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	res, err := h.rule.RuleSchemaDetail(c.Context(), req)
+	res, err := h.svc.RuleSchemaDetail(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +49,7 @@ func (h *Handle) RuleAssignmentList(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.rule.RuleAssignmentList(c.Context(), req)
+	return h.svc.RuleAssignmentList(c.Context(), req)
 }
 
 func (h *Handle) RuleAssignmentSave(c *web.Ctx) (any, error) {
@@ -57,7 +57,7 @@ func (h *Handle) RuleAssignmentSave(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return nil, h.rule.RuleAssignmentSave(c.Context(), req)
+	return nil, h.svc.RuleAssignmentSave(c.Context(), req)
 }
 
 func (h *Handle) DatarulesPage(c *web.Ctx) (any, error) {
@@ -65,12 +65,12 @@ func (h *Handle) DatarulesPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.rule.RuleList(c.Context(), req)
+	return h.svc.RuleList(c.Context(), req)
 }
 
 // DatarulesNewDrawer 渲染数据规则新建页：只交基础字段与数据域候选。
 func (h *Handle) DatarulesNewDrawer(c *web.Ctx) (any, error) {
-	domains, err := h.rule.RuleSchemaList(c.Context())
+	domains, err := h.svc.RuleSchemaList(c.Context())
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +93,7 @@ func (h *Handle) DatarulesCreate(c *web.Ctx) error {
 	}
 
 	// 新建表单不带数据域配置：配置从空结构开始，由编辑页补齐。
-	return h.rule.RuleCreate(c.Context(), &admindto.RuleCreateReq{
+	return h.svc.RuleCreate(c.Context(), &admindto.RuleCreateReq{
 		RuleName: req.RuleName, Domain: req.Domain, Config: admindto.RuleConfigDTO{},
 		Status: req.Status, Remark: req.Remark,
 	})
@@ -109,7 +109,7 @@ func (h *Handle) DatarulesEditDrawer(c *web.Ctx) (any, error) {
 
 	// err 与「查无此行」是两件事：err 非 nil 可能是数据库/连接故障，
 	// 把它统一压成 ErrRuleNotFound 会让用户以为规则被删了，真正的原因却没有出口。
-	detail, err := h.rule.RuleDetail(ctx, req)
+	detail, err := h.svc.RuleDetail(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -120,7 +120,7 @@ func (h *Handle) DatarulesEditDrawer(c *web.Ctx) (any, error) {
 
 	// 域选项读失败同样不能假成功：页面会渲染成「没有可选数据域」的空下拉，
 	// 用户改了提交上去才发现域不存在。失败就按原 err 走统一出口。
-	domains, err := h.rule.RuleSchemaList(ctx)
+	domains, err := h.svc.RuleSchemaList(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +129,7 @@ func (h *Handle) DatarulesEditDrawer(c *web.Ctx) (any, error) {
 		domains = []admindto.RuleDomainItem{}
 	}
 
-	schema, err := h.rule.RuleSchemaDetail(ctx, &admindto.RuleSchemaDetailReq{Domain: detail.Domain})
+	schema, err := h.svc.RuleSchemaDetail(ctx, &admindto.RuleSchemaDetailReq{Domain: detail.Domain})
 	if err != nil {
 		return nil, err
 	}
@@ -165,7 +165,7 @@ func (h *Handle) DatarulesUpdate(c *web.Ctx) error {
 	}
 
 	req.Config = config
-	return h.rule.RuleUpdate(c.Context(), req)
+	return h.svc.RuleUpdate(c.Context(), req)
 }
 
 // dataruleConfigFor 决定本次提交用哪份配置：
@@ -178,7 +178,7 @@ func (h *Handle) dataruleConfigFor(c *web.Ctx, req *admindto.RuleUpdateReq) (adm
 		}
 		return dataruleDropEmptyGroups(cfg), nil
 	}
-	detail, err := h.rule.RuleDetail(c.Context(), &admindto.RuleDetailReq{ID: req.ID})
+	detail, err := h.svc.RuleDetail(c.Context(), &admindto.RuleDetailReq{ID: req.ID})
 	if err != nil {
 		return admindto.RuleConfigDTO{}, err
 	}
@@ -194,7 +194,7 @@ func (h *Handle) DatarulesDelete(c *web.Ctx) error {
 		return err
 	}
 
-	return h.rule.RuleDelete(c.Context(), req)
+	return h.svc.RuleDelete(c.Context(), req)
 }
 
 // dataruleConfigFromFields 把条件编辑器的**静态平行数组**还原成条件组。

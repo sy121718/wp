@@ -12,7 +12,6 @@ import (
 	json "go_wp/pkg/jsonx"
 	"time"
 
-	"github.com/google/uuid"
 	admindto "go_wp/internal/module/admin/dto"
 	adminhttp "go_wp/internal/module/admin/http"
 	aicontract "go_wp/internal/module/ai/contract"
@@ -29,6 +28,8 @@ import (
 	"go_wp/public/test/support"
 	"strings"
 	"testing"
+
+	"github.com/google/uuid"
 )
 
 type businessAudit struct{ records []admindto.AuditLogRecord }
@@ -98,7 +99,7 @@ func TestWorkbenchBusinessConfirmation(t *testing.T) {
 	}})
 	m.Setup()
 	audit := new(businessAudit)
-	p.OpenAPI = r.Group("/api/v1", mw.OpenAPIAuthMiddleware(aihttp.NewOpenAPITokenVerifier(m.Tokens)), mw.CasbinMiddleware(), adminhttp.AuditMiddleware(audit), mw.HTTPIdempotencyMiddleware(m.OpenAPIIdem, false)).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}).JSON()
+	p.OpenAPI = r.Group("/api/v1", mw.OpenAPIAuthMiddleware(aihttp.NewOpenAPITokenVerifier(m.Tokens)), mw.CasbinMiddleware(), adminhttp.AuditMiddleware(audit.RecordAudit), mw.HTTPIdempotencyMiddleware(m.OpenAPIIdem, false)).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}).JSON()
 	svc := orderservice.NewService(orderservice.ServiceDeps{DB: db})
 	(&orderhttp.OrderModule{Service: svc, Deps: orderhttp.OrderDeps{Platform: p}}).Setup()
 	inv := inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: p, Projects: businessProjects{}})

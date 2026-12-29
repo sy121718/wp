@@ -15,7 +15,7 @@ func (h *Handle) MyProfilePage(c *web.Ctx) (any, error) {
 		return nil, adminenums.Err(adminenums.MsgUnauthorized)
 	}
 
-	profile, err := h.admin.AdminProfileForPage(c.Context(), uid)
+	profile, err := h.svc.AdminProfileForPage(c.Context(), uid)
 	if err != nil {
 		return nil, err
 	}
@@ -35,7 +35,7 @@ func (h *Handle) MyProfileUpdate(c *web.Ctx) error {
 		return err
 	}
 
-	return h.admin.UpdateAdminProfile(c.Context(), uid, req)
+	return h.svc.UpdateAdminProfile(c.Context(), uid, req)
 }
 
 // MyHomePrefUpdate 更新当前登录人的首页双标签偏好及按 (project,site) 隔离的上次标签。
@@ -48,8 +48,8 @@ func (h *Handle) MyHomePrefUpdate(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if h.homePrefs == nil {
+	if h.svc == nil {
 		return nil
 	}
-	return h.homePrefs.SaveHomeTabPref(c.Context(), uid, req.Pref, req.ProjectID, req.SiteID, req.LastTab)
+	return h.svc.SaveHomeTabPref(c.Context(), uid, req.Pref, req.ProjectID, req.SiteID, req.LastTab)
 }

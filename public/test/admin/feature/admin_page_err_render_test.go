@@ -2,7 +2,6 @@ package feature
 
 import (
 	"errors"
-	adminhttp "go_wp/internal/module/admin/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
@@ -20,12 +19,12 @@ import (
 
 func newAdminRolesPageEngine(t *testing.T) *web.Router {
 	t.Helper()
-	return newAdminRolesPageEngineWith(t, &fakeRoleService{})
+	return newAdminRolesPageEngineWith(t, nil)
 }
 
-func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *web.Router {
+func newAdminRolesPageEngineWith(t *testing.T, svcErr error) *web.Router {
 	t.Helper()
-	handle := adminhttp.NewHandleWithDeps(nil, svc, nil, nil)
+	handle := newAdminFailureHandle(t, svcErr)
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
 		InitComponents: true,
@@ -124,7 +123,7 @@ func TestAdminRolesPageFormActionsStayStatic(t *testing.T) {
 // 生产 /admin/roles 挂在 .Page() 协议组上：装载失败按统一出口返回 500 HTML 错误页，
 // 不渲染半截业务表单（如 name="keyword"），不回退 JSON 信封，也不泄漏内部错误。
 func TestAdminRolesPageListLoadFailureIsHTML(t *testing.T) {
-	engine := newAdminRolesPageEngineWith(t, &fakeRoleService{err: errors.New(dbErrText)})
+	engine := newAdminRolesPageEngineWith(t, errors.New(dbErrText))
 	recorder := httptest.NewRecorder()
 	engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin/roles", nil))
 
@@ -147,7 +146,7 @@ func TestAdminRolesPageListLoadFailureIsHTML(t *testing.T) {
 // TestAdminRolesPageLoadFailureIgnoresLegacyErrQuery 守两件事：
 // 装载失败时渲染受控 HTML 错误页（不渲染业务表单），且旧的 ?err= 回显通道依然关着。
 func TestAdminRolesPageLoadFailureIgnoresLegacyErrQuery(t *testing.T) {
-	engine := newAdminRolesPageEngineWith(t, &fakeRoleService{err: errors.New(dbErrText)})
+	engine := newAdminRolesPageEngineWith(t, errors.New(dbErrText))
 
 	stale := "已删除 3 个角色，2 个未能删除（受保护或被引用）"
 	recorder := httptest.NewRecorder()

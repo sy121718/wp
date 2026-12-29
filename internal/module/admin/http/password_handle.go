@@ -36,5 +36,5 @@ func (h *Handle) MyPasswordUpdate(c *web.Ctx) error {
 		return err
 	}
 
-	return h.admin.UpdateAdminPassword(c.Context(), uid, req)
+	return h.svc.UpdateAdminPassword(c.Context(), uid, req)
 }

@@ -1,7 +1,6 @@
 package feature
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"os"
@@ -9,9 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
-	adminhttp "go_wp/internal/module/admin/http"
 	"go_wp/internal/templates"
 	pkgvalidate "go_wp/pkg/validate"
 	"go_wp/pkg/view"
@@ -32,55 +29,6 @@ var adminBusinessCopyForms = map[string]bool{
 	"User not found":             true,
 }
 
-type fakeAdminService struct{ err error }
-
-func (f *fakeAdminService) AdminList(context.Context, *admindto.AdminListReq) (*admindto.AdminListResp, error) {
-	return nil, f.err
-}
-func (f *fakeAdminService) AdminLogin(context.Context, *admindto.AdminLoginReq, string) (*admindto.AdminLoginResp, error) {
-	return nil, f.err
-}
-func (f *fakeAdminService) DevLogin(context.Context, string) (*admindto.AdminLoginResp, error) {
-	return nil, f.err
-}
-func (f *fakeAdminService) AdminLogout(context.Context, uint64) error { return f.err }
-func (f *fakeAdminService) AdminProfile(context.Context, uint64) (*admindto.AdminProfileResp, error) {
-	return nil, f.err
-}
-func (f *fakeAdminService) AdminProfileForPage(context.Context, uint64) (*admindto.AdminProfileResp, error) {
-	return nil, f.err
-}
-func (f *fakeAdminService) UpdateAdminProfile(context.Context, uint64, *admindto.AdminProfileUpdateReq) error {
-	return f.err
-}
-func (f *fakeAdminService) UpdateAdminPassword(context.Context, uint64, *admindto.AdminPasswordUpdateReq) error {
-	return f.err
-}
-func (f *fakeAdminService) AdminCreate(context.Context, *admindto.AdminCreateReq) (*admindto.AdminCreateResp, error) {
-	return nil, f.err
-}
-func (f *fakeAdminService) AdminEdit(context.Context, *admindto.AdminEditReq) (*admindto.AdminEditResp, error) {
-	return nil, f.err
-}
-func (f *fakeAdminService) AdminDetail(context.Context, *admindto.AdminDetailReq) (*admindto.AdminDetailResp, error) {
-	return nil, f.err
-}
-func (f *fakeAdminService) AdminDelete(context.Context, *admindto.AdminDeleteReq) (*admindto.AdminDeleteResp, error) {
-	return nil, f.err
-}
-func (f *fakeAdminService) AdminRoleList(context.Context, *admindto.AdminRoleListReq) (*admindto.AdminRoleListResp, error) {
-	return nil, f.err
-}
-func (f *fakeAdminService) AdminRoleSave(context.Context, *admindto.AdminRoleSaveReq) (*admindto.AdminRoleSaveResp, error) {
-	return nil, f.err
-}
-func (f *fakeAdminService) AdminMenuList(context.Context, *admindto.AdminMenuListReq) (*admindto.AdminMenuListResp, error) {
-	return nil, f.err
-}
-func (f *fakeAdminService) AdminMenuSave(context.Context, *admindto.AdminMenuSaveReq) (*admindto.AdminMenuSaveResp, error) {
-	return nil, f.err
-}
-
 func withStubSession() web.Middleware {
 	return func(c *web.Ctx) {
 		c.Set("user_id", int64(1))
@@ -95,7 +43,7 @@ func newAdminErrEngine(t *testing.T, svcErr error) *web.Router {
 	if err := pkgvalidate.RegisterCustomRules(); err != nil {
 		t.Fatalf("注册自定义校验规则失败: %v", err)
 	}
-	handle := adminhttp.NewHandleWithDeps(&fakeAdminService{err: svcErr}, nil, nil, nil)
+	handle := newAdminFailureHandle(t, svcErr)
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	view.InstallOnRouter(engine)

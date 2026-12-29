@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"go_wp/internal/middleware/builtin"
-	admincontract "go_wp/internal/module/admin/contract"
 	adminservice "go_wp/internal/module/admin/service"
 	admintasks "go_wp/internal/module/admin/tasks"
 	"go_wp/pkg/lifecycle"
@@ -24,17 +23,12 @@ const (
 	// 系统实体表单共用一份成功结论；Next 决定回哪个列表。
 )
 
-// Handle 是 admin 各业务域的控制器集合：页面与写端点共享同一批服务契约。
+// Handle 是 admin 各业务域的控制器集合：页面与写端点复用同一个后台服务。
 type Handle struct {
 	turnstileKey      string
 	turnstileAdaptive bool
 	otpRequired       bool
-	admin             admincontract.AdminService
-	role              admincontract.RoleService
-	menu              admincontract.MenuService
-	rule              admincontract.RuleService
-	audit             auditReader
-	homePrefs         admincontract.HomePrefPort
+	svc               *adminservice.Service
 }
 
 func NewHandle(svc *adminservice.Service) *Handle {
@@ -43,22 +37,8 @@ func NewHandle(svc *adminservice.Service) *Handle {
 		turnstileKey:      key,
 		turnstileAdaptive: adaptive,
 		otpRequired:       otp,
-		admin:             svc,
-		role:              svc,
-		menu:              svc,
-		rule:              svc,
-		audit:             svc,
-		homePrefs:         svc,
+		svc:               svc,
 	}
-}
-
-func NewHandleWithDeps(
-	admin admincontract.AdminService,
-	role admincontract.RoleService,
-	menu admincontract.MenuService,
-	rule admincontract.RuleService,
-) *Handle {
-	return &Handle{admin: admin, role: role, menu: menu, rule: rule}
 }
 
 // SetupRoutes 是 admin 模块唯一的装配入口：API、后台页面、登录页与调试入口都从这里挂。
@@ -71,7 +51,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 	admin := p.BaseAPI.Group("/admin").JSON().Scene(adminErrScene)
 
 	admin.POST("/login",
-		AuditMiddleware(svc),
+		AuditMiddleware(svc.RecordAudit),
 		mw.RequestRateLimitMiddleware(loginRateLimit, loginRateWindow),
 		h.AdminLogin).OnSuccess(adminenums.MsgSuccess)
 
@@ -80,7 +60,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		builtin.DataRuleContextMiddleware(),
-		AuditMiddleware(svc),
+		AuditMiddleware(svc.RecordAudit),
 	)
 	{
 		auth.POST("/logout", h.AdminLogout).OnSuccess(adminenums.MsgLogoutSuccess)
@@ -93,7 +73,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		builtin.CSRFMiddleware(),
 		mw.CasbinMiddleware(),
 		builtin.DataRuleContextMiddleware(),
-		AuditMiddleware(svc),
+		AuditMiddleware(svc.RecordAudit),
 	)
 	{
 		authorized.GET("/detail", h.AdminDetail)
@@ -105,7 +85,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		mw.CasbinMiddleware(),
-		AuditMiddleware(svc),
+		AuditMiddleware(svc.RecordAudit),
 	).JSON().Scene(adminErrScene).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 
 	role := protected.Group("/role")

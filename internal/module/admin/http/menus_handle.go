@@ -12,7 +12,7 @@ func (h *Handle) MenuTree(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.menu.MenuTree(c.Context(), req)
+	return h.svc.MenuTree(c.Context(), req)
 }
 
 func (h *Handle) MenuDetail(c *web.Ctx) (any, error) {
@@ -21,7 +21,7 @@ func (h *Handle) MenuDetail(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.menu.MenuDetail(c.Context(), req)
+	return h.svc.MenuDetail(c.Context(), req)
 }
 
 func (h *Handle) MenusPage(c *web.Ctx) (any, error) {
@@ -31,12 +31,12 @@ func (h *Handle) MenusPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.menu.MenuPage(c.Context(), req.Page, req.Limit, req.Keyword)
+	return h.svc.MenuPage(c.Context(), req.Page, req.Limit, req.Keyword)
 }
 
 func (h *Handle) MenusNewDrawer(c *web.Ctx) (any, error) {
 
-	return h.menu.MenuFormData(c.Context(), 0)
+	return h.svc.MenuFormData(c.Context(), 0)
 }
 
 func (h *Handle) MenusEditDrawer(c *web.Ctx) (any, error) {
@@ -46,7 +46,7 @@ func (h *Handle) MenusEditDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.menu.MenuFormData(c.Context(), req.ID)
+	return h.svc.MenuFormData(c.Context(), req.ID)
 }
 
 func (h *Handle) MenusCreate(c *web.Ctx) error {
@@ -55,7 +55,7 @@ func (h *Handle) MenusCreate(c *web.Ctx) error {
 		return err
 	}
 
-	return h.menu.MenuCreate(c.Context(), req)
+	return h.svc.MenuCreate(c.Context(), req)
 }
 
 func (h *Handle) MenusUpdate(c *web.Ctx) error {
@@ -64,7 +64,7 @@ func (h *Handle) MenusUpdate(c *web.Ctx) error {
 		return err
 	}
 
-	return h.menu.MenuUpdate(c.Context(), req)
+	return h.svc.MenuUpdate(c.Context(), req)
 }
 
 func (h *Handle) MenusDelete(c *web.Ctx) error {
@@ -73,5 +73,5 @@ func (h *Handle) MenusDelete(c *web.Ctx) error {
 		return err
 	}
 
-	return h.menu.MenuDelete(c.Context(), req)
+	return h.svc.MenuDelete(c.Context(), req)
 }

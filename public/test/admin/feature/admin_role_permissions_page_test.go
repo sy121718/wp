@@ -2,12 +2,8 @@ package feature
 
 import (
 	"errors"
-	admindto "go_wp/internal/module/admin/dto"
-	adminhttp "go_wp/internal/module/admin/http"
 	adminmodel "go_wp/internal/module/admin/model"
-	"go_wp/internal/templates"
-	"go_wp/pkg/view"
-	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/casbin"
 	"go_wp/public/test/support"
 	"net/http"
 	"net/http/httptest"
@@ -24,61 +20,57 @@ var (
 	errFakeRoleSave     = errors.New("role menu save: duplicate key value violates unique constraint")
 )
 
-func newAdminRolePermissionsEngine(t *testing.T, svc *fakeRoleService) *web.Router {
+func newAdminRolePermissionsEngine(t *testing.T, userID uint64, failure error) *web.Router {
 	t.Helper()
-	return newAdminRolePermissionsEngineWithUser(t, svc, 123)
-}
-
-func newAdminRolePermissionsEngineWithUser(t *testing.T, svc *fakeRoleService, userID uint64) *web.Router {
-	t.Helper()
-	handle := adminhttp.NewHandleWithDeps(nil, svc, nil, nil)
-	api := adminhttp.NewHandleWithDeps(nil, svc, nil, nil)
-	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
-		ConfigPath:     support.NewComponentTestConfig(t),
-		InitComponents: true,
-		RouteRegistrar: func(e *web.Router) {
-			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-			view.InstallOnRouter(e)
-			e.Use(view.FailureMiddleware(view.RenderFailure))
-			e.Use(view.UseSuccess(view.NewSuccessWriter()))
-			e.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
-			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-			e.Group("").Fragment().Scene("admin.rolePermissions").GET("/admin/roles/permissions/drawer", web.NoStore, handle.RolePermissionsDrawer)
-			if err := e.Group("/admin/roles/permissions/drawer").BindViews(); err != nil {
-				t.Fatal(err)
-			}
-			e.Group("").SuccessFragment().Scene("admin.write").POST("/api/role/menu/save", func(c *web.Ctx) {
-				c.Set("user_id", int64(userID))
-				c.Next()
-			}, api.RoleMenuSave)
-		},
-	})
-	if err != nil {
-		t.Fatalf("隔离依赖已就绪，组件初始化失败: %v", err)
+	db := support.NewMigratedPGTestDB(t)
+	if err := db.Where("id > 0").Delete(&adminmodel.MenuEntity{}).Error; err != nil {
+		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = cleanup() })
-	return engine
+	if err := db.Where("id = ?", 7).Delete(&adminmodel.RoleEntity{}).Error; err != nil {
+		t.Fatal(err)
+	}
+	role := adminmodel.RoleEntity{ID: 7, RoleCode: "drawer_editor", RoleName: "编辑"}
+	if err := db.Create(&role).Error; err != nil {
+		t.Fatal(err)
+	}
+	menus := []adminmodel.MenuEntity{
+		{ID: 1, Title: "内容", Type: adminmodel.MenuTypeDirectory, Status: 1, Module: "admin"},
+		drawerResource("文章", "drawer.read", "/admin/articles"),
+		drawerResource("删除文章", "drawer.delete", "/api/articles/delete"),
+		drawerResource("分类", "drawer.category", "/admin/categories"),
+	}
+	for i := 1; i < len(menus); i++ {
+		menus[i].ID = uint64(i + 1)
+		menus[i].ParentID = 1
+	}
+	menus[2].ParentID = 2
+	menus[2].Method, menus[2].APIMethod = "POST", "POST"
+	for _, m := range menus {
+		if err := db.Create(&m).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, m := range menus[1:3] {
+		if err := db.Create(&casbin.CasbinRule{Ptype: "p", V0: role.RoleCode, V1: m.APIPath, V2: m.APIMethod, V3: *m.PermissionCode}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	return newDrawerEngineWithUser(t, db, userID, failure)
 }
 
-func permTreeFixture() *admindto.RolePermissionTreeResp {
-	return &admindto.RolePermissionTreeResp{
-		RoleID: 7, RoleCode: "editor", RoleName: "编辑",
-		MenuIDs: []uint64{2, 3},
-		Tree: []admindto.MenuTreeNode{
-			{
-				ID: 1, Title: "内容", Type: adminmodel.MenuTypeDirectory, Status: 1,
-				Children: []admindto.MenuTreeNode{
-					{
-						ID: 2, ParentID: 1, Title: "文章", Type: adminmodel.MenuTypeMenu,
-						Path: "/admin/articles", Method: "GET", Grantable: true, Status: 1,
-						Children: []admindto.MenuTreeNode{
-							{ID: 3, ParentID: 2, Title: "删除文章", Type: adminmodel.MenuTypeMenu, Path: "/api/articles/delete", Method: "POST", Grantable: true, Status: 1},
-						},
-					},
-					{ID: 4, ParentID: 1, Title: "分类", Type: adminmodel.MenuTypeMenu, Path: "/admin/categories", Method: "GET", Grantable: true, Status: 1},
-				},
-			},
-		},
+func assertRolePermissionsSaved(t *testing.T, want ...string) {
+	t.Helper()
+	permissions, err := casbin.GetRolePermissions("drawer_editor")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, p := range permissions {
+		got = append(got, p[2])
+	}
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Fatalf("实际角色权限 %v，期望 %v", got, want)
 	}
 }
 
@@ -103,7 +95,7 @@ func postRolePermissions(t *testing.T, engine *web.Router, form url.Values, hx b
 }
 
 func TestAdminRolePermissionsDrawerRendersCheckedNodes(t *testing.T) {
-	engine := newAdminRolePermissionsEngine(t, &fakeRoleService{permTree: permTreeFixture()})
+	engine := newAdminRolePermissionsEngine(t, 123, nil)
 	code, body := fetchRolePermissionsDrawer(t, engine, "/admin/roles/permissions/drawer?role_id=7")
 	if code != http.StatusOK || !strings.Contains(body, `data-drawer-fragment`) || strings.Count(body, `data-perm-node`) != 3 || strings.Contains(body, `name="menu_ids" value="1"`) {
 		t.Fatalf("Jet 权限树错误: status=%d body=%s", code, body)
@@ -122,7 +114,7 @@ func TestAdminRolePermissionsDrawerRendersCheckedNodes(t *testing.T) {
 }
 
 func TestAdminRolePermissionsDrawerNoStore(t *testing.T) {
-	engine := newAdminRolePermissionsEngine(t, &fakeRoleService{permTree: permTreeFixture()})
+	engine := newAdminRolePermissionsEngine(t, 123, nil)
 	req := httptest.NewRequest(http.MethodGet, "/admin/roles/permissions/drawer?role_id=7", nil)
 	recorder := httptest.NewRecorder()
 	engine.ServeHTTP(recorder, req)
@@ -132,7 +124,7 @@ func TestAdminRolePermissionsDrawerNoStore(t *testing.T) {
 }
 
 func TestAdminRolePermissionsDrawerRejectsMissingRoleID(t *testing.T) {
-	engine := newAdminRolePermissionsEngine(t, &fakeRoleService{permTree: permTreeFixture()})
+	engine := newAdminRolePermissionsEngine(t, 123, nil)
 	code, body := fetchRolePermissionsDrawer(t, engine, "/admin/roles/permissions/drawer")
 	if code != http.StatusBadRequest || !strings.Contains(body, "data-ui-error") || strings.Contains(body, "<form") {
 		t.Fatalf("参数错误须返回 400 Jet 错误片段: %d %s", code, body)
@@ -140,7 +132,7 @@ func TestAdminRolePermissionsDrawerRejectsMissingRoleID(t *testing.T) {
 }
 
 func TestAdminRolePermissionsDrawerInfrastructureFailure(t *testing.T) {
-	engine := newAdminRolePermissionsEngine(t, &fakeRoleService{err: errFakeRoleNotFound})
+	engine := newAdminRolePermissionsEngine(t, 123, errFakeRoleNotFound)
 	code, body := fetchRolePermissionsDrawer(t, engine, "/admin/roles/permissions/drawer?role_id=7")
 	if code != http.StatusInternalServerError || !strings.Contains(body, "data-ui-error") || strings.Contains(body, errFakeRoleNotFound.Error()) {
 		t.Fatalf("基础设施错误须脱敏且返回 HTML 500: %d %s", code, body)
@@ -172,25 +164,24 @@ func assertRolePermissionsHTML(t *testing.T, rec *httptest.ResponseRecorder, sta
 }
 
 func TestAdminRolePermissionsSaveParsesMenuIDs(t *testing.T) {
-	svc := &fakeRoleService{}
-	engine := newAdminRolePermissionsEngine(t, svc)
-	rec := postRolePermissions(t, engine, url.Values{"role_id": {"7"}, "menu_ids": {"3", "3", "12"}, "operator_id": {"999"}, "OperatorID": {"999"}}, false)
+	engine := newAdminRolePermissionsEngine(t, 123, nil)
+	rec := postRolePermissions(t, engine, url.Values{"role_id": {"7"}, "menu_ids": {"3", "3", "4"}, "operator_id": {"999"}, "OperatorID": {"999"}}, false)
 	assertRolePermissionsHTML(t, rec, http.StatusOK)
-	if svc.lastMenuSave == nil || svc.lastMenuSave.RoleID != 7 || !slices.Equal(svc.lastMenuSave.MenuIDs, []uint64{3, 3, 12}) {
-		t.Fatalf("输入未原样交服务: %+v", svc.lastMenuSave)
-	}
-	if svc.lastMenuSave.OperatorID != 123 {
-		t.Fatalf("操作者必须来自会话: %+v", svc.lastMenuSave)
-	}
+	assertRolePermissionsSaved(t, "drawer.category", "drawer.delete")
+}
+
+func TestAdminRolePermissionsSaveUsesSessionOperator(t *testing.T) {
+	// 全选意味着授予所有权限，只有会话里的超管能通过服务的写入校验。
+	engine := newAdminRolePermissionsEngine(t, 1, nil)
+	form := url.Values{"role_id": {"7"}, "menu_ids": {"2", "3", "4"}, "operator_id": {"999"}, "OperatorID": {"999"}}
+	assertRolePermissionsHTML(t, postRolePermissions(t, engine, form, false), http.StatusOK)
+	assertRolePermissionsSaved(t, "drawer.category", "drawer.delete", "drawer.read")
 }
 
 func TestAdminRolePermissionsSaveEmptySelectionIsSubmitted(t *testing.T) {
-	svc := &fakeRoleService{}
-	engine := newAdminRolePermissionsEngine(t, svc)
+	engine := newAdminRolePermissionsEngine(t, 123, nil)
 	assertRolePermissionsHTML(t, postRolePermissions(t, engine, url.Values{"role_id": {"7"}}, false), http.StatusOK)
-	if svc.lastMenuSave == nil || len(svc.lastMenuSave.MenuIDs) != 0 {
-		t.Fatalf("空勾选必须交服务清空: %+v", svc.lastMenuSave)
-	}
+	assertRolePermissionsSaved(t)
 }
 
 func TestAdminRolePermissionsSaveRejectsInvalidInput(t *testing.T) {
@@ -202,31 +193,24 @@ func TestAdminRolePermissionsSaveRejectsInvalidInput(t *testing.T) {
 		{"非数字菜单", url.Values{"role_id": {"7"}, "menu_ids": {"abc"}}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			svc := &fakeRoleService{}
-			engine := newAdminRolePermissionsEngine(t, svc)
+			engine := newAdminRolePermissionsEngine(t, 123, nil)
 			for _, hx := range []bool{false, true} {
 				assertRolePermissionsHTML(t, postRolePermissions(t, engine, tt.form, hx), http.StatusBadRequest)
 			}
-			if svc.lastMenuSave != nil {
-				t.Fatal("非法输入不得调用服务")
-			}
+			assertRolePermissionsSaved(t, "drawer.delete", "drawer.read")
 		})
 	}
 }
 
 func TestAdminRolePermissionsSaveFailureIsHTML(t *testing.T) {
-	svc := &fakeRoleService{err: errFakeRoleSave}
-	engine := newAdminRolePermissionsEngine(t, svc)
+	engine := newAdminRolePermissionsEngine(t, 123, errFakeRoleSave)
 	form := url.Values{"role_id": {"7"}, "menu_ids": {"1", "2", "3", "4"}}
 	assertRolePermissionsHTML(t, postRolePermissions(t, engine, form, true), http.StatusInternalServerError)
-	if svc.lastMenuSave == nil || !slices.Equal(svc.lastMenuSave.MenuIDs, []uint64{1, 2, 3, 4}) {
-		t.Fatalf("失败请求仍须交完整勾选: %+v", svc.lastMenuSave)
-	}
+	assertRolePermissionsSaved(t, "drawer.delete", "drawer.read")
 }
 
 func TestAdminRolePermissionsSaveRejectsJSONAndQueryFallback(t *testing.T) {
-	svc := &fakeRoleService{}
-	engine := newAdminRolePermissionsEngine(t, svc)
+	engine := newAdminRolePermissionsEngine(t, 123, nil)
 	for _, input := range []struct{ contentType, body string }{
 		{"application/json", `{"role_id":7,"menu_ids":[1,2,3],"operator_id":999}`},
 		{"application/x-www-form-urlencoded", "menu_ids=3&OperatorID=999"},
@@ -237,16 +221,11 @@ func TestAdminRolePermissionsSaveRejectsJSONAndQueryFallback(t *testing.T) {
 		engine.ServeHTTP(rec, req)
 		assertRolePermissionsHTML(t, rec, http.StatusBadRequest)
 	}
-	if svc.lastMenuSave != nil {
-		t.Fatal("不能从 JSON 或 query 补全表单参数")
-	}
+	assertRolePermissionsSaved(t, "drawer.delete", "drawer.read")
 }
 
 func TestAdminRolePermissionsSaveRequiresSessionIdentity(t *testing.T) {
-	svc := &fakeRoleService{}
-	engine := newAdminRolePermissionsEngineWithUser(t, svc, 0)
+	engine := newAdminRolePermissionsEngine(t, 0, nil)
 	assertRolePermissionsHTML(t, postRolePermissions(t, engine, url.Values{"role_id": {"7"}, "operator_id": {"999"}, "OperatorID": {"999"}}, false), http.StatusUnauthorized)
-	if svc.lastMenuSave != nil {
-		t.Fatal("未登录不得调用服务")
-	}
+	assertRolePermissionsSaved(t, "drawer.delete", "drawer.read")
 }

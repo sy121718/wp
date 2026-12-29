@@ -21,12 +21,18 @@ import (
 	"go_wp/public/test/support"
 
 	"go_wp/pkg/web"
+
 	"golang.org/x/net/html"
 	"gorm.io/gorm"
 )
 
 // newDrawerEngine 装配真实 Service、Jet 与请求级失败出口，覆盖授权抽屉的读取和保存。
 func newDrawerEngine(t *testing.T, db *gorm.DB) *web.Router {
+	t.Helper()
+	return newDrawerEngineWithUser(t, db, 123, nil)
+}
+
+func newDrawerEngineWithUser(t *testing.T, db *gorm.DB, userID uint64, failure error) *web.Router {
 	t.Helper()
 	initAdminPolicyTest(t, db)
 	view.SetAdminPort(view.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
@@ -46,13 +52,17 @@ func newDrawerEngine(t *testing.T, db *gorm.DB) *web.Router {
 	}
 	i18n.InjectForTest(lexicon, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
+	if failure != nil {
+		db = db.WithContext(t.Context())
+		db.AddError(failure)
+	}
 	svc := adminservice.NewService(db)
 	var routes []admindto.ResourceRoute
 	for _, path := range []string{"/dr/lang", "/drawer/save", "/drawer/other", "/drawer/account/menu"} {
 		routes = append(routes, admindto.ResourceRoute{Path: path, Method: "GET", APIPath: path, APIMethod: "GET", Navigable: true})
 	}
 	svc.SetResourceRoutes(routes)
-	h := adminhttp.NewHandleWithDeps(svc, svc, svc, nil)
+	h := adminhttp.NewHandle(svc)
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	view.InstallOnRouter(engine)
@@ -71,11 +81,11 @@ func newDrawerEngine(t *testing.T, db *gorm.DB) *web.Router {
 	if err := admin.BindViews(); err != nil {
 		t.Fatal(err)
 	}
-	api := adminhttp.NewHandle(svc)
-	setUser := func(c *web.Ctx) { c.Set("user_id", int64(123)); c.Next() }
-	engine.Group("").SuccessFragment().POST("/api/role/menu/save", setUser, api.RoleMenuSave)
-	engine.Group("").SuccessFragment().POST("/api/admin/role/save", setUser, api.AdminRoleSave)
-	engine.Group("").SuccessFragment().POST("/api/admin/menu/save", setUser, api.AdminMenuSave)
+
+	setUser := func(c *web.Ctx) { c.Set("user_id", int64(userID)); c.Next() }
+	engine.Group("").SuccessFragment().POST("/api/role/menu/save", setUser, h.RoleMenuSave)
+	engine.Group("").SuccessFragment().POST("/api/admin/role/save", setUser, h.AdminRoleSave)
+	engine.Group("").SuccessFragment().POST("/api/admin/menu/save", setUser, h.AdminMenuSave)
 	return engine
 }
 

@@ -16,12 +16,6 @@ import (
 var _ datarule.RuleProvider = (*Service)(nil)
 
 var (
-	_ admincontract.AdminService = (*Service)(nil)
-	_ admincontract.RoleService  = (*Service)(nil)
-
-	_ admincontract.MenuService = (*Service)(nil)
-	_ admincontract.RuleService = (*Service)(nil)
-
 	_ admincontract.NavigationService   = (*Service)(nil)
 	_ admincontract.AuthzContextService = (*Service)(nil)
 )

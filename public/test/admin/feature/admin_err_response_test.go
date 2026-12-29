@@ -1,15 +1,14 @@
 package feature
 
 import (
-	"context"
 	"errors"
+	adminservice "go_wp/internal/module/admin/service"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	adminhttp "go_wp/internal/module/admin/http"
 	"go_wp/pkg/i18n"
@@ -59,63 +58,20 @@ func withTempLogDir(t *testing.T) func() string {
 	}
 }
 
-type fakeRoleService struct {
-	err error
-
-	permTree *admindto.RolePermissionTreeResp
-
-	lastMenuSave *admindto.RoleMenuSaveReq
-
-	menuSaveErr error
-}
-
-func (f *fakeRoleService) RoleChoices(context.Context, []admindto.AdminRoleListItem) ([]admindto.AdminRoleChoice, error) {
-	return nil, f.err
-}
-func (f *fakeRoleService) RoleList(context.Context, *admindto.RoleListReq) (*admindto.RoleListResp, error) {
-	if f.err != nil {
-		return nil, f.err
+// 让真实服务接收测试库的错误，覆盖服务与 HTTP 之间的错误传递。
+func newAdminFailureHandle(t *testing.T, svcErr error) *adminhttp.Handle {
+	t.Helper()
+	db := support.NewMigratedPGTestDB(t)
+	if svcErr != nil {
+		db.AddError(svcErr)
 	}
-	return &admindto.RoleListResp{}, nil
-}
-func (f *fakeRoleService) RoleDetail(context.Context, *admindto.RoleDetailReq) (*admindto.RoleDetailResp, error) {
-	return nil, f.err
-}
-func (f *fakeRoleService) RoleCreate(context.Context, *admindto.RoleCreateReq) error { return f.err }
-func (f *fakeRoleService) RoleUpdate(context.Context, *admindto.RoleUpdateReq) error { return f.err }
-func (f *fakeRoleService) RoleDelete(context.Context, *admindto.RoleDeleteReq) error { return f.err }
-func (f *fakeRoleService) RoleMenuList(context.Context, *admindto.RoleMenuListReq) (*admindto.RoleMenuListResp, error) {
-	return nil, f.err
-}
-
-func (f *fakeRoleService) RolePermissionTree(context.Context, uint64) (*admindto.RolePermissionTreeResp, error) {
-	if f.err != nil {
-		return nil, f.err
-	}
-	if f.permTree == nil {
-		return &admindto.RolePermissionTreeResp{}, nil
-	}
-	return f.permTree, nil
-}
-
-func (f *fakeRoleService) RoleMenuSave(_ context.Context, req *admindto.RoleMenuSaveReq) (*admindto.RoleMenuSaveResp, error) {
-	f.lastMenuSave = req
-	if f.menuSaveErr != nil {
-		return nil, f.menuSaveErr
-	}
-	return nil, f.err
-}
-func (f *fakeRoleService) RoleUserList(context.Context, *admindto.RoleUserListReq) (*admindto.RoleUserListResp, error) {
-	return nil, f.err
-}
-func (f *fakeRoleService) RoleUserSave(context.Context, *admindto.RoleUserSaveReq) (*admindto.RoleUserSaveResp, error) {
-	return nil, f.err
+	return adminhttp.NewHandle(adminservice.NewService(db))
 }
 
 func newRoleErrEngine(t *testing.T, svcErr error) *web.Router {
 	injectAdminErrorLexicon(t)
 	t.Helper()
-	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil)
+	handle := newAdminFailureHandle(t, svcErr)
 	engine := web.New(nil)
 	view.InstallOnRouter(engine)
 	engine.Scene("admin").POST("/admin/roles/create", handle.RolesCreate)

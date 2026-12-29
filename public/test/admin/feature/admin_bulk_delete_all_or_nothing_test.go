@@ -219,7 +219,7 @@ func TestAdminBulkDeleteAllOrNothingAcrossEntities(t *testing.T) {
 func TestAdminBulkDeleteIllegalIDsRejectedWholeBatch(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	svc := adminservice.NewService(db)
-	h := adminhttp.NewHandleWithDeps(nil, svc, nil, nil)
+	h := adminhttp.NewHandle(svc)
 
 	engine := web.New(nil)
 	engine.POST("/admin/roles/bulk-delete", h.RolesDelete)

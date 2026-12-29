@@ -17,7 +17,7 @@ func (h *Handle) RoleDetail(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.role.RoleDetail(c.Context(), req)
+	return h.svc.RoleDetail(c.Context(), req)
 }
 
 // RoleMenuSave 保存角色菜单授权，返回 Jet 成功或错误片段。
@@ -30,7 +30,7 @@ func (h *Handle) RoleMenuSave(c *web.Ctx) error {
 	if req.OperatorID == 0 {
 		return adminenums.Err(adminenums.MsgUnauthorized)
 	}
-	_, err = h.role.RoleMenuSave(c.Context(), req)
+	_, err = h.svc.RoleMenuSave(c.Context(), req)
 	return err
 }
 
@@ -40,7 +40,7 @@ func (h *Handle) RoleUserList(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.role.RoleUserList(c.Context(), req)
+	return h.svc.RoleUserList(c.Context(), req)
 }
 
 func (h *Handle) RoleUserSave(c *web.Ctx) (any, error) {
@@ -54,7 +54,7 @@ func (h *Handle) RoleUserSave(c *web.Ctx) (any, error) {
 		return nil, adminenums.Err(adminenums.MsgUnauthorized)
 	}
 	req.OperatorID = uid
-	return h.role.RoleUserSave(c.Context(), req)
+	return h.svc.RoleUserSave(c.Context(), req)
 }
 
 func (h *Handle) RolesPage(c *web.Ctx) (any, error) {
@@ -62,7 +62,7 @@ func (h *Handle) RolesPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.role.RoleList(c.Context(), req)
+	return h.svc.RoleList(c.Context(), req)
 }
 
 // RolesNewDrawer 渲染角色新建页：单实体表单，不读列表。
@@ -77,7 +77,7 @@ func (h *Handle) RolesEditDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	role, err := h.role.RoleDetail(c.Context(), req)
+	role, err := h.svc.RoleDetail(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -102,7 +102,7 @@ func (h *Handle) RolesCreate(c *web.Ctx) error {
 	}
 
 	status := req.Status
-	return h.role.RoleCreate(c.Context(), &admindto.RoleCreateReq{
+	return h.svc.RoleCreate(c.Context(), &admindto.RoleCreateReq{
 		RoleCode: req.RoleCode, RoleName: req.RoleName, Status: &status,
 		SortOrder: req.SortOrder, Remark: req.Remark,
 	})
@@ -118,7 +118,7 @@ func (h *Handle) RolesUpdate(c *web.Ctx) error {
 		return adminenums.BadRequest()
 	}
 
-	return h.role.RoleUpdate(c.Context(), &admindto.RoleUpdateReq{
+	return h.svc.RoleUpdate(c.Context(), &admindto.RoleUpdateReq{
 		ID: req.ID, RoleName: req.RoleName, Status: req.Status,
 		SortOrder: req.SortOrder, Remark: req.Remark,
 	})
@@ -130,7 +130,7 @@ func (h *Handle) RolesDelete(c *web.Ctx) error {
 		return err
 	}
 
-	return h.role.RoleDelete(c.Context(), req)
+	return h.svc.RoleDelete(c.Context(), req)
 }
 
 // RolePermissionsDrawer 返回角色权限树的 Jet 表单。
@@ -139,7 +139,7 @@ func (h *Handle) RolePermissionsDrawer(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	tree, err := h.role.RolePermissionTree(c.Context(), req.RoleID)
+	tree, err := h.svc.RolePermissionTree(c.Context(), req.RoleID)
 	if err != nil {
 		return nil, err
 	}

@@ -1,18 +1,11 @@
 package adminhttp
 
 import (
-	"context"
-
 	admindto "go_wp/internal/module/admin/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/utils/export"
 	"go_wp/pkg/web"
 )
-
-type auditReader interface {
-	AuditReport(context.Context, *admindto.AuditReportQuery) *admindto.AuditReport
-	ExportAuditLogs(context.Context, admindto.AuditLogQuery, int) ([]admindto.AuditLogItem, error)
-}
 
 func (h *Handle) AuditLogsPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[admindto.AuditReportQuery](c)
@@ -20,7 +13,7 @@ func (h *Handle) AuditLogsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	data := h.audit.AuditReport(c.Context(), q)
+	data := h.svc.AuditReport(c.Context(), q)
 
 	return data, nil
 }
@@ -55,7 +48,7 @@ func (h *Handle) AuditLogsExport(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	items, err := h.audit.ExportAuditLogs(c.Context(), q.AuditLogQuery, export.MaxRows)
+	items, err := h.svc.ExportAuditLogs(c.Context(), q.AuditLogQuery, export.MaxRows)
 	if err != nil {
 		return nil, err
 	}

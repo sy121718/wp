@@ -17,11 +17,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// AuditRecorder 接收控制面操作审计记录（由 adminservice.Service 实现）。
-type AuditRecorder interface {
-	RecordAudit(ctx context.Context, rec admindto.AuditLogRecord)
-}
-
 var auditUUIDRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 var sensitiveAuditKeys = map[string]bool{
@@ -45,7 +40,7 @@ var sensitiveAuditKeys = map[string]bool{
 }
 
 // AuditMiddleware 记录后台与受控 API 的写操作（POST/PUT/PATCH/DELETE）、登录登出及导出下载。
-func AuditMiddleware(rec AuditRecorder) web.Middleware {
+func AuditMiddleware(rec func(context.Context, admindto.AuditLogRecord)) web.Middleware {
 	return func(c *web.Ctx) {
 		if rec == nil || c == nil || c.Request() == nil {
 			c.Next()
@@ -65,7 +60,7 @@ func AuditMiddleware(rec AuditRecorder) web.Middleware {
 		}
 		start := time.Now()
 		c.Next()
-		rec.RecordAudit(req.Context(), buildAuditRecord(c, method, path, opIDBefore, opNameBefore, start))
+		rec(req.Context(), buildAuditRecord(c, method, path, opIDBefore, opNameBefore, start))
 	}
 }
 
