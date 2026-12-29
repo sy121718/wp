@@ -22,7 +22,7 @@
 </div>
 {{ range _, a := .V.Actions }}
     {{- if a.IsQR -}}
-        <div class="sky-fab-qr" data-fab-qr-panel="{{ a.Index }}" role="dialog" aria-label="{{ a.Label }}" hidden><div class="sky-fab-qr-card"><img :src="a.Image" t:alt="fabqrimage|二维码"><button type="button" class="sky-fab-qr-close" t:aria-label="fabqrclose|关闭二维码">×</button></div></div>
+        <dialog class="sky-fab-qr" data-fab-qr-panel="{{ a.Index }}" aria-label="{{ a.Label }}"><div class="sky-fab-qr-card"><img :src="a.Image" t:alt="fabqrimage|二维码"><button type="button" class="sky-fab-qr-close" t:aria-label="fabqrclose|关闭二维码">×</button></div></dialog>
     {{- end }}
 {{- end }}
 </details>

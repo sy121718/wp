@@ -283,7 +283,7 @@
 &:has(.sky-cart-icon-details[open], .sky-nav-toggle:checked) {
   z-index: var(--sky-z-drawer, 60);
 }
-&:has(.sky-hb-full[open], .sky-search-modal:not([hidden])) {
+&:has(.sky-hb-full[open]) {
   z-index: var(--sky-z-modal, 900);
 }
 @endif

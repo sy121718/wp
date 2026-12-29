@@ -20,12 +20,12 @@
 }
 
 /* 页眉自身是粘性/定位层叠上下文时，内部抽屉或全屏浮层开启必须抬升页眉宿主层级，
-   避免页面下方高 z-index 区块压住或裁切页眉里的购物车抽屉与搜索模态层。 */
+   避免页面下方高 z-index 区块压住或裁切页眉里的购物车抽屉与全屏菜单。 */
 &:has(.sky-cart-icon-details[open], .sky-nav-toggle:checked) {
   z-index: var(--sky-z-drawer, 60);
 }
 
-&:has(.sky-hb-full[open], .sky-search-modal:not([hidden])) {
+&:has(.sky-hb-full[open]) {
   z-index: var(--sky-z-modal, 900);
 }
 

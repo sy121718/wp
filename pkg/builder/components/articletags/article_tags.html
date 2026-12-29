@@ -7,5 +7,6 @@
 <div x-if=".V.ShowShare || .V.ShowCopyLink" class="sky-atags-share">
 <span x-if=".V.ShowShare" class="sky-atags-label">{{ t("atshare", "分享：") }}</span>
 <button x-if=".V.ShowCopyLink" type="button" class="sky-atags-copy btn btn-secondary btn-sm" data-atags-copy t:data-copied="atcopied|已复制">{{ t("atcopy", "复制链接") }}</button>
+<input x-if=".V.ShowCopyLink" type="text" class="form-input" data-atags-manual readonly hidden t:aria-label="uiCopyFail|复制失败，请手动选择文本复制">
 </div>
 </div>

@@ -29,9 +29,8 @@ interface ChatMessage {
   let sessionId = "";
   let csrfToken = "";
   let currentStatus = "bot_auto";
-  let messages: ChatMessage[] = [];
+  const messageIds = new Set<number>();
   let es: EventSource | null = null;
-  let panelOpen = false;
   let sending = false;
 
   let rootShadow: ShadowRoot | null = null;
@@ -61,25 +60,6 @@ interface ChatMessage {
       .replace(/"/g, "&quot;");
   }
 
-  function renderMessages() {
-    if (!msgListEl) return;
-    const html = messages
-      .filter((m) => (m.content || "").trim() !== "")
-      .map((m) => {
-        if (m.senderType === "system") {
-          return `<div class="lc-sys">${escapeHtml(m.content)}</div>`;
-        }
-        const isVis = m.senderType === "visitor";
-        return `<div class="lc-row ${isVis ? "lc-vis" : "lc-bot"}">
-          <div class="lc-sender">${escapeHtml(m.senderName || "")}</div>
-          <div class="lc-bubble">${escapeHtml(m.content).replace(/\n/g, "<br>")}</div>
-        </div>`;
-      })
-      .join("");
-    msgListEl.innerHTML = html;
-    msgListEl.scrollTop = msgListEl.scrollHeight;
-  }
-
   function updateStatusUI() {
     if (statusEl) {
       statusEl.textContent = statusLabel(currentStatus);
@@ -99,11 +79,35 @@ interface ChatMessage {
     }
   }
 
+  // 首次会话、写回执和 SSE 共用同一条增量路径，不重建已展示的消息。
   function appendUniqueMessage(msg: ChatMessage) {
-    if (!msg || !msg.content || msg.content.trim() === "") return;
-    if (messages.some((m) => m.id === msg.id && msg.id > 0)) return;
-    messages.push(msg);
-    renderMessages();
+    if (!msgListEl || !msg || typeof msg.content !== "string" || !msg.content.trim()) return;
+    if (msg.id > 0) {
+      if (messageIds.has(msg.id)) return;
+      messageIds.add(msg.id);
+    }
+    const row = document.createElement("div");
+    if (msg.senderType === "system") {
+      row.className = "lc-sys";
+      row.textContent = msg.content;
+    } else {
+      row.className = msg.senderType === "visitor" ? "lc-row lc-vis" : "lc-row lc-bot";
+      const sender = document.createElement("div");
+      sender.className = "lc-sender";
+      sender.textContent = msg.senderName || "";
+      const bubble = document.createElement("div");
+      bubble.className = "lc-bubble";
+      bubble.textContent = msg.content;
+      row.append(sender, bubble);
+    }
+    msgListEl.append(row);
+    msgListEl.scrollTop = msgListEl.scrollHeight;
+  }
+
+  function acceptMessages(data: Record<string, unknown>) {
+    if (Array.isArray(data["messages"])) data["messages"].forEach(appendUniqueMessage);
+    if (typeof data["status"] === "string" && data["status"]) currentStatus = data["status"];
+    updateStatusUI();
   }
 
   function connectStream() {
@@ -195,10 +199,7 @@ interface ChatMessage {
         const data = await parseChatEnvelope(res);
         if (data && typeof data["sessionId"] === "string" && data["sessionId"]) {
           sessionId = data["sessionId"];
-          currentStatus = typeof data["status"] === "string" && data["status"] ? data["status"] : "bot_auto";
-          messages = Array.isArray(data["messages"]) ? (data["messages"] as ChatMessage[]) : [];
-          renderMessages();
-          updateStatusUI();
+          acceptMessages(data);
           connectStream();
         } else {
           showChatNotice((uiWords?.chatConnectFail || '连接失败，请稍后重试'));
@@ -214,14 +215,14 @@ interface ChatMessage {
 
   async function sendMessage() {
     if (sending || !inputEl) return;
-    const text = inputEl.value.trim();
-    if (!text) return;
-    await ensureSession();
-    if (!sessionId) return;
-
+    const draft = inputEl.value;
+    const text = draft.trim();
+    if (!text || inputEl.disabled) return;
     sending = true;
-    inputEl.value = "";
     try {
+      await ensureSession();
+      if (!sessionId || inputEl.disabled) return;
+      if (inputEl.value === draft) inputEl.value = "";
       const res = await fetch(
         `/api/site/chat/sessions/${encodeURIComponent(sessionId)}/messages`,
         {
@@ -239,25 +240,19 @@ interface ChatMessage {
       const nextToken = res.headers.get("X-CSRF-Token");
       if (nextToken) csrfToken = nextToken;
       if (!res.ok) {
-        if (!inputEl.value) inputEl.value = text;
+        if (!inputEl.value) inputEl.value = draft;
         showChatNotice((uiWords?.chatSendFail || '消息发送失败，请重试'));
         return;
       }
       const data = await parseChatEnvelope(res);
       if (!data) {
-        if (!inputEl.value) inputEl.value = text;
+        if (!inputEl.value) inputEl.value = draft;
         showChatNotice((uiWords?.chatSendFail || '消息发送失败，请重试'));
         return;
       }
-      if (Array.isArray(data["messages"])) {
-        (data["messages"] as ChatMessage[]).forEach(appendUniqueMessage);
-      }
-      if (typeof data["status"] === "string" && data["status"]) {
-        currentStatus = data["status"];
-        updateStatusUI();
-      }
+      acceptMessages(data);
     } catch {
-      if (!inputEl.value) inputEl.value = text;
+      if (!inputEl.value) inputEl.value = draft;
       showChatNotice((uiWords?.chatNotSent || '网络异常，消息未送达'));
     } finally {
       sending = false;
@@ -293,13 +288,7 @@ interface ChatMessage {
         showChatNotice((uiWords?.chatAgentFail || '转人工失败，请稍后重试'));
         return;
       }
-      if (Array.isArray(data["messages"])) {
-        (data["messages"] as ChatMessage[]).forEach(appendUniqueMessage);
-      }
-      if (typeof data["status"] === "string" && data["status"]) {
-        currentStatus = data["status"];
-        updateStatusUI();
-      }
+      acceptMessages(data);
     } catch {
       showChatNotice((uiWords?.chatAgentNet || '网络异常，转人工失败'));
     }
@@ -327,15 +316,15 @@ interface ChatMessage {
           display: flex; align-items: center; justify-content: center; font-size: 24px;
           transition: transform 0.15s ease;
         }
+        .lc-fab::-webkit-details-marker { display: none; }
         .lc-fab:hover { transform: scale(1.06); }
         .lc-panel {
           position: fixed; bottom: 92px; ${isLeft ? "left: 24px;" : "right: 24px;"}
           width: 360px; max-width: calc(100vw - 32px); height: 520px; max-height: calc(100vh - 120px);
           background: #ffffff; border-radius: 16px; z-index: 99991;
           box-shadow: 0 20px 45px rgba(15, 23, 42, 0.2); border: 1px solid #e2e8f0;
-          display: none; flex-direction: column; overflow: hidden;
+          display: flex; flex-direction: column; overflow: hidden;
         }
-        .lc-panel.open { display: flex; }
         .lc-head {
           background: ${accent}; color: #fff; padding: 14px 16px;
           display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -364,6 +353,7 @@ interface ChatMessage {
         .lc-bot { align-self: flex-start; align-items: flex-start; }
         .lc-sender { font-size: 11px; color: #64748b; margin-bottom: 3px; }
         .lc-bubble {
+          white-space: pre-wrap;
           padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.5; word-break: break-word;
         }
         .lc-vis .lc-bubble { background: ${accent}; color: #fff; border-bottom-right-radius: 3px; }
@@ -383,7 +373,8 @@ interface ChatMessage {
           height: 38px; padding: 0 14px; font-size: 13px; font-weight: 500; cursor: pointer;
         }
       </style>
-      <button type="button" class="lc-fab" aria-label="${escapeHtml((uiWords?.chatOpen || '打开在线客服'))}">💬</button>
+      <details>
+      <summary class="lc-fab" aria-label="${escapeHtml((uiWords?.chatOpen || '打开在线客服'))}">💬</summary>
       <div class="lc-panel" role="dialog" aria-label="${title}">
         <div class="lc-head">
           <div>
@@ -395,16 +386,17 @@ interface ChatMessage {
             <button type="button" class="lc-close" id="lc-close" aria-label="${escapeHtml((uiWords?.uiActClose || '关闭'))}">×</button>
           </div>
         </div>
-        <div class="lc-msgs" id="lc-msgs"></div>
+        <div class="lc-msgs" id="lc-msgs" role="log"></div>
         <div class="lc-foot">
           <textarea class="lc-input" id="lc-input" rows="1" placeholder="${escapeHtml((uiWords?.chatInput || '请输入咨询内容，回车发送…'))}"></textarea>
           <button type="button" class="lc-send" id="lc-send">${escapeHtml((uiWords?.chatSend || '发送'))}</button>
         </div>
       </div>
+      </details>
     `;
 
-    const fab = rootShadow.querySelector(".lc-fab") as HTMLButtonElement;
-    const panel = rootShadow.querySelector(".lc-panel") as HTMLElement;
+    const fab = rootShadow.querySelector<HTMLElement>(".lc-fab")!;
+    const panel = rootShadow.querySelector("details")!;
     const closeBtn = rootShadow.getElementById("lc-close") as HTMLButtonElement;
     const sendBtn = rootShadow.getElementById("lc-send") as HTMLButtonElement;
     msgListEl = rootShadow.getElementById("lc-msgs");
@@ -412,24 +404,19 @@ interface ChatMessage {
     handoffBtnEl = rootShadow.getElementById("lc-handoff") as HTMLButtonElement;
     inputEl = rootShadow.getElementById("lc-input") as HTMLTextAreaElement;
 
-    const toggle = async () => {
-      panelOpen = !panelOpen;
-      panel.classList.toggle("open", panelOpen);
-      if (panelOpen) {
-        await ensureSession();
-        inputEl?.focus();
-      }
-    };
-
-    fab.addEventListener("click", () => void toggle());
+    panel.addEventListener("toggle", () => {
+      if (!panel.open) return;
+      inputEl?.focus();
+      void ensureSession();
+    });
     closeBtn.addEventListener("click", () => {
-      panelOpen = false;
-      panel.classList.remove("open");
+      panel.open = false;
+      fab.focus();
     });
     handoffBtnEl?.addEventListener("click", () => void requestHandoff());
     sendBtn.addEventListener("click", () => void sendMessage());
     inputEl?.addEventListener("keydown", (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !e.shiftKey) {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
         void sendMessage();
       }

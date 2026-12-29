@@ -32,7 +32,7 @@ func TestCompileCSS(t *testing.T) {
 	var b core.CSSBuckets
 	compileCSS("x", parseProps(t, `{"position":"tl"}`), &b)
 	css := b.String()
-	for _, want := range []string{".sky-c-x", "left: 24px;", "top: 24px;", "top: calc(100% + 10px);", "align-items: flex-start;", "width: min(100%, 276px);", "transform: scale(.96);"} {
+	for _, want := range []string{".sky-c-x", "left: 24px;", "top: 24px;", "top: calc(100% + 10px);", "align-items: flex-start;", ".sky-fab-qr::backdrop", "width: min(calc(100vw - 32px), 276px);", "transform: scale(.96);"} {
 		if !strings.Contains(css, want) {
 			t.Errorf("CSS 缺少 %q: %s", want, css)
 		}
@@ -169,7 +169,7 @@ func TestRenderActionKindsAndI18n(t *testing.T) {
 		`<a class="sky-fab-act" href="mailto:hi@example.com"`,
 		`<button type="button" class="sky-fab-act" style="--i:3" data-fab-qr="3" aria-haspopup="dialog">`,
 		`<button type="button" class="sky-fab-act" style="--i:4" data-fab-top>`,
-		`data-fab-qr-panel="3" role="dialog" aria-label="关注" hidden`,
+		`<dialog class="sky-fab-qr" data-fab-qr-panel="3" aria-label="关注">`,
 		`alt="二维码"`,
 		`aria-label="关闭二维码"`,
 	} {

@@ -77,31 +77,23 @@
 	background: {{inputBg}};
 }
 
-& .sky-search-modal[hidden] {
-	display: none;
-}
-
 & .sky-search-modal {
-	position: fixed;
-	inset: 0;
-	z-index: var(--sky-z-modal, 900);
-	display: flex;
-	align-items: flex-start;
-	justify-content: center;
-	padding: clamp(24px, 8dvh, 72px) 16px 24px;
-	box-sizing: border-box;
+	width: min(calc(100vw - 32px), 640px);
+	max-width: none;
+	max-height: none;
+	margin: clamp(24px, 8dvh, 72px) auto 0;
+	border: 0;
+	padding: 0;
+	overflow: visible;
+	background: transparent;
+	color: inherit;
 }
 
-& .sky-search-backdrop {
-	position: fixed;
-	inset: 0;
+& .sky-search-modal::backdrop {
 	background: rgba(17, 24, 39, 0.45);
 }
 
 & .sky-search-dialog {
-	position: relative;
-	z-index: 1;
-	width: min(100vw - 32px, 640px);
 	max-height: min(82dvh, 680px);
 	overflow-y: auto;
 	box-sizing: border-box;

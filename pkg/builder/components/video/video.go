@@ -388,6 +388,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"custom_ratio": customRatio,
 		"radius":       strings.TrimSpace(p.Radius),
 		"isFacade":     core.BoolVar((isEmbed && poster != "") || p.Lightbox),
+		"isLightbox":   core.BoolVar(p.Lightbox),
 		"isAmbient":    core.BoolVar(!isEmbed && !p.Lightbox && p.Autoplay && p.Loop && !p.ControlsOrDefault()),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, videoCSS, vars); err != nil {

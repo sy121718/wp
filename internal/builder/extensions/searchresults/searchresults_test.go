@@ -61,7 +61,7 @@ func TestSearchWidgetRendersWithoutEvaluatedAttributes(t *testing.T) {
 			t.Fatalf("搜索产物缺少 %q", want)
 		}
 	}
-	for _, forbidden := range []string{"hx-", "load[", "js:", "/_fragments/"} {
+	for _, forbidden := range []string{"autofocus", "<dialog", "hx-", "load[", "js:", "/_fragments/"} {
 		if strings.Contains(html, forbidden) {
 			t.Fatalf("搜索产物仍需动态求值: %q", forbidden)
 		}
@@ -103,7 +103,7 @@ func TestSearchWidgetModalMode(t *testing.T) {
 		t.Fatal(err)
 	}
 	html := output.String()
-	for _, want := range []string{"data-search-open", "全站检索", "data-search-dialog", `role="dialog"`, `aria-modal="true"`, "data-search-close"} {
+	for _, want := range []string{"data-search-open", "全站检索", `<dialog class="sky-search-modal" data-search-dialog`, `aria-haspopup="dialog"`, `type="search" autofocus`, "data-search-close"} {
 		if !strings.Contains(html, want) {
 			t.Fatalf("弹窗模板缺少 %q；实际：\n%s", want, html)
 		}
@@ -119,7 +119,7 @@ func TestSearchWidgetModalMode(t *testing.T) {
 		BtnColor:    "#fef08a",
 	}, &b)
 	css := b.String()
-	for _, want := range []string{".sky-search-modal", "#f8fafc", "#cbd5e1", "14px", "#0f172a", "#fef08a"} {
+	for _, want := range []string{".sky-search-modal::backdrop", "#f8fafc", "#cbd5e1", "14px", "#0f172a", "#fef08a"} {
 		if !strings.Contains(css, want) {
 			t.Fatalf("搜索弹窗样式缺少 %q；实际：\n%s", want, css)
 		}

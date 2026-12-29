@@ -87,7 +87,7 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if !v.ShowCopyLink {
 		return nil, nil
 	}
-	return []string{"data-article-tags"}, []string{"btn", "btn-secondary", "btn-sm"}
+	return []string{"data-article-tags"}, []string{"btn", "btn-secondary", "btn-sm", "form-input"}
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

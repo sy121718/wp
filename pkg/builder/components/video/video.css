@@ -95,6 +95,45 @@
 }
 @endif
 
+@if isLightbox
+& [data-sky-video-overlay] {
+  width: min(1160px, 92vw);
+  max-width: none;
+  aspect-ratio: 16 / 9;
+  max-height: 84dvh;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: var(--sky-radius-lg, 8px);
+  background: var(--sky-c-media-bg, #0a0b12);
+  box-shadow: 0 24px 64px rgba(0,0,0,.55);
+}
+
+& [data-sky-video-overlay]::backdrop {
+  background: rgba(16,16,16,.88);
+  backdrop-filter: blur(20px);
+}
+
+& .sky-video-close {
+  position: fixed;
+  z-index: 1;
+  top: 20px;
+  right: 24px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--sky-radius-pill, 999px);
+  border: 1px solid rgba(255,255,255,.28);
+  background: rgba(0,0,0,.45);
+  color: var(--sky-c-on-media, #fff);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+@hover & .sky-video-close:hover { background: rgba(0,0,0,.75); }
+@active & .sky-video-close:active { transform: scale(.96); }
+@endif
+
 @if isAmbient
 /* 无控件循环演示视频的右下角暂停/恢复微钮（参考 integratedbio.com 动效无障碍控制）。 */
 & .sky-video-ambient-toggle {

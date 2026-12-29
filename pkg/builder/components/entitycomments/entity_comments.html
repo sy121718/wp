@@ -34,10 +34,10 @@
 {{- end -}}
 </div>
 </div>
-<form class="sky-ec-form is-preview" onsubmit="return false">
+<div class="sky-ec-form is-preview">
 <textarea class="sky-ec-input form-textarea" rows="3" t:aria-label="eccomment|评论内容" placeholder="{{ if .V.Placeholder }}{{ .V.Placeholder }}{{ else }}{{ t("ecplaceholder", "写下你的想法...") }}{{ end }}" disabled></textarea>
 <div class="sky-ec-actions"><button type="button" class="sky-ec-submit btn btn-primary" disabled>{{ t("ecsubmit", "发表评论") }}</button></div>
-</form>
+</div>
 <div class="sky-ec-list">
 {{ range _, it := .V.DemoItems }}
 <article class="sky-ec-item">

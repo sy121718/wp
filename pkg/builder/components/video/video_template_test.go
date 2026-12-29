@@ -123,7 +123,7 @@ func TestVideoFacadeWithLazyOrPoster(t *testing.T) {
 }
 
 func TestVideoLightbox(t *testing.T) {
-	v := BuildView(&Props{URL: "/storage/film.mp4", Poster: "/storage/film.webp", Lightbox: true})
+	v := BuildView(&Props{URL: "/storage/film.mp4", Poster: "/storage/film.webp", Lightbox: true, CaptionsSrc: "/storage/film.vtt"})
 	if !v.IsLightbox {
 		t.Fatal("Lightbox=true 应置位 IsLightbox")
 	}
@@ -132,7 +132,7 @@ func TestVideoLightbox(t *testing.T) {
 		t.Fatalf("DeclareFeatures 应声明 data-video-lightbox，实际 %v", attrs)
 	}
 	html := renderVideoTemplate(t, v)
-	for _, want := range []string{`data-video-lightbox="/storage/film.mp4"`, `data-video-lightbox-kind="video"`, `class="sky-video-play"`} {
+	for _, want := range []string{`data-video-lightbox="/storage/film.mp4"`, `data-video-lightbox-kind="video"`, `class="sky-video-play"`, `<template data-video-dialog>`, `<dialog data-sky-video-overlay`, `<video controls autoplay playsinline>`, `src="/storage/film.vtt"`} {
 		if !strings.Contains(html, want) {
 			t.Fatalf("灯箱模板缺少 %q: %s", want, html)
 		}

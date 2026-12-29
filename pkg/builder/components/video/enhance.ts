@@ -27,89 +27,26 @@
         });
     }
 
-    // ---------- 视频全屏毛玻璃灯箱播放 ----------
+    // 灯箱只在访客触发时实例化。关闭时移除播放器，重新打开从头播放。
     function initVideoLightboxes() {
-        var nodes = document.querySelectorAll<HTMLElement>('[data-video-lightbox]');
-        if (!nodes.length) return;
-        nodes.forEach(function (trigger) {
-            if (trigger.dataset.videoLightboxBound === '1') return;
+        document.querySelectorAll<HTMLElement>('[data-video-lightbox]').forEach(trigger => {
+            const template = trigger.parentElement?.querySelector<HTMLTemplateElement>('template[data-video-dialog]');
+            const src = trigger.dataset.videoLightbox;
+            if (!template || !src || trigger.dataset.videoLightboxBound) return;
             trigger.dataset.videoLightboxBound = '1';
-            function open() {
-                var src = trigger.dataset.videoLightbox;
-                if (!src) return;
-                var kind = trigger.dataset.videoLightboxKind || 'video';
-                var title = trigger.dataset.videoTitle || '视频';
-
-                var overlay = document.createElement('div');
-                overlay.setAttribute('data-sky-video-overlay', '');
-                overlay.setAttribute('role', 'dialog');
-                overlay.setAttribute('aria-modal', 'true');
-                overlay.setAttribute('aria-label', title);
-                overlay.style.cssText = 'position:fixed;inset:0;z-index:950;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(16,16,16,0.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);';
-
-                var closeBtn = document.createElement('button');
-                closeBtn.type = 'button';
-                closeBtn.setAttribute('aria-label', trigger.dataset.closeLabel || '关闭');
-                closeBtn.textContent = '×';
-                closeBtn.style.cssText = 'position:absolute;top:20px;right:24px;width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,0.28);background:rgba(0,0,0,0.45);color:#fff;font-size:24px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;';
-
-                var box = document.createElement('div');
-                box.style.cssText = 'width:min(1160px,92vw);aspect-ratio:16/9;max-height:84vh;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 24px 64px rgba(0,0,0,0.55);';
-
-                var player: HTMLVideoElement | HTMLIFrameElement;
-                if (kind === 'embed') {
-                    var iframe = document.createElement('iframe');
-                    iframe.src = src;
-                    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
-                    iframe.allowFullscreen = true;
-                    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-                    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups');
-                    iframe.title = title;
-                    iframe.style.cssText = 'width:100%;height:100%;border:0;display:block;';
-                    player = iframe;
-                } else {
-                    var video = document.createElement('video');
-                    video.src = src;
-                    video.controls = true;
-                    video.autoplay = true;
-                    video.playsInline = true;
-                    video.style.cssText = 'width:100%;height:100%;display:block;background:#000;';
-                    player = video;
-                }
-                box.appendChild(player);
-                overlay.appendChild(box);
-                overlay.appendChild(closeBtn);
-                document.body.appendChild(overlay);
-
-                function close() {
-                    if (player instanceof HTMLVideoElement) {
-                        player.pause();
-                    }
-                    document.removeEventListener('keydown', onKey);
-                    overlay.remove();
-                }
-                function onKey(ev: KeyboardEvent) {
-                    if (ev.key !== 'Escape' && ev.key !== 'Esc') return;
-                    if (!overlay.isConnected) {
-                        document.removeEventListener('keydown', onKey);
-                        return;
-                    }
-                    // 原生弹窗与图集/图片灯箱在更上层，由它们优先消费 Esc。
-                    if (document.querySelector('dialog[open], [data-lightbox-dialog], .sky-lightbox[aria-modal="true"]')) return;
-                    // 同一组件叠开多个灯箱时，一次 Esc 只关最上面一层。
-                    var overlays = document.querySelectorAll('[data-sky-video-overlay]');
-                    if (overlays.length && overlays[overlays.length - 1] !== overlay) return;
-                    close();
-                }
-                document.addEventListener('keydown', onKey);
-                closeBtn.addEventListener('click', close);
-                overlay.addEventListener('click', function (ev) {
-                    if (ev.target === overlay) close();
-                });
-            }
-            trigger.addEventListener('click', function (e) {
-                e.preventDefault();
-                open();
+            trigger.addEventListener('click', () => {
+                const content = document.importNode(template.content, true);
+                const dialog = content.querySelector('dialog');
+                const player = content.querySelector<HTMLVideoElement | HTMLIFrameElement>('video,iframe');
+                if (!dialog || !player) return;
+                player.src = src;
+                template.after(content);
+                skyBindDialog(dialog, { closeSelector: '.sky-video-close' });
+                dialog.addEventListener('close', () => {
+                    if (player instanceof HTMLVideoElement) player.pause();
+                    dialog.remove();
+                }, { once: true });
+                skyOpenDialog(dialog, trigger.querySelector('button'));
             });
         });
     }

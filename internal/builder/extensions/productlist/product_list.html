@@ -193,12 +193,10 @@
     </ul></div>
 {{- end }}
 {{ if .V.ShowSort || .V.ShowPageSize || .V.ShowColumns || .V.ShowOnSale }}</div>{{ end }}
-{{ if .V.DataURL && (.V.FilterPosition || .V.ShowPageSize || .V.ShowColumns || .V.ShowOnSale) }}
-<div class="mobile-filter-footer" data-catalog-footer hidden>
+<div x-if=".V.DataURL && (.V.FilterPosition || .V.ShowPageSize || .V.ShowColumns || .V.ShowOnSale)" class="mobile-filter-footer" data-catalog-footer hidden>
     <button type="button" class="btn btn-ghost" data-catalog-reset t="sitePrdsReset">重置筛选</button>
     <button type="button" class="btn btn-primary" data-catalog-apply aria-live="polite" t:data-show="filterShowN|查看 {n} 个结果" t="filterApply">应用</button>
 </div>
-{{ end }}
 <div data-catalog-results>
 {{- if .V.Empty -}}
     <p class="sky-product-list-empty">
