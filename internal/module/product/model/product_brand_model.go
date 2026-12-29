@@ -142,7 +142,7 @@ func (m *Model) DeleteBrandTx(ctx context.Context, tx *gorm.DB, id string) error
 func (m *Model) ProductUsingBrand(ctx context.Context, brandID, projectID string) (e *ProductEntity, err error) {
 	e = &ProductEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductEntity{}).Where("brand_id = ?", brandID).
+		return productRows(ctx, tx).Where("brand_id = ?", brandID).
 			Order("sort ASC, create_time ASC, id ASC").Limit(1).Take(e).Error
 	})
 	return e, err

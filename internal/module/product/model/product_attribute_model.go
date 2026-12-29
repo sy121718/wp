@@ -160,7 +160,7 @@ func (m *Model) ProductUsingAttribute(ctx context.Context, attributeID, projectI
 	}
 	e = &ProductEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductEntity{}).
+		return productRows(ctx, tx).
 			Where("attribute_ids @> ?::jsonb", string(probe)).
 			Order("sort ASC, create_time ASC, id ASC").Limit(1).Take(e).Error
 	})

@@ -44,7 +44,7 @@ func (m *Model) PurchaseDataTx(ctx context.Context, tx *gorm.DB, projectID strin
 	if len(productIDs) == 0 {
 		return
 	}
-	if err = tx.WithContext(ctx).Where("project_id=? AND id IN ?", projectID, productIDs).Order("id").Clauses(clause.Locking{Strength: "SHARE"}).Find(&products).Error; err != nil {
+	if err = productRows(ctx, tx).Where("project_id=? AND id IN ?", projectID, productIDs).Order("id").Clauses(clause.Locking{Strength: "SHARE"}).Find(&products).Error; err != nil {
 		return
 	}
 	if reads.Bundles {
@@ -84,7 +84,7 @@ type PurchaseVariantRow struct {
 
 func (m *Model) PurchaseConfigurationTx(ctx context.Context, tx *gorm.DB, projectID, productID string, reads PurchaseReads) (variants []*PurchaseVariantRow, products []*ProductEntity, items []*BundleItemEntity, rules []*PurchaseRuleEntity, err error) {
 	var parent ProductEntity
-	if err = tx.WithContext(ctx).Where("project_id=? AND id=?", projectID, productID).Clauses(clause.Locking{Strength: "SHARE"}).First(&parent).Error; err != nil {
+	if err = tx.WithContext(ctx).Select("id").Where("project_id=? AND id=?", projectID, productID).Clauses(clause.Locking{Strength: "SHARE"}).First(&parent).Error; err != nil {
 		return
 	}
 	var configured []*BundleItemEntity

@@ -238,6 +238,14 @@ func (h *ProductHandle) ProductDetailPage(c *web.Ctx) (any, error) {
 	}, nil
 }
 
+func (h *ProductHandle) ProductChanges(c *web.Ctx) (any, error) {
+	req, err := binding.Query[productdto.ProductChangesReq](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.svc.ProductChanges(c.Context(), req)
+}
+
 // ProductPriceHistoryFragment 供商品详情和编辑页展开侧栏的「调价历史」时按需读取。
 // 明确区分空历史与查询失败：失败返回真实状态码供组件内联错误与重试。
 func (h *ProductHandle) ProductPriceHistoryFragment(c *web.Ctx) (any, error) {

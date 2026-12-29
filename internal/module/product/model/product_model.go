@@ -113,8 +113,14 @@ func (m *Model) ProjectTransaction(ctx context.Context, projectID string, fn fun
 	return rls.InProjectScope(ctx, m.db, projectID, fn)
 }
 
+// productRows 仅查询商品实体映射的持久列。Omit 排除统计别名后由 GORM
+// 枚举其余字段，避免 SELECT * 连同私有历史一并读回。
+func productRows(ctx context.Context, tx *gorm.DB) *gorm.DB {
+	return tx.WithContext(ctx).Model(&ProductEntity{}).Omit("rating_avg", "rating_count", "min_price")
+}
+
 func (m *Model) DB(ctx context.Context) *gorm.DB {
-	return m.db.WithContext(ctx).Model(&ProductEntity{})
+	return productRows(ctx, m.db)
 }
 
 func (m *Model) VariantDB(ctx context.Context) *gorm.DB {
@@ -146,7 +152,7 @@ func (m *Model) CreateWithVariantsTx(ctx context.Context, tx *gorm.DB, e *Produc
 func (m *Model) Get(ctx context.Context, id, projectID string) (e *ProductEntity, err error) {
 	e = &ProductEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductEntity{}).Where("id = ? AND project_id = ?", id, projectID).First(e).Error
+		return productRows(ctx, tx).Where("id = ? AND project_id = ?", id, projectID).First(e).Error
 	})
 	return e, err
 }
@@ -157,7 +163,7 @@ func (m *Model) ListByIDs(ctx context.Context, ids []string, projectID string) (
 	}
 
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductEntity{}).Where("id IN ?", ids).Find(&list).Error
+		return productRows(ctx, tx).Where("project_id = ? AND id IN ?", projectID, ids).Find(&list).Error
 	})
 	return list, err
 }
@@ -758,9 +764,7 @@ func (m *Model) PatchDescriptionTx(ctx context.Context, tx *gorm.DB, product *Pr
 func (m *Model) ListDescriptionBlockRefs(ctx context.Context, projectID, blockID string) ([]ProductEntity, error) {
 	var products []ProductEntity
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&ProductEntity{}).Select("id", "name").
-			Where("project_id = ? AND description->>'visualBlockId' = ?", projectID, blockID).
-			Order("id").Find(&products).Error
+		return descriptionBlockProducts(tx, projectID, blockID).Select("id", "name").Find(&products).Error
 	})
 	return products, err
 }
@@ -1000,7 +1004,7 @@ func (m *Model) SaveVariantsTx(tx *gorm.DB, updated, created []*VariantEntity) (
 
 func (m *Model) GetForUpdateTx(ctx context.Context, tx *gorm.DB, id, projectID string) (e *ProductEntity, err error) {
 	e = &ProductEntity{}
-	err = tx.WithContext(ctx).Model(&ProductEntity{}).
+	err = productRows(ctx, tx).
 		Where("id = ? AND project_id = ?", id, projectID).
 		Clauses(clause.Locking{Strength: "UPDATE"}).
 		First(e).Error
@@ -1012,7 +1016,7 @@ func (m *Model) ListProductsForUpdateTx(ctx context.Context, tx *gorm.DB, projec
 	if tx == nil || len(ids) == 0 {
 		return nil, nil
 	}
-	err = tx.WithContext(ctx).Model(&ProductEntity{}).
+	err = productRows(ctx, tx).
 		Where("project_id = ? AND id IN ?", projectID, ids).
 		Order("id ASC").
 		Clauses(clause.Locking{Strength: "UPDATE"}).
@@ -1039,7 +1043,7 @@ func (m *Model) ListAllColumnsForTranslation(ctx context.Context, projectID stri
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 
-		return tx.WithContext(ctx).Model(&ProductEntity{}).
+		return productRows(ctx, tx).
 			Where("project_id = ?", projectID).
 			Order("sort ASC, create_time DESC, id ASC").
 			Find(&list).Error

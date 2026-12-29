@@ -200,7 +200,7 @@ func (m *Model) ListProductsByTagPage(ctx context.Context, tagID, projectID stri
 		return nil, merr
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.WithContext(ctx).Model(&ProductEntity{}).
+		q := productRows(ctx, tx).
 			Where("project_id = ? AND tag_ids @> ?::jsonb", projectID, string(probe)).
 			Order("sort ASC, create_time ASC, id ASC")
 		if limit > 0 {
@@ -335,7 +335,7 @@ func (m *Model) ListProductsByIDs(ctx context.Context, ids []string, projectID s
 		return nil, nil
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductEntity{}).Where("project_id = ? AND id IN ?", projectID, ids).Find(&list).Error
+		return productRows(ctx, tx).Where("project_id = ? AND id IN ?", projectID, ids).Find(&list).Error
 	})
 	return list, err
 }

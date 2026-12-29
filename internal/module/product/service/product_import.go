@@ -80,6 +80,15 @@ func (s *Service) ImportDrafts(ctx context.Context, req *productdto.ImportDrafts
 		if err := s.m.CreateDraftsTx(ctx, tx, products, variants); err != nil {
 			return mapContainerSKUConflict(err)
 		}
+		edits := make(productEdits, len(products))
+		for _, p := range products {
+			if err := edits.add(ctx, nil, p, "import"); err != nil {
+				return err
+			}
+		}
+		if err := s.m.AppendEditsTx(ctx, tx, project, edits); err != nil {
+			return err
+		}
 		if err := s.enqueueInvalidationTx(ctx, tx, project, targets...); err != nil {
 			return err
 		}

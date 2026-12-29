@@ -1,5 +1,11 @@
 package productdto
 
+type ProductChangesReq struct {
+	ProjectID string `form:"projectId" binding:"required,uuid"`
+	ID        string `form:"id" binding:"required,uuid"`
+	Page      int    `form:"page" binding:"min=0"`
+}
+
 type ScorePanelReq struct {
 	SiteID    string `form:"siteId" json:"siteId" binding:"omitempty,uuid"`
 	ProjectID string `form:"projectId" json:"projectId" binding:"required"`

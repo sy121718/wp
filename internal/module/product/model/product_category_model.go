@@ -332,7 +332,7 @@ func (m *Model) ProductUsingCategory(ctx context.Context, categoryID, projectID 
 	}
 	e = &ProductEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductEntity{}).
+		return productRows(ctx, tx).
 			Where("category_ids @> ?::jsonb OR primary_category_id = ?", string(probe), categoryID).
 			Order("sort ASC, create_time ASC, id ASC").Limit(1).Take(e).Error
 	})

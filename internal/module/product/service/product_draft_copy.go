@@ -43,6 +43,7 @@ func (s *Service) DraftCopy(ctx context.Context, req *productdto.DraftCopyReq, o
 		if p.Status != productenums.StatusDraft || draftRevision(p) != req.Revision {
 			return productenums.Err(productenums.ErrDraftChanged)
 		}
+		prior := *p
 		before, after := masterdatacontract.FieldSnapshot{}, masterdatacontract.FieldSnapshot{}
 		if req.Subtitle != nil {
 			if p.Subtitle == *req.Subtitle {
@@ -72,6 +73,9 @@ func (s *Service) DraftCopy(ctx context.Context, req *productdto.DraftCopyReq, o
 			return productenums.Err(productenums.ErrDraftChanged)
 		}
 		if err = s.enqueueProductInvalidationTx(ctx, tx, project, p.ID); err != nil {
+			return err
+		}
+		if err := s.recordProductEditTx(ctx, tx, &prior, p); err != nil {
 			return err
 		}
 		out.ID = p.ID

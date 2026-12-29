@@ -163,6 +163,9 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 			return xerr
 		}
 
+		if err := s.recordProductEditTx(ctx, tx, nil, e); err != nil {
+			return err
+		}
 		if err := s.recordChangesTx(ctx, tx,
 			productChangeInput(e, masterdataenums.ActionCreate, masterdataenums.OriginProduct, req.OperatorID,
 				nil, productChangeSnapshot(e)),
@@ -388,6 +391,9 @@ func (s *Service) Update(ctx context.Context, req *productdto.UpdateReq) (res *p
 			return xerr
 		}
 
+		if xerr := s.recordProductEditTx(ctx, tx, locked, e); xerr != nil {
+			return xerr
+		}
 		if xerr := s.recordChangesTx(ctx, tx, productChangeInput(e, masterdataenums.ActionUpdate,
 			masterdataenums.OriginProduct, req.OperatorID, before, productChangeSnapshot(e))); xerr != nil {
 			return xerr
@@ -618,8 +624,8 @@ func (s *Service) cleanRelatedRefsTx(ctx context.Context, tx *gorm.DB, projectID
 	for _, id := range deletedIDs {
 		drop[id] = true
 	}
+	edits := productEdits{}
 	for _, ref := range refs {
-
 		if ref == nil || drop[ref.ID] {
 			continue
 		}
@@ -633,8 +639,13 @@ func (s *Service) cleanRelatedRefsTx(ctx context.Context, tx *gorm.DB, projectID
 		if len(after) == len(before) {
 			continue
 		}
-		if uerr := s.m.UpdateRelatedIDsTx(ctx, tx, projectID, ref.ID, orIDList(after)); uerr != nil {
+		next := *ref
+		next.RelatedIDs = orIDList(after)
+		if uerr := s.m.UpdateRelatedIDsTx(ctx, tx, projectID, ref.ID, next.RelatedIDs); uerr != nil {
 			return uerr
+		}
+		if err := edits.add(ctx, ref, &next, ""); err != nil {
+			return err
 		}
 
 		if xerr := s.enqueueProductInvalidationTx(ctx, tx, projectID, ref.ID); xerr != nil {
@@ -647,7 +658,7 @@ func (s *Service) cleanRelatedRefsTx(ctx context.Context, tx *gorm.DB, projectID
 			return rerr
 		}
 	}
-	return nil
+	return s.m.AppendEditsTx(ctx, tx, projectID, edits)
 }
 
 func (s *Service) ensureContainerSKUFree(ctx context.Context, projectID, skuCode, excludeID string) (err error) {

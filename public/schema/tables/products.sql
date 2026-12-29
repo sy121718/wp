@@ -34,6 +34,8 @@ CREATE TABLE public.products (
     product_type text DEFAULT 'variable'::text NOT NULL,
     custom_attributes jsonb DEFAULT '[]'::jsonb NOT NULL,
     bundle_config jsonb DEFAULT '{}'::jsonb NOT NULL,
+    meta jsonb DEFAULT '{}'::jsonb NOT NULL,
+    item jsonb DEFAULT '{}'::jsonb NOT NULL,
     CONSTRAINT products_type_check CHECK ((product_type = ANY (ARRAY['simple'::text, 'variable'::text, 'bundle'::text]))),
     CONSTRAINT products_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'published'::text, 'archived'::text])))
 );
@@ -53,6 +55,8 @@ ALTER TABLE ONLY public.products
     ADD CONSTRAINT products_pkey PRIMARY KEY (id);
 
 -- @phase idx
+CREATE INDEX idx_products_description_block ON public.products (project_id, (description->>'visualBlockId')) WHERE description->>'visualBlockId' IS NOT NULL;
+
 CREATE INDEX idx_products_attribute_ids ON public.products USING gin (attribute_ids jsonb_path_ops);
 
 CREATE INDEX idx_products_brand_id ON public.products USING btree (brand_id) WHERE (brand_id IS NOT NULL);

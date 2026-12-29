@@ -15,6 +15,7 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
 	"go_wp/pkg/builder/richdoc"
+	"go_wp/pkg/editlog"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -143,6 +144,11 @@ func (s *Service) switchDescription(ctx context.Context, req *productdto.Descrip
 			return mapNotFound(err)
 		}
 		if err = s.enqueueProductInvalidationTx(txCtx, tx, projectID, p.ID); err != nil {
+			return err
+		}
+		field := editlog.Summary("descriptionMode", prev, mode)
+		edits := productEdits{p.ID: editlog.NewEntry(txCtx, "update", "", []editlog.Field{field})}
+		if err := s.m.AppendEditsTx(txCtx, tx, projectID, edits); err != nil {
 			return err
 		}
 		before := masterdatacontract.NewSnapshot("description_mode", prev, "description_block_id", blockID)

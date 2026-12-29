@@ -193,6 +193,7 @@ func registerProductListPages(pages *web.Router, h *ProductHandle) {
 	pages.GET("/products/export", web.NoStore, mw.PageAuthz("/api/product/export"), h.ProductsExport).Name("admin.product.export")
 	pages.GET("/products/new", mw.PageAuthzAs("/api/product/create", http.MethodPost), h.ProductNewPage).Name("admin.product.new")
 	pages.GET("/products/detail", mw.PageAuthz("/admin/products"), h.ProductDetailPage).Name("admin.product.detail")
+	mw.GuardFragment(pages.GET("/products/changes", h.ProductChanges).Fragment().Name("admin.product.changes"), "/api/masterdata/change/entity")
 	pages.GET("/my/products", mw.PageAuthz("/admin/my/products"), h.MyProductsPage).Name("admin.product.mine")
 	pages.GET("/products/edit", mw.PageAuthzAs("/api/product/update", http.MethodPost), h.ProductEditPage).Name("admin.product.edit")
 	pages.Fragment().POST("/products/visual-description", mw.CasbinMiddlewareForPath("/api/product/update"),

@@ -84,6 +84,7 @@ func (s *Service) PriceBySKU(ctx context.Context, req *productdto.PricingApplyRe
 		var adjustments []*productmodel.PriceAdjustmentEntity
 		var changes []*masterdatacontract.ChangeInput
 		var targets []invalidationTarget
+		edits := productEdits{}
 		for _, p := range products {
 			v := byProduct[p.ID]
 			row, ok := prices[p.SKUCode]
@@ -104,7 +105,11 @@ func (s *Service) PriceBySKU(ctx context.Context, req *productdto.PricingApplyRe
 			params := json.RawMessage(`{"amount":` + money.FormatCentsFixed(row.next) + "}")
 			adjustments = append(adjustments, &productmodel.PriceAdjustmentEntity{ID: adjID, ProjectID: project, RuleType: productenums.PricingRuleFixedPrice, RuleParams: params, Rounding: productenums.PricingRoundingNone, Scope: productenums.PricingScopeProduct, TargetID: &p.ID, Filter: json.RawMessage("{}"), VariantCount: 1, ChangedCount: 1, Note: req.Note, OperatorID: req.OperatorID, CreatedAt: now})
 			items = append(items, &productmodel.PriceAdjustmentItemEntity{ID: uuid.NewString(), AdjustmentID: adjID, ProductID: p.ID, VariantID: v.ID, SKUCode: v.SKUCode, OldPrice: v.Price, NewPrice: next, CreatedAt: now})
+			priorProduct := *p
 			p.DefaultPrice = &next
+			if err := edits.add(ctx, &priorProduct, p, "batch"); err != nil {
+				return err
+			}
 			v.Price = next
 			changes = append(changes, productChangeInput(p, masterdataenums.ActionUpdate, masterdataenums.OriginPricing, req.OperatorID, before, productChangeSnapshot(p)), variantChangeInput(project, v, masterdataenums.ActionUpdate, masterdataenums.OriginPricing, req.OperatorID, prior, variantChangeSnapshot(v, nil)))
 			targets = append(targets, productInvalidationTarget(p.ID))
@@ -113,6 +118,9 @@ func (s *Service) PriceBySKU(ctx context.Context, req *productdto.PricingApplyRe
 			return nil
 		}
 		if err := s.m.UpdateSKUPricesTx(ctx, tx, project, items, now); err != nil {
+			return err
+		}
+		if err := s.m.AppendEditsTx(ctx, tx, project, edits); err != nil {
 			return err
 		}
 		if err := s.m.CreatePriceHistoryBatchTx(ctx, tx, adjustments, items); err != nil {

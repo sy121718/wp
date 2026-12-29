@@ -209,7 +209,7 @@ func (m *Model) HasVariantPricingHistoryTx(ctx context.Context, tx *gorm.DB, pro
 
 // LockPriceProductsTx 以固定顺序锁住当前工程的目标商品。
 func (m *Model) LockPriceProductsTx(ctx context.Context, tx *gorm.DB, project string, skus []string) (rows []*ProductEntity, err error) {
-	err = tx.WithContext(ctx).Where("project_id = ? AND sku_code IN ?", project, skus).Order("id ASC").Clauses(clause.Locking{Strength: "UPDATE"}).Find(&rows).Error
+	err = productRows(ctx, tx).Where("project_id = ? AND sku_code IN ?", project, skus).Order("id ASC").Clauses(clause.Locking{Strength: "UPDATE"}).Find(&rows).Error
 	return
 }
 

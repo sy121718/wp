@@ -65,8 +65,12 @@ func (s *Service) UpdateStatus(ctx context.Context, req *productdto.ProductStatu
 		if lerr != nil {
 			return mapNotFound(lerr)
 		}
+		prior := *locked
 		if xerr := s.applyStatusTx(ctx, tx, locked, status, req.OperatorID); xerr != nil {
 			return xerr
+		}
+		if err := s.recordProductEditTx(ctx, tx, &prior, locked); err != nil {
+			return err
 		}
 		_, xerr := s.recalcAutoTagsTx(ctx, tx, projectID)
 		return xerr
@@ -123,6 +127,7 @@ func (s *Service) BulkUpdateStatus(ctx context.Context, req *productdto.BulkProd
 			}
 			return bulkRejected(blocked)
 		}
+		edits := productEdits{}
 		changed := 0
 		for _, id := range ids {
 			e := byID[id]
@@ -132,10 +137,17 @@ func (s *Service) BulkUpdateStatus(ctx context.Context, req *productdto.BulkProd
 			if e.Status == status {
 				continue
 			}
+			prior := *e
 			if xerr := s.applyStatusTx(ctx, tx, e, status, req.OperatorID); xerr != nil {
 				return xerr
 			}
+			if err := edits.add(ctx, &prior, e, "batch"); err != nil {
+				return err
+			}
 			changed++
+		}
+		if err := s.m.AppendEditsTx(ctx, tx, projectID, edits); err != nil {
+			return err
 		}
 		res.Done = changed
 		_, xerr := s.recalcAutoTagsTx(ctx, tx, projectID)
@@ -200,12 +212,14 @@ func (s *Service) BulkUpdateCategory(ctx context.Context, req *productdto.BulkPr
 		if len(categoryIDs) > 0 {
 			primary = categoryIDs[0]
 		}
+		edits := productEdits{}
 		changed := 0
 		for _, id := range ids {
 			e := byID[id]
 			if e == nil {
 				return mapNotFound(gorm.ErrRecordNotFound)
 			}
+			prior := *e
 			before := productChangeSnapshot(e)
 			e.CategoryIDs = orJSONList(categoryIDs)
 			e.PrimaryCategoryID = &primary
@@ -223,7 +237,13 @@ func (s *Service) BulkUpdateCategory(ctx context.Context, req *productdto.BulkPr
 				masterdataenums.OriginProduct, req.OperatorID, before, productChangeSnapshot(e))); xerr != nil {
 				return xerr
 			}
+			if err := edits.add(ctx, &prior, e, "batch"); err != nil {
+				return err
+			}
 			changed++
+		}
+		if err := s.m.AppendEditsTx(ctx, tx, projectID, edits); err != nil {
+			return err
 		}
 		res.Done = changed
 		_, xerr := s.recalcAutoTagsTx(ctx, tx, projectID)
