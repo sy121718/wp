@@ -1,0 +1,531 @@
+方法	路径	响应协议	主授权	附加授权	普通账号授权后	超管授权后	普通账号撤权次数	超管撤权次数	各次撤权响应	验证结果与限制
+GET	/admin/administrators	html_page	GET /admin/administrators	—	200	—	1	0	403	GET 成功
+GET	/admin/administrators/edit	html_fragment	POST /admin/administrators/update	—	200	—	1	0	403	GET 成功
+GET	/admin/administrators/menus/drawer	html_fragment	GET /admin/administrators/menus/drawer	—	200	—	1	0	403	GET 成功
+GET	/admin/administrators/new	html_fragment	POST /admin/administrators/create	—	200	—	1	0	403	GET 成功
+GET	/admin/administrators/roles/drawer	html_fragment	GET /admin/administrators/roles/drawer	—	200	—	1	0	403	GET 成功
+GET	/admin/affiliate	html_page	GET /admin/affiliate	—	200	—	1	0	403	GET 成功
+POST	/admin/ai/ask/stream	html_page	POST /api/ai/chat	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/ai/audit	html_page	GET /admin/ai/audit	—	200	—	1	0	403	GET 成功
+GET	/admin/ai/overview	html_page	GET /admin/ai/sessions	—	200	—	1	0	403	GET 成功
+GET	/admin/ai/providers	html_page	GET /admin/ai/providers	—	200	—	1	0	403	GET 成功
+GET	/admin/ai/review	html_page	GET /admin/ai/review	—	200	—	1	0	403	GET 成功
+GET	/admin/ai/sessions	html_page	GET /admin/ai/sessions	—	200	—	1	0	403	GET 成功
+GET	/admin/ai/sessions/detail	html_page	GET /api/ai/session/get	GET /api/ai/session/events	400	—	2	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/ai/skills	html_page	GET /admin/ai/skills	—	200	—	1	0	403	GET 成功
+POST	/admin/ai/skills/preview	html_fragment	POST /admin/ai/skills/toggle	GET /admin/ai/skills	未提交	—	2	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/ai/skills/run	html_fragment	POST /admin/ai/skills/run	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/ai/tasks	html_page	GET /admin/ai/tasks	—	200	—	1	0	403	GET 成功
+GET	/admin/ai/tasks/detail	html_page	GET /admin/ai/tasks	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/ai/tokens	html_page	GET /api/ai/token/list	—	200	—	1	0	403	GET 成功
+GET	/admin/ai/workbench/capabilities	html_fragment	POST /api/ai/chat	—	200	—	1	0	403	GET 成功
+GET	/admin/ai/workbench/export	html_page	GET /api/ai/session/events	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/ai/workbench/manage	html_fragment	POST /api/ai/chat	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/ai/workbench/manage/experts	html_fragment	POST /api/ai/chat	—	200	—	1	0	403	GET 成功
+POST	/admin/ai/workbench/manage/experts/change	html_fragment	POST /api/ai/chat	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/ai/workbench/manage/experts/match	html_fragment	POST /api/ai/chat	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/ai/workbench/manage/experts/preview	html_fragment	POST /api/ai/chat	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/ai/workbench/manage/experts/save	html_fragment	POST /api/ai/chat	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/ai/workbench/manage/operation-count	html_fragment	POST /api/ai/chat	—	200	—	1	0	403	GET 成功
+GET	/admin/ai/workbench/manage/operations	html_fragment	POST /api/ai/chat	—	200	—	1	0	403	GET 成功
+POST	/admin/ai/workbench/manage/review	html_fragment	POST /api/ai/chat	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/ai/workbench/manage/tool-count	html_fragment	POST /api/ai/chat	—	200	—	1	0	403	GET 成功
+GET	/admin/ai/workbench/manage/tools	html_fragment	POST /api/ai/chat	—	200	—	1	0	403	GET 成功
+POST	/admin/ai/workbench/search	html_fragment	POST /api/ai/chat	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/ai/workbench/stream	html_page	POST /api/ai/chat	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/ai/workbench/tasks/{id}/events	html_page	GET /api/ai/session/events	—	404	—	1	0	403	未创建 AI 任务，有效格式的未知标识返回 404，非法标识另验 400
+GET	/admin/article-categories	html_page	GET /api/content/list	—	200	—	1	0	403	GET 成功
+POST	/admin/article-categories/apply-template	html_fragment	POST /api/presentation/rebuild	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/article-categories/bulk-delete	html_fragment	POST /api/content/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/article-categories/create	html_fragment	POST /api/content/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/article-categories/delete	html_fragment	POST /api/content/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/article-categories/detail	html_page	POST /api/content/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/article-categories/form	html_fragment	POST /api/content/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/article-categories/new	html_fragment	POST /api/content/create	—	200	—	1	0	403	GET 成功
+POST	/admin/article-categories/publish	html_fragment	POST /api/presentation/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/article-categories/reset-archive	html_fragment	POST /api/presentation/rebuild	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/article-categories/update	html_fragment	POST /api/content/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/article-categories/visual	html_fragment	POST /api/presentation/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/articles	html_page	GET /api/content/list	—	200	—	1	0	403	GET 成功
+POST	/admin/articles/body-mode	html_fragment	POST /api/content/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/articles/bulk-category	html_fragment	POST /api/content/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/articles/bulk-publish	html_fragment	POST /api/presentation/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/articles/bulk-unpublish	html_fragment	POST /api/presentation/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/articles/create	html_fragment	POST /api/content/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/articles/delete	html_fragment	POST /api/content/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/articles/detail	html_page	GET /api/content/list	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/articles/edit	html_page	GET /api/content/list	—	200	—	1	0	403	GET 成功
+POST	/admin/articles/import-page	html_fragment	POST /api/page/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/articles/import-preview	html_fragment	GET /api/content/list	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/articles/new	html_page	POST /api/content/create	—	200	—	1	0	403	GET 成功
+POST	/admin/articles/publish	html_fragment	POST /api/presentation/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/articles/rebuild	html_fragment	POST /api/presentation/rebuild	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/articles/score	html_fragment	GET /api/content/list	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/articles/seo/drawer	html_fragment	GET /api/content/list	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/articles/settings	html_page	GET /api/content/list	—	200	—	1	0	403	GET 成功
+GET	/admin/articles/stale/drawer	html_fragment	GET /api/content/list	—	200	—	1	0	403	GET 成功
+POST	/admin/articles/switch-template	html_fragment	POST /api/presentation/rebuild	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/articles/update	html_fragment	POST /api/content/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/articles/url	html_fragment	POST /api/presentation/update-url	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/articles/visual-body	html_fragment	POST /api/block/create	POST /api/content/update	未提交	—	2	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/blocks	html_page	GET /api/block/list	—	200	—	1	0	403	GET 成功
+GET	/admin/blocks/edit	html_page	GET /api/block/list	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/blocks/new	html_page	POST /api/block/create	—	200	—	1	0	403	GET 成功
+POST	/admin/blocks/save-content	html_fragment	POST /api/block/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/blocks/stale/drawer	html_fragment	GET /api/block/list	—	200	—	1	0	403	GET 成功
+GET	/admin/cart/abandoned	html_page	GET /admin/cart/abandoned	—	200	—	1	0	403	GET 成功
+POST	/admin/cart/abandoned/coupon	html_fragment	POST /admin/cart/abandoned/coupon	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/cart/abandoned/logs	html_fragment	GET /admin/cart/abandoned	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+POST	/admin/cart/abandoned/settings/save	html_fragment	POST /admin/cart/abandoned/settings/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/comments	html_page	GET /admin/comments	—	200	—	1	0	403	GET 成功
+GET	/admin/comments/export	html_page	GET /api/comment/export	—	200	—	1	0	403	GET 成功
+GET	/admin/content-templates	html_page	GET /admin/content-templates	—	200	—	1	0	403	GET 成功
+GET	/admin/content-templates/assign-form	html_fragment	POST /admin/content-templates/assign	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/content-templates/conditions-form	html_fragment	POST /api/contenttemplate/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/content-templates/edit	html_page	GET /admin/content-templates	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/content-templates/new	html_page	POST /api/contenttemplate/create	—	200	—	1	0	403	GET 成功
+GET	/admin/coupons	html_page	GET /admin/coupons	—	200	—	1	0	403	GET 成功
+GET	/admin/coupons/assign-form	html_fragment	POST /admin/coupons/assign	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/coupons/batches	html_page	GET /admin/coupons/batches	—	200	—	1	0	403	GET 成功
+POST	/admin/coupons/batches/create	html_fragment	POST /admin/coupons/batches/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/coupons/batches/detail	html_fragment	GET /admin/coupons/batches	—	422	—	1	0	403	业务参数校验拒绝，未验证实体展示
+GET	/admin/coupons/batches/export	html_page	GET /admin/coupons/batches/export	—	422	—	1	0	403	业务参数校验拒绝，未验证实体展示
+GET	/admin/coupons/detail	html_page	GET /admin/coupons	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/coupons/form	html_fragment	POST /api/order/coupon/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/coupons/new	html_fragment	POST /api/order/coupon/create	—	200	—	1	0	403	GET 成功
+GET	/admin/customers	html_page	GET /api/customer/list	—	200	—	1	0	403	GET 成功
+GET	/admin/customers/activity	html_page	GET /api/customer/list	—	200	—	1	0	403	GET 成功
+GET	/admin/customers/churn	html_page	GET /admin/customers/churn	—	200	—	1	0	403	GET 成功
+GET	/admin/customers/cohort	html_page	GET /api/customer/list	—	200	—	1	0	403	GET 成功
+GET	/admin/customers/detail	html_page	GET /api/customer/list	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/customers/membership/edit	html_fragment	POST /api/membership/assign/set	GET /api/customer/list、GET /admin/membership	400	—	3	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/customers/new	html_fragment	POST /api/customer/create	—	200	—	1	0	403	GET 成功
+GET	/admin/customers/overview	html_page	GET /api/customer/list	—	200	—	1	0	403	GET 成功
+GET	/admin/customers/overview/rfm	html_fragment	GET /api/customer/list	—	200	—	1	0	403	GET 成功
+GET	/admin/customers/rfm	html_page	GET /api/customer/list	—	200	—	1	0	403	GET 成功
+GET	/admin/datarules	html_page	GET /admin/datarules	—	200	—	1	0	403	GET 成功
+GET	/admin/datarules/edit	html_fragment	POST /admin/datarules/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/datarules/new	html_fragment	POST /admin/datarules/create	—	200	—	1	0	403	GET 成功
+GET	/admin/discounts	html_page	GET /admin/discounts	—	200	—	1	0	403	GET 成功
+GET	/admin/discounts/drawer	html_fragment	POST /admin/discounts/save	GET /admin/discounts	200	—	2	0	403	GET 成功
+GET	/admin/funnels	html_page	GET /admin/funnels	—	200	—	1	0	403	GET 成功
+GET	/admin/giftcards	html_page	GET /admin/giftcards	—	200	—	1	0	403	GET 成功
+GET	/admin/i18n	html_page	GET /api/i18n/list	—	200	—	1	0	403	GET 成功
+GET	/admin/i18n/edit	html_page	POST /api/i18n/save	—	200	—	1	0	403	GET 成功
+GET	/admin/i18n/new	html_page	POST /api/i18n/save	—	200	—	1	0	403	GET 成功
+GET	/admin/imbot/bindings/picker	html_fragment	POST /api/imbot/binding/direct	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/imbot/bots	html_page	GET /admin/imbot/bots	—	200	—	1	0	403	GET 成功
+GET	/admin/imbot/bots/capabilities	html_fragment	GET /admin/imbot/bots	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/imbot/bots/edit	html_fragment	POST /api/imbot/bot/save	—	200	—	1	0	403	GET 成功
+GET	/admin/imbot/bots/new	html_fragment	POST /api/imbot/bot/save	—	200	—	1	0	403	GET 成功
+GET	/admin/imbot/bots/test	html_fragment	POST /api/imbot/bot/test	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/imbot/reports	html_page	GET /admin/imbot/reports	—	200	—	1	0	403	GET 成功
+GET	/admin/imbot/reports/edit	html_fragment	POST /api/imbot/report/save	—	200	—	1	0	403	GET 成功
+GET	/admin/imbot/reports/new	html_fragment	POST /api/imbot/report/save	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/adjust	html_fragment	POST /api/inventory/stock/change	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/adjust/batch	html_fragment	POST /api/inventory/stock/change	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/alerts	html_page	GET /api/inventory/stock/list	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/batches/drawer	html_fragment	GET /api/inventory/stock/list	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/cost-reval/new	html_fragment	POST /api/inventory/stock/change	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/movements	html_page	GET /api/inventory/movement/list	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/outbound	html_page	GET /admin/inventory/outbound	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/outbound/detail	html_fragment	GET /admin/inventory/outbound	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/outbound/ship-form	html_fragment	POST /api/inventory/outbound/ship	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/overview	html_page	GET /api/inventory/overview	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/purchases	html_page	GET /admin/inventory/purchases	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/purchases/assign-form	html_fragment	POST /admin/inventory/purchases/assign	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/purchases/bill-form	html_fragment	POST /api/inventory/purchase/update	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/purchases/detail	html_page	GET /admin/inventory/purchases/detail	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/purchases/detail/finance	html_fragment	GET /admin/inventory/purchases/detail	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/purchases/detail/returns	html_fragment	GET /admin/inventory/purchases/detail	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/purchases/new	html_page	POST /api/inventory/purchase/create	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/purchases/overview	html_page	GET /admin/inventory/purchases	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/purchases/overview/bills	html_fragment	GET /admin/inventory/purchases	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/purchases/payment-form	html_fragment	POST /api/inventory/purchase/update	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/purchases/production	html_page	POST /api/inventory/purchase/production	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/purchases/receipt	html_fragment	POST /api/inventory/purchase/receipt	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/purchases/return-form	html_fragment	POST /api/inventory/purchase/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/purchases/settings	html_page	GET /admin/inventory/purchases	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/reasons	html_page	GET /api/inventory/reason/list	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/reasons/edit	html_fragment	POST /admin/inventory/reason/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/reasons/new	html_fragment	POST /admin/inventory/reason/create	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/reconcile	html_page	GET /api/inventory/stock/list	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/return-inbound	html_page	GET /admin/inventory/return-inbound	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/return-inbound/detail	html_fragment	GET /admin/inventory/return-inbound	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/return-inbound/receive-form	html_fragment	POST /api/inventory/return-inbound/receive	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/settings	html_page	GET /admin/inventory/warehouses	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/skus	html_page	GET /api/inventory/stock/list	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/skus/batch-import/new	html_fragment	POST /api/inventory/stock/change	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/skus/batch-import/preview	html_fragment	POST /api/inventory/stock/change	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/skus/edit	html_fragment	POST /api/inventory/stock/change	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/skus/new	html_fragment	POST /api/inventory/stock/ensure	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/sources	html_page	GET /api/inventory/source/list	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/sources/edit	html_fragment	POST /api/inventory/source/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/sources/new	html_fragment	POST /api/inventory/source/create	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/stock	html_page	POST /api/inventory/stock/change	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/transfers	html_page	GET /admin/inventory/transfers	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/transfers/action/approve	html_fragment	POST /api/inventory/transfer/approve	GET /admin/inventory/transfers/detail	400	—	2	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/transfers/action/receive	html_fragment	POST /api/inventory/transfer/receive	GET /admin/inventory/transfers/detail	400	—	2	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/transfers/action/reject	html_fragment	POST /api/inventory/transfer/reject	GET /admin/inventory/transfers/detail	400	—	2	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/transfers/action/return	html_fragment	POST /api/inventory/transfer/return	GET /admin/inventory/transfers/detail	400	—	2	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/transfers/action/ship	html_fragment	POST /api/inventory/transfer/ship	GET /admin/inventory/transfers/detail	400	—	2	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/transfers/detail	html_page	GET /admin/inventory/transfers/detail	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/transfers/new	html_fragment	POST /api/inventory/transfer/create	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/warehouses	html_page	GET /admin/inventory/warehouses	—	200	—	1	0	403	GET 成功
+GET	/admin/inventory/warehouses/edit	html_fragment	POST /api/inventory/warehouse/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/inventory/warehouses/new	html_fragment	POST /api/inventory/warehouse/create	—	200	—	1	0	403	GET 成功
+GET	/admin/knowledge	html_page	GET /admin/knowledge	—	200	—	1	0	403	GET 成功
+GET	/admin/knowledge/retrieval	html_page	GET /admin/knowledge	—	200	—	1	0	403	GET 成功
+GET	/admin/knowledge/search	html_fragment	GET /admin/knowledge	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/knowledge/vectors	html_page	GET /admin/knowledge	—	200	—	1	0	403	GET 成功
+GET	/admin/livechat/conversations	html_page	GET /admin/livechat/conversations	—	200	—	1	0	403	GET 成功
+GET	/admin/livechat/settings	html_page	GET /api/livechat/settings	—	200	—	1	0	403	GET 成功
+GET	/admin/loyalty	html_page	GET /admin/loyalty	—	200	—	1	0	403	GET 成功
+GET	/admin/mail	html_page	GET /api/mail/account/list	—	200	—	1	0	403	GET 成功
+GET	/admin/mail-campaigns/assign-form	html_fragment	POST /admin/mail-campaigns/assign	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/mail/account/test-form	html_fragment	POST /api/mail/account/test	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/mail/accounts/edit	html_page	POST /admin/mail/account/save	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/mail/accounts/new	html_page	POST /admin/mail/account/save	—	200	—	1	0	403	GET 成功
+GET	/admin/mail/automation	html_page	GET /api/mail/automation/list	—	200	—	1	0	403	GET 成功
+GET	/admin/mail/automation/canvas	html_page	GET /api/mail/automation/list	—	200	—	1	0	403	GET 成功
+GET	/admin/mail/automation/run	html_page	GET /api/mail/automation/list	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/mail/automation/runs	html_page	GET /api/mail/automation/list	—	200	—	1	0	403	GET 成功
+GET	/admin/mail/campaign	html_page	GET /admin/mail/campaigns	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/mail/campaign/plan-form	html_fragment	POST /api/mail/campaign/start	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/mail/campaigns	html_page	GET /admin/mail/campaigns	—	200	—	1	0	403	GET 成功
+GET	/admin/mail/campaigns/new	html_page	POST /api/mail/campaign/save	—	200	—	1	0	403	GET 成功
+GET	/admin/mail/contacts	html_page	GET /admin/mail/contacts	—	200	—	1	0	403	GET 成功
+GET	/admin/mail/contacts/edit	html_page	POST /api/mail/contact/save	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/mail/contacts/import	html_page	POST /api/mail/contact/import	—	200	—	1	0	403	GET 成功
+GET	/admin/mail/contacts/new	html_page	POST /api/mail/contact/save	—	200	—	1	0	403	GET 成功
+GET	/admin/mail/marketing	html_page	GET /admin/mail/contacts	—	302	—	1	0	403	兼容入口重定向，未跟随
+POST	/admin/mail/segment/preview	html_fragment	POST /api/mail/segment/preview	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/mail/segments	html_page	GET /admin/mail/segments	—	200	—	1	0	403	GET 成功
+GET	/admin/mail/segments/form	html_fragment	POST /admin/mail/segment/save	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/mail/segments/new	html_fragment	POST /admin/mail/segment/save	—	200	—	1	0	403	GET 成功
+GET	/admin/mail/templates	html_page	GET /admin/mail/templates	—	200	—	1	0	403	GET 成功
+GET	/admin/mail/templates/editor	html_page	GET /admin/mail/templates	—	200	—	1	0	403	GET 成功
+GET	/admin/masterdata/changes	html_page	GET /api/masterdata/change/list	—	200	—	1	0	403	GET 成功
+GET	/admin/media	html_page	GET /api/media/list	—	200	—	1	0	403	GET 成功
+GET	/admin/media/edit	html_page	GET /api/media/list	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/media/optimization	html_page	GET /api/media/list	—	200	—	1	0	403	GET 成功
+GET	/admin/media/optimization/status	html_fragment	GET /api/media/list	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/media/upload	html_page	POST /api/media/upload	—	200	—	1	0	403	GET 成功
+GET	/admin/membership	html_page	GET /admin/membership	—	200	—	1	0	403	GET 成功
+GET	/admin/membership/content	html_page	GET /admin/membership/content	—	200	—	1	0	403	GET 成功
+GET	/admin/membership/tiers/edit	html_fragment	POST /api/membership/tier/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/membership/tiers/new	html_fragment	POST /api/membership/tier/create	—	200	—	1	0	403	GET 成功
+GET	/admin/menus	html_page	GET /api/menu/tree	—	200	—	1	0	403	GET 成功
+GET	/admin/menus/edit	html_fragment	POST /admin/menus/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/menus/new	html_fragment	POST /admin/menus/create	—	200	—	1	0	403	GET 成功
+GET	/admin/my/ai-audit	html_page	GET /admin/my/ai-audit	—	200	—	1	0	403	GET 成功
+GET	/admin/my/ai-sessions	html_page	GET /admin/my/ai-sessions	—	200	—	1	0	403	GET 成功
+GET	/admin/my/ai-sessions/detail	html_page	GET /admin/my/ai-sessions	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/my/ai-tokens	html_page	GET /admin/my/ai-tokens	—	200	—	1	0	403	GET 成功
+GET	/admin/my/content-templates	html_page	GET /admin/my/content-templates	—	200	—	1	0	403	GET 成功
+GET	/admin/my/coupons	html_page	GET /admin/my/coupons	—	200	—	1	0	403	GET 成功
+GET	/admin/my/mail-campaigns	html_page	GET /admin/my/mail-campaigns	—	200	—	1	0	403	GET 成功
+GET	/admin/my/orders	html_page	GET /admin/my/orders	—	200	—	1	0	403	GET 成功
+GET	/admin/my/password	html_page	GET /admin/my/password	—	200	—	1	0	403	GET 成功
+GET	/admin/my/products	html_page	GET /admin/my/products	—	200	—	1	0	403	GET 成功
+GET	/admin/my/profile	html_page	GET /admin/my/profile	—	200	—	1	0	403	GET 成功
+GET	/admin/my/purchases	html_page	GET /admin/my/purchases	—	200	—	1	0	403	GET 成功
+GET	/admin/navigations	html_page	GET /api/navigation/list	—	200	—	1	0	403	GET 成功
+GET	/admin/navigations/edit	html_page	POST /api/navigation/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/navigations/new	html_page	POST /api/navigation/create	—	200	—	1	0	403	GET 成功
+POST	/admin/navigations/panel	html_fragment	POST /api/navigation/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/navigations/panel/create	html_fragment	POST /api/block/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/navigations/update	html_fragment	POST /api/navigation/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/order-carriers	html_page	GET /api/order/carrier/list	—	200	—	1	0	403	GET 成功
+POST	/admin/order-carriers/bulk-status	html_fragment	POST /api/order/carrier/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/order-carriers/form	html_fragment	POST /api/order/carrier/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/order-carriers/new	html_fragment	POST /api/order/carrier/create	—	200	—	1	0	403	GET 成功
+GET	/admin/order-taxes	html_page	GET /admin/order-taxes	—	200	—	1	0	403	GET 成功
+GET	/admin/order-taxes/edit	html_fragment	POST /admin/order-taxes/save	GET /admin/order-taxes	422	—	2	0	403	业务参数校验拒绝，未验证实体展示
+GET	/admin/orders	html_page	GET /admin/orders	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/address-form	html_fragment	POST /admin/orders/shipping-address	—	409	—	1	0	403	待付款订单不能改地址，业务规则拒绝
+GET	/admin/orders/assign-form	html_fragment	POST /admin/orders/assign	—	200	—	1	0	403	GET 成功
+POST	/admin/orders/bulk-finish	html_fragment	POST /admin/orders/bulk-finish	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/orders/cancel-form	html_fragment	POST /api/order/cancel	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/completed	html_page	GET /admin/orders/completed	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/cost-adjust-form	html_fragment	POST /api/order/update	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/cost-adjustments	html_fragment	GET /admin/orders	—	200	—	1	0	403	GET 成功
+POST	/admin/orders/create	html_fragment	POST /api/order/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/orders/detail	html_page	GET /admin/orders	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/detail	html_page	GET /admin/orders/completed	—	403	—	1	0	403	仅可查看已完成订单，按订单状态拒绝读取待付款单
+GET	/admin/orders/detail	html_page	GET /admin/orders/pending	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/dispatch-form	html_fragment	POST /api/order/update	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/export	html_page	GET /api/order/export	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/finish-form	html_fragment	POST /api/order/update	—	200	—	1	0	403	GET 成功
+POST	/admin/orders/import/commit	html_fragment	POST /api/order/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/orders/import/new	html_fragment	POST /api/order/create	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/import/preview	html_fragment	POST /api/order/create	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/orders/items-adjust-form	html_fragment	POST /api/order/update	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/new	html_page	POST /api/order/create	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/note-form	html_fragment	POST /api/order/note	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/overview	html_page	GET /admin/orders/overview	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/overview/risk	html_fragment	GET /admin/orders/overview	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/overview/slow	html_fragment	GET /admin/orders/overview	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/overview/waterfall	html_fragment	GET /admin/orders/overview	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/pay-form	html_fragment	POST /api/order/status	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/pending	html_page	GET /admin/orders/pending	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/post-adjustment-form	html_fragment	POST /admin/orders/post-adjustment	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/profit	html_fragment	GET /admin/orders/profit	GET /admin/orders	200	—	2	0	403	GET 成功
+GET	/admin/orders/replace-form	html_fragment	POST /api/order/update	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/reserve-form	html_fragment	POST /api/order/update	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/settings	html_page	GET /admin/orders/settings	—	200	—	1	0	403	GET 成功
+GET	/admin/orders/ship-form	html_fragment	POST /api/order/shipment/create	—	200	—	1	0	403	GET 成功
+POST	/admin/orders/tracking/apply	html_fragment	POST /api/order/shipment/create	GET /admin/orders	未提交	—	2	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/orders/tracking/preview	html_fragment	POST /api/order/shipment/create	GET /admin/orders	未提交	—	2	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/page-langs/exclude	html_fragment	POST /api/page/publish	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/page-langs/republish	html_fragment	POST /api/page/publish	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/page-langs/restore	html_fragment	POST /api/page/publish	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/page-redirects	html_page	GET /api/page/redirect	—	200	—	1	0	403	GET 成功
+POST	/admin/page-redirects/bulk-delete	html_fragment	POST /api/page/redirect/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/page-redirects/form	html_fragment	POST /api/page/redirect/create	—	200	—	1	0	403	GET 成功
+GET	/admin/page-redirects/new	html_page	POST /api/page/redirect/create	—	200	—	1	0	403	GET 成功
+POST	/admin/page-redirects/update	html_fragment	POST /api/page/redirect/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/page-translation-misses	html_page	GET /api/page/list	—	200	—	1	0	403	GET 成功
+POST	/admin/page-translation-misses/cancel	html_fragment	POST /api/page/publish	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/pages	html_page	GET /api/page/list	—	200	—	1	0	403	GET 成功
+POST	/admin/pages/bulk-delete	html_fragment	POST /api/page/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/pages/bulk-publish	html_fragment	POST /api/page/publish	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/pages/create	html_fragment	POST /api/page/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/pages/delete	html_fragment	POST /api/page/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/pages/detail	html_page	GET /api/page/detail	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/pages/form-inbox	html_page	GET /admin/pages/form-inbox	—	200	—	1	0	403	GET 成功
+POST	/admin/pages/form-inbox/bulk-delete	html_fragment	POST /api/page/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/pages/form-inbox/bulk-status	html_fragment	POST /admin/pages/form-inbox/status	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/pages/form-inbox/export	html_page	GET /api/page/form-inbox/export	—	200	—	1	0	403	GET 成功
+POST	/admin/pages/form-inbox/status	html_fragment	POST /admin/pages/form-inbox/status	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/pages/new	html_page	POST /api/page/create	—	200	—	1	0	403	GET 成功
+GET	/admin/pages/new-drawer	html_fragment	POST /api/page/create	—	200	—	1	0	403	GET 成功
+GET	/admin/pages/stale	html_page	GET /api/page/list	—	200	—	1	0	403	GET 成功
+POST	/admin/pages/stale/rebuild	html_fragment	POST /api/page/publish	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/payments/settings	html_page	GET /admin/payments/settings	—	200	—	1	0	403	GET 成功
+GET	/admin/payments/settings/form	html_fragment	POST /admin/payments/settings/save	GET /admin/payments/settings	400	—	2	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/payments/transactions	html_page	GET /admin/payments/transactions	—	200	—	1	0	403	GET 成功
+GET	/admin/payments/transactions/detail	html_fragment	GET /admin/payments/transactions	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/payments/webhooks	html_page	GET /admin/payments/webhooks	—	200	—	1	0	403	GET 成功
+GET	/admin/payments/webhooks/detail	html_fragment	GET /admin/payments/webhooks	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/product-attributes	html_page	GET /admin/product-attributes	—	200	—	1	0	403	GET 成功
+GET	/admin/product-attributes/edit	html_page	POST /api/product/attribute/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/product-attributes/new	html_page	POST /api/product/attribute/create	—	200	—	1	0	403	GET 成功
+GET	/admin/product-brands	html_page	GET /admin/product-brands	—	200	—	1	0	403	GET 成功
+GET	/admin/product-brands/edit	html_page	POST /api/product/brand/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/product-brands/new	html_page	POST /api/product/brand/create	—	200	—	1	0	403	GET 成功
+GET	/admin/product-categories	html_page	GET /admin/product-categories	—	200	—	1	0	403	GET 成功
+GET	/admin/product-categories/edit	html_page	POST /api/product/category/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/product-categories/new	html_page	POST /api/product/category/create	—	200	—	1	0	403	GET 成功
+GET	/admin/product-pricing	html_page	GET /admin/products	—	200	—	1	0	403	GET 成功
+GET	/admin/product-pricing/history	html_page	GET /admin/products	—	200	—	1	0	403	GET 成功
+GET	/admin/product-tags	html_page	GET /api/product/tag/list	—	200	—	1	0	403	GET 成功
+GET	/admin/product-tags/edit	html_page	POST /api/product/tag/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/product-tags/new	html_page	POST /api/product/tag/create	—	200	—	1	0	403	GET 成功
+GET	/admin/product-taxonomy/preview	html_page	POST /api/presentation/preview	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+POST	/admin/product-taxonomy/visual	html_fragment	POST /api/presentation/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/products	html_page	GET /admin/products	—	200	—	1	0	403	GET 成功
+GET	/admin/products/assign-form	html_fragment	POST /admin/products/assign	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/products/detail	html_page	GET /admin/products	—	200	—	1	0	403	GET 成功
+GET	/admin/products/detail/price-history	html_fragment	GET /admin/products	—	200	—	1	0	403	GET 成功
+GET	/admin/products/edit	html_page	POST /api/product/update	—	200	—	1	0	403	GET 成功
+GET	/admin/products/export	html_page	GET /api/product/export	—	200	—	1	0	403	GET 成功
+GET	/admin/products/launch-publication	html_fragment	POST /api/product/update	GET /admin/products、POST /api/ai/chat	200	—	3	0	403	GET 成功
+GET	/admin/products/new	html_page	POST /api/product/create	—	200	—	1	0	403	GET 成功
+GET	/admin/products/overview	html_page	GET /admin/products/overview	—	200	—	1	0	403	GET 成功
+GET	/admin/products/overview/split	html_fragment	GET /admin/products/overview	—	200	—	1	0	403	GET 成功
+GET	/admin/products/preview-frame	html_page	POST /api/presentation/preview	—	404	—	1	0	403	缺少目标记录或功能配置，未验证实体展示
+GET	/admin/products/publish-records	html_page	GET /admin/products	—	200	—	1	0	403	GET 成功
+GET	/admin/products/purchase-options	html_fragment	GET /api/product/get	—	200	—	1	0	403	GET 成功
+GET	/admin/products/purchase-rules	html_fragment	GET /api/product/get	—	200	—	1	0	403	GET 成功
+GET	/admin/products/rating	html_page	GET /api/product/get	—	200	—	1	0	403	GET 成功
+GET	/admin/products/seo	html_page	POST /api/product/seo-score	—	200	—	1	0	403	GET 成功
+GET	/admin/products/settings	html_page	GET /admin/products	—	200	—	1	0	403	GET 成功
+GET	/admin/products/settings/template-preview	html_page	POST /api/presentation/preview	—	200	—	1	0	403	GET 成功
+GET	/admin/products/template	html_page	GET /api/product/get	—	200	—	1	0	403	GET 成功
+GET	/admin/products/templates/new	html_page	POST /api/product/detail-template/create	—	200	—	1	0	403	GET 成功
+GET	/admin/products/variants/bind	html_fragment	POST /api/product/update	—	200	—	1	0	403	GET 成功
+GET	/admin/products/variants/edit	html_fragment	POST /api/product/update	—	200	—	1	0	403	GET 成功
+GET	/admin/products/variants/import	html_fragment	POST /api/product/update	—	200	—	1	0	403	GET 成功
+GET	/admin/project/features	html_page	GET /admin/project/features	—	200	—	1	0	403	GET 成功
+POST	/admin/projects/create	html_fragment	POST /api/project/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/projects/new	html_page	POST /api/project/create	—	200	—	1	0	403	GET 成功
+GET	/admin/purchases/returns/detail	html_fragment	GET /admin/inventory/purchases/detail	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/returns	html_page	GET /admin/returns	—	200	—	1	0	403	GET 成功
+GET	/admin/returns/action	html_page	GET /api/order/return/list	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/returns/detail	html_page	GET /admin/returns	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/returns/new	html_fragment	GET /admin/returns/new	—	200	—	1	0	403	GET 成功
+GET	/admin/roles	html_page	GET /admin/roles	—	200	—	1	0	403	GET 成功
+GET	/admin/roles/edit	html_fragment	POST /admin/roles/update	—	200	—	1	0	403	GET 成功
+GET	/admin/roles/new	html_fragment	POST /admin/roles/create	—	200	—	1	0	403	GET 成功
+GET	/admin/roles/permissions/drawer	html_fragment	GET /admin/roles/permissions/drawer	—	200	—	1	0	403	GET 成功
+GET	/admin/security	html_page	GET /admin/security	—	403	200	1	1	403	普通账号受超管限制，超管授权 GET 成功，分别撤权
+GET	/admin/security/events	html_page	GET /admin/security	—	403	200	1	1	403	普通账号受超管限制，超管授权 GET 成功，分别撤权
+GET	/admin/security/exclusive	html_page	GET /admin/security	—	403	200	1	1	403	普通账号受超管限制，超管授权 GET 成功，分别撤权
+GET	/admin/security/lists	html_page	GET /admin/security	—	403	200	1	1	403	普通账号受超管限制，超管授权 GET 成功，分别撤权
+GET	/admin/security/regions	html_page	GET /admin/security	—	403	200	1	1	403	普通账号受超管限制，超管授权 GET 成功，分别撤权
+GET	/admin/security/reports	html_page	GET /admin/security	—	403	200	1	1	403	普通账号受超管限制，超管授权 GET 成功，分别撤权
+GET	/admin/security/rules	html_page	GET /admin/security	—	403	200	1	1	403	普通账号受超管限制，超管授权 GET 成功，分别撤权
+GET	/admin/security/screen	html_page	GET /admin/security	—	403	200	1	1	403	普通账号受超管限制，超管授权 GET 成功，分别撤权
+GET	/admin/security/settings	html_page	GET /admin/security	—	403	200	1	1	403	普通账号受超管限制，超管授权 GET 成功，分别撤权
+GET	/admin/security/traffic	html_page	GET /admin/security	—	403	200	1	1	403	普通账号受超管限制，超管授权 GET 成功，分别撤权
+GET	/admin/security/websites	html_page	GET /admin/security	—	403	200	1	1	403	普通账号受超管限制，超管授权 GET 成功，分别撤权
+GET	/admin/seo	html_page	POST /api/seo/audit	—	200	—	1	0	403	GET 成功
+GET	/admin/settings	html_page	GET /api/project/detail	—	200	—	1	0	403	GET 成功
+POST	/admin/settings/locales/rows	html_fragment	POST /api/project/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/settings/locales/save	html_fragment	POST /api/project/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/settings/save	html_fragment	POST /api/project/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/settings/scripts/save	html_fragment	POST /admin/settings/scripts/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/sites	html_page	GET /admin/sites	—	200	—	1	0	403	GET 成功
+POST	/admin/sites/activate	html_fragment	POST /admin/sites/activate	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/sites/appearance	html_fragment	POST /api/sites/appearance	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/sites/create	html_fragment	POST /api/sites/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/sites/default	html_fragment	POST /admin/sites/default	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/sites/delete	html_fragment	POST /admin/sites/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/sites/disable	html_fragment	POST /admin/sites/disable	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/sites/domains	html_fragment	GET /api/sites/{id}	—	200	—	1	0	403	GET 成功
+POST	/admin/sites/domains/bind	html_fragment	POST /admin/sites/domains/bind	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/sites/domains/check	html_fragment	POST /admin/sites/domains/verify	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/sites/domains/unbind	html_fragment	POST /admin/sites/domains/unbind	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/sites/domains/verify	html_fragment	POST /admin/sites/domains/verify	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/sites/edit	html_fragment	POST /api/project/update	GET /api/sites/{id}	200	—	2	0	403	GET 成功
+GET	/admin/sites/new	html_fragment	POST /api/sites/create	—	200	—	1	0	403	GET 成功
+GET	/admin/subscriptions	html_page	GET /admin/subscriptions	—	200	—	1	0	403	GET 成功
+GET	/admin/subscriptions/plans/edit	html_fragment	POST /admin/subscriptions/plans/save	GET /admin/subscriptions	400	—	2	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/system	html_page	GET /api/sysconfig/get	—	200	—	1	0	403	GET 成功
+GET	/admin/system/audit-logs	html_page	GET /admin/system/audit-logs	—	200	—	1	0	403	GET 成功
+GET	/admin/system/dataforseo	html_page	GET /api/sysconfig/get	—	200	—	1	0	403	GET 成功
+POST	/admin/system/dataforseo/test	html_fragment	POST /api/sysconfig/system/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/system/diagnostics	html_page	GET /admin/system/diagnostics	—	200	—	1	0	403	GET 成功
+GET	/admin/system/extensions	html_page	GET /api/sysconfig/get	—	200	—	1	0	403	GET 成功
+GET	/admin/system/fx	html_page	GET /api/fx/settings/get	—	200	—	1	0	403	GET 成功
+GET	/admin/system/fx/rate-form	html_fragment	POST /api/fx/rate/add	—	200	—	1	0	403	GET 成功
+GET	/admin/system/google	html_page	GET /api/sysconfig/get	—	200	—	1	0	403	GET 成功
+GET	/admin/system/google/callback	html_page	POST /api/sysconfig/system/save	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/system/google/connect	html_page	POST /api/sysconfig/system/save	—	404	—	1	0	403	缺少目标记录或功能配置，未验证实体展示
+POST	/admin/system/google/test	html_fragment	POST /api/sysconfig/system/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/system/traffic-bindings	html_fragment	GET /api/sysconfig/get	—	200	—	1	0	403	GET 成功
+GET	/admin/themes	html_page	GET /api/theme/list	—	200	—	1	0	403	GET 成功
+POST	/admin/themes/copy	html_fragment	POST /admin/themes/copy	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/themes/create	html_fragment	POST /api/theme/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/themes/delete	html_fragment	POST /api/theme/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/themes/export	html_page	GET /admin/themes/export	—	200	—	1	0	403	GET 成功
+POST	/admin/themes/import	html_fragment	POST /admin/themes/import	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/admin/themes/preset	html_fragment	POST /admin/themes/preset	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/themes/settings	html_page	GET /api/theme/list	—	200	—	1	0	403	GET 成功
+POST	/admin/themes/settings/save	html_fragment	POST /api/theme/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/traffic	html_page	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/index/crawl	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/index/crawl-form	html_fragment	POST /admin/traffic/index/crawl	GET /api/analytics/summary	200	—	2	0	403	GET 成功
+GET	/admin/traffic/index/crawl/evidence	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/index/reasons	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/index/sitemap	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/index/snapshot-form	html_fragment	POST /admin/traffic/index/snapshots	GET /api/analytics/summary	200	—	2	0	403	GET 成功
+GET	/admin/traffic/index/summary	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/index/urls	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/indexing	html_page	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/keywords	html_page	GET /admin/traffic/keywords	—	200	—	1	0	403	GET 成功
+POST	/admin/traffic/keywords/run	html_fragment	POST /admin/traffic/keywords/run	GET /admin/traffic/keywords	未提交	—	2	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/admin/traffic/kpis	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/landing	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/pages-compare	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/report-runs	html_fragment	GET /api/analytics/summary	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/traffic/reports	html_page	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/search	html_page	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/search/countries	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/search/devices	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/search/pages	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/search/queries	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/top-pages	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/top-queries	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/traffic/trend	html_fragment	GET /api/analytics/summary	—	200	—	1	0	403	GET 成功
+GET	/admin/translations	html_page	GET /admin/translations	—	200	—	1	0	403	GET 成功
+GET	/admin/translations/edit	html_page	GET /admin/translations	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+GET	/admin/translations/slots	html_fragment	GET /admin/translations	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+POST	/api/admin/menu/save	html_fragment	POST /api/admin/menu/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/admin/role/save	html_fragment	POST /api/admin/role/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/ai/provider/delete	html_fragment	POST /api/ai/provider/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/ai/provider/models/append	html_fragment	POST /api/ai/provider/models/append	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/ai/provider/models/candidates	html_fragment	POST /api/ai/provider/models/candidates	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/ai/provider/models/restore	html_fragment	POST /api/ai/provider/models/restore	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/ai/provider/models/save	html_fragment	POST /api/ai/provider/models/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/ai/provider/save	html_fragment	POST /api/ai/provider/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/ai/provider/status	html_fragment	POST /api/ai/provider/status	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/ai/token/create	html_fragment	POST /api/ai/token/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/ai/token/purge-revoked	html_fragment	POST /api/ai/token/purge-revoked	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/ai/token/revoke	html_fragment	POST /api/ai/token/revoke	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/block/create	html_fragment	POST /api/block/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/comment/review	html_fragment	POST /api/comment/review	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/customer/bulk-status	html_fragment	POST /api/customer/bulk-status	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/customer/bulk-unlock	html_fragment	POST /api/customer/bulk-unlock	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/customer/create	html_fragment	POST /api/customer/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/customer/status	html_fragment	POST /api/customer/status	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/customer/unlock	html_fragment	POST /api/customer/unlock	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/i18n/save	html_fragment	POST /api/i18n/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/imbot/binding/code	html_fragment	POST /api/imbot/binding/code	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/imbot/binding/delete	html_fragment	POST /api/imbot/binding/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/imbot/binding/direct	html_fragment	POST /api/imbot/binding/direct	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/imbot/bot/delete	html_fragment	POST /api/imbot/bot/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/imbot/bot/save	html_fragment	POST /api/imbot/bot/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/imbot/bot/status	html_fragment	POST /api/imbot/bot/status	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/imbot/bot/test	html_fragment	POST /api/imbot/bot/test	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/imbot/report/delete	html_fragment	POST /api/imbot/report/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/imbot/report/run	html_fragment	POST /api/imbot/report/run	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/imbot/report/save	html_fragment	POST /api/imbot/report/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/inventory/transfer/create	html_fragment	POST /api/inventory/transfer/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/livechat/close	html_fragment	POST /api/livechat/close	GET /api/livechat/conversations/detail	未提交	—	2	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/api/livechat/conversations/detail	html_fragment	GET /api/livechat/conversations/detail	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+POST	/api/livechat/dissolve-room	html_fragment	POST /api/livechat/dissolve-room	GET /api/livechat/conversations/detail	未提交	—	2	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/livechat/presence	html_fragment	POST /api/livechat/presence	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/livechat/release	html_fragment	POST /api/livechat/release	GET /api/livechat/conversations/detail	未提交	—	2	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/livechat/reply	html_fragment	POST /api/livechat/reply	GET /api/livechat/conversations/detail	未提交	—	2	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/livechat/settings	html_fragment	POST /api/livechat/settings	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/livechat/takeover	html_fragment	POST /api/livechat/takeover	GET /api/livechat/conversations/detail	未提交	—	2	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/membership/recalc	html_fragment	POST /api/membership/recalc	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/order/cancel	html_fragment	POST /api/order/cancel	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/order/carrier/create	html_fragment	POST /api/order/carrier/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/order/carrier/update	html_fragment	POST /api/order/carrier/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/order/coupon/create	html_fragment	POST /api/order/coupon/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/order/coupon/delete	html_fragment	POST /api/order/coupon/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/order/coupon/update	html_fragment	POST /api/order/coupon/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/order/note	html_fragment	POST /api/order/note	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/order/refund	html_fragment	POST /api/order/refund	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/order/return/approve	html_fragment	POST /api/order/return/approve	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/order/return/receive	html_fragment	POST /api/order/return/receive	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/order/return/reject	html_fragment	POST /api/order/return/reject	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/order/shipment/create	html_fragment	POST /api/order/shipment/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/order/status	html_fragment	POST /api/order/status	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/page/redirect/create	html_fragment	POST /api/page/redirect/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/page/redirect/delete	html_fragment	POST /api/page/redirect/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/page/redirect/merge	html_fragment	POST /api/page/redirect/merge	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/product/brand/seo-score	html_fragment	POST /api/product/brand/seo-score	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/product/category/seo-score	html_fragment	POST /api/product/category/seo-score	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/product/create	html_fragment	POST /api/product/create	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/product/pricing/preview	html_fragment	POST /api/product/pricing/preview	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/api/product/publish-attempts	html_fragment	GET /api/product/publish-attempts	—	200	—	1	0	403	GET 成功
+POST	/api/product/rating/add	html_fragment	POST /api/product/rating/add	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/product/rating/delete	html_fragment	POST /api/product/rating/delete	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/product/seo-score	html_fragment	POST /api/product/seo-score	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/publication/seo-audit	html_fragment	POST /api/publication/seo-audit	POST /api/seo/audit	未提交	—	2	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/role/menu/save	html_fragment	POST /api/role/menu/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/translations/ai	html_fragment	POST /api/translations/ai	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/api/translations/ai/progress	html_fragment	GET /admin/translations	—	200	—	1	0	403	GET 成功
+POST	/api/translations/ai/role-preview	html_fragment	POST /api/translations/ai	GET /admin/translations	未提交	—	2	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/api/translations/export	html_page	GET /api/translations/export	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+POST	/api/translations/import	html_fragment	POST /api/translations/import	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/translations/save	html_fragment	POST /api/translations/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/translations/save-batch	html_fragment	POST /api/translations/save-batch	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/api/translations/settings	html_fragment	POST /api/translations/settings	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/workbench/block/preview	html_page	POST /api/block/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+POST	/workbench/block/preview	html_page	POST /api/block/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/workbench/diagnostics	html_fragment	POST /api/page/draft/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/workbench/global	html_fragment	POST /api/project/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/workbench/history	html_fragment	POST /api/page/draft/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/workbench/inspector	html_fragment	POST /api/page/draft/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/workbench/outline	html_fragment	POST /api/page/draft/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/workbench/preview	html_page	POST /api/page/draft/save	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+POST	/workbench/preview	html_page	POST /api/page/draft/save	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/workbench/seo-score-panel	html_fragment	POST /api/project/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+POST	/workbench/settings	html_fragment	POST /api/project/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览
+GET	/workbench/template/preview	html_page	POST /api/contenttemplate/update	—	400	—	1	0	403	缺少完整业务参数，仅验证守卫与参数拒绝
+POST	/workbench/template/preview	html_page	POST /api/contenttemplate/update	—	未提交	—	1	0	403	仅验证撤权拒绝，未执行授权后的写入或预览

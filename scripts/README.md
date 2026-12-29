@@ -44,6 +44,8 @@ bash scripts/check-workbench.sh
 | `check-assets-fresh.sh` | 构建期资产产物与源文件不一致（编辑器 bundle、Trix/theme/ui 的 min 版本、`.ts` 转译产物） | 无（首次需能取 Go 模块） |
 | `check-viewtest.sh` | 真实 Jet 渲染作用域、失败出口与后台公共上下文的集成回归；真实浏览器用例由 `GOWP_HTML_UI_BROWSER=1` 显式开启 | 无（浏览器用例需 node） |
 
+桌面专项独立运行。使用 [native-desktop/check.sh](native-desktop/check.sh) 在隔离 X11 桌面启动 Chrome 和 Fcitx5，核验系统拼音组字和浏览器 200% 缩放。依赖、执行入口与覆盖范围见[复验记录](../docs/ui-business-migration/README.md#浏览器原生缩放与系统输入法)。
+
 ### 常见失败
 
 - [内部错误泄漏](../public/test/architecture/internal_error_leak_gate_test.go)要沿实际协议修复。业务错误在 enums 声明 key 与状态码，文案归词库。HTML、Action 与数据 JSON 经各自共享出口处理，禁止将内部原文交给用户。
@@ -66,4 +68,4 @@ bash scripts/check-workbench.sh
 
 - [backup.sh](backup.sh) 保存 PostgreSQL 自定义格式备份、行数快照、清单和校验和。核对实际数据库、ARTIFACT_ROOT、STORAGE_DIR 和 BACKUP_DIR。站点产物使用 `tar -czf` 保留符号链接本身。检查站点及媒体归档确实存在，查看日志与 manifest.env 的 schema_head。
 - [restore.sh](restore.sh) 用 `--drill <备份目录>` 在临时库演练恢复并逐表核对行数。实际恢复须另核目标，`--to <新库> <备份目录>` 用于已建数据库，`--site <备份目录>` 恢复站点和媒体。核对激活链接、可访问性、代码版本和结构水位。
-- [index-usage-report.sh](index-usage-report.sh) 的 `--save <名字>` 保存基线，`--diff <名字>` 对比增量。选择完整业务周期，再核对约束、执行计划与替代索引。单次零扫描不足以决定删除。
+- [index-usage-report.sh](index-usage-report.sh) 的 `--save <名字>` 保存基线，`--diff <名字>` 对比增量。选择完整业务周期，再核对约束、执行计划与替代索引。换库、服务重启、统计重置及旧七列快照须重新采样。单独重置索引统计也要重采，计数回升后仅凭差值无法识别。单次零扫描不足以决定删除。

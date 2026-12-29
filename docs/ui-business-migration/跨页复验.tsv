@@ -19,12 +19,12 @@ D02	HTML 表单成功返回链接、行或区域	TestRound5OuterHTMLLinkageAndRe
 D03	字段错误、重复实体 ID、无 ID 明细	long-form-errors-browser.test.cjs	长表单错误摘要、折叠区和标签页定位。
 D04	401、403、422、500、断网及异常协议	TestReviewHiddenFormErrorHostBrowser、write-base-browser.test.cjs	区分字段失败与断网并等待提交完成，未逐端点注入每个状态码。
 D05	打开、编辑、关闭、切换记录与迟到请求	drawer-long-session-browser.test.cjs、TestBatch1ArticleEditDrawerBrowser	抽屉反复开关和文章编辑。
-D06	隔离环境直请求、撤权与读回	TestTaxRegionSiteIsolationAndDefaultNoTaxPG、TestTaxAndCouponBatchAdminBrowser	税区隔离和真实批量操作，未逐模块实登录后撤权。
+D06	隔离环境直请求、撤权与读回	TestTaxRegionSiteIsolationAndDefaultNoTaxPG、TestTaxAndCouponBatchAdminBrowser、TestAdminSessionRouteRevocation	登录后逐路由撤权，隔离应用检查拒绝响应。仅专项业务操作另行验证写入与读回。
 E03	AI 附件、聊天、编辑器、翻译槽位	ai-workbench-browser.test.cjs	聊天权限、站点切换与请求时序，未覆盖每种附件和翻译槽组合。
 E04	同节点销毁插回双扫描十轮	daterange-browser.test.cjs、drawer-long-session-browser.test.cjs	日期控件卸载重挂和抽屉长会话，未对每个节点逐一重复十轮。
 F01	中英文、长译文、词条和资源标题	TestAdminI18nRealBrowser、check-i18n-keys-seeded.sh	校验词条入口与种子，未逐页人工审阅译文。
-F02	Tab、回车、Esc、方向键、输入法	resource-picker-browser.test.cjs	自动化组字事件和焦点检查，未实测真机输入法。
-F03	320、768、1440 与 200% 放大	TestRound2IndexingLazyLoadAndViewportsBrowser	部分视口回归，未逐页实测浏览器原生两倍缩放。
+F02	Tab、回车、Esc、方向键、输入法	resource-picker-browser.test.cjs、scripts/native-desktop/check.sh	Fcitx5 拼音组字与 Esc 放弃均不发送请求，空格选词只提交一次。未覆盖手机输入法。
+F03	320、768、1440 与 200% 放大	TestRound2IndexingLazyLoadAndViewportsBrowser、scripts/native-desktop/check.sh	Chrome 原生 200% 缩放，两种窗口宽度各检查 354 份文档的整体横向溢出。未逐项人工检查所有浮层。
 F05	原生首屏、可选脚本、网络与多实例	TestRound6NestedTabsDoNotPrefetchHiddenChildWidgetBrowser	检查隐藏子部件按需加载，未逐页禁用脚本。
 F06	访客、静态、工作台与邮件输出	TestAllSeededMailTemplatesCompileAndRender、check-workbench.sh	邮件模板和工作台独立验证，未连接外部发信服务。
 F07	逐文件证据、门禁和差异复核	TestTemplateMigrationInventory	当前清单和新增复核双向对账，保留旧批次原结论。
