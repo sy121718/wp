@@ -462,7 +462,7 @@ func TestMultiStorefrontFreshInstallE2E(t *testing.T) {
 	// 9. 两站同时创建并发布首页 /（不同内容）。
 	publishHome := func(site *projectcontract.SiteResp, heading string) string {
 		t.Helper()
-		doc := json.RawMessage(fmt.Sprintf(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"hero","type":"core.heading","props":{"text":%q,"level":1}}]}`, heading))
+		doc := json.RawMessage(fmt.Sprintf(`{"settings":{"layout":{"mode":"full"},"seo":{"title":"站点首页","description":"多站点发布验收的站点首页内容。"}},"root":[{"id":"hero","type":"core.heading","props":{"text":%q,"level":1}}]}`, heading))
 		s, b := doJSON(http.MethodPost, "", "/api/page/create", &pagedto.CreateReq{
 			ProjectID: projectID, SiteID: site.ID, Kind: "home", ContentTargetType: "none",
 			DraftPath: "/", DraftDocument: doc,
@@ -690,7 +690,7 @@ func TestMultiStorefrontFreshInstallE2E(t *testing.T) {
 	}
 
 	// 12. 跨站蓝图复制：A 站创建 /bp-source → 另存为工程私有蓝图 → B 站从蓝图建 /bp-copy 并发布 → 删除 A 源页 → B 仍可访问且 A 为 404。
-	bpDoc := json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"bp-hero","type":"core.heading","props":{"text":"BLUEPRINT-SHARED-BODY","level":2}}]}`)
+	bpDoc := json.RawMessage(`{"settings":{"layout":{"mode":"full"},"seo":{"title":"蓝图来源页","description":"多站点发布验收的蓝图来源页内容。"}},"root":[{"id":"bp-hero","type":"core.heading","props":{"text":"BLUEPRINT-SHARED-BODY","level":2}}]}`)
 	st, body = doJSON(http.MethodPost, "", "/api/page/create", &pagedto.CreateReq{
 		ProjectID: projectID, SiteID: siteA.ID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/bp-source", DraftDocument: bpDoc,
@@ -983,7 +983,7 @@ func TestMultiStorefrontFreshInstallE2E(t *testing.T) {
 	toggleAndSave(siteA.ID, false, []string{siteB.ID}, []string{siteA.ID})
 
 	// 14. 双站发布商品详情、验证目录隔离、撤回 A 站投放不影响 B 站，并通过商城 B 真实加购与结账落单记录来源站点与域名。
-	prodTplDoc := json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"pt-h","type":"core.heading","props":{"text":"PRODUCT-DETAIL-LIVE","level":1}}]}`)
+	prodTplDoc := json.RawMessage(`{"settings":{"layout":{"mode":"full"},"seo":{"title":"商品详情","description":"多站点发布验收的商品详情内容。"}},"root":[{"id":"pt-h","type":"core.heading","props":{"text":"PRODUCT-DETAIL-LIVE","level":1}}]}`)
 	st, body = doJSON(http.MethodPost, "", "/api/contenttemplate/create", &contenttemplatedto.CreateReq{
 		ProjectID: projectID, EntityType: "product", Name: "E2E商品模板", DraftDocument: prodTplDoc,
 	})
