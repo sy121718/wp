@@ -1,14 +1,15 @@
 package mailhttp
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
 
-	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
+	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
@@ -28,12 +29,20 @@ func visitorBadRequest(c *web.Ctx, key, fallback string) web.Result {
 
 // trackingHandle 是邮件追踪与退订的访客面控制器。
 type trackingHandle struct {
-	svc mailcontract.TrackingService
+	parseTrackToken    func(token string) (p maildto.TrackPayload, err error)
+	recordClickEvent   func(ctx context.Context, p maildto.TrackPayload, ip, ua string)
+	unsubscribeByToken func(ctx context.Context, token, ip, ua string) (email string, err error)
+	recordOpenEvent    func(ctx context.Context, p maildto.TrackPayload, ip, ua string)
 }
 
 // NewTrackingHandle 构造邮件追踪控制器。
-func NewTrackingHandle(svc mailcontract.TrackingService) *trackingHandle {
-	return &trackingHandle{svc: svc}
+func NewTrackingHandle(svc *mailservice.Service) *trackingHandle {
+	return &trackingHandle{
+		parseTrackToken:    svc.ParseTrackToken,
+		recordClickEvent:   svc.RecordClickEvent,
+		unsubscribeByToken: svc.UnsubscribeByToken,
+		recordOpenEvent:    svc.RecordOpenEvent,
+	}
 }
 
 var transparentGIF = []byte{
@@ -47,20 +56,20 @@ var transparentGIF = []byte{
 // 只接受 purpose=open 的 token：点击/退订/确认 token 拿来当像素打点一律不记事件。
 func (h *trackingHandle) Open(c *web.Ctx) (web.Result, error) {
 	token := strings.TrimSuffix(c.Param("token"), ".gif")
-	if p, err := h.svc.ParseTrackToken(token); err == nil && p.Purpose == maildto.TrackPurposeOpen {
-		h.svc.RecordOpenEvent(c.Context(), p, c.ClientIP(), c.Request().UserAgent())
+	if p, err := h.parseTrackToken(token); err == nil && p.Purpose == maildto.TrackPurposeOpen {
+		h.recordOpenEvent(c.Context(), p, c.ClientIP(), c.Request().UserAgent())
 	}
 	return web.Bytes("image/gif", transparentGIF), nil
 }
 
 // Click 记录点击事件并跳回原链接。只允许 http/https，防止被签发的 token 携带危险协议。
 func (h *trackingHandle) Click(c *web.Ctx) (web.Result, error) {
-	p, err := h.svc.ParseTrackToken(c.Param("token"))
+	p, err := h.parseTrackToken(c.Param("token"))
 	if err != nil || p.Purpose != maildto.TrackPurposeClick || !isRedirectableURL(p.URL) {
 		mailVisitorLog(c, err, "邮件点击链路处理失败")
 		return visitorBadRequest(c, mailenums.ErrTrackLinkInvalid, mailTrackLinkInvalidText), nil
 	}
-	h.svc.RecordClickEvent(c.Context(), p, c.ClientIP(), c.Request().UserAgent())
+	h.recordClickEvent(c.Context(), p, c.ClientIP(), c.Request().UserAgent())
 	return web.Redirect(http.StatusFound, p.URL), nil
 }
 
@@ -82,7 +91,7 @@ func isRedirectableURL(raw string) bool {
 
 // Unsubscribe 按令牌退订收件人。
 func (h *trackingHandle) Unsubscribe(c *web.Ctx) (web.Result, error) {
-	email, err := h.svc.UnsubscribeByToken(c.Context(), c.Param("token"), c.ClientIP(), c.Request().UserAgent())
+	email, err := h.unsubscribeByToken(c.Context(), c.Param("token"), c.ClientIP(), c.Request().UserAgent())
 	if err != nil {
 		mailVisitorLogError(c, err, "邮件退订链路处理失败")
 		// 验签/查不到联系人都是「链接无效」这一受控业务事实。
@@ -100,7 +109,7 @@ func (h *trackingHandle) UnsubscribeOneClick(c *web.Ctx) (web.Result, error) {
 	if !hasOneClickBody(c.Request()) {
 		return visitorBadRequest(c, mailenums.ErrUnsubscribeOneClickMissing, mailUnsubscribeOneClickMissingText), nil
 	}
-	email, err := h.svc.UnsubscribeByToken(c.Context(), c.Param("token"), c.ClientIP(), c.Request().UserAgent())
+	email, err := h.unsubscribeByToken(c.Context(), c.Param("token"), c.ClientIP(), c.Request().UserAgent())
 	if err != nil {
 		mailVisitorLogError(c, err, "邮件 One-Click 退订链路处理失败")
 		return visitorBadRequest(c, mailenums.ErrUnsubscribeLinkInvalid, mailUnsubscribeLinkInvalidText), nil

@@ -18,11 +18,11 @@ func (h *Handle) MailTemplatesPage(c *web.Ctx) (any, error) {
 	}
 	ctx := c.Context()
 	filter := mailservice.TemplateListFilter(tq)
-	rows, pg, err := h.svc.ListTemplatesPage(ctx, filter, mailservice.ListPageNumber(tq.Page), mailListPageSize)
+	rows, pg, err := h.ListTemplatesPage(ctx, filter, mailservice.ListPageNumber(tq.Page), mailListPageSize)
 	if err != nil {
 		return nil, err
 	}
-	locales, err := h.svc.TemplateLocales(ctx)
+	locales, err := h.TemplateLocales(ctx)
 	if err != nil {
 		return nil, err
 	}

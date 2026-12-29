@@ -27,11 +27,11 @@ func (h *Handle) MailContactsPage(c *web.Ctx) (any, error) {
 	}
 	ctx := c.Context()
 	filter, hasFilter := mailservice.ContactListFilter(query)
-	contacts, err := h.svc.ListContacts(ctx, filter)
+	contacts, err := h.listContacts(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
-	tags, err := h.svc.ListContactTags(ctx)
+	tags, err := h.listContactTags(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -44,7 +44,7 @@ func (h *Handle) MailContactsPage(c *web.Ctx) (any, error) {
 
 // MailContactNewPage 渲染联系人新建页。
 func (h *Handle) MailContactNewPage(c *web.Ctx) (any, error) {
-	tags, err := h.svc.ListContactTags(c.Context())
+	tags, err := h.listContactTags(c.Context())
 	if err != nil {
 		return nil, err
 	}
@@ -60,12 +60,12 @@ func (h *Handle) MailContactEditPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	ctx := c.Context()
-	contact, err := h.svc.GetContact(ctx, query.ID)
+	contact, err := h.getContact(ctx, query.ID)
 	if err != nil {
 		c.SetScene("mail.contactEdit")
 		return nil, err
 	}
-	tags, err := h.svc.ListContactTags(ctx)
+	tags, err := h.listContactTags(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -187,9 +187,9 @@ func (h *Handle) ContactSave(c *web.Ctx) error {
 
 	ctx := c.Context()
 	if req.ID > 0 {
-		err = h.svc.UpdateContact(ctx, req)
+		err = h.updateContact(ctx, req)
 	} else {
-		_, err = h.svc.CreateContact(ctx, req)
+		_, err = h.createContact(ctx, req)
 	}
 	if err != nil {
 		return err
@@ -219,7 +219,7 @@ func (h *Handle) ContactDelete(c *web.Ctx) error {
 		if id == 0 {
 			return mailenums.Err(mailenums.ErrInvalidParam)
 		}
-		deleted, err := h.svc.DeleteContacts(ctx, &maildto.DeleteContactsReq{
+		deleted, err := h.deleteContacts(ctx, &maildto.DeleteContactsReq{
 			IDs: []uint64{id}, OperatorID: operator,
 		})
 		if err != nil {
@@ -237,7 +237,7 @@ func (h *Handle) ContactDelete(c *web.Ctx) error {
 	}
 
 	// 一次 service 调用：整批同一事务，任一条失败整批回滚。
-	_, err = h.svc.DeleteContacts(ctx, &maildto.DeleteContactsReq{
+	_, err = h.deleteContacts(ctx, &maildto.DeleteContactsReq{
 		IDs: ids, OperatorID: operator,
 	})
 	return err
@@ -262,7 +262,7 @@ func (h *Handle) ContactTag(c *web.Ctx) error {
 
 	operator := builtin.CurrentUserID(c)
 	// 一次 service 调用：加与减、整批联系人在同一事务里完成。
-	_, terr := h.svc.TagContacts(c.Context(), &maildto.TagContactsReq{
+	_, terr := h.tagContacts(c.Context(), &maildto.TagContactsReq{
 		IDs:        ids,
 		Add:        addTags,
 		Remove:     removeTags,

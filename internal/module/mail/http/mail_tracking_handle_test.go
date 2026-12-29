@@ -6,14 +6,12 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/web"
 )
 
 type trackingRouteStub struct {
-	mailcontract.TrackingService
 }
 
 func (trackingRouteStub) ParseTrackToken(string) (maildto.TrackPayload, error) {
@@ -24,7 +22,8 @@ func (trackingRouteStub) RecordClickEvent(context.Context, maildto.TrackPayload,
 
 func TestMailTrackingCachePolicy(t *testing.T) {
 	r := web.New(nil)
-	setupMailTrackingRoutes(r, trackingRouteStub{})
+	track := trackingRouteStub{}
+	setupMailTrackingRoutes(r, &trackingHandle{parseTrackToken: track.ParseTrackToken, recordClickEvent: track.RecordClickEvent, unsubscribeByToken: track.UnsubscribeByToken})
 	for _, tc := range []struct {
 		path  string
 		code  int
@@ -43,8 +42,10 @@ func TestMailTrackingCachePolicy(t *testing.T) {
 
 func TestMailUnsubscribePreferenceAndExportCachePolicy(t *testing.T) {
 	r := web.New(nil)
-	setupMailTrackingRoutes(r, trackingRouteStub{})
-	setupMailPreferenceRoutes(r, preferenceRouteStub{})
+	track := trackingRouteStub{}
+	setupMailTrackingRoutes(r, &trackingHandle{parseTrackToken: track.ParseTrackToken, recordClickEvent: track.RecordClickEvent, unsubscribeByToken: track.UnsubscribeByToken})
+	pref := preferenceRouteStub{}
+	setupMailPreferenceRoutes(r, &preferenceHandle{preferenceCenter: pref.PreferenceCenter, updatePreferences: pref.UpdatePreferences, confirmDoubleOptIn: pref.ConfirmDoubleOptIn})
 	api := r.Group("/api")
 	setupMailRoutes(api, nil)
 	// 验证退订、偏好与确认路由在限流/处理之前已声明 no-store。
@@ -76,7 +77,6 @@ func TestMailUnsubscribePreferenceAndExportCachePolicy(t *testing.T) {
 }
 
 type preferenceRouteStub struct {
-	mailcontract.PreferenceService
 }
 
 func (preferenceRouteStub) PreferenceCenter(context.Context, string) (*maildto.PreferenceCenterView, error) {

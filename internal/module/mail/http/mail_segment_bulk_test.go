@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/internal/templates"
@@ -19,7 +18,6 @@ import (
 )
 
 type mailSegmentBulkStub struct {
-	mailcontract.MailService
 	deletedIDs [][]uint64
 	segments   []maildto.SegmentItem
 	err        error
@@ -62,7 +60,7 @@ func TestMailSegmentsBulkDeleteHandlerAndTemplate(t *testing.T) {
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	h := NewHandle(stub, nil, nil)
+	h := &Handle{listSegmentsPage: stub.ListSegmentsPage, deleteSegments: stub.DeleteSegments}
 	r.GET("/admin/mail/segments", h.MailSegmentsPage)
 	if err := r.Group("/admin/mail/segments").BindViews(); err != nil {
 		t.Fatal(err)

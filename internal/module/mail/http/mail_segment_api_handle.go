@@ -5,11 +5,10 @@ import (
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
-	"go_wp/pkg/web"
-
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/web"
 )
 
 // SegmentPreviewAPI 是分群人数预览接口。
@@ -19,7 +18,7 @@ func (h *Handle) SegmentPreviewAPI(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.PreviewSegment(c.Context(), req)
+	return h.previewSegment(c.Context(), req)
 }
 
 // ListListAPI 是订阅列表数据接口。

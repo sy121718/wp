@@ -1,17 +1,18 @@
 package mailhttp
 
 import (
+	"context"
 	"strconv"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
-	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
+	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/logger"
-
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
@@ -24,7 +25,22 @@ const (
 
 // Handle 是 mail 数据接口与页面写端点的控制器集合。
 type Handle struct {
-	svc mailcontract.MailService
+	svc                 *mailservice.Service
+	listContacts        func(ctx context.Context, req *maildto.ContactFilterReq) (res *maildto.ContactListResp, err error)
+	getContact          func(ctx context.Context, id uint64) (*maildto.ContactItem, error)
+	listContactTags     func(ctx context.Context) (tags []string, err error)
+	listSegmentsPage    func(ctx context.Context, status string, page, size int) (*maildto.SegmentListResp, error)
+	previewSegment      func(ctx context.Context, req *maildto.SegmentPreviewReq) (*maildto.SegmentPreviewResp, error)
+	createContact       func(ctx context.Context, req *maildto.SaveContactReq) (id uint64, err error)
+	updateContact       func(ctx context.Context, req *maildto.SaveContactReq) (err error)
+	deleteContacts      func(ctx context.Context, req *maildto.DeleteContactsReq) (deleted int64, err error)
+	tagContacts         func(ctx context.Context, req *maildto.TagContactsReq) (changed int, err error)
+	deleteSegments      func(ctx context.Context, req *maildto.DeleteIDsReq) (deleted int64, err error)
+	automationRunDetail func(ctx context.Context, runID uint64) (res *maildto.AutomationRunDetailResp, err error)
+	testSend            func(ctx context.Context, req *maildto.TestSendReq) (res *maildto.TestSendResp, err error)
+	ListTemplatesPage   func(ctx context.Context, filter maildto.TemplateFilter, page, limit int) (res []*maildto.TemplateItem, pg pagination.Page, err error)
+	TemplateLocales     func(ctx context.Context) ([]string, error)
+	ListAutomations     func(ctx context.Context, req *maildto.AutomationListReq) (res *maildto.AutomationListResp, err error)
 
 	// assignments / assignables 只服务活动分配抽屉；未装配时抽屉按未接入处理。
 	assignments *assignment.Store
@@ -32,9 +48,28 @@ type Handle struct {
 }
 
 // NewHandle 构造 mail 控制器。
-func NewHandle(svc mailcontract.MailService, assignments *assignment.Store,
+func NewHandle(svc *mailservice.Service, assignments *assignment.Store,
 	assignables assignment.Directory) *Handle {
-	return &Handle{svc: svc, assignments: assignments, assignables: assignables}
+	return &Handle{
+		svc:                 svc,
+		listContacts:        svc.ListContacts,
+		getContact:          svc.GetContact,
+		listContactTags:     svc.ListContactTags,
+		listSegmentsPage:    svc.ListSegmentsPage,
+		previewSegment:      svc.PreviewSegment,
+		createContact:       svc.CreateContact,
+		updateContact:       svc.UpdateContact,
+		deleteContacts:      svc.DeleteContacts,
+		tagContacts:         svc.TagContacts,
+		deleteSegments:      svc.DeleteSegments,
+		automationRunDetail: svc.AutomationRunDetail,
+		testSend:            svc.TestSend,
+		ListTemplatesPage:   svc.ListTemplatesPage,
+		TemplateLocales:     svc.TemplateLocales,
+		ListAutomations:     svc.ListAutomations,
+		assignments:         assignments,
+		assignables:         assignables,
+	}
 }
 
 // mailIDOfText 把表单里的数字串转成无符号整数；空串或非数字返回 0。
@@ -139,7 +174,7 @@ func (h *Handle) AutomationList(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListAutomations(c.Context(), &maildto.AutomationListReq{
+	return h.ListAutomations(c.Context(), &maildto.AutomationListReq{
 		Status:   query.Status,
 		Page:     parseInt(query.Page, 1),
 		PageSize: parseInt(query.PageSize, 20),
@@ -197,7 +232,7 @@ func (h *Handle) AutomationRunDetail(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.AutomationRunDetail(c.Context(), mailIDOfText(query.ID))
+	res, err := h.automationRunDetail(c.Context(), mailIDOfText(query.ID))
 	if err != nil {
 		return nil, err
 	}
@@ -238,7 +273,7 @@ func (h *Handle) AccountTestSend(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	req.Lang = response.RequestLanguage(c)
-	return h.svc.TestSend(c.Context(), req)
+	return h.testSend(c.Context(), req)
 }
 
 // TemplateSave 保存邮件模板。

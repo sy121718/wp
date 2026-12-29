@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailhttp "go_wp/internal/module/mail/http"
@@ -243,7 +242,6 @@ func TestMailBusinessMessageStillVisible(t *testing.T) {
 }
 
 type mailTemplateReader struct {
-	mailcontract.MailService
 	filter maildto.TemplateFilter
 }
 
@@ -258,7 +256,7 @@ func (*mailTemplateReader) TemplateLocales(context.Context) ([]string, error) {
 func TestMailTemplateLocaleFailureAndFilter(t *testing.T) {
 	svc := &mailTemplateReader{}
 	r := mailSplitEngine(t)
-	r.GET("/admin/mail/templates", mailhttp.NewHandle(svc, nil, nil).MailTemplatesPage).Page("admin/mail/mail_templates.html")
+	r.GET("/admin/mail/templates", (&mailhttp.Handle{ListTemplatesPage: svc.ListTemplatesPage, TemplateLocales: svc.TemplateLocales}).MailTemplatesPage).Page("admin/mail/mail_templates.html")
 	if err := r.Group("/admin/mail/templates").BindViews(); err != nil {
 		t.Fatal(err)
 	}

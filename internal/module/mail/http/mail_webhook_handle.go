@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	mailcontract "go_wp/internal/module/mail/contract"
+	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/web"
 )
 
@@ -14,11 +14,11 @@ const webhookBodyLimit = 1 << 20
 
 // webhookHandle 是投递商入站回调控制器（访客业务端点：不走登录与 CSRF）。
 type webhookHandle struct {
-	svc mailcontract.ProviderEventService
+	svc *mailservice.Service
 }
 
 // NewWebhookHandle 构造入站回调控制器。
-func NewWebhookHandle(svc mailcontract.ProviderEventService) *webhookHandle {
+func NewWebhookHandle(svc *mailservice.Service) *webhookHandle {
 	return &webhookHandle{svc: svc}
 }
 

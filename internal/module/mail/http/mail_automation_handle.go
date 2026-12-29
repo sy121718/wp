@@ -22,7 +22,7 @@ func (h *Handle) MailAutomationPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListAutomations(c.Context(), &maildto.AutomationListReq{
+	return h.ListAutomations(c.Context(), &maildto.AutomationListReq{
 		Page: mailservice.ListPageNumber(q.Page), PageSize: mailAutomationPageSize,
 	})
 }
@@ -73,7 +73,7 @@ func (h *Handle) MailAutomationRunDetail(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	detail, err := h.svc.AutomationRunDetail(c.Context(), q.ID)
+	detail, err := h.automationRunDetail(c.Context(), q.ID)
 	if err != nil {
 		return nil, err
 	}

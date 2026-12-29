@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/facing"
@@ -18,7 +17,6 @@ import (
 )
 
 type subscribeStub struct {
-	mailcontract.PreferenceService
 	received *maildto.SubscribeReq
 	err      error
 }
@@ -60,7 +58,7 @@ func TestPublicMailSubscribeJSON(t *testing.T) {
 				key = fact.Key
 				pageview.FailScene(c, s, err)
 			})
-			setupMailPreferenceRoutes(r, svc)
+			setupMailPreferenceRoutes(r, &preferenceHandle{subscribe: svc.Subscribe})
 			req := httptest.NewRequest(http.MethodPost, "/api/site/mail/subscribe", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
 			req.Header.Set("Accept-Language", tc.lang)

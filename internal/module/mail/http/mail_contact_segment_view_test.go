@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/internal/templates"
@@ -19,7 +18,6 @@ import (
 )
 
 type mailContactSegmentReader struct {
-	mailcontract.MailService
 	tagsErr error
 }
 
@@ -48,7 +46,7 @@ func (*mailContactSegmentReader) PreviewSegment(_ context.Context, req *maildto.
 
 func TestMailContactSegmentViews(t *testing.T) {
 	svc := &mailContactSegmentReader{}
-	h := NewHandle(svc, nil, nil)
+	h := &Handle{listContacts: svc.ListContacts, getContact: svc.GetContact, listContactTags: svc.ListContactTags, listSegmentsPage: svc.ListSegmentsPage, previewSegment: svc.PreviewSegment}
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender("../../../templates", true))
 	view.InstallOnRouter(r)

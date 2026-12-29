@@ -1,12 +1,13 @@
 package mailhttp
 
 import (
+	"strings"
+
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
-	"strings"
 )
 
 const (
@@ -20,7 +21,7 @@ func (h *Handle) MailSegmentsPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListSegmentsPage(c.Context(), "", mailservice.ListPageNumber(query.Page), mailSegmentsPageSize)
+	return h.listSegmentsPage(c.Context(), "", mailservice.ListPageNumber(query.Page), mailSegmentsPageSize)
 }
 
 // MailSegmentNewDrawer 渲染新建分群抽屉。
@@ -67,7 +68,7 @@ func (h *Handle) MailSegmentPreview(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.PreviewSegment(c.Context(), &maildto.SegmentPreviewReq{
+	return h.previewSegment(c.Context(), &maildto.SegmentPreviewReq{
 		ConditionJSON: []byte(strings.TrimSpace(form.ConditionJSON)),
 	})
 }
@@ -94,6 +95,6 @@ func (h *Handle) MailSegmentsBulkDelete(c *web.Ctx) error {
 		return err
 	}
 
-	_, err = h.svc.DeleteSegments(c.Context(), &maildto.DeleteIDsReq{IDs: ids})
+	_, err = h.deleteSegments(c.Context(), &maildto.DeleteIDsReq{IDs: ids})
 	return err
 }

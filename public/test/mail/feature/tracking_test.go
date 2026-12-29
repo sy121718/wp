@@ -2,20 +2,19 @@ package feature
 
 import (
 	"context"
-	"go_wp/internal/templates"
-	"go_wp/pkg/i18n"
-	pageview "go_wp/pkg/view"
-	text "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailhttp "go_wp/internal/module/mail/http"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/internal/templates"
+	"go_wp/pkg/i18n"
+	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
 
@@ -111,7 +110,7 @@ func newTrackingRouter(t *testing.T) (*web.Router, *fixture) {
 		},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-	tracking := mailhttp.NewTrackingHandle(mailcontract.TrackingService(f.svc))
+	tracking := mailhttp.NewTrackingHandle(f.svc)
 	router.Stream().GET("/_t/o/:token", web.StrictNoStore, tracking.Open)
 	router.Fragment().GET("/_t/c/:token", tracking.Click)
 	router.Fragment().GET("/_t/u/:token", tracking.Unsubscribe)

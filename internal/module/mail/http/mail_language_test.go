@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/internal/templates"
@@ -17,7 +16,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-type mailRunStub struct{ mailcontract.MailService }
+type mailRunStub struct{}
 
 func (mailRunStub) AutomationRunDetail(_ context.Context, _ uint64) (*maildto.AutomationRunDetailResp, error) {
 	reason := mailenums.EncodeRunText(mailenums.RunKeyNodeGone, map[string]string{"node": "<node>"})
@@ -35,7 +34,7 @@ func TestMailAutomationRunNestedLanguageOutlets(t *testing.T) {
 		mailenums.RunKeyStoppedWhy: {"zh-CN": "已停止：{reason}", "en-US": "Stopped: {reason}"},
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-	h := NewHandle(mailRunStub{}, nil, nil)
+	h := &Handle{automationRunDetail: mailRunStub{}.AutomationRunDetail}
 	r := web.New(templates.NewJetHTMLRender("", false))
 	pageview.InstallOnRouter(r)
 	r.GET("/admin/run", h.MailAutomationRunDetail).Page("admin/mail/mail_automation_run.html")

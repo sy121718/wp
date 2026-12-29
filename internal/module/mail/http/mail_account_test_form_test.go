@@ -2,22 +2,22 @@ package mailhttp
 
 import (
 	"context"
-	mailcontract "go_wp/internal/module/mail/contract"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
 	maildto "go_wp/internal/module/mail/dto"
 	"go_wp/internal/templates"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"net/http"
-	"net/http/httptest"
-	"strings"
-	"testing"
 )
 
 func TestMailAccountTestDrawerRequiresSendPermission(t *testing.T) {
 	r := web.New(templates.NewJetHTMLRender("", false))
 	view.InstallOnRouter(r)
-	setupMailPages(r.Group("/admin"), &mailPageRegisterStub{})
+	setupMailPages(r.Group("/admin"))
 	for method, path := range map[string]string{"GET": "/admin/mail/account/test-form", "POST": "/admin/mail/account/test"} {
 		target, ok := r.RouteMeta(method, path, mw.RouteAuthzMetaKey)
 		if !ok || target != (mw.AuthzTarget{Obj: "/api/mail/account/test", Act: http.MethodPost}) {
@@ -32,7 +32,6 @@ func TestMailAccountTestDrawerRequiresSendPermission(t *testing.T) {
 }
 
 type accountTestRecorder struct {
-	mailcontract.MailService
 	got *maildto.TestSendReq
 }
 
@@ -43,7 +42,7 @@ func (rec *accountTestRecorder) TestSend(_ context.Context, req *maildto.TestSen
 
 func TestMailAccountTestBinding(t *testing.T) {
 	recorder := &accountTestRecorder{}
-	handler := NewHandle(recorder, nil, nil)
+	handler := &Handle{testSend: recorder.TestSend}
 	r := web.New(nil)
 	view.InstallOnRouter(r)
 	r.POST("/admin/mail/account/test", handler.MailAccountTest)

@@ -15,7 +15,7 @@ import (
 func TestMailCampaignAssignDrawerProtocolAndAuthorization(t *testing.T) {
 	r := web.New(templates.NewJetHTMLRender("", false))
 	view.InstallOnRouter(r)
-	setupMailPages(r.Group("/admin"), &mailPageRegisterStub{})
+	setupMailPages(r.Group("/admin"))
 	const path = "/admin/mail-campaigns/assign-form"
 	target, ok := r.RouteMeta(http.MethodGet, path, mw.RouteAuthzMetaKey)
 	if !ok || target != (mw.AuthzTarget{Obj: "/admin/mail-campaigns/assign", Act: http.MethodPost}) {

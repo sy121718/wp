@@ -1,12 +1,11 @@
 package mailhttp
 
 import (
-	maildto "go_wp/internal/module/mail/dto"
-	mailenums "go_wp/internal/module/mail/enums"
 	"net/http"
 	"time"
 
-	mailcontract "go_wp/internal/module/mail/contract"
+	maildto "go_wp/internal/module/mail/dto"
+	mailenums "go_wp/internal/module/mail/enums"
 	mailrender "go_wp/internal/module/mail/render"
 	mailservice "go_wp/internal/module/mail/service"
 	mailtasks "go_wp/internal/module/mail/tasks"
@@ -102,18 +101,18 @@ func (m *MailModule) Setup() {
 	p := m.platform
 	setupMailRoutes(p.API, m.Service)
 	setupMailOpenAPI(p.OpenAPI, m.Service)
-	setupMailTrackingRoutes(p.Router, m.Service)
+	setupMailTrackingRoutes(p.Router, NewTrackingHandle(m.Service))
 	setupMailWebhookRoutes(p.Router, m.Service)
-	setupMailPreferenceRoutes(p.Router, m.Service)
+	setupMailPreferenceRoutes(p.Router, NewPreferenceHandle(m.Service))
 	setupMailPagesWithDeps(p.AdminPages, m.Service, m.assignables, assignment.NewStore(p.DB))
 }
 
 // setupMailTrackingRoutes 挂邮件追踪路由；它只由 Setup 调用。
-func setupMailTrackingRoutes(router *web.Router, svc mailcontract.TrackingService) {
-	if router == nil || svc == nil {
+func setupMailTrackingRoutes(router *web.Router, h *trackingHandle) {
+	if router == nil || h == nil {
 		return
 	}
-	h := NewTrackingHandle(svc)
+
 	limit := mw.RequestRateLimitMiddleware(120, time.Minute)
 	router.Stream().GET("/_t/o/:token", web.StrictNoStore, limit, h.Open)
 	router.Fragment().GET("/_t/c/:token", limit, h.Click)
@@ -124,7 +123,7 @@ func setupMailTrackingRoutes(router *web.Router, svc mailcontract.TrackingServic
 
 // setupMailWebhookRoutes 挂投递商入站回调：访客业务端点，验签 + 限流 + 请求体上限，
 // 不走登录/CSRF/Casbin，也不写权限表。
-func setupMailWebhookRoutes(router *web.Router, svc mailcontract.ProviderEventService) {
+func setupMailWebhookRoutes(router *web.Router, svc *mailservice.Service) {
 	if router == nil || svc == nil {
 		return
 	}
@@ -133,11 +132,11 @@ func setupMailWebhookRoutes(router *web.Router, svc mailcontract.ProviderEventSe
 }
 
 // setupMailPreferenceRoutes 挂访客偏好中心与 double opt-in 确认：token 验签即鉴权。
-func setupMailPreferenceRoutes(router *web.Router, svc mailcontract.PreferenceService) {
-	if router == nil || svc == nil {
+func setupMailPreferenceRoutes(router *web.Router, h *preferenceHandle) {
+	if router == nil || h == nil {
 		return
 	}
-	h := NewPreferenceHandle(svc)
+
 	// 访客端点统一挂限流与请求体上限（无需登录；token 验签即鉴权）。
 	guard := []web.Middleware{
 		mw.RequestRateLimitMiddleware(60, time.Minute),
@@ -151,7 +150,7 @@ func setupMailPreferenceRoutes(router *web.Router, svc mailcontract.PreferenceSe
 	router.Scene(mailErrScene).JSON().POST("/api/site/mail/subscribe", web.Chain(guard, h.Subscribe)...)
 }
 
-func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
+func setupMailPagesWithDeps(pages *web.Router, svc *mailservice.Service,
 	assignables assignment.Directory, store *assignment.Store) {
 	if pages == nil || svc == nil {
 		return

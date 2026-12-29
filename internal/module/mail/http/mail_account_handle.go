@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
-
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailservice "go_wp/internal/module/mail/service"
@@ -139,7 +138,7 @@ func (h *Handle) MailAccountTest(c *web.Ctx) error {
 	}
 
 	form.Lang = response.RequestLanguage(c)
-	res, err := h.svc.TestSend(c.Context(), form)
+	res, err := h.testSend(c.Context(), form)
 	if err != nil {
 		return err
 	}

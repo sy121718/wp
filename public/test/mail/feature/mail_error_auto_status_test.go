@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailhttp "go_wp/internal/module/mail/http"
@@ -19,7 +18,6 @@ import (
 )
 
 type errAutoFakeSvc struct {
-	mailcontract.MailService
 	err error
 }
 
@@ -76,7 +74,7 @@ func TestMailErrorAutoStatusCode(t *testing.T) {
 			}
 			router := web.New(nil)
 			pageview.InstallOnRouter(router)
-			router.Scene("mail").JSON().GET("/api/mail/automation/list", mailhttp.NewHandle(errAutoFakeSvc{err: tc.err}, nil, nil).AutomationList)
+			router.Scene("mail").JSON().GET("/api/mail/automation/list", (&mailhttp.Handle{ListAutomations: errAutoFakeSvc{err: tc.err}.ListAutomations}).AutomationList)
 			recorder := httptest.NewRecorder()
 			router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/mail/automation/list", nil))
 

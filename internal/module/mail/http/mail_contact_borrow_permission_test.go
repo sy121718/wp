@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"testing"
 
-	mailcontract "go_wp/internal/module/mail/contract"
+	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/web"
 )
 
@@ -41,7 +41,7 @@ func TestMailPagePostBorrowObjectsAreDeclared(t *testing.T) {
 func TestMailPagePostRoutesAreRegistered(t *testing.T) {
 	r := web.New(nil)
 	pages := r.Group("/admin")
-	setupMailPages(pages, &mailPageRegisterStub{})
+	setupMailPages(pages)
 
 	registered := map[string]bool{}
 	for _, route := range r.Routes() {
@@ -66,12 +66,8 @@ func mailPagePostBorrows(raw string) map[string]string {
 	return out
 }
 
-func setupMailPages(pages *web.Router, svc mailcontract.MailService) {
-	setupMailPagesWithDeps(pages, svc, nil, nil)
-}
-
-type mailPageRegisterStub struct {
-	mailcontract.MailService
+func setupMailPages(pages *web.Router) {
+	setupMailPagesWithDeps(pages, new(mailservice.Service), nil, nil)
 }
 
 func readMailRouterSource(t *testing.T) string {
