@@ -26,6 +26,9 @@ async function open(t, holdMap = false) {
             return request.respond({ contentType: 'text/html', body: fs.readFileSync(path.join(preview, route + '.html')) });
         }
         if (url.origin === 'https://challenges.cloudflare.com' && url.pathname === '/turnstile/v0/api.js') {
+            if (page.url().endsWith('/loginadaptive') && requests.filter(p => p === url.pathname).length === 1) {
+                return request.abort('failed');
+            }
             return request.respond({contentType:'application/javascript', body: `
                 const addProof = () => {
                     const box = document.getElementById('login-challenge');
@@ -40,6 +43,9 @@ async function open(t, holdMap = false) {
             `});
         }
         if (url.pathname === '/api/admin/login') {
+            if (page.url().endsWith('/loginadaptive') && !JSON.parse(request.postData()).challenge_token) {
+                return request.respond({status:428,contentType:'application/json',body:JSON.stringify({code:428,message:'请完成人机验证'})});
+            }
             return request.respond({status:401,contentType:'application/json',body:JSON.stringify({code:401,message:'请重新验证'})});
         }
         if (url.pathname === '/api/captcha') {
@@ -159,5 +165,35 @@ test('登录按开关加载挑战，失败后清除动态码与已消费的模�
         assert.equal(await page.$eval(selector,node=>node.value),'');
     }
     assert.equal(await page.$eval('#login-msg',node=>node.textContent),'请重新验证');
+    assert.deepEqual(errors,[]);
+});
+
+test('自适应登录首屏不加载挑战，收到 428 后按需加载，脚本失败可重试', async t => {
+    const {page, requests, errors} = await open(t);
+    await page.setViewport({width:375,height:812});
+    await page.goto('http://app.test/admin/security/loginadaptive',{waitUntil:'networkidle0'});
+    const script = '/turnstile/v0/api.js';
+    assert.equal(requests.includes(script),false);
+    assert.equal(await page.$eval('#login-challenge', el => el.hidden),true);
+    for (const [id,value] of Object.entries({username:'example',password:'demo',captcha:'123456','login-otp':'012345'})) {
+        await page.type('#'+id,value);
+    }
+    await page.click('#login-submit');
+    await page.waitForSelector('#login-challenge-retry',{visible:true});
+    assert.equal(requests.filter(p => p===script).length,1);
+    await page.click('#login-challenge-retry');
+    await page.waitForSelector('[name=cf-turnstile-response]');
+    assert.equal(requests.filter(p => p===script).length,2);
+    assert.equal(requests.filter(p => p==='/api/admin/login').length,1);
+    assert.equal(requests.includes('/api/captcha'),false);
+    assert.equal(await page.$eval('#login-otp',node=>node.value),'');
+    assert.equal(await page.$eval('#captcha',node=>node.value),'123456');
+    await page.type('#login-otp','987654');
+    const sent = page.waitForRequest(req=>req.url().endsWith('/api/admin/login'));
+    await page.click('#login-submit');
+    const data = JSON.parse((await sent).postData());
+    assert.equal(data.challenge_token,'test-proof');
+    assert.equal(data.otp,'987654');
+    assert.equal(data.captcha_id,'test-id');
     assert.deepEqual(errors,[]);
 });

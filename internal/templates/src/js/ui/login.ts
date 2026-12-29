@@ -140,6 +140,22 @@
 
     const otp = document.getElementById('login-otp') as HTMLInputElement | null;
     const challenge = document.getElementById('login-challenge');
+    const challengeRetry = document.getElementById('login-challenge-retry');
+    function loadChallenge(): void {
+        if (!challenge || !challengeRetry || (!challenge.hidden && challengeRetry.hidden)) return;
+        challenge.hidden = false;
+        challengeRetry.hidden = true;
+        const script = document.createElement('script');
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+        script.onerror = () => {
+            script.remove();
+            challengeRetry.hidden = false;
+            showError(msgOf(formEl, 'msgHuman', '请先完成人机验证，若未加载请刷新页面'));
+        };
+        document.head.appendChild(script);
+    }
+    challengeRetry?.addEventListener('click', loadChallenge);
+
     function resetLoginProofs(): void {
         const captcha = document.getElementById('captcha') as HTMLInputElement | null;
         if (captcha) captcha.value = '';
@@ -156,7 +172,7 @@
         e.preventDefault();
         if (submitting || refreshing) return;
         const proof = challenge?.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]')?.value;
-        if (challenge && !proof) {
+        if (challenge && !challenge.hidden && !proof) {
             showError(msgOf(formEl, 'msgHuman', '请先完成人机验证，若未加载请刷新页面'));
             return;
         }
@@ -188,6 +204,12 @@
             if (!env || !env.ok || env.status !== 200 || env.code !== 200 || !token) {
                 var errMsg = env && env.message.trim() ? env.message : msgOf(formEl!, 'msgFailed', '登录失败');
                 showError(errMsg);
+                // 仅对已核验协议的升级回执加载挑战。图形题尚未核销，不自动重放密码或动态码。
+                if (env?.status === 428 && challenge?.hidden && challengeRetry) {
+                    if (otp) otp.value = '';
+                    loadChallenge();
+                    return;
+                }
                 resetLoginProofs();
                 return;
             }

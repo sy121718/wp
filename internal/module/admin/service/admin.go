@@ -470,6 +470,10 @@ func (s *Service) AdminLogin(ctx context.Context, req *admindto.AdminLoginReq, c
 	if err := risk.Check(ctx, risk.AdminLogin, risk.Subject{Account: strings.TrimSpace(req.Username)}); err != nil {
 		return nil, err
 	}
+	// 自适应升级发生在核销图形题之前，用户手动完成挑战后可继续使用原题。
+	if s.login.Adaptive && req.ChallengeToken == "" && risk.ChallengeRequired(ctx) {
+		return nil, adminenums.Err(adminenums.ErrStepUp)
+	}
 	var captchaSvc = captcha.Get()
 
 	valid, err := captchaSvc.VerifyImage(ctx, req.CaptchaID, req.Captcha)
@@ -480,7 +484,7 @@ func (s *Service) AdminLogin(ctx context.Context, req *admindto.AdminLoginReq, c
 		return nil, adminenums.Err(adminenums.ErrCaptchaExpired)
 	}
 
-	if s.login.Human != nil {
+	if s.login.Human != nil && (!s.login.Adaptive || req.ChallengeToken != "") {
 		if err := s.login.Human.Verify(ctx, req.ChallengeToken, clientIP); err != nil {
 			return nil, err
 		}

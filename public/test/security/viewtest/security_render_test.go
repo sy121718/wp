@@ -282,16 +282,20 @@ func findElement(n *html.Node, predicate func(*html.Node) bool) *html.Node {
 
 func TestAdminLoginProtectionControls(t *testing.T) {
 	tmpl, vars := loadSecurityPage(t, "admin/login.html")
-	for _, enabled := range []bool{false, true} {
+	for _, name := range []string{"login", "loginprotected", "loginadaptive"} {
+		enabled := name != "login"
+		adaptive := name == "loginadaptive"
 		data := map[string]any{"lang": "zh-CN", "captcha_id": "test-id", "captcha_image": "data:image/png;base64,iVBORw0KGgo="}
-		name := "login"
 		if enabled {
 			data["TurnstileSiteKey"] = "fixture-public"
 			data["OTPRequired"] = true
-			name = "loginprotected"
+			data["TurnstileAdaptive"] = adaptive
 		}
 		body := renderSecurity(t, tmpl, vars, data)
-		for _, want := range []string{"https://challenges.cloudflare.com/turnstile/v0/api.js", `data-sitekey="fixture-public"`, `data-action="admin_login"`, `autocomplete="one-time-code"`} {
+		if strings.Contains(body, "https://challenges.cloudflare.com/turnstile/v0/api.js") != (enabled && !adaptive) || strings.Contains(body, `id="login-challenge-retry"`) != adaptive {
+			t.Fatal("脚本加载与自适应开关不一致", name)
+		}
+		for _, want := range []string{`data-sitekey="fixture-public"`, `data-action="admin_login"`, `autocomplete="one-time-code"`} {
 			if strings.Contains(body, want) != enabled {
 				t.Fatal("登录开关异常", name, want)
 			}

@@ -9,8 +9,9 @@ import (
 )
 
 type LoginProtection struct {
-	Human *captcha.Turnstile
-	OTP   *auth.AdminTOTP
+	Human    *captcha.Turnstile
+	Adaptive bool
+	OTP      *auth.AdminTOTP
 }
 type Option func(*Service)
 
@@ -19,12 +20,15 @@ func WithLoginProtection(p LoginProtection) Option {
 }
 
 // LoginRequirements 只交付公开参数，不暴露单个账号的绑定情况。
-func (s *Service) LoginRequirements() (string, bool) {
-	return s.login.Human.SiteKey(), s.login.OTP != nil
+func (s *Service) LoginRequirements() (siteKey string, adaptive, otp bool) {
+	return s.login.Human.SiteKey(), s.login.Adaptive, s.login.OTP != nil
 }
 
-// ValidateLoginProtection 防止空绑定或误配 ID 导致整个平台没有可用的超管。
+// ValidateLoginProtection 检查挑战服务与超管绑定，防止错误配置阻断登录。
 func (s *Service) ValidateLoginProtection(ctx context.Context) error {
+	if s.login.Adaptive && s.login.Human == nil {
+		return errors.New("自适应登录挑战需要配置 Turnstile")
+	}
 	if s.login.OTP == nil {
 		return nil
 	}

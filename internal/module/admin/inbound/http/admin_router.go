@@ -26,25 +26,29 @@ const (
 
 // Handle 是 admin 各业务域的控制器集合：页面与写端点共享同一批服务契约。
 type Handle struct {
-	turnstileKey string
-	otpRequired  bool
-	admin        admincontract.AdminService
-	role         admincontract.RoleService
-	menu         admincontract.MenuService
-	rule         admincontract.RuleService
-	audit        auditReader
-	homePrefs    admincontract.HomePrefPort
+	turnstileKey      string
+	turnstileAdaptive bool
+	otpRequired       bool
+	admin             admincontract.AdminService
+	role              admincontract.RoleService
+	menu              admincontract.MenuService
+	rule              admincontract.RuleService
+	audit             auditReader
+	homePrefs         admincontract.HomePrefPort
 }
 
 func NewHandle(svc *adminservice.Service) *Handle {
-	key, otp := svc.LoginRequirements()
-	return &Handle{turnstileKey: key, otpRequired: otp,
-		admin:     svc,
-		role:      svc,
-		menu:      svc,
-		rule:      svc,
-		audit:     svc,
-		homePrefs: svc,
+	key, adaptive, otp := svc.LoginRequirements()
+	return &Handle{
+		turnstileKey:      key,
+		turnstileAdaptive: adaptive,
+		otpRequired:       otp,
+		admin:             svc,
+		role:              svc,
+		menu:              svc,
+		rule:              svc,
+		audit:             svc,
+		homePrefs:         svc,
 	}
 }
 

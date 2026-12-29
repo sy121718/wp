@@ -17,6 +17,7 @@ const (
 )
 
 const (
+	ErrStepUp           = "secStepUp"
 	ErrCaptchaExpired   = "ErrCaptExpired"
 	ErrBadCredentials   = "ErrBadPassword"
 	ErrAccountLocked    = "ErrAccountLock"
@@ -158,6 +159,8 @@ func BadRequest() error {
 func StatusOf(key string) int {
 	switch key {
 	// 参数/输入口径错：用户修正输入即可。
+	case ErrStepUp:
+		return http.StatusPreconditionRequired
 	case MsgUnauthorized:
 		return http.StatusUnauthorized
 	case MsgWrongUserType:

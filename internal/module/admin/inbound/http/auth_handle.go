@@ -184,11 +184,12 @@ func (h *Handle) AdminLoginPage(c *web.Ctx) (web.Result, error) {
 	}
 
 	return c.View(LoginPageTemplate, &admindto.LoginPageResp{
-		TurnstileSiteKey: h.turnstileKey,
-		OTPRequired:      h.otpRequired,
-		CaptchaID:        id,
-		CaptchaImage:     image,
-		JSVer:            view.AssetVersion(),
+		TurnstileSiteKey:  h.turnstileKey,
+		TurnstileAdaptive: h.turnstileAdaptive,
+		OTPRequired:       h.otpRequired,
+		CaptchaID:         id,
+		CaptchaImage:      image,
+		JSVer:             view.AssetVersion(),
 
 		DevLogin: AdminDevLoginEnabled(),
 	}), nil

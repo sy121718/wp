@@ -7,6 +7,7 @@ const loginJS = fs.readFileSync(__dirname + '/login.js', 'utf8');
 
 function createHarness(fetchImpl, options = {}) {
     const handlers = {};
+    const scripts = [];
     const storage = new Map();
     const navigations = [];
     const makeEl = (id, dataset = {}) => {
@@ -52,7 +53,8 @@ function createHarness(fetchImpl, options = {}) {
     };
     if (options.proofs) {
         elements['login-otp'] = { value: '001234' };
-        elements['login-challenge'] = { querySelector: () => ({ value: options.proofs.token }) };
+        if (options.adaptive) elements['login-challenge-retry'] = { ...makeEl('login-challenge-retry'), hidden: true };
+        elements['login-challenge'] = { hidden: !!options.adaptive, querySelector: () => ({ value: options.proofs.token }) };
     }
     elements['captcha-id'].value = 'old-id';
     elements['username'].value = 'admin';
@@ -67,6 +69,8 @@ function createHarness(fetchImpl, options = {}) {
 
     const sandbox = {
         document: {
+            createElement: tag => ({ tag }),
+            head: {appendChild: script => scripts.push(script)},
             getElementById: (id) => elements[id] || null,
             querySelector: () => null,
             addEventListener: () => {},
@@ -103,7 +107,7 @@ function createHarness(fetchImpl, options = {}) {
         for (let i = 0; i < 10; i++) await Promise.resolve();
     }
 
-    return { elements, storage, navigations, submit, refreshCaptcha };
+    return { elements, storage, navigations, submit, refreshCaptcha, scripts };
 }
 
 function makeResp({ status = 200, ok = status >= 200 && status < 300, headers = { 'Content-Type': 'application/json; charset=utf-8' }, redirected = false, body = {}, jsonErr = null } = {}) {
@@ -222,4 +226,31 @@ test('挑战未完成不提交，失败后更新图形验证码并清除一次�
     assert.equal(h.elements['login-msg'].textContent,'请重新验证');
     assert.equal(h.storage.size,0);
     assert.equal(h.elements['captcha-id'].value,'second');
+});
+
+test('自适应登录仅在可信 428 后加载挑战，保留图形题且不自动重放凭据', async () => {
+    for (const [status, code] of [[429,429],[403,403],[428,403],[403,428],[428,428]]) {
+        const requests = [];
+        const proofs = {token:'', reset() {}};
+        const h = createHarness(async url => {
+            requests.push(url);
+            return makeResp({ status, body:{code, message:'响应'} });
+        }, {proofs, adaptive:true});
+        await h.submit();
+        assert.deepEqual(h.navigations, []);
+        assert.equal(h.storage.size, 0);
+        if (status !== 428 || code !== 428) {
+            assert.equal(h.scripts.length, 0);
+            assert.equal(h.elements['login-challenge'].hidden, true);
+            continue;
+        }
+        assert.equal(h.scripts.length, 1);
+        assert.equal(h.scripts[0].src, 'https://challenges.cloudflare.com/turnstile/v0/api.js');
+        assert.equal(h.elements['captcha-id'].value, 'old-id');
+        assert.equal(h.elements.captcha.value, '1234');
+        assert.equal(h.elements['login-otp'].value, '');
+        await h.submit();
+        assert.deepEqual(requests, ['/api/admin/login']);
+        assert.equal(h.scripts.length, 1);
+    }
 });

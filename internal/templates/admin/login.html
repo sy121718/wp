@@ -117,8 +117,9 @@
                     <label for="login-otp" t="secOtpLabel">认证器动态码</label>
                     <input class="form-input login-input" id="login-otp" name="otp" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
                 </div>
-                <div x-if='.["TurnstileSiteKey"]' id="login-challenge" class="cf-turnstile"
+                <div x-if='.["TurnstileSiteKey"]' id="login-challenge" class="cf-turnstile" :hidden='.["TurnstileAdaptive"]'
                      :data-sitekey='.["TurnstileSiteKey"]' data-action="admin_login" data-size="flexible"></div>
+                <button x-if='.["TurnstileAdaptive"]' id="login-challenge-retry" hidden type="button" class="btn" t="ufRetry">重试</button>
                 <button class="btn btn-primary login-btn" id="login-submit" type="submit"
                         t:data-label-idle="loginSubmit|登 录"
                         t:data-label-busy="loginSubmitting|登录中…" t="loginSubmit">登 录</button>
@@ -160,7 +161,7 @@
         </div>
     </div>
 
-    {{if .["TurnstileSiteKey"]}}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{{end}}
+    {{if .["TurnstileSiteKey"] && !.["TurnstileAdaptive"]}}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{{end}}
     <script :src='assetURL("/static/js/ui/login.js")' defer></script>
     <script :src='assetURL("/static/js/ui/login-dither.js")' defer></script>
 </body>
