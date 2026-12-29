@@ -23,6 +23,11 @@ func (a *assembly) installSecurityObserver() error {
 	if err != nil {
 		return err
 	}
+	// 静态发布链在业务模块之前挂载，必须在这里确定站点 CSP 的挑战来源。
+	a.visitorChallenge, err = visitorLoginProtection(snap.Server)
+	if err != nil {
+		return err
+	}
 	if err := a.router.SetTrustedEdges(snap.Server.CloudflarePeers, snap.Server.EdgeOnePeers); err != nil {
 		return fmt.Errorf("初始化可信回源失败: %w", err)
 	}
@@ -77,7 +82,8 @@ func (a *assembly) installSecurityModule(w *moduleWiring) error {
 			detector = risk.NewDetector()
 		}
 		detector.Configure(risk.Features{
-			Reputation: srv.RiskReputation, Windows: srv.RiskWindows,
+			ReputationDays: srv.RiskReputationDays,
+			Reputation:     srv.RiskReputation, Windows: srv.RiskWindows,
 			Correlation: srv.RiskCorrelation, Scoring: srv.RiskScoring,
 		})
 	}
@@ -91,6 +97,8 @@ func (a *assembly) installSecurityModule(w *moduleWiring) error {
 	})
 	svc := w.security.Service
 	svc.ConfigureRisk(srv.RiskScoring, srv.RiskAdaptive, srv.RiskFeedback)
+	svc.ConfigureReviewRetention(srv.RiskFeedbackDays)
+	svc.ConfigureVisitorChallenge(srv.RiskSiteLogin, srv.RiskRegister)
 	if err := svc.Initialize(a.bgCtx); err != nil {
 		return fmt.Errorf("装载 WAF 安全配置失败: %w", err)
 	}

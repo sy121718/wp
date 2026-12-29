@@ -117,40 +117,46 @@ func Current() (*Config, error) {
 
 type rawConfigFile struct {
 	Server struct {
-		Port               int      `yaml:"port"`
-		Mode               string   `yaml:"mode"`
-		AppName            string   `yaml:"app_name"`
-		ReadHeaderTimeout  string   `yaml:"read_header_timeout"`
-		ReadTimeout        string   `yaml:"read_timeout"`
-		WriteTimeout       string   `yaml:"write_timeout"`
-		IdleTimeout        string   `yaml:"idle_timeout"`
-		RequestBodyLimit   string   `yaml:"request_body_limit"`
-		UploadBodyLimit    string   `yaml:"upload_body_limit"`
-		RateLimitEnabled   *bool    `yaml:"rate_limit_enabled"`
-		RateLimitLimit     *int     `yaml:"rate_limit_limit"`
-		RateLimitWindow    string   `yaml:"rate_limit_window"`
-		PortStrategy       string   `yaml:"port_strategy"`
-		DebugAllowPublic   bool     `yaml:"debug_allow_public"`
-		CORSAllowedOrigins []string `yaml:"cors_allowed_origins"`
-		MaxConnections     int      `yaml:"max_connections"`
-		SiteHTTPS          *bool    `yaml:"site_https"`
-		EdgeStaticOffload  bool     `yaml:"edge_static_offload"`
-		RiskReputation     bool     `yaml:"risk_reputation"`
-		RiskWindows        bool     `yaml:"risk_windows"`
-		RiskCorrelation    bool     `yaml:"risk_correlation"`
-		RiskScoring        bool     `yaml:"risk_scoring"`
-		RiskAdaptive       bool     `yaml:"risk_adaptive"`
-		RiskFeedback       bool     `yaml:"risk_feedback"`
-		RiskShared         bool     `yaml:"risk_shared"`
-		AdminTOTP          bool     `yaml:"admin_totp"`
-		TurnstileSiteKey   string   `yaml:"turnstile_site_key"`
-		TurnstileHostname  string   `yaml:"turnstile_hostname"`
-		RiskMode           string   `yaml:"risk_mode"`
-		CloudflarePeers    []string `yaml:"cloudflare_peers"`
-		EdgeOnePeers       []string `yaml:"edgeone_peers"`
-		TrustedProxies     []string `yaml:"trusted_proxies"`
-		CSPReportOnly      bool     `yaml:"csp_report_only"`
-		Caddy              struct {
+		Port                    int      `yaml:"port"`
+		Mode                    string   `yaml:"mode"`
+		AppName                 string   `yaml:"app_name"`
+		ReadHeaderTimeout       string   `yaml:"read_header_timeout"`
+		ReadTimeout             string   `yaml:"read_timeout"`
+		WriteTimeout            string   `yaml:"write_timeout"`
+		IdleTimeout             string   `yaml:"idle_timeout"`
+		RequestBodyLimit        string   `yaml:"request_body_limit"`
+		UploadBodyLimit         string   `yaml:"upload_body_limit"`
+		RateLimitEnabled        *bool    `yaml:"rate_limit_enabled"`
+		RateLimitLimit          *int     `yaml:"rate_limit_limit"`
+		RateLimitWindow         string   `yaml:"rate_limit_window"`
+		PortStrategy            string   `yaml:"port_strategy"`
+		DebugAllowPublic        bool     `yaml:"debug_allow_public"`
+		CORSAllowedOrigins      []string `yaml:"cors_allowed_origins"`
+		MaxConnections          int      `yaml:"max_connections"`
+		SiteHTTPS               *bool    `yaml:"site_https"`
+		EdgeStaticOffload       bool     `yaml:"edge_static_offload"`
+		RiskReputationDays      int      `yaml:"risk_reputation_days"`
+		RiskFeedbackDays        int      `yaml:"risk_feedback_days"`
+		RiskSiteLogin           bool     `yaml:"risk_site_login"`
+		RiskRegister            bool     `yaml:"risk_register"`
+		VisitorTurnstileSiteKey string   `yaml:"visitor_turnstile_site_key"`
+		VisitorTurnstileHosts   []string `yaml:"visitor_turnstile_hosts"`
+		RiskReputation          bool     `yaml:"risk_reputation"`
+		RiskWindows             bool     `yaml:"risk_windows"`
+		RiskCorrelation         bool     `yaml:"risk_correlation"`
+		RiskScoring             bool     `yaml:"risk_scoring"`
+		RiskAdaptive            bool     `yaml:"risk_adaptive"`
+		RiskFeedback            bool     `yaml:"risk_feedback"`
+		RiskShared              bool     `yaml:"risk_shared"`
+		AdminTOTP               bool     `yaml:"admin_totp"`
+		TurnstileSiteKey        string   `yaml:"turnstile_site_key"`
+		TurnstileHostname       string   `yaml:"turnstile_hostname"`
+		RiskMode                string   `yaml:"risk_mode"`
+		CloudflarePeers         []string `yaml:"cloudflare_peers"`
+		EdgeOnePeers            []string `yaml:"edgeone_peers"`
+		TrustedProxies          []string `yaml:"trusted_proxies"`
+		CSPReportOnly           bool     `yaml:"csp_report_only"`
+		Caddy                   struct {
 			Enabled   *bool  `yaml:"enabled"`
 			HTTPPort  *int   `yaml:"http_port"`
 			HTTPSPort *int   `yaml:"https_port"`
@@ -254,7 +260,18 @@ func LoadBytes(data []byte) (*Config, error) {
 	if srv.RiskShared && len(strings.TrimSpace(raw.App.Secret)) < 32 {
 		problems = append(problems, fmt.Errorf("共享风控需要至少 32 字节的独立部署 app.secret"))
 	}
-	if srv.RiskShared || srv.AdminTOTP || srv.TurnstileSiteKey != "" {
+	if srv.RiskReputationDays < 0 || srv.RiskReputationDays > 30 || (srv.RiskReputationDays > 0 && (!srv.RiskReputation || !srv.RiskShared)) {
+		problems = append(problems, fmt.Errorf("risk_reputation_days 须为 0 至 30，延长信誉需要启用信誉和 Redis 共享风控"))
+	}
+	if srv.RiskFeedbackDays < 0 || srv.RiskFeedbackDays > 90 || (srv.RiskFeedbackDays > 0 && !srv.RiskFeedback) {
+		problems = append(problems, fmt.Errorf("risk_feedback_days 须为 0 至 90，持久化需要启用复核"))
+	}
+	if srv.RiskSiteLogin || srv.RiskRegister {
+		if !srv.RiskScoring || strings.TrimSpace(srv.VisitorTurnstileSiteKey) == "" || len(srv.VisitorTurnstileHosts) == 0 || (srv.RiskRegister && !srv.RiskMode.Enforces(risk.Register)) || (srv.RiskSiteLogin && !srv.RiskMode.Enforces(risk.SiteLogin)) {
+			problems = append(problems, fmt.Errorf("访客按风险挑战需要评分、访客公钥、站点主机名清单及对应执行模式，登录用 login 或 enforce，注册用 enforce"))
+		}
+	}
+	if srv.RiskShared || srv.RiskSiteLogin || srv.RiskRegister || srv.AdminTOTP || srv.TurnstileSiteKey != "" {
 		if !raw.Redis.Enabled {
 			problems = append(problems, fmt.Errorf("共享风控、管理登录挑战和二次验证需要启用 Redis"))
 		}
@@ -780,6 +797,12 @@ func parseServerFromRaw(raw *rawConfigFile, problems *[]error) ServerConfig {
 		out.RateLimitLimit = def.RateLimitLimit
 	}
 
+	out.RiskReputationDays = s.RiskReputationDays
+	out.RiskFeedbackDays = s.RiskFeedbackDays
+	out.RiskSiteLogin = s.RiskSiteLogin
+	out.RiskRegister = s.RiskRegister
+	out.VisitorTurnstileSiteKey = s.VisitorTurnstileSiteKey
+	out.VisitorTurnstileHosts = append([]string(nil), s.VisitorTurnstileHosts...)
 	out.RiskReputation = s.RiskReputation
 	out.RiskWindows = s.RiskWindows
 	out.RiskCorrelation = s.RiskCorrelation

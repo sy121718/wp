@@ -61,3 +61,22 @@ func TestRiskFeatureSwitches(t *testing.T) {
 		}
 	}
 }
+
+func TestRiskRetentionAndVisitorDependencies(t *testing.T) {
+	isolateEnvOverrides(t)
+	const base = "redis: {enabled: true}\napp: {secret: isolated-risk-days-test-secret-32-byte}\nserver: {risk_mode: login, risk_scoring: true, visitor_turnstile_site_key: public, visitor_turnstile_hosts: [site.example.org], "
+	for _, invalid := range []string{"risk_reputation_days: 1", "risk_shared: true, risk_reputation: true, risk_reputation_days: 31", "risk_reputation_days: -1", "risk_feedback_days: 1", "risk_feedback: true, risk_feedback_days: 91", "risk_feedback_days: -1", "risk_register: true"} {
+		if _, err := LoadBytes([]byte(base + invalid + "}")); err == nil {
+			t.Fatalf("未拒绝 %s", invalid)
+		}
+	}
+	for _, invalid := range []string{"risk_mode: login, risk_site_login: true", "risk_register: true, risk_mode: enforce, risk_scoring: true"} {
+		if _, err := LoadBytes([]byte("server: {" + invalid + "}")); err == nil {
+			t.Fatal(invalid)
+		}
+	}
+	cfg := loadBytesForTest(t, base+"risk_site_login: true, risk_shared: true, risk_reputation: true, risk_reputation_days: 30, risk_feedback: true, risk_feedback_days: 90}")
+	if cfg.Server.RiskFeedbackDays != 90 || cfg.Server.RiskReputationDays != 30 || !cfg.Server.RiskSiteLogin || cfg.Server.RiskRegister || !cfg.Redis.ContextTimeoutEnabled {
+		t.Fatal("长期信誉、复核或访客开关装配错误")
+	}
+}

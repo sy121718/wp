@@ -6,6 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/redis/go-redis/v9"
+	"go_wp/internal/middleware/builtin"
+	"go_wp/pkg/captcha"
 	"go_wp/pkg/csp"
 	"go_wp/pkg/middleware"
 	"go_wp/pkg/web"
@@ -62,5 +65,28 @@ func TestPaymentSDKPolicyOnlyAppliesToVisitorResponse(t *testing.T) {
 				t.Errorf("非访客控制面路由 script-src 不应再含 unsafe-inline：%s", policy)
 			}
 		})
+	}
+}
+
+func TestVisitorChallengeCSPIsScoped(t *testing.T) {
+	v, err := captcha.NewVisitorChallenge("site", "secret", []string{"one.test"}, true, false, &redis.Client{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := &assembly{visitorChallenge: v}
+	r := web.New(nil)
+	r.Use(middleware.SecurityHeadersMiddleware())
+	r.GET("/", allowVisitorPaymentSDK, func(c *web.Ctx) {
+		c.Set(builtin.SiteIDKey, "site")
+		c.Set(builtin.SiteDomainKey, c.Request().Host)
+		c.Next()
+	}, a.allowVisitorChallenge, func(c *web.Ctx) { c.WriteHeader(http.StatusOK) })
+	for _, host := range []string{"one.test", "two.test"} {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest("GET", "https://"+host+"/", nil))
+		policy := w.Header().Get("Content-Security-Policy")
+		if !strings.Contains(policy, "https://widget.cartadicreditopay.com") || (host == "one.test" && strings.Count(policy, "https://challenges.cloudflare.com") != 2) || (host == "two.test" && policy != paymentPolicy) {
+			t.Fatal(host, policy)
+		}
 	}
 }

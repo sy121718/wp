@@ -8,6 +8,7 @@ import (
 	projectservice "go_wp/internal/module/project/service"
 	securityhttp "go_wp/internal/module/security/inbound/http"
 	securityservice "go_wp/internal/module/security/service"
+	"go_wp/pkg/captcha"
 	"go_wp/pkg/feature"
 	"go_wp/pkg/geoip"
 	"go_wp/pkg/lifecycle"
@@ -39,6 +40,7 @@ type assembly struct {
 	cdnEdgeMaxAge         atomic.Int64
 	cdnPurger             *publish.CloudflarePurger
 	unregisterCDNObserver func()
+	visitorChallenge      *captcha.VisitorChallenge
 	securityEngine        *waf.Engine
 	securityObserver      *securityhttp.Observer
 	securityService       *securityservice.Service

@@ -45,10 +45,14 @@ func BenchmarkSecurityRead(b *testing.B) {
 		var detector *risk.Detector
 		if mode != risk.Off {
 			detector = risk.NewSharedDetector(make([]byte, 32), forbiddenReadStore{})
-			detector.Configure(risk.Features{Reputation: true, Windows: true, Correlation: true, Scoring: true})
+			detector.Configure(risk.Features{Reputation: true, ReputationDays: 30, Windows: true, Correlation: true, Scoring: true})
 		}
 		svc := securityservice.NewService(nil, engine, nil, nil, mode, detector)
 		svc.ConfigureRisk(mode != risk.Off, mode != risk.Off, mode != risk.Off)
+		if mode != risk.Off {
+			svc.ConfigureReviewRetention(90)
+			svc.ConfigureVisitorChallenge(true, true)
+		}
 		if err := observer.Link(svc); err != nil {
 			b.Fatal(err)
 		}

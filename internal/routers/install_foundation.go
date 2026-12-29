@@ -65,8 +65,9 @@ func (a *assembly) installFoundation(w *moduleWiring) error {
 	w.webhooks = webhookhttp.NewWebhookModule(webhookhttp.WebhookDeps{Platform: w.platform, Secret: w.secret})
 
 	w.users = userhttp.NewUserModule(userhttp.UserDeps{
-		Features: w.projects.Service,
-		Platform: w.platform, Mail: w.mail.Service, SiteName: w.appName,
+		Challenge: a.visitorChallenge,
+		Features:  w.projects.Service,
+		Platform:  w.platform, Mail: w.mail.Service, SiteName: w.appName,
 		PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()},
 	})
 	w.sysconfig = sysconfighttp.NewSysConfigModule(sysconfighttp.SysConfigDeps{

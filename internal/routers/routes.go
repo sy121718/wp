@@ -14,6 +14,7 @@ import (
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
+	"go_wp/pkg/csp"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
@@ -164,9 +165,11 @@ func controlPlaneNotFoundShortCircuit(c *web.Ctx) {
 const accessUnlockPath = builtin.AccessUnlockPath
 
 func (a *assembly) siteFaceChain(prefix string) []web.Middleware {
-	return []web.Middleware{
-		allowVisitorPaymentSDK,
-		a.hostSpaceMiddleware(),
+	chain := []web.Middleware{allowVisitorPaymentSDK, a.hostSpaceMiddleware()}
+	if a.visitorChallenge != nil {
+		chain = append(chain, a.allowVisitorChallenge)
+	}
+	return append(chain,
 		builtin.AccessGuardMiddleware(prefix),
 		builtin.SiteRedirectMiddleware(prefix),
 		siteCanonicalRedirectMiddleware(prefix),
@@ -174,7 +177,7 @@ func (a *assembly) siteFaceChain(prefix string) []web.Middleware {
 		builtin.PrecompressedAssetMiddleware(prefix),
 		mw.StaticGzipMiddleware(),
 		siteFileServeMiddleware(prefix),
-	}
+	)
 }
 
 // hostSpaceMiddleware 在 HostRegistry 存在时按请求 Host 解析不可变站点空间。
@@ -238,19 +241,36 @@ func (a *assembly) hostScopeMiddleware() web.Middleware {
 	return HostScopeMiddleware(a.hostRegistry)
 }
 
-// allowVisitorPaymentSDK 把托管支付组件的来源限制在发布访问面，并按指令结构化去重合并（可幂等重入）。
-func allowVisitorPaymentSDK(c *web.Ctx) {
+// 发布面常用策略在启动时合并。已有额外来源的响应仍按实际指令合并。
+var paymentPolicy = withPaymentSources(csp.VisitorPolicy)
+var challengePolicy = withChallengeSources(paymentPolicy)
+
+func withPaymentSources(policy string) string {
 	const (
 		widget1 = "https://widget.cartadicreditopay.com"
 		widget2 = "https://stg-gateway.wintopay.com"
 		shield  = "https://js.cartadicreditopay.com"
 		api     = "https://api.cartadicreditopay.com"
 	)
+	policy = mergeCSPDirectiveSources(policy, "script-src", "'self'", "'unsafe-inline'", widget1, widget2, shield)
+	policy = mergeCSPDirectiveSources(policy, "frame-src", "'self'", widget1, widget2)
+	policy = mergeCSPDirectiveSources(policy, "connect-src", "'self'", widget1, widget2, shield, api)
+	return policy
+}
+func withChallengeSources(policy string) string {
+	const origin = "https://challenges.cloudflare.com"
+	policy = mergeCSPDirectiveSources(policy, "script-src", "'self'", origin)
+	return mergeCSPDirectiveSources(policy, "frame-src", "'self'", origin)
+}
+
+func allowVisitorPaymentSDK(c *web.Ctx) {
 	headers := c.Header()
 	if policy := headers.Get("Content-Security-Policy"); policy != "" {
-		policy = mergeCSPDirectiveSources(policy, "script-src", "'self'", "'unsafe-inline'", widget1, widget2, shield)
-		policy = mergeCSPDirectiveSources(policy, "frame-src", "'self'", widget1, widget2)
-		policy = mergeCSPDirectiveSources(policy, "connect-src", "'self'", widget1, widget2, shield, api)
+		if policy == csp.VisitorPolicy {
+			policy = paymentPolicy
+		} else if policy != paymentPolicy {
+			policy = withPaymentSources(policy)
+		}
 		headers.Set("Content-Security-Policy", policy)
 	}
 	c.Next()
@@ -430,4 +450,20 @@ func (a *assembly) serveSiteNotFoundPage(c *web.Ctx, prefix string) bool {
 	}
 	c.Bytes(http.StatusNotFound, "text/html; charset=utf-8", body)
 	return true
+}
+
+// allowVisitorChallenge 只在已核验且开启挑战的站点放行脚本和嵌入帧，保留现有支付组件来源。
+func (a *assembly) allowVisitorChallenge(c *web.Ctx) {
+	_, _, domain, _, ok := builtin.SiteScopeFromCtx(c)
+	if ok && (a.visitorChallenge.Enabled(domain, "site_login") || a.visitorChallenge.Enabled(domain, "register")) {
+		if policy := c.Header().Get("Content-Security-Policy"); policy != "" {
+			if policy == paymentPolicy {
+				policy = challengePolicy
+			} else {
+				policy = withChallengeSources(policy)
+			}
+			c.SetHeader("Content-Security-Policy", policy)
+		}
+	}
+	c.Next()
 }

@@ -43,3 +43,14 @@ func adminLoginProtection() (adminservice.LoginProtection, error) {
 	}
 	return p, nil
 }
+
+func visitorLoginProtection(cfg config.ServerConfig) (*captcha.VisitorChallenge, error) {
+	if !cfg.RiskSiteLogin && !cfg.RiskRegister {
+		return nil, nil
+	}
+	client, err := cache.GetRedis()
+	if err != nil {
+		return nil, err
+	}
+	return captcha.NewVisitorChallenge(cfg.VisitorTurnstileSiteKey, os.Getenv("GOWP_VISITOR_TURNSTILE_SECRET"), cfg.VisitorTurnstileHosts, cfg.RiskSiteLogin, cfg.RiskRegister, client)
+}

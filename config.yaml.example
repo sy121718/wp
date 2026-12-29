@@ -43,6 +43,8 @@ server:
   risk_mode: observe
   # 可选分析，不改变原有限流阈值。短期设备信誉、多分钟窗口、关联、评分可分别观察。
   risk_reputation: false
+  # 0 保留短期模式，1–30 天另需 risk_shared 和 risk_reputation。
+  risk_reputation_days: 0
   risk_windows: false
   risk_correlation: false
   risk_scoring: false
@@ -50,6 +52,14 @@ server:
   risk_adaptive: false
   # 超级管理员可复核当前实例的近期异常，不自动调整策略。
   risk_feedback: false
+  # 0 仅本机最近 64 条，1–90 天启用 PostgreSQL 复核队列，须先升级结构。
+  risk_feedback_days: 0
+  # 访客按风险挑战需要 Redis、评分、匹配的执行模式及 GOWP_VISITOR_TURNSTILE_SECRET。
+  # 仅对明确列出的访问主机生效，别名需逐一列出，注册仅可在 enforce 下启用。
+  risk_site_login: false
+  risk_register: false
+  visitor_turnstile_site_key: ""
+  visitor_turnstile_hosts: []
   # 以下三项彼此独立，都需启用 Redis。共享模式还要求所有实例使用相同的高熵 app.secret（至少 32 字节）。
   risk_shared: false
   # 启用前将管理员 ID 到认证器密钥的 JSON 映射放在 GOWP_ADMIN_TOTP_SECRETS。详见 docs/security-waf.md。
