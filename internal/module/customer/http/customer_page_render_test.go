@@ -211,7 +211,7 @@ func (f fakeOrderSummaryReader) CustomerOrderSummaryOf(_ context.Context, _ *ord
 var _ ordercontract.CustomerOrderSummaryReader = fakeOrderSummaryReader{}
 
 type fakeProjects struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	items []projectcontract.ProjectResp
 }
 
