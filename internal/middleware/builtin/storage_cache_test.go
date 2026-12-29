@@ -29,6 +29,54 @@ func newCacheProbeRouter(t *testing.T, root string) *web.Router {
 	return router
 }
 
+func TestStorageTimingOnlyForInlineImages(t *testing.T) {
+	root := t.TempDir()
+	for _, file := range []string{"hero.png", "hero_full-1-1234abcd.jpg", "attachment.jpg", "unknown.jpg", "clip.mp4", "doc.pdf", "font.woff2"} {
+		if err := os.WriteFile(filepath.Join(root, file), []byte("asset"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	router := web.New(nil)
+	router.Group("/storage", func(c *web.Ctx) {
+		switch c.Request().URL.Path {
+		case "/storage/attachment.jpg", "/storage/doc.pdf":
+			c.SetHeader("Content-Disposition", "attachment")
+		case "/storage/unknown.jpg":
+			// 不声明 inline 的图片不开放计时信息。
+		default:
+			c.SetHeader("Content-Disposition", "inline")
+		}
+		c.Next()
+	}, StorageCacheMiddleware()).StaticFS("/", NoDirListFS(root))
+	for _, tc := range []struct {
+		path, byteRange string
+		code            int
+		timing          string
+	}{
+		{"hero.png", "", 200, "null"},
+		{"hero_full-1-1234abcd.jpg", "", 200, "null"},
+		{"hero.png", "bytes=0-2", 206, "null"},
+		{"hero.png", "bytes=99-", 416, ""},
+		{"missing.png", "", 404, ""},
+		{"attachment.jpg", "", 200, ""},
+		{"unknown.jpg", "", 200, ""},
+		{"clip.mp4", "", 200, ""},
+		{"doc.pdf", "", 200, ""},
+		{"font.woff2", "", 200, ""},
+	} {
+		req := httptest.NewRequest(http.MethodGet, "/storage/"+tc.path, nil)
+		if tc.byteRange != "" {
+			req.Header.Set("Range", tc.byteRange)
+		}
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		h := rec.Result().Header
+		if rec.Code != tc.code || h.Get("Timing-Allow-Origin") != tc.timing || h.Get("Access-Control-Allow-Origin") != "" {
+			t.Errorf("%s %s 状态 %d，响应头 %v", tc.path, tc.byteRange, rec.Code, h)
+		}
+	}
+}
+
 func TestStorageCacheShapeValidButMissing(t *testing.T) {
 	root := t.TempDir()
 

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"path"
 	"regexp"
+	"strings"
 
 	"go_wp/pkg/web"
 )
@@ -38,24 +39,30 @@ type storageCacheWriter struct {
 }
 
 func (w *storageCacheWriter) WriteHeader(code int) {
-	w.setCacheControl(code)
+	w.setStorageHeaders(code)
 	w.ResponseWriter.WriteHeader(code)
 }
 
 func (w *storageCacheWriter) Write(b []byte) (int, error) {
 	if !w.wroteHeader() {
-		w.setCacheControl(statusOf(w.ResponseWriter))
+		w.setStorageHeaders(http.StatusOK)
 	}
 	return w.ResponseWriter.Write(b)
 }
 
-// setCacheControl 在错误路径被清头之后重新落一次策略。
-func (w *storageCacheWriter) setCacheControl(code int) {
+// setStorageHeaders 在错误路径被清头之后重新落一次策略。
+func (w *storageCacheWriter) setStorageHeaders(code int) {
+	h := w.Header()
+	// sandbox 画布的源序列化为 null。只开放已允许内联的公开图片计时，不开放跨源正文读取。
+	if (code == http.StatusOK || code == http.StatusPartialContent) &&
+		h.Get("Content-Disposition") == "inline" && strings.HasPrefix(h.Get("Content-Type"), "image/") {
+		h.Set("Timing-Allow-Origin", "null")
+	}
 	if w.immutable && isCacheableOK(code) {
-		w.ResponseWriter.Header().Set("Cache-Control", storageCacheImmutable)
+		h.Set("Cache-Control", storageCacheImmutable)
 		return
 	}
-	w.ResponseWriter.Header().Set("Cache-Control", storageCacheRevalidate)
+	h.Set("Cache-Control", storageCacheRevalidate)
 }
 
 func (w *storageCacheWriter) wroteHeader() bool {
@@ -78,7 +85,9 @@ func (w *storageCacheWriter) Unwrap() http.ResponseWriter { return w.ResponseWri
 
 func (w *storageCacheWriter) ReadFrom(r io.Reader) (int64, error) {
 	// 零拷贝路径不经过 WriteHeader：正文即将成功写出，按 200 落策略。
-	w.setCacheControl(http.StatusOK)
+	if !w.wroteHeader() {
+		w.setStorageHeaders(http.StatusOK)
+	}
 	sfCommitHeader(w.ResponseWriter)
 	return sfForward(w.ResponseWriter, r)
 }
