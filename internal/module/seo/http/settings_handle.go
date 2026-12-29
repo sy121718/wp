@@ -57,13 +57,7 @@ func (h *SettingsHandle) GoogleSave(c *web.Ctx) error {
 // 错误 key 由模板用 t() 取词 —— 裸 key 直接印在页面上等于把内部标识交给管理员。
 // 非业务错误（网络、序列化）没有 key，模板落到「没连上上游」的归口文案。
 func connTestData(res *seodto.ConnTestResp, err error) map[string]any {
-	data := map[string]any{"Result": res, "Failed": err != nil, "ErrKey": ""}
-	if err != nil {
-		if fact, ok := facing.FactOf(err); ok {
-			data["ErrKey"] = fact.Key
-		}
-	}
-	return data
+	return map[string]any{"Result": res, "Failed": err != nil, "ErrKey": facing.KeyOf(err)}
 }
 
 // DataForSEOTest 用已保存的凭据做零成本探活，把结论交回片段。
