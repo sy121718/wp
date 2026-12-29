@@ -66,6 +66,10 @@ func mailPagePostBorrows(raw string) map[string]string {
 	return out
 }
 
+func setupMailPages(pages *web.Router, svc mailcontract.MailService) {
+	setupMailPagesWithDeps(pages, svc, nil, nil)
+}
+
 type mailPageRegisterStub struct {
 	mailcontract.MailService
 }

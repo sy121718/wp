@@ -151,11 +151,6 @@ func setupMailPreferenceRoutes(router *web.Router, svc mailcontract.PreferenceSe
 	router.Scene(mailErrScene).JSON().POST("/api/site/mail/subscribe", web.Chain(guard, h.Subscribe)...)
 }
 
-// setupMailPages 装配邮件后台页面与 HTML 写入口；它只由 Setup 调用。
-func setupMailPages(pages *web.Router, svc mailcontract.MailService) {
-	setupMailPagesWithDeps(pages, svc, nil, nil)
-}
-
 func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	assignables assignment.Directory, store *assignment.Store) {
 	if pages == nil || svc == nil {
