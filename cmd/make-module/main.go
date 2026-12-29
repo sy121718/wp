@@ -61,14 +61,16 @@ func main() {
 func printWiring(o options) {
 	base := "/admin/" + o.name
 	fmt.Println("\n下一步：")
-	fmt.Println("  1. 在 internal/routers/modules.go 导入模块，在 moduleRoutes() 中登记一项：")
+	fmt.Println("  1. 在 internal/routers/modules.go 导入模块，在 ModuleManifests() 中登记一项：")
 	fmt.Printf("       %shttp \"go_wp/internal/module/%s/http\"\n", o.name, o.name)
-	fmt.Printf("       admin(%shttp.Manifest, %shttp.New%sModule),\n", o.name, o.name, o.pascal)
+	fmt.Printf("       %shttp.Manifest(),\n", o.name)
 	fmt.Println("  2. 资源与授权（缺了就是所有角色 403，含超管）：")
 	fmt.Printf("       sys_resource: 登记 %s 的 GET %s 页面及 %s 的写操作\n", o.name, base, o.name)
 	fmt.Printf("       sys_casbin_rule: p 策略覆盖 %s 及其 /create /update /delete\n", base)
-	fmt.Printf("  3. 验证：go run ./cmd/wp check:module %s && go build ./... && go test ./internal/module/%s/...\n", o.name, o.name)
-	fmt.Println("  新表、词条与权限需按项目升级流程生效。")
+	fmt.Println("       新表、词条与权限需按项目升级流程生效。")
+	fmt.Println("  3. 启动时自动生成接线：go run ./cmd/wp serve")
+	fmt.Println("     只生成并检查：go run ./cmd/wp wire && go run ./cmd/wp check")
+	fmt.Printf("     模块自检：go run ./cmd/wp check:module %s && go test ./internal/module/%s/...\n", o.name, o.name)
 }
 
 func repoRoot() (string, error) {
@@ -692,6 +694,12 @@ import (
 	"go_wp/pkg/platform"
 )
 
+// __Name__Deps 声明依赖，主路由登记后由接线生成器按类型填充。
+type __Name__Deps struct {
+	Platform *platform.Platform
+	Projects projectcontract.ProjectLister
+}
+
 // __Name__Module 是 __NAME__ 模块的装配结果。
 type __Name__Module struct {
 	Service *__NAME__service.Service
@@ -700,8 +708,8 @@ type __Name__Module struct {
 }
 
 // New__Name__Module 构造 __NAME__ 服务。
-func New__Name__Module(p *platform.Platform, projects projectcontract.ProjectLister) *__Name__Module {
-	return &__Name__Module{Service: __NAME__service.NewService(p.DB, projects), platform: p}
+func New__Name__Module(d __Name__Deps) *__Name__Module {
+	return &__Name__Module{Service: __NAME__service.NewService(d.Platform.DB, d.Projects), platform: d.Platform}
 }
 
 // Setup 挂载本模块的后台页面与写端点。

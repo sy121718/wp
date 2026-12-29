@@ -6,14 +6,14 @@
 #
 # 说明：
 #   - 监听 Go 源码、go:embed 的组件和后台模板（*.html）、config.yaml；
-#     改动后自动 go build + 重启服务（默认 SIGINT 优雅关闭，走 CloseComponents）。
+#     改动后由 wp build 生成模块接线并编译，随后重启服务（默认 SIGINT 优雅关闭）。
 #   - TypeScript 和样式由 assetbuild 生成嵌入资源，忽略生成物以免二次触发。
 #   - 测试代码、发布产物目录（public/runtime、storage、logs、backup）不参与触发。
 root = "."
 tmp_dir = "tmp"
 
 [build]
-  cmd = "go run ./cmd/assetbuild && go build -o ./tmp/gowp-dev ./cmd"
+  cmd = "go run ./cmd/assetbuild && go run ./cmd/wp build -o ./tmp/gowp-dev"
   bin = "./tmp/gowp-dev"
   delay = 500                       # 聚合连续改动，避免编辑时反复编译
   # js/css 也监听：前端资产（static/js/enhance.js 等）现在同时是构建期输入
@@ -32,7 +32,7 @@ tmp_dir = "tmp"
     "(^|/)(internal/templates/static/js|pkg/view/ui/assets/js|pkg/builder/(editor|components/[^/]+)/assets)/.*\\.js$",
     "(^|/)pkg/view/ui/assets/css/(theme|ui)\\.min\\.css$"
   ]
-  exclude_file = ["config.yaml.example", ".wp-credentials.local"]
+  exclude_file = ["config.yaml.example", ".wp-credentials.local", "internal/routers/wiring_gen.go"]
   exclude_unchanged = true
   follow_symlink = false
   log = "tmp/build-errors.log"

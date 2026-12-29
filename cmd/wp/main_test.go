@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -63,19 +64,63 @@ func TestExecuteDispatchesToolCommand(t *testing.T) {
 	}
 }
 
-func TestExecuteServePassesFlags(t *testing.T) {
-	runner := &fakeRunner{}
-	d, stdout, _ := newTestDispatcher(t, runner)
+func TestModuleCommands(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		want [][]string
+	}{
+		{[]string{"wire"}, [][]string{{"run", "./cmd/module-wire"}}},
+		{[]string{"serve", "-config", "dev config.yaml", "-migrate-only"}, [][]string{{"run", "./cmd/module-wire"}, {"run", "./cmd", "-config", "dev config.yaml", "-migrate-only"}}},
+		{[]string{"build"}, [][]string{{"run", "./cmd/module-wire"}, {"build", "-o", "app", "./cmd"}}},
+		{[]string{"build", "-o", "out/wp server"}, [][]string{{"run", "./cmd/module-wire"}, {"build", "-o", "out/wp server", "./cmd"}}},
+	} {
+		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
+			runner := &fakeRunner{}
+			d, stdout, stderr := newTestDispatcher(t, runner)
+			if code := d.Execute(t.Context(), tc.args); code != 0 || len(runner.calls) != len(tc.want) {
+				t.Fatalf("退出码 %d，调用 %v，错误 %s", code, runner.calls, stderr)
+			}
+			for i, call := range runner.calls {
+				if call.dir != d.root || call.name != "go" || !slices.Equal(call.args, tc.want[i]) || !strings.Contains(stdout.String(), "go "+strings.Join(tc.want[i], " ")) {
+					t.Fatalf("调用 %d 不符 %+v，日志 %s", i, call, stdout)
+				}
+			}
+		})
+	}
+}
 
-	if code := d.Execute(context.Background(), []string{"serve", "-config", "config.yaml"}); code != 0 {
-		t.Fatalf("退出码应为 0，实际 %d", code)
+func TestModuleCheckIsReadOnly(t *testing.T) {
+	runner := &fakeRunner{}
+	d, _, stderr := newTestDispatcher(t, runner)
+	if code := d.Execute(t.Context(), []string{"check"}); code != 0 || len(runner.calls) != 3 {
+		t.Fatalf("退出码 %d，调用 %v，错误 %s", code, runner.calls, stderr)
 	}
-	want := []string{"run", "./cmd", "-config", "config.yaml"}
-	if got := strings.Join(runner.calls[0].args, "|"); got != strings.Join(want, "|") {
-		t.Fatalf("serve 参数透传不符：%v", runner.calls[0].args)
+	if !slices.Equal(runner.calls[0].args, []string{"run", "./cmd/module-wire", "-check"}) || !slices.Equal(runner.calls[1].args, []string{"run", "./cmd/module-info", "-check"}) {
+		t.Fatalf("check 应只读校验生成文件与清单，调用 %v", runner.calls)
 	}
-	if !strings.Contains(stdout.String(), "go run ./cmd") {
-		t.Fatalf("应打印委托命令，实际 %q", stdout.String())
+	gates := runner.calls[2].args
+	if gates[0] != "test" || !slices.Contains(gates, "-run") || !strings.Contains(strings.Join(gates, " "), "RouteRegistrationPlacementGate") {
+		t.Fatalf("缺少定向路由门禁 %v", gates)
+	}
+}
+
+func TestModuleCommandsStopOnWireFailure(t *testing.T) {
+	for _, cmd := range []string{"check", "serve", "build"} {
+		runner := &fakeRunner{err: errors.New("loyalty.Orders missing")}
+		d, _, stderr := newTestDispatcher(t, runner)
+		if code := d.Execute(t.Context(), []string{cmd}); code != 1 || len(runner.calls) != 1 || !slices.Contains(runner.calls[0].args, "./cmd/module-wire") || !strings.Contains(stderr.String(), "loyalty.Orders missing") {
+			t.Errorf("%s 未停止或丢失主错误，退出码 %d，调用 %v，错误 %s", cmd, code, runner.calls, stderr)
+		}
+	}
+}
+
+func TestModuleCommandsRejectInvalidFlagsBeforeWriting(t *testing.T) {
+	for _, args := range [][]string{{"build", "-o", ""}, {"build", "./cmd"}, {"check", "--write"}, {"build", "--unknown"}} {
+		runner := &fakeRunner{}
+		d, _, stderr := newTestDispatcher(t, runner)
+		if code := d.Execute(t.Context(), args); code != 2 || len(runner.calls) != 0 || stderr.Len() == 0 {
+			t.Errorf("参数 %v，退出码 %d，调用 %v，错误 %s", args, code, runner.calls, stderr)
+		}
 	}
 }
 

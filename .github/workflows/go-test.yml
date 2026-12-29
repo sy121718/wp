@@ -26,6 +26,8 @@ jobs:
           node-version: '24'
       - name: Build frontend assets
         run: go run ./cmd/assetbuild
+      - name: Check generated module wiring
+        run: go run ./cmd/module-wire -check
       - name: Build
         run: go build ./...
       - name: Static checks (no external services)

@@ -1,16 +1,16 @@
 package main
 
 import (
-	"fmt"
 	"go/parser"
 	"go/token"
-	json "go_wp/pkg/jsonx"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+
+	json "go_wp/pkg/jsonx"
 )
 
 func TestScaffoldCreatesCompilableModule(t *testing.T) {
@@ -66,6 +66,11 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 	manifest, err := os.ReadFile(filepath.Join(root, "internal/module/demo/http/manifest.go"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, want := range []string{"type DemoDeps struct", "Platform *platform.Platform", "Projects projectcontract.ProjectLister", "func NewDemoModule(d DemoDeps) *DemoModule", "d.Platform.DB, d.Projects"} {
+		if !strings.Contains(string(router), want) {
+			t.Errorf("脚手架接线缺少 %q", want)
+		}
 	}
 	if strings.Contains(string(router), " Link(") || strings.Contains(string(router), " Tasks(") {
 		t.Fatal("普通模块不应生成空生命周期方法")
@@ -231,82 +236,93 @@ func TestGeneratedI18nKeysShortAndPaired(t *testing.T) {
 	}
 }
 
-func TestScaffoldGeneratedModuleCompiles(t *testing.T) {
+// 只复制接线、路由及 RLS 用例所需的源码与内嵌资产，避开本地配置、运行日志和数据库。
+func scaffoldRepo(t *testing.T) string {
+	t.Helper()
 	repo, err := repoRoot()
 	if err != nil {
 		t.Fatal(err)
 	}
 	root := t.TempDir()
-	opts := options{name: "mkmodt", pascal: "Mkmodt", display: "编译验证"}
-	if err := scaffold(root, opts); err != nil {
-		t.Fatalf("scaffold: %v", err)
-	}
-
-	// 脚手架固定生成 go_wp 下的导入路径。临时工作区把两个生成目录作为独立模块，
-	// 复用仓库的真实依赖和本地替换，避免在源码目录生成、清理同名文件。
-	mod, err := os.ReadFile(filepath.Join(repo, "go.mod"))
+	const sources = `{{if and .Module .Module.Main}}{{$d := .Dir}}{{range .GoFiles}}{{$d}}/{{.}}{{"\n"}}{{end}}{{range .EmbedFiles}}{{$d}}/{{.}}{{"\n"}}{{end}}{{end}}`
+	cmd := exec.CommandContext(t.Context(), "go", "list", "-deps", "-f", sources, "./internal/routers", "./public/test/support", "./cmd/module-wire", "./cmd/wp")
+	cmd.Dir = repo
+	cmd.Env = append(cmd.Environ(), "GOWORK=off")
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	paths, err := cmd.Output()
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("枚举脚手架测试源码失败 %v\n%s", err, stderr.String())
 	}
-	version := regexp.MustCompile(`(?m)^go [^\s]+`).FindString(string(mod))
-	if version == "" {
-		t.Fatal("go.mod 缺少 Go 版本")
+	files := []string{"go.mod", "go.sum"}
+	for line := range strings.SplitSeq(string(paths), "\n") {
+		if line == "" {
+			continue
+		}
+		rel, err := filepath.Rel(repo, filepath.FromSlash(line))
+		if err != nil || !filepath.IsLocal(rel) {
+			t.Fatalf("源码路径 %q 无效，%v", line, err)
+		}
+		if filepath.ToSlash(rel) != "internal/routers/wiring_gen.go" {
+			files = append(files, rel)
+		}
 	}
-	module := "./internal/module/" + opts.name
-	rls := "./public/test/" + opts.name
-	for _, dir := range []string{module, rls} {
-		body := "module go_wp/" + strings.TrimPrefix(dir, "./") + "\n" + version + "\n"
-		if err := os.WriteFile(filepath.Join(root, dir, "go.mod"), []byte(body), 0600); err != nil {
+	for _, rel := range files {
+		data, err := os.ReadFile(filepath.Join(repo, rel))
+		if err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, data, 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	work := filepath.Join(root, "go.work")
-	body := fmt.Sprintf("%s\nuse (\n%q\n%s\n%s\n)\n", version, repo, module, rls)
-	if err := os.WriteFile(work, []byte(body), 0600); err != nil {
+	if err := os.CopyFS(filepath.Join(root, "third_party"), os.DirFS(filepath.Join(repo, "third_party"))); err != nil {
 		t.Fatal(err)
+	}
+	return root
+}
+
+func TestScaffoldGeneratedModuleCompiles(t *testing.T) {
+	root := scaffoldRepo(t)
+	opts := options{name: "mkmodt", pascal: "Mkmodt", display: "编译验证"}
+	if err := scaffold(root, opts); err != nil {
+		t.Fatalf("scaffold: %v", err)
 	}
 	run := func(args ...string) {
 		t.Helper()
 		cmd := exec.CommandContext(t.Context(), "go", args...)
 		cmd.Dir = root
-		cmd.Env = append(cmd.Environ(), "GOWORK="+work)
+		cmd.Env = append(cmd.Environ(), "GOWORK=off")
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("go %s 失败: %v\n%s", strings.Join(args, " "), err, out)
 		}
 	}
-	run("build", module+"/...")
-
-	// 用 Go overlay 把生成包接入真实主路由，不改开发者的 modules.go。
-	routes := filepath.Join(repo, "internal/routers/modules.go")
+	// 模拟开发者在主路由导入新包并登记一项，不手工补接线代码。
+	routes := filepath.Join(root, "internal/routers/modules.go")
 	original, err := os.ReadFile(routes)
 	if err != nil {
 		t.Fatal(err)
 	}
 	wired := strings.Replace(string(original), "import (", `import (
  mkmodthttp "go_wp/internal/module/mkmodt/http"`, 1)
-	wired = strings.Replace(wired, "return []moduleRoute{", "return []moduleRoute{admin(mkmodthttp.Manifest, mkmodthttp.NewMkmodtModule),", 1)
-	replacement := filepath.Join(root, "modules.go")
-	if err := os.WriteFile(replacement, []byte(wired), 0600); err != nil {
+	wired = strings.Replace(wired, "return []modulekit.Manifest{", "return []modulekit.Manifest{mkmodthttp.Manifest(),", 1)
+	if err := os.WriteFile(routes, []byte(wired), 0600); err != nil {
 		t.Fatal(err)
 	}
-	testPath := filepath.Join(root, "probe_test.go")
+	run("run", "./cmd/wp", "wire")
+	run("run", "./cmd/wp", "wire", "-check")
+	run("run", "./cmd/wp", "check:module", opts.name)
+	run("build", "./internal/module/"+opts.name+"/...")
+	testPath := filepath.Join(root, "internal/routers/scaffold_probe_test.go")
 	if err := os.WriteFile(testPath, []byte(scaffoldRouteProbe), 0600); err != nil {
 		t.Fatal(err)
 	}
-	overlay := filepath.Join(root, "overlay.json")
-	data, err := json.Marshal(map[string]map[string]string{"Replace": {
-		routes: replacement,
-		filepath.Join(repo, "internal/routers/scaffold_probe_test.go"): testPath,
-	}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(overlay, data, 0600); err != nil {
-		t.Fatal(err)
-	}
-	run("test", "-overlay", overlay, "-run", "^TestScaffoldRoutes$", "-count=1", "go_wp/internal/routers")
-
-	run("test", "-c", "-o", filepath.Join(root, "rls.test"), rls+"/...")
+	run("test", "-run", "^TestScaffoldRoutes$", "-count=1", "./internal/routers")
+	run("test", "-c", "-o", filepath.Join(root, "rls.test"), "./public/test/"+opts.name+"/...")
 }
 
 func TestModuleNameValidation(t *testing.T) {
@@ -326,28 +342,43 @@ func TestModuleNameValidation(t *testing.T) {
 const scaffoldRouteProbe = `package routers
 
 import (
- "testing"
- projecthttp "go_wp/internal/module/project/http"
- projectservice "go_wp/internal/module/project/service"
- "go_wp/pkg/platform"
- "go_wp/pkg/web"
+	projecthttp "go_wp/internal/module/project/http"
+	projectservice "go_wp/internal/module/project/service"
+	"go_wp/pkg/platform"
+	"go_wp/pkg/web"
+	"strings"
+	"testing"
 )
 
 func TestScaffoldRoutes(t *testing.T) {
- r:=web.New(nil)
- w:=&moduleWiring{
-  platform:&platform.Platform{AdminPages:r.Group("/admin").Page()},
-  projects:&projecthttp.ProjectModule{Service:new(projectservice.Service)},
- }
- if ModuleManifests()[0].Name!="mkmodt"{t.Fatal("登记未进入清单")}
- if _,err:=mountModules(w,w.moduleRoutes()[:1]);err!=nil{t.Fatal(err)}
- want:=map[string]bool{"GET /admin/mkmodt":true,"GET /admin/mkmodt/form":true,
-  "POST /admin/mkmodt/create":true,"POST /admin/mkmodt/update":true,"POST /admin/mkmodt/delete":true}
- for _,rt:=range r.Routes(){
-  key:=rt.Method+" "+rt.Path
-  if !want[key]{t.Fatalf("未知或重复的路由 %s",key)}
-  delete(want,key)
- }
- if len(want)!=0{t.Fatalf("未挂载路由 %v",want)}
+	r := web.New(nil)
+	w := &moduleWiring{
+		platform: &platform.Platform{AdminPages: r.Group("/admin").Page()},
+		projects: &projecthttp.ProjectModule{},
+	}
+	if ModuleManifests()[0].Name != "mkmodt" {
+		t.Fatal("登记未进入清单")
+	}
+	if _, err := w.wireMkmodt(); err == nil || !strings.Contains(err.Error(), "MkmodtDeps.Projects") {
+		t.Fatalf("缺少工程服务时应指出依赖字段，实际 %v", err)
+	}
+	w.projects.Service = new(projectservice.Service)
+	m, err := w.wireMkmodt()
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.Setup()
+	want := map[string]bool{"GET /admin/mkmodt": true, "GET /admin/mkmodt/form": true,
+		"POST /admin/mkmodt/create": true, "POST /admin/mkmodt/update": true, "POST /admin/mkmodt/delete": true}
+	for _, rt := range r.Routes() {
+		key := rt.Method + " " + rt.Path
+		if !want[key] {
+			t.Fatalf("未知或重复的路由 %s", key)
+		}
+		delete(want, key)
+	}
+	if len(want) != 0 {
+		t.Fatalf("未挂载路由 %v", want)
+	}
 }
 `
