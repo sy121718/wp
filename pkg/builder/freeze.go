@@ -65,6 +65,13 @@ func freezeNodes(nodes []*core.Node, ctx *core.RenderContext) []*core.Node {
 			out = append(out, node)
 			continue
 		}
+		// 固化时引用当前的可视化块，不能用保留的旧富文本覆盖它。
+		ref, err := descriptionReference(node, ctx)
+		if err != nil {
+			out = append(out, node)
+			continue
+		}
+		node = ref
 		children := freezeNodes(node.Children, ctx)
 		frozen, _, frozenKeys, err := applyNodeBindingsWithFrozen(node, ctx)
 		if err != nil {

@@ -5,9 +5,82 @@ import (
 	"slices"
 	"strings"
 
+	"go_wp/pkg/builder/components/globalref"
+	"go_wp/pkg/builder/components/text"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 )
+
+// ProductDescriptionBlockID 只展开当前商品的完整描述。摘要、纯文本、
+// 指定其他商品的字段继续读富文本。快照和实时渲染共用同一判据。
+func ProductDescriptionBlockID(node *core.Node, resolve func() (core.ContentResolver, error)) (string, error) {
+	if node == nil || node.Type != text.Type || resolve == nil {
+		return "", nil
+	}
+	b, bound := node.Bindings["text"]
+	if !bound && len(node.Props) == 0 {
+		return "", nil
+	}
+	if bound && (strings.TrimSpace(b.Field) != "product.description" || b.EntityID != "" || b.Before != "" || b.After != "") {
+		return "", nil
+	}
+	var props struct {
+		Mode    string        `json:"mode"`
+		Excerpt int           `json:"excerpt"`
+		Binding *text.Binding `json:"binding"`
+	}
+	if len(node.Props) != 0 {
+		if err := json.Unmarshal(node.Props, &props); err != nil {
+			return "", err
+		}
+	}
+	if props.Mode == text.ModePlainText || props.Excerpt > 0 {
+		return "", nil
+	}
+	if props.Binding != nil && props.Binding.Field != "" {
+		if props.Binding.Field != "product.description" {
+			return "", nil
+		}
+	} else if !bound {
+		return "", nil
+	}
+	content, err := resolve()
+	if err != nil || content == nil {
+		return "", err
+	}
+	id, err := content.ResolveString("product.descriptionBlockId")
+	return strings.TrimSpace(id), err
+}
+
+// 使用副本展开全局块，保留原节点的位置、交互和断点样式。空富文本的
+// hideWhenEmpty 不应遮住已排版的描述，也不能把区块内容写回共享模板。
+func descriptionReference(node *core.Node, ctx *core.RenderContext) (*core.Node, error) {
+	if node.Type != text.Type || ctx == nil || ctx.Content == nil || inItemScope(ctx) {
+		return node, nil
+	}
+	id, err := ProductDescriptionBlockID(node, func() (core.ContentResolver, error) { return ctx.Content, nil })
+	if err != nil || id == "" {
+		return node, err
+	}
+	var props struct {
+		BlockID  string          `json:"blockId"`
+		Advanced json.RawMessage `json:"advanced,omitempty"`
+	}
+	if len(node.Props) != 0 {
+		if err := json.Unmarshal(node.Props, &props); err != nil {
+			return nil, err
+		}
+	}
+	props.BlockID = id
+	raw, err := json.Marshal(props)
+	if err != nil {
+		return nil, err
+	}
+	ref := *node
+	ref.Type, ref.Props = globalref.Type, raw
+	ref.Bindings = remainingBindings(node.Bindings, []string{"text"})
+	return &ref, nil
+}
 
 // applyNodeBindings 在编译期将节点级统一动态绑定（node.Bindings）解析并注入到克隆节点的 props 副本。
 // 原始文档保持不变；若某绑定勾选了 HideWhenEmpty 且解析结果为空，则将副本节点 Hidden 置为 true。

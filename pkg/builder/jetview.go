@@ -71,6 +71,10 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 	if ctx.IncompleteNodes[node.ID] {
 		return incompleteViewOf(node, topLevel, ctx), nil
 	}
+	node, err = descriptionReference(node, ctx)
+	if err != nil {
+		return nil, fmt.Errorf("展开商品描述失败: %w", err)
+	}
 	buildView, ok := core.LookupViewBuilder(node.Type)
 	if !ok {
 		return nil, fmt.Errorf("nodeView: 不支持的组件类型 %q", node.Type)

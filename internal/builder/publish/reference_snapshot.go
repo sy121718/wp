@@ -10,6 +10,7 @@ import (
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/components/articlecontent"
 	nav "go_wp/pkg/builder/components/nav"
+	"go_wp/pkg/builder/components/text"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 )
@@ -73,8 +74,14 @@ func (p *templateCapture) ResolveStructureDocument(ctx context.Context, projectI
 	return doc, err
 }
 
+// EntityReferences 在详情模板实际引用正文时延迟读取本次发布的实体。
+type EntityReferences struct {
+	Type    string
+	Resolve func() (core.ContentResolver, error)
+}
+
 func FreezeReferences(ctx context.Context, projectID string, doc []byte, blocks blockSnapshotReader,
-	templates StructureTemplatePort, navigation core.NavigationResolver, currentArticle func() (core.ContentResolver, error)) (*ReferenceSnapshot, error) {
+	templates StructureTemplatePort, navigation core.NavigationResolver, entity *EntityReferences) (*ReferenceSnapshot, error) {
 	page, err := builder.ParsePage(doc)
 	if err != nil {
 		return nil, err
@@ -157,8 +164,19 @@ func FreezeReferences(ctx context.Context, projectID string, doc []byte, blocks 
 				if e := useBlock(p.BlockID); e != nil {
 					return fmt.Errorf("节点 %s: %w", node.ID, e)
 				}
+			case text.Type:
+				if entity == nil || entity.Type != "product" {
+					break
+				}
+				id, e := builder.ProductDescriptionBlockID(node, entity.Resolve)
+				if e != nil {
+					return fmt.Errorf("节点 %s: %w", node.ID, e)
+				}
+				if e := useBlock(id); e != nil {
+					return fmt.Errorf("节点 %s: %w", node.ID, e)
+				}
 			case articlecontent.Type:
-				if currentArticle == nil {
+				if entity == nil || entity.Type != "article" {
 					break
 				}
 				p, e := core.DecodeProps[articlecontent.Props](node.Props)
@@ -168,7 +186,7 @@ func FreezeReferences(ctx context.Context, projectID string, doc []byte, blocks 
 				if strings.TrimSpace(p.DataMode) != articlecontent.ModeCurrent {
 					break
 				}
-				article, e := currentArticle()
+				article, e := entity.Resolve()
 				if e != nil {
 					return fmt.Errorf("节点 %s: %w", node.ID, e)
 				}

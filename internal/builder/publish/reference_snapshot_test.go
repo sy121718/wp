@@ -143,3 +143,68 @@ func TestReferenceSnapshotLeavesCyclesToExistingCompiler(t *testing.T) {
 		t.Fatalf("既有循环检测必须保留: %v", err)
 	}
 }
+
+type descriptionSource map[string]string
+
+func (s descriptionSource) ResolveString(field string) (string, error) { return s[field], nil }
+
+func TestVisualDescriptionSnapshot(t *testing.T) {
+	set, err := ComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[
+		{"id":"description","type":"core.text","props":{"mode":"richtext","text":""},"bindings":{"text":{"field":"product.description","hideWhenEmpty":true}}},
+		{"id":"legacy","type":"core.text","props":{"mode":"richtext","binding":{"field":"product.description"}}}
+	]}`)
+	rows := &referenceRows{rows: []blockcontract.BlockResp{
+		{ID: "desc", ProjectID: "p", ReuseMode: "global", Version: 3, Document: templateDoc("body", "VISUAL-DESCRIPTION")},
+	}}
+	source := descriptionSource{"product.descriptionBlockId": "desc"}
+	entity := &EntityReferences{Type: "product", Resolve: func() (core.ContentResolver, error) { return source, nil }}
+	freeze := func() (*ReferenceSnapshot, error) {
+		return FreezeReferences(context.Background(), "p", root, rows, nil, nil, entity)
+	}
+	snapshot, err := freeze()
+	if err != nil || len(snapshot.Blocks) != 1 || snapshot.Blocks["desc"].Version != 3 || rows.calls != 1 {
+		t.Fatalf("只冻结当前描述区块: %v %+v", err, snapshot)
+	}
+	render := func(raw []byte, mode builder.CompileMode) string {
+		t.Helper()
+		page, e := builder.ParsePage(raw)
+		if e != nil {
+			t.Fatal(e)
+		}
+		compiled, e := builder.Compile(page, builder.WithComponentSet(set), builder.WithBlockResolver(snapshot), builder.WithContentResolver(source), builder.WithCompileMode(mode))
+		if e != nil {
+			t.Fatal(e)
+		}
+		html, e := builder.RenderDocument(compiled)
+		if e != nil {
+			t.Fatal(e)
+		}
+		return html
+	}
+	for _, mode := range []builder.CompileMode{builder.CompileModePreview, builder.CompileModePublish} {
+		if got := render(root, mode); strings.Count(got, "VISUAL-DESCRIPTION") != 2 || strings.Contains(got, "sky-c-description{display: none") {
+			t.Fatalf("模式 %v 未显示可视化描述", mode)
+		}
+	}
+	source["product.description"] = "<p>OLD-DESCRIPTION</p>"
+	fixed, err := builder.FreezeNodeBindings(root, &core.RenderContext{Content: source})
+	if err != nil || strings.Contains(string(fixed), "OLD-DESCRIPTION") || strings.Count(string(fixed), "core.globalref") != 2 {
+		t.Fatalf("固化后丢失画布内容: %s %v", fixed, err)
+	}
+	source["product.descriptionBlockId"] = "missing"
+	if _, err = freeze(); err == nil {
+		t.Fatal("缺失的描述区块不能进入发布快照")
+	}
+	source["product.descriptionBlockId"] = ""
+	snapshot, err = freeze()
+	if err != nil || len(snapshot.Blocks) != 0 {
+		t.Fatalf("普通模式不应依赖旧区块: %v", err)
+	}
+	if got := render(root, builder.CompileModePublish); strings.Count(got, "OLD-DESCRIPTION") != 2 || strings.Contains(got, "VISUAL-DESCRIPTION") {
+		t.Fatal("切回富文本后未显示保留内容")
+	}
+}
