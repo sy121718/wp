@@ -6,7 +6,6 @@ import (
 
 	"gorm.io/gorm"
 
-	cartcontract "go_wp/internal/module/cart/contract"
 	cartmodel "go_wp/internal/module/cart/model"
 	mailcontract "go_wp/internal/module/mail/contract"
 	ordercontract "go_wp/internal/module/order/contract"
@@ -78,5 +77,3 @@ func (s *Service) LinkSiteDomain(fn func(ctx context.Context, projectID, siteID 
 		s.siteDomain = fn
 	}
 }
-
-var _ cartcontract.CartService = (*Service)(nil)

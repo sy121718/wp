@@ -20,12 +20,14 @@ import (
 )
 
 type CartPublicHandle struct {
-	svc   cartcontract.CartService
+	svc   *cartservice.Service
+	view  func(context.Context, *cartdto.CartViewReq) (*cartdto.CartSnapshot, error)
+	quote func(context.Context, *cartdto.CartCheckoutReq) (*cartdto.CheckoutQuoteResp, error)
 	saved *cartservice.SavedService
 }
 
-func NewCartPublicHandle(svc cartcontract.CartService) *CartPublicHandle {
-	return &CartPublicHandle{svc: svc}
+func NewCartPublicHandle(svc *cartservice.Service) *CartPublicHandle {
+	return &CartPublicHandle{svc: svc, view: svc.View, quote: svc.CheckoutQuote}
 }
 
 func checkoutCtxWithMeta(c *web.Ctx, req *cartdto.CartCheckoutReq) context.Context {
@@ -70,7 +72,7 @@ func (h *CartPublicHandle) View(c *web.Ctx) (any, error) {
 	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
 	ctx := cartCtx(c)
 
-	return h.svc.View(ctx, req)
+	return h.view(ctx, req)
 }
 
 func (h *CartPublicHandle) Add(c *web.Ctx) (web.Result, error) {
@@ -251,7 +253,7 @@ func (h *CartPublicHandle) CheckoutQuote(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	ctx := checkoutCtxWithMeta(c, req)
-	return h.svc.CheckoutQuote(ctx, req)
+	return h.quote(ctx, req)
 }
 
 func savedOwner(c *web.Ctx) usercontract.SavedOwner {

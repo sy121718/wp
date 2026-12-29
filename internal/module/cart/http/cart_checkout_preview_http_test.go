@@ -1,4 +1,4 @@
-package feature
+package carthttp
 
 import (
 	"context"
@@ -13,7 +13,7 @@ import (
 	cartcontract "go_wp/internal/module/cart/contract"
 	cartdto "go_wp/internal/module/cart/dto"
 	cartenums "go_wp/internal/module/cart/enums"
-	carthttp "go_wp/internal/module/cart/http"
+
 	cartservice "go_wp/internal/module/cart/service"
 	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/internal/templates"
@@ -23,7 +23,6 @@ import (
 )
 
 type checkoutPreviewHTTP struct {
-	cartcontract.CartService
 	req   *cartdto.CartCheckoutReq
 	scope cartservice.CartSiteScope
 	err   error
@@ -39,7 +38,7 @@ func TestCheckoutPreviewHTTPIsSafeFragmentAndKeepsSiteGuards(t *testing.T) {
 	svc := &checkoutPreviewHTTP{}
 	router := web.New(nil)
 	view.InstallOnRouter(router)
-	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	router.SetRenderer(templates.NewJetHTMLRender("../../../templates", true))
 	mode := "retail"
 	router.Use(func(c *web.Ctx) {
 		jet.AttachScope(c)
@@ -51,7 +50,7 @@ func TestCheckoutPreviewHTTPIsSafeFragmentAndKeepsSiteGuards(t *testing.T) {
 		c.Next()
 	})
 	g := router.Scene("cart").Group("/api/site/cart/ui")
-	g.POST("/checkout/quote", carthttp.NewCartPublicHandle(svc).CheckoutQuote).Fragment("site/checkout_quote.html")
+	g.POST("/checkout/quote", (&CartPublicHandle{quote: svc.CheckoutQuote}).CheckoutQuote).Fragment("site/checkout_quote.html")
 	if err := g.BindViews(); err != nil {
 		t.Fatal(err)
 	}

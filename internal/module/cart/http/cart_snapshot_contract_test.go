@@ -6,7 +6,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	cartcontract "go_wp/internal/module/cart/contract"
 	cartdto "go_wp/internal/module/cart/dto"
 	json "go_wp/pkg/jsonx"
 
@@ -14,7 +13,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-type zeroPriceCartReader struct{ cartcontract.CartService }
+type zeroPriceCartReader struct{}
 
 func (zeroPriceCartReader) View(context.Context, *cartdto.CartViewReq) (*cartdto.CartSnapshot, error) {
 	return &cartdto.CartSnapshot{Items: []*cartdto.CartItem{{LineID: "line", State: "purchasable", PriceValid: true, CanDelete: true, CanChangeQuantity: true, VariantID: "sku", Quantity: 1, MaxQuantity: 99}}, LineCount: 1, ItemCount: 1, Currency: "CNY"}, nil
@@ -23,7 +22,7 @@ func (zeroPriceCartReader) View(context.Context, *cartdto.CartViewReq) (*cartdto
 func TestCartSnapshotHTTPKeepsUnknownStockAndZeroPrice(t *testing.T) {
 	engine := web.New(nil)
 	view.InstallOnRouter(engine)
-	engine.Scene("cart").JSON().GET("/cart", NewCartPublicHandle(zeroPriceCartReader{}).View)
+	engine.Scene("cart").JSON().GET("/cart", (&CartPublicHandle{view: zeroPriceCartReader{}.View}).View)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/cart?projectId=00000000-0000-4000-8000-000000000001", nil))
 	var got struct {
