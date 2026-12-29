@@ -5,7 +5,7 @@ description: 设计或验证 go_wp 任务入队、并发领取、重试耗尽、
 
 # 异步任务与恢复
 
-模块的独立任务实现放在与 `http/` 同级的 `tasks/`。区分模块 `Tasks()` 提供的后台循环和 `RegisterTaskHandlers()` 登记的队列处理器，沿[主路由](../../../internal/routers/modules.go)与[生命周期](../../../internal/routers/background_tasks.go)检查每次装配只登记一次。任务与路由复用模块实例，核对停止时的取消与清理。
+模块的独立任务实现放在与 `http/` 同级的 `tasks/`。区分模块 `Tasks()` 提供的后台循环和 `RegisterTaskHandlers()` 登记的队列处理器，沿[主路由](../../../internal/routers/modules.go)、[生成的模块实例](../../../internal/routers/wiring_gen.go)与[生命周期](../../../internal/routers/background_tasks.go)检查每次装配只登记一次。任务与路由复用模块实例，核对停止时的取消与清理。
 
 从[队列入口](../../../pkg/queue/queue.go)确认实际提供方。用 `SupportsTxEnqueue()` 核对事务支持。PostgreSQL 的 `EnqueueTx` 需要显式事务或上下文中的活动事务，验证业务回滚也撤销任务。Redis 与内存提供方不支持事务入队，不能吞掉 `ErrTxEnqueueUnsupported` 后改用普通入队。分开提交时，逐段检查业务落库、入队、外部执行和回写之间的中断。
 

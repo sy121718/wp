@@ -8,8 +8,11 @@
 
 ```bash
 go run ./cmd/assetbuild
-go build -o app ./cmd
+go run ./cmd/wp check
+go run ./cmd/wp build -o app
 ```
+
+发布前先检查提交的接线，避免构建时自动生成覆盖过期证据。模块装配变化后执行 `go run ./cmd/wp wire`，核对并提交[接线文件](../internal/routers/wiring_gen.go)。仅检查生成物可用 `go run ./cmd/module-wire -check`，详见[模块指南](../docs/guide/modules.md)。
 
 按[任务范围](../AGENTS.md#测试)选择检查。整仓测试、vet 与 `bash scripts/check-all.sh` 仅在用户明确要求时执行，后者加 `--with-db` 包含依赖数据库的检查。
 

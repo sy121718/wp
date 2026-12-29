@@ -8,7 +8,7 @@
 
 | 要查什么 | 从哪里跟进 |
 |---|---|
-| 模块在哪登记、接线和启动 | [主路由](../internal/routers/modules.go)统一登记模块，模块的 `http/` 负责构造和挂载。需要共享实例时查[安装顺序](../internal/routers/routes.go)与[跨模块接线](../internal/routers/install_wiring.go)。详见[接入示例](guide/modules.md) |
+| 模块在哪登记、接线和启动 | [主路由](../internal/routers/modules.go)登记模块。[生成的接线](../internal/routers/wiring_gen.go)按模块的 `Deps` 构造实例，复用[启动阶段](../internal/routers/routes.go)已经构造的服务。真环或晚接查[跨模块接线](../internal/routers/install_wiring.go)。详见[接入示例](guide/modules.md) |
 | 实际挂载的权限 | [路由元数据](../pkg/web/route_meta.go) → [后台视图端口](../internal/routers/view_ports.go) 的 CanAccess → [授权判断](../pkg/middleware/casbin.go)。开放接口另查 [网关装配](../internal/routers/openapi_install.go) |
 | 表单、数据和文件 | [请求绑定与写操作指南](guide/http-and-writes.md) 对照输入、控制器结果和前端接收端 |
 | 后台模板和显示函数 | [请求结果](../pkg/web/result.go) → [页面上下文](../pkg/view/admin_page.go) → [Jet 渲染适配](../pkg/view/jet/jet_render.go)。语法与执行看 [内化引擎](../pkg/view/engine/doc.go)，页面复用看 [部件手册](ui-components.md) |

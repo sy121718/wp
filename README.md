@@ -47,14 +47,15 @@ Page 是手工页面；PresentationInstance 是由内容与展示模板生成的
 ```bash
 go mod download
 go run ./cmd/assetbuild
+go run ./cmd/wp check         # 核对提交的模块接线和清单
 go run ./cmd -migrate-only   # 载入结构、系统数据与月分区后退出
 # 幂等初始化管理员账号（密码经环境变量传入，禁止命令行明文；重复执行不覆盖已有账号）
 GOWP_INIT_ADMIN_PASSWORD='<强密码≥12位含字母与数字/符号>' \
   go run ./cmd -init-admin -init-admin-username opsadmin
-bash scripts/dev.sh          # 开发模式，air 热重载；没有 air 时用 go run ./cmd
+go run ./cmd/wp serve        # 生成模块接线并启动 HTTP 服务
 ```
 
-然后访问 `http://127.0.0.1:8080`。健康检查：`GET /livez`（存活）、`GET /readyz`（就绪）。
+需要热重载且已安装 air 时，启动命令可换成 `bash scripts/dev.sh`。启动后访问 `http://127.0.0.1:8080`。健康检查：`GET /livez`（存活）、`GET /readyz`（就绪）。
 
 > **安全提示**：`public/schema/tables/sys_admin.sql` 仍包含历史默认 `admin` 种子行（后续 schema 专项需清理或分离）；生产部署请勿依赖默认种子或开发快登，初始化新管理员后务必禁用/轮换遗留默认账号。
 >
@@ -95,20 +96,23 @@ bash scripts/dev.sh          # 开发模式，air 热重载；没有 air 时用 
 
 给现有模块加路由，只改模块的 `http/<模块名>_router.go` 和对应处理器。需要后台任务时，`tasks/` 和 `http/` 同级。
 
-新建普通后台模块可运行 `go run ./cmd/wp make:module -display 公告 notice`。在[主路由](internal/routers/modules.go)导入 `noticehttp "go_wp/internal/module/notice/http"`，向 `moduleRoutes()` 加一项即可接入组合根。
+运行 `go run ./cmd/wp make:module -display 公告 notice` 建立模块。在[主路由](internal/routers/modules.go)导入 `noticehttp "go_wp/internal/module/notice/http"`，在 `ModuleManifests()` 中增加一项。
 
 ```go
-admin(noticehttp.Manifest, noticehttp.NewNoticeModule),
+noticehttp.Manifest(),
 ```
 
-框架按登记挂载路由、收集清单和可选任务。登记不修改数据库，也不授予权限。建表、词条、权限和额外依赖见[模块接入指南](docs/guide/modules.md)。
+在模块的 `Deps` 中声明需要的服务接口。运行 `go run ./cmd/wp serve` 会先生成接线再启动。只更新接线时运行 `go run ./cmd/wp wire`，用 `go run ./cmd/wp check` 核验并提交[生成的 Go 文件](internal/routers/wiring_gen.go)。直接执行 `go build` 或 `go test` 不会重新生成。
+
+路由、清单和可选任务共用同一次登记。登记不会升级现有数据库或授予角色权限。建表、授权和积分模块调用订单服务的示例见[模块接入指南](docs/guide/modules.md)。
 
 ## 本地构建
 
-生产构建在 Git 工作区执行包路径命令，保留 VCS 构建信息供组件变更识别：
+生产构建在 Git 工作区先核验接线，再按包路径构建，保留 VCS 信息供组件变更识别。
 
 ```bash
-go build -o app ./cmd
+go run ./cmd/wp check
+go run ./cmd/wp build -o app
 ```
 
 组件实现变化后，已发布 Artifact 不会自行改变；启动时可标记待重建页面，再经重建或发布流程更新。
@@ -140,7 +144,7 @@ go run ./cmd/workbench-contracts
 go run ./cmd/workbench-contracts -check
 ```
 
-普通 `go test` 会检查生成文件漂移；没有 Node 时部分 JS 检查会跳过，完整工作台检查则明确失败。数据库测试应使用专用测试实例，可通过 `PGHOST`、`PGPORT`、`PGUSER`、`PGPASSWORD`、`PGDATABASE` 和 `TEST_REDIS_ADDR` 配置；部分测试支持容器回退。验收时须检查 skip 原因，不能只看退出码。
+工作台契约测试会检查对应生成文件是否过期。模块接线单独用 `go run ./cmd/module-wire -check` 核验。没有 Node 时部分 JS 检查会跳过，完整工作台检查则明确失败。数据库测试应使用专用测试实例，可通过 `PGHOST`、`PGPORT`、`PGUSER`、`PGPASSWORD`、`PGDATABASE` 和 `TEST_REDIS_ADDR` 配置；部分测试支持容器回退。验收时须检查 skip 原因，不能只看退出码。
 
 不依赖数据库的交互验证页是按需启动的**手工夹具**：起一个回环地址站点并常驻到 duration 结束，不会自己跑完，因此不进默认验收。两者在常驻前都会自检页面与静态资源，取不到就直接失败。
 

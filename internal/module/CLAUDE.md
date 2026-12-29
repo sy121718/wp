@@ -4,7 +4,7 @@
 
 ## 沿请求查代码
 
-1. 新增模块在[主路由](../routers/modules.go)的 `moduleRoutes()` 登记一次，详见[接入示例](../../docs/guide/modules.md)。已有模块新增端点只改模块内的路由与相应实现。要追踪共享实例，从[应用装配](../routers/assembly.go)定位[基础服务](../routers/install_foundation.go)、[内容](../routers/install_content.go)、[交易](../routers/install_commerce.go)或[分析](../routers/install_insight.go)。跨域端口查[依赖接线](../routers/install_wiring.go)，任务收集查[模块注册](../routers/module_registration.go)，启停查[后台任务](../routers/background_tasks.go)。
+1. 新增模块在[主路由](../routers/modules.go)的 `ModuleManifests()` 登记一次。模块在 `http/` 声明 `Deps` 后，用 `go run ./cmd/wp wire` 生成[静态接线](../routers/wiring_gen.go)，用 `go run ./cmd/wp check` 核验，详见[接入示例](../../docs/guide/modules.md)。已有模块新增端点只改模块内的路由与相应实现。要追踪共享实例，从[应用装配](../routers/assembly.go)定位[基础服务](../routers/install_foundation.go)、[内容](../routers/install_content.go)、[交易](../routers/install_commerce.go)或[分析](../routers/install_insight.go)。跨域端口查[依赖接线](../routers/install_wiring.go)，任务收集查[模块注册](../routers/module_registration.go)，启停查[后台任务](../routers/background_tasks.go)。
 2. 模块内从 `http/<模块名>_router.go` 查路由、守卫和处理器。开放 API 从 `p.OpenAPI` 的挂载点追到处理器，例如[页面路由](page/http/page_router.go)与[开放接口](page/http/page_openapi_handle.go)。沿 `dto/` 查请求校验与返回结构，沿 `enums/` 查状态和业务错误。独立后台循环放在与 `http/` 同级的 `tasks/`，从模块的 `Tasks()` 查挂载。
 3. 从 `service/` 查规则、事务和结果计算，从 `model/` 查表读写、聚合与锁。跨模块调用从 `contract/` 的接口与数据类型回查实现和接线，外部适配查 `outbound/`。
 4. 页面与片段见[应用模板](../templates/CLAUDE.md)，接口链路、渲染和架构门禁见[测试目录](../../public/test/CLAUDE.md)。

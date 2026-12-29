@@ -4,10 +4,13 @@
 
 ## 验证模块登记
 
-[组合根用例](../../internal/routers/modules_test.go)验证通过主路由挂载后能收到真实 HTTP 响应，任务注册复用同一实例，挂载错误能传回启动方。另用架构门禁检查目录层级、Manifest 和后台任务。
+先运行 `go run ./cmd/wp check`，它会只读核验生成文件、模块清单和装配相关门禁。若失败，先按[接线排错指南](modules.md#更新接线和排错)定位声明差异。修正源声明后运行 `go run ./cmd/wp wire`，核对生成差异，随后再验证模块。
+
+[组合根用例](../../internal/routers/modules_test.go)验证挂载后的真实 HTTP 响应、清单与实例不一致、任务顺序与实例复用、路由冲突和挂载错误传播。另用架构门禁检查目录层级、Manifest 和后台任务。
 
 ```bash
-go test ./internal/routers -run '^Test(AdminModuleRegistration|ModuleSetupFailure)$' -count=1 -v
+go test ./internal/tools/modulewire ./internal/tools/moduleroutes -count=1
+go test ./internal/routers -run '^Test(AdminModuleRegistration|ModuleSetupFailure|MiswiredModuleRejected|GeneratedTaskOrder|ModuleRouteCollisions)$' -count=1 -v
 go test ./public/test/architecture -run '^Test(ModuleEntryDirectoriesAreFlat|ModuleManifestsAreValid|AllModuleBackgroundTasksAreWired)$' -count=1 -v
 ```
 

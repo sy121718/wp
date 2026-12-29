@@ -43,6 +43,7 @@ CI 的 integration job 必须设。`go.mod` 不表达数据库版本，示例配
 test -f config.yaml || cp config.yaml.example config.yaml
 go mod download
 go run ./cmd/assetbuild
+go run ./cmd/wp check
 ```
 
 按[配置示例](config.yaml.example)核对所需分组和环境变量。
@@ -67,11 +68,13 @@ go run ./cmd -migrate-only
 ### 2.4 起服务
 
 ```bash
-bash scripts/dev.sh   # 开发模式，air 热重载
-go run ./cmd          # 直接编译并运行，无热重载
+go run ./cmd/wp serve # 先生成模块接线，再运行主程序
+# 已安装 air 且需要热重载时，改用 bash scripts/dev.sh
 ```
 
 访问 `http://127.0.0.1:8080`。健康检查：`GET /livez`（存活）、`GET /readyz`（就绪）。
+
+调整模块登记、构造签名或依赖时，先看[模块接入指南](docs/guide/modules.md)。运行 `go run ./cmd/wp wire` 刷新 `internal/routers/wiring_gen.go`，核对差异后与源码一同提交。直接使用 `go build` 或 `go test` 前，先确认生成文件与源声明一致。
 
 ## 3. 门禁
 
@@ -79,6 +82,7 @@ go run ./cmd          # 直接编译并运行，无热重载
 
 | 命令 | 覆盖 | 是否依赖数据库 |
 |---|---|---|
+| `go run ./cmd/wp check` | 只读核验模块接线和清单 | 否 |
 | `bash scripts/check-all.sh` | 无依赖组（`PLAIN_SCRIPTS`） | 否 |
 | `bash scripts/check-all.sh --db-only` | 需要 PostgreSQL 的那组（`DB_SCRIPTS`，须先 `go run ./cmd -migrate-only`） | 是 |
 | `bash scripts/check-all.sh --with-db` | 上两组全跑 | 是 |

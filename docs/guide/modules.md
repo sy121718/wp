@@ -18,49 +18,75 @@ go run ./cmd/wp make:module -display 公告 notice
 noticehttp "go_wp/internal/module/notice/http"
 ```
 
-在 `moduleRoutes()` 的列表里增加一项。
+在 `ModuleManifests()` 返回的列表里增加一项。
 
 ```go
-admin(noticehttp.Manifest, noticehttp.NewNoticeModule),
+noticehttp.Manifest(),
 ```
 
-[注册逻辑](../../internal/routers/module_registration.go)按下面的顺序工作。
-
-1. 读取 `Manifest()` 得到模块清单。查询清单时不构造服务，模块名、表和词条分片等归属在挂载前统一校验。
-2. `admin` 给构造函数传入 `*platform.Platform` 和 `projectcontract.ProjectLister`。返回的模块指针实现 `ModuleManifest()`，复用包内的 `Manifest()`，避免声明不一致。
-3. 调用 `Setup()` 挂载路由。需要报告失败时可实现 `Setup() error`，挂载失败会中断启动。
-4. 对同一实例先调用可选的 `RegisterTaskHandlers()` 登记队列处理器，再从 `Tasks()` 收集后台任务。没有这类任务时省去对应方法。
-
-无需再在安装文件、挂载列表和清单中重复登记。
-
-**接入后核验。** 在模块 README 和[模块索引](../../internal/module/CLAUDE.md)补充入口。确认 [表结构](database.md)、[系统词条](../i18n-l10n-upgrade.md)、[资源与授权](auth-and-site-face.md)与实际业务一致。主路由登记不会升级已有库或授予角色访问权。按项目流程在隔离环境准备结构和授权，验证有权角色能访问 `/admin/notice`，无权角色直接请求受保护端点时收到拒绝。
+在源码仓根目录运行以下命令。首次克隆或修改前端源后，先运行 `go run ./cmd/assetbuild`。
 
 ```bash
-go run ./cmd/assetbuild
+go run ./cmd/wp wire
+go run ./cmd/wp check
 go run ./cmd/wp check:module notice
-go run ./cmd/module-info -module notice -files
-go run ./cmd/module-info -check
-go run ./cmd/lang-seed --check
-go build ./...
 go test ./internal/module/notice/...
 ```
 
+[脚手架](../../cmd/make-module/main.go)在 `http/notice_router.go` 生成 `NoticeDeps` 和 `NewNoticeModule(d NoticeDeps) *NoticeModule`。构造时使用 `d.Platform.DB` 和 `d.Projects` 建立服务。每个由生成器接线的 HTTP 包只保留一个 `New*Module` 构造函数。构造可能失败时可以返回 `(*NoticeModule, error)`，错误会中止启动。
+
+`Manifest()` 直接返回 `modulekit.Manifest` 字面量，`ModuleManifest()` 复用包内 `Manifest()`。模块使用 `Setup()` 或 `Setup() error` 挂载路由。需要队列处理器或后台循环时，再提供 `RegisterTaskHandlers()` 或 `Tasks()`。这些步骤使用同一个模块实例。
+
+**提交时包含[生成的接线](../../internal/routers/wiring_gen.go)。** 变更模块登记、构造参数或依赖来源时，修改声明后再生成。已有模块只增加路由时，无需在主路由重复登记。
+
+**准备数据和授权。** 在模块 README 和[模块索引](../../internal/module/CLAUDE.md)补充入口。核对[表结构](database.md)、[系统词条](../i18n-l10n-upgrade.md)、[资源与授权](auth-and-site-face.md)。生成接线不会升级已有库或授予角色访问权。在隔离环境完成结构与权限配置，确认有权角色能访问 `/admin/notice`，无权角色直接请求受保护端点时收到拒绝。
+
 ## 需要额外依赖时
 
-只消费已有服务的模块可用 `module` 登记构造回调，在回调中按 `Deps` 传递窄契约。例如[库存与采购概览](../../internal/module/overview/http/overview_router.go)在[主路由](../../internal/routers/modules.go)取得库存、采购和工程的只读接口。只向模块传递实际依赖，`moduleWiring` 留在组合根内。
+以[积分模块](../../internal/module/loyalty/http/loyalty_router.go)为例。主路由始终只有 `loyaltyhttp.Manifest(),` 这一项。开发者在模块内声明需要的[订单契约](../../internal/module/order/contract/benefit_facts.go)，再由构造函数把 `d.Orders` 传给[积分服务](../../internal/module/loyalty/service/loyalty_service.go)。`SyncPending` 通过该接口读取待处理订单，应用积分规则后确认已处理版本。
 
 ```go
-module(overviewhttp.Manifest, func(w *moduleWiring) *overviewhttp.OverviewModule {
-    return overviewhttp.NewOverviewModule(overviewhttp.OverviewDeps{
-        Platform: w.platform,
-        Projects: w.projects.Service,
-        Stock:    w.inventories.Service,
-        Purchase: w.purchases.Service,
-    })
-}),
+type LoyaltyDeps struct {
+    Platform         *platform.Platform
+    Orders           ordercontract.RewardOrderPort
+    Projects         loyaltyservice.ProjectPort
+    Sites            projectcontract.SiteReader
+    PublicMiddleware []web.Middleware `wire:"visitorWrites"`
+}
 ```
 
-模块服务需要供其他模块使用时，先按依赖顺序构造共享实例，在主路由用 `mounted` 复用该实例，例如 `mounted(inventoryhttp.Manifest, w.inventories),`。真环或晚接才用 `Link`。无任务或晚接时省去相应空方法。
+[生成器](../../internal/tools/modulewire/)按 Go 类型的可赋值性匹配来源。以 `Orders` 为例，`w.orders.Service` 满足 `ordercontract.RewardOrderPort`，启动时直接传入该实例。把 `Orders` 改名为 `Rewards` 并同步构造函数里的引用，来源仍是同一个订单服务。
+
+依赖使用导出的具名字段，避免嵌入字段和空接口。跨模块调用只导入对方的 `contract` 包。要为其他模块提供实现，在本模块结构体上公开 `Service` 指针并由构造函数初始化，调用方只声明自己所需的窄接口。
+
+| 来源 | 用法 |
+|---|---|
+| 平台、工程站点与翻译服务 | 按类型匹配 `w.platform`、`w.projects.Sites` 或 `w.l10n` |
+| 已登记模块公开的 `Service` 指针 | 共享模块引用组合根字段，例如 `orders.Service`。生成器构造的模块使用模块目录名，例如 `loyalty.Service` |
+| 多个实现满足同一契约 | [词条模块](../../internal/module/i18n/README.md)的 `Pages` 可接收页面或展示实例服务，用 `wire:"page.Service"` 明确选择页面服务。仍会检查类型 |
+| 访客写入中间件 | 显式写 `wire:"visitorWrites"`。该链在[交易域装配](../../internal/routers/install_commerce.go)依次处理 Host 归属、访客身份和 CSRF |
+| 可选依赖 | 缺失有明确处理方式时才声明 `wire:",optional"`，例如[区块引用统计](../../internal/module/block/README.md)。未指定来源且无匹配时保持零值。多个实现仍需明确选择，显式指定的来源必须存在且类型匹配 |
+
+已有共享实例由 `install_*.go` 先构造，生成代码直接复用。新增此类模块的依赖时，在手写构造处传入带字段名的 `Deps` 字面量。只在确有晚接需求时用 `Link` 补齐，例如[内容模块](../../internal/module/content/README.md)在[翻译服务就绪后](../../internal/routers/install_content.go)补接 `Translator`。检查器只认可同一模块 `Link` 中名称一致、类型可赋值的字段。普通模块间的单向依赖按依赖顺序生成构造代码，路由仍按主路由清单顺序挂载。
+
+## 更新接线和排错
+
+| 场景 | 命令 |
+|---|---|
+| 更新生成文件 | `go run ./cmd/wp wire`、`go generate ./internal/routers` 或 `go run ./cmd/module-wire` |
+| 仅检查接线是否最新 | `go run ./cmd/module-wire -check` |
+| 检查接线、清单和路由相关门禁 | `go run ./cmd/wp check` |
+| 检查单个模块的文件、登记、声明词库与授权提示 | `go run ./cmd/wp check:module notice` |
+| 开发启动或构建主程序 | `go run ./cmd/wp serve` 或 `go run ./cmd/wp build -o app`，两者均先更新接线 |
+
+`go build` 和 `go test` 不会触发生成。核验已提交版本时，先运行只读检查，以免覆盖需要排查的差异。[CI](../../.github/workflows/go-test.yml)在构建前检查生成文件。
+
+- **依赖缺失或类型不符**。从报错的模块、文件和字段查 `Deps`、提供方契约和实现。手写构造还要查看是否漏传必需字段或显式传了 `nil`。省略结构体字段时，单独编译可能通过。
+- **存在多个候选**。核对业务语义、工程和站点范围，再用来源标签消除歧义。
+- **出现依赖环**。沿报出的链路检查职责方向。可拆分窄契约，真正需要晚接的端口交给组合根显式处理。
+- **生成文件过期**。先确认源声明变更符合预期，再运行 `go run ./cmd/wp wire`，检查 `git diff -- internal/routers/wiring_gen.go` 并复跑检查。不要手改生成文件。
+- **路由重复**。启动挂载后，[组合根](../../internal/routers/module_registration.go)检查同一 HTTP 方法下的路径。比如 `GET /orders/{id}` 和 `GET /orders/:code` 会匹配同一位置，错误会列出两个路径与处理器。仅修改参数名无法消除冲突。
+- **启动失败**。沿报错字段回到提供方的构造和接线，检查实例是否为空。构造或挂载返回错误时，按错误链定位原始失败。类型检查不能证明数据库连接可用或当前请求已授权。
 
 ## 沿模块入口查装配
 

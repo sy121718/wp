@@ -55,7 +55,7 @@ go test ./pkg/binding -run '^TestFormDoesNotMergeQueryString$' -count=1 -v
 
 ```text
 internal/module/<mod>/   模块（contract/dto/enums/model/service/http，按需增设 tasks、outbound）
-internal/routers/        组合根，modules.go 统一登记路由、清单和可选任务
+internal/routers/        组合根，modules.go 登记，wiring_gen.go 为生成的接线
 pkg/web/                 请求底座与 Result 出口（Ctx.View/Fragment/Block、web.OK/SuccessMessage/Err）
 pkg/view/                视图装配（InstallOnRouter）与 Jet 失败出口
 pkg/view/engine/         内化 Jet 引擎
@@ -73,6 +73,10 @@ public/test/             feature 链路与 architecture 门禁
 ```bash
 go run ./cmd/make-module <name>  # 新业务模块骨架（六件套 + 模板 + schema/词条）
 go run ./cmd/make-component <n>  # 新可视化组件骨架
+go run ./cmd/wp wire             # 更新并核对生成的模块接线
+go run ./cmd/wp check            # 只读校验接线与清单
+go run ./cmd/wp serve            # 生成接线并启动
+go run ./cmd/wp build -o app     # 生成接线并构建主程序
 go run ./cmd/module-info         # 模块声明；-suite commerce 看套件裁剪清单
 go run ./cmd/assetbuild          # 前端资产（go:embed 依赖）
 go run ./cmd/gen-components      # 组件注册表
