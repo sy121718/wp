@@ -65,7 +65,10 @@ func (h *Handle) TranslationsWrite(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.writeSlot(c, *req)
+	if err := h.applySlot(c, *req); err != nil {
+		return nil, err
+	}
+	return h.editorData(c, listReqOf(*req))
 }
 
 // TranslationsBatchWrite 是一整屏槽位的批量落定入口：mode=draft 只存草稿，
@@ -75,35 +78,14 @@ func (h *Handle) TranslationsBatchWrite(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.writeBatch(c, *req)
-}
-
-// writeBatch 落整屏槽位并回刷槽位区：业务聚合在 service，控制器只做接线。
-func (h *Handle) writeBatch(c *web.Ctx, req l10ndto.BatchSaveReq) (any, error) {
 	req.Normalize()
-	if _, err := h.svc.SaveBatch(c.Context(), &req); err != nil {
+	if _, err := h.svc.SaveBatch(c.Context(), req); err != nil {
 		return nil, err
 	}
-	data, err := h.editorData(c, l10ndto.ListReq{
+	return h.editorData(c, l10ndto.ListReq{
 		ProjectID: req.ProjectID, EntityType: req.EntityType, EntityID: req.EntityID,
 		Lang: req.Lang, Limit: 200,
 	})
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
-}
-
-// writeSlot 落一次槽位写入并回刷整块槽位区。
-func (h *Handle) writeSlot(c *web.Ctx, req l10ndto.SlotReq) (any, error) {
-	if err := h.applySlot(c, req); err != nil {
-		return nil, err
-	}
-	data, err := h.editorData(c, listReqOf(req))
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
 }
 
 // applySlot 按 action（或 mode）选择写入语义：清空、套用记忆、保存并审核、存草稿。
@@ -208,15 +190,11 @@ func (h *Handle) TranslationsImport(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.writeImport(c, *req)
-}
-
-func (h *Handle) writeImport(c *web.Ctx, req l10ndto.ImportReq) (any, error) {
 	pairs, err := parseImport(strings.TrimSpace(req.Format), req.Payload)
 	if err != nil {
 		return nil, err
 	}
-	written, err := h.saveImportedSlots(c, req, pairs)
+	written, err := h.saveImportedSlots(c, *req, pairs)
 	if err != nil {
 		return nil, err
 	}
