@@ -66,10 +66,10 @@ func main() {
 		*langDir = ""
 		*pageFields = false
 	}
-	dictionaries, err := loadDictionaries(*langDir)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "jetcheck:", err)
-		os.Exit(2)
+	// 词库损坏仍检查模板和页面字段，最后统一报告失败。
+	dictionaries, dictErr := loadDictionaries(*langDir)
+	if dictErr != nil {
+		fmt.Fprintln(os.Stderr, "jetcheck:", dictErr)
 	}
 	issues, checked, err := run(*dir, roots, *urlOnly, splitExts(*exts), allowed, dictionaries)
 	if err != nil {
@@ -92,6 +92,9 @@ func main() {
 	}
 	for _, issue := range issues {
 		fmt.Println(issue)
+	}
+	if dictErr != nil {
+		os.Exit(2)
 	}
 	if len(issues) > 0 {
 		fmt.Fprintf(os.Stderr, "jetcheck: %d 个问题（检查 %d 个模板）\n", len(issues), checked)

@@ -123,7 +123,7 @@ func boundPageTemplates(pkgs []*packages.Package, opt pageCheckOptions) (map[*ty
 	return out, nil
 }
 
-// platform.Platform 的挂载点与 internal/routers 的 platform、install_wiring 及 openapi_install 保持一致。
+// platform.Platform 的挂载点与 internal/routers 的 providers、links 及 openapi_install 保持一致。
 // 只有真实平台对象的字段可以作为挂载点，不能按变量名、字段名或路径后缀猜测。
 var platformRoots = map[string]string{
 	"Router": "", "WorkbenchPages": "", "AdminPages": "/admin",
@@ -142,7 +142,21 @@ func routeSelector(info *types.Info, call *ast.CallExpr) *ast.SelectorExpr {
 	return sel
 }
 
-// 只追踪局部单次初始化的组。重赋值（含分支内赋值）使整个变量失去确定性。
+// Router.Scene 只改错误场景，必须确认接收者就是被赋值的变量。
+func sameRouterScene(info *types.Info, obj types.Object, rhs ast.Expr) bool {
+	call, ok := ast.Unparen(rhs).(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	sel := routeSelector(info, call)
+	if sel == nil || sel.Sel.Name != "Scene" {
+		return false
+	}
+	recv, ok := ast.Unparen(sel.X).(*ast.Ident)
+	return ok && info.Uses[recv] == obj
+}
+
+// 只追踪局部单次初始化的组。除原路由的 Scene 标记外，重赋值使整个变量失去确定性。
 func collectRouteViews(info *types.Info, file *ast.File, declarations routeDeclarations, out map[*types.Func]handlerView) error {
 	locals := map[types.Object]ast.Expr{}
 	next := map[*ast.CallExpr]*ast.CallExpr{}
@@ -158,6 +172,9 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations routeDecla
 				if obj := info.Defs[id]; node.Tok == token.DEFINE && obj != nil && len(node.Lhs) == len(node.Rhs) {
 					locals[obj] = node.Rhs[i]
 				} else if obj := info.Uses[id]; obj != nil {
+					if len(node.Rhs) == len(node.Lhs) && sameRouterScene(info, obj, node.Rhs[i]) {
+						continue
+					}
 					locals[obj] = nil
 				}
 			}

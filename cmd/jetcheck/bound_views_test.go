@@ -291,3 +291,14 @@ func TestSuccessFragmentRejectsData(t *testing.T) {
 		t.Fatalf("错误签名未被拒绝: %v", err)
 	}
 }
+
+func TestScenePreservesBoundRoute(t *testing.T) {
+	report, err := checkGroupedRespond(t, `
+g := p.AdminPages.Group("catalog")
+g = g.Scene("product")
+g.GET("/detail",h.Detail).Name("admin.catalog.detail")
+`, map[string]string{"detail.html": "{* @route GET /admin/catalog/detail *}\n{{.MissingDetail}}"})
+	if err != nil || report.MappedTemplates != 1 || len(report.Warnings) != 1 || !strings.Contains(report.Warnings[0], "MissingDetail") {
+		t.Fatalf("Scene 后应保留真实前缀并报告缺失字段：%+v，%v", report, err)
+	}
+}

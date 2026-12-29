@@ -161,17 +161,19 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 		report.CallSites++
 		path, name, ok := resolveTemplatePath(opt.Roots, tpl)
 		if tpl == "" || !ok {
+			reason := "模板名不是常量"
 			if viaRoute {
-				reason := "无法确定唯一整页模板（动态路由、多模板或局部块）"
-				if tpl != "" {
-					reason = "未找到绑定模板 " + tpl
-				}
-				report.Skipped = append(report.Skipped, fmt.Sprintf("%s：%s", pos, reason))
+				reason = "无法确定唯一整页模板（动态路由、多模板或局部块）"
 			}
+			if tpl != "" {
+				reason = "未找到绑定模板 " + tpl
+			}
+			report.Skipped = append(report.Skipped, fmt.Sprintf("%s：%s", pos, reason))
 			report.UncoveredCalls++
 			return
 		}
 		if named == nil {
+			report.Skipped = append(report.Skipped, fmt.Sprintf("%s：%s 缺少可静态分析的具名结构体", pos, tpl))
 			unreliable[path] = true
 			report.UncoveredCalls++
 			return
@@ -278,7 +280,7 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 	for _, path := range paths {
 		content, readErr := os.ReadFile(path)
 		if readErr != nil {
-			continue
+			return nil, readErr
 		}
 		rel := relTemplatePath(opt.Roots[0], path)
 		src := sources[path]
@@ -1040,7 +1042,7 @@ func reportPageFields(opt pageCheckOptions) ([]string, error) {
 	fmt.Fprintf(os.Stderr,
 		"jetcheck: 页面字段：%d 个渲染调用点，%d 个模板建立映射"+
 			"（%d 个因类型冲突跳过，%d 个因另有 map 出口跳过），"+
-			"%d 个调用点未能归属（模板名非常量 / 模板文件解析不到），"+
+			"%d 个调用点未能归属（模板或数据类型未确定），"+
 			"字段校验 %d 处（含 range 元素字段），"+
 			"未校验 %d 处（类型链断点或无法推断的元素类型），"+
 			"%d 个模板解析失败未校验，告警 %d 条\n",
