@@ -164,8 +164,8 @@
 <div class="stack waf-shell" {{if screen}}data-waf-screen{{end}}>
     {{yield systemTabs(act="security")}}
     <header class="waf-header">
-        <div><p class="waf-eyebrow">Coraza {{.Runtime.EngineVersion}} · OWASP CRS {{.Runtime.CRSVersion}}</p><p class="waf-muted" t="secObserveHint">当前仅观察，不因 WAF 命中拒绝请求。权限、CSRF、上传校验等原有防护继续生效。</p></div>
-        <div class="waf-status"><span x-badge :tone='.Runtime.Enabled ? "success" : "mute"'>{{if .Runtime.Enabled}}{{ t("secObserve", "观察") }}{{else}}{{ t("secOff", "停用") }}{{end}}</span><a class="btn btn-sm" href="/admin/security/settings" x-can t="secTabSettings">全局设置</a><button x-if="screen" type="button" class="btn btn-sm" data-waf-fullscreen hidden t:data-enter="secFullscreen|进入全屏" t:data-exit="secExitScreen|退出全屏（Esc）" t="secFullscreen">进入全屏</button></div>
+        <div><p class="waf-eyebrow">Coraza {{.Runtime.EngineVersion}} · OWASP CRS {{.Runtime.CRSVersion}}</p><p class="waf-muted" t="secObserveHint">CRS 命中只提供风险信号。业务风控、权限、CSRF 与上传校验各自独立生效。</p></div>
+        <div class="waf-status"><span x-badge :tone='.Runtime.Enabled ? "success" : "mute"'>CRS · {{if .Runtime.Enabled}}{{ t("secObserve", "观察") }}{{else}}{{ t("secOff", "停用") }}{{end}}</span><a class="btn btn-sm" href="/admin/security/settings" x-can t="secTabSettings">全局设置</a><button x-if="screen" type="button" class="btn btn-sm" data-waf-fullscreen hidden t:data-enter="secFullscreen|进入全屏" t:data-exit="secExitScreen|退出全屏（Esc）" t="secFullscreen">进入全屏</button></div>
     </header>
     <nav class="system-hub-tabs waf-tabs" t:aria-label="secWaf|WAF 防护">
         {{yield hubTab(href="/admin/security", label=t("secTabOverview", "概览"), active=(path == "/admin/security"))}}
@@ -213,7 +213,49 @@
     {{else if path == "/admin/security/regions"}}
         <section class="card card-body waf-panel"><div class="waf-panel-head"><h2 t="secTabRegions">地区限制</h2><span x-badge tone="mute" t="secNotConnected">尚未接入执行</span></div><p t="secRegionHint">国家归属仅用于观察统计，当前不会按国家拒绝请求。离线定位不可用时保留未定位状态。</p><dl class="waf-runtime-grid"><div><dt t="secGeoState">离线定位状态</dt><dd>{{if .GeoIP.Ready}}{{ t("secGeoReady", "离线定位可用") }}{{else}}{{ t("secGeoOff", "离线定位未启用") }}{{end}}</dd></div><div><dt t="secGeoErrors">本实例定位异常</dt><dd>{{.GeoIP.LookupErrors}}</dd></div></dl><p><a x-can class="btn btn-sm" href="/admin/security/screen" t="secWorld">观察事件世界分布</a></p></section>
     {{else if path == "/admin/security/traffic"}}
-        <section class="card card-body waf-panel"><div class="waf-panel-head"><h2 t="secTabTraffic">流量限制</h2><span x-badge tone="info">Cloudflare</span></div><p t="secTrafficHint">外围 DDoS 与 CC 防护由 Cloudflare 处理。项目已有请求和业务限流继续独立生效；此处不提供未接入执行的流量限制开关。</p><p class="form-hint" t="secTrafficScope">报表展示观察事件来源，不提供缺少全量请求分母的 QPS、攻击率或拦截率。</p><a x-can class="btn btn-sm" href="/admin/security/reports" t="secTabReports">统计报表</a></section>
+        <section class="card card-body waf-panel">
+            <div class="waf-panel-head">
+                <h2 t="secRiskTitle">本实例业务风控</h2>
+                <template x-switch=".Risk.Mode">
+                    <template x-case="login"><span x-badge tone="info" t="secRiskLogin">仅登录限流</span></template>
+                    <template x-case="enforce"><span x-badge tone="success" t="secRiskAll">已接入动作限流</span></template>
+                    <template x-case="observe"><span x-badge tone="info" t="secObserve">观察</span></template>
+                    <template x-default><span x-badge tone="mute" t="secOff">停用</span></template>
+                </template>
+            </div>
+            <p t="secTrafficHint">仅在已认证的回源网关配置后使用 Cloudflare 或 EdgeOne 信号。单个指纹、规则命中或机器人评分不会直接触发限流。</p>
+            <dl class="waf-runtime-grid">
+                <div><dt t="secRiskChecked">已检查动作</dt><dd>{{.Risk.Checked}}</dd></div>
+                <div><dt t="secRiskWould">建议限流（含已执行）</dt><dd>{{.Risk.Suggested}}</dd></div>
+                <div><dt t="secEdgeReads">边缘代检的发布页读取</dt><dd>{{.EdgeReads}}</dd></div>
+                <div><dt t="secRiskDenied">实际限流</dt><dd>{{.Risk.Denied}}</dd></div>
+            </dl>
+            <p class="form-hint" t="secRiskHint">模式由启动配置决定。计数从实例启动开始，异常明细仅在内存保留最近 64 条，重启清空。</p>
+        </section>
+        <section x-list-card t:title="secRiskRecent|近期异常信号">
+            <table x-table class="data-table waf-compact">
+                <template x-slot="head">
+                    <th t="secTime">时间</th><th t="secRiskAction">业务动作</th><th t="secRequestID">请求 ID</th>
+                    <th t="secRiskOrigin">边缘来源与追踪 ID</th><th t="secRiskProfile">短期指纹</th>
+                    <th t="secRiskReason">信号代码</th><th t="secRiskVerdict">决策</th><th t="secRiskStatus">响应状态</th>
+                </template>
+                {{range _, event := .Risk.Recent}}
+                <tr>
+                    <td>{{dateTimeSecond(event.At)}}</td><td>{{event.Action}}</td><td><code>{{event.RequestID}}</code></td>
+                    <td>{{event.Provider}} <code>{{event.TraceID}}</code></td><td><code>{{event.Fingerprint}}</code></td>
+                    <td>{{event.Reasons}}</td>
+                    <td>
+                        {{if event.Denied}}<span x-badge tone="danger" t="secRiskDenied">实际限流</span>
+                        {{else if event.Suggested}}<span x-badge tone="warning" t="secRiskSuggest">建议限流</span>
+                        {{else}}<span t="secObserve">观察</span>{{end}}
+                    </td>
+                    <td>{{event.Status}}</td>
+                </tr>
+                {{else}}<tr x-empty-row t:title="secRiskEmpty|本实例暂无异常信号"></tr>{{end}}
+            </table>
+            <p class="form-hint" t="secTrafficScope">报表展示观察事件来源，不提供缺少全量请求分母的 QPS、攻击率或拦截率。</p>
+            <a x-can class="btn btn-sm" href="/admin/security/reports" t="secTabReports">统计报表</a>
+        </section>
     {{else if path == "/admin/security/rules"}}
         <section class="card card-body waf-panel"><div class="waf-panel-head"><h2 t="secTabRules">自定义规则</h2><span x-badge tone="mute" t="secNotConnected">尚未接入执行</span></div><p t="secRuleHint">当前使用随程序锁定的 OWASP CRS，未开放任意规则脚本或自定义执行规则。可以调整观察等级与正文检查预算，并按规则编号追踪真实命中。</p><div class="waf-status"><a class="btn btn-sm" href="/admin/security/settings" x-can t="secPolicy">请求观察策略</a><a x-can class="btn btn-sm" href="/admin/security/reports" t="secRuleRank">规则命中排行</a></div></section>
     {{else if path == "/admin/security/exclusive"}}

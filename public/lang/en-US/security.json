@@ -211,6 +211,14 @@
       "remark": ""
     },
     {
+      "key": "secEdgeReads",
+      "value": "Published page reads delegated to the edge",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secEnabled",
       "value": "Enable request observation",
       "scope": "admin_ui",
@@ -484,7 +492,7 @@
     },
     {
       "key": "secObserveHint",
-      "value": "Observation only: WAF matches do not reject requests. Existing authorization, CSRF and upload validation remain active.",
+      "value": "CRS matches provide risk signals. Business risk controls, permissions, CSRF and upload checks operate independently.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -613,6 +621,134 @@
     {
       "key": "secReviewEvents",
       "value": "Review observation events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskAction",
+      "value": "Action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskAll",
+      "value": "Throttling on protected actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskChecked",
+      "value": "Actions checked",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskDenied",
+      "value": "Limits enforced",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskEmpty",
+      "value": "No anomalies on this instance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskHint",
+      "value": "Startup configuration selects the mode. Counters start at boot. Only the latest 64 anomalies are held in memory and reset on restart.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskLogin",
+      "value": "Login throttling only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskOrigin",
+      "value": "Edge provider and trace ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskProfile",
+      "value": "Short-lived fingerprint",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskReason",
+      "value": "Signal codes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskRecent",
+      "value": "Recent anomalies",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskStatus",
+      "value": "Response status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskSuggest",
+      "value": "Throttle recommended",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskTitle",
+      "value": "Business risk on this instance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskVerdict",
+      "value": "Decision",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskWould",
+      "value": "Recommended limits (including enforced)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -892,7 +1028,7 @@
     },
     {
       "key": "secTrafficHint",
-      "value": "Cloudflare handles perimeter DDoS and CC protection. Existing application and business rate limits remain independent. No inactive traffic limit switches are offered here.",
+      "value": "Cloudflare and EdgeOne signals require a configured, authenticated origin gateway. A fingerprint, rule match or bot score alone never triggers throttling.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",

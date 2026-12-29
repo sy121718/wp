@@ -107,3 +107,14 @@ test('切走后迟到地图响应不再覆盖已卸载区域', async t => {
     assert.equal(await page.evaluate(() => detachedWafMap.querySelector('[data-waf-map] svg') === null), true);
     assert.deepEqual(errors, []);
 });
+
+test('业务风控在窄屏展示真实决策，不加载地图或额外采集脚本', async t => {
+    const { page, requests, errors } = await open(t);
+    await page.setViewport({ width: 375, height: 820 });
+    await page.goto('http://app.test/admin/security/traffic', { waitUntil: 'networkidle0' });
+    const text = await page.$eval('.waf-shell', node => node.innerText);
+    for (const value of ['仅登录限流', 'admin_login', 'actor_failures', '实际限流', '429']) assert.ok(text.includes(value), value);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    assert.equal(requests.some(path => /security-world|security-waf\.js|fingerprint/i.test(path)), false);
+    assert.deepEqual(errors, []);
+});

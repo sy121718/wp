@@ -55,6 +55,7 @@ func securityData(path string) map[string]any {
 		TopCoverage: []securityservice.DimensionCount{{Value: "full", EventCounts: securityservice.Counts{Events: 20, MatchedEvents: 18}}, {Value: "multipart", EventCounts: securityservice.Counts{Events: 11}}},
 		Countries:   []securityservice.CountryCount{{CountryCode: "CN", EventCounts: securityservice.Counts{Events: 10, MatchedEvents: 6}}, {CountryCode: "US", EventCounts: securityservice.Counts{Events: 6, MatchedEvents: 5}}, {CountryCode: "DE", EventCounts: securityservice.Counts{Events: 2, MatchedEvents: 2}}, {CountryCode: "HK", EventCounts: securityservice.Counts{Events: 2, MatchedEvents: 1}}, {CountryCode: "SG", EventCounts: securityservice.Counts{Events: 2, MatchedEvents: 1}}}}
 	return map[string]any{"Settings": securitymodel.SettingsEntity{Version: 3, Enabled: true, BodyLimit: 1048576, ParanoiaLevel: 1}, "Runtime": waf.Status{Config: waf.DefaultConfig(), EngineVersion: "test-engine", CRSVersion: "test-crs", Requests: 1038, Matched: 22, Skipped: 17, Errors: 2}, "Statistics": stats, "GeoIP": geoip.Status{Enabled: true, Ready: true, DatabaseType: "Country test fixture", BuildTime: at},
+		"EdgeReads": uint64(73), "Risk": securityservice.RiskState{Mode: "login", Checked: 18, Suggested: 2, Denied: 1, Recent: []securityservice.RiskEvent{{At: at, Action: "admin_login", Reasons: "actor_failures", RequestID: "<script>secret</script>", Status: 429, Suggested: true, Denied: true}}},
 		"Filter": securitydto.EventQuery{}, "QueueSize": 1, "Dropped": uint64(2), "PersistFailures": uint64(3), "CleanupFailures": uint64(4), "SyncFailures": uint64(5), "SyncHealthy": false, "RuntimeVersion": int64(3),
 		"Events": pagination.NewResult([]securitymodel.EventEntity{{RequestID: "<script>secret</script>", Route: "/api/example/{id}", Method: "POST", ClientIP: "192.0.2.10", CountryCode: "CN", BodyInspection: waf.BodyInspectionMultipart, Matches: []waf.Match{{ID: 942100, Severity: 2}}, CreateTime: at}}, int64(41), 1, 20),
 		"lang":   "zh-CN", "csrf_token": "security-csrf", "HasSubnav": false, "SidebarPinned": false, "NavCurrentPath": path, "req_path": path}
@@ -110,6 +111,13 @@ func TestSecuritySectionsRenderRealFactsAndNavigation(t *testing.T) {
 			}
 			if strings.Contains(markup, "<script>secret</script>") {
 				t.Fatal("事件数据未转义")
+			}
+			if path == "/admin/security/traffic" {
+				for _, fact := range []string{"仅登录限流", "actor_failures", "73", "&lt;script&gt;secret&lt;/script&gt;", "429", "admin_login", "实际限流"} {
+					if !strings.Contains(markup, fact) {
+						t.Error("未展示风控事实", fact)
+					}
+				}
 			}
 			if path == "/admin/security/events" && !strings.Contains(markup, "&lt;script&gt;secret&lt;/script&gt;") {
 				t.Fatal("没有真实渲染事件元信息")

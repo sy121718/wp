@@ -211,6 +211,14 @@
       "remark": ""
     },
     {
+      "key": "secEdgeReads",
+      "value": "边缘代检的发布页读取",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secEnabled",
       "value": "启用请求观察",
       "scope": "admin_ui",
@@ -484,7 +492,7 @@
     },
     {
       "key": "secObserveHint",
-      "value": "当前仅观察，不因 WAF 命中拒绝请求。权限、CSRF、上传校验等原有防护继续生效。",
+      "value": "CRS 命中只提供风险信号。业务风控、权限、CSRF 与上传校验各自独立生效。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -613,6 +621,134 @@
     {
       "key": "secReviewEvents",
       "value": "查看观察事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskAction",
+      "value": "业务动作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskAll",
+      "value": "已接入动作限流",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskChecked",
+      "value": "已检查动作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskDenied",
+      "value": "实际限流",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskEmpty",
+      "value": "本实例暂无异常信号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskHint",
+      "value": "模式由启动配置决定。计数从实例启动开始，异常明细仅在内存保留最近 64 条，重启清空。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskLogin",
+      "value": "仅登录限流",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskOrigin",
+      "value": "边缘来源与追踪 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskProfile",
+      "value": "短期指纹",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskReason",
+      "value": "信号代码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskRecent",
+      "value": "近期异常信号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskStatus",
+      "value": "响应状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskSuggest",
+      "value": "建议限流",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskTitle",
+      "value": "本实例业务风控",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskVerdict",
+      "value": "决策",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRiskWould",
+      "value": "建议限流（含已执行）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -892,7 +1028,7 @@
     },
     {
       "key": "secTrafficHint",
-      "value": "外围 DDoS 与 CC 防护由 Cloudflare 处理。项目已有请求和业务限流继续独立生效；此处不提供未接入执行的流量限制开关。",
+      "value": "仅在已认证的回源网关配置后使用 Cloudflare 或 EdgeOne 信号。单个指纹、规则命中或机器人评分不会直接触发限流。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
