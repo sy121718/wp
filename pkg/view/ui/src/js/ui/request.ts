@@ -632,7 +632,7 @@
         var direct = attr(state, 'data-write-next');
         if (direct) {
             var target = new URL(direct, document.baseURI);
-            if (target.origin !== location.origin) throw new Error((uiWords?.uiLocalLink || '成功导航必须使用本站链接'));
+            if (!direct.trim() || target.origin !== location.origin || target.username || target.password) throw new Error((uiWords?.uiLocalLink || '成功导航必须使用本站链接'));
             return target.href;
         }
         var selector = attr(state, 'data-write-nav');
@@ -640,7 +640,7 @@
         var link = fragment?.querySelector(selector);
         if (!link?.matches('a[href]')) throw new Error((uiWords?.uiMissingLink || '成功响应缺少声明的下一步链接'));
         var url = new URL(link.getAttribute('href') as string, document.baseURI);
-        if (url.origin !== location.origin) throw new Error((uiWords?.uiLocalLink || '成功导航必须使用本站链接'));
+        if (url.origin !== location.origin || url.username || url.password) throw new Error((uiWords?.uiLocalLink || '成功导航必须使用本站链接'));
         return url.href;
     }
 
@@ -753,6 +753,8 @@
             statusGenerations.set(state.errorBox, state.statusGeneration);
         }
         if (state.error) throw new Error(state.error);
+        // 固定去向可以在写入前拒绝，避免动作已成功却无法导航。响应内的实体链接仍需收到片段后校验。
+        if (state.write && attr(state, 'data-write-next')) nextURL(state);
         var name = state.write && attr(state, 'data-write-builder');
         if (name) {
             if (!builders[name]) throw new Error((uiWords?.uiNoProvider || '未注册的业务对象提供器：{name}').replace('{name}', () => String(name)));

@@ -93,7 +93,6 @@ test('操作回执只按表单声明导航、刷新和转存提示，过期或�
     for (const [attrs, expected] of [
         [{'data-write-next':'/done'},'https://example.test/done'],
         [{'data-write-reload':''},'reload'],
-        [{'data-write-next':'https://wrong.test'},null],
         [{'data-write-nav':'a'},null],
     ]) {
         const e = env(attrs);
@@ -110,5 +109,18 @@ test('操作回执只按表单声明导航、刷新和转存提示，过期或�
         assert.deepEqual(flashed, expected ? ['Saved'] : []);
         assert.equal(e.docEvents.filter(event => event.type === 'wb:rescan').length,0);
         assert.equal(e.events.filter(event => event.type === 'write:success').length,Number(!!expected));
+    }
+});
+
+test('表单或提交按钮声明非法固定去向时不发送写请求', async () => {
+    for (const next of ['https://wrong.test', '//other.test/path', 'https://user@example.test', '   ']) {
+        for (const override of [true, false]) {
+            const e = env({'data-write-next': override ? '/done' : next});
+            const submitter = e.node();
+            if (override) submitter.setAttribute('data-write-next', next);
+            assert.equal(await e.start({submitter}).done, false);
+            assert.equal(e.sends.length, 0);
+            assert.deepEqual(e.nav, []);
+        }
     }
 });
