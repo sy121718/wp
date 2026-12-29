@@ -71,6 +71,7 @@ internal/templates/admin/content/components/article_category_visual.html	局部�
 internal/templates/admin/content/components/article_created.html	局部或布局	已合规	通过	已有路径	TestAdminAccessMatrix
 internal/templates/admin/content/components/article_import.html	局部或布局	已迁移	通过	已有路径	TestAdminAccessMatrix
 internal/templates/admin/content/components/article_imported.html	局部或布局	已迁移	通过	已有路径	TestAdminAccessMatrix
+internal/templates/admin/content/components/article_metadata_fields.html	局部或布局	—	—	新增复核	TestAdminAccessMatrix
 internal/templates/admin/content/components/article_visual_body.html	局部或布局	已合规	通过	已有路径	TestAdminAccessMatrix
 internal/templates/admin/content/drawers/article_category_form.html	抽屉	已迁移	通过	已有路径	TestAdminAccessMatrix
 internal/templates/admin/content/drawers/article_seo_drawer.html	抽屉	专用保留	通过	已有路径	TestAdminAccessMatrix

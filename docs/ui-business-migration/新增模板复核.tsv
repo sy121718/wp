@@ -1,4 +1,5 @@
 路径	入口或调用方	核实结果与处置	回归用例
+internal/templates/admin/content/components/article_metadata_fields.html	article_new.html 与 article_edit.html → articleMetadataFields(form=form)	新建与编辑共用署名和日期字段，沿用外层表单权限，按具名参数渲染。	TestAdminAccessMatrix
 internal/templates/admin/giftcard/giftcards.html	GET /admin/giftcards → Admin → Issue、Change	发卡和调整分别校验 POST，服务校验工程、开通站点与操作人并锁卡重验状态。统一未启用空态，金额长度与绑定一致，非充值时初始隐藏金额栏。	TestGiftCardCheckoutLifecyclePG、TestAdminAccessMatrix
 internal/templates/admin/inventory/components/transfer_actions.html	调拨列表 inventory_transfers 和详情 inventory_transfer_detail	保留共用块。transferActions 按审核、待发和在途状态给出资格，setupTransferActionDrawers 将四种操作分别绑定对应写权限和详情读权限，transferActionPage 读取工程内调拨单。	TestTransferActionsByStatus、TestTransfersPageApproveLinksToActionPage、TestTransferActionPageRendersWarehouses
 internal/templates/admin/mail/drawers/mail_account_test.html	GET /admin/mail/account/test-form → MailAccountTest → TestSend	抽屉和提交均复用测试发送权限。与数据入口统一账号及邮件格式绑定，拒绝无效请求，检测记录写入失败时区分已发出与未发出，防止误报成功。	TestMailAccountTestDrawerRequiresSendPermission、TestMailAccountTestBinding、TestMailAccountRowActionsBrowser、TestOPS003UnifiedSMTPOutboundPolicy
