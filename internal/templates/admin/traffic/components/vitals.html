@@ -9,9 +9,7 @@
         </template>
     </span>
     <small class="form-hint">{{t("cwvSamples", "{n} 个样本", map("n", metric.Samples))}}</small>
-    {{if metric.Comparable}}
-        <span :class='metric.Change > 0 ? "badge badge-danger" : (metric.Change < 0 ? "badge badge-success" : "badge badge-mute")'>{{if metric.Change > 0}}+{{end}}{{if duration}}{{fixed(metric.Change, 0)}} ms{{else}}{{metric.Change}}{{end}}</span>
-    {{end}}
+    <span x-if="metric.Comparable" :class='metric.Change > 0 ? "badge badge-danger" : (metric.Change < 0 ? "badge badge-success" : "badge badge-mute")'>{{if metric.Change > 0}}+{{end}}{{if duration}}{{fixed(metric.Change, 0)}} ms{{else}}{{metric.Change}}{{end}}</span>
     {{else}}
     <span class="form-hint" t="cwvMissing">暂无样本</span>
     {{end}}

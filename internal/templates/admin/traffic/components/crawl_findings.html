@@ -1,13 +1,11 @@
 {{if .Responses}}
 <h3 t="seoCrawlResp">页面响应</h3>
 <p class="form-hint" t="seoCrawlNote">抓取耗时包含重定向和读取响应正文的时间。缓存线索来自最终响应头，仅显示已识别的指令和状态。</p>
-{{if .CacheSummary.Rate}}
-<p class="form-hint">
+<p x-if=".CacheSummary.Rate" class="form-hint">
     {{t("seoCacheRate", "本表 2xx 响应中，明确命中 {hits} 次，未命中 {misses} 次，样本命中率 {rate}%。另有 {excluded} 次未计入。", map("hits", .CacheSummary.Hits, "misses", .CacheSummary.Misses, "rate", .CacheSummary.Rate, "excluded", .CacheSummary.Excluded))}}
     {{if .CacheSummary.Hits}}{{t("seoCacheHit", "命中时抓取耗时中位数为 {ms} ms。", map("ms", .CacheSummary.HitMS))}}{{end}}
     {{if .CacheSummary.Misses}}{{t("seoCacheMiss", "未命中时抓取耗时中位数为 {ms} ms。", map("ms", .CacheSummary.MissMS))}}{{end}}
 </p>
-{{end}}
 <table x-table class="data-table" t:ariaLabel="seoCrawlResp|页面响应">
     <template x-slot="head">
         <th t="seoCrawlFinal">最终网址</th>
