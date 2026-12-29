@@ -166,6 +166,7 @@
                 var target = e.target as Node | null;
                 if (!target) return;
                 if (drawer && drawer.contains(target)) return;
+                if (controls && controls.contains(target)) return;
                 if (openBtn && openBtn.contains(target)) return;
                 setDrawerOpen(false);
             }, options);

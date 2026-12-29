@@ -69,6 +69,19 @@ func TestCatalogExplorerViewportBrowser(t *testing.T) {
 			if err := s.Navigate(server.URL); err != nil {
 				t.Fatal(err)
 			}
+			const compact = `(() => {
+				const filter = document.querySelector('[data-ce-drawer-open]').getBoundingClientRect();
+				const sort = document.querySelector('[data-ce-sort]').getBoundingClientRect();
+				return sort.width > 0 && filter.width > 0 && sort.right <= filter.left &&
+					Math.abs(sort.top - filter.top) < 2 && !document.querySelector('.sky-ce-cols').offsetWidth &&
+					!document.querySelector('[data-ce-panel]').offsetWidth;
+			})()`
+			if err := s.WaitFor(compact, 3*time.Second); err != nil {
+				t.Fatalf("手机端初始应仅显示同排排序和筛选入口: %v", err)
+			}
+			if err := s.Click("[data-ce-drawer-open]", 3*time.Second); err != nil {
+				t.Fatal(err)
+			}
 		}
 		if step.click != "" {
 			if err := s.Click(fmt.Sprintf(`[data-ce-view="%s"]`, step.click), 3*time.Second); err != nil {
