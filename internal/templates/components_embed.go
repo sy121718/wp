@@ -7,6 +7,7 @@ import (
 	"os"
 	"sync"
 
+	"go_wp/pkg/builder/core"
 	jet "go_wp/pkg/view/engine"
 	jetpkg "go_wp/pkg/view/jet"
 )
@@ -32,7 +33,11 @@ func buildEmbeddedComponentSet() (*jet.Set, error) {
 	if err != nil {
 		return nil, fmt.Errorf("组件模板 embed 子目录失败: %w", err)
 	}
-	return newComponentSet(sub)
+	set, err := newComponentSet(sub)
+	if err != nil {
+		return nil, err
+	}
+	return set.AddGlobal(core.EmbeddedComponentSetKey, true), nil
 }
 
 // NewComponentSet 构造组件模板 Set：磁盘源、公共控件与构建器的自带模板。

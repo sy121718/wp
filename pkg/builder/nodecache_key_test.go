@@ -114,9 +114,9 @@ func TestNodeCacheSkipsNonCacheable(t *testing.T) {
 
 func mustComponentSet(t *testing.T) *jet.Set {
 	t.Helper()
-	set, err := templates.NewComponentSet("../../internal/templates/components")
+	set, err := templates.NewEmbeddedComponentSet()
 	if err != nil {
-		t.Fatalf("NewComponentSet: %v", err)
+		t.Fatalf("NewEmbeddedComponentSet: %v", err)
 	}
 	return set
 }

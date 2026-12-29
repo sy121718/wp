@@ -104,6 +104,10 @@ func SiteBaseURL(primary, configured, projectBase string) string {
 	return projectBase
 }
 
+// 只为已核验的目标站点提供缓存。构建器进一步限制为严格发布中的纯静态根，
+// 每条产物最多 64 KiB，进程内最多保留 256 条。
+var siteNodeCache = builder.NewMemoryNodeCache(256)
+
 func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []builder.CompileOption, err error) {
 	opts = append(opts, builder.WithProjectID(p.ProjectID))
 	if cp := p.CurrentPath; cp != "" {
@@ -114,6 +118,7 @@ func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []bui
 		if site.ProjectID != p.ProjectID || p.ProjectID == "" {
 			return nil, fmt.Errorf("编译站点不属于当前工程")
 		}
+		opts = append(opts, builder.WithSiteID(site.ID), builder.WithNodeCache(siteNodeCache))
 		if features, ok := ports.Project.(projectcontract.FeatureReader); ok {
 			opts = append(opts, builder.WithRenderAttachment(commerceport.FeatureOption(features.Features(p.ProjectID, site.ID))))
 		}

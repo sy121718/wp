@@ -43,6 +43,9 @@ type RenderContext struct {
 	// HeroImageClaimed 标记本页首个首屏大图是否已经提名（跨子树共享）；nil 表示不启用自动提名。
 	HeroImageClaimed *bool
 
+	// FirstContentRoot 仅标记当前根是否仍在正文起点，子树不能凭此提名背景图。
+	FirstContentRoot bool
+
 	Collection CollectionResolver
 
 	// attachments 是业务扩展槽（类型化键由应用层定义）；core 不识别业务概念。

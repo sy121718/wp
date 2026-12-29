@@ -493,6 +493,20 @@ func (b *CSSBuckets) NeedKeyframes(name string) {
 	b.keyframes[name] = true
 }
 
+// RequiredKeyframes 返回本桶请求的内置动效名。按词汇表顺序封存，回放时仍由页面统一去重。
+func (b *CSSBuckets) RequiredKeyframes() []string {
+	if b == nil || len(b.keyframes) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(b.keyframes))
+	for _, k := range keyframesCatalog {
+		if b.keyframes[k.Name] {
+			out = append(out, k.Name)
+		}
+	}
+	return out
+}
+
 func renderLayerBuckets(keyframes []string, lb layerBuckets) string {
 	parts := make([]string, 0, len(keyframes)+len(lb.desktop)+len(lb.tablet)+len(lb.mobile)+2)
 	parts = append(parts, keyframes...)
@@ -777,9 +791,9 @@ func (b *CSSBuckets) AddRule(rule CSSRule) bool {
 	case CSSKindContainerAuto:
 		return appendUnique(&b.containersAuto, "container\x00"+rule.Rule)
 	case CSSKindContainerTheme:
-		return appendUnique(&b.containersTheme, "container\x00"+rule.Rule)
+		return appendUnique(&b.containersTheme, "query\x00"+rule.Rule)
 	case CSSKindContainerLocal:
-		return appendUnique(&b.containersLocal, "container\x00"+rule.Rule)
+		return appendUnique(&b.containersLocal, "query\x00"+rule.Rule)
 	case CSSKindTablet:
 		return appendUnique(&b.base.tablet, BreakpointTablet+"\x00"+rule.Rule)
 	case CSSKindMobile:
@@ -823,10 +837,10 @@ func (b *CSSBuckets) seenRule(bucket, rule string) bool {
 	return false
 }
 
-// seenAny 按渲染期实际使用的 key 格式判重，并在未命中时登记第一个 key。
+// seenAny 按渲染期实际使用的 key 格式判重，并在未命中时登记所有等价键。
 //
 // hover 与 hovernone 写的是两种不同 key（AddHover / AddHoverNone），
-// container 的三类查询共用一个 key：回放时必须按同一套格式查，否则同一条
+// 主题与局部样式查询共用 query 键，尺寸查询单独使用 container 键，否则同一条
 // 规则会被回放两次。
 func (b *CSSBuckets) seenAny(keys ...string) bool {
 	if b.seen == nil {
@@ -837,8 +851,8 @@ func (b *CSSBuckets) seenAny(keys ...string) bool {
 			return true
 		}
 	}
-	if len(keys) > 0 {
-		b.seen[keys[0]] = true
+	for _, key := range keys {
+		b.seen[key] = true
 	}
 	return false
 }

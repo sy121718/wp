@@ -19,9 +19,9 @@ const benchmarkNodeCachePage = `{"settings":{"layout":{"mode":"full"},"seo":{"ti
 
 func benchmarkCompilePage(b *testing.B) (*Page, *jet.Set) {
 	b.Helper()
-	set, err := templates.NewComponentSet("../../internal/templates/components")
+	set, err := templates.NewEmbeddedComponentSet()
 	if err != nil {
-		b.Fatalf("NewComponentSet: %v", err)
+		b.Fatalf("NewEmbeddedComponentSet: %v", err)
 	}
 	page, err := ParsePage([]byte(benchmarkNodeCachePage))
 	if err != nil {

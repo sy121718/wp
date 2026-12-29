@@ -1,5 +1,8 @@
 package core
 
+// EmbeddedComponentSetKey 仅由内嵌组件模板集在装配时声明。自定义加载器和磁盘模板不能跨请求缓存。
+const EmbeddedComponentSetKey = "__skyEmbeddedComponents"
+
 // CachePolicy 决定一个组件的编译产物能否进入节点级缓存。
 //
 // 默认是「不可缓存」：只有显式声明 Cacheable 的组件才会被缓存。

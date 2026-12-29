@@ -31,6 +31,11 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 	if node == nil {
 		return nil, errors.New("节点为空")
 	}
+	if ctx.Context != nil {
+		if err := ctx.Context.Err(); err != nil {
+			return nil, err
+		}
+	}
 	if berr := ctx.NodeBudget.Take(); berr != nil {
 		return nil, berr
 	}
@@ -196,5 +201,5 @@ func renderView(set *jet.Set, ctx *core.RenderContext, root *core.NodeView, w io
 	// 缺词、无取词器或 ctx 为空时由 RenderContext.Text 退回兜底文案。
 	vars := jet.VarMap{}
 	vars.Set("t", ctx.Text)
-	return tpl.Execute(w, vars, root)
+	return tpl.ExecuteContext(ctx.Context, w, vars, root)
 }

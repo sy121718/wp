@@ -131,6 +131,7 @@ type compileConfig struct {
 
 	navigation  core.NavigationResolver
 	projectID   string
+	siteID      string
 	currentPath string
 	forms       *publish.FormRecorder
 
@@ -187,7 +188,7 @@ type compileConfig struct {
 
 	degrade *DegradeCollector
 
-	// nodeCache 是节点级产物缓存（只对显式声明 Cacheable 的组件生效）。
+	// nodeCache 用于严格发布时复用静态根节点的完整产物。
 	nodeCache NodeArtifactCache
 
 	// nodeStyles 让编译额外记录每个根节点贡献的 CSS（画布节点级样式生命周期用）。
@@ -217,8 +218,7 @@ func WithDegradeCollector(collector *DegradeCollector) CompileOption {
 
 // WithNodeCache 打开节点级产物缓存。
 //
-// 只有显式声明 CachePolicy().Cacheable 的组件会进缓存；缓存命中时 HTML、CSS、
-// 特征与依赖事实一并回填，产出与非缓存路径逐字节一致。
+// 只复用经核验的纯静态组件和容器子树，命中后回填样式、动效、特征和节点预算。
 func WithNodeCache(cache NodeArtifactCache) CompileOption {
 	return func(c *compileConfig) { c.nodeCache = cache }
 }
@@ -292,6 +292,11 @@ func WithFormRecorder(forms *publish.FormRecorder) CompileOption {
 
 func WithCurrentPath(path string) CompileOption {
 	return func(c *compileConfig) { c.currentPath = path }
+}
+
+// WithSiteID 标识已核验的发布站点，避免不同站点共用节点产物。
+func WithSiteID(siteID string) CompileOption {
+	return func(c *compileConfig) { c.siteID = siteID }
 }
 
 func WithSiteName(name string) CompileOption {
@@ -403,7 +408,7 @@ func ValidatePage(p *Page) error {
 	if err != nil {
 		return err
 	}
-	return validatePageNodes(work, nil)
+	return validatePageNodes(context.Background(), work, nil)
 }
 
 // ValidatePageTolerant 在整页工作副本上做宽容校验，不修改调用方持有的文档。
@@ -413,13 +418,13 @@ func ValidatePageTolerant(p *Page) (incompleteIDs map[string]bool, err error) {
 		return nil, err
 	}
 	incompleteIDs = map[string]bool{}
-	if err = validatePageNodes(work, incompleteIDs); err != nil {
+	if err = validatePageNodes(context.Background(), work, incompleteIDs); err != nil {
 		return nil, err
 	}
 	return incompleteIDs, nil
 }
 
-func validatePageNodes(p *Page, incompleteIDs map[string]bool) error {
+func validatePageNodes(ctx context.Context, p *Page, incompleteIDs map[string]bool) error {
 	if p == nil {
 		return ErrPageDocumentEmpty
 	}
@@ -439,6 +444,9 @@ func validatePageNodes(p *Page, incompleteIDs map[string]bool) error {
 	}
 	ids := map[string]bool{}
 	for i, n := range p.Root {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		var err error
 		if incompleteIDs == nil {
 			err = core.ValidateNode(n, ids)
@@ -550,8 +558,7 @@ func buildComponentSchemas() (map[string]json.RawMessage, error) {
 }
 
 type rootView struct {
-	view *core.NodeView
-	tag  string
+	tag string
 
 	isSlot bool
 }
@@ -562,6 +569,12 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		opt(cfg)
 	}
 
+	if cfg.ctx == nil {
+		cfg.ctx = context.Background()
+	}
+	if err := cfg.ctx.Err(); err != nil {
+		return nil, err
+	}
 	// 编译只在自己的工作副本上构建：默认值、渲染与失败诊断都不能写回调用方文档。
 	work, err := ClonePageWithDefaults(p)
 	if err != nil {
@@ -569,10 +582,10 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	}
 	var incompleteIDs map[string]bool
 	if cfg.mode == CompileModePublish {
-		err = validatePageNodes(work, nil)
+		err = validatePageNodes(cfg.ctx, work, nil)
 	} else {
 		incompleteIDs = map[string]bool{}
-		err = validatePageNodes(work, incompleteIDs)
+		err = validatePageNodes(cfg.ctx, work, incompleteIDs)
 	}
 	if err != nil {
 		return nil, err
@@ -635,6 +648,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	// 先接用量记录器，再登记主体实体：登记发生在编译开始前，
 	// 记录器晚接会丢掉这次依赖事实。
 	ctx.SetUsageRecorder(cfg.usage)
+	ctx.SetChildViewBuilder(nodeViewOf)
 	if !cfg.l10nEntity.Empty() {
 		ctx.EntityStack = append(ctx.EntityStack, cfg.l10nEntity)
 		// 主体实体无条件登记为依赖：即使当前没有任何已审译文，
@@ -656,35 +670,26 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	if err := configureActions(rootNodes, ctx, cfg.action); err != nil {
 		return nil, err
 	}
-	useNodeCache := cfg.nodeCache != nil && cfg.mode == CompileModePublish
+	cacheScope := nodeCacheScope(cfg, ctx, &b, features)
 	roots := make([]rootView, 0, len(rootNodes))
 	renderedHTMLs := make([]string, 0, len(rootNodes))
 	var nodeStyles map[string]string
 	if cfg.nodeStyles {
 		nodeStyles = map[string]string{}
 	}
+	firstContent := true
 	for _, n := range rootNodes {
-		styleMark := b.Mark()
-		var rv rootView
-		var html string
-		var err error
-		if useNodeCache {
-			rv, html, _, _, err = renderRootCached(cfg, ctx, n, themeDigestOfNode(cfg.theme, n), &b, features, cfg.lang)
-		} else {
-			v, verr := NodeViewOf(n, true, ctx)
-			if verr != nil {
-				return nil, verr
-			}
-			var buf strings.Builder
-			if verr := renderView(cfg.set, ctx, v, &buf); verr != nil {
-				return nil, verr
-			}
-			tag := strings.ToLower(strings.TrimSpace(v.Tag))
-			rv = rootView{view: v, tag: tag, isSlot: isLayoutSlotNode(n)}
-			html = buf.String()
+		if err := buildCtx.Err(); err != nil {
+			return nil, err
 		}
+		ctx.FirstContentRoot = firstContent
+		styleMark := b.Mark()
+		rv, html, err := renderRoot(cfg, ctx, n, cacheScope)
 		if err != nil {
 			return nil, err
+		}
+		if !rv.isSlot && rv.tag != "header" && rv.tag != "footer" && rv.tag != "nav" {
+			firstContent = false
 		}
 		roots = append(roots, rv)
 		renderedHTMLs = append(renderedHTMLs, html)
@@ -695,6 +700,10 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		}
 	}
 
+	ctx.FirstContentRoot = false
+	if err := buildCtx.Err(); err != nil {
+		return nil, err
+	}
 	mainStart, mainEnd := -1, -1
 	if work.Settings.Layout.MainLandmark && len(roots) > 0 {
 		mainStart, mainEnd = 0, len(roots)
@@ -851,6 +860,9 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	compiled.UIWords, err = siteWords(ctx, compiled)
 	if err != nil {
 		return nil, fmt.Errorf("渲染访客控件词条失败: %w", err)
+	}
+	if err := buildCtx.Err(); err != nil {
+		return nil, err
 	}
 	return compiled, nil
 }

@@ -60,9 +60,9 @@ func compileAllForEquivalence(t *testing.T, pages []*Page, opts ...CompileOption
 
 // TestNodeCacheFiveStateEquivalence 覆盖缓存关闭 / 冷 / 热 / 并发=1 / 并发=8 五态逐字节等价。
 func TestNodeCacheFiveStateEquivalence(t *testing.T) {
-	set, err := templates.NewComponentSet("../../internal/templates/components")
+	set, err := templates.NewEmbeddedComponentSet()
 	if err != nil {
-		t.Fatalf("NewComponentSet: %v", err)
+		t.Fatalf("NewEmbeddedComponentSet: %v", err)
 	}
 	pages := nodeCacheTestPages(t)
 
@@ -102,14 +102,17 @@ func TestNodeCacheFiveStateEquivalence(t *testing.T) {
 
 // compileInParallel 用给定并发度编译同一批页面（共享一个缓存），按页面顺序汇总。
 //
-// 并行路径每次都新建一份 Set，与真实发布里「每页独立渲染」一致；
+// 并行路径按真实发布共享只读模板和热缓存，按页面分别收集副作用。
 // 汇总顺序固定为输入顺序，不依赖完成顺序。
 func compileInParallel(t *testing.T, pages []*Page, workers int) []compiledArtifact {
 	t.Helper()
-	set, err := templates.NewComponentSet("../../internal/templates/components")
+	set, err := templates.NewEmbeddedComponentSet()
 	if err != nil {
-		t.Fatalf("NewComponentSet: %v", err)
+		t.Fatalf("NewEmbeddedComponentSet: %v", err)
 	}
+	cache := NewMemoryNodeCache(64)
+	compileAllForEquivalence(t, pages, WithComponentSet(set), WithCompileMode(CompileModePublish), WithNodeCache(cache))
+	hits := cache.(NodeCacheCounters).Hits()
 	out := make([]compiledArtifact, len(pages))
 	errs := make([]error, len(pages))
 	var wg sync.WaitGroup
@@ -120,7 +123,7 @@ func compileInParallel(t *testing.T, pages []*Page, workers int) []compiledArtif
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			compiled, err := Compile(page, WithComponentSet(set), WithCompileMode(CompileModePublish))
+			compiled, err := Compile(page, WithComponentSet(set), WithCompileMode(CompileModePublish), WithNodeCache(cache))
 			if err != nil {
 				errs[i] = err
 				return
@@ -133,6 +136,9 @@ func compileInParallel(t *testing.T, pages []*Page, workers int) []compiledArtif
 		if err != nil {
 			t.Fatalf("第 %d 页并发编译失败: %v", i, err)
 		}
+	}
+	if cache.(NodeCacheCounters).Hits() <= hits {
+		t.Fatal("并行路径未命中预热缓存")
 	}
 	return out
 }

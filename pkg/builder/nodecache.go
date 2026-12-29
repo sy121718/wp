@@ -2,8 +2,8 @@ package builder
 
 import (
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
-	"sort"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -11,6 +11,8 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/cache"
 	"go_wp/pkg/i18n"
+	json "go_wp/pkg/jsonx"
+	jet "go_wp/pkg/view/engine"
 )
 
 // CompiledNodeArtifact 封存一个根节点的**全部**编译副作用。
@@ -19,12 +21,13 @@ import (
 // data-* 事实、往依赖采集器里记录菜单/导航/区块/词条，命中缓存时必须把这
 // 四类副作用一并回填，否则会出现「HTML 命中了但 CSS/JS 丢了」。
 type CompiledNodeArtifact struct {
-	HTML     string
-	CSS      []core.CSSRule
-	Features []core.FeatureEntry
-	Usage    []NodeUsageFact
-	Tag      string
-	IsSlot   bool
+	HTML      string
+	CSS       []core.CSSRule
+	Keyframes []string
+	Features  []core.FeatureEntry
+	Usage     []NodeUsageFact
+	Tag       string
+	IsSlot    bool
 }
 
 // NodeUsageFact 是一条构建依赖事实（菜单 / 导航 / 区块 / 词条 / 内容槽位）。
@@ -104,128 +107,128 @@ func (c *localNodeCache) Misses() int64 { return c.misses.Load() }
 // Stores 返回写入次数。
 func (c *localNodeCache) Stores() int64 { return c.stores.Load() }
 
-// nodeArtifactKey 由节点身份与编译上下文共同决定。
-//
-// nodeID 必须进键：带唯一 DOM ID 的产物不能在两个节点之间共用。
-// themeDigest / lang / projectID 同样进键：换了主题、语言或工程就是另一份产物。
-func nodeArtifactKey(node *core.Node, cfg *compileConfig, lang, themeDigest, blockDigest, contextDigest string) string {
-	if node == nil {
-		return ""
+// 页面级上下文只算一次。仅内嵌模板集在进程内固定，外部模板可能随请求值或磁盘文件变化。
+func nodeCacheScope(cfg *compileConfig, ctx *core.RenderContext, css *core.CSSBuckets, features *core.FeatureSet) []byte {
+	if cfg.nodeCache == nil || cfg.mode != CompileModePublish || ctx.L10n != nil || ctx.AllowIncomplete ||
+		ctx.CanvasSlotFrames || inItemScope(ctx) || !ctx.PrimaryCopy() || len(ctx.BlockStack) != 0 || ctx.CSS != css || ctx.Features != features ||
+		len(ctx.IncompleteNodes) != 0 {
+		return nil
 	}
-	h := sha256.New()
-	write := func(parts ...string) {
-		for _, p := range parts {
-			h.Write([]byte(p))
-			h.Write([]byte{0})
+	if _, ok := cfg.set.LookupGlobal(core.EmbeddedComponentSetKey); !ok {
+		return nil
+	}
+	entity := ctx.CurrentEntity()
+	return appendNodeKeyFields(make([]byte, 0, 1024), "static-node-v3",
+		cfg.projectID, ctx.ProjectID, cfg.siteID, cfg.siteName, cfg.siteBaseURL, ctx.CurrentPath,
+		ctx.Lang, i18n.Revision(), entity.Type, entity.ID,
+		cfg.theme.GetThemeID(), ctx.RevealInherit, ctx.RevealDefaultEntrance,
+		strconv.FormatBool(ctx.ImageDefaults.LazyLoad), strconv.FormatBool(ctx.ImageDefaults.Skeleton))
+}
+
+func appendNodeKeyFields(buf []byte, values ...string) []byte {
+	for _, value := range values {
+		buf = binary.AppendUvarint(buf, uint64(len(value)))
+		buf = append(buf, value...)
+	}
+	return buf
+}
+
+// 静态根按有序树编码。每项变长字段都有长度，子节点个数界定树形，避免分隔符与树形歧义。
+// 只接受已核对过模板与视图的组件。旧式 props.binding 不在 node.Bindings 中，也必须排除。
+func appendStaticNode(buf []byte, node *core.Node, ctx *core.RenderContext) ([]byte, int) {
+	if node == nil || len(node.Bindings) != 0 || len(node.Actions) != 0 || len(buf)+len(node.Props) > maxNodeArtifactSize {
+		return nil, 0
+	}
+	switch node.Type {
+	case "core.container", "core.heading", "core.text":
+		var inputs struct {
+			Text    string    `json:"text"`
+			Binding *struct{} `json:"binding"`
+			LinkURL string    `json:"linkUrl"`
+			Drawer  struct {
+				Enabled bool `json:"enabled"`
+			} `json:"drawer"`
+			Visual struct {
+				Image  *struct{} `json:"bgImage"`
+				Video  *struct{} `json:"bgVideo"`
+				Poster *struct{} `json:"bgVideoPoster"`
+				Slides *struct{} `json:"bgSlides"`
+			} `json:"visual"`
+		}
+		if len(node.Props) != 0 {
+			if err := json.Unmarshal(node.Props, &inputs); err != nil {
+				return nil, 0
+			}
+		}
+		// 富文本的链接与媒体在构建时按站点和上传域名归一，保留实时解析。
+		if node.Type == "core.text" && strings.Contains(inputs.Text, "<") {
+			return nil, 0
+		}
+		v := inputs.Visual
+		if inputs.Binding != nil || inputs.LinkURL != "" || inputs.Drawer.Enabled || v.Image != nil || v.Video != nil || v.Poster != nil || v.Slides != nil {
+			return nil, 0
+		}
+	case "core.divider", "core.spacer":
+	default:
+		return nil, 0
+	}
+	if node.Type != "core.container" && (len(node.Children) != 0 || !core.CachePolicyOf(node.Type).Cacheable) {
+		return nil, 0
+	}
+	name := strings.TrimPrefix(node.Type, "core.")
+	if ctx.ComponentTemplate(name) != name {
+		return nil, 0
+	}
+	buf = appendNodeKeyFields(buf, node.Type, node.ID, node.Name, strconv.FormatBool(node.Hidden), strconv.FormatBool(node.Locked))
+	buf = binary.AppendUvarint(buf, uint64(len(node.Props)))
+	buf = append(buf, node.Props...)
+	buf = binary.AppendUvarint(buf, uint64(len(node.Children)))
+	count := 1
+	for _, child := range node.Children {
+		var added int
+		buf, added = appendStaticNode(buf, child, ctx)
+		if added == 0 {
+			return nil, 0
+		}
+		count += added
+	}
+	return buf, count
+}
+
+const maxNodeArtifactSize = 64 << 10
+
+func (a *CompiledNodeArtifact) canStore() bool {
+	// 严格发布也会预取错误占位词，只有渲染失败时才可能用到，成功页照常回放这条依赖。
+	for _, fact := range a.Usage {
+		if fact.Kind != NodeUsageI18nKey || fact.Name != "wbPrevIncomp" {
+			return false
 		}
 	}
-	write("v2", node.Type, node.ID, themeDigest, lang, cfg.projectID, blockDigest, contextDigest)
-	write(strconv.FormatBool(cfg.mode == CompileModePublish))
-	write(string(node.Props))
-	if len(node.Actions) > 0 {
-		write("actions", actionDigest(node))
+	size := cap(a.Usage)*32 + len(a.HTML) + len(a.Tag) + cap(a.CSS)*48 + cap(a.Features)*32 + cap(a.Keyframes)*16
+	for _, rule := range a.CSS {
+		size += len(rule.Rule) + len(rule.Name)
 	}
-	if len(node.Bindings) > 0 {
-		write("bindings", bindingDigest(node))
+	for _, feature := range a.Features {
+		size += len(feature.Name)
 	}
-	return hex.EncodeToString(h.Sum(nil))
+	return size <= maxNodeArtifactSize
 }
 
-// actionDigest 用稳定顺序把动作表折成一行。动作目标里的 URL/参数变化会改变产物。
-func actionDigest(node *core.Node) string {
-	keys := make([]string, 0, len(node.Actions))
-	for key := range node.Actions {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	var sb strings.Builder
-	for _, key := range keys {
-		target := node.Actions[key]
-		sb.WriteString(key)
-		sb.WriteByte('=')
-		sb.WriteString(string(target.Kind))
-		sb.WriteByte('|')
-		sb.WriteString(target.PageID)
-		sb.WriteByte('|')
-		sb.WriteString(target.InstanceID)
-		sb.WriteByte('|')
-		sb.WriteString(target.NodeID)
-		sb.WriteByte('|')
-		sb.WriteString(target.PartKey)
-		sb.WriteByte('|')
-		sb.WriteString(target.URL)
-		sb.WriteByte('|')
-		sb.WriteString(strconv.FormatBool(target.NewTab))
-		sb.WriteByte(';')
-	}
-	return sb.String()
-}
-
-// bindingDigest 同理：绑定目标变了，渲染结果就变了。
-func bindingDigest(node *core.Node) string {
-	keys := make([]string, 0, len(node.Bindings))
-	for key := range node.Bindings {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	var sb strings.Builder
-	for _, key := range keys {
-		b := node.Bindings[key]
-		sb.WriteString(key)
-		sb.WriteByte('=')
-		sb.WriteString(b.Field)
-		sb.WriteByte('|')
-		sb.WriteString(b.EntityType)
-		sb.WriteByte('|')
-		sb.WriteString(b.EntityID)
-		sb.WriteByte('|')
-		sb.WriteString(b.Before)
-		sb.WriteByte('|')
-		sb.WriteString(b.After)
-		sb.WriteByte('|')
-		sb.WriteString(b.Fallback)
-		sb.WriteByte('|')
-		sb.WriteString(strconv.FormatBool(b.HideWhenEmpty))
-		sb.WriteByte(';')
-	}
-	return sb.String()
-}
-
-// themeDigestOfNode 按节点实际消费的主题事实取摘要：模板覆盖主题 ID、图片默认值与
-// 滚动入场默认值；颜色/字体/按钮等经全局 CSS 变量输出，不导致节点产物失效。
-func themeDigestOfNode(theme *ThemeSettings, node *core.Node) string {
-	if theme == nil {
-		return ""
-	}
-	h := sha256.New()
-	write := func(parts ...string) {
-		for _, p := range parts {
-			h.Write([]byte(p))
-			h.Write([]byte{0})
-		}
-	}
-	write("theme-node-v1", theme.GetThemeID(), strconv.FormatBool(theme.LazyLoadEnabled()),
-		strconv.FormatBool(theme.SkeletonEnabled()), theme.RevealInheritOf(), theme.RevealDefaultEntranceOf())
-	if node != nil {
-		write(node.Type)
-	}
-	return hex.EncodeToString(h.Sum(nil))
-}
-
-// replayNodeArtifact 把缓存条目里的副作用回填到本次编译的累积器上。
+// replayNodeVisuals 将独立采集的样式和特征回填到页面。
 //
 // CSS 走 AddRule 而非直接拼接：这样去重表 seen 与真渲染保持同一套语义，
 // 顺序也落在同一位置，最终字节与未命中缓存的路径一致。
-func replayNodeArtifact(b *core.CSSBuckets, features *core.FeatureSet, ctx *core.RenderContext, artifact *CompiledNodeArtifact) {
+func replayNodeVisuals(b *core.CSSBuckets, features *core.FeatureSet, artifact *CompiledNodeArtifact) {
+	for _, name := range artifact.Keyframes {
+		b.NeedKeyframes(name)
+	}
 	for _, rule := range artifact.CSS {
 		b.AddRule(rule)
 	}
 	for _, entry := range artifact.Features {
 		features.AddEntry(entry)
 	}
-	for _, fact := range artifact.Usage {
-		replayUsageFact(ctx, fact)
-	}
+
 }
 
 // replayUsageFact 把一条依赖事实交回页面级采集器。
@@ -342,117 +345,62 @@ func (r *nodeUsageRecorder) Captured() []NodeUsageFact {
 	return r.facts
 }
 
-// nodeCacheEligible 判断根节点是否可进节点级缓存：
-// 显式 Cacheable 组件，或纯静态（无绑定/动作、子树全部可缓存）的 container 子树。
-func nodeCacheEligible(node *core.Node) bool {
-	if node == nil || len(node.Bindings) > 0 || len(node.Actions) > 0 {
-		return false
+// 每棵静态子树单独收集副作用。页面桶可能已由前一个根登记相同的规则或特征，
+// 直接截取页面增量会导致前一个根被删除后，命中的静态子树缺少公共样式或特征。
+func renderRoot(cfg *compileConfig, ctx *core.RenderContext, node *core.Node, scope []byte) (rootView, string, error) {
+	if scope == nil {
+		return renderRootView(cfg.set, ctx, node)
 	}
-	if core.CachePolicyOf(node.Type).Cacheable {
-		return true
+	raw, count := appendStaticNode(scope, node, ctx)
+	if count == 0 {
+		return renderRootView(cfg.set, ctx, node)
 	}
-	if node.Type != "core.container" {
-		return false
-	}
-	for _, child := range node.Children {
-		if !nodeCacheEligible(child) {
-			return false
-		}
-	}
-	return true
-}
-
-// nodeCacheContextDigest 把当前编译上下文里会影响节点结果的动态事实折进缓存键：
-// 已审译文快照摘要、系统词条版本，以及节点动态绑定字段解析出的真实值。
-func nodeCacheContextDigest(ctx *core.RenderContext, node *core.Node, cfg *compileConfig, lang string) string {
-	h := sha256.New()
-	write := func(v string) { h.Write([]byte(v)); h.Write([]byte{0}) }
-	if cfg != nil && cfg.l10n != nil {
-		write(cfg.l10n.Digest)
-	}
-	write(i18n.Revision())
-	write(lang)
-	if node != nil && len(node.Bindings) > 0 {
-		keys := make([]string, 0, len(node.Bindings))
-		for key := range node.Bindings {
-			keys = append(keys, key)
-		}
-		sort.Strings(keys)
-		for _, key := range keys {
-			b := node.Bindings[key]
-			write(key)
-			write(b.Field)
-			write(b.EntityType)
-			write(b.EntityID)
-			if ctx != nil && ctx.Content != nil && strings.TrimSpace(b.Field) != "" {
-				if value, err := ctx.Content.ResolveString(b.Field); err == nil {
-					write(value)
-				} else {
-					write("\x00err:" + err.Error())
-				}
+	sum := sha256.Sum256(raw)
+	key := hex.EncodeToString(sum[:])
+	if artifact, ok := cfg.nodeCache.Get(key); ok && artifact != nil {
+		for range count {
+			if err := ctx.NodeBudget.Take(); err != nil {
+				return rootView{}, "", err
 			}
 		}
-	}
-	return hex.EncodeToString(h.Sum(nil))
-}
-
-// renderRootCached 在 NodeViewOf + CompileCSS + renderView 的完整截点上做节点级缓存：
-// 未命中采集全部副作用并封存；命中回填 HTML、CSS、特征、依赖事实与根标签。
-func renderRootCached(
-	cfg *compileConfig,
-	ctx *core.RenderContext,
-	node *core.Node,
-	themeDigest string,
-	buckets *core.CSSBuckets,
-	features *core.FeatureSet,
-	lang string,
-) (rootView, string, *CompiledNodeArtifact, string, error) {
-	if node == nil {
-		return rootView{}, "", nil, "", nil
-	}
-	cacheable := cfg != nil && cfg.nodeCache != nil && nodeCacheEligible(node)
-	var key string
-	if cacheable {
-		key = nodeArtifactKey(node, cfg, lang, themeDigest, "", nodeCacheContextDigest(ctx, node, cfg, lang))
-		if artifact, ok := cfg.nodeCache.Get(key); ok && artifact != nil {
-			replayNodeArtifact(buckets, features, ctx, artifact)
-			rv := rootView{tag: artifact.Tag, isSlot: artifact.IsSlot}
-			return rv, artifact.HTML, artifact, key, nil
+		replayNodeVisuals(ctx.CSS, ctx.Features, artifact)
+		for _, fact := range artifact.Usage {
+			replayUsageFact(ctx, fact)
 		}
+		return rootView{tag: artifact.Tag, isSlot: artifact.IsSlot}, artifact.HTML, nil
 	}
 
-	cssMark := buckets.Mark()
-	featureMark := features.Mark()
-	var recorder *nodeUsageRecorder
-	if cacheable {
-		recorder = newNodeUsageRecorder(cfg.usage)
-		ctx.SetUsageRecorder(recorder)
-	}
-	view, err := NodeViewOf(node, true, ctx)
+	local := *ctx
+	local.CSS = core.NewCSSBuckets()
+	local.Features = core.NewFeatureSet()
+	usage := newNodeUsageRecorder(cfg.usage)
+	local.SetUsageRecorder(usage)
+	claimed := ctx.HeroImageClaimed != nil && *ctx.HeroImageClaimed
+	root, html, err := renderRootView(cfg.set, &local, node)
 	if err != nil {
-		if recorder != nil {
-			ctx.SetUsageRecorder(cfg.usage)
-		}
-		return rootView{}, "", nil, key, err
+		return rootView{}, "", err
 	}
-	var buf strings.Builder
-	renderErr := renderView(cfg.set, ctx, view, &buf)
-	if recorder != nil {
-		ctx.SetUsageRecorder(cfg.usage)
+	artifact := &CompiledNodeArtifact{
+		HTML: html, CSS: local.CSS.RulesSince(core.CSSMark{}), Keyframes: local.CSS.RequiredKeyframes(),
+		Features: local.Features.EntriesSince(core.FeatureMark{}), Usage: usage.Captured(),
+		Tag: root.tag, IsSlot: root.isSlot,
 	}
-	if renderErr != nil {
-		return rootView{}, "", nil, key, renderErr
-	}
-	tag := strings.ToLower(strings.TrimSpace(view.Tag))
-	isSlot := isLayoutSlotNode(node)
-	html := buf.String()
-	var artifact *CompiledNodeArtifact
-	if cacheable {
-		artifact = &CompiledNodeArtifact{
-			HTML: html, CSS: buckets.RulesSince(cssMark), Features: features.EntriesSince(featureMark),
-			Usage: recorder.Captured(), Tag: tag, IsSlot: isSlot,
-		}
+	replayNodeVisuals(ctx.CSS, ctx.Features, artifact)
+	// 将来组件改为消费动态依赖或参与首屏提名时，仍然沿实际路径逐次渲染。
+	if (ctx.HeroImageClaimed == nil || claimed == *ctx.HeroImageClaimed) && artifact.canStore() {
 		cfg.nodeCache.Put(key, artifact)
 	}
-	return rootView{view: view, tag: tag, isSlot: isSlot}, html, artifact, key, nil
+	return root, html, nil
+}
+
+func renderRootView(set *jet.Set, ctx *core.RenderContext, node *core.Node) (rootView, string, error) {
+	view, err := NodeViewOf(node, true, ctx)
+	if err != nil {
+		return rootView{}, "", err
+	}
+	var buf strings.Builder
+	if err := renderView(set, ctx, view, &buf); err != nil {
+		return rootView{}, "", err
+	}
+	return rootView{tag: strings.ToLower(strings.TrimSpace(view.Tag)), isSlot: isLayoutSlotNode(node)}, buf.String(), nil
 }
