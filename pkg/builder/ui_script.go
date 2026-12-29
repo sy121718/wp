@@ -218,7 +218,7 @@ func usedUIFiles(attrs htmlFeatures, previewReadOnly bool) (files []string, need
 	return files, needStyle
 }
 
-func uiAssetsForScan(scan htmlScan, css string, sources map[string]string, previewReadOnly bool) (string, string, error) {
+func documentUIAssets(scan htmlScan, css string, sources map[string]string, previewReadOnly, compact bool) (string, string, error) {
 	files, needStyleFromAttrs := usedUIFiles(scan.attrs, previewReadOnly)
 	needStyle := needStyleFromAttrs || hasUIBaseClass(scan.classes)
 
@@ -230,7 +230,7 @@ func uiAssetsForScan(scan htmlScan, css string, sources map[string]string, previ
 		return "", "", nil
 	}
 
-	baseCSS, err := uiCSSFor(pickCSS(needStyle, css), scan)
+	baseCSS, err := selectUIStyles(pickCSS(needStyle, css), scan, compact)
 	if err != nil {
 		return "", "", fmt.Errorf("切分控件基座样式失败: %w", err)
 	}

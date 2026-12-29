@@ -5,6 +5,10 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
+
+	"github.com/tdewolff/minify/v2"
+	cssmin "github.com/tdewolff/minify/v2/css"
 )
 
 const (
@@ -182,15 +186,65 @@ func sectionClasses(text string) htmlFeatures {
 
 var reSectionClass = regexp.MustCompile("[.]([a-zA-Z][a-zA-Z0-9_-]*)")
 
-func uiCSSFor(css string, scan htmlScan) (string, error) {
+type uiStyleSection struct {
+	uiCSSSection
+	text    string
+	classes htmlFeatures
+	compact func() (string, error)
+}
+
+// 只保留最近一份分段 ui.css 的索引。命中按完整源码判断，页面的特征与命中结果不进缓存。
+var uiStyleCache struct {
+	sync.Mutex
+	source   string
+	sections []uiStyleSection
+}
+
+func indexedUIStyles(source string) ([]uiStyleSection, error) {
+	uiStyleCache.Lock()
+	defer uiStyleCache.Unlock()
+	if uiStyleCache.source == source {
+		return uiStyleCache.sections, nil
+	}
+	chunks, ok, err := splitUICSS(source)
+	if err != nil || !ok {
+		return nil, err
+	}
+	sections := make([]uiStyleSection, 0, len(chunks))
+	defs := uiCSSSections()
+	for i, chunk := range chunks {
+		sec := defs[i]
+		if sec.owner == ownerBackend {
+			continue
+		}
+		text := repairCommentBoundaries(chunk.text)
+		part := uiStyleSection{uiCSSSection: sec, text: text}
+		if sec.trigger == sectionTriggerClasses {
+			part.classes = sectionClasses(chunk.text)
+		}
+		// 仅在首次发布命中该段时压缩。预览仍能读取完整注释和原始声明。
+		part.compact = sync.OnceValues(func() (string, error) {
+			var out strings.Builder
+			if err := cssmin.Minify(minify.New(), &out, strings.NewReader(text), nil); err != nil {
+				return "", fmt.Errorf("压缩 ui.css 段 %s 失败: %w", sec.id, err)
+			}
+			return out.String(), nil
+		})
+		sections = append(sections, part)
+	}
+	uiStyleCache.source, uiStyleCache.sections = source, sections
+	return sections, nil
+}
+
+func selectUIStyles(css string, scan htmlScan, compact bool) (string, error) {
 	if strings.TrimSpace(css) == "" {
 		return "", nil
 	}
-	chunks, ok, err := splitUICSS(css)
+	sections, err := indexedUIStyles(css)
 	if err != nil {
 		return "", err
 	}
-	if !ok {
+	if sections == nil {
 		return css, nil
 	}
 	usedFiles := map[string]bool{}
@@ -199,35 +253,28 @@ func uiCSSFor(css string, scan htmlScan) (string, error) {
 			usedFiles[block.file] = true
 		}
 	}
-	hit := map[string]bool{}
 	matched := false
-	for _, c := range chunks {
-		sec := uiCSSSectionByID(c.id)
-		if sec.owner == ownerBackend {
-			continue
-		}
-		if sec.trigger == sectionTriggerPublic {
-			continue
-		}
-		if secHits(sec, c.text, scan, usedFiles) {
-			hit[c.id] = true
+	selected := make([]string, 0, len(sections))
+	for _, sec := range sections {
+		if sec.trigger != sectionTriggerPublic {
+			if !sec.hits(scan, usedFiles) {
+				continue
+			}
 			matched = true
 		}
+		text := sec.text
+		if compact {
+			text, err = sec.compact()
+			if err != nil {
+				return "", err
+			}
+		}
+		selected = append(selected, text)
 	}
 	if !matched {
 		return "", nil
 	}
-	var sb strings.Builder
-	for _, c := range chunks {
-		sec := uiCSSSectionByID(c.id)
-		if sec.owner == ownerBackend {
-			continue
-		}
-		if sec.trigger == sectionTriggerPublic || hit[c.id] {
-			sb.WriteString(repairCommentBoundaries(c.text))
-		}
-	}
-	return sb.String(), nil
+	return strings.Join(selected, ""), nil
 }
 
 func repairCommentBoundaries(text string) string {
@@ -301,13 +348,13 @@ func BackendExclusiveSectionClasses(css string) ([]string, error) {
 	return out, nil
 }
 
-func secHits(sec uiCSSSection, text string, scan htmlScan, usedFiles map[string]bool) bool {
+func (sec uiStyleSection) hits(scan htmlScan, usedFiles map[string]bool) bool {
 	for _, f := range sec.files {
 		if usedFiles[f] {
 			return true
 		}
 	}
-	for cls := range sectionClasses(text) {
+	for cls := range sec.classes {
 		// 分页、徽章和下拉等控件共用这些状态，单独出现不能证明存在某种控件。
 		if cls == "is-active" || cls == "is-disabled" {
 			continue

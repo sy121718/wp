@@ -874,7 +874,8 @@ func RenderDocumentWithRuntime(c *CompiledPage, publishRuntime func(string) (str
 		return "", fmt.Errorf("编译产物为空")
 	}
 	scan := c.featureScan()
-	uiCSS, uiScript, err := uiAssetsForScan(scan, c.UIStyle, c.UISources, c.PreviewReadOnly)
+	publishing := publishRuntime != nil && !c.PreviewReadOnly
+	uiCSS, uiScript, err := documentUIAssets(scan, c.UIStyle, c.UISources, c.PreviewReadOnly, publishing)
 	if err != nil {
 		return "", fmt.Errorf("组装文档控件资源失败: %w", err)
 	}
@@ -916,13 +917,13 @@ func RenderDocumentWithRuntime(c *CompiledPage, publishRuntime func(string) (str
 		// 仅使用静态兜底，不在 RenderDocument 阶段回查全局词库以保持确定性构建。
 		skipLink = "跳到主要内容"
 	}
-	enhance, err := enhanceScriptFor(scan.attrs, c.EnhanceSource, publishRuntime != nil && !c.PreviewReadOnly)
+	enhance, err := enhanceScriptFor(scan.attrs, c.EnhanceSource, publishing)
 	if err != nil {
 		return "", err
 	}
 	script := tracking + enhance + c.MobileToolbarScript + uiScript
 	runtimeURL := ""
-	if publishRuntime != nil && !c.PreviewReadOnly && script != "" {
+	if publishing && script != "" {
 		runtimeURL, err = publishRuntime(script)
 		if err != nil {
 			return "", err
