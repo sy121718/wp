@@ -2,13 +2,13 @@ package producthttp
 
 import (
 	"context"
+	productservice "go_wp/internal/module/product/service"
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
@@ -28,7 +28,7 @@ func (v productOpenAPIVerifier) RoutePerms(path, method string) []string {
 }
 
 type productOpenAPIStub struct {
-	productcontract.ProductService
+	*productservice.Service
 	applyCalls int
 }
 
@@ -46,7 +46,7 @@ func TestProductOpenAPI_BulkPricingDryRunAndScope(t *testing.T) {
 	pageview.InstallOnRouter(r)
 	setupProductOpenAPI(r.Group("/api/v1", mw.OpenAPIAuthMiddleware(productOpenAPIVerifier{
 		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: "proj-1", Scopes: []string{"*"}},
-	})).JSON(), stub)
+	})).JSON(), &productOpenAPIHandle{pricing: stub, draftCopy: stub.DraftCopy})
 
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/products/variants/bulk-price?dryRun=true",
 		strings.NewReader(`{"projectId":"proj-1","ruleType":"percent"}`))
@@ -98,7 +98,7 @@ func TestProductOpenAPIActingAsSKUPrice(t *testing.T) {
 	auth := mw.OpenAPIAuthMiddleware(productOpenAPIVerifier{id: &mw.OpenAPIIdentity{
 		UserID: 32, Kind: "acting_as", Scopes: []string{"*"}, Delegate: mw.AuthzTarget{Obj: "/api/ai/chat", Act: "POST"},
 	}})
-	setupProductOpenAPI(r.Group("/api/v1", auth, mw.CasbinMiddleware()).JSON(), stub)
+	setupProductOpenAPI(r.Group("/api/v1", auth, mw.CasbinMiddleware()).JSON(), &productOpenAPIHandle{pricing: stub, draftCopy: stub.DraftCopy})
 	check := func(status, calls int) {
 		t.Helper()
 		req := httptest.NewRequest("POST", "/api/v1/products/variants/bulk-price?dryRun=true", strings.NewReader(`{"projectId":"proj-1","prices":[{"sku":"A","expected":"12.00","price":"13.00"}]}`))
@@ -143,7 +143,7 @@ func TestProductOpenAPIDraftCopy(t *testing.T) {
 	pageview.InstallOnRouter(r)
 	identity := &mw.OpenAPIIdentity{UserID: 32, Kind: "acting_as", ProjectID: project, Scopes: []string{"*"}, Delegate: mw.AuthzTarget{Obj: "/api/ai/chat", Act: "POST"}}
 	auth := mw.OpenAPIAuthMiddleware(productOpenAPIVerifier{id: identity})
-	setupProductOpenAPI(r.Group("/api/v1", auth, mw.CasbinMiddleware()).JSON(), stub)
+	setupProductOpenAPI(r.Group("/api/v1", auth, mw.CasbinMiddleware()).JSON(), &productOpenAPIHandle{pricing: stub, draftCopy: stub.DraftCopy})
 	check := func(fields string, want int) {
 		t.Helper()
 		raw := `{"projectId":"` + project + `","productId":"` + id + `","revision":"` + strings.Repeat("a", 64) + `",` + fields + `}`

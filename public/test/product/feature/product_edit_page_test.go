@@ -8,7 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	productcontract "go_wp/internal/module/product/contract"
+	"gorm.io/gorm"
+
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producthttp "go_wp/internal/module/product/http"
@@ -211,31 +212,6 @@ func TestProductEditPageRejectsEmptyName(t *testing.T) {
 	}
 }
 
-type failedAttributeListService struct {
-	productcontract.ProductService
-	calls     int
-	projectID string
-}
-
-func (s *failedAttributeListService) CatalogAttributes(_ context.Context, projectID string) ([]*productdto.AttributeResp, error) {
-	s.calls++
-	s.projectID = projectID
-	return nil, errors.New("injected attribute list failure: internal detail")
-}
-
-// ProductEditPageResp 走真实取数路径，从而真正触发 CatalogAttributes 的故障注入。
-func (s *failedAttributeListService) ProductEditPageResp(ctx context.Context, projectID, productID string, checkStock bool) (*productdto.EditPageResp, error) {
-	product, err := s.Get(ctx, &productdto.GetReq{ProjectID: projectID, ID: productID})
-	if err != nil {
-		return nil, err
-	}
-	attrs, aerr := s.CatalogAttributes(ctx, projectID)
-	if aerr != nil {
-		return nil, aerr
-	}
-	return &productdto.EditPageResp{Product: product, Attributes: attrs}, nil
-}
-
 func TestProductEditPageAttributeListFailure(t *testing.T) {
 	_, f := newVariantPageEngine(t)
 	if f == nil {
@@ -254,8 +230,29 @@ func TestProductEditPageAttributeListFailure(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	pageview.InstallOnRouter(engine)
 	grantProductPerms(engine)
-	failing := &failedAttributeListService{ProductService: f.svc}
-	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: failing, Reader: f.svc})
+	const callback = "test:product-edit-attribute-failure"
+	calls := 0
+	queries := f.db.Callback().Query()
+	if err := queries.After("gorm:query").Register(callback, func(tx *gorm.DB) {
+		if tx.Statement.Table != "product_attributes" || !strings.Contains(tx.Statement.SQL.String(), "ORDER BY sort ASC, create_time ASC, id ASC") {
+			return
+		}
+		for _, v := range tx.Statement.Vars {
+			if v == f.projectID {
+				calls++
+				tx.AddError(errors.New("injected attribute list failure: internal detail"))
+				return
+			}
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := queries.Remove(callback); err != nil {
+			t.Error(err)
+		}
+	})
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc})
 	engine.GET("/admin/products/edit", handle.ProductEditPage)
 	if err := engine.Group("/admin/products/edit").BindViews(); err != nil {
 		t.Fatal(err)
@@ -264,8 +261,8 @@ func TestProductEditPageAttributeListFailure(t *testing.T) {
 	page := httptest.NewRecorder()
 	engine.ServeHTTP(page, httptest.NewRequest(http.MethodGet,
 		"/admin/products/edit?project="+f.projectID+"&product="+created.ID, nil))
-	if failing.calls != 1 || failing.projectID != f.projectID {
-		t.Fatalf("属性查询故障未在当前工程注入：calls=%d project=%q", failing.calls, failing.projectID)
+	if calls != 1 {
+		t.Fatalf("属性查询故障未在当前工程注入：calls=%d project=%q", calls, f.projectID)
 	}
 	if page.Code != http.StatusInternalServerError || !strings.HasPrefix(page.Header().Get("Content-Type"), "text/html") ||
 		!strings.Contains(page.Body.String(), "data-ui-error") ||

@@ -3,6 +3,7 @@ package producthttp
 import (
 	"context"
 	"errors"
+	productservice "go_wp/internal/module/product/service"
 	pageview "go_wp/pkg/view"
 	"go_wp/public/test/support/htmltest"
 	"net/http"
@@ -20,7 +21,7 @@ import (
 )
 
 type pricingCatalogStub struct {
-	productcontract.ProductService
+	*productservice.Service
 	scopeErr         error
 	historyErr       error
 	requestedProject string
@@ -84,7 +85,7 @@ func TestProductPricingPageUsesBusinessObjectsAndHTMLWrites(t *testing.T) {
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	service := &pricingCatalogStub{}
-	rec := pricingPageRequest(t, &ProductHandle{svc: service}, "/admin/product-pricing?project=p1")
+	rec := pricingPageRequest(t, newProductTestHandle(service), "/admin/product-pricing?project=p1")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("页面应成功：%d %s", rec.Code, rec.Body.String())
 	}
@@ -123,7 +124,7 @@ func pricingHistoryRequest(t *testing.T, h *ProductHandle, target string) *httpt
 
 func TestProductPricingHistoryPageReadsScopedAdjustments(t *testing.T) {
 	service := &pricingCatalogStub{}
-	rec := pricingHistoryRequest(t, &ProductHandle{svc: service}, "/admin/product-pricing/history?project=p1")
+	rec := pricingHistoryRequest(t, newProductTestHandle(service), "/admin/product-pricing/history?project=p1")
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "</html>") {
 		t.Fatalf("台账页应完整渲染：%d %s", rec.Code, rec.Body.String())
 	}
@@ -143,7 +144,7 @@ func TestProductPricingPageDoesNotHideReadFailures(t *testing.T) {
 		{"工程失败", &pricingCatalogStub{scopeErr: errors.New("private project db error")}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			rec := pricingPageRequest(t, &ProductHandle{svc: tc.service}, "/admin/product-pricing?project=p1")
+			rec := pricingPageRequest(t, newProductTestHandle(tc.service), "/admin/product-pricing?project=p1")
 			assertProductHTMLFailure(t, "定价页工程失败", rec, http.StatusInternalServerError)
 			if strings.Contains(rec.Body.String(), "private") {
 				t.Fatal("错误泄漏数据库原文")
@@ -152,7 +153,7 @@ func TestProductPricingPageDoesNotHideReadFailures(t *testing.T) {
 	}
 	t.Run("台账读取失败", func(t *testing.T) {
 		service := &pricingCatalogStub{historyErr: errors.New("private history db error")}
-		rec := pricingHistoryRequest(t, &ProductHandle{svc: service}, "/admin/product-pricing/history?project=p1")
+		rec := pricingHistoryRequest(t, newProductTestHandle(service), "/admin/product-pricing/history?project=p1")
 		assertProductHTMLFailure(t, "定价台账失败", rec, http.StatusInternalServerError)
 		if strings.Contains(rec.Body.String(), "private") {
 			t.Fatal("错误泄漏数据库原文")
@@ -162,7 +163,7 @@ func TestProductPricingPageDoesNotHideReadFailures(t *testing.T) {
 
 func TestProductPricingEmptyScopeDoesNotReadOtherProjects(t *testing.T) {
 	service := &pricingCatalogStub{empty: true}
-	rec := pricingPageRequest(t, &ProductHandle{svc: service}, "/admin/product-pricing")
+	rec := pricingPageRequest(t, newProductTestHandle(service), "/admin/product-pricing")
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "</html>") {
 		t.Fatalf("空工程目录应完整渲染：%d %s", rec.Code, rec.Body.String())
 	}

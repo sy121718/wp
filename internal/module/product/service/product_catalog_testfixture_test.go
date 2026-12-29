@@ -14,7 +14,7 @@ import (
 // catalogProjectStub 给公开目录用例提供工程端口：List 交工程行，
 // DefaultLocale 复刻 projectcontract.DefaultLocale 实际调用的那个方法。
 type catalogProjectStub struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	rows        []projectdto.ProjectResp
 	defaultLang string
 }

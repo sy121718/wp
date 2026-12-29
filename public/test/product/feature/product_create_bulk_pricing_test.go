@@ -30,7 +30,7 @@ func newCreateFlowEngine(t *testing.T, middleware ...web.Middleware) (*web.Route
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(middleware...)
 	grantProductPerms(engine)
-	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc})
 	engine.GET("/admin/products", handle.ProductsPage)
 	engine.GET("/admin/products/new", handle.ProductNewPage)
 	engine.GET("/admin/products/detail", handle.ProductDetailPage)

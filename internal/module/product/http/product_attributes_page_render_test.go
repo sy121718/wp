@@ -60,7 +60,7 @@ func attributesPageRequest(t *testing.T, h *ProductHandle, target string) *httpt
 
 func TestProductAttributesPageSuccessRendersRows(t *testing.T) {
 	stub := &productPageReaderStub{attributes: []*productdto.AttributeResp{{ID: "a1", ProjectID: "p1", Key: "color", Name: "颜色", IsVariation: true, Values: []productdto.AttributeValueResp{{ID: "v1", Label: "红色", Sort: 3, Enabled: true}}}}}
-	rec := attributesPageRequest(t, &ProductHandle{svc: stub}, "/admin/product-attributes?project=p1&keyword=col&variation=1&page=2")
+	rec := attributesPageRequest(t, newProductTestHandle(stub), "/admin/product-attributes?project=p1&keyword=col&variation=1&page=2")
 	if rec.Code != 200 {
 		t.Fatalf("渲染失败: %d %s", rec.Code, rec.Body.String())
 	}
@@ -76,7 +76,7 @@ func TestProductAttributesPageSuccessRendersRows(t *testing.T) {
 func TestProductAttributesPageUnknownProjectIsBadRequest(t *testing.T) {
 	productPageErrWords(t)
 	stub := &productPageReaderStub{}
-	rec := attributesPageRequest(t, &ProductHandle{svc: stub}, "/admin/product-attributes?project=missing")
+	rec := attributesPageRequest(t, newProductTestHandle(stub), "/admin/product-attributes?project=missing")
 	assertProductHTMLFailure(t, "工程不存在", rec, http.StatusBadRequest)
 	if len(stub.queryReqs) != 0 {
 		t.Fatal("无效工程之后仍查属性")
@@ -84,7 +84,7 @@ func TestProductAttributesPageUnknownProjectIsBadRequest(t *testing.T) {
 }
 func TestProductAttributeWriteEndpointsLiveOnOwnPages(t *testing.T) {
 	stub := &productPageReaderStub{attributes: []*productdto.AttributeResp{{ID: "a1", Name: "颜色"}}}
-	rec := attributesPageRequest(t, &ProductHandle{svc: stub}, "/admin/product-attributes?project=p1")
+	rec := attributesPageRequest(t, newProductTestHandle(stub), "/admin/product-attributes?project=p1")
 	if rec.Code != 200 {
 		t.Fatal(rec.Body.String())
 	}

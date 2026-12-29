@@ -10,6 +10,28 @@ import (
 	"go_wp/pkg/web"
 )
 
+type pricingActions interface {
+	ApplyPricing(ctx context.Context, req *productdto.PricingApplyReq) (res *productdto.PricingApplyResp, err error)
+	PreviewPricing(ctx context.Context, req *productdto.PricingPreviewReq) (res *productdto.PricingPreviewResp, err error)
+	ApplySelectedPricing(ctx context.Context, selection *productdto.BulkPricingJSONReq, operatorID string) error
+	ListPriceAdjustments(ctx context.Context, req *productdto.ListPriceAdjustmentReq) (list []*productdto.PriceAdjustmentResp, err error)
+	ListPricingRoundingOptions(ctx context.Context) (list []*productdto.PricingRoundingOptionResp)
+	ListPricingRuleTypes(ctx context.Context) (list []*productdto.PricingRuleTypeResp)
+	PriceBySKU(ctx context.Context, req *productdto.PricingApplyReq, preview bool) (*productdto.SKUPriceResp, error)
+}
+
+type taxonomyActions interface {
+	CreateCategory(ctx context.Context, req *productdto.CreateCategoryReq) (res *productdto.CategoryResp, err error)
+	CreateTag(ctx context.Context, req *productdto.CreateTagReq) (res *productdto.TagResp, err error)
+	CreateAttribute(ctx context.Context, req *productdto.CreateAttributeReq) (res *productdto.AttributeResp, err error)
+	SetAttributeValues(ctx context.Context, req *productdto.SetAttributeValuesReq) (res *productdto.AttributeResp, err error)
+	GetAttribute(ctx context.Context, req *productdto.GetAttributeReq) (res *productdto.AttributeResp, err error)
+	GetTag(ctx context.Context, req *productdto.GetTagReq) (res *productdto.TagResp, err error)
+	ListTagProducts(ctx context.Context, req *productdto.ListTagProductsReq) (res *productdto.TagProductsListResp, err error)
+	ListTagRuleTypes(ctx context.Context) (list []*productdto.TagRuleTypeResp)
+	ListTags(ctx context.Context, req *productdto.ListTagReq) (list []*productdto.TagResp, err error)
+}
+
 // ---- 分类 ----
 
 // ProductCategoryParents 读取分类父级候选。
@@ -18,7 +40,7 @@ func (h *ProductHandle) ProductCategoryParents(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.SearchCategoryParents(c.Context(), req)
+	return h.terms.SearchCategoryParents(c.Context(), req)
 }
 
 // CreateCategory 新建商品分类。
@@ -27,7 +49,7 @@ func (h *ProductHandle) CreateCategory(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	_, err = h.svc.CreateCategory(c.Context(), req)
+	_, err = h.taxonomy.CreateCategory(c.Context(), req)
 	return err
 }
 
@@ -47,7 +69,7 @@ func (h *ProductHandle) GetCategory(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.GetCategory(c.Context(), req)
+	return h.read.GetCategory(c.Context(), req)
 }
 
 // DeleteCategory 删除单个分类。
@@ -92,7 +114,7 @@ func (h *ProductHandle) GetBrand(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.GetBrand(c.Context(), req)
+	return h.read.GetBrand(c.Context(), req)
 }
 
 // DeleteBrand 删除单个品牌。
@@ -117,7 +139,7 @@ func (h *ProductHandle) CreateAttribute(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	_, err = h.svc.CreateAttribute(c.Context(), req)
+	_, err = h.taxonomy.CreateAttribute(c.Context(), req)
 	return err
 }
 
@@ -137,7 +159,7 @@ func (h *ProductHandle) SetAttributeValues(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	_, err = h.svc.SetAttributeValues(c.Context(), req)
+	_, err = h.taxonomy.SetAttributeValues(c.Context(), req)
 	return err
 }
 
@@ -147,7 +169,7 @@ func (h *ProductHandle) GetAttribute(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.GetAttribute(c.Context(), req)
+	return h.taxonomy.GetAttribute(c.Context(), req)
 }
 
 // DeleteAttribute 删除单个属性组。
@@ -172,7 +194,7 @@ func (h *ProductHandle) CreateTag(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	_, err = h.svc.CreateTag(c.Context(), req)
+	_, err = h.taxonomy.CreateTag(c.Context(), req)
 	return err
 }
 
@@ -192,7 +214,7 @@ func (h *ProductHandle) GetTag(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.GetTag(c.Context(), req)
+	return h.taxonomy.GetTag(c.Context(), req)
 }
 
 // ListTags 读取标签列表事实。
@@ -201,7 +223,7 @@ func (h *ProductHandle) ListTags(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListTags(c.Context(), req)
+	return h.taxonomy.ListTags(c.Context(), req)
 }
 
 // ListTagProducts 读取标签命中的商品。
@@ -210,12 +232,12 @@ func (h *ProductHandle) ListTagProducts(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListTagProducts(c.Context(), req)
+	return h.taxonomy.ListTagProducts(c.Context(), req)
 }
 
 // ListTagRuleTypes 读取标签规则类型。
 func (h *ProductHandle) ListTagRuleTypes(c *web.Ctx) (any, error) {
-	return h.svc.ListTagRuleTypes(c.Context()), nil
+	return h.taxonomy.ListTagRuleTypes(c.Context()), nil
 }
 
 // DeleteTag 删除单个标签。
@@ -246,12 +268,12 @@ func (h *ProductHandle) BulkDeleteTags(c *web.Ctx) error {
 
 // ListPricingRuleTypes 读取定价规则类型。
 func (h *ProductHandle) ListPricingRuleTypes(c *web.Ctx) (any, error) {
-	return h.svc.ListPricingRuleTypes(c.Context()), nil
+	return h.pricing.ListPricingRuleTypes(c.Context()), nil
 }
 
 // ListPricingRoundingOptions 读取定价取整选项。
 func (h *ProductHandle) ListPricingRoundingOptions(c *web.Ctx) (any, error) {
-	return h.svc.ListPricingRoundingOptions(c.Context()), nil
+	return h.pricing.ListPricingRoundingOptions(c.Context()), nil
 }
 
 // PreviewPricing 预览定价结果并交 Jet 片段。
@@ -260,7 +282,7 @@ func (h *ProductHandle) PreviewPricing(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.PreviewPricing(c.Context(), req)
+	res, err := h.pricing.PreviewPricing(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -275,7 +297,7 @@ func (h *ProductHandle) ApplyPricing(c *web.Ctx) error {
 		return err
 	}
 	req.OperatorID = builtin.OperatorName(c)
-	_, err = h.svc.ApplyPricing(c.Context(), req)
+	_, err = h.pricing.ApplyPricing(c.Context(), req)
 	return err
 }
 
@@ -285,7 +307,7 @@ func (h *ProductHandle) BulkPricing(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return nil, h.svc.ApplySelectedPricing(c.Context(), req, builtin.OperatorName(c))
+	return nil, h.pricing.ApplySelectedPricing(c.Context(), req, builtin.OperatorName(c))
 }
 
 // ListPriceAdjustments 读取价格调整记录。
@@ -294,7 +316,7 @@ func (h *ProductHandle) ListPriceAdjustments(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListPriceAdjustments(c.Context(), req)
+	return h.pricing.ListPriceAdjustments(c.Context(), req)
 }
 
 // GetPriceAdjustment 读取单条价格调整记录。
@@ -347,12 +369,12 @@ func (h *ProductHandle) ProductCategoriesPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	*req = productservice.NormalizeTaxonomyQuery(req)
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
 	req.ProjectID = scope.ProjectID
-	result, err := h.svc.QueryCategories(ctx, req)
+	result, err := h.terms.QueryCategories(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -368,11 +390,11 @@ func (h *ProductHandle) ProductCategoryNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	categories, err := h.svc.CategoryNodes(ctx, scope.ProjectID)
+	categories, err := h.terms.CategoryNodes(ctx, scope.ProjectID)
 	if err != nil {
 		return nil, err
 	}
@@ -390,15 +412,15 @@ func (h *ProductHandle) ProductCategoryEditPage(c *web.Ctx) (web.Result, error) 
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	category, err := h.svc.GetCategory(ctx, &productdto.GetCategoryReq{ID: req.ID, ProjectID: scope.ProjectID})
+	category, err := h.read.GetCategory(ctx, &productdto.GetCategoryReq{ID: req.ID, ProjectID: scope.ProjectID})
 	if err != nil {
 		return nil, err
 	}
-	categories, err := h.svc.CategoryNodes(ctx, scope.ProjectID)
+	categories, err := h.terms.CategoryNodes(ctx, scope.ProjectID)
 	if err != nil {
 		return nil, err
 	}
@@ -425,12 +447,12 @@ func (h *ProductHandle) ProductBrandsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	*req = productservice.NormalizeTaxonomyQuery(req)
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
 	req.ProjectID = scope.ProjectID
-	result, err := h.svc.QueryBrands(ctx, req)
+	result, err := h.terms.QueryBrands(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -448,7 +470,7 @@ func (h *ProductHandle) ProductBrandNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(c.Context(), req.ProjectID)
+	scope, err := h.resolveScope(c.Context(), req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
@@ -465,11 +487,11 @@ func (h *ProductHandle) ProductBrandEditPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	brand, err := h.svc.GetBrand(ctx, &productdto.GetBrandReq{ID: req.ID, ProjectID: scope.ProjectID})
+	brand, err := h.read.GetBrand(ctx, &productdto.GetBrandReq{ID: req.ID, ProjectID: scope.ProjectID})
 	if err != nil {
 		return nil, err
 	}
@@ -497,12 +519,12 @@ func (h *ProductHandle) ProductAttributesPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	*req = productservice.NormalizeTaxonomyQuery(req)
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
 	req.ProjectID = scope.ProjectID
-	result, err := h.svc.QueryAttributes(ctx, req)
+	result, err := h.terms.QueryAttributes(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -516,7 +538,7 @@ func (h *ProductHandle) ProductAttributeNewPage(c *web.Ctx) (web.Result, error) 
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(c.Context(), req.ProjectID)
+	scope, err := h.resolveScope(c.Context(), req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
@@ -534,11 +556,11 @@ func (h *ProductHandle) ProductAttributeEditPage(c *web.Ctx) (web.Result, error)
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	attr, err := h.svc.GetAttribute(ctx, &productdto.GetAttributeReq{ID: req.ID, ProjectID: scope.ProjectID})
+	attr, err := h.taxonomy.GetAttribute(ctx, &productdto.GetAttributeReq{ID: req.ID, ProjectID: scope.ProjectID})
 	if err != nil {
 		return nil, err
 	}
@@ -559,18 +581,18 @@ func (h *ProductHandle) ProductTagsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	*req = productservice.NormalizeTaxonomyQuery(req)
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
 	req.ProjectID = scope.ProjectID
-	result, err := h.svc.QueryTags(ctx, req)
+	result, err := h.terms.QueryTags(ctx, req)
 	if err != nil {
 		return nil, err
 	}
 	return web.Data{
 		"Scope": scope, "Query": req,
-		"Result": result, "RuleTypes": h.svc.ListTagRuleTypes(ctx)}, nil
+		"Result": result, "RuleTypes": h.taxonomy.ListTagRuleTypes(ctx)}, nil
 }
 
 // ProductTagNewPage 渲染独立的标签新建页。
@@ -580,11 +602,11 @@ func (h *ProductHandle) ProductTagNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	data := web.Data{"Scope": scope, "Tag": (*productdto.TagResp)(nil), "RuleTypes": h.svc.ListTagRuleTypes(ctx)}
+	data := web.Data{"Scope": scope, "Tag": (*productdto.TagResp)(nil), "RuleTypes": h.taxonomy.ListTagRuleTypes(ctx)}
 	if req.Drawer {
 		return c.Fragment(ProductTagFormDrawer, data), nil
 	}
@@ -598,15 +620,15 @@ func (h *ProductHandle) ProductTagEditPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	tag, err := h.svc.GetTag(ctx, &productdto.GetTagReq{ID: req.ID, ProjectID: scope.ProjectID})
+	tag, err := h.taxonomy.GetTag(ctx, &productdto.GetTagReq{ID: req.ID, ProjectID: scope.ProjectID})
 	if err != nil {
 		return nil, err
 	}
-	rules := h.svc.ListTagRuleTypes(ctx)
+	rules := h.taxonomy.ListTagRuleTypes(ctx)
 	if req.Drawer {
 		return c.Fragment(ProductTagFormDrawer, web.Data{
 			"Scope": scope, "Tag": tag, "RuleTypes": rules}), nil
@@ -629,7 +651,7 @@ func (h *ProductHandle) ProductPricingPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
@@ -637,8 +659,8 @@ func (h *ProductHandle) ProductPricingPage(c *web.Ctx) (any, error) {
 	filterQuery := &productdto.CatalogTaxonomyReq{ProjectID: scope.ProjectID, Page: 1, Size: pricingFilterOptionLimit}
 	return web.Data{
 		"Scope":      scope,
-		"Rules":      h.svc.ListPricingRuleTypes(ctx),
-		"Roundings":  h.svc.ListPricingRoundingOptions(ctx),
+		"Rules":      h.pricing.ListPricingRuleTypes(ctx),
+		"Roundings":  h.pricing.ListPricingRoundingOptions(ctx),
 		"Categories": pricingCategoryItems(ctx, h, filterQuery),
 		"Brands":     pricingBrandItems(ctx, h, filterQuery),
 		"Tags":       pricingTagItems(ctx, h, filterQuery)}, nil
@@ -648,7 +670,7 @@ func (h *ProductHandle) ProductPricingPage(c *web.Ctx) (any, error) {
 const pricingFilterOptionLimit = 500
 
 func pricingCategoryItems(ctx context.Context, h *ProductHandle, q *productdto.CatalogTaxonomyReq) []*productdto.CategoryResp {
-	res, err := h.svc.QueryCategories(ctx, q)
+	res, err := h.terms.QueryCategories(ctx, q)
 	if err != nil || res == nil {
 		return nil
 	}
@@ -656,7 +678,7 @@ func pricingCategoryItems(ctx context.Context, h *ProductHandle, q *productdto.C
 }
 
 func pricingBrandItems(ctx context.Context, h *ProductHandle, q *productdto.CatalogTaxonomyReq) []*productdto.BrandResp {
-	res, err := h.svc.QueryBrands(ctx, q)
+	res, err := h.terms.QueryBrands(ctx, q)
 	if err != nil || res == nil {
 		return nil
 	}
@@ -664,7 +686,7 @@ func pricingBrandItems(ctx context.Context, h *ProductHandle, q *productdto.Cata
 }
 
 func pricingTagItems(ctx context.Context, h *ProductHandle, q *productdto.CatalogTaxonomyReq) []*productdto.TagResp {
-	res, err := h.svc.QueryTags(ctx, q)
+	res, err := h.terms.QueryTags(ctx, q)
 	if err != nil || res == nil {
 		return nil
 	}
@@ -678,13 +700,13 @@ func (h *ProductHandle) ProductPricingHistoryPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
 	var history []*productdto.PriceAdjustmentResp
 	if scope.ProjectID != "" {
-		history, err = h.svc.ListPriceAdjustments(ctx, &productdto.ListPriceAdjustmentReq{ProjectID: scope.ProjectID, Limit: 10, IncludeItems: true})
+		history, err = h.pricing.ListPriceAdjustments(ctx, &productdto.ListPriceAdjustmentReq{ProjectID: scope.ProjectID, Limit: 10, IncludeItems: true})
 		if err != nil {
 			return nil, err
 		}
@@ -692,4 +714,22 @@ func (h *ProductHandle) ProductPricingHistoryPage(c *web.Ctx) (any, error) {
 	return web.Data{
 		"Scope":   scope,
 		"History": history}, nil
+}
+
+type catalogProductQueries interface {
+	QueryProducts(context.Context, *productdto.ListReq) (*productdto.ProductListResp, error)
+	CatalogBrands(context.Context, string) ([]*productdto.BrandResp, error)
+	CatalogTags(context.Context, string) ([]*productdto.TagResp, error)
+	CatalogAttributes(context.Context, string) ([]*productdto.AttributeResp, error)
+	CatalogWarehouses(context.Context, string) ([]productdto.WarehouseOptionResp, error)
+	CatalogWarehouseSKUs(context.Context, string, []productdto.WarehouseOptionResp) ([]productdto.WarehouseSKUGroupResp, error)
+	CatalogEntityTemplates(context.Context, string) (*productdto.EntityTemplateCatalogResp, error)
+}
+type catalogTaxonomyQueries interface {
+	QueryAttributes(context.Context, *productdto.CatalogTaxonomyReq) (*productdto.TaxonomyListResp[*productdto.AttributeResp], error)
+	QueryBrands(context.Context, *productdto.CatalogTaxonomyReq) (*productdto.TaxonomyListResp[*productdto.BrandResp], error)
+	QueryTags(context.Context, *productdto.CatalogTaxonomyReq) (*productdto.TaxonomyListResp[*productdto.TagResp], error)
+	QueryCategories(context.Context, *productdto.CatalogTaxonomyReq) (*productdto.CategorySearchResp, error)
+	CategoryNodes(context.Context, string) ([]*productdto.CategoryResp, error)
+	SearchCategoryParents(context.Context, *productdto.CatalogTaxonomyReq) ([]*productdto.CategoryResp, error)
 }

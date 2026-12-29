@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"go_wp/internal/middleware/builtin"
-	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/internal/templates"
@@ -23,7 +22,7 @@ import (
 
 // productHTMLWriteStub 只核对传输与出口，事务和归属由真实 PG feature 验证。
 type productHTMLWriteStub struct {
-	productcontract.ProductService
+	*productservice.Service
 	created *productdto.CreateReq
 	updated *productdto.UpdateReq
 	deleted *productdto.DeleteReq
@@ -62,7 +61,7 @@ func productHTMLWriteEngine(svc *productHTMLWriteStub, middleware ...web.Middlew
 		c.Next()
 	})
 	engine.Use(middleware...)
-	registerProductCoreAPI(engine.Group("/api/product"), NewProductHandle(ProductHandleDeps{Service: svc, DetailDeps: productservice.DetailTemplateDeps{}}))
+	registerProductCoreAPI(engine.Group("/api/product"), newProductTestHandle(svc))
 	if err := engine.Group("/api/product").BindViews(); err != nil {
 		panic(err)
 	}

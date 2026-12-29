@@ -66,7 +66,7 @@ func TestPublicCatalogFactsAndPaging(t *testing.T) {
 	engine := web.New(nil)
 	hosts := productHosts{"example.com": {ProjectID: f.projectID, SiteID: f.siteID}}
 	engine.Use(routers.HostScopeMiddleware(hosts))
-	engine.Group("").Scene("product").JSON().GET("/api/site/product/catalog", producthttp.NewProductPublicHandle(f.products, f.products, f.products).List)
+	engine.Group("").Scene("product").JSON().GET("/api/site/product/catalog", producthttp.NewProductPublicHandle(f.products).List)
 	read := func(q url.Values, status int) productdto.PublicCatalogResp {
 		t.Helper()
 		rec := httptest.NewRecorder()

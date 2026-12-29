@@ -15,6 +15,5 @@ type (
 type BasicProductReader interface {
 	GetBasic(ctx context.Context, projectID, id string) (*ProductBasic, error)
 	ByIDs(ctx context.Context, projectID string, ids []string) (map[string]*ProductBasic, error)
-	BySKUs(ctx context.Context, projectID string, skus []string) (map[string]*ProductBasic, error)
 	ListAllBasic(ctx context.Context, projectID string) ([]*ProductBasic, error)
 }

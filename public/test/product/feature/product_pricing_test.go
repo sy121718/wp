@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"go_wp/pkg/web"
+
 	"gorm.io/gorm"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -821,7 +822,7 @@ func newPricingPageEngine(t *testing.T) (*web.Router, *pricingFixture) {
 	// 应用调价成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { pageview.FailScene(c, "template", err) }))
-	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc})
 	engine.GET("/admin/product-pricing", handle.ProductPricingPage)
 	engine.GET("/admin/product-pricing/history", handle.ProductPricingHistoryPage)
 	engine.Group("").Scene("product").POST("/api/product/pricing/preview", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, DetailDeps: productservice.DetailTemplateDeps{}}).PreviewPricing).Fragment("admin/product/components/pricing_preview_result.html")

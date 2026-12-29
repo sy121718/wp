@@ -49,7 +49,7 @@ func newScopeTransmitEngine(t *testing.T) (*web.Router, *scopeTransmitFixture) {
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	grantProductPerms(engine)
-	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, Reader: base.products})
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products})
 	engine.GET("/admin/products/detail", handle.ProductDetailPage)
 	engine.JSON().POST("/api/product/variant/preview", handle.PreviewVariant)
 	if err := engine.Group("/admin/products").BindViews(); err != nil {

@@ -12,7 +12,6 @@ import (
 
 	blockdto "go_wp/internal/module/block/dto"
 	blockservice "go_wp/internal/module/block/service"
-	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
@@ -40,7 +39,7 @@ import (
 type detailFixture struct {
 	db        *gorm.DB
 	products  *productservice.Service
-	templates contenttemplatecontract.ContentTemplateService
+	templates *contenttemplateservice.Service
 	blocks    *blockservice.Service
 	pres      *presentationservice.Service
 	projects  *projectservice.Service

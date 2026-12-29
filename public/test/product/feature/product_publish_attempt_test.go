@@ -181,7 +181,7 @@ func TestPublishAttemptsPagingIsCumulativeAndStable(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	pageview.InstallOnRouter(engine)
-	h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, Reader: f.products})
+	h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products})
 	engine.Group("").Scene("product").Fragment().GET("/api/product/publish-attempts", h.ProductPublishAttempts)
 
 	rec1 := httptest.NewRecorder()

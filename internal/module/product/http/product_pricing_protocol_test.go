@@ -11,7 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productservice "go_wp/internal/module/product/service"
@@ -23,7 +22,7 @@ import (
 )
 
 type pricingProtocolStub struct {
-	productcontract.ProductService
+	*productservice.Service
 	preview *productdto.PricingPreviewReq
 	apply   *productdto.PricingApplyReq
 	fail    bool
@@ -47,7 +46,7 @@ func TestPricingPreviewAndApplyShareFormDataContract(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(9)); c.Next() })
-	handle := NewProductHandle(ProductHandleDeps{Service: service, DetailDeps: productservice.DetailTemplateDeps{}})
+	handle := newProductTestHandle(service)
 	engine.Group("").Scene("product").POST("/api/product/pricing/preview", handle.PreviewPricing).Fragment()
 	engine.Group("").Scene("product").POST("/api/product/pricing/apply", handle.ApplyPricing)
 	if err := engine.Group("/api/product/pricing").BindViews(); err != nil {
@@ -99,7 +98,7 @@ func TestPricingFormParamsAndFailure(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	handle := NewProductHandle(ProductHandleDeps{Service: service, DetailDeps: productservice.DetailTemplateDeps{}})
+	handle := newProductTestHandle(service)
 	engine.Group("").Scene("product").POST("/preview", handle.PreviewPricing).Fragment("admin/product/components/pricing_preview_result.html")
 	if err := engine.Group("/preview").BindViews(); err != nil {
 		t.Fatal(err)

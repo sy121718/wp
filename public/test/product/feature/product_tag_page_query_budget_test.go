@@ -12,9 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/web"
+
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
 
@@ -92,7 +93,7 @@ func newTagQueryFixture(t *testing.T) *tagPageFixture {
 	pageview.InstallOnRouter(engine)
 
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: svc, Reader: svc})
+	h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: svc})
 	engine.Group("").Scene("product").GET("/admin/product-tags", h.ProductTagsPage)
 	if err := engine.Group("/admin/product-tags").BindViews(); err != nil {
 		t.Fatal(err)

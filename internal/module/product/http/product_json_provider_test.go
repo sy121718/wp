@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	"go_wp/internal/templates"
@@ -18,7 +17,7 @@ import (
 
 // jsonProviderStub 记录 JSON 对象是否真的按字段到达 service。
 type jsonProviderStub struct {
-	productcontract.ProductService
+	*productservice.Service
 	tag     *productdto.CreateTagReq
 	cat     *productdto.CreateCategoryReq
 	attr    *productdto.CreateAttributeReq
@@ -51,12 +50,12 @@ func (s *jsonProviderStub) ApplySelectedPricing(_ context.Context, r *productdto
 	return nil
 }
 
-func jsonProviderEngine(svc productcontract.ProductService) *web.Router {
+func jsonProviderEngine(svc testProductService) *web.Router {
 	e := web.New(nil)
 	e.SetRenderer(templates.NewJetHTMLRender("../../../templates", true))
 	pageview.InstallOnRouter(e)
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set("user_id", int64(9)); c.Next() })
-	h := NewProductHandle(ProductHandleDeps{Service: svc, DetailDeps: productservice.DetailTemplateDeps{}})
+	h := newProductTestHandle(svc)
 	e.Group("").Scene("product").POST("/api/product/tag/create", h.CreateTag)
 	e.Group("").Scene("product").POST("/api/product/category/create", h.CreateCategory)
 	e.Group("").Scene("product").POST("/api/product/attribute/create", h.CreateAttribute)

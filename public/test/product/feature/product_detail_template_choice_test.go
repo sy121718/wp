@@ -17,6 +17,7 @@ import (
 
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
+
 	"gorm.io/gorm"
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -495,7 +496,7 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 	engine.Use(func(c *web.Ctx) {
 
 	})
-	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, Reader: f.products, Templates: f.templates, Instances: f.pres, Sites: projectservice.NewSiteService(f.db, nil)})
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, Templates: f.templates, Instances: f.pres, Sites: projectservice.NewSiteService(f.db, nil)})
 
 	api := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, DetailDeps: productservice.DetailTemplateDeps{
 		Templates: f.templates, Instances: f.pres, Products: f.products, Projects: f.projects,

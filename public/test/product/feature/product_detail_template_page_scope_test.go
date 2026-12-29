@@ -46,7 +46,7 @@ func newTemplateScopePageEngine(t *testing.T) (*web.Router, *projectScopeFixture
 	engine.Use(func(c *web.Ctx) {
 
 	})
-	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, Reader: base.products, Templates: base.templates, Instances: base.pres, Sites: projectservice.NewSiteService(base.db, nil)})
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, Templates: base.templates, Instances: base.pres, Sites: projectservice.NewSiteService(base.db, nil)})
 
 	port := &detailTemplateRecordingPort{
 		templates: base.templates,

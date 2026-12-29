@@ -40,7 +40,7 @@ func newProductsPageEngine(t *testing.T) (*web.Router, *detailFixture) {
 		},
 	})
 	t.Cleanup(restoreDefaultProductAdminPort)
-	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, Reader: f.products})
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products})
 	api := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, DetailDeps: productservice.DetailTemplateDeps{}})
 
 	engine.GET("/admin/products/detail", handle.ProductDetailPage)

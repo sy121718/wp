@@ -3,10 +3,11 @@ package producthttp
 import (
 	"context"
 	"fmt"
+	productservice "go_wp/internal/module/product/service"
+	"go_wp/pkg/openapi"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
-	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
@@ -16,7 +17,9 @@ import (
 )
 
 type productOpenAPIHandle struct {
-	svc         productcontract.ProductService
+	svc         *productservice.Service
+	pricing     pricingActions
+	draftCopy   func(ctx context.Context, req *productdto.DraftCopyReq, operator string, dryRun bool) (*openapi.Mutation, error)
 	updateRoute web.APIRoute
 }
 
@@ -140,7 +143,7 @@ func (h *productOpenAPIHandle) DeleteProduct(c *web.Ctx) (any, error) {
 func (h *productOpenAPIHandle) execBulkPricing(ctx context.Context, req *productdto.PricingApplyReq, operator string, dryRun bool) (any, error) {
 	req.OperatorID = operator
 	if req.Prices != nil {
-		result, err := h.svc.PriceBySKU(ctx, req, dryRun)
+		result, err := h.pricing.PriceBySKU(ctx, req, dryRun)
 		if err != nil {
 			return nil, err
 		}
@@ -150,7 +153,7 @@ func (h *productOpenAPIHandle) execBulkPricing(ctx context.Context, req *product
 		return result, nil
 	}
 	if dryRun {
-		preview, err := h.svc.PreviewPricing(ctx, &productdto.PricingPreviewReq{PricingRuleReq: req.PricingRuleReq, Note: req.Note})
+		preview, err := h.pricing.PreviewPricing(ctx, &productdto.PricingPreviewReq{PricingRuleReq: req.PricingRuleReq, Note: req.Note})
 		if err != nil {
 			return nil, err
 		}
@@ -161,7 +164,7 @@ func (h *productOpenAPIHandle) execBulkPricing(ctx context.Context, req *product
 			DiffPreview:      preview,
 		}, nil
 	}
-	return h.svc.ApplyPricing(ctx, req)
+	return h.pricing.ApplyPricing(ctx, req)
 }
 
 func (h *productOpenAPIHandle) BulkPricing(c *web.Ctx) (any, error) {
@@ -239,5 +242,5 @@ func (h *productOpenAPIHandle) DraftCopy(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, req.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.DraftCopy(c.Context(), req, builtin.OperatorName(c), mw.IsDryRun(c))
+	return h.draftCopy(c.Context(), req, builtin.OperatorName(c), mw.IsDryRun(c))
 }

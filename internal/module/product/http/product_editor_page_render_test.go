@@ -41,7 +41,7 @@ func TestProductEditConsumesOriginalEntities(t *testing.T) {
 	p.BrandID = "b1"
 	p.TagIDs = []string{"t1"}
 	s := &productPageReaderStub{product: p, attributes: p.Attributes, categories: []*productdto.CategoryResp{{ID: "c1", Name: "服装"}}, brands: []*productdto.BrandResp{{ID: "b1", Name: "品牌甲"}}, tags: []*productdto.TagResp{{ID: "t1", Name: "精选", Kind: "manual"}}}
-	rec := editorRequest(t, &ProductHandle{svc: s}, "/admin/products/edit?project=p1&product=prod-1")
+	rec := editorRequest(t, newProductTestHandle(s), "/admin/products/edit?project=p1&product=prod-1")
 	if rec.Code != 200 {
 		t.Fatalf("编辑页状态 %d: %s", rec.Code, headOf(rec.Body.String()))
 	}
@@ -54,6 +54,6 @@ func TestProductEditConsumesOriginalEntities(t *testing.T) {
 }
 func TestProductEditRejectsIncompleteChoices(t *testing.T) {
 	s := &productPageReaderStub{product: productRowForRender(), attributesErr: errors.New("pq: attributes unavailable")}
-	rec := editorRequest(t, &ProductHandle{svc: s}, "/admin/products/edit?project=p1&product=prod-1")
+	rec := editorRequest(t, newProductTestHandle(s), "/admin/products/edit?project=p1&product=prod-1")
 	assertProductHTMLFailure(t, "属性候选失败不能当成解绑", rec, 500)
 }

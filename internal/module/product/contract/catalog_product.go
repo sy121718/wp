@@ -6,13 +6,8 @@ import (
 )
 
 type CatalogProductQueries interface {
-	QueryProducts(context.Context, *productdto.ListReq) (*productdto.ProductListResp, error)
 	CatalogBrands(context.Context, string) ([]*productdto.BrandResp, error)
-	CatalogTags(context.Context, string) ([]*productdto.TagResp, error)
 	CatalogAttributes(context.Context, string) ([]*productdto.AttributeResp, error)
-	CatalogWarehouses(context.Context, string) ([]productdto.WarehouseOptionResp, error)
-	CatalogWarehouseSKUs(context.Context, string, []productdto.WarehouseOptionResp) ([]productdto.WarehouseSKUGroupResp, error)
-	CatalogEntityTemplates(context.Context, string) (*productdto.EntityTemplateCatalogResp, error)
 }
 
 // ProductInventoryTotals 是「商品与库存」KPI 的实时事实。

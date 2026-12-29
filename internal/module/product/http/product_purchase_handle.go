@@ -36,7 +36,7 @@ func (h *ProductPublicHandle) PurchaseOptions(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.options.PurchaseOptions(c.Context(), req)
+	return h.svc.PurchaseOptions(c.Context(), req)
 }
 
 func (h *ProductHandle) PurchaseOptions(c *web.Ctx) (any, error) {

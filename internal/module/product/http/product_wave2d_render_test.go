@@ -143,7 +143,7 @@ func TestWave2DTaxonomyEditPagesIncludeSiteID(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			h := &ProductHandle{svc: stub, sites: single, templateDeps: deps}
+			h := newProductTestHandle(stub, ProductHandleDeps{Sites: single, DetailDeps: deps})
 			engine := newProductPageEngine(t)
 			pageview.SetAdminPort(pageview.AdminPort{
 				CanAccess: func(*web.Ctx, string, string) bool { return true },
@@ -166,7 +166,7 @@ func TestWave2DTaxonomyEditPagesIncludeSiteID(t *testing.T) {
 	}
 
 	t.Run("category-multi-site-selector", func(t *testing.T) {
-		h := &ProductHandle{svc: stub, sites: multi, templateDeps: deps}
+		h := newProductTestHandle(stub, ProductHandleDeps{Sites: multi, DetailDeps: deps})
 		engine := newProductPageEngine(t)
 		pageview.SetAdminPort(pageview.AdminPort{
 			CanAccess: func(*web.Ctx, string, string) bool { return true },
@@ -224,7 +224,7 @@ func TestWave2DProductEditUsesSelectablePrimaryCategory(t *testing.T) {
 		product:    p,
 		categories: []*productdto.CategoryResp{{ID: "c1", Name: "服装"}, {ID: "c2", Name: "鞋靴"}},
 	}
-	rec := editorRequest(t, &ProductHandle{svc: s}, "/admin/products/edit?project=p1&product=prod-1")
+	rec := editorRequest(t, newProductTestHandle(s), "/admin/products/edit?project=p1&product=prod-1")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("编辑页应 200，实际 %d", rec.Code)
 	}
@@ -244,7 +244,7 @@ func TestWave2DAttributeDeleteFormIncludesProjectID(t *testing.T) {
 		scope:      &productcontract.CatalogScope{ProjectID: "proj-custom"},
 		attributes: []*productdto.AttributeResp{{ID: "attr-1", Name: "颜色", Key: "color"}},
 	}
-	h := &ProductHandle{svc: stub}
+	h := newProductTestHandle(stub)
 	engine := newProductPageEngine(t)
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(*web.Ctx, string, string) bool { return true },
@@ -276,7 +276,7 @@ func TestWave2DAttributeDeleteFormIncludesProjectID(t *testing.T) {
 
 func TestWave2DPublishAttemptsNextPageUsesNormalizedPage(t *testing.T) {
 	reader := &wave2dAttemptReaderStub{publicationReaderStub: &publicationReaderStub{}}
-	h := &ProductHandle{svc: reader, reader: reader}
+	h := newProductTestHandle(reader)
 	engine := newProductPageEngine(t)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Group("").Scene("product").Fragment().GET("/api/product/publish-attempts", h.ProductPublishAttempts)

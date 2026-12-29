@@ -7,6 +7,7 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
+	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
@@ -54,7 +55,7 @@ func renderAdminTemplate(t *testing.T, name string, data any) string {
 }
 
 type productPageProjectsStub struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	rows []projectdto.ProjectResp
 	err  error
 }
@@ -64,8 +65,7 @@ func (s productPageProjectsStub) List(context.Context) ([]projectdto.ProjectResp
 }
 
 type productPageReaderStub struct {
-	productcontract.ProductService
-	productcontract.ProductPageReader
+	*productservice.Service
 	checkedStock    bool
 	scope           *productcontract.CatalogScope
 	scopeErr        error
@@ -442,7 +442,7 @@ func TestProductPageQueriesRenderHTMLErrorOnFailure(t *testing.T) {
 	productPageErrWords(t)
 	for _, target := range []string{"/admin/products", "/admin/products/new", "/admin/products/detail?product=prod-1"} {
 		t.Run(target, func(t *testing.T) {
-			h := &ProductHandle{svc: &productPageReaderStub{scopeErr: errors.New("pq: scope unavailable")}}
+			h := newProductTestHandle(&productPageReaderStub{scopeErr: errors.New("pq: scope unavailable")})
 			rec := productPageRequest(t, h, target)
 			assertProductHTMLFailure(t, "工程读取失败", rec, http.StatusInternalServerError)
 		})
@@ -455,7 +455,7 @@ func TestProductPageQueriesRenderHTMLErrorOnFailure(t *testing.T) {
 		{productenums.Err(productenums.ErrInvalidParam), 400},
 		{errors.New("pq: product query failed"), 500},
 	} {
-		h := &ProductHandle{svc: &productPageReaderStub{detailErr: tc.err}}
+		h := newProductTestHandle(&productPageReaderStub{detailErr: tc.err})
 		assertProductHTMLFailure(t, "商品读取失败", productPageRequest(t, h, "/admin/products/detail?product=prod-1"), tc.status)
 	}
 }
@@ -463,7 +463,7 @@ func TestProductPageQueriesRenderHTMLErrorOnFailure(t *testing.T) {
 func TestProductPagesRenderOriginalObjects(t *testing.T) {
 	p := productRowForRender()
 	s := &productPageReaderStub{product: p, result: &productdto.ProductListResp{Items: []*productdto.ProductResp{p}, Total: 1, Page: 1, Size: 20}, attributes: p.Attributes}
-	h := &ProductHandle{svc: s, reader: s}
+	h := newProductTestHandle(s)
 	for _, target := range []string{"/admin/products?project=p1", "/admin/products/new?project=p1", "/admin/products/detail?project=p1&product=prod-1"} {
 		rec := productPageRequest(t, h, target)
 		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "</html>") {
@@ -514,7 +514,7 @@ func TestProductEditCannotFallBackToDefaultLanguageOnFailure(t *testing.T) {
 	productPageErrWords(t)
 	for _, reader := range []l10ncontract.EditReader{nil, failedProductEditReader{}} {
 		s := &productPageReaderStub{product: productRowForRender()}
-		rec := productPageRequest(t, &ProductHandle{svc: s, reader: s, l10n: reader}, "/admin/products/edit?project=p1&product=prod-1&lang=en")
+		rec := productPageRequest(t, newProductTestHandle(s, ProductHandleDeps{L10n: reader}), "/admin/products/edit?project=p1&product=prod-1&lang=en")
 		assertProductHTMLFailure(t, "语种读取失败", rec, http.StatusInternalServerError)
 		if strings.Contains(rec.Body.String(), "product-edit-main") {
 			t.Fatal("读取语种失败不能返回可编辑的主表单")
@@ -542,4 +542,35 @@ func TestProductEditDrawerRouteGuards(t *testing.T) {
 			t.Errorf("%s 授权目标 %+v，应是 %+v", path, target, want)
 		}
 	}
+}
+
+type testProductService interface {
+	productservice.ProductReadPort
+	catalogProductQueries
+	catalogTaxonomyQueries
+	ResolveCatalogScope(ctx context.Context, projectID string) (*productcontract.CatalogScope, error)
+	productWrites
+	taxonomyActions
+	pricingActions
+	editorActions
+	publicationActions
+}
+
+func newProductTestHandle(svc testProductService, deps ...ProductHandleDeps) *ProductHandle {
+	var d ProductHandleDeps
+	if len(deps) > 0 {
+		d = deps[0]
+	}
+	d.Service = &productservice.Service{}
+	h := NewProductHandle(d)
+	h.writes = svc
+	h.taxonomy = svc
+	h.pricing = svc
+	h.editor = svc
+	h.publication = svc
+	h.read = svc
+	h.catalog = svc
+	h.terms = svc
+	h.resolveScope = svc.ResolveCatalogScope
+	return h
 }

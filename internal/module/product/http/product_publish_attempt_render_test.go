@@ -24,7 +24,7 @@ func publishRecordBodyWithButtons(t *testing.T, buttons map[string]bool) string 
 		}}
 	})
 	reader := &publicationReaderStub{publishView: view}
-	handle := &ProductHandle{svc: reader, reader: reader}
+	handle := newProductTestHandle(reader)
 
 	engine := newProductPageEngine(t)
 	pageview.SetAdminPort(pageview.AdminPort{

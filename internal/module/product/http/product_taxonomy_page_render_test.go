@@ -67,9 +67,7 @@ var taxonomyPages = []taxonomyPage{
 }
 
 func taxonomyHandle(stub *productPageReaderStub) *ProductHandle {
-	return &ProductHandle{
-		svc: stub,
-	}
+	return newProductTestHandle(stub)
 }
 
 func failTaxonomyView(p taxonomyPage, err error) *productPageReaderStub {
@@ -250,11 +248,11 @@ func TestTaxonomyDrawerFragmentsHaveRoot(t *testing.T) {
 
 // 编辑态抽屉：GET 带 drawer=1 时返回片段而非整页。
 func TestTaxonomyEditDrawerReturnsFragment(t *testing.T) {
-	h := &ProductHandle{svc: &taxonomyEditPageStub{
+	h := newProductTestHandle(&taxonomyEditPageStub{
 		productPageReaderStub: &productPageReaderStub{
 			brands: []*productdto.BrandResp{{ID: "b1", ProjectID: "p1", Name: "品牌一", Slug: "brand-one"}},
 		},
-	}}
+	})
 	rec := taxonomyJSONWriteRequest(t, h, "/admin/product-brands/edit", "/admin/product-brands/edit?project=p1&id=b1&drawer=1", taxonomyAllButtons())
 	if rec.Code != http.StatusOK {
 		t.Fatalf("品牌编辑抽屉 = %d, want 200", rec.Code)

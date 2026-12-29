@@ -48,7 +48,7 @@ func newVariantPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	pageview.InstallOnRouter(engine)
 	grantProductPerms(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc})
 	pages := engine.Group("").Scene("product")
 	pages.GET("/admin/products", handle.ProductsPage)
 	pages.GET("/admin/products/detail", handle.ProductDetailPage)

@@ -1,6 +1,7 @@
 package producthttp
 
 import (
+	"context"
 	"errors"
 
 	"go_wp/internal/middleware/builtin"
@@ -14,6 +15,15 @@ import (
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
+
+type editorActions interface {
+	BelowCostWarning(ctx context.Context, projectID string, variants []*productdto.VariantResp) []string
+	ProductEditPageResp(ctx context.Context, projectID, productID string, checkStock bool) (*productdto.EditPageResp, error)
+	ProductPriceAdjustments(ctx context.Context, projectID, productID string, limit int) ([]*productdto.ProductPriceAdjustmentRowResp, error)
+	QueryDetailTemplatePanel(ctx context.Context, projectID, productID string) (productcontract.DetailTemplatePanelFacts, error)
+	QueryDetailTemplatePicker(ctx context.Context, projectID string) ([]productcontract.DetailTemplateCandidateView, string, error)
+	GetProductSettings(ctx context.Context, projectID string) (*productdto.ProductSettingsResp, error)
+}
 
 const (
 	publishAttemptDrawerTemplate = "admin/product/drawers/publish_attempt.html"
@@ -36,7 +46,7 @@ func (h *ProductHandle) productsPage(c *web.Ctx, mineOnly bool) (web.Data, error
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
@@ -48,31 +58,31 @@ func (h *ProductHandle) productsPage(c *web.Ctx, mineOnly bool) (web.Data, error
 		}
 	}
 	listReq := productservice.CatalogQuery(scope.ProjectID, req, ids)
-	result, err := h.svc.QueryProducts(ctx, listReq)
+	result, err := h.catalog.QueryProducts(ctx, listReq)
 	if err != nil {
 		return nil, err
 	}
-	categories, err := h.svc.CategoryNodes(ctx, scope.ProjectID)
+	categories, err := h.terms.CategoryNodes(ctx, scope.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	brands, err := h.svc.CatalogBrands(ctx, scope.ProjectID)
+	brands, err := h.catalog.CatalogBrands(ctx, scope.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	tags, err := h.svc.CatalogTags(ctx, scope.ProjectID)
+	tags, err := h.catalog.CatalogTags(ctx, scope.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	warehouses, err := h.svc.CatalogWarehouses(ctx, scope.ProjectID)
+	warehouses, err := h.catalog.CatalogWarehouses(ctx, scope.ProjectID)
 	if err != nil {
 		return nil, err
 	}
 	return web.Data{"Scope": scope, "Query": req,
 		"Result": productservice.MatchCatalog(result, listReq, categories, brands, tags, warehouses), "Categories": categories, "Brands": brands,
 		"Tags":      tags,
-		"Rules":     h.svc.ListPricingRuleTypes(ctx),
-		"Roundings": h.svc.ListPricingRoundingOptions(ctx),
+		"Rules":     h.pricing.ListPricingRuleTypes(ctx),
+		"Roundings": h.pricing.ListPricingRoundingOptions(ctx),
 		"MineOnly":  mineOnly}, nil
 }
 
@@ -83,29 +93,29 @@ func (h *ProductHandle) ProductNewPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	warehouses, err := h.svc.CatalogWarehouses(ctx, scope.ProjectID)
+	warehouses, err := h.catalog.CatalogWarehouses(ctx, scope.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	attributes, err := h.svc.CatalogAttributes(ctx, scope.ProjectID)
+	attributes, err := h.catalog.CatalogAttributes(ctx, scope.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	skus, err := h.svc.CatalogWarehouseSKUs(ctx, scope.ProjectID, warehouses)
+	skus, err := h.catalog.CatalogWarehouseSKUs(ctx, scope.ProjectID, warehouses)
 	if err != nil {
 		return nil, err
 	}
-	templates, err := h.svc.CatalogEntityTemplates(ctx, scope.ProjectID)
+	templates, err := h.catalog.CatalogEntityTemplates(ctx, scope.ProjectID)
 	if err != nil {
 		return nil, err
 	}
 	sites := productservice.ReadProductSites(ctx, h.sites, h.targets, scope.ProjectID, "")
 	return web.Data{"Scope": scope, "WarehouseOptions": warehouses,
-		"DefaultProductStatus": productservice.NewProductStatus(ctx, h.svc, scope.ProjectID),
+		"DefaultProductStatus": productservice.NewProductStatus(ctx, h.editor.GetProductSettings, scope.ProjectID),
 		"Sites":                sites.Sites, "TargetSites": sites.Targets,
 		"Attributes": attributes, "WarehouseSKUOptions": skus, "TemplateCatalog": templates}, nil
 }
@@ -117,12 +127,12 @@ func (h *ProductHandle) ProductLaunchPublication(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	ctx := c.Context()
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
 	sites := productservice.ReadProductSites(ctx, h.sites, h.targets, scope.ProjectID, req.ProductID)
-	return h.reader.QueryLaunchPublication(ctx, scope.ProjectID, req.ProductID, sites)
+	return h.svc.QueryLaunchPublication(ctx, scope.ProjectID, req.ProductID, sites)
 }
 
 // ProductEditPage 渲染商品编辑页。
@@ -132,12 +142,12 @@ func (h *ProductHandle) ProductEditPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
 	checkStock := pageview.CanAccess(c, "/api/ai/chat", "POST") && pageview.CanAccess(c, "/api/inventory/stock/list", "GET")
-	facts, err := h.svc.ProductEditPageResp(ctx, scope.ProjectID, req.ProductID, checkStock)
+	facts, err := h.editor.ProductEditPageResp(ctx, scope.ProjectID, req.ProductID, checkStock)
 	if err != nil {
 		return nil, err
 	}
@@ -172,7 +182,7 @@ func (h *ProductHandle) VariantForm(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.reader.VariantForm(c.Context(), req.ProjectID, req.ProductID, req.ID)
+	return h.svc.VariantForm(c.Context(), req.ProjectID, req.ProductID, req.ID)
 }
 
 func (h *ProductHandle) VariantImportForm(c *web.Ctx) (any, error) {
@@ -180,7 +190,7 @@ func (h *ProductHandle) VariantImportForm(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.reader.VariantForm(c.Context(), req.ProjectID, req.ProductID, "")
+	return h.svc.VariantForm(c.Context(), req.ProjectID, req.ProductID, "")
 }
 
 // ProductDetailPage 渲染商品详情页。
@@ -190,27 +200,27 @@ func (h *ProductHandle) ProductDetailPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	product, err := h.svc.Get(ctx, &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
+	product, err := h.read.Get(ctx, &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
 	if err != nil {
 		return nil, err
 	}
-	panel, err := h.svc.QueryDetailTemplatePanel(ctx, scope.ProjectID, product.ID)
+	panel, err := h.editor.QueryDetailTemplatePanel(ctx, scope.ProjectID, product.ID)
 	if err != nil {
 		return nil, err
 	}
 	// 详情页展示模板名而不是内部 ID：候选清单同时供「当前模板 / 类型默认」两处解析。
-	candidates, defaultTemplateID, err := h.svc.QueryDetailTemplatePicker(ctx, scope.ProjectID)
+	candidates, defaultTemplateID, err := h.editor.QueryDetailTemplatePicker(ctx, scope.ProjectID)
 	if err != nil {
 		return nil, err
 	}
 	detail := productservice.MatchProductDetail(product, panel.Bound.TemplateID, defaultTemplateID, candidates)
-	detailPath := h.reader.ProductDetailPath(ctx, scope.ProjectID, product)
+	detailPath := h.publication.ProductDetailPath(ctx, scope.ProjectID, product)
 	// 低于成本提醒：开启时把命中变体标在业务对象上，模板只按事实显示徽标。
-	productservice.MarkBelowCostVariants(h.svc.BelowCostWarning(ctx, scope.ProjectID, product.Variants), product)
+	productservice.MarkBelowCostVariants(h.editor.BelowCostWarning(ctx, scope.ProjectID, product.Variants), product)
 	// 调价历史已迁入 pd-pricehist 非默认页签按需加载（ProductPriceHistoryFragment），
 	// 主详情页不再同步查询。
 	return web.Data{
@@ -228,15 +238,15 @@ func (h *ProductHandle) ProductPriceHistoryFragment(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	_, err = h.svc.Get(ctx, &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
+	_, err = h.read.Get(ctx, &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
 	if err != nil {
 		return nil, err
 	}
-	rows, err := h.svc.ProductPriceAdjustments(ctx, scope.ProjectID, req.ProductID, productPriceHistoryLimit)
+	rows, err := h.editor.ProductPriceAdjustments(ctx, scope.ProjectID, req.ProductID, productPriceHistoryLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -260,11 +270,11 @@ func (h *ProductHandle) productInspection(c *web.Ctx, reader projectcontract.Sit
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	product, err := h.svc.Get(ctx, &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
+	product, err := h.read.Get(ctx, &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID})
 	if err != nil {
 		return nil, err
 	}
@@ -289,7 +299,7 @@ func (h *ProductHandle) ProductPreviewFrame(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	res, err := productservice.PreviewSavedProduct(c.Context(), h.svc, h.reader, h.instances, req.ProjectID, req.ProductID)
+	res, err := productservice.PreviewSavedProduct(c.Context(), h.svc, h.svc, h.instances, req.ProjectID, req.ProductID)
 	if err != nil {
 		return nil, err
 	}
@@ -349,12 +359,12 @@ func (h *ProductHandle) ProductPublishRecordPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
 	req.ProjectID = scope.ProjectID
-	result, err := h.reader.QueryPublishRecords(ctx, req)
+	result, err := h.publication.QueryPublishRecords(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -371,7 +381,7 @@ func (h *ProductHandle) ProductPublishAttempts(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.reader.ProductPublishAttempts(c.Context(), req)
+	res, err := h.publication.ProductPublishAttempts(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}

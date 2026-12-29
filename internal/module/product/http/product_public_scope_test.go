@@ -7,10 +7,11 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/google/uuid"
 	"go_wp/internal/middleware/builtin"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/web"
+
+	"github.com/google/uuid"
 )
 
 type spyPublicProductReaders struct {
@@ -61,7 +62,7 @@ func newPublicScopeTestEngine(spy *spyPublicProductReaders, withScope bool, trus
 		}
 		c.Next()
 	}
-	h := NewProductPublicHandle(spy, spy, spy)
+	h := &ProductPublicHandle{svc: spy}
 	g := engine.Group("", mw).Scene("product").JSON()
 	g.GET("/api/site/product/catalog", h.List)
 	g.GET("/api/site/product/variants", h.Variants)

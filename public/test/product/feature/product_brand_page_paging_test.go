@@ -8,8 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
 	"go_wp/pkg/web"
+
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	masterdataservice "go_wp/internal/module/masterdata/service"
@@ -42,7 +43,7 @@ func newBrandPagingEnv(t *testing.T) (*web.Router, *gorm.DB, *projectservice.Ser
 
 	})
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: svc, Reader: svc})
+	h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: svc})
 	engine.GET("/admin/product-brands", h.ProductBrandsPage)
 	if err := engine.Group("/admin/product-brands").BindViews(); err != nil {
 		t.Fatal(err)

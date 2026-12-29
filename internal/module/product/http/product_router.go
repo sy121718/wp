@@ -6,7 +6,6 @@ import (
 
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	commentcontract "go_wp/internal/module/comment/contract"
-	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	fxcontract "go_wp/internal/module/fx/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -154,11 +153,11 @@ func registerProductPricingAPI(g *web.Router, handle *ProductHandle) {
 }
 
 // registerProductPublicRoutes 挂访客面商品数据接口（各自限流，JSON 出口）。
-func registerProductPublicRoutes(router *web.Router, svc productcontract.ProductService, publicMW ...web.Middleware) {
+func registerProductPublicRoutes(router *web.Router, svc *productservice.Service, publicMW ...web.Middleware) {
 	if router == nil || svc == nil {
 		return
 	}
-	public := NewProductPublicHandle(svc, svc, svc)
+	public := NewProductPublicHandle(svc)
 	g := router.Group("", publicMW...).JSON()
 	g.GET("/api/site/product/variants", mw.RequestRateLimitMiddleware(90, time.Minute), public.Variants)
 	g.GET("/api/site/product/catalog", mw.RequestRateLimitMiddleware(90, time.Minute), public.List)
@@ -294,7 +293,7 @@ func registerProductSettingsPages(pages *web.Router, h *ProductHandle) {
 // RegisterProductSources 登记构建期实体源与集合源：
 // 商品既是实体源（实体字段供模板与自动发布读取），也是集合源。
 func RegisterProductSources(entities core.EntitySourceRegistry, collections core.CollectionRegistry,
-	svc productcontract.ProductService) {
+	svc *productservice.Service) {
 	if entities != nil {
 		if err := svc.RegisterEntityTypes(entities); err != nil {
 			panic("商品实体类型注册失败: " + err.Error())
@@ -303,11 +302,8 @@ func RegisterProductSources(entities core.EntitySourceRegistry, collections core
 	if collections == nil {
 		return
 	}
-	provider, ok := svc.(core.CollectionSourceProvider)
-	if !ok {
-		panic("商品模块未实现集合源契约（CollectionResolver + CollectionSchemaProvider）")
-	}
-	if err := collections.Register(provider); err != nil {
+
+	if err := collections.Register(svc); err != nil {
 		panic("商品集合源注册失败: " + err.Error())
 	}
 }
@@ -331,7 +327,7 @@ type ProductDeps struct {
 	Templates             contenttemplatecontract.ContentTemplateService
 	Presentations         ProductPresentationLink
 	Pages                 ProductPagePort
-	Content               contentcontract.ContentService
+	ContentsConfigured    bool
 	Assignables           assignment.Directory
 	FX                    fxcontract.Service
 	PathViews             analyticscontract.PathViewReader
@@ -352,14 +348,14 @@ type ProductModule struct {
 	targets  presentationcontract.PublishTargetReader
 	Service  *productservice.Service
 
-	platform         *platform.Platform
-	publicMiddleware []web.Middleware
-	tasks            []lifecycle.BackgroundTask
-	templates        contenttemplatecontract.ContentTemplateService
-	presentations    presentationcontract.PresentationService
-	pages            ProductPagePort
-	content          contentcontract.ContentService
-	assignables      assignment.Directory
+	platform           *platform.Platform
+	publicMiddleware   []web.Middleware
+	tasks              []lifecycle.BackgroundTask
+	templates          contenttemplatecontract.ContentTemplateService
+	presentations      presentationcontract.PresentationService
+	pages              ProductPagePort
+	contentsConfigured bool
+	assignables        assignment.Directory
 
 	// l10n 是编辑页的本地化读口（组合根注入）。
 	l10n l10ncontract.EditReader
@@ -370,26 +366,24 @@ func NewProductModule(d ProductDeps) *ProductModule {
 	svc := productservice.NewService(d.Platform.DB, d.Projects, d.MasterData, d.Translator)
 	svc.Link(productservice.ProductLinkDeps{Features: d.Features, Targets: d.Targets})
 	m := &ProductModule{
-		Service:          svc,
-		platform:         d.Platform,
-		projects:         d.Projects,
-		sites:            d.Sites,
-		targets:          d.Targets,
-		publicMiddleware: d.PublicMiddleware,
-		tasks:            producttasks.Tasks(svc),
-		templates:        d.Templates,
-		presentations:    d.Presentations,
-		pages:            d.Pages,
-		content:          d.Content,
-		assignables:      d.Assignables,
+		Service:            svc,
+		platform:           d.Platform,
+		projects:           d.Projects,
+		sites:              d.Sites,
+		targets:            d.Targets,
+		publicMiddleware:   d.PublicMiddleware,
+		tasks:              producttasks.Tasks(svc),
+		templates:          d.Templates,
+		presentations:      d.Presentations,
+		pages:              d.Pages,
+		contentsConfigured: d.ContentsConfigured,
+		assignables:        d.Assignables,
 	}
 	return m
 }
 
 // ProductInventoryLink 是商品侧需要的库存能力集合。
 type ProductInventoryLink interface {
-	inventorycontract.InventoryService
-	inventorycontract.ProductStockReader
 	inventorycontract.ProductStockPort
 	productcontract.VariantAvailabilityPort
 }
@@ -423,8 +417,8 @@ func (m *ProductModule) Link(d ProductDeps) {
 	if d.EditReader != nil {
 		m.l10n = d.EditReader
 	}
-	if d.Content != nil {
-		m.content = d.Content
+	if d.ContentsConfigured {
+		m.contentsConfigured = true
 	}
 	if d.Assignables != nil {
 		m.assignables = d.Assignables
@@ -452,15 +446,14 @@ func (m *ProductModule) Setup() {
 	}
 	p := m.platform
 	handle := NewProductHandle(ProductHandleDeps{
-		Service:     m.Service,
-		Reader:      m.Service,
+		Service: m.Service,
+
 		Templates:   m.templates,
 		Instances:   m.presentations,
 		ModePort:    m.presentations,
 		DetailDeps:  productservice.DetailTemplateDeps{Templates: m.templates, Instances: m.presentations, Products: m.Service, Projects: m.projects},
 		L10n:        m.l10n,
-		SeoPages:    m.pages,
-		SeoContents: m.content,
+		SeoTitles:   productservice.SeoTitleExtraSources{Pages: m.pages, ContentsConfigured: m.contentsConfigured},
 		Assignments: assignment.NewStore(p.DB),
 		Assignables: m.assignables,
 		Projects:    m.projects,
@@ -468,14 +461,13 @@ func (m *ProductModule) Setup() {
 		Targets:     m.targets,
 	})
 	setupProductRoutes(p.API, p.Router, p.AdminPages, handle, m.publicMiddleware...)
-	setupProductOpenAPI(p.OpenAPI, m.Service)
+	setupProductOpenAPI(p.OpenAPI, &productOpenAPIHandle{svc: m.Service, pricing: m.Service, draftCopy: m.Service.DraftCopy})
 }
 
-func setupProductOpenAPI(api *web.Router, svc productcontract.ProductService) {
-	if api == nil || svc == nil {
+func setupProductOpenAPI(api *web.Router, h *productOpenAPIHandle) {
+	if api == nil || h == nil {
 		return
 	}
-	h := &productOpenAPIHandle{svc: svc}
 	pg := api.Group("/products")
 	pg.GET("", h.ListProducts).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/admin/products", Method: "GET"}}, Summary: "按工程与筛选条件列出商品", Query: productdto.ListReq{}, Resp: []productdto.ProductResp{}})
 	pg.GET("/{id}", h.GetProduct).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/get", Method: "GET"}}, Summary: "读取商品详情（含变体 SKU）", Query: productdto.OpenAPIProjectQueryReq{}, Resp: productdto.ProductResp{}})

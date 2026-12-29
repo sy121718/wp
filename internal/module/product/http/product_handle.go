@@ -1,8 +1,8 @@
 package producthttp
 
 import (
+	"context"
 	"go_wp/internal/middleware/builtin"
-	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
@@ -15,17 +15,24 @@ import (
 	"go_wp/pkg/web"
 )
 
+type productWrites interface {
+	BulkDeleteProducts(ctx context.Context, req *productdto.BulkDeleteReq) (res *productdto.BulkResultResp, err error)
+	Create(ctx context.Context, req *productdto.CreateReq) (res *productdto.ProductResp, err error)
+	Delete(ctx context.Context, req *productdto.DeleteReq) (err error)
+	SaveVariantList(ctx context.Context, req *productdto.SaveVariantListReq) (res *productdto.SaveVariantListResp, err error)
+	Update(ctx context.Context, req *productdto.UpdateReq) (res *productdto.ProductResp, err error)
+}
+
 // ProductHandleDeps 是商品控制器唯一的构造依赖声明；晚接项由组合根在依赖就位后补入。
 type ProductHandleDeps struct {
-	Service     productcontract.ProductService
-	Reader      productcontract.ProductPageReader
+	Service *productservice.Service
+
 	Templates   contenttemplatecontract.ContentTemplateService
 	Instances   ProductDetailTemplatePort
 	ModePort    presentationcontract.DetailTemplateModePort
 	DetailDeps  productservice.DetailTemplateDeps
 	L10n        l10ncontract.EditReader
-	SeoPages    productservice.DraftPageLister
-	SeoContents contentcontract.ContentService
+	SeoTitles   productservice.SeoTitleExtraSources
 	Assignments *assignment.Store
 	Assignables assignment.Directory
 	Projects    projectcontract.ProjectLister
@@ -35,9 +42,16 @@ type ProductHandleDeps struct {
 
 // ProductHandle 是商品模块唯一的后台控制器：商品主体、分类维度、定价、模板、设置与页面渲染共用一份依赖。
 type ProductHandle struct {
-	svc productcontract.ProductService
-
-	reader productcontract.ProductPageReader
+	svc          *productservice.Service
+	writes       productWrites
+	taxonomy     taxonomyActions
+	pricing      pricingActions
+	editor       editorActions
+	publication  publicationActions
+	read         productservice.ProductReadPort
+	catalog      catalogProductQueries
+	terms        catalogTaxonomyQueries
+	resolveScope func(ctx context.Context, projectID string) (*productcontract.CatalogScope, error)
 
 	templates    contenttemplatecontract.ContentTemplateService
 	instances    ProductDetailTemplatePort
@@ -47,8 +61,7 @@ type ProductHandle struct {
 	// l10n 是编辑页的语种与槽位读口（组合根注入，nil 时编辑页只显示主语言）。
 	l10n l10ncontract.EditReader
 
-	seoPages    productservice.DraftPageLister
-	seoContents contentcontract.ContentService
+	seoTitles productservice.SeoTitleExtraSources
 
 	assignments *assignment.Store
 	assignables assignment.Directory
@@ -62,14 +75,21 @@ type ProductHandle struct {
 func NewProductHandle(d ProductHandleDeps) *ProductHandle {
 	return &ProductHandle{
 		svc:          d.Service,
-		reader:       d.Reader,
+		writes:       d.Service,
+		taxonomy:     d.Service,
+		pricing:      d.Service,
+		editor:       d.Service,
+		publication:  d.Service,
+		read:         d.Service,
+		catalog:      d.Service,
+		terms:        d.Service,
+		resolveScope: d.Service.ResolveCatalogScope,
 		templates:    d.Templates,
 		instances:    d.Instances,
 		modePort:     d.ModePort,
 		templateDeps: d.DetailDeps,
 		l10n:         d.L10n,
-		seoPages:     d.SeoPages,
-		seoContents:  d.SeoContents,
+		seoTitles:    d.SeoTitles,
 		assignments:  d.Assignments,
 		assignables:  d.Assignables,
 		projects:     d.Projects,
@@ -87,7 +107,7 @@ func (h *ProductHandle) Create(c *web.Ctx) (any, error) {
 
 	req.OperatorID = builtin.OperatorName(c)
 
-	return h.svc.Create(c.Context(), req)
+	return h.writes.Create(c.Context(), req)
 }
 
 // Update 接收编辑器的结构化对象，交 Service 在同一事务内更新主体与投放账本。
@@ -99,7 +119,7 @@ func (h *ProductHandle) Update(c *web.Ctx) error {
 
 	req.OperatorID = builtin.OperatorName(c)
 
-	_, err = h.svc.Update(c.Context(), req)
+	_, err = h.writes.Update(c.Context(), req)
 	return err
 }
 
@@ -109,7 +129,7 @@ func (h *ProductHandle) Get(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Get(c.Context(), req)
+	return h.read.Get(c.Context(), req)
 }
 
 // Delete 只绑定写入 body，操作人始终取自当前登录态。
@@ -121,7 +141,7 @@ func (h *ProductHandle) Delete(c *web.Ctx) error {
 
 	req.OperatorID = builtin.OperatorName(c)
 
-	return h.svc.Delete(c.Context(), req)
+	return h.writes.Delete(c.Context(), req)
 }
 
 // BulkDelete 保留 Service 的整批原子语义。
@@ -131,7 +151,7 @@ func (h *ProductHandle) BulkDelete(c *web.Ctx) error {
 		return err
 	}
 
-	_, err = h.svc.BulkDeleteProducts(c.Context(), req)
+	_, err = h.writes.BulkDeleteProducts(c.Context(), req)
 	return err
 }
 
@@ -189,7 +209,7 @@ func (h *ProductHandle) SaveVariantList(c *web.Ctx) error {
 
 	req.OperatorID = builtin.OperatorName(c)
 
-	_, err = h.svc.SaveVariantList(c.Context(), req)
+	_, err = h.writes.SaveVariantList(c.Context(), req)
 	return err
 }
 

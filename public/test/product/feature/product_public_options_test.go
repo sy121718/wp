@@ -15,8 +15,9 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	json "go_wp/pkg/jsonx"
 
-	"github.com/google/uuid"
 	"go_wp/pkg/web"
+
+	"github.com/google/uuid"
 )
 
 func TestPublicProductOptionsOnlyExposesEnabledFacts(t *testing.T) {
@@ -51,7 +52,7 @@ func TestPublicProductOptionsOnlyExposesEnabledFacts(t *testing.T) {
 	engine := web.New(nil)
 	hosts := productHosts{"example.com": {ProjectID: f.projectID, SiteID: f.siteID}}
 	engine.Use(routers.HostScopeMiddleware(hosts))
-	engine.Group("").Scene("product").JSON().GET("/api/site/product/options", producthttp.NewProductPublicHandle(f.products, f.products, f.products).Get)
+	engine.Group("").Scene("product").JSON().GET("/api/site/product/options", producthttp.NewProductPublicHandle(f.products).Get)
 	read := func(project, productID string, status int) *productdto.PublicProductOptionsResp {
 		t.Helper()
 		rec := httptest.NewRecorder()

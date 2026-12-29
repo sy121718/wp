@@ -12,10 +12,11 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	producthttp "go_wp/internal/module/product/http"
 
-	"github.com/google/uuid"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
+
+	"github.com/google/uuid"
 )
 
 type failedProductPreview struct {
@@ -55,7 +56,7 @@ func TestProductPreviewFailureIsJSONWithoutNavigation(t *testing.T) {
 		{"依赖缺失", productID, nil, 500, "详情页模板能力尚未就绪"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, Reader: f.products, Templates: f.templates, Instances: tc.port})
+			h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, Templates: f.templates, Instances: tc.port})
 			engine := web.New(nil)
 			engine.GET("/admin/products/preview-frame", web.NoStore, h.ProductPreviewFrame)
 			engine.JSON().POST("/admin/products/template/preview", h.ProductDetailTemplatePreview)

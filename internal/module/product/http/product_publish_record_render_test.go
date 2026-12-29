@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	productcontract "go_wp/internal/module/product/contract"
+	productservice "go_wp/internal/module/product/service"
 	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
@@ -77,9 +78,9 @@ func TestProductPublishRecordPageRendersStates(t *testing.T) {
 		}
 	})
 	reader := &publicationReaderStub{publishView: view}
-	h := &ProductHandle{svc: reader, reader: reader, sites: &wave2dSiteReaderStub{sites: []projectdto.SiteResp{
+	h := newProductTestHandle(reader, ProductHandleDeps{Sites: &wave2dSiteReaderStub{sites: []projectdto.SiteResp{
 		{ID: "s1", ProjectID: "p1", Name: "甲站", Code: "A"}, {ID: "s2", ProjectID: "p1", Name: "乙站", Code: "B"}, {ID: "s3", ProjectID: "p1", Name: "归档站", Code: "C"},
-	}}}
+	}}})
 
 	rec := publishRecordRequest(t, h, "/admin/products/publish-records?project=p1&status=active&keyword=%E5%95%86")
 	body := rec.Body.String()
@@ -119,7 +120,7 @@ func TestProductPublishRecordPageRendersStates(t *testing.T) {
 func TestProductPublishRecordPageRendersEmptyState(t *testing.T) {
 	view := publishRecordListStub(func(*productcontract.PublishRecordList) {})
 	reader := &publicationReaderStub{publishView: view}
-	h := &ProductHandle{svc: reader, reader: reader}
+	h := newProductTestHandle(reader)
 
 	rec := publishRecordRequest(t, h, "/admin/products/publish-records?project=p1")
 	body := rec.Body.String()
@@ -133,15 +134,14 @@ func TestProductPublishRecordPageRendersEmptyState(t *testing.T) {
 
 func TestProductPublishRecordPageLoadFailureIsJSON500(t *testing.T) {
 	reader := &publicationReaderStub{publishErr: errors.New("驱动：读发布登记失败")}
-	h := &ProductHandle{svc: reader, reader: reader}
+	h := newProductTestHandle(reader)
 
 	rec := publishRecordRequest(t, h, "/admin/products/publish-records?project=p1")
 	assertProductHTMLFailure(t, "发布记录页主数据失败", rec, http.StatusInternalServerError)
 }
 
 type publicationReaderStub struct {
-	productcontract.ProductService
-	productcontract.ProductPageReader
+	*productservice.Service
 	publishView *productcontract.PublishRecordList
 	publishErr  error
 	publishReqs []*productdto.ProductPublishRecordPageReq
@@ -170,7 +170,7 @@ func TestProductPublishRecordsWithoutSiteReaderAreReadOnly(t *testing.T) {
 		}}
 	})
 	reader := &publicationReaderStub{publishView: view}
-	rec := publishRecordRequest(t, &ProductHandle{svc: reader, reader: reader}, "/admin/products/publish-records?project=p1")
+	rec := publishRecordRequest(t, newProductTestHandle(reader), "/admin/products/publish-records?project=p1")
 	body := rec.Body.String()
 	if rec.Code != http.StatusOK || !strings.Contains(body, "已有实例") || strings.Contains(body, "旧站点") || strings.Contains(body, "/api/product/detail-template/apply") {
 		t.Fatal("缺少站点读取能力时应保留记录，不应用旧站点重发")

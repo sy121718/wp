@@ -50,7 +50,7 @@ func (h *ProductHandle) ProductAssignForm(c *web.Ctx) (any, error) {
 	if projectID == "" || recordID == "" {
 		return nil, paramErr()
 	}
-	product, err := h.svc.Get(ctx, &productdto.GetReq{ProjectID: projectID, ID: recordID})
+	product, err := h.read.Get(ctx, &productdto.GetReq{ProjectID: projectID, ID: recordID})
 	if err != nil {
 		return nil, err
 	}
@@ -89,18 +89,13 @@ func (h *ProductHandle) ProductAssignSave(c *web.Ctx) error {
 		return paramErr()
 	}
 
-	_, err = h.svc.Get(ctx, &productdto.GetReq{ProjectID: projectID, ID: recordID})
+	_, err = h.read.Get(ctx, &productdto.GetReq{ProjectID: projectID, ID: recordID})
 	if err != nil {
 		return err
 	}
 
 	return h.assignments.Replace(ctx, productAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes), builtin.CurrentUserID(c))
-}
-
-// seoTitleSources 交出 SEO 标题查重所需的外部来源。
-func (h *ProductHandle) seoTitleSources() productservice.SeoTitleExtraSources {
-	return productservice.SeoTitleExtraSources{Pages: h.seoPages, ContentsConfigured: h.seoContents != nil}
 }
 
 // SeoScore 返回商品评分事实的 Jet HTML，不保存编辑内容。
@@ -124,7 +119,7 @@ func (h *ProductHandle) seoScorePanel(c *web.Ctx, kind scoring.PageKind) (*produ
 	if err != nil {
 		return nil, err
 	}
-	res, err := productservice.SeoScore(c.Context(), h.svc, h.instances, h.seoTitleSources(), kind, req, response.RequestLanguage(c))
+	res, err := productservice.SeoScore(c.Context(), h.read, h.instances, h.seoTitles, kind, req, response.RequestLanguage(c))
 	if err != nil {
 		return nil, err
 	}

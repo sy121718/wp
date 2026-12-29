@@ -12,9 +12,17 @@ import (
 )
 
 var (
-	_ productservice.ProductReadPort            = (productcontract.ProductService)(nil)
+	_ productservice.ProductReadPort            = (*productservice.Service)(nil)
 	_ productservice.DetailTemplateInstancePort = (ProductDetailTemplatePort)(nil)
 )
+
+type publicationActions interface {
+	ProductDetailPath(ctx context.Context, projectID string, product *productdto.ProductResp) string
+	QueryDefaultDetailTemplate(ctx context.Context, projectID string) (string, error)
+	QueryDetailTemplates(ctx context.Context, projectID string) ([]productcontract.DetailTemplateCandidateView, error)
+	QueryPublishRecords(ctx context.Context, req *productdto.ProductPublishRecordPageReq) (*productcontract.PublishRecordList, error)
+	ProductPublishAttempts(ctx context.Context, req *productdto.PublishAttemptListReq) (*productdto.PublishAttemptListResp, error)
+}
 
 // ProductDetailTemplatePort 是商品详情页模板所需的展示实例端口。
 type ProductDetailTemplatePort interface {
@@ -93,19 +101,19 @@ func (h *ProductHandle) ProductDetailTemplatePage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	product, err := h.svc.Get(ctx, &productdto.GetReq{ID: req.ProductID, ProjectID: scope.ProjectID})
+	product, err := h.read.Get(ctx, &productdto.GetReq{ID: req.ProductID, ProjectID: scope.ProjectID})
 	if err != nil {
 		return nil, err
 	}
-	publication, err := h.reader.QueryDetailPublication(ctx, scope.ProjectID, product.ID, req.SiteID, h.sites)
+	publication, err := h.svc.QueryDetailPublication(ctx, scope.ProjectID, product.ID, req.SiteID, h.sites)
 	if err != nil {
 		return nil, err
 	}
-	return web.Data{"Scope": scope, "Product": product, "Publication": publication, "DetailPath": h.reader.ProductDetailPath(ctx, scope.ProjectID, product)}, nil
+	return web.Data{"Scope": scope, "Product": product, "Publication": publication, "DetailPath": h.publication.ProductDetailPath(ctx, scope.ProjectID, product)}, nil
 }
 
 // ProductDetailTemplateNewPage 渲染命名模板的独立新建页：模板清单与新建不再内嵌在商品发布页。
@@ -115,22 +123,22 @@ func (h *ProductHandle) ProductDetailTemplateNewPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
 	}
 	product := &productdto.ProductResp{}
 	if req.ProductID != "" {
-		product, err = h.svc.Get(ctx, &productdto.GetReq{ID: req.ProductID, ProjectID: scope.ProjectID})
+		product, err = h.read.Get(ctx, &productdto.GetReq{ID: req.ProductID, ProjectID: scope.ProjectID})
 		if err != nil {
 			return nil, err
 		}
 	}
-	candidates, err := h.reader.QueryDetailTemplates(ctx, scope.ProjectID)
+	candidates, err := h.publication.QueryDetailTemplates(ctx, scope.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	defaultID, err := h.reader.QueryDefaultDetailTemplate(ctx, scope.ProjectID)
+	defaultID, err := h.publication.QueryDefaultDetailTemplate(ctx, scope.ProjectID)
 	if err != nil {
 		return nil, err
 	}

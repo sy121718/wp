@@ -2,6 +2,7 @@ package producthttp
 
 import (
 	"context"
+	productservice "go_wp/internal/module/product/service"
 	"go_wp/public/test/support/htmltest"
 	"net/http"
 	"net/http/httptest"
@@ -19,7 +20,7 @@ import (
 
 // taxonomyDrawerStub 只实现抽屉渲染用到的读口；内嵌接口让其余方法保留 nil，被误调用即 panic。
 type taxonomyDrawerStub struct {
-	productcontract.ProductService
+	*productservice.Service
 
 	attribute *productdto.AttributeResp
 	category  *productdto.CategoryResp
@@ -78,7 +79,7 @@ func (p *drawerRenderProbe) View(w http.ResponseWriter, req *http.Request, statu
 // taxonomyDrawerEngine 将抽屉入口挂到同一页面组并注入请求上下文。
 func taxonomyDrawerEngine(t *testing.T, stub *taxonomyDrawerStub) (*web.Router, *drawerRenderProbe) {
 	t.Helper()
-	h := &ProductHandle{svc: stub}
+	h := newProductTestHandle(stub)
 	engine := web.New(nil)
 	probe := &drawerRenderProbe{delegate: templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true)}
 	engine.SetRenderer(probe)

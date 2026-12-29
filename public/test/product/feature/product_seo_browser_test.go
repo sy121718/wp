@@ -97,7 +97,7 @@ func TestProductSEORealBrowser(t *testing.T) {
 		beforeWrites[table] = countRows(t, f.db, table, "")
 	}
 
-	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc})
 	engine.Group("").GET("/admin/products/seo", handle.ProductSEOPage).Name("admin.product.seo")
 	engine.Group("").GET("/admin/products/detail", handle.ProductDetailPage).Name("admin.product.detail")
 	engine.Group("").GET("/admin/products/edit", handle.ProductEditPage).Name("admin.product.edit")

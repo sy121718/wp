@@ -90,7 +90,7 @@ func (h *ProductHandle) prepareProductsExport(ctx context.Context, origin string
 	if err != nil {
 		return "", nil, "", nil, err
 	}
-	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	scope, err := h.resolveScope(ctx, req.ProjectID)
 	if err != nil {
 		return "", nil, "", nil, err
 	}
@@ -103,15 +103,15 @@ func (h *ProductHandle) prepareProductsExport(ctx context.Context, origin string
 }
 
 func (h *ProductHandle) loadProductTaxonomyMaps(ctx context.Context, projectID string) (map[string]string, map[string]string, map[string]string, error) {
-	categories, err := h.svc.CategoryNodes(ctx, projectID)
+	categories, err := h.terms.CategoryNodes(ctx, projectID)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	brands, err := h.svc.CatalogBrands(ctx, projectID)
+	brands, err := h.catalog.CatalogBrands(ctx, projectID)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	tags, err := h.svc.CatalogTags(ctx, projectID)
+	tags, err := h.catalog.CatalogTags(ctx, projectID)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -142,7 +142,7 @@ func (h *ProductHandle) collectProductExportRows(
 ) ([]productExportRow, error) {
 	rows := make([]productExportRow, 0)
 	for page := 1; ; page++ {
-		res, err := h.svc.QueryProducts(ctx, &productdto.ListReq{
+		res, err := h.catalog.QueryProducts(ctx, &productdto.ListReq{
 			ProjectID: projectID, Sort: req.Sort, Keyword: req.Keyword, Statuses: req.Statuses,
 			CategoryIDs: req.CategoryIDs, BrandIDs: req.BrandIDs, TagIDs: req.TagIDs,
 			AttrKey: req.AttrKey, AttrValue: req.AttrValue, IDs: selectedIDs,

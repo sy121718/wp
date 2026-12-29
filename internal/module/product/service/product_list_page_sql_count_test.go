@@ -18,7 +18,7 @@ import (
 )
 
 type listPageProjectStub struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	rows []projectdto.ProjectResp
 }
 

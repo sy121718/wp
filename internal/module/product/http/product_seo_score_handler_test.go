@@ -3,13 +3,13 @@ package producthttp
 import (
 	"context"
 	"errors"
+	productservice "go_wp/internal/module/product/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	"go_wp/internal/templates"
@@ -20,7 +20,7 @@ import (
 )
 
 type fakeProductService struct {
-	productcontract.ProductService
+	*productservice.Service
 	detail *productdto.ProductResp
 	listed []*productdto.ProductResp
 	cats   []*productdto.CategoryResp
@@ -104,7 +104,7 @@ func TestScorePanelsReturnEntityFacts(t *testing.T) {
 		cats:   []*productdto.CategoryResp{{ID: "c1", ProjectID: "proj-1", Name: "男装", Slug: "men"}},
 		brands: []*productdto.BrandResp{{ID: "b1", ProjectID: "proj-1", Name: "示例品牌", Slug: "brand"}},
 	}
-	h := NewProductHandle(ProductHandleDeps{Service: fake})
+	h := newProductTestHandle(fake)
 	cases := []struct {
 		id, kind, profile, title, path string
 		handler                        func(c *web.Ctx) (any, error)
@@ -149,7 +149,7 @@ func TestScorePanelsReportFailureStatusAndNeverExposeInternalError(t *testing.T)
 			{"数据库失败", "e1", "proj-1", errors.New("postgres password=private database failed"), 500},
 		} {
 			t.Run(kind+"/"+tc.name, func(t *testing.T) {
-				h := NewProductHandle(ProductHandleDeps{Service: &fakeProductService{err: tc.err}})
+				h := newProductTestHandle(&fakeProductService{err: tc.err})
 				handler := h.SeoScore
 				if kind == "category" {
 					handler = h.CategorySeoScore

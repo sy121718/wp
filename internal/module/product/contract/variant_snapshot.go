@@ -3,8 +3,6 @@ package productcontract
 import (
 	"context"
 
-	"gorm.io/gorm"
-
 	productdto "go_wp/internal/module/product/dto"
 
 	json "go_wp/pkg/jsonx"
@@ -46,11 +44,4 @@ type VariantScopeReader interface {
 type VariantSnapshotPort interface {
 	VariantSnapshots(ctx context.Context, variantIDs []string, projectID string) (list []*VariantSnapshot, err error)
 	VariantSKUCodes(ctx context.Context, projectID string, variantIDs []string) (byVariant map[string]string, err error)
-}
-
-// CheckoutSnapshotPort 在结算事务内锁住商品和变体，返回仍可售的价格与 SKU 构成。
-type CheckoutSnapshotPort interface {
-	PurchaseQuotePort
-	VariantSnapshotPort
-	CheckoutSnapshotsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) (map[string]*VariantSnapshot, error)
 }

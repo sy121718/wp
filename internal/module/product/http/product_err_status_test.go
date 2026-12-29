@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productservice "go_wp/internal/module/product/service"
@@ -23,7 +22,7 @@ import (
 )
 
 type errStatusSvc struct {
-	productcontract.ProductService
+	*productservice.Service
 	err error
 }
 
@@ -49,7 +48,7 @@ func productErrStatusRequest(t *testing.T, err error, method, path, body string)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../templates", true))
 	view.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	h := NewProductHandle(ProductHandleDeps{Service: errStatusSvc{err: err}, DetailDeps: productservice.DetailTemplateDeps{}})
+	h := newProductTestHandle(errStatusSvc{err: err})
 	engine.GET("/product/get", h.Get).JSON().OnSuccess(productenums.MsgDetailSuccess)
 	engine.POST("/product/update", h.Update)
 	engine.Group("").Fragment().POST("/api/product/create", h.Create)

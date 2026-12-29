@@ -217,7 +217,7 @@ func TestPublishedCartBrowser(t *testing.T) {
 				}
 				response.Success(c, map[string]any{"orders": orders.Total, "reserved": stock.ReservedQuantity, "payments": payments.calls.Load()})
 			})
-			product := producthttp.NewProductPublicHandle(f.products, f.products, f.products)
+			product := producthttp.NewProductPublicHandle(f.products)
 			engine.GET("/api/site/product/variants", product.Variants).JSON()
 			engine.GET("/api/site/product/purchase-options", product.PurchaseOptions).Fragment("site/product_purchase_options.html")
 			staticFS, err := templates.EmbeddedStaticFS()

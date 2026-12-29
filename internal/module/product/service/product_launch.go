@@ -67,11 +67,11 @@ const (
 )
 
 // NewProductStatus 仅提示当前设置，保存时仍由 Create 重新确定上架状态。
-func NewProductStatus(ctx context.Context, svc productcontract.ProductService, projectID string) string {
+func NewProductStatus(ctx context.Context, settingsFor func(ctx context.Context, projectID string) (*productdto.ProductSettingsResp, error), projectID string) string {
 	if strings.TrimSpace(projectID) == "" {
 		return launchUnknown
 	}
-	settings, err := svc.GetProductSettings(ctx, projectID)
+	settings, err := settingsFor(ctx, projectID)
 	if err != nil {
 		logger.SceneCtx("product", ctx).Error(err, "读取新建商品默认状态失败")
 		return launchUnknown

@@ -7,7 +7,6 @@ import (
 	"slices"
 	"testing"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
@@ -19,7 +18,6 @@ import (
 )
 
 type seoPagesStub struct {
-	pagecontract.PageService
 	rows []pagedto.PageDraftResp
 	err  error
 }

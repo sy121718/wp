@@ -68,7 +68,7 @@ func newTaxonomyUIFixture(t *testing.T) *web.Router {
 
 	})
 	router.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
-	h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
+	h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc})
 	pages := router.Group("").Scene("product")
 	pages.GET("/admin/product-brands", h.ProductBrandsPage)
 	pages.GET("/admin/product-categories", h.ProductCategoriesPage)

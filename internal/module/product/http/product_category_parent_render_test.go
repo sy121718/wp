@@ -4,7 +4,6 @@ import (
 	"context"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
-	productservice "go_wp/internal/module/product/service"
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
@@ -24,7 +23,7 @@ func (s *parentSearchStub) SearchCategoryParents(_ context.Context, q *productdt
 }
 func TestProductCategoryParentsReturnsFacts(t *testing.T) {
 	stub := &parentSearchStub{}
-	h := NewProductHandle(ProductHandleDeps{Service: stub, DetailDeps: productservice.DetailTemplateDeps{}})
+	h := newProductTestHandle(stub)
 	engine := web.New(nil)
 	engine.GET("/pick", h.ProductCategoryParents).JSON().OnSuccess(productenums.MsgListSuccess)
 	rec := httptest.NewRecorder()

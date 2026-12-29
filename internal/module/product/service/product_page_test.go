@@ -10,7 +10,7 @@ import (
 )
 
 type productPageProjectStub struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	rows []projectdto.ProjectResp
 	err  error
 }

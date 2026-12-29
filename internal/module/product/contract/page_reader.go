@@ -1,7 +1,6 @@
 package productcontract
 
 import (
-	"context"
 	productdto "go_wp/internal/module/product/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/pagination"
@@ -35,18 +34,6 @@ type DetailPublication struct {
 	Bound             BoundTemplateView
 	TemplateName      string
 	Online            bool
-}
-
-type ProductPageReader interface {
-	QueryDetailPublication(ctx context.Context, projectID, productID, siteID string, sites projectcontract.SiteReader) (*DetailPublication, error)
-	VariantForm(ctx context.Context, projectID, productID, variantID string) (*productdto.VariantFormResp, error)
-	QueryLaunchPublication(ctx context.Context, projectID, productID string, sites ProductSites) (*LaunchPublication, error)
-	QueryDetailTemplates(context.Context, string) ([]DetailTemplateCandidateView, error)
-	QueryDefaultDetailTemplate(context.Context, string) (string, error)
-	QueryBoundDetailTemplate(context.Context, string, string) (BoundTemplateView, error)
-	ProductDetailPath(context.Context, string, *productdto.ProductResp) string
-	QueryPublishRecords(context.Context, *productdto.ProductPublishRecordPageReq) (*PublishRecordList, error)
-	ProductPublishAttempts(context.Context, *productdto.PublishAttemptListReq) (*productdto.PublishAttemptListResp, error)
 }
 
 type PublishRecordList struct {

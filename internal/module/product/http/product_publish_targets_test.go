@@ -97,11 +97,8 @@ func TestProductEditPageEchoesPublishTargetsAndNewDefaultsSite(t *testing.T) {
 			product:    p,
 			attributes: p.Attributes,
 		}
-		h := &ProductHandle{
-			svc:     svc,
-			sites:   &productSitesStub{sites: sites},
-			targets: &productTargetsStub{listed: []string{"site-2"}},
-		}
+		h := newProductTestHandle(svc, ProductHandleDeps{Sites: &productSitesStub{sites: sites},
+			Targets: &productTargetsStub{listed: []string{"site-2"}}})
 		rec := editorRequest(t, h, "/admin/products/edit?project=p1&product=prod-1")
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, body = %s", rec.Code, headOf(rec.Body.String()))
@@ -120,7 +117,7 @@ func TestProductEditPageEchoesPublishTargetsAndNewDefaultsSite(t *testing.T) {
 
 	t.Run("无法确认投放时不提交站点清空标记", func(t *testing.T) {
 		for _, targets := range []*productTargetsStub{{listErr: errors.New("injected")}, {listed: []string{"other-project-site"}}} {
-			h := &ProductHandle{svc: &productPageReaderStub{product: productRowForRender()}, sites: &productSitesStub{sites: sites}, targets: targets}
+			h := newProductTestHandle(&productPageReaderStub{product: productRowForRender()}, ProductHandleDeps{Sites: &productSitesStub{sites: sites}, Targets: targets})
 			rec := editorRequest(t, h, "/admin/products/edit?project=p1&product=prod-1")
 			if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), `name="targetSitesPresent"`) || strings.Contains(rec.Body.String(), `name="targetSiteIds"`) {
 				t.Fatalf("投放不可用时应省略投放字段 %d %s", rec.Code, headOf(rec.Body.String()))
@@ -134,11 +131,8 @@ func TestProductEditPageEchoesPublishTargetsAndNewDefaultsSite(t *testing.T) {
 			product:    p,
 			attributes: p.Attributes,
 		}
-		h := &ProductHandle{
-			svc:     svc,
-			sites:   &productSitesStub{sites: sites},
-			targets: &productTargetsStub{listed: []string{"site-2"}},
-		}
+		h := newProductTestHandle(svc, ProductHandleDeps{Sites: &productSitesStub{sites: sites},
+			Targets: &productTargetsStub{listed: []string{"site-2"}}})
 		result := productservice.ReadProductSites(context.Background(), h.sites, h.targets, "p1", "")
 		gotSites, targetIDs, targetMap := result.Sites, result.TargetIDs, result.Targets
 		if len(gotSites) != 2 {
@@ -160,7 +154,7 @@ func TestProductEditPageEchoesPublishTargetsAndNewDefaultsSite(t *testing.T) {
 func TestProductSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 	t.Run("Update 带 targetSitesPresent=1 且勾选多站时透传给 service 同事务提交", func(t *testing.T) {
 		svc := &productCreateUpdateTargetsStub{item: &productdto.ProductResp{ID: "prod-1", ProjectID: "p1"}}
-		h := &ProductHandle{svc: svc}
+		h := newProductTestHandle(svc)
 		rec := postJSON(productTargetsWriteEngine(h), "/api/product/update",
 			`{"id":"prod-1","projectId":"p1","name":"测试商品","targetSitesPresent":"1","targetSiteIds":["site-2"," site-1 ","site-2"]}`)
 		if rec.Code != http.StatusOK {
@@ -173,7 +167,7 @@ func TestProductSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("Update 带 targetSitesPresent=1 且全部取消勾选时显式透传空切片", func(t *testing.T) {
 		svc := &productCreateUpdateTargetsStub{item: &productdto.ProductResp{ID: "prod-1", ProjectID: "p1"}}
-		h := &ProductHandle{svc: svc}
+		h := newProductTestHandle(svc)
 		rec := postJSON(productTargetsWriteEngine(h), "/api/product/update",
 			`{"id":"prod-1","projectId":"p1","name":"测试商品","targetSitesPresent":"1","targetSiteIds":[]}`)
 		if rec.Code != http.StatusOK {
@@ -186,7 +180,7 @@ func TestProductSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("Update 未带 targetSitesPresent 时标记保持为空", func(t *testing.T) {
 		svc := &productCreateUpdateTargetsStub{item: &productdto.ProductResp{ID: "prod-1", ProjectID: "p1"}}
-		h := &ProductHandle{svc: svc}
+		h := newProductTestHandle(svc)
 		rec := postJSON(productTargetsWriteEngine(h), "/api/product/update",
 			`{"id":"prod-1","projectId":"p1","name":"测试商品","targetSiteIds":["site-1"]}`)
 		if rec.Code != http.StatusOK {
@@ -199,7 +193,7 @@ func TestProductSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("Update service 同事务失败时返回 500", func(t *testing.T) {
 		svc := &productCreateUpdateTargetsStub{err: errors.New("boom")}
-		h := &ProductHandle{svc: svc}
+		h := newProductTestHandle(svc)
 		rec := postJSON(productTargetsWriteEngine(h), "/api/product/update",
 			`{"id":"prod-1","projectId":"p1","name":"测试商品","targetSitesPresent":"1","targetSiteIds":["site-1"]}`)
 		if rec.Code != http.StatusInternalServerError {
@@ -209,7 +203,7 @@ func TestProductSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("Create 表单带 targetSitesPresent=1 时透传给 service 同事务提交", func(t *testing.T) {
 		svc := &productCreateUpdateTargetsStub{item: &productdto.ProductResp{ID: "prod-new", ProjectID: "p1"}}
-		h := &ProductHandle{svc: svc}
+		h := newProductTestHandle(svc)
 		form := url.Values{
 			"projectId":          {"p1"},
 			"name":               {"新商品"},
@@ -230,7 +224,7 @@ func TestProductSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("Create 表单未带 targetSitesPresent 时标记保持为空", func(t *testing.T) {
 		svc := &productCreateUpdateTargetsStub{item: &productdto.ProductResp{ID: "prod-new", ProjectID: "p1"}}
-		h := &ProductHandle{svc: svc}
+		h := newProductTestHandle(svc)
 		form := url.Values{
 			"projectId": {"p1"},
 			"name":      {"新商品"},
@@ -275,7 +269,7 @@ func TestProductLaunchStockAccess(t *testing.T) {
 			p.Variants[0].SKULines = []productdto.VariantSKULineResp{{SKUCode: "A", Qty: 1}}
 			p.Variants[0].Available = 3
 			s := &productPageReaderStub{product: p}
-			rec := editorRequest(t, &ProductHandle{svc: s}, "/admin/products/edit?project=p1&product=p1")
+			rec := editorRequest(t, newProductTestHandle(s), "/admin/products/edit?project=p1&product=p1")
 			if rec.Code != 200 || s.checkedStock != (tc.ai && tc.stock) {
 				t.Fatalf("响应 %d，查询库存 %t", rec.Code, s.checkedStock)
 			}

@@ -17,8 +17,9 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	json "go_wp/pkg/jsonx"
 
-	"github.com/google/uuid"
 	"go_wp/pkg/web"
+
+	"github.com/google/uuid"
 )
 
 type productHosts map[string]projectdto.HostBinding
@@ -77,7 +78,7 @@ func TestPublicVariantData(t *testing.T) {
 	engine := web.New(nil)
 	hosts := productHosts{"example.com": {ProjectID: f.projectID, SiteID: f.siteID}}
 	engine.Use(routers.HostScopeMiddleware(hosts))
-	engine.Group("").Scene("product").JSON().GET("/api/site/product/variants", producthttp.NewProductPublicHandle(f.products, f.products, f.products).Variants)
+	engine.Group("").Scene("product").JSON().GET("/api/site/product/variants", producthttp.NewProductPublicHandle(f.products).Variants)
 	read := func(project, ids string, status int) []productdto.PublicVariantResp {
 		t.Helper()
 		rec := httptest.NewRecorder()

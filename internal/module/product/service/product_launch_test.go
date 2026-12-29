@@ -53,7 +53,7 @@ func TestProductLaunchSavedFacts(t *testing.T) {
 	project := listPageProjectStub{rows: []projectdto.ProjectResp{{ID: pid}}}
 	svc := productservice.NewService(db, project, stubMasterDataChanges{}, nil)
 	svc.Link(productservice.ProductLinkDeps{Inventory: inventoryservice.NewService(db, project, "", nil)})
-	if got := productservice.NewProductStatus(ctx, svc, pid); got != "published" {
+	if got := productservice.NewProductStatus(ctx, svc.GetProductSettings, pid); got != "published" {
 		t.Fatalf("默认状态 %q", got)
 	}
 	restricted, err := svc.ProductEditPageResp(ctx, pid, fx.variantProduct, false)

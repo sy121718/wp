@@ -144,7 +144,7 @@ func TestProductVariantBrowserSyncsGenericComponents(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender("", false))
 	view.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
-	engine.Group("").Scene("product").JSON().GET("/api/site/product/variants", producthttp.NewProductPublicHandle(f.products, f.products, f.products).Variants)
+	engine.Group("").Scene("product").JSON().GET("/api/site/product/variants", producthttp.NewProductPublicHandle(f.products).Variants)
 	publishVariantBrowserPage(t, f, productID, engine)
 	server := httptest.NewServer(engine)
 	t.Cleanup(server.Close)

@@ -2,7 +2,6 @@ package producthttp
 
 import (
 	"context"
-	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productservice "go_wp/internal/module/product/service"
@@ -17,7 +16,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-type variantProtocolService struct{ productcontract.ProductService }
+type variantProtocolService struct{ *productservice.Service }
 
 func (*variantProtocolService) SaveVariantList(context.Context, *productdto.SaveVariantListReq) (*productdto.SaveVariantListResp, error) {
 	return nil, &productdto.BulkRejectedError{Err: productenums.Err(productenums.ErrBulkRejected), Items: []facing.BlockedItem{{ID: "v1", Name: "SKU1", ReasonKey: productenums.ErrVariantListDuplicated, Fallback: productenums.VariantSkipFallback(productenums.ErrVariantListDuplicated)}}}
@@ -25,7 +24,7 @@ func (*variantProtocolService) SaveVariantList(context.Context, *productdto.Save
 func TestVariantSaveRejectsWholeListWithJSONItems(t *testing.T) {
 	engine := web.New(nil)
 	pageview.InstallOnRouter(engine)
-	engine.Group("").Scene("product").POST("/api/product/variant/save", NewProductHandle(ProductHandleDeps{Service: &variantProtocolService{}, DetailDeps: productservice.DetailTemplateDeps{}}).SaveVariantList)
+	engine.Group("").Scene("product").POST("/api/product/variant/save", newProductTestHandle(&variantProtocolService{}).SaveVariantList)
 	req := httptest.NewRequest(http.MethodPost, "/api/product/variant/save", strings.NewReader("{\"productId\":\"p1\",\"rows\":[]}"))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()

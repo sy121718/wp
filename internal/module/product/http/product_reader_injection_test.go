@@ -15,8 +15,8 @@ import (
 
 func TestProductTemplateRouteRequiresProductRead(t *testing.T) {
 	r := newProductPageEngine(t)
-	svc := &productPageReaderStub{}
-	setupProductRoutes(r.Group("/api"), r, r.Group("/admin").Page(), NewProductHandle(ProductHandleDeps{Service: svc, Reader: svc}))
+	svc := &productservice.Service{}
+	setupProductRoutes(r.Group("/api"), r, r.Group("/admin").Page(), NewProductHandle(ProductHandleDeps{Service: svc}))
 	const path = "/admin/products/template"
 	want := mw.AuthzTarget{Obj: "/api/product/get", Act: http.MethodGet}
 	if target, ok := r.RouteMeta(http.MethodGet, path, mw.RouteAuthzMetaKey); !ok || target != want {
@@ -33,7 +33,7 @@ func TestProductDetailTemplateUsesInjectedSiteReader(t *testing.T) {
 	sites := &productSitesStub{sites: []projectcontract.SiteResp{
 		{ID: "main", ProjectID: "p1", IsDefault: true}, {ID: "eu", ProjectID: "p1"},
 	}}
-	h := NewProductHandle(ProductHandleDeps{Service: &productPageReaderStub{}, Reader: &productservice.Service{}, Sites: sites})
+	h := newProductTestHandle(&productPageReaderStub{}, ProductHandleDeps{Sites: sites})
 	r := newProductPageEngine(t)
 	r.JSON().GET("/template", h.ProductDetailTemplatePage)
 	for _, tc := range []struct{ site, want string }{{"eu", "eu"}, {"other", ""}, {"", ""}} {
@@ -72,28 +72,10 @@ func TestNoWiringInProductHTTP(t *testing.T) {
 	}
 }
 
-func TestNoRuntimeReaderAssertionInControllers(t *testing.T) {
-	const forbidden = ".(productcontract.ProductPageReader)"
-	entries, err := os.ReadDir(".")
-	if err != nil {
-		t.Fatalf("读目录失败：%v", err)
-	}
-	seen := 0
-	for _, e := range entries {
-		name := e.Name()
-		if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
-			continue
-		}
-		seen++
-		src, rerr := os.ReadFile(filepath.Join(".", name))
-		if rerr != nil {
-			t.Fatalf("读 %s 失败：%v", name, rerr)
-		}
-		if strings.Contains(string(src), forbidden) {
-			t.Errorf("%s 里仍有读模型运行期断言（%s）：漏接会退化成运行期 500，应改 h.reader", name, forbidden)
-		}
-	}
-	if seen == 0 {
-		t.Fatal("一个生产文件都没扫到：判据失效（目录 / 后缀判定写错了）")
+func TestProductHandleUsesOneService(t *testing.T) {
+	svc := &productservice.Service{}
+	h := NewProductHandle(ProductHandleDeps{Service: svc})
+	if h.svc != svc || h.read != svc || h.catalog != svc || h.terms != svc || h.editor != svc || h.publication != svc || h.writes != svc || h.taxonomy != svc || h.pricing != svc {
+		t.Fatal("商品读写和页面查询必须共享构造时传入的商品服务")
 	}
 }
