@@ -79,7 +79,7 @@
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.translationMisses", "project", selectedProject) }}" t="pgListTrMisses">缺译报告</a>
             {{end}}
         </template>
-        <form x-if="canBulk" id="page-bulk-form" data-write method="post" :action='canDelete ? queryURL("/admin/pages/bulk-delete", "project", selectedProject) : queryURL("/admin/pages/bulk-publish", "project", selectedProject)' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canBulk" id="page-bulk-form" data-write method="post" :action='canDelete ? queryURL("/admin/pages/bulk-delete", "project", selectedProject) : queryURL("/admin/pages/bulk-publish", "project", selectedProject)' data-write-reload>
             {{csrfField()}}
             <div id="page-bulk-result" data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>

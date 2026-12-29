@@ -64,8 +64,7 @@
         <p class="form-hint" t="cwvNote">介于两档之间的结果需改进。这里的数据来自本站采样，覆盖范围可能与 Chrome 用户体验报告不同。</p>
     </details>
 </section>
-{{if len(report.Devices) > 0}}
-<section class="card card-body stack">
+<section x-if="len(report.Devices) > 0" class="card card-body stack">
     <header class="card-header">
         <h2 class="card-title" t="cwvPaths">页面性能</h2>
     </header>
@@ -90,5 +89,4 @@
         <div class="empty-state" role="status"><p class="empty-title" t="cwvNoPaths">没有符合筛选条件的页面</p></div>
     {{end}}
 </section>
-{{end}}
 {{end}}

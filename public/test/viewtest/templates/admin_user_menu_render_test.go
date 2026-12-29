@@ -20,7 +20,7 @@ func TestAdminUserMenuRendersThreeAccountEntries(t *testing.T) {
 		t.Fatalf("渲染后台外壳失败: %v", err)
 	}
 	for _, want := range []string{
-		"data-user-menu",
+		"data-popover-trigger", "data-popover-panel",
 		"admin@example.com",
 		`href="/admin/my/profile"`,
 		`href="/admin/my/ai-tokens"`,

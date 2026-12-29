@@ -161,14 +161,6 @@ interface WBMediaPickerOptions {
     multi?: boolean;
 }
 
-/** 构建预览对外接口。 */
-interface WBProductPreviewApi {
-    openWindow(): Window | null;
-    showDocument(win: Window | null, html: string, title: string): boolean;
-    /** 请求并规范化预览文档（POST 时要求 JSON 契约）。 */
-    readDocument(url: string, options?: RequestInit, failed?: string): Promise<string>;
-}
-
 /** 商品标签命中列表对外接口。 */
 interface WBProductTagHitsApi {
     render(panel: HTMLElement, data: unknown, state: unknown): void;
@@ -622,8 +614,6 @@ interface WBUIRuntime {
     openMediaPickerMulti?: (onPick: WBMediaPickMultiHandler, opts?: WBMediaPickerOptions) => void;
     /** 关闭抽屉。 */
     closeDrawer?: (opts?: { immediate?: boolean }) => void;
-    /** 构建预览。 */
-    productPreview?: WBProductPreviewApi;
     /** 商品标签命中列表。 */
     productTagHits?: WBProductTagHitsApi;
     /** AI 模型目录行编辑。 */
@@ -632,7 +622,6 @@ interface WBUIRuntime {
     aiTrend?: WBAiTrendApi;
     /** 微图表集合。 */
     charts?: WBChartsApi;
-    /** 分析视图同步。 */
 }
 
 /** 控件树脚本拿到的宿主：Window 的 DOM 能力 + 本树（或别的资产）自举的全局。 */

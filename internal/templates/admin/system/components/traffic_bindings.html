@@ -8,7 +8,6 @@
 {{tbGa4ID := (tbKey != "" ? ("seo-ga4-property-" + tbKey) : "seo-ga4-property")}}
 {{if canSave}}
 <form :id="tbFormID" data-write method="post" action="/admin/system/traffic-bindings/save"
-      data-write-target="result" data-write-swap="innerHTML"
       data-write-reload class="form-stack">
     <div data-write-result aria-live="polite"></div>
     <p class="form-hint" data-write-status role="status" hidden></p>

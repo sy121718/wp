@@ -2,14 +2,14 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {stripTypeScriptTypes}=require('node:module');
-const puppeteer=require(process.env.GOWP_PUPPETEER_MODULE||'puppeteer');
+const {launch}=require('../../../internal/module/workbench/fixtures/puppeteer.cjs');
 // 同时装入编辑器实际的词典读取与命名参数格式化逻辑。
 const source=['i18n','methods/controls/structured'].map(file =>
  stripTypeScriptTypes(fs.readFileSync(__dirname+'/src/js/editor/'+file+'.ts','utf8')
   .replace(/^import .*;$/gm,'').replace(/^export function /gm,'function '))
 ).join('\n');
 test('表单对象选项、引用、历史及失效面板',async()=>{
- const browser=await puppeteer.launch({executablePath:process.env.GOWP_CHROME||puppeteer.executablePath(),headless:true,args:['--no-sandbox']});
+ const browser=await launch();
  try{
   const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setContent('<main></main>');
   await page.evaluate(source+`

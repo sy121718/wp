@@ -121,7 +121,7 @@ function mountField(t, collections, value='site.external') {
     slot.getAttribute=()=> 'field';
     const panel = {querySelector:() => null,querySelectorAll:key=>key==='[data-wb-slot]'?[slot]:[]};
     const node = {type:'core.heading',id:'heading',props:{field:value}};
-    const self={selectedId:node.id,doc:{root:[node]},findNode:()=>node,history:[],
+    const self={selectedId:node.id,doc:{root:[node]},findNode:()=>node,findParent:()=>null,history:[],
         snapshot(){this.history.push(node.props.field);},renderTree(){},renderUI(){},patchCanvas(){}};
     core.configureHost({collections});
     core.configureHostMeta(null,null,{[node.type]:[{kind:'bindingfield',key:'field',label:'字段'}]});

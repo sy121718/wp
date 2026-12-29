@@ -40,8 +40,7 @@
                         <td t:data-label="aiReviewExpires|有效期">{{approval.ExpiresAt}}</td>
                         <td x-row-actions>
                             {{if approval.CanDecide}}
-                            <form data-write method="post" action="/admin/ai/review/approval" data-write-target="result"
-                                  data-write-swap="innerHTML" data-write-reload class="form-stack">
+                            <form data-write method="post" action="/admin/ai/review/approval" data-write-reload class="form-stack">
                                 {{csrfField()}}
                                 <input type="hidden" name="project" :value="sel">
                                 <input type="hidden" name="approval_id" :value="approval.ID">
@@ -114,8 +113,7 @@
                         <td t:data-label="aiTaskEvidence|证据">{{task.Evidence}}</td>
                         <td t:data-label="aiTaskCreatedAt|创建">{{task.CreatedAt}}</td>
                         <td x-row-actions>
-                            <form data-write method="post" action="/admin/ai/review/verdict" data-write-target="result"
-                                  data-write-swap="innerHTML" data-write-reload class="form-stack">
+                            <form data-write method="post" action="/admin/ai/review/verdict" data-write-reload class="form-stack">
                                 {{csrfField()}}
                                 <input type="hidden" name="project" :value="sel">
                                 <input type="hidden" name="task_id" :value="task.ID">

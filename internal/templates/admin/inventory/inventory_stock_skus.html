@@ -80,8 +80,7 @@
             {{yield exportColumn(name="updatedAt", label=t("skuColUpdatedAt", "更新时间"))}}
         {{end}}
         {{end}}
-        <form x-if="canStockChange" id="stock-skus-bulk-form" data-write method="post" :action='withQuery("/admin/inventory/skus/bulk-alert-threshold", .ListQuery)'
-              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canStockChange" id="stock-skus-bulk-form" data-write method="post" :action='withQuery("/admin/inventory/skus/bulk-alert-threshold", .ListQuery)' data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <div x-if="len(rows) > 0" x-bulk-bar>

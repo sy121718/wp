@@ -1,9 +1,5 @@
 {{import "/admin/partials/badge_shell.html"}}
-{* admin/ai/components/scope_picker.html — 令牌签发时的权限点（scope）复选清单。
-
-   结构与「菜单绑定权限点」同源（分组 / 搜索 / 清空 / 计数，控件同为 ui/perm-picker.js），
-   差别只有两处：提交字段名固定 scopes，分组来自工具注册表算出的 scope 候选。
-   字段名必须写字面量：写端点契约按真实 name 对账，动态 name 会被判「未检查」。 *}
+{* 令牌权限由服务端提供可选范围，组折叠不改变勾选值。 *}
 
 {{block scopePicker(pickerLabel=(.PickerLabel ?? ""), searchPh=(.SearchPh ?? ""), groups=(.Groups ?? nil))}}
 <div class="form-group">
@@ -16,9 +12,9 @@
             {{yield badgeSelectionCount(label=t("uiBulkSelected", "已选 {n} 项"))}}
         </div>
         <div x-if="len(groups) > 0" class="perm-picker-list">
-            <div x-for="g in groups" class="perm-picker-group" data-perm-picker-group>
+            <div x-for="i, g in groups" class="perm-picker-group" data-perm-picker-group>
                 <div class="perm-picker-group-head">
-                    <button type="button" class="perm-picker-group-title" data-perm-picker-toggle aria-expanded="true">
+                    <button type="button" class="perm-picker-group-title" data-toggle-target="#mcp-scopes-{{i}}" aria-controls="mcp-scopes-{{i}}" aria-expanded="true">
                         <span class="perm-picker-caret" aria-hidden="true">▾</span>{{g.Module}}
                     </button>
                     <span class="perm-picker-group-acts">
@@ -26,7 +22,7 @@
                         <button type="button" class="btn btn-sm btn-ghost" data-perm-picker-group-none t="permGroupNone">本组清空</button>
                     </span>
                 </div>
-                <div class="perm-picker-group-body" data-perm-picker-group-body>
+                <div class="perm-picker-group-body" id="mcp-scopes-{{i}}">
                 {{range _, it := g.Items}}
                 <label class="checkbox perm-picker-row" data-perm-picker-row data-perm-picker-text="{{it.Code}} {{it.Name}}">
                     <input type="checkbox" data-perm-picker-item name="scopes" :value="it.Code" :checked="it.Checked">

@@ -63,8 +63,7 @@
                             <td t:data-label="aiJobWaiting|等待原因">{{textOr(job.WaitingReason, "—")}}</td>
                             <td t:data-label="aiTaskCreatedAt|创建">{{job.CreatedAt}}</td>
                             <td x-row-actions>
-                                <form x-if="job.CanStart || job.CanPause || job.CanResume" data-write method="post" action="/admin/ai/tasks/control" data-write-target="result"
-                                      data-write-swap="innerHTML" data-write-reload class="action-row">
+                                <form x-if="job.CanStart || job.CanPause || job.CanResume" data-write method="post" action="/admin/ai/tasks/control" data-write-reload class="action-row">
                                     {{csrfField()}}
                                     <input type="hidden" name="project" :value="sel">
                                     <input type="hidden" name="job_id" :value="job.ID">
@@ -74,8 +73,7 @@
                                     <button x-if="job.CanPause" type="submit" name="action" value="pause" class="btn btn-ghost btn-sm" t="aiJobPause">暂停</button>
                                     <button x-if="job.CanResume" type="submit" name="action" value="resume" class="btn btn-primary btn-sm" t="aiJobResume">恢复</button>
                                 </form>
-                                <form x-if="job.CanCancel" data-write method="post" action="/admin/ai/tasks/control" data-write-target="result"
-                                      data-write-swap="innerHTML" data-write-reload class="form-inline"
+                                <form x-if="job.CanCancel" data-write method="post" action="/admin/ai/tasks/control" data-write-reload class="form-inline"
                                       t:data-confirm="aiJobCancelAsk|取消该 AI 任务？尚未执行的步骤将被中止。">
                                     {{csrfField()}}
                                     <input type="hidden" name="project" :value="sel">
@@ -143,7 +141,6 @@
 
     <template x-if="canCreateJob" id="tpl-ai-job-create">
         <form id="ai-job-create" data-write method="post" action="/admin/ai/tasks/create"
-              data-write-target="result" data-write-swap="innerHTML"
               data-write-reload class="form-stack">
             {{csrfField()}}
             <input type="hidden" name="project" :value="sel">
@@ -160,7 +157,6 @@
     <template id="tpl-ai-job-budget">
         <div class="stack">
             <form x-can id="ai-job-budget" data-write method="post" action="/admin/ai/tasks/budget"
-                  data-write-target="result" data-write-swap="innerHTML"
                   data-write-reload class="form-stack">
                 {{csrfField()}}
                 <input type="hidden" name="project" :value="sel">

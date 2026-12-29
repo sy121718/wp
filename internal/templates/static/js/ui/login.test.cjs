@@ -44,7 +44,7 @@ function createHarness(fetchImpl, options = {}) {
         'captcha-img': makeEl('captcha-img', { msgBusy: '刷新过快', msgFailed: '验证码失败', msgTtl: '%s秒有效' }),
         'captcha-id': makeEl('captcha-id'),
         'login-msg': makeEl('login-msg'),
-        'login-form': makeEl('login-form', { msgFailed: '登录失败', msgNetwork: '网络异常' }),
+        'login-form': makeEl('login-form', { writeNext: options.next ?? '/admin', msgFailed: '登录失败', msgNetwork: '网络异常' }),
         'username': makeEl('username'),
         'password': makeEl('password'),
         'captcha': makeEl('captcha'),
@@ -61,7 +61,7 @@ function createHarness(fetchImpl, options = {}) {
     elements['password'].value = 'fake-pass';
     elements['captcha'].value = '1234';
 
-    const loc = { _href: 'http://site.test/login' };
+    const loc = { _href: 'http://site.test/login?next=https://other.test/', origin: 'http://site.test' };
     Object.defineProperty(loc, 'href', {
         get: () => loc._href,
         set: (v) => { loc._href = String(v); navigations.push(String(v)); },
@@ -81,6 +81,7 @@ function createHarness(fetchImpl, options = {}) {
             getItem: (k) => storage.get(k) || null,
         },
         fetch: fetchImpl,
+        URL,
         Node: class {},
         Error,
         Number,
@@ -168,7 +169,26 @@ test('登录仅在完整 200 信封且含非空 csrf_token 时写入存储并跳
     });
     await h.submit();
     assert.equal(h.storage.get('csrf_token'), 'real-csrf-123');
-    assert.deepEqual(h.navigations, ['/admin']);
+    assert.deepEqual(h.navigations, ['http://site.test/admin']);
+});
+
+test('登录成功只进入表单声明的本站路径，缺少或非法目标时不发起登录', async () => {
+    let calls = 0;
+    const reply = async () => {
+        calls++;
+        return makeResp({body:{code:200, message:'ok', data:{csrf_token:'token', next:'https://other.test/'}}});
+    };
+    for (const next of ['', 'https://other.test/', '//other.test/', '/\\other.test', '/\t/other.test', 'javascript:alert(1)']) {
+        const h = createHarness(reply, {next});
+        await h.submit();
+        assert.equal(calls, 0);
+        assert.deepEqual(h.navigations, []);
+        assert.equal(h.storage.size, 0);
+    }
+    const h = createHarness(reply, {next:'/admin?tab=overview'});
+    await h.submit();
+    assert.equal(calls, 1);
+    assert.deepEqual(h.navigations, ['http://site.test/admin?tab=overview']);
 });
 
 test('验证码仅在图片与 ID 同时合法时更新，保留 429 提示并拒绝缺字段或错协议', async () => {

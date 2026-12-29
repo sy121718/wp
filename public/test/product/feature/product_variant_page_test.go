@@ -170,8 +170,8 @@ func TestVariantGenerateSelectionsCreateCombinations(t *testing.T) {
 	}
 	detailBody := getProductDetailPage(engine, f.projectID, product.ID)
 	display := productDisplayData(t, detailBody)
-	if len(display.Attributes) != 1 || display.Attributes[0].ID != attr.ID || display.Attributes[0].Name != "颜色" || len(display.Variants) != 2 {
-		t.Fatalf("页面缺少完整属性与变体数据：%+v", display)
+	if len(display.Attributes) != 1 || display.Attributes[0].ID != attr.ID || display.Attributes[0].Name != "颜色" || len(display.Variants) != 0 {
+		t.Fatalf("页面应交付属性，避免向数据岛重复传入整份变体数据：%+v", display)
 	}
 	labels := map[string]string{}
 	for _, value := range display.Attributes[0].Values {
@@ -181,14 +181,29 @@ func TestVariantGenerateSelectionsCreateCombinations(t *testing.T) {
 		t.Fatalf("属性值标签被丢失：%v", labels)
 	}
 	seen := map[string]bool{}
-	for _, variant := range display.Variants {
+	ids := map[string]bool{}
+	for n := range productDOM(t, detailBody).Descendants() {
+		if n.Data != "span" {
+			continue
+		}
+		attrs := productAttrs(n)
+		id := attrs["data-product-spec"]
+		if id == "" {
+			continue
+		}
+		if ids[id] {
+			t.Fatalf("重复变体 %s", id)
+		}
+		ids[id] = true
 		var values map[string]string
-		if err := json.Unmarshal(variant.OptionValues, &values); err != nil {
+		if err := json.Unmarshal([]byte(attrs["data-option-values"]), &values); err != nil {
 			t.Fatal(err)
 		}
 		seen[values["color"]] = true
-		if !strings.Contains(detailBody, `<span data-product-spec="`+variant.ID+`"></span>`) {
-			t.Fatalf("变体 %s 缺少前端规格显示位置", variant.ID)
+	}
+	for _, variant := range detail.Variants {
+		if !ids[variant.ID] {
+			t.Fatalf("缺少变体 %s", variant.ID)
 		}
 	}
 	if len(seen) != 2 || !seen["red"] || !seen["blue"] {

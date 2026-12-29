@@ -144,7 +144,7 @@
                 {{range _, v := p.Variants}}
                 <tr>
                     <td data-label="SKU"><code>{{v.SKUCode}}</code></td>
-                    <td t:data-label="pSpec|规格"><span :data-product-spec="v.ID"></span></td>
+                    <td t:data-label="pSpec|规格"><span :data-product-spec="v.ID" data-option-values="{{if len(v.OptionValues) > 0}}{{"" + v.OptionValues}}{{else}}{}{{end}}"></span></td>
                     <td t:data-label="pPrice|折扣价">{{amount(v.Price)}}{{if v.BelowCost}} <span class="badge badge-warning" t="pBelowCostBadge">低于成本</span>{{end}}</td>
                     <td t:data-label="pComparePrice|售价">{{textOr(amount(v.ComparePrice), "—")}}</td>
                     <td t:data-label="pCostPrice|成本价">{{textOr(amount(v.CostPrice), "—")}}</td>
@@ -165,7 +165,7 @@
     <section class="card list-card">
         <div class="list-toolbar">
             <span class="card-title" t="pRating">评分</span>
-            <span class="badge badge-mute">{{if p.Rating.HasRating}}<span :data-product-rating="p.Rating.Rating">{{amount(p.Rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", p.Rating.RatingCount))}}{{else}}—{{end}}</span>
+            <span class="badge badge-mute">{{if p.Rating.HasRating}}<span :data-product-rating="p.Rating.Rating">{{fixed(p.Rating.Rating, 2)}}</span>{{t("pRatingCount", "· {count} 条", map("count", p.Rating.RatingCount))}}{{else}}—{{end}}</span>
             <span class="toolbar-spacer"></span>
             <a x-can class="btn btn-sm btn-ghost" :href='route("admin.product.rating", "project", selectedProject, "product", p.ID)' t="pdManageRating">维护评分</a>
         </div>
@@ -178,7 +178,7 @@
 
                 {{range _, r := p.Rating.Items}}
                 <tr>
-                    <td t:data-label="pRating|评分"><span :data-product-rating="r.Score">{{amount(r.Score)}}</span></td>
+                    <td t:data-label="pRating|评分"><span :data-product-rating="r.Score">{{fixed(r.Score, 2)}}</span></td>
                     <td t:data-label="pRatingsSrc|来源">{{r.Source}}</td>
                     <td t:data-label="pRatingsTime|时间">{{dateTime(r.CreatedAt)}}</td>
                 </tr>
@@ -207,5 +207,5 @@
         </dl>
     </section>
 </div>
-<script type="application/json" id="product-display-data">{{writeJson(p)}}</script>
+<script type="application/json" id="product-display-data">{{writeJson(map("projectId", p.ProjectID, "attributes", p.Attributes))}}</script>
 {{end}}

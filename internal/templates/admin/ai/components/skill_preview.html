@@ -28,7 +28,7 @@
         </ol>
     </details>
     <form x-can x-if='.Project == "" || canAccess("/api/project/list", "GET")'
-          data-write method="post" action="/admin/ai/skills/install" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-stack">
+          data-write method="post" action="/admin/ai/skills/install" data-write-reload class="form-stack">
         {{csrfField()}}
         <input type="hidden" name="project" :value=".Project">
         <input type="hidden" name="skill" :value=".Skill">

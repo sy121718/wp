@@ -18,7 +18,7 @@
 {{baseHref := route("admin.product.tags", "project", selectedProject)}}
 
 <div class="stack">
-    <form x-if="canRecalc" data-write data-dirty-guard method="post" action="/api/product/tag/recalc" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="tag-recalc-all" class="hidden-form">
+    <form x-if="canRecalc" data-write data-dirty-guard method="post" action="/api/product/tag/recalc" data-write-reload id="tag-recalc-all" class="hidden-form">
         <input type="hidden" name="projectId" :value="selectedProject">
         <div data-write-result></div>
     </form>
@@ -44,7 +44,7 @@
                         t:title="tagNewTitle|新建标签">＋ <span t="tagNewTitle">新建标签</span></button>
             </template>
 
-                <form x-if="canBulk" id="product-tags-bulk-form" data-write data-dirty-guard method="post" action="/api/product/tag/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
+                <form x-if="canBulk" id="product-tags-bulk-form" data-write data-dirty-guard method="post" action="/api/product/tag/bulk-delete" data-list-bulk data-write-reload>
                     <input type="hidden" name="projectId" :value="selectedProject">
                     <div data-write-result></div>
                     <p class="form-hint" t:data-bulk-none="tagBulkNoneSel|没有勾选任何标签，列表未改动。" role="status" hidden></p>
@@ -145,7 +145,7 @@
 
     {{if hasActions}}
     {{range _, tag := .Result.Items}}
-    <form x-if="canRecalc && tag.CanRecalc" data-write data-dirty-guard method="post" action="/api/product/tag/recalc" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="tag-recalc-{{tag.ID}}" class="hidden-form">
+    <form x-if="canRecalc && tag.CanRecalc" data-write data-dirty-guard method="post" action="/api/product/tag/recalc" data-write-reload id="tag-recalc-{{tag.ID}}" class="hidden-form">
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="tagId" :value="tag.ID">
         <div data-write-result></div>

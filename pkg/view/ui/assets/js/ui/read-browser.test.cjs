@@ -196,36 +196,39 @@ test('原生局部读取独立运行', async t => {
             [1,'完成','其他',0]);
     });
 
-    await t.test('点击、键盘和跳转各广播一次已激活页签，分析页两个表单同步读到新维度', async t => {
-        const page = await setup(t, `<form><input type="hidden" data-view-input name="view"></form>
-            <form><input type="hidden" data-view-input name="view"></form>
-            <div data-tabs id="views">
+    await t.test('点击、键盘和跳转各广播一次已激活页签，只更新本组指定的隐藏字段', async t => {
+        const page = await setup(t, `<form><input type="hidden" id="view-field" name="view"></form>
+            <form><input type="hidden" name="view" value="other"></form>
+            <div data-tabs data-tabs-input="view-field" id="views">
                 <div role="tablist">
-                    <button role="tab" aria-selected="true" aria-controls="an-panel-daily">每日</button>
-                    <button role="tab" aria-selected="false" aria-controls="an-panel-paths" id="paths">路径</button>
+                    <button role="tab" aria-selected="true" aria-controls="an-panel-daily" value="daily">每日</button>
+                    <button role="tab" aria-selected="false" aria-controls="an-panel-paths" id="paths" value="paths">路径</button>
                 </div>
                 <div role="tabpanel" id="an-panel-daily">每日</div>
                 <div role="tabpanel" id="an-panel-paths" hidden>路径</div>
             </div>
             <button data-tab-jump="an-panel-paths" id="jump">跳转</button>`);
-        await page.addScriptTag({path:path.join(__dirname, '../../../../../../internal/templates/static/js/ui/analytics-view.js')});
         await page.evaluate(() => {
             window.changes = [];
             document.addEventListener('wbui:tabs-change', ({detail:{root,tab,panel}}) => {
                 changes.push([root.id,panel,tab.getAttribute('aria-selected'),document.getElementById(panel).hidden]);
             });
         });
-        const views = () => page.$$eval('[data-view-input]', nodes => nodes.map(el => el.value));
-        assert.deepEqual(await views(), ['daily','daily']);
+        const views = () => page.$$eval('input[name=view]', nodes => nodes.map(el => el.value));
+        assert.deepEqual(await views(), ['daily','other']);
         await page.click('#paths');
-        assert.deepEqual(await views(), ['paths','paths']);
+        assert.deepEqual(await views(), ['paths','other']);
         await page.keyboard.press('ArrowLeft');
-        assert.deepEqual(await views(), ['daily','daily']);
+        assert.deepEqual(await views(), ['daily','other']);
         await page.click('#jump');
-        assert.deepEqual(await views(), ['paths','paths']);
+        assert.deepEqual(await views(), ['paths','other']);
+        await page.$eval('#paths', el => el.value = '');
+        await page.click('#paths');
+        assert.deepEqual(await views(), ['', 'other']);
         assert.deepEqual(await page.evaluate(() => window.changes), [
             ['views','an-panel-paths','true',false],
             ['views','an-panel-daily','true',false],
+            ['views','an-panel-paths','true',false],
             ['views','an-panel-paths','true',false]
         ]);
     });

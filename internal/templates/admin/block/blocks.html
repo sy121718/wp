@@ -51,7 +51,7 @@
         <a x-if="canCreate" class="btn btn-sm btn-primary" href="{{ route("admin.block.blocksNew", "project", selectedProject) }}">＋ {{t("blkCreate", "新建并编辑")}}</a>
     </template>
 
-    <form x-if="canBulk" id="blocks-bulk-form" data-write method="post" action="/api/block/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+    <form x-if="canBulk" id="blocks-bulk-form" data-write method="post" action="/api/block/bulk-delete" data-write-reload>
         <div x-bulk-bar>
             <button type="submit" class="btn btn-sm btn-danger" t:data-confirm="blkBulkDelAsk|删除选中的块？任一全局块仍被页面引用时，整批都不会删除。" t="uiBulkDelete">批量删除</button>
         </div>

@@ -32,7 +32,7 @@
                 t:title="admActionCreate|新建管理员">＋ <span t="admActionCreate">新建管理员</span></button>
     </template>
 
-        <form x-if="canDelete" id="administrators-bulk-form" data-write method="post" action="/admin/administrators/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canDelete" id="administrators-bulk-form" data-write method="post" action="/admin/administrators/bulk-delete" data-write-reload>
             {{csrfField()}}
             <div data-write-result hidden></div>
             <div x-if="len(.Rows) > 0" x-bulk-bar>

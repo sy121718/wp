@@ -57,7 +57,7 @@ func TestProductP2ListStatusAndMetrics(t *testing.T) {
 	if productP2Text(cells[2]) != "已上架" || len(peAll(cells[2], func(n *html.Node) bool { return peClass(n, "badge") })) != 1 {
 		t.Fatalf("商品状态须显示本地化徽章，实际 %q", productP2Text(cells[2]))
 	}
-	if productP2Text(cells[len(cells)-4]) != "4.5" || productP2Text(cells[len(cells)-3]) != "12" {
+	if productP2Text(cells[len(cells)-4]) != "4.50" || productP2Text(cells[len(cells)-3]) != "12" {
 		t.Fatalf("评分平均值与条数须分列，实际 %q / %q", productP2Text(cells[len(cells)-4]), productP2Text(cells[len(cells)-3]))
 	}
 	row.Rating.HasRating = false
@@ -90,17 +90,16 @@ func TestProductP2AttributeValueCountIsNumber(t *testing.T) {
 	}
 }
 
-func TestProductP2SEOFieldsHaveCounters(t *testing.T) {
+func TestProductP2SEOFieldsUseNativeLimits(t *testing.T) {
 	cases := []struct {
-		name     string
-		data     map[string]any
-		want     int
-		counters bool
+		name string
+		data map[string]any
+		want int
 	}{
 
 		// 编辑页从 P2 起直接维护 SEO 元信息（brief M4-A 2.4）：字段存在，但走 maxlength 而非字数建议计数器。
-		{"product_edit", productEditPageData(), 2, false},
-		{"product_brands", taxonomyBrands(&productdto.BrandResp{ID: "b1", Name: "山野", Slug: "outdoor", Sort: 1, SEOTitle: "标题", SEODescription: "描述"}), 0, true},
+		{"product_edit", productEditPageData(), 2},
+		{"product_brands", taxonomyBrands(&productdto.BrandResp{ID: "b1", Name: "山野", Slug: "outdoor", Sort: 1, SEOTitle: "标题", SEODescription: "描述"}), 0},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -112,23 +111,16 @@ func TestProductP2SEOFieldsHaveCounters(t *testing.T) {
 			if len(fields) != tc.want {
 				t.Fatalf("SEO 字段应有 %d 个，实际 %d", tc.want, len(fields))
 			}
-			if !tc.counters {
-				return
-			}
 			for _, field := range fields {
-				id, limit := peAttr(field, "id"), "60"
+				limit := "200"
 				if peAttr(field, "name") == "seoDescription" {
-					limit = "155"
+					limit = "400"
 					if !peEl(field, "textarea") {
 						t.Error("SEO 描述须为多行输入")
 					}
 				}
-				if id == "" || peAttr(field, "data-counter") != limit {
-					t.Errorf("%s 缺少字数建议 %s", peAttr(field, "name"), limit)
-				}
-				outs := peAll(root, func(n *html.Node) bool { return peAttr(n, "data-counter-out") == id })
-				if len(outs) != 1 || peAttr(outs[0], "data-counter-template") == "" {
-					t.Errorf("%s 缺少对应计数输出", id)
+				if peAttr(field, "maxlength") != limit {
+					t.Errorf("%s 缺少原生长度限制 %s", peAttr(field, "name"), limit)
 				}
 			}
 		})

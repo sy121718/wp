@@ -36,7 +36,7 @@
 
             <p x-if='.Query.Keyword != ""' role="status">{{t("catMatchInfo", "匹配 {count} 条；上级路径仅供定位", map("count", .Result.MatchTotal))}}</p>
 
-            <form x-if="canBulk" id="product-categories-bulk-form" data-write data-dirty-guard method="post" action="/api/product/category/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
+            <form x-if="canBulk" id="product-categories-bulk-form" data-write data-dirty-guard method="post" action="/api/product/category/bulk-delete" data-list-bulk data-write-reload>
                 <input type="hidden" name="projectId" :value="selectedProject">
                 <div data-write-result></div>
                 <p class="form-hint" t:data-bulk-none="catBulkNoneSel|没有勾选任何分类，列表未改动。" role="status" hidden></p>

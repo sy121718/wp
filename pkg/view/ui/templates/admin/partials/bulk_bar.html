@@ -7,4 +7,6 @@
     <span class="bulk-count" data-bulk-count data-bulk-template="{{count}}"></span>{{end}}
 
 {* bulkBarClose：外壳闭标签。 *}
-{{block bulkBarClose()}}</div>{{end}}
+{{block bulkBarClose()}}
+    <button type="button" class="bulk-clear-btn" data-bulk-clear t:aria-label="uiBulkClear|取消选择" t:title="uiBulkClear|取消选择">×</button>
+</div>{{end}}

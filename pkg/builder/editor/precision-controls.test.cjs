@@ -94,6 +94,7 @@ test('Group E: spacingControl 单条语义历史、零/继承/覆盖区分、未
       doc: { root: [nodeA, nodeB] },
       undoStack: [],
       redoStack: [],
+      findParent() { return null; },
       findNode(id) { return this.doc.root.find(n => n.id === id) || null; },
       snapshot() { this.undoStack.push(JSON.stringify(this.doc)); this.redoStack = []; },
       applyLinkedFields() { return false; },
@@ -170,6 +171,7 @@ test('Group E: colorControl 拖动仅预览不刷历史、确认一次写历史�
       selectedId: 'btn-1',
       doc: { root: [node] },
       undoStack: [],
+      findParent() { return null; },
       findNode(id) { return this.doc.root.find(n => n.id === id) || null; },
       snapshot() { this.undoStack.push(JSON.stringify(this.doc)); },
       applyLinkedFields() { return false; },
@@ -363,7 +365,7 @@ test('卡片堆叠切换集合只重建一次面板，普通项保持原刷新�
   t.after(()=>core.configureHost(previous));
   const node = {id:'stack',type:'core.cardstack',props:{collectionSource:'content:article',cardTitleField:'title'}};
   const events = [];
-  const self = {selectedId:node.id,findNode:()=>node,applyLinkedFields:()=>false,
+  const self = {selectedId:node.id,findNode:()=>node,findParent:()=>null,applyLinkedFields:()=>false,
     renderTree(){},refreshCanvas(){},renderUI(){},snapshot(){events.push('snapshot')},
     syncInspector(){events.push('panel')},refreshFieldHints(){events.push('hints')}};
   panel.contains = el => el === select;

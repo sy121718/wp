@@ -52,3 +52,24 @@ func TestTabsProtectOwnedAttributes(t *testing.T) {
 		}
 	}
 }
+
+func TestTabsFormValues(t *testing.T) {
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/tabs_shell.html"}))
+	tpl, err := set.Parse("tabs.html", `<div x-tabs input="traffic-view">
+		<button x-tab panel="a" value="paths" label="路径"></button>
+		<button x-tab panel="b" :value=".Ref"><span>来源</span></button>
+		<button x-tab panel="c" value="" label="全部"></button>
+	</div>`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := tpl.Execute(&out, nil, map[string]string{"Ref": "a&b"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`data-tabs-input="traffic-view"`, `value="paths"`, `value="a&amp;b"`, `value=""`} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("缺少 %s，实际 %s", want, out.String())
+		}
+	}
+}

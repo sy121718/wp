@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	productdto "go_wp/internal/module/product/dto"
+	"go_wp/pkg/view/jet"
 )
 
 const createFormPath = "../../../templates/admin/product/components/product_create_form.html"
@@ -96,14 +97,23 @@ func TestProductCreateFormFieldsMatchCreateReq(t *testing.T) {
 }
 
 func TestProductCreateFormDeclaresBaseAttributes(t *testing.T) {
-	form := readCreateForm(t)
+	source := readCreateForm(t)
+	form, err := jet.ExpandAdminSugar(createFormPath, source)
+	if err != nil {
+		t.Fatal(err)
+	}
 
-	for _, want := range []string{`method="post" action="/api/product/create"`, `data-write-target="result"`, `data-write-swap="innerHTML"`, `data-write `, `data-write-status`, `data-write-result`, `data-default-price-switch`, `data-default-price-input`} {
+	for _, want := range []string{`method="post" action="/api/product/create"`, `data-write-target="result"`, `data-write-swap="innerHTML"`, `data-write `, `data-write-status`, `data-write-result`} {
 		if !strings.Contains(form, want) {
 			t.Errorf("建表单缺少 %q", want)
 		}
 	}
 
+	for _, field := range []string{`data-show-if-key="setDefaultPrice"`, `data-show-if-field="setDefaultPrice"`} {
+		if !strings.Contains(source, field) {
+			t.Errorf("建表单缺少联动声明 %q", field)
+		}
+	}
 	for _, gone := range []string{"hx-post=", "hx-sync=", "hx-disable=", "data-product-create-host", "data-write-url", "product={id}", "data-sku-preview", "data-warehouse-sku"} {
 		if strings.Contains(form, gone) {
 			t.Errorf("建表单仍含已撤掉的提交机制 %q", gone)

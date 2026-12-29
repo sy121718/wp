@@ -96,3 +96,14 @@ func TestNavSubpageOwnerAndRootExactMatch(t *testing.T) {
 		}
 	}
 }
+
+func TestNavFirstURLUsesOnlyInternalLinks(t *testing.T) {
+	g := NavItem{Children: []NavItem{{Path: "//outside.test"}, {Path: "/\\outside.test"}, {Path: "https://outside.test"}, {Path: "javascript:void(0)"}}}
+	if got := NavFirstURL(g); got != "" {
+		t.Fatalf("外链分组不应生成站内入口 %q", got)
+	}
+	g.Children = append(g.Children, NavItem{Children: []NavItem{{Path: " /admin/pages?trash=1 "}}})
+	if got := NavFirstURL(g); got != "/admin/pages?trash=1" {
+		t.Fatalf("应保留子菜单查询条件 %q", got)
+	}
+}

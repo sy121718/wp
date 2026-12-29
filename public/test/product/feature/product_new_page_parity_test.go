@@ -16,14 +16,6 @@ func getProductsNewPage(engine *web.Router, projectID string) string {
 	return rec.Body.String()
 }
 
-var createFormHooks = []string{
-	"data-product-create-form",
-	"data-sku-input",
-	"name=\"attributeIds\"",
-	"name=\"warehouseIds\"",
-	"name=\"skuSource\"",
-}
-
 func TestProductNewPageCarriesFullCreateForm(t *testing.T) {
 	engine, f := newCreateFlowEngine(t)
 	if engine == nil {
@@ -37,16 +29,10 @@ func TestProductNewPageCarriesFullCreateForm(t *testing.T) {
 		t.Fatalf("新建整页渲染为空")
 	}
 
-	needsWarehouse := map[string]bool{
-		`name="warehouseIds"`: true, `name="skuSource"`: true, `data-sku-candidates`: true,
+	if strings.Contains(page, "/static/js/product-create-form.js") {
+		t.Fatal("可选默认价格已由公共条件字段处理，不应再加载专用脚本")
 	}
-	checkFormHooks := []string{"data-product-create-form",
-		"name=\"attributeIds\"", "颜色（color）",
-		"/static/js/product-create-form.js"}
-	for _, want := range append(append([]string{}, createFormHooks...), checkFormHooks...) {
-		if needsWarehouse[want] {
-			continue
-		}
+	for _, want := range []string{"data-product-create-form", `name="attributeIds"`, "颜色（color）", `list="create-sku-candidates"`, `data-show-if-field="setDefaultPrice"`} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("新建整页缺少 %q —— 建表单片段是它唯一的载体，缺项即能力丢失", want)
 		}
@@ -54,7 +40,7 @@ func TestProductNewPageCarriesFullCreateForm(t *testing.T) {
 
 	list := getProductsPage(engine, f.projectID)
 	for _, forbidden := range []string{
-		"data-product-create-form", "data-sku-candidates", `name="attributeIds"`,
+		"data-product-create-form", "create-sku-candidates", `name="attributeIds"`,
 	} {
 		if strings.Contains(list, forbidden) {
 			t.Fatalf("列表页不应再渲染建表单（%q 命中）—— 抽屉已退役，死块复活会白付渲染开销", forbidden)

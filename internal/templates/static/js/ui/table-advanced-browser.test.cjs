@@ -282,21 +282,27 @@ test('只读表格、动态列表和首次导出分开加载，退出卡片视�
             window.deliver = () => resolve(new Response('<table class="data-table"><tbody><tr><td>迟到</td></tr></tbody></table>'));
         });
         document.body.insertAdjacentHTML('beforeend', `<section class="list-card">
-           <template data-export-url="/export" data-export-label="Export">
+           <template data-export-url="/export">
+              <button type="button" class="list-tool-btn" data-list-export title="Export">Export</button>
+              <button type="button" class="bulk-export-btn" data-list-export>Export</button>
              <dialog class="export-dialog"><form method="dialog">
                <input name="exportField" value="name" type="checkbox" checked>
                <button type="button" data-export-none>Clear</button><button type="submit">Export</button>
                <p data-export-err hidden>Select a field</p>
              </form></dialog>
            </template>
+           <div data-bulk-bar hidden><button data-bulk-clear type="button">Clear</button></div>
            <table class="data-table"><tbody><tr><td>首页</td></tr></tbody></table>
            <nav class="pagination"><div class="pagination-pages"><a href="/next">下一页</a></div></nav></section>`);
     });
     await page.waitForSelector('[data-list-export]');
     assert.deepEqual(scripts, ['table-labels.js', 'list-view.js']);
-    await page.click('[data-list-export]');
+    await page.evaluate(() => { WBUI.scan(document); WBUI.scan(document); });
+    assert.equal((await page.$$('[data-bulk-bar] .bulk-export-btn[data-list-export] + [data-bulk-clear]')).length, 1);
+    assert.equal((await page.$$('[data-list-export]')).length, 2);
+    await page.click('.list-tool-btn[data-list-export]');
     await page.waitForSelector('dialog.export-dialog[open]');
-    assert.equal(await page.$eval('[data-list-export]', el => el.title), 'Export');
+    assert.equal(await page.$eval('.list-tool-btn[data-list-export]', el => el.title), 'Export');
     await page.click('[data-export-none]');
     await page.click('.export-dialog [type=submit]');
     await page.waitForSelector('[data-export-err]:not([hidden])');

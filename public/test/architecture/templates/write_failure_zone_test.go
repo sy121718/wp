@@ -37,7 +37,7 @@ func TestWriteFormsHaveResolvableFailureZone(t *testing.T) {
 		{"../../pkg/view/ui/templates", "pkg/view/ui/templates/"},
 	}
 
-	formRe := regexp.MustCompile(`(?is)<form\b[^>]*\bdata-write\b[^>]*>(.*?)</form>`)
+	formRe := regexp.MustCompile(`(?is)<form\b[^>]*\sdata-write(?:[\s=][^>]*)?>(.*?)</form>`)
 	tagRe := regexp.MustCompile(`(?is)<(input|select|textarea)\b[^>]*>`)
 	typeRe := regexp.MustCompile(`(?i)\btype\s*=\s*["']([^"']+)`)
 

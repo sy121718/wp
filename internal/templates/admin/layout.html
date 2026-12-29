@@ -120,8 +120,8 @@
                    个人资料 / 改密是页面链接；登出走 HTML 写出口，成功去向由本模板声明。
                    折叠交互在 admin.js 的 initUserMenu。 *}
                 {{cu := .["CurrentUser"]}}
-                <div x-if="isset(.CurrentUser)" class="user-menu" data-user-menu>
-                    <button type="button" class="user-menu-trigger" data-user-menu-toggle
+                <div x-if="isset(.CurrentUser)" class="user-menu" data-popover data-align="end">
+                    <button type="button" class="user-menu-trigger" data-popover-trigger
                             aria-haspopup="true" aria-expanded="false" t:aria-label="myNav|我的">
                         <span class="user-menu-avatar">
                             {{if cu.Avatar}}<img :src="cu.Avatar" alt="">{{else}}{{ icon("circle-user") }}{{end}}
@@ -134,12 +134,11 @@
                         </span>
                         <span class="user-menu-caret" aria-hidden="true"></span>
                     </button>
-                    <div class="user-menu-pop" data-user-menu-pop hidden>
+                    <div class="user-menu-pop" data-popover-panel hidden>
                         <a x-can class="user-menu-item" :href='route("admin.system.myProfile")'>{{ icon("user") }}{{ t("myCenter", "个人中心") }}</a>
                         <a x-can class="user-menu-item" :href='route("admin.ai.myAiTokens")'>{{ icon("shield") }}{{ t("myAiTokens", "我的访问令牌") }}</a>
                         <a x-can class="user-menu-item" :href='route("admin.system.myPassword")'>{{ icon("key-round") }}{{ t("myPassword", "修改密码") }}</a>
                         <form class="user-menu-form" data-write method="post" action="/admin/logout"
-                              data-write-target="result" data-write-swap="innerHTML"
                               data-write-next="/admin/login">
                             <input x-csrf type="hidden">
                             <div data-write-result hidden></div>

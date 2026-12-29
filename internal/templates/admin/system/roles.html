@@ -34,7 +34,7 @@
     </template>
 
         {* 空表保留表头，勾选框通过 form 关联表外批量表单。 *}
-        <form x-if="canDelete" id="roles-bulk-form" data-write method="post" action="/admin/roles/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canDelete" id="roles-bulk-form" data-write method="post" action="/admin/roles/bulk-delete" data-write-reload>
             {{csrfField()}}
             <div data-write-result hidden></div>
             {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}

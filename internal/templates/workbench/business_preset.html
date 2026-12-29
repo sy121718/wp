@@ -1,0 +1,35 @@
+{* 预设的引用与新建分开授权。隐藏的原型不参与画布表单提交。 *}
+<template id="wb-business-preset">
+    {{t := tFor(textOr(.editorLang, lang))}}
+    <dialog class="wb-confirm wb-business-preset-dialog" id="wb-business-preset-dialog" aria-labelledby="wb-business-preset-title">
+        <div class="wb-confirm-inner">
+            <h3 class="wb-confirm-title" id="wb-business-preset-title" t="wbBizPreset">业务预设</h3>
+            <p class="wb-confirm-msg" data-preset-description t="wbPresetIntro">命名后创建可复用区块，再插入当前页面。以后可在全局块中直接引用。</p>
+            <div class="wb-business-preset-existing" data-preset-choices hidden>
+                <p class="wb-confirm-msg" t="wbReuseBlock">引用已有区块：</p>
+                <button type="button" class="btn" data-preset-choice></button>
+            </div>
+            <form x-can data-write method="post" id="wb-preset-create" action="/api/block/create" t:data-msg-failed="wbCreateFailed|创建失败，请稍后重试。">
+                <input x-csrf type="hidden">
+                <input type="hidden" name="projectId" :value='.projectId ?? ""'>
+                <input type="hidden" name="presetKey">
+                <input type="hidden" name="presetVersion">
+                <input type="hidden" name="kind">
+                <input type="hidden" name="category">
+                <input type="hidden" name="reuseMode" value="global">
+                <div class="wb-field">
+                    <label for="wb-business-preset-name" t:data-alternate="wbNewBlockName|或创建另一份，填写新名称" t="wbBlockName">区块名称</label>
+                    <input class="form-input" id="wb-business-preset-name" type="text" name="name" required maxlength="100"
+                           autocomplete="off" aria-describedby="wb-business-preset-name-hint">
+                    <p class="wb-confirm-msg" id="wb-business-preset-name-hint" t="wbBlockUnique">同工程内名称必须唯一。创建后可修改内容，影响范围由引用关系决定。</p>
+                </div>
+                <div data-write-result></div>
+                <p class="wb-business-preset-status" id="wb-business-preset-status" data-write-status role="status" aria-live="polite" hidden></p>
+            </form>
+            <div class="wb-confirm-actions">
+                <button type="button" class="btn" data-preset-cancel t="uiActCancel">取消</button>
+                <button x-can="POST /api/block/create" type="submit" form="wb-preset-create" class="btn btn-primary" t="wbCreateAndUse">创建并引用</button>
+            </div>
+        </div>
+    </dialog>
+</template>

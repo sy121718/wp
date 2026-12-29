@@ -94,7 +94,7 @@
         {{curLang := .editorLang ?? lang}}
         <div class="wb-topbar-lang" role="group" t:aria-label="wbLangLabel|编辑语种">
             <label class="wb-lang-label" for="wb-lang">{{t("wbLangLabel", "编辑语种")}}</label>
-            <select id="wb-lang" class="wb-lang-select form-select form-select--compact" data-wb-default-lang="{{.defaultLang}}">
+            <select id="wb-lang" class="wb-lang-select form-select form-select--compact" name="lang" data-auto-submit="query">
                 {{hasCurrent := false}}
                 {{range _, code := .projectLangs}}
                     <option value="{{code}}"{{if code == curLang}}{{hasCurrent = true}} selected{{end}}>{{code}}</option>
@@ -177,8 +177,7 @@
         </div>
     </header>
 
-    {{if !isTemplate && !.isBlock}}
-    <section id="wb-audit-panel" role="dialog" aria-labelledby="wb-audit-title" hidden>
+    <section x-if="!isTemplate && !.isBlock" id="wb-audit-panel" role="dialog" aria-labelledby="wb-audit-title" hidden>
         <div class="wb-audit-head">
             <strong id="wb-audit-title" t="wbAuditTitle">页面体检</strong>
             <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="wb-audit-close" t:aria-label="wbCloseReport|关闭报告">×</button>
@@ -220,7 +219,6 @@
         <p class="form-hint" id="wb-audit-empty" hidden t="wbAuditEmpty">当前筛选下没有具体问题。</p>
         <ul id="wb-audit-issues" class="wb-seo-issues"></ul>
     </section>
-    {{end}}
     <dialog id="wb-exit-dialog" aria-labelledby="wb-exit-title" aria-describedby="wb-exit-detail">
         <h2 id="wb-exit-title" t="wbExitAsk">返回前保存修改？</h2>
         <p id="wb-exit-detail" t="wbExitHint">当前画布有未保存的修改。不保存返回会放弃这些修改。</p>
@@ -247,8 +245,27 @@
         <button type="button" class="wb-btn wb-btn-ghost" data-close t="wbAiExit">关闭预览</button>
     </dialog>
 
-    {* 顶栏语种切换：选完带 lang 查询参数整页重新进入（源在 src/js/ui/workbench_lang.ts） *}
-    <script :src='assetURL("/static/js/ui/workbench_lang.js")'></script>
+    {* 画布局部预览和新窗口共用同一份表单，按宿主声明写入地址及可提交字段。 *}
+    {{include "business_preset.html"}}
+    {{include "inspector_controls.html"}}
+    {{previewPath := isTemplate ? "/workbench/template/preview" : (.isBlock ? "/workbench/block/preview" : "/workbench/preview")}}
+    <form id="wb-preview-form" method="post" :action="previewPath" hidden>
+        <input x-csrf type="hidden">
+        {{if .instanceMode}}
+        <input type="hidden" name="instance" :value=".pageId">
+        {{else}}
+        <input type="hidden" name="id" :value=".pageId">
+        {{end}}
+        <input x-if="!isTemplate" type="hidden" name="expectedVersion">
+        {{if isTemplate || .isBlock}}
+        <input type="hidden" name="entityType">
+        <input type="hidden" name="entityId">
+        {{end}}
+        <input type="hidden" name="projectId" :value='.projectId ?? ""'>
+        <input type="hidden" name="lang" :value='.editorLang ?? ""'>
+        <input type="hidden" name="editor">
+        <input type="hidden" name="draftDocument">
+    </form>
 
 
     <div class="wb-main" id="wb-main">

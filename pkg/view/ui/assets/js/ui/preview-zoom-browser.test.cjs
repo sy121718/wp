@@ -45,6 +45,7 @@ test('预览放大：原生 dialog 模态、Esc/背景关闭、焦点与滚动�
             #top { margin-top: 40px; }
             .preview-thumb { width: 360px; }
         </style></head><body>
+        ${fs.readFileSync(path.join(UI_SRC, '../../../templates/partials/preview_zoom.html'), 'utf8')}
         <div id="top">
             <div class="preview-thumb" id="thumb" data-preview-thumb data-preview-height="900"
                  data-preview-zoom="详情预览" role="button" tabindex="0">
@@ -138,6 +139,26 @@ test('预览放大：原生 dialog 模态、Esc/背景关闭、焦点与滚动�
             await p.mouse.click(4, 4);
             await p.waitForFunction(() => !document.querySelector('dialog.preview-zoom'));
             assert.equal(await p.evaluate(() => document.activeElement.id), 'thumb');
+            await p.close();
+        });
+
+        await t.test('原地替换缩略图后仅打开一次当前 URL，保留沙箱和新标签入口', async () => {
+            const p = await setup(false);
+            const actual = await p.evaluate(() => {
+                const thumb = document.querySelector('#thumb');
+                const next = document.createElement('iframe');
+                next.src = '/current';
+                next.sandbox = 'allow-same-origin';
+                thumb.replaceChildren(next);
+                WBUI.scan(document);
+                let opens = 0;
+                const show = HTMLDialogElement.prototype.showModal;
+                HTMLDialogElement.prototype.showModal = function () { opens++; show.call(this); };
+                thumb.click();
+                const dlg = document.querySelector('dialog.preview-zoom');
+                return [opens, dlg.querySelector('iframe').src, dlg.querySelector('iframe').sandbox.value, dlg.querySelector('a').href];
+            });
+            assert.deepEqual(actual, [1, origin+'/current', 'allow-same-origin', origin+'/current']);
             await p.close();
         });
 

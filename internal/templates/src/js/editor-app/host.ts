@@ -384,15 +384,27 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     try { localStorage.removeItem(backupKey); } catch (_e) { /* ignore */ }
   }
 
-  function requestPreviewURL(
-    path: string,
-    state: string | null | undefined,
-  ): string {
-    var url = new URL(path, window.location.href);
-    if (state && state !== "default")
-      url.searchParams.set("previewState", state);
+  // 两种预览只使用 Jet 声明的字段。每次重新取草稿和实体，避免切换后复用旧值。
+  function preparePreview(wb: EditorInstance, editor: boolean) {
+    const form = document.getElementById("wb-preview-form") as HTMLFormElement;
+    const url = new URL(form.action, window.location.href);
+    if (wb.previewState && wb.previewState !== "default") url.searchParams.set("previewState", wb.previewState);
     else url.searchParams.delete("previewState");
-    return url.pathname + url.search;
+    form.action = url.pathname + url.search;
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | null;
+    const version = field("expectedVersion");
+    if (version) version.value = String(wb.draftVersion);
+    const entityType = field("entityType");
+    const entityId = field("entityId");
+    if (entityType && entityId) {
+      entityType.value = meta.entityType || "";
+      entityId.value = meta.entityId || "";
+    }
+    if (deps.csrfToken) field("csrf_token")!.value = deps.csrfToken();
+    field("editor")!.value = editor ? "1" : "0";
+    const draft = field("draftDocument")!;
+    draft.value = JSON.stringify(wb.doc);
+    return { form, draft, path: url.pathname + url.search };
   }
 
   // 读取对方最新草稿：页面与实例各有详情 JSON 端点，只用于冲突展示与重放基线。
@@ -522,13 +534,6 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       return "";
     var target = new URL(path, window.location.href);
     return target.origin === window.location.origin ? target.href : "";
-  }
-
-  function previewRequestURL(
-    path: string,
-    state: string | null | undefined,
-  ): string {
-    return requestPreviewURL(path, state);
   }
 
   var host = {
@@ -1083,70 +1088,14 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       });
     },
     submitPreview: function (wb: EditorInstance, frame: HTMLIFrameElement | null) {
-      var form = document.getElementById(
-        "wb-preview-form",
-      ) as HTMLFormElement | null;
-      if (!form) {
-        form = document.createElement("form");
-        form.id = "wb-preview-form";
-        form.method = "POST";
-        form.style.display = "none";
-        [
-          "id",
-          "expectedVersion",
-          "editor",
-          "draftDocument",
-          "csrf_token",
-          "projectId",
-          "instance",
-          "entityType",
-          "entityId",
-          "lang",
-        ].forEach(function (name: string) {
-          var el = document.createElement("input");
-          el.type = "hidden";
-          el.name = name;
-          form!.appendChild(el);
-        });
-        document.body.appendChild(form);
+      const { form, draft } = preparePreview(wb, !!frame);
+      form.target = frame ? frame.name || "wb-canvas" : "_blank";
+      form.rel = frame ? "" : "noopener";
+      try {
+        form.submit();
+      } finally {
+        draft.value = "";
       }
-      var f = form as HTMLFormElement;
-      // 同一表单用于画布和新标签。每次提交重设目标与桥接模式，防止下次画布刷新打开新标签。
-      f.target = frame ? frame.name || "wb-canvas" : "_blank";
-      f.rel = frame ? "" : "noopener";
-      var field = function (name: string): HTMLInputElement {
-        return f.elements.namedItem(name) as HTMLInputElement;
-      };
-      if (meta.saveBase === "template" || meta.saveBase === "instance") {
-        f.action = requestPreviewURL(
-          "/workbench/template/preview",
-          wb.previewState,
-        );
-        field("id").value = meta.saveBase === "instance" ? "" : meta.pageId;
-        field("instance").value =
-          meta.saveBase === "instance" ? meta.pageId : "";
-        field("entityType").value = meta.entityType || "";
-        field("entityId").value = meta.entityId || "";
-      } else {
-        f.action = requestPreviewURL(
-          meta.saveBase === "block"
-            ? "/workbench/block/preview"
-            : "/workbench/preview",
-          wb.previewState,
-        );
-        field("id").value = meta.pageId;
-        field("expectedVersion").value = String(wb.draftVersion);
-        if (meta.saveBase === "block" && meta.entityType && meta.entityId) {
-          field("entityType").value = meta.entityType;
-          field("entityId").value = meta.entityId;
-        }
-      }
-      field("editor").value = frame ? "1" : "0";
-      field("projectId").value = meta.projectId || "";
-      field("lang").value = meta.lang || "";
-      field("draftDocument").value = JSON.stringify(wb.doc);
-      field("csrf_token").value = deps.csrfToken ? deps.csrfToken() : "";
-      f.submit();
     },
     fetchNodePreview: function (wb: EditorInstance, nodeId: string): Promise<{ html: string; css: string }> {
       var node = wb.findNode(nodeId);
@@ -1185,37 +1134,13 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       });
     },
     fetchPreview: function (wb: EditorInstance) {
-      var body = new URLSearchParams();
-      var url;
-      if (meta.saveBase === "template" || meta.saveBase === "instance") {
-        url = requestPreviewURL("/workbench/template/preview", wb.previewState);
-        body.set("id", meta.saveBase === "instance" ? "" : meta.pageId);
-        if (meta.saveBase === "instance") body.set("instance", meta.pageId);
-        body.set("entityType", meta.entityType || "");
-        body.set("entityId", meta.entityId || "");
-        body.set("projectId", meta.projectId || "");
-      } else {
-        url = requestPreviewURL(
-          meta.saveBase === "block"
-            ? "/workbench/block/preview"
-            : "/workbench/preview",
-          wb.previewState,
-        );
-        body.set("id", meta.pageId);
-        body.set("expectedVersion", String(wb.draftVersion));
-        body.set("projectId", meta.projectId || "");
-        if (meta.saveBase === "block" && meta.entityType && meta.entityId) {
-          body.set("entityType", meta.entityType);
-          body.set("entityId", meta.entityId);
-        }
-      }
-      if (meta.lang) body.set("lang", meta.lang);
-      body.set("editor", "1");
-      var documentFingerprint = JSON.stringify(wb.doc);
-      body.set("draftDocument", documentFingerprint);
-      body.set("csrf_token", deps.csrfToken ? deps.csrfToken() : "");
-      return fetch(url, {
-        method: "POST",
+      const { form, draft, path } = preparePreview(wb, true);
+      const documentFingerprint = draft.value;
+      const body = new URLSearchParams();
+      new FormData(form).forEach((value, key) => body.append(key, String(value)));
+      draft.value = "";
+      return fetch(path, {
+        method: form.method,
         credentials: "same-origin",
         headers: csrfHeaders({
           "Content-Type": "application/x-www-form-urlencoded",

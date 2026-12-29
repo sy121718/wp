@@ -196,7 +196,7 @@ func TestAdminShellTemplatesRender(t *testing.T) {
 
 	// 登录页唯一提交入口是 login.js 调用 POST /api/admin/login（不存在 POST /admin/login 路由）；
 	// 语言切换已改为 <details> 下拉链接（/admin/login?lang=zh-CN），不再使用 <select>/<option>。
-	for _, want := range []string{"用户名", "密码", "登 录", `id="login-form"`, `name="username"`, `name="password"`, `name="captcha"`, `name="captcha_id"`, `/static/js/ui/login.js`, `href="/admin/login?lang=zh-CN"`} {
+	for _, want := range []string{"用户名", "密码", "登 录", `id="login-form"`, `data-write-next="/admin"`, `name="username"`, `name="password"`, `name="captcha"`, `name="captcha_id"`, `/static/js/ui/login.js`, `href="/admin/login?lang=zh-CN"`} {
 		if !strings.Contains(loginOut, want) {
 			t.Fatalf("登录页兜底渲染缺少 %q", want)
 		}

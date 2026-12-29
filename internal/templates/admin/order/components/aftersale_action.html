@@ -1,7 +1,7 @@
 {{block aftersaleAction(id=(.id ?? ""), refund=((.refund ?? false)))}}
 {{project := .SelectedProject ?? ""}}
 {{if refund}}
-<form x-can data-write data-dirty-guard method="post" action="/admin/returns/refund" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+<form x-can data-write data-dirty-guard method="post" action="/admin/returns/refund" data-write-reload>
     {{csrfField()}}
     <input type="hidden" name="projectId" :value="project"><input type="hidden" name="returnId" :value="id">
     <label class="checkbox"><input type="checkbox" name="original" value="true">{{t("payOrigRefund", "原路退款")}}</label>
@@ -10,7 +10,7 @@
     <p class="form-hint" data-write-status role="status" hidden></p>
 </form>
 {{else}}
-<form x-can data-write data-dirty-guard method="post" action="/admin/returns/cancel" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+<form x-can data-write data-dirty-guard method="post" action="/admin/returns/cancel" data-write-reload>
     {{csrfField()}}
     <input type="hidden" name="projectId" :value="project"><input type="hidden" name="returnId" :value="id">
     <button class="btn btn-sm" type="submit" t:data-confirm="owVoidAs|作废售后单" t="owVoidAs">作废售后单</button>

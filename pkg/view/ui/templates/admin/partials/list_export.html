@@ -3,7 +3,9 @@
 {{end}}
 
 {{block listExport(url)}}
-<template data-export-url="{{url}}" t:data-export-label="exportOpen|导出">
+<template data-export-url="{{url}}">
+    <button type="button" class="list-tool-btn" data-list-export t:aria-label="exportOpen|导出" t:title="exportOpen|导出">{{icon("download")}}</button>
+    <button type="button" class="btn btn-sm bulk-export-btn" data-list-export t="exportOpen">导出</button>
     <dialog class="export-dialog" aria-labelledby="wb-export-title">
         <form method="dialog" class="export-dialog-form">
             <div class="export-dialog-head">

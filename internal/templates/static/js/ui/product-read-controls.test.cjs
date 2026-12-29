@@ -64,107 +64,6 @@ test('标签无命中仍有空行与0-0分页，不保留旧记录',()=>{
     assert.equal(s.entries['[data-tag-rows] tbody'].children[0].empty,true);
     assert.equal(s.entries['[data-tag-page="next"]'].disabled,true);
 });
-function previewFixture(response) {
-    const ui={register(){}},requests=[],listeners={},parsed=[];
-    const frame=node(),body=node();frame.style={};body.style={};
-    const popup={closed:false,close(){this.closed=true;},document:{title:'',body,createElement:()=>frame}};
-    class DOMParser {
-        parseFromString(html) {
-            const base=node();
-            parsed.push({html,base});
-            return {head:{querySelector:()=>null,prepend(value){assert.equal(value,base);}},createElement:()=>base,documentElement:{outerHTML:html}};
-        }
-    }
-    vm.runInNewContext(source('product-preview'),{...domGlobals,window:{WBUI:ui,location:{href:'https://shop.test/admin/products/edit'},open:()=>popup},document:{addEventListener(name,handler){listeners[name]=handler;},title:'商品'},fetch:async(url,options)=>{requests.push(options);return typeof response==='function'?response():response;},URL,AbortController,DOMParser,FormData:class {}});
-    return {api:ui.productPreview,requests,listeners,parsed,popup,frame};
-}
-test('预览失败保留JSON外部文案，禁止跟随重定向',async()=>{
-    const s=previewFixture({ok:false,status:403,headers:{get:()=> 'application/json'},json:async()=>({code:403,message:'没有权限'})});
-    await assert.rejects(s.api.readDocument('/preview',{},'失败'),error=>error.message==='没有权限' && error.productPreviewMessage===true);
-    assert.equal(s.requests[0].redirect,'error');
-});
-test('预览的非成功HTML或非HTML响应不被误显示为成功文档',async()=>{
-    for(const [ok,type] of [[false,'text/html'],[true,'text/plain']]) {
-        const s=previewFixture({ok,headers:{get:()=>type}});
-        await assert.rejects(s.api.readDocument('/preview',{},'读取失败'),/读取失败/);
-    }
-});
-test('POST预览只消费统一JSON中的HTML产物，GET仍读取页面文档',async()=>{
-    const html='<html><head></head><body>商品预览</body></html>';
-    for(const method of ['GET','POST']) {
-        const s=previewFixture(method==='POST'?jsonResponse({html},200,'成功'):{ok:true,headers:{get:()=> 'text/html'},text:async()=>html});
-        assert.equal(await s.api.readDocument('/preview',{method},'读取失败'),'<!doctype html>\n'+html);
-        assert.equal(s.parsed[0].html,html);
-        assert.equal(s.parsed[0].base.href,'https://shop.test/');
-        assert.equal(s.requests[0].redirect,'error');
-        if(method==='POST') assert.equal(s.requests[0].headers.Accept,'application/json');
-    }
-});
-test('POST预览拒绝旧HTML协议和非法JSON成功结构',async()=>{
-    const responses=[
-        {ok:true,headers:{get:()=> 'text/html'},text:async()=>'<html>旧协议</html>'},
-        ...[null,{}, {html:''},{html:'  '},{html:123}].map(data=>jsonResponse(data,200,'成功')),
-        {ok:true,headers:{get:()=> 'application/json'},json:async()=>null},
-        {ok:true,headers:{get:()=> 'application/json'},json:async()=>({data:{html:'<html>缺code</html>'}})}
-    ];
-    for(const response of responses) {
-        const s=previewFixture(response);
-        await assert.rejects(s.api.readDocument('/preview',{method:'POST'},'读取失败'),/读取失败/);
-        assert.equal(s.parsed.length,0);
-    }
-});
-test('POST预览业务失败保留message，拒绝把失败data显示成文档',async()=>{
-    for(const status of [200,403]) {
-        const response=jsonResponse({html:'<html>不能展示</html>'},403,'没有权限');
-        response.ok=status===200;
-        const s=previewFixture(response);
-        await assert.rejects(s.api.readDocument('/preview',{method:'POST'},'读取失败'),error=>error.message==='没有权限' && error.productPreviewMessage===true);
-        assert.equal(s.parsed.length,0);
-    }
-});
-test('POST预览失败关闭预开窗口，恢复按钮并释放重复提交锁',async()=>{
-    for(const kind of ['business','parse','network']) {
-        const response=kind==='business'?jsonResponse(null,403,'没有权限'):kind==='network'?async()=>{throw new TypeError('private network detail');}:{ok:true,headers:{get:()=> 'application/json'},json:async()=>{throw new SyntaxError('private JSON detail');}};
-        const s=previewFixture(response),message=node(),button={type:'submit',disabled:false},disabled={type:'submit',disabled:true};
-        const host={querySelector:()=>message};
-        const form={...node({'data-preview-failed':'读取失败'}),matches:()=>true,closest:()=>host,elements:[button,disabled],action:'/preview'};
-        const event={target:form,preventDefault(){}};
-        const pending=s.listeners.submit(event);
-        assert.equal(button.disabled,true);
-        await s.listeners.submit(event);
-        assert.equal(s.requests.length,1,'进行中的请求不能重复提交');
-        await pending;
-        assert.equal(s.popup.closed,true);
-        assert.equal(button.disabled,false);
-        assert.equal(disabled.disabled,true);
-        assert.equal(message.textContent,kind==='business'?'没有权限':'读取失败');
-        assert.equal(s.frame.srcdoc,undefined);
-        await s.listeners.submit(event);
-        assert.equal(s.requests.length,2,'失败后必须可以再次提交');
-    }
-});
-test('POST预览JSON成功在沙箱展示，按钮恢复且不关闭窗口',async()=>{
-    const html='<html><head></head><body>选中模板</body></html>';
-    const s=previewFixture(jsonResponse({html},200,'成功')),message=node(),button={type:'submit',disabled:false};
-    const form={...node({'data-preview-failed':'读取失败'}),matches:()=>true,closest:()=>({querySelector:()=>message}),elements:[button],action:'/preview'};
-    await s.listeners.submit({target:form,preventDefault(){}});
-    assert.equal(s.popup.closed,false);
-    assert.equal(s.popup.opener,null);
-    assert.equal(button.disabled,false);
-    assert.equal(message.textContent,'');
-    assert.equal(s.frame.srcdoc,'<!doctype html>\n'+html);
-    assert.equal(s.frame.getAttribute('sandbox'),'allow-scripts');
-});
-test('新窗口只接收已验证文档，并保留iframe沙箱',()=>{
-    const s=previewFixture({}),frame=node(),body=node();body.style={};frame.style={};
-    const popup={closed:false,document:{title:'',body,createElement:()=>frame}};
-    assert.equal(s.api.showDocument(popup,'<h1>商品</h1>','预览'),true);
-    assert.equal(frame.getAttribute('sandbox'),'allow-scripts');
-    assert.doesNotMatch(frame.getAttribute('sandbox'),/allow-same-origin/);
-    assert.equal(frame.srcdoc,'<h1>商品</h1>');
-    assert.equal(body.children[0],frame);
-});
-
 function deferred() { let resolve, reject; const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject}; }
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const jsonResponse = (data, status=200, message='') => ({status,ok:status<400,headers:{get:k=> k.toLowerCase()==='content-type'?'application/json':null},json:async()=>({code:status,data,message})});
@@ -216,7 +115,7 @@ test('分类和品牌编辑表单的默认提交仍是保存，SEO为显式次�
         if (name === 'product_brand_edit') {
             assert.match(form, /<form x-write\b[^>]*action="\/api\/product\/brand\/update"[^>]*:saveLabel=/);
         } else {
-            assert.match(form, /data-write-target="result"/);
+            assert.match(form, /<form\b[^>]*\sdata-write\s[^>]*>[\s\S]*?data-write-result/);
             assert.match(form, /<div x-form-actions\b[^>]*form="category-form"/);
         }
         assert.doesNotMatch(form,/data-write-handler|seo-score|hx-post=/);
@@ -246,25 +145,6 @@ test('父分类读取只透出JSON业务提示，网络及解析错误统一失�
         else pending[index].resolve(jsonResponse(null,403,expected));
         await flush();assert.equal(results.textContent,expected);assert.equal(select.value,'chosen');
     }
-});
-test('商品缩略、放大与新窗口均允许脚本但不给同源权限，popup拦截即时提示',()=>{
-    const detail=fs.readFileSync(__dirname+'/../../../admin/content/article_detail.html','utf8');
-    assert.match(detail,/<iframe[^>]*id="article-preview-frame"[^>]*sandbox="allow-same-origin"/);
-    const elements=[],messages=[],rootEvents={},frame=node({'srcdoc':'<h1>商品</h1>'}),host=node({'data-preview-failed':'无法打开预览'});
-    const root=asElement({...node({'data-preview-zoom':'详情预览'}),querySelector:()=>frame,closest:()=>host,addEventListener:(name,handler)=>rootEvents[name]=handler});
-    let init;
-    const ui={register(fn){init=fn;},$$:()=>[root],markOnce:()=>true,toast:(text,options)=>messages.push({text,options}),productPreview:{openWindow:()=>null,showDocument:popup=>!!popup}};
-    function create(tag){const element=asElement({...node(),tag,events:{},style:{setProperty(){}},clientWidth:900,addEventListener(name,handler){this.events[name]=handler;},focus(){},remove(){}});elements.push(element);return element;}
-    const body=create('body');
-    vm.runInNewContext(source('preview-zoom'),{...domGlobals,window:{WBUI:ui},document:{body,createElement:create,addEventListener(){},removeEventListener(){}}});
-    init({});rootEvents.click();
-    const zoomFrame=elements.find(element=>element.tag==='iframe');
-    assert.equal(zoomFrame.getAttribute('sandbox'),'allow-scripts');
-    assert.equal(zoomFrame.srcdoc,'<h1>商品</h1>');
-    const full=elements.find(element=>element.tag==='a');let prevented=false;
-    full.events.click({preventDefault(){prevented=true;}});
-    assert.equal(prevented,true);assert.equal(messages.length,1);
-    assert.equal(messages[0].text,'无法打开预览');assert.equal(messages[0].options.type,'error');
 });
 test('opaque srcdoc加载真实预览基座和购物车模拟控件，不执行真实数据请求',async()=>{
     let fetches=0;

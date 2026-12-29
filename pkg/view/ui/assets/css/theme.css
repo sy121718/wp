@@ -1521,7 +1521,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
 /* 悬停一律包在 (hover: hover) 里：触屏上 :hover 会粘滞 —— 手指点过之后那一格
    一直保持悬停态，直到点了别处。 */
 @media (hover: hover) {
-    .stat-card-link:hover { border-color: var(--sky-c-primary, #2563eb); }
+    .stat-card-link:hover { border-color: var(--sky-c-primary, #3d444f); }
 }
 
 /* ── 会话详情的事件时间线 ─────────────────────────────────────────────
@@ -1890,18 +1890,18 @@ body.mobile-filter-open { overflow: hidden; }
         display: flex; align-items: center; flex: 1; min-width: 0; padding-inline-start: 8px;
         font-size: 12px; white-space: nowrap; color: var(--sky-c-text-mute);
     }
-    .mobile-filter-shortcuts > label > select { padding-inline-start: 5px; }
-    .mobile-filter-shortcuts select,
+    .mobile-filter-shortcuts > label > .form-select { padding-inline-start: 5px; }
+    .mobile-filter-shortcuts .form-select,
     .mobile-filter-shortcuts .wbms-trigger {
         flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 10px;
         border: none; border-radius: var(--ui-r-sm); background: transparent;
         font: inherit; font-size: 14px; color: var(--sky-c-text); text-overflow: ellipsis;
     }
-    .mobile-filter-shortcuts select {
+    .mobile-filter-shortcuts .form-select {
         appearance: none; padding-inline-end: 28px; cursor: pointer;
         background: var(--ui-icon-chevron-line) right 6px center / 16px no-repeat;
     }
-    .mobile-filter-shortcuts select:focus-visible { outline: 2px solid var(--sky-c-primary); outline-offset: -2px; }
+    .mobile-filter-shortcuts .form-select:focus-visible { outline: 2px solid var(--sky-c-primary); outline-offset: -2px; }
     .mobile-filter-shortcuts > .filter-bar,
     .mobile-filter-shortcuts form:has(> .mobile-filter-inline) { display: contents; }
     .mobile-filter-shortcuts .filter-bar > :not(form:has(> .mobile-filter-inline)),

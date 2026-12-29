@@ -19,42 +19,38 @@
     }
 
 
-    ui.register(scope => ui.eachInScope(scope, '[data-dr-editor]', editor => {
-        ui.mount(editor, 'DiscountRows', signal => {
-            editor.querySelectorAll('[data-dr-list] [data-dr-row]').forEach(syncDiscountRow);
-            editor.addEventListener('change', function (e) {
-                var target = e.target as Element | null;
-                if (!target || typeof target.matches !== 'function' || !target.matches('[data-dr-kind]')) return;
-                var row = target.closest('[data-dr-row]');
-                if (row) syncDiscountRow(row);
-            }, { signal });
+    ui.registerControl('[data-dr-editor]', 'DiscountRows', (editor, signal) => {
+        editor.querySelectorAll('[data-dr-list] [data-dr-row]').forEach(syncDiscountRow);
+        editor.addEventListener('change', function (e) {
+            var target = e.target as Element | null;
+            if (!target || typeof target.matches !== 'function' || !target.matches('[data-dr-kind]')) return;
+            var row = target.closest('[data-dr-row]');
+            if (row) syncDiscountRow(row);
+        }, { signal });
 
-            editor.addEventListener('click', function (e) {
-                var target = e.target as Element | null;
-                if (!target || typeof target.closest !== 'function') return;
-                var addBtn = target.closest<HTMLElement>('[data-dr-add]');
-                if (addBtn) {
-                    var kind = addBtn.getAttribute('data-dr-add') || '';
-                    if (!kind) return;
-                    var list = editor.querySelector('[data-dr-list="' + kind + '"]');
-                    var tplRow = editor.querySelector('[data-dr-tpl="' + kind + '"] > [data-dr-row]');
-                    if (!list || !tplRow) return;
-                    var clone = tplRow.cloneNode(true) as Element;
-                    Array.prototype.forEach.call(clone.querySelectorAll('[disabled]'), function (el: Element) {
-                        el.removeAttribute('disabled');
-                    });
-                    clone.querySelectorAll('select[data-wb-native]').forEach(el => el.removeAttribute('data-wb-native'));
-                    list.appendChild(clone);
-                    syncDiscountRow(clone);
-                    ui.scan(clone);
-                    return;
-                }
-                var rmBtn = target.closest<HTMLElement>('[data-dr-remove]');
-                if (rmBtn) {
-                    var row = rmBtn.closest('[data-dr-row]');
-                    if (row) { ui.dispose(row); row.remove(); }
-                }
-            }, { signal });
-        });
-    }));
+        editor.addEventListener('click', function (e) {
+            var target = e.target as Element | null;
+            if (!target || typeof target.closest !== 'function') return;
+            var addBtn = target.closest<HTMLElement>('[data-dr-add]');
+            if (addBtn) {
+                var kind = addBtn.getAttribute('data-dr-add') || '';
+                if (!kind) return;
+                var list = editor.querySelector('[data-dr-list="' + kind + '"]');
+                var tplRow = editor.querySelector('[data-dr-tpl="' + kind + '"] > [data-dr-row]');
+                if (!list || !tplRow) return;
+                var clone = tplRow.cloneNode(true) as Element;
+                // 原型由外层 disabled fieldset 排除提交，克隆行离开原型后直接可用。
+                clone.querySelector('select[data-wb-native]')?.removeAttribute('data-wb-native');
+                list.appendChild(clone);
+                syncDiscountRow(clone);
+                ui.scan(clone);
+                return;
+            }
+            var rmBtn = target.closest<HTMLElement>('[data-dr-remove]');
+            if (rmBtn) {
+                var row = rmBtn.closest('[data-dr-row]');
+                if (row) { ui.dispose(row); row.remove(); }
+            }
+        }, { signal });
+    });
 })(window.WBUI as WBUIRuntime);

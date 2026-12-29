@@ -61,7 +61,7 @@
                 <button x-if="item.CanDisable" type="submit" name="action" value="disable" class="btn btn-sm btn-ghost" t="aiToolDisable">停用</button>
             </div>
         </form>
-        <form x-if="item.CanReview" method="post" action="/admin/ai/workbench/manage/review" data-write data-write-target="result" data-write-swap="innerHTML" data-tool-review>
+        <form x-if="item.CanReview" method="post" action="/admin/ai/workbench/manage/review" data-write data-tool-review>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="q.ProjectID">
             <input type="hidden" name="siteId" :value="q.SiteID">

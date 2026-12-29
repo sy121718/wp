@@ -27,7 +27,7 @@
         <p class="form-hint">{{ t("trAIBatch", "按已保存的原文生成草稿，可能产生模型费用。每次最多排队 {limit} 条，超出部分请分批提交。", map("limit", .AIBatchLimit)) }}</p>
         <div class="action-row">
             {{if .AILangEnabled}}
-            <form data-write method="post" action="/api/translations/ai" data-write-target="result" data-write-swap="innerHTML"
+            <form data-write method="post" action="/api/translations/ai"
                   t:data-confirm="trAIAssure|确认使用已保存的原文排队生成翻译草稿？这可能产生模型费用。">
                 {{csrfField()}}
                 <input type="hidden" name="projectId" :value="pid">
@@ -43,7 +43,7 @@
             {{else}}
             <span class="form-hint" t="trAIChoose">当前语种不是已启用的目标语言。请选择已启用的语种。</span>
             {{end}}
-            <form x-if="!.AILangEnabled || len(.AITargetLangs) > 1" data-write method="post" action="/api/translations/ai" data-write-target="result" data-write-swap="innerHTML"
+            <form x-if="!.AILangEnabled || len(.AITargetLangs) > 1" data-write method="post" action="/api/translations/ai"
                   t:data-confirm="trAIAllAsk|确认向全部已启用的目标语言提交一批翻译？这可能产生模型费用。">
                 {{csrfField()}}
                 <input type="hidden" name="projectId" :value="pid">
@@ -64,7 +64,6 @@
         <details x-if="len(.AIRoleFields) > 0 && len(.AIRoles) > 0">
             <summary class="card-title" t="trRoleTry">按市场角色试写一个字段</summary>
             <form class="form-stack" data-write method="post" action="/api/translations/ai/role-preview"
-                  data-write-target="result" data-write-swap="innerHTML"
                   t:data-confirm="trRoleAsk|确认将这个字段的已保存原文交给模型生成一份候选文案？可能产生费用。">
                 {{csrfField()}}
                 <input type="hidden" name="projectId" :value="pid">

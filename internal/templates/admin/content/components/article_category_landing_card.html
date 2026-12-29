@@ -16,8 +16,7 @@
         <span x-if="!l.Published" class="badge badge-mute" t="artStateUnpub">未发布</span>
     </div>
 
-    <form x-if="canRebuildPres" data-write method="post" action="/admin/article-categories/apply-template" data-write-target="result"
-          data-write-swap="innerHTML" data-write-reload class="form-inline">
+    <form x-if="canRebuildPres" data-write method="post" action="/admin/article-categories/apply-template" data-write-reload class="form-inline">
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="pid">
         <input x-if='sid != ""' type="hidden" name="siteId" :value="sid">
@@ -35,8 +34,7 @@
     <div class="taxonomy-landing-actions">
         <a x-if='l.InstanceID != "" && canAccess("/api/content/list", "GET")' class="btn btn-sm" href="{{ queryURL("/admin/article-categories/preview", "projectId", pid, "siteId", sid, "id", l.EntityID) }}" target="_blank" rel="noopener" t="taxPreview">预览前台</a>
         {{if canCreatePres}}
-        <form data-write method="post" action="/admin/article-categories/visual" data-write-target="result"
-              data-write-swap="innerHTML" data-write-nav="[data-article-category-visual-link]" class="form-inline">
+        <form data-write method="post" action="/admin/article-categories/visual" data-write-nav="[data-article-category-visual-link]" class="form-inline">
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="pid">
             <input x-if='sid != ""' type="hidden" name="siteId" :value="sid">
@@ -45,8 +43,7 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled t="taxVisEdit">转为可视化画布</button>
         </form>
-        <form data-write method="post" action="/admin/article-categories/publish" data-write-target="result"
-              data-write-swap="innerHTML" data-write-reload class="form-inline">
+        <form data-write method="post" action="/admin/article-categories/publish" data-write-reload class="form-inline">
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="pid">
             <input x-if='sid != ""' type="hidden" name="siteId" :value="sid">
@@ -57,8 +54,7 @@
         </form>
         {{end}}
         <a x-if='l.Published && l.PublicURL != ""' class="btn btn-sm btn-ghost" :href="l.PublicURL" target="_blank" rel="noopener" t="artsOnline">线上</a>
-        <form x-if="l.HasCustomLanding && canRebuildPres" data-write method="post" action="/admin/article-categories/reset-archive" data-write-target="result"
-              data-write-swap="innerHTML" data-write-reload class="form-inline"
+        <form x-if="l.HasCustomLanding && canRebuildPres" data-write method="post" action="/admin/article-categories/reset-archive" data-write-reload class="form-inline"
               t:data-confirm="artCatResetAsk|恢复为模板默认模式？当前文章分类的自定义归档落地页将不再使用。">
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="pid">

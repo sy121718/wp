@@ -13,6 +13,7 @@ var (
 	legacyFlashTargetRe = regexp.MustCompile(`[\s"]data-write-flash-target(=|[\s>/])`)
 	nativePostRe        = regexp.MustCompile(`\smethod\s*=\s*(?:"post"|'post')`)
 	nativeActionRe      = regexp.MustCompile(`\s:?action\s*=\s*["']`)
+	writeMarkerRe       = regexp.MustCompile(`\sdata-write(?:\s|=|>|\{\{)`)
 	fullWriteFormRe     = regexp.MustCompile(`<form\b[^>]*data-write-reload[^>]*>`)
 )
 
@@ -36,7 +37,7 @@ func TestAdminWriteFlashTargetsPaired(t *testing.T) {
 		}
 
 		for _, m := range fullWriteFormRe.FindAllString(text, -1) {
-			if strings.Contains(m, `data-write-target=`) && nativePostRe.MatchString(m) && nativeActionRe.MatchString(m) {
+			if writeMarkerRe.MatchString(m) && nativePostRe.MatchString(m) && nativeActionRe.MatchString(m) {
 				continue
 			}
 			reloadOutsideForm = append(reloadOutsideForm, path+"："+m)

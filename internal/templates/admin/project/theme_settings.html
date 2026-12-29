@@ -132,7 +132,7 @@
            用 jsonScript 转义 < / > / & / U+2028 / U+2029，防止 script 块注入。 *}
         <script type="application/json" id="theme-settings-json">{{ .ThemeSettings | jsonScript }}</script>
         {{if canUpdateTheme}}
-        <form data-write data-dirty-guard method="post" :action='queryURL("/admin/themes/settings/save", "id", .ThemeID)' data-write-target="result" data-write-swap="innerHTML" class="theme-form form-stack" id="theme-settings-form" :data-project-id=".ProjectID">
+        <form data-write data-dirty-guard method="post" :action='queryURL("/admin/themes/settings/save", "id", .ThemeID)' class="theme-form form-stack" id="theme-settings-form" :data-project-id=".ProjectID">
             <input x-csrf type="hidden">
             <input type="hidden" name="id" :value=".ThemeID">
             <div data-write-status role="alert" hidden></div>
@@ -149,7 +149,7 @@
         <details x-if="canImportTheme || canCopyTheme" class="section-fold" open>
             <summary><span class="fold-title" t="thmExchange">导入 / 复制主题</span></summary>
             <div class="fold-body stack">
-                <form x-if="canImportTheme" data-write method="post" action="/admin/themes/import" data-write-target="result" data-write-swap="innerHTML">
+                <form x-if="canImportTheme" data-write method="post" action="/admin/themes/import">
                     <input x-csrf type="hidden">
                     <input type="hidden" name="id" :value=".ThemeID">
                     <label class="form-label" for="theme-import-json" t="thmImport">导入主题 JSON</label>
@@ -158,7 +158,7 @@
                     <div data-write-result hidden></div>
                     <button type="submit" class="btn btn-secondary" t="thmImportBtn">导入覆盖</button>
                 </form>
-                <form x-if="canCopyTheme" data-write method="post" action="/admin/themes/copy" data-write-target="result" data-write-swap="innerHTML">
+                <form x-if="canCopyTheme" data-write method="post" action="/admin/themes/copy">
                     <input x-csrf type="hidden">
                     <input type="hidden" name="projectId" :value=".ProjectID">
                     <label class="form-label" for="theme-copy-source" t="thmCopy">从其他工程复制主题</label>

@@ -11,7 +11,8 @@
     {{range _, g := items}}
         {{title := g.TitleKey ? t(g.TitleKey, g.Title) : g.Title}}
         {{active := navBranchActive(g, owner)}}
-        {{if len(g.Children) > 0 && (g.Placeholder || navFirstURL(g) == "")}}
+        {{first := navFirstURL(g)}}
+        {{if len(g.Children) > 0 && (g.Placeholder || first == "")}}
         <button type="button" class="rail-btn" popovertarget="nav-links-{{g.ID}}">
             {{icon(g.Icon ? g.Icon : "link")}} {{title}}
         </button>
@@ -19,11 +20,10 @@
             {{yield navNodes(nodes=g.Children, depth=0, owner="", currentPath=currentPath)}}
         </div>
         {{else if len(g.Children) > 0}}
-        <button type="button" :class='classList("rail-btn", "is-active", active)'
-                :data-group="g.ID" :data-first-url="navFirstURL(g)"
-                :aria-expanded='active ? "true" : "false"' :title="title">
+        <a :class='classList("rail-btn", "is-active", active)'
+           :data-group="g.ID" :href="first" :title="title">
             {{icon(g.Icon ? g.Icon : "settings")}} {{title}}
-        </button>
+        </a>
         {{else if g.Path == ""}}
         <span class="rail-btn" aria-disabled="true">
             {{icon(g.Icon ? g.Icon : "settings")}} {{title}}

@@ -42,7 +42,7 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 assert.deepEqual(scripts.filter(src => /\/(htmx\.min|request|read|native-form)\.js$/.test(src)), []);
                 const form = '#product-create-form';
                 const submit = `${form} button[type=submit]`;
-                await page.waitForSelector(`${form}[data-sku-enhanced="1"]`);
+                await page.waitForSelector(`${form} [name=defaultPrice]:disabled`);
                 await page.waitForSelector(`${submit}:not([disabled]):not([hidden])`);
                 assert.equal(await page.$eval(`${form} [name=defaultPrice]`, node => node.disabled), true);
                 assert.equal(await page.$(`${form} [name=quantity], ${form} [name=trackQuantity]`), null);
@@ -55,24 +55,31 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                     // 模拟真实片段替换后的统一扫描，不手动调用页面增强器。
                     const old = document.querySelector('#product-create-form');
                     const next = old.cloneNode(true);
-                    next.removeAttribute('data-sku-enhanced');
-                    next.querySelector('[data-sku-input]').removeAttribute('data-sku-enhanced');
+                    // 还原未增强的服务端内容，确保替换后的禁用状态来自公共扫描。
+                    next.querySelector('[name=defaultPrice]').disabled = false;
+                    next.querySelector('[name=defaultPrice]').removeAttribute('data-showif-lock');
                     old.replaceWith(next);
                     document.dispatchEvent(new CustomEvent('wb:rescan', { detail: { el: next } }));
                 });
-                await page.waitForSelector(`${form}[data-sku-enhanced="1"]`);
+                await page.waitForSelector(`${form} [name=defaultPrice]:disabled`);
                 await page.type(`${form} [name=name]`, `browser-created-${width}`);
                 await page.type(`${form} [name=slug]`, 'browser-conflict');
                 await page.$$eval(`${form} [name=attributeIds]`, nodes => nodes.forEach(node => { node.checked = true; }));
-                if (width === 375) await page.tap(`${form} [data-default-price-switch]`);
-                else await page.click(`${form} [data-default-price-switch]`);
+                if (width === 375) await page.tap(`${form} #create-price-switch`);
+                else await page.click(`${form} #create-price-switch`);
                 assert.equal(await page.$eval(`${form} [name=defaultPrice]`, node => node.required && !node.disabled), true);
                 const beforeInvalid = writes.length;
                 await page.click(submit);
                 assert.equal(await page.$eval(`${form} [name=defaultPrice]`, node => node.validity.valueMissing), true);
                 assert.equal(writes.length, beforeInvalid, '空的必填价格不能发送请求');
-                if (price === null) await page.click(`${form} [data-default-price-switch]`);
-                else await page.type(`${form} [name=defaultPrice]`, price);
+                if (price === null) await page.click(`${form} #create-price-switch`);
+                else {
+                    await page.type(`${form} [name=defaultPrice]`, price);
+                    await page.click(`${form} #create-price-switch`);
+                    assert.equal(await page.$eval(form, node => new FormData(node).has('defaultPrice')), false);
+                    await page.click(`${form} #create-price-switch`);
+                    assert.equal(await page.$eval(`${form} [name=defaultPrice]`, node => node.value), price);
+                }
                 stage = '创建冲突返回 409';
                 const failed = page.waitForResponse(response => response.url() === `${origin}/api/product/create`);
                 await page.click(submit);
@@ -440,7 +447,7 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                     const name = form + ' [name=name]';
                     const slug = form + ' [name=slug]';
                     const submit = form + ' button[type=submit]';
-                    await page.waitForSelector(form + '[data-sku-enhanced="1"]');
+                    await page.waitForSelector(form + ' [name=defaultPrice]:disabled');
                     assert.ok(await page.$('.admin-layout'));
                     assert.equal(await page.$eval('link[href^="/static/css/theme.min.css?v="]', node => !!node.sheet), true);
                     if (input === 'keyboard') await tabTo(page, name);

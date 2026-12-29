@@ -117,34 +117,12 @@ configureHostExtras({
 });
 
 function renderNavExtra(ctx: InspectorContext) {
-    ctx.panel.querySelectorAll('[data-wb-host-extra]').forEach(function (slot: Element) {
-        var key = slot.getAttribute('data-wb-host-extra') || '';
-        var details = document.createElement('details');
-        details.className = 'wb-nav-new';
-        details.setAttribute('data-wb-nav-new', key);
-        var summary = document.createElement('summary');
-        summary.className = 'wb-btn wb-btn-sm wb-btn-secondary';
-        summary.textContent = wbText('wbNewMenu', '新建菜单项');
-        var body = document.createElement('div');
-        body.className = 'wb-nav-new-body';
-        var title = document.createElement('input');
-        title.className = 'form-input form-input--sm';
-        title.type = 'text'; title.setAttribute('data-wb-nav-field', 'title'); title.placeholder = wbText('wbMenuText', '菜单文字，如：关于我们');
-        var path = document.createElement('input');
-        path.className = 'form-input form-input--sm';
-        path.type = 'text'; path.setAttribute('data-wb-nav-field', 'path'); path.placeholder = wbText('wbMenuURL', '链接，如 /about');
-        var kind = document.createElement('select');
-        kind.className = 'form-select form-select--compact';
-        kind.setAttribute('data-wb-nav-field', 'kind');
-        ([['header', wbText('wbKindHeader', '页眉')], ['header_mobile', wbText('wbMobileHeader', '移动页眉')], ['footer', wbText('wbKindFooter', '页脚')], ['footer_mobile', wbText('wbMobileFooter', '移动页脚')]] as Array<[string, string]>).forEach(function (o: [string, string]) {
-            var opt = document.createElement('option'); opt.value = o[0]; opt.textContent = o[1]; kind.appendChild(opt);
-        });
-        var msg = document.createElement('p'); msg.className = 'wb-hint'; msg.setAttribute('data-wb-nav-msg', ''); msg.setAttribute('role', 'status');
-        var create = document.createElement('button');
-        create.type = 'button'; create.className = 'wb-btn wb-btn-primary wb-btn-sm'; create.setAttribute('data-wb-nav-create', '');
-        create.textContent = wbText('wbSelectNew', '创建并选用');
-        body.append(title, path, kind, msg, create);
-        details.append(summary, body);
+    const template = document.getElementById('wb-inspector-navigation') as HTMLTemplateElement | null;
+    if (!template) return;
+    ctx.panel.querySelectorAll('[data-wb-host-extra]').forEach(slot => {
+        if (slot.querySelector('[data-wb-nav-new]')) return;
+        const details = template.content.querySelector('details')!.cloneNode(true) as HTMLDetailsElement;
+        details.dataset.wbNavNew = slot.getAttribute('data-wb-host-extra') || '';
         slot.appendChild(details);
     });
 }

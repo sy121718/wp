@@ -1,6 +1,5 @@
 {* login.html — 后台登录页（独立布局，左右分栏 + Dither/ASCII 预设视觉面板）。
-   渲染数据可传 captcha_image（chain 索引写法对 map 缺 key 安全，缺失时由 JS 兜底拉取）：
-     c.HTML(200, "admin/login", gin.H{"captcha_image": ..., "csrf_token": ...})
+   首屏未提供验证码时由登录脚本刷新。登录成功后按表单声明进入本站页面。
    登录接口 POST /api/admin/login 返回 JSON，成功后 data.csrf_token 为
    后续 POST 写操作的 CSRF token，此处写入 sessionStorage 供前端复用。 *}
 <!DOCTYPE html>
@@ -69,7 +68,7 @@
                     <div class="login-sub" t="navBrand">管理后台</div>
                 </div>
             </div>
-            <form id="login-form" method="post"
+            <form id="login-form" method="post" data-write-next="/admin"
                   t:data-msg-human="secHumanWait|请先完成人机验证，若未加载请刷新页面"
                   t:data-msg-failed="loginFailed|登录失败"
                   t:data-msg-network="loginNetworkErr|网络异常，请重试">

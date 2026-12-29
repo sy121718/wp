@@ -4,7 +4,7 @@
 
 {{cfWarehouses := .WarehouseOptions ?? nil}}
 
-        <form data-write data-dirty-guard method="post" action="/api/product/create" data-write-target="result" data-write-swap="innerHTML"
+        <form data-write data-dirty-guard method="post" action="/api/product/create"
               id="product-create-form" class="form-stack"
               {{if canUpdate}}data-write-nav="[data-product-created-link]"{{end}}
               data-product-create-form>
@@ -18,15 +18,15 @@
 
             <label class="form-label" for="create-sku" t="pSkuLabel">SKU 编码</label>
             <div class="form-inline">
-                <input type="text" class="form-input" id="create-sku" name="sku" data-sku-input
+                <input type="text" class="form-input" id="create-sku" name="sku"
                        list="create-sku-candidates"
                        t:placeholder="pSkuPh|留空自动生成；填了并选择了仓库时自动加仓库码前缀"
                        autocomplete="off">
             </div>
 
-            <datalist id="create-sku-candidates" data-sku-candidates>
+            <datalist id="create-sku-candidates">
                 {{range _, g := .WarehouseSKUOptions}}
-                <option x-for="it in g.Items" :value="it.SKUCode" :data-warehouse="g.WarehouseID" label="{{g.WarehouseName}}（{{g.WarehouseCode}}） · {{it.SKUCode}}"></option>
+                <option x-for="it in g.Items" :value="it.SKUCode" label="{{g.WarehouseName}}（{{g.WarehouseCode}}） · {{it.SKUCode}}"></option>
                 {{end}}
             </datalist>
 
@@ -35,10 +35,9 @@
                 <option value="simple" t="pTypeSimple">简单商品</option>
                 <option x-if=".Scope.BundleEnabled" value="bundle" t="pTypeBundle">套装</option>
             </select>
-            <label class="checkbox var-value">
-                <input type="checkbox" id="create-price-switch" data-default-price-switch> {{t("pNewSetDefPrice", "设置默认价格")}}
-            </label>
-            <input class="form-input" type="number" name="defaultPrice" data-default-price-input min="0" step="any" disabled t:placeholder="pDefPrice|默认价格（首个变体继承）">
+            <input x-field type="checkbox" id="create-price-switch" t:label="pNewSetDefPrice|设置默认价格" data-show-if-key="setDefaultPrice" value="1">
+            <input x-field class="form-input" type="number" id="create-default-price" name="defaultPrice" min="0" step="any" required
+                   t:label="pDefPrice|默认价格（首个变体继承）" data-show-if-field="setDefaultPrice" data-show-if-value="1" field-hidden>
 
             {{if len(.Attributes) > 0}}
             <fieldset class="var-group">

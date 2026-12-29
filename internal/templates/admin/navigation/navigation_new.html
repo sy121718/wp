@@ -62,7 +62,7 @@
         <details class="nav-source-group" open>
             <summary class="nav-source-summary">{{sourceLabel}}（{{len(g.Items)}}）</summary>
             <form id="nav-add-source-{{g.Type}}" method="post" data-write
-                  action="/api/navigation/sources" data-write-target="result" data-write-swap="innerHTML" class="form-stack">
+                  action="/api/navigation/sources" class="form-stack">
                 <input type="hidden" name="projectId" :value="selectedProject">
                 <input type="hidden" name="siteId" :value="selectedSiteID">
                 <input type="hidden" name="kind" :value="kind">

@@ -90,7 +90,7 @@ func TestPaginationPartialExecutesPropsStruct(t *testing.T) {
 	html := renderPropsPartial(t, "admin/partials/pagination.html", pageviewui.NewPagination(p, "/admin/x"))
 
 	for _, want := range []string{
-		`<nav class="pagination" aria-label="分页">`,
+		`<nav class="pagination" data-filter-total="120" aria-label="分页">`,
 		`<div class="pagination-info">共 120 条，第 41-60 条</div>`,
 		`<a class="pagination-btn" href="/admin/x?page=2&amp;limit=20">上一页</a>`,
 		`<span class="pagination-btn is-active">3</span>`,

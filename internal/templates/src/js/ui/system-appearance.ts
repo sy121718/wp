@@ -2,10 +2,7 @@
 (window.WBUI as WBUIRuntime).registerControl('[data-appearance-panel]', 'Appearance', (form, signal) => {
     const theme = (window.WBUI as WBUIRuntime).theme;
     const hexRe = /^#[0-9a-fA-F]{6}$/;
-    const swatches = form.querySelectorAll<HTMLLabelElement>('[data-palette-swatch]');
-    const customWrap = form.querySelector<HTMLElement>('[data-custom-picker-wrap]');
-    const colorPicker = form.querySelector<HTMLInputElement>('[data-custom-color-picker]');
-    const colorHex = form.querySelector<HTMLInputElement>('[data-custom-color-hex]');
+    const colorHex = form.querySelector<HTMLInputElement>('input[name="customPrimary"]');
     const modeSelect = form.querySelector<HTMLSelectElement>('[data-appearance-mode]');
     const presetSelect = form.querySelector<HTMLSelectElement>('[data-appearance-preset]');
     const styleSelect = form.querySelector<HTMLSelectElement>('[data-appearance-style]');
@@ -20,11 +17,6 @@
 
     function syncPaletteUI(): void {
         const pal = selectedPalette();
-        swatches.forEach(function (label) {
-            const input = label.querySelector<HTMLInputElement>('input[type="radio"]');
-            label.classList.toggle('is-active', Boolean(input && input.checked));
-        });
-        if (customWrap) customWrap.hidden = pal !== 'custom';
         const hex = colorHex ? colorHex.value.trim() : '';
         theme?.applyPalette?.(pal, hexRe.test(hex) ? hex : '#4e6337');
     }
@@ -44,11 +36,7 @@
         if (domainInput && previewBadge && event.target === domainInput) {
             previewBadge.textContent = domainInput.value.trim() || 'kilnea.com';
         }
-        if (!colorPicker || !colorHex) return;
-        if (event.target === colorPicker) colorHex.value = colorPicker.value.toLowerCase();
-        else if (event.target === colorHex && hexRe.test(colorHex.value.trim())) colorPicker.value = colorHex.value.trim().toLowerCase();
-        else return;
-        if (selectedPalette() === 'custom') syncPaletteUI();
+        if (event.target === colorHex && selectedPalette() === 'custom') syncPaletteUI();
     }, { signal });
     syncPaletteUI();
 });

@@ -54,7 +54,7 @@
         },
         {
           "name": "x-tab",
-          "description": "/admin/partials/tabs_shell.html · tabButton。type=\"button\" 可省略。必填 panel。可选 label、active。空正文需提供 label。panel 对应面板 ID，正文可写文本、t 取词或子元素",
+          "description": "/admin/partials/tabs_shell.html · tabButton。type=\"button\" 可省略。必填 panel。可选 label、active、value。空正文需提供 label。panel 对应面板 ID，正文可写文本、t 取词或子元素",
           "valueSet": "v"
         }
       ]
@@ -109,7 +109,7 @@
         },
         {
           "name": "x-tabs",
-          "description": "/admin/partials/tabs_shell.html · tabsOpen。可选 id、persist、active。active 填初始面板 ID，按钮与面板共用这一选择",
+          "description": "/admin/partials/tabs_shell.html · tabsOpen。可选 id、persist、input、active。active 填初始面板 ID，按钮与面板共用这一选择",
           "valueSet": "v"
         },
         {

@@ -15,7 +15,6 @@
             t:title="mailSegNew|新建分群">＋ <span t="mailSegNew">新建分群</span></button>
 </template>
     <form x-if="canBulk" id="mail-segments-bulk-form" data-write data-dirty-guard method="post" action="/admin/mail/segments/bulk-delete"
-          data-write-target="result" data-write-swap="innerHTML"
           t:data-confirm="mlSegBulkDelCf|确认批量删除所选分群？已发出与进行中的群发活动仍按发送时名单走，不受影响。"
           data-write-reload>
       {{csrfField()}}

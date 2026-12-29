@@ -133,7 +133,6 @@ func TestFrontendRuntimeGateProbes(t *testing.T) {
 		{"internal/templates/src/js/ui/datarule-editor.ts", `const data = await response.json();`, 1},
 		{"internal/templates/src/js/ui/ai-models.ts", `return resp.json();`, 1},
 		{"internal/templates/src/js/ui/ai-models.ts", `return WBUI.writeBase!.readJSON(resp);`, 0},
-		{"internal/templates/src/js/ui/product-preview.ts", `const payload = await response.json();`, 0},
 		{"internal/templates/src/js/ui/site-commerce.ts", `payload = await response.json().catch(() => null);`, 0},
 		{"internal/templates/src/js/login.ts", `const payload = await response.json();`, 0},
 	}

@@ -24,8 +24,7 @@
       <a x-can class="btn btn-sm btn-ghost" :href='route("admin.mail.automation")' t="mlRelAutomation">自动化流程</a>
       <a x-if="canSaveAccount" class="btn btn-sm btn-primary" :href='route("admin.mail.accountsNew")'>＋ {{ t("mlAccFormNew", "新建发信账号") }}</a>
   </template>
-    <form x-if="canBulk" id="mail-bulk-form" data-write data-dirty-guard method="post" action="/admin/mail/accounts/bulk-delete" data-write-target="result"
-            data-write-swap="innerHTML" data-write-reload>
+    <form x-if="canBulk" id="mail-bulk-form" data-write data-dirty-guard method="post" action="/admin/mail/accounts/bulk-delete" data-write-reload>
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{csrfField()}}

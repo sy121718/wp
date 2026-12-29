@@ -964,38 +964,16 @@
     }
 
     function ensureExportButton(card: HTMLElement, tools: Element | null) {
-        const cfg = card.querySelector('template[data-export-url]');
-        if (!tools || !cfg) { return; }
-        var exportURL = (cfg.getAttribute('data-export-url') || '').trim();
-        if (!exportURL || tools.querySelector('[data-list-export]')) { return; }
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'list-tool-btn';
-        btn.setAttribute('data-list-export', '');
-        var exportLabel = cfg.getAttribute('data-export-label') || '';
-        btn.setAttribute('aria-label', exportLabel);
-        btn.setAttribute('title', exportLabel);
-        var svgNS = 'http://www.w3.org/2000/svg';
-        var svg = document.createElementNS(svgNS, 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '2');
-        svg.setAttribute('stroke-linecap', 'round');
-        svg.setAttribute('stroke-linejoin', 'round');
-        svg.setAttribute('aria-hidden', 'true');
-        ['M12 3v12', 'm7 10 5 5 5-5', 'M5 21h14'].forEach(function (d) {
-            var path = document.createElementNS(svgNS, 'path');
-            path.setAttribute('d', d);
-            svg.appendChild(path);
-        });
-        btn.appendChild(svg);
-        var before = tools.querySelector('[data-list-columns-toggle]') || tools.querySelector('[data-list-refresh]');
-        if (before) {
-            tools.insertBefore(btn, before);
-        } else {
-            tools.appendChild(btn);
+        const cfg = card.querySelector<HTMLTemplateElement>('template[data-export-url]');
+        if (!cfg?.dataset.exportUrl?.trim()) return;
+        const bar = card.querySelector('[data-bulk-bar]');
+        if (bar && !bar.querySelector('[data-list-export]')) {
+            const bulk = cfg.content.querySelector('.bulk-export-btn');
+            if (bulk) bar.insertBefore(bulk.cloneNode(true), bar.querySelector('[data-bulk-clear]'));
         }
+        if (!tools || tools.querySelector('[data-list-export]')) return;
+        const button = cfg.content.querySelector('.list-tool-btn');
+        if (button) tools.insertBefore(button.cloneNode(true), tools.querySelector('[data-list-columns-toggle], [data-list-refresh]'));
     }
 
     function initCard(card: HTMLElement) {

@@ -145,7 +145,7 @@
         {{end}}
 
         {* 勾选框属于批量表单，行内表单放在批量表单外，避免嵌套。 *}
-        <form x-if="canBulk" id="customers-bulk-form" data-write method="post" :action='canBulkStatus ? "/api/customer/bulk-status" : "/api/customer/bulk-unlock"' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canBulk" id="customers-bulk-form" data-write method="post" :action='canBulkStatus ? "/api/customer/bulk-status" : "/api/customer/bulk-unlock"' data-write-reload>
             <div id="customers-bulk-result" data-write-result></div>
             <p data-write-status role="status" aria-live="polite"></p>
             <noscript><p t="custWriteNoJs">修改客户状态和解除锁定需要 JavaScript。</p></noscript>

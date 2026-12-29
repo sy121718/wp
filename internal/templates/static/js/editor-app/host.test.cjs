@@ -31,9 +31,20 @@ function loadHost(meta, options = {}) {
   const requests = [];
   const confirmAnswer = options.confirm !== false;
   const navigations = [];
+  // 对照 workbench/layout.html 的原生表单。实际四宿主的模板和请求由浏览器夹具覆盖。
+  const base = meta.saveBase || 'page';
+  const template = base === 'template' || base === 'instance';
+  const fields = {editor:'', csrf_token:'', draftDocument:'', projectId:meta.projectId || '',lang:meta.lang || '',
+    [base === 'instance' ? 'instance' : 'id']:meta.pageId || ''};
+  if (!template) fields.expectedVersion = '';
+  if (base !== 'page') Object.assign(fields,{entityType:'',entityId:''});
+  const inputs=Object.fromEntries(Object.entries(fields).map(([key,value])=>[key,{value}]));
+  const preview = {elements:{namedItem:name=>inputs[name]}, method:"POST",
+    action:"/workbench/"+(template?"template/":base==="block"?"block/":"")+"preview",
+    snapshot:()=>Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.value]))};
   const document = {
-    getElementById() {
-      return null;
+    getElementById(id) {
+      return id === "wb-preview-form" ? preview : null;
     },
     createElement() {
       return { style: {}, elements: {}, appendChild() {} };
@@ -85,6 +96,7 @@ function loadHost(meta, options = {}) {
     JSON,
   };
   const fn = new Function(
+    "FormData",
     "module",
     "exports",
     "URL",
@@ -109,6 +121,7 @@ function loadHost(meta, options = {}) {
     : rawAudit;
   new Function('globalThis','wbText','wbFormat',stripModuleSyntax(auditCode))(audit, wbText, wbFormat);
   const context = fn(
+    class {constructor(form){this.form=form} forEach(fn){Object.entries(this.form.snapshot()).forEach(([key,value])=>fn(value,key))}},
     sandbox.module,
     sandbox.exports,
     URL,
@@ -1010,30 +1023,22 @@ test("新标签预览使用当前快照，后续画布提交恢复编辑桥和�
   for (const base of ["page","template","instance"]) {
     const meta = {pageId:"doc",saveBase:base,projectId:"proj",lang:"en-US",entityType:"product",entityId:"p1"};
     const {host,document,requests} = loadHost(meta);
-    const inputs = {};
     const submissions = [];
-    const form = {
-      style:{}, elements:{namedItem: name => inputs[name]},
-      appendChild(el){inputs[el.name] = el;},
-      submit() {
-        submissions.push({
-          target:this.target, rel:this.rel, action:this.action, method:this.method,
-          fields:Object.fromEntries(Object.entries(inputs).map(([key,input]) => [key,input.value])),
-        });
-      },
+    const form = document.getElementById("wb-preview-form");
+    form.submit = function() {
+      submissions.push({target:this.target,rel:this.rel,action:this.action,method:this.method,fields:this.snapshot()});
     };
-    let mounted = null;
-    document.createElement = tag => tag === "form" ? form : {};
-    document.body.appendChild = el => { mounted = el; };
-    document.getElementById = id => id === "wb-preview-form" ? mounted : null;
     const wb = {doc:{root:[]},draftVersion:7,previewState:"empty"};
     host.submitPreview(wb,{name:"wb-canvas"});
     wb.doc.root.push({id:"btn",type:"core.button",props:{text:"尚未保存"}});
     host.submitPreview(wb,null);
+    wb.previewState="default";
     host.submitPreview(wb,{name:"wb-canvas"});
     assert.deepEqual(submissions.map(row => [row.target,row.rel,row.fields.editor]),[
       ["wb-canvas","","1"],["_blank","noopener","0"],["wb-canvas","","1"],
     ]);
+    assert.equal(form.snapshot().draftDocument, "");
+    assert.ok(!submissions[2].action.includes('previewState'));
     const standalone = submissions[1];
     assert.equal(standalone.method,"POST");
     assert.equal(standalone.action,"/workbench/"+(base==="page"?"":"template/")+"preview?previewState=empty");

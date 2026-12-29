@@ -34,7 +34,7 @@
                     <h2 class="card-title" t="seoAuditTitle">产物 SEO 体检</h2>
                 </header>
                 {{if canAccess("/api/seo/audit", "POST") && canAccess("/api/publication/seo-audit", "POST")}}
-                <form data-write method="post" action="/api/publication/seo-audit" data-write-target="result" data-write-swap="innerHTML" data-seo-audit-action>
+                <form data-write method="post" action="/api/publication/seo-audit" data-seo-audit-action>
                     {{csrfField()}}
                     <input type="hidden" name="project" :value="selectedProject">
                     <div class="action-row">

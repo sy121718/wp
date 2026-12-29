@@ -151,8 +151,8 @@ func TestTemplateBindingPreviewOnly(t *testing.T) {
 				t.Fatal(err)
 			}
 			out := buf.String()
-			if strings.Count(out, "<iframe ") != 8 || strings.Contains(out, "template=9") || !strings.Contains(out, tc.hint) || !strings.Contains(out, tc.overflow) {
-				t.Errorf("应只加载前八个候选并显示本地化的预览上限提示，实际加载 %d 帧", strings.Count(out, "<iframe "))
+			if strings.Count(out, `<iframe src="`) != 8 || strings.Contains(out, "template=9") || !strings.Contains(out, tc.hint) || !strings.Contains(out, tc.overflow) {
+				t.Errorf("应只加载前八个候选并显示本地化的预览上限提示，实际加载 %d 帧", strings.Count(out, `<iframe src="`))
 			}
 			if strings.Contains(out, `type="submit"`) || strings.Contains(out, "/admin/content-templates") || strings.Count(out, "disabled") < 9 {
 				t.Error("只读预览不得启用绑定或显示管理链接")

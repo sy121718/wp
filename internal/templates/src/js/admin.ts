@@ -47,43 +47,13 @@
             setCookie('sidebar_pinned', pinned ? '1' : '0');
         }
 
-        // 一级图标：点某个分组 = 直接落到该分组第一个可点的二级菜单（没有可导航项才退回原地切换分组）。
-        // 例外：点的是「当前所在分组」且桌面端 → 保持「点一下收起 / 再点展开」的侧栏手势，不跳转
-        // （人已经在这一组里，再跳只在组内换页，反而丢上下文）。窄屏整栏在抽屉里，没有可收起的目标。
-        var activeGroup = document.querySelector<HTMLElement>('.subnav-group.is-active');
-        var currentKey = activeGroup ? activeGroup.dataset.group : null;
+        // 只处理当前分组的收起手势。跨组和组合键导航都交给原生链接。
         railEl.addEventListener('click', function (e) {
-            var btn = (e.target as Element).closest<HTMLElement>('.rail-btn[data-group]');
-            if (!btn) return;
-            var key = btn.getAttribute('data-group');
-            var first = btn.getAttribute('data-first-url');
-            if (key !== null && key === currentKey && document.querySelector('.subnav')) {
-                if (mobileNav.matches) return;
-                setCollapsed(!document.body.classList.contains('sidebar-collapsed'));
-                return;
-            }
-            // 其他分组（以及当前页没有二级栏时的任意分组）：直接导航，
-            // 目标页服务端会按当前路径渲染该组的二级栏（HasSubnav）。
-            if (first && !first.startsWith('//')) {
-                try {
-                    var targetURL = new URL(first, location.href);
-                    if (targetURL.origin === location.origin && (targetURL.protocol === 'http:' || targetURL.protocol === 'https:')) {
-                        location.href = targetURL.href;
-                        return;
-                    }
-                } catch (_e) {
-                    // 非法导航地址直接回退为原地切换分组
-                }
-            }
-            // 该分组下没有可导航路径（例如只有目录）→ 退化为原地切换分组。
-            currentKey = key;
-            Array.prototype.forEach.call(railEl.querySelectorAll<HTMLElement>('.rail-btn'), function (b: HTMLElement) {
-                b.classList.toggle('is-active', b === btn);
-            });
-            Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.subnav-group'), function (g: HTMLElement) {
-                g.classList.toggle('is-active', g.getAttribute('data-group') === key);
-            });
-            setCollapsed(false);
+            if (!(e instanceof MouseEvent) || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            const link = (e.target as Element).closest('.rail-btn.is-active[data-group]');
+            if (!link || !document.querySelector('.subnav')) return;
+            e.preventDefault();
+            if (!mobileNav.matches) setCollapsed(!document.body.classList.contains('sidebar-collapsed'));
         });
 
         // 展开/收起三级子菜单：
@@ -165,7 +135,7 @@
         var bar = document.querySelector<HTMLElement>('[data-request-progress]');
         if (!bar) return;
         document.addEventListener('click', function (e) {
-            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            if (!(e instanceof MouseEvent) || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             var a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
             if (!a) return;
             if (a.target && a.target !== '_self') return;
@@ -185,51 +155,6 @@
         window.addEventListener('pageshow', function () {
             bar!.classList.remove('is-active');
             bar!.hidden = true;
-        });
-    })();
-
-    /* ===== 顶栏用户菜单：点击开关，外部点击 / Esc 关闭 =====
-       静态标记在 admin/layout.html；这里只维护 hidden 与 aria-expanded。 */
-    (function initUserMenu() {
-        var root = document.querySelector<HTMLElement>('[data-user-menu]');
-        if (!root) return;
-        const rootEl = root;
-        var rawToggle = root.querySelector<HTMLElement>('[data-user-menu-toggle]');
-        var rawPop = root.querySelector<HTMLElement>('[data-user-menu-pop]');
-        if (!rawToggle || !rawPop) return;
-        const toggle = rawToggle;
-        const pop = rawPop;
-
-        function setOpen(open: boolean) {
-            pop.hidden = !open;
-            rootEl.setAttribute('data-state', open ? 'open' : 'closed');
-            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            if (window.WBUI && window.WBUI.layer) {
-                if (open) {
-                    window.WBUI.layer.push('admin-user-menu', {
-                        element: pop,
-                        trigger: toggle,
-                        onDismiss: function () { setOpen(false); }
-                    });
-                } else {
-                    window.WBUI.layer.pop('admin-user-menu');
-                }
-            }
-        }
-
-        toggle.addEventListener('click', function (e) {
-            e.stopPropagation();
-            setOpen(pop.hidden === true);
-        });
-        document.addEventListener('click', function (e) {
-            if (window.WBUI && window.WBUI.layer) return;
-            if (!rootEl.contains(e.target as Node)) setOpen(false);
-        });
-        document.addEventListener('keydown', function (e) {
-            if (window.WBUI && window.WBUI.layer) return;
-            if (e.key !== 'Escape' || pop.hidden) return;
-            setOpen(false);
-            toggle.focus();
         });
     })();
 
@@ -282,41 +207,6 @@
     // 且不再局限在页面加载这一次 —— 局部替换后会重扫。
     // 全局进度与请求生命周期反馈已迁到公共控件 ui/request-progress.js：
     // 后台与工作台共用同一条 [data-request-progress]，写请求的 aria-busy 仍归 write-base。
-})();
-
-/* 描述类字段的字数提示（评审规则 admin-ui-logic §9）。
-   控件上标 data-counter="<建议上限>"，配套输出元素 data-counter-out="<控件 id>"。
-   上限只是**建议值**：超出转警告色，不拦截输入 —— SEO 标题 / 描述超长影响的是
-   搜索结果里的展示截断，不是能不能存。 */
-(function () {
-    // 注意：这里**不能**写「页面加载时找不到字段就直接 return」——描述字段几乎都在抽屉里，
-    // 而抽屉内容打开时才进 DOM，初始化时一个都没有。提前返回会把下面的委托监听器
-    // 一起跳过，表现是「计数永远是空的」，而且刷新页面不会好（每次加载都提前返回）。
-    /** 字数提示作用的可输入控件（input / textarea / select）。 */
-    type CountField = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-
-    function refresh(el: CountField) {
-        var out = document.querySelector('[data-counter-out="' + el.id + '"]');
-        if (!out) return;
-        var max = parseInt(el.getAttribute('data-counter') || '', 10) || 0;
-        var n = (el.value || '').length;
-        var tpl = out.getAttribute('data-counter-template') || '{n} / {max}';
-        out.textContent = tpl.replace('{n}', String(n)).replace('{max}', String(max));
-        out.classList.toggle('is-over', max > 0 && n > max);
-    }
-
-    // 事件委托 + 抽屉打开时补初始化：描述字段主要出现在抽屉里，而抽屉内容是
-    // 打开时才从 <template> 克隆进 DOM 的 —— 只在页面加载时 querySelectorAll 一次，
-    // 这些字段永远绑不上（表现为计数一直是空的）。
-    document.addEventListener('input', function (e) {
-        var t = e.target as CountField | null;
-        if (t && t.hasAttribute && t.hasAttribute('data-counter')) refresh(t);
-    });
-    document.addEventListener('wbui:drawer-open', function () {
-        Array.prototype.forEach.call(document.querySelectorAll<CountField>('[data-counter]'), function (el: CountField) { refresh(el); });
-    });
-    // 注意这里不要把初始化写成「遍历页面加载时找到的字段」——那需要提前查一次
-    // querySelectorAll，而抽屉里的字段那时还不存在；真正生效的是上面两个委托监听器。
 })();
 
 /* 列表客户端筛选：输入即过滤行，不发请求。
@@ -425,37 +315,6 @@
         return !!(tr && tr.hidden);
     }
 
-    function ensureBulkClearBtn(bar: HTMLElement) {
-        if (!bar.querySelector) return;
-        if (typeof document.createElement !== 'function') return;
-        // 勾选态下头部工具栏被原位覆盖：若当前列表支持导出，则在批量条内同步补一个「导出」入口。
-        var card = typeof bar.closest === 'function' ? bar.closest<HTMLElement>('.list-card') : null;
-        const exportLabel = card?.querySelector?.('template[data-export-url]')?.getAttribute('data-export-label');
-        if (exportLabel && !bar.querySelector('[data-list-export]')) {
-            var expBtn = document.createElement('button');
-            expBtn.type = 'button';
-            expBtn.className = 'btn btn-sm bulk-export-btn';
-            expBtn.setAttribute('data-list-export', '');
-            expBtn.textContent = exportLabel;
-            var beforeClear = bar.querySelector('[data-bulk-clear]');
-            if (beforeClear) {
-                bar.insertBefore(expBtn, beforeClear);
-            } else {
-                bar.appendChild(expBtn);
-            }
-        }
-        if (bar.querySelector('[data-bulk-clear]')) return;
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'bulk-clear-btn';
-        btn.setAttribute('data-bulk-clear', '');
-        var label = (document.body && document.body.getAttribute('data-bulk-clear-label')) || '取消选择';
-        btn.setAttribute('aria-label', label);
-        btn.setAttribute('title', label);
-        btn.textContent = '×';
-        bar.appendChild(btn);
-    }
-
     function clearBulkOverlay(card: HTMLElement | null) {
         if (!card || !card.classList) return;
         card.classList.remove('is-bulk-active');
@@ -484,7 +343,6 @@
             clearBulkOverlay(card);
             return;
         }
-        ensureBulkClearBtn(bar);
         var headTop = typeof head.offsetTop === 'number' ? head.offsetTop : 0;
         var headH = typeof head.offsetHeight === 'number' ? head.offsetHeight : 0;
         if (card.style && typeof card.style.setProperty === 'function') {
@@ -645,9 +503,17 @@
 // 声明式自动提交：data-auto-submit 的控件在 change 时提交所属表单（替代内联 onchange）。
 document.addEventListener('change', function (event: Event) {
   const target = event.target as HTMLElement | null;
-  if (!target || !target.matches || !target.matches('[data-auto-submit]')) return;
-  const form = target.closest('form') as HTMLFormElement | null;
-  if (form) form.requestSubmit ? form.requestSubmit() : form.submit();
+  if (!target?.hasAttribute?.('data-auto-submit') || event.defaultPrevented) return;
+  if (!(target instanceof HTMLSelectElement || target instanceof HTMLInputElement) || target.disabled) return;
+  if (target.dataset.autoSubmit === 'query' && target.name && !target.form) {
+    // 独立选择器只替换当前地址的同名参数，保留其他重复参数与锚点。
+    const url = new URL(window.location.href);
+    url.searchParams.set(target.name, target.value);
+    window.location.assign(url.href);
+    return;
+  }
+  // 遵守原生 form 归属，已有自动筛选的表单自行控制防抖与提交。
+  if (target.form && !target.form.hasAttribute('data-auto-filter')) target.form.requestSubmit();
 });
 
 // 声明式字段门控：data-gate-field="字段名" 的 checkbox 控制同表单该字段的 disabled 与清空。

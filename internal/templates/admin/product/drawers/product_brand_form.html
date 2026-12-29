@@ -5,7 +5,6 @@
 <div data-drawer-fragment data-write-host>
     <form data-write data-dirty-guard id="brand-drawer-{{if brand}}update{{else}}create{{end}}"
           method="post" :action='brand ? "/api/product/brand/update" : "/api/product/brand/create"'
-          data-write-target="result" data-write-swap="innerHTML"
           data-write-close="[data-drawer]" data-write-reload class="form-stack">
         <input x-if="brand" type="hidden" name="id" :value="brand.ID">
         {{yield productBrandQuickFields(item=brand, project=.ProjectID, allowed=.FormAllowed)}}

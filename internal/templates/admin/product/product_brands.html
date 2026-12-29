@@ -35,7 +35,7 @@
                     t:title="brandNewTitle|新建品牌">＋ <span t="brandNewTitle">新建品牌</span></button>
         </template>
 
-            <form x-if="canBulk" id="product-brands-bulk-form" data-write data-dirty-guard method="post" action="/api/product/brand/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
+            <form x-if="canBulk" id="product-brands-bulk-form" data-write data-dirty-guard method="post" action="/api/product/brand/bulk-delete" data-list-bulk data-write-reload>
                 <input type="hidden" name="projectId" :value="selectedProject">
                 <div data-write-result></div>
                 <p class="form-hint" t:data-bulk-none="brandNoneSel|没有勾选任何品牌，列表未改动。" role="status" hidden></p>

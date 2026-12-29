@@ -7,7 +7,7 @@
         <span class="aim-tag">{{len(.Profiles)}} / {{.Limit}}</span>
     </header>
     <p class="aim-intro" t="exScope">仅你在当前范围内可用。手选优先，启用并允许自动匹配后才会按匹配词选用。</p>
-    <form method="post" data-write action="/admin/ai/workbench/manage/experts/match" data-write-target="result" data-write-swap="innerHTML" class="aim-row" data-expert-try>
+    <form method="post" data-write action="/admin/ai/workbench/manage/experts/match" class="aim-row" data-expert-try>
         {{csrfField()}}
         {{yield expertScope()}}
         <label for="expert-query" t="exTry">试匹配问题</label>

@@ -31,7 +31,7 @@
         </form>
     </template>
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明。 *}
-        <form x-if="canManage" id="carriers-bulk-form" data-list-bulk data-write data-dirty-guard method="post" action="/admin/order-carriers/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canManage" id="carriers-bulk-form" data-list-bulk data-write data-dirty-guard method="post" action="/admin/order-carriers/bulk-status" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="selectedProject">
         <div data-write-result hidden></div>

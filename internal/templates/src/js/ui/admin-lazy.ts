@@ -19,13 +19,11 @@
     WBUI.lazy({ url: '/static/js/ui/system-appearance.js', selector: '[data-appearance-panel]' });
     WBUI.lazy({ url: '/static/js/ui/login-dither.js', selector: '[data-appearance-panel] [data-login-visual]' });
     WBUI.lazy({ url: '/static/js/ui/dashboard-home.js', selector: '[data-home-tabs]' });
-    WBUI.lazy({ url: '/static/js/ui/analytics-view.js', selector: '[data-view-input]' });
     WBUI.lazy({ url: '/static/js/ui/security-waf.js', selector: '[data-waf-trend], [data-waf-world], [data-waf-screen]' });
     WBUI.lazy({ url: '/static/js/ui/product-category-tree.js', selector: '[data-category-parent-picker]' });
-    WBUI.lazy({ url: '/static/js/ui/product-preview.js', selector: '[data-product-preview], [data-product-preview-form]' });
     WBUI.lazy({ url: '/static/js/ui/product-tag-hits.js', selector: '[data-product-tag-hits], [data-tag-page]' });
     WBUI.lazy({ url: '/static/js/ui/navigation-preview.js', selector: '[data-panel-preview]' });
-    WBUI.lazy({ url: '/static/js/ui/product-display.js', selector: '#product-display-data, [data-product-spec], [data-product-rating], [data-variant-opts], [data-write-builder="product-variant-rows"]' });
+    WBUI.lazy({ url: '/static/js/ui/product-display.js', selector: '#product-display-data, [data-product-spec], [data-variant-opts], [data-write-builder="product-variant-rows"]' });
     // 懒加载完成前点击会折叠页面选区，暂存其边界，供用户稍后明确选择是否引用。
     WBUI.registerControl<HTMLButtonElement>('[data-ai-fab-toggle]', 'FabSelection', (toggle, signal) => {
         // 跳转只带一次性目标、入口偏好与时间。到达后重新核对本页菜单，不重放提问或写操作。
@@ -113,7 +111,6 @@
     WBUI.lazy({ url: '/static/js/ui/order_variant_picker.js', selector: '[data-variant-picker]' });
     WBUI.lazy({ url: '/static/js/ui/order_items_adjust.js', selector: '[data-write-builder="order-items-adjust"]' });
     WBUI.lazy({ url: '/static/js/ui/customer_pick.js', selector: '[data-customer-pick]' });
-    WBUI.lazy({ url: '/static/js/ui/menu-parent.js', selector: '#menu-form' });
     WBUI.lazy({ url: '/static/js/ui/translation-slots.js', selector: '[data-l10n-target], [data-l10n-copy-all]' });
     WBUI.lazy({ url: '/static/js/ui/discount-rows.js', selector: '[data-dr-editor]' });
 })(window as WBUIGlobalHost);

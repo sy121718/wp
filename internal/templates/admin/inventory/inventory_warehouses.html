@@ -20,7 +20,7 @@
                     {{yield projectFilter(id="wh-project", projects=.Projects, selected=selectedProject, label=t("invFieldProject", "站点工程"), srOnly=true, auto=true)}}
                 </form>
             </template>
-        <form x-if="canBulk" id="inventory-warehouses-bulk-form" data-write method="post" :action='withQuery("/admin/inventory/warehouses/bulk-delete", .ListQuery)' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canBulk" id="inventory-warehouses-bulk-form" data-write method="post" :action='withQuery("/admin/inventory/warehouses/bulk-delete", .ListQuery)' data-write-reload>
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{csrfField()}}
@@ -72,7 +72,7 @@
             {{end}}
         </table>
         {{range _, w := .Warehouses}}
-        <form x-if="canUpdate && w.CanSetDefault" data-write id="wh-default-{{w.ID}}" method="post" :action='withQuery("/admin/inventory/warehouse/default", .ListQuery)' class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canUpdate && w.CanSetDefault" data-write id="wh-default-{{w.ID}}" method="post" :action='withQuery("/admin/inventory/warehouse/default", .ListQuery)' class="hidden-form" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="w.ID">

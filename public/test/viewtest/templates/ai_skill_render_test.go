@@ -82,7 +82,7 @@ func TestRepositoryPreviewEscapeAndHistory(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{"data-repo-import", "data-repo-update", `action="/admin/ai/skills/restore" data-write-target="result" data-write-swap="innerHTML" data-write-reload`, `name="generation" value="latest"`, `name="version" value="old"`} {
+		for _, want := range []string{"data-repo-import", "data-repo-update", `action="/admin/ai/skills/restore" data-write-reload`, `data-write-target="result" data-write-swap="innerHTML"`, `name="generation" value="latest"`, `name="version" value="old"`} {
 			if !strings.Contains(out, want) {
 				t.Error(lang, want)
 			}
@@ -106,7 +106,7 @@ func TestRepositoryPreviewEscapeAndHistory(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{"scripts/example.py", "sample.csv#4", "&lt;script&gt;", `action="/admin/ai/skills/install" data-write-target="result" data-write-swap="innerHTML" data-write-reload`, `name="version" value="check"`} {
+		for _, want := range []string{"scripts/example.py", "sample.csv#4", "&lt;script&gt;", `action="/admin/ai/skills/install" data-write-reload`, `data-write-target="result" data-write-swap="innerHTML"`, `name="version" value="check"`} {
 			if !strings.Contains(out, want) {
 				t.Error(lang, want)
 			}

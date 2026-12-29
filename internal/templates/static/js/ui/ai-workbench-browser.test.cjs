@@ -43,12 +43,12 @@ ${skillFields}
 <div data-write-status role="status"></div><div data-write-result data-skill-result tabindex="-1"></div></form></section>
 <script src="/static/js/ui/admin-ui.bundle.min.js"></script>`;
 
-const dashboard=fs.readFileSync(path.join(__dirname,'../../../admin/dashboard.html'),'utf8');
+// 直接消费 Jet 渲染的表单、授权和默认交换属性。
+const dashboard=operations['active-dashboard'];
 const searchStart = dashboard.search(/<dialog\b[^>]*\bdata-wb-search-dialog\b/);
 const reportStart = dashboard.search(/<template\b[^>]*\bdata-wb-report-tools\b/);
 assert.ok(searchStart >= 0 && reportStart > searchStart, '首页检索与导出控件缺失');
-const resources=dashboard.slice(searchStart, reportStart)
-    .replace(/\{\{\s*t\("[^"]+",\s*"([^"]+)"\)\s*\}\}/g,'$1').replace(/\{\{[^}]*\}\}/g,'');
+const resources=dashboard.slice(searchStart, reportStart);
 const fixture = `<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="csrf-token" content="sample">
 <div data-home-tabs data-tabs data-active-tab="ai" data-tasks-url="/tasks">
 <div role="tablist"><button role="tab" data-home-tab="overview" aria-controls="overview">概览</button>
@@ -694,7 +694,7 @@ test('联网检索先看来源，手动引用摘要随范围清理，回答可�
     await page.type('[data-wb-search-dialog] [name=query]','旅行杯');
     await page.click('[data-wb-search-dialog] button[type=submit]');
     await page.waitForSelector('[data-wb-source]');
-    assert.deepEqual(state.query,{query:'旅行杯'});
+    assert.deepEqual(state.query,{csrf_token:'tok',query:'旅行杯'});
     assert.equal(state.submissions.length,0);
     await page.click('[data-wb-source]');
     await page.click('[data-wb-cite]');

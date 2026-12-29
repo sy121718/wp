@@ -74,8 +74,7 @@
     <template x-slot="actions">
         <a x-if="selectedProject && canCreate" class="btn btn-sm btn-primary" href="{{ route("admin.contenttemplate.contentTemplatesNew", "project", selectedProject) }}">＋ {{t("tplNewBtn", "新建模板")}}</a>
     </template>
-        <form x-if="canBulk" id="ct-bulk-form" data-write method="post" action="/api/contenttemplate/delete"
-              data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
+        <form x-if="canBulk" id="ct-bulk-form" data-write method="post" action="/api/contenttemplate/delete" data-list-bulk data-write-reload>
         <div data-write-result></div>
         <p data-write-status role="status" aria-live="polite" hidden></p>
         <noscript><p t="tplWriteNoJs">启用和删除内容模板需要 JavaScript。</p></noscript>

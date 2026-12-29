@@ -3,9 +3,7 @@
 {{import "../partials/project_filter.html"}}
 {{import "components/vitals.html"}}
 {{block pageStyles()}}
-{{if .ViewMode != "vitals"}}
-<link rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
-{{end}}
+<link x-if='.ViewMode != "vitals"' rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
 {{end}}
 {{block pageTitle()}}{{if .ViewMode == "vitals"}}{{t("cwvTitle", "访客性能")}}{{else}}{{t("trfTitle", "流量总览")}}{{end}}{{end}}
 {{block body()}}
@@ -24,11 +22,7 @@
 <div class="stack">
     <section x-if='sel != ""' x-list-filter>
         <form class="filter-fields" method="get" action="/admin/traffic" data-auto-filter data-filter-scope="project" data-filter-dependent="siteId">
-            {{if viewMode == "vitals"}}
-            <input type="hidden" name="view" value="vitals">
-            {{else}}
-            <input type="hidden" name="view" :value="viewMode" data-view-input>
-            {{end}}
+            <input type="hidden" id="traffic-view" name="view" :value="viewMode">
             {{if len(.Projects) > 1}}
             {{yield projectFilter(id="traffic-project", projects=.Projects, selected=sel, label=t("trfProject", "工程"))}}
             {{else}}
@@ -83,14 +77,14 @@
 
     <section class="card">
         <div class="card-header"><span class="card-title" t="trfDimTitle">搜索词与访问维度明细</span></div>
-        <div x-tabs :active='sprintf("trf-panel-%s", viewMode)'>
+        <div x-tabs input="traffic-view" :active='sprintf("trf-panel-%s", viewMode)'>
             <div x-tab-list t:ariaLabel="trfDimTitle|搜索词与访问维度明细">
-                <button x-tab panel="trf-panel-paths" t="trfTabPaths">全部路径</button>
-                <button x-tab panel="trf-panel-trails" t="trfTabTrails">最近浏览轨迹</button>
-                <button x-tab panel="trf-panel-referrers" t="trfTabRef">来源域</button>
-                <button x-tab panel="trf-panel-ua" t="trfTabUA">设备分类</button>
-                <button x-tab panel="trf-panel-langs" t="trfTabLang">语言</button>
-                <button x-if="showQueriesTab" x-tab panel="trf-panel-queries" t="trfTopQ">热门查询</button>
+                <button x-tab panel="trf-panel-paths" value="paths" t="trfTabPaths">全部路径</button>
+                <button x-tab panel="trf-panel-trails" value="trails" t="trfTabTrails">最近浏览轨迹</button>
+                <button x-tab panel="trf-panel-referrers" value="referrers" t="trfTabRef">来源域</button>
+                <button x-tab panel="trf-panel-ua" value="ua" t="trfTabUA">设备分类</button>
+                <button x-tab panel="trf-panel-langs" value="langs" t="trfTabLang">语言</button>
+                <button x-if="showQueriesTab" x-tab panel="trf-panel-queries" value="queries" t="trfTopQ">热门查询</button>
             </div>
 
             <div x-tab-panel panel="trf-panel-paths">

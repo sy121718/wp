@@ -8,27 +8,10 @@ interface PendingInsertTarget {
     placement: DropPlacement;
 }
 
-/** 「创建并引用」时提交到 /api/block/create 的隐藏字段。 */
-interface CreateBlockFields {
-    projectId: string;
-    presetKey: string;
-    presetVersion: number;
-    kind: string;
-    category: string;
-    reuseMode: string;
-}
-
 function insertReference(self: EditorInstance, block: BlockSummary, target: PendingInsertTarget | null) {
     if (target && self.findNode(target.id)) self.insertComponent(self.globalRefItem(block), target.id, target.placement);
     else self.insertComponent(self.globalRefItem(block));
     self.pendingInsertTarget = null;
-}
-
-function element(tag: string, className?: string, text?: string | null): HTMLElement {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text != null) node.textContent = text;
-    return node;
 }
 
 // createdBlockID 只从 Jet 生成的实体链接消费创建结果；响应正文不是前端预设源。
@@ -48,7 +31,8 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
     // 内容模板类预设是整页文档（entityType + templateRole），插入到画布里没有意义；
     // 它的使用入口是设置页的「前端模板绑定」。
     if (preset.kind === 'template') { self.feedback?.fail('insert', wbText('wbContentPreset', '该预设是内容模板，请在商品或文章设置页勾选。')); return; }
-    if (!meta.projectId) { self.feedback?.fail('insert', wbText('wbChooseProject', '请先选择站点工程，再创建业务区块。')); return; }
+    const projectId = meta.projectId;
+    if (!projectId) { self.feedback?.fail('insert', wbText('wbChooseProject', '请先选择站点工程，再创建业务区块。')); return; }
     if (!window.WBUI || !window.WBUI.writeBase) { self.feedback?.fail('insert', wbText('wbWriterMissing', '写入基座未就绪，请刷新编辑器后重试。')); return; }
     const previous = document.getElementById('wb-business-preset-dialog');
     if (previous) { (previous.querySelector('[name="name"]') as HTMLInputElement | null)?.focus(); return; }
@@ -56,65 +40,56 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
     const target: PendingInsertTarget | null = self.pendingInsertTarget
         ? { ...(self.pendingInsertTarget as unknown as PendingInsertTarget) }
         : null;
-    const dialog = element('dialog', 'wb-confirm wb-business-preset-dialog') as HTMLDialogElement;
-    dialog.id = 'wb-business-preset-dialog';
-    dialog.setAttribute('aria-labelledby', 'wb-business-preset-title');
-    const form = element('form', 'wb-confirm-inner') as HTMLFormElement;
-    form.method = 'post';
-    form.method = 'post';
-    form.setAttribute('action', '/api/block/create');
-    form.setAttribute('data-write', '');
-    form.setAttribute('data-write-target', 'result');
-    form.setAttribute('data-write-swap', 'innerHTML');
-    form.setAttribute('data-msg-failed', wbText('wbCreateFailed', '创建失败，请稍后重试。'));
-    const title = element('h3', 'wb-confirm-title', preset.label || wbText('wbBizPreset', '业务预设'));
-    title.id = 'wb-business-preset-title';
-    const description = element('p', 'wb-confirm-msg', preset.description || wbText('wbPresetIntro', '命名后创建可复用区块，再插入当前页面。以后可在全局块中直接引用。'));
-    const result = element('div') as HTMLDivElement;
-    result.setAttribute('data-write-result', '');
-    form.append(title, description, result);
-    const existing = (meta.blocks || []).filter((block: BlockSummary) => block.projectId === meta.projectId && block.reuseMode === 'global' && block.presetKey === preset.presetKey && block.presetVersion === preset.presetVersion);
-    if (existing.length) {
-        const choices = element('div', 'wb-business-preset-existing');
-        choices.append(element('p', 'wb-confirm-msg', wbText('wbReuseBlock', '引用已有区块：')));
-        existing.forEach((block: BlockSummary) => {
-            const choose = element('button', 'btn', block.name) as HTMLButtonElement;
-            choose.type = 'button';
-            choose.setAttribute('aria-label', wbFormat(wbText('wbReuseLabel', '引用已有区块：{name}'), { name: block.name }));
-            choose.addEventListener('click', () => {
-                if (form.getAttribute('aria-busy') === 'true') return;
-                insertReference(self, block, target);
-                dialog.close();
-            });
-            choices.append(choose);
-        });
-        form.append(choices);
+    const source = document.getElementById('wb-business-preset') as HTMLTemplateElement;
+    const dialog = source.content.querySelector('dialog')!.cloneNode(true) as HTMLDialogElement;
+    const form = dialog.querySelector('form');
+    const title = dialog.querySelector('h3')!;
+    const description = dialog.querySelector<HTMLElement>('[data-preset-description]')!;
+    if (preset.label) title.textContent = preset.label;
+    if (preset.description) description.textContent = preset.description;
+    const choices = dialog.querySelector<HTMLElement>('[data-preset-choices]')!;
+    const prototype = choices.querySelector<HTMLButtonElement>('[data-preset-choice]')!;
+    prototype.remove();
+    const existing = (meta.blocks || []).filter((block: BlockSummary) => block.projectId === projectId && block.reuseMode === 'global' && block.presetKey === preset.presetKey && block.presetVersion === preset.presetVersion);
+    if (!form && !existing.length) {
+        self.feedback?.fail('insert', wbText('wbPForbidden', '无权限'));
+        return;
     }
-    const field = element('div', 'wb-field');
-    const label = element('label', '', existing.length ? wbText('wbNewBlockName', '或创建另一份，填写新名称') : wbText('wbBlockName', '区块名称')) as HTMLLabelElement;
-    label.htmlFor = 'wb-business-preset-name';
-    const name = element('input', 'form-input') as HTMLInputElement;
-    name.id = 'wb-business-preset-name';
-    name.type = 'text'; name.name = 'name'; name.required = true; name.maxLength = 100;
-    name.value = preset.label || '';
-    name.setAttribute('autocomplete', 'off');
-    name.setAttribute('aria-describedby', 'wb-business-preset-name-hint');
-    const hint = element('p', 'wb-confirm-msg', wbText('wbBlockUnique', '同工程内名称必须唯一。创建后可修改内容，影响范围由引用关系决定。'));
-    hint.id = 'wb-business-preset-name-hint';
-    field.append(label, name, hint);
-    form.append(field);
-    const fields: CreateBlockFields = {
-        projectId: meta.projectId || '', presetKey: preset.presetKey || '', presetVersion: preset.presetVersion || 0,
-        kind: preset.kind || 'block', category: preset.category || 'general', reuseMode: 'global',
-    };
-    (Object.keys(fields) as Array<keyof CreateBlockFields>).forEach((key: keyof CreateBlockFields) => {
-        const input = element('input') as HTMLInputElement;
-        input.type = 'hidden'; input.name = key; input.value = String(fields[key]); form.append(input);
+    const busy = () => form?.getAttribute('aria-busy') === 'true';
+    choices.hidden = !existing.length;
+    for (const block of existing) {
+        const choose = prototype.cloneNode(true) as HTMLButtonElement;
+        choose.textContent = block.name;
+        choose.setAttribute('aria-label', wbFormat(wbText('wbReuseLabel', '引用已有区块：{name}'), { name: block.name }));
+        choose.addEventListener('click', () => {
+            if (busy()) return;
+            insertReference(self, block, target);
+            dialog.close();
+        });
+        choices.append(choose);
+    }
+    const cancel = dialog.querySelector<HTMLButtonElement>('[data-preset-cancel]')!;
+    cancel.addEventListener('click', () => { if (!busy()) dialog.close(); });
+    dialog.addEventListener('cancel', event => { if (busy()) event.preventDefault(); });
+    dialog.addEventListener('close', () => {
+        dialog.remove();
+        if (opener && opener.isConnected) (opener as HTMLElement).focus();
     });
-    const status = element('p', 'wb-business-preset-status');
-    status.id = 'wb-business-preset-status'; status.hidden = true;
-    status.setAttribute('data-write-status', ''); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
-    form.append(status);
+    document.body.append(dialog);
+    dialog.showModal();
+    if (!form) return;
+
+    const field = (key: string) => form.querySelector<HTMLInputElement>('[name="' + key + '"]')!;
+    const name = field('name');
+    name.value = preset.label || '';
+    field('presetKey').value = preset.presetKey;
+    field('presetVersion').value = String(preset.presetVersion);
+    field('kind').value = preset.kind || 'block';
+    field('category').value = preset.category || 'general';
+    const label = form.querySelector('label')!;
+    if (existing.length) label.textContent = label.getAttribute('data-alternate');
+    const result = form.querySelector('[data-write-result]');
+    const status = form.querySelector<HTMLElement>('[data-write-status]')!;
     // 成功片段由写基座 换进结果区；前端只认 Jet 生成的实体链接，不解释 JSON、不读回执 AST。
     let completed = false;
     form.addEventListener('write:success', () => {
@@ -127,7 +102,7 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
             return;
         }
         const block: BlockSummary = {
-            id, projectId: fields.projectId, name: name.value.trim(), kind: preset.kind || 'block',
+            id, projectId, name: name.value.trim(), kind: preset.kind || 'block',
             category: preset.category || 'general', reuseMode: 'global',
             presetKey: preset.presetKey, presetVersion: preset.presetVersion,
         };
@@ -140,16 +115,5 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
         insertReference(self, block, target);
         dialog.close();
     });
-    const actions = element('div', 'wb-confirm-actions');
-    const cancel = element('button', 'btn', wbText('uiActCancel', '取消')) as HTMLButtonElement; cancel.type = 'button';
-    const submit = element('button', 'btn btn-primary', wbText('wbCreateAndUse', '创建并引用')) as HTMLButtonElement; submit.type = 'submit';
-    cancel.addEventListener('click', () => { if (form.getAttribute('aria-busy') !== 'true') dialog.close(); });
-    dialog.addEventListener('cancel', (event: Event) => { if (form.getAttribute('aria-busy') === 'true') event.preventDefault(); });
-    dialog.addEventListener('close', () => {
-        dialog.remove();
-        if (opener && opener.isConnected) (opener as HTMLElement).focus();
-    });
-    actions.append(cancel, submit); form.append(actions); dialog.append(form); document.body.append(dialog);
-    dialog.showModal();
     name.focus(); name.select();
 }

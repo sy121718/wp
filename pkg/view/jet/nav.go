@@ -2,6 +2,8 @@ package jet
 
 import (
 	"strings"
+
+	"go_wp/pkg/web/safepath"
 )
 
 // NavItem 是导航的原始事实：菜单树本身 + 当前请求路径。
@@ -181,7 +183,7 @@ func NavExternal(path string) bool {
 // NavFirstURL 返回第一个可打开二级栏的站内页面。纯外链分组直接展开链接列表。
 func NavFirstURL(item NavItem) string {
 	for _, child := range item.Children {
-		if p := strings.TrimSpace(child.Path); p != "" && !NavExternal(p) {
+		if p := strings.TrimSpace(child.Path); safepath.IsSameOriginPath(p) {
 			return p
 		}
 		if p := NavFirstURL(child); p != "" {

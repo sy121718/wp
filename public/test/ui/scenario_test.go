@@ -26,7 +26,7 @@ func runPages(s *browser.Session, settle time.Duration) ([]browser.StepResult, e
 	var results []browser.StepResult
 
 	railExpr := `JSON.stringify(Array.from(document.querySelectorAll('.rail-btn')).map(function(b){
-	  return {group: b.getAttribute('data-group') || '', first: b.getAttribute('data-first-url') || b.getAttribute('href') || '', title: b.textContent.trim()};
+	  return {group: b.getAttribute('data-group') || '', first: b.getAttribute('href') || '', title: b.textContent.trim()};
 	}))`
 	var groups []NavGroup
 	if err := evalJSON(s, railExpr, &groups); err != nil {
@@ -323,7 +323,7 @@ func testShell(s *browser.Session) []browser.StepResult {
 
 	// 固定按钮只在有二级栏的页面存在；直达页（仪表盘）先跳到一个组首页。
 	if res, _ := browser.Eval[string](s, `document.getElementById('pinBtn')?'ok':'skip'`); res != "ok" {
-		if href, err := browser.Eval[string](s, `(function(){var b=document.querySelector('.rail-btn[data-first-url]'); return b?b.getAttribute('data-first-url'):'';})()`); err == nil && href != "" {
+		if href, err := browser.Eval[string](s, `(function(){var b=document.querySelector('.rail-btn[data-group][href]'); return b?b.getAttribute('href'):'';})()`); err == nil && href != "" {
 			_ = s.Navigate(s.BaseURL() + href)
 			_ = s.Sleep(400 * time.Millisecond)
 		}

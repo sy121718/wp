@@ -24,7 +24,6 @@
 
     <form id="article-new-form" data-write
           method="post" action="/admin/articles/create"
-          data-write-target="result" data-write-swap="innerHTML"
           data-write-nav="[data-article-created-link]">
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="form.ProjectID">

@@ -43,8 +43,8 @@
     padding: 0 4px;
     box-sizing: border-box;
     border-radius: 999px;
-    background: var(--sky-c-primary, #2563eb);
-    color: var(--sky-c-on-primary, #fff);
+    background: var(--sky-c-primary, #3d444f);
+    color: var(--ui-on-primary, #fff);
     font-size: 12px;
     font-weight: 600;
     line-height: 1.25;

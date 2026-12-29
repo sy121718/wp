@@ -3,7 +3,6 @@
 {{hasSite := (.SiteID ?? "") != ""}}
 <h2 t="trfIdxSitemap">Sitemap</h2>
 <form x-if="canSync" id="sitemap-sync-form" data-write method="post" action="/admin/traffic/index/sitemap/sync"
-      data-write-target="result" data-write-swap="innerHTML"
       data-write-reload class="form-stack">
     {{csrfField()}}
     <input type="hidden" name="project" :value=".ProjectID">

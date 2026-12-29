@@ -56,8 +56,7 @@
 
     <section x-can="POST /api/media/delete" class="card card-body">
         <p class="text-mute text-sm" t="medDeleteHint">仍被引用的附件无法删除。删除操作不可撤销。</p>
-        <form id="media-delete-form" data-write method="post" action="/admin/media/delete"
-              data-write-target="result" data-write-swap="innerHTML" data-write-next="/admin/media" class="form-stack">
+        <form id="media-delete-form" data-write method="post" action="/admin/media/delete" data-write-next="/admin/media" class="form-stack">
             {{csrfField()}}
             <input type="hidden" name="id" :value=".ID">
             <div data-write-result></div>

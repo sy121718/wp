@@ -74,6 +74,13 @@
                 panel.setAttribute('data-state', active ? 'active' : 'inactive');
             }
         }
+        // 仅更新本组声明的隐藏域。空字符串是有效值，未声明 value 时不写入。
+        const id = group.getAttribute('data-tabs-input');
+        const value = tab.getAttribute('value');
+        if (id && value !== null) {
+            const input = group.ownerDocument.getElementById(id);
+            if (input instanceof HTMLInputElement && input.type === 'hidden') input.value = value;
+        }
         syncIndicator(group, tab as HTMLElement, !!animate);
         if (animate && group.hasAttribute('data-tabs-persist') && global.history && typeof global.history.replaceState === 'function') {
             var targetId = tab.getAttribute('aria-controls');

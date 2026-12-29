@@ -1,0 +1,12 @@
+<template data-preview-dialog>
+    <dialog class="preview-zoom" t:aria-label="uiActPrev|预览">
+        <div class="preview-zoom-box" data-preview-viewport="1440">
+            <div class="preview-zoom-bar">
+                <span></span>
+                <a class="btn btn-ghost" target="_blank" rel="noopener" t="pPrevOpenFull">新标签打开（1:1）</a>
+                <button class="btn btn-ghost" type="button" t="uiCloseEsc">关闭（Esc）</button>
+            </div>
+            <iframe class="preview-zoom-frame" sandbox="allow-same-origin" t:title="uiActPrev|预览"></iframe>
+        </div>
+    </dialog>
+</template>

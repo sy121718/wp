@@ -20,7 +20,7 @@ func TestAdminPageAssetOwnership(t *testing.T) {
 	}
 	bundle := read("src/js/admin-ui-bundle.ts")
 	lazy := read("src/js/ui/admin-lazy.ts") + read("src/js/ui/dashboard-home.ts")
-	for _, name := range []string{"dashboard-home", "home-workbench.bundle", "analytics-view", "product-category-tree", "product-preview", "product-tag-hits", "product-display", "navigation-preview", "menu-parent", "dashboard-counters", "translation-slots", "discount-rows"} {
+	for _, name := range []string{"dashboard-home", "home-workbench.bundle", "product-category-tree", "product-tag-hits", "product-display", "navigation-preview", "dashboard-counters", "translation-slots", "discount-rows"} {
 		url := "js/ui/" + name + ".js"
 		source := "/" + name + ".ts"
 		if name == "home-workbench.bundle" {

@@ -116,7 +116,7 @@ func TestAspectRatioPlaceholders(t *testing.T) {
 func TestPreviewZoomUsesNativeDialog(t *testing.T) {
 	js := sourceTextOf(t, "js/ui/preview-zoom.js")
 	for _, want := range []string{
-		"document.createElement('dialog')",
+		"template[data-preview-dialog]", "cloneNode(true)",
 		"showModal()",
 		"dlg.addEventListener('close'",
 		"returnFocus",

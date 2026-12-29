@@ -162,10 +162,20 @@ func runEditorHostBrowser(t *testing.T, filename, marker string) {
 	}
 
 	renderPage := func(m mode) web.Middleware {
+		var meta struct {
+			PageID    string `json:"pageId"`
+			ProjectID string `json:"projectId"`
+		}
+		if err := json.Unmarshal([]byte(m.meta), &meta); err != nil {
+			t.Fatal(err)
+		}
 		return func(c *web.Ctx) {
 			data := map[string]any{
 				"title": "浏览器夹具", "csrf_token": "csrf-test", "jsVer": "test", "lang": "zh-CN",
-				"pageId": "p1", "previewURL": m.preview,
+				"pageId": meta.PageID, "previewURL": m.preview, "projectId": meta.ProjectID,
+				"titleKind": m.name, "canAccess": func(path string, methods ...string) bool {
+					return m.name == "page" && (path == "/api/block/create" || path == "/workbench/navigation/create") && len(methods) == 1 && methods[0] == "POST"
+				}, "editorLang": "zh-CN", "projectLangs": []string{"zh-CN", "en-US"},
 				"document": doc, "meta": m.meta, "schemas": `[]`,
 				"t": func(key, fallback string) string { return fallback },
 			}

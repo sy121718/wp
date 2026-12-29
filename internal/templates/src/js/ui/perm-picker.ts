@@ -1,4 +1,4 @@
-/* 角色与令牌范围的多选控件。搜索和折叠仅改变可见范围，
+/* 令牌范围的多选控件。搜索和折叠仅改变可见范围，
  * 表单始终提交全部已勾选项。分组操作后同步计数。
  */
 (function (global: WBUIGlobalHost) {
@@ -52,7 +52,7 @@
         var noneBtn = picker.querySelector<HTMLElement>('[data-perm-picker-none]');
         if (noneBtn) {
             noneBtn.addEventListener('click', function () {
-                boxes.forEach(function (box) { box.checked = false; });
+                boxes.forEach(function (box) { if (!box.disabled) box.checked = false; });
                 refreshCount();
             }, { signal });
         }
@@ -65,19 +65,11 @@
             if (!target) { return; }
             var group = target.closest<HTMLElement>('[data-perm-picker-group]');
             if (!group) { return; }
-            if (target.closest('[data-perm-picker-toggle]')) {
-                var body = group.querySelector<HTMLElement>('[data-perm-picker-group-body]');
-                if (!body) { return; }
-                body.hidden = !body.hidden;
-                var toggle = target.closest('[data-perm-picker-toggle]');
-                if (toggle) { toggle.setAttribute('aria-expanded', body.hidden ? 'false' : 'true'); }
-                return;
-            }
             var all = target.closest('[data-perm-picker-group-all]');
             var none = target.closest('[data-perm-picker-group-none]');
             if (!all && !none) { return; }
             var groupBoxes = group.querySelectorAll<HTMLInputElement>('[data-perm-picker-item]');
-            for (var i = 0; i < groupBoxes.length; i++) { groupBoxes[i].checked = !!all; }
+            for (var i = 0; i < groupBoxes.length; i++) { if (!groupBoxes[i].disabled) groupBoxes[i].checked = !!all; }
             refreshCount();
         }, { signal });
 

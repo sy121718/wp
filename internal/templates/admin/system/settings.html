@@ -68,7 +68,7 @@
 
     {{canSaveSys := canAccess("/api/sysconfig/system/save", "POST")}}
     {{if canSaveSys}}
-    <form data-write data-write-reload method="post" action="/api/sysconfig/system/save" data-write-target="result" data-write-swap="innerHTML" class="stack">
+    <form data-write data-write-reload method="post" action="/api/sysconfig/system/save" class="stack">
         <div data-write-result></div>
         <p data-write-status role="status" aria-live="polite" hidden></p>
         <input x-csrf type="hidden">
@@ -175,42 +175,42 @@
             <div class="appearance-grid">
                 <div class="stack">
                     <div class="form-field">
-                        <label t="sysPalette">全局主题色板</label>
-                        <div class="appearance-swatches">
-                            <label :class='classList("appearance-swatch", "is-active", curPal == "mono")' data-palette-swatch>
+                        <span id="appearance-palette-label" class="form-label" t="sysPalette">全局主题色板</span>
+                        <div class="appearance-swatches" role="radiogroup" aria-labelledby="appearance-palette-label">
+                            <label class="radio appearance-swatch">
                                 <input type="radio" name="themePalette" value="mono" :checked='curPal == "mono"'>
                                 <span class="appearance-swatch-dot appearance-swatch-dot--mono"></span>
                                 <span t="sysPalMono">黑白</span>
                             </label>
-                            <label :class='classList("appearance-swatch", "is-active", curPal == "olive")' data-palette-swatch>
+                            <label class="radio appearance-swatch">
                                 <input type="radio" name="themePalette" value="olive" :checked='curPal == "olive"'>
                                 <span class="appearance-swatch-dot appearance-swatch-dot--olive"></span>
                                 <span t="sysPalOlive">橄榄绿</span>
                             </label>
-                            <label :class='classList("appearance-swatch", "is-active", curPal == "cobalt")' data-palette-swatch>
+                            <label class="radio appearance-swatch">
                                 <input type="radio" name="themePalette" value="cobalt" :checked='curPal == "cobalt"'>
                                 <span class="appearance-swatch-dot appearance-swatch-dot--cobalt"></span>
                                 <span t="sysPalCobalt">钴蓝</span>
                             </label>
-                            <label :class='classList("appearance-swatch", "is-active", curPal == "amber")' data-palette-swatch>
+                            <label class="radio appearance-swatch">
                                 <input type="radio" name="themePalette" value="amber" :checked='curPal == "amber"'>
                                 <span class="appearance-swatch-dot appearance-swatch-dot--amber"></span>
                                 <span t="sysPalAmber">琥珀</span>
                             </label>
-                            <label :class='classList("appearance-swatch", "is-active", curPal == "violet")' data-palette-swatch>
+                            <label class="radio appearance-swatch">
                                 <input type="radio" name="themePalette" value="violet" :checked='curPal == "violet"'>
                                 <span class="appearance-swatch-dot appearance-swatch-dot--violet"></span>
                                 <span t="sysPalViolet">暮紫</span>
                             </label>
-                            <label :class='classList("appearance-swatch", "is-active", curPal == "custom")' data-palette-swatch>
+                            <label class="radio appearance-swatch">
                                 <input type="radio" name="themePalette" value="custom" :checked='curPal == "custom"'>
                                 <span class="appearance-swatch-dot appearance-swatch-dot--custom"></span>
                                 <span t="sysPalCustom">自定义</span>
                             </label>
                         </div>
-                        <div class="appearance-custom-picker" data-custom-picker-wrap :hidden='curPal != "custom"'>
-                            <input type="color" class="appearance-color-input" data-custom-color-picker :value='curHex ? curHex : "#4e6337"' t:aria-label="sysCustomHex|自定义主色">
-                            <input type="text" class="form-input appearance-custom-hex" name="customPrimary" data-custom-color-hex :value='curHex' placeholder="#4e6337" maxlength="7">
+                        {* 切回内置色板时仍提交自定义颜色，便于下次恢复。 *}
+                        <div class="appearance-custom-picker">
+                            <input type="text" class="form-input appearance-custom-hex" name="customPrimary" data-color-field :value="curHex" t:aria-label="sysCustomHex|自定义主色" placeholder="#4e6337" maxlength="7">
                         </div>
                     </div>
 

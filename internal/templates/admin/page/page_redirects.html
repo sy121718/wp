@@ -69,8 +69,7 @@
         <div x-if=".MultiHopCount > 0" x-alert tone="warning"><p t="redirChainNote">检测到多跳链：A 到 B、B 再到 C 会让访客多跳一次，点该行的「合并」让它直达终点。</p></div>
         <div x-if=".LoopCount > 0" x-alert tone="danger"><p t="redirLoopNotice">有重定向处在环里（互相指向），访客会撞上「重定向次数过多」：请删除或修正其中一条。</p></div>
 
-        <form x-if="canBulk" id="page-redirects-bulk-form" data-write method="post" :action='queryURL("/admin/page-redirects/bulk-delete", "project", selectedProject)'
-              data-write-target="result" data-write-swap="innerHTML" data-write-reload
+        <form x-if="canBulk" id="page-redirects-bulk-form" data-write method="post" :action='queryURL("/admin/page-redirects/bulk-delete", "project", selectedProject)' data-write-reload
               t:data-confirm="redirBulkDelAsk|删除选中的重定向？它们指向的旧路径会直接返回 404（页面与产物不受影响，可以再手动加回来）。">
             {{csrfField()}}
             <input type="hidden" name="project" :value="selectedProject">
@@ -164,8 +163,7 @@
         <input type="hidden" name="path" :value="it.SourcePath">
         <input type="hidden" name="enabled" :value="it.NextEnabled">
     </form>
-    <form x-if="canMerge && it.MultiHop" data-write id="redirect-merge-{{i}}" class="hidden-form" method="post" :action='queryURL("/api/page/redirect/merge", "project", selectedProject)'
-          data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+    <form x-if="canMerge && it.MultiHop" data-write id="redirect-merge-{{i}}" class="hidden-form" method="post" :action='queryURL("/api/page/redirect/merge", "project", selectedProject)' data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="project" :value="selectedProject">
         <input x-if="it.SiteID" type="hidden" name="siteId" :value="it.SiteID">

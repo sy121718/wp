@@ -37,7 +37,7 @@ func TestAdminShellEmptyProfileAndMissingCommandData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, `data-user-menu-toggle`) || !strings.Contains(out, `id="admin-command-data">[]</script>`) {
+	if !strings.Contains(out, `data-popover-trigger`) || !strings.Contains(out, `id="admin-command-data">[]</script>`) {
 		t.Fatal("用户资料为空时应保留个人菜单，缺少导航数据时应输出空数组")
 	}
 }

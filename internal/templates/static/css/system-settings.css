@@ -151,7 +151,11 @@ button.settings-summary-card:hover {
 .appearance-swatch-dot--violet { background: #5e4c9c; }
 .appearance-swatch-dot--custom { background: conic-gradient(#e11d48,#f59e0b,#10b981,#2563eb,#7c3aed,#e11d48); }
 .appearance-custom-hex { max-width: 130px; font-family: var(--font-mono); }
-.appearance-swatch.is-active {
+.appearance-swatch:has(input:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+.appearance-swatch:has(input:checked) {
     border-color: var(--sky-c-primary, #161617);
     background: var(--sky-c-primary-bg, #ebecee);
     font-weight: 600;
@@ -162,17 +166,8 @@ button.settings-summary-card:hover {
     gap: 8px;
     margin-top: 8px;
 }
-.appearance-custom-picker[hidden] { display: none; }
-.appearance-color-input {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 34px;
-    height: 34px;
-    padding: 2px;
-    border-radius: 8px;
-    border: 1px solid var(--sky-c-border, #e5e7eb);
-    background: var(--sky-c-surface, #fff);
-    cursor: pointer;
+.appearance-swatches:not(:has(input[value="custom"]:checked)) + .appearance-custom-picker {
+    display: none;
 }
 .appearance-preview-card {
     border: 1px solid var(--sky-c-border, #e5e7eb);

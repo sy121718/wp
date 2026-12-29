@@ -29,20 +29,14 @@ function labelOf(node: ComponentNode): unknown {
 }
 
 export function addToCartPanel(ctx: InspectorContext) {
-    var root = document.createElement('div'); root.className = 'wb-field';
-    var hint = document.createElement('p'); hint.className = 'wb-field-hint'; hint.style.color = 'var(--sky-c-text-muted, #6b7280)';
-    hint.textContent = wbText('wbCartAuto', '自动加入当前商品');
-    root.appendChild(hint);
+    const template = document.getElementById('wb-inspector-cart') as HTMLTemplateElement;
+    const root = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
     if (hasRetiredCartWiring(ctx.node)) {
-        var note = document.createElement('p'); note.className = 'wb-field-hint';
-        note.textContent = wbText('wbCartUpgrade', '这个旧按钮含有已停用的选品接线。转换后保留文案、数量框与样式，并使用当前商品。');
-        var button = document.createElement('button'); button.type = 'button'; button.className = 'wb-btn wb-btn-secondary wb-btn-sm';
-        button.textContent = wbText('wbCartSwitch', '改为当前商品加购');
-        button.addEventListener('click', function () {
-            commit(ctx, 'props.label', labelOf(ctx.node), function () { clearRetiredCartWiring(ctx.node); });
+        root.querySelector<HTMLElement>('[data-cart-upgrade]')!.hidden = false;
+        root.querySelector('button')!.addEventListener('click', () => {
+            commit(ctx, 'props.label', labelOf(ctx.node), () => clearRetiredCartWiring(ctx.node));
             ctx.self.syncInspector();
         });
-        root.append(note, button);
     }
     ctx.panel.prepend(root);
 }

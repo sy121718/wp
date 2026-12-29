@@ -54,7 +54,7 @@
         <a x-can class="btn btn-sm btn-ghost" :href='queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "siteId",box.SiteID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status",curStatus, "keyword",box.Keyword)' t="formExportCsv">导出 CSV</a>
         <a x-can class="btn btn-sm btn-ghost" :href='route("admin.page.index", "project", box.ProjectID)' t="pgListListHead">页面列表</a>
     </template>
-        <form id="inbox-bulk-form"{{if canUpdate}} data-write method="post" action="/admin/pages/form-inbox/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload {{end}}>
+        <form id="inbox-bulk-form"{{if canUpdate}} data-write method="post" action="/admin/pages/form-inbox/bulk-status" data-write-reload {{end}}>
         {{if canUpdate}}
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="box.ProjectID">

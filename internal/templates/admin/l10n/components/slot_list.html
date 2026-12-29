@@ -81,7 +81,7 @@
             <div class="l10n-row-tools">
                 <button type="button" class="btn btn-sm btn-ghost" :data-l10n-copy-slot='i' t="l10nCopySource">复制原文</button>
                 <button x-if="len(r.Suggestions) > 0" type="button" class="btn btn-sm btn-ghost" :data-l10n-tm-slot='i' :data-l10n-tm-text='r.Suggestions[0].Text' t="l10nActTM">套用记忆</button>
-                <form x-can class="l10n-inline-form" data-write method="post" action="/api/translations/ai" data-write-target="result" data-write-swap="innerHTML">
+                <form x-can class="l10n-inline-form" data-write method="post" action="/api/translations/ai">
                     {{csrfField()}}
                     <input type="hidden" name="projectId" :value="pid">
                     <input type="hidden" name="entityType" :value="etype">

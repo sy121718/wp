@@ -237,7 +237,7 @@
                         <button type="button" class="btn btn-ghost" data-wb-search-close t:aria-label="navActClose|关闭">{{ icon("x") }}</button>
                     </header>
                     <div class="ai-wb-reader-body">
-                        <form data-write method="post" action="/admin/ai/workbench/search" data-write-target="result" data-write-swap="innerHTML" class="form-stack">
+                        <form data-write method="post" action="/admin/ai/workbench/search" class="form-stack">
                             {{csrfField()}}
                             <p class="form-hint" t="wbWebHint">仅将填写的公开关键词发给检索服务。请勿输入个人、客户或内部资料。勾选的摘要会作为一份文本附件，发送前可以移除。</p>
                             <div class="ai-wb-query">

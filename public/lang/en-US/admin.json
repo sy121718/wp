@@ -8715,6 +8715,14 @@
       "category": "ui"
     },
     {
+      "key": "uiBulkClear",
+      "value": "Clear selection",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "列表批量条：取消选择"
+    },
+    {
       "key": "uiBulkDel",
       "value": "Delete selected",
       "scope": "admin_ui",

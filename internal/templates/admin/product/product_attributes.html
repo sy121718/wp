@@ -40,7 +40,7 @@
                     t:title="attrNewSubmit|新建属性组">＋ <span t="attrNewSubmit">新建属性组</span></button>
         </template>
 
-            <form x-if="canBulk" id="product-attributes-bulk-form" data-write data-dirty-guard method="post" action="/api/product/attribute/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
+            <form x-if="canBulk" id="product-attributes-bulk-form" data-write data-dirty-guard method="post" action="/api/product/attribute/bulk-delete" data-list-bulk data-write-reload>
                 <input type="hidden" name="projectId" :value="selectedProject">
                 <div data-write-result></div>
                 <p class="form-hint" t:data-bulk-none="attrBulkNoneSel|没有勾选任何属性组，列表未改动。" role="status" hidden></p>
@@ -96,7 +96,7 @@
         </section>
 
         {{range _, a := .Result.Items}}
-        <form x-if="canDelete" data-write data-dirty-guard method="post" action="/api/product/attribute/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload id="attr-del-{{a.ID}}" class="hidden-form"
+        <form x-if="canDelete" data-write data-dirty-guard method="post" action="/api/product/attribute/delete" data-write-reload id="attr-del-{{a.ID}}" class="hidden-form"
               t:data-msg-ok="attrListDeleted|属性组已删除。"
               t:data-msg-failed="uiInternalErr|系统内部错误，请稍后重试"
               t:data-confirm="attrDelConfirm|删除该属性组及其全部属性值？被商品引用时会拒绝删除。">

@@ -57,8 +57,7 @@
     </section>
 
     <template x-if="canPullKw" id="tpl-kw-pull">
-        <form id="kw-run-form" data-write method="post" action="/admin/traffic/keywords/run"
-              data-write-target="result" data-write-swap="innerHTML" class="form-stack">
+        <form id="kw-run-form" data-write method="post" action="/admin/traffic/keywords/run" class="form-stack">
             {{csrfField()}}
             <input type="hidden" name="project" :value="sel">
             <p class="form-hint" data-write-status role="status" hidden></p>

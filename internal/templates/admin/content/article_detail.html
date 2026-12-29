@@ -109,6 +109,7 @@
         {{end}}
     </section>
 
+    {{include "/partials/preview_zoom.html"}}
     {{previewURL := route("admin.content.previewFrame", "id", form.ID, "projectId", .ProjectID)}}
     <section class="card card-body">
         <h2 class="card-title" t="artPrevRealHead">详情页预览</h2>

@@ -131,6 +131,28 @@ ${error}`);
 
                 if (await page.evaluate(() => typeof window.htmx !== 'undefined')) throw new Error(label + ' 加载了 HTMX');
 
+                const preset = await page.evaluate(() => {
+                    const nav = document.querySelector('#wb-inspector-navigation')?.content;
+                    const product = document.querySelector('#wb-inspector-product').content;
+                    const cart = document.querySelector('#wb-inspector-cart').content;
+                    if (!product.querySelector('select') || product.querySelectorAll('.wb-seg-btn').length !== 2 ||
+                        !cart.querySelector('[data-cart-upgrade][hidden] button')) throw new Error('检查器控件缺失');
+                    const content = document.querySelector('#wb-business-preset').content;
+                    const form = content.querySelector('form');
+                    const submit = content.querySelector('[type=submit]');
+                    return {
+                        nav:!!nav?.querySelector('[data-wb-nav-create]'),
+                        action:form?.getAttribute('action'), submit:submit?.getAttribute('form'),
+                        target:form?.dataset.writeTarget, swap:form?.dataset.writeSwap,
+                        fields:form && [...new FormData(form).keys()].sort(),
+                        choice:!!content.querySelector('[data-preset-choice]'),
+                    };
+                });
+                if (preset.nav !== (modeName === 'page') || !preset.choice || (modeName === 'page'
+                    ? (preset.action !== '/api/block/create' || preset.submit !== 'wb-preset-create' || preset.target !== 'result'
+                       || preset.swap !== 'innerHTML' || preset.fields.join(',') !== 'category,csrf_token,kind,name,presetKey,presetVersion,projectId,reuseMode')
+                    : (preset.action || preset.submit))) throw new Error(label+' 预设权限或字段错误 '+JSON.stringify(preset));
+
                 // 三视口都必须无横向溢出。
                 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
                 if (overflow > 1) {
@@ -210,7 +232,20 @@ ${error}`);
                     { timeout: 6000 });
                 await page.evaluate(() => window.__wb.flushCanvas());
                 // sandbox 不允许宿主直接读取预览 DOM，在该次请求对应的帧内核对回显。
-                const frame = (await previewRequest).frame();
+                const request = await previewRequest;
+                const payload = new URLSearchParams(request.postData());
+                const idKey = modeName === 'instance' ? 'instance' : 'id';
+                const entity = modeName === 'template' || modeName === 'instance';
+                const expected = { [idKey]: {page:'p1',block:'b1',template:'t1',instance:'i1'}[modeName],
+                    projectId: 'proj', lang: 'zh-CN', csrf_token: 'csrf-test', editor: '1' };
+                if (entity) Object.assign(expected, {entityType:'product', entityId:'e1'});
+                for (const [key, value] of Object.entries(expected)) {
+                    if (payload.getAll(key).length !== 1 || payload.get(key) !== value) throw new Error(label + ' 预览字段 ' + key + '=' + payload.get(key));
+                }
+                if (payload.has(idKey === 'id' ? 'instance' : 'id') || payload.has('expectedVersion') === entity || !payload.get('draftDocument')) {
+                    throw new Error(label + ' 预览提交范围错误');
+                }
+                const frame = request.frame();
                 await frame.waitForFunction(text => {
                     const body = document.body;
                     return body && body.textContent.includes('预览正文') && body.textContent.includes(text);

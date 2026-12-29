@@ -45,8 +45,7 @@
         <a x-if='l.InstanceID != ""' x-can class="btn btn-sm"
            :href='queryURL("/admin/product-taxonomy/preview", "project", pid, "siteId", sid, "kind", l.Kind, "id", l.EntityID)'
            target="_blank" rel="noopener" t="taxPreview">预览前台</a>
-        <form x-can data-write data-dirty-guard method="post" action="/admin/product-taxonomy/visual" data-write-target="result"
-              data-write-swap="innerHTML" data-write-nav="[data-taxonomy-visual-link]" class="form-inline">
+        <form x-can data-write data-dirty-guard method="post" action="/admin/product-taxonomy/visual" data-write-nav="[data-taxonomy-visual-link]" class="form-inline">
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="pid">
             <input type="hidden" name="siteId" :value="sid">

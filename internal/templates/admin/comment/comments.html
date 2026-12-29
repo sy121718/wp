@@ -67,7 +67,7 @@
             {{yield projectFilter(id="cm-project", projects=.Projects, selected=selectedProject, auto=true)}}
         </form>
     </template>
-        <form x-if="canBulk" id="comments-bulk-form" data-write method="post" action="/api/comment/review" data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
+        <form x-if="canBulk" id="comments-bulk-form" data-write method="post" action="/api/comment/review" data-list-bulk data-write-reload>
             <input type="hidden" name="projectId" :value="selectedProject">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>

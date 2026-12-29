@@ -6,7 +6,7 @@
 <div id="product-ratings-{{rating.ProductID}}" data-write-host>
 <section x-list-card t:title="pRating|评分">
     <template x-slot="actions">
-        <span class="badge badge-mute">{{if rating.HasRating}}<span :data-product-rating="rating.Rating">{{amount(rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", rating.RatingCount))}}{{else}}—{{end}}</span>
+        <span class="badge badge-mute">{{if rating.HasRating}}<span :data-product-rating="rating.Rating">{{fixed(rating.Rating, 2)}}</span>{{t("pRatingCount", "· {count} 条", map("count", rating.RatingCount))}}{{else}}—{{end}}</span>
         <button x-if="canAdd" type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-rating-add-{{rating.ProductID}}" t:data-drawer-title="pRatingAdd|添加评分" t="pRatingAdd">添加评分</button>
     </template>
     <p class="form-hint" data-write-status role="status" hidden></p>
@@ -19,7 +19,7 @@
 
             {{range _, r := rating.Items}}
             <tr>
-                <td t:data-label="pRating|评分"><span :data-product-rating="r.Score">{{amount(r.Score)}}</span></td>
+                <td t:data-label="pRating|评分"><span :data-product-rating="r.Score">{{fixed(r.Score, 2)}}</span></td>
                 <td t:data-label="pRatingsSrc|来源">{{r.Source}}</td>
                 <td t:data-label="pRatingsTime|时间">{{dateTime(r.CreatedAt)}}</td>
                 <td x-row-actions>

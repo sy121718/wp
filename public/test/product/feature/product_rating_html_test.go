@@ -27,7 +27,7 @@ func TestProductRatingHTMLZeroAndScope(t *testing.T) {
 	}
 	values := url.Values{"projectId": {f.projectID}, "productId": {p.ID}, "score": {"0"}}
 	body := assertProductHTMLResponse(t, postProductHTMLForm(engine, "/api/product/rating/add?score=5&projectId="+other.ID, values), http.StatusOK)
-	if !strings.Contains(body, `<span data-product-rating="0">0</span>`) || !strings.Contains(body, "1 条") {
+	if !strings.Contains(body, `<span data-product-rating="0">0.00</span>`) || !strings.Contains(body, "1 条") {
 		t.Fatalf("合法零分不能当作未评分：%s", body)
 	}
 	rating, err := f.svc.ListRatings(ctx, &productdto.ListRatingsReq{ProjectID: f.projectID, ProductID: p.ID})

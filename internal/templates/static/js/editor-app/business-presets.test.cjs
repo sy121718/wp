@@ -32,6 +32,7 @@ function setup(blocks = []) {
     let document;
     class Element {
         constructor(tag) { this.tagName = tag.toUpperCase(); this.children = []; this.events = {}; this.attributes = {}; this.isConnected = true; this.value = ''; this.textContent = ''; this.dataset = {}; this.style = {}; this.classList = {toggle(){}}; }
+        cloneNode() { return Object.assign(new Element(this.tagName), {attributes:{...this.attributes}}); }
         append(...nodes) { nodes.forEach(node => { node.parent = this; this.children.push(node); }); }
         appendChild(node) { this.append(node); }
         setAttribute(key, value) { this.attributes[key] = value; }
@@ -51,6 +52,7 @@ function setup(blocks = []) {
         fire(key) { const event = { prevented:false, preventDefault() { this.prevented = true; } }; (this.events[key] || []).forEach(fn => fn(event)); return event; }
     }
     function matches(node, selector) {
+        if (selector === node.tagName.toLowerCase()) return true;
         if(selector==='[name]')return !!node.name;
         const attr=selector.match(/^(\w+)?\[([\w-]+)(?:="([^"]*)")?\]$/);
         return !!attr && (!attr[1] || node.tagName===attr[1].toUpperCase()) && (attr[3]!==undefined ? node.getAttribute(attr[2])===attr[3] : node.hasAttribute(attr[2]));
@@ -58,6 +60,25 @@ function setup(blocks = []) {
     function all(root) { return [root, ...root.children.flatMap(all)]; }
     const listeners={};
     document = {baseURI:'https://example.test/', readyState:'loading',addEventListener:(name,fn)=>listeners[name]=fn,querySelector:()=>null,body:new Element('body'), activeElement:null, createElement:tag=>new Element(tag), createTextNode:text=>Object.assign(new Element('text'),{textContent:text}), getElementById:id=>all(document.body).find(node=>node.id===id), dispatchEvent(event) { state.rescans++; } };
+    // 宿主单测仅提供脚本操作的节点，实际 Jet 权限、文案和属性由浏览器夹具覆盖。
+    const template = new Element('template');
+    template.id='wb-business-preset';
+    template.content={querySelector:()=>({cloneNode(){
+        function add(parent,tag,attr) {const el=new Element(tag);if(attr)el.setAttribute(attr,'');parent.append(el);return el;}
+        const dlg=new Element('dialog');dlg.id='wb-business-preset-dialog';
+        add(dlg,'h3');add(dlg,'p','data-preset-description');
+        add(add(dlg,'div','data-preset-choices'),'button','data-preset-choice');
+        const form=add(dlg,'form','data-write');
+        form.method='post';form.setAttribute('action','/api/block/create');
+        form.setAttribute('data-write-target','result');form.setAttribute('data-write-swap','innerHTML');
+        add(form,'label');add(form,'div','data-write-result');add(form,'p','data-write-status').id='wb-business-preset-status';
+        for(const name of ['name','projectId','presetKey','presetVersion','kind','category','reuseMode']){
+            Object.assign(add(form,'input'),{name,type:name==='name'?'text':'hidden'});
+        }
+        add(dlg,'button','data-preset-cancel').textContent='取消';
+        return dlg;
+    }})};
+    document.body.append(template);
     const opener = new Element('button'); document.activeElement = opener;
     const state = { inserts:[], notices:[], renders:0, edits:0, rescans:0 };
     const base = { owns() { return true; } };

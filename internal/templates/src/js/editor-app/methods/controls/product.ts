@@ -51,46 +51,29 @@ export function productPalette(items: CatalogContracts['items']): CatalogContrac
 
 // 商品选品属于应用业务扩展面板，由宿主注入检查器 extras 调用。
 export function productBindingPanel(ctx: InspectorContext) {
-    var root = document.createElement('div');
-    root.className = 'wb-product-binding';
+    const template = document.getElementById('wb-inspector-product') as HTMLTemplateElement;
+    const root = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
     ctx.panel.appendChild(root);
     const canUseCurrent = hasPaletteEntity(meta, 'product');
-    var mode = propString(ctx, 'productSource') || 'current';
-    var title = document.createElement('label'); title.textContent = wbText('wbProductFrom', '商品来源');
-    var segment = document.createElement('div'); segment.className = 'wb-seg';
-    var choices: Array<[string, string]> = [['current', wbText('wbCurrentItem', '当前商品')], ['specific', wbText('wbWid033', '指定商品')]];
-    choices.forEach(function (choice) {
-        var button = document.createElement('button'); button.type = 'button';
-        button.disabled = choice[0] === 'current' && !canUseCurrent;
-        button.className = 'wb-seg-btn'; button.textContent = choice[1];
-        button.classList.toggle('is-active', mode === choice[0]);
-        button.setAttribute('aria-pressed', String(mode === choice[0]));
-        button.addEventListener('click', function () {
-            if (button.disabled || choice[0] === mode) return;
-            commit(ctx, 'props.productSource', choice[0], function () {
-                set(ctx, 'props.productId', '');
-            });
+    const mode = propString(ctx, 'productSource') || 'current';
+    root.querySelectorAll<HTMLButtonElement>('.wb-seg-btn').forEach(button => {
+        button.disabled = button.value === 'current' && !canUseCurrent;
+        button.classList.toggle('is-active', mode === button.value);
+        button.setAttribute('aria-pressed', String(mode === button.value));
+        button.addEventListener('click', () => {
+            if (button.disabled || button.value === mode) return;
+            commit(ctx, 'props.productSource', button.value, () => set(ctx, 'props.productId', ''));
             ctx.self.syncInspector();
         });
-        segment.appendChild(button);
     });
-    var modeField = document.createElement('div'); modeField.className = 'wb-field';
-    modeField.append(title, segment); root.appendChild(modeField);
-    var hint = document.createElement('p'); hint.className = 'wb-hint';
-    hint.textContent = mode === 'current' ? wbText('wbCurrentHint', '跟随商品详情页展示。普通页面请切换到“指定商品”。') : wbText('wbFixedHint', '请选择已发布的商品，访客可在页面上切换规格。');
-    root.appendChild(hint);
     if (mode !== 'specific') return;
-
-    var searchRow = document.createElement('div'); searchRow.className = 'wb-inline-btns';
-    var search = document.createElement('input');
-    search.className = 'form-input form-input--sm'; search.type = 'search'; search.placeholder = wbText('wbNameSearch', '搜索商品名称');
-    search.setAttribute('aria-label', wbText('wbProductQuery', '搜索商品'));
-    var searchButton = document.createElement('button'); searchButton.type = 'button';
-    searchButton.className = 'wb-btn wb-btn-secondary wb-btn-sm'; searchButton.textContent = wbText('wbSearch', '搜索');
-    searchRow.append(search, searchButton); root.appendChild(searchRow);
-    var product = selectField(wbText('wbPublishedSet', '已发布商品'));
-    var status = document.createElement('p'); status.className = 'wb-hint'; status.setAttribute('role', 'status');
-    root.appendChild(status);
+    root.querySelector<HTMLElement>('[data-current-hint]')!.hidden = true;
+    const specific = root.querySelector<HTMLElement>('[data-specific-product]')!;
+    specific.hidden = false;
+    const search = specific.querySelector('input')!;
+    const searchButton = specific.querySelector('button')!;
+    const product = specific.querySelector('select')!;
+    const status = specific.querySelector<HTMLElement>('[role="status"]')!;
     var searchSeq = 0, optionSeq = 0, timer: number | undefined;
     var configured = propString(ctx, 'productId');
     var selectedName = configured ? wbText('wbItemLoading', '已选商品（正在读取）') : '';
@@ -98,13 +81,6 @@ export function productBindingPanel(ctx: InspectorContext) {
 
     function active() {
         return root.isConnected && ctx.self.findNode(ctx.node.id) === ctx.node;
-    }
-    function selectField(label: string) {
-        var wrap = document.createElement('div'); wrap.className = 'wb-field';
-        var caption = document.createElement('label'); caption.textContent = label;
-        var control = document.createElement('select');
-        control.className = 'form-select form-select--compact'; control.setAttribute('aria-label', label);
-        wrap.append(caption, control); root.appendChild(wrap); return control;
     }
     function option(control: HTMLSelectElement, value: string, name: string) {
         var row = document.createElement('option'); row.value = value; row.textContent = name; control.appendChild(row);

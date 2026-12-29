@@ -49,7 +49,23 @@ function setup(fetch, props = { productSource: 'specific' }, type = 'core.produc
     // 产物由 esbuild 生成：导出是文末的 `export { productBindingPanel };` 块；
     // 顶层 function 声明在 vm 里会挂到 context 上。只换加载方式，断言不动。
     const script = stripModuleSyntax(fs.readFileSync(__dirname + '/methods/controls/product.js', 'utf8'));
-    const sandbox = vm.createContext({ window: { addEventListener() {} }, document: { addEventListener() {}, createElement: tag => new Element(tag) }, URLSearchParams, setTimeout, clearTimeout, fetch,
+    function productRoot() {
+        const root = new Element('div');
+        const buttons = ['current','specific'].map((value,i)=>Object.assign(new Element('button'),{value,textContent:['当前商品','指定商品'][i]}));
+        const specific = new Element('div');
+        const fields = {input:new Element('input'), button:new Element('button'), select:new Element('select'), '[role="status"]':new Element('p')};
+        fields['[role="status"]'].setAttribute('role','status');
+        fields.button.textContent='搜索';
+        fields.select.setAttribute('aria-label','已发布商品');
+        fields.input.setAttribute('aria-label','搜索商品');
+        specific.append(...Object.values(fields));
+        specific.querySelector = key => fields[key];
+        root.append(...buttons, specific);
+        root.querySelectorAll = () => buttons;
+        root.querySelector = key => key === '[data-specific-product]' ? specific : new Element('p');
+        return root;
+    }
+    const sandbox = vm.createContext({ window: { addEventListener() {} }, document: { getElementById:()=>({content:{firstElementChild:{cloneNode:productRoot}}}), addEventListener() {}, createElement: tag => new Element(tag) }, URLSearchParams, setTimeout, clearTimeout, fetch,
         meta: { projectId: 'project', lang: 'zh-CN', ...context }, get, set, commit(c, path, value, after) { state.snapshots++; set(c, path, value); if (after) after(); } });
     vm.runInContext(fs.readFileSync(__dirname + '/../../../../../pkg/view/ui/assets/js/ui/request.js', 'utf8'), sandbox);
     Object.assign(sandbox, require('../../../../../pkg/builder/editor/assets/js/editor/i18n.js'));

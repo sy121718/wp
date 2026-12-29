@@ -29,6 +29,7 @@
 
 {{block templateBinding(detailLabel, archiveLabel, bindURL, dispatchURL, previewURL="", allowed=false)}}
 {{canPreview := previewURL && canAccess(previewURL, "GET")}}
+{{if canPreview}}{{include "/partials/preview_zoom.html"}}{{end}}
 {{b := .Binding}}
 {{detailOptions := b.DetailOptions}}
 {{detailDefault := b.DetailDefault}}
@@ -54,9 +55,7 @@
                 <p class="empty-title">{{ t("bindNoCur", "还没有设置默认模板") }}</p>
                 {{end}}
             </div>
-            <form data-write method="post" :action="bindURL"
-                  data-write-target="result"
-                  data-write-swap="innerHTML" data-write-reload
+            <form data-write method="post" :action="bindURL" data-write-reload
                   class="form-stack">
                 {{csrfField()}}
                 <input type="hidden" name="projectId" value="{{projectID}}">
@@ -112,9 +111,7 @@
                 <p class="empty-title">{{ t("bindNoCur", "还没有设置默认模板") }}</p>
                 {{end}}
             </div>
-            <form data-write method="post" :action="bindURL"
-                  data-write-target="result"
-                  data-write-swap="innerHTML" data-write-reload
+            <form data-write method="post" :action="bindURL" data-write-reload
                   class="form-stack">
                 {{csrfField()}}
                 <input type="hidden" name="projectId" value="{{projectID}}">

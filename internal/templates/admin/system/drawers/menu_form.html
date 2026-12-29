@@ -9,8 +9,7 @@
             <input x-field t:label="menuFieldTitle|资源名称" id="menu-title" type="text" name="title" class="form-input" required maxlength="50" :value='m.Title ?? ""' t:placeholder="menuFieldTtlPh|例如仓库管理" autocomplete="off">
             <select x-field t:label="menuFieldParent|上级资源" id="menu-parent" name="parent_id" class="form-select" :value=".Detail ? m.ParentID : nil">
                     <option value="0" t="menuParentRoot">顶层</option>
-                    <option x-for="p in .Parents" :value="p.ID" :data-type="p.Type"
-                            :disabled="p.Disabled">{{p.Indent}}{{p.Title}}</option>
+                    <option x-for="p in .Parents" :value="p.ID" :disabled="p.Disabled">{{p.Indent}}{{p.Title}}</option>
                 </select>
             <select x-field t:label="menuFieldType|类型" id="menu-type" name="type" required class="form-select" :value=".Detail ? m.Type : 2">
                     <option value="1" t="menuTypeDir">目录</option>

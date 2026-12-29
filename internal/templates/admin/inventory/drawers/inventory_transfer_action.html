@@ -18,7 +18,7 @@
     <input x-field t:label="invTrRemark|备注" class="form-input" id="tr-approve-remark" type="text" name="remark" maxlength="200" autocomplete="off">
 </form>
 {{else if .Action == "reject" && tr.Actions.CanReview}}
-<form data-drawer-fragment class="perm-drawer" data-write method="post" action="/api/inventory/transfer/reject" data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
+<form data-drawer-fragment class="perm-drawer" data-write method="post" action="/api/inventory/transfer/reject" data-write-close="[data-drawer]" data-write-reload>
     <div data-write-result></div>
     <input x-csrf type="hidden">
     <p class="form-hint" data-write-status role="status" hidden></p>

@@ -35,11 +35,28 @@ func TestProductRatingPanelUsesIndependentPermissions(t *testing.T) {
 					t.Fatalf("评分 %s 入口与独立权限不一致：%s", endpoint, out)
 				}
 			}
-			for _, want := range []string{`id="product-ratings-p1"`, `data-product-rating="4.5"`, "</section>"} {
+			for _, want := range []string{`id="product-ratings-p1"`, `data-product-rating="4.5">4.50</span>`, "</section>"} {
 				if !strings.Contains(out, want) {
 					t.Fatalf("评分区域缺少 %q", want)
 				}
 			}
 		})
+	}
+}
+
+func TestProductRatingPanelFormatsWithoutScript(t *testing.T) {
+	for _, tc := range []struct {
+		score float64
+		want  string
+	}{{4, "4.00"}, {4.5, "4.50"}, {5, "5.00"}, {0, "0.00"}, {3.1950000000000003, "3.20"}, {4.125, "4.12"}} {
+		rating := groupDProductRow().Rating
+		rating.Rating = tc.score
+		out, err := render(t, groupDSet(t), "admin/product/components/product_rating_panel.html", groupDData(map[string]any{"Rating": rating}), groupDRenderScope())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out, ">"+tc.want+"</span>") {
+			t.Errorf("评分 %v 应直接渲染为 %s", tc.score, tc.want)
+		}
 	}
 }

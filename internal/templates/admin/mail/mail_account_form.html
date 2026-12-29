@@ -23,8 +23,7 @@
     </header>
 
     <section class="card card-body">
-        <form data-write data-dirty-guard id="mail-account-form" method="post" action="/admin/mail/account/save"
-              data-write-target="result" data-write-swap="innerHTML" :data-write-next="cancel">
+        <form data-write data-dirty-guard id="mail-account-form" method="post" action="/admin/mail/account/save" :data-write-next="cancel">
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{csrfField()}}

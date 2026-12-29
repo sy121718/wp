@@ -61,7 +61,7 @@
 
     <form class="article-edit-main" id="article-form"{{if .L10n.Localized}} inert{{end}}
           method="post" :action='.IsNew ? "/admin/articles/create" : "/admin/articles/update"'
-          data-write data-write-target="result" data-write-swap="innerHTML"
+          data-write
           {{if .IsNew}}data-write-nav="[data-article-created-link]"{{end}}>
         <div class="form-hint" data-write-status role="status" hidden></div>
         <div data-write-result></div>
@@ -172,7 +172,6 @@
     </form>
     <form x-if='canBodyMode && bodyMode == "visual" && bodyBlockID != ""' id="article-body-mode-rich-form" data-write
           method="post" action="/admin/articles/body-mode"
-          data-write-target="result" data-write-swap="innerHTML"
           data-write-reload hidden>
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="form.ProjectID">
@@ -192,7 +191,7 @@
             <input type="hidden" name="id" :value="form.ID">
             <button type="submit" class="btn" t="artImportPrev">预览转换结果</button>
         </form>
-        <form x-can method="post" action="/admin/articles/import-page" id="article-import-form" data-write data-write-target="result" data-write-swap="innerHTML" data-write-nav="[data-article-imported-link]">
+        <form x-can method="post" action="/admin/articles/import-page" id="article-import-form" data-write data-write-nav="[data-article-imported-link]">
             {{csrfField()}}
             <input type="hidden" name="id" :value="form.ID">
             <input type="hidden" name="projectId" :value="form.ProjectID">

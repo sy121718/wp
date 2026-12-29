@@ -14,7 +14,7 @@ func TestWriteFormsHaveSingleSubmitProtocol(t *testing.T) {
 	root := repoRoot(t)
 	tplRoot := filepath.Join(root, "internal", "templates")
 
-	formTag := regexp.MustCompile(`(?s)<form\b[^>]*>`)
+	formTag := regexp.MustCompile(`(?is)<form\b(?:[^>"']|"[^"]*"|'[^']*')*>`)
 	hxVerb := regexp.MustCompile(`\bhx-(?:post|put|patch|delete|get)\s*=`)
 	native := regexp.MustCompile(`\bdata-write-(?:api|target|swap)\s*=`)
 
@@ -49,7 +49,7 @@ func TestWriteFormsHaveSingleSubmitProtocol(t *testing.T) {
 }
 
 // TestWriteBaseEntryGuardsOnUrl 锁住「写基座只认领声明过的写表单」：
-// data-write-url 旧协议已退役，现行契约是 data-write 认领标记 + 原生 POST 或 HTMX 提交；
+// data-write-url 旧协议已退役，现行契约是 data-write 认领标记 + 原生 POST；
 // 基座不得接管普通筛选 / 搜索表单，也不得自带 URL 执行器。
 func TestWriteBaseEntryGuardsOnUrl(t *testing.T) {
 	src := readFile(t, filepath.Join(repoRoot(t),
@@ -111,9 +111,9 @@ func TestReplicaFormUsesJSONConsumer(t *testing.T) {
 
 // 检查实际写表单。只承载勾选项的无 action 表单、访客整页 POST 和 Jet 短标签不直接挂原生请求脚本。
 func TestAdminFormsDeclareWriteProtocol(t *testing.T) {
-	replicaForms := 0
+	replicaForms, previewForms := 0, 0
 	root := repoRoot(t)
-	formTag := regexp.MustCompile(`(?s)<form\b[^>]*>`)
+	formTag := regexp.MustCompile(`(?is)<form\b(?:[^>"']|"[^"]*"|'[^']*')*>`)
 	mark := regexp.MustCompile(`(?:\s|\}\})data-write(?:\s|=|>|\{\{)`)
 	post := regexp.MustCompile(`(?i)\smethod\s*=\s*(?:"post"|'post')`)
 	target := regexp.MustCompile(`\sdata-write-target\s*=\s*["'][^"']+["']`)
@@ -130,6 +130,13 @@ func TestAdminFormsDeclareWriteProtocol(t *testing.T) {
 					continue
 				}
 				actions := nativeActionRe.FindAllStringSubmatch(tag, -1)
+				if strings.Contains(tag, ` id="wb-preview-form"`) {
+					previewForms++
+					if dir != "internal/templates/workbench" || !post.MatchString(tag) || len(actions) != 1 || !strings.Contains(tag, `:action="previewPath"`) || strings.Contains(tag, "data-write") {
+						t.Errorf("%s 画布预览只能提交到模板声明的预览地址并返回独立文档", path)
+					}
+					continue
+				}
 				if strings.Contains(tag, ` id="wb-replica-form"`) {
 					replicaForms++
 					if !post.MatchString(tag) || len(actions) != 1 || actions[0][1]+actions[0][2] != "/admin/ai/workbench/replica" ||
@@ -144,8 +151,8 @@ func TestAdminFormsDeclareWriteProtocol(t *testing.T) {
 					continue
 				}
 				if !mark.MatchString(tag) || !post.MatchString(tag) || len(actions) != 1 || actions[0][1]+actions[0][2] == "" ||
-					!target.MatchString(tag) || !swap.MatchString(tag) {
-					t.Errorf("%s 原生写表单必须声明 data-write、POST、唯一 action、data-write-target 和 data-write-swap：%s", path, tag)
+					target.MatchString(tag) != swap.MatchString(tag) {
+					t.Errorf("%s 原生写表单必须声明 data-write、POST、唯一 action，非默认目标须成对声明 data-write-target 和 data-write-swap：%s", path, tag)
 				}
 			}
 			return nil
@@ -153,6 +160,9 @@ func TestAdminFormsDeclareWriteProtocol(t *testing.T) {
 		if err != nil {
 			t.Fatalf("遍历模板失败: %v", err)
 		}
+	}
+	if previewForms != 1 {
+		t.Errorf("画布应共用一份预览表单，实际 %d", previewForms)
 	}
 	if replicaForms != 1 {
 		t.Errorf("工作台应有一个复刻预演表单，实际 %d", replicaForms)

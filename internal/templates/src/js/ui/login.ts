@@ -176,6 +176,17 @@
             showError(msgOf(formEl, 'msgHuman', '请先完成人机验证，若未加载请刷新页面'));
             return;
         }
+        // 登录页不加载后台写入基座。只接受模板声明的本站路径，忽略响应与地址栏里的跳转目标。
+        const path = formEl!.dataset.writeNext || '';
+        if (!path.startsWith('/') || path.startsWith('//') || /[\\\s]/.test(path)) {
+            showError(msgOf(formEl!, 'msgFailed', '登录失败'));
+            return;
+        }
+        const next = new URL(path, window.location.href);
+        if (next.origin !== window.location.origin) {
+            showError(msgOf(formEl!, 'msgFailed', '登录失败'));
+            return;
+        }
         submitting = true;
         msgEl!.textContent = '';
         msgEl!.classList.remove('is-shake');
@@ -214,7 +225,7 @@
                 return;
             }
             sessionStorage.setItem('csrf_token', token);
-            window.location.href = '/admin';
+            window.location.href = next.href;
         }).catch(function () {
             showError(msgOf(formEl!, 'msgNetwork', '网络异常，请重试'));
             resetLoginProofs();

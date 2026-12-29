@@ -6,7 +6,7 @@ const fs = require('node:fs');
 test('SEO 体检页使用 原生表单与 Jet 片段，不保留 JSON 解释器', () => {
     const page = fs.readFileSync(__dirname + '/../../../admin/analytics/seo.html', 'utf8');
     assert.match(page, /<form\b[^>]*method="post" action="\/api\/publication\/seo-audit"[^>]*>/);
-    assert.match(page, /data-write-target="result" data-write-swap="innerHTML"/);
+    assert.match(page, /<form\b[^>]*\sdata-write\s/);
     assert.match(page, /data-seo-audit-result data-write-result/);
     for (const gone of ['data-write-url', 'data-write-handler', 'data-write-latest', 'seo-audit-dictionary']) {
         assert.ok(!page.includes(gone), '页面仍残留 ' + gone);

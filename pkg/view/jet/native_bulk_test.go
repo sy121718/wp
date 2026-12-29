@@ -32,7 +32,7 @@ func TestNativeBulkSubmitter(t *testing.T) {
 			t.Errorf("缺少 %q：%s", want, got)
 		}
 	}
-	if calls != 2 || strings.Count(got, "<button ") != 3 || strings.Count(got, " disabled") != 1 || strings.Contains(got, "/denied") {
+	if calls != 2 || strings.Count(got, `type="submit"`) != 3 || strings.Count(got, `type="button" class="bulk-clear-btn" data-bulk-clear`) != 1 || strings.Count(got, " disabled") != 1 || strings.Contains(got, "/denied") {
 		t.Errorf("守卫或按钮状态失效 %d: %s", calls, got)
 	}
 	for _, attrs := range []string{`disabled :disabled=".D"`, `data-confirm="重复" t:data-confirm="uiAsk|提示"`, `formaction="/a" :formaction=".Path"`} {

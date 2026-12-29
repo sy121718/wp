@@ -1,0 +1,54 @@
+{* 检查器随选中的组件重建。公共画布只提供宿主插槽，应用在此声明自身控件。 *}
+{{t := tFor(textOr(.editorLang, lang))}}
+<template id="wb-inspector-navigation" x-can="POST /workbench/navigation/create">
+    <details class="wb-nav-new">
+        <summary class="wb-btn wb-btn-sm wb-btn-secondary" t="wbNewMenu">新建菜单项</summary>
+        <div class="wb-nav-new-body">
+            <input class="form-input form-input--sm" type="text" data-wb-nav-field="title"
+                   t:aria-label="wbMenuText|菜单文字，如：关于我们" t:placeholder="wbMenuText|菜单文字，如：关于我们">
+            <input class="form-input form-input--sm" type="text" data-wb-nav-field="path"
+                   t:aria-label="wbMenuURL|链接，如 /about" t:placeholder="wbMenuURL|链接，如 /about">
+            <select class="form-select form-select--compact" data-wb-nav-field="kind" t:aria-label="navColPosition|菜单位置">
+                <option value="header" t="wbKindHeader">页眉</option>
+                <option value="header_mobile" t="wbMobileHeader">移动页眉</option>
+                <option value="footer" t="wbKindFooter">页脚</option>
+                <option value="footer_mobile" t="wbMobileFooter">移动页脚</option>
+            </select>
+            <p class="wb-hint" data-wb-nav-msg role="status"></p>
+            <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" data-wb-nav-create t="wbSelectNew">创建并选用</button>
+        </div>
+    </details>
+</template>
+<template id="wb-inspector-product">
+    <div class="wb-product-binding">
+        <div class="wb-field">
+            <span t="wbProductFrom">商品来源</span>
+            <div class="wb-seg" role="group" t:aria-label="wbProductFrom|商品来源">
+                <button class="wb-seg-btn" type="button" value="current" t="wbCurrentItem">当前商品</button>
+                <button class="wb-seg-btn" type="button" value="specific" t="wbWid033">指定商品</button>
+            </div>
+        </div>
+        <p class="wb-hint" data-current-hint t="wbCurrentHint">跟随商品详情页展示。普通页面请切换到“指定商品”。</p>
+        <div data-specific-product hidden>
+            <p class="wb-hint" t="wbFixedHint">请选择已发布的商品，访客可在页面上切换规格。</p>
+            <div class="wb-inline-btns">
+                <input class="form-input form-input--sm" type="search" t:placeholder="wbNameSearch|搜索商品名称" t:aria-label="wbProductQuery|搜索商品">
+                <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" t="wbSearch">搜索</button>
+            </div>
+            <label class="wb-field">
+                <span t="wbPublishedSet">已发布商品</span>
+                <select class="form-select form-select--compact" t:aria-label="wbPublishedSet|已发布商品"></select>
+            </label>
+            <p class="wb-hint" role="status"></p>
+        </div>
+    </div>
+</template>
+<template id="wb-inspector-cart">
+    <div class="wb-field">
+        <p class="wb-field-hint" t="wbCartAuto">自动加入当前商品</p>
+        <div data-cart-upgrade hidden>
+            <p class="wb-field-hint" t="wbCartUpgrade">这个旧按钮含有已停用的选品接线。转换后保留文案、数量框与样式，并使用当前商品。</p>
+            <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" t="wbCartSwitch">改为当前商品加购</button>
+        </div>
+    </div>
+</template>

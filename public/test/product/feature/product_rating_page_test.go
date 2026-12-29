@@ -107,7 +107,7 @@ func TestProductRatingPageShowsDetailAndProjection(t *testing.T) {
 	}
 
 	body := productDetailBody(t, engine, f.projectID, rated)
-	for _, want := range []string{`<span data-product-rating="4.5">4.5</span>`, "2 条"} {
+	for _, want := range []string{`<span data-product-rating="4.5">4.50</span>`, "2 条"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("有评分的商品详情页应包含 %q", want)
 		}
@@ -115,7 +115,7 @@ func TestProductRatingPageShowsDetailAndProjection(t *testing.T) {
 
 	ratingBody := productPageGET(t, engine, "/admin/products/rating", url.Values{"project": {f.projectID}, "product": {rated}})
 	for _, want := range []string{
-		`<span data-product-rating="4.5">4.5</span>`, "2 条", "添加评分",
+		`<span data-product-rating="4.5">4.50</span>`, "2 条", "添加评分",
 		`method="post" action="/api/product/rating/add"`,
 		`method="post" action="/api/product/rating/delete"`,
 	} {
@@ -128,7 +128,7 @@ func TestProductRatingPageShowsDetailAndProjection(t *testing.T) {
 	}
 	assertRatingFormsInsideHost(t, ratingBody)
 
-	if !strings.Contains(body, `data-product-rating="4">4</span>`) || !strings.Contains(body, `data-product-rating="5">5</span>`) {
+	if !strings.Contains(body, `data-product-rating="4">4.00</span>`) || !strings.Contains(body, `data-product-rating="5">5.00</span>`) {
 		t.Fatalf("页面应列出每条评分的分值")
 	}
 
@@ -165,11 +165,11 @@ func TestProductRatingAddAndDeleteViaHTML(t *testing.T) {
 		"projectId": {f.projectID}, "productId": {product}, "score": {"4.5"},
 	})
 	fragment := assertProductHTMLResponse(t, rec, http.StatusOK)
-	if !strings.Contains(fragment, `id="product-ratings-`+product+`"`) || !strings.Contains(fragment, `<span data-product-rating="4.5">4.5</span>`) || strings.Contains(fragment, "<!DOCTYPE") {
+	if !strings.Contains(fragment, `id="product-ratings-`+product+`"`) || !strings.Contains(fragment, `<span data-product-rating="4.5">4.50</span>`) || strings.Contains(fragment, "<!DOCTYPE") {
 		t.Fatalf("添加应直接返回评分区而非整页：%s", fragment)
 	}
 	body := productDetailBody(t, engine, f.projectID, product)
-	if !strings.Contains(body, `<span data-product-rating="4.5">4.5</span>`) || !strings.Contains(body, "1 条") {
+	if !strings.Contains(body, `<span data-product-rating="4.5">4.50</span>`) || !strings.Contains(body, "1 条") {
 		t.Fatalf("添加后详情页应显示 4.50 · 1 条")
 	}
 

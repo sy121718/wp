@@ -262,7 +262,7 @@
                             —
                         {{end}}
                     </td>
-                    <td t:data-label="pRating|评分">{{if p.Rating.HasRating}}<span :data-product-rating="p.Rating.Rating">{{amount(p.Rating.Rating)}}</span>{{else}}—{{end}}</td>
+                    <td t:data-label="pRating|评分">{{if p.Rating.HasRating}}<span :data-product-rating="p.Rating.Rating">{{fixed(p.Rating.Rating, 2)}}</span>{{else}}—{{end}}</td>
                     <td t:data-label="pRatingHeader|评分数">{{p.Rating.RatingCount}}</td>
                     <td t:data-label="pViewsCol|浏览（30 天）">{{p.PageViews}}<span x-if="p.Visitors" class="hint"> · {{t("pVisitorCount", "{count} 人", map("count", p.Visitors))}}</span></td>
 

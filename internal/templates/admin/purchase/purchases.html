@@ -60,7 +60,6 @@
     </template>
 
         <form x-if="canUpdate" id="purchases-bulk-form" data-write method="post" action="/admin/inventory/purchases/bulk-cancel"
-              data-write-target="result" data-write-swap="innerHTML"
               t:data-confirm="purBulkCanCf|确认批量取消所选采购单？任一单据不可取消时，整批保留原状态。"
               data-write-reload>
             {{csrfField()}}

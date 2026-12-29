@@ -51,8 +51,6 @@
         </form>
         {{if canSaveSettings}}
         <form data-write method="post" action="/admin/system/fx/settings"
-              data-write-target="result"
-              data-write-swap="innerHTML"
               data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
