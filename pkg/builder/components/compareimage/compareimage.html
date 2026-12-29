@@ -1,9 +1,16 @@
 {* 前后对比：两张图叠放，处理后图按 --sky-ci-pos 裁切露出处理前图。
    range 覆盖全幅做无障碍基座（键盘可达、触屏可拖），视觉层由它的值驱动；
-   没有脚本时按初始位置渲染静态对比。第一张是首屏可见图（eager），第二张惰性加载。 *}
+   没有脚本时按初始位置渲染静态对比。 *}
 <div class="{{ .Classes }} sky-ci" data-compare-image style="--sky-ci-pos:{{ .V.Pos }}%">
-<img class="sky-ci-before" :src=".V.BeforeSrc" alt="{{ if .V.BeforeAlt }}{{ .V.BeforeAlt }}{{ else }}{{ t("beforeimage", "处理前") }}{{ end }}" loading="eager" decoding="async">
-<img class="sky-ci-after" :src=".V.AfterSrc" alt="{{ if .V.AfterAlt }}{{ .V.AfterAlt }}{{ else }}{{ t("afterimage", "处理后") }}{{ end }}" loading="lazy" decoding="async">
+{{- block comparePicture(src=.V.BeforeSrc, alt=.V.BeforeAlt, candidates=.V.Before, high=.V.BeforeHigh, after=false) -}}
+    {{- if candidates.SourceWebP }}<picture><source type="image/webp" srcset="{{ candidates.SourceWebP }}">{{ end -}}
+    <img class="{{ after ? "sky-ci-after" : "sky-ci-before" }}" :src="src" alt="{{ if alt }}{{ alt }}{{ else if after }}{{ t("afterimage", "处理后") }}{{ else }}{{ t("beforeimage", "处理前") }}{{ end }}"
+        {{- if candidates.Width }} width="{{ candidates.Width }}" height="{{ candidates.Height }}"{{ end }}
+        {{- if candidates.Srcset }} srcset="{{ candidates.Srcset }}" sizes="{{ if !high }}auto, {{ end }}{{ .V.Sizes }}"{{ end }}
+        loading="{{ high ? "eager" : "lazy" }}"{{ if high }} fetchpriority="high"{{ end }} decoding="async">
+    {{- if candidates.SourceWebP }}</picture>{{ end -}}
+{{- end }}
+{{ yield comparePicture(src=.V.AfterSrc, alt=.V.AfterAlt, candidates=.V.After, high=.V.AfterHigh, after=true) }}
 <input class="sky-ci-range" type="range" min="0" max="100" step="1" value="{{ .V.Pos }}" t:aria-label="comparepos|对比位置">
 {{ if .V.BeforeLabel -}}
     <span class="sky-ci-tag sky-ci-tag-before">{{ .V.BeforeLabel }}</span>

@@ -10,7 +10,10 @@ import (
 
 type View struct {
 	// Before/After 是归一后的图片地址；两者都可用才产出视图。
-	BeforeSrc, AfterSrc string
+	BeforeSrc, AfterSrc   string
+	Before, After         core.ImageCandidates
+	BeforeHigh, AfterHigh bool
+	Sizes                 string
 
 	BeforeAlt, AfterAlt     string
 	BeforeLabel, AfterLabel string
@@ -56,6 +59,53 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	return []string{"data-compare-image"}, nil
 }
 
+// 两张图都铺满整个组件。懒加载时浏览器取实际布局宽度，首屏和不支持 auto 的浏览器用这里的估计值。
+func compareSizes(p *Props) string {
+	slot := func(index int) string {
+		width := strings.TrimSpace(p.Advanced.Width.Effective(index))
+		if width == "" {
+			width = strings.TrimSpace(p.MaxWidth)
+		}
+		if width == "" {
+			width = defaultMaxWidth
+		}
+		n, unit, ok := core.ParseGeometryLength(width)
+		if !ok || n <= 0 {
+			return "100vw"
+		}
+		if unit == "%" {
+			return strings.TrimSuffix(width, "%") + "vw"
+		}
+		if unit == "vw" {
+			return width
+		}
+		return "min(100vw, " + width + ")"
+	}
+	return core.ImageSizes(slot(0), slot(1), slot(2))
+}
+
+func (v *View) prepareImages(p *Props, ctx *core.RenderContext) error {
+	if ctx.AssetBatchProbe != nil {
+		images, err := ctx.AssetBatchProbe([]string{v.BeforeSrc, v.AfterSrc})
+		if err != nil {
+			return err
+		}
+		v.Before, v.After = images[v.BeforeSrc], images[v.AfterSrc]
+	} else {
+		v.Before = core.ProbeImage(ctx.AssetProbe, v.BeforeSrc)
+		v.After = core.ProbeImage(ctx.AssetProbe, v.AfterSrc)
+	}
+	if v.Before.Srcset != "" || v.After.Srcset != "" {
+		v.Sizes = compareSizes(p)
+	}
+	// 首屏仅让分隔线初始位置下露出更多的那张图竞争全页唯一的优先名额。
+	if (ctx.FirstContentRoot || ctx.HeroImageClaimed == nil) && ctx.ClaimHeroImage(p.Advanced.HideOn) {
+		v.BeforeHigh = p.InitialPos >= 50
+		v.AfterHigh = !v.BeforeHigh
+	}
+	return nil
+}
+
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
 	p, err := core.DecodeProps[Props](node.Props)
 	if err != nil {
@@ -65,6 +115,9 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	view, err := BuildView(&p)
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
+	if err := view.prepareImages(&p, ctx); err != nil {
+		return nil, fmt.Errorf("节点 %s 对比图候选: %w", node.ID, err)
 	}
 	core.DeclareViewFeatures(&view, ctx)
 	return &core.NodeView{Type: Type, Template: "compareimage", NodeID: node.ID,

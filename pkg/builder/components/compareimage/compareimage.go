@@ -17,8 +17,9 @@ const Type = "core.compareimage"
 
 // 默认值：高度取常见展示位，分隔线取表面色（在照片上靠阴影与把手描边辨认）。
 const (
-	defaultHeight = "420px"
-	defaultHandle = "var(--sky-c-surface, #fff)"
+	defaultHeight   = "420px"
+	defaultMaxWidth = "720px"
+	defaultHandle   = "var(--sky-c-surface, #fff)"
 )
 
 func init() {
@@ -142,7 +143,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if handle == "" || !core.IsSafeCSSValue(handle) {
 		handle = defaultHandle
 	}
-	widthDecl := "min(100%, 720px)"
+	widthDecl := "min(100%, " + defaultMaxWidth + ")"
 	if mw := strings.TrimSpace(p.MaxWidth); mw != "" && core.IsSafeCSSValue(mw) {
 		if strings.HasSuffix(strings.ToLower(mw), "px") {
 			widthDecl = "min(100%, " + mw + ")"
