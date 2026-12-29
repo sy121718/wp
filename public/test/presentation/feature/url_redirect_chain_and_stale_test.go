@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	artifactservice "go_wp/internal/module/artifact/service"
@@ -43,6 +44,7 @@ func TestURLRedirectChainFlattensBreaksLoopsAndStalesCollection(t *testing.T) {
 	var routes pubcontract.PublicationService = pubSvc
 
 	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, routes, presentationservice.WithPerformanceAudit(support.MobileAudit))
+	contentSvc.Link(contentservice.ContentLinkDeps{PublishedLocator: presSvc})
 	pageSvc := pageservice.NewService(db, artifactservice.NewService(db), routes, projects, nil, contentSvc, nil, nil, pageservice.WithPerformanceAudit(support.MobileAudit))
 	presSvc.Link(presentationservice.PresentationLinkDeps{
 		Sites:             projectservice.NewSiteService(db, nil),
@@ -63,7 +65,7 @@ func TestURLRedirectChainFlattensBreaksLoopsAndStalesCollection(t *testing.T) {
 		t.Fatalf("创建模板失败: %v", err)
 	}
 	article, err := contentSvc.Create(ctx, &contentdto.CreateReq{
-		ProjectID: project.ID, EntityType: "article", Slug: "p-a",
+		ProjectID: project.ID, EntityType: "article", Slug: "old-slug",
 		Data: map[string]any{"title": "文章 A"},
 	})
 	if err != nil {
@@ -78,19 +80,33 @@ func TestURLRedirectChainFlattensBreaksLoopsAndStalesCollection(t *testing.T) {
 	}
 
 	// 创建一个含 article collectionLoop 的页面并构建发布，用于验证改 URL 会触发列表页 stale。
-	listDoc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"loop1","type":"core.collectionLoop","props":{"source":"content:article","columns":2,"limit":4},"children":[{"id":"card-h","type":"core.heading","props":{"text":"篇","tag":"h3"},"bindings":{"text":{"field":"article.title"}}}]}]}`
+	listDoc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"articles","type":"core.articleList","props":{"collectionSource":"content:article"}},{"id":"loop1","type":"core.collectionLoop","props":{"source":"content:article","columns":2,"limit":4},"children":[{"id":"card-h","type":"core.heading","props":{"text":"篇","tag":"h3"},"bindings":{"text":{"field":"article.title"}}}]}]}`
 	listPage, err := pageSvc.Create(ctx, &pagedto.CreateReq{
 		ProjectID: project.ID, SiteID: siteID, Kind: "archive", ContentTargetType: "none", DraftPath: "/articles-hub", DraftDocument: []byte(listDoc),
 	})
 	if err != nil {
 		t.Fatalf("创建列表页失败: %v", err)
 	}
-	if _, err := pageSvc.Build(ctx, &pagedto.BuildReq{ID: listPage.ID, ExpectedVersion: listPage.DraftVersion}); err != nil {
-		t.Fatalf("构建列表页失败: %v", err)
+	pubStore := sitePublicationStore(t, siteID)
+	publishList := func(want string) {
+		t.Helper()
+		if _, err := pageSvc.Build(ctx, &pagedto.BuildReq{ID: listPage.ID, ExpectedVersion: listPage.DraftVersion}); err != nil {
+			t.Fatalf("构建列表页失败: %v", err)
+		}
+		if _, err := pageSvc.Publish(ctx, &pagedto.PublishReq{ID: listPage.ID}); err != nil {
+			t.Fatalf("发布列表页失败: %v", err)
+		}
+
+		a, _, err := pubStore.ActiveArtifact(&publish.LocalStore{Root: publish.DefaultArtifactRoot()}, "/articles-hub")
+		if err != nil || a == nil {
+			t.Fatalf("读取已激活列表页失败 %v", err)
+		}
+		html := string(a.Entries["index.html"])
+		if !strings.Contains(html, `href="`+want+`"`) || strings.Contains(html, `href="/old-slug"`) {
+			t.Fatalf("列表产物没有使用当前详情路径 %q", want)
+		}
 	}
-	if _, err := pageSvc.Publish(ctx, &pagedto.PublishReq{ID: listPage.ID}); err != nil {
-		t.Fatalf("发布列表页失败: %v", err)
-	}
+	publishList("/p-a")
 
 	// 1. /p-a -> /p-b (保留 301)
 	if _, err := presSvc.UpdateURL(ctx, &presentationdto.UpdateURLReq{
@@ -99,7 +115,6 @@ func TestURLRedirectChainFlattensBreaksLoopsAndStalesCollection(t *testing.T) {
 		t.Fatalf("第一次改 URL (/p-a -> /p-b) 失败: %v", err)
 	}
 
-	pubStore := sitePublicationStore(t, siteID)
 	assertRedirect := func(from, wantTarget string) {
 		t.Helper()
 		st, ierr := pubStore.Inspect(from)
@@ -129,6 +144,8 @@ func TestURLRedirectChainFlattensBreaksLoopsAndStalesCollection(t *testing.T) {
 	if !pageStale {
 		t.Fatal("文章详情页 URL 修改后，引用 content:article 的列表页必须被标记为 stale")
 	}
+
+	publishList("/p-b")
 
 	// 2. /p-b -> /p-c (保留 301)：/p-a 必须被压平直接跳向 /p-c，而不是 /p-a -> /p-b -> /p-c。
 	if _, err := presSvc.UpdateURL(ctx, &presentationdto.UpdateURLReq{

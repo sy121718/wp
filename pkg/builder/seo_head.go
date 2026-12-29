@@ -65,11 +65,12 @@ func ogLocale(lang string) string {
 
 // SEOHeadOptions 是渲染 SEO head 需要的站点和实体上下文。
 type SEOHeadOptions struct {
-	SiteName      string
-	Lang          string
-	BaseURL       string
-	HasBreadcrumb bool
-	Article       *source.ArticleMetadata
+	SiteName       string
+	Lang           string
+	BaseURL        string
+	HasBreadcrumb  bool
+	RoutePublished func(accessPath string) bool
+	Article        *source.ArticleMetadata
 }
 
 func BuildSEOHeadWithSite(seo SEO, pageURL, title, description, breadcrumbHome string, alternates []Alternate, siteName, lang string) string {
@@ -410,7 +411,7 @@ func buildJSONLD(url, title, description, image, schemaType string, offer *Produ
 		}
 	}
 	if !opts.HasBreadcrumb {
-		if crumbs := breadcrumbList(url, breadcrumbHome, base); len(crumbs) > 1 {
+		if crumbs := breadcrumbList(url, breadcrumbHome, base, opts.RoutePublished); len(crumbs) > 1 {
 			doc["breadcrumb"] = map[string]any{
 				"@type":           "BreadcrumbList",
 				"itemListElement": crumbs,
@@ -443,7 +444,7 @@ func buildJSONLD(url, title, description, image, schemaType string, offer *Produ
 	return "<script type=\"application/ld+json\">" + string(b) + "</script>"
 }
 
-func breadcrumbList(rawURL, homeName, baseURL string) []map[string]any {
+func breadcrumbList(rawURL, homeName, baseURL string, published func(string) bool) []map[string]any {
 	homeName = strings.TrimSpace(homeName)
 	if homeName == "" {
 		homeName = "Home"
@@ -480,15 +481,18 @@ func breadcrumbList(rawURL, homeName, baseURL string) []map[string]any {
 	prefixPath := siteBasePathWithBase(baseURL)
 	out := []map[string]any{{"@type": "ListItem", "position": 1, "name": homeName, "item": hostBase + prefixPath + "/"}}
 
-	cur := hostBase + prefixPath
+	cur := ""
 	for _, p := range parts {
-		cur += "/" + p
 		if p == "" {
+			continue
+		}
+		cur += "/" + p
+		if published != nil && cur != strings.TrimRight(escapedPath, "/") && !published(cur) {
 			continue
 		}
 		name, _ := url.PathUnescape(p)
 		out = append(out, map[string]any{
-			"@type": "ListItem", "position": len(out) + 1, "name": name, "item": cur,
+			"@type": "ListItem", "position": len(out) + 1, "name": name, "item": hostBase + prefixPath + cur,
 		})
 	}
 	return out

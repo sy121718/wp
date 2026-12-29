@@ -71,3 +71,23 @@ func (m *Model) ListActiveURLPaths(ctx context.Context, projectID, entityType, l
 	}
 	return out, nil
 }
+
+// ListSiteDetailPaths 在限定的候选集内读取实际发布路径。历史直接发布的实例可没有
+// 投放账本，与 IsExplicitlyDisabled 一致，明确停投的实例不能被旧发布记录重新带出。
+func (m *Model) ListSiteDetailPaths(ctx context.Context, projectID, siteID, entityType, lang string, ids []string) ([]NavigationPathRow, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	return rls.InProjectScopeTx(ctx, m.db, projectID, func(tx *gorm.DB) ([]NavigationPathRow, error) {
+		var rows []NavigationPathRow
+		err := tx.Table(tableNamePresentationInstances+" AS i").
+			Select("i.entity_id, pp.active_path, pp.artifact_hash").
+			Joins("JOIN "+tableNamePresentationPublications+" AS pp ON pp.presentation_id = i.id AND pp.lang = ?", lang).
+			Joins("JOIN "+tableNamePresentationArtifacts+" AS a ON a.id = pp.artifact_id AND a.presentation_instance_id = i.id AND a.lang = pp.lang AND a.artifact_hash = pp.artifact_hash AND a.payload_state = 'available'").
+			Joins("LEFT JOIN "+tableNameSitePublishTargets+" AS pt ON pt.project_id = i.project_id AND pt.site_id = i.site_id AND pt.entity_type = i.entity_type AND pt.entity_id = i.entity_id").
+			Where("i.project_id = ? AND i.site_id = ? AND i.entity_type = ? AND i.entity_id IN ? AND i.instance_role = ? AND i.deleted_at IS NULL", projectID, siteID, entityType, ids, InstanceRoleDetail).
+			Where("NOT pp.path_pending AND pp.active_path <> '' AND pt.enabled IS NOT FALSE").
+			Find(&rows).Error
+		return rows, err
+	})
+}

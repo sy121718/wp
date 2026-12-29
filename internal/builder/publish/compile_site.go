@@ -119,6 +119,11 @@ func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []bui
 			return nil, fmt.Errorf("编译站点不属于当前工程")
 		}
 		opts = append(opts, builder.WithSiteID(site.ID), builder.WithNodeCache(siteNodeCache))
+		if ports.RoutePublished != nil {
+			opts = append(opts, builder.WithRenderAttachment(func(ctx *core.RenderContext) {
+				ctx.RoutePublished = ports.RoutePublished
+			}))
+		}
 		if features, ok := ports.Project.(projectcontract.FeatureReader); ok {
 			opts = append(opts, builder.WithRenderAttachment(commerceport.FeatureOption(features.Features(p.ProjectID, site.ID))))
 		}

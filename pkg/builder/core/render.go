@@ -66,6 +66,9 @@ type RenderContext struct {
 	componentTemplate func(name string) string
 
 	CurrentPath string
+	// RoutePublished 只核对当前站点的实际访问路径，缺省表示预览没有发布快照。
+	RoutePublished func(accessPath string) bool
+	SiteBaseURL    string
 
 	// Forms 只在严格发布编译时接入；派生渲染上下文共享本次实例身份。
 	Forms *publish.FormRecorder

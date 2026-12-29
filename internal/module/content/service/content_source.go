@@ -26,17 +26,9 @@ const collectionSourcePrefix = "content:"
 
 var _ core.CollectionPager = (*Service)(nil)
 
-func (s *Service) ResolveCollection(ctx context.Context, source string, filter map[string]string) (items []map[string]any, err error) {
-	items, _, err = s.resolveCollection(ctx, source, filter, 0, 0)
-	return items, err
-}
-
-func (s *Service) ResolveCollectionPage(ctx context.Context, source string, q core.CollectionQuery) (core.CollectionPage, error) {
-	items, total, err := s.resolveCollection(ctx, source, q.Filter, q.Offset, q.Limit)
-	if err != nil {
-		return core.CollectionPage{}, err
-	}
-	return core.CollectionPage{Items: items, Total: total}, nil
+func (s *Service) ResolveCollection(ctx context.Context, source string, filter map[string]string) ([]map[string]any, error) {
+	page, err := s.ResolveCollectionPage(ctx, source, core.CollectionQuery{Filter: filter})
+	return page.Items, err
 }
 
 // projectScope 取构建上下文里的工程作用域。contents 带 project_isolation，
@@ -49,20 +41,23 @@ func projectScope(ctx context.Context) (string, error) {
 	return projectID, nil
 }
 
-func (s *Service) resolveCollection(ctx context.Context, source string, filter map[string]string, offset, limit int) (items []map[string]any, total int, err error) {
+func (s *Service) ResolveCollectionPage(ctx context.Context, source string, q core.CollectionQuery) (core.CollectionPage, error) {
 	projectID, err := projectScope(ctx)
 	if err != nil {
-		return nil, 0, err
+		return core.CollectionPage{}, err
 	}
 	entityType, ok := strings.CutPrefix(source, collectionSourcePrefix)
 	if !ok || !contentcontract.IsValidType(entityType) {
-		return nil, 0, contentenums.ErrDetail(contentenums.ErrInvalidType, fmt.Sprintf("%q（期望 content:{product|article|category}）", source))
+		return core.CollectionPage{}, contentenums.ErrDetail(contentenums.ErrInvalidType, fmt.Sprintf("%q（期望 content:{product|article|category}）", source))
 	}
-
+	if siteID := core.BuildSiteID(ctx); siteID != "" && entityType == contentcontract.EntityTypeArticle {
+		return s.siteArticlePage(ctx, projectID, siteID, q)
+	}
+	filter, offset, limit := q.Filter, q.Offset, q.Limit
 	fields := contentcontract.CollectionFieldWhitelist(entityType)
 	rows, err := s.m.ListForCollection(ctx, projectID, entityType, fields, filter, offset, limit)
 	if err != nil {
-		return nil, 0, err
+		return core.CollectionPage{}, err
 	}
 	lang := core.BuildLang(ctx)
 	ids := make([]string, 0, len(rows))
@@ -73,41 +68,49 @@ func (s *Service) resolveCollection(ctx context.Context, source string, filter m
 	}
 	urls, uerr := s.entityDetailURLs(ctx, projectID, entityType, ids, slugs, lang)
 	if uerr != nil {
-		return nil, 0, uerr
+		return core.CollectionPage{}, uerr
 	}
 
-	items = make([]map[string]any, 0, len(rows))
+	items := make([]map[string]any, 0, len(rows))
 	for _, r := range rows {
-		out := map[string]any{}
-		if len(r.Fields) > 0 {
-			if uerr := json.Unmarshal(r.Fields, &out); uerr != nil {
-				return nil, 0, contentenums.ErrDetail(contentenums.ErrDataInvalid, uerr.Error())
-			}
+		item, err := collectionItem(entityType, filter, r, urls[r.ID])
+		if err != nil {
+			return core.CollectionPage{}, err
 		}
-
-		if !matchFilter(out, filter) {
-			continue
+		if item != nil {
+			items = append(items, item)
 		}
-
-		out["id"], out["slug"], out["revision"] = r.ID, r.Slug, r.Revision
-		if u := urls[r.ID]; u != "" {
-			out["url"] = u
-		}
-		enrichArticleCollectionMeta(entityType, out, r.CreatedAt, r.UpdatedAt)
-
-		normalizeMediaFields(entityType, out)
-		items = append(items, out)
 	}
-
 	if limit > 0 && len(rows) < limit {
-		total = offset + len(items)
-		return items, total, nil
+		return core.CollectionPage{Items: items, Total: offset + len(items)}, nil
 	}
-	n, cerr := s.m.CountForCollection(ctx, projectID, entityType, filter)
-	if cerr != nil {
-		return nil, 0, cerr
+	n, err := s.m.CountForCollection(ctx, projectID, entityType, filter)
+	if err != nil {
+		return core.CollectionPage{}, err
 	}
-	return items, int(n), nil
+	return core.CollectionPage{Items: items, Total: int(n)}, nil
+}
+
+func collectionItem(entityType string, filter map[string]string, r *contentmodel.CollectionItem, url string) (map[string]any, error) {
+	out := map[string]any{}
+	if len(r.Fields) > 0 {
+		if uerr := json.Unmarshal(r.Fields, &out); uerr != nil {
+			return nil, contentenums.ErrDetail(contentenums.ErrDataInvalid, uerr.Error())
+		}
+	}
+
+	if !matchFilter(out, filter) {
+		return nil, nil
+	}
+
+	out["id"], out["slug"], out["revision"] = r.ID, r.Slug, r.Revision
+	if url != "" {
+		out["url"] = url
+	}
+	enrichArticleCollectionMeta(entityType, out, r.CreatedAt, r.UpdatedAt)
+
+	normalizeMediaFields(entityType, out)
+	return out, nil
 }
 
 // urlKindOfEntityType 把内容实体类型映射到站点 URL 规则种类。

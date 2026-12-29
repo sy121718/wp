@@ -190,3 +190,22 @@ func BuildProjectID(ctx context.Context) string {
 	}
 	return ""
 }
+
+type buildSiteKey struct{}
+
+// WithBuildSiteID 只由构建入口写入已校验的站点，不从集合筛选条件读取。
+func WithBuildSiteID(ctx context.Context, siteID string) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, buildSiteKey{}, strings.TrimSpace(siteID))
+}
+
+// BuildSiteID 没有站点的工程预览返回空字符串。
+func BuildSiteID(ctx context.Context) string {
+	if ctx == nil {
+		return ""
+	}
+	id, _ := ctx.Value(buildSiteKey{}).(string)
+	return id
+}

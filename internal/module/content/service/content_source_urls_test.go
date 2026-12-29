@@ -16,6 +16,10 @@ func (s urlStubLocator) PublishedEntityPaths(context.Context, string, string, st
 	return s.paths, nil
 }
 
+func (s urlStubLocator) PublishedSiteEntityPaths(context.Context, string, string, string, string, []string) (map[string]string, error) {
+	return s.paths, nil
+}
+
 // 只实现 Detail：URL 模式回退只走这一条，其余方法由嵌入的接口占位。
 type urlStubProjects struct {
 	projectcontract.ProjectService

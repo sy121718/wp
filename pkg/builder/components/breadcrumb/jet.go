@@ -66,6 +66,16 @@ func BuildView(p *Props, ctx *core.RenderContext) View {
 			path = ctx.CurrentPath
 		}
 		items = deriveItems(path, homeOf(p))
+		// 当前页可能正首次发布。中间路径必须已落地，不能把存放详情页的目录当作页面。
+		if ctx != nil && ctx.RoutePublished != nil && len(items) > 2 {
+			valid := items[:1]
+			for _, item := range items[1 : len(items)-1] {
+				if ctx.RoutePublished(item.URL) {
+					valid = append(valid, item)
+				}
+			}
+			items = append(valid, items[len(items)-1])
+		}
 		if len(items) > 0 {
 			homeIndex = 0
 		}
@@ -89,6 +99,9 @@ func BuildView(p *Props, ctx *core.RenderContext) View {
 	siteLink := (func(string) string)(nil)
 	if !derived {
 		siteLink = ctx.ResolveSiteLink
+	} else if ctx != nil && ctx.SiteBaseURL != "" {
+		// CurrentPath 已是实际访问路径，不再套用语言前缀。
+		siteLink = func(path string) string { return seo.JoinURL(ctx.SiteBaseURL, path) }
 	}
 	v.Items = itemViews(items, sep, siteLink, homeIndex)
 	v.Visible = len(v.Items) > 0

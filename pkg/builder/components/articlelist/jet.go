@@ -3,6 +3,7 @@ package articlelist
 import (
 	"fmt"
 	"maps"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -213,7 +214,11 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	showImage := effectiveShowImage(p) && v.Skin != SkinMinimal
 	v.Cards = make([]CardView, 0, len(items))
 	for i, item := range items {
-		card := buildCard(item, prefix, showImage, v.ShowMeta, v.TitleTag, v.Label)
+		href := articleHref(item, prefix, p != nil && strings.TrimSpace(p.LinkPrefix) != "")
+		if ctx != nil && !v.Sample && effectiveDataMode(p) != DataModeStatic {
+			ctx.RecordL10nEntity("article", itemText(item, "id"))
+		}
+		card := buildCard(item, href, showImage, v.ShowMeta, v.TitleTag, v.Label)
 		enrichCardExtras(&card, item, p)
 		card.HasExcerpt = card.HasExcerpt && (p == nil || p.ShowExcerpt != "off")
 		if node != nil && len(node.Children) > 0 {
@@ -361,9 +366,8 @@ func (v *View) populateCategoryFilter(p *Props) {
 }
 
 // buildCard 把一篇文章映射成卡片视图；网格 / 分页 / 轮播三路共用。
-func buildCard(item map[string]any, prefix string, showImage, showMeta bool, titleTag, linkText string) CardView {
+func buildCard(item map[string]any, href string, showImage, showMeta bool, titleTag, linkText string) CardView {
 	title := itemText(item, "title")
-	slug := itemText(item, "slug")
 	image := itemText(item, "featuredImage")
 	excerpt := itemText(item, "excerpt")
 	c := CardView{
@@ -373,8 +377,8 @@ func buildCard(item map[string]any, prefix string, showImage, showMeta bool, tit
 		Title:      title,
 		Excerpt:    excerpt,
 		HasExcerpt: strings.TrimSpace(excerpt) != "",
-		Href:       prefix + articleHrefPath(slug),
-		HasHref:    slug != "",
+		Href:       href,
+		HasHref:    href != "",
 
 		Category: firstItemText(item, "category"),
 		Date:     firstItemText(item, "date", "publishedAt", "publishTime"),
@@ -501,11 +505,13 @@ func fetchAll(ctx *core.RenderContext, source string, filter map[string]string) 
 		return ctx.Collection.ResolveCollection(ctx.Context, source, filter)
 	}
 	var all []map[string]any
+	scanOffset := 0
 	for i := 0; i < maxFetchPages; i++ {
-		page, err := pager.ResolveCollectionPage(ctx.Context, source, core.CollectionQuery{Filter: filter, Offset: len(all), Limit: fetchChunkSize})
+		page, err := pager.ResolveCollectionPage(ctx.Context, source, core.CollectionQuery{Filter: filter, Offset: len(all), Limit: fetchChunkSize, ScanOffset: scanOffset})
 		if err != nil {
 			return nil, err
 		}
+		scanOffset = page.ScanOffset
 		all = append(all, page.Items...)
 		if len(page.Items) < fetchChunkSize {
 			break
@@ -684,6 +690,28 @@ func sortArticles(items []map[string]any, order string) {
 func effectiveLabel(p *Props) string {
 	if p != nil {
 		return strings.TrimSpace(p.Label)
+	}
+	return ""
+}
+
+// 数据源中的 url 已含站点语言和实际栏目层级。仅作者指定前缀或未提供 url 的静态数据沿用 slug。
+func articleHref(item map[string]any, prefix string, explicitPrefix bool) string {
+	href := strings.TrimSpace(itemText(item, "url"))
+	if _, provided := item["url"]; explicitPrefix || !provided {
+		slug := strings.TrimSpace(itemText(item, "slug"))
+		if slug == "" {
+			return ""
+		}
+		href = prefix + articleHrefPath(slug)
+	}
+	if core.IsSafeURL(href) {
+		return href
+	}
+	// 中文路径按 URL 规则编码后仍经过同一套链接白名单，拒绝协议相对和脚本地址。
+	if parsed, err := url.Parse(href); err == nil {
+		if encoded := parsed.String(); core.IsSafeURL(encoded) {
+			return encoded
+		}
 	}
 	return ""
 }

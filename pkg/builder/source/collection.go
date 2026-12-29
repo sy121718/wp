@@ -35,6 +35,9 @@ type CollectionQuery struct {
 
 	Offset int
 
+	// ScanOffset 为上一页的候选位置，只供相同条件的连续翻页使用。Offset 仍按可见项计数。
+	ScanOffset int
+
 	Limit int
 }
 
@@ -42,6 +45,9 @@ type CollectionPage struct {
 	Items []map[string]any
 
 	Total int
+
+	// ScanOffset 为零表示无需续扫。过滤掉未发布项的数据源可返回下次读取位置。
+	ScanOffset int
 }
 
 type CollectionPager interface {

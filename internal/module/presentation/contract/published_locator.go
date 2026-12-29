@@ -32,6 +32,8 @@ type PublishedInstanceLocator interface {
 }
 
 type PublishedEntityLocator interface {
+	// PublishedSiteEntityPaths 面向站点构建，仅返回指定语言的有效详情地址。
+	PublishedSiteEntityPaths(ctx context.Context, projectID, siteID, entityType, lang string, entityIDs []string) (map[string]string, error)
 	PublishedEntityPaths(ctx context.Context, projectID, entityType, lang string, entityIDs []string) (map[string]string, error)
 }
 

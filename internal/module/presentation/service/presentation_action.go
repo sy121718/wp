@@ -12,6 +12,7 @@ import (
 	"gorm.io/gorm"
 
 	presentationenums "go_wp/internal/module/presentation/enums"
+	presentationmodel "go_wp/internal/module/presentation/model"
 	"go_wp/pkg/builder"
 )
 
@@ -121,8 +122,27 @@ func (s *Service) NavigationPaths(ctx context.Context, projectID, siteID, entity
 		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
 	}
 	rows, err := s.m.NavigationPaths(ctx, projectID, siteID, entityType)
-	if err != nil || len(rows) == 0 {
+	if err != nil {
 		return nil, err
+	}
+	return s.activeEntityPaths(ctx, siteID, rows)
+}
+
+// PublishedSiteEntityPaths 不读取工程主语言路径，批量核对展示实例、投放和该语言的发布记录。
+func (s *Service) PublishedSiteEntityPaths(ctx context.Context, projectID, siteID, entityType, lang string, entityIDs []string) (map[string]string, error) {
+	if uuid.Validate(projectID) != nil || uuid.Validate(siteID) != nil || strings.TrimSpace(entityType) == "" || strings.TrimSpace(lang) == "" {
+		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
+	rows, err := s.m.ListSiteDetailPaths(ctx, projectID, siteID, entityType, lang, normalizeLocatorIDs(entityIDs))
+	if err != nil {
+		return nil, err
+	}
+	return s.activeEntityPaths(ctx, siteID, rows)
+}
+
+func (s *Service) activeEntityPaths(ctx context.Context, siteID string, rows []presentationmodel.NavigationPathRow) (map[string]string, error) {
+	if len(rows) == 0 {
+		return nil, nil
 	}
 	pub, err := s.publicationForSite(siteID)
 	if err != nil {
@@ -130,6 +150,9 @@ func (s *Service) NavigationPaths(ctx context.Context, projectID, siteID, entity
 	}
 	out := make(map[string]string, len(rows))
 	for _, row := range rows {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		if out[row.EntityID] != "" {
 			continue
 		}

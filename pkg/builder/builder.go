@@ -616,6 +616,9 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	lang, translate := resolveCompileI18n(cfg)
 
 	buildCtx := core.WithBuildProjectID(core.WithBuildLang(cfg.ctx, lang), cfg.projectID)
+	if cfg.siteID != "" {
+		buildCtx = core.WithBuildSiteID(buildCtx, cfg.siteID)
+	}
 
 	var htmlBuf strings.Builder
 	ctx := &core.RenderContext{
@@ -623,7 +626,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		IncompleteNodes: incompleteIDs,
 		AllowIncomplete: cfg.mode != CompileModePublish,
 		Collection:      cfg.collection,
-		Navigation:      cfg.navigation, ProjectID: cfg.projectID, CurrentPath: cfg.currentPath,
+		Navigation:      cfg.navigation, ProjectID: cfg.projectID, CurrentPath: cfg.currentPath, SiteBaseURL: cfg.siteBaseURL,
 		Lang: lang, Translate: translate, Locales: cfg.locales,
 		L10n: cfg.l10n,
 		ImageDefaults: core.ImageDefaults{
@@ -782,7 +785,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	seo.OGImage = l10nValue(cfg, lang, SEOOGImageSlot, seo.OGImage)
 	seoHead := BuildSEOHeadWithOptions(seo, seoPageURL, seoTitle, seoDescription, breadcrumbHome, cfg.alternates, SEOHeadOptions{
 		SiteName: cfg.siteName, Lang: lang, BaseURL: cfg.siteBaseURL, HasBreadcrumb: pageHasBreadcrumb(work.Root),
-		Article: cfg.article,
+		Article: cfg.article, RoutePublished: ctx.RoutePublished,
 	})
 
 	css := b.LayeredCSS()
