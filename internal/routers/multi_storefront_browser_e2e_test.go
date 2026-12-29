@@ -180,7 +180,7 @@ func TestMultiStorefrontBrowserE2E(t *testing.T) {
 	artifactSvc := artifactservice.NewService(db)
 	pubSvc := publicationservice.NewService(db)
 
-	pageSvc := pageservice.NewService(db, artifactSvc, pubSvc, projSvc, nil, nil, nil, nil)
+	pageSvc := pageservice.NewService(db, artifactSvc, pubSvc, projSvc, nil, nil, nil, nil, pageservice.WithPerformanceAudit(support.MobileAudit))
 	pageSvc.Link(pageservice.PageLinkDeps{
 		Sites: siteSvc,
 	})

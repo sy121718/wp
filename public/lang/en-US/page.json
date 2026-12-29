@@ -99,6 +99,38 @@
       "remark": "admin/page_redirects.html"
     },
     {
+      "key": "ErrMobileAssets",
+      "value": "Required resources could not load. Check images, scripts and styles in the editor and verify again before publishing.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "ErrMobileAudit",
+      "value": "Mobile Lighthouse audit unavailable. Retry or check the audit environment before publishing.",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "ErrMobileBusy",
+      "value": "Another performance check is running. Please retry shortly before publishing.",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
+      "key": "ErrMobileScore",
+      "value": "Mobile performance is below 80. Fix the issues in the editor and verify again before publishing.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "page",
+      "remark": "internal/module/page/enums/page_enums.go"
+    },
+    {
       "key": "ErrNoStagedArtf",
       "value": "There is no staged artifact yet; build the page first.",
       "scope": "response",

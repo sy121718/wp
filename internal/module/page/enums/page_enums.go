@@ -38,7 +38,11 @@ const (
 	ErrRollbackTargetMiss = "ErrRevertNoTgt"
 	ErrRebuildRequired    = "ErrRebuildNeed"
 
-	ErrInputMoved = "ErrInputMoved"
+	ErrInputMoved   = "ErrInputMoved"
+	ErrMobileScore  = "ErrMobileScore"
+	ErrMobileAudit  = "ErrMobileAudit"
+	ErrMobileAssets = "ErrMobileAssets"
+	ErrMobileBusy   = "ErrMobileBusy"
 
 	ErrRebuildOverloaded = "ErrRebuildBusy"
 
@@ -138,11 +142,11 @@ func StatusOf(key string) int {
 	case ErrPageNotFound, ErrProjectNotFound, ErrRollbackTargetMiss,
 		ErrRevisionNotFound, ErrRedirectNotFound, ErrSlotPageMiss:
 		return 404
-	case ErrNoStagedArtifact, ErrDraftVersionConflict, ErrPathOccupied, ErrRebuildRequired,
+	case ErrMobileScore, ErrMobileAssets, ErrNoStagedArtifact, ErrDraftVersionConflict, ErrPathOccupied, ErrRebuildRequired,
 		ErrInputMoved, ErrPageLangExcluded, ErrCannotExcludeDefaultLang,
 		ErrLangAlreadyExcluded, ErrLangNotExcluded, ErrRedirectConflict, ErrRedirectOccupied:
 		return 409
-	case ErrBlueprintUnavailable, ErrRebuildOverloaded, ErrRedirectUnavailable:
+	case ErrMobileAudit, ErrMobileBusy, ErrBlueprintUnavailable, ErrRebuildOverloaded, ErrRedirectUnavailable:
 		return 503
 	default:
 		return 0

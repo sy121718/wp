@@ -41,6 +41,18 @@ func (s *Service) Build(ctx context.Context, req *pagedto.BuildReq) (res *pagedt
 		return nil, err
 	}
 
+	manual := len(req.AuditDocument) != 0
+	if manual {
+		if !req.Performance || req.ExpectedVersion != page.DraftVersion {
+			return nil, ErrInvalidParam
+		}
+		_, doc, err := validateDraft(page.DraftPath, req.AuditDocument)
+		if err != nil {
+			return nil, err
+		}
+		page.DraftDocument = doc
+	}
+
 	lang := buildLang(req.Lang)
 
 	if pageExcludesLang(page, lang) {
@@ -54,7 +66,9 @@ func (s *Service) Build(ctx context.Context, req *pagedto.BuildReq) (res *pagedt
 	// 主题结构绑定在编译期合并；冻结输入必须基于合并后的文档，否则主题绑定的结构模板
 	// 会在发布编译时被误判为“不在本次冻结输入中”。
 	frozenDoc := page.DraftDocument
-	if merged, merr := s.mergeAppearanceForSite(ctx, page.ProjectID, page.SiteID, frozenDoc); merr == nil && len(merged) > 0 {
+	if merged, merr := s.mergeAppearanceForSite(ctx, page.ProjectID, page.SiteID, frozenDoc); merr != nil {
+		return nil, merr
+	} else if len(merged) > 0 {
 		frozenDoc = merged
 	}
 	frozenRefs, err := s.freezeReferences(ctx, page.ProjectID, frozenDoc)
@@ -66,6 +80,9 @@ func (s *Service) Build(ctx context.Context, req *pagedto.BuildReq) (res *pagedt
 	path, err := s.sitePathOfWithPlan(ctx, lang, page, &plan)
 	if err != nil {
 		return nil, err
+	}
+	if manual {
+		return s.inspectDraftPerformance(ctx, page, path, lang, &plan)
 	}
 	logger.Scene("build").With("pageId", page.ID).With("lang", lang).With("path", path).
 		With("planHash", plan.Hash()).Info("开始构建")
@@ -101,10 +118,17 @@ func (s *Service) Build(ctx context.Context, req *pagedto.BuildReq) (res *pagedt
 
 	s.inspectBuiltArtifact(ctx, page.ProjectID, hash, path, lang, s.pathListedInSitemapForSite(page.SiteID, path))
 	logger.Scene("build").With("pageId", page.ID).With("hash", hash).Info("构建完成")
-	return &pagedto.PublishResp{
+	res = &pagedto.PublishResp{
 		PageID: page.ID, Status: publish.StateReady,
 		StagedHash: hash, DraftPath: page.DraftPath,
-	}, nil
+	}
+	if req.Performance {
+		res.Performance, err = s.performance.checkBuild(ctx, performanceKey(page, lang, artifact), artifact.Entries["index.html"])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
 }
 
 func (s *Service) Publish(ctx context.Context, req *pagedto.PublishReq) (res *pagedto.PublishResp, err error) {
@@ -253,6 +277,10 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 		built = refreshed
 	}
 
+	// 在开启回执、事务和路径锁之前核验本次实际产物。未经过画布构建的调用也必须通过。
+	if err := s.performance.require(ctx, performanceKey(page, lang, compiled), compiled.Entries["index.html"]); err != nil {
+		return nil, err
+	}
 	fromArtifactID := s.publishedArtifactIDOf(ctx, page, lang)
 
 	oldPath, perr := s.publishedPathOf(ctx, page, lang)

@@ -33,7 +33,7 @@ func TestAppearanceRefreshScopeAndRollback(t *testing.T) {
 	projects := projectservice.NewService(f.db)
 	sites := projectservice.NewSiteService(f.db, nil)
 	queue := f.buildService()
-	pages := pageservice.NewService(f.db, artifactservice.NewService(f.db), f.routes, projects, nil, nil, nil, nil)
+	pages := pageservice.NewService(f.db, artifactservice.NewService(f.db), f.routes, projects, nil, nil, nil, nil, pageservice.WithPerformanceAudit(support.MobileAudit))
 	pages.Link(pageservice.PageLinkDeps{Sites: sites, BuildQueue: queue})
 	m := projecthttp.ProjectModule{Service: projects, Sites: sites}
 	m.Link(projecthttp.ProjectDeps{Pages: pages, Presentations: f.pres})

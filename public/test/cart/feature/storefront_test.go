@@ -209,7 +209,7 @@ func (f *storefront) publish(t *testing.T, catalog json.RawMessage, ids ...strin
 		_, err = pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{ProjectID: f.projectID, SiteID: f.siteID, TemplateID: tmpl.ID, EntityType: "product", EntityID: id, URLPath: fmt.Sprintf("/products/item-%d", i+1)})
 		shopCheck(t, err)
 	}
-	pages := pageservice.NewService(f.db, artifactservice.NewService(f.db), routes, f.projects, blocks, collections, nil, nil)
+	pages := pageservice.NewService(f.db, artifactservice.NewService(f.db), routes, f.projects, blocks, collections, nil, nil, pageservice.WithPerformanceAudit(support.MobileAudit))
 	pages.Link(pageservice.PageLinkDeps{Sites: sites, Products: f.products, Entities: registry, CheckoutCountries: countries, Presentation: pres})
 	if catalog == nil {
 		catalog = preset("product-center")

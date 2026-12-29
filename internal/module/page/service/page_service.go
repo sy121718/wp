@@ -38,6 +38,7 @@ import (
 var _ pagecontract.PageService = (*Service)(nil)
 
 type Service struct {
+	performance             performanceGate
 	actionTargetReferences  source.ActionTargetReferenceReader
 	actionTargetInvalidator source.ActionTargetInvalidator
 	model                   *pagemodel.Model
@@ -182,7 +183,7 @@ func NewService(db *gorm.DB, artifacts artifactcontract.ArtifactService,
 	routes pubcontract.PublicationService, project projectcontract.ProjectReader,
 	blocks blockcontract.BlockService,
 	content core.CollectionResolver, navigation pipeline.NavigationTreeReader,
-	media mediacontract.MediaService) *Service {
+	media mediacontract.MediaService, options ...Option) *Service {
 	store := &publish.LocalStore{Root: publish.DefaultArtifactRoot()}
 	publication := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
 	s := &Service{
@@ -203,6 +204,10 @@ func NewService(db *gorm.DB, artifacts artifactcontract.ArtifactService,
 		pageProjectCache: newPageProjectCache(),
 	}
 
+	s.performance.audit = pipeline.MeasureMobile
+	for _, opt := range options {
+		opt(s)
+	}
 	s.publisher = pipeline.NewPublisher(store, publication, publish.WithDependencies(s.buildDependencies))
 	s.publisher.SetCompile(s.assembleCompile)
 	return s
@@ -402,7 +407,11 @@ var (
 	ErrRollbackTargetMiss   = pageenums.Err(pageenums.ErrRollbackTargetMiss)
 	ErrRebuildRequired      = pageenums.Err(pageenums.ErrRebuildRequired)
 
-	ErrInputMoved = pageenums.Err(pageenums.ErrInputMoved)
+	ErrInputMoved   = pageenums.Err(pageenums.ErrInputMoved)
+	ErrMobileScore  = pageenums.Err(pageenums.ErrMobileScore)
+	ErrMobileAudit  = pageenums.Err(pageenums.ErrMobileAudit)
+	ErrMobileAssets = pageenums.Err(pageenums.ErrMobileAssets)
+	ErrMobileBusy   = pageenums.Err(pageenums.ErrMobileBusy)
 
 	ErrRebuildOverloaded = pageenums.Err(pageenums.ErrRebuildOverloaded)
 

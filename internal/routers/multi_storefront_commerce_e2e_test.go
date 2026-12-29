@@ -139,7 +139,7 @@ func TestMultiStorefrontBlueprintCrossSiteCopy(t *testing.T) {
 	bpSvc := blueprintservice.NewService(db)
 	bpModel := blueprintmodel.NewModel(db)
 
-	pageSvc := pageservice.NewService(db, artifactSvc, pubSvc, projSvc, nil, nil, nil, nil)
+	pageSvc := pageservice.NewService(db, artifactSvc, pubSvc, projSvc, nil, nil, nil, nil, pageservice.WithPerformanceAudit(support.MobileAudit))
 	pageSvc.Link(pageservice.PageLinkDeps{
 		Sites: siteSvc,
 	})

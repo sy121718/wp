@@ -99,7 +99,7 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 	}
 	(&orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{Platform: p, PublicMiddleware: []web.Middleware{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}}}).Setup()
 
-	pages := pageservice.NewService(f.db, artifactservice.NewService(f.db), pubservice.NewService(f.db), f.projects, blockservice.NewService(f.db, f.projects, nil), nil, nil, nil)
+	pages := pageservice.NewService(f.db, artifactservice.NewService(f.db), pubservice.NewService(f.db), f.projects, blockservice.NewService(f.db, f.projects, nil), nil, nil, nil, pageservice.WithPerformanceAudit(support.MobileAudit))
 	pages.Link(pageservice.PageLinkDeps{Sites: sites})
 	pages.SetTemplateExistencePort(contenttemplateservice.NewService(f.db, f.projects, core.NewEntitySourceRegistry()))
 	orderDoc, err := (presets.BusinessPresetRegistry{}).ResolvePreset(t.Context(), "commerce.orders", 1)

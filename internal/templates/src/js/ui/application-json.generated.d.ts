@@ -236,6 +236,8 @@ export interface MediaDeleteReq {
 }
 
 export interface BuildReq {
+    performance?: boolean;
+    auditDocument?: unknown;
     id: string;
     expectedVersion: number;
     documentDigest: string;

@@ -80,7 +80,7 @@ func newPageServiceWithRouter(t *testing.T, wrap func(pubcontract.PublicationSer
 
 	navSvc := navigationservice.NewService(db, projects)
 
-	pages := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil)
+	pages := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil, pageservice.WithPerformanceAudit(support.MobileAudit))
 	pages.Link(pageservice.PageLinkDeps{
 		Sites:          projectservice.NewSiteService(db, nil),
 		ArtifactOwners: func(context.Context) ([]string, error) { return nil, nil },
@@ -111,7 +111,7 @@ func newPageServiceWithTemplates(t *testing.T) (*gorm.DB, pagecontract.PageServi
 		blockservice.NewService(db, projects, nil),
 		nil,
 		navigationservice.NewService(db, projects),
-		nil)
+		nil, pageservice.WithPerformanceAudit(support.MobileAudit))
 	pages.Link(pageservice.PageLinkDeps{TemplateExistence: templates, Sites: projectservice.NewSiteService(db, nil)})
 	pages.Link(pageservice.PageLinkDeps{StructureTemplate: templates})
 	return db, pages, projects, templates, project.ID
@@ -160,7 +160,7 @@ func newPageServiceWithNavigationWrite(t *testing.T) (*gorm.DB, pagecontract.Pag
 	navSvc := navigationservice.NewService(db, projects)
 	pages := pageservice.NewService(db,
 		artifactservice.NewService(db),
-		routes, projects, blocks, nil, navSvc, nil)
+		routes, projects, blocks, nil, navSvc, nil, pageservice.WithPerformanceAudit(support.MobileAudit))
 	pages.Link(pageservice.PageLinkDeps{Sites: projectservice.NewSiteService(db, nil)})
 
 	instances := presentationservice.NewService(db, nil, nil, projects, blocks, routes)

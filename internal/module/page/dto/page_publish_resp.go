@@ -1,5 +1,13 @@
 package pagedto
 
+import "go_wp/pkg/lighthouse"
+
+type PerformanceResp struct {
+	lighthouse.Report
+	Threshold int  `json:"threshold"`
+	Passed    bool `json:"passed"`
+}
+
 type LangPublishResp struct {
 	Lang string `json:"lang"`
 
@@ -20,13 +28,14 @@ type PublishAllResp struct {
 }
 
 type PublishResp struct {
-	PageID      string `json:"pageId"`
-	Status      string `json:"status"`
-	StagedHash  string `json:"stagedHash,omitempty"`
-	ActiveHash  string `json:"activeHash,omitempty"`
-	OldPath     string `json:"oldPath,omitempty"`
-	DraftPath   string `json:"draftPath"`
-	PublishedAt string `json:"publishedAt,omitempty"`
+	Performance *PerformanceResp `json:"performance,omitempty"`
+	PageID      string           `json:"pageId"`
+	Status      string           `json:"status"`
+	StagedHash  string           `json:"stagedHash,omitempty"`
+	ActiveHash  string           `json:"activeHash,omitempty"`
+	OldPath     string           `json:"oldPath,omitempty"`
+	DraftPath   string           `json:"draftPath"`
+	PublishedAt string           `json:"publishedAt,omitempty"`
 }
 
 type RebuildArtifactResp struct {

@@ -10,8 +10,8 @@ import (
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	mediacontract "go_wp/internal/module/media/contract"
 	pagedto "go_wp/internal/module/page/dto"
-	pagetasks "go_wp/internal/module/page/tasks"
 	pageservice "go_wp/internal/module/page/service"
+	pagetasks "go_wp/internal/module/page/tasks"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
@@ -50,8 +50,8 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 	g.JSON().POST("/draft/save", handle.SaveDraft).OnSuccess(pageenums.MsgDraftSaved)
 	// 译文保存是 JSON 写出口：写基座只对接 /api/ 端点（data-write-url 的契约）。
 	g.JSON().GET("/revision/list", handle.ListRevisions).OnSuccess(pageenums.MsgRevisionsListed)
-	g.JSON().POST("/build", handle.Build).OnSuccess(pageenums.MsgBuildReady)
-	g.JSON().POST("/publish", handle.Publish).OnSuccess(pageenums.MsgPublished)
+	g.JSON().POST("/build", mw.NoWriteTimeout, handle.Build).OnSuccess(pageenums.MsgBuildReady)
+	g.JSON().POST("/publish", mw.NoWriteTimeout, handle.Publish).OnSuccess(pageenums.MsgPublished)
 	g.JSON().POST("/rollback", handle.Rollback).OnSuccess(pageenums.MsgRollbackDone)
 	g.JSON().POST("/url/update", handle.UpdateURL).OnSuccess(pageenums.MsgURLUpdated)
 	g.JSON().POST("/delete", handle.Delete).OnSuccess(pageenums.MsgPageDeleted)
@@ -90,7 +90,7 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 
 		adminPages.SuccessFragment().POST("/pages/bulk-delete", mw.CasbinMiddlewareForPath("/api/page/delete"), adminHandle.PagesBulkDelete).OnSuccess(pageenums.MsgPageDeleted, "页面删除成功").Name("admin.page.bulkDelete")
 
-		adminPages.Fragment().POST("/pages/bulk-publish", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PagesBulkPublish).Name("admin.page.bulkPublish")
+		adminPages.Fragment().POST("/pages/bulk-publish", mw.CasbinMiddlewareForPath("/api/page/publish"), mw.NoWriteTimeout, adminHandle.PagesBulkPublish).Name("admin.page.bulkPublish")
 
 		adminPages.Fragment().POST("/pages/stale/rebuild", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PagesStaleRebuild).Name("admin.page.staleRebuild")
 
@@ -108,7 +108,7 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 
 		adminPages.SuccessFragment().POST("/page-langs/restore", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PageLangRestore).OnSuccess(pageenums.LangRestored, "已解除排除：该语言重新参与本页的产出（重新发布走常规发布入口）").Name("admin.page.langRestore")
 
-		adminPages.SuccessFragment().POST("/page-langs/republish", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PageLangRepublish).OnSuccess(pageenums.LangRepublished, "已重新发布该语言：产物已上线，切换器 / hreflang / sitemap 同步恢复").Name("admin.page.langRepublish")
+		adminPages.SuccessFragment().POST("/page-langs/republish", mw.CasbinMiddlewareForPath("/api/page/publish"), mw.NoWriteTimeout, adminHandle.PageLangRepublish).OnSuccess(pageenums.LangRepublished, "已重新发布该语言：产物已上线，切换器 / hreflang / sitemap 同步恢复").Name("admin.page.langRepublish")
 
 		adminPages.GET("/page-translation-misses", mw.CasbinMiddlewareForPath("/api/page/list"),
 			adminHandle.TranslationMissesPage).Name("admin.page.translationMisses")
@@ -237,7 +237,7 @@ func setupPageOpenAPI(api *web.Router, svc *pageservice.Service) {
 	pg.PATCH("/{id}", h.UpdatePage).OpenAPI(web.APIMeta{Domain: "pages", ActingAs: []web.APITarget{{Path: "/api/page/draft/save", Method: "POST"}}, Summary: "全量保存页面路径与草稿（支持 ?dryRun=true）", Req: pagedto.OpenAPIPagePatchReq{}, Resp: pagedto.PageResp{}, SupportsDryRun: true, RequiresIdem: true})
 	pg.DELETE("/{id}", h.DeletePage).OpenAPI(web.APIMeta{Domain: "pages", ActingAs: []web.APITarget{{Path: "/api/page/delete", Method: "POST"}}, Summary: "删除页面（支持 ?dryRun=true）", Query: pagedto.OpenAPIPageProjectQuery{}, SupportsDryRun: true, RequiresIdem: true})
 	pg.POST("/{id}/build", h.BuildPage).OpenAPI(web.APIMeta{Domain: "pages", ActingAs: []web.APITarget{{Path: "/api/page/build", Method: "POST"}}, Summary: "编译生成页面静态产物（支持 ?dryRun=true）", Req: pagedto.OpenAPIPageBuildReq{}, SupportsDryRun: true, RequiresIdem: true})
-	pg.POST("/{id}/publish", h.PublishPage).OpenAPI(web.APIMeta{Domain: "pages", ActingAs: []web.APITarget{{Path: "/api/page/publish", Method: "POST"}}, Summary: "发布页面上线（支持 ?dryRun=true）", Req: pagedto.OpenAPIPagePublishReq{}, SupportsDryRun: true, RequiresIdem: true})
+	pg.POST("/{id}/publish", mw.NoWriteTimeout, h.PublishPage).OpenAPI(web.APIMeta{Domain: "pages", ActingAs: []web.APITarget{{Path: "/api/page/publish", Method: "POST"}}, Summary: "发布页面上线（支持 ?dryRun=true）", Req: pagedto.OpenAPIPagePublishReq{}, SupportsDryRun: true, RequiresIdem: true})
 	pg.POST("/{id}/rollback", h.RollbackPage).OpenAPI(web.APIMeta{Domain: "pages", ActingAs: []web.APITarget{{Path: "/api/page/rollback", Method: "POST"}}, Summary: "回滚页面到指定修订哈希（支持 ?dryRun=true）", Req: pagedto.OpenAPIPageRollbackReq{}, SupportsDryRun: true, RequiresIdem: true})
 	pg.GET("/{id}/seo-patrol", h.SEOPatrol).OpenAPI(web.APIMeta{Domain: "pages", ActingAs: []web.APITarget{{Path: "/api/page/seo/patrol", Method: "GET"}}, Summary: "页面发布面 SEO 巡检", Query: pagedto.SEOPatrolReq{}})
 

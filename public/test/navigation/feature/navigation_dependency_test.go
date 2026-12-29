@@ -43,7 +43,7 @@ func newNavDependencyEnv(t *testing.T) (db *gorm.DB, pages pagecontract.PageServ
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)
-	pagesSvc := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil)
+	pagesSvc := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil, pageservice.WithPerformanceAudit(support.MobileAudit))
 	pagesSvc.Link(pageservice.PageLinkDeps{Sites: projectservice.NewSiteService(db, nil)})
 	pages = pagesSvc
 

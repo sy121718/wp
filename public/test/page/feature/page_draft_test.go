@@ -27,6 +27,11 @@ const pageDocument = `{"settings":{"layout":{"mode":"full"}},"root":[]}`
 
 func newPageService(t *testing.T) (*gorm.DB, pagecontract.PageService, string) {
 	t.Helper()
+	return newPageWithAudit(t, support.MobileAudit)
+}
+
+func newPageWithAudit(t *testing.T, audit pageservice.PerformanceAudit) (*gorm.DB, pagecontract.PageService, string) {
+	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)
 	projects := projectservice.NewService(db)
@@ -41,7 +46,11 @@ func newPageService(t *testing.T) (*gorm.DB, pagecontract.PageService, string) {
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)
-	svc := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil)
+	var opts []pageservice.Option
+	if audit != nil {
+		opts = append(opts, pageservice.WithPerformanceAudit(audit))
+	}
+	svc := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil, opts...)
 	// 页面写入在事务内复核结构模板引用（主题合并后文档可能带绑定）：
 	// 与生产装配一致注入端口，否则引用模板的写入会 fail-closed。
 	tplSvc := contenttemplateservice.NewService(db, projects, core.NewEntitySourceRegistry())

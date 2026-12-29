@@ -23,6 +23,11 @@ import (
 
 // 页面编译：发布构建编译、预览编译与编译选项装配。
 func (s *Service) assembleCompile(ctx context.Context, in publish.BuildInput) ([]byte, error) {
+	return s.renderPublishInput(ctx, in, true)
+}
+
+// 手动体检沿用正式页面编译选项，不能把未保存的媒体引用写回页面。
+func (s *Service) renderPublishInput(ctx context.Context, in publish.BuildInput, syncReferences bool) ([]byte, error) {
 	projectID, siteID, currentPath, err := s.pageContextOfWithDefault(ctx, in.PageID, in.Lang, planDefaultLang(in.Plan))
 	if err != nil {
 		return nil, err
@@ -53,7 +58,9 @@ func (s *Service) assembleCompile(ctx context.Context, in publish.BuildInput) ([
 		return nil, err
 	}
 	in.Diagnostics.Replace(builder.DiagnosticsOf(diags.Items()))
-	s.syncMediaRefs(ctx, in.PageID, currentPath, html)
+	if syncReferences {
+		s.syncMediaRefs(ctx, in.PageID, currentPath, html)
+	}
 	return html, nil
 }
 
