@@ -7,14 +7,12 @@ import (
 	"net/url"
 	"testing"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	"go_wp/pkg/i18n"
 
 	"gorm.io/gorm"
 )
 
 type i18nStaleProbe struct {
-	pagecontract.PageService
 	calls int
 	keys  []string
 	check func(context.Context)
