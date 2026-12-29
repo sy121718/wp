@@ -306,6 +306,9 @@ func UpdateEntry(ctx context.Context, e Entry) (err error) {
 	}
 	// 运营只改译文：分类、备注、scope、http_code 都由内嵌种子同步，改动会在下次同步时被覆盖。
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockSeedWrites(tx); err != nil {
+			return err
+		}
 		result := tx.Table("sys_i18n").Where("item_key = ? AND lang = ?", key, lang).
 			Updates(map[string]any{"item_value": e.Value, "customized": true, "update_time": time.Now()})
 		if result.Error != nil {
@@ -433,6 +436,9 @@ func SaveEntriesTx(ctx context.Context, tx *gorm.DB, entries ...Entry) error {
 			"update_time": now,
 		})
 	}
+	if err := lockSeedWrites(tx.WithContext(ctx)); err != nil {
+		return err
+	}
 	if err := tx.WithContext(ctx).Table("sys_i18n").Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "item_key"}, {Name: "lang"}},
 		DoUpdates: clause.AssignmentColumns([]string{"item_value", "category", "remark", "status", "customized", "update_time"}),
@@ -470,6 +476,9 @@ func RestoreDefault(ctx context.Context, key, langCode string) (value string, er
 		return "", err
 	}
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockSeedWrites(tx); err != nil {
+			return err
+		}
 		result := tx.Table("sys_i18n").Where("item_key = ? AND lang = ?", key, langCode).
 			Updates(map[string]any{"item_value": want.Value, "customized": false, "seeded": true, "update_time": time.Now()})
 		if result.Error != nil {
@@ -506,6 +515,9 @@ func DeleteEntry(ctx context.Context, key, lang string) (err error) {
 		return ErrI18nKeyEmpty
 	}
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockSeedWrites(tx); err != nil {
+			return err
+		}
 		res := tx.Table("sys_i18n").
 			Where("item_key = ? AND lang = ?", strings.TrimSpace(key), strings.TrimSpace(lang)).
 			Delete(nil)
@@ -603,6 +615,9 @@ func DeleteEntries(ctx context.Context, refs []EntryRef) (deleted int, err error
 	})
 
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockSeedWrites(tx); err != nil {
+			return err
+		}
 		// 锁：按 (key, lang) 升序逐条 SELECT ... FOR UPDATE。
 		// 一条查询锁不完「(key, lang) 组合」这批行，所以按排序后的顺序逐条锁 ——
 		// 顺序固定，两个并发的批量删除才不会互相等成死锁。

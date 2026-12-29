@@ -3,9 +3,11 @@ package feature
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"testing"
+	"time"
 
 	"go_wp/pkg/i18n"
 
@@ -120,34 +122,49 @@ func TestAdminI18nWritesBumpRevision(t *testing.T) {
 	fix.allow(t)
 	ctx := context.Background()
 
-	// 先置 sys_i18n_revision >= 1，复现 SyncFromEmbed 之后的真实状态。
-	if err := fix.db.Exec(`INSERT INTO sys_i18n_revision (id, revision, update_time) VALUES (1, 1, now())
-		ON CONFLICT (id) DO UPDATE SET revision = GREATEST(sys_i18n_revision.revision, 1)`).Error; err != nil {
-		t.Fatalf("初始化 sys_i18n_revision 失败: %v", err)
+	type revision struct {
+		Revision       int64
+		Manifest       string `gorm:"column:manifest_sha256"`
+		ClassifiedAt   time.Time
+		SeedUpdateTime time.Time
 	}
-	const key = "rev.bump.probe"
+	read := func() revision {
+		t.Helper()
+		var state revision
+		if err := fix.db.Table("sys_i18n_revision").Where("id = 1").Take(&state).Error; err != nil {
+			t.Fatal(err)
+		}
+		return state
+	}
+	prev := read()
+	if prev.Revision < 1 || prev.Manifest == "" || prev.ClassifiedAt.IsZero() || prev.SeedUpdateTime.IsZero() {
+		t.Fatalf("初始化未建立资源版本和种子水位 %+v", prev)
+	}
+	const key = "RevBumpProbe"
 	steps := []struct {
-		name string
-		fn   func() error
+		name   string
+		cached string
+		fn     func() error
 	}{
-		{"SaveEntry", func() error { return i18n.SaveEntry(ctx, i18n.Entry{Key: key, Lang: "en-US", Value: "v1"}) }},
-		{"UpdateEntry", func() error { return i18n.UpdateEntry(ctx, i18n.Entry{Key: key, Lang: "en-US", Value: "v2"}) }},
-		{"DeleteEntry", func() error { return i18n.DeleteEntry(ctx, key, "en-US") }},
-		{"SaveEntryAgain", func() error { return i18n.SaveEntry(ctx, i18n.Entry{Key: key, Lang: "en-US", Value: "v3"}) }},
-		{"DeleteEntries", func() error {
+		{"SaveEntry", "v1", func() error { return i18n.SaveEntry(ctx, i18n.Entry{Key: key, Lang: "en-US", Value: "v1"}) }},
+		{"UpdateEntry", "v2", func() error { return i18n.UpdateEntry(ctx, i18n.Entry{Key: key, Lang: "en-US", Value: "v2"}) }},
+		{"DeleteEntry", key, func() error { return i18n.DeleteEntry(ctx, key, "en-US") }},
+		{"SaveEntryAgain", "v3", func() error { return i18n.SaveEntry(ctx, i18n.Entry{Key: key, Lang: "en-US", Value: "v3"}) }},
+		{"DeleteEntries", key, func() error {
 			_, err := i18n.DeleteEntries(ctx, []i18n.EntryRef{{Key: key, Lang: "en-US"}})
 			return err
 		}},
 	}
-	prev := i18n.Revision()
 	for _, st := range steps {
 		if err := st.fn(); err != nil {
 			t.Fatalf("%s 失败: %v", st.name, err)
 		}
-		cur := i18n.Revision()
-		if cur == "" || cur == prev {
-			t.Fatalf("%s 后 i18n.Revision() 未递增：prev=%q cur=%q", st.name, prev, cur)
+		prev.Revision++
+		if cur := read(); cur != prev || i18n.Revision() != fmt.Sprintf("i18n-rev-%d", cur.Revision) {
+			t.Fatalf("%s 后应仅增加一次资源版本并保留种子水位，期望 %+v，实际 %+v", st.name, prev, cur)
 		}
-		prev = cur
+		if got := i18n.GetText(key, "en-US"); got != st.cached {
+			t.Fatalf("%s 提交后缓存应为 %q，实际 %q", st.name, st.cached, got)
+		}
 	}
 }

@@ -25,7 +25,7 @@ func main() {
 	check := flag.Bool("check", true, "校验内嵌种子结构（默认执行）")
 	stats := flag.Bool("stats", false, "打印种子规模")
 
-	accept := flag.Bool("accept", false, "把当前内嵌种子摘要写入 sys_i18n_seed_state（部署显式切换）")
+	accept := flag.Bool("accept", false, "显式接受当前内嵌种子摘要并同步词条，已有词条须先完成首次分类")
 	classify := flag.Bool("classify", false, "首次存量分类（一次性、幂等）")
 	verify := flag.Bool("verify", false, "对账：库内词条与内嵌种子")
 	backfill := flag.Bool("backfill-scope", false, "按统一归类规则回填 scope")

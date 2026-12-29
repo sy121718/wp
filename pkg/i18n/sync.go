@@ -27,11 +27,25 @@ var (
 	ErrSeedDigestMismatch = errors.New("内嵌词条种子摘要与实例已接受的摘要不一致")
 )
 
-// SeedState 是 sys_i18n_seed_state 的单行水位。
-type SeedState struct {
-	ManifestSHA  string     `gorm:"column:manifest_sha256"`
+func lockSeedWrites(tx *gorm.DB) error {
+	if err := tx.Exec(seedLockSQL).Error; err != nil {
+		return fmt.Errorf("获取词条同步顾问锁失败: %w", err)
+	}
+	return nil
+}
+
+// 空库中已有资源版本行，摘要为 NULL 才表示尚未初始化。
+type seedState struct {
+	Revision     int64      `gorm:"column:revision"`
+	ManifestSHA  *string    `gorm:"column:manifest_sha256"`
 	ClassifiedAt *time.Time `gorm:"column:classified_at"`
-	UpdateTime   *time.Time `gorm:"column:update_time"`
+}
+
+func (s seedState) digest() string {
+	if s.ManifestSHA == nil {
+		return ""
+	}
+	return *s.ManifestSHA
 }
 
 // SyncResult 是一次同步的实际改动量。
@@ -109,27 +123,28 @@ func SyncDefaults(ctx context.Context, db *gorm.DB) (res SyncResult, err error) 
 	digest := seed.DigestOf()
 
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(seedLockSQL).Error; err != nil {
-			return fmt.Errorf("获取词条同步顾问锁失败: %w", err)
+		if err := lockSeedWrites(tx); err != nil {
+			return err
 		}
 		state, err := readSeedState(tx)
 		if err != nil {
 			return err
 		}
-		if state == nil {
-			var count int64
-			if err := tx.Table("sys_i18n").Count(&count).Error; err != nil {
+		if state.ManifestSHA != nil && state.digest() != digest {
+			return fmt.Errorf("%w：实例已接受 %s，当前内嵌种子 %s，确认切换后执行 cmd/lang-seed --accept --write", ErrSeedDigestMismatch, shortDigest(state.digest()), shortDigest(digest))
+		}
+		if state.ClassifiedAt == nil {
+			if err := requireEmptySeedTable(tx); err != nil {
 				return err
-			}
-			if count > 0 {
-				return fmt.Errorf("%w：库中已有 %d 行词条却没有分类水位，先执行 cmd/lang-seed --classify --baseline <旧默认词库导出>", ErrSeedNotClassified, count)
 			}
 			if err := writeSeedState(tx, digest, time.Now()); err != nil {
 				return err
 			}
-		} else if state.ManifestSHA != digest {
-			return fmt.Errorf("%w：实例已接受 %s，当前内嵌种子 %s；确认切换后执行 cmd/lang-seed --accept", ErrSeedDigestMismatch, shortDigest(state.ManifestSHA), shortDigest(digest))
+		} else if state.ManifestSHA == nil {
+			return fmt.Errorf("%w：首次分类已完成，需执行 cmd/lang-seed --accept --write", ErrSeedDigestMismatch)
 		}
+		// 即使没有词条变化，也向部署命令报告当前版本。
+		res.Revision = state.Revision
 		return applySeed(tx, seed, &res)
 	})
 	if err != nil {
@@ -317,32 +332,42 @@ func sortRefs(refs []seedRef) {
 	})
 }
 
-func readSeedState(tx *gorm.DB) (*SeedState, error) {
-	var rows []SeedState
-	if err := tx.Table("sys_i18n_seed_state").
-		Select("manifest_sha256", "classified_at", "update_time").
-		Where("id = 1").Find(&rows).Error; err != nil {
-		return nil, fmt.Errorf("读取词条种子水位失败: %w", err)
+func readSeedState(tx *gorm.DB) (seedState, error) {
+	var state seedState
+	if err := tx.Table("sys_i18n_revision").
+		Select("revision", "manifest_sha256", "classified_at").
+		Where("id = 1").Find(&state).Error; err != nil {
+		return state, fmt.Errorf("读取词条种子水位失败: %w", err)
 	}
-	if len(rows) == 0 {
-		return nil, nil
-	}
-	return &rows[0], nil
+	return state, nil
 }
 
-func writeSeedState(tx *gorm.DB, digest string, classifiedAt time.Time) error {
-	row := map[string]any{
-		"id":              1,
-		"manifest_sha256": digest,
-		"classified_at":   classifiedAt.UTC(),
-		"update_time":     time.Now().UTC(),
+// 未分类的库只有在没有任何词条时才能直接初始化，显式接受摘要也不能跳过首次分类。
+func requireEmptySeedTable(tx *gorm.DB) error {
+	var count int64
+	if err := tx.Table("sys_i18n").Count(&count).Error; err != nil {
+		return err
 	}
-	return tx.Table("sys_i18n_seed_state").Clauses(clause.OnConflict{
+	if count > 0 {
+		return fmt.Errorf("%w：库中已有 %d 行词条却没有分类水位，先执行 cmd/lang-seed --classify --baseline <旧默认词库导出> --write", ErrSeedNotClassified, count)
+	}
+	return nil
+}
+
+// 种子水位和资源版本独立更新。首次分类时间由第一次成功写入决定。
+func writeSeedState(tx *gorm.DB, digest string, now time.Time) error {
+	row := map[string]any{
+		"id":               1,
+		"manifest_sha256":  digest,
+		"classified_at":    now.UTC(),
+		"seed_update_time": now.UTC(),
+	}
+	return tx.Table("sys_i18n_revision").Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: "id"}},
 		DoUpdates: clause.Assignments(map[string]any{
-			"manifest_sha256": gorm.Expr("excluded.manifest_sha256"),
-			"classified_at":   gorm.Expr("coalesce(sys_i18n_seed_state.classified_at, excluded.classified_at)"),
-			"update_time":     gorm.Expr("excluded.update_time"),
+			"manifest_sha256":  gorm.Expr("excluded.manifest_sha256"),
+			"classified_at":    gorm.Expr("coalesce(sys_i18n_revision.classified_at, excluded.classified_at)"),
+			"seed_update_time": gorm.Expr("excluded.seed_update_time"),
 		}),
 	}).Create(row).Error
 }
@@ -359,14 +384,19 @@ func AcceptSeed(ctx context.Context, db *gorm.DB) (string, error) {
 	digest := seed.DigestOf()
 	prev := ""
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(seedLockSQL).Error; err != nil {
-			return fmt.Errorf("获取词条同步顾问锁失败: %w", err)
-		}
-		if state, err := readSeedState(tx); err != nil {
+		if err := lockSeedWrites(tx); err != nil {
 			return err
-		} else if state != nil {
-			prev = state.ManifestSHA
 		}
+		state, err := readSeedState(tx)
+		if err != nil {
+			return err
+		}
+		if state.ClassifiedAt == nil {
+			if err := requireEmptySeedTable(tx); err != nil {
+				return err
+			}
+		}
+		prev = state.digest()
 		return writeSeedState(tx, digest, time.Now())
 	})
 	if err != nil {
@@ -543,14 +573,14 @@ func ClassifySeed(ctx context.Context, db *gorm.DB, baseline map[string]map[stri
 	}
 
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(seedLockSQL).Error; err != nil {
-			return fmt.Errorf("获取词条同步顾问锁失败: %w", err)
+		if err := lockSeedWrites(tx); err != nil {
+			return err
 		}
 		state, err := readSeedState(tx)
 		if err != nil {
 			return err
 		}
-		if state != nil && state.ClassifiedAt != nil {
+		if state.ClassifiedAt != nil {
 			res.AlreadyDone = true
 			return nil
 		}
@@ -585,7 +615,12 @@ func ClassifySeed(ctx context.Context, db *gorm.DB, baseline map[string]map[stri
 				return fmt.Errorf("分类词条 %s/%s 失败: %w", row.Key, row.Lang, err)
 			}
 		}
-		return writeSeedState(tx, seed.DigestOf(), now)
+		// 旧库若已有接受过的摘要，分类不能代替显式切换。
+		digest := seed.DigestOf()
+		if state.ManifestSHA != nil {
+			digest = state.digest()
+		}
+		return writeSeedState(tx, digest, now)
 	})
 	return res, err
 }
