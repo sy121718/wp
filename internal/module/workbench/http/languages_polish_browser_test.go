@@ -27,7 +27,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-type languagesPolishProject struct{ projectcontract.ProjectService }
+type languagesPolishProject struct{ projectcontract.ProjectReader }
 
 func (languagesPolishProject) Detail(_ context.Context, req *projectcontract.DetailReq) (*projectcontract.ProjectResp, error) {
 	return &projectcontract.ProjectResp{ID: req.ID, Name: "多语验收"}, nil
