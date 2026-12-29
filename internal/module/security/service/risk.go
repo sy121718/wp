@@ -17,7 +17,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/risk"
-	"go_wp/pkg/spool"
+	"go_wp/pkg/queue/spool"
 	"go_wp/pkg/waf"
 )
 

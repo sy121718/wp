@@ -9,7 +9,7 @@ import (
 
 	securitymodel "go_wp/internal/module/security/model"
 	"go_wp/pkg/jsonx"
-	"go_wp/pkg/spool"
+	"go_wp/pkg/queue/spool"
 )
 
 // OpenSpool 仅在启动装配期调用。两类事件独立分配文件和容量，避免单类洪峰挤占另一类。
