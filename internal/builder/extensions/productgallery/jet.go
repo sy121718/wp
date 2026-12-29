@@ -117,5 +117,26 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
-	return core.ContentAtomViewOf(node, topLevel, ctx, Type, "product_gallery", CompileCSS, BuildView)
+	return core.ContentAtomViewOf(node, topLevel, ctx, Type, "product_gallery", CompileCSS, func(p *Props, content core.ContentResolver) (View, error) {
+		v, err := BuildView(p, content)
+		if err != nil || !v.HasImages {
+			return v, err
+		}
+		if ctx.AssetBatchProbe != nil {
+			urls := make([]string, len(v.Images))
+			for i, img := range v.Images {
+				urls[i] = img.URL
+			}
+			candidates, err := ctx.AssetBatchProbe(urls)
+			if err != nil {
+				return View{}, fmt.Errorf("商品画廊候选读取失败: %w", err)
+			}
+			for i := range v.Images {
+				v.Images[i].Candidates = candidates[v.Images[i].URL]
+			}
+		}
+		v.Images[0].Eager = ctx.ClaimHeroImage(p.Advanced.HideOn)
+		v.Main = v.Images[0]
+		return v, nil
+	})
 }

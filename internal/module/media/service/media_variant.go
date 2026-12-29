@@ -547,6 +547,21 @@ func imageVariantRefs(att *mediamodel.AttachmentEntity, list []mediamodel.MediaV
 			}
 		}
 	}
+	// 集合中的 PNG 不能使用铺白的 JPEG 档。只接受同一附件、原始尺寸且更小的透明 WebP。
+	if onlyRecorded && (att.MimeType == nil || *att.MimeType != "image/jpeg") {
+		if att.MimeType == nil || *att.MimeType != "image/png" || origW <= 0 || origH <= 0 {
+			return nil
+		}
+		for _, v := range list {
+			if v.VariantType == mediamodel.VariantTypeWebp && v.Status == mediamodel.VariantStatusReady &&
+				v.AttachmentID == att.ID && v.MimeType != nil && *v.MimeType == "image/webp" &&
+				v.Width != nil && *v.Width == origW && v.Height != nil && *v.Height == origH &&
+				v.FileSize > 0 && v.FileSize < att.FileSize && strings.HasSuffix(v.FilePath, ".webp") && upload.StorageKey(v.FilePath) == v.FilePath {
+				return []mediato.VariantRef{{WebPURL: upload.StorageURL(v.FilePath), Width: origW, Height: origH, OriginalWidth: origW, OriginalHeight: origH}}
+			}
+		}
+		return nil
+	}
 	if !onlyRecorded && (origW <= 0 || origH <= 0) {
 		if abs, perr := localObjectPath(att.FilePath); perr == nil {
 			if f, oerr := os.Open(abs); oerr == nil {

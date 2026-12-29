@@ -37,6 +37,7 @@
 }
 
 & .sky-article-list-media { position: relative; display: block; overflow: hidden; background: var(--sky-c-bg-soft, #f4f5f6); }
+& .sky-article-list-media picture { display: contents; }
 & .sky-article-list-media img { display: block; width: 100%; height: auto; aspect-ratio: {{imgRatio}}; object-fit: cover; }
 
 & .sky-article-list-body {

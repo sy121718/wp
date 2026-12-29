@@ -16,13 +16,15 @@ import (
 	"go_wp/pkg/utils/money"
 )
 
-// Image 是图集里的单张图：首图 Eager，其余懒加载。
+// Image 保留图集原图供缩放，候选仅用于常规展示。
 type Image struct {
 	URL string
 
 	Alt string
 
 	Eager bool
+
+	Candidates core.ImageCandidates
 }
 
 // ===== 规格维度与变体组合 =====

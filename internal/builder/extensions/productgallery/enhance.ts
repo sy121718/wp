@@ -13,12 +13,24 @@
             function setImage(src: string, alt: string) {
                 if (!src) return;
                 if (mainImg) {
+                    var thumb = thumbs.find(function (btn) { return btn.dataset.pgSrc === src; });
+                    var picture = mainImg.closest('picture');
+                    var source = thumb?.querySelector('source');
+                    var candidates = thumb?.querySelector('img')?.srcset;
+                    picture?.querySelector('source')?.remove();
+                    if (source) picture?.insertBefore(source.cloneNode(true), mainImg);
+                    if (candidates) {
+                        mainImg.sizes = '(max-width: 767px) 100vw, 50vw';
+                        mainImg.srcset = candidates;
+                    } else {
+                        mainImg.removeAttribute('srcset');
+                    }
                     mainImg.src = src;
                     if (alt) mainImg.alt = alt;
-                }
-                if (lbImg) {
-                    lbImg.src = src;
-                    if (alt) lbImg.alt = alt;
+                    if (lbImg && dialog?.open) {
+                        lbImg.src = src;
+                        lbImg.alt = mainImg.alt;
+                    }
                 }
                 thumbs.forEach(function (btn) {
                     var on = (btn.dataset.pgSrc || '') === src;
@@ -69,6 +81,10 @@
                 var closeBtn = host.querySelector<HTMLElement>('[data-pg-close]');
                 if (openBtn) {
                     openBtn.addEventListener('click', function () {
+                        if (lbImg && mainImg) {
+                            lbImg.src = mainImg.src;
+                            lbImg.alt = mainImg.alt;
+                        }
                         if (typeof dialog!.showModal === 'function') dialog!.showModal();
                     });
                 }
@@ -86,6 +102,10 @@
 
             if (stage && stage.dataset.pgZoom === '1') {
                 stage.addEventListener('mousemove', function (e: MouseEvent) {
+                    if (!stage!.classList.contains('is-zoomed')) {
+                        mainImg!.closest('picture')?.querySelector('source')?.remove();
+                        mainImg!.removeAttribute('srcset');
+                    }
                     var rect = stage!.getBoundingClientRect();
                     if (!rect.width || !rect.height) return;
                     var x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));

@@ -21,10 +21,12 @@ func SafeImageSource(raw string) string {
 }
 
 type ImageCandidates struct {
-	Srcset  string
-	WebPURL string
-	Width   int
-	Height  int
+	// SourceWebP 单独放在 picture 的带类型来源中，img 仍使用能保留透明度的原图。
+	SourceWebP string
+	Srcset     string
+	WebPURL    string
+	Width      int
+	Height     int
 }
 
 // ProbeImage 优先使用原图尺寸。没有完整的原图宽高时，退到同一端最大的完整候选。
@@ -36,6 +38,12 @@ func ProbeImage(probe func(string) []AssetVariant, u string) ImageCandidates {
 }
 
 func ImageCandidatesOf(refs []AssetVariant) ImageCandidates {
+	if len(refs) == 1 {
+		ref := refs[0]
+		if ref.URL == "" && ref.Width > 0 && ref.Height > 0 && strings.HasSuffix(ref.WebPURL, ".webp") && IsSafeMediaURL(ref.WebPURL) {
+			return ImageCandidates{Width: ref.Width, Height: ref.Height, SourceWebP: SafeImageSource(ref.WebPURL)}
+		}
+	}
 	parts := make([]string, 0, len(refs))
 	seen := make(map[int]bool, len(refs))
 	var info ImageCandidates

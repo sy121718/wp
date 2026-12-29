@@ -1,6 +1,11 @@
 package unit
 
 import (
+	"bytes"
+	"image"
+	"image/jpeg"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -15,9 +20,15 @@ import (
 func TestPublishedArticleCoverBatch(t *testing.T) {
 	db, svc := newMediaUnitService(t)
 	tmp := initVariantUploadForTest(t)
-	for _, file := range []string{"one.png", "two.png"} {
-		makeTestPNG(t, tmp, file, 1600, 900)
-		id := seedVariantAttachment(t, db, file, file)
+	for _, file := range []string{"one.jpg", "two.jpg"} {
+		var buf bytes.Buffer
+		if err := jpeg.Encode(&buf, image.NewGray(image.Rect(0, 0, 1600, 900)), nil); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(tmp, file), buf.Bytes(), 0600); err != nil {
+			t.Fatal(err)
+		}
+		id := seedVariantAttachmentNamed(t, db, file, file, "image", "image/jpeg")
 		if _, err := svc.GenerateVariants(t.Context(), id); err != nil {
 			t.Fatal(err)
 		}
@@ -31,8 +42,8 @@ func TestPublishedArticleCoverBatch(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	absolute := upload.StorageURL("one.png") + "?v=1"
-	urls := []string{"/storage/one.png", "/storage/two.png", absolute, "/storage/missing.png", "https://outside.test/storage/one.png"}
+	absolute := upload.StorageURL("one.jpg") + "?v=1"
+	urls := []string{"/storage/one.jpg", "/storage/two.jpg", absolute, "/storage/missing.png", "https://outside.test/storage/one.jpg"}
 	refs, err := svc.ProbeImageVariantsBatch(t.Context(), urls)
 	if err != nil {
 		t.Fatal(err)
@@ -48,7 +59,7 @@ func TestPublishedArticleCoverBatch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	page, err := builder.ParsePage([]byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"list","type":"core.articleList","props":{"staticItems":[{"title":"第一篇","featuredImage":"/storage/one.png"},{"title":"第二篇","featuredImage":"/storage/two.png"},{"title":"重复图","featuredImage":"/storage/one.png"},{"title":"外站","featuredImage":"https://outside.test/storage/one.png"}]}}]}`))
+	page, err := builder.ParsePage([]byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"list","type":"core.articleList","props":{"staticItems":[{"title":"第一篇","featuredImage":"/storage/one.jpg"},{"title":"第二篇","featuredImage":"/storage/two.jpg"},{"title":"重复图","featuredImage":"/storage/one.jpg"},{"title":"外站","featuredImage":"https://outside.test/storage/one.jpg"}]}}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -18,6 +18,9 @@
 }
 @endif
 
+/* 保持缩放舞台和缩略图的原有布局盒。 */
+& picture { display: contents; }
+
 & .sky-pg-stage {
   position: relative;
   overflow: hidden;
