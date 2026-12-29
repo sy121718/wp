@@ -1,5 +1,9 @@
 """字段和路由门禁共用的 Jet 表单静态地址展开，具体路由解析由各门禁提供。"""
+import os
 import re
+import subprocess
+import tempfile
+from pathlib import Path
 
 
 # :action 对应 Jet 表达式。先还原为 action，再与普通表单共用分支展开和字段归属检查。
@@ -82,3 +86,20 @@ def expand_bound_actions(src, resolve):
             path = '{{safeURL((' + expr + '))}}'
         return ' ' + match[1] + '="' + (path or '{{unresolvedAction}}') + '"'
     return BOUND_ACTION.sub(replace, src)
+
+def rendered_preview_forms(rel, source):
+    """预览地址与可提交字段取决于四种宿主，按实际 Jet 输出分别对账。"""
+    if rel != 'internal/templates/workbench/layout.html':
+        return source
+    pattern = re.compile(r'<form\b[^>]*\bid="wb-preview-form"[^>]*>.*?</form>', re.S)
+    if len(pattern.findall(source)) != 1:
+        raise ValueError('画布需保留唯一预览表单')
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / 'preview.html'
+        subprocess.run(['go', 'test', '-count=1', '-run', '^TestEditorPreviewForms$',
+                        './internal/module/workbench/http'], check=True,
+                       env=dict(os.environ, GOWP_PREVIEW_FORMS=str(path)))
+        output = path.read_text(encoding='utf-8')
+        if len(pattern.findall(output)) != 4:
+            raise ValueError('未得到全部四种预览表单')
+        return pattern.sub(lambda _: output, source)

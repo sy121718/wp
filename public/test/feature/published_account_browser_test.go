@@ -229,7 +229,10 @@ func publishAccountTestPage(t *testing.T, engine *web.Router, admin *support.Adm
 	}
 	var page struct{ ID string }
 	created := post("create", map[string]any{"projectId": projectID, "siteId": siteID, "kind": kind, "contentTargetType": "none", "draftPath": path,
-		"draftDocument": map[string]any{"settings": map[string]any{"layout": map[string]string{"mode": "full"}}, "root": json.RawMessage(nodes)}})
+		"draftDocument": map[string]any{"settings": map[string]any{
+			"layout": map[string]string{"mode": "full"},
+			"seo":    map[string]string{"title": "会员服务 " + path, "description": "会员服务与账号管理的发布验收页面。"},
+		}, "root": json.RawMessage(nodes)}})
 	if err := support.DecodeResponseData(created, &page); err != nil || page.ID == "" {
 		t.Fatalf("创建 %s 未取得页面 ID：%v", path, err)
 	}

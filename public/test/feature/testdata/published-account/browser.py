@@ -95,6 +95,32 @@ def preview(page, requests):
     print('独立预览：登录、偏好提交和设备列表均为模拟；浏览器记录到业务请求 0', flush=True)
 
 
+def session_failure(page, requests):
+    page.set_viewport_size({'width': 375, 'height': 812})
+    page.goto(origin + fixture['account'], wait_until='networkidle')
+    entry, _ = roots(page)
+    field = section(entry, 'login').locator('[name=account]')
+    field.fill('断网前的输入')
+    def top():
+        return field.evaluate('el => el.getBoundingClientRect().top + scrollY')
+    before = top()
+    retry = entry.locator('[data-user-retry]')
+    page.context.set_offline(True)
+    try:
+        entry.evaluate('el => window.WPSiteData.refresh(el)')
+        expect(retry).to_be_visible()
+        expect(entry.locator('[data-site-status]').first).not_to_be_empty()
+        assert abs(top() - before) < 1, '会话读取失败导致输入框移位'
+        expect(field).to_have_value('断网前的输入')
+    finally:
+        page.context.set_offline(False)
+    with page.expect_response(origin + user_api + 'session'):
+        retry.click()
+    expect(retry).to_be_hidden()
+    expect(field).to_have_value('断网前的输入')
+    assert abs(top() - before) < 1, '重试后输入框移位'
+
+
 def published(page, requests):
     path = origin + fixture['account']
     with page.expect_response(origin + user_api + 'session') as guest:
@@ -325,7 +351,7 @@ with sync_playwright() as pw:
                                  args=['--disable-background-networking', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'])
     failures = []
     try:
-        for case in (plain, preview, published, registration, data_consumer, challenge):
+        for case in (plain, preview, session_failure, published, registration, data_consumer, challenge):
             try:
                 run(browser, case)
             except RuntimeError as err:

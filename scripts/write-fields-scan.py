@@ -12,7 +12,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from write_actions import BOUND_ACTION, CONDITION, expand_bound_actions, query_endpoint
+from write_actions import BOUND_ACTION, CONDITION, expand_bound_actions, query_endpoint, rendered_preview_forms
 
 if len(sys.argv) < 2:
     sys.exit('字段门禁未检查：缺少写端点契约文件参数（先跑 go run ./cmd/write-contracts）')
@@ -694,6 +694,9 @@ class FormParser(HTMLParser):
             self.forms.append(self.form)
         if self.form is not None and 'data-write-result' in attrs and self.form['scope'] == tuple(filter(None, self.templates)):
             self.form['result_count'] += 1
+        if (self.form is not None and tag == 'div' and 'data-user-challenge' in attrs
+                and self.form['scope'] == tuple(filter(None, self.templates))):
+            self.form.setdefault('challenge_fields', []).append(attrs['data-user-challenge'])
         if tag in ('input', 'select', 'textarea', 'button'):
             # data-requires-js 初始化后会启用这些提交按钮，不能漏查独立 formaction。
             disabled = 'disabled' in attrs and not ('formaction' in attrs and 'data-requires-js' in attrs)
@@ -1272,6 +1275,13 @@ def check_user_form_declarations(parser):
         # 不能用当前可提交字段检验声明：这些可选字段在会话就绪前全为空，连拼错名字都不会报错。
         declared = sorted(c['attrs']['name'] for c in parser.controls if c['attrs'].get('name')
                           and parser.owner(c) is form and c['scope'] == form['scope'])
+        # 验证控件仅在服务要求挑战时由提供方插入，名字取自当前表单的真实挂载点。
+        challenge = form.get('challenge_fields', [])
+        if challenge:
+            if challenge != ['challenge_token'] or endpoint not in (USER_UI_PREFIX+'login', USER_UI_PREFIX+'register'):
+                report(f'{USER_FORMS_TEMPLATE}：{endpoint} 的验证控件声明异常')
+            else:
+                declared = sorted(declared + challenge)
         bound = sorted(f['name'] for f in spec['fields'])
         if declared != bound:
             report(f'{USER_FORMS_TEMPLATE}：{endpoint} 的声明字段 {declared} 与真实绑定字段 {bound} 不符')
@@ -1300,7 +1310,7 @@ for scan_root in roots:
                 continue
             checked_templates += 1
             expanded = expand_template(Path(path).resolve())
-            text = resolve_static_endpoint_tags(expand_binary_endpoints(expand_bound_actions(expanded, static_endpoint)))
+            text = resolve_static_endpoint_tags(expand_binary_endpoints(expand_bound_actions(rendered_preview_forms(rel, expanded), static_endpoint)))
             parser = FormParser()
             if 'data-write-include' in expanded:
                 # 还原提交字段按原始表单归属。二选一地址展开出的两个分支仍是同一张表单。

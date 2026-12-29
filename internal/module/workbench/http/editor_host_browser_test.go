@@ -1,9 +1,12 @@
 package workbenchhttp
 
 import (
+	"bytes"
+	dom "golang.org/x/net/html"
 	"html"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -38,6 +41,38 @@ func runEditorHostBrowser(t *testing.T, filename, marker string) {
 	if os.Getenv("GOWP_EDITOR_BROWSER") != "1" {
 		t.Skip("浏览器夹具按需启用：GOWP_EDITOR_BROWSER=1 go test ./internal/module/workbench/http -run TestEditorHostBrowserFixture")
 	}
+	router := editorHostRouter(t)
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := &http.Server{Handler: router, ReadHeaderTimeout: 3 * time.Second}
+	go func() { _ = server.Serve(listener) }()
+	defer server.Close()
+	origin := "http://" + listener.Addr().String()
+
+	nodeBin, err := exec.LookPath("node")
+	if err != nil {
+		t.Fatal("浏览器夹具需要 node")
+	}
+	script, err := filepath.Abs("../fixtures/" + filename)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(nodeBin, script)
+	cmd.Env = append(os.Environ(), "GOWP_EDITOR_BASE_URL="+origin)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("浏览器夹具失败: %v\n%s", err, out)
+	}
+	if !strings.Contains(string(out), marker) {
+		t.Fatalf("浏览器夹具未报告成功:\n%s", out)
+	}
+	t.Log(string(out))
+}
+
+func editorHostRouter(t *testing.T) *web.Router {
+	t.Helper()
 	router := web.New(nil)
 	renderer := templates.NewJetHTMLRender("../../../templates", true)
 	router.SetRenderer(renderer)
@@ -191,31 +226,45 @@ func runEditorHostBrowser(t *testing.T, filename, marker string) {
 		router.GET("/"+m.name, renderPage(m))
 	}
 
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	server := &http.Server{Handler: router, ReadHeaderTimeout: 3 * time.Second}
-	go func() { _ = server.Serve(listener) }()
-	defer server.Close()
-	origin := "http://" + listener.Addr().String()
+	return router
+}
 
-	nodeBin, err := exec.LookPath("node")
-	if err != nil {
-		t.Fatal("浏览器夹具需要 node")
+// TestEditorPreviewForms 为字段和端点门禁交付四个真实宿主的提交结构。
+func TestEditorPreviewForms(t *testing.T) {
+	router := editorHostRouter(t)
+	var out bytes.Buffer
+	for _, mode := range []string{"page", "block", "template", "instance"} {
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, httptest.NewRequest("GET", "/"+mode, nil))
+		if w.Code != 200 {
+			t.Fatalf("%s 渲染失败 %d", mode, w.Code)
+		}
+		root, err := dom.Parse(w.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		count := 0
+		for n := range root.Descendants() {
+			if n.Type != dom.ElementNode || n.Data != "form" {
+				continue
+			}
+			for _, a := range n.Attr {
+				if a.Key != "id" || a.Val != "wb-preview-form" {
+					continue
+				}
+				count++
+				if err := dom.Render(&out, n); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if count != 1 {
+			t.Fatalf("%s 预览表单数量 %d", mode, count)
+		}
 	}
-	script, err := filepath.Abs("../fixtures/" + filename)
-	if err != nil {
-		t.Fatal(err)
+	if path := os.Getenv("GOWP_PREVIEW_FORMS"); path != "" {
+		if err := os.WriteFile(path, out.Bytes(), 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
-	cmd := exec.Command(nodeBin, script)
-	cmd.Env = append(os.Environ(), "GOWP_EDITOR_BASE_URL="+origin)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("浏览器夹具失败: %v\n%s", err, out)
-	}
-	if !strings.Contains(string(out), marker) {
-		t.Fatalf("浏览器夹具未报告成功:\n%s", out)
-	}
-	t.Log(string(out))
 }

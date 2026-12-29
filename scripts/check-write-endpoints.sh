@@ -20,7 +20,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from scripts.write_actions import expand_bound_actions, query_endpoint
+from scripts.write_actions import expand_bound_actions, query_endpoint, rendered_preview_forms
 
 methods = ('POST', 'PUT', 'PATCH', 'DELETE')
 routes = set()
@@ -126,7 +126,7 @@ for path in sorted(path for root in roots for path in root.rglob('*')):
     source = path.read_text(encoding='utf-8')
     source = re.sub(r'\{\*.*?\*\}', '', source, flags=re.S)
     # 地址变量和条件分支与字段门禁共用，保留 route()/sprintf() 原式交给本次真实路由表。
-    EndpointParser().scan(expand_bound_actions(source, lambda expr: '{{' + expr + '}}'))
+    EndpointParser().scan(expand_bound_actions(rendered_preview_forms(current, source), lambda expr: '{{' + expr + '}}'))
 
 if not found:
     sys.exit('没有写端点，端点存在性未验证；检查模板范围。')

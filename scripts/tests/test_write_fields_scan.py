@@ -737,6 +737,7 @@ class WriteFieldsScanTest(unittest.TestCase):
         pieces = {shared: (repo / shared).read_text(encoding='utf-8')}
         cases = [
             (source, ''),
+            (source.replace('data-user-challenge="challenge_token"', 'data-user-challenge="other"', 1), '验证控件'),
             (source.replace('name="account"', 'name="accuont"'), 'accuont'),
             (source.replace('name="smsNotify"', 'name="smsNofity"'), 'smsNofity'),
             (source.replace('action="/api/site/user/ui/forgot"', 'action="/api/site/user/forgot"'), '原生 method/action'),

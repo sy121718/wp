@@ -29,7 +29,6 @@
 <div hidden data-user-preview-labels><span data-user-preview-label="loading">{{ t("ufPrevLoading", "正在加载账号信息…") }}</span><span data-user-preview-label="empty">{{ t("ufPrevEmpty", "还没有可显示的资料。") }}</span><span data-user-preview-label="validation-error">{{ t("ufPrevValidErr", "请检查已填写的信息后重试。") }}</span><span data-user-preview-label="service-error">{{ t("ufPrevSvcErr", "暂时无法连接，请稍后重试。") }}</span><span data-user-preview-label="submitting">{{ t("ufPrevSending", "正在提交，请稍候…") }}</span><span data-user-preview-label="success">{{ t("ufPrevSuccess", "操作已完成，你的账号信息已更新。") }}</span><span data-user-preview-label="forbidden">{{ t("ufPrevForbidden", "此操作暂不可用，请重新登录后重试。") }}</span><span data-user-preview-label="action-unavailable">{{ t("ufActionUnavail", "已登录。目标暂不可用，你可以在这里继续管理账号。") }}</span></div>
 <div hidden data-user-flow-labels><span data-user-flow-label="activation-sent">{{ t("urgverifynote", "请输入邮箱收到的 8 位验证码。") }}</span><span data-user-flow-label="activation-mail-failed">{{ t("urgmailfail", "账号已创建，验证邮件暂未发送，请重试发送验证码。") }}</span><span data-user-flow-label="activated">{{ t("urgactivated", "邮箱验证成功，请登录。") }}</span><span data-user-flow-label="reset-sent">{{ t("ufgsent", "若邮箱已注册，请查收 8 位验证码并设置新密码。") }}</span></div>
 <div hidden data-user-titles><span data-user-mode-title="login">{{ t("ufTitleLogin", "登录") }}</span><span data-user-mode-title="register">{{ t("ufTitleRegister", "注册") }}</span><span data-user-mode-title="forgot">{{ t("ufTitleForgot", "找回密码") }}</span><span data-user-mode-title="reset">{{ t("ufTitleReset", "重置密码") }}</span><span data-user-mode-title="account">{{ t("ufTitleAccount", "我的账号") }}</span><span data-user-mode-title="profile">{{ t("ufTitleProfile", "账号资料") }}</span><span data-user-mode-title="preference">{{ t("ufTtlPreference", "账号偏好") }}</span><span data-user-mode-title="password">{{ t("ufTitlePassword", "修改密码") }}</span><span data-user-mode-title="sessions">{{ t("ufTitleSessions", "登录设备") }}</span></div>
-<p data-site-status role="status" aria-live="polite"></p><button class="sky-user-link btn btn-ghost" type="button" data-user-retry hidden>{{ t("ufRetry", "重试") }}</button>
 <div data-user-guest hidden><p>{{ t("uplguest", "你还没有登录。") }}</p><button class="sky-user-link btn btn-ghost" type="button" data-user-mode="login">{{ t("ulgsubmit", "登录") }}</button>
 </div>
 <div data-user-views>
@@ -40,7 +39,7 @@
 <label class="sky-user-field">{{ t("ulgidentity", "邮箱或用户名") }}<input class="sky-user-input form-input form-input--lg" type="text" name="account" required autocomplete="username"></label>
 <label class="sky-user-field">{{ t("ulgpassword", "密码") }}<input class="sky-user-input form-input form-input--lg" type="password" name="password" required autocomplete="current-password"></label>
 {{ yield nativeCheckbox(name="remember", label=t("ulgremember", "记住我（7 天）"), labelClass="checkbox") }}
-<div data-user-challenge hidden></div>
+<div data-user-challenge="challenge_token" hidden></div>
 <button data-user-challenge-retry hidden class="btn btn-ghost" type="button">{{ t("ufRetry", "重试") }}</button>
 <button class="sky-user-submit btn btn-primary btn-lg" type="submit">{{ t("ulgsubmit", "登录") }}</button>
 </fieldset>
@@ -56,7 +55,7 @@
 <label class="sky-user-field">{{ t("urgemail", "邮箱") }}<input class="sky-user-input form-input form-input--lg" type="email" name="email" required autocomplete="email"></label>
 <label class="sky-user-field">{{ t("urgnickname", "昵称（可选）") }}<input class="sky-user-input form-input form-input--lg" type="text" name="nickname" autocomplete="nickname"></label>
 <label class="sky-user-field">{{ t("urgpassword", "密码") }}<input class="sky-user-input form-input form-input--lg" type="password" name="password" required minlength="8" autocomplete="new-password"></label>
-<div data-user-challenge hidden></div>
+<div data-user-challenge="challenge_token" hidden></div>
 <button data-user-challenge-retry hidden class="btn btn-ghost" type="button">{{ t("ufRetry", "重试") }}</button>
 <button class="sky-user-submit btn btn-primary btn-lg" type="submit">{{ t("urgsubmit", "注册") }}</button>
 </fieldset>
@@ -196,6 +195,7 @@
 </div><button class="sky-user-link btn btn-ghost" type="button" data-user-mode="account">{{ t("uplacctcenter", "进入账号中心") }}</button>
 </section>
 </div>
+<p data-site-status role="status" aria-live="polite"></p><button class="sky-user-link btn btn-ghost" type="button" data-user-retry hidden>{{ t("ufRetry", "重试") }}</button>
 {{- if .V.HasAuthenticatedAction -}}
     <template data-component-action="authenticated" data-action-kind="{{ .V.AuthenticatedAction.Kind }}" data-action-instance="{{ .V.AuthenticatedAction.InstanceID }}" data-action-part="{{ .V.AuthenticatedAction.PartKey }}" data-action-url="{{ .V.AuthenticatedAction.URL }}"></template>
 {{- end -}}

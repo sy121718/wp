@@ -74,7 +74,8 @@ interface SiteDataErrorDetail {
     function mountChallenge(form: HTMLFormElement, key: string, action: string): void {
         const box = form.querySelector<HTMLElement>('[data-user-challenge]');
         const retry = form.querySelector<HTMLButtonElement>('[data-user-challenge-retry]');
-        if (!box || !retry || !form.isConnected || form.closest<HTMLElement>('[data-user-section]')?.hidden) return;
+        const field = box?.dataset.userChallenge;
+        if (!box || !field || !retry || !form.isConnected || form.closest<HTMLElement>('[data-user-section]')?.hidden) return;
         clearChallenge(form);
         const current: {id?:string} = {};
         challenges.set(form, current);
@@ -82,7 +83,7 @@ interface SiteDataErrorDetail {
         loadChallenge().then(api => {
             if (challenges.get(form) !== current || !form.isConnected || form.closest<HTMLElement>('[data-user-section]')?.hidden) return;
             box.hidden = false;
-            current.id = api.render(box, {sitekey:key, action, size:'flexible', 'response-field-name':'challenge_token'});
+            current.id = api.render(box, {sitekey:key, action, size:'flexible', 'response-field-name':field});
         }).catch(() => {
             if (challenges.get(form) === current && form.isConnected) retry.hidden = false;
         });
