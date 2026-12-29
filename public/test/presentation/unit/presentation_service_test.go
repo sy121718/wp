@@ -87,7 +87,7 @@ func newPresFixtureWith(t *testing.T,
 	if wrapRegistry != nil {
 		presRegistry = wrapRegistry(presRegistry)
 	}
-	presSvc := presentationservice.NewService(db, tplSvc, presRegistry, projects, nil, routes)
+	presSvc := presentationservice.NewService(db, tplSvc, presRegistry, projects, nil, routes, presentationservice.WithPerformanceAudit(support.MobileAudit))
 	siteSvc := projectservice.NewSiteService(db, nil)
 	presSvc.Link(presentationservice.PresentationLinkDeps{Sites: siteSvc})
 	site, err := siteSvc.GetDefaultSite(ctx, project.ID)

@@ -26,7 +26,7 @@ func (f *cartFixture) publishCartProducts(t *testing.T, domain string, products 
 	producthttp.RegisterProductSources(entities, collections, f.products)
 	templates := templateservice.NewService(f.db, f.projects, entities)
 	routes := publicationservice.NewService(f.db)
-	pres := presentationservice.NewService(f.db, templates, entities, f.projects, blockservice.NewService(f.db, f.projects, nil), routes)
+	pres := presentationservice.NewService(f.db, templates, entities, f.projects, blockservice.NewService(f.db, f.projects, nil), routes, presentationservice.WithPerformanceAudit(support.MobileAudit))
 	pres.Link(presentationservice.PresentationLinkDeps{Collections: collections, Products: f.products, Sites: projectservice.NewSiteService(f.db, nil)})
 	tpl, err := templates.Create(ctx, &templatedto.CreateReq{ProjectID: f.projectID, Name: "购物车作用域夹具", EntityType: "product", DraftDocument: json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"heading","type":"core.heading","props":{"text":"商品"},"bindings":{"text":{"field":"product.name"}}}]}`)})
 	if err != nil {

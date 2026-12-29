@@ -217,6 +217,10 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 		return built, err
 	}
 
+	if err := s.requireMobile(ctx, urlPath, lang, html); err != nil {
+		return built, err
+	}
+
 	var slotDeps []publish.Dependency
 
 	var collectionSources []string

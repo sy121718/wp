@@ -501,7 +501,7 @@ func TestBUS003CheckoutPortFailFastAndModes(t *testing.T) {
 	entities, collections := core.NewEntitySourceRegistry(), core.NewCollectionRegistry()
 	producthttp.RegisterProductSources(entities, collections, prodSvc)
 	templateSvc := contenttemplateservice.NewService(db, projSvc, entities)
-	presSvc := presentationservice.NewService(db, templateSvc, entities, projSvc, blockservice.NewService(db, projSvc, nil), pubservice.NewService(db))
+	presSvc := presentationservice.NewService(db, templateSvc, entities, projSvc, blockservice.NewService(db, projSvc, nil), pubservice.NewService(db), presentationservice.WithPerformanceAudit(support.MobileAudit))
 	presSvc.Link(presentationservice.PresentationLinkDeps{Collections: collections, Products: prodSvc, Sites: projectservice.NewSiteService(db, nil)})
 	tpl, err := templateSvc.Create(ctx, &templatedto.CreateReq{ProjectID: proj.ID, Name: "BUS003 商品详情", EntityType: "product", DraftDocument: json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"heading","type":"core.heading","props":{"text":"商品"},"bindings":{"text":{"field":"product.name"}}}]}`)})
 	if err != nil {

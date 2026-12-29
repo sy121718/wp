@@ -109,7 +109,7 @@ func newOutboxFixture(t *testing.T) *outboxFixture {
 	if err != nil || site == nil || site.ID == "" {
 		t.Fatalf("获取测试工程默认站点失败: %v", err)
 	}
-	pres := presentationservice.NewService(db, templates, registry, projects, blocks, pub)
+	pres := presentationservice.NewService(db, templates, registry, projects, blocks, pub, presentationservice.WithPerformanceAudit(support.MobileAudit))
 	pres.Link(presentationservice.PresentationLinkDeps{Sites: siteSvc, Collections: collections})
 	artifacts := artifactservice.NewService(db)
 	pages := pageservice.NewService(db, artifacts, pub, projects, blocks, collections, nil, nil, pageservice.WithPerformanceAudit(support.MobileAudit))

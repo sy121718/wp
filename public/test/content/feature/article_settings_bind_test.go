@@ -64,7 +64,7 @@ func newArticleBindFixture(t *testing.T) *articleBindFixture {
 	templates := contenttemplateservice.NewService(db, projects, registry)
 	blocks := blockservice.NewService(db, projects, nil)
 	pres := presentationservice.NewService(db, templates, registry, projects, blocks,
-		pubservice.NewService(db))
+		pubservice.NewService(db), presentationservice.WithPerformanceAudit(support.MobileAudit))
 	pres.Link(presentationservice.PresentationLinkDeps{Sites: projectservice.NewSiteService(db, nil), Collections: collections})
 	return &articleBindFixture{
 		contents: contents, templates: templates, pres: pres,

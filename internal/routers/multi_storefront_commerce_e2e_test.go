@@ -324,7 +324,7 @@ func TestMultiStorefrontCatalogAndCommerce(t *testing.T) {
 	tplSvc := contenttemplateservice.NewService(db, projSvc, entityReg)
 	blockSvc := blockservice.NewService(db, projSvc, nil)
 	pubSvc := publicationservice.NewService(db)
-	presSvc := presentationservice.NewService(db, tplSvc, entityReg, projSvc, blockSvc, pubSvc)
+	presSvc := presentationservice.NewService(db, tplSvc, entityReg, projSvc, blockSvc, pubSvc, presentationservice.WithPerformanceAudit(support.MobileAudit))
 	presSvc.Link(presentationservice.PresentationLinkDeps{
 		Collections: collectionReg,
 		Sites:       siteSvc,

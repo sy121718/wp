@@ -404,7 +404,7 @@ func publishBrowserProducts(t *testing.T, f *cartFixture, siteID string, product
 	registry, collections := core.NewEntitySourceRegistry(), core.NewCollectionRegistry()
 	producthttp.RegisterProductSources(registry, collections, f.products)
 	tpl := templateservice.NewService(f.db, f.projects, registry)
-	pres := presentationservice.NewService(f.db, tpl, registry, f.projects, blockservice.NewService(f.db, f.projects, nil), pubservice.NewService(f.db))
+	pres := presentationservice.NewService(f.db, tpl, registry, f.projects, blockservice.NewService(f.db, f.projects, nil), pubservice.NewService(f.db), presentationservice.WithPerformanceAudit(support.MobileAudit))
 	pres.Link(presentationservice.PresentationLinkDeps{Sites: projectservice.NewSiteService(f.db, nil), Collections: collections, Products: f.products})
 	f.products.Link(productservice.ProductLinkDeps{Templates: tpl, Presentations: pres})
 	tmpl, err := tpl.Create(ctx, &templatedto.CreateReq{ProjectID: f.projectID, Name: "浏览器隔离商品详情", EntityType: "product", DraftDocument: json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"heading","type":"core.heading","props":{"text":"商品"},"bindings":{"text":{"field":"product.name"}}}]}`)})

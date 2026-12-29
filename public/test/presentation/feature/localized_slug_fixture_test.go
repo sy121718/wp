@@ -54,7 +54,7 @@ func newLocalizedSlugFixture(t *testing.T) *localizedSlugFixture {
 	}
 	tplSvc := contenttemplateservice.NewService(db, projects, registry)
 	pubSvc := pubservice.NewService(db)
-	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, pubSvc)
+	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, pubSvc, presentationservice.WithPerformanceAudit(support.MobileAudit))
 
 	l10nRegistry := l10n.NewRegistry()
 	l10nSvc := l10nservice.New(l10nservice.Deps{

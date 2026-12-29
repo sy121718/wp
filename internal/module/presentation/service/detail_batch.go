@@ -126,11 +126,12 @@ func (s *Service) PublishDetails(ctx context.Context, projectID, entityType stri
 		if err != nil {
 			return publishFailedErr(err)
 		}
+		// 本项编译或体检失败时，发布历史也要保留失败实例。
 		results, _, err := s.compileLangs(ctx, inst, frozen)
+		builds = append(builds, detailBuild{inst, create, frozen, results})
 		if err != nil {
 			return err
 		}
-		builds = append(builds, detailBuild{inst, create, frozen, results})
 	}
 	return s.commitDetailBatch(ctx, projectID, builds)
 }

@@ -191,7 +191,7 @@ func TestCMS002TwoSiteTwoLocaleDeleteAndBulkDeleteWithdraw(t *testing.T) {
 	targets.Link(presentationservice.PublishTargetLinkDeps{
 		Routes: pubSvc, Projects: projects, PathLocker: publish.DefaultPathLocker(),
 	})
-	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, pubSvc)
+	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, pubSvc, presentationservice.WithPerformanceAudit(support.MobileAudit))
 	presSvc.Link(presentationservice.PresentationLinkDeps{Sites: siteSvc, Targets: targets})
 	contentSvc.Link(contentservice.ContentLinkDeps{Targets: targets})
 

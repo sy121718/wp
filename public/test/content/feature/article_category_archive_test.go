@@ -52,7 +52,7 @@ func TestArticleCategoryArchiveReadAndWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	tpl := contenttemplateservice.NewService(db, projects, registry)
-	instances := presentationservice.NewService(db, tpl, registry, projects, nil, pubservice.NewService(db))
+	instances := presentationservice.NewService(db, tpl, registry, projects, nil, pubservice.NewService(db), presentationservice.WithPerformanceAudit(support.MobileAudit))
 	instances.Link(presentationservice.PresentationLinkDeps{Sites: sites})
 	h := contenthttp.NewHandle(contents, nil, contenthttp.ArticlePagePorts{Projects: projects, Templates: tpl, Sites: sites, PublishInstances: instances})
 	e := web.New(nil)

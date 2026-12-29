@@ -73,7 +73,7 @@ func newDetailFixture(t *testing.T) *detailFixture {
 	templates := contenttemplateservice.NewService(db, projects, registry)
 	blocks := blockservice.NewService(db, projects, nil)
 	pres := presentationservice.NewService(db, templates, registry, projects, blocks,
-		pubservice.NewService(db))
+		pubservice.NewService(db), presentationservice.WithPerformanceAudit(support.MobileAudit))
 	siteSvc := projectservice.NewSiteService(db, nil)
 	pres.Link(presentationservice.PresentationLinkDeps{Sites: siteSvc, Collections: collections})
 	products.Link(productservice.ProductLinkDeps{

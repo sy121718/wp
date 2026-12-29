@@ -176,7 +176,7 @@ func (f *storefront) publish(t *testing.T, catalog json.RawMessage, ids ...strin
 	tpl := templateservice.NewService(f.db, f.projects, registry)
 	blocks := blockservice.NewService(f.db, f.projects, nil)
 	routes := pubservice.NewService(f.db)
-	pres := presentationservice.NewService(f.db, tpl, registry, f.projects, blocks, routes)
+	pres := presentationservice.NewService(f.db, tpl, registry, f.projects, blocks, routes, presentationservice.WithPerformanceAudit(support.MobileAudit))
 	countries := func(context.Context, string) []commerceport.CheckoutCountry {
 		return []commerceport.CheckoutCountry{{Code: "CN", Label: "中国"}}
 	}

@@ -323,7 +323,7 @@ func newSEOProductFixture(t *testing.T) *seoProductFixture {
 	}
 	tplSvc := contenttemplateservice.NewService(db, projects, registry)
 	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil,
-		pubservice.NewService(db))
+		pubservice.NewService(db), presentationservice.WithPerformanceAudit(support.MobileAudit))
 	siteSvc := projectservice.NewSiteService(db, nil)
 	presSvc.Link(presentationservice.PresentationLinkDeps{Sites: siteSvc})
 	site, err := siteSvc.GetDefaultSite(ctx, project.ID)

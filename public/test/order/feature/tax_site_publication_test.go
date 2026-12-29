@@ -11,6 +11,7 @@ import (
 	publicationservice "go_wp/internal/module/publication/service"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
+	"go_wp/public/test/support"
 	"testing"
 )
 
@@ -22,7 +23,7 @@ func publishTaxProducts(t *testing.T, f *orderFixture, siteID string, products .
 	entities, collections := core.NewEntitySourceRegistry(), core.NewCollectionRegistry()
 	producthttp.RegisterProductSources(entities, collections, f.products)
 	templates := templateservice.NewService(f.db, f.projects, entities)
-	pres := presentationservice.NewService(f.db, templates, entities, f.projects, blockservice.NewService(f.db, f.projects, nil), publicationservice.NewService(f.db))
+	pres := presentationservice.NewService(f.db, templates, entities, f.projects, blockservice.NewService(f.db, f.projects, nil), publicationservice.NewService(f.db), presentationservice.WithPerformanceAudit(support.MobileAudit))
 	pres.Link(presentationservice.PresentationLinkDeps{Collections: collections, Products: f.products, Sites: projectservice.NewSiteService(f.db, nil)})
 	tpl, err := templates.Create(ctx, &templatedto.CreateReq{ProjectID: f.projectID, Name: "税区发布夹具", EntityType: "product", DraftDocument: json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"heading","type":"core.heading","props":{"text":"商品"},"bindings":{"text":{"field":"product.name"}}}]}`)})
 	if err != nil {

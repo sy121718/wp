@@ -106,7 +106,7 @@ func TestPublishTargetWithdraw(t *testing.T) {
 	blockSvc := blockservice.NewService(db, projSvc, nil)
 	realPubSvc := publicationservice.NewService(db)
 	spyPub := &spyPublicationService{PublicationService: realPubSvc}
-	presSvc := presentationservice.NewService(db, tplSvc, entityReg, projSvc, blockSvc, spyPub)
+	presSvc := presentationservice.NewService(db, tplSvc, entityReg, projSvc, blockSvc, spyPub, presentationservice.WithPerformanceAudit(support.MobileAudit))
 	presSvc.Link(presentationservice.PresentationLinkDeps{
 		Collections: collectionReg,
 		Sites:       siteSvc,

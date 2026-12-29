@@ -64,7 +64,7 @@ func newMenuFenceFixture(t *testing.T) *menuFenceFixture {
 	return newMenuFenceWithRoutes(t, nil)
 }
 
-func newMenuFenceWithRoutes(t *testing.T, wrap func(pubcontract.PublicationService) pubcontract.PublicationService) *menuFenceFixture {
+func newMenuFenceWithRoutes(t *testing.T, wrap func(pubcontract.PublicationService) pubcontract.PublicationService, opts ...presentationservice.Option) *menuFenceFixture {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)
@@ -86,7 +86,10 @@ func newMenuFenceWithRoutes(t *testing.T, wrap func(pubcontract.PublicationServi
 	if wrap != nil {
 		routes = wrap(routes)
 	}
-	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, routes)
+	if len(opts) == 0 {
+		opts = []presentationservice.Option{presentationservice.WithPerformanceAudit(support.MobileAudit)}
+	}
+	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil, routes, opts...)
 
 	navSvc := navigationservice.NewService(db, projects)
 	presSvc.Link(presentationservice.PresentationLinkDeps{Sites: projectservice.NewSiteService(db, nil), Navigation: navSvc})
@@ -141,7 +144,7 @@ func newMenuFenceProject(t *testing.T, f *menuFenceFixture) string {
 	tplSvc := contenttemplateservice.NewService(f.db, projects, registry)
 	pubSvc := pubservice.NewService(f.db)
 	var routes pubcontract.PublicationService = pubSvc
-	presSvc := presentationservice.NewService(f.db, tplSvc, registry, projects, nil, routes)
+	presSvc := presentationservice.NewService(f.db, tplSvc, registry, projects, nil, routes, presentationservice.WithPerformanceAudit(support.MobileAudit))
 	navSvc := navigationservice.NewService(f.db, projects)
 	presSvc.Link(presentationservice.PresentationLinkDeps{Sites: projectservice.NewSiteService(f.db, nil), Navigation: navSvc})
 	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{

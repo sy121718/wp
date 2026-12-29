@@ -37,6 +37,7 @@ const maxAutoRebuildInstances = 20
 const instanceLockStripes = 64
 
 type Service struct {
+	mobileAudit             pipeline.MobileAudit
 	actionTargetReferences  source.ActionTargetReferenceReader
 	actionTargetInvalidator source.ActionTargetInvalidator
 	m                       *presentationmodel.Model
@@ -123,14 +124,22 @@ func (s *Service) lockInstance(entityType, entityID string) *sync.Mutex {
 	return &s.instanceLocks[h.Sum32()%instanceLockStripes]
 }
 
-// NewService 接数据库句柄与跨模块契约：Model 在构造函数内部组合。
+type Option func(*Service)
+
+// WithPerformanceAudit 仅替换测量端口，分数、资源与复核规则仍由发布管线判定。
+func WithPerformanceAudit(audit pipeline.MobileAudit) Option {
+	return func(s *Service) { s.mobileAudit = audit }
+}
+
+// NewService 接数据库句柄与跨模块契约，Model 在构造函数内部组合。
 func NewService(db *gorm.DB,
 	templates contenttemplatecontract.ContentTemplateService,
 	registry core.EntitySourceRegistry,
 	project projectcontract.ProjectReader,
 	blocks blockcontract.BlockService,
-	routes pubcontract.PublicationService) *Service {
-	return &Service{
+	routes pubcontract.PublicationService, opts ...Option) *Service {
+	s := &Service{
+		mobileAudit: pipeline.MeasureMobile,
 		m:           presentationmodel.NewModel(db),
 		templates:   templates,
 		registry:    registry,
@@ -143,6 +152,10 @@ func NewService(db *gorm.DB,
 
 		convergeWake: make(chan struct{}, 1),
 	}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 // publicationForSite 返回限定在不可变 SiteID 空间内的发布存储。

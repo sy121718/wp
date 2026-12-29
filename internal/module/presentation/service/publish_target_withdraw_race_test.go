@@ -139,7 +139,7 @@ func setupWithdrawRaceEnv(t *testing.T) *withdrawRaceEnv {
 	blockSvc := blockservice.NewService(db, projSvc, nil)
 	realPubSvc := publicationservice.NewService(db)
 	spyPub := &safeSpyPublicationService{PublicationService: realPubSvc}
-	presSvc := presentationservice.NewService(db, tplSvc, entityReg, projSvc, blockSvc, spyPub)
+	presSvc := presentationservice.NewService(db, tplSvc, entityReg, projSvc, blockSvc, spyPub, presentationservice.WithPerformanceAudit(support.MobileAudit))
 	presSvc.Link(presentationservice.PresentationLinkDeps{
 		Collections: collectionReg,
 		Sites:       siteSvc,

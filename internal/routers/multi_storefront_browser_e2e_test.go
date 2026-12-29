@@ -193,7 +193,7 @@ func TestMultiStorefrontBrowserE2E(t *testing.T) {
 	producthttp.RegisterProductSources(entityReg, collectionReg, prodSvc)
 	tplSvc := contenttemplateservice.NewService(db, projSvc, entityReg)
 	blockSvc := blockservice.NewService(db, projSvc, nil)
-	presSvc := presentationservice.NewService(db, tplSvc, entityReg, projSvc, blockSvc, pubSvc)
+	presSvc := presentationservice.NewService(db, tplSvc, entityReg, projSvc, blockSvc, pubSvc, presentationservice.WithPerformanceAudit(support.MobileAudit))
 	presSvc.Link(presentationservice.PresentationLinkDeps{
 		Collections: collectionReg,
 		Sites:       siteSvc,
