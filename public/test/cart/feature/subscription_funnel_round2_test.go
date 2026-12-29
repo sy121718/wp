@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"errors"
 	"github.com/google/uuid"
 	cartdto "go_wp/internal/module/cart/dto"
 	cartservice "go_wp/internal/module/cart/service"
@@ -15,8 +16,10 @@ import (
 	projectservice "go_wp/internal/module/project/service"
 	subscriptiondto "go_wp/internal/module/subscription/dto"
 	subscriptionservice "go_wp/internal/module/subscription/service"
+	"go_wp/pkg/risk"
 	"go_wp/pkg/rls"
 	"gorm.io/gorm"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -225,6 +228,16 @@ func TestFunnelVersionExplicitAddsAndSeparatePostOrder(t *testing.T) {
 	if _, err = svc.Confirm(ctx, &no, false); err == nil {
 		t.Fatal("未确认可建单")
 	}
+	denied := errors.New("拒绝")
+	reject := risk.WithCheck(ctx, func(action risk.Action, sub risk.Subject) error {
+		if action != risk.Checkout || sub != (risk.Subject{Project: f.projectID, Site: site, Account: strconv.FormatUint(user, 10)}) {
+			t.Fatal("活动订单应按已核验归属检查")
+		}
+		return denied
+	})
+	if result, err := svc.Confirm(reject, accept, false); result != nil || !errors.Is(err, denied) {
+		t.Fatalf("活动确认未拒绝，得到 %v", err)
+	}
 	var wg sync.WaitGroup
 	errs := make(chan error, 6)
 	for range 6 {
@@ -252,12 +265,15 @@ func TestFunnelVersionExplicitAddsAndSeparatePostOrder(t *testing.T) {
 	if out.Quote.Total != 440 || out.Version.Version != 1 {
 		t.Fatal("旧活动参与被新版本替换")
 	}
+	if result, err := svc.Confirm(reject, accept, true); result != nil || !errors.Is(err, denied) {
+		t.Fatalf("购后确认未拒绝，得到 %v", err)
+	}
 	out, err = svc.Confirm(ctx, accept, true)
 	growthCheck(t, err)
 	if out.PostOrder == nil || out.PostOrder.ID == mainID || out.PostOrder.Total != 440 {
 		t.Fatal("购后必须独立订单")
 	}
-	again, err := svc.Confirm(ctx, accept, true)
+	again, err := svc.Confirm(reject, accept, true)
 	growthCheck(t, err)
 	if again.PostOrder.ID != out.PostOrder.ID {
 		t.Fatal("购后重放重复下单")

@@ -12,8 +12,10 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/risk"
 	"go_wp/pkg/rls"
 	"gorm.io/gorm"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -486,6 +488,10 @@ func (s *Service) Confirm(ctx context.Context, r *dto.AcceptReq, post bool) (*Vi
 			raw, basis = *run.PostRequest, *run.PostQuote
 		} else if time.Now().UTC().After(run.ExpiresAt) {
 			return nil, enums.Err(enums.ErrExpired)
+		}
+		// 已完成的重放直接返回；新确认按已锁定的活动归属执行结账检查。
+		if err := risk.Check(ctx, risk.Checkout, risk.Subject{Project: run.ProjectID, Site: run.SiteID, Account: strconv.FormatUint(run.UserID, 10)}); err != nil {
+			return nil, err
 		}
 		req, err := decodeRequest(raw, basis, r.UserID)
 		if err != nil {
