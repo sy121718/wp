@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -18,7 +17,6 @@ import (
 
 // deleteProbeMedia 只记录删除是否真的落到 service：本用例只关心绑定层放不放行。
 type deleteProbeMedia struct {
-	mediacontract.MediaService
 	got *mediadto.DeleteReq
 }
 
@@ -55,7 +53,7 @@ func TestMediaDeleteBinding(t *testing.T) {
 			svc := &deleteProbeMedia{}
 			router := web.New(nil)
 			view.InstallOnRouter(router)
-			router.Scene("media").JSON().POST("/delete", NewHandle(svc).Delete).OnSuccess(mediaenums.MsgSuccess)
+			router.Scene("media").JSON().POST("/delete", (&Handle{delete: svc.Delete}).Delete).OnSuccess(mediaenums.MsgSuccess)
 			req := httptest.NewRequest(http.MethodPost, "/delete", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
 			rec := httptest.NewRecorder()
@@ -77,7 +75,7 @@ func TestMediaEditDeletePreservesStringID(t *testing.T) {
 	svc := &deleteProbeMedia{}
 	router := web.New(nil)
 	view.InstallOnRouter(router)
-	router.Scene("media").POST("/admin/media/delete", NewHandle(svc).MediaEditDelete)
+	router.Scene("media").POST("/admin/media/delete", (&Handle{delete: svc.Delete}).MediaEditDelete)
 	req := httptest.NewRequest(http.MethodPost, "/admin/media/delete", strings.NewReader("id=9007199254740993"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()

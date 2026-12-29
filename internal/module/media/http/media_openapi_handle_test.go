@@ -3,12 +3,12 @@ package mediahttp
 import (
 	"context"
 	"errors"
+	mediaservice "go_wp/internal/module/media/service"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
 	json "go_wp/pkg/jsonx"
 	mw "go_wp/pkg/middleware"
@@ -18,7 +18,7 @@ import (
 )
 
 type mediaOpenAPIStub struct {
-	mediacontract.MediaService
+	*mediaservice.Service
 	deleteCalls   int
 	referencesErr error
 }

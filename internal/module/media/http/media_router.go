@@ -4,11 +4,10 @@ import (
 	mediaenums "go_wp/internal/module/media/enums"
 	"net/http"
 
-	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
-	mediatasks "go_wp/internal/module/media/tasks"
 	mediarender "go_wp/internal/module/media/render"
 	mediaservice "go_wp/internal/module/media/service"
+	mediatasks "go_wp/internal/module/media/tasks"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
@@ -57,7 +56,7 @@ func (m *MediaModule) Setup() {
 	setupMediaPages(p.AdminPages, m.Service)
 }
 
-func setupMediaOpenAPI(api *web.Router, svc mediacontract.MediaService) {
+func setupMediaOpenAPI(api *web.Router, svc mediaOpenAPIStore) {
 	if api == nil || svc == nil {
 		return
 	}
@@ -97,7 +96,7 @@ func setupMediaRoutes(g *web.Router, svc *mediaservice.Service) {
 }
 
 // setupMediaPages 把媒体页挂到后台页面组上；它只由 Setup 调用。
-func setupMediaPages(adminPages *web.Router, svc mediacontract.MediaService) {
+func setupMediaPages(adminPages *web.Router, svc *mediaservice.Service) {
 	if adminPages == nil {
 		return
 	}

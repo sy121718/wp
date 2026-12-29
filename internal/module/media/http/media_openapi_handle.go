@@ -3,11 +3,11 @@ package mediahttp
 import (
 	"context"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"strconv"
 	"strings"
 
-	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
 	"go_wp/pkg/binding"
 	mw "go_wp/pkg/middleware"
@@ -15,8 +15,17 @@ import (
 	"go_wp/pkg/web"
 )
 
+type mediaOpenAPIStore interface {
+	Delete(ctx context.Context, req *mediadto.DeleteReq) error
+	Detail(ctx context.Context, req *mediadto.DetailReq) (*mediadto.AttachmentResp, error)
+	List(ctx context.Context, req *mediadto.ListReq) (*mediadto.ListResp, error)
+	References(ctx context.Context, id uint64) (res []mediadto.AttachmentRefResp, err error)
+	UpdateAttachment(ctx context.Context, req *mediadto.AttachmentUpdateReq) error
+	Upload(ctx context.Context, file *multipart.FileHeader, categoryID *uint64) (*mediadto.AttachmentResp, error)
+}
+
 type mediaOpenAPIHandle struct {
-	svc mediacontract.MediaService
+	svc mediaOpenAPIStore
 }
 
 func parseMediaIDParam(c *web.Ctx) (uint64, error) {

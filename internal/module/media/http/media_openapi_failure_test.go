@@ -2,18 +2,18 @@ package mediahttp
 
 import (
 	"bytes"
+	mediaservice "go_wp/internal/module/media/service"
 	"mime/multipart"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	mediacontract "go_wp/internal/module/media/contract"
 	"go_wp/pkg/enums"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
-type noWriteMedia struct{ mediacontract.MediaService }
+type noWriteMedia struct{ *mediaservice.Service }
 
 // 测试只允许在校验和预演路径返回，任何落库调用都会触发未装配的服务。
 func TestOpenAPIMediaFieldHintsAndDryRun(t *testing.T) {

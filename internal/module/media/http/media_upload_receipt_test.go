@@ -9,7 +9,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
 	mediaenums "go_wp/internal/module/media/enums"
 	"go_wp/pkg/facing"
@@ -20,7 +19,6 @@ import (
 
 // uploadReceiptMedia 是最小上传桩：成功给出带 id 的附件，失败原样透出错误。
 type uploadReceiptMedia struct {
-	mediacontract.MediaService
 	resp *mediadto.AttachmentResp
 	err  error
 }
@@ -37,7 +35,7 @@ type uploadReceipt struct {
 	} `json:"data"`
 }
 
-func postUploadReceipt(t *testing.T, svc mediacontract.MediaService, withFile bool) (*httptest.ResponseRecorder, uploadReceipt) {
+func postUploadReceipt(t *testing.T, svc *uploadReceiptMedia, withFile bool) (*httptest.ResponseRecorder, uploadReceipt) {
 	t.Helper()
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
@@ -55,7 +53,7 @@ func postUploadReceipt(t *testing.T, svc mediacontract.MediaService, withFile bo
 	}
 	router := web.New(nil)
 	view.InstallOnRouter(router)
-	router.Scene("media").JSON().POST("/api/media/upload", NewHandle(svc).Upload).OnSuccess(mediaenums.MsgSuccess)
+	router.Scene("media").JSON().POST("/api/media/upload", (&Handle{upload: svc.Upload}).Upload).OnSuccess(mediaenums.MsgSuccess)
 	req := httptest.NewRequest(http.MethodPost, "/api/media/upload", &body)
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	rec := httptest.NewRecorder()
@@ -91,7 +89,7 @@ func TestMediaUploadSuccessReceipt(t *testing.T) {
 func TestMediaUploadFailureReceipt(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
-		svc      mediacontract.MediaService
+		svc      *uploadReceiptMedia
 		withFile bool
 		status   int
 	}{

@@ -2,9 +2,12 @@ package mediahttp
 
 import (
 	"archive/zip"
+	"context"
 	"errors"
 	"fmt"
+	mediaservice "go_wp/internal/module/media/service"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"os"
@@ -13,7 +16,6 @@ import (
 	"strings"
 	"time"
 
-	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
 	mediaenums "go_wp/internal/module/media/enums"
 	mediarender "go_wp/internal/module/media/render"
@@ -24,20 +26,34 @@ import (
 	"go_wp/pkg/web"
 )
 
+type attachmentLister interface {
+	List(ctx context.Context, req *mediadto.ListReq) (*mediadto.ListResp, error)
+}
+
 // Handle 是媒体数据接口的控制器集合。
 type Handle struct {
-	svc mediacontract.MediaService
+	delete      func(ctx context.Context, req *mediadto.DeleteReq) error
+	attachments attachmentLister
+	replace     func(ctx context.Context, id uint64, file *multipart.FileHeader) (res *mediadto.AttachmentResp, err error)
+	upload      func(ctx context.Context, file *multipart.FileHeader, categoryID *uint64) (*mediadto.AttachmentResp, error)
+	service     *mediaservice.Service
 }
 
 // NewHandle 构造媒体数据接口控制器。
-func NewHandle(svc mediacontract.MediaService) *Handle {
-	return &Handle{svc: svc}
+func NewHandle(svc *mediaservice.Service) *Handle {
+	return &Handle{
+		service:     svc,
+		delete:      svc.Delete,
+		attachments: svc,
+		replace:     svc.Replace,
+		upload:      svc.Upload,
+	}
 }
 
 // MediaPage 渲染媒体库后台页。
 func (h *Handle) MediaPage(c *web.Ctx) (any, error) {
 	return &mediadto.MediaPageResp{
-		OptimizationEnabled: h.svc.OptimizationEnabled(),
+		OptimizationEnabled: h.service.OptimizationEnabled(),
 		Title:               mediaenums.Heading,
 		JSVer:               mediaLibJsVer(),
 	}, nil
@@ -85,12 +101,12 @@ func (h *Handle) MediaEditPage(c *web.Ctx) (any, error) {
 	}
 	ctx := c.Context()
 
-	att, derr := h.svc.Detail(ctx, &mediadto.DetailReq{ID: req.ID})
+	att, derr := h.service.Detail(ctx, &mediadto.DetailReq{ID: req.ID})
 	if derr != nil {
 		return nil, derr
 	}
 
-	tree, terr := h.svc.CategoryTree(ctx)
+	tree, terr := h.service.CategoryTree(ctx)
 	if terr != nil {
 		return nil, terr
 	}
@@ -130,7 +146,7 @@ func (h *Handle) MediaEditSave(c *web.Ctx) error {
 	fileName := strings.TrimSpace(form.FileName)
 	categoryID := form.CategoryID
 	alt, title, description := form.Alt, form.Title, form.Description
-	return h.svc.UpdateAttachment(c.Context(), &mediadto.AttachmentUpdateReq{
+	return h.service.UpdateAttachment(c.Context(), &mediadto.AttachmentUpdateReq{
 		ID: form.ID, FileName: &fileName, CategoryID: &categoryID,
 		Alt: &alt, Title: &title, Description: &description,
 	})
@@ -143,7 +159,7 @@ func (h *Handle) MediaEditDelete(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.Delete(c.Context(), &mediadto.DeleteReq{IDs: []string{form.ID}})
+	return h.delete(c.Context(), &mediadto.DeleteReq{IDs: []string{form.ID}})
 }
 
 // mediaLibJsVer 用媒体脚本的修改时间作为版本戳，提示浏览器刷新缓存。
@@ -177,7 +193,7 @@ func (h *Handle) Upload(c *web.Ctx) (any, error) {
 	if form.File == nil {
 		return nil, mediaenums.Err(mediaenums.ErrUploadEmpty)
 	}
-	return h.svc.Upload(c.Context(), form.File, form.CategoryIDValue())
+	return h.upload(c.Context(), form.File, form.CategoryIDValue())
 }
 
 func (h *Handle) List(c *web.Ctx) (any, error) {
@@ -186,7 +202,7 @@ func (h *Handle) List(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.List(c.Context(), req)
+	return h.attachments.List(c.Context(), req)
 }
 
 func (h *Handle) Detail(c *web.Ctx) (any, error) {
@@ -195,7 +211,7 @@ func (h *Handle) Detail(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.Detail(c.Context(), req)
+	return h.service.Detail(c.Context(), req)
 }
 
 func (h *Handle) Delete(c *web.Ctx) (any, error) {
@@ -204,7 +220,7 @@ func (h *Handle) Delete(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return nil, h.svc.Delete(c.Context(), req)
+	return nil, h.delete(c.Context(), req)
 }
 
 func (h *Handle) Replace(c *web.Ctx) (any, error) {
@@ -218,7 +234,7 @@ func (h *Handle) Replace(c *web.Ctx) (any, error) {
 	if form.File == nil {
 		return nil, mediaenums.Err(mediaenums.ErrUploadEmpty)
 	}
-	return h.svc.Replace(c.Context(), form.ID, form.File)
+	return h.replace(c.Context(), form.ID, form.File)
 }
 
 func (h *Handle) References(c *web.Ctx) (any, error) {
@@ -227,11 +243,11 @@ func (h *Handle) References(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.References(c.Context(), query.ID)
+	return h.service.References(c.Context(), query.ID)
 }
 
 func (h *Handle) CategoryTree(c *web.Ctx) (any, error) {
-	return h.svc.CategoryTree(c.Context())
+	return h.service.CategoryTree(c.Context())
 }
 
 func (h *Handle) CategoryCreate(c *web.Ctx) (any, error) {
@@ -240,7 +256,7 @@ func (h *Handle) CategoryCreate(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.CreateCategory(c.Context(), req)
+	return h.service.CreateCategory(c.Context(), req)
 }
 
 func (h *Handle) CategoryUpdate(c *web.Ctx) (any, error) {
@@ -249,7 +265,7 @@ func (h *Handle) CategoryUpdate(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return nil, h.svc.UpdateCategory(c.Context(), req)
+	return nil, h.service.UpdateCategory(c.Context(), req)
 }
 
 func (h *Handle) CategoryDelete(c *web.Ctx) (any, error) {
@@ -258,7 +274,7 @@ func (h *Handle) CategoryDelete(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return nil, h.svc.DeleteCategory(c.Context(), req)
+	return nil, h.service.DeleteCategory(c.Context(), req)
 }
 
 func (h *Handle) UpdateAttachment(c *web.Ctx) (any, error) {
@@ -267,7 +283,7 @@ func (h *Handle) UpdateAttachment(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return nil, h.svc.UpdateAttachment(c.Context(), req)
+	return nil, h.service.UpdateAttachment(c.Context(), req)
 }
 
 func (h *Handle) GenerateVariants(c *web.Ctx) (any, error) {
@@ -275,7 +291,7 @@ func (h *Handle) GenerateVariants(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.GenerateVariants(c.Context(), req.ID)
+	return h.service.GenerateVariants(c.Context(), req.ID)
 }
 
 func (h *Handle) Download(c *web.Ctx) (web.Result, error) {
@@ -284,7 +300,7 @@ func (h *Handle) Download(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 
-	plan, err := h.svc.BuildDownloadPlan(c.Context(), query.ID, response.RequestLanguage(c))
+	plan, err := h.service.BuildDownloadPlan(c.Context(), query.ID, response.RequestLanguage(c))
 	if err != nil {
 		return nil, err
 	}
@@ -301,7 +317,7 @@ func (h *Handle) DownloadBatch(c *web.Ctx) (web.Result, error) {
 	if len(ids) == 0 {
 		return nil, mediaenums.Err(mediaenums.ErrDownloadEmpty)
 	}
-	plan, err := h.svc.BuildBatchDownloadPlan(c.Context(), ids, response.RequestLanguage(c))
+	plan, err := h.service.BuildBatchDownloadPlan(c.Context(), ids, response.RequestLanguage(c))
 	if err != nil {
 		return nil, err
 	}
