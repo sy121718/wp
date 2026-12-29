@@ -39,11 +39,6 @@ func mapRLSErr(err error) error {
 	return err
 }
 
-type settingsStore interface {
-	Get(ctx context.Context, projectID string) (*livechatmodel.SettingsEntity, error)
-	Upsert(ctx context.Context, projectID string, e *livechatmodel.SettingsEntity) error
-}
-
 type agentStore interface {
 	Get(ctx context.Context, adminUserID uint64) (*livechatmodel.AgentEntity, error)
 	ListByAdminIDs(ctx context.Context, ids []uint64) (map[uint64]*livechatmodel.AgentEntity, error)
@@ -106,7 +101,6 @@ type ServiceDeps struct {
 
 // Service 实现站点悬浮球访客对话、销售池路由、IM 双端协同与超时兜底。
 type Service struct {
-	settings       settingsStore
 	agents         agentStore
 	convs          convStore
 	msgs           msgStore
@@ -130,7 +124,6 @@ type Service struct {
 // NewService 构造 livechat 核心服务。
 func NewService(d ServiceDeps) *Service {
 	return newServiceWithStores(
-		livechatmodel.NewSettingsModel(d.DB),
 		livechatmodel.NewAgentModel(d.DB),
 		livechatmodel.NewConversationModel(d.DB),
 		livechatmodel.NewMessageModel(d.DB),
@@ -139,7 +132,7 @@ func NewService(d ServiceDeps) *Service {
 	)
 }
 
-func newServiceWithStores(st settingsStore, ag agentStore, cv convStore, ms msgStore, rm roomStore, d ServiceDeps) *Service {
+func newServiceWithStores(ag agentStore, cv convStore, ms msgStore, rm roomStore, d ServiceDeps) *Service {
 	var locker schedule.Locker
 	if d.DB != nil {
 		locker = schedule.NewPostgresLocker(d.DB)
@@ -147,7 +140,6 @@ func newServiceWithStores(st settingsStore, ag agentStore, cv convStore, ms msgS
 		locker = schedule.NewMemoryLocker()
 	}
 	return &Service{
-		settings:       st,
 		agents:         ag,
 		convs:          cv,
 		msgs:           ms,

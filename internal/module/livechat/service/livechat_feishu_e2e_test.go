@@ -302,15 +302,16 @@ func TestMultiAgentFeishuPBBP2RoutingAndMutualReply(t *testing.T) {
 		t.Fatalf("realtime.New: %v", err)
 	}
 	svc := newServiceWithStores(
-		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
+		newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
-			CookieSecret: "e2e-feishu-secret",
-			Projects:     stubLcProjects{id: testLivechatProjectID},
-			AI:           &stubLcAI{},
-			Admins:       admins,
-			RoleMembers:  admins,
-			IMBridge:     bridge,
-			Hub:          hub,
+			ModuleSettings: &stubModuleSettings{},
+			CookieSecret:   "e2e-feishu-secret",
+			Projects:       stubLcProjects{id: testLivechatProjectID},
+			AI:             &stubLcAI{},
+			Admins:         admins,
+			RoleMembers:    admins,
+			IMBridge:       bridge,
+			Hub:            hub,
 		},
 	)
 
@@ -606,15 +607,16 @@ func TestFeishuDedicatedRoomZeroCrosstalkLifecycle(t *testing.T) {
 		t.Fatalf("realtime.New: %v", err)
 	}
 	svc := newServiceWithStores(
-		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
+		newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
-			CookieSecret: "e2e-room-secret",
-			Projects:     stubLcProjects{id: testLivechatProjectID},
-			AI:           &stubLcAI{},
-			Admins:       admins,
-			RoleMembers:  admins,
-			IMBridge:     bridge,
-			Hub:          hub,
+			ModuleSettings: &stubModuleSettings{},
+			CookieSecret:   "e2e-room-secret",
+			Projects:       stubLcProjects{id: testLivechatProjectID},
+			AI:             &stubLcAI{},
+			Admins:         admins,
+			RoleMembers:    admins,
+			IMBridge:       bridge,
+			Hub:            hub,
 		},
 	)
 
@@ -933,15 +935,16 @@ func TestFeishuDedicatedRoomPoolClaimBackAndExclusivity(t *testing.T) {
 		t.Fatalf("realtime.New: %v", err)
 	}
 	svc := newServiceWithStores(
-		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
+		newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
-			CookieSecret: "e2e-pool-secret",
-			Projects:     stubLcProjects{id: testLivechatProjectID},
-			AI:           &stubLcAI{},
-			Admins:       admins,
-			RoleMembers:  admins,
-			IMBridge:     bridge,
-			Hub:          hub,
+			ModuleSettings: &stubModuleSettings{},
+			CookieSecret:   "e2e-pool-secret",
+			Projects:       stubLcProjects{id: testLivechatProjectID},
+			AI:             &stubLcAI{},
+			Admins:         admins,
+			RoleMembers:    admins,
+			IMBridge:       bridge,
+			Hub:            hub,
 		},
 	)
 

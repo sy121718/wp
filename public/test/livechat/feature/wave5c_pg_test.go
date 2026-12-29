@@ -18,33 +18,27 @@ import (
 	livechathttp "go_wp/internal/module/livechat/http"
 	livechatmodel "go_wp/internal/module/livechat/model"
 	livechatservice "go_wp/internal/module/livechat/service"
-	projectcontract "go_wp/internal/module/project/contract"
+	projectdto "go_wp/internal/module/project/dto"
+	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/realtime"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
-type stubWave5CProjects struct{ projectcontract.ProjectReader }
-
-func (stubWave5CProjects) List(context.Context) ([]projectcontract.ProjectResp, error) {
-	return nil, nil
-}
-func (stubWave5CProjects) ResolveProjectID(_ context.Context, explicit string) (string, error) {
-	return explicit, nil
-}
-
 func TestWave5C_LivechatPG_LatestMessagesTokensAndUniqueOpenSession(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	ctx := context.Background()
-	pid := uuid.NewString()
-	now := time.Now().UTC()
-	if err := db.Exec(`INSERT INTO projects (id, name, settings, create_time, update_time) VALUES (?, 'lc-w5c', '{}'::jsonb, ?, ?)`, pid, now, now).Error; err != nil {
-		t.Fatalf("seed project: %v", err)
+	projects := projectservice.NewService(db)
+	project, err := projects.Create(ctx, &projectdto.CreateReq{Name: "lc-w5c"})
+	if err != nil {
+		t.Fatal(err)
 	}
+	pid := project.ID
+	now := time.Now().UTC()
 
 	convs := livechatmodel.NewConversationModel(db)
 	msgs := livechatmodel.NewMessageModel(db)
-	svc := livechatservice.NewService(livechatservice.ServiceDeps{DB: db, Projects: stubWave5CProjects{}})
+	svc := livechatservice.NewService(livechatservice.ServiceDeps{DB: db, Projects: projects, ModuleSettings: projects})
 	if _, err := svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{ProjectID: pid, Enabled: true}); err != nil {
 		t.Fatal(err)
 	}

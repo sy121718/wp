@@ -35,8 +35,8 @@ func TestWave5C_PublishConvEventNoDoubleEncode(t *testing.T) {
 	defer sub.Close()
 
 	svc := newServiceWithStores(
-		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
-		ServiceDeps{Projects: stubLcProjects{id: testLivechatProjectID}, Hub: hub},
+		newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
+		ServiceDeps{ModuleSettings: &stubModuleSettings{}, Projects: stubLcProjects{id: testLivechatProjectID}, Hub: hub},
 	)
 	svc.publishConvEvent(context.Background(), testLivechatProjectID, convID, "message", map[string]any{"content": "你好"})
 
@@ -57,8 +57,8 @@ func TestWave5C_PublishConvEventNoDoubleEncode(t *testing.T) {
 func TestWave5C_VisitorHandoffIdempotentAndBudgetZeroAndValidation(t *testing.T) {
 	ctx := context.Background()
 	svc := newServiceWithStores(
-		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
-		ServiceDeps{Projects: stubLcProjects{id: testLivechatProjectID}},
+		newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
+		ServiceDeps{ModuleSettings: &stubModuleSettings{}, Projects: stubLcProjects{id: testLivechatProjectID}},
 	)
 	// BUG-477: DailyAIBudget=0 必须保留为 0（不限制），不得被覆盖回 200000
 	saved, err := svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{
@@ -116,16 +116,19 @@ func TestWave5C_IMInboundReadOnlyAndPermAndCrossAgentDenied(t *testing.T) {
 		},
 	}
 	svc := newServiceWithStores(
-		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
+		newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
-			Projects: stubLcProjects{id: testLivechatProjectID},
-			IMBridge: bridge,
+			ModuleSettings: &stubModuleSettings{},
+			Projects:       stubLcProjects{id: testLivechatProjectID},
+			IMBridge:       bridge,
 			PermCheck: func(_ context.Context, adminID uint64, perm string) bool {
 				return adminID == 10 && (perm == "livechat:close" || perm == "livechat:release")
 			},
 		},
 	)
-	_, _ = svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{ProjectID: testLivechatProjectID, Enabled: true})
+	if _, err := svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{ProjectID: testLivechatProjectID, Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
 	sess, _ := svc.OpenOrResumeSession(ctx, "vis-sec", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID})
 	_, _ = svc.AdminTakeover(ctx, 20, &livechatdto.ConvActionReq{ProjectID: testLivechatProjectID, ConversationID: sess.SessionID})
 	c, _ := svc.convs.Get(ctx, testLivechatProjectID, sess.SessionID)
@@ -152,10 +155,12 @@ func TestWave5C_AdminTakeoverResetsOldIMRoute(t *testing.T) {
 	ctx := context.Background()
 	convs := newMemConvStore()
 	svc := newServiceWithStores(
-		newMemSettingsStore(), newMemAgentStore(), convs, newMemMsgStore(), newMemRoomStore(),
-		ServiceDeps{Projects: stubLcProjects{id: testLivechatProjectID}},
+		newMemAgentStore(), convs, newMemMsgStore(), newMemRoomStore(),
+		ServiceDeps{ModuleSettings: &stubModuleSettings{}, Projects: stubLcProjects{id: testLivechatProjectID}},
 	)
-	_, _ = svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{ProjectID: testLivechatProjectID, Enabled: true})
+	if _, err := svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{ProjectID: testLivechatProjectID, Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
 	sess, _ := svc.OpenOrResumeSession(ctx, "vis-rt", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID})
 	convs.mu.Lock()
 	convs.rows[sess.SessionID].AssignedAdminID = 10
@@ -193,10 +198,12 @@ func TestWave5C_ClaimAndOpenRoomSurfacesWriteErrorAndMatchesBotUser(t *testing.T
 		},
 	}
 	svc := newServiceWithStores(
-		newMemSettingsStore(), newMemAgentStore(), &failingBindRoomStore{memConvStore: baseConvs, fail: errors.New("room persist failed")}, newMemMsgStore(), newMemRoomStore(),
-		ServiceDeps{Projects: stubLcProjects{id: testLivechatProjectID}, IMBridge: bridge},
+		newMemAgentStore(), &failingBindRoomStore{memConvStore: baseConvs, fail: errors.New("room persist failed")}, newMemMsgStore(), newMemRoomStore(),
+		ServiceDeps{ModuleSettings: &stubModuleSettings{}, Projects: stubLcProjects{id: testLivechatProjectID}, IMBridge: bridge},
 	)
-	_, _ = svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{ProjectID: testLivechatProjectID, Enabled: true})
+	if _, err := svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{ProjectID: testLivechatProjectID, Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
 	sess, _ := svc.OpenOrResumeSession(ctx, "vis-err", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID})
 	c, _ := baseConvs.Get(ctx, testLivechatProjectID, sess.SessionID)
 
@@ -216,13 +223,15 @@ func TestWave5C_ProcessTimeoutsOnlyCountsOnceConcurrently(t *testing.T) {
 	}
 	agents := newMemAgentStore()
 	svc := newServiceWithStores(
-		newMemSettingsStore(), agents, newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
-		ServiceDeps{Projects: stubLcProjects{id: testLivechatProjectID}, IMBridge: bridge},
+		agents, newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
+		ServiceDeps{ModuleSettings: &stubModuleSettings{}, Projects: stubLcProjects{id: testLivechatProjectID}, IMBridge: bridge},
 	)
-	_, _ = svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{
+	if _, err := svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{
 		ProjectID: testLivechatProjectID, Enabled: true, HandoffEnabled: true,
 		FirstReplyTimeoutSec: 10, MaxConsecutiveTimeouts: 5,
-	})
+	}); err != nil {
+		t.Fatal(err)
+	}
 	sess, _ := svc.OpenOrResumeSession(ctx, "vis-to", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID})
 	_, _ = svc.VisitorRequestHandoff(ctx, testLivechatProjectID, "vis-to", sess.SessionID)
 	fakeClk.Advance(20 * time.Second)

@@ -6,7 +6,7 @@ import "go_wp/pkg/modulekit"
 func Manifest() modulekit.Manifest {
 	return modulekit.Manifest{
 		Name:       "livechat",
-		Tables:     []string{"livechat_agents", "livechat_conv_rooms", "livechat_conversations", "livechat_messages", "livechat_settings"},
+		Tables:     []string{"livechat_agents", "livechat_conv_rooms", "livechat_conversations", "livechat_messages"},
 		I18nShards: []string{"livechat"},
 	}
 }

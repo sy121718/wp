@@ -27,33 +27,6 @@ import (
 
 // --- 内存持久化桩 ---
 
-type memSettingsStore struct {
-	mu   sync.Mutex
-	rows map[string]*livechatmodel.SettingsEntity
-}
-
-func newMemSettingsStore() *memSettingsStore {
-	return &memSettingsStore{rows: make(map[string]*livechatmodel.SettingsEntity)}
-}
-
-func (s *memSettingsStore) Get(_ context.Context, projectID string) (*livechatmodel.SettingsEntity, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if r, ok := s.rows[projectID]; ok {
-		cp := *r
-		return &cp, nil
-	}
-	return nil, nil
-}
-
-func (s *memSettingsStore) Upsert(_ context.Context, projectID string, e *livechatmodel.SettingsEntity) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	cp := *e
-	s.rows[projectID] = &cp
-	return nil
-}
-
 type memAgentStore struct {
 	mu   sync.Mutex
 	rows map[uint64]*livechatmodel.AgentEntity
@@ -551,23 +524,33 @@ func (p stubLcProjects) ListThemesByBlockID(context.Context, string) ([]projectc
 }
 
 type stubModuleSettings struct {
-	mu   sync.Mutex
-	data map[string]json.RawMessage
+	mu                sync.Mutex
+	data              map[[2]string]json.RawMessage
+	reads, writes     int
+	readErr, writeErr error
 }
 
-func (s *stubModuleSettings) GetModuleSettings(_ context.Context, _ string, ns string) (json.RawMessage, error) {
+func (s *stubModuleSettings) GetModuleSettings(_ context.Context, projectID, ns string) (json.RawMessage, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.data[ns], nil
-}
-
-func (s *stubModuleSettings) SaveModuleSettings(_ context.Context, _ string, ns string, raw json.RawMessage) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.data == nil {
-		s.data = make(map[string]json.RawMessage)
+	s.reads++
+	if s.readErr != nil {
+		return nil, s.readErr
 	}
-	s.data[ns] = raw
+	return s.data[[2]string{projectID, ns}], nil
+}
+
+func (s *stubModuleSettings) SaveModuleSettings(_ context.Context, projectID, ns string, raw json.RawMessage) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.writes++
+	if s.writeErr != nil {
+		return s.writeErr
+	}
+	if s.data == nil {
+		s.data = make(map[[2]string]json.RawMessage)
+	}
+	s.data[[2]string{projectID, ns}] = raw
 	return nil
 }
 
@@ -740,7 +723,7 @@ func TestVisitorRestrictedAIAndTokenBudgetFuse(t *testing.T) {
 		t.Fatalf("realtime.New: %v", err)
 	}
 	svc := newServiceWithStores(
-		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
+		newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
 			CookieSecret:   "unit-test-secret",
 			Projects:       stubLcProjects{id: testLivechatProjectID},
@@ -759,8 +742,8 @@ func TestVisitorRestrictedAIAndTokenBudgetFuse(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SaveSettings 失败: %v", err)
 	}
-	if !strings.Contains(string(modSet.data["livechat"]), `"enabled":true`) {
-		t.Fatalf("SaveSettings 应同步 modules.livechat.enabled，实际=%s", string(modSet.data["livechat"]))
+	if !strings.Contains(string(modSet.data[[2]string{testLivechatProjectID, "livechat"}]), `"enabled":true`) {
+		t.Fatalf("SaveSettings 应保存 modules.livechat.enabled，实际=%s", string(modSet.data[[2]string{testLivechatProjectID, "livechat"}]))
 	}
 
 	sess, err := svc.OpenOrResumeSession(ctx, "vis-1", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID})
@@ -820,26 +803,29 @@ func TestSalesRoleRoutingConcurrentAntiCrossTalkAndTimeoutFallback(t *testing.T)
 		t.Fatalf("realtime.New: %v", err)
 	}
 	svc := newServiceWithStores(
-		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
+		newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
-			CookieSecret: "unit-test-secret",
-			Projects:     stubLcProjects{id: testLivechatProjectID},
-			AI:           aiStub,
-			Admins:       admins,
-			RoleMembers:  admins,
-			IMBridge:     bridge,
-			Hub:          hub,
+			ModuleSettings: &stubModuleSettings{},
+			CookieSecret:   "unit-test-secret",
+			Projects:       stubLcProjects{id: testLivechatProjectID},
+			AI:             aiStub,
+			Admins:         admins,
+			RoleMembers:    admins,
+			IMBridge:       bridge,
+			Hub:            hub,
 		},
 	)
 
-	_, _ = svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{
+	if _, err := svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{
 		ProjectID:              testLivechatProjectID,
 		Enabled:                true,
 		HandoffEnabled:         true,
 		RoleCode:               "sales",
 		FirstReplyTimeoutSec:   30,
 		MaxConsecutiveTimeouts: 1,
-	})
+	}); err != nil {
+		t.Fatal(err)
+	}
 
 	// 创建两位同时进来的访客并转人工，应按轮询均衡分给 10 和 20。
 	s1, _ := svc.OpenOrResumeSession(ctx, "vis-A", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID})
@@ -995,15 +981,16 @@ func TestAIFirstThenHumanClaimMutesAI(t *testing.T) {
 		t.Fatalf("realtime.New: %v", err)
 	}
 	svc := newServiceWithStores(
-		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
+		newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
-			CookieSecret: "unit-ai-first-secret",
-			Projects:     stubLcProjects{id: testLivechatProjectID},
-			AI:           aiStub,
-			Admins:       admins,
-			RoleMembers:  admins,
-			IMBridge:     bridge,
-			Hub:          hub,
+			ModuleSettings: &stubModuleSettings{},
+			CookieSecret:   "unit-ai-first-secret",
+			Projects:       stubLcProjects{id: testLivechatProjectID},
+			AI:             aiStub,
+			Admins:         admins,
+			RoleMembers:    admins,
+			IMBridge:       bridge,
+			Hub:            hub,
 		},
 	)
 	_, err = svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{

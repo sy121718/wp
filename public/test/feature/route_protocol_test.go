@@ -73,7 +73,8 @@ func TestAssembledRouteProtocols(t *testing.T) {
 		t.Fatalf("准备预览草稿失败：%d %s", created.Code, created.Body.String())
 	}
 
-	chat := livechatservice.NewService(livechatservice.ServiceDeps{DB: db, Projects: projectservice.NewService(db)})
+	chatProjects := projectservice.NewService(db)
+	chat := livechatservice.NewService(livechatservice.ServiceDeps{DB: db, Projects: chatProjects, ModuleSettings: chatProjects})
 	if _, err := chat.SaveSettings(t.Context(), &livechatdto.SettingsSaveReq{ProjectID: projectID, Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
