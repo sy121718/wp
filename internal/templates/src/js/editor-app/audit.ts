@@ -14,6 +14,8 @@ interface Issue { category: Category; kind: string; nodeId?: string; resource?: 
 interface Report {
     scores: Gates & {geo?: number};
     thresholds: Gates;
+    performanceSamples?: number[];
+    lcpElement?: {nodeId?: string; resource?: string; width?: number; height?: number; transferBytes?: number};
     passed: boolean;
     incomplete: boolean;
     metrics: Record<typeof metrics[number], number>;
@@ -25,9 +27,16 @@ function valid(value: unknown): value is Report {
     const data = value as Report;
     const score = (n: number) => Number.isInteger(n) && n >= 0 && n <= 100;
     const amount = (n: number) => Number.isFinite(n) && n >= 0;
+    const el = data.lcpElement;
+    if (el !== undefined && (!el || typeof el !== 'object' ||
+        (el.nodeId !== undefined && typeof el.nodeId !== 'string') ||
+        (el.resource !== undefined && typeof el.resource !== 'string') ||
+        ![el.width, el.height, el.transferBytes].every(n => n === undefined || amount(n)))) return false;
     return !!data.scores && !!data.thresholds && required.every(key =>
         score(data.scores[key]) && score(data.thresholds[key]) && data.thresholds[key] >= minimum[key]) &&
         (data.scores.geo === undefined || score(data.scores.geo)) &&
+        (data.performanceSamples === undefined || (Array.isArray(data.performanceSamples) &&
+            data.performanceSamples.length === 2 && data.performanceSamples.every(score))) &&
         typeof data.passed === 'boolean' && typeof data.incomplete === 'boolean' &&
         !!data.metrics && metrics.every(key => amount(data.metrics[key])) &&
         Array.isArray(data.issues) && data.issues.every(item => item && categories.includes(item.category) &&
@@ -106,12 +115,16 @@ function advice({category, kind}: Issue): string {
     }
 }
 
+function transferSize(value: number): string {
+    return value < 1048576 ? Math.ceil(value / 1024) + ' KiB' : Number((value / 1048576).toFixed(2)) + ' MiB';
+}
+
 function detail({kind, value}: Pick<Issue, 'kind' | 'value'>): string {
     if (value === undefined) return '';
     if (kind === 'network') return value ? 'HTTP ' + value : '';
     if (kind === 'cls' || kind === 'layout') return value > 0 && value < 0.001 ? '<0.001' : String(Number(value.toFixed(3)));
     if (['image', 'javascript', 'css', 'cache', 'payload'].includes(kind)) {
-        const size = value < 1048576 ? Math.ceil(value / 1024) + ' KiB' : Number((value / 1048576).toFixed(2)) + ' MiB';
+        const size = transferSize(value);
         return kind === 'payload'
             ? wbFormat(wbText('wbAuditWeight', '总传输量 {size}'), {size})
             : wbFormat(wbText('wbAuditSavings', '预计可节省 {amount}'), {amount: size});
@@ -191,6 +204,8 @@ export function bindPageAudit(wb: EditorInstance, meta: EditorMeta, request: Edi
     const retry = panel.querySelector<HTMLButtonElement>('#wb-audit-retry')!;
     const close = panel.querySelector<HTMLButtonElement>('#wb-audit-close')!;
     const status = panel.querySelector<HTMLElement>('#wb-audit-status')!;
+    const paint = panel.querySelector<HTMLElement>('#wb-audit-lcp')!;
+    const jump = paint.querySelector('button')!;
     const numbers = panel.querySelector<HTMLElement>('#wb-audit-metrics')!;
     const issues = panel.querySelector<HTMLElement>('#wb-audit-issues')!;
     const publish = document.querySelector<HTMLButtonElement>('#wb-publish');
@@ -284,6 +299,9 @@ export function bindPageAudit(wb: EditorInstance, meta: EditorMeta, request: Edi
             button.querySelector('small')!.textContent = key !== 'geo'
                 ? wbFormat(wbText('wbAuditMin', '至少 {score} 分'), {score:report.thresholds[key]})
                 : report.scores.geo === undefined ? wbText('wbAuditNoGeo', '暂不可用') : wbText('wbAuditSelf', '自评');
+            if (key === 'performance' && report.performanceSamples) {
+                button.querySelector('small')!.append(' · ' + report.performanceSamples.join(' → '));
+            }
             button.addEventListener('click', () => filter(button.getAttribute('aria-pressed') === 'true' ? undefined : key));
             scoreGroup.append(tile);
         }
@@ -349,11 +367,30 @@ export function bindPageAudit(wb: EditorInstance, meta: EditorMeta, request: Edi
             records.replaceChildren();
             history.hidden = true;
         }
+        paint.hidden = true;
+        jump.onclick = null;
         scoreGroup.hidden = all.hidden = numbers.hidden = !report;
         empty.hidden = true;
         issues.replaceChildren();
         scoreGroup.replaceChildren();
         if (!report || !current) return;
+        const el = report.lcpElement;
+        if (el) {
+            const node = el.nodeId && wb.findNode(el.nodeId);
+            const box = el.width && el.height ? el.width + ' × ' + el.height + ' px' : '';
+            const size = el.transferBytes ? transferSize(el.transferBytes) : '';
+            paint.hidden = !node && !box && !size && !el.resource;
+            paint.querySelector('span')!.textContent = ['LCP', el.resource, box, size].filter(Boolean).join(' · ');
+            jump.hidden = !node;
+            if (node) {
+                jump.textContent = wbFormat(wbText('wbPerfJump', '定位到 {name}'), {name:node.name || node.id});
+                jump.onclick = () => {
+                    if (!current() || !wb.findNode(node.id)) { show(stale()); return; }
+                    hide();
+                    wb.select(node.id);
+                };
+            }
+        }
         record(report, manual);
         renderScores(report);
         renderIssues(report, current);

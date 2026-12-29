@@ -236,14 +236,21 @@ test('手动只提交当前文档，浮层可重开、定位、回退到检查�
     assert.match(await status(page), /过期/);
     assert.equal(await page.$('#wb-audit-issues li'),null);
     assert.deepEqual(await page.evaluate(()=>calls),['/api/page/build']);
-    await page.evaluate(()=>Object.assign(report,{scores:{...report.thresholds},passed:true,issues:[]}));
+    await page.evaluate(()=>Object.assign(report,{scores:{...report.thresholds},passed:true,issues:[],
+        performanceSamples:[87,85],lcpElement:{nodeId:'hero',resource:'mobile.webp',width:412,height:460,transferBytes:337694}}));
     await page.click('#wb-audit-retry');
     assert.match(await status(page),/四项发布检查均达标/);
     assert.match(await page.$eval('[data-category="geo"] small',e=>e.textContent),/暂不可用/);
     assert.equal(await page.evaluate(()=>payloads[1].lang),'en-US');
     assert.equal(await page.evaluate(()=>payloads[1].auditDocument.root[0].name),'压缩后的主图');
+    assert.match(await page.$eval('[data-category="performance"] small',e=>e.textContent), /87 → 85/);
+    assert.match(await page.$eval('#wb-audit-lcp',e=>e.textContent), /mobile.webp · 412 × 460 px · 330 KiB/);
+    await page.click('#wb-audit-lcp button');
+    assert.equal(await page.evaluate(()=>editor.selectedId),'hero');
+    await page.click('#wb-audit');
     await page.keyboard.press('Escape');
     assert.equal(await page.$eval('#wb-audit-panel',p=>p.hidden),true);
+    await page.evaluate(()=>{ delete report.performanceSamples; delete report.lcpElement; });
     await page.evaluate(()=>Object.assign(report,{scores:{...report.thresholds,performance:84},passed:false}));
     await publish(page);
     await page.waitForFunction(()=>document.getElementById('wb-audit-status').textContent.includes('未达标'));
