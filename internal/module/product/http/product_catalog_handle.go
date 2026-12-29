@@ -376,7 +376,7 @@ func (h *ProductHandle) ProductCategoryNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	data := web.Data{"Scope": scope, "Categories": categories}
+	data := web.Data{"Scope": scope, "Category": (*productdto.CategoryResp)(nil), "Categories": categories}
 	if req.Drawer {
 		return c.Fragment(ProductCategoryFormDrawer, data), nil
 	}
@@ -402,17 +402,17 @@ func (h *ProductHandle) ProductCategoryEditPage(c *web.Ctx) (web.Result, error) 
 	if err != nil {
 		return nil, err
 	}
-	data := web.Data{"Scope": scope, "Category": category, "Categories": categories}
 	if req.Drawer {
-		return c.Fragment(ProductCategoryFormDrawer, data), nil
+		return c.Fragment(ProductCategoryFormDrawer, web.Data{
+			"Scope": scope, "Category": category, "Categories": categories}), nil
 	}
 	sites, landing, err := productservice.QueryTaxonomyLanding(ctx, h.templateDeps, h.sites, scope.ProjectID, req.SiteID, "category", category.ID, category.Slug)
 	if err != nil {
 		return nil, err
 	}
-	data["Sites"] = sites
-	data["Landing"] = landing
-	return c.View(ProductCategoryEditPageTemplate, data), nil
+	return c.View(ProductCategoryEditPageTemplate, web.Data{
+		"Scope": scope, "Category": category, "Categories": categories,
+		"Sites": sites, "Landing": landing}), nil
 }
 
 // ---- 品牌页面 ----
@@ -438,6 +438,10 @@ func (h *ProductHandle) ProductBrandsPage(c *web.Ctx) (any, error) {
 		"Scope": scope, "Query": req, "Result": result}, nil
 }
 
+func brandFormData(projectID string, brand *productdto.BrandResp) web.Data {
+	return web.Data{"ProjectID": projectID, "Brand": brand, "FormAllowed": true}
+}
+
 // ProductBrandNewPage 渲染独立的品牌新建页。
 func (h *ProductHandle) ProductBrandNewPage(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Query[productdto.TaxonomyEntityPageReq](c)
@@ -449,8 +453,7 @@ func (h *ProductHandle) ProductBrandNewPage(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if req.Drawer {
-		return c.Fragment(ProductBrandFormDrawer, web.Data{
-			"Scope": scope, "ProjectID": scope.ProjectID, "FormAllowed": true}), nil
+		return c.Fragment(ProductBrandFormDrawer, brandFormData(scope.ProjectID, nil)), nil
 	}
 	return c.View(ProductBrandNewPageTemplate, web.Data{"Scope": scope}), nil
 }
@@ -471,9 +474,7 @@ func (h *ProductHandle) ProductBrandEditPage(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if req.Drawer {
-		return c.Fragment(ProductBrandFormDrawer, web.Data{
-			"Scope": scope, "ProjectID": scope.ProjectID,
-			"Brand": brand, "FormAllowed": true}), nil
+		return c.Fragment(ProductBrandFormDrawer, brandFormData(scope.ProjectID, brand)), nil
 	}
 	sites, landing, err := productservice.QueryTaxonomyLanding(ctx, h.templateDeps, h.sites, scope.ProjectID, req.SiteID, "brand", brand.ID, brand.Slug)
 	if err != nil {
@@ -519,7 +520,7 @@ func (h *ProductHandle) ProductAttributeNewPage(c *web.Ctx) (web.Result, error) 
 	if err != nil {
 		return nil, err
 	}
-	data := web.Data{"Scope": scope}
+	data := web.Data{"Scope": scope, "Attribute": (*productdto.AttributeResp)(nil)}
 	if req.Drawer {
 		return c.Fragment(ProductAttributeFormDrawerTemplate, data), nil
 	}
@@ -583,7 +584,7 @@ func (h *ProductHandle) ProductTagNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	data := web.Data{"Scope": scope, "RuleTypes": h.svc.ListTagRuleTypes(ctx)}
+	data := web.Data{"Scope": scope, "Tag": (*productdto.TagResp)(nil), "RuleTypes": h.svc.ListTagRuleTypes(ctx)}
 	if req.Drawer {
 		return c.Fragment(ProductTagFormDrawer, data), nil
 	}
@@ -605,17 +606,18 @@ func (h *ProductHandle) ProductTagEditPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	data := web.Data{"Scope": scope, "Tag": tag, "RuleTypes": h.svc.ListTagRuleTypes(ctx)}
+	rules := h.svc.ListTagRuleTypes(ctx)
 	if req.Drawer {
-		return c.Fragment(ProductTagFormDrawer, data), nil
+		return c.Fragment(ProductTagFormDrawer, web.Data{
+			"Scope": scope, "Tag": tag, "RuleTypes": rules}), nil
 	}
 	sites, landing, err := productservice.QueryTaxonomyLanding(ctx, h.templateDeps, h.sites, scope.ProjectID, req.SiteID, "tag", tag.ID, tag.Slug)
 	if err != nil {
 		return nil, err
 	}
-	data["Sites"] = sites
-	data["Landing"] = landing
-	return c.View(ProductTagEditPageTemplate, data), nil
+	return c.View(ProductTagEditPageTemplate, web.Data{
+		"Scope": scope, "Tag": tag, "RuleTypes": rules,
+		"Sites": sites, "Landing": landing}), nil
 }
 
 // ---- 定价页面 ----

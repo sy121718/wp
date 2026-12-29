@@ -17,16 +17,13 @@ import (
 	"go_wp/pkg/web"
 )
 
-// 分类学右抽屉（属性组 / 分类 / 标签）曾因 include 参数里塞了空 Entity 而把新建当编辑：
-// 抽屉拿不到片段（前端报「接口未返回有效抽屉片段」），编辑时实体字段又读空。
-// 这里按新建 / 编辑两种真实数据形状各渲染一次，锁住「根节点是抽屉片段 + 有表单 + 有保存按钮」。
-
 // taxonomyDrawerStub 只实现抽屉渲染用到的读口；内嵌接口让其余方法保留 nil，被误调用即 panic。
 type taxonomyDrawerStub struct {
 	productcontract.ProductService
 
 	attribute *productdto.AttributeResp
 	category  *productdto.CategoryResp
+	brand     *productdto.BrandResp
 	tag       *productdto.TagResp
 }
 
@@ -53,6 +50,10 @@ func (s *taxonomyDrawerStub) GetCategory(context.Context, *productdto.GetCategor
 	return s.category, nil
 }
 
+func (s *taxonomyDrawerStub) GetBrand(context.Context, *productdto.GetBrandReq) (*productdto.BrandResp, error) {
+	return s.brand, nil
+}
+
 func (s *taxonomyDrawerStub) GetTag(context.Context, *productdto.GetTagReq) (*productdto.TagResp, error) {
 	return s.tag, nil
 }
@@ -74,7 +75,7 @@ func (p *drawerRenderProbe) View(w http.ResponseWriter, req *http.Request, statu
 	return err
 }
 
-// taxonomyDrawerEngine 装配六个抽屉入口：三段页面共用 /admin 页面组与真实请求事实注入。
+// taxonomyDrawerEngine 将抽屉入口挂到同一页面组并注入请求上下文。
 func taxonomyDrawerEngine(t *testing.T, stub *taxonomyDrawerStub) (*web.Router, *drawerRenderProbe) {
 	t.Helper()
 	h := &ProductHandle{svc: stub}
@@ -108,6 +109,8 @@ func taxonomyDrawerEngine(t *testing.T, stub *taxonomyDrawerStub) (*web.Router, 
 	admin.GET("/product-attributes/edit", h.ProductAttributeEditPage)
 	admin.GET("/product-categories/new", h.ProductCategoryNewPage)
 	admin.GET("/product-categories/edit", h.ProductCategoryEditPage)
+	admin.GET("/product-brands/new", h.ProductBrandNewPage)
+	admin.GET("/product-brands/edit", h.ProductBrandEditPage)
 	admin.GET("/product-tags/new", h.ProductTagNewPage)
 	admin.GET("/product-tags/edit", h.ProductTagEditPage)
 	return engine, probe
@@ -138,7 +141,7 @@ func assertTaxonomyDrawerFragment(t *testing.T, body, saveLabel string) {
 	}
 }
 
-// 新建形状：handler 不带实体键，抽屉必须仍渲染出可提交的新建表单。
+// 同一份表单用空实体表示新建，避免误发更新请求。
 func TestProductTaxonomyDrawersNewShape(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -148,6 +151,7 @@ func TestProductTaxonomyDrawersNewShape(t *testing.T) {
 	}{
 		{"attribute", "/admin/product-attributes/new?project=p1&drawer=1", ProductAttributeFormDrawerTemplate, "新建属性组"},
 		{"category", "/admin/product-categories/new?project=p1&drawer=1", ProductCategoryFormDrawer, "新建分类"},
+		{"brand", "/admin/product-brands/new?project=p1&drawer=1", ProductBrandFormDrawer, "保存"},
 		{"tag", "/admin/product-tags/new?project=p1&drawer=1", ProductTagFormDrawer, "新建标签"},
 	}
 	for _, tc := range cases {
@@ -160,9 +164,8 @@ func TestProductTaxonomyDrawersNewShape(t *testing.T) {
 			if tc.name == "tag" && (!strings.Contains(body, "new_arrival") || !strings.Contains(body, "新品") || strings.Contains(body, "<template")) {
 				t.Fatalf("规则候选应输出实际选项文字，不能残留 template：%s", body)
 			}
-			// 新建表单不能带 id：带上就是被当成编辑了。
-			if strings.Contains(body, `name="id"`) {
-				t.Fatal("新建抽屉仍渲染了编辑用的 id 字段")
+			if !strings.Contains(body, `action="/api/product/`+tc.name+`/create"`) || strings.Contains(body, `name="id"`) {
+				t.Fatalf("新建抽屉必须提交到创建接口且不含 id 字段：%s", body)
 			}
 		})
 	}
@@ -192,6 +195,12 @@ func TestProductTaxonomyDrawersEditShape(t *testing.T) {
 			action: "/api/product/category/update",
 			stub: &taxonomyDrawerStub{category: &productdto.CategoryResp{
 				ID: "c1", ProjectID: "p1", Name: "服装分类", Slug: "cloth", Sort: 1}},
+		},
+		{
+			name: "brand", target: "/admin/product-brands/edit?project=p1&id=b1&drawer=1",
+			tpl: ProductBrandFormDrawer, save: "保存", entity: "山野品牌",
+			action: "/api/product/brand/update",
+			stub:   &taxonomyDrawerStub{brand: &productdto.BrandResp{ID: "b1", ProjectID: "p1", Name: "山野品牌"}},
 		},
 		{
 			name: "tag", target: "/admin/product-tags/edit?project=p1&id=t1&drawer=1",

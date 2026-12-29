@@ -254,7 +254,7 @@ func (h *ProductHandle) ProductInspectionPage(c *web.Ctx) (any, error) {
 	return h.productInspection(c, nil)
 }
 
-func (h *ProductHandle) productInspection(c *web.Ctx, reader projectcontract.SiteReader) (any, error) {
+func (h *ProductHandle) productInspection(c *web.Ctx, reader projectcontract.SiteReader) (web.Data, error) {
 	ctx := c.Context()
 	req, err := binding.Query[productdto.ProductDetailPageReq](c)
 	if err != nil {
