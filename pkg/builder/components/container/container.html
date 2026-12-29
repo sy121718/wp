@@ -1,3 +1,4 @@
+{{ import "/ui/image_loading.html" -}}
 {{ if .V.IsDrawer -}}
     <dialog class="sky-container-dialog" id="sky-drawer-{{ .NodeID }}" data-modal data-drawer-side="{{ .V.DrawerSide }}"
         {{- if .V.DrawerTriggerID }} data-modal-trigger-id="{{ .V.DrawerTriggerID }}" aria-labelledby="{{ .V.DrawerTriggerID }}"{{ end }}
@@ -12,7 +13,7 @@
 {{- end }}
 {{- range _, layer := .BgLayers }}
     {{- if layer.Kind == "image" -}}
-        <div class="sky-bg-layer sky-bg-layer-{{ layer.Device }} sky-bg-media" aria-hidden="true"><img :src="layer.Image" loading="lazy" decoding="async" alt=""></div>
+        <div class="sky-bg-layer sky-bg-layer-{{ layer.Device }} sky-bg-media" aria-hidden="true"><img :src="layer.Image" {{yield imageLoading(image=layer)}} decoding="async" alt=""></div>
     {{- else if layer.Kind == "slides" -}}
         <div class="sky-bg-layer sky-bg-layer-{{ layer.Device }} sky-bg-slides" aria-hidden="true" data-bg-slides data-bg-interval="{{ layer.Interval }}">
         {{- range i, u := layer.Slides }}
@@ -26,7 +27,7 @@
     {{- else if layer.Kind == "video" -}}
         <div class="sky-bg-layer sky-bg-layer-{{ layer.Device }} sky-bg-video" aria-hidden="true">
         {{- if layer.Poster -}}
-            <img class="sky-bg-video-poster" :src="layer.Poster" loading="lazy" decoding="async" alt="">
+            <img class="sky-bg-video-poster" :src="layer.Poster" {{yield imageLoading(image=layer)}} decoding="async" alt="">
         {{- end -}}
         <video muted loop playsinline preload="none" data-bg-video-src="{{ layer.Video }}"></video></div>
     {{- end }}

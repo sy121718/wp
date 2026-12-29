@@ -6,8 +6,9 @@ package core
 // BgLayer 是容器的一层背景（图片/轮播/视频）。放 core 是为了让模板能直接
 // 读 NodeView 的扁平字段，不依赖具体组件的 View 类型。
 type BgLayer struct {
-	Device string
-	Kind   string
+	IsEager, FetchHigh, FetchLow bool
+	Device                       string
+	Kind                         string
 
 	Image string
 

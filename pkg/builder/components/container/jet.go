@@ -203,6 +203,12 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	}
 
 	view := BuildView(&p)
+	// 子节点中的普通大图或轮播先提名。隐藏端和多套素材不能一并抢占首屏带宽。
+	if topLevel && ctx.FirstContentRoot && !isChrome && view.Tag != "nav" && ctx.HeroImageClaimed != nil && !*ctx.HeroImageClaimed && prominentBackground(&p, view.BgLayers) {
+		view.BgLayers[0].IsEager = true
+		view.BgLayers[0].FetchHigh = true
+		*ctx.HeroImageClaimed = true
+	}
 	if aid := strings.TrimSpace(p.AnchorID); aid != "" && ctx.PrimaryCopy() {
 		view.Attrs = ` id="` + html.EscapeString(aid) + `"` + view.Attrs
 	}
@@ -271,6 +277,43 @@ func containsOverlayOrChrome(nodes []*core.Node) bool {
 		if containsOverlayOrChrome(n.Children) {
 			return true
 		}
+	}
+	return false
+}
+
+// 只为各端共用、明确具有较大展示高度的正文首屏图片或视频封面提前加载。
+func prominentBackground(p *Props, layers []core.BgLayer) bool {
+	if len(layers) != 1 || !p.Advanced.HideOn.IsEmpty() || (layers[0].Image == "" && layers[0].Poster == "") {
+		return false
+	}
+	desktop := bgLayerSignature(p, "desktop")
+	if desktop == "" || bgLayerSignature(p, "tablet") != desktop || bgLayerSignature(p, "mobile") != desktop {
+		return false
+	}
+	for i := range 3 {
+		if !largeBackgroundHeight(p.Advanced.Height.Effective(i)) && !largeBackgroundHeight(p.Advanced.MinHeight.Effective(i)) {
+			return false
+		}
+	}
+	return true
+}
+
+func largeBackgroundHeight(value string) bool {
+	i := strings.IndexFunc(value, func(r rune) bool { return r != '.' && (r < '0' || r > '9') })
+	if i <= 0 {
+		return false
+	}
+	n, err := strconv.ParseFloat(value[:i], 64)
+	if err != nil {
+		return false
+	}
+	switch value[i:] {
+	case "px":
+		return n >= 240
+	case "vh", "svh", "dvh", "lvh":
+		return n >= 30
+	case "rem":
+		return n >= 15
 	}
 	return false
 }
