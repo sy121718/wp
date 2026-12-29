@@ -22,7 +22,7 @@ description: 为 go_wp 变更选择定向验证、编写回归测试或解释架
 
 按[部件手册](../../../docs/ui-components.md)核对真实渲染。表格切换选择与操作权限，比较表头、行和空态跨度。控件查销毁重挂、表单归属与实际请求。抽屉按 Jet 展开结果核对受限标签、共享字段、保存权限和片段根，覆盖独立加载与整页复用。
 
-用 `bash scripts/check-jetcheck.sh` 核对结构、组件 DTO、页面字段与词条。字段未归属时用 `go run ./cmd/jetcheck -v` 定位，补真实渲染。改扫描器时用错字段、缺词和损坏的 include 验证独立诊断。改指令按 [Jet 技能](../admin-ui-jet-native/SKILL.md) 更新补全，另跑 `go test -count=1 ./pkg/view/engine ./pkg/view/jet ./cmd/jet-html-data`。
+用 `bash scripts/check-jetcheck.sh` 核对结构、组件 DTO、页面字段与词条。用 `go run ./cmd/jetcheck -v` 分别看未归属调用和未校验字段。调用已归属仍可能有动态字段，用真实渲染补证，不为清零改业务接口或跳过检查。改扫描器时用错字段、缺词和损坏的 include 验证独立诊断。改指令按 [Jet 技能](../admin-ui-jet-native/SKILL.md) 更新补全，另跑 `go test -count=1 ./pkg/view/engine ./pkg/view/jet ./cmd/jet-html-data`。
 
 操作消息改动先跑 [Action 用例](../../../pkg/view/action_test.go) 和 [HTML 失败用例](../../../pkg/view/failure_template_test.go)，再验证缺标记、状态不一致、静默模式下失败可见和迟到请求。路由协议变化同步检查 jetcheck、命名路由夹具与鉴权扫描器。
 
