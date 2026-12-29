@@ -31,10 +31,12 @@ func (*RouteHandle) Page(...string) *RouteHandle{return nil}
 func (*RouteHandle) Fragment(...string) *RouteHandle{return nil}
 func (*RouteHandle) Action() *RouteHandle{return nil}
 func (*RouteHandle) JSON() *RouteHandle{return nil}
+type APIMeta struct{}
+func (*RouteHandle) OpenAPI(APIMeta)*RouteHandle{return nil}
 func (*RouteHandle) Name(string) *RouteHandle{return nil}`,
 		"pkg/platform/platform.go": `package platform
 import "go_wp/pkg/web"
-type Platform struct{ API, BaseAPI, Router, AdminPages, OpenAPI *web.Router }`,
+type Platform struct{ API, BaseAPI, Router, AdminPages, WorkbenchPages, OpenAPI, OpenAPIRoot *web.Router }`,
 		"page/handler.go": `package page
 import ("go_wp/pkg/web"; plat "go_wp/pkg/platform")
 type Handle struct{}
@@ -159,7 +161,7 @@ fake.API.Group("chat").GET("/detail",h.Other).Fragment()
 	}
 }
 
-func TestRespondGroupSkipsBlocksMultipleTemplatesAndJSON(t *testing.T) {
+func TestRespondGroupChecksBlocksAndMultipleTemplatesWithoutJSON(t *testing.T) {
 	report, err := checkGroupedRespond(t, `
 g := p.BaseAPI.Group("chat")
 g.GET("a",h.Detail).Fragment("a.html")
@@ -168,14 +170,15 @@ g.GET("part",h.Reply).Fragment()
 g.JSON().GET("other",h.Other)
 `, map[string]string{
 		"a.html": "{{.MissingA}}", "b.html": "{{.MissingB}}",
-		"part.html":           "{* @route GET /api/chat/part block=body *}\n{{.Outside}}",
+		"part.html":           "{* @route GET /api/chat/part block=body *}\n{{.Outside}}{{block body()}}{{.MissingInside}}{{end}}",
 		"api/chat/other.html": "{{.MissingJSON}}",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.MappedTemplates != 0 || len(report.Warnings) != 0 {
-		t.Fatalf("错误套用整页字段：%+v", report)
+	warnings := strings.Join(report.Warnings, "\n")
+	if report.MappedTemplates != 3 || len(report.Warnings) != 3 || !strings.Contains(warnings, "MissingA") || !strings.Contains(warnings, "MissingB") || !strings.Contains(warnings, "MissingInside") || strings.Contains(warnings, "Outside") || strings.Contains(warnings, "MissingJSON") {
+		t.Fatalf("多个视图或局部块未独立校验：%+v", report)
 	}
 }
 
@@ -300,5 +303,75 @@ g.GET("/detail",h.Detail).Name("admin.catalog.detail")
 `, map[string]string{"detail.html": "{* @route GET /admin/catalog/detail *}\n{{.MissingDetail}}"})
 	if err != nil || report.MappedTemplates != 1 || len(report.Warnings) != 1 || !strings.Contains(report.Warnings[0], "MissingDetail") {
 		t.Fatalf("Scene 后应保留真实前缀并报告缺失字段：%+v，%v", report, err)
+	}
+}
+
+func TestRouterHelperArgumentsAcrossPackages(t *testing.T) {
+	opt := groupedRespondOptions(t, `
+}
+func Register(api,admin,work *web.Router,h *Handle){
+	api.Group("orders").GET("data",h.Data).OpenAPI(web.APIMeta{})
+	nested(h,admin.Group("orders"))
+	nested(h,work.Group("workbench"))
+}
+func nested(h *Handle,r *web.Router){
+	g:=r.Scene("orders")
+	g.GET("detail",h.Detail).Name("admin.detail")
+`, map[string]string{
+		"admin.html": "{* @route GET /admin/orders/detail *}\n{{.MissingAdmin}}",
+		"work.html":  "{* @route GET /workbench/detail *}\n{{.MissingWork}}",
+	})
+	mount := `package render
+import ("go_wp/page";"go_wp/pkg/platform")
+func setup(p *platform.Platform,h *page.Handle){
+	a:=p.AdminPages
+	page.Register(p.OpenAPI,a,p.WorkbenchPages,h)
+}`
+	if err := os.WriteFile(filepath.Join(opt.Dir, "render", "mount.go"), []byte(mount), 0644); err != nil {
+		t.Fatal(err)
+	}
+	report, err := checkPageFields(opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	warnings := strings.Join(report.Warnings, "\n")
+	if report.UncoveredCalls != 0 || report.MappedTemplates != 2 || len(report.Warnings) != 2 || !strings.Contains(warnings, "MissingWork") || !strings.Contains(warnings, "MissingAdmin") {
+		t.Fatalf("应沿实参检查两个 HTML 挂载点，并排除 OpenAPI JSON：%+v", report)
+	}
+}
+
+func TestRouterHelperConflictsAndMetadata(t *testing.T) {
+	for _, tc := range []struct{ mount, path string }{
+		{`setup(p.OpenAPIRoot,h)`, "GET /api/v1/data"},
+		{`setup(p.AdminPages,h)`, "GET /admin/data"},
+		{`setup(p.OpenAPI,h);setup(p.WorkbenchPages,h)`, "GET /data"},
+	} {
+		_, err := checkGroupedRespond(t, tc.mount+`
+}
+func setup(r *web.Router,h *Handle){
+	r.GET("/data",h.Data).OpenAPI(web.APIMeta{})
+`, nil)
+		if err == nil || !strings.Contains(err.Error(), tc.path) || !strings.Contains(err.Error(), "缺少视图声明") {
+			t.Fatalf("OpenAPI 元数据不能代替 JSON 协议，缺失挂载 %s: %v", tc.path, err)
+		}
+	}
+	_, err := checkGroupedRespond(t, `setup(p.OpenAPI,h)
+}
+func setup(g *web.Router,h *Handle){g.GET("/data",h.Data)`, map[string]string{"bad.html": "{* @route GET /api/v1/data *}\n{{.Orders}}"})
+	if err == nil || !strings.Contains(err.Error(), "GET /api/v1/data 不是 HTML 路由") {
+		t.Fatalf("辅助函数遗漏 JSON 与模板冲突 %v", err)
+	}
+}
+
+func TestRouterHelperDoesNotGuessDynamicOrRecursiveArguments(t *testing.T) {
+	report, err := checkGroupedRespond(t, `
+	recursive(p.AdminPages.Group(prefix),h)
+}
+func recursive(g *web.Router,h *Handle){
+	if h==nil{recursive(g.Group("branch"),h)}
+	g.GET("/detail",h.Detail).Name("admin.detail")
+`, map[string]string{"bad.html": "{* @route GET /admin/detail *}\n{{.Missing}}"})
+	if err != nil || report.MappedTemplates != 0 || report.UncoveredCalls != 1 {
+		t.Fatalf("动态来源或递归调用不应按名称猜测：%+v %v", report, err)
 	}
 }

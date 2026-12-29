@@ -9,16 +9,18 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	viewjet "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 	"golang.org/x/tools/go/packages"
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 type handlerView struct {
-	template    string
-	nonViewOnly bool
+	template, block string
+	nonViewOnly     bool
 }
 
 // 只看 web 路由末尾的真实处理器，不把同名方法、内部闭包或 web.Result 当数据返回。
@@ -101,23 +103,41 @@ func readRouteDeclarations(opt pageCheckOptions) (routeDeclarations, error) {
 	return decls, nil
 }
 
-// boundPageTemplates 把路由末尾的处理器方法对象关联到模板。多模板共用同一个
-// 方法时放弃推断，具名块也不能用整页字段集校验。运行时绑定只由 Router 决定。
-func boundPageTemplates(pkgs []*packages.Package, opt pageCheckOptions) (map[*types.Func]handlerView, error) {
-	out := map[*types.Func]handlerView{}
+// 一个处理器可同时用于 JSON 和多个视图。每个实际渲染的模板、局部块各校验一次。
+type handlerViews map[*types.Func][]handlerView
+
+func (views handlerViews) add(fn *types.Func, v handlerView) {
+	prev := views[fn]
+	if len(prev) > 0 {
+		if v.nonViewOnly || slices.Contains(prev, v) {
+			return
+		}
+		if prev[0].nonViewOnly {
+			prev = nil
+		}
+	}
+	views[fn] = append(prev, v)
+}
+
+// 注册辅助函数的声明和调用可以分属不同文件、包。先按 Go 对象收集实参，再解析路由。
+func boundPageTemplates(pkgs []*packages.Package, opt pageCheckOptions) (handlerViews, error) {
 	declarations, err := readRouteDeclarations(opt)
 	if err != nil {
 		return nil, err
 	}
+	scan := routeScan{sources: map[types.Object][]routerExpr{}, next: map[*ast.CallExpr]*ast.CallExpr{}}
 	for _, pkg := range pkgs {
-		info := pkg.TypesInfo
-		if info == nil {
+		if pkg.TypesInfo == nil {
 			continue
 		}
 		for _, file := range pkg.Syntax {
-			if err := collectRouteViews(info, file, declarations, out); err != nil {
-				return nil, err
-			}
+			scan.collect(pkg.TypesInfo, file)
+		}
+	}
+	out := handlerViews{}
+	for _, route := range scan.routes {
+		if err := scan.bind(route.info, route.call, declarations, out); err != nil {
+			return nil, err
 		}
 	}
 	return out, nil
@@ -156,11 +176,57 @@ func sameRouterScene(info *types.Info, obj types.Object, rhs ast.Expr) bool {
 	return ok && info.Uses[recv] == obj
 }
 
-// 只追踪局部单次初始化的组。除原路由的 Scene 标记外，重赋值使整个变量失去确定性。
-func collectRouteViews(info *types.Info, file *ast.File, declarations routeDeclarations, out map[*types.Func]handlerView) error {
-	locals := map[types.Object]ast.Expr{}
-	next := map[*ast.CallExpr]*ast.CallExpr{}
-	var routes []*ast.CallExpr
+type routerExpr struct {
+	info *types.Info
+	expr ast.Expr
+}
+type registeredRoute struct {
+	info *types.Info
+	call *ast.CallExpr
+}
+type routeScan struct {
+	sources map[types.Object][]routerExpr
+	next    map[*ast.CallExpr]*ast.CallExpr
+	routes  []registeredRoute
+}
+
+func routerObject(obj types.Object) bool {
+	if obj == nil {
+		return false
+	}
+	ptr, ok := types.Unalias(obj.Type()).(*types.Pointer)
+	if !ok {
+		return false
+	}
+	n, ok := types.Unalias(ptr.Elem()).(*types.Named)
+	return ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "go_wp/pkg/web" && n.Obj().Name() == "Router"
+}
+
+func (s *routeScan) arguments(info *types.Info, call *ast.CallExpr) {
+	fn := typeutil.StaticCallee(info, call)
+	if fn == nil {
+		return
+	}
+	params := fn.Signature().Params()
+	args := call.Args
+	if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok {
+		if selection := info.Selections[sel]; selection != nil && selection.Kind() == types.MethodExpr && len(args) > 0 {
+			args = args[1:]
+		}
+	}
+	for i := 0; i < min(params.Len(), len(args)); i++ {
+		param := params.At(i)
+		if !routerObject(param) || info.Types[args[i]].IsNil() {
+			continue
+		}
+		if old, ok := s.sources[param]; !ok || old != nil {
+			s.sources[param] = append(old, routerExpr{info, args[i]})
+		}
+	}
+}
+
+// 除原路由的 Scene 标记外，重赋值会使变量来源不确定。
+func (s *routeScan) collect(info *types.Info, file *ast.File) {
 	for n := range ast.Preorder(file) {
 		switch node := n.(type) {
 		case *ast.AssignStmt:
@@ -169,70 +235,74 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations routeDecla
 				if !ok {
 					continue
 				}
-				if obj := info.Defs[id]; node.Tok == token.DEFINE && obj != nil && len(node.Lhs) == len(node.Rhs) {
-					locals[obj] = node.Rhs[i]
-				} else if obj := info.Uses[id]; obj != nil {
+				if obj := info.Defs[id]; node.Tok == token.DEFINE && routerObject(obj) && len(node.Lhs) == len(node.Rhs) {
+					s.sources[obj] = []routerExpr{{info, node.Rhs[i]}}
+				} else if obj := info.Uses[id]; routerObject(obj) {
 					if len(node.Rhs) == len(node.Lhs) && sameRouterScene(info, obj, node.Rhs[i]) {
 						continue
 					}
-					locals[obj] = nil
+					s.sources[obj] = nil
 				}
 			}
 		case *ast.ValueSpec:
 			if len(node.Values) == len(node.Names) {
 				for i, id := range node.Names {
-					if obj := info.Defs[id]; obj != nil && obj.Parent() != obj.Pkg().Scope() {
-						locals[obj] = node.Values[i]
+					if obj := info.Defs[id]; routerObject(obj) && obj.Parent() != obj.Pkg().Scope() {
+						s.sources[obj] = []routerExpr{{info, node.Values[i]}}
 					}
 				}
 			}
 		case *ast.CallExpr:
 			sel := routeSelector(info, node)
 			if sel == nil {
+				s.arguments(info, node)
 				continue
 			}
 			if prev, ok := sel.X.(*ast.CallExpr); ok {
-				next[prev] = node
+				s.next[prev] = node
 			}
 			switch sel.Sel.Name {
 			case "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD":
 				if len(node.Args) >= 2 {
-					routes = append(routes, node)
+					s.routes = append(s.routes, registeredRoute{info, node})
 				}
 			}
 		}
 	}
-	for _, route := range routes {
-		var last *ast.Ident
-		switch arg := ast.Unparen(route.Args[len(route.Args)-1]).(type) {
-		case *ast.SelectorExpr:
-			last = arg.Sel
-		case *ast.Ident:
-			last = arg
-		default:
-			continue
-		}
-		handler, ok := info.Uses[last].(*types.Func)
-		if !ok {
-			continue
-		}
-		reg := routeSelector(info, route)
-		var admin bool
-		var protocol string
-		var binding *ast.CallExpr
-		for call := next[route]; call != nil; call = next[call] {
-			name := routeSelector(info, call).Sel.Name
-			switch name {
-			case "Name":
-				value, _ := constStringValue(info, 0, call)
-				admin = strings.HasPrefix(value, "admin.")
-			case "Page", "Fragment":
-				binding, protocol = call, name
-			case "Action", "JSON", "Stream":
-				protocol = name
+}
+
+func (s *routeScan) bind(info *types.Info, route *ast.CallExpr, declarations routeDeclarations, out handlerViews) error {
+	var last *ast.Ident
+	switch arg := ast.Unparen(route.Args[len(route.Args)-1]).(type) {
+	case *ast.SelectorExpr:
+		last = arg.Sel
+	case *ast.Ident:
+		last = arg
+	default:
+		return nil
+	}
+	handler, ok := info.Uses[last].(*types.Func)
+	if !ok {
+		return nil
+	}
+	reg := routeSelector(info, route)
+	var explicit string
+	var binding *ast.CallExpr
+	for call := s.next[route]; call != nil; call = s.next[call] {
+		name := routeSelector(info, call).Sel.Name
+		switch name {
+		case "Page", "Fragment", "Action", "JSON", "Stream":
+			if explicit != "" && (explicit != name || binding != nil) {
+				return fmt.Errorf("路由协议冲突 %s 与 %s", explicit, name)
+			}
+			explicit = name
+			if name == "Page" || name == "Fragment" {
+				binding = call
 			}
 		}
-		group := routeGroupOf(info, reg.X, locals, admin)
+	}
+	for _, group := range s.groups(info, reg.X, map[types.Object]bool{}) {
+		protocol := explicit
 		if protocol == "" {
 			protocol = group.protocol
 		}
@@ -243,9 +313,6 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations routeDecla
 		if group.known && constant {
 			if path != "" && !strings.HasPrefix(path, "/") {
 				path = "/" + path
-			}
-			if group.adminRoot && !strings.HasPrefix(group.prefix+path, "/admin/") {
-				group.prefix = "/admin" + group.prefix
 			}
 			path = group.prefix + path
 			if path == "" {
@@ -259,7 +326,7 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations routeDecla
 			if !action || binding != nil || declared || protocol != "SuccessFragment" {
 				return fmt.Errorf("%s 公共成功片段仅允许纯操作，不能另绑模板或协议", key)
 			}
-			out[handler] = handlerView{nonViewOnly: true}
+			out.add(handler, handlerView{nonViewOnly: true})
 			continue
 		}
 		if action {
@@ -268,7 +335,7 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations routeDecla
 			}
 			protocol = "Action"
 		}
-		if data && key != "" && !group.adminRoot && protocol != "JSON" && binding == nil && !declared {
+		if data && key != "" && protocol != "JSON" && binding == nil && !declared {
 			return fmt.Errorf("%s 数据处理器缺少视图声明或 JSON 协议", key)
 		}
 		if data && (protocol == "Action" || protocol == "Stream") {
@@ -278,10 +345,7 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations routeDecla
 			if declared || binding != nil {
 				return fmt.Errorf("%s 不是 HTML 路由", key)
 			}
-			// 同一处理器还可能挂到 HTML 路由，不能让 JSON 或操作消息出口抹掉已知视图。
-			if _, seen := out[handler]; !seen && protocol != "Stream" {
-				out[handler] = handlerView{nonViewOnly: true}
-			}
+			out.add(handler, handlerView{nonViewOnly: true})
 			continue
 		}
 		// 组上的 Page/Fragment 仅声明响应协议。只有注册后的句柄能启用缺省模板。
@@ -296,19 +360,14 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations routeDecla
 			if view.FragmentOnly() && protocol == "Page" && (!data || binding != nil) {
 				return fmt.Errorf("%s 仅局部响应可绑定 block 或 bare", key)
 			}
-			if view.Block == "" {
-				tpl = view.Template
-			}
+			tpl = view.Template
 		case binding != nil && key != "":
 			tpl = strings.TrimPrefix(path, "/") + ".html"
 		}
 		if _, selected := declarations.selected[key]; declared && !selected {
 			continue
 		}
-		if old, seen := out[handler]; seen && !old.nonViewOnly && old.template != tpl {
-			tpl = ""
-		}
-		out[handler] = handlerView{template: tpl}
+		out.add(handler, handlerView{template: tpl, block: view.Block})
 	}
 	return nil
 }
@@ -316,23 +375,26 @@ func collectRouteViews(info *types.Info, file *ast.File, declarations routeDecla
 type routeGroup struct {
 	prefix, protocol string
 	known            bool
-	adminRoot        bool
 }
 
-func routeGroupOf(info *types.Info, expr ast.Expr, locals map[types.Object]ast.Expr, admin bool) routeGroup {
+func (s *routeScan) groups(info *types.Info, expr ast.Expr, visiting map[types.Object]bool) []routeGroup {
 	switch x := ast.Unparen(expr).(type) {
 	case *ast.Ident:
 		obj := info.Uses[x]
-		if init, ok := locals[obj]; ok {
-			if init == nil {
-				return routeGroup{}
+		if visiting[obj] || len(s.sources[obj]) == 0 {
+			break
+		}
+		visiting[obj] = true
+		var groups []routeGroup
+		for _, src := range s.sources[obj] {
+			for _, g := range s.groups(src.info, src.expr, visiting) {
+				if !slices.Contains(groups, g) {
+					groups = append(groups, g)
+				}
 			}
-			return routeGroupOf(info, init, locals, admin)
 		}
-		// 旧的后台挂载函数接收 *web.Router 参数，用 admin. 名称确定其根组。
-		if admin && obj != nil && obj.Pkg() != nil && obj.Parent() != obj.Pkg().Scope() {
-			return routeGroup{adminRoot: true, known: true}
-		}
+		delete(visiting, obj)
+		return groups
 	case *ast.SelectorExpr:
 		if named, ok := asNamedStruct(info.TypeOf(x.X)); ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "go_wp/pkg/platform" && named.Obj().Name() == "Platform" {
 			prefix, known := platformRoots[x.Sel.Name]
@@ -343,32 +405,35 @@ func routeGroupOf(info *types.Info, expr ast.Expr, locals map[types.Object]ast.E
 			case "AdminPages":
 				group.protocol = "Page"
 			}
-			return group
+			return []routeGroup{group}
 		}
 	case *ast.CallExpr:
 		sel := routeSelector(info, x)
 		if sel == nil {
-			return routeGroup{}
+			break
 		}
-		group := routeGroupOf(info, sel.X, locals, admin)
-		switch sel.Sel.Name {
-		case "Group":
-			part, ok := constStringValue(info, 0, x)
-			if !ok {
-				group.known = false
-			} else if part != "" && part != "/" {
-				if !strings.HasPrefix(part, "/") {
-					part = "/" + part
+		groups := s.groups(info, sel.X, visiting)
+		for i := range groups {
+			group := &groups[i]
+			switch sel.Sel.Name {
+			case "Group":
+				part, ok := constStringValue(info, 0, x)
+				if !ok {
+					group.known = false
+				} else if part != "" && part != "/" {
+					if !strings.HasPrefix(part, "/") {
+						part = "/" + part
+					}
+					group.prefix += strings.TrimSuffix(part, "/")
 				}
-				group.prefix += strings.TrimSuffix(part, "/")
+			case "Page", "Fragment", "Action", "JSON", "Stream", "SuccessFragment":
+				group.protocol = sel.Sel.Name
+			case "Scene", "With", "WithMeta":
+			default:
+				return []routeGroup{{}}
 			}
-		case "Page", "Fragment", "Action", "JSON", "Stream", "SuccessFragment":
-			group.protocol = sel.Sel.Name
-		case "Scene", "With", "WithMeta":
-		default:
-			return routeGroup{}
 		}
-		return group
+		return groups
 	}
-	return routeGroup{}
+	return []routeGroup{{}}
 }

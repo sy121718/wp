@@ -24,6 +24,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 
@@ -86,10 +87,10 @@ func defaultPageCheckOptions(roots []string, verbose bool) pageCheckOptions {
 type pageFieldReport struct {
 	CallSites       int // 命中的渲染调用点总数
 	MappedTemplates int // 成功建立「模板 → data 类型」映射的模板数
-	Conflicts       int // 同一模板被映射到多个不同类型，已跳过
-	Unreliable      int // 同一模板另有出口传 map/接口，键空间静态不可见，已跳过
+	Forwarded       int // web 框架内部转发，实际入口另计
+	NonViews        int // 明确为非 HTML 的响应
 	ParseSkipped    int // 模板解析失败，等于没校验
-	UncoveredCalls  int // 有调用点但模板名不是常量、或 data 类型不是结构体
+	UncoveredCalls  int // 未确定模板或数据来源的调用点
 
 	CheckedFields int // 真正参与校验的字段引用数（含 range 元素字段）
 	SkippedFields int // 无法校验的字段引用数：类型链断点，或 range 元素类型推断不出来
@@ -105,7 +106,7 @@ type pageFieldReport struct {
 // pageDataSource 是一个模板名对应的 data 静态类型。
 type pageDataSource struct {
 	Named        *types.Named
-	Type         string // 展示用类型名（不带包路径）
+	Block        string
 	TemplateName string // 相对于实际命中的加载根，用于引擎解析相对引用。
 }
 
@@ -147,112 +148,104 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 
 	// 模板名按「模板真实文件路径」归档：同一个模板可能写成 "admin/a.html"，
 	// 也可能写成 "/admin/a.html"，落到磁盘是同一个文件。
-	sources := map[string]pageDataSource{}
-	typesByFile := map[string][]pageDataSource{}
-	// unreliable 记录「同一模板还有出口传了 map/any」的模板：静态看不到那些键，
-	// 只按结构体判会整页误报，因此这些模板整体跳过。
-	unreliable := map[string]bool{}
+	sources := map[string][]pageDataSource{}
 	bound, err := boundPageTemplates(pkgs, opt)
 	if err != nil {
 		return nil, err
 	}
 
-	record := func(pos token.Position, tpl string, named *types.Named, viaRoute bool) {
+	record := func(pos token.Position, views []handlerView, named *types.Named) {
+		if len(views) == 0 {
+			return
+		}
+		if views[0].nonViewOnly {
+			report.NonViews++
+			return
+		}
 		report.CallSites++
-		path, name, ok := resolveTemplatePath(opt.Roots, tpl)
-		if tpl == "" || !ok {
-			reason := "模板名不是常量"
-			if viaRoute {
-				reason = "无法确定唯一整页模板（动态路由、多模板或局部块）"
+		missed := false
+		for _, v := range views {
+			path, name, ok := resolveTemplatePath(opt.Roots, v.template)
+			var reason string
+			switch {
+			case v.template == "":
+				reason = "未确定模板或路由"
+			case !ok:
+				reason = "未找到绑定模板 " + v.template
+			case named == nil:
+				reason = v.template + " 数据类型或键无法静态确定"
 			}
-			if tpl != "" {
-				reason = "未找到绑定模板 " + tpl
+			if reason != "" {
+				report.Skipped = append(report.Skipped, fmt.Sprintf("%s：%s", pos, reason))
+				missed = true
+				continue
 			}
-			report.Skipped = append(report.Skipped, fmt.Sprintf("%s：%s", pos, reason))
-			report.UncoveredCalls++
-			return
+			if !slices.ContainsFunc(sources[path], func(other pageDataSource) bool {
+				if other.Block != v.block {
+					return false
+				}
+				// map 字面量没有具名类型，按键和值类型去重。DTO 保留原类型的方法集。
+				if named.Obj().Pkg() == nil && other.Named.Obj().Pkg() == nil {
+					return types.Identical(named.Underlying(), other.Named.Underlying())
+				}
+				return types.Identical(named, other.Named)
+			}) {
+				sources[path] = append(sources[path], pageDataSource{named, v.block, name})
+			}
 		}
-		if named == nil {
-			report.Skipped = append(report.Skipped, fmt.Sprintf("%s：%s 缺少可静态分析的具名结构体", pos, tpl))
-			unreliable[path] = true
+		if missed {
 			report.UncoveredCalls++
-			return
 		}
-		typesByFile[path] = append(typesByFile[path], pageDataSource{Named: named, Type: typeDisplay(named), TemplateName: name})
 	}
 	for _, pkg := range pkgs {
 		info := pkg.TypesInfo
 		if info == nil {
 			continue
 		}
+		origins := dataOrigins{pkg: pkg}
 		for _, file := range pkg.Syntax {
 			ast.PreorderStack(file, nil, func(node ast.Node, stack []ast.Node) bool {
-				if ret, ok := node.(*ast.ReturnStmt); ok {
-					if len(ret.Results) > 0 && info.Types[ret.Results[0]].IsNil() {
+				switch n := node.(type) {
+				case *ast.ReturnStmt:
+					if len(n.Results) == 0 || info.Types[n.Results[0]].IsNil() {
 						return true
 					}
-					handler := enclosingHandler(info, stack)
-					view, registered := bound[handler]
-					if !registered || view.nonViewOnly {
+					fn := enclosingHandler(info, stack)
+					if views := bound[fn]; len(views) > 0 {
+						if _, data := directHandler(fn); data {
+							record(pkg.Fset.Position(n.Pos()), views, origins.resolve(0, n.Results))
+						}
+					}
+				case *ast.CallExpr:
+					shape, matched := renderShapeOf(n, info, opt.Renders)
+					if !matched {
 						return true
 					}
-					if _, data := directHandler(handler); data {
-						named, _ := dataStructType(info, 0, ret.Results)
-						record(pkg.Fset.Position(ret.Pos()), view.template, named, true)
+					fn := enclosingHandler(info, stack)
+					views := bound[fn]
+					if shape.TplArg >= 0 {
+						tpl, _ := constStringValue(info, shape.TplArg, n)
+						if tpl == "" && forwardsViewData(info, fn, n, shape.DataArg) {
+							report.Forwarded++
+							return true
+						}
+						view := handlerView{template: tpl}
+						if sel, ok := n.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Block" {
+							block, known := constStringValue(info, 1, n)
+							if !known || block == "" {
+								view.template = ""
+							}
+							view.block = block
+						}
+						views = []handlerView{view}
 					}
-					return true
+					record(pkg.Fset.Position(n.Pos()), views, origins.resolve(shape.DataArg, n.Args))
 				}
-				call, ok := node.(*ast.CallExpr)
-				if !ok {
-					return true
-				}
-				shape, matched := renderShapeOf(call, info, opt.Renders)
-				if !matched {
-					return true
-				}
-				tpl, _ := constStringValue(info, shape.TplArg, call)
-				if shape.TplArg < 0 {
-					view := bound[enclosingHandler(info, stack)]
-					if view.nonViewOnly {
-						return true
-					}
-					tpl = view.template
-				}
-				named, _ := dataStructType(info, shape.DataArg, call.Args)
-				record(pkg.Fset.Position(call.Pos()), tpl, named, shape.TplArg < 0)
 				return true
 			})
 		}
 	}
-
-	// 同一模板被不同类型渲染：说明调用点之间存在真实分歧（或其中一处传错），
-	// 本轮不猜哪一个对，整块跳过并计入冲突。
-	for path, list := range typesByFile {
-		if unreliable[path] {
-			report.Unreliable++
-			report.Skipped = append(report.Skipped, relTemplatePath(opt.Roots[0], path)+"：另有出口传 map/接口，键空间静态不可见")
-			continue
-		}
-		var chosen pageDataSource
-		conflict := false
-		for i, src := range list {
-			if i == 0 {
-				chosen = src
-				continue
-			}
-			if !types.Identical(chosen.Named, src.Named) {
-				conflict = true
-				break
-			}
-		}
-		if conflict {
-			report.Conflicts++
-			report.Skipped = append(report.Skipped, relTemplatePath(opt.Roots[0], path)+"：被多个不同类型的 DTO 渲染")
-			continue
-		}
-		sources[path] = chosen
-		report.MappedTemplates++
-	}
+	report.MappedTemplates = len(sources)
 
 	// 模板集合要稳定：先按路径排序再逐条解析，告警顺序才可回归比对。
 	paths := make([]string, 0, len(sources))
@@ -283,54 +276,71 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 			return nil, readErr
 		}
 		rel := relTemplatePath(opt.Roots[0], path)
-		src := sources[path]
+		list := sources[path]
 		// 诊断路径可跨模板根，但 Jet 必须用实际加载根下的模板名称解析相对引用。
-		tpl, parseErr := set.Parse(src.TemplateName, string(content))
+		tpl, parseErr := set.Parse(list[0].TemplateName, string(content))
 		if parseErr != nil || tpl == nil {
 			report.ParseSkipped++
 			report.Warnings = append(report.Warnings, fmt.Sprintf("%s: 页面字段未校验，模板解析失败：%v", rel, parseErr))
 			continue
 		}
-		refs, orphans := collectFields(tpl.Root, dotState{known: true, typ: src.Named})
-		report.SkippedFields += len(orphans)
-		for _, orphan := range orphans {
-			report.Degraded = append(report.Degraded,
-				fmt.Sprintf("%s:%d .%s（dot 不可推断）", rel, orphan.Line, strings.Join(orphan.Ident, ".")))
-		}
 		reported := map[string]struct{}{}
-		for _, ref := range refs {
-			dot := ref.Dot
-			if dot == nil {
-				// 没有根类型的入口：按渲染根 DTO 校验（历史口径）。
-				dot = src.Named
+		for _, src := range list {
+			root := tpl.Root
+			if src.Block != "" {
+				root = nil
+				for _, node := range tpl.Root.Nodes {
+					if block, ok := node.(*jet.BlockNode); ok && block.Name == src.Block {
+						root = block.List
+						break
+					}
+				}
+				if root == nil {
+					report.Warnings = append(report.Warnings, fmt.Sprintf("%s: 未找到可校验的局部块 %s", rel, src.Block))
+					continue
+				}
 			}
-			named, ok := asNamedStruct(dot)
-			if !ok {
-				// range 元素类型是标量/接口/映射值域：链断在这里，计未校验而不是缺陷。
-				report.SkippedFields++
-				report.Degraded = append(report.Degraded, fmt.Sprintf("%s:%d .%s（dot 类型 %s 不是结构体）",
-					rel, ref.Line, strings.Join(ref.Ident, "."), types.TypeString(dot, nil)))
-				continue
+			refs, orphans := collectFields(root, dotState{known: true, typ: src.Named})
+			report.SkippedFields += len(orphans)
+			for _, orphan := range orphans {
+				report.Degraded = append(report.Degraded,
+					fmt.Sprintf("%s:%d .%s（dot 不可推断）", rel, orphan.Line, strings.Join(orphan.Ident, ".")))
 			}
-			report.CheckedFields++
-			missing := missingFieldPath(named, ref.Ident)
-			if missing == "" {
-				continue
-			}
-			available := strings.Join(sortedKeys(viewKeySet(named)), ", ")
-			// 同一行的同一字段重复出现只报一次：告警是给人读的，不是引用计数。
-			line := fmt.Sprintf(
-				"%s:%d: 页面模板引用了 %s 上不存在的字段 .%s（可用字段：%s）",
-				rel, ref.Line, typeDisplay(named), missing, available,
-			)
-			if _, dup := reported[line]; dup {
-				continue
-			}
-			reported[line] = struct{}{}
-			report.Warnings = append(report.Warnings, line)
-		}
-	}
 
+			for _, ref := range refs {
+				dot := ref.Dot
+				if dot == nil {
+					// 没有根类型的入口：按渲染根 DTO 校验（历史口径）。
+					dot = src.Named
+				}
+				named, ok := asNamedStruct(dot)
+				if !ok {
+					// range 元素类型是标量/接口/映射值域：链断在这里，计未校验而不是缺陷。
+					report.SkippedFields++
+					report.Degraded = append(report.Degraded, fmt.Sprintf("%s:%d .%s（dot 类型 %s 不是结构体）",
+						rel, ref.Line, strings.Join(ref.Ident, "."), types.TypeString(dot, nil)))
+					continue
+				}
+				report.CheckedFields++
+				missing := missingFieldPath(named, ref.Ident)
+				if missing == "" {
+					continue
+				}
+				available := strings.Join(sortedKeys(viewKeySet(named)), ", ")
+				// 同一行的同一字段重复出现只报一次：告警是给人读的，不是引用计数。
+				line := fmt.Sprintf(
+					"%s:%d: 页面模板引用了 %s 上不存在的字段 .%s（可用字段：%s）",
+					rel, ref.Line, typeDisplay(named), missing, available,
+				)
+				if _, dup := reported[line]; dup {
+					continue
+				}
+				reported[line] = struct{}{}
+				report.Warnings = append(report.Warnings, line)
+			}
+		}
+
+	}
 	sort.Strings(report.Warnings)
 	return report, nil
 }
@@ -383,19 +393,26 @@ func constStringValue(info *types.Info, index int, call *ast.CallExpr) (string, 
 	return constant.StringVal(tv.Value), true
 }
 
-// dataStructType 取第 index 个实参的静态类型，且要求它（解引用后）是结构体。
-func dataStructType(info *types.Info, index int, args []ast.Expr) (*types.Named, bool) {
-	if index < 0 || index >= len(args) {
-		return nil, false
+// Ctx 在内部转交路由视图或 Fragment 的原始参数。真正的模板由外层调用者决定。
+func forwardsViewData(info *types.Info, fn *types.Func, call *ast.CallExpr, index int) bool {
+	if fn == nil || fn.Pkg() == nil || fn.Pkg().Path() != "go_wp/pkg/web" || index < 0 || index >= len(call.Args) {
+		return false
 	}
-	tv, ok := info.Types[args[index]]
-	if !ok || tv.Type == nil {
-		return nil, false
+	sig := fn.Signature()
+	if sig.Recv() == nil {
+		return false
 	}
-	if tuple, ok := tv.Type.(*types.Tuple); ok && tuple.Len() == 2 && len(args) == 1 {
-		return asNamedStruct(tuple.At(0).Type())
+	recv, ok := asNamedStruct(sig.Recv().Type())
+	id, isVar := call.Args[index].(*ast.Ident)
+	if !ok || recv.Obj().Name() != "Ctx" || !isVar {
+		return false
 	}
-	return asNamedStruct(tv.Type)
+	for param := range sig.Params().Variables() {
+		if info.Uses[id] == param {
+			return true
+		}
+	}
+	return false
 }
 
 // asNamedStruct 解指针后要求底层是结构体。map/接口/切片等一律返回 false：
@@ -476,7 +493,7 @@ func collectViewKeys(st *types.Struct, out map[string]struct{}, seen map[*types.
 			}
 			continue
 		}
-		if !field.Exported() {
+		if !field.Exported() && field.Pkg() != nil {
 			continue
 		}
 		out[field.Name()] = struct{}{}
@@ -512,7 +529,7 @@ func lookupKeyInStruct(st *types.Struct, name string, depth int) (types.Type, bo
 	}
 	for i := 0; i < st.NumFields(); i++ {
 		field := st.Field(i)
-		if field.Anonymous() || !field.Exported() {
+		if field.Anonymous() || (!field.Exported() && field.Pkg() != nil) {
 			continue
 		}
 		if field.Name() == name || viewTagName(st.Tag(i)) == name {
@@ -983,11 +1000,9 @@ func walkTemplateNode(node jet.Node, scope dotState, refs, orphans *[]fieldRef) 
 		}
 		// go_wp 的页面都是 `{{extends "layout"}}{{block body()}}…{{end}}`：
 		// 页面体不在 Root 上，而在 BlockNode.List 里，不下探等于整页没查。
-		// 只有「无参数、无自定义 dot 表达式」的块才沿用当前 dot；
-		// 带参数的块由 {{yield}} 传值，dot 是什么静态看不到，降级为未校验。
+		// 块参数仅创建局部变量，只有显式上下文表达式才会切换 dot。
 		sameDot := scope
-		if !(scope.known && n.Expression == nil &&
-			(n.Parameters == nil || len(n.Parameters.List) == 0)) {
+		if n.Expression != nil {
 			sameDot = scope.withoutDot()
 		}
 		walkTemplateNode(n.List, sameDot, refs, orphans)
@@ -1041,12 +1056,12 @@ func reportPageFields(opt pageCheckOptions) ([]string, error) {
 	}
 	fmt.Fprintf(os.Stderr,
 		"jetcheck: 页面字段：%d 个渲染调用点，%d 个模板建立映射"+
-			"（%d 个因类型冲突跳过，%d 个因另有 map 出口跳过），"+
+			"（另有 %d 个框架转发、%d 个非视图返回），"+
 			"%d 个调用点未能归属（模板或数据类型未确定），"+
 			"字段校验 %d 处（含 range 元素字段），"+
 			"未校验 %d 处（类型链断点或无法推断的元素类型），"+
 			"%d 个模板解析失败未校验，告警 %d 条\n",
-		report.CallSites, report.MappedTemplates, report.Conflicts, report.Unreliable,
+		report.CallSites, report.MappedTemplates, report.Forwarded, report.NonViews,
 		report.UncoveredCalls, report.CheckedFields, report.SkippedFields, report.ParseSkipped, len(report.Warnings))
 	return report.Warnings, nil
 }

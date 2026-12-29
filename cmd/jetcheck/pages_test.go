@@ -189,7 +189,7 @@ func TestCheckPageFieldsSkipsRangeBody(t *testing.T) {
 func TestCheckPageFieldsWalksBlockBody(t *testing.T) {
 	dir, roots := writeFixtureModule(t, map[string]string{
 		"layout.html": "<html>{{ yield body() }}</html>",
-		"orders.html": "{{ extends \"layout.html\" }}\n{{ block body() }}\n{{ .MissingInBlock }}\n{{ end }}",
+		"orders.html": "{{ extends \"layout.html\" }}\n{{ block body(drawer=true) }}\n{{ .MissingInBlock }}\n{{ end }}",
 	})
 	report, err := checkPageFields(fixtureOptions(dir, roots))
 	if err != nil {
@@ -357,46 +357,16 @@ func TestCheckPageFieldsWalksNestedURLExpressions(t *testing.T) {
 }
 
 func TestRespondChecksBoundTemplateFields(t *testing.T) {
-	dir, roots := writeFixtureModule(t, map[string]string{
+	report, err := checkGroupedRespond(t, `
+	r := p.AdminPages
+	r.GET("/list", h.Detail).Page().Name("admin.list")
+	r.GET("/form", h.Reply).Fragment().Name("admin.form")
+	r.GET("/edit", h.Other).Fragment("edit.html")
+	`, map[string]string{
 		"admin/list.html": "{{.MissingList}}",
 		"form.html":       "{* @route GET /admin/form *}\n{{.MissingForm}}",
 		"edit.html":       "{{.MissingEdit}}",
 	})
-	files := map[string]string{
-		"go.mod": "module go_wp\n\ngo 1.27.0\n",
-		"pkg/web/web.go": `package web
- type Ctx struct{}
- func (*Ctx) Respond(any,error){}
- type Router struct{}
- func (*Router) GET(string,any)*Router{return nil}
- func (*Router) Page(...string)*Router{return nil}
- func (*Router) Fragment(...string)*Router{return nil}
- func (*Router) Name(string){}`,
-		"page/handler.go": `package page
- import "go_wp/pkg/web"
- type Handle struct{}
- func read()(*OrdersData,error){return nil,nil}
- func (*Handle) List(c *web.Ctx) (any, error) { return read() }
- func (*Handle) Form(c *web.Ctx) (any, error) { return &OrdersData{}, nil }
- func (*Handle) Edit(c *web.Ctx) (any, error) { return read() }
- func mount(r *web.Router,h *Handle){
- r.GET("/list",h.List).Page().Name("admin.list")
- r.GET("/form",h.Form).Fragment().Name("admin.form")
- r.GET("/edit",h.Edit).Fragment("edit.html")
- }`,
-	}
-	for name, src := range files {
-		path := filepath.Join(dir, name)
-		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(src), 0644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	opt := fixtureOptions(dir, roots)
-	opt.Renders = defaultRenderShapes()
-	report, err := checkPageFields(opt)
 	if err != nil {
 		t.Fatal(err)
 	}
