@@ -9,7 +9,8 @@ ALTER TABLE public.loyalty_lots ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.loyalty_lots FORCE ROW LEVEL SECURITY;
 CREATE POLICY project_isolation ON public.loyalty_lots USING(project_id=NULLIF(current_setting('app.project_id',true),'')::uuid) WITH CHECK(project_id=NULLIF(current_setting('app.project_id',true),'')::uuid);
 -- @phase idx
-CREATE INDEX loyalty_lots_scope ON public.loyalty_lots(project_id,site_id);
+-- 按账户锁定积分批次，并保留工程和站点前缀供过期扫描。
+CREATE INDEX loyalty_lots_account ON public.loyalty_lots(project_id,site_id,user_id);
 
 -- @phase fk
 ALTER TABLE public.loyalty_lots ADD FOREIGN KEY(project_id,site_id,user_id) REFERENCES public.loyalty_accounts(project_id,site_id,user_id);

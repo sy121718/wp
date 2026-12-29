@@ -298,3 +298,24 @@ func TestLoyaltySiteOptOutAndReactivationPG(t *testing.T) {
 		t.Fatal("恢复启用后未继续到期处理")
 	}
 }
+
+// 兑换按工程、站点和用户锁定批次。匹配索引键而非索引名，避免依赖小样本下的扫描方式。
+func TestLotLockHasAccountIndex(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	var covered bool
+	err := db.Raw(`SELECT EXISTS (
+		SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+		JOIN pg_am a ON a.oid = c.relam
+		WHERE i.indrelid = 'public.loyalty_lots'::regclass AND a.amname = 'btree'
+		  AND i.indisvalid AND i.indisready AND i.indpred IS NULL AND i.indnkeyatts >= 3
+		  AND pg_get_indexdef(i.indexrelid, 1, true) = 'project_id'
+		  AND pg_get_indexdef(i.indexrelid, 2, true) = 'site_id'
+		  AND pg_get_indexdef(i.indexrelid, 3, true) = 'user_id'
+	)`).Scan(&covered).Error
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !covered {
+		t.Fatal("积分批次缺少按工程、站点、用户检索的索引")
+	}
+}
