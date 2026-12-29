@@ -43,6 +43,8 @@ const (
 	adminUIBundleRel = "internal/templates/static/js/ui/admin-ui.bundle.min.js"
 	homeEntryRel     = "internal/templates/src/js/home-workbench/index.ts"
 	homeBundleRel    = "internal/templates/static/js/ui/home-workbench.bundle.js"
+	trackEntryRel    = "internal/templates/src/js/track.ts"
+	trackBundleRel   = "internal/templates/static/js/track.js"
 	adminUIEntryRel  = "internal/templates/src/js/admin-ui-bundle.ts"
 	trixScriptRel    = "internal/templates/static/vendor/trix/trix.umd.js"
 	trixScriptOut    = "internal/templates/static/vendor/trix/trix.umd.min.js"
@@ -288,6 +290,7 @@ func buildAll(root string) ([]generated, error) {
 	for _, entry := range []struct{ src, out string }{
 		{adminUIEntryRel, adminUIBundleRel},
 		{homeEntryRel, homeBundleRel},
+		{trackEntryRel, trackBundleRel},
 	} {
 		js, err := buildInlineBundle(root, entry.src, true)
 		if err != nil {
@@ -779,19 +782,24 @@ func buildBridgeBundle(root string) ([]byte, error) {
 // 经典 <script>。Format 用 IIFE 而不是 ESM —— 这类脚本靠 window 挂全局，
 // 不是模块。后台入口压缩，图标数据包沿用原生成方式。
 func buildInlineBundle(root, entryRel string, minify bool) ([]byte, error) {
+	// 访客脚本不依赖函数名。保留本地打包的 web-vitals 来源与许可声明。
+	legal := api.LegalCommentsNone
+	if entryRel == trackEntryRel {
+		legal = api.LegalCommentsInline
+	}
 	res := api.Build(api.BuildOptions{
 		EntryPoints:       []string{filepath.Join(root, entryRel)},
 		MinifyWhitespace:  minify,
 		MinifySyntax:      minify,
 		MinifyIdentifiers: minify,
-		KeepNames:         minify,
+		KeepNames:         minify && entryRel != trackEntryRel,
 		AbsWorkingDir:     root,
 		Bundle:            true,
 		Format:            api.FormatIIFE,
 		Platform:          api.PlatformBrowser,
 		Target:            api.ES2022,
 		Charset:           api.CharsetUTF8,
-		LegalComments:     api.LegalCommentsNone,
+		LegalComments:     legal,
 		Write:             false,
 		LogLevel:          api.LogLevelWarning,
 	})

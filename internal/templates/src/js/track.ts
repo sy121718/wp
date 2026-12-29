@@ -1,4 +1,7 @@
-/* track.js — 流量来源 / 广告归因采集（构建期无条件内联进每一页产物）。
+/*! web-vitals 6.2.2 | Copyright 2020 Google LLC | https://www.apache.org/licenses/LICENSE-2.0 */
+import { onCLS, onINP, onLCP, type Metric } from '../vendor/web-vitals/web-vitals.js';
+
+/* track.js — 流量来源、广告归因与网页体验采集，随正式发布的共享脚本加载。
  *
  * 读 UTM 家族、广告点击 id、referrer，按 Sourcebuster.js 的三条覆盖规则写 cookie：
  * UTM 与自然搜索永远覆盖；typein 永不覆盖；referral 仅在无会话时覆盖。
@@ -275,7 +278,7 @@
   function report() {
     if (!navigator.sendBeacon || typeof URLSearchParams === 'undefined') return;
     var cfg = window.__skyTrack;
-    if (!cfg || !cfg.projectId) return;
+    if (typeof cfg?.projectId !== 'string' || !cfg.projectId.trim()) return;
     var sess = parseKV(readCookie(C_SESS));
     var vis = parseKV(readCookie(C_VIS));
     var body = new URLSearchParams();
@@ -291,11 +294,91 @@
     navigator.sendBeacon(COLLECT_URL, body);
   }
 
-  try { touch(); } catch (e) { /* 采集永不影响页面本身 */ }
-  // 从前进后退缓存恢复时不会再执行初始化脚本。
-  window.addEventListener('pageshow', function (event) {
-    if (!event.persisted) return;
-    try { touch(); report(); } catch (e) { /* 不阻断恢复 */ }
-  });
-  try { report(); } catch (e) { /* 打点失败同样静默 */ }
+  function sendVitals(body: URLSearchParams) {
+    const url = location.origin + COLLECT_URL;
+    try {
+      if (navigator.sendBeacon?.(url, body)) return;
+    } catch { /* 浏览器拒绝排队时仍可尝试 keepalive。 */ }
+    void window.fetch?.(url, {
+      method: 'POST', body, keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer'
+    }).catch(() => { /* 离站后不重试旧页面的快照。 */ });
+  }
+
+  function observeVitals() {
+    const projectId = window.__skyTrack?.projectId;
+    if (window.top !== window || typeof projectId !== 'string' || !projectId.trim()) return;
+    if (!window.PerformanceObserver || !window.crypto?.getRandomValues || !window.URLSearchParams) return;
+    let viewId = '';
+    let path = '';
+    let startTime = 0;
+    let seq = 0;
+    let changed = false;
+    let values: Partial<Record<Metric['name'], string>> = {};
+
+    function reset(time: number) {
+      startTime = time;
+      path = location.pathname;
+      viewId = '';
+      values = {};
+      seq = 0;
+      changed = false;
+      if (!path.startsWith('/') || path.length > 512) return;
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      viewId = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function record({ name, value, navigationStartTime }: Metric) {
+      // 6.2.2 的往返缓存指标使用 pageshow.timeStamp，排除恢复前的迟到回调。
+      if (!viewId || (navigationStartTime ?? 0) !== startTime || !Number.isFinite(value) ||
+          value < 0 || value > (name === 'CLS' ? 100 : 600000)) return;
+      const text = name === 'CLS' ? String(Number(value.toFixed(6))) : String(Math.round(value));
+      if (values[name] === text) return;
+      values[name] = text;
+      changed = true;
+    }
+    function flush() {
+      if (!changed || seq >= 2147483647) return;
+      const body = new URLSearchParams({kind: 'vitals', viewId, seq: String(++seq), path});
+      for (const key of ['LCP', 'INP', 'CLS'] as const) {
+        const value = values[key];
+        if (value !== undefined) body.set(key.toLowerCase(), value);
+      }
+      changed = false;
+      sendVitals(body);
+    }
+    reset(0);
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) reset(event.timeStamp);
+    }, true);
+    // 只在内存更新。库在捕获阶段排空观测记录，随后合并成一次完整快照。
+    onLCP(record, {reportAllChanges: true});
+    onINP(record, {reportAllChanges: true});
+    onCLS(record, {reportAllChanges: true});
+    // 同标签离开时 pagehide 可能早于 hidden，此时 INP 尚未结算。
+    if ('visibilityState' in document) {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flush();
+      }, true);
+    } else {
+      window.addEventListener('pagehide', flush);
+    }
+  }
+
+  function visit() {
+    try { touch(); } catch { /* 设备禁用 cookie 时仍允许独立采集。 */ }
+    try { report(); } catch { /* 打点失败不阻断页面。 */ }
+  }
+  function start() {
+    visit();
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) visit();
+    });
+    try { observeVitals(); } catch { /* 兼容不支持性能观测的环境，保留 PV。 */ }
+  }
+  // 正式嵌入页仍有订单归因和 PV。只读预览不写归因 cookie，也不发信标。
+  if (!/^https?:$/.test(location.protocol) || document.querySelector('meta[name="site-preview-mode"]')) return;
+  if ('prerendering' in document && document.prerendering) {
+    document.addEventListener('prerenderingchange', start, {once: true});
+  } else {
+    start();
+  }
 })();
