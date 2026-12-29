@@ -1,3 +1,4 @@
+import { paletteSpecItems } from './catalog.js';
 import type { ComponentNode } from './contracts.ts';
 
 export type StylePart = 'all' | 'style' | 'motion';
@@ -32,9 +33,15 @@ function copyFields(source: StyleSample, target: StyleSample, part: StylePart): 
     let changed = false;
     for (const path of paths) {
         const keys = path.split('.');
-        const value = keys.reduce<unknown>((v,k)=>v && typeof v==='object' ? (v as Record<string,unknown>)[k] : undefined,source.props);
+        let value = keys.reduce<unknown>((v,k)=>v && typeof v==='object' ? (v as Record<string,unknown>)[k] : undefined,source.props);
         if (value==null) continue;
         const name=keys.pop()!;
+        if (name === 'animationTracks' && Array.isArray(value) && target.type !== source.type) {
+            const allowed = paletteSpecItems()[target.type]?.motionParts || [];
+            const compatible = value.filter(t => !t.target || allowed.includes(t.target));
+            if (value.length && !compatible.length) continue;
+            value = compatible;
+        }
         let props=target.props;
         for (const key of keys) props=(props[key] ??= {}) as Record<string,unknown>;
         if (JSON.stringify(props[name])===JSON.stringify(value)) continue;

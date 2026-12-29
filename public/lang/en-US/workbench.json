@@ -603,6 +603,182 @@
       "remark": "internal/templates/admin/ai/drawers/experts.html"
     },
     {
+      "key": "mfAll",
+      "value": "All devices",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfBadge",
+      "value": "Badge",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfButton",
+      "value": "Button",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfCaption",
+      "value": "Caption",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfCards",
+      "value": "Stagger cards",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfDesktop",
+      "value": "Desktop",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfDevice",
+      "value": "Devices",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfHint",
+      "value": "Plays only when this part is present.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfIcon",
+      "value": "Icon",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfImage",
+      "value": "Image",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfItem",
+      "value": "Each card",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfLabel",
+      "value": "Label",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfMobile",
+      "value": "Phone",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfPart",
+      "value": "Target",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfPrice",
+      "value": "Price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfRoot",
+      "value": "Component",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfStep",
+      "value": "Item stagger (ms)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfSubtitle",
+      "value": "Subtitle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfTablet",
+      "value": "Tablet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfText",
+      "value": "Text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfTitle",
+      "value": "Title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "mfValue",
+      "value": "Value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "mtAdd",
       "value": "Add",
       "scope": "admin_ui",
@@ -724,7 +900,7 @@
     },
     {
       "key": "mtHelp",
-      "value": "Tracks override entrance and loop presets. For the same property the last track wins.",
+      "value": "Tracks play alongside entrance and loop presets. On the same target the last track wins for each property.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -933,6 +1109,310 @@
     {
       "key": "mtView",
       "value": "On scroll",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmAll",
+      "value": "All editable layers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmAnimated",
+      "value": "Layers with tracks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmApply",
+      "value": "Apply sequence",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmCascade",
+      "value": "Rise in order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmChanged",
+      "value": "Layers changed. Check your selection again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmChildren",
+      "value": "Direct children",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmChoose",
+      "value": "Select editable layers first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmClear",
+      "value": "Clear sequence",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmCount",
+      "value": "{count} of {total} layers selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmCustom",
+      "value": "Custom selection",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmDone",
+      "value": "Updated {count} layers. Undo in one step.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmDrag",
+      "value": "Drag the bar or use the arrow keys to move the first cycle. Times include sibling stagger. Scroll tracks follow scroll progress.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmEdit",
+      "value": "Edit {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmGroup",
+      "value": "Quick selection",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmHelp",
+      "value": "Select layers and apply a sequence. Applying again replaces only the sequence track. Tracks override entrance and loop effects. Later tracks take priority for shared properties.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmLibrary",
+      "value": "Sequences",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmLimit",
+      "value": "{name} exceeds 24 tracks, 40 frames or 120 seconds of delay. No layers were changed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmLocked",
+      "value": "Read only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmNestHelp",
+      "value": "Start with the selected parent and delay each child by one interval per level.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmNested",
+      "value": "Parent fade and child focus",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmNone",
+      "value": "Clear selection",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmOrder",
+      "value": "Play in page order. Set the interval to zero for simultaneous playback.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmPaused",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmPeriod",
+      "value": "{start}–{end} ms",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmPick",
+      "value": "Select {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmProgress",
+      "value": "{track} · {mode}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmSame",
+      "value": "No changes to selected layers.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmSave",
+      "value": "Update timing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmSelection",
+      "value": "Current selection",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmShift",
+      "value": "Adjust delay for {name} (ms)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmSiblings",
+      "value": "Sibling layers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmStage",
+      "value": "Stage depth",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmStageHelp",
+      "value": "Select at least two layers inside the same scrolling stage’s only child container. The first is the background and the rest are foreground layers.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmStep",
+      "value": "Interval (ms)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmTitle",
+      "value": "Page timeline",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmTogether",
+      "value": "Focus together",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmTree",
+      "value": "Current layer and descendants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "pmView",
+      "value": "Scroll reveal",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",

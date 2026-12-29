@@ -503,31 +503,113 @@ function eventElement(target: EventTarget | null): Element | null {
   // 子节点之间移入工具条时也会触发 mouseleave，不能在捕获阶段清掉所属槽位。
   document.addEventListener('mouseleave', function(){ setHover(null); hideSlotBar(); });
 
-  // 画布内重播一次动效。
-  // 入场动画绑了 view() 时间线之后，进度由滚动位置决定：元素一进视口就落在末帧，
-  // 作者在画布里永远只看到「已经播完」的静态结果。这里临时把该节点换回文档时间线
-  // 从头播一遍，播完再摘掉 —— 类只存在于桥接样式里，不进发布产物。
-  var REPLAY_MS = 2400;
-  var replayTimer = 0;
-  var replayEl: HTMLElement | null = null;
-  function replayAnimations(el: HTMLElement | null){
-    if (!el || editorState.preview || el.hasAttribute('data-sky-slot')) return;
-    if (typeof el.getAnimations !== 'function') return;
-    if (!el.getAnimations().length) return;
-    window.clearTimeout(replayTimer);
-    if (replayEl && replayEl !== el) replayEl.classList.remove('wb-anim-replay');
-    replayEl = el;
-    el.classList.add('wb-anim-replay');
-    // 先把 animation 简写压成 none 再恢复：连写两次浏览器会合并，动画不会从头计时，
-    // 中间必须强制一次重排。
-    var inlineAnim = el.style.animation;
-    el.style.animation = 'none';
-    void el.offsetWidth;
-    el.style.animation = inlineAnim;
-    replayTimer = window.setTimeout(function(){
-      if (replayEl) replayEl.classList.remove('wb-anim-replay');
-      replayEl = null;
-    }, REPLAY_MS);
+  // 只采集浏览器已匹配的 CSS 动画。短暂补齐 fill 让已结束的 backwards/none
+  // 重新出现在 getAnimations 中。原动画的时间线、播放状态、行内样式都保持不变。
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  type Playback = {
+    scope: 'node' | 'page';
+    copies: Animation[];
+    longest: Animation;
+    duration: number;
+    paused: boolean;
+    timer?: number;
+  };
+  let playback: Playback | undefined;
+
+  function motionState(status?: string) {
+    const p = playback;
+    const progress = p ? Math.min(1, Number(p.longest.currentTime) / p.duration) : (status === 'finished' ? 1 : 0);
+    send('wb-motion-state', {
+      scope: p?.scope, progress,
+      status: status || (p ? p.paused ? 'paused' : 'playing' : 'idle')
+    });
+  }
+
+  function restoreMotion(status?: string) {
+    if (playback) {
+      window.clearInterval(playback.timer);
+      playback.copies.forEach(copy => copy.cancel());
+      playback = undefined;
+      motionState(status);
+    }
+  }
+  reducedMotion.addEventListener('change', () => restoreMotion(reducedMotion.matches ? 'reduced' : 'idle'));
+  window.addEventListener('pagehide', () => restoreMotion());
+
+  function captureMotion(scope: Playback['scope']): Playback | undefined {
+    const root = scope === 'page' ? document.body : queryElement(editorState.selectedId || '');
+    if (!root || root.closest('[data-sky-slot]') || !root.getAnimations || typeof CSSAnimation === 'undefined') return;
+    const copies: Animation[] = [];
+    let result: Playback | undefined;
+    let sources: Animation[];
+    root.classList.add('wb-anim-replay');
+    try {
+      sources = root.getAnimations({ subtree: true });
+    } finally {
+      root.classList.remove('wb-anim-replay');
+    }
+    // 读取浏览器恢复后的 fill，避免后面的延迟轨道在首帧提前覆盖前一轨道。
+    root.getAnimations();
+    for (const source of sources) {
+      // 不接管过渡、组件脚本或被作者暂停的交互动效。
+      if (!(source instanceof CSSAnimation) || source.playState === 'paused' || !(source.effect instanceof KeyframeEffect)) continue;
+      const target = source.effect.target;
+      if (!target?.closest('[data-sky-id]') || target.closest('[data-sky-slot]')) continue;
+      const effect = new KeyframeEffect(source.effect);
+      const timing = effect.getTiming();
+      const duration = typeof timing.duration === 'number' && timing.duration > 0 ? timing.duration
+        : source.timeline !== document.timeline ? 1000 : 0;
+      if (!duration) continue;
+      // 自动时长的滚动轨道映射为一秒，循环轨道演示一个周期。
+      effect.updateTiming({ duration, iterations: timing.iterations === Infinity ? 1 : timing.iterations });
+      const end = Number(effect.getComputedTiming().endTime);
+      if (!Number.isFinite(end) || end <= 0) continue;
+      const copy = new Animation(effect, document.timeline);
+      copy.id = 'wb-motion-preview';
+      copies.push(copy);
+      if (!result || end > result.duration) result = { scope, copies, longest: copy, duration: end, paused: true };
+    }
+    return result;
+  }
+
+  function replayAnimations(d: Record<string, unknown>) {
+    const action = d.action || 'play';
+    if (action === 'reset') { if (playback) restoreMotion(); else motionState(); return; }
+    if (action === 'status') { motionState(); return; }
+    if (reducedMotion.matches) { motionState('reduced'); return; }
+    const scope = d.scope === 'page' ? 'page' : 'node';
+    if (action === 'play' || action === 'seek') {
+      if (action === 'seek' && !Number.isFinite(d.progress)) return;
+      if (action === 'play' || playback?.scope !== scope) {
+        restoreMotion();
+        playback = captureMotion(scope);
+        if (!playback) { motionState('empty'); return; }
+      }
+    }
+    const p = playback;
+    if (!p || p.scope !== scope) return;
+    if (action === 'pause' || action === 'seek') {
+      window.clearInterval(p.timer);
+      p.paused = true;
+      for (const copy of p.copies) {
+        copy.pause();
+        if (action === 'seek') copy.currentTime = Math.max(0, Math.min(1, Number(d.progress))) * p.duration;
+      }
+    } else if (action === 'play' || action === 'resume') {
+      if (!p.paused) return;
+      const time = Number(p.longest.currentTime) || 0;
+      if (time >= p.duration) { restoreMotion('finished'); return; }
+      p.paused = false;
+      for (const copy of p.copies) {
+        // 已完成的短轨道调用 play() 会重头开始，保持其末帧。
+        if (time < Number(copy.effect?.getComputedTiming().endTime)) copy.play();
+      }
+      p.timer = window.setInterval(() => {
+        if (p.longest.playState === 'finished' || Number(p.longest.currentTime) >= p.duration) restoreMotion('finished');
+        else motionState();
+      }, 100);
+    }
+    motionState();
   }
 
   // 画布内放行的组件交互控件：点击它们交给组件脚本（翻页 / 切档 / 圆点跳转），
@@ -692,6 +774,7 @@ function eventElement(target: EventTarget | null): Element | null {
       document.querySelectorAll('[data-sky-id].wb-selected').forEach(function (old) {
         old.classList.remove('wb-selected');
       });
+      if (d.firstInstance || editorState.selectedId !== d.id) restoreMotion();
       if (d.firstInstance) hitInstance=null;
       var markedIds: string[] = Array.isArray(d.selectedIds)
         ? (d.selectedIds as string[]).slice()
@@ -709,8 +792,7 @@ function eventElement(target: EventTarget | null): Element | null {
     }
     // 父窗口切换「动效」页签时请求重播：见 replayAnimations 的说明。
     if (d.type === 'wb-replay-anim' && !editorState.preview) {
-      var replayTarget = document.querySelector('[data-sky-id].wb-selected');
-      if (replayTarget) replayAnimations(replayTarget as HTMLElement);
+      replayAnimations(d);
     }
   });
 
@@ -1112,6 +1194,7 @@ function eventElement(target: EventTarget | null): Element | null {
   window.addEventListener('message', function (ev: MessageEvent) {
     var d = bridgeMessage(ev);
     if (!d || d.type !== 'wb-patch') return;
+    restoreMotion();
     var nodeId = typeof d.id === 'string' ? d.id : '';
     let fresh: Element | null = null;
     if (nodeId && !d.removed && typeof d.html === 'string' && d.html) {
@@ -1236,7 +1319,7 @@ function eventElement(target: EventTarget | null): Element | null {
   var stateStyle = document.createElement('style');
   stateStyle.textContent = [
     // 画布内重播动效用的临时类：只在选中 / 局部刷新后挂 2.4s，不写进发布产物。
-    '.wb-anim-replay{animation-timeline:auto!important;animation-range:normal!important;}',
+    '.wb-anim-replay,.wb-anim-replay *{animation-fill-mode:both!important;}',
     'html:not([data-wb-preview]) [data-wb-hidden="true"]{display:block!important;opacity:.35;}',
     // 空容器占位：同样画在外侧；选中时让位给 .wb-selected 的实线轮廓（这条选择器权重更高）。
     'html:not([data-wb-preview]) .wb-empty-container:not(.wb-selected){outline:1px dashed currentColor;outline-offset:2px;}',
@@ -1257,6 +1340,8 @@ function eventElement(target: EventTarget | null): Element | null {
         ? previousIds.slice()
         : (state.selectedId ? [state.selectedId] : []);
     }
+    if (state.preview || state.selectedId !== editorState.selectedId || state.device !== editorState.device ||
+        state.docRev !== editorState.docRev) restoreMotion();
     editorState = state;
     applyEditorState();
     var model = (d.doc && typeof d.doc === 'object') ? d.doc as unknown as EditorDocument : null;
@@ -1293,7 +1378,11 @@ function eventElement(target: EventTarget | null): Element | null {
   }
   window.addEventListener('scroll', scheduleBridgeScrollReport, { passive: true });
   document.addEventListener('scroll', scheduleBridgeScrollReport, { capture: true, passive: true });
-  window.addEventListener('resize', applyEditorState);
+  window.addEventListener('resize', () => {
+    // 断点切换后可用轨道可能已经改变，不能继续显示旧副本。
+    restoreMotion();
+    applyEditorState();
+  });
   document.addEventListener('wb-geometry-restored', syncFloatingTools);
 
   // ===== 画布查询协议：父页不再直接访问本文档 =====
@@ -1507,6 +1596,7 @@ function eventElement(target: EventTarget | null): Element | null {
         var html = typeof d.html === 'string' ? d.html : '';
         var parsedModel = (d.model && typeof d.model === 'object') ? d.model as unknown as EditorDocument : null;
         if (!html || !parsedModel) throw new Error('缺少几何预览数据');
+        restoreMotion();
         applyBridgeGeometryPreview(html, parsedModel);
       } catch (e) {
         // 局部呈现失败退回整页刷新（父页按 node 重新提交预览）。

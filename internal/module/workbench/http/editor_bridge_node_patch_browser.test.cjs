@@ -155,3 +155,149 @@ test('bridge: 首次开启筛选、分页和指针效果分别补入公共资源
   });
   assert.deepEqual(result, {before:'旧内容', css:'.global{color:red}', misses:Array(12).fill('n1'), after:'筛选', beforePager:'筛选', afterPager:'商品', afterForm:'说明', afterPointer:'磁吸'});
 });
+
+test('bridge: 动效副本覆盖已结束动画、后代、滚动与长轨道，暂停拖动不改原时钟', async t => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  await page.setContent(`<!doctype html><style>
+    @keyframes fade{from{opacity:0}to{opacity:1}}
+    #short{animation:fade 35ms linear backwards}
+    #long{animation:fade 3s .1s linear backwards}
+    #view{animation:fade auto linear both;animation-timeline:view()}
+    #loop{animation:fade 2s infinite}
+    #hold{animation:fade 1s paused}
+    @media(max-width:400px){#device{animation:fade 1s}}
+  </style><div data-sky-id="n1"><button id="short">test</button>
+  <section data-sky-id="n2"><div id="long">long</div><div id="view">view</div></section></div>
+  <aside data-sky-id="n3"><div id="loop">loop</div><div id="hold">hold</div><div id="device">mobile</div></aside>
+  <div data-sky-slot="header"><div data-sky-id="n4" style="animation:fade 1s">slot</div></div>`);
+  await page.addScriptTag({content: bridgeSource()});
+  await page.evaluate(async () => {
+    window.sendBridge = data => window.dispatchEvent(new MessageEvent('message', {
+      source: window, data: {wb:'editor-bridge',v:1,token:'motion-test',...data},
+    }));
+    sendBridge({type:'wb-bridge-init'});
+    sendBridge({type:'wb-mark-selected', id:'n1'});
+    window.motion = (action, scope='node', progress) => sendBridge({type:'wb-replay-anim',action,scope,progress});
+    window.copies = () => document.getAnimations().filter(a => a.id === 'wb-motion-preview');
+    window.targets = () => copies().map(a => a.effect.target.id).sort();
+    window.originalView = document.querySelector('#view').getAnimations()[0];
+    window.scriptAnimation = document.querySelector('#long').animate([{color:'red'}, {color:'blue'}], 30000);
+    document.querySelector('#short').onclick = () => window.clicked = true;
+    await Promise.all(document.querySelector('#short').getAnimations().map(a => a.finished));
+  });
+  assert.equal(await page.evaluate(() => document.querySelector('#short').getAnimations().length), 0);
+  assert.deepEqual(await page.evaluate(() => {
+    motion('play');
+    window.captured = copies();
+    return targets();
+  }), ['long','short','view']);
+  await page.waitForFunction(() => copies().some(a => a.currentTime > 30));
+  await page.evaluate(() => motion('pause'));
+  await page.waitForFunction(() => copies().every(a => a.playState === 'paused' && !a.pending));
+  await page.click('#short');
+  assert.deepEqual(await page.evaluate(() => {
+    motion('seek','node',.5);
+    return [window.clicked, Math.round(Number(getComputedStyle(document.querySelector('#long')).opacity) * 3000),
+      captured.map(a => a.currentTime), scriptAnimation.playState, originalView.timeline.constructor.name];
+  }), [true, 1450, [1550,1550,1550], 'running', 'ViewTimeline']);
+  await page.evaluate(() => motion('resume'));
+  await page.waitForFunction(() => copies().some(a => a.currentTime > 2450));
+  await page.waitForFunction(() => copies().length === 0, {timeout:5000});
+  assert.deepEqual(await page.evaluate(() => {
+    motion('seek','page',.2);
+    return targets();
+  }), ['long','loop','view']);
+  await page.setViewport({width:375,height:600});
+  await page.waitForFunction(() => copies().length === 0);
+  assert.deepEqual(await page.evaluate(() => {
+    motion('play','page');
+    return targets();
+  }), ['device','long','loop','short','view']);
+  assert.deepEqual(await page.evaluate(() => {
+    motion('reset');
+    return [copies().length, document.querySelectorAll('.wb-anim-replay').length,
+      document.querySelector('#view').getAnimations()[0] === originalView, scriptAnimation.playState];
+  }), [0,0,true,'running']);
+  await page.evaluate(() => motion('play'));
+  await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
+  await page.waitForFunction(() => copies().length === 0);
+  assert.deepEqual(await page.evaluate(() => {motion('seek','page',.25); return targets();}), []);
+  await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'no-preference'}]);
+  assert.deepEqual(await page.evaluate(() => {
+    motion('seek','node',.2);
+    const count = copies().length;
+    sendBridge({type:'wb-mark-selected',id:'n3'});
+    const afterChange = copies().length;
+    motion('play');
+    sendBridge({type:'wb-editor-state',selectedId:'n3',nodes:[],preview:true});
+    motion('play');
+    return [count, afterChange, copies().length];
+  }), [2,0,0]);
+  assert.deepEqual(errors, []);
+});
+
+test('bridge: 沙箱内播放控制与检查器卸载恢复', async t => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(4000);
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  await page.setRequestInterception(true);
+  page.on('request', req => {
+    const route = new URL(req.url()).pathname;
+    if (route === '/') return req.respond({contentType:'text/html',body:
+      '<!doctype html><main></main><iframe id="wb-canvas" sandbox="allow-scripts" src="/canvas"></iframe>'});
+    if (route === '/canvas') return req.respond({contentType:'text/html',body:`
+      <!doctype html><style>@keyframes fade{from{opacity:0}to{opacity:1}}div{animation:fade 8s linear both}</style>
+      <div data-sky-id="a">A</div><div data-sky-id="b">B</div><script src="/bridge.js"></script>`});
+    if (route === '/bridge.js') return req.respond({contentType:'application/javascript',body:bridgeSource()});
+    if (!/^\/editor\/[\w/-]+\.js$/.test(route)) return req.abort();
+    const file = path.join(__dirname, '../../../../pkg/builder/editor/assets/js', route);
+    return req.respond({contentType:'application/javascript',body:fs.readFileSync(file)});
+  });
+  await page.goto('http://editor.test/');
+  const frame = page.frames().find(f => f.url().endsWith('/canvas'));
+  await page.evaluate(async () => {
+    const bridge = await import('/editor/bridge-channel.js');
+    const {motionPlayer} = await import('/editor/methods/controls/motion-player.js');
+    bridge.installBridgeChannel();
+    bridge.onCanvasMessage(msg => {
+      if (msg.type !== 'wb-bridge-ready') return;
+      bridge.postToCanvas('wb-mark-selected',{id:'a'});
+      motionPlayer({panel:document.querySelector('main')});
+    });
+    bridge.sendBridgeInit();
+  });
+  const play = '.wb-play-motion';
+  const pause = '[data-action=pause]:enabled';
+  const resume = '[data-action=resume]:enabled';
+  await page.waitForSelector(play);
+  await page.click(play);
+  await page.waitForSelector(pause);
+  await page.click(pause);
+  await page.waitForSelector(resume);
+  const count = () => document.getAnimations().filter(a => a.id === 'wb-motion-preview').length;
+  assert.equal(await frame.evaluate(count),1);
+  await page.select('main select','page');
+  await page.click(play);
+  await page.waitForSelector(pause);
+  assert.equal(await frame.evaluate(count),2);
+  await page.click('main input[type=range]');
+  await page.waitForSelector(resume);
+  const opacity = await frame.evaluate(() => Number(getComputedStyle(document.querySelector('[data-sky-id=b]')).opacity));
+  assert.ok(opacity > .45 && opacity < .55, '拖动到中间应同步第二个节点');
+  await page.click(resume);
+  await page.waitForSelector(pause);
+  await page.click('main button:last-child');
+  await frame.waitForFunction(() => !document.getAnimations().some(a => a.id === 'wb-motion-preview'));
+  await page.click('main input[type=range]');
+  await page.waitForSelector(resume);
+  await page.evaluate(() => document.querySelector('main').replaceChildren());
+  await frame.waitForFunction(() => !document.getAnimations().some(a => a.id === 'wb-motion-preview'));
+  assert.deepEqual(errors, []);
+});

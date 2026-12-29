@@ -1,3 +1,5 @@
+import { pageMotion } from './page-motion.js';
+import { motionPlayer } from './motion-player.js';
 import { motionTimeline } from './motion-timeline.js';
 import { columnPicker } from './columns.js';
 import { gridChoice } from '../../grid-layout.js';
@@ -648,16 +650,13 @@ function entrancePreviews(ctx: ControlContext, path: string): void {
         button.onclick=()=>commit(ctx,path,key,()=>ctx.self.syncInspector());
         strip.append(button);
     }
-    const play=document.createElement('button');
-    play.className='wb-btn wb-btn-sm wb-btn-secondary wb-play-motion';
-    play.type='button';
-    play.textContent=wbText('wbPropPlay','重播动画');
-    play.onclick=()=>ctx.self.replayCanvasMotion();
     const row=ctx.panel.lastElementChild;
-    if(row)row.append(strip,play);
+    if(row)row.append(strip);
 }
 
 export function interactionPanel(ctx: ControlContext): void {
+    if (ctx.node.type === 'core.slot' || ctx.node.type === 'core.layoutSlot') return;
+    motionPlayer(ctx);
     var IA = 'props.advanced.interaction';
     var ts = themeSettingsObj();
     var motion = ts.motion || {};
@@ -773,6 +772,7 @@ export function interactionPanel(ctx: ControlContext): void {
     }
     renderStickyGuard(ctx);
     motionTimeline(ctx);
+    pageMotion(ctx);
 }
 
 // ---- 增强字段填充：服务端 slot → 既有控件函数（复用旧面板实现，零重写）----

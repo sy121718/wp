@@ -1765,9 +1765,36 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-mt-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; }
 .wb-mt-row label.wb-field { flex: 1 1 104px; }
 .wb-mt-lanes { gap: 4px; }
-.wb-mt-lanes button.wb-btn { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; min-height: 32px; min-width: 0; text-align: start; }
+.wb-mt-lanes button.wb-btn { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; align-items: center; gap: 10px; min-height: 32px; min-width: 0; text-align: start; }
 .wb-mt-lanes button[aria-pressed=true] { border-color: var(--sky-c-primary); background: var(--sky-c-primary-bg); }
-.wb-mt-lanes .wb-mt-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wb-mt-lanes .wb-mt-name { overflow-wrap: anywhere; white-space: normal; }
+.wb-mt-settings > .wb-field-hint { grid-column: 1 / -1; }
 .wb-mt-rail { position: relative; display: block; height: 2px; margin-inline: 6px; background: var(--sky-c-border); }
 .wb-mt-rail i { position: absolute; top: 50%; width: 8px; height: 8px; background: currentColor; transform: translate(-50%, -50%) rotate(45deg); }
 .wb-mt-lanes button[aria-pressed=true] i { background: var(--sky-c-primary); }
+
+/* 整页编排保持公共秒刻度可见。轨道使用同一坐标系，层级缩进只作用于名称。 */
+.wb-page-motion { margin-block: 12px; min-width: 0; border-block-start: 1px solid var(--sky-c-border); }
+.wb-page-motion > summary { padding-block: 10px; font-weight: 600; cursor: pointer; }
+.wb-page-motion-controls, .wb-page-motion-pair { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; min-width: 0; }
+.wb-page-motion-controls .wb-field-hint, .wb-page-motion-controls label.wb-field { margin: 0; min-width: 0; }
+.wb-page-motion-controls label.wb-field { display: grid; gap: 4px; }
+.wb-page-motion-controls .wb-field-hint:empty { display: none; }
+.wb-page-motion-controls :is(select,input:not([type=checkbox])) { box-sizing: border-box; margin: 0; width: 100%; min-width: 0; }
+.wb-page-motion-pair { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: end; }
+.wb-page-motion-pair .wb-btn { min-width: 0; white-space: normal; height: auto; }
+.wb-page-motion-list { max-height: min(55vh, 500px); overflow: auto; overscroll-behavior: contain; padding: 2px; }
+.wb-page-motion-ruler { display: flex; justify-content: space-between; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.wb-page-motion-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 5px; padding-block: 6px; border-block-start: 1px solid var(--sky-c-border); }
+.wb-page-motion-row:has(:checked) { background: var(--sky-c-primary-bg); }
+.wb-page-motion-head { display: flex; align-items: center; gap: 4px; }
+.wb-page-motion-head button.wb-btn { display: block; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.wb-page-motion-row summary { cursor: pointer; overflow-wrap: anywhere; font-size: .8125rem; }
+.wb-page-motion-rail { position: relative; height: 22px; border-radius: 5px; background: repeating-linear-gradient(to right, var(--sky-c-border) 0 1px, transparent 1px 10%); }
+.wb-page-motion-rail .wb-page-motion-bar { position: absolute; height: 100%; min-width: 6px; padding: 0; background: var(--sky-c-primary); border: none; border-radius: 5px; cursor: ew-resize; touch-action: none; }
+.wb-page-motion-rail .wb-page-motion-bar:disabled { cursor: default; opacity: .5; }
+.wb-page-motion-rail .wb-page-motion-bar:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.wb-page-motion-time { text-align: end; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.wb-page-motion-progress { padding: 4px; border-inline-start: 3px solid var(--sky-c-primary); overflow-wrap: anywhere; }
+[data-motion-player] > input[type=range] { width: 100%; margin-inline: 0; }
+.wb-mt-row .wb-play-motion { width: auto; }

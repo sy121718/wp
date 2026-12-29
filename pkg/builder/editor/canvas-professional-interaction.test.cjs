@@ -538,3 +538,17 @@ test("调整已有分栏不覆盖区域和内容的手调宽度，跨断点相�
   assert.deepEqual(wb.findNode("b").props.advanced.width,{desktop:"45%",tablet:"65%",mobile:"80%"});
   assert.deepEqual(wb.findNode(area.id).props.advanced.width,{desktop:"85%",tablet:"60%"});
 });
+
+
+test('跨组件粘贴只接受目标支持的部件，保留通用轨道与设备限制', async()=>{
+  const {applyStyle,captureStyle}=await import('./src/js/editor/style-clipboard.ts');
+  const {configureCatalog}=await import('./src/js/editor/catalog.ts');
+  const tracks=[{name:'all'},{name:'text',target:'title',device:'tablet'},{name:'icon',target:'icon'}];
+  const sample=captureStyle({type:'core.cta',props:{advanced:{interaction:{animationTracks:tracks}}}},'motion');
+  const node={type:'core.card',props:{}};
+  configureCatalog({items:{'core.card':{motionParts:['title']}},alignedRepeaters:{}});
+  assert.equal(applyStyle(node,sample),true);
+  assert.deepEqual(node.props.advanced.interaction.animationTracks,tracks.slice(0,2));
+  assert.equal(applyStyle(node,sample),false);
+  assert.equal(sample.props.advanced.interaction.animationTracks.length,3);
+});

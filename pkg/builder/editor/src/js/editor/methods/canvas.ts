@@ -8,6 +8,7 @@ import { showPanelMessage, meta, getHost, getCSRFToken, csrfHeaders, controlLabe
 import { arrangeSelection, changeColumn, dropBeside, splitContainer } from '../layout-edit.js';
 import { applyStyle, captureStyle } from '../style-clipboard.js';
 import { locate } from '../geometry-transaction.js';
+import { playMotion } from './controls/motion-player.js';
 import { editCardTemplate } from './controls/card-template.js';
 import { MAX_NEST_DEPTH } from '../geometry.js';
 import { batchAlignSelection, batchDistributeSelection, batchToggleSelectionHidden, batchToggleSelectionLocked, groupSelection } from '../geometry-batch.js';
@@ -1049,7 +1050,7 @@ export const canvasMethods = {
             // 入场动画绑了 animation-timeline: view() 之后进度只由滚动位置决定：元素在画布里
             // 一进视口就落在末帧，作者切换「动效」页签时看到的永远是播完的静态结果。
             replayCanvasMotion(): void {
-                postToCanvas('wb-replay-anim');
+                playMotion('node');
             },
 
             // ---------------- 画布桥回传的模型操作（几何层在画布 iframe 内运行） ----------------

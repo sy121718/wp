@@ -943,12 +943,13 @@ export const inspectorMethods = {
                     // 解锁入口（操作条里的「解锁元素」）仍然可点。
                     if (node!.locked) {
                         ctx.panel.querySelectorAll<HTMLElement>('input, select, textarea').forEach(function (el) {
-                            if (el.matches('.wb-inspector-actions input, .wb-inspector-actions select')) return;
+                            // 播放器只操作预览副本，不写入被锁定的节点。
+                            if (el.closest('[data-motion-player]') || el.matches('.wb-inspector-actions input, .wb-inspector-actions select')) return;
                             (el as HTMLInputElement).disabled = true;
                         });
                         // 分段单选的按钮不是表单控件，disabled 盖不到它们：
                         // 这里一并置灰，否则锁定后点按钮仍会高亮，看起来像改成功了。
-                        ctx.panel.querySelectorAll<HTMLButtonElement>('button:not(.wb-inspector-actions button, .wb-device-btn, .wb-play-motion)').forEach(function (btn) {
+                        ctx.panel.querySelectorAll<HTMLButtonElement>('button:not(.wb-inspector-actions button, .wb-device-btn, [data-motion-player] button)').forEach(function (btn) {
                             btn.disabled = true;
                         });
                         ctx.panel.querySelectorAll<HTMLElement>('.wb-inspector-actions button').forEach(function (btn) {

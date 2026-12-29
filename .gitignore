@@ -296,7 +296,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/components/audio/assets/enhance.js
 /pkg/builder/components/balancepoll/assets/enhance.js
 /pkg/builder/components/bottomsheet/assets/enhance.js
-/pkg/builder/components/button/assets/enhance.js
 /pkg/builder/components/card/assets/enhance.js
 /pkg/builder/components/cardstack/assets/enhance-deck.js
 /pkg/builder/components/cardstack/assets/enhance-drag.js
@@ -422,8 +421,11 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/editor/assets/js/editor/methods/controls/media.js.gz
 /pkg/builder/editor/assets/js/editor/methods/controls/misc.js
 /pkg/builder/editor/assets/js/editor/methods/controls/misc.js.gz
+/pkg/builder/editor/assets/js/editor/methods/controls/motion-player.js
 /pkg/builder/editor/assets/js/editor/methods/controls/motion-timeline.js
 /pkg/builder/editor/assets/js/editor/methods/controls/motion-timeline.js.gz
+/pkg/builder/editor/assets/js/editor/methods/controls/page-motion.js
+/pkg/builder/editor/assets/js/editor/methods/controls/page-motion.js.gz
 /pkg/builder/editor/assets/js/editor/methods/controls/properties.js
 /pkg/builder/editor/assets/js/editor/methods/controls/properties.js.gz
 /pkg/builder/editor/assets/js/editor/methods/controls/repeater.js

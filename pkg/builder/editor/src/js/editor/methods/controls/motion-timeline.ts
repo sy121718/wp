@@ -1,15 +1,16 @@
 // 控制面专用。编辑只提交文档描述，动画播放和滚动区间仍由编译器生成。
 import type { AnimationFrame, AnimationTrack } from '../../contracts.generated.d.ts';
+import { paletteSpecItems } from '../../catalog.js';
 import { wbFormat, wbText } from '../../i18n.js';
 import { checkbox, commit, get, type ControlContext } from './base.js';
 
 const path = 'props.advanced.interaction.animationTracks';
 const disabledPath = 'props.advanced.interaction.tracksDisabled';
-const maxTracks = 24;
-const maxFrames = 40;
-const frameCount = (list: AnimationTrack[]) => list.reduce((n, t) => n + framesOf(t).length, 0);
+export const maxTracks = 24;
+export const maxFrames = 40;
+export const frameCount = (list: AnimationTrack[]) => list.reduce((n, t) => n + framesOf(t).length, 0);
 
-function recipe(kind: string): AnimationTrack {
+export function recipe(kind: string): AnimationTrack {
     const track: AnimationTrack = {name: kind, durationMs: 700, delayMs: 0, staggerMs: 0, easing: 'ease-out',
         frames: [{offset: 0, opacity: '0'}, {offset: 100, opacity: '1'}]};
     if (kind === 'lift' || kind === 'focus') {
@@ -42,7 +43,7 @@ function recipe(kind: string): AnimationTrack {
     return track;
 }
 
-function element<K extends keyof HTMLElementTagNameMap>(parent: Element, tag: K, text = '', cls = '') {
+export function element<K extends keyof HTMLElementTagNameMap>(parent: Element, tag: K, text = '', cls = '') {
     const node = document.createElement(tag);
     if (text) node.textContent = text;
     if (cls) node.className = cls;
@@ -50,14 +51,14 @@ function element<K extends keyof HTMLElementTagNameMap>(parent: Element, tag: K,
     return node;
 }
 
-function button(parent: Element, label: string, run: () => void) {
+export function button(parent: Element, label: string, run: () => void) {
     const btn = element(parent, 'button', label, 'wb-btn wb-btn-sm wb-btn-secondary');
     btn.type = 'button';
     btn.onclick = run;
     return btn;
 }
 
-function pick(parent: Element, label: string, value: string, choices: [string, string][]) {
+export function pick(parent: Element, label: string, value: string, choices: [string, string][]) {
     const select = element(element(parent, 'label', label, 'wb-field'), 'select');
     for (const [key, text] of choices) select.add(new Option(text, key));
     select.value = value;
@@ -92,6 +93,31 @@ function framesOf(track: AnimationTrack): AnimationFrame[] {
     return track.frames ?? [];
 }
 
+// 轨道标题在节点和整页时间轴上使用同一套部件及设备名称。
+export function motionLabels() {
+    const parts: Record<string, string> = {
+        title: wbText('mfTitle', '标题'),
+        subtitle: wbText('mfSubtitle', '副标题'),
+        image: wbText('mfImage', '图片'),
+        icon: wbText('mfIcon', '图标'),
+        price: wbText('mfPrice', '价格'),
+        text: wbText('mfText', '正文'),
+        button: wbText('mfButton', '按钮'),
+        caption: wbText('mfCaption', '说明'),
+        label: wbText('mfLabel', '标签'),
+        badge: wbText('mfBadge', '角标'),
+        value: wbText('mfValue', '数值'),
+        item: wbText('mfItem', '每张卡片'),
+    };
+    const devices: Record<string,string> = {
+        desktop: wbText('mfDesktop', '桌面'), tablet: wbText('mfTablet', '平板'), mobile: wbText('mfMobile', '手机'),
+    };
+    const describe = (track: AnimationTrack, index: number) => [
+        track.name || String(index+1), track.target && parts[track.target], track.device && devices[track.device]
+    ].filter(Boolean).join(' · ');
+    return {parts, devices, describe};
+}
+
 export function motionTimeline(ctx: ControlContext): void {
     const root = element(ctx.panel, 'details', '', 'wb-motion-timeline');
     const summary = element(root, 'summary', wbText('mtTitle', '关键帧时间轴'));
@@ -102,19 +128,25 @@ export function motionTimeline(ctx: ControlContext): void {
         const tracks = get(local, path);
         return Array.isArray(tracks) ? tracks : [];
     };
+    const notify = () => root.parentElement?.querySelector('.wb-page-motion')?.dispatchEvent(new Event('wb-motion-change'));
+    root.addEventListener('wb-motion-change', () => { if (root.open || body.children.length) draw(); });
     root.open = read().length > 0;
     root.ontoggle = () => { if (root.open && !body.children.length) draw(); };
+
+    const parts = paletteSpecItems()[ctx.node.type]?.motionParts || [];
 
     function draw() {
         const tracks = structuredClone(read());
         const count = frameCount(tracks);
+        const labels = motionLabels();
         body.replaceChildren();
         summary.textContent = wbFormat(wbText('mtCount', '关键帧时间轴 · {tracks} 轨 · {frames}/40 帧'), {tracks: tracks.length, frames: count});
-        element(body, 'p', wbText('mtHelp', '时间轴覆盖入场与循环预设。同一属性以后面的轨道为准。'), 'wb-field-hint');
+        element(body, 'p', wbText('mtHelp', '轨道与入场、循环预设一起播放。同一对象的同一属性以后面的轨道为准。'), 'wb-field-hint');
         const add = element(body, 'div', '', 'wb-mt-row');
         const preset = pick(add, wbText('mtRecipe','新增轨道'), 'fade', [
             ['fade', wbText('mtFade','淡入')], ['focus', wbText('mtFocus','柔焦升起')], ['lift', wbText('mtLift','同级交错升起')],
-            ['spin', wbText('mtSpin','匀速旋转')], ['near', wbText('mtNear','舞台前景上浮')], ['far', wbText('mtFar','舞台远景推进')]
+            ['spin', wbText('mtSpin','匀速旋转')], ['near', wbText('mtNear','舞台前景上浮')], ['far', wbText('mtFar','舞台远景推进')],
+            ...(parts.includes('item') ? [['items',wbText('mfCards','列表逐项升起')] as [string,string]] : [])
         ]);
         const status = element(body, 'p', '', 'wb-field-error');
         status.setAttribute('role', 'alert');
@@ -124,10 +156,11 @@ export function motionTimeline(ctx: ControlContext): void {
                 status.textContent = wbText('mtMax','每个节点最多 24 条轨道，共 40 个关键帧。');
                 return;
             }
-            commit(local, path, next.length ? structuredClone(next) : undefined, sync);
+            commit(local, path, next.length ? structuredClone(next) : undefined, () => { sync(); notify(); });
         };
         button(add, wbText('mtAdd','添加'), () => {
-            const next = recipe(preset.value);
+            const next = recipe(preset.value === 'items' ? 'lift' : preset.value);
+            if (preset.value === 'items') next.target = 'item';
             if (count + frameCount([next]) > maxFrames) {
                 status.textContent = wbText('mtMax','每个节点最多 24 条轨道，共 40 个关键帧。');
                 return;
@@ -136,7 +169,7 @@ export function motionTimeline(ctx: ControlContext): void {
             frameIndex = 0;
             save([...tracks, next]);
         }).disabled = tracks.length >= maxTracks || count >= maxFrames;
-        if (tracks.length || get(local, disabledPath)) checkbox({...local, panel: body}, wbText('wbPauseTracks','停用本层动效轨道'), disabledPath);
+        if (tracks.length || get(local, disabledPath)) checkbox({...local, panel: body}, wbText('wbPauseTracks','停用本层动效轨道'), disabledPath, notify);
         if (!tracks.length) return;
         const nav = element(body, 'div', '', 'wb-mt-lanes');
         trackIndex = Math.max(0, Math.min(trackIndex, tracks.length - 1));
@@ -148,7 +181,7 @@ export function motionTimeline(ctx: ControlContext): void {
                 body.querySelector<HTMLButtonElement>('.wb-mt-lanes [aria-pressed=true]')?.focus();
             });
             lane.setAttribute('aria-pressed', String(i === trackIndex));
-            element(lane, 'span', t.name || String(i + 1), 'wb-mt-name');
+            element(lane, 'span', labels.describe(t,i), 'wb-mt-name');
             const rail = element(lane, 'span', '', 'wb-mt-rail');
             for (const frame of framesOf(t)) {
                 const marker = element(rail, 'i');
@@ -198,10 +231,19 @@ export function motionTimeline(ctx: ControlContext): void {
             if (!/^[A-Za-z0-9_ -]{1,40}$/.test(s)) name.setCustomValidity(wbText('mtNameRule','请输入 1 至 40 个英文字母、数字、空格、短横线或下划线。'));
             else change({name: s}, () => {
                 current.name = s;
-                nav.querySelector<HTMLElement>('[aria-pressed=true] .wb-mt-name')!.textContent = s;
+                nav.querySelector<HTMLElement>('[aria-pressed=true] .wb-mt-name')!.textContent = labels.describe(current,trackIndex);
             });
         });
         name.maxLength = 40;
+        if (parts.length) {
+            const target = pick(settings, wbText('mfPart', '作用对象'), current.target || '',
+                [['', wbText('mfRoot', '整个组件')], ...parts.map((key): [string,string] => [key,labels.parts[key] || key])]);
+            target.onchange = () => change({target: target.value || undefined});
+        }
+        const device = pick(settings, wbText('mfDevice', '生效设备'), current.device || '', [
+            ['', wbText('mfAll', '全部设备')], ...Object.entries(labels.devices)
+        ]);
+        device.onchange = () => change({device: device.value || undefined});
         const mode = current.scroll?.scrub && current.scroll.trigger === 'section' ? 'section' :
             current.scroll?.once ? 'entry' : current.scroll?.scrub ? 'view' : 'time';
         const trigger = pick(settings, wbText('mtTrigger','播放方式'), mode, [
@@ -214,12 +256,13 @@ export function motionTimeline(ctx: ControlContext): void {
         if (mode === 'time') {
             input(settings, wbText('mtDuration','时长 (ms)'), current.durationMs || 600, s => edit({durationMs: +s}), [1,120000,1]);
             input(settings, wbText('mtDelay','延迟 (ms)'), current.delayMs || 0, s => edit({delayMs: +s}), [0,120000,1]);
-            input(settings, wbText('mtStagger','同级错峰 (ms)'), current.staggerMs || 0, s => edit({staggerMs: +s}), [0,5000,1]);
+            input(settings, current.target && parts.includes('item') ? wbText('mfStep', '逐项错峰 (ms)') : wbText('mtStagger','同级错峰 (ms)'), current.staggerMs || 0, s => edit({staggerMs: +s}), [0,5000,1]);
             const loop = pick(settings, wbText('mtLoop','循环'), current.iterations === 'infinite' ? 'infinite' : 'finite',
                 [['finite', wbText('mtFinite','指定次数')], ['infinite', wbText('mtInfinite','无限')]]);
             loop.onchange = () => change({iterations: loop.value === 'infinite' ? 'infinite' : '1'});
             if (loop.value !== 'infinite') input(settings, wbText('mtTimes','次数'), current.iterations || '1', s => edit({iterations: String(+s)}), [1,1000,1]);
         }
+        if (current.target) element(settings, 'small', wbText('mfHint', '仅在所选部件实际显示时播放。'), 'wb-field-hint');
         const easing = pick(settings, wbText('mtEasing','缓动'), current.easing || 'linear',
             ['linear','ease','ease-in','ease-out','ease-in-out','spring','soft','bouncy','circ-out','circ-in-out','back-out','quint-in-out'].map(k => [k,k]));
         easing.onchange = () => edit({easing: easing.value});

@@ -37,10 +37,39 @@ const { launch } = require('./puppeteer.cjs');
         await page.waitForSelector(panel+' select',{visible:true});
         await page.select(panel+' select','lift');
         await page.click(panel+' .wb-mt-row > button');
-        const saved = await state();
-        assert.ok(saved.animationTracks[0].staggerMs>0);
+        const first = await state();
+        assert.ok(first.animationTracks[0].staggerMs>0);
         await page.evaluate(()=>window.__wb.undo());
         assert.ok(!(await state()).animationTracks?.length);
+        await page.evaluate(()=>window.__wb.redo());
+        assert.deepEqual(await state(),first);
+        // 从实际注入的组件目录选择部件，分端设置与另一节点的联动均需保存到草稿。
+        const selectTrack = async value => {
+            const selector = panel+' .wb-mt-settings select:has(option[value="'+value+'"])';
+            await page.waitForSelector(selector,{visible:true});
+            await page.select(selector,value);
+        };
+        await selectTrack('subtitle');
+        await selectTrack('mobile');
+        const part = await state();
+        assert.equal(part.animationTracks[0].target,'subtitle');
+        assert.equal(part.animationTracks[0].device,'mobile');
+        await page.click('.wb-page-motion > summary');
+        await page.waitForSelector('.wb-page-motion-list input[type=checkbox]');
+        await page.select('.wb-page-motion-controls select:has(option[value=siblings])','siblings');
+        await page.click('.wb-page-motion-pair > button.wb-btn');
+        if (process.env.GOWP_MOTION_EVIDENCE) {
+            await page.$eval('.wb-page-motion',el=>el.scrollIntoView({block:'center'}));
+            await page.screenshot({path:process.env.GOWP_MOTION_EVIDENCE+'/composition.png'});
+        }
+        const saved = await state();
+        assert.equal(saved.animationTracks.length,2);
+        assert.equal(saved.animationTracks[0].target,'subtitle');
+        const peer = () => page.evaluate(()=>window.__wb.findNode('control').props.advanced?.interaction?.animationTracks);
+        assert.equal((await peer())[0].delayMs,120);
+        await page.evaluate(()=>window.__wb.undo());
+        assert.deepEqual(await state(),part);
+        assert.ok(!(await peer())?.length);
         await page.evaluate(()=>window.__wb.redo());
         assert.deepEqual(await state(),saved);
         const response = page.waitForResponse(r=>r.url().endsWith('/api/page/draft/save'));
@@ -60,8 +89,14 @@ const { launch } = require('./puppeteer.cjs');
         assert.ok(await page.evaluate(async()=> (await fetch('/fixture/publish',{method:'POST'})).ok));
         await page.goto(process.argv[2]+'/published');
         assert.match(await page.$eval('.sky-c-editable',el=>getComputedStyle(el).animationName),/sky-track-/);
+        const secondary = () => page.$eval('.sky-c-editable .sky-heading-sub',el=>getComputedStyle(el).animationName);
+        assert.doesNotMatch(await secondary(),/sky-track-/);
+        assert.match(await page.$eval('.sky-c-control',el=>getComputedStyle(el).animationName),/sky-track-/);
+        await page.setViewport({width:375,height:800});
+        assert.match(await secondary(),/sky-track-/);
         await page.emulateMediaFeatures([{name:"prefers-reduced-motion",value:"reduce"}]);
         await page.waitForFunction(()=>getComputedStyle(document.querySelector(".sky-c-editable")).animationName==="none");
+        assert.equal(await secondary(),'none');
         assert.deepEqual(errors,[]);
         console.log('MOTION-BROWSER-OK');
     } finally { await browser.close(); }
