@@ -44,8 +44,8 @@ func (s *Service) MarkStaleByDependency(ctx context.Context, kind, key string) (
 	templateKind := kind == publish.DepKindContentTemplate
 	seen := make(map[string]bool)
 	for _, p := range projects {
-		if ctx.Err() != nil {
-			break
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
 		var hit []string
 		var herr error
@@ -93,8 +93,8 @@ func (s *Service) MarkStaleByRegistryVersion(ctx context.Context, current string
 	at := time.Now().UTC()
 	seen := make(map[string]bool, len(stale))
 	for _, p := range projects {
-		if ctx.Err() != nil {
-			break
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
 
 		hit, merr := s.m.MarkStaleByIDs(ctx, p.ID, stale, at)
@@ -128,28 +128,22 @@ func (s *Service) RebuildStale(ctx context.Context, ids []string) error {
 	if len(ids) == 0 {
 		return nil
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if s.buildQueue != nil {
 		return s.enqueueStaleRebuilds(ctx, ids)
 	}
 	if len(ids) > maxAutoRebuildInstances {
-		logger.Scene("dependency").With("affected", len(ids)).With("limit", maxAutoRebuildInstances).
-			Warn("自动重建超出单次上限，剩余实例保持 stale 等待后续触发")
-		ids = ids[:maxAutoRebuildInstances]
+		return errors.New("展示实例超过同步重建上限且构建队列未接入")
 	}
-	rebuilt := 0
 	for _, id := range ids {
-		if ctx.Err() != nil {
-			return nil
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 		if err := s.RebuildInstance(ctx, id); err != nil {
-			logger.Scene("dependency").With("presentation_id", id).
-				Error(err, "依赖失效后的自动重建失败（实例保持 stale）")
-			continue
+			return err
 		}
-		rebuilt++
-	}
-	if rebuilt > 0 {
-		logger.Scene("dependency").With("rebuilt", rebuilt).Info("依赖失效后的自动重建完成")
 	}
 	return nil
 }
@@ -183,25 +177,15 @@ func (s *Service) RebuildStaleSync(ctx context.Context, projectID string) (rebui
 	return rebuilt, nil
 }
 
-// RebuildForThemeChange 在站点主题激活或主题设置更新后标脏工程内全部内容发布实例并触发重建。
-func (s *Service) RebuildForThemeChange(ctx context.Context, projectID string) error {
-	pid := strings.TrimSpace(projectID)
-	if pid == "" {
-		return nil
-	}
-	if _, err := s.m.MarkStaleForI18n(ctx, pid, time.Now().UTC()); err != nil {
-		return err
-	}
-	ids, err := s.m.ListStaleInstanceIDs(ctx, pid)
+func (s *Service) RefreshSites(ctx context.Context, projectID string, siteIDs []string) error {
+	ids, err := s.m.MarkStaleForSites(ctx, projectID, siteIDs)
 	if err != nil || len(ids) == 0 {
 		return err
 	}
-	return s.RebuildStale(ctx, ids)
-}
-
-// MarkStaleForSites 仅标脏指定工程与站点下已发布的展示实例。
-func (s *Service) MarkStaleForSites(ctx context.Context, projectID string, siteIDs []string) ([]string, error) {
-	return s.m.MarkStaleForSites(ctx, projectID, siteIDs)
+	if s.buildQueue == nil {
+		return errors.New("展示实例未接入构建队列")
+	}
+	return s.enqueueInstances(ctx, projectID, ids)
 }
 
 func (s *Service) MarkInstanceMenuStaleTx(ctx context.Context, tx *gorm.DB,
@@ -247,56 +231,48 @@ func (s *Service) enqueueStaleRebuilds(ctx context.Context, ids []string) error 
 	if len(ids) == 0 {
 		return nil
 	}
-	items := make([][2]string, 0, len(ids))
 	if s.project == nil {
-		for _, id := range ids {
-			items = append(items, [2]string{id, ""})
+		return presentationenums.Err(presentationenums.ErrProjectRequired)
+	}
+	projects, err := s.project.List(ctx)
+	if err != nil {
+		return err
+	}
+	remaining := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		remaining[id] = true
+	}
+	for _, p := range projects {
+		if err := ctx.Err(); err != nil {
+			return err
 		}
-	} else {
-		projects, perr := s.project.List(ctx)
-		if perr != nil {
-			logger.Scene("dependency").With("affected", len(ids)).
-				Error(perr, "自动重建批量入队失败（实例保持 stale）")
+		hit, err := s.m.InstanceIDsInProject(ctx, p.ID, ids)
+		if err != nil {
+			return err
+		}
+		if len(hit) == 0 {
+			continue
+		}
+		if err := s.enqueueInstances(ctx, p.ID, hit); err != nil {
+			return err
+		}
+		for _, id := range hit {
+			delete(remaining, id)
+		}
+		if len(remaining) == 0 {
 			return nil
 		}
-		remaining := make(map[string]bool, len(ids))
-		for _, id := range ids {
-			if strings.TrimSpace(id) != "" {
-				remaining[id] = true
-			}
-		}
-		for _, p := range projects {
-			if ctx.Err() != nil || len(remaining) == 0 {
-				break
-			}
-			pending := make([]string, 0, len(remaining))
-			for id := range remaining {
-				pending = append(pending, id)
-			}
-			hit, herr := s.m.InstanceIDsInProject(ctx, p.ID, pending)
-			if herr != nil {
-				continue
-			}
-			for _, id := range hit {
-				if remaining[id] {
-					items = append(items, [2]string{id, p.ID})
-					delete(remaining, id)
-				}
-			}
-		}
 	}
-	if len(items) == 0 {
-		return nil
+	return presentationenums.Err(presentationenums.ErrNotFound)
+}
+
+func (s *Service) enqueueInstances(ctx context.Context, projectID string, ids []string) error {
+	items := make([][2]string, 0, len(ids))
+	for _, id := range ids {
+		items = append(items, [2]string{id, projectID})
 	}
-	queued, err := s.buildQueue.EnqueuePresentationBuilds(ctx, items)
-	if err != nil {
-		logger.Scene("dependency").With("affected", len(ids)).
-			Error(err, "自动重建批量入队失败（实例保持 stale）")
-		return nil
-	}
-	logger.Scene("dependency").With("queued", queued).With("affected", len(ids)).
-		Info("依赖失效的自动重建已交给构建队列")
-	return nil
+	_, err := s.buildQueue.EnqueuePresentationBuilds(ctx, items)
+	return err
 }
 
 func (s *Service) RebuildProjectStale(ctx context.Context, projectID string, ids []string) error {
@@ -314,12 +290,7 @@ func (s *Service) RebuildProjectStale(ctx context.Context, projectID string, ids
 		if len(hit) != len(ids) {
 			return presentationenums.Err(presentationenums.ErrNotFound)
 		}
-		items := make([][2]string, 0, len(hit))
-		for _, id := range hit {
-			items = append(items, [2]string{id, projectID})
-		}
-		_, err = s.buildQueue.EnqueuePresentationBuilds(ctx, items)
-		return err
+		return s.enqueueInstances(ctx, projectID, hit)
 	}
 	for _, id := range ids {
 		inst, err := s.m.GetInstance(ctx, projectID, id)

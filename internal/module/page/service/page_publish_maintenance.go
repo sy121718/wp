@@ -174,58 +174,52 @@ func (s *Service) RunPageBuildJob(ctx context.Context, req *pagedto.PageBuildJob
 	return nil
 }
 
-func (s *Service) enqueueOverflowBuildJobs(ctx context.Context, projectID string, ids []string) error {
+// enqueuePageRebuilds 按工程批量冻结草稿版本、摘要和每种发布语言。
+func (s *Service) enqueuePageRebuilds(ctx context.Context, projectID string, ids []string) error {
 	if len(ids) == 0 {
 		return nil
 	}
 	if s.buildQueue == nil {
-		logger.Scene("dependency").With("affected", len(ids)).
-			Warn("自动重建超出单次上限且构建队列未接入，剩余页面保持 stale 等待后续触发")
-		return fmt.Errorf("构建队列未接入，%d 个超限页面未排上队: %w", len(ids), ErrRebuildOverloaded)
+		return fmt.Errorf("构建队列未接入，%d 个页面未入队: %w", len(ids), ErrRebuildOverloaded)
 	}
-	reqs := make([]pagecontract.PageBuildTask, 0, len(ids)*2)
-	var errs []error
-	for _, id := range ids {
-		page, err := s.pageForRebuild(ctx, projectID, id)
+	projects := []string{projectID}
+	if projectID == "" {
+		var err error
+		projects, err = s.fanoutProjectIDs(ctx)
 		if err != nil {
-			errs = append(errs, fmt.Errorf("超限重建入队：页面 %s 定位失败: %w", id, err))
+			return err
+		}
+	}
+	found := 0
+	for _, pid := range projects {
+		rows, err := s.model.PageBuildInputs(ctx, pid, ids)
+		if err != nil {
+			return err
+		}
+		if len(rows) == 0 {
 			continue
 		}
-		langs, lerr := s.publishLangsOf(ctx, page.ProjectID)
-		if lerr != nil {
-			logger.Scene("dependency").With("page_id", id).
-				Error(lerr, "超限重建入队跳过：站点语言清单不可读，入队默认语言一种会让其余语言永久停在旧字节")
-			errs = append(errs, fmt.Errorf("超限重建入队：页面 %s 的站点语言清单不可读: %w", id, lerr))
-			continue
+		langs, err := s.publishLangsOf(ctx, pid)
+		if err != nil {
+			return err
 		}
-		inputHash := hash(page.DraftDocument)
-		for _, lang := range langs {
-			reqs = append(reqs, pagecontract.PageBuildTask{
-				PageID:         id,
-				ProjectID:      page.ProjectID,
-				Lang:           lang,
-				Intent:         pagecontract.BuildIntentDependency,
-				DraftVersion:   page.DraftVersion,
-				BuildInputHash: inputHash,
-			})
+		tasks := make([]pagecontract.PageBuildTask, 0, len(rows)*len(langs))
+		for _, page := range rows {
+			inputHash := hash(page.DraftDocument)
+			for _, lang := range langs {
+				tasks = append(tasks, pagecontract.PageBuildTask{PageID: page.ID, ProjectID: pid, Lang: lang,
+					Intent: pagecontract.BuildIntentDependency, DraftVersion: page.DraftVersion, BuildInputHash: inputHash})
+			}
 		}
-	}
-	queued := 0
-	if len(reqs) > 0 {
-		n, qerr := s.buildQueue.EnqueuePageBuilds(ctx, reqs)
-		if qerr != nil {
-			logger.Scene("dependency").With("count", len(reqs)).Error(qerr, "超限批量重建任务入队失败")
-			errs = append(errs, fmt.Errorf("超限批量重建入队失败: %w", qerr))
-		} else {
-			queued = n
+		if _, err := s.buildQueue.EnqueuePageBuilds(ctx, tasks); err != nil {
+			return fmt.Errorf("工程 %s 页面重建入队失败: %w", pid, err)
+		}
+		found += len(rows)
+		if found == len(ids) {
+			return nil
 		}
 	}
-	logger.Scene("dependency").With("queued", queued).With("affected", len(ids)).
-		Info("超限的自动重建已交给构建队列")
-	if len(errs) > 0 {
-		return errors.Join(errs...)
-	}
-	return nil
+	return ErrPageNotFound
 }
 
 func (s *Service) RebuildArtifact(ctx context.Context, req *pagedto.RebuildArtifactReq) (res *pagedto.RebuildArtifactResp, err error) {

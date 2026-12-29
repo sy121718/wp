@@ -39,9 +39,19 @@ func TestPageBuildPublishKeepsFrozenBlockVersionAndDocument(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// 标记真实依赖，暂不消费重建任务，验证发布仍使用刚才冻结的版本。
+	var changed string
+	blocks.Link(blockservice.BlockLinkDeps{StalePropagator: func(ctx context.Context, id string) error {
+		changed = id
+		_, err := svc.MarkStaleForBlock(ctx, id)
+		return err
+	}})
 	updated, err := blocks.Update(ctx, &blockdto.UpdateReq{ID: inner.ID, Name: inner.Name, ExpectedVersion: uint64(inner.Version), Document: json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"copy","type":"core.text","props":{"text":"NEW-LIVE-COPY"}}]}`)})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if changed != inner.ID {
+		t.Fatalf("区块变更未传播到内部引用 %q", changed)
 	}
 	published, err := svc.Publish(ctx, &pagedto.PublishReq{ID: page.ID})
 	if err != nil {

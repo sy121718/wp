@@ -71,6 +71,7 @@ type PresentationService interface {
 	EnsureArchiveInstance(ctx context.Context, req *presentationdto.EnsureArchiveReq) (res *presentationdto.EnsureArchiveResp, err error)
 
 	MarkStaleByDependency(ctx context.Context, kind, key string) (ids []string, err error)
+	RebuildStale(ctx context.Context, ids []string) error
 
 	ListBlockSourceRefs(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error)
 

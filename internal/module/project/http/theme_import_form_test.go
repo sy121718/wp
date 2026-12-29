@@ -35,8 +35,6 @@ func (s *stubImportProjectService) ImportTheme(_ context.Context, id string, set
 type noopThemePages struct{}
 
 func (noopThemePages) AttachThemeToUnassigned(context.Context, string, string) error { return nil }
-func (noopThemePages) MarkStaleForTheme(context.Context, string) ([]string, error)   { return nil, nil }
-func (noopThemePages) RebuildStale(context.Context, []string) error                  { return nil }
 
 func TestImportThemeAcceptsFormJSON(t *testing.T) {
 	svc := &stubImportProjectService{}

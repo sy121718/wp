@@ -387,14 +387,6 @@
       "remark": "internal/module/project/http/theme_admin_pages.go:33: 主题管理页面标题（本批补 en-US）"
     },
     {
-      "key": "MsgThmRegenFail",
-      "value": "Theme settings saved, but refreshing site pages failed — rebuild them from the page list later; no need to re-enter.",
-      "scope": "response",
-      "httpCode": 500,
-      "category": "project",
-      "remark": "project/http: 保存成功但整站刷新失败（部分成功提示）"
-    },
-    {
       "key": "cfgActivePath",
       "value": "%s active route(s)",
       "scope": "admin_ui",

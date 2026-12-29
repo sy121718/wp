@@ -3,6 +3,7 @@ package publish
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sort"
 	"strings"
 	"sync"
@@ -108,6 +109,7 @@ func NewFanout() *Fanout {
 		runner: task.NewRunner(task.RunnerOptions{
 			DefaultTimeout: 2 * time.Minute,
 			MaxConcurrent:  4,
+			OnError:        func(err error) { logger.Scene("dependency").Error(err, "异步依赖重建失败") },
 		}),
 	}
 }
@@ -202,7 +204,10 @@ func (f *Fanout) InvalidateBatch(ctx context.Context, keys []DepKey) {
 }
 
 func (f *Fanout) InvalidateKeys(ctx context.Context, keys ...DepKey) map[string][]string {
-	affected, _ := f.invalidateKeys(ctx, "", keys)
+	affected, err := f.invalidateKeys(ctx, "", keys)
+	if err != nil {
+		logger.Scene("dependency").Error(err, "依赖失效处理失败")
+	}
 	return affected
 }
 
@@ -294,25 +299,15 @@ func (f *Fanout) invalidateKeys(ctx context.Context, projectID string, keys []De
 			continue
 		}
 		rebuildIDs := append([]string(nil), ids...)
-		rebuilder := r
-		sourceType := st
-		runRebuild := func() {
-			bg := context.Background()
-			if err := rebuilder.RebuildStale(bg, rebuildIDs); err != nil {
-				logger.Scene("dependency").With("source", sourceType).With("count", len(rebuildIDs)).
-					Error(err, "依赖失效后的自动重建失败（已标记 stale，等待人工/下次触发）")
-			}
-		}
-		if syncRebuild {
-			runRebuild()
-		} else if f.runner != nil {
-			runner := f.runner
-			runner.Go(ctx, func(context.Context) error {
-				runRebuild()
+		if !syncRebuild && f.runner != nil {
+			f.runner.Go(ctx, func(taskCtx context.Context) error {
+				if err := r.RebuildStale(taskCtx, rebuildIDs); err != nil {
+					return fmt.Errorf("来源 %s 重建 %d 项: %w", st, len(rebuildIDs), err)
+				}
 				return nil
 			})
-		} else {
-			runRebuild()
+		} else if err := r.RebuildStale(ctx, rebuildIDs); err != nil {
+			logger.Scene("dependency").With("source", st).With("count", len(rebuildIDs)).Error(err, "依赖重建失败，保留待重建状态")
 		}
 	}
 	if scoped && ctx.Err() != nil {

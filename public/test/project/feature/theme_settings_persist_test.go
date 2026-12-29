@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"errors"
 	projectenums "go_wp/internal/module/project/enums"
 	"net/http"
 	"net/http/httptest"
@@ -19,19 +20,15 @@ import (
 	"go_wp/public/test/support"
 )
 
-// themePagesStub 只实现保存主题时真正会被调用的三条页面刷新能力。
-//
-// 其余方法由嵌入的接口提供（未调用即 nil panic），从而不必为一条落库判据
-// 伪造整个 PageService。页面刷新本身是另一条业务链，本用例只证明
-// 「主题设置经生产处理器写进数据库并可回读」。
 type themePagesStub struct {
 	pagecontract.PageService
 	markedTheme string
+	err         error
 }
 
-func (s *themePagesStub) MarkStaleForTheme(_ context.Context, themeID string) ([]string, error) {
+func (s *themePagesStub) RefreshTheme(_ context.Context, _ string, themeID string) error {
 	s.markedTheme = themeID
-	return nil, nil
+	return s.err
 }
 
 // TestThemeSettingsSavePersistsThroughProductionHandler 证明工作台主题保存的真实落库：
@@ -52,14 +49,18 @@ func TestThemeSettingsSavePersistsThroughProductionHandler(t *testing.T) {
 	theme := &themes[0]
 
 	pages := &themePagesStub{}
+	svc.Link(projectservice.ProjectLinkDeps{OnThemeChanged: pages.RefreshTheme})
 	h := projecthttp.NewThemeAdminHandle(svc, pages)
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(engine)
+	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Group("").SuccessFragment().POST("/admin/themes/settings/save", h.SaveThemeSettings).OnSuccess(projectenums.ThemeSettingsOKSaved, "主题设置已保存，该主题下页面已标记待重建 —— 重新构建后新样式才会出现在访问面。")
 
+	engine.Group("").SuccessFragment().POST("/admin/themes/import", h.ImportTheme).OnSuccess(projectenums.ThemeSettingsOKSaved, "主题设置已保存，该主题下页面已标记待重建 —— 重新构建后新样式才会出现在访问面。")
+	engine.Group("").SuccessFragment().POST("/admin/themes/preset", h.PresetTheme).OnSuccess(projectenums.ThemeSettingsOKSaved, "主题设置已保存，该主题下页面已标记待重建 —— 重新构建后新样式才会出现在访问面。")
 	form := url.Values{
 		"id":             {theme.ID},
 		"colors.primary": {"#0f766e"},
@@ -84,6 +85,26 @@ func TestThemeSettingsSavePersistsThroughProductionHandler(t *testing.T) {
 	}
 	if pages.markedTheme != theme.ID {
 		t.Fatalf("保存后应批量标记该主题页面 stale，实际 %q", pages.markedTheme)
+	}
+	pages.err = errors.New("private queue failure")
+	form.Set("colors.primary", "#345678")
+	for path, values := range map[string]url.Values{
+		"/admin/themes/settings/save": form,
+		"/admin/themes/import":        {"id": {theme.ID}, "settings": {`{"colors":{"primary":"#987654"}}`}},
+		"/admin/themes/preset":        {"id": {theme.ID}, "preset": {"minimal"}},
+	} {
+		pages.markedTheme = ""
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(values.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, req)
+		if pages.markedTheme != theme.ID || rec.Code != http.StatusInternalServerError || strings.Contains(rec.Body.String(), pages.err.Error()) {
+			t.Fatalf("%s 未安全报告重建错误 %d %s", path, rec.Code, rec.Body.String())
+		}
+		after, err := svc.GetTheme(ctx, theme.ID)
+		if err != nil || string(after.Settings) != raw {
+			t.Fatalf("%s 失败后主题未回滚 %v %v", path, after, err)
+		}
 	}
 }
 

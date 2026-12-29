@@ -44,9 +44,5 @@ func (h *themeAdminHandle) SaveThemeSettings(c *web.Ctx) error {
 		}
 		return err
 	}
-	if h.refreshThemePages(c, id) != 0 {
-		return facing.NewMessage(projectenums.MsgThemeSettingsRefreshFailed,
-			"主题设置已保存，但整站页面刷新失败 —— 稍后在页面列表里重建即可，不必重填。")
-	}
 	return nil
 }

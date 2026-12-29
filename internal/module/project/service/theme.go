@@ -143,14 +143,20 @@ func (s *Service) UpdateTheme(ctx context.Context, req *projectdto.ThemeUpdateRe
 		}
 		settings = normalized
 	}
-	if err = s.model.Transaction(ctx, func(tx *gorm.DB) error {
+	if err = s.model.TransactionScoped(ctx, entity.ProjectID, func(tx *gorm.DB) error {
 		if lerr := s.lockAndCheckThemeRefsTx(ctx, tx, entity.ProjectID, settings); lerr != nil {
 			return lerr
 		}
 		if _, lerr := s.model.LockThemeTx(ctx, tx, entity.ProjectID, entity.ID); lerr != nil {
 			return lerr
 		}
-		return s.model.UpdateThemeTx(ctx, tx, entity.ProjectID, entity.ID, name, settings, time.Now().UTC())
+		if err := s.model.UpdateThemeTx(ctx, tx, entity.ProjectID, entity.ID, name, settings, time.Now().UTC()); err != nil {
+			return err
+		}
+		if s.onThemeChanged != nil {
+			return s.onThemeChanged(tx.Statement.Context, entity.ProjectID, entity.ID)
+		}
+		return nil
 	}); err != nil {
 		return nil, err
 	}

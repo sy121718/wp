@@ -7,6 +7,20 @@ import (
 	"strings"
 )
 
+func (m *Model) PageBuildInputs(ctx context.Context, projectID string, ids []string) (list []PageEntity, err error) {
+	if strings.TrimSpace(projectID) == "" {
+		return nil, ErrProjectRequired
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&PageEntity{}).Select("id", "draft_document", "draft_version").
+			Where("project_id = ? AND id IN ? AND deleted_at IS NULL", projectID, ids).Find(&list).Error
+	})
+	return list, err
+}
+
 func (m *Model) FindPagesByIDs(ctx context.Context, projectID string, ids []string) (list []PageEntity, err error) {
 	if strings.TrimSpace(projectID) == "" {
 		return nil, ErrProjectRequired

@@ -2,6 +2,7 @@ package unit
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -174,7 +175,7 @@ func TestOverflowRebuildMatchesSyncPathSemantics(t *testing.T) {
 		t.Fatal("预构建后 en-US 应有暂存行")
 	}
 
-	if err := svc.RebuildStale(ctx, ids); err != nil {
+	if err := svc.RebuildStaleStrict(ctx, ids); !errors.Is(err, pageservice.ErrRebuildOverloaded) {
 		t.Fatalf("RebuildStale 失败: %v", err)
 	}
 

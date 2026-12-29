@@ -58,6 +58,7 @@ func TestWorkbenchThemeSavePersistsInRealBrowser(t *testing.T) {
 	theme := &themes[0]
 
 	pages := &themeRefreshRecorder{}
+	svc.Link(projectservice.ProjectLinkDeps{OnThemeChanged: pages.RefreshTheme})
 	h := NewThemeAdminHandle(svc, pages)
 
 	engine := web.New(nil)
@@ -225,9 +226,9 @@ type themeRefreshRecorder struct {
 	refreshed string
 }
 
-func (r *themeRefreshRecorder) MarkStaleForTheme(_ context.Context, themeID string) ([]string, error) {
+func (r *themeRefreshRecorder) RefreshTheme(_ context.Context, _ string, themeID string) error {
 	r.refreshed = themeID
-	return nil, nil
+	return nil
 }
 
 func contextBack() context.Context { return context.Background() }

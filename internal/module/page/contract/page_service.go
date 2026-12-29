@@ -199,7 +199,7 @@ type PageService interface {
 	// 都整批拒绝，不返回部分成功。
 	BulkDeleteRedirect(ctx context.Context, req *pagedto.RedirectBulkDeleteReq) (err error)
 
-	MarkStaleForTheme(ctx context.Context, themeID string) (ids []string, err error)
+	MarkStaleForTheme(ctx context.Context, projectID, themeID string) (ids []string, err error)
 
 	MarkStaleForBlock(ctx context.Context, blockID string) (ids []string, err error)
 

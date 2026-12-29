@@ -16,7 +16,6 @@ import (
 	blockcontract "go_wp/internal/module/block/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/logger"
 )
 
 // mergeAppearanceForSite 读取目标站点的独立外观（sites.appearance）合并进文档，不读取主题库原件。
@@ -82,35 +81,24 @@ func (s *Service) defaultSiteIDOf(ctx context.Context, projectID string) string 
 	return strings.TrimSpace(sites[0].ID)
 }
 
-func (s *Service) MarkStaleForTheme(ctx context.Context, themeID string) (ids []string, err error) {
-	projectIDs, err := s.fanoutProjectIDs(ctx)
-	if err != nil {
-		return nil, err
-	}
-	hit := &staleIDCollector{}
-	for _, projectID := range projectIDs {
-		if ctx.Err() != nil {
-			break
-		}
-		ids, merr := s.model.MarkStaleForTheme(ctx, projectID, themeID)
-		if merr != nil {
-			return nil, merr
-		}
-		hit.add(ids)
-	}
-	affected := hit.list()
-	s.logStaleImpact(ctx, "theme:"+themeID, affected)
-	return affected, nil
+func (s *Service) MarkStaleForTheme(ctx context.Context, projectID, themeID string) ([]string, error) {
+	return s.model.MarkStaleForTheme(ctx, projectID, themeID)
 }
 
-// MarkStaleForSites 仅标脏指定工程与站点下已发布的页面。
-func (s *Service) MarkStaleForSites(ctx context.Context, projectID string, siteIDs []string) ([]string, error) {
+func (s *Service) RefreshTheme(ctx context.Context, projectID, themeID string) error {
+	ids, err := s.MarkStaleForTheme(ctx, projectID, themeID)
+	if err != nil {
+		return err
+	}
+	return s.enqueuePageRebuilds(ctx, projectID, ids)
+}
+
+func (s *Service) RefreshSites(ctx context.Context, projectID string, siteIDs []string) error {
 	ids, err := s.model.MarkStaleForSites(ctx, projectID, siteIDs)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	s.logStaleImpact(ctx, "site:"+strings.Join(siteIDs, ","), ids)
-	return ids, nil
+	return s.enqueuePageRebuilds(ctx, projectID, ids)
 }
 
 func (s *Service) MarkStaleForBlock(ctx context.Context, blockID string) (ids []string, err error) {
@@ -118,12 +106,15 @@ func (s *Service) MarkStaleForBlock(ctx context.Context, blockID string) (ids []
 	if err != nil {
 		return nil, err
 	}
-	blockIDs := s.blockDependencyClosure(ctx, blockID)
+	blockIDs, err := s.blockDependencyClosure(ctx, blockID)
+	if err != nil {
+		return nil, err
+	}
 	hit := &staleIDCollector{}
 	at := time.Now().UTC()
 	for _, projectID := range projectIDs {
-		if ctx.Err() != nil {
-			break
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
 		ids, merr := s.model.MarkStaleByBlockDependencies(ctx, projectID, blockIDs, at)
 		if merr != nil {
@@ -138,24 +129,26 @@ func (s *Service) MarkStaleForBlock(ctx context.Context, blockID string) (ids []
 
 // blockDependencyClosure 沿「块文档引用块」的关系递归扩展变更块闭包；
 // 页面 page_dependencies 记录构建时实际命中的块集合（含结构模板内嵌块）。
-func (s *Service) blockDependencyClosure(ctx context.Context, blockID string) []string {
+func (s *Service) blockDependencyClosure(ctx context.Context, blockID string) ([]string, error) {
 	start := strings.TrimSpace(blockID)
 	if start == "" {
-		return nil
+		return nil, nil
 	}
 	if s.blocks == nil {
-		return []string{start}
+		return []string{start}, nil
 	}
 	seen := map[string]bool{start: true}
 	queue := []string{start}
 	out := []string{start}
-	for len(queue) > 0 && len(out) < 256 {
+	for len(queue) > 0 {
+		if len(out) > 256 {
+			return nil, errors.New("全局块依赖超过反查上限")
+		}
 		cur := queue[0]
 		queue = queue[1:]
 		refs, err := s.blocks.ListBlockSourceRefs(ctx, cur)
 		if err != nil {
-			logger.Scene("block").With("block_id", cur).Error(err, "递归反查块引用失败（使用已收集闭包）")
-			break
+			return nil, fmt.Errorf("反查块 %s 引用失败: %w", cur, err)
 		}
 		for _, ref := range refs {
 			if ref.Kind != blockcontract.UsageKindBlockDocument {
@@ -170,7 +163,7 @@ func (s *Service) blockDependencyClosure(ctx context.Context, blockID string) []
 			out = append(out, id)
 		}
 	}
-	return out
+	return out, nil
 }
 
 func (s *Service) CountBlockReference(ctx context.Context, blockID string) (int64, error) {

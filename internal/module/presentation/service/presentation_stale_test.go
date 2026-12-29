@@ -2,6 +2,7 @@ package presentationservice
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"testing"
 	"time"
@@ -50,13 +51,13 @@ func (f *fakeBuildQueue) snapshot() []string {
 	return append([]string(nil), f.enqueued...)
 }
 
-func TestRebuildStaleEnqueuesAllWhenQueueInjected(t *testing.T) {
+func TestEnqueueInstancesSendsAllIDs(t *testing.T) {
 	s := &Service{}
 	q := newFakeBuildQueue()
 	s.Link(PresentationLinkDeps{BuildQueue: q})
 
 	ids := []string{"inst-1", "inst-2", "inst-3"}
-	if err := s.RebuildStale(context.Background(), ids); err != nil {
+	if err := s.enqueueInstances(context.Background(), "project", ids); err != nil {
 		t.Fatalf("RebuildStale 入队路径报错: %v", err)
 	}
 	got := q.snapshot()
@@ -70,7 +71,7 @@ func TestRebuildStaleEnqueuesAllWhenQueueInjected(t *testing.T) {
 	}
 }
 
-func TestRebuildStaleConcurrentEnqueueStaysUnique(t *testing.T) {
+func TestEnqueueInstancesConcurrentEnqueueStaysUnique(t *testing.T) {
 	s := &Service{}
 	q := newFakeBuildQueue()
 	s.Link(PresentationLinkDeps{BuildQueue: q})
@@ -82,7 +83,7 @@ func TestRebuildStaleConcurrentEnqueueStaysUnique(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := s.RebuildStale(context.Background(), ids); err != nil {
+			if err := s.enqueueInstances(context.Background(), "project", ids); err != nil {
 				t.Errorf("并发 RebuildStale 报错: %v", err)
 			}
 		}()
@@ -92,6 +93,25 @@ func TestRebuildStaleConcurrentEnqueueStaysUnique(t *testing.T) {
 	got := q.snapshot()
 	if len(got) != len(ids) {
 		t.Fatalf("并发触发后任务条数 = %d, 期望去重后的 %d（%v）", len(got), len(ids), got)
+	}
+}
+
+func TestRebuildStaleFailsWithoutRequiredDependencies(t *testing.T) {
+	s := &Service{}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := s.RebuildStale(ctx, []string{"id"}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("未返回取消信号 %v", err)
+	}
+	if err := s.RebuildStale(t.Context(), make([]string, maxAutoRebuildInstances+1)); err == nil {
+		t.Fatal("无队列且超限不能报告成功")
+	}
+	if err := s.RebuildStale(t.Context(), []string{"id"}); err == nil {
+		t.Fatal("同步重建失败不能报告成功")
+	}
+	s.Link(PresentationLinkDeps{BuildQueue: newFakeBuildQueue()})
+	if err := s.RebuildStale(t.Context(), []string{"id"}); err == nil {
+		t.Fatal("缺少工程归属不能入队")
 	}
 }
 

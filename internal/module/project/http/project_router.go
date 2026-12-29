@@ -1,11 +1,13 @@
 package projecthttp
 
 import (
+	"context"
+
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
-	projecttasks "go_wp/internal/module/project/tasks"
 	projectservice "go_wp/internal/module/project/service"
+	projecttasks "go_wp/internal/module/project/tasks"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
@@ -50,7 +52,7 @@ type ProjectDeps struct {
 	TemplateExistence  projectcontract.TemplateExistenceTxReader
 	LocaleRetire       projectcontract.LocaleRetirePort
 	Pages              ProjectPagePort
-	Presentations      PresentationThemePort
+	Presentations      projectservice.SiteRefresher
 	Dict               sysconfigcontract.DictReader
 }
 
@@ -60,10 +62,9 @@ type ProjectModule struct {
 	Sites        *projectservice.SiteService
 	HostRegistry *projectservice.HostRegistry
 
-	platform      *platform.Platform
-	pages         ProjectPagePort
-	presentations PresentationThemePort
-	dict          sysconfigcontract.DictReader
+	platform *platform.Platform
+	pages    ProjectPagePort
+	dict     sysconfigcontract.DictReader
 }
 
 // NewProjectModule 构造 project 服务与多前台站点/HostRegistry 服务。
@@ -72,38 +73,40 @@ func NewProjectModule(d ProjectDeps) *ProjectModule {
 	service := projectservice.NewService(d.Platform.DB)
 	sites := projectservice.NewSiteService(d.Platform.DB, registry)
 	sites.Link(projectservice.SiteLinkDeps{ReloadHook: service.ReloadFeatures})
-	return &ProjectModule{
-		Service:       service,
-		Sites:         sites,
-		HostRegistry:  registry,
-		platform:      d.Platform,
-		pages:         d.Pages,
-		presentations: d.Presentations,
-		dict:          d.Dict,
-	}
+	m := &ProjectModule{Service: service, Sites: sites, HostRegistry: registry, platform: d.Platform}
+	m.Link(d)
+	return m
 }
 
 // Link 接齐 project 的晚接端口与页面读口。
 func (m *ProjectModule) Link(d ProjectDeps) {
+	deps := projectservice.ProjectLinkDeps{
+		StructureTemplates: d.StructureTemplates,
+		TemplateExistence:  d.TemplateExistence,
+		LocaleRetire:       d.LocaleRetire,
+	}
 	if d.Pages != nil {
 		m.pages = d.Pages
+		deps.OnThemeChanged = d.Pages.RefreshTheme
 	}
-	if d.Presentations != nil {
-		m.presentations = d.Presentations
+	if d.Presentations != nil && m.pages != nil {
+		refresh := projectservice.SiteRefresh(m.pages, d.Presentations)
+		deps.OnFeaturesChanged = refresh
+		m.Sites.Link(projectservice.SiteLinkDeps{OnAppearanceChanged: func(ctx context.Context, pid, siteID string) error {
+			return refresh(ctx, pid, []string{siteID})
+		}})
 	}
 	if d.Dict != nil {
 		m.dict = d.Dict
 	}
-	m.Service.Link(projectservice.ProjectLinkDeps{
-		StructureTemplates: d.StructureTemplates,
-		TemplateExistence:  d.TemplateExistence,
-		LocaleRetire:       d.LocaleRetire,
-	})
+	m.Service.Link(deps)
 }
 
-// ProjectPagePort 是 project 后台页面入口所需的最小页面端口（主题刷新 + i18n 失效标记）。
+// ProjectPagePort 提供主题绑定、重建调度和词条失效标记。
 type ProjectPagePort interface {
 	PageThemePort
+	projectservice.SiteRefresher
+	RefreshTheme(context.Context, string, string) error
 	PageI18nStalePort
 }
 
@@ -121,7 +124,7 @@ func (m *ProjectModule) Setup() {
 		g.POST("/project/features/save", mw.PageAuthzAs("/admin/project/features/save", "POST"), h.Save)
 	}
 	setupProjectOpenAPI(p.OpenAPI, m.Service)
-	setupProjectPages(p.AdminPages, p.WorkbenchPages, m.Service, m.Sites, m.pages, m.presentations, m.dict)
+	setupProjectPages(p.AdminPages, p.WorkbenchPages, m.Service, m.Sites, m.pages, m.dict)
 }
 
 func setupProjectOpenAPI(api *web.Router, svc *projectservice.Service) {
@@ -166,12 +169,12 @@ func setupSitePages(adminPages *web.Router, svc projectcontract.ProjectService, 
 
 // setupProjectPages 挂工程相关后台页与工作台面板；它只由 Setup 调用。
 func setupProjectPages(adminPages, workbenchPages *web.Router,
-	svc projectcontract.ProjectService, sites *projectservice.SiteService, pages ProjectPagePort, presentations PresentationThemePort,
+	svc projectcontract.ProjectService, sites *projectservice.SiteService, pages ProjectPagePort,
 	dict sysconfigcontract.DictReader) {
 	if adminPages != nil {
 		adminPages = adminPages.Scene(projectErrScene)
 		setupSitePages(adminPages, svc, sites)
-		themes := &themeAdminHandle{projects: svc, pages: pages, presentations: presentations}
+		themes := NewThemeAdminHandle(svc, pages)
 		adminPages.GET("/themes",
 			mw.PageAuthz("/api/theme/list"),
 			themes.ThemeManage).Name("admin.project.themes")

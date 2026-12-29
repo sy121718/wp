@@ -480,15 +480,13 @@ func (s *SiteService) ApplyAppearance(ctx context.Context, req *projectdto.SiteA
 		if affected == 0 {
 			return projectenums.Err(projectenums.ErrSiteStale)
 		}
+		if s.onAppearanceChanged != nil {
+			return s.onAppearanceChanged(tx.Statement.Context, req.ProjectID, req.SiteID)
+		}
 		return nil
 	})
 	if err != nil {
 		return nil, err
-	}
-	if s.onAppearanceChanged != nil {
-		if err := s.onAppearanceChanged(ctx, req.ProjectID, req.SiteID); err != nil {
-			return nil, err
-		}
 	}
 	return s.GetSite(ctx, req.ProjectID, req.SiteID)
 }

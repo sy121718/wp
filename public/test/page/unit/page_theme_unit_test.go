@@ -278,7 +278,7 @@ func TestPageMarkStaleForTheme(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	marked, err := svc.MarkStaleForTheme(ctx, theme.ID)
+	marked, err := svc.MarkStaleForTheme(ctx, projectID, theme.ID)
 	if err != nil {
 		t.Fatalf("标记 stale 失败: %v", err)
 	}

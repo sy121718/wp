@@ -163,8 +163,8 @@ func (s *Service) MarkStaleByRegistryVersion(ctx context.Context, current string
 	at := time.Now().UTC()
 	marked := &staleIDCollector{}
 	for _, projectID := range projectIDs {
-		if ctx.Err() != nil {
-			break
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
 		hit, merr := s.model.MarkStaleByIDs(ctx, projectID, ids, at)
 		if merr != nil {

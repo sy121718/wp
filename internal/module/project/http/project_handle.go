@@ -166,7 +166,6 @@ var projectWriteTextKeys = []string{
 
 	projectenums.ErrThemeIDRequired,
 	projectenums.MsgThemeSettingsInvalid,
-	projectenums.MsgThemeSettingsRefreshFailed,
 	projectenums.ErrSiteSettingsNameRequired,
 	projectenums.ErrGA4IDInvalid,
 	projectenums.ErrGSCVerificationInvalid,

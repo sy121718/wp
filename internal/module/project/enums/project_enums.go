@@ -56,8 +56,6 @@ const (
 
 	MsgThemeSettingsInvalid = "MsgThemeCfgBad"
 
-	MsgThemeSettingsRefreshFailed = "MsgThmRegenFail"
-
 	ErrSiteSettingsNameRequired = "ErrSiteNeedName"
 
 	// URL 路径模式校验的失败分因：pkg/web/pathkit 返回哨兵错误，控制器按因映射成这里的键。

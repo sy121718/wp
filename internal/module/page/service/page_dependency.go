@@ -46,8 +46,8 @@ func (s *Service) MarkStaleByDependency(ctx context.Context, kind, key string) (
 
 	hit := &staleIDCollector{}
 	for _, projectID := range projectIDs {
-		if ctx.Err() != nil {
-			break
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
 		ids, herr := s.model.MarkStaleByDependency(ctx, projectID, kind, key, at)
 		if herr != nil {
@@ -83,16 +83,14 @@ func (s *Service) MarkNavigationStaleTx(ctx context.Context, tx *gorm.DB, projec
 }
 
 func (s *Service) RebuildStale(ctx context.Context, ids []string) error {
-	_, err := s.rebuildStale(ctx, "", ids, false)
-	if errors.Is(err, ErrRebuildOverloaded) {
-
-		return nil
+	if s.buildQueue != nil {
+		return s.enqueuePageRebuilds(ctx, "", ids)
 	}
-	return err
+	return s.RebuildStaleStrict(ctx, ids)
 }
 
 func (s *Service) RebuildStaleStrict(ctx context.Context, ids []string) error {
-	_, err := s.rebuildStale(ctx, "", ids, true)
+	_, err := s.rebuildStale(ctx, "", ids)
 	return err
 }
 
@@ -126,7 +124,7 @@ func (s *Service) RebuildProjectStale(ctx context.Context, projectID string, ids
 	if strings.TrimSpace(projectID) == "" {
 		return ErrProjectRequired
 	}
-	_, err := s.rebuildStale(ctx, projectID, ids, true)
+	_, err := s.rebuildStale(ctx, projectID, ids)
 	return err
 }
 
@@ -137,7 +135,7 @@ func (s *Service) pageForRebuild(ctx context.Context, projectID, id string) (*pa
 	return s.locatePageInProjects(ctx, id)
 }
 
-func (s *Service) rebuildStale(ctx context.Context, projectID string, ids []string, strict bool) (int, error) {
+func (s *Service) rebuildStale(ctx context.Context, projectID string, ids []string) (int, error) {
 	if len(ids) == 0 {
 		return 0, nil
 	}
@@ -148,7 +146,7 @@ func (s *Service) rebuildStale(ctx context.Context, projectID string, ids []stri
 		overflow := append([]string(nil), ids[maxAutoRebuildPages:]...)
 		ids = ids[:maxAutoRebuildPages]
 		overloaded = true
-		if eerr := s.enqueueOverflowBuildJobs(ctx, projectID, overflow); eerr != nil {
+		if eerr := s.enqueuePageRebuilds(ctx, projectID, overflow); eerr != nil {
 
 			logger.Scene("dependency").With("count", len(overflow)).
 				Error(eerr, "超限重建页面入队失败")
@@ -158,20 +156,14 @@ func (s *Service) rebuildStale(ctx context.Context, projectID string, ids []stri
 	rebuilt, published := 0, 0
 	for _, id := range ids {
 		if ctx.Err() != nil {
-			if strict {
-				return rebuilt, ctx.Err()
-			}
-			return rebuilt, nil
+			return rebuilt, ctx.Err()
 		}
 
 		page, err := s.pageForRebuild(ctx, projectID, id)
 		if err != nil {
 			logger.Scene("dependency").With("page_id", id).Warn("自动重建跳过：页面不存在或已删除")
 
-			if strict {
-				return rebuilt, fmt.Errorf("重建页面 %s: %w", id, err)
-			}
-			continue
+			return rebuilt, fmt.Errorf("重建页面 %s: %w", id, err)
 		}
 
 		plan, perr := s.planPageRebuild(ctx, page, nil, pagecontract.BuildIntentDependency)
@@ -180,10 +172,7 @@ func (s *Service) rebuildStale(ctx context.Context, projectID string, ids []stri
 				Error(perr, "自动重建跳过：站点语言清单或旧发布范围不可读（页面保持 stale）")
 
 			s.markRebuildFailure(ctx, page, pageRebuildStagePlan)
-			if strict {
-				return rebuilt, fmt.Errorf("重建页面 %s（计划阶段）: %w", id, perr)
-			}
-			continue
+			return rebuilt, fmt.Errorf("重建页面 %s（计划阶段）: %w", id, perr)
 		}
 		r, p, rerr := s.rebuildPage(ctx, plan)
 		rebuilt += r
@@ -192,10 +181,7 @@ func (s *Service) rebuildStale(ctx context.Context, projectID string, ids []stri
 			logger.Scene("dependency").With("page_id", id).
 				Error(rerr, "依赖失效后的自动重建失败（页面保持 stale）")
 			s.markRebuildFailure(ctx, page, pageRebuildStageBuild)
-			if strict {
-				return rebuilt, fmt.Errorf("重建页面 %s: %w", id, rerr)
-			}
-			continue
+			return rebuilt, fmt.Errorf("重建页面 %s: %w", id, rerr)
 		}
 	}
 	if rebuilt > 0 {

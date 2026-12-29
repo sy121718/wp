@@ -29,6 +29,7 @@ var _ projectcontract.ModuleSettingsPort = (*Service)(nil)
 
 type Service struct {
 	features          featureRegistry
+	onThemeChanged    func(context.Context, string, string) error
 	onFeaturesChanged func(context.Context, string, []string) error
 	model             *projectmodel.Model
 
@@ -104,8 +105,9 @@ func (s *Service) invalidateProjectCache(projectID string) {
 	s.cacheMu.Unlock()
 }
 
-// ProjectLinkDeps 是工程的晚接依赖：结构模板选项、模板存在性复核与语言退役。
+// ProjectLinkDeps 是工程的晚接依赖：主题和站点重建、结构模板与语言退役。
 type ProjectLinkDeps struct {
+	OnThemeChanged     func(context.Context, string, string) error
 	OnFeaturesChanged  func(context.Context, string, []string) error
 	StructureTemplates projectcontract.StructureTemplateOptionsPort
 	TemplateExistence  projectcontract.TemplateExistenceTxReader
@@ -114,11 +116,14 @@ type ProjectLinkDeps struct {
 
 // Link 接齐工程的晚接端口；nil 字段不会覆盖已接好的端口。
 func (s *Service) Link(d ProjectLinkDeps) {
-	if s != nil && d.OnFeaturesChanged != nil {
-		s.onFeaturesChanged = d.OnFeaturesChanged
-	}
 	if s == nil {
 		return
+	}
+	if d.OnThemeChanged != nil {
+		s.onThemeChanged = d.OnThemeChanged
+	}
+	if d.OnFeaturesChanged != nil {
+		s.onFeaturesChanged = d.OnFeaturesChanged
 	}
 	if d.StructureTemplates != nil {
 		s.structureTemplateOpts = d.StructureTemplates

@@ -310,7 +310,6 @@ func (s *Service) SaveFeatures(ctx context.Context, req *projectdto.FeatureSaveR
 	if err != nil {
 		return err
 	}
-	var affected []string
 	err = s.features.update(func(old map[string]projectFeatures) (map[string]projectFeatures, error) {
 		var updated projectFeatures
 		err := s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
@@ -328,7 +327,7 @@ func (s *Service) SaveFeatures(ctx context.Context, req *projectdto.FeatureSaveR
 			if err != nil {
 				return err
 			}
-			var changedSites []string
+			var changedSites, affected []string
 			found := req.SiteID == "" && len(sites) == 0 && local == 0
 			for i, site := range sites {
 				previous := featureSet(site.FeatureMask)
@@ -362,7 +361,13 @@ func (s *Service) SaveFeatures(ctx context.Context, req *projectdto.FeatureSaveR
 			if err = s.model.UpdateFeaturesTx(tx, req.ProjectID, row.FeatureMask, now); err != nil {
 				return err
 			}
-			return s.model.UpdateSiteFeaturesTx(tx, req.ProjectID, req.SiteID, uint64(local), changedSites, now)
+			if err := s.model.UpdateSiteFeaturesTx(tx, req.ProjectID, req.SiteID, uint64(local), changedSites, now); err != nil {
+				return err
+			}
+			if s.onFeaturesChanged != nil && len(affected) > 0 {
+				return s.onFeaturesChanged(tx.Statement.Context, req.ProjectID, affected)
+			}
+			return nil
 		})
 		if err != nil {
 			return nil, err
@@ -382,10 +387,19 @@ func (s *Service) SaveFeatures(ctx context.Context, req *projectdto.FeatureSaveR
 		return err
 	}
 	s.invalidateProjectCache(req.ProjectID)
-	if s.onFeaturesChanged != nil && len(affected) > 0 {
-		refresh, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
-		defer cancel()
-		return s.onFeaturesChanged(refresh, req.ProjectID, affected)
+	return nil
+}
+
+// SiteRefresher 在调用方工程事务内标记并入队指定站点的已发布内容。
+type SiteRefresher interface {
+	RefreshSites(context.Context, string, []string) error
+}
+
+func SiteRefresh(pages, instances SiteRefresher) func(context.Context, string, []string) error {
+	return func(ctx context.Context, projectID string, sites []string) error {
+		if err := pages.RefreshSites(ctx, projectID, sites); err != nil {
+			return err
+		}
+		return instances.RefreshSites(ctx, projectID, sites)
 	}
-	return err
 }

@@ -387,14 +387,6 @@
       "remark": "internal/module/dashboard/enums/dashboard_enums.go"
     },
     {
-      "key": "MsgThmRegenFail",
-      "value": "主题设置已保存，但整站页面刷新失败 —— 稍后在页面列表里重建即可，不必重填。",
-      "scope": "response",
-      "httpCode": 500,
-      "category": "project",
-      "remark": "project/http: 保存成功但整站刷新失败（部分成功提示）"
-    },
-    {
       "key": "cfgActivePath",
       "value": "已激活路径：%s 条",
       "scope": "admin_ui",

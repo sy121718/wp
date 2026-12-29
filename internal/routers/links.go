@@ -26,12 +26,10 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	producthttp "go_wp/internal/module/product/http"
 	projecthttp "go_wp/internal/module/project/http"
-	projectservice "go_wp/internal/module/project/service"
 	seoservice "go_wp/internal/module/seo/service"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/builder/source"
 	"go_wp/pkg/captcha"
-	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 )
@@ -150,57 +148,6 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		ExternalContent:   instances.ListReferencedArtifactHashes,
 		ExternalContentTx: instances.ListReferencedArtifactHashesTx,
 	})
-	if w.projects != nil && w.projects.Sites != nil {
-		refreshSites := func(ctx context.Context, projectID string, siteIDs []string) error {
-			pageIDs, err := pageSvc.MarkStaleForSites(ctx, projectID, siteIDs)
-			if err != nil {
-				return err
-			}
-			instIDs, err := instances.MarkStaleForSites(ctx, projectID, siteIDs)
-			if err != nil {
-				return err
-			}
-			if len(pageIDs) > 0 {
-				batch := append([]string(nil), pageIDs...)
-				go func() {
-					defer func() {
-						if r := recover(); r != nil {
-							logger.Scene("site").With("project_id", projectID).With("site_ids", siteIDs).With("panic", r).
-								Error(nil, "站点设置变更后页面重建协程 panic")
-						}
-					}()
-					rctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-					defer cancel()
-					if rerr := pageSvc.RebuildStale(rctx, batch); rerr != nil {
-						logger.Scene("site").With("project_id", projectID).With("site_ids", siteIDs).With("count", len(batch)).
-							Error(rerr, "站点设置变更后页面重建失败")
-					}
-				}()
-			}
-			if len(instIDs) > 0 {
-				batch := append([]string(nil), instIDs...)
-				go func() {
-					defer func() {
-						if r := recover(); r != nil {
-							logger.Scene("site").With("project_id", projectID).With("site_ids", siteIDs).With("panic", r).
-								Error(nil, "站点设置变更后实例重建协程 panic")
-						}
-					}()
-					rctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-					defer cancel()
-					if rerr := instances.RebuildStale(rctx, batch); rerr != nil {
-						logger.Scene("site").With("project_id", projectID).With("site_ids", siteIDs).With("count", len(batch)).
-							Error(rerr, "站点设置变更后实例重建失败")
-					}
-				}()
-			}
-			return nil
-		}
-		w.projects.Sites.Link(projectservice.SiteLinkDeps{OnAppearanceChanged: func(ctx context.Context, projectID, siteID string) error {
-			return refreshSites(ctx, projectID, []string{siteID})
-		}})
-		w.projects.Service.Link(projectservice.ProjectLinkDeps{OnFeaturesChanged: refreshSites})
-	}
 	w.projects.Link(projecthttp.ProjectDeps{
 		StructureTemplates: templates,
 		TemplateExistence:  templates,

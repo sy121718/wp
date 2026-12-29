@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"strings"
-	"time"
 
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
@@ -19,19 +18,11 @@ import (
 // PageThemePort 是工程主题管理对页面模块的最小端口。
 type PageThemePort interface {
 	AttachThemeToUnassigned(ctx context.Context, projectID, themeID string) error
-	MarkStaleForTheme(ctx context.Context, themeID string) (ids []string, err error)
-	RebuildStale(ctx context.Context, ids []string) error
-}
-
-// PresentationThemePort 是工程主题变更后触发自动发布实例重建的最小端口。
-type PresentationThemePort interface {
-	RebuildForThemeChange(ctx context.Context, projectID string) error
 }
 
 type themeAdminHandle struct {
-	projects      projectcontract.ProjectService
-	pages         PageThemePort
-	presentations PresentationThemePort
+	projects projectcontract.ProjectService
+	pages    PageThemePort
 }
 
 func NewThemeAdminHandle(projects projectcontract.ProjectService, pages PageThemePort) *themeAdminHandle {
@@ -87,52 +78,6 @@ func (h *themeAdminHandle) CreateTheme(c *web.Ctx) error {
 	return nil
 }
 
-func (h *themeAdminHandle) triggerPresentationThemeRebuild(projectID string) {
-	if h.presentations == nil || strings.TrimSpace(projectID) == "" {
-		return
-	}
-	go func() {
-		defer func() {
-			if recovered := recover(); recovered != nil {
-				logger.Scene("theme").With("project_id", projectID).With("panic", recovered).
-					Error(nil, "主题变更后实例重建协程发生 panic，已忽略")
-			}
-		}()
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-		defer cancel()
-		if err := h.presentations.RebuildForThemeChange(ctx, projectID); err != nil {
-			logger.Scene("theme").With("project_id", projectID).
-				Error(err, "主题变更后内容发布实例重建失败（实例保持待重建，等下次触发）")
-		}
-	}()
-}
-
-func (h *themeAdminHandle) refreshThemePages(c *web.Ctx, themeID string) int {
-	pageIDs, err := h.pages.MarkStaleForTheme(c.Context(), themeID)
-	if err != nil {
-		return http.StatusInternalServerError
-	}
-
-	if len(pageIDs) > 0 {
-		batch := append([]string(nil), pageIDs...)
-		go func() {
-			defer func() {
-				if recovered := recover(); recovered != nil {
-					logger.Scene("theme").With("theme_id", themeID).With("panic", recovered).
-						Error(nil, "主题变更后页面重建协程发生 panic，已忽略")
-				}
-			}()
-			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-			defer cancel()
-			if err := h.pages.RebuildStale(ctx, batch); err != nil {
-				logger.Scene("theme").With("theme_id", themeID).With("count", len(batch)).
-					Error(err, "主题变更后的自动重建失败（页面保持待重建，等下次触发）")
-			}
-		}()
-	}
-	return 0
-}
-
 func (h *themeAdminHandle) DeleteTheme(c *web.Ctx) error {
 	form, err := binding.Form[projectdto.ThemeActivateReq](c)
 	if err != nil {
@@ -180,7 +125,6 @@ func (h *themeAdminHandle) ImportTheme(c *web.Ctx) error {
 	if _, err := h.projects.ImportTheme(c.Context(), form.ID, raw); err != nil {
 		return err
 	}
-	h.refreshThemePages(c, form.ID)
 	return nil
 }
 
@@ -200,12 +144,9 @@ func (h *themeAdminHandle) PresetTheme(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	theme, err := h.projects.ApplyThemePreset(c.Context(), form.ID, form.Preset)
+	_, err = h.projects.ApplyThemePreset(c.Context(), form.ID, form.Preset)
 	if err != nil {
 		return projectFailure(err, projectenums.ErrThemeInternal)
-	}
-	if theme != nil {
-		h.refreshThemePages(c, theme.ID)
 	}
 	return nil
 }
