@@ -47,6 +47,7 @@ bash scripts/check-workbench.sh
 | `browser-perf/run.py` | 指定提交采集后台、画布与发布页冷暖缓存原始样本和中位数 | Python 3、Go、Node、Puppeteer、Chrome |
 | `icon-catalog.sh` | 图标数据漂移：Go 侧 `svg/*.svg` 与 `catalog.go` 是唯一真源，前端 `generated-*.ts` 由 `go run ./cmd/icon-catalog` 生成；改了 Go 却没重新生成会导致「界面里搜不到这个图标」而不报错 | 无 |
 | `check-assets-fresh.sh` | 构建期资产产物与源文件不一致（编辑器 bundle、Trix/theme/ui 的 min 版本、`.ts` 转译产物） | 无（首次需能取 Go 模块） |
+| `check-jetcheck.sh` | 跨目录检查 Jet 结构，组件检查属性与 DTO，后台一次检查词条和页面字段。用 `go run ./cmd/jetcheck -v` 查未覆盖项。 | Go |
 | `check-viewtest.sh` | 真实 Jet 渲染作用域、失败出口与后台公共上下文的集成回归；真实浏览器用例由 `GOWP_HTML_UI_BROWSER=1` 显式开启 | 无（浏览器用例需 node） |
 
 桌面专项独立运行。使用 [native-desktop/check.sh](native-desktop/check.sh) 在隔离 X11 桌面启动 Chrome 和 Fcitx5，核验系统拼音组字和浏览器 200% 缩放。依赖、执行入口与覆盖范围见[复验记录](../docs/ui-business-migration/README.md#浏览器原生缩放与系统输入法)。

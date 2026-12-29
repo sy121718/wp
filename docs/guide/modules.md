@@ -89,7 +89,7 @@ func (w *moduleWiring) provideProduct() producthttp.ProductDeps {
 
 其余依赖仍按类型匹配。只保留一个成功返回分支。适配可能失败时参照[后台模块](../../internal/routers/providers_foundation.go)，错误分支返回空的 `Deps{}` 和原错误。不要用变量中转返回的结构体。
 
-**初始化刚创建的实例。** 组合根确实需要复用实例时，在 [moduleWiring](../../internal/routers/providers.go) 保留一个对应类型的模块指针字段。生成器会构造模块并写入该字段。若有 `func (w *moduleWiring) readyXxx() error`，写入后立即调用。例见[交易域](../../internal/routers/providers_commerce.go)的 `readyPayment`，支付模块创建后向订单模块回接退款接口。适配、构造或初始化返回错误都会中止启动。
+**初始化刚创建的实例。** 需复用的模块指针保留在 [moduleWiring](../../internal/routers/providers.go)。生成器赋值后调用可选的 `readyXxx() error`。例如[采购](../../internal/routers/providers_commerce.go)在构造时接收汇率、媒体和更正服务。`readyPurchase` 只负责库存回接与更正注册。支付依赖订单，故在 `readyPayment` 才能回接退款。适配、构造或初始化失败会中止启动。
 
 **声明先后关系。** 生成器从 `Deps` 和上述方法中直接读取的实例字段识别依赖。某项共享资源由初始化方法准备时，在 `moduleWiring` 的该资源字段上注明来源，例如 `visitorWrites` 的 `after:"user"`。闭包内部读取不会形成构造顺序约束，使用回调时须核对实际调用时机。
 
