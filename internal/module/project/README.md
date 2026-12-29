@@ -5,3 +5,12 @@
 [主题写入](service/theme.go)按工程与主题标记显式绑定的页面。站点应用主题后独立保存外观。更新站点外观或功能时，按受影响站点刷新[页面](../page/service/page_theme.go)和[展示实例](../presentation/service/presentation_stale.go)。配置、标记和[构建任务](../build/service/build_service.go)同事务提交，编译由后台执行。
 
 [HTTP 路由](http/project_router.go) · [模块契约](contract/) · [后台任务](tasks/) · [后台模板](../../templates/admin/project/) · [相关测试](../../../public/test/project/feature/)
+
+## 主题与页面的继承
+
+1. 在「主题管理」打开一套主题，选预设或调整颜色、排版和组件样式。右侧预览用示例内容展示效果，页眉、页脚、公告条和弹窗显示绑定名称。要看真实内容，请在画布中预览目标页面。
+2. 在「站点管理」选择目标站点的「更换主题」。站点会复制设计值和全局区块的绑定，保留自己的移动菜单。之后编辑主题库不会直接改写站点副本。要同步设计，需再次应用并检查重建后的页面。区块绑定仍指向共享模板，修改模板内容会影响引用它的页面。
+3. 在页面画布顶部打开「主题」。页面配色和按钮配色随草稿保存，单项可选「跟随站点」。页眉、页脚、公告条和弹窗可分别跟随、隐藏或换成其他模板。导入主题样式和重置设计会保留目标主题的区块绑定。
+4. 同一个全局区块放在不同页面时，组件按所在页面取色。组件显式设置的样式优先于页面覆盖，页面覆盖优先于站点外观。只想改一页时，在页面中调整配色或替换模板，避免直接修改共享区块。
+
+[站点应用](service/site_service.go) · [画布主题面板](../../templates/workbench/global_panel.html) · [发布时合并](../../builder/publish/theme_merge.go) · [跨页面回归测试](../../../public/test/page/feature/theme_cascade_test.go)
