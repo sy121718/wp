@@ -202,7 +202,7 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 		if info == nil {
 			continue
 		}
-		origins := dataOrigins{pkg: pkg}
+		origins := dataOrigins{pkg: pkg, renders: opt.Renders}
 		for _, file := range pkg.Syntax {
 			ast.PreorderStack(file, nil, func(node ast.Node, stack []ast.Node) bool {
 				switch n := node.(type) {

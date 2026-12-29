@@ -38,54 +38,60 @@ func literalFields(info *types.Info, lit *ast.CompositeLit) *types.Named {
 
 // 解析局部变量和同包辅助函数。仅追踪唯一来源，不跨过重赋值、动态改键或多个返回分支。
 type dataOrigins struct {
-	pkg    *packages.Package
-	source map[types.Object]ast.Expr
+	pkg     *packages.Package
+	renders map[string]renderShape
+	source  map[types.Object]ast.Expr
 }
 
-func indexOrigins(pkg *packages.Package) map[types.Object]ast.Expr {
-	info := pkg.TypesInfo
+func (d *dataOrigins) indexOrigins() map[types.Object]ast.Expr {
+	info := d.pkg.TypesInfo
 	source := map[types.Object]ast.Expr{}
-	for _, file := range pkg.Syntax {
+	// 局部数据只允许直接渲染或返回。其他用途可能通过别名、指针、闭包或函数参数改键。
+	direct := map[ast.Expr]bool{}
+	for _, file := range d.pkg.Syntax {
 		ast.PreorderStack(file, nil, func(node ast.Node, stack []ast.Node) bool {
 			switch n := node.(type) {
 			case *ast.AssignStmt:
+				if n.Tok != token.DEFINE {
+					break
+				}
 				for i, lhs := range n.Lhs {
-					switch x := lhs.(type) {
-					case *ast.Ident:
-						if obj := info.Defs[x]; obj != nil {
-							if len(n.Rhs) == len(n.Lhs) {
-								source[obj] = n.Rhs[i]
-							} else if i == 0 && len(n.Rhs) == 1 {
-								source[obj] = n.Rhs[0]
-							}
-						} else {
-							delete(source, info.Uses[x])
-						}
-					case *ast.IndexExpr:
-						if id, ok := x.X.(*ast.Ident); ok {
-							delete(source, info.Uses[id])
+					id, _ := lhs.(*ast.Ident)
+					if obj := info.Defs[id]; obj != nil {
+						if len(n.Rhs) == len(n.Lhs) {
+							source[obj] = n.Rhs[i]
+						} else if i == 0 && len(n.Rhs) == 1 {
+							source[obj] = n.Rhs[0]
 						}
 					}
 				}
 			case *ast.CallExpr:
-				if id, ok := n.Fun.(*ast.Ident); ok && len(n.Args) > 0 {
-					if builtin, ok := info.Uses[id].(*types.Builtin); ok && (builtin.Name() == "delete" || builtin.Name() == "clear") {
-						if m, ok := n.Args[0].(*ast.Ident); ok {
-							delete(source, info.Uses[m])
-						}
-					}
+				if shape, ok := renderShapeOf(n, info, d.renders); ok && shape.DataArg >= 0 && shape.DataArg < len(n.Args) {
+					direct[ast.Unparen(n.Args[shape.DataArg])] = true
 				}
 			case *ast.ReturnStmt:
-				if len(n.Results) == 0 || info.Types[n.Results[0]].IsNil() {
+				fn := enclosingHandler(info, stack)
+				if fn == nil {
 					break
 				}
-				fn := enclosingHandler(info, stack)
-				if fn != nil {
-					if _, exists := source[fn]; exists {
-						source[fn] = nil
-					} else {
-						source[fn] = n.Results[0]
+				var result ast.Expr
+				if len(n.Results) > 0 {
+					result = n.Results[0]
+					// 只排除常见的 return nil, err。单独返回 nil 也会改变可用数据。
+					if info.Types[result].IsNil() && len(n.Results) == 2 && !info.Types[n.Results[1]].IsNil() &&
+						types.Identical(info.TypeOf(n.Results[1]), types.Universe.Lookup("error").Type()) {
+						break
 					}
+					direct[ast.Unparen(result)] = true
+				}
+				// 裸返回依赖命名结果的赋值路径，和多条非空返回一样不能推断。
+				if _, exists := source[fn]; exists {
+					result = nil
+				}
+				source[fn] = result
+			case *ast.Ident:
+				if v, ok := info.Uses[n].(*types.Var); ok && !direct[n] {
+					delete(source, v)
 				}
 			}
 			return true
@@ -122,7 +128,7 @@ func (d *dataOrigins) resolve(index int, args []ast.Expr) *types.Named {
 			return nil
 		}
 		if d.source == nil {
-			d.source = indexOrigins(d.pkg)
+			d.source = d.indexOrigins()
 		}
 		expr = d.source[obj]
 	}
