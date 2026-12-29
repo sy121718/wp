@@ -7,20 +7,13 @@ import (
 
 	"github.com/google/uuid"
 
-	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
-	projectcontract "go_wp/internal/module/project/contract"
 	projectservice "go_wp/internal/module/project/service"
 )
 
 func linkAnalyticsSites(t *testing.T, f *analyticsFixture) {
 	t.Helper()
-	linker, ok := f.svc.(interface {
-		LinkSites(projectcontract.SiteReader)
-	})
-	if !ok {
-		t.Fatal("统计服务未提供 LinkSites")
-	}
+	linker := f.svc
 	linker.LinkSites(projectservice.NewSiteService(f.db, nil))
 }
 
@@ -44,10 +37,7 @@ func TestProjectCrossDayPathUVConsistency(t *testing.T) {
 	seedView(t, f, "/guide", "v-same", day1.Add(2*time.Hour))
 	seedView(t, f, "/guide", "v-same", day2.Add(3*time.Hour))
 
-	pathReader, ok := f.svc.(analyticscontract.PathViewReader)
-	if !ok {
-		t.Fatal("统计服务未实现 PathViewReader")
-	}
+	pathReader := f.svc
 	from, to := dayStr(day1), dayStr(day2)
 	detailSum := summaryOf(t, f, from, to)
 	detailPV, err := pathReader.PathViews(context.Background(), &analyticsdto.PathViewsReq{
@@ -164,10 +154,7 @@ func TestExpiredDetailCrossDayMarksVisitorDays(t *testing.T) {
 		t.Fatalf("过期跨天汇总应返回访客人日 2，实际 %+v", sum)
 	}
 
-	pathReader, ok := f.svc.(analyticscontract.PathViewReader)
-	if !ok {
-		t.Fatal("统计服务未实现 PathViewReader")
-	}
+	pathReader := f.svc
 	pvRes, err := pathReader.PathViews(context.Background(), &analyticsdto.PathViewsReq{
 		ProjectID: f.projectID, From: from, To: to, Paths: []string{"/expired"},
 	})
@@ -254,7 +241,7 @@ func TestMixedRetentionVisitorDays(t *testing.T) {
 			t.Fatalf("同一访客三天访问两条路径，应按天去重 %+v", sum)
 		}
 	}
-	res, err := f.svc.(analyticscontract.PathViewReader).PathViews(context.Background(), &analyticsdto.PathViewsReq{ProjectID: f.projectID, From: from, To: to, Paths: []string{"/first", "/second"}})
+	res, err := f.svc.PathViews(context.Background(), &analyticsdto.PathViewsReq{ProjectID: f.projectID, From: from, To: to, Paths: []string{"/first", "/second"}})
 	if err != nil || res.VisitorsMetric != analyticsdto.VisitorsMetricVisitorDays || res.Paths["/first"].Visitors != 3 || res.Paths["/second"].Visitors != 3 {
 		t.Fatalf("路径口径不一致 %+v %v", res, err)
 	}

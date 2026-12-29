@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
+	analyticsservice "go_wp/internal/module/analytics/service"
 )
 
 func seedView(t *testing.T, f *analyticsFixture, path, visitor string, at time.Time) {
@@ -20,15 +20,9 @@ func seedView(t *testing.T, f *analyticsFixture, path, visitor string, at time.T
 	}
 }
 
-func runRollup(t *testing.T, svc analyticscontract.AnalyticsService) int {
+func runRollup(t *testing.T, svc *analyticsservice.Service) int {
 	t.Helper()
-	roller, ok := svc.(interface {
-		RollupRecent(context.Context) (int, error)
-	})
-	if !ok {
-		t.Fatal("统计服务未提供按天汇总入口")
-	}
-	n, err := roller.RollupRecent(context.Background())
+	n, err := svc.RollupRecent(context.Background())
 	if err != nil {
 		t.Fatalf("汇总失败: %v", err)
 	}

@@ -1,13 +1,14 @@
 package analyticshttp
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/url"
 
 	"go_wp/internal/middleware/builtin"
-	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
+	analyticsservice "go_wp/internal/module/analytics/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/logger"
@@ -20,15 +21,21 @@ const analyticsErrScene = "analytics"
 
 // Handle 是 analytics 的访客打点与数据消费者出口。
 type Handle struct {
-	svc analyticscontract.AnalyticsService
+	collect     func(context.Context, *analyticsdto.CollectReq) error
+	LoadSummary func(context.Context, *analyticsdto.SummaryReq) (*analyticsdto.SummaryResp, error)
 
 	// projects 只在 SEO 控制台的工程筛选里用到；访客打点出口不用它。
 	projects projectcontract.ProjectLister
 }
 
 // NewHandle 构造 analytics 数据出口。
-func NewHandle(svc analyticscontract.AnalyticsService, projects projectcontract.ProjectLister) *Handle {
-	return &Handle{svc: svc, projects: projects}
+func NewHandle(svc *analyticsservice.Service, projects projectcontract.ProjectLister) *Handle {
+	h := &Handle{projects: projects}
+	if svc != nil {
+		h.collect = svc.Collect
+		h.LoadSummary = svc.Summary
+	}
+	return h
 }
 
 // Collect 接收访客打点；无论成败都只回 204。
@@ -83,7 +90,7 @@ func (h *Handle) Collect(c *web.Ctx) {
 		req.Visitor = values.Get("visitor")
 		req.IP = c.ClientIP()
 	}
-	if err := h.svc.Collect(c.Context(), req); err != nil {
+	if err := h.collect(c.Context(), req); err != nil {
 		logger.Scene(analyticsErrScene).Error(err, "接收访客打点失败")
 	}
 }
@@ -95,5 +102,5 @@ func (h *Handle) Summary(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.Summary(c.Context(), req)
+	return h.LoadSummary(c.Context(), req)
 }

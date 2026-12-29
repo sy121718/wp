@@ -10,7 +10,6 @@ import (
 
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticsenums "go_wp/internal/module/analytics/enums"
-	analyticshttp "go_wp/internal/module/analytics/http"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -37,7 +36,7 @@ func serveAnalyticsSummary(t *testing.T, err error, lang string) *httptest.Respo
 	t.Helper()
 	engine := web.New(nil)
 	pageview.InstallOnRouter(engine)
-	engine.Scene("analytics").JSON().GET("/api/analytics/summary", analyticshttp.NewHandle(analyticsSummaryStub{err: err}, nil).Summary)
+	engine.Scene("analytics").JSON().GET("/api/analytics/summary", summaryHandle(analyticsSummaryStub{err: err}, nil).Summary)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/api/analytics/summary?projectId=p-1", nil)

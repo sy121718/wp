@@ -18,7 +18,6 @@ import (
 )
 
 type fakeSEOAnalytics struct {
-	analyticscontract.AnalyticsService
 	res *analyticscontract.SummaryResp
 }
 
@@ -125,18 +124,17 @@ func TestSEORouteIsRegisteredOnAuthenticatedAdminGroup(t *testing.T) {
 	if !strings.Contains(body, `mw.PageAuthzAs("/api/seo/audit", http.MethodPost)`) {
 		t.Fatal("SEO 页面 GET 必须按菜单绑定的 seo:audit 鉴权")
 	}
-	if !strings.Contains(body, `NewHandle(analytics, projects)`) {
-		t.Fatal("SEO 页面必须复用 analytics 与 project 契约")
+	if !strings.Contains(body, `NewHandle(m.Service, m.projects)`) {
+		t.Fatal("SEO 页面必须使用本模块服务和工程读口")
 	}
 }
 
-func TestSEOPageHandlerUsesAnalyticsContract(t *testing.T) {
-	h := NewHandle(
-		fakeSEOAnalytics{res: &analyticscontract.SummaryResp{
-			Paths: []analyticscontract.PathCount{{Path: "/popular", Views: 9, Visitors: 4}},
-		}},
-		fakeProjects{items: []projectcontract.ProjectResp{{ID: "p-1", Name: "演示站"}}},
-	)
+func TestSEOPageHandlerUsesAnalyticsSummary(t *testing.T) {
+	h := &Handle{LoadSummary: fakeSEOAnalytics{res: &analyticscontract.SummaryResp{
+		Paths: []analyticscontract.PathCount{{Path: "/popular", Views: 9, Visitors: 4}},
+	}}.Summary,
+		projects: fakeProjects{items: []projectcontract.ProjectResp{{ID: "p-1", Name: "演示站"}}},
+	}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(engine)

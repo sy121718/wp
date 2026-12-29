@@ -3,7 +3,6 @@ package feature
 import (
 	"context"
 	"errors"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -16,6 +15,7 @@ import (
 	analyticshttp "go_wp/internal/module/analytics/http"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -23,7 +23,6 @@ import (
 const analyticsProjectListErrText = `pq: relation "projects" does not exist (SQLSTATE 42P01)`
 
 type analyticsFailingProjects struct {
-	projectcontract.ProjectService
 }
 
 func (analyticsFailingProjects) List(context.Context) ([]projectcontract.ProjectResp, error) {
@@ -67,7 +66,6 @@ func assertAnalyticsErrorResponse(t *testing.T, rec *httptest.ResponseRecorder, 
 }
 
 type analyticsSummaryErrStub struct {
-	analyticscontract.AnalyticsService
 	err error
 }
 
@@ -87,7 +85,7 @@ func TestSEOPageFailuresReturnHTML(t *testing.T) {
 	})
 
 	t.Run("热门路径失败", func(t *testing.T) {
-		p := analyticshttp.NewHandle(analyticsSummaryErrStub{err: errors.New(analyticsProjectListErrText)}, authzProjects{})
+		p := summaryHandle(analyticsSummaryErrStub{err: errors.New(analyticsProjectListErrText)}, authzProjects{})
 		rec := serveAnalyticsPageOnce(t, p.SEOPage, "/admin/seo?project=p-1")
 		assertAnalyticsErrorResponse(t, rec, http.StatusInternalServerError, []string{
 			"SQLSTATE", analyticsenums.ErrAnalyticsInternal, "热门路径暂时读取失败",

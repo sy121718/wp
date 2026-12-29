@@ -11,17 +11,12 @@ import (
 
 	"gorm.io/gorm"
 
-	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticsmodel "go_wp/internal/module/analytics/model"
+	analyticsservice "go_wp/internal/module/analytics/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 )
-
-type inflightFlusher interface {
-	FlushProject(ctx context.Context, projectID string) error
-	Shutdown(ctx context.Context) error
-}
 
 func batchHasProject(dest any, projectID string) bool {
 	switch v := dest.(type) {
@@ -46,13 +41,14 @@ func batchHasProject(dest any, projectID string) bool {
 	return false
 }
 
-func registerShutdownCleanup(t *testing.T, svc any) {
+func registerShutdownCleanup(t *testing.T, svc *analyticsservice.Service) {
 	t.Helper()
 	t.Cleanup(func() {
-		if f, ok := svc.(inflightFlusher); ok {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-			_ = f.Shutdown(ctx)
+
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := svc.Shutdown(ctx); err != nil {
+			t.Error(err)
 		}
 	})
 }
@@ -132,10 +128,7 @@ func TestSummaryAndPathViewsWaitForInFlightSameProjectFlush(t *testing.T) {
 		t.Fatal("等待 PathViews 测试的定时器进入 InsertBatch 超时")
 	}
 
-	pathReader, ok := f.svc.(analyticscontract.PathViewReader)
-	if !ok {
-		t.Fatal("统计服务未实现 PathViewReader")
-	}
+	pathReader := f.svc
 	start = time.Now()
 	pvRes, err := pathReader.PathViews(context.Background(), &analyticsdto.PathViewsReq{
 		ProjectID: f.projectID,
@@ -218,10 +211,7 @@ func TestFlushProjectTimesOutOnInFlightWrite(t *testing.T) {
 	f := newAnalyticsFixture(t)
 	registerShutdownCleanup(t, f.svc)
 
-	flusher, ok := f.svc.(inflightFlusher)
-	if !ok {
-		t.Fatal("统计服务未实现 FlushProject")
-	}
+	flusher := f.svc
 
 	started := make(chan struct{})
 	release := make(chan struct{})

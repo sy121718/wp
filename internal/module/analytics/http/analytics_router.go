@@ -1,7 +1,9 @@
 package analyticshttp
 
 import (
-	analyticscontract "go_wp/internal/module/analytics/contract"
+	"net/http"
+	"time"
+
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticsservice "go_wp/internal/module/analytics/service"
 	analyticstasks "go_wp/internal/module/analytics/tasks"
@@ -10,8 +12,6 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
-	"net/http"
-	"time"
 )
 
 const (
@@ -57,25 +57,22 @@ func (m *AnalyticsModule) Setup() {
 		return
 	}
 	p := m.platform
-	setupAnalyticsRoutes(p.Router, p.API, p.AdminPages, m.Service, m.projects, m.publicMiddleware)
-	setupAnalyticsOpenAPI(p.OpenAPI, m.Service)
+	h := NewHandle(m.Service, m.projects)
+	setupAnalyticsRoutes(p.Router, p.API, p.AdminPages, h, m.publicMiddleware)
+	setupAnalyticsOpenAPI(p.OpenAPI, h)
 }
 
-func setupAnalyticsOpenAPI(api *web.Router, svc analyticscontract.AnalyticsService) {
-	if api == nil || svc == nil {
+func setupAnalyticsOpenAPI(api *web.Router, h *Handle) {
+	if api == nil || h == nil || h.LoadSummary == nil {
 		return
 	}
-	h := &analyticsOpenAPIHandle{svc: svc}
-	api.GET("/analytics/summary", h.Summary).OpenAPI(web.APIMeta{Domain: "analytics", ActingAs: []web.APITarget{{Path: "/api/analytics/summary", Method: "GET"}}, Summary: "查询工程访问统计汇总（PV/UV 与排行）", Query: analyticsdto.SummaryReq{}})
+
+	api.GET("/analytics/summary", h.OpenAPISummary).OpenAPI(web.APIMeta{Domain: "analytics", ActingAs: []web.APITarget{{Path: "/api/analytics/summary", Method: "GET"}}, Summary: "查询工程访问统计汇总（PV/UV 与排行）", Query: analyticsdto.SummaryReq{}})
 }
 
-// setupAnalyticsRoutes 只建 Handle 并注册路由：服务由模块入口构造后传入。
+// setupAnalyticsRoutes 注册路由：服务由模块入口构造后传入。
 // 打点盐、后台循环、MCP 工具都由启动层负责，这里不读配置。
-func setupAnalyticsRoutes(engine *web.Router, api *web.Router, adminPages *web.Router,
-	svc analyticscontract.AnalyticsService, projects projectcontract.ProjectLister,
-	publicMW []web.Middleware) {
-	handle := NewHandle(svc, projects)
-
+func setupAnalyticsRoutes(engine, api, adminPages *web.Router, handle *Handle, publicMW []web.Middleware) {
 	if engine != nil {
 		collect := engine.Group("", web.NoStore)
 		collect.Use(publicMW...)
@@ -87,16 +84,15 @@ func setupAnalyticsRoutes(engine *web.Router, api *web.Router, adminPages *web.R
 		g.GET("/summary", handle.Summary)
 	}
 
-	setupAnalyticsPages(adminPages, svc, projects)
+	setupAnalyticsPages(adminPages, handle)
 }
 
 // setupAnalyticsPages 挂载 SEO 控制台页面；访问统计已并入 /admin/traffic。
-func setupAnalyticsPages(pages *web.Router, analytics analyticscontract.AnalyticsService,
-	projects projectcontract.ProjectLister) {
+func setupAnalyticsPages(pages *web.Router, seoPages *Handle) {
 	if pages == nil {
 		return
 	}
-	seoPages := NewHandle(analytics, projects)
+
 	pages = pages.Scene(analyticsErrScene)
 	pages.GET("/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),

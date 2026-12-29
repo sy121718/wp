@@ -2,7 +2,6 @@ package feature
 
 import (
 	"context"
-	pageview "go_wp/pkg/view"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -10,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	analyticscontract "go_wp/internal/module/analytics/contract"
@@ -23,7 +21,9 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	mw "go_wp/pkg/middleware"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
@@ -33,7 +33,7 @@ import (
 const analyticsAuthzTestUserID int64 = 4242
 
 // authzProjects 只满足页面入口对工程列表的需求；鉴权用例不关心统计数字。
-type authzProjects struct{ projectcontract.ProjectService }
+type authzProjects struct{}
 
 func (authzProjects) List(_ context.Context) ([]projectcontract.ProjectResp, error) {
 	return []projectcontract.ProjectResp{{ID: "p-1", Name: "演示站"}}, nil
@@ -41,7 +41,6 @@ func (authzProjects) List(_ context.Context) ([]projectcontract.ProjectResp, err
 
 // authzFailingSummary 让 Summary 直接返回给定错误：本组用例验证出口，不验证数字。
 type authzFailingSummary struct {
-	analyticscontract.AnalyticsService
 	err error
 }
 
@@ -51,7 +50,6 @@ func (f authzFailingSummary) Summary(_ context.Context, _ *analyticsdto.SummaryR
 
 // authzAnalytics 让 Summary 返回空结果：本组用例只验证出口，不验证数字。
 type authzAnalytics struct {
-	analyticscontract.AnalyticsService
 }
 
 func (authzAnalytics) Summary(_ context.Context, _ *analyticsdto.SummaryReq) (*analyticscontract.SummaryResp, error) {
@@ -199,7 +197,7 @@ func TestSEOPageWithoutIdentityReturnsHTML401(t *testing.T) {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Scene("analytics").Page().GET("/admin/seo",
 		mw.PageAuthzAs("/api/seo/audit", http.MethodPost),
-		analyticshttp.NewHandle(authzAnalytics{}, authzProjects{}).SEOPage)
+		summaryHandle(authzAnalytics{}, authzProjects{}).SEOPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/seo", nil))
@@ -224,7 +222,7 @@ func TestAnalyticsSummaryKeepsDeclaredStatusAndTail(t *testing.T) {
 
 	engine := web.New(nil)
 	pageview.InstallOnRouter(engine)
-	engine.Scene("analytics").JSON().GET("/api/analytics/summary", analyticshttp.NewHandle(authzFailingSummary{
+	engine.Scene("analytics").JSON().GET("/api/analytics/summary", summaryHandle(authzFailingSummary{
 		err: analyticsenums.ErrDetail(analyticsenums.ErrInvalidRange, "from 晚于 to"),
 	}, nil).Summary)
 
@@ -274,7 +272,7 @@ func TestAnalyticsSummaryPassesThroughDeclaredStatus(t *testing.T) {
 			declared := facing.WithStatus(
 				analyticsenums.Err(analyticsenums.ErrInvalidParam), tc.status)
 			engine.Scene("analytics").JSON().GET("/api/analytics/summary",
-				analyticshttp.NewHandle(authzFailingSummary{err: declared}, nil).Summary)
+				summaryHandle(authzFailingSummary{err: declared}, nil).Summary)
 
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodGet, "/api/analytics/summary?projectId=p-1", nil)
@@ -300,4 +298,10 @@ func TestAnalyticsSummaryPassesThroughDeclaredStatus(t *testing.T) {
 			}
 		})
 	}
+}
+
+func summaryHandle(reader analyticscontract.TrafficReader, projects projectcontract.ProjectLister) *analyticshttp.Handle {
+	h := analyticshttp.NewHandle(nil, projects)
+	h.LoadSummary = reader.Summary
+	return h
 }

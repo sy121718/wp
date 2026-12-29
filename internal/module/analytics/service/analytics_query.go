@@ -2,7 +2,6 @@ package analyticsservice
 
 import (
 	"context"
-	"go_wp/pkg/pagination"
 	"slices"
 	"strings"
 	"time"
@@ -10,13 +9,13 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticsenums "go_wp/internal/module/analytics/enums"
 	analyticsmodel "go_wp/internal/module/analytics/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
 )
@@ -613,7 +612,7 @@ func StartAnalyticsRetentionScheduler(ctx context.Context, svc *Service) func() 
 }
 
 // LoadSEOOverview 按可访问工程确定站点候选和该工程的热门路径，体检时再按所选站点核验归属。
-func LoadSEOOverview(ctx context.Context, requested string, projects projectcontract.ProjectLister, traffic analyticscontract.TrafficReader) (*analyticsdto.SEOOverview, error) {
+func LoadSEOOverview(ctx context.Context, requested string, projects projectcontract.ProjectLister, summaryOf func(context.Context, *analyticsdto.SummaryReq) (*analyticsdto.SummaryResp, error)) (*analyticsdto.SEOOverview, error) {
 	all, err := projects.List(ctx)
 	if err != nil {
 		return nil, err
@@ -628,8 +627,8 @@ func LoadSEOOverview(ctx context.Context, requested string, projects projectcont
 			return nil, err
 		}
 	}
-	if traffic != nil {
-		summary, err := traffic.Summary(ctx, &analyticsdto.SummaryReq{ProjectID: out.SelectedProject, PathPage: 1, PathLimit: 10})
+	if summaryOf != nil {
+		summary, err := summaryOf(ctx, &analyticsdto.SummaryReq{ProjectID: out.SelectedProject, PathPage: 1, PathLimit: 10})
 		if err != nil {
 			return nil, err
 		}

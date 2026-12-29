@@ -12,13 +12,10 @@ import (
 
 	"gorm.io/gorm"
 
-	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsenums "go_wp/internal/module/analytics/enums"
 	analyticsmodel "go_wp/internal/module/analytics/model"
 	projectcontract "go_wp/internal/module/project/contract"
 )
-
-var _ analyticscontract.AnalyticsService = (*Service)(nil)
 
 var (
 	ErrInvalidParam = analyticsenums.Err(analyticsenums.ErrInvalidParam)

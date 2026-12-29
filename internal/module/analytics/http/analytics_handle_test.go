@@ -9,13 +9,11 @@ import (
 	"testing"
 
 	"go_wp/internal/middleware/builtin"
-	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	"go_wp/pkg/web"
 )
 
 type collectStub struct {
-	analyticscontract.AnalyticsService
 	called int
 	last   *analyticsdto.CollectReq
 }
@@ -29,7 +27,7 @@ func (s *collectStub) Collect(_ context.Context, req *analyticsdto.CollectReq) e
 func TestCollectDropsWithoutTrustedSiteScope(t *testing.T) {
 	stub := &collectStub{}
 	r := web.New(nil)
-	setupAnalyticsRoutes(r, nil, nil, stub, nil, nil)
+	setupAnalyticsRoutes(r, nil, nil, &Handle{collect: stub.Collect}, nil)
 
 	form := url.Values{
 		"projectId": {"spoofed-project"},
@@ -61,7 +59,7 @@ func TestCollectUsesTrustedSiteScopeOverBody(t *testing.T) {
 		c.Set(builtin.SiteSalesModeKey, "commerce")
 		c.Next()
 	}
-	setupAnalyticsRoutes(r, nil, nil, stub, nil, []web.Middleware{injectScope})
+	setupAnalyticsRoutes(r, nil, nil, &Handle{collect: stub.Collect}, []web.Middleware{injectScope})
 
 	form := url.Values{
 		"projectId": {"spoofed-project"},
@@ -86,7 +84,7 @@ func TestCollectUsesTrustedSiteScopeOverBody(t *testing.T) {
 func TestCollectNoStoreBeforeVisitorGuard(t *testing.T) {
 	stub := &collectStub{}
 	r := web.New(nil)
-	setupAnalyticsRoutes(r, nil, nil, stub, nil, []web.Middleware{func(c *web.Ctx) {
+	setupAnalyticsRoutes(r, nil, nil, &Handle{collect: stub.Collect}, []web.Middleware{func(c *web.Ctx) {
 		c.WriteHeader(http.StatusForbidden)
 		c.Abort()
 	}})

@@ -29,7 +29,6 @@ func renderAdminTemplate(t *testing.T, name string, data map[string]any) string 
 }
 
 type fakeProjects struct {
-	projectcontract.ProjectService
 	items []projectcontract.ProjectResp
 }
 

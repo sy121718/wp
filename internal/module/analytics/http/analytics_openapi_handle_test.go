@@ -6,7 +6,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
@@ -23,7 +22,6 @@ func (v analyticsOpenAPIVerifier) RoutePerms(path, method string) []string {
 }
 
 type analyticsOpenAPIStub struct {
-	analyticscontract.AnalyticsService
 	lastProjectID string
 }
 
@@ -38,7 +36,7 @@ func TestAnalyticsOpenAPI_Scope(t *testing.T) {
 	pageview.InstallOnRouter(r)
 	setupAnalyticsOpenAPI(r.Group("/api/v1", mw.OpenAPIAuthMiddleware(analyticsOpenAPIVerifier{
 		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: "proj-1", Scopes: []string{"*"}},
-	})).JSON(), stub)
+	})).JSON(), &Handle{LoadSummary: stub.Summary})
 
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/analytics/summary", nil)
 	req.Header.Set("Authorization", "Bearer tok")

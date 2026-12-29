@@ -3,14 +3,12 @@ package feature
 import (
 	"context"
 	"errors"
-	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/builtin"
@@ -21,7 +19,9 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/auth"
+	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
@@ -36,7 +36,7 @@ const (
 
 type analyticsFixture struct {
 	engine    *web.Router
-	svc       analyticscontract.AnalyticsService
+	svc       *analyticsservice.Service
 	db        *gorm.DB
 	projectID string
 	siteID    string
@@ -116,8 +116,8 @@ type viewRow struct {
 
 func (f *analyticsFixture) rows(t *testing.T) []viewRow {
 	t.Helper()
-	if flusher, ok := f.svc.(interface{ Flush(context.Context) error }); ok {
-		_ = flusher.Flush(context.Background())
+	if err := f.svc.Flush(context.Background()); err != nil {
+		t.Fatal(err)
 	}
 	var out []viewRow
 	if err := f.db.Table("page_views").Where("project_id = ?", f.projectID).
