@@ -41,11 +41,16 @@ func TestCustomerActivityReportRendersFactsAndEmptyScope(t *testing.T) {
 			t.Fatal(err)
 		}
 		rec := httptest.NewRecorder()
-		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/activity", nil))
+		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/activity?from=2026-01-02&to=2026-01-05", nil))
 		if rec.Code != http.StatusOK || reader.called != hasProject {
 			t.Fatalf("工程状态 %v，读取 %v，HTTP %d", hasProject, reader.called, rec.Code)
 		}
 		body := rec.Body.String()
+		for _, date := range []string{"2026-01-02", "2026-01-05"} {
+			if !strings.Contains(body, `value="`+date+`"`) {
+				t.Fatalf("工程状态 %v，区间未回显 %s", hasProject, date)
+			}
+		}
 		for _, fact := range []string{"黄金", "6 ~ 9 个月", "66.7%"} {
 			if strings.Contains(body, fact) != hasProject {
 				t.Fatalf("工程状态 %v，分层结果 %q 有误", hasProject, fact)

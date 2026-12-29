@@ -266,6 +266,7 @@ type (
 	CustomerCohortRow        = orderdto.CustomerCohortRow
 	CustomerActivityIDsReq   = orderdto.CustomerActivityIDsReq
 	CustomerActivityReq      = orderdto.CustomerActivityReq
+	CustomerActivityResp     = orderdto.CustomerActivityResp
 	CustomerCohortReq        = orderdto.CustomerCohortReq
 	CustomerCohortResp       = orderdto.CustomerCohortResp
 	CustomerGrowthReq        = orderdto.CustomerGrowthReq

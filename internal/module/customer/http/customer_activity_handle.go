@@ -18,13 +18,12 @@ func (h *CustomerHandle) CustomerActivityPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	c.Assign("Range", rng)
+	page := &customerdto.CustomerActivityPageResp{Range: rng}
 	if h.orders == nil {
 		return nil, customerenums.Err(customerenums.KeyCustomerCapabilityMissing)
 	}
 	if selected == "" {
-		c.Assign("Ready", false)
-		return nil, nil
+		return page, nil
 	}
 	res, err := h.orders.CustomerActivityByRange(c.Context(), &ordercontract.CustomerActivityReq{
 		ProjectID: selected, From: rng.From, To: rng.To,
@@ -32,6 +31,9 @@ func (h *CustomerHandle) CustomerActivityPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	c.Assign("Ready", res != nil)
-	return res, nil
+	if res != nil {
+		page.Ready = true
+		page.CustomerActivityResp = *res
+	}
+	return page, nil
 }

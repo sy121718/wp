@@ -14,6 +14,13 @@ type CustomerOverviewRangeResp struct {
 	To   string
 }
 
+// CustomerActivityPageResp 在无工程时也保留查询区间。
+type CustomerActivityPageResp struct {
+	Range CustomerOverviewRangeResp
+	Ready bool
+	ordercontract.CustomerActivityResp
+}
+
 // CustomerMembershipViewResp 是客户详情页会员区块的视图事实。
 type CustomerMembershipViewResp struct {
 	HasMembership bool
