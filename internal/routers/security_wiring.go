@@ -85,7 +85,7 @@ func isPublicationRead(c *web.Ctx) bool {
 	case siteFacePath + "/{path...}":
 		return true
 	case "":
-		return c.Writer().Header().Get("Allow") == "" && !isControlPlanePath(req.URL.Path)
+		return c.Header().Get("Allow") == "" && !isControlPlanePath(req.URL.Path)
 	}
 	return false
 }
