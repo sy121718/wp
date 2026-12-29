@@ -22,7 +22,7 @@
 - 指针效果可选磁吸、倾斜、光影或倾斜加光影。用鼠标在预览或发布页查看。触屏和减少动态模式下不跟随指针。
 - 在物理互动画板中选择「三维弹性波面」可通过点击或触摸激起波纹。关闭脚本、禁用 WebGL 或启用减少动态时保留静态图。离屏暂停，同一时间最多三个波面使用渲染上下文。
 
-时间轴和入场编译为 CSS。指针效果和波面各自按需加载独立脚本。要取消增强，将指针效果设回无，或切换画板效果。保存后重新发布，已生成的静态页面才会更新。
+时间轴和入场编译为 CSS。发布时只选用页面需要的指针与波面代码，合并到同一个运行时文件，重复节点共用。纯触控环境不注册指针跟随监听。波面支持纵向滚动和双指缩放，离屏释放渲染上下文，单次输入最多绘制 144 帧。要取消增强，将指针效果设回无，或切换画板效果。保存后重新发布，已生成的静态页面才会更新。
 
 ## 商品与文章卡片
 
@@ -193,6 +193,15 @@ PublicationStore（local provider，URL→文件）
 - 访问守卫产物（`guard.json` / `guard.html`）由 `internal/builder/publish/guard.go` 的 `BuildGuardEntries` 生成，细节见 [auth-and-site-face.md](auth-and-site-face.md)。
 
 ## 组件验收
+
+在已生成资产的环境中复测动效。默认用 SwiftShader。Linux 桌面有 X11 和可用显卡时，第二条命令通过有窗口的 Chrome 验证硬件路径，禁止软件回退。检查日志中的实际渲染器、绘制次数和静置计数。触控视口模拟不代表手机 GPU 或功耗实测。
+
+```bash
+GOWP_EDITOR_BROWSER=1 go test -tags=uitest -count=1 -v ./pkg/builder -run 'Test(PublishedMotionRuntimeSelection|PointerMotion|MotionStageBrowser|WaveglassPublication)'
+GOWP_EDITOR_BROWSER=1 GOWP_HARDWARE_GPU=1 go test -count=1 -v ./pkg/builder -run '^TestWaveglassPublication$'
+```
+
+其他组件可按实际路径替换下列示例。
 
 ```bash
 go run ./cmd/assetbuild
