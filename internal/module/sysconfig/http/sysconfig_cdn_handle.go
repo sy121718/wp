@@ -8,10 +8,6 @@ import (
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 )
 
-type cdnManager interface {
-	EnsureCDNGroup(ctx context.Context) error
-}
-
 func defaultCDNViewMap() map[string]any {
 	return map[string]any{
 		"edge_max_age": "0",
@@ -25,10 +21,8 @@ func defaultCDNViewMap() map[string]any {
 }
 
 func (h *AdminHandle) loadCDNGroup(ctx context.Context) (sysconfigdto.GroupViewResp, error) {
-	if mgr, ok := h.svc.(cdnManager); ok {
-		if err := mgr.EnsureCDNGroup(ctx); err != nil {
-			return sysconfigdto.GroupViewResp{}, err
-		}
+	if err := h.svc.EnsureCDNGroup(ctx); err != nil {
+		return sysconfigdto.GroupViewResp{}, err
 	}
 	g, err := h.svc.GetGroup(ctx, sysconfigcontract.GroupCDN)
 	if err != nil {

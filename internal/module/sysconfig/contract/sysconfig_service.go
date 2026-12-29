@@ -7,16 +7,6 @@ import (
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 )
 
-type Service interface {
-	GetGroup(ctx context.Context, groupKey string) (*Group, error)
-
-	ListGroups(ctx context.Context) ([]Group, error)
-
-	SetGroup(ctx context.Context, req *SetGroupReq) (*Group, error)
-
-	SetGroups(ctx context.Context, req *SetGroupsReq) ([]Group, error)
-}
-
 type DictOptionsReader interface {
 	ListDictOptions(ctx context.Context, dictType string) ([]DictOption, error)
 }
@@ -37,13 +27,9 @@ type ConfigReader interface {
 
 type Group = sysconfigdto.Group
 
-type SetGroupReq = sysconfigdto.SetGroupReq
-
 type DictOption = sysconfigdto.DictOption
 
 type CountryOption = sysconfigdto.CountryOption
-
-type SetGroupsReq = sysconfigdto.SetGroupsReq
 
 const (
 	GroupI18n = "i18n"

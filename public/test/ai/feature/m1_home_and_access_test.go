@@ -27,12 +27,12 @@ func TestM1_HomeTabsAndPreferences(t *testing.T) {
 	if defs.DefaultHomeTab != "overview" || defs.SEODefaultMode != "standard" || defs.SEOExternalPaidEnabled || defs.MaxAutoRevisions != 3 {
 		t.Fatalf("unexpected defaults: %+v", defs)
 	}
-	if _, err := sysconfigservice.PrepareGroupUpdate(ctx, sysSvc, nil, "zh-CN", sysconfigcontract.GroupAI, map[string]any{
+	if _, err := sysSvc.PrepareGroupUpdate(ctx, "zh-CN", sysconfigcontract.GroupAI, map[string]any{
 		sysconfigcontract.KeyAIDefaultHomeTab: "ai",
 	}); err != nil {
 		t.Fatalf("PrepareGroupUpdate valid ai group failed: %v", err)
 	}
-	if _, err := sysconfigservice.PrepareGroupUpdate(ctx, sysSvc, nil, "zh-CN", sysconfigcontract.GroupAI, map[string]any{
+	if _, err := sysSvc.PrepareGroupUpdate(ctx, "zh-CN", sysconfigcontract.GroupAI, map[string]any{
 		sysconfigcontract.KeyAIDefaultHomeTab: "invalid_tab",
 	}); err == nil {
 		t.Fatalf("expected invalid default_home_tab to be rejected")

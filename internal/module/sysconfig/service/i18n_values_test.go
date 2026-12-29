@@ -75,8 +75,8 @@ func TestRuntimeValuesOfDropsOnlyBadURLCodes(t *testing.T) {
 	}
 }
 
-func TestRuntimeValuesOfNilLoaderReader(t *testing.T) {
-	if _, err := loadI18nRuntimeValuesFromReader(t.Context(), nil); err == nil {
-		t.Fatal("reader 为 nil 时应返回明确错误，而不是静默给出一组常量")
+func TestLoadI18nRuntimeValuesNilService(t *testing.T) {
+	if _, err := (*Service)(nil).LoadI18nRuntimeValues(t.Context()); err == nil {
+		t.Fatal("Service 为 nil 时应返回明确错误，而不是静默给出一组常量")
 	}
 }

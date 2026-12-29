@@ -1,18 +1,16 @@
 package sysconfighttp_test
 
 import (
-	"context"
 	"errors"
-	"fmt"
+	sysconfigservice "go_wp/internal/module/sysconfig/service"
+	"go_wp/public/test/support"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
-	sysconfigenums "go_wp/internal/module/sysconfig/enums"
 	sysconfighttp "go_wp/internal/module/sysconfig/http"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
@@ -20,39 +18,14 @@ import (
 	"go_wp/pkg/web"
 )
 
-type systemJSONStub struct {
-	sysconfigcontract.Service
-	saved   *sysconfigdto.SetGroupsReq
-	saveErr error
-	dictErr error
-}
-
-func (s *systemJSONStub) GetGroup(ctx context.Context, key string) (*sysconfigdto.Group, error) {
-	return &sysconfigdto.Group{Key: key, Version: 99, Data: map[string]any{"expert": "retained"}}, nil
-}
-func (s *systemJSONStub) ListDictOptions(ctx context.Context, kind string) ([]sysconfigdto.DictOption, error) {
-	code := "en-US"
-	if kind == "currency" {
-		code = "USD"
-	}
-	return []sysconfigdto.DictOption{{Code: code}}, s.dictErr
-}
-func (s *systemJSONStub) ListCountryOptions(ctx context.Context, lang string) ([]sysconfigdto.CountryOption, error) {
-	return []sysconfigdto.CountryOption{{Code: "US"}}, s.dictErr
-}
-func (s *systemJSONStub) SetGroups(ctx context.Context, req *sysconfigdto.SetGroupsReq) ([]sysconfigdto.Group, error) {
-	s.saved = req
-	return []sysconfigdto.Group{{Key: "i18n", Version: 8}, {Key: "trade", Version: 10}}, s.saveErr
-}
 func TestSystemJSONAggregate(t *testing.T) {
 	cases := []struct {
-		name, body       string
-		saveErr, dictErr error
-		status           int
-		saved            bool
+		name, body string
+		dictErr    error
+		status     int
 	}{
-		{name: "atomic aggregate", body: `defaultLang=en-US&siteLangURLMode=off&defaultCountry=US&defaultCurrency=USD&i18nVersion=7&tradeVersion=9`, status: 200, saved: true},
-		{name: "conflict", body: `defaultLang=en-US&siteLangURLMode=off&defaultCountry=US&defaultCurrency=USD&i18nVersion=7&tradeVersion=9`, saveErr: fmt.Errorf("配置写入: %w", sysconfigenums.Err(sysconfigenums.ErrVersionConflict)), status: 409, saved: true},
+		{name: "atomic aggregate", body: `defaultLang=en-US&siteLangURLMode=off&defaultCountry=US&defaultCurrency=USD&i18nVersion=7&tradeVersion=9`, status: 200},
+		{name: "conflict", body: `defaultLang=en-US&siteLangURLMode=off&defaultCountry=US&defaultCurrency=USD&i18nVersion=7&tradeVersion=9`, status: 409},
 		{name: "unknown option", body: `defaultLang=xx&siteLangURLMode=off&defaultCountry=US&defaultCurrency=USD&i18nVersion=7&tradeVersion=9`, status: 400},
 		{name: "dictionary fails closed", body: `defaultLang=en-US&siteLangURLMode=off&defaultCountry=US&defaultCurrency=USD&i18nVersion=7&tradeVersion=9`, dictErr: errors.New("private SQL error"), status: 500},
 		{name: "bad form", body: `i18nVersion=abc`, status: 400},
@@ -60,8 +33,20 @@ func TestSystemJSONAggregate(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			stub := &systemJSONStub{saveErr: tc.saveErr, dictErr: tc.dictErr}
-			h := sysconfighttp.NewAdminHandle(stub)
+			db := support.NewMigratedPGTestDB(t)
+			tradeVersion := int64(9)
+			if tc.status == http.StatusConflict {
+				tradeVersion++
+			}
+			seedSettings(t, db, map[string]sysconfigdto.Group{
+				"i18n":  {Version: 7, Data: map[string]any{"expert": "retained"}},
+				"trade": {Version: tradeVersion, Data: map[string]any{"expert": "retained"}},
+			})
+			if tc.dictErr != nil {
+				injectSettingsFailure(t, db, "language", tc.dictErr)
+			}
+			svc := sysconfigservice.NewService(db, nil)
+			h := sysconfighttp.NewAdminHandle(svc)
 			engine := web.New(nil)
 			engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 			engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
@@ -78,17 +63,13 @@ func TestSystemJSONAggregate(t *testing.T) {
 			if strings.Contains(rec.Body.String(), "private SQL") {
 				t.Fatal("internal error leaked")
 			}
-			if (stub.saved != nil) != tc.saved {
-				t.Fatalf("saved=%v", stub.saved)
-			}
-			if stub.saved != nil {
-				if len(stub.saved.Groups) != 2 || stub.saved.Groups[0].Version != 7 || stub.saved.Groups[1].Version != 9 {
-					t.Fatalf("submitted versions lost: %+v", stub.saved)
+			for key, want := range map[string]int64{"i18n": 7, "trade": tradeVersion} {
+				if tc.status == http.StatusOK {
+					want++
 				}
-				for _, g := range stub.saved.Groups {
-					if g.Data["expert"] != "retained" {
-						t.Fatal("unknown key lost")
-					}
+				g := readSetting(t, svc, key)
+				if g.Version != want || g.Data["expert"] != "retained" {
+					t.Fatalf("配置须原子更新并保留未提交字段，期望 %s 版本 %d，实际 %+v", key, want, g)
 				}
 			}
 		})

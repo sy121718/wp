@@ -3,13 +3,17 @@ package sysconfighttp_test
 import (
 	"context"
 	sysconfigenums "go_wp/internal/module/sysconfig/enums"
+	sysconfigmodel "go_wp/internal/module/sysconfig/model"
+	sysconfigservice "go_wp/internal/module/sysconfig/service"
+	"go_wp/public/test/support"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	"gorm.io/gorm"
+
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	sysconfighttp "go_wp/internal/module/sysconfig/http"
 	"go_wp/internal/templates"
@@ -19,69 +23,31 @@ import (
 	"go_wp/pkg/web"
 )
 
-type apiSecurityStub struct {
-	sysconfigcontract.Service
-	groups    map[string]sysconfigdto.Group
-	savedOne  *sysconfigdto.SetGroupReq
-	savedMany *sysconfigdto.SetGroupsReq
-}
-
-func (s *apiSecurityStub) GetGroup(_ context.Context, key string) (*sysconfigdto.Group, error) {
-	g, ok := s.groups[key]
-	if !ok {
-		return nil, sysconfigcontract.ErrGroupNotFound
+func seedSettings(t *testing.T, db *gorm.DB, groups map[string]sysconfigdto.Group) {
+	t.Helper()
+	for key, g := range groups {
+		result := db.Model(&sysconfigmodel.SysConfigEntity{}).Where("group_key = ?", key).Updates(map[string]any{
+			"config_data": sysconfigmodel.JSONMap(g.Data), "version": g.Version,
+		})
+		if result.Error != nil {
+			t.Fatal(result.Error)
+		}
+		if result.RowsAffected == 0 {
+			if err := db.Create(&sysconfigmodel.SysConfigEntity{GroupKey: key, GroupName: key, ConfigData: sysconfigmodel.JSONMap(g.Data), Version: g.Version, Status: sysconfigmodel.StatusEnabled}).Error; err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
-	cp := g
-	cp.Data = make(map[string]any, len(g.Data))
-	for k, v := range g.Data {
-		cp.Data[k] = v
+}
+
+func readSetting(t *testing.T, svc *sysconfigservice.Service, key string) *sysconfigdto.Group {
+	t.Helper()
+	g, err := svc.GetGroup(t.Context(), key)
+	if err != nil {
+		t.Fatal(err)
 	}
-	return &cp, nil
+	return g
 }
-
-func (s *apiSecurityStub) ListGroups(_ context.Context) ([]sysconfigdto.Group, error) {
-	out := make([]sysconfigdto.Group, 0, len(s.groups))
-	for _, g := range s.groups {
-		out = append(out, g)
-	}
-	return out, nil
-}
-
-func (s *apiSecurityStub) SetGroup(_ context.Context, req *sysconfigdto.SetGroupReq) (*sysconfigdto.Group, error) {
-	s.savedOne = req
-	g := s.groups[req.GroupKey]
-	g.Data = req.Data
-	g.Version = req.Version + 1
-	s.groups[req.GroupKey] = g
-	return &g, nil
-}
-
-func (s *apiSecurityStub) SetGroups(_ context.Context, req *sysconfigdto.SetGroupsReq) ([]sysconfigdto.Group, error) {
-	s.savedMany = req
-	out := make([]sysconfigdto.Group, 0, len(req.Groups))
-	for _, g := range req.Groups {
-		out = append(out, sysconfigdto.Group{Key: g.GroupKey, Version: g.Version + 1, Data: g.Data})
-	}
-	return out, nil
-}
-
-func (s *apiSecurityStub) ListDictOptions(_ context.Context, kind string) ([]sysconfigdto.DictOption, error) {
-	if kind == "currency" {
-		return []sysconfigdto.DictOption{{Code: "CNY"}, {Code: "USD"}}, nil
-	}
-	return []sysconfigdto.DictOption{{Code: "zh-CN"}, {Code: "en-US"}}, nil
-}
-
-func (s *apiSecurityStub) ListCountryOptions(_ context.Context, _ string) ([]sysconfigdto.CountryOption, error) {
-	return []sysconfigdto.CountryOption{{Code: "CN"}, {Code: "US"}}, nil
-}
-
-func (s *apiSecurityStub) EncryptCDNToken(plain string) (string, error) {
-	return "ENC(" + plain + ")", nil
-}
-
-func (s *apiSecurityStub) EnsureCDNGroup(context.Context) error        { return nil }
-func (s *apiSecurityStub) EnsureAppearanceGroup(context.Context) error { return nil }
 
 func newAPISecurityRouter(h *sysconfighttp.AdminHandle) *web.Router {
 	engine := web.New(nil)
@@ -101,13 +67,13 @@ func newAPISecurityRouter(h *sysconfighttp.AdminHandle) *web.Router {
 }
 
 func TestSysConfigAPISaveAllowlistMergeAndTokenRedaction(t *testing.T) {
-	stub := &apiSecurityStub{
-		groups: map[string]sysconfigdto.Group{
-			"i18n": {Key: "i18n", Version: 1, Data: map[string]any{"default_lang": "zh-CN", "site_lang_url_mode": "default_plain", "lang_url_codes": map[string]any{"en-AU": "en"}}},
-			"cdn":  {Key: "cdn", Version: 1, Data: map[string]any{"edge_max_age": "0", "cf_enabled": "false", "cf_api_token_enc": "SECRET_CIPHER_123", "cf_zone_id": "", "cf_zone_map": "", "cf_scheme": "", "cf_debounce": "1s"}},
-		},
-	}
-	h := sysconfighttp.NewAdminHandle(stub)
+	db := support.NewMigratedPGTestDB(t)
+	seedSettings(t, db, map[string]sysconfigdto.Group{
+		"i18n": {Key: "i18n", Version: 1, Data: map[string]any{"default_lang": "zh-CN", "site_lang_url_mode": "default_plain", "lang_url_codes": map[string]any{"en-AU": "en"}}},
+		"cdn":  {Key: "cdn", Version: 1, Data: map[string]any{"edge_max_age": "0", "cf_enabled": "false", "cf_api_token_enc": "SECRET_CIPHER_123", "cf_zone_id": "", "cf_zone_map": "", "cf_scheme": "", "cf_debounce": "1s"}},
+	})
+	svc := sysconfigservice.NewServiceWithSecret(db, nil, "sysconfig-test-only-secret-32bytes")
+	h := sysconfighttp.NewAdminHandle(svc)
 	router := newAPISecurityRouter(h)
 
 	// BUG-253: GET /api/sysconfig/get 不得返回 cf_api_token_enc 密文。
@@ -150,8 +116,9 @@ func TestSysConfigAPISaveAllowlistMergeAndTokenRedaction(t *testing.T) {
 	if recOK.Code != http.StatusOK {
 		t.Fatalf("合法保存应 200，实际 %d: %s", recOK.Code, recOK.Body.String())
 	}
-	if stub.savedOne == nil || stub.savedOne.Data["lang_url_codes"] == nil {
-		t.Fatalf("合并保存不得丢失已有非表单字段: %+v", stub.savedOne)
+	saved := readSetting(t, svc, "i18n")
+	if saved.Version != 2 || saved.Data["default_lang"] != "en-US" || saved.Data["lang_url_codes"] == nil {
+		t.Fatalf("合并保存不得丢失已有非表单字段: %+v", saved)
 	}
 
 	// BUG-039 + BUG-253: 保存明文 cf_api_token 会自动加密落库，且响应不泄露密文。
@@ -162,11 +129,13 @@ func TestSysConfigAPISaveAllowlistMergeAndTokenRedaction(t *testing.T) {
 	if recCDN.Code != http.StatusOK {
 		t.Fatalf("CDN 保存应 200，实际 %d: %s", recCDN.Code, recCDN.Body.String())
 	}
-	if stub.savedOne.Data["cf_api_token_enc"] != "ENC(plain-tok-999)" {
-		t.Fatalf("明文 Token 应被加密落库，实际 %+v", stub.savedOne.Data)
+	cdn := readSetting(t, svc, "cdn")
+	cipher, _ := cdn.Data["cf_api_token_enc"].(string)
+	if cdn.Version != 2 || cipher == "" || cipher == "SECRET_CIPHER_123" || strings.Contains(cipher, "plain-tok-999") {
+		t.Fatal("明文 Token 应被加密落库")
 	}
-	if strings.Contains(recCDN.Body.String(), "ENC(plain-tok-999)") || strings.Contains(recCDN.Body.String(), "plain-tok-999") {
-		t.Fatalf("APISave 响应不得泄露 Token 或密文: %s", recCDN.Body.String())
+	if strings.Contains(recCDN.Body.String(), cipher) || strings.Contains(recCDN.Body.String(), "plain-tok-999") {
+		t.Fatal("APISave 响应不得泄露 Token 或密文")
 	}
 	var resp struct {
 		Data struct {
@@ -182,15 +151,15 @@ func TestSysConfigAPISaveAllowlistMergeAndTokenRedaction(t *testing.T) {
 }
 
 func TestSysConfigSystemSaveSkipsUnchangedCDNAndRequiresVersions(t *testing.T) {
-	stub := &apiSecurityStub{
-		groups: map[string]sysconfigdto.Group{
-			"i18n":       {Key: "i18n", Version: 1, Data: map[string]any{"default_lang": "zh-CN", "site_lang_url_mode": "default_plain"}},
-			"trade":      {Key: "trade", Version: 1, Data: map[string]any{"default_country": "CN", "default_currency": "CNY"}},
-			"appearance": {Key: "appearance", Version: 1, Data: map[string]any{"theme_mode": "light", "theme_palette": "mono", "custom_primary": "", "login_preset": "orbit", "login_style": "dither", "brand_domain": "kilnea.com"}},
-			"cdn":        {Key: "cdn", Version: 1, Data: map[string]any{"edge_max_age": "0", "cf_enabled": "false", "cf_api_token_enc": "", "cf_zone_id": "", "cf_zone_map": "", "cf_scheme": "", "cf_debounce": "1s"}},
-		},
-	}
-	h := sysconfighttp.NewAdminHandle(stub)
+	db := support.NewMigratedPGTestDB(t)
+	seedSettings(t, db, map[string]sysconfigdto.Group{
+		"i18n":       {Key: "i18n", Version: 1, Data: map[string]any{"default_lang": "zh-CN", "site_lang_url_mode": "default_plain"}},
+		"trade":      {Key: "trade", Version: 1, Data: map[string]any{"default_country": "CN", "default_currency": "CNY"}},
+		"appearance": {Key: "appearance", Version: 1, Data: map[string]any{"theme_mode": "light", "theme_palette": "mono", "custom_primary": "", "login_preset": "orbit", "login_style": "dither", "brand_domain": "kilnea.com"}},
+		"cdn":        {Key: "cdn", Version: 1, Data: map[string]any{"edge_max_age": "0", "cf_enabled": "false", "cf_api_token_enc": "", "cf_zone_id": "", "cf_zone_map": "", "cf_scheme": "", "cf_debounce": "1s"}},
+	})
+	svc := sysconfigservice.NewServiceWithSecret(db, nil, "sysconfig-test-only-secret-32bytes")
+	h := sysconfighttp.NewAdminHandle(svc)
 	router := newAPISecurityRouter(h)
 
 	// BUG-038: 保存语言/交易且表单携带未改动的默认 appearanceVersion/cdnVersion 时，不应提交 appearance 或 cdn 分组。
@@ -202,12 +171,14 @@ func TestSysConfigSystemSaveSkipsUnchangedCDNAndRequiresVersions(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("正常保存应 200，实际 %d: %s", rec.Code, rec.Body.String())
 	}
-	if stub.savedMany == nil || len(stub.savedMany.Groups) != 2 {
-		t.Fatalf("未改动的 appearance/cdn 不应被写入，实际 groups=%+v", stub.savedMany)
+	for key, version := range map[string]int64{"i18n": 2, "trade": 2, "appearance": 1, "cdn": 1} {
+		if saved := readSetting(t, svc, key); saved.Version != version {
+			t.Fatalf("未改动的 appearance/cdn 不应被写入，实际 %s 版本 %d", key, saved.Version)
+		}
 	}
 
 	// BUG-256: 修改外观但缺失 appearanceVersion（或为 0）时必须返回 400。
-	bodyApp := "defaultLang=en-US&siteLangURLMode=default_plain&defaultCountry=CN&defaultCurrency=CNY&i18nVersion=1&tradeVersion=1&themeMode=dark&themePalette=mono&loginPreset=orbit&loginStyle=dither&brandDomain=kilnea.com"
+	bodyApp := "defaultLang=en-US&siteLangURLMode=default_plain&defaultCountry=CN&defaultCurrency=CNY&i18nVersion=2&tradeVersion=2&themeMode=dark&themePalette=mono&loginPreset=orbit&loginStyle=dither&brandDomain=kilnea.com"
 	reqApp := httptest.NewRequest(http.MethodPost, "/api/sysconfig/system/save", strings.NewReader(bodyApp))
 	reqApp.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	recApp := httptest.NewRecorder()
@@ -217,7 +188,7 @@ func TestSysConfigSystemSaveSkipsUnchangedCDNAndRequiresVersions(t *testing.T) {
 	}
 
 	// BUG-256: 修改 CDN 但缺失 cdnVersion（或为 0）时必须返回 400。
-	bodyCDN := "defaultLang=en-US&siteLangURLMode=default_plain&defaultCountry=CN&defaultCurrency=CNY&i18nVersion=1&tradeVersion=1&cdnEdgeMaxAge=3600"
+	bodyCDN := "defaultLang=en-US&siteLangURLMode=default_plain&defaultCountry=CN&defaultCurrency=CNY&i18nVersion=2&tradeVersion=2&cdnEdgeMaxAge=3600"
 	reqCDN := httptest.NewRequest(http.MethodPost, "/api/sysconfig/system/save", strings.NewReader(bodyCDN))
 	reqCDN.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	recCDN := httptest.NewRecorder()
@@ -228,8 +199,7 @@ func TestSysConfigSystemSaveSkipsUnchangedCDNAndRequiresVersions(t *testing.T) {
 }
 
 func TestSysConfigDiagnosticsCaptureRequiresIsAdmin(t *testing.T) {
-	stub := &apiSecurityStub{groups: map[string]sysconfigdto.Group{}}
-	h := sysconfighttp.NewAdminHandleWithTrace(stub, nil,
+	h := sysconfighttp.NewAdminHandleWithTrace(nil, nil,
 		func(string) (string, error) { return "/tmp/trace-ok.trace", nil },
 		func(_ context.Context, uid uint64) (bool, error) {
 			return uid == 1, nil

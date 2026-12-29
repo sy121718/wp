@@ -1,16 +1,15 @@
 package feature
 
 import (
-	"context"
 	"errors"
 	"fmt"
+	sysconfigservice "go_wp/internal/module/sysconfig/service"
+	"go_wp/public/test/support"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
-	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	sysconfigenums "go_wp/internal/module/sysconfig/enums"
 	sysconfighttp "go_wp/internal/module/sysconfig/http"
 	"go_wp/pkg/facing"
@@ -21,23 +20,6 @@ import (
 	"go_wp/pkg/web"
 	"go_wp/public/lang"
 )
-
-type errAutoFakeSvc struct {
-	sysconfigcontract.Service
-	err error
-}
-
-func (f errAutoFakeSvc) ListGroups(context.Context) ([]sysconfigcontract.Group, error) {
-	return nil, f.err
-}
-
-func (f errAutoFakeSvc) ListDictOptions(context.Context, string) ([]sysconfigdto.DictOption, error) {
-	return nil, nil
-}
-
-func (f errAutoFakeSvc) ListCountryOptions(context.Context, string) ([]sysconfigdto.CountryOption, error) {
-	return nil, nil
-}
 
 func TestSysConfigErrorAutoStatusCode(t *testing.T) {
 	seed := lang.MustLoad()
@@ -73,7 +55,9 @@ func TestSysConfigErrorAutoStatusCode(t *testing.T) {
 			t.Run(tc.name+"/"+locale, func(t *testing.T) {
 				router := web.New(nil)
 				pageview.InstallOnRouter(router)
-				handle := sysconfighttp.NewAdminHandle(errAutoFakeSvc{err: tc.err})
+				db := support.NewMigratedPGTestDB(t)
+				db.AddError(tc.err)
+				handle := sysconfighttp.NewAdminHandle(sysconfigservice.NewService(db, nil))
 				router.Group("/api/sysconfig").Scene("sysconfig").JSON().GET("/get", handle.APIList)
 				rec := httptest.NewRecorder()
 				router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/sysconfig/get?lang="+locale, nil))

@@ -73,14 +73,7 @@ func (s *Service) LoadI18nRuntimeValues(ctx context.Context) (i18n.RuntimeValues
 	if s == nil {
 		return i18n.RuntimeValues{}, errors.New("sysconfig 服务未初始化")
 	}
-	return loadI18nRuntimeValuesFromReader(ctx, s)
-}
-
-func loadI18nRuntimeValuesFromReader(ctx context.Context, reader sysconfigcontract.ConfigReader) (i18n.RuntimeValues, error) {
-	if reader == nil {
-		return i18n.RuntimeValues{}, errors.New("sysconfig 配置读取口未注入")
-	}
-	group, err := reader.GetGroup(ctx, sysconfigcontract.GroupI18n)
+	group, err := s.GetGroup(ctx, sysconfigcontract.GroupI18n)
 	if err != nil {
 		if errors.Is(err, sysconfigcontract.ErrGroupNotFound) {
 			return i18n.RuntimeValues{}, nil
@@ -92,7 +85,7 @@ func loadI18nRuntimeValuesFromReader(ctx context.Context, reader sysconfigcontra
 	}
 	values, problems := RuntimeValuesOf(group.Data)
 
-	if trade, terr := reader.GetGroup(ctx, sysconfigcontract.GroupTrade); terr == nil && trade != nil {
+	if trade, terr := s.GetGroup(ctx, sysconfigcontract.GroupTrade); terr == nil && trade != nil {
 		if v, ok := trade.Data["default_country"].(string); ok {
 			values.DefaultCountry = strings.TrimSpace(v)
 		}

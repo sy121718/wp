@@ -82,7 +82,6 @@ const (
 )
 
 var (
-	_ sysconfigcontract.Service      = (*Service)(nil)
 	_ sysconfigcontract.ConfigReader = (*Service)(nil)
 
 	_ sysconfigcontract.DictReader = (*Service)(nil)

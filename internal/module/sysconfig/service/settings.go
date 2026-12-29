@@ -72,16 +72,10 @@ var cdnEditableKeys = []string{
 	"cf_zone_id", "cf_zone_map", "cf_scheme", "cf_debounce",
 }
 
-// SettingsDictionary 提供设置读写共用的语言、币种与国家字典。
-type SettingsDictionary interface {
-	ListDictOptions(ctx context.Context, dictType string) ([]sysconfigdto.DictOption, error)
-	ListCountryOptions(ctx context.Context, lang string) ([]sysconfigdto.CountryOption, error)
-}
-
 func SiteLangURLModes() []string { return slices.Clone(siteLangURLModeValues) }
 
 // PrepareGroupUpdate 只允许修改开放字段，保留未提交的值和独立维护的密文。
-func PrepareGroupUpdate(ctx context.Context, svc sysconfigcontract.ConfigReader, dict SettingsDictionary, language, key string, raw map[string]any) (map[string]any, error) {
+func (svc *Service) PrepareGroupUpdate(ctx context.Context, language, key string, raw map[string]any) (map[string]any, error) {
 	var editable []string
 	switch key {
 	case sysconfigcontract.GroupI18n:
@@ -119,7 +113,7 @@ func PrepareGroupUpdate(ctx context.Context, svc sysconfigcontract.ConfigReader,
 		}
 		fallthrough
 	case sysconfigcontract.GroupTrade:
-		if err := validateOptions(ctx, dict, language, vals); err != nil {
+		if err := svc.validateOptions(ctx, language, vals); err != nil {
 			return nil, err
 		}
 	case sysconfigcontract.GroupAI:
@@ -179,7 +173,7 @@ func pickOrCurrent(overrides map[string]string, cur map[string]any, key string) 
 }
 
 // PrepareSystemSettings 校验一次提交的所有分组，按固定顺序生成同一事务的写入内容。
-func PrepareSystemSettings(ctx context.Context, svc sysconfigcontract.ConfigReader, dict SettingsDictionary, language string, req *sysconfigdto.SystemSaveReq) ([]sysconfigdto.SetGroupReq, error) {
+func (svc *Service) PrepareSystemSettings(ctx context.Context, language string, req *sysconfigdto.SystemSaveReq) ([]sysconfigdto.SetGroupReq, error) {
 	vals := map[string]string{
 		"default_lang":       strings.TrimSpace(req.DefaultLang),
 		"site_lang_url_mode": strings.TrimSpace(req.SiteLangURLMode),
@@ -189,7 +183,7 @@ func PrepareSystemSettings(ctx context.Context, svc sysconfigcontract.ConfigRead
 	if !slices.Contains(siteLangURLModeValues, vals["site_lang_url_mode"]) {
 		return nil, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
 	}
-	if err := validateOptions(ctx, dict, language, vals); err != nil {
+	if err := svc.validateOptions(ctx, language, vals); err != nil {
 		return nil, err
 	}
 	groups := make([]sysconfigdto.SetGroupReq, 0, 4)
@@ -244,14 +238,14 @@ func PrepareSystemSettings(ctx context.Context, svc sysconfigcontract.ConfigRead
 	return groups, nil
 }
 
-func validateOptions(ctx context.Context, dict SettingsDictionary, language string, vals map[string]string) error {
+func (svc *Service) validateOptions(ctx context.Context, language string, vals map[string]string) error {
 	for _, k := range []string{"default_lang", "default_country", "default_currency"} {
 		if v, ok := vals[k]; ok && v == "" {
 			return sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
 		}
 	}
 	if lang, ok := vals["default_lang"]; ok {
-		langs, err := dict.ListDictOptions(ctx, "language")
+		langs, err := svc.ListDictOptions(ctx, "language")
 		if err != nil {
 			return facing.WithStatus(err, http.StatusInternalServerError)
 		}
@@ -260,7 +254,7 @@ func validateOptions(ctx context.Context, dict SettingsDictionary, language stri
 		}
 	}
 	if currency, ok := vals["default_currency"]; ok {
-		currencies, err := dict.ListDictOptions(ctx, "currency")
+		currencies, err := svc.ListDictOptions(ctx, "currency")
 		if err != nil {
 			return facing.WithStatus(err, http.StatusInternalServerError)
 		}
@@ -269,7 +263,7 @@ func validateOptions(ctx context.Context, dict SettingsDictionary, language stri
 		}
 	}
 	if country, ok := vals["default_country"]; ok {
-		countries, err := dict.ListCountryOptions(ctx, language)
+		countries, err := svc.ListCountryOptions(ctx, language)
 		if err != nil {
 			return facing.WithStatus(err, http.StatusInternalServerError)
 		}
@@ -413,7 +407,7 @@ func cdnValuesMatchCurrent(cur map[string]any, next map[string]string) bool {
 		strings.TrimSpace(curDebounce) == next["cf_debounce"]
 }
 
-func buildCDNValues(svc sysconfigcontract.ConfigReader, req *sysconfigdto.SystemSaveReq, current map[string]any) (map[string]string, error) {
+func buildCDNValues(svc *Service, req *sysconfigdto.SystemSaveReq, current map[string]any) (map[string]string, error) {
 	edgeAge := 0
 	if raw := strings.TrimSpace(req.CDNEdgeMaxAge); raw != "" {
 		n, err := strconv.Atoi(raw)
@@ -457,16 +451,12 @@ func buildCDNValues(svc sysconfigcontract.ConfigReader, req *sysconfigdto.System
 	}, nil
 }
 
-func resolveCDNTokenEnc(svc sysconfigcontract.ConfigReader, req *sysconfigdto.SystemSaveReq, current map[string]any) (string, error) {
+func resolveCDNTokenEnc(svc *Service, req *sysconfigdto.SystemSaveReq, current map[string]any) (string, error) {
 	if isFormChecked(req.CDNCFClearToken) {
 		return "", nil
 	}
 	if plain := strings.TrimSpace(req.CDNCFAPIToken); plain != "" {
-		mgr, ok := svc.(interface{ EncryptCDNToken(string) (string, error) })
-		if !ok {
-			return "", facing.WithStatus(sysconfigenums.Err(sysconfigenums.ErrInvalidParam), http.StatusInternalServerError)
-		}
-		enc, err := mgr.EncryptCDNToken(plain)
+		enc, err := svc.EncryptCDNToken(plain)
 		if err != nil {
 			return "", facing.WithStatus(err, http.StatusInternalServerError)
 		}

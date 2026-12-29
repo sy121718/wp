@@ -1,15 +1,17 @@
 package sysconfighttp_test
 
 import (
-	"context"
 	"errors"
+	sysconfigservice "go_wp/internal/module/sysconfig/service"
+	"go_wp/public/test/support"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
-	sysconfigdto "go_wp/internal/module/sysconfig/dto"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
 	sysconfighttp "go_wp/internal/module/sysconfig/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/facing"
@@ -19,26 +21,29 @@ import (
 	"go_wp/pkg/web"
 )
 
-type missingOptions struct {
-	sysconfigcontract.Service
-	failure string
+// 只在指定配置或字典查询上注入错误，保留真实的加载顺序和错误处理。
+func injectSettingsFailure(t *testing.T, db *gorm.DB, source string, failure error) {
+	t.Helper()
+	inject := func(tx *gorm.DB) {
+		where, ok := tx.Statement.Clauses["WHERE"].Expression.(clause.Where)
+		if !ok {
+			return
+		}
+		for _, e := range where.Exprs {
+			if expr, ok := e.(clause.Expr); ok && len(expr.Vars) == 1 && expr.Vars[0] == source {
+				tx.AddError(failure)
+				return
+			}
+		}
+	}
+	if err := db.Callback().Query().Before("gorm:query").Register("test:settings_group", inject); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Callback().Row().Before("gorm:row").Register("test:settings_options", inject); err != nil {
+		t.Fatal(err)
+	}
 }
 
-func (m missingOptions) GetGroup(_ context.Context, key string) (*sysconfigcontract.Group, error) {
-	if key == m.failure {
-		return nil, errors.New("SQLSTATE PRIVATE")
-	}
-	return &sysconfigcontract.Group{Key: key}, nil
-}
-func (m missingOptions) ListDictOptions(_ context.Context, kind string) ([]sysconfigdto.DictOption, error) {
-	if kind == m.failure {
-		return nil, facing.WithStatus(facing.New("optionsFailed|"+kind), http.StatusConflict)
-	}
-	return nil, nil
-}
-func (m missingOptions) ListCountryOptions(_ context.Context, lang string) ([]sysconfigdto.CountryOption, error) {
-	return nil, facing.WithStatus(facing.New("optionsFailed|country"), http.StatusConflict)
-}
 func TestSettingsLoadFailureKeepsLanguageAndArguments(t *testing.T) {
 	text.InstallRenderScope()
 	i18n.InjectForTest(map[string]map[string]string{
@@ -47,13 +52,16 @@ func TestSettingsLoadFailureKeepsLanguageAndArguments(t *testing.T) {
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	for _, source := range []string{"language", "currency", "country", "i18n", "trade"} {
+		db := support.NewMigratedPGTestDB(t)
+		failure := facing.WithStatus(facing.New("optionsFailed|"+source), http.StatusConflict)
+		if source == "i18n" || source == "trade" {
+			failure = errors.New("SQLSTATE PRIVATE")
+		}
+		injectSettingsFailure(t, db, source, failure)
 		router := web.New(templates.NewJetHTMLRender("", false))
 		pageview.InstallOnRouter(router)
 		// /admin/system 前缀下含其他模块的 @route 声明（如 fx_settings.html），单测使用独立叶子路径做 BindViews。
-		router.GET("/admin/system", sysconfighttp.NewAdminHandle(missingOptions{failure: source}).SystemPage)
-		if err := router.Group("/admin/system").BindViews(); err != nil {
-			t.Fatal(err)
-		}
+		router.GET("/admin/system", sysconfighttp.NewAdminHandle(sysconfigservice.NewService(db, nil)).SystemPage)
 		if err := router.Group("/admin/system").BindViews(); err != nil {
 			t.Fatal(err)
 		}

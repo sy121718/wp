@@ -16,10 +16,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-type appearanceEnsurer interface {
-	EnsureAppearanceGroup(ctx context.Context) error
-}
-
 func defaultAppearanceMap() map[string]any {
 	return map[string]any{
 		"theme_mode":     "light",
@@ -32,20 +28,15 @@ func defaultAppearanceMap() map[string]any {
 }
 
 type AdminHandle struct {
-	svc               sysconfigcontract.Service
-	dict              sysconfigservice.SettingsDictionary
+	svc               *sysconfigservice.Service
 	diag              sysconfigcontract.DiagnosticsReader
 	captureTrace      func(reason string) (string, error)
 	superAdminChecker func(ctx context.Context, uid uint64) (bool, error)
 }
 
 // NewAdminHandle 接配置服务；诊断读口由组合根接线，未接线时诊断页显示 not_enabled。
-func NewAdminHandle(svc sysconfigcontract.Service, diag ...sysconfigcontract.DiagnosticsReader) *AdminHandle {
-	dict, ok := svc.(sysconfigservice.SettingsDictionary)
-	if !ok {
-		panic("sysconfig: 注入的服务未实现字典读取口（ListDictOptions / ListCountryOptions）")
-	}
-	h := &AdminHandle{svc: svc, dict: dict}
+func NewAdminHandle(svc *sysconfigservice.Service, diag ...sysconfigcontract.DiagnosticsReader) *AdminHandle {
+	h := &AdminHandle{svc: svc}
 	if len(diag) > 0 {
 		h.diag = diag[0]
 	}
@@ -53,7 +44,7 @@ func NewAdminHandle(svc sysconfigcontract.Service, diag ...sysconfigcontract.Dia
 }
 
 // NewAdminHandleWithTrace 供组合根一次注入配置服务、诊断读口与抓拍函数（可选注入超管判定）。
-func NewAdminHandleWithTrace(svc sysconfigcontract.Service, diag sysconfigcontract.DiagnosticsReader, captureTrace func(reason string) (string, error), superAdminChecker ...func(ctx context.Context, uid uint64) (bool, error)) *AdminHandle {
+func NewAdminHandleWithTrace(svc *sysconfigservice.Service, diag sysconfigcontract.DiagnosticsReader, captureTrace func(reason string) (string, error), superAdminChecker ...func(ctx context.Context, uid uint64) (bool, error)) *AdminHandle {
 	h := NewAdminHandle(svc, diag)
 	h.captureTrace = captureTrace
 	if len(superAdminChecker) > 0 {
@@ -111,7 +102,7 @@ func (h *AdminHandle) APISave(c *web.Ctx) (any, error) {
 	if req.Version <= 0 {
 		return nil, sysconfigenums.Err(sysconfigenums.ErrVersionRequired)
 	}
-	merged, err := sysconfigservice.PrepareGroupUpdate(ctx, h.svc, h.dict, response.RequestLanguage(c), key, req.Data)
+	merged, err := h.svc.PrepareGroupUpdate(ctx, response.RequestLanguage(c), key, req.Data)
 	if err != nil {
 		return nil, err
 	}
@@ -147,17 +138,17 @@ func (h *AdminHandle) SystemPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	langs, err := h.dict.ListDictOptions(ctx, "language")
+	langs, err := h.svc.ListDictOptions(ctx, "language")
 	if err != nil {
 		return nil, err
 	}
 
-	currencies, err := h.dict.ListDictOptions(ctx, "currency")
+	currencies, err := h.svc.ListDictOptions(ctx, "currency")
 	if err != nil {
 		return nil, err
 	}
 
-	countries, err := h.dict.ListCountryOptions(ctx, response.RequestLanguage(c))
+	countries, err := h.svc.ListCountryOptions(ctx, response.RequestLanguage(c))
 	if err != nil {
 		return nil, err
 	}
@@ -193,7 +184,7 @@ func (h *AdminHandle) APISystemSave(c *web.Ctx) error {
 
 	ctx := c.Context()
 
-	groups, err := sysconfigservice.PrepareSystemSettings(ctx, h.svc, h.dict, response.RequestLanguage(c), req)
+	groups, err := h.svc.PrepareSystemSettings(ctx, response.RequestLanguage(c), req)
 	if err != nil {
 		return err
 	}
@@ -206,10 +197,8 @@ func (h *AdminHandle) APISystemSave(c *web.Ctx) error {
 }
 
 func (h *AdminHandle) loadAppearanceGroup(ctx context.Context) (sysconfigdto.GroupViewResp, error) {
-	if ensurer, ok := h.svc.(appearanceEnsurer); ok {
-		if err := ensurer.EnsureAppearanceGroup(ctx); err != nil {
-			return sysconfigdto.GroupViewResp{}, err
-		}
+	if err := h.svc.EnsureAppearanceGroup(ctx); err != nil {
+		return sysconfigdto.GroupViewResp{}, err
 	}
 	g, err := h.svc.GetGroup(ctx, sysconfigcontract.GroupAppearance)
 	if err != nil {
