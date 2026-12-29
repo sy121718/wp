@@ -173,7 +173,12 @@ func (contractEmptyCollections) ResolveCollection(context.Context, string, map[s
 
 type contractCollections struct{}
 
-func (contractCollections) ResolveCollection(context.Context, string, map[string]string) ([]map[string]any, error) {
+func (contractCollections) ResolveCollection(_ context.Context, source string, _ map[string]string) ([]map[string]any, error) {
+	// 文章集合返回真实发布地址，保留语言和栏目层级，不能复用商品链接或从 slug 重建。
+	href := "/shop/p1"
+	if source == "content:article" {
+		href = "/en/news/article-1"
+	}
 	// 真实集合源返回去掉前缀的字段名（name/priceRange/...）与 slug；
 	// item.* 前缀键是历史夹具，保留以免影响既有断言。
 	return []map[string]any{{
@@ -183,7 +188,7 @@ func (contractCollections) ResolveCollection(context.Context, string, map[string
 		"item.comparePrice": "¥129",
 		"item.images":       []any{map[string]any{"url": "https://example.test/p.jpg", "alt": "商品图"}},
 		"item.tags":         []any{"新品"},
-		"item.url":          "/shop/p1",
+		"item.url":          href,
 		"item.options":      []any{map[string]any{"name": "颜色", "values": []any{"红"}}},
 		"item.variants":     []any{map[string]any{"id": "v1", "title": "默认", "price": "99"}},
 		"name":              "示例商品",
@@ -191,7 +196,7 @@ func (contractCollections) ResolveCollection(context.Context, string, map[string
 		"comparePrice":      "129",
 		"images":            []any{"https://example.test/p.jpg"},
 		"tags":              []any{"新品"},
-		"url":               "/shop/p1",
+		"url":               href,
 		"title":             "示例文章",
 		"excerpt":           "摘要",
 		"slug":              "article-1",
@@ -376,7 +381,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	// 无数据源的 articleList 已不可达：NodeWithDefaults 会按组件库默认值补上 content:article，
 	// 空态分支由下面的「有源但集合为空」夹具覆盖。
 	{name: "articlelist-collection-empty", typ: "core.articleList", props: `{"collectionSource":"content:article"}`, mutate: func(ctx *core.RenderContext) { ctx.Collection = contractEmptyCollections{} }, want: []string{"sky-article-list-empty"}},
-	{name: "articlelist-list-layout", typ: "core.articleList", props: `{"collectionSource":"content:article","display":"list"}`, want: []string{"--sky-al-cols: 1fr", `href="https://site.test/article-1"`, "sky-article-list-excerpt"}},
+	{name: "articlelist-list-layout", typ: "core.articleList", props: `{"collectionSource":"content:article","display":"list"}`, want: []string{"--sky-al-cols: 1fr", `href="/en/news/article-1"`, "sky-article-list-excerpt"}},
 	{name: "productselector", typ: "core.productSelector", props: `{}`, mutate: func(ctx *core.RenderContext) { ctx.Content = contractProductContent{} }, want: []string{"sky-selector-group", "sky-selector-variant-price", "颜色 红", "以结算时库存为准"}},
 	{name: "productselector-single", typ: "core.productSelector", props: `{}`, want: []string{"sky-selector-empty", "该商品暂无可选规格"}},
 	{name: "addtocart-single", typ: "core.addToCart", props: `{}`, want: []string{`<input type="hidden" name="variantId" value="v1">`, `action="/api/site/cart/ui/add"`}},
