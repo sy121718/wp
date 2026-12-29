@@ -46,7 +46,7 @@ func newTemplateScopePageEngine(t *testing.T) (*web.Router, *projectScopeFixture
 	engine.Use(func(c *web.Ctx) {
 
 	})
-	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, Reader: base.products, Templates: base.templates, Instances: base.pres})
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, Reader: base.products, Templates: base.templates, Instances: base.pres, Sites: projectservice.NewSiteService(base.db, nil)})
 
 	port := &detailTemplateRecordingPort{
 		templates: base.templates,
@@ -60,7 +60,7 @@ func newTemplateScopePageEngine(t *testing.T) (*web.Router, *projectScopeFixture
 	api := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, DetailDeps: productservice.DetailTemplateDeps{
 		Templates: base.templates, Instances: base.pres, Products: base.products, Projects: base.projects,
 	}})
-	engine.Page().GET("/admin/products/template", handle.ProductDetailTemplatePageWithSites(projectservice.NewSiteService(base.db, nil)))
+	engine.Page().GET("/admin/products/template", handle.ProductDetailTemplatePage)
 	if err := engine.Group("/admin/products/template").BindViews(); err != nil {
 		t.Fatal(err)
 	}

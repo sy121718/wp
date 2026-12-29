@@ -16,8 +16,8 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
-	producttasks "go_wp/internal/module/product/tasks"
 	productservice "go_wp/internal/module/product/service"
+	producttasks "go_wp/internal/module/product/tasks"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/builder/core"
@@ -32,16 +32,10 @@ import (
 // productScene 是商品模块错误/日志场景名：路由组一次声明，控制器只交错误事实。
 const productScene = "product"
 
-// setupProductRoutes 挂商品 API 与访客公开面，是模块唯一的 HTTP 装配入口。
-func setupProductRoutes(api *web.Router, router, pages *web.Router,
-	handle *ProductHandle, svc productcontract.ProductService, publicMW ...web.Middleware) *ProductHandle {
-	return setupProductRoutesWithSites(api, router, pages, handle, svc, nil, publicMW...)
-}
-
-func setupProductRoutesWithSites(api *web.Router, router, pages *web.Router,
-	handle *ProductHandle, svc productcontract.ProductService, sites projectcontract.SiteReader, publicMW ...web.Middleware) *ProductHandle {
+// setupProductRoutes 为后台和访客分别注册路由，复用模块构造的商品服务。
+func setupProductRoutes(api, router, pages *web.Router, handle *ProductHandle, publicMW ...web.Middleware) {
 	if api == nil || handle == nil {
-		return nil
+		return
 	}
 	base := api.Group("/product")
 
@@ -54,9 +48,8 @@ func setupProductRoutesWithSites(api *web.Router, router, pages *web.Router,
 	registerProductSeoScoreAPI(base, handle)
 	base.Scene(productScene).Fragment().GET("/publish-attempts", handle.ProductPublishAttempts)
 
-	registerProductPublicRoutes(router, svc, publicMW...)
-	registerProductPages(pages, handle, sites)
-	return handle
+	registerProductPublicRoutes(router, handle.svc, publicMW...)
+	registerProductPages(pages, handle)
 }
 
 // registerProductCoreAPI 挂商品主体（商品、变体、评分）的读写端点。
@@ -174,12 +167,12 @@ func registerProductPublicRoutes(router *web.Router, svc productcontract.Product
 }
 
 // registerProductPages 挂商品后台页面与页面读入口。
-func registerProductPages(pages *web.Router, handle *ProductHandle, sites projectcontract.SiteReader) {
+func registerProductPages(pages *web.Router, handle *ProductHandle) {
 	if pages == nil {
 		return
 	}
 	registerProductListPages(pages, handle)
-	registerProductTemplatePages(pages, handle, sites)
+	registerProductTemplatePages(pages, handle)
 	registerProductAttributePages(pages, handle)
 	registerProductTaxonomyPages(pages, handle)
 	registerProductTagPages(pages, handle)
@@ -220,8 +213,8 @@ func registerProductListPages(pages *web.Router, h *ProductHandle) {
 	pages.GET("/products/preview-frame", web.NoStore, mw.PageAuthzAs("/api/presentation/preview", http.MethodPost), h.ProductPreviewFrame).Name("admin.product.previewFrame")
 }
 
-func registerProductTemplatePages(pages *web.Router, h *ProductHandle, sites projectcontract.SiteReader) {
-	pages.GET("/products/template", mw.PageAuthz("/api/product/get"), h.ProductDetailTemplatePageWithSites(sites)).Name("admin.product.template")
+func registerProductTemplatePages(pages *web.Router, h *ProductHandle) {
+	pages.GET("/products/template", mw.PageAuthz("/api/product/get"), h.ProductDetailTemplatePage).Name("admin.product.template")
 	pages.GET("/products/templates/new", mw.PageAuthzAs("/api/product/detail-template/create", http.MethodPost), h.ProductDetailTemplateNewPage).Name("admin.product.templatesNew")
 	pages.JSON().POST("/products/template/preview", mw.CasbinMiddlewareForPath("/api/presentation/preview"), h.ProductDetailTemplatePreview).Name("admin.product.templatePreview")
 }
@@ -326,12 +319,11 @@ type ProductDeps struct {
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
 	Sites    projectcontract.SiteReader
-	// Targets 是商品编辑页多站投放的可选端口，由组合根显式注入。
-	Targets       ProductPublishTargetPort
-	TargetService presentationcontract.PublishTargetService
-	MasterData    masterdatacontract.MasterDataService
-	Translator    l10n.SourceTranslator
-	L10nEnqueuer  l10ncontract.PreTranslateEnqueuer
+	// 编辑页读取投放站点，商品服务在实体事务内同步投放。
+	Targets      presentationcontract.PublishTargetService
+	MasterData   masterdatacontract.MasterDataService
+	Translator   l10n.SourceTranslator
+	L10nEnqueuer l10ncontract.PreTranslateEnqueuer
 
 	Inventory             ProductInventoryLink
 	PurchaseChecker       productcontract.PurchaseChecker
@@ -357,7 +349,7 @@ type ProductPagePort interface {
 type ProductModule struct {
 	projects projectcontract.ProjectReader
 	sites    projectcontract.SiteReader
-	targets  ProductPublishTargetPort
+	targets  presentationcontract.PublishTargetReader
 	Service  *productservice.Service
 
 	platform         *platform.Platform
@@ -376,7 +368,7 @@ type ProductModule struct {
 // NewProductModule 构造 product 服务；晚接端口由 Link 在依赖就位后接入。
 func NewProductModule(d ProductDeps) *ProductModule {
 	svc := productservice.NewService(d.Platform.DB, d.Projects, d.MasterData, d.Translator)
-	svc.Link(productservice.ProductLinkDeps{Features: d.Features})
+	svc.Link(productservice.ProductLinkDeps{Features: d.Features, Targets: d.Targets})
 	m := &ProductModule{
 		Service:          svc,
 		platform:         d.Platform,
@@ -444,7 +436,7 @@ func (m *ProductModule) Link(d ProductDeps) {
 		DependencyInvalidator: d.DependencyInvalidator,
 		I18nStaleMarker:       d.Pages,
 		Presentations:         d.Presentations,
-		Targets:               d.TargetService,
+		Targets:               d.Targets,
 		Templates:             d.Templates,
 		FX:                    d.FX,
 		Translator:            d.Translator,
@@ -475,7 +467,7 @@ func (m *ProductModule) Setup() {
 		Sites:       m.sites,
 		Targets:     m.targets,
 	})
-	setupProductRoutesWithSites(p.API, p.Router, p.AdminPages, handle, m.Service, m.sites, m.publicMiddleware...)
+	setupProductRoutes(p.API, p.Router, p.AdminPages, handle, m.publicMiddleware...)
 	setupProductOpenAPI(p.OpenAPI, m.Service)
 }
 

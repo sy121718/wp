@@ -15,11 +15,7 @@ import (
 	"go_wp/pkg/utils"
 )
 
-type ProductTargetReader interface {
-	ListTargetSiteIDs(context.Context, string, string, string) ([]string, error)
-}
-
-func ReadProductSites(ctx context.Context, sites projectcontract.SiteReader, targets ProductTargetReader, projectID, productID string) productcontract.ProductSites {
+func ReadProductSites(ctx context.Context, sites projectcontract.SiteReader, targets presentationcontract.PublishTargetReader, projectID, productID string) productcontract.ProductSites {
 	if sites == nil || projectID == "" {
 		return productcontract.ProductSites{}
 	}
@@ -46,7 +42,7 @@ func ReadProductSites(ctx context.Context, sites projectcontract.SiteReader, tar
 		if targets == nil {
 			return productcontract.ProductSites{}
 		}
-		ids, err := targets.ListTargetSiteIDs(ctx, projectID, productcontract.EntityTypeProduct, productID)
+		ids, err := targets.ListTargetSiteIDsByEntity(ctx, projectID, productcontract.EntityTypeProduct, productID)
 		if err != nil {
 			logger.SceneCtx("product", ctx).Error(err, "读取商品投放站点失败")
 			return productcontract.ProductSites{}

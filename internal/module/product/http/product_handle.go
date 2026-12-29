@@ -1,8 +1,6 @@
 package producthttp
 
 import (
-	"context"
-
 	"go_wp/internal/middleware/builtin"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -17,31 +15,22 @@ import (
 	"go_wp/pkg/web"
 )
 
-// ProductPublishTargetPort 是商品编辑页多站投放的最小读写端口，由组合根注入以避免引入依赖环。
-type ProductPublishTargetPort interface {
-	ListTargetSiteIDs(ctx context.Context, projectID, entityType, entityID string) ([]string, error)
-	ReplaceTargets(ctx context.Context, projectID, entityType, entityID string, siteIDs []string) ([]string, error)
-}
-
 // ProductHandleDeps 是商品控制器唯一的构造依赖声明；晚接项由组合根在依赖就位后补入。
 type ProductHandleDeps struct {
-	Service       productcontract.ProductService
-	Reader        productcontract.ProductPageReader
-	Templates     contenttemplatecontract.ContentTemplateService
-	Instances     ProductDetailTemplatePort
-	ModePort      presentationcontract.DetailTemplateModePort
-	DetailDeps    productservice.DetailTemplateDeps
-	L10n          l10ncontract.EditReader
-	SeoPages      productservice.DraftPageLister
-	SeoContents   contentcontract.ContentService
-	Assignments   *assignment.Store
-	Assignables   assignment.Directory
-	Projects      projectcontract.ProjectLister
-	Sites         projectcontract.SiteReader
-	Targets       ProductPublishTargetPort
-	PublicVariant productcontract.PublicVariantReader
-	PublicCatalog productcontract.PublicCatalogReader
-	PublicOptions productcontract.PublicProductOptionsReader
+	Service     productcontract.ProductService
+	Reader      productcontract.ProductPageReader
+	Templates   contenttemplatecontract.ContentTemplateService
+	Instances   ProductDetailTemplatePort
+	ModePort    presentationcontract.DetailTemplateModePort
+	DetailDeps  productservice.DetailTemplateDeps
+	L10n        l10ncontract.EditReader
+	SeoPages    productservice.DraftPageLister
+	SeoContents contentcontract.ContentService
+	Assignments *assignment.Store
+	Assignables assignment.Directory
+	Projects    projectcontract.ProjectLister
+	Sites       projectcontract.SiteReader
+	Targets     presentationcontract.PublishTargetReader
 }
 
 // ProductHandle 是商品模块唯一的后台控制器：商品主体、分类维度、定价、模板、设置与页面渲染共用一份依赖。
@@ -66,7 +55,7 @@ type ProductHandle struct {
 
 	projects projectcontract.ProjectLister
 	sites    projectcontract.SiteReader
-	targets  ProductPublishTargetPort
+	targets  presentationcontract.PublishTargetReader
 }
 
 // NewProductHandle 交出唯一商品控制器句柄。

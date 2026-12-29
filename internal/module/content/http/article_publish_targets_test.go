@@ -40,30 +40,12 @@ func (s *articleSitesStub) ListSiteDomains(_ context.Context, _, _ string) ([]pr
 }
 
 type articleTargetsStub struct {
-	listed       []string
-	listErr      error
-	replaceErr   error
-	replaceCalls int
-	lastProject  string
-	lastType     string
-	lastEntity   string
-	lastSiteIDs  []string
+	listed  []string
+	listErr error
 }
 
-func (s *articleTargetsStub) ListTargetSiteIDs(_ context.Context, _, _, _ string) ([]string, error) {
+func (s *articleTargetsStub) ListTargetSiteIDsByEntity(_ context.Context, _, _, _ string) ([]string, error) {
 	return s.listed, s.listErr
-}
-
-func (s *articleTargetsStub) ReplaceTargets(_ context.Context, projectID, entityType, entityID string, siteIDs []string) ([]string, error) {
-	s.replaceCalls++
-	s.lastProject = projectID
-	s.lastType = entityType
-	s.lastEntity = entityID
-	s.lastSiteIDs = append([]string(nil), siteIDs...)
-	if s.replaceErr != nil {
-		return nil, s.replaceErr
-	}
-	return s.lastSiteIDs, nil
 }
 
 type articleCreateUpdateStub struct {
@@ -159,7 +141,7 @@ func TestArticleEditPageEchoesPublishTargetsAndDefaultSite(t *testing.T) {
 func TestArticleSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 	t.Run("更新带 targetSitesPresent=1 且勾选多站时透传给 service 同事务提交", func(t *testing.T) {
 		svc := &articleCreateUpdateStub{item: &contentdto.ContentResp{ID: "a1"}}
-		h := &Handle{svc: svc, targets: &articleTargetsStub{}}
+		h := &Handle{svc: svc}
 		form := url.Values{
 			"projectId":          {"p1"},
 			"id":                 {"a1"},
@@ -178,7 +160,7 @@ func TestArticleSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("更新带 targetSitesPresent=1 且全部取消勾选时显式透传空切片", func(t *testing.T) {
 		svc := &articleCreateUpdateStub{item: &contentdto.ContentResp{ID: "a1"}}
-		h := &Handle{svc: svc, targets: &articleTargetsStub{}}
+		h := &Handle{svc: svc}
 		form := url.Values{
 			"projectId":          {"p1"},
 			"id":                 {"a1"},
@@ -196,7 +178,7 @@ func TestArticleSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("更新未带 targetSitesPresent 时标记保持为空", func(t *testing.T) {
 		svc := &articleCreateUpdateStub{item: &contentdto.ContentResp{ID: "a1"}}
-		h := &Handle{svc: svc, targets: &articleTargetsStub{}}
+		h := &Handle{svc: svc}
 		form := url.Values{
 			"projectId": {"p1"},
 			"id":        {"a1"},
@@ -213,7 +195,7 @@ func TestArticleSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("service 同事务失败时返回错误片段", func(t *testing.T) {
 		svc := &articleCreateUpdateStub{err: errors.New("boom")}
-		h := &Handle{svc: svc, targets: &articleTargetsStub{}}
+		h := &Handle{svc: svc}
 		form := url.Values{
 			"projectId":          {"p1"},
 			"id":                 {"a1"},
@@ -229,7 +211,7 @@ func TestArticleSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("新建带 targetSitesPresent=1 时透传给 service 同事务提交", func(t *testing.T) {
 		svc := &articleCreateUpdateStub{item: &contentdto.ContentResp{ID: "new-1"}}
-		h := &Handle{svc: svc, targets: &articleTargetsStub{}}
+		h := &Handle{svc: svc}
 		form := url.Values{
 			"projectId":          {"p1"},
 			"title":              {"新文章"},

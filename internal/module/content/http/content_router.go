@@ -47,10 +47,9 @@ type ContentDeps struct {
 	// PublishedLocator 取实体真实发布路径，集合与相邻文章链接据此生成。
 	PublishedLocator presentationcontract.PublishedEntityLocator
 
-	// Sites / Targets 是文章编辑页多站投放的可选端口；TargetService 供 content service 同事务同步投放。
+	// 编辑页读取投放站点，内容服务在实体事务内同步投放。
 	Sites            projectcontract.SiteReader
-	Targets          ArticlePublishTargetPort
-	TargetService    presentationcontract.PublishTargetService
+	Targets          presentationcontract.PublishTargetService
 	EditReader       l10ncontract.EditReader
 	PublicMiddleware []web.Middleware
 }
@@ -72,7 +71,7 @@ type ContentModule struct {
 	publishedEntities presentationcontract.PublishedEntityIndex
 	publishedLocator  presentationcontract.PublishedEntityLocator
 	sites             projectcontract.SiteReader
-	targets           ArticlePublishTargetPort
+	targets           presentationcontract.PublishTargetReader
 	publicMiddleware  []web.Middleware
 
 	// l10n 是编辑页的本地化读口（组合根注入，nil 时编辑页只显示主语言）。
@@ -82,7 +81,7 @@ type ContentModule struct {
 // NewContentModule 构造 content 服务与两份构建期注册表。
 func NewContentModule(d ContentDeps) (*ContentModule, error) {
 	svc := contentservice.NewService(d.Platform.DB, d.Invalidator, d.Translator)
-	svc.Link(contentservice.ContentLinkDeps{PublishedLocator: d.PublishedLocator, Projects: d.Projects, ModuleSettings: d.ModuleSettings})
+	svc.Link(contentservice.ContentLinkDeps{PublishedLocator: d.PublishedLocator, Projects: d.Projects, ModuleSettings: d.ModuleSettings, Targets: d.Targets})
 	collections, err := contentservice.NewCollectionRegistry(svc)
 	if err != nil {
 		return nil, err
@@ -138,17 +137,15 @@ func (m *ContentModule) Link(d ContentDeps) {
 		m.publishedLocator = d.PublishedLocator
 		m.Service.Link(contentservice.ContentLinkDeps{PublishedLocator: d.PublishedLocator})
 	}
-	if d.TargetService != nil {
-		m.Service.Link(contentservice.ContentLinkDeps{Targets: d.TargetService})
+	if d.Targets != nil {
+		m.targets = d.Targets
+		m.Service.Link(contentservice.ContentLinkDeps{Targets: d.Targets})
 	}
 	if d.PublishedEntities != nil {
 		m.publishedEntities = d.PublishedEntities
 	}
 	if d.Sites != nil {
 		m.sites = d.Sites
-	}
-	if d.Targets != nil {
-		m.targets = d.Targets
 	}
 	if len(d.PublicMiddleware) > 0 {
 		m.publicMiddleware = d.PublicMiddleware
@@ -210,7 +207,7 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 	publishedEntities presentationcontract.PublishedEntityIndex,
 	linkLocator presentationcontract.PublishedEntityLocator,
 	sites projectcontract.SiteReader,
-	targets ArticlePublishTargetPort) {
+	targets presentationcontract.PublishTargetReader) {
 	if pages == nil {
 		return
 	}

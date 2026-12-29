@@ -262,20 +262,6 @@ func registerNamedStubs(engine *web.Router, prefix string, routes map[string]str
 	}
 }
 
-// newProductRoutesEngine 用生产装配挂全量商品路由（命名路由 + 协议声明 + 出口），
-// 供需要 route() 取址或按协议断言的用例使用。中间件必须在注册前装好（Gin 注册时复制链）。
-func newProductRoutesEngine(t *testing.T, h *ProductHandle, svc productcontract.ProductService, middlewares ...web.Middleware) *web.Router {
-	t.Helper()
-	engine := web.New(nil)
-	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
-	pageview.InstallOnRouter(engine)
-	for _, m := range middlewares {
-		engine.Use(m)
-	}
-	setupProductRoutes(engine.Group("/api"), engine, engine.Group("/admin"), h, svc)
-	return engine
-}
-
 // newProductPageEngine 按生产装配建一个页面引擎：渲染器 + 共享成功/失败出口。
 func newProductPageEngine(t *testing.T) *web.Router {
 	t.Helper()

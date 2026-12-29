@@ -105,15 +105,8 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 			},
 		},
 	})
-	var targetsAdapter publishTargetAdapter
-	var targetSvc presentationcontract.PublishTargetService
-	var articleTargets contenthttp.ArticlePublishTargetPort
-	var productTargets producthttp.ProductPublishTargetPort
-	if w.presentations != nil && w.presentations.Targets != nil {
-		targetSvc = w.presentations.Targets
-		targetsAdapter = publishTargetAdapter{svc: targetSvc}
-		articleTargets = targetsAdapter
-		productTargets = targetsAdapter
+	if w.presentations.Targets == nil {
+		return fmt.Errorf("展示实例模块缺少站点投放服务")
 	}
 	w.pageSvc.Link(pageservice.PageLinkDeps{
 		ActionReferences: compositeActionTargetRefReader{
@@ -123,7 +116,7 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 	w.content.Link(contenthttp.ContentDeps{
 		Templates: templates, Pages: pageSvc, Blocks: w.blocks.Service,
 		Instances: instances, SearchEntities: products, PublishedEntities: instances,
-		PublishedLocator: instances, Targets: articleTargets, TargetService: targetSvc,
+		PublishedLocator: instances, Targets: w.presentations.Targets,
 	})
 	w.products.Link(producthttp.ProductDeps{
 		Inventory:             inventories,
@@ -136,8 +129,7 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		Assignables:           w.assignables,
 		FX:                    w.fx.Service,
 		PathViews:             w.analytics.Service,
-		Targets:               productTargets,
-		TargetService:         targetSvc,
+		Targets:               w.presentations.Targets,
 	})
 	w.products.RegisterSources(w.content.Entities, w.content.Collections)
 	w.templates.Link(contenttemplatehttp.ContentTemplateDeps{
@@ -250,18 +242,6 @@ func registerCaptchaRoute(p *platform.Platform) {
 	p.BaseAPI.JSON().GET("/captcha",
 		mw.RequestRateLimitMiddleware(10, time.Minute),
 		captcha.HTTPServe)
-}
-
-type publishTargetAdapter struct {
-	svc presentationcontract.PublishTargetService
-}
-
-func (a publishTargetAdapter) ListTargetSiteIDs(ctx context.Context, projectID, entityType, entityID string) ([]string, error) {
-	return a.svc.ListTargetSiteIDsByEntity(ctx, projectID, entityType, entityID)
-}
-
-func (a publishTargetAdapter) ReplaceTargets(ctx context.Context, projectID, entityType, entityID string, siteIDs []string) ([]string, error) {
-	return a.svc.ReplaceTargets(ctx, projectID, entityType, entityID, siteIDs)
 }
 
 type compositeActionTargetRefReader struct {

@@ -1,53 +1,47 @@
 package producthttp
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 
-	productcontract "go_wp/internal/module/product/contract"
+	productservice "go_wp/internal/module/product/service"
+	projectcontract "go_wp/internal/module/project/contract"
+	mw "go_wp/pkg/middleware"
 )
 
-func readerIfaceType() reflect.Type {
-	return reflect.TypeOf((*productcontract.ProductPageReader)(nil)).Elem()
+func TestProductTemplateRouteRequiresProductRead(t *testing.T) {
+	r := newProductPageEngine(t)
+	svc := &productPageReaderStub{}
+	setupProductRoutes(r.Group("/api"), r, r.Group("/admin").Page(), NewProductHandle(ProductHandleDeps{Service: svc, Reader: svc}))
+	const path = "/admin/products/template"
+	want := mw.AuthzTarget{Obj: "/api/product/get", Act: http.MethodGet}
+	if target, ok := r.RouteMeta(http.MethodGet, path, mw.RouteAuthzMetaKey); !ok || target != want {
+		t.Fatalf("详情模板路由授权目标为 %+v，期望 %+v", target, want)
+	}
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path+"?product=prod-1", nil))
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("未登录请求应被拒绝，实际 %d %s", rec.Code, headOf(rec.Body.String()))
+	}
 }
 
-func TestPageHandleReaderIsConstructorRequired(t *testing.T) {
-	field, ok := reflect.TypeOf(ProductHandleDeps{}).FieldByName("Reader")
-	if !ok {
-		t.Fatal("ProductHandleDeps 必须声明 Reader 字段（读模型不是构造实参 = 漏接退化成运行期）")
-	}
-	if got, want := field.Type, readerIfaceType(); got != want {
-		t.Fatalf("ProductHandleDeps.Reader 应为读模型 %v，实际 %v", want, got)
-	}
-	if got := reflect.TypeOf(NewProductHandle).NumOut(); got != 1 {
-		t.Fatalf("NewProductHandle 应只返回 1 个值，实际 %d 个", got)
-	}
-}
-
-func TestSetupProductRoutesTakesBuiltService(t *testing.T) {
-	routes := reflect.TypeOf(setupProductRoutes)
-	svcType := reflect.TypeOf((*productcontract.ProductService)(nil)).Elem()
-	hasService, hasCaps := false, false
-	for i := 0; i < routes.NumIn(); i++ {
-		if routes.In(i) == svcType {
-			hasService = true
+func TestProductDetailTemplateUsesInjectedSiteReader(t *testing.T) {
+	sites := &productSitesStub{sites: []projectcontract.SiteResp{
+		{ID: "main", ProjectID: "p1", IsDefault: true}, {ID: "eu", ProjectID: "p1"},
+	}}
+	h := NewProductHandle(ProductHandleDeps{Service: &productPageReaderStub{}, Reader: &productservice.Service{}, Sites: sites})
+	r := newProductPageEngine(t)
+	r.JSON().GET("/template", h.ProductDetailTemplatePage)
+	for _, tc := range []struct{ site, want string }{{"eu", "eu"}, {"other", ""}, {"", ""}} {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/template?project=p1&product=prod-1&siteId="+tc.site, nil))
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"SiteID":"`+tc.want+`"`) {
+			t.Fatalf("请求站点 %q，预期选择 %q，实际 %d %s", tc.site, tc.want, rec.Code, headOf(rec.Body.String()))
 		}
-		// 按类型名字符串判定，测试自身不 import 能力容器包。
-		if strings.Contains(routes.In(i).String(), "wiring.Caps") {
-			hasCaps = true
-		}
-	}
-	if !hasService {
-		t.Fatalf("装配入口必须直接接收成品 %v（Service 由应用启动层构造，HTTP 不再自己 new）", svcType)
-	}
-	if hasCaps {
-		t.Fatal("装配入口不得再接收 *wiring.Caps：能力容器只归应用启动层")
-	}
-	if routes.NumOut() != 1 || routes.Out(0) != reflect.TypeOf((*ProductHandle)(nil)) {
-		t.Fatalf("装配入口应只返回 *ProductHandle，实际 %v", routes)
 	}
 }
 

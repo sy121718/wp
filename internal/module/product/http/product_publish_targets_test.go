@@ -39,30 +39,12 @@ func (s *productSitesStub) ListSiteDomains(_ context.Context, _, _ string) ([]pr
 }
 
 type productTargetsStub struct {
-	listed       []string
-	listErr      error
-	replaceErr   error
-	replaceCalls int
-	lastProject  string
-	lastType     string
-	lastEntity   string
-	lastSiteIDs  []string
+	listed  []string
+	listErr error
 }
 
-func (s *productTargetsStub) ListTargetSiteIDs(_ context.Context, _, _, _ string) ([]string, error) {
+func (s *productTargetsStub) ListTargetSiteIDsByEntity(_ context.Context, _, _, _ string) ([]string, error) {
 	return s.listed, s.listErr
-}
-
-func (s *productTargetsStub) ReplaceTargets(_ context.Context, projectID, entityType, entityID string, siteIDs []string) ([]string, error) {
-	s.replaceCalls++
-	s.lastProject = projectID
-	s.lastType = entityType
-	s.lastEntity = entityID
-	s.lastSiteIDs = append([]string(nil), siteIDs...)
-	if s.replaceErr != nil {
-		return nil, s.replaceErr
-	}
-	return s.lastSiteIDs, nil
 }
 
 type productCreateUpdateTargetsStub struct {
@@ -178,7 +160,7 @@ func TestProductEditPageEchoesPublishTargetsAndNewDefaultsSite(t *testing.T) {
 func TestProductSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 	t.Run("Update 带 targetSitesPresent=1 且勾选多站时透传给 service 同事务提交", func(t *testing.T) {
 		svc := &productCreateUpdateTargetsStub{item: &productdto.ProductResp{ID: "prod-1", ProjectID: "p1"}}
-		h := &ProductHandle{svc: svc, targets: &productTargetsStub{}}
+		h := &ProductHandle{svc: svc}
 		rec := postJSON(productTargetsWriteEngine(h), "/api/product/update",
 			`{"id":"prod-1","projectId":"p1","name":"测试商品","targetSitesPresent":"1","targetSiteIds":["site-2"," site-1 ","site-2"]}`)
 		if rec.Code != http.StatusOK {
@@ -191,7 +173,7 @@ func TestProductSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("Update 带 targetSitesPresent=1 且全部取消勾选时显式透传空切片", func(t *testing.T) {
 		svc := &productCreateUpdateTargetsStub{item: &productdto.ProductResp{ID: "prod-1", ProjectID: "p1"}}
-		h := &ProductHandle{svc: svc, targets: &productTargetsStub{}}
+		h := &ProductHandle{svc: svc}
 		rec := postJSON(productTargetsWriteEngine(h), "/api/product/update",
 			`{"id":"prod-1","projectId":"p1","name":"测试商品","targetSitesPresent":"1","targetSiteIds":[]}`)
 		if rec.Code != http.StatusOK {
@@ -204,7 +186,7 @@ func TestProductSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("Update 未带 targetSitesPresent 时标记保持为空", func(t *testing.T) {
 		svc := &productCreateUpdateTargetsStub{item: &productdto.ProductResp{ID: "prod-1", ProjectID: "p1"}}
-		h := &ProductHandle{svc: svc, targets: &productTargetsStub{}}
+		h := &ProductHandle{svc: svc}
 		rec := postJSON(productTargetsWriteEngine(h), "/api/product/update",
 			`{"id":"prod-1","projectId":"p1","name":"测试商品","targetSiteIds":["site-1"]}`)
 		if rec.Code != http.StatusOK {
@@ -217,7 +199,7 @@ func TestProductSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("Update service 同事务失败时返回 500", func(t *testing.T) {
 		svc := &productCreateUpdateTargetsStub{err: errors.New("boom")}
-		h := &ProductHandle{svc: svc, targets: &productTargetsStub{}}
+		h := &ProductHandle{svc: svc}
 		rec := postJSON(productTargetsWriteEngine(h), "/api/product/update",
 			`{"id":"prod-1","projectId":"p1","name":"测试商品","targetSitesPresent":"1","targetSiteIds":["site-1"]}`)
 		if rec.Code != http.StatusInternalServerError {
@@ -227,7 +209,7 @@ func TestProductSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("Create 表单带 targetSitesPresent=1 时透传给 service 同事务提交", func(t *testing.T) {
 		svc := &productCreateUpdateTargetsStub{item: &productdto.ProductResp{ID: "prod-new", ProjectID: "p1"}}
-		h := &ProductHandle{svc: svc, targets: &productTargetsStub{}}
+		h := &ProductHandle{svc: svc}
 		form := url.Values{
 			"projectId":          {"p1"},
 			"name":               {"新商品"},
@@ -248,7 +230,7 @@ func TestProductSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 
 	t.Run("Create 表单未带 targetSitesPresent 时标记保持为空", func(t *testing.T) {
 		svc := &productCreateUpdateTargetsStub{item: &productdto.ProductResp{ID: "prod-new", ProjectID: "p1"}}
-		h := &ProductHandle{svc: svc, targets: &productTargetsStub{}}
+		h := &ProductHandle{svc: svc}
 		form := url.Values{
 			"projectId": {"p1"},
 			"name":      {"新商品"},

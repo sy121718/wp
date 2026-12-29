@@ -37,9 +37,9 @@ type Handle struct {
 	// 与 Tab 计数一次取全，不再逐行问一次发布实例。
 	publishedEntities presentationcontract.PublishedEntityIndex
 
-	// sites / targets 是可选的多站投放读口与写口；未装配时编辑页不显示投放勾选且保存不动投放表。
+	// 编辑页只读取站点和投放事实。
 	sites   projectcontract.SiteReader
-	targets ArticlePublishTargetPort
+	targets presentationcontract.PublishTargetReader
 }
 
 // ArticlePagePorts 是文章后台页面所需的读口；只在装配页面路由时传。
@@ -54,7 +54,7 @@ type ArticlePagePorts struct {
 	L10n              l10ncontract.EditReader
 	PublishedEntities presentationcontract.PublishedEntityIndex
 	Sites             projectcontract.SiteReader
-	Targets           ArticlePublishTargetPort
+	Targets           presentationcontract.PublishTargetReader
 }
 
 // NewHandle 构造内容 Handle：集合 schema 提供方是构造型依赖（collections 接口要用它出选项）。

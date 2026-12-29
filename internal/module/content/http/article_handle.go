@@ -53,12 +53,6 @@ type ArticlePagePort interface {
 // ArticleProjectPort 是文章页与发布路径派生共用的工程读口，直接复用契约里的 ProjectReader。
 type ArticleProjectPort = projectcontract.ProjectReader
 
-// ArticlePublishTargetPort 是文章编辑页多站投放的最小读写端口，由组合根注入以避免引入依赖环。
-type ArticlePublishTargetPort interface {
-	ListTargetSiteIDs(ctx context.Context, projectID, entityType, entityID string) ([]string, error)
-	ReplaceTargets(ctx context.Context, projectID, entityType, entityID string, siteIDs []string) ([]string, error)
-}
-
 func (h *Handle) ArticlesPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[contentdto.ArticleListQuery](c)
 	if err != nil {

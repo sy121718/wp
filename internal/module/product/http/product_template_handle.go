@@ -7,7 +7,6 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
-	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
@@ -26,9 +25,6 @@ type ProductDetailTemplatePort interface {
 
 	UpdateURL(ctx context.Context, req *presentationcontract.UpdateURLReq) (res *presentationcontract.InstanceResp, err error)
 }
-
-// ProductDetailTemplateModePort 是详情模板模式切换所需的展示实例端口。
-type ProductDetailTemplateModePort = presentationcontract.DetailTemplateModePort
 
 // ReapplyDetailTemplatePreset 重新套用详情模板预设文档。
 func (h *ProductHandle) ReapplyDetailTemplatePreset(c *web.Ctx) error {
@@ -90,14 +86,8 @@ func (h *ProductHandle) UpdateDetailTemplateURL(c *web.Ctx) error {
 	return productservice.UpdateDetailTemplateURL(c.Context(), h.templateDeps.Instances, req.ProjectID, req.SiteID, req.ProductID, req.NewPath, req.WithRedirect)
 }
 
-// ProductDetailTemplatePageWithSites 返回注入工程站点读口的商品详情页模板管理页处理器。
-func (h *ProductHandle) ProductDetailTemplatePageWithSites(sites projectcontract.SiteReader) func(*web.Ctx) (any, error) {
-	return func(c *web.Ctx) (any, error) {
-		return h.renderProductDetailTemplatePage(c, sites)
-	}
-}
-
-func (h *ProductHandle) renderProductDetailTemplatePage(c *web.Ctx, sites projectcontract.SiteReader) (any, error) {
+// ProductDetailTemplatePage 从当前工程的站点中选择详情页投放范围。
+func (h *ProductHandle) ProductDetailTemplatePage(c *web.Ctx) (any, error) {
 	ctx := c.Context()
 	req, err := binding.Query[productdto.ProductDetailTemplatePageReq](c)
 	if err != nil {
@@ -111,7 +101,7 @@ func (h *ProductHandle) renderProductDetailTemplatePage(c *web.Ctx, sites projec
 	if err != nil {
 		return nil, err
 	}
-	publication, err := h.reader.QueryDetailPublication(ctx, scope.ProjectID, product.ID, req.SiteID, sites)
+	publication, err := h.reader.QueryDetailPublication(ctx, scope.ProjectID, product.ID, req.SiteID, h.sites)
 	if err != nil {
 		return nil, err
 	}

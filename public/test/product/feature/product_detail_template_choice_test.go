@@ -495,7 +495,7 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 	engine.Use(func(c *web.Ctx) {
 
 	})
-	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, Reader: f.products, Templates: f.templates, Instances: f.pres})
+	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, Reader: f.products, Templates: f.templates, Instances: f.pres, Sites: projectservice.NewSiteService(f.db, nil)})
 
 	api := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, DetailDeps: productservice.DetailTemplateDeps{
 		Templates: f.templates, Instances: f.pres, Products: f.products, Projects: f.projects,
@@ -504,7 +504,7 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 	prev, strict := text.RoutePort()
 	text.SetRoutePort(engine.URL, false)
 	t.Cleanup(func() { text.SetRoutePort(prev, strict) })
-	engine.Page().GET("/admin/products/template", handle.ProductDetailTemplatePageWithSites(projectservice.NewSiteService(f.db, nil)))
+	engine.Page().GET("/admin/products/template", handle.ProductDetailTemplatePage)
 	if err := engine.Group("/admin/products/template").BindViews(); err != nil {
 		t.Fatal(err)
 	}

@@ -257,12 +257,8 @@ func ArticleForm(item *contentdto.ContentResp, projectID string, catOptions []co
 
 }
 
-type articleTargetReader interface {
-	ListTargetSiteIDs(context.Context, string, string, string) ([]string, error)
-}
-
 // ArticleSitesAndTargets 读取本工程可投放站点；只对尚未创建的文章预选默认站点。
-func ArticleSitesAndTargets(ctx context.Context, sitesReader projectcontract.SiteReader, targets articleTargetReader, projectID, id string) ([]projectcontract.SiteResp, map[string]bool, error) {
+func ArticleSitesAndTargets(ctx context.Context, sitesReader projectcontract.SiteReader, targets presentationcontract.PublishTargetReader, projectID, id string) ([]projectcontract.SiteResp, map[string]bool, error) {
 	if sitesReader == nil || projectID == "" {
 		return nil, nil, nil
 	}
@@ -284,7 +280,7 @@ func ArticleSitesAndTargets(ctx context.Context, sitesReader projectcontract.Sit
 		if targets == nil {
 			return nil, nil, nil
 		}
-		ids, err := targets.ListTargetSiteIDs(ctx, projectID, contentcontract.EntityTypeArticle, id)
+		ids, err := targets.ListTargetSiteIDsByEntity(ctx, projectID, contentcontract.EntityTypeArticle, id)
 		if err != nil {
 			return nil, nil, err
 		}
