@@ -146,6 +146,7 @@ var allowedPkgDirs = map[string]struct{}{
 	"openapi":    {}, // T52-C 契约即文档：Go 类型驱动的 OpenAPI 生成
 	"test":       {}, // 实例级隔离测试与浏览器基座（见 testkit_boundary_test.go）
 	"web":        {}, // T56 HTTP 底座（标准库 net/http，见 web_base_test.go）
+	"risk":       {}, // 请求内短期行为关联与决策，不依赖存储或页面
 	"ratelimit":  {}, // T70 限流桶存储（无业务语义、无页面语义，从 pkg/middleware 下沉）
 	"csp":        {}, // CSP 策略拼装与请求级 nonce 传递（安全头与视图渲染共享，无业务语义）
 	"geoip":      {}, // 本地 MMDB 国家查询
@@ -170,7 +171,7 @@ func TestInfrastructurePackagesDoNotRenderPages(t *testing.T) {
 			t.Errorf("未识别页面渲染依赖 %q", path)
 		}
 	}
-	for _, dir := range []string{"geoip", "waf", "skillrepo"} {
+	for _, dir := range []string{"geoip", "waf", "risk", "skillrepo"} {
 		for _, file := range goFilesUnder(t, filepath.Join(repoRoot(t), "pkg", dir), func(path string) bool { return !strings.HasSuffix(path, "_test.go") }) {
 			f, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ImportsOnly)
 			if err != nil {
@@ -232,4 +233,25 @@ func relToRoot(t *testing.T, root, path string) string {
 		t.Fatalf("相对路径失败 %s: %v", path, err)
 	}
 	return filepath.ToSlash(rel)
+}
+
+// 行为桶仅使用纯计算、时钟和内存同步。新增依赖先核验是否引入远程调用或持久化。
+func TestRiskDetectorLocalOnly(t *testing.T) {
+	for _, file := range goFilesUnder(t, filepath.Join(repoRoot(t), "pkg", "risk"), func(p string) bool { return !strings.HasSuffix(p, "_test.go") }) {
+		f, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ImportsOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, imp := range f.Imports {
+			path, err := strconv.Unquote(imp.Path.Value)
+			if err != nil {
+				t.Fatal(err)
+			}
+			switch path {
+			case "context", "crypto/hmac", "crypto/rand", "crypto/sha256", "encoding/binary", "encoding/hex", "net/netip", "strings", "sync", "time":
+			default:
+				t.Errorf("%s 风控检测器不应直接引入未经核验的依赖 %q", file, path)
+			}
+		}
+	}
 }

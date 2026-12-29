@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
-	"net/http"
 	"net/netip"
 	"strings"
 	"sync"
@@ -195,8 +194,8 @@ func (d *Detector) Begin(now time.Time, action Action, sub Subject, in Signals) 
 	out.finish = func(status int) {
 		once.Do(func() {
 			switch status {
-			case http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden:
-			case http.StatusConflict, http.StatusUnprocessableEntity:
+			case 400, 401, 403:
+			case 409, 422:
 				if login {
 					return
 				}
