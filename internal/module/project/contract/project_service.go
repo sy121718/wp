@@ -85,6 +85,24 @@ type ModuleSettingsPort interface {
 	SaveModuleSettings(ctx context.Context, projectID, namespace string, data json.RawMessage) error
 }
 
+// ModulePorts 将组合根分别注入的只读工程口与配置写口交给模块服务，页面只接收只读口。
+type ModulePorts struct {
+	ProjectReader
+	ModuleSettingsPort
+}
+
+// ProjectWithSettings 供同时读取工程资料并维护本模块设置的业务服务注入同一工程服务。
+type ProjectWithSettings interface {
+	ProjectReader
+	ModuleSettingsPort
+}
+
+// ResolverWithSettings 为仅需工程解析和模块设置的业务服务提供窄接口。
+type ResolverWithSettings interface {
+	ProjectResolver
+	ModuleSettingsPort
+}
+
 // PickSelected 从工程列表中选出当前生效的工程 ID：
 // raw 非空（去空白后）返回 trimmed raw；否则若列表非空返回首个工程 ID；否则返回空串。
 func PickSelected(raw string, projects []ProjectResp) string {

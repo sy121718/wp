@@ -18,8 +18,11 @@ import (
 	projectenums "go_wp/internal/module/project/enums"
 	projectmodel "go_wp/internal/module/project/model"
 	"go_wp/pkg/cache"
+	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/rls"
+	"go_wp/pkg/task"
 	"go_wp/pkg/utils"
 )
 
@@ -40,6 +43,7 @@ type Service struct {
 
 	cacheInitOnce       sync.Once
 	cacheMu             sync.Mutex
+	cacheEpoch          uint64
 	detailCache         *cache.LocalCache[string, projectdto.ProjectResp]
 	moduleSettingsCache *cache.LocalCache[string, map[string]json.RawMessage]
 }
@@ -97,8 +101,9 @@ func (s *Service) ensureCaches() {
 func (s *Service) invalidateProjectCache(projectID string) {
 	pid := strings.TrimSpace(projectID)
 	s.ensureCaches()
-	s.detailCache.Delete(pid)
 	s.cacheMu.Lock()
+	s.cacheEpoch++
+	s.detailCache.Delete(pid)
 	s.moduleSettingsCache.Delete(pid)
 	s.cacheMu.Unlock()
 }
@@ -195,7 +200,7 @@ func (s *Service) Create(ctx context.Context, req *projectdto.CreateReq) (res *p
 	if _, terr := s.ensureDefaultThemeNamed(ctx, e.ID, req.ThemeName); terr != nil {
 		logger.Scene("project").With("project", e.ID).Error(terr, "创建默认主题失败")
 	}
-	return toResp(e), nil
+	return toResp(e)
 }
 
 func (s *Service) Detail(ctx context.Context, req *projectdto.DetailReq) (res *projectdto.ProjectResp, err error) {
@@ -204,7 +209,10 @@ func (s *Service) Detail(ctx context.Context, req *projectdto.DetailReq) (res *p
 	}
 	id := strings.TrimSpace(req.ID)
 	s.ensureCaches()
-	if cached, ok := s.detailCache.Get(id); ok {
+	s.cacheMu.Lock()
+	epoch := s.cacheEpoch
+	s.cacheMu.Unlock()
+	if cached, ok := s.detailCache.Get(id); ok && !database.InTx(ctx) {
 		return &cached, nil
 	}
 	e, err := s.model.GetByID(ctx, id)
@@ -214,8 +222,15 @@ func (s *Service) Detail(ctx context.Context, req *projectdto.DetailReq) (res *p
 	if err != nil {
 		return nil, err
 	}
-	out := toResp(e)
-	s.detailCache.Set(id, *out)
+	out, err := toResp(e)
+	if err != nil {
+		return nil, err
+	}
+	s.cacheMu.Lock()
+	if epoch == s.cacheEpoch && !database.InTx(ctx) {
+		s.detailCache.Set(id, *out)
+	}
+	s.cacheMu.Unlock()
 	return out, nil
 }
 
@@ -252,7 +267,7 @@ func (s *Service) Update(ctx context.Context, req *projectdto.UpdateReq) (res *p
 	if err != nil {
 		return nil, err
 	}
-	return toResp(e), nil
+	return toResp(e)
 }
 
 // 通用设置允许回传未变化的脚本。省略时沿用锁内原值，新增、改写及大小写别名一律拒绝。
@@ -265,6 +280,11 @@ func generalSettings(oldRaw, newRaw json.RawMessage) (json.RawMessage, error) {
 		return nil, ErrInvalidSettings
 	}
 	for key, val := range newObj {
+		// 模块只能从各自授权入口保存。包括旧表单回传的开关也以锁内数据为准。
+		if strings.EqualFold(key, "modules") {
+			delete(newObj, key)
+			continue
+		}
 		if !strings.EqualFold(key, "headScripts") && !strings.EqualFold(key, "bodyScripts") {
 			continue
 		}
@@ -301,12 +321,19 @@ func (s *Service) GetModuleSettings(ctx context.Context, projectID, namespace st
 	if pid == "" || !isValidModuleNamespace(ns) {
 		return nil, ErrInvalidParam
 	}
+	_, scope, inTx := database.ActiveTx(ctx)
+	if scope != "" && scope != pid {
+		return nil, rls.ErrProjectScopeMismatch
+	}
 	s.ensureCaches()
 	s.cacheMu.Lock()
-	if byNS, ok := s.moduleSettingsCache.Get(pid); ok {
-		if cached, hit := byNS[ns]; hit {
-			s.cacheMu.Unlock()
-			return cached, nil
+	epoch := s.cacheEpoch
+	if !inTx {
+		if byNS, ok := s.moduleSettingsCache.Get(pid); ok {
+			if cached, hit := byNS[ns]; hit {
+				s.cacheMu.Unlock()
+				return cached, nil
+			}
 		}
 	}
 	s.cacheMu.Unlock()
@@ -317,7 +344,12 @@ func (s *Service) GetModuleSettings(ctx context.Context, projectID, namespace st
 	if err != nil {
 		return nil, err
 	}
+	// 事务内必须读到未提交的自身写入，缓存只接收未跨过失效点的已提交值。
 	s.cacheMu.Lock()
+	if inTx || epoch != s.cacheEpoch {
+		s.cacheMu.Unlock()
+		return raw, nil
+	}
 	byNS, _ := s.moduleSettingsCache.Get(pid)
 	if byNS == nil {
 		byNS = make(map[string]json.RawMessage, 4)
@@ -339,6 +371,9 @@ func (s *Service) SaveModuleSettings(ctx context.Context, projectID, namespace s
 	if pid == "" || !isValidModuleNamespace(ns) {
 		return ErrInvalidParam
 	}
+	if _, scope, _ := database.ActiveTx(ctx); scope != "" && scope != pid {
+		return rls.ErrProjectScopeMismatch
+	}
 	normalized, err := normalizeSettings(data)
 	if err != nil {
 		return err
@@ -348,7 +383,10 @@ func (s *Service) SaveModuleSettings(ctx context.Context, projectID, namespace s
 		return ErrProjectNotFound
 	}
 	if err == nil {
-		s.invalidateProjectCache(pid)
+		invalidate := func() { s.invalidateProjectCache(pid) }
+		if !task.AfterCommit(ctx, invalidate) {
+			invalidate()
+		}
 	}
 	return err
 }
@@ -397,7 +435,7 @@ func normalizeSettings(raw json.RawMessage) (json.RawMessage, error) {
 	if len(raw) == 0 {
 		return json.RawMessage(`{}`), nil
 	}
-	var obj map[string]any
+	var obj map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &obj); err != nil || obj == nil {
 		return nil, ErrInvalidSettings
 	}
@@ -408,10 +446,56 @@ func normalizeSettings(raw json.RawMessage) (json.RawMessage, error) {
 	return normalized, nil
 }
 
-func toResp(e *projectmodel.ProjectEntity) *projectdto.ProjectResp {
-	return &projectdto.ProjectResp{
-		ID: e.ID, Name: e.Name, Settings: e.Settings, CreatedAt: utils.NewJSONTime(e.CreatedAt), UpdatedAt: utils.NewJSONTime(e.UpdatedAt),
+// 工程通用读口只公开模块布尔开关。配置正文由对应业务入口检查权限后单独读取。
+func projectSettingsView(raw json.RawMessage) (json.RawMessage, error) {
+	if len(raw) == 0 {
+		return raw, nil
 	}
+	var root map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &root); err != nil || root == nil {
+		return nil, ErrInvalidSettings
+	}
+	visible := make(map[string]map[string]bool)
+	for key, value := range root {
+		if !strings.EqualFold(key, "modules") {
+			continue
+		}
+		delete(root, key)
+		if key != "modules" {
+			continue
+		}
+		var modules map[string]json.RawMessage
+		if err := json.Unmarshal(value, &modules); err != nil {
+			return nil, ErrInvalidSettings
+		}
+		for ns, data := range modules {
+			var fields map[string]json.RawMessage
+			if err := json.Unmarshal(data, &fields); err != nil {
+				return nil, ErrInvalidSettings
+			}
+			if flag := string(fields["enabled"]); flag == "true" || flag == "false" {
+				visible[ns] = map[string]bool{"enabled": flag == "true"}
+			}
+		}
+	}
+	if len(visible) > 0 {
+		flags, err := json.Marshal(visible)
+		if err != nil {
+			return nil, err
+		}
+		root["modules"] = flags
+	}
+	return json.Marshal(root)
+}
+
+func toResp(e *projectmodel.ProjectEntity) (*projectdto.ProjectResp, error) {
+	settings, err := projectSettingsView(e.Settings)
+	if err != nil {
+		return nil, err
+	}
+	return &projectdto.ProjectResp{
+		ID: e.ID, Name: e.Name, Settings: settings, CreatedAt: utils.NewJSONTime(e.CreatedAt), UpdatedAt: utils.NewJSONTime(e.UpdatedAt),
+	}, nil
 }
 
 func (s *Service) List(ctx context.Context) (res []projectdto.ProjectResp, err error) {
@@ -421,10 +505,11 @@ func (s *Service) List(ctx context.Context) (res []projectdto.ProjectResp, err e
 	}
 	res = make([]projectdto.ProjectResp, 0, len(entities))
 	for i := range entities {
-		res = append(res, projectdto.ProjectResp{
-			ID: entities[i].ID, Name: entities[i].Name, Settings: entities[i].Settings,
-			CreatedAt: utils.NewJSONTime(entities[i].CreatedAt), UpdatedAt: utils.NewJSONTime(entities[i].UpdatedAt),
-		})
+		item, err := toResp(&entities[i])
+		if err != nil {
+			return nil, err
+		}
+		res = append(res, *item)
 	}
 	return res, nil
 }
