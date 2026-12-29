@@ -482,12 +482,14 @@ func breadcrumbList(rawURL, homeName, baseURL string, published func(string) boo
 	out := []map[string]any{{"@type": "ListItem", "position": 1, "name": homeName, "item": hostBase + prefixPath + "/"}}
 
 	cur := ""
+	// 空段不生成条目，但属于原始路径，丢弃会改变链接并将当前页误判为父目录。
+	currentPath := strings.TrimRight(escapedPath, "/")
 	for _, p := range parts {
+		cur += "/" + p
 		if p == "" {
 			continue
 		}
-		cur += "/" + p
-		if published != nil && cur != strings.TrimRight(escapedPath, "/") && !published(cur) {
+		if published != nil && cur != currentPath && !published(cur) {
 			continue
 		}
 		name, _ := url.PathUnescape(p)
