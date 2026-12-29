@@ -41,14 +41,14 @@ func (m *SeoModule) Setup() {
 		return
 	}
 	setupSeoRoutes(m.platform.AdminPages, m.Service)
-	setupSeoOpenAPI(m.platform.OpenAPI, m.Service)
+	setupSeoOpenAPI(m.platform.OpenAPI, newSEOOpenAPIHandle(m.Service))
 }
 
-func setupSeoOpenAPI(api *web.Router, svc seoOpenAPIService) {
-	if api == nil || svc == nil {
+func setupSeoOpenAPI(api *web.Router, h *seoOpenAPIHandle) {
+	if api == nil || h == nil {
 		return
 	}
-	h := &seoOpenAPIHandle{svc: svc}
+
 	g := api.Group("/seo")
 	g.GET("/research", h.Research).OpenAPI(web.APIMeta{Domain: "seo", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/admin/traffic/keywords", Method: "GET"}}, Summary: "读取当前工程已有 DataForSEO 研究，默认最新完成批次，不发起付费请求", Query: seodto.OpenAPIResearchQuery{}, Resp: seodto.OpenAPIResearchResp{}})
 	g.GET("/audit", h.Audit).OpenAPI(web.APIMeta{Domain: "seo", ActingAs: []web.APITarget{{Path: "/api/seo/audit", Method: "POST"}}, Summary: "获取工程索引收录、Sitemap 与抓取诊断", Query: seodto.OpenAPIAuditQuery{}})

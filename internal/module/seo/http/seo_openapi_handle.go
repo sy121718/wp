@@ -12,16 +12,18 @@ import (
 	"go_wp/pkg/web"
 )
 
-type seoOpenAPIService interface {
-	OpenAPIResearch(context.Context, *seodto.OpenAPIResearchQuery) (*seodto.OpenAPIResearchResp, error)
-	OpenAPIAudit(ctx context.Context, projectID string, runID int64) (*seodto.OpenAPIAuditResp, error)
-	SyncSitemap(ctx context.Context, projectID, rawURL string, siteID ...string) error
+type seoOpenAPIHandle struct {
+	openAPIResearch func(ctx context.Context, q *seodto.OpenAPIResearchQuery) (*seodto.OpenAPIResearchResp, error)
+	openAPIAudit    func(ctx context.Context, projectID string, runID int64) (*seodto.OpenAPIAuditResp, error)
+	syncSitemap     func(ctx context.Context, projectID, rawURL string, siteID ...string) error
 }
 
-var _ seoOpenAPIService = (*seoservice.Service)(nil)
-
-type seoOpenAPIHandle struct {
-	svc seoOpenAPIService
+func newSEOOpenAPIHandle(svc *seoservice.Service) *seoOpenAPIHandle {
+	return &seoOpenAPIHandle{
+		openAPIResearch: svc.OpenAPIResearch,
+		openAPIAudit:    svc.OpenAPIAudit,
+		syncSitemap:     svc.SyncSitemap,
+	}
 }
 
 func (h *seoOpenAPIHandle) Audit(c *web.Ctx) (any, error) {
@@ -32,7 +34,7 @@ func (h *seoOpenAPIHandle) Audit(c *web.Ctx) (any, error) {
 	if err := mw.OpenAPIApplyProject(c, &q.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.OpenAPIAudit(c.Context(), q.ProjectID, q.Run)
+	return h.openAPIAudit(c.Context(), q.ProjectID, q.Run)
 }
 
 func (h *seoOpenAPIHandle) SyncSitemap(c *web.Ctx) (any, error) {
@@ -51,7 +53,7 @@ func (h *seoOpenAPIHandle) SyncSitemap(c *web.Ctx) (any, error) {
 			DiffPreview:      map[string]any{"projectId": req.ProjectID, "siteId": req.SiteID, "url": req.URL},
 		}, nil
 	}
-	if err := h.svc.SyncSitemap(c.Context(), req.ProjectID, req.URL, req.SiteID); err != nil {
+	if err := h.syncSitemap(c.Context(), req.ProjectID, req.URL, req.SiteID); err != nil {
 		return nil, err
 	}
 	return map[string]any{"projectId": req.ProjectID, "siteId": req.SiteID, "url": req.URL, "synced": true}, nil
@@ -65,5 +67,5 @@ func (h *seoOpenAPIHandle) Research(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.OpenAPIResearch(c.Context(), q)
+	return h.openAPIResearch(c.Context(), q)
 }

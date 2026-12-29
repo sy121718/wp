@@ -3,7 +3,6 @@ package seohttp
 import (
 	"context"
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,6 +10,7 @@ import (
 
 	seodto "go_wp/internal/module/seo/dto"
 	"go_wp/pkg/casbin"
+	json "go_wp/pkg/jsonx"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -130,7 +130,7 @@ func TestSeoOpenAPI_SyncSitemapMultiSite(t *testing.T) {
 	stub := &stubSEOOpenAPIService{}
 	r := web.New(nil)
 	pageview.InstallOnRouter(r)
-	h := &seoOpenAPIHandle{svc: stub}
+	h := &seoOpenAPIHandle{openAPIResearch: stub.OpenAPIResearch, openAPIAudit: stub.OpenAPIAudit, syncSitemap: stub.SyncSitemap}
 	g := r.Group("/api/v1/seo", mw.OpenAPIAuthMiddleware(seoOpenAPIVerifier{
 		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: projectID, Scopes: []string{"*"}},
 	}))
@@ -211,7 +211,8 @@ func TestResearchOpenAPIDelegateRead(t *testing.T) {
 	r := web.New(nil)
 	pageview.InstallOnRouter(r)
 	api := r.Group("/api/v1", mw.OpenAPIAuthMiddleware(seoOpenAPIVerifier{id: identity})).JSON().Group("", mw.CasbinMiddleware())
-	setupSeoOpenAPI(api, &stubSEOOpenAPIService{})
+	stub := &stubSEOOpenAPIService{}
+	setupSeoOpenAPI(api, &seoOpenAPIHandle{openAPIResearch: stub.OpenAPIResearch, openAPIAudit: stub.OpenAPIAudit, syncSitemap: stub.SyncSitemap})
 	request := func(query string, code int) string {
 		t.Helper()
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/seo/research?projectId="+query, nil)
