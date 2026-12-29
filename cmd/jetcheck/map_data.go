@@ -33,7 +33,11 @@ func literalFields(info *types.Info, lit *ast.CompositeLit) *types.Named {
 		seen[name] = true
 		fields = append(fields, types.NewField(kv.Pos(), nil, name, info.TypeOf(kv.Value), false))
 	}
-	return types.NewNamed(types.NewTypeName(lit.Pos(), nil, "map", nil), types.NewStruct(fields, nil), nil)
+	return mapFields(lit.Pos(), fields)
+}
+
+func mapFields(pos token.Pos, fields []*types.Var) *types.Named {
+	return types.NewNamed(types.NewTypeName(pos, nil, "map", nil), types.NewStruct(fields, nil), nil)
 }
 
 // 解析局部变量和同包辅助函数。仅追踪唯一来源，不跨过重赋值、动态改键或多个返回分支。
@@ -106,6 +110,10 @@ func (d *dataOrigins) resolve(index int, args []ast.Expr) *types.Named {
 	}
 	expr := args[index]
 	info := d.pkg.TypesInfo
+	// PrepareResult 仍会渲染显式 nil，但不会合并任何业务字段。
+	if info.Types[expr].IsNil() {
+		return mapFields(expr.Pos(), nil)
+	}
 	seen := map[ast.Expr]bool{}
 	for expr != nil && !seen[expr] {
 		seen[expr] = true

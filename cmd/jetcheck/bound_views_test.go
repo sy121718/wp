@@ -464,13 +464,13 @@ func TestImportedRouteBlock(t *testing.T) {
 	}
 }
 
-func TestUnknownSuccessfulReturns(t *testing.T) {
+func TestEmptyAndUnknownSuccessfulReturns(t *testing.T) {
 	r, err := checkGroupedRespond(t, `
  p.AdminPages.GET("/named",func(c *web.Ctx)(data any,err error){data=OrdersData{};return}).Page("list.html")
  p.AdminPages.GET("/empty",func(c *web.Ctx)(any,error){return nil,nil}).Page("list.html")
  `, map[string]string{"list.html": "{{.Orders}}"})
-	if err != nil || r.UncoveredCalls != 2 || r.CallSites != 2 {
-		t.Fatalf("无法确定数据的成功返回不可静默丢失：%+v %v", r, err)
+	if err != nil || r.UncoveredCalls != 1 || r.CallSites != 2 || r.MappedTemplates != 1 || len(r.Warnings) != 1 || !strings.Contains(r.Warnings[0], ".Orders") {
+		t.Fatalf("显式空数据应校验缺失字段，裸返回应报告未归属：%+v %v", r, err)
 	}
 }
 
