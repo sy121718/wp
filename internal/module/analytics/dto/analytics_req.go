@@ -43,7 +43,7 @@ type SummaryReq struct {
 	SkipBreakdown bool   `form:"-" json:"-"`
 	SkipPaths     bool   `form:"-" json:"-"`
 	ProjectID     string `form:"projectId" json:"projectId"`
-	// SiteID 可选：为空查询全工程（page_views_daily 去重 UV）；非空精确查询单站（site_page_views_daily）。
+	// SiteID 为空时查询全工程去重访客，非空时仅查询该站点。
 	SiteID string `form:"siteId" json:"siteId"`
 
 	From string `form:"from" json:"from"`

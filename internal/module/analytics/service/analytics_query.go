@@ -85,8 +85,7 @@ func (s *Service) Summary(ctx context.Context, req *analyticsdto.SummaryReq) (re
 
 // summaryInScope 在调用方已开的工程作用域事务内完成总览查询：
 // 内部 model 方法经 rls.InProjectScope → txctx.Active 复用同一个事务连接。
-// siteID 为空时走工程级 page_views_daily（绝不把各站 UV 相加作为工程 UV）；
-// siteID 非空时走站点级 site_page_views_daily 或带 site_id 过滤的明细查询。
+// 日报只取请求范围内的行，工程去重访客和各站点去重访客独立计算。
 func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryReq, projectID, siteID string, from, to time.Time, page, limit, rankLimit int) (res *analyticsdto.SummaryResp, err error) {
 	var (
 		views, visitors int64
@@ -98,12 +97,7 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 	)
 
 	windowDays := int(to.Sub(from) / (24 * time.Hour))
-	var rolledDays int64
-	if siteID != "" {
-		rolledDays, err = s.m.CountSiteRolledDays(ctx, projectID, siteID, from, to)
-	} else {
-		rolledDays, err = s.m.CountRolledDays(ctx, projectID, from, to)
-	}
+	rolledDays, err := s.m.CountRolledDays(ctx, projectID, siteID, from, to)
 	if err != nil {
 		return nil, err
 	}
@@ -113,41 +107,21 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 	if useSummary {
 		source = analyticsdto.SourceSummary
 		var expiredDays int64
-		if siteID != "" {
-			if views, visitors, expiredDays, err = s.m.RollupSiteTotals(ctx, projectID, siteID, from, to); err != nil {
+		if views, visitors, expiredDays, err = s.m.RollupTotals(ctx, projectID, siteID, from, to); err != nil {
+			return nil, err
+		}
+		if dayRows, err = s.m.RollupByDay(ctx, projectID, siteID, from, to); err != nil {
+			return nil, err
+		}
+		if !req.SkipPaths {
+			if pathTotal, err = s.m.RollupPathTotal(ctx, projectID, siteID, from, to); err != nil {
 				return nil, err
 			}
-			if dayRows, err = s.m.RollupSiteByDay(ctx, projectID, siteID, from, to); err != nil {
-				return nil, err
-			}
-			if !req.SkipPaths {
-				if pathTotal, err = s.m.RollupSitePathTotal(ctx, projectID, siteID, from, to); err != nil {
-					return nil, err
-				}
-				if after := strings.TrimSpace(req.PathAfter); after != "" {
-					pathRows, err = s.m.RollupSiteByPathKeyset(ctx, projectID, siteID, from, to, req.PathAfterViews, after, limit)
-				} else {
-					page = pagination.ClampPage(page, limit, pathTotal)
-					pathRows, err = s.m.RollupSiteByPath(ctx, projectID, siteID, from, to, pagination.PageOffset(page, limit), limit)
-				}
-			}
-		} else {
-			if views, visitors, expiredDays, err = s.m.RollupTotals(ctx, projectID, from, to); err != nil {
-				return nil, err
-			}
-			if dayRows, err = s.m.RollupByDay(ctx, projectID, from, to); err != nil {
-				return nil, err
-			}
-			if !req.SkipPaths {
-				if pathTotal, err = s.m.RollupPathTotal(ctx, projectID, from, to); err != nil {
-					return nil, err
-				}
-				if after := strings.TrimSpace(req.PathAfter); after != "" {
-					pathRows, err = s.m.RollupByPathKeyset(ctx, projectID, from, to, req.PathAfterViews, after, limit)
-				} else {
-					page = pagination.ClampPage(page, limit, pathTotal)
-					pathRows, err = s.m.RollupByPath(ctx, projectID, from, to, pagination.PageOffset(page, limit), limit)
-				}
+			if after := strings.TrimSpace(req.PathAfter); after != "" {
+				pathRows, err = s.m.RollupByPathKeyset(ctx, projectID, siteID, from, to, req.PathAfterViews, after, limit)
+			} else {
+				page = pagination.ClampPage(page, limit, pathTotal)
+				pathRows, err = s.m.RollupByPath(ctx, projectID, siteID, from, to, pagination.PageOffset(page, limit), limit)
 			}
 		}
 		if err != nil {
@@ -271,11 +245,7 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 	var maxPathViews int64
 	if len(paths) > 0 {
 		if source == analyticsdto.SourceSummary {
-			if siteID != "" {
-				maxPathViews, err = s.m.RollupSiteMaxPathViews(ctx, projectID, siteID, from, to)
-			} else {
-				maxPathViews, err = s.m.RollupMaxPathViews(ctx, projectID, from, to)
-			}
+			maxPathViews, err = s.m.RollupMaxPathViews(ctx, projectID, siteID, from, to)
 		} else {
 			if siteID != "" {
 				maxPathViews, err = s.m.CountSiteMaxPathViews(ctx, projectID, siteID, from, to)
@@ -447,34 +417,34 @@ func (s *Service) RollupRecent(ctx context.Context) (projects int, err error) {
 	for _, id := range ids {
 		start, ok, gerr := s.rollupStart(ctx, id)
 		if gerr != nil {
+			lastErr = gerr
 			logger.Scene("analytics").With("project_id", id).Error(gerr, "读取汇总水位失败")
 			continue
 		}
-		days := 0
-		backfillComplete := true
-		for d := start; ok && !d.After(yesterday) && days < rollupBackfillMaxDays; d = d.AddDate(0, 0, 1) {
-			if rerr := s.rollupOne(ctx, id, d, d, d.AddDate(0, 0, 1)); rerr != nil {
-				lastErr = rerr
-				backfillComplete = false
+		// 每轮每个工程读取一次允许的站点集合，补算历史日期时共用。
+		siteIDs, serr := s.rollupSiteIDs(ctx, id)
+		if serr != nil {
+			lastErr = serr
+			logger.Scene("analytics").With("project_id", id).Error(serr, "获取工程站点失败")
+			continue
+		}
+		// 每轮至少重算昨天和今天。补齐历史时不重复计算昨天，也不越过缺口推进水位。
+		if !ok || start.After(yesterday) {
+			start = yesterday
+		}
+		backfillEnd := start.AddDate(0, 0, rollupBackfillMaxDays)
+		for d := start; !d.After(today); d = d.AddDate(0, 0, 1) {
+			if d.Before(today) && !d.Before(backfillEnd) {
+				logger.Scene("analytics").With("project_id", id).With("days", rollupBackfillMaxDays).
+					Warn("访问统计补齐达到单次上限，剩余天数由下次任务继续")
 				break
 			}
-			days++
-		}
-		if ok && backfillComplete && days >= rollupBackfillMaxDays && !start.AddDate(0, 0, days).After(yesterday) {
-			// 补齐未追平昨日时不继续汇总 yesterday/today，避免 MAX(day) 水位越过缺口永久跳过历史天。
-			backfillComplete = false
-			logger.Scene("analytics").With("project_id", id).With("days", days).
-				Warn("访问统计补齐达到单次上限，剩余天数由下次任务继续")
-		}
-		if !backfillComplete {
-			continue
-		}
-		if rerr := s.rollupOne(ctx, id, yesterday, yesterday, today); rerr != nil {
-			lastErr = rerr
-			continue
-		}
-		if rerr := s.rollupOne(ctx, id, today, today, today.AddDate(0, 0, 1)); rerr != nil {
-			lastErr = rerr
+			if err := s.m.RollupDay(ctx, id, siteIDs, d, d, d.AddDate(0, 0, 1)); err != nil {
+				lastErr = err
+				logger.Scene("analytics").With("project_id", id).With("day", d.Format(dateLayout)).
+					Error(err, "访问统计汇总失败")
+				break
+			}
 		}
 	}
 	return len(ids), lastErr
@@ -498,33 +468,21 @@ func (s *Service) rollupStart(ctx context.Context, projectID string) (start time
 	return earliest, true, nil
 }
 
-func (s *Service) rollupOne(ctx context.Context, projectID string, day, from, to time.Time) error {
-	if err := s.m.RollupDay(ctx, projectID, day, from, to); err != nil {
-		logger.Scene("analytics").With("project_id", projectID).With("day", day.Format(dateLayout)).
-			Error(err, "访问统计汇总失败")
-		return err
+func (s *Service) rollupSiteIDs(ctx context.Context, projectID string) ([]string, error) {
+	if s.sites == nil {
+		return nil, nil
 	}
-	var activeSiteIDs []string
-	if s.sites != nil {
-		siteList, serr := s.sites.ListSites(ctx, projectID)
-		if serr != nil {
-			logger.Scene("analytics").With("project_id", projectID).With("day", day.Format(dateLayout)).
-				Error(serr, "站点级访问统计汇总获取活跃站点失败")
-			return serr
-		}
-		activeSiteIDs = make([]string, 0, len(siteList))
-		for i := range siteList {
-			if id := strings.TrimSpace(siteList[i].ID); id != "" {
-				activeSiteIDs = append(activeSiteIDs, id)
-			}
+	sites, err := s.sites.ListSites(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(sites))
+	for i := range sites {
+		if id := strings.TrimSpace(sites[i].ID); id != "" {
+			ids = append(ids, id)
 		}
 	}
-	if err := s.m.RollupSiteDay(ctx, projectID, activeSiteIDs, day, from, to); err != nil {
-		logger.Scene("analytics").With("project_id", projectID).With("day", day.Format(dateLayout)).
-			Error(err, "站点级访问统计汇总失败")
-		return err
-	}
-	return nil
+	return ids, nil
 }
 
 func StartAnalyticsRollupScheduler(ctx context.Context, svc *Service) func() {

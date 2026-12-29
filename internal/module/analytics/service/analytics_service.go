@@ -56,7 +56,7 @@ func (s *Service) setProjects(projects projectcontract.ProjectLister) {
 	s.projects = projects
 }
 
-// LinkSites 注入站点读口，供站点级日汇总获取活跃站点 ID 集合。
+// LinkSites 注入站点读口，供日报获取工程内站点 ID 集合。
 func (s *Service) LinkSites(sites projectcontract.SiteReader) {
 	if s == nil || sites == nil {
 		return

@@ -9,6 +9,7 @@ CREATE TABLE public.page_views_daily (
     visitors bigint DEFAULT 0 NOT NULL,
     scope text DEFAULT 'path'::text NOT NULL,
     rolled_at timestamp with time zone DEFAULT now() NOT NULL,
+    site_id uuid,
     CONSTRAINT page_views_daily_scope_check CHECK ((scope = ANY (ARRAY['all'::text, 'path'::text])))
 );
 
@@ -20,7 +21,7 @@ CREATE POLICY project_isolation ON public.page_views_daily USING ((project_id = 
 
 -- @phase constr
 ALTER TABLE ONLY public.page_views_daily
-    ADD CONSTRAINT page_views_daily_pkey PRIMARY KEY (project_id, day, scope, path);
+    ADD CONSTRAINT uq_page_views_daily_scope UNIQUE NULLS NOT DISTINCT (project_id, site_id, day, scope, path);
 
 -- @phase idx
 CREATE INDEX idx_page_views_daily_project_day ON public.page_views_daily USING btree (project_id, day DESC);
@@ -29,9 +30,14 @@ CREATE INDEX idx_page_views_daily_project_day ON public.page_views_daily USING b
 ALTER TABLE ONLY public.page_views_daily
     ADD CONSTRAINT page_views_daily_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
 
--- @phase comment
-COMMENT ON TABLE public.page_views_daily IS '按天预聚合的访问统计（审计 DB-005/IDX-010）：历史窗口读这里，page_views 明细只负责当天与下钻';
+ALTER TABLE ONLY public.page_views_daily
+    ADD CONSTRAINT page_views_daily_site_project_fkey FOREIGN KEY (site_id, project_id) REFERENCES public.sites(id, project_id) ON DELETE CASCADE;
 
-COMMENT ON COLUMN public.page_views_daily.scope IS 'all=工程级当日总计（path 固定空串）；path=路径级当日聚合';
+-- @phase comment
+COMMENT ON TABLE public.page_views_daily IS '工程和站点的每日访问统计，分别从明细去重汇总';
+
+COMMENT ON COLUMN public.page_views_daily.site_id IS 'NULL 表示整个工程，非空表示工程内的指定站点';
+
+COMMENT ON COLUMN public.page_views_daily.scope IS 'all 为当日总计（path 固定空串），path 为当日各路径汇总';
 
 COMMENT ON COLUMN public.page_views_daily.rolled_at IS '该行最后一次重算时间（汇总任务每次全量重算当天）';

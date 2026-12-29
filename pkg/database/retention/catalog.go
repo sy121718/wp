@@ -142,7 +142,7 @@ var declarations = []Declaration{
 		Retain:   0,
 		Executor: "（不清理）",
 		Kind:     CleanupNone,
-		Note:     "按天预聚合：历史窗口的统计读数来源，删了报表就没了；体量可控（天数 × 路径数）",
+		Note:     "工程与站点共用每日访问统计，访问明细过期后仍需保留两级历史报表",
 	},
 }
 

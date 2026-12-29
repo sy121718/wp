@@ -22,7 +22,6 @@ import (
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
 
@@ -45,9 +44,6 @@ type analyticsFixture struct {
 func newAnalyticsFixture(t *testing.T) *analyticsFixture {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
-	if err := schema.Apply(db); err != nil {
-		t.Fatalf("执行生产数据种子失败: %v", err)
-	}
 	if db == nil {
 		return nil
 	}

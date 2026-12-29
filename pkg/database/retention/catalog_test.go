@@ -25,6 +25,13 @@ func TestCatalogCoversGrowthTables(t *testing.T) {
 	}
 }
 
+func TestDailyViewsOutliveDetails(t *testing.T) {
+	daily, ok := DeclarationOf("page_views_daily")
+	if !ok || daily.Kind != CleanupNone || daily.Retain != 0 || daily.TimeColumn != "day" {
+		t.Fatalf("工程与站点日报应独立于访问明细长期保留，实际 %+v", daily)
+	}
+}
+
 func TestFormatDeclarationsListsEverything(t *testing.T) {
 	out := FormatDeclarations()
 	if !strings.Contains(out, "共 "+strconv.Itoa(len(Declarations()))+" 张表") {

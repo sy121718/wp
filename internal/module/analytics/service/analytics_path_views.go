@@ -44,10 +44,11 @@ func (s *Service) PathViews(ctx context.Context, req *analyticsdto.PathViewsReq)
 		windowDays := int(to.Sub(from) / (24 * time.Hour))
 		useRollup := false
 		if windowDays > 0 {
-			if rolled, cerr := s.m.CountRolledDays(scopedCtx, projectID, from, to); cerr == nil &&
-				int64(windowDays) == rolled && !to.After(dayStart(s.now())) {
-				useRollup = true
+			rolled, cerr := s.m.CountRolledDays(scopedCtx, projectID, "", from, to)
+			if cerr != nil {
+				return nil, cerr
 			}
+			useRollup = int64(windowDays) == rolled && !to.After(dayStart(s.now()))
 		}
 		visitorsMetric := analyticsdto.VisitorsMetricUnique
 		var qerr error

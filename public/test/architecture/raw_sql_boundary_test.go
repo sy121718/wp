@@ -96,16 +96,6 @@ var rawSQLAllowedList = []rawSQLEntry{
 			"必须与更正版本行落在同一个事务里，不能拆成裸连接或另开事务",
 	},
 	{
-		File: "internal/module/analytics/model/analytics_rollup_model.go",
-		Max:  1,
-		Reason: "汇总与明细保留期混合窗口查询使用 NOT EXISTS + (d.day::timestamp AT TIME ZONE 'UTC') 精确按日 UTC 边界判断，GORM 无法表达",
-	},
-	{
-		File: "internal/module/analytics/model/site_analytics_rollup_model.go",
-		Max:  1,
-		Reason: "站点级汇总与明细保留期混合窗口查询使用 NOT EXISTS + (d.day::timestamp AT TIME ZONE 'UTC') 精确按日 UTC 边界判断，GORM 无法表达",
-	},
-	{
 		File: "internal/module/blueprint/model/blueprint_model.go",
 		Max:  1,
 		Reason: "TransactionPublicScoped 的 SELECT set_config('app.blueprint_scope', 'public', true) 设置事务级 RLS GUC，无表无 Entity 可映射",

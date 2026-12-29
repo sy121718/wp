@@ -123,8 +123,8 @@ func TestRollupIsIdempotent(t *testing.T) {
 	}
 
 	const dupSQL = "SELECT COUNT(*) FROM (" +
-		"  SELECT project_id, day, scope, path FROM page_views_daily WHERE project_id = ?" +
-		"  GROUP BY project_id, day, scope, path HAVING COUNT(*) > 1" +
+		"  SELECT project_id, site_id, day, scope, path FROM page_views_daily WHERE project_id = ?" +
+		"  GROUP BY project_id, site_id, day, scope, path HAVING COUNT(*) > 1" +
 		") t"
 	var dupes int64
 	if err := f.db.Raw(dupSQL, f.projectID).Scan(&dupes).Error; err != nil {

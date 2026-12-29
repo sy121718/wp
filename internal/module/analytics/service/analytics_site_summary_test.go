@@ -90,11 +90,8 @@ func TestSummarySiteIsolationAndProjectDedupUV(t *testing.T) {
 	seedView(siteB, "/home", "v-shared", "s-b1", "en-US", "yahoo.com", "mobile", day.Add(4*time.Hour))
 	seedView(siteB, "/pricing", "v-only-b", "s-b2", "en-US", "yahoo.com", "mobile", day.Add(5*time.Hour))
 
-	if err := m.RollupDay(ctx, projectID, day, day, dayEnd); err != nil {
-		t.Fatalf("RollupDay 失败: %v", err)
-	}
-	if err := m.RollupSiteDay(ctx, projectID, []string{siteA, siteB}, day, day, dayEnd); err != nil {
-		t.Fatalf("RollupSiteDay 失败: %v", err)
+	if err := m.RollupDay(ctx, projectID, []string{siteA, siteB}, day, day, dayEnd); err != nil {
+		t.Fatalf("RollupDay 失败 %v", err)
 	}
 
 	checkRolled := func(phase string) {
@@ -152,7 +149,7 @@ func TestSummarySiteIsolationAndProjectDedupUV(t *testing.T) {
 	// 1. 明细尚存时的预聚合查询
 	checkRolled("明细存在")
 
-	// 2. 清理明细后仍应从 page_views_daily / site_page_views_daily 精确读回（全工程 UV 仍为 2，不相加）
+	// 2. 清理明细后仍应从 page_views_daily 精确读回（全工程 UV 仍为 2，不相加）
 	if _, err := m.DeleteViewsBefore(ctx, projectID, dayEnd); err != nil {
 		t.Fatalf("清理明细失败: %v", err)
 	}

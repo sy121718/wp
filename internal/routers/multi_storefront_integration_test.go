@@ -262,15 +262,15 @@ func TestMultiStorefrontEndToEndDB(t *testing.T) {
 		}
 	}
 	for i := 0; i < 2; i++ { // 连续执行两次验证幂等
-		if err := anModel.RollupSiteDay(ctx, projA.ID, []string{siteA.ID, siteB.ID}, dayStart, dayStart, dayEnd); err != nil {
-			t.Fatalf("RollupSiteDay iteration %d failed: %v", i, err)
+		if err := anModel.RollupDay(ctx, projA.ID, []string{siteA.ID, siteB.ID}, dayStart, dayStart, dayEnd); err != nil {
+			t.Fatalf("RollupDay iteration %d failed: %v", i, err)
 		}
 	}
-	var stats []analyticsmodel.SiteDailyStatEntity
+	var stats []analyticsmodel.DailyStatEntity
 	if err := rls.InProjectScope(ctx, db, projA.ID, func(tx *gorm.DB) error {
-		return tx.Where("project_id = ? AND scope = 'all'", projA.ID).Find(&stats).Error
+		return tx.Where("project_id = ? AND site_id IS NOT NULL AND scope = 'all'", projA.ID).Find(&stats).Error
 	}); err != nil {
-		t.Fatalf("query site_page_views_daily failed: %v", err)
+		t.Fatalf("query page_views_daily failed: %v", err)
 	}
 	if len(stats) != 2 || stats[0].Views != 1 || stats[0].Visitors != 1 || stats[1].Views != 1 || stats[1].Visitors != 1 {
 		t.Fatalf("expected 2 site rows with PV=1 UV=1 each, got %+v", stats)

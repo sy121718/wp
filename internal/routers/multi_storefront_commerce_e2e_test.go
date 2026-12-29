@@ -673,24 +673,21 @@ func TestMultiStorefrontAnalyticsAndSEO(t *testing.T) {
 
 		// 重复汇总两次验证幂等
 		for i := 0; i < 2; i++ {
-			if err := anModel.RollupSiteDay(ctx, proj.ID, []string{siteA.ID, siteB.ID}, dayStart, dayStart, dayEnd); err != nil {
-				t.Fatalf("RollupSiteDay iteration %d failed: %v", i, err)
-			}
-			if err := anModel.RollupDay(ctx, proj.ID, dayStart, dayStart, dayEnd); err != nil {
+			if err := anModel.RollupDay(ctx, proj.ID, []string{siteA.ID, siteB.ID}, dayStart, dayStart, dayEnd); err != nil {
 				t.Fatalf("RollupDay iteration %d failed: %v", i, err)
 			}
 		}
 
-		var siteAllRows []analyticsmodel.SiteDailyStatEntity
+		var siteAllRows []analyticsmodel.DailyStatEntity
 		if err := rls.InProjectScope(ctx, db, proj.ID, func(tx *gorm.DB) error {
-			return tx.Where("project_id = ? AND day = ?::date AND scope = ?", proj.ID, dayStart.Format("2006-01-02"), analyticsmodel.ScopeAll).
+			return tx.Where("project_id = ? AND site_id IS NOT NULL AND day = ?::date AND scope = ?", proj.ID, dayStart.Format("2006-01-02"), analyticsmodel.ScopeAll).
 				Find(&siteAllRows).Error
 		}); err != nil {
-			t.Fatalf("query site_page_views_daily(all) failed: %v", err)
+			t.Fatalf("query page_views_daily(all) failed: %v", err)
 		}
-		bySite := map[string]analyticsmodel.SiteDailyStatEntity{}
+		bySite := map[string]analyticsmodel.DailyStatEntity{}
 		for _, r := range siteAllRows {
-			bySite[r.SiteID] = r
+			bySite[*r.SiteID] = r
 		}
 		if len(bySite) != 2 {
 			t.Fatalf("expected 2 site rollup rows, got %d (%+v)", len(bySite), siteAllRows)
@@ -704,7 +701,7 @@ func TestMultiStorefrontAnalyticsAndSEO(t *testing.T) {
 
 		var projAllRows []analyticsmodel.DailyStatEntity
 		if err := rls.InProjectScope(ctx, db, proj.ID, func(tx *gorm.DB) error {
-			return tx.Where("project_id = ? AND day = ?::date AND scope = ?", proj.ID, dayStart.Format("2006-01-02"), analyticsmodel.ScopeAll).
+			return tx.Where("project_id = ? AND site_id IS NULL AND day = ?::date AND scope = ?", proj.ID, dayStart.Format("2006-01-02"), analyticsmodel.ScopeAll).
 				Find(&projAllRows).Error
 		}); err != nil {
 			t.Fatalf("query page_views_daily(all) failed: %v", err)
