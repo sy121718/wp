@@ -1,9 +1,12 @@
 // 仅含指针效果的文档加载。事件委托兼容画布热更新和局部列表替换。
 (() => {
     const root = document.documentElement;
-    if (root.dataset.skyPointerBound || !('KeyframeEffect' in window) || !('composite' in KeyframeEffect.prototype)) return;
+    if (root.dataset.skyPointerBound || !window.KeyframeEffect || !window.Animation || !window.AbortController ||
+        !KeyframeEffect.prototype.setKeyframes || !('composite' in KeyframeEffect.prototype)) return;
     root.dataset.skyPointerBound = '1';
     const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+    // 混合输入设备仍允许鼠标，纯触控设备不注册高频事件。
+    const touchOnly = matchMedia('(any-pointer: coarse) and (not (any-pointer: fine))');
     let listeners: AbortController | undefined;
     let host: HTMLElement | null = null;
     let animation: Animation | undefined;
@@ -60,7 +63,10 @@
 
     let draw: FrameRequestCallback | undefined;
     function move(event: PointerEvent) {
-        if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return reset();
+        if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) {
+            if (host) reset();
+            return;
+        }
         if (event.buttons) return;
         const el = event.target.closest('.sky-pointer');
         if (!(el instanceof HTMLElement) || event.target.closest('input,textarea,select,[contenteditable],iframe')) {
@@ -79,7 +85,7 @@
         reset();
     }
     function sync() {
-        if (!motion.matches || document.hidden) return stop();
+        if (!motion.matches || touchOnly.matches || document.hidden) return stop();
         if (listeners) return;
         listeners = new AbortController();
         const opts = { passive: true, signal: listeners.signal };
@@ -98,9 +104,10 @@
         }, opts);
         window.addEventListener('blur', reset, opts);
         window.addEventListener('resize', reset, opts);
-        window.addEventListener('scroll', reset, { ...opts, capture: true });
+        window.addEventListener('scroll', () => { if (host) reset(); }, { ...opts, capture: true });
     }
-    motion.addEventListener('change', sync);
+    motion.addEventListener?.('change', sync);
+    touchOnly.addEventListener?.('change', sync);
     document.addEventListener('visibilitychange', sync);
     window.addEventListener('pagehide', stop);
     window.addEventListener('pageshow', sync);

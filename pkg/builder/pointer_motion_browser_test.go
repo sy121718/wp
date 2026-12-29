@@ -99,6 +99,22 @@ func TestPointerMotionBrowser(t *testing.T) {
 	wait(`!active(3)`)
 	check(s.MoveMouse(150, 280))
 	wait(`active(3)===1`)
+	// 从鼠标切换到纯触控后，应释放已经运行的动效，不接受兼容鼠标事件。
+	touch := func(enabled bool) {
+		check(s.Do(chromedp.Func(func(ctx context.Context, target *chromedp.Target) error {
+			_, err := cdp.Call(ctx, target, emulation.SetTouchEmulationEnabled, emulation.SetTouchEmulationEnabledParams{Enabled: enabled})
+			return err
+		})))
+	}
+	touch(true)
+	wait(`matchMedia('(any-pointer: coarse) and (not (any-pointer: fine))').matches && !active(3)`)
+	run(`nodes[3].dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',bubbles:true}))`)
+	wait(`!active(3)`)
+	run(`matchMedia('(any-pointer: coarse) and (not (any-pointer: fine))').addEventListener('change',e=>window.mouseReady=!e.matches,{once:true})`)
+	touch(false)
+	wait(`window.mouseReady===true`)
+	check(s.MoveMouse(165, 280))
+	wait(`active(3)===1`)
 	run(`nodes[3].style.top='200vh'`)
 	wait(`!active(3)`)
 }
