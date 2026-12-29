@@ -2,6 +2,9 @@ package jet
 
 import (
 	"fmt"
+	"io"
+	"io/fs"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -90,7 +93,14 @@ func AdminSugarRegistry() *engine.SugarRegistry {
 
 // ExpandAdminSugar 使用后台内置组件注册表展开模板语法糖。
 func ExpandAdminSugar(templateName, src string) (string, error) {
-	return engine.ExpandSugar(templateName, src, AdminSugarRegistry())
+	expanded, err := engine.ExpandSugar(templateName, src, AdminSugarRegistry())
+	if err != nil {
+		return "", err
+	}
+	if err := singleFileSet().CheckExpandedHTML(templateName, expanded); err != nil {
+		return "", err
+	}
+	return expanded, nil
 }
 
 // WithAdminSugar 返回挂载后台内置组件注册表的引擎 Option（供测试或独立 Set 使用）。
@@ -355,4 +365,19 @@ func fieldInvalidExpr(props map[string]string, current string) string {
 		return ""
 	}
 	return current
+}
+
+// 单文件展开只知道公共模板。业务布局和跨文件依赖留到真实模板集装配后校验。
+var singleFileSet = sync.OnceValue(func() *engine.Set {
+	return engine.NewSet(singleFileUI{ui.TemplatesFS()}, engine.WithTemplateNameExtensions([]string{"", ".html"}), WithAdminSugar())
+})
+
+type singleFileUI struct{ fs.FS }
+
+func (l singleFileUI) Exists(name string) bool {
+	info, err := fs.Stat(l.FS, strings.TrimPrefix(path.Clean("/"+name), "/"))
+	return err == nil && !info.IsDir()
+}
+func (l singleFileUI) Open(name string) (io.ReadCloser, error) {
+	return l.FS.Open(strings.TrimPrefix(path.Clean("/"+name), "/"))
 }

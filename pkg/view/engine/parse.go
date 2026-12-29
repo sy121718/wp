@@ -39,6 +39,7 @@ type Template struct {
 	passedBlocks    map[string]*BlockNode
 	Root            *ListNode // top-level root of the tree.
 
+	tags []htmlTag
 	text string // text parsed to create the template (or its parent)
 
 	// Parsing only; cleared after parse.
@@ -203,15 +204,11 @@ func (t *Template) recover(errp *error) {
 }
 
 func (s *Set) parse(name, text string, cacheAfterParsing bool) (t *Template, err error) {
-	t = &Template{
-		Name:         name,
-		ParseName:    name,
-		text:         text,
-		set:          s,
-		passedBlocks: make(map[string]*BlockNode),
-	}
-	defer t.recover(&err)
+	t, _, err = s.parseWithSource(name, text, cacheAfterParsing)
+	return t, err
+}
 
+func (s *Set) parseWithSource(name, text string, cacheAfterParsing bool) (*Template, string, error) {
 	expanded := text
 	if s.leftDelim == "" && s.rightDelim == "" {
 		var exists func(string) bool
@@ -221,16 +218,36 @@ func (s *Set) parse(name, text string, cacheAfterParsing bool) (t *Template, err
 		var sugarErr error
 		expanded, sugarErr = expandSugarWith(name, text, s.sugar, s.extensions, exists)
 		if sugarErr != nil {
-			return nil, sugarErr
+			return nil, "", sugarErr
 		}
 	}
+
+	t, err := s.parseExpanded(name, text, expanded, cacheAfterParsing, false)
+	return t, expanded, err
+}
+
+// CheckExpandedHTML 供单文件工具校验已展开的源码，只解析加载器中存在的共享引用。
+func (s *Set) CheckExpandedHTML(name, expanded string) error {
+	_, err := s.parseExpanded(name, expanded, expanded, true, true)
+	return err
+}
+
+func (s *Set) parseExpanded(name, text, expanded string, cacheAfterParsing, standalone bool) (t *Template, err error) {
+	t = &Template{
+		Name:         name,
+		ParseName:    name,
+		text:         text,
+		set:          s,
+		passedBlocks: make(map[string]*BlockNode),
+	}
+	defer t.recover(&err)
 
 	lexer := lex(name, expanded, false)
 	lexer.setDelimiters(s.leftDelim, s.rightDelim)
 	lexer.setCommentDelimiters(s.leftComment, s.rightComment)
 	lexer.run()
 	t.startParse(lexer)
-	t.parseTemplate(cacheAfterParsing)
+	t.parseTemplate(cacheAfterParsing, standalone)
 	t.stopParse()
 
 	if t.extends != nil {
@@ -242,6 +259,12 @@ func (s *Set) parse(name, text string, cacheAfterParsing bool) (t *Template, err
 	}
 
 	t.addBlocks(t.passedBlocks)
+	if s.leftDelim == "" && s.rightDelim == "" && (s.sugar != nil || strings.HasSuffix(name, ".html")) {
+		t.tags = staticTags(expanded)
+		if err := t.checkHTML(nil); err != nil {
+			return nil, err
+		}
+	}
 
 	return t, err
 }
@@ -257,7 +280,7 @@ func (t *Template) expectString(context string) string {
 
 // parse is the top-level parser for a template, essentially the same
 // It runs to EOF.
-func (t *Template) parseTemplate(cacheAfterParsing bool) (next Node) {
+func (t *Template) parseTemplate(cacheAfterParsing, standalone bool) (next Node) {
 	t.Root = t.newList(t.peek().pos)
 	// {{ extends|import stringLiteral }}
 	for t.peek().typ != itemEOF {
@@ -269,6 +292,14 @@ func (t *Template) parseTemplate(cacheAfterParsing bool) (next Node) {
 			token := t.nextNonSpace()
 			if token.typ == itemExtends || token.typ == itemImport {
 				s := t.expectString("extends|import")
+				if standalone {
+					// 单文件检查只解析真实可用的公共块，不为缺失的布局或导入创建空模板。
+					canonical := resolveImportCanonical(t.Name, s)
+					if !t.set.loader.Exists(resolveLoaderPath(canonical, t.set.extensions, t.set.loader.Exists)) {
+						t.expect(itemRightDelim, "extends|import", "closing delimiter")
+						continue
+					}
+				}
 				if token.typ == itemExtends {
 					if t.extends != nil {
 						t.errorf("Unexpected extends clause: each template can only extend one template")

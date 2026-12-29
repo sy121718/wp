@@ -222,15 +222,21 @@ func (s *Set) loadFromFile(templatePath string, cacheAfterParsing bool) (templat
 // Any referenced template (e.g. via `extends` or `import` statements) will be tried to be loaded from the cache.
 // If a referenced template has to be loaded and parsed, it will also not be put into the cache after parsing.
 func (s *Set) Parse(templatePath, contents string) (template *Template, err error) {
+	template, _, err = s.ParseWithSource(templatePath, contents)
+	return template, err
+}
+
+// ParseWithSource 与 Parse 共用编译流程。工具可继续检查展开后的属性，无需再次展开。
+func (s *Set) ParseWithSource(templatePath, contents string) (*Template, string, error) {
 	templatePath = filepath.ToSlash(templatePath)
 	switch path.Base(templatePath) {
 	case ".", "/":
-		return nil, errors.New("template path has no base name")
+		return nil, "", errors.New("template path has no base name")
 	}
 	// make sure it's absolute and clean it
 	templatePath = path.Join("/", templatePath)
 
-	return s.parse(templatePath, contents, false)
+	return s.parseWithSource(templatePath, contents, false)
 }
 
 // globalsMap 无锁读取当前不可变全局符号表快照（供 resolve / LookupGlobal / dumpAll 使用）。

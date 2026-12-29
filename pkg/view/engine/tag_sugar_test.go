@@ -763,7 +763,7 @@ func TestConditionalSlotsRenderActualHTML(t *testing.T) {
 		t.Fatalf("NewSugarRegistry: %v", err)
 	}
 	loader := NewInMemLoader()
-	loader.Set("/parts/table.html", `{{block tableOpen(id="")}}<table id="{{id}}"><thead>{{end}}{{block tableHeadClose()}}{{if hasSlot("head")}}{{yieldSlot("head")}}{{end}}</thead><tbody>{{end}}{{block tableClose()}}</tbody></table>{{end}}`)
+	loader.Set("/parts/table.html", `{{block tableOpen(id="")}}<table id="{{id}}"><thead><tr>{{end}}{{block tableHeadClose()}}{{if hasSlot("head")}}{{yieldSlot("head")}}{{end}}</tr></thead><tbody>{{end}}{{block tableClose()}}</tbody></table>{{end}}`)
 	loader.Set("/parts/panel.html", `{{block panelOpen(id)}}<section id="{{id}}"><header>{{if hasSlot("header")}}{{yieldSlot("header")}}{{end}}</header><main>{{end}}{{block panelClose()}}</main><footer>{{if hasSlot("footer")}}{{yieldSlot("footer")}}{{end}}</footer></section>{{end}}`)
 	loader.Set("/page.html", `<table x-table id="t1"><template x-slot='head' x-if="true"><th>HEAD1</th></template><tr><td>R1</td></tr></table>
 <table x-table id="t2"><template x-slot='head' x-if="false"><th>HEAD2</th></template><tr><td>R2</td></tr></table>

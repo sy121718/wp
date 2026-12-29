@@ -68,14 +68,6 @@ func startsWithTagWord(tag, word string) bool {
 	return false
 }
 
-func yieldTakesContent(tag string) bool {
-	if !startsWithTagWord(tag, "yield") {
-		return false
-	}
-	fields := strings.Fields(tag)
-	return len(fields) >= 3 && fields[len(fields)-1] == "content"
-}
-
 func hasRangeVarT(tag string) bool {
 	if !startsWithTagWord(tag, "range") {
 		return false
@@ -93,25 +85,15 @@ func templateProblems(src string) []string {
 			jetCommentOpen, openC, jetCommentClose, closeC))
 	}
 	stripped := stripJetComments(src)
-	expanded, sugarErr := viewjet.ExpandAdminSugar("", stripped)
+	// 使用真实 Jet 解析器检查控制块配平，避免另写一套 yield 与裁剪符语法。
+	expanded, sugarErr := viewjet.ExpandAdminSugar("integrity.html", stripped)
 	if sugarErr != nil {
-		problems = append(problems, fmt.Sprintf("模板标签语法糖解析错误：%v", sugarErr))
+		problems = append(problems, fmt.Sprintf("Jet 模板编译错误：%v", sugarErr))
 		return problems
 	}
 
-	var opens, ends int
 	var varTCall, bareT, rangeVarT bool
 	for _, tag := range scanTemplateTags(expanded) {
-		switch {
-		case tag == "end":
-			ends++
-		case startsWithTagWord(tag, "if"), startsWithTagWord(tag, "range"),
-			startsWithTagWord(tag, "block"), startsWithTagWord(tag, "with"):
-			opens++
-		case yieldTakesContent(tag):
-
-			opens++
-		}
 		if hasRangeVarT(tag) {
 			rangeVarT = true
 		}
@@ -123,11 +105,6 @@ func templateProblems(src string) []string {
 		if tag == "t" {
 			bareT = true
 		}
-	}
-	if opens != ends {
-		problems = append(problems, fmt.Sprintf(
-			"控制块不配平：if/range/block/with 共 %d 个，end 共 %d 个（那一行之后的内容会被整块吞掉或渲染中断，而 HTTP 仍是 200）",
-			opens, ends))
 	}
 	if varTCall && rangeVarT {
 		problems = append(problems, "调用 t(…) 的模板同时使用 range 变量 t：请重命名循环变量，避免遮蔽请求级翻译函数")
@@ -236,7 +213,7 @@ func TestTemplateTrimMarkersPreserveBlockBalance(t *testing.T) {
 		t.Fatalf("裁剪符误吞负号：%v", got)
 	}
 	for _, broken := range []string{strings.TrimSuffix(valid, "{{- end}}"), valid + "{{- end}}"} {
-		if !strings.Contains(strings.Join(templateProblems(broken), " "), "控制块不配平") {
+		if len(templateProblems(broken)) == 0 {
 			t.Errorf("未发现未配平控制块：%s", broken)
 		}
 	}

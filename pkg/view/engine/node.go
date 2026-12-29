@@ -135,7 +135,8 @@ func (l *ListNode) append(n Node) {
 			return
 		}
 		if nLen := len(l.Nodes); nLen > 0 {
-			if prev, ok := l.Nodes[nLen-1].(*TextNode); ok {
+			// 注释两侧的文本在源码中不连续，合并会丢失后半段标签的位置。
+			if prev, ok := l.Nodes[nLen-1].(*TextNode); ok && prev.Pos+Pos(len(prev.Text)) == tn.Pos {
 				prev.Text = append(prev.Text, tn.Text...)
 				return
 			}
