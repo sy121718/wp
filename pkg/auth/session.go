@@ -139,11 +139,7 @@ func GetUserSession(ctx context.Context, userID uint64) (*UserSession, error) {
 }
 
 func DeleteUserSession(ctx context.Context, userID uint64) error {
-	client, err := cache.GetRedis()
-	if err != nil {
-		return err
-	}
-	return client.Del(ctx, sessionKey(userID), onlineKey(userID)).Err()
+	return cache.Delete(ctx, sessionKey(userID), onlineKey(userID))
 }
 
 func RevokeUserSession(ctx context.Context, userID uint64) error {
@@ -190,10 +186,8 @@ func IsBlocked(ctx context.Context, userID uint64, sessionIssuedAt int64) (bool,
 	return false, nil
 }
 
-// VerifyCookieSession 在单次 MGet 往返内完成会话句柄索引、封禁时间戳与用户会话三重校验。
-//
-// 当 Cookie 已携带 HMAC 签名保护的 UserID 时，把原本每次请求的 3 次串行 Redis GET 合并为 1 次 MGet；
-// 若旧 Cookie 未携带 UserID（0），自动回退为先取 SessionIndex、再单次 MGet(blocked, session)。
+// VerifyCookieSession 批量读取并交叉校验会话句柄索引、封禁时间戳与用户会话。
+// 旧 Cookie 缺少签名保护的 UserID 时先读取 SessionIndex，再批量读取其余两项。
 // 返回 failKey 非空表示鉴权拒绝原因（对应 pkg/enums 错误键）；err 非空表示底层缓存不可用。
 func VerifyCookieSession(ctx context.Context, cs *CookieSession) (*UserSession, string, error) {
 	if cs == nil || strings.TrimSpace(cs.SessionID) == "" {

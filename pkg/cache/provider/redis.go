@@ -48,6 +48,11 @@ func normalizeConfig(cfg Config) Config {
 
 func (p *redisProvider) initRedis(in Config) (redis.UniversalClient, error) {
 	cfg := normalizeConfig(in)
+	// UniversalClient 多地址时使用 Cluster，ClusterOptions 不接收 DB。
+	// 显式拒绝无效隔离配置，避免把本应独立的会话和防重放键写入同一库。
+	if len(cfg.Addrs) > 1 && cfg.DB != 0 {
+		return nil, fmt.Errorf("Redis Cluster 多地址模式要求 redis.db 为 0")
+	}
 
 	client := redis.NewUniversalClient(&redis.UniversalOptions{
 		ContextTimeoutEnabled: cfg.ContextTimeoutEnabled,

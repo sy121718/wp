@@ -159,7 +159,18 @@ func Delete(ctx context.Context, keys ...string) error {
 	if err != nil {
 		return err
 	}
-	if err := client.Del(ctx, keys...).Err(); err != nil {
+	// 集群跨槽不能执行多键 DEL。按节点并行提交，部分成功时调用方可重试。
+	if _, cluster := client.(*redis.ClusterClient); cluster && len(keys) > 1 {
+		_, err = client.Pipelined(ctx, func(pipe redis.Pipeliner) error {
+			for _, key := range keys {
+				pipe.Del(ctx, key)
+			}
+			return nil
+		})
+	} else {
+		err = client.Del(ctx, keys...).Err()
+	}
+	if err != nil {
 		return fmt.Errorf("删除缓存失败: %w", err)
 	}
 	return nil
@@ -176,7 +187,8 @@ func getRawBytes(ctx context.Context, key string) ([]byte, error) {
 	return client.Get(ctx, key).Bytes()
 }
 
-// MGetBytes 在单次往返内批量读取多个键的原始字节；未命中或已过期的槽位为 nil。
+// MGetBytes 按传入顺序批量读取原始字节，未命中或已过期的位置为 nil。
+// 单机使用 MGET，集群按节点并行提交 GET，不保证跨节点原子快照。
 func MGetBytes(ctx context.Context, keys ...string) ([][]byte, error) {
 	if len(keys) == 0 {
 		return nil, nil
@@ -187,6 +199,29 @@ func MGetBytes(ctx context.Context, keys ...string) ([][]byte, error) {
 	client, err := GetRedis()
 	if err != nil {
 		return nil, err
+	}
+	if _, cluster := client.(*redis.ClusterClient); cluster && len(keys) > 1 {
+		pipe := client.Pipeline()
+		cmds := make([]*redis.StringCmd, len(keys))
+		for i, key := range keys {
+			cmds[i] = pipe.Get(ctx, key)
+		}
+		if _, err := pipe.Exec(ctx); err != nil && !errors.Is(err, redis.Nil) {
+			return nil, err
+		}
+		// Exec 只返回首个错误，缺失键不能掩盖后续节点的读取错误。
+		out := make([][]byte, len(keys))
+		for i, cmd := range cmds {
+			value, err := cmd.Bytes()
+			if errors.Is(err, redis.Nil) {
+				continue
+			}
+			if err != nil {
+				return nil, err
+			}
+			out[i] = value
+		}
+		return out, nil
 	}
 	vals, err := client.MGet(ctx, keys...).Result()
 	if err != nil {
