@@ -49,7 +49,7 @@ func TestURLAttributes(t *testing.T) {
 func TestRunBlocksUnsafeURL(t *testing.T) {
 	dir := t.TempDir()
 	writeTemplate(t, dir, "bad.html", "<p>ok</p>\n<a href=\"{{ .URL }}\">")
-	issues, _, err := run(dir, []string{dir}, nil, []string{".html"}, nil, nil)
+	issues, _, err := run(dir, []string{dir}, false, []string{".html"}, nil, nil)
 	if err != nil || len(issues) != 1 || !strings.Contains(issues[0], "bad.html:2:") || !strings.Contains(issues[0], "safeURL") {
 		t.Fatalf("URL问题必须带行号进入阻断清单：issues=%v err=%v", issues, err)
 	}

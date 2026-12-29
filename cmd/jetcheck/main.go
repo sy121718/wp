@@ -33,7 +33,7 @@ import (
 )
 
 func main() {
-	file := flag.String("file", "", "只展开单个模板的原生元素指令和属性，不解析引用、路由或 DTO")
+	file := flag.String("file", "", "检查单个模板的指令、属性与 HTML 结构，不加载业务引用、路由或 DTO")
 	dir := flag.String("dir", "internal/templates", "模板目录")
 	root := flag.String("root", "", "模板根（用于解析以 / 开头的引用；默认等于 -dir）")
 	exts := flag.String("ext", ".html", "模板扩展名（逗号分隔）")
@@ -41,7 +41,7 @@ func main() {
 	allow := flag.String("allow", "", "忽略的模板函数名（逗号分隔；用于已知待修缺陷，慎用）")
 	langDir := flag.String("lang-dir", "public/lang", "词条默认源目录（空串关闭缺词对账）")
 	verbose := flag.Bool("v", false, "打印检查通过的文件数")
-	urlOnly := flag.Bool("url-only", false, "检查原生指令、动态 URL 属性和路由名（跨模板根门禁）")
+	urlOnly := flag.Bool("url-only", false, "检查 Jet 编译、HTML 结构、动态 URL 属性和路由名（跨模板根门禁）")
 	routesRoot := flag.String("routes", "internal", "扫描 .Name(...) 路由名的 Go 源码目录（空串关闭 route 名校验）")
 	pageFields := flag.Bool("page-fields", true, "校验页面模板字段与控制器 DTO 的对应关系（需要 go/types，较慢）")
 	flag.Parse()
@@ -63,42 +63,15 @@ func main() {
 	}
 	roots := append([]string{*root}, splitExts(*shared)...)
 	if *urlOnly {
-		files, err := collectTemplates(*dir, splitExts(*exts))
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "jetcheck:", err)
-			os.Exit(2)
-		}
-		count := 0
-		for _, file := range files {
-			content, err := os.ReadFile(file)
-			if err != nil {
-				fmt.Fprintln(os.Stderr, "jetcheck:", err)
-				os.Exit(2)
-			}
-			for _, issue := range checkNativeAndURLs(file, string(content)) {
-				fmt.Println(issue)
-				count++
-			}
-		}
-		routeIssues, err := routeNameIssues(*dir, *routesRoot, splitExts(*exts))
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "jetcheck:", err)
-			os.Exit(2)
-		}
-		for _, issue := range routeIssues {
-			fmt.Println(issue)
-		}
-		if count+len(routeIssues) > 0 {
-			os.Exit(1)
-		}
-		return
+		*langDir = ""
+		*pageFields = false
 	}
 	dictionaries, err := loadDictionaries(*langDir)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "jetcheck:", err)
 		os.Exit(2)
 	}
-	issues, checked, err := run(*dir, roots, splitExts(*shared), splitExts(*exts), allowed, dictionaries)
+	issues, checked, err := run(*dir, roots, *urlOnly, splitExts(*exts), allowed, dictionaries)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "jetcheck:", err)
 		os.Exit(2)
@@ -140,21 +113,42 @@ func splitExts(raw string) []string {
 	return out
 }
 
-func run(dir string, roots []string, shared []string, exts []string, allowed map[string]struct{}, dicts map[string]map[string]string) (issues []string, checked int, err error) {
+func run(dir string, roots []string, nativeOnly bool, exts []string, allowed map[string]struct{}, dicts map[string]map[string]string) (issues []string, checked int, err error) {
 	root := roots[0]
-	files, err := collectTemplates(dir, exts)
+	files, err := collectTemplates(dir, exts, nativeOnly)
 	if err != nil {
 		return nil, 0, err
 	}
-	funcs, err := collectRegisteredFuncs()
-	if err != nil {
-		return nil, 0, err
+	var funcs map[string]struct{}
+	if !nativeOnly {
+		funcs, err = collectRegisteredFuncs()
+		if err != nil {
+			return nil, 0, err
+		}
 	}
 
 	loaders := []jet.Loader{jet.NewOSFileSystemLoader(root)}
-	for _, extra := range shared {
-		if info, statErr := os.Stat(extra); statErr == nil && info.IsDir() {
-			loaders = append(loaders, jet.NewOSFileSystemLoader(extra))
+	var sharedNames []string
+	for _, extra := range roots[1:] {
+		if filepath.Clean(extra) == filepath.Clean(root) {
+			continue
+		}
+		if _, statErr := os.Stat(extra); errors.Is(statErr, os.ErrNotExist) {
+			continue
+		} else if statErr != nil {
+			return nil, 0, statErr
+		}
+		loaders = append(loaders, jet.NewOSFileSystemLoader(extra))
+		paths, err := collectTemplates(extra, exts, false)
+		if err != nil {
+			return nil, 0, err
+		}
+		for _, path := range paths {
+			name, err := filepath.Rel(extra, path)
+			if err != nil {
+				return nil, 0, err
+			}
+			sharedNames = append(sharedNames, "/"+filepath.ToSlash(name))
 		}
 	}
 	var loader jet.Loader = loaders[0]
@@ -162,6 +156,8 @@ func run(dir string, roots []string, shared []string, exts []string, allowed map
 		loader = multi.NewLoader(loaders...)
 	}
 	set := jet.NewSet(loader, jet.WithSafeWriter(nil), jet.InDevelopmentMode(), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
+	templates := make(map[string]*jet.Template, len(files))
+	var parsed []*jet.Template
 	for _, file := range files {
 		rel, err := filepath.Rel(dir, file)
 		if err != nil {
@@ -176,15 +172,23 @@ func run(dir string, roots []string, shared []string, exts []string, allowed map
 			continue
 		}
 
-		if _, parseErr := set.Parse(rel, string(content)); parseErr != nil {
+		// 目录检查必须使用真实加载器，单文件展开看不到业务 import 中的块。
+		tpl, expanded, parseErr := set.ParseWithSource(rel, string(content))
+		if parseErr != nil {
 			issues = append(issues, formatParseError(rel, parseErr))
+			// 展开失败仍查原文中的危险 URL，避免首个错误掩盖其他问题。
+			if expanded == "" {
+				expanded = string(content)
+			}
+		} else {
+			templates[tpl.Name] = tpl
+			parsed = append(parsed, tpl)
 		}
-		// 注释里的用法示例不算引用与调用：剥离时保留行号；同时展开编译期标签与属性语法糖。
-		code := stripJetComments(string(content))
-		if expanded, serr := viewjet.ExpandAdminSugar(rel, code); serr == nil {
-			code = expanded
-		}
+		code := stripJetComments(expanded)
 		issues = append(issues, checkURLAttributes(rel, code)...)
+		if nativeOnly {
+			continue
+		}
 		issues = append(issues, checkReferences(rel, code, roots)...)
 		issues = append(issues, checkShortTags(rel, code, funcs, allowed)...)
 		issues = append(issues, checkTranslations(rel, code, dicts)...)
@@ -193,18 +197,36 @@ func run(dir string, roots []string, shared []string, exts []string, allowed map
 			issues = append(issues, checkComponentDTO(rel, code, filepath.Dir(file))...)
 		}
 	}
+	// 用加载器的优先级解析共享根。只用于补齐 include 的上下文，不重复统计主目录。
+	for _, name := range sharedNames {
+		if templates[name] != nil {
+			continue
+		}
+		tpl, err := set.GetTemplate(name)
+		if err != nil {
+			issues = append(issues, formatParseError(name, err))
+			continue
+		}
+		templates[tpl.Name] = tpl
+	}
+	// 等所有文件编译完再按原文件顺序查静态 include，避免依赖文件名排序。
+	for _, tpl := range parsed {
+		if err := tpl.CheckHTMLIncludes(templates); err != nil {
+			issues = append(issues, formatParseError(strings.TrimPrefix(tpl.Name, "/"), err))
+		}
+	}
 	return issues, checked, nil
 }
 
-func collectTemplates(dir string, exts []string) ([]string, error) {
+func collectTemplates(dir string, exts []string, includeFixtures bool) ([]string, error) {
 	var files []string
 	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() {
-			// testdata 是渲染夹具，不是会进生产的页面：语法照看，词条与引用不参与对账。
-			if d.Name() == "testdata" {
+			// 浏览器 Jet 夹具也检查结构。构建器 testdata 是渲染后的金样，不能再次按模板解析。
+			if (!includeFixtures && strings.EqualFold(d.Name(), "testdata")) || strings.HasSuffix("/"+filepath.ToSlash(filepath.Clean(path)), "/pkg/builder/testdata/golden") {
 				return filepath.SkipDir
 			}
 			return nil

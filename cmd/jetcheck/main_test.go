@@ -21,7 +21,7 @@ func writeTemplate(t *testing.T, root, rel, content string) {
 func TestRunReportsParseError(t *testing.T) {
 	dir := t.TempDir()
 	writeTemplate(t, dir, "bad.html", "{{if}}")
-	issues, checked, err := run(dir, []string{dir}, nil, []string{".html"}, nil, nil)
+	issues, checked, err := run(dir, []string{dir}, false, []string{".html"}, nil, nil)
 	if err != nil {
 		t.Fatalf("run 失败: %v", err)
 	}
@@ -36,7 +36,7 @@ func TestRunReportsParseError(t *testing.T) {
 func TestRunReportsMissingReference(t *testing.T) {
 	dir := t.TempDir()
 	writeTemplate(t, dir, "page.html", `{{include "missing.html"}}`)
-	issues, _, err := run(dir, []string{dir}, nil, []string{".html"}, nil, nil)
+	issues, _, err := run(dir, []string{dir}, false, []string{".html"}, nil, nil)
 	if err != nil {
 		t.Fatalf("run 失败: %v", err)
 	}
@@ -50,7 +50,7 @@ func TestRunResolvesRootAndSharedReferences(t *testing.T) {
 	shared := t.TempDir()
 	writeTemplate(t, dir, "admin/page.html", `{{include "/admin/partials/shell.html"}}{{include "partials/shell.html"}}`)
 	writeTemplate(t, shared, "admin/partials/shell.html", "<div>shell</div>")
-	issues, _, err := run(dir, []string{dir, shared}, nil, []string{".html"}, nil, nil)
+	issues, _, err := run(dir, []string{dir, shared}, false, []string{".html"}, nil, nil)
 	if err != nil {
 		t.Fatalf("run 失败: %v", err)
 	}
@@ -62,7 +62,7 @@ func TestRunResolvesRootAndSharedReferences(t *testing.T) {
 func TestRunIgnoresCommentExamples(t *testing.T) {
 	dir := t.TempDir()
 	writeTemplate(t, dir, "doc.html", "{* 用法：{{include \"missing.html\"}} {{badTag()}} *}\n<p>ok</p>")
-	issues, _, err := run(dir, []string{dir}, nil, []string{".html"}, nil, nil)
+	issues, _, err := run(dir, []string{dir}, false, []string{".html"}, nil, nil)
 	if err != nil {
 		t.Fatalf("run 失败: %v", err)
 	}
@@ -74,7 +74,7 @@ func TestRunIgnoresCommentExamples(t *testing.T) {
 func TestRunReportsUnregisteredShortTag(t *testing.T) {
 	dir := t.TempDir()
 	writeTemplate(t, dir, "tag.html", "{{notRegisteredTag()}}")
-	issues, _, err := run(dir, []string{dir}, nil, []string{".html"}, nil, nil)
+	issues, _, err := run(dir, []string{dir}, false, []string{".html"}, nil, nil)
 	if err != nil {
 		t.Fatalf("run 失败: %v", err)
 	}
@@ -87,7 +87,7 @@ func TestRunHonoursAllowList(t *testing.T) {
 	dir := t.TempDir()
 	writeTemplate(t, dir, "tag.html", "{{notRegisteredTag()}}")
 	allowed := map[string]struct{}{"notRegisteredTag": {}}
-	issues, _, err := run(dir, []string{dir}, nil, []string{".html"}, allowed, nil)
+	issues, _, err := run(dir, []string{dir}, false, []string{".html"}, allowed, nil)
 	if err != nil {
 		t.Fatalf("run 失败: %v", err)
 	}
@@ -99,7 +99,7 @@ func TestRunHonoursAllowList(t *testing.T) {
 func TestRunAcceptsBuiltinAndInjectedFunctions(t *testing.T) {
 	dir := t.TempDir()
 	writeTemplate(t, dir, "ok.html", `{{if len(x) > 0}}{{t("k", "v")}}{{range _, v := x}}{{v}}{{end}}{{end}}`)
-	issues, _, err := run(dir, []string{dir}, nil, []string{".html"}, nil, nil)
+	issues, _, err := run(dir, []string{dir}, false, []string{".html"}, nil, nil)
 	if err != nil {
 		t.Fatalf("run 失败: %v", err)
 	}
@@ -112,7 +112,7 @@ func TestRunReportsMissingTranslationKey(t *testing.T) {
 	dir := t.TempDir()
 	writeTemplate(t, dir, "i18n.html", `{{t("navHome", "首页")}}`)
 	dicts := map[string]map[string]string{"zh-CN": {"navHome": "首页"}}
-	issues, _, err := run(dir, []string{dir}, nil, []string{".html"}, nil, dicts)
+	issues, _, err := run(dir, []string{dir}, false, []string{".html"}, nil, dicts)
 	if err != nil {
 		t.Fatalf("run 失败: %v", err)
 	}
@@ -120,7 +120,7 @@ func TestRunReportsMissingTranslationKey(t *testing.T) {
 		t.Fatalf("词条存在时不应报警，得到 %v", issues)
 	}
 
-	issues, _, err = run(dir, []string{dir}, nil, []string{".html"}, nil, map[string]map[string]string{"zh-CN": {}})
+	issues, _, err = run(dir, []string{dir}, false, []string{".html"}, nil, map[string]map[string]string{"zh-CN": {}})
 	if err != nil {
 		t.Fatalf("run 失败: %v", err)
 	}
@@ -133,7 +133,7 @@ func TestRunReportsPlaceholderDrift(t *testing.T) {
 	dir := t.TempDir()
 	writeTemplate(t, dir, "ph.html", `{{t("seoClean", "扫描完成")}}`)
 	dicts := map[string]map[string]string{"zh-CN": {"seoClean": "已扫描 {scanned} 个页面"}}
-	issues, _, err := run(dir, []string{dir}, nil, []string{".html"}, nil, dicts)
+	issues, _, err := run(dir, []string{dir}, false, []string{".html"}, nil, dicts)
 	if err != nil {
 		t.Fatalf("run 失败: %v", err)
 	}

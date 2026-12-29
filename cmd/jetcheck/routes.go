@@ -73,7 +73,7 @@ func routeNameIssues(dir, routesRoot string, exts []string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	files, err := collectTemplates(dir, exts)
+	files, err := collectTemplates(dir, exts, false)
 	if err != nil {
 		return nil, err
 	}
