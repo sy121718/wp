@@ -3,12 +3,7 @@ package pagecontract
 import (
 	"context"
 	"errors"
-	"go_wp/pkg/pagination"
-	"time"
 
-	"gorm.io/gorm"
-
-	blockcontract "go_wp/internal/module/block/contract"
 	pagedto "go_wp/internal/module/page/dto"
 )
 
@@ -104,10 +99,6 @@ type PageDependencyLookup interface {
 		refs []DependencyPageRef, err error)
 }
 
-type PageMenuStalePort interface {
-	MarkMenuStaleTx(ctx context.Context, tx *gorm.DB, projectID, kind string, at time.Time) (n int64, err error)
-}
-
 // PageBuildTask 是批量提交页面构建队列任务的轻量入参（声明在 pagecontract 内以保持 page->build 无反向依赖）。
 type PageBuildTask struct {
 	PageID         string
@@ -130,114 +121,6 @@ const (
 )
 
 const RebuildBatchCapacity = 20
-
-type PageService interface {
-	PageDependencyLookup
-
-	KindsOfPaths(ctx context.Context, projectID string, paths []string) (map[string]string, error)
-
-	Create(ctx context.Context, req *pagedto.CreateReq) (res *pagedto.PageResp, err error)
-
-	List(ctx context.Context, req *pagedto.ListReq) (res []pagedto.PageResp, err error)
-	ListPaged(ctx context.Context, req *pagedto.ListReq) (*pagination.Result[pagedto.PageResp], error)
-
-	UntranslatedPageLangs(ctx context.Context, projectID string) (rows []TranslationMissResp, err error)
-
-	PageLangStates(ctx context.Context, pageID string) (rows []PageLangStateResp, err error)
-
-	ExcludePageLang(ctx context.Context, pageID, lang string) (retired int, err error)
-
-	RestorePageLang(ctx context.Context, pageID, lang string) error
-
-	ListPageTitles(ctx context.Context, projectID, siteID string) (res []pagedto.PageTitleResp, err error)
-	Detail(ctx context.Context, req *pagedto.DetailReq) (res *pagedto.PageResp, err error)
-
-	ProjectOfPage(ctx context.Context, pageID string) (projectID string, err error)
-	SiteOfPage(ctx context.Context, pageID string) (siteID string, err error)
-
-	ListDrafts(ctx context.Context) (res []pagedto.PageDraftResp, err error)
-
-	// ListDraftsByProject 只读指定工程的草稿文档，替代跨全工程拉取后内存过滤。
-	ListDraftsByProject(ctx context.Context, projectID string) (res []pagedto.PageDraftResp, err error)
-	SaveDraft(ctx context.Context, req *pagedto.SaveDraftReq) (res *pagedto.PageResp, err error)
-	ListRevisions(ctx context.Context, req *pagedto.RevisionReq) (res []pagedto.RevisionResp, err error)
-
-	CompilePreview(ctx context.Context, docJSON []byte, projectID, currentPath, lang string, canvasFrames bool) (html []byte, err error)
-
-	Build(ctx context.Context, req *pagedto.BuildReq) (res *pagedto.PublishResp, err error)
-
-	RunPageBuildJob(ctx context.Context, req *pagedto.PageBuildJobReq) (err error)
-
-	Publish(ctx context.Context, req *pagedto.PublishReq) (res *pagedto.PublishResp, err error)
-
-	PublishAllLanguages(ctx context.Context, req *pagedto.PublishReq) (res *pagedto.PublishAllResp, err error)
-
-	Rollback(ctx context.Context, req *pagedto.RollbackReq) (res *pagedto.PublishResp, err error)
-
-	UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res *pagedto.PublishResp, err error)
-
-	RebuildArtifact(ctx context.Context, req *pagedto.RebuildArtifactReq) (res *pagedto.RebuildArtifactResp, err error)
-
-	GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCArtifactsReq) (res *pagedto.GCArtifactsResp, err error)
-
-	PurgeRetention(ctx context.Context) (deletedRevisions int64, err error)
-
-	SEOPatrol(ctx context.Context, req *pagedto.SEOPatrolReq) (res *pagedto.SEOPatrolResp, err error)
-
-	AuditPublication(ctx context.Context) (res *pagedto.PublicationAuditResp, err error)
-
-	Delete(ctx context.Context, req *pagedto.DeleteReq) (err error)
-
-	// ListArticleCopies 按工程 + 来源文章列出复制出来的独立页面副本（只读出处）。
-	ListArticleCopies(ctx context.Context, req *pagedto.ArticleCopyListReq) (res []pagedto.ArticleCopyResp, err error)
-
-	// BulkDelete 在同一次事务里删除整批页面：任一目标缺失 / 非法 / 仍被引用都整批拒绝，
-	// 不返回部分成功。
-	BulkDelete(ctx context.Context, req *pagedto.BulkDeleteReq) (err error)
-
-	// BulkDeleteRedirect 在同一次事务里删除整批重定向：任一目标非法 / 不存在 / 归属变化
-	// 都整批拒绝，不返回部分成功。
-	BulkDeleteRedirect(ctx context.Context, req *pagedto.RedirectBulkDeleteReq) (err error)
-
-	MarkStaleForTheme(ctx context.Context, projectID, themeID string) (ids []string, err error)
-
-	MarkStaleForBlock(ctx context.Context, blockID string) (ids []string, err error)
-
-	MarkStaleByRegistryVersion(ctx context.Context, current string) (ids []string, err error)
-
-	MarkStaleForI18n(ctx context.Context) error
-
-	// MarkStaleForI18nKeys 按真实命中的词条 key 精准失效（逐 key 依赖）。
-	MarkStaleForI18nKeys(ctx context.Context, keys []string) error
-
-	MarkProjectStaleByDependency(ctx context.Context, projectID, kind, key string) (ids []string, err error)
-	MarkStaleByDependency(ctx context.Context, kind, key string) (ids []string, err error)
-
-	RebuildStale(ctx context.Context, ids []string) error
-
-	RebuildStaleStrict(ctx context.Context, ids []string) error
-	RebuildStaleSelection(ctx context.Context, req *pagedto.PagesStaleRebuildFormReq) (int, error)
-
-	CountBlockReference(ctx context.Context, blockID string) (int64, error)
-
-	ListBlockSourceRefs(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error)
-
-	ListStalePages(ctx context.Context, req *pagedto.StalePageListReq) (res *pagedto.StalePageListResp, err error)
-
-	AttachThemeToUnassigned(ctx context.Context, projectID, themeID string) error
-
-	ListRedirects(ctx context.Context, req *pagedto.RedirectListReq) (res *pagedto.RedirectListResp, err error)
-
-	CreateRedirect(ctx context.Context, req *pagedto.RedirectCreateReq) (res *pagedto.RedirectItemResp, err error)
-
-	UpdateRedirect(ctx context.Context, req *pagedto.RedirectUpdateReq) (res *pagedto.RedirectItemResp, err error)
-
-	ToggleRedirect(ctx context.Context, req *pagedto.RedirectToggleReq) (res *pagedto.RedirectItemResp, err error)
-
-	DeleteRedirect(ctx context.Context, req *pagedto.RedirectDeleteReq) (err error)
-
-	MergeRedirectChain(ctx context.Context, req *pagedto.RedirectMergeReq) (res *pagedto.RedirectItemResp, err error)
-}
 
 // ArticleCopyReader 是「文章复制出的独立页面」的只读查询端口：
 // 内容模块经它列出某篇文章在指定工程里创建了哪些副本，以及各自的草稿与公开路径。

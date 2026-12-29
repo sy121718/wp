@@ -22,11 +22,11 @@ func (h *pagesAdminHandle) pageOf(c *web.Ctx, pageID string) (*pagecontract.Page
 		return nil, errPagesServiceMissing
 	}
 	ctx := c.Context()
-	projectID, err := h.pages.ProjectOfPage(ctx, pageID)
+	projectID, err := h.service.ProjectOfPage(ctx, pageID)
 	if err != nil {
 		return nil, err
 	}
-	return h.pages.Detail(ctx, &pagecontract.DetailReq{ProjectID: projectID, ID: pageID})
+	return h.service.Detail(ctx, &pagecontract.DetailReq{ProjectID: projectID, ID: pageID})
 }
 
 // enabledLangsOf 给出工程启用的语言；取不到时退回默认语言。
@@ -78,6 +78,6 @@ func (h *pagesAdminHandle) TranslationMissCancel(c *web.Ctx) error {
 	}
 	pageID := strings.TrimSpace(req.PageID)
 	lang := strings.TrimSpace(req.Lang)
-	_, err = h.pages.ExcludePageLang(c.Context(), pageID, lang)
+	_, err = h.service.ExcludePageLang(c.Context(), pageID, lang)
 	return err
 }

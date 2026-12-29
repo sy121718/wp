@@ -11,11 +11,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"go_wp/internal/builder/publish"
+	pipeline "go_wp/internal/builder/publish"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
 	projectdto "go_wp/internal/module/project/dto"
@@ -42,26 +41,14 @@ func (p structureTemplatePortForTest) ResolveStructureDocument(ctx context.Conte
 	return tpl.Document, nil
 }
 
-func injectStructureTemplatePort(t *testing.T, db *gorm.DB, svc pagecontract.PageService) *contenttemplateservice.Service {
+func injectStructureTemplatePort(t *testing.T, db *gorm.DB, svc *pageservice.Service) *contenttemplateservice.Service {
 	t.Helper()
-	setter, ok := svc.(interface {
-		Link(pageservice.PageLinkDeps)
-	})
-	if !ok {
-		t.Fatal("page service 未暴露 Link 注入点")
-	}
 	projects := projectservice.NewService(db)
 	tplSvc := contenttemplateservice.NewService(db, projects, core.NewEntitySourceRegistry())
-	setter.Link(pageservice.PageLinkDeps{StructureTemplate: structureTemplatePortForTest{svc: tplSvc}})
+	svc.Link(pageservice.PageLinkDeps{StructureTemplate: structureTemplatePortForTest{svc: tplSvc}})
 	// 页面写入事务内的模板存在性复核端口：缺了它，任何引用结构模板的写入都会
 	// fail-closed（这正是生产行为），夹具必须与生产装配一样注入。
-	if existence, ok := svc.(interface {
-		Link(pageservice.PageLinkDeps)
-	}); ok {
-		existence.Link(pageservice.PageLinkDeps{TemplateExistence: tplSvc})
-	} else {
-		t.Fatal("page service 未暴露模板存在性端口注入点（Link）")
-	}
+	svc.Link(pageservice.PageLinkDeps{TemplateExistence: tplSvc})
 	return tplSvc
 }
 
@@ -99,7 +86,7 @@ func applySiteTheme(t *testing.T, db *gorm.DB, projectID, themeID string) {
 	}
 }
 
-func createPageAndReadStructure(t *testing.T, db *gorm.DB, svc pagecontract.PageService, projectID, path string) (pageID, headerTemplateID string) {
+func createPageAndReadStructure(t *testing.T, db *gorm.DB, svc *pageservice.Service, projectID, path string) (pageID, headerTemplateID string) {
 	t.Helper()
 	ctx := context.Background()
 	page, err := svc.Create(ctx, &pagedto.CreateReq{
@@ -150,7 +137,7 @@ func countStagedDepRows(t *testing.T, db *gorm.DB, pageID, kind, key string) int
 	return n
 }
 
-func stagedArtifactIDOf(t *testing.T, svc pagecontract.PageService, projectID, pageID string) string {
+func stagedArtifactIDOf(t *testing.T, svc *pageservice.Service, projectID, pageID string) string {
 	t.Helper()
 	detail, err := svc.Detail(context.Background(), &pagedto.DetailReq{ProjectID: projectID, ID: pageID})
 	if err != nil {
@@ -162,7 +149,7 @@ func stagedArtifactIDOf(t *testing.T, svc pagecontract.PageService, projectID, p
 	return *detail.StagedArtifactID
 }
 
-func previewOf(t *testing.T, svc pagecontract.PageService, projectID, pageID, currentPath string) string {
+func previewOf(t *testing.T, svc *pageservice.Service, projectID, pageID, currentPath string) string {
 	t.Helper()
 	ctx := context.Background()
 	detail, err := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: pageID})

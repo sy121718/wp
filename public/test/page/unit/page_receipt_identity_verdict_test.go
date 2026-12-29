@@ -7,6 +7,7 @@ import (
 
 	pagedto "go_wp/internal/module/page/dto"
 	pagepageservice "go_wp/internal/module/page/service"
+	pageservice "go_wp/internal/module/page/service"
 
 	"gorm.io/gorm"
 )
@@ -43,15 +44,9 @@ func markPublicationLedger(t *testing.T, db *gorm.DB, pageID, lang, path, artifa
 	}
 }
 
-func capturedFrom(t *testing.T, svc any, projectID, pageID, lang string) string {
+func capturedFrom(t *testing.T, svc *pageservice.Service, projectID, pageID, lang string) string {
 	t.Helper()
-	capturer, ok := svc.(interface {
-		CaptureFromReceiptIDForTest(context.Context, string, string, string) string
-	})
-	if !ok {
-		t.Fatal("页面服务未提供捕获身份导出口")
-	}
-	return capturer.CaptureFromReceiptIDForTest(context.Background(), projectID, pageID, lang)
+	return svc.CaptureFromReceiptIDForTest(context.Background(), projectID, pageID, lang)
 }
 
 func TestCapturedFromReceiptIDSeparatesZeroFromUnknown(t *testing.T) {

@@ -8,14 +8,13 @@ import (
 
 	artifactservice "go_wp/internal/module/artifact/service"
 	blockservice "go_wp/internal/module/block/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
 	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
 )
 
-func newDegradedPageService(t *testing.T, db *gorm.DB) pagecontract.PageService {
+func newDegradedPageService(t *testing.T, db *gorm.DB) *pageservice.Service {
 	t.Helper()
 	projects := projectservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)

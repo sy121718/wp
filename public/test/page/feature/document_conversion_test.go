@@ -10,9 +10,9 @@ import (
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
-	pageservice "go_wp/internal/module/page/service"
 	"go_wp/pkg/builder"
 	json "go_wp/pkg/jsonx"
+
 	"gorm.io/gorm"
 )
 
@@ -28,11 +28,10 @@ func (p conversionFailurePort) SaveDraftDocumentTx(ctx context.Context, tx *gorm
 }
 
 func TestDocumentConversionAtomicConflictAndReplay(t *testing.T) {
-	db, api, projectID := newPageService(t)
-	svc := api.(*pageservice.Service)
-	templates := injectStructureTemplatePort(t, db, api)
+	db, svc, projectID := newPageService(t)
+	templates := injectStructureTemplatePort(t, db, svc)
 	ctx := context.Background()
-	page, err := api.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none", DraftPath: "/convert", DraftDocument: json.RawMessage(pageDocument)})
+	page, err := svc.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, SiteID: defaultSiteIDForProject(t, db, projectID), Kind: "home", ContentTargetType: "none", DraftPath: "/convert", DraftDocument: json.RawMessage(pageDocument)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +53,7 @@ func TestDocumentConversionAtomicConflictAndReplay(t *testing.T) {
 	}
 	assertVersions := func(want int64) {
 		t.Helper()
-		gotPage, e := api.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: page.ID})
+		gotPage, e := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: page.ID})
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -96,7 +95,7 @@ func TestDocumentConversionAtomicConflictAndReplay(t *testing.T) {
 		t.Fatalf("重放记录必须相等: %+v %+v %v", records, replayed, err)
 	}
 	assertVersions(2)
-	if _, err = api.SaveDraft(ctx, &pagedto.SaveDraftReq{ID: page.ID, ExpectedVersion: 2, DraftPath: "/convert", DraftDocument: json.RawMessage(plainActionDocument)}); err != nil {
+	if _, err = svc.SaveDraft(ctx, &pagedto.SaveDraftReq{ID: page.ID, ExpectedVersion: 2, DraftPath: "/convert", DraftDocument: json.RawMessage(plainActionDocument)}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = svc.ApplyDocumentConversions(ctx, projectID, plan, templates); err == nil {

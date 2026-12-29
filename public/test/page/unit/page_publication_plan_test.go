@@ -2,6 +2,7 @@ package unit
 
 import (
 	"context"
+	pageservice "go_wp/internal/module/page/service"
 	json "go_wp/pkg/jsonx"
 	publish "go_wp/pkg/publish"
 	"os"
@@ -9,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
@@ -40,7 +40,7 @@ func hreflangLinesOf(html string) []string {
 	return out
 }
 
-func buildAndPublishLang(t *testing.T, svc pagecontract.PageService, pageID, lang string) {
+func buildAndPublishLang(t *testing.T, svc *pageservice.Service, pageID, lang string) {
 	t.Helper()
 	ctx := context.Background()
 	if _, err := svc.Build(ctx, &pagedto.BuildReq{ID: pageID, Lang: lang}); err != nil {

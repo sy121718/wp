@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"fmt"
+	pageservice "go_wp/internal/module/page/service"
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,7 @@ import (
 	"testing"
 
 	"go_wp/pkg/web"
+
 	"gorm.io/gorm"
 
 	pagecontract "go_wp/internal/module/page/contract"
@@ -60,7 +62,7 @@ func postPageForm(engine *web.Router, path string, form url.Values) *httptest.Re
 	return rec
 }
 
-func newPageErrorLeakEnv(t *testing.T) (engine *web.Router, db *gorm.DB, svc pagecontract.PageService, projectID string) {
+func newPageErrorLeakEnv(t *testing.T) (engine *web.Router, db *gorm.DB, svc *pageservice.Service, projectID string) {
 	t.Helper()
 	db, svc, projectID = newPageService(t)
 	if db == nil {

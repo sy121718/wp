@@ -3,7 +3,7 @@ package feature
 import (
 	"context"
 	"fmt"
-	"go_wp/internal/builder/publish"
+	pipeline "go_wp/internal/builder/publish"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pageservice "go_wp/internal/module/page/service"
@@ -17,9 +17,8 @@ import (
 )
 
 func TestPublishedActionDependencyImpactAndDeleteProtection(t *testing.T) {
-	db, api, projectID := newPageService(t)
+	db, svc, projectID := newPageService(t)
 	siteID := defaultSiteIDForProject(t, db, projectID)
-	svc := api.(*pageservice.Service)
 	ctx := context.Background()
 	withDefaultPlainFeature(t)
 	if err := db.Exec("INSERT INTO project_locales (project_id,lang,sort_order,is_default,enabled,create_time,update_time) VALUES (?, 'zh-CN',0,true,true,now(),now()), (?, 'en-US',1,false,true,now(),now())", projectID, projectID).Error; err != nil {
@@ -27,7 +26,7 @@ func TestPublishedActionDependencyImpactAndDeleteProtection(t *testing.T) {
 	}
 	create := func(path, doc string) string {
 		t.Helper()
-		row, err := api.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none", DraftPath: path, DraftDocument: json.RawMessage(doc)})
+		row, err := svc.Create(ctx, &pagedto.CreateReq{ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none", DraftPath: path, DraftDocument: json.RawMessage(doc)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -38,10 +37,10 @@ func TestPublishedActionDependencyImpactAndDeleteProtection(t *testing.T) {
 		// 站点启用两种语言时，只有全部启用语言都发布过页面才会解除 stale，
 		// 这里同时发布两种语言，避免夹具自带的未发布语言把“未引用页面”误标为 stale。
 		for _, lang := range []string{"zh-CN", "en-US"} {
-			if _, err := api.Build(ctx, &pagedto.BuildReq{ID: id, Lang: lang}); err != nil {
+			if _, err := svc.Build(ctx, &pagedto.BuildReq{ID: id, Lang: lang}); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := api.Publish(ctx, &pagedto.PublishReq{ID: id, Lang: lang}); err != nil {
+			if _, err := svc.Publish(ctx, &pagedto.PublishReq{ID: id, Lang: lang}); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -58,7 +57,7 @@ func TestPublishedActionDependencyImpactAndDeleteProtection(t *testing.T) {
 	if err != nil || len(refs) != 1 || refs[0].ID != consumer {
 		t.Fatalf("真实Compile依赖只含消费页: %+v %v", refs, err)
 	}
-	if err := api.Delete(ctx, &pagedto.DeleteReq{ID: target}); err == nil {
+	if err := svc.Delete(ctx, &pagedto.DeleteReq{ID: target}); err == nil {
 		t.Fatal("有源码或产物引用的目标不能删除")
 	} else {
 		status, ok := facing.StatusOf(err)
@@ -74,11 +73,11 @@ func TestPublishedActionDependencyImpactAndDeleteProtection(t *testing.T) {
 	fanout := pubpkg.NewFanout()
 	fanout.Register(pubpkg.SourceTypePage, svc)
 	svc.Link(pageservice.PageLinkDeps{ActionInvalidator: fanout})
-	if _, err := api.UpdateURL(ctx, &pagedto.UpdateURLReq{ID: target, NewPath: "/target-moved", Lang: "en-US"}); err != nil {
+	if _, err := svc.UpdateURL(ctx, &pagedto.UpdateURLReq{ID: target, NewPath: "/target-moved", Lang: "en-US"}); err != nil {
 		t.Fatal(err)
 	}
 
-	detail, err := api.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: target})
+	detail, err := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: target})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +120,7 @@ func TestPublishedActionDependencyImpactAndDeleteProtection(t *testing.T) {
 	if !reflect.DeepEqual(affected, []string{consumer}) {
 		t.Fatalf("下线同样只标记真实依赖: %v", affected)
 	}
-	if _, err := api.Build(ctx, &pagedto.BuildReq{ID: consumer, Lang: "en-US"}); err == nil {
+	if _, err := svc.Build(ctx, &pagedto.BuildReq{ID: consumer, Lang: "en-US"}); err == nil {
 		t.Fatal("目标该语言下线后不能再发布死链接")
 	}
 
@@ -131,7 +130,7 @@ func TestPublishedActionDependencyImpactAndDeleteProtection(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(current, []source.ActionTargetReference{{SourceKind: "page", SourceID: draftRef}}) {
 		t.Fatalf("未构建草稿引用必须可定位: %+v %v", current, err)
 	}
-	if err := api.Delete(ctx, &pagedto.DeleteReq{ID: draftTarget}); err == nil {
+	if err := svc.Delete(ctx, &pagedto.DeleteReq{ID: draftTarget}); err == nil {
 		t.Fatal("未构建草稿引用也不能被删成悬空")
 	}
 }

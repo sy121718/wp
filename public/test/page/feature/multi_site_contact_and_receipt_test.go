@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	pagedto "go_wp/internal/module/page/dto"
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationservice "go_wp/internal/module/presentation/service"
 	projectdto "go_wp/internal/module/project/dto"
@@ -39,7 +38,7 @@ func TestDualSiteSharedContactFormInboxAndReceiptIsolation(t *testing.T) {
 
 	pubSvc := pubservice.NewService(db)
 	forms := presentationservice.NewService(db, nil, nil, projectservice.NewService(db), nil, pubSvc)
-	forms.Link(presentationservice.PresentationLinkDeps{Page: pages.(presentationcontract.PublishedFormPages)})
+	forms.Link(presentationservice.PresentationLinkDeps{Page: pages})
 
 	const sharedPath = "/contact"
 	docA := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"contact","type":"core.form","props":{"fields":[{"name":"name","type":"text","label":"A站姓名"}]}}]}`)

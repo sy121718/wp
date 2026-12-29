@@ -13,7 +13,6 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	pagedto "go_wp/internal/module/page/dto"
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationhttp "go_wp/internal/module/presentation/http"
@@ -168,7 +167,7 @@ func TestFormInboxFollowsPageIdentityWhenPublishedPathIsReused(t *testing.T) {
 	siteID := defaultSiteIDForProject(t, db, project)
 	ctx := t.Context()
 	forms := presentationservice.NewService(db, nil, nil, projectservice.NewService(db), nil, publicationservice.NewService(db))
-	forms.Link(presentationservice.PresentationLinkDeps{Page: pages.(presentationcontract.PublishedFormPages)})
+	forms.Link(presentationservice.PresentationLinkDeps{Page: pages})
 	const path = "/annual-signup"
 	doc := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"signup","type":"core.form","props":{"fields":[{"name":"name","type":"text","label":"姓名"}]}}]}`)
 	publishPage := func() (string, *publish.Artifact) {

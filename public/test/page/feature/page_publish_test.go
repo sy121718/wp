@@ -2,13 +2,13 @@ package feature
 
 import (
 	"context"
+	pageservice "go_wp/internal/module/page/service"
 	json "go_wp/pkg/jsonx"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pubmodel "go_wp/internal/module/publication/model"
@@ -101,7 +101,7 @@ func TestPagePublishLifecycle(t *testing.T) {
 	}
 }
 
-func createAndPublishForSite(t *testing.T, svc pagecontract.PageService, projectID, siteID, path, doc string) *pagedto.PageResp {
+func createAndPublishForSite(t *testing.T, svc *pageservice.Service, projectID, siteID, path, doc string) *pagedto.PageResp {
 	t.Helper()
 	ctx := context.Background()
 	created, err := svc.Create(ctx, &pagedto.CreateReq{

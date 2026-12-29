@@ -11,7 +11,6 @@ import (
 
 	artifactservice "go_wp/internal/module/artifact/service"
 	blockservice "go_wp/internal/module/block/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pageservice "go_wp/internal/module/page/service"
@@ -26,12 +25,12 @@ import (
 
 const pageDocument = `{"settings":{"layout":{"mode":"full"}},"root":[]}`
 
-func newPageService(t *testing.T) (*gorm.DB, pagecontract.PageService, string) {
+func newPageService(t *testing.T) (*gorm.DB, *pageservice.Service, string) {
 	t.Helper()
 	return newPageWithAudit(t, support.MobileAudit)
 }
 
-func newPageWithAudit(t *testing.T, audit pipeline.MobileAudit) (*gorm.DB, pagecontract.PageService, string) {
+func newPageWithAudit(t *testing.T, audit pipeline.MobileAudit) (*gorm.DB, *pageservice.Service, string) {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)

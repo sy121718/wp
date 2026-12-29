@@ -36,14 +36,11 @@ func localizedRouteEnv(t *testing.T) (db *gorm.DB, svc *pageservice.Service, l10
 			return publish.SlugPolicy{Rule: rule, Langs: []string{"zh-CN", "en-US"}}, nil
 		},
 	})
-	var concrete *pageservice.Service
-	if s, ok := pageSvc.(*pageservice.Service); ok {
-		concrete = s
-	} else {
-		t.Fatalf("页面服务类型异常：%T", pageSvc)
+	if pageSvc == nil {
+		t.Fatal("页面服务未初始化")
 	}
-	concrete.Link(pageservice.PageLinkDeps{L10n: l10nSvc})
-	return db, concrete, l10nSvc, projectID
+	pageSvc.Link(pageservice.PageLinkDeps{L10n: l10nSvc})
+	return db, pageSvc, l10nSvc, projectID
 }
 
 type routeRow struct {

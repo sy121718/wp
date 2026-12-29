@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -16,7 +15,7 @@ import (
 )
 
 type redirectListFailStub struct {
-	pagecontract.PageService
+	pageReports
 	err error
 }
 
@@ -30,7 +29,7 @@ func TestRedirectPageLoadFailureReturnsJSON(t *testing.T) {
 	router := web.New(nil)
 	pageview.InstallOnRouter(router)
 	router.SetRenderer(newPageErrTestRender(t))
-	router.Scene(pageErrScene).JSON().GET("/api/page/redirect", NewHandle(&redirectListFailStub{err: rawErr}).RedirectPage)
+	router.Scene(pageErrScene).JSON().GET("/api/page/redirect", (&Handle{listRedirects: (&redirectListFailStub{err: rawErr}).ListRedirects}).RedirectPage)
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/page/redirect?project=p1&lang=zh-CN", nil))
@@ -57,7 +56,7 @@ func TestRedirectPageLoadFailureReturnsJSON(t *testing.T) {
 }
 
 type missingTranslationsFailure struct {
-	pagecontract.PageService
+	pageReports
 }
 
 func (missingTranslationsFailure) UntranslatedPageLangs(context.Context, string) ([]pagedto.TranslationMissResp, error) {

@@ -7,27 +7,11 @@ import (
 	"testing"
 	"time"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
 
 	"gorm.io/gorm"
 )
-
-type convergeCapable interface {
-	ConvergePendingReceipts(context.Context) (int, error)
-	PendingReceiptStatus(context.Context) (int64, time.Time, error)
-	NotifyPendingReceipt()
-}
-
-func convergerOf(t *testing.T, svc pagecontract.PageService) convergeCapable {
-	t.Helper()
-	c, ok := svc.(convergeCapable)
-	if !ok {
-		t.Fatal("页面服务未提供发布回执收敛入口")
-	}
-	return c
-}
 
 func TestConvergePendingReceiptsCompletesAndIsIdempotent(t *testing.T) {
 	db, svc, _, projectID := newPageService(t)
@@ -47,8 +31,7 @@ func TestConvergePendingReceiptsCompletesAndIsIdempotent(t *testing.T) {
 	linkActivePath(t, defaultSiteIDOf(t, projectID), root, "/converge", hash)
 	insertPendingReceipt(t, db, page.ID, "/converge", "zh-CN", artifactID)
 
-	converger := convergerOf(t, svc)
-	converged, cerr := converger.ConvergePendingReceipts(ctx)
+	converged, cerr := svc.ConvergePendingReceipts(ctx)
 	if cerr != nil {
 		t.Fatalf("收敛失败: %v", cerr)
 	}
@@ -62,7 +45,7 @@ func TestConvergePendingReceiptsCompletesAndIsIdempotent(t *testing.T) {
 		t.Fatalf("收敛应补齐该语言的激活记录到 %s，实际 %q", hash, got)
 	}
 
-	pending, lastConvergeAt, serr := converger.PendingReceiptStatus(ctx)
+	pending, lastConvergeAt, serr := svc.PendingReceiptStatus(ctx)
 	if serr != nil {
 		t.Fatalf("读取回执收敛状态失败: %v", serr)
 	}
@@ -73,7 +56,7 @@ func TestConvergePendingReceiptsCompletesAndIsIdempotent(t *testing.T) {
 		t.Fatal("收敛后应记录最近一次收敛时刻")
 	}
 
-	again, aerr := converger.ConvergePendingReceipts(ctx)
+	again, aerr := svc.ConvergePendingReceipts(ctx)
 	if aerr != nil {
 		t.Fatalf("重复收敛失败: %v", aerr)
 	}
@@ -126,8 +109,7 @@ func TestConvergePendingReceiptsAbortsSupersededReceipt(t *testing.T) {
 		t.Fatalf("预置出发身份失败: %v", err)
 	}
 
-	converger := convergerOf(t, svc)
-	converged, cerr := converger.ConvergePendingReceipts(ctx)
+	converged, cerr := svc.ConvergePendingReceipts(ctx)
 	if cerr != nil {
 		t.Fatalf("这条回执走的是 abort 分支（已判定为被替代），收敛不该回传错误: %v", cerr)
 	}
@@ -145,13 +127,13 @@ func TestConvergePendingReceiptsAbortsSupersededReceipt(t *testing.T) {
 		t.Fatalf("被替代的回执不得覆盖账本身份：应为第三方 %d，实际 %d", thirdPartyID, ledger)
 	}
 
-	if pending, _, serr := converger.PendingReceiptStatus(ctx); serr != nil {
+	if pending, _, serr := svc.PendingReceiptStatus(ctx); serr != nil {
 		t.Fatalf("读取回执收敛状态失败: %v", serr)
 	} else if pending != 0 {
 		t.Fatalf("已结案的回执不应再计入待办数，实际 %d", pending)
 	}
 
-	if _, rerr := converger.ConvergePendingReceipts(ctx); rerr != nil {
+	if _, rerr := svc.ConvergePendingReceipts(ctx); rerr != nil {
 		t.Fatalf("二次收敛不该报错: %v", rerr)
 	}
 	if got := receiptStateByID(t, db, itemID); got != "rolled_back" {
@@ -163,15 +145,11 @@ func TestConvergePendingReceiptsFastPathWithoutTicker(t *testing.T) {
 	db, svc, _, projectID := newPageService(t)
 	ctx := context.Background()
 	root := os.Getenv("GO_WP_ARTIFACT_ROOT")
-	impl, ok := svc.(*pageservice.Service)
-	if !ok {
-		t.Fatalf("页面服务类型不符，无法启动收敛调度: %T", svc)
-	}
-	stop := pageservice.StartPendingReceiptConvergenceSchedulerWithInterval(context.Background(), impl, time.Hour)
+	stop := pageservice.StartPendingReceiptConvergenceSchedulerWithInterval(context.Background(), svc, time.Hour)
 	t.Cleanup(stop)
 
 	waitForCondition(t, 10*time.Second, "收敛调度没有在预期时间内完成启动首跑", func() bool {
-		_, last, err := impl.PendingReceiptStatus(ctx)
+		_, last, err := svc.PendingReceiptStatus(ctx)
 		return err == nil && !last.IsZero()
 	})
 
@@ -193,7 +171,7 @@ func TestConvergePendingReceiptsFastPathWithoutTicker(t *testing.T) {
 		t.Fatalf("定时器间隔 1 小时，未推快通道前不应被收敛，实际 %q", got)
 	}
 
-	impl.NotifyPendingReceipt()
+	svc.NotifyPendingReceipt()
 	waitForCondition(t, 10*time.Second, "推快通道后回执没有被收敛（信号未驱动收敛）", func() bool {
 		return receiptStateQuiet(db, "/converge-wake") == "committed"
 	})

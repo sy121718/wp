@@ -8,14 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
 type editorBindingPages struct {
-	pagecontract.PageService
 	called string
 	saved  *pagedto.SaveDraftReq
 	built  *pagedto.BuildReq
@@ -54,7 +52,7 @@ func TestPageEditorJSONBinding(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &editorBindingPages{}
-			h := NewHandle(svc)
+			h := &Handle{saveDraft: svc.SaveDraft, build: svc.Build, publish: svc.Publish, publishAllLanguages: svc.PublishAllLanguages}
 			router := web.New(nil)
 			pageview.InstallOnRouter(router)
 			api := router.Scene(pageErrScene).JSON()
@@ -96,7 +94,7 @@ func TestPageEditorJSONBinding(t *testing.T) {
 		} {
 			t.Run(path+"/"+tc.name, func(t *testing.T) {
 				svc := &editorBindingPages{}
-				h := NewHandle(svc)
+				h := &Handle{saveDraft: svc.SaveDraft, build: svc.Build, publish: svc.Publish, publishAllLanguages: svc.PublishAllLanguages}
 				router := web.New(nil)
 				pageview.InstallOnRouter(router)
 				api := router.Scene(pageErrScene).JSON()

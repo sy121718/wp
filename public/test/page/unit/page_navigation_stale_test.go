@@ -2,23 +2,19 @@ package unit
 
 import (
 	"context"
+	navigationservice "go_wp/internal/module/navigation/service"
+	pageservice "go_wp/internal/module/page/service"
 	publish "go_wp/pkg/publish"
 	"testing"
 
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagemodel "go_wp/internal/module/page/model"
 	projectdto "go_wp/internal/module/project/dto"
 
 	"gorm.io/gorm"
 )
 
-type menuItemStaleCaller interface {
-	MarkNavigationStaleTx(ctx context.Context, tx *gorm.DB, projectID, navigationID string) (int64, error)
-}
-
-func seedMenuItemID(t *testing.T, svc navigationcontract.NavigationService, projectID, kind, title, path string) string {
+func seedMenuItemID(t *testing.T, svc *navigationservice.Service, projectID, kind, title, path string) string {
 	t.Helper()
 	created, err := svc.Create(context.Background(), &navigationdto.CreateReq{
 		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Title: title, Path: path, Kind: kind,
@@ -30,14 +26,10 @@ func seedMenuItemID(t *testing.T, svc navigationcontract.NavigationService, proj
 	return created.ID
 }
 
-func markNavigationStale(t *testing.T, svc pagecontract.PageService, ctx context.Context,
+func markNavigationStale(t *testing.T, svc *pageservice.Service, ctx context.Context,
 	tx *gorm.DB, projectID, navigationID string) (int64, error) {
 	t.Helper()
-	caller, ok := svc.(menuItemStaleCaller)
-	if !ok {
-		t.Fatal("页面 Service 必须实现按项同事务标记（navigation 契约 MenuItemStalePort 的实现方）")
-	}
-	return caller.MarkNavigationStaleTx(ctx, tx, projectID, navigationID)
+	return svc.MarkNavigationStaleTx(ctx, tx, projectID, navigationID)
 }
 
 func navItemDocument(itemID string) string {

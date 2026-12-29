@@ -3,7 +3,6 @@ package pagehttp
 import (
 	"context"
 	"errors"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	"go_wp/pkg/response"
 	text "go_wp/pkg/view/jet"
@@ -19,7 +18,7 @@ import (
 )
 
 type historySource struct {
-	pagecontract.PageService
+	pageReports
 	err error
 }
 
@@ -28,7 +27,7 @@ func (s historySource) ListRevisions(context.Context, *pagedto.RevisionReq) ([]p
 }
 func historyResponse(t *testing.T, err error) *httptest.ResponseRecorder {
 	t.Helper()
-	handle := NewPagesAdminHandle(historySource{err: err}, nil, nil, nil)
+	handle := &pagesAdminHandle{pages: historySource{err: err}}
 	router := web.New(nil)
 	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../templates", true))

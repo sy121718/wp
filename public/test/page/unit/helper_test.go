@@ -2,25 +2,19 @@ package unit
 
 import (
 	"context"
-	"errors"
 	"sync"
 	"testing"
-	"time"
 
 	artifactservice "go_wp/internal/module/artifact/service"
 	blockservice "go_wp/internal/module/block/service"
-	buildcontract "go_wp/internal/module/build/contract"
 	buildservice "go_wp/internal/module/build/service"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationservice "go_wp/internal/module/navigation/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationservice "go_wp/internal/module/presentation/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
@@ -36,12 +30,12 @@ const pageDocument = `{"settings":{"layout":{"mode":"full"}},"root":[]}`
 
 const headingDocument = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"h1","type":"core.heading","props":{"text":"你好"}}]}`
 
-func newPageService(t *testing.T) (*gorm.DB, pagecontract.PageService, *projectservice.Service, string) {
+func newPageService(t *testing.T) (*gorm.DB, *pageservice.Service, *projectservice.Service, string) {
 	t.Helper()
 	return newPageServiceWithRouter(t, nil)
 }
 
-func newPageServiceWithRoutes(t *testing.T) (*gorm.DB, pagecontract.PageService, pubcontract.PublicationService, string) {
+func newPageServiceWithRoutes(t *testing.T) (*gorm.DB, *pageservice.Service, pubcontract.PublicationService, string) {
 	t.Helper()
 	var routes pubcontract.PublicationService
 	db, svc, _, projectID := newPageServiceWithRouter(t, func(r pubcontract.PublicationService) pubcontract.PublicationService {
@@ -54,7 +48,7 @@ func newPageServiceWithRoutes(t *testing.T) (*gorm.DB, pagecontract.PageService,
 	return db, svc, routes, projectID
 }
 
-func newPageServiceWithRouter(t *testing.T, wrap func(pubcontract.PublicationService) pubcontract.PublicationService) (*gorm.DB, pagecontract.PageService, *projectservice.Service, string) {
+func newPageServiceWithRouter(t *testing.T, wrap func(pubcontract.PublicationService) pubcontract.PublicationService) (*gorm.DB, *pageservice.Service, *projectservice.Service, string) {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)
@@ -90,7 +84,7 @@ func newPageServiceWithRouter(t *testing.T, wrap func(pubcontract.PublicationSer
 
 // newPageServiceWithTemplates 装配结构模板通道：页面写守卫（模板存在性复核）
 // 与构建期结构槽位解析都接在真实 contenttemplate 服务上。
-func newPageServiceWithTemplates(t *testing.T) (*gorm.DB, pagecontract.PageService, *projectservice.Service, contenttemplatecontract.ContentTemplateService, string) {
+func newPageServiceWithTemplates(t *testing.T) (*gorm.DB, *pageservice.Service, *projectservice.Service, contenttemplatecontract.ContentTemplateService, string) {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)
@@ -142,7 +136,7 @@ func createFooterTemplate(t *testing.T, svc contenttemplatecontract.ContentTempl
 	return createStructureTemplate(t, svc, projectID, contenttemplatemodel.EntityTypeFooter, name, doc)
 }
 
-func newPageServiceWithNavigationWrite(t *testing.T) (*gorm.DB, pagecontract.PageService, navigationcontract.NavigationService, *projectservice.Service, string) {
+func newPageServiceWithNavigationWrite(t *testing.T) (*gorm.DB, *pageservice.Service, *navigationservice.Service, *projectservice.Service, string) {
 	t.Helper()
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	db := support.NewMigratedPGTestDB(t)
@@ -166,59 +160,11 @@ func newPageServiceWithNavigationWrite(t *testing.T) (*gorm.DB, pagecontract.Pag
 	instances := presentationservice.NewService(db, nil, nil, projects, blocks, routes)
 	queue := buildservice.NewService(db)
 	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
-		Pages:     pageMenuStaleAdapter{svc: pages},
-		Instances: presentationMenuStaleAdapter{svc: instances},
-		Queue:     buildQueueAdapter{svc: queue},
+		Pages:     pages,
+		Instances: instances,
+		Queue:     queue,
 	}})
 	return db, pages, navSvc, projects, project.ID
-}
-
-type pageMenuStaleAdapter struct{ svc pagecontract.PageService }
-
-func (a pageMenuStaleAdapter) MarkMenuStaleTx(ctx context.Context, tx *gorm.DB, projectID, kind string, at time.Time) (int64, error) {
-	port, ok := a.svc.(pagecontract.PageMenuStalePort)
-	if !ok {
-		return 0, errors.New("页面模块未实现同事务菜单标记（PageMenuStalePort）")
-	}
-	return port.MarkMenuStaleTx(ctx, tx, projectID, kind, at)
-}
-
-func (a pageMenuStaleAdapter) MarkNavigationStaleTx(ctx context.Context, tx *gorm.DB, projectID, navigationID string) (int64, error) {
-	marker, ok := a.svc.(interface {
-		MarkNavigationStaleTx(context.Context, *gorm.DB, string, string) (int64, error)
-	})
-	if !ok {
-		return 0, errors.New("页面模块未实现同事务按项菜单标记（navigation 契约 PageStalePort）")
-	}
-	return marker.MarkNavigationStaleTx(ctx, tx, projectID, navigationID)
-}
-
-type presentationMenuStaleAdapter struct {
-	svc presentationcontract.PresentationService
-}
-
-func (a presentationMenuStaleAdapter) MarkInstanceMenuStaleTx(ctx context.Context, tx *gorm.DB, projectID, kind string, at time.Time) (int64, error) {
-	port, ok := a.svc.(presentationcontract.PresentationStalePort)
-	if !ok {
-		return 0, errors.New("自动发布实例模块未实现同事务菜单标记（PresentationStalePort）")
-	}
-	return port.MarkInstanceMenuStaleTx(ctx, tx, projectID, kind, at)
-}
-
-func (a presentationMenuStaleAdapter) MarkInstanceNavigationStaleTx(ctx context.Context, tx *gorm.DB, projectID, navigationID string, at time.Time) (int64, error) {
-	marker, ok := a.svc.(interface {
-		MarkInstanceNavigationStaleTx(context.Context, *gorm.DB, string, string, time.Time) (int64, error)
-	})
-	if !ok {
-		return 0, errors.New("自动发布实例模块未实现同事务按项菜单标记")
-	}
-	return marker.MarkInstanceNavigationStaleTx(ctx, tx, projectID, navigationID, at)
-}
-
-type buildQueueAdapter struct{ svc buildcontract.BuildService }
-
-func (a buildQueueAdapter) EnqueueMenuStaleTx(ctx context.Context, tx *gorm.DB, projectID, kind string) (int64, error) {
-	return a.svc.EnqueueMenuStaleTx(ctx, tx, projectID, kind)
 }
 
 var projectDefaultSites sync.Map
@@ -245,7 +191,7 @@ func defaultSiteIDOf(t *testing.T, projectID string) string {
 	return ""
 }
 
-func createPage(t *testing.T, svc pagecontract.PageService, projectID, path, doc string) *pagedto.PageResp {
+func createPage(t *testing.T, svc *pageservice.Service, projectID, path, doc string) *pagedto.PageResp {
 	t.Helper()
 	created, err := svc.Create(context.Background(), &pagedto.CreateReq{
 		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "home", ContentTargetType: "none",
@@ -257,7 +203,7 @@ func createPage(t *testing.T, svc pagecontract.PageService, projectID, path, doc
 	return created
 }
 
-func buildAndPublish(t *testing.T, svc pagecontract.PageService, pageID string) string {
+func buildAndPublish(t *testing.T, svc *pageservice.Service, pageID string) string {
 	t.Helper()
 	ctx := context.Background()
 	built, err := svc.Build(ctx, &pagedto.BuildReq{ID: pageID})

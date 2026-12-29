@@ -32,10 +32,10 @@ func (h *pagesAdminHandle) PageLangRepublish(c *web.Ctx) error {
 }
 
 func (h *pagesAdminHandle) republishLang(ctx context.Context, pageID, lang string) error {
-	if _, err := h.pages.Build(ctx, &pagedto.BuildReq{ID: pageID, Lang: lang}); err != nil {
+	if _, err := h.service.Build(ctx, &pagedto.BuildReq{ID: pageID, Lang: lang}); err != nil {
 		return err
 	}
-	_, err := h.pages.Publish(ctx, &pagedto.PublishReq{ID: pageID, Lang: lang})
+	_, err := h.service.Publish(ctx, &pagedto.PublishReq{ID: pageID, Lang: lang})
 	return err
 }
 
@@ -47,8 +47,8 @@ func (h *pagesAdminHandle) applyPageLangChange(c *web.Ctx, restore bool) error {
 	pageID := strings.TrimSpace(req.PageID)
 	lang := strings.TrimSpace(req.Lang)
 	if restore {
-		return h.pages.RestorePageLang(c.Context(), pageID, lang)
+		return h.service.RestorePageLang(c.Context(), pageID, lang)
 	}
-	_, err = h.pages.ExcludePageLang(c.Context(), pageID, lang)
+	_, err = h.service.ExcludePageLang(c.Context(), pageID, lang)
 	return err
 }

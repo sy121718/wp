@@ -5,13 +5,13 @@ import (
 	"errors"
 	"testing"
 
-	"go_wp/internal/builder/publish"
+	pipeline "go_wp/internal/builder/publish"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/i18n"
 )
 
 type stubLangErrProject struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	langs []string
 	err   error
 }

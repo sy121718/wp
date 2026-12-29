@@ -270,7 +270,7 @@ func TestPagesListReturns500OnProjectLoadFailure(t *testing.T) {
 }
 
 type failingProjectList struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	err error
 }
 

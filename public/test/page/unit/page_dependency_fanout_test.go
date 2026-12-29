@@ -2,13 +2,13 @@ package unit
 
 import (
 	"context"
+	pageservice "go_wp/internal/module/page/service"
 	json "go_wp/pkg/jsonx"
 	publish "go_wp/pkg/publish"
 	"testing"
 
 	blockdto "go_wp/internal/module/block/dto"
 	blockservice "go_wp/internal/module/block/service"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 
 	"github.com/google/uuid"
@@ -17,7 +17,7 @@ import (
 
 const headerBlockDocument = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"hdr-1","type":"core.text","props":{"mode":"plaintext","text":"页眉"}}]}`
 
-func contentBoundPage(t *testing.T, svc pagecontract.PageService, projectID, path, entityID string) string {
+func contentBoundPage(t *testing.T, svc *pageservice.Service, projectID, path, entityID string) string {
 	t.Helper()
 	created, err := svc.Create(context.Background(), &pagedto.CreateReq{
 		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Kind: "article", ContentTargetType: "article",

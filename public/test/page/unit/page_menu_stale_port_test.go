@@ -2,13 +2,12 @@ package unit
 
 import (
 	"context"
+	navigationservice "go_wp/internal/module/navigation/service"
 	publish "go_wp/pkg/publish"
 	"testing"
 	"time"
 
-	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagemodel "go_wp/internal/module/page/model"
 	projectdto "go_wp/internal/module/project/dto"
 
@@ -24,7 +23,7 @@ func navMenuDocument(kind string) string {
 	return `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"nav-1","type":"core.nav","props":{"menu":"` + kind + `"}}]}`
 }
 
-func seedMenuItem(t *testing.T, svc navigationcontract.NavigationService, projectID, kind, title, path string) {
+func seedMenuItem(t *testing.T, svc *navigationservice.Service, projectID, kind, title, path string) {
 	t.Helper()
 	if _, err := svc.Create(context.Background(), &navigationdto.CreateReq{
 		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Title: title, Path: path, Kind: kind,
@@ -81,15 +80,11 @@ func TestMenuStalePortHitsProductionDependencyKey(t *testing.T) {
 		t.Fatalf("依赖键不得是裸位置名 %q：登记侧与标记侧必须同一个构造函数", menuKindHeader)
 	}
 
-	port, ok := svc.(pagecontract.PageMenuStalePort)
-	if !ok {
-		t.Fatal("页面 Service 必须实现 pagecontract.PageMenuStalePort")
-	}
 	before := inputVersionOf(t, db, page)
 	foreignBefore := inputVersionOf(t, db, foreign)
 	var hit int64
 	if err := pagemodel.NewPageModel(db).TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		n, merr := port.MarkMenuStaleTx(ctx, tx, projectID, menuKindHeader, time.Now().UTC())
+		n, merr := svc.MarkMenuStaleTx(ctx, tx, projectID, menuKindHeader, time.Now().UTC())
 		hit = n
 		return merr
 	}); err != nil {
@@ -123,11 +118,10 @@ func TestMenuStalePortIsPositionExact(t *testing.T) {
 	buildAndPublish(t, svc, headerPage)
 	buildAndPublish(t, svc, footerPage)
 
-	port := svc.(pagecontract.PageMenuStalePort)
 	footerBefore := inputVersionOf(t, db, footerPage)
 	var hit int64
 	if err := pagemodel.NewPageModel(db).TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		n, merr := port.MarkMenuStaleTx(ctx, tx, projectID, menuKindHeader, time.Now().UTC())
+		n, merr := svc.MarkMenuStaleTx(ctx, tx, projectID, menuKindHeader, time.Now().UTC())
 		hit = n
 		return merr
 	}); err != nil {

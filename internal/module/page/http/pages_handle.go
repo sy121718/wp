@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	pagination "go_wp/pkg/pagination"
 	"strconv"
 	"strings"
 	"time"
@@ -45,8 +46,16 @@ func pageInternalMsg() pageMsg {
 	return pageMsg{Key: f.Key, Fallback: f.Fallback}
 }
 
+type pageReports interface {
+	ListPaged(ctx context.Context, req *pagedto.ListReq) (*pagination.Result[pagedto.PageResp], error)
+	ListStalePages(ctx context.Context, req *pagedto.StalePageListReq) (res *pagedto.StalePageListResp, err error)
+	ListRevisions(ctx context.Context, req *pagedto.RevisionReq) (res []pagedto.RevisionResp, err error)
+	UntranslatedPageLangs(ctx context.Context, projectID string) (rows []pagedto.TranslationMissResp, err error)
+}
+
 type pagesAdminHandle struct {
-	pages          pagecontract.PageService
+	pages          pageReports
+	service        *pageservice.Service
 	projects       projectcontract.ProjectReader
 	projectCreator projectcontract.ProjectCreator
 	sites          projectcontract.SiteReader
@@ -56,9 +65,9 @@ type pagesAdminHandle struct {
 	blueprints blueprintcontract.BlueprintService
 }
 
-func NewPagesAdminHandle(pages pagecontract.PageService, projects projectcontract.ProjectReader,
+func NewPagesAdminHandle(pages *pageservice.Service, projects projectcontract.ProjectReader,
 	blocks blockcontract.BlockService, blueprints blueprintcontract.BlueprintService) *pagesAdminHandle {
-	h := &pagesAdminHandle{pages: pages, projects: projects, blocks: blocks, blueprints: blueprints}
+	h := &pagesAdminHandle{pages: pages, service: pages, projects: projects, blocks: blocks, blueprints: blueprints}
 	if c, ok := projects.(projectcontract.ProjectCreator); ok {
 		h.projectCreator = c
 	}
@@ -130,7 +139,7 @@ func (h *pagesAdminHandle) PageDetailPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	page, err := h.pages.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: req.ID})
+	page, err := h.service.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: req.ID})
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +183,7 @@ func (h *pagesAdminHandle) fillPageDetailMeta(ctx context.Context, page *pagedto
 			}
 		}
 	}
-	states, err := h.pages.PageLangStates(ctx, page.ID)
+	states, err := h.service.PageLangStates(ctx, page.ID)
 	if err != nil {
 		logger.Scene("page").With("pageId", page.ID).Error(err, "读取页面语言产出状态失败")
 		return
@@ -227,7 +236,7 @@ func (h *pagesAdminHandle) PagesStaleRebuild(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	count, err := h.pages.RebuildStaleSelection(c.Context(), form)
+	count, err := h.service.RebuildStaleSelection(c.Context(), form)
 	if err != nil {
 		return nil, err
 	}
@@ -337,7 +346,7 @@ func (h *pagesAdminHandle) CreatePage(c *web.Ctx) (any, error) {
 		path = "/" + path
 	}
 
-	page, err := h.pages.Create(ctx, &pagecontract.CreateReq{
+	page, err := h.service.Create(ctx, &pagecontract.CreateReq{
 		ProjectID:         projectID,
 		SiteID:            siteID,
 		Kind:              "home",
@@ -360,7 +369,7 @@ func (h *pagesAdminHandle) DeletePage(c *web.Ctx) error {
 	if id == "" {
 		return pageMsgErr(pagesLocalNoticeMissingID)
 	}
-	if err := h.pages.Delete(c.Context(), &pagecontract.DeleteReq{ID: id}); err != nil {
+	if err := h.service.Delete(c.Context(), &pagecontract.DeleteReq{ID: id}); err != nil {
 		logger.Scene("page").With("pageId", id).Error(err, "删除页面失败")
 		return err
 	}
@@ -378,7 +387,7 @@ func (h *pagesAdminHandle) PagesBulkDelete(c *web.Ctx) error {
 	}
 	// 交原始错误事实：拒绝状态码（404 / 409）与逐条明细都在它上面，
 	// 先转成消息再走出口会把状态码压成 400。
-	return h.pages.BulkDelete(c.Context(), &pagedto.BulkDeleteReq{IDs: form.IDs})
+	return h.service.BulkDelete(c.Context(), &pagedto.BulkDeleteReq{IDs: form.IDs})
 }
 
 // PagesBulkPublish 是勾选多页的批量发布：逐页发布全部启用语言。
@@ -401,7 +410,7 @@ func (h *pagesAdminHandle) bulkPublishPages(ctx context.Context, rawIDs []string
 	}
 	published := 0
 	for _, id := range ids {
-		res, err := h.pages.PublishAllLanguages(ctx, &pagecontract.PublishReq{ID: id})
+		res, err := h.service.PublishAllLanguages(ctx, &pagecontract.PublishReq{ID: id})
 		if err != nil {
 			return pageMsg{}, err
 		}
@@ -474,11 +483,25 @@ func pageBulkIDsMsg(c *web.Ctx, err error) pageMsg {
 }
 
 type Handle struct {
-	svc pagecontract.PageService
+	build               func(ctx context.Context, req *pagedto.BuildReq) (res *pagedto.PublishResp, err error)
+	publish             func(ctx context.Context, req *pagedto.PublishReq) (res *pagedto.PublishResp, err error)
+	publishAllLanguages func(ctx context.Context, req *pagedto.PublishReq) (res *pagedto.PublishAllResp, err error)
+	saveDraft           func(ctx context.Context, req *pagedto.SaveDraftReq) (res *pagedto.PageResp, err error)
+	listRedirects       func(ctx context.Context, req *pagedto.RedirectListReq) (res *pagedto.RedirectListResp, err error)
+	createRedirect      func(ctx context.Context, req *pagedto.RedirectCreateReq) (res *pagedto.RedirectItemResp, err error)
+	service             *pageservice.Service
 }
 
-func NewHandle(svc pagecontract.PageService) *Handle {
-	return &Handle{svc: svc}
+func NewHandle(svc *pageservice.Service) *Handle {
+	return &Handle{
+		service:             svc,
+		build:               svc.Build,
+		publish:             svc.Publish,
+		publishAllLanguages: svc.PublishAllLanguages,
+		saveDraft:           svc.SaveDraft,
+		listRedirects:       svc.ListRedirects,
+		createRedirect:      svc.CreateRedirect,
+	}
 }
 
 func (h *Handle) Create(c *web.Ctx) (any, error) {
@@ -486,7 +509,7 @@ func (h *Handle) Create(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Create(c.Context(), req)
+	return h.service.Create(c.Context(), req)
 }
 
 func (h *Handle) Detail(c *web.Ctx) (any, error) {
@@ -494,7 +517,7 @@ func (h *Handle) Detail(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Detail(c.Context(), req)
+	return h.service.Detail(c.Context(), req)
 }
 
 func (h *Handle) List(c *web.Ctx) (any, error) {
@@ -503,7 +526,7 @@ func (h *Handle) List(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.List(c.Context(), req)
+	return h.service.List(c.Context(), req)
 }
 
 func (h *Handle) SaveDraft(c *web.Ctx) (any, error) {
@@ -511,7 +534,7 @@ func (h *Handle) SaveDraft(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.SaveDraft(c.Context(), req)
+	return h.saveDraft(c.Context(), req)
 }
 
 func (h *Handle) Build(c *web.Ctx) (any, error) {
@@ -519,7 +542,7 @@ func (h *Handle) Build(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Build(c.Context(), req)
+	return h.build(c.Context(), req)
 }
 
 func (h *Handle) Publish(c *web.Ctx) (any, error) {
@@ -528,13 +551,13 @@ func (h *Handle) Publish(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if req.AllLangs {
-		res, err := h.svc.PublishAllLanguages(c.Context(), req)
+		res, err := h.publishAllLanguages(c.Context(), req)
 		if err != nil {
 			return nil, err
 		}
 		return res, nil
 	}
-	return h.svc.Publish(c.Context(), req)
+	return h.publish(c.Context(), req)
 }
 
 func (h *Handle) RebuildArtifact(c *web.Ctx) (any, error) {
@@ -543,7 +566,7 @@ func (h *Handle) RebuildArtifact(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.RebuildArtifact(c.Context(), req)
+	return h.service.RebuildArtifact(c.Context(), req)
 }
 
 func (h *Handle) GarbageCollectArtifacts(c *web.Ctx) (any, error) {
@@ -552,7 +575,7 @@ func (h *Handle) GarbageCollectArtifacts(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.GarbageCollectArtifacts(c.Context(), req)
+	return h.service.GarbageCollectArtifacts(c.Context(), req)
 }
 
 func (h *Handle) SEOPatrol(c *web.Ctx) (any, error) {
@@ -561,11 +584,11 @@ func (h *Handle) SEOPatrol(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.SEOPatrol(c.Context(), req)
+	return h.service.SEOPatrol(c.Context(), req)
 }
 
 func (h *Handle) AuditPublication(c *web.Ctx) (any, error) {
-	return h.svc.AuditPublication(c.Context())
+	return h.service.AuditPublication(c.Context())
 }
 
 func (h *Handle) Rollback(c *web.Ctx) (any, error) {
@@ -573,7 +596,7 @@ func (h *Handle) Rollback(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Rollback(c.Context(), req)
+	return h.service.Rollback(c.Context(), req)
 }
 
 func (h *Handle) UpdateURL(c *web.Ctx) (any, error) {
@@ -581,7 +604,7 @@ func (h *Handle) UpdateURL(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.UpdateURL(c.Context(), req)
+	return h.service.UpdateURL(c.Context(), req)
 }
 
 func (h *Handle) Delete(c *web.Ctx) (any, error) {
@@ -589,7 +612,7 @@ func (h *Handle) Delete(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return nil, h.svc.Delete(c.Context(), req)
+	return nil, h.service.Delete(c.Context(), req)
 }
 
 func (h *Handle) ListRevisions(c *web.Ctx) (any, error) {
@@ -597,7 +620,7 @@ func (h *Handle) ListRevisions(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListRevisions(c.Context(), req)
+	return h.service.ListRevisions(c.Context(), req)
 }
 
 func (h *pagesAdminHandle) HistoryPanel(c *web.Ctx) (any, error) {
@@ -655,7 +678,7 @@ func (h *pagesAdminHandle) HistoryRestore(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, pageenums.Err(pageenums.ErrPageNotFound)
 	}
-	res, err := h.pages.SaveDraft(ctx, &pagecontract.SaveDraftReq{
+	res, err := h.service.SaveDraft(ctx, &pagecontract.SaveDraftReq{
 		ID: pageID, ExpectedVersion: page.DraftVersion,
 		DraftPath: target.DraftPath, DraftDocument: target.DraftDocument,
 	})
@@ -666,13 +689,9 @@ func (h *pagesAdminHandle) HistoryRestore(c *web.Ctx) (any, error) {
 	return map[string]any{"draftVersion": res.DraftVersion}, nil
 }
 
-type receiptBacklogObserver interface {
-	PendingReceiptBacklog(ctx context.Context) (pending int64, oldestAge time.Duration, lastConvergeAt time.Time, err error)
-}
-
 func (h *pagesAdminHandle) receiptBacklog(ctx context.Context) (pending int64, oldest string, last *utils.JSONTime) {
-	observer, ok := h.pages.(receiptBacklogObserver)
-	if !ok {
+	observer := h.service
+	if observer == nil {
 		return 0, "", nil
 	}
 	count, oldestAge, lastConvergeAt, err := observer.PendingReceiptBacklog(ctx)

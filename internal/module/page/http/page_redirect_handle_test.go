@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -16,7 +15,6 @@ import (
 )
 
 type redirectCreateStub struct {
-	pagecontract.PageService
 	createErr error
 	listErr   error
 	list      *pagedto.RedirectListResp
@@ -45,7 +43,7 @@ func (s *redirectCreateStub) ListRedirects(_ context.Context, req *pagedto.Redir
 func TestRedirectCreatePageSuccessRendersSharedSuccess(t *testing.T) {
 	stub := &redirectCreateStub{}
 	router := newPageErrEngine(t)
-	router.POST("/admin/page-redirects/create", NewHandle(stub).RedirectCreatePage)
+	router.POST("/admin/page-redirects/create", (&Handle{listRedirects: stub.ListRedirects, createRedirect: stub.CreateRedirect}).RedirectCreatePage)
 	form := url.Values{"project": {"p1"}, "sourcePath": {"/old"}, "targetPath": {"/new"}}
 	req := httptest.NewRequest(http.MethodPost, "/admin/page-redirects/create", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -69,7 +67,7 @@ func TestRedirectCreatePageSuccessRendersSharedSuccess(t *testing.T) {
 func TestRedirectCreatePageFailureRendersError(t *testing.T) {
 	stub := &redirectCreateStub{createErr: pageservice.ErrRedirectOccupied}
 	router := newPageErrEngine(t)
-	router.POST("/admin/page-redirects/create", NewHandle(stub).RedirectCreatePage)
+	router.POST("/admin/page-redirects/create", (&Handle{listRedirects: stub.ListRedirects, createRedirect: stub.CreateRedirect}).RedirectCreatePage)
 	form := url.Values{"project": {"p1"}, "sourcePath": {"/old"}, "targetPath": {"/new"}}
 	req := httptest.NewRequest(http.MethodPost, "/admin/page-redirects/create", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -94,7 +92,7 @@ func TestRedirectDrawerRejectsAmbiguousPath(t *testing.T) {
 		Items:     []pagedto.RedirectItemResp{{SiteID: "a", SourcePath: "/old"}, {SiteID: "b", SourcePath: "/old"}},
 	}}
 	router := newPageErrEngine(t)
-	router.GET("/admin/page-redirects/form", NewHandle(stub).RedirectFormDrawer).JSON()
+	router.GET("/admin/page-redirects/form", (&Handle{listRedirects: stub.ListRedirects, createRedirect: stub.CreateRedirect}).RedirectFormDrawer).JSON()
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/page-redirects/form?project=p1&path=/old", nil))
 	if rec.Code != http.StatusBadRequest && rec.Code != http.StatusUnprocessableEntity {
@@ -114,7 +112,7 @@ func TestRedirectCreatePreservesFailures(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			router := newPageErrEngine(t)
-			router.POST("/admin/page-redirects/create", NewHandle(&redirectCreateStub{createErr: tc.err}).RedirectCreatePage)
+			router.POST("/admin/page-redirects/create", (&Handle{createRedirect: (&redirectCreateStub{createErr: tc.err}).CreateRedirect}).RedirectCreatePage)
 			req := httptest.NewRequest(http.MethodPost, "/admin/page-redirects/create", strings.NewReader("project=p1&sourcePath=/old&targetPath=/next"))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			rec := httptest.NewRecorder()

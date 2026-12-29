@@ -10,11 +10,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
-	"go_wp/internal/builder/publish"
+	pipeline "go_wp/internal/builder/publish"
 	pagedto "go_wp/internal/module/page/dto"
-	pageservice "go_wp/internal/module/page/service"
 	json "go_wp/pkg/jsonx"
+
+	"github.com/google/uuid"
 )
 
 const plainActionDocument = `{"settings":{"layout":{"mode":"full"}},"root":[{"type":"core.text","id":"t1","props":{"text":"PLAIN-PAGE"}}]}`
@@ -40,7 +40,7 @@ func TestFirstPublishSelfActionUsesFrozenPathAndOtherDraftFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	key := pipeline.PageTargetKey(self.ID)
-	refs, err := api.(*pageservice.Service).FindPagesByDependency(ctx, projectID, key.Kind, key.Key)
+	refs, err := api.FindPagesByDependency(ctx, projectID, key.Kind, key.Key)
 	if err != nil || len(refs) != 1 || refs[0].ID != self.ID {
 		t.Fatalf("自身也须登记真实目标依赖: %+v %v", refs, err)
 	}
@@ -65,10 +65,7 @@ func TestPublishedPageActionTargetIsScopedExactAndReadable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	locator := svc.(interface {
-		PublishedPagePath(context.Context, string, string, string) (string, error)
-	})
-	if path, err := locator.PublishedPagePath(ctx, projectID, target.ID, "zh-CN"); err != nil || path != "" {
+	if path, err := svc.PublishedPagePath(ctx, projectID, target.ID, "zh-CN"); err != nil || path != "" {
 		t.Fatalf("草稿不能作为发布目标: %s %v", path, err)
 	}
 	if _, err = svc.Build(ctx, &pagedto.BuildReq{ID: target.ID}); err != nil {
@@ -90,13 +87,13 @@ func TestPublishedPageActionTargetIsScopedExactAndReadable(t *testing.T) {
 	if err != nil || len(missing) != 0 {
 		t.Fatalf("缺失语言不能列出最近发布镜像: %+v %v", missing, err)
 	}
-	if got, err := locator.PublishedPagePath(ctx, projectID, target.ID, pub.Lang); err != nil || got != pub.ActivePath {
+	if got, err := svc.PublishedPagePath(ctx, projectID, target.ID, pub.Lang); err != nil || got != pub.ActivePath {
 		t.Fatalf("路径必须与真实Publication相等: got=%s pub=%+v err=%v", got, pub, err)
 	}
-	if got, err := locator.PublishedPagePath(ctx, projectID, target.ID, "missing-language"); err != nil || got != "" {
+	if got, err := svc.PublishedPagePath(ctx, projectID, target.ID, "missing-language"); err != nil || got != "" {
 		t.Fatalf("不能回退另一语言: %s %v", got, err)
 	}
-	if _, err := locator.PublishedPagePath(ctx, uuid.NewString(), target.ID, pub.Lang); err == nil {
+	if _, err := svc.PublishedPagePath(ctx, uuid.NewString(), target.ID, pub.Lang); err == nil {
 		t.Fatal("跨工程必须拒绝")
 	}
 	sourceDoc := fmt.Sprintf(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"cart","type":"core.cartIcon","props":{"mode":"inline"},"actions":{"checkout":{"kind":"page","pageId":%q}}}]}`, target.ID)
@@ -142,7 +139,7 @@ func TestPublishedPageActionTargetIsScopedExactAndReadable(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := locator.PublishedPagePath(ctx, projectID, target.ID, pub.Lang); err == nil {
+	if _, err := svc.PublishedPagePath(ctx, projectID, target.ID, pub.Lang); err == nil {
 		t.Fatal("相同内容的普通目录仍违反真实激活契约")
 	}
 	choices, err = svc.List(ctx, &pagedto.ListReq{ProjectID: projectID, Lang: pub.Lang, ActionTargetsOnly: true})
@@ -162,7 +159,7 @@ func TestPublishedPageActionTargetIsScopedExactAndReadable(t *testing.T) {
 	if err := os.Remove(filepath.Join(activeSpace(t, siteID), strings.TrimPrefix(pub.ActivePath, "/"), "index.html")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := locator.PublishedPagePath(ctx, projectID, target.ID, pub.Lang); err == nil {
+	if _, err := svc.PublishedPagePath(ctx, projectID, target.ID, pub.Lang); err == nil {
 		t.Fatal("缺失产物不能作为已发布目标")
 	}
 	choices, err = svc.List(ctx, &pagedto.ListReq{ProjectID: projectID, Lang: pub.Lang, ActionTargetsOnly: true})

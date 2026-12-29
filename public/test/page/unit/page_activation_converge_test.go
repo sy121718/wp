@@ -15,7 +15,6 @@ import (
 
 	json "go_wp/pkg/jsonx"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 )
 
@@ -217,15 +216,10 @@ func TestConcurrentRecoveriesSerialiseOnPageRow(t *testing.T) {
 	}
 }
 
-func TestPageMenuStalePortIsExposed(t *testing.T) {
+func TestMarkMenuStaleTxValidatesProjectAndKind(t *testing.T) {
 	_, svc, _, _ := newPageService(t)
 
-	port, ok := svc.(pagecontract.PageMenuStalePort)
-	if !ok {
-		t.Fatal("页面 Service 必须实现 pagecontract.PageMenuStalePort（navigation 同事务标记的入口）")
-	}
-
-	n, err := port.MarkMenuStaleTx(context.Background(), nil, "any-project", "", time.Time{})
+	n, err := svc.MarkMenuStaleTx(context.Background(), nil, "any-project", "", time.Time{})
 	if err != nil {
 		t.Fatalf("空菜单位置不应报错，实际 %v", err)
 	}
@@ -233,7 +227,7 @@ func TestPageMenuStalePortIsExposed(t *testing.T) {
 		t.Fatalf("空菜单位置命中数应为 0，实际 %d", n)
 	}
 
-	if _, perr := port.MarkMenuStaleTx(context.Background(), nil, "", "header", time.Time{}); !errors.Is(perr, pageservice.ErrProjectRequired) {
+	if _, perr := svc.MarkMenuStaleTx(context.Background(), nil, "", "header", time.Time{}); !errors.Is(perr, pageservice.ErrProjectRequired) {
 		t.Fatalf("空工程 id 应返回 ErrProjRequired，实际 %v", perr)
 	}
 }

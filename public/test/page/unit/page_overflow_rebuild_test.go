@@ -35,16 +35,10 @@ func twoLocaleProject(t *testing.T, projects *projectservice.Service, projectID 
 	}
 }
 
-func newQueueBackedPageService(t *testing.T, db *gorm.DB, svc pagecontract.PageService) *buildservice.Service {
+func newQueueBackedPageService(t *testing.T, db *gorm.DB, svc *pageservice.Service) *buildservice.Service {
 	t.Helper()
 	queue := buildservice.NewService(db)
-	setter, ok := svc.(interface {
-		Link(pageservice.PageLinkDeps)
-	})
-	if !ok {
-		t.Fatal("页面模块未提供 Link 注入点")
-	}
-	setter.Link(pageservice.PageLinkDeps{BuildQueue: queue})
+	svc.Link(pageservice.PageLinkDeps{BuildQueue: queue})
 	queue.RegisterExecutor("page", func(ctx context.Context, job *buildcontract.Job) error {
 		return svc.RunPageBuildJob(ctx, &pagedto.PageBuildJobReq{
 			ID: job.SourceID, Lang: job.Lang, Intent: job.Intent,

@@ -2,18 +2,18 @@ package unit
 
 import (
 	"context"
+	pageservice "go_wp/internal/module/page/service"
 	publish "go_wp/pkg/publish"
 	"testing"
 	"time"
 
 	contentdto "go_wp/internal/module/content/dto"
 	contentservice "go_wp/internal/module/content/service"
-	pagecontract "go_wp/internal/module/page/contract"
 
 	"gorm.io/gorm"
 )
 
-func newContentFanoutPageService(t *testing.T) (*gorm.DB, pagecontract.PageService, *contentservice.Service, string) {
+func newContentFanoutPageService(t *testing.T) (*gorm.DB, *pageservice.Service, *contentservice.Service, string) {
 	t.Helper()
 	db, svc, _, projectID := newPageService(t)
 	fanout := publish.NewFanout()

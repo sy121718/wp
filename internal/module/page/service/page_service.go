@@ -12,7 +12,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"go_wp/internal/builder/publish"
+	pipeline "go_wp/internal/builder/publish"
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	blockcontract "go_wp/internal/module/block/contract"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
@@ -34,8 +34,6 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
-
-var _ pagecontract.PageService = (*Service)(nil)
 
 type Service struct {
 	performance             performanceGate

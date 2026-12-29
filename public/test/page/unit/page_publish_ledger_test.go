@@ -13,7 +13,6 @@ import (
 
 	"gorm.io/gorm"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
 	pubcontract "go_wp/internal/module/publication/contract"
@@ -96,15 +95,9 @@ func TestRecoverPendingPublicationAbortsWhenSwitchNeverHappened(t *testing.T) {
 	}
 }
 
-func recoverPending(t *testing.T, svc pagecontract.PageService, ctx context.Context) (int, int, error) {
+func recoverPending(t *testing.T, svc *pageservice.Service, ctx context.Context) (int, int, error) {
 	t.Helper()
-	recoverer, ok := svc.(interface {
-		RecoverPendingPublications(context.Context) (int, int, error)
-	})
-	if !ok {
-		t.Fatal("页面服务未提供发布回执恢复入口")
-	}
-	return recoverer.RecoverPendingPublications(ctx)
+	return svc.RecoverPendingPublications(ctx)
 }
 
 func insertArtifactRow(t *testing.T, db *gorm.DB, pageID, hash string) string {
@@ -189,22 +182,14 @@ func insertPendingUpdateURLReceipt(t *testing.T, db *gorm.DB, pageID, newPath, o
 	return id
 }
 
-func setPublishWindowFault(t *testing.T, svc pagecontract.PageService, fn func() error) {
+func setPublishWindowFault(t *testing.T, svc *pageservice.Service, fn func() error) {
 	t.Helper()
-	injector, ok := svc.(interface{ SetPublishWindowFault(func() error) })
-	if !ok {
-		t.Fatal("页面服务未提供发布窗口故障注入口")
-	}
-	injector.SetPublishWindowFault(fn)
+	svc.SetPublishWindowFault(fn)
 }
 
-func setPostSwitchFault(t *testing.T, svc pagecontract.PageService, fn func() error) {
+func setPostSwitchFault(t *testing.T, svc *pageservice.Service, fn func() error) {
 	t.Helper()
-	injector, ok := svc.(interface{ SetPostSwitchFault(func() error) })
-	if !ok {
-		t.Fatal("页面服务未提供提交前窗口故障注入口")
-	}
-	injector.SetPostSwitchFault(fn)
+	svc.SetPostSwitchFault(fn)
 }
 
 type receiptRouterFailure struct {

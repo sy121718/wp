@@ -450,14 +450,7 @@ func TestUpdateURLOldPathSettleFailureKeepsPending(t *testing.T) {
 		t.Fatalf("账本应已是本条回执身份（等于 DB 段已提交）：期望 %d，实际 %d", receiptID, got)
 	}
 
-	type pathInspector interface {
-		InspectPublicationPath(path string) (string, bool)
-	}
-	insp, ok := svc.(pathInspector)
-	if !ok {
-		t.Fatal("服务未暴露 InspectPublicationPath：无法在祖先被占位的现场读回处置结果")
-	}
-	if loc, live := insp.InspectPublicationPath(blockedOldPath); live {
+	if loc, live := svc.InspectPublicationPath(blockedOldPath); live {
 		t.Fatalf("处置失败时旧路径不应有激活产物，实际 %q", loc)
 	}
 

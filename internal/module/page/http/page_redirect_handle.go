@@ -18,7 +18,7 @@ func (h *Handle) RedirectPage(c *web.Ctx) (any, error) {
 	}
 
 	filter, hasFilter := pageservice.RedirectFilter(*filter)
-	res, err := h.svc.ListRedirects(c.Context(), filter)
+	res, err := h.listRedirects(c.Context(), filter)
 	if err != nil {
 		return nil, err
 	}
@@ -33,7 +33,7 @@ func (h *Handle) RedirectNewPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	res, err := h.svc.ListRedirects(c.Context(), req)
+	res, err := h.listRedirects(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +66,7 @@ func (h *Handle) RedirectFormDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	res, err := h.svc.ListRedirects(c.Context(), &pagedto.RedirectListReq{ProjectID: q.ProjectID, SiteID: q.SiteID})
+	res, err := h.listRedirects(c.Context(), &pagedto.RedirectListReq{ProjectID: q.ProjectID, SiteID: q.SiteID})
 	if err != nil {
 		return nil, err
 	}
@@ -117,7 +117,7 @@ func (h *Handle) RedirectCreatePage(c *web.Ctx) error {
 		return err
 	}
 
-	_, err = h.svc.CreateRedirect(c.Context(), req)
+	_, err = h.createRedirect(c.Context(), req)
 	return err
 }
 
@@ -126,7 +126,7 @@ func (h *Handle) RedirectCreate(c *web.Ctx) error {
 	if bindErr != nil {
 		return bindErr
 	}
-	_, err := h.svc.CreateRedirect(c.Context(), req)
+	_, err := h.createRedirect(c.Context(), req)
 	return err
 }
 
@@ -136,7 +136,7 @@ func (h *Handle) RedirectUpdate(c *web.Ctx) error {
 	if bindErr != nil {
 		return bindErr
 	}
-	_, err := h.svc.UpdateRedirect(c.Context(), req)
+	_, err := h.service.UpdateRedirect(c.Context(), req)
 	return err
 }
 
@@ -147,7 +147,7 @@ func (h *Handle) RedirectToggle(c *web.Ctx) error {
 		return bindErr
 	}
 
-	_, err := h.svc.ToggleRedirect(c.Context(), req)
+	_, err := h.service.ToggleRedirect(c.Context(), req)
 	return err
 }
 
@@ -156,7 +156,7 @@ func (h *Handle) RedirectDelete(c *web.Ctx) error {
 	if bindErr != nil {
 		return bindErr
 	}
-	return h.svc.DeleteRedirect(c.Context(), req)
+	return h.service.DeleteRedirect(c.Context(), req)
 }
 
 func (h *Handle) RedirectMerge(c *web.Ctx) error {
@@ -164,7 +164,7 @@ func (h *Handle) RedirectMerge(c *web.Ctx) error {
 	if bindErr != nil {
 		return bindErr
 	}
-	_, err := h.svc.MergeRedirectChain(c.Context(), req)
+	_, err := h.service.MergeRedirectChain(c.Context(), req)
 	return err
 }
 
@@ -175,7 +175,7 @@ func (h *Handle) RedirectBulkDelete(c *web.Ctx) (web.Result, error) {
 	}
 	// 原始路径原样交给 service：规范化、去重、归属复核都归 service，
 	// 要么全成，要么整批拒绝，控制器不统计跳过数。
-	if err := h.svc.BulkDeleteRedirect(c.Context(), &pagedto.RedirectBulkDeleteReq{
+	if err := h.service.BulkDeleteRedirect(c.Context(), &pagedto.RedirectBulkDeleteReq{
 		ProjectID: req.ProjectID, SiteID: req.SiteID, Paths: req.Paths,
 	}); err != nil {
 		// 交原始错误事实：拒绝状态码与逐条明细都在它上面。

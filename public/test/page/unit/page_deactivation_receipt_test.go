@@ -177,18 +177,14 @@ func TestWithdrawFailsClosedWithoutRegisteredIdentity(t *testing.T) {
 func TestDeleteWithRedirectFailsClosedWithoutPathLock(t *testing.T) {
 	db, svc, _, projectID := newPageServiceWithRoutes(t)
 	ctx := context.Background()
-	concrete, ok := svc.(*pageservice.Service)
-	if !ok {
-		t.Fatalf("页面服务具体类型不是 *pageservice.Service，实际 %T", svc)
-	}
 	pageID := createPage(t, svc, projectID, "/del/lock", pageDocument).ID
 	buildAndPublish(t, svc, pageID)
 	if kind := activeKind(t, defaultSiteIDOf(t, projectID), "/del/lock"); kind != "page" {
 		t.Fatalf("前置失败：发布后访问面应有页面链接，实际 %q", kind)
 	}
 
-	concrete.Link(pageservice.PageLinkDeps{ClearPathLocker: true})
-	defer concrete.Link(pageservice.PageLinkDeps{PathLocker: publish.DefaultPathLocker()})
+	svc.Link(pageservice.PageLinkDeps{ClearPathLocker: true})
+	defer svc.Link(pageservice.PageLinkDeps{PathLocker: publish.DefaultPathLocker()})
 
 	if derr := svc.Delete(ctx, &pagedto.DeleteReq{ID: pageID}); derr != nil {
 
@@ -215,7 +211,7 @@ func TestDeleteWithRedirectFailsClosedWithoutPathLock(t *testing.T) {
 		t.Fatal("业务事务已提交，页面应已被软删")
 	}
 
-	concrete.Link(pageservice.PageLinkDeps{PathLocker: publish.DefaultPathLocker()})
+	svc.Link(pageservice.PageLinkDeps{PathLocker: publish.DefaultPathLocker()})
 	if _, _, cerr := recoverPending(t, svc, ctx); cerr != nil {
 		t.Logf("收敛返回错误（允许：单条失败保 pending）：%v", cerr)
 	}

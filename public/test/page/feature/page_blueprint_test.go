@@ -19,13 +19,7 @@ func TestPageCreateFromBlueprint(t *testing.T) {
 	db, pageSvc, projectID := newPageService(t)
 	ctx := context.Background()
 	bpSvc := blueprintservice.NewService(db)
-	injectable, ok := pageSvc.(interface {
-		Link(pageservice.PageLinkDeps)
-	})
-	if !ok {
-		t.Fatalf("page service 应提供 Link 注入点")
-	}
-	injectable.Link(pageservice.PageLinkDeps{Blueprints: bpSvc})
+	pageSvc.Link(pageservice.PageLinkDeps{Blueprints: bpSvc})
 
 	bp, err := bpSvc.Create(ctx, &blueprintdto.CreateReq{
 		Name: "落地页骨架", Kind: "page", DraftDocument: json.RawMessage(blueprintDocument),

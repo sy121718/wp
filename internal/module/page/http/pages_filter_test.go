@@ -11,7 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -21,7 +20,7 @@ import (
 )
 
 type filterProjectList struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	list []projectcontract.ProjectResp
 
 	enabled []string
@@ -38,7 +37,7 @@ func (f filterProjectList) EnabledLangs(context.Context, string) ([]string, erro
 }
 
 type filterPageList struct {
-	pagecontract.PageService
+	pageReports
 	got  *pagedto.ListReq
 	rows []pagedto.PageResp
 

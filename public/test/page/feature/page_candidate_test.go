@@ -19,8 +19,7 @@ import (
 const invalidCarousel = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"hero","type":"core.imagecarousel","props":{"items":[{"url":"/assets/banner.jpg"}]}}]}`
 
 func TestCandidateRejectsInvalidCarouselAtItsNode(t *testing.T) {
-	_, service, projectID := newPageService(t)
-	svc := service.(*pageservice.Service)
+	_, svc, projectID := newPageService(t)
 	ctx := context.Background()
 	doc := json.RawMessage(invalidCarousel)
 	res, err := svc.ValidateCandidate(ctx, &pagedto.ValidateCandidateReq{ProjectID: projectID, DraftPath: "/preview", Document: doc})
@@ -34,8 +33,7 @@ func TestCandidateRejectsInvalidCarouselAtItsNode(t *testing.T) {
 }
 
 func TestPageDraftPreviewUsesSavingRules(t *testing.T) {
-	db, service, projectID := newPageService(t)
-	svc := service.(*pageservice.Service)
+	db, svc, projectID := newPageService(t)
 	ctx := context.Background()
 	sites := projectservice.NewSiteService(db, nil)
 	defaultID := defaultSiteIDForProject(t, db, projectID)

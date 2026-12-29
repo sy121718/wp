@@ -62,13 +62,7 @@ func TestAuditPublicationTreatsExternalOwnersAsOwned(t *testing.T) {
 	sharedHash := "presentation-hash-7"
 	writeArtifactDir(t, root, sharedHash)
 
-	setter, ok := any(svc).(interface {
-		Link(pageservice.PageLinkDeps)
-	})
-	if !ok {
-		t.Fatal("页面服务未提供 Link 注入点")
-	}
-	setter.Link(pageservice.PageLinkDeps{ArtifactOwners: func(context.Context) ([]string, error) {
+	svc.Link(pageservice.PageLinkDeps{ArtifactOwners: func(context.Context) ([]string, error) {
 		return []string{sharedHash}, nil
 	}})
 	res, err := svc.AuditPublication(context.Background())
