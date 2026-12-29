@@ -210,7 +210,7 @@ func (d *dispatcher) runCheck(ctx context.Context, args []string) int {
 			return code
 		}
 	}
-	const checks = "^Test(ModuleManifestsAreConsistent|ModuleManifestsAreValid|ModuleEntryDirectoriesAreFlat|ModuleDepsContract|AllModuleBackgroundTasksAreWired|RouteRegistrationPlacementGate|RouterLayerDoesNotImportModelsOrDTOs)$"
+	const checks = "^Test(ModuleManifestsAreConsistent|ModuleManifestsAreValid|ModuleUsesOwnConcreteService|ModuleEntryDirectoriesAreFlat|ModuleDepsContract|AllModuleBackgroundTasksAreWired|RouteRegistrationPlacementGate|RouterLayerDoesNotImportModelsOrDTOs)$"
 	return d.runGo(ctx, "test", "-count=1", "-run", checks, "./internal/routers", "./public/test/architecture")
 }
 
