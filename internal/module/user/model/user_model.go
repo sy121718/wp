@@ -81,7 +81,12 @@ type UserModel struct{ db *gorm.DB }
 func NewUserModel(db *gorm.DB) *UserModel { return &UserModel{db: db} }
 
 func (m *UserModel) DB(ctx context.Context) *gorm.DB {
-	return m.db.WithContext(ctx).Model(&UserEntity{})
+	return userRows(ctx, m.db)
+}
+
+// 通用账号查询只读 UserEntity 声明的列，私有 meta 单独按用途投影。
+func userRows(ctx context.Context, db *gorm.DB) *gorm.DB {
+	return db.WithContext(ctx).Model(&UserEntity{}).Omit("meta")
 }
 
 func (m *UserModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
@@ -132,13 +137,13 @@ func (m *UserModel) GetByEmailTx(ctx context.Context, tx *gorm.DB, email string)
 	}
 	e = &UserEntity{}
 	// 显式带上 email <> '' 匹配部分唯一索引 idx_users_email，避免退化为全表扫描。
-	err = tx.WithContext(ctx).Where("email <> '' AND lower(email) = lower(?)", addr).First(e).Error
+	err = userRows(ctx, tx).Where("email <> '' AND lower(email) = lower(?)", addr).First(e).Error
 	return e, err
 }
 
 func (m *UserModel) GetByUsernameTx(ctx context.Context, tx *gorm.DB, username string) (e *UserEntity, err error) {
 	e = &UserEntity{}
-	err = tx.WithContext(ctx).Where("lower(username) = lower(?)", username).First(e).Error
+	err = userRows(ctx, tx).Where("lower(username) = lower(?)", username).First(e).Error
 	return e, err
 }
 
@@ -172,7 +177,7 @@ func (m *UserModel) GetByEmailForUpdateTx(ctx context.Context, tx *gorm.DB, emai
 	}
 	e = &UserEntity{}
 	// 在调用方事务内锁定单行，保证一次性重置码核销、改密与会话撤销串行化。
-	err = tx.WithContext(ctx).Model(&UserEntity{}).
+	err = userRows(ctx, tx).
 		Clauses(clause.Locking{Strength: "UPDATE"}).
 		Where("email <> '' AND lower(email) = lower(?)", addr).
 		First(e).Error
@@ -241,7 +246,7 @@ func (m *UserModel) LockByIDsTx(ctx context.Context, tx *gorm.DB, ids []uint64) 
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	err = tx.WithContext(ctx).Model(&UserEntity{}).
+	err = userRows(ctx, tx).
 		Clauses(clause.Locking{Strength: "UPDATE"}).
 		Where("id IN ?", ids).
 		Order("id ASC").

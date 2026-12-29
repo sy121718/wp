@@ -240,6 +240,7 @@ func TestSiteUserFormDataAndTrustedIdentity(t *testing.T) {
 	}
 
 	preference := siteForm(t, env, "/api/site/user/account/preference", map[string]string{
+		"userId": strconv.FormatUint(other.ID, 10), "meta": `{"preferences":{"page_size":80}}`,
 		"pageSize": "37", "profileVisibility": "private", "timezone": "Asia/Tokyo",
 		"locale": "zh-CN", "theme": "dark", "emailNotify": "1",
 	}, csrf, cookies)
@@ -250,8 +251,8 @@ func TestSiteUserFormDataAndTrustedIdentity(t *testing.T) {
 	}
 	otherCookies := loginAs(t, env, "otherjson", "password123")
 	otherData := siteData(t, env.get(t, "/api/site/user/account", otherCookies), http.StatusOK)["data"].(map[string]any)
-	if otherData["nickname"] == "自己的昵称" {
-		t.Fatal("客户端userId改写了其他用户")
+	if otherData["nickname"] == "自己的昵称" || otherData["pageSize"] != float64(20) || otherData["emailNotify"] != true || otherData["smsNotify"] != false || otherData["showOnline"] != true || otherData["profileVisibility"] != "public" {
+		t.Fatalf("不能改写其他用户的资料和默认偏好：%+v", otherData)
 	}
 }
 
@@ -423,7 +424,7 @@ func TestSiteUserWriteEndpointsRejectJSONBody(t *testing.T) {
 // 用户提交的字段一个都不会生效，却把默认值完整写进偏好表 —— 200 掩盖了重置。
 func TestSitePreferenceRejectsJSONAndKeepsStoredValues(t *testing.T) {
 	env := newUserHTTPEnv(t)
-	seedActiveUser(t, env.db, "prefjson", "pref-json@example.com", "password123")
+	u := seedActiveUser(t, env.db, "prefjson", "pref-json@example.com", "password123")
 	cookies := loginAs(t, env, "prefjson", "password123")
 	csrf, _ := csrfFromAccount(t, env, cookies)
 
@@ -442,12 +443,8 @@ func TestSitePreferenceRejectsJSONAndKeepsStoredValues(t *testing.T) {
 		t.Fatalf("JSON 偏好保存应被拒为 400，实际 %d：%s", rec.Code, head(rec.Body.String()))
 	}
 
-	var u usermodel.UserEntity
-	if err := env.db.Where("username = ?", "prefjson").First(&u).Error; err != nil {
-		t.Fatalf("读取账号失败: %v", err)
-	}
-	var pref usermodel.UserPreferenceEntity
-	if err := env.db.Where("user_id = ?", u.ID).First(&pref).Error; err != nil {
+	_, pref, err := usermodel.NewUserModel(env.db).GetAccount(t.Context(), u.ID, usermodel.UserPreferences{})
+	if err != nil {
 		t.Fatalf("读取偏好失败: %v", err)
 	}
 	if pref.PageSize != 50 || pref.ProfileVisibility != "members" || pref.Timezone == nil || *pref.Timezone != "Asia/Shanghai" || !pref.EmailNotify {

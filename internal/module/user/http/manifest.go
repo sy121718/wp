@@ -8,7 +8,7 @@ func Manifest() modulekit.Manifest {
 	return modulekit.Manifest{
 		Name: "user",
 		Tables: []string{
-			"user_preferences", "user_saved_lists",
+			"user_saved_lists",
 			"user_profiles",
 			"users",
 		},

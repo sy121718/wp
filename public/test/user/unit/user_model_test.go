@@ -31,12 +31,13 @@ func mkUser(t *testing.T, m *usermodel.UserModel, username, email string) *userm
 	return e
 }
 
-func TestUserPreferenceUpsertPersistsUncheckedFlags(t *testing.T) {
+func TestUserPreferencesPersistUncheckedFlags(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
-	user := mkUser(t, usermodel.NewUserModel(db), "preferences", "preferences@example.invalid")
-	m := usermodel.NewUserPreferenceModel(db)
-	if pref, err := m.GetByUserID(t.Context(), user.ID); err != nil || pref != nil {
-		t.Fatalf("首次保存前不应有偏好行：%v, %v", pref, err)
+	m := usermodel.NewUserModel(db)
+	user := mkUser(t, m, "preferences", "preferences@example.invalid")
+	initial := usermodel.UserPreferences{PageSize: 20, ProfileVisibility: "public", EmailNotify: true, ShowOnline: true}
+	if _, pref, err := m.GetAccount(t.Context(), user.ID, initial); err != nil || pref != initial {
+		t.Fatalf("首次保存前应使用默认偏好：%v, %v", pref, err)
 	}
 	for _, tc := range []struct {
 		name string
@@ -47,16 +48,16 @@ func TestUserPreferenceUpsertPersistsUncheckedFlags(t *testing.T) {
 		{"已有偏好全部取消", [3]bool{false, false, false}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			err := m.Upsert(t.Context(), &usermodel.UserPreferenceEntity{
-				UserID: user.ID, PageSize: 20, ProfileVisibility: "public",
+			err := m.UpdatePreferences(t.Context(), user.ID, usermodel.UserPreferences{
+				PageSize: 20, ProfileVisibility: "public",
 				EmailNotify: tc.want[0], SmsNotify: tc.want[1], ShowOnline: tc.want[2],
 			})
 			if err != nil {
 				t.Fatal(err)
 			}
-			pref, err := m.GetByUserID(t.Context(), user.ID)
-			if err != nil || pref == nil {
-				t.Fatalf("回读偏好行失败：%v, %v", pref, err)
+			_, pref, err := m.GetAccount(t.Context(), user.ID, initial)
+			if err != nil {
+				t.Fatalf("回读偏好失败：%v", err)
 			}
 			if got := [3]bool{pref.EmailNotify, pref.SmsNotify, pref.ShowOnline}; got != tc.want {
 				t.Errorf("偏好回读 %v，不等于本次保存 %v", got, tc.want)

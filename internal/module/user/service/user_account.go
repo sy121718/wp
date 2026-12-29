@@ -50,7 +50,9 @@ func (s *Service) GetAccount(ctx context.Context, userID uint64) (res *userdto.A
 	if userID == 0 {
 		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
-	u, gerr := s.m.GetByID(ctx, userID)
+	u, pref, gerr := s.m.GetAccount(ctx, userID, usermodel.UserPreferences{
+		PageSize: 20, EmailNotify: true, ShowOnline: true, ProfileVisibility: "public",
+	})
 	if gerr != nil {
 		if errors.Is(gerr, gorm.ErrRecordNotFound) {
 			return nil, userenums.Err(userenums.ErrUserNotFound)
@@ -70,6 +72,14 @@ func (s *Service) GetAccount(ctx context.Context, userID uint64) (res *userdto.A
 		LastLoginTime:     utils.NewJSONTimePtr(u.LastLoginTime),
 		LastLoginIP:       deref(u.LastLoginIP),
 		LastLoginLocation: deref(u.LastLoginLocation),
+		Theme:             deref(pref.Theme),
+		Locale:            deref(pref.Locale),
+		Timezone:          deref(pref.Timezone),
+		PageSize:          pref.PageSize,
+		EmailNotify:       pref.EmailNotify,
+		SmsNotify:         pref.SmsNotify,
+		ProfileVisibility: pref.ProfileVisibility,
+		ShowOnline:        pref.ShowOnline,
 	}
 	if u.Nickname != nil {
 		res.Nickname = *u.Nickname
@@ -98,28 +108,6 @@ func (s *Service) GetAccount(ctx context.Context, userID uint64) (res *userdto.A
 			res.Postcode = deref(p.Postcode)
 			res.Phone = deref(p.Phone)
 			res.Company = deref(p.Company)
-		}
-	}
-	if s.prefm != nil {
-		pref, xerr := s.prefm.GetByUserID(ctx, userID)
-		if xerr != nil {
-			return nil, xerr
-		}
-		if pref != nil {
-			res.Theme = deref(pref.Theme)
-			res.Locale = deref(pref.Locale)
-			res.Timezone = deref(pref.Timezone)
-			res.PageSize = pref.PageSize
-			res.EmailNotify = pref.EmailNotify
-			res.SmsNotify = pref.SmsNotify
-			res.ProfileVisibility = pref.ProfileVisibility
-			res.ShowOnline = pref.ShowOnline
-		} else {
-
-			res.PageSize = 20
-			res.EmailNotify = true
-			res.ShowOnline = true
-			res.ProfileVisibility = "public"
 		}
 	}
 	return res, nil
@@ -242,12 +230,7 @@ func (s *Service) UpdatePreference(ctx context.Context, req *userdto.UpdatePrefe
 	if _, ok := allowedProfileVisibility[vis]; !ok {
 		return userenums.Err(userenums.ErrProfileVisibilityInvalid)
 	}
-	if s.prefm == nil {
-		return userenums.Err(userenums.ErrInvalidParam)
-	}
-	now := time.Now()
-	return s.prefm.Upsert(ctx, &usermodel.UserPreferenceEntity{
-		UserID:            req.UserID,
+	err = s.m.UpdatePreferences(ctx, req.UserID, usermodel.UserPreferences{
 		Theme:             optString(req.Theme),
 		Locale:            optString(req.Locale),
 		Timezone:          optString(req.Timezone),
@@ -256,8 +239,11 @@ func (s *Service) UpdatePreference(ctx context.Context, req *userdto.UpdatePrefe
 		SmsNotify:         req.SmsNotify,
 		ProfileVisibility: vis,
 		ShowOnline:        req.ShowOnline,
-		UpdateTime:        &now,
 	})
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return userenums.Err(userenums.ErrUserNotFound)
+	}
+	return err
 }
 
 func (s *Service) ChangePassword(ctx context.Context, req *userdto.ChangePasswordReq) (err error) {

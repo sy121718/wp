@@ -25,12 +25,28 @@ func (m *UserModel) CreateBatchTx(ctx context.Context, tx *gorm.DB, rows []*User
 	return tx.WithContext(ctx).Model(&UserEntity{}).CreateInBatches(rows, 100).Error
 }
 
+// 账号资料、凭据与状态只开放各自主流程实际修改的列，私有 meta 由偏好写入口维护。
+func validateUserUpdates(updates map[string]any) error {
+	for column := range updates {
+		switch column {
+		case "nickname", "password", "status", "email_verified_at", "activation_key", "activation_expires_at",
+			"login_failure_count", "locked_until_time", "last_failure_time", "update_time":
+		default:
+			return gorm.ErrInvalidField
+		}
+	}
+	return nil
+}
+
 // PatchTx 在调用方事务内增量更新单个客户账号字段。
 func (m *UserModel) PatchTx(ctx context.Context, tx *gorm.DB, id uint64, updates map[string]any) error {
 	if len(updates) == 0 {
 		return nil
 	}
-	return tx.WithContext(ctx).Model(&UserEntity{}).Where("id = ?", id).Updates(updates).Error
+	if err := validateUserUpdates(updates); err != nil {
+		return err
+	}
+	return userRows(ctx, tx).Where("id = ?", id).Updates(updates).Error
 }
 
 // ReplaceTx 在调用方事务内覆盖更新客户账号实体。
@@ -47,8 +63,11 @@ func (m *UserModel) UpdateBatchTx(ctx context.Context, tx *gorm.DB, ids []uint64
 	if len(clean) == 0 || len(updates) == 0 {
 		return 0, nil
 	}
+	if err := validateUserUpdates(updates); err != nil {
+		return 0, err
+	}
 	slices.Sort(clean)
-	res := tx.WithContext(ctx).Model(&UserEntity{}).Where("id IN ?", clean).Updates(updates)
+	res := userRows(ctx, tx).Where("id IN ?", clean).Updates(updates)
 	return res.RowsAffected, res.Error
 }
 

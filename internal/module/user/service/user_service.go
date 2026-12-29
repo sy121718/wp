@@ -18,9 +18,8 @@ type Service struct {
 	features  projectcontract.FeatureReader
 	m         *usermodel.UserModel
 
-	pm    *usermodel.UserProfileModel
-	prefm *usermodel.UserPreferenceModel
-	mail  usercontract.MailSender
+	pm   *usermodel.UserProfileModel
+	mail usercontract.MailSender
 
 	siteName string
 }
@@ -50,7 +49,7 @@ func (s *Service) ChallengeSiteKey() string {
 	return s.challenge.SiteKey()
 }
 
-// NewService 构造用户服务：三个本模块 model 由 db 就地组合，邮件事务发送是跨模块契约。
+// NewService 构造用户服务，邮件事务发送是跨模块契约。
 func NewService(
 	db *gorm.DB,
 	mail usercontract.MailSender,
@@ -64,7 +63,6 @@ func NewService(
 	svc := &Service{
 		m:        usermodel.NewUserModel(db),
 		pm:       usermodel.NewUserProfileModel(db),
-		prefm:    usermodel.NewUserPreferenceModel(db),
 		mail:     mail,
 		siteName: siteName,
 		features: features,

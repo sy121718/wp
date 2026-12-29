@@ -246,7 +246,7 @@ func TestUserUpdateProfileThroughHTTP(t *testing.T) {
 
 func TestUserUpdatePreferenceThroughHTTP(t *testing.T) {
 	env := newUserHTTPEnv(t)
-	seedActiveUser(t, env.db, "prefuser", "pref@example.com", "password123")
+	u := seedActiveUser(t, env.db, "prefuser", "pref@example.com", "password123")
 	cookies := loginAs(t, env, "prefuser", "password123")
 	token, _ := csrfFromAccount(t, env, cookies)
 
@@ -261,13 +261,9 @@ func TestUserUpdatePreferenceThroughHTTP(t *testing.T) {
 		t.Fatalf("保存偏好期望 200，实际 %d: %s", rec.Code, head(rec.Body.String()))
 	}
 
-	var u usermodel.UserEntity
-	if err := env.db.Where("username = ?", "prefuser").First(&u).Error; err != nil {
-		t.Fatalf("读取账号失败: %v", err)
-	}
-	var pref usermodel.UserPreferenceEntity
-	if err := env.db.Where("user_id = ?", u.ID).First(&pref).Error; err != nil {
-		t.Fatalf("用户偏好行没有建立: %v", err)
+	_, pref, err := usermodel.NewUserModel(env.db).GetAccount(t.Context(), u.ID, usermodel.UserPreferences{})
+	if err != nil {
+		t.Fatalf("用户偏好读取失败: %v", err)
 	}
 	if pref.PageSize != 50 {
 		t.Fatalf("每页条数没有保存: %d", pref.PageSize)

@@ -36,7 +36,8 @@ CREATE TABLE public.users (
     create_time timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     update_time timestamp with time zone,
     deleted_at timestamp with time zone,
-    search_text text GENERATED ALWAYS AS (lower((((((((COALESCE(username, ''::character varying))::text || ' '::text) || (COALESCE(email, ''::character varying))::text) || ' '::text) || (COALESCE(nickname, ''::character varying))::text) || ' '::text) || (COALESCE(display_name, ''::character varying))::text))) STORED
+    search_text text GENERATED ALWAYS AS (lower((((((((COALESCE(username, ''::character varying))::text || ' '::text) || (COALESCE(email, ''::character varying))::text) || ' '::text) || (COALESCE(nickname, ''::character varying))::text) || ' '::text) || (COALESCE(display_name, ''::character varying))::text))) STORED,
+    meta jsonb DEFAULT '{}'::jsonb NOT NULL
 );
 
 ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
@@ -61,6 +62,8 @@ CREATE INDEX idx_users_search_trgm ON public.users USING gin (search_text ext_sh
 CREATE INDEX idx_users_status ON public.users USING btree (status);
 
 -- @phase comment
+COMMENT ON COLUMN public.users.meta IS '账号私有数据，preferences 保存本人偏好，与业务 metadata 隔离';
+
 COMMENT ON COLUMN public.users.email_verified_at IS '审计 DB-018：由 timestamp 统一为 timestamptz；历史值按会话时区解释';
 
 COMMENT ON COLUMN public.users.activation_expires_at IS '审计 DB-018：由 timestamp 统一为 timestamptz；历史值按会话时区解释';
