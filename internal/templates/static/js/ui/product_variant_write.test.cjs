@@ -128,7 +128,15 @@ async function generate(mode, patch = {}, beforeReply = () => {}) {
     }
     const rows = [row('edited', 's'), row('obsolete', 'l')];
     const originals = rows.slice();
-    const body = {appendChild: fragment => rows.push(...fragment.items), querySelector: () => null};
+    let changes = 0;
+    const body = {
+        appendChild: fragment => rows.push(...fragment.items), querySelector: () => null,
+        dispatchEvent(event) {
+            assert.equal(event.type, 'input');
+            assert.equal(event.bubbles, true);
+            changes++;
+        }
+    };
     const template = {content: {cloneNode() {
         const tr = row('', '');
         return {querySelector: () => tr};
@@ -153,7 +161,7 @@ async function generate(mode, patch = {}, beforeReply = () => {}) {
         return new Promise(resolve => { reply = resolve; });
     }
     vm.runInNewContext(fs.readFileSync(__dirname + '/product_variant_write.js', 'utf8'), {
-        window, Element, HTMLDialogElement, FormData, fetch
+        window, Element, HTMLDialogElement, FormData, fetch, Event
     });
     click({target: trigger});
     assert.equal(dialog.open, true);
@@ -166,7 +174,7 @@ async function generate(mode, patch = {}, beforeReply = () => {}) {
     reply({ok: true, status: 200, json: async () => ({code: 200, data})});
     await new Promise(setImmediate);
     assert.equal(box.dataset.genBusy, undefined);
-    return {rows, originals};
+    return {rows, originals, changes};
 }
 
 const resetPlan = {
@@ -175,7 +183,8 @@ const resetPlan = {
 };
 
 test('同步复用保留行的编辑值，追加不删行，重置整批替换', async () => {
-    const {rows, originals} = await generate('sync');
+    const {rows, originals, changes} = await generate('sync');
+    assert.equal(changes, 1);
     assert.equal(rows[0], originals[0]);
     assert.equal(rows[0].price.value, '13.50');
     assert.deepEqual(rows.map(r => r.sku.value), ['edited', 'new']);
@@ -191,7 +200,8 @@ test('无效重置回执、克隆失败和过期响应不清空原行', async ()
         {rows: [], total: 0}, {rows: [resetPlan.rows[0], null]}, {rows: [resetPlan.rows[0], {variantId: '', skuCode: 'x', optionValues: {}}]},
         {productId: 'other'}, {mode: 'sync'}, {removeIndices: [1, 1]}, {removeIndices: [0, 2]}
     ]) {
-        const {rows, originals} = await generate('reset', {...resetPlan, ...patch});
+        const {rows, originals, changes} = await generate('reset', {...resetPlan, ...patch});
+        assert.equal(changes, 0);
         assert.deepEqual(rows, originals);
     }
     for (const change of [
@@ -205,7 +215,8 @@ test('无效重置回执、克隆失败和过期响应不清空原行', async ()
             template.content.cloneNode = () => ++calls === 2 ? {querySelector: () => null} : clone();
         }
     ]) {
-        const {rows, originals} = await generate('reset', resetPlan, change);
+        const {rows, originals, changes} = await generate('reset', resetPlan, change);
+        assert.equal(changes, 0);
         assert.deepEqual(rows, originals);
     }
 });

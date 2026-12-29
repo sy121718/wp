@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     page.set_default_timeout(6000)
     page.goto(origin+'/admin')
     with page.expect_navigation():
-        page.get_by_role('button',name='商品',exact=True).click()
+        page.locator('#adminRail').get_by_role('link',name='商品',exact=True).click()
     if not page.locator('#products-filter-keyword').count():
         page.locator('.subnav').get_by_role('link',name='商品管理',exact=True).click()
     # 工程切换属于列表操作栏的独立上下文表单，不能因布局类改动而跳过真实选择。
@@ -90,7 +90,7 @@ with sync_playwright() as pw:
         else:
             expect(warehouse_link).to_have_count(0)
         with page.expect_response(lambda r: urlsplit(r.url).path=='/api/product/create' and r.request.method=='POST') as created:
-            form.get_by_role('button',name='新建商品',exact=True).click()
+            page.locator('button[form="product-create-form"]').click()
         assert created.value.ok, (section,created.value.status,form.locator('[data-write-status]').inner_text())
         assert_request_project(created.value)
         expect(page.get_by_role('heading',name=re.compile('编辑商品.*'+name))).to_be_visible()
@@ -98,7 +98,7 @@ with sync_playwright() as pw:
         subtitle = name+'已核对'
         page.get_by_label('副标题',exact=True).fill(subtitle)
         with page.expect_response(lambda r: urlsplit(r.url).path=='/api/product/update' and r.request.method=='POST') as updated:
-            page.locator('#product-edit-main').get_by_role('button',name='保存',exact=True).click()
+            page.locator('button[form="product-edit-main"]').click()
         assert updated.value.ok, (section,updated.value.status)
         assert_request_project(updated.value)
         assert updated.value.headers.get('x-ui-action') == '1'

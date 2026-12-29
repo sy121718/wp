@@ -41,7 +41,7 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 assert.ok(scripts.includes('/static/js/ui/admin-ui.bundle.min.js'));
                 assert.deepEqual(scripts.filter(src => /\/(htmx\.min|request|read|native-form)\.js$/.test(src)), []);
                 const form = '#product-create-form';
-                const submit = `${form} button[type=submit]`;
+                const submit = 'button[form="product-create-form"]';
                 await page.waitForSelector(`${form} [name=defaultPrice]:disabled`);
                 await page.waitForSelector(`${submit}:not([disabled]):not([hidden])`);
                 assert.equal(await page.$eval(`${form} [name=defaultPrice]`, node => node.disabled), true);
@@ -144,9 +144,27 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                     await page.keyboard.press('Escape');
                     await page.waitForSelector(form, {hidden:true});
                 }
+                stage = '从目录查看真实商品变更并返回编辑';
+                const goToSection = async id => {
+                    const link = '.work-nav a[href="#' + id + '"]';
+                    await page.$eval(link, el => el.scrollIntoView({block:'nearest', inline:'center'}));
+                    await page.waitForFunction(selector => {
+                        const anchor = document.querySelector(selector);
+                        const rect = anchor.getBoundingClientRect();
+                        return anchor.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+                    }, {}, link);
+                    await page.click(link);
+                    await page.waitForSelector(link + '[aria-current="location"]');
+                };
+                await goToSection('pd-changes');
+                await page.waitForFunction(width => document.querySelector('#pd-changes-widget')?.textContent.includes('browser-edit-' + width), {}, width);
+                await goToSection('pd-basic');
                 stage = '主体编辑：富文本、图库与未保存变体';
                 await page.waitForSelector(`${editSubmit}:not([disabled]):not([hidden])`);
                 await page.waitForFunction(() => !!document.querySelector('trix-editor')?.editor);
+                assert.equal(await page.$eval('trix-editor', node => node.innerText.trim()), '原始富文本');
+                await page.type('#product-edit-name', 'X');
+                assert.deepEqual(await page.$$eval('[data-work-links] a', nodes => nodes.map(a => a.hash)), ['#pd-basic']);
                 assert.deepEqual(await page.$$eval(`${editForm} [data-gallery-alt]`, nodes => nodes.map(node => node.value)), ['', '第二张']);
                 await page.evaluate(width => {
                     const form = document.querySelector('#product-edit-main');
@@ -162,11 +180,22 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                     form.elements.weight.value = width === 1440 ? '' : width === 768 ? '0' : '1.25';
                     const variant = document.querySelector('[data-variant-sku]');
                     variant.value = `未保存变体-${width}`;
+                    variant.dispatchEvent(new Event('input', { bubbles:true }));
                     window.editNodes = { form, editor, variant, gallery: form.querySelector('[data-media-gallery]') };
                 }, width);
                 await page.setExtraHTTPHeaders({ 'Accept-Language': 'zh-CN', 'X-Product-Test-Delay': '1' });
                 const beforeEdit = writes.length;
                 const updateURL = `${origin}/api/product/update`;
+                const openActions = async () => {
+                    if (width < 1000) await goToSection('pd-actions');
+                    await page.waitForFunction(selector => {
+                        const btn = document.querySelector(selector);
+                        const rect = btn.getBoundingClientRect();
+                        return btn.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+                    }, {}, editSubmit);
+                };
+                stage = '操作栏保存，校验失败保留输入';
+                await openActions();
                 const rejectedUpdate = page.waitForResponse(response => response.url() === updateURL);
                 if (width === 375) await page.tap(editSubmit);
                 else await page.click(editSubmit);
@@ -211,9 +240,17 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 }
                 stage = '主体保存成功仅交换结果区';
                 await page.$eval(`${editForm} [name=slug]`, (node, width) => { node.value = `browser-edit-${width}`; }, width);
+                await openActions();
                 const editLocation = page.url();
+                await page.waitForSelector('.work-nav [href="#pd-variants"][data-work-changed]');
+                await page.waitForSelector('.work-nav [href="#pd-basic"][data-work-changed]');
                 const updatedResponse = page.waitForResponse(response => response.url() === updateURL);
-                if (width === 375) await page.tap(editSubmit);
+                if (width === 1440) {
+                    await page.focus('#product-edit-subtitle');
+                    await page.keyboard.down('Control');
+                    await page.keyboard.press('s');
+                    await page.keyboard.up('Control');
+                } else if (width === 375) await page.tap(editSubmit);
                 else await page.click(editSubmit);
                 await page.waitForSelector(`${editSubmit}[disabled]`);
                 assert.equal((await updatedResponse).status(), 200);
@@ -233,6 +270,13 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 assert.equal(await page.$eval(`${editForm} [data-write-status]`, node => node.hidden), true);
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth <= 1), '编辑页不应横向溢出');
 
+                stage = '保存后仅变体待保存，右侧显示商品名的前后值';
+                await page.waitForSelector('.work-nav [href="#pd-basic"]:not([data-work-changed])');
+                assert.ok(await page.$('.work-nav [href="#pd-variants"][data-work-changed]'));
+                await goToSection('pd-changes');
+                await page.waitForFunction(width => Array.from(document.querySelectorAll('#pd-changes-widget li')).some(row =>
+                    row.textContent.includes('browser-edit-' + width) && row.textContent.includes('browser-edited-' + width)), {}, width);
+                await goToSection(new URL(editLocation).hash.slice(1));
                 stage = '评分失败只更新抽屉错误区';
                 const ratingPanel = `#product-ratings-${editIDs[width]}`;
                 const ratingOpen = `${ratingPanel} [data-drawer-open]`;
@@ -358,7 +402,14 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 assert.match(await page.$eval(`${editForm} [name=descriptionHtml]`, node => node.value), new RegExp(`浏览器富文本-${width}`));
 
                 stage = '列表单删确认与失败恢复';
+                // 变体仍未保存，离开该编辑页必须经过原生确认。
+                let leaveDialog;
+                page.once('dialog', dialog => {
+                    leaveDialog = dialog.type();
+                    return dialog.accept();
+                });
                 await page.goto(`${origin}/admin/products?project=${project}&keyword=browser-single-${width}`, { waitUntil: 'networkidle0' });
+                assert.equal(leaveDialog, 'beforeunload');
                 const button = 'button[form^="product-del-"]';
                 await page.waitForSelector(`${button}:not([hidden])`);
                 const deleteFormID = await page.$eval(button, node => node.getAttribute('form'));
@@ -446,7 +497,7 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                     const form = '#product-create-form';
                     const name = form + ' [name=name]';
                     const slug = form + ' [name=slug]';
-                    const submit = form + ' button[type=submit]';
+                    const submit = 'button[form="product-create-form"]';
                     await page.waitForSelector(form + ' [name=defaultPrice]:disabled');
                     assert.ok(await page.$('.admin-layout'));
                     assert.equal(await page.$eval('link[href^="/static/css/theme.min.css?v="]', node => !!node.sheet), true);

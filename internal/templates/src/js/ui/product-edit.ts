@@ -23,6 +23,8 @@ function productFormText(fields: FormData, key: string): string | null {
     if (!ui || !ui.writeBase) return;
 
     ui.writeBase.registerPayloadBuilder('product-edit', function (form: HTMLFormElement) {
+        // 外置提交按钮不会继承主表的 inert，回填失败时必须在写入前再次拦截。
+        if (form.inert) throw new Error(document.getElementById('words-form')?.dataset.uiBadForm);
         var fields = new FormData(form);
         var payload: ProductEditPayload = {
             id: productFormText(fields, 'id') || '',
@@ -90,7 +92,8 @@ function productFormText(fields: FormData, key: string): string | null {
         const list = box.querySelector<HTMLElement>('[data-custom-specs-list]');
         var addBtn = box.querySelector<HTMLButtonElement>('[data-custom-spec-add]');
         const tpl = box.querySelector<HTMLTemplateElement>('[data-custom-spec-tpl]');
-        if (!list || !addBtn || !tpl) return;
+        const state = box.querySelector<HTMLInputElement>('[data-custom-spec-state]');
+        if (!list || !addBtn || !tpl || !state) return;
 
         const appendRow = (name: string, value: string): void => {
             var frag = tpl.content.cloneNode(true) as DocumentFragment;
@@ -128,14 +131,29 @@ function productFormText(fields: FormData, key: string): string | null {
                     });
                 }
             }
-        } catch (e) { /* ignore invalid JSON */ }
+        } catch (error) {
+            // 未能回填时不可把空清单作为用户清空操作提交。
+            box.closest('form')?.setAttribute('inert', '');
+            throw error;
+        }
         if (!list.hasAttribute('data-specs-initialized')) {
             initial.forEach(item => appendRow(item.name, item.value));
             list.setAttribute('data-specs-initialized', '');
         }
 
+        // 记录与初始行的差异，不让首次异步回填把商品标为未保存。
+        const original = JSON.stringify(initial);
+        box.addEventListener('input', () => {
+            const rows = Array.from(list.querySelectorAll<HTMLElement>('[data-custom-specs-row]'), row => ({
+                name: row.querySelector<HTMLInputElement>('[data-custom-spec-name]')!.value,
+                value: row.querySelector<HTMLInputElement>('[data-custom-spec-value]')!.value
+            }));
+            const snapshot = JSON.stringify(rows);
+            state.value = original === snapshot ? '' : snapshot;
+        }, { signal });
         addBtn.addEventListener('click', function () {
             appendRow('', '');
+            box.dispatchEvent(new Event('input', { bubbles: true }));
             var last = list.querySelector<HTMLInputElement>('[data-custom-specs-row]:last-child [data-custom-spec-name]');
             if (last) last.focus();
         }, { signal });
@@ -231,8 +249,10 @@ document.addEventListener('click', function(event) {
     const remove = target.closest<HTMLButtonElement>('[data-purchase-tier-remove]');
     if (remove) {
         const row = remove.closest('[data-purchase-tier]');
+        const form = remove.form;
         if (row?.parentElement?.querySelectorAll('[data-purchase-tier]').length === 1) row.querySelectorAll<HTMLInputElement>('input').forEach(input => { input.value = ''; });
         else row?.remove();
+        form?.dispatchEvent(new Event('input', { bubbles: true }));
         return;
     }
     const button = target.closest<HTMLButtonElement>('[data-purchase-tier-add]');
@@ -256,4 +276,5 @@ document.addEventListener('click', function(event) {
     row.querySelectorAll<HTMLInputElement>('input').forEach(field => { field.value = ''; field.removeAttribute('aria-invalid'); });
     row.querySelectorAll<HTMLElement>('.form-error').forEach(error => { error.textContent = ''; error.hidden = true; });
     box.appendChild(row);
+    box.dispatchEvent(new Event('input', { bubbles: true }));
 });

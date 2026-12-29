@@ -221,8 +221,7 @@ func (h *ProductHandle) ProductDetailPage(c *web.Ctx) (any, error) {
 	detailPath := h.publication.ProductDetailPath(ctx, scope.ProjectID, product)
 	// 低于成本提醒：开启时把命中变体标在业务对象上，模板只按事实显示徽标。
 	productservice.MarkBelowCostVariants(h.editor.BelowCostWarning(ctx, scope.ProjectID, product.Variants), product)
-	// 调价历史已迁入 pd-pricehist 非默认页签按需加载（ProductPriceHistoryFragment），
-	// 主详情页不再同步查询。
+	// 侧栏展开时按需读取调价历史，主详情页不发起该查询。
 	return web.Data{
 		"Scope": scope, "Product": product, "TplPanel": panel,
 		"Detail":     detail,
@@ -230,7 +229,7 @@ func (h *ProductHandle) ProductDetailPage(c *web.Ctx) (any, error) {
 	}, nil
 }
 
-// ProductPriceHistoryFragment 渲染商品详情「调价历史」按需片段（非默认页签首次激活时加载）。
+// ProductPriceHistoryFragment 供商品详情和编辑页展开侧栏的「调价历史」时按需读取。
 // 明确区分空历史与查询失败：失败返回真实状态码供组件内联错误与重试。
 func (h *ProductHandle) ProductPriceHistoryFragment(c *web.Ctx) (any, error) {
 	ctx := c.Context()

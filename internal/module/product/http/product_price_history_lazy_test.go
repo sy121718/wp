@@ -65,7 +65,7 @@ func TestProductDetailLazyPriceHistoryDoesNotPrefetch(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 1. 首屏 GET 绝不预取调价历史，但输出 data-read-trigger="tab" 占位。
+	// 1. 首屏 GET 绝不预取调价历史，但保留可定位的折叠面板和按需占位。
 	recPage := httptest.NewRecorder()
 	engine.ServeHTTP(recPage, httptest.NewRequest(http.MethodGet, "/admin/products/detail?project=p1&product=p1", nil))
 	if recPage.Code != http.StatusOK {
@@ -74,18 +74,21 @@ func TestProductDetailLazyPriceHistoryDoesNotPrefetch(t *testing.T) {
 	if stub.priceCalls != 0 {
 		t.Fatalf("首屏不应预取调价历史：priceCalls=%d", stub.priceCalls)
 	}
-	if !strings.Contains(recPage.Body.String(), `data-read-trigger="tab"`) ||
+	if !strings.Contains(recPage.Body.String(), `href="#pd-pricehist"`) ||
+		!strings.Contains(recPage.Body.String(), `<details class="card card-body" id="pd-pricehist" data-work-refresh>`) ||
+		!strings.Contains(recPage.Body.String(), `data-read-trigger="load"`) ||
 		!strings.Contains(recPage.Body.String(), `/admin/products/detail/price-history`) {
-		t.Fatalf("商品详情页缺少调价历史 tab 懒加载占位")
+		t.Fatalf("商品详情页缺少调价历史折叠面板或按需占位")
 	}
 
-	// 2. 激活页签请求片段时才查 1 次并渲染真实行。
+	// 2. 展开面板请求片段时才查 1 次并渲染真实行。
 	recFrag := httptest.NewRecorder()
 	engine.ServeHTTP(recFrag, httptest.NewRequest(http.MethodGet, "/admin/products/detail/price-history?project=p1&product=p1", nil))
 	if recFrag.Code != http.StatusOK || stub.priceCalls != 1 {
 		t.Fatalf("片段请求应 200 且查 1 次：code=%d calls=%d body=%s", recFrag.Code, stub.priceCalls, recFrag.Body.String())
 	}
-	if !strings.Contains(recFrag.Body.String(), "SKU-HIST-1") || !strings.Contains(recFrag.Body.String(), "统一售价") {
+	if !strings.Contains(recFrag.Body.String(), `class="work-history"`) || !strings.Contains(recFrag.Body.String(), "SKU-HIST-1") ||
+		!strings.Contains(recFrag.Body.String(), "统一售价") || !strings.Contains(recFrag.Body.String(), "促销") {
 		t.Fatalf("调价历史片段缺少真实数据: %s", recFrag.Body.String())
 	}
 

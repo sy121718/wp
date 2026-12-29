@@ -120,7 +120,12 @@ func TestProductCreateFormDeclaresBaseAttributes(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(form, "data-requires-js") {
-		t.Errorf("提交按钮缺少 data-requires-js（无 JS 时表单一提交就落到不存在的端点）")
+	page, err := os.ReadFile("../../../templates/admin/product/products_new.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(form, "data-work-main") || !strings.Contains(form, "data-work-save") ||
+		!regexp.MustCompile(`<button[^>]+form="product-create-form"[^>]+data-requires-js hidden disabled`).Match(page) {
+		t.Error("外部新建按钮应绑定当前表单，并在增强完成前禁用")
 	}
 }

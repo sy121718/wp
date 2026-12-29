@@ -7,7 +7,7 @@
         <form data-write data-dirty-guard method="post" action="/api/product/create"
               id="product-create-form" class="form-stack"
               {{if canUpdate}}data-write-nav="[data-product-created-link]"{{end}}
-              data-product-create-form>
+              data-product-create-form data-work-main data-work-save='button[type="submit"][form="product-create-form"]'>
             <input type="hidden" name="projectId" :value="cfProject">
 
             <div class="form-hint" data-write-status role="status" hidden></div>
@@ -35,7 +35,7 @@
                 <option value="simple" t="pTypeSimple">简单商品</option>
                 <option x-if=".Scope.BundleEnabled" value="bundle" t="pTypeBundle">套装</option>
             </select>
-            <input x-field type="checkbox" id="create-price-switch" t:label="pNewSetDefPrice|设置默认价格" data-show-if-key="setDefaultPrice" value="1">
+            <input x-field type="checkbox" id="create-price-switch" data-work-watch t:label="pNewSetDefPrice|设置默认价格" data-show-if-key="setDefaultPrice" value="1">
             <input x-field class="form-input" type="number" id="create-default-price" name="defaultPrice" min="0" step="any" required
                    t:label="pDefPrice|默认价格（首个变体继承）" data-show-if-field="setDefaultPrice" data-show-if-value="1" field-hidden>
 
@@ -56,11 +56,8 @@
             
             {{if len(.Sites) > 0}}
             <input type="hidden" name="targetSitesPresent" value="1">
-            <div id="create-targets">{{include "../../partials/publish_targets.html" .}}</div>
+            <section id="create-targets">{{include "../../partials/publish_targets.html" .}}</section>
             {{end}}
 
             {{yield launchNotice(status=.DefaultProductStatus ?? "")}}
-            <div class="action-row">
-                <button id="create-product-submit" type="submit" class="btn btn-primary" data-requires-js hidden disabled t="pNewSubmit">新建商品</button>
-            </div>
         </form>

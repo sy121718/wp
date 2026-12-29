@@ -2434,6 +2434,12 @@
       "remark": "internal/templates/admin/product/product_edit.html"
     },
     {
+      "key": "pGroupSaveHint",
+      "value": "Attribute groups are saved with product details. The selected values are used only to generate variants.",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
       "key": "pHintAttrs",
       "value": "Attribute groups are defined on the product attributes page and can be shared by many products. Categories and brands are defined on their own pages; a product can have several categories (one marked primary) and one brand. Tags are defined on the product tags page; manual tags are attached by hand and rule tags keep their membership automatically.",
       "scope": "admin_ui",
@@ -2771,7 +2777,7 @@
     },
     {
       "key": "pLaunchSubmit",
-      "value": "Review your entries and click Create product in the form. The guide will not submit it for you.",
+      "value": "Review your entries and click Create product under Product actions. The guide will not submit it for you.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -3752,6 +3758,18 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.product.edit.seoTitle"
+    },
+    {
+      "key": "pSaveInfo",
+      "value": "Save product details",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pSaveSkuApart",
+      "value": "Save the variant list separately",
+      "scope": "admin_ui",
+      "category": "product"
     },
     {
       "key": "pSetAllowCmt",
@@ -4990,6 +5008,12 @@
       "httpCode": 200,
       "category": "product",
       "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pWorkActions",
+      "value": "Product actions",
+      "scope": "admin_ui",
+      "category": "product"
     },
     {
       "key": "pdColDiff",

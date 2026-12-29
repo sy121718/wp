@@ -1,5 +1,8 @@
 {* @route GET /admin/products/edit *}
 {{extends "../layout.html"}}
+{{import "../partials/work_area.html"}}
+{{import "components/product_change_history.html"}}
+{{import "components/product_price_history.html"}}
 {{import "/ui/count_ring.html"}}
 {{import "components/product_status.html"}}
 {{import "components/product_launch_edit.html"}}
@@ -28,26 +31,38 @@
 {{canTranslate := canAccess("/admin/translations", "GET")}}
 {{hasVariantActions := canUpdate || canVariantSave}}
 {{typeKey := p.ProductType}}
-<nav class="page-anchor-nav" t:aria-label="pEditNav|页面导航">
-    <span class="badge badge-mute">
-        <template x-switch="typeKey">
-            <template x-case="simple" t="pTypeSimple">简单商品</template>
-            <template x-case="bundle" t="pTypeBundle">套装</template>
-            <template x-default t="pTypeVariable">可变商品</template>
-        </template>
-    </span>
-    <a class="btn btn-sm btn-ghost" href="#pd-basic" t="pdBasicTitle">基本信息</a>
-    <a class="btn btn-sm btn-ghost" href="#pd-seo">SEO</a>
-    <a class="btn btn-sm btn-ghost" href="#pd-media" t="pTaxMediaTitle">分类与媒体</a>
-    <a class="btn btn-sm btn-ghost" href="#pd-desc" t="pDesc">商品描述</a>
-    <a class="btn btn-sm btn-ghost" href="#pd-attrs" t="pSpecOnlyTitle">规格参数</a>
-    <a class="btn btn-sm btn-ghost" href="#pd-variants" t="pAttrVarsTitle">属性与变体</a>
-    <a x-if='.Scope.BundleEnabled && typeKey == "bundle"' class="btn btn-sm btn-ghost" href="#pd-bundle" t="pTabBundle">套装</a>
-</nav>
-<div class="stack" data-write-host>
+{{canHistory := canAccess("/admin/products/detail/price-history", "GET")}}
+{{canRules := canRead && (typeKey == "bundle" ? .Scope.BundleEnabled : .Scope.PricingEnabled)}}
+<div class="work-area" data-work-area>
+    <nav class="work-nav" t:aria-label="pEditNav|页面导航">
+        {{yield workNavHead()}}
+        <a x-if=".L10n.Localized" href="#l10n-slots" t="pRowTrans">多语言</a>
+        <a href="#pd-basic" t="pdBasicTitle">基本信息</a>
+        <a href="#pd-media" t="pTaxMediaTitle">分类与媒体</a>
+        <a href="#pd-desc" t="pDesc">商品描述</a>
+        <a href="#pd-seo" t="artSeoLabel">SEO 设置</a>
+        <a href="#pd-attrs" t="pSpecOnlyTitle">规格参数</a>
+        <a href="#pd-tags" t="pTagsTitle">标签</a>
+        <a x-if="len(.Sites) > 0" href="#pd-targets" t="pubTargets">投放站点</a>
+        <a href="#pd-groups" t="pAttrsTitle">属性引用</a>
+        <a href="#pd-variants" t="pVarsTitle">变体</a>
+        <a x-if="canRules" href="#pd-rules" t="buyRules">购买数量与套餐规则</a>
+        <a x-if='.Scope.BundleEnabled && typeKey == "bundle"' href="#pd-bundle" t="pTabBundle">套装</a>
+        <a x-if='canAccess("/admin/masterdata/changes/timeline", "GET")' href="#pd-changes" t="mdChangesTitle">商品变更</a>
+        <a x-if="canHistory" href="#pd-pricehist" t="pdPriceHistTab">调价历史</a>
+        <a href="#pd-actions" t="pWorkActions">商品操作</a>
+    </nav>
+    <div class="work-body stack" data-write-host>
     <p class="form-hint" data-write-status role="status" hidden></p>
-    <header class="page-head">
+    <header class="page-head product-edit-head">
         <div class="page-head-nav">
+            <span class="badge badge-mute">
+                <template x-switch="typeKey">
+                    <template x-case="simple" t="pTypeSimple">简单商品</template>
+                    <template x-case="bundle" t="pTypeBundle">套装</template>
+                    <template x-default t="pTypeVariable">可变商品</template>
+                </template>
+            </span>
             {{yield productStatus(status=p.Status)}}
             {{if canUpdate && canAccess("/api/ai/chat", "POST") && .Launch}}
             {{yield launchEdit(canList=canList, canRead=canRead, canTranslate=canTranslate, canSEO=canSEO)}}
@@ -90,10 +105,11 @@
 {{end}}
 {{if .L10n.Localized}}
 <p class="form-hint" role="status" t="l10nEditLocked">当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。</p>
-<div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
+<section id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</section>
 {{end}}
 
-    <form data-write data-dirty-guard id="product-edit-main" class="card card-body form-stack"{{if .L10n.Localized}} inert{{end}}
+    <form data-write data-dirty-guard id="product-edit-main" class="stack" data-work-main
+          {{if .L10n.Localized || !canUpdate}}inert{{else}}data-work-save='button[type="submit"][form="product-edit-main"]'{{end}}
           method="post" action="/api/product/update" data-write-target="#product-edit-result" data-write-swap="innerHTML"
           data-write-builder="product-edit">
         <input type="hidden" name="projectId" :value="selectedProject">
@@ -102,25 +118,26 @@
         <div class="form-hint" data-write-status role="status" hidden></div>
         <div id="product-edit-result" data-write-result aria-live="polite"></div>
 
-        <h2 class="card-title" id="pd-basic" t="pdBasicTitle">基本信息</h2>
+        <section id="pd-basic" class="card card-body form-stack">
+            <h2 class="card-title" t="pdBasicTitle">基本信息</h2>
 
-        <div class="form-grid">
-            <input x-field t:label="pNameCol|商品" type="text" class="form-input" id="product-edit-name" name="name" :value="p.Name" required>
-            <input x-field t:label="pSub|副标题" type="text" class="form-input" id="product-edit-subtitle" name="subtitle" :value="p.Subtitle" autocomplete="off">
-            <input x-field t:label="pSlugCol|URL 段" type="text" class="form-input" id="product-edit-slug" name="slug" :value="p.Slug"
-                       t:placeholder="pEditSlug|留空即不改（清空路径会让旧链接失效）" autocomplete="off">
-            <input x-field t:label="pSkuLabel|SKU 编码" type="text" class="form-input" id="product-edit-sku" name="sku" :value="p.SKUCode"
-                       t:placeholder="pEditSku|留空即不改" autocomplete="off">
-            <select x-field t:label="pStatus|状态" class="form-select" id="product-edit-status" name="status" :value="p.Status">
-                    <option value="draft" t="pStatusDraft">草稿</option>
-                    <option value="published" t="pStatusLive">已上架</option>
-                    <option value="archived" t="pStatusArchived">已下架</option>
-                </select>
-            <input x-field t:label="pEditDefPrice|默认价格" type="number" step="any" class="form-input" id="product-edit-price" name="defaultPrice" :value='p.DefaultPrice ?? ""'
-                       inputmode="decimal" t:placeholder="pEditPrice|留空即不设置" autocomplete="off">
-        </div>
-
-        <div class="pd-tax-media-grid" id="pd-media">
+            <div class="form-grid">
+                <input x-field t:label="pNameCol|商品" type="text" class="form-input" id="product-edit-name" name="name" :value="p.Name" required>
+                <input x-field t:label="pSub|副标题" type="text" class="form-input" id="product-edit-subtitle" name="subtitle" :value="p.Subtitle" autocomplete="off">
+                <input x-field t:label="pSlugCol|URL 段" type="text" class="form-input" id="product-edit-slug" name="slug" :value="p.Slug"
+                           t:placeholder="pEditSlug|留空即不改（清空路径会让旧链接失效）" autocomplete="off">
+                <input x-field t:label="pSkuLabel|SKU 编码" type="text" class="form-input" id="product-edit-sku" name="sku" :value="p.SKUCode"
+                           t:placeholder="pEditSku|留空即不改" autocomplete="off">
+                <select x-field t:label="pStatus|状态" class="form-select" id="product-edit-status" name="status" :value="p.Status">
+                        <option value="draft" t="pStatusDraft">草稿</option>
+                        <option value="published" t="pStatusLive">已上架</option>
+                        <option value="archived" t="pStatusArchived">已下架</option>
+                    </select>
+                <input x-field t:label="pEditDefPrice|默认价格" type="number" step="any" class="form-input" id="product-edit-price" name="defaultPrice" :value='p.DefaultPrice ?? ""'
+                           inputmode="decimal" t:placeholder="pEditPrice|留空即不设置" autocomplete="off">
+            </div>
+        </section>
+        <section class="card card-body pd-tax-media-grid" id="pd-media">
             <div class="pd-tax-media-left" id="pd-tax">
                 <h2 class="card-title" t="pTaxTitle">分类与品牌</h2>
                 <select x-field t:label="pTaxBrand|品牌" class="form-select" id="product-edit-brand" name="brandId" :value="p.BrandID">
@@ -159,17 +176,19 @@
                         clearLabel=t("uiMediaClear", "清除"))}}
                 </div>
             </div>
-        </div>
+        </section>
 
-        <h2 class="card-title" id="pd-desc" t="pDesc">商品描述</h2>
-        <div class="form-field form-field--wide">
-            <label class="sr-only" for="rich-body-product" t="pDesc">商品描述</label>
-            {{yield richEditor(field="descriptionHtml", key="product", value=richText(p.Description))}}
-        </div>
+        <section id="pd-desc" class="card card-body form-stack">
+            <h2 class="card-title" t="pDesc">商品描述</h2>
+            <div class="form-field form-field--wide">
+                <label class="sr-only" for="rich-body-product" t="pDesc">商品描述</label>
+                {{yield richEditor(field="descriptionHtml", key="product", value=richText(p.Description))}}
+            </div>
+        </section>
 
-        <details id="pd-seo" class="form-field form-field--wide article-seo-fold">
+        <details id="pd-seo" class="card card-body article-seo-fold">
             <summary class="article-seo-summary">
-                <span t="artSeoLabel">SEO 设置</span>
+                <span class="card-title" t="artSeoLabel">SEO 设置</span>
                 <span class="form-hint" t="artSeoAutoHint">留空自动沿用标题、摘要与关键词</span>
             </summary>
             <div class="article-seo-body">
@@ -190,84 +209,65 @@
             </div>
         </details>
 
-        <h2 class="card-title" id="pd-attrs" t="pSpecOnlyTitle">规格参数</h2>
-        <div class="form-grid">
-            <input x-field t:label="pUnit|单位" type="text" class="form-input" id="product-edit-unit" name="unit" :value="p.Unit" autocomplete="off">
-            <input x-field t:label="pWeight|重量" type="number" step="any" class="form-input" id="product-edit-weight" name="weight" :value='p.Weight ?? ""'
-                       inputmode="decimal" t:placeholder="pEditWeight|留空即不设置" autocomplete="off">
-        </div>
-        <div class="custom-specs" data-custom-specs>
-            <div class="custom-specs-head">
-                <span class="form-label" t="pCustomSpecs">自定义规格参数</span>
-                <button type="button" class="btn btn-sm" data-custom-spec-add>＋ {{ t("pCustomSpecAdd", "添加规格") }}</button>
+        <section id="pd-attrs" class="card card-body form-stack">
+            <h2 class="card-title" t="pSpecOnlyTitle">规格参数</h2>
+            <div class="form-grid">
+                <input x-field t:label="pUnit|单位" type="text" class="form-input" id="product-edit-unit" name="unit" :value="p.Unit" autocomplete="off">
+                <input x-field t:label="pWeight|重量" type="number" step="any" class="form-input" id="product-edit-weight" name="weight" :value='p.Weight ?? ""'
+                           inputmode="decimal" t:placeholder="pEditWeight|留空即不设置" autocomplete="off">
             </div>
-            <p class="form-hint" t="pSpecHint">可按需添加尺寸、包装方式、装箱规格、包装材质、产地等参数，随主表单保存。</p>
-            <div class="custom-specs-list" data-custom-specs-list></div>
-            <template data-custom-spec-tpl>
-                <div class="custom-specs-row" data-custom-specs-row>
-                    <input type="text" class="form-input" data-custom-spec-name t:placeholder="pCustomSpecName|参数名（如：尺寸、包装材质）" autocomplete="off">
-                    <input type="text" class="form-input" data-custom-spec-value t:placeholder="pCustomSpecVal|参数值（如：110×24mm、纸盒）" autocomplete="off">
-                    <button type="button" class="btn btn-sm btn-ghost" data-custom-spec-remove t="pVarRemove">移除</button>
+            <div class="custom-specs" data-custom-specs>
+                <div class="custom-specs-head">
+                    <span class="form-label" t="pCustomSpecs">自定义规格参数</span>
+                    <button type="button" class="btn btn-sm" data-custom-spec-add>＋ {{ t("pCustomSpecAdd", "添加规格") }}</button>
                 </div>
-            </template>
-        </div>
-
-        <h2 class="card-title" t="pTagsTitle">标签</h2>
-        {{if len(.Tags) > 0}}
-        <fieldset class="var-group">
-            <legend t="pTagsManual">手工标签（可多选，一个都不勾即解绑全部手工标签）</legend>
-            {{range _, tag := .Tags}}
-            <label x-if='tag.Kind == "manual"' class="checkbox var-value">
-                <input type="checkbox" name="tagIds" :value="tag.ID" :checked="has(p.TagIDs, tag.ID)"> {{tag.Name}}
-            </label>{{end}}
-        </fieldset>
-        {{else}}
-        <p class="text-mute text-sm">{{ t("pEditNoTag", "这个工程还没有手工标签，先建一个。") }} <a x-can :href='route("admin.product.tags", "project", selectedProject)' t="pTagLink">商品标签</a></p>
-        {{end}}
-        <fieldset x-if="len(p.Tags) > 0" class="var-group">
-            <legend t="pTagsAuto">自动标签（按规则重算维护，不能手工改动）</legend>
-            {{range _, tag := p.Tags}}
-            <span x-if='tag.Kind == "rule"' class="var-value">{{tag.Name}}{{if tag.RuleType != ""}}（{{yield tagRuleText(rt=tag.RuleType, rv=tag.RuleValues)}}）{{end}}</span>{{end}}
-        </fieldset>
-
-        {{if len(.Sites) > 0}}
-        <input type="hidden" name="targetSitesPresent" value="1">
-        <div id="pd-targets">{{include "../partials/publish_targets.html" .}}</div>
-        {{end}}
-
-        <div x-form-actions form="product-edit-main" :cancel-href='canList ? queryURL("/admin/products", "project", selectedProject) : ""' :allowed="canUpdate" t:cancel-label="uiActCancel|取消" t:save-label="uiActSave|保存"></div>
-    </form>
-
-    <section class="card list-card" id="pd-variants" data-no-viewport-fit
-             data-variant-generate
-             :data-product="p.ID" :data-project="selectedProject" data-csrf="{{ .["csrf_token"] }}"
-             :data-preview-url='canVariantGenerate ? "/api/product/variant/preview" : ""'
-             t:data-msg-added="pComboAdded|已追加 %d 行到清单（还没保存）"
-             t:data-msg-none="pComboNone|没有需要追加的组合：清单与库里都已有"
-             t:data-msg-synced="pComboSynced|已补全 %d 行、移除 %d 行（未保存）"
-             t:data-msg-reset="pComboReset|已清空并重新生成 %d 行（未保存）"
-             t:data-msg-failed="pComboFail|生成失败：">
-        <div class="list-toolbar">
-            <span class="card-title" t="pAttrVarsTitle">属性与变体</span>
-            <span class="toolbar-spacer"></span>
-            <button x-if="canVariantSave" type="submit" form="product-variants-form" class="btn btn-sm variant-save-btn" data-requires-js hidden disabled t="pVarSaveList">保存变体清单</button>
-            <button x-if="canVariantGenerate" type="button" class="btn btn-sm" data-generate-selected t="pComboGen">按属性生成变体</button>
-            {{if canUpdate}}
-            <button x-drawer-trigger :src='queryURL("/admin/products/variants/import", "project", selectedProject, "product", p.ID)' t:label="pSynthTitle|从仓库 SKU 导入"></button>
-            <button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-bulkprice-{{p.ID}}" t:data-drawer-title="pBulkPrice|批量设价" t="pBulkPrice">批量设价</button>
+                <p class="form-hint" t="pSpecHint">可按需添加尺寸、包装方式、装箱规格、包装材质、产地等参数，随主表单保存。</p>
+                <input type="hidden" data-work-watch data-custom-spec-state>
+                <div class="custom-specs-list" data-custom-specs-list></div>
+                <template data-custom-spec-tpl>
+                    <div class="custom-specs-row" data-custom-specs-row>
+                        <input type="text" class="form-input" data-custom-spec-name t:placeholder="pCustomSpecName|参数名（如：尺寸、包装材质）" autocomplete="off">
+                        <input type="text" class="form-input" data-custom-spec-value t:placeholder="pCustomSpecVal|参数值（如：110×24mm、纸盒）" autocomplete="off">
+                        <button type="button" class="btn btn-sm btn-ghost" data-custom-spec-remove t="pVarRemove">移除</button>
+                    </div>
+                </template>
+            </div>
+        </section>
+        <section id="pd-tags" class="card card-body form-stack">
+            <h2 class="card-title" t="pTagsTitle">标签</h2>
+            {{if len(.Tags) > 0}}
+            <fieldset class="var-group">
+                <legend t="pTagsManual">手工标签（可多选，一个都不勾即解绑全部手工标签）</legend>
+                {{range _, tag := .Tags}}
+                <label x-if='tag.Kind == "manual"' class="checkbox var-value">
+                    <input type="checkbox" name="tagIds" :value="tag.ID" :checked="has(p.TagIDs, tag.ID)"> {{tag.Name}}
+                </label>{{end}}
+            </fieldset>
+            {{else}}
+            <p class="text-mute text-sm">{{ t("pEditNoTag", "这个工程还没有手工标签，先建一个。") }} <a x-can :href='route("admin.product.tags", "project", selectedProject)' t="pTagLink">商品标签</a></p>
             {{end}}
-            <button x-if="canVariantCreate" type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-variant-create-{{p.ID}}" t:data-drawer-title="pVarNew|新建变体">＋ {{ t("pVarNew", "新建变体") }}</button>
-        </div>
+            <fieldset x-if="len(p.Tags) > 0" class="var-group">
+                <legend t="pTagsAuto">自动标签（按规则重算维护，不能手工改动）</legend>
+                {{range _, tag := p.Tags}}
+                <span x-if='tag.Kind == "rule"' class="var-value">{{tag.Name}}{{if tag.RuleType != ""}}（{{yield tagRuleText(rt=tag.RuleType, rv=tag.RuleValues)}}）{{end}}</span>{{end}}
+            </fieldset>
+        </section>
+        <section x-if="len(.Sites) > 0" id="pd-targets">
+            <input type="hidden" name="targetSitesPresent" value="1">
+            {{include "../partials/publish_targets.html" .}}
+        </section>
 
-        <div class="variant-attrs-panel">
+        <section class="card card-body form-stack" id="pd-groups">
+            <h2 class="card-title" t="pAttrsTitle">属性引用</h2>
             {{if len(.Attributes) > 0}}
             <fieldset class="var-group">
-                <legend t="pNewAttrs">参与变体的属性组（勾选后保存主表单生效）</legend>
+                <legend t="pNewAttrs">引用的属性组（可多选，可留空）</legend>
+                <p class="form-hint" t="pGroupSaveHint">属性组随商品资料保存。展开后勾选的选项值只用于生成变体。</p>
                 <div class="variant-attr-list">
                 <details x-for="a in .Attributes" class="variant-attr-fold">
                     <summary class="variant-attr-summary">
                         <label class="checkbox var-value">
-                            <input type="checkbox" name="attributeIds" form="product-edit-main" :value="a.ID" :checked="has(p.AttributeIDs, a.ID)">
+                            <input type="checkbox" name="attributeIds" :value="a.ID" :checked="has(p.AttributeIDs, a.ID)">
                             {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}
                         </label>
                         <span x-if='a.IsVariation' class="badge badge-mute" t="attrIsVar">参与变体</span>
@@ -286,14 +286,37 @@
                 </details>
                 </div>
             </fieldset>
-            {{else if .Attributes}}
+            {{else}}
             <p class="text-mute text-sm">{{ t("pNoAttrShort", "这个工程还没有属性组，先建一个（可留空）。") }} <a x-can :href='route("admin.product.attributes", "project", selectedProject)' t="pAttrLink">商品属性</a></p>
             {{end}}
+        </section>
+    </form>
+
+    <section class="card list-card" id="pd-variants" data-work-freeze-area data-no-viewport-fit
+             data-variant-generate
+             :data-product="p.ID" :data-project="selectedProject" data-csrf="{{ .["csrf_token"] }}"
+             :data-preview-url='canVariantGenerate ? "/api/product/variant/preview" : ""'
+             t:data-msg-added="pComboAdded|已追加 %d 行到清单（还没保存）"
+             t:data-msg-none="pComboNone|没有需要追加的组合：清单与库里都已有"
+             t:data-msg-synced="pComboSynced|已补全 %d 行、移除 %d 行（未保存）"
+             t:data-msg-reset="pComboReset|已清空并重新生成 %d 行（未保存）"
+             t:data-msg-failed="pComboFail|生成失败：">
+        <div class="list-toolbar action-row">
+            <span class="card-title" t="pAttrVarsTitle">属性与变体</span>
+            <span class="toolbar-spacer"></span>
+            <button x-if="canVariantSave" type="submit" form="product-variants-form" class="btn btn-sm variant-save-btn" data-requires-js hidden disabled t="pVarSaveList">保存变体清单</button>
+            <button x-if="canVariantGenerate" type="button" class="btn btn-sm" data-generate-selected t="pComboGen">按属性生成变体</button>
+            {{if canUpdate}}
+            <button x-drawer-trigger :src='queryURL("/admin/products/variants/import", "project", selectedProject, "product", p.ID)' t:label="pSynthTitle|从仓库 SKU 导入"></button>
+            <button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-bulkprice-{{p.ID}}" t:data-drawer-title="pBulkPrice|批量设价" t="pBulkPrice">批量设价</button>
+            {{end}}
+            <button x-if="canVariantCreate" type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-variant-create-{{p.ID}}" t:data-drawer-title="pVarNew|新建变体">＋ {{ t("pVarNew", "新建变体") }}</button>
         </div>
 
         {{if canVariantSave}}
         <form id="product-variants-form" data-write data-dirty-guard method="post" action="/api/product/variant/save"
-              data-write-builder="product-variant-rows" data-write-reload
+              data-write-builder="product-variant-rows" data-write-reload data-work-freeze
+              data-work-save='button[type="submit"][form="product-variants-form"]'
               data-variant-form>
             <div data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
@@ -310,7 +333,7 @@
         <template x-if="canVariantGenerate" data-variant-row-tpl>
             <tr data-variant-row data-variant-id="" data-option-values="">
                 <td data-cell-spec></td>
-                <td><input type="text" class="form-input" data-variant-sku value="" t:aria-label="pVarSkuLabel|SKU 编码（可编辑）"></td>
+                <td><input type="text" class="form-input" data-work-watch data-variant-sku value="" t:aria-label="pVarSkuLabel|SKU 编码（可编辑）"></td>
                 <td>—</td>
                 <td>—</td>
                 <td>—</td>
@@ -323,7 +346,7 @@
         </template>
     </section>
 
-    <section x-if='canRead && (p.ProductType == "bundle" ? .Scope.BundleEnabled : .Scope.PricingEnabled)' class="card card-body">
+    <section x-if="canRules" id="pd-rules" class="card card-body">
         <h2 class="card-title" t="buyRules">购买数量与套餐规则</h2>
         <div id="purchase-rules" :data-read-src='queryURL("/admin/products/purchase-rules", "project", selectedProject, "productId", p.ID)' data-read-trigger="load" data-read-swap="innerHTML" data-read-target="this"></div>
     </section>
@@ -350,7 +373,7 @@
         </table>
         {{end}}
         {{if canUpdate}}
-        <form data-write data-dirty-guard method="post" action="/admin/products/bundle/config" data-write-reload class="form-stack">
+        <form data-write data-dirty-guard data-work-save='button[type="submit"]' method="post" action="/admin/products/bundle/config" data-write-reload class="form-stack">
             <input x-csrf type="hidden">
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="productId" :value="p.ID">
@@ -377,7 +400,7 @@
             </div>
             <div x-form-actions :allowed="canUpdate" t:saveLabel="commonSave|保存"></div>
         </form>
-        <form data-write data-dirty-guard method="post" action="/admin/products/bundle/save" data-write-reload>
+        <form data-write data-dirty-guard data-work-save='button[type="submit"]' method="post" action="/admin/products/bundle/save" data-write-reload>
             <input x-csrf type="hidden">
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="productId" :value="p.ID">
@@ -454,6 +477,17 @@
 
     {{end}}
 
+    </div>
+    <aside class="work-side stack">
+        <div id="pd-actions" class="work-actions card card-body">
+            <h2 class="card-title" t="pWorkActions">商品操作</h2>
+            {{yield workPending()}}
+            <div x-form-actions form="product-edit-main" :cancel-href='canList ? queryURL("/admin/products", "project", selectedProject) : ""' :allowed="canUpdate && !.L10n.Localized" t:cancel-label="uiActCancel|取消" t:save-label="pSaveInfo|保存商品资料"></div>
+            <a x-if="canVariantSave" href="#pd-variants" class="text-sm" t="pSaveSkuApart">变体清单需单独保存</a>
+        </div>
+        {{yield productChangeHistory(projectID=selectedProject, productID=p.ID)}}
+        {{if canHistory}}{{yield productPriceHistory(project=selectedProject, product=p.ID)}}{{end}}
+    </aside>
 </div>
 <dialog x-if="canVariantGenerate" class="wb-modal variant-gen-dialog" data-variant-gen-dialog aria-labelledby="variant-gen-dialog-title">
     <div class="wb-modal-inner">
@@ -511,13 +545,13 @@
                 <span class="variant-cell-name" :data-product-spec="v.ID"></span>
             </div>
         </td>
-        <td data-label="SKU"><input type="text" class="form-input" data-variant-sku :value="v.SKUCode" t:aria-label="pVarSkuLabel|SKU 编码（可编辑）" :disabled="!canVariantSave"></td>
+        <td data-label="SKU"><input type="hidden" data-work-watch :value="v.ID"><input type="text" class="form-input" data-work-watch data-variant-sku :value="v.SKUCode" t:aria-label="pVarSkuLabel|SKU 编码（可编辑）" :disabled="!canVariantSave"></td>
         <td t:data-label="pPrice|折扣价">
-            <input type="number" class="form-input variant-num-input" data-variant-price step="0.01" min="0" :value="v.Price" t:aria-label="pPrice|折扣价" :disabled="!canVariantSave">
+            <input type="number" class="form-input variant-num-input" data-work-watch data-variant-price step="0.01" min="0" :value="v.Price" t:aria-label="pPrice|折扣价" :disabled="!canVariantSave">
             {{if v.BelowCost}} <span class="badge badge-danger" t="pBelowCost">低于成本</span>{{end}}
         </td>
         <td t:data-label="pComparePrice|售价">
-            <input type="number" class="form-input variant-num-input" data-variant-compare step="0.01" min="0" :value='v.ComparePrice ?? ""' placeholder="—" t:aria-label="pComparePrice|售价" :disabled="!canVariantSave">
+            <input type="number" class="form-input variant-num-input" data-work-watch data-variant-compare step="0.01" min="0" :value='v.ComparePrice ?? ""' placeholder="—" t:aria-label="pComparePrice|售价" :disabled="!canVariantSave">
         </td>
         <td t:data-label="pCostPrice|成本价">{{textOr(amount(v.CostPrice), "—")}}</td>
         <td t:data-label="ovColAvail|可用库存">

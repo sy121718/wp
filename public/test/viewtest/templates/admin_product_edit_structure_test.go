@@ -44,7 +44,7 @@ func productEditRender(t *testing.T) (*html.Node, string) {
 func productEditStack(t *testing.T, root *html.Node) *html.Node {
 	t.Helper()
 	stacks := peAll(root, func(n *html.Node) bool {
-		if !peClass(n, "stack") {
+		if !peClass(n, "work-area") {
 			return false
 		}
 		return len(peAll(n, func(m *html.Node) bool {
@@ -52,7 +52,7 @@ func productEditStack(t *testing.T, root *html.Node) *html.Node {
 		})) == 1
 	})
 	if len(stacks) != 1 {
-		t.Fatalf("应能唯一定位到本页的 .stack 根容器，实际 %d 个", len(stacks))
+		t.Fatalf("应能唯一定位到本页的 .work-area 根容器，实际 %d 个", len(stacks))
 	}
 	return stacks[0]
 }
@@ -114,20 +114,74 @@ func TestProductEditSaveButtonLivesInFormActions(t *testing.T) {
 	if got := strings.ToLower(peAttr(btn, "type")); got != "submit" {
 		t.Fatalf("保存按钮 type 应为 submit，实际 %q", got)
 	}
-	if peUp(btn, func(n *html.Node) bool { return n == form }) == nil {
-		t.Fatal("保存按钮应在自己的表单内（底部操作条）")
+	if peUp(btn, func(n *html.Node) bool { return peClass(n, "work-actions") }) == nil ||
+		peUp(btn, func(n *html.Node) bool { return peEl(n, "aside") }) == nil ||
+		peAttr(form, "id") != peAttr(btn, "form") {
+		t.Fatal("商品资料保存按钮应在右侧操作卡内，并仅关联商品资料表单")
 	}
 	if peUp(btn, func(n *html.Node) bool { return peClass(n, "form-actions") }) == nil {
 		t.Fatal("保存按钮应在 .form-actions 操作条里")
 	}
 	if got := len(peAll(form, func(n *html.Node) bool {
 		return peEl(n, "button") && strings.EqualFold(peAttr(n, "type"), "submit")
-	})); got != 1 {
-		t.Fatalf("主表单里应只有保存这一个 submit 按钮，实际 %d 个", got)
+	})); got != 0 {
+		t.Fatalf("主表单内不应再有重复保存入口，实际 %d 个", got)
 	}
 	head := peUp(btn, func(n *html.Node) bool { return peEl(n, "header") && peClass(n, "page-head") })
 	if head != nil {
 		t.Fatal("保存按钮不该再放页头")
+	}
+}
+
+func TestProductEditKeepsVariantAndProductSavesSeparate(t *testing.T) {
+	root, _ := productEditRender(t)
+	for _, tc := range []struct {
+		path, id, field string
+	}{
+		{"/api/product/update", "product-edit-main", "attributeIds"},
+		{"/api/product/variant/save", "product-variants-form", ""},
+	} {
+		forms := formsByPostAction(root, tc.path)
+		if len(forms) != 1 || peAttr(forms[0], "id") != tc.id || peAttr(forms[0], "data-work-save") == "" {
+			t.Fatalf("%s 应有自己的保存范围与快捷键", tc.path)
+		}
+		inputs := peAll(forms[0], func(n *html.Node) bool {
+			if !peEl(n, "input") {
+				return false
+			}
+			if tc.field != "" {
+				return peAttr(n, "name") == tc.field
+			}
+			return peAttr(n, "value") == "SZ_TEE_001" && peAttr(n, "name") == ""
+		})
+		if len(inputs) != 1 {
+			t.Fatalf("%s 的属性组或变体 SKU 归属不正确", tc.path)
+		}
+		buttons := peAll(root, func(n *html.Node) bool {
+			return peEl(n, "button") && peAttr(n, "form") == tc.id && peAttr(n, "type") == "submit"
+		})
+		if len(buttons) != 1 {
+			t.Fatalf("%s 应仅有一个保存按钮", tc.path)
+		}
+	}
+}
+
+func TestProductEditLocalizedModeCannotSubmitMainFormFromSidebar(t *testing.T) {
+	data := productEditPageData()
+	locale := l10nEditorFacts(true)
+	locale.EntityType, locale.EntityID = "product", "p1"
+	data["L10n"] = locale
+	out, err := render(t, groupDSet(t), "admin/product/product_edit", data, groupDRenderScope())
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := strings.Index(out, `id="product-edit-main"`)
+	if start < 0 || !strings.Contains(out[start:indexOfOr(out, ">", start)+1], "inert") {
+		t.Fatal("译文模式必须锁定商品资料表单")
+	}
+	if !strings.Contains(out, `id="l10n-slots"`) || !strings.Contains(out, "Summer picks") ||
+		strings.Contains(out, `form="product-edit-main"`) {
+		t.Fatal("译文模式保留翻译槽位，不应使用外置按钮提交已锁定的商品资料")
 	}
 }
 

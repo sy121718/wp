@@ -234,6 +234,9 @@ func adminCatalogAccessCases() map[string]accessCase {
 		canRead=canAccess("/api/product/get","GET"),
 		canTranslate=canAccess("/admin/translations","GET"),
 		canSEO=canAccess("/api/product/seo-score","POST"))`, catalog)
+	block(components+"product_change_history", `productChangeHistory(projectID=.Scope.ProjectID,productID=.Product.ID)`, catalog)
+	guard(components+"product_change_history", "pd-changes-widget", "/admin/masterdata/changes/timeline", "entityType=product")
+	block(components+"product_price_history", `productPriceHistory(project=.Scope.ProjectID, product=.Product.ID)`, catalog)
 	block(components+"product_rating_panel", `productRatingPanel(rating=.Product.Rating)`, catalog)
 	guard(components+"product_rating_panel", `action="/api/product/rating/add"`, `action="/api/product/rating/delete"`)
 	block(components+"product_seo_form", `productSeoForm(kind="product",id=.Product.ID)`, catalog)

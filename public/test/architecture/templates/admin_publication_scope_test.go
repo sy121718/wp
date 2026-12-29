@@ -63,6 +63,10 @@ func TestPublishingReusesPanelsAndPreview(t *testing.T) {
 			if strings.Contains(src, "/preview") || strings.Contains(src, "yield taxonomyPreview(") {
 				t.Errorf("%s 不应在站点落地卡之外重复预览入口", path)
 			}
+		} else if strings.HasSuffix(path, "product_price_history_panel") {
+			if !strings.Contains(src, `<ol class="work-history"`) || strings.Contains(src, "<table") {
+				t.Errorf("%s 应复用工作区时间线展示调价前后记录", path)
+			}
 		} else if !strings.Contains(src, "x-list-card") || strings.Contains(src, `class="list-toolbar"`) {
 			t.Errorf("%s 应使用列表卡基础部件", path)
 		}

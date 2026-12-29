@@ -1,5 +1,8 @@
 {* @route GET /admin/products/detail *}
 {{extends "../layout.html"}}
+{{import "../partials/work_area.html"}}
+{{import "components/product_change_history.html"}}
+{{import "components/product_price_history.html"}}
 {{import "components/product_status.html"}}
 {{import "components/tag_rule_text.html"}}
 {{block pageTitle()}}{{.Product.Name}}{{end}}
@@ -16,23 +19,22 @@
 {{boundStatus := .TplPanel?.Bound?.Status ?? ""}}
 {{boundURL := .TplPanel?.Bound?.URLPath ?? ""}}
 {{boundMode := .TplPanel?.Bound?.RenderMode ?? ""}}
-<div class="stack">
-    <header class="page-head">
-        <div class="page-head-nav">
-            {{yield productStatus(status=p.Status)}}
-        </div>
-        <div class="page-actions">
-            <a x-can class="btn btn-ghost" data-translate-entity="product" target="_blank" rel="noopener noreferrer"
-               :href='route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", p.ID)' t="trEditSaved">翻译已保存内容</a>
-            <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            <button x-drawer-trigger class="btn btn-ghost"
-                    :src='queryURL("/admin/products/assign-form", "projectId", selectedProject, "recordId", p.ID)'
-                    t:title="asnTitle|分配" t="asnAction">分配</button>
-            <a x-if="canUpdate" class="btn btn-primary" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}" t="pRowEdit">编辑</a>
-        </div>
-    </header>
-
-    <section class="card card-body">
+{{canHistory := canAccess("/admin/products/detail/price-history", "GET")}}
+<div class="work-area work-wide" data-work-area>
+    <nav class="work-nav" t:aria-label="pEditNav|页面导航">
+        {{yield workNavHead()}}
+        <a href="#pd-basic" t="pdBasicTitle">基本信息</a>
+        <a href="#pd-vars" t="pVarsTitle">变体</a>
+        <a href="#pd-publish" t="pdPublishTitle">发布与模板</a>
+        <a href="#pd-tags" t="pTagsTitle">标签</a>
+        <a href="#pd-rating" t="pRating">评分</a>
+        <a x-if="canSEO" href="#pd-seo" t="pSeoTitle">SEO 检查</a>
+        <a x-if='canAccess("/admin/masterdata/changes/timeline", "GET")' href="#pd-changes" t="mdChangesTitle">商品变更</a>
+        <a x-if="canHistory" href="#pd-pricehist" t="pdPriceHistTab">调价历史</a>
+        <a href="#pd-actions" t="pWorkActions">商品操作</a>
+    </nav>
+    <div class="work-body stack">
+    <section id="pd-basic" class="card card-body">
         <h2 class="card-title" t="pdBasicTitle">基本信息</h2>
         <dl class="kv">
             <div x-data-item t:label="pNameCol|商品" :value="p.Name"></div>
@@ -61,7 +63,43 @@
         </dl>
     </section>
 
-    <section class="card card-body">
+    <section id="pd-vars" class="card list-card">
+        <div class="list-toolbar">
+            <span class="card-title" t="pVarsTitle">变体</span>
+            <span class="badge badge-mute">{{p.VariantCount}}</span>
+            <span class="toolbar-spacer"></span>
+        </div>
+        <table x-table class="data-table data-table-wide" :actions="hasVariantActions" t:actionsLabel="pStockLink|库存明细" t:ariaLabel="pVarsAria|商品变体">
+<template x-slot="head">
+    <th>SKU</th>
+    <th t="pSpec">规格</th>
+    <th t="pPrice">折扣价</th>
+    <th t="pComparePrice">售价</th>
+    <th t="pCostPrice">成本价</th>
+    <th t="pOn">启用</th>
+    <th t="pStock">库存</th>
+</template>
+
+                {{range _, v := p.Variants}}
+                <tr>
+                    <td data-label="SKU"><code>{{v.SKUCode}}</code></td>
+                    <td t:data-label="pSpec|规格"><span :data-product-spec="v.ID" data-option-values="{{if len(v.OptionValues) > 0}}{{"" + v.OptionValues}}{{else}}{}{{end}}"></span></td>
+                    <td t:data-label="pPrice|折扣价">{{amount(v.Price)}}{{if v.BelowCost}} <span class="badge badge-warning" t="pBelowCostBadge">低于成本</span>{{end}}</td>
+                    <td t:data-label="pComparePrice|售价">{{textOr(amount(v.ComparePrice), "—")}}</td>
+                    <td t:data-label="pCostPrice|成本价">{{textOr(amount(v.CostPrice), "—")}}</td>
+                    <td t:data-label="pOn|启用">{{if v.Enabled}}<span class="badge badge-success" t="pVarOn">启用</span>{{else}}<span class="badge badge-mute" t="pVarOff">停用</span>{{end}}</td>
+                    <td t:data-label="pStock|库存">{{v.StockTotal}}</td>
+                    <td x-row-actions>
+                        <a x-if="canViewStock" class="btn btn-sm" href="{{ queryURL(route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode), "returnUrl", queryURL("/admin/products/detail", "project", selectedProject, "product", p.ID)) }}" t="pVarStockLink">各仓库存</a>
+                    </td>
+                </tr>
+                {{else}}
+                <tr><td x-empty-cell><span class="text-mute text-sm" t="pVarsEmpty">这个商品还没有变体。</span></td></tr>
+                {{end}}
+                </table>
+    </section>
+
+    <section id="pd-publish" class="card card-body">
         <h2 class="card-title" t="pdPublishTitle">发布与模板</h2>
         {{if .TplPanel?.Bound?.RequiresSite ?? false}}
         <p class="text-mute" t="siteSelectReq">请选择站点</p>
@@ -100,7 +138,7 @@
         </div>
     </section>
 
-    <section class="card card-body">
+    <section id="pd-tags" class="card card-body">
         <h2 class="card-title" t="pTagsTitle">标签</h2>
         {{if len(p.Tags) == 0}}
         <p class="text-mute text-sm" t="pTagsNone">这个商品还没有标签。</p>
@@ -116,54 +154,8 @@
         {{end}}
     </section>
 
-    {* 明细区用同一套 tabs_shell：变体 / 评分 / 调价历史三块记录型内容，零脚本切换。 *}
-    <div x-tabs active="pd-vars">
-        <div x-tab-list>
-            <button x-tab type="button" panel="pd-vars" t="pVarsTitle">变体</button>
-            <button x-tab type="button" panel="pd-rating" t="pRating">评分</button>
-            <button x-tab type="button" panel="pd-pricehist" t="pdPriceHistTab">调价历史</button>
-        </div>
-        <div x-tab-panel panel="pd-vars">
-    <section class="card list-card">
-        <div class="list-toolbar">
-            <span class="card-title" t="pVarsTitle">变体</span>
-            <span class="badge badge-mute">{{p.VariantCount}}</span>
-            <span class="toolbar-spacer"></span>
-        </div>
-        <table x-table class="data-table data-table-wide" :actions="hasVariantActions" t:actionsLabel="pStockLink|库存明细" t:ariaLabel="pVarsAria|商品变体">
-<template x-slot="head">
-    <th>SKU</th>
-    <th t="pSpec">规格</th>
-    <th t="pPrice">折扣价</th>
-    <th t="pComparePrice">售价</th>
-    <th t="pCostPrice">成本价</th>
-    <th t="pOn">启用</th>
-    <th t="pStock">库存</th>
-</template>
-
-                {{range _, v := p.Variants}}
-                <tr>
-                    <td data-label="SKU"><code>{{v.SKUCode}}</code></td>
-                    <td t:data-label="pSpec|规格"><span :data-product-spec="v.ID" data-option-values="{{if len(v.OptionValues) > 0}}{{"" + v.OptionValues}}{{else}}{}{{end}}"></span></td>
-                    <td t:data-label="pPrice|折扣价">{{amount(v.Price)}}{{if v.BelowCost}} <span class="badge badge-warning" t="pBelowCostBadge">低于成本</span>{{end}}</td>
-                    <td t:data-label="pComparePrice|售价">{{textOr(amount(v.ComparePrice), "—")}}</td>
-                    <td t:data-label="pCostPrice|成本价">{{textOr(amount(v.CostPrice), "—")}}</td>
-                    <td t:data-label="pOn|启用">{{if v.Enabled}}<span class="badge badge-success" t="pVarOn">启用</span>{{else}}<span class="badge badge-mute" t="pVarOff">停用</span>{{end}}</td>
-                    <td t:data-label="pStock|库存">{{v.StockTotal}}</td>
-                    <td x-row-actions>
-                        <a x-if="canViewStock" class="btn btn-sm" href="{{ queryURL(route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode), "returnUrl", queryURL("/admin/products/detail", "project", selectedProject, "product", p.ID)) }}" t="pVarStockLink">各仓库存</a>
-                    </td>
-                </tr>
-                {{else}}
-                <tr><td x-empty-cell><span class="text-mute text-sm" t="pVarsEmpty">这个商品还没有变体。</span></td></tr>
-                {{end}}
-                </table>
-    </section>
-
-        </div>
-        <div x-tab-panel panel="pd-rating">
-    <section class="card list-card">
-        <div class="list-toolbar">
+    <section id="pd-rating" class="card list-card">
+        <div class="list-toolbar action-row">
             <span class="card-title" t="pRating">评分</span>
             <span class="badge badge-mute">{{if p.Rating.HasRating}}<span :data-product-rating="p.Rating.Rating">{{fixed(p.Rating.Rating, 2)}}</span>{{t("pRatingCount", "· {count} 条", map("count", p.Rating.RatingCount))}}{{else}}—{{end}}</span>
             <span class="toolbar-spacer"></span>
@@ -188,24 +180,37 @@
                 </table>
     </section>
 
-        </div>
-        <div x-tab-panel panel="pd-pricehist">
-        <div x-widget id="pd-pricehist-widget" :src='queryURL("/admin/products/detail/price-history", "project", selectedProject, "product", p.ID)' trigger="tab" swap="innerHTML" :lines="3"></div>
-        </div>
-    </div>
-
-    <section x-if="canSEO" class="card card-body">
-        <div class="list-toolbar">
-            <span class="card-title" t="pSeoTitle">SEO 检查</span>
-            <span class="toolbar-spacer"></span>
-            <a x-if="canUpdate" class="btn btn-sm btn-ghost" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}" t="pdSeoEdit">在编辑页修改 SEO 元信息</a>
-            <a class="btn btn-sm btn-ghost" :href='route("admin.product.seo", "project", selectedProject, "product", p.ID)' t="pdOpenSeo">打开 SEO 检查</a>
-        </div>
+    <section x-if="canSEO" id="pd-seo" class="card card-body">
+        <h2 class="card-title" t="pSeoTitle">SEO 检查</h2>
         <dl class="kv">
             <div x-data-item t:label="pSEOTitleF|SEO 标题">{{if p.SEOTitle != ""}}{{p.SEOTitle}}{{else}}<span class="text-mute">—</span>{{end}}</div>
             <div x-data-item t:label="pSEODescF|SEO 描述">{{if p.SEODescription != ""}}{{p.SEODescription}}{{else}}<span class="text-mute">—</span>{{end}}</div>
         </dl>
+        <div class="action-row">
+            <a x-if="canUpdate" class="btn btn-sm btn-ghost" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}" t="pdSeoEdit">在编辑页修改 SEO 元信息</a>
+            <a class="btn btn-sm btn-ghost" :href='route("admin.product.seo", "project", selectedProject, "product", p.ID)' t="pdOpenSeo">打开 SEO 检查</a>
+        </div>
     </section>
+    </div>
+    <aside class="work-side stack">
+        <div id="pd-actions" class="work-actions card card-body">
+            <div class="action-row">
+                <h2 class="card-title" t="pWorkActions">商品操作</h2>
+                {{yield productStatus(status=p.Status)}}
+            </div>
+            <div class="action-row">
+                <a x-if="canUpdate" class="btn btn-primary" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}" t="pRowEdit">编辑</a>
+                <a x-can class="btn btn-ghost" data-translate-entity="product" target="_blank" rel="noopener noreferrer"
+                   :href='route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", p.ID)' t="trEditSaved">翻译已保存内容</a>
+                <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
+                <button x-drawer-trigger class="btn btn-ghost"
+                        :src='queryURL("/admin/products/assign-form", "projectId", selectedProject, "recordId", p.ID)'
+                        t:title="asnTitle|分配" t="asnAction">分配</button>
+            </div>
+        </div>
+        {{yield productChangeHistory(projectID=selectedProject, productID=p.ID)}}
+        {{if canHistory}}{{yield productPriceHistory(project=selectedProject, product=p.ID)}}{{end}}
+    </aside>
 </div>
 <script type="application/json" id="product-display-data">{{writeJson(map("projectId", p.ProjectID, "attributes", p.Attributes))}}</script>
 {{end}}

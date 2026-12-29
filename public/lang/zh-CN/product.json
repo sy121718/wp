@@ -2434,6 +2434,12 @@
       "remark": "internal/templates/admin/product/product_edit.html"
     },
     {
+      "key": "pGroupSaveHint",
+      "value": "属性组随商品资料保存。展开后勾选的选项值只用于生成变体。",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
       "key": "pHintAttrs",
       "value": "商品属性页定义属性组，同一个属性组可以被多个商品引用；商品分类与商品品牌页定义分类和品牌，商品可以挂多个分类（其中一个为主分类）并指定品牌；商品标签页定义标签，手工标签可手动挂载，自动标签按内置规则自动维护归属。",
       "scope": "admin_ui",
@@ -2771,7 +2777,7 @@
     },
     {
       "key": "pLaunchSubmit",
-      "value": "确认无误后，手动点击表单中的「新建商品」。向导不会替你提交。",
+      "value": "确认无误后，在商品操作区点击「新建商品」。向导不会替你提交。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -3752,6 +3758,18 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.product.edit.seoTitle"
+    },
+    {
+      "key": "pSaveInfo",
+      "value": "保存商品资料",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pSaveSkuApart",
+      "value": "变体清单需单独保存",
+      "scope": "admin_ui",
+      "category": "product"
     },
     {
       "key": "pSetAllowCmt",
@@ -4990,6 +5008,12 @@
       "httpCode": 200,
       "category": "product",
       "remark": "internal/templates/admin/products.html"
+    },
+    {
+      "key": "pWorkActions",
+      "value": "商品操作",
+      "scope": "admin_ui",
+      "category": "product"
     },
     {
       "key": "pdColDiff",

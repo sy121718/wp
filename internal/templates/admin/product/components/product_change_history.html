@@ -1,0 +1,7 @@
+{{block productChangeHistory(projectID,productID)}}
+<details x-can="GET /admin/masterdata/changes/timeline" class="card card-body" id="pd-changes" data-work-refresh open>
+    <summary class="card-title" t="mdChangesTitle">商品变更</summary>
+    <div x-widget id="pd-changes-widget" :src='queryURL("/admin/masterdata/changes/timeline", "projectId", projectID, "entityType", "product", "entityId", productID, "size", "5")' trigger="load" swap="innerHTML" :lines="3"></div>
+    <a x-can class="btn btn-sm btn-ghost" :href='queryURL("/admin/masterdata/changes", "project", projectID, "entityType", "product", "entityId", productID)' t="mdChangesAll">查看全部字段变更</a>
+</details>
+{{end}}

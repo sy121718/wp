@@ -97,6 +97,7 @@ type PreviewPlan = PreviewResponse & {rows: VariantPreviewRow[]; removeIndices: 
         body.appendChild(staged);
         for (const i of plan.removeIndices) current[i]!.remove();
         hideVariantEmptyRow();
+        if (plan.rows.length || plan.removeIndices.length) body.dispatchEvent(new Event('input', { bubbles: true }));
         return true;
     }
 
@@ -161,10 +162,10 @@ type PreviewPlan = PreviewResponse & {rows: VariantPreviewRow[]; removeIndices: 
         fd.append('productId', box.getAttribute('data-product') || '');
         fd.append('mode', mode);
         if (!all) {
-            box.querySelectorAll<HTMLInputElement>('input[type=checkbox][data-attr-val]:checked').forEach(cb => {
+            global.document.querySelectorAll<HTMLInputElement>('#pd-groups input[type=checkbox][data-attr-val]:checked').forEach(cb => {
                 const id = cb.getAttribute('data-attr-val');
                 if (!id) return;
-                const group = box.querySelector<HTMLInputElement>('input[type=checkbox][name="attributeIds"][value="' + id + '"]');
+                const group = cb.closest('details')?.querySelector<HTMLInputElement>('input[type=checkbox][name="attributeIds"]');
                 if (!group || group.checked) fd.append('attr:' + id, cb.value);
             });
         }
@@ -258,8 +259,10 @@ type PreviewPlan = PreviewResponse & {rows: VariantPreviewRow[]; removeIndices: 
         var remove = target.closest<HTMLElement>('[data-variant-remove]');
         if (remove) {
             var tr = remove.closest('[data-variant-row]');
-            if (tr) { tr.remove(); }
+            const form = tr?.closest('form');
+            if (tr) tr.remove();
             hideVariantEmptyRow();
+            form?.dispatchEvent(new Event('input', { bubbles: true }));
             return;
         }
         var trigger = target.closest<HTMLElement>('[data-generate-selected], [data-generate-all]');

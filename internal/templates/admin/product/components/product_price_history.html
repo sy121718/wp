@@ -1,0 +1,7 @@
+{* 详情与编辑共用。折叠时不请求，展开或从目录定位后由公共读取控件加载一次。 *}
+{{block productPriceHistory(project, product)}}
+<details class="card card-body" id="pd-pricehist" data-work-refresh>
+    <summary class="card-title" t="pdPriceTitle">调价历史</summary>
+    <div x-widget id="pd-pricehist-widget" :src='queryURL("/admin/products/detail/price-history", "project", project, "product", product)' trigger="load" swap="innerHTML" :lines="3"></div>
+</details>
+{{end}}

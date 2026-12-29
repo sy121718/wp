@@ -4,7 +4,7 @@
 <a x-can class="btn btn-ghost" :href='queryURL("/admin/products/edit", "project", .ProjectID, "product", .ProductID)' t="buyReload">重新载入商品</a>
 {{root := .}}
 {{range ri, rule := .Rules}}
-<form x-action method="post" action="/admin/products/purchase-rules/save" reload>
+<form x-action method="post" action="/admin/products/purchase-rules/save" reload dirtyGuard>
 <input type="hidden" name="projectId" value="{{root.ProjectID}}"><input type="hidden" name="productId" value="{{root.ProductID}}"><input type="hidden" name="variantId" value="{{rule.VariantID}}">
 <h3>{{if rule.VariantID}}{{rule.VariantName}}{{else}}{{t("buyDefault", "商品默认规则")}}{{end}}</h3>
 <p x-if="rule.VariantID && !rule.ID" class="form-hint" t="buyInherit">未保存变体规则，当前继承商品默认规则；保存此表单将建立完整覆盖规则。</p>
@@ -22,7 +22,7 @@
 </form>
 {{end}}
 {{range ii, item := .Items}}
-<form x-action method="post" action="/admin/products/bundle/item-rule" reload>
+<form x-action method="post" action="/admin/products/bundle/item-rule" reload dirtyGuard>
 <h3>{{item.Name}}</h3><input type="hidden" name="projectId" value="{{root.ProjectID}}"><input type="hidden" name="productId" value="{{root.ProductID}}"><input type="hidden" name="itemId" value="{{item.ID}}">
 <input x-field class="form-input" t:label="buyItemMin|本项最少数量" type="number" name="minimumQuantity" :id='sprintf("buy-item-%v-minimumQuantity", ii)' min="0" max="100000" value="{{item.MinimumQuantity}}" required>
 <input x-field class="form-input" t:label="buyItemMax|本项最多数量（空为不限）" type="number" name="maximumQuantity" :id='sprintf("buy-item-%v-maximumQuantity", ii)' min="0" max="100000" value="{{if item.MaximumQuantity > 0}}{{item.MaximumQuantity}}{{end}}">

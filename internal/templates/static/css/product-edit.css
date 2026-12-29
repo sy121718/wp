@@ -25,11 +25,17 @@
 @media (max-width: 639px) {
     .custom-specs-row { grid-template-columns: 1fr; }
 }
-.variant-attrs-panel {
-    padding: 0 var(--ui-sp-lg, 16px) var(--ui-sp-md, 12px);
-    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+/* 桌面三栏时按正文实际宽度收起双列，确保分类与主图都有足够空间。 */
+#product-edit-main { container-type: inline-size; }
+#pd-groups .var-group { margin: 0; }
+@media (max-width: 900px) {
+    /* 页首切到纵排时让优先级工具栏按正文宽度折叠，不能再向右换列。 */
+    .page-head.product-edit-head { flex-wrap: nowrap; }
 }
-.variant-attrs-panel .var-group { margin: 0; }
+@container (max-width: 620px) {
+    #pd-media { grid-template-columns: minmax(0, 1fr); }
+    #product-edit-main .form-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .variant-attr-list {
     display: flex;
     flex-wrap: wrap;

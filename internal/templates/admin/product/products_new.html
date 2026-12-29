@@ -1,5 +1,6 @@
 {* @route GET /admin/products/new *}
 {{extends "../layout.html"}}
+{{import "../partials/work_area.html"}}
 {{block pageTitle()}}{{ t("pNewSubmit", "新建商品") }}{{end}}
 {{block body()}}
 
@@ -7,23 +8,30 @@
 {{selectedProject := .Scope.ProjectID}}
 {{canUpdate := canAccess("/api/product/update", "POST")}}
 {{defaultTplID := .TemplateCatalog.DefaultID}}
-<div class="stack">
-    <header class="page-head">
-        <div class="page-actions">
-            <a x-can class="btn btn-ghost" :href='route("admin.product.index", "project", selectedProject)'>← {{ t("tplBackToList", "返回商品列表") }}</a>
-            {{if selectedProject != "" && canAccess("/api/ai/chat", "POST") && canAccess("/api/product/create", "POST")}}
-            {{include "components/product_launch_new.html"}}
-            {{end}}
-        </div>
-    </header>
+<div class="work-area work-wide" data-work-area>
+    <nav class="work-nav" t:aria-label="pEditNav|页面导航">
+        {{yield workNavHead()}}
+        <a href="#create-info" t="pNewTitle">基础信息</a>
+        <a x-if="len(.Sites) > 0" href="#create-targets" t="pubTargets">投放站点</a>
+        <a href="#create-template" t="pDetailTplTitle">详情页模板</a>
+        <a href="#pd-actions" t="pWorkActions">商品操作</a>
+    </nav>
+    <div class="work-body stack">
+        <header class="page-head">
+            <div class="page-actions">
+                <a x-can class="btn btn-ghost" :href='route("admin.product.index", "project", selectedProject)'>← {{ t("tplBackToList", "返回商品列表") }}</a>
+                {{if selectedProject != "" && canAccess("/api/ai/chat", "POST") && canAccess("/api/product/create", "POST")}}
+                {{include "components/product_launch_new.html"}}
+                {{end}}
+            </div>
+        </header>
 
-    <div class="product-new-grid">
-        <section class="card card-body">
+        <section id="create-info" class="card card-body">
             <h2 class="card-title mb-lg" t="pNewTitle">基础信息</h2>
 
             {{include "components/product_create_form.html"}}
         </section>
-        <section class="card card-body">
+        <section id="create-template" class="card card-body">
             <h2 class="card-title mb-lg" t="pDetailTplTitle">详情页模板</h2>
             {{if .TemplateCatalog.Available}}
                 {{if len(.TemplateCatalog.Items) > 0}}
@@ -41,5 +49,13 @@
             {{end}}
         </section>
     </div>
+    <aside class="work-side stack">
+        <div id="pd-actions" class="work-actions card card-body">
+            <h2 class="card-title" t="pWorkActions">商品操作</h2>
+            {{yield workPending()}}
+            <button x-can="POST /api/product/create" id="create-product-submit" type="submit" form="product-create-form"
+                    class="btn btn-primary" data-shortcut="ctrl+s" data-requires-js hidden disabled t="pNewSubmit">新建商品</button>
+        </div>
+    </aside>
 </div>
 {{end}}
