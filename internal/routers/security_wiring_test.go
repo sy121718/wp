@@ -180,3 +180,23 @@ func TestSecurityObserverAllowsSSEFirstFrameBeforeHandlerReturns(t *testing.T) {
 		t.Fatalf("SSE 首帧未及时原样到达: status=%d line=%q err=%v", resp.StatusCode, line, err)
 	}
 }
+
+func TestSecuritySpoolPathIsolation(t *testing.T) {
+	root := t.TempDir()
+	public := filepath.Join(root, "public")
+	if err := os.Mkdir(public, 0700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(root, "link")
+	if err := os.Symlink(public, link); err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{public, root, filepath.Join(link, "missing", "data"), filepath.Join(public, "private")} {
+		if checkSpoolPath(dir, public) == nil {
+			t.Fatalf("误放行 %s", dir)
+		}
+	}
+	if err := checkSpoolPath(filepath.Join(root, "public-private", "queue"), public); err != nil {
+		t.Fatal(err)
+	}
+}

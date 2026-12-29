@@ -106,9 +106,10 @@
         <div><dt t="secMatched">命中请求</dt><dd>{{.Runtime.Matched}}</dd></div>
         <div><dt t="secSkipped">正文未检查</dt><dd>{{.Runtime.Skipped}}</dd></div>
         <div><dt t="secErrors">检查异常</dt><dd>{{.Runtime.Errors}}</dd></div>
+        <div x-if=".SpoolEnabled"><dt t="secSpool">本机持久队列</dt><dd t="secOn">启用</dd></div>
         <div><dt t="secQueued">待写入事件</dt><dd>{{.QueueSize}}</dd></div>
-        <div><dt t="secDropped">队列满丢弃事件</dt><dd>{{.Dropped}}</dd></div>
-        <div><dt t="secWriteFails">写入失败事件</dt><dd>{{.PersistFailures}}</dd></div>
+        <div><dt t="secDropped">未入队事件</dt><dd>{{.Dropped}}</dd></div>
+        <div><dt t="secWriteFails">写入失败量（含重试）</dt><dd>{{.PersistFailures}}</dd></div>
         <div><dt t="secSyncFails">配置刷新失败次数</dt><dd>{{.SyncFailures}}</dd></div>
         <div><dt t="secCleanFails">清理失败次数</dt><dd>{{.CleanupFailures}}</dd></div>
         <div><dt t="secActiveVer">本实例生效版本</dt><dd>{{.RuntimeVersion}}</dd></div>
@@ -243,7 +244,7 @@
             <dl x-if=".Risk.ReviewDays" class="waf-runtime-grid">
                 <div><dt t="secReviewTotal">共享异常总数</dt><dd>{{.Risk.ReviewPaging.Total}}</dd></div>
                 <div><dt t="secReviewQueue">本机待写入</dt><dd>{{.Risk.ReviewQueue}}</dd></div>
-                <div><dt t="secReviewFails">本机首次写入失败</dt><dd>{{.Risk.ReviewFailures}}</dd></div>
+                <div><dt t="secReviewFails">本机写入失败量</dt><dd>{{.Risk.ReviewFailures}}</dd></div>
                 <div><dt t="secReviewLost">本机丢弃记录</dt><dd>{{.Risk.ReviewDropped}}</dd></div>
             </dl>
             <p x-if=".Risk.FeedbackEnabled && !.Risk.ReviewDays" class="form-hint" t="secReviewHint">反馈只统计本实例保留的异常，随事件淘汰或重启清除，不改变风控决策。</p>

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path/filepath"
 	"reflect"
 	"sort"
 	"strconv"
@@ -135,6 +136,8 @@ type rawConfigFile struct {
 		MaxConnections          int      `yaml:"max_connections"`
 		SiteHTTPS               *bool    `yaml:"site_https"`
 		EdgeStaticOffload       bool     `yaml:"edge_static_offload"`
+		SecuritySpoolDir        string   `yaml:"security_spool_dir"`
+		SecuritySpoolMB         int      `yaml:"security_spool_mb"`
 		RiskReputationDays      int      `yaml:"risk_reputation_days"`
 		RiskFeedbackDays        int      `yaml:"risk_feedback_days"`
 		RiskSiteLogin           bool     `yaml:"risk_site_login"`
@@ -797,6 +800,17 @@ func parseServerFromRaw(raw *rawConfigFile, problems *[]error) ServerConfig {
 		out.RateLimitLimit = def.RateLimitLimit
 	}
 
+	out.SecuritySpoolDir = strings.TrimSpace(s.SecuritySpoolDir)
+	out.SecuritySpoolMB = s.SecuritySpoolMB
+	if out.SecuritySpoolMB == 0 {
+		out.SecuritySpoolMB = 256
+	}
+	if out.SecuritySpoolDir != "" && (!filepath.IsAbs(out.SecuritySpoolDir) || filepath.Clean(out.SecuritySpoolDir) != out.SecuritySpoolDir || filepath.Dir(out.SecuritySpoolDir) == out.SecuritySpoolDir) {
+		*problems = append(*problems, fmt.Errorf("security_spool_dir 需要独立的规范绝对目录"))
+	}
+	if out.SecuritySpoolMB < 8 || out.SecuritySpoolMB > 4096 {
+		*problems = append(*problems, fmt.Errorf("security_spool_mb 必须为 8 至 4096 MiB"))
+	}
 	out.RiskReputationDays = s.RiskReputationDays
 	out.RiskFeedbackDays = s.RiskFeedbackDays
 	out.RiskSiteLogin = s.RiskSiteLogin

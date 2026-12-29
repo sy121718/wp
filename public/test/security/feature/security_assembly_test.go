@@ -14,12 +14,16 @@ import (
 	"go_wp/internal/routers"
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/database"
+	"go_wp/pkg/queue/spool"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
 )
 
 func TestSecurityProductionRoutesRequireSessionSuperAdminAndCSRF(t *testing.T) {
 	t.Setenv("GOWP_ENV", "test")
+	dir := filepath.Join(t.TempDir(), "queue")
+	t.Setenv("GOWP_SERVER_SECURITY_SPOOL_DIR", dir)
+	t.Setenv("GOWP_SERVER_SECURITY_SPOOL_MB", "8")
 	t.Setenv("GOWP_SERVER_RISK_FEEDBACK", "true")
 	t.Setenv("GOWP_SERVER_RISK_MODE", "observe")
 	t.Setenv("GOWP_SERVER_CLOUDFLARE_PEERS", "192.0.2.1/32")
@@ -50,6 +54,12 @@ func TestSecurityProductionRoutesRequireSessionSuperAdminAndCSRF(t *testing.T) {
 	}
 	t.Cleanup(func() {
 		assembly.Stop()
+		q, err := spool.Open(filepath.Join(dir, "events.db"), 4<<20)
+		if err != nil {
+			t.Error(err)
+		} else if err := q.Close(); err != nil {
+			t.Error(err)
+		}
 		if err := cleanup(); err != nil {
 			t.Error(err)
 		}
@@ -92,7 +102,10 @@ func TestSecurityProductionRoutesRequireSessionSuperAdminAndCSRF(t *testing.T) {
 	}
 	securityPages := []string{"/admin/security", "/admin/security/websites", "/admin/security/events", "/admin/security/lists", "/admin/security/screen", "/admin/security/regions", "/admin/security/traffic", "/admin/security/rules", "/admin/security/exclusive", "/admin/security/reports", "/admin/security/settings"}
 	for _, path := range securityPages {
-		check(http.MethodGet, path, super.Cookie, "", http.StatusOK)
+		rec := check(http.MethodGet, path, super.Cookie, "", http.StatusOK)
+		if path == "/admin/security/settings" && !strings.Contains(rec.Body.String(), "本机持久队列") {
+			t.Error("设置页缺少持久队列状态")
+		}
 	}
 	var navParent int64
 	if err := db.Table("sys_resource").Where("id = ?", 1195).Select("parent_id").Scan(&navParent).Error; err != nil || navParent != 119 {

@@ -41,6 +41,9 @@ server:
   trusted_proxies: []
   # 业务风控独立于 CRS 观察与原有限流。off 关闭、observe 观察、login 仅执行登录限流、enforce 全部已接入动作。
   risk_mode: observe
+  # 可选本机持久队列。每个实例使用独立的私有持久卷绝对路径，空值保持内存模式。
+  security_spool_dir: ""
+  security_spool_mb: 256
   # 可选分析，不改变原有限流阈值。短期设备信誉、多分钟窗口、关联、评分可分别观察。
   risk_reputation: false
   # 0 保留短期模式，1–30 天另需 risk_shared 和 risk_reputation。
@@ -152,7 +155,7 @@ redis:
   port: 6379
   password: ""
   db: 0
-  addrs: []  # 集群/哨兵可填写多个地址，留空时使用 host:port
+  addrs: []  # 多个地址使用 Redis Cluster，db 必须为 0。单个地址使用单机，留空时使用 host:port
   enabled: true
 
 # 认证配置（Session + Cookie）

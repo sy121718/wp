@@ -75,7 +75,7 @@ func (r *Assembly) WaitAfterHTTP(ctx context.Context) error {
 			r.inner.unregisterCDNObserver()
 		}
 		if r.inner.securityService != nil {
-			err = errors.Join(err, r.inner.securityService.Flush(ctx))
+			err = errors.Join(err, r.inner.securityService.Flush(ctx), r.inner.securityService.CloseSpool())
 		}
 		if r.inner.securityGeoIP != nil {
 			err = errors.Join(err, r.inner.securityGeoIP.Close())

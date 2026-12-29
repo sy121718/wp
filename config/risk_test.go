@@ -80,3 +80,21 @@ func TestRiskRetentionAndVisitorDependencies(t *testing.T) {
 		t.Fatal("长期信誉、复核或访客开关装配错误")
 	}
 }
+
+func TestSecuritySpoolConfiguration(t *testing.T) {
+	isolateEnvOverrides(t)
+	s := loadBytesForTest(t, "server: {}").Server
+	if s.SecuritySpoolDir != "" || s.SecuritySpoolMB != 256 {
+		t.Fatal("默认不应在工作目录写队列文件")
+	}
+	for _, invalid := range []string{"security_spool_dir: relative", "security_spool_dir: /", "security_spool_dir: /private/../public", "security_spool_mb: 7", "security_spool_mb: 4097"} {
+		if _, err := LoadBytes([]byte("server: {" + invalid + "}")); err == nil {
+			t.Fatal(invalid)
+		}
+	}
+	dir := t.TempDir()
+	t.Setenv("GOWP_SERVER_SECURITY_SPOOL_DIR", dir)
+	if s := loadBytesForTest(t, "server: {security_spool_mb: 8}").Server; s.SecuritySpoolDir != dir || s.SecuritySpoolMB != 8 {
+		t.Fatal("未读取持久队列配置")
+	}
+}

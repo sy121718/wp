@@ -39,6 +39,8 @@ type ServerConfig struct {
 	SiteHTTPS               *bool
 	DebugAllowPublic        bool
 	EdgeStaticOffload       bool
+	SecuritySpoolDir        string
+	SecuritySpoolMB         int
 	RiskReputationDays      int
 	RiskFeedbackDays        int
 	RiskSiteLogin           bool

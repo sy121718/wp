@@ -51,6 +51,14 @@ func BenchmarkSecurityRead(b *testing.B) {
 		svc.ConfigureRisk(mode != risk.Off, mode != risk.Off, mode != risk.Off)
 		if mode != risk.Off {
 			svc.ConfigureReviewRetention(90)
+			if err := svc.OpenSpool(b.TempDir()+"/queue", 8); err != nil {
+				b.Fatal(err)
+			}
+			b.Cleanup(func() {
+				if err := svc.CloseSpool(); err != nil {
+					b.Error(err)
+				}
+			})
 			svc.ConfigureVisitorChallenge(true, true)
 		}
 		if err := observer.Link(svc); err != nil {

@@ -236,7 +236,7 @@
     },
     {
       "key": "secDropped",
-      "value": "队列满丢弃事件",
+      "value": "未入队事件",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -804,7 +804,7 @@
     },
     {
       "key": "secReviewFails",
-      "value": "本机首次写入失败",
+      "value": "本机写入失败量",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -1139,6 +1139,14 @@
       "remark": ""
     },
     {
+      "key": "secSpool",
+      "value": "本机持久队列",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secStatsScope",
       "value": "以下统计仅来自已保存的观察事件，受队列丢弃、写入失败与保留期限影响；不代表全量流量、已确认攻击或拦截数量。",
       "scope": "admin_ui",
@@ -1380,7 +1388,7 @@
     },
     {
       "key": "secWriteFails",
-      "value": "写入失败事件",
+      "value": "写入失败量（含重试）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",

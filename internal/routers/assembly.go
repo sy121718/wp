@@ -52,6 +52,10 @@ func runAssembly(a *assembly, ready func() error, startTasks bool) (err error) {
 		return errors.New("routers: assembly 不能为空")
 	}
 	defer func() {
+		if err != nil && a.securityService != nil {
+			err = errors.Join(err, a.securityService.CloseSpool())
+			a.securityService = nil
+		}
 		if err != nil && a.securityGeoIP != nil {
 			err = errors.Join(err, a.securityGeoIP.Close())
 		}

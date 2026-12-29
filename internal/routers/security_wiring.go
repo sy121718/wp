@@ -3,15 +3,20 @@ package routers
 import (
 	"crypto/hmac"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 
 	"go_wp/config"
 	securityhttp "go_wp/internal/module/security/inbound/http"
 	"go_wp/pkg/cache"
 	"go_wp/pkg/cache/riskredis"
 	"go_wp/pkg/geoip"
+	"go_wp/pkg/publish"
 	"go_wp/pkg/risk"
+	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/waf"
 	"go_wp/pkg/web"
 )
@@ -102,10 +107,18 @@ func (a *assembly) installSecurityModule(w *moduleWiring) error {
 	if err := svc.Initialize(a.bgCtx); err != nil {
 		return fmt.Errorf("装载 WAF 安全配置失败: %w", err)
 	}
+	if srv.SecuritySpoolDir != "" {
+		if err := checkSpoolPath(srv.SecuritySpoolDir, upload.LocalDir(), publish.DefaultArtifactRoot(), "public"); err != nil {
+			return err
+		}
+		if err := svc.OpenSpool(srv.SecuritySpoolDir, srv.SecuritySpoolMB); err != nil {
+			return err
+		}
+	}
+	a.securityService = svc
 	if err := a.securityObserver.Link(svc); err != nil {
 		return err
 	}
-	a.securityService = svc
 	return nil
 }
 
@@ -123,4 +136,45 @@ func isPublicationRead(c *web.Ctx) bool {
 		return c.Header().Get("Allow") == "" && !isControlPlanePath(req.URL.Path)
 	}
 	return false
+}
+
+// 目录可能在首次启动时尚未创建。解析已有父目录的符号链接后再核对发布边界。
+func checkSpoolPath(dir string, roots ...string) error {
+	resolve := func(path string) (string, error) {
+		p, err := filepath.Abs(path)
+		if err != nil {
+			return "", err
+		}
+		var suffix string
+		for {
+			_, err := os.Lstat(p)
+			if err == nil {
+				resolved, err := filepath.EvalSymlinks(p)
+				return filepath.Join(resolved, suffix), err
+			}
+			if !errors.Is(err, os.ErrNotExist) || filepath.Dir(p) == p {
+				return "", err
+			}
+			suffix = filepath.Join(filepath.Base(p), suffix)
+			p = filepath.Dir(p)
+		}
+	}
+	inside := func(parent, path string) bool {
+		rel, err := filepath.Rel(parent, path)
+		return err == nil && (rel == "." || filepath.IsLocal(rel))
+	}
+	target, err := resolve(dir)
+	if err != nil {
+		return err
+	}
+	for _, root := range roots {
+		base, err := resolve(root)
+		if err != nil {
+			return err
+		}
+		if inside(base, target) || inside(target, base) {
+			return errors.New("安全持久队列必须与发布产物、上传和公共资源目录隔离")
+		}
+	}
+	return nil
 }

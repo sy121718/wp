@@ -236,7 +236,7 @@
     },
     {
       "key": "secDropped",
-      "value": "Events dropped: queue full",
+      "value": "Events not queued",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -804,7 +804,7 @@
     },
     {
       "key": "secReviewFails",
-      "value": "Local initial write failures",
+      "value": "Local write failures",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
@@ -1139,6 +1139,14 @@
       "remark": ""
     },
     {
+      "key": "secSpool",
+      "value": "Local durable queue",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
       "key": "secStatsScope",
       "value": "These statistics include saved observation events only and are affected by queue drops, write failures and retention. They do not represent total traffic, confirmed attacks or blocked requests.",
       "scope": "admin_ui",
@@ -1380,7 +1388,7 @@
     },
     {
       "key": "secWriteFails",
-      "value": "Events lost: persistence failed",
+      "value": "Failed event writes including retries",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "security",
