@@ -35,9 +35,9 @@ func (s *stubLangProject) DefaultLocale(ctx context.Context, projectID string) (
 
 func (s *stubLangProject) SiteLangURLMode(context.Context, string) (string, error) { return "", nil }
 
-// Detail 只用来读站点名：本组用例关心语言表口径，工程详情按「读不到」处理。
-func (s *stubLangProject) Detail(context.Context, *projectdto.DetailReq) (*projectdto.ProjectResp, error) {
-	return nil, nil
+// 先通过工程存在性检查，才能覆盖预览与正式发布的语言表读取策略。
+func (s *stubLangProject) Detail(_ context.Context, req *projectdto.DetailReq) (*projectdto.ProjectResp, error) {
+	return &projectdto.ProjectResp{ID: req.ID}, nil
 }
 
 func TestResolveSiteLangsVisibleFallsBack(t *testing.T) {
