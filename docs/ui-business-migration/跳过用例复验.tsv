@@ -1,5 +1,5 @@
 包路径	用例	专项结果	启用条件或未验原因
-go_wp/cmd	TestLiveEmbeddedCaddyACME	未执行	未配置公网 ACME 域名
+go_wp/cmd	TestLiveEmbeddedCaddyACME	未执行	上轮未执行（未配置公网 ACME 域名）。2026-12-29 复验，未配置 GOWP_LIVE_ACME_DOMAINS 的两个不同公网域名，未申请证书。TestDualWebEntryParityAndShutdown、TestBuildCaddyConfigIncludesACMEEmail 和证书扫描通过，未验证公网签发与跳转。
 go_wp/internal/module/product/service	TestProductSQLBaselineExplain	通过	GOWP_SQL_BASELINE=1
 go_wp/internal/module/project/inbound/http	TestWorkbenchPanelFlowInRealBrowser	通过	GOWP_WORKBENCH_PANEL_BROWSER=1
 go_wp/internal/module/project/inbound/http	TestWorkbenchPanelInputMatrixInRealBrowser	通过	GOWP_WORKBENCH_PANEL_MATRIX=1
@@ -59,12 +59,12 @@ go_wp/pkg/httpclient/reference	TestCaptureClippingBrowser	通过	GOWP_CHROME
 go_wp/pkg/httpclient/reference	TestCaptureLocalMotion	通过	GOWP_CHROME
 go_wp/pkg/httpclient/reference	TestCapturePairLocal	通过	GOWP_CHROME、GOWP_CAPTURE_DESKTOP、GOWP_CAPTURE_URL，使用本地轮播组件预览
 go_wp/pkg/httpclient/reference	TestReferenceOfflineBrowser	通过	GOWP_CHROME
-go_wp/pkg/httpclient/reference	TestSearchRealPublic	未执行	未开启公网搜索实测
-go_wp/pkg/skillrepo	TestRepositoryOfficialPack	未执行	未提供指定的官方技能包离线样本
+go_wp/pkg/httpclient/reference	TestSearchRealPublic	通过	上轮未执行（未开启公网搜索实测）。2026-12-29 复验，GOWP_TEST_PUBLIC_SEARCH=1，公开固定关键词检索两次均通过，Bing 返回 5 条，首条 go.dev。
+go_wp/pkg/skillrepo	TestRepositoryOfficialPack	通过	上轮未执行（未提供指定的官方技能包离线样本）。2026-12-29 复验，SKILL_REPO_ZIP 指定 nextlevelbuilder/ui-ux-pro-max-skill 的本地缓存 05005b894a4aea3a95158811623df70d3e7ce00d 与官方源码包 336a501bafa5d34c3d91f39b45d35636d410252b，分别离线解析 40 个文件、4924 条记录，未运行包内脚本。
 go_wp/public/test/admin/feature	TestAdminI18nRealBrowser	通过	GOWP_HTML_UI_BROWSER=1
 go_wp/public/test/ai/feature	TestAISessionPagesTrustAuthenticatedOwner/super	通过	TEST_REDIS_ADDR
-go_wp/public/test/ai/feature	TestQ01_RealModelEndToEnd	未执行	未配置真实模型凭据
-go_wp/public/test/ai/feature	TestWorkbenchPaidSkillsHTTP	未执行	未启用付费技能实测及凭据
+go_wp/public/test/ai/feature	TestQ01_RealModelEndToEnd	未执行	上轮未执行（未配置真实模型凭据）。2026-12-29 复验，未配置 GOWP_REAL_AI_API_KEY。TestQ01_LocalToolRoundTrip 用本地模型响应验证商品查询、草稿预演、确认后一次写入、异步用量与独立只读审计，不验证真实模型表现。
+go_wp/public/test/ai/feature	TestWorkbenchPaidSkillsHTTP	未执行	上轮未执行（未启用付费技能实测及凭据）。2026-12-29 复验，未开启 GOWP_RUN_PAID_SKILLS=1 且未配置 GOWP_REAL_AI_API_KEY。TestWorkbenchNativeSkillsHTTP 通过，未调用付费服务。
 go_wp/public/test/builder/unit	TestCoreFormRealBrowser	通过	GOWP_FORM_BROWSER=1
 go_wp/public/test/builder/unit	TestImageBrowserFixture	通过	GOWP_IMAGE_FIXTURE_DIR，导出编译产物
 go_wp/public/test/cart/feature	TestAffiliateGuestReferralSurvivesLoginBrowser	通过	GOWP_AFFILIATE_BROWSER=1
@@ -77,7 +77,7 @@ go_wp/public/test/feature	TestFirstSiteBrowser	通过	GOWP_OWNER_BROWSER=1
 go_wp/public/test/feature	TestPublishedAccountBrowser	通过	GOWP_ACCOUNT_BROWSER=1
 go_wp/public/test/feature	TestPublishedFormInboxBrowser	通过	GOWP_FORM_INBOX_BROWSER=1
 go_wp/public/test/loyalty/feature	TestBenefitAdminWritesBrowser	通过	GOWP_BENEFIT_BROWSER=1
-go_wp/public/test/mail/feature	TestLiveAccountTestSend	未执行	未配置真实外发邮箱，未对外发送
+go_wp/public/test/mail/feature	TestLiveAccountTestSend	未执行	上轮未执行（未配置真实外发邮箱，未对外发送）。2026-12-29 复验，未提供 MAIL_LIVE_HOST、MAIL_LIVE_USER、MAIL_LIVE_PASS、MAIL_LIVE_TO。TestAccountTestSendLocalRelay 用本机 SMTP 验证送达与账号检测记录，未向外部发送。
 go_wp/public/test/order/feature	TestCouponListBatchBrowser	通过	GOWP_ORDER_BROWSER=1
 go_wp/public/test/order/feature	TestPublishedOrderReturnBrowser	通过	GOWP_ORDER_BROWSER=1
 go_wp/public/test/order/feature	TestTaxAndCouponBatchAdminBrowser	通过	GOWP_ORDER_BROWSER=1

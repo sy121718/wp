@@ -1,0 +1,9 @@
+表	原短索引	唯一约束索引	隔离样本行数	原短索引 KiB	约束索引 KiB	验证查询	原计划共享块	移除短索引共享块	判定与处置
+affiliate_commissions	affiliate_commissions_scope	affiliate_commissions_project_id_site_id_order_id_key	131072	1040	13168	按站点、推广员和币种汇总，按推广员锁定到期佣金	1032 / 1037	1045 / 1050	保留。汇总和锁定均使用短索引，长索引约束每个站点订单只计佣一次。
+affiliate_members	affiliate_members_scope	affiliate_members_project_id_site_id_code_key	32768	312	3272	站点成员最近 100 人，按推广码查一人	261 / 7	264 / 7	保留。移除短索引后最近成员查询改用推广码索引，按码查询始终命中唯一约束。
+affiliate_members	affiliate_members_scope	affiliate_members_project_id_site_id_user_id_key	32768	312	3112	站点成员最近 100 人，按用户查一人	261 / 10	264 / 10	保留。与上一行共用一棵短索引，用户查询独立命中用户唯一约束。
+coupon_batches	idx_coupon_batches_project	coupon_batches_project_id_request_id_key	32768	272	3176	工程批次数和按创建时间倒序取前 20 条	3 / 705	14 / 716	保留。计数可以扫描更小的索引，请求 ID 唯一约束仍用于幂等。
+loyalty_accounts	loyalty_accounts_scope	loyalty_accounts_project_id_site_id_user_id_key	32768	312	3112	锁定用户账户，模拟站点外键反查 256 行	12 / 770	12 / 773	保留。锁定账户走唯一约束，外键反查使用短索引。没有完整业务周期统计。
+loyalty_ledger	loyalty_ledger_scope	loyalty_ledger_project_id_site_id_user_id_kind_source_id_key	131072	1040	16792	按站点、指定用户分别取最近 100 条流水	1029 / 13	1045 / 13	保留。站点查询使用短索引，指定用户查询命中幂等唯一约束。
+loyalty_lots	loyalty_lots_scope	loyalty_lots_project_id_site_id_order_id_key	131072	1040	13168	按账户锁定 4 个批次，按站点列出 100 个到期账户	1040 / 1029	1053 / 1042	替换为 loyalty_lots_account(project_id,site_id,user_id)。新结构同样本 3272 KiB，24 / 1032 块。订单唯一约束和账户外键保留，按订单查一条仍走唯一索引。
+order_tax_rules	idx_order_tax_rules_project	order_tax_rules_project_id_site_id_country_province_key	4096	56	584	按工程读取 128 条税则，按站点、国家、省份、ID 排序	81	83	保留。查询使用短索引，长索引约束地区唯一。没有足够证据证明移除能降低总成本。
