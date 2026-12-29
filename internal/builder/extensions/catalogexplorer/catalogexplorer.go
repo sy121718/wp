@@ -146,7 +146,7 @@ var ceTemplate string
 var enhanceJS string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-ce-title", "image": "sky-ce-media", "price": "sky-ce-prices"})
 	core.RegisterTemplate("catalog_explorer", ceTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initCatalogExplorers"},

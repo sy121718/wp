@@ -12,7 +12,7 @@ import (
 const Type = "core.motionart"
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"caption": "sky-ma-caption"})
 	core.RegisterTemplate("motionart", componentTemplate)
 }
 

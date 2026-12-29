@@ -25,7 +25,7 @@ const (
 )
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"price": "sky-pt-price", "badge": "sky-pt-badge"})
 	core.RegisterTemplate("pricingtoggle", pricingtoggleTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns: []string{"initPricingToggles"}, Feats: []string{"data-pricing-toggle"}, Source: enhanceJS,

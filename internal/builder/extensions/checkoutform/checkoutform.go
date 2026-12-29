@@ -199,6 +199,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 var checkoutformTemplate string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-checkout-legend"})
 	core.RegisterTemplate("checkoutform", checkoutformTemplate)
 }

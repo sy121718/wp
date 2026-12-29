@@ -53,7 +53,12 @@ func TestMarqueeCSSOptionalRules(t *testing.T) {
 	if strings.Contains(out, "animation-play-state") {
 		t.Errorf("未开悬停暂停时不该产出该规则:\n%s", out)
 	}
-	if strings.Count(out, ".sky-c-t {") != 1 {
+	base, reduced, ok := strings.Cut(out, "@media (prefers-reduced-motion: reduce)")
+	if !ok || !strings.Contains(reduced, "overflow-x: auto") || !strings.Contains(reduced, "animation: none") ||
+		!strings.Contains(reduced, ".sky-marquee-track[inert] {\n  display: none;") {
+		t.Fatalf("减少动态时应保留可滚动的原件、隐藏副本并停止循环:\n%s", out)
+	}
+	if strings.Count(base, ".sky-c-t {") != 1 || strings.Contains(out, "background:") {
 		t.Errorf("未设背景时不该多出一条容器规则:\n%s", out)
 	}
 	if strings.Contains(out, "padding-top") {

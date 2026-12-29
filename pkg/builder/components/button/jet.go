@@ -54,9 +54,6 @@ func BuildView(p *Props, content core.ContentResolver, siteLink func(string) str
 	if p.HoldMs > 0 {
 		attrs += fmt.Sprintf(` data-hold-confirm="%d"`, p.HoldMs)
 	}
-	if p.Magnetic {
-		attrs += ` data-magnetic`
-	}
 	v := View{Tag: tag, Attrs: attrs, Text: p.Text, Loading: p.Loading, FetchPriority: p.FetchPriority}
 
 	if p.Action == ActionModal {
@@ -64,9 +61,6 @@ func BuildView(p *Props, content core.ContentResolver, siteLink func(string) str
 	}
 	if p.HoldMs > 0 {
 		v.FeatureAttrs = append(v.FeatureAttrs, "data-hold-confirm")
-	}
-	if p.Magnetic {
-		v.FeatureAttrs = append(v.FeatureAttrs, "data-magnetic")
 	}
 	if p.Icon != nil {
 		v.IconMedia = p.Icon.iconSource() == "media"
@@ -187,9 +181,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 	}
 
-	var extraClasses []string
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
-	classes = append(classes, extraClasses...)
 
 	view, err := BuildView(&p, ctx.Content, ctx.ResolveSiteLink)
 	if err != nil {

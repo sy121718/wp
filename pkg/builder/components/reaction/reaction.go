@@ -14,7 +14,7 @@ const Type = "core.reaction"
 const maxItems = 10
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"icon": "sky-react-emoji", "label": "sky-react-label", "value": "sky-react-count"})
 	core.RegisterTemplate("reaction", componentTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initReaction"},

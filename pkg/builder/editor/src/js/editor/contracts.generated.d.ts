@@ -55,6 +55,8 @@ export interface WorkflowRule {
 }
 
 export interface AnimationTrack {
+    target?: string;
+    device?: string;
     id?: string;
     name?: string;
     preset?: string;
@@ -224,6 +226,7 @@ export interface ShowIfCondition {
 }
 
 export interface PaletteMeta {
+    motionParts?: Array<string>;
     workflowText?: string;
     workflowSwitch: boolean;
     type: string;

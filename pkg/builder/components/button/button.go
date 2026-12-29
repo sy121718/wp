@@ -116,11 +116,8 @@ type Props struct {
 	Block       Block  `json:"block,omitempty" ct:"group"`
 	Variant     string `json:"variant,omitempty" ct:"select,solid=实心填充,outline=线框描边,soft=浅底柔和,ghost=透明幽灵,default=solid,sec=style,label=按钮形态" l10n:"-"`
 	PressEffect string `json:"pressEffect,omitempty" ct:"select,=标准按压,jelly=果冻弹跳,sec=style,label=按压手感" l10n:"-"`
-	Magnetic    bool   `json:"magnetic,omitempty" ct:"bool,sec=motion,label=磁吸指针跟随"`
 	HoldMs      int    `json:"holdMs,omitempty" ct:"int,min=0,max=5000,sec=content,label=按住确认时长(ms)" l10n:"-"`
 	Palette     string `json:"palette,omitempty" ct:"select,=跟随主题主色,primary=主色,secondary=辅色,accent=强调色,success=成功,warning=警告,danger=危险,neutral=中性,sec=style,label=语义色板" l10n:"-"`
-
-	HoverLift string `json:"hoverLift,omitempty" ct:"dimension,maxlen=20,sec=transform,label=悬停上浮" l10n:"-"`
 
 	Rotate string `json:"rotate,omitempty" ct:"dimension,maxlen=20,sec=transform,label=旋转" l10n:"-"`
 
@@ -352,8 +349,10 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	default:
 		easing = ""
 	}
+	// 公共按压配置优先，避免两个反馈同时改变按钮尺寸。
+	pressJelly := p.PressEffect == "jelly" && p.Advanced.Interaction.ActiveEffect == ""
 	vars := map[string]string{
-		"hasTiming":    core.BoolVar(hoverState || duration != "" || delay != "" || easing != ""),
+		"hasTiming":    core.BoolVar(!pressJelly && (hoverState || duration != "" || delay != "" || easing != "")),
 		"duration":     duration,
 		"easing":       easing,
 		"sizePadding":  sizePadding,
@@ -394,9 +393,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"hoverTransform":   hoverTransform,
 		"iconShiftOn":      core.BoolVar(iconShiftOn),
 		"iconShift":        iconShift,
-		"pressJelly":       core.BoolVar(p.PressEffect == "jelly"),
-		"magnetic":         core.BoolVar(p.Magnetic),
-		"springBouncy":     core.SpringBouncyCurve,
+		"pressJelly":       core.BoolVar(pressJelly),
 		"blockDesktop":     core.BoolVar(p.Block.Desktop),
 		"blockTablet":      core.BoolVar(p.Block.Tablet),
 		"blockMobile":      core.BoolVar(p.Block.Mobile),
@@ -406,13 +403,21 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		core.ReportCSSCompileFailure("button", err)
 		return
 	}
+	if pressJelly {
+		// 公共悬停也会生成 transition，单独声明 scale 的回弹，避免被覆盖。
+		b.AddLocal(core.BreakpointDesktop, sel+sel, []string{
+			"transition: all var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), scale 280ms var(--sky-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1))",
+		})
+		// 主题可缩短过渡，但仍会触发瞬时缩放；这里一并关闭。
+		b.AddLocalReducedMotion(sel, []string{"scale: none"})
+	}
 	if delay != "" {
 		// 仅在允许动效时延迟。公共交互会在本地层写 transition 简写，
 		// 提高实例选择器的优先级，避免后编译的简写将延迟清零。
 		values := delay
-		if p.Magnetic || p.PressEffect == "jelly" {
-			// 磁吸的 translate 和回弹的 transform 始终即时响应。
-			values = "0ms" + strings.Repeat(", "+delay, 4)
+		if pressJelly {
+			// 独立的按压缩放始终即时响应，其余属性沿用作者延迟。
+			values = delay + ", 0ms"
 		}
 		rules := sel + sel + " { transition-delay: " + values + "; }"
 		if iconShiftOn {
@@ -427,7 +432,7 @@ func transformValue(p *Props, hover bool) string {
 	flipX, flipY := p.FlipX, p.FlipY
 	if hover {
 		if p.HoverRotate == "" && p.HoverTranslateX == "" && p.HoverTranslateY == "" &&
-			p.HoverScale == "" && p.HoverSkewX == "" && p.HoverSkewY == "" && p.HoverLift == "" {
+			p.HoverScale == "" && p.HoverSkewX == "" && p.HoverSkewY == "" {
 			return ""
 		}
 		if p.HoverRotate != "" {
@@ -438,8 +443,6 @@ func transformValue(p *Props, hover bool) string {
 		}
 		if p.HoverTranslateY != "" {
 			ty = p.HoverTranslateY
-		} else if p.HoverLift != "" {
-			ty = p.HoverLift
 		}
 		if p.HoverScale != "" {
 			scale = p.HoverScale
@@ -501,18 +504,9 @@ func isSafeURL(s string) bool {
 }
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"text": "bt-text", "icon": "bt-icon"})
 	core.RegisterTemplate("button", buttonTemplate)
-	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:           []string{"initMagneticButtons"},
-		Feats:         []string{"data-magnetic"},
-		Source:        enhanceJS,
-		DeferViewport: true,
-	})
 }
 
 //go:embed button.html
 var buttonTemplate string
-
-//go:embed assets/enhance.js
-var enhanceJS string

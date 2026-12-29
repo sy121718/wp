@@ -96,7 +96,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"text": "sky-quote-text"})
 	core.RegisterTemplate("quote", quoteTemplate)
 }
 

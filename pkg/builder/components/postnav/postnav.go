@@ -127,6 +127,6 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 var postNavTemplate string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-pnav-title", "image": "sky-pnav-thumb"})
 	core.RegisterTemplate("post_nav", postNavTemplate)
 }

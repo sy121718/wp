@@ -171,7 +171,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"label": "sky-stat-label", "value": "sky-stat-value", "badge": "sky-stat-delta"})
 	core.RegisterTemplate("statcard", statcardTemplate)
 }
 

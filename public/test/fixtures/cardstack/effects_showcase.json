@@ -65,7 +65,7 @@
             "value": "flipbook-anchor",
             "variant": "solid",
             "size": "lg",
-            "magnetic": true,
+            "advanced": {"interaction": {"pointerEffect": "magnet"}},
             "pressEffect": "jelly"
           }
         }

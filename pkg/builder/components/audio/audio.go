@@ -12,7 +12,7 @@ import (
 const Type = "core.audio"
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"image": "sky-au-cover-art", "title": "sky-au-title", "subtitle": "sky-au-sub", "badge": "sky-au-badge"})
 	core.RegisterTemplate("audio", componentTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initAudioPlayers"},

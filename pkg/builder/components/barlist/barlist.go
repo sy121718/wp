@@ -187,7 +187,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-barlist-title", "label": "sky-barlist-name", "value": "sky-barlist-val"})
 	core.RegisterTemplate("barlist", barlistTemplate)
 }
 

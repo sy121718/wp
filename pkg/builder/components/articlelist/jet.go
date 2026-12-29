@@ -18,19 +18,21 @@ const (
 )
 
 type CardView struct {
-	Nodes      []*core.NodeView
-	Image      string
-	Cover      core.ImageCandidates
-	CoverSizes string
-	CoverHigh  bool
-	Alt        string
-	HasImage   bool
-	ShowImage  bool
-	Title      string
-	Excerpt    string
-	HasExcerpt bool
-	Href       string
-	HasHref    bool
+	Stagger     bool
+	MotionIndex int
+	Nodes       []*core.NodeView
+	Image       string
+	Cover       core.ImageCandidates
+	CoverSizes  string
+	CoverHigh   bool
+	Alt         string
+	HasImage    bool
+	ShowImage   bool
+	Title       string
+	Excerpt     string
+	HasExcerpt  bool
+	Href        string
+	HasHref     bool
 
 	Category      string
 	HasCategory   bool
@@ -215,6 +217,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	}
 	prefix = strings.TrimSuffix(prefix, "/")
 	showImage := effectiveShowImage(p) && v.Skin != SkinMinimal
+	stagger := p != nil && ctx.CompileItemStagger(node, p.Advanced.Interaction)
 	v.Cards = make([]CardView, 0, len(items))
 	for i, item := range items {
 		href := articleHref(item, prefix, p != nil && strings.TrimSpace(p.LinkPrefix) != "")
@@ -243,6 +246,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 				return View{}, err
 			}
 		}
+		card.Stagger, card.MotionIndex = stagger, i
 		v.Cards = append(v.Cards, card)
 	}
 	if err := v.prepareCovers(p, ctx); err != nil {
@@ -254,6 +258,11 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	}
 	v.populateCategoryFilter(p)
 	v.Paged, v.PageSize, v.Pages = pagerView(p, len(v.Cards))
+	if stagger && v.Paged && v.PageSize > 0 {
+		for i := range v.Cards {
+			v.Cards[i].MotionIndex = i % v.PageSize
+		}
+	}
 	return v, nil
 }
 

@@ -130,7 +130,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"value": "cd-num", "label": "cd-label"})
 	core.RegisterTemplate("countdown", countdownTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initCountdowns"},

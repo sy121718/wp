@@ -150,7 +150,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-datalist-title", "label": "sky-datalist-term", "value": "sky-datalist-val"})
 	core.RegisterTemplate("datalist", datalistTemplate)
 }
 

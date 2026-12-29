@@ -20,7 +20,7 @@ const (
 )
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"icon": "sky-minicart-glyph", "title": "sky-minicart-title", "value": "sky-minicart-count"})
 	core.RegisterTemplate("minicart", minicartTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initMiniCarts"},

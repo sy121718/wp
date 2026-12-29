@@ -872,14 +872,18 @@
 &.is-unfolded .sky-cardstack-track .sky-cardstack-card:nth-child({{card.nth}}):not(:has(> .sky-cardstack-toggle:checked)) {
   transform: {{card.fixed}};
   transform: {{card.adaptive}};
+  @if solid
   color: var(--sky-cs-label);
+  @endif
   box-shadow: 0 15px 50px rgba(0,0,0,.25);
 }
 
 @hover &:hover .sky-cardstack-track .sky-cardstack-card:nth-child({{card.nth}}):not(:has(> .sky-cardstack-toggle:checked)) {
   transform: {{card.fixed}};
   transform: {{card.adaptive}};
+  @if solid
   color: var(--sky-cs-label);
+  @endif
   box-shadow: 0 15px 50px rgba(0,0,0,.25);
   @if hoverEffect
   animation: {{hoverEffectKey}} 2s ease-in-out infinite;
@@ -899,6 +903,7 @@
   box-shadow: var(--sky-shadow-xl, 0 20px 48px rgba(0,0,0,0.2));
 }
 
+@if solid
 @active &:active .sky-cardstack-card {
   background-color: var(--sky-cardstack-dim, #333);
 }
@@ -908,6 +913,7 @@
   color: var(--sky-cs-label);
   z-index: 100;
 }
+@endif
 @endif
 @endif
 

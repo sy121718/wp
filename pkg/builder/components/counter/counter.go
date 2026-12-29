@@ -16,7 +16,7 @@ const Type = "core.counter"
 var enhanceJS string
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"value": "sky-counter-value"})
 	core.RegisterTemplate("counter", counterTemplate)
 
 	core.RegisterEnhanceBlock(core.EnhanceBlock{

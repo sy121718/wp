@@ -133,7 +133,7 @@ var hotspotTemplate string
 var enhanceJS string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-ph-title", "price": "sky-ph-price"})
 	core.RegisterTemplate("product_hotspot", hotspotTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initProductHotspots"},

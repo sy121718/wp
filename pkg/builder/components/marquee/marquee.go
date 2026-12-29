@@ -158,6 +158,10 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if err := core.ApplyComponentCSSTmpl(b, sel, marqueeCSS, vars); err != nil {
 		core.ReportCSSCompileFailure("marquee", err)
 	}
+	// 停用位移后只显示原件，保留横向浏览入口，不让边缘渐隐遮挡首尾。
+	b.AddLocalReducedMotion(sel, []string{"overflow-x: auto", "-webkit-mask-image: none", "mask-image: none"})
+	b.AddLocalReducedMotion(sel+" > .sky-marquee-track", []string{"animation: none"})
+	b.AddLocalReducedMotion(sel+" > .sky-marquee-track[inert]", []string{"display: none"})
 }
 
 //go:embed marquee.html

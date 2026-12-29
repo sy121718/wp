@@ -107,7 +107,7 @@ var atTemplate string
 var enhanceJS string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"label": "sky-atags-label"})
 	core.RegisterTemplate("article_tags", atTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initArticleTags"},

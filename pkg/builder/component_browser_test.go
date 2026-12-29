@@ -165,6 +165,28 @@ func replaceExampleOrigin(value any, origin string) {
 	}
 }
 
+func compileComponentSample(t *testing.T, f templateFieldFixture, ctx *core.RenderContext, common []CompileOption, mode CompileMode, origin string) *CompiledPage {
+	t.Helper()
+	typ := f.typ
+	doc := strings.ReplaceAll(fixtureDoc(f), "https://example.test/", origin)
+	page := frontendPage(t, "["+doc+"]")
+	collector := &DegradeCollector{}
+	options := append(append([]CompileOption{}, common...), WithCompileMode(mode), WithDegradeCollector(collector),
+		WithContext(t.Context()), WithProjectID(ctx.ProjectID), WithLanguage(ctx.Lang), WithLocaleLinks(ctx.Locales),
+		WithCurrentPath(ctx.CurrentPath), WithContentResolver(ctx.Content), WithCollectionResolver(ctx.Collection),
+		WithRenderAttachment(commerceport.ProductOption(commerceport.ProductFromContext(ctx))), WithBlockResolver(ctx.Block), WithNavigationResolver(ctx.Navigation),
+		WithRenderAttachment(commerceport.CheckoutOption(commerceport.CheckoutCountriesFromContext(ctx))), WithArchiveEntity("product", "product-1"))
+	compiled, err := Compile(page, options...)
+	if err != nil {
+		t.Fatalf("%s %s 编译失败: %v", typ, mode, err)
+	}
+	if strings.TrimSpace(compiled.HTML) == "" || len(collector.Items()) != 0 {
+		t.Fatalf("%s %s 输出为空或降级：%v", typ, mode, collector.Items())
+	}
+
+	return compiled
+}
+
 // TestBuilderComponentBrowser 以生产注册表为清单，验证预览、发布和各视口的独立组件输出。
 func TestBuilderComponentBrowser(t *testing.T) {
 	var mu sync.Mutex
@@ -301,21 +323,7 @@ func TestBuilderComponentBrowser(t *testing.T) {
 				if ctx.Collection != nil {
 					ctx.Collection = browserOriginCollections{CollectionResolver: ctx.Collection, origin: origin}
 				}
-				doc := strings.ReplaceAll(fixtureDoc(f), "https://example.test/", origin)
-				page := frontendPage(t, "["+doc+"]")
-				collector := &DegradeCollector{}
-				options := append(append([]CompileOption{}, common...), WithCompileMode(mode), WithDegradeCollector(collector),
-					WithContext(t.Context()), WithProjectID(ctx.ProjectID), WithLanguage(ctx.Lang), WithLocaleLinks(ctx.Locales),
-					WithCurrentPath(ctx.CurrentPath), WithContentResolver(ctx.Content), WithCollectionResolver(ctx.Collection),
-					WithRenderAttachment(commerceport.ProductOption(commerceport.ProductFromContext(ctx))), WithBlockResolver(ctx.Block), WithNavigationResolver(ctx.Navigation),
-					WithRenderAttachment(commerceport.CheckoutOption(commerceport.CheckoutCountriesFromContext(ctx))), WithArchiveEntity("product", "product-1"))
-				compiled, err := Compile(page, options...)
-				if err != nil {
-					t.Fatalf("%s %s 编译失败: %v", typ, mode, err)
-				}
-				if strings.TrimSpace(compiled.HTML) == "" || len(collector.Items()) != 0 {
-					t.Fatalf("%s %s 输出为空或降级：%v", typ, mode, collector.Items())
-				}
+				compiled := compileComponentSample(t, f, ctx, common, mode, origin)
 				mu.Lock()
 				pages["/"+typ+"-"+string(mode)+".html"] = []byte(renderOrFatal(t, compiled))
 				mu.Unlock()

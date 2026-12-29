@@ -2,6 +2,8 @@ package core
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 )
 
 const (
@@ -17,6 +19,7 @@ const (
 )
 
 type PaletteMeta struct {
+	MotionParts []string `json:"motionParts,omitempty"`
 	// 编辑器用相同的声明筛选可接收替换文字、切换项目的目标。
 	WorkflowText   string `json:"workflowText,omitempty"`
 	WorkflowSwitch bool   `json:"workflowSwitch,omitempty"`
@@ -95,6 +98,7 @@ func PaletteOf(typeName string) (meta PaletteMeta, ok bool) {
 	meta = pp.Palette()
 	meta.WorkflowText = workflowTextKind(typeName)
 	meta.WorkflowSwitch = SupportsSync(typeName)
+	meta.MotionParts = slices.Sorted(maps.Keys(registry[typeName].motionParts))
 	if meta.Type == "" {
 		meta.Type = typeName
 	}

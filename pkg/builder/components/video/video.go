@@ -16,7 +16,7 @@ var enhanceJS string
 const Type = "core.video"
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"image": "sky-video-poster"})
 	core.RegisterTemplate("video", videoTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initVideoFacades", "initVideoLightboxes", "initVideoAmbientToggles"},

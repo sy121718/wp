@@ -136,7 +136,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"text": "sky-breadcrumb-text"})
 	core.RegisterTemplate("breadcrumb", breadcrumbTemplate)
 }
 

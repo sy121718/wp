@@ -33,7 +33,7 @@ const (
 )
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"badge": "sky-tl-tag", "title": "sky-tl-title", "text": "sky-tl-desc"})
 	core.RegisterTemplate("timeline", timelineTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initTimelines"},

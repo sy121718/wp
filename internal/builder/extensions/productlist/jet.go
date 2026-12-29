@@ -57,6 +57,7 @@ type CardView struct {
 }
 
 type View struct {
+	Stagger      bool
 	Sample       bool
 	CardTemplate []*core.NodeView
 	CardFields   []CardField
@@ -805,6 +806,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if err != nil {
 		return nil, err
 	}
+	view.Stagger = ctx.CompileItemStagger(node, p.Advanced.Interaction)
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 
 	core.DeclareViewFeatures(&view, ctx)

@@ -176,6 +176,6 @@ var businessCSS string
 var userFormsTemplate string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-user-title"})
 	core.RegisterTemplate("user_forms_widget", userFormsTemplate)
 }

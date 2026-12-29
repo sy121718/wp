@@ -11,7 +11,7 @@ import (
 const Type = "core.list"
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"icon": "sky-list-marker", "text": "sky-list-text"})
 	core.RegisterTemplate("list", listTemplate)
 }
 

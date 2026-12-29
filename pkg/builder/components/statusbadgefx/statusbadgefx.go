@@ -12,7 +12,7 @@ import (
 const Type = "core.statusbadgefx"
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"icon": "sky-sbx-icon", "label": "sky-sbx-label", "subtitle": "sky-sbx-sub"})
 	core.RegisterTemplate("statusbadgefx", componentTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initStatusBadgeFx"},

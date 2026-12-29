@@ -121,6 +121,6 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 var pnvTemplate string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"image": "sky-pnv-thumb"})
 	core.RegisterTemplate("product_nav", pnvTemplate)
 }

@@ -194,6 +194,9 @@
                   },
                   "backgroundColor": {
                     "desktop": "#0F172A"
+                  },
+                  "interaction": {
+                    "pointerEffect": "magnet"
                   }
                 },
                 "hoverBg": "#4F46E5",
@@ -203,7 +206,6 @@
                   "position": "suffix",
                   "spacing": "8px"
                 },
-                "magnetic": true,
                 "pressEffect": "jelly"
               }
             }

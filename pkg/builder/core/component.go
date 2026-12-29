@@ -44,14 +44,15 @@ type Component interface {
 }
 
 type componentRegistration struct {
-	component Component
-	buildView NodeViewFunc
+	motionParts MotionParts
+	component   Component
+	buildView   NodeViewFunc
 }
 
 var registry = map[string]componentRegistration{}
 
 // Register 在装载期一次登记组件契约和它的视图构建函数。
-func Register(c Component, buildView NodeViewFunc) {
+func Register(c Component, buildView NodeViewFunc, parts ...MotionParts) {
 	if c == nil {
 		panic("core.Register: 组件为 nil")
 	}
@@ -89,7 +90,7 @@ func Register(c Component, buildView NodeViewFunc) {
 			panic(fmt.Sprintf("组件 %s 可翻译字段白名单非法: %v", c.Type(), err))
 		}
 	}
-	registry[typeName] = componentRegistration{component: c, buildView: buildView}
+	registry[typeName] = componentRegistration{component: c, buildView: buildView, motionParts: registerMotionParts(typeName, parts)}
 
 	resetTranslatableFields(typeName)
 	resetFieldMetaByType(typeName)
@@ -182,6 +183,9 @@ func validateNodeLocal(node *Node, ids map[string]bool) (Component, error) {
 	}
 	if localErr != nil && !errors.Is(localErr, ErrIncompleteNode) {
 		return comp, localErr
+	}
+	if err := validateMotionTargets(node); err != nil {
+		return comp, err
 	}
 	actionErr := ValidateNodeActions(node, comp)
 	if actionErr != nil && !errors.Is(actionErr, ErrIncompleteNode) {

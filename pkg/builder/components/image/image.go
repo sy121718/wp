@@ -299,7 +299,7 @@ func (h Hover) DurationOr(d string) string {
 }
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"image": "sky-image-media"})
 	core.RegisterTemplate("image", imageTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initImageLightboxes"},

@@ -31,7 +31,7 @@ const (
 )
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"title": "sky-mc-label", "text": "sky-mc-desc"})
 	core.RegisterTemplate("multicard", multicardTemplate)
 }
 
@@ -74,8 +74,8 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 type Card struct {
 	ID string `json:"id,omitempty" l10n:"-"`
 
-	Label   string `json:"label,omitempty" l10n:"plain"`
-	Desc    string `json:"desc,omitempty" ct:"text,maxlen=80,sec=content,label=描述" l10n:"text"`
+	Label    string `json:"label,omitempty" l10n:"plain"`
+	Desc     string `json:"desc,omitempty" ct:"text,maxlen=80,sec=content,label=描述" l10n:"text"`
 	Value    string `json:"value,omitempty" ct:"text,maxlen=40,sec=content,label=提交值" l10n:"-"`
 	Category string `json:"category,omitempty" ct:"text,maxlen=60,sec=content,label=筛选分类" l10n:"-"`
 	Checked  bool   `json:"checked,omitempty" ct:"bool,sec=content,label=默认选中"`

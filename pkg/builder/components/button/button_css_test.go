@@ -135,7 +135,7 @@ func TestButtonCSSHoverBranches(t *testing.T) {
 	}
 
 	full := buttonCSSFor(&Props{
-		HoverBg: "#111", HoverColor: "#222", HoverBorderColor: "#333", HoverShadow: "lg", HoverLift: "-2px",
+		HoverBg: "#111", HoverColor: "#222", HoverBorderColor: "#333", HoverShadow: "lg", HoverTranslateY: "-2px",
 		TransitionDuration: "0.5s", TransitionEasing: "linear", TransitionDelay: "0.1s",
 	})
 	for _, want := range []string{

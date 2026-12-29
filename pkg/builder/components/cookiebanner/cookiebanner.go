@@ -18,7 +18,7 @@ const Type = "core.cookiebanner"
 var storageKeyRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,59}$`)
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"text": "sky-cb-text"})
 	core.RegisterTemplate("cookiebanner", cookiebannerTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initCookieBanners"},

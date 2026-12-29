@@ -68,10 +68,20 @@ func BuildView(p *Props, siteLink func(string) string) View {
 		titleTag = "h3"
 	}
 	badge := strings.TrimSpace(p.BadgeText)
+	var imageClass string
+	if !p.Advanced.Interaction.TracksDisabled {
+		for _, track := range p.Advanced.Interaction.AnimationTracks {
+			if track.Target == "image" {
+				imageClass = "sky-card-image"
+				break
+			}
+		}
+	}
 	return View{
 		TitleTag:       titleTag,
 		HasImage:       p.ImageSrc != "",
 		ImageSrc:       p.ImageSrc,
+		Class:          imageClass,
 		HasBadge:       badge != "",
 		BadgeText:      badge,
 		Title:          p.Title,

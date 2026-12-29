@@ -14,7 +14,7 @@ const Type = "core.genevapager"
 const maxItems = 12
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-gp-title", "subtitle": "sky-gp-sub", "text": "sky-gp-desc", "value": "sky-gp-metric"})
 	core.RegisterTemplate("genevapager", componentTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initGenevaPager"},

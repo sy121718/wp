@@ -16,7 +16,7 @@ const Type = "core.bottomsheet"
 var modalIDRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,63}$`)
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"title": "sky-bs-title"})
 	core.RegisterTemplate("bottomsheet", bottomsheetTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initBottomSheets"},

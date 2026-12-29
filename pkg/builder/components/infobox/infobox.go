@@ -11,7 +11,7 @@ import (
 const Type = "core.infobox"
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"icon": "sky-infobox-icon", "subtitle": "sky-infobox-subtitle", "text": "sky-infobox-text"})
 	core.RegisterTemplate("infobox", infoboxTemplate)
 }
 

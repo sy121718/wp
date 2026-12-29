@@ -21,8 +21,8 @@
         {{ targetID := .V.TargetID }}<div class="{{ .Classes }} sky-loop-paged"{{ if targetID }} id="{{ targetID }}" data-sky-loop-endpoint="{{ .V.FilterEndpoint }}"{{ end }}>
         {{- range _, page := .V.Pages -}}
             <div class="sky-loop sky-loop-page" id="{{ page.Anchor }}">
-            {{- range _, item := page.Nodes -}}
-                <div class="sky-loop-item">
+            {{- range index, item := page.Nodes -}}
+                <div class="sky-loop-item"{{ if .V.Stagger }} style="--sky-item-index: {{ index }}"{{ end }}>
                 {{- range _, child := item }}
                     {{- include "_nodewrap" child }}
                 {{- end -}}
@@ -39,8 +39,8 @@
         <div class="{{ .Classes }} sky-loop"
             {{- if .V.TargetID }} id="{{ .V.TargetID }}" data-sky-loop-endpoint="{{ .V.FilterEndpoint }}"{{ end }}
             {{- if .V.Sample }} data-sky-loop-sample="1"{{ end }}>
-        {{- range _, item := .V.ItemNodes -}}
-            <div class="sky-loop-item">
+        {{- range index, item := .V.ItemNodes -}}
+            <div class="sky-loop-item"{{ if .V.Stagger }} style="--sky-item-index: {{ index }}"{{ end }}>
             {{- range _, child := item }}
                 {{- include "_nodewrap" child }}
             {{- end -}}

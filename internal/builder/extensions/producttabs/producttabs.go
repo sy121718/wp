@@ -175,7 +175,7 @@ var tabsTemplate string
 var enhanceJS string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-ptabs-title", "image": "sky-ptabs-media", "price": "sky-ptabs-prices"})
 	core.RegisterTemplate("product_tabs", tabsTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initProductTabs"},

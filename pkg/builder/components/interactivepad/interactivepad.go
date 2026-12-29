@@ -12,7 +12,7 @@ import (
 const Type = "core.interactivepad"
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-ip-title", "caption": "sky-ip-hint"})
 	core.RegisterTemplate("interactivepad", componentTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initWaveglass"},

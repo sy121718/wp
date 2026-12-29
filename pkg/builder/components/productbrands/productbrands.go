@@ -180,6 +180,6 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 var brandsTemplate string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-pbrand-heading", "label": "sky-pbrand-name"})
 	core.RegisterTemplate("product_brands", brandsTemplate)
 }

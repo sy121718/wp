@@ -17,7 +17,7 @@ const Type = "core.glassmetrics"
 const maxItems = 8
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-gm-title", "value": "sky-gm-value", "caption": "sky-gm-caption"})
 	core.RegisterTemplate("glassmetrics", componentTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initGlassMetrics"},

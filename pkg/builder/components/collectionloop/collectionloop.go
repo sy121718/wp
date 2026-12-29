@@ -52,7 +52,7 @@ const (
 )
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"item": "sky-loop-item"})
 	core.RegisterTemplate(templateName, collectionloopTemplate)
 }
 

@@ -15,7 +15,7 @@ const Type = "core.acrylicorbit"
 const maxItems = 6
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-ao-title", "badge": "sky-ao-tag", "text": "sky-ao-desc", "value": "sky-ao-metric"})
 	core.RegisterTemplate("acrylicorbit", componentTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initAcrylicOrbit"},

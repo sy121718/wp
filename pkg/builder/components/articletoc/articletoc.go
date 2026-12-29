@@ -121,7 +121,7 @@ var tocTemplate string
 var enhanceJS string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-atoc-head"})
 	core.RegisterTemplate("article_toc", tocTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initArticleTocs"},

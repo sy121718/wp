@@ -13,7 +13,7 @@ import (
 const Type = "core.ditherbg"
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"caption": "sky-dbg-caption"})
 	core.RegisterTemplate("ditherbg", componentTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initDitherbg"},
@@ -60,12 +60,12 @@ func (c *Component) Palette() core.PaletteMeta { return Widget.Palette() }
 
 type Props struct {
 	Preset       string             `json:"preset,omitempty" ct:"select,orbit=回旋轨道,prism=切面棱柱,contour=等高线地形,blocks=悬浮区块,wings=折纸飞翼,stardust=漂浮星屑,default=orbit,sec=content,label=动效预设" l10n:"-"`
-	Style      string             `json:"style,omitempty" ct:"select,dither=Dither 像素抖色,ascii=ASCII 字符画,default=dither,sec=content,label=渲染风格" l10n:"-"`
-	Tone       string             `json:"tone,omitempty" ct:"select,auto=跟随主题,olive=橄榄灰绿,cobalt=静谧钴蓝,amber=暖砂琥珀,mono=极简炭灰,default=auto,sec=style,label=配色预设" l10n:"-"`
-	Density    string             `json:"density,omitempty" ct:"select,fine=细腻,balanced=标准,bold=粗颗粒,default=balanced,sec=style,label=颗粒密度" l10n:"-"`
-	Speed      string             `json:"speed,omitempty" ct:"select,calm=舒缓,normal=标准,still=静态定格,default=calm,sec=style,label=节奏预设" l10n:"-"`
-	MinHeight  string             `json:"minHeight,omitempty" ct:"select,sm=紧凑(280px),md=标准(420px),lg=展示(560px),fill=铺满容器,default=md,sec=style,label=画布高度" l10n:"-"`
-	ShowToggle bool               `json:"showToggle,omitempty" ct:"bool,sec=content,label=显示风格切换按钮"`
+	Style        string             `json:"style,omitempty" ct:"select,dither=Dither 像素抖色,ascii=ASCII 字符画,default=dither,sec=content,label=渲染风格" l10n:"-"`
+	Tone         string             `json:"tone,omitempty" ct:"select,auto=跟随主题,olive=橄榄灰绿,cobalt=静谧钴蓝,amber=暖砂琥珀,mono=极简炭灰,default=auto,sec=style,label=配色预设" l10n:"-"`
+	Density      string             `json:"density,omitempty" ct:"select,fine=细腻,balanced=标准,bold=粗颗粒,default=balanced,sec=style,label=颗粒密度" l10n:"-"`
+	Speed        string             `json:"speed,omitempty" ct:"select,calm=舒缓,normal=标准,still=静态定格,default=calm,sec=style,label=节奏预设" l10n:"-"`
+	MinHeight    string             `json:"minHeight,omitempty" ct:"select,sm=紧凑(280px),md=标准(420px),lg=展示(560px),fill=铺满容器,default=md,sec=style,label=画布高度" l10n:"-"`
+	ShowToggle   bool               `json:"showToggle,omitempty" ct:"bool,sec=content,label=显示风格切换按钮"`
 	Caption      string             `json:"caption,omitempty" ct:"text,maxlen=80,sec=content,label=主标题文案(可选)" l10n:"plain"`
 	Subline      string             `json:"subline,omitempty" ct:"text,maxlen=120,sec=content,label=副标题文案(可选)" l10n:"plain"`
 	AmbientLayer bool               `json:"ambientLayer,omitempty" ct:"bool,sec=style,label=透明氛围背景层"`

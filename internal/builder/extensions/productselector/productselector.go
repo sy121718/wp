@@ -208,7 +208,7 @@ func safeSwatchColor(v string) bool {
 }
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"label": "sky-selector-legend"})
 	core.RegisterTemplate("product_selector", productselectorTemplate)
 }
 

@@ -584,9 +584,10 @@ interface CatalogRoot extends HTMLElement {
             root._catalogPublished=new Map();
             host.querySelectorAll('[data-catalog-id]').forEach(node=>root._catalogPublished!.set(node.getAttribute('data-catalog-id'),node));
         }
-        payload.items.forEach(function(item) {
+        payload.items.forEach(function(item, index) {
             if (!item || typeof item.name!=='string' || (root.hasAttribute('data-catalog-title-field') && typeof item.id!=='string')) throw new Error(uiWords?.catalogInvalid || '无效的商品目录数据');
             var row=template!.content.firstElementChild!.cloneNode(true) as HTMLElement, currency=root.getAttribute('data-catalog-currency');
+            if (row.hasAttribute('style') && row.style.getPropertyValue('--sky-item-index')) row.style.setProperty('--sky-item-index', String(index));
             if(typeof item.id==='string') row.setAttribute('data-catalog-id',item.id);
             var published=root._catalogPublished!.get(item.id);
             // 有意不扩大公开 API：仅从同 ID 已发布卡片复用公开投影之外的展示值。

@@ -6,6 +6,10 @@ var cardTint = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 // 只包裹编译器内置的媒体条件和已过校验的动效声明。保留局部样式的去重与增量编译行为。
 func (b *CSSBuckets) motionRule(condition, sel string, decls []string) {
+	b.scopedMotionRule("", condition, sel, decls)
+}
+
+func (b *CSSBuckets) scopedMotionRule(media, condition, sel string, decls []string) {
 	if b.discardCSS() {
 		return
 	}
@@ -13,9 +17,17 @@ func (b *CSSBuckets) motionRule(condition, sel string, decls []string) {
 	if condition == stageActive {
 		rule = "@supports (animation-timeline: view()) {\n" + rule + "\n}"
 	}
+	if media != "" {
+		rule = media + " {\n" + rule + "\n}"
+	}
 	if !b.seenRule("local\x00"+BreakpointDesktop, rule) {
 		b.local.desktop = append(b.local.desktop, rule)
 	}
+}
+
+// AddLocalReducedMotion 为需要静态布局的动效提供组件局部降级。
+func (b *CSSBuckets) AddLocalReducedMotion(sel string, decls []string) {
+	b.motionRule("@media (prefers-reduced-motion: reduce)", sel, decls)
 }
 
 const motionPreference = "(prefers-reduced-motion: no-preference)"
@@ -26,7 +38,7 @@ const stageActive = "@container style(--sky-scroll-stage: 1)"
 // 舞台只作用于单个内容容器。布局与轨道都依赖同一个祖先标记，取消舞台或缺少时间线支持时正文回到普通文档流。
 func compileScrollStage(sel string, b *CSSBuckets) {
 	b.motionRule(fullMotion, sel, []string{"view-timeline-name: --sky-section", "--sky-scroll-stage: 1"})
-	b.motionRule("@media (prefers-reduced-motion: reduce)", sel+sel, []string{"min-height: auto"})
+	b.AddLocalReducedMotion(sel+sel, []string{"min-height: auto"})
 	stage := sel + " > :only-child"
 	b.motionRule(stageActive, stage, []string{"display: grid", "grid-template-columns: minmax(0, 1fr)", "position: sticky", "top: 0", "min-height: 100vh", "overflow: clip", "isolation: isolate", "align-items: center", "justify-items: center"})
 	b.motionRule(stageActive, stage+" > :not(.sky-bg-layer)", []string{"grid-area: 1 / 1"})

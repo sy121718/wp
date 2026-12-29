@@ -124,7 +124,7 @@ var searchEnhanceJS string
 var searchWidgetTemplate string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-search-title", "text": "sky-search-excerpt"})
 	core.RegisterTemplate("search_widget", searchWidgetTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initSearchModals"},

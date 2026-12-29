@@ -219,7 +219,7 @@ var cartIconEnhanceJS string
 var cartIconTemplate string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-cart-inline-title"})
 	core.RegisterTemplate("cart_icon", cartIconTemplate)
 	core.RegisterTemplate("site_cart", siteCartTemplate)
 	core.RegisterTemplate("recent_panel", recentPanelTemplate)

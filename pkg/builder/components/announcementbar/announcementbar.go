@@ -15,7 +15,7 @@ import (
 const Type = "core.announcementbar"
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"text": "sky-ab-text"})
 	core.RegisterTemplate("announcementbar", announcementbarTemplate)
 }
 

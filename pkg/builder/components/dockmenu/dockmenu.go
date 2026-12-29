@@ -21,7 +21,7 @@ const (
 )
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"icon": "sky-dock-icon", "label": "sky-dock-label"})
 	core.RegisterTemplate("dockmenu", dockmenuTemplate)
 }
 

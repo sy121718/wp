@@ -204,7 +204,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"image": "sky-card-image", "badge": "sky-card-badge", "title": "sky-card-title", "text": "sky-card-text", "button": "sky-card-btn"})
 	core.RegisterTemplate("card", cardTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initCardTilt"},

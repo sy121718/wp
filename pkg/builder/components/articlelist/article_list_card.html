@@ -1,4 +1,4 @@
-<article :class='classList("sky-article-list-card", "is-plain", !.ShowImage)'{{ if .HasCategory }} data-al-category="{{ .Category }}" data-category="{{ .Category }}"{{ end }}>
+<article :class='classList("sky-article-list-card", "is-plain", !.ShowImage)'{{ if .Stagger }} style="--sky-item-index: {{ .MotionIndex }}"{{ end }}{{ if .HasCategory }} data-al-category="{{ .Category }}" data-category="{{ .Category }}"{{ end }}>
 {{- if len(.Nodes) }}
     {{- range _, child := .Nodes }}{{ include "_nodewrap" child }}{{ end }}
 {{- else }}

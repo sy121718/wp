@@ -40,7 +40,7 @@ var ratioCSSMap = map[string]string{
 }
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-ds-card-title", "subtitle": "sky-ds-card-sub", "image": "sky-ds-img", "badge": "sky-ds-badge"})
 	core.RegisterTemplate("deckstage", componentTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initDeckStages"},

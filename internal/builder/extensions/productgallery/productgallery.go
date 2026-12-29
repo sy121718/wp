@@ -176,7 +176,7 @@ var galleryTemplate string
 var enhanceJS string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"badge": "sky-pg-badge"})
 	core.RegisterTemplate("product_gallery", galleryTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initProductGalleries"},

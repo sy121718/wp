@@ -21,7 +21,7 @@ import (
 const Type = "core.infoboxcarousel"
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"icon": "sky-ifc-icon", "title": "sky-ifc-title", "subtitle": "sky-ifc-subtitle", "text": "sky-ifc-text", "button": "sky-ifc-btn"})
 	core.RegisterTemplate("infoboxcarousel", infoboxCarouselTemplate)
 }
 

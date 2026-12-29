@@ -13,7 +13,7 @@ import (
 const Type = "core.balancepoll"
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-bp-question"})
 	core.RegisterTemplate("balancepoll", componentTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initBalancePoll"},
@@ -47,8 +47,8 @@ var Widget = core.Atom[Props]{
 
 type Component struct{}
 
-func (c *Component) Type() string                  { return Type }
-func (c *Component) PropsSpec() any                { return &Props{} }
+func (c *Component) Type() string   { return Type }
+func (c *Component) PropsSpec() any { return &Props{} }
 func (c *Component) Validate(n *core.Node, ids map[string]bool) error {
 	return Widget.Validate(n, ids)
 }

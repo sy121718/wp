@@ -16,7 +16,7 @@ const Type = "core.dialog"
 var modalIDRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,63}$`)
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"title": "sky-dlg-title"})
 	core.RegisterTemplate("dialog", dialogTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initDialogs"},

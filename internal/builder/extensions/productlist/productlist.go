@@ -964,7 +964,7 @@ func columnsDecl(layout, cols string) string {
 }
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"item": "sky-product-list-item", "image": "sky-product-list-media", "title": "sky-product-list-title", "price": "sky-product-list-price-row", "badge": "sky-product-list-tags"})
 	core.RegisterTemplate("product_list", productlistTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initProductQuickView"},

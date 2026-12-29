@@ -146,6 +146,7 @@
 
 /* 背景图模式：整卡铺图 + 暗色遮罩，文字反转成浅色。 */
 & .sky-ifc-card.is-bg {
+  background-color: var(--sky-c-primary, #2563eb);
   background-image: var(--sky-ifc-bg);
   background-position: center;
   background-size: cover;

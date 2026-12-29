@@ -14,7 +14,7 @@ const Type = "core.matrixdigits"
 const maxReadings = 8
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"caption": "sky-md-caption"})
 	core.RegisterTemplate("matrixdigits", componentTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initMatrixDigits"},

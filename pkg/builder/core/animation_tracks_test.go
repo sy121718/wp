@@ -78,7 +78,7 @@ func TestAnimationTracksMarqueePreset(t *testing.T) {
 	for _, want := range []string{
 		"translateX(0%)", "translateX(-50%)", "translateX(-100%)",
 		"animation: sky-track-", "21.24s", "infinite both",
-		"animation-delay: calc(0s + var(--sky-track-index, 0) * 0.5s)",
+		"animation-delay: calc(0s + min(var(--sky-stagger-cap, 86400s), var(--sky-item-index, var(--sky-track-index, 0)) * 0.5s))",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("产物缺少 %q:\n%s", want, out)
@@ -213,5 +213,27 @@ func TestMixedStageTracksRetainIndependentMotion(t *testing.T) {
 	}
 	if ValidateInteraction(p) == nil {
 		t.Fatal("隐式展开的帧必须计入总预算")
+	}
+}
+
+func TestAnimationTrackFillAndResponsiveStage(t *testing.T) {
+	custom := AnimationTrack{Name: "fade", Frames: []AnimationFrame{{Opacity: "1"}, {Offset: 100, Opacity: "0.3"}}}
+	if trackFill(custom) != "both" {
+		t.Fatal("丢失作者自定义终态")
+	}
+	custom.Frames[1].Opacity = "1"
+	if trackFill(custom) != "backwards" {
+		t.Fatal("入场结束后仍占用组件的悬停属性")
+	}
+	p := InteractionProps{AnimationTracks: []AnimationTrack{
+		custom,
+		{Name: "fg", Preset: "stagger", Device: BreakpointMobile, Scroll: &AnimationScroll{Trigger: "section", Scrub: true}},
+	}}
+	b := NewCSSBuckets()
+	CompileInteraction(".layer", p, b)
+	css := b.String()
+	if !strings.Contains(css, "@media (max-width: 767px) {\n@supports (animation-timeline: view()) {\n"+stageActive) ||
+		strings.Count(css, "--sky-section") != 1 || !strings.Contains(css, "animation-timeline: auto, --sky-section") {
+		t.Fatalf("移动端舞台边界或独立轨道丢失\n%s", css)
 	}
 }

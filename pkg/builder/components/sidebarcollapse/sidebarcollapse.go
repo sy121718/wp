@@ -17,7 +17,7 @@ const Type = "core.sidebarcollapse"
 const maxItems = 16
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"title": "sky-sbc-title", "label": "sky-sbc-label", "icon": "sky-sbc-icon"})
 	core.RegisterTemplate("sidebarcollapse", sidebarcollapseTemplate)
 }
 

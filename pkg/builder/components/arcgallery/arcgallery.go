@@ -371,7 +371,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"image": "sky-ag-img", "caption": "sky-ag-cap"})
 	core.RegisterTemplate("arcgallery", arcgalleryTemplate)
 
 	// 自有脚本：Feats 只认 data-arcgallery，页面上不会与其他组件的增强互相命中。

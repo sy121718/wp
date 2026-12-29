@@ -128,6 +128,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 var orderListTemplate string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-orders-title"})
 	core.RegisterTemplate("orders_widget", orderListTemplate)
 }

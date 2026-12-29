@@ -39,7 +39,7 @@ const (
 )
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"label": "sky-fm-label"})
 	core.RegisterTemplate("flowmenu", flowmenuTemplate)
 }
 

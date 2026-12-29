@@ -1,5 +1,5 @@
 <div class="{{ .Classes }}" data-sky-product-list{{ if .V.Sample }} data-sky-loop-sample="1"{{ end }}{{ if .V.CatalogMode }} data-catalog-hide-prices{{ end }}{{ if .V.DataURL }} data-site-catalog{{ if len(.V.CardTemplate) }} data-catalog-title-field="{{ .V.TitleField }}" data-catalog-image-field="{{ .V.ImageField }}" data-catalog-price-field="{{ .V.PriceField }}" data-catalog-compare-field="{{ .V.ComparePriceField }}"{{ end }} data-catalog-link-field="{{ .V.LinkField }}" data-catalog-link-prefix="{{ .V.LinkPrefix }}" data-site-read="{{ .V.DataURL }}" data-site-view="catalog" data-catalog-category-single="{{ .V.CategorySingle }}" data-catalog-default-query="{{ .V.PushQuery }}" data-catalog-currency="{{ .V.Currency }}" data-catalog-empty="{{ if .V.EmptyText }}{{ .V.EmptyText }}{{ else }}{{ t("plEmpty", "暂无商品") }}{{ end }}"{{ if .V.HasPager }} t:data-catalog-prev="sitePrdsPrev|上一页" t:data-catalog-next="sitePrdsNext|下一页"{{ end }}{{ end }}>
-<template x-if=".V.DataURL" data-catalog-card><li class="sky-product-list-item"{{ if .V.QuickView }} data-quick-view-card{{ end }}>
+<template x-if=".V.DataURL" data-catalog-card><li class="sky-product-list-item"{{ if .V.Stagger }} style="--sky-item-index: 0"{{ end }}{{ if .V.QuickView }} data-quick-view-card{{ end }}>
 {{ if len(.V.CardTemplate) }}
     {{ range _, child := .V.CardTemplate }}{{ include "_nodewrap" child }}{{ end }}
 {{ else }}
@@ -208,7 +208,7 @@
     </p>
 {{- else }}
 <ul class="sky-product-list-items">
-{{ range _, card := .V.Cards }}<li class="sky-product-list-item"
+{{ range index, card := .V.Cards }}<li class="sky-product-list-item"{{ if .V.Stagger }} style="--sky-item-index: {{ index }}"{{ end }}
     {{- if card.ID }} data-catalog-id="{{ card.ID }}"{{ end }}
     {{- if .V.QuickView }} data-quick-view-card data-quick-id="{{ card.ID }}" data-quick-title="{{ card.Title }}" data-quick-image="{{ card.ImageURL }}" data-quick-price="{{ card.Price }}" data-quick-compare="{{ card.ComparePrice }}" data-quick-url="{{ card.Href }}"{{ end }}>
 {{ if len(card.Nodes) }}

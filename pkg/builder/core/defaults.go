@@ -125,7 +125,15 @@ func normalizeRawLegacy(typeName string, raw json.RawMessage) (json.RawMessage, 
 	if !ok {
 		return raw, nil
 	}
-	lp, ok := sp.PropsSpec().(LegacyKeyProvider)
+	// 画布与编译共用同一套旧形态转换，避免编辑器看不到构建时才补出的值。
+	spec := sp.PropsSpec()
+	if d, ok := spec.(LegacyPreDecoder); ok {
+		raw, err = d.PreDecodeLegacy(raw)
+		if err != nil {
+			return raw, err
+		}
+	}
+	lp, ok := spec.(LegacyKeyProvider)
 	if !ok {
 		return raw, nil
 	}

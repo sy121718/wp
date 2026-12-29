@@ -14,7 +14,7 @@ const Type = "core.avatarstack"
 const maxItems = 12
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"image": "sky-av-circle", "caption": "sky-av-caption"})
 	core.RegisterTemplate("avatarstack", componentTemplate)
 }
 

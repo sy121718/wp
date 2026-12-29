@@ -749,7 +749,7 @@ var articlelistCardTemplate string
 var enhanceJS string
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"item": "sky-article-list-card", "image": "sky-article-list-media", "title": "sky-article-list-title", "text": "sky-article-list-excerpt", "button": "sky-article-list-link"})
 	core.RegisterTemplate("article_list", articlelistTemplate)
 	core.RegisterTemplate("article_list_card", articlelistCardTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{

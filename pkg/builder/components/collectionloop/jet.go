@@ -17,7 +17,8 @@ import (
 // 子节点已在复制上下文里渲染完，父节点不再带 Children，
 // 否则模板会把第一项的绑定数据当成全局数据再渲染一遍。
 type View struct {
-	Empty bool
+	Stagger bool
+	Empty   bool
 
 	HideEmpty bool
 
@@ -100,6 +101,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 
 	empty := len(itemNodes) == 0
 	view := View{
+		Stagger:   ctx.CompileItemStagger(node, p.Advanced.Interaction),
 		Empty:     empty,
 		HideEmpty: empty && strings.TrimSpace(p.EmptyMode) == EmptyModeHide,
 		EmptyText: emptyTextOf(&p),

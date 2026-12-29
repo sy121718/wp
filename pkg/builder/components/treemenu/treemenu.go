@@ -20,7 +20,7 @@ const (
 )
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"label": "sky-tm-label"})
 	core.RegisterTemplate("treemenu", treemenuTemplate)
 }
 

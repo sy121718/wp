@@ -182,6 +182,6 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 var catTemplate string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-pcat-heading", "label": "sky-pcat-name"})
 	core.RegisterTemplate("product_categories", catTemplate)
 }

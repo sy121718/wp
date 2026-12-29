@@ -96,6 +96,28 @@ body {
 }
 }
 
+@layer sky-local {
+@media (prefers-reduced-motion: reduce) {
+.sky-c-mq1 {
+  overflow-x: auto;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+}
+
+@media (prefers-reduced-motion: reduce) {
+.sky-c-mq1 > .sky-marquee-track {
+  animation: none;
+}
+}
+
+@media (prefers-reduced-motion: reduce) {
+.sky-c-mq1 > .sky-marquee-track[inert] {
+  display: none;
+}
+}
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

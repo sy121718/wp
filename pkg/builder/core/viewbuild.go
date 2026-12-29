@@ -36,6 +36,7 @@ func AdvancedClasses[P any](node *Node, p *P, ctx *RenderContext, compileCSS fun
 	if adv := AdvancedOf(p); adv != nil {
 		ctx.ApplyScrollReveal(&adv.Interaction)
 		CompileAdvanced(node.ID, adv, ctx.CSS)
+		compileMotionParts(node, adv.Interaction, ctx.CSS)
 		ctx.compileStagger(node.ID, adv.Interaction)
 		if mode := adv.Interaction.PointerEffect; mode != "" && allowedPointerEffect[mode] {
 			classes = append(classes, "sky-pointer", "sky-pointer-"+mode)

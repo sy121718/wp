@@ -149,6 +149,6 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 var specsTemplate string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-pspec-group-title", "label": "sky-pspec-key", "value": "sky-pspec-val"})
 	core.RegisterTemplate("product_specs", specsTemplate)
 }

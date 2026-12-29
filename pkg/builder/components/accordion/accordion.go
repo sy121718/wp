@@ -10,7 +10,7 @@ import (
 const Type = "core.accordion"
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"title": "sky-accordion-title"})
 	core.RegisterTemplate("accordion", accordionTemplate)
 }
 

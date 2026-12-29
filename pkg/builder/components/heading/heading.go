@@ -71,14 +71,14 @@ type Props struct {
 	HighlightPadding string `json:"highlightPadding,omitempty" ct:"dimension,maxlen=30,sec=style,label=高亮内边距" l10n:"-"`
 	HighlightRadius  string `json:"highlightRadius,omitempty" ct:"dimension,maxlen=30,sec=style,label=高亮圆角" l10n:"-"`
 
-	TextAnim string `json:"textAnim,omitempty" ct:"select,=无,chars=逐字,words=逐词,sec=style,label=文本动画" l10n:"-"`
+	TextAnim string `json:"textAnim,omitempty" ct:"select,=无,chars=逐字,words=逐词,sec=motion,label=文本动画" l10n:"-"`
 
 	// TextAnimEffect 选分段入场的关键帧；TextAnim 决定怎么拆、本项决定怎么动。
 	// 取值来自 Motion Prompt 的 #2-120（模糊显字）、#2-026（字距展开）、
 	// #2-019（打字机）的运动规格，按本组件的分段 DOM 自行重写。
-	TextAnimEffect string `json:"textAnimEffect,omitempty" ct:"select,=上浮淡入,rise=上浮淡入,blur=模糊显字,spread=字距展开,type=打字机,wave=波浪起伏,glitch=故障抖动,clip=遮罩揭开,sec=style,label=文字动效" l10n:"-"`
+	TextAnimEffect string `json:"textAnimEffect,omitempty" ct:"select,=上浮淡入,rise=上浮淡入,blur=模糊显字,spread=字距展开,type=打字机,wave=波浪起伏,glitch=故障抖动,clip=遮罩揭开,sec=motion,label=文字动效" l10n:"-"`
 
-	TextAnimDelay int `json:"textAnimDelay,omitempty" ct:"int,min=10,max=200,sec=style,label=字间延迟(ms)"`
+	TextAnimDelay int `json:"textAnimDelay,omitempty" ct:"int,min=10,max=200,sec=motion,label=字间延迟(ms)"`
 
 	ClipReveal bool `json:"clipReveal,omitempty" ct:"bool,sec=style,label=整段遮罩揭开"`
 
@@ -319,7 +319,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-heading-main", "subtitle": "sky-heading-sub"})
 	core.RegisterTemplate("heading", headingTemplate)
 }
 

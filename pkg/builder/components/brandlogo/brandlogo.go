@@ -16,7 +16,7 @@ import (
 const Type = "core.brandlogo"
 
 func init() {
-	core.Register(&Component{}, nodeViewOf)
+	core.Register(&Component{}, nodeViewOf, core.MotionParts{"title": "sky-logo-text", "subtitle": "sky-logo-sub"})
 	core.RegisterTemplate("brandlogo", brandlogoTemplate)
 }
 

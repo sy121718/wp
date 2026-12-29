@@ -493,7 +493,7 @@ var imagecarouselTemplate string
 var enhanceJS string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"image": "sky-imgcarousel-img", "caption": "sky-imgcarousel-caption", "title": "sky-imgcarousel-title"})
 	core.RegisterTemplate("imagecarousel", imagecarouselTemplate)
 
 	// 自有脚本：Feats 只认 data-imgcarousel，与 core.slider 的 data-slider 互不命中，

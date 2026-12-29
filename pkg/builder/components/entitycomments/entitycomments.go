@@ -137,7 +137,7 @@ var commentsTemplate string
 var enhanceJS string
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-ec-title", "value": "sky-ec-rating-score"})
 	core.RegisterTemplate("entity_comments", commentsTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initEntityComments"},

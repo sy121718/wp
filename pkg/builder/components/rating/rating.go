@@ -129,7 +129,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"icon": "sky-star"})
 	core.RegisterTemplate("rating", ratingTemplate)
 }
 

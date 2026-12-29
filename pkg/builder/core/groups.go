@@ -23,7 +23,9 @@ const (
 // AnimationTrack 是一条可独立配置的关键帧轨道。
 // 只存描述事实（时长、缓动、帧、滚动绑定），不含任何脚本或选择器片段。
 type AnimationTrack struct {
-	ID string `json:"id,omitempty" l10n:"-"`
+	Target string `json:"target,omitempty" l10n:"-"`
+	Device string `json:"device,omitempty" l10n:"-"`
+	ID     string `json:"id,omitempty" l10n:"-"`
 
 	Name       string           `json:"name,omitempty" l10n:"-"`
 	Preset     string           `json:"preset,omitempty" l10n:"-"`
@@ -206,6 +208,14 @@ func validateAnimationTracks(tracks []AnimationTrack) error {
 		if t.Name == "" || !safeTrackName(t.Name) {
 			return at(fmt.Sprintf("轨道名非法: %q", t.Name))
 		}
+		switch t.Device {
+		case "", BreakpointDesktop, BreakpointTablet, BreakpointMobile:
+		default:
+			return at(fmt.Sprintf("未知设备: %q", t.Device))
+		}
+		if t.Target != "" && !motionPartName.MatchString(t.Target) {
+			return at("部件名称非法")
+		}
 		switch t.Preset {
 		case "", "marquee", "rotate", "pulse", "stagger":
 		default:
@@ -348,7 +358,7 @@ func trackAnimEntry(name string, t AnimationTrack) animEntry {
 		iterations = t.Iterations
 	}
 	entry := animEntry{
-		shorthand: name + " " + dur + " " + easing + " " + iterations + " both",
+		shorthand: name + " " + dur + " " + easing + " " + iterations + " " + trackFill(t),
 		easing:    easing,
 	}
 	if strings.HasPrefix(easing, "linear(") || strings.HasPrefix(easing, "cubic-bezier(") {
@@ -484,6 +494,7 @@ var (
 // Level 2）。所以给入场动画绑 view() 时必须同时为循环动画写 auto —— 否则循环动画也被钉在
 // 滚动进度上，infinite 失效，元素静止时停在第 0 帧，作者看到的就是「动效没生效」。
 type animEntry struct {
+	delay     string // 与其他轨道合并时保留预设延迟。
 	shorthand string // animation 列表项，如 "sky-fade-in-up 0.6s ease backwards"
 	easing    string // 简写里已写的 easing，作为 animation-timing-function 列表的默认值
 	override  string // 覆盖简写 easing 时给的值（弹簧曲线 / 贝塞尔）
@@ -706,6 +717,7 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 		entry := animEntry{easing: "ease"}
 		if p.EntranceDelay > 0 {
 			entry.shorthand = fmt.Sprintf("%s %s ease %.1fs backwards", kf, dur, p.EntranceDelay)
+			entry.delay = fmt.Sprintf("%.1fs", p.EntranceDelay)
 		} else {
 			entry.shorthand = fmt.Sprintf("%s %s ease backwards", kf, dur)
 		}
@@ -778,51 +790,7 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 		b.AddLocal(BreakpointDesktop, sel, decls)
 	}
 
-	// 逐条轨道在预设规则之后落地：同选择器同特异度时后写者胜，
-	// 显式配置的轨道覆盖预设动画，符合「用户逐条配置优先」的预期。
-	// 所有轨道合成一条 animation 简写，多轨同时播放；列表属性按 animLists 的写法逐项对齐。
-	var trackAnims []animEntry
-	var trackDelays []string
-	var independent []animEntry
-	var independentDelays []string
-	for i, t := range p.AnimationTracks {
-		if p.TracksDisabled {
-			break
-		}
-		name, frameDecls, terr := trackDecls(sel, i, t)
-		if terr != nil || name == "" {
-			// ValidateInteraction 已经挡住非法轨道；这里是编译期的最后一道闸，
-			// 静默跳过比产出非法 CSS 更安全。
-			continue
-		}
-		b.AddKeyframesDecls(name, frameDecls)
-		trackAnims = append(trackAnims, trackAnimEntry(name, t))
-		delay := "0s"
-		if t.DelayMs > 0 {
-			delay = formatTrackNumber(float64(t.DelayMs)/1000) + "s"
-		}
-		if t.StaggerMs > 0 {
-			// 节点位置由编译器提供，独立样式预览缺少上下文时从零开始。
-			delay = "calc(" + delay + " + var(--sky-track-index, 0) * " +
-				formatTrackNumber(float64(t.StaggerMs)/1000) + "s)"
-		}
-		trackDelays = append(trackDelays, delay)
-		if entry := trackAnims[len(trackAnims)-1]; entry.timeline != "--sky-section" {
-			independent = append(independent, entry)
-			independentDelays = append(independentDelays, delay)
-		}
-	}
-	// 舞台关闭、降级或缺少合适祖先时，仍按原顺序播放独立轨道。
-	if len(independent) > 0 {
-		b.AddLocal(BreakpointDesktop, sel, append(animLists(independent), "animation-delay: "+strings.Join(independentDelays, ", ")))
-	}
-	if len(independent) > 0 || len(anims) > 0 {
-		// 缩短动画时长无法消除交错延迟和滚动时间线，减少动态时直接展示正文。
-		b.motionRule("@media (prefers-reduced-motion: reduce)", sel, []string{"animation: none"})
-	}
-	if len(independent) != len(trackAnims) {
-		b.motionRule(stageActive, sel, append(animLists(trackAnims), "animation-delay: "+strings.Join(trackDelays, ", ")))
-	}
+	compileTargetTracks(sel, "", p, anims, b)
 
 	if hover != "" {
 

@@ -11,7 +11,7 @@ import (
 const Type = "core.voicepulse"
 
 func init() {
-	core.Register(Widget, nodeViewOf)
+	core.Register(Widget, nodeViewOf, core.MotionParts{"title": "sky-vp-title", "label": "sky-vp-status"})
 	core.RegisterTemplate("voicepulse", componentTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:           []string{"initVoicePulse"},
