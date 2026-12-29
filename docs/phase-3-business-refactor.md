@@ -45,7 +45,7 @@ tail -n +2 "$inv/逐路由撤权.tsv" | cut -f1,6,7 | sort | uniq -c
 ```
 
 2. 按第 7 节从[真实装配](../internal/routers/routes_audit_test.go)取 `METHOD + 路由模式`，关联 `HANDLER / NAMED / PROTOCOL / AUTHZ / RESOURCE`、附加守卫和代调目标；再按主授权分支、附加权限组合、入口来源拆场景。与撤权表双向比对：同范围 HTML 缺项、已退役项、协议或权限变化分列。详情的替代授权不可去重丢失；[撤权用例](../internal/routers/admin_revocation_test.go)筛选的是 HTML 页面和片段，不是全部协议。
-3. 正向从菜单、工作台、个人区、直达、空态、行内、批量、表单 `formaction`、局部读取和 TS 请求追到路由；反向由路由找实际调用方、绑定和渲染块。另扫 Action、JSON、上传下载、独立预览、流、无菜单入口、代调及相同 Service 的开放接口。查[装配](../internal/routers/assembly.go)、[跨域接线](../internal/routers/install_wiring.go)、[后台任务](../internal/routers/background_tasks.go)、`tasks`、回调、契约实现和生成源，补出无 HTTP 的生产者与消费者。访客、开放接口和第三方只追本次业务的输入、结果及隔离边界，不重做整站、编辑器内核或外部系统。
+3. 正向从菜单、工作台、个人区、直达、空态、行内、批量、表单 `formaction`、局部读取和 TS 请求追到路由；反向由路由找实际调用方、绑定和渲染块。另扫 Action、JSON、上传下载、独立预览、流、无菜单入口、代调及相同 Service 的开放接口。查[装配](../internal/routers/assembly.go)、[生成的装配代码](../internal/routers/wiring_gen.go)、[跨域接线](../internal/routers/links.go)、[后台任务](../internal/routers/background_tasks.go)、`tasks`、回调、契约实现和生成源，补出无 HTTP 的生产者与消费者。访客、开放接口和第三方只追本次业务的输入、结果及隔离边界，不重做整站、编辑器内核或外部系统。
 4. 每项归入一个任务子动作，例如 `A02/空态新建`，在现有用例、验收回报中用原 TSV 路径或方法、模式、授权场景作引用；无关联时注明独立协议、仅内部调用、开关禁用、已退役或待追，附依据。矩阵给的是**起步链，不是抽样上限**。同域其余路由、字段、按钮和任务就地补子动作，不能被代表用例覆盖掉。
 5. 对比批前批后新增、变更、删除和未映射集合（含未跟踪文件）；计数相同也查改名与权限漂移。新增必须有主责、消费者和验证，删除反查旧名、引用、种子、构建清单与外部契约。实际实施发生模板增删时按既有规则维护当前清单与复核关系，不改写历史结果；本任务书不改既有台账。豁免和待查项不能用改分母消失。
 

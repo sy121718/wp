@@ -14,7 +14,7 @@
 
 | 批次 | 交付结果 | 实施边界 | 退出标准 |
 | --- | --- | --- | --- |
-| B1 新模块闭环 | 新开发者在隔离工作区生成一个最小业务模块并接通后台 | CLI 负责生成与检查；组合根负责显式构造；权限码与实际策略仍在数据库，不在路由重复声明 | 生成包真实编译；列表、写操作、错误翻译通过；权限、菜单、路由、词条漏一项可定位；非超用户工程隔离通过 |
+| B1 新模块闭环 | 新开发者在隔离工作区生成一个最小业务模块并接通后台 | CLI 负责生成与检查；组合根按生成的 Go 代码构造模块；权限码与实际策略仍在数据库，不在路由重复声明 | 生成包真实编译；列表、写操作、错误翻译通过；权限、菜单、路由、词条漏一项可定位；非超用户工程隔离通过 |
 | B2 数据与业务一致性 | 可在已有数据上安全升级，并修通关键交易和发布边界 | schema 为终态结构真源；升级交付表示本次差量，不能靠重放全量快照；Service 管事务，模块通过契约协作 | 升级计划可审查；旧库升级与空库新建结果对账；确认的采购、库存、模板删除问题有回归；访客和产物的 P0 待验证项结论明确 |
 | B3 单实例发行和灾备 | 干净环境可安装、初始化、更新及恢复 | 构建负责冻结产物和版本清单；配置与持久目录归环境；恢复不依赖原服务器的私有路径 | 正式模式可创建首管理员、建站、发布；探针与真实 URL 均通过；备份到新路径后恢复和回滚可工作 |
 | B4 任务与集成 | 外部 API、队列、重试、运营扩展有一个经过实际使用的范例 | 复用队列与发布回执；按需用持久任务和对账，不为生成器凭空推广总线；对外文档以真实 DTO、路由、身份规则对账 | 模拟外部故障能够定位并收敛；业务写不重复；至少一个集成场景经真实装配并可追踪 |
@@ -321,7 +321,7 @@ B1、B2 的台账可并行分派，B3 可先建设干净包验证与灾备夹具
 
 #### PUB-001
 
-**P1 · 源码已核 · 内容模板删除要求引用反查端口，但模块桥接未传入**。 Service Link 接收 ReferencePort；当前模块 Link 只转发失效器和影响面 providers；删除分支在端口缺失时拒绝。 [源码依据](../internal/routers/install_wiring.go#L200)。
+**P1 · 已接入内容模板删除所需的引用反查端口**。原审计发现模块未传入 ReferencePort。[组合根](../internal/routers/links.go)现已提供该端口，[模块 Link](../internal/module/contenttemplate/http/contenttemplate_router.go)将其传给服务。缺少端口时删除仍会被拒绝。
 
 **处理**：显式注入共用原事务的引用反查端口，延续缺端口拒绝和工程范围，不用测试假实现绕过实际装配。 **验收**：组装真实路由后，无引用可删；有页面、实例或主题引用时不删除且返回影响信息；并发新增引用和删除保持一致。
 
@@ -546,11 +546,11 @@ B1、B2 的台账可并行分派，B3 可先建设干净包验证与灾备夹具
 | BUS-002 | P0 | 已通过核心回归 | purchase_receipt.go applyLandedCosts 同步对 stockLines[i].CostPrice 乘汇率 rate。 | TestBUS002ApplyLandedCostsMatchesFXBaseUnitCost PASS（rate=7.2 下均为 86.4）。 |
 | BUS-003 | P1 | 能力边界已收口 | NewOrderModule 与 NewCartModule 启动期对必需端口 panic fail-fast；服务层直接 NewService 的 nil 退让因既有 multi_storefront_commerce_e2e_test.go 夹具保留。 | TestBUS003CheckoutPortFailFastAndModes PASS。 |
 | BUS-004 | P1 | 已通过核心回归 | 修复 payment/service/transaction.go:277-287 移除 EventRefunded 按 RefundNo 匹配的 external_app 限制并修正带 RefundNo 的 EventFailed kind=refund。 | TestBUS004RefundConvergenceAndIdempotency（真实 PG + fakeRefundGateway PASS，网关 Refund 仅调 1 次）。 |
-| PUB-001 | P1 | 已通过核心回归 | 新增 internal/routers/template_refs_bridge.go（NewCompositeTemplateRefReader）覆盖全 FK 并在 install_wiring.go:203 接线。 | TestPUB001CompositeTemplateRefReaderCoversAllFKs（真实 PG PASS）。 |
-| PUB-002 | P0 | 已通过核心回归 | 新增 internal/routers/artifact_refs_bridge.go（PresentationExternalContentRefs）反查未删除 presentation_artifacts.manifest->files 并在 install_wiring.go:209 接线。 | TestPUB002PresentationExternalContentRefsProtectsGC（真实 PG PASS）。 |
+| PUB-001 | P1 | 已通过核心回归 | 新增 internal/routers/template_refs_bridge.go（NewCompositeTemplateRefReader）覆盖全 FK，现由[组合根](../internal/routers/links.go)接入 ReferencePort。 | TestPUB001CompositeTemplateRefReaderCoversAllFKs（真实 PG PASS）。 |
+| PUB-002 | P0 | 已通过核心回归 | [展示实例服务](../internal/module/presentation/service/presentation_template_refs.go)提供产物哈希反查，[组合根](../internal/routers/links.go)接入 ExternalContent 和 ExternalContentTx。 | TestPUB002PresentationExternalContentRefsProtectsGC（真实 PG PASS）。 |
 | PUB-003 | P1 | 已通过核心回归 | 修复 blueprint_model.go 补齐 TransactionScoped/rls.ScopeTx 与 LatestVisibleVersion，page_document.go 传入 req.ProjectID。 | TestPUB003BlueprintRLSAndPageCreateIsolation（真实非超管 RLS 角色 PASS）。 |
 | OPS-001 | P1 | 已通过核心回归 | knowledge_service.go 读取 maxBuildChunks+1 (5001)，超限拒标 active 并置 inactive(chunk_limit_exceeded)，保留旧向量。 | TestOPS001KnowledgeBuildSpaceChunkBoundaries（真实 PG pgvector 4999/5000/5001 PASS）。 |
-| OPS-002 | P1 | 已通过核心回归 | 接入持久队列 `public.sys_jobs`（`knowledge:space:build`，仅存 `{projectId,spaceId}`，`WithUnique(30m)`+`WithMaxRetry(2)`）：`POST /knowledge/spaces/build` 原子入队返回 `202`，新增 `GET /knowledge/spaces/build/status`，`install_wiring.go:308` 接线 `RegisterTaskHandlers`；`TryClaimSpaceBuilding` 返回 `claimTime` 围栏；`pkg/queue` 新增 `SupportsTxEnqueue()`（默认 `asynq`/未启用返回 `503`），`cmd/wp/doctor.go` 新增 `checkQueue`；提取 `replaceEmbeddingsTx` 保持裸 SQL 预算=2，清理 `tx_boundary_scan_test.go` 过期条目。**无任务级取消接口**，断开 HTTP 不取消已入队 `sys_jobs`。 | `TestOPS002DurableQueueBuildLifecycle`（PASS 1.27s）+ `TestNoNewRawSQL`（PASS 0.30s）+ `TestServiceWritePathsHaveTransactionBoundary`（PASS 0.16s）+ `pkg/queue/...` + `cmd/wp/...` + `go build ./...` PASS；未覆盖真实浏览器与生产规模压测。 |
+| OPS-002 | P1 | 已通过核心回归 | 接入持久队列 `public.sys_jobs`（`knowledge:space:build`，仅存 `{projectId,spaceId}`，`WithUnique(30m)`+`WithMaxRetry(2)`）：`POST /knowledge/spaces/build` 原子入队返回 `202`，新增 `GET /knowledge/spaces/build/status`，现由[模块登记逻辑](../internal/routers/module_registration.go)调用 `RegisterTaskHandlers`；`TryClaimSpaceBuilding` 返回 `claimTime` 围栏；`pkg/queue` 新增 `SupportsTxEnqueue()`（默认 `asynq`/未启用返回 `503`），`cmd/wp/doctor.go` 新增 `checkQueue`；提取 `replaceEmbeddingsTx` 保持裸 SQL 预算=2，清理 `tx_boundary_scan_test.go` 过期条目。**无任务级取消接口**，断开 HTTP 不取消已入队 `sys_jobs`。 | `TestOPS002DurableQueueBuildLifecycle`（PASS 1.27s）+ `TestNoNewRawSQL`（PASS 0.30s）+ `TestServiceWritePathsHaveTransactionBoundary`（PASS 0.16s）+ `pkg/queue/...` + `cmd/wp/...` + `go build ./...` PASS；未覆盖真实浏览器与生产规模压测。 |
 | OPS-003 | P1 | 已通过核心回归 | `pkg/mailer/provider/smtp.go` 新增 `CheckSMTPTarget`（复用 `ssrf.IsForbiddenIP`/`ssrf.LookupIP`）与单次解析直连已校验 IP（保 `ServerName` 防重绑定 TOCTOU）、密码脱敏；`CreateAccount`/`UpdateAccount` 与共用工厂 `senderFor` 统一策略，支持 `GOWP_MAIL_SMTP_ALLOWED_HOSTS`。2026-12-22 确认新建 SMTP 端口必填（表单默认 `587`），补齐 `TestMailAccountSaveRedirectHidesInternalError` 夹具端口 `587` 并收口 `mail/feature` 其余 9 项陈旧断言（`401e09ba2`/`canAccess`/`e6e6d85be`），整包全绿。真实生产出口防火墙与公网 DNS 策略仍属部署级验收。 | `go test -count=1 ./public/test/mail/feature/...`（`ok 32.703s` 整包全绿）+ `TestOPS003UnifiedSMTPOutboundPolicy`（PASS 0.15s）+ `TestSMTPSendSSLRespectsCanceledContext` + `TestValidateAccountReqSMTPBoundary` + `internal/module/mail/...` PASS。 |
 | OPS-004 | P1 | 已通过核心回归 | DirectBindAdmin 增加显式可信操作者边界与可选 AllowWrite *bool，inbound_dispatcher.go 在 AllowWrite=false 时全面拒绝写委托（prompt 约束 + 不发确认卡 + 拒绝卡片/文本确认）。 | TestOPS004DirectBindOperatorBoundary + TestOPS004DirectBindAllowWriteFalse + TestReadOnlyBindingRejectsWriteDelegation（真实 PG + 单测 PASS）。 |
 | CMS-001 | P0 | 已通过核心回归 | 修复 content_public_search_req.go:4（required,uuid -> omitempty,uuid）并统一接入 builtin.SiteScopeFromCtx，跨站 projectId 拒 403，未传自动绑定 A。 | TestCMS001PublicSearchAndCommentScopeIsolation + TestControllerHandlersStayOrchestrationOnly PASS。 |

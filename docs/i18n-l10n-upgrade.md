@@ -237,7 +237,7 @@ type Props struct {
 - `pkg/l10n.Store`：`GetTx` / `ListTx` / `InsertApprovedTx`（首次写只插入，重复报 `ErrConflict`）/ `WriteApprovedTx` / `ApproveDraftTx` / `InsertDraftTx` / `WriteDraftTx` / `ClearTx` / `DeleteTx` / `TranslationMemoryTx`。全部要求调用方已在 RLS 事务内。
 - `internal/module/l10n/service`：`SaveDraft`（写草稿，不失效产物）、`ApproveDraft`（校验 `expected_version` + `expected_draft_source_hash`，迁移草稿→已审并失效）、`RestoreDefault`（清两侧并失效）、`PurgeEntity` / `PurgeSlotPrefix`（删槽位并失效）。
 - AI 迟到回调按 `(expected_version, expected_source_hash)` 丢弃：版本不符或原文哈希变了返回 `ErrConflict`，不覆盖人工译文，也不复活已删槽位。
-- Provider：page / block / product / article / navigation / presentation 六类，各自 `EntityType()`、`VerifyOwner`（同事务校验实体归属该工程且未删）、`Slots`（返回 `Path/Text/Kind`）。组合根 `internal/routers/install_content.go` 显式构造 `l10n.Registry` 并逐个注册（AGENTS.md 不变量 9）。
+- Provider 覆盖 page、block、product、article、navigation、presentation 等实体，各自提供 `EntityType()`、`VerifyOwner`（同事务校验实体归属该工程且未删）、`Slots`（返回 `Path/Text/Kind`）。[组合根](../internal/routers/providers_content.go)在工程服务就绪后创建 `l10n.Registry`，页面和展示服务就绪后登记相应提供方（AGENTS.md 不变量 9）。
 - 冻结快照：`pkg/publish.L10nSnapshot`（只收 `approved_text`），由 `PublicationPlan.L10n` 携带；编译全过程只读快照，草稿不参与。
 - `FieldBinding` 属性不进 `Slots`：绑定点的文案在构建期直接读被绑定实体的译文，不生成组件槽位。
 
@@ -462,7 +462,7 @@ go test ./public/test/architecture/ -count=1
 
 - 基础层只声明端口：`pkg/l10n.SlotTranslator`（`TranslateSlot(ctx, TranslateInput) (TranslateOutput, error)`），`TranslateInput` 携带 `EntityType`、`FieldKind`、`MaxBytes`、`MaxRunes`、主语言 `SourceText`，stale 时另带 `PreviousSourceText` 与 `PreviousText` 供增量改写。
 - 业务侧实现：`internal/module/ai/outbound/l10ntranslator`（消费 ai 模块的 `ListProviders`/`Chat`，按字段类型分别约束 html/slug/url，提示词保留占位符与长度上限）。
-- 组合根：`internal/routers/install_insight.go` 在 ai 模块构造后 `w.l10n.SetTranslator(l10ntranslator.New(w.ai.Service))`；l10n 不 import ai（不变量 9）。
+- [组合根](../internal/routers/providers_insight.go)在 `readyAi` 通过 `w.l10n.SetTranslator` 接入 AI 翻译和市场角色，l10n 不导入 ai（不变量 9）。
 - 后台任务：`internal/module/l10n/tasks` 注册 `l10n.ai-translate`，由组合根统一启停；3 秒 tick 或入队唤醒。
 - 事件来源：page / product / content / navigation 四个 service 各持 `l10ncontract.PreTranslateEnqueuer`，在保存与发布成功后调用 `EnqueueAuto`（异步、受工程开关约束、30 秒超时、不阻塞请求）。
 

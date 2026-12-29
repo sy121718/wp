@@ -74,7 +74,7 @@ go run ./cmd/wp serve # 先生成模块接线，再运行主程序
 
 访问 `http://127.0.0.1:8080`。健康检查：`GET /livez`（存活）、`GET /readyz`（就绪）。
 
-调整模块登记、构造签名或依赖时，先看[模块接入指南](docs/guide/modules.md)。运行 `go run ./cmd/wp wire` 刷新 `internal/routers/wiring_gen.go`，核对差异后与源码一同提交。直接使用 `go build` 或 `go test` 前，先确认生成文件与源声明一致。
+调整模块登记、构造签名或依赖时，先看[模块接入指南](docs/guide/modules.md)。运行 `go run ./cmd/wp wire` 刷新 `internal/routers/wiring_gen.go`，核对差异后与源码一同提交。[Air](.air.toml) 会在保存 Go 源文件后自动生成并重启。直接运行 `go build`、`go test` 或使用 IDE 默认的 Go 运行配置时，需要自行更新接线。
 
 ## 3. 门禁
 

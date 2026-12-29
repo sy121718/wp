@@ -6,7 +6,8 @@
 
 1. 运行 `go run ./cmd/wp make:module -display 公告 notice`。
 2. 在[主路由](../internal/routers/modules.go)导入 `noticehttp "go_wp/internal/module/notice/http"`，向 `ModuleManifests()` 加入 `noticehttp.Manifest(),`。
-3. 运行 `go run ./cmd/wp wire`，用 `go run ./cmd/wp check` 核验并提交[生成的接线](../internal/routers/wiring_gen.go)。开发启动可用 `go run ./cmd/wp serve`，它会先更新接线。
+3. 用 `go run ./cmd/wp serve` 生成接线并启动。已用 `bash scripts/dev.sh` 启动 Air 时，保存文件即可触发重建。
+4. 直接运行 `go build`、`go test` 或 IDE 的 Go 配置前，先运行 `go run ./cmd/wp wire`。提交前用 `go run ./cmd/wp check` 核验并提交[生成的接线](../internal/routers/wiring_gen.go)。
 
 路由、清单和可选任务共用这项登记。给已有模块增加路由时直接改模块内 `http/`。数据表、授权与验收步骤见[模块指南](guide/modules.md)。
 
@@ -29,7 +30,7 @@
 
 1. 在**消费方**（例如 `product` 或 `order`）定义一个只包含所需方法的窄接口（或复用提供方 `contract/` 里的 `ProjectLister` / `ProjectIDs` 等窄接口）。
 2. 在消费方 `http/<mod>_router.go` 的 `<Mod>Deps` 结构体加 1 个字段，并传给 `service`。
-3. 运行 `go run ./cmd/wp wire`。对照[积分模块示例](guide/modules.md#需要额外依赖时)确认每个字段的提供方。多实现时显式指定来源。已在 `internal/routers/install_*.go` 构造的模块仍在原构造点传递依赖，只有晚接或真环才在 `linkModules` 补接。
+3. 运行 `go run ./cmd/wp wire`。对照[积分模块示例](guide/modules.md#需要额外依赖时)确认字段来源。多个服务都满足接口时显式指定来源。无需调整主路由次序或手写构造调用。特殊适配和晚接见[装配指南](guide/modules.md#特殊依赖与初始化)。
 4. 运行 `go run ./cmd/wp check`，编译受影响模块并验证真实调用链。按变更选取 `public/test/architecture/` 中的依赖方向、装配或契约用例。
 
 ## 配方 3：新增后台管理页面

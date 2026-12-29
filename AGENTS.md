@@ -66,7 +66,7 @@ RLS 先覆盖 `pkg/rls.InProjectScope`，再切非超级且无 `BYPASSRLS` 的�
 5. 相同输入产生字节相同的 Artifact。
 6. 模块、组件和协议遵守各自冻结边界，不越权。
 7. 构建期共享数据源形状归 `pkg/builder/source`，contract 不直接或间接依赖 builder/core。
-8. 模块的 `http/` 与可选的 `tasks/` 在模块根同级。新模块在[主路由](internal/routers/modules.go)的 `ModuleManifests()` 显式登记一次。允许在编译前按声明和 Go 类型生成静态接线，生成物纳入版本控制。模块用 Deps 声明窄依赖，共享实例由组合根显式构造，真环或晚接统一 Link。组合根按清单挂载并管理生命周期。platform 只承载平台句柄，禁止全局服务定位、运行时反射容器和自动发现模块。
+8. 模块的 `http/` 与可选的 `tasks/` 在模块根同级。新模块在[主路由](internal/routers/modules.go)的 `ModuleManifests()` 显式登记一次。模块通过 Deps 声明窄依赖。编译前按 Go 类型和依赖顺序生成所有模块的构造调用，生成物纳入版本控制。组合根按清单挂载并管理生命周期，禁止另写模块构造调用。特殊适配由 provide 方法提供，单模块初始化用 ready，真环或晚接统一 Link。platform 只承载平台句柄，禁止全局服务定位、运行时反射容器和自动发现模块。
 9. 依赖从业务模块指向通用能力、站点引擎和基础层。引擎和通用能力的服务不导入具体业务包，由下层定义端口，上层在组合根登记。
 
 ## 测试

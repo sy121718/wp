@@ -73,7 +73,8 @@ public/test/             feature 链路与 architecture 门禁
 ```bash
 go run ./cmd/make-module <name>  # 新业务模块骨架（六件套 + 模板 + schema/词条）
 go run ./cmd/make-component <n>  # 新可视化组件骨架
-go run ./cmd/wp wire             # 更新并核对生成的模块接线
+bash scripts/dev.sh              # 使用 Air，保存 Go 源码后自动更新接线并重启
+go run ./cmd/wp wire             # 单独更新接线，直接用 go build 或 IDE 运行前执行
 go run ./cmd/wp check            # 只读校验接线与清单
 go run ./cmd/wp serve            # 生成接线并启动
 go run ./cmd/wp build -o app     # 生成接线并构建主程序

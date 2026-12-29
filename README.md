@@ -55,7 +55,7 @@ GOWP_INIT_ADMIN_PASSWORD='<强密码≥12位含字母与数字/符号>' \
 go run ./cmd/wp serve        # 生成模块接线并启动 HTTP 服务
 ```
 
-需要热重载且已安装 air 时，启动命令可换成 `bash scripts/dev.sh`。启动后访问 `http://127.0.0.1:8080`。健康检查：`GET /livez`（存活）、`GET /readyz`（就绪）。
+安装 Air 后可改用 `bash scripts/dev.sh`。保存模块或主路由的 Go 文件时，[Air](.air.toml)自动更新接线、重新编译并重启。启动后访问 `http://127.0.0.1:8080`。健康检查：`GET /livez`（存活）、`GET /readyz`（就绪）。
 
 > **安全提示**：`public/schema/tables/sys_admin.sql` 仍包含历史默认 `admin` 种子行（后续 schema 专项需清理或分离）；生产部署请勿依赖默认种子或开发快登，初始化新管理员后务必禁用/轮换遗留默认账号。
 >
@@ -82,7 +82,7 @@ go run ./cmd/wp serve        # 生成模块接线并启动 HTTP 服务
 | `internal/module/` | CMS、页面、发布、后台及业务模块；跨模块经契约协作 |
 | `internal/templates/` | 应用模板、专用资产及嵌入适配 |
 | `pkg/view/ui/`、`pkg/builder/editor/` | 公共 UI 与编辑器资源 |
-| `internal/routers/` | [主路由登记](internal/routers/modules.go)、共享服务接线与生命周期 |
+| `internal/routers/` | [主路由登记](internal/routers/modules.go)、生成的装配代码与生命周期 |
 | `pkg/` | 基础设施能力 |
 | `public/schema/` | 数据库结构与系统初始数据（一表一文件） |
 | `public/lang/` | 系统词条默认值 |
@@ -102,7 +102,9 @@ go run ./cmd/wp serve        # 生成模块接线并启动 HTTP 服务
 noticehttp.Manifest(),
 ```
 
-在模块的 `Deps` 中声明需要的服务接口。运行 `go run ./cmd/wp serve` 会先生成接线再启动。只更新接线时运行 `go run ./cmd/wp wire`，用 `go run ./cmd/wp check` 核验并提交[生成的 Go 文件](internal/routers/wiring_gen.go)。直接执行 `go build` 或 `go test` 不会重新生成。
+跨模块调用时，在本模块的 `Deps` 中声明需要的接口。生成器会找到类型匹配的唯一实现，并按依赖顺序生成构造代码。组合根只需上面的导入和登记。
+
+使用 Air 开发时，保存后会自动重新生成。也可以用 `go run ./cmd/wp serve` 生成并启动。直接用 `go build`、`go test` 或 IDE 运行主程序时，请先执行 `go run ./cmd/wp wire`。提交前用 `go run ./cmd/wp check` 核验，把[生成的文件](internal/routers/wiring_gen.go)与源码一起提交。
 
 路由、清单和可选任务共用同一次登记。登记不会升级现有数据库或授予角色权限。建表、授权和积分模块调用订单服务的示例见[模块接入指南](docs/guide/modules.md)。
 

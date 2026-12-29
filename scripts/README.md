@@ -12,6 +12,8 @@ go run ./cmd/wp check
 go run ./cmd/wp build -o app
 ```
 
+开发时可运行 `bash scripts/dev.sh`。安装 Air 后，[项目配置](../.air.toml)会在受监听的 Go 源文件保存时更新前端资产、生成模块接线并编译，成功后自动重启。单次启动可运行 `go run ./cmd/wp serve`。原生 `go build`、`go test` 及 IDE 默认运行配置不会触发接线生成。
+
 发布前先检查提交的接线，避免构建时自动生成覆盖过期证据。模块装配变化后执行 `go run ./cmd/wp wire`，核对并提交[接线文件](../internal/routers/wiring_gen.go)。仅检查生成物可用 `go run ./cmd/module-wire -check`，详见[模块指南](../docs/guide/modules.md)。
 
 按[任务范围](../AGENTS.md#测试)选择检查。整仓测试、vet 与 `bash scripts/check-all.sh` 仅在用户明确要求时执行，后者加 `--with-db` 包含依赖数据库的检查。

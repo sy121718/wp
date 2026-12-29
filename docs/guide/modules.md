@@ -24,7 +24,12 @@ noticehttp "go_wp/internal/module/notice/http"
 noticehttp.Manifest(),
 ```
 
-在源码仓根目录运行以下命令。首次克隆或修改前端源后，先运行 `go run ./cmd/assetbuild`。
+**启动开发服务。** 首次克隆或修改前端源后，先运行 `go run ./cmd/assetbuild`。按本地环境准备好数据和权限后，选择一种启动方式。
+
+- 已安装 Air 时，用 `bash scripts/dev.sh` 启动。[Air 配置](../../.air.toml)会在保存 Go 源文件后自动重新生成接线、编译并重启。
+- 单次启动用 `go run ./cmd/wp serve`。它先生成接线再运行主程序。
+
+直接用 `go build`、`go test` 或 IDE 默认的 Go 配置运行时，先执行 `go run ./cmd/wp wire`。以下命令可在仓库根目录单独验证模块。
 
 ```bash
 go run ./cmd/wp wire
@@ -62,26 +67,47 @@ type LoyaltyDeps struct {
 | 来源 | 用法 |
 |---|---|
 | 平台、工程站点与翻译服务 | 按类型匹配 `w.platform`、`w.projects.Sites` 或 `w.l10n` |
-| 已登记模块公开的 `Service` 指针 | 共享模块引用组合根字段，例如 `orders.Service`。生成器构造的模块使用模块目录名，例如 `loyalty.Service` |
+| 已登记模块公开的 `Service` 指针 | 按类型匹配。需要指定来源时，有[组合根实例字段](../../internal/routers/providers.go)的模块用字段名，例如 `orders.Service`。其余用模块目录名，例如 `loyalty.Service` |
 | 多个实现满足同一契约 | [词条模块](../../internal/module/i18n/README.md)的 `Pages` 可接收页面或展示实例服务，用 `wire:"page.Service"` 明确选择页面服务。仍会检查类型 |
-| 访客写入中间件 | 显式写 `wire:"visitorWrites"`。该链在[交易域装配](../../internal/routers/install_commerce.go)依次处理 Host 归属、访客身份和 CSRF |
+| 访客中间件 | [访客身份](../../internal/routers/providers_foundation.go)用 `wire:"visitorIdentity"` 取得 Host 归属与访客身份。需要访客 CSRF 校验时用 `wire:"visitorWrites"` |
+| 配置与共享资源 | 显式指定 `wire:"secret"`、`wire:"appName"`、`wire:"debug"`、`wire:"hub"` 或 `wire:"assignables"`，分别取应用密钥、应用名称、调试标志、实时广播中心或可指派人员目录 |
 | 可选依赖 | 缺失有明确处理方式时才声明 `wire:",optional"`，例如[区块引用统计](../../internal/module/block/README.md)。未指定来源且无匹配时保持零值。多个实现仍需明确选择，显式指定的来源必须存在且类型匹配 |
 
-已有共享实例由 `install_*.go` 先构造，生成代码直接复用。新增此类模块的依赖时，在手写构造处传入带字段名的 `Deps` 字面量。只在确有晚接需求时用 `Link` 补齐，例如[内容模块](../../internal/module/content/README.md)在[翻译服务就绪后](../../internal/routers/install_content.go)补接 `Translator`。检查器只认可同一模块 `Link` 中名称一致、类型可赋值的字段。普通模块间的单向依赖按依赖顺序生成构造代码，路由仍按主路由清单顺序挂载。
+[客户模块](../../internal/module/customer/README.md)也只在主路由登记一次。`CustomerDeps.Orders` 和 `CustomerDeps.ChurnMonitor` 分别声明分析与流失监测所需的接口，生成器将订单服务传给两个字段。购物车模块无需在 `moduleWiring` 增加字段，在生成的 `wireCustomer(modCart)` 中可以看到 `d.AbandonedCarts = modCart.Service`。
+
+## 特殊依赖与初始化
+
+普通模块写完 `Deps` 并在主路由登记后就能生成。只有特殊适配、初始化或晚接时，才需要在组合根补充以下代码。所有模块都由[生成代码](../../internal/routers/wiring_gen.go)调用构造函数，禁止在组合根另写 `New*Module` 调用。构造顺序由依赖关系决定，挂载顺序由主路由决定。
+
+**提供特殊参数。** 在 `*moduleWiring` 上定义 `provideXxx() xxxhttp.XxxDeps` 或 `provideXxx() (xxxhttp.XxxDeps, error)`。`Xxx` 取模块目录名，仅将首字母大写，例如 `ai` 对应 `provideAi`。函数直接返回具名字段的 `Deps` 字面量，只填需要特殊适配的部分。以[商品模块](../../internal/routers/providers_commerce.go)为例，公开查询只需按 Host 确定站点。
+
+```go
+func (w *moduleWiring) provideProduct() producthttp.ProductDeps {
+    return producthttp.ProductDeps{PublicMiddleware: []web.Middleware{w.a.hostScopeMiddleware()}}
+}
+```
+
+其余依赖仍按类型匹配。只保留一个成功返回分支。适配可能失败时参照[后台模块](../../internal/routers/providers_foundation.go)，错误分支返回空的 `Deps{}` 和原错误。不要用变量中转返回的结构体。
+
+**初始化刚创建的实例。** 组合根确实需要复用实例时，在 [moduleWiring](../../internal/routers/providers.go) 保留一个对应类型的模块指针字段。生成器会构造模块并写入该字段。若有 `func (w *moduleWiring) readyXxx() error`，写入后立即调用。例见[交易域](../../internal/routers/providers_commerce.go)的 `readyPayment`，支付模块创建后向订单模块回接退款接口。适配、构造或初始化返回错误都会中止启动。
+
+**声明先后关系。** 生成器从 `Deps` 和上述方法中直接读取的实例字段识别依赖。某项共享资源由初始化方法准备时，在 `moduleWiring` 的该资源字段上注明来源，例如 `visitorWrites` 的 `after:"user"`。闭包内部读取不会形成构造顺序约束，使用回调时须核对实际调用时机。
+
+**处理真环和晚接。** 例如[内容模块](../../internal/module/content/README.md)通过 `w.content.Link(contenthttp.ContentDeps{Translator: w.l10n})` 在翻译槽位登记后补接翻译服务。检查器按模块、字段名和类型识别晚接依赖。一个字段只能有一个明确来源，避免 `provideXxx`、`Link` 和指定来源的 `wire` 标签重复赋值。
 
 ## 更新接线和排错
 
 | 场景 | 命令 |
 |---|---|
 | 更新生成文件 | `go run ./cmd/wp wire`、`go generate ./internal/routers` 或 `go run ./cmd/module-wire` |
-| 仅检查接线是否最新 | `go run ./cmd/module-wire -check` |
+| 仅检查接线是否最新 | `go run ./cmd/wp wire -check` 或 `go run ./cmd/module-wire -check` |
 | 检查接线、清单和路由相关门禁 | `go run ./cmd/wp check` |
 | 检查单个模块的文件、登记、声明词库与授权提示 | `go run ./cmd/wp check:module notice` |
 | 开发启动或构建主程序 | `go run ./cmd/wp serve` 或 `go run ./cmd/wp build -o app`，两者均先更新接线 |
 
 `go build` 和 `go test` 不会触发生成。核验已提交版本时，先运行只读检查，以免覆盖需要排查的差异。[CI](../../.github/workflows/go-test.yml)在构建前检查生成文件。
 
-- **依赖缺失或类型不符**。从报错的模块、文件和字段查 `Deps`、提供方契约和实现。手写构造还要查看是否漏传必需字段或显式传了 `nil`。省略结构体字段时，单独编译可能通过。
+- **依赖缺失或类型不符**。从报错的模块、文件和字段查 `Deps`、提供方契约和实现。核对特殊适配或晚接是否传了 `nil`。只靠编译无法发现所有结构体字段漏传。
 - **存在多个候选**。核对业务语义、工程和站点范围，再用来源标签消除歧义。
 - **出现依赖环**。沿报出的链路检查职责方向。可拆分窄契约，真正需要晚接的端口交给组合根显式处理。
 - **生成文件过期**。先确认源声明变更符合预期，再运行 `go run ./cmd/wp wire`，检查 `git diff -- internal/routers/wiring_gen.go` 并复跑检查。不要手改生成文件。
@@ -92,8 +118,8 @@ type LoyaltyDeps struct {
 
 以库存为例，先打开[路由与模块声明](../../internal/module/inventory/http/inventory_router.go)，再按下列顺序回查。
 
-1. 在[模块安装顺序](../../internal/routers/routes.go)找 `installModules`，从[交易域装配](../../internal/routers/install_commerce.go)看 `NewInventoryModule` 实际接收的 `InventoryDeps`。服务在构造时组合本模块 Model。
-2. 在[跨模块接线](../../internal/routers/install_wiring.go)看 `linkModules`，再查[主路由](../../internal/routers/modules.go)的挂载顺序。只有构造时尚不可用的端口才需要晚接。[开放 API 网关](auth-and-site-face.md#第三方开放-api)先建组，模块 Setup 注册路由，最后收集发现信息。[后台任务](../../internal/routers/background_tasks.go)由组合根管理生命周期。
+1. 从[启动入口](../../internal/routers/routes.go)的 `installModules` 进入[生成代码](../../internal/routers/wiring_gen.go)，查 `wireInventory` 如何填充 `InventoryDeps` 并调用 `NewInventoryModule`。例如 `CipherSecret` 在模块内用 `wire:"secret"` 显式选择来源。
+2. 在[交易域](../../internal/routers/providers_commerce.go)的 `readyPurchase` 看在途库存与出库回调，再查[跨模块接线](../../internal/routers/links.go)和[主路由](../../internal/routers/modules.go)的挂载顺序。[开放 API 网关](auth-and-site-face.md#第三方开放-api)先建组，模块 Setup 注册路由，最后收集发现信息。[后台任务](../../internal/routers/background_tasks.go)由组合根管理生命周期。
 3. 对照[请求与出口](http-and-writes.md)和[资源与授权](auth-and-site-face.md)核对消费者。库存原因提供列表页、带筛选的 JSON 查询、新建抽屉和表单提交。控制器按子域组织，无须为同一动作的每种出口建立独立 Handle。
 4. 模板要按名字反查 URL 时，用路由实际声明的 `.Name(...)`，如 `route("admin.inventory.reasons")`。名字不得重复，路径参数和查询参数的编码见[命名路由测试](../../pkg/web/named_route_test.go)。模板也可以直接声明路径，例见[新建原因抽屉](../../internal/templates/admin/inventory/drawers/inventory_reason_new.html)。
 

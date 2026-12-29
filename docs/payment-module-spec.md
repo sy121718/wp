@@ -28,7 +28,7 @@
 
 4. **单向依赖与模块自包含**
    - 依赖方向：`cart → payment/contract`、`order → payment/contract`（可选原路退款）、`payment → order/contract`（回调落账与记通道手续费）；
-   - 若 `payment` 与 `order` 在构造期形成环（`order` 调 `payment` 退款，`payment` 调 `order` 落账），按 [AGENTS.md](../AGENTS.md) **不变量 8**：在 [install_commerce.go](../internal/routers/install_commerce.go) 组合根通过窄接口 `Link` 函数显式回接，绝不引入全局容器或跨模块查表。
+   - 若 `payment` 与 `order` 在构造期形成环（`order` 调 `payment` 退款，`payment` 调 `order` 落账），按 [AGENTS.md](../AGENTS.md) **不变量 8**：由[组合根](../internal/routers/providers_commerce.go)在 `readyPayment` 中通过 `w.orders.LinkRefund(w.payments.Service)` 显式回接，绝不引入全局容器或跨模块查表。
 
 ---
 

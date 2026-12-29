@@ -205,7 +205,7 @@ sequenceDiagram
 
 ### 5.2 清理装配层与业务路由器耦合
 1. [pkg/platform/platform.go](../pkg/platform/platform.go)：删除 `Tools *mcp.Registry`、`Idem mcp.IdempotencyStore` 与 `pkg/mcp` import。
-2. [internal/routers/assembly.go](../internal/routers/assembly.go)、`install_wiring.go`、`install_insight.go`、[routes.go](../internal/routers/routes.go)（第 67 行 `w.platform.Idem = w.ai.Idem`）、[platform.go](../internal/routers/platform.go)（第 161 行 `"/mcp"` 绕过条目）、`cross_origin_test.go`：全部移除 `toolReg`、`Idem` 倒灌与 `/mcp`。
+2. [internal/routers/assembly.go](../internal/routers/assembly.go)、[links.go](../internal/routers/links.go)、[providers_insight.go](../internal/routers/providers_insight.go)、[routes.go](../internal/routers/routes.go)、[platform.go](../internal/routers/platform.go)、`cross_origin_test.go`：全部移除 `toolReg`、`Idem` 倒灌与 `/mcp`。
 3. 14 个业务模块的 `*_router.go`：移除各自 `RegisterTools(...)`、`import ".../inbound/mcp"` 与 `import "go_wp/pkg/mcp"`。
 4. [scripts/page-endpoint-authz-allow.txt](../scripts/page-endpoint-authz-allow.txt) 第 18 行：移除 `/mcp` 豁免项；确保所有 `/api/v1/**` 受 `check-permission-gaps.sh` 与 `check-page-endpoint-authz.py` 正常守护。
 5. [w5_architecture_gates_test.go](../public/test/architecture/w5_architecture_gates_test.go)：将 `TestMCPInboundMustNotImportModelOrGorm` 升级为 **`TestNoMCPOrAIAssistantBusinessCoupling`**：

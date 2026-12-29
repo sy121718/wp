@@ -16,7 +16,7 @@
 3. **五概览跨域零漂移终验**：以同一组固定真库测试数据集（含已完结/未完结、部分退货/报废、带支付渠道手续费的外币订单、外币采购与汇兑差异、多仓出库、动态库存预警、套装订单、更正版本、改基础数据验证）逐项断言经营总览、四类子概览与下钻明细页 **100% 零漂移**。
 
 ### 铁律边界
-- **`overview` 模块纯只读**：不拥有数据库表、不建 `model/`、不写任何 SQL、不跨模块直查表；只允许在 `internal/module/overview/service/` 聚合消费各域 `contract`（经 `internal/routers/install_commerce.go` 显式注入）。
+- **`overview` 模块纯只读**：不拥有数据库表、不建 `model/`、不写任何 SQL、不跨模块直查表；只允许在 `internal/module/overview/service/` 聚合消费各域 `contract`（经 [生成的装配代码](../internal/routers/wiring_gen.go)按契约注入）。
 - **冻结数据口径**：所有历史金额与利润均取单据**当前版本冻结主币种字段**，已结算订单按**原完结日期**归期；基础数据（SKU 名称、商品名/分类、仓库成本、汇率表新增）变更**不得回溯**改变历史概览数字。
 - **已结算与预估绝不相加**：订单概览与经营总览严守「已结算（已完结冻结）」与「预估（未完结）」完全隔离；经营总览 KPI 卡全部采用**已结算口径**，库存预警为唯一实时指标且页面明确标注「实时」。
 - **时间区间与分桶铁律**：全仓五概览统一采用 **UTC 左闭右开 `[fromAt, toAt)`**；SQL 时间分桶一律 `AT TIME ZONE 'UTC'`，不得受会话时区漂移。
@@ -73,7 +73,7 @@
    - `OrderOverview` 计算同长度上期已结算汇总并输出环比（净利润、销售额、订单数、毛利率）；
    - 通过 `s.corrections.ListByRange(...)` 加载周期内已完结订单更正记录（展示单据标识、版本号、变更前后差额、原因、操作人与时间），在 [order_overview.html](../internal/templates/admin/order/order_overview.html) 单列「更正记录」卡片；
    - 保留已结算 vs 预估完全隔离展示，补充待完结订单快捷入口。
-3. **对外暴露只读统计契约**：新建 `internal/module/order/contract/overview_stats.go`（`OverviewStatsReader`），由 `order/service` 实现并在 `install_commerce.go` 注入 `overview` 模块，返回：
+3. **对外暴露只读统计契约**：新建 `internal/module/order/contract/overview_stats.go`（`OverviewStatsReader`），由 `order/service` 实现并在 `OverviewDeps` 中声明依赖，返回：
    - 本期与上期**已结算**指标（订单数、净销售额、冻结利润、独立售后调整额、真实净利、毛利率、客单价、环比）与日粒度趋势点；
    - 本期**畅销榜首商品**（`TopProduct`：商品 ID、名称、销量、销售额、冻结毛利，与 `ProductOverview` 同源且套装按套装本身统计）；
    - **订单待办计数**：`PendingProcessCount`（待分包/待处理订单数，对应 `/admin/orders/pending`）、`PendingFinishCount`（已全部发货、无进行中售后且待人工完结订单数）。
@@ -93,8 +93,8 @@
   - `service/business_overview.go`：只读编排 `ordercontract.OverviewStatsReader`、`productcontract`（未配置 SKU 计数）、`inventorycontract.OverviewStatsReader`、`purchasecontract.OverviewStatsReader`、`fxcontract`（站点主币种只读口）；无工程时返回明确空态 `NoProject: true`。
   - `dto/overview_query_req.go` + `dto/business_overview_resp.go`：请求参数（`Project`, `Preset`, `From`, `To`）与页面响应结构体（禁止 `gin.H`，禁止预翻译文本）。
   - `http/overview_router.go`：注册 `GET /admin/overview`（`mw.PageAuthz("/admin/overview")`），保留 `/admin/inventory/overview` 与 `/admin/inventory/purchases/overview`；控制器遵守 [分层判据](../AGENTS.md#分层判据)。
-- **组合根接线**（[install_commerce.go](../internal/routers/install_commerce.go)）：
-  - `OverviewDeps` 注入 `Core`、`Orders`（`w.orders.Service`）、`Products`（`products`）、`Stock`（`inventories`）、`Purchase`（`w.purchases.Service`）、`FX`（`w.fx.Service`）。
+- **组合根接线**见[模块接入指南](guide/modules.md#需要额外依赖时)。
+  - 按方案在 `OverviewDeps` 中声明项目、订单、商品、库存、采购与外汇的只读接口。接线由生成器按类型匹配，实际已接入的接口以[模块入口](../internal/module/overview/http/overview_router.go)为准。
 
 ### 4.2 页面布局与交互（`internal/templates/admin/overview/business_overview.html`）
 严格纯只读，复用 `internal/templates/admin/overview/components/` 片段（如 `range_filter.html`、`delta_badge.html`、`todo_strip.html`），遵守后台三分层目录与公共样式类（无裸表单控件、无未定义 CSS 类、无内联 `<script>`）：

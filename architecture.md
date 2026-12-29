@@ -29,7 +29,7 @@ cmd/                    进程入口
 
 [主路由](internal/routers/modules.go)用 `ModuleManifests()` 确定模块与挂载顺序。模块在本地 `http` 包的 `Deps` 中声明所需契约。[接线生成器](internal/tools/modulewire/)在编译前按 Go 类型解析依赖，输出[静态 Go 代码](internal/routers/wiring_gen.go)。构造顺序由依赖决定，挂载顺序由主路由决定。
 
-[启动阶段](internal/routers/routes.go)先构造共享实例并完成[晚接](internal/routers/install_wiring.go)。生成代码复用这些实例，构造其余模块。组合根核对模块清单后按顺序调用 `Setup`。运行时没有服务查找容器。详见[模块接入指南](docs/guide/modules.md)。
+[启动阶段](internal/routers/routes.go)由生成代码统一调用每个模块的构造函数。特殊参数可以用 `provideXxx` 补充，模块建好后可以用 `readyXxx` 初始化。组合根按需保留有类型的实例引用，供[晚接](internal/routers/links.go)和生命周期管理复用。所有模块按主路由清单调用 `Setup`，路由和后台任务共用同一个实例。详见[模块接入指南](docs/guide/modules.md)。
 
 模块的 `http/` 放路由和控制器，`tasks/` 与它同级，按需创建。开放 API 先建好鉴权网关，再由各模块 `Setup` 挂路由，最后汇总接口发现信息。任务由组合根收集，启动和停止由[后台任务管理](internal/routers/background_tasks.go)负责。
 
