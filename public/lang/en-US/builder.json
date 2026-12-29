@@ -1323,6 +1323,14 @@
       "remark": "pkg/builder/components/interactivepad/interactivepad.html"
     },
     {
+      "key": "ipWaveGlass",
+      "value": "Click or drag to create 3D waves",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.html"
+    },
+    {
       "key": "keepscrolling",
       "value": "Keep scrolling",
       "scope": "site_ui",

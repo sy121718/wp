@@ -52,6 +52,9 @@ func BuildView(p *Props) View {
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
+	if v.Variant == "waveglass" {
+		return []string{"data-ip-waveglass"}, nil
+	}
 	return []string{"data-interactivepad"}, nil
 }
 

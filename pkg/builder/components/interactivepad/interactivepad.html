@@ -1,4 +1,4 @@
-<div class="{{ .Classes }} sky-interactivepad" data-interactivepad data-variant="{{ .V.Variant }}">
+<div class="{{ .Classes }} sky-interactivepad"{{if .V.Variant != "waveglass"}} data-interactivepad{{end}} data-variant="{{ .V.Variant }}">
   <div x-if=".V.Title || .V.Hint" class="sky-ip-head">
     <div x-if=".V.Title" class="sky-ip-title">{{ .V.Title }}</div>
     <div x-if=".V.Hint" class="sky-ip-hint">{{ .V.Hint }}</div>
@@ -45,6 +45,12 @@
         <circle class="sky-ip-clock-cap" cx="70" cy="70" r="4"></circle>
       </svg>
     </div>
+    {{ else if .V.Variant == "waveglass" }}
+    <button type="button" class="sky-ip-waveglass" data-ip-waveglass disabled t:aria-label="ipWaveGlass|点击或拖动激起三维波纹">
+      <svg viewBox="0 0 320 160" fill="none" stroke="currentColor" aria-hidden="true">
+        <path d="M0 66 Q50 16 140 61 T320 50 M0 78 Q50 28 140 73 T320 62 M0 90 Q50 40 140 85 T320 74 M0 102 Q50 52 140 97 T320 86 M0 114 Q50 64 140 109 T320 98"/>
+      </svg>
+    </button>
     {{ else }}
     <div class="sky-ip-vinyl-wrap" data-ip-vinyl data-playing="1">
       <button type="button" class="sky-ip-disc-btn" data-ip-disc t:aria-label="ipVinylAria|黑胶搓盘，点击启停，拖拽搓碟">

@@ -1323,6 +1323,14 @@
       "remark": "pkg/builder/components/interactivepad/interactivepad.html"
     },
     {
+      "key": "ipWaveGlass",
+      "value": "点击或拖动激起三维波纹",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.html"
+    },
+    {
       "key": "keepscrolling",
       "value": "继续向下滚动",
       "scope": "site_ui",

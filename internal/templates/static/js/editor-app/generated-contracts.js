@@ -2077,7 +2077,7 @@ export const paletteSpec = {
             "workflowSwitch": false,
             "type": "core.interactivepad",
             "displayName": "物理互动画板",
-            "hint": "6 种指针与触控物理微互动装置",
+            "hint": "7 种指针与触控物理微互动装置",
             "category": "marketing",
             "icon": "component",
             "keywords": [
@@ -2088,6 +2088,9 @@ export const paletteSpec = {
                 "琴弦",
                 "时钟",
                 "黑胶",
+                "波面",
+                "WebGL",
+                "3D",
                 "interactive",
                 "physics",
                 "vinyl"

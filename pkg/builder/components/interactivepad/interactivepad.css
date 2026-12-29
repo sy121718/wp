@@ -1,4 +1,4 @@
-/* interactivepad.css — 6 种物理微互动装置样式。 */
+/* interactivepad.css — 7 种物理微互动装置样式。 */
 & {
   --ip-accent: {{accent}};
   box-sizing: border-box;
@@ -306,4 +306,31 @@
 & [data-playing="0"] .sky-ip-arm, &[data-playing="0"] .sky-ip-arm {
   transform: rotate(4deg);
 }
+@endif
+
+@if is_waveglass
+& .sky-ip-stage {
+  padding: 0;
+  background: radial-gradient(ellipse at 52% 20%, color-mix(in srgb, var(--ip-accent) 40%, var(--sky-c-text, #111827)), var(--sky-c-text, #111827));
+}
+& .sky-ip-waveglass {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: clamp(180px, 32vw, 360px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ip-accent);
+}
+& .sky-ip-waveglass:enabled { cursor: crosshair; touch-action: pan-y; }
+& .sky-ip-waveglass:focus-visible { outline: 2px solid var(--sky-c-surface, #fff); outline-offset: -5px; }
+& .sky-ip-waveglass svg, & .sky-ip-waveglass canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+& .sky-ip-waveglass svg { color: color-mix(in srgb, var(--ip-accent) 35%, var(--sky-c-surface, #fff)); }
+& .sky-ip-waveglass:enabled svg { visibility: hidden; }
 @endif
