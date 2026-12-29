@@ -90,18 +90,12 @@ func hostSaveBody(t *testing.T) []byte {
 	}
 	// 浏览器用的是合成后的静态目录，宿主和编辑器依赖在源码中分属不同目录。
 	root := t.TempDir()
-	for _, name := range []string{"js/editor-app/host.js", "js/editor/i18n.js"} {
-		data, err := templates.AssetFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		dst := filepath.Join(root, name)
-		if err := os.MkdirAll(filepath.Dir(dst), 0700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(dst, data, 0600); err != nil {
-			t.Fatal(err)
-		}
+	assets, err := templates.StaticAssets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.CopyFS(root, assets); err != nil {
+		t.Fatal(err)
 	}
 	url := "file://" + filepath.ToSlash(filepath.Join(root, "js/editor-app/host.js"))
 	cmd := exec.Command(nodeBin, "--input-type=module", "--eval", fmt.Sprintf(tsHostSaveProbe, url))
