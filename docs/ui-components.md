@@ -487,6 +487,22 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 面板内有独立的重型控件时，可在最终的 `role="tabpanel"` 元素上加 `data-lazy-panel`。面板隐藏期间，`WBUI.lazy` 的 DOM 扫描会跳过其中的触发节点，公共 Tabs 在展开时重新扫描。其他区域有同类控件时仍会加载共享脚本。这个属性不推迟服务端取数、静态导入或已经注册的控件初始化。用例见[首页双向切换测试](../internal/templates/static/js/ui/dashboard-home-browser.test.cjs)。
 
+### 1.8 长表单与详情页的分区导航
+
+[商品编辑](../internal/templates/admin/product/product_edit.html)把分区目录、编辑内容、保存与历史放在同一页。[订单详情](../internal/templates/admin/order/order_detail.html)给明细表留出整行宽度，用 `work-wide` 将目录横排。窄屏自动改成单列，吸顶目录保留跳到操作区的入口。
+
+引入[工作区模板](../pkg/view/ui/templates/admin/partials/work_area.html)，在 `[data-work-area].work-area` 下依次放三个直接子元素。
+
+| 区域 | 模板约定 |
+|---|---|
+| `nav.work-nav` | 调用 `{{yield workNavHead()}}`，再按顺序写 `<a href="#分区ID">`。链接和目标使用相同的授权与业务条件。点击时自动展开折叠区域，滚动时标记当前位置。 |
+| `.work-body` | 每个分区有稳定且唯一的 ID。对某张表、商品行或抽屉的局部操作留在对应位置。独立保存的内容分属不同表单。 |
+| `aside.work-side` | 首项 `.work-actions` 放主操作，目录中为它保留一个锚点。保存按钮用原生 `form` 指向所属表单。可编辑页面调用 `{{yield workPending()}}`，日志按 `ol.work-history` 展示。 |
+
+在受控表单上声明 `data-dirty-guard` 和 `data-work-save`。后者是唯一保存按钮的选择器，只匹配该表单关联的可用提交按钮。Ctrl/Cmd + S 优先使用焦点所属表单，未聚焦表单时使用 `data-work-main`。通过 `data-work-watch` 跟踪由写入构造器读取的无名输入，通过 `data-work-section` 指明不在所属分区中的控件归属。
+
+共享脚本只在工作区页面加载。[订单设置](../internal/templates/admin/order/order_settings.html)的两个表单分别提交，其他区域还有修改时会延后整页刷新。新增行需要重新读取服务端 ID 时，用 `data-work-freeze` 锁定提交中的表单，配合外层 `data-work-freeze-area` 覆盖表外操作。若历史区需要在保存成功后重新读取，给包裹 `x-widget` 的元素加 `data-work-refresh`。折叠期间保留按需读取行为。
+
 ## 二、表单与字段
 
 ### 2.1 表单壳 `form_shell.html`
