@@ -11,8 +11,9 @@ import (
 	"testing"
 	"time"
 
-	gsessions "github.com/gorilla/sessions"
 	"go_wp/pkg/web"
+
+	gsessions "github.com/gorilla/sessions"
 
 	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
@@ -93,8 +94,8 @@ func newAIToolCallAuditRouter(t *testing.T, stub *aiToolCallAuditStub, userID in
 		c.Next()
 	})
 	router.Use(func(c *web.Ctx) {
-		c.Set(aiSessionsRenderPermKey, map[string]bool{"ai:toolcall_list": true})
-		c.Set(aiSessionsRenderButtonKey, map[string]bool{})
+		c.Set("perm_set", map[string]bool{"ai:toolcall_list": true})
+		c.Set("button_set", map[string]bool{})
 		if userID > 0 {
 			c.Set("user_id", userID)
 		}

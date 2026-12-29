@@ -1,8 +1,6 @@
 package aihttp
 
 import (
-	"context"
-
 	"strconv"
 	"strings"
 
@@ -21,28 +19,6 @@ import (
 
 const sessionDetailEventSize = 50
 
-// providerLister 是供应商配置页的读取端口。
-type providerLister interface {
-	ListProviders(ctx context.Context) ([]aidto.Provider, error)
-}
-
-// sessionServicePort 是会话页对会话服务的最小依赖面。
-//
-// 与 contract.AIService 分开：那是给 /api 用的全集，页面只要读视图。
-type sessionServicePort interface {
-	aiservice.SessionListReader
-	SessionUsageOf(ctx context.Context, f aidto.SessionQuery) (aidto.SessionUsage, error)
-	SessionTrend(ctx context.Context, f aidto.SessionQuery, trendDays int) (aidto.SessionTrend, error)
-	GetSession(ctx context.Context, id int64, ownerID int64) (*aidto.SessionDetail, error)
-	ListEvents(ctx context.Context, sessionID int64, page, size int, ownerID int64) ([]aidto.SessionEventItem, int64, error)
-	AppendEvent(ctx context.Context, req aidto.AppendEventReq) (*aidto.AppendEventResult, error)
-	RenameSession(ctx context.Context, req aidto.RenameSessionReq, ownerID int64) (*aidto.Session, error)
-	Fold(ctx context.Context, req aidto.FoldReq, ownerID int64) (*aidto.FoldResult, error)
-	FoldPlan(ctx context.Context, req aidto.FoldPlanReq, ownerID int64) (*aidto.FoldPlanResult, error)
-	SendMessage(ctx context.Context, req aidto.SendMessageReq) (*aidto.SendMessageResult, error)
-}
-
-// Handle 是「AI 会话」页的读视图。
 // SessionsPage 渲染会话列表页。
 func (h *Handle) SessionsPage(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
@@ -66,11 +42,11 @@ func (h *Handle) OverviewPage(c *web.Ctx) (any, error) {
 	}
 
 	filter := aiservice.SessionFilter(req, ownerID)
-	usage, err := h.sessionPort.SessionUsageOf(c.Context(), filter)
+	usage, err := h.sessions.SessionUsageOf(c.Context(), filter)
 	if err != nil {
 		return nil, err
 	}
-	trend, err := h.sessionPort.SessionTrend(c.Context(), filter, 30)
+	trend, err := h.sessions.SessionTrend(c.Context(), filter, 30)
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +55,7 @@ func (h *Handle) OverviewPage(c *web.Ctx) (any, error) {
 
 // ProvidersPage 仅模型配置页读取供应商目录。
 func (h *Handle) ProvidersPage(c *web.Ctx) (any, error) {
-	list, err := h.providers.ListProviders(c.Context())
+	list, err := h.svc.ListProviders(c.Context())
 	if err != nil {
 		return nil, err
 	}
@@ -130,11 +106,11 @@ func (h *Handle) loadSessionDetailPage(c *web.Ctx, ownerID int64, mineOnly bool)
 	if err != nil || id <= 0 {
 		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
-	detail, err := h.sessionPort.GetSession(c.Context(), id, ownerID)
+	detail, err := h.sessions.GetSession(c.Context(), id, ownerID)
 	if err != nil {
 		return nil, err
 	}
-	events, _, err := h.sessionPort.ListEvents(c.Context(), id, 1, sessionDetailEventSize, ownerID)
+	events, _, err := h.sessions.ListEvents(c.Context(), id, 1, sessionDetailEventSize, ownerID)
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +122,7 @@ func (h *Handle) loadSessionsPage(c *web.Ctx, ownerID int64, mineOnly bool) (*ai
 	if err != nil {
 		return nil, err
 	}
-	return aiservice.SessionListPage(c.Context(), h.sessionPort, req, ownerID, mineOnly)
+	return h.sessions.SessionListPage(c.Context(), req, ownerID, mineOnly)
 }
 
 func sessionEventRows(events []aidto.SessionEventItem) []aidto.SessionEventRowResp {

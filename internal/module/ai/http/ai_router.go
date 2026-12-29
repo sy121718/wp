@@ -7,7 +7,6 @@ import (
 	aienums "go_wp/internal/module/ai/enums"
 	aiservice "go_wp/internal/module/ai/service"
 	aitasks "go_wp/internal/module/ai/tasks"
-	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
@@ -25,7 +24,6 @@ type AIDeps struct {
 	Platform     *platform.Platform
 
 	Secret        string `wire:"secret"`
-	Settings      sysconfigcontract.Service
 	PermDirectory admincontract.AuthzContextService
 	Admins        admincontract.AdminBasicReader
 	AdminStates   admincontract.AdminStatusReader
@@ -41,7 +39,7 @@ type AIModule struct {
 	PendingActions *aiservice.PendingActionService
 	TaskService    *aiservice.TaskService
 	OpenAPITools   *aiservice.OpenAPIToolProvider
-	Assistant      aicontract.AssistantPort
+	Assistant      *aiservice.Assistant
 
 	// OpenAPIIdem 是 /api/v1 写请求的幂等台账（表 api_idempotency 归本模块）。
 	OpenAPIIdem *aiservice.OpenAPIIdempotencyStore
@@ -96,14 +94,14 @@ func (m *AIModule) Setup() {
 		return
 	}
 	setupAIRoutes(m.deps.Platform, m.Service, m.Sessions, m.Tokens, m.PendingActions, m.TaskService,
-		m.OpenAPITools, m.deps.Settings, m.deps.PermDirectory, m.Recorder, m.deps.AdminStates)
+		m.OpenAPITools, m.deps.PermDirectory, m.Recorder, m.deps.AdminStates)
 }
 
 // setupAIRoutes 只建 Handle 并注册路由：服务、令牌与权限目录都由启动层传入。
 func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *aiservice.SessionService,
 	tokenSvc *aiservice.AccessTokenService, pendingSvc *aiservice.PendingActionService, taskSvc *aiservice.TaskService,
 	openAPITools *aiservice.OpenAPIToolProvider,
-	cfg sysconfigcontract.Service, dir admincontract.AuthzContextService, recorder *aiservice.ToolCallRecorder, states admincontract.AdminStatusReader) {
+	dir admincontract.AuthzContextService, recorder *aiservice.ToolCallRecorder, states admincontract.AdminStatusReader) {
 	if p == nil || p.API == nil {
 		return
 	}
@@ -148,7 +146,7 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	// 清理已撤销令牌复用 revoke 的策略：能撤销就能收拾自己撤销出来的行，不需要新权限码。
 	frag.POST("/token/purge-revoked", tokenHandle.PurgeRevoked)
 
-	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, pendingSvc, taskSvc, openAPITools, cfg, dir, states)
+	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, pendingSvc, taskSvc, openAPITools, dir, states)
 }
 
 // RegisterSessionSendRoute 在明确 JSON 组上注册会话发送入口，供生产与集成测试共用。
@@ -160,18 +158,19 @@ func RegisterSessionSendRoute(g *web.Router, h *SessionHandle) {
 }
 
 // setupAIPages 挂载 AI 的后台页面与页面级字节流端点。
-func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
+func setupAIPages(adminPages *web.Router, svc *aiservice.Service,
 	sessionSvc *aiservice.SessionService, tokenSvc *aiservice.AccessTokenService,
 	pendingSvc *aiservice.PendingActionService, taskSvc *aiservice.TaskService,
 	openAPITools *aiservice.OpenAPIToolProvider,
-	aiConfig sysconfigcontract.Service, dir admincontract.AuthzContextService, states admincontract.AdminStatusReader) {
+	dir admincontract.AuthzContextService, states admincontract.AdminStatusReader) {
 	if adminPages == nil {
 		return
 	}
 	adminPages = adminPages.Scene(aiErrScene)
 	h := NewHandle(svc, AIPagePorts{
-		Sessions: sessionSvc, SessionPort: sessionSvc, Providers: svc,
-		Tokens: tokenSvc, Config: aiConfig, PermDir: dir,
+		Sessions: sessionSvc,
+		Tokens:   tokenSvc,
+		PermDir:  dir,
 	})
 
 	adminPages.Page().GET("/ai/tokens", mw.PageAuthz("/api/ai/token/list"), h.TokensPage).Name("admin.ai.aiTokens")
@@ -221,8 +220,8 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 		adminPages.GET("/ai/workbench/tasks/{id}/events", web.PrivateNoStore, mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), mw.NoWriteTimeout, th.EventsStream).Name("admin.ai.workbenchTasksEvents")
 	}
 
-	if fullSvc, ok := svc.(*aiservice.Service); ok {
-		wh := &aiWorkbenchHandle{svc: fullSvc, sessions: sessionSvc, tasks: taskSvc, tools: openAPITools,
+	if svc != nil {
+		wh := &aiWorkbenchHandle{svc: svc, sessions: sessionSvc, tasks: taskSvc, tools: openAPITools,
 			daily: aiservice.DailyRunner{Tasks: taskSvc, Sessions: sessionSvc, States: states}}
 		private := adminPages.Group("", web.PrivateNoStore)
 		private.GET("/ai/workbench/capabilities", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.Capabilities).Fragment("admin/ai/drawers/capabilities.html")

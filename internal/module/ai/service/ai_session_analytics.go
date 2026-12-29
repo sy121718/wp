@@ -464,22 +464,14 @@ func HasSessionFilter(q aidto.SessionQuery, mineOnly bool) bool {
 	return q.From != "" || q.To != "" || q.Keyword != "" || q.Status != -1 || len(q.ProviderKeys) > 0 || len(q.ModelIDs) > 0 || (!mineOnly && len(q.CreateBys) > 0)
 }
 
-// SessionListReader 限定列表可读取的数据，避免将供应商配置或全量趋势带入会话列表。
-type SessionListReader interface {
-	ListSessionsFiltered(ctx context.Context, f aidto.SessionQuery, page, size int) (pagination.Result[aidto.Session], error)
-	SessionModelUsageOf(ctx context.Context, sessionIDs []int64) (map[int64][]aidto.SessionModelUsage, error)
-	SessionCallsOf(ctx context.Context, sessionIDs []int64) (map[int64]aidto.SessionCalls, error)
-	SessionFilterOptions(ctx context.Context, ownerID int64) (aidto.SessionFilterOptions, error)
-}
-
 // SessionListPage 先按可信身份确定行范围，再批量补齐本页统计。查询失败不能伪装成零调用。
-func SessionListPage(ctx context.Context, reader SessionListReader, req *aidto.SessionListReq, ownerID int64, mineOnly bool) (*aidto.SessionListPageResp, error) {
+func (s *SessionService) SessionListPage(ctx context.Context, req *aidto.SessionListReq, ownerID int64, mineOnly bool) (*aidto.SessionListPageResp, error) {
 	filter := SessionFilter(req, ownerID)
-	result, err := reader.ListSessionsFiltered(ctx, filter, req.Page, 20)
+	result, err := s.ListSessionsFiltered(ctx, filter, req.Page, 20)
 	if err != nil {
 		return nil, err
 	}
-	opts, err := reader.SessionFilterOptions(ctx, ownerID)
+	opts, err := s.SessionFilterOptions(ctx, ownerID)
 	if err != nil {
 		return nil, err
 	}
@@ -491,11 +483,11 @@ func SessionListPage(ctx context.Context, reader SessionListReader, req *aidto.S
 	for i, r := range result.Items {
 		ids[i] = r.ID
 	}
-	usage, err := reader.SessionModelUsageOf(ctx, ids)
+	usage, err := s.SessionModelUsageOf(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
-	calls, err := reader.SessionCallsOf(ctx, ids)
+	calls, err := s.SessionCallsOf(ctx, ids)
 	if err != nil {
 		return nil, err
 	}

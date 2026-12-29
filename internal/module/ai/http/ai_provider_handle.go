@@ -2,11 +2,9 @@ package aihttp
 
 import (
 	admincontract "go_wp/internal/module/admin/contract"
-	aicontract "go_wp/internal/module/ai/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aiservice "go_wp/internal/module/ai/service"
-	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
 	pageview "go_wp/pkg/view"
@@ -17,37 +15,30 @@ const (
 	aiProviderCardTemplate = "admin/ai/components/provider_card.html"
 )
 
-// Handle 是 AI 供应商与模型目录的控制器：读写入口共用同一份服务契约。
+// Handle 是 AI 供应商与模型目录的控制器：读写入口共用同一个服务实例。
 type Handle struct {
-	svc aicontract.AIService
+	svc *aiservice.Service
 
 	// 会话页、审计页与 MCP 页用的具体服务与目录端口。
-	sessions    *aiservice.SessionService
-	sessionPort sessionServicePort
-	providers   providerLister
-	tokens      *aiservice.AccessTokenService
-	config      sysconfigcontract.Service
-	dir         admincontract.AuthzContextService
+	sessions *aiservice.SessionService
+	tokens   *aiservice.AccessTokenService
+	dir      admincontract.AuthzContextService
 }
 
-// AIPagePorts 是 AI 后台页面所需的端口；只在装配页面路由时传。
+// AIPagePorts 集中传入后台页面所用的服务和跨模块权限目录。
 type AIPagePorts struct {
-	Sessions    *aiservice.SessionService
-	SessionPort sessionServicePort
-	Providers   providerLister
-	Tokens      *aiservice.AccessTokenService
-	Config      sysconfigcontract.Service
-	PermDir     admincontract.AuthzContextService
+	Sessions *aiservice.SessionService
+	Tokens   *aiservice.AccessTokenService
+	PermDir  admincontract.AuthzContextService
 }
 
 // NewHandle 构造 AI 控制器。
-func NewHandle(svc aicontract.AIService, pages ...AIPagePorts) *Handle {
-	// svc 为 nil 时页面读口仍可用：会话页只依赖 sessionPort/providers。
+func NewHandle(svc *aiservice.Service, pages ...AIPagePorts) *Handle {
 	h := &Handle{svc: svc}
 	if len(pages) > 0 {
 		d := pages[0]
-		h.sessions, h.sessionPort, h.providers = d.Sessions, d.SessionPort, d.Providers
-		h.tokens, h.config, h.dir = d.Tokens, d.Config, d.PermDir
+		h.sessions = d.Sessions
+		h.tokens, h.dir = d.Tokens, d.PermDir
 	}
 	return h
 }

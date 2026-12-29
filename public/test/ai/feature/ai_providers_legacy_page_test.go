@@ -32,7 +32,7 @@ func newLegacyProvidersEngine(t *testing.T) *web.Router {
 	t.Helper()
 	svc, db := newAIProviderService(t)
 	sess := aiservice.NewSessionService(db, nil, nil, nil, nil, nil)
-	sessionPage := aihttp.NewHandle(svc, aihttp.AIPagePorts{Sessions: sess, SessionPort: sess, Providers: svc})
+	sessionPage := aihttp.NewHandle(svc, aihttp.AIPagePorts{Sessions: sess})
 
 	engine := web.New(nil)
 	pageview.InstallOnRouter(engine)

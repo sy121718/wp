@@ -370,7 +370,7 @@ func newAIProviderEngine(t *testing.T) (*web.Router, *aiservice.Service) {
 	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool { return method == "GET" && path == "/admin/ai/providers" }})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	h := aihttp.NewHandle(svc, aihttp.AIPagePorts{Providers: svc})
+	h := aihttp.NewHandle(svc)
 	e.GET("/admin/ai/providers", h.ProvidersPage)
 	if err := e.Group("/admin/ai").BindViews(); err != nil {
 		t.Fatal(err)

@@ -1,11 +1,13 @@
-package aihttp
+package aihttp_test
 
 import (
-	"context"
 	"errors"
+	aihttp "go_wp/internal/module/ai/http"
+	aimodel "go_wp/internal/module/ai/model"
+	aiservice "go_wp/internal/module/ai/service"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/pagination"
 	pageview "go_wp/pkg/view"
+	"go_wp/public/test/support"
 	"html"
 	"net/http"
 	"net/http/httptest"
@@ -16,8 +18,11 @@ import (
 	"testing"
 	"time"
 
-	gsessions "github.com/gorilla/sessions"
+	"gorm.io/gorm"
+
 	"go_wp/pkg/web"
+
+	gsessions "github.com/gorilla/sessions"
 
 	"go_wp/internal/middleware/builtin"
 	aidto "go_wp/internal/module/ai/dto"
@@ -30,106 +35,77 @@ import (
 )
 
 const (
-	aiSessionsRenderPermKey   = "perm_set"
-	aiSessionsRenderButtonKey = "button_set"
-
 	aiSessionsRenderSessionName = "ai-sessions-render-test"
 	aiSessionsRenderCSRF        = "render-test-csrf-token"
 )
 
 var aiSessionsPageTestLogDirs sync.Map
 
-type aiSessionsRenderStub struct {
-	rows               []aidto.Session
-	total              int64
-	listErr            error
-	usageErr, callsErr error
-
-	usageCalls   int
-	trendCalls   int
-	optionsCalls int
+type sessionFixture struct {
+	rows                        []aidto.Session
+	listErr, usageErr, callsErr error
+	queries, facets, aggregates int
 }
 
-func (s *aiSessionsRenderStub) ListSessionsFiltered(_ context.Context, _ aidto.SessionQuery, page, size int) (pagination.Result[aidto.Session], error) {
-	if s.listErr != nil {
-		return pagination.Result[aidto.Session]{}, s.listErr
-	}
-	return pagination.NewResult(s.rows, s.total, page, size), nil
-}
-
-func (s *aiSessionsRenderStub) SessionModelUsageOf(context.Context, []int64) (map[int64][]aidto.SessionModelUsage, error) {
-	return map[int64][]aidto.SessionModelUsage{}, s.usageErr
-}
-
-func (s *aiSessionsRenderStub) SessionCallsOf(context.Context, []int64) (map[int64]aidto.SessionCalls, error) {
-	return map[int64]aidto.SessionCalls{}, s.callsErr
-}
-
-func (s *aiSessionsRenderStub) SessionUsageOf(context.Context, aidto.SessionQuery) (aidto.SessionUsage, error) {
-	s.usageCalls++
-	return aidto.SessionUsage{}, nil
-}
-
-func (s *aiSessionsRenderStub) SessionTrend(context.Context, aidto.SessionQuery, int) (aidto.SessionTrend, error) {
-	s.trendCalls++
-	return aidto.SessionTrend{Series: []aidto.TrendSeries{}}, nil
-}
-
-func (s *aiSessionsRenderStub) SessionFilterOptions(context.Context, int64) (aidto.SessionFilterOptions, error) {
-	s.optionsCalls++
-	return aidto.SessionFilterOptions{
-		Providers: []string{},
-		Models:    []string{},
-		Creators:  []aidto.SessionCreatorOption{},
-	}, nil
-}
-
-func (s *aiSessionsRenderStub) GetSession(context.Context, int64, int64) (*aidto.SessionDetail, error) {
-	return nil, errors.New("aiSessionsRenderStub: 用例不加载详情")
-}
-
-func (s *aiSessionsRenderStub) ListEvents(context.Context, int64, int, int, int64) ([]aidto.SessionEventItem, int64, error) {
-	return nil, 0, errors.New("aiSessionsRenderStub: 用例不加载事件")
-}
-
-func (s *aiSessionsRenderStub) AppendEvent(context.Context, aidto.AppendEventReq) (*aidto.AppendEventResult, error) {
-	return nil, errors.New("aiSessionsRenderStub: 用例不写事件")
-}
-
-func (s *aiSessionsRenderStub) RenameSession(context.Context, aidto.RenameSessionReq, int64) (*aidto.Session, error) {
-	return nil, errors.New("aiSessionsRenderStub: 用例不改名")
-}
-
-func (s *aiSessionsRenderStub) Fold(context.Context, aidto.FoldReq, int64) (*aidto.FoldResult, error) {
-	return nil, errors.New("aiSessionsRenderStub: 用例不折叠")
-}
-
-func (s *aiSessionsRenderStub) FoldPlan(context.Context, aidto.FoldPlanReq, int64) (*aidto.FoldPlanResult, error) {
-	return nil, errors.New("aiSessionsRenderStub: 用例不算折叠方案")
-}
-
-func (s *aiSessionsRenderStub) SendMessage(context.Context, aidto.SendMessageReq) (*aidto.SendMessageResult, error) {
-	return nil, errors.New("aiSessionsRenderStub: 用例不发消息")
-}
-
-type aiSessionsRenderProviders struct{}
-
-func (aiSessionsRenderProviders) ListProviders(context.Context) ([]aidto.Provider, error) {
-	return []aidto.Provider{}, nil
-}
-
-type aiSessionsRenderProvidersWithCard struct{ p aidto.Provider }
-
-func (s aiSessionsRenderProvidersWithCard) ListProviders(context.Context) ([]aidto.Provider, error) {
-	return []aidto.Provider{s.p}, nil
-}
-
-func newAISessionsPageTestRouter(t *testing.T, svc sessionServicePort) *web.Router {
+func (f *sessionFixture) handle(t *testing.T, provider *aimodel.AIProviderEntity) *aihttp.Handle {
 	t.Helper()
-	return newAISessionsPageTestRouterWithProviders(t, svc, aiSessionsRenderProviders{})
+	db := support.NewMigratedPGTestDB(t)
+	if provider != nil {
+		provider.ConfigData = aimodel.JSONMap{}
+		if err := db.Where("provider_key = ?", provider.ProviderKey).Delete(&aimodel.AIProviderEntity{}).Error; err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Create(provider).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, row := range f.rows {
+		entity := aimodel.AISessionEntity{ID: row.ID, SessionKey: "render-test", Title: row.Title, ProviderKey: row.ProviderKey, ModelID: row.ModelID, Status: 1, NextSeq: 1, Version: 1, CreateBy: 101}
+		if err := db.Create(&entity).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Callback().Query().Before("gorm:query").Register("test:session-list", func(tx *gorm.DB) {
+		if tx.DryRun {
+			return
+		}
+		f.queries++
+		if tx.Statement.Table == (aimodel.AIProviderEntity{}).TableName() && provider == nil {
+			t.Error("会话列表不应读取供应商配置")
+		}
+		if tx.Statement.Distinct {
+			f.facets++
+		}
+		if f.listErr != nil {
+			tx.AddError(f.listErr)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Callback().Row().Before("gorm:row").Register("test:session-statistics", func(tx *gorm.DB) {
+		f.aggregates++
+		if tx.Statement.Table == (aimodel.AIEventEntity{}).TableName() {
+			if f.usageErr != nil {
+				tx.AddError(f.usageErr)
+			}
+		} else if f.callsErr != nil {
+			tx.AddError(f.callsErr)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	calls := aiservice.NewCallLogPort(db)
+	ai := aiservice.NewService(db, "", calls)
+	sessions := aiservice.NewSessionService(db, ai, nil, calls, nil, nil)
+	return aihttp.NewHandle(ai, aihttp.AIPagePorts{Sessions: sessions})
 }
 
-func newAISessionsPageTestRouterWithProviders(t *testing.T, svc sessionServicePort, providers providerLister) *web.Router {
+func newAISessionsPageTestRouter(t *testing.T, svc *sessionFixture) *web.Router {
+	t.Helper()
+	return newAISessionsPageTestRouterWithProviders(t, svc, nil)
+}
+
+func newAISessionsPageTestRouterWithProviders(t *testing.T, svc *sessionFixture, providers *aimodel.AIProviderEntity) *web.Router {
 	t.Helper()
 	router, _ := newAISessionsPageTestRouterWithAccess(t, svc, providers, aiSessionsRenderAccess)
 	return router
@@ -141,7 +117,7 @@ var aiSessionsRenderAccess = map[string]bool{
 	"POST /api/ai/provider/save": true, "POST /api/ai/provider/status": true, "POST /api/ai/provider/delete": true,
 }
 
-func newAISessionsPageTestRouterWithAccess(t *testing.T, svc sessionServicePort, providers providerLister, allowed map[string]bool) (*web.Router, *httptest.ResponseRecorder) {
+func newAISessionsPageTestRouterWithAccess(t *testing.T, svc *sessionFixture, providers *aimodel.AIProviderEntity, allowed map[string]bool) (*web.Router, *httptest.ResponseRecorder) {
 	t.Helper()
 
 	logDir := filepath.Join(t.TempDir(), "logs")
@@ -209,23 +185,22 @@ func newAISessionsPageTestRouterWithAccess(t *testing.T, svc sessionServicePort,
 		c.Set("user_id", int64(101))
 		c.Next()
 	})
-	handle := NewHandle(nil, AIPagePorts{SessionPort: svc, Providers: providers})
-
-	aiRoutes := router.Scene(aiErrScene)
-	aiRoutes.GET("/admin/ai/sessions", handle.SessionsPage)
-	aiRoutes.GET("/admin/ai/providers", handle.ProvidersPage)
+	h := svc.handle(t, providers)
+	aiRoutes := router.Scene("ai")
+	aiRoutes.GET("/admin/ai/sessions", h.SessionsPage)
+	aiRoutes.GET("/admin/ai/providers", h.ProvidersPage)
 	if err := router.Group("/admin/ai").BindViews(); err != nil {
 		t.Fatal(err)
 	}
 	return router, httptest.NewRecorder()
 }
 
-func requestAISessionsPage(t *testing.T, svc sessionServicePort) *httptest.ResponseRecorder {
+func requestAISessionsPage(t *testing.T, svc *sessionFixture) *httptest.ResponseRecorder {
 	t.Helper()
 	return requestAISessionsPageLang(t, svc, "")
 }
 
-func requestAISessionsPageLang(t *testing.T, svc sessionServicePort, lang string) *httptest.ResponseRecorder {
+func requestAISessionsPageLang(t *testing.T, svc *sessionFixture, lang string) *httptest.ResponseRecorder {
 	t.Helper()
 	i18n.InjectForTest(nil, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
@@ -240,7 +215,7 @@ func requestAISessionsPageLang(t *testing.T, svc sessionServicePort, lang string
 	return rec
 }
 
-func requestAISessionsPageWithProviders(t *testing.T, svc sessionServicePort, providers providerLister) *httptest.ResponseRecorder {
+func requestAISessionsPageWithProviders(t *testing.T, svc *sessionFixture, providers *aimodel.AIProviderEntity) *httptest.ResponseRecorder {
 	t.Helper()
 	i18n.InjectForTest(nil, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
@@ -253,8 +228,8 @@ func requestAISessionsPageWithProviders(t *testing.T, svc sessionServicePort, pr
 func TestAISessionsPageMainListFailureReturnsJSON(t *testing.T) {
 	const rawErrText = `pq: relation "ai_sessions" does not exist (SQLSTATE 42P01)`
 
-	stub := &aiSessionsRenderStub{listErr: errors.New(rawErrText)}
-	rec := requestAISessionsPage(t, stub)
+	fixture := &sessionFixture{listErr: errors.New(rawErrText)}
+	rec := requestAISessionsPage(t, fixture)
 	body := rec.Body.String()
 
 	if rec.Code != http.StatusInternalServerError {
@@ -282,9 +257,8 @@ func TestAISessionsPageMainListFailureReturnsJSON(t *testing.T) {
 		}
 	}
 
-	if stub.usageCalls != 0 || stub.trendCalls != 0 || stub.optionsCalls != 0 {
-		t.Errorf("失败时不该再取看板/趋势/筛选候选，实际 usage=%d trend=%d options=%d",
-			stub.usageCalls, stub.trendCalls, stub.optionsCalls)
+	if fixture.queries != 1 || fixture.aggregates != 0 || fixture.facets != 0 {
+		t.Errorf("主查询失败后仍读取额外数据: %+v", fixture)
 	}
 }
 
@@ -296,7 +270,7 @@ func TestAISessionsPageMainListFailureRendersEnglishWhenTermPresent(t *testing.T
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
 	const rawErrText = `pq: relation "ai_sessions" does not exist (SQLSTATE 42P01)`
-	router := newAISessionsPageTestRouter(t, &aiSessionsRenderStub{listErr: errors.New(rawErrText)})
+	router := newAISessionsPageTestRouter(t, &sessionFixture{listErr: errors.New(rawErrText)})
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/ai/sessions?lang=en-US", nil))
 	body := rec.Body.String()
@@ -317,7 +291,7 @@ func TestAISessionsPageMainListFailureRendersEnglishWhenTermPresent(t *testing.T
 
 func TestAISessionsPageMainListFailureFallsBackWhenTermMissing(t *testing.T) {
 	const rawErrText = `pq: relation "ai_sessions" does not exist (SQLSTATE 42P01)`
-	rec := requestAISessionsPageLang(t, &aiSessionsRenderStub{listErr: errors.New(rawErrText)}, "en-US")
+	rec := requestAISessionsPageLang(t, &sessionFixture{listErr: errors.New(rawErrText)}, "en-US")
 	body := rec.Body.String()
 
 	if !strings.Contains(body, "系统内部错误，请稍后重试") {
@@ -331,8 +305,8 @@ func TestAISessionsPageMainListFailureFallsBackWhenTermMissing(t *testing.T) {
 }
 
 func TestAISessionsPageWithoutReadAccessOmitsRows(t *testing.T) {
-	stub := &aiSessionsRenderStub{rows: []aidto.Session{{ID: 7, Title: "受限会话"}}, total: 1}
-	router, rec := newAISessionsPageTestRouterWithAccess(t, stub, aiSessionsRenderProviders{}, map[string]bool{})
+	fixture := &sessionFixture{rows: []aidto.Session{{ID: 7, Title: "受限会话"}}}
+	router, rec := newAISessionsPageTestRouterWithAccess(t, fixture, nil, map[string]bool{})
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/ai/sessions", nil))
 	if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "受限会话") {
 		t.Fatalf("没有列表权限时不得渲染会话行，状态 %d", rec.Code)
@@ -340,7 +314,7 @@ func TestAISessionsPageWithoutReadAccessOmitsRows(t *testing.T) {
 }
 
 func TestAISessionsPageSuccessEmptyRendersList(t *testing.T) {
-	rec := requestAISessionsPage(t, &aiSessionsRenderStub{})
+	rec := requestAISessionsPage(t, &sessionFixture{})
 	body := rec.Body.String()
 
 	if rec.Code != http.StatusOK {
@@ -362,16 +336,15 @@ func TestAISessionsPageSuccessEmptyRendersList(t *testing.T) {
 }
 
 func TestAISessionsPageSuccessWithRowRendersRow(t *testing.T) {
-	stub := &aiSessionsRenderStub{
+	fixture := &sessionFixture{
 		rows: []aidto.Session{{
 			ID: 7, SessionKey: "sess-7", Title: "会话渲染样例", ProviderKey: "openai",
 			ModelID: "gpt-x", Status: 1, EventCount: 3, ContextTokens: 1200,
 			UpdateTime: utils.NewJSONTime(time.Date(2026, 10, 8, 12, 0, 0, 0, time.UTC)),
 		}},
-		total: 1,
 	}
 
-	rec := requestAISessionsPage(t, stub)
+	rec := requestAISessionsPage(t, fixture)
 	body := rec.Body.String()
 
 	if rec.Code != http.StatusOK {
@@ -386,7 +359,7 @@ func TestAISessionsPageSuccessWithRowRendersRow(t *testing.T) {
 
 func TestAISessionsPageLoadFailureKeepsRawErrorInLog(t *testing.T) {
 	rawErr := errors.New(`pq: relation "ai_sessions" does not exist (SQLSTATE 42P01)`)
-	rec := requestAISessionsPage(t, &aiSessionsRenderStub{listErr: rawErr})
+	rec := requestAISessionsPage(t, &sessionFixture{listErr: rawErr})
 
 	body := rec.Body.String()
 	for _, leaked := range []string{rawErr.Error(), html.EscapeString(rawErr.Error())} {
@@ -406,10 +379,10 @@ func TestAISessionsPageLoadFailureKeepsRawErrorInLog(t *testing.T) {
 
 // 卡片操作逐项按权限渲染，授权的写控件可见，未授权的模型保存按钮不可见。
 func TestAISessionsPageProviderCardExposesWriteControls(t *testing.T) {
-	providers := aiSessionsRenderProvidersWithCard{p: aidto.Provider{
+	providers := &aimodel.AIProviderEntity{
 		ID: 11, ProviderKey: "openai", DisplayName: "样例供应商", Protocol: "openai", Status: 1, Version: 3,
-	}}
-	rec := requestAISessionsPageWithProviders(t, &aiSessionsRenderStub{}, providers)
+	}
+	rec := requestAISessionsPageWithProviders(t, &sessionFixture{}, providers)
 	body := rec.Body.String()
 	if rec.Code != http.StatusOK {
 		t.Fatalf("有供应商应是 200，实际 %d：%s", rec.Code, body)
@@ -437,15 +410,15 @@ func TestAISessionsPageProviderCardExposesWriteControls(t *testing.T) {
 // TestAISessionsPageProviderModelsButtonsGateTheirControls 是上一条的反向验证：
 // 把模型区权限加进按钮集之后，保存表单与候选按钮必须出现。
 func TestAISessionsPageProviderModelsButtonsGateTheirControls(t *testing.T) {
-	providers := aiSessionsRenderProvidersWithCard{p: aidto.Provider{
+	providers := &aimodel.AIProviderEntity{
 		ID: 12, ProviderKey: "openai", DisplayName: "样例供应商", Protocol: "openai", Status: 1, Version: 4,
-	}}
+	}
 	buttons := map[string]bool{
 		"GET /admin/ai/sessions": true, "GET /admin/ai/providers": true,
 		"POST /api/ai/provider/save": true, "POST /api/ai/provider/status": true, "POST /api/ai/provider/delete": true,
 		"POST /api/ai/provider/models/save": true, "POST /api/ai/provider/models/candidates": true,
 	}
-	router, rec := newAISessionsPageTestRouterWithAccess(t, &aiSessionsRenderStub{}, providers, buttons)
+	router, rec := newAISessionsPageTestRouterWithAccess(t, &sessionFixture{}, providers, buttons)
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/ai/providers", nil))
 	body := rec.Body.String()
 	if rec.Code != http.StatusOK {
@@ -463,10 +436,10 @@ func TestAISessionsPageProviderModelsButtonsGateTheirControls(t *testing.T) {
 }
 
 func TestAISessionsPageProviderCardBorrowsBaseKeys(t *testing.T) {
-	providers := aiSessionsRenderProvidersWithCard{p: aidto.Provider{
+	providers := &aimodel.AIProviderEntity{
 		ID: 11, ProviderKey: "openai", DisplayName: "样例供应商", Protocol: "openai", Status: 1, Version: 3,
-	}}
-	rec := requestAISessionsPageWithProviders(t, &aiSessionsRenderStub{}, providers)
+	}
+	rec := requestAISessionsPageWithProviders(t, &sessionFixture{}, providers)
 	body := rec.Body.String()
 
 	if rec.Code != http.StatusOK {
@@ -501,7 +474,7 @@ func TestAISessionsPageProviderCardBorrowsBaseKeys(t *testing.T) {
 }
 
 func TestAISessionsPageFailureDoesNotRenderShell(t *testing.T) {
-	rec := requestAISessionsPage(t, &aiSessionsRenderStub{listErr: errors.New("boom")})
+	rec := requestAISessionsPage(t, &sessionFixture{listErr: errors.New("boom")})
 	body := rec.Body.String()
 
 	if rec.Code != http.StatusInternalServerError {
@@ -621,18 +594,11 @@ func aiSessionsTestLogHasRawError(t *testing.T, rawErr error) bool {
 	return found
 }
 
-type forbiddenProviderQuery struct{ t *testing.T }
-
-func (f forbiddenProviderQuery) ListProviders(context.Context) ([]aidto.Provider, error) {
-	f.t.Fatal("会话列表不应读取供应商配置")
-	return nil, nil
-}
-
 func TestAISessionListScopeAndQueries(t *testing.T) {
 	for _, detail := range []bool{false, true} {
-		stub := &aiSessionsRenderStub{rows: []aidto.Session{{ID: 11, Title: "受限会话"}}, total: 1}
+		fixture := &sessionFixture{rows: []aidto.Session{{ID: 11, Title: "受限会话", ProviderKey: "a+b", ModelID: "m1"}}}
 		allowed := map[string]bool{"GET /admin/ai/sessions": true, "GET /api/ai/session/get": true, "GET /api/ai/session/events": detail}
-		router, rec := newAISessionsPageTestRouterWithAccess(t, stub, forbiddenProviderQuery{t}, allowed)
+		router, rec := newAISessionsPageTestRouterWithAccess(t, fixture, nil, allowed)
 		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/ai/sessions?provider=a%2Bb&provider=c%26d&model=m1&model=m2", nil))
 		body := html.UnescapeString(rec.Body.String())
 		if rec.Code != http.StatusOK || !strings.Contains(body, "受限会话") || strings.Contains(body, "/admin/ai/sessions/detail?") != detail {
@@ -641,17 +607,17 @@ func TestAISessionListScopeAndQueries(t *testing.T) {
 		if detail && !strings.Contains(body, "provider=a%2Bb&provider=c%26d&model=m1&model=m2") {
 			t.Fatal("详情链接丢失多选筛选")
 		}
-		if stub.usageCalls != 0 || stub.trendCalls != 0 || stub.optionsCalls != 1 {
-			t.Fatal("列表只应读取本页行与筛选项")
+		if fixture.queries != 5 || fixture.facets != 3 || fixture.aggregates != 2 {
+			t.Fatalf("列表只应读取本页行与筛选项: %+v", fixture)
 		}
 	}
 }
 
 func TestAISessionRowFailureDoesNotShowZero(t *testing.T) {
-	for _, stub := range []*aiSessionsRenderStub{{usageErr: errors.New("usage unavailable")}, {callsErr: errors.New("calls unavailable")}} {
-		stub.rows = []aidto.Session{{ID: 7, Title: "失败行"}}
-		stub.total = 1
-		rec := requestAISessionsPage(t, stub)
+	for _, fixture := range []*sessionFixture{{usageErr: errors.New("usage unavailable")}, {callsErr: errors.New("calls unavailable")}} {
+		fixture.rows = []aidto.Session{{ID: 7, Title: "失败行"}}
+
+		rec := requestAISessionsPage(t, fixture)
 		if rec.Code != http.StatusInternalServerError || strings.Contains(rec.Body.String(), "失败行") {
 			t.Fatalf("行统计错误不得伪装成零，状态 %d", rec.Code)
 		}

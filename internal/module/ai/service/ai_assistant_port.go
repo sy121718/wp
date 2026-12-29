@@ -9,18 +9,18 @@ import (
 	aienums "go_wp/internal/module/ai/enums"
 )
 
-type assistantPort struct {
+type Assistant struct {
 	ai       *Service
 	sessions *SessionService
 	pending  *PendingActionService
 }
 
 // NewAssistantPort 构造面向外部入口（如 IM 机器人）的 AI 助手窄适配器。
-func NewAssistantPort(ai *Service, sessions *SessionService, pending *PendingActionService) aicontract.AssistantPort {
-	return &assistantPort{ai: ai, sessions: sessions, pending: pending}
+func NewAssistantPort(ai *Service, sessions *SessionService, pending *PendingActionService) *Assistant {
+	return &Assistant{ai: ai, sessions: sessions, pending: pending}
 }
 
-func (p *assistantPort) Ask(ctx context.Context, userID int64, sessionKey, input string) (*aidto.AssistantReplyResp, error) {
+func (p *Assistant) Ask(ctx context.Context, userID int64, sessionKey, input string) (*aidto.AssistantReplyResp, error) {
 	if p == nil || p.ai == nil || p.sessions == nil {
 		return nil, ErrSessionChatUnavailable
 	}
@@ -58,14 +58,14 @@ func (p *assistantPort) Ask(ctx context.Context, userID int64, sessionKey, input
 	}, nil
 }
 
-func (p *assistantPort) ConfirmAction(ctx context.Context, userID int64, actionID string) (*aidto.PendingActionConfirmResp, error) {
+func (p *Assistant) ConfirmAction(ctx context.Context, userID int64, actionID string) (*aidto.PendingActionConfirmResp, error) {
 	if p == nil || p.pending == nil {
 		return nil, ErrSessionChatUnavailable
 	}
 	return p.pending.Confirm(ctx, userID, actionID)
 }
 
-func (p *assistantPort) CancelAction(ctx context.Context, userID int64, actionID string) (*aidto.PendingActionConfirmResp, error) {
+func (p *Assistant) CancelAction(ctx context.Context, userID int64, actionID string) (*aidto.PendingActionConfirmResp, error) {
 	if p == nil || p.pending == nil {
 		return nil, ErrSessionChatUnavailable
 	}

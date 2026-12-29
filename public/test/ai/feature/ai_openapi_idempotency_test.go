@@ -185,7 +185,7 @@ func TestAISessionPagesTrustAuthenticatedOwner(t *testing.T) {
 	}
 	a := appendFor(101, "alice-message")
 	b := appendFor(202, "bob-message")
-	h := aihttp.NewHandle(nil, aihttp.AIPagePorts{SessionPort: sessions})
+	h := aihttp.NewHandle(nil, aihttp.AIPagePorts{Sessions: sessions})
 	api := aihttp.NewSessionHandle(sessions)
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))

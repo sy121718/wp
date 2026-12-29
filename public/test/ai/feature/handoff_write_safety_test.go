@@ -28,7 +28,7 @@ import (
 )
 
 type handoffProjectStub struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	rows []projectdto.ProjectResp
 }
 
@@ -294,9 +294,9 @@ func TestHandoffWriteSafety(t *testing.T) {
 
 				// 非法 3 位小数拒绝
 				badReq := &productdto.ImportDraftsReq{
-					ProjectID: projA,
+					ProjectID:  projA,
 					OperatorID: "handoff-test",
-					Rows: []productdto.DraftRowReq{{Name: "非法价格", SKU: tc.prefix + "-BAD", Slug: strings.ToLower(tc.prefix) + "-bad", Price: "12.345"}},
+					Rows:       []productdto.DraftRowReq{{Name: "非法价格", SKU: tc.prefix + "-BAD", Slug: strings.ToLower(tc.prefix) + "-bad", Price: "12.345"}},
 				}
 				if _, err := prodSvc.ImportDrafts(ctx, badReq, false); err == nil {
 					t.Fatal("expected 3-decimal yuan price rejected")

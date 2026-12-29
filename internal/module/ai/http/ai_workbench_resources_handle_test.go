@@ -58,7 +58,7 @@ func TestWorkbenchDocumentHTTP(t *testing.T) {
 
 func TestAIWorkbenchCachePolicyBeforeGuard(t *testing.T) {
 	r := web.New(nil)
-	setupAIPages(r, new(aiservice.Service), nil, nil, nil, nil, nil, nil, nil, nil)
+	setupAIPages(r, new(aiservice.Service), nil, nil, nil, nil, nil, nil, nil)
 	for _, tc := range []struct{ method, path, want string }{
 		{"GET", "/ai/workbench/bootstrap", "private, no-store"},
 		{"GET", "/ai/workbench/manage", "private, no-store"},

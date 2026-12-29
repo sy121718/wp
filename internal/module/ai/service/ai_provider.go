@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	admincontract "go_wp/internal/module/admin/contract"
 	"strconv"
 	"strings"
 	"time"
@@ -337,19 +338,14 @@ func (s *AccessTokenService) IssueActingAs(ctx context.Context, userID int64, pr
 type AccessTokenService struct {
 	tokens  *aimodel.AccessTokenModel
 	scopeOK ScopeValidator
-	admins  AdminStatusReader
-}
-
-// AdminStatusReader 是管理员账号状态只读端口（由组合根注入 admin 服务实现）。
-type AdminStatusReader interface {
-	AdminActive(ctx context.Context, id uint64) (bool, error)
+	admins  admincontract.AdminStatusReader
 }
 
 // NewAccessTokenService 构造访问令牌服务：scope 校验器是构造型依赖。
 //
 // scopeOK 由启动层给出（同时看「目录项已启用」与「真实登记过路由」）；
 // 为 nil 时任何 scope 都不被接受 —— 对外入口宁可不通，不可放过未校验的码。
-func NewAccessTokenService(db *gorm.DB, scopeOK ScopeValidator, admins AdminStatusReader) *AccessTokenService {
+func NewAccessTokenService(db *gorm.DB, scopeOK ScopeValidator, admins admincontract.AdminStatusReader) *AccessTokenService {
 	return &AccessTokenService{tokens: aimodel.NewAccessTokenModel(db), scopeOK: scopeOK, admins: admins}
 }
 
