@@ -3,19 +3,19 @@ package webhookhttp
 import (
 	"strconv"
 
-	webhookcontract "go_wp/internal/module/webhook/contract"
 	webhookdto "go_wp/internal/module/webhook/dto"
 	webhookenums "go_wp/internal/module/webhook/enums"
+	webhookservice "go_wp/internal/module/webhook/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
 type Handle struct {
-	svc webhookcontract.EndpointService
+	svc *webhookservice.Service
 }
 
-func NewHandle(svc webhookcontract.EndpointService) *Handle { return &Handle{svc: svc} }
+func NewHandle(svc *webhookservice.Service) *Handle { return &Handle{svc: svc} }
 
 func (h *Handle) EndpointList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[webhookdto.EndpointListReq](c)

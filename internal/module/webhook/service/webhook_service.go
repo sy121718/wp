@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"net"
 	"net/http"
 	"net/url"
@@ -21,6 +20,7 @@ import (
 	webhookmodel "go_wp/internal/module/webhook/model"
 	"go_wp/pkg/crypto"
 	"go_wp/pkg/httpclient/ssrf"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/queue"
 )
 
@@ -41,10 +41,7 @@ func NewService(db *gorm.DB, cipherSecret string) *Service {
 	}
 }
 
-var (
-	_ webhookcontract.EndpointService = (*Service)(nil)
-	_ webhookcontract.Dispatcher      = (*Service)(nil)
-)
+var _ webhookcontract.Dispatcher = (*Service)(nil)
 
 func (s *Service) encryptSecret(plain string) (string, error) {
 	if s.cipherSecret == "" {
