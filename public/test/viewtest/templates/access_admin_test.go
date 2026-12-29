@@ -43,7 +43,7 @@ func adminOtherAccessCases() map[string]accessCase {
 		"admin/dashboard.html":                                      {permissionField: "CanUseAI"},
 		"admin/ai/components/replica.html":                          {caller: `{{import "/admin/ai/components/replica.html"}}{{if canAccess("/api/ai/chat","POST") && canAccess("/api/page/create","POST")}}{{yield replicaDraft()}}{{end}}`},
 		"admin/ai/components/ai_models_appended.html":               {data: map[string]any{"Models": aidto.ProviderCardResp{}, "Provider": &aidto.Provider{}}},
-		"admin/ai/components/ai_write_result.html":                  {data: map[string]any{"Key": "uiOn", "Named": map[string]any{}}},
+		"admin/ai/components/ai_write_result.html":                  {data: map[string]any{"Key": "MsgAISaved"}},
 		"admin/ai/components/capability_filter.html":                {caller: `{{import "/admin/ai/components/capability_filter.html"}}{{yield availabilityFilter(baseURL="/admin",selected="",state="",text="")}}`},
 		"admin/ai/components/expert_edit.html":                      {caller: `{{import "/admin/ai/components/expert_edit.html"}}{{yield expertEditor(allowed=canAccess("/admin/ai/workbench/manage/experts/save","POST"))}}`, data: view.ViewMap(&aiservice.ExpertManager{})},
 		"admin/ai/components/expert_match.html":                     {data: view.ViewMap(&aidto.RoleMatch{})},

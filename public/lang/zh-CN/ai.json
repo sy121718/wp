@@ -387,14 +387,6 @@
       "remark": "enums/ai_msg.go: MsgModelsFetchedDetail（参数化回执）"
     },
     {
-      "key": "MsgAIModelsAdd",
-      "value": "已添加 {n} 个模型。",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "ai",
-      "remark": "ai_msg_presets.go: 勾选追加结果"
-    },
-    {
       "key": "MsgAIModelsBack",
       "value": "已恢复默认模型",
       "scope": "response",

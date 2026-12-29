@@ -1,8 +1,5 @@
-{{named := .Named ?? nil}}
 <p role="status" data-write-result>
     {{if .Key == "MsgAISaved"}}{{ t("MsgAISaved", "已保存") }}
     {{else if .Key == "MsgAIDeleted"}}{{ t("MsgAIDeleted", "已删除") }}
-    {{else if .Key == "MsgAIModelsAdd" && named}}{{ t("MsgAIModelsAdd", "已添加 {n} 个模型。", named) }}
-    {{else if named}}{{ t(.Key, t("uiOpSuccess", "操作成功"), named) }}
     {{else}}{{ t(.Key, t("uiOpSuccess", "操作成功")) }}{{end}}
 </p>

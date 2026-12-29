@@ -69,11 +69,6 @@ func (h *TokenHandle) Create(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	body.UserID = userID(c)
-	return h.createFragmentData(c, body)
-}
-
-// createFragmentData 签发令牌并把片段要用的键一次性备齐（handler 只留绑定与出口）。
-func (h *TokenHandle) createFragmentData(c *web.Ctx, body *aidto.TokenCreateReq) (map[string]any, error) {
 	mineOnly := body.Mine
 	if !isTokenSuperAdmin(c) {
 		mineOnly = true
@@ -142,15 +137,6 @@ func (h *TokenHandle) PurgeRevoked(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.purgeFragmentData(c, body)
-	if err != nil {
-		return nil, err
-	}
-	return c.Fragment(aiTokenPanelTemplate, data), nil
-}
-
-// purgeFragmentData 清理已撤销令牌并回读整块面板所需的事实。
-func (h *TokenHandle) purgeFragmentData(c *web.Ctx, body *aidto.TokenPurgeReq) (map[string]any, error) {
 	body.UserID = int64(userID(c))
 	// 只有超管能清全站：普通管理员进来时 All 一律按 false 处理。
 	if body.All && !isTokenSuperAdmin(c) {
@@ -164,11 +150,10 @@ func (h *TokenHandle) purgeFragmentData(c *web.Ctx, body *aidto.TokenPurgeReq) (
 		return nil, err
 	}
 	visible, hasRevoked := aiservice.TokenRows(rows, body.HideRevoked)
-	return map[string]any{
-		"Tokens":      visible,
-		"oob":         false,
-		"HasRevoked":  hasRevoked,
-		"HideRevoked": body.HideRevoked && hasRevoked,
-		"MineOnly":    !body.All,
-	}, nil
+	return c.Fragment(aiTokenPanelTemplate, &aidto.McpPageResp{
+		Tokens:      visible,
+		HasRevoked:  hasRevoked,
+		HideRevoked: body.HideRevoked && hasRevoked,
+		MineOnly:    !body.All,
+	}), nil
 }

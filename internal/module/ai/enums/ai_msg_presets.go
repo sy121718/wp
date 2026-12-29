@@ -1,7 +1,3 @@
 package aienums
 
-const (
-	MsgModelsAppended = "MsgAIModelsAdd"
-
-	ErrNoModelSelected = "ErrAINoModelSel"
-)
+const ErrNoModelSelected = "ErrAINoModelSel"

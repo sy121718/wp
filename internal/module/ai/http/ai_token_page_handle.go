@@ -37,12 +37,7 @@ func (h *Handle) renderTokens(c *web.Ctx, mineOnly bool) (web.Result, error) {
 		return nil, err
 	}
 	if q.Panel {
-		return c.Fragment(aiTokenPanelTemplate, map[string]any{
-			"Tokens":      data.Tokens,
-			"HasRevoked":  data.HasRevoked,
-			"HideRevoked": data.HideRevoked,
-			"MineOnly":    data.MineOnly,
-		}), nil
+		return c.Fragment(aiTokenPanelTemplate, data), nil
 	}
 	return c.View(TokensPageTemplate, data), nil
 }

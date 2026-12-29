@@ -387,14 +387,6 @@
       "remark": "enums/ai_msg.go: MsgModelsFetchedDetail (parameterised receipt)"
     },
     {
-      "key": "MsgAIModelsAdd",
-      "value": "Added {n} model(s).",
-      "scope": "response",
-      "httpCode": 200,
-      "category": "ai",
-      "remark": "ai_msg_presets.go: append result"
-    },
-    {
       "key": "MsgAIModelsBack",
       "value": "Default models restored",
       "scope": "response",
