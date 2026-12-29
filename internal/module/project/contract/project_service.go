@@ -19,12 +19,19 @@ type (
 	ThemeCreateReq      = projectdto.ThemeCreateReq
 	ThemeUpdateReq      = projectdto.ThemeUpdateReq
 	ThemeResp           = projectdto.ThemeResp
+	ThemePreviewPage    = projectdto.ThemePreviewPage
 	LocaleItem          = projectdto.LocaleItem
 	LocalesSaveReq      = projectdto.LocalesSaveReq
 	LocaleResp          = projectdto.LocaleResp
 
 	SiteSettings = projectdto.SiteSettings
 )
+
+// ThemePreviewer 按主题所属工程提供候选和只读预览，站点与文档由页面服务确定。
+type ThemePreviewer interface {
+	ThemePreviewPages(ctx context.Context, projectID string) ([]ThemePreviewPage, error)
+	CompileThemePreview(ctx context.Context, projectID, pageID string, appearance json.RawMessage) ([]byte, error)
+}
 
 type RetentionPolicyReader interface {
 	ListRetentionPolicies(ctx context.Context) (res []projectdto.RetentionPolicyResp, err error)

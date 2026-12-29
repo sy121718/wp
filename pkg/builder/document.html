@@ -2,7 +2,9 @@
 <html lang="{{ .Lang }}"{{ if .Dir }} dir="{{ .Dir }}"{{ end }}>
 <head>
 <meta charset="utf-8">
-{{ if .UIWords }}{{ .UIWords | unsafe }}
+{{ if .InertPreview }}<meta http-equiv="Content-Security-Policy" content="script-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+{{ end }}{{ if .UIWords }}{{ .UIWords | unsafe }}
 {{ end }}{{ if .PreviewReadOnly }}<meta name="site-preview-mode" content="readonly">
 <meta name="site-preview-state" content="{{ .PreviewState }}">
 {{ end }}<meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,14 +21,14 @@
 {{ end }}{{ .CSS | unsafe }}
 .sky-skip-link{position:absolute;left:-9999px;top:0;z-index:2147483647;padding:10px 16px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;font:14px/1.4 system-ui,sans-serif;text-decoration:none}
 .sky-skip-link:focus{left:16px;top:16px}
-{{ if .PreviewReadOnly }}.sky-preview-notice{position:fixed;inset:auto 16px 16px auto;z-index:2147483647;width:fit-content;max-width:min(360px,calc(100% - 32px));padding:8px 14px;border:1px solid #d4d4d4;border-radius:10px;background:rgba(255,255,255,.96);color:#171717;font:12px/1.5 system-ui,sans-serif;box-shadow:0 4px 20px #0001;pointer-events:none}
+{{ if .PreviewReadOnly && !.InertPreview }}.sky-preview-notice{position:fixed;inset:auto 16px 16px auto;z-index:2147483647;width:fit-content;max-width:min(360px,calc(100% - 32px));padding:8px 14px;border:1px solid #d4d4d4;border-radius:10px;background:rgba(255,255,255,.96);color:#171717;font:12px/1.5 system-ui,sans-serif;box-shadow:0 4px 20px #0001;pointer-events:none}
 {{ end }}</style>
 {{ if .NodeStyles }}{{ range _, ns := .NodeStyles }}<style data-node-style="{{ ns.ID | unsafe }}">{{ ns.CSS | unsafe }}</style>
 {{ end }}{{ end }}</head>
-<body{{ if .BodyClass }} class="{{ .BodyClass | unsafe }}"{{ end }}>
+<body{{ if .InertPreview }} inert{{ end }}{{ if .BodyClass }} class="{{ .BodyClass | unsafe }}"{{ end }}>
 <a class="sky-skip-link" href="#main-content">{{ .SkipLink }}</a>
 {{ .HTML | unsafe }}
-{{ if .PreviewReadOnly }}<aside class="sky-preview-notice" role="status">{{ .PreviewNotice }}</aside>
+{{ if .PreviewReadOnly && !.InertPreview }}<aside class="sky-preview-notice" role="status">{{ .PreviewNotice }}</aside>
 {{ end }}{{ if .PreviewReadOnly }}{{ if .EnhanceScript }}<script>{{ .EnhanceScript | unsafe }}</script>
 {{ end }}{{ else if .RuntimeScriptURL }}<script defer :src=".RuntimeScriptURL"></script>
 {{ else if .EnhanceScript }}<script>{{ .EnhanceScript | unsafe }}</script>

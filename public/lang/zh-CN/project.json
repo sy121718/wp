@@ -1787,6 +1787,12 @@
       "category": "ui"
     },
     {
+      "key": "thmDesktop",
+      "value": "桌面",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "thmEasing",
       "value": "缓动",
       "scope": "admin_ui",
@@ -1817,6 +1823,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmExpand",
+      "value": "放大预览",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "thmExport",
@@ -2518,6 +2530,12 @@
       "remark": "admin.theme_settings.label.motion"
     },
     {
+      "key": "thmNoPage",
+      "value": "此工程还没有可预览的页面，先使用示意图查看风格。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "thmNoProjAction",
       "value": "去页面管理",
       "scope": "admin_ui",
@@ -2844,6 +2862,12 @@
       "category": "ui"
     },
     {
+      "key": "thmPagePick",
+      "value": "预览页面",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "thmPageSample",
       "value": "页面示意",
       "scope": "admin_ui",
@@ -3044,6 +3068,30 @@
       "remark": "admin.theme_settings.label.radius"
     },
     {
+      "key": "thmRealScope",
+      "value": "按草稿和当前主题预览，保留页面与组件的单独设置。可滚动查看，链接和交互已禁用。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "thmRenderError",
+      "value": "预览失败，请检查页面和主题设置后重试。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "thmRendering",
+      "value": "正在生成页面预览…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "thmRetry",
+      "value": "重试预览",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "thmSaveDesign",
       "value": "保存主题",
       "scope": "admin_ui",
@@ -3056,6 +3104,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.shadow"
+    },
+    {
+      "key": "thmShrink",
+      "value": "收起预览",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "thmSiteCopy",

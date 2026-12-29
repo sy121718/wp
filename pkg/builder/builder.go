@@ -65,6 +65,7 @@ func pageHasBreadcrumb(nodes []*core.Node) bool {
 
 type CompiledPage struct {
 	PreviewReadOnly bool
+	InertPreview    bool
 	PreviewState    source.PreviewState
 	UIWords         string
 	PreviewNotice   string
@@ -186,6 +187,7 @@ type compileConfig struct {
 	// interactivePreview 允许草稿预览页（如新标签 /workbench/preview）执行触发器工作流，
 	// 但仍保持 PreviewReadOnly=true，阻止真实表单写入与站点数据请求。
 	interactivePreview bool
+	inertPreview       bool
 
 	degrade *DegradeCollector
 
@@ -203,6 +205,11 @@ func WithCompileMode(mode CompileMode) CompileOption {
 // WithInteractivePreview 在非发布编译模式下启用工作流交互（仅用于独立预览页，画布编辑 iframe 勿开）。
 func WithInteractivePreview() CompileOption {
 	return func(c *compileConfig) { c.interactivePreview = true }
+}
+
+// WithInertPreview 为纯展示的预览关闭脚本和文档交互，不影响画布和发布。
+func WithInertPreview() CompileOption {
+	return func(c *compileConfig) { c.inertPreview = true }
 }
 
 func WithActionResolver(resolve core.ActionResolver) CompileOption {
@@ -842,6 +849,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	compiled := &CompiledPage{
 		PreviewNotice:       ctx.Text("wbPrevReadonly", "模拟预览：不会提交真实数据，请在发布页面中操作。"),
 		PreviewReadOnly:     cfg.mode != CompileModePublish,
+		InertPreview:        cfg.mode == CompileModePreview && cfg.inertPreview,
 		PreviewState:        source.PreviewStateFrom(cfg.ctx),
 		Lang:                lang,
 		SkipLink:            ctx.Text("skipLink", "跳到主要内容"),
@@ -867,9 +875,11 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		Features:            features,
 		NodeStyles:          nodeStyles,
 	}
-	compiled.UIWords, err = siteWords(ctx, compiled)
-	if err != nil {
-		return nil, fmt.Errorf("渲染访客控件词条失败: %w", err)
+	if !compiled.InertPreview {
+		compiled.UIWords, err = siteWords(ctx, compiled)
+		if err != nil {
+			return nil, fmt.Errorf("渲染访客控件词条失败: %w", err)
+		}
 	}
 	if err := buildCtx.Err(); err != nil {
 		return nil, err
@@ -947,11 +957,14 @@ func RenderDocumentWithRuntime(c *CompiledPage, publishRuntime func(string) (str
 		// 仅使用静态兜底，不在 RenderDocument 阶段回查全局词库以保持确定性构建。
 		skipLink = "跳到主要内容"
 	}
-	enhance, err := enhanceScriptFor(scan.attrs, c.EnhanceSource, publishing)
-	if err != nil {
-		return "", err
+	script := ""
+	if !c.InertPreview {
+		enhance, err := enhanceScriptFor(scan.attrs, c.EnhanceSource, publishing)
+		if err != nil {
+			return "", err
+		}
+		script = tracking + enhance + c.MobileToolbarScript + uiScript
 	}
-	script := tracking + enhance + c.MobileToolbarScript + uiScript
 	runtimeURL := ""
 	if publishing && script != "" {
 		runtimeURL, err = publishRuntime(script)
@@ -967,6 +980,7 @@ func RenderDocumentWithRuntime(c *CompiledPage, publishRuntime func(string) (str
 		UIWords:           c.UIWords,
 		PreviewNotice:     c.PreviewNotice,
 		PreviewReadOnly:   c.PreviewReadOnly,
+		InertPreview:      c.InertPreview,
 		PreviewState:      c.PreviewState,
 		Lang:              lang,
 		Dir:               DirAttr(lang),
@@ -984,7 +998,7 @@ func RenderDocumentWithRuntime(c *CompiledPage, publishRuntime func(string) (str
 		CSS:             fullCSS,
 		ThemeVarsCSS:    c.ThemeVarsCSS,
 		FontPreloads:    c.FontPreloads,
-		ThemePrefScript: c.ThemePrefScript,
+		ThemePrefScript: c.ThemePrefScript && !c.InertPreview,
 
 		EnhanceScript:    script,
 		RuntimeScriptURL: runtimeURL,
@@ -1015,6 +1029,7 @@ type documentView struct {
 	UIWords           string
 	PreviewNotice     string
 	PreviewReadOnly   bool
+	InertPreview      bool
 	PreviewState      source.PreviewState
 	Lang              string
 	Dir               string

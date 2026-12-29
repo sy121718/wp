@@ -189,6 +189,12 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 			mw.PageAuthz("/api/theme/list"),
 			themes.ThemeSettings).Name("admin.project.themesSettings")
 
+		// 主题试用读取完整页面草稿，沿用画布预览权限，不开放访客路由。
+		adminPages.Page().POST("/themes/preview", web.NoStore,
+			mw.CasbinMiddlewareForPath("/api/theme/update"), mw.CasbinMiddlewareForPathAs("/api/theme/list", "GET"),
+			mw.CasbinMiddlewareForPathAs("/api/page/list", "GET"), mw.CasbinMiddlewareForPath("/api/page/draft/save"),
+			themes.PreviewThemePage).Name("admin.project.themePreview")
+
 		adminPages.SuccessFragment().POST("/themes/settings/save", mw.CasbinMiddlewareForPath("/api/theme/update"),
 			themes.SaveThemeSettings).OnSuccess(projectenums.ThemeSettingsOKSaved, themeSettingsSavedTextFallback).Name("admin.project.themesSettingsSave")
 

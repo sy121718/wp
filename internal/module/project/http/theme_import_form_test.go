@@ -32,7 +32,7 @@ func (s *stubImportProjectService) ImportTheme(_ context.Context, id string, set
 	return &projectdto.ThemeResp{ID: id, Settings: settings}, nil
 }
 
-type noopThemePages struct{}
+type noopThemePages struct{ PageThemePort }
 
 func (noopThemePages) AttachThemeToUnassigned(context.Context, string, string) error { return nil }
 

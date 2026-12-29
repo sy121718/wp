@@ -26,8 +26,16 @@ type ThemeContrastWarningResp struct {
 	Target float64
 }
 
+// ThemePreviewPage 是可选草稿的最小摘要，不携带文档内容。
+type ThemePreviewPage struct {
+	ID, Title, DraftPath, SiteName string
+}
+
 // ThemeSettingsPageResp 是主题设置页的渲染数据。
 type ThemeSettingsPageResp struct {
+	CanPreviewPages bool
+	PreviewPages    []ThemePreviewPage
+
 	ThemeID   string
 	ThemeName string
 	ProjectID string

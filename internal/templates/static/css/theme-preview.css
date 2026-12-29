@@ -210,3 +210,55 @@
     }
     .theme-studio-fields .section-fold { scroll-margin-block-start: 70px; }
 }
+
+/* 同一个预览框在侧栏与放大模式之间切换，保持页面滚动位置。 */
+dialog.theme-preview-card {
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    color: inherit;
+}
+.theme-preview-card [data-theme-picker] { min-width: 0; }
+.theme-preview-card [data-theme-picker] :is(.form-field, .wbs, .form-select) {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+}
+.theme-preview-card > [data-theme-real] { flex-shrink: 0; }
+.theme-preview-viewport {
+    position: relative;
+    overflow: hidden;
+    height: clamp(260px, 44dvh, 580px);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-md);
+    background: var(--sky-c-bg-soft, #f4f5f6);
+}
+.theme-preview-viewport [data-theme-loading] {
+    position: absolute;
+    inset: 8px 8px auto;
+    margin: 0;
+    padding: 6px 10px;
+    border-radius: var(--ui-r-md);
+    background: var(--sky-c-surface, #fff);
+    pointer-events: none;
+}
+.theme-preview-viewport iframe {
+    position: absolute;
+    inset: 0 auto auto 50%;
+    border: none;
+    max-width: none;
+    transform-origin: top left;
+    background: white;
+}
+.theme-studio > .theme-preview-card:modal {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(98vw, 1380px);
+    max-height: 98dvh;
+    padding: var(--ui-sp-md, 12px);
+}
+.theme-preview-card:modal::backdrop { background: rgb(0 0 0 / 56%); }
+.theme-preview-card:modal [data-theme-nav] { display: none; }
+.theme-preview-card:modal .theme-preview-viewport { height: max(240px, calc(96dvh - 210px)); }

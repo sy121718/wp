@@ -18,6 +18,7 @@ import (
 
 // PageThemePort 是工程主题管理对页面模块的最小端口。
 type PageThemePort interface {
+	projectcontract.ThemePreviewer
 	AttachThemeToUnassigned(ctx context.Context, projectID, themeID string) error
 }
 

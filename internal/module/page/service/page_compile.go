@@ -421,7 +421,11 @@ func (s *Service) CompilePreview(ctx context.Context, docJSON []byte, projectID,
 	if err != nil {
 		return nil, err
 	}
-	return s.renderPreview(ctx, docJSON, projectID, site, currentPath, previewPageID, lang, canvasFrames)
+	option := builder.WithInteractivePreview()
+	if canvasFrames {
+		option = builder.WithCanvasSlotFrames()
+	}
+	return s.renderPreview(ctx, docJSON, projectID, site, currentPath, previewPageID, lang, option, builder.WithNodeStyles())
 }
 
 // CompileDraftPreview 在所选站点上编译未建页的草稿，只返回内存中的预览文档。
@@ -438,10 +442,10 @@ func (s *Service) CompileDraftPreview(ctx context.Context, docJSON []byte, proje
 	if err != nil {
 		return nil, err
 	}
-	return s.renderPreview(ctx, doc, projectID, site, path, "", lang, false)
+	return s.renderPreview(ctx, doc, projectID, site, path, "", lang, builder.WithInteractivePreview(), builder.WithNodeStyles())
 }
 
-func (s *Service) renderPreview(ctx context.Context, docJSON []byte, projectID string, site *projectcontract.SiteResp, currentPath, previewPageID, lang string, canvasFrames bool) (html []byte, err error) {
+func (s *Service) renderPreview(ctx context.Context, docJSON []byte, projectID string, site *projectcontract.SiteResp, currentPath, previewPageID, lang string, extra ...builder.CompileOption) (html []byte, err error) {
 	if projectID != "" && s.project != nil {
 		docJSON, err = pipeline.MergeAppearanceIntoDocument(docJSON, site.Appearance)
 		if err != nil {
@@ -457,16 +461,6 @@ func (s *Service) renderPreview(ctx context.Context, docJSON []byte, projectID s
 		return nil, fmt.Errorf("%w: %v", pagecontract.ErrPreviewInvalidDocument, err)
 	}
 
-	var extra []builder.CompileOption
-	if canvasFrames {
-		extra = append(extra, builder.WithCanvasSlotFrames())
-	} else {
-		// 独立预览页放开触发器工作流交互，仍保持 readonly 禁止真实写请求。
-		extra = append(extra, builder.WithInteractivePreview())
-	}
-	// 画布要按节点维护 <style data-node-style>：预览产物多带一份节点级样式，
-	// 局部替换与节点删除时才能只动属于自己的那一段。
-	extra = append(extra, builder.WithNodeStyles())
 	extra = append(extra, s.previewLocaleOptions(ctx, projectID, currentPath, lang)...)
 	html, err = s.compileDocument(ctx, page, projectID, site, currentPath, previewPageID, buildLang(lang), nil, false,
 		builder.CompileModePreview, nil, nil, extra...)

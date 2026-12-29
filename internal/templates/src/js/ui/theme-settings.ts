@@ -358,6 +358,126 @@
             group.scrollIntoView({ block: 'start' });
         }));
 
+        // 草稿预览独立于保存协议。设备切换只改变视口，避免重复编译和重置滚动。
+        function bindPagePreview(panel: HTMLDialogElement, owner: HTMLFormElement, sample: HTMLElement): void {
+            const page = panel.querySelector<HTMLSelectElement>('[data-theme-page]');
+            const endpoint = page?.dataset.themeEndpoint;
+            const picker = panel.querySelector<HTMLElement>('[data-theme-picker]');
+            const viewport = panel.querySelector<HTMLElement>('[data-theme-viewport]');
+            const frame = panel.querySelector<HTMLIFrameElement>('[data-theme-frame]');
+            const loading = panel.querySelector<HTMLElement>('[data-theme-loading]');
+            const error = panel.querySelector<HTMLElement>('[data-theme-error]');
+            const expand = panel.querySelector<HTMLButtonElement>('[data-theme-expand]');
+            if (!page || !endpoint || !picker || !viewport || !frame || !loading || !error || !expand) return;
+            picker.hidden = false;
+
+            const layout = () => {
+                const available = viewport.clientWidth;
+                if (!available) return;
+                const width = sample.dataset.width === 'phone' ? 390 : 1280;
+                const scale = Math.min(1, available / width);
+                frame.style.width = width + 'px';
+                frame.style.height = Math.ceil(viewport.clientHeight / scale) + 'px';
+                frame.style.transform = 'scale(' + scale + ') translateX(-50%)';
+            };
+            new ResizeObserver(layout).observe(viewport);
+            panel.querySelectorAll('[data-theme-width]').forEach(btn => btn.addEventListener('click', layout));
+
+            const expandText = expand.textContent;
+            const setExpanded = (modal: boolean) => {
+                if (panel.matches(':modal') === modal) return;
+                panel.close();
+                if (modal) panel.showModal();
+                else panel.show();
+                expand.textContent = modal ? expand.dataset.collapse || expandText : expandText;
+                expand.setAttribute('aria-expanded', String(modal));
+                expand.focus({ preventScroll: true });
+                layout();
+            };
+            expand.addEventListener('click', () => setExpanded(!panel.matches(':modal')));
+            panel.addEventListener('cancel', ev => {
+                ev.preventDefault();
+                setExpanded(false);
+            });
+
+            let timer: number | undefined;
+            let active: AbortController | undefined;
+            const render = async (id: string, request: AbortController) => {
+                const current = () => active === request && page.value === id && owner.isConnected && panel.isConnected;
+                const timeout = window.setTimeout(() => request.abort(), 30000);
+                try {
+                    const body = new FormData(owner);
+                    body.set('previewPageId', id);
+                    const token = window.WBUI?.pageToken?.('input') || String(body.get('csrf_token') || '');
+                    if (!token) throw new Error('缺少预览请求凭据');
+                    body.set('csrf_token', token);
+                    const response = await fetch(endpoint, {
+                        method: 'POST', body, mode: 'same-origin', credentials: 'same-origin', redirect: 'error', cache: 'no-store',
+                        signal: request.signal, headers: { Accept: 'text/html', 'X-CSRF-Token': token },
+                    });
+                    if (!current()) return;
+                    if (response.status !== 200 || response.headers.get('X-Theme-Preview') !== '1' ||
+                        response.headers.get('Content-Type')?.split(';')[0]?.trim().toLowerCase() !== 'text/html') {
+                        throw new Error('页面预览响应无效');
+                    }
+                    const html = await response.text();
+                    if (!current()) return;
+                    if (!html.trim() || request.signal.aborted) throw new Error('页面预览不可用');
+                    frame.srcdoc = html;
+                    viewport.hidden = false;
+                    layout();
+                } catch {
+                    if (!current()) return;
+                    frame.removeAttribute('srcdoc');
+                    viewport.hidden = true;
+                    error.hidden = false;
+                } finally {
+                    window.clearTimeout(timeout);
+                    if (current()) {
+                        loading.hidden = true;
+                        viewport.removeAttribute('aria-busy');
+                        active = undefined;
+                    }
+                }
+            };
+            const schedule = (delay: number) => {
+                // 输入发生时立即淘汰旧请求，防止其在防抖窗口内返回并覆盖当前页面。
+                window.clearTimeout(timer);
+                active?.abort();
+                active = undefined;
+                error.hidden = true;
+                const id = page.value;
+                loading.hidden = !id;
+                if (!id) {
+                    viewport.removeAttribute('aria-busy');
+                    return;
+                }
+                viewport.hidden = false;
+                viewport.setAttribute('aria-busy', 'true');
+                const request = new AbortController();
+                active = request;
+                timer = window.setTimeout(() => { void render(id, request); }, delay);
+            };
+            const selectPage = () => {
+                const real = !!page.value;
+                if (!real) setExpanded(false);
+                sample.hidden = real;
+                panel.querySelectorAll<HTMLElement>('[data-theme-sample]').forEach(el => { el.hidden = real; });
+                panel.querySelectorAll<HTMLElement>('[data-theme-real]').forEach(el => { el.hidden = !real; });
+                frame.removeAttribute('srcdoc');
+                schedule(0);
+            };
+            const onEdit = () => { if (page.value) schedule(360); };
+            owner.addEventListener('input', onEdit);
+            owner.addEventListener('change', onEdit);
+            page.addEventListener('change', selectPage);
+            panel.querySelector('[data-theme-retry]')?.addEventListener('click', () => schedule(0));
+            if (page.value) selectPage();
+        }
+        if (card?.tagName === 'DIALOG' && previewScope && form.tagName === 'FORM') {
+            bindPagePreview(card as HTMLDialogElement, form as HTMLFormElement, previewScope);
+        }
+
         form.addEventListener('input', syncPreviewAndDirty);
         form.addEventListener('change', syncPreviewAndDirty);
 

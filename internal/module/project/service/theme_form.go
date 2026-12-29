@@ -31,6 +31,16 @@ func SaveThemeForm(ctx context.Context, themes ThemeFormWriter, id string, form 
 	if err != nil {
 		return nil, err
 	}
+	settings, err := themeFormSettings(theme, form)
+	if err != nil {
+		return settings, err
+	}
+	_, err = themes.UpdateTheme(ctx, &projectdto.ThemeUpdateReq{ID: id, Name: theme.Name, Settings: settings})
+	return settings, err
+}
+
+// themeFormSettings 是保存和整页试用共用的纯转换，未提交的绑定沿用主题库当前值。
+func themeFormSettings(theme *projectdto.ThemeResp, form *projectdto.ThemeSettingsFormReq) (json.RawMessage, error) {
 	if theme == nil {
 		return nil, ErrThemeNotFound
 	}
@@ -82,8 +92,7 @@ func SaveThemeForm(ctx context.Context, themes ThemeFormWriter, id string, form 
 	if _, err := builder.ParseThemeSettings(settings); err != nil {
 		return settings, &InvalidThemeForm{Err: err}
 	}
-	_, err = themes.UpdateTheme(ctx, &projectdto.ThemeUpdateReq{ID: id, Name: theme.Name, Settings: settings})
-	return settings, err
+	return settings, nil
 }
 
 // themeSettingsFromForm 保留主题设置表单的字段归一规则。

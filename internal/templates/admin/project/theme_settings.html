@@ -1,5 +1,5 @@
 {* @route GET /admin/themes/settings *}
-{* 主题库设置，表单与工作台共用字段，局部预览只读当前表单。 *}
+{* 主题库设置。示意图直接读取表单，页面预览只提交独立的草稿快照。 *}
 {{extends "../layout.html"}}
 {{import "../../workbench/theme_fields.html"}}
 {{block pageStyles()}}
@@ -101,14 +101,41 @@
         <p x-for="w in .ContrastWarnings" class="badge badge-warning">{{t("themeAAWarn", "可读性告警：对比度低于 WCAG AA")}} · {{w.Pair}} {{fixed(w.Ratio, 2)}}:1 &lt; {{fixed(w.Target, 1)}}:1</p>
     </div>
     <div class="theme-studio">
-    <aside id="theme-live-preview" class="card card-body theme-preview-card" data-theme-preview-card t:aria-label="thmPrevAria|主题实时预览（仅作用于预览区）">
+    <dialog open id="theme-live-preview" class="card card-body theme-preview-card" data-theme-preview-card t:aria-label="thmPrevAria|主题实时预览（仅作用于预览区）">
         <div class="theme-preview-head">
             <strong class="card-title" t="thmPrevTitle">实时预览</strong>
             <div class="form-inline" role="group" t:aria-label="thmPreviewSize|预览宽度" data-theme-widths hidden>
-                <button type="button" class="btn btn-sm" aria-pressed="true" data-theme-width="auto" t="thmFullWidth">自适应</button>
+                <button type="button" class="btn btn-sm" aria-pressed="true" data-theme-width="auto"><span data-theme-sample t="thmFullWidth">自适应</span><span data-theme-real hidden t="thmDesktop">桌面</span></button>
                 <button type="button" class="btn btn-sm" aria-pressed="false" data-theme-width="phone" t="thmPhoneWidth">手机</button>
+                {{if canUpdateTheme && .CanPreviewPages && len(.PreviewPages) > 0}}
+                <button type="button" class="btn btn-sm" data-theme-real data-theme-expand hidden aria-expanded="false"
+                        t:data-collapse="thmShrink|收起预览" t="thmExpand">放大预览</button>
+                {{end}}
             </div>
         </div>
+        {{if canUpdateTheme && .CanPreviewPages}}
+        {{if len(.PreviewPages) > 0}}
+        <div data-theme-picker hidden>
+            <select x-field id="theme-preview-page" class="form-select" data-theme-page data-theme-endpoint="/admin/themes/preview" t:label="thmPagePick|预览页面">
+                <option value="" t="thmPageSample">页面示意</option>
+                <option x-for="page in .PreviewPages" :value="page.ID">{{page.SiteName}} · {{if page.Title}}{{page.Title}} · {{end}}{{page.DraftPath}}</option>
+            </select>
+        </div>
+        <div data-theme-real hidden>
+            <div class="stack" role="alert" data-theme-error hidden>
+                <p class="form-hint" t="thmRenderError">预览失败，请检查页面和主题设置后重试。</p>
+                <button type="button" class="btn btn-sm" data-theme-retry t="thmRetry">重试预览</button>
+            </div>
+            <div class="theme-preview-viewport" data-theme-viewport>
+                <iframe data-theme-frame sandbox="" referrerpolicy="no-referrer" t:title="thmPagePick|预览页面"></iframe>
+                <p class="hint" role="status" data-theme-loading hidden t="thmRendering">正在生成页面预览…</p>
+            </div>
+        </div>
+        <p class="hint" data-theme-real hidden t="thmRealScope">按草稿和当前主题预览，保留页面与组件的单独设置。可滚动查看，链接和交互已禁用。</p>
+        {{else}}
+        <p class="hint" t="thmNoPage">此工程还没有可预览的页面，先使用示意图查看风格。</p>
+        {{end}}
+        {{end}}
         <div class="theme-preview-stage" data-theme-preview-scope>
             <div class="theme-preview-slot theme-preview-bar">
                 <span t="thmPreviewAnn">公告条</span>
@@ -148,8 +175,8 @@
             <button type="button" class="btn btn-sm" data-theme-jump="headerTemplateId" t="thmGlobalParts">全局区块</button>
             <button type="button" class="btn btn-sm" data-theme-jump="button.background" t="thmComponents">组件样式</button>
         </div>
-        <p class="hint" t="thmPrevScope">示意图按当前表单显示，区块仅展示绑定名称。页面和组件单独指定的样式优先。</p>
-    </aside>
+        <p class="hint" data-theme-sample t="thmPrevScope">示意图按当前表单显示，区块仅展示绑定名称。页面和组件单独指定的样式优先。</p>
+    </dialog>
 
     <section class="card card-body theme-studio-fields">
         <div class="theme-preview-head">

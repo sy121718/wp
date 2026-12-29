@@ -1787,6 +1787,12 @@
       "category": "ui"
     },
     {
+      "key": "thmDesktop",
+      "value": "Desktop",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "thmEasing",
       "value": "Easing",
       "scope": "admin_ui",
@@ -1817,6 +1823,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmExpand",
+      "value": "Expand preview",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "thmExport",
@@ -2518,6 +2530,12 @@
       "remark": "admin.theme_settings.label.motion"
     },
     {
+      "key": "thmNoPage",
+      "value": "No pages are available in this project. Use the sample to try out styles.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "thmNoProjAction",
       "value": "Go to pages",
       "scope": "admin_ui",
@@ -2844,6 +2862,12 @@
       "category": "ui"
     },
     {
+      "key": "thmPagePick",
+      "value": "Preview page",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "thmPageSample",
       "value": "Sample page",
       "scope": "admin_ui",
@@ -3044,6 +3068,30 @@
       "remark": "admin.theme_settings.label.radius"
     },
     {
+      "key": "thmRealScope",
+      "value": "This preview uses the draft and current theme, preserving page and component overrides. Scroll to view. Links and interactions are disabled.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "thmRenderError",
+      "value": "Preview failed. Check the page and theme settings and try again.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "thmRendering",
+      "value": "Rendering preview…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "thmRetry",
+      "value": "Retry preview",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "thmSaveDesign",
       "value": "Save theme",
       "scope": "admin_ui",
@@ -3056,6 +3104,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.shadow"
+    },
+    {
+      "key": "thmShrink",
+      "value": "Collapse preview",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "thmSiteCopy",

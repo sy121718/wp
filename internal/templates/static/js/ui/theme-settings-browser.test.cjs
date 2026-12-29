@@ -640,3 +640,160 @@ test('风格预设按路径回填，切换清理残留并保留区块，放弃�
         await browser.close();
     }
 });
+
+test('实际页面预览使用隔离框、独立请求与最新表单，失败拒绝旧结果，退出后停止请求', async () => {
+    const css = fs.readFileSync(path.join(repoRoot, 'internal/templates/static/css/theme-preview.css'), 'utf8');
+    const bundle = fs.readFileSync(path.join(repoRoot, 'internal/templates/static/js/ui/admin-ui.bundle.min.js'), 'utf8');
+    const colorfield = fs.readFileSync(path.join(repoRoot, 'pkg/view/ui/assets/js/ui/colorfield.js'), 'utf8');
+    const requests = [];
+    let release;
+    const html = pageHtml()
+        .replace('</head>', '<meta name="csrf-token" content="preview-token"><style>' + css + '</style></head>')
+        .replace('<input id="p"', '<input data-color-field id="p"')
+        .replace('<section class="card card-body theme-preview-card" data-theme-preview-card>', `
+            <style>dialog:not(:modal) { position: static; }</style>
+            <dialog open class="card card-body theme-preview-card" data-theme-preview-card>
+                <div data-theme-picker hidden>
+                    <select data-theme-page data-theme-endpoint="/admin/themes/preview">
+                        <option value="">示意</option><option value="slow">慢页</option>
+                        <option value="page">商城 · 首页 · /</option><option value="retry">故障</option>
+                    </select>
+                </div>
+                <button data-theme-real data-theme-expand hidden data-collapse="收起">放大</button>
+                <button data-theme-width="phone">手机</button><button data-theme-width="auto">桌面</button>
+                <div data-theme-real hidden>
+                    <p data-theme-loading hidden>加载中</p>
+                    <div data-theme-error hidden><button data-theme-retry>重试</button></div>
+                    <div class="theme-preview-viewport" data-theme-viewport>
+                        <iframe data-theme-frame sandbox="" referrerpolicy="no-referrer"></iframe>
+                    </div>
+                </div>`)
+        .replace('</section>', () => `</dialog>
+            <section data-theme-presets hidden>
+                <script type="application/json" id="theme-design-presets">[{"key":"blue","values":{"colors.primary":"#2255ff"}}]</script>
+                <button data-theme-preset="blue">预设</button>
+            </section>
+            <script>${bundle}</script><script>${colorfield}</script>
+            <script>
+                // 模拟无法中止的在途传输，验证请求被替代后即使返回也不更新画面。
+                const originalFetch = window.fetch;
+                window.fetch = (url, opts) => originalFetch(url, { ...opts, signal: undefined });
+            </script>`)
+        .replace('<form id="theme-settings-form" data-project-id="proj-a">', `
+            <form id="theme-settings-form" data-project-id="proj-a">
+                <input type="hidden" name="id" value="theme-id">
+                <input type="hidden" name="csrf_token" value="original-token">`);
+    const server = http.createServer((req, res) => {
+        if (req.method !== 'POST') {
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(html);
+            return;
+        }
+        const request = new Request('http://127.0.0.1' + req.url, {
+            method: req.method, body: req, duplex: 'half', headers: { 'Content-Type': req.headers['content-type'] },
+        });
+        request.formData().then(fields => {
+            const values = Object.fromEntries(fields);
+            const id = values.previewPageId;
+            requests.push({ url: req.url, csrf: req.headers['x-csrf-token'], ...values });
+            const attempt = requests.filter(item => item.previewPageId === 'retry').length;
+            const finish = () => {
+                const headers = { 'Content-Type': 'text/html; charset=utf-8', 'X-Theme-Preview': '1' };
+                let status = 200;
+                if (id === 'retry') {
+                    if (attempt === 1) delete headers['X-Theme-Preview'];
+                    if (attempt === 2) headers['Content-Type'] = 'text/plain';
+                    if (attempt === 3) status = 422;
+                }
+                res.writeHead(status, headers);
+                res.end(`<!doctype html><html><body inert style="height:4000px"><header>${id}</header><main>${values['colors.primary']}</main><footer>${values.headerTemplateId}</footer></body></html>`);
+            };
+            if (id === 'slow') release = finish;
+            else finish();
+        }).catch(error => { res.destroy(error); });
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const browser = await puppeteer.launch({ executablePath: chromePath, headless: true, args: ['--no-sandbox'] });
+    try {
+        const page = await browser.newPage();
+        const errors = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.setViewport({ width: 1350, height: 900 });
+        await page.goto(`http://127.0.0.1:${server.address().port}/`, { waitUntil: 'domcontentloaded' });
+        const rendered = text => page.waitForFunction(value => {
+            return document.querySelector('[data-theme-loading]').hidden &&
+                document.querySelector('[data-theme-frame]').srcdoc.includes(value);
+        }, { timeout: 5000 }, text);
+        assert.equal(requests.length, 0);
+        await page.select('[data-theme-page]', 'slow');
+        await page.waitForSelector('[data-theme-loading]', { visible: true });
+        for (let i = 0; i < 100 && !release; i++) await new Promise(resolve => setTimeout(resolve, 20));
+        assert.ok(release);
+        await page.select('[data-theme-page]', 'page');
+        await rendered('<header>page</header>');
+        release();
+        await page.waitForNetworkIdle({ idleTime: 150 });
+        const meta = await page.$eval('[data-theme-frame]', frame => ({
+            sandbox: frame.getAttribute('sandbox'), referrer: frame.referrerPolicy,
+            foreign: frame.contentDocument === null, width: frame.clientWidth, stale: frame.srcdoc.includes('slow'),
+        }));
+        assert.deepEqual(meta, { sandbox: '', referrer: 'no-referrer', foreign: true, width: 1280, stale: false });
+        assert.equal(requests[1].csrf, 'preview-token');
+        assert.equal(requests[1].csrf_token, 'preview-token');
+        assert.equal(requests[1].id, 'theme-id');
+        assert.equal(await page.$eval('[data-theme-discard]', btn => btn.disabled), true);
+        await page.click('[data-theme-expand]');
+        await page.waitForSelector('dialog:modal');
+        await page.click('[data-theme-width=phone]');
+        assert.equal(await page.$eval('[data-theme-frame]', frame => frame.clientWidth), 390);
+        const inner = await (await page.$('[data-theme-frame]')).contentFrame();
+        await page.evaluate(() => new Promise(requestAnimationFrame));
+        await page.hover('[data-theme-frame]');
+        await page.mouse.wheel({ deltaY: 430 });
+        for (let i = 0; i < 50 && !await inner.evaluate(() => scrollY > 0); i++) {
+            await new Promise(resolve => setTimeout(resolve, 20));
+        }
+        assert.ok(await inner.evaluate(() => scrollY > 0));
+        await page.keyboard.press('Escape');
+        assert.equal(await page.$eval('dialog', d => d.open && !d.matches(':modal')), true);
+        assert.equal(requests.length, 2);
+        await page.select('#header', 'h1');
+        await page.click('[data-theme-preset=blue]');
+        await rendered('<main>#2255ff</main>');
+        assert.equal(requests.length, 3);
+        assert.equal(requests[2].headerTemplateId, 'h1');
+        await page.select('#header', '');
+        await rendered('<footer></footer>');
+        assert.equal(requests[3].headerTemplateId, '');
+        await page.$eval('.wbc-native', picker => {
+            picker.value = '#cc1133';
+            picker.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await rendered('<main>#cc1133</main>');
+        await page.click('[data-theme-field-reset="colors.primary"]');
+        await rendered('<main></main>');
+        await page.type('#p', '#1e3456');
+        await rendered('<main>#1e3456</main>');
+        await page.click('[data-theme-discard]');
+        await rendered('<main>#114488</main>');
+        assert.equal(await page.$eval('[name=csrf_token]', input => input.value), 'original-token');
+        await page.select('[data-theme-page]', 'retry');
+        for (let i = 0; i < 3; i++) {
+            await page.waitForSelector('[data-theme-error]', { visible: true, timeout: 5000 });
+            assert.equal(await page.$eval('[data-theme-frame]', f => f.hasAttribute('srcdoc')), false);
+            await page.click('[data-theme-retry]');
+        }
+        await rendered('<header>retry</header>');
+        await page.select('[data-theme-page]', '');
+        await page.click('[data-theme-preset=blue]');
+        await page.waitForNetworkIdle({ idleTime: 450 });
+        assert.equal(requests.length, 12);
+        assert.ok(requests.every(req => req.url === '/admin/themes/preview'));
+        assert.equal(await page.$eval('[data-theme-frame]', f => f.hasAttribute('srcdoc')), false);
+        assert.equal(await page.$eval('[data-theme-preview-scope]', el => el.hidden), false);
+        assert.deepEqual(errors, []);
+    } finally {
+        await browser.close();
+        server.close();
+    }
+});

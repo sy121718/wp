@@ -157,6 +157,7 @@ func (m *Model) ListAllForSite(ctx context.Context, projectID, siteID, themeID s
 }
 
 type PageTitleRow struct {
+	SiteID       string  `gorm:"column:site_id"`
 	ArtifactHash string  `gorm:"column:artifact_hash"`
 	ID           string  `gorm:"column:id"`
 	Kind         string  `gorm:"column:kind"`
@@ -172,10 +173,10 @@ func (m *Model) ListPageTitles(ctx context.Context, projectID, siteID string) (r
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.Table(tableNamePages+" AS p").Where("p.project_id = ? AND p.deleted_at IS NULL", projectID)
 		if siteID != "" {
-			q = q.Select("p.id, p.kind, p.draft_path, pp.active_path, pp.artifact_hash, COALESCE(p.draft_document->'settings'->'seo'->>'title', '') AS seo_title").
+			q = q.Select("p.id, p.site_id, p.kind, p.draft_path, pp.active_path, pp.artifact_hash, COALESCE(p.draft_document->'settings'->'seo'->>'title', '') AS seo_title").
 				Joins("LEFT JOIN "+tableNamePagePublications+" AS pp ON pp.page_id = p.id AND pp.artifact_id = p.active_artifact_id").Where("p.site_id = ?", siteID)
 		} else {
-			q = q.Select("p.id, p.kind, p.draft_path, p.active_path, COALESCE(p.draft_document->'settings'->'seo'->>'title', '') AS seo_title")
+			q = q.Select("p.id, p.site_id, p.kind, p.draft_path, p.active_path, COALESCE(p.draft_document->'settings'->'seo'->>'title', '') AS seo_title")
 		}
 		return q.Order("p.update_time DESC, p.id DESC").Find(&rows).Error
 	})

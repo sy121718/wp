@@ -2,12 +2,14 @@ package projectservice
 
 import (
 	"context"
+	"strconv"
+	"strings"
+
+	"github.com/google/uuid"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/pkg/builder"
 	json "go_wp/pkg/jsonx"
-	"strconv"
-	"strings"
 )
 
 // ThemeManagement 列表与发布共用默认颜色，按实际生效的槽位统计绑定。
@@ -73,7 +75,7 @@ type themeReader interface {
 }
 
 // ThemeSettings 必须在所有结构候选读取成功后才能交付可写表单。
-func ThemeSettings(ctx context.Context, projects themeReader, themeID string) (*projectdto.ThemeSettingsPageResp, error) {
+func ThemeSettings(ctx context.Context, projects themeReader, themeID string, preview projectcontract.ThemePreviewer) (*projectdto.ThemeSettingsPageResp, error) {
 	theme, err := projects.GetTheme(ctx, themeID)
 	if err != nil {
 		return nil, err
@@ -102,7 +104,15 @@ func ThemeSettings(ctx context.Context, projects themeReader, themeID string) (*
 	if err != nil {
 		return nil, err
 	}
+	var pages []projectdto.ThemePreviewPage
+	if preview != nil {
+		pages, err = preview.ThemePreviewPages(ctx, theme.ProjectID)
+		if err != nil {
+			return nil, err
+		}
+	}
 	return &projectdto.ThemeSettingsPageResp{
+		PreviewPages: pages, CanPreviewPages: preview != nil,
 		ThemeID: theme.ID, ThemeName: theme.Name, ProjectID: theme.ProjectID, CopySources: sources,
 		Presets: themePresetKeys(), PresetsJSON: ThemePresetsJSON(),
 		PColor: ts.Colors.Primary, TColor: ts.Colors.Text, BgColor: ts.Colors.Background, SColor: ts.Colors.Surface, BdColor: ts.Colors.Border, FontFamily: ts.Typography.Body.FontFamily,
@@ -255,4 +265,41 @@ func themeContrastWarnings(ts *builder.ThemeSettings) []projectdto.ThemeContrast
 		out = append(out, projectdto.ThemeContrastWarningResp{Pair: w.Pair, Ratio: w.Ratio, Target: w.Target})
 	}
 	return out
+}
+
+// PreviewThemePage 与应用主题使用相同的外观字段。禁止客户端指定工程、站点、文档或发布路径。
+func PreviewThemePage(ctx context.Context, themes workbenchSettingsReader, pages projectcontract.ThemePreviewer, req *projectdto.ThemePreviewFormReq) ([]byte, error) {
+	if pages == nil || req == nil || uuid.Validate(req.ID) != nil {
+		return nil, ErrThemeNotFound
+	}
+	theme, err := themes.GetTheme(ctx, req.ID)
+	if err != nil {
+		return nil, err
+	}
+	settings, err := themeFormSettings(theme, &req.ThemeSettingsFormReq)
+	if err != nil {
+		return nil, err
+	}
+	appearance, err := stripThemeSourceIDs(settings)
+	if err != nil {
+		return nil, err
+	}
+	// 预览编译器对丢失的模板允许占位，新的错误绑定应在这里先拒绝。
+	var bindings builder.StructureBindings
+	if err := json.Unmarshal(appearance, &bindings); err != nil {
+		return nil, ErrInvalidThemeSettings
+	}
+	if ids := bindings.TemplateBindings(); len(ids) != 0 {
+		opts, err := themes.StructureTemplateOptions(ctx, theme.ProjectID)
+		if err != nil {
+			return nil, err
+		}
+		matches := structureChoices(opts, bindings)
+		for _, slot := range []string{"header", "footer", "announcement", "popup"} {
+			if ids[slot] != "" && !matches[slot].matched {
+				return nil, ErrInvalidThemeSettings
+			}
+		}
+	}
+	return pages.CompileThemePreview(ctx, theme.ProjectID, req.PreviewPageID, appearance)
 }

@@ -52,15 +52,21 @@ type ThemeActivateReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
 }
 
+// ThemePreviewFormReq 复用全部设计字段，预览页面只出现在预览请求中。
+type ThemePreviewFormReq struct {
+	ThemeSettingsFormReq
+	PreviewPageID string `form:"previewPageId" binding:"required,uuid"`
+}
+
 // ThemeSettingsFormReq 是「主题设置」页主表单的显式字段表。
 //
 // 字段名与模板控件逐字一致：colors.* / typography.* / button.* / surface.* /
-// motion.* / images.* 都是**字面量点号键**。gin 的 form tag 按字面匹配，不把点号
-// 折成嵌套路径（已用 go test 样例验证 colors.primary 能从 colors.primary=v 绑上），
+// motion.* / images.* 都是**字面量点号键**。form tag 按字面匹配，不把点号
+// 折成嵌套路径，保存和预览按相同的字段表绑定，
 // 所以这里用扁平字段逐字登记，不引入嵌套结构。
 //
 // 本 DTO 只负责字段映射；脚本白名单（builder.ValidateThemeSettings 的 IsSafeCSSValue）、
-// 结构模板哨兵语义仍在控制器侧。字段语义由调用处逐字保持：空串 = 跟随主题内置默认，
+// 结构模板哨兵语义由服务层处理。字段语义由调用处逐字保持：空串 = 跟随主题内置默认，
 // 懒加载骨架屏只有字面量 "true" 为真。
 //
 // 结构模板字段缺失表示未编辑，明确提交空值表示解除绑定。其余槽位不交浏览器回传。

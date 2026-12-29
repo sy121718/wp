@@ -26,14 +26,14 @@ func TestThemeSettingsBindingLifecycle(t *testing.T) {
 	repo := structureRepo{stubThemeFormRepo: &stubThemeFormRepo{theme: &projectdto.ThemeResp{ID: "theme", ProjectID: "p", Settings: json.RawMessage(`{"headerTemplateId":"actual","slotTemplates":{"custom":"extra","popup":"popup-id"}}`)}}}
 	req := projectdto.SettingsPanelReq{ProjectID: "p", ThemeID: "theme"}
 	repo.err = errors.New("候选不可用")
-	if v, err := ThemeSettings(ctx, repo, "theme"); v != nil || !errors.Is(err, repo.err) {
+	if v, err := ThemeSettings(ctx, repo, "theme", nil); v != nil || !errors.Is(err, repo.err) {
 		t.Fatalf("后台未拒绝缺失的候选：%v", err)
 	}
 	if v, err := WorkbenchSettings(ctx, repo, nil, req); v != nil || !errors.Is(err, repo.err) {
 		t.Fatalf("工作台未拒绝缺失的候选：%v", err)
 	}
 	repo.err = nil
-	settings, err := ThemeSettings(ctx, repo, "theme")
+	settings, err := ThemeSettings(ctx, repo, "theme", nil)
 	if err != nil || !settings.TemplateMatched["header"] || settings.TemplateMatched["popup"] || settings.TemplateMatched["footer"] {
 		t.Fatalf("主题候选匹配错误 %v %v", settings, err)
 	}
