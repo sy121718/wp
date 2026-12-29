@@ -11,6 +11,13 @@ import (
 	json "go_wp/pkg/jsonx"
 )
 
+// DescriptionModeReq 的站点只保留返回时的选择，区块和正文从锁定的商品中读取。
+type DescriptionModeReq struct {
+	SiteID    string `form:"siteId" binding:"omitempty,uuid"`
+	ProjectID string `form:"projectId" binding:"required,uuid"`
+	ID        string `form:"id" binding:"required,uuid"`
+}
+
 type CreateReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
 	Name      string `json:"name" form:"name" binding:"required"`

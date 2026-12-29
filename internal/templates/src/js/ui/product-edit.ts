@@ -26,6 +26,7 @@ function productFormText(fields: FormData, key: string): string | null {
         // 外置提交按钮不会继承主表的 inert，回填失败时必须在写入前再次拦截。
         if (form.inert) throw new Error(document.getElementById('words-form')?.dataset.uiBadForm);
         var fields = new FormData(form);
+        const html = productFormText(fields, 'descriptionHtml');
         var payload: ProductEditPayload = {
             id: productFormText(fields, 'id') || '',
             projectId: productFormText(fields, 'projectId') || '',
@@ -37,7 +38,8 @@ function productFormText(fields: FormData, key: string): string | null {
             brandId: productFormText(fields, 'brandId'),
             extraBlockId: productFormText(fields, 'extraBlockId'),
             primaryCategoryId: productFormText(fields, 'primaryCategoryId'),
-            description: { html: productFormText(fields, 'descriptionHtml') || '' },
+            // 画布模式没有富文本控件，不能把缺席字段当作主动清空。
+            description: html === null ? undefined : { html },
             // SEO Meta 可在编辑页直接改：留空即清空，不是「不修改」。
             seoTitle: productFormText(fields, 'seoTitle') || '',
             seoDescription: productFormText(fields, 'seoDescription') || '',

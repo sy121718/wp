@@ -19,6 +19,7 @@ type BoundTemplateView struct {
 
 	URLPath                 string
 	InstanceID              string
+	SiteID                  string
 	RenderMode              string
 	SourceTemplateVersionID string
 }

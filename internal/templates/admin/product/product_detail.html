@@ -1,6 +1,7 @@
 {* @route GET /admin/products/detail *}
 {{extends "../layout.html"}}
 {{import "../partials/work_area.html"}}
+{{import "components/product_canvas.html"}}
 {{import "components/product_change_history.html"}}
 {{import "components/product_price_history.html"}}
 {{import "components/product_status.html"}}
@@ -12,6 +13,8 @@
 {{p := .Product}}
 {{selectedProject := .Scope.ProjectID}}
 {{canUpdate := canAccess("/api/product/update", "POST")}}
+{{canvas := .Canvas ?? nil}}
+{{canvasSiteID := .Canvas?.SiteID ?? ""}}
 {{canSEO := canAccess("/api/product/seo-score", "POST")}}
 {{canViewStock := canAccess("/api/inventory/stock/change", "POST")}}
 {{hasVariantActions := canViewStock}}
@@ -26,6 +29,7 @@
         <a href="#pd-basic" t="pdBasicTitle">基本信息</a>
         <a href="#pd-vars" t="pVarsTitle">变体</a>
         <a href="#pd-publish" t="pdPublishTitle">发布与模板</a>
+        <a x-if="canvas != nil" href="#pd-layout" t="pSiteLayout">本站整页布局</a>
         <a href="#pd-tags" t="pTagsTitle">标签</a>
         <a href="#pd-rating" t="pRating">评分</a>
         <a x-if="canSEO" href="#pd-seo" t="pSeoTitle">SEO 检查</a>
@@ -132,11 +136,13 @@
         </dl>
         {{end}}
         <div class="action-row">
-            <a x-can class="btn btn-ghost" :href='route("admin.product.template", "project", selectedProject, "product", p.ID)' t="pdManageTpl">发布设置与模板</a>
+            <a x-can class="btn btn-ghost" :href='route("admin.product.template", "project", selectedProject, "product", p.ID, "siteId", canvasSiteID)' t="pdManageTpl">发布设置与模板</a>
             <a x-can class="btn btn-ghost" :href='queryURL("/admin/content-templates", "project", selectedProject, "entityType", "product")' t="pdManageTplList">管理模板</a>
             <a class="btn btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", p.Slug) }}" t="pPubTitle">发布记录</a>
         </div>
     </section>
+
+    {{if canvas != nil}}{{yield productCanvas(canvas=canvas, project=selectedProject, product=p.ID)}}{{end}}
 
     <section id="pd-tags" class="card card-body">
         <h2 class="card-title" t="pTagsTitle">标签</h2>
@@ -187,7 +193,7 @@
             <div x-data-item t:label="pSEODescF|SEO 描述">{{if p.SEODescription != ""}}{{p.SEODescription}}{{else}}<span class="text-mute">—</span>{{end}}</div>
         </dl>
         <div class="action-row">
-            <a x-if="canUpdate" class="btn btn-sm btn-ghost" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}" t="pdSeoEdit">在编辑页修改 SEO 元信息</a>
+            <a x-if="canUpdate" class="btn btn-sm btn-ghost" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID, "siteId", canvasSiteID) }}" t="pdSeoEdit">在编辑页修改 SEO 元信息</a>
             <a class="btn btn-sm btn-ghost" :href='route("admin.product.seo", "project", selectedProject, "product", p.ID)' t="pdOpenSeo">打开 SEO 检查</a>
         </div>
     </section>
@@ -199,7 +205,7 @@
                 {{yield productStatus(status=p.Status)}}
             </div>
             <div class="action-row">
-                <a x-if="canUpdate" class="btn btn-primary" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}" t="pRowEdit">编辑</a>
+                <a x-if="canUpdate" class="btn btn-primary" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID, "siteId", canvasSiteID) }}" t="pRowEdit">编辑</a>
                 <a x-can class="btn btn-ghost" data-translate-entity="product" target="_blank" rel="noopener noreferrer"
                    :href='route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", p.ID)' t="trEditSaved">翻译已保存内容</a>
                 <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>

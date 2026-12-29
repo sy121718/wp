@@ -653,6 +653,10 @@ func (w *moduleWiring) wireProduct(modMasterdata *masterdatahttp.MasterDataModul
 		return nil, fmt.Errorf("模块 product 缺少 ProductDeps.Projects，来源 projects.Service")
 	}
 	d.Projects = w.projects.Service
+	if w.blocks == nil || w.blocks.Service == nil {
+		return nil, fmt.Errorf("模块 product 缺少 ProductDeps.Blocks，来源 blocks.Service")
+	}
+	d.Blocks = w.blocks.Service
 	if w.projects == nil || w.projects.Sites == nil {
 		return nil, fmt.Errorf("模块 product 缺少 ProductDeps.Sites，来源 projects.Sites")
 	}

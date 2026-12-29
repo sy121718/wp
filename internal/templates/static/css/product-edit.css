@@ -27,6 +27,12 @@
 }
 /* 桌面三栏时按正文实际宽度收起双列，确保分类与主图都有足够空间。 */
 #product-edit-main { container-type: inline-size; }
+#pd-desc .article-body-head { flex-wrap: wrap; }
+#pd-desc .btn, #pd-layout :is(.btn, .badge) {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 #pd-groups .var-group { margin: 0; }
 @media (max-width: 900px) {
     /* 页首切到纵排时让优先级工具栏按正文宽度折叠，不能再向右换列。 */
@@ -39,24 +45,28 @@
 .variant-attr-list {
     display: flex;
     flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
     align-items: flex-start;
     gap: 8px;
 }
 .variant-attr-fold {
     flex: 0 1 auto;
+    min-width: 0;
     max-width: 100%;
+    overflow-wrap: anywhere;
     border: 1px solid var(--sky-c-border, #e5e7eb);
     border-radius: var(--ui-r-sm, 8px);
     padding: 5px 10px;
     background: var(--sky-c-surface, #fff);
 }
 .variant-attr-summary {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     cursor: pointer;
     list-style: none;
-    white-space: nowrap;
 }
 .variant-attr-summary::-webkit-details-marker { display: none; }
 .variant-attr-summary .var-value {

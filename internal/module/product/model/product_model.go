@@ -741,6 +741,30 @@ func (m *Model) UpdateTx(ctx context.Context, tx *gorm.DB, e *ProductEntity) (er
 	return tx.WithContext(ctx).Model(&ProductEntity{}).Where("id = ?", e.ID).Save(e).Error
 }
 
+func (m *Model) PatchDescriptionTx(ctx context.Context, tx *gorm.DB, product *ProductEntity) error {
+	result := tx.WithContext(ctx).Model(&ProductEntity{}).
+		Where("project_id = ? AND id = ?", product.ProjectID, product.ID).
+		Select("Description", "UpdatedAt").Updates(product)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
+// ListDescriptionBlockRefs 还要覆盖切回富文本后保留的区块。
+func (m *Model) ListDescriptionBlockRefs(ctx context.Context, projectID, blockID string) ([]ProductEntity, error) {
+	var products []ProductEntity
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&ProductEntity{}).Select("id", "name").
+			Where("project_id = ? AND description->>'visualBlockId' = ?", projectID, blockID).
+			Order("id").Find(&products).Error
+	})
+	return products, err
+}
+
 func (m *Model) Delete(ctx context.Context, id, projectID string) (err error) {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return m.DeleteTx(ctx, tx, id)

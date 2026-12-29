@@ -1,0 +1,43 @@
+{{block productCanvas(canvas, project, product, edit=false)}}
+{{path := edit ? route("admin.product.edit") : route("admin.product.detail")}}
+{{back := queryURL(path, "project", project, "product", product, "siteId", canvas.SiteID) + "#pd-layout"}}
+{{canWorkbench := canAccess("/workbench", "GET")}}
+<section class="card card-body form-stack" id="pd-layout">
+    <h2 class="card-title" t="pSiteLayout">本站整页布局</h2>
+    <div x-if="len(canvas.Sites) > 0" class="action-row" role="group" t:aria-label="siteFilterLabel|站点">
+        {{range _, site := canvas.Sites}}
+        {{if site.ID == canvas.SiteID}}
+        <span class="badge badge-info">{{site.Name}} ({{site.Code}})</span>
+        {{else}}
+        <a class="btn btn-sm" {{if edit}}data-save-before="product-edit-main"{{end}}
+           :href='queryURL(path, "project", project, "product", product, "siteId", site.ID) + "#pd-layout"'>{{site.Name}} ({{site.Code}})</a>
+        {{end}}
+        {{end}}
+    </div>
+    {{if canvas.InstanceID}}
+    <p class="form-hint" t="pPageImpact">在画布中保存会立即发布，只改变本站这个商品的整页布局。此后该页不再跟随共享模板。</p>
+    <div class="action-row">
+        <a x-if='canWorkbench && canAccess("/api/presentation/rebuild", "POST")' class="btn btn-primary"
+           {{if edit}}data-save-before="product-edit-main"{{end}}
+           :href='queryURL("/workbench", "instance", canvas.InstanceID, "entityType", "product", "entityId", product, "projectId", project, "siteId", canvas.SiteID, "returnUrl", back)' t="pPageCanvas">编辑本商品整页</a>
+    </div>
+    {{else if canvas.SiteID}}
+    <p class="form-hint" t="pPagePublish">请先在本站发布商品详情页，再编辑本商品整页布局。</p>
+    <div class="action-row">
+        <a x-if='canAccess("/api/product/get", "GET")' class="btn" {{if edit}}data-save-before="product-edit-main"{{end}}
+           :href='route("admin.product.template", "project", project, "product", product, "siteId", canvas.SiteID)' t="pPageGoPub">查看发布设置</a>
+    </div>
+    {{else if len(canvas.Sites) > 0}}
+    <p class="form-hint" t="siteSelectReq">请选择站点</p>
+    {{else}}
+    <p class="form-hint" t="pPageNoSite">请先将商品投放到已启用的站点并发布详情页。</p>
+    {{end}}
+    {{if canvas.TemplateID && canWorkbench && canAccess("/api/contenttemplate/update", "POST")}}
+    <p class="form-hint" t="pTplImpact">发布共享模板会影响所有跟随该模板的商品。</p>
+    <div class="action-row">
+        <a class="btn btn-ghost" {{if edit}}data-save-before="product-edit-main"{{end}}
+           :href='queryURL("/workbench", "template", canvas.TemplateID, "entityType", "product", "entityId", product, "projectId", project, "siteId", canvas.SiteID, "returnUrl", back)' t="pTplCanvas">编辑共享模板</a>
+    </div>
+    {{end}}
+</section>
+{{end}}

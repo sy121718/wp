@@ -2292,6 +2292,12 @@
       "remark": "admin/products.html"
     },
     {
+      "key": "pConvertDesc",
+      "value": "将商品描述转为画布",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
       "key": "pCostPrice",
       "value": "成本价",
       "scope": "admin_ui",
@@ -2346,6 +2352,36 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/products.html"
+    },
+    {
+      "key": "pDescCanvas",
+      "value": "编辑描述画布",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pDescReady",
+      "value": "商品描述画布已就绪",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pDescResumeTip",
+      "value": "继续画布会恢复之前的排版，不会用当前富文本覆盖它。",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pDescRich",
+      "value": "切回富文本",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pDescVisual",
+      "value": "画布只编辑商品描述。原富文本会保留，切回后仍可继续编辑这份画布。",
+      "scope": "admin_ui",
+      "category": "product"
     },
     {
       "key": "pDetailLink",
@@ -2916,6 +2952,36 @@
       "value": "（不指定主分类）",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "pPageCanvas",
+      "value": "编辑本商品整页",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pPageGoPub",
+      "value": "查看发布设置",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pPageImpact",
+      "value": "在画布中保存会立即发布，只改变本站这个商品的整页布局。此后该页不再跟随共享模板。",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pPageNoSite",
+      "value": "请先将商品投放到已启用的站点并发布详情页。",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pPagePublish",
+      "value": "请先在本站发布商品详情页，再编辑本商品整页布局。",
+      "scope": "admin_ui",
+      "category": "product"
     },
     {
       "key": "pPickSkuPh",
@@ -3664,6 +3730,12 @@
       "remark": "related product reference error detail"
     },
     {
+      "key": "pResumeDesc",
+      "value": "继续原描述画布",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
       "key": "pReviewBuyReq",
       "value": "购买过该商品才能发表评论",
       "scope": "response",
@@ -4014,6 +4086,12 @@
       "httpCode": 200,
       "category": "product",
       "remark": "settings-tab"
+    },
+    {
+      "key": "pSiteLayout",
+      "value": "本站整页布局",
+      "scope": "admin_ui",
+      "category": "product"
     },
     {
       "key": "pSkipDuplicate",
@@ -4650,6 +4728,18 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/products.html"
+    },
+    {
+      "key": "pTplCanvas",
+      "value": "编辑共享模板",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pTplImpact",
+      "value": "发布共享模板会影响所有跟随该模板的商品。",
+      "scope": "admin_ui",
+      "category": "product"
     },
     {
       "key": "pTypeBundle",

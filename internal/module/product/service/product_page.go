@@ -122,14 +122,14 @@ func (s *Service) CatalogEntityTemplates(ctx context.Context, projectID string) 
 	return result, nil
 }
 
-func (s *Service) QueryDetailTemplatePanel(ctx context.Context, projectID, productID string) (productcontract.DetailTemplatePanelFacts, error) {
+func (s *Service) QueryDetailTemplatePanel(ctx context.Context, projectID, productID, siteID string) (productcontract.DetailTemplatePanelFacts, error) {
 	out := productcontract.DetailTemplatePanelFacts{}
 	if s.settingsTemplates == nil || s.presentations == nil || productID == "" {
 		return out, nil
 	}
 	out.Available = true
 	var err error
-	out.Bound, err = s.QueryBoundDetailTemplate(ctx, projectID, productID)
+	out.Bound, err = boundDetailTemplate(ctx, s.presentations, projectID, productID, siteID)
 	if err != nil {
 		return out, err
 	}

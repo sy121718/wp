@@ -5,6 +5,7 @@ import (
 	"time"
 
 	analyticscontract "go_wp/internal/module/analytics/contract"
+	blockcontract "go_wp/internal/module/block/contract"
 	commentcontract "go_wp/internal/module/comment/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	fxcontract "go_wp/internal/module/fx/contract"
@@ -194,6 +195,9 @@ func registerProductListPages(pages *web.Router, h *ProductHandle) {
 	pages.GET("/products/detail", mw.PageAuthz("/admin/products"), h.ProductDetailPage).Name("admin.product.detail")
 	pages.GET("/my/products", mw.PageAuthz("/admin/my/products"), h.MyProductsPage).Name("admin.product.mine")
 	pages.GET("/products/edit", mw.PageAuthzAs("/api/product/update", http.MethodPost), h.ProductEditPage).Name("admin.product.edit")
+	pages.Fragment().POST("/products/visual-description", mw.CasbinMiddlewareForPath("/api/product/update"),
+		mw.CasbinMiddlewareForPath("/api/block/create"), h.OpenVisualDescription).Name("admin.product.visualDescription")
+	pages.POST("/products/rich-description", mw.CasbinMiddlewareForPath("/api/product/update"), h.RestoreRichDescription).Name("admin.product.richDescription")
 	pages.GET("/products/variants/import", web.NoStore, mw.PageAuthzAs("/api/product/update", http.MethodPost), h.VariantImportForm).Fragment("admin/product/drawers/variant_import.html").Name("admin.product.variantsImport")
 	pages.GET("/products/variants/bind", web.NoStore, mw.PageAuthzAs("/api/product/update", http.MethodPost), h.VariantForm).Fragment("admin/product/drawers/variant_bind.html").Name("admin.product.variantsBind")
 	pages.GET("/products/variants/edit", web.NoStore, mw.PageAuthzAs("/api/product/update", http.MethodPost), h.VariantForm).Fragment("admin/product/drawers/variant_edit.html").Name("admin.product.variantsEdit")
@@ -314,6 +318,7 @@ type ProductDeps struct {
 
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
+	Blocks   blockcontract.BlockService
 	Sites    projectcontract.SiteReader
 	// 编辑页读取投放站点，商品服务在实体事务内同步投放。
 	Targets      presentationcontract.PublishTargetService
@@ -364,7 +369,7 @@ type ProductModule struct {
 // NewProductModule 构造 product 服务；晚接端口由 Link 在依赖就位后接入。
 func NewProductModule(d ProductDeps) *ProductModule {
 	svc := productservice.NewService(d.Platform.DB, d.Projects, d.MasterData, d.Translator)
-	svc.Link(productservice.ProductLinkDeps{Features: d.Features, Targets: d.Targets})
+	svc.Link(productservice.ProductLinkDeps{Features: d.Features, Targets: d.Targets, Blocks: d.Blocks})
 	m := &ProductModule{
 		Service:            svc,
 		platform:           d.Platform,

@@ -207,7 +207,7 @@ func (s *productPageReaderStub) QueryDetailTemplatePicker(_ context.Context, pro
 func (s *productPageReaderStub) ProductDetailPath(context.Context, string, *productdto.ProductResp) string {
 	return ""
 }
-func (s *productPageReaderStub) QueryDetailTemplatePanel(context.Context, string, string) (productcontract.DetailTemplatePanelFacts, error) {
+func (s *productPageReaderStub) QueryDetailTemplatePanel(context.Context, string, string, string) (productcontract.DetailTemplatePanelFacts, error) {
 	return productcontract.DetailTemplatePanelFacts{}, nil
 }
 func (s *productPageReaderStub) QueryAttributes(_ context.Context, q *productdto.CatalogTaxonomyReq) (*productdto.TaxonomyListResp[*productdto.AttributeResp], error) {

@@ -17,7 +17,7 @@ const (
 
 var fieldWhitelist = map[string][]string{
 	EntityTypeProduct: {
-		"name", "subtitle", "description",
+		"name", "subtitle", "description", "descriptionBlockId",
 
 		"seoTitle", "seoDescription",
 		"imageAlt", "imageAlts",

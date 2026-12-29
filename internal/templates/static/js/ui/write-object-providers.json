@@ -122,7 +122,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateReq",
     "provider": "product-edit",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "2584aa78ba6d34d9",
+    "sourceHash": "3b2dc37b76e47996",
     "fields": [
       "id",
       "projectId",
@@ -276,7 +276,7 @@
     "dto": "go_wp/internal/module/product/dto.CreateTagReq",
     "provider": "product-tag",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "2584aa78ba6d34d9",
+    "sourceHash": "3b2dc37b76e47996",
     "fields": [
       "projectId",
       "name",
@@ -319,7 +319,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateTagReq",
     "provider": "product-tag",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "2584aa78ba6d34d9",
+    "sourceHash": "3b2dc37b76e47996",
     "fields": [
       "id",
       "projectId",
@@ -365,7 +365,7 @@
     "dto": "go_wp/internal/module/product/dto.CreateCategoryReq",
     "provider": "product-category",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "2584aa78ba6d34d9",
+    "sourceHash": "3b2dc37b76e47996",
     "fields": [
       "projectId",
       "siteId",
@@ -413,7 +413,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateCategoryReq",
     "provider": "product-category",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "2584aa78ba6d34d9",
+    "sourceHash": "3b2dc37b76e47996",
     "fields": [
       "id",
       "projectId",
@@ -464,7 +464,7 @@
     "dto": "go_wp/internal/module/product/dto.BulkPricingJSONReq",
     "provider": "product-bulk-pricing",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "2584aa78ba6d34d9",
+    "sourceHash": "3b2dc37b76e47996",
     "fields": [
       "ids",
       "projectId",
@@ -973,7 +973,7 @@
     "dto": "go_wp/internal/module/product/dto.SaveVariantListReq",
     "provider": "product-variant-rows",
     "source": "internal/templates/static/js/ui/product_variant_write.js",
-    "sourceHash": "422c0cc960bab951",
+    "sourceHash": "cc6d6ab693ad11e1",
     "fields": [
       "productId",
       "projectId",

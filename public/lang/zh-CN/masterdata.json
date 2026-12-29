@@ -555,6 +555,22 @@
       "remark": "admin.masterdata.field.product.default_price"
     },
     {
+      "key": "mdPrdDescBlock",
+      "value": "描述画布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product.description_block_id"
+    },
+    {
+      "key": "mdPrdDescMode",
+      "value": "描述模式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product.description_mode"
+    },
+    {
       "key": "mdPrdName",
       "value": "商品名",
       "scope": "admin_ui",

@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	analyticscontract "go_wp/internal/module/analytics/contract"
+	blockcontract "go_wp/internal/module/block/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	fxcontract "go_wp/internal/module/fx/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -54,6 +55,7 @@ type Service struct {
 	features projectcontract.FeatureReader
 	m        *productmodel.Model
 	project  projectcontract.ProjectReader
+	blocks   blockcontract.BlockService
 
 	i18nStaleMarker I18nStaleMarker
 
@@ -84,9 +86,10 @@ type Service struct {
 	runtime *productRuntimeCache
 }
 
-// ProductLinkDeps 是商品模块的晚接依赖：库存、订单、模板、实例与翻译端口。
+// ProductLinkDeps 汇集商品模块晚接的描述区块、库存、订单、模板、实例与翻译端口。
 type ProductLinkDeps struct {
 	Features projectcontract.FeatureReader
+	Blocks   blockcontract.BlockService
 
 	Inventory             inventorycontract.ProductStockPort
 	Availability          productcontract.VariantAvailabilityPort
@@ -109,6 +112,9 @@ func (s *Service) Link(d ProductLinkDeps) {
 	}
 	if d.Features != nil {
 		s.features = d.Features
+	}
+	if d.Blocks != nil {
+		s.blocks = d.Blocks
 	}
 	if d.Inventory != nil {
 		s.invSvc = d.Inventory

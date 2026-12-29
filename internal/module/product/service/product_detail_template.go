@@ -364,7 +364,7 @@ func (s *Service) QueryDetailPublication(ctx context.Context, projectID, product
 	if err != nil {
 		return nil, err
 	}
-	out.Bound, err = s.boundDetailTemplate(ctx, projectID, productID, selected)
+	out.Bound, err = boundDetailTemplate(ctx, s.presentations, projectID, productID, selected)
 	if err != nil {
 		return nil, err
 	}
@@ -381,15 +381,15 @@ func (s *Service) QueryDetailPublication(ctx context.Context, projectID, product
 }
 
 func (s *Service) QueryBoundDetailTemplate(ctx context.Context, projectID, productID string) (productcontract.BoundTemplateView, error) {
-	return s.boundDetailTemplate(ctx, projectID, productID, "")
+	return boundDetailTemplate(ctx, s.presentations, projectID, productID, "")
 }
 
-func (s *Service) boundDetailTemplate(ctx context.Context, projectID, productID, siteID string) (productcontract.BoundTemplateView, error) {
-	if s.presentations == nil || productID == "" {
+func boundDetailTemplate(ctx context.Context, instances DetailTemplateInstancePort, projectID, productID, siteID string) (productcontract.BoundTemplateView, error) {
+	if instances == nil || productID == "" {
 		return productcontract.BoundTemplateView{}, nil
 	}
-	inst, err := s.presentations.GetByEntity(ctx, &presentationcontract.GetByEntityReq{
-		SiteID:     siteID,
+	inst, err := instances.GetByEntity(ctx, &presentationcontract.GetByEntityReq{
+		SiteID: siteID, InstanceRole: "detail",
 		EntityType: productcontract.EntityTypeProduct, EntityID: productID, ProjectID: projectID,
 	})
 	if status, ok := facing.StatusOf(err); ok && status == http.StatusConflict && siteID == "" {
@@ -404,8 +404,13 @@ func (s *Service) boundDetailTemplate(ctx context.Context, projectID, productID,
 	if inst == nil {
 		return productcontract.BoundTemplateView{}, nil
 	}
+	if siteID != "" && (inst.SiteID != siteID || inst.ProjectID != projectID || inst.EntityType != productcontract.EntityTypeProduct ||
+		inst.EntityID != productID || inst.InstanceRole != "detail") {
+		return productcontract.BoundTemplateView{}, productenums.Err(productenums.ErrNotFound)
+	}
 	return productcontract.BoundTemplateView{
 		Exists: true, InstanceID: inst.ID, TemplateID: inst.TemplateID,
+		SiteID: inst.SiteID,
 		Status: inst.Status, URLPath: inst.URLPath, RenderMode: inst.RenderMode,
 		SourceTemplateVersionID: inst.SourceTemplateVersionID,
 	}, nil
@@ -413,4 +418,50 @@ func (s *Service) boundDetailTemplate(ctx context.Context, projectID, productID,
 
 func (s *Service) ProductDetailPath(ctx context.Context, projectID string, product *productdto.ProductResp) string {
 	return projectcontract.DetailPathForProject(ctx, s.project, projectID, projectcontract.KindProduct, product.Slug, product.ID)
+}
+
+// ProductCanvas 只向已投放站点提供同一商品的已发布详情实例。
+type ProductCanvas struct {
+	Sites                          []projectcontract.SiteResp
+	SiteID, InstanceID, TemplateID string
+}
+
+func SelectProductCanvas(sites productcontract.ProductSites, projectID, siteID string) ProductCanvas {
+	var result ProductCanvas
+	if !sites.Known {
+		return result
+	}
+	for _, site := range sites.Sites {
+		if site.ProjectID != projectID || site.ID == "" || site.Status != "active" || !sites.Targets[site.ID] {
+			continue
+		}
+		result.Sites = append(result.Sites, site)
+		if site.ID == siteID {
+			result.SiteID = site.ID
+		}
+	}
+	if siteID == "" && len(result.Sites) == 1 {
+		result.SiteID = result.Sites[0].ID
+	}
+	return result
+}
+
+func (c ProductCanvas) WithBinding(bound productcontract.BoundTemplateView) ProductCanvas {
+	if c.SiteID != "" && bound.SiteID == c.SiteID && bound.Exists && (bound.Status == "active" || bound.Status == "published") {
+		c.InstanceID = bound.InstanceID
+		c.TemplateID = bound.TemplateID
+	}
+	return c
+}
+
+func EditProductCanvas(ctx context.Context, instances DetailTemplateInstancePort, sites productcontract.ProductSites, projectID, productID, siteID string) (ProductCanvas, error) {
+	canvas := SelectProductCanvas(sites, projectID, siteID)
+	if canvas.SiteID == "" {
+		return canvas, nil
+	}
+	bound, err := boundDetailTemplate(ctx, instances, projectID, productID, canvas.SiteID)
+	if err != nil {
+		return ProductCanvas{}, err
+	}
+	return canvas.WithBinding(bound), nil
 }

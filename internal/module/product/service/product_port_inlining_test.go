@@ -116,7 +116,7 @@ func TestDetailTemplatePanelPropagatesEveryReadFailure(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s := NewService(nil, productPageProjectStub{rows: []projectdto.ProjectResp{{ID: "project-1"}}}, stubMasterDataChanges{}, nil)
 			s.Link(ProductLinkDeps{Templates: &inlineTemplatesStub{}, Presentations: tc.pres})
-			_, err := s.QueryDetailTemplatePanel(context.Background(), "project-1", "product-1")
+			_, err := s.QueryDetailTemplatePanel(context.Background(), "project-1", "product-1", "")
 			if !errors.Is(err, failure) {
 				t.Fatalf("读取错误不可降级为空事实：%v", err)
 			}

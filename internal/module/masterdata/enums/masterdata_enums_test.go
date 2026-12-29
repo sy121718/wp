@@ -14,8 +14,8 @@ func TestFieldLabelPairsAreComplete(t *testing.T) {
 		seen[pair.Key] = field
 	}
 
-	if len(fieldLabelPairs) != 22 {
-		t.Fatalf("字段标签应有 22 条，实际 %d", len(fieldLabelPairs))
+	if len(fieldLabelPairs) != 24 {
+		t.Fatalf("字段标签应有 24 条，实际 %d", len(fieldLabelPairs))
 	}
 }
 

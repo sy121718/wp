@@ -1,6 +1,7 @@
 {* @route GET /admin/products/edit *}
 {{extends "../layout.html"}}
 {{import "../partials/work_area.html"}}
+{{import "components/product_canvas.html"}}
 {{import "components/product_change_history.html"}}
 {{import "components/product_price_history.html"}}
 {{import "/ui/count_ring.html"}}
@@ -22,6 +23,13 @@
 {{p := .Product}}
 {{selectedProject := .Scope.ProjectID}}
 {{canUpdate := canAccess("/api/product/update", "POST")}}
+{{canvas := .Canvas ?? nil}}
+{{canvasSiteID := .Canvas?.SiteID ?? ""}}
+{{canSave := canUpdate && !.L10n.Localized}}
+{{canBlock := canSave && canAccess("/workbench", "GET") && canAccess("/api/block/update", "POST")}}
+{{hasVisual := (p.DescriptionMode ?? "") == "visual" && (p.DescriptionBlockID ?? "") != ""}}
+{{canConvert := canBlock && !hasVisual && canAccess("/api/block/create", "POST")}}
+{{showPage := canvas != nil && canSave}}
 {{canVariantCreate := canAccess("/api/product/variant/create", "POST")}}
 {{canVariantSave := canAccess("/api/product/variant/save", "POST")}}
 {{canVariantGenerate := canVariantSave && len(p.Attributes) > 0 && canAccess("/api/product/variant/preview", "POST")}}
@@ -40,6 +48,7 @@
         <a href="#pd-basic" t="pdBasicTitle">基本信息</a>
         <a href="#pd-media" t="pTaxMediaTitle">分类与媒体</a>
         <a href="#pd-desc" t="pDesc">商品描述</a>
+        <a x-if="showPage" href="#pd-layout" t="pSiteLayout">本站整页布局</a>
         <a href="#pd-seo" t="artSeoLabel">SEO 设置</a>
         <a href="#pd-attrs" t="pSpecOnlyTitle">规格参数</a>
         <a href="#pd-tags" t="pTagsTitle">标签</a>
@@ -70,9 +79,9 @@
         </div>
         <div class="page-actions wb-pbar" data-wb-priority-bar>
             <a x-if='canList' class="btn btn-ghost" data-priority="1" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            <a x-if='canList' class="btn" data-priority="1" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}" t="pRowDetail">详情</a>
+            <a x-if='canList' class="btn" data-priority="1" {{if canSave}}data-save-before="product-edit-main"{{end}} href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID, "siteId", canvasSiteID) }}" t="pRowDetail">详情</a>
             <a x-if='canTranslate' class="btn" data-priority="2" data-translate-entity="product" target="_blank" rel="noopener noreferrer" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", .Product.ID) }}" t="pRowTrans">多语言</a>
-            <a x-if='canRead' class="btn" data-priority="2" href="{{ route("admin.product.template", "project", selectedProject, "product", .Product.ID) }}" t="pRowDetailTpl">详情页模板</a>
+            <a x-if='canRead' class="btn" data-priority="2" {{if canSave}}data-save-before="product-edit-main"{{end}} href="{{ route("admin.product.template", "project", selectedProject, "product", .Product.ID, "siteId", canvasSiteID) }}" t="pRowDetailTpl">详情页模板</a>
             <a x-if="canRead" class="btn" data-priority="3" href="{{ route("admin.product.rating", "project", selectedProject, "product", .Product.ID) }}" t="pRating">评分</a>
             <a x-if="canSEO" class="btn" data-priority="3" href="{{ route("admin.product.seo", "project", selectedProject, "product", .Product.ID) }}" t="pRowSeoScore">SEO 评分</a>
             <a x-if='canList' class="btn btn-ghost" data-priority="4" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug) }}" t="pPubTitle">发布记录</a>
@@ -93,7 +102,7 @@
 <div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
     <span class="form-hint" t="l10nEditingLang">编辑语种</span>
     {{range _, code := .L10n.Langs}}
-    <a :class='classList("btn btn-sm", "btn-primary", code == curLang)' href="{{ route("admin.product.edit", "project", selectedProject, "product", productID, "lang", code) }}">{{code}}</a>
+    <a :class='classList("btn btn-sm", "btn-primary", code == curLang)' {{if canSave}}data-save-before="product-edit-main"{{end}} href="{{ route("admin.product.edit", "project", selectedProject, "product", productID, "lang", code, "siteId", canvasSiteID) }}">{{code}}</a>
     {{end}}
 </div>
 {{else}}
@@ -179,12 +188,30 @@
         </section>
 
         <section id="pd-desc" class="card card-body form-stack">
-            <h2 class="card-title" t="pDesc">商品描述</h2>
+            <div class="article-body-head">
+                <h2 class="card-title" t="pDesc">商品描述</h2>
+                <button x-if="canConvert" type="submit" form="product-visual-description" class="btn btn-sm" data-requires-js hidden disabled>
+                    {{if p.DescriptionBlockID ?? ""}}{{t("pResumeDesc", "继续原描述画布")}}{{else}}{{t("pConvertDesc", "将商品描述转为画布")}}{{end}}
+                </button>
+            </div>
+            <div id="pd-desc-feedback" data-write-result></div>
+            {{if hasVisual}}
+            <p class="form-hint" t="pDescVisual">画布只编辑商品描述。原富文本会保留，切回后仍可继续编辑这份画布。</p>
+            <div class="action-row">
+                <a x-if="canBlock" class="btn btn-primary" data-save-before="product-edit-main"
+                   :href='queryURL("/workbench", "block", p.DescriptionBlockID, "entityType", "product", "entityId", p.ID, "projectId", selectedProject, "returnUrl", route("admin.product.edit", "project", selectedProject, "product", p.ID, "siteId", canvasSiteID) + "#pd-desc")' t="pDescCanvas">编辑描述画布</a>
+                <button x-if="canSave" type="submit" form="product-rich-description" class="btn btn-ghost" data-requires-js hidden disabled t="pDescRich">切回富文本</button>
+            </div>
+            {{else}}
+            <p x-if='canConvert && (p.DescriptionBlockID ?? "") != ""' class="form-hint" t="pDescResumeTip">继续画布会恢复之前的排版，不会用当前富文本覆盖它。</p>
             <div class="form-field form-field--wide">
                 <label class="sr-only" for="rich-body-product" t="pDesc">商品描述</label>
                 {{yield richEditor(field="descriptionHtml", key="product", value=richText(p.Description))}}
             </div>
+            {{end}}
         </section>
+
+        {{if showPage}}{{yield productCanvas(canvas=canvas, project=selectedProject, product=p.ID, edit=true)}}{{end}}
 
         <details id="pd-seo" class="card card-body article-seo-fold">
             <summary class="article-seo-summary">
@@ -290,6 +317,25 @@
             <p class="text-mute text-sm">{{ t("pNoAttrShort", "这个工程还没有属性组，先建一个（可留空）。") }} <a x-can :href='route("admin.product.attributes", "project", selectedProject)' t="pAttrLink">商品属性</a></p>
             {{end}}
         </section>
+    </form>
+
+    <form x-if="canConvert" id="product-visual-description" data-write data-save-before="product-edit-main"
+          method="post" action="/admin/products/visual-description" data-write-target="#pd-desc-feedback" data-write-swap="innerHTML"
+          data-write-nav="[data-product-description-link]" hidden>
+        {{csrfField()}}
+        <input type="hidden" name="siteId" :value="canvasSiteID">
+        <input type="hidden" name="projectId" :value="selectedProject">
+        <input type="hidden" name="id" :value="p.ID">
+        <div data-write-status role="status" hidden></div>
+        <div data-write-result></div>
+    </form>
+    <form x-if="canSave && hasVisual" id="product-rich-description" data-write data-save-before="product-edit-main"
+          method="post" action="/admin/products/rich-description" data-write-reload hidden>
+        {{csrfField()}}
+        <input type="hidden" name="projectId" :value="selectedProject">
+        <input type="hidden" name="id" :value="p.ID">
+        <div data-write-status role="status" hidden></div>
+        <div data-write-result></div>
     </form>
 
     <section class="card list-card" id="pd-variants" data-work-freeze-area data-no-viewport-fit

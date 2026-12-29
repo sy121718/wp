@@ -83,11 +83,15 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 	}
 
 	customSKU := strings.TrimSpace(req.SKUCode)
+	description, err := mergeProductDescription(nil, req.Description)
+	if err != nil {
+		return nil, err
+	}
 	metadata := json.Or(req.Metadata, "{}")
 	e := &productmodel.ProductEntity{
 		ID: productID, ProjectID: projectID,
 		Name: strings.TrimSpace(req.Name), Subtitle: req.Subtitle,
-		Description: json.Or(req.Description, "{}"), Slug: slug,
+		Description: description, Slug: slug,
 		Status: productenums.StatusDraft,
 		Unit:   req.Unit, Weight: req.Weight,
 		SEOTitle: req.SEOTitle, SEODescription: req.SEODescription,
@@ -226,9 +230,6 @@ func (s *Service) Update(ctx context.Context, req *productdto.UpdateReq) (res *p
 	if req.Subtitle != nil {
 		e.Subtitle = *req.Subtitle
 	}
-	if req.Description != nil {
-		e.Description = req.Description
-	}
 	if req.Status != nil {
 		newStatus := strings.TrimSpace(*req.Status)
 
@@ -354,6 +355,13 @@ func (s *Service) Update(ctx context.Context, req *productdto.UpdateReq) (res *p
 		}
 		before := productChangeSnapshot(locked)
 		preserveUntouchedFields(e, locked, req)
+		if len(req.Description) > 0 {
+			description, err := mergeProductDescription(locked.Description, req.Description)
+			if err != nil {
+				return err
+			}
+			e.Description = description
+		}
 		if req.CategoryIDs != nil || req.PrimaryCategoryID != nil {
 			scoped := *s
 			scoped.m = productmodel.NewModel(tx)
@@ -922,6 +930,7 @@ func (s *Service) toResp(ctx context.Context, e *productmodel.ProductEntity) (re
 	resp := s.toListResp(e)
 	resp.ImageAlts = decodeStrings(e.ImageAlts)
 	resp.Description = json.Or(e.Description, "{}")
+	resp.DescriptionMode, resp.DescriptionBlockID = descriptionBinding(e.Description)
 	if e.Status == productenums.StatusDraft {
 		resp.DraftRevision = draftRevision(e)
 	}

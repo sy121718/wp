@@ -123,6 +123,22 @@ func (h *ProductHandle) Update(c *web.Ctx) error {
 	return err
 }
 
+func (h *ProductHandle) OpenVisualDescription(c *web.Ctx) (any, error) {
+	req, err := binding.Form[productdto.DescriptionModeReq](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.svc.OpenVisualDescription(c.Context(), req, builtin.OperatorName(c))
+}
+
+func (h *ProductHandle) RestoreRichDescription(c *web.Ctx) error {
+	req, err := binding.Form[productdto.DescriptionModeReq](c)
+	if err != nil {
+		return err
+	}
+	return h.svc.RestoreRichDescription(c.Context(), req, builtin.OperatorName(c))
+}
+
 // Get 读取单个商品事实。
 func (h *ProductHandle) Get(c *web.Ctx) (any, error) {
 	req, err := binding.Query[productdto.GetReq](c)

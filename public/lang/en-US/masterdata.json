@@ -555,6 +555,22 @@
       "remark": "admin.masterdata.field.product.default_price"
     },
     {
+      "key": "mdPrdDescBlock",
+      "value": "Description canvas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product.description_block_id"
+    },
+    {
+      "key": "mdPrdDescMode",
+      "value": "Description mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin.masterdata.field.product.description_mode"
+    },
+    {
       "key": "mdPrdName",
       "value": "Product name",
       "scope": "admin_ui",

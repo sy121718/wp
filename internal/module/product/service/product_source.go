@@ -716,6 +716,9 @@ func productFieldValues(p *productmodel.ProductEntity, variants []*productmodel.
 	if p.ExtraBlockID != nil {
 		out["extraBlockId"] = strings.TrimSpace(*p.ExtraBlockID)
 	}
+	if mode, id := descriptionBinding(p.Description); mode == "visual" && id != "" {
+		out["descriptionBlockId"] = id
+	}
 	if sku := strings.TrimSpace(p.SKUCode); sku != "" {
 		out["sku"] = sku
 	}

@@ -439,3 +439,66 @@ func TestProductTranslatableFieldsFollowLanguage(t *testing.T) {
 		t.Fatalf("无译文字段应回退原文: %s", html)
 	}
 }
+
+func TestVisualDescriptionPublishesOnlyForCurrentProduct(t *testing.T) {
+	f := newDetailFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := t.Context()
+	f.products.Link(productservice.ProductLinkDeps{Blocks: f.blocks})
+	doc := json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"copy","type":"core.text","props":{"mode":"richtext","text":""},"bindings":{"text":{"field":"product.description","hideWhenEmpty":true}}}]}`)
+	if _, err := f.templates.Create(ctx, &contenttemplatedto.CreateReq{EntityType: "product", Name: "描述区", DraftDocument: doc}); err != nil {
+		t.Fatal(err)
+	}
+	id := f.createProduct(t, "手冲壶", "kettle", "原始说明", 78, 78)
+	req := &productdto.DescriptionModeReq{ProjectID: f.projectID, ID: id}
+	entry, err := f.products.OpenVisualDescription(ctx, req, "editor")
+	if err != nil {
+		t.Fatal(err)
+	}
+	block, err := f.blocks.Detail(ctx, &blockdto.DetailReq{ProjectID: f.projectID, ID: entry.BlockID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(block.Document), "原始说明") {
+		t.Fatal("转换时未读取富文本")
+	}
+	page := "/products/kettle"
+	f.publish(t, id, page)
+	if !strings.Contains(activeHTML(t, page), "原始说明") {
+		t.Fatal("未显示首次转换内容")
+	}
+	// 直接替换测试夹具中的文档输入后，重新编译验证当前实体的引用。
+	f.blocks.Link(blockservice.BlockLinkDeps{StalePropagator: func(ctx context.Context, blockID string) error {
+		dep := publish.BlockKey(blockID)
+		ids, err := f.pres.MarkStaleByDependency(ctx, dep.Kind, dep.Key)
+		if err == nil && len(ids) != 1 {
+			t.Errorf("商品发布未登记描述区块依赖: %v", ids)
+		}
+		return err
+	}})
+	if _, err = f.blocks.Update(ctx, &blockdto.UpdateReq{ID: block.ID, Name: block.Name, ExpectedVersion: uint64(block.Version), Document: json.RawMessage(strings.ReplaceAll(string(block.Document), "原始说明", "画布说明"))}); err != nil {
+		t.Fatal(err)
+	}
+	rebuild := func(want, exclude string) {
+		t.Helper()
+		_, err := f.pres.Rebuild(ctx, &presentationdto.RebuildReq{ProjectID: f.projectID, SiteID: f.siteID, EntityType: "product", EntityID: id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if html := activeHTML(t, page); !strings.Contains(html, want) || strings.Contains(html, exclude) {
+			t.Fatalf("发布内容应包含 %s，排除 %s", want, exclude)
+		}
+	}
+	rebuild("画布说明", "原始说明")
+	other := f.createProduct(t, "滤纸", "filter-paper", "滤纸说明", 10, 10)
+	f.publish(t, other, "/products/filter-paper")
+	if html := activeHTML(t, "/products/filter-paper"); strings.Contains(html, "画布说明") || !strings.Contains(html, "滤纸说明") {
+		t.Fatal("同一模板的其他商品内容串用")
+	}
+	if err = f.products.RestoreRichDescription(ctx, req, "editor"); err != nil {
+		t.Fatal(err)
+	}
+	rebuild("原始说明", "画布说明")
+}

@@ -9,8 +9,57 @@ import (
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
+	productcontract "go_wp/internal/module/product/contract"
 	projectdto "go_wp/internal/module/project/dto"
 )
+
+type canvasInstances struct {
+	presentationcontract.PresentationService
+	byEntity *presentationcontract.InstanceResp
+	lookups  []presentationcontract.GetByEntityReq
+}
+
+func (p *canvasInstances) GetByEntity(_ context.Context, req *presentationcontract.GetByEntityReq) (*presentationcontract.InstanceResp, error) {
+	p.lookups = append(p.lookups, *req)
+	return p.byEntity, nil
+}
+
+func TestProductCanvasScope(t *testing.T) {
+	sites := productcontract.ProductSites{Known: true, Targets: map[string]bool{"a": true, "b": true, "off": true, "foreign": true}, Sites: []projectdto.SiteResp{
+		{ID: "a", ProjectID: "p", Status: "active"},
+		{ID: "b", ProjectID: "p", Status: "active"},
+		{ID: "off", ProjectID: "p", Status: "disabled"},
+		{ID: "unlisted", ProjectID: "p", Status: "active"},
+		{ID: "foreign", ProjectID: "other", Status: "active"},
+	}}
+	instance := presentationcontract.InstanceResp{ID: "this-page", ProjectID: "p", SiteID: "a", EntityType: "product", EntityID: "prod", InstanceRole: "detail", Status: "active", TemplateID: "tpl"}
+	port := &canvasInstances{byEntity: &instance}
+	read := func(site string) (ProductCanvas, error) {
+		return EditProductCanvas(context.Background(), port, sites, "p", "prod", site)
+	}
+	for _, id := range []string{"", "off", "unlisted", "foreign", "missing"} {
+		if c, err := read(id); err != nil || len(c.Sites) != 2 || c.SiteID != "" || c.InstanceID != "" || len(port.lookups) != 0 {
+			t.Fatalf("站点 %q 不应读实例或自动改用其它站点 %+v %v", id, c, err)
+		}
+	}
+	if c, err := read("a"); err != nil || c.InstanceID != "this-page" || c.TemplateID != "tpl" || len(port.lookups) != 1 || port.lookups[0].SiteID != "a" {
+		t.Fatalf("没有准确读取目标站点的实例 %+v %v", c, err)
+	}
+	if _, err := read("b"); err == nil {
+		t.Fatal("将 A 站实例当作 B 站实例")
+	}
+	instance.Status = "draft"
+	if c, err := read("a"); err != nil || c.SiteID != "a" || c.InstanceID != "" {
+		t.Fatalf("未发布实例不能进入整页画布 %+v %v", c, err)
+	}
+	delete(sites.Targets, "b")
+	if c, err := read(""); err != nil || c.SiteID != "a" {
+		t.Fatalf("唯一有效投放站点应直接选中 %+v %v", c, err)
+	}
+	if c, err := read("b"); err != nil || c.SiteID != "" {
+		t.Fatalf("明确指定的未投放站点不能回退 %+v %v", c, err)
+	}
+}
 
 type detailTemplatePortStub struct {
 	contenttemplatecontract.ContentTemplateService
@@ -108,7 +157,10 @@ func TestDetailTemplateQueriesPropagatePortFailures(t *testing.T) {
 		func() error { _, err := s.QueryDetailTemplates(context.Background(), "p1"); return err },
 		func() error { _, err := s.QueryDefaultDetailTemplate(context.Background(), "p1"); return err },
 		func() error { _, err := s.QueryBoundDetailTemplate(context.Background(), "p1", "prod-1"); return err },
-		func() error { _, err := s.QueryDetailTemplatePanel(context.Background(), "p1", "prod-1"); return err },
+		func() error {
+			_, err := s.QueryDetailTemplatePanel(context.Background(), "p1", "prod-1", "")
+			return err
+		},
 	}
 	for i, query := range queries {
 		if err := query(); !errors.Is(err, failure) {

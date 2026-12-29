@@ -136,11 +136,13 @@ func IsValidAction(action string) bool {
 }
 
 var fieldLabelPairs = map[string]LabelPair{
-	EntityProduct + ".name":          {"mdPrdName", "商品名"},
-	EntityProduct + ".slug":          {"mdPrdSlug", "URL 段"},
-	EntityProduct + ".status":        {"mdPrdStatus", "上下架状态"},
-	EntityProduct + ".default_price": {"mdPrdDefPrice", "商品级默认售价"},
-	EntityProduct + ".brand_id":      {"mdPrdBrandId", "品牌"},
+	EntityProduct + ".name":                 {"mdPrdName", "商品名"},
+	EntityProduct + ".slug":                 {"mdPrdSlug", "URL 段"},
+	EntityProduct + ".status":               {"mdPrdStatus", "上下架状态"},
+	EntityProduct + ".default_price":        {"mdPrdDefPrice", "商品级默认售价"},
+	EntityProduct + ".description_mode":     {"mdPrdDescMode", "描述模式"},
+	EntityProduct + ".description_block_id": {"mdPrdDescBlock", "描述画布"},
+	EntityProduct + ".brand_id":             {"mdPrdBrandId", "品牌"},
 
 	EntityProductVariant + ".sku_code":            {"mdVarSkuCode", "SKU 编码"},
 	EntityProductVariant + ".barcode":             {"mdVarBarcode", "条码"},

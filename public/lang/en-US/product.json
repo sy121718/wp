@@ -2292,6 +2292,12 @@
       "remark": "admin/products.html"
     },
     {
+      "key": "pConvertDesc",
+      "value": "Convert description to canvas",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
       "key": "pCostPrice",
       "value": "Cost price",
       "scope": "admin_ui",
@@ -2346,6 +2352,36 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/products.html"
+    },
+    {
+      "key": "pDescCanvas",
+      "value": "Edit description canvas",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pDescReady",
+      "value": "The product description canvas is ready.",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pDescResumeTip",
+      "value": "Resuming restores the previous layout and keeps it separate from your current rich text.",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pDescRich",
+      "value": "Switch back to rich text",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pDescVisual",
+      "value": "This canvas edits the product description only. The original rich text is preserved, and you can resume this canvas after switching back.",
+      "scope": "admin_ui",
+      "category": "product"
     },
     {
       "key": "pDetailLink",
@@ -2916,6 +2952,36 @@
       "value": "(No primary category)",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "pPageCanvas",
+      "value": "Edit this product page",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pPageGoPub",
+      "value": "View publishing settings",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pPageImpact",
+      "value": "Saving in the canvas publishes this product page immediately for this site only. The page will stop following the shared template.",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pPageNoSite",
+      "value": "Select an active site for this product and publish its page first.",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pPagePublish",
+      "value": "Publish the product page on this site before editing its layout.",
+      "scope": "admin_ui",
+      "category": "product"
     },
     {
       "key": "pPickSkuPh",
@@ -3664,6 +3730,12 @@
       "remark": "related product reference error detail"
     },
     {
+      "key": "pResumeDesc",
+      "value": "Resume previous description canvas",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
       "key": "pReviewBuyReq",
       "value": "Only customers who have purchased this product can post a review.",
       "scope": "response",
@@ -4014,6 +4086,12 @@
       "httpCode": 200,
       "category": "product",
       "remark": "settings-tab"
+    },
+    {
+      "key": "pSiteLayout",
+      "value": "Page layout for this site",
+      "scope": "admin_ui",
+      "category": "product"
     },
     {
       "key": "pSkipDuplicate",
@@ -4650,6 +4728,18 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/products.html"
+    },
+    {
+      "key": "pTplCanvas",
+      "value": "Edit shared template",
+      "scope": "admin_ui",
+      "category": "product"
+    },
+    {
+      "key": "pTplImpact",
+      "value": "Publishing the shared template affects every product that follows it.",
+      "scope": "admin_ui",
+      "category": "product"
     },
     {
       "key": "pTypeBundle",

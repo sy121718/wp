@@ -6,13 +6,15 @@ import (
 )
 
 type ProductResp struct {
-	Rating      *RatingResp     `json:"rating"`
-	ID          string          `json:"id"`
-	ProjectID   string          `json:"projectId"`
-	Name        string          `json:"name"`
-	Subtitle    string          `json:"subtitle"`
-	Description json.RawMessage `json:"description"`
-	Slug        string          `json:"slug"`
+	Rating             *RatingResp     `json:"rating"`
+	ID                 string          `json:"id"`
+	ProjectID          string          `json:"projectId"`
+	Name               string          `json:"name"`
+	Subtitle           string          `json:"subtitle"`
+	Description        json.RawMessage `json:"description"`
+	DescriptionMode    string          `json:"-"`
+	DescriptionBlockID string          `json:"-"`
+	Slug               string          `json:"slug"`
 
 	SKUCode       string `json:"skuCode"`
 	Status        string `json:"status"`
@@ -72,6 +74,10 @@ type ProductResp struct {
 	StockUnknown bool `json:"stockUnknown,omitempty"`
 
 	StockWarehouses []*ProductWarehouseStockResp `json:"stockWarehouses,omitempty"`
+}
+
+type VisualDescriptionResp struct {
+	ProjectID, ID, BlockID, SiteID string
 }
 
 type ProductWarehouseStockResp struct {

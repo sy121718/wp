@@ -38,6 +38,7 @@ type ProductExportReq struct {
 }
 
 type ProductDetailPageReq struct {
+	SiteID    string `query:"siteId,trim"`
 	ProjectID string `form:"project"`
 
 	ProductID string `form:"product"`
@@ -49,6 +50,7 @@ type LaunchPublicationReq struct {
 }
 
 type ProductEditPageReq struct {
+	SiteID    string `query:"siteId,trim"`
 	ProjectID string `form:"project"`
 
 	ProductID string `form:"product"`

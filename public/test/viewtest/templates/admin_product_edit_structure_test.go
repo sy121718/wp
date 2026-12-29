@@ -1,7 +1,10 @@
 package templates
 
 import (
+	productservice "go_wp/internal/module/product/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	"golang.org/x/net/html"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -123,13 +126,109 @@ func TestProductEditSaveButtonLivesInFormActions(t *testing.T) {
 		t.Fatal("保存按钮应在 .form-actions 操作条里")
 	}
 	if got := len(peAll(form, func(n *html.Node) bool {
-		return peEl(n, "button") && strings.EqualFold(peAttr(n, "type"), "submit")
+		owner := peAttr(n, "form")
+		return peEl(n, "button") && strings.EqualFold(peAttr(n, "type"), "submit") &&
+			(owner == "" || owner == peAttr(form, "id"))
 	})); got != 0 {
 		t.Fatalf("主表单内不应再有重复保存入口，实际 %d 个", got)
 	}
 	head := peUp(btn, func(n *html.Node) bool { return peEl(n, "header") && peClass(n, "page-head") })
 	if head != nil {
 		t.Fatal("保存按钮不该再放页头")
+	}
+}
+
+func TestProductEditCanvasActions(t *testing.T) {
+	for _, scenario := range []string{"rich", "visual", "read", "locked", "no-block", "no-rebuild", "unpublished"} {
+		t.Run(scenario, func(t *testing.T) {
+			data := productCatalogData(nil)
+			p := groupDProductRow()
+			if scenario == "visual" || scenario == "locked" {
+				p.DescriptionMode, p.DescriptionBlockID = "visual", "desc1"
+			}
+			data["Product"] = p
+			data["L10n"] = l10nEditorFacts(scenario == "locked")
+			data["canAccess"] = func(path string, methods ...string) bool {
+				return !(scenario == "no-block" && path == "/api/block/create" || scenario == "no-rebuild" && path == "/api/presentation/rebuild")
+			}
+			canvas := productservice.ProductCanvas{SiteID: "s1", InstanceID: "inst1", TemplateID: "tpl1", Sites: []projectcontract.SiteResp{
+				{ID: "s1", Name: "主站", Code: "main"}, {ID: "s2", Name: "分站", Code: "second"},
+			}}
+			if scenario == "unpublished" {
+				canvas.InstanceID, canvas.TemplateID = "", ""
+			}
+			data["Canvas"] = canvas
+			page := "product_edit"
+			if scenario == "read" {
+				page = "product_detail"
+			}
+			out, err := render(t, groupDSet(t), "admin/product/"+page, data, groupDRenderScope())
+			if err != nil {
+				t.Fatal(err)
+			}
+			root, err := html.Parse(strings.NewReader(out))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, mode := range []string{"visual", "rich"} {
+				want := mode == "visual" && (scenario == "rich" || scenario == "no-rebuild" || scenario == "unpublished") || mode == "rich" && scenario == "visual"
+				forms := formsByPostAction(root, "/admin/products/"+mode+"-description")
+				if (len(forms) == 1) != want || len(forms) > 1 {
+					t.Fatalf("切换 %s 的表单数 %d", mode, len(forms))
+				}
+				if !want {
+					continue
+				}
+				if mode == "visual" {
+					selected := peAll(forms[0], func(n *html.Node) bool {
+						return peEl(n, "input") && peAttr(n, "name") == "siteId" && peAttr(n, "value") == "s1"
+					})
+					if len(selected) != 1 {
+						t.Fatal("打开描述画布必须保留所选站点")
+					}
+				}
+				buttons := peAll(root, func(n *html.Node) bool { return peEl(n, "button") && peAttr(n, "form") == peAttr(forms[0], "id") })
+				if peAttr(forms[0], "data-save-before") != "product-edit-main" || len(buttons) != 1 || peUp(forms[0], func(n *html.Node) bool { return peEl(n, "form") }) != nil {
+					t.Fatalf("%s 模式切换必须使用独立表单并先保存商品", mode)
+				}
+			}
+			if strings.Contains(out, `data-save-before=""`) || (scenario == "locked" || scenario == "read") && strings.Contains(out, "data-save-before=") {
+				t.Fatal("只读、翻译锁定或未指定主表时不能挂载先保存动作")
+			}
+			if scenario == "visual" {
+				links := peAll(root, func(n *html.Node) bool { return peEl(n, "a") && strings.Contains(peAttr(n, "href"), "block=desc1") })
+				if len(links) != 1 {
+					t.Fatal("画布模式应直接打开关联区块")
+				}
+				canvasURL, err := url.Parse(peAttr(links[0], "href"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				back, err := url.Parse(canvasURL.Query().Get("returnUrl"))
+				if err != nil || back.Query().Get("siteId") != "s1" || back.Fragment != "pd-desc" {
+					t.Fatalf("描述画布返回链接未定位到同站商品描述 %v %v", back, err)
+				}
+			}
+			if scenario == "visual" && strings.Contains(out, `name="descriptionHtml"`) {
+				t.Fatal("画布模式应保留原文并直接编辑原画布")
+			}
+			links := peAll(root, func(n *html.Node) bool { return peEl(n, "a") && strings.Contains(peAttr(n, "href"), "instance=inst1") })
+			wantLink := scenario != "locked" && scenario != "no-rebuild" && scenario != "unpublished"
+			if len(links) > 1 || (len(links) == 1) != wantLink {
+				t.Fatalf("整页画布链接数 %d", len(links))
+			}
+			if !wantLink {
+				return
+			}
+			u, err := url.Parse(peAttr(links[0], "href"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			q := u.Query()
+			if u.Path != "/workbench" || q.Get("entityId") != p.ID || q.Get("projectId") != p.ProjectID || q.Get("siteId") != "s1" || !strings.Contains(q.Get("returnUrl"), "#pd-layout") || scenario != "read" && peAttr(links[0], "data-save-before") != "product-edit-main" {
+				t.Fatalf("整页入口缺少工程、站点或返回地址 %v", u)
+			}
+		})
 	}
 }
 

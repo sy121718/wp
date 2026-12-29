@@ -20,7 +20,7 @@ type editorActions interface {
 	BelowCostWarning(ctx context.Context, projectID string, variants []*productdto.VariantResp) []string
 	ProductEditPageResp(ctx context.Context, projectID, productID string, checkStock bool) (*productdto.EditPageResp, error)
 	ProductPriceAdjustments(ctx context.Context, projectID, productID string, limit int) ([]*productdto.ProductPriceAdjustmentRowResp, error)
-	QueryDetailTemplatePanel(ctx context.Context, projectID, productID string) (productcontract.DetailTemplatePanelFacts, error)
+	QueryDetailTemplatePanel(ctx context.Context, projectID, productID, siteID string) (productcontract.DetailTemplatePanelFacts, error)
 	QueryDetailTemplatePicker(ctx context.Context, projectID string) ([]productcontract.DetailTemplateCandidateView, string, error)
 	GetProductSettings(ctx context.Context, projectID string) (*productdto.ProductSettingsResp, error)
 }
@@ -161,7 +161,12 @@ func (h *ProductHandle) ProductEditPage(c *web.Ctx) (any, error) {
 		return nil, errors.New("商品编辑页指定了编辑语种，但未装配本地化读服务")
 	}
 	sites := productservice.ReadProductSites(ctx, h.sites, h.targets, scope.ProjectID, facts.Product.ID)
+	canvas, err := productservice.EditProductCanvas(ctx, h.instances, sites, scope.ProjectID, facts.Product.ID, req.SiteID)
+	if err != nil {
+		return nil, err
+	}
 	return productEditView{
+		Canvas:       canvas,
 		EditPageResp: facts, Scope: scope, L10n: editFacts,
 		Sites: sites.Sites, TargetSites: sites.Targets,
 		Launch: productservice.CheckProductLaunch(facts, sites, editFacts),
@@ -169,6 +174,7 @@ func (h *ProductHandle) ProductEditPage(c *web.Ctx) (any, error) {
 }
 
 type productEditView struct {
+	Canvas productservice.ProductCanvas
 	*productdto.EditPageResp
 	Scope       *productcontract.CatalogScope
 	Sites       []projectcontract.SiteResp
@@ -208,7 +214,9 @@ func (h *ProductHandle) ProductDetailPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	panel, err := h.editor.QueryDetailTemplatePanel(ctx, scope.ProjectID, product.ID)
+	sites := productservice.ReadProductSites(ctx, h.sites, h.targets, scope.ProjectID, product.ID)
+	canvas := productservice.SelectProductCanvas(sites, scope.ProjectID, req.SiteID)
+	panel, err := h.editor.QueryDetailTemplatePanel(ctx, scope.ProjectID, product.ID, canvas.SiteID)
 	if err != nil {
 		return nil, err
 	}
@@ -224,6 +232,7 @@ func (h *ProductHandle) ProductDetailPage(c *web.Ctx) (any, error) {
 	// 侧栏展开时按需读取调价历史，主详情页不发起该查询。
 	return web.Data{
 		"Scope": scope, "Product": product, "TplPanel": panel,
+		"Canvas":     canvas.WithBinding(panel.Bound),
 		"Detail":     detail,
 		"DetailPath": detailPath,
 	}, nil

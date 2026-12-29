@@ -1,0 +1,8 @@
+{* @route POST /admin/products/visual-description *}
+{{ready := t("pDescReady", "商品描述画布已就绪")}}
+{{if canAccess("/workbench", "GET") && canAccess("/api/block/update", "POST")}}
+{{back := route("admin.product.edit", "project", .ProjectID, "product", .ID, "siteId", .SiteID) + "#pd-desc"}}
+{{createdLink(ready, queryURL("/workbench", "block", .BlockID, "entityType", "product", "entityId", .ID, "projectId", .ProjectID, "returnUrl", back), t("pDescCanvas", "编辑描述画布"), "data-product-description-link")}}
+{{else}}
+<p role="status">{{ready}}</p>
+{{end}}
