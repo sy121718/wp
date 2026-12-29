@@ -12,6 +12,46 @@
    [hidden]{display:none}，缺此条会导致带 hidden 属性的组件在首绘或关闭时暴露并撑高布局。 */
 [hidden] { display: none !important; }
 
+/* 后台和商品目录共用。吸顶位置由滚动宿主提供，避免挡住固定页头。 */
+@media (max-width: 767px) {
+    .mobile-filter-sticky {
+        position: sticky;
+        top: var(--mobile-filter-top, 0px);
+        z-index: var(--mobile-filter-z, 12);
+        background: var(--sky-c-surface, #fff);
+    }
+    .mobile-filter-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-top: 1px solid var(--sky-c-border, #e5e7eb);
+        background: var(--sky-c-surface, #fff);
+    }
+    .mobile-filter-footer > :is(a, button) { min-height: 44px; }
+    .mobile-filter-footer > :last-child { flex: 1; }
+}
+.mobile-filter-count {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    min-width: 18px;
+    min-height: 18px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: var(--sky-c-primary, #2563eb);
+    color: var(--sky-c-on-primary, #fff);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+}
+.mobile-filter-count:empty { display: none; }
+
 /* ===== 自绘下拉（js/ui/select.js）=====
    原生弹层在 Linux + Wayland 的 Chrome 上行为异常（点中部瞬开瞬关），
    这里用 DOM 自绘菜单替代：行为跨平台一致，也能在无头环境验证。

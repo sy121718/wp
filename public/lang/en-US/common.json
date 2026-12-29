@@ -1371,6 +1371,22 @@
       "remark": "fragment endpoint: handler render failed"
     },
     {
+      "key": "filterApply",
+      "value": "Apply",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "手机筛选面板"
+    },
+    {
+      "key": "filterShowN",
+      "value": "Show results ({n})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "手机筛选面板"
+    },
+    {
       "key": "fmsgcartempty",
       "value": "Your cart is empty",
       "scope": "admin_ui",
