@@ -4,6 +4,7 @@ import (
 	"context"
 	"go_wp/pkg/waf"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 	"time"
 )
 
@@ -66,7 +67,7 @@ func (m *Model) CreateBatch(ctx context.Context, rows []EventEntity) error {
 	if len(rows) == 0 {
 		return nil
 	}
-	return m.db.WithContext(ctx).Create(&rows).Error
+	return m.db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&rows).Error
 }
 
 func (m *Model) eventQuery(ctx context.Context, f EventFilter) *gorm.DB {

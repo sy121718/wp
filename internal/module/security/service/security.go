@@ -18,6 +18,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/risk"
+	"go_wp/pkg/spool"
 	"go_wp/pkg/waf"
 	"gorm.io/gorm"
 )
@@ -56,6 +57,7 @@ type Service struct {
 	version         int64
 	flushMu         sync.Mutex
 	queue           chan securitymodel.EventEntity
+	journal         *spool.Queue
 	dropped         atomic.Uint64
 	persistFailures atomic.Uint64
 	cleanupFailures atomic.Uint64
@@ -169,7 +171,7 @@ func (s *Service) SaveSettings(ctx context.Context, userID uint64, req *security
 	return nil
 }
 
-// Record 只接脱敏事实，非阻塞投递有界队列，不执行数据库调用。
+// Record 只接脱敏事实，可选同步提交本机持久队列，不连接控制库。
 func (s *Service) Record(result waf.Result) {
 	if result.BodyInspection == waf.BodyInspectionDisabled {
 		return
@@ -187,6 +189,14 @@ func (s *Service) Record(result waf.Result) {
 	}
 	matches := append([]waf.Match{}, matched...)
 	row := securitymodel.EventEntity{ID: uuid.NewString(), RequestID: bounded(result.RequestID, 128), Route: bounded(result.Route, 512), Method: bounded(result.Method, 16), ClientIP: bounded(result.ClientIP, 64), CountryCode: validCountryCode(result.CountryCode), BodyInspection: result.BodyInspection, Matches: matches, InspectionError: result.Error, CreateTime: when, UpdateTime: when}
+	if s.journal != nil {
+		if err := appendRecord(s.journal, row); err != nil {
+			if lost := s.dropped.Add(1); lost == 1 || lost%1024 == 0 {
+				logger.Scene("security").With("dropped", lost).Error(err, "观察事件未写入持久队列")
+			}
+		}
+		return
+	}
 	select {
 	case s.queue <- row:
 	default:
@@ -200,7 +210,7 @@ func bounded(s string, n int) string {
 	if len(s) > n {
 		s = s[:n]
 	}
-	return strings.ToValidUTF8(s, "")
+	return strings.ToValidUTF8(strings.ReplaceAll(s, "\x00", ""), "")
 }
 
 func validCountryCode(code string) string {
@@ -210,10 +220,13 @@ func validCountryCode(code string) string {
 	return ""
 }
 
-// Flush 冲刷一批观察记录；失败丢弃已取出的批次并计数，避免无限重试占满请求内存。
+// Flush 冲刷一批观察记录；持久模式失败保留待确认记录，内存模式失败计数。
 func (s *Service) Flush(ctx context.Context) error {
 	s.flushMu.Lock()
 	defer s.flushMu.Unlock()
+	if s.journal != nil {
+		return s.flushSpool(ctx)
+	}
 	var joined error
 	remaining := len(s.queue)
 	for remaining > 0 {
@@ -303,6 +316,7 @@ func (s *Service) Start(parent context.Context) func() {
 
 // State 包含策略与本实例运行事实，不触发观察事件列表或聚合查询。
 type State struct {
+	SpoolEnabled    bool
 	EdgeReads       uint64
 	Risk            RiskState
 	Settings        securitymodel.SettingsEntity
@@ -345,7 +359,11 @@ func (s *Service) state(ctx context.Context) (*State, error) {
 	if s.geo != nil {
 		geoStatus = s.geo.Status()
 	}
-	return &State{EdgeReads: s.edgeReads.Load(), Risk: s.risk.snapshot(), Settings: *settings, Runtime: runtime, RuntimeVersion: version, QueueSize: len(s.queue), Dropped: s.dropped.Load(), PersistFailures: s.persistFailures.Load(), CleanupFailures: s.cleanupFailures.Load(), SyncFailures: s.syncFailures.Load(), SyncHealthy: s.syncHealthy.Load(), GeoIP: geoStatus}, nil
+	queued := len(s.queue)
+	if s.journal != nil {
+		queued = s.journal.Len()
+	}
+	return &State{SpoolEnabled: s.journal != nil, EdgeReads: s.edgeReads.Load(), Risk: s.risk.snapshot(), Settings: *settings, Runtime: runtime, RuntimeVersion: version, QueueSize: queued, Dropped: s.dropped.Load(), PersistFailures: s.persistFailures.Load(), CleanupFailures: s.cleanupFailures.Load(), SyncFailures: s.syncFailures.Load(), SyncHealthy: s.syncHealthy.Load(), GeoIP: geoStatus}, nil
 }
 
 func (s *Service) Report(ctx context.Context, userID uint64, q *securitydto.EventQuery) (*Report, error) {

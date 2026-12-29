@@ -14,8 +14,10 @@ import (
 	securitymodel "go_wp/internal/module/security/model"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/risk"
+	"go_wp/pkg/spool"
 	"go_wp/pkg/waf"
 )
 
@@ -40,6 +42,7 @@ type riskControl struct {
 	visitorLogin, visitorRegister         bool
 	reviewDays                            int
 	reviews                               chan RiskEvent
+	journal                               *spool.Queue
 	reviewDropped, reviewFailures         uint64
 	scoring, adaptive, feedback           bool
 	challengeSuggested, challengeRequired uint64
@@ -67,6 +70,9 @@ func (r *riskControl) snapshot() RiskState {
 	state := RiskState{Mode: r.mode, Checked: r.checked, Suggested: r.suggested, Denied: r.denied}
 	state.Shared = r.shared
 	state.ReviewDays, state.ReviewQueue = r.reviewDays, len(r.reviews)
+	if r.journal != nil {
+		state.ReviewQueue = r.journal.Len()
+	}
 	state.ReviewDropped, state.ReviewFailures = r.reviewDropped, r.reviewFailures
 	state.Scoring, state.FeedbackEnabled = r.scoring, r.feedback
 	state.ChallengeSuggested, state.ChallengeRequired = r.challengeSuggested, r.challengeRequired
@@ -176,7 +182,6 @@ func (rr *riskRequest) finish(status int) {
 
 func (r *riskControl) record(e RiskEvent) {
 	r.mu.Lock()
-	defer r.mu.Unlock()
 	r.checked++
 	if e.Suggested {
 		r.suggested++
@@ -191,6 +196,7 @@ func (r *riskControl) record(e RiskEvent) {
 		r.challengeRequired++
 	}
 	if e.Reasons == "" && !e.Suggested && !e.ChallengeSuggested {
+		r.mu.Unlock()
 		return
 	}
 	if r.feedback {
@@ -202,16 +208,32 @@ func (r *riskControl) record(e RiskEvent) {
 		e.UpdateTime = e.At
 		e.ExpiresAt = e.At.AddDate(0, 0, r.reviewDays)
 		e.RequestID, e.TraceID = "", ""
+		if r.journal != nil {
+			r.mu.Unlock()
+			// 磁盘同步期间不持有计数锁，其他请求可合并提交。
+			if err := appendRecord(r.journal, e); err != nil {
+				r.mu.Lock()
+				r.reviewDropped++
+				lost := r.reviewDropped
+				r.mu.Unlock()
+				if lost == 1 || lost%1024 == 0 {
+					logger.Scene("security").With("dropped", lost).Error(err, "异常复核记录未写入持久队列")
+				}
+			}
+			return
+		}
 		select {
 		case r.reviews <- e:
 		default:
 			r.reviewDropped++
 		}
+		r.mu.Unlock()
 		return
 	}
 	r.events[r.next] = e
 	r.next = (r.next + 1) % len(r.events)
 	r.size = min(r.size+1, len(r.events))
+	r.mu.Unlock()
 }
 
 // Feedback 只修正有效期内异常事件的人工判定。反馈和检测器相互隔离，避免误标影响放行。
