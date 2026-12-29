@@ -6,7 +6,7 @@
 4	Aspect Ratio	布局	统一现有实现	pkg/view/ui/templates/ui/aspect_lock.html	internal/templates 0处	admin-ui.bundle.min.js	有	x-aspect-lock	是（随首包）	仅源代码（未入真实页）	ui_css_test.go	纯比例锁定控件已存在，通用容器用 CSS aspect-ratio
 5	Attachment	AI/会话	暂缓	无独立部件	后台高频场景无需求	—	无	无	否	无	无	本期不新增附件消息卡片实现；表单上传沿用原生 input[type=file]
 6	Avatar	数据展示	暂缓	无独立部件	后台暂无高频头像组件需求	—	无	无	否	无	无	需要时使用原生 img + 圆角类，不新增抽象
-7	Badge	数据展示	统一现有实现	pkg/view/ui/templates/admin/partials/{badge.html,badge_shell.html}	后台高频	ui.min.css	有	x-badge/badge()	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	5档语义色+active，不单靠颜色表达
+7	Badge	数据展示	统一现有实现	pkg/view/ui/assets/css/ui.css	后台高频	ui.min.css	有	span.badge	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	5档语义色+active，不单靠颜色表达
 8	Breadcrumb	导航	暂缓	内部模板按需原生 nav	低频	—	无	无	否	无	无	保持原生 nav[aria-label] + ol，不单建公共部件
 9	Bubble	AI/会话	暂缓	无独立部件	后台无对话气泡公共需求	—	无	无	否	无	无	任务书明确独立 AI 聊天界面不在本期范围
 10	Button	基础控件	统一现有实现	pkg/view/ui/assets/css/ui.css; pkg/view/ui/templates/ui/button.html	全局高频	ui.min.css	有	.btn/uiButton	是	真实页面 + 展示夹具	design-system-browser.test.cjs; cmd/ui-showcase/main_test.go	统一 sm=28/md=36/lg=42 与 --sky-c-border-input 边界
@@ -27,7 +27,7 @@
 25	Direction	无障碍	直接复用	ui.css 逻辑属性（inline-start/end）	局部控件	ui.min.css	部分	CSS逻辑属性	是	部分真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	对应原表 Direction（前表曾误标 Direction / RTL）；新控件 .ui-switch/.wb-split-btn 均采用逻辑属性
 26	Drawer	弹层	统一现有实现	pkg/view/ui/templates/admin/partials/drawer_shell.html; drawer.ts	后台高频	admin-ui.bundle.min.js	有	x-drawer	是	真实页面 + 展示夹具	drawer.test.cjs; drawer-reduced-motion-browser.test.cjs; design-system-browser.test.cjs	修复脏表单取消确认后 Esc 失效问题
 27	Dropdown Menu	弹层	统一现有实现	pkg/view/ui/templates/admin/partials/dropdown_menu_shell.html; dropdown.ts	后台高频	admin-ui.bundle.min.js	有	dropdownOpen / dropdownClose	是	真实页面 + 展示夹具	design-system-browser.test.cjs	忽略 disabled 项，Tab 关闭非模态菜单
-28	Empty	反馈	直接复用	pkg/view/ui/templates/admin/partials/{empty_state.html,empty_state_shell.html}	后台高频	ui.min.css	有	x-empty	是	真实页面 + 展示夹具	design-system-browser.test.cjs	role=status，无 JS 可读
+28	Empty	反馈	直接复用	pkg/view/ui/templates/admin/partials/empty_state.html	后台高频	ui.min.css	有	div.empty-state[role=status]	是	真实页面 + 展示夹具	design-system-browser.test.cjs	role=status，无 JS 可读
 29	Field	表单	直接复用	pkg/view/ui/templates/admin/partials/form_field.html	后台高频	ui.min.css	有	x-field	是	真实页面 + 展示夹具	pkg/view/jet	自动关联 label/required/help/aria-invalid
 30	Typography	视觉基础	统一现有实现	pkg/view/ui/assets/css/{theme,ui}.css	全局高频	theme/ui.min.css	有	--ui-fs-*	是	真实页面 + 展示夹具	check-contrast.py	保留既有字号层级，补齐 --ui-sp-xxs/xs 回退对齐（按二期交接要求归入 66 项主表；额外 Form 移至 extra-gowp-controls.tsv）
 31	Hover Card	弹层	直接复用	pkg/view/ui/src/js/ui/hovercard.ts	后台多处	admin-ui.bundle.min.js	有	data-wb-hover	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	悬停与聚焦可见，Esc 可关闭

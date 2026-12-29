@@ -10,7 +10,7 @@ description: 开发或排查 go_wp 后台 Jet 页面、原生 HTML 控件与 Typ
 ## 先看展开后的页面
 
 - `internal/templates/admin/<mod>/` 顶层整页继承 `../layout.html`，抽屉片段放 `drawers/`，其他专用片段放 `components/`。二级目录引用 `../../partials/…`。核对[路由与响应](../binding-and-write-actions/SKILL.md)，整页和片段共享区域结构，独立响应保留路由及片段根。
-- 按阅读顺序写筛选、列表和操作。优先原生标签配 `x-for`、`x-if`、`:attr`、`t`、`t:attr`，同一目标属性只声明一次。同一字段多项字符串比较可用 `<template x-switch="表达式">`，直接子级用 `<template x-case="静态值">`，末尾可加无值 `<template x-default>`。徽标如 `<span x-badge tone="success" t="discOn">启用</span>`。
+- 按阅读顺序写筛选、列表和操作。优先原生标签配 `x-for`、`x-if`、`:attr`、`t`、`t:attr`，同一目标属性只声明一次。同一字段多项字符串比较可用 `<template x-switch="表达式">`，直接子级用 `<template x-case="静态值">`，末尾可加无值 `<template x-default>`。徽标如 `<span class="badge badge-success" t="discOn">启用</span>`。
 - 多分支、循环和格式化分行，复杂单元格可提同文件具名块。用 `<template x-slot="actions">` 或 `yield` 配具名参数与默认值。禁止新增 `include + map(...)` 传组件参数。仅合并单点空转发，保留必要上下文传递、递归、作用域及取词的具名插值。
 - 侧栏用授权资源树，指定资源用 `<a x-resource href="/admin/inventory/warehouses"></a>`，链接和表单用 `x-can`，成组条件用 `canAccess(path, method)`。按实际地址分别核对 GET、POST、业务资格和额外写权限。用[调拨入口](../../../internal/templates/admin/inventory/inventory_transfers.html)测试[复合授权](../auth-and-site-face/SKILL.md)，既看页面未输出，也直接请求看拒绝。
 
@@ -18,7 +18,7 @@ description: 开发或排查 go_wp 后台 Jet 页面、原生 HTML 控件与 Typ
 
 - 原生 input、select、textarea 上用 `x-field`，普通字段和紧凑筛选 `x-field filter` 均需 id 与 label。已有容器且仅需读屏标签的筛选加 `sr-only`。单复选如 `<input x-field type="checkbox" name="enabled" value="1" t:label="discOn|启用">`，与 filter 互斥。复合控件保留分组、标签与交互属性。
 - `data-show-if-field` 和 `data-show-if-value` 在 x-field 上成对声明，作用于字段外层。`field-hidden` 控制外层初始隐藏，原生 hidden 只控制控件。多字段共用条件保留容器。帮助和错误非空时自动关联，`aria-describedby` 只补额外说明。切换后核对已填值、提交键、错误清除与 `aria-invalid`。
-- `x-tabs` 仅指定一次 active，按钮与面板共用 panel。`<div x-date-range>` 内依次放两个原生起止日期输入，`<div x-empty>` 内写实际正文。测禁用脚本、嵌套标签组、键盘焦点、同页双日期区间。销毁增强控件释放监听并恢复原生结构，重挂后复测快捷日期与重置。
+- `x-tabs` 仅指定一次 active，按钮与面板共用 panel。`<div x-date-range>` 内依次放两个原生起止日期输入，`<div class="empty-state" role="status">` 内写实际正文。测禁用脚本、嵌套标签组、键盘焦点、同页双日期区间。销毁增强控件释放监听并恢复原生结构，重挂后复测快捷日期与重置。
 - `<form x-action method="post" action="…">` 内写原生字段和提交按钮，禁止嵌套表单。外部按钮用 form 指向唯一 ID，与表单权限一致。独立 `<div x-form-actions>` 用 `:allowed` 绑定保存权限。非默认 swap 指定目标，保留错误区。
 - 远程入口优先 `x-drawer-trigger`。按展开后的引用检查 `[data-drawer-body]` 接收的最终 HTML，编译期分支和插槽可用 template，最终响应不得带受限标签。运行时预览控件独立引入，远程抽屉不用缩略图预览块。整页可导入抽屉内定义的表单块。只共享字段时提交地址、权限、关闭行为各自保留，核对隐藏字段只随所属表单提交。
 
@@ -26,7 +26,7 @@ description: 开发或排查 go_wp 后台 Jet 页面、原生 HTML 控件与 Typ
 
 `<table x-table>` 按授权和资格声明 `:selectable` 与 `:actions`，不由部件猜测。表头插槽只放业务列，树表保留 `data-tree-table`。行首 `x-row-check` 用静态 name 对齐请求。外部批量表单的 ID 同时给表格 check-form 和行内 form。行级 `:selectable` 为假时保留空格，disabled 保留禁用框。行末 `x-row-actions` 内分别判断单项操作。`x-empty-row`、`x-empty-cell` 按实际表头跨列，不手算或重复传开关。
 
-`x-bulk-bar` 默认取已选数量词条，`x-bulk-btn` 用原生提交属性，正文与 label 只选一种。用只读、只编辑和批量权限核对列位与提交 ID。窄屏普通单行表头由脚本补 `data-label`，自定义标签、无脚本必显、多层表头或复杂合并行由模板显式提供。
+`x-bulk-bar` 默认取已选数量词条，批量按钮用原生 `button type="submit"` 和正文，确认提示用 `t:data-confirm`，危险操作另加 `data-confirm-danger`。用只读、只编辑和批量权限核对列位与提交 ID。窄屏普通单行表头由脚本补 `data-label`，自定义标签、无脚本必显、多层表头或复杂合并行由模板显式提供。
 
 ## 编译与提示
 

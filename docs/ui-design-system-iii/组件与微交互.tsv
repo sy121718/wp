@@ -23,12 +23,12 @@ U21	表单控件	Slider	统一现有实现	vernier_range.html; vernier.ts	展示
 U22	表单控件	Input OTP	不适用	无	—	—	无需求	不适用	后台无分格验证码场景	—	—
 U23	表单控件	Combobox	统一现有实现	select.ts (data-wb-search)	全局	admin-ui.bundle.min.js	IME 与退出层穿透	本期补齐	IME 保护 + [data-closing] 防穿透	resource-picker-browser.test.cjs	830cebb95
 U24	数据展示	Avatar	暂缓	原生 img	—	—	低频	暂缓	需要统一头像体系时重启	—	—
-U25	数据展示	Badge	统一现有实现	badge.html; badge_shell.html	全局	ui.min.css	无	已实测复用	—	TestNativeTableColumnPermissions	—
+U25	数据展示	Badge	统一现有实现	ui.css; enum_badge.html	全局	ui.min.css	无	已实测复用	—	TestNativeTableColumnPermissions	—
 U26	数据展示	Card	直接复用	card_shell.html	全局	ui.min.css	无	已实测复用	—	theme-settings-browser.test.cjs	—
 U27	数据展示	Item	暂缓	原生列表/dl	—	ui.min.css	无需抽象	暂缓	保持原生语义	—	—
 U28	数据展示	Table	直接复用	table_shell.html	全局	ui.min.css	无	已实测复用	—	TestMenuTreeTableBrowser	—
 U29	数据展示	Data Table	统一现有实现	table_shell.html; admin.ts	products/warehouses/menus	admin.js	下标错位/缺列宽密度筛选摘要	本期补齐	data-col-key/列宽/密度/复位/筛选摘要	table-advanced-browser.test.cjs	082eb237a
-U30	数据展示	Empty	直接复用	empty_state_shell.html	全局	ui.min.css	区分空结果与失败	已实测复用	mediafield 区分空结果与重试	resource-picker-browser.test.cjs	830cebb95
+U30	数据展示	Empty	直接复用	empty_state.html	全局	ui.min.css	区分空结果与失败	已实测复用	mediafield 区分空结果与重试	resource-picker-browser.test.cjs	830cebb95
 U31	数据展示	Progress	暂缓	scan_ring.html; .request-progress	局部	ui.min.css	现有够用	暂缓	—	request-progress.test.cjs	—
 U32	数据展示	Spinner	补齐缺口	ui/spinner.html	展示页	ui.min.css	无	已实测复用	减动效静止虚环	design-system-browser.test.cjs	—
 U33	数据展示	Skeleton	直接复用	skeleton.html	全局	ui.min.css	无	已实测复用	—	cmd/ui-showcase/main_test.go	—

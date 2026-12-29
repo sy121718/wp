@@ -462,7 +462,6 @@ pkg/view/ui/templates/admin/partials/date_range.html	共享后台	—	—	已有
 pkg/view/ui/templates/admin/partials/drawer_shell.html	共享后台	—	—	已有路径	TestAdminAccessMatrix
 pkg/view/ui/templates/admin/partials/dropdown_menu_shell.html	共享后台	—	—	已有路径	TestAdminAccessMatrix
 pkg/view/ui/templates/admin/partials/empty_state.html	共享后台	—	—	已有路径	TestAdminAccessMatrix
-pkg/view/ui/templates/admin/partials/empty_state_shell.html	共享后台	—	—	已有路径	TestAdminAccessMatrix
 pkg/view/ui/templates/admin/partials/enum_badge.html	共享后台	—	—	已有路径	TestAdminAccessMatrix
 pkg/view/ui/templates/admin/partials/enum_badge_class.html	共享后台	—	—	已有路径	TestAdminAccessMatrix
 pkg/view/ui/templates/admin/partials/filter_controls.html	共享后台	—	—	已有路径	TestAdminAccessMatrix

@@ -1,5 +1,7 @@
 # 后台 UI 部件手册
 
+[现行 38 个指令的职责与原生写法](jet-directives.md)覆盖模板语法、公共结构、权限和交互。颜色与布局优先使用现有 CSS 类。
+
 本手册提供后台页面（`internal/templates/admin/**`）的最小用法。开发步骤见[后台 Jet 技能](../.agents/skills/admin-ui-jet-native/SKILL.md)。
 
 黄金样板：`internal/templates/admin/ai/sessions.html`（原生控件、筛选栏与列表卡插槽）、`internal/templates/admin/inventory/drawers/inventory_reason_{new,edit}.html`（抽屉表单）。
@@ -46,16 +48,16 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<div x-date-range>` | 增强两个原生日期输入，保留各自的字段名、值和标签 |
 | `<div x-form-actions>` | 在独立操作条中渲染取消链接和获准的提交按钮 |
 | `<template x-switch>` | 同一字符串表达式按 `x-case` 选取分支，可在末尾提供 `x-default` |
-| `<nav x-pagination>` / `<div x-empty>` | 渲染分页导航和自定义空态区域 |
+| `<nav x-pagination>` / `<div class="empty-state" role="status">` | 渲染分页导航和自定义空态区域 |
 | `<tr x-empty-row>` / `<td x-empty-cell>` | 标准空态行和自定义空态单元格，自动跨越公共表格实际输出的列 |
 | `<input x-field>` / `<select x-field>` / `<textarea x-field>` | 在原生控件外生成标签、必填标记、提示和错误区，见 [字段](#22-字段-form_fieldhtml) |
-| `<span x-badge>` | 徽标 |
+| `<span class="badge badge-info">` | 徽标 |
 | `<div x-alert>` / `<div x-stat>` | 语义提示和指标卡 |
-| `<dl x-data-list>` / `<div x-data-item>` | 键值列表与详情项。纯文本用 `value`，富内容写在正文中 |
+| `<dl class="kv">` / `<div x-data-item>` | 键值列表与详情项。纯文本用 `value`，富内容写在正文中 |
 | `<input x-field filter>` / `<select x-field filter>` / `<textarea x-field filter>` | 紧凑筛选字段，已有布局内用 `sr-only` 只加读屏标签 |
 | `<td x-row-check>` | 行勾选框，可用 `form` 显式关联表格外的表单 |
 | `<div x-tabs>` / `<div x-tab-list>` / `<button x-tab type="button">` / `<div x-tab-panel>` | 标签页容器、标签栏、切换按钮与内容面板 |
-| `<div x-bulk-bar>` / `<button x-bulk-btn type="submit">` | 批量操作栏、选中计数和确认按钮 |
+| `<div x-bulk-bar>` / `<button type="submit" class="btn btn-sm btn-danger">` | 批量操作栏、选中计数和确认按钮 |
 | `<form x-write>` / `<form x-drawer>` | 提供 `id` 和 `action`，Jet 输出 POST 表单、CSRF、局部反馈和带权限判断的保存按钮 |
 | `<table x-table>` | 统一列表表头、可选勾选列和操作列、滚动容器 |
 | `<td x-row-actions>` | 行末操作格，由公共表格的 `:actions` 开关控制 |
@@ -121,10 +123,10 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 
 每组日期使用独立的 `id` 和 `for`。按 DTO 保留 `from/to`、`since/until` 等原有字段名。接口接收预设时，隐藏字段的 `name` 使用该接口的参数名，值为 `custom`。不接收预设时可省去这个隐藏字段。多个日期组可以共用表单的提交和重置操作。局部刷新时由控件统一管理日期触发器和快捷按钮。销毁后重新挂载同一个容器，检查快捷按钮仍可使用、日期值随原生表单重置，且一次操作只触发一次提交事件。
 
-空态中可直接写标题和链接。容器自带 `role="status"`。
+空态中可直接写标题和链接。保留容器上的 `role="status"`。
 
 ```html
-<div x-empty>
+<div class="empty-state" role="status">
     <p class="empty-title" t="mailSegEmpty">还没有分群</p>
 </div>
 ```
@@ -135,10 +137,10 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 ```html
 <template x-switch="status">
-    <span x-case="draft" x-badge tone="warning" t="pStatusDraft">草稿</span>
-    <span x-case="published" x-badge tone="success" t="pStatusLive">已上架</span>
-    <span x-case="archived" x-badge tone="danger" t="pStatusArchived">已下架</span>
-    <span x-default x-badge tone="mute">{{status}}</span>
+    <span x-case="draft" class="badge badge-warning" t="pStatusDraft">草稿</span>
+    <span x-case="published" class="badge badge-success" t="pStatusLive">已上架</span>
+    <span x-case="archived" class="badge badge-danger" t="pStatusArchived">已下架</span>
+    <span x-default class="badge badge-mute">{{status}}</span>
 </template>
 ```
 
@@ -178,8 +180,8 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
             {{yield timeRange(from=r.StartsAt, to=r.EndsAt)}}
         </td>
         <td>
-            <span x-if="r.Status == 1" x-badge tone="success" t="discOn">启用</span>
-            <span x-if="r.Status != 1" x-badge tone="mute" t="discOff">停用</span>
+            <span x-if="r.Status == 1" class="badge badge-success" t="discOn">启用</span>
+            <span x-if="r.Status != 1" class="badge badge-mute" t="discOff">停用</span>
         </td>
         <td x-row-actions>
             <button x-drawer-trigger size="wide"
@@ -199,7 +201,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 ```
 
 - [只读时间区间块](../pkg/view/ui/templates/admin/partials/time_range.html) `timeRange` 把 `datetime-local` 字符串首个 `T` 换成空格，不转换时区。任一端为空时显示省略号，两端都为空时显示破折号。已有自己的外层样式时用 `timeRangeText`，通过 `missing` 和 `empty` 分别传入单端、两端缺失时的占位文案。时间对象可按所需时区预先选择模板格式函数，日期输入用 `x-date-range`。
-- `x-badge` 用 `t` 时正文只放兜底文字。要嵌入图标或动态内容，在内部元素上单独取词。若业务条件和动作需要多层分支，分行写出或放在同一文件下方的具名块中。
+- 原生徽标用 `t` 时正文只放兜底文字。要嵌入图标或动态内容，在内部元素上单独取词。若业务条件和动作需要多层分支，分行写出或放在同一文件下方的具名块中。
 - 同一作用域内，多个入口检查相同路径和方法时，可用 `{{canEdit := canAccess("/admin/mail/segment/save", "POST")}}` 保存结果，供按钮和表单复用。读取、保存、删除分别核对各自的路由权限，行级动作资格另看服务返回的字段。
 - 抽屉按 GET 资源检查，另行判断保存权限。自定义按钮正文时省去 `label` 和 `icon-name`，用 `t:title` 指定与按钮不同的标题。
 - 操作表单按 POST 资源检查，拒绝时不执行正文。写入原生字段和按钮时不传 `params`、`class`、`label` 或 `icon-name`，把样式和图标放到按钮上。CSRF 与结果区由组件生成。在已有表单内不要再放 `x-action`，可用原生 `form` 属性关联表单外的操作。
@@ -302,13 +304,13 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 ```jet
 {{if canBulk && len(.Rows) > 0}}
 <div x-bulk-bar>
-    <button x-bulk-btn type="submit" t="uiBulkDelete"
-            t:confirm="ruleConfirmDel|确认删除？" danger>批量删除</button>
+    <button type="submit" class="btn btn-sm btn-danger" t="uiBulkDelete"
+            t:data-confirm="ruleConfirmDel|确认删除？" data-confirm-danger>批量删除</button>
 </div>
 {{end}}
 ```
 
-按钮保留原生 `form`、`formaction`、`formmethod`、`name`、`value` 和 `disabled`。外部表单用 `form` 指定归属，按钮独立改投且用 `x-can` 自动授权时，同时写出目标 `formaction` 和 `formmethod="post"`。需要图标时直接放入按钮正文。空正文用 `label` 传文字。确认提示用 `confirm`，危险确认用 `danger`，无需再写对应的 `data-confirm` 和 `data-confirm-danger`。
+按钮保留原生 `form`、`formaction`、`formmethod`、`name`、`value` 和 `disabled`。外部表单用 `form` 指定归属，按钮独立改投且用 `x-can` 自动授权时，同时写出目标 `formaction` 和 `formmethod="post"`。需要图标时直接放入按钮正文。按钮文字放在正文中。确认提示用 `t:data-confirm`，危险操作另加 `data-confirm-danger`。
 
 [仓库商品 SKU](../internal/templates/admin/inventory/inventory_stock_skus.html) 的批量变动先打开远程抽屉。在批量条中放入下面的按钮，用 `disabled` 声明初始状态。
 
@@ -374,7 +376,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
     </template>
     <tr>
         <td x-empty-cell>
-            <div x-empty>
+            <div class="empty-state" role="status">
                 <p class="empty-title" t="mailSegEmpty">还没有分群</p>
             </div>
         </td>
@@ -408,7 +410,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 |---|---|---|
 | `alert_shell.html` | `alertOpen(tone="info", title="", live="")` / `alertClose()` | 常驻语义提示条（`info/success/warning/danger`）；`live` 可选 `""`/`"polite"`（`role="status"`）/`"assertive"`（`role="alert"`）；支持 `actions` 插槽（写在 `alertClose()` 之前） |
 | `stat_shell.html` | `statCard(label, value, note="", delta="", deltaTone="flat", href="")` | KPI 卡放在原生 `.stat-grid` 容器内，默认自适应，可追加 `stat-grid-three` 或 `stat-grid-six`。`deltaTone` 支持 `up/down/flat`；`href` 走 `safeURL`；支持 `header`/`footer` 插槽（写在 `statCard(...)` 之前） |
-| `data_list_shell.html` | `dataListOpen(density="", bordered=false)` / `dataListClose()`、`dataListItem(label, value="", wide=false)`、`dataListItemOpen(label, wide=false)` / `dataListItemClose()` | 语义 `<dl>` 键值网格；`density="compact"`、`bordered=true`、`wide=true` 占整行；`dataListItemOpen` 内可嵌套 `<span x-badge>` 或链接 |
+| `data_list_shell.html` | `dataListItem(label, value="", wide=false)`、`dataListItemOpen(label, wide=false)` / `dataListItemClose()` | 外层用 `<dl class="kv">`，按需追加 `kv--compact` 和 `kv--bordered`。单项用 `wide` 占整行。`dataListItemOpen` 内可嵌套 `<span class="badge badge-info">` 或链接 |
 
 ```jet
 <div x-alert tone="warning" t:title="uiKitAlert|语义提示" live="polite">
@@ -420,10 +422,10 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
     <div x-stat t:label="uiKitStat|指标概览" value="1,284" delta="+12.4%" deltaTone="up"></div>
 </div>
 
-<dl x-data-list density="compact" bordered>
+<dl class="kv kv--compact kv--bordered">
     <div x-data-item label="ID" value="ORD-1001"></div>
     <div x-data-item t:label="uiKitStat|指标概览" wide>
-        <span x-badge tone="success">OK</span>
+        <span class="badge badge-success">OK</span>
     </div>
 </dl>
 ```
@@ -647,7 +649,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 | 标签 | 参数 | 说明 |
 |---|---|---|
-| `<span x-badge>` | `tone` 或 `:tone` 选择配色，正文支持 `t` 和嵌套元素 | 通用状态徽标 |
+| `<span class="badge badge-info">` | 用 CSS 类选择配色，正文支持 `t` 和嵌套元素 | 通用状态徽标 |
 | `taskBadge(status)` | 抓取任务状态枚举 | 状态 → 配色固定映射 |
 | `aiJobBadge(state)` | AI 任务状态枚举 | 同上 |
 | `severityBadge(severity)` | 严重度枚举 | 同上 |
@@ -656,7 +658,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 | `emptyState(...)` | 见 1.4 | 空态 |
 
 ```jet
-<span x-badge tone="success" t="discOn">启用</span>
+<span class="badge badge-success" t="discOn">启用</span>
 {{taskBadge(.Status)}}
 {{csrfField()}}
 {{createdLink(t("pCreated", "商品 {name} 已创建", map("name", .Name)),
@@ -865,7 +867,7 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 | 判据 | 位置 |
 |---|---|
 | 空态必须落在 tbody 整行（表头常驻） | `scripts/check-empty-state-table-head.sh` |
-| 空态/徽标手写处只减不增 | `public/test/architecture/template_partial_test.go` |
+| 检查原生空态角色和徽标配色类 | `public/test/architecture/template_partial_test.go` |
 | 写表单唯一方法 + 目标/交换 + 属性登记 | `scripts/check-write-attributes.sh` |
 | 检查模板和脚本是否重新引入 HTMX 请求属性、运行时调用或事件监听 | `scripts/check-htmx-api.sh` |
 | 控件必须有基座类 | `public/test/architecture/templates/admin_form_base_test.go` |
@@ -1113,7 +1115,7 @@ node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
 - [上传脚本](../pkg/view/ui/src/js/ui/upload_queue.ts) 按需加载。成功条目的 `wb:upload:settled` 事件在 `detail.data` 中提供回执对象。取消只中止浏览器请求，不能保证服务器已经回滚。
 - [浏览器测试](../internal/templates/static/js/media-admin-upload.test.cjs) 使用真实 Jet 页面与模拟 HTTP 回执。[隔离库测试](../public/test/media/feature/media_queue_test.go) 验证真实文件、分类、CSRF 和撤权后的数据状态。
 
-## 附：x-* 指令收缩记录（2026-12，80 → 53 → 42）
+## 附：x-* 指令收缩记录（2026-12，80 → 53 → 42 → 38）
 
 按 [HTML 编辑器数据](html-custom-data.json) 中各标签属性和全局属性的 `x-*` 名称去重，首轮从 80 个减至 53 个。排除授权指令 `x-can` 和 `x-resource` 后，原统计口径为 78 → 51。首轮删除 25 个指令、合并 2 个。公共块继续由模板通过 `import` 和 `yield` 复用。
 
@@ -1158,3 +1160,7 @@ node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
 | `x-popover`、`x-skeleton` | `popoverOpen`、`popoverClose` 和 `skeletonCard` |
 | `x-stat-grid` | 原生 `div.stat-grid`，按需追加三列或六列类，保留 `x-stat` |
 | `x-filter-field`、`x-checkbox-field` | `x-field filter` 和 `<input x-field type="checkbox">` |
+
+### 第三轮（42 → 38）
+
+退役 `x-badge`、`x-empty`、`x-data-list`、`x-bulk-btn`。原生写法及保留行为见[逐项审查](jet-directives.md)。

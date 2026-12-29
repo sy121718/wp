@@ -1,12 +1,16 @@
 # go_wp 后台业务模板迁移与集成验收
 
+## 原生 HTML 迁移
+
+[当前模板](当前模板.tsv)共 489 份，其中应用后台 440 份、共享后台 41 份、工作台 8 份。独立空态改用带状态角色的原生容器，删除旧空态外壳。其余三项退役和保留原因见[逐项审查](../jet-directives.md)。采购退货面板在无数据时仍输出表头，空行使用公共表格计算的跨度。下列历史统计按各轮验收时的版本保留。
+
 ## 2026-12-29 专项复验
 
 本轮只复验上次的待查项和相关回归。下方 12 月 28 日章节保留当日结果。
 
 ### 浏览器原生缩放与系统输入法
 
-[当前模板](当前模板.tsv)仍为 490 份。按真实文档输出校正了三个分类。登录、预览提示是独立整页，富文本字段的注释仅演示布局继承，实际是局部块。应用后台 440 份中有 175 份整页、170 份局部或布局、95 份抽屉。
+当时的模板清单为 490 份。按真实文档输出校正了三个分类。登录、预览提示是独立整页，富文本字段的注释仅演示布局继承，实际是局部块。应用后台 440 份中有 175 份整页、170 份局部或布局、95 份抽屉。
 
 [桌面复验脚本](../../scripts/native-desktop/check.sh)从双权限矩阵导出完整 Jet 文档，逐一核对清单。175 份整页加后台布局和公共错误页，共 177 份，允许与拒绝两种权限各一次。每种窗口宽度均检查 354 份文档。Chrome 在隔离 X11 桌面按原生快捷键缩放到 200%，1500 和 1280 的视口分别变为 750、640 CSS 像素，设备像素比从 1 变成 2，视觉视口比例保持 1。检查页面级横向溢出和本地静态资源，未覆盖全部弹窗与长文案的视觉审阅。
 
@@ -45,7 +49,7 @@ GOWP_DESKTOP_WIDTH=1280 bash scripts/native-desktop/check.sh
 
 ## 2026-12-28 收尾基线（历史快照）
 
-[当前模板](当前模板.tsv)逐路径登记 490 份文件。后台应用 440 份，包括整页 174 份、局部与布局 171 份、抽屉 95 份。公共后台部件 42 份，工作台 8 份。前两组共 482 份由 `TestAdminAccessMatrix` 以允许和拒绝两种授权直接渲染。工作台按独立协议用 `check-workbench.sh` 验证。
+当时的模板清单逐路径登记 490 份文件。后台应用 440 份，包括整页 174 份、局部与布局 171 份、抽屉 95 份。公共后台部件 42 份，工作台 8 份。前两组共 482 份由 `TestAdminAccessMatrix` 以允许和拒绝两种授权直接渲染。工作台按独立协议用 `check-workbench.sh` 验证。
 
 | 对照范围 | 对账结果 | 证据 |
 |---|---|---|
@@ -141,6 +145,8 @@ node --test internal/templates/static/js/media-admin-upload.test.cjs internal/te
 - `强关联` 命中：`142` → **`139`**（-3）
 - **新增 JS 请求与资产影响**：**0**（未修改任何 TS/CSS 源与生成资产，`assetbuild -check` 与 `check-assets-fresh.sh` 通过）。
 
+下列样板和逐文件统计为当时的迁移快照。当前徽标、独立空态、键值列表外层和批量按钮写法见[指令审查](../jet-directives.md)。
+
 ## 三、六个代表入口样板结果
 
 | 代表入口 | 结论 | 概要 |
@@ -167,7 +173,7 @@ node --test internal/templates/static/js/media-admin-upload.test.cjs internal/te
 ## 五、关键门禁约束与专用保留/受阻原因
 
 - **Jet 指令**：`x-switch` 按字符串比较，分支可直接标在原生元素上，详见[部件手册](../ui-components.md)。
-- **徽标迁移**：后续已移除通用 `badge(...)` 和调用次数下限。`TestComponentPropsCallSitesAreExplicit` 检查旧写法是否回流，`TestBadgeToneVocabulary` 检查 `x-badge` 的配色，实际显示由渲染用例覆盖。
+- **徽标迁移**：后续已移除通用 `badge(...)` 和调用次数下限。`TestComponentPropsCallSitesAreExplicit` 检查旧写法是否回流，`TestBadgeToneVocabulary` 检查原生徽标的静态和动态 CSS 类，实际显示由渲染用例覆盖。
 - **Batch 09 `media_upload.html`（唯一受阻项，严禁强迁）**：存在 7 项硬缺口需改 Go 后端或 `pkg/view/ui` 才能无损接线（`category_id` 缺失、`defaultTransport` 丢弃 `body.data`、未下发整数 `maxBytes`、并发语义差异、重试语义过宽、`setTransport` 全局单例且无分类选择器插槽、`media_single_source_gate_test.go` 白名单约束）。
 - **动态行与专用交互保留**：订单/采购/调拨三套动态行独立保留；`data-tree-table`、`grant_menu_tree.html`、`data-attach-pick`、`data-ai-fab-file`、工作台协议、`livechat`/`mail` 画布编辑器与 `media.html` 双视图均完整保留。
 - **外围边界 40 份**：零后台控件、写入协议或 HTMX 泄漏（详情见 `外围边界.tsv` 与证据包 `outer-boundary-summary.md`）。
