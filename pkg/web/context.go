@@ -321,7 +321,8 @@ func (c *Ctx) Block(tpl, block string, data ...any) Result {
 
 // ClientIP 返回客户端地址。
 //
-// 只有直连 RemoteAddr 命中 server.trusted_proxies 中的可信 CIDR 时才采信
+// 已配置的边缘网关只认所属供应商的单值来源地址，缺失或非法时回退直连。
+// 其他直连 RemoteAddr 命中 server.trusted_proxies 中的可信 CIDR 时才采信
 // X-Forwarded-For：从右向左跳过可信代理跳，取第一个不可信地址；否则一律返回直连地址。
 // 解析失败或链中含非法地址时 fail closed 回退直连地址，避免被伪造头牵着走。
 func (c *Ctx) ClientIP() string {
@@ -334,6 +335,12 @@ func (c *Ctx) ClientIP() string {
 	}
 	var trusted []netip.Prefix
 	if c.hooks != nil {
+		if provider := c.edgeProvider(remote); provider != "" {
+			if ip, valid := edgeClientIP(c.req.Header, provider); valid {
+				return ip.String()
+			}
+			return remote.String()
+		}
 		trusted = c.hooks.trustedProxies
 	}
 	if len(trusted) == 0 || !ipInPrefixes(remote, trusted) {

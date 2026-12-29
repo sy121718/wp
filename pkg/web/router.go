@@ -115,6 +115,7 @@ type routerHooks struct {
 	jsonResponder  JSONResponder
 	// trustedProxies 是显式配置的可信反代 CIDR 集合；为空表示不信任任何代理头。
 	trustedProxies []netip.Prefix
+	trustedEdges   []trustedEdge
 }
 
 type Router struct {
