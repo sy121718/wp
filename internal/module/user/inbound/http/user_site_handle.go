@@ -2,11 +2,12 @@ package userhttp
 
 import (
 	"errors"
-	"github.com/google/uuid"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	gsessions "github.com/gorilla/sessions"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/actor"
@@ -299,6 +300,13 @@ func siteWriteResult(c *web.Ctx, data any) web.Result {
 	return c.BareView("site/user_receipt.html", facts)
 }
 
+func (h *Handle) siteAuthError(c *web.Ctx, err error) (web.Result, error) {
+	if web.ErrorStatus(err) == http.StatusPreconditionRequired {
+		c.SetHeader("X-Gowp-Challenge-Key", h.svc.ChallengeSiteKey())
+	}
+	return nil, err
+}
+
 func (h *Handle) SiteRegister(c *web.Ctx) (web.Result, error) {
 	// 两种响应都接受标准表单，只从 body 绑定。
 	req, err := binding.Form[userdto.RegisterReq](c)
@@ -306,11 +314,11 @@ func (h *Handle) SiteRegister(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	req.RegisterIP, req.Locale = clientIP(c), locale(c)
-	req.ProjectID, req.SiteID, _, _, _ = builtin.SiteScopeFromCtx(c)
+	req.ProjectID, req.SiteID, req.Host, _, _ = builtin.SiteScopeFromCtx(c)
 	req.GuestKey = c.GetString(usercontract.VisitorAcquisitionContextKey)
 	data, err := h.svc.Register(c.Context(), req)
 	if err != nil {
-		return nil, err
+		return h.siteAuthError(c, err)
 	}
 	return siteWriteResult(c, data), nil
 }
@@ -320,10 +328,13 @@ func (h *Handle) SiteLogin(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	project, site, _, _, _ := builtin.SiteScopeFromCtx(c)
-	data, err := h.svc.Login(c.Context(), req, userservice.SessionMeta{SavedGuest: usercontract.SavedOwner{ProjectID: project, SiteID: site, GuestKey: c.GetString(usercontract.VisitorAcquisitionContextKey)}, IP: clientIP(c), UserAgent: c.Request().UserAgent()})
+	project, site, host, _, _ := builtin.SiteScopeFromCtx(c)
+	data, err := h.svc.Login(c.Context(), req, userservice.SessionMeta{
+		Host: host, IP: clientIP(c), UserAgent: c.Request().UserAgent(),
+		SavedGuest: usercontract.SavedOwner{ProjectID: project, SiteID: site, GuestKey: c.GetString(usercontract.VisitorAcquisitionContextKey)},
+	})
 	if err != nil {
-		return nil, err
+		return h.siteAuthError(c, err)
 	}
 	if err := h.saveSiteLogin(c, data.Token, req.RememberMe); err != nil {
 		return nil, err

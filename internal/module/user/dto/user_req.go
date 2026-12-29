@@ -5,10 +5,12 @@ import (
 )
 
 type RegisterReq struct {
-	Username string `form:"username" json:"username"`
-	Email    string `form:"email" json:"email"`
-	Password string `form:"password" json:"password"`
-	Nickname string `form:"nickname" json:"nickname"`
+	ChallengeToken string `form:"challenge_token" json:"challenge_token,omitempty" binding:"omitempty,max=2048"`
+	Host           string `form:"-" json:"-"`
+	Username       string `form:"username" json:"username"`
+	Email          string `form:"email" json:"email"`
+	Password       string `form:"password" json:"password"`
+	Nickname       string `form:"nickname" json:"nickname"`
 
 	ProjectID        string `form:"-" json:"-"`
 	SiteID           string `form:"-" json:"-"`
@@ -42,8 +44,9 @@ type ResetPasswordReq struct {
 }
 
 type LoginReq struct {
-	Account  string `form:"account" json:"account"`
-	Password string `form:"password" json:"password"`
+	ChallengeToken string `form:"challenge_token" json:"challenge_token,omitempty" binding:"omitempty,max=2048"`
+	Account        string `form:"account" json:"account"`
+	Password       string `form:"password" json:"password"`
 
 	RememberMe bool `form:"remember,checkbox" json:"remember"`
 }

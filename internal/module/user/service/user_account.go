@@ -768,7 +768,7 @@ func (s *Service) Register(ctx context.Context, req *userdto.RegisterReq) (res *
 		return nil, userenums.Err(userenums.ErrUsernameTooLong)
 	}
 
-	if err := risk.Check(ctx, risk.Register, risk.Subject{Project: req.ProjectID, Site: req.SiteID, Session: req.GuestKey, Account: email}); err != nil {
+	if err := s.checkVisitorAuth(ctx, risk.Register, risk.Subject{Project: req.ProjectID, Site: req.SiteID, Session: req.GuestKey, Account: email}, req.Host, req.RegisterIP, req.ChallengeToken); err != nil {
 		return nil, err
 	}
 	exists, err := s.m.CountByExistence(ctx, username, email, 0)

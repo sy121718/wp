@@ -1,7 +1,6 @@
 package feature
 
 import (
-	"go_wp/pkg/platform"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -9,10 +8,16 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alicebob/miniredis/v2"
+	"github.com/redis/go-redis/v9"
+
+	"go_wp/internal/middleware/builtin"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	usermodel "go_wp/internal/module/user/model"
-	userservice "go_wp/internal/module/user/service"
 	"go_wp/internal/templates"
+	"go_wp/pkg/captcha"
+	"go_wp/pkg/platform"
+	"go_wp/pkg/risk"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
@@ -27,6 +32,11 @@ type userHTTPEnv struct {
 }
 
 func newUserHTTPEnv(t *testing.T) *userHTTPEnv {
+	t.Helper()
+	return newUserHTTPWithProtection(t, nil)
+}
+
+func newUserHTTPWithProtection(t *testing.T, configure func(*userhttp.UserDeps)) *userHTTPEnv {
 	t.Helper()
 
 	if err := support.SetupRedisForTest(t); err != nil {
@@ -44,13 +54,14 @@ func newUserHTTPEnv(t *testing.T) *userHTTPEnv {
 
 	mail := &fakeMail{}
 	// 访客会话存储、登录探针与访客面路由都从 user 模块入口装配。
-	users := userservice.NewService(db, mail, "go_wp", nil)
-	userhttp.SetVisitorLoginProbe(users)
-	p := &platform.Platform{Router: router, API: router.Group("/api")}
-	userMod := userhttp.NewUserModule(userhttp.UserDeps{
-		Platform: &platform.Platform{DB: db, Router: p.Router, API: p.API},
+	deps := userhttp.UserDeps{
+		Platform: &platform.Platform{DB: db, Router: router, API: router.Group("/api")},
 		Mail:     mail, SiteName: "go_wp",
-	})
+	}
+	if configure != nil {
+		configure(&deps)
+	}
+	userMod := userhttp.NewUserModule(deps)
 	if err := userMod.Setup(); err != nil {
 		t.Fatalf("装配 user 模块失败: %v", err)
 	}
@@ -363,5 +374,77 @@ func TestUserRevokeOtherSessionsThroughHTTP(t *testing.T) {
 	}
 	if env.get(t, "/api/site/user/account", second).Code != http.StatusOK {
 		t.Fatalf("发起操作的当前设备不该被踢出")
+	}
+}
+
+func TestVisitorChallengeBeforeLoginAndRegistration(t *testing.T) {
+	// 使用正式表单、CSRF 与响应出口。这里仅固定可信站点和风控判定，不访问第三方。
+	host := "shop.example.org"
+	required := true
+	env := newUserHTTPWithProtection(t, func(deps *userhttp.UserDeps) {
+		client := redis.NewClient(&redis.Options{Addr: miniredis.RunT(t).Addr()})
+		t.Cleanup(func() {
+			if err := client.Close(); err != nil {
+				t.Error(err)
+			}
+		})
+		challenge, err := captcha.NewVisitorChallenge("test-public", "test-private", []string{host}, true, true, client)
+		if err != nil {
+			t.Fatal(err)
+		}
+		deps.Challenge = challenge
+		deps.PublicMiddleware = []web.Middleware{func(c *web.Ctx) {
+			c.Set(builtin.SiteDomainKey, host)
+			c.Set(builtin.SiteProjectIDKey, "p")
+			c.Set(builtin.SiteIDKey, "s")
+			ctx := risk.WithChallenge(c.Context())
+			c.SetRequest(c.Request().WithContext(risk.WithCheck(ctx, func(a risk.Action, sub risk.Subject) error {
+				if sub.Project != "p" || sub.Site != "s" || sub.VisitorChallenge != (host == "shop.example.org") {
+					t.Fatal("未按站点取挑战策略")
+				}
+				if required {
+					risk.RequireChallengeFor(ctx, a)
+				}
+				return nil
+			})))
+			c.Next()
+		}}
+	})
+	guest := env.get(t, siteUserBase+"session", nil)
+	cookies, csrf := siteCookies(nil, guest), guest.Header().Get("X-CSRF-Token")
+	login := map[string]string{"account": "testalice", "password": "password123"}
+	register := map[string]string{"username": "testalice", "email": "testalice@example.org", "password": "password123"}
+	for _, prefix := range []string{"", "ui/"} {
+		for path, form := range map[string]map[string]string{"login": login, "register": register} {
+			rec := siteForm(t, env, siteUserBase+prefix+path+"?host=other.example.org", form, csrf, cookies)
+			if rec.Code != http.StatusPreconditionRequired || rec.Header().Get("X-Gowp-Challenge-Key") != "test-public" || rec.Header().Get("Cache-Control") != "no-store" {
+				t.Fatalf("%s%s 状态 %d 公钥或缓存不符 %s", prefix, path, rec.Code, head(rec.Body.String()))
+			}
+			if prefix == "" {
+				siteData(t, rec, http.StatusPreconditionRequired)
+			} else if !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
+				t.Fatal("片段协议丢失")
+			}
+			if strings.Contains(rec.Body.String(), "test-private") {
+				t.Fatal("不应输出验证密钥")
+			}
+		}
+	}
+	var n int64
+	if err := env.db.Model(&usermodel.UserEntity{}).Where("username = ?", "testalice").Count(&n).Error; err != nil || n != 0 {
+		t.Fatal("要求挑战时不得创建用户", err)
+	}
+	for _, other := range []bool{true, false} {
+		if other {
+			host = "other.example.org"
+		} else {
+			host = "shop.example.org"
+			required = false
+		}
+		rec := siteForm(t, env, siteUserBase+"login", login, csrf, cookies)
+		siteData(t, rec, http.StatusUnauthorized)
+		if rec.Header().Get("X-Gowp-Challenge-Key") != "" {
+			t.Fatal("未启用站点或低风险请求不应触发挑战")
+		}
 	}
 }

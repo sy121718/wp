@@ -2,7 +2,14 @@ package userservice
 
 import (
 	"errors"
+	"net/http"
 	"testing"
+
+	"github.com/alicebob/miniredis/v2"
+	"github.com/redis/go-redis/v9"
+
+	"go_wp/pkg/captcha"
+	"go_wp/pkg/facing"
 
 	usercontract "go_wp/internal/module/user/contract"
 	userdto "go_wp/internal/module/user/dto"
@@ -33,5 +40,36 @@ func TestRiskSiteAuthBeforeLookupAndWrite(t *testing.T) {
 				t.Fatalf("注册未拒绝，得到 %v", err)
 			}
 		})
+	}
+}
+
+func TestVisitorProofCannotBeIgnoredOnLowerRiskRetry(t *testing.T) {
+	client := redis.NewClient(&redis.Options{Addr: miniredis.RunT(t).Addr()})
+	t.Cleanup(func() {
+		if err := client.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	const host = "shop.example.org"
+	challenge, err := captcha.NewVisitorChallenge("test-public", "test-private", []string{host}, true, true, client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := NewService(nil, nil, "", nil, WithVisitorChallenge(challenge))
+	for _, action := range []risk.Action{risk.SiteLogin, risk.Register} {
+		unseen := svc.checkVisitorAuth(t.Context(), action, risk.Subject{}, host, "", "")
+		if status, _ := facing.StatusOf(unseen); status != http.StatusPreconditionRequired {
+			t.Fatal("无检查结果时必须追加挑战", action, unseen)
+		}
+		ctx := risk.WithCheck(risk.WithChallenge(t.Context()), func(risk.Action, risk.Subject) error { return nil })
+		// 未启用域名和空白前缀都由验证器本地拒绝，不发起外部请求。
+		other := svc.checkVisitorAuth(ctx, action, risk.Subject{}, "other.example.org", "", "issued-elsewhere")
+		if status, _ := facing.StatusOf(other); status != http.StatusForbidden {
+			t.Fatal("未启用域名不接受跨站回执", action, other)
+		}
+		invalid := svc.checkVisitorAuth(ctx, action, risk.Subject{}, host, "", " invalid")
+		if status, _ := facing.StatusOf(invalid); status != http.StatusForbidden {
+			t.Fatal("低风险重试忽略无效回执", action, invalid)
+		}
 	}
 }

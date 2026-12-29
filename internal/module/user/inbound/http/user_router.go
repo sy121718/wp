@@ -11,6 +11,7 @@ import (
 	userenums "go_wp/internal/module/user/enums"
 	userservice "go_wp/internal/module/user/service"
 	"go_wp/pkg/auth"
+	"go_wp/pkg/captcha"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
@@ -163,7 +164,8 @@ func visitorLoginProbe(svc usercontract.UserService) func(*web.Ctx) bool {
 
 // UserDeps 是 user 模块唯一的装配依赖声明。
 type UserDeps struct {
-	Features projectcontract.FeatureReader
+	Challenge *captcha.VisitorChallenge
+	Features  projectcontract.FeatureReader
 
 	Platform *platform.Platform
 
@@ -181,7 +183,7 @@ type UserModule struct {
 // NewUserModule 构造 user 服务。
 func NewUserModule(d UserDeps) *UserModule {
 	return &UserModule{
-		Service: userservice.NewService(d.Platform.DB, d.Mail, d.SiteName, d.Features),
+		Service: userservice.NewService(d.Platform.DB, d.Mail, d.SiteName, d.Features, userservice.WithVisitorChallenge(d.Challenge)),
 		Deps:    d,
 	}
 }

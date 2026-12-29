@@ -53,6 +53,7 @@ type UserAuthSession struct {
 }
 
 type SessionMeta struct {
+	Host       string
 	SavedGuest usercontract.SavedOwner
 	IP         string
 	UserAgent  string
@@ -96,7 +97,7 @@ func (s *Service) Login(ctx context.Context, req *userdto.LoginReq, meta Session
 	}
 
 	guest := meta.SavedGuest
-	if err := risk.Check(ctx, risk.SiteLogin, risk.Subject{Project: guest.ProjectID, Site: guest.SiteID, Session: guest.GuestKey, Account: account}); err != nil {
+	if err := s.checkVisitorAuth(ctx, risk.SiteLogin, risk.Subject{Project: guest.ProjectID, Site: guest.SiteID, Session: guest.GuestKey, Account: account}, meta.Host, meta.IP, req.ChallengeToken); err != nil {
 		return nil, err
 	}
 	user, ferr := s.m.GetByUsername(ctx, account)

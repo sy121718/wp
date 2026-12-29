@@ -34,6 +34,7 @@ const (
 )
 
 const (
+	ErrStepUp        = "secStepUp"
 	ErrLoginRequired = "ErrUsrLoginNeed"
 
 	ErrBadCredentials = "ErrUsrBadCreds"
@@ -137,6 +138,8 @@ func EmailVerifiedLabel(verified bool) (key, fallback string) {
 func Err(key string) error {
 	status := http.StatusBadRequest
 	switch key {
+	case ErrStepUp:
+		status = http.StatusPreconditionRequired
 	case ErrNotLoggedIn, ErrBadCredentials, ErrSessionExpired:
 		status = http.StatusUnauthorized
 	case ErrAccountLocked, ErrAccountDisabled, ErrAccountPending, ErrPasswordLoginUnavailable:
