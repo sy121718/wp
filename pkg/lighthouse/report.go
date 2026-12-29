@@ -106,7 +106,17 @@ func Parse(raw, markup []byte) (Report, error) {
 		}
 	}
 	loc := newLocator(root, base)
-	out.Issues, out.Incomplete = loc.performanceIssues(lhr.Audits, requests, *m)
+	lcp, element := loc.paint(lhr.Audits, requests)
+	out.LCPElement = element
+	out.Issues, out.Incomplete = loc.performanceIssues(lhr.Audits, requests, *m, lcp)
+	// 响应式图片最终请求的可能是 source 中的变体，建议与实测资源保持一致。
+	if element != nil && element.Resource != "" {
+		for i := range out.Issues {
+			if out.Issues[i].Kind == "lcp" {
+				out.Issues[i].Resource = element.Resource
+			}
+		}
+	}
 	for _, id := range categoryIDs[1:] {
 		issues, err := loc.categoryIssues(id, lhr.Categories[id].AuditRefs, lhr.Audits)
 		if err != nil {
@@ -367,7 +377,7 @@ func failedResource(r row) bool {
 	return ok && (status <= 0 || status >= 400) || hasFinished && !finished || failed || text(r, "blockedReason") != ""
 }
 
-func (l *locator) performanceIssues(audits map[string]audit, requests []row, m Metrics) ([]Issue, bool) {
+func (l *locator) performanceIssues(audits map[string]audit, requests []row, m Metrics, lcp row) ([]Issue, bool) {
 	type suggestion struct {
 		issue  Issue
 		impact float64
@@ -424,18 +434,6 @@ func (l *locator) performanceIssues(audits map[string]audit, requests []row, m M
 				hasLayout = true
 			}
 			add(spec.kind, r, value, min(20, value/spec.scale))
-		}
-	}
-	var lcp row
-	for _, id := range []string{"lcp-breakdown-insight", "lcp-discovery-insight"} {
-		for _, r := range audits[id].rows() {
-			if target, res := l.locate(r); target != "" || res != "" {
-				lcp = r
-				break
-			}
-		}
-		if lcp != nil {
-			break
 		}
 	}
 	// Lighthouse 13.4.1 的移动端 p10 与 performance 权重。指标建议按分项损失排序。

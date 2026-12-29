@@ -3,6 +3,7 @@ package result
 
 // Report 只保留分类分、性能读数和可操作的诊断，不向调用方传递原始 LHR、截图或页面片段。
 type Report struct {
+	LCPElement *LCPElement    `json:"lcpElement,omitempty"`
 	Scores     map[string]int `json:"scores"`
 	Incomplete bool           `json:"incomplete"`
 	Metrics    Metrics        `json:"metrics"`

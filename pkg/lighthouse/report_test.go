@@ -234,3 +234,36 @@ func TestParseCategoryIssueLimits(t *testing.T) {
 		}
 	}
 }
+
+func TestLCPEvidenceWithoutWarning(t *testing.T) {
+	markup := `<!doctype html><html><head></head><body><div class="sky-c-photo"><picture><source srcset="/mobile.webp?token=private 640w"><img src="/fallback.jpg"></picture></div></body></html>`
+	s := strings.Replace(validReport, `"audits":{`, `"audits":{
+	"lcp-breakdown-insight":{"details":{"items":[{"type":"node","path":"1,HTML,1,BODY,0,DIV,0,PICTURE,1,IMG","selector":"div.sky-c-photo > picture > img","boundingRect":{"width":412,"height":460},"nodeLabel":"private"}]}},
+	`, 1)
+	const hit = `{"url":"http://audit.localhost/mobile.webp?token=private","statusCode":200,"finished":true,"resourceType":"Image","transferSize":337694}`
+	for _, tc := range []struct {
+		requests, name string
+		size           int
+	}{
+		{hit, "mobile.webp", 337694},
+		{hit + "," + hit, "", 0},
+		{strings.Replace(hit, "private", "other", 1), "", 0},
+		{strings.Replace(hit, "200", "404", 1), "", 0},
+	} {
+		raw := strings.Replace(s, `"items":[{"url"`, `"items":[`+tc.requests+`,{"url"`, 1)
+		report, err := Parse([]byte(raw), []byte(markup))
+		el := report.LCPElement
+		if err != nil || el == nil || el.NodeID != "photo" || el.Width != 412 || el.Height != 460 || el.TransferBytes != tc.size || el.Resource != tc.name || strings.Contains(fmt.Sprint(el), "private") {
+			t.Fatalf("绘制证据错误 %+v %v", el, err)
+		}
+		if tc.size > 0 {
+			if len(report.Issues) != 0 {
+				t.Fatal("达标的 LCP 证据不应产生警告")
+			}
+			slow, err := Parse([]byte(strings.Replace(raw, "2450", "3600", 1)), []byte(markup))
+			if err != nil || len(slow.Issues) != 1 || slow.Issues[0].Resource != tc.name {
+				t.Fatalf("实测图片与整改建议不一致，%v %v", slow, err)
+			}
+		}
+	}
+}
