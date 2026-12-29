@@ -52,12 +52,11 @@
 @endif
 
 /* 缩放只作用于主图，滤镜还原仍作用于原先设置滤镜的根元素。 */
-@if hover_scale
-& .sky-image-media { transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out); }
+@if hover_on
+&, & .sky-image-media {
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
+}
 @hover &:hover .sky-image-media { transform: {{hover_scale}}; }
-@endif
-@if hover_filter
-& { transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out); }
 @hover &:hover { filter: {{hover_filter}}; }
 @endif
 

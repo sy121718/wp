@@ -23,11 +23,11 @@ test('真实 image 编译产物三端 Chromium 回归', async (t) => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
   const origin = 'http://127.0.0.1:' + server.address().port;
-  const browser = await puppeteer.launch({ executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome', headless: process.env.GOWP_IMAGE_DISPLAY !== '1', args: ['--no-sandbox', '--disable-gpu'] });
-  t.after(() => browser.close());
+  const launch = headless => puppeteer.launch({ executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome', headless, args: ['--no-sandbox', '--disable-gpu'] });
   await t.test('820px 主图缩放不会撑宽页面或缩放灯箱，减少动态效果时还原静态图', async t => {
+    const browser = await launch(process.env.GOWP_IMAGE_DISPLAY !== '1');
+    t.after(() => browser.close());
     const page = await browser.newPage();
-    t.after(() => page.close());
     await page.setViewport({ width: 820, height: 820 });
     await page.setRequestInterception(true);
     page.on('request', req => req.url().startsWith('https://fixture.test/')
@@ -45,12 +45,22 @@ test('真实 image 编译产物三端 Chromium 回归', async (t) => {
     await checkWidth();
     const hasHover = await page.evaluate(() => matchMedia('(hover: hover)').matches);
     if (process.env.GOWP_IMAGE_DISPLAY === '1') assert.equal(hasHover, true);
+    // 固定组件根的 :hover 状态，避免虚拟显示器窗口切换焦点时鼠标移出缩放区域。
+    const cdp = await page.createCDPSession();
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    const { root } = await cdp.send('DOM.getDocument');
+    const setHover = async (id, on) => {
+      const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '.sky-c-' + id });
+      await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: on ? ['hover'] : [] });
+    };
     for (const id of ['scaled', 'framed']) {
       const selector = '.sky-c-' + id + ' .sky-image-media';
-      await page.hover(selector);
+      await setHover(id, true);
       if (hasHover) await waitForScale(selector, 1.03);
       else assert.equal(await page.$eval(selector, el => getComputedStyle(el).transform), 'none');
       await checkWidth();
+      await setHover(id, false);
     }
     assert.equal(await page.$eval('figcaption', el => el.offsetHeight > 0 && !el.closest('.sky-image-frame') && el.textContent === '山坡上的陶窑'), true);
     await page.click('[data-sky-lightbox-open]');
@@ -59,11 +69,13 @@ test('真实 image 编译产物三端 Chromium 回归', async (t) => {
     await page.keyboard.press('Escape');
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     for (const id of ['bare', 'framed', 'scaled']) {
-      await page.hover('.sky-c-' + id + ' .sky-image-media');
+      await setHover(id, true);
       assert.equal(await page.$$eval('.sky-image-media', images => images.every(el => getComputedStyle(el).transform === 'none')), true);
     }
     await checkWidth();
   });
+  const browser = await launch(true);
+  t.after(() => browser.close());
   for (const [width, name, height] of [[1440, 'wide', 150], [768, 'square', 300], [375, 'tall', 600]]) {
     await t.test('图片延迟返回时的占位和灯箱选图 ' + width, async t => {
       const page = await browser.newPage();

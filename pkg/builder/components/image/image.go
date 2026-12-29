@@ -259,6 +259,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"border_radius":   safeVal(p.BorderRadius),
 		"filter":          filterDecls(p.Filters),
 		"media_frame":     core.BoolVar(p.needsMediaFrame()),
+		"hover_on":        core.BoolVar(hoverScale != "" || hoverFilter != ""),
 		"hover_scale":     hoverScale,
 		"hover_filter":    hoverFilter,
 		"blur_up":         core.BoolVar(p.BlurUp),

@@ -120,8 +120,7 @@ func TestImageCSSHoverPair(t *testing.T) {
 	compileCSS("t", &Props{Hover: Hover{Scale: "1.05", RestoreColor: true, Duration: "200ms"}}, &b)
 	out := b.String()
 	for _, want := range []string{
-		"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",
-		"transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",
+		"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",
 		".sky-c-t:hover .sky-image-media {",
 		"@media (hover: hover)",
 		"transform: scale(1.05)",
