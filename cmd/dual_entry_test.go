@@ -12,7 +12,36 @@ import (
 	"go_wp/config"
 )
 
+func TestListenAddrPolicy(t *testing.T) {
+	const local, public = "127.0.0.1:8080", ":8080"
+	for _, tc := range []struct {
+		mode, env   string
+		allowPublic bool
+		want        string
+	}{
+		{"debug", "", false, local},
+		{"test", "", false, local},
+		{" Debug ", "production", false, local},
+		{"debug", "", true, public},
+		{"test", "local", true, public},
+		{"release", "", false, public},
+		{"release", "production", false, public},
+		{"release", "dev", false, local},
+		{"release", "development", false, local},
+		{"release", "test", false, local},
+		{"release", "local", false, local},
+		{"release", "dev", true, public},
+	} {
+		t.Setenv("GOWP_ENV", tc.env)
+		cfg := config.ServerConfig{Mode: tc.mode, Port: 8080, DebugAllowPublic: tc.allowPublic}
+		if got := listenAddr(cfg); got != tc.want {
+			t.Errorf("mode=%q GOWP_ENV=%q debug_allow_public=%v：监听 %s，期望 %s", tc.mode, tc.env, tc.allowPublic, got, tc.want)
+		}
+	}
+}
+
 func TestDualWebEntryParityAndShutdown(t *testing.T) {
+	t.Setenv("GOWP_ENV", "")
 	handler := func(prefix string) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("X-Entry-Test", r.Host)
@@ -34,6 +63,9 @@ func TestDualWebEntryParityAndShutdown(t *testing.T) {
 				t.Errorf("清理入口 %s 失败: %v", entry.addr, err)
 			}
 		})
+		if host, _, err := net.SplitHostPort(entry.addr); err != nil || host != "127.0.0.1" {
+			t.Fatalf("调试入口须绑定回环地址，得到 %q：%v", entry.addr, err)
+		}
 		return entry
 	}
 	stop := func(t *testing.T, entry *webEntry) {

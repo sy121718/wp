@@ -675,19 +675,21 @@ func stopInfraScheduler(sched *schedule.Scheduler) {
 }
 
 func listenAddr(cfg config.ServerConfig) string {
-	if !mw.DevMode() {
+	// 配置模式和开发环境独立收紧监听范围，不依赖调试功能是否开启。
+	mode := strings.ToLower(strings.TrimSpace(cfg.Mode))
+	if mode != "debug" && mode != "test" && !mw.DevMode() {
 		return fmt.Sprintf(":%d", cfg.Port)
 	}
 	if cfg.DebugAllowPublic {
 		logger.Scene("init").With("port", cfg.Port).Warn(
-			"debug/test 模式且 server.debug_allow_public=true：绑定全部网络接口。" +
-				"该模式下存在一键登录（仍需 GOWP_ENABLE_DEV_LOGIN=1）、CORS 反射任意 Origin 两处放宽，" +
+			"调试模式或开发环境且 server.debug_allow_public=true：绑定全部网络接口。" +
+				"开发环境还可能开启一键登录（需 GOWP_ENABLE_DEV_LOGIN=1）或放宽 CORS，" +
 				"仅限隔离的开发网络使用；生产环境必须 server.mode=release")
 		return fmt.Sprintf(":%d", cfg.Port)
 	}
 	local := fmt.Sprintf("127.0.0.1:%d", cfg.Port)
 	logger.Scene("init").With("addr", local).Info(
-		"debug/test 模式：仅监听 127.0.0.1（需局域网 / 手机访问时设置 server.debug_allow_public: true）")
+		"调试模式或开发环境：仅监听 127.0.0.1（需局域网 / 手机访问时设置 server.debug_allow_public: true）")
 	return local
 }
 
