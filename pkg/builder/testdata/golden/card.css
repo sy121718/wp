@@ -45,7 +45,7 @@ body {
 }
 
 @layer sky-base {
-.sky-s-8ed425 {
+.sky-s-52e4e6 {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -55,7 +55,7 @@ body {
   padding: var(--sky-density-pad, var(--sky-space-7, 16px));
 }
 
-.sky-s-4f6997 > img {
+.sky-s-52e4e6 > img {
   width: var(--sky-card-media-width, 100%);
   max-width: 100%;
   min-width: min(200px, 100%);
@@ -66,7 +66,7 @@ body {
   object-fit: cover;
 }
 
-.sky-s-c859dd > .sky-card-content {
+.sky-s-52e4e6 > .sky-card-content {
   display: flex;
   flex-direction: column;
   flex: 1 1 var(--sky-card-content-basis, auto);
@@ -75,20 +75,20 @@ body {
   overflow-wrap: anywhere;
 }
 
-.sky-s-7a9a22 > .sky-card-content > .sky-card-title {
+.sky-s-52e4e6 > .sky-card-content > .sky-card-title {
   margin: 0 0 var(--sky-space-4, 8px);
   color: var(--sky-c-text, #111827);
   font-size: 18px;
   line-height: 1.4;
 }
 
-.sky-s-621c18 > .sky-card-content > .sky-card-text p {
+.sky-s-52e4e6 > .sky-card-content > .sky-card-text p {
   margin: 0;
   color: var(--sky-c-text-mute, #6b7280);
   line-height: 1.6;
 }
 
-.sky-s-de9a93 > .sky-card-content > a.sky-card-btn {
+.sky-s-52e4e6 > .sky-card-content > a.sky-card-btn {
   max-width: 100%;
   white-space: normal;
   margin-top: 16px;
@@ -103,7 +103,7 @@ body {
 @supports (container-type: inline-size) {
 @layer sky-auto {
 @container (width >= 480px) {
-  .sky-s-75b6a4 {
+  .sky-s-52e4e6 {
   --sky-card-media-width: 40%;
   --sky-card-media-flex: 1 1 40%;
   --sky-card-media-margin: 0;
@@ -119,7 +119,7 @@ body {
 
 @layer sky-theme {
 @container sky-theme style(--sky-density: compact) {
-  .sky-s-39ba79 {
+  .sky-s-52e4e6 {
   --sky-card-media-width: 40%;
   --sky-card-media-flex: 1 1 40%;
   --sky-card-media-margin: 0;
@@ -135,7 +135,7 @@ body {
 
 @layer sky-local {
 @container sky-theme style(--sky-card-layout: horizontal) {
-  .sky-s-cbbed9 {
+  .sky-s-52e4e6 {
   --sky-card-media-width: 40%;
   --sky-card-media-flex: 1 1 40%;
   --sky-card-media-margin: 0;

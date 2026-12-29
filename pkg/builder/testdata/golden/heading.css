@@ -45,7 +45,7 @@ body {
 }
 
 @layer sky-base {
-.sky-s-d3b153.sky-heading-wrap {
+.sky-s-981bcc.sky-heading-wrap {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: auto auto;
@@ -53,7 +53,7 @@ body {
   gap: 0.4em 0.5em;
 }
 
-.sky-s-1e1074 .sky-heading-sub {
+.sky-s-981bcc .sky-heading-sub {
   display: block;
   font-size: 0.62em;
   font-weight: 500;
@@ -63,17 +63,17 @@ body {
   line-height: 1.2;
 }
 
-.sky-s-2b7f1f {
+.sky-s-981bcc {
   margin: 0;
   min-width: 0;
   overflow-wrap: break-word;
 }
 
-.sky-s-ca3f25 .sky-heading-sub {
+.sky-s-981bcc .sky-heading-sub {
   min-width: 0;
 }
 
-.sky-s-d35b82 .sky-heading-main {
+.sky-s-981bcc .sky-heading-main {
   font: inherit;
   color: inherit;
   letter-spacing: inherit;
@@ -82,39 +82,39 @@ body {
   margin: 0;
 }
 
-.sky-s-27e362 .sky-heading-main.sky-h-top-left {
+.sky-s-981bcc .sky-heading-main.sky-h-top-left {
   grid-area: 2 / 1 / 3 / 4;
 }
 
-.sky-s-02ae2a .sky-heading-main.sky-h-top-center {
+.sky-s-981bcc .sky-heading-main.sky-h-top-center {
   grid-area: 2 / 1 / 3 / 4;
 }
 
-.sky-s-e4f815 .sky-heading-main.sky-h-top-right {
+.sky-s-981bcc .sky-heading-main.sky-h-top-right {
   grid-area: 2 / 1 / 3 / 4;
 }
 
-.sky-s-349114 .sky-heading-main.sky-h-bottom-left {
+.sky-s-981bcc .sky-heading-main.sky-h-bottom-left {
   grid-area: 1 / 1 / 2 / 4;
 }
 
-.sky-s-f129dc .sky-heading-main.sky-h-bottom-center {
+.sky-s-981bcc .sky-heading-main.sky-h-bottom-center {
   grid-area: 1 / 1 / 2 / 4;
 }
 
-.sky-s-18d3df .sky-heading-main.sky-h-bottom-right {
+.sky-s-981bcc .sky-heading-main.sky-h-bottom-right {
   grid-area: 1 / 1 / 2 / 4;
 }
 
-.sky-s-dfdff9 .sky-heading-main.sky-h-middle-left {
+.sky-s-981bcc .sky-heading-main.sky-h-middle-left {
   grid-area: 1 / 2 / 4 / 4;
 }
 
-.sky-s-213b72 .sky-heading-main.sky-h-middle-right {
+.sky-s-981bcc .sky-heading-main.sky-h-middle-right {
   grid-area: 1 / 1 / 4 / 3;
 }
 
-.sky-s-92574a .sky-heading-main.sky-h-middle-center {
+.sky-s-981bcc .sky-heading-main.sky-h-middle-center {
   grid-area: 3 / 1 / 4 / 4;
 }
 

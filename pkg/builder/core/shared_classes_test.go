@@ -1,6 +1,8 @@
 package core
 
 import (
+	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -96,12 +98,11 @@ func TestShareScopeRuleListsKeepsDistinctDeclarations(t *testing.T) {
 	}, "\n")
 	html := `<div class="sky-c-a"></div><div class="sky-c-b"></div>`
 
-	gotCSS, _, classes := ShareScopeRuleLists(css, html)
-	name := classes["a"][0]
-	if name == "" || len(classes["a"]) != 2 {
-		t.Fatalf("两条不同声明的规则应各自得到共享类，得到 %v", classes["a"])
+	gotCSS, gotHTML, classes := ShareScopeRuleLists(css, html)
+	if len(classes["a"]) != 1 || len(classes["b"]) != 1 || classes["a"][0] != classes["b"][0] || strings.Count(gotHTML, "sky-s-") != 2 {
+		t.Fatalf("声明不同但成员相同的规则应在每个节点只挂一个类，得到 %v，%s", classes, gotHTML)
 	}
-	want := "@layer sky-base {\n." + classes["a"][0] + " .t {\n  color: red;\n}\n\n." + classes["a"][1] + " .t {\n  color: blue;\n}\n}"
+	want := strings.ReplaceAll(css, ".sky-c-a .t, .sky-c-b .t", "."+classes["a"][0]+" .t")
 	if gotCSS != want {
 		t.Fatalf("声明不同不能合并成同一条：\n got=%q\nwant=%q", gotCSS, want)
 	}
@@ -184,5 +185,105 @@ func TestShareScopeRuleListsRespectsWrappedReferenceAncestry(t *testing.T) {
 	const html = `<section class="sky-globalref sky-c-ref"><div><div class="extra sky-c-child"><span class="text"></span></div></div></section>`
 	if c, h, classes := ShareScopeRuleLists(css, html); c != css || h != html || classes != nil {
 		t.Fatalf("含祖先和后代两种作用域的规则不能折叠：%s\n%s", c, h)
+	}
+}
+
+// 同一成员集合只挂一份类。不同后缀和不同层的选择器仍在自己的位置，声明顺序不变。
+func TestShareScopeRuleListsReusesMembersAcrossLayers(t *testing.T) {
+	const css = `@layer sky-base {
+  .sky-c-a, .sky-c-b, .sky-c-a { color: red; }
+  .sky-c-b > :is(.title,.label), .sky-c-a > :is(.title,.label) { color: blue; }
+  .sky-c-b { color: orange; }
+}
+@layer sky-local {
+ @media (max-width: 767px) {
+  .sky-c-a:hover, .sky-c-b:hover { color: green; }
+  .sky-c-b .title, .sky-c-a .title { color: red; }
+ }
+}`
+	const html = `<div class="sky-c-a"></div><article class='sky-c-b item'></article><article class='item sky-c-b'></article>`
+	out, markup, classes := ShareScopeRuleLists(css, html)
+	if len(classes) != 2 || len(classes["a"]) != 1 || len(classes["b"]) != 1 || classes["a"][0] != classes["b"][0] {
+		t.Fatalf("同一组成员应共享一个类: %v", classes)
+	}
+	name := classes["a"][0]
+	want := strings.NewReplacer(".sky-c-a, .sky-c-b, .sky-c-a", "."+name,
+		".sky-c-b > :is(.title,.label), .sky-c-a > :is(.title,.label)", "."+name+" > :is(.title,.label)",
+		".sky-c-a:hover, .sky-c-b:hover", "."+name+":hover",
+		".sky-c-b .title, .sky-c-a .title", "."+name+" .title").Replace(css)
+	if out != want || markup != strings.NewReplacer(`">`, " "+name+`">`, `'>`, " "+name+`'>`).Replace(html) {
+		t.Fatalf("规则位置、后缀或重复实例挂类异常: %s\n%s", out, markup)
+	}
+}
+
+func TestShareScopeRuleListsChecksEachSuffixBeforeReuse(t *testing.T) {
+	const html = `<div class="sky-c-a"><div class="sky-c-b"></div></div>`
+	const unchanged = `.sky-c-a .label, .sky-c-b .label { display: block; }
+.sky-c-b, .sky-c-b { color: red; }
+.sky-c-a, .sky-c-missing { color: green; }`
+	out, markup, classes := ShareScopeRuleLists(".sky-c-a, .sky-c-b { display: flex; }\n"+unchanged, html)
+	if len(classes["a"]) != 1 || len(classes["b"]) != 1 || out != "."+classes["a"][0]+" { display: flex; }\n"+unchanged || strings.Count(markup, "sky-s-") != 2 {
+		t.Fatalf("不得复用未通过祖先、成员数量或根校验的规则: %s\n%s", out, markup)
+	}
+}
+
+func TestShareScopeRuleListsPreservesExistingClass(t *testing.T) {
+	const css = `.sky-c-a,.sky-c-b { color: blue; }`
+	const html = `<div class="sky-c-a"></div><div class="sky-c-b"></div>`
+	_, _, first := ShareScopeRuleLists(css, html)
+	taken := first["a"][0]
+	for _, c := range []struct{ extraCSS, extraHTML string }{
+		{"." + taken + " { opacity: 0; }", ""},
+		{"", `<aside class="` + taken + `"></aside>`},
+	} {
+		out, markup, classes := ShareScopeRuleLists(css+c.extraCSS, html+c.extraHTML)
+		if len(classes["a"]) != 1 || classes["a"][0] == taken || !strings.HasSuffix(out, c.extraCSS) || !strings.HasSuffix(markup, c.extraHTML) {
+			t.Fatalf("共享类误用了已有名称 %q: %s\n%s", taken, out, markup)
+		}
+	}
+}
+
+// 固定相同的节点集合，每个后缀一条不同规则，模拟同组件列表发布。
+func BenchmarkShareScopeRuleListsRepeated(b *testing.B) {
+	for _, count := range []int{16, 128, 512} {
+		b.Run(strconv.Itoa(count), func(b *testing.B) {
+			var style, markup strings.Builder
+			for i := range count {
+				fmt.Fprintf(&markup, `<div class="sky-c-card%d"></div>`, i)
+			}
+			for j := range 20 {
+				for i := range count {
+					if i > 0 {
+						style.WriteString(", ")
+					}
+					fmt.Fprintf(&style, ".sky-c-card%d .item%d", i, j)
+				}
+				fmt.Fprintf(&style, " { order: %d; }\n", j)
+			}
+			css, html := style.String(), markup.String()
+			out, rendered, classes := ShareScopeRuleLists(css, html)
+			if len(classes) != count || strings.Count(out, "order:") != 20 {
+				b.Fatal("重复组件匹配异常")
+			}
+			b.ReportAllocs()
+			b.SetBytes(int64(len(css) + len(html)))
+			for b.Loop() {
+				ShareScopeRuleLists(css, html)
+			}
+			b.ReportMetric(float64(len(rendered)), "html-B")
+		})
+	}
+}
+
+func TestShareScopeRuleListsSkipsEscapesAndComments(t *testing.T) {
+	const prefix = `.sky-c-a\, .sky-c-b\, .sky-c-c { color: red; }
+.sky-c-a界, .sky-c-b界 { color: orange; }
+.sky-c-a/*b*/, .sky-c-b/*b*/ { display: block; }
+:root { /* } .sky-c-a, .sky-c-b { */ --name: "}"; }
+`
+	const html = `<div class="sky-c-a"></div><div class="sky-c-b"></div>`
+	got, _, classes := ShareScopeRuleLists(prefix+".sky-c-b, .sky-c-a { color: green; }", html)
+	if len(classes["a"]) != 1 || got != prefix+"."+classes["a"][0]+" { color: green; }" {
+		t.Fatalf("复杂作用域或注释被误改写: %s", got)
 	}
 }

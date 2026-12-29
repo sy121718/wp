@@ -45,11 +45,11 @@ body {
 }
 
 @layer sky-base {
-.sky-s-4a4478 {
+.sky-s-9942aa {
   isolation: isolate;
 }
 
-.sky-s-2e1e49 .gi {
+.sky-s-9942aa .gi {
   max-width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;

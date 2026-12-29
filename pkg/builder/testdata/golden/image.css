@@ -45,7 +45,7 @@ body {
 }
 
 @layer sky-base {
-.sky-s-a6c7ca {
+.sky-s-4679ba {
   --sky-image-fit: cover;
   object-fit: cover;
 }
@@ -54,11 +54,11 @@ body {
   display: contents;
 }
 
-.sky-s-711ef6 {
+.sky-s-4679ba {
   display: block;
 }
 
-.sky-s-2909c4 .sky-image-media {
+.sky-s-4679ba .sky-image-media {
   display: block;
   width: 100%;
   height: 100%;
@@ -68,7 +68,7 @@ body {
   border-radius: inherit;
 }
 
-.sky-s-1f3f62 > a {
+.sky-s-4679ba > a {
   display: block;
   min-height: 0;
   height: 100%;
@@ -144,7 +144,7 @@ body {
 }
 
 @layer sky-local {
-.sky-s-434b2a {
+.sky-s-4679ba {
   width: 100%;
   box-sizing: border-box;
 }

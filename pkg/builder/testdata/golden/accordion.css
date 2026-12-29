@@ -45,25 +45,25 @@ body {
 }
 
 @layer sky-base {
-.sky-s-830cec {
+.sky-s-3fb31b {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.sky-s-0335c8 {
+.sky-s-1f400e {
   display: flex;
   flex-direction: column;
   gap: var(--sky-space-4, 8px);
   interpolate-size: allow-keywords;
 }
 
-.sky-s-09fad8 > .sky-accordion-item {
+.sky-s-1f400e > .sky-accordion-item {
   border-radius: inherit;
   overflow: hidden;
   interpolate-size: allow-keywords;
 }
 
-.sky-s-8d41da > .sky-accordion-item::details-content {
+.sky-s-1f400e > .sky-accordion-item::details-content {
   block-size: 0;
   opacity: 0;
   overflow: clip;
@@ -71,7 +71,7 @@ body {
   transition-behavior: allow-discrete;
 }
 
-.sky-s-3744c2 > .sky-accordion-item[open]::details-content {
+.sky-s-1f400e > .sky-accordion-item[open]::details-content {
   block-size: auto;
   opacity: 1;
 }
@@ -189,13 +189,13 @@ body {
 }
 
 @media (hover: hover) {
-  .sky-s-518e1b > .sky-accordion-item > .sky-accordion-head:hover {
+  .sky-s-1f400e > .sky-accordion-item > .sky-accordion-head:hover {
   background: var(--sky-c-surface-muted, #f3f4f6);
 
 }
 }
 
-.sky-s-524eaf > .sky-accordion-item > .sky-accordion-head:active {
+.sky-s-1f400e > .sky-accordion-item > .sky-accordion-head:active {
   transform: scale(.99);
 
 }

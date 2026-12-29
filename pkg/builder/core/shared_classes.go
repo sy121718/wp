@@ -4,27 +4,19 @@ import (
 	"fmt"
 	"hash/fnv"
 	"io"
-	"sort"
+	"slices"
 	"strings"
 
 	xhtml "golang.org/x/net/html"
 )
 
-// 共享类：同族规则的选择器列表会随实例数线性增长，
-// 换成「内容寻址的共享类」后选择器文本变成常量，节点根上多挂一个类。
-//
-// 只折叠「已经合并好的选择器列表」：这些成员本来就共用同一份声明、同一个位置，
-// 把列表换成单个共享类不改变任何一条声明的先后与特异性（都是一个类）。
-// 多作用域选择器（嵌套组件）、单个选择器、at-rule 外壳一律跳过。
-//
-// 折叠键必须带「成员集合」：同一份声明在不同断点下覆盖的成员可能不同
-// （基础规则覆盖 4 个节点、手机断点只覆盖其中 2 个）。若只按 后缀+声明 折叠，
-// 窄断点那 2 个节点会把类共享给另外 2 个节点，让它们在窄端命中本不该命中的声明。
-
+// 每条规则只替换选择器里的节点作用域。后缀、声明和外层断点仍归原规则，
+// 同一成员集合无论命中多少条规则，都只需往每个节点根上补一次类。
 type styleRuleSpan struct {
 	selStart int
 	selEnd   int
-	body     string
+	suffix   string
+	ids      []string
 }
 
 // ShareScopeRuleLists 折叠同族规则列表，并把共享类补进对应节点的 class 属性。
@@ -34,111 +26,83 @@ func ShareScopeRuleLists(css, html string) (string, string, map[string][]string)
 	if len(spans) == 0 {
 		return css, html, nil
 	}
-	// 共享类挂在节点根上，选择器里的作用域就退化成「任意后代」。同一后缀若出现在
-	// 祖先与后代两个节点上，两者的规则会互相命中对方子树，折叠又会打乱它们原本
-	// 由文档顺序决定的先后，级联结果就变了。因此同后缀的节点必须互不为祖先。
 	parents, slots, ok := nodeParents(html)
 	if !ok {
 		return css, html, nil
 	}
-	suffixIDs := map[string][]string{}
+	// 同一后代后缀即使分散在多条规则中，也需要一起检查祖先关系。
+	// 先按后缀确认安全，再按成员集合复用类，不能用根规则替后代规则放行。
+	descendants := map[string]map[string]bool{}
 	for _, sp := range spans {
-		sel := strings.TrimSpace(css[sp.selStart:sp.selEnd])
-		suffix, ids, foldedOK := singleScopeSuffix(splitSelectorTopLevel(sel))
-		if !foldedOK {
+		if !descendantSuffix(sp.suffix) {
 			continue
 		}
-		suffixIDs[suffix] = appendUnique(suffixIDs[suffix], ids...)
+		set := descendants[sp.suffix]
+		if set == nil {
+			set = make(map[string]bool, len(sp.ids))
+			descendants[sp.suffix] = set
+		}
+		for _, id := range sp.ids {
+			set[id] = true
+		}
 	}
-	antichain := map[string]bool{}
-	for suffix, ids := range suffixIDs {
-		// 选择器只命中节点根自身（后缀为空、子代或复合/伪类）时，类挂到根上不会
-		// 命中别人的子树；只有「后代」后缀才会顺着祖先链漏进嵌套节点。
-		antichain[suffix] = !descendantSuffix(suffix) || isAntichain(parents, ids)
-	}
-
-	// 同一节点组完全共用的同一条规则（后缀与声明一致、成员集合相同）聚合为单个
-	// sky-s-* 共享类；成员按排序后的集合定键，选择器书写顺序不同也复用同一个类。
-	type family struct {
-		suffix string
-		ids    []string
-	}
-	families := map[string]*family{}
-	spanFamily := make([]string, len(spans))
-	order := make([]string, 0, len(spans))
-	for i, sp := range spans {
-		sel := strings.TrimSpace(css[sp.selStart:sp.selEnd])
-		parts := splitSelectorTopLevel(sel)
-		if len(parts) < 2 {
-			continue
-		}
-		suffix, ids, ok := singleScopeSuffix(parts)
-		if !ok || !antichain[suffix] {
-			continue
-		}
-		// 不认识的根标签不能安全补类，保留原选择器。
-		for _, id := range ids {
-			if _, found := parents[id]; !found {
-				ok = false
-				break
-			}
-		}
-		if !ok {
-			continue
-		}
-		sorted := append([]string(nil), ids...)
-		sort.Strings(sorted)
-		key := suffix + "\x00" + sp.body + "\x00" + strings.Join(sorted, ",")
-		spanFamily[i] = key
-		if _, seen := families[key]; !seen {
-			families[key] = &family{suffix: suffix}
-			order = append(order, key)
-		}
-		families[key].ids = appendUnique(families[key].ids, sorted...)
+	blockedSuffix := map[string]bool{}
+	for suffix, ids := range descendants {
+		blockedSuffix[suffix] = !isAntichain(parents, ids)
 	}
 
 	names := map[string]string{}
 	used := map[string]string{}
-	for _, key := range order {
-		if len(families[key].ids) < 2 {
-			continue
-		}
-		names[key] = sharedClassName(key, used)
-	}
-	if len(names) == 0 {
-		return css, html, nil
-	}
-
-	var out strings.Builder
-	out.Grow(len(css))
-	last := 0
+	reserveSharedNames(css, used)
+	reserveSharedNames(html, used)
 	idClasses := map[string][]string{}
-	for i, sp := range spans {
-		key := spanFamily[i]
-		name, ok := names[key]
-		if !ok {
+	var out strings.Builder
+	last := 0
+	for _, sp := range spans {
+		if blockedSuffix[sp.suffix] {
 			continue
 		}
-		raw := css[sp.selStart:sp.selEnd]
-		// 选择器区间两端的空白属于排版（换行、缩进），换掉选择器后照原样保留。
-		trimmed := strings.TrimLeft(raw, " \t\r\n")
-		lead := raw[:len(raw)-len(trimmed)]
-		ws := trimmed[len(strings.TrimRight(trimmed, " \t\r\n")):]
-		out.WriteString(css[last:sp.selStart])
-		out.WriteString(lead + "." + name + families[key].suffix + ws)
-		last = sp.selEnd
-		for _, id := range families[key].ids {
-			idClasses[id] = appendUnique(idClasses[id], name)
+		slices.Sort(sp.ids)
+		ids := slices.Compact(sp.ids)
+		if len(ids) < 2 {
+			continue
 		}
+		// 节点 ID 仅允许 ASCII 标识符字符，不含分隔符。完整键判等，短哈希只用于显示名。
+		key := strings.Join(ids, ",")
+		name, seen := names[key]
+		if !seen {
+			if !allScopeRootsPresent(parents, ids) {
+				continue
+			}
+			name = sharedClassName(key, used)
+			names[key] = name
+			for _, id := range ids {
+				idClasses[id] = append(idClasses[id], name)
+			}
+		}
+		out.WriteString(css[last:sp.selStart])
+		out.WriteByte('.')
+		out.WriteString(name)
+		out.WriteString(sp.suffix)
+		last = sp.selEnd
+	}
+	if last == 0 {
+		return css, html, nil
 	}
 	out.WriteString(css[last:])
-	if len(idClasses) == 0 {
-		return css, html, nil
-	}
 	return out.String(), addSharedClasses(html, slots, idClasses), idClasses
 }
 
-// scanStyleRuleSpans 扫描出所有「普通样式规则」的选择器区间与声明块原文。
+func allScopeRootsPresent(parents map[string]string, ids []string) bool {
+	for _, id := range ids {
+		if _, found := parents[id]; !found {
+			return false
+		}
+	}
+	return true
+}
+
+// scanStyleRuleSpans 只记录候选选择器区间，保留两侧空白。每个列表只解析一次。
 // 只做括号深度跟踪，不重建 CSS；at-rule 内部继续往下扫（@media 里也有规则）。
 func scanStyleRuleSpans(css string) []styleRuleSpan {
 	var spans []styleRuleSpan
@@ -156,13 +120,19 @@ func scanStyleRuleSpans(css string) []styleRuleSpan {
 		case '"', '\'':
 			i = skipCSSString(css, i) - 1
 		case '{':
-			prelude := strings.TrimSpace(css[stmtStart:i])
-			close := matchBrace(css, i)
-			if close < 0 {
-				return spans
-			}
+			prelude := strings.TrimLeft(css[stmtStart:i], " \t\r\n\f")
 			if prelude != "" && !strings.HasPrefix(prelude, "@") {
-				spans = append(spans, styleRuleSpan{selStart: stmtStart, selEnd: i, body: css[i+1 : close]})
+				close := matchBrace(css, i)
+				if close < 0 {
+					return spans
+				}
+				if strings.HasPrefix(prelude, nodeScopeClass) && strings.Contains(prelude, ",") && !strings.Contains(prelude, "/*") && !strings.Contains(prelude, "\\") {
+					start := i - len(prelude)
+					sel := strings.TrimRight(prelude, " \t\r\n\f")
+					if suffix, ids, ok := singleScopeSuffix(splitSelectorTopLevel(sel)); ok {
+						spans = append(spans, styleRuleSpan{selStart: start, selEnd: start + len(sel), suffix: suffix, ids: ids})
+					}
+				}
 				i = close
 				stmtStart = close + 1
 				continue
@@ -194,6 +164,14 @@ func matchBrace(s string, open int) int {
 	depth := 0
 	for i := open; i < len(s); i++ {
 		switch s[i] {
+		case '/':
+			if i+1 < len(s) && s[i+1] == '*' {
+				end := strings.Index(s[i+2:], "*/")
+				if end < 0 {
+					return -1
+				}
+				i += end + 3
+			}
 		case '"', '\'':
 			i = skipCSSString(s, i) - 1
 		case '{':
@@ -236,8 +214,12 @@ func splitSelectorTopLevel(sel string) []string {
 // singleScopeSuffix 判断一组选择器是否「只差节点作用域」：
 // 每个都必须以 .sky-c-<id> 开头、整体只出现一次作用域，且剩余后缀完全一致。
 func singleScopeSuffix(parts []string) (suffix string, ids []string, ok bool) {
+	if len(parts) < 2 {
+		return "", nil, false
+	}
+	ids = make([]string, 0, len(parts))
 	for i, raw := range parts {
-		sel := strings.TrimSpace(raw)
+		sel := strings.Trim(raw, " \t\r\n\f")
 		if !strings.HasPrefix(sel, nodeScopeClass) {
 			return "", nil, false
 		}
@@ -249,7 +231,7 @@ func singleScopeSuffix(parts []string) (suffix string, ids []string, ok bool) {
 		for end < len(rest) && isCSSIdentByte(rest[end]) {
 			end++
 		}
-		if end == 0 {
+		if end == 0 || (end < len(rest) && rest[end] >= 0x80) {
 			return "", nil, false
 		}
 		cur := rest[end:]
@@ -260,10 +242,21 @@ func singleScopeSuffix(parts []string) (suffix string, ids []string, ok bool) {
 		}
 		ids = append(ids, rest[:end])
 	}
-	if len(ids) < 2 {
-		return "", nil, false
-	}
 	return suffix, ids, true
+}
+
+const sharedPrefix = "sky-s-"
+
+// 一次预留原始 HTML 和 CSS 中已有的六位短名，避免新类与现有选择器或其它元素串用。
+func reserveSharedNames(raw string, used map[string]string) {
+	for {
+		i := strings.Index(raw, sharedPrefix)
+		if i < 0 || len(raw)-i < len(sharedPrefix)+6 {
+			return
+		}
+		used[raw[i:i+len(sharedPrefix)+6]] = ""
+		raw = raw[i+len(sharedPrefix):]
+	}
 }
 
 // sharedClassName 用内容哈希定名，保证同一输入每次构建得到同一个类名。
@@ -272,7 +265,7 @@ func sharedClassName(key string, used map[string]string) string {
 	_, _ = h.Write([]byte(key))
 	sum := h.Sum64()
 	for n := 0; ; n++ {
-		name := fmt.Sprintf("sky-s-%06x", (sum+uint64(n)*0x9e3779b97f4a7c15)&0xffffff)
+		name := fmt.Sprintf(sharedPrefix+"%06x", (sum+uint64(n)*0x9e3779b97f4a7c15)&0xffffff)
 		if prev, seen := used[name]; !seen || prev == key {
 			used[name] = key
 			return name
@@ -390,8 +383,8 @@ var voidTags = map[string]bool{
 // descendantSuffix 判断后缀是否以「后代」组合器起头（此时规则会命中节点子树，
 // 嵌套节点的同类规则就可能被祖先的那条抢先或覆盖）。
 func descendantSuffix(suffix string) bool {
-	trimmed := strings.TrimLeft(suffix, " \t\r\n")
-	if len(trimmed) == len(suffix) {
+	trimmed := strings.TrimLeft(suffix, " \t\r\n\f")
+	if trimmed == "" || len(trimmed) == len(suffix) {
 		// 没有组合器：后缀空、复合选择器、伪类或子代，都只作用于节点根。
 		return false
 	}
@@ -403,33 +396,15 @@ func descendantSuffix(suffix string) bool {
 }
 
 // isAntichain 判断这些节点里没有「祖先—后代」关系。
-func isAntichain(parents map[string]string, ids []string) bool {
-	set := make(map[string]bool, len(ids))
-	for _, id := range ids {
-		set[id] = true
-	}
-	for _, id := range ids {
-		for p := parents[id]; p != ""; p = parents[p] {
-			if set[p] {
+func isAntichain(parents map[string]string, ids map[string]bool) bool {
+	visited := map[string]bool{}
+	for id := range ids {
+		for p := parents[id]; p != "" && !visited[p]; p = parents[p] {
+			if ids[p] {
 				return false
 			}
+			visited[p] = true
 		}
 	}
 	return true
-}
-
-func appendUnique(dst []string, vals ...string) []string {
-	for _, v := range vals {
-		dup := false
-		for _, d := range dst {
-			if d == v {
-				dup = true
-				break
-			}
-		}
-		if !dup {
-			dst = append(dst, v)
-		}
-	}
-	return dst
 }
