@@ -36,8 +36,6 @@ func adminOtherAccessCases() map[string]accessCase {
 	reports := imbotdto.ReportsPageResp{}
 	reportData := view.ViewMap(&reports)
 	view.AttachPagination(reportData, &reports)
-	security := view.ViewMap(&securityservice.Report{})
-	security["Statistics"] = securityservice.Statistics{}
 	activity := view.ViewMap(&orderdto.CustomerActivityResp{})
 	activity["Range"] = map[string]string{"From": "2026-01-01", "To": "2026-01-31"}
 
@@ -118,7 +116,7 @@ func adminOtherAccessCases() map[string]accessCase {
 		"admin/project/features.html":                               {data: map[string]any{"ProjectID": "1", "SiteID": "2", "Projects": []any{}, "Sites": []any{}, "Options": []any{}, "Revision": 1}},
 		"admin/project/sites.html":                                  {data: map[string]any{"SelectedProjectID": "1", "Sites": []any{}, "NoProjectEmpty": false}},
 		"admin/project/theme_settings.html":                         {data: view.ViewMap(&projectdto.ThemeSettingsPageResp{})},
-		"admin/security/security.html":                              {data: security},
+		"admin/security/security.html":                              {data: view.ViewMap(&securityservice.State{Statistics: &securityservice.Statistics{}})},
 		"admin/system/audit_logs.html":                              {data: view.ViewMap(&admindto.AuditReport{})},
 		"admin/system/components/audit_labels.html":                 {caller: `{{import "/admin/system/components/audit_labels.html"}}{{yield auditModLabel(mod="admin")}}`},
 		"admin/system/components/conn_test_result.html":             {data: map[string]any{"Failed": true, "ErrKey": "uiError", "Result": nil}},

@@ -17,8 +17,8 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/risk"
 	"go_wp/pkg/queue/spool"
+	"go_wp/pkg/risk"
 	"go_wp/pkg/waf"
 	"gorm.io/gorm"
 )
@@ -329,12 +329,10 @@ type State struct {
 	SyncHealthy     bool
 	RuntimeVersion  int64
 	GeoIP           geoip.Status
-}
-
-type Report struct {
-	State
-	Events pagination.Result[securitymodel.EventEntity]
-	Filter securitydto.EventQuery
+	// 统计页和事件页按需加载各自的数据，其他标签只取运行状态。
+	Statistics *Statistics
+	Events     *pagination.Result[securitymodel.EventEntity]
+	Filter     securitydto.EventQuery
 }
 
 func (s *Service) State(ctx context.Context, userID uint64) (*State, error) {
@@ -366,7 +364,7 @@ func (s *Service) state(ctx context.Context) (*State, error) {
 	return &State{SpoolEnabled: s.journal != nil, EdgeReads: s.edgeReads.Load(), Risk: s.risk.snapshot(), Settings: *settings, Runtime: runtime, RuntimeVersion: version, QueueSize: queued, Dropped: s.dropped.Load(), PersistFailures: s.persistFailures.Load(), CleanupFailures: s.cleanupFailures.Load(), SyncFailures: s.syncFailures.Load(), SyncHealthy: s.syncHealthy.Load(), GeoIP: geoStatus}, nil
 }
 
-func (s *Service) Report(ctx context.Context, userID uint64, q *securitydto.EventQuery) (*Report, error) {
+func (s *Service) Events(ctx context.Context, userID uint64, q *securitydto.EventQuery) (*State, error) {
 	if err := s.requireSuper(ctx, userID); err != nil {
 		return nil, err
 	}
@@ -396,7 +394,9 @@ func (s *Service) Report(ctx context.Context, userID uint64, q *securitydto.Even
 	if err != nil {
 		return nil, err
 	}
-	return &Report{State: *state, Events: pagination.NewResult(rows, total, paging.Page, paging.Limit), Filter: filter}, nil
+	state.Events = &pagination.Result[securitymodel.EventEntity]{Items: rows, PageFacts: paging}
+	state.Filter = filter
+	return state, nil
 }
 
 // RecordEdgeRead 只记录节省的本地检查次数，不产生请求事件。

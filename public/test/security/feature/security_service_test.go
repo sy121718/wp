@@ -32,7 +32,7 @@ func TestSecurityPersistencePolicyAndEventQueries(t *testing.T) {
 	if err := svc.Initialize(ctx); err != nil {
 		t.Fatal(err)
 	}
-	initial, err := svc.Report(ctx, 1, nil)
+	initial, err := svc.Events(ctx, 1, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestSecurityPersistencePolicyAndEventQueries(t *testing.T) {
 		t.Fatal("其他实例没有读取持久化策略")
 	}
 	denied := securityservice.NewService(db, engine, securityAdmin(false), nil, "observe", nil)
-	if _, err := denied.Report(ctx, 2, nil); err == nil {
+	if _, err := denied.Events(ctx, 2, nil); err == nil {
 		t.Fatal("普通管理员可读取全局事件")
 	}
 	if err := denied.SaveSettings(ctx, 2, req); err == nil {
@@ -71,7 +71,7 @@ func TestSecurityPersistencePolicyAndEventQueries(t *testing.T) {
 	if err := svc.Flush(ctx); err != nil {
 		t.Fatal(err)
 	}
-	report, err := svc.Report(ctx, 1, &securitydto.EventQuery{Page: "999", Limit: "10", RuleID: 942100, RequestID: "request-safe"})
+	report, err := svc.Events(ctx, 1, &securitydto.EventQuery{Page: "999", Limit: "10", RuleID: 942100, RequestID: "request-safe"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestSecurityPersistencePolicyAndEventQueries(t *testing.T) {
 			t.Fatalf("事件事实错误: %+v", event)
 		}
 	}
-	meta, err := svc.Report(ctx, 1, &securitydto.EventQuery{Coverage: waf.BodyInspectionMetadataLimit})
+	meta, err := svc.Events(ctx, 1, &securitydto.EventQuery{Coverage: waf.BodyInspectionMetadataLimit})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,10 +122,18 @@ func TestSecurityStatisticsUsePersistedEventsAndUTCBoundaries(t *testing.T) {
 	if err := svc.Initialize(ctx); err != nil {
 		t.Fatal(err)
 	}
-	initial, err := svc.Statistics(ctx, 1, nil)
-	if err != nil {
-		t.Fatal(err)
+	readStatistics := func(query *securitydto.StatisticsQuery) *securityservice.Statistics {
+		t.Helper()
+		state, err := svc.Overview(ctx, 1, query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if state.Statistics == nil || state.Events != nil {
+			t.Fatal("统计页应返回汇总，且不加载事件分页")
+		}
+		return state.Statistics
 	}
+	initial := readStatistics(nil)
 	if initial.Period.Events != 0 || len(initial.Trend) != 7 {
 		t.Fatal("空库没有连续零日")
 	}
@@ -149,10 +157,7 @@ func TestSecurityStatisticsUsePersistedEventsAndUTCBoundaries(t *testing.T) {
 	if err := model.CreateBatch(ctx, rows); err != nil {
 		t.Fatal(err)
 	}
-	stats, err := svc.Statistics(ctx, 1, &securitydto.StatisticsQuery{Range: "7d"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	stats := readStatistics(&securitydto.StatisticsQuery{Range: "7d"})
 	want := securityservice.Counts{Events: 5, MatchedEvents: 3, LimitedEvents: 3, ErrorEvents: 1, RuleMatches: 5, UnlocatedEvents: 1}
 	if stats.Period != want {
 		t.Fatalf("期间统计重复计请求或越界: got=%+v want=%+v", stats.Period, want)
@@ -181,15 +186,12 @@ func TestSecurityStatisticsUsePersistedEventsAndUTCBoundaries(t *testing.T) {
 	if len(stats.Countries) != 2 || stats.Countries[0].CountryCode != "CN" || stats.Countries[0].Events != 2 || stats.Countries[1].CountryCode != "US" || stats.Countries[1].Events != 2 || stats.UnlocatedEvents != 1 {
 		t.Fatalf("地图国家或未知值口径错误: %+v unknown=%d", stats.Countries, stats.UnlocatedEvents)
 	}
-	onlyToday, err := svc.Statistics(ctx, 1, &securitydto.StatisticsQuery{Range: "today"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	onlyToday := readStatistics(&securitydto.StatisticsQuery{Range: "today"})
 	if onlyToday.Period != wantToday || len(onlyToday.Trend) != 1 || !onlyToday.From.Equal(today) {
 		t.Fatalf("今日范围边界错误: %+v", onlyToday)
 	}
 	denied := securityservice.NewService(db, engine, securityAdmin(false), nil, "observe", nil)
-	if _, err := denied.Statistics(ctx, 2, nil); err == nil {
+	if _, err := denied.Overview(ctx, 2, nil); err == nil {
 		t.Fatal("普通管理员可读全局统计")
 	}
 	if _, err := denied.State(ctx, 2); err == nil {
@@ -202,10 +204,7 @@ func TestSecurityStatisticsUsePersistedEventsAndUTCBoundaries(t *testing.T) {
 	if err := model.CreateBatch(ctx, more); err != nil {
 		t.Fatal(err)
 	}
-	complete, err := svc.Statistics(ctx, 1, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	complete := readStatistics(nil)
 	if complete.Period.Events != 20 || len(complete.TopIPs) != 10 || len(complete.Countries) != 2 || complete.Countries[0].Events != 17 {
 		t.Fatalf("Top上限截断总量或国家汇总: %+v", complete)
 	}
@@ -223,10 +222,7 @@ func TestSecurityStatisticsUsePersistedEventsAndUTCBoundaries(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Callback().Row().Remove(callback) })
-	snapshot, err := svc.Statistics(ctx, 1, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	snapshot := readStatistics(nil)
 	if !inserted.Load() {
 		t.Fatal("没有在聚合查询之间执行并发提交")
 	}
@@ -240,10 +236,7 @@ func TestSecurityStatisticsUsePersistedEventsAndUTCBoundaries(t *testing.T) {
 	if snapshot.Period.Events != 20 || trendEvents != 20 || countryEvents+snapshot.UnlocatedEvents != 20 {
 		t.Fatalf("同次统计没有共享只读快照: total=%d trend=%d countries+unknown=%d", snapshot.Period.Events, trendEvents, countryEvents+snapshot.UnlocatedEvents)
 	}
-	next, err := svc.Statistics(ctx, 1, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	next := readStatistics(nil)
 	if next.Period.Events != 21 {
 		t.Fatal("后续快照没有读到新提交记录")
 	}

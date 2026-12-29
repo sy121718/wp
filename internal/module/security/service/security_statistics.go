@@ -46,8 +46,9 @@ func statisticsScope(key string, now time.Time) (string, securitymodel.Statistic
 	return key, securitymodel.StatisticsScope{From: from, Until: now, Today: today, TopLimit: 10}, nil
 }
 
-func (s *Service) Statistics(ctx context.Context, userID uint64, query *securitydto.StatisticsQuery) (*Statistics, error) {
-	if err := s.requireSuper(ctx, userID); err != nil {
+func (s *Service) Overview(ctx context.Context, userID uint64, query *securitydto.StatisticsQuery) (*State, error) {
+	state, err := s.State(ctx, userID)
+	if err != nil {
 		return nil, err
 	}
 	key := ""
@@ -75,5 +76,6 @@ func (s *Service) Statistics(ctx context.Context, userID uint64, query *security
 		row.Day = key
 		trend = append(trend, row)
 	}
-	return &Statistics{Range: key, From: scope.From, Until: scope.Until, AsOf: scope.Until, Today: rows.Today, Period: rows.Period, Trend: trend, TopRules: rows.TopRules, TopIPs: rows.TopIPs, TopRoutes: rows.TopRoutes, TopCoverage: rows.TopCoverage, Countries: rows.Countries, UnlocatedEvents: rows.Period.UnlocatedEvents}, nil
+	state.Statistics = &Statistics{Range: key, From: scope.From, Until: scope.Until, AsOf: scope.Until, Today: rows.Today, Period: rows.Period, Trend: trend, TopRules: rows.TopRules, TopIPs: rows.TopIPs, TopRoutes: rows.TopRoutes, TopCoverage: rows.TopCoverage, Countries: rows.Countries, UnlocatedEvents: rows.Period.UnlocatedEvents}
+	return state, nil
 }

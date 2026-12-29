@@ -175,7 +175,7 @@ func TestSecurityOnlySuperAdminCanReadAndWrite(t *testing.T) {
 	s, m := testService(t)
 	s.admins = adminStub(false)
 	m.err = errors.New("禁止在授权前读取数据库")
-	if _, err := s.Report(context.Background(), 2, nil); err == nil || err == m.err {
+	if _, err := s.Events(context.Background(), 2, nil); err == nil || err == m.err {
 		t.Fatal("非超级管理员读取了全局安全记录")
 	}
 	if err := s.SaveSettings(context.Background(), 2, &securitydto.SettingsReq{}); err == nil || err == m.err {
@@ -229,15 +229,29 @@ func TestSecurityStateDoesNotReadEvents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state.Settings.Version != 1 || state.RuntimeVersion != 1 || m.eventReads != 0 || m.statisticsReads != 0 {
+	if state.Settings.Version != 1 || state.RuntimeVersion != 1 || state.Events != nil || state.Statistics != nil || m.eventReads != 0 || m.statisticsReads != 0 {
 		t.Fatal("轻量状态读触发了事件查询或丢失运行事实")
 	}
 	s.admins = adminStub(false)
 	if _, err := s.State(context.Background(), 2); err == nil {
 		t.Fatal("普通管理员读取了状态")
 	}
-	if _, err := s.Statistics(context.Background(), 2, nil); err == nil || m.statisticsReads != 0 {
+	if _, err := s.Overview(context.Background(), 2, nil); err == nil || m.statisticsReads != 0 {
 		t.Fatal("普通管理员触发了统计查询")
+	}
+	if _, err := s.Events(context.Background(), 2, nil); err == nil || m.eventReads != 0 {
+		t.Fatal("普通管理员触发了事件查询")
+	}
+}
+
+func TestSecurityEventsOnlyLoadsEventPage(t *testing.T) {
+	s, m := testService(t)
+	state, err := s.Events(context.Background(), 1, &securitydto.EventQuery{RuleID: 942100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.Events == nil || state.Events.Page != 1 || state.Filter.RuleID != 942100 || state.Statistics != nil || m.statisticsReads != 0 {
+		t.Fatal("事件页缺少筛选、分页事实或额外读取了统计")
 	}
 }
 
@@ -263,14 +277,18 @@ func TestSecurityStatisticsScopeAndZeroDays(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.statisticsRows = securitymodel.StatisticsRows{Period: Counts{Events: 1, MatchedEvents: 1, RuleMatches: 2}, Daily: []securitymodel.DailyRow{{Day: current.From.Format("2006-01-02"), EventCounts: Counts{Events: 1, MatchedEvents: 1, RuleMatches: 2}}}}
-	stats, err := s.Statistics(context.Background(), 1, nil)
+	statsState, err := s.Overview(context.Background(), 1, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
+	if statsState.Statistics == nil || statsState.Events != nil || m.eventReads != 0 {
+		t.Fatal("概览缺少统计或额外加载了事件列表")
+	}
+	stats := statsState.Statistics
 	if len(stats.Trend) != 7 || stats.Trend[0].Events != 1 || stats.Trend[1].Events != 0 || stats.Period.RuleMatches != 2 || m.statisticsReads != 1 {
 		t.Fatalf("连续趋势或统计口径错误: %+v", stats)
 	}
-	if _, err := s.Statistics(context.Background(), 1, &securitydto.StatisticsQuery{Range: "bad"}); err == nil || m.statisticsReads != 1 {
+	if _, err := s.Overview(context.Background(), 1, &securitydto.StatisticsQuery{Range: "bad"}); err == nil || m.statisticsReads != 1 {
 		t.Fatal("无效范围进入了模型查询")
 	}
 }

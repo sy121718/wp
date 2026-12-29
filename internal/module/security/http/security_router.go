@@ -69,16 +69,7 @@ func (h *Handle) Overview(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	state, err := h.svc.State(c.Context(), builtin.CurrentUserID(c))
-	if err != nil {
-		return nil, err
-	}
-	statistics, err := h.svc.Statistics(c.Context(), builtin.CurrentUserID(c), q)
-	if err != nil {
-		return nil, err
-	}
-	c.Assign("Statistics", statistics)
-	return state, nil
+	return h.svc.Overview(c.Context(), builtin.CurrentUserID(c), q)
 }
 
 func (h *Handle) Events(c *web.Ctx) (any, error) {
@@ -86,7 +77,7 @@ func (h *Handle) Events(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.Report(c.Context(), builtin.CurrentUserID(c), q)
+	return h.svc.Events(c.Context(), builtin.CurrentUserID(c), q)
 }
 
 func (h *Handle) Traffic(c *web.Ctx) (any, error) {
