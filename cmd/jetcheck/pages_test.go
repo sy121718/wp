@@ -1,6 +1,7 @@
 package main
 
 import (
+	"go/types"
 	"os"
 	"path/filepath"
 	"strings"
@@ -69,7 +70,7 @@ func fixtureOptions(dir string, roots []string) pageCheckOptions {
 // TestCheckPageFieldsAcceptsExistingField 覆盖「DTO 字段存在 → 通过」方向。
 func TestCheckPageFieldsAcceptsExistingField(t *testing.T) {
 	dir, roots := writeFixtureModule(t, map[string]string{
-		"orders.html": "<p>{{ .BasePath }}</p>{{ .Orders }}",
+		"orders.html": "<p>{{ .basePath }}</p>{{ .Orders }}",
 	})
 	report, err := checkPageFields(fixtureOptions(dir, roots))
 	if err != nil {
@@ -86,7 +87,7 @@ func TestCheckPageFieldsAcceptsExistingField(t *testing.T) {
 // TestCheckPageFieldsFlagsMissingField 覆盖「字段不存在 → 报出模板路径与字段名」方向。
 func TestCheckPageFieldsFlagsMissingField(t *testing.T) {
 	dir, roots := writeFixtureModule(t, map[string]string{
-		"orders.html": "<p>{{ .BasePath }}</p>\n<p>{{ .MissingField }}</p>",
+		"orders.html": "<p>{{ .basePath }}</p>\n<p>{{ .MissingField }}</p>",
 	})
 	report, err := checkPageFields(fixtureOptions(dir, roots))
 	if err != nil {
@@ -96,7 +97,7 @@ func TestCheckPageFieldsFlagsMissingField(t *testing.T) {
 		t.Fatalf("应报 1 条告警，实际 %d：%v", len(report.Warnings), report.Warnings)
 	}
 	warning := report.Warnings[0]
-	for _, want := range []string{"orders.html:2", "MissingField", "page.OrdersData", "BasePath"} {
+	for _, want := range []string{"orders.html:2", "MissingField", "page.OrdersData", "basePath"} {
 		if !strings.Contains(warning, want) {
 			t.Fatalf("告警缺少 %q：%s", want, warning)
 		}
@@ -109,7 +110,7 @@ func TestCheckPageFieldsResolvesRelativeImportFromSecondRoot(t *testing.T) {
 	if err := os.Mkdir(shared, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(shared, "orders.html"), []byte(`{{import "rows.html"}}{{.BasePath}}`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(shared, "orders.html"), []byte(`{{import "rows.html"}}{{.basePath}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	opt := fixtureOptions(dir, append(roots, shared))
@@ -149,7 +150,7 @@ func TestReportPageFieldsReturnsLoadFailure(t *testing.T) {
 }
 
 // TestCheckPageFieldsHonoursViewTag 覆盖 view tag 改名：模板键是 basePath，
-// 字段名是 BasePath，两者必须都能命中（MapOf 用 tag 覆盖键名）。
+// MapOf 用 tag 覆盖原字段名。
 func TestCheckPageFieldsHonoursViewTag(t *testing.T) {
 	dir, roots := writeFixtureModule(t, map[string]string{
 		"orders.html": "{{ .basePath }}",
@@ -163,7 +164,7 @@ func TestCheckPageFieldsHonoursViewTag(t *testing.T) {
 	}
 }
 
-// TestCheckPageFieldsSkipsRangeBody 覆盖 range 块内引用：本轮不做元素类型推断，
+// TestCheckPageFieldsSkipsRangeBody 覆盖 range 块内引用：元素为标量，
 // 块内的 .Nope 必须计为未校验而不是告警。
 func TestCheckPageFieldsSkipsRangeBody(t *testing.T) {
 	dir, roots := writeFixtureModule(t, map[string]string{
@@ -208,9 +209,15 @@ func TestCollectRootFieldsOnParsedTemplate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("解析失败: %v", err)
 	}
-	refs, skipped := collectRootFields(tpl.Root)
+	var refs []fieldRef
+	walkTemplateNode(tpl.Root, dotState{keys: map[string]types.Type{}}, &refs)
+	skipped := 0
 	names := make([]string, 0, len(refs))
 	for _, ref := range refs {
+		if ref.keys == nil {
+			skipped++
+			continue
+		}
 		names = append(names, strings.Join(ref.Ident, "."))
 	}
 	if strings.Join(names, ",") != "Flag,Inner,Items" {
@@ -340,7 +347,7 @@ func TestCheckPageFieldsDegradesUninferableRangeElement(t *testing.T) {
 func TestCheckPageFieldsWalksNestedURLExpressions(t *testing.T) {
 	dir, roots := writeFixtureModule(t, map[string]string{
 		"orders.html": `{{ safeURL(sprintf("/%s", (.MissingInCall))) }}
-{{ safeURL(.BasePath == "" ? .MissingInBranch : .BasePath) }}`,
+{{ safeURL(.basePath == "" ? .MissingInBranch : .basePath) }}`,
 	})
 	report, err := checkPageFields(fixtureOptions(dir, roots))
 	if err != nil {
@@ -372,5 +379,21 @@ func TestRespondChecksBoundTemplateFields(t *testing.T) {
 	}
 	if report.MappedTemplates != 3 || len(report.Warnings) != 3 {
 		t.Fatalf("未识别三种视图绑定的缺失字段 %+v", report)
+	}
+}
+
+func TestPageFieldProjectionAndUnknownChains(t *testing.T) {
+	dir, roots := writeFixtureModule(t, map[string]string{"orders.html": `{{.basePath}} {{.BasePath}} {{.Row.BasePath}} {{.Row.basePath}}
+{{.Value.Unknown}} {{.CurrentUser.Name}} {{range .Rows}}{{.CurrentUser}}{{end}}`})
+	src := "package page\ntype Row struct { BasePath string `view:\"basePath\"` }\ntype OrdersData struct { Row Row; Rows []Row; Value any; BasePath string `view:\"basePath\"` }"
+	if err := os.WriteFile(filepath.Join(dir, "page/data.go"), []byte(src), 0600); err != nil {
+		t.Fatal(err)
+	}
+	r, err := checkPageFields(fixtureOptions(dir, roots))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Warnings) != 3 || r.CheckedFields != 6 || r.SkippedFields != 2 {
+		t.Fatalf("根按投影、嵌套按原字段、未知链单独统计：%+v", r)
 	}
 }
