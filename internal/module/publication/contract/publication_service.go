@@ -62,13 +62,7 @@ const (
 )
 
 type PublicationService interface {
-	Activate(ctx context.Context, req *pubdto.ActivateReq) (res *pubdto.RouteResp, err error)
-
-	Deactivate(ctx context.Context, req *pubdto.DeactivateReq) (err error)
-
 	Redirect(ctx context.Context, req *pubdto.RedirectReq) (res *pubdto.RouteResp, err error)
-
-	RollbackReceipts(ctx context.Context) (count int64, err error)
 
 	BeginPublishReceipt(ctx context.Context, req *pubdto.BeginPublishReceiptReq) (receiptID string, err error)
 
@@ -93,18 +87,10 @@ type PublicationService interface {
 
 	CountPendingReceipts(ctx context.Context, req *pubdto.ReceiptsQueryReq) (n int64, err error)
 
-	RenameReserved(ctx context.Context, req *pubdto.RenameReservedReq) (err error)
-
-	ReservePath(ctx context.Context, req *pubdto.ReserveReq) (err error)
-
 	RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir string, langs []string, defaultLang, siteLangMode, sitemapMode, notFoundHTML string) (err error)
-
-	DeleteRoutesByPage(ctx context.Context, req *pubdto.DeleteRoutesReq) (err error)
 
 	ListActivePathsByPresentation(ctx context.Context, req *pubdto.ListActivePathsByPresentationReq) (paths []string, err error)
 	ListActivePathsByPresentationTx(ctx context.Context, tx *gorm.DB, req *pubdto.ListActivePathsByPresentationReq) ([]string, error)
-
-	DeleteRoutesByPresentation(ctx context.Context, req *pubdto.DeleteRoutesByPresentationReq) (err error)
 
 	ListActivePaths(ctx context.Context, req *pubdto.ListActivePathsReq) (paths []string, err error)
 
@@ -119,10 +105,6 @@ type PublicationService interface {
 	// ListRedirectPaths 返回本工程当前处于重定向的路径集合（跨批查环用）。
 	ListRedirectPaths(ctx context.Context, projectID string) ([]string, error)
 
-	// ListActivePathsByPageTx 在调用方事务内（锁内）重读页面持有的访问路径集合。
-	// 删除/下线必须用它复核登记意图时的路径事实，不能退回事务外版本。
-	ListActivePathsByPageTx(ctx context.Context, tx *gorm.DB, req *pubdto.ListActivePathsReq) (paths []string, err error)
-
 	// ListActivePathsByPagesTx 在调用方事务内一次读取多页面持有的访问路径集合（pageID -> []path）。
 	ListActivePathsByPagesTx(ctx context.Context, tx *gorm.DB, projectID string, pageIDs []string) (byPage map[string][]string, err error)
 
@@ -135,7 +117,6 @@ type PublicationService interface {
 	DeactivateBatchTx(ctx context.Context, tx *gorm.DB, projectID string, paths []string, pageID, presentationID string) (err error)
 	RedirectTx(ctx context.Context, tx *gorm.DB, req *pubdto.RedirectReq) (res *pubdto.RouteResp, err error)
 	RenameReservedTx(ctx context.Context, tx *gorm.DB, req *pubdto.RenameReservedReq) (err error)
-	ReservePathTx(ctx context.Context, tx *gorm.DB, req *pubdto.ReserveReq) (err error)
 	ReservePathsTx(ctx context.Context, tx *gorm.DB, projectID, siteID, pageID string, paths []string) (err error)
 	DeleteRoutesByPageTx(ctx context.Context, tx *gorm.DB, req *pubdto.DeleteRoutesReq) (err error)
 
@@ -146,7 +127,6 @@ type PublicationService interface {
 
 	RouteOwnerTx(ctx context.Context, tx *gorm.DB, projectID, path string) (*pubdto.RouteOwnerResp, error)
 	RouteOwnerForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID, path string) (*pubdto.RouteOwnerResp, error)
-	RouteOwnersTx(ctx context.Context, tx *gorm.DB, projectID string, paths []string) (map[string]*pubdto.RouteOwnerResp, error)
 	RouteOwnersForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID string, paths []string) (map[string]*pubdto.RouteOwnerResp, error)
 
 	MarkDeactivationCommittedTx(ctx context.Context, tx *gorm.DB, owner pubdto.ReceiptOwner,

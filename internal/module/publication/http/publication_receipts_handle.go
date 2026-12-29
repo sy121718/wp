@@ -1,13 +1,13 @@
 package pubhttp
 
 import (
-	pubcontract "go_wp/internal/module/publication/contract"
 	pubenums "go_wp/internal/module/publication/enums"
+	publicationservice "go_wp/internal/module/publication/service"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/web"
 )
 
-func PublicationPendingReceipts(svc pubcontract.PublicationService) func(c *web.Ctx) (any, error) {
+func PublicationPendingReceipts(svc *publicationservice.Service) func(c *web.Ctx) (any, error) {
 	return func(c *web.Ctx) (any, error) {
 		list, err := svc.ListPendingReceipts(c.Context())
 		if err != nil {
