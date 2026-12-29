@@ -42,8 +42,8 @@ func TestFeedXMLParsesAndItemLinksResolve(t *testing.T) {
 	routes := []pubmodel.RouteEntity{
 		feedTestRoute("/blog/hello", true, time.Date(2026, 9, 14, 10, 0, 0, 0, time.UTC)),
 	}
-	items := feedItems(dir, "https://e.com", routes, nil, "", string(i18n.SiteLangURLModeOff))
-	ch := feedChannel(dir, "https://e.com", nil, nil, "", string(i18n.SiteLangURLModeOff))
+	items := new(siteFileAccess).feedItemsWithKinds(dir, "https://e.com", routes, nil, "", string(i18n.SiteLangURLModeOff), nil)
+	ch := new(siteFileAccess).feedChannel(dir, "https://e.com", []pubmodel.RouteEntity{{Path: "/"}}, nil, "", string(i18n.SiteLangURLModeOff))
 	if err := seo.WriteFeed(dir, ch, items, seo.FeedLimit()); err != nil {
 		t.Fatalf("写 feed 失败: %v", err)
 	}

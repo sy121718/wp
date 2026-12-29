@@ -17,8 +17,39 @@ import (
 
 const sitemapHTMLLimit = 16 << 20
 
+// 仅在一次发布根写锁内共享判定，激活切换后不能沿用前一次的结果。
+// 守卫损坏时先排除该产物，覆盖旧站点文件后再把错误交给刷新任务。
+type siteFileAccess struct {
+	public   map[string]bool
+	failures []error
+}
+
+func (a *siteFileAccess) allows(file string) bool {
+	dir := filepath.Dir(file)
+	if allowed, ok := a.public[dir]; ok {
+		return allowed
+	}
+	guard, err := publish.ReadGuardMeta(dir)
+	if err != nil {
+		a.failures = append(a.failures, fmt.Errorf("读取站点文件访问守卫 %q: %w", dir, err))
+	}
+	if a.public == nil {
+		a.public = make(map[string]bool)
+	}
+	allowed := err == nil && guard == nil
+	a.public[dir] = allowed
+	return allowed
+}
+
+func (a *siteFileAccess) result(err error) error {
+	if len(a.failures) == 0 {
+		return err
+	}
+	return errors.Join(err, errors.Join(a.failures...))
+}
+
 // sitemapEntriesFromActiveHTML 必须在当前发布根的写锁内调用，避免混读切换中的产物。
-func sitemapEntriesFromActiveHTML(withMedia bool, dir, baseURL string, entries []seo.SitemapEntry) ([]seo.SitemapEntry, error) {
+func (a *siteFileAccess) sitemapEntriesFromActiveHTML(withMedia bool, dir, baseURL string, entries []seo.SitemapEntry) ([]seo.SitemapEntry, error) {
 	out := make([]seo.SitemapEntry, 0, len(entries))
 	indexable := make(map[string]bool, len(entries))
 	for _, entry := range entries {
@@ -35,6 +66,9 @@ func sitemapEntriesFromActiveHTML(withMedia bool, dir, baseURL string, entries [
 			rel = "index"
 		}
 		file := filepath.Join(dir, filepath.FromSlash(rel), "index.html")
+		if !a.allows(file) {
+			continue
+		}
 		f, err := os.Open(file)
 		if err != nil {
 			return nil, fmt.Errorf("读取已激活 Sitemap 产物 %s: %w", normalized, err)

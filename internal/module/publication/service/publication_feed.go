@@ -73,12 +73,13 @@ func (s *Service) refreshFeedWithRoutes(ctx context.Context, projectID, baseURL,
 		return nil
 	}
 	return publish.WithRootWrite(dir, func() error {
-		return s.writeFeedWithRoutesLocked(ctx, projectID, baseURL, dir, langs, defaultLang, siteLangMode, routes)
+		var access siteFileAccess
+		return access.result(s.writeFeedWithRoutesLocked(ctx, projectID, baseURL, dir, langs, defaultLang, siteLangMode, routes, &access))
 	})
 }
 
 func (s *Service) writeFeedWithRoutesLocked(ctx context.Context, projectID, baseURL, dir string,
-	langs []string, defaultLang, siteLangMode string, routes []pubmodel.RouteEntity) error {
+	langs []string, defaultLang, siteLangMode string, routes []pubmodel.RouteEntity, access *siteFileAccess) error {
 	if projectID == "" || dir == "" {
 		return nil
 	}
@@ -99,8 +100,8 @@ func (s *Service) writeFeedWithRoutesLocked(ctx context.Context, projectID, base
 			}
 		}
 	}
-	items := feedItemsWithKinds(dir, baseURL, routes, langs, defaultLang, siteLangMode, kinds)
-	channel := feedChannel(dir, baseURL, routes, langs, defaultLang, siteLangMode)
+	items := access.feedItemsWithKinds(dir, baseURL, routes, langs, defaultLang, siteLangMode, kinds)
+	channel := access.feedChannel(dir, baseURL, routes, langs, defaultLang, siteLangMode)
 	return seo.WriteFeed(dir, channel, items, seo.FeedLimit())
 }
 
@@ -112,11 +113,7 @@ func siteLangRule(langs []string, defaultLang, siteLangMode string) (rule publis
 	return pipeline.LangURLRuleOf(i18n.SiteLangURLMode(siteLangMode), defaultLang), true
 }
 
-func feedItems(dir, baseURL string, routes []pubmodel.RouteEntity, langs []string, defaultLang, siteLangMode string) []seo.FeedItem {
-	return feedItemsWithKinds(dir, baseURL, routes, langs, defaultLang, siteLangMode, nil)
-}
-
-func feedItemsWithKinds(dir, baseURL string, routes []pubmodel.RouteEntity, langs []string, defaultLang, siteLangMode string, kinds map[string]string) []seo.FeedItem {
+func (a *siteFileAccess) feedItemsWithKinds(dir, baseURL string, routes []pubmodel.RouteEntity, langs []string, defaultLang, siteLangMode string, kinds map[string]string) []seo.FeedItem {
 	rule, separate := siteLangRule(langs, defaultLang, siteLangMode)
 
 	separate = separate && strings.TrimSpace(defaultLang) != ""
@@ -153,7 +150,7 @@ func feedItemsWithKinds(dir, baseURL string, routes []pubmodel.RouteEntity, lang
 			break
 		}
 		file, ok := activeHTMLFile(dir, rt.Path)
-		if !ok {
+		if !ok || !a.allows(file) {
 			continue
 		}
 		doc, ok := readFeedDoc(file)
@@ -170,7 +167,7 @@ func feedItemsWithKinds(dir, baseURL string, routes []pubmodel.RouteEntity, lang
 	return items
 }
 
-func feedChannel(dir, baseURL string, routes []pubmodel.RouteEntity, langs []string, defaultLang, siteLangMode string) seo.FeedChannel {
+func (a *siteFileAccess) feedChannel(dir, baseURL string, routes []pubmodel.RouteEntity, langs []string, defaultLang, siteLangMode string) seo.FeedChannel {
 	ch := seo.FeedChannel{
 		Link:     seo.JoinURL(baseURL, "/"),
 		Language: strings.TrimSpace(defaultLang),
@@ -179,8 +176,14 @@ func feedChannel(dir, baseURL string, routes []pubmodel.RouteEntity, langs []str
 		if ch.Title != "" && ch.Description != "" {
 			break
 		}
+		// 磁盘可能残留已下线的首页，只有激活的路由能为频道提供元信息。
+		if !slices.ContainsFunc(routes, func(rt pubmodel.RouteEntity) bool {
+			return rt.Path == p || (p == "/" && rt.Path == "/index.html")
+		}) {
+			continue
+		}
 		file, ok := activeHTMLFile(dir, p)
-		if !ok {
+		if !ok || !a.allows(file) {
 			continue
 		}
 		doc, ok := readFeedDoc(file)
@@ -369,10 +372,12 @@ func (s *Service) RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir 
 		return err
 	}
 	entries := sitemapEntriesWithRoutes(baseURL, routes, langs, defaultLang, siteLangMode)
-	if err := publish.WithRootWrite(dir, func() error {
+	return publish.WithRootWrite(dir, func() (writeErr error) {
+		var access siteFileAccess
+		defer func() { writeErr = access.result(writeErr) }()
 		siteID := siteIDFromActiveRoot(dir)
 		withMedia := siteID != "" && s.features != nil && s.features.Features(projectID, siteID).Has(projectcontract.FeatureMediaSitemap)
-		entries, err := sitemapEntriesFromActiveHTML(withMedia, dir, baseURL, entries)
+		entries, err := access.sitemapEntriesFromActiveHTML(withMedia, dir, baseURL, entries)
 		if err != nil {
 			return err
 		}
@@ -392,15 +397,12 @@ func (s *Service) RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir 
 		if err := writeMap(); err != nil {
 			return err
 		}
-		if ferr := s.writeFeedWithRoutesLocked(ctx, projectID, baseURL, dir, langs, defaultLang, siteLangMode, routes); ferr != nil {
+		if ferr := s.writeFeedWithRoutesLocked(ctx, projectID, baseURL, dir, langs, defaultLang, siteLangMode, routes, &access); ferr != nil {
 			logger.Scene("publication").With("dir", dir).Error(ferr, "feed.xml 刷新失败")
 			return ferr
 		}
 		return nil
-	}); err != nil {
-		return err
-	}
-	return nil
+	})
 }
 
 const (
