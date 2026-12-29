@@ -23,6 +23,8 @@ import (
 const turnstileSiteverify = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 
 var (
+	// 公开演示凭据产生的回执无法证明真实域名和动作，启动即拒绝误配。
+	turnstileDemo  = regexp.MustCompile(`^(1x0{20}(AA|BB)|2x0{20}(AB|BB)|3x0{20}FF|[123]x0{31}AA)$`)
 	turnstileKey   = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,256}$`)
 	turnstileLabel = regexp.MustCompile(`^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$`)
 	errHumanBad    = facing.WithStatus(facing.New("secHumanBad"), http.StatusForbidden)
@@ -40,6 +42,9 @@ type Turnstile struct {
 func NewTurnstile(siteKey, secret, hostname string, client redis.UniversalClient) (*Turnstile, error) {
 	if siteKey == "" && secret == "" && hostname == "" {
 		return nil, nil
+	}
+	if turnstileDemo.MatchString(siteKey) || turnstileDemo.MatchString(secret) {
+		return nil, errors.New("Turnstile 公开测试凭据不能用于应用登录或注册")
 	}
 	if !turnstileKey.MatchString(siteKey) || !turnstileKey.MatchString(secret) || siteKey == secret {
 		return nil, errors.New("Turnstile 需要独立的站点键和验证密钥")
@@ -111,7 +116,29 @@ func (t *Turnstile) verify(ctx context.Context, token, ip, action string) error 
 		return errHumanBusy
 	}
 	var result turnstileResponse
-	if json.Unmarshal(body, &result) != nil || result.Success == nil {
+	if json.Unmarshal(body, &result) != nil {
+		return errHumanBusy
+	}
+	if err := result.check(t.hostname, action); err != nil {
+		return err
+	}
+
+	// Siteverify 的单次消费信息在边缘最终一致。仅对有效令牌占位，避免无效输入撑大 Redis。
+	digest := sha256.Sum256([]byte(token))
+	replayCtx, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
+	defer cancel()
+	claimed, err := t.redis.SetNX(replayCtx, "gowp:turnstile:"+hex.EncodeToString(digest[:]), "1", 5*time.Minute).Result()
+	if err != nil {
+		return errHumanBusy
+	}
+	if !claimed {
+		return errHumanBad
+	}
+	return nil
+}
+
+func (result turnstileResponse) check(hostname, action string) error {
+	if result.Success == nil {
 		return errHumanBusy
 	}
 	if !*result.Success || len(result.Codes) > 0 {
@@ -127,20 +154,9 @@ func (t *Turnstile) verify(ctx context.Context, token, ip, action string) error 
 		}
 		return errHumanBad
 	}
-	if !strings.EqualFold(result.Hostname, t.hostname) || result.Action != action {
+	if !strings.EqualFold(result.Hostname, hostname) || result.Action != action {
 		return errHumanBad
 	}
 
-	// Siteverify 的单次消费信息在边缘最终一致。仅对有效令牌占位，避免无效输入撑大 Redis。
-	digest := sha256.Sum256([]byte(token))
-	replayCtx, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
-	defer cancel()
-	claimed, err := t.redis.SetNX(replayCtx, "gowp:turnstile:"+hex.EncodeToString(digest[:]), "1", 5*time.Minute).Result()
-	if err != nil {
-		return errHumanBusy
-	}
-	if !claimed {
-		return errHumanBad
-	}
 	return nil
 }

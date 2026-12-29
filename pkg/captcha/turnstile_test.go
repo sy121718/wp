@@ -158,3 +158,17 @@ func TestTurnstileSharedReplayProtection(t *testing.T) {
 		t.Fatal("验证摘要未过期")
 	}
 }
+
+func TestTurnstileRejectsPublicDemoKeys(t *testing.T) {
+	for _, key := range []string{
+		"1x00000000000000000000AA", "2x00000000000000000000AB", "1x00000000000000000000BB", "2x00000000000000000000BB", "3x00000000000000000000FF",
+		"1x0000000000000000000000000000000AA", "2x0000000000000000000000000000000AA", "3x0000000000000000000000000000000AA",
+	} {
+		if _, err := NewTurnstile(key, "private", "admin.example.org", &redis.Client{}); err == nil || strings.Contains(err.Error(), key) {
+			t.Fatal("未拒绝演示公钥或异常泄露凭据")
+		}
+		if _, err := NewVisitorChallenge("site", key, []string{"shop.example.org"}, true, true, &redis.Client{}); err == nil || strings.Contains(err.Error(), key) {
+			t.Fatal("未拒绝演示密钥或异常泄露凭据")
+		}
+	}
+}
