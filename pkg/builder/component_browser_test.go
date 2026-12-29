@@ -200,13 +200,19 @@ func TestBuilderComponentBrowser(t *testing.T) {
 			var data any
 			switch {
 			case path == "/api/site/user/session":
-				data = map[string]any{"authenticated": false}
-			case path == "/api/site/cart/ui/count", path == "/api/site/cart/ui":
-				// 访客端购物车已切换到 HTML 片段，避免往计数角标内注入重试按钮。
+				data = map[string]any{"authenticated": false, "subject": ""}
+			case path == "/api/site/cart/ui/count", path == "/api/site/cart/ui", path == "/api/site/cart/ui/state",
+				path == "/api/site/cart/ui/summary", path == "/api/site/product/purchase-options":
+				// 按真实片段标记激活控件，不能将读取失败时的重试按钮作为正常首屏采样。
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")
-				body := "0"
-				if path == "/api/site/cart/ui" {
-					body = "<p>购物车为空</p>"
+				body := "<p>购物车为空</p>"
+				switch path {
+				case "/api/site/cart/ui/count":
+					body = "0"
+				case "/api/site/cart/ui/state":
+					body = `<span data-cart-state data-cart-total="0" data-cart-currency="CNY" data-cart-empty="true" data-cart-can-checkout="false"></span>`
+				case "/api/site/product/purchase-options":
+					body = `<section data-purchase-facts><label data-purchase-quantity>购买数量<input type="number" name="quantity" min="1" value="1" required></label></section>`
 				}
 				if _, err := w.Write([]byte(body)); err != nil {
 					t.Error(err)
@@ -347,7 +353,7 @@ func TestBuilderComponentBrowser(t *testing.T) {
 					continue
 				}
 				if err := s.WaitFor(`(() => document.fonts.status === 'loaded' &&
-					!document.querySelector('[data-site-read][aria-busy=true]') &&
+					!document.querySelector('[data-site-read][aria-busy=true], [data-read-src][aria-busy=true]') &&
 					!document.getAnimations().some(a => a.timeline === document.timeline && a.playState === 'running' &&
 						a.effect.getTiming().iterations !== Infinity))()`, 4*time.Second); err != nil {
 					t.Errorf("%s 未稳定: %v", label, err)
@@ -357,8 +363,24 @@ func TestBuilderComponentBrowser(t *testing.T) {
 				if err != nil || notice != map[bool]int{true: 1, false: 0}[mode == "preview"] {
 					t.Errorf("%s 预览提示数量异常: %d %v", label, notice, err)
 				}
-				if errors, err := browser.Eval[int](s, "document.querySelectorAll('[data-site-error]').length"); err != nil || errors != 0 {
+				if errors, err := browser.Eval[int](s, "document.querySelectorAll('[data-site-error], [data-read-retry], [data-user-retry]:not([hidden])').length"); err != nil || errors != 0 {
 					t.Errorf("%s 动态读取失败: %d %v", label, errors, err)
+				}
+				if mode == "publish" {
+					ready := ""
+					switch typ {
+					case "core.addToCart":
+						ready = `[data-add-to-cart] [data-cart-submit]:enabled`
+					case "core.userForms":
+						ready = `[data-user-section]:not([hidden]) [data-user-fields]:enabled`
+					case "core.checkoutForm":
+						ready = `[data-cart-state-reader] [data-cart-state]`
+					}
+					if ready != "" {
+						if err := s.WaitFor("!!document.querySelector("+jsq(ready)+")", 3*time.Second); err != nil {
+							t.Errorf("%s 访客表单未就绪: %v", label, err)
+						}
+					}
 				}
 				rootSelector := ".sky-c-n1"
 				if typ == "core.layoutSlot" {
