@@ -28,7 +28,7 @@ func (a *assembly) installOpenAPIGateway(w *moduleWiring) {
 		mw.CasbinMiddleware(),
 	}
 	if w.admin != nil && w.admin.Service != nil {
-		openAPIMW = append(openAPIMW, adminhttp.AuditMiddleware(w.admin.Service))
+		openAPIMW = append(openAPIMW, adminhttp.AuditMiddleware(w.admin.Service.RecordAudit))
 	}
 	openAPIMW = append(openAPIMW, mw.HTTPIdempotencyMiddleware(w.ai.OpenAPIIdem, false))
 	p.OpenAPI = root.Group("", openAPIMW...).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}).JSON()

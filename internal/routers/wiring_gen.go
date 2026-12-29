@@ -1098,10 +1098,6 @@ func (w *moduleWiring) wireAi() (*aihttp.AIModule, error) {
 	}
 	d.Platform = w.platform
 	d.Secret = w.secret
-	if w.sysconfig == nil || w.sysconfig.Service == nil {
-		return nil, fmt.Errorf("模块 ai 缺少 AIDeps.Settings，来源 sysconfig.Service")
-	}
-	d.Settings = w.sysconfig.Service
 	if w.admin == nil || w.admin.Service == nil {
 		return nil, fmt.Errorf("模块 ai 缺少 AIDeps.PermDirectory，来源 admin.Service")
 	}

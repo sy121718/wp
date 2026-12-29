@@ -115,7 +115,7 @@ func (a *assembly) newBasePlatform() *platform.Platform {
 func (a *assembly) attachAdminGroups(w *moduleWiring) {
 	admins := w.admin.Service
 	p := w.platform
-	auditMW := adminhttp.AuditMiddleware(admins)
+	auditMW := adminhttp.AuditMiddleware(admins.RecordAudit)
 	if a.authorizedAPI != nil {
 		a.authorizedAPI.Use(adminctx.Navigation(admins), auditMW)
 	}
