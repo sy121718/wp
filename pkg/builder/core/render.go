@@ -548,9 +548,10 @@ const (
 	SiteSlotOrders   = "orders"
 )
 
-// AssetVariant 是资产探测的中立结果：展示只需要 URL 与宽度。
+// AssetVariant 表示一个宽度档。WebPURL 仅在同尺寸且文件更小时提供。
 type AssetVariant struct {
 	URL            string
+	WebPURL        string
 	Width          int
 	Height         int
 	OriginalWidth  int

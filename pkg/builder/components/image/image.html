@@ -20,13 +20,15 @@
         {{- if .V.Srcset -}}
             <source media="(min-width: {{ .V.TabletSrc ? 1025 : 768 }}px)" srcset="{{ .V.Srcset }}" sizes="{{ lightbox ? "90vw" : .V.Sizes }}"{{ if .V.Width }} width="{{ .V.Width }}" height="{{ .V.Height }}"{{ end }}>
         {{- end }}
+    {{- else if .V.WebPURL && !lightbox -}}
+        <picture class="sky-pic"><source type="image/webp" media="(min-width: {{ .V.Width }}px) and (min-resolution: 1dppx)" srcset="{{ .V.WebPURL }}">
     {{- end -}}
 {{- end -}}
 <img :src=".V.Src"
     {{- if .V.Width }} width="{{ .V.Width }}" height="{{ .V.Height }}"{{ end }}
     {{- if .V.ImgSrcset }} srcset="{{ .V.ImgSrcset }}" sizes="{{ .V.Sizes }}"{{ end }} :class='classList("sky-image-media", "is-skeleton", .V.Skeleton)' {{yield imageLoading(image=.V)}} decoding="async" alt="{{ .V.Alt }}"
     {{- if .V.Title }} title="{{ .V.Title }}"{{ end }}>
-{{- if .V.HasPicture -}}
+{{- if .V.HasPicture || .V.WebPURL -}}
     </picture>
 {{- end }}
 {{- if .V.IsLightbox -}}

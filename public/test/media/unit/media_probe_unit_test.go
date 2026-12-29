@@ -24,6 +24,9 @@ func TestProbeImageVariants(t *testing.T) {
 		t.Fatalf("候选数 = %d（%v），期望 %d（%v）", len(got), got, len(wantWidths), wantWidths)
 	}
 	for i, w := range wantWidths {
+		if got[i].WebPURL != "" {
+			t.Fatalf("全尺寸 1600px WebP 不应进入 %dpx 档: %+v", w, got[i])
+		}
 		if got[i].Width != w {
 			t.Fatalf("第 %d 个候选宽度 = %d，期望 %d", i, got[i].Width, w)
 		}

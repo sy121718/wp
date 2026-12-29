@@ -240,7 +240,7 @@ func SiteCompileOptions(ports SiteCompilePorts, p SiteCompileParams) (opts []bui
 			out := make([]core.AssetVariant, 0, len(refs))
 			for _, r := range refs {
 				out = append(out, core.AssetVariant{
-					URL: r.URL, Width: r.Width, Height: r.Height,
+					URL: r.URL, WebPURL: r.WebPURL, Width: r.Width, Height: r.Height,
 					OriginalWidth: r.OriginalWidth, OriginalHeight: r.OriginalHeight,
 				})
 			}

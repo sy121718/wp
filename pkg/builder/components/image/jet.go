@@ -43,9 +43,9 @@ type View struct {
 
 	Sizes string
 
-	// ImgSrcset 是挂在 img 上的变体：只在没有 <picture> 时才有值。
-	// 有 <picture> 时桌面变体进桌面 source，避免 img 与 source 的候选集重叠。
+	// 有窄屏替代图时桌面候选放在 source。其余情况都由 img 保留完整的 JPEG 回退。
 	ImgSrcset string
+	WebPURL   string
 
 	FetchHigh bool
 	FetchLow  bool
@@ -145,6 +145,9 @@ func BuildView(p *Props, class string, content core.ContentResolver, defaults co
 	}
 	if !v.HasPicture {
 		v.ImgSrcset = v.Srcset
+		if main.WebPURL != "" && v.Sizes == imageSizes && fullWidthImage(p) {
+			v.WebPURL = main.WebPURL
+		}
 	}
 
 	switch {
@@ -168,6 +171,21 @@ func BuildView(p *Props, class string, content core.ContentResolver, defaults co
 
 // imageSizes 是未配置响应式宽度时的缺省 sizes（容器满宽）。
 const imageSizes = "100vw"
+
+// 未知宽度也会估算为 100vw，不能据此强制选用最大档。
+func fullWidthImage(p *Props) bool {
+	for i := range 3 {
+		switch p.Advanced.Width.Effective(i) {
+		case "", "100%", imageSizes:
+		default:
+			return false
+		}
+		if limit := p.Advanced.MaxWidth.Effective(i); limit != "" && limit != "none" {
+			return false
+		}
+	}
+	return true
+}
 
 // 父容器尺寸未知时，百分比按视口估计。不能把内容关键字直接交给 sizes。
 type slotLength struct {
@@ -247,9 +265,10 @@ func safeSrc(raw string) string {
 }
 
 type probeInfo struct {
-	Srcset string
-	Width  int
-	Height int
+	Srcset  string
+	WebPURL string
+	Width   int
+	Height  int
 }
 
 // 原图尺寸优先。没有完整的原图宽高时，退到同一端最大的完整候选。
@@ -259,18 +278,24 @@ func probeOf(probe func(string) []core.AssetVariant, u string) probeInfo {
 	}
 	refs := probe(u)
 	parts := make([]string, 0, len(refs))
+	seen := make(map[int]bool, len(refs))
 	var info probeInfo
+	var largest core.AssetVariant
 	var originalWidth, originalHeight int
 	for _, ref := range refs {
 		if originalWidth == 0 && ref.OriginalWidth > 0 && ref.OriginalHeight > 0 {
 			originalWidth, originalHeight = ref.OriginalWidth, ref.OriginalHeight
 		}
-		if ref.Width <= 0 {
+		if ref.Width <= 0 || seen[ref.Width] {
 			continue
 		}
 		src := safeSrc(ref.URL)
 		if src == "" {
 			continue
+		}
+		seen[ref.Width] = true
+		if ref.Width > largest.Width {
+			largest = ref
 		}
 		if ref.Width > info.Width && ref.Height > 0 {
 			info.Width, info.Height = ref.Width, ref.Height
@@ -279,6 +304,10 @@ func probeOf(probe func(string) []core.AssetVariant, u string) probeInfo {
 	}
 	if originalWidth > 0 {
 		info.Width, info.Height = originalWidth, originalHeight
+	}
+	if largest.Width == info.Width && largest.Height == info.Height &&
+		strings.HasSuffix(largest.WebPURL, ".webp") && core.IsSafeMediaURL(largest.WebPURL) {
+		info.WebPURL = safeSrc(largest.WebPURL)
 	}
 	info.Srcset = strings.Join(parts, ", ")
 	return info

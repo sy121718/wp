@@ -35,6 +35,7 @@ type AttachmentResp struct {
 
 type VariantRef struct {
 	URL            string `json:"url"`
+	WebPURL        string `json:"webpUrl,omitempty"`
 	Width          int    `json:"width"`
 	Height         int    `json:"height,omitempty"`
 	OriginalWidth  int    `json:"originalWidth,omitempty"`

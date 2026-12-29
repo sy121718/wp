@@ -505,12 +505,18 @@ func (s *Service) ProbeImageVariants(ctx context.Context, url string) []mediato.
 
 	refs := make([]mediato.VariantRef, 0, len(list))
 	seen := make(map[int]bool, len(list))
-	for _, v := range list {
+	var largest, webpVariant *mediamodel.MediaVariantEntity
+	var maxWidth int
+	for i := range list {
+		v := &list[i]
 		if v.Status != mediamodel.VariantStatusReady || strings.TrimSpace(v.FilePath) == "" {
 			continue
 		}
 		var w, h int
 		switch v.VariantType {
+		case mediamodel.VariantTypeWebp:
+			webpVariant = v
+			continue
 		case mediamodel.VariantTypeThumb:
 			w, h = thumbVariantEdge, thumbVariantEdge
 		case mediamodel.VariantTypeSmall:
@@ -530,13 +536,32 @@ func (s *Service) ProbeImageVariants(ctx context.Context, url string) []mediato.
 			continue
 		}
 		seen[w] = true
+		if w > maxWidth {
+			largest, maxWidth = v, w
+		}
 		refs = append(refs, mediato.VariantRef{
 			URL: upload.StorageURL(filepath.ToSlash(v.FilePath)), Width: w, Height: h,
 			OriginalWidth: origW, OriginalHeight: origH,
 		})
 	}
 	slices.SortFunc(refs, func(a, b mediato.VariantRef) int { return cmp.Compare(a.Width, b.Width) })
+	if largest != nil && webpVariant != nil && smallerWebP(att, largest, webpVariant) {
+		refs[len(refs)-1].WebPURL = upload.StorageURL(webpVariant.FilePath)
+	}
 	return refs
+}
+
+// JPEG 编码会铺白底，WebP 保留透明度，故只替换已知不透明的 JPEG 原图。
+// 比较入选的最大档时必须用记录的真实尺寸，不能拿缺失尺寸的估计值配对。
+func smallerWebP(source *mediamodel.AttachmentEntity, largest, alt *mediamodel.MediaVariantEntity) bool {
+	return source.MimeType != nil && *source.MimeType == "image/jpeg" &&
+		source.ID == largest.AttachmentID && source.ID == alt.AttachmentID &&
+		largest.MimeType != nil && *largest.MimeType == "image/jpeg" &&
+		alt.MimeType != nil && *alt.MimeType == "image/webp" &&
+		alt.FileSize > 0 && alt.FileSize < largest.FileSize &&
+		largest.Width != nil && alt.Width != nil && *largest.Width > 0 && *largest.Width == *alt.Width &&
+		largest.Height != nil && alt.Height != nil && *largest.Height > 0 && *largest.Height == *alt.Height &&
+		strings.HasSuffix(alt.FilePath, ".webp") && upload.StorageKey(alt.FilePath) == alt.FilePath
 }
 
 const TaskMediaGenerateVariants = "media:generate_variants"
