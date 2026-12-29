@@ -16,6 +16,7 @@ func groupedRespondOptions(t *testing.T, mounts string, templates map[string]str
 type Ctx struct{}
 func (*Ctx) Respond(any,error){}
 type Router struct{}
+func Chain(_ []any,h any)[]any{return []any{h}}
 func (*Router) Group(string) *Router{return nil}
 func (*Router) Scene(string) *Router{return nil}
 func (*Router) GET(string,...any) *RouteHandle{return nil}
@@ -373,5 +374,81 @@ func recursive(g *web.Router,h *Handle){
 `, map[string]string{"bad.html": "{* @route GET /admin/detail *}\n{{.Missing}}"})
 	if err != nil || report.MappedTemplates != 0 || report.UncoveredCalls != 1 {
 		t.Fatalf("动态来源或递归调用不应按名称猜测：%+v %v", report, err)
+	}
+}
+
+func TestInlineRouteHandlerDoesNotBindNestedCallbacks(t *testing.T) {
+	report, err := checkGroupedRespond(t, `
+	p.AdminPages.GET("/inline",func(c *web.Ctx)(any,error){
+		ignored:=func(*web.Ctx)(any,error){return map[string]any{"unrelated":true},nil}
+		_ = ignored
+		if c==nil{return nil,nil}
+		return read()
+	})
+	p.OpenAPI.GET("/data",func(*web.Ctx)(any,error){return read()})
+	p.AdminPages.GET(prefix,func(*web.Ctx)(any,error){return read()})
+	p.BaseAPI.Fragment().GET("/chain",web.Chain(nil,func(*web.Ctx)(any,error){return read()})...).Fragment("chain.html")
+	`, map[string]string{
+		"inline.html": "{* @route GET /admin/inline *}\n{{.Orders}}{{.MissingInline}}",
+		"chain.html":  "{{.MissingChain}}",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	warnings := strings.Join(report.Warnings, "\n")
+	if report.CallSites != 3 || report.MappedTemplates != 2 || report.NonViews != 1 || report.UncoveredCalls != 1 || len(report.Warnings) != 2 || !strings.Contains(warnings, "MissingInline") || !strings.Contains(warnings, "MissingChain") {
+		t.Fatalf("内联注册、动态路径和普通回调未正确区分：%+v", report)
+	}
+}
+
+func TestUnknownTypedRouteHandlersAreReported(t *testing.T) {
+	report, err := checkGroupedRespond(t, `
+	factory:=func()func(*web.Ctx)(any,error){return h.Data}
+	p.AdminPages.GET("/factory",factory()).Page("list.html")
+	p.OpenAPI.GET("/json",factory())
+	var unknown func(*web.Ctx)(any,error)
+	p.AdminPages.GET(prefix,unknown)
+	var opaque any
+	p.AdminPages.GET("/opaque",opaque)
+	`, map[string]string{"list.html": "{{.Missing}}"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.CallSites != 2 || report.UncoveredCalls != 2 || report.NonViews != 1 || report.MappedTemplates != 0 || len(report.Skipped) != 2 || !strings.Contains(strings.Join(report.Skipped, "\n"), "GET /admin/factory") {
+		t.Fatalf("动态处理器必须按已知签名统计且不猜测模板数据：%+v", report)
+	}
+}
+
+func TestInlineAndDynamicHandlersRespectRouteProtocols(t *testing.T) {
+	for _, mount := range []string{
+		`p.AdminPages.GET("/missing",func(*web.Ctx)(any,error){return read()})`,
+		`p.AdminPages.SuccessFragment().Fragment().GET("/wrong",h.Data)`,
+		`p.AdminPages.SuccessFragment().JSON().GET("/data",h.Data)`,
+		`p.OpenAPI.GET("/action",func(*web.Ctx) error{return nil}).Action()`,
+		`var data func(*web.Ctx)(any,error);p.API.Action().POST("/wrong",data)`,
+		`p.OpenAPI.GET("/wrong",func(*web.Ctx)(any,error){return read()})`,
+	} {
+		_, err := checkGroupedRespond(t, mount, map[string]string{"wrong.html": "{* @route GET /api/v1/wrong *}\n{* @route GET /admin/wrong *}\n{{.Orders}}"})
+		if err == nil {
+			t.Errorf("遗漏协议或声明冲突 %s", mount)
+		}
+	}
+}
+
+func TestSharedHandlerFactory(t *testing.T) {
+	r, err := checkGroupedRespond(t, `
+ p.AdminPages.GET("/a",h.form("a")).Page("a.html")
+ p.AdminPages.GET("/b",h.form("b")).Page("b.html")
+ p.AdminPages.GET("/c",h.choose(prefix)).Page("c.html")
+ }
+ func (*Handle) form(action string) func(*web.Ctx)(any,error){
+ return func(*web.Ctx)(any,error){return read()}
+ }
+ func (h *Handle) choose(s string) func(*web.Ctx)(any,error){
+ if s=="" {return h.Data}
+ return func(*web.Ctx)(any,error){return read()}
+ `, map[string]string{"a.html": "{{.MissingA}}", "b.html": "{{.MissingB}}", "c.html": "{{.Unknown}}"})
+	if err != nil || r.MappedTemplates != 2 || r.UncoveredCalls != 1 || len(r.Warnings) != 2 {
+		t.Fatalf("同一闭包应检查两个模板，多分支工厂仍需报告：%+v %v", r, err)
 	}
 }

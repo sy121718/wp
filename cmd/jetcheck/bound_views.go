@@ -25,16 +25,21 @@ type handlerView struct {
 
 // 只看 web 路由末尾的真实处理器，不把同名方法、内部闭包或 web.Result 当数据返回。
 func directHandler(fn *types.Func) (action, data bool) {
-	sig, ok := fn.Type().(*types.Signature)
-	if !ok || sig.Params().Len() != 1 {
-		return false, false
-	}
-	ptr, ok := types.Unalias(sig.Params().At(0).Type()).(*types.Pointer)
+	return handlerSignature(fn.Type())
+}
+
+func webPointer(t types.Type, name string) bool {
+	ptr, ok := types.Unalias(t).(*types.Pointer)
 	if !ok {
-		return false, false
+		return false
 	}
-	ctx, ok := types.Unalias(ptr.Elem()).(*types.Named)
-	if !ok || ctx.Obj().Pkg() == nil || ctx.Obj().Pkg().Path() != "go_wp/pkg/web" || ctx.Obj().Name() != "Ctx" {
+	n, ok := types.Unalias(ptr.Elem()).(*types.Named)
+	return ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "go_wp/pkg/web" && n.Obj().Name() == name
+}
+
+func handlerSignature(t types.Type) (action, data bool) {
+	sig, ok := types.Unalias(t).(*types.Signature)
+	if !ok || sig.Params().Len() != 1 || !webPointer(sig.Params().At(0).Type(), "Ctx") {
 		return false, false
 	}
 	results := sig.Results()
@@ -104,10 +109,13 @@ func readRouteDeclarations(opt pageCheckOptions) (routeDeclarations, error) {
 }
 
 // 一个处理器可同时用于 JSON 和多个视图。每个实际渲染的模板、局部块各校验一次。
-type handlerViews map[*types.Func][]handlerView
+type handlerViews struct {
+	byFunc map[*types.Func][]handlerView
+	inline map[*ast.FuncLit]*types.Func
+}
 
-func (views handlerViews) add(fn *types.Func, v handlerView) {
-	prev := views[fn]
+func (views *handlerViews) add(fn *types.Func, v handlerView) {
+	prev := views.byFunc[fn]
 	if len(prev) > 0 {
 		if v.nonViewOnly || slices.Contains(prev, v) {
 			return
@@ -116,27 +124,27 @@ func (views handlerViews) add(fn *types.Func, v handlerView) {
 			prev = nil
 		}
 	}
-	views[fn] = append(prev, v)
+	views.byFunc[fn] = append(prev, v)
 }
 
 // 注册辅助函数的声明和调用可以分属不同文件、包。先按 Go 对象收集实参，再解析路由。
-func boundPageTemplates(pkgs []*packages.Package, opt pageCheckOptions) (handlerViews, error) {
+func boundPageTemplates(pkgs []*packages.Package, opt pageCheckOptions, report *pageFieldReport) (*handlerViews, error) {
 	declarations, err := readRouteDeclarations(opt)
 	if err != nil {
 		return nil, err
 	}
-	scan := routeScan{sources: map[types.Object][]routerExpr{}, next: map[*ast.CallExpr]*ast.CallExpr{}}
+	scan := routeScan{factories: map[*types.Func]*ast.FuncLit{}, sources: map[types.Object][]routerExpr{}, next: map[*ast.CallExpr]*ast.CallExpr{}}
 	for _, pkg := range pkgs {
 		if pkg.TypesInfo == nil {
 			continue
 		}
 		for _, file := range pkg.Syntax {
-			scan.collect(pkg.TypesInfo, file)
+			scan.collect(pkg, file)
 		}
 	}
-	out := handlerViews{}
+	out := &handlerViews{byFunc: map[*types.Func][]handlerView{}, inline: map[*ast.FuncLit]*types.Func{}}
 	for _, route := range scan.routes {
-		if err := scan.bind(route.info, route.call, declarations, out); err != nil {
+		if err := scan.bind(route.pkg, route.call, declarations, out, report); err != nil {
 			return nil, err
 		}
 	}
@@ -181,25 +189,18 @@ type routerExpr struct {
 	expr ast.Expr
 }
 type registeredRoute struct {
-	info *types.Info
+	pkg  *packages.Package
 	call *ast.CallExpr
 }
 type routeScan struct {
-	sources map[types.Object][]routerExpr
-	next    map[*ast.CallExpr]*ast.CallExpr
-	routes  []registeredRoute
+	factories map[*types.Func]*ast.FuncLit
+	sources   map[types.Object][]routerExpr
+	next      map[*ast.CallExpr]*ast.CallExpr
+	routes    []registeredRoute
 }
 
 func routerObject(obj types.Object) bool {
-	if obj == nil {
-		return false
-	}
-	ptr, ok := types.Unalias(obj.Type()).(*types.Pointer)
-	if !ok {
-		return false
-	}
-	n, ok := types.Unalias(ptr.Elem()).(*types.Named)
-	return ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "go_wp/pkg/web" && n.Obj().Name() == "Router"
+	return obj != nil && webPointer(obj.Type(), "Router")
 }
 
 func (s *routeScan) arguments(info *types.Info, call *ast.CallExpr) {
@@ -226,9 +227,19 @@ func (s *routeScan) arguments(info *types.Info, call *ast.CallExpr) {
 }
 
 // 除原路由的 Scene 标记外，重赋值会使变量来源不确定。
-func (s *routeScan) collect(info *types.Info, file *ast.File) {
+func (s *routeScan) collect(pkg *packages.Package, file *ast.File) {
+	info := pkg.TypesInfo
 	for n := range ast.Preorder(file) {
 		switch node := n.(type) {
+		case *ast.FuncDecl:
+			// 只认函数体恰为 return func(...) {...} 的工厂，不模拟分支执行。
+			if node.Body != nil && len(node.Body.List) == 1 {
+				if ret, ok := node.Body.List[0].(*ast.ReturnStmt); ok && len(ret.Results) == 1 {
+					if lit, ok := ast.Unparen(ret.Results[0]).(*ast.FuncLit); ok {
+						s.factories[info.Defs[node.Name].(*types.Func)] = lit
+					}
+				}
+			}
 		case *ast.AssignStmt:
 			for i, lhs := range node.Lhs {
 				id, ok := lhs.(*ast.Ident)
@@ -264,25 +275,47 @@ func (s *routeScan) collect(info *types.Info, file *ast.File) {
 			switch sel.Sel.Name {
 			case "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD":
 				if len(node.Args) >= 2 {
-					s.routes = append(s.routes, registeredRoute{info, node})
+					s.routes = append(s.routes, registeredRoute{pkg, node})
 				}
 			}
 		}
 	}
 }
 
-func (s *routeScan) bind(info *types.Info, route *ast.CallExpr, declarations routeDeclarations, out handlerViews) error {
-	var last *ast.Ident
-	switch arg := ast.Unparen(route.Args[len(route.Args)-1]).(type) {
-	case *ast.SelectorExpr:
-		last = arg.Sel
-	case *ast.Ident:
-		last = arg
-	default:
-		return nil
+func (s *routeScan) bind(pkg *packages.Package, route *ast.CallExpr, declarations routeDeclarations, out *handlerViews, report *pageFieldReport) error {
+	info := pkg.TypesInfo
+	arg := ast.Unparen(route.Args[len(route.Args)-1])
+	// web.Chain 展开后最后一个参数仍是原处理器。
+	if chain, ok := arg.(*ast.CallExpr); ok && route.Ellipsis.IsValid() && len(chain.Args) == 2 {
+		if fn := typeutil.StaticCallee(info, chain); fn != nil && fn.Pkg() != nil && fn.Pkg().Path() == "go_wp/pkg/web" && fn.Name() == "Chain" {
+			arg = ast.Unparen(chain.Args[1])
+		}
 	}
-	handler, ok := info.Uses[last].(*types.Func)
-	if !ok {
+	var handler *types.Func
+	lit, _ := arg.(*ast.FuncLit)
+	if call, ok := arg.(*ast.CallExpr); ok {
+		lit = s.factories[typeutil.StaticCallee(info, call)]
+	}
+	if lit != nil {
+		handler = out.inline[lit]
+		if handler == nil {
+			sig, ok := info.TypeOf(arg).Underlying().(*types.Signature)
+			if !ok {
+				return nil
+			}
+			handler = types.NewFunc(lit.Pos(), pkg.Types, "", sig)
+			out.inline[lit] = handler
+		}
+	} else {
+		switch x := arg.(type) {
+		case *ast.SelectorExpr:
+			handler, _ = info.Uses[x.Sel].(*types.Func)
+		case *ast.Ident:
+			handler, _ = info.Uses[x].(*types.Func)
+		}
+	}
+	action, data := handlerSignature(info.TypeOf(arg))
+	if handler == nil && !data && !action {
 		return nil
 	}
 	reg := routeSelector(info, route)
@@ -302,6 +335,9 @@ func (s *routeScan) bind(info *types.Info, route *ast.CallExpr, declarations rou
 		}
 	}
 	for _, group := range s.groups(info, reg.X, map[types.Object]bool{}) {
+		if group.conflict {
+			return fmt.Errorf("%s 成功片段协议冲突", pkg.Fset.Position(route.Pos()))
+		}
 		protocol := explicit
 		if protocol == "" {
 			protocol = group.protocol
@@ -321,13 +357,18 @@ func (s *routeScan) bind(info *types.Info, route *ast.CallExpr, declarations rou
 			key = reg.Sel.Name + " " + path
 			view, declared = declarations.all[key]
 		}
-		action, data := directHandler(handler)
 		if group.protocol == "SuccessFragment" {
 			if !action || binding != nil || declared || protocol != "SuccessFragment" {
 				return fmt.Errorf("%s 公共成功片段仅允许纯操作，不能另绑模板或协议", key)
 			}
-			out.add(handler, handlerView{nonViewOnly: true})
+			if handler != nil {
+				out.add(handler, handlerView{nonViewOnly: true})
+			}
 			continue
+		}
+		// 注册时先校验组协议，之后的句柄调用无法补救已经失败的注册。
+		if action && group.protocol != "" && group.protocol != "Action" && group.protocol != "Page" || data && (group.protocol == "Action" || group.protocol == "Stream") {
+			return fmt.Errorf("%s 处理器与组协议 %s 冲突", key, group.protocol)
 		}
 		if action {
 			if binding != nil || (protocol != "" && protocol != "Action" && protocol != "Page") {
@@ -345,7 +386,11 @@ func (s *routeScan) bind(info *types.Info, route *ast.CallExpr, declarations rou
 			if declared || binding != nil {
 				return fmt.Errorf("%s 不是 HTML 路由", key)
 			}
-			out.add(handler, handlerView{nonViewOnly: true})
+			if handler != nil {
+				out.add(handler, handlerView{nonViewOnly: true})
+			} else if data {
+				report.NonViews++
+			}
 			continue
 		}
 		// 组上的 Page/Fragment 仅声明响应协议。只有注册后的句柄能启用缺省模板。
@@ -367,6 +412,13 @@ func (s *routeScan) bind(info *types.Info, route *ast.CallExpr, declarations rou
 		if _, selected := declarations.selected[key]; declared && !selected {
 			continue
 		}
+		if handler == nil {
+			// 数据处理器来自工厂或运行时变量，能校验协议，不能猜测返回体。
+			report.CallSites++
+			report.UncoveredCalls++
+			report.Skipped = append(report.Skipped, fmt.Sprintf("%s：%s 数据处理器无法静态定位", pkg.Fset.Position(arg.Pos()), key))
+			continue
+		}
 		out.add(handler, handlerView{template: tpl, block: view.Block})
 	}
 	return nil
@@ -374,6 +426,7 @@ func (s *routeScan) bind(info *types.Info, route *ast.CallExpr, declarations rou
 
 type routeGroup struct {
 	prefix, protocol string
+	conflict         bool
 	known            bool
 }
 
@@ -427,7 +480,11 @@ func (s *routeScan) groups(info *types.Info, expr ast.Expr, visiting map[types.O
 					group.prefix += strings.TrimSuffix(part, "/")
 				}
 			case "Page", "Fragment", "Action", "JSON", "Stream", "SuccessFragment":
-				group.protocol = sel.Sel.Name
+				if group.protocol == "SuccessFragment" {
+					group.conflict = group.conflict || (sel.Sel.Name != "Fragment" && sel.Sel.Name != "SuccessFragment")
+				} else {
+					group.protocol = sel.Sel.Name
+				}
 			case "Scene", "With", "WithMeta":
 			default:
 				return []routeGroup{{}}

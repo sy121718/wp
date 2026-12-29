@@ -111,11 +111,11 @@ type pageDataSource struct {
 }
 
 // 只认当前函数的返回语句。回调内部的 return 不提供路由的模板数据。
-func enclosingHandler(info *types.Info, stack []ast.Node) *types.Func {
+func enclosingHandler(info *types.Info, stack []ast.Node, inline map[*ast.FuncLit]*types.Func) *types.Func {
 	for i := len(stack) - 1; i >= 0; i-- {
 		switch d := stack[i].(type) {
 		case *ast.FuncLit:
-			return nil
+			return inline[d]
 		case *ast.FuncDecl:
 			handler, _ := info.Defs[d.Name].(*types.Func)
 			return handler
@@ -149,7 +149,7 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 	// 模板名按「模板真实文件路径」归档：同一个模板可能写成 "admin/a.html"，
 	// 也可能写成 "/admin/a.html"，落到磁盘是同一个文件。
 	sources := map[string][]pageDataSource{}
-	bound, err := boundPageTemplates(pkgs, opt)
+	bound, err := boundPageTemplates(pkgs, opt, report)
 	if err != nil {
 		return nil, err
 	}
@@ -210,8 +210,9 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 					if len(n.Results) == 0 || info.Types[n.Results[0]].IsNil() {
 						return true
 					}
-					fn := enclosingHandler(info, stack)
-					if views := bound[fn]; len(views) > 0 {
+					fn := enclosingHandler(info, stack, bound.inline)
+					views := bound.byFunc[fn]
+					if len(views) > 0 {
 						if _, data := directHandler(fn); data {
 							record(pkg.Fset.Position(n.Pos()), views, origins.resolve(0, n.Results))
 						}
@@ -221,8 +222,8 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 					if !matched {
 						return true
 					}
-					fn := enclosingHandler(info, stack)
-					views := bound[fn]
+					fn := enclosingHandler(info, stack, bound.inline)
+					views := bound.byFunc[fn]
 					if shape.TplArg >= 0 {
 						tpl, _ := constStringValue(info, shape.TplArg, n)
 						if tpl == "" && forwardsViewData(info, fn, n, shape.DataArg) {

@@ -70,7 +70,7 @@ func (d *dataOrigins) indexOrigins() map[types.Object]ast.Expr {
 					direct[ast.Unparen(n.Args[shape.DataArg])] = true
 				}
 			case *ast.ReturnStmt:
-				fn := enclosingHandler(info, stack)
+				fn := enclosingHandler(info, stack, nil)
 				if fn == nil {
 					break
 				}
