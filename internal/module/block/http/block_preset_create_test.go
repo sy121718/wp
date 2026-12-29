@@ -23,7 +23,6 @@ import (
 )
 
 type presetCreateStub struct {
-	blockcontract.BlockService
 	request *blockdto.CreateReq
 	err     error
 }
@@ -34,7 +33,7 @@ func (s *presetCreateStub) Create(_ context.Context, req *blockdto.CreateReq) (*
 }
 
 // createEngine 复刻生产接线：失败中间件、请求取词与 HTML 渲染都必须在场。
-func createEngine(svc blockcontract.BlockService) *web.Router {
+func createEngine(svc *presetCreateStub) *web.Router {
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(r)
@@ -44,7 +43,7 @@ func createEngine(svc blockcontract.BlockService) *web.Router {
 		text.AttachScope(c)
 		c.Next()
 	})
-	r.Group("").Scene(blockErrScene).Fragment().POST("/api/block/create", (&Handle{svc: svc}).Create)
+	r.Group("").Scene(blockErrScene).Fragment().POST("/api/block/create", (&Handle{create: svc.Create}).Create)
 	if err := r.Group("/api/block/create").BindViews(); err != nil {
 		panic(err)
 	}

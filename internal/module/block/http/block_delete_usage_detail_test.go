@@ -19,7 +19,7 @@ import (
 )
 
 // deleteEngine 复刻生产接线：失败中间件、请求取词与 HTML 渲染都必须在场。
-func deleteEngine(svc blockcontract.BlockService) *web.Router {
+func deleteEngine(svc *bulkDeleteStubService) *web.Router {
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(r)
@@ -29,11 +29,11 @@ func deleteEngine(svc blockcontract.BlockService) *web.Router {
 		text.AttachScope(c)
 		c.Next()
 	})
-	r.Group("").Scene(blockErrScene).POST("/api/block/delete", (&Handle{svc: svc}).Delete)
+	r.Group("").Scene(blockErrScene).POST("/api/block/delete", (&Handle{delete: svc.Delete}).Delete)
 	return r
 }
 
-func deleteResp(t *testing.T, svc blockcontract.BlockService, form url.Values) (int, string) {
+func deleteResp(t *testing.T, svc *bulkDeleteStubService, form url.Values) (int, string) {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/api/block/delete", strings.NewReader(form.Encode()))

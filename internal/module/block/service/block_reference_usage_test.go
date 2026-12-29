@@ -11,7 +11,7 @@ import (
 )
 
 type blockRefProjectTarget struct {
-	projectcontract.ProjectService
+	projectcontract.ProjectReader
 	themes []projectdto.ThemeResp
 	err    error
 }
@@ -51,8 +51,8 @@ func TestBlockReferenceUsageMergesAllSourceRefs(t *testing.T) {
 	blocks := &blockRefBlockTarget{usages: oneRef(blockcontract.UsageKindBlockDocument, "blk-outer", "外层块")}
 
 	got, err := collectBlockReferenceUsages(t.Context(), "shared-block", blockSourceSet{
-		blocks:   blocks,
-		projects: projects,
+		listBlockRefs: (blocks).ListBlockSourceRefs,
+		projects:      projects,
 		providers: []blockcontract.NamedUsageProvider{
 			{Name: "page", Provider: pages},
 			{Name: "contenttemplate", Provider: templates},
@@ -86,8 +86,8 @@ func TestBlockReferenceUsageMergesAllSourceRefs(t *testing.T) {
 func TestBlockReferenceUsagePropagatesSourceError(t *testing.T) {
 	srcErr := errors.New("页面引用反查失败")
 	_, err := collectBlockReferenceUsages(t.Context(), "shared-block", blockSourceSet{
-		blocks:   &blockRefBlockTarget{},
-		projects: &blockRefProjectTarget{},
+		listBlockRefs: (&blockRefBlockTarget{}).ListBlockSourceRefs,
+		projects:      &blockRefProjectTarget{},
 		providers: []blockcontract.NamedUsageProvider{
 			{Name: "page", Provider: &blockRefProviderTarget{err: srcErr}},
 			{Name: "contenttemplate", Provider: &blockRefProviderTarget{}},
@@ -100,8 +100,8 @@ func TestBlockReferenceUsagePropagatesSourceError(t *testing.T) {
 
 	themeErr := errors.New("主题反查失败")
 	_, err = collectBlockReferenceUsages(t.Context(), "shared-block", blockSourceSet{
-		blocks:   &blockRefBlockTarget{},
-		projects: &blockRefProjectTarget{err: themeErr},
+		listBlockRefs: (&blockRefBlockTarget{}).ListBlockSourceRefs,
+		projects:      &blockRefProjectTarget{err: themeErr},
 		providers: []blockcontract.NamedUsageProvider{
 			{Name: "page", Provider: &blockRefProviderTarget{}},
 			{Name: "contenttemplate", Provider: &blockRefProviderTarget{}},
@@ -120,7 +120,7 @@ func TestBlockReferenceUsageKeepsOtherSourcesWhenOneMissing(t *testing.T) {
 			{Name: "page", Provider: &blockRefProviderTarget{usages: oneRef(blockcontract.UsageKindPageDocument, "page-1", "/index")}},
 			{Name: "contenttemplate", Provider: nil},
 		},
-		blocks: &blockRefBlockTarget{usages: oneRef(blockcontract.UsageKindBlockDocument, "blk-outer", "外层块")},
+		listBlockRefs: (&blockRefBlockTarget{usages: oneRef(blockcontract.UsageKindBlockDocument, "blk-outer", "外层块")}).ListBlockSourceRefs,
 	})
 	if err != nil {
 		t.Fatalf("契约缺失不应让整条判据失败：%v", err)

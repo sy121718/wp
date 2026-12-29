@@ -12,9 +12,9 @@ import (
 //
 // 反向端口：各模块实现自己的只读反查口并在组合根登记，块模块只合并不依赖来源模块包（AGENTS.md 不变量 9）。
 type blockSourceSet struct {
-	blocks    blockcontract.BlockService
-	projects  projectcontract.ProjectReader
-	providers []blockcontract.NamedUsageProvider
+	listBlockRefs func(context.Context, string) ([]blockcontract.BlockUsage, error)
+	projects      projectcontract.ProjectReader
+	providers     []blockcontract.NamedUsageProvider
 }
 
 // BlockReferenceSources 是块引用反查需要的跨模块只读登记口。
@@ -33,7 +33,7 @@ func (s *Service) setReferenceSources(src BlockReferenceSources) {
 	}
 	s.usages = func(ctx context.Context, blockID string) ([]blockcontract.BlockUsage, error) {
 		return collectBlockReferenceUsages(ctx, blockID, blockSourceSet{
-			blocks: s, projects: src.Projects, providers: src.Providers,
+			listBlockRefs: s.ListBlockSourceRefs, projects: src.Projects, providers: src.Providers,
 		})
 	}
 }
@@ -73,9 +73,9 @@ func collectBlockReferenceUsages(ctx context.Context, blockID string, src blockS
 			return provider.ListBlockSourceRefs(ctx, blockID)
 		}})
 	}
-	if src.blocks != nil {
+	if src.listBlockRefs != nil {
 		sources = append(sources, refSource{"block", func() ([]blockcontract.BlockUsage, error) {
-			return src.blocks.ListBlockSourceRefs(ctx, blockID)
+			return src.listBlockRefs(ctx, blockID)
 		}})
 	} else {
 		logger.Scene("block").With("block_id", blockID).Warn("block 契约未装配：嵌套块引用不参与块删除保护")

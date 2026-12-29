@@ -115,7 +115,7 @@ func (h *Handle) BlocksEditPage(c *web.Ctx) (any, error) {
 	if projectID == "" || blockID == "" {
 		return nil, blockenums.Err(blockenums.ErrBlockParamRequired)
 	}
-	block, derr := h.svc.Detail(c.Context(), &blockcontract.DetailReq{ProjectID: projectID, ID: blockID})
+	block, derr := h.detail(c.Context(), &blockcontract.DetailReq{ProjectID: projectID, ID: blockID})
 	if derr != nil {
 		return nil, derr
 	}
@@ -138,7 +138,7 @@ func (h *Handle) BlockEditSave(c *web.Ctx) error {
 	if perr != nil || version == 0 {
 		return blockenums.Err(blockenums.ErrBlockParamRequired)
 	}
-	_, uerr := h.svc.Update(c.Context(), &blockcontract.UpdateReq{
+	_, uerr := h.update(c.Context(), &blockcontract.UpdateReq{
 		ID: form.ID, Name: form.Name, Kind: form.Kind, Category: form.Category,
 		ReuseMode: form.ReuseMode, ExpectedVersion: version,
 	})
@@ -163,7 +163,7 @@ func (h *Handle) BlocksList(c *web.Ctx) (any, error) {
 	}
 	data.SelectedProject = projectcontract.PickSelected(req.ProjectID, projects)
 	if data.SelectedProject != "" {
-		blocks, err := h.svc.List(ctx, &blockcontract.ListReq{ProjectID: data.SelectedProject})
+		blocks, err := h.list(ctx, &blockcontract.ListReq{ProjectID: data.SelectedProject})
 		if err != nil {
 			return nil, err
 		}
@@ -186,7 +186,7 @@ func (h *Handle) SaveBlockContent(c *web.Ctx) (any, error) {
 	}
 
 	ctx := c.Context()
-	current, err := h.svc.Detail(ctx, &blockcontract.DetailReq{ID: req.ID})
+	current, err := h.detail(ctx, &blockcontract.DetailReq{ID: req.ID})
 	if err != nil {
 		return nil, err
 	}
@@ -198,7 +198,7 @@ func (h *Handle) SaveBlockContent(c *web.Ctx) (any, error) {
 	if strings.TrimSpace(req.Name) != "" {
 		name = strings.TrimSpace(req.Name)
 	}
-	_, err = h.svc.Update(ctx, &blockcontract.UpdateReq{
+	_, err = h.update(ctx, &blockcontract.UpdateReq{
 		ID: req.ID, Name: name, Document: req.Document, ExpectedVersion: req.ExpectedVersion,
 	})
 	if err != nil {

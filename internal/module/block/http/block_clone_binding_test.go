@@ -7,13 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	"go_wp/pkg/web"
 )
 
 type cloneBindingBlocks struct {
-	blockcontract.BlockService
 	req *blockdto.CloneReq
 }
 
@@ -35,7 +33,7 @@ func TestBlockCloneJSONBinding(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &cloneBindingBlocks{}
-			h := &Handle{svc: svc}
+			h := &Handle{cloner: svc}
 			router := web.New(nil)
 			router.JSON().POST("/clone", h.CloneAST)
 			req := httptest.NewRequest(http.MethodPost, "/clone?id=query", strings.NewReader(tc.body))

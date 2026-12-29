@@ -73,7 +73,7 @@ func (s *bulkDeleteStubService) ListBlockSourceRefs(context.Context, string) ([]
 
 // bulkDeleteEngine 复刻生产接线：失败中间件、请求取词与 HTML 渲染都必须在场，
 // 否则失败会落成 JSON 或空响应，测出来的不是真实行为。
-func bulkDeleteEngine(svc blockcontract.BlockService) *web.Router {
+func bulkDeleteEngine(svc *bulkDeleteStubService) *web.Router {
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(r)
@@ -83,11 +83,11 @@ func bulkDeleteEngine(svc blockcontract.BlockService) *web.Router {
 		text.AttachScope(c)
 		c.Next()
 	})
-	r.Group("").Scene(blockErrScene).POST("/api/block/bulk-delete", (&Handle{svc: svc}).BulkDelete)
+	r.Group("").Scene(blockErrScene).POST("/api/block/bulk-delete", (&Handle{bulkDelete: svc.BulkDelete}).BulkDelete)
 	return r
 }
 
-func bulkDeleteResp(t *testing.T, svc blockcontract.BlockService, form url.Values) (int, string) {
+func bulkDeleteResp(t *testing.T, svc *bulkDeleteStubService, form url.Values) (int, string) {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/api/block/bulk-delete", strings.NewReader(form.Encode()))

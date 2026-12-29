@@ -13,8 +13,14 @@ import (
 	"go_wp/pkg/web"
 )
 
+type blockOpenAPIStore interface {
+	Detail(ctx context.Context, req *blockdto.DetailReq) (res *blockdto.BlockResp, err error)
+	List(ctx context.Context, req *blockdto.ListReq) (res []blockdto.BlockResp, err error)
+	Update(ctx context.Context, req *blockdto.UpdateReq) (res *blockdto.BlockResp, err error)
+}
+
 type blockOpenAPIHandle struct {
-	svc blockcontract.BlockService
+	svc blockOpenAPIStore
 }
 
 func (h *blockOpenAPIHandle) ListBlocks(c *web.Ctx) (any, error) {

@@ -28,13 +28,6 @@ type BlockService interface {
 
 	Create(ctx context.Context, req *blockdto.CreateReq) (res *blockdto.BlockResp, err error)
 
-	Update(ctx context.Context, req *blockdto.UpdateReq) (res *blockdto.BlockResp, err error)
-
-	Delete(ctx context.Context, req *blockdto.DeleteReq) (err error)
-
-	// BulkDelete 在一个事务里删除多个块：任一失败整批回滚。
-	BulkDelete(ctx context.Context, req *blockdto.BulkDeleteReq) error
-
 	CloneAST(ctx context.Context, req *blockdto.CloneReq) (res *blockdto.CloneResp, err error)
 
 	ListBlockSourceRefs(ctx context.Context, blockID string) ([]BlockUsage, error)

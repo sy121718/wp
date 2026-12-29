@@ -19,7 +19,6 @@ import (
 )
 
 type detailFailure struct {
-	blockcontract.BlockService
 	err error
 }
 
@@ -32,7 +31,7 @@ func TestDetailKeepsServiceFailureFacts(t *testing.T) {
 	cause := fmt.Errorf("private detail: %w", blockcontract.ErrBlockInUse)
 	cause = facing.WithFields(cause, map[string]facing.Msg{"id": {Fallback: "区块被引用"}})
 	cause = facing.WithBlockedItems(cause, []facing.BlockedItem{{ID: "b1", Fallback: "区块被引用"}})
-	h := NewHandle(detailFailure{err: cause}, nil)
+	h := &Handle{detail: (detailFailure{err: cause}).Detail}
 	_, err := h.Detail(ctx)
 	if !errors.Is(err, blockcontract.ErrBlockInUse) || web.ErrorStatus(err) != http.StatusConflict || facing.KeyOf(err) != blockenums.ErrBlockInUse {
 		t.Fatalf("服务错误链或冲突事实丢失：%v", err)
@@ -42,7 +41,7 @@ func TestDetailKeepsServiceFailureFacts(t *testing.T) {
 		t.Fatalf("错误明细不符：%+v", msg)
 	}
 	internal := errors.New("private query details")
-	h = NewHandle(detailFailure{err: internal}, nil)
+	h = &Handle{detail: (detailFailure{err: internal}).Detail}
 	_, err = h.Detail(ctx)
 	if !errors.Is(err, internal) || web.ErrorStatus(err) != http.StatusInternalServerError || strings.Contains(response.ResolveFailure(ctx, http.StatusInternalServerError, "block", err).Message, internal.Error()) {
 		t.Fatalf("内部错误未被安全处理：%v", err)

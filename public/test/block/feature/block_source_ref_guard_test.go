@@ -30,7 +30,7 @@ type refEnv struct {
 	db        *gorm.DB
 	projectID string
 	siteID    string
-	blocks    blockcontract.BlockService
+	blocks    *blockservice.Service
 	templates *contenttemplateservice.Service
 }
 

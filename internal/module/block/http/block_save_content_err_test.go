@@ -62,8 +62,13 @@ func (s *stubBlockService) ListBlockSourceRefs(context.Context, string) ([]block
 	panic("SaveBlockContent 不应调用 ListBlockSourceRefs")
 }
 
+type blockSaveTarget interface {
+	Detail(ctx context.Context, req *blockdto.DetailReq) (res *blockdto.BlockResp, err error)
+	Update(ctx context.Context, req *blockdto.UpdateReq) (res *blockdto.BlockResp, err error)
+}
+
 // saveContentEngine 复刻生产接线：失败中间件、请求取词与 HTML 渲染都必须在场。
-func saveContentEngine(svc blockcontract.BlockService) *web.Router {
+func saveContentEngine(svc blockSaveTarget) *web.Router {
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(r)
@@ -73,14 +78,14 @@ func saveContentEngine(svc blockcontract.BlockService) *web.Router {
 		text.AttachScope(c)
 		c.Next()
 	})
-	r.Group("").Scene(blockErrScene).Fragment().POST("/admin/blocks/save-content", NewHandle(svc, nil).SaveBlockContent)
+	r.Group("").Scene(blockErrScene).Fragment().POST("/admin/blocks/save-content", (&Handle{detail: svc.Detail, update: svc.Update}).SaveBlockContent)
 	if err := r.Group("/admin/blocks/save-content").BindViews(); err != nil {
 		panic(err)
 	}
 	return r
 }
 
-func saveContentResp(t *testing.T, svc blockcontract.BlockService, body string) (status int, raw string) {
+func saveContentResp(t *testing.T, svc blockSaveTarget, body string) (status int, raw string) {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/admin/blocks/save-content", strings.NewReader(body))
