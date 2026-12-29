@@ -265,8 +265,10 @@ func TestCancelChrome(t *testing.T) {
 	case <-time.After(20 * time.Second):
 		t.Fatal("浏览器未进入检测")
 	}
-	if _, err := Measure(t.Context(), in); !errors.Is(err, ErrBusy) {
-		t.Fatalf("并发检测未拒绝 %v", err)
+	waiting, stop := context.WithTimeout(t.Context(), 30*time.Millisecond)
+	defer stop()
+	if _, err := Measure(waiting, in); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("等待检测未响应超时 %v", err)
 	}
 	cancel()
 	select {

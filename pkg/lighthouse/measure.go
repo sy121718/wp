@@ -31,7 +31,7 @@ var (
 	ErrInput       = errors.New("检测页面或路径无效")
 	ErrBusy        = errors.New("当前已有检测任务")
 	ErrUnavailable = errors.New("缺少隔离环境或检测程序")
-	slot           = make(chan struct{}, 1)
+	browserQueue   = newAuditQueue()
 )
 
 // Input 仅使用本次构建的页面和服务端配置的资源根。Path 是站内路径，不是检测 URL。
@@ -92,15 +92,10 @@ func Measure(ctx context.Context, in Input) ([]byte, error) {
 }
 
 func measure(ctx context.Context, in *Input) (data []byte, err error) {
-	if err := ctx.Err(); err != nil {
+	if err := browserQueue.acquire(ctx); err != nil {
 		return nil, err
 	}
-	select {
-	case slot <- struct{}{}:
-		defer func() { <-slot }()
-	default:
-		return nil, ErrBusy
-	}
+	defer browserQueue.release()
 	target, err := prepare(in)
 	if err != nil {
 		return nil, err
