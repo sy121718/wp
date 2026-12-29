@@ -16,21 +16,30 @@ import (
 	"go_wp/pkg/test/browser"
 )
 
-// 从真实构建产物验证指针输入和浏览器合成，含画布局部替换后的新节点。
-func TestPointerMotionBrowser(t *testing.T) {
-	doc := renderOrFatal(t, compilePointerPage(t, pointerRoot, CompileModePublish))
+func openMotionPage(t *testing.T, root string) *browser.Session {
+	t.Helper()
+	doc := renderOrFatal(t, compileMotionPage(t, root, CompileModePublish))
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte(doc))
 	}))
-	defer server.Close()
+	t.Cleanup(server.Close)
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-	defer cancel()
+	t.Cleanup(cancel)
 	s, err := browser.Open(ctx, browser.Options{Base: server.URL, Headless: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer s.Close()
+	t.Cleanup(s.Close)
+	if err = s.Navigate(server.URL); err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// 从真实构建产物验证指针输入和浏览器合成，含画布局部替换后的新节点。
+func TestPointerMotionBrowser(t *testing.T) {
+	s := openMotionPage(t, pointerRoot)
 	check := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -55,7 +64,6 @@ func TestPointerMotionBrowser(t *testing.T) {
 			return err
 		})))
 	}
-	check(s.Navigate(server.URL))
 	wait(`document.documentElement.dataset.skyPointerBound==='1'`)
 	run(`
         window.nodes=[...document.querySelectorAll('.sky-pointer')];
@@ -93,4 +101,25 @@ func TestPointerMotionBrowser(t *testing.T) {
 	wait(`active(3)===1`)
 	run(`nodes[3].style.top='200vh'`)
 	wait(`!active(3)`)
+}
+
+// 同一个发布节点同时播放独立时间轨道和分层滚动轨道。直接检查滚动后的实际合成值。
+func TestMotionStageBrowser(t *testing.T) {
+	const root = `[{"id":"story","type":"core.container","props":{"advanced":{"minHeight":{"desktop":"240vh"},"interaction":{"scrollStory":"stage"}}},"children":[
+ {"id":"layers","type":"core.container","props":{},"children":[
+ {"id":"front","type":"core.heading","props":{"text":"前景","advanced":{"interaction":{"animationTracks":[
+ {"name":"still","durationMs":100,"frames":[{"offset":0,"opacity":"1"},{"offset":100,"opacity":"0.8"}]},
+ {"name":"depth","scroll":{"trigger":"section","scrub":true},"easing":"linear","frames":[{"offset":0,"transform":"translateY(100px)"},{"offset":100,"transform":"translateY(0px)"}]}
+ ]}}}}]}]}]`
+	s := openMotionPage(t, root)
+	const position = `new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.sky-c-front')).transform).m42`
+	if err := s.WaitFor(position+`>90 && getComputedStyle(document.querySelector('.sky-c-layers')).position==='sticky'`, 4*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := browser.Eval[bool](s, `(()=>{scrollTo(0,document.documentElement.scrollHeight);return true})()`); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WaitFor(position+`<10 && getComputedStyle(document.querySelector('.sky-c-front')).opacity==='0.8'`, 4*time.Second); err != nil {
+		t.Fatal(err)
+	}
 }

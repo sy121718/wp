@@ -12,7 +12,7 @@ const pointerRoot = `[
     {"id":"four","type":"core.heading","props":{"text":"组合","advanced":{"interaction":{"pointerEffect":"tilt-light"}}}}
 ]`
 
-func compilePointerPage(t *testing.T, root string, mode CompileMode) *CompiledPage {
+func compileMotionPage(t *testing.T, root string, mode CompileMode) *CompiledPage {
 	t.Helper()
 	cp, err := Compile(frontendPage(t, root), WithComponentSet(frontendComponentSet(t)), WithCompileMode(mode), WithUISources(realUISources(t)), WithContext(t.Context()))
 	if err != nil {
@@ -23,11 +23,11 @@ func compilePointerPage(t *testing.T, root string, mode CompileMode) *CompiledPa
 
 func TestPointerMotion(t *testing.T) {
 	for _, mode := range []CompileMode{CompileModePublish, CompileModePreview} {
-		simple := compilePointerPage(t, `[{"id":"one","type":"core.heading","props":{"text":"静态"}}]`, mode)
+		simple := compileMotionPage(t, `[{"id":"one","type":"core.heading","props":{"text":"静态"}}]`, mode)
 		if strings.Contains(renderOrFatal(t, simple), "skyPointerBound") {
 			t.Fatal("普通文档不应加载指针脚本")
 		}
-		cp := compilePointerPage(t, pointerRoot, mode)
+		cp := compileMotionPage(t, pointerRoot, mode)
 		assertFeatureCrosscheck(t, cp)
 		files, style := usedUIFiles(cp.featureScan(), cp.PreviewReadOnly)
 		if style || strings.Join(files, ",") != "site-pointer.js" {
@@ -39,7 +39,7 @@ func TestPointerMotion(t *testing.T) {
 			}
 		}
 		doc := renderOrFatal(t, cp)
-		if !strings.Contains(doc, "skyPointerBound") || doc != renderOrFatal(t, compilePointerPage(t, pointerRoot, mode)) {
+		if !strings.Contains(doc, "skyPointerBound") || doc != renderOrFatal(t, compileMotionPage(t, pointerRoot, mode)) {
 			t.Fatal("指针效果未随文档输出或产物不稳定")
 		}
 	}
