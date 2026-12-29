@@ -13,6 +13,7 @@ import (
 
 func TestCarouselPriorityAcrossSubtrees(t *testing.T) {
 	const image = `{"id":"photo","type":"core.image","props":{"src":"https://example.test/photo.jpg","alt":"首图"}}`
+	const explicit = `{"id":"photo","type":"core.image","props":{"src":"https://example.test/photo.jpg","alt":"指定首图","loading":"off","fetchPriority":"high"}}`
 	const slides = `{"id":"slides","type":"core.imagecarousel","props":{"effect":"fade","items":[{"url":"https://example.test/slide.jpg","mobileUrl":"https://example.test/small.jpg","alt":"首屏"},{"url":"https://example.test/slide2.jpg","alt":"次屏"}]}}`
 	const arc = `{"id":"arc","type":"core.arcgallery","props":{"items":[{"url":"https://example.test/arc.jpg","alt":"弧面图"}]}}`
 	const info = `{"id":"info","type":"core.infoboxcarousel","props":{"items":[{"visualType":"icon","image":"https://example.test/info.jpg","title":"图标"}]}}`
@@ -37,6 +38,7 @@ func TestCarouselPriorityAcrossSubtrees(t *testing.T) {
 		n           int
 	}{
 		{"大图在前", "https://example.test/photo.jpg", []string{image, container(slides, arc, info, gallery)}, 7},
+		{"显式首图在前", "https://example.test/photo.jpg", []string{explicit, container(arc, slides, info, gallery)}, 7},
 		{"叠层在前", "https://example.test/slide.jpg", []string{container(slides, arc), info, gallery, image}, 7},
 		{"前置无图卡片", "https://example.test/arc.jpg", []string{noImage, container(arc, info), slides, gallery, image}, 8},
 		{"图标在前", "https://example.test/info.jpg", []string{info, slides, gallery, image}, 6},
@@ -83,6 +85,26 @@ func TestCarouselPriorityAcrossSubtrees(t *testing.T) {
 				if n != tc.n || !strings.Contains(page.HTML, "sky-ifc-sizer") || strings.Count(page.HTML, "srcset=\"https://example.test/small.jpg\"") != 2 {
 					t.Fatalf("%v 轮播图片、占位或移动端来源异常，共 %d 张：%s", mode, n, page.HTML)
 				}
+			}
+		})
+	}
+}
+
+func TestExplicitImagePriorityOutsideVisibleContent(t *testing.T) {
+	set := frontendComponentSet(t)
+	const photo = `{"id":"photo","type":"core.image","props":{"src":"https://example.test/photo.jpg","alt":"指定图片","loading":"on","fetchPriority":"high"}}`
+	const arc = `{"id":"arc","type":"core.arcgallery","props":{"items":[{"url":"https://example.test/arc.jpg","alt":"弧面图"}]}}`
+	for _, tc := range []struct{ name, before string }{
+		{"图片部分端隐藏", strings.Replace(photo, `"src"`, `"advanced":{"hideOn":{"mobile":true}},"src"`, 1)},
+		{"对话框内图片", `{"id":"popup","type":"core.dialog","props":{"trigger":"打开"},"children":[` + photo + `]}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			doc := `{"settings":{"layout":{"mode":"full"}},"root":[` + tc.before + `,` + arc + `]}`
+			out := compileDoc(t, set, doc, WithCompileMode(CompileModePublish))
+			images := publishedImageAttrs(t, out.HTML)
+			if len(images) != 2 || images[0]["fetchpriority"] != "high" || images[0]["loading"] != "lazy" ||
+				images[1]["fetchpriority"] != "high" || images[1]["loading"] != "eager" {
+				t.Fatalf("保留作者配置并让可见画廊获得自动提名，实际图片属性 %v", images)
 			}
 		})
 	}

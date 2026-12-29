@@ -278,8 +278,10 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
-	// 页面首个足够大的首屏图自动 eager + fetchpriority=high（作者显式配置优先）。
-	if ctx != nil && ctx.HeroImageClaimed != nil && view.Width >= 600 &&
+	// 作者指定的高优先级图保留自己的加载方式，正文中可见时占用自动提名。
+	if view.FetchHigh {
+		ctx.ClaimHeroImage(p.Advanced.HideOn)
+	} else if ctx != nil && ctx.HeroImageClaimed != nil && view.Width >= 600 &&
 		strings.TrimSpace(p.Loading) == "" && strings.TrimSpace(p.FetchPriority) == "" && ctx.ClaimHeroImage(p.Advanced.HideOn) {
 		view.IsEager = true
 		view.FetchHigh = true

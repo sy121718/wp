@@ -274,13 +274,17 @@ const responsiveGallery = `{"id":"ag","type":"core.arcgallery","props":{"cardWid
 
 func TestGalleryRespectsExplicitHeroAndBatchesCandidates(t *testing.T) {
 	const hero = `{"id":"hero","type":"core.image","props":{"src":"https://cdn.test/storage/hero.jpg","alt":"主图","loading":"off","fetchPriority":"high"}}`
-	for _, first := range []bool{false, true} {
-		roots := responsiveGallery
-		if !first {
-			roots = hero + "," + responsiveGallery
-		}
+	const heading = `{"id":"intro","type":"core.heading","props":{"text":"咖啡精选"}}`
+	for _, tc := range []struct {
+		roots       string
+		galleryHigh bool
+	}{
+		{hero + "," + responsiveGallery, false},
+		{heading + "," + responsiveGallery, true},
+		{responsiveGallery, true},
+	} {
 		calls := 0
-		page, err := compileRoots(t, roots, builder.WithCompileMode(builder.CompileModePublish), builder.WithAssetBatchProbe(func(urls []string) (map[string][]core.AssetVariant, error) {
+		page, err := compileRoots(t, tc.roots, builder.WithCompileMode(builder.CompileModePublish), builder.WithAssetBatchProbe(func(urls []string) (map[string][]core.AssetVariant, error) {
 			calls++
 			if strings.Join(urls, ",") != "https://cdn.test/storage/coffee.jpg,https://cdn.test/storage/cup.png,https://example.test/outside.jpg" {
 				t.Fatalf("批量候选顺序或去重错误：%v", urls)
@@ -299,18 +303,18 @@ func TestGalleryRespectsExplicitHeroAndBatchesCandidates(t *testing.T) {
 			t.Fatal(err)
 		}
 		if strings.Count(page.HTML, `fetchpriority="high"`) != 1 || strings.Count(page.HTML, `loading="eager"`) != 1 {
-			t.Fatalf("首屏只应有一张高优先级图片，画廊是否首屏 %v：%s", first, page.HTML)
+			t.Fatalf("首屏只应有一张高优先级图片，画廊是否优先 %v：%s", tc.galleryHigh, page.HTML)
 		}
 		if calls != 1 {
 			t.Fatalf("图片批次 %d，期望 1", calls)
 		}
 		_, gallery, ok := strings.Cut(page.HTML, `data-arcgallery="ag"`)
-		if !ok || strings.Contains(gallery, `fetchpriority="high"`) != first {
+		if !ok || strings.Contains(gallery, `fetchpriority="high"`) != tc.galleryHigh {
 			t.Fatalf("首屏归属错误：%s", page.HTML)
 		}
 		const sizes = `(max-width: 767px) min(64vw, 185px), 185px`
 		lazyCount := 2
-		if first {
+		if tc.galleryHigh {
 			lazyCount = 1
 		}
 		if strings.Count(gallery, `srcset="https://cdn.test/storage/coffee-320.jpg 320w, https://cdn.test/storage/coffee-640.jpg 640w"`) != 2 ||

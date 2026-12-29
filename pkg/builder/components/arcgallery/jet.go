@@ -76,8 +76,7 @@ func BuildView(nodeID string, p *Props, ctx *core.RenderContext) View {
 			Caption: it.Caption,
 			Loading: "lazy",
 		}
-		// 显式设置优先级的主图不会消耗自动提名，后续正文区的画廊仍应延迟加载。
-		if len(v.Items) == 0 && (ctx == nil || ctx.FirstContentRoot || ctx.HeroImageClaimed == nil) && ctx.ClaimHeroImage(p.Advanced.HideOn) {
+		if len(v.Items) == 0 && ctx.ClaimHeroImage(p.Advanced.HideOn) {
 			iv.Loading = "eager"
 			iv.FetchHigh = true
 		}
