@@ -25,7 +25,6 @@ import (
 	orderservice "go_wp/internal/module/order/service"
 	producthttp "go_wp/internal/module/product/http"
 	purchasehttp "go_wp/internal/module/purchase/http"
-	purchaseservice "go_wp/internal/module/purchase/service"
 	seohttp "go_wp/internal/module/seo/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
@@ -118,8 +117,7 @@ func TestWorkbenchOperationsLifecycle(t *testing.T) {
 	(&orderhttp.OrderModule{Service: svc, Deps: orderhttp.OrderDeps{Platform: p}}).Setup()
 	inv := inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: p, Projects: businessProjects{}})
 	inv.Setup()
-	po := purchasehttp.NewPurchaseModule(purchasehttp.PurchaseDeps{Platform: p, Projects: businessProjects{}, Inventory: inv.Service})
-	po.Service.Link(purchaseservice.PurchaseLinkDeps{FX: businessFX{}})
+	po := purchasehttp.NewPurchaseModule(purchasehttp.PurchaseDeps{Platform: p, Projects: businessProjects{}, Inventory: inv.Service, FX: businessFX{}})
 	po.Setup()
 	producthttp.NewProductModule(producthttp.ProductDeps{Platform: p, Projects: businessProjects{}, MasterData: handoffChangesStub{}}).Setup()
 	seohttp.NewSeoModule(seohttp.SeoDeps{Platform: p, Projects: businessProjects{}}).Setup()

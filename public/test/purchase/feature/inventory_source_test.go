@@ -20,7 +20,6 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
-	"go_wp/public/test/support"
 )
 
 func createSource(t *testing.T, f *purchaseFixture, req *purchasedto.CreateSourceReq) *purchasedto.SourceResp {
@@ -673,8 +672,6 @@ func TestSourcePermissionsAndMenuSeeded(t *testing.T) {
 	if f == nil {
 		return
 	}
-	// 夹具已 Apply（并清掉默认站点）：这里不再重复 Apply，否则又会播回默认站点。
-	support.ApplySchema(t, f.db)
 	codes := []string{
 		"inventory:source_list", "inventory:source_get", "inventory:source_create",
 		"inventory:source_update", "inventory:source_delete", "inventory:source_summary",

@@ -576,8 +576,7 @@ func TestRegisterReceiptCreatesInboundBatchAndWritesBackBatchID(t *testing.T) {
 		wh:          &productcontract.WarehouseRef{ID: whID, Code: "SZ", Name: "苏州仓"},
 		nextBatchID: "batch-rcpt-001",
 	}
-	svc := NewService(openStubPurchaseDB(t, st), stubProjectResolver{id: projID}, inv, nil)
-	svc.Link(PurchaseLinkDeps{
+	svc := NewService(ServiceDeps{DB: openStubPurchaseDB(t, st), Projects: stubProjectResolver{id: projID}, Inventory: inv,
 		FX:    stubFXService{baseCurrency: "CNY", rate: "7.2", rateID: 99},
 		Media: stubMediaService{items: []*mediadto.AttachmentResp{{ID: 101, FileName: "rcpt.jpg", URL: "/uploads/rcpt.jpg"}}},
 	})
@@ -657,7 +656,7 @@ func TestReturnPurchaseDeductsSourceBatchAndFallsBackToFIFO(t *testing.T) {
 		}
 
 		inv := &mockBatchInventory{wh: &productcontract.WarehouseRef{ID: whID, Code: "SZ", Name: "苏州仓"}}
-		svc := NewService(openStubPurchaseDB(t, st), stubProjectResolver{id: projID}, inv, nil)
+		svc := NewService(ServiceDeps{DB: openStubPurchaseDB(t, st), Projects: stubProjectResolver{id: projID}, Inventory: inv})
 
 		retID, err := svc.ReturnPurchase(context.Background(), &PurchaseReturnReq{
 			ProjectID: projID, OrderID: ordID, WarehouseID: whID,
@@ -698,7 +697,7 @@ func TestReturnPurchaseDeductsSourceBatchAndFallsBackToFIFO(t *testing.T) {
 		}
 
 		inv := &mockBatchInventory{wh: &productcontract.WarehouseRef{ID: whID, Code: "SZ", Name: "苏州仓"}}
-		svc := NewService(openStubPurchaseDB(t, st), stubProjectResolver{id: projID}, inv, nil)
+		svc := NewService(ServiceDeps{DB: openStubPurchaseDB(t, st), Projects: stubProjectResolver{id: projID}, Inventory: inv})
 
 		retID, err := svc.ReturnPurchase(context.Background(), &PurchaseReturnReq{
 			ProjectID: projID, OrderID: ordID, WarehouseID: whID,
@@ -724,7 +723,7 @@ func TestReturnPurchaseDeductsSourceBatchAndFallsBackToFIFO(t *testing.T) {
 	t.Run("空退货原因被拒绝", func(t *testing.T) {
 		st := newStubSQLState()
 		inv := &mockBatchInventory{wh: &productcontract.WarehouseRef{ID: whID, Code: "SZ", Name: "苏州仓"}}
-		svc := NewService(openStubPurchaseDB(t, st), stubProjectResolver{id: projID}, inv, nil)
+		svc := NewService(ServiceDeps{DB: openStubPurchaseDB(t, st), Projects: stubProjectResolver{id: projID}, Inventory: inv})
 		_, err := svc.ReturnPurchase(context.Background(), &PurchaseReturnReq{
 			ProjectID: projID, OrderID: ordID, WarehouseID: whID, Reason: "   ",
 			Lines: []PurchaseReturnLine{{SKUCode: "SKU-A", Quantity: 1}},
@@ -769,8 +768,7 @@ func TestPurchaseReturnDetailAggregatesHeaderVouchersAndItems(t *testing.T) {
 			{ID: "batch-001", BatchNo: "B-20261226-001"},
 		},
 	}
-	svc := NewService(openStubPurchaseDB(t, st), stubProjectResolver{id: projID}, inv, nil)
-	svc.Link(PurchaseLinkDeps{
+	svc := NewService(ServiceDeps{DB: openStubPurchaseDB(t, st), Projects: stubProjectResolver{id: projID}, Inventory: inv,
 		FX: stubFXService{baseCurrency: "CNY", rate: "7.2"},
 		Media: stubMediaService{items: []*mediadto.AttachmentResp{
 			{ID: 101, FileName: "damage.jpg", FileType: "image", MimeType: "image/jpeg", URL: "/uploads/damage.jpg"},

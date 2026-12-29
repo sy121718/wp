@@ -22,7 +22,6 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
-	"go_wp/public/test/support"
 )
 
 func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
@@ -383,8 +382,6 @@ func TestPurchasePermissionsAndMenuSeeded(t *testing.T) {
 	if f == nil {
 		return
 	}
-	// 夹具已 Apply（并清掉默认站点）：这里不再重复 Apply，否则又会播回默认站点。
-	support.ApplySchema(t, f.db)
 	codes := []string{
 		"inventory:purchase_list", "inventory:purchase_get", "inventory:purchase_create",
 		"inventory:purchase_update", "inventory:purchase_receipt",

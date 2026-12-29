@@ -51,7 +51,6 @@ func newMDFixture(t *testing.T) *mdFixture {
 	if db == nil {
 		return nil
 	}
-	support.ApplySchema(t, db)
 	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "变更记录测试工程"})
 	if err != nil {
@@ -62,9 +61,9 @@ func newMDFixture(t *testing.T) *mdFixture {
 	products := productservice.NewService(db, projects, changes, nil)
 	products.Link(productservice.ProductLinkDeps{Inventory: inventory})
 	inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
-	purchase := purchaseservice.NewService(db, projects, nil, changes)
+	purchase := purchaseservice.NewService(purchaseservice.ServiceDeps{DB: db, Projects: projects, MasterData: changes})
 	// JSON 出口的 message 从词库取词：把本用例库里的词条灌进缓存，
-	// 否则业务错误会退成归口文案（测试模板库只跑结构迁移，seed 由这里显式执行过）。
+	// 否则业务错误会退成归口文案。
 	injectMasterDataWords(t, db)
 	return &mdFixture{
 		changes: changes, products: products, inventory: inventory, purchase: purchase,

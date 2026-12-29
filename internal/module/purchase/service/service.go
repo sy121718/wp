@@ -37,38 +37,22 @@ type Service struct {
 	corrections correctioncontract.Service
 }
 
-// PurchaseLinkDeps 是采购域的晚接依赖：汇率只读契约、更正框架与媒体库。
-type PurchaseLinkDeps struct {
+// ServiceDeps 在采购服务构造时一次提供业务依赖。
+type ServiceDeps struct {
+	DB          *gorm.DB
+	Projects    projectcontract.ProjectResolver
+	Inventory   inventorycontract.InventoryService
+	MasterData  masterdatacontract.MasterDataService
+	Media       mediacontract.MediaService
 	FX          fxcontract.Service
 	Corrections correctioncontract.Service
-	Media       mediacontract.MediaService
 }
 
-// Link 接齐采购域的晚接端口；组合根一次传入，缺依赖时业务调用 fail-closed 报错。
-func (s *Service) Link(d PurchaseLinkDeps) {
-	if s == nil {
-		return
-	}
-	if d.FX != nil {
-		s.fx = d.FX
-	}
-	if d.Corrections != nil {
-		s.corrections = d.Corrections
-	}
-	if d.Media != nil {
-		s.media = d.Media
-	}
-}
-
-// NewService 交出采购服务：库表、工程、库存服务、主数据变更都在这里给齐。
-func NewService(db *gorm.DB, project projectcontract.ProjectResolver,
-	inventory inventorycontract.InventoryService,
-	changes masterdatacontract.MasterDataService) *Service {
+func NewService(d ServiceDeps) *Service {
 	return &Service{
-		m:         purchasemodel.NewModel(db),
-		project:   project,
-		inventory: inventory,
-		changes:   changes,
+		m:       purchasemodel.NewModel(d.DB),
+		project: d.Projects, inventory: d.Inventory, changes: d.MasterData,
+		media: d.Media, fx: d.FX, corrections: d.Corrections,
 	}
 }
 

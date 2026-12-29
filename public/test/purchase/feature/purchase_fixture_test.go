@@ -49,7 +49,6 @@ func newPurchaseFixture(t *testing.T) *purchaseFixture {
 	if db == nil {
 		return nil
 	}
-	support.ApplySchema(t, db)
 	// 失败区文案只从词库取词：把本用例库里的词条灌进缓存，不读会漂移的全局库。
 	var rows []struct {
 		ItemKey string `gorm:"column:item_key"`
@@ -77,8 +76,8 @@ func newPurchaseFixture(t *testing.T) *purchaseFixture {
 	products.Link(productservice.ProductLinkDeps{Inventory: inv})
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
-	purchase := purchaseservice.NewService(db, projects, inv, nil)
-	purchase.Link(purchaseservice.PurchaseLinkDeps{
+	purchase := purchaseservice.NewService(purchaseservice.ServiceDeps{
+		DB: db, Projects: projects, Inventory: inv,
 		FX:          fxservice.NewService(fxservice.Deps{DB: db, Projects: projects}),
 		Corrections: correctionservice.NewService(db),
 		Media:       mediaservice.NewService(db, mediarender.Renderer{}),

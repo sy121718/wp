@@ -79,11 +79,8 @@ func newInvFixtureWithDB(t *testing.T, db *gorm.DB) *invFixture {
 		return nil
 	}
 
-	support.ApplySchema(t, db)
 	// 失败区与结果片段只从词库取词：把本用例库里的词条灌进缓存，不读会漂移的全局库。
 	injectInventoryFeatureWords(t, db)
-	// 本夹具按「一个工程」组织；先清掉 defaults.sql 播种的默认站点（每次 Apply 都会补），
-	// 否则两个工程并存，没显式传 projectID 的读取会退化成 ErrProjRequired。
 	projects := projectservice.NewService(db)
 	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "库存测试工程"})
 	if err != nil {
@@ -95,9 +92,10 @@ func newInvFixtureWithDB(t *testing.T, db *gorm.DB) *invFixture {
 	products.Link(productservice.ProductLinkDeps{Inventory: inv})
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
-	purchase := purchaseservice.NewService(db, projects, inv, nil)
-	purchase.Link(purchaseservice.PurchaseLinkDeps{Media: media,
-		FX: fxservice.NewService(fxservice.Deps{DB: db, Projects: projects}),
+	purchase := purchaseservice.NewService(purchaseservice.ServiceDeps{
+		DB: db, Projects: projects, Inventory: inv,
+		Media: media,
+		FX:    fxservice.NewService(fxservice.Deps{DB: db, Projects: projects}),
 	})
 	return &invFixture{
 		inventory: inv, purchase: purchase, products: products, db: db,

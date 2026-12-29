@@ -189,40 +189,15 @@ type PurchaseModule struct {
 	Deps    PurchaseDeps
 }
 
-// NewPurchaseModule 构造 purchase 服务；晚接端口由 Link 统一接入。
+// NewPurchaseModule 在挂载前一次构造采购服务，必需依赖由生成接线核验。
 func NewPurchaseModule(d PurchaseDeps) *PurchaseModule {
-	m := &PurchaseModule{
-		Service: purchaseservice.NewService(d.Platform.DB, d.Projects, d.Inventory, d.MasterData),
-		Deps:    d,
+	return &PurchaseModule{
+		Service: purchaseservice.NewService(purchaseservice.ServiceDeps{
+			DB: d.Platform.DB, Projects: d.Projects, Inventory: d.Inventory, MasterData: d.MasterData,
+			Media: d.Media, FX: d.FX, Corrections: d.Corrections,
+		}),
+		Deps: d,
 	}
-	if d.Media != nil {
-		m.Service.Link(purchaseservice.PurchaseLinkDeps{Media: d.Media})
-	}
-	return m
-}
-
-// Link 接齐 purchase 的晚接端口；必需端口缺一即 panic（组合根装配缺陷）。
-func (m *PurchaseModule) Link(d PurchaseDeps) {
-	if m == nil {
-		return
-	}
-	if d.FX != nil {
-		m.Deps.FX = d.FX
-	}
-	if d.Corrections != nil {
-		m.Deps.Corrections = d.Corrections
-	}
-	if d.Media != nil {
-		m.Deps.Media = d.Media
-	}
-	if m.Deps.FX == nil || m.Deps.Corrections == nil || m.Deps.Media == nil {
-		panic("purchase.Link 缺少必需依赖：FX / Corrections / Media 必须由组合根显式接线")
-	}
-	m.Service.Link(purchaseservice.PurchaseLinkDeps{
-		FX:          m.Deps.FX,
-		Corrections: m.Deps.Corrections,
-		Media:       m.Deps.Media,
-	})
 }
 
 // setupPurchasePages 挂采购后台页面组；变体下拉目录由应用启动层直连 product 与 inventory 读口。

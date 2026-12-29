@@ -9,7 +9,6 @@ import (
 	mailhttp "go_wp/internal/module/mail/http"
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasehttp "go_wp/internal/module/purchase/http"
-	purchaseservice "go_wp/internal/module/purchase/service"
 	json "go_wp/pkg/jsonx"
 	"time"
 
@@ -104,8 +103,7 @@ func TestWorkbenchBusinessConfirmation(t *testing.T) {
 	(&orderhttp.OrderModule{Service: svc, Deps: orderhttp.OrderDeps{Platform: p}}).Setup()
 	inv := inventoryhttp.NewInventoryModule(inventoryhttp.InventoryDeps{Platform: p, Projects: businessProjects{}})
 	inv.Setup()
-	po := purchasehttp.NewPurchaseModule(purchasehttp.PurchaseDeps{Platform: p, Projects: businessProjects{}, Inventory: inv.Service})
-	po.Service.Link(purchaseservice.PurchaseLinkDeps{FX: businessFX{}})
+	po := purchasehttp.NewPurchaseModule(purchasehttp.PurchaseDeps{Platform: p, Projects: businessProjects{}, Inventory: inv.Service, FX: businessFX{}})
 	po.Setup()
 	mailhttp.NewMailModule(mailhttp.MailDeps{Platform: p}).Setup()
 	analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsDeps{Platform: p, Projects: businessProjects{}, Pepper: "test"}).Setup()

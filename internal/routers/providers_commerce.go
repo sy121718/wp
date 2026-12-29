@@ -11,7 +11,6 @@ import (
 	mailservice "go_wp/internal/module/mail/service"
 	orderhttp "go_wp/internal/module/order/http"
 	producthttp "go_wp/internal/module/product/http"
-	purchasehttp "go_wp/internal/module/purchase/http"
 	purchaseservice "go_wp/internal/module/purchase/service"
 	"go_wp/pkg/web"
 )
@@ -54,10 +53,6 @@ func (w *moduleWiring) readyPurchase() error {
 	})
 	inventoryservice.RegisterOutboundCorrections(w.corrections.Service)
 	purchaseservice.RegisterPurchaseCorrections(w.corrections.Service)
-	w.purchases.Link(purchasehttp.PurchaseDeps{
-		FX:          w.fx.Service,
-		Corrections: w.corrections.Service,
-	})
 	return nil
 }
 

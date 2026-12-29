@@ -915,6 +915,14 @@ func (w *moduleWiring) wirePurchase(modMasterdata *masterdatahttp.MasterDataModu
 		return nil, fmt.Errorf("模块 purchase 缺少 PurchaseDeps.Media，来源 media.Service")
 	}
 	d.Media = w.media.Service
+	if w.fx == nil || w.fx.Service == nil {
+		return nil, fmt.Errorf("模块 purchase 缺少 PurchaseDeps.FX，来源 fx.Service")
+	}
+	d.FX = w.fx.Service
+	if w.corrections == nil || w.corrections.Service == nil {
+		return nil, fmt.Errorf("模块 purchase 缺少 PurchaseDeps.Corrections，来源 corrections.Service")
+	}
+	d.Corrections = w.corrections.Service
 	m := purchasehttp.NewPurchaseModule(d)
 	if m == nil {
 		return nil, fmt.Errorf("模块 purchase 的 NewPurchaseModule 返回空实例")
