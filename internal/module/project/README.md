@@ -6,6 +6,14 @@
 
 [HTTP 路由](http/project_router.go) · [模块契约](contract/) · [后台任务](tasks/) · [后台模板](../../templates/admin/project/) · [相关测试](../../../public/test/project/feature/)
 
+## 工程模块设置
+
+[工程服务](service/project.go)通过 [ModuleSettingsPort](contract/project_service.go) 读写 `projects.settings.modules` 下的单个模块。商品、库存、采购和在线客服分别使用 `product`、`inventory`、`purchase`、`livechat`。业务服务校验配置、区分字段缺失与显式关闭，工程模型原子更新对应键。商品、库存和采购将工程事务上下文传给设置端口，审计写入失败时一起回滚。事务内读取绕过共享缓存，提交后统一失效。
+
+工程列表和详情只返回各模块的布尔 `enabled` 开关，发布器据此判断是否启用客服。通用工程保存忽略回传的模块配置，始终沿用锁内值，完整内容由各模块权限入口维护。参见[通用读口与并发保存测试](../../../public/test/project/feature/module_settings_test.go)和[仓库与采购事务测试](../../../public/test/purchase/feature/project_settings_test.go)。
+
+存量库升级先备份并在副本核对。四类原设置按工程写入对应模块，检查已存在的同名键、客服开关和全部业务字段。核对无误后再移除原表，同步迁移[用户偏好](../user/README.md)，最后按[结构水位说明](../../../public/schema/README.md#水位)核验。
+
 ## 主题与页面的继承
 
 1. 在「主题管理」打开一套主题，选预设或调整颜色、排版和组件样式。右侧「实时预览」默认展示「页面示意」。在「预览页面」按站点、标题和路径选择当前工程的页面，即可用尚未保存的主题设置查看整页草稿。可滚动查看、放大或切换桌面和手机宽度。
