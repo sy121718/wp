@@ -287,16 +287,20 @@ func TestNavSubmenuTailAlignment(t *testing.T) {
 	// 只有前一项也是导航项才允许向左展开。抽屉标题不是导航项，
 	// 所以单项菜单不反向，双项菜单只反向最后一项。
 	const tail = ".sky-c-t > .sky-nav-list > .sky-nav-item + .sky-nav-item:nth-last-child(-n+2) > .sky-nav-sub {"
+	const center = ":where(.sky-c-t > .sky-nav-list > .sky-nav-item + .sky-nav-item + .sky-nav-item):nth-last-child(3) > .sky-nav-sub {"
 	for _, props := range []*Props{{}, {MobileCollapse: true}, {MobileCollapse: true, CollapseAt: "tablet", MobileMode: "drawer"}} {
 		css := navCSSFor(props)
 		if !strings.Contains(css, tail+"\n  left: auto;\n  right: 0;") {
 			t.Errorf("水平菜单尾部未贴父项右缘，%+v", props)
 		}
-		if props.MobileCollapse && !strings.Contains(css, ".sky-c-t .sky-nav-sub {\n  position: static;") {
+		if !strings.Contains(css, center+"\n  left: 50%;\n  transform: translateX(-50%);") {
+			t.Error("倒数第三项只有前面已有两个实际导航项时才能居中展开")
+		}
+		if props.MobileCollapse && !strings.Contains(css, ".sky-c-t .sky-nav-sub {\n  position: static;\n  transform: none;") {
 			t.Error("移动折叠时子菜单应保留在正常文档流中")
 		}
 	}
-	if css := navCSSFor(&Props{Orientation: "vertical"}); strings.Contains(css, tail) {
+	if css := navCSSFor(&Props{Orientation: "vertical"}); strings.Contains(css, tail) || strings.Contains(css, center) {
 		t.Error("竖排导航不应改变子菜单展开方向")
 	}
 }

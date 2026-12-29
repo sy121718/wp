@@ -88,6 +88,12 @@
 }
 
 @if horizontal
+/* 倒数第三项前面已有两项时，子菜单对齐父项中心。:where 保持与折叠规则相同的优先级。 */
+:where(& > .sky-nav-list > .sky-nav-item + .sky-nav-item + .sky-nav-item):nth-last-child(3) > .sky-nav-sub {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
 /* 尾两项贴右展开，首项除外。用相邻菜单项排除抽屉标题，避免单项菜单向左越界。 */
 & > .sky-nav-list > .sky-nav-item + .sky-nav-item:nth-last-child(-n+2) > .sky-nav-sub {
   left: auto;
@@ -395,6 +401,7 @@
   /* 移动端子菜单改为常显的内联列表（没有悬停可用）。 */
   & .sky-nav-sub {
     position: static;
+    transform: none;
     opacity: 1;
     visibility: visible;
     box-shadow: none;
