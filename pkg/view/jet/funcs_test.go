@@ -9,9 +9,29 @@ import (
 
 	jet "go_wp/pkg/view/engine"
 
+	"go_wp/pkg/jsonx"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/utils/sitetz"
 )
+
+func TestRichTextProductDescription(t *testing.T) {
+	for _, tc := range []struct {
+		input any
+		want  string
+	}{
+		{jsonx.RawMessage(`{"html":"<p>保留正文</p>"}`), "<p>保留正文</p>"},
+		{jsonx.RawMessage(`{}`), ""},
+		{jsonx.RawMessage(`null`), ""},
+		{jsonx.RawMessage(`"正文"`), "正文"},
+		{[]byte("原文"), "原文"},
+		{map[string]string{"html": "<p>正文</p>"}, "<p>正文</p>"},
+		{`{"html":"纯文本"}`, `{"html":"纯文本"}`},
+	} {
+		if got := richText(tc.input); got != tc.want {
+			t.Errorf("回填 %T 得到 %q，期望 %q", tc.input, got, tc.want)
+		}
+	}
+}
 
 func renderGlobal(t *testing.T, src string, vars jet.VarMap) (string, error) {
 	t.Helper()

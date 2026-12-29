@@ -196,7 +196,7 @@ func TestGroupDProductEditPageRenders(t *testing.T) {
 		`name="name"`, `name="subtitle"`, `name="slug"`, `name="sku"`, `name="status"`,
 		`name="defaultPrice"`, `name="unit"`, `name="weight"`,
 
-		`name="descriptionHtml"`,
+		`name="descriptionHtml" value="&lt;p&gt;商品描述&lt;/p&gt;"`,
 		`name="images"`, `name="imageAlts"`,
 		`name="attributeIds"`, `name="categoryIds"`, `name="primaryCategoryId"`,
 		`name="brandId"`, `name="tagIds"`,

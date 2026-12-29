@@ -495,6 +495,16 @@ func richText(raw any) string {
 		return ""
 	case string:
 		return v
+	case jsonx.RawMessage:
+		// 商品描述通过原始 JSON 传入。要在反射按字节切片处理前取出正文。
+		var decoded any
+		if err := jsonx.Unmarshal(v, &decoded); err != nil {
+			return string(v)
+		}
+		return richText(decoded)
+	case map[string]any:
+		html, _ := v["html"].(string)
+		return html
 	case []byte:
 		return richText(string(v))
 	}
@@ -507,8 +517,9 @@ func richText(raw any) string {
 		}
 	}
 	out := map[string]any{}
-	if b, err := jsonx.Marshal(raw); err == nil {
-		_ = jsonx.Unmarshal(b, &out)
+	b, err := jsonx.Marshal(raw)
+	if err != nil || jsonx.Unmarshal(b, &out) != nil {
+		return ""
 	}
 	if value, ok := out["html"].(string); ok {
 		return value
