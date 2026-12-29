@@ -1,6 +1,9 @@
 package lighthouse
 
 import (
+	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -10,7 +13,7 @@ import (
 const validReport = `{
   "configSettings":{"formFactor":"mobile"},
   "finalDisplayedUrl":"http://audit.localhost/shop/",
-  "categories":{"performance":{"score":0.895}},
+  "categories":{"performance":{"score":0.895},"accessibility":{"score":1},"best-practices":{"score":1},"seo":{"score":1}},
   "audits":{
     "first-contentful-paint":{"numericValue":1122.25,"numericUnit":"millisecond"},
     "largest-contentful-paint":{"numericValue":2450},
@@ -23,10 +26,14 @@ const validReport = `{
 
 func TestParseRequiredReadings(t *testing.T) {
 	r, err := Parse([]byte(validReport), nil)
-	if err != nil || r.Score != 90 || r.Metrics != (Metrics{1122.25, 2450, 0, 0, 2200}) || r.Incomplete || len(r.Issues) != 0 {
+	if err != nil || r.Scores["performance"] != 90 || r.Metrics != (Metrics{1122.25, 2450, 0, 0, 2200}) || r.Incomplete || len(r.Issues) != 0 {
 		t.Fatalf("评分、指标或空建议错误 %+v %v", r, err)
 	}
 	for _, tc := range []struct{ from, to string }{
+		{"seo", "other"}, {"accessibility", "other"}, {"best-practices", "other"},
+		{`"seo":{"score":1}`, `"seo":{"score":null}`},
+		{`"accessibility":{"score":1}`, `"accessibility":{"score":1.1}`},
+		{`"best-practices":{"score":1}`, `"best-practices":{"score":-0.1}`},
 		{"mobile", "desktop"}, {"formFactor", "other"}, {"network-requests", "missing"},
 		{"Document", "Other"}, {`"experimentalFromMainFrame":true`, `"experimentalFromMainFrame":false`},
 		{"0.895", "null"}, {"0.895", "1.2"}, {"0.895", "-0.1"}, {"0.895", `"0.1"`},
@@ -73,16 +80,16 @@ func TestParseLocationsAndPrivacy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(r.Issues) == 0 || r.Issues[0] != (Issue{"image", "product_1", "phone.webp", 550000}) {
+	if len(r.Issues) == 0 || r.Issues[0] != (Issue{"performance", "image", "product_1", "phone.webp", 550000}) {
 		t.Fatalf("影响排序错误 %+v", r.Issues)
 	}
 	want := map[Issue]bool{
-		{"lcp", "product_1", "main.jpg", 3600}: true,
-		{"layout", "shift", "", 0.25}:          true,
-		{"image", "tiny", "shared.png", 18000}: true,
-		{"image", "", "shared.png", 12000}:     true,
-		{"blocking", "", "app.css", 50}:        true,
-		{"javascript", "", "app.js", 9000}:     true,
+		{"performance", "lcp", "product_1", "main.jpg", 3600}: true,
+		{"performance", "layout", "shift", "", 0.25}:          true,
+		{"performance", "image", "tiny", "shared.png", 18000}: true,
+		{"performance", "image", "", "shared.png", 12000}:     true,
+		{"performance", "blocking", "", "app.css", 50}:        true,
+		{"performance", "javascript", "", "app.js", 9000}:     true,
 	}
 	for _, issue := range r.Issues {
 		if issue.Kind == "cls" || issue.Kind == "javascript" && issue.Value != 9000 {
@@ -152,5 +159,78 @@ func TestParseRanksActualMetricLoss(t *testing.T) {
 	r, err := Parse([]byte(raw), nil)
 	if err != nil || len(r.Issues) != 3 || r.Issues[0].Kind != "lcp" || r.Issues[1].Kind != "tbt" || r.Issues[2].Kind != "si" {
 		t.Fatalf("分项影响排序错误 %+v %v", r, err)
+	}
+}
+
+func TestParseCategoryIssues(t *testing.T) {
+	raw := strings.NewReplacer(
+		`"seo":{"score":1}`, `"seo":{"score":0.825,"auditRefs":[{"id":"image-alt","weight":1},{"id":"link-text","weight":1},{"id":"robots-txt","weight":0},{"id":"structured-data","weight":0},{"id":"meta-description","weight":1}]},
+		"other":{"score":0,"auditRefs":[{"id":"unrelated","weight":10}]}`,
+		`"accessibility":{"score":1}`, `"accessibility":{"score":0.8,"auditRefs":[{"id":"image-alt","weight":10},{"id":"empty-heading","weight":0},{"id":"hidden-check","weight":0,"group":"hidden"}]}`,
+		`"best-practices":{"score":1}`, `"best-practices":{"score":0,"auditRefs":[{"id":"errors-in-console","weight":1},{"id":"js-libraries","weight":0}]}`,
+		`"audits":{`, `"audits":{
+			"image-alt":{"score":0,"scoreDisplayMode":"binary","details":{"items":[{"node":{"selector":"div.sky-c-photo > img","snippet":"<img src=\"/media/hero.webp?private\">"}}]}},
+			"empty-heading":{"score":0,"scoreDisplayMode":"binary","details":{"items":[{"node":{"selector":"h2.sky-c-subtitle"}}]}},
+			"hidden-check":{"score":0,"scoreDisplayMode":"binary"},
+			"link-text":{"score":0,"details":{"items":[{"href":"http://audit.localhost/shop/news?private","text":"private"}]}},
+			"meta-description":{"score":0},
+			"robots-txt":{"score":null,"scoreDisplayMode":"notApplicable"},
+			"structured-data":{"score":null,"scoreDisplayMode":"manual"},
+			"js-libraries":{"score":null,"scoreDisplayMode":"informative"},
+			"unrelated":{"score":0},
+			"errors-in-console":{"score":0,"details":{"items":[{"sourceLocation":{"url":"https://private.test/debug/app.js?private#private"},"description":"private"}]}},
+		`,
+	).Replace(validReport)
+	html := []byte(`<div class="sky-c-photo"><img src="/media/hero.webp"></div><h2 class="sky-c-subtitle"></h2><a class="sky-c-anchor" href="news">private</a>`)
+	r, err := Parse([]byte(raw), html)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !maps.Equal(r.Scores, map[string]int{"performance": 90, "seo": 83, "accessibility": 80, "best-practices": 0}) {
+		t.Fatalf("应直接使用官方分类分 %+v", r.Scores)
+	}
+	want := []Issue{
+		{Category: "accessibility", Kind: "image-alt", NodeID: "photo", Resource: "hero.webp"},
+		{Category: "accessibility", Kind: "empty-heading", NodeID: "subtitle"},
+		{Category: "best-practices", Kind: "errors-in-console", Resource: "app.js"},
+		{Category: "seo", Kind: "image-alt", NodeID: "photo", Resource: "hero.webp"},
+		{Category: "seo", Kind: "link-text", NodeID: "anchor"},
+		{Category: "seo", Kind: "meta-description"},
+	}
+	if !slices.Equal(r.Issues, want) {
+		t.Fatalf("分类定位错误 %+v", r.Issues)
+	}
+	data, err := json.Marshal(r)
+	if err != nil || strings.Contains(string(data), "private") || strings.Contains(string(data), `"score":`) || !strings.Contains(string(data), `"category":"seo"`) {
+		t.Fatalf("分类诊断隐私或协议错误 %s %v", data, err)
+	}
+	for _, invalid := range []string{
+		strings.Replace(raw, `"id":"link-text"`, `"id":"missing"`, 1),
+		strings.Replace(raw, `"link-text"`, `"private?token"`, -1),
+		strings.Replace(raw, `"meta-description":{"score":0}`, `"meta-description":{"score":null,"scoreDisplayMode":"error"}`, 1),
+	} {
+		if _, err := Parse([]byte(invalid), html); err == nil || strings.Contains(err.Error(), "private") {
+			t.Errorf("异常检查应安全拒绝 %v", err)
+		}
+	}
+}
+
+func TestParseCategoryIssueLimits(t *testing.T) {
+	var refs, checks []string
+	for i := 0; i < 30; i++ {
+		id := fmt.Sprintf("test-%d", i)
+		refs = append(refs, fmt.Sprintf(`{"id":%q,"weight":%d}`, id, i))
+		checks = append(checks, fmt.Sprintf(`%q:{"score":0,"details":{"items":[{"url":"/a.jpg"},{"url":"/b.jpg"},{"url":"/c.jpg"},{"url":"/d.jpg"},{"node":{"selector":"img.sky-c-main"}}]}}`, id))
+	}
+	raw := strings.Replace(validReport, `"seo":{"score":1}`, `"seo":{"score":0,"auditRefs":[`+strings.Join(refs, ",")+`]}`, 1)
+	raw = strings.Replace(raw, `"audits":{`, `"audits":{`+strings.Join(checks, ",")+",", 1)
+	r, err := Parse([]byte(raw), []byte(`<img class="sky-c-main">`))
+	if err != nil || len(r.Issues) != maxCategoryIssues {
+		t.Fatalf("建议应有上限 %+v %v", r, err)
+	}
+	for i, issue := range r.Issues {
+		if issue.Kind != fmt.Sprintf("test-%d", 29-i) || issue.NodeID != "main" {
+			t.Errorf("建议应先覆盖多种问题并优先定位节点 %+v", issue)
+		}
 	}
 }

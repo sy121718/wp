@@ -86,7 +86,7 @@ func Audit(ctx context.Context, in Input) (Report, error) {
 	return Parse(data, in.HTML)
 }
 
-// Measure 返回原生移动端性能报告，其中包含截图和页面片段，不应直接返回给前端。
+// Measure 返回原生移动端四分类报告，其中包含截图和页面片段，不应直接返回给前端。
 func Measure(ctx context.Context, in Input) ([]byte, error) {
 	return measure(ctx, &in)
 }
@@ -158,7 +158,7 @@ func measure(ctx context.Context, in *Input) (data []byte, err error) {
 	cmd := exec.CommandContext(ctx, "unshare", "--user", "--map-current-user", "--net", "--pid", "--fork", "--kill-child", "--mount-proc", "--keep-caps",
 		"/bin/sh", "-ec", `ip link set lo up; exec setpriv --ambient-caps=-all --inh-caps=-all --bounding-set=-all --no-new-privs "$@"`, "isolate",
 		"/bin/sh", "-ec", `socat TCP4-LISTEN:18888,bind=127.0.0.1,reuseaddr,fork,max-children=32 UNIX-CONNECT:proxy.sock & exec "$@"`, "bridge",
-		"lighthouse", target, "--quiet", "--output=json", "--output-path=stdout", "--only-categories=performance", "--max-wait-for-load=15000",
+		"lighthouse", target, "--quiet", "--output=json", "--output-path=stdout", "--only-categories="+strings.Join(categoryIDs, ","), "--max-wait-for-load=15000",
 		"--chrome-ignore-default-flags", "--chrome-flags="+chromeFlags)
 	cmd.Dir = dir
 	cmd.Env = []string{"HOME=" + dir, "TMPDIR=" + dir, "PATH=" + os.Getenv("PATH"), "CHROME_PATH=" + chrome, "LANG=C.UTF-8"}

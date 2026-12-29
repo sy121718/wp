@@ -16,12 +16,12 @@ import (
 	"golang.org/x/net/html"
 )
 
-// Report 只保留性能读数和可操作的诊断，不向调用方传递原始 LHR、截图或页面片段。
+// Report 只保留分类分、性能读数和可操作的诊断，不向调用方传递原始 LHR、截图或页面片段。
 type Report struct {
-	Score      int     `json:"score"`
-	Incomplete bool    `json:"incomplete"`
-	Metrics    Metrics `json:"metrics"`
-	Issues     []Issue `json:"issues"`
+	Scores     map[string]int `json:"scores"`
+	Incomplete bool           `json:"incomplete"`
+	Metrics    Metrics        `json:"metrics"`
+	Issues     []Issue        `json:"issues"`
 }
 
 // Metrics 除 CLS 是原始偏移分数外，其他值均为毫秒。
@@ -34,6 +34,7 @@ type Metrics struct {
 }
 
 type Issue struct {
+	Category string  `json:"category"`
 	Kind     string  `json:"kind"`
 	NodeID   string  `json:"nodeId,omitempty"`
 	Resource string  `json:"resource,omitempty"`
@@ -49,16 +50,29 @@ type audit struct {
 	Details struct{ Items any }
 }
 
+type auditRef struct {
+	Group  string
+	ID     string
+	Weight float64
+}
+
+type category struct {
+	Score     *float64
+	AuditRefs []auditRef
+}
+
+var categoryIDs = []string{"performance", "accessibility", "best-practices", "seo"}
+
 type result struct {
 	RuntimeError      *struct{}
 	ConfigSettings    struct{ FormFactor string }
 	FinalDisplayedURL string
 	FinalURL          string
-	Categories        struct{ Performance struct{ Score *float64 } }
+	Categories        map[string]category
 	Audits            map[string]audit
 }
 
-// Parse 读取移动端 Performance 报告。只信任 Lighthouse 给出的分类分，不用诊断项重算。
+// Parse 读取移动端四分类报告。只信任 Lighthouse 给出的分类分，不用诊断项重算。
 func Parse(raw, markup []byte) (Report, error) {
 	var lhr result
 	if err := json.Unmarshal(raw, &lhr); err != nil || lhr.RuntimeError != nil {
@@ -67,11 +81,14 @@ func Parse(raw, markup []byte) (Report, error) {
 	if lhr.ConfigSettings.FormFactor != "mobile" {
 		return Report{}, errors.New("Lighthouse 报告缺少移动端检测配置")
 	}
-	score := lhr.Categories.Performance.Score
-	if score == nil || *score < 0 || *score > 1 {
-		return Report{}, errors.New("Lighthouse 缺少有效性能分数")
+	out := Report{Scores: make(map[string]int, len(categoryIDs))}
+	for _, id := range categoryIDs {
+		score := lhr.Categories[id].Score
+		if score == nil || *score < 0 || *score > 1 {
+			return Report{}, errors.New("Lighthouse 缺少有效分类分数 " + id)
+		}
+		out.Scores[id] = int(math.Round(*score * 100))
 	}
-	out := Report{Score: int(math.Round(*score * 100)), Issues: []Issue{}}
 	m := &out.Metrics
 	for _, field := range []struct {
 		id, unit string
@@ -108,7 +125,14 @@ func Parse(raw, markup []byte) (Report, error) {
 		}
 	}
 	loc := newLocator(root, base)
-	out.Issues, out.Incomplete = loc.issues(lhr.Audits, requests, *m)
+	out.Issues, out.Incomplete = loc.performanceIssues(lhr.Audits, requests, *m)
+	for _, id := range categoryIDs[1:] {
+		issues, err := loc.categoryIssues(id, lhr.Categories[id].AuditRefs, lhr.Audits)
+		if err != nil {
+			return Report{}, err
+		}
+		out.Issues = append(out.Issues, issues...)
+	}
 	return out, nil
 }
 
@@ -154,16 +178,20 @@ func newLocator(root *html.Node, base string) *locator {
 		if id != "" {
 			for _, a := range n.Attr {
 				switch a.Key {
+				case "href":
+					if n.Data == "a" && !strings.HasPrefix(a.Val, "#") {
+						l.register(a.Val, id, "link:")
+					}
 				case "src", "poster", "data-src", "data-bg", "data-bg-video-src":
-					l.register(a.Val, id)
+					l.register(a.Val, id, "")
 				case "style":
 					for _, ref := range backgroundURL.FindAllStringSubmatch(a.Val, -1) {
-						l.register(ref[1], id)
+						l.register(ref[1], id, "")
 					}
 				case "srcset", "data-srcset":
 					for _, candidate := range strings.Split(a.Val, ",") {
 						if fields := strings.Fields(candidate); len(fields) > 0 {
-							l.register(fields[0], id)
+							l.register(fields[0], id, "")
 						}
 					}
 				}
@@ -199,11 +227,12 @@ func (l *locator) asset(raw string) (key, name string) {
 	return key, name
 }
 
-func (l *locator) register(raw, id string) {
+func (l *locator) register(raw, id, prefix string) {
 	key, _ := l.asset(raw)
 	if key == "" {
 		return
 	}
+	key = prefix + key
 	if old, ok := l.owners[key]; ok && old != id {
 		id = ""
 	}
@@ -255,6 +284,9 @@ func (l *locator) locate(r row) (id, name string) {
 		node = r
 	}
 	raw := text(r, "url")
+	if source, ok := r["sourceLocation"].(row); ok && raw == "" {
+		raw = text(source, "url")
+	}
 	target := l.byPath(text(node, "path"))
 	for n := target; n != nil; n = n.Parent {
 		for _, a := range n.Attr {
@@ -282,6 +314,11 @@ func (l *locator) locate(r row) (id, name string) {
 	key, name := l.asset(raw)
 	if id == "" {
 		id = l.owners[key]
+	}
+	// link-text 只提供链接目标和原文，按唯一目标定位，不输出链接和文字。
+	if href := text(r, "href"); id == "" && href != "" {
+		link, _ := l.asset(href)
+		id = l.owners["link:"+link]
 	}
 	if id == "" {
 		for _, match := range selectorClass.FindAllStringSubmatch(text(node, "selector"), -1) {
@@ -349,7 +386,7 @@ func failedResource(r row) bool {
 	return ok && (status <= 0 || status >= 400) || hasFinished && !finished || failed || text(r, "blockedReason") != ""
 }
 
-func (l *locator) issues(audits map[string]audit, requests []row, m Metrics) ([]Issue, bool) {
+func (l *locator) performanceIssues(audits map[string]audit, requests []row, m Metrics) ([]Issue, bool) {
 	type suggestion struct {
 		issue  Issue
 		impact float64
@@ -360,7 +397,7 @@ func (l *locator) issues(audits map[string]audit, requests []row, m Metrics) ([]
 		if id != "" {
 			impact += 1
 		}
-		list = append(list, suggestion{Issue{Kind: kind, NodeID: id, Resource: name, Value: value}, impact})
+		list = append(list, suggestion{Issue{Category: "performance", Kind: kind, NodeID: id, Resource: name, Value: value}, impact})
 	}
 	incomplete := false
 	for _, r := range requests {

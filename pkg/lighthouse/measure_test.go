@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -104,7 +105,7 @@ func TestMeasureChrome(t *testing.T) {
 		StorageRoot: t.TempDir(), AssetRoot: publish.SharedAssetRoot(),
 		Static: http.FS(fstest.MapFS{"style.css": &fstest.MapFile{Data: []byte("h1{color:blue}")}}),
 		HTML: []byte(`<!doctype html><html lang="zh-CN"><head><title>页面检测</title><link rel="stylesheet" href="../static/style.css"></head><body>
-		<h1>页面检测</h1><img src="https://media.example.test/storage/picture.svg"><img src="/storage/missing.png">
+		<h1>页面检测</h1><div class="sky-c-hero"><img src="https://media.example.test/storage/picture.svg"></div><img src="/storage/missing.png">
 		<img src="` + other.URL + `/private.png"><img src="https://blocked.invalid/blocked.png">
 		<script defer src="` + script + `"></script></body></html>`),
 	}
@@ -124,6 +125,22 @@ func TestMeasureChrome(t *testing.T) {
 	if err != nil || !checked.Incomplete {
 		t.Fatalf("真实报告缺失或错误放行了不完整页面 %+v %v", checked, err)
 	}
+	t.Logf("故障页面分类分 %v", checked.Scores)
+	for _, expected := range []struct{ category, kind, node string }{
+		{"accessibility", "image-alt", "hero"}, {"seo", "image-alt", "hero"},
+		{"seo", "meta-description", ""}, {"best-practices", "errors-in-console", ""},
+	} {
+		found := false
+		for _, issue := range checked.Issues {
+			if issue.Category == expected.category && issue.Kind == expected.kind && (expected.node == "" || issue.NodeID == expected.node) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("真实报告遗漏诊断 %+v 实际 %+v", expected, checked.Issues)
+		}
+	}
 	var report struct {
 		Audits struct {
 			Network struct {
@@ -140,8 +157,14 @@ func TestMeasureChrome(t *testing.T) {
 	if err := json.Unmarshal(data, &report); err != nil {
 		t.Fatal(err)
 	}
-	if report.Categories["performance"].Score == nil || !bytes.Contains(data, []byte("lighthouseVersion")) {
-		t.Fatal("未生成有效性能报告")
+	if !bytes.Contains(data, []byte("lighthouseVersion")) {
+		t.Fatal("未生成有效报告")
+	}
+	for _, id := range categoryIDs {
+		raw := report.Categories[id].Score
+		if raw == nil || checked.Scores[id] != int(math.Round(*raw*100)) {
+			t.Errorf("分类分与原生报告不一致 %s", id)
+		}
 	}
 	resources := map[string]int{}
 	for _, req := range report.Audits.Network.Details.Items {
@@ -267,5 +290,33 @@ func TestReportSizeLimit(t *testing.T) {
 	}
 	if _, err := out.Write(make([]byte, maxReport+1)); err == nil || out.buf.Len() != 0 {
 		t.Fatal("超限报告被写入")
+	}
+}
+
+func TestMeasureValidPage(t *testing.T) {
+	requireTools(t)
+	in := Input{Path: "/demo/", HTML: []byte(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>消息发布说明</title><meta name="description" content="介绍站点页面的发布说明。"><link rel="canonical" href="https://shop.example.org/demo/"></head><body><main><h1>消息发布说明</h1><p>在内容列表页面选定草稿即可开始发布。</p></main></body></html>`)}
+	data, err := Measure(t.Context(), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := Parse(data, in.HTML)
+	if err != nil || r.Incomplete || len(r.Scores) != 4 {
+		t.Fatalf("完整页面检测失败 %+v %v", r, err)
+	}
+	t.Logf("完整页面分类分 %v", r.Scores)
+	var lhr result
+	if err := json.Unmarshal(data, &lhr); err != nil {
+		t.Fatal(err)
+	}
+	// 这里检查隔离环境不会误报，不能据此断定公网已启用 HTTPS 或 robots.txt 配置有效。
+	https, robots := lhr.Audits["is-on-https"], lhr.Audits["robots-txt"]
+	if https.Score == nil || *https.Score != 1 || robots.ScoreDisplayMode != "notApplicable" {
+		t.Errorf("本地主机和未提供 robots 的预期发生变化，HTTPS %s，robots %s", https.ScoreDisplayMode, robots.ScoreDisplayMode)
+	}
+	for _, issue := range r.Issues {
+		if issue.Kind == "is-on-https" || issue.Kind == "robots-txt" || issue.Kind == "canonical" {
+			t.Errorf("隔离检测不应误判公开地址 %+v", issue)
+		}
 	}
 }

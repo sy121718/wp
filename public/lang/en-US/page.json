@@ -116,7 +116,7 @@
     },
     {
       "key": "ErrMobileBusy",
-      "value": "Another performance check is running. Please retry shortly before publishing.",
+      "value": "Another page audit is running. Please retry shortly before publishing.",
       "scope": "response",
       "httpCode": 503,
       "category": "page",
@@ -124,7 +124,7 @@
     },
     {
       "key": "ErrMobileScore",
-      "value": "Mobile performance is below 85. Fix the issues in the editor and verify again before publishing.",
+      "value": "Publishing requires at least 85 for performance, 90 each for accessibility and best practices, and 95 for SEO. Review the page audit in the editor and verify again.",
       "scope": "response",
       "httpCode": 409,
       "category": "page",

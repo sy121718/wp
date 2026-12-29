@@ -16,7 +16,7 @@ import (
 
 func TestMobileAuditBeforeActivation(t *testing.T) {
 	ctx := t.Context()
-	score := 84
+	scores := map[string]int{"performance": 84, "accessibility": 90, "best-practices": 90, "seo": 95}
 	calls := 0
 	var inspected []byte
 	var failure error
@@ -26,7 +26,7 @@ func TestMobileAuditBeforeActivation(t *testing.T) {
 			t.Fatalf("检测路径 %q", path)
 		}
 		inspected = bytes.Clone(html)
-		return lighthouse.Report{Score: score}, failure
+		return lighthouse.Report{Scores: scores}, failure
 	})
 	site := defaultSiteIDForProject(t, db, pid)
 	page, err := svc.Create(ctx, &pagedto.CreateReq{ProjectID: pid, SiteID: site, Kind: "home", ContentTargetType: "none", DraftPath: "/audit", DraftDocument: json.RawMessage(docAlpha)})
@@ -43,7 +43,7 @@ func TestMobileAuditBeforeActivation(t *testing.T) {
 	}
 	manual := &pagedto.BuildReq{ID: page.ID, ExpectedVersion: page.DraftVersion, Performance: true, AuditDocument: json.RawMessage(docBeta)}
 	result, err := svc.Build(ctx, manual)
-	if err != nil || result.Performance == nil || result.Performance.Passed || result.Performance.Score != 84 || !bytes.Contains(inspected, []byte("Beta页面")) {
+	if err != nil || result.Performance == nil || result.Performance.Passed || result.Performance.Scores["performance"] != 84 || !bytes.Contains(inspected, []byte("Beta页面")) {
 		t.Fatalf("手动检测必须使用未保存内容 %v %v", result, err)
 	}
 	after := detail()
@@ -63,7 +63,7 @@ func TestMobileAuditBeforeActivation(t *testing.T) {
 	if _, err = svc.Publish(ctx, publish); !errors.Is(err, pageservice.ErrMobileScore) || detail().ActiveArtifactID != nil {
 		t.Fatal("84 分必须拦截", err)
 	}
-	score = 85
+	scores["performance"] = 85
 	built, err := svc.Build(ctx, build)
 	if err != nil || built.Performance == nil || !built.Performance.Passed {
 		t.Fatal("85 分应能通过", err)
@@ -90,9 +90,12 @@ func TestMobileAuditBeforeActivation(t *testing.T) {
 	if _, err = svc.Build(ctx, &pagedto.BuildReq{ID: page.ID}); err != nil {
 		t.Fatal(err)
 	}
-	score = 4
-	if _, err = svc.Publish(ctx, publish); !errors.Is(err, pageservice.ErrMobileScore) {
-		t.Fatalf("绕开画布直接发布被放行 %v", err)
+	for key, limit := range scores {
+		scores[key] = limit - 1
+		if _, err = svc.Publish(ctx, publish); !errors.Is(err, pageservice.ErrMobileScore) {
+			t.Fatalf("绕开画布直接发布时 %s 不合格被放行 %v", key, err)
+		}
+		scores[key] = limit
 	}
 	failure = errors.New("检测进程不可用")
 	if _, err = svc.Publish(ctx, publish); !errors.Is(err, pageservice.ErrMobileAudit) {
@@ -120,7 +123,7 @@ func TestMobileAuditRealLighthouse(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Log(string(raw))
-	if result.Performance.Incomplete || result.Performance.Metrics.LCP <= 0 || !bytes.Contains(raw, []byte(`"incomplete":false`)) {
+	if len(result.Performance.Scores) != 5 || len(result.Performance.Thresholds) != 4 || result.Performance.Incomplete || result.Performance.Metrics.LCP <= 0 || !bytes.Contains(raw, []byte(`"incomplete":false`)) {
 		t.Fatal("实测资源或指标缺失")
 	}
 	pub, err := svc.Publish(t.Context(), &pagedto.PublishReq{ID: p.ID})

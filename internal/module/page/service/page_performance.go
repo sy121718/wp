@@ -11,9 +11,13 @@ import (
 	"go_wp/pkg/lighthouse"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/publish"
+	"go_wp/pkg/seo/compliance"
 )
 
-const mobilePerformanceMin = 85
+// 各项分别判定，不能用总分或其他项抵消未达标项。GEO 是站内建议，不参与发布资格判定。
+func auditThresholds() map[string]int {
+	return map[string]int{"performance": 85, "accessibility": 90, "best-practices": 90, "seo": 95}
+}
 
 // PerformanceAudit 接收服务端选定的页面路径和本次编译出的 HTML。
 type PerformanceAudit func(context.Context, string, []byte) (lighthouse.Report, error)
@@ -58,15 +62,35 @@ func (g *performanceGate) inspect(ctx context.Context, path string, html []byte)
 		logger.Scene("publication").Error(err, "移动端 Lighthouse 检测失败")
 		return nil, ErrMobileAudit
 	}
-	if ctx.Err() != nil || report.Score < 0 || report.Score > 100 {
+	thresholds := auditThresholds()
+	if ctx.Err() != nil || len(report.Scores) != len(thresholds) {
 		return nil, ErrMobileAudit
 	}
-	if report.Issues == nil {
-		report.Issues = []lighthouse.Issue{}
+	passed := !report.Incomplete
+	scores := make(map[string]int, len(thresholds)+1)
+	for key, minScore := range thresholds {
+		score, ok := report.Scores[key]
+		if !ok || score < 0 || score > 100 {
+			return nil, ErrMobileAudit
+		}
+		scores[key] = score
+		passed = passed && score >= minScore
 	}
-	return &pagedto.PerformanceResp{
-		Report: report, Threshold: mobilePerformanceMin, Passed: !report.Incomplete && report.Score >= mobilePerformanceMin,
-	}, nil
+	report.Scores = scores
+	geo, findings, geoErr := compliance.InspectGEO(html)
+	if geoErr != nil {
+		logger.Scene("publication").Error(geoErr, "页面内容自评不可用")
+	}
+	issues := make([]lighthouse.Issue, 0, len(report.Issues)+len(findings))
+	issues = append(issues, report.Issues...)
+	if geoErr == nil {
+		scores["geo"] = geo
+		for _, finding := range findings {
+			issues = append(issues, lighthouse.Issue{Category: "geo", Kind: finding.Kind, NodeID: finding.NodeID})
+		}
+	}
+	report.Issues = issues
+	return &pagedto.PerformanceResp{Report: report, Thresholds: thresholds, Passed: passed}, nil
 }
 
 func performanceRejection(report *pagedto.PerformanceResp) error {
