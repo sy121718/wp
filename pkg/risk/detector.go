@@ -23,13 +23,15 @@ type Signals struct {
 
 // Decision 不缓存输入，执行动作由调用方按当前策略决定。
 type Decision struct {
+	Score       int
+	Challenge   bool
 	Throttle    bool
 	Reasons     []string
 	Fingerprint string
 	finish      func(int)
 }
 
-// Finish 只计一次下游明确拒绝。限流本身、网络失败和系统故障均不构成负反馈。
+// Finish 最多回填一次下游结果。限流本身、网络失败和系统故障均不构成负反馈。
 func (d Decision) Finish(status int) {
 	if d.finish != nil {
 		d.finish(status)
@@ -47,6 +49,8 @@ type digest [16]byte
 // Detector 按分钟隔离状态，分片独立惰性换代。每片满时按插入顺序覆盖。
 // 可选共享存储只接收短期摘要，不替代已有的限流和授权。
 type Detector struct {
+	features     Features
+	history      *[shardCount]historyShard
 	store        Store
 	failures     atomic.Uint64
 	key          [32]byte
@@ -149,7 +153,8 @@ func (d *Detector) BeginContext(ctx context.Context, now time.Time, action Actio
 		return out
 	}
 	minute := now.Unix() / 60
-	key := d.digest(minute, "source", string(action), sub.Project, sub.Site, ip.Unmap().String(),
+	ipText := ip.Unmap().String()
+	key := d.digest(minute, "source", string(action), sub.Project, sub.Site, ipText,
 		in.Provider, in.Fingerprint, in.UserAgent, in.Language)
 	out.Fingerprint = hex.EncodeToString(key[:])
 	login := action == AdminLogin || action == SiteLogin
@@ -166,7 +171,7 @@ func (d *Detector) BeginContext(ctx context.Context, now time.Time, action Actio
 	}
 
 	// 横向关联仅用于观察，不参与限流。各维度独立持锁，无嵌套。
-	network := d.digest(minute, "network", string(action), sub.Project, sub.Site, ip.Unmap().String())
+	network := d.digest(minute, "network", string(action), sub.Project, sub.Site, ipText)
 	n := &d.observations[int(network[0])%shardCount]
 	n.mu.Lock()
 	profiles := n.get(minute, network)
@@ -184,10 +189,21 @@ func (d *Detector) BeginContext(ctx context.Context, now time.Time, action Actio
 	}
 
 	if d.store != nil {
-		scope := d.digest(minute, "scope", string(action), sub.Project, sub.Site)
+		var scope digest
+		if d.history != nil {
+			// 跨分钟的历史键必须同槽，原始一分钟回执容量仍按分钟隔离。
+			scope = d.digest(0, "history-scope", string(action), sub.Project, sub.Site)
+		} else {
+			scope = d.digest(minute, "scope", string(action), sub.Project, sub.Site)
+		}
 		var token [16]byte
 		rand.Read(token[:])
 		bucket = Bucket{Token: hex.EncodeToString(token[:]), Scope: hex.EncodeToString(scope[:]), Source: out.Fingerprint, Network: hex.EncodeToString(network[:])}
+		if d.history != nil {
+			receipts := d.digest(minute, "receipts", string(action), sub.Project, sub.Site)
+			bucket.Receipts = hex.EncodeToString(receipts[:])
+		}
+		bucket.Correlation = d.features.Correlation
 		if account != nil {
 			bucket.Account = hex.EncodeToString(id[:])
 		}
@@ -209,13 +225,28 @@ func (d *Detector) BeginContext(ctx context.Context, now time.Time, action Actio
 		current.attempts++
 		local.ActorAttempts, local.ActorFailures = current.attempts, current.failures
 	}
+	if d.features.Correlation {
+		for i := 0; i < src.used; i++ {
+			if src.actors[i].failures > 0 {
+				local.FailedActors++
+			}
+		}
+	}
 	local.Attempts, local.Failures, local.Actors = src.attempts, src.failures, src.used
 	b.mu.Unlock()
+	history := d.readHistory(minute, action, sub, ipText, name, in, &bucket, &local)
 	counts, shared := d.sharedCounts(ctx, bucket, local)
 
 	var once sync.Once
 	out.finish = func(status int) {
 		once.Do(func() {
+			if status >= 200 && status < 300 && history.reputation[0] != (digest{}) {
+				d.remember(history, true)
+				if shared {
+					d.recordOutcome(bucket, true)
+				}
+				return
+			}
 			switch status {
 			case 400, 401, 403:
 			case 409, 422:
@@ -238,18 +269,20 @@ func (d *Detector) BeginContext(ctx context.Context, now time.Time, action Actio
 				current.failures++
 			}
 			b.mu.Unlock()
+			d.remember(history, false)
 			if shared {
-				d.recordFailure(bucket)
+				d.recordOutcome(bucket, false)
 			}
 		})
 	}
-	out.classify(action, counts, in)
+	evidence := out.classify(action, counts, in)
+	out.evaluate(d.features, action, counts, evidence)
 	return out
 }
 
 // classify 使用同一份计数口径。同账号失败、短时密集操作、
 // 跨账号失败分别判断，边缘与规则信号均不能单独触发处置。
-func (out *Decision) classify(action Action, counts Counts, in Signals) {
+func (out *Decision) classify(action Action, counts Counts, in Signals) bool {
 	if counts.Profiles >= 4 {
 		out.Reasons = append(out.Reasons, "ip_profiles")
 	}
@@ -286,4 +319,5 @@ func (out *Decision) classify(action Action, counts Counts, in Signals) {
 	if counts.Actors >= 6 && counts.Failures >= 8 && (low || in.CRS) {
 		out.Throttle = true
 	}
+	return low || in.CRS
 }

@@ -127,7 +127,7 @@ func TestAtomicReceipts(t *testing.T) {
 					t.Error(err)
 					return
 				}
-				if err := store.Failure(t.Context(), request); err != nil {
+				if err := store.Finish(t.Context(), request, false); err != nil {
 					t.Error(err)
 					return
 				}
@@ -206,5 +206,115 @@ func TestLocalAndSharedClassifySameSequence(t *testing.T) {
 	}
 	if shared.StoreFailures() != 0 {
 		t.Fatal("共享存储意外降级")
+	}
+}
+
+func TestSharedHistory(t *testing.T) {
+	srv := miniredis.RunT(t)
+	checkSharedHistory(t, client(t, srv), client(t, srv))
+	for _, k := range srv.Keys() {
+		ttl := srv.TTL(k)
+		maxTTL := 90 * time.Second
+		if strings.Contains(k, ":w:") {
+			maxTTL = 300 * time.Second
+		}
+		if strings.Contains(k, ":r:") {
+			maxTTL = 1800 * time.Second
+		}
+		if ttl <= 0 || ttl > maxTTL {
+			t.Fatal(k, ttl)
+		}
+		for _, raw := range []string{subject.Account, signals.IP, signals.UserAgent, signals.Fingerprint, subject.Session, subject.Site, subject.Project} {
+			if strings.Contains(k, raw) {
+				t.Fatal("泄露未脱敏字段")
+			}
+		}
+	}
+}
+
+func checkSharedHistory(t *testing.T, a, b *redis.Client) {
+	t.Helper()
+	for i, f := range []risk.Features{{Windows: true, Scoring: true}, {Reputation: true, Scoring: true}, {Correlation: true, Scoring: true}, {Windows: true, Reputation: true, Correlation: true, Scoring: true}} {
+		key := []byte(strings.Repeat(fmt.Sprint(i), 32))
+		ds := []*risk.Detector{risk.NewSharedDetector(key, New(a)), risk.NewSharedDetector(key, New(b))}
+		local := risk.NewDetector()
+		for _, d := range append(ds, local) {
+			d.Configure(f)
+		}
+		tick := 0
+		act := func(minutes int, sub risk.Subject, status int) risk.Decision {
+			tick++
+			at := now.Add(time.Duration(minutes) * time.Minute)
+			x, y := ds[tick%2].Begin(at, risk.AdminLogin, sub, signals), local.Begin(at, risk.AdminLogin, sub, signals)
+			if !slices.Equal(x.Reasons, y.Reasons) || x.Score != y.Score || x.Challenge != y.Challenge || x.Throttle != y.Throttle {
+				t.Fatal(i, minutes, x, y)
+			}
+			x.Finish(status)
+			y.Finish(status)
+			return x
+		}
+		for _, name := range []string{"one", "two", "three"} {
+			sub := subject
+			sub.Account = name
+			act(0, sub, 401)
+		}
+		for range 4 {
+			act(0, subject, 401)
+		}
+		if r := act(0, subject, 429); slices.Contains(r.Reasons, "source_accounts") != f.Correlation {
+			t.Fatal(f, r)
+		}
+		if r := act(1, subject, 200); slices.Contains(r.Reasons, "window_failures") != f.Windows || slices.Contains(r.Reasons, "device_failures") != f.Reputation {
+			t.Fatal(f, r)
+		}
+		other := subject
+		other.Site = "other"
+		if act(1, other, 503).Score != 0 {
+			t.Fatal("跨站点继承设备历史")
+		}
+		act(2, subject, 200)
+		if act(5, subject, 200).Score != 0 {
+			t.Fatal("历史成功未计入")
+		}
+		if ds[0].StoreFailures()+ds[1].StoreFailures() != 0 {
+			t.Fatal("意外降级")
+		}
+	}
+}
+
+func TestHistoryReceiptsAndDowngrade(t *testing.T) {
+	srv := miniredis.RunT(t)
+	s := New(client(t, srv))
+	b := risk.Bucket{Token: "token", Scope: "scope", Receipts: "minute", Source: "source", Network: "net", Windows: [5]string{"1", "2", "3", "4", "5"}, Reputation: [2]string{"6", "7"}}
+	for _, k := range keys(b) {
+		if !strings.Contains(k, "{scope}") {
+			t.Fatal(k)
+		}
+	}
+	for range 2 {
+		if _, err := s.Attempt(t.Context(), b); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Finish(t.Context(), b, false); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Finish(t.Context(), b, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b.Windows[1] = "1"
+	c, err := s.Attempt(t.Context(), b)
+	if err != nil || c.Previous[0] != 1 || c.Bad != 1 || c.Good != 0 || c.Failures != 1 {
+		t.Fatal(c, err)
+	}
+	d := risk.NewSharedDetector(secret, s)
+	d.Configure(risk.Features{Windows: true, Reputation: true, Scoring: true})
+	for range 4 {
+		d.Begin(now, risk.AdminLogin, subject, signals).Finish(401)
+	}
+	srv.SetError("ERR test")
+	r := d.Begin(now.Add(time.Minute), risk.AdminLogin, subject, signals)
+	if d.StoreFailures() != 1 || r.Score != 60 || !slices.Contains(r.Reasons, "device_failures") {
+		t.Fatal(r, d.StoreFailures())
 	}
 }

@@ -26,7 +26,18 @@ func New(client redis.UniversalClient) *Store {
 
 func keys(b risk.Bucket) []string {
 	prefix := "gowp:risk:v1:{" + b.Scope + "}:"
-	return []string{prefix + "s:" + b.Source, prefix + "n:" + b.Network, prefix + "a:" + b.Account, prefix + "events"}
+	out := []string{prefix + "s:" + b.Source, prefix + "n:" + b.Network, prefix + "a:" + b.Account, prefix + "events" + b.Receipts}
+	if b.Windows[0] != "" {
+		for _, k := range b.Windows {
+			out = append(out, prefix+"w:"+k)
+		}
+	}
+	if b.Reputation[0] != "" {
+		for _, k := range b.Reputation {
+			out = append(out, prefix+"r:"+k)
+		}
+	}
+	return out
 }
 
 type result struct {
@@ -51,7 +62,7 @@ func (s *Store) run(ctx context.Context, op string, b risk.Bucket) ([]int64, err
 	done := make(chan result, 1)
 	go func() {
 		defer func() { <-s.slots }()
-		values, err := counters.Run(ctx, s.client, keys(b), op, b.Token, b.Source, b.Actor, b.Network, b.Account).Int64Slice()
+		values, err := counters.Run(ctx, s.client, keys(b), op, b.Token, b.Source, b.Actor, b.Network, b.Account, b.Windows[0] != "", b.Reputation[0] != "", b.Correlation).Int64Slice()
 		done <- result{values, err}
 	}()
 	select {
@@ -67,13 +78,19 @@ func (s *Store) Attempt(ctx context.Context, b risk.Bucket) (risk.Counts, error)
 	if err != nil {
 		return risk.Counts{}, err
 	}
-	if len(v) != 8 {
+	if len(v) != 15 {
 		return risk.Counts{}, errors.New("riskredis: 非法计数响应")
 	}
-	return risk.Counts{Attempts: int(v[0]), Failures: int(v[1]), Actors: int(v[2]), ActorAttempts: int(v[3]), ActorFailures: int(v[4]), Profiles: int(v[5]), AccountFailures: int(v[6]), Networks: int(v[7])}, nil
+	return risk.Counts{Attempts: int(v[0]), Failures: int(v[1]), Actors: int(v[2]), ActorAttempts: int(v[3]), ActorFailures: int(v[4]), Profiles: int(v[5]), AccountFailures: int(v[6]), Networks: int(v[7]),
+		Previous: [4]int{int(v[8]), int(v[9]), int(v[10]), int(v[11])},
+		Good:     int(v[12]), Bad: int(v[13]), FailedActors: int(v[14])}, nil
 }
 
-func (s *Store) Failure(ctx context.Context, b risk.Bucket) error {
-	_, err := s.run(ctx, "failure", b)
+func (s *Store) Finish(ctx context.Context, b risk.Bucket, success bool) error {
+	op := "failure"
+	if success {
+		op = "success"
+	}
+	_, err := s.run(ctx, op, b)
 	return err
 }
