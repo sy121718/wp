@@ -161,14 +161,24 @@ func (s *Service) CrawlPanel(ctx context.Context, projectID string, runID int64)
 	resp.HasRun = true
 	resp.SelectedRun = crawlRunRowOf(selected)
 	resp.Running = isCrawlRunning(selected.Status)
-	findings, err := s.m.CrawlFindings(ctx, projectID, selected.ID, crawlPanelFindings)
+	findings, pages, err := s.m.CrawlEvidence(ctx, projectID, selected.ID, crawlPanelFindings, crawlDefaultPages)
+	if err != nil {
+		return nil, err
+	}
+	resp.Responses, err = crawlResponses(pages)
 	if err != nil {
 		return nil, err
 	}
 	for _, finding := range findings {
+		switch finding.RuleID {
+		case "seoCanonOther":
+			finding.Detail = crawlEvidenceURL(finding.Detail)
+		case "seoRobotsNo":
+			finding.Detail, _, _ = strings.Cut(finding.Detail, "?")
+		}
 		resp.Findings = append(resp.Findings, seodto.CrawlFindingRow{
 			RuleID: finding.RuleID, Category: finding.Category,
-			Severity: finding.Severity, URL: finding.URL, Detail: finding.Detail,
+			Severity: finding.Severity, URL: crawlEvidenceURL(finding.URL), Detail: finding.Detail,
 		})
 	}
 	resp.HasFindings = len(resp.Findings) > 0
@@ -232,7 +242,7 @@ func isCrawlRunning(status string) bool {
 func crawlRunRowOf(run *seomodel.CrawlRun) seodto.CrawlRunRow {
 	row := seodto.CrawlRunRow{
 		CanCancel: isCrawlRunning(run.Status),
-		ID:        run.ID, Status: run.Status, StartURL: run.StartURL,
+		ID:        run.ID, Status: run.Status, StartURL: crawlEvidenceURL(run.StartURL),
 		PagesFetched: run.PagesFetched, FindingsCount: run.FindingsCount,
 		StartedAt: run.StartedAt.Format("2006-01-02 15:04"), Error: run.Error,
 	}

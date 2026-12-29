@@ -163,6 +163,22 @@
       "remark": "internal/module/seo/enums/seo_enums.go"
     },
     {
+      "key": "seoCrawlCache",
+      "value": "缓存线索",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
+    },
+    {
+      "key": "seoCrawlFinal",
+      "value": "最终网址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
+    },
+    {
       "key": "seoCrawlMissing",
       "value": "抓取批次不存在",
       "scope": "response",
@@ -171,12 +187,36 @@
       "remark": "internal/module/seo/enums/seo_enums.go"
     },
     {
+      "key": "seoCrawlNote",
+      "value": "抓取耗时包含重定向和读取响应正文的时间。缓存线索来自最终响应头，仅显示已识别的指令和状态。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
+    },
+    {
+      "key": "seoCrawlResp",
+      "value": "页面响应",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
+    },
+    {
       "key": "seoCrawlRunning",
       "value": "抓取批次已在运行",
       "scope": "response",
       "httpCode": 409,
       "category": "error",
       "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoCrawlTime",
+      "value": "抓取耗时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
     },
     {
       "key": "seoIndexBad",

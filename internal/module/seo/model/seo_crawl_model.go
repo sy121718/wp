@@ -265,15 +265,21 @@ func (m *Model) ListCrawlRuns(ctx context.Context, projectID string, limit int) 
 	return rows, err
 }
 
-// CrawlFindings 读取批次中的规则命中。
-func (m *Model) CrawlFindings(ctx context.Context, projectID string, runID int64, limit int) ([]RuleFinding, error) {
-	var rows []RuleFinding
+// CrawlEvidence 在同一工程作用域读取选中批次的规则与页面，按抓取顺序返回页面。
+func (m *Model) CrawlEvidence(ctx context.Context, projectID string, runID int64, findingLimit, pageLimit int) ([]RuleFinding, []CrawlPage, error) {
+	var findings []RuleFinding
+	var pages []CrawlPage
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Where("project_id = ? AND source = ? AND run_id = ?", projectID, "crawl", runID).
+		if err := tx.Where("project_id = ? AND source = ? AND run_id = ?", projectID, "crawl", runID).
 			Order("CASE severity WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, id ASC").
-			Limit(limit).Find(&rows).Error
+			Limit(findingLimit).Find(&findings).Error; err != nil {
+			return err
+		}
+		return tx.Select("final_url", "status_code", "response_ms", "error_code", "evidence").
+			Where("project_id = ? AND run_id = ?", projectID, runID).
+			Order("id ASC").Limit(pageLimit).Find(&pages).Error
 	})
-	return rows, err
+	return findings, pages, err
 }
 
 // CancelCrawlRun 把仍在运行的批次标记为取消；已终止的批次不再改写。

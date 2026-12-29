@@ -163,6 +163,22 @@
       "remark": "internal/module/seo/enums/seo_enums.go"
     },
     {
+      "key": "seoCrawlCache",
+      "value": "Cache signals",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
+    },
+    {
+      "key": "seoCrawlFinal",
+      "value": "Final URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
+    },
+    {
       "key": "seoCrawlMissing",
       "value": "Crawl run not found",
       "scope": "response",
@@ -171,12 +187,36 @@
       "remark": "internal/module/seo/enums/seo_enums.go"
     },
     {
+      "key": "seoCrawlNote",
+      "value": "Fetch time includes redirects and reading the response body. Cache signals show only recognized directives and statuses from the final response headers.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
+    },
+    {
+      "key": "seoCrawlResp",
+      "value": "Page responses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
+    },
+    {
       "key": "seoCrawlRunning",
       "value": "Crawl run is already running",
       "scope": "response",
       "httpCode": 409,
       "category": "error",
       "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoCrawlTime",
+      "value": "Fetch time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/traffic/components/crawl_findings.html"
     },
     {
       "key": "seoIndexBad",

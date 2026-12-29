@@ -409,6 +409,17 @@ type CrawlFindingRow struct {
 	Detail   string
 }
 
+// CrawlResponseRow 是抓取最终响应的可见证据，缓存字段只保留已识别的指令和状态。
+type CrawlResponseRow struct {
+	FinalURL      string
+	HTTPS         bool
+	StatusCode    int
+	ResponseMS    int64
+	CacheControl  string
+	CFCacheStatus string
+	XCache        string
+}
+
 // CrawlPanelResp 是抓取批次与规则证据区块的数据。
 type CrawlPanelResp struct {
 	ProjectID   string
@@ -417,6 +428,7 @@ type CrawlPanelResp struct {
 	SelectedRun CrawlRunRow
 	Findings    []CrawlFindingRow
 	HasFindings bool
+	Responses   []CrawlResponseRow `json:"-"`
 	Running     bool
 }
 

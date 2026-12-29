@@ -1,3 +1,26 @@
+{{if .Responses}}
+<h3 t="seoCrawlResp">页面响应</h3>
+<p class="form-hint" t="seoCrawlNote">抓取耗时包含重定向和读取响应正文的时间。缓存线索来自最终响应头，仅显示已识别的指令和状态。</p>
+<table x-table class="data-table" t:ariaLabel="seoCrawlResp|页面响应">
+    <template x-slot="head">
+        <th t="seoCrawlFinal">最终网址</th>
+        <th t="trfCrawlStatus">状态</th>
+        <th t="seoCrawlTime">抓取耗时</th>
+        <th t="seoCrawlCache">缓存线索</th>
+    </template>
+    <tr x-for="r in .Responses">
+        <td t:data-label="seoCrawlFinal|最终网址"><code>{{r.FinalURL}}</code></td>
+        <td t:data-label="trfCrawlStatus|状态">{{if r.HTTPS}}HTTPS{{else}}HTTP{{end}} {{r.StatusCode}}</td>
+        <td t:data-label="seoCrawlTime|抓取耗时">{{r.ResponseMS}} ms</td>
+        <td t:data-label="seoCrawlCache|缓存线索">
+            <div x-if="r.CacheControl"><code>Cache-Control: {{r.CacheControl}}</code></div>
+            <div x-if="r.CFCacheStatus"><code>CF-Cache-Status: {{r.CFCacheStatus}}</code></div>
+            <div x-if="r.XCache"><code>X-Cache: {{r.XCache}}</code></div>
+            {{if !r.CacheControl && !r.CFCacheStatus && !r.XCache}}—{{end}}
+        </td>
+    </tr>
+</table>
+{{end}}
 {{if .HasFindings}}
 <table x-table class="data-table" t:ariaLabel="trfCrawlFind|规则命中">
     <template x-slot="head">

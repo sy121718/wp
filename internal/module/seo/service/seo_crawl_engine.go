@@ -227,6 +227,7 @@ func (e *crawlEngine) run(ctx context.Context, startURL string, maxPages, maxDep
 			MetaRobots: strings.Join(parsed.MetaRobots, ", "), NoIndex: noindex, NoFollow: nofollow,
 			ResponseMS: page.Duration.Milliseconds(),
 			Evidence: mustJSON(map[string]any{
+				"cache":     crawlCacheHeaders(page.Header),
 				"canonical": canonical, "redirects": page.Redirects,
 				"text_characters": parsed.TextCharacters, "script_count": parsed.ScriptCount,
 				"link_count":        len(parsed.Links),

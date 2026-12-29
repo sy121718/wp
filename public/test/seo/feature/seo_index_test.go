@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -115,6 +116,9 @@ func TestCrawlAndSitemapPersistEvidence(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "public, max-age=120, internal=secret")
+		w.Header().Set("CF-Cache-Status", "HIT")
+		w.Header().Set("X-Cache", "MISS from edge-secret")
 		_, _ = w.Write([]byte(`<html lang="en"><head><title>Test site</title><meta name="description" content="desc"><meta name="viewport" content="width=device-width"><link rel="canonical" href="/"></head><body><h1>Home</h1><a href="/missing">missing</a></body></html>`))
 	})
 	mux.HandleFunc("/slow", func(w http.ResponseWriter, r *http.Request) {
@@ -148,7 +152,7 @@ func TestCrawlAndSitemapPersistEvidence(t *testing.T) {
 	if err := svc.SyncSitemap(ctx, otherProject, serverURL+"/foreign.xml", siteA); err == nil {
 		t.Fatal("跨工程站点不得用于同步 Sitemap")
 	}
-	runID, err := svc.StartCrawl(ctx, projectID, serverURL+"/", 2, 1)
+	runID, err := svc.StartCrawl(ctx, projectID, serverURL+"/?token=secret", 2, 1)
 	if err != nil {
 		t.Fatalf("发起抓取失败: %v", err)
 	}
@@ -172,6 +176,19 @@ func TestCrawlAndSitemapPersistEvidence(t *testing.T) {
 	}
 	if !panel.HasFindings {
 		t.Fatalf("404 页面应留下规则证据: %+v", panel)
+	}
+	if strings.Contains(fmt.Sprint(panel.Runs, panel.SelectedRun, panel.Responses, panel.Findings), "secret") {
+		t.Fatal("抓取证据不应显示敏感查询参数或响应头扩展")
+	}
+	if len(panel.Responses) != 1 || panel.Responses[0].FinalURL != serverURL+"/" ||
+		panel.Responses[0].HTTPS || panel.Responses[0].StatusCode != 200 ||
+		panel.Responses[0].CacheControl != "public, max-age=120" ||
+		panel.Responses[0].CFCacheStatus != "HIT" || panel.Responses[0].XCache != "MISS" {
+		t.Fatalf("应只返回完成抓取的 HTML 响应及已识别的缓存线索，实际 %+v", panel.Responses)
+	}
+	first := panel.Responses[0]
+	if _, err := svc.CrawlPanel(ctx, otherProject, runID); err == nil {
+		t.Fatal("另一工程不应读到该批次的响应")
 	}
 
 	if err := svc.SyncSitemap(ctx, projectID, serverURL+"/sitemap.xml"); err == nil {
@@ -234,6 +251,13 @@ func TestCrawlAndSitemapPersistEvidence(t *testing.T) {
 	}
 	if panel.SelectedRun.Status != "cancelled" {
 		t.Fatalf("取消后状态 = %q，want cancelled", panel.SelectedRun.Status)
+	}
+	if len(panel.Responses) != 0 {
+		t.Fatalf("取消批次混入其他批次的响应 %+v", panel.Responses)
+	}
+	history, err := svc.CrawlPanel(ctx, projectID, runID)
+	if err != nil || len(history.Responses) != 1 || history.Responses[0] != first {
+		t.Fatalf("历史批次未保留原始响应证据 %+v, %v", history, err)
 	}
 	time.Sleep(50 * time.Millisecond)
 }
