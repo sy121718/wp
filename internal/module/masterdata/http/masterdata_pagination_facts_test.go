@@ -13,7 +13,6 @@ import (
 	"strings"
 	"testing"
 
-	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdatadto "go_wp/internal/module/masterdata/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
@@ -24,7 +23,6 @@ import (
 )
 
 type mdPagChanges struct {
-	masterdatacontract.MasterDataService
 	total int64
 }
 
@@ -66,7 +64,6 @@ func (s *mdPagChanges) ListEntitiesPage(context.Context, *masterdatadto.ListEnti
 }
 
 type mdPagProjects struct {
-	projectcontract.ProjectService
 }
 
 func (mdPagProjects) List(context.Context) ([]projectcontract.ProjectResp, error) {
@@ -75,7 +72,7 @@ func (mdPagProjects) List(context.Context) ([]projectcontract.ProjectResp, error
 
 func mdPagRender(t *testing.T, changes *mdPagChanges, query string) string {
 	t.Helper()
-	handle := NewHandle(changes, mdPagProjects{})
+	handle := &Handle{projects: mdPagProjects{}, listChangesPage: changes.ListChangesPage, listEntitiesPage: changes.ListEntitiesPage}
 	engine := web.New(nil)
 
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))

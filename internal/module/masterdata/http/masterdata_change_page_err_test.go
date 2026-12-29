@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdatadto "go_wp/internal/module/masterdata/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
@@ -21,7 +20,6 @@ import (
 const mdProjectListErrText = `pq: relation "projects" does not exist (SQLSTATE 42P01)`
 
 type mdFailingProjects struct {
-	projectcontract.ProjectService
 }
 
 func (mdFailingProjects) List(context.Context) ([]projectcontract.ProjectResp, error) {
@@ -29,7 +27,6 @@ func (mdFailingProjects) List(context.Context) ([]projectcontract.ProjectResp, e
 }
 
 type mdCountingChanges struct {
-	masterdatacontract.MasterDataService
 	calls int
 }
 
@@ -70,7 +67,7 @@ func (m *mdCountingChanges) EntityTimeline(context.Context, *masterdatadto.Entit
 
 func TestMasterDataChangesPageReturns500WhenProjectListFails(t *testing.T) {
 	changes := &mdCountingChanges{}
-	handle := NewHandle(changes, mdFailingProjects{})
+	handle := &Handle{projects: mdFailingProjects{}, listChangesPage: changes.ListChangesPage, listEntitiesPage: changes.ListEntitiesPage}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(engine)

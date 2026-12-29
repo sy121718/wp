@@ -1,7 +1,6 @@
 package masterdatahttp
 
 import (
-	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -46,7 +45,7 @@ func (m *MasterDataModule) Setup() {
 
 // setupMasterDataRoutes 只建 Handle 并注册路由：服务由模块入口构造后传入。
 func setupMasterDataRoutes(api *web.Router, adminPages *web.Router,
-	svc masterdatacontract.MasterDataService, project projectcontract.ProjectLister) {
+	svc *masterdataservice.Service, project projectcontract.ProjectLister) {
 	if api == nil {
 		return
 	}
@@ -63,7 +62,7 @@ func setupMasterDataRoutes(api *web.Router, adminPages *web.Router,
 }
 
 // setupMasterDataPages 挂载主数据后台页面；它只由 setupMasterDataRoutes 调用。
-func setupMasterDataPages(pages *web.Router, svc masterdatacontract.MasterDataService,
+func setupMasterDataPages(pages *web.Router, svc *masterdataservice.Service,
 	project projectcontract.ProjectLister) {
 	if pages == nil {
 		return

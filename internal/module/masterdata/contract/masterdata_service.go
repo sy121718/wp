@@ -3,14 +3,13 @@ package masterdatacontract
 import (
 	"bytes"
 	"context"
-	json "go_wp/pkg/jsonx"
 	"strconv"
 	"strings"
 
-	masterdatadto "go_wp/internal/module/masterdata/dto"
-	"go_wp/pkg/utils/money"
-
 	"gorm.io/gorm"
+
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/utils/money"
 )
 
 type FieldSnapshot map[string]string
@@ -34,23 +33,7 @@ type ChangeInput struct {
 }
 
 type MasterDataService interface {
-	RecordChanges(ctx context.Context, inputs []*ChangeInput) (err error)
-
 	RecordChangesTx(ctx context.Context, tx *gorm.DB, inputs []*ChangeInput) (err error)
-
-	ListChanges(ctx context.Context, req *masterdatadto.ListChangeReq) (list []*masterdatadto.ChangeResp, err error)
-
-	CountChanges(ctx context.Context, req *masterdatadto.ListChangeReq) (n int64, err error)
-
-	ListChangesPage(ctx context.Context, req *masterdatadto.ListChangeReq) (res *masterdatadto.ChangePageResp, err error)
-
-	ListEntities(ctx context.Context, req *masterdatadto.ListEntityReq) (list []*masterdatadto.EntityHistoryResp, err error)
-
-	CountEntities(ctx context.Context, req *masterdatadto.ListEntityReq) (n int64, err error)
-
-	ListEntitiesPage(ctx context.Context, req *masterdatadto.ListEntityReq) (res *masterdatadto.EntityHistoryPageResp, err error)
-
-	EntityTimeline(ctx context.Context, req *masterdatadto.EntityTimelineReq) (res *masterdatadto.EntityTimelineResp, err error)
 }
 
 func FormatPrice(v float64) string {

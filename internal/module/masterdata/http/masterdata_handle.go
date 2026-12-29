@@ -1,11 +1,11 @@
 package masterdatahttp
 
 import (
+	"context"
 	"net/url"
 	"strings"
 	"time"
 
-	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdatadto "go_wp/internal/module/masterdata/dto"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
 	masterdataservice "go_wp/internal/module/masterdata/service"
@@ -29,15 +29,22 @@ const (
 
 // Handle 是主数据数据接口的控制器集合。
 type Handle struct {
-	svc masterdatacontract.MasterDataService
+	svc              *masterdataservice.Service
+	listChangesPage  func(ctx context.Context, req *masterdatadto.ListChangeReq) (res *masterdatadto.ChangePageResp, err error)
+	listEntitiesPage func(ctx context.Context, req *masterdatadto.ListEntityReq) (res *masterdatadto.EntityHistoryPageResp, err error)
 
 	// projects 只服务变更记录页的工程筛选。
 	projects projectcontract.ProjectLister
 }
 
 // NewHandle 构造主数据数据接口控制器。
-func NewHandle(svc masterdatacontract.MasterDataService, projects projectcontract.ProjectLister) *Handle {
-	return &Handle{svc: svc, projects: projects}
+func NewHandle(svc *masterdataservice.Service, projects projectcontract.ProjectLister) *Handle {
+	return &Handle{
+		svc:              svc,
+		listChangesPage:  svc.ListChangesPage,
+		listEntitiesPage: svc.ListEntitiesPage,
+		projects:         projects,
+	}
 }
 
 func (h *Handle) ListChanges(c *web.Ctx) (any, error) {
@@ -150,7 +157,7 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) (any, error) {
 			OperatorID: filter.OperatorID, Since: filter.Since, Until: filter.Until,
 			Page: 1, Size: masterDataEntityPageSize,
 		}
-		entRes, eerr := h.svc.ListEntitiesPage(ctx, entityReq)
+		entRes, eerr := h.listEntitiesPage(ctx, entityReq)
 		if eerr != nil {
 			return nil, eerr
 		}
@@ -189,7 +196,7 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) (any, error) {
 			OperatorID: filter.OperatorID, Since: filter.Since, Until: filter.Until,
 			Page: query.Page, Size: query.Limit,
 		}
-		res, lerr := h.svc.ListChangesPage(ctx, listReq)
+		res, lerr := h.listChangesPage(ctx, listReq)
 		if lerr != nil {
 			return nil, lerr
 		}
