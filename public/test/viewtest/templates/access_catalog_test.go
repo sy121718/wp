@@ -73,6 +73,20 @@ func adminCatalogAccessCases() map[string]accessCase {
 	block("content/components/article_category_landing_card", `articleCategoryLandingCard(landing=.Landing,projectID="pr1",selectedSiteID="s1")`, data{"Landing": contentdto.ArticleCategoryLandingView{Available: true, EntityID: "c1", ArchivePath: "/blog/news"}})
 	block("content/components/article_category_select", `articleCategorySelect(selectedID="c1")`, data{"CategoryOptions": []contentdto.ArticleCategoryOptionResp{{ID: "c1", Title: "资讯", Slug: "news"}}})
 	put("content/components/article_category_visual", data{"EntityID": "c1", "ProjectID": "pr1", "InstanceID": "i1"})
+	block("content/components/article_metadata_fields", `articleMetadataFields(form=.Form)`, data{"Form": &contentdto.ArticleFormResp{
+		Author: "署名甲", PublishedAt: "2025-05-20", ModifiedAt: "2025-06-21",
+	}})
+	const metadataPath = "admin/content/components/article_metadata_fields.html"
+	metadata := cases[metadataPath]
+	metadata.check = func(t *testing.T, out string, allow bool) {
+		t.Helper()
+		for _, value := range []string{"署名甲", "2025-05-20", "2025-06-21"} {
+			if !strings.Contains(out, `value="`+value+`"`) {
+				t.Errorf("授权 %v 时未回填文章字段 %q", allow, value)
+			}
+		}
+	}
+	cases[metadataPath] = metadata
 	put("content/components/article_visual_body", data{"ID": "art1", "ProjectID": "pr1", "BlockID": "blk1"})
 	put("contenttemplate/drawers/content_template_conditions_form", view.ViewMap(&contenttemplatedto.TemplateConditionsDrawerResp{ID: "tpl1", ProjectID: "pr1", Priority: 1}))
 
