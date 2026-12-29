@@ -1,12 +1,12 @@
 package paymenthttp
 
 import (
-	"context"
-	giftcardcontract "go_wp/internal/module/giftcard/contract"
 	"strconv"
 
 	"go_wp/internal/middleware/builtin"
+	giftcardcontract "go_wp/internal/module/giftcard/contract"
 	paymentdto "go_wp/internal/module/payment/dto"
+	paymentenums "go_wp/internal/module/payment/enums"
 	"go_wp/internal/module/payment/service"
 	"go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
@@ -20,34 +20,35 @@ type paymentHandle struct {
 }
 
 func (h *paymentHandle) page(kind string) web.ResultHandler {
-	return func(c *web.Ctx) (web.Result, error) { return h.render(c, kind) }
+	return func(c *web.Ctx) (web.Result, error) {
+		q, err := binding.Query[paymentdto.AdminQuery](c)
+		if err != nil {
+			return nil, err
+		}
+		projects, err := h.projects.List(c.Context())
+		if err != nil {
+			return nil, err
+		}
+		data, err := h.service.Admin(c.Context(), q, projects, kind)
+		if err != nil {
+			return nil, err
+		}
+		switch kind {
+		case "form":
+			return c.Fragment("admin/payment/drawers/channel_config_form.html", data), nil
+		case "settings":
+			return c.View("admin/payment/settings.html", data), nil
+		case "transactions":
+			return c.View("admin/payment/transactions.html", data), nil
+		case "webhooks":
+			return c.View("admin/payment/webhooks.html", data), nil
+		default:
+			return nil, paymentenums.Err(paymentenums.Invalid)
+		}
+	}
 }
 
-func (h *paymentHandle) render(c *web.Ctx, kind string) (web.Result, error) {
-	q, err := binding.Query[paymentdto.AdminQuery](c)
-	if err != nil {
-		return nil, err
-	}
-	data, err := h.pageData(c.Context(), q, kind)
-	if err != nil {
-		return nil, err
-	}
-	if kind == "form" {
-		return c.Fragment("admin/payment/drawers/channel_config_form.html", data), nil
-	}
-	return c.View("admin/payment/"+kind+".html", data), nil
-}
-
-func (h *paymentHandle) pageData(ctx context.Context, q *paymentdto.AdminQuery, kind string) (*paymentservice.AdminData, error) {
-	projects, err := h.projects.List(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return h.service.Admin(ctx, q, projects, kind)
-}
-
-// detail 渲染单条流水 / 回调日志的只读详情抽屉。
-// 两种记录共用一份 detail 模板数据（service.AdminDetail），模板按 Kind 分支取字段。
+// detail 渲染单条流水或回调日志的只读详情抽屉。
 func (h *paymentHandle) detail(kind string) web.ResultHandler {
 	return func(c *web.Ctx) (web.Result, error) {
 		q, err := binding.Query[paymentdto.DetailQuery](c)
@@ -58,7 +59,10 @@ func (h *paymentHandle) detail(kind string) web.ResultHandler {
 		if err != nil {
 			return nil, err
 		}
-		return c.Fragment("admin/payment/drawers/"+kind+"_detail.html", data), nil
+		if kind == "transaction" {
+			return c.Fragment("admin/payment/drawers/transaction_detail.html", data), nil
+		}
+		return c.Fragment("admin/payment/drawers/webhook_detail.html", data), nil
 	}
 }
 
