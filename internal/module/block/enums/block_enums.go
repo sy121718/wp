@@ -38,6 +38,8 @@ const (
 	MsgBlockUsageBlockDocument        = "MsgUseBlockDoc"
 	MsgBlockUsageContentTemplate      = "MsgUseCntTpl"
 	MsgBlockUsagePresentationInstance = "MsgUsePresInst"
+	MsgBlockUsageArticleBody          = "MsgUseArtBody"
+	MsgBlockUsageProductDescription   = "MsgUseProdDesc"
 
 	MsgInternalError = response.InternalKey
 

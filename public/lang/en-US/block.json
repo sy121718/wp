@@ -147,6 +147,14 @@
       "remark": "internal/module/block/http/block_page_handle.go:29: 全局块页面标题（本批补 en-US）"
     },
     {
+      "key": "MsgUseArtBody",
+      "value": "Article body",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
       "key": "MsgUseBlockDoc",
       "value": "referenced by another block document tree",
       "scope": "response",
@@ -189,6 +197,14 @@
     {
       "key": "MsgUsePresInst",
       "value": "referenced by an automatic publishing instance",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgUseProdDesc",
+      "value": "Product description",
       "scope": "response",
       "httpCode": 200,
       "category": "block",

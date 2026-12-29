@@ -35,6 +35,10 @@ const (
 	UsageKindContentTemplate BlockUsageKind = "content_template"
 
 	UsageKindPresentationInstance BlockUsageKind = "presentation_instance"
+
+	UsageKindArticleBody BlockUsageKind = "article_body"
+
+	UsageKindProductDescription BlockUsageKind = "product_description"
 )
 
 type BlockUsage struct {
@@ -87,6 +91,10 @@ func blockUsageKindKey(kind BlockUsageKind) string {
 		return "MsgUseCntTpl"
 	case UsageKindPresentationInstance:
 		return "MsgUsePresInst"
+	case UsageKindArticleBody:
+		return "MsgUseArtBody"
+	case UsageKindProductDescription:
+		return "MsgUseProdDesc"
 	default:
 		return string(kind)
 	}

@@ -147,6 +147,14 @@
       "remark": "internal/module/dashboard/enums/dashboard_enums.go"
     },
     {
+      "key": "MsgUseArtBody",
+      "value": "文章正文引用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
       "key": "MsgUseBlockDoc",
       "value": "其它全局块的文档树引用",
       "scope": "response",
@@ -189,6 +197,14 @@
     {
       "key": "MsgUsePresInst",
       "value": "自动发布实例引用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "block",
+      "remark": "internal/module/block/enums/block_enums.go"
+    },
+    {
+      "key": "MsgUseProdDesc",
+      "value": "商品描述引用",
       "scope": "response",
       "httpCode": 200,
       "category": "block",
